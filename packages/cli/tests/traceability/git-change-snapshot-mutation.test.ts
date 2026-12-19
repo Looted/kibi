@@ -25,6 +25,7 @@ const initialCwd = process.cwd();
 const initialTmp = process.env.TMPDIR;
 let sandbox = "";
 let indexLog = "";
+let callLog = "";
 let loggingBin = "";
 
 // Git calls whose cwd a faulty change dropped must not reach a real checkout,
@@ -38,9 +39,10 @@ beforeAll(() => {
   loggingBin = path.join(sandbox, "bin");
   mkdirSync(loggingBin);
   indexLog = path.join(sandbox, "index.log");
+  callLog = path.join(sandbox, "calls.log");
   writeFileSync(
     path.join(loggingBin, "git"),
-    `#!/bin/sh\nif [ -n "$GIT_INDEX_FILE" ]; then echo "$GIT_INDEX_FILE" >> "${indexLog}"; fi\nexec /usr/bin/git "$@"\n`,
+    `#!/bin/sh\nprintf '%s\\037' "$@" >> "${callLog}"; printf '\\n' >> "${callLog}"\nif [ -n "$GIT_INDEX_FILE" ]; then echo "$GIT_INDEX_FILE" >> "${indexLog}"; fi\nexec /usr/bin/git "$@"\n`,
   );
   chmodSync(path.join(loggingBin, "git"), 0o755);
 });
@@ -64,6 +66,32 @@ function scratchIndexes<T>(action: () => T): { result: T; indexes: string[] } {
   } finally {
     process.env.PATH = previous;
   }
+}
+
+/** Runs `action` with a git on PATH that records the arguments of each call. */
+function gitCalls<T>(action: () => T): { result: T; calls: string[][] } {
+  writeFileSync(callLog, "");
+  const previous = process.env.PATH;
+  process.env.PATH = `${loggingBin}${path.delimiter}${previous}`;
+  try {
+    const result = action();
+    const calls = readFileSync(callLog, "utf8")
+      .split("\n")
+      .filter(Boolean)
+      .map((line) => line.split("\u001f").slice(0, -1));
+    return { result, calls };
+  } finally {
+    process.env.PATH = previous;
+  }
+}
+
+/** The calls of one Git subcommand, ignoring the `-c` settings before it. */
+function callsOf(calls: string[][], subcommand: string): string[][] {
+  return calls.filter((args) => {
+    let index = 0;
+    while (args[index] === "-c") index += 2;
+    return args[index] === subcommand;
+  });
 }
 
 function scratchPattern(prefix: string): RegExp {
@@ -1055,5 +1083,261 @@ describe("staged knowledge relocations", () => {
     expect(
       renameResolutionBase(root, snapshot.baseTree, snapshot.headTree),
     ).toBeNull();
+  });
+});
+
+describe("snapshot Git calls", () => {
+  const literal = (file: string) => `:(literal)${file}`;
+  /** A path of exactly `length` characters, distinct for each `index`. */
+  const named = (index: number, length: number) =>
+    `${String(index).padStart(3, "0")}-`.padEnd(length, "p");
+
+  test("one call of each kind serves every change, and each row keeps its own diff", () => {
+    const root = repo();
+    const body = Array.from({ length: 12 }, (_, i) => `line ${i}`).join("\n");
+    const base = commit(root, {
+      "mod.ts": "a\nb\nc\n",
+      "gone.ts": "x\n",
+      "old name.txt": `${body}\n`,
+      'quo"te.txt': "q1\nq2\n",
+    });
+    write(root, {
+      "mod.ts": "a\nB\nc\n",
+      "added.ts": "new\n",
+      "new name.txt": `${body}\n`,
+      'quo"te.txt': "q1\nQ2\n",
+    });
+    remove(root, "gone.ts", "old name.txt");
+    commit(root);
+    const baseTree = git(root, "rev-parse", `${base}^{tree}`);
+    const headTree = git(root, "rev-parse", "HEAD^{tree}");
+
+    const { result, calls } = gitCalls(() =>
+      captureDiffSnapshot(root, base, "main"),
+    );
+    const paths = (rows: string[][]) =>
+      rows.map((args) => args.slice(args.indexOf("--") + 1));
+
+    // The old side of a rename is read from the base tree, the new from head.
+    expect(paths(callsOf(calls, "ls-tree"))).toStrictEqual([
+      ["added.ts", "gone.ts", "mod.ts", "old name.txt", 'quo"te.txt'].map(
+        literal,
+      ),
+      ["added.ts", "gone.ts", "mod.ts", "new name.txt", 'quo"te.txt'].map(
+        literal,
+      ),
+    ]);
+    expect(
+      callsOf(calls, "ls-tree").map((args) => args.slice(0, 4)),
+    ).toStrictEqual([
+      ["ls-tree", "-r", "-z", baseTree],
+      ["ls-tree", "-r", "-z", headTree],
+    ]);
+    // One size call, one content call, one diff for every row but the quoted
+    // name, which Git writes under a header of its own and is diffed alone.
+    expect(callsOf(calls, "cat-file").map((args) => args[1])).toStrictEqual([
+      "--batch-check",
+      "--batch",
+    ]);
+    const diffs = callsOf(calls, "diff").filter((args) =>
+      args.includes("--no-ext-diff"),
+    );
+    expect(diffs).toHaveLength(2);
+    expect(paths(diffs)).toStrictEqual([
+      [
+        "added.ts",
+        "gone.ts",
+        "mod.ts",
+        "old name.txt",
+        "new name.txt",
+        'quo"te.txt',
+      ].map(literal),
+      [literal('quo"te.txt')],
+    ]);
+
+    const byPath = new Map(result.inventory.map((row) => [row.path, row]));
+    expect(byPath.get("mod.ts")?.diffText).toMatch(
+      /^diff --git a\/mod\.ts b\/mod\.ts\n[\s\S]*\+B\n$/,
+    );
+    expect(byPath.get("added.ts")?.diffText).toMatch(
+      /^diff --git a\/added\.ts b\/added\.ts\n[\s\S]*\+new\n$/,
+    );
+    expect(byPath.get("gone.ts")?.diffText).toMatch(
+      /^diff --git a\/gone\.ts b\/gone\.ts\n[\s\S]*-x\n$/,
+    );
+    expect(byPath.get("new name.txt")?.diffText).toMatch(
+      /^diff --git a\/old name\.txt b\/new name\.txt\n/,
+    );
+    expect(byPath.get('quo"te.txt')?.diffText).toContain("+Q2\n");
+    for (const row of result.inventory)
+      expect(row.diffText?.match(/^diff --git /gm)).toHaveLength(1);
+  });
+
+  test("a line of file content that looks like a diff header does not split the diff", () => {
+    const root = repo();
+    const base = commit(root, { "doc.txt": "one\n", "other.txt": "x\n" });
+    commit(root, {
+      "doc.txt": "one\ndiff --git a/fake b/fake\ntwo\n",
+      "other.txt": "y\n",
+    });
+    const { result } = gitCalls(() => captureDiffSnapshot(root, base, "main"));
+    const doc = result.inventory.find((row) => row.path === "doc.txt");
+    expect(doc?.diffText).toContain("+diff --git a/fake b/fake\n+two\n");
+    expect(doc?.hunkRanges).toStrictEqual([{ start: 2, end: 3 }]);
+  });
+
+  test("an unchanged pair of commits needs no call for any path", () => {
+    const root = repo();
+    const base = commit(root, { "a.ts": "a\n" });
+    commit(root);
+    const { result, calls } = gitCalls(() =>
+      captureDiffSnapshot(root, base, "main"),
+    );
+    expect(result.inventory).toStrictEqual([]);
+    expect(callsOf(calls, "ls-tree")).toStrictEqual([]);
+    expect(callsOf(calls, "cat-file")).toStrictEqual([]);
+    expect(
+      callsOf(calls, "diff").filter((args) => args.includes("--no-ext-diff")),
+    ).toStrictEqual([]);
+  });
+
+  describe("pathspecs are grouped by their length", () => {
+    // Each path costs its length and 16 more; 200 each makes 60 fill a call.
+    const changed = (count: number) => {
+      const root = repo();
+      const files = Array.from({ length: count }, (_, i) => named(i, 184));
+      const base = commit(
+        root,
+        Object.fromEntries(files.map((file) => [file, "1\n"])),
+      );
+      commit(root, Object.fromEntries(files.map((file) => [file, "2\n"])));
+      return {
+        files,
+        ...gitCalls(() => captureDiffSnapshot(root, base, "main")),
+      };
+    };
+    const groups = (
+      calls: string[][],
+      subcommand: string,
+      only = (_: string[]) => true,
+    ) =>
+      callsOf(calls, subcommand)
+        .filter(only)
+        .map((args) => args.slice(args.indexOf("--") + 1));
+
+    test("a group that exactly fills the limit is one call", () => {
+      const { files, calls } = changed(60);
+      expect(groups(calls, "ls-tree")).toStrictEqual([
+        files.map(literal),
+        files.map(literal),
+      ]);
+      expect(
+        groups(calls, "diff", (args) => args.includes("--no-ext-diff")),
+      ).toStrictEqual([files.map(literal)]);
+    });
+
+    test("the path that passes the limit starts the next call", () => {
+      const { files, calls, result } = changed(121);
+      const first = files.slice(0, 60).map(literal);
+      const second = files.slice(60, 120).map(literal);
+      const last = [literal(files[120] as string)];
+      expect(groups(calls, "ls-tree")).toStrictEqual([
+        first,
+        second,
+        last,
+        first,
+        second,
+        last,
+      ]);
+      expect(
+        groups(calls, "diff", (args) => args.includes("--no-ext-diff")),
+      ).toStrictEqual([first, second, last]);
+      expect(result.inventory.map((row) => row.path)).toStrictEqual(
+        [...files].sort(),
+      );
+      for (const row of result.inventory)
+        expect(row.diffText).toContain(`diff --git a/${row.path} b/`);
+    });
+
+    test("both paths of a rename count toward the limit", () => {
+      const root = repo();
+      const body = Array.from({ length: 12 }, (_, i) => `line ${i}`).join("\n");
+      const olds = Array.from({ length: 31 }, (_, i) => named(i, 184));
+      const news = olds.map((file) => `${file.slice(0, -1)}q`);
+      const base = commit(
+        root,
+        Object.fromEntries(olds.map((file, i) => [file, `${body}\n${i}\n`])),
+      );
+      for (const file of olds) remove(root, file);
+      commit(
+        root,
+        Object.fromEntries(news.map((file, i) => [file, `${body}\n${i}\n`])),
+      );
+      const { calls, result } = gitCalls(() =>
+        captureDiffSnapshot(root, base, "main"),
+      );
+      expect(result.inventory.every((row) => row.status === "R")).toBe(true);
+      // 31 renames of two paths cost 62 paths: 30 fit, one passes the limit.
+      const diffs = groups(calls, "diff", (args) =>
+        args.includes("--no-ext-diff"),
+      );
+      expect(diffs.map((paths) => paths.length)).toStrictEqual([60, 2]);
+    });
+  });
+
+  describe("blob contents are grouped by their size", () => {
+    const MIB = 1024 * 1024;
+    const added = (...sizes: number[]) => {
+      const root = repo();
+      const base = commit(root, { "keep.txt": "k\n" });
+      commit(
+        root,
+        Object.fromEntries(
+          sizes.map((size, i) => [
+            `big${i}.txt`,
+            Buffer.alloc(size, String.fromCharCode(97 + i)),
+          ]),
+        ),
+      );
+      const { calls, result } = gitCalls(() =>
+        captureDiffSnapshot(root, base, "main"),
+      );
+      const reads = callsOf(calls, "cat-file").filter(
+        (args) => args[1] === "--batch",
+      );
+      return {
+        reads,
+        checks: callsOf(calls, "cat-file").length - reads.length,
+        result,
+      };
+    };
+
+    test("small blobs are read together after one size call", () => {
+      const { reads, checks, result } = added(10, 20, 30);
+      expect(reads).toHaveLength(1);
+      expect(checks).toBe(1);
+      expect(result.inventory.map((row) => row.content?.length)).toStrictEqual([
+        10, 20, 30,
+      ]);
+    });
+
+    test("blobs that exactly fill a call, each costing its size and 64, are read together", () => {
+      const { reads, result } = added(8 * MIB - 64, 8 * MIB - 64);
+      expect(reads).toHaveLength(1);
+      expect(result.inventory.map((row) => row.content?.[0])).toStrictEqual([
+        "a",
+        "b",
+      ]);
+    });
+
+    test("a blob that passes the limit starts the next call", () => {
+      const { reads, checks, result } = added(8 * MIB - 63, 8 * MIB - 63);
+      expect(reads).toHaveLength(2);
+      expect(checks).toBe(1);
+      expect(result.inventory.map((row) => row.content?.[0])).toStrictEqual([
+        "a",
+        "b",
+      ]);
+    });
   });
 });

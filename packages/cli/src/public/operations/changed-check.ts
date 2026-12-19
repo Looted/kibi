@@ -94,7 +94,7 @@ export type ChangedCheckTruncation = ResultTruncation &
  */
 function changedGateRefusal(stderr: string): Error | undefined {
   const match =
-    /^Error \[(GIT_REQUIRED|GIT_NOT_AVAILABLE|GIT_REPOSITORY_UNREADABLE|VALIDATION_FAILED)\]: ([\s\S]+)$/m.exec(
+    /^Error \[(GIT_REQUIRED|GIT_NOT_AVAILABLE|GIT_REPOSITORY_UNREADABLE|VALIDATION_FAILED)\]: ([\s\S]+)/m.exec(
       stderr,
     );
   if (match === null) return undefined;
@@ -504,13 +504,13 @@ export function fitChangedCheckToBudget(
   const next = offset + listed.length;
   const rest = content.violations.slice(next);
   const quality = take(qualityDiagnostics, LIST_SHARE, refusesCommit);
-  const owner =
-    ownerFindings === undefined
-      ? []
-      : take(ownerFindings, LIST_SHARE, (finding) =>
-          refusesCommit(finding as { blocks?: unknown }),
-        );
+  const owner = take(ownerFindings ?? [], LIST_SHARE, (finding) =>
+    refusesCommit(finding as { blocks?: unknown }),
+  );
   const listedDiagnostics = take(diagnostics, LIST_SHARE, refusesCommit);
+  // rationale: the staged file records are cut last and only read when
+  // `stagedFiles` is defined, so what an absent list stands for is never seen.
+  // Stryker disable next-line ArrayDeclaration
   const listedFiles = stagedFiles === undefined ? [] : take(stagedFiles, 1);
 
   const lists: Record<string, { returned: number; total: number }> = {};

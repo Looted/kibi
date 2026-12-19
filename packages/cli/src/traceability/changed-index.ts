@@ -33,7 +33,7 @@ type GitRunner = (
   options: { cwd: string; env: NodeJS.ProcessEnv },
 ) => string;
 
-const READ_ONLY_ERROR_CODES = new Set(["EROFS", "EACCES", "EPERM"]);
+const READ_ONLY_ERROR_CODES = new Set<unknown>(["EROFS", "EACCES", "EPERM"]);
 const READ_ONLY_ERROR_PATTERN =
   /\b(EROFS|EACCES|EPERM)\b|read-only file system|permission denied|operation not permitted|insufficient permission/i;
 
@@ -52,6 +52,10 @@ const defaultGit: GitRunner = (args, options) =>
 function toText(value: unknown): string {
   if (typeof value === "string") return value;
   if (Buffer.isBuffer(value)) return value.toString("utf8");
+  // rationale: the text only feeds the read-only wording pattern; any other
+  // non-matching text for a value that is neither a string nor a buffer
+  // gives the same verdict.
+  // Stryker disable next-line StringLiteral
   return "";
 }
 
@@ -62,7 +66,7 @@ function isReadOnlyError(error: unknown): boolean {
     message?: unknown;
     stderr?: unknown;
   };
-  if (typeof code === "string" && READ_ONLY_ERROR_CODES.has(code)) return true;
+  if (READ_ONLY_ERROR_CODES.has(code)) return true;
   return READ_ONLY_ERROR_PATTERN.test(`${toText(stderr)}\n${toText(message)}`);
 }
 
@@ -272,8 +276,12 @@ function addablePaths(
   // A path whose deletion or rename is already staged is in neither, but
   // the last commit has it: the index copy already holds that change, so
   // the path is judged with nothing to add.
+  // rationale: `committed` is only used to filter `absent`, which is empty
+  // on this branch, so any list gives the same result.
+  // Stryker disable ArrayDeclaration
   const committed =
     absent.length === 0 ? [] : inHead(workspaceRoot, absent, git, env);
+  // Stryker restore ArrayDeclaration
   const missing = absent.filter(
     (file) => !committed.some((t) => t === file || t.startsWith(`${file}/`)),
   );
@@ -302,6 +310,9 @@ function inHead(
       env,
     }).split("\0");
   } catch {
+    // rationale: before the first commit nothing is in HEAD; any list that
+    // matches none of the named paths gives the same result.
+    // Stryker disable next-line ArrayDeclaration
     return [];
   }
 }

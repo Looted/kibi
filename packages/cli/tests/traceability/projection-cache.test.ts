@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it } from "bun:test";
+import { afterEach, beforeEach, describe, expect, it, spyOn } from "bun:test";
 import {
   chmodSync,
   cpSync,
@@ -498,20 +498,19 @@ describe("a delta that cannot be applied falls back to a full projection", () =>
   it("and reports the failure of the full projection when it fails too", async () => {
     await project(base());
     const next = edit(base(), "REQ-4", { to: [["depends_on", "REQ-MISSING"]] });
-    const before = readdirSync(tmpdir()).filter((name) =>
-      name.startsWith("kibi-precommit-"),
-    );
+    // Only this process's stores: other test processes share the temp directory.
+    const ownStores = () =>
+      readdirSync(tmpdir()).filter((name) =>
+        name.startsWith(`kibi-precommit-${process.pid}-`),
+      );
+    const before = ownStores();
     const message = await project(next).then(
       () => "projected",
       (error: Error) => error.message,
     );
     expect(message).toContain("REQ-MISSING");
     // Neither the failed delta's store nor the failed projection's is left.
-    expect(
-      readdirSync(tmpdir()).filter((name) =>
-        name.startsWith("kibi-precommit-"),
-      ),
-    ).toEqual(before);
+    expect(ownStores()).toEqual(before);
     // The cache of the earlier projection stays usable.
     expect((await project(base())).outcome).toEqual({ kind: "hit" });
   });
@@ -778,6 +777,11 @@ describe("projectionEntities", () => {
     // ... and an authored one is a different entity.
     expect(stamped(AUTHORED)).not.toBe(stamped("2026-04-06T00:00:00.000Z"));
     expect(stamped(AUTHORED)).not.toBe(stamped(new Date().toISOString()));
+    // A stamp from early in this process's lifetime is still the run's own.
+    const started = Date.now() - process.uptime() * 1000;
+    expect(stamped(new Date(started + 6).toISOString())).toBe(
+      stamped(new Date(started + 12).toISOString()),
+    );
   });
 });
 
@@ -862,5 +866,94 @@ describe("projectionCacheLocation", () => {
 
   it("is none for a store that does not exist", () => {
     expect(projectionCacheLocation(path.join(sandbox, "none"))).toBeUndefined();
+  });
+});
+
+describe("a delta that removes more entities than one batch holds", () => {
+  it("removes them in batches", async () => {
+    const batches: number[] = [];
+    class Counting extends PrologProcess {
+      override async query(goal: string | string[]): Promise<QueryResult> {
+        const goals = [goal].flat();
+        if (
+          Array.isArray(goal) &&
+          goals.some((one) => one.includes("remove cached entity"))
+        )
+          batches.push(goals.length);
+        return super.query(goal);
+      }
+    }
+    const many: Spec[] = Array.from({ length: 700 }, (_, i) => ({
+      id: `REQ-M${i}`,
+      type: "req",
+    }));
+    await project(many);
+    _setPrologFactory((options) => new Counting(options));
+    // 130 removed of 570 left stays under the delta limit.
+    const projected = await project(many.slice(0, 570));
+    expect(projected.outcome).toEqual({
+      kind: "delta",
+      reprojected: 0,
+      removed: 130,
+    });
+    expect(batches).toEqual([128, 2]);
+  }, 120_000);
+});
+
+describe("the cache traces what it did", () => {
+  let lines: string[] = [];
+  let restoreLog: (() => void) | undefined;
+  let savedTrace: string | undefined;
+  beforeEach(() => {
+    lines = [];
+    savedTrace = process.env.KIBI_TRACE;
+    process.env.KIBI_TRACE = "1";
+    const spy = spyOn(console, "log").mockImplementation((...args) => {
+      lines.push(args.map(String).join(" "));
+    });
+    restoreLog = () => spy.mockRestore();
+  });
+  afterEach(() => {
+    restoreLog?.();
+    if (savedTrace === undefined)
+      Reflect.deleteProperty(process.env, "KIBI_TRACE");
+    else process.env.KIBI_TRACE = savedTrace;
+  });
+  const cacheLines = () =>
+    lines.filter((line) => line.startsWith("[kibi-trace] projection cache"));
+
+  it("names a miss, a delta and a hit", async () => {
+    await project(base());
+    await project(edit(base(), "REQ-4", { title: "A new title" }));
+    await project(edit(base(), "REQ-4", { title: "A new title" }));
+    expect(cacheLines()).toEqual([
+      "[kibi-trace] projection cache miss (no-cache)",
+      "[kibi-trace] projection cache delta (2 projected again, 0 removed)",
+      "[kibi-trace] projection cache hit",
+    ]);
+  });
+
+  it("names why a snapshot was not saved", async () => {
+    const save: { error?: string } = {};
+    class FailingSave extends PrologProcess {
+      override async query(goal: string | string[]): Promise<QueryResult> {
+        if ([goal].flat().some((one) => one.includes("rdf_save_db")))
+          return {
+            success: false,
+            bindings: {},
+            ...(save.error === undefined ? {} : { error: save.error }),
+          };
+        return super.query(goal);
+      }
+    }
+    _setPrologFactory((options) => new FailingSave(options));
+    await project(base());
+    save.error = "disk full";
+    await project(base());
+    expect(cacheLines().filter((line) => line.includes("not saved"))).toEqual([
+      "[kibi-trace] projection cache not saved: snapshot not saved",
+      "[kibi-trace] projection cache not saved: disk full",
+    ]);
+    expect(readdirSync(storeDir)).toEqual([]);
   });
 });

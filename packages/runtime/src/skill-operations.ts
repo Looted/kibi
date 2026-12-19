@@ -14,28 +14,40 @@ const REMEMBER_UNOFFERED_SKILLS: ReadonlySet<string> = new Set([
   "kibi-provable-code",
 ]);
 
-function isRememberLevel(workspaceRoot: string): boolean {
-  const pkgPath = path.join(workspaceRoot, "package.json");
-  if (existsSync(pkgPath)) {
-    try {
-      const parsed = JSON.parse(readFileSync(pkgPath, "utf8")) as {
-        kibi?: { level?: unknown };
-      };
-      return parsed?.kibi?.level === "remember";
-    } catch {
-      return false;
-    }
-  }
-  const setupPath = path.join(workspaceRoot, ".kb", "setup.json");
-  if (!existsSync(setupPath)) return false;
+/**
+ * Whether the JSON file at `file` names the remember level through `level`.
+ * A file that is unreadable, is not JSON, or has a shape `level` cannot read
+ * (which throws) is not remember.
+ */
+function namesRememberLevel(
+  file: string,
+  level: (document: unknown) => unknown,
+): boolean {
   try {
-    const parsed = JSON.parse(readFileSync(setupPath, "utf8")) as {
-      level?: unknown;
-    };
-    return parsed?.level === "remember";
+    // rationale: the answer only reaches offeredSkills, which negates it, so
+    // the undefined an emptied catch block returns behaves exactly like false.
+    // Stryker disable BlockStatement
+    return (
+      level(JSON.parse(readFileSync(file).toString("utf8"))) === "remember"
+    );
   } catch {
+    // Stryker restore BlockStatement
     return false;
   }
+}
+
+function isRememberLevel(workspaceRoot: string): boolean {
+  const pkgPath = path.join(workspaceRoot, "package.json");
+  // A package.json settles the level, even one that cannot be read.
+  if (existsSync(pkgPath))
+    return namesRememberLevel(
+      pkgPath,
+      (document) => (document as { kibi: { level?: unknown } }).kibi.level,
+    );
+  return namesRememberLevel(
+    path.join(workspaceRoot, ".kb", "setup.json"),
+    (document) => (document as { level?: unknown }).level,
+  );
 }
 
 function offeredSkills(

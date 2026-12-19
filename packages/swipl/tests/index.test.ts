@@ -142,6 +142,7 @@ describe("platformKey", () => {
   test("has no bundle for other platforms", () => {
     expect(platformKey({ platform: "win32", arch: "arm64" })).toBeUndefined();
     expect(platformKey({ platform: "freebsd", arch: "arm64" })).toBeUndefined();
+    expect(platformKey({ platform: "freebsd", arch: "x64" })).toBeUndefined();
   });
 });
 

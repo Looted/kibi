@@ -196,13 +196,11 @@ export function applyEvent(state: SessionState, event: SessionEvent): void {
       // accepted the firm requirements its confirmation named. Any other
       // edit of the file (one that changes no firm code, after the person
       // declined the asked one) confirms nothing.
-      for (const id of state.firmAsked.get(event.path) ?? []) {
-        if (
-          event.edit !== undefined &&
-          state.firmAskedEdit.get(id) === event.edit
-        )
-          state.firmConfirmed.add(id);
-      }
+      const asked = state.firmAsked.get(event.path);
+      if (asked !== undefined && event.edit !== undefined)
+        for (const id of asked)
+          if (state.firmAskedEdit.get(id) === event.edit)
+            state.firmConfirmed.add(id);
       state.firmAsked.delete(event.path);
       if (event.pathKind !== "source") return;
       state.sourceEdited = true;
@@ -235,6 +233,18 @@ export function applyEvent(state: SessionState, event: SessionEvent): void {
       }
       return;
     case "firm_asked":
+      // One prompt is put at a time: an earlier prompt for this same edit
+      // that named other files was not the one the person answers, so what
+      // it named stays unconfirmed.
+      if (event.edit !== undefined)
+        for (const [askedPath, askedIds] of state.firmAsked) {
+          if (askedPath === event.path) continue;
+          const left = askedIds.filter(
+            (id) => state.firmAskedEdit.get(id) !== event.edit,
+          );
+          if (left.length > 0) state.firmAsked.set(askedPath, left);
+          else state.firmAsked.delete(askedPath);
+        }
       state.firmAsked.set(event.path, [
         ...new Set([...(state.firmAsked.get(event.path) ?? []), ...event.ids]),
       ]);

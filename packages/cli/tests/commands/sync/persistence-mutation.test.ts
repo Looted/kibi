@@ -453,6 +453,7 @@ describe("entity goals", () => {
           text_ref: "docs/x.md#y",
           semantic_text: "st",
           logic_claims: ["c1", "C2"],
+          rests_on: ["No two orgs", 'Said "so"'],
           semantic_clauses: ["one", "two"],
           semantic_inventory_version: "kibi.semantic-inventory.v1",
           semantic_source_field: "title",
@@ -494,6 +495,7 @@ describe("entity goals", () => {
         'text_ref="docs/x.md#y"',
         'semantic_text="st"',
         "logic_claims=[c1,'C2']",
+        'rests_on=["No two orgs","Said \\"so\\""]',
         'semantic_clauses=["one","two"]',
         'semantic_inventory_version="kibi.semantic-inventory.v1"',
         'semantic_source_field="title"',
@@ -520,6 +522,7 @@ describe("entity goals", () => {
     const reqOnly = {
       semantic_text: "st",
       logic_claims: ["c1"],
+      rests_on: ["assumption"],
       semantic_clauses: ["one"],
       semantic_inventory_version: "kibi.semantic-inventory.v1",
       semantic_source_field: "title",

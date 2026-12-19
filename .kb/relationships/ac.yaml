@@ -412,3 +412,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-5cc54aed58c5
+  - type: verified_by
+    from: SCEN-ci-differential-changelog-declarations
+    to: TEST-ci-differential-changelog-declarations
+    created_at: 2026-12-19T00:16:23.955Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-9887073fabc2
+  - type: assumes
+    from: SCEN-ci-differential-changelog-declarations
+    to: FACT-ci-differential-changelog-property
+    created_at: 2026-12-19T00:16:38.346Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-34161664c9d1

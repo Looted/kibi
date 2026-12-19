@@ -588,11 +588,14 @@ export function projectionEntities(
     { hash: ReturnType<typeof createHash>; targets: Set<string> }
   >();
   for (const { entity, sourceFile, relationships } of results) {
-    let entry = open.get(entity.id);
-    if (entry === undefined) {
-      entry = { hash: createHash("sha256"), targets: new Set() };
-      open.set(entity.id, entry);
-    } else entry.hash.update("\u0001");
+    const known = open.get(entity.id);
+    const entry = known ?? { hash: createHash("sha256"), targets: new Set() };
+    open.set(entity.id, entry);
+    // rationale: two results of one id hash as one entity, and no entity
+    // goal can be built that reads as the concatenation of two others, so
+    // the separator between them never changes which results hash alike.
+    // Stryker disable next-line ConditionalExpression, EqualityOperator, StringLiteral, CallExpression
+    if (known !== undefined) entry.hash.update("\u0001");
     entry.hash.update(
       buildEntityAssertionGoal(
         {
@@ -623,7 +626,10 @@ function buildEntityRemovalGoal(id: string): string {
   const atom = toPrologAtom(id);
   // The goals of kb_retract_entity/3 without its audit record, which a
   // scratch store that projects with the no-audit assertions never holds.
-  return `(kb:kb_graph(Graph), kb:entity_id_to_uri(${atom}, EntityURI), kb:with_kb_mutex((forall((rdf_db:rdf(SubjectURI, RelURI, EntityURI, Graph), kb:entity_uri_to_id(SubjectURI, _)), rdf_db:rdf_retractall(SubjectURI, RelURI, EntityURI, Graph)), rdf_db:rdf_retractall(EntityURI, _, _, Graph))), kb:kb_remove_entity_index(${atom}))`;
+  // The goals of a batch run as one query, so a variable bound by one removal
+  // would stay bound in the next: the double negation frees them again
+  // without undoing the removal.
+  return `\\+ \\+ (kb:kb_graph(Graph), kb:entity_id_to_uri(${atom}, EntityURI), kb:with_kb_mutex((forall((rdf_db:rdf(SubjectURI, RelURI, EntityURI, Graph), kb:entity_uri_to_id(SubjectURI, _)), rdf_db:rdf_retractall(SubjectURI, RelURI, EntityURI, Graph)), rdf_db:rdf_retractall(EntityURI, _, _, Graph))), kb:kb_remove_entity_index(${atom}))`;
 }
 
 export type ProjectionMiss = {

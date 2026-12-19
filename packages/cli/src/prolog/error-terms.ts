@@ -300,7 +300,7 @@ function parseStoreLockedContext(
 type FormalTerm =
   | { kind: "stale_snapshot" }
   | { kind: "audit_locked" }
-  | { kind: "permission_denied"; action?: string }
+  | { kind: "permission_denied"; action?: string | undefined }
   | { kind: "store_locked" }
   | { kind: "entity_not_found"; entityId: string }
   | { kind: "invalid_relationship" }
@@ -326,10 +326,10 @@ function permissionAction(
   resource: string | undefined,
   culprit: string | undefined,
 ): string | undefined {
+  // A term that has a second argument has a first one.
   if (
-    operation === undefined ||
     resource === undefined ||
-    !PERMISSION_IDENTIFIER.test(operation) ||
+    !PERMISSION_IDENTIFIER.test(operation as string) ||
     !PERMISSION_IDENTIFIER.test(resource)
   ) {
     return undefined;
@@ -386,10 +386,7 @@ function parseFormalTerm(formalRaw: string): FormalTerm | null {
       return { kind: "store_locked" };
     }
     const action = permissionAction(operation, resource, args[2]);
-    return {
-      kind: "permission_denied",
-      ...(action !== undefined ? { action } : {}),
-    };
+    return { kind: "permission_denied", action };
   }
 
   if (functor === "existence_error" && args[0]?.trim() === "entity") {
@@ -476,10 +473,10 @@ function substituteRelationshipArgs(
 function parseFactConflicts(
   listText: string | undefined,
 ): Array<[string, string, string]> {
-  const trimmed = listText?.trim() ?? "";
-  if (!trimmed.startsWith("[") || !trimmed.endsWith("]")) return [];
+  const list = listText?.trim().match(/^\[(.*)\]$/s)?.[1];
+  if (list === undefined) return [];
   const conflicts: Array<[string, string, string]> = [];
-  for (const item of splitTopLevelGeneral(trimmed.slice(1, -1), ",")) {
+  for (const item of splitTopLevelGeneral(list, ",")) {
     const inner = item.trim().match(/^conflict\((.*)\)$/s)?.[1];
     if (inner === undefined) continue;
     const [first, second, reason] = splitTopLevelGeneral(inner, ",").map(

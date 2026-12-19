@@ -11,6 +11,7 @@ import * as gate from "../../../src/traceability/analysis-gate.js";
 import * as snapshots from "../../../src/traceability/git-change-snapshot.js";
 import * as evaluator from "../../../src/traceability/impact-evaluator.js";
 import * as knowledge from "../../../src/traceability/snapshot-knowledge.js";
+import { gitRequiredMessage } from "../../../src/vcs/workspace-vcs.js";
 import { expectGolden } from "../helpers/golden.js";
 
 // biome-ignore lint/suspicious/noExplicitAny: the fakes stand in for wide types
@@ -483,6 +484,74 @@ describe("executePrepareImpactReview", () => {
     await expect(
       prepare(repo, { scope: { kind: "staged" }, paths: ["q.ts", "r.ts"] }),
     ).rejects.toThrow("Not in the captured review inventory: q.ts, r.ts");
+  });
+
+  test("a path without scoped requirements has none in its evidence", async () => {
+    const repo = repository();
+    harness(repo);
+    const data = (
+      await prepare(repo, { scope: { kind: "staged" }, paths: ["m.ts"] })
+    ).structuredContent;
+    expect(data.evidence).toHaveLength(1);
+    expect(data.evidence[0].path).toBe("m.ts");
+    expect(data.evidence[0].requirements).toStrictEqual({
+      before: [],
+      after: [],
+    });
+  });
+
+  test("an empty path list asks for no evidence", async () => {
+    const repo = repository();
+    harness(repo);
+    const data = (await prepare(repo, { scope: { kind: "staged" }, paths: [] }))
+      .structuredContent;
+    expect(data).not.toHaveProperty("evidence");
+  });
+
+  test("a file may be named like a missing value", async () => {
+    const repo = repository();
+    harness(repo, {
+      files: [
+        {
+          path: "undefined",
+          newHunkRanges: [],
+          analysisReviews: [],
+          after: {
+            analysis: analysis({
+              status: "unsupported",
+              obligation: { kind: "unsupported_review" },
+            }),
+          },
+        },
+      ],
+    });
+    const data = (await prepare(repo, { scope: { kind: "staged" } }))
+      .structuredContent;
+    expect(data.residualReviewObligations).toStrictEqual([
+      {
+        path: "undefined",
+        side: "after",
+        status: "unsupported",
+        diagnosticCodes: [],
+        kind: "unsupported_review",
+        wholeFile: true,
+        pending: true,
+      },
+    ]);
+  });
+
+  test("refuses a workspace outside Git, naming the operation", async () => {
+    const outside = mkdtempSync(join(tmpdir(), "kibi-impact-nogit-"));
+    roots.push(outside);
+    await expect(
+      executePrepareImpactReview(
+        { scope: { kind: "staged" } },
+        context(outside),
+      ),
+    ).rejects.toMatchObject({
+      code: "GIT_REQUIRED",
+      message: gitRequiredMessage("impact_review", "kb_prepare_impact_review"),
+    });
   });
 
   test("keeps equal relationships and orders the rest", async () => {

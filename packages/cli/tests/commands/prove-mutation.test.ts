@@ -12,6 +12,7 @@ import path from "node:path";
 import {
   type EvaluatedRun,
   PROVE_PROGRESS_FILE,
+  ProveFailure,
   attachCertificates,
   buildCommandRunArtifacts,
   commandEnvironment,
@@ -27,6 +28,7 @@ import {
   readTestReceiptStates,
   resumableIntegrations,
   runChild,
+  startFailureKind,
   testId,
 } from "../../src/commands/prove.js";
 import type { IngestProofResult } from "../../src/operations/proof/ingest-proof.js";
@@ -1837,6 +1839,14 @@ describe("prove runs", () => {
         return 0;
       }),
     ).toEqual([{ failureKind: "report_invalid" }]);
+    // A report that parses to null is not an artifact; the failure is still
+    // reported as an invalid report, not left to an unexpected exception.
+    expect(
+      await run((_argv, { env }) => {
+        writeFileSync(String(env.KIBI_PROOF_OUTPUT), "null");
+        return 0;
+      }),
+    ).toEqual([{ failureKind: "report_invalid" }]);
     expect(
       await run((_argv, { env }) => {
         writeFileSync(String(env.KIBI_PROOF_OUTPUT), "{}");
@@ -1983,6 +1993,7 @@ describe("prove runs", () => {
       expect(String((h.summary().failures as string[])[0])).toStartWith(
         `integration 'web' changed the tracked workspace during proof execution; proof is bound to snapshot ${SNAPSHOT} (`,
       );
+      expect(h.details).toEqual([{ failureKind: "workspace_changed" }]);
     },
   );
 
@@ -2800,5 +2811,39 @@ describe("prove ingest refusals", () => {
           "the command is not a direct `playwright test` invocation; narrow it from KIBI_PROOF_SOURCE_FILES",
       },
     ]);
+  });
+});
+
+describe("prove failure kinds and --list", () => {
+  test("a ProveFailure carries its kind and its own name", () => {
+    const failure = new ProveFailure("report_invalid", "bad report");
+    expect(failure).toBeInstanceOf(Error);
+    expect([failure.name, failure.kind, failure.message]).toEqual([
+      "ProveFailure",
+      "report_invalid",
+      "bad report",
+    ]);
+  });
+
+  test("names a start failure by its error code", () => {
+    for (const code of ["ENOENT", "EACCES", "ENOTDIR"])
+      expect(startFailureKind({ code })).toBe("runner_missing");
+    expect(startFailureKind({ code: "EPERM" })).toBe("runner_start_failed");
+    expect(startFailureKind(new Error("no code"))).toBe("runner_start_failed");
+    expect(startFailureKind(null)).toBe("runner_start_failed");
+    expect(startFailureKind(undefined)).toBe("runner_start_failed");
+  });
+
+  test("a listing is a completed run", async () => {
+    const h = harness({
+      integrations: [web],
+      tests: [proofTest("T-2", "web"), proofTest("T-1", "web")],
+    });
+    expect(
+      await proveCommand({ all: true, list: true }, { runtime: h.runtime }),
+    ).toEqual({ exitCode: 0 });
+    expect(JSON.parse(h.stdout.join(""))).toEqual({ tests: ["T-1", "T-2"] });
+    expect(h.closes).toEqual([{ status: "success", result: 0 }]);
+    expect(h.spawns).toHaveLength(0);
   });
 });

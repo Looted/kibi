@@ -573,6 +573,13 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-64b706d2b2c5
+  - type: executable_for
+    from: SYM-awkward-awkward-workspace-add-untracked
+    to: TEST-ci-differential-job-fail-pull-request
+    created_at: 2026-12-18T15:03:35.917Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-a01629765211
   - type: covered_by
     from: SYM-projection-cache-projection-cache-location
     to: TEST-staged-projection-cache

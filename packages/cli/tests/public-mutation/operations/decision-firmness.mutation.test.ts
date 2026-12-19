@@ -345,6 +345,42 @@ describe("evaluateFirmDecisionEdits", () => {
   });
 });
 
+describe("evaluateFirmDecisionEdits and retirement", () => {
+  const firmDoc = (id: string, status: string) =>
+    doc(
+      `id: ${id}\ntitle: ${id} title\nstatus: ${status}\nfirmness: firm\norigin:\n  kind: human\n  ref: msg-1\n`,
+      "Claim.\n",
+    );
+  const now = (id: string, status: string) =>
+    entity(id, { ...FIRM, title: `${id} title`, status }, "Claim.\n");
+
+  test("judges retiring a firm decision or reopening one, but not one retired before and after", () => {
+    const committed: Record<string, string> = {
+      ".kb/requirements/REQ-retired-now.md": firmDoc("REQ-retired-now", "open"),
+      ".kb/requirements/REQ-reopened.md": firmDoc("REQ-reopened", "deprecated"),
+      ".kb/requirements/REQ-still-retired.md": firmDoc(
+        "REQ-still-retired",
+        "deprecated",
+      ),
+    };
+    const entities = [
+      now("REQ-retired-now", "deprecated"),
+      now("REQ-reopened", "open"),
+      now("REQ-still-retired", "archived"),
+    ];
+    const findings = evaluateFirmDecisionEdits(
+      entities,
+      edgesOf({}),
+      new Set(entities.map((row) => row.path)),
+      (file) => committed[file] ?? null,
+    );
+    expect(findings.map((finding) => finding.entityId)).toEqual([
+      "REQ-reopened",
+      "REQ-retired-now",
+    ]);
+  });
+});
+
 describe("collectDecisionFirmnessViolations", () => {
   const manifest = JSON.stringify({
     manifestVersion: 1,

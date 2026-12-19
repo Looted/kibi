@@ -24,6 +24,22 @@ bunx changeset version
 bunx changeset publish
 ```
 
+## Declaring a difference from the last release
+
+`ci-differential` runs the hunt corpus with the last published release and with the branch and fails when a scenario's output differs. A changeset whose change is meant to alter a scenario's output names it in its body, on a line of its own after the release entry (the entry must follow the release marker directly):
+
+```
+<!-- release: fix -->
+
+**Entry title.** What the user notices.
+
+Technical summary: ...
+
+<!-- differential: gates-delete-leading-decorator, write-supersede-passes-check -->
+```
+
+Every id must be a scenario in `test/hunt-corpus/scenarios/` and every named scenario must really differ from the release; see CONTRIBUTING.md, "Hunt corpus".
+
 ## Package Dependency Chain
 
 ```

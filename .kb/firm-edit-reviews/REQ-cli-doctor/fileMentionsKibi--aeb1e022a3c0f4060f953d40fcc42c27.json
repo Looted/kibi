@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "requirementId": "REQ-cli-doctor",
+  "sourceFile": "packages/cli/src/commands/doctor.ts",
+  "symbol": "fileMentionsKibi",
+  "verdict": "keeps",
+  "note": "fileMentionsKibi now reads the file as bytes and decodes it with String() before the same whole-word kibi match, and still answers false for a missing or unreadable file; the diagnostic checks and remediation steps the statement describes are unchanged.",
+  "statementHash": "sha256:a5e375ec89b77691766f2ef2d9bc9c1ec6cbfa2fbd31d4195e74505ebf6a2d41",
+  "codeHash": "sha256:02af11067e64b2051d2d4f3ff1b63ff8da5d21a02e32ea4d181788efb6b3651b",
+  "startLine": 1325,
+  "endLine": 1333,
+  "recordedAt": "2026-12-18T23:52:44.489Z"
+}

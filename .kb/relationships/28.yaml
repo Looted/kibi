@@ -493,3 +493,38 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-b888dbb81b26
+  - type: requires_property
+    from: REQ-ci-differential-changelog-declarations
+    to: FACT-ci-differential-changelog-property
+    created_at: 2026-12-19T00:15:38.820Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-f86c30039c9a
+  - type: constrains
+    from: REQ-ci-differential-changelog-declarations
+    to: FACT-ci-differential-gate-subject
+    created_at: 2026-12-19T00:15:38.899Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-a6e920be7b0c
+  - type: specified_by
+    from: REQ-ci-differential-changelog-declarations
+    to: SCEN-ci-differential-changelog-declarations
+    created_at: 2026-12-19T00:15:38.947Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-31807834e687
+  - type: specified_by
+    from: REQ-ci-differential-changelog-declarations
+    to: SCEN-NEG-ci-differential-changelog-VIOLATED
+    created_at: 2026-12-19T00:15:39.034Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-339c4f4b234e
+  - type: verified_by
+    from: REQ-ci-differential-changelog-declarations
+    to: TEST-ci-differential-changelog-declarations
+    created_at: 2026-12-19T00:15:39.106Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-06e51158f517

@@ -13,6 +13,7 @@ import {
   hashManifestWithCoordinates,
   hashNormalized,
   readSyncCache,
+  semanticBoundaryEnforced,
   sourceExtractionFailure,
   sourceExtractionFailureReasons,
   sourceExtractionRemediation,
@@ -80,6 +81,33 @@ describe("failedSourceKeepsSemanticBaseline", () => {
     expect(keeps({})).toBe(false);
     expect(keeps({ semanticHash: "S", baseline: false })).toBe(true);
     expect(keeps({ semanticHash: "T", baseline: true })).toBe(false);
+  });
+});
+
+describe("semanticBoundaryEnforced after a failed extraction", () => {
+  const unseen = {
+    advertisedContract: false,
+    cached: false,
+    inBaseline: false,
+    previousContract: undefined,
+    previousSemanticHash: undefined,
+    sourceHash: "S",
+  } as const;
+
+  test("is judged by what the source last compiled with, not as new authoring", () => {
+    const failed = (extra: Record<string, unknown>) =>
+      semanticBoundaryEnforced({
+        ...unseen,
+        previousFailure: { hash: "h", message: "m", ...extra },
+      });
+    // Not cached and outside the baseline would be new authoring.
+    expect(
+      semanticBoundaryEnforced({ ...unseen, previousFailure: undefined }),
+    ).toBe(true);
+    expect(failed({ baseline: true })).toBe(false);
+    expect(failed({ baseline: true, semanticContract: true })).toBe(true);
+    expect(failed({ semanticHash: "S" })).toBe(false);
+    expect(failed({ semanticHash: "T", baseline: true })).toBe(true);
   });
 });
 
@@ -175,6 +203,38 @@ describe("extraction failure records", () => {
     ]);
   });
 
+  test("tells a file-only YAML error from a field error whatever its position digits", () => {
+    for (const position of ["(1:1)", "(12:5)", "(3:15)", "(120:150)"])
+      expect(
+        sourceExtractionRemediation("r.md", `bad indentation ${position}`),
+      ).toStartWith("Fix the front matter of r.md at the line named");
+    for (const message of ["(a:1)", "(1:b)", "(1:2", "1:2)", "(1.2)"])
+      expect(sourceExtractionRemediation("r.md", message)).toStartWith(
+        "Fix the front matter of r.md named in the error",
+      );
+  });
+
+  test("reads the failures from a cache the caller already holds", () => {
+    const root = tempRoot();
+    write(root, { "a.md": "broken a" });
+    const failing = { "a.md": { hash: sha("broken a"), message: "m" } };
+    // The file on disk would report; the held cache decides instead.
+    const storePath = store(root, { extractionFailures: failing });
+    const paths = (syncCache?: Record<string, unknown> | null) =>
+      sourceExtractionFailureReasons(root, storePath, undefined, syncCache).map(
+        (reason) => reason.path,
+      );
+    expect(paths()).toEqual(["a.md"]);
+    expect(paths({ extractionFailures: failing })).toEqual(["a.md"]);
+    expect(paths(null)).toEqual([]);
+    expect(paths({})).toEqual([]);
+    expect(paths({ extractionFailures: null })).toEqual([]);
+    expect(paths({ extractionFailures: "a.md" })).toEqual([]);
+    const other = { "b.md": { hash: sha("x"), message: "m" } };
+    write(root, { "b.md": "x" });
+    expect(paths({ extractionFailures: other })).toEqual(["b.md"]);
+  });
+
   test("names the right repair", () => {
     expect(sourceExtractionRemediation("r.md", "data/status must be")).toBe(
       "Run 'kibi migrate --yes' to map a legacy requirement status (implemented, done and completed become closed with the tag implemented), or set status in r.md to a status Kibi knows (open, in_progress, closed or retired for a requirement); then run kibi sync.",
@@ -245,6 +305,34 @@ describe("compilerFingerprintReason", () => {
         ),
       );
     }
+  });
+});
+
+describe("compilerFingerprintReason with a cache the caller already holds", () => {
+  test("judges that cache and never the file", () => {
+    const root = tempRoot();
+    const storePath = path.join(root, "store");
+    mkdirSync(storePath, { recursive: true });
+    // The file on disk names another compiler.
+    writeFileSync(
+      path.join(storePath, "sync-cache.json"),
+      JSON.stringify({ compilerFingerprint: "disk" }),
+    );
+    expect(compilerFingerprintReason(storePath)?.code).toBe("compiler_changed");
+    expect(compilerFingerprintReason(storePath, undefined, null)).toBeNull();
+    expect(
+      compilerFingerprintReason(storePath, undefined, {
+        compilerFingerprint: SYNC_COMPILER_FINGERPRINT,
+      }),
+    ).toBeNull();
+    expect(
+      compilerFingerprintReason(storePath, undefined, {})?.detail,
+    ).toContain("did not record its entity property contract");
+    expect(
+      compilerFingerprintReason(storePath, undefined, {
+        compilerFingerprint: "held",
+      })?.detail,
+    ).toContain("with a different entity property contract");
   });
 });
 

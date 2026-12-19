@@ -4803,10 +4803,17 @@ describe("engine client replacement", () => {
       onlyEntry(path.join(SRC_DIR, "engine-daemon.js"));
       const respawns = fakeSpawn(() => stoppable(still, identity));
       const failing = client(still);
-      const text = await failing.query("kb_a").catch((e: Error) => e.message);
+      const failure = (await failing
+        .query("kb_a")
+        .catch((e: unknown) => e)) as Error;
+      const text = failure.message;
       // Another install may replace the daemon again, so it is replaced a
       // few times before the client gives up.
       expect(respawns).toHaveLength(3);
+      expect(failure).toMatchObject({
+        code: "ENGINE_RUNTIME_MISMATCH",
+        retryable: true,
+      });
       if (message !== "SWI")
         expect(text).toStartWith(`${message} after replacing it. `);
       else expect(text).toContain("different SWI-Prolog");
@@ -5459,7 +5466,11 @@ function trackCloses(): string[] {
 }
 
 /** Advance Date.now by every 25 ms and 50 ms poll, and run the poll at once. */
-function fakePolls(start = 1_000_000, expireStopLimit = false): number[] {
+function fakePolls(
+  start = 1_000_000,
+  expireStopLimit = false,
+  onPoll: (count: number) => void = () => undefined,
+): number[] {
   let now = start;
   spyOn(Date, "now").mockImplementation(() => now);
   const polls: number[] = [];
@@ -5472,6 +5483,7 @@ function fakePolls(start = 1_000_000, expireStopLimit = false): number[] {
     if (ms === 25 || ms === 50) {
       polls.push(ms);
       now += ms;
+      onPoll(polls.length);
       return real(callback, 0);
     }
     if (expireStopLimit && ms === 5_000) return real(callback, 0);
@@ -6395,5 +6407,1009 @@ describe("journal store guards", () => {
       true,
       true,
     ]);
+  });
+});
+
+function unixSocketFile(socketPath: string): void {
+  mkdirSync(path.dirname(socketPath), { recursive: true, mode: 0o700 });
+  rmSync(socketPath, { force: true });
+  const res = childProcess.spawnSync(
+    process.execPath,
+    [
+      "-e",
+      "const net=require('node:net');net.createServer().listen(process.argv[1],()=>process.exit(0));",
+      socketPath,
+    ],
+    { encoding: "utf8" },
+  );
+  if (res.status !== 0) {
+    throw new Error(`Failed to create dead unix socket: ${res.stderr}`);
+  }
+}
+
+/** Every connection attempt fails with `failure`, or reaches a live peer. */
+function connectionsFail(failure: unknown): ReturnType<typeof spyOn> {
+  return spyOn(net, "createConnection").mockImplementation((() => {
+    const fake = new EventEmitter() as EventEmitter & { destroy: () => void };
+    fake.destroy = () => undefined;
+    queueMicrotask(() =>
+      failure === "connect"
+        ? fake.emit("connect")
+        : fake.emit("error", failure),
+    );
+    return fake;
+  }) as never);
+}
+
+describe("engine socket probing", () => {
+  async function daemonOutcome(failure: unknown): Promise<string> {
+    const workspace = tempDir();
+    unixSocketFile(engineSocketPath(workspace, "main"));
+    const connect = connectionsFail(failure);
+    const daemon = await startDaemon(undefined, { workspace });
+    await until(
+      () => daemon.done() || existsSync(enginePidPath(workspace, "main")),
+    );
+    connect.mockRestore();
+    for (let tries = 0; tries < 200 && !daemon.done(); tries += 1) {
+      const served = await daemon
+        .request({ method: "handshake" })
+        .then(() => true)
+        .catch(() => false);
+      if (served) {
+        await daemon.stop();
+        return "serving";
+      }
+      await new Promise((resolve) => setTimeout(resolve, 10));
+    }
+    return daemon.run.then(
+      () => "stopped",
+      (error: Error) => error.message,
+    );
+  }
+
+  test("a broken or reset connection means a live engine", async () => {
+    const listening = /^A Kibi engine is already listening at /;
+    for (const failure of [
+      Object.assign(new Error("x"), { errno: -104 }),
+      Object.assign(new Error("x"), { errno: -32 }),
+      Object.assign(new Error("x"), { code: "WEIRD", errno: -32 }),
+      Object.assign(new Error("connect ECONNREFUSED"), { errno: -32 }),
+    ]) {
+      expect(await daemonOutcome(failure)).toMatch(listening);
+      mock.restore();
+    }
+  });
+
+  test("a refused connection means a dead socket the daemon replaces", async () => {
+    for (const failure of [
+      Object.assign(new Error("x"), { errno: -111 }),
+      new Error("connect ECONNREFUSED /s"),
+    ]) {
+      expect(await daemonOutcome(failure)).toBe("serving");
+      mock.restore();
+    }
+  });
+
+  test("a vanished socket is left for the listen error", async () => {
+    for (const failure of [
+      Object.assign(new Error("x"), { errno: -2 }),
+      new Error("connect ENOENT /s"),
+    ]) {
+      const message = await daemonOutcome(failure);
+      expect(message).toStartWith("listen EADDRINUSE");
+      mock.restore();
+    }
+  });
+
+  test("any other failure leaves the socket and reports it unreachable", async () => {
+    for (const failure of [
+      null,
+      undefined,
+      "plain",
+      Object.assign(new Error("x"), { errno: -13 }),
+      new Error("EACCES: denied"),
+      Object.assign(new Error("x"), { code: "EACCES" }),
+    ]) {
+      expect(await daemonOutcome(failure)).toMatch(
+        /^Kibi engine socket remains present but is not reachable: /,
+      );
+      mock.restore();
+    }
+  });
+
+  test("a socket that cannot be inspected is read from its error", async () => {
+    const outcomes: string[] = [];
+    for (const failure of [{ code: "EACCES" }, null, { code: "EPIPE" }]) {
+      const workspace = tempDir();
+      const socketPath = engineSocketPath(workspace, "main");
+      stubProlog();
+      const real = fs.lstatSync;
+      spyOn(fs, "lstatSync").mockImplementation(((file: string) => {
+        if (file === socketPath) throw failure;
+        return (real as (file: string) => unknown)(file);
+      }) as never);
+      outcomes.push(
+        await runEngineDaemon({
+          workspaceRoot: workspace,
+          branch: "main",
+          socketPath,
+        }).then(
+          () => "stopped",
+          (error: Error) => error.message,
+        ),
+      );
+      mock.restore();
+    }
+    expect(outcomes[0]).toStartWith(
+      "Kibi engine socket remains present but is not reachable: ",
+    );
+    expect(outcomes[1]).toStartWith(
+      "Kibi engine socket remains present but is not reachable: ",
+    );
+    expect(outcomes[2]).toStartWith("A Kibi engine is already listening at ");
+  });
+
+  test("a Windows named pipe is probed without the file system", async () => {
+    const pipe = "\\\\.\\pipe\\kibi-probe-test";
+    stubProlog();
+    const lstat = spyOn(fs, "lstatSync");
+    connectionsFail("connect");
+    await expect(
+      runEngineDaemon({
+        workspaceRoot: tempDir(),
+        branch: "main",
+        socketPath: pipe,
+      }),
+    ).rejects.toThrow(`A Kibi engine is already listening at ${pipe}`);
+    expect(lstat.mock.calls.map(([file]) => String(file))).not.toContain(pipe);
+  });
+});
+
+type IntervalRecord = { ms: number; unrefs: number; cleared: number };
+
+/** The intervals started from now on, with how often each was unref'd and cleared. */
+function recordIntervals(): IntervalRecord[] {
+  const records: IntervalRecord[] = [];
+  const byTimer = new Map<unknown, IntervalRecord>();
+  const real = globalThis.setInterval;
+  const clear = globalThis.clearInterval;
+  spyOn(globalThis, "setInterval").mockImplementation(((
+    callback: () => void,
+    ms?: number,
+    ...rest: unknown[]
+  ) => {
+    const timer = (real as unknown as (...args: unknown[]) => NodeJS.Timeout)(
+      callback,
+      ms,
+      ...rest,
+    );
+    const record = { ms: ms ?? 0, unrefs: 0, cleared: 0 };
+    const unref = timer.unref.bind(timer);
+    timer.unref = () => {
+      record.unrefs += 1;
+      return unref();
+    };
+    byTimer.set(timer, record);
+    records.push(record);
+    return timer;
+  }) as never);
+  spyOn(globalThis, "clearInterval").mockImplementation(((timer: unknown) => {
+    const record = byTimer.get(timer);
+    if (record !== undefined) record.cleared += 1;
+    return (clear as (timer: unknown) => void)(timer);
+  }) as never);
+  return records;
+}
+
+describe("engine client start internals", () => {
+  test("a connected client starts again without checking the store", async () => {
+    const workspace = tempDir();
+    const store = prepareStore(workspace);
+    await fakeEngine(workspace);
+    const c = client(workspace);
+    await c.start();
+    rmSync(store, { recursive: true, force: true });
+    mkdirSync(path.join(workspace, ".kb", "branches", "main"), {
+      recursive: true,
+    });
+    await c.start();
+    expect(c.isRunning()).toBe(true);
+  });
+
+  test("find the daemon entry in a staged @getkibi/cli package", async () => {
+    const workspace = tempDir();
+    prepareStore(workspace);
+    const staged = path.join(
+      SRC_DIR,
+      "..",
+      "node_modules",
+      "@getkibi",
+      "cli",
+      "dist",
+      "engine-daemon.js",
+    );
+    onlyEntry(staged);
+    const calls = fakeSpawn(() => fakeEngine(workspace));
+    await client(workspace).start();
+    expect(calls[0]?.args[0]).toBe(staged);
+  });
+
+  test("keep the start lock fresh while the daemon boots, then release it", async () => {
+    const workspace = tempDir();
+    prepareStore(workspace);
+    const lockPath = engineStartLockPath(workspace, "main");
+    onlyEntry(path.join(SRC_DIR, "engine-daemon.js"));
+    const intervals = recordIntervals();
+    let touchedAt = 0;
+    fakeSpawn(async () => {
+      const old = new Date(1_000);
+      utimesSync(lockPath, old, old);
+      await new Promise((resolve) => setTimeout(resolve, 1_300));
+      touchedAt = statSync(lockPath).mtimeMs;
+      await fakeEngine(workspace);
+    });
+    await client(workspace).start();
+    expect(touchedAt).toBeGreaterThan(Date.now() - 60_000);
+    const keepalive = intervals.filter((record) => record.ms === 1_000);
+    expect(keepalive).toStrictEqual([{ ms: 1_000, unrefs: 1, cleared: 1 }]);
+  });
+});
+
+describe("engine client start under the lock", () => {
+  const SHUTTING_DOWN =
+    "Kibi engine is shutting down; request was not executed";
+
+  function liveWait(workspace: string, mtime = 0): string {
+    const pidPath = enginePidPath(workspace, "main");
+    writeFileSync(pidPath, `${process.pid}\n`);
+    utimesSync(pidPath, new Date(mtime), new Date(mtime));
+    return pidPath;
+  }
+
+  test("attach to an engine that answers the probe made under the lock", async () => {
+    const workspace = tempDir();
+    prepareStore(workspace);
+    await fakeEngine(workspace);
+    const lockPath = engineStartLockPath(workspace, "main");
+    let blocked = true;
+    const connect = net.createConnection;
+    spyOn(net, "createConnection").mockImplementation(((...args: unknown[]) => {
+      if (!blocked)
+        return (connect as (...a: unknown[]) => net.Socket)(...args);
+      const fake = new EventEmitter() as EventEmitter & { destroy: () => void };
+      fake.destroy = () => undefined;
+      queueMicrotask(() =>
+        fake.emit("error", Object.assign(new Error("x"), { code: "EBUSY" })),
+      );
+      return fake;
+    }) as never);
+    const open = fs.openSync;
+    spyOn(fs, "openSync").mockImplementation(((
+      file: string,
+      ...rest: unknown[]
+    ) => {
+      const descriptor = (open as (...a: unknown[]) => number)(file, ...rest);
+      if (file === lockPath) blocked = false;
+      return descriptor;
+    }) as never);
+    onlyEntry(path.join(SRC_DIR, "engine-daemon.js"));
+    const calls = fakeSpawn();
+    const c = client(workspace);
+    await c.start();
+    expect(calls).toHaveLength(0);
+    expect(c.isRunning()).toBe(true);
+    expect(existsSync(lockPath)).toBe(false);
+  });
+
+  test("refuse a socket path that is not a socket, and release the lock", async () => {
+    const workspace = tempDir();
+    prepareStore(workspace);
+    const socketPath = engineSocketPath(workspace, "main");
+    writeFileSync(socketPath, "not a socket");
+    onlyEntry(path.join(SRC_DIR, "engine-daemon.js"));
+    fakeSpawn();
+    await expect(client(workspace).start()).rejects.toThrow(
+      `Kibi engine socket remains present but is not reachable: ${socketPath}`,
+    );
+    expect(existsSync(socketPath)).toBe(true);
+    expect(existsSync(engineStartLockPath(workspace, "main"))).toBe(false);
+  });
+
+  test("refuse a socket path that cannot be inspected", async () => {
+    const workspace = tempDir();
+    prepareStore(workspace);
+    const socketPath = engineSocketPath(workspace, "main");
+    const real = fs.lstatSync;
+    spyOn(fs, "lstatSync").mockImplementation(((file: string) => {
+      if (file === socketPath)
+        throw Object.assign(new Error("x"), { code: "EACCES" });
+      return (real as (file: string) => unknown)(file);
+    }) as never);
+    onlyEntry(path.join(SRC_DIR, "engine-daemon.js"));
+    fakeSpawn();
+    await expect(client(workspace).start()).rejects.toThrow(
+      `Kibi engine socket remains present but is not reachable: ${socketPath}`,
+    );
+  });
+
+  test("clear a dead socket and its pid file before it starts a daemon", async () => {
+    const workspace = tempDir();
+    prepareStore(workspace);
+    const socketPath = engineSocketPath(workspace, "main");
+    const pidPath = enginePidPath(workspace, "main");
+    unixSocketFile(socketPath);
+    writeFileSync(pidPath, `${DEAD_PID}\n`);
+    onlyEntry(path.join(SRC_DIR, "engine-daemon.js"));
+    const seen: boolean[] = [];
+    const calls = fakeSpawn(async () => {
+      seen.push(existsSync(socketPath), existsSync(pidPath));
+      await fakeEngine(workspace);
+    });
+    await client(workspace).start();
+    expect(calls).toHaveLength(1);
+    expect(seen).toStrictEqual([false, false]);
+  });
+
+  test("give up on a draining daemon at the start deadline", async () => {
+    const workspace = tempDir();
+    prepareStore(workspace);
+    liveWait(workspace, 4_000_000_000_000);
+    onlyEntry(path.join(SRC_DIR, "engine-daemon.js"));
+    const calls = fakeSpawn();
+    const polls = fakePolls();
+    const failure = (await client(workspace, { timeout: 1_000 })
+      .start()
+      .catch((error: unknown) => error)) as Error;
+    expect(failure).toMatchObject({ code: "ENGINE_CONNECT_TIMEOUT" });
+    expect(failure.message).toBe(
+      `Kibi engine at ${engineSocketPath(workspace, "main")} is still draining`,
+    );
+    expect(polls.filter((ms) => ms === 25)).toHaveLength(40);
+    expect(calls).toHaveLength(0);
+  });
+
+  test("reclaim a pid file that never touches itself after the stop wait", async () => {
+    const workspace = tempDir();
+    prepareStore(workspace);
+    const pidPath = liveWait(workspace);
+    onlyEntry(path.join(SRC_DIR, "engine-daemon.js"));
+    const calls = fakeSpawn(() => fakeEngine(workspace));
+    const polls = fakePolls();
+    await client(workspace).start();
+    expect(calls).toHaveLength(1);
+    expect(polls.filter((ms) => ms === 25)).toHaveLength(200);
+    expect(existsSync(pidPath)).toBe(false);
+  });
+
+  test("connect to the successor that listens while it waits", async () => {
+    const workspace = tempDir();
+    prepareStore(workspace);
+    liveWait(workspace, 4_000_000_000_000);
+    onlyEntry(path.join(SRC_DIR, "engine-daemon.js"));
+    const calls = fakeSpawn();
+    const polls = fakePolls(1_000_000, false, (count) => {
+      if (count === 1) void fakeEngine(workspace);
+    });
+    const c = client(workspace);
+    await c.start();
+    expect(calls).toHaveLength(0);
+    expect(c.isRunning()).toBe(true);
+    expect(polls.length).toBeLessThan(200);
+  });
+
+  test("start a daemon after the socket vanishes under the probe", async () => {
+    const workspace = tempDir();
+    prepareStore(workspace);
+    const socketPath = engineSocketPath(workspace, "main");
+    const pidPath = enginePidPath(workspace, "main");
+    const lockPath = engineStartLockPath(workspace, "main");
+    const entry = path.join(SRC_DIR, "engine-daemon.js");
+    unixSocketFile(socketPath);
+    writeFileSync(pidPath, `${DEAD_PID}\n`);
+    const connect = connectionsFail(
+      Object.assign(new Error("x"), { code: "ENOENT" }),
+    );
+    // The socket is gone by the time the starter looks for its successor.
+    let probing = false;
+    const open = fs.openSync;
+    spyOn(fs, "openSync").mockImplementation(((
+      file: string,
+      ...rest: unknown[]
+    ) => {
+      if (file === lockPath) probing = true;
+      return (open as (...a: unknown[]) => number)(file, ...rest);
+    }) as never);
+    const exists = fs.existsSync;
+    spyOn(fs, "existsSync").mockImplementation(((file: string) => {
+      if (String(file).endsWith("engine-daemon.js")) return file === entry;
+      if (probing && file === socketPath) return false;
+      return exists(file);
+    }) as never);
+    const seen: boolean[] = [];
+    const calls = fakeSpawn(async () => {
+      probing = false;
+      seen.push(exists(pidPath));
+      connect.mockRestore();
+      rmSync(socketPath);
+      await fakeEngine(workspace);
+    });
+    await client(workspace).start();
+    expect(calls).toHaveLength(1);
+    expect(seen).toStrictEqual([false]);
+  });
+
+  test("report a refusal when no daemon can be reached to retry it", async () => {
+    const workspace = tempDir();
+    prepareStore(workspace);
+    const socketPath = engineSocketPath(workspace, "main");
+    onlyEntry(null);
+    fakeSpawn();
+    const engine: FakeEngine = await fakeEngine(workspace, (request) => {
+      if (request.method !== "query") return undefined;
+      rmSync(socketPath, { force: true });
+      return { ok: false, error: SHUTTING_DOWN };
+    });
+    await expect(client(workspace).query("kb_a")).rejects.toThrow(
+      new Error(SHUTTING_DOWN),
+    );
+    expect(engine.requests.filter((r) => r.method === "query")).toHaveLength(1);
+  });
+
+  test("do not retry a refusal once the caller gave up", async () => {
+    const workspace = tempDir();
+    prepareStore(workspace);
+    const engine = await fakeEngine(workspace, (request) =>
+      request.method === "query"
+        ? { ok: false, error: SHUTTING_DOWN }
+        : undefined,
+    );
+    let reads = 0;
+    const signal = {
+      get aborted() {
+        reads += 1;
+        return reads > 1;
+      },
+      addEventListener: () => undefined,
+    } as unknown as AbortSignal;
+    await expect(client(workspace).query("kb_a", signal)).rejects.toThrow(
+      new Error(SHUTTING_DOWN),
+    );
+    expect(engine.requests.filter((r) => r.method === "query")).toHaveLength(1);
+  });
+
+  test("retry a refused handshake on a new connection from start", async () => {
+    const workspace = tempDir();
+    prepareStore(workspace);
+    let refusals = 1;
+    const engine = await fakeEngine(workspace, (request) =>
+      request.method === "handshake" && refusals-- > 0
+        ? { ok: false, error: SHUTTING_DOWN }
+        : undefined,
+    );
+    const c = client(workspace);
+    await c.start();
+    expect(c.isRunning()).toBe(true);
+    expect(
+      engine.requests.filter((r) => r.method === "handshake"),
+    ).toHaveLength(2);
+  });
+});
+
+describe("engine client stop and reclaim", () => {
+  function pidFile(workspace: string, content: string, mtime = 0): string {
+    const pidPath = enginePidPath(workspace, "main");
+    writeFileSync(pidPath, content);
+    utimesSync(pidPath, new Date(mtime), new Date(mtime));
+    return pidPath;
+  }
+
+  function heldStartLock(workspace: string): string {
+    const lockPath = engineStartLockPath(workspace, "main");
+    writeFileSync(lockPath, `${process.pid}:${Date.now()}\n`);
+    return lockPath;
+  }
+
+  test("wait the whole stop window for a pid file naming no process, then clear the files", async () => {
+    for (const [content, expectedPolls] of [
+      ["0\n", 200],
+      ["1\n", 200],
+      [`${DEAD_PID}\n`, 0],
+    ] as const) {
+      const workspace = tempDir();
+      prepareStore(workspace);
+      const pidPath = pidFile(workspace, content);
+      const socketPath = engineSocketPath(workspace, "main");
+      await fakeEngine(workspace, (request) =>
+        request.method === "stop"
+          ? { ok: true, result: { stopped: true } }
+          : undefined,
+      );
+      const c = client(workspace);
+      await c.start();
+      // The daemon keeps serving this connection; the path is now a stray file.
+      rmSync(socketPath);
+      writeFileSync(socketPath, "");
+      const polls = fakePolls();
+      expect(await c.stop()).toBe(true);
+      expect(polls.filter((ms) => ms === 25)).toHaveLength(expectedPolls);
+      expect([existsSync(pidPath), existsSync(socketPath)]).toStrictEqual([
+        false,
+        false,
+      ]);
+      mock.restore();
+    }
+  });
+
+  async function stopWithLivePid(
+    mtime: number,
+    now: number,
+    stat?: () => never,
+  ): Promise<string> {
+    const workspace = tempDir();
+    prepareStore(workspace);
+    const pidPath = pidFile(workspace, `${process.pid}\n`, mtime);
+    let engine: FakeEngine | null = null;
+    engine = await fakeEngine(workspace, (request) => {
+      if (request.method !== "stop") return undefined;
+      setTimeout(() => void engine?.close(), 5);
+      return { ok: true, result: { stopped: true } };
+    });
+    const c = client(workspace);
+    await c.start();
+    fakePolls(now);
+    if (stat !== undefined) {
+      const real = fs.statSync;
+      spyOn(fs, "statSync").mockImplementation(((file: string) => {
+        if (file === pidPath) return stat();
+        return (real as (file: string) => unknown)(file);
+      }) as never);
+    }
+    return c.stop().then(
+      () => "stopped",
+      (error: Error) => error.message,
+    );
+  }
+
+  test("a pid file touched within the drain window counts as still saving", async () => {
+    // Exactly 1.5 s old when the five-second wait ends.
+    const message = await stopWithLivePid(1_003_500, 1_000_000);
+    expect(message).toStartWith("Kibi engine did not stop within 60 seconds.");
+    mock.restore();
+    const stale = await stopWithLivePid(1_003_499, 1_000_000);
+    expect(stale).toStartWith("Kibi engine did not stop within 5 seconds.");
+  });
+
+  test("a pid file that cannot be inspected is not still saving", async () => {
+    const message = await stopWithLivePid(4_000_000_000_000, 1_000_000, () => {
+      throw new Error("EIO");
+    });
+    expect(message).toStartWith("Kibi engine did not stop within 5 seconds.");
+  });
+
+  test("end the stop request wait timer once the request is answered", async () => {
+    const workspace = tempDir();
+    prepareStore(workspace);
+    await stoppable(workspace, GOOD());
+    const c = client(workspace);
+    await c.start();
+    const timers: unknown[] = [];
+    const cleared: unknown[] = [];
+    const set = globalThis.setTimeout;
+    const clear = globalThis.clearTimeout;
+    spyOn(globalThis, "setTimeout").mockImplementation(((
+      callback: () => void,
+      ms?: number,
+      ...rest: unknown[]
+    ) => {
+      const timer = (set as (...a: unknown[]) => unknown)(
+        callback,
+        ms,
+        ...rest,
+      );
+      if (ms === 5_000) timers.push(timer);
+      return timer;
+    }) as never);
+    spyOn(globalThis, "clearTimeout").mockImplementation(((timer: unknown) => {
+      cleared.push(timer);
+      return (clear as (timer: unknown) => void)(timer);
+    }) as never);
+    expect(await c.stop()).toBe(true);
+    expect(timers).toHaveLength(1);
+    expect(cleared).toContain(timers[0]);
+  });
+
+  test("an abandoned stop request that fails later goes unreported", async () => {
+    const workspace = tempDir();
+    prepareStore(workspace);
+    pidFile(workspace, `${process.pid}\n`);
+    await fakeEngine(workspace, (request) =>
+      request.method === "stop" ? "silent" : undefined,
+    );
+    const c = client(workspace);
+    await c.start();
+    const unhandled: unknown[] = [];
+    const listener = (reason: unknown): void => {
+      unhandled.push(reason);
+    };
+    process.on("unhandledRejection", listener);
+    cleanups.push(() => void process.off("unhandledRejection", listener));
+    fakePolls(1_000_000, true);
+    await c.stop().catch(() => undefined);
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(unhandled).toStrictEqual([]);
+  });
+
+  test("keep waiting for a daemon that keeps saving, to the limit", async () => {
+    const workspace = tempDir();
+    prepareStore(workspace);
+    const pidPath = pidFile(workspace, `${process.pid}\n`);
+    let engine: FakeEngine | null = null;
+    engine = await fakeEngine(workspace, (request) => {
+      if (request.method !== "stop") return undefined;
+      setTimeout(() => void engine?.close(), 5);
+      return { ok: true, result: { stopped: true } };
+    });
+    const c = client(workspace);
+    await c.start();
+    const polls = fakePolls(1_000_000, false, (count) => {
+      const touched = new Date(1_000_000 + 25 * count);
+      utimesSync(pidPath, touched, touched);
+    });
+    const message = await c.stop().catch((error: Error) => error.message);
+    expect(message).toStartWith("Kibi engine did not stop within 60 seconds.");
+    expect(polls.filter((ms) => ms === 25)).toHaveLength(2_400);
+  });
+
+  test("name no pid when the files left behind belong to none", async () => {
+    const workspace = tempDir();
+    prepareStore(workspace);
+    const pidPath = pidFile(workspace, "1\n");
+    const socketPath = engineSocketPath(workspace, "main");
+    await fakeEngine(workspace, (request) =>
+      request.method === "stop"
+        ? { ok: true, result: { stopped: true } }
+        : undefined,
+    );
+    const c = client(workspace);
+    await c.start();
+    rmSync(socketPath);
+    writeFileSync(socketPath, "");
+    fakePolls();
+    const remove = fs.rmSync;
+    spyOn(fs, "rmSync").mockImplementation(((
+      file: string,
+      ...rest: unknown[]
+    ) => {
+      if (file === pidPath || file === socketPath) throw new Error("EACCES");
+      return (remove as (...a: unknown[]) => void)(file, ...rest);
+    }) as never);
+    const failure = (await c.stop().catch((error: unknown) => error)) as Error;
+    expect(failure.message).toBe("Kibi engine did not stop within 5 seconds.");
+    expect(failure).toMatchObject({ code: "ENGINE_STOP_TIMEOUT" });
+  });
+
+  test("drop the connection once the daemon is told to stop", async () => {
+    const workspace = tempDir();
+    prepareStore(workspace);
+    const pidPath = pidFile(workspace, `${process.pid}\n`);
+    const socketPath = engineSocketPath(workspace, "main");
+    await fakeEngine(workspace, (request) => {
+      if (request.method !== "stop") return undefined;
+      setTimeout(() => {
+        rmSync(pidPath, { force: true });
+        rmSync(socketPath, { force: true });
+      }, 5);
+      return { ok: true, result: { stopped: true } };
+    });
+    const c = client(workspace);
+    await c.start();
+    expect(await c.stop()).toBe(true);
+    expect(c.isRunning()).toBe(false);
+  });
+
+  describe("a client that never connected", () => {
+    function unconnected(workspace: string): EngineClient {
+      const c = client(workspace);
+      clientPrivates(c).connect = async () => undefined;
+      return c;
+    }
+
+    test("refuses a socket file nothing listens on", async () => {
+      const workspace = tempDir();
+      const socketPath = engineSocketPath(workspace, "main");
+      writeFileSync(socketPath, "");
+      await expect(unconnected(workspace).stop()).rejects.toThrow(
+        `Kibi engine socket remains present but is not reachable: ${socketPath}`,
+      );
+    });
+
+    test("waits for a draining daemon that has no listener", async () => {
+      const workspace = tempDir();
+      const pidPath = pidFile(workspace, `${process.pid}\n`);
+      setTimeout(() => rmSync(pidPath, { force: true }), 80);
+      expect(await unconnected(workspace).stop()).toBe(true);
+      expect(existsSync(pidPath)).toBe(false);
+    });
+
+    test("finds nothing to stop without a socket or a live pid", async () => {
+      const workspace = tempDir();
+      const pidPath = pidFile(workspace, `${DEAD_PID}\n`);
+      const polls = fakePolls();
+      expect(await unconnected(workspace).stop()).toBe(false);
+      expect(polls).toHaveLength(0);
+      expect(existsSync(pidPath)).toBe(true);
+      expect(await unconnected(tempDir()).stop()).toBe(false);
+    });
+  });
+
+  describe("stopOrReclaim", () => {
+    test("refuses during a publication unless it holds or may ignore the lease", async () => {
+      const workspace = tempDir();
+      const lease = acquireEnginePublicationLease(workspace, "main");
+      cleanups.push(() => lease.release());
+      await expect(client(workspace).stopOrReclaim()).rejects.toThrow(
+        `Kibi engine publication is in progress: ${enginePublicationLockPath(workspace, "main")}`,
+      );
+      expect(
+        await client(workspace).stopOrReclaim({ holdsPublicationLease: true }),
+      ).toBe(false);
+      expect(
+        await client(workspace, { allowPublicationLock: true }).stopOrReclaim({
+          allowAlreadyLocked: true,
+        }),
+      ).toBe(false);
+    });
+
+    test("stops the engine a connected client holds", async () => {
+      const workspace = tempDir();
+      prepareStore(workspace);
+      const engine = await stoppable(workspace, GOOD());
+      const c = client(workspace);
+      await c.start();
+      expect(await c.stopOrReclaim()).toBe(true);
+      expect(engine.requests.map((r) => r.method)).toContain("stop");
+    });
+
+    test("attaches to a live engine it finds under the lock and stops it", async () => {
+      const workspace = tempDir();
+      prepareStore(workspace);
+      const engine = await stoppable(workspace, GOOD());
+      const c = client(workspace);
+      expect(await c.stopOrReclaim()).toBe(true);
+      expect(engine.requests.map((r) => r.method)).toStrictEqual(["stop"]);
+      expect(c.isRunning()).toBe(false);
+      expect(existsSync(engineStartLockPath(workspace, "main"))).toBe(false);
+    });
+
+    test("holds the start lock while it probes, and releases it", async () => {
+      const workspace = tempDir();
+      const lockPath = engineStartLockPath(workspace, "main");
+      const socketPath = engineSocketPath(workspace, "main");
+      const heldDuringProbe: boolean[] = [];
+      const real = fs.lstatSync;
+      spyOn(fs, "lstatSync").mockImplementation(((file: string) => {
+        if (file === socketPath) heldDuringProbe.push(existsSync(lockPath));
+        return (real as (file: string) => unknown)(file);
+      }) as never);
+      const polls = fakePolls();
+      expect(await client(workspace).stopOrReclaim()).toBe(false);
+      expect(heldDuringProbe).toStrictEqual([true]);
+      expect(existsSync(lockPath)).toBe(false);
+      expect(polls).toHaveLength(0);
+    });
+
+    test("gives up on a start lock another starter keeps, after the stop wait", async () => {
+      const workspace = tempDir();
+      const lockPath = heldStartLock(workspace);
+      const polls = fakePolls();
+      await expect(client(workspace).stopOrReclaim()).rejects.toThrow(
+        `Kibi engine start or shutdown is already in progress: ${lockPath}`,
+      );
+      expect(polls.filter((ms) => ms === 25)).toHaveLength(200);
+      expect(existsSync(lockPath)).toBe(true);
+    });
+
+    test("a plain stop does not take the lock another starter keeps", async () => {
+      const workspace = tempDir();
+      const lockPath = heldStartLock(workspace);
+      fakePolls();
+      await expect(client(workspace).stop(false)).rejects.toThrow(
+        "Kibi engine start or shutdown is already in progress",
+      );
+      expect(existsSync(lockPath)).toBe(true);
+    });
+
+    test("leaves a start lock alone when it is told it already holds it", async () => {
+      for (const options of [
+        { allowAlreadyLocked: true },
+        { holdsPublicationLease: true },
+      ]) {
+        const workspace = tempDir();
+        const lockPath = heldStartLock(workspace);
+        const polls = fakePolls();
+        expect(await client(workspace).stopOrReclaim(options)).toBe(false);
+        expect(polls).toHaveLength(0);
+        expect(existsSync(lockPath)).toBe(true);
+        mock.restore();
+      }
+    });
+
+    test("refuses a socket path that is not a socket, and releases the lock", async () => {
+      const workspace = tempDir();
+      const socketPath = engineSocketPath(workspace, "main");
+      writeFileSync(socketPath, "");
+      await expect(client(workspace).stopOrReclaim()).rejects.toThrow(
+        `Kibi engine socket remains present but is not reachable: ${socketPath}`,
+      );
+      expect(existsSync(engineStartLockPath(workspace, "main"))).toBe(false);
+    });
+
+    test("clears a dead socket with its pid file", async () => {
+      const workspace = tempDir();
+      const socketPath = engineSocketPath(workspace, "main");
+      unixSocketFile(socketPath);
+      const pidPath = pidFile(workspace, `${DEAD_PID}\n`);
+      expect(await client(workspace).stopOrReclaim()).toBe(false);
+      expect([existsSync(socketPath), existsSync(pidPath)]).toStrictEqual([
+        false,
+        false,
+      ]);
+    });
+
+    test("clears the pid file of a dead or non-process pid at once", async () => {
+      for (const content of [`${DEAD_PID}\n`, "1\n"]) {
+        const workspace = tempDir();
+        const pidPath = pidFile(workspace, content);
+        const polls = fakePolls();
+        expect(await client(workspace).stopOrReclaim()).toBe(false);
+        expect(existsSync(pidPath)).toBe(false);
+        expect(polls).toHaveLength(0);
+        mock.restore();
+      }
+    });
+
+    test("reclaims a pid file that never touches itself after the stop wait", async () => {
+      const workspace = tempDir();
+      const pidPath = pidFile(workspace, `${process.pid}\n`);
+      const polls = fakePolls();
+      expect(await client(workspace).stopOrReclaim()).toBe(false);
+      expect(polls.filter((ms) => ms === 25)).toHaveLength(200);
+      expect(existsSync(pidPath)).toBe(false);
+    });
+
+    test("refuses to reclaim a live pid the publisher holds or that still saves", async () => {
+      for (const [mtime, options] of [
+        [0, { holdsPublicationLease: true }],
+        [4_000_000_000_000, {}],
+      ] as const) {
+        const workspace = tempDir();
+        const pidPath = pidFile(workspace, `${process.pid}\n`, mtime);
+        const polls = fakePolls();
+        const failure = (await client(workspace)
+          .stopOrReclaim(options)
+          .catch((error: unknown) => error)) as Error;
+        expect(failure).toMatchObject({
+          code: "ENGINE_STOP_TIMEOUT",
+          retryable: true,
+        });
+        expect(failure.message).toBe(
+          `Kibi engine did not stop within 5 seconds. It is still running as pid ${process.pid}; end that process, or wait for it to finish saving, then retry.`,
+        );
+        expect(polls.filter((ms) => ms === 25)).toHaveLength(200);
+        expect(existsSync(pidPath)).toBe(true);
+        mock.restore();
+      }
+    });
+
+    test("does not take a socket that appears while it waits for a pid", async () => {
+      const workspace = tempDir();
+      const pidPath = pidFile(workspace, `${process.pid}\n`);
+      const polls = fakePolls(1_000_000, false, (count) => {
+        if (count === 2) writeFileSync(engineSocketPath(workspace, "main"), "");
+      });
+      expect(await client(workspace).stopOrReclaim()).toBe(false);
+      expect(polls.filter((ms) => ms === 25)).toHaveLength(200);
+      expect(existsSync(pidPath)).toBe(false);
+    });
+
+    test("stops through the connection a client already holds", async () => {
+      const workspace = tempDir();
+      prepareStore(workspace);
+      const engine = await stoppable(workspace, GOOD());
+      const c = client(workspace);
+      await c.start();
+      expect(await c.stopOrReclaim()).toBe(true);
+      expect(engine.sockets).toHaveLength(1);
+    });
+
+    test("listens for the answer of a live engine it attaches to", async () => {
+      const workspace = tempDir();
+      prepareStore(workspace);
+      await stoppable(workspace, GOOD(), () => undefined);
+      const begun = performance.now();
+      expect(await client(workspace).stopOrReclaim()).toBe(true);
+      expect(performance.now() - begun).toBeLessThan(3_000);
+    });
+
+    test("refuses a socket path that cannot be inspected", async () => {
+      const workspace = tempDir();
+      const socketPath = engineSocketPath(workspace, "main");
+      const real = fs.lstatSync;
+      spyOn(fs, "lstatSync").mockImplementation(((file: string) => {
+        if (file === socketPath)
+          throw Object.assign(new Error("x"), { code: "EACCES" });
+        return (real as (file: string) => unknown)(file);
+      }) as never);
+      await expect(client(workspace).stopOrReclaim()).rejects.toThrow(
+        `Kibi engine socket remains present but is not reachable: ${socketPath}`,
+      );
+    });
+
+    test("reports whether it waited for a pid file to go away", async () => {
+      for (const [change, expected] of [
+        [(pidPath: string) => rmSync(pidPath, { force: true }), true],
+        [(pidPath: string) => writeFileSync(pidPath, `${DEAD_PID}\n`), true],
+      ] as const) {
+        const workspace = tempDir();
+        const pidPath = pidFile(workspace, `${process.pid}\n`);
+        fakePolls(1_000_000, false, (count) => {
+          if (count === 3) change(pidPath);
+        });
+        expect(await client(workspace).stopOrReclaim()).toBe(expected);
+        mock.restore();
+      }
+    });
+  });
+});
+
+describe("daemon drain", () => {
+  test("keep touching the pid file while the store is still saving", async () => {
+    const saving = gate();
+    const daemon = await startDaemon((goal) =>
+      goal === "kb_save" ? saving.wait.then(() => OK) : OK,
+    );
+    await settled(daemon);
+    const pidPath = enginePidPath(daemon.workspace, "main");
+    const touches: Array<{ unrefs: number; handle: unknown }> = [];
+    const realSet = globalThis.setTimeout;
+    const realClear = globalThis.clearTimeout;
+    const cleared: unknown[] = [];
+    spyOn(globalThis, "setTimeout").mockImplementation(((
+      callback: () => void,
+      ms?: number,
+      ...rest: unknown[]
+    ) => {
+      const handle = (
+        realSet as unknown as (...a: unknown[]) => NodeJS.Timeout
+      )(callback, ms, ...rest);
+      if (ms === 250) {
+        const record = { unrefs: 0, handle };
+        const unref = handle.unref.bind(handle);
+        handle.unref = () => {
+          record.unrefs += 1;
+          return unref();
+        };
+        touches.push(record);
+      }
+      return handle;
+    }) as never);
+    spyOn(globalThis, "clearTimeout").mockImplementation(((handle: unknown) => {
+      cleared.push(handle);
+      return (realClear as (handle: unknown) => void)(handle);
+    }) as never);
+    const epoch = new Date(0);
+    utimesSync(pidPath, epoch, epoch);
+    const stopped = daemon.request({ method: "stop" });
+    // The shutdown marks the pid file at once, then every 250 ms.
+    await until(() => statSync(pidPath).mtimeMs > 1_000, 200);
+    utimesSync(pidPath, epoch, epoch);
+    await until(() => statSync(pidPath).mtimeMs > 1_000, 1_000);
+    saving.open();
+    await stopped;
+    await daemon.run;
+    expect(touches.length).toBeGreaterThan(1);
+    for (const record of touches) expect(record.unrefs).toBe(1);
+    expect(cleared).toContain(touches.at(-1)?.handle);
   });
 });

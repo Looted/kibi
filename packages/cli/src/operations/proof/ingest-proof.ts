@@ -738,8 +738,7 @@ export function commandArgvAccepted(
   narrowable: () => ReadonlySet<string>,
 ): boolean {
   if (jsonDigest(argv) === jsonDigest([...configured])) return true;
-  if (producer !== "playwright" || argv.length <= configured.length)
-    return false;
+  if (producer !== "playwright") return false;
   if (jsonDigest(argv.slice(0, configured.length)) !== jsonDigest([...configured]))
     return false;
   const appended = argv.slice(configured.length);

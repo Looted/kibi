@@ -86,6 +86,8 @@ let recordedChoices: setupChoices.ResolvedSetupChoices;
 let written: string | null = null;
 let prepare = "present";
 let levelWritten: string | null = null;
+let levelError: string | undefined;
+let levelWarning: string | undefined;
 const failure = new Error("disk full");
 
 beforeEach(() => {
@@ -108,6 +110,8 @@ beforeEach(() => {
   written = null;
   prepare = "present";
   levelWritten = null;
+  levelError = undefined;
+  levelWarning = undefined;
   // A mutant that skips an early return must not reach the real checkout.
   track(spyOn(process, "cwd").mockReturnValue(tempRoot()));
   track(
@@ -143,10 +147,11 @@ beforeEach(() => {
   record(setupChoices, "writeSetupChoices", () => written);
   record(hooksInstall, "syncPrepareScript", () => prepare);
   track(spyOn(initLevel, "initCanAsk").mockReturnValue(false));
-  record(initLevel, "settleKibiLevel", async () => ({
-    level: "test",
-    written: levelWritten,
-  }));
+  record(initLevel, "settleKibiLevel", async () =>
+    levelError === undefined
+      ? { level: "test", written: levelWritten, warning: levelWarning }
+      : { error: levelError },
+  );
   record(agentInstructions, "writeAgentInstructions", () => "instructions");
   record(agentInstructions, "reportAgentInstructions");
   record(nodeFilesystem, "glob", async () => ["a.md"]);
@@ -905,6 +910,8 @@ describe("initCommand setup choices", () => {
 describe("initCommand prepare script", () => {
   const ADDED =
     "✓ Added Kibi's hook install to the package.json prepare script, so every install of this repository's dependencies installs the hooks";
+  const UPDATED =
+    "✓ Updated Kibi's hook install in the package.json prepare script so it finds @getkibi/cli or kibi-cli, also in a subfolder or workspace member";
   const REMOVED =
     "✓ Removed Kibi's hook install from the package.json prepare script (prepareHooks: false)";
   const NO_PACKAGE =
@@ -918,6 +925,7 @@ describe("initCommand prepare script", () => {
     record(hookManagers, "detectHookManager", () => null);
     const cases: Array<[string, boolean, string[], string[]]> = [
       ["added", true, [ADDED], []],
+      ["updated", true, [UPDATED], []],
       ["appended", true, [ADDED], []],
       ["removed", false, [REMOVED], []],
       ["no-package-json", true, [NO_PACKAGE], []],
@@ -969,5 +977,201 @@ describe("initCommand prepare script", () => {
     resolveTo({ status: "ok", context: context(root) });
     await initCommand({});
     expect(named("syncPrepareScript")).toStrictEqual([]);
+  });
+});
+
+describe("initCommand telemetry categories and level guard", () => {
+  let categories: ReturnType<
+    typeof spyOn<typeof telemetry, "noteCliErrorCategory">
+  >;
+  beforeEach(() => {
+    // Not called through: a note left behind would reach the next test file.
+    categories = track(
+      spyOn(telemetry, "noteCliErrorCategory").mockImplementation(() => {}),
+    );
+  });
+  const noted = () => categories.mock.calls.map(([category]) => category);
+  const recordLevel = (root: string, level: unknown) =>
+    writeFileSync(
+      path.join(root, "package.json"),
+      JSON.stringify({ name: "app", kibi: { level } }),
+    );
+  const REFUSAL = (recorded: string, requested: string) =>
+    `Error: this project already records Kibi level '${recorded}' in kibi.level in package.json. Changing the Kibi level is the person's decision: run 'kibi init --level ${requested}' at a terminal, or pass --change-level if the person explicitly asked to change it.`;
+
+  test("each refusal names its category", async () => {
+    resolveTo({ status: "not-a-repository" });
+    await initCommand({ level: "prove" });
+    await initCommand({ badgeOnly: true });
+    restores.pop()?.();
+    restores.pop()?.();
+    resolveTo({ status: "git-refused", reason: "x" });
+    await initCommand({});
+    restores.pop()?.();
+    restores.pop()?.();
+    resolveTo({ status: "unsupported", reason: "x" });
+    await initCommand({});
+    expect(noted()).toStrictEqual([
+      "INVALID_LEVEL",
+      "INVALID_OPTIONS",
+      "GIT_REPOSITORY_UNREADABLE",
+      "UNSUPPORTED_REPOSITORY",
+    ]);
+  });
+
+  test("a legacy branch store and a setup failure name their category", async () => {
+    const root = tempRoot();
+    resolveTo(
+      { status: "ok", context: context(root) },
+      {
+        gitBranch: "feat",
+        kbBranch: "old",
+        storePath: "/s",
+        kind: "legacy_compat",
+        migrationRequired: true,
+      },
+    );
+    await initCommand({});
+    expect(noted()).toStrictEqual(["LEGACY_BRANCH_STORAGE"]);
+    restores.pop()?.();
+    restores.pop()?.();
+    resolveTo({ status: "ok", context: context(root) });
+    failOn = "updateGitIgnore";
+    await initCommand({});
+    expect(noted()).toStrictEqual(["LEGACY_BRANCH_STORAGE", "INIT_FAILED"]);
+  });
+
+  test("a level with surrounding blanks or capitals is a level", async () => {
+    resolveTo({ status: "ok", context: context(tempRoot()) });
+    expect(await initCommand({ level: "  Remember " })).toStrictEqual({
+      exitCode: 0,
+    });
+    expect(noted()).toStrictEqual([]);
+  });
+
+  test("refuses to change a recorded level without a terminal or --change-level", async () => {
+    const root = tempRoot();
+    recordLevel(root, "test");
+    resolveTo({ status: "ok", context: context(root) });
+    expect(await initCommand({ level: " REMEMBER " })).toStrictEqual({
+      exitCode: 1,
+    });
+    expect(errorLines()).toStrictEqual([REFUSAL("test", "remember")]);
+    expect(noted()).toStrictEqual(["LEVEL_CHANGE_REQUIRES_CONFIRMATION"]);
+    expect(named("createKbDirectoryStructure")).toStrictEqual([]);
+    expect(named("settleKibiLevel")).toStrictEqual([]);
+  });
+
+  test("names the setting file the level is recorded in", async () => {
+    const root = tempRoot();
+    mkdirSync(path.join(root, ".kb"));
+    writeFileSync(
+      path.join(root, ".kb", "setup.json"),
+      JSON.stringify({ level: "remember" }),
+    );
+    resolveTo({ status: "ok", context: context(root) });
+    expect(await initCommand({ level: "test" })).toStrictEqual({ exitCode: 1 });
+    expect(errorLines()).toStrictEqual([
+      REFUSAL("remember", "test").replace(
+        "kibi.level in package.json",
+        "level in .kb/setup.json",
+      ),
+    ]);
+  });
+
+  test("lets the same level, an unrecorded level or an invalid record through", async () => {
+    const root = tempRoot();
+    resolveTo({ status: "ok", context: context(root) });
+    // Nothing recorded: the default level is not a decision to protect.
+    expect(await initCommand({ level: "remember" })).toStrictEqual({
+      exitCode: 0,
+    });
+    recordLevel(root, "remember");
+    expect(await initCommand({ level: "remember" })).toStrictEqual({
+      exitCode: 0,
+    });
+    recordLevel(root, "bogus");
+    expect(await initCommand({ level: "remember" })).toStrictEqual({
+      exitCode: 0,
+    });
+    expect(errors).toStrictEqual([]);
+    expect(noted()).toStrictEqual([]);
+  });
+
+  test("a terminal can ask, so the recorded level is settled there", async () => {
+    const root = tempRoot();
+    recordLevel(root, "test");
+    resolveTo({ status: "ok", context: context(root) });
+    track(spyOn(initLevel, "initCanAsk").mockReturnValue(true));
+    expect(await initCommand({ level: "remember" })).toStrictEqual({
+      exitCode: 0,
+    });
+    expect(named("settleKibiLevel")).toStrictEqual([[root, "remember", true]]);
+  });
+
+  test("--change-level passes the decision on to the settlement", async () => {
+    const root = tempRoot();
+    recordLevel(root, "test");
+    resolveTo({ status: "ok", context: context(root) });
+    expect(
+      await initCommand({ level: "remember", changeLevel: true }),
+    ).toStrictEqual({ exitCode: 0 });
+    expect(named("settleKibiLevel")).toStrictEqual([
+      [root, "remember", false, undefined, { changeLevel: true }],
+    ]);
+    calls.length = 0;
+    expect(
+      await initCommand({ level: "remember", changeLevel: false }),
+    ).toStrictEqual({ exitCode: 1 });
+  });
+
+  test("a settlement that refuses ends the run with its reason", async () => {
+    const root = tempRoot();
+    resolveTo({ status: "ok", context: context(root) });
+    levelError = "the level needs the person";
+    expect(await initCommand({})).toStrictEqual({ exitCode: 1 });
+    expect(errorLines()).toStrictEqual(["Error: the level needs the person"]);
+    expect(noted()).toStrictEqual(["LEVEL_CHANGE_REQUIRES_CONFIRMATION"]);
+    expect(logs).toStrictEqual([]);
+  });
+
+  test("a settlement warning is printed, and only when there is one", async () => {
+    const root = tempRoot();
+    resolveTo({ status: "ok", context: context(root) });
+    const warnings: unknown[][] = [];
+    track(
+      spyOn(console, "warn").mockImplementation((...args) => {
+        warnings.push(args);
+      }),
+    );
+    await initCommand({});
+    expect(warnings).toStrictEqual([]);
+    levelWarning = "the level is the default";
+    await initCommand({});
+    expect(warnings).toStrictEqual([["the level is the default"]]);
+  });
+
+  test("agent instructions are told when the repository has no Git", async () => {
+    const root = tempRoot();
+    recordedChoices = { ...recordedChoices, agentInstructions: true };
+    resolveTo({ status: "ok", context: context(root) });
+    await initCommand({});
+    expect(named("writeAgentInstructions")).toStrictEqual([[root, false]]);
+    calls.length = 0;
+    restores.pop()?.();
+    restores.pop()?.();
+    resolveTo(
+      { status: "ok", context: context(root) },
+      {
+        gitBranch: "main",
+        kbBranch: "main",
+        storePath: "/s",
+        kind: "exact",
+        migrationRequired: false,
+        noGit: { notice: "Use Git." },
+      },
+    );
+    await initCommand({});
+    expect(named("writeAgentInstructions")).toStrictEqual([[root, true]]);
   });
 });

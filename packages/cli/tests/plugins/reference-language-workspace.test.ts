@@ -270,6 +270,19 @@ describe("reference language suggestion text", () => {
     );
   });
 
+  it("names the install command of the project's own package manager when told the project", () => {
+    const suggestion = referenceLanguageSuggestion(
+      ["cmd/main.go"],
+      {},
+      (name) => (name === TREESITTER ? null : "1.0.0"),
+    );
+    if (suggestion === null) throw new Error("expected a suggestion");
+    const root = workspace({ "pnpm-lock.yaml": "" });
+    expect(describeReferenceLanguageSuggestion(suggestion, root)).toContain(
+      `pnpm add -D ${TREESITTER}, then add this entry`,
+    );
+  });
+
   it("asks only for the kibi.plugins entry when the plugin is installed", () => {
     const installed = referenceLanguageSuggestion(
       ["cmd/main.go"],

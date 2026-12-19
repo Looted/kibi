@@ -18,6 +18,7 @@ import * as signoff from "../src/commands/signoff.js";
 import * as kbDependency from "../src/dependencies/kb-dependency-cli.js";
 import * as baseRangeCheck from "../src/traceability/base-range-check.js";
 import * as changedIndex from "../src/traceability/changed-index.js";
+import * as usageTelemetry from "../src/usage-telemetry.js";
 import {
   goldenSurface,
   plainCalls,
@@ -333,7 +334,9 @@ describe("kibi check", () => {
     }
     expect(process.exitCode).toBe(1);
     expect(wrap.mock.calls.length).toBe(0);
-    expect(String(errors.mock.calls[0]?.[0])).toContain("GIT_REQUIRED");
+    expect(String(errors.mock.calls[0]?.[0])).toStartWith(
+      "Error [GIT_REQUIRED]: kibi check --changed needs a Git repository: ",
+    );
   });
 
   test("--changed --base judges the commit range as one staged commit, not the working tree", async () => {
@@ -384,10 +387,13 @@ describe("kibi check", () => {
     restores.push(() => range.mockRestore());
     const errors = spyOn(console, "error").mockImplementation(() => {});
     restores.push(() => errors.mockRestore());
+    const noted = spyOn(usageTelemetry, "noteCliErrorCategory");
+    restores.push(() => noted.mockRestore());
     await run("check", "--changed", "--base", "main", "--json");
     expect(errors.mock.calls).toStrictEqual([
       ["Error [VALIDATION_FAILED]: no common history"],
     ]);
+    expect(noted.mock.calls).toStrictEqual([["VALIDATION_FAILED"]]);
     expect(process.exitCode).toBe(1);
   });
 

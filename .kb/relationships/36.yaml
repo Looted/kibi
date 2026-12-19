@@ -846,3 +846,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-6e3213415fef
+  - type: executable_for
+    from: SYM-test-upgrade-from-older-kb
+    to: TEST-cli-migrate-folds-pending-receipts
+    created_at: 2026-12-19T06:55:50.555Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-f1e4d3c9429b

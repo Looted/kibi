@@ -1,7 +1,9 @@
 import { describe, expect, spyOn, test } from "bun:test";
 import * as branchModule from "../../../../src/commands/branch.js";
+import * as initHelpers from "../../../../src/commands/init-helpers.js";
 import * as migrateModule from "../../../../src/commands/migrate.js";
 import * as syncModule from "../../../../src/commands/sync.js";
+import * as managedHooks from "../../../../src/operations/migration/managed-hooks.js";
 import * as schema6Module from "../../../../src/operations/migration/schema6.js";
 import * as upsertModule from "../../../../src/operations/mutation/upsert.js";
 import { executeApplyPlan } from "../../../../src/operations/planning/apply-plan.js";
@@ -1106,6 +1108,12 @@ describe("post-apply readback", () => {
     const s = setup([{ id: "m1", ...cli("missing_exact_branch_store") }]);
     const result = await s.run();
     expect(checkSpy.mock.calls[0]?.[0]).toEqual({});
+    // The remaining plan needs every action, past the size budget.
+    expect(checkSpy.mock.calls[0]?.[2]).toEqual({ fullListing: true });
+    expect(coverageSpy.mock.calls.map((call) => call[2])).toEqual([
+      { fullListing: true },
+      { fullListing: true },
+    ]);
     expect(checkSpy.mock.calls[0]?.[1]).toMatchObject({
       workspaceRoot: s.root,
       prolog: s.context.prolog,
@@ -1367,6 +1375,119 @@ describe("plan apply with a legacy branch attachment", () => {
       actionResults: [
         { actionId: "branch-legacy-attachment", outcome: "applied" },
         { actionId: "m1", outcome: "applied" },
+      ],
+    });
+  });
+});
+
+describe("managed hook refresh actions", () => {
+  const OUTDATED = {
+    hooksDir: "/hooks",
+    hooks: ["pre-commit", "post-merge"],
+    templateDigest: "current",
+  };
+
+  function refresh(
+    found: typeof OUTDATED | null,
+    result: { refreshed: string[]; skipped: string[] } = {
+      refreshed: [],
+      skipped: [],
+    },
+    digest = "current",
+  ) {
+    statuses(live());
+    track(
+      spyOn(initHelpers, "managedHookTemplatesDigest").mockReturnValue(
+        "current",
+      ),
+    );
+    const find = track(
+      spyOn(managedHooks, "findOutdatedManagedHooks").mockReturnValue(found),
+    );
+    const refreshAll = track(
+      spyOn(managedHooks, "refreshOutdatedManagedHooks").mockReturnValue(
+        result,
+      ),
+    );
+    const s = setup([
+      {
+        id: "m1",
+        code: managedHooks.MANAGED_HOOKS_REFRESH_CODE,
+        evidence: { templateDigest: digest },
+      },
+    ]);
+    return { s, find, refreshAll };
+  }
+
+  test("a plan built against another hook template is refused", async () => {
+    const { s, find, refreshAll } = refresh(OUTDATED, undefined, "stale");
+    const result = await s.run();
+    expect(result.structuredContent).toMatchObject({
+      outcome: "refused",
+      actionResults: [
+        {
+          actionId: "m1",
+          outcome: "failed",
+          detail:
+            "The Kibi hook template changed after this plan was built; rerun kibi migrate for a current plan.",
+        },
+      ],
+    });
+    expect(find).not.toHaveBeenCalled();
+    expect(refreshAll).not.toHaveBeenCalled();
+  });
+
+  test("current hook sections are left alone", async () => {
+    const { s, find, refreshAll } = refresh(null);
+    const result = await s.run();
+    expect(find.mock.calls).toEqual([[s.root]]);
+    expect(refreshAll).not.toHaveBeenCalled();
+    expect(result.structuredContent).toMatchObject({
+      outcome: "applied",
+      actionResults: [
+        {
+          actionId: "m1",
+          outcome: "applied",
+          detail: "Kibi-managed hook sections are already current.",
+        },
+      ],
+    });
+  });
+
+  test("the outdated hooks are refreshed and named", async () => {
+    const { s, refreshAll } = refresh(OUTDATED, {
+      refreshed: ["pre-commit", "post-merge"],
+      skipped: [],
+    });
+    const result = await s.run();
+    expect(refreshAll.mock.calls).toEqual([[OUTDATED]]);
+    expect(result.structuredContent).toMatchObject({
+      outcome: "applied",
+      actionResults: [
+        {
+          actionId: "m1",
+          outcome: "applied",
+          detail:
+            "Refreshed the kibi-managed hook sections of pre-commit, post-merge.",
+        },
+      ],
+    });
+  });
+
+  test("a hook that could not be refreshed fails the action", async () => {
+    const { s } = refresh(OUTDATED, {
+      refreshed: ["pre-commit"],
+      skipped: ["post-merge", "post-checkout"],
+    });
+    const result = await s.run();
+    expect(result.structuredContent).toMatchObject({
+      actionResults: [
+        {
+          actionId: "m1",
+          outcome: "failed",
+          detail:
+            "Could not refresh the kibi-managed section of post-merge, post-checkout (a symlinked or unreadable hook); run kibi init and kibi doctor.",
+        },
       ],
     });
   });

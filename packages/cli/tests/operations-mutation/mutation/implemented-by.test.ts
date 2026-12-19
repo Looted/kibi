@@ -5,10 +5,13 @@ import {
   OperationError,
 } from "../../../src/cli-errors.js";
 import type { CaptureReads } from "../../../src/operations/mutation/capture.js";
+import * as capture from "../../../src/operations/mutation/capture.js";
+import * as configLinks from "../../../src/operations/mutation/config-links.js";
 import {
   IMPLEMENTED_BY_DEPS,
   type ImplementedByDeps,
   type PluginDeclarations,
+  WRITTEN_REQUIREMENT,
   executeUpsertRequest,
   fileDeclarations,
   isUnresolvedSymbol,
@@ -19,10 +22,14 @@ import {
   writtenRequirementOf,
 } from "../../../src/operations/mutation/implemented-by.js";
 import { quantityWarnings } from "../../../src/operations/mutation/quantity-warnings.js";
+import { REASON_PLACEMENT_ISSUE } from "../../../src/operations/mutation/reason-placement.js";
+import { SUPERSEDE_REASON_ISSUE } from "../../../src/operations/mutation/supersede-reason.js";
+import * as supersedeReason from "../../../src/operations/mutation/supersede-reason.js";
 import type {
   UpsertInput,
   UpsertPayload,
 } from "../../../src/operations/mutation/types.js";
+import { RELATIONSHIP_SHAPE_ISSUE } from "../../../src/operations/mutation/upsert-input.js";
 import { FIRM_REF_ISSUE } from "../../../src/operations/mutation/upsert.js";
 import * as maintenance from "../../../src/plugins/maintenance-source-analysis.js";
 import { RETRY_REASON } from "../../../src/public/operations/input-recovery.js";
@@ -1532,5 +1539,704 @@ describe("a refused kb_upsert carries the call to send again", () => {
         },
       }).catch((failure: unknown) => failure),
     ).toBe(broken);
+  });
+});
+
+describe("declarations a file offers", () => {
+  const plugin = (candidates: PluginDeclarations["candidates"], aliases = []) =>
+    deps({
+      plugin: { candidates, aliases: new Map(aliases as [string, string][]) },
+    });
+  const link = async (
+    using: ImplementedByDeps,
+    symbol: string,
+    sourceFile = "src/a.go",
+  ) =>
+    (await executeUpsertRequest(req([{ sourceFile, symbol }]), CONTEXT, using))
+      .structuredContent?.implementedBy?.[0]?.symbol;
+
+  test("a bare method name names the one class method that ends with it", async () => {
+    const using = plugin([
+      { name: "Add", kind: "function" },
+      { name: "Other.Stop", kind: "method" },
+      { name: "Server.Run", kind: "method" },
+      { name: "Run", kind: "method" },
+    ]);
+    expect(await link(using, "Run")).toBe("Server.Run");
+  });
+
+  test("a bare method name with no accepted class method is no declaration to link", async () => {
+    const using = plugin([
+      { name: "Add", kind: "function" },
+      { name: "Run", kind: "method" },
+    ]);
+    const refused = await refusal(
+      req([{ sourceFile: "src/a.go", symbol: "Run" }]),
+      using,
+    );
+    expect(refused.message).toContain(
+      "implementedBy symbol Run in src/a.go is a coarse link; link the declarations that implement the requirement instead. Candidates: none.",
+    );
+  });
+
+  test("an alias to a declaration the file does not offer names nothing", async () => {
+    const using = plugin([{ name: "Add", kind: "function" }], [
+      ["Run", "Server.Run"],
+    ] as never);
+    const refused = await refusal(
+      req([{ sourceFile: "src/a.go", symbol: "Run" }]),
+      using,
+    );
+    expect(refused.message).toContain("resolves to no declaration");
+  });
+
+  test("reads TypeScript and JavaScript module files with the built-in extractor, and nothing else", async () => {
+    const context = contextWith({
+      "src/m.mjs": "export function alpha() { return 1; }\n",
+      "src/c.cts": "export function beta(): number { return 1; }\n",
+      "src/x.tsx": "export function gamma() { return 1; }\n",
+      "src/a.ts.go": "package a\n",
+    });
+    for (const [file, symbol] of [
+      ["src/m.mjs", "alpha"],
+      ["src/c.cts", "beta"],
+      ["src/x.tsx", "gamma"],
+    ] as const) {
+      const using = deps();
+      const result = await executeUpsertRequest(
+        req([{ sourceFile: file, symbol }]),
+        context,
+        using,
+      );
+      expect(result.structuredContent?.implementedBy?.[0]?.symbol).toBe(symbol);
+    }
+    const asked: string[] = [];
+    const using = deps();
+    await executeUpsertRequest(
+      req([{ sourceFile: "src/a.ts.go", symbol: "x" }]),
+      context,
+      {
+        ...using,
+        pluginDeclarations: async (_root, file) => {
+          asked.push(file);
+          return { candidates: [], aliases: new Map() };
+        },
+      },
+    ).catch(() => undefined);
+    expect([...new Set(asked)]).toStrictEqual(["src/a.ts.go"]);
+  });
+});
+
+describe("the project's symbol-extractor plugin", () => {
+  const read = async (analysis: unknown) => {
+    const spy = spyOn(
+      maintenance,
+      "createMaintenanceSourceAnalysisService",
+    ).mockImplementation(
+      () => ({ analyzeTextV2: async () => analysis }) as never,
+    );
+    try {
+      return await pluginDeclarations(ROOT, "src/a.go", "package a\n");
+    } finally {
+      spy.mockRestore();
+    }
+  };
+  const symbols = [
+    { name: "Add", kind: "function" },
+    { name: "Run", qualifiedName: "Server.Run", kind: "method" },
+    { name: "Dup", qualifiedName: "A.Dup", kind: "method" },
+    { name: "Dup", qualifiedName: "B.Dup", kind: "method" },
+    { name: "Same", qualifiedName: "Same", kind: "function" },
+  ];
+
+  test("names a declaration as sync does, with an alias only for a bare name one declaration has", async () => {
+    for (const status of ["ok", "partial"]) {
+      const found = await read({ status, diagnostics: [], symbols });
+      expect(found.candidates).toStrictEqual([
+        { name: "Add", kind: "function" },
+        { name: "Server.Run", kind: "method" },
+        { name: "A.Dup", kind: "method" },
+        { name: "B.Dup", kind: "method" },
+        { name: "Same", kind: "function" },
+      ]);
+      expect([...found.aliases]).toStrictEqual([["Run", "Server.Run"]]);
+      expect(found.note).toBeUndefined();
+    }
+  });
+
+  test("says which language has no plugin, or why the plugin cannot read the file", async () => {
+    const unclaimed =
+      "No active symbol-extractor plugin reads this language; activate one in package.json kibi.plugins, such as @getkibi/plugin-treesitter.";
+    for (const diagnostics of [
+      [],
+      [{ code: "unsupported_language", message: "no grammar" }],
+    ]) {
+      const found = await read({ status: "unsupported", diagnostics });
+      expect(found.note).toBe(unclaimed);
+      expect(found.candidates).toStrictEqual([]);
+      expect(found.aliases.size).toBe(0);
+    }
+    const failed = await read({
+      status: "failed",
+      diagnostics: [
+        { code: "unsupported_language", message: "no grammar" },
+        { code: "parse_error", message: "bad syntax" },
+      ],
+      symbols,
+    });
+    expect(failed.note).toBe(
+      "Its symbol-extractor plugin cannot read it: no grammar; bad syntax",
+    );
+    expect(failed.candidates).toStrictEqual([]);
+    const thrown = spyOn(
+      maintenance,
+      "createMaintenanceSourceAnalysisService",
+    ).mockImplementation(() => {
+      throw new Error("unreadable package.json");
+    });
+    try {
+      const unread = await pluginDeclarations(ROOT, "src/a.go", "");
+      expect(unread.candidates).toStrictEqual([]);
+      expect(unread.aliases.size).toBe(0);
+    } finally {
+      thrown.mockRestore();
+    }
+  });
+});
+
+describe("the call to send again for a refusal", () => {
+  const withStore = {
+    ...CONTEXT,
+    prolog: { query: async () => ({ success: true, bindings: {} }) },
+  } as unknown as OperationContext;
+  const refused = (rule: string) =>
+    new KbRejection("VALIDATION_FAILED", "no", [{ rule, field: "x" }]);
+
+  test("a relationship written as {type, target} that its entity cannot start is sent as {from, to, type}", async () => {
+    const input = {
+      type: "req",
+      id: "REQ-a",
+      properties: { title: "A", status: "open" },
+      relationships: [{ type: "implements", target: "REQ-a" }],
+    } as unknown as UpsertInput;
+    const error = await rejection(executeUpsertRequest(input, CONTEXT, deps()));
+    expect(error.message).toBe(
+      "Upsert of REQ-a rejected: relationships[0] {type: implements, target: REQ-a} cannot start from a req: implements runs symbol -> req. Send each relationship as {from, to, type}.",
+    );
+    expect(error.issues).toStrictEqual([RELATIONSHIP_SHAPE_ISSUE]);
+    expect(error.retry?.input).toStrictEqual({
+      ...input,
+      relationships: [{ from: "REQ-a", to: "REQ-a", type: "implements" }],
+    });
+    // A dry run reports the same refusal, with the same call to send.
+    const dry = await executeUpsertRequest(
+      { ...input, dryRun: true } as UpsertInput,
+      CONTEXT,
+      deps(),
+    );
+    expect(dry.structuredContent).toMatchObject({
+      valid: false,
+      errors: [error.message],
+      dryRun: true,
+      nextActions: [
+        {
+          operation: "kb_upsert",
+          reason: RETRY_REASON,
+          required: true,
+          input: {
+            ...input,
+            dryRun: true,
+            relationships: [{ from: "REQ-a", to: "REQ-a", type: "implements" }],
+          },
+        },
+      ],
+    });
+  });
+
+  test("a reason sent inside properties is moved, and a dry run says so", async () => {
+    const input = {
+      type: "fact",
+      id: "FACT-a",
+      properties: { title: "A", why: "Because." },
+    } as unknown as UpsertInput;
+    const error = await rejection(executeUpsertRequest(input, CONTEXT, deps()));
+    expect(error.retry?.input).toStrictEqual({
+      type: "fact",
+      id: "FACT-a",
+      properties: { title: "A" },
+      why: "Because.",
+    });
+    const dry = await executeUpsertRequest(
+      { ...input, dryRun: true } as UpsertInput,
+      CONTEXT,
+      deps(),
+    );
+    expect(dry.structuredContent).toMatchObject({
+      valid: false,
+      nextActions: [
+        {
+          input: {
+            properties: { title: "A" },
+            why: "Because.",
+            dryRun: true,
+          },
+        },
+      ],
+    });
+    const direct = await upsertRetry(
+      refused(REASON_PLACEMENT_ISSUE.rule),
+      input,
+      CONTEXT,
+      deps(),
+    );
+    expect(direct?.input).toStrictEqual(error.retry?.input as never);
+  });
+
+  test("the first rule a refusal names decides the fix", async () => {
+    const input = {
+      type: "req",
+      id: "REQ-a",
+      properties: { title: "A", why: "w" },
+      relationships: [{ type: "implements", target: "REQ-a" }],
+    } as unknown as UpsertInput;
+    const both = new KbRejection("VALIDATION_FAILED", "no", [
+      { rule: REASON_PLACEMENT_ISSUE.rule, field: "x" },
+      RELATIONSHIP_SHAPE_ISSUE,
+    ]);
+    const retry = await upsertRetry(both, input, CONTEXT, deps());
+    expect(
+      (retry?.input as { relationships: unknown }).relationships,
+    ).toStrictEqual([{ from: "REQ-a", to: "REQ-a", type: "implements" }]);
+    expect(
+      (retry?.input as { properties: Record<string, unknown> }).properties,
+    ).toHaveProperty("why");
+  });
+
+  test("a superseded requirement's reason is carried after the one sent", async () => {
+    const asked: unknown[][] = [];
+    const reasons = spyOn(
+      supersedeReason,
+      "supersedeReasons",
+    ).mockImplementation((async (...args: unknown[]) => {
+      asked.push(args);
+      return {
+        reason: "New reason.",
+        gaps: [{ id: "REQ-old", reason: "Old reason." }],
+        dropped: [],
+      };
+    }) as never);
+    try {
+      const input = {
+        type: "req",
+        id: "REQ-a",
+        properties: { title: "A" },
+      } as unknown as UpsertInput;
+      const issue = refused(SUPERSEDE_REASON_ISSUE.rule);
+      const retry = await upsertRetry(issue, input, withStore, deps());
+      const carried = supersedeReason.carriedReason("New reason.", [
+        { id: "REQ-old", reason: "Old reason." },
+      ] as never);
+      expect(carried).toContain("Old reason.");
+      expect(retry?.input).toStrictEqual({ ...input, why: carried });
+      expect(asked).toStrictEqual([
+        [input, { prolog: withStore.prolog, workspaceRoot: ROOT }],
+      ]);
+      // A sent rationale is carried as well.
+      const withRationale = {
+        ...input,
+        properties: { title: "A", rationale: "Sent." },
+      } as unknown as UpsertInput;
+      const second = await upsertRetry(issue, withRationale, withStore, deps());
+      expect(second?.input).toStrictEqual({
+        ...withRationale,
+        why: carried,
+        properties: { title: "A", rationale: carried },
+      });
+      // Without a store the reasons cannot be read.
+      expect(await upsertRetry(issue, input, CONTEXT, deps())).toBeUndefined();
+      expect(asked).toHaveLength(2);
+      // Nothing left to carry is no fix.
+      reasons.mockImplementation((async () => ({
+        reason: "New reason.",
+        gaps: [],
+        dropped: [],
+      })) as never);
+      expect(
+        await upsertRetry(issue, input, withStore, deps()),
+      ).toBeUndefined();
+    } finally {
+      reasons.mockRestore();
+    }
+  });
+});
+
+describe("the result of a written requirement", () => {
+  const written = (extra: Partial<UpsertPayload> = {}) => ({
+    ...deps(),
+    execute: async () =>
+      ({
+        content: [{ type: "text", text: "wrote" }],
+        structuredContent: payload(extra),
+      }) as OperationResult<UpsertPayload>,
+  });
+  const plain = req(undefined, { implementedBy: undefined });
+  const quietReads = (): CaptureReads => ({
+    entity: async () => ({ title: "Keys expire", status: "open" }),
+    exists: async () => false,
+    implementingSymbols: async () => [],
+    scenarios: async () => [],
+    covered: async () => true,
+    tested: async () => true,
+    neighbours: async () => [],
+    proofIntegration: async () => true,
+    subjectGaps: async () => [],
+    currentRequirements: async () => [],
+  });
+
+  test("lists the setting-only link note with its action, after the write's own steps", async () => {
+    const note = spyOn(configLinks, "configurationOnlyNote").mockReturnValue(
+      "linked only to configuration",
+    );
+    try {
+      const existing = {
+        operation: "kb_check",
+        reason: "own step",
+        required: true,
+      };
+      const result = await executeUpsertRequest(plain, CONTEXT, {
+        ...written({ nextActions: [existing] as never }),
+        captureReads: quietReads,
+      });
+      expect(note.mock.calls).toStrictEqual([[ROOT, "REQ-key-expiry"]]);
+      expect(result.structuredContent?.warnings).toStrictEqual([
+        "linked only to configuration",
+      ]);
+      expect(result.structuredContent?.nextActions).toStrictEqual([
+        existing,
+        {
+          operation: "kb_upsert",
+          reason: "linked only to configuration",
+          required: false,
+        },
+      ] as never);
+      // The note alone is enough to list an action.
+      const alone = await executeUpsertRequest(plain, CONTEXT, {
+        ...written(),
+        captureReads: quietReads,
+      });
+      expect(alone.structuredContent?.nextActions).toStrictEqual([
+        {
+          operation: "kb_upsert",
+          reason: "linked only to configuration",
+          required: false,
+        },
+      ] as never);
+    } finally {
+      note.mockRestore();
+    }
+    const none = await executeUpsertRequest(plain, CONTEXT, {
+      ...written(),
+      captureReads: quietReads,
+    });
+    expect(none.structuredContent?.warnings).toStrictEqual([]);
+    expect(none.structuredContent).not.toHaveProperty("nextActions");
+  });
+
+  test("lists a step that comes from the write alone", async () => {
+    const own = { operation: "kb_check", reason: "own", required: true };
+    const result = await executeUpsertRequest(plain, CONTEXT, {
+      ...written({ nextActions: [own] as never }),
+      captureReads: quietReads,
+    });
+    expect(result.structuredContent?.nextActions).toStrictEqual([own] as never);
+  });
+
+  test("leaves the result as it was written when the follow-up reads fail", async () => {
+    const result = await executeUpsertRequest(plain, CONTEXT, {
+      ...written({ warnings: ["kept"] }),
+      captureReads: () => ({
+        ...quietReads(),
+        entity: async () => {
+          throw new Error("Query failed");
+        },
+      }),
+    });
+    expect(result.content).toStrictEqual([{ type: "text", text: "wrote" }]);
+    expect(result.structuredContent?.warnings).toStrictEqual(["kept"]);
+    expect(result.structuredContent).not.toHaveProperty("approvalsNeeded");
+    expect(result.structuredContent).not.toHaveProperty("nextActions");
+  });
+
+  test("says when a decision replaces the step it follows", async () => {
+    const result = await executeUpsertRequest(plain, CONTEXT, {
+      ...written(),
+      captureReads: () => ({
+        ...quietReads(),
+        entity: async () => ({
+          title: "Keys expire",
+          status: "open",
+          firmness: "firm",
+          required_evidence: "asserted",
+          semantic_inventory: [{ claim_key: "C1", status: "missing" }],
+        }),
+        neighbours: async () => [{ id: "REQ-key-age", title: "Keys age out" }],
+        currentRequirements: async () => [
+          {
+            id: "REQ-key-age",
+            title: "Keys expire",
+            semanticText: "Keys expire after 90 days.",
+          },
+        ],
+      }),
+    });
+    const asks = result.structuredContent?.approvalsNeeded ?? [];
+    expect(asks.length).toBeGreaterThan(0);
+    const text = result.content
+      .map((part) => String(part.text))
+      .find((part) => part.startsWith("Only the person can settle these"));
+    expect(text).toBe(
+      [
+        "Only the person can settle these; put them to the person in one question, not one per check result (also in approvalsNeeded):",
+        ...asks.map(
+          (ask, index) =>
+            `${index + 1}. ${ask.ask}${ask.alternative ? " (only instead of the step it replaces)" : ""}`,
+        ),
+      ].join("\n"),
+    );
+  });
+});
+
+describe("a failed symbol write", () => {
+  test("names the requirement it wrote under the property a caller reads, and keeps a coded cause", async () => {
+    const run = (error: unknown) =>
+      executeUpsertRequest(
+        req([{ sourceFile: "src/keys.ts", symbol: "expireKey" }]),
+        CONTEXT,
+        {
+          ...deps(),
+          execute: (async (input: UpsertInput) => {
+            if (input.type === "symbol") throw error;
+            return { content: [], structuredContent: payload() };
+          }) as ImplementedByDeps["execute"],
+        },
+      ).then(
+        () => new Error("expected a failure") as Error & { cause?: unknown },
+        (caught: unknown) => caught as Error & { cause?: unknown },
+      );
+    const refusal = new KbRejection("VALIDATION_FAILED", "no", []);
+    const rejected = await run(refusal);
+    expect(rejected.cause).toBeUndefined();
+    expect(
+      Object.getOwnPropertyDescriptor(rejected, WRITTEN_REQUIREMENT),
+    ).toStrictEqual({
+      value: "REQ-key-expiry",
+      writable: false,
+      enumerable: false,
+      configurable: false,
+    });
+    expect(WRITTEN_REQUIREMENT).toBe("writtenRequirement");
+    const coded = new InputError("BAD_SYMBOL", "bad");
+    expect((await run(coded)).cause).toBe(coded);
+    const plain = new Error("broken");
+    expect((await run(plain)).cause).toBe(plain);
+  });
+});
+
+describe("fine points of the declarations and results", () => {
+  const declared = (
+    candidates: PluginDeclarations["candidates"],
+    aliases: [string, string][] = [],
+  ) =>
+    fileDeclarations(
+      "src/a.go",
+      "REQ-key-expiry",
+      CONTEXT,
+      deps({ plugin: { candidates, aliases: new Map(aliases) } }),
+    );
+
+  test("only a class method answers to a bare method name", async () => {
+    const found = await declared([
+      { name: "Obj.Run", kind: "function" },
+      { name: "Run", kind: "method" },
+    ]);
+    expect(found.resolves("Run")).toBe(false);
+    expect(found.resolves("Obj.Run")).toBe(true);
+  });
+
+  test("a bare method name no class method ends with is no name of the file, unless an alias names a declaration", async () => {
+    const bare = await declared([{ name: "Run", kind: "method" }]);
+    expect(bare.resolves("Run")).toBe(false);
+    const aliased = await declared(
+      [
+        { name: "Run", kind: "method" },
+        { name: "Other", kind: "function" },
+      ],
+      [["Run", "Other"]],
+    );
+    expect(aliased.resolves("Run")).toBe(true);
+  });
+
+  test("an alias to a declaration the file does not offer is no name of the file", async () => {
+    const found = await declared(
+      [{ name: "Add", kind: "function" }],
+      [["Run", "Server.Run"]],
+    );
+    expect(found.resolves("Run")).toBe(false);
+    expect(found.resolves("Add")).toBe(true);
+  });
+});
+
+describe("a failure that names the requirement it wrote", () => {
+  test("is read only from an object whose property is a string", () => {
+    for (const value of [null, undefined, "REQ-x", 7, {}])
+      expect(writtenRequirementOf(value)).toBeUndefined();
+    expect(writtenRequirementOf({ [WRITTEN_REQUIREMENT]: 7 })).toBeUndefined();
+    expect(writtenRequirementOf({ [WRITTEN_REQUIREMENT]: "REQ-x" })).toBe(
+      "REQ-x",
+    );
+  });
+});
+
+describe("refusals and results of the upsert request", () => {
+  const withStore = {
+    ...CONTEXT,
+    prolog: { query: async () => ({ success: true, bindings: {} }) },
+  } as unknown as OperationContext;
+
+  test("a supersede refusal listing other rules too is still fixed, and another rule alone is not", async () => {
+    const reasons = spyOn(
+      supersedeReason,
+      "supersedeReasons",
+    ).mockImplementation((async () => ({
+      reason: "New.",
+      gaps: [{ id: "REQ-old", reason: "Old." }],
+      dropped: [],
+    })) as never);
+    try {
+      const input = {
+        type: "req",
+        id: "REQ-a",
+        properties: { title: "A" },
+      } as unknown as UpsertInput;
+      const mixed = new KbRejection("VALIDATION_FAILED", "no", [
+        { rule: "something_else", field: "x" },
+        { rule: SUPERSEDE_REASON_ISSUE.rule, field: "why" },
+      ]);
+      expect(
+        (await upsertRetry(mixed, input, withStore, deps()))?.input,
+      ).toHaveProperty("why");
+      const other = new KbRejection("VALIDATION_FAILED", "no", [
+        { rule: "something_else", field: "x" },
+      ]);
+      expect(
+        await upsertRetry(other, input, withStore, deps()),
+      ).toBeUndefined();
+      expect(reasons).toHaveBeenCalledTimes(1);
+    } finally {
+      reasons.mockRestore();
+    }
+  });
+
+  test("a misplaced reason is refused before an unreachable relationship", async () => {
+    const input = {
+      type: "req",
+      id: "REQ-a",
+      properties: { title: "A", why: "Because." },
+      relationships: [{ type: "implements", target: "REQ-a" }],
+    } as unknown as UpsertInput;
+    const error = await rejection(executeUpsertRequest(input, CONTEXT, deps()));
+    expect(error.message).toContain("'why' sent inside properties");
+    expect(error.issues[0]?.rule).toBe(REASON_PLACEMENT_ISSUE.rule);
+  });
+
+  test("an unreachable relationship is a validation refusal naming every row", async () => {
+    const input = {
+      type: "req",
+      id: "REQ-a",
+      properties: { title: "A" },
+      relationships: [
+        { type: "implements", target: "REQ-a" },
+        { type: "validates", target: "REQ-b" },
+      ],
+    } as unknown as UpsertInput;
+    const error = await rejection(executeUpsertRequest(input, CONTEXT, deps()));
+    expect(error.code).toBe("VALIDATION_FAILED");
+    expect(error.message).toBe(
+      "Upsert of REQ-a rejected: relationships[0] {type: implements, target: REQ-a} cannot start from a req: implements runs symbol -> req; relationships[1] {type: validates, target: REQ-b} cannot start from a req: validates runs test -> req/scenario. Send each relationship as {from, to, type}.",
+    );
+  });
+
+  test("reports the {type, target} rows it read as {from, to, type}", async () => {
+    const using = deps();
+    const result = await executeUpsertRequest(
+      {
+        type: "fact",
+        id: "FACT-a",
+        properties: { title: "A" },
+        relationships: [
+          { type: "relates_to", target: "FACT-b" },
+          { type: "relates_to", target: "FACT-c" },
+        ],
+      } as unknown as UpsertInput,
+      CONTEXT,
+      using,
+    );
+    const applied = [
+      "relationships[0]: {type: relates_to, target: FACT-b} read as {from: FACT-a, to: FACT-b, type: relates_to}",
+      "relationships[1]: {type: relates_to, target: FACT-c} read as {from: FACT-a, to: FACT-c, type: relates_to}",
+    ];
+    expect(result.content).toStrictEqual([
+      { type: "text", text: "wrote FACT-a" },
+      {
+        type: "text",
+        text: `Read as the canonical input: ${applied.join("; ")}.`,
+      },
+    ]);
+    expect(
+      (result.structuredContent as { aliasesApplied?: string[] })
+        .aliasesApplied,
+    ).toStrictEqual(applied);
+    expect(using.calls.executed[0]?.relationships).toStrictEqual([
+      { from: "FACT-a", to: "FACT-b", type: "relates_to" },
+      { from: "FACT-a", to: "FACT-c", type: "relates_to" },
+    ]);
+  });
+
+  test("names the decisions only the person can settle, and the requirements on the same terms", async () => {
+    const followUp = spyOn(capture, "captureFollowUp").mockResolvedValue({
+      warnings: [],
+      nextActions: [],
+      approvalsNeeded: [
+        { kind: "pair_review", about: "A and B", ask: "Is the pair right?" },
+        {
+          kind: "failure_side_waiver",
+          about: "REQ-key-expiry",
+          ask: "May it be waived?",
+          alternative: true,
+        },
+      ],
+    } as never);
+    const related = spyOn(
+      capture,
+      "relatedCurrentRequirements",
+    ).mockResolvedValue([
+      { id: "REQ-one", statement: "One." },
+      { id: "REQ-two", statement: "Two." },
+    ] as never);
+    try {
+      const result = await executeUpsertRequest(
+        req(undefined, { implementedBy: undefined }),
+        CONTEXT,
+        deps(),
+      );
+      expect(result.content.map((part) => part.text)).toStrictEqual([
+        "wrote REQ-key-expiry",
+        "Only the person can settle these; put them to the person in one question, not one per check result (also in approvalsNeeded):\n1. Is the pair right?\n2. May it be waived? (only instead of the step it replaces)",
+        "Current requirements on the same terms: REQ-one, REQ-two. If REQ-key-expiry replaces one, add a supersedes link to it and close it.",
+      ]);
+    } finally {
+      followUp.mockRestore();
+      related.mockRestore();
+    }
   });
 });

@@ -206,6 +206,47 @@ describe("analyzeStagedFileCoverage", () => {
     );
   });
 
+  test("batches only the files the committed listing names, from well-formed tree rows", () => {
+    const head: Record<string, string> = {
+      [SYMBOLS]: manifest({
+        id: "SYM-a",
+        source: "src/a.py",
+        links: ["REQ-a"],
+      }),
+      ".kb/requirements/REQ-a.md": req("REQ-a"),
+    };
+    const treeReader = (args: readonly string[]): Buffer => {
+      if (args.join(" ") === "ls-tree -r -z HEAD -- .kb")
+        return Buffer.from(
+          [
+            `100644 blob oid-sym\t${SYMBOLS}`,
+            // A file the name listing did not return is not read.
+            "100644 blob oid-extra\t.kb/requirements/REQ-extra.md",
+            "100644 blob oid-req\t.kb/requirements/REQ-a.md",
+            // A row without a tab names no file, even when it reads as a path.
+            ".kb/requirements/REQ-a.md",
+            "",
+          ].join("\0"),
+        );
+      return reader(head)(args);
+    };
+    const reads: string[][] = [];
+    const result = analyzeStagedFileCoverage(
+      [staged("src/a.py")],
+      treeReader,
+      undefined,
+      (oids) => {
+        reads.push([...oids]);
+        return new Map([
+          ["oid-sym", Buffer.from(head[SYMBOLS] as string)],
+          ["oid-req", Buffer.from(head[".kb/requirements/REQ-a.md"] as string)],
+        ]);
+      },
+    );
+    expect(reads).toStrictEqual([["oid-sym", "oid-req"]]);
+    expect(result.files[0]?.requirementIds).toStrictEqual(["REQ-a"]);
+  });
+
   test("names the committed file a batched blob read did not return", () => {
     const head = { [SYMBOLS]: manifest({ id: "SYM-a", source: "src/a.py" }) };
     const treeReader = (args: readonly string[]): Buffer =>
@@ -723,6 +764,37 @@ describe("analyzeStagedFileCoverage", () => {
         }),
       );
     }
+  });
+
+  test("a deleted file keeps the ownership it had at head", () => {
+    const head = {
+      [SYMBOLS]: manifest({
+        id: "SYM-a",
+        source: "src/a.py",
+        links: ["REQ-a"],
+      }),
+      ".kb/requirements/REQ-a.md": req("REQ-a"),
+    };
+    const manifestGone = staged(SYMBOLS, {
+      status: "D",
+      analysisDepth: "metadata",
+    });
+    const result = analyzeStagedFileCoverage(
+      [staged("src/a.py", { status: "D" }), manifestGone],
+      reader(head),
+    );
+    expect(result.files[0]).toStrictEqual(
+      record("src/a.py", {
+        status: "D",
+        requirementIds: ["REQ-a"],
+        evidencePaths: [SYMBOLS],
+      }),
+    );
+    const survivor = analyzeStagedFileCoverage(
+      [staged("src/a.py"), manifestGone],
+      reader(head),
+    );
+    expect(survivor.files[0]?.requirementIds).toStrictEqual([]);
   });
 
   test("owns a file through a symbol added by the staged manifest", () => {

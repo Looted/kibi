@@ -193,12 +193,12 @@ function witnessLines(
 }
 
 function mutantLines(report: MutantReport | undefined): string[] {
-  const summary = report?.summary ?? {};
+  const { summary = {}, survivors = [] } = report ?? {};
   if (!summary.generated) return [];
   const lines = [
     `  mutants: ${summary.generated} generated, ${summary.equivalent ?? 0} equivalent, ${summary.killed ?? 0} killed, ${summary.survived ?? 0} survived`,
   ];
-  for (const row of report?.survivors ?? []) {
+  for (const row of survivors) {
     const observed = row.witnessedBy?.length
       ? `; observed apart by ${row.witnessedBy.join(", ")}`
       : "";

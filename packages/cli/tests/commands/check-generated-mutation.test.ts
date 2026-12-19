@@ -55,7 +55,10 @@ async function canonicalize(root: string): Promise<void> {
   git(root, "add -A");
 }
 
-async function run(root: string, options?: { changedOnly?: boolean }) {
+async function run(
+  root: string,
+  options?: { changedOnly?: boolean; quiet?: boolean },
+) {
   logs = [];
   errors = [];
   track(
@@ -148,6 +151,25 @@ describe("checkGeneratedManifests results", () => {
     expect(
       readFileSync(path.join(root, ".kb", "symbols.yaml")).toString(),
     ).toContain("SYM-A");
+  });
+
+  test("says nothing of a current manifest when quiet", async () => {
+    const root = repo({ ".kb/symbols.yaml": sym("src/a.ts") });
+    await canonicalize(root);
+    expect(await run(root, { quiet: true })).toStrictEqual({ exitCode: 0 });
+    expect(logs).toStrictEqual([]);
+    expect(errors).toStrictEqual([]);
+  });
+
+  test("outside Git it refuses with the Git-free alternative and checks nothing", async () => {
+    const root = fs.mkdtempSync(path.join(tmpdir(), "kibi-generated-nogit-"));
+    roots.push(root);
+    expect(await run(root)).toStrictEqual({ exitCode: 1 });
+    expect(logs).toStrictEqual([]);
+    expect(errors).toHaveLength(1);
+    expect(errors[0]).toStartWith(
+      "Error [GIT_REQUIRED]: kibi check-generated needs a Git repository: ",
+    );
   });
 
   test("removes the snapshot when the manifest drifts", async () => {

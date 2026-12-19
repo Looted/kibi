@@ -127,9 +127,16 @@ export function shardSelection<T extends Record<string, unknown>>(
   tests: readonly T[],
   shard: ProveShard,
 ): T[] {
-  return [...tests]
-    .sort((left, right) => (String(left.id) < String(right.id) ? -1 : 1))
-    .filter((_, position) => position % shard.count === shard.index - 1);
+  // rationale: selected tests have distinct ids (one knowledge-base entity
+  // each), so the comparator is never asked to order two equal ids.
+  // Stryker disable EqualityOperator
+  const ordered = [...tests].sort((left, right) =>
+    String(left.id) < String(right.id) ? -1 : 1,
+  );
+  // Stryker restore EqualityOperator
+  return ordered.filter(
+    (_, position) => position % shard.count === shard.index - 1,
+  );
 }
 
 /**
@@ -1583,7 +1590,7 @@ async function buildArtifact(input: {
     >;
   } catch (error) {
     throw new ProveFailure(
-      (error as NodeJS.ErrnoException | null)?.code === "ENOENT"
+      (error as NodeJS.ErrnoException).code === "ENOENT"
         ? missingReportKind(exitCode)
         : "report_invalid",
       `producer '${integration.producer}' did not emit a readable kibi.proof-run.v1 artifact at ${artifactPath}`,
