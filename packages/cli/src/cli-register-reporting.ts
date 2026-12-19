@@ -39,7 +39,7 @@ export async function runChangedCheck(
   );
   if (refusal !== null) return refusal;
   const { withChangedIndex } = await import("./traceability/changed-index.js");
-  const { InputError } = await import("./cli-errors.js");
+  const { InputError, codedErrorOf } = await import("./cli-errors.js");
   const { noteCliErrorCategory } = await import("./usage-telemetry.js");
   try {
     if (base !== undefined) {
@@ -77,11 +77,13 @@ export async function runChangedCheck(
       },
     );
   } catch (error) {
-    // A path it cannot judge is a refusal like the one outside Git: named by
-    // its code, so a caller can tell it from a check that failed to run.
-    if (!(error instanceof InputError)) throw error;
-    noteCliErrorCategory(error.code);
-    console.error(`Error [${error.code}]: ${error.detail}`);
+    // A path it cannot judge, or a workspace without a usable Git, is a
+    // refusal like the one at the entry: named by its code, so a caller can
+    // tell it from a check that failed to run.
+    const refusal = codedErrorOf(error);
+    if (refusal === null) throw error;
+    noteCliErrorCategory(refusal.code);
+    console.error(`Error [${refusal.code}]: ${refusal.message}`);
     return { exitCode: 1 };
   }
 }

@@ -9,7 +9,11 @@ import {
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
-import { GitRequired, InputError } from "../../../src/cli-errors.js";
+import {
+  GitRequired,
+  InputError,
+  OperationError,
+} from "../../../src/cli-errors.js";
 import {
   type ChangedCheckContent,
   type ChangedGateRun,
@@ -340,8 +344,8 @@ process.stdin.on("end", () => {
     process.stderr.write("fatal: Error [GIT_REQUIRED]: only a refusal at a line start\\n");
     process.exit(1);
   }
-  if (mode === "git" || mode === "path") {
-    process.stderr.write(mode === "git" ? "Error [GIT_REQUIRED]: needs Git\\nrun kibi check\\n" : "warning\\nError [VALIDATION_FAILED]: nope.ts is not tracked\\n");
+  if (mode === "git" || mode === "path" || mode === "nogit" || mode === "unreadable") {
+    process.stderr.write(mode === "git" ? "Error [GIT_REQUIRED]: needs Git\\nrun kibi check\\n" : mode === "unreadable" ? "Error [GIT_REPOSITORY_UNREADABLE]: Git refuses .git. Make the repository readable for this user, then retry.\\n" : mode === "nogit" ? "Error [GIT_NOT_AVAILABLE]: Git cannot run. Install Git (or put it on PATH), then retry.\\n" : "warning\\nError [VALIDATION_FAILED]: nope.ts is not tracked\\n");
     process.exit(1);
   }
   process.stderr.write(mode === "long" ? "x".repeat(3000) : "  boom  ");
@@ -427,6 +431,25 @@ process.stdin.resume();
       expect(git).toMatchObject({
         code: "GIT_REQUIRED",
         detail: "needs Git\nrun kibi check",
+        retryable: false,
+      });
+      const missing = await runner("nogit")(dir, undefined).catch(
+        (e: unknown) => e,
+      );
+      expect(missing).toBeInstanceOf(OperationError);
+      expect(missing).toMatchObject({
+        code: "GIT_NOT_AVAILABLE",
+        detail: "Git cannot run. Install Git (or put it on PATH), then retry.",
+        retryable: false,
+      });
+      const unreadable = await runner("unreadable")(dir, undefined).catch(
+        (e: unknown) => e,
+      );
+      expect(unreadable).toBeInstanceOf(OperationError);
+      expect(unreadable).toMatchObject({
+        code: "GIT_REPOSITORY_UNREADABLE",
+        detail:
+          "Git refuses .git. Make the repository readable for this user, then retry.",
         retryable: false,
       });
       const bad = await runner("path")(dir, ["nope.ts"]).catch(
