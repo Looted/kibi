@@ -454,3 +454,24 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-68aa0fe3ee1b
+  - type: implements
+    from: SYM-staged-mutation-commit-change
+    to: REQ-staged-mutation-merge-scope
+    created_at: 2026-12-19T13:59:47.019Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-f499760b02d8
+  - type: covered_by
+    from: SYM-staged-mutation-commit-change
+    to: TEST-ci-staged-mutation
+    created_at: 2026-12-19T13:59:47.049Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-3347e0a3292f
+  - type: covered_by
+    from: SYM-staged-mutation-commit-change
+    to: TEST-e2e-staged-mutation
+    created_at: 2026-12-19T13:59:47.067Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-1e1ef98ed18e
