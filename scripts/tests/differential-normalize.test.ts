@@ -25,6 +25,7 @@ describe("normalizeOutput", () => {
       "Duration: 1529ms, took 2.5s",
       `tree ${"a".repeat(40)} short fea7a268 plain deadbeef 20261218`,
       "still running as pid 21959; ran as 19112",
+      "Commit: 60574667 commit abcdefab COMMIT: 1a2b3c4",
     ].join("\n");
     expect(normalizeOutput(text, context)).toBe(
       [
@@ -33,6 +34,7 @@ describe("normalizeOutput", () => {
         "Duration: <duration>, took <duration>",
         "tree <hash> short <hash> plain deadbeef 20261218",
         "still running as pid <pid>; ran as <pid>",
+        "Commit: <hash> commit <hash> COMMIT: <hash>",
       ].join("\n"),
     );
   });
