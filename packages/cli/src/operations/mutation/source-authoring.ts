@@ -698,15 +698,14 @@ function renderEntityDocument(
   );
   // An empty rests_on says the requirement rests on nothing: the stored list
   // is removed, not replaced by an empty one a source file cannot hold.
-  // rationale: removing a key the document does not hold is a no-op in
-  // patchFrontmatter and withoutKeys, so any other key list here is
-  // unobservable; only the empty rests_on case is behaviour.
-  // Stryker disable ArrayDeclaration
   const removals =
     Array.isArray(requested.rests_on) && requested.rests_on.length === 0
       ? ["rests_on"]
-      : [];
-  // Stryker restore ArrayDeclaration
+      : // rationale: removing a key the document does not hold is a no-op in
+        // patchFrontmatter and withoutKeys, so any other key list here is
+        // unobservable.
+        // Stryker disable next-line ArrayDeclaration
+        [];
   const updates = withoutKeys(requested, removals);
   // A created_at the caller states is authored: it is written so the source
   // says what the store holds, and sync and the approval clock read it back.

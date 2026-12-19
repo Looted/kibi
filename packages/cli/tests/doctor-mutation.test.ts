@@ -82,6 +82,7 @@ const ENV_KEYS = [
   "PATH",
   "HOME",
   "XDG_CACHE_HOME",
+  "CODEX_HOME",
 ] as const;
 const savedEnv = new Map<string, string | undefined>();
 const roots: string[] = [];
