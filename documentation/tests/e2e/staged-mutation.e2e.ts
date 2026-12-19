@@ -19,6 +19,10 @@
  *   4. A change to the module's own test file: the whole module is mutated
  *      with its mapped test and every mutant is killed, exit 0.
  *   5. KIBI_STAGED_MUTATION=0 skips a change that would otherwise fail.
+ *   6. A merge in progress whose merged branch added the untested branch: the
+ *      check skips what the merged branch brought in unchanged (exit 0, no
+ *      Stryker run), and a new untested line written while merging is the
+ *      only line it mutates (exit 1).
  *
  * Run via `bun run documentation/tests/e2e/staged-mutation.e2e.ts`. It takes
  * about half a minute and removes its clone when it finishes.
@@ -92,6 +96,9 @@ try {
     git(clone, "reset", "-q");
     git(clone, "checkout", "-q", "--", ".");
     git(clone, "clean", "-qfd", "reports");
+    // The checkout above restores the committed scripts: put this checkout's back.
+    for (const file of SCRIPT_FILES)
+      copyFileSync(join(REPO_ROOT, file), join(clone, file));
   };
   const sandboxes = () =>
     readdirSync(clone).filter((name) => name.startsWith(".stryker-tmp"));
@@ -196,6 +203,71 @@ try {
   assert(/all killed/.test(result.out), `no success summary:\n${result.out}`);
   const mutants = Number(/(\d+) mutant\(s\)/.exec(result.out)?.[1] ?? 0);
   assert(mutants > 20, `the whole module was not mutated: ${mutants} mutants`);
+  reset();
+
+  // 6. A merge checks only what differs from every parent.
+  const commit = (message: string) =>
+    git(
+      clone,
+      "-c",
+      "user.name=e2e",
+      "-c",
+      "user.email=e2e@example.invalid",
+      "commit",
+      "-q",
+      "--no-verify",
+      "-m",
+      message,
+    );
+  const base = git(clone, "rev-parse", "HEAD").trim();
+  git(clone, "checkout", "-q", "-b", "e2e-merged", base);
+  stage(MODULE, untestedBranch);
+  commit("merged side");
+  git(clone, "checkout", "-q", "-B", "e2e-target", base);
+  stage("README.md", (text) => `${text}\n`);
+  commit("target side");
+  git(
+    clone,
+    "-c",
+    "user.name=e2e",
+    "-c",
+    "user.email=e2e@example.invalid",
+    "merge",
+    "-q",
+    "--no-ff",
+    "--no-commit",
+    "e2e-merged",
+  );
+  // The report of an earlier case is ignored by git, so clean leaves it.
+  rmSync(join(clone, "reports/mutation/staged/mutation.json"), { force: true });
+  result = run();
+  assert(
+    result.code === 0 && /merge commit/.test(result.out) && !strykerRan(),
+    `merge of a checked branch: exit ${result.code}\n${result.out}`,
+  );
+  stage(MODULE, (text) =>
+    text.replace(
+      "export function carriesFirmness(type: unknown): boolean {\n",
+      'export function carriesFirmness(type: unknown): boolean {\n  if (type === "__merge") return true;\n',
+    ),
+  );
+  result = run();
+  const mergeLine =
+    readFileSync(join(clone, MODULE), "utf8")
+      .split("\n")
+      .findIndex((l) => l.includes("__merge")) + 1;
+  const mergeListed = [
+    ...result.out.matchAll(
+      /packages\/cli\/src\/decision-firmness\.ts:(\d+)\s+(\w+)/g,
+    ),
+  ];
+  assert(
+    result.code === 1 &&
+      mergeListed.length > 0 &&
+      mergeListed.every((m) => Number(m[1]) === mergeLine),
+    `a line written while merging (line ${mergeLine}) must be the only one mutated: exit ${result.code}\n${result.out}`,
+  );
+  git(clone, "merge", "--abort");
   console.log("staged-mutation e2e: ok");
 } finally {
   rmSync(clone, { recursive: true, force: true });

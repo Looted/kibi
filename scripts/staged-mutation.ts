@@ -16,7 +16,10 @@
  * The Stryker lanes gate their modules at 100% but run only when dispatched.
  * This check mutates just the lines a commit adds or changes in modules a
  * lane gates, runs only the tests that lane maps to those modules, and fails
- * when a mutant survives or no test covers it. See docs/mutation-testing.md.
+ * when a mutant survives or no test covers it. On a merge commit it checks
+ * only what differs from every parent: lines a merge brings in unchanged from
+ * one side were checked when that side committed them. See
+ * docs/mutation-testing.md.
  *
  * Environment: KIBI_STAGED_MUTATION=0 skips the check;
  * KIBI_STAGED_MUTATION_TIMEOUT sets the time cap in seconds (default 900).
@@ -111,6 +114,35 @@ export function mergeRanges(ranges: LineRange[]): LineRange[] {
     }
   }
   return merged;
+}
+
+/**
+ * The lines inside a range of every list: on a merge, the lines that differ
+ * from each parent.
+ */
+export function intersectRanges(lists: LineRange[][]): LineRange[] {
+  const [first = [], ...rest] = lists;
+  let common = mergeRanges(first);
+  for (const list of rest) {
+    const next: LineRange[] = [];
+    for (const a of common) {
+      for (const b of mergeRanges(list)) {
+        const start = Math.max(a.start, b.start);
+        const end = Math.min(a.end, b.end);
+        if (start <= end) next.push({ start, end });
+      }
+    }
+    common = mergeRanges(next);
+  }
+  return common;
+}
+
+/** The commit ids of a `MERGE_HEAD` file (one per merged branch). */
+export function parseMergeHeads(text: string | undefined): string[] {
+  return (text ?? "")
+    .split("\n")
+    .map((line) => line.trim())
+    .filter((line) => /^[0-9a-f]{40,64}$/.test(line));
 }
 
 /** Stryker line-range mutate specs for one file. */
@@ -348,12 +380,68 @@ export interface Deps {
   loadLanes: () => Promise<Lane[]>;
   run: (options: RunOptions) => Promise<RunResult>;
   readReport: () => string | undefined;
+  /** The commits being merged into `HEAD` (empty unless a merge is in progress). */
+  mergeHeads: () => string[];
   /** Removes a leftover sandbox directory and the previous report. */
   clean: (tempDir: string) => void;
   /** Removes the sandbox directory of a finished run. */
   removeSandbox: (tempDir: string) => void;
   now: () => number;
   log: (line: string) => void;
+}
+
+/** What a commit changes, as the check scopes it. */
+export interface CommitChange {
+  /** Staged files (added, copied, modified, renamed) in scope. */
+  files: string[];
+  /** The changed lines of a file in the working tree. */
+  rangesOf: (file: string) => LineRange[];
+  /** Whether the commit is a merge. */
+  merge: boolean;
+}
+
+/**
+ * The staged files and changed lines of a commit: against `HEAD`, or on a
+ * merge against every parent. A merge stages everything the merged branch
+ * changed, and what each side brings in unchanged was checked when that side
+ * committed it, so only what differs from every parent is new: conflict
+ * resolutions and edits made while merging.
+ */
+export function commitChange(
+  git: (args: string[]) => string,
+  mergeHeads: string[],
+): CommitChange {
+  const parents = ["HEAD", ...mergeHeads];
+  const changedFiles = (base: string) =>
+    git(["diff", "--cached", "--name-only", "-z", "--diff-filter=ACMR", base])
+      .split("\0")
+      .filter(Boolean);
+  let files = changedFiles("HEAD");
+  for (const head of mergeHeads) {
+    if (files.length === 0) break;
+    const differs = new Set(changedFiles(head));
+    files = files.filter((file) => differs.has(file));
+  }
+  return {
+    files,
+    merge: mergeHeads.length > 0,
+    rangesOf: (file) =>
+      intersectRanges(
+        parents.map((parent) =>
+          parseDiffHunks(
+            git([
+              "diff",
+              "-U0",
+              "--no-color",
+              "--no-ext-diff",
+              parent,
+              "--",
+              file,
+            ]),
+          ),
+        ),
+      ),
+  };
 }
 
 /** The check: 0 when it passes or is skipped, 1 when it blocks the commit. */
@@ -363,25 +451,15 @@ export async function stagedMutation(deps: Deps): Promise<number> {
     log("staged mutation check skipped (KIBI_STAGED_MUTATION=0)");
     return 0;
   }
-  const staged = deps
-    .git(["diff", "--cached", "--name-only", "-z", "--diff-filter=ACMR"])
-    .split("\0")
-    .filter(Boolean);
-  if (staged.length === 0) return 0;
+  const change = commitChange(deps.git, deps.mergeHeads());
+  if (change.merge) {
+    log(
+      `staged mutation: merge commit, checking only what differs from every parent (${change.files.length} file(s))`,
+    );
+  }
+  if (change.files.length === 0) return 0;
   const lanes = await deps.loadLanes();
-  const scope = resolveScope(staged, lanes, (file) =>
-    parseDiffHunks(
-      deps.git([
-        "diff",
-        "-U0",
-        "--no-color",
-        "--no-ext-diff",
-        "HEAD",
-        "--",
-        file,
-      ]),
-    ),
-  );
+  const scope = resolveScope(change.files, lanes, change.rangesOf);
   for (const note of scope.notes) log(`staged mutation: ${note}`);
   if (scope.lanes.length === 0) return 0;
 
@@ -529,6 +607,20 @@ export function realDeps(root: string): Deps {
     },
     loadLanes: () => loadLanes(root),
     run: runProcess,
+    mergeHeads: () => {
+      const result = spawnSync(
+        "git",
+        ["rev-parse", "--git-path", "MERGE_HEAD"],
+        { cwd: root, encoding: "utf8" },
+      );
+      const path = result.stdout.trim();
+      if (result.status !== 0 || path === "") return [];
+      try {
+        return parseMergeHeads(readFileSync(resolve(root, path), "utf8"));
+      } catch {
+        return [];
+      }
+    },
     readReport: () => {
       try {
         return readFileSync(join(root, REPORT_PATH), "utf8");

@@ -1,5 +1,11 @@
 import { describe, expect, test } from "bun:test";
-import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import {
+  existsSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -9,13 +15,16 @@ import {
   type Lane,
   type RunOptions,
   type RunResult,
+  commitChange,
   formatSurvivors,
+  intersectRanges,
   laneMutates,
   loadLanes,
   main,
   mergeRanges,
   mutateSpecs,
   parseDiffHunks,
+  parseMergeHeads,
   parseReport,
   realDeps,
   resolveScope,
@@ -104,6 +113,61 @@ describe("diff hunks and ranges", () => {
     ]);
     expect(input[0]).toEqual({ start: 10, end: 12 });
     expect(mergeRanges([])).toEqual([]);
+  });
+
+  test("intersects range lists, keeping only lines inside every list", () => {
+    expect(intersectRanges([])).toEqual([]);
+    expect(
+      intersectRanges([
+        [
+          { start: 5, end: 6 },
+          { start: 1, end: 2 },
+        ],
+      ]),
+    ).toEqual([
+      { start: 1, end: 2 },
+      { start: 5, end: 6 },
+    ]);
+    expect(
+      intersectRanges([
+        [
+          { start: 1, end: 10 },
+          { start: 20, end: 30 },
+        ],
+        [
+          { start: 5, end: 12 },
+          { start: 25, end: 25 },
+          { start: 31, end: 40 },
+        ],
+        [
+          { start: 1, end: 6 },
+          { start: 10, end: 25 },
+        ],
+      ]),
+    ).toEqual([
+      { start: 5, end: 6 },
+      { start: 10, end: 10 },
+      { start: 25, end: 25 },
+    ]);
+    // Touching but not overlapping ranges share no line.
+    expect(
+      intersectRanges([[{ start: 1, end: 4 }], [{ start: 5, end: 9 }]]),
+    ).toEqual([]);
+    // One shared line at either edge is kept.
+    expect(
+      intersectRanges([[{ start: 1, end: 5 }], [{ start: 5, end: 9 }]]),
+    ).toEqual([{ start: 5, end: 5 }]);
+  });
+
+  test("reads the commit ids of a MERGE_HEAD file", () => {
+    const a = "a".repeat(40);
+    const b = "0123456789abcdef".repeat(4);
+    expect(parseMergeHeads(undefined)).toEqual([]);
+    expect(parseMergeHeads("")).toEqual([]);
+    expect(
+      parseMergeHeads(`${a}\n ${b} \nnot-a-commit\n${"a".repeat(39)}\n`),
+    ).toEqual([a, b]);
+    expect(parseMergeHeads(`${"a".repeat(65)}\nx${a}\n${a}x`)).toEqual([]);
   });
 
   test("formats Stryker line-range specs", () => {
@@ -414,6 +478,39 @@ describe("runProcess", () => {
   });
 });
 
+describe("commitChange", () => {
+  test("an ordinary commit is read against HEAD", () => {
+    const calls: string[] = [];
+    const change = commitChange((args) => {
+      calls.push(args.join(" "));
+      return args.includes("--cached") ? "a.ts\0b.ts\0" : "@@ -1,0 +2,3 @@\n";
+    }, []);
+    expect(change.merge).toBe(false);
+    expect(change.files).toEqual(["a.ts", "b.ts"]);
+    expect(change.rangesOf("a.ts")).toEqual([{ start: 2, end: 4 }]);
+    expect(calls).toEqual([
+      "diff --cached --name-only -z --diff-filter=ACMR HEAD",
+      "diff -U0 --no-color --no-ext-diff HEAD -- a.ts",
+    ]);
+  });
+
+  test("a merge with nothing staged does not diff against the merged commits", () => {
+    const calls: string[] = [];
+    const change = commitChange(
+      (args) => {
+        calls.push(args.join(" "));
+        return "";
+      },
+      ["a".repeat(40)],
+    );
+    expect(change.merge).toBe(true);
+    expect(change.files).toEqual([]);
+    expect(calls).toEqual([
+      "diff --cached --name-only -z --diff-filter=ACMR HEAD",
+    ]);
+  });
+});
+
 describe("stagedMutation", () => {
   const REPORT = JSON.stringify({
     files: {
@@ -436,6 +533,12 @@ describe("stagedMutation", () => {
       report?: string | undefined;
       result?: Partial<RunResult>;
       lanes?: Lane[];
+      /** Commits being merged; a merge is in progress when non-empty. */
+      mergeHeads?: string[];
+      /** Staged files against a merged commit, by commit. */
+      stagedAgainst?: Record<string, string[]>;
+      /** `git diff -U0` text against a commit, by commit. */
+      hunksAgainst?: Record<string, string>;
     } = {},
   ) {
     const logs: string[] = [];
@@ -447,11 +550,16 @@ describe("stagedMutation", () => {
       root: "/repo",
       git: (args) => {
         calls.push(args.join(" "));
-        return args.includes("--cached")
-          ? `${(options.staged ?? []).join("\0")}\0`
-          : "@@ -4,0 +5,2 @@\n";
+        if (args.includes("--cached")) {
+          const base = args[args.length - 1] as string;
+          const files = options.stagedAgainst?.[base] ?? options.staged ?? [];
+          return `${files.join("\0")}\0`;
+        }
+        const base = args[args.indexOf("--") - 1] as string;
+        return options.hunksAgainst?.[base] ?? "@@ -4,0 +5,2 @@\n";
       },
       loadLanes: async () => options.lanes ?? [MAIN, TREE],
+      mergeHeads: () => options.mergeHeads ?? [],
       run: async (run) => {
         runs.push(run);
         clock += 2_000;
@@ -487,6 +595,110 @@ describe("stagedMutation", () => {
     expect(await stagedMutation(docs.deps)).toBe(0);
     expect(docs.logs).toEqual([]);
     expect(docs.runs).toEqual([]);
+  });
+
+  test("on a merge, checks only files and lines that differ from every parent", async () => {
+    const merged = "b".repeat(40);
+    const h = harness({
+      mergeHeads: [merged],
+      staged: [
+        "packages/runtime/src/a.ts",
+        "packages/runtime/src/from-develop.ts",
+        "packages/cli/tests/decision-firmness.test.ts",
+      ],
+      stagedAgainst: { [merged]: ["packages/runtime/src/a.ts", "README.md"] },
+      hunksAgainst: {
+        HEAD: "@@ -4,0 +5,6 @@\n@@ -30 +35 @@\n",
+        [merged]: "@@ -8,0 +9,4 @@\n",
+      },
+    });
+    expect(await stagedMutation(h.deps)).toBe(0);
+    expect(h.logs[0]).toBe(
+      "staged mutation: merge commit, checking only what differs from every parent (1 file(s))",
+    );
+    expect(h.runs).toHaveLength(1);
+    expect(
+      JSON.parse(h.runs[0]?.env.KIBI_STAGED_MUTATION_MUTATE as string),
+    ).toEqual(["packages/runtime/src/a.ts:9-10"]);
+    expect(h.calls).toContain(
+      `diff --cached --name-only -z --diff-filter=ACMR ${merged}`,
+    );
+    expect(h.calls).toContain(
+      `diff -U0 --no-color --no-ext-diff ${merged} -- packages/runtime/src/a.ts`,
+    );
+  });
+
+  test("a merge that differs from no parent's files exits without loading the lanes", async () => {
+    const merged = "c".repeat(40);
+    const h = harness({
+      mergeHeads: [merged],
+      staged: ["packages/runtime/src/a.ts"],
+      stagedAgainst: { [merged]: [] },
+      lanes: [],
+    });
+    h.deps.loadLanes = async () => {
+      throw new Error("lanes loaded");
+    };
+    expect(await stagedMutation(h.deps)).toBe(0);
+    expect(h.logs).toEqual([
+      "staged mutation: merge commit, checking only what differs from every parent (0 file(s))",
+    ]);
+    expect(h.runs).toEqual([]);
+  });
+
+  test("a merge whose changed lines all come from one parent starts no Stryker", async () => {
+    const one = "d".repeat(40);
+    const two = "e".repeat(40);
+    const h = harness({
+      mergeHeads: [one, two],
+      staged: ["packages/runtime/src/a.ts"],
+      hunksAgainst: {
+        HEAD: "@@ -4,0 +5,6 @@\n",
+        [one]: "@@ -4,0 +5,6 @@\n",
+        [two]: "@@ -20,0 +21,2 @@\n",
+      },
+    });
+    expect(await stagedMutation(h.deps)).toBe(0);
+    expect(h.runs).toEqual([]);
+    expect(
+      h.calls.filter((call) => call.startsWith("diff --cached")),
+    ).toHaveLength(3);
+  });
+
+  test("a merge's test-file change expands its module only when it differs from every parent", async () => {
+    const merged = "f".repeat(40);
+    const lanes = [MAIN];
+    const test = "packages/cli/tests/cli-input.test.ts";
+    const fromDevelop = harness({
+      lanes,
+      mergeHeads: [merged],
+      staged: [test],
+      stagedAgainst: { [merged]: [] },
+    });
+    expect(await stagedMutation(fromDevelop.deps)).toBe(0);
+    expect(fromDevelop.runs).toEqual([]);
+
+    const resolved = harness({
+      lanes,
+      mergeHeads: [merged],
+      staged: [test],
+      stagedAgainst: { [merged]: [test] },
+    });
+    expect(await stagedMutation(resolved.deps)).toBe(0);
+    expect(
+      JSON.parse(resolved.runs[0]?.env.KIBI_STAGED_MUTATION_MUTATE as string),
+    ).toEqual(["packages/cli/src/cli-input.ts"]);
+  });
+
+  test("an ordinary commit diffs only against HEAD and logs no merge line", async () => {
+    const h = harness({ staged: ["packages/runtime/src/a.ts"] });
+    expect(await stagedMutation(h.deps)).toBe(0);
+    expect(h.logs.some((line) => line.includes("merge commit"))).toBe(false);
+    expect(
+      h.calls
+        .filter((call) => call.startsWith("diff"))
+        .map((c) => c.split(" ").at(-1)),
+    ).toEqual(["HEAD", "packages/runtime/src/a.ts"]);
   });
 
   test("prints the whole-package test note and does not start Stryker", async () => {
@@ -618,6 +830,7 @@ describe("entry points", () => {
         throw new Error("no git");
       },
       loadLanes: async () => [],
+      mergeHeads: () => [],
       run: async () => ({ code: 0, timedOut: false, output: "" }),
       readReport: () => undefined,
       clean: () => {},
@@ -636,6 +849,7 @@ describe("entry points", () => {
       root: ROOT,
       git: () => "",
       loadLanes: async () => [],
+      mergeHeads: () => [],
       run: async () => ({ code: 0, timedOut: false, output: "" }),
       readReport: () => undefined,
       clean: () => {},
@@ -706,6 +920,26 @@ describe("entry points", () => {
     expect(() => deps.git(["no-such-subcommand"])).toThrow("failed");
     expect(deps.now()).toBeGreaterThan(0);
     expect(typeof deps.run).toBe("function");
+  });
+
+  test("realDeps reads the merge heads of a merge in progress", () => {
+    const outside = mkdtempSync(join(tmpdir(), "staged-mutation-nogit-"));
+    const repo = mkdtempSync(join(tmpdir(), "staged-mutation-merge-"));
+    try {
+      // Not a repository: no merge.
+      expect(realDeps(outside).mergeHeads()).toEqual([]);
+      const run = (...args: string[]) =>
+        Bun.spawnSync(["git", ...args], { cwd: repo, env: {} });
+      run("init", "-q");
+      // A repository with no merge in progress.
+      expect(realDeps(repo).mergeHeads()).toEqual([]);
+      const head = "1".repeat(40);
+      writeFileSync(join(repo, ".git", "MERGE_HEAD"), `${head}\n`);
+      expect(realDeps(repo).mergeHeads()).toEqual([head]);
+    } finally {
+      rmSync(outside, { recursive: true, force: true });
+      rmSync(repo, { recursive: true, force: true });
+    }
   });
 
   test("realDeps prepares and removes the sandbox and report", async () => {
