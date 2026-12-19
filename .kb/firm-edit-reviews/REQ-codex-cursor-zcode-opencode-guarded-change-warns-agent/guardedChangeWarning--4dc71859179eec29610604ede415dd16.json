@@ -4,10 +4,10 @@
   "sourceFile": "packages/opencode/src/decision-hooks.ts",
   "symbol": "guardedChangeWarning",
   "verdict": "keeps",
-  "note": "The warning still reaches the agent once per session and change without stopping the call; develop only changed the session key helper and an undefined-tool early return.",
+  "note": "Only the bash-to-Bash name mapping is dropped: the shared shell helpers already list bash as a shell tool, so the same shell commands are read and the same level or required_evidence changes still produce the same warning without asking, denying or stopping the call.",
   "statementHash": "sha256:4f43fb7fbb98cd17a2412547ca747406a7b8014723472413fc10aa5e66d78a6a",
-  "codeHash": "sha256:79f7d21b2d254eb989d02cc3b6af4719ded6d6ae13d93ebff7d25b331cd5f944",
-  "startLine": 128,
-  "endLine": 173,
-  "recordedAt": "2026-12-19T16:48:57.353Z"
+  "codeHash": "sha256:20c893b2f1baec60e7fee36fe7cb13bd51e874c57e1e00681551554549cd2153",
+  "startLine": 124,
+  "endLine": 169,
+  "recordedAt": "2026-12-19T22:41:08.234Z"
 }

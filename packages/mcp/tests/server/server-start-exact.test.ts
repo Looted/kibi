@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, spyOn, test } from "bun:test";
 import { readFileSync, realpathSync } from "node:fs";
 import path from "node:path";
+import * as kibiLevel from "@getkibi/agent-core/kibi-level";
 import { SESSION_BRIEF } from "@getkibi/agent-core/session-brief";
 import { operationInputShapeLines } from "@getkibi/runtime";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
@@ -13,6 +14,7 @@ import { KIBI_ICONS } from "../../src/server/icons.js";
 import * as tools from "../../src/server/tools.js";
 import * as transport from "../../src/server/transport.js";
 import * as router from "../../src/server/workspace-router.js";
+import { REMEMBER_UNLISTED_TOOLS, TOOLS } from "../../src/tools-config.js";
 import * as telemetry from "../../src/usage-telemetry.js";
 import { resolveWorkspaceRoot } from "../../src/workspace.js";
 
@@ -144,6 +146,56 @@ describe("startServer", () => {
   });
 });
 
+describe("a server at Kibi level remember", () => {
+  test("does not name the tools that level leaves out as reachable through the CLI", async () => {
+    for (const [target, key] of [
+      [transport, "keepStdoutForProtocol"],
+      [env, "loadDefaultEnvFile"],
+      [diagnostics, "initializeDiagnosticMode"],
+      [telemetry, "startMcpTelemetry"],
+      [docs, "setupDocsAndPrompts"],
+      [tools, "registerAllTools"],
+      [transport, "setupTransportHandlers"],
+    ] as const) {
+      spies.push(
+        spyOn(target as never, key as never).mockImplementation(
+          (() => undefined) as never,
+        ),
+      );
+    }
+    const connect = spyOn(transport, "connectTransport").mockImplementation(
+      async () => undefined,
+    );
+    spies.push(connect);
+    spies.push(
+      spyOn(kibiLevel, "readKibiLevel").mockReturnValue({
+        level: "remember",
+        source: "package.json",
+      } as never),
+    );
+    const profile = process.env.KIBI_MCP_TOOLS;
+    process.env.KIBI_MCP_TOOLS = "full";
+    try {
+      await startServer();
+    } finally {
+      if (profile === undefined)
+        Reflect.deleteProperty(process.env, "KIBI_MCP_TOOLS");
+      else process.env.KIBI_MCP_TOOLS = profile;
+    }
+    const server = connect.mock.calls[0]?.[0] as McpServer;
+    const instructions = (server.server as unknown as { _instructions: string })
+      ._instructions;
+    const listed = (
+      tools.registerAllTools as unknown as { mock: { calls: unknown[][] } }
+    ).mock.calls[0]?.[2] as ReadonlySet<string>;
+    expect(listed.has("kb_ingest_proof")).toBe(false);
+    expect(instructions).toBe(
+      serverInstructions(listed, TOOLS, REMEMBER_UNLISTED_TOOLS, "remember"),
+    );
+    expect(instructions).not.toContain("kb_ingest_proof");
+  });
+});
+
 describe("a server started with no workspace", () => {
   function stubStart() {
     for (const [target, key] of [
@@ -170,6 +222,18 @@ describe("a server started with no workspace", () => {
   test("routes every call and tells the agent to pass workspaceRoot", async () => {
     const setRouter = stubStart();
     process.env[router.NO_WORKSPACE_ENV] = "1";
+    try {
+      await startServer();
+    } finally {
+      Reflect.deleteProperty(process.env, router.NO_WORKSPACE_ENV);
+    }
+    const installed = setRouter.mock.calls[0]?.[0] as router.WorkspaceRouter;
+    expect(installed.unattached).toBe(true);
+  });
+
+  test("the switch may be padded with spaces", async () => {
+    const setRouter = stubStart();
+    process.env[router.NO_WORKSPACE_ENV] = " 1 ";
     try {
       await startServer();
     } finally {
