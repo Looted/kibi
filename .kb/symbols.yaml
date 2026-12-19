@@ -61801,3 +61801,399 @@ symbols:
         target: TEST-kibi-operation-interface-parity
       - type: implements
         target: REQ-kibi-operation-interface-parity
+  - id: SYM-test-prolog-frame-protocol
+    title: Frame protocol suite
+    status: active
+    sourceFile: packages/cli/tests/prolog/frame-protocol.test.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      ref: Phase 3 of the kibi check speed plan; pending maintainer approval
+      recorded_at: 2026-12-19T19:18:10.333Z
+    granularity_reason: test-suite
+    relationships:
+      - type: executable_for
+        target: TEST-prolog-framed-query-protocol
+  - id: SYM-test-prolog-real-process
+    title: Prolog process suite
+    status: active
+    sourceFile: packages/cli/tests/prolog.test.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      ref: Phase 3 of the kibi check speed plan; pending maintainer approval
+      recorded_at: 2026-12-19T19:18:14.483Z
+    granularity_reason: test-suite
+    relationships:
+      - type: executable_for
+        target: TEST-prolog-framed-query-protocol
+  - id: SYM-test-read-write-queue
+    title: Read-write queue suite
+    status: active
+    sourceFile: packages/cli/tests/read-write-queue.test.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      ref: Phase 3 of the kibi check speed plan; pending maintainer approval
+      recorded_at: 2026-12-19T19:18:18.623Z
+    granularity_reason: test-suite
+    relationships:
+      - type: executable_for
+        target: TEST-engine-concurrent-reads
+  - id: SYM-test-engine-read-goals
+    title: Read goal classification suite
+    status: active
+    sourceFile: packages/cli/tests/engine-read-goals.test.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      ref: Phase 3 of the kibi check speed plan; pending maintainer approval
+      recorded_at: 2026-12-19T19:18:22.743Z
+    granularity_reason: test-suite
+    relationships:
+      - type: executable_for
+        target: TEST-engine-concurrent-reads
+  - id: SYM-test-engine-read-scheduling
+    title: Read scheduling suite
+    status: active
+    sourceFile: packages/cli/tests/engine-read-scheduling.test.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      ref: Phase 3 of the kibi check speed plan; pending maintainer approval
+      recorded_at: 2026-12-19T19:18:26.789Z
+    granularity_reason: test-suite
+    relationships:
+      - type: executable_for
+        target: TEST-engine-concurrent-reads
+  - id: SYM-test-engine-read-pool
+    title: Read pool suite
+    status: active
+    sourceFile: packages/cli/tests/engine-read-pool.test.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      ref: Phase 3 of the kibi check speed plan; pending maintainer approval
+      recorded_at: 2026-12-19T19:18:31.337Z
+    granularity_reason: test-suite
+    relationships:
+      - type: executable_for
+        target: TEST-engine-concurrent-reads
+  - id: SYM-frame-protocol-frame-protocol-error
+    title: FrameProtocolError
+    status: active
+    sourceFile: packages/cli/src/prolog/frame-protocol.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      ref: Phase 3 of the kibi check speed plan; pending maintainer approval
+      recorded_at: 2026-12-19T19:18:35.752Z
+    relationships:
+      - type: covered_by
+        target: TEST-prolog-framed-query-protocol
+      - type: implements
+        target: REQ-prolog-framed-query-protocol
+  - id: SYM-frame-protocol-encode-query-frame
+    title: encodeQueryFrame
+    status: active
+    sourceFile: packages/cli/src/prolog/frame-protocol.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      ref: Phase 3 of the kibi check speed plan; pending maintainer approval
+      recorded_at: 2026-12-19T19:18:39.900Z
+    relationships:
+      - type: covered_by
+        target: TEST-prolog-framed-query-protocol
+      - type: implements
+        target: REQ-prolog-framed-query-protocol
+  - id: SYM-frame-protocol-frame-reader-overflowed
+    title: FrameReader.overflowed
+    status: active
+    sourceFile: packages/cli/src/prolog/frame-protocol.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      ref: Phase 3 of the kibi check speed plan; pending maintainer approval
+      recorded_at: 2026-12-19T19:18:45.837Z
+    relationships:
+      - type: covered_by
+        target: TEST-prolog-framed-query-protocol
+      - type: implements
+        target: REQ-prolog-framed-query-protocol
+  - id: SYM-frame-protocol-frame-reader-push
+    title: FrameReader.push
+    status: active
+    sourceFile: packages/cli/src/prolog/frame-protocol.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      ref: Phase 3 of the kibi check speed plan; pending maintainer approval
+      recorded_at: 2026-12-19T19:18:49.794Z
+    relationships:
+      - type: covered_by
+        target: TEST-prolog-framed-query-protocol
+      - type: implements
+        target: REQ-prolog-framed-query-protocol
+  - id: SYM-frame-protocol-bindings-of
+    title: bindingsOf
+    status: active
+    sourceFile: packages/cli/src/prolog/frame-protocol.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      ref: Phase 3 of the kibi check speed plan; pending maintainer approval
+      recorded_at: 2026-12-19T19:18:53.916Z
+    relationships:
+      - type: covered_by
+        target: TEST-prolog-framed-query-protocol
+      - type: implements
+        target: REQ-prolog-framed-query-protocol
+  - id: SYM-frame-protocol-query-server-file
+    title: QUERY_SERVER_FILE
+    status: active
+    sourceFile: packages/cli/src/prolog/frame-protocol.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      ref: Phase 3 of the kibi check speed plan; pending maintainer approval
+      recorded_at: 2026-12-19T19:18:57.495Z
+  - id: SYM-frame-protocol-query-server-goal
+    title: QUERY_SERVER_GOAL
+    status: active
+    sourceFile: packages/cli/src/prolog/frame-protocol.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      ref: Phase 3 of the kibi check speed plan; pending maintainer approval
+      recorded_at: 2026-12-19T19:19:01.541Z
+  - id: SYM-frame-protocol-response-frame
+    title: ResponseFrame
+    status: active
+    sourceFile: packages/cli/src/prolog/frame-protocol.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      ref: Phase 3 of the kibi check speed plan; pending maintainer approval
+      recorded_at: 2026-12-19T19:19:05.572Z
+  - id: SYM-core-query-server
+    title: Prolog query server
+    status: active
+    sourceFile: packages/core/src/query_server.pl
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      ref: Phase 3 of the kibi check speed plan; pending maintainer approval
+      recorded_at: 2026-12-19T19:19:11.014Z
+    granularity_reason: legacy-link
+    relationships:
+      - type: covered_by
+        target: TEST-prolog-framed-query-protocol
+      - type: implements
+        target: REQ-prolog-framed-query-protocol
+  - id: SYM-prolog-prolog-interrupted-error
+    title: PROLOG_INTERRUPTED_ERROR
+    status: active
+    sourceFile: packages/cli/src/prolog.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      ref: Phase 3 of the kibi check speed plan; pending maintainer approval
+      recorded_at: 2026-12-19T19:19:14.706Z
+  - id: SYM-read-write-queue-active-reads
+    title: ReadWriteQueue.activeReads
+    status: active
+    sourceFile: packages/cli/src/read-write-queue.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      ref: Phase 3 of the kibi check speed plan; pending maintainer approval
+      recorded_at: 2026-12-19T19:19:20.787Z
+    relationships:
+      - type: covered_by
+        target: TEST-engine-concurrent-reads
+      - type: implements
+        target: REQ-engine-read-write-queue
+  - id: SYM-read-write-queue-active-write
+    title: ReadWriteQueue.activeWrite
+    status: active
+    sourceFile: packages/cli/src/read-write-queue.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      ref: Phase 3 of the kibi check speed plan; pending maintainer approval
+      recorded_at: 2026-12-19T19:19:24.823Z
+    relationships:
+      - type: covered_by
+        target: TEST-engine-concurrent-reads
+      - type: implements
+        target: REQ-engine-read-write-queue
+  - id: SYM-read-write-queue-queued
+    title: ReadWriteQueue.queued
+    status: active
+    sourceFile: packages/cli/src/read-write-queue.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      ref: Phase 3 of the kibi check speed plan; pending maintainer approval
+      recorded_at: 2026-12-19T19:19:27.627Z
+    relationships:
+      - type: covered_by
+        target: TEST-engine-concurrent-reads
+      - type: implements
+        target: REQ-engine-read-write-queue
+  - id: SYM-read-write-queue-run
+    title: ReadWriteQueue.run
+    status: active
+    sourceFile: packages/cli/src/read-write-queue.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      ref: Phase 3 of the kibi check speed plan; pending maintainer approval
+      recorded_at: 2026-12-19T19:19:30.713Z
+    relationships:
+      - type: covered_by
+        target: TEST-engine-concurrent-reads
+      - type: implements
+        target: REQ-engine-read-write-queue
+  - id: SYM-read-write-queue-task-kind
+    title: TaskKind
+    status: active
+    sourceFile: packages/cli/src/read-write-queue.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      ref: Phase 3 of the kibi check speed plan; pending maintainer approval
+      recorded_at: 2026-12-19T19:19:33.399Z
+  - id: SYM-engine-read-goals-mask-prolog-data
+    title: maskPrologData
+    status: active
+    sourceFile: packages/cli/src/engine-read-goals.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      ref: Phase 3 of the kibi check speed plan; pending maintainer approval
+      recorded_at: 2026-12-19T19:19:36.692Z
+    relationships:
+      - type: covered_by
+        target: TEST-engine-concurrent-reads
+      - type: implements
+        target: REQ-engine-read-goal-classification
+  - id: SYM-engine-read-goals-is-concurrent-read-goal
+    title: isConcurrentReadGoal
+    status: active
+    sourceFile: packages/cli/src/engine-read-goals.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      ref: Phase 3 of the kibi check speed plan; pending maintainer approval
+      recorded_at: 2026-12-19T19:19:39.940Z
+    relationships:
+      - type: covered_by
+        target: TEST-engine-concurrent-reads
+      - type: implements
+        target: REQ-engine-read-goal-classification
+  - id: SYM-engine-engine-request-kind
+    title: engineRequestKind
+    status: active
+    sourceFile: packages/cli/src/engine.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      ref: Phase 3 of the kibi check speed plan; pending maintainer approval
+      recorded_at: 2026-12-19T19:19:43.055Z
+    relationships:
+      - type: covered_by
+        target: TEST-engine-concurrent-reads
+      - type: implements
+        target: REQ-engine-read-goal-classification
+  - id: SYM-engine-engine-read-connections
+    title: engineReadConnections
+    status: active
+    sourceFile: packages/cli/src/engine.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      ref: Phase 3 of the kibi check speed plan; pending maintainer approval
+      recorded_at: 2026-12-19T19:19:46.339Z
+    relationships:
+      - type: covered_by
+        target: TEST-engine-concurrent-reads
+      - type: implements
+        target: REQ-engine-read-connection-pool
+  - id: SYM-engine-engine-session-boot
+    title: EngineSession.boot
+    status: active
+    sourceFile: packages/cli/src/engine.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      ref: Phase 3 of the kibi check speed plan; pending maintainer approval
+      recorded_at: 2026-12-19T19:19:49.175Z
+    relationships:
+      - type: covered_by
+        target: TEST-engine-concurrent-reads
+      - type: implements
+        target: REQ-engine-read-connection-pool
+  - id: SYM-prolog-prolog-process-query-read
+    title: PrologProcess.queryRead
+    status: active
+    sourceFile: packages/cli/src/prolog.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      ref: Phase 3 of the kibi check speed plan; pending maintainer approval
+      recorded_at: 2026-12-19T19:19:52.067Z
+    relationships:
+      - type: covered_by
+        target: TEST-engine-concurrent-reads
+      - type: implements
+        target: REQ-engine-read-connection-pool
+  - id: SYM-engine-engine-default-read-connections
+    title: ENGINE_DEFAULT_READ_CONNECTIONS
+    status: active
+    sourceFile: packages/cli/src/engine.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      ref: Phase 3 of the kibi check speed plan; pending maintainer approval
+      recorded_at: 2026-12-19T19:19:55.303Z
+  - id: SYM-engine-engine-client-max-in-flight-reads
+    title: ENGINE_CLIENT_MAX_IN_FLIGHT_READS
+    status: active
+    sourceFile: packages/cli/src/engine.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      ref: Phase 3 of the kibi check speed plan; pending maintainer approval
+      recorded_at: 2026-12-19T19:19:58.800Z
+  - id: SYM-frame-protocol-frame-reader
+    title: FrameReader
+    status: active
+    sourceFile: packages/cli/src/prolog/frame-protocol.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      ref: Phase 3 of the kibi check speed plan; pending maintainer approval
+      recorded_at: 2026-12-19T19:20:10.521Z
+    granularity_reason: module-level-behavior
+    relationships:
+      - type: covered_by
+        target: TEST-prolog-framed-query-protocol
+      - type: implements
+        target: REQ-prolog-framed-query-protocol
+  - id: SYM-read-write-queue-read-write-queue
+    title: ReadWriteQueue
+    status: active
+    sourceFile: packages/cli/src/read-write-queue.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      ref: Phase 3 of the kibi check speed plan; pending maintainer approval
+      recorded_at: 2026-12-19T19:20:13.182Z
+    granularity_reason: module-level-behavior
+    relationships:
+      - type: covered_by
+        target: TEST-engine-concurrent-reads
+      - type: implements
+        target: REQ-engine-read-write-queue

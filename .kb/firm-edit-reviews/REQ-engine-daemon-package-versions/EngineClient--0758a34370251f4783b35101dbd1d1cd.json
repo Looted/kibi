@@ -4,11 +4,11 @@
   "sourceFile": "packages/cli/src/engine.ts",
   "symbol": "EngineClient",
   "verdict": "keeps",
-  "note": "Inside EngineClient only the dropSocket helper (three call sites), rmSync without force inside empty catches, the removed answer.catch before Promise.race in stopRequestWithinWait (the race still handles the rejection), the argument-less stopOrReclaim() default, and two Stryker disables changed; the handshake still reports package versions, other-version clients are still refused except handshake and stop, and a daemon with other versions is still replaced.",
+  "note": "The daemon still rejects clients with other package versions before serving them; only request scheduling changed.",
   "statementHash": "sha256:c5f74a923d19597827d14c1d6fe6ea3ba0234a31133a81e4b4561fecf4ed488f",
-  "codeHash": "sha256:1049d4c69ac155cf14146ba8d4fa71e681b3b953e4c54b47ec9a89c94218c150",
-  "startLine": 1151,
-  "endLine": 2029,
-  "codeLines": 828,
-  "recordedAt": "2026-12-19T06:28:42.740Z"
+  "codeHash": "sha256:b8f952c9abf7d804125b21531aa3cb10134f02de04d20944fed664fff43c8171",
+  "startLine": 1208,
+  "endLine": 2096,
+  "codeLines": 838,
+  "recordedAt": "2026-12-19T19:39:08.435Z"
 }

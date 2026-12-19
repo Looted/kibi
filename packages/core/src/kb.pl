@@ -1557,7 +1557,19 @@ audit_store_writable :-
 kb_stage(Stage) :-
     format(user_error, '__KIBI_STAGE__:~w~n', [Stage]),
     % mutalog-disable-next-line goal_true: the flush only matters to a parent reading the pipe while the goal still runs
-    flush_output(user_error).
+    flush_output(user_error),
+    kb_live_diagnostic('__KIBI_STAGE__:~w~n', [Stage]).
+
+% The framed query server captures what a goal writes to user_error and
+% sends it with the answer. A parent that waits on a goal still needs the
+% stage markers while the goal runs, so they also go to the process's own
+% standard error, which the server names in a flag.
+kb_live_diagnostic(Format, Arguments) :-
+    (   current_prolog_flag(kibi_diagnostic_stream, Stream)
+    ->  format(Stream, Format, Arguments),
+        flush_output(Stream)
+    ;   true
+    ).
 
 kb_runtime_diagnostic :-
     % Only legacy commits report the runtime, and a legacy store always has
@@ -1571,7 +1583,9 @@ kb_runtime_diagnostic :-
            '__KIBI_RUNTIME__:pid=~w;audit=~w;runtime=~w@~w;packages=~w~n',
            [Pid, AuditLog, RuntimeName, RuntimeVersion, PackageVersions]),
     % mutalog-disable-next-line goal_true: the flush only matters to a parent reading the pipe while the goal still runs
-    flush_output(user_error).
+    flush_output(user_error),
+    kb_live_diagnostic('__KIBI_RUNTIME__:pid=~w;audit=~w;runtime=~w@~w;packages=~w~n',
+                       [Pid, AuditLog, RuntimeName, RuntimeVersion, PackageVersions]).
 
 kb_environment_value(Name, Value) :-
     (   getenv(Name, Value)
@@ -1809,19 +1823,31 @@ kb_entity_raw_rdf(Id, Type, Props) :-
 % index count must be part of the key because incremental index updates are
 % plain Prolog facts that an RDF rollback does not undo, while the RDF
 % generation does revert.
+%
+% Engine reads run on several threads. The check itself is read-only, but a
+% rebuild replaces every index table, so one thread rebuilds while the others
+% wait and then find the index current: a thread that waited for the rebuild
+% never starts a second one under readers that already use the first.
 kb_ensure_indexes :-
-    (   \+ kb_index_dirty,
-        kb_index_entity_count(Expected),
-        index_verification_key(Expected, Key),
-        % mutalog-disable-next-line goal_fail: a recount gives the same answer; the key only saves it
-        (   kb_index_verified_key(Key)
-        ->  true
-        ;   current_entity_index_count(Expected),
-            retractall(kb_index_verified_key(_)),
-            assertz(kb_index_verified_key(Key))
-        )
+    (   kb_indexes_current
     ->  true
-    ;   kb_rebuild_indexes
+    ;   with_mutex(kb_index_build,
+                   (   kb_indexes_current
+                   ->  true
+                   ;   kb_rebuild_indexes
+                   ))
+    ).
+
+kb_indexes_current :-
+    \+ kb_index_dirty,
+    kb_index_entity_count(Expected),
+    index_verification_key(Expected, Key),
+    % mutalog-disable-next-line goal_fail: a recount gives the same answer; the key only saves it
+    (   kb_index_verified_key(Key)
+    ->  true
+    ;   current_entity_index_count(Expected),
+        retractall(kb_index_verified_key(_)),
+        assertz(kb_index_verified_key(Key))
     ).
 
 index_verification_key(IndexCount, key(Generation, LegacyCount, IndexCount)) :-

@@ -4,11 +4,11 @@
   "sourceFile": "packages/cli/src/engine.ts",
   "symbol": "runEngineDaemon",
   "verdict": "keeps",
-  "note": "The edit only adds a Consumed binding to the read-only entities goal the daemon runs; the framed protocol, single writer per branch and absence of one-shot processes are unchanged.",
+  "note": "One daemon still owns each workspace and branch and writes run alone, now also draining running reads; clients still use the framed engine protocol and no one-shot processes are started.",
   "statementHash": "sha256:48d405325ca5f561ae5a94b499059dbf6ec52185b7aac5f46476523a3875aab0",
-  "codeHash": "sha256:858394d30f0dce6a467eb2b949b11999be86cf379865c4ef3df4448002a81b93",
-  "startLine": 2393,
-  "endLine": 3194,
-  "codeLines": 722,
-  "recordedAt": "2026-12-19T16:24:48.091Z"
+  "codeHash": "sha256:0a3ffc817540194cf4243bac5c83da8b370e7332d0dc9e21dd3ad7e91e927805",
+  "startLine": 2475,
+  "endLine": 3324,
+  "codeLines": 764,
+  "recordedAt": "2026-12-19T19:39:08.435Z"
 }

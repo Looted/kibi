@@ -4,11 +4,11 @@
   "sourceFile": "packages/cli/src/prolog.ts",
   "symbol": "PrologProcess.start",
   "verdict": "keeps",
-  "note": "The edit only appends a goal that creates the kibi_query_page_bytes flag to the startup goal; spawn, shutdown, framing, the one-shot read-after-write behaviour and the status-query cache bypass are unchanged.",
+  "note": "Queries still go through the one PrologProcess session; the framed protocol replaces toplevel scraping and the lifecycle, restart and error handling are unchanged.",
   "statementHash": "sha256:1ce46b0cba8e8c6a95f47924d496776b9ab4911acbf16eab1525203ffaab6444",
-  "codeHash": "sha256:3fcbe5563ee00855ceeae444fb71f57b8d3aa6c2f7f49550e5acfef3b88c8fc5",
-  "startLine": 303,
-  "endLine": 374,
-  "codeLines": 67,
-  "recordedAt": "2026-12-19T15:51:36.814Z"
+  "codeHash": "sha256:c9306d61296051fc35324998f101a3e9a5c493d9548e74cb68aee0f144b0ace5",
+  "startLine": 320,
+  "endLine": 398,
+  "codeLines": 73,
+  "recordedAt": "2026-12-19T19:39:08.435Z"
 }

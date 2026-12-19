@@ -55,17 +55,17 @@ describe("PrologProcess", () => {
   test("preserves multiline quoted bindings in long-lived sessions", async () => {
     prolog = new PrologProcess({ oneShot: false });
     await prolog.start();
-    await prolog.query(
-      "set_prolog_flag(answer_write_options, [max_depth(0), spacing(next_argument)])",
-    );
 
     const result = await prolog.query(
       'JsonString = "{\\n  \\"count\\": 1\\n}"',
     );
 
     expect(result.success).toBe(true);
-    expect(result.bindings.JsonString).toContain('"count": 1');
-    expect(result.bindings.JsonString).toContain("\n");
+    // The binding is the quoted Prolog string: a JSON document in it parses
+    // back after one unquoting, line breaks intact.
+    expect(JSON.parse(result.bindings.JsonString as string)).toBe(
+      '{\n  "count": 1\n}',
+    );
   });
 
   test("translates existence_error to friendly message", async () => {
@@ -152,7 +152,9 @@ describe("PrologProcess", () => {
     prolog = new PrologProcess({ oneShot: false });
     await prolog.start();
     expect((await prolog.query("X = 7")).bindings.X).toBe("7");
-    const overflow = await prolog.query("format('~*c', [9437184, 120])");
+    const overflow = await prolog.query(
+      "format(atom(X), '~*c', [9437184, 120])",
+    );
     expect(overflow.success).toBe(false);
     expect(overflow.error).toContain("ENOBUFS");
     expect(prolog.isRunning()).toBe(false);

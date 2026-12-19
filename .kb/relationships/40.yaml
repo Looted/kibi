@@ -409,3 +409,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-43d9fab48f44
+  - type: executable_for
+    from: SYM-test-prolog-real-process
+    to: TEST-prolog-framed-query-protocol
+    created_at: 2026-12-19T19:18:16.065Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-e7279dcbda32

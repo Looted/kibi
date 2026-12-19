@@ -14,13 +14,13 @@
 :- chr_constraint seen_must_req/1, seen_scenario/1, seen_test/1,
     seen_production_symbol/1, seen_symbol_req_coverage/1.
 
-:- dynamic derived_coverage_gap/2.
-:- dynamic derived_symbol_gap/2.
-:- dynamic snapshot_must_req/1.
-:- dynamic snapshot_scenario/1.
-:- dynamic snapshot_test/1.
-:- dynamic snapshot_production_symbol/1.
-:- dynamic snapshot_symbol_req_coverage/1.
+:- thread_local derived_coverage_gap/2.
+:- thread_local derived_symbol_gap/2.
+:- thread_local snapshot_must_req/1.
+:- thread_local snapshot_scenario/1.
+:- thread_local snapshot_test/1.
+:- thread_local snapshot_production_symbol/1.
+:- thread_local snapshot_symbol_req_coverage/1.
 
 seen_must_req(Req) <=> assertz(snapshot_must_req(Req)).
 seen_scenario(Req) <=> assertz(snapshot_scenario(Req)).

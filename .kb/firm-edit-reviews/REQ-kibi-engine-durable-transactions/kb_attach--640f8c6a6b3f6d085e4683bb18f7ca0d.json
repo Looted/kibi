@@ -4,11 +4,11 @@
   "sourceFile": "packages/core/src/kb.pl",
   "symbol": "kb_attach",
   "verdict": "keeps",
-  "note": "Not edited; the change is confined to the read path kb_query_entities, which writes nothing.",
+  "note": "Commits stay exclusive and acknowledged after the journal is durable; the change adds a lock around rebuilding the read indexes.",
   "statementHash": "sha256:3abf43ef211d26db65f5890f30418e3bc6de674d9fd89f0c902a9d821b4200e1",
-  "codeHash": "sha256:333a9a803c7d0e9386bbb2f268ce5bc36ae9473e0f73941ad079ee427cee8975",
+  "codeHash": "sha256:642985cef771ccedeb07d216bf73f2f471ffd0f122cb76bec9bc3d15c4889aff",
   "startLine": 1,
-  "endLine": 4133,
-  "stripFrom": 4133,
-  "recordedAt": "2026-12-19T16:24:48.091Z"
+  "endLine": 4159,
+  "stripFrom": 4159,
+  "recordedAt": "2026-12-19T19:39:08.435Z"
 }

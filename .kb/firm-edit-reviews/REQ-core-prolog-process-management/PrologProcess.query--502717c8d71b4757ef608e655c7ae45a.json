@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "requirementId": "REQ-core-prolog-process-management",
+  "sourceFile": "packages/cli/src/prolog.ts",
+  "symbol": "PrologProcess.query",
+  "verdict": "keeps",
+  "note": "Queries still go through the one PrologProcess session; the framed protocol replaces toplevel scraping and the lifecycle, restart and error handling are unchanged.",
+  "statementHash": "sha256:1ce46b0cba8e8c6a95f47924d496776b9ab4911acbf16eab1525203ffaab6444",
+  "codeHash": "sha256:5a4227d4a24e9d689776cb9d1b378b28ce4a0b0ea1b729819ec095e2d4f98f30",
+  "startLine": 439,
+  "endLine": 441,
+  "recordedAt": "2026-12-19T19:39:08.435Z"
+}

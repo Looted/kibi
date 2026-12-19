@@ -489,3 +489,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-ce554bc67003
+  - type: executable_for
+    from: SYM-test-engine-read-goals
+    to: TEST-engine-concurrent-reads
+    created_at: 2026-12-19T19:18:24.334Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-7dd5e3345804

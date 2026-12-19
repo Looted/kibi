@@ -349,3 +349,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-265039fc0e2d
+  - type: executable_for
+    from: SYM-test-engine-read-scheduling
+    to: TEST-engine-concurrent-reads
+    created_at: 2026-12-19T19:18:28.217Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-98c2fca8e773

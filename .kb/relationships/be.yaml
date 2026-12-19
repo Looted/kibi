@@ -720,3 +720,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-dfa45b0a5714
+  - type: implements
+    from: SYM-engine-read-goals-mask-prolog-data
+    to: REQ-engine-read-goal-classification
+    created_at: 2026-12-19T19:19:38.014Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-a73ba90dc080
+  - type: covered_by
+    from: SYM-engine-read-goals-mask-prolog-data
+    to: TEST-engine-concurrent-reads
+    created_at: 2026-12-19T19:19:38.040Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-ae7629a5a355
