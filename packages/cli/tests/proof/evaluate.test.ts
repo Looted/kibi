@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { OperationError } from "../../src/cli-errors.js";
 import {
   commandEnvironment,
   parseIntegrationSelector,
@@ -187,10 +188,16 @@ describe("commandEnvironment proof-run marker", () => {
 });
 
 describe("parseIntegrationSelector", () => {
-  test("empty and undefined selectors yield an empty set", () => {
+  test("an omitted selector yields an empty set", () => {
     expect(parseIntegrationSelector(undefined, "--integration").size).toBe(0);
-    expect(parseIntegrationSelector("", "--integration").size).toBe(0);
-    expect(parseIntegrationSelector("  ", "--integration").size).toBe(0);
+  });
+
+  test("an empty or whitespace-only value is refused, not read as no selector", () => {
+    for (const value of ["", " ", "  "]) {
+      expect(() => parseIntegrationSelector(value, "--integration")).toThrow(
+        "--integration contains an empty integration id",
+      );
+    }
   });
 
   test("splits and trims comma-separated ids", () => {
@@ -206,6 +213,23 @@ describe("parseIntegrationSelector", () => {
     expect(() =>
       parseIntegrationSelector("web-e2e,,api-tests", "--integration"),
     ).toThrow("empty integration id");
+  });
+
+  test("a blank item is a coded refusal that names the flag and the fix", () => {
+    const refusal = (() => {
+      try {
+        parseIntegrationSelector("web-e2e,", "--integration-except");
+      } catch (error) {
+        return error as OperationError;
+      }
+      throw new Error("expected a refusal");
+    })();
+    expect(refusal).toBeInstanceOf(OperationError);
+    expect(refusal.code).toBe("VALIDATION_FAILED");
+    expect(refusal.message).toContain(
+      "prove: --integration-except contains an empty integration id. Pass comma-separated integration ids with no blank item",
+    );
+    expect(refusal.retryable).toBe(false);
   });
 });
 

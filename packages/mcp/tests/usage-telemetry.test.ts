@@ -3,6 +3,8 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
+import type { PrologProcess } from "@getkibi/cli/prolog";
+import { handleKbQuery } from "../src/tools/query.js";
 import { handleKbSkillsLoad, handleKbSkillsRead } from "../src/tools/skills.js";
 import { recordMcpToolTelemetry } from "../src/usage-telemetry";
 import { restoreProcessEnv } from "./helpers/process-env.js";
@@ -209,6 +211,51 @@ describe("MCP anonymous usage telemetry", () => {
     expect(outcomes).toEqual([
       ["rejected", "skill_not_found", null],
       ["rejected", "skill_resource_not_found", null],
+    ]);
+  });
+
+  test("a kb_query input mistake is rejected, and a crash inside it is named by its cause", async () => {
+    const directory = fs.mkdtempSync(path.join(os.tmpdir(), "kibi-mcp-telem-"));
+    temporaryRoots.push(directory);
+    process.env.KIBI_TELEMETRY = "1";
+    process.env.KIBI_TELEMETRY_DIR = directory;
+    const prolog = {
+      query: async () => {
+        throw new RangeError("engine crashed");
+      },
+    } as unknown as PrologProcess;
+    for (const args of [
+      { includeBody: true },
+      { offset: -1 },
+      { factKind: "subject", predicate: "p" },
+      { type: "req" },
+    ]) {
+      const error = await handleKbQuery(prolog, args as never).catch(
+        (thrown: unknown) => thrown,
+      );
+      recordMcpToolTelemetry({
+        operation: "kb_query",
+        startedAt: new Date(),
+        status: "error",
+        error,
+      });
+    }
+    const events = fs
+      .readFileSync(path.join(directory, "telemetry-queue.jsonl"), "utf8")
+      .trim()
+      .split("\n")
+      .map((line) => JSON.parse(line).properties);
+    expect(
+      events.map(({ status, error_category, error_class }) => [
+        status,
+        error_category,
+        error_class,
+      ]),
+    ).toEqual([
+      ["rejected", "validation_failed", null],
+      ["rejected", "validation_failed", null],
+      ["rejected", "validation_failed", null],
+      ["error", "handler_error", "RangeError"],
     ]);
   });
 

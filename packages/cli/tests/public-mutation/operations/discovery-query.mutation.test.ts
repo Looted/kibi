@@ -517,9 +517,14 @@ describe("executeQuery typed fact questions", () => {
       [{ type: "nope" }, "Invalid type 'nope'"],
     ];
     for (const [input, message] of refused)
-      await expect(executeQuery(input as never, context())).rejects.toThrow(
-        `Query execution failed: ${message}`,
-      );
+      await expect(
+        executeQuery(input as never, context()),
+      ).rejects.toMatchObject({
+        name: "OperationError",
+        code: "VALIDATION_FAILED",
+        retryable: false,
+        message: expect.stringContaining(message),
+      });
     await expect(
       executeQuery({ factKind: "rule", limit: -1 } as never, {
         ...context(),
