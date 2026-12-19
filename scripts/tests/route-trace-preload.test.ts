@@ -123,6 +123,14 @@ test("sibling refuses with J_BROKEN through the CLI", () => { recordRoute("cli",
   expect(setup.routes).toEqual([]);
 });
 
+test("a route entered by a differently titled test does not count for the linked one", () => {
+  const run = ledgerRun(
+    `test("linked", () => { expect(1).toBe(1); });\ntest.if(false)("linked", () => { recordRoute("cli", "x"); });`,
+    "linked",
+  );
+  expect(run.routes).toEqual([]);
+});
+
 test("a duplicated title runs more than once and is reported as such", () => {
   const run = ledgerRun(
     `test("twice", () => { expect(1).toBe(1); });\ndescribe("again", () => { test("twice", () => { expect(1).toBe(1); }); });`,

@@ -19,6 +19,7 @@ import {
   routeRunnerEnv,
   stagedChangesets,
   testRouteRunner,
+  unstagedFiles,
   worktreeRepo,
 } from "../check-changeset-claims.ts";
 
@@ -170,6 +171,30 @@ describe("running the links", () => {
     expect(result.error.join("\n")).toContain("reached no public route");
   });
 
+  test("--staged refuses a link whose test file has unstaged changes", () => {
+    put("t/a.test.ts", TEST_FILE);
+    put(
+      ".changeset/a.md",
+      `${CHANGESET} <!-- test: t/a.test.ts::it is refused --> Staged.\n`,
+    );
+    git("add", ".changeset/a.md", "t/a.test.ts");
+    let calls = 0;
+    const counting: RouteRunner = (link) => {
+      calls++;
+      return entered(link);
+    };
+    expect(run(["--staged"], counting).code).toBe(0);
+    expect(calls).toBe(1);
+    put("t/a.test.ts", `${TEST_FILE}// edited\n`);
+    const refused = run(["--staged"], counting);
+    expect(refused.code).toBe(1);
+    expect(refused.error.join("\n")).toContain("has unstaged changes");
+    expect(calls).toBe(1);
+    expect([...unstagedFiles(root)]).toEqual(["t/a.test.ts"]);
+    expect([...unstagedFiles(tmpdir())]).toEqual([]);
+    git("checkout", "--", "t/a.test.ts");
+  });
+
   test("--static runs no link", () => {
     let calls = 0;
     const counting: RouteRunner = (link) => {
@@ -254,6 +279,9 @@ describe("running the links", () => {
         KIBI_KB_PATH: "k",
         KIBI_PROOF_CASE: "c",
         KIBI_TELEMETRY: "0",
+        GIT_DIR: "/repo/.git/worktrees/w",
+        GIT_INDEX_FILE: "/repo/.git/index.lock",
+        GIT_WORK_TREE: "/repo",
       },
       "/trace",
     );

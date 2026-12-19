@@ -22,17 +22,17 @@ id: TEST-changeset-claims-ledger
 type: test
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-f8918ad7615482c0710de71c
+    receipt_id: PR-6b1351b8da4298027df1a491
     test_id: TEST-changeset-claims-ledger
     scope: end_to_end
     outcome: passed
-    code_snapshot: 382d8a06b17872fa4c7b07059a9da6f4d724b0275eb9695f13b733ba6900f230
+    code_snapshot: 3cd71c496307191f716d549e38dafa6476a2c5be674b9251323b10cc26a3d067
     environment_hash: 706cc4b3a09461713e9b5f9322b745f0ff9efde3e1a78b85f7ca1a67475b6988
-    started_at: '2026-12-19T04:29:30.098Z'
-    finished_at: '2026-12-19T04:29:32.620Z'
-    artifact_digest: adc81e68f0fcf21b57c998c70d52c6b84f400b14d1eb7b5db38ea00678441750
+    started_at: '2026-12-19T04:51:18.208Z'
+    finished_at: '2026-12-19T04:51:21.016Z'
+    artifact_digest: d8b220279b6e7372ae8cedbbbced522df6e0c8557e3edad21bb35d03f07a4b72
     contract_hash: 5ee72f213baa5267a9ce4aa1733be013cbaa6a28138ea8ee4a40d7561d58496b
-    binding_hash: 75efdd283deb5cc7865dda9bd35a5d45818654553ea05aacafff70363e1e3a24
+    binding_hash: be9119a77bf406c0c664c30dd71db73b17566286787710a1000e1d41ee101f5c
     fingerprint: 130a158a50b97596abcfc4c1b1595256b2c45994b16acb405ad132524dda5691
     fingerprint_components:
       contract: 5ee72f213baa5267a9ce4aa1733be013cbaa6a28138ea8ee4a40d7561d58496b

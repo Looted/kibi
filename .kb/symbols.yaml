@@ -61419,3 +61419,16 @@ symbols:
         target: TEST-changeset-claims-ledger
       - type: implements
         target: REQ-changeset-claims-run-linked-tests
+  - id: SYM-check-changeset-claims-unstaged-files
+    title: unstagedFiles
+    sourceFile: scripts/check-changeset-claims.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-19T04:51:13.623Z
+    relationships:
+      - type: covered_by
+        target: TEST-changeset-claims-ledger
+      - type: implements
+        target: REQ-changeset-claims-run-linked-tests

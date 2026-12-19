@@ -353,6 +353,8 @@ export type RouteRun = Readonly<{
   passed: boolean;
   /** At least one test matched the title and ran. */
   ran: boolean;
+  /** Set when the test was not run at all; the reason it is refused. */
+  refused?: string;
   /** How many tests the run executed; a title that matches several is ambiguous. */
   matched?: number;
   /** The routes the run entered, from the route trace. */
@@ -549,6 +551,9 @@ export function linkProblems(
 function runVerdict(link: TestLink, run: RouteRunner): string | undefined {
   const label = `${link.path}::${link.name}`;
   const result = run(link);
+  if (result.refused !== undefined) {
+    return `links '${label}', but ${result.refused}`;
+  }
   if (!result.ran) {
     return `links '${label}', but running it alone matched and ran no test`;
   }

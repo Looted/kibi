@@ -96,6 +96,7 @@ export function routeRunnerEnv(
   const env: NodeJS.ProcessEnv = { ...base };
   for (const key of Object.keys(env)) {
     if (
+      key.startsWith("GIT_") ||
       key === "KIBI_BRANCH" ||
       key === "KIBI_WORKSPACE" ||
       key === "KIBI_PROJECT_ROOT" ||
@@ -171,7 +172,7 @@ export function testRouteRunner(
         // Only entries made while the linked test itself ran count: the
         // preload names the running test, so setup and other tests do not.
         routes: readRouteTrace(trace).filter(
-          (entry) => packed || (entry.test ?? "") !== "",
+          (entry) => packed || entry.test === link.name,
         ),
         matched: packed ? undefined : counts.pass + counts.fail,
         output: output.trim().split("\n").slice(-15).join("\n"),
@@ -207,6 +208,16 @@ export function stagedChangesets(cwd: string): Set<string> {
   );
 }
 
+/** The files with changes that are not staged, as repository paths. */
+export function unstagedFiles(cwd: string): Set<string> {
+  const listed = spawnSync("git", ["diff", "--name-only", "-z"], {
+    cwd,
+    encoding: "utf8",
+    maxBuffer: 64 << 20,
+  });
+  return new Set((listed.stdout ?? "").split("\0").filter((n) => n !== ""));
+}
+
 /** Runs the check; returns the process exit code. */
 export function main(
   argv: readonly string[],
@@ -216,7 +227,21 @@ export function main(
 ): number {
   const staged = argv.includes("--staged");
   // `--static` skips running the links (the proof of this script runs it).
-  const runner = argv.includes("--static") ? null : run;
+  let runner = argv.includes("--static") ? null : run;
+  if (staged && runner) {
+    // The run uses the working tree; the claim is judged on the index.
+    const unstaged = unstagedFiles(cwd);
+    const inner = runner;
+    runner = (link) =>
+      unstaged.has(link.path)
+        ? {
+            ran: false,
+            passed: false,
+            routes: [],
+            refused: `${link.path} has unstaged changes, and the ledger would run the working tree instead of what is staged; stage or discard them`,
+          }
+        : inner(link);
+  }
   const repo = staged ? indexRepo(cwd) : worktreeRepo(cwd);
   // The gate runs the links of the changesets the commit touches; CI runs all.
   const changed = staged ? stagedChangesets(cwd) : undefined;
