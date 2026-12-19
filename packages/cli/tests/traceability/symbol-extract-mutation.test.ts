@@ -635,6 +635,19 @@ describe("declaration identity", () => {
         { status: "ok" },
       ),
     ).toThrow("Ambiguous declaration locator 'User'");
+    // So is a second value beside the type.
+    expect(() =>
+      extract(
+        staged(freshPath()),
+        [
+          sym("User", 1, 1, { kind: "variable" }),
+          sym("User", 2, 2, { kind: "interface" }),
+          sym("User", 3, 3, { kind: "function" }),
+        ],
+        undefined,
+        { status: "ok" },
+      ),
+    ).toThrow("Ambiguous declaration locator 'User'");
   });
 
   test("a value and a type of one name are one declaration with one identity", () => {
