@@ -61121,3 +61121,32 @@ symbols:
         target: TEST-kibi-proof-replay-base-report
       - type: implements
         target: REQ-kibi-proof-replay-base-report
+  - id: SYM-code-certificates-import-specifier
+    title: IMPORT_SPECIFIER
+    status: active
+    sourceFile: packages/cli/src/operations/proof/code-certificates.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-19T14:11:11.492Z
+  - id: SYM-staged-code-tree-staged-code-tree
+    title: StagedCodeTree
+    status: active
+    sourceFile: packages/cli/src/traceability/staged-code-tree.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-19T14:11:15.991Z
+  - id: SYM-staged-code-tree-open
+    title: openStagedCodeTree
+    status: active
+    sourceFile: packages/cli/src/traceability/staged-code-tree.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-19T14:11:30.575Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-domain-member-coverage
+      - type: implements
+        target: REQ-kibi-check-domain-member-coverage

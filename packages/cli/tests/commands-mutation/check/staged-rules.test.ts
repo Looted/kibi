@@ -236,7 +236,11 @@ describe("knowledge consistency", () => {
       ),
     ];
     try {
-      h.world.inventory = [md(), src("src/hosts.ts")];
+      h.world.inventory = [
+        md(),
+        src("src/hosts.ts"),
+        { ...src("src/notifier.ts"), status: "R", oldPath: "src/channels.ts" },
+      ];
       const staged = {
         entity: { id: "REQ-1", type: "req", source: REQ },
         relationships: [],
@@ -254,7 +258,13 @@ describe("knowledge consistency", () => {
           workspaceRoot: process.cwd(),
           branch: "kb-main",
           requirementIds: ["REQ-1"],
-          stagedPaths: [REQ, "src/hosts.ts"],
+          // A rename stages both paths: the domain may live at either.
+          stagedPaths: [
+            REQ,
+            "src/hosts.ts",
+            "src/notifier.ts",
+            "src/channels.ts",
+          ],
           schemaVersion: 23,
           stagedEntities: [staged],
           level: "test",

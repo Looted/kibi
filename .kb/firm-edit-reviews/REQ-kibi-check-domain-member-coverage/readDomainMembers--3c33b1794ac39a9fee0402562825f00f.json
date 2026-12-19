@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-check-domain-member-coverage",
+  "sourceFile": "packages/cli/src/public/operations/domain-coverage.ts",
+  "symbol": "readDomainMembers",
+  "verdict": "keeps",
+  "note": "Takes the symbol from the staged manifest when given and names a missing source file; the members read are the same.",
+  "statementHash": "sha256:786677fe2e24438ffd84e2d347d58e99415148635f3b3fa4747238efe032d3cb",
+  "codeHash": "sha256:bfea706c751a8e8e73831363afd9dbe81a02de21d5610bd66d35454fff6aa052",
+  "startLine": 171,
+  "endLine": 215,
+  "recordedAt": "2026-12-19T14:10:32.316Z"
+}

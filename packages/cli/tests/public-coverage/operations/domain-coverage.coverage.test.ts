@@ -9,9 +9,9 @@ import {
   collectDomainCoverageViolations,
   domainCoverageViolations,
   domainGaps,
+  domainMembersBinding,
   judgeDomainCoverage,
   readDomainCoverageRows,
-  domainMembersBinding,
   readDomainMembers,
 } from "../../../src/public/operations/domain-coverage.js";
 import type { OperationContext } from "../../../src/public/operations/runtime-types.js";
@@ -239,9 +239,11 @@ describe("judgeDomainCoverage", () => {
         reads.push(`${source}/${field}`);
         return { ok: true, members: ["claude", "codex", "cursor"] };
       },
-      async sourceFile(source) {
+      async sourceFiles(source) {
         sourceFiles.push(source);
-        return source === "SYM-other" ? "src/other.ts" : "src/hosts.ts";
+        return source === "SYM-other"
+          ? ["src/other.ts", "src/other-list.ts"]
+          : ["src/hosts.ts", "src/hosts-list.ts"];
       },
     };
     return { reads, sourceFiles, value };
@@ -289,6 +291,20 @@ describe("judgeDomainCoverage", () => {
     // REQ-A is staged, so its domain's file is not even looked up.
     expect(sourceFiles).toStrictEqual(["SYM-other"]);
     expect(reads).toStrictEqual(["SYM-hosts/", "SYM-other/id"]);
+
+    // A staged file the domain imports brings it into scope as well.
+    const byImport = readers();
+    expect(
+      (
+        await judgeDomainCoverage(rows, byImport.value, {
+          scope: {
+            requirementIds: new Set(),
+            files: new Set(["src/hosts-list.ts"]),
+            factIds: new Set(),
+          },
+        })
+      ).map((finding) => finding.entityId),
+    ).toStrictEqual(["REQ-A", "REQ-A"]);
 
     // A staged domain-bound fact brings its requirement into scope.
     const byFact = readers();
@@ -340,6 +356,12 @@ describe("readDomainMembers", () => {
       sourceFile: "src/hosts.ts",
     },
     {
+      id: "SYM-moved",
+      type: "symbol",
+      title: "MOVED",
+      sourceFile: "src/gone.ts",
+    },
+    {
       id: "SYM-mixed",
       type: "symbol",
       title: "MIXED",
@@ -381,6 +403,21 @@ describe("readDomainMembers", () => {
     expect(await readDomainMembers(ctx, "SYM-nofile", "")).toMatchObject({
       ok: false,
     });
+    // A symbol whose file is not in the code says so, and what to record.
+    const moved = await readDomainMembers(ctx, "SYM-moved", "");
+    expect(moved).toMatchObject({ ok: false, missingFile: true });
+    expect((moved as { reason: string }).reason).toBe(
+      "src/gone.ts, the file SYM-moved records for MOVED, is not in the code",
+    );
+    const [recorded] = domainCoverageViolations(
+      "REQ-H",
+      fact({ source: "SYM-moved" }),
+      moved,
+      false,
+    );
+    expect(recorded?.suggestion).toContain(
+      "update its sourceFile in .kb/symbols.yaml",
+    );
     const absent = await readDomainMembers(ctx, "SYM-missing", "");
     expect(absent.ok).toBe(false);
     expect((absent as { reason: string }).reason).toContain(
@@ -497,6 +534,47 @@ describe("collectDomainCoverageViolations", () => {
     ).toHaveLength(1);
   });
 
+  test("takes a symbol from the staged manifest, and judges the files its domain imports", async () => {
+    const { ctx } = rowsContext(workspace(DOMAIN_COVERAGE_SCHEMA_VERSION));
+    const staged = scratch({
+      "src/moved.ts": 'export const RENAMED = ["claude", "codex", "cursor"];\n',
+    });
+    cleanups.push(staged.cleanup);
+    const asked: string[] = [];
+    const symbols = new Map([
+      ["SYM-hosts", { title: "RENAMED", sourceFile: "src/moved.ts" }],
+    ]);
+    const findings = await collectDomainCoverageViolations(ctx, RULES, {
+      symbols,
+      codeRoot: (file) => {
+        asked.push(file);
+        return staged.root;
+      },
+      dependencies: (file) => [`${file}.dep`],
+      scope: {
+        requirementIds: new Set(),
+        files: new Set(["src/moved.ts.dep"]),
+        factIds: new Set(),
+      },
+    });
+    expect(findings).toHaveLength(1);
+    expect(findings[0]?.description).toContain(
+      "the code also has codex, cursor, which the fact does not name",
+    );
+    expect(asked).toStrictEqual(["src/moved.ts"]);
+    // The store's own path is not the one judged.
+    expect(
+      await collectDomainCoverageViolations(ctx, RULES, {
+        symbols,
+        scope: {
+          requirementIds: new Set(),
+          files: new Set(["src/hosts.ts"]),
+          factIds: new Set(),
+        },
+      }),
+    ).toStrictEqual([]);
+  });
+
   test("reads the domain from the code root a caller names", async () => {
     const { ctx } = rowsContext(workspace(DOMAIN_COVERAGE_SCHEMA_VERSION));
     const staged = scratch({
@@ -505,7 +583,8 @@ describe("collectDomainCoverageViolations", () => {
     cleanups.push(staged.cleanup);
     let asked = 0;
     const findings = await collectDomainCoverageViolations(ctx, RULES, {
-      codeRoot: () => {
+      codeRoot: (file) => {
+        expect(file).toBe("src/hosts.ts");
         asked += 1;
         return staged.root;
       },

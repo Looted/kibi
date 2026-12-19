@@ -1,4 +1,6 @@
 import { afterEach, describe, expect, test } from "bun:test";
+import { randomBytes } from "node:crypto";
+import { symlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import {
@@ -437,4 +439,117 @@ describe("a requirement that names a code-read domain covers every member", () =
     expect(factOnly.rules).toContain(RULE);
     expect(factOnly.text).toContain("sms, which the fact does not name");
   }, 600_000);
+
+  test("the commit gate reads the staged code from the index, whatever the repository holds", () => {
+    const ws = createConsumerWorkspace("kibi-domain-tree-");
+    workspace = ws;
+    seed(ws, ["email", "sms"]);
+    prove(ws, ["email", "sms"]);
+    const reset = () => ws.git("reset", "-q", "--hard", "HEAD");
+
+    // A repository over 64 MiB: the commit gate reads only the domain's
+    // files, not an archive of the whole tree.
+    for (let blob = 0; blob < 9; blob += 1)
+      writeFileSync(
+        join(ws.root, `big-${blob}.bin`),
+        randomBytes(8 * 1024 * 1024),
+      );
+    ws.git("add", "-A");
+    ws.git("commit", "-q", "-m", "a large repository");
+    ws.write("src/channels.ts", `// comment\n${channels(["email", "sms"])}`);
+    ws.git("add", "src/channels.ts");
+    expect(stagedViolations(ws)).toMatchObject({ status: 0, rules: [] });
+    ws.write("src/channels.ts", channels(["email", "sms", "push"]));
+    ws.git("add", "src/channels.ts");
+    expect(stagedViolations(ws).rules).toContain(RULE);
+    reset();
+
+    // export-ignore keeps a file out of an archive, not out of the commit.
+    ws.write(".gitattributes", "src/channels.ts export-ignore\n");
+    ws.git("add", ".gitattributes");
+    ws.git("commit", "-q", "-m", "export-ignore the domain");
+    ws.write("src/channels.ts", `// comment\n${channels(["email", "sms"])}`);
+    ws.git("add", "src/channels.ts");
+    expect(stagedViolations(ws)).toMatchObject({ status: 0, rules: [] });
+    reset();
+  }, 600_000);
+
+  test("the commit gate follows what the domain imports, and where the manifest says it lives", () => {
+    const ws = createConsumerWorkspace("kibi-domain-imports-");
+    workspace = ws;
+    seed(ws, ["email", "sms"]);
+    prove(ws, ["email", "sms"]);
+    const reset = () => ws.git("reset", "-q", "--hard", "HEAD");
+
+    // The domain spreads a list another module owns.
+    ws.write(
+      "src/channels.ts",
+      'import { EXTRA } from "./extra.ts";\nexport const CHANNELS = ["email", "sms", ...EXTRA];\n',
+    );
+    ws.write("src/extra.ts", "export const EXTRA: string[] = [];\n");
+    ws.git("add", "-A");
+    ws.git("commit", "-q", "-m", "spread the extra channels");
+    ws.write("src/extra.ts", 'export const EXTRA: string[] = ["push"];\n');
+    ws.git("add", "src/extra.ts");
+    const imported = stagedViolations(ws);
+    expect(imported.status).toBe(1);
+    expect(imported.rules).toContain(RULE);
+    expect(imported.text).toContain("push");
+    reset();
+    // A change to that module that adds no member passes.
+    ws.write(
+      "src/extra.ts",
+      "// comment\nexport const EXTRA: string[] = [];\n",
+    );
+    ws.git("add", "src/extra.ts");
+    expect(stagedViolations(ws).rules).not.toContain(RULE);
+    reset();
+    // Deleting the module the domain imports leaves the domain unreadable.
+    ws.git("rm", "-q", "src/extra.ts");
+    expect(stagedViolations(ws).rules).toContain(RULE);
+    reset();
+
+    // The domain file is a tracked symlink to the file that holds it.
+    ws.git("mv", "src/channels.ts", "src/channels-impl.ts");
+    ws.write("src/channels-impl.ts", channels(["email", "sms"]));
+    symlinkSync("channels-impl.ts", join(ws.root, "src/channels.ts"));
+    ws.git("add", "-A");
+    ws.git("commit", "-q", "-m", "link the domain file");
+    ws.write("src/channels-impl.ts", channels(["email", "sms", "push"]));
+    ws.git("add", "src/channels-impl.ts");
+    const linked = stagedViolations(ws);
+    expect(linked.rules).toContain(RULE);
+    expect(linked.text).toContain("push");
+    reset();
+    ws.git("rm", "-q", "-f", "src/channels.ts");
+    ws.git("mv", "src/channels-impl.ts", "src/channels.ts");
+    ws.git("commit", "-q", "-m", "restore the domain file");
+
+    // The domain file moves: the staged manifest names its new path, which
+    // the store learns only at the next sync.
+    const manifest = ws.read(".kb/symbols.yaml");
+    ws.git("mv", "src/channels.ts", "src/notifier.ts");
+    ws.write(
+      ".kb/symbols.yaml",
+      manifest.replace("src/channels.ts", "src/notifier.ts"),
+    );
+    ws.write("src/notifier.ts", `// moved\n${channels(["email", "sms"])}`);
+    ws.git("add", "-A");
+    const moved = stagedViolations(ws);
+    expect(moved.rules).not.toContain(RULE);
+    expect(moved.text).not.toContain("is not in the code");
+    ws.write("src/notifier.ts", channels(["email", "sms", "push"]));
+    ws.git("add", "src/notifier.ts");
+    const movedWithPush = stagedViolations(ws);
+    expect(movedWithPush.rules).toContain(RULE);
+    expect(movedWithPush.text).toContain("push");
+    reset();
+
+    // A move the manifest does not follow says where to record it.
+    ws.git("mv", "src/channels.ts", "src/notifier.ts");
+    const unrecorded = stagedViolations(ws);
+    expect(unrecorded.rules).toContain(RULE);
+    expect(unrecorded.text).toContain("src/channels.ts");
+    expect(unrecorded.text).toContain("sourceFile in .kb/symbols.yaml");
+  }, 900_000);
 });

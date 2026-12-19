@@ -1320,7 +1320,11 @@ export async function checkCommand(
                     workspaceRoot: process.cwd(),
                     branch: store.branch,
                     requirementIds: stagedRequirementIds(markdownFiles),
-                    stagedPaths: stagedInventory.map((file) => file.path),
+                    stagedPaths: stagedInventory.flatMap((file) =>
+                      file.oldPath === undefined
+                        ? [file.path]
+                        : [file.path, file.oldPath],
+                    ),
                     schemaVersion: readTreeManifest(snapshot)?.schemaVersion,
                     stagedEntities: snapshotEntities,
                     level,

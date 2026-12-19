@@ -4,11 +4,11 @@
   "sourceFile": "packages/cli/src/commands/check.ts",
   "symbol": "checkCommand",
   "verdict": "keeps",
-  "note": "The staged branch only passes the staged tree to the domain-member gate; the command still validates the branch KB, runs the same rules and fails non-zero with violation logs.",
+  "note": "The staged gate now also passes the old path of a renamed file to the domain-coverage check; the command still validates the branch KB or the staged change and exits non-zero on violations.",
   "statementHash": "sha256:06953d78300eac2bed021a23f2a7178c7973af4ce47e6afdbe500f844e8b114a",
-  "codeHash": "sha256:3ade073d4d30d4e7f9fa933a1f2a0dadfc42fd9f437f46a589be86215ffb6307",
-  "startLine": 976,
-  "endLine": 2187,
-  "codeLines": 1130,
-  "recordedAt": "2026-12-19T11:36:52.914Z"
+  "codeHash": "sha256:177d450795542771fbefea7a29d18376d0ea8476a8374ded407ffecfae7c7cdd",
+  "startLine": 979,
+  "endLine": 2194,
+  "codeLines": 1134,
+  "recordedAt": "2026-12-19T14:10:32.316Z"
 }

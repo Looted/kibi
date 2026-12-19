@@ -1,5 +1,11 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import {
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { extractFromMarkdownString } from "../../src/extractors/markdown.js";
@@ -210,16 +216,76 @@ describe("collectStagedDomainCoverageViolations", () => {
     }
   }, 120_000);
 
-  test("reports a tree it cannot check out and leaves no scratch directory", async () => {
+  test("reports a tree it cannot read", async () => {
     await expect(
       judge({
         stagedPaths: ["src/channels.ts"],
         codeTree: {
           tree: "not-a-tree",
-          readGit: () => Buffer.from("not a tar"),
+          readGit: () => {
+            throw new Error("no such tree");
+          },
         },
       }),
-    ).rejects.toThrow();
+    ).rejects.toThrow("no such tree");
+  }, 120_000);
+
+  test("takes the domain's file from the staged manifest, and brings in what it imports", async () => {
+    const path_ = path.join(root, "src", "channels.ts");
+    const original = readFileSync(path_, "utf8");
+    try {
+      // The domain moved to src/notifier.ts and imports a list from
+      // src/more.ts; the store still records src/channels.ts.
+      writeFileSync(
+        path.join(root, "src", "notifier.ts"),
+        'import { MORE } from "./more.ts";\nexport const RENAMED = ["email", ...MORE];\n',
+      );
+      writeFileSync(
+        path.join(root, "src", "more.ts"),
+        'export const MORE = ["sms"];\n',
+      );
+      git("add", "src/notifier.ts", "src/more.ts");
+      const stagedSymbol = (sourceFile: string | undefined) => ({
+        entity: {
+          id: "SYM-channels",
+          type: "symbol",
+          title: "RENAMED",
+        },
+        relationships: [],
+        ...(sourceFile === undefined ? {} : { sourceFile }),
+      });
+      const moved = [
+        staged(fact(true), FACT_PATH),
+        stagedSymbol("src/notifier.ts"),
+      ] as Parameters<typeof judge>[0]["stagedEntities"];
+      const byImport = await judge({
+        stagedPaths: ["src/more.ts"],
+        stagedEntities: moved,
+      });
+      expect(byImport.map((finding) => finding.entityId)).toStrictEqual([
+        "REQ-channels",
+      ]);
+      expect(byImport[0]?.description).toContain(
+        "the code also has sms, which the fact does not name",
+      );
+      // Without the staged symbol the store's path is judged, and untouched.
+      expect(await judge({ stagedPaths: ["src/more.ts"] })).toStrictEqual([]);
+      // A staged symbol without a file leaves the store's in force.
+      expect(
+        await judge({
+          stagedPaths: ["src/more.ts"],
+          stagedEntities: [
+            staged(fact(true), FACT_PATH),
+            stagedSymbol(undefined),
+          ] as Parameters<typeof judge>[0]["stagedEntities"],
+        }),
+      ).toStrictEqual([]);
+    } finally {
+      git("rm", "-q", "-f", "--cached", "src/notifier.ts", "src/more.ts");
+      rmSync(path.join(root, "src", "notifier.ts"), { force: true });
+      rmSync(path.join(root, "src", "more.ts"), { force: true });
+      writeFileSync(path_, original);
+    }
   }, 120_000);
 
   test("judges a staged domain fact over the one the store holds", async () => {

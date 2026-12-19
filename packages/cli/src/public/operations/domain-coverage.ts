@@ -16,6 +16,8 @@
  along with this program.  If not, see <https://www.gnu.org/licenses/>.
 */
 
+import { existsSync } from "node:fs";
+import path from "node:path";
 import {
   evaluateDomain,
   loadSymbol,
@@ -40,7 +42,12 @@ export const DOMAIN_MEMBER_UNCOVERED_RULE = "domain-member-uncovered";
 /** The members of a domain as the code defines it, or why they cannot be read. */
 export type DomainRead =
   | Readonly<{ ok: true; members: readonly string[] }>
-  | Readonly<{ ok: false; reason: string }>;
+  | Readonly<{
+      ok: false;
+      reason: string;
+      /** The symbol's source file is not in the code being read. */
+      missingFile?: true;
+    }>;
 
 /** One set fact of a requirement that names a code-read domain. */
 export type DomainFactRow = Readonly<{
@@ -87,9 +94,24 @@ export type DomainCoverageOptions = Readonly<{
   /**
    * Where the code is read from, when it is not the workspace: the staged
    * gate reads the domains from the staged tree, never the working tree.
-   * Called once, and only when a domain is actually read.
+   * Called with the file a domain is read from, and only when one is read.
    */
-  codeRoot?: () => string;
+  codeRoot?: (sourceFile: string) => string;
+  /**
+   * The files a domain's file imports, as the code being read has them: a
+   * member added in one of them changes the domain, so a commit that stages
+   * one brings the requirement into scope.
+   */
+  dependencies?: (sourceFile: string) => readonly string[];
+  /**
+   * The symbols as the commit stages them, by id: the file and export a
+   * domain is read from come from the staged manifest, not the store, which
+   * keeps the old path of a moved file until the next sync.
+   */
+  symbols?: ReadonlyMap<
+    string,
+    Readonly<{ title: string; sourceFile: string }>
+  >;
 }>;
 
 /** The domain-bound set facts of every current requirement, with their witnesses. */
@@ -154,15 +176,27 @@ export async function readDomainMembers(
   context: OperationContext,
   source: string,
   field: string,
+  options: Pick<DomainCoverageOptions, "codeRoot" | "symbols"> = {},
 ): Promise<DomainRead> {
-  const symbol = await loadSymbol(context, source);
+  const symbol =
+    options.symbols?.get(source) ?? (await loadSymbol(context, source));
   if (symbol === null || symbol.sourceFile === "")
     return {
       ok: false,
       reason: `${source} names no symbol with a source file`,
     };
+  const root =
+    options.codeRoot === undefined
+      ? context.workspaceRoot
+      : options.codeRoot(symbol.sourceFile);
+  if (!existsSync(path.resolve(root, symbol.sourceFile)))
+    return {
+      ok: false,
+      missingFile: true,
+      reason: `${symbol.sourceFile}, the file ${source} records for ${symbol.title}, is not in the code`,
+    };
   const read = evaluateDomain(
-    context.workspaceRoot,
+    root,
     symbol.sourceFile,
     symbol.title,
     field === "" ? {} : { field },
@@ -233,7 +267,9 @@ export function domainCoverageViolations(
         rule: DOMAIN_MEMBER_UNCOVERED_RULE,
         entityId: requirementId,
         description: `${where}, but the domain cannot be read: ${read.reason}`,
-        suggestion: `Point domain_source of ${fact.factId} at a symbol whose export Kibi can read statically (an exported array, set, enum or object, or a catalog with domain_field), or remove domain_source and say in the requirement why its list is not the code's.`,
+        suggestion: read.missingFile
+          ? `Record where ${fact.source} is now: update its sourceFile in .kb/symbols.yaml (kb_upsert) to the file that exports it, or restore the file.`
+          : `Point domain_source of ${fact.factId} at a symbol whose export Kibi can read statically (an exported array, set, enum or object, or a catalog with domain_field), or remove domain_source and say in the requirement why its list is not the code's.`,
         evidence: {
           factId: fact.factId,
           source: fact.source,
@@ -281,7 +317,8 @@ export function domainCoverageViolations(
 /** What judging needs from the code: a domain's members and its source file. */
 export type DomainReaders = Readonly<{
   members(source: string, field: string): Promise<DomainRead>;
-  sourceFile(source: string): Promise<string>;
+  /** The file a domain is read from, then the files it imports. */
+  sourceFiles(source: string): Promise<readonly string[]>;
 }>;
 
 /**
@@ -302,7 +339,9 @@ export async function judgeDomainCoverage(
         options.scope !== undefined &&
         !options.scope.requirementIds.has(row.requirementId) &&
         !options.scope.factIds.has(fact.factId) &&
-        !options.scope.files.has(await readers.sourceFile(fact.source))
+        !(await readers.sourceFiles(fact.source)).some((file) =>
+          options.scope?.files.has(file),
+        )
       )
         continue;
       const key = `${fact.source}\u0000${fact.field}`;
@@ -346,15 +385,13 @@ export async function collectDomainCoverageViolations(
     ),
     {
       members: (source, field) =>
-        readDomainMembers(
-          options.codeRoot === undefined
-            ? context
-            : { ...context, workspaceRoot: options.codeRoot() },
-          source,
-          field,
-        ),
-      sourceFile: async (source) =>
-        (await loadSymbol(context, source))?.sourceFile ?? "",
+        readDomainMembers(context, source, field, options),
+      sourceFiles: async (source) => {
+        const file =
+          (options.symbols?.get(source) ?? (await loadSymbol(context, source)))
+            ?.sourceFile ?? "";
+        return [file, ...(options.dependencies?.(file) ?? [])];
+      },
     },
     options,
   );
