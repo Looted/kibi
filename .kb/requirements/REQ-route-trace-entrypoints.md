@@ -6,7 +6,9 @@ semantic_text: With KIBI_ROUTE_TRACE set to a directory, the CLI binary, an MCP 
 rationale: 'The claims check needs a fact a test cannot fake: which public entrypoint a run entered. The entrypoints themselves are the only place to record it, and tracing must cost nothing when it is off.'
 origin:
   kind: agent
-  recorded_at: '2026-12-19T03:10:32.886Z'
+  ref: Maintainer decision, 2026-12-19, approving this statement as worded.
+  approved_by: maintainer
+  recorded_at: '2026-12-19T10:31:52.079Z'
 semantic_inventory_version: kibi.semantic-inventory.v1
 semantic_source_field: semantic_text
 semantic_source_hash: 85fd91520f6278b0ece7cee70328fda93decf0b403994f96b80c4e7a4b757a38

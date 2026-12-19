@@ -6,7 +6,9 @@ semantic_text: The changeset claims check must run the linked tests with KIBI_RO
 rationale: 'Reading a test''s source cannot tell whether it runs a route: a comment, a local fake or an unrelated process looked like one. Only a run that leaves a trace from the CLI, an MCP tool or a host hook, entered while the linked test''s own body runs, shows the test reached a public route.'
 origin:
   kind: agent
-  recorded_at: '2026-12-19T03:09:51.262Z'
+  ref: Maintainer decision, 2026-12-19, approving this statement as worded.
+  approved_by: maintainer
+  recorded_at: '2026-12-19T10:31:41.412Z'
 semantic_inventory_version: kibi.semantic-inventory.v1
 semantic_source_field: semantic_text
 semantic_source_hash: 72a695e18a398f5192cfd3c8ed2fbc0c3416bee946072e4982865d09e9142ed7
