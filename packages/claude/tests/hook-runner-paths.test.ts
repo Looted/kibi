@@ -22,7 +22,7 @@ import {
   DIRECT_KB_ACCESS_NOTE,
   editKnowledgeUpdate,
   fileKnowledgeSnippet,
-  firmEditContext,
+  firmEditNotice,
   searchTip,
   sessionStartContext,
   stopReminder,
@@ -742,8 +742,8 @@ describe("edits", () => {
   });
 });
 
-describe("firm requirement confirmation", () => {
-  test("the ask carries the snippet and the firm context, joined", async () => {
+describe("firm requirement notice", () => {
+  test("the warning carries the snippet and the firm notice, joined", async () => {
     const fixture = workspace();
     const h = hooks(fixture, "firm", FIRM);
     const output = await h.pre("Write", {
@@ -756,14 +756,15 @@ describe("firm requirement confirmation", () => {
       summarize: h.summarize,
     }) as string;
     expect(output.hookSpecificOutput?.hookEventName).toBe("PreToolUse");
-    expect(output.hookSpecificOutput?.permissionDecision).toBe("ask");
+    expect(output.hookSpecificOutput?.permissionDecision).toBeUndefined();
     // The agent reads the requirement's whole statement and its version.
     expect(output.hookSpecificOutput?.additionalContext).toContain(
       "- REQ-checkout-rounding [statement version ",
     );
     expect(output.hookSpecificOutput?.additionalContext).toBe(
-      `${snippet}\n\n${firmEditContext(
-        ["REQ-checkout-rounding"],
+      `${snippet}\n\n${firmEditNotice(
+        "src/checkout.ts",
+        ["REQ-checkout-rounding"].map(h.summarize),
         firmReviewInput(
           "src/checkout.ts",
           [{ requirementId: "REQ-checkout-rounding", symbol: "computeTotal" }],
@@ -773,7 +774,7 @@ describe("firm requirement confirmation", () => {
     );
     expect(h.lastRow()).toStrictEqual(
       row({
-        hook_action: "edit_firm_ask",
+        hook_action: "edit_firm_notice",
         path: "src/checkout.ts",
         path_kind: "source",
         requirement_ids: ["REQ-checkout-rounding"],
@@ -782,8 +783,9 @@ describe("firm requirement confirmation", () => {
     // Without a snippet only the firm context is given.
     const again = await h.pre("Write", { file_path: h.at("src/checkout.ts") });
     expect(again.hookSpecificOutput?.additionalContext).toBe(
-      firmEditContext(
-        ["REQ-checkout-rounding"],
+      firmEditNotice(
+        "src/checkout.ts",
+        ["REQ-checkout-rounding"].map(h.summarize),
         firmReviewInput(
           "src/checkout.ts",
           [{ requirementId: "REQ-checkout-rounding", symbol: "computeTotal" }],
@@ -793,7 +795,7 @@ describe("firm requirement confirmation", () => {
     );
   });
 
-  test("a shell write asks for the first source file with a firm requirement", async () => {
+  test("a shell write warns for the first source file with a firm requirement", async () => {
     const fixture = workspace();
     const h = hooks(fixture, "firm-shell", FIRM);
     const outside = tempDir("kibi-claude-firm-outside-");
@@ -801,9 +803,9 @@ describe("firm requirement confirmation", () => {
     const output = await h.pre("Bash", {
       command: `sed -i s/a/b/ ${path.join(outside, "o.ts")} tests/firm.test.ts src/helper.ts src/checkout.ts`,
     });
-    expect(output.hookSpecificOutput?.permissionDecision).toBe("ask");
-    expect(output.hookSpecificOutput?.permissionDecisionReason).toContain(
-      "src/checkout.ts",
+    expect(output.hookSpecificOutput?.permissionDecision).toBeUndefined();
+    expect(output.hookSpecificOutput?.additionalContext).toContain(
+      "this edit changes src/checkout.ts, which implements a firm requirement",
     );
     const asked = h.journal().at(-1);
     expect(asked).toStrictEqual({
@@ -815,13 +817,15 @@ describe("firm requirement confirmation", () => {
     });
   });
 
-  test("a shell write of a test file implementing a firm requirement is not asked", async () => {
+  test("a shell write of a test file implementing a firm requirement gets no warning", async () => {
     const fixture = workspace();
     const h = hooks(fixture, "firm-test", FIRM);
     const output = await h.pre("Bash", {
       command: "sed -i s/a/b/ tests/firm.test.ts",
     });
-    expect(output.hookSpecificOutput?.permissionDecision).toBeUndefined();
+    expect(output.hookSpecificOutput?.additionalContext ?? "").not.toContain(
+      "which implements a firm requirement",
+    );
   });
 });
 

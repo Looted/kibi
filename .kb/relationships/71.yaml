@@ -477,25 +477,11 @@ relationships:
     id: rel-bd398442a49c
   - type: specified_by
     from: REQ-agent-hosts-guarded-change-prompt
-    to: SCEN-agent-hosts-guarded-change-prompt
-    created_at: 2026-11-25T14:06:41.515Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-8ff58b1344be
-  - type: specified_by
-    from: REQ-agent-hosts-guarded-change-prompt
     to: SCEN-NEG-agent-hosts-guarded-change-prompt-rejected
     created_at: 2026-11-25T14:06:41.554Z
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-6758a849c1ed
-  - type: verified_by
-    from: REQ-agent-hosts-guarded-change-prompt
-    to: TEST-agent-hosts-guarded-change-ask
-    created_at: 2026-11-25T14:06:41.574Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-f42e33ac63ed
   - type: supersedes
     from: REQ-agent-hosts-guarded-change-prompt
     to: REQ-agent-hosts-level-ask

@@ -12,7 +12,7 @@ import {
 import {
   createDecisionHooks,
   decisionStateDir,
-  guardedChangeStop,
+  guardedChangeWarning,
   messageText,
   toolReads,
 } from "../src/decision-hooks";
@@ -204,13 +204,15 @@ describe("firm requirement edits through each OpenCode edit tool", () => {
       [floor, other(root)],
     ]) {
       const { decisions } = hooks(root);
-      expect(() =>
-        decisions.beforeTool("edit", "s1", {
-          path: paths,
-          oldString: "required_evidence: tested",
-          newString: "required_evidence: asserted",
-        }),
-      ).toThrow("lowers the evidence REQ-floor must reach");
+      const args = {
+        path: paths,
+        oldString: "required_evidence: tested",
+        newString: "required_evidence: asserted",
+      };
+      expect(() => decisions.beforeTool("edit", "s1", args)).not.toThrow();
+      expect(decisions.afterTool("edit", "s1", args)).toContain(
+        "lowers the evidence REQ-floor must reach",
+      );
     }
   });
 
@@ -298,14 +300,14 @@ describe("guarded changes through the shell tools", () => {
   const init = { command: "kibi init --level remember" };
 
   test.each(["bash", "shell", "Bash"])(
-    "%s changing the Kibi level is stopped once",
+    "%s changing the Kibi level warns once",
     (tool) => {
       const root = workspace();
       const stopped = new Set<string>();
-      const notice = guardedChangeStop(root, stopped, tool, "s1", init);
+      const notice = guardedChangeWarning(root, stopped, tool, "s1", init);
       expect(notice).toContain("changes the Kibi level");
       expect(
-        guardedChangeStop(root, stopped, tool, "s1", init),
+        guardedChangeWarning(root, stopped, tool, "s1", init),
       ).toBeUndefined();
     },
   );
@@ -313,7 +315,7 @@ describe("guarded changes through the shell tools", () => {
   test("another tool carrying a command is not a shell call", () => {
     const root = workspace();
     expect(
-      guardedChangeStop(root, new Set(), "read", "s1", init),
+      guardedChangeWarning(root, new Set(), "read", "s1", init),
     ).toBeUndefined();
   });
 
