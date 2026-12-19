@@ -468,3 +468,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-701aed631b6a
+  - type: assumes
+    from: SCEN-ci-differential-job-fail-pull-request
+    to: FACT-ci-differential-gate-property
+    created_at: 2026-12-18T15:01:01.466Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-6cb6e85b73e6

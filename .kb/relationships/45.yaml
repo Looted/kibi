@@ -433,6 +433,20 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-c48aae8ac1ad
+  - type: implements
+    from: SYM-differential-baseline-baseline-cache-key
+    to: REQ-differential-runner-compare-checkout-packages-last
+    created_at: 2026-12-18T15:22:45.208Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-85a7ed2f7ef5
+  - type: covered_by
+    from: SYM-differential-baseline-baseline-cache-key
+    to: TEST-ci-differential-job-fail-pull-request
+    created_at: 2026-12-18T15:25:43.739Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-3eadb70c9648
   - type: assumes
     from: SCEN-NEG-kb-query-refuse-sourcefile-absolute-path
     to: FACT-kibi-query-outside-source-file-answered-gt
