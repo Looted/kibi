@@ -98,7 +98,7 @@ export function usesYarnBerry(
         ) as Record<string, unknown>
       ).packageManager;
     } catch {
-      return false;
+      // An unreadable manifest names no packageManager: the check below is false.
     }
   }
   return (
@@ -220,6 +220,9 @@ export function hasEarlierKibiPrepareStep(worktreeRoot: string): boolean {
         installScriptName(worktreeRoot, manifest as Record<string, unknown>)
       ];
     return (
+      // rationale: a script that is no string has no split method, so
+      // splitSteps throws and the catch below answers false, as the guard does.
+      // Stryker disable next-line ConditionalExpression
       typeof prepare === "string" &&
       splitSteps(prepare).some((step) =>
         EARLIER_PREPARE_COMMANDS.includes(step),
