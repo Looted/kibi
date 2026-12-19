@@ -383,6 +383,66 @@ test(entity_pages_follow_writes_between_pages, [setup(setup_kb), cleanup(cleanup
     assertion(Second == 'REQ-PAGE-B'),
     assertion(Count1 == 3).
 
+test(entity_page_stops_at_the_byte_budget, [setup(setup_kb), cleanup(cleanup_kb)]) :-
+    forall(member(Id, ['REQ-BUDGET-A', 'REQ-BUDGET-B', 'REQ-BUDGET-C']),
+           assert_fixture_entity(req, Id, "Budget fixture", active, [])),
+    kb_query_entities(req, none, [], none, 10, 0, All, CountAll),
+    assertion(CountAll == 3),
+    assertion(length(All, 3)),
+    All = [FirstRow|_],
+    format(atom(FirstText), '~q', [[FirstRow]]),
+    atom_length(FirstText, FirstBytes),
+    % A budget that fits one row and a half returns one row; the count still
+    % covers the whole match, and the next page continues after that row.
+    Budget is FirstBytes + FirstBytes // 2,
+    setup_call_cleanup(
+        create_prolog_flag(kibi_query_page_bytes, Budget, [type(integer)]),
+        ( kb_query_entities(req, none, [], none, 10, 0, [[Id1|_]], Count1),
+          kb_query_entities(req, none, [], none, 10, 1, [[Id2|_]], Count2) ),
+        set_prolog_flag(kibi_query_page_bytes, 0)),
+    assertion(Count1 == 3),
+    assertion(Count2 == 3),
+    assertion(Id1 == 'REQ-BUDGET-A'),
+    assertion(Id2 == 'REQ-BUDGET-B').
+
+test(entity_page_always_returns_its_first_row, [setup(setup_kb), cleanup(cleanup_kb)]) :-
+    forall(member(Id, ['REQ-BUDGET-A', 'REQ-BUDGET-B']),
+           assert_fixture_entity(req, Id, "Budget fixture", active, [])),
+    % A row larger than the whole budget still makes the page progress.
+    setup_call_cleanup(
+        create_prolog_flag(kibi_query_page_bytes, 1, [type(integer)]),
+        kb_query_entities(req, none, [], none, 10, 0, Rows, Count),
+        set_prolog_flag(kibi_query_page_bytes, 0)),
+    assertion(Count == 2),
+    assertion(Rows = [['REQ-BUDGET-A'|_]]),
+    assertion(length(Rows, 1)).
+
+test(entity_page_falls_back_to_the_default_budget, [setup(setup_kb), cleanup(cleanup_kb)]) :-
+    forall(member(Id, ['REQ-BUDGET-A', 'REQ-BUDGET-B']),
+           assert_fixture_entity(req, Id, "Budget fixture", active, [])),
+    % A flag that is not a positive integer leaves the 4 MiB default.
+    set_prolog_flag(kibi_query_page_bytes, 0),
+    kb_query_entities(req, none, [], none, 10, 0, Rows, Count),
+    assertion(Count == 2),
+    assertion(length(Rows, 2)).
+
+test(entity_page_counts_utf8_bytes, [setup(setup_kb), cleanup(cleanup_kb)]) :-
+    assert_fixture_entity(req, 'REQ-BUDGET-A', "ééé", active, []),
+    assert_fixture_entity(req, 'REQ-BUDGET-B', "Budget fixture", active, []),
+    kb_query_entities(req, none, [], none, 1, 0, [Row], _),
+    format(atom(Text), '~q', [[Row]]),
+    string_length(Text, Chars),
+    % Two bytes per accented letter: a budget of the character count (plus the
+    % next row's share) cannot hold both rows once the bytes are counted.
+    kb_query_entities(req, none, [], none, 1, 1, [Row2], _),
+    format(atom(Text2), '~q', [[Row2]]),
+    string_length(Text2, Chars2),
+    Budget is Chars + Chars2 + 2,
+    set_prolog_flag(kibi_query_page_bytes, Budget),
+    kb_query_entities(req, none, [], none, 10, 0, Rows, _),
+    set_prolog_flag(kibi_query_page_bytes, 0),
+    assertion(length(Rows, 1)).
+
 :- end_tests(kb_relationships).
 
 make_journaled_store(Dir) :-

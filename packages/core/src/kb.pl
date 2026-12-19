@@ -1978,10 +1978,46 @@ kb_query_entities(TypeFilter, IdFilter, Tags, SourceFilter, Limit, Offset, Rows,
     length(Ids, Count),
     drop_index_ids(Offset, Ids, Remaining),
     take_index_ids(Limit, Remaining, PageIds),
-    findall([Id, Type, Props],
-            ( member(Id, PageIds),
-              kb_entity(Id, Type, Props) ),
-            Rows).
+    query_page_byte_budget(Budget),
+    bounded_entity_rows(PageIds, Budget, 0, Rows).
+
+%% query_page_byte_budget(-Bytes)
+% The serialized size one page may reach. The host sets the flag from its
+% bound on a query's output; a bare session gets half the default 8 MiB bound.
+query_page_byte_budget(Bytes) :-
+    (   current_prolog_flag(kibi_query_page_bytes, Flag),
+        integer(Flag),
+        Flag > 0
+    ->  Bytes = Flag
+    ;   Bytes = 4194304
+    ).
+
+% Rows of the page in id order, stopping before the row that would carry the
+% page past Budget bytes. The first row is always returned, so a page makes
+% progress; a client continues from Offset plus the rows it received.
+bounded_entity_rows([], _, _, []).
+bounded_entity_rows([Id|Ids], Budget, Used, Rows) :-
+    findall([Id, Type, Props], kb_entity(Id, Type, Props), Mine),
+    (   Mine == []
+    ->  bounded_entity_rows(Ids, Budget, Used, Rows)
+    ;   serialized_bytes(Mine, Bytes),
+        Total is Used + Bytes,
+        (   Used > 0,
+            Total > Budget
+        ->  Rows = []
+        ;   append(Mine, Rest, Rows),
+            bounded_entity_rows(Ids, Budget, Total, Rest)
+        )
+    ).
+
+% Bytes the host reads for Term, written as the answer is: quoted, UTF-8.
+serialized_bytes(Term, Bytes) :-
+    setup_call_cleanup(
+        ( open_null_stream(Stream),
+          set_stream(Stream, encoding(utf8)) ),
+        ( write_term(Stream, Term, [quoted(true), max_depth(0)]),
+          byte_count(Stream, Bytes) ),
+        close(Stream)).
 
 % Clients read a large result in bounded pages, each page a separate query,
 % so the ids matched for the last filter are kept for its next pages instead

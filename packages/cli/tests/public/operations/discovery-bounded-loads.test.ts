@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 import {
   ENTITY_QUERY_CHUNK_SIZE,
   listSearchCandidates,
+  loadEntitiesPaged,
   loadEntityIds,
   loadSearchCandidates,
   queryEntitiesViaQuery,
@@ -79,67 +80,139 @@ describe("queryEntityChunks", () => {
   });
 });
 
-describe("queryEntityChunks output overflow", () => {
-  const overflow = () =>
-    new Error(
-      "Query exceeded bounded Prolog output capacity (ENOBUFS); narrow the operation",
-    );
-
-  test("halves an oversized chunk, retries the same offset and keeps the smaller size", async () => {
+describe("queryEntityChunks page byte budget", () => {
+  test("continues after the rows of a chunk the byte budget cut short", async () => {
     const requests: [number, number][] = [];
     const result = await queryEntityChunks(
       async (chunk) => {
         requests.push([chunk.limit, chunk.offset]);
-        if (chunk.limit > 60) throw overflow();
+        // Never more than 70 rows an answer, whatever the chunk asked for.
+        const length = Math.min(chunk.limit, 70, 150 - chunk.offset);
         return {
-          entities: Array.from({ length: chunk.limit }, (_, index) => ({
+          entities: Array.from({ length }, (_, index) => ({
             id: `E-${chunk.offset + index}`,
           })),
-          count: 500,
+          count: 150,
         };
       },
-      { limit: 300, offset: 10 },
+      { limit: 400, offset: 0 },
     );
     expect(requests).toEqual([
-      [200, 10],
-      [100, 10],
-      [50, 10],
-      [50, 60],
-      [50, 110],
-      [50, 160],
-      [50, 210],
-      [50, 260],
+      [200, 0],
+      [200, 70],
+      [200, 140],
     ]);
-    expect(result.count).toBe(500);
-    expect(result.entities).toHaveLength(300);
+    expect(result.count).toBe(150);
+    expect(result.entities.map((entity) => entity.id)).toEqual(
+      Array.from({ length: 150 }, (_, index) => `E-${index}`),
+    );
   });
 
-  test("halves down to a single row and fails when one row overflows alone", async () => {
-    const limits: number[] = [];
-    await expect(
-      queryEntityChunks(
-        async (chunk) => {
-          limits.push(chunk.limit);
-          throw overflow();
-        },
-        { limit: 5, offset: 0 },
-      ),
-    ).rejects.toThrow("ENOBUFS");
-    expect(limits).toEqual([5, 3, 2, 1]);
+  test("stops without another request once the matches are exhausted", async () => {
+    let calls = 0;
+    const result = await queryEntityChunks(
+      async (chunk) => {
+        calls += 1;
+        return {
+          entities: Array.from({ length: chunk.limit }, (_, index) => ({
+            id: `E-${index}`,
+          })),
+          count: chunk.limit,
+        };
+      },
+      { limit: 1000, offset: 0 },
+    );
+    expect(calls).toBe(1);
+    expect(result.entities).toHaveLength(ENTITY_QUERY_CHUNK_SIZE);
   });
 
-  test("rethrows an error that is not an output overflow at once", async () => {
+  test("stops at an empty chunk although matches remain", async () => {
+    let calls = 0;
+    const result = await queryEntityChunks(
+      async () => {
+        calls += 1;
+        return { entities: [], count: 9 };
+      },
+      { limit: 50, offset: 0 },
+    );
+    expect(calls).toBe(1);
+    expect(result).toEqual({ entities: [], count: 9 });
+  });
+
+  test("surfaces an engine failure at once, an overflow included", async () => {
     let calls = 0;
     await expect(
       queryEntityChunks(
         async () => {
           calls += 1;
-          throw new Error("engine down");
+          throw new Error("Query exceeded bounded Prolog output (ENOBUFS)");
         },
         { limit: 50, offset: 0 },
       ),
-    ).rejects.toThrow("engine down");
+    ).rejects.toThrow("ENOBUFS");
     expect(calls).toBe(1);
+  });
+});
+
+describe("loadEntitiesPaged page byte budget", () => {
+  const row = (id: string) => `['${id}',req,[id='${id}']]`;
+
+  test("continues after the rows of a page the byte budget cut short", async () => {
+    const { port, goals } = recordingPort((goal) => {
+      const offset = Number(/, (\d+), Results, Count\)$/.exec(goal)?.[1]);
+      const ids = ["R-0", "R-1", "R-2", "R-3", "R-4"].slice(offset, offset + 2);
+      return { Results: `[${ids.map(row).join(",")}]`, Count: "5" };
+    });
+    const loaded = await loadEntitiesPaged(port, "req", 4);
+    expect(loaded.map((entity) => entity.id)).toEqual([
+      "R-0",
+      "R-1",
+      "R-2",
+      "R-3",
+      "R-4",
+    ]);
+    expect(goals).toEqual([
+      "kb_query_entities('req', none, [], none, 4, 0, Results, Count)",
+      "kb_query_entities('req', none, [], none, 4, 2, Results, Count)",
+      "kb_query_entities('req', none, [], none, 4, 4, Results, Count)",
+    ]);
+  });
+
+  test("stops at an empty page although matches remain", async () => {
+    const { port, goals } = recordingPort(() => ({
+      Results: "[]",
+      Count: "9",
+    }));
+    expect(await loadEntitiesPaged(port, "req", 4)).toEqual([]);
+    expect(goals).toHaveLength(1);
+  });
+
+  test("without a match count a short page ends the load", async () => {
+    const { port, goals } = recordingPort(() => ({
+      Results: `[${row("R-0")}]`,
+    }));
+    expect(await loadEntitiesPaged(port, "req", 4)).toHaveLength(1);
+    expect(goals).toHaveLength(1);
+  });
+
+  test("without a match count a full page asks for the next", async () => {
+    const pages = [`[${row("R-0")},${row("R-1")}]`, `[${row("R-2")}]`];
+    const { port, goals } = recordingPort(() => ({
+      Results: pages.shift() as string,
+    }));
+    expect(await loadEntitiesPaged(port, "req", 2)).toHaveLength(3);
+    expect(goals).toHaveLength(2);
+  });
+
+  test("a failed page query throws its error", async () => {
+    const port = {
+      query: async () => ({
+        success: false as const,
+        bindings: {},
+        error: "boom",
+      }),
+    };
+    await expect(loadEntitiesPaged(port, "req", 2)).rejects.toThrow("boom");
   });
 });
 

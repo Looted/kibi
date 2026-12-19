@@ -4,11 +4,11 @@
   "sourceFile": "packages/core/src/kb.pl",
   "symbol": "kb_migrate_legacy",
   "verdict": "keeps",
-  "note": "The edit adds a memo declaration and its reset only; the guarded migration into a staging generation and its verification are unchanged.",
+  "note": "Not edited; the change is confined to the read path kb_query_entities, so the guarded migration and its verification are as before.",
   "statementHash": "sha256:ac1fa7af05c52bae4ffbd779f2c38556b2b6e89de0e9d2e0caf52d514feccad7",
-  "codeHash": "sha256:2cd75a60a9db4130cc76bd9ec5d348b8e76a6abecd5a4ff564b258e87c5bc21a",
+  "codeHash": "sha256:a2ef89b20b8d5496cb2572952b58caa97b77cb4f6c541611ecceb82680b93045",
   "startLine": 1,
-  "endLine": 4085,
-  "stripFrom": 4085,
-  "recordedAt": "2026-12-19T14:13:25.006Z"
+  "endLine": 4121,
+  "stripFrom": 4121,
+  "recordedAt": "2026-12-19T15:51:36.814Z"
 }

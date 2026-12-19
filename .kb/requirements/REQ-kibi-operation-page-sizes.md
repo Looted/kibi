@@ -74,13 +74,13 @@ logic_claims:
 id: REQ-kibi-operation-page-sizes
 type: req
 required_evidence: tested
-rationale: REQ-kibi-operation-interface-parity has the CLI and the MCP server run the same operations. packages/cli/src/public/operations fixes how those operations page the store, how much of an entity body a query returns, which entity types a query accepts and which protocol version a result envelope carries. They are stated here so every value is proved against its constant. Chunks of 25 made a full check on Kibi's own repository do about 720 engine round trips; 200 entities stay under 1 MB of output against the 8 MiB cap, and an oversized chunk is split in half and retried.
+rationale: REQ-kibi-operation-interface-parity has the CLI and the MCP server run the same operations. packages/cli/src/public/operations fixes how those operations page the store, how much of an entity body a query returns, which entity types a query accepts and which protocol version a result envelope carries. They are stated here so every value is proved against its constant. Chunks of 25 made a full check on Kibi's own repository do about 720 engine round trips; 200 entities stay under 1 MB of output against the 8 MiB cap, and the Prolog side ends a page at half that cap, so a chunk of entities with large receipt histories returns fewer rows and the next chunk continues after them instead of overflowing the output.
 ---
 An entity query shall load at most 200 entities per chunk. A proof contract page shall hold at most 100 contracts. A search candidate page shall hold at most 500 candidates. A query shall return at most 32000 characters of an entity body. The Kibi operation protocol version shall be 1. A query entity type shall be req, scenario, test, adr, flag, event, symbol or fact.
 
 ## Context
 
-REQ-kibi-operation-interface-parity has the CLI and the MCP server run the same operations. packages/cli/src/public/operations fixes how those operations page the store, how much of an entity body a query returns, which entity types a query accepts and which protocol version a result envelope carries. They are stated here so every value is proved against its constant. Chunks of 25 made a full check on Kibi's own repository do about 720 engine round trips; 200 entities stay under 1 MB of output against the 8 MiB cap, and an oversized chunk is split in half and retried.
+REQ-kibi-operation-interface-parity has the CLI and the MCP server run the same operations. packages/cli/src/public/operations fixes how those operations page the store, how much of an entity body a query returns, which entity types a query accepts and which protocol version a result envelope carries. They are stated here so every value is proved against its constant. Chunks of 25 made a full check on Kibi's own repository do about 720 engine round trips; 200 entities stay under 1 MB of output against the 8 MiB cap, and the Prolog side ends a page at half that cap, so a chunk of entities with large receipt histories returns fewer rows and the next chunk continues after them instead of overflowing the output.
 
 ## Source
 
