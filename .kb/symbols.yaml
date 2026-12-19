@@ -60844,8 +60844,10 @@ symbols:
         target: TEST-cli-canonical-runtime
       - type: covered_by
         target: TEST-cli-migrate
+      - type: covered_by
+        target: TEST-kibi-pending-receipt-branch-scope
       - type: implements
-        target: REQ-kibi-canonical-source-authoring
+        target: REQ-kibi-pending-receipt-branch-scope
   - id: SYM-doctor-file-mentions-kibi
     title: fileMentionsKibi
     sourceFile: packages/cli/src/commands/doctor.ts
