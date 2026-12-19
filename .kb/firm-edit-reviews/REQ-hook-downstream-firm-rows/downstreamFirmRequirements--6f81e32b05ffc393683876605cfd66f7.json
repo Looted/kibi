@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "requirementId": "REQ-hook-downstream-firm-rows",
+  "sourceFile": "packages/agent-core/src/downstream-consumers.ts",
+  "symbol": "downstreamFirmRequirements",
+  "verdict": "keeps",
+  "note": "Rows still need a shared term with the code in view and keep the row limits; a word most of the module rules share is not counted as meaningful while another rule shares a different word, and counts again when none does. Whether that reading of meaningful needs rewording is for the owner.",
+  "statementHash": "sha256:93bf51eeb591fc9a6a455c3be22ba23b9fa5195d1b3ac7f8400c269bcf468730",
+  "codeHash": "sha256:c44484b74a8bfd61d7e658347b92b8a01fb32ce92cbd835b747998f6cb2a3a7b",
+  "startLine": 287,
+  "endLine": 482,
+  "codeLines": 186,
+  "recordedAt": "2026-12-19T18:03:20.733Z"
+}
