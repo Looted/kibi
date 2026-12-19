@@ -432,6 +432,30 @@ describe("runJsonInvocation execution", () => {
     expect(process.exitCode).toBe(1);
   });
 
+  test("a knowledge base a newer Kibi wrote is refused before the runtime opens", async () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), "kibi-json-newer-"));
+    roots.push(root);
+    fs.mkdirSync(path.join(root, ".kb"));
+    fs.writeFileSync(
+      path.join(root, ".kb", "manifest.json"),
+      JSON.stringify({ manifestVersion: 1, schemaVersion: 1_000_000 }),
+    );
+    const saved = process.env.KIBI_WORKSPACE;
+    process.env.KIBI_WORKSPACE = root;
+    try {
+      const calls = stubRuntime({ exitCode: 0 });
+      await runJsonInvocation(invocation(inputFile("{}")));
+      expect(calls.opened).toStrictEqual([]);
+      expect(calls.executed).toStrictEqual([]);
+      expect(JSON.parse(stdout.join("")).error).toMatchObject({
+        code: "KB_SCHEMA_NEWER",
+      });
+      expect(process.exitCode).toBe(1);
+    } finally {
+      restoreEnv("KIBI_WORKSPACE", saved);
+    }
+  });
+
   test("waits for stdout to drain when its buffer is full", async () => {
     stubRuntime({ exitCode: 0, stdout: "{}\n" });
     stdoutResult = false;
