@@ -4,11 +4,11 @@
   "sourceFile": "packages/cli/src/engine.ts",
   "symbol": "EngineClient",
   "verdict": "keeps",
-  "note": "Inside EngineClient only the dropSocket helper (three call sites), rmSync without force inside empty catches, the removed answer.catch before Promise.race in stopRequestWithinWait (the race still handles the rejection), the argument-less stopOrReclaim() default, and two Stryker disables changed; the handshake still reports package versions, other-version clients are still refused except handshake and stop, and a daemon with other versions is still replaced.",
+  "note": "Every connection, shared or retried, still goes through the unchanged handshake and runtime reconcile that replaces a daemon with other package versions; the edit makes the connection single-flight and keeps the handshake requests out of the shared step.",
   "statementHash": "sha256:c5f74a923d19597827d14c1d6fe6ea3ba0234a31133a81e4b4561fecf4ed488f",
-  "codeHash": "sha256:1049d4c69ac155cf14146ba8d4fa71e681b3b953e4c54b47ec9a89c94218c150",
-  "startLine": 1151,
-  "endLine": 2029,
-  "codeLines": 828,
-  "recordedAt": "2026-12-19T06:28:42.740Z"
+  "codeHash": "sha256:e0f9273e6ef78bcefe30c449681e1363d59fcad83472feb48f171d4a173b03eb",
+  "startLine": 1153,
+  "endLine": 2081,
+  "codeLines": 871,
+  "recordedAt": "2026-12-19T21:18:22.434Z"
 }

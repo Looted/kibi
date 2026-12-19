@@ -727,3 +727,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-5f1f40d2d19c
+  - type: executable_for
+    from: SYM-test-check-collectors-merge-fixed-order
+    to: TEST-check-collectors-merge-fixed-order
+    created_at: 2026-12-19T18:26:21.654Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-368b18d6e331
