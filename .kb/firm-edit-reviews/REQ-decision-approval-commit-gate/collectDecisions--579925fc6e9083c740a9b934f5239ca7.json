@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "requirementId": "REQ-decision-approval-commit-gate",
+  "sourceFile": "packages/cli/src/signoff/collect.ts",
+  "symbol": "collectDecisions",
+  "verdict": "keeps",
+  "note": "A requirement is now compared with itself by id, so a moved document with a lowered floor is gated like an edit in place; only the floor kibi migrate pins on a document that declared none is exempt.",
+  "statementHash": "sha256:8f6199ee96ac7f79f22fd30d061b1559dd349c8d0540e816391f0933a0ce6e86",
+  "codeHash": "sha256:bb4603d168008a37d1b4f4c9943ed71622ca643d0678e2b1e9c357f8da7c2de3",
+  "startLine": 408,
+  "endLine": 470,
+  "codeLines": 61,
+  "recordedAt": "2026-12-19T06:57:08.336Z"
+}

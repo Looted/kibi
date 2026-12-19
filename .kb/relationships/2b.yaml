@@ -489,3 +489,38 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-ce554bc67003
+  - type: requires_property
+    from: REQ-decision-approval-record
+    to: FACT-decision-approval-approval-without-person
+    created_at: 2026-12-18T20:41:47.725Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-a72571db8434
+  - type: constrains
+    from: REQ-decision-approval-record
+    to: FACT-SUBJ-kibi-decision-approval
+    created_at: 2026-12-18T20:41:47.742Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-6860641a16f9
+  - type: specified_by
+    from: REQ-decision-approval-record
+    to: SCEN-decision-approval-record
+    created_at: 2026-12-18T20:41:47.757Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-1038ee32f952
+  - type: specified_by
+    from: REQ-decision-approval-record
+    to: SCEN-NEG-decision-approval-approval-without-person
+    created_at: 2026-12-18T20:41:47.768Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-afcdf791fab1
+  - type: verified_by
+    from: REQ-decision-approval-record
+    to: TEST-decision-approval-commit-gate
+    created_at: 2026-12-18T20:41:47.778Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-107f8864de6c

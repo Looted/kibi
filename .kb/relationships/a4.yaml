@@ -652,25 +652,11 @@ relationships:
     id: rel-bb0e388354bf
   - type: specified_by
     from: REQ-agent-hosts-guarded-change-notice
-    to: SCEN-agent-hosts-guarded-change-notice
-    created_at: 2026-11-25T14:07:01.608Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-0012fdc20c91
-  - type: specified_by
-    from: REQ-agent-hosts-guarded-change-notice
     to: SCEN-NEG-agent-hosts-guarded-change-notice-rejected
     created_at: 2026-11-25T14:07:01.640Z
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-1ebd59c8e703
-  - type: verified_by
-    from: REQ-agent-hosts-guarded-change-notice
-    to: TEST-agent-hosts-guarded-change-ask
-    created_at: 2026-11-25T14:07:01.665Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-e836ab776d5a
   - type: supersedes
     from: REQ-agent-hosts-guarded-change-notice
     to: REQ-agent-hosts-level-ask

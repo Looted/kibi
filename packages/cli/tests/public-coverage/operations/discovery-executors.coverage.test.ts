@@ -3,6 +3,11 @@ import { createHash } from "node:crypto";
 import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import {
+  KbRejection,
+  OperationError,
+  codedErrorOf,
+} from "../../../src/cli-errors.js";
+import {
   QUERY_BODY_MAX_CHARS,
   type QueryInput,
   executeQuery,
@@ -70,14 +75,18 @@ async function ask(
   return { result, goals, text: result.content[0]?.text ?? "" };
 }
 
-async function failure(input: QueryInput): Promise<string> {
+async function refusal(input: QueryInput): Promise<Error> {
   const { prolog } = factProlog({ mode: "predicate", rows: [], count: 0 });
   try {
     await executeQuery(input, context("/tmp", prolog));
   } catch (error) {
-    return (error as Error).message;
+    return error as Error;
   }
   throw new Error("expected executeQuery to fail");
+}
+
+async function failure(input: QueryInput): Promise<string> {
+  return (await refusal(input)).message;
 }
 
 describe("typed fact query arguments", () => {
@@ -87,25 +96,111 @@ describe("typed fact query arguments", () => {
         predicate: "p",
         where: [] as unknown as Record<string, string>,
       }),
-    ).toBe(
-      "Query execution failed: where must be an object of argument name to value.",
-    );
+    ).toBe("where must be an object of argument name to value.");
     expect(
       await failure({ predicate: "p", args: "x" as unknown as string[] }),
-    ).toBe(
-      "Query execution failed: args must be an array of constants (null = any).",
-    );
+    ).toBe("args must be an array of constants (null = any).");
     expect(await failure({ predicate: "p", limit: -1 })).toBe(
-      "Query execution failed: limit and offset must be non-negative numbers.",
+      `limit and offset must be non-negative numbers. Got limit -1: pass a whole number from 0 to ${Number.MAX_SAFE_INTEGER}, or leave it out for the default (limit 100, offset 0).`,
     );
     expect(await failure({ predicate: "p", propertyKey: "k" })).toBe(
-      "Query execution failed: propertyKey does not apply to a predicate question; allowed with it: predicate, namespace, where, args, polarity, scope, distinct.",
+      "propertyKey does not apply to a predicate question; allowed with it: predicate, namespace, where, args, polarity, scope, distinct.",
     );
     expect(
       await failure({ predicate: "p", propertyKey: "k", subjectKey: "s" }),
     ).toBe(
-      "Query execution failed: subjectKey, propertyKey do not apply to a predicate question; allowed with it: predicate, namespace, where, args, polarity, scope, distinct.",
+      "subjectKey, propertyKey do not apply to a predicate question; allowed with it: predicate, namespace, where, args, polarity, scope, distinct.",
     );
+  });
+
+  test("refuses an input mistake with a coded refusal, not a handler error", async () => {
+    for (const input of [
+      { predicate: "p", propertyKey: "k" },
+      { predicate: "" },
+      { subjectKey: "" },
+      { where: { a: "b" } },
+      { predicate: "p", where: { a: "b" }, args: ["x"] },
+      { factKind: "subject", includeBody: true },
+      { factKind: "subject", id: "REQ-x" },
+      { factKind: "subject", type: "req" },
+      { type: "bogus" },
+      { includeBody: true },
+      { limit: Number.NaN },
+      { limit: -1 },
+      { offset: -1 },
+    ] as unknown as QueryInput[]) {
+      const error = await refusal(input);
+      expect(error).toBeInstanceOf(OperationError);
+      expect((error as OperationError).code).toBe("VALIDATION_FAILED");
+      expect((error as OperationError).retryable).toBe(false);
+    }
+  });
+
+  test("an oversized limit is the largest page; its text shows the values used", async () => {
+    const largest = Number.MAX_SAFE_INTEGER;
+    const fact = await ask(
+      { predicate: "p", limit: 1e300, offset: 1.9 },
+      { mode: "predicate", rows: [], count: 0 },
+    );
+    expect(fact.goals[0]).toContain(`${largest}, 1`);
+    const pages: unknown[] = [];
+    const entityPage = async (input: QueryInput) => {
+      const prolog = {
+        oneShotMode: true,
+        queryEntities: async (page: unknown) => {
+          pages.push(page);
+          return {
+            entities: [{ id: "REQ-1", type: "req", title: "One" }],
+            count: 1,
+          };
+        },
+      } as unknown as PrologPort;
+      return executeQuery(input, context("/tmp", prolog));
+    };
+    const result = await entityPage({
+      type: "req",
+      limit: 2 ** 60,
+      offset: 0.5,
+    });
+    expect(pages[0]).toMatchObject({ limit: largest, offset: 0 });
+    expect(result.content[0]?.text).toContain(`(offset 0, limit ${largest})`);
+    await entityPage({ type: "req", limit: 0.5, offset: 0.5 });
+    expect(pages[1]).toMatchObject({ limit: 0, offset: 0 });
+    await entityPage({ type: "req", offset: 2 ** 60 });
+    expect(pages[2]).toMatchObject({ limit: 100, offset: largest });
+    for (const input of [
+      { type: "req", limit: Number.POSITIVE_INFINITY },
+      { type: "req", offset: Number.POSITIVE_INFINITY },
+    ] as QueryInput[])
+      expect(await refusal(input)).toBeInstanceOf(OperationError);
+  });
+
+  test("a failure inside the query keeps its cause; a coded error keeps its code", async () => {
+    const crash = new TypeError("engine crashed");
+    const failing = (thrown: unknown) =>
+      ({
+        oneShotMode: true,
+        queryEntities: async () => {
+          throw thrown;
+        },
+      }) as unknown as PrologPort;
+    const thrownBy = async (thrown: unknown): Promise<unknown> => {
+      try {
+        await executeQuery({ type: "req" }, context("/tmp", failing(thrown)));
+      } catch (error) {
+        return error;
+      }
+      throw new Error("expected executeQuery to fail");
+    };
+    const wrapped = (await thrownBy(crash)) as Error;
+    expect(wrapped.message).toBe("Query execution failed: engine crashed");
+    expect(wrapped.cause).toBe(crash);
+    expect(codedErrorOf(wrapped)).toBeNull();
+
+    const coded = new OperationError("GIT_REQUIRED", "needs git");
+    expect(await thrownBy(coded)).toBe(coded);
+    const rejection = new KbRejection("ENTITY_NOT_FOUND", "no such entity");
+    expect(await thrownBy(rejection)).toBe(rejection);
   });
 
   test("positional args with wildcards", async () => {

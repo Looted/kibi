@@ -335,8 +335,18 @@ export function openBundleSession(host: keyof typeof BUNDLES): HostSession {
         await send(spec.events.prompt, { prompt: "Continue." }),
       ].join("\n");
     },
-    editFirm: () =>
-      tool(spec.events.preTool, spec.edit(abs(FIRM_FILE), FIRM_FILE)),
+    editFirm: async () => {
+      const text = await tool(
+        spec.events.preTool,
+        spec.edit(abs(FIRM_FILE), FIRM_FILE),
+      );
+      // The notice waits for the agent's next turn.
+      if (!spec.queuesContext) return text;
+      return [
+        text,
+        await send(spec.events.prompt, { prompt: "Continue." }),
+      ].join("\n");
+    },
     editSource: async () => {
       const call = spec.edit(abs(SOURCE_FILE), SOURCE_FILE);
       return [

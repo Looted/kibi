@@ -6,9 +6,10 @@ origin:
   recorded_at: '2026-11-23T06:15:17Z'
   ref: 'Maintainer decision, 2026-11-23, approving the Antigravity plugin requirements signoff: "All approved."'
 priority: must
-status: open
+status: closed
 tags:
   - antigravity
+  - historical-status:superseded
   - hooks
   - progressive-disclosure
 title: kibi-antigravity hooks deliver snippets, ask on firm edits, remind on stop, and restrict non-Kibi approvals

@@ -273,14 +273,14 @@ export async function searchDecisions(
   const meaningScores = scores
     ? credited.map((ids) => creditedScore(ids.map((id) => scores.get(id) ?? 0)))
     : undefined;
-  // The ranking is fused with each decision's own similarity; scores below
-  // MIN_MEANING_SCORE are dropped so unrelated queries never manufacture
-  // meaning-only cards.
-  const vectorScores = scores
-    ? index.cards.map((card) => {
-        const raw = scores.get(card.id) ?? 0;
-        return raw >= MIN_MEANING_SCORE ? raw : 0;
-      })
+  // The ranking is fused with each decision's credited similarity, the same
+  // score the meaning list orders by: a decision's scenarios, tests and facts
+  // carry the user's wording more often than its own text, so a decision is
+  // not outranked by a neighbour whose own text only happens to sound closer.
+  // Scores below MIN_MEANING_SCORE are dropped so unrelated queries never
+  // manufacture meaning-only cards.
+  const vectorScores = meaningScores
+    ? meaningScores.map((raw) => (raw >= MIN_MEANING_SCORE ? raw : 0))
     : undefined;
   const retrieval = retrieve(index, {
     text: input.query,

@@ -74,6 +74,8 @@ export const KB_PATHS = {
   relationships: ".kb/relationships",
   /** One firm-edit review receipt (JSON) per requirement and symbol. */
   firmEditReviews: ".kb/firm-edit-reviews",
+  /** One approval (JSON) per decision only the person makes. */
+  decisionApprovals: ".kb/decision-approvals",
 } as const;
 
 /** Derived runtime trees. Authored knowledge and relationship shards stay writable. */
@@ -151,6 +153,18 @@ export function isFirmEditReceiptPath(repoRelativePath: string): boolean {
   const posix = toPosixRepoPath(repoRelativePath);
   return (
     posix.startsWith(`${KB_PATHS.firmEditReviews}/`) && posix.endsWith(".json")
+  );
+}
+
+/**
+ * True when the path is a decision approval: Kibi metadata the staged gate
+ * reads, not source code to judge.
+ */
+export function isDecisionApprovalPath(repoRelativePath: string): boolean {
+  const posix = toPosixRepoPath(repoRelativePath);
+  return (
+    posix.startsWith(`${KB_PATHS.decisionApprovals}/`) &&
+    posix.endsWith(".json")
   );
 }
 
