@@ -1,5 +1,6 @@
-import { afterAll, describe, expect, test } from "bun:test";
+import { afterAll, describe, expect, spyOn, test } from "bun:test";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import fsPromises from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import {
@@ -2695,6 +2696,28 @@ describe("the answer's trim steps", () => {
     expect(trimGoverningStep(gone)).toBeNull();
   });
 
+  test("dropping a statement alone flags the answer, and a long via alone is clipped", () => {
+    const unrecorded = { recorded: false as const };
+    const withStatement = trimGoverningStep(
+      heavyWithoutFacts("s".repeat(300), { why: unrecorded }),
+    ) as SearchAnswer;
+    expect(withStatement.governing[0]).not.toHaveProperty("statement");
+    expect(withStatement.truncated).toBe(true);
+    const viaOnly = heavyWithoutFacts(undefined, {
+      why: unrecorded,
+      title: "short",
+      via: "v".repeat(400),
+    });
+    const clipped = trimGoverningStep({
+      ...viaOnly,
+      governing: viaOnly.governing.map(
+        ({ statement: _statement, statementCut: _cut, ...rest }) => rest,
+      ),
+    }) as SearchAnswer;
+    expect(clipped.governing[0]?.title).toBe("short");
+    expect(clipped.governing[0]?.via).toHaveLength(160);
+  });
+
   test("an unrecorded reason and a reason already cut are skipped", () => {
     const base = heavyWithoutFacts();
     const bare = {
@@ -2710,5 +2733,43 @@ describe("the answer's trim steps", () => {
     const next = trimGoverningStep(bare) as SearchAnswer;
     expect(next.governing).toEqual([]);
     expect(next.truncated).toBe(true);
+  });
+});
+
+describe("body reads", () => {
+  test("a body shared by several requirements is read once", async () => {
+    const root = workspaceWith({
+      ".kb/requirements/SHARED.md": "---\nid: A\n---\n\nStatement.\n",
+    });
+    const entities = {
+      "REQ-A": {
+        id: "REQ-A",
+        type: "req",
+        title: "A",
+        status: "open",
+        source: ".kb/requirements/SHARED.md",
+      },
+      "REQ-B": {
+        id: "REQ-B",
+        type: "req",
+        title: "B",
+        status: "open",
+        source: ".kb/requirements/SHARED.md",
+      },
+    };
+    const read = spyOn(fsPromises, "readFile");
+    try {
+      await buildSearchAnswer(
+        fakeKb(entities, []),
+        [match(entities["REQ-A"], 1), match(entities["REQ-B"], 0.9)],
+        { workspaceRoot: root },
+      );
+      const bodyReads = read.mock.calls.filter(([file]) =>
+        String(file).endsWith("SHARED.md"),
+      );
+      expect(bodyReads).toHaveLength(1);
+    } finally {
+      read.mockRestore();
+    }
   });
 });
