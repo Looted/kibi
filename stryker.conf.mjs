@@ -133,6 +133,8 @@ export const CLI_MUTATION_MODULES = {
   ],
   "packages/cli/src/utils/content-freshness.ts": [
     "packages/cli/tests/utils/content-freshness-evidence.test.ts",
+    "packages/cli/tests/utils/content-freshness-memo.test.ts",
+    "packages/cli/tests/utils/content-freshness.test.ts",
   ],
   "packages/cli/src/utils/git-repository-context.ts": [
     "packages/cli/tests/utils/git-repository-context-fake.test.ts",
@@ -618,6 +620,7 @@ export const CLI_MUTATION_MODULES = {
     "packages/cli/tests/proof/prove-command.test.ts",
     "packages/cli/tests/commands/prove-remaining.coverage.test.ts",
     "packages/cli/tests/commands/prove-drift.test.ts",
+    "packages/cli/tests/commands/prove-shard.test.ts",
     "packages/cli/tests/proof/evaluate.test.ts",
     "packages/cli/tests/cli-register-proof-coverage.test.ts",
   ],
@@ -1382,6 +1385,8 @@ export const CLI_MUTATION_MODULES = {
   ],
   "packages/cli/src/public/operations/firm-edit-review.ts": [
     "packages/cli/tests/public-mutation/operations/firm-edit-review.mutation.test.ts",
+    "packages/cli/tests/public-mutation/operations/firm-edit-review-history.test.ts",
+    "packages/cli/tests/public-mutation/operations/firm-edit-review-spans.test.ts",
   ],
   "packages/cli/src/public/operations/advertised-schema.ts": [
     "packages/cli/tests/operations/advertised-schema.test.ts",
@@ -1403,6 +1408,9 @@ export const CLI_MUTATION_MODULES = {
   ],
   "packages/cli/src/public/operations/specs/reporting.ts": [
     "packages/cli/tests/public-mutation/operations/specs/reporting.mutation.test.ts",
+    "packages/cli/tests/public-mutation/operations/specs/reporting-budget.mutation.test.ts",
+    "packages/cli/tests/public/operations/coverage-budget.test.ts",
+    "packages/cli/tests/operations/coverage-paging.test.ts",
   ],
   "packages/cli/src/public/operations/entity-context.ts": [
     "packages/cli/tests/public-mutation/operations/entity-context.mutation.test.ts",
@@ -1463,6 +1471,10 @@ export const CLI_MUTATION_MODULES = {
   ],
   "packages/cli/src/commands/migrate.ts": [
     "packages/cli/tests/migrate-mutation.test.ts",
+    "packages/cli/tests/kibi-levels/schema-20.test.ts",
+    "packages/cli/tests/utils/schema-version.test.ts",
+    "packages/cli/tests/commands/migrate-managed-hooks.test.ts",
+    "packages/cli/tests/commands/migrate-managed-sections.test.ts",
   ],
   "packages/cli/src/commands/check.ts": [
     "packages/cli/tests/commands-mutation/check/helpers.test.ts",
@@ -1474,6 +1486,8 @@ export const CLI_MUTATION_MODULES = {
     "packages/cli/tests/commands-mutation/check/staged-results.test.ts",
     "packages/cli/tests/commands-mutation/check/symbol-records.test.ts",
     "packages/cli/tests/commands-mutation/check/staged-early-work.test.ts",
+    "packages/cli/tests/commands-mutation/check/staged-weakening-warning.test.ts",
+    "packages/cli/tests/commands-mutation/check/staged-gate-edges.test.ts",
   ],
   "packages/cli/src/commands/sync.ts": [
     "packages/cli/tests/commands-coverage/pending-receipt-branch.test.ts",
@@ -1484,6 +1498,11 @@ export const CLI_MUTATION_MODULES = {
     "packages/cli/tests/commands-mutation/sync/sync-semantic.test.ts",
     "packages/cli/tests/commands-mutation/sync/sync-engine.test.ts",
     "packages/cli/tests/commands-mutation/sync/sync-staging.test.ts",
+    "packages/cli/tests/commands-mutation/sync/sync-remaining.test.ts",
+    "packages/cli/tests/commands/sync-quarantine.test.ts",
+    "packages/cli/tests/commands/sync-coverage.test.ts",
+    "packages/cli/tests/public-coverage/operations/source-quarantine.test.ts",
+    "packages/cli/tests/commands-coverage/sync-command.test.ts",
   ],
   "packages/cli/src/engine.ts": ["packages/cli/tests/engine-mutation.test.ts"],
 };
