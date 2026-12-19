@@ -1151,6 +1151,7 @@ export const CLI_MUTATION_MODULES = {
   ],
   "packages/cli/src/public/impact/requirement-statements.ts": [
     "packages/cli/tests/public-mutation/impact/requirement-statements.mutation.test.ts",
+    "packages/cli/tests/public/impact/shared-advice.test.ts",
   ],
   "packages/cli/src/public/impact/symbol-quality-model.ts": [
     "packages/cli/tests/public-mutation/impact/symbol-quality-model.mutation.test.ts",
@@ -1233,6 +1234,7 @@ export const CLI_MUTATION_MODULES = {
   ],
   "packages/cli/src/operations/migration/inventory-rederive.ts": [
     "packages/cli/tests/operations-mutation/migration/inventory-rederive.test.ts",
+    "packages/cli/tests/operations/migration/inventory-rederive.test.ts",
   ],
   "packages/cli/src/operations/migration/schema6.ts": [
     "packages/cli/tests/operations-mutation/migration/schema6.test.ts",
