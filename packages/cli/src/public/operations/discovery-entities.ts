@@ -100,11 +100,20 @@ export function buildEntityGoal(input: EntityQueryInput): string {
 }
 
 /**
+ * Rows per `kb_query_entities` request. Full entities carry receipt
+ * histories, so a caller-sized page (up to 100k rows) is split into bounded
+ * requests and concatenated; the reported count is the total match count.
+ * A chunk whose answer exceeds the bounded Prolog output is halved and
+ * retried, down to one row.
+ */
+export const ENTITY_QUERY_CHUNK_SIZE = 200;
+
+/**
  * Full test entities carry their receipt histories, which only grow. Callers
  * that must see every full entity of a type page through the indexed query so
  * no single Prolog answer can approach the bounded output capacity.
  */
-const FULL_ENTITY_PAGE_SIZE = 25;
+const FULL_ENTITY_PAGE_SIZE = ENTITY_QUERY_CHUNK_SIZE;
 
 export async function loadEntitiesPaged(
   prolog: Pick<PrologPort, "query">,
@@ -337,13 +346,6 @@ async function readRowsAndCount(
   return { entities, count: Number.isFinite(count) ? count : entities.length };
 }
 
-/**
- * Rows per `kb_query_entities` request. Full entities carry receipt
- * histories, so a caller-sized page (up to 100k rows) is split into bounded
- * requests and concatenated; the reported count is the total match count.
- */
-export const ENTITY_QUERY_CHUNK_SIZE = 25;
-
 export async function queryEntityChunks(
   readChunk: (
     input: PrologEntityQueryInput,
@@ -353,16 +355,26 @@ export async function queryEntityChunks(
   const entities: Record<string, unknown>[] = [];
   let count = 0;
   let first = true;
+  let chunkSize = ENTITY_QUERY_CHUNK_SIZE;
   while (first || entities.length < input.limit) {
-    const chunkLimit = Math.min(
-      ENTITY_QUERY_CHUNK_SIZE,
-      input.limit - entities.length,
-    );
-    const chunk = await readChunk({
-      ...input,
-      limit: chunkLimit,
-      offset: input.offset + entities.length,
-    });
+    const chunkLimit = Math.min(chunkSize, input.limit - entities.length);
+    let chunk: PrologEntityQueryResult;
+    try {
+      chunk = await readChunk({
+        ...input,
+        limit: chunkLimit,
+        offset: input.offset + entities.length,
+      });
+    } catch (error) {
+      // An oversized answer is split: halve the chunk and retry the same
+      // offset; the smaller size holds for the rest of the call. A single
+      // row that overflows on its own is a real failure.
+      if (chunkLimit > 1 && isPrologOutputOverflow(error)) {
+        chunkSize = Math.ceil(chunkLimit / 2);
+        continue;
+      }
+      throw error;
+    }
     if (first) count = chunk.count;
     first = false;
     entities.push(...chunk.entities);

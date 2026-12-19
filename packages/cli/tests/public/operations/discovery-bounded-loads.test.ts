@@ -79,6 +79,70 @@ describe("queryEntityChunks", () => {
   });
 });
 
+describe("queryEntityChunks output overflow", () => {
+  const overflow = () =>
+    new Error(
+      "Query exceeded bounded Prolog output capacity (ENOBUFS); narrow the operation",
+    );
+
+  test("halves an oversized chunk, retries the same offset and keeps the smaller size", async () => {
+    const requests: [number, number][] = [];
+    const result = await queryEntityChunks(
+      async (chunk) => {
+        requests.push([chunk.limit, chunk.offset]);
+        if (chunk.limit > 60) throw overflow();
+        return {
+          entities: Array.from({ length: chunk.limit }, (_, index) => ({
+            id: `E-${chunk.offset + index}`,
+          })),
+          count: 500,
+        };
+      },
+      { limit: 300, offset: 10 },
+    );
+    expect(requests).toEqual([
+      [200, 10],
+      [100, 10],
+      [50, 10],
+      [50, 60],
+      [50, 110],
+      [50, 160],
+      [50, 210],
+      [50, 260],
+    ]);
+    expect(result.count).toBe(500);
+    expect(result.entities).toHaveLength(300);
+  });
+
+  test("halves down to a single row and fails when one row overflows alone", async () => {
+    const limits: number[] = [];
+    await expect(
+      queryEntityChunks(
+        async (chunk) => {
+          limits.push(chunk.limit);
+          throw overflow();
+        },
+        { limit: 5, offset: 0 },
+      ),
+    ).rejects.toThrow("ENOBUFS");
+    expect(limits).toEqual([5, 3, 2, 1]);
+  });
+
+  test("rethrows an error that is not an output overflow at once", async () => {
+    let calls = 0;
+    await expect(
+      queryEntityChunks(
+        async () => {
+          calls += 1;
+          throw new Error("engine down");
+        },
+        { limit: 50, offset: 0 },
+      ),
+    ).rejects.toThrow("engine down");
+    expect(calls).toBe(1);
+  });
+});
+
 describe("query-backed bounded loaders", () => {
   test("queryEntitiesViaQuery pages kb_query_entities instead of an all-entities findall", async () => {
     const { port, goals } = recordingPort(() => ({
@@ -93,7 +157,7 @@ describe("query-backed bounded loaders", () => {
       offset: 0,
     });
     expect(goals).toEqual([
-      "kb_query_entities('test', none, ['proof'], 'docs/a.md', 25, 0, Rows, Count)",
+      "kb_query_entities('test', none, ['proof'], 'docs/a.md', 100, 0, Rows, Count)",
     ]);
     expect(result).toMatchObject({ count: 1, entities: [{ id: "TEST-1" }] });
   });

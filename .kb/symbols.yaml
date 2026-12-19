@@ -61760,3 +61760,18 @@ symbols:
     relationships:
       - type: executable_for
         target: TEST-cli-migrate-folds-pending-receipts
+  - id: SYM-discovery-entities-query-entity-chunks
+    title: queryEntityChunks
+    sourceFile: packages/cli/src/public/operations/discovery-entities.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-19T15:02:12.478Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-operation-interface-parity
+      - type: covered_by
+        target: TEST-proof-entity-query-chunk-size
+      - type: implements
+        target: REQ-kibi-operation-page-sizes

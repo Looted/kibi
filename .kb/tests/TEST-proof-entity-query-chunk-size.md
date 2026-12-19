@@ -1,5 +1,5 @@
 ---
-title: An entity query shall load at most 25 entities per chunk, by an arithmetic proof
+title: An entity query shall load at most 200 entities per chunk, by an arithmetic proof
 status: passing
 tags:
   - proof
@@ -86,4 +86,4 @@ proof_receipts:
           value_type: int
           variable: entity_chunk_size
 ---
-Proves that an entity query shall load at most 25 entities per chunk, against the code Kibi reads at ingest.
+Proves that an entity query shall load at most 200 entities per chunk, against the code Kibi reads at ingest.

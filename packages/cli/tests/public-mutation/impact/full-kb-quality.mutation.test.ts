@@ -331,17 +331,17 @@ describe("paginated projection", () => {
     );
 
   test("reads pages of one entity-query chunk until the count", async () => {
-    const source = pages(many(70));
+    const source = pages(many(450));
     const results = await loadKbExtractionResults(
       port(() => undefined, { queryEntities: source.queryEntities }),
     );
     expect(results.map((result) => result.entity.id as unknown)).toEqual(
-      many(70).map((entity) => entity.id),
+      many(450).map((entity) => entity.id),
     );
     expect(source.calls).toEqual([
-      { limit: 25, offset: 0 },
-      { limit: 25, offset: 25 },
-      { limit: 25, offset: 50 },
+      { limit: 200, offset: 0 },
+      { limit: 200, offset: 200 },
+      { limit: 200, offset: 400 },
     ]);
     const empty = pages([]);
     expect(
@@ -349,7 +349,7 @@ describe("paginated projection", () => {
         port(() => undefined, { queryEntities: empty.queryEntities }),
       ),
     ).toEqual([]);
-    expect(empty.calls).toEqual([{ limit: 25, offset: 0 }]);
+    expect(empty.calls).toEqual([{ limit: 200, offset: 0 }]);
   });
 
   test("halves the page on an output overflow", async () => {
@@ -371,7 +371,7 @@ describe("paginated projection", () => {
       }),
     );
     expect(results).toHaveLength(3);
-    expect(calls).toEqual([25, 13, 7, 4]);
+    expect(calls).toEqual([200, 100, 50, 25, 13, 7, 4]);
     const always = async () => {
       calls.push(0);
       throw CAPACITY;
@@ -384,7 +384,7 @@ describe("paginated projection", () => {
         }),
       ),
     ).rejects.toBe(CAPACITY);
-    expect(calls).toHaveLength(6);
+    expect(calls).toHaveLength(9);
     const other = async () => {
       throw new Error("no engine");
     };
@@ -420,24 +420,24 @@ describe("paginated projection", () => {
       await reject([{ count: 1.5, entities: [] }]),
       await reject([{ count: -1, entities: [] }]),
       await reject([
-        { count: 40, entities: rows(25) },
-        { count: 41, entities: rows(15, 25) },
+        { count: 240, entities: rows(200) },
+        { count: 241, entities: rows(40, 200) },
       ]),
-      await reject([{ count: 40, entities: rows(26) }]),
+      await reject([{ count: 240, entities: rows(201) }]),
       await reject([{ count: 2, entities: [row("")] }]),
       await reject([{ count: 2, entities: [row("E-1", "")] }]),
       await reject([
         { count: 2, entities: [row("E-1"), row("kb:entity/E-1")] },
       ]),
       await reject([
-        { count: 40, entities: rows(25) },
-        { count: 40, entities: [row("E-0"), ...rows(14, 26)] },
+        { count: 240, entities: rows(200) },
+        { count: 240, entities: [row("E-0"), ...rows(39, 201)] },
       ]),
       await reject([{ count: 1, entities: rows(2) }]),
       await reject([{ count: 3, entities: rows(2) }]),
       await reject([
-        { count: 40, entities: rows(25) },
-        { count: 40, entities: rows(15, 25) },
+        { count: 240, entities: rows(200) },
+        { count: 240, entities: rows(40, 200) },
       ]),
     ]).toEqual([
       "Full KB paginated entity projection returned an inconsistent count",
