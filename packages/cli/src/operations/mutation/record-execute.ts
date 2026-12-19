@@ -231,20 +231,27 @@ export function authoredRequirementIds(workspaceRoot: string): Set<string> {
   const root = path.join(workspaceRoot, ".kb", "requirements");
   let files: string[];
   try {
-    files = readdirSync(root, { recursive: true, encoding: "utf8" });
+    files = readdirSync(root, { recursive: true });
   } catch {
     return ids;
   }
   for (const file of files) {
     if (!file.endsWith(".md")) continue;
     let text: string;
+    // rationale: skipping an unreadable document and reading it as empty text
+    // both declare no id, so emptying the catch block changes nothing visible.
+    // Stryker disable BlockStatement
     try {
-      text = readFileSync(path.join(root, file), "utf8");
+      text = readFileSync(path.join(root, file)).toString();
     } catch {
       continue;
     }
-    const head = /^---\r?\n([\s\S]*?)\r?\n---/.exec(text)?.[1] ?? "";
-    const id = /^id:\s*["']?([^"'\s]+)["']?\s*$/m.exec(head)?.[1];
+    // Stryker restore BlockStatement
+    const head = /^---\r?\n([\s\S]*?)\r?\n---/.exec(text);
+    const id =
+      head === null
+        ? undefined
+        : /^id:\s*["']?([^"'\s]+)["']?\s*$/m.exec(head[1] as string)?.[1];
     if (id !== undefined) ids.add(id);
   }
   return ids;
@@ -664,10 +671,7 @@ export async function closeReplaced(
   deps: Pick<RecordDeps, "upsert">,
 ): Promise<readonly unknown[]> {
   const steps: unknown[] = [];
-  const words =
-    input.saidBy !== "agent" && input.quote !== undefined
-      ? input.quote
-      : undefined;
+  const words = input.saidBy !== "agent" ? input.quote : undefined;
   for (const old of input.supersedes ?? []) {
     const close = (ref: string): UpsertInput => ({
       type: "req",
