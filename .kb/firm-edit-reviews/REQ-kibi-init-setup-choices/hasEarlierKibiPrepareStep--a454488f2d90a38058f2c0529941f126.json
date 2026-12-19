@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-init-setup-choices",
+  "sourceFile": "packages/cli/src/commands/hooks-install.ts",
+  "symbol": "hasEarlierKibiPrepareStep",
+  "verdict": "keeps",
+  "note": "Only a comment added above the string guard; the function body and the Yarn 2+ postinstall behaviour are unchanged.",
+  "statementHash": "sha256:d4cc580e65efe9b95934468257e4c7b4d6764983c656a162346840954ac8a103",
+  "codeHash": "sha256:755a84705ee2877d639f63a0a838511514266d48f98b3d085be6e90d2c1e25e1",
+  "startLine": 208,
+  "endLine": 234,
+  "codeLines": 26,
+  "recordedAt": "2026-12-19T11:21:09.989Z"
+}
