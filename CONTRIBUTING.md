@@ -86,6 +86,28 @@ bun test packages/cli/tests/consumer/upgrade-corpus.test.ts
 
 `packages/cli/tests/operations/upgrade-boundary.test.ts` and `packages/cli/tests/consumer/upgrade-properties.test.ts` search for states the corpus lacks with fast-check. Both use a fixed seed so CI stays reproducible; to look wider, set `KIBI_PROPERTY_RUNS=100 KIBI_PROPERTY_SEED=<n>`. fast-check prints the seed and the shrunk state of a failure: turn it into a fixed regression test.
 
+## Hunt corpus and the differential against the last release
+
+`test/hunt-corpus/scenarios/` holds one scenario per bug the pre-release hunts found that can be reproduced offline: a workspace built by the fixture builders, a few Kibi CLI, MCP or hook calls, and the output that matters (findings, refusals, exit codes, written files). `ci-differential` (part of `ci-required`) runs every scenario twice, once with the packages the last release published (the versions npm serves as `latest` for `@getkibi/cli`, `@getkibi/mcp` and `@getkibi/codex`, not what `master` names before the publish finishes, installed into a cache keyed by those versions) and once with this checkout's build, and compares the two normalized transcripts. Workspace paths, versions, times, durations, process ids and hashes are masked first (`scripts/differential/normalize.ts`).
+
+The job fails when:
+
+- a scenario's output differs from the last release and no pending changeset and no changelog entry newer than the published release declares it. Declare an intended difference in the body of the changeset that causes it, on a line of its own after the release entry: `<!-- differential: scenario-id, other-scenario-id -->`. `bun run version-packages` moves a changeset's text, marker included, into the changelogs, and the job reads the entries newer than the published version of each package the release lists (a package it does not list contributes none), so the marker still counts in the release pull request and until the publish finishes, and stops counting once the release is published;
+- a marker names a scenario that does not differ from the release, or does not exist (a marker must not hide anything);
+- this checkout does not show the behaviour a scenario asserts (`expect`), whether or not the release did. A scenario for a bug the last release still has sets `knownBugInRelease: true`; one whose fix is not in this tree yet sets `pendingFix` and fails as soon as the fix lands, so the flag is removed with it.
+
+Run it locally after `bun run build`:
+
+```bash
+bun scripts/differential/run.ts --list                       # the scenarios and the findings they reproduce
+bun scripts/differential/run.ts --only gates-delete-leading-decorator --out /tmp/transcripts
+bun scripts/differential/run.ts                              # everything, about three minutes
+```
+
+`--out` writes both transcripts per scenario so a failure can be diffed. `KIBI_DIFFERENTIAL_RELEASE_JSON=<file>` pins the release (offline runs) and `KIBI_DIFFERENTIAL_CACHE=<dir>` moves the install cache.
+
+**Adding a scenario.** Add `test/hunt-corpus/scenarios/<id>.scenario.ts` (the id is the file name and names the area: `gates-`, `write-`, `search-`, `upgrade-`, `hosts-`), list the finding numbers it reproduces, and assert the fixed behaviour with `expect`. Build workspaces with `packages/cli/tests/helpers/awkward-workspace.ts`, which defaults to the awkward end of each dimension a route quantifies over: an entity file whose name is not its id, Kibi installed in a member folder, absolute and backslash paths, deletion-only edits, no `LANG`/`LC_ALL`, a peer that never answers, files Git has not seen. The scenario runner also unsets the locale and isolates `HOME`, the runtime directory and Git configuration. Use the same builders in unit tests so the dimensions stay in the shared fixtures instead of in one test each. A scenario for a bug found after a release is added in the pull request that fixes it.
+
 ## Install matrix and release dry run
 
 Two CI jobs, both in `ci-required`, cover what one checkout cannot: other package managers, other places to install Kibi, and a tree with nothing built.

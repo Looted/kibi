@@ -60063,6 +60063,763 @@ symbols:
     relationships:
       - type: executable_for
         target: TEST-install-layouts-write-project-installs-kibi
+  - id: SYM-judge-judge
+    title: judge
+    sourceFile: scripts/differential/judge.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T14:58:05.495Z
+    relationships:
+      - type: covered_by
+        target: TEST-ci-differential-job-fail-pull-request
+      - type: implements
+        target: REQ-ci-differential-job-fail-pull-request
+  - id: SYM-main-run-differential
+    title: runDifferential
+    sourceFile: scripts/differential/main.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T14:58:07.780Z
+    relationships:
+      - type: covered_by
+        target: TEST-ci-differential-job-fail-pull-request
+      - type: implements
+        target: REQ-ci-differential-job-fail-pull-request
+  - id: SYM-markers-parse-markers
+    title: parseMarkers
+    sourceFile: scripts/differential/markers.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T14:58:09.916Z
+    relationships:
+      - type: covered_by
+        target: TEST-ci-differential-job-fail-pull-request
+      - type: implements
+        target: REQ-ci-differential-job-fail-pull-request
+  - id: SYM-normalize-normalize-output
+    title: normalizeOutput
+    sourceFile: scripts/differential/normalize.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T14:58:11.603Z
+    relationships:
+      - type: covered_by
+        target: TEST-ci-differential-job-fail-pull-request
+      - type: implements
+        target: REQ-differential-runner-run-each-hunt-corpus
+  - id: SYM-awkward-awkward-workspace-locale-variables
+    title: LOCALE_VARIABLES
+    status: active
+    sourceFile: packages/cli/tests/helpers/awkward-workspace.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T15:02:33.082Z
+  - id: SYM-awkward-awkward-workspace-without-locale
+    title: withoutLocale
+    status: active
+    sourceFile: packages/cli/tests/helpers/awkward-workspace.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T15:02:37.814Z
+    relationships:
+      - type: executable_for
+        target: TEST-ci-differential-job-fail-pull-request
+  - id: SYM-awkward-awkward-workspace-path-form
+    title: PathForm
+    status: active
+    sourceFile: packages/cli/tests/helpers/awkward-workspace.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T15:02:41.848Z
+  - id: SYM-awkward-awkward-workspace-path-forms
+    title: pathForms
+    status: active
+    sourceFile: packages/cli/tests/helpers/awkward-workspace.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T15:02:45.554Z
+    relationships:
+      - type: executable_for
+        target: TEST-ci-differential-job-fail-pull-request
+  - id: SYM-awkward-awkward-workspace-stem-differing-from-id
+    title: stemDifferingFromId
+    status: active
+    sourceFile: packages/cli/tests/helpers/awkward-workspace.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T15:02:53.944Z
+    relationships:
+      - type: executable_for
+        target: TEST-ci-differential-job-fail-pull-request
+  - id: SYM-awkward-awkward-workspace-awkward-options
+    title: AwkwardOptions
+    status: active
+    sourceFile: packages/cli/tests/helpers/awkward-workspace.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T15:02:57.346Z
+  - id: SYM-awkward-awkward-workspace-install-layout
+    title: InstallLayout
+    status: active
+    sourceFile: packages/cli/tests/helpers/awkward-workspace.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T15:03:01.260Z
+  - id: SYM-awkward-awkward-workspace-member-folder
+    title: MEMBER_FOLDER
+    status: active
+    sourceFile: packages/cli/tests/helpers/awkward-workspace.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T15:03:04.626Z
+  - id: SYM-awkward-awkward-workspace-awkward-repo
+    title: AwkwardRepo
+    status: active
+    sourceFile: packages/cli/tests/helpers/awkward-workspace.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T15:03:08.828Z
+  - id: SYM-awkward-awkward-workspace-create-awkward-repo
+    title: createAwkwardRepo
+    status: active
+    sourceFile: packages/cli/tests/helpers/awkward-workspace.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T15:03:12.896Z
+    relationships:
+      - type: executable_for
+        target: TEST-ci-differential-job-fail-pull-request
+  - id: SYM-awkward-awkward-workspace-requirement-fixture
+    title: RequirementFixture
+    status: active
+    sourceFile: packages/cli/tests/helpers/awkward-workspace.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T15:03:16.628Z
+  - id: SYM-awkward-awkward-workspace-write-requirement
+    title: writeRequirement
+    status: active
+    sourceFile: packages/cli/tests/helpers/awkward-workspace.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T15:03:20.976Z
+    relationships:
+      - type: executable_for
+        target: TEST-ci-differential-job-fail-pull-request
+  - id: SYM-awkward-awkward-workspace-install-kibi
+    title: installKibi
+    status: active
+    sourceFile: packages/cli/tests/helpers/awkward-workspace.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T15:03:25.875Z
+    relationships:
+      - type: executable_for
+        target: TEST-ci-differential-job-fail-pull-request
+  - id: SYM-awkward-awkward-workspace-delete-lines
+    title: deleteLines
+    status: active
+    sourceFile: packages/cli/tests/helpers/awkward-workspace.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T15:03:29.758Z
+    relationships:
+      - type: executable_for
+        target: TEST-ci-differential-job-fail-pull-request
+  - id: SYM-awkward-awkward-workspace-add-untracked
+    title: addUntracked
+    status: active
+    sourceFile: packages/cli/tests/helpers/awkward-workspace.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T15:03:34.212Z
+    relationships:
+      - type: executable_for
+        target: TEST-ci-differential-job-fail-pull-request
+  - id: SYM-awkward-awkward-workspace-write-silent-peer
+    title: writeSilentPeer
+    status: active
+    sourceFile: packages/cli/tests/helpers/awkward-workspace.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T15:03:39.675Z
+    relationships:
+      - type: executable_for
+        target: TEST-ci-differential-job-fail-pull-request
+  - id: SYM-awkward-awkward-workspace-find-processes
+    title: findProcesses
+    status: active
+    sourceFile: packages/cli/tests/helpers/awkward-workspace.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T15:03:44.944Z
+    relationships:
+      - type: executable_for
+        target: TEST-ci-differential-job-fail-pull-request
+  - id: SYM-awkward-awkward-workspace-freeze-processes
+    title: freezeProcesses
+    status: active
+    sourceFile: packages/cli/tests/helpers/awkward-workspace.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T15:03:49.956Z
+    relationships:
+      - type: executable_for
+        target: TEST-ci-differential-job-fail-pull-request
+  - id: SYM-differential-baseline-baseline-packages
+    title: BaselinePackages
+    status: active
+    sourceFile: scripts/differential/baseline.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T15:03:55.100Z
+  - id: SYM-differential-baseline-parse-release-manifest
+    title: parseReleaseManifest
+    status: active
+    sourceFile: scripts/differential/baseline.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T15:04:10.254Z
+    relationships:
+      - type: covered_by
+        target: TEST-ci-differential-job-fail-pull-request
+      - type: implements
+        target: REQ-differential-runner-compare-checkout-packages-last
+  - id: SYM-differential-baseline-manifest-sources
+    title: ManifestSources
+    status: active
+    sourceFile: scripts/differential/baseline.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T15:04:13.673Z
+  - id: SYM-differential-baseline-resolve-baseline
+    title: resolveBaseline
+    status: active
+    sourceFile: scripts/differential/baseline.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T15:04:17.889Z
+    relationships:
+      - type: covered_by
+        target: TEST-ci-differential-job-fail-pull-request
+      - type: implements
+        target: REQ-differential-runner-compare-checkout-packages-last
+  - id: SYM-differential-baseline-baseline-cache-key
+    title: baselineCacheKey
+    status: active
+    sourceFile: scripts/differential/baseline.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T15:04:22.813Z
+    relationships:
+      - type: covered_by
+        target: TEST-ci-differential-job-fail-pull-request
+      - type: implements
+        target: REQ-differential-runner-compare-checkout-packages-last
+  - id: SYM-differential-corpus-validate-scenario
+    title: validateScenario
+    status: active
+    sourceFile: scripts/differential/corpus.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T15:04:26.647Z
+    relationships:
+      - type: covered_by
+        target: TEST-ci-differential-job-fail-pull-request
+      - type: implements
+        target: REQ-differential-runner-compare-checkout-packages-last
+  - id: SYM-differential-corpus-loaded-corpus
+    title: LoadedCorpus
+    status: active
+    sourceFile: scripts/differential/corpus.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T15:04:30.291Z
+  - id: SYM-differential-corpus-load-corpus
+    title: loadCorpus
+    status: active
+    sourceFile: scripts/differential/corpus.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T15:04:34.611Z
+    relationships:
+      - type: covered_by
+        target: TEST-ci-differential-job-fail-pull-request
+      - type: implements
+        target: REQ-differential-runner-compare-checkout-packages-last
+  - id: SYM-differential-harness-default-timeout-ms
+    title: DEFAULT_TIMEOUT_MS
+    status: active
+    sourceFile: scripts/differential/harness.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T15:04:37.682Z
+  - id: SYM-differential-harness-kill-process-group
+    title: killProcessGroup
+    status: active
+    sourceFile: scripts/differential/harness.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T15:04:41.803Z
+    relationships:
+      - type: covered_by
+        target: TEST-ci-differential-job-fail-pull-request
+      - type: implements
+        target: REQ-differential-runner-run-each-hunt-corpus
+  - id: SYM-differential-harness-spawn-captured
+    title: spawnCaptured
+    status: active
+    sourceFile: scripts/differential/harness.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T15:04:47.167Z
+    relationships:
+      - type: covered_by
+        target: TEST-ci-differential-job-fail-pull-request
+      - type: implements
+        target: REQ-differential-runner-run-each-hunt-corpus
+  - id: SYM-differential-harness-spawn
+    title: Spawn
+    status: active
+    sourceFile: scripts/differential/harness.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T15:04:52.060Z
+  - id: SYM-differential-harness-scenario-environment
+    title: scenarioEnvironment
+    status: active
+    sourceFile: scripts/differential/harness.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T15:04:57.192Z
+    relationships:
+      - type: covered_by
+        target: TEST-ci-differential-job-fail-pull-request
+      - type: implements
+        target: REQ-differential-runner-run-each-hunt-corpus
+  - id: SYM-differential-harness-run-scenario-deps
+    title: RunScenarioDeps
+    status: active
+    sourceFile: scripts/differential/harness.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T15:05:00.436Z
+  - id: SYM-differential-harness-normalize-context-for
+    title: normalizeContextFor
+    status: active
+    sourceFile: scripts/differential/harness.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T15:05:04.532Z
+    relationships:
+      - type: covered_by
+        target: TEST-ci-differential-job-fail-pull-request
+      - type: implements
+        target: REQ-differential-runner-run-each-hunt-corpus
+  - id: SYM-differential-harness-run-scenario
+    title: runScenario
+    status: active
+    sourceFile: scripts/differential/harness.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T15:05:08.321Z
+    relationships:
+      - type: covered_by
+        target: TEST-ci-differential-job-fail-pull-request
+      - type: implements
+        target: REQ-differential-runner-run-each-hunt-corpus
+  - id: SYM-differential-harness-map-limit
+    title: mapLimit
+    status: active
+    sourceFile: scripts/differential/harness.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T15:05:11.887Z
+    relationships:
+      - type: covered_by
+        target: TEST-ci-differential-job-fail-pull-request
+      - type: implements
+        target: REQ-differential-runner-run-each-hunt-corpus
+  - id: SYM-differential-harness-default-tmp-root
+    title: defaultTmpRoot
+    status: active
+    sourceFile: scripts/differential/harness.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T15:05:15.294Z
+    relationships:
+      - type: covered_by
+        target: TEST-ci-differential-job-fail-pull-request
+      - type: implements
+        target: REQ-differential-runner-run-each-hunt-corpus
+  - id: SYM-differential-judge-verdict
+    title: Verdict
+    status: active
+    sourceFile: scripts/differential/judge.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T15:05:18.782Z
+  - id: SYM-differential-judge-judge-input
+    title: JudgeInput
+    status: active
+    sourceFile: scripts/differential/judge.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T15:05:22.503Z
+  - id: SYM-differential-judge-unmet-expectations
+    title: unmetExpectations
+    status: active
+    sourceFile: scripts/differential/judge.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T15:05:26.148Z
+    relationships:
+      - type: covered_by
+        target: TEST-ci-differential-job-fail-pull-request
+      - type: implements
+        target: REQ-ci-differential-job-fail-pull-request
+  - id: SYM-differential-judge-describe-difference
+    title: describeDifference
+    status: active
+    sourceFile: scripts/differential/judge.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T15:05:29.700Z
+    relationships:
+      - type: covered_by
+        target: TEST-ci-differential-job-fail-pull-request
+      - type: implements
+        target: REQ-ci-differential-job-fail-pull-request
+  - id: SYM-differential-main-main-deps
+    title: MainDeps
+    status: active
+    sourceFile: scripts/differential/main.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T15:05:33.207Z
+  - id: SYM-differential-main-parse-arguments
+    title: parseArguments
+    status: active
+    sourceFile: scripts/differential/main.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T15:05:37.042Z
+    relationships:
+      - type: covered_by
+        target: TEST-ci-differential-job-fail-pull-request
+      - type: implements
+        target: REQ-ci-differential-job-fail-pull-request
+  - id: SYM-differential-markers-declaration
+    title: Declaration
+    status: active
+    sourceFile: scripts/differential/markers.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T15:05:40.479Z
+  - id: SYM-differential-markers-marker-problem
+    title: MarkerProblem
+    status: active
+    sourceFile: scripts/differential/markers.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T15:05:43.841Z
+  - id: SYM-differential-markers-declarations
+    title: Declarations
+    status: active
+    sourceFile: scripts/differential/markers.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T15:05:47.531Z
+  - id: SYM-differential-markers-collect-declarations
+    title: collectDeclarations
+    status: active
+    sourceFile: scripts/differential/markers.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T15:05:51.623Z
+    relationships:
+      - type: covered_by
+        target: TEST-ci-differential-job-fail-pull-request
+      - type: implements
+        target: REQ-ci-differential-job-fail-pull-request
+  - id: SYM-differential-normalize-normalize-context
+    title: NormalizeContext
+    status: active
+    sourceFile: scripts/differential/normalize.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T15:05:55.369Z
+  - id: SYM-differential-sides-side-deps
+    title: SideDeps
+    status: active
+    sourceFile: scripts/differential/sides.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T15:05:59.466Z
+  - id: SYM-differential-sides-install-baseline
+    title: installBaseline
+    status: active
+    sourceFile: scripts/differential/sides.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T15:06:03.549Z
+    relationships:
+      - type: covered_by
+        target: TEST-ci-differential-job-fail-pull-request
+      - type: implements
+        target: REQ-differential-runner-compare-checkout-packages-last
+  - id: SYM-differential-sides-candidate-side
+    title: candidateSide
+    status: active
+    sourceFile: scripts/differential/sides.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T15:06:07.644Z
+    relationships:
+      - type: covered_by
+        target: TEST-ci-differential-job-fail-pull-request
+      - type: implements
+        target: REQ-differential-runner-compare-checkout-packages-last
+  - id: SYM-differential-types-side-name
+    title: SideName
+    status: active
+    sourceFile: scripts/differential/types.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T15:06:11.066Z
+  - id: SYM-differential-types-side
+    title: Side
+    status: active
+    sourceFile: scripts/differential/types.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T15:06:14.876Z
+  - id: SYM-differential-types-cli-result
+    title: CliResult
+    status: active
+    sourceFile: scripts/differential/types.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T15:06:18.462Z
+  - id: SYM-differential-types-run-options
+    title: RunOptions
+    status: active
+    sourceFile: scripts/differential/types.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T15:06:21.354Z
+  - id: SYM-differential-types-expectation
+    title: Expectation
+    status: active
+    sourceFile: scripts/differential/types.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T15:06:25.116Z
+  - id: SYM-differential-types-scenario-context
+    title: ScenarioContext
+    status: active
+    sourceFile: scripts/differential/types.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T15:06:29.845Z
+  - id: SYM-differential-types-scenario
+    title: Scenario
+    status: active
+    sourceFile: scripts/differential/types.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T15:06:34.504Z
+  - id: SYM-differential-types-scenario-result
+    title: ScenarioResult
+    status: active
+    sourceFile: scripts/differential/types.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T15:06:38.600Z
+  - id: SYM-hunt-corpus-support-project
+    title: Project
+    status: active
+    sourceFile: test/hunt-corpus/support.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T15:06:42.585Z
+  - id: SYM-hunt-corpus-support-new-project
+    title: newProject
+    status: active
+    sourceFile: test/hunt-corpus/support.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T15:06:47.547Z
+    relationships:
+      - type: executable_for
+        target: TEST-ci-differential-job-fail-pull-request
+  - id: SYM-hunt-corpus-support-outcome
+    title: outcome
+    status: active
+    sourceFile: test/hunt-corpus/support.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T15:06:50.933Z
+    relationships:
+      - type: executable_for
+        target: TEST-ci-differential-job-fail-pull-request
+  - id: SYM-hunt-corpus-support-seed-implementation
+    title: seedImplementation
+    status: active
+    sourceFile: test/hunt-corpus/support.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T15:06:55.114Z
+    relationships:
+      - type: executable_for
+        target: TEST-ci-differential-job-fail-pull-request
+  - id: SYM-hunt-corpus-support-record-firm
+    title: recordFirm
+    status: active
+    sourceFile: test/hunt-corpus/support.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T15:06:59.467Z
+    relationships:
+      - type: executable_for
+        target: TEST-ci-differential-job-fail-pull-request
+  - id: SYM-hunt-corpus-support-refund-cap
+    title: REFUND_CAP
+    status: active
+    sourceFile: test/hunt-corpus/support.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T15:07:04.334Z
+  - id: SYM-hunt-corpus-support-mcp-session
+    title: mcpSession
+    status: active
+    sourceFile: test/hunt-corpus/support.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T15:07:08.919Z
+    relationships:
+      - type: executable_for
+        target: TEST-ci-differential-job-fail-pull-request
+  - id: SYM-hunt-corpus-support-search-data
+    title: searchData
+    status: active
+    sourceFile: test/hunt-corpus/support.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T15:07:13.338Z
+    relationships:
+      - type: executable_for
+        target: TEST-ci-differential-job-fail-pull-request
+  - id: SYM-test-ci-differential-job-judge
+    title: differential judge and runner tests
+    status: active
+    sourceFile: scripts/tests/differential-judge.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T15:07:34.690Z
+    relationships:
+      - type: executable_for
+        target: TEST-ci-differential-job-fail-pull-request
+  - id: SYM-awkward-workspace-path-forms
+    title: PATH_FORMS
+    status: active
+    sourceFile: packages/cli/tests/helpers/awkward-workspace.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T15:09:03.513Z
+  - id: SYM-baseline-baseline-packages
+    title: BASELINE_PACKAGES
+    status: active
+    sourceFile: scripts/differential/baseline.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T15:09:07.652Z
+  - id: SYM-support-search-data
+    title: SearchData
+    status: active
+    sourceFile: test/hunt-corpus/support.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T15:09:11.949Z
   - id: SYM-temp-kb-project-base
     title: projectBase
     sourceFile: packages/cli/src/traceability/temp-kb.ts
@@ -60922,6 +61679,32 @@ symbols:
         target: TEST-install-layouts-write-project-installs-kibi
       - type: implements
         target: REQ-install-layouts-write-project-installs-kibi
+  - id: SYM-cli-head-lines
+    title: headLines
+    status: active
+    sourceFile: packages/cli/src/public/operations/firm-edit-review.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T19:34:32.258Z
+    relationships:
+      - type: covered_by
+        target: TEST-firm-edit-holds-needs-answer
+      - type: implements
+        target: REQ-holds-needs-answer-after-conflict
+  - id: SYM-cli-private-declaration-lines
+    title: privateDeclarationLines
+    status: active
+    sourceFile: packages/cli/src/public/operations/firm-edit-review.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T19:34:36.554Z
+    relationships:
+      - type: covered_by
+        target: TEST-firm-edit-holds-needs-answer
+      - type: implements
+        target: REQ-holds-needs-answer-after-conflict
   - id: SYM-projection-cache-projection-cache-location
     title: projectionCacheLocation
     sourceFile: packages/cli/src/traceability/projection-cache.ts
@@ -61241,3 +62024,74 @@ symbols:
     relationships:
       - type: executable_for
         target: TEST-e2e-staged-mutation
+  - id: SYM-baseline-release-history-path
+    title: RELEASE_HISTORY_PATH
+    status: active
+    sourceFile: scripts/differential/baseline.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T23:28:49.497Z
+  - id: SYM-markers-changelog
+    title: Changelog
+    status: active
+    sourceFile: scripts/differential/markers.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T23:28:53.748Z
+  - id: SYM-markers-unreleased-changelog
+    title: unreleasedChangelog
+    sourceFile: scripts/differential/markers.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T23:29:01.090Z
+    relationships:
+      - type: covered_by
+        target: TEST-ci-differential-changelog-declarations
+      - type: covered_by
+        target: TEST-ci-differential-job-fail-pull-request
+      - type: implements
+        target: REQ-ci-differential-changelog-declarations
+  - id: SYM-markers-collect-changelog-declarations
+    title: collectChangelogDeclarations
+    sourceFile: scripts/differential/markers.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T23:29:08.838Z
+    relationships:
+      - type: covered_by
+        target: TEST-ci-differential-changelog-declarations
+      - type: covered_by
+        target: TEST-ci-differential-job-fail-pull-request
+      - type: implements
+        target: REQ-ci-differential-changelog-declarations
+  - id: SYM-test-ci-differential-changelog-markers
+    title: differential marker tests
+    status: active
+    sourceFile: scripts/tests/differential-markers.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-19T00:15:07.397Z
+    relationships:
+      - type: executable_for
+        target: TEST-ci-differential-changelog-declarations
+  - id: SYM-markers-is-newer-version
+    title: isNewerVersion
+    sourceFile: scripts/differential/markers.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-19T00:19:04.700Z
+    relationships:
+      - type: covered_by
+        target: TEST-ci-differential-changelog-declarations
+      - type: implements
+        target: REQ-ci-differential-changelog-declarations

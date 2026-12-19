@@ -426,3 +426,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-1bfe615f49be
+  - type: implements
+    from: SYM-markers-is-newer-version
+    to: REQ-ci-differential-changelog-declarations
+    created_at: 2026-12-19T00:19:07.041Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-70fe45e4236f
+  - type: covered_by
+    from: SYM-markers-is-newer-version
+    to: TEST-ci-differential-changelog-declarations
+    created_at: 2026-12-19T00:19:07.115Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-6be516bc251c

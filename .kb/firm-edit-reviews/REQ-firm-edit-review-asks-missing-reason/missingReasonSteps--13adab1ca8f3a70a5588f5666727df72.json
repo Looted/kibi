@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "requirementId": "REQ-firm-edit-review-asks-missing-reason",
+  "sourceFile": "packages/cli/src/public/operations/firm-edit-review.ts",
+  "symbol": "missingReasonSteps",
+  "verdict": "keeps",
+  "note": "Only Stryker disable and rationale comments were added above the reason lookup; the filter and the ask it builds are unchanged.",
+  "statementHash": "sha256:e8329925f20f56e28be55397d057dd0606a9359b7857cf749b87f2a0fc47ab3c",
+  "codeHash": "sha256:2f0a37dba46d1c6e55de663c53eabaa62ad71001a628572bff5ad622720497fd",
+  "startLine": 1047,
+  "endLine": 1084,
+  "codeLines": 36,
+  "recordedAt": "2026-12-18T19:36:03.154Z"
+}

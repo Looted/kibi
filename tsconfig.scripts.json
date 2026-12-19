@@ -12,6 +12,9 @@
   },
   "include": [
     "scripts/*.ts",
+    "scripts/differential/*.ts",
+    "scripts/tests/differential-*.test.ts",
+    "test/hunt-corpus/**/*.ts",
     "docs-site/*.ts",
     "scripts/skillopt-eval/**/*.ts",
     "types/js-yaml.d.ts"
