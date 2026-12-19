@@ -1255,6 +1255,7 @@ async function planSiblingReviews(
           symbolsOf: deps.symbolsOf,
           readStaged: deps.readStaged,
           knowledge: deps.siblingKnowledge ?? readReviewKnowledge,
+          baseKnowledge: deps.headKnowledge,
         },
         recordedAt,
         staged,

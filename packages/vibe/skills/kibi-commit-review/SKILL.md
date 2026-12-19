@@ -162,7 +162,8 @@ siblings without reading each. A verdict goes stale when the sibling's
 statement or the symbol's code changes, and the gate asks again on a later
 commit that edits the code or the statement. When the symbol moved or was
 renamed, record the verdicts again at its new file and name; recording removes
-the old files of that symbol only (the route names them), so stage
+the old files of that symbol only, found by its symbol id, so a symbol with
+the same name elsewhere keeps its files (the route names them), so stage
 `.kb/sibling-reviews` as a whole.
 
 ## Merge commits and migrations

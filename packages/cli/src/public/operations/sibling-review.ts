@@ -2,7 +2,6 @@ import { execFileSync } from "node:child_process";
 import {
   mkdirSync,
   readFileSync,
-  readdirSync,
   renameSync,
   rmSync,
   writeFileSync,
@@ -86,6 +85,8 @@ export type SiblingReviewDeps = {
    * when `staged`, else the working tree's. Throws when it cannot be read.
    */
   knowledge: (workspaceRoot: string, staged: boolean) => ExtractionResult[];
+  /** The authored knowledge the change starts from (HEAD); empty without one. */
+  baseKnowledge: (workspaceRoot: string) => readonly ExtractionResult[];
 };
 
 function readIndexKnowledge(workspaceRoot: string): ExtractionResult[] {
@@ -131,53 +132,51 @@ export type PlannedSiblingReview = {
   path: string;
   review: SiblingReview & { deletedVerdictFiles?: string[] };
   /**
-   * Verdict files of the same requirement for a symbol the knowledge no
-   * longer has where the verdict says (it moved or was renamed): this verdict
-   * replaces them.
+   * The verdict file of the same requirement under the name and file the
+   * recorded symbol had before it moved or was renamed (found by its id):
+   * this verdict replaces it.
    */
   orphans: string[];
 };
 
 /**
- * The verdict files of one requirement that the symbol being recorded left
- * behind: same symbol name, a place no symbol record has any more (it moved).
- * Another symbol's verdicts are never touched, so the gate still asks about
- * them.
+ * The verdict file of one requirement that the symbol being recorded left
+ * behind: the symbol is found by its id in the knowledge the change starts
+ * from, as the commit gate finds it, and the file is the one filed under the
+ * name and file it had there when it has since moved or been renamed. Another
+ * symbol's verdicts are never touched, even one with the same name, so the
+ * gate still asks about them.
  */
 function orphanedVerdicts(
   workspaceRoot: string,
   requirementId: string,
   knowledge: readonly ExtractionResult[],
+  base: readonly ExtractionResult[],
+  symbolId: string,
   keep: string,
-  symbol: string,
 ): string[] {
-  let names: string[] = [];
-  try {
-    names = readdirSync(
-      path.join(workspaceRoot, SIBLING_REVIEWS_DIR, requirementId),
-    );
-  } catch {
-    // A requirement without verdicts has no directory.
-  }
-  return names
-    .map((name) => `${SIBLING_REVIEWS_DIR}/${requirementId}/${name}`)
-    .filter((file) => {
-      const review = parseSiblingReview(
-        readText(path.join(workspaceRoot, file)),
-      );
-      return (
-        file !== keep &&
-        review !== undefined &&
-        review.symbol === symbol &&
-        !knowledge.some(
-          (result) =>
-            result.entity.type === "symbol" &&
-            !isRetiredStatus(result.entity.status as string | undefined) &&
-            result.entity.title === review.symbol &&
-            (result.sourceFile ?? result.entity.source) === review.sourceFile,
-        )
-      );
-    });
+  const previous = base.find(
+    (result) =>
+      result.entity.type === "symbol" && result.entity.id === symbolId,
+  );
+  if (previous === undefined) return [];
+  const file = siblingReviewPath(
+    requirementId,
+    previous.sourceFile ?? previous.entity.source,
+    previous.entity.title,
+  );
+  if (file === undefined || file === keep) return [];
+  const review = parseSiblingReview(readText(path.join(workspaceRoot, file)));
+  // A symbol now at the old place owns the file there.
+  const occupied = knowledge.some(
+    (result) =>
+      result.entity.type === "symbol" &&
+      !isRetiredStatus(result.entity.status as string | undefined) &&
+      result.entity.title === previous.entity.title &&
+      (result.sourceFile ?? result.entity.source) ===
+        (previous.sourceFile ?? previous.entity.source),
+  );
+  return review === undefined || occupied ? [] : [file];
 }
 
 function readText(absolute: string): string | undefined {
@@ -318,8 +317,9 @@ export async function planSiblingReview(
     workspaceRoot,
     requirementId,
     knowledge,
+    deps.baseKnowledge(workspaceRoot),
+    record.entity.id,
     reviewPath,
-    name,
   );
   return {
     path: reviewPath,

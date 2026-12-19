@@ -496,6 +496,104 @@ describe("sibling rules of new code through the real CLI", () => {
     ).toEqual(["bulkWrite:moved", "bulkWrite:moved"]);
   }, 300_000);
 
+  const NOT_FIRM =
+    "The bulk route writes only draft records, never a firm record.";
+  const reviewFiles = (workspace: ConsumerWorkspace) =>
+    workspace
+      .git("ls-files", ".kb/sibling-reviews")
+      .split("\n")
+      .filter(Boolean);
+  const bulkEntry = (id: string, title: string, file: string) =>
+    [
+      `  - id: ${id}`,
+      `    title: ${title}`,
+      `    sourceFile: ${file}`,
+      "    relationships:",
+      "      - type: implements",
+      "        target: REQ-bulk-write",
+      "      - type: covered_by",
+      "        target: TEST-bulk-write",
+      "",
+    ].join("\n");
+  const fn = (name: string) =>
+    `export function ${name}(records: string[]): number {\n  return records.length;\n}\n`;
+  const pair = (file: string, symbol: string): Json[] => [
+    { ...holds(), sourceFile: file, symbol },
+    { ...notApplicable(NOT_FIRM), sourceFile: file, symbol },
+  ];
+
+  test("recording a renamed symbol removes the files filed under its old name", () => {
+    const workspace = baseWorkspace();
+    reviewedAndCommitted(workspace);
+    const before = reviewFiles(workspace);
+    expect(before.every((file) => file.includes("bulkWrite"))).toBe(true);
+
+    workspace.write("src/bulk.ts", fn("bulkWriteAll"));
+    workspace.write(
+      ".kb/symbols.yaml",
+      manifest(false) +
+        bulkEntry("SYM-bulk-write", "bulkWriteAll", "src/bulk.ts"),
+    );
+    workspace.git("add", "-A");
+    const recorded = verdicts(workspace, pair("src/bulk.ts", "bulkWriteAll"));
+    expect(recorded.status).toBe("success");
+    expect(JSON.stringify(recorded)).toContain("deletedVerdictFiles");
+    workspace.git("add", "-A");
+    const after = reviewFiles(workspace);
+    expect(after).toHaveLength(2);
+    expect(after.every((file) => file.includes("bulkWriteAll"))).toBe(true);
+    expect(siblingFindings(workspace)).toEqual([]);
+  }, 300_000);
+
+  test("recording one of two same-named symbols that both moved leaves the other's files", () => {
+    const workspace = baseWorkspace();
+    workspace.write("src/a.ts", fn("bulkWrite"));
+    workspace.write("src/b.ts", fn("bulkWrite"));
+    workspace.write(
+      ".kb/requirements/REQ-bulk-write.md",
+      requirement(workspace, "REQ-bulk-write", BULK),
+    );
+    workspace.write(
+      ".kb/symbols.yaml",
+      manifest(false) +
+        bulkEntry("SYM-bulk-write-a", "bulkWrite", "src/a.ts") +
+        bulkEntry("SYM-bulk-write-b", "bulkWrite", "src/b.ts"),
+    );
+    workspace.git("add", "-A");
+    expect(
+      verdicts(workspace, [
+        ...pair("src/a.ts", "bulkWrite"),
+        ...pair("src/b.ts", "bulkWrite"),
+      ]).status,
+    ).toBe("success");
+    workspace.git("add", "-A");
+    workspace.git("commit", "-q", "-m", "two bulk routes");
+
+    workspace.git("mv", "src/a.ts", "src/a2.ts");
+    workspace.git("mv", "src/b.ts", "src/b2.ts");
+    workspace.write(
+      ".kb/symbols.yaml",
+      manifest(false) +
+        bulkEntry("SYM-bulk-write-a", "bulkWrite", "src/a2.ts") +
+        bulkEntry("SYM-bulk-write-b", "bulkWrite", "src/b2.ts"),
+    );
+    workspace.git("add", "-A");
+    const recorded = verdicts(workspace, pair("src/a2.ts", "bulkWrite"));
+    expect(recorded.status).toBe("success");
+    workspace.git("add", "-A");
+    const files = reviewFiles(workspace);
+    // Two new files for a2, the old two for b stay, a's old two are gone.
+    expect(files).toHaveLength(4);
+    const asked = siblingFindings(workspace).flatMap((finding) =>
+      (finding.evidence as { siblings: Json[] }).siblings.map(
+        (entry) =>
+          `${(finding.evidence as { symbol: string }).symbol}:${entry.state}`,
+      ),
+    );
+    // Only the symbol that was not recorded is still asked about.
+    expect(asked).toEqual(["bulkWrite:moved", "bulkWrite:moved"]);
+  }, 300_000);
+
   test("a merge that combines a restated sibling with a verdict recorded for the old statement asks again", () => {
     const workspace = baseWorkspace();
     const main = workspace.git("branch", "--show-current").trim();

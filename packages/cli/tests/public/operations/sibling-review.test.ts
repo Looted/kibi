@@ -386,9 +386,7 @@ describe("sibling-rule verdicts", () => {
     staged.clear();
   });
 
-  test("replaces the verdicts a symbol left behind when it moved or was renamed", async () => {
-    const root = workspace();
-    known = knowledge();
+  describe("verdicts a symbol left behind", () => {
     const verdict = (file: string, symbol: string) => ({
       version: 1,
       requirementId: "REQ-evidence",
@@ -400,41 +398,121 @@ describe("sibling-rule verdicts", () => {
       codeHash: "sha256:y",
       recordedAt: "t",
     });
-    const put = (file: string, symbol: string) => {
+    const put = (root: string, file: string, symbol: string) => {
       const target = siblingReviewPath("REQ-evidence", file, symbol) as string;
       write(root, target, JSON.stringify(verdict(file, symbol)));
       return target;
     };
-    const old = put("src/old/bulk.ts", "bulk");
-    const kept = put("src/one.ts", "one");
-    const another = put("src/gone/other.ts", "other");
-    write(root, `${path.dirname(old)}/notes.json`, "not a verdict");
-    const preview = await executeReviewFirmEdit(
-      { reviews: [holds()], dryRun: true },
-      context(root),
-      deps,
-    );
-    expect(preview.structuredContent).toMatchObject({
-      receipts: [{ deletedVerdictFiles: [old] }],
+    const base = (
+      id: string,
+      title: string,
+      file: string,
+    ): ExtractionResult => ({
+      entity: { ...entity(id, "symbol"), title },
+      sourceFile: file,
+      relationships: [],
     });
-    expect(existsSync(path.join(root, old))).toBe(true);
-    const result = await executeReviewFirmEdit(
-      { reviews: [holds()] },
-      context(root),
-      deps,
-    );
-    expect(existsSync(path.join(root, old))).toBe(false);
-    // The deletion is reported in the receipt, never silent.
-    expect(result.structuredContent).toMatchObject({
-      receipts: [{ deletedVerdictFiles: [old] }],
+    const withBase = (...results: ExtractionResult[]): ReviewFirmEditDeps => ({
+      ...deps,
+      headKnowledge: () => results,
     });
-    // A verdict of another symbol with no record is not this call's to delete.
-    expect(existsSync(path.join(root, another))).toBe(true);
-    expect(existsSync(path.join(root, kept))).toBe(true);
-    expect(existsSync(path.join(root, path.dirname(old), "notes.json"))).toBe(
-      true,
-    );
-    expect(existsSync(path.join(root, reviewPath()))).toBe(true);
+    const record = (d: ReviewFirmEditDeps, root: string, dryRun = false) =>
+      executeReviewFirmEdit({ reviews: [holds()], dryRun }, context(root), d);
+
+    test("replaces the verdicts of a symbol that moved, found by its id", async () => {
+      const root = workspace();
+      known = knowledge();
+      const old = put(root, "src/old/bulk.ts", "bulk");
+      const kept = put(root, "src/one.ts", "one");
+      const another = put(root, "src/gone/other.ts", "other");
+      write(root, `${path.dirname(old)}/notes.json`, "not a verdict");
+      const d = withBase(base("SYM-bulk", "bulk", "src/old/bulk.ts"));
+      const preview = await record(d, root, true);
+      expect(preview.structuredContent).toMatchObject({
+        receipts: [{ deletedVerdictFiles: [old] }],
+      });
+      expect(existsSync(path.join(root, old))).toBe(true);
+      const result = await record(d, root);
+      expect(existsSync(path.join(root, old))).toBe(false);
+      // The deletion is reported in the receipt, never silent.
+      expect(result.structuredContent).toMatchObject({
+        receipts: [{ deletedVerdictFiles: [old] }],
+      });
+      expect(existsSync(path.join(root, another))).toBe(true);
+      expect(existsSync(path.join(root, kept))).toBe(true);
+      expect(existsSync(path.join(root, path.dirname(old), "notes.json"))).toBe(
+        true,
+      );
+      expect(existsSync(path.join(root, reviewPath()))).toBe(true);
+    });
+
+    test("replaces the verdicts of a symbol renamed in place", async () => {
+      const root = workspace();
+      known = knowledge();
+      const old = put(root, "src/bulk.ts", "bulkWrite");
+      const result = await record(
+        withBase(base("SYM-bulk", "bulkWrite", "src/bulk.ts")),
+        root,
+      );
+      expect(existsSync(path.join(root, old))).toBe(false);
+      expect(result.structuredContent).toMatchObject({
+        receipts: [{ deletedVerdictFiles: [old] }],
+      });
+    });
+
+    test("leaves the verdicts of another symbol with the same name", async () => {
+      const root = workspace();
+      known = knowledge();
+      const mine = put(root, "src/old/bulk.ts", "bulk");
+      const theirs = put(root, "src/other/bulk.ts", "bulk");
+      await record(
+        withBase(
+          base("SYM-bulk", "bulk", "src/old/bulk.ts"),
+          base("SYM-other-bulk", "bulk", "src/other/bulk.ts"),
+        ),
+        root,
+      );
+      expect(existsSync(path.join(root, mine))).toBe(false);
+      expect(existsSync(path.join(root, theirs))).toBe(true);
+    });
+
+    test("deletes nothing for a symbol that did not move, is new, or whose old place another symbol holds", async () => {
+      const root = workspace();
+      known = knowledge();
+      const here = put(root, "src/bulk.ts", "bulk");
+      const result = await record(
+        withBase(base("SYM-bulk", "bulk", "src/bulk.ts")),
+        root,
+      );
+      expect(result.structuredContent).not.toHaveProperty(
+        "receipts.0.deletedVerdictFiles",
+      );
+      expect(existsSync(path.join(root, here))).toBe(true);
+      const old = put(root, "src/old/bulk.ts", "bulk");
+      await record(withBase(), root);
+      expect(existsSync(path.join(root, old))).toBe(true);
+      // The old place is now another symbol's.
+      known = [
+        ...knowledge(),
+        {
+          entity: { ...entity("SYM-new", "symbol"), title: "bulk" },
+          sourceFile: "src/old/bulk.ts",
+          relationships: [],
+        },
+      ];
+      await record(withBase(base("SYM-bulk", "bulk", "src/old/bulk.ts")), root);
+      expect(existsSync(path.join(root, old))).toBe(true);
+      // No verdict file at the old place: nothing to delete.
+      rmSync(path.join(root, old));
+      known = knowledge();
+      const none = await record(
+        withBase(base("SYM-bulk", "bulk", "src/old/bulk.ts")),
+        root,
+      );
+      expect(JSON.stringify(none.structuredContent)).not.toContain(
+        "deletedVerdictFiles",
+      );
+    });
   });
 
   test("names every refused entry at once and writes none", async () => {
