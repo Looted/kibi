@@ -40,6 +40,7 @@ import {
 import { siblingReviewListing } from "./sibling-rules-range.js";
 import {
   createSiblingRuleDiagnostics,
+  renamedFilesOf,
   siblingCodeReader,
 } from "./sibling-rules.js";
 import { normalizeSourceFile } from "./source-changes.js";
@@ -249,6 +250,7 @@ export async function analyzeChangedFileImpact(
                       : [file.path, file.oldPath],
                   ),
                 ),
+                renames: renamedFilesOf(snapshot.inventory),
                 codeHash: siblingCodeReader({
                   readFile: (file) => readTree(snapshot.headTree, file),
                   declarationsOf: (file, content) =>

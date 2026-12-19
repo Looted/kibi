@@ -4,11 +4,11 @@
   "sourceFile": "packages/cli/src/public/impact/analyzer.ts",
   "symbol": "analyzeChangedFileImpact",
   "verdict": "keeps",
-  "note": "The impact check still lists the linked entities of each changed symbol and gives each blocking diagnostic a suggestion; the merged edits only hand the sibling-rule gate its verdict listing (base tree and merge paths) and change how the staged inventory and receipts are passed to the firm-edit gate.",
+  "note": "It only passes the renamed files to the sibling-rule diagnostics; the entities listed and the suggestions of each blocking diagnostic are unchanged.",
   "statementHash": "sha256:1e680d241efda0bec58c3490da18cdbd11aa54f2335203bc483cd6159d75741a",
-  "codeHash": "sha256:779ab1482954907e840840162fe8da1ede874e97dde99f36761d32e9c7204ed4",
-  "startLine": 59,
-  "endLine": 432,
-  "codeLines": 346,
-  "recordedAt": "2026-12-19T15:48:23.767Z"
+  "codeHash": "sha256:2f73eff48b7c8077cbb641130b1791f950e16d61561be0e7c220e85912da87d2",
+  "startLine": 60,
+  "endLine": 434,
+  "codeLines": 347,
+  "recordedAt": "2026-12-19T20:01:28.617Z"
 }

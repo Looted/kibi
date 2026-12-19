@@ -4,11 +4,11 @@
   "sourceFile": "packages/cli/src/public/impact/sibling-rules.ts",
   "symbol": "createSiblingRuleDiagnostics",
   "verdict": "keeps",
-  "note": "It only stops passing the changed paths to the link finder; every new link still lists its siblings and blocks until each has a verdict.",
+  "note": "A symbol re-created under a new id is judged as the code it replaces; any link that is not such a rename still lists its siblings and blocks until each has a verdict.",
   "statementHash": "sha256:51fb5a8df8280c6423bbf6a1978a2e300ac7913446f50e5198c62226df8f3c0b",
-  "codeHash": "sha256:d3bfb289b01cd78a5a0da8928c2e4176cf92b747c053954ccc9f1342fa49f153",
-  "startLine": 507,
-  "endLine": 756,
-  "codeLines": 240,
-  "recordedAt": "2026-12-19T18:34:39.042Z"
+  "codeHash": "sha256:143d73b4081413fd2a5f10e3ae4d1d70aaecd2808a3c69f0a009dd1c5f76c7a5",
+  "startLine": 645,
+  "endLine": 896,
+  "codeLines": 241,
+  "recordedAt": "2026-12-19T20:01:28.617Z"
 }

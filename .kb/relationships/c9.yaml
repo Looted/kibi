@@ -545,3 +545,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-ea7bb2c2195c
+  - type: implements
+    from: SYM-sibling-rules-renamed-files-of
+    to: REQ-kibi-commit-gate-sibling-rules
+    created_at: 2026-12-19T20:03:23.074Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-70a9f5a79ebe
+  - type: covered_by
+    from: SYM-sibling-rules-renamed-files-of
+    to: TEST-kibi-commit-gate-sibling-rules
+    created_at: 2026-12-19T20:03:23.091Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-71c29ba22c6e

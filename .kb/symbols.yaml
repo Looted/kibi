@@ -62213,3 +62213,50 @@ symbols:
     relationships:
       - type: executable_for
         target: TEST-cli-migrate-folds-pending-receipts
+  - id: SYM-sibling-rules-renamed-files-of
+    title: renamedFilesOf
+    sourceFile: packages/cli/src/public/impact/sibling-rules.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-19T20:03:22.241Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-commit-gate-sibling-rules
+      - type: implements
+        target: REQ-kibi-commit-gate-sibling-rules
+  - id: SYM-sibling-rules-renamed-symbols
+    title: renamedSymbols
+    sourceFile: packages/cli/src/public/impact/sibling-rules.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-19T20:03:27.423Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-commit-gate-sibling-rules
+      - type: implements
+        target: REQ-kibi-commit-gate-sibling-rules
+  - id: SYM-sibling-rules-previous-symbol-record
+    title: previousSymbolRecord
+    sourceFile: packages/cli/src/public/impact/sibling-rules.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-19T20:03:32.720Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-commit-gate-sibling-rules
+      - type: implements
+        target: REQ-kibi-commit-gate-sibling-rules
+  - id: SYM-sibling-rules-renamed-symbol
+    title: RenamedSymbol
+    status: active
+    sourceFile: packages/cli/src/public/impact/sibling-rules.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-19T20:06:44.780Z

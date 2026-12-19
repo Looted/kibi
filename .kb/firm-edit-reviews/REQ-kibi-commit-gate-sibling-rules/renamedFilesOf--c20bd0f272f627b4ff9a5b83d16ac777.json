@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-commit-gate-sibling-rules",
+  "sourceFile": "packages/cli/src/public/impact/sibling-rules.ts",
+  "symbol": "renamedFilesOf",
+  "verdict": "keeps",
+  "note": "It only maps renamed files to their old paths, so a re-created symbol can be paired with the one it replaces; no link is hidden.",
+  "statementHash": "sha256:51fb5a8df8280c6423bbf6a1978a2e300ac7913446f50e5198c62226df8f3c0b",
+  "codeHash": "sha256:9d65bdf6f9b34b3ff0c6cfe7163f088a07b79f264232c37f4ecd4adbb23da53f",
+  "startLine": 190,
+  "endLine": 199,
+  "recordedAt": "2026-12-19T20:04:20.284Z"
+}

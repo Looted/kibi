@@ -28,6 +28,7 @@ import {
   type SiblingReview,
   type SiblingVerdict,
   parseSiblingReview,
+  previousSymbolRecord,
   serializeSiblingReview,
   siblingCodeHash,
   siblingIndex,
@@ -155,10 +156,9 @@ function orphanedVerdicts(
   symbolId: string,
   keep: string,
 ): string[] {
-  const previous = base.find(
-    (result) =>
-      result.entity.type === "symbol" && result.entity.id === symbolId,
-  );
+  // A symbol re-created under a new id (a rename recorded with a fresh
+  // record) left its verdicts under its predecessor's name.
+  const previous = previousSymbolRecord(base, knowledge, symbolId);
   if (previous === undefined) return [];
   const file = siblingReviewPath(
     requirementId,

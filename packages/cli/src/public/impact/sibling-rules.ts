@@ -187,16 +187,158 @@ function notCurrentRequirements(
   return gone;
 }
 
+/** The files a change renames, by their new path. */
+export function renamedFilesOf(
+  inventory: readonly { path: string; oldPath?: string }[],
+): ReadonlyMap<string, string> {
+  return new Map(
+    inventory.flatMap((file) =>
+      file.oldPath === undefined ? [] : [[file.path, file.oldPath] as const],
+    ),
+  );
+}
+
+/** Whether the change makes a requirement current again. */
+function revivedRequirements(
+  base: readonly ExtractionResult[],
+  head: readonly ExtractionResult[],
+): (requirementId: string) => boolean {
+  const goneInBase = notCurrentRequirements(base);
+  const goneInHead = notCurrentRequirements(head);
+  const inHead = new Set(
+    head
+      .filter((result) => result.entity.type === "req")
+      .map((result) => result.entity.id),
+  );
+  return (requirementId) =>
+    goneInBase.has(requirementId) &&
+    inHead.has(requirementId) &&
+    !goneInHead.has(requirementId);
+}
+
+/** A symbol the change re-created under a new id: the one it replaces. */
+export type RenamedSymbol = {
+  previousId: string;
+  /** The requirements the pairing is for: their links are not new. */
+  requirements: ReadonlySet<string>;
+};
+
+/**
+ * The symbols a change re-creates under a new id (a rename recorded with a
+ * fresh record, as `kb_upsert implementedBy` does), paired with the symbol
+ * they replace. A removed base symbol and an added head symbol are a pair
+ * only when they are the only ones to share a source file (or, under a git
+ * rename, its old path) and a requirement; any other case is judged as new.
+ */
+export function renamedSymbols(
+  base: readonly ExtractionResult[],
+  head: readonly ExtractionResult[],
+  renames: ReadonlyMap<string, string> = new Map(),
+): ReadonlyMap<string, RenamedSymbol> {
+  const symbolIds = (results: readonly ExtractionResult[]) =>
+    new Set(
+      results
+        .filter((result) => result.entity.type === "symbol")
+        .map((result) => result.entity.id),
+    );
+  const baseIds = symbolIds(base);
+  const headIds = symbolIds(head);
+  const revived = revivedRequirements(base, head);
+  const key = (requirementId: string, file: string) =>
+    `${requirementId}\u0000${file}`;
+  const removed = new Map<string, string[]>();
+  for (const result of base)
+    if (
+      result.entity.type === "symbol" &&
+      !headIds.has(result.entity.id) &&
+      !isRetiredStatus(result.entity.status as string | undefined)
+    )
+      for (const requirementId of implementedBy(result))
+        removed.set(key(requirementId, sourceFileOf(result)), [
+          ...(removed.get(key(requirementId, sourceFileOf(result))) ?? []),
+          result.entity.id,
+        ]);
+  const added = new Map<string, string[]>();
+  for (const result of head)
+    if (
+      result.entity.type === "symbol" &&
+      !baseIds.has(result.entity.id) &&
+      !isRetiredStatus(result.entity.status as string | undefined)
+    ) {
+      const file = sourceFileOf(result);
+      for (const requirementId of implementedBy(result)) {
+        const at = key(requirementId, renames.get(file) ?? file);
+        added.set(at, [...(added.get(at) ?? []), result.entity.id]);
+      }
+    }
+  const pairs = new Map<string, Map<string, Set<string>>>();
+  for (const [at, [symbolId, ...others]] of added) {
+    const [previousId, ...more] = removed.get(at) ?? [];
+    const requirementId = at.split("\u0000")[0] as string;
+    if (
+      previousId === undefined ||
+      more.length > 0 ||
+      others.length > 0 ||
+      revived(requirementId)
+    )
+      continue;
+    const olds = pairs.get(symbolId as string) ?? new Map();
+    olds.set(
+      previousId,
+      (olds.get(previousId) ?? new Set()).add(requirementId),
+    );
+    pairs.set(symbolId as string, olds);
+  }
+  // A symbol is paired with one old symbol, and an old symbol with one.
+  const claimed = new Map<string, number>();
+  for (const olds of pairs.values())
+    for (const previousId of olds.keys())
+      claimed.set(previousId, (claimed.get(previousId) ?? 0) + 1);
+  const result = new Map<string, RenamedSymbol>();
+  for (const [symbolId, olds] of pairs) {
+    const [only, ...rest] = [...olds];
+    if (rest.length > 0 || claimed.get((only as [string, unknown])[0]) !== 1)
+      continue;
+    result.set(symbolId, {
+      previousId: (only as [string, Set<string>])[0],
+      requirements: (only as [string, Set<string>])[1],
+    });
+  }
+  return result;
+}
+
+/**
+ * The record of a symbol before the change: the one with its id, else the
+ * one it replaces under a new id.
+ */
+export function previousSymbolRecord(
+  base: readonly ExtractionResult[],
+  head: readonly ExtractionResult[],
+  symbolId: string,
+  renames?: ReadonlyMap<string, string>,
+): ExtractionResult | undefined {
+  const previousId =
+    renamedSymbols(base, head, renames).get(symbolId)?.previousId ?? symbolId;
+  return base.find(
+    (result) =>
+      result.entity.type === "symbol" &&
+      (result.entity.id === symbolId || result.entity.id === previousId),
+  );
+}
+
 /**
  * The (symbol, requirement) links `head` has that `base` does not, whether
  * or not the change edits the symbol's file (a relink in the manifest alone
  * is new): a link the base already had is not new. A symbol keeps its id
- * when it is renamed or its file moves, so neither makes it new. A link to a requirement that is not current in the
+ * when it is renamed or its file moves, so neither makes it new; one
+ * re-created under a new id is paired with the symbol it replaces
+ * (`renamedSymbols`), and its links are not new either. A link to a requirement that is not current in the
  * base and is current in `head` (the change revives it) is new too.
  */
 export function newImplementsLinks(
   base: readonly ExtractionResult[],
   head: readonly ExtractionResult[],
+  renames?: ReadonlyMap<string, string>,
 ): NewSymbolLink[] {
   const retired = (result: ExtractionResult) =>
     isRetiredStatus(result.entity.status as string | undefined);
@@ -207,17 +349,8 @@ export function newImplementsLinks(
   );
   // A retired symbol's links are not known code: when the change revives it
   // (drops the status), its links are new, as they are for a new symbol.
-  const goneInBase = notCurrentRequirements(base);
-  const goneInHead = notCurrentRequirements(head);
-  const requirementsInHead = new Set(
-    head
-      .filter((result) => result.entity.type === "req")
-      .map((result) => result.entity.id),
-  );
-  const revived = (requirementId: string) =>
-    goneInBase.has(requirementId) &&
-    requirementsInHead.has(requirementId) &&
-    !goneInHead.has(requirementId);
+  const revived = revivedRequirements(base, head);
+  const renamed = renamedSymbols(base, head, renames);
   const before = new Map(
     base
       .filter(
@@ -233,9 +366,12 @@ export function newImplementsLinks(
   return head.flatMap((result) => {
     if (result.entity.type !== "symbol") return [];
     const known = before.get(result.entity.id);
+    // A symbol re-created under a new id keeps the links of the one it replaces.
+    const replaced = renamed.get(result.entity.id)?.requirements;
     const sourceFile = sourceFileOf(result);
     return implementedBy(result)
       .filter((requirementId) => known?.has(requirementId) !== true)
+      .filter((requirementId) => replaced?.has(requirementId) !== true)
       .map((requirementId) => ({
         symbolId: result.entity.id,
         sourceFile,
@@ -451,6 +587,8 @@ export type SiblingRuleGateOptions = {
   readBaseKnowledge: () => readonly ExtractionResult[];
   /** Paths the change adds, edits or removes. */
   changedPaths: ReadonlySet<string>;
+  /** The files the change renames, by new path (see `renamedFilesOf`). */
+  renames?: ReadonlyMap<string, string>;
   /**
    * The symbol's code hash in the change (see `siblingCodeHash`). Without it
    * a verdict is judged on the requirement and the test only: a range of
@@ -523,7 +661,7 @@ export async function createSiblingRuleDiagnostics(
     links: NewSymbolLink[];
   };
   const entries = new Map<string, Entry>();
-  for (const link of newImplementsLinks(base, head)) {
+  for (const link of newImplementsLinks(base, head, options.renames)) {
     const entry = entries.get(link.symbolId) ?? {
       mode: "new" as Mode,
       sourceFile: link.sourceFile,
@@ -564,6 +702,8 @@ export async function createSiblingRuleDiagnostics(
         { sourceFile: sourceFileOf(result), symbol: result.entity.title },
       ]),
   );
+  // A symbol re-created under a new id is found where its predecessor was.
+  const renamed = renamedSymbols(base, head, options.renames);
   const index = siblingIndex(head);
   // A verdict on a requirement whose statement the change edits, or a
   // verdict the change adds against an older statement, is asked again.
@@ -636,7 +776,7 @@ export async function createSiblingRuleDiagnostics(
       sourceFile: entry.sourceFile,
       symbol: entry.symbol,
     };
-    const previous = before.get(symbolId);
+    const previous = before.get(renamed.get(symbolId)?.previousId ?? symbolId);
     const moved =
       previous !== undefined &&
       (previous.sourceFile !== first.sourceFile ||

@@ -76,6 +76,7 @@ import {
 } from "../public/impact/sibling-rules-range.js";
 import {
   createSiblingRuleDiagnostics,
+  renamedFilesOf,
   siblingCodeReader,
 } from "../public/impact/sibling-rules.js";
 import { executeCheck } from "../public/operations/check-executor.js";
@@ -1838,6 +1839,7 @@ export async function checkCommand(
                   : [file.path, file.oldPath],
               ),
             ),
+            renames: renamedFilesOf(snapshot.inventory),
             codeHash: siblingCodeReader({
               readFile: (file) =>
                 readTreeFile(snapshot.headTree)(file) ?? undefined,

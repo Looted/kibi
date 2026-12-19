@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-commit-gate-sibling-rules",
+  "sourceFile": "packages/cli/src/public/impact/sibling-rules.ts",
+  "symbol": "renamedSymbols",
+  "verdict": "keeps",
+  "note": "It pairs a re-created symbol with its predecessor only when exactly one removed and one added symbol share a file and requirement; every other link stays new and judged.",
+  "statementHash": "sha256:51fb5a8df8280c6423bbf6a1978a2e300ac7913446f50e5198c62226df8f3c0b",
+  "codeHash": "sha256:df032213f9997c4306a195646114c40fb471baea1296d96c9730b287088ef80e",
+  "startLine": 226,
+  "endLine": 308,
+  "codeLines": 82,
+  "recordedAt": "2026-12-19T20:04:20.284Z"
+}

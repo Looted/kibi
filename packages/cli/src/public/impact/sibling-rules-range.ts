@@ -4,6 +4,7 @@ import type { KibiImpactDiagnostic } from "../../traceability/staged-diagnostics
 import {
   SIBLING_REVIEWS_DIR,
   createSiblingRuleDiagnostics,
+  renamedFilesOf,
 } from "./sibling-rules.js";
 
 /** The verdict files a tree holds, as workspace-relative paths. */
@@ -67,6 +68,7 @@ export function rangeSiblingRuleDiagnostics(
         file.oldPath === undefined ? [file.path] : [file.path, file.oldPath],
       ),
     ),
+    renames: renamedFilesOf(snapshot.inventory),
     readRequirementText: (requirement) => showHead(requirement.source),
     readReview: showHead,
     ...siblingReviewListing(snapshot),

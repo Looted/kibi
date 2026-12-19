@@ -1,4 +1,6 @@
 import { afterEach, describe, expect, test } from "bun:test";
+import { existsSync } from "node:fs";
+import path from "node:path";
 import {
   type ConsumerWorkspace,
   type Json,
@@ -419,6 +421,112 @@ describe("sibling rules of new code through the real CLI", () => {
     expect(found).toHaveLength(1);
     expect(String(found[0]?.message)).toContain("edits bulkWrite");
     expect(String(found[0]?.message)).toContain("moved or was renamed");
+  }, 240_000);
+
+  /** A manifest where the symbol was re-recorded under a new id and name. */
+  function renamedManifest(file = "src/bulk.ts"): string {
+    return manifest(true, file)
+      .replace(/SYM-bulk-write/g, "SYM-bulk-write-all")
+      .replace(/bulkWrite/g, "bulkWriteAll");
+  }
+
+  test("a rename recorded as a new symbol record is not a new link, and is paired with its predecessor", () => {
+    const workspace = baseWorkspace();
+    workspace.git("checkout", "-qb", "topic");
+    // writeOne has no verdicts: renaming it adds no finding.
+    workspace.write(
+      "src/routes.ts",
+      ROUTES.replace(/writeOne/g, "writeSingle"),
+    );
+    workspace.write(
+      ".kb/symbols.yaml",
+      manifest(false)
+        .replace(/SYM-write-one/g, "SYM-write-single")
+        .replace(/writeOne/g, "writeSingle"),
+    );
+    workspace.git("add", "-A");
+    expect(siblingFindings(workspace)).toEqual([]);
+  }, 240_000);
+
+  test("a renamed symbol with verdicts is asked to record them again, and its old verdict files go", () => {
+    const workspace = baseWorkspace();
+    workspace.git("checkout", "-qb", "topic");
+    addBulkRoute(workspace);
+    const first = verdicts(workspace, [
+      holds(),
+      notApplicable(
+        "The bulk route writes only draft records, never a firm record.",
+      ),
+    ]);
+    expect(first.status).toBe("success");
+    workspace.git("add", "-A");
+    expect(siblingFindings(workspace)).toEqual([]);
+    workspace.git("commit", "-q", "-m", "bulk route");
+
+    workspace.write(
+      "src/bulk.ts",
+      BULK_SOURCE.replace("bulkWrite", "bulkWriteAll"),
+    );
+    workspace.write(".kb/symbols.yaml", renamedManifest());
+    workspace.git("add", "-A");
+    const [finding, ...more] = siblingFindings(workspace);
+    expect(more).toEqual([]);
+    expect(String(finding?.message)).toContain("edits bulkWriteAll");
+    expect(String(finding?.message)).toContain(
+      "the code changed after the verdict",
+    );
+
+    const recorded = verdicts(workspace, [
+      { ...holds(), symbol: "bulkWriteAll" },
+      {
+        ...notApplicable(
+          "The bulk route writes only draft records, never a firm record.",
+        ),
+        symbol: "bulkWriteAll",
+      },
+    ]);
+    expect(recorded.status).toBe("success");
+    const files = (requirement: string) =>
+      workspace
+        .git(
+          "ls-files",
+          "--others",
+          "--cached",
+          `.kb/sibling-reviews/${requirement}`,
+        )
+        .split("\n")
+        .filter((file) => file !== "");
+    for (const requirement of ["REQ-write-evidence", "REQ-write-firmness"])
+      expect(
+        files(requirement).filter((file) =>
+          existsSync(path.join(workspace.root, file)),
+        ),
+      ).toHaveLength(1);
+    workspace.git("add", "-A");
+    expect(siblingFindings(workspace)).toEqual([]);
+  }, 240_000);
+
+  test("a removed function and an unrelated new one in another file are not a rename", () => {
+    const workspace = baseWorkspace();
+    workspace.git("checkout", "-qb", "topic");
+    addBulkRoute(workspace);
+    workspace.git("commit", "-q", "-m", "bulk route");
+    workspace.git("rm", "-q", "src/bulk.ts");
+    workspace.write(
+      "src/other.ts",
+      BULK_SOURCE.replace("bulkWrite", "bulkWriteAll"),
+    );
+    workspace.write(".kb/symbols.yaml", renamedManifest("src/other.ts"));
+    workspace.git("add", "-A");
+    const [finding, ...more] = siblingFindings(workspace);
+    expect(more).toEqual([]);
+    expect(finding).toMatchObject({
+      id: "sibling_rule_unreviewed",
+      entityId: "SYM-bulk-write-all",
+    });
+    expect(String(finding?.message)).toContain(
+      "links bulkWriteAll in src/other.ts to",
+    );
   }, 240_000);
 
   test("a requirement revived after its code was linked makes the link new", () => {

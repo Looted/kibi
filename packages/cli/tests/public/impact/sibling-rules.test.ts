@@ -10,6 +10,9 @@ import {
   createSiblingRuleDiagnostics,
   newImplementsLinks,
   parseSiblingReview,
+  previousSymbolRecord,
+  renamedFilesOf,
+  renamedSymbols,
   serializeSiblingReview,
   siblingCodeHash,
   siblingCodeReader,
@@ -343,6 +346,162 @@ describe("newImplementsLinks", () => {
   });
 });
 
+describe("symbols re-created under a new id", () => {
+  const link = (
+    id: string,
+    file: string,
+    title: string,
+    requirements: string[] = ["REQ-a"],
+  ) => symbol(id, file, title, requirements);
+  const pairs = (
+    base: ExtractionResult[],
+    head: ExtractionResult[],
+    renames?: ReadonlyMap<string, string>,
+  ) =>
+    [...renamedSymbols(base, head, renames)].map(
+      ([id, found]) => `${id}<${found.previousId}`,
+    );
+
+  test("a removed and an added symbol sharing a file and a requirement are a rename", () => {
+    const base = [link("SYM-old", "src/a.ts", "old"), req("REQ-a")];
+    const head = [link("SYM-new", "src/a.ts", "fresh"), req("REQ-a")];
+    expect(pairs(base, head)).toEqual(["SYM-new<SYM-old"]);
+    expect(renamedSymbols(base, head).get("SYM-new")?.requirements).toEqual(
+      new Set(["REQ-a"]),
+    );
+    // Its links are not new, and a link it adds is.
+    expect(newImplementsLinks(base, head)).toEqual([]);
+    expect(
+      newImplementsLinks(base, [
+        link("SYM-new", "src/a.ts", "fresh", ["REQ-a", "REQ-b"]),
+        req("REQ-a"),
+      ]).map((entry) => entry.requirementId),
+    ).toEqual(["REQ-b"]);
+    expect(previousSymbolRecord(base, head, "SYM-new")?.entity.id).toBe(
+      "SYM-old",
+    );
+    expect(previousSymbolRecord(base, head, "SYM-old")?.entity.id).toBe(
+      "SYM-old",
+    );
+    expect(previousSymbolRecord(base, head, "SYM-none")).toBeUndefined();
+  });
+
+  test("a file the change renames is paired through its old path", () => {
+    const base = [link("SYM-old", "src/a.ts", "old"), req("REQ-a")];
+    const head = [link("SYM-new", "src/b.ts", "fresh"), req("REQ-a")];
+    expect(pairs(base, head)).toEqual([]);
+    const renames = renamedFilesOf([
+      { path: "src/b.ts", oldPath: "src/a.ts" },
+      { path: "src/c.ts" },
+    ]);
+    expect([...renames]).toEqual([["src/b.ts", "src/a.ts"]]);
+    expect(pairs(base, head, renames)).toEqual(["SYM-new<SYM-old"]);
+    expect(newImplementsLinks(base, head, renames)).toEqual([]);
+    expect(
+      newImplementsLinks(base, head).map((entry) => entry.symbolId),
+    ).toEqual(["SYM-new"]);
+  });
+
+  test("anything but exactly one removed and one added symbol is judged as new", () => {
+    const one = [link("SYM-old", "src/a.ts", "old"), req("REQ-a")];
+    // Another file: an unrelated new function is new.
+    expect(
+      pairs(one, [link("SYM-new", "src/other.ts", "x"), req("REQ-a")]),
+    ).toEqual([]);
+    // Another requirement.
+    expect(
+      pairs(one, [link("SYM-new", "src/a.ts", "x", ["REQ-b"]), req("REQ-a")]),
+    ).toEqual([]);
+    // Two removed, one added; one removed, two added.
+    const two = [...one, link("SYM-old2", "src/a.ts", "old2")];
+    const added = link("SYM-new", "src/a.ts", "x");
+    expect(pairs(two, [added, req("REQ-a")])).toEqual([]);
+    expect(
+      pairs(one, [added, link("SYM-new2", "src/a.ts", "y"), req("REQ-a")]),
+    ).toEqual([]);
+    // The symbol is still there, or the one added is retired or already known.
+    expect(pairs(one, [...one, added])).toEqual([]);
+    expect(
+      pairs(
+        one,
+        [link("SYM-new", "src/a.ts", "x", ["REQ-a"]), req("REQ-a")].map(
+          (result) =>
+            result.entity.type === "symbol"
+              ? { ...result, entity: { ...result.entity, status: "retired" } }
+              : result,
+        ),
+      ),
+    ).toEqual([]);
+    expect(
+      pairs(
+        [link("SYM-old", "src/a.ts", "old", ["REQ-a"]), req("REQ-a")].map(
+          (result) =>
+            result.entity.type === "symbol"
+              ? { ...result, entity: { ...result.entity, status: "retired" } }
+              : result,
+        ),
+        [added, req("REQ-a")],
+      ),
+    ).toEqual([]);
+    // A requirement the change revives has a new link.
+    expect(
+      pairs(
+        [
+          link("SYM-old", "src/a.ts", "old"),
+          req("REQ-a", { status: "deprecated" }),
+        ],
+        [added, req("REQ-a")],
+      ),
+    ).toEqual([]);
+    expect(
+      newImplementsLinks(
+        [
+          link("SYM-old", "src/a.ts", "old"),
+          req("REQ-a", { status: "deprecated" }),
+        ],
+        [added, req("REQ-a")],
+      ).map((entry) => entry.symbolId),
+    ).toEqual(["SYM-new"]);
+  });
+
+  test("a symbol with two predecessors, or a predecessor with two successors, is not paired", () => {
+    const both = [
+      link("SYM-n", "src/a.ts", "n", ["REQ-a", "REQ-b"]),
+      req("REQ-a"),
+      req("REQ-b"),
+    ];
+    const sameFile = [
+      link("SYM-o1", "src/a.ts", "o1", ["REQ-a"]),
+      link("SYM-o2", "src/a.ts", "o2", ["REQ-b"]),
+      req("REQ-a"),
+      req("REQ-b"),
+    ];
+    expect(pairs(sameFile, both)).toEqual([]);
+    // One old symbol, two new ones, each alone on a requirement.
+    const split = [
+      link("SYM-o", "src/a.ts", "o", ["REQ-a", "REQ-b"]),
+      req("REQ-a"),
+      req("REQ-b"),
+    ];
+    expect(
+      pairs(split, [
+        link("SYM-n1", "src/a.ts", "n1", ["REQ-a"]),
+        link("SYM-n2", "src/a.ts", "n2", ["REQ-b"]),
+        req("REQ-a"),
+        req("REQ-b"),
+      ]),
+    ).toEqual([]);
+    // Two requirements pointing at the same pair keep it.
+    expect(
+      renamedSymbols(split, [
+        link("SYM-n", "src/a.ts", "n", ["REQ-a", "REQ-b"]),
+        req("REQ-a"),
+        req("REQ-b"),
+      ]).get("SYM-n")?.requirements,
+    ).toEqual(new Set(["REQ-a", "REQ-b"]));
+  });
+});
+
 describe("siblingIndex and siblingRulesOf", () => {
   const knowledge: ExtractionResult[] = [
     subjectFact("FACT-s", "write.route"),
@@ -536,6 +695,85 @@ describe("createSiblingRuleDiagnostics", () => {
         ? serializeSiblingReview(stored)
         : undefined,
     ...extra,
+  });
+
+  describe("code renamed under a new symbol id", () => {
+    const linked = (id: string, file: string, title: string) =>
+      symbol(
+        id,
+        file,
+        title,
+        ["REQ-new"],
+        [{ type: "covered_by", to: "TEST-a" }],
+      );
+    const renamedOptions = (
+      stored: SiblingReview | undefined,
+      file = "src/bulk.ts",
+    ) => {
+      const before = [
+        ...base,
+        linked("SYM-old", "src/bulk.ts", "bulk"),
+        test_("TEST-a"),
+      ];
+      return options(stored, {
+        knowledge: [
+          ...base,
+          linked("SYM-fresh", file, "bulkAll"),
+          test_("TEST-a"),
+        ],
+        readBaseKnowledge: () => before,
+        changedPaths: new Set([file, "src/bulk.ts"]),
+      });
+    };
+
+    test("asks about nothing when the code had no verdicts", async () => {
+      expect(
+        await createSiblingRuleDiagnostics(renamedOptions(undefined)),
+      ).toEqual([]);
+    });
+
+    test("finds the verdicts where the predecessor was, and asks to record them again", async () => {
+      const [finding, ...more] = await createSiblingRuleDiagnostics(
+        renamedOptions(reviewFile()),
+      );
+      expect(more).toEqual([]);
+      expect(finding?.message).toContain("edits bulkAll in src/bulk.ts");
+      expect(finding?.message).toContain("moved or was renamed");
+    });
+
+    test("pairs a renamed file through the renames the change makes", async () => {
+      const found = renamedOptions(undefined, "src/bulk-all.ts");
+      expect(
+        (await createSiblingRuleDiagnostics(found)).map((entry) => entry.id),
+      ).toEqual(["sibling_rule_unreviewed"]);
+      expect(
+        await createSiblingRuleDiagnostics({
+          ...found,
+          renames: renamedFilesOf([
+            { path: "src/bulk-all.ts", oldPath: "src/bulk.ts" },
+          ]),
+        }),
+      ).toEqual([]);
+    });
+
+    test("judges as new an unrelated function in another file linked to the same requirement", async () => {
+      const [finding, ...more] = await createSiblingRuleDiagnostics(
+        options(undefined, {
+          knowledge: [
+            ...base,
+            linked("SYM-other", "src/other.ts", "other"),
+            test_("TEST-a"),
+          ],
+          readBaseKnowledge: () => [
+            ...base,
+            linked("SYM-old", "src/bulk.ts", "bulk"),
+          ],
+          changedPaths: new Set(["src/other.ts", "src/bulk.ts"]),
+        }),
+      );
+      expect(more).toEqual([]);
+      expect(finding?.message).toContain("links other in src/other.ts to");
+    });
   });
 
   test("says nothing without a new link or without a sibling", async () => {

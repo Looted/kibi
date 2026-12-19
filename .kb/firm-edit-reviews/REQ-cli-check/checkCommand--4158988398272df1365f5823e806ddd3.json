@@ -4,11 +4,11 @@
   "sourceFile": "packages/cli/src/commands/check.ts",
   "symbol": "checkCommand",
   "verdict": "keeps",
-  "note": "checkCommand still runs the selected or staged rules against the branch KB and exits non-zero with violation logs; the merged edits only stop the staged check from returning early on a merge that takes knowledge files from its parents and pass the projection cache directory to the consistency check.",
+  "note": "It only passes the files the staged change renames to the sibling-rule check; validation, staged focus and exit codes are unchanged.",
   "statementHash": "sha256:06953d78300eac2bed021a23f2a7178c7973af4ce47e6afdbe500f844e8b114a",
-  "codeHash": "sha256:88028fea4f81679d438f6e5c0507da67725fa895e3d38f1502886fd444b58e8f",
-  "startLine": 982,
-  "endLine": 2222,
-  "codeLines": 1161,
-  "recordedAt": "2026-12-19T15:48:23.767Z"
+  "codeHash": "sha256:6583b23e95ba4e5812bcc0fc48a9525d6bb2d76b2de03bd34e6928fe0151ed4a",
+  "startLine": 983,
+  "endLine": 2224,
+  "codeLines": 1162,
+  "recordedAt": "2026-12-19T20:01:28.617Z"
 }
