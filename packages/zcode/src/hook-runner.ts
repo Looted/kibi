@@ -318,8 +318,9 @@ export function readRows(
   trace: HookTrace,
 ): string | undefined {
   const { reads, admits } = toolReads(input, input.cwd ?? workspaceRoot);
-  // rationale: hookReadRows answers undefined for no reads; the guard only
-  // spares loading the knowledge index for a call that reads nothing.
+  // rationale: only the never-true variant is equivalent (hookReadRows answers
+  // undefined for no reads); tests kill the always-true one, which would
+  // return before any read is described.
   // Stryker disable next-line ConditionalExpression
   if (reads.length === 0) return undefined;
   const rows = hookReadRows(reads, {

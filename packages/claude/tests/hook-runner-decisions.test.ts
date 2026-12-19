@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, test } from "bun:test";
+import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import {
@@ -13,7 +14,9 @@ import { CONFIRM_FIRM_EDITS_ENV, runHook } from "../src/hook-runner";
 import { sessionDir, workspaceDataDir } from "../src/session-state";
 import { captureReminder } from "../src/snippets";
 import {
+  COORDINATES_YAML,
   type Fixture,
+  SYMBOLS_YAML,
   cleanupTempDirs,
   createKibiWorkspace,
   write,
@@ -501,5 +504,198 @@ describe("Claude firm edits are the retry of one tool's call", () => {
     expect(
       (await raw("MultiEdit", edit)).hookSpecificOutput?.permissionDecision,
     ).toBe("ask");
+  });
+});
+
+/** A git workspace whose two files each implement a firm requirement. */
+function twoFirmFiles(): Fixture {
+  const fixture = createKibiWorkspace();
+  fs.rmSync(path.join(fixture.root, ".git"), { recursive: true });
+  write(
+    fixture.root,
+    ".kb/requirements/REQ-billing.md",
+    "---\nid: REQ-billing\ntitle: Bills are issued monthly\nstatus: open\n---\n\nBills are issued monthly.\n",
+  );
+  write(
+    fixture.root,
+    "src/billing.ts",
+    "// billing\n\nexport function bill(): number {\n  return 1;\n}\n",
+  );
+  write(
+    fixture.root,
+    ".kb/symbols.yaml",
+    `${SYMBOLS_YAML}  - id: SYM-bill
+    title: bill
+    sourceFile: src/billing.ts
+    relationships:
+      - type: implements
+        target: REQ-billing
+`,
+  );
+  write(
+    fixture.root,
+    ".kb/symbol-coordinates.yaml",
+    `${COORDINATES_YAML}  SYM-bill:
+    sourceFile: src/billing.ts
+    sourceLine: 3
+    sourceEndLine: 5
+`,
+  );
+  const git = (...args: string[]) =>
+    spawnSync("git", ["-c", "user.email=a@b.c", "-c", "user.name=a", ...args], {
+      cwd: fixture.root,
+    });
+  git("init", "-q");
+  git("add", "-A");
+  git("commit", "-qm", "init");
+  return fixture;
+}
+
+/** A keeps receipt for computeTotal, recorded a second from now. */
+function recordCheckoutReceipt(fixture: Fixture) {
+  const content = fs.readFileSync(
+    path.join(fixture.root, "src/checkout.ts"),
+    "utf8",
+  );
+  const lines = content.split("\n").length;
+  const reviewed = firmEditCode(content, 1, lines, {
+    path: "src/checkout.ts",
+    stripFrom: 3,
+  }) as FirmEditCode;
+  const receipt = path.join(
+    fixture.root,
+    firmEditReceiptPath(
+      "REQ-checkout-rounding",
+      "src/checkout.ts",
+      "computeTotal",
+    ) as string,
+  );
+  fs.mkdirSync(path.dirname(receipt), { recursive: true });
+  fs.writeFileSync(
+    receipt,
+    serializeFirmEditReceipt({
+      version: FIRM_EDIT_RECEIPT_VERSION,
+      requirementId: "REQ-checkout-rounding",
+      sourceFile: "src/checkout.ts",
+      symbol: "computeTotal",
+      verdict: "keeps",
+      note: "Still rounds to cents.",
+      statementHash: firmEditStatementHash(
+        "Totals round half up to two decimals.",
+      ),
+      codeHash: reviewed.hash,
+      startLine: 1,
+      endLine: lines,
+      ...(reviewed.lines === lines ? {} : { codeLines: reviewed.lines }),
+      ...(reviewed.stripFrom === 0 ? {} : { stripFrom: reviewed.stripFrom }),
+      recordedAt: new Date(Date.now() + 1000).toISOString(),
+    }),
+  );
+}
+
+const asked = (output: {
+  hookSpecificOutput?: {
+    permissionDecision?: string;
+    permissionDecisionReason?: string;
+  };
+}) => [
+  output.hookSpecificOutput?.permissionDecision,
+  output.hookSpecificOutput?.permissionDecisionReason?.match(/REQ-[a-z-]+/g),
+];
+
+describe("Claude firm confirmations name what the person answered", () => {
+  const bash = { command: "sed -i 's/1/2/' src/checkout.ts src/billing.ts" };
+  const editBilling = {
+    file_path: "src/billing.ts",
+    old_string: "return 2;",
+    new_string: "return 3;",
+  };
+
+  test("a requirement whose own prompt was never answered is not confirmed by another's", async () => {
+    const fixture = twoFirmFiles();
+    const { pre, post } = session(fixture, "firm", {});
+    // The command edits two firm files and asks about the first only.
+    expect(asked(await pre("Bash", bash))).toEqual([
+      "ask",
+      ["REQ-checkout-rounding"],
+    ]);
+    recordCheckoutReceipt(fixture);
+    // With checkout reviewed, the retry asks about billing.
+    expect(asked(await pre("Bash", bash))).toEqual(["ask", ["REQ-billing"]]);
+    // The person sees a later prompt, naming checkout only, and allows it.
+    expect(
+      asked(
+        await pre("Edit", {
+          file_path: "src/checkout.ts",
+          old_string: "let total = 0;",
+          new_string: "let total = 0; ",
+        }),
+      ),
+    ).toEqual(["ask", ["REQ-checkout-rounding"]]);
+    expect(asked(await pre("Bash", bash))).toEqual([
+      "ask",
+      ["REQ-checkout-rounding"],
+    ]);
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    for (const file of ["src/checkout.ts", "src/billing.ts"]) {
+      const target = path.join(fixture.root, file);
+      fs.writeFileSync(
+        target,
+        fs.readFileSync(target, "utf8").replace("1", "2"),
+      );
+    }
+    await post("Bash", bash);
+    // Billing was never named in an answered prompt: its edit is asked.
+    expect(asked(await pre("Edit", editBilling))).toEqual([
+      "ask",
+      ["REQ-billing"],
+    ]);
+  });
+
+  test("a requirement a receipt let through keeps the ask of an earlier edit", async () => {
+    const fixture = twoFirmFiles();
+    const { pre, post } = session(fixture, "firm", {});
+    const editFresh = {
+      file_path: "src/billing.ts",
+      old_string: "return 1;",
+      new_string: "return 3;",
+    };
+    // Two calls are put to the person at once: an edit of billing, then a
+    // command that edits both files and asks about checkout.
+    expect(asked(await pre("Edit", editFresh))).toEqual([
+      "ask",
+      ["REQ-billing"],
+    ]);
+    expect(asked(await pre("Bash", bash))).toEqual([
+      "ask",
+      ["REQ-checkout-rounding"],
+    ]);
+    // The person allows the edit of billing; that confirms billing.
+    await post("Edit", editFresh);
+    expect(asked(await pre("Edit", editFresh))).toEqual([undefined, undefined]);
+  });
+});
+
+describe("Claude shell writes under the knowledge directory", () => {
+  test("a symbol located under .kb gets the warning against editing it, not a firm-edit snippet", async () => {
+    const fixture = createKibiWorkspace();
+    write(fixture.root, ".kb/hooks/check.sh", "echo hi\n");
+    write(
+      fixture.root,
+      ".kb/symbols.yaml",
+      `${SYMBOLS_YAML}  - id: SYM-kbhook
+    title: check hook
+    sourceFile: .kb/hooks/check.sh
+    relationships:
+      - type: implements
+        target: REQ-checkout-rounding
+`,
+    );
+    const { pre } = session(fixture, "kbwrite");
+    const context = textOf(
+      await pre("Bash", { command: "sed -i 's/hi/ho/' .kb/hooks/check.sh" }),
+    );
+    expect(context).toContain(".kb/ holds Kibi-managed knowledge");
+    expect(context).not.toContain("REQ-checkout-rounding");
   });
 });

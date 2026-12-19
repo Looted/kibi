@@ -14867,6 +14867,16 @@ function applyEvent(state, event) {
       }
       return;
     case "firm_asked":
+      if (event.edit !== undefined)
+        for (const [askedPath, askedIds] of state.firmAsked) {
+          if (askedPath === event.path)
+            continue;
+          const left = askedIds.filter((id) => state.firmAskedEdit.get(id) !== event.edit);
+          if (left.length > 0)
+            state.firmAsked.set(askedPath, left);
+          else
+            state.firmAsked.delete(askedPath);
+        }
       state.firmAsked.set(event.path, [
         ...new Set([...state.firmAsked.get(event.path) ?? [], ...event.ids])
       ]);
@@ -15351,7 +15361,7 @@ function bashContext(input, workspace, state, trace, command, edited, events, em
     const kind = classifyPath2(target.relative);
     if (kind === "kb")
       namesKb = true;
-    if (kind === "other")
+    if (kind === "kb" || kind === "other")
       continue;
     const symbols = symbolsFor(workspace, target.relative);
     if (edited.has(absolute)) {

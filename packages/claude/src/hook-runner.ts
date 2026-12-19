@@ -298,15 +298,12 @@ function firmEdit(
   });
   // The requirements a receipt let through: landing this edit must not read
   // as the person's approval of later edits.
-  // rationale: the asked requirements named here too are put back by the
-  // firm_asked event that follows in the same hook call, so the filter does
-  // not change the state the events build.
-  // Stryker disable next-line MethodExpression
   const reviewedIds = firmRequirementsTouched(touched).ids.filter(
     (id) => !ids.includes(id),
   );
-  // rationale: an event naming no requirement changes nothing when applied;
-  // the guard only keeps the journal free of empty events.
+  // rationale: only the always-true variant is equivalent (an event naming no
+  // requirement changes nothing when applied); tests kill the never-true one
+  // by checking a receipt-reviewed requirement is asked about later.
   // Stryker disable next-line ConditionalExpression,EqualityOperator
   if (reviewedIds.length > 0)
     appendSessionEvents(workspace.stateDir, [
@@ -801,7 +798,7 @@ function bashContext(
     if (!target) continue;
     const kind = classifyPath(target.relative);
     if (kind === "kb") namesKb = true;
-    if (kind === "other") continue;
+    if (kind === "kb" || kind === "other") continue;
     const symbols = symbolsFor(workspace, target.relative);
     if (edited.has(absolute)) {
       // An in-place write is an edit: say what must stay true before it
