@@ -234,4 +234,33 @@ describe("a KB written by a newer Kibi", () => {
       diagnostics: [notice],
     });
   });
+
+  test("a tool without a spec is refused as a local read that never ran", () => {
+    expect(
+      kbSchemaRefusalResult("kb_status", undefined, "newer KB", undefined),
+    ).toStrictEqual({
+      content: [
+        {
+          type: "text",
+          text: "Tool kb_status failed: [KB_SCHEMA_NEWER] newer KB",
+        },
+      ],
+      structuredContent: {
+        kibiProtocol: 1,
+        operation: "kb_status",
+        resultVersion: "kibi.kb_status.v1",
+        status: "error",
+        data: null,
+        effects: [{ kind: "local-read", status: "not_applicable" }],
+        diagnostics: [],
+        nextActions: [],
+        error: {
+          code: "KB_SCHEMA_NEWER",
+          message: "newer KB",
+          retryable: false,
+        },
+      },
+      isError: true,
+    });
+  });
 });

@@ -324,6 +324,10 @@ describe("bootstrapKibiEnvironment workspace policy", () => {
     ).toEqual([
       "[kibi] Ignored PORT and 2 other lines from <ws>/.env.kibi: a workspace env file may set only provider secrets and provider settings. Set these in the process environment or the user env file instead.",
     ]);
+    // Only a whole name in capitals, digits and underscores is conventional.
+    expect(notices({ project: "PORT=3000\nabC=1\nABc=2\nAB-C=3\n" })).toEqual([
+      "[kibi] Ignored PORT and 3 other lines from <ws>/.env.kibi: a workspace env file may set only provider secrets and provider settings. Set these in the process environment or the user env file instead.",
+    ]);
     expect(notices({ project: "{x=1\n" })).toEqual([
       "[kibi] Ignored 1 other line from <ws>/.env.kibi: a workspace env file may set only provider secrets and provider settings. Set these in the process environment or the user env file instead.",
     ]);
@@ -383,10 +387,18 @@ describe("bootstrapKibiEnvironment workspace policy", () => {
       "Ignored KIBI_NODE_PATH, PATH from ",
     );
 
+    // Names are told apart in the repeat check: one key is not two joined.
+    write(path.join(root, ".env.kibi"), "KIBI_NODE_PATHPATH=./a\n");
+    bootstrapKibiEnvironment({ xdgConfigHome: xdg });
+    expect(stderr).toHaveBeenCalledTimes(3);
+    expect(String(stderr.mock.calls[2]?.[0])).toContain(
+      "Ignored KIBI_NODE_PATHPATH from ",
+    );
+
     // The test reset forgets what was reported.
     resetKibiEnvironmentBootstrapStateForTests();
     bootstrapKibiEnvironment({ xdgConfigHome: xdg });
-    expect(stderr).toHaveBeenCalledTimes(3);
+    expect(stderr).toHaveBeenCalledTimes(4);
   });
 
   test("a given sink receives every notice, including repeats", () => {

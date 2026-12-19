@@ -295,6 +295,43 @@ describe("readSnapshotKnowledge", () => {
     ).toStrictEqual(["REQ-a", "REQ-b"]);
   });
 
+  test("keeps one copy of a link both the entity and a shard declare", () => {
+    const shard = (rows: [string, string, string][]) =>
+      `relationships:\n${rows
+        .map(
+          ([type, from, to], index) =>
+            `  - id: REL-${index}\n    type: ${type}\n    from: ${from}\n    to: ${to}\n`,
+        )
+        .join("")}`;
+    const results = read([
+      {
+        path: ".kb/requirements/REQ-a.md",
+        content: req(
+          "REQ-a",
+          "links:\n  - type: relates_to\n    target: REQ-b\n",
+        ),
+      },
+      { path: ".kb/requirements/REQ-b.md", content: req("REQ-b") },
+      { path: ".kb/requirements/REQ-c.md", content: req("REQ-c") },
+      {
+        path: ".kb/relationships/aa.yaml",
+        content: shard([
+          ["relates_to", "REQ-a", "REQ-b"],
+          ["depends_on", "REQ-a", "REQ-b"],
+          ["relates_to", "REQ-a", "REQ-c"],
+          ["depends_on", "REQ-a", "REQ-b"],
+        ]),
+      },
+    ]);
+    expect(
+      results.find((r) => r.entity.id === "REQ-a")?.relationships,
+    ).toStrictEqual([
+      { type: "relates_to", from: "REQ-a", to: "REQ-b" },
+      { type: "depends_on", from: "REQ-a", to: "REQ-b" },
+      { type: "relates_to", from: "REQ-a", to: "REQ-c" },
+    ]);
+  });
+
   test("names every declaration of a duplicate entity", () => {
     const twice = `${SYMBOLS}  - id: SYM-a\n    title: Other.run\n    sourceFile: b.py\n    status: deprecated\n`;
     expect(() =>

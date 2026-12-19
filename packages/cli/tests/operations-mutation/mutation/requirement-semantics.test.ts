@@ -735,6 +735,106 @@ describe("withServerSemanticInventory decisions", () => {
     });
   });
 
+  /** The stored ledger the write below completes, for the prose NEW_TEXT. */
+  function storedLedger() {
+    const properties = { status: "open", semantic_text: NEW_TEXT };
+    const contract = semanticInventoryContract(
+      { type: "req", id: "REQ-1", properties },
+      analyzeSemanticAdvisorInput({
+        payload: { type: "req", id: "REQ-1", properties, relationships: [] },
+      }).receipt,
+    );
+    return { properties, contract };
+  }
+
+  test("a write over the stored ledger lists the stored fields first and only those it holds", async () => {
+    const { properties, contract } = storedLedger();
+    const entries = (
+      contract.semantic_inventory as Record<string, unknown>[]
+    ).map((entry, index) =>
+      index === 0 ? { ...entry, status: "ontology_gap" } : entry,
+    );
+    const result = await fill(
+      open({ title: "Export", semantic_inventory: entries }),
+      { stored: { ...properties, ...contract } },
+    );
+    // The authored file reads the stored ledger fields the write omits, in
+    // the order the ledger lists them, then the write's own fields; a field
+    // the store does not hold is not listed at all.
+    expect(Object.keys(result.input.properties ?? {})).toStrictEqual([
+      "semantic_text",
+      "semantic_inventory_version",
+      "semantic_source_field",
+      "semantic_source_hash",
+      "logic_claims",
+      "status",
+      "title",
+      "semantic_inventory",
+    ]);
+    expect(result.input.properties?.semantic_inventory).toStrictEqual(entries);
+    expect(statuses(result)).toStrictEqual(["ontology_gap", "ontology_gap"]);
+    expect(Object.keys(result.applied?.[0] ?? {})).toStrictEqual([
+      "claim_key",
+      "role",
+      "status",
+      "claim_text",
+    ]);
+  });
+
+  test("an entry of the stored inventory that is no record is not a claim", async () => {
+    const { properties, contract } = storedLedger();
+    const inventory = [
+      ...(contract.semantic_inventory as Record<string, unknown>[]),
+      null,
+    ];
+    const result = await fill(open({ title: "Export" }), {
+      stored: { ...properties, ...contract, semantic_inventory: inventory },
+    });
+    expect(result.applied?.map((entry) => entry.claim_key)).toStrictEqual([
+      EXPORT_CSV,
+      FINISH,
+    ]);
+  });
+
+  test("a requirement that is current only through its stored status gets the ledger", async () => {
+    const result = await fill(req({ title: "Export" }), {
+      stored: { status: "open", semantic_text: NEW_TEXT },
+    });
+    expect(result.applied?.map((entry) => entry.claim_key)).toStrictEqual([
+      EXPORT_CSV,
+      FINISH,
+    ]);
+    expect(result.input.properties).toMatchObject({
+      status: "open",
+      semantic_text: NEW_TEXT,
+      semantic_inventory_version: "kibi.semantic-inventory.v1",
+    });
+  });
+
+  test("partial entries are completed from the prose even beside a valid ledger", async () => {
+    const { properties, contract } = storedLedger();
+    const partial = open({
+      semantic_text: NEW_TEXT,
+      semantic_inventory: [
+        { claim_key: EXPORT_CSV, status: "ontology_gap", subjects: ["a"] },
+      ],
+    });
+    const complete = {
+      ...partial,
+      properties: { ...properties, ...contract },
+    } as UpsertInput;
+    const { lookup } = lookupOf(undefined);
+    const result = await withServerSemanticInventory(
+      partial,
+      complete,
+      [],
+      PROLOG as never,
+      undefined,
+      lookup,
+    );
+    expect(statuses(result)).toStrictEqual(["ontology_gap", "missing"]);
+  });
+
   test("a stored source that leaves no prose to check leaves the write alone", async () => {
     const input = open({ semantic_text: NEW_TEXT });
     expect(
