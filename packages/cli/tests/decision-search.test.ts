@@ -203,6 +203,26 @@ describe("decision search", () => {
     expect(found.meaning[0]?.score).toBeCloseTo(0.45);
   });
 
+  test("the fused ranking credits a decision with the meaning of the entities it links", async () => {
+    // No word of the question is in REQ-card-line, and its own text scores
+    // nothing; the forbidden situation its scenario assumes is the close one.
+    const meaning = meaningOf({ "FACT-NEG-long": 0.9 });
+    const found = await searchDecisions(workspace, {
+      query: "unrelated filler rule",
+      limit: 13,
+      meaning: meaning.rank,
+    });
+    const ids = found.cards.map((card) => card.id);
+    expect(ids).toContain("REQ-card-line");
+    // Below the threshold, a credited score adds nothing to the ranking.
+    const faint = await searchDecisions(workspace, {
+      query: "unrelated filler rule",
+      limit: 13,
+      meaning: meaningOf({ "FACT-NEG-long": MIN_MEANING_SCORE * 1.9 }).rank,
+    });
+    expect(faint.cards.map((card) => card.id)).not.toContain("REQ-card-line");
+  });
+
   test("a provider that gives no scores leaves the word ranking alone", async () => {
     const found = await searchDecisions(workspace, {
       query: "decision card line",
