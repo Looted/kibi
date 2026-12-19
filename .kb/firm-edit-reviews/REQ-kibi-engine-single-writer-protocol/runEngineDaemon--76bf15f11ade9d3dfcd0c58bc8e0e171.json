@@ -4,11 +4,11 @@
   "sourceFile": "packages/cli/src/engine.ts",
   "symbol": "runEngineDaemon",
   "verdict": "keeps",
-  "note": "Inside runEngineDaemon only the redundant drain-touch active flag was removed (clearTimeout in the finally block already cancels the one pending touch) and a Stryker disable with rationale was added on the unreachable-probe check; one daemon per workspace and branch, the framed protocol and no one-shot SWI-Prolog processes are unchanged.",
+  "note": "The edit only adds a Consumed binding to the read-only entities goal the daemon runs; the framed protocol, single writer per branch and absence of one-shot processes are unchanged.",
   "statementHash": "sha256:48d405325ca5f561ae5a94b499059dbf6ec52185b7aac5f46476523a3875aab0",
-  "codeHash": "sha256:9ae0f0a103f57fc140a3d6def8e03086dcfc4ed2e7643f4c07e69b9e9d24c77e",
-  "startLine": 2391,
-  "endLine": 3192,
+  "codeHash": "sha256:858394d30f0dce6a467eb2b949b11999be86cf379865c4ef3df4448002a81b93",
+  "startLine": 2393,
+  "endLine": 3194,
   "codeLines": 722,
-  "recordedAt": "2026-12-19T06:28:42.740Z"
+  "recordedAt": "2026-12-19T16:24:48.091Z"
 }
