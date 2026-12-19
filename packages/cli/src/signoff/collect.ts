@@ -13,6 +13,7 @@ import {
 } from "@getkibi/agent-core/level-guard";
 import { isRetiredStatus } from "@getkibi/agent-core/snippets";
 import { InputError } from "../cli-errors.js";
+import { SCHEMA6_MIGRATION_ORIGIN_REF } from "../public/entity-origin.js";
 import { effectiveFirmness } from "../decision-firmness.js";
 import {
   type ExtractedEntity,
@@ -339,6 +340,25 @@ function floorOf(entity: ExtractedEntity): number {
 }
 
 /**
+ * What kibi migrate does to a legacy requirement: a document that declared
+ * no floor, and is neither firm nor approved, gets the migration origin and
+ * a pinned required_evidence. A document that declared a floor, or was firm,
+ * is never exempt, so a move cannot be used to lower one.
+ */
+function pinnedByMigration(
+  before: ExtractedEntity,
+  after: ExtractedEntity,
+): boolean {
+  return (
+    before.required_evidence === undefined &&
+    before.firmness !== "firm" &&
+    before.origin?.approved_by === undefined &&
+    after.origin?.kind === "migration" &&
+    after.origin?.ref === SCHEMA6_MIGRATION_ORIGIN_REF
+  );
+}
+
+/**
  * The decision a rewrite of a requirement asks for when its evidence floor
  * is now lower than at the base commit; undefined otherwise.
  */
@@ -399,9 +419,10 @@ export function collectDecisions(
     /** The commit or tree the change is read against; HEAD by default. */
     base?: string;
     /**
-     * Requirement files that the change only moves into .kb from a legacy
-     * location (kibi migrate): the move pins the floor they already had, so
-     * it is not a decision.
+     * Requirement files that the change moves into .kb from a legacy
+     * location (kibi migrate). Such a file is compared with its committed
+     * content like any other; only the floor kibi migrate itself pins on a
+     * document that declared none is not a decision.
      */
     relocated?: readonly string[];
   }> = {},
@@ -413,16 +434,36 @@ export function collectDecisions(
   const level = signoffLevel(workspaceRoot, git, scope, true, base);
   if (level.decision) decisions.push(level.decision);
   const { retiredNow } = retirementOf(workspaceRoot);
+  // A requirement is compared with itself by id, so moving its document
+  // (a delete and an add) is judged like an edit in place.
+  const before = new Map<string, ExtractedEntity>();
+  const after = new Map<string, ExtractedEntity>();
+  const relocatedIds = new Set<string>();
   for (const { status, file } of changedRequirementFiles(git, scope, base)) {
-    if (status !== "M" || deps.relocated?.includes(file)) continue;
-    const before = parseEntity(tryGit(git, ["show", `${base}:${file}`]), file);
-    const entity = parseEntity(
-      currentContent(workspaceRoot, git, scope, file),
-      file,
-    );
-    if (before?.type !== "req" || entity?.type !== "req") continue;
-    if (retiredNow(entity, before)) continue;
-    const lowered = loweredFloorDecision(before, entity);
+    const isRelocated = deps.relocated?.includes(file) === true;
+    if (status !== "A") {
+      const entity = parseEntity(
+        tryGit(git, ["show", `${base}:${file}`]),
+        file,
+      );
+      if (entity?.type === "req") before.set(entity.id, entity);
+    }
+    if (status !== "D") {
+      const entity = parseEntity(
+        currentContent(workspaceRoot, git, scope, file),
+        file,
+      );
+      if (entity?.type === "req") {
+        after.set(entity.id, entity);
+        if (isRelocated) relocatedIds.add(entity.id);
+      }
+    }
+  }
+  for (const [id, entity] of after) {
+    const earlier = before.get(id);
+    if (earlier === undefined || retiredNow(entity, earlier)) continue;
+    if (relocatedIds.has(id) && pinnedByMigration(earlier, entity)) continue;
+    const lowered = loweredFloorDecision(earlier, entity);
     if (lowered) decisions.push(lowered);
   }
   return decisions;
@@ -596,13 +637,40 @@ export async function collectSignoffSummary(
       }
     }
   }
+  // A document that moves is a delete and an add of the same requirement:
+  // the add is compared with what the delete removed.
+  const deleted = new Map<string, ExtractedEntity>();
+  const deletedAt = new Map<string, ExtractedEntity | undefined>();
+  for (const { status, file } of files) {
+    if (status !== "D") continue;
+    const gone = parseEntity(
+      tryGit(git, ["show", `${effectiveBase}:${file}`]),
+      file,
+    );
+    deletedAt.set(file, gone);
+    if (gone?.type === "req") deleted.set(gone.id, gone);
+  }
+  const added = new Map<string, ExtractedEntity>();
+  for (const { status, file } of files) {
+    if (status !== "A") continue;
+    const entity = parseEntity(
+      currentContent(workspaceRoot, git, scope, file),
+      file,
+    );
+    if (entity?.type === "req") added.set(entity.id, entity);
+  }
   for (const { status, file } of files) {
     const before =
       status === "A"
         ? undefined
-        : parseEntity(tryGit(git, ["show", `${effectiveBase}:${file}`]), file);
+        : status === "D"
+          ? deletedAt.get(file)
+          : parseEntity(
+              tryGit(git, ["show", `${effectiveBase}:${file}`]),
+              file,
+            );
     if (status === "D") {
-      if (before?.type === "req") {
+      if (before?.type === "req" && !added.has(before.id)) {
         drafts.set(before.id, draftFor(before, "retired", file));
       }
       continue;
@@ -612,6 +680,19 @@ export async function collectSignoffSummary(
       file,
     );
     if (entity?.type !== "req") continue;
+    if (status === "A" && deleted.has(entity.id)) {
+      const moved = deleted.get(entity.id) as ExtractedEntity;
+      const retiredNow = retiredSince(entity, moved);
+      drafts.set(
+        entity.id,
+        draftFor(entity, retiredNow ? "retired" : "changed", file, moved),
+      );
+      const lowered = retiredNow
+        ? undefined
+        : loweredFloorDecision(moved, entity);
+      if (lowered) decisions.push(lowered);
+      continue;
+    }
     // A requirement that kept its status is not newly retired by a
     // supersede written elsewhere.
     const retiredNow = retiredSince(entity, before);

@@ -387,6 +387,14 @@ function* writtenNames(command: string): Generator<string> {
   }
 }
 
+function isDirectory(absolute: string): boolean {
+  try {
+    return fs.statSync(absolute).isDirectory();
+  } catch {
+    return false;
+  }
+}
+
 /** A simple command and how the names it writes resolve to files. */
 type WriteStep = {
   simple: SimpleCommand;
@@ -486,7 +494,16 @@ function writeSteps(command: string, cwd: string): WriteStep[] {
         rest.length === 0 &&
         plainTarget !== "" &&
         !/^[-~]|[$`*?]/.test(plainTarget)
-          ? [...new Set(dirs.map((dir) => path.resolve(dir, plainTarget)))]
+          ? [
+              ...new Set(
+                dirs.flatMap((dir) => {
+                  const next = path.resolve(dir, plainTarget);
+                  // A `cd` to a directory that does not exist fails and
+                  // leaves the shell where it was.
+                  return isDirectory(next) ? [next] : [dir, next];
+                }),
+              ),
+            ]
           : everywhere;
     }
     for (let close = 0; close < -opened; close++) dirs = saved.pop() ?? dirs;
@@ -505,9 +522,32 @@ function copyOperands(
   if (program !== "cp" && program !== "mv") return undefined;
   if (args.some((arg) => /^(?:-t|--target-directory)/.test(arg)))
     return undefined;
+  // `-n` leaves a file that exists alone: it restores nothing for sure.
+  if (args.some((arg) => arg === "--no-clobber" || /^-[a-zA-Z]*n/.test(arg)))
+    return undefined;
   const operands = operandsSkipping(args, CP_MV_VALUE_FLAGS);
   if (operands.length !== 2) return undefined;
   return [operands[0] as string, operands[1] as string];
+}
+
+/** Whether a command turns errexit on: `set -e`, `set -o errexit`, `bash -e`. */
+function turnsOnErrexit(words: readonly string[]): boolean {
+  const plain = unbracketed(words);
+  const start = commandStart(plain);
+  if (start === -1) return false;
+  const [name, ...args] = plain.slice(start).map(unquote);
+  const program = path.basename(String(name));
+  if (program === "set")
+    return (
+      args.some((arg) => /^-[a-zA-Z]*e/.test(arg)) ||
+      args.some((arg, i) => arg === "-o" && args[i + 1] === "errexit")
+    );
+  if (["bash", "sh", "zsh", "dash", "ksh"].includes(program))
+    return (
+      args.some((arg) => /^-[a-zA-Z]*e/.test(arg)) ||
+      args.some((arg, i) => arg === "-o" && args[i + 1] === "errexit")
+    );
+  return false;
 }
 
 /**
@@ -523,6 +563,12 @@ function revertedPaths(steps: readonly WriteStep[]): Set<string> {
   const backups = new Map<string, Set<string>>();
   // File -> whether it is left changed so far.
   const changed = new Map<string, boolean>();
+  // Files a `git add`, `git commit` or `git stash` kept the change of.
+  const kept = new Set<string>();
+  // After `exit` or `return` nothing later runs, or may not.
+  let ended = false;
+  // With errexit on, a failing command anywhere stops the rest.
+  const errexit = steps.some(({ simple }) => turnsOnErrexit(simple.words));
   for (const { simple, resolveAll } of steps) {
     const plain = unbracketed(simple.words);
     const start = commandStart(plain);
@@ -558,7 +604,15 @@ function revertedPaths(steps: readonly WriteStep[]): Set<string> {
         fromGit = true;
       }
     }
-    if (!unconditional) restored = [];
+    if (!unconditional || ended || errexit) restored = [];
+    if (name === "exit" || name === "return") ended = true;
+    if (
+      program === "git" &&
+      ["add", "commit", "stash"].includes(
+        args.find((a) => !a.startsWith("-")) ?? "",
+      )
+    )
+      for (const [file, isChanged] of changed) if (isChanged) kept.add(file);
     const restoredSet = new Set(restored);
     for (const written of [...writtenNames(simple.text)].flatMap(resolveAll)) {
       backups.delete(written);
@@ -567,7 +621,8 @@ function revertedPaths(steps: readonly WriteStep[]): Set<string> {
     for (const target of restoredSet) {
       // A backup copied back over a file this command never changed leaves
       // it as it was; a Git restore of one discards changes made before.
-      if (fromGit) changed.set(target, changed.get(target) !== true);
+      if (kept.has(target)) changed.set(target, true);
+      else if (fromGit) changed.set(target, changed.get(target) !== true);
       else changed.set(target, false);
     }
     if (copy !== undefined && restoredSet.size === 0) {

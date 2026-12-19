@@ -7215,6 +7215,13 @@ function* writtenNames(command) {
     }
   }
 }
+function isDirectory(absolute) {
+  try {
+    return fs.statSync(absolute).isDirectory();
+  } catch {
+    return false;
+  }
+}
 var HEREDOC = /(?<!<)<<(?!<)(-?)[ \t]*([^\s;&|<>()]+)/g;
 function heredocBodies(command, masked) {
   const bodies = [];
@@ -7277,7 +7284,12 @@ function writeSteps(command, cwd) {
     });
     if (name === "cd" || name === "pushd" || name === "popd") {
       const plainTarget = target === undefined ? "" : unquote(target);
-      dirs = name !== "popd" && rest.length === 0 && plainTarget !== "" && !/^[-~]|[$`*?]/.test(plainTarget) ? [...new Set(dirs.map((dir) => path.resolve(dir, plainTarget)))] : everywhere;
+      dirs = name !== "popd" && rest.length === 0 && plainTarget !== "" && !/^[-~]|[$`*?]/.test(plainTarget) ? [
+        ...new Set(dirs.flatMap((dir) => {
+          const next = path.resolve(dir, plainTarget);
+          return isDirectory(next) ? [next] : [dir, next];
+        }))
+      ] : everywhere;
     }
     for (let close = 0;close < -opened; close++)
       dirs = saved.pop() ?? dirs;
@@ -7290,14 +7302,32 @@ function copyOperands(program, args) {
     return;
   if (args.some((arg) => /^(?:-t|--target-directory)/.test(arg)))
     return;
+  if (args.some((arg) => arg === "--no-clobber" || /^-[a-zA-Z]*n/.test(arg)))
+    return;
   const operands = operandsSkipping(args, CP_MV_VALUE_FLAGS);
   if (operands.length !== 2)
     return;
   return [operands[0], operands[1]];
 }
+function turnsOnErrexit(words) {
+  const plain = unbracketed(words);
+  const start = commandStart(plain);
+  if (start === -1)
+    return false;
+  const [name, ...args] = plain.slice(start).map(unquote);
+  const program = path.basename(String(name));
+  if (program === "set")
+    return args.some((arg) => /^-[a-zA-Z]*e/.test(arg)) || args.some((arg, i) => arg === "-o" && args[i + 1] === "errexit");
+  if (["bash", "sh", "zsh", "dash", "ksh"].includes(program))
+    return args.some((arg) => /^-[a-zA-Z]*e/.test(arg)) || args.some((arg, i) => arg === "-o" && args[i + 1] === "errexit");
+  return false;
+}
 function revertedPaths(steps) {
   const backups = new Map;
   const changed = new Map;
+  const kept = new Set;
+  let ended = false;
+  const errexit = steps.some(({ simple }) => turnsOnErrexit(simple.words));
   for (const { simple, resolveAll } of steps) {
     const plain = unbracketed(simple.words);
     const start = commandStart(plain);
@@ -7325,8 +7355,15 @@ function revertedPaths(steps) {
         fromGit = true;
       }
     }
-    if (!unconditional)
+    if (!unconditional || ended || errexit)
       restored = [];
+    if (name === "exit" || name === "return")
+      ended = true;
+    if (program === "git" && ["add", "commit", "stash"].includes(args.find((a) => !a.startsWith("-")) ?? "")) {
+      for (const [file, isChanged] of changed)
+        if (isChanged)
+          kept.add(file);
+    }
     const restoredSet = new Set(restored);
     for (const written of [...writtenNames(simple.text)].flatMap(resolveAll)) {
       backups.delete(written);
@@ -7334,7 +7371,9 @@ function revertedPaths(steps) {
         changed.set(written, true);
     }
     for (const target of restoredSet) {
-      if (fromGit)
+      if (kept.has(target))
+        changed.set(target, true);
+      else if (fromGit)
         changed.set(target, changed.get(target) !== true);
       else
         changed.set(target, false);

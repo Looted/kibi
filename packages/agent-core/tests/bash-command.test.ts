@@ -629,6 +629,26 @@ describe("files a command writes in place", () => {
       "git restore a.ts",
       // Only the index is restored.
       "echo x >> a.ts; git restore --staged a.ts",
+      // The command ends before the restore.
+      "cp a.ts /tmp/a.orig; sed -i s/a/b/ a.ts; exit 0; cp /tmp/a.orig a.ts",
+      "f() { cp a.ts /tmp/a.orig; echo x >> a.ts; return 1; cp /tmp/a.orig a.ts; }; f",
+      // The shell may stop at the first failure.
+      "set -e; cp a.ts /tmp/a.orig; echo x >> a.ts; false; cp /tmp/a.orig a.ts",
+      "set -o errexit; cp a.ts /tmp/a.orig; echo x >> a.ts; false; cp /tmp/a.orig a.ts",
+      "bash -e -c 'cp a.ts /tmp/a.orig; echo x >> a.ts; false; cp /tmp/a.orig a.ts'",
+      // A copy that does not overwrite puts nothing back.
+      "cp a.ts /tmp/a.orig; sed -i s/a/b/ a.ts; cp -n /tmp/a.orig a.ts",
+      "cp a.ts /tmp/a.orig; sed -i s/a/b/ a.ts; cp --no-clobber /tmp/a.orig a.ts",
+      "cp a.ts /tmp/a.orig; sed -i s/a/b/ a.ts; mv -n /tmp/a.orig a.ts",
+      // The change was staged or committed before it was put back.
+      "sed -i s/a/b/ a.ts; git add a.ts; git checkout -- a.ts",
+      "sed -i s/a/b/ a.ts; git add -A; git restore a.ts",
+      "sed -i s/a/b/ a.ts; git add .; git restore a.ts",
+      "sed -i s/a/b/ a.ts; git add -u; git checkout -- a.ts",
+      "sed -i s/a/b/ a.ts; git commit -am wip; git checkout -- a.ts",
+      "sed -i s/a/b/ a.ts; git stash; git restore a.ts",
+      // The directory may not exist.
+      "cd /nonexistent-kibi-dir; echo x >> a.ts",
     ];
     for (const command of kept)
       expect(commandEditPaths(command, root), command).toStrictEqual([

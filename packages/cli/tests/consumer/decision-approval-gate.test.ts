@@ -1,3 +1,5 @@
+import { readFileSync, writeFileSync } from "node:fs";
+import path from "node:path";
 import { afterEach, describe, expect, test } from "bun:test";
 import { spawnSync } from "../helpers/isolated-env.js";
 import {
@@ -59,7 +61,69 @@ function approve(workspace: ConsumerWorkspace, approvals: unknown[]) {
   });
 }
 
+describe("kibi check --staged: a requirement document that moves", () => {
+  test("blocks a lowered floor moved with the document, and not a plain move", () => {
+    const workspace = createConsumerWorkspace("kibi-decision-move-");
+    ws = workspace;
+    workspace.sync();
+    workspace.json(["upsert"], {
+      type: "req",
+      id: "REQ-keys",
+      properties: {
+        title: "Keys expire",
+        status: "open",
+        priority: "should",
+        required_evidence: "tested",
+        semantic_text: "Keys expire after ninety days.",
+      },
+    });
+    workspace.git("add", "-A");
+    workspace.git("commit", "-q", "-m", "base", "--no-verify");
+    workspace.write(".kb/requirements/math/.keep", "");
+    workspace.git(
+      "mv",
+      ".kb/requirements/REQ-keys.md",
+      ".kb/requirements/math/REQ-keys.md",
+    );
+    workspace.git("add", "-A");
+    expect(staged(workspace).findings).toStrictEqual([]);
+    const file = path.join(workspace.root, ".kb/requirements/math/REQ-keys.md");
+    writeFileSync(
+      file,
+      readFileSync(file, "utf8").replace(
+        "required_evidence: tested",
+        "required_evidence: asserted",
+      ),
+    );
+    workspace.git("add", "-A");
+    const lowered = staged(workspace);
+    expect(lowered.status).toBe(1);
+    expect(lowered.findings).toHaveLength(1);
+    expect(lowered.findings[0]?.message).toContain("REQ-keys");
+  }, 120_000);
+});
+
 describe("kibi check --staged: a decision only the person makes", () => {
+  test("signoff lists a lowered floor when the document moves, and nothing for a plain move", () => {
+    const workspace = workspaceAtTest();
+    workspace.write(".kb/requirements/math/.keep", "");
+    workspace.git(
+      "mv",
+      ".kb/requirements/REQ-keys.md",
+      ".kb/requirements/math/REQ-keys.md",
+    );
+    workspace.git("add", "-A");
+    const plain = workspace.kibi(["signoff", "--staged"], { env });
+    expect(plain.stdout).not.toContain("from tested to asserted");
+    workspace.write(
+      ".kb/requirements/math/REQ-keys.md",
+      requirement("asserted"),
+    );
+    workspace.git("add", "-A");
+    const lowered = workspace.kibi(["signoff", "--staged"], { env });
+    expect(lowered.stdout).toContain("from tested to asserted");
+  }, 120_000);
+
   test("blocks a lowered floor until an approval that quotes the person is staged", () => {
     const workspace = workspaceAtTest();
     workspace.write(".kb/requirements/REQ-keys.md", requirement("asserted"));
