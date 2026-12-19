@@ -1310,7 +1310,7 @@ describe("executeCheck changed", () => {
 
 describe("executeCheck details", () => {
   test("names the file a level setting came from", () => {
-    const resolved = (source: "package.json" | ".kb/setup.json") => ({
+    const resolved = (source: "package.json" | "setup.json") => ({
       level: "test" as const,
       source,
       invalid: "prove",
@@ -1318,7 +1318,7 @@ describe("executeCheck details", () => {
     expect(invalidLevelDiagnostic(ROOT, resolved("package.json")).file).toBe(
       "package.json",
     );
-    expect(invalidLevelDiagnostic(ROOT, resolved(".kb/setup.json")).file).toBe(
+    expect(invalidLevelDiagnostic(ROOT, resolved("setup.json")).file).toBe(
       ".kb/setup.json",
     );
   });
