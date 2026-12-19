@@ -278,6 +278,7 @@ describe("judgeDomainCoverage", () => {
       scope: {
         requirementIds: new Set(["REQ-A"]),
         files: new Set(["src/other.ts"]),
+        factIds: new Set(),
       },
     });
     expect(scoped.map((finding) => finding.entityId)).toStrictEqual([
@@ -289,10 +290,28 @@ describe("judgeDomainCoverage", () => {
     expect(sourceFiles).toStrictEqual(["SYM-other"]);
     expect(reads).toStrictEqual(["SYM-hosts/", "SYM-other/id"]);
 
+    // A staged domain-bound fact brings its requirement into scope.
+    const byFact = readers();
+    expect(
+      (
+        await judgeDomainCoverage(rows, byFact.value, {
+          scope: {
+            requirementIds: new Set(),
+            files: new Set(),
+            factIds: new Set(["FACT-2"]),
+          },
+        })
+      ).map((finding) => finding.entityId),
+    ).toStrictEqual(["REQ-A"]);
+
     const untouched = readers();
     expect(
       await judgeDomainCoverage(rows, untouched.value, {
-        scope: { requirementIds: new Set(), files: new Set(["README.md"]) },
+        scope: {
+          requirementIds: new Set(),
+          files: new Set(["README.md"]),
+          factIds: new Set(),
+        },
       }),
     ).toStrictEqual([]);
     expect(untouched.reads).toStrictEqual([]);
@@ -448,12 +467,20 @@ describe("collectDomainCoverageViolations", () => {
     const { ctx } = rowsContext(workspace(DOMAIN_COVERAGE_SCHEMA_VERSION));
     expect(
       await collectDomainCoverageViolations(ctx, RULES, {
-        scope: { requirementIds: new Set(), files: new Set(["README.md"]) },
+        scope: {
+          requirementIds: new Set(),
+          files: new Set(["README.md"]),
+          factIds: new Set(),
+        },
       }),
     ).toStrictEqual([]);
     expect(
       await collectDomainCoverageViolations(ctx, RULES, {
-        scope: { requirementIds: new Set(), files: new Set(["src/hosts.ts"]) },
+        scope: {
+          requirementIds: new Set(),
+          files: new Set(["src/hosts.ts"]),
+          factIds: new Set(),
+        },
       }),
     ).toHaveLength(1);
     const unknown = rowsContext(workspace(DOMAIN_COVERAGE_SCHEMA_VERSION), [
@@ -461,9 +488,32 @@ describe("collectDomainCoverageViolations", () => {
     ]);
     expect(
       await collectDomainCoverageViolations(unknown.ctx, RULES, {
-        scope: { requirementIds: new Set(), files: new Set([""]) },
+        scope: {
+          requirementIds: new Set(),
+          files: new Set([""]),
+          factIds: new Set(),
+        },
       }),
     ).toHaveLength(1);
+  });
+
+  test("reads the domain from the code root a caller names", async () => {
+    const { ctx } = rowsContext(workspace(DOMAIN_COVERAGE_SCHEMA_VERSION));
+    const staged = scratch({
+      "src/hosts.ts": 'export const HOSTS = ["claude"];\n',
+    });
+    cleanups.push(staged.cleanup);
+    let asked = 0;
+    const findings = await collectDomainCoverageViolations(ctx, RULES, {
+      codeRoot: () => {
+        asked += 1;
+        return staged.root;
+      },
+    });
+    expect(findings.map((finding) => finding.description).join()).not.toContain(
+      "codex",
+    );
+    expect(asked).toBe(1);
   });
 
   test("skips older or unknown schemas, an unselected rule and a closed store", async () => {

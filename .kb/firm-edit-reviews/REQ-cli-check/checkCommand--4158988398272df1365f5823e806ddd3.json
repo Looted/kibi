@@ -4,11 +4,11 @@
   "sourceFile": "packages/cli/src/commands/check.ts",
   "symbol": "checkCommand",
   "verdict": "keeps",
-  "note": "The merge of develop into the branch leaves checkCommand running the same rules, staged focus, exit codes and printed violations; the branch adds one more blocking rule result to the same run and develop only passes staged advisories and adds a mutation-disable comment.",
+  "note": "The staged branch only passes the staged tree to the domain-member gate; the command still validates the branch KB, runs the same rules and fails non-zero with violation logs.",
   "statementHash": "sha256:06953d78300eac2bed021a23f2a7178c7973af4ce47e6afdbe500f844e8b114a",
-  "codeHash": "sha256:056596836bce36aa07db09d09f3afaa0944948ff390a61b3cc20346dd98d3c68",
+  "codeHash": "sha256:3ade073d4d30d4e7f9fa933a1f2a0dadfc42fd9f437f46a589be86215ffb6307",
   "startLine": 976,
-  "endLine": 2183,
-  "codeLines": 1126,
-  "recordedAt": "2026-12-19T08:20:47.187Z"
+  "endLine": 2187,
+  "codeLines": 1130,
+  "recordedAt": "2026-12-19T11:36:52.914Z"
 }

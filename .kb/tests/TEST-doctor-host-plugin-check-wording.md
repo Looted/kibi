@@ -19,17 +19,17 @@ id: TEST-doctor-host-plugin-check-wording
 type: test
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-604d6f1d57659d76b5681eed
+    receipt_id: PR-70286b759fe136ba07702c52
     test_id: TEST-doctor-host-plugin-check-wording
     scope: unit
     outcome: passed
-    code_snapshot: 313f5e7d812d76f5837c34ab74ca389b28af2dd15144876e7cd3406de1bedee5
+    code_snapshot: cff61244ddc21bf9535d158a1b62cbbef839b0aeec6d54f6bfc5cf67c727a28c
     environment_hash: 706cc4b3a09461713e9b5f9322b745f0ff9efde3e1a78b85f7ca1a67475b6988
-    started_at: '2026-12-18T19:37:18.920Z'
-    finished_at: '2026-12-18T19:51:13.992Z'
-    artifact_digest: 4944111fdb7fd79377ed8d24636c4be9eccfde4c3c12bb55d2cdbf59f60b9cc3
+    started_at: '2026-12-18T23:50:20.777Z'
+    finished_at: '2026-12-18T23:50:22.445Z'
+    artifact_digest: cd087ca2a17e23e794ec9d51801607264206d086eb32117fa3d97b4b421e7b25
     contract_hash: e3815f614ea0d0775fae0a0944caf120dfa8e039a5fa6eefff959c2caee11d84
-    binding_hash: 71ec493cb77904ccd1b703b3fe1314f5c10811021fa92c487bdc975d9677fb11
+    binding_hash: 2eeef0d728bd754a01d4afa2e81aa5b822813d66d2df4e09acb44ff8e8fc759e
     fingerprint: dad9deaf4d6c41cabb6a2bb267265f92b664ead88b4ba252ab3ffcbd65348351
     fingerprint_components:
       contract: e3815f614ea0d0775fae0a0944caf120dfa8e039a5fa6eefff959c2caee11d84

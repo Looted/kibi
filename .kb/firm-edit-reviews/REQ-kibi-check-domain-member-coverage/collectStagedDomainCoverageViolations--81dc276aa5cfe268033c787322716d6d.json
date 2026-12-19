@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-check-domain-member-coverage",
+  "sourceFile": "packages/cli/src/traceability/staged-evidence-floor.ts",
+  "symbol": "collectStagedDomainCoverageViolations",
+  "verdict": "keeps",
+  "note": "The gate now reads each domain from the staged tree and scopes by staged domain facts; the commit gate and kibi check still report uncovered members and the proof still needs a witness per member.",
+  "statementHash": "sha256:786677fe2e24438ffd84e2d347d58e99415148635f3b3fa4747238efe032d3cb",
+  "codeHash": "sha256:1755a7e47c0893245c24f6caf3113b3428c3e858939c37b597615be73a18a26e",
+  "startLine": 344,
+  "endLine": 444,
+  "codeLines": 100,
+  "recordedAt": "2026-12-19T00:52:39.114Z"
+}

@@ -270,7 +270,10 @@ function proofOf(ws: ConsumerWorkspace) {
   };
 }
 
-type StagedResult = { violations?: Array<{ rule: string; message?: string }> };
+type StagedResult = {
+  violations?: Array<{ rule: string; message?: string }>;
+  structuredContent?: StagedResult;
+};
 
 function stagedViolations(ws: ConsumerWorkspace): {
   status: number | null;
@@ -281,7 +284,9 @@ function stagedViolations(ws: ConsumerWorkspace): {
   let rules: string[] = [];
   try {
     const parsed = JSON.parse(run.stdout) as StagedResult;
-    rules = (parsed.violations ?? []).map((violation) => violation.rule);
+    rules = ((parsed.structuredContent ?? parsed).violations ?? []).map(
+      (violation) => violation.rule,
+    );
   } catch {
     // Text output: the rule name is in it.
   }
@@ -379,5 +384,57 @@ describe("a requirement that names a code-read domain covers every member", () =
     expect(dropped[0]?.description).toContain(
       "the fact names push, which the code no longer has",
     );
+  }, 600_000);
+
+  test("the commit gate judges the staged change, not the working tree", () => {
+    const ws = createConsumerWorkspace("kibi-domain-staged-");
+    workspace = ws;
+    const claim = seed(ws, ["email", "sms"]);
+    prove(ws, ["email", "sms"]);
+    const settled = () => {
+      ws.write("src/channels.ts", channels(["email", "sms"]));
+      ws.write(".kb/facts/FACT-CHANNELS.md", setFact(["email", "sms"], claim));
+      ws.git("add", "-A");
+    };
+    settled();
+    expect(stagedViolations(ws).rules).toEqual([]);
+
+    // The staged change adds push; the working tree no longer has it.
+    ws.write("src/channels.ts", channels(["email", "sms", "push"]));
+    ws.git("add", "src/channels.ts");
+    ws.write("src/channels.ts", channels(["email", "sms"]));
+    const added = stagedViolations(ws);
+    expect(added.status).toBe(1);
+    expect(added.rules).toContain(RULE);
+    expect(added.text).toContain("push");
+    settled();
+
+    // The staged change adds only a comment; push sits unstaged.
+    ws.write("src/channels.ts", `// comment\n${channels(["email", "sms"])}`);
+    ws.git("add", "src/channels.ts");
+    ws.write(
+      "src/channels.ts",
+      `// comment\n${channels(["email", "sms", "push"])}`,
+    );
+    expect(stagedViolations(ws)).toMatchObject({ status: 0, rules: [] });
+    settled();
+
+    // The staged change drops sms from the code; the working tree keeps it.
+    ws.write("src/channels.ts", channels(["email"]));
+    ws.git("add", "src/channels.ts");
+    ws.write("src/channels.ts", channels(["email", "sms"]));
+    const dropped = stagedViolations(ws);
+    expect(dropped.status).toBe(1);
+    expect(dropped.text).toContain("sms, which the code no longer has");
+    settled();
+
+    // Staging only the fact that names the domain brings its requirement
+    // into scope: dropping a member from it is judged against the code.
+    ws.write(".kb/facts/FACT-CHANNELS.md", setFact(["email"], claim));
+    ws.git("add", ".kb/facts/FACT-CHANNELS.md");
+    const factOnly = stagedViolations(ws);
+    expect(factOnly.status).toBe(1);
+    expect(factOnly.rules).toContain(RULE);
+    expect(factOnly.text).toContain("sms, which the fact does not name");
   }, 600_000);
 });

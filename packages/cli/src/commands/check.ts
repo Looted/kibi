@@ -923,8 +923,11 @@ export function projectionCacheDirectory(
 ): string | undefined {
   if (!("branch" in store)) return undefined;
   const attachment = resolveReadBranchAttachment(workspaceRoot);
-  if ("error" in attachment || attachment.readOnly !== undefined)
-    return undefined;
+  // rationale: an unresolvable attachment has no store path, so reading it
+  // as resolvable ends in the same undefined from projectionCacheLocation.
+  // Stryker disable next-line ConditionalExpression,StringLiteral
+  if ("error" in attachment) return undefined;
+  if (attachment.readOnly !== undefined) return undefined;
   return projectionCacheLocation(attachment.storePath);
 }
 
@@ -1321,6 +1324,10 @@ export async function checkCommand(
                     schemaVersion: readTreeManifest(snapshot)?.schemaVersion,
                     stagedEntities: snapshotEntities,
                     level,
+                    codeTree: {
+                      tree: snapshot.headTree,
+                      readGit: snapshot.readGit,
+                    },
                   }),
                 async () => undefined,
               )

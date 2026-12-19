@@ -6,6 +6,7 @@ import { projectionCacheDirectory } from "../../src/commands/check.js";
 import { projectionCacheLocation } from "../../src/traceability/projection-cache.js";
 import {
   type BranchResolverDeps,
+  DETACHED_SNAPSHOT_KB_BRANCH,
   _setBranchResolverDepsForTests,
   resolveReadBranchAttachment,
 } from "../../src/utils/branch-resolver.js";
@@ -73,6 +74,8 @@ describe("projectionCacheDirectory", () => {
 
   test("is none for an explicit store", () => {
     git({ [SHOW]: "main", [POINTS]: "main\n", [VERIFY]: HEAD });
+    // The attached branch has a store, so only the explicit store rules it out.
+    ensureBranchStoreManifest(workspace, "main");
     expect(
       projectionCacheDirectory(workspace, { kbPath: "/tmp/store" }),
     ).toBeUndefined();
@@ -80,6 +83,10 @@ describe("projectionCacheDirectory", () => {
 
   test("is none for the read-only snapshot of a detached checkout", () => {
     git({ [SHOW]: "", [POINTS]: "a\nb\n", [VERIFY]: `${HEAD}\n` });
+    // The snapshot's store exists, so only its read-only mode rules it out.
+    ensureBranchStoreManifest(workspace, DETACHED_SNAPSHOT_KB_BRANCH);
+    const attachment = resolveReadBranchAttachment(workspace);
+    expect((attachment as { readOnly?: unknown }).readOnly).toBeDefined();
     expect(
       projectionCacheDirectory(workspace, { branch: "kibi-internal/x" }),
     ).toBeUndefined();

@@ -72,6 +72,15 @@ const staged = (content: string, file: string) => ({
   sourceFile: file,
 });
 
+const git = (...args: string[]) =>
+  execFileSync("git", args, { cwd: root, stdio: "pipe" });
+
+/** The index as one tree, the way the staged snapshot captures it. */
+function indexTree() {
+  const tree = git("write-tree").toString("utf8").trim();
+  return { tree, readGit: (args: readonly string[]) => git(...args) };
+}
+
 function judge(
   over: Partial<
     Parameters<typeof collectStagedDomainCoverageViolations>[0]
@@ -85,14 +94,13 @@ function judge(
     schemaVersion: 23,
     stagedEntities: [staged(fact(true), FACT_PATH)],
     level: "test",
+    codeTree: indexTree(),
     ...over,
   });
 }
 
 beforeAll(() => {
   root = mkdtempSync(path.join(os.tmpdir(), "kibi-staged-domain-"));
-  const git = (...args: string[]) =>
-    execFileSync("git", args, { cwd: root, stdio: "pipe" });
   git("init", "-q", "-b", "main");
   kibi("init");
   mkdirSync(path.join(root, "src"), { recursive: true });
@@ -161,6 +169,57 @@ describe("collectStagedDomainCoverageViolations", () => {
 
   test("leaves alone a commit that touches neither the requirement nor the domain", async () => {
     expect(await judge({ stagedPaths: ["README.md"] })).toStrictEqual([]);
+  }, 120_000);
+
+  test("judges a staged domain fact whose requirement is not staged", async () => {
+    const findings = await judge({ stagedPaths: [FACT_PATH] });
+    expect(findings.map((finding) => finding.entityId)).toStrictEqual([
+      "REQ-channels",
+    ]);
+    // A fact the commit does not stage brings nothing into scope.
+    expect(
+      await judge({ stagedPaths: [".kb/facts/FACT-other.md"] }),
+    ).toStrictEqual([]);
+  }, 120_000);
+
+  test("reads the domain from the staged tree, not the working tree", async () => {
+    const path_ = path.join(root, "src", "channels.ts");
+    const original = 'export const CHANNELS = ["email", "sms"];\n';
+    try {
+      // Staged: email only. Working tree: email, sms.
+      writeFileSync(path_, 'export const CHANNELS = ["email"];\n');
+      git("add", "src/channels.ts");
+      writeFileSync(path_, original);
+      const stagedOnly = await judge({ stagedPaths: ["src/channels.ts"] });
+      expect(stagedOnly).toHaveLength(1);
+      expect(stagedOnly[0]?.description).not.toContain("sms");
+      // Staged: both. Working tree: a member more.
+      writeFileSync(path_, original);
+      git("add", "src/channels.ts");
+      writeFileSync(
+        path_,
+        'export const CHANNELS = ["email", "sms", "push"];\n',
+      );
+      expect(await judge({ stagedPaths: ["src/channels.ts"] })).toHaveLength(1);
+      const [finding] = await judge({ stagedPaths: ["src/channels.ts"] });
+      expect(finding?.description).toContain("which the fact does not name");
+      expect(finding?.description).not.toContain("push");
+    } finally {
+      writeFileSync(path_, original);
+      git("add", "src/channels.ts");
+    }
+  }, 120_000);
+
+  test("reports a tree it cannot check out and leaves no scratch directory", async () => {
+    await expect(
+      judge({
+        stagedPaths: ["src/channels.ts"],
+        codeTree: {
+          tree: "not-a-tree",
+          readGit: () => Buffer.from("not a tar"),
+        },
+      }),
+    ).rejects.toThrow();
   }, 120_000);
 
   test("judges a staged domain fact over the one the store holds", async () => {

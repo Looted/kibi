@@ -16,7 +16,15 @@
  along with this program.  If not, see <https://www.gnu.org/licenses/>.
 */
 
-import { existsSync, readFileSync, readdirSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import {
+  existsSync,
+  mkdtempSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
 import path from "node:path";
 import type { KibiLevel } from "@getkibi/agent-core/kibi-level";
 import type { ExtractionResult } from "../extractors/markdown.js";
@@ -39,6 +47,7 @@ import {
   collectEvidenceFloorViolations,
 } from "../public/operations/evidence-floor.js";
 import { nodeFilesystem, nodeGit } from "../public/operations/node-ports.js";
+import { linkIgnoredEntries } from "../operations/proof/replay-base-worktree.js";
 import { branchStorePath } from "../utils/branch-store-locator.js";
 import { getRuleLayer, layerRunsAtLevel } from "../utils/rule-registry.js";
 import {
@@ -296,6 +305,30 @@ export async function collectStagedEvidenceFloorViolations(
 }
 
 /**
+ * The staged tree checked out in a scratch directory, with the workspace's
+ * installed dependencies linked in, so the code a domain is read from is the
+ * code being committed.
+ */
+function extractStagedTree(
+  workspaceRoot: string,
+  tree: string,
+  readGit: (args: readonly string[]) => Buffer,
+): string {
+  const directory = mkdtempSync(path.join(tmpdir(), "kibi-staged-code-"));
+  try {
+    execFileSync("tar", ["-x", "-C", directory], {
+      input: readGit(["archive", "--format=tar", tree]),
+      stdio: ["pipe", "ignore", "pipe"],
+    });
+    linkIgnoredEntries(workspaceRoot, directory);
+  } catch (error) {
+    rmSync(directory, { recursive: true, force: true });
+    throw error;
+  }
+  return directory;
+}
+
+/**
  * Whether the staged knowledge holds a set fact that names a code-read
  * domain: without one, no commit can change what a requirement covers, so
  * the store need not be opened.
@@ -326,6 +359,11 @@ export async function collectStagedDomainCoverageViolations(
     schemaVersion: number | undefined;
     stagedEntities: readonly ExtractionResult[];
     level: KibiLevel;
+    /** The staged tree the domains are read from, never the working tree. */
+    codeTree: Readonly<{
+      tree: string;
+      readGit(args: readonly string[]): Buffer;
+    }>;
   }>,
 ): Promise<Violation[]> {
   if (
@@ -341,8 +379,22 @@ export async function collectStagedDomainCoverageViolations(
   const storePath = branchStorePath(input.workspaceRoot, input.branch);
   if (!existsSync(storePath)) return [];
   const ctx = await createTempKb(storePath);
+  let checkout: string | undefined;
   try {
     const held = await heldRequirementIds(ctx.prolog, input.requirementIds);
+    const stagedPaths = new Set(input.stagedPaths);
+    // A staged domain-bound fact brings its requirements into scope: a
+    // member dropped from it is judged against the code.
+    const factIds = new Set(
+      input.stagedEntities
+        .filter(
+          (result) =>
+            result.entity.type === "fact" &&
+            result.entity.domain_source !== undefined &&
+            stagedPaths.has(result.entity.source),
+        )
+        .map((result) => result.entity.id),
+    );
     await projectStagedEntities(
       ctx.prolog,
       input.stagedEntities.filter(
@@ -371,11 +423,22 @@ export async function collectStagedDomainCoverageViolations(
       {
         scope: {
           requirementIds: new Set(input.requirementIds),
-          files: new Set(input.stagedPaths),
+          files: stagedPaths,
+          factIds,
+        },
+        codeRoot: () => {
+          checkout ??= extractStagedTree(
+            input.workspaceRoot,
+            input.codeTree.tree,
+            input.codeTree.readGit,
+          );
+          return checkout;
         },
       },
     );
   } finally {
+    if (checkout !== undefined)
+      rmSync(checkout, { recursive: true, force: true });
     await cleanupTempKb(ctx.tempDir);
   }
 }

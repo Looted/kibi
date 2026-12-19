@@ -81,7 +81,15 @@ export type DomainCoverageOptions = Readonly<{
   scope?: Readonly<{
     requirementIds: ReadonlySet<string>;
     files: ReadonlySet<string>;
+    /** Domain-bound facts the commit stages: their requirements are judged. */
+    factIds: ReadonlySet<string>;
   }>;
+  /**
+   * Where the code is read from, when it is not the workspace: the staged
+   * gate reads the domains from the staged tree, never the working tree.
+   * Called once, and only when a domain is actually read.
+   */
+  codeRoot?: () => string;
 }>;
 
 /** The domain-bound set facts of every current requirement, with their witnesses. */
@@ -293,6 +301,7 @@ export async function judgeDomainCoverage(
       if (
         options.scope !== undefined &&
         !options.scope.requirementIds.has(row.requirementId) &&
+        !options.scope.factIds.has(fact.factId) &&
         !options.scope.files.has(await readers.sourceFile(fact.source))
       )
         continue;
@@ -336,7 +345,14 @@ export async function collectDomainCoverageViolations(
       options.checkedAt,
     ),
     {
-      members: (source, field) => readDomainMembers(context, source, field),
+      members: (source, field) =>
+        readDomainMembers(
+          options.codeRoot === undefined
+            ? context
+            : { ...context, workspaceRoot: options.codeRoot() },
+          source,
+          field,
+        ),
       sourceFile: async (source) =>
         (await loadSymbol(context, source))?.sourceFile ?? "",
     },

@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-check-domain-member-coverage",
+  "sourceFile": "packages/cli/src/public/operations/domain-coverage.ts",
+  "symbol": "judgeDomainCoverage",
+  "verdict": "keeps",
+  "note": "The gate now reads each domain from the staged tree and scopes by staged domain facts; the commit gate and kibi check still report uncovered members and the proof still needs a witness per member.",
+  "statementHash": "sha256:786677fe2e24438ffd84e2d347d58e99415148635f3b3fa4747238efe032d3cb",
+  "codeHash": "sha256:d200375c1f0e81e89fc7aedb11e11390dc4bdeb5b11d5bbd48237c60739cf27c",
+  "startLine": 287,
+  "endLine": 325,
+  "recordedAt": "2026-12-19T00:52:39.114Z"
+}

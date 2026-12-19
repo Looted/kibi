@@ -258,8 +258,17 @@ describe("knowledge consistency", () => {
           schemaVersion: 23,
           stagedEntities: [staged],
           level: "test",
+          codeTree: { tree: "HEAD", readGit: expect.any(Function) },
         },
       ]);
+      // The domains are read through the snapshot's own git reader.
+      const input = h.calls.collectStagedDomainCoverageViolations?.[0]?.[0] as {
+        codeTree: { readGit(args: readonly string[]): Buffer };
+      };
+      h.world.git = (args) => `answered ${args.join(" ")}`;
+      expect(input.codeTree.readGit(["archive", "HEAD"]).toString()).toBe(
+        "answered archive HEAD",
+      );
       expect(h.output()).toMatchObject({
         violations: [{ rule: "domain-member-uncovered", entityId: "REQ-1" }],
         messages: ["consistency blocking 1"],
