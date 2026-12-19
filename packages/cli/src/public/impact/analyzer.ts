@@ -225,43 +225,66 @@ export async function analyzeChangedFileImpact(
           ...createFirmEditGateDiagnostics(
             snapshot
               ? await stagedFirmEditGateOptions({
-                  sourceFiles: snapshotSources ?? [],
+                  // A snapshot has its inventory, sources and knowledge.
+                  sourceFiles: snapshotSources as NonNullable<
+                    typeof snapshotSources
+                  >,
                   // Knowledge documents and manifests too: firm code renamed
                   // to docs/x.md leaves its declarations behind.
-                  unreadFiles: (snapshotInventory ?? []).map((file) => ({
-                    path: file.path,
-                    ...(file.oldPath === undefined
-                      ? {}
-                      : { oldPath: file.oldPath }),
-                    status: file.status,
-                    hunkRanges: [],
-                  })),
+                  unreadFiles: snapshotInventory as NonNullable<
+                    typeof snapshotInventory
+                  >,
                   // Every declaration, each with the hunks it owns, so a
                   // symbol the change only removes lines from is still seen.
                   extractAll: (file) =>
                     extractSymbolsFromStagedFileAsync(
+                      // rationale: only a modified file is cut to its hunks,
+                      // so any other status reads every declaration alike
+                      // Stryker disable next-line StringLiteral
                       { ...file, status: "A" },
                       manifestLookup,
+                      // rationale: without analyzeText the built-in
+                      // TypeScript reader is used, which reads every language
+                      // this service reads without a plugin alike
+                      // Stryker disable next-line ObjectLiteral
                       {
                         analyzeText: async () =>
-                          (analyses?.get(file.path) as SourceChangeAnalysis)
-                            .after,
+                          (
+                            (analyses as Map<string, SourceChangeAnalysis>).get(
+                              file.path,
+                            ) as SourceChangeAnalysis
+                          ).after,
                       },
                     ),
                   extractBase: async (file) => {
                     const basePath = file.oldPath ?? file.path;
                     const content = readTree(snapshot.baseTree, basePath);
+                    // rationale: the placeholder is matched only by name and
+                    // has none, so it matches no declaration, as no entry does
+                    // Stryker disable next-line ArrayDeclaration
                     if (content === undefined) return [];
                     return extractSymbolsFromStagedFileAsync(
+                      // rationale: only a modified file is cut to its hunks,
+                      // so any other status reads every declaration alike
+                      // Stryker disable next-line StringLiteral
                       { ...file, path: basePath, content, status: "A" },
                       manifestLookup,
+                      // rationale: without analyzeText the built-in
+                      // TypeScript reader is used, which reads every language
+                      // this service reads without a plugin alike
+                      // Stryker disable next-line ObjectLiteral
                       {
                         // An unread file (skipped, or renamed to a path
                         // that is not source) was not analyzed.
                         analyzeText: async (name, text) =>
-                          analyses?.has(file.path)
-                            ? (analyses.get(file.path) as SourceChangeAnalysis)
-                                .before
+                          (analyses as Map<string, SourceChangeAnalysis>).has(
+                            file.path,
+                          )
+                            ? (
+                                (
+                                  analyses as Map<string, SourceChangeAnalysis>
+                                ).get(file.path) as SourceChangeAnalysis
+                              ).before
                             : service.analyzeTextV2(name, text),
                       },
                     );
@@ -273,7 +296,9 @@ export async function analyzeChangedFileImpact(
                         : [file.path, file.oldPath],
                     ),
                   ),
-                  knowledge: snapshotKnowledge ?? [],
+                  knowledge: snapshotKnowledge as NonNullable<
+                    typeof snapshotKnowledge
+                  >,
                   readBaseKnowledge: () => {
                     try {
                       return readSnapshotKnowledge(
@@ -293,6 +318,9 @@ export async function analyzeChangedFileImpact(
                     readTree(snapshot.headTree, receiptPath),
                   readContradictions: () =>
                     treeCodeContradictions(snapshot.readGit, snapshot.headTree),
+                  // rationale: the gate reads the answer only as `=== true`, so
+                  // undefined is the same answer as false
+                  // Stryker disable next-line ArrowFunction
                   hasUnstagedChanges: () => false,
                 })
               : {
@@ -317,8 +345,7 @@ export async function analyzeChangedFileImpact(
                     try {
                       return readFileSync(
                         path.join(workspaceRoot, receiptPath),
-                        "utf8",
-                      );
+                      ).toString("utf8");
                     } catch {
                       // A receipt that cannot be read counts as missing.
                     }

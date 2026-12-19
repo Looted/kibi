@@ -12,6 +12,12 @@ import {
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import {
+  CODE_CONTRADICTION_VERSION,
+  type CodeContradiction,
+  codeContradictionPath,
+  serializeCodeContradiction,
+} from "@getkibi/agent-core/code-contradictions";
+import {
   FIRM_EDIT_RECEIPT_VERSION,
   firmEditCodeHash,
   firmEditReceiptPath,
@@ -339,5 +345,241 @@ describe("firm-edit reviews", () => {
       );
       expect(reasonIds(await workingTree()), reason).toEqual([]);
     }
+  });
+});
+
+describe("firm requirements around the changed code", () => {
+  const UPLOAD = "export function upload(): string {\n  return 'b';\n}\n";
+  const SYMBOLS = BASE[".kb/symbols.yaml"] as string;
+  const SUCCESSOR = [
+    "---",
+    "id: REQ-successor",
+    "title: Uploads keep their name and type",
+    "status: open",
+    "links:",
+    "  - type: supersedes",
+    "    target: REQ-upload",
+    "---",
+    "Uploads keep their name and type.",
+    "",
+  ].join("\n");
+  /** Each diagnostic as `id entity`, in report order. */
+  const found = (result: {
+    impactDiagnostics: readonly { id: string; entityId?: string }[];
+  }) =>
+    result.impactDiagnostics.map((entry) => `${entry.id} ${entry.entityId}`);
+  const staged = (f: ReturnType<typeof repo>) =>
+    analyzeChangedFileImpact({ workspaceRoot: f.root, staged: true });
+  const workingTree = (f: ReturnType<typeof repo>) =>
+    analyzeChangedFileImpact({
+      workspaceRoot: f.root,
+      includeWorkingTreeDiff: true,
+    });
+
+  test("a staged edit of code a current requirement replaced raises nothing for it", async () => {
+    const f = repo();
+    f.write("src/upload.ts", UPLOAD);
+    f.git("add", "-A");
+    const before = found(await staged(f));
+    expect(before).toContain("requirement_statement_unverified REQ-upload");
+    expect(before).toContain("firm_edit_unreviewed REQ-upload");
+    f.write(".kb/requirements/REQ-successor.md", SUCCESSOR);
+    f.git("add", "-A");
+    const after = found(await staged(f));
+    expect(after.filter((entry) => entry.endsWith(" REQ-upload"))).toEqual([]);
+  });
+
+  test("a working-tree edit of code a current requirement replaced raises nothing for it", async () => {
+    const f = repo();
+    f.write("src/upload.ts", UPLOAD);
+    const before = found(await workingTree(f));
+    expect(before).toContain("requirement_statement_unverified REQ-upload");
+    expect(before).toContain("firm_edit_unreviewed REQ-upload");
+    f.write(".kb/requirements/REQ-successor.md", SUCCESSOR);
+    const after = found(await workingTree(f));
+    expect(after.filter((entry) => entry.endsWith(" REQ-upload"))).toEqual([]);
+  });
+
+  const withRecord = (extra: string) => ({
+    ...BASE,
+    ".kb/symbols.yaml": `${SYMBOLS}${extra}\n`,
+  });
+  const unreviewed = (result: Parameters<typeof found>[0]) =>
+    found(result).filter((entry) => entry.startsWith("firm_edit_unreviewed"));
+
+  test("a staged rename of firm code leaves its record behind, judged at the old path", async () => {
+    const f = repo();
+    f.git("mv", "src/edit.ts", "src/edit-renamed.ts");
+    f.git("add", "-A");
+    expect(unreviewed(await staged(f))).toEqual([
+      "firm_edit_unreviewed REQ-edited",
+    ]);
+  });
+
+  test("a staged deletion of firm code is judged against its record", async () => {
+    const f = repo();
+    f.git("rm", "-q", "src/upload.ts");
+    expect(unreviewed(await staged(f))).toEqual([
+      "firm_edit_unreviewed REQ-upload",
+    ]);
+  });
+
+  test("firm code renamed to a file that is not source is judged at its old path", async () => {
+    const f = repo();
+    mkdirSync(join(f.root, "docs"));
+    f.git("mv", "src/upload.ts", "docs/upload.md");
+    expect(unreviewed(await staged(f))).toEqual([
+      "firm_edit_unreviewed REQ-upload",
+    ]);
+  });
+
+  test("a staged file the base never held has no base declarations", async () => {
+    const f = repo(
+      withRecord(
+        symbol("SYM-dangling", "dangling", "src/dangling.ts", [
+          ["implements", "REQ-upload"],
+        ]),
+      ),
+    );
+    f.write(
+      "src/dangling.ts",
+      "export function dangling(): number {\n  return 1;\n}\n",
+    );
+    f.git("add", "-A");
+    expect(unreviewed(await staged(f))).toEqual([
+      "firm_edit_unreviewed REQ-upload",
+    ]);
+  });
+
+  test("a staged file that is not source and the base never held has no base declarations", async () => {
+    const f = repo(
+      withRecord(
+        symbol("SYM-guide", "guide", "docs/guide.md", [
+          ["implements", "REQ-upload"],
+        ]),
+      ),
+    );
+    mkdirSync(join(f.root, "docs"));
+    f.write("docs/guide.md", "# Guide\n");
+    f.git("add", "-A");
+    expect(unreviewed(await staged(f))).toEqual([]);
+  });
+
+  test("a staged copy has no base declarations at its own path", async () => {
+    const lines = Array.from(
+      { length: 20 },
+      (_, index) => `  const value${index} = ${index};`,
+    );
+    const shared = `export function shared(): number {\n${lines.join("\n")}\n  return 1;\n}\n`;
+    const f = repo({
+      ...withRecord(
+        symbol("SYM-copy", "shared", "src/copy.ts", [
+          ["implements", "REQ-upload"],
+        ]),
+      ),
+      "src/shared.ts": shared,
+    });
+    f.write("src/copy.ts", shared.replace("function shared", "function other"));
+    f.git("add", "-A");
+    expect(unreviewed(await staged(f))).toEqual([]);
+  });
+
+  test("a staged edit of the symbol manifest is checked for the records it removes", async () => {
+    const f = repo();
+    f.write(
+      ".kb/symbols.yaml",
+      SYMBOLS.replace(/ {2}- id: SYM-edit[\s\S]*?REQ-edited\n/, ""),
+    );
+    f.git("add", "-A");
+    expect(unreviewed(await staged(f))).toEqual([
+      "firm_edit_unreviewed REQ-edited",
+    ]);
+  });
+
+  test("a manifest moved out of .kb removes every record it held", async () => {
+    const f = repo();
+    mkdirSync(join(f.root, "docs"));
+    f.git("mv", ".kb/symbols.yaml", "docs/symbols.yaml");
+    expect(unreviewed(await staged(f))).toEqual([
+      "firm_edit_unreviewed REQ-edited",
+      "firm_edit_unreviewed REQ-extra",
+      "firm_edit_unreviewed REQ-more",
+      "firm_edit_unreviewed REQ-upload",
+    ]);
+  });
+
+  test("a base whose knowledge cannot be read names no removal", async () => {
+    const f = repo({
+      ...BASE,
+      ".kb/relationships/bad.yaml": "nothing: here\n",
+    });
+    f.write(".kb/relationships/bad.yaml", "relationships: []\n");
+    f.write("src/upload.ts", UPLOAD);
+    f.git("add", "-A");
+    expect(unreviewed(await staged(f))).toEqual([
+      "firm_edit_unreviewed REQ-upload",
+    ]);
+  });
+
+  describe("a recorded contradiction of a requirement", () => {
+    const record = (statementHash: string, confirmed?: object) =>
+      serializeCodeContradiction({
+        version: CODE_CONTRADICTION_VERSION,
+        requirementId: "REQ-upload",
+        sourceFile: "src/upload.ts",
+        symbol: "upload",
+        note: "The code renames uploads.",
+        statementHash,
+        codeHash: "0".repeat(64),
+        startLine: 1,
+        endLine: 3,
+        recordedAt: "2026-11-16T00:00:00.000Z",
+        ...(confirmed === undefined
+          ? {}
+          : { confirmed: confirmed as CodeContradiction["confirmed"] }),
+      });
+    const file = codeContradictionPath(
+      "REQ-upload",
+      "src/upload.ts",
+      "upload",
+    ) as string;
+    const contradicted = (result: Parameters<typeof found>[0]) =>
+      found(result).filter((entry) =>
+        entry.startsWith("firm_requirement_contradicted"),
+      );
+    const hash = firmEditStatementHash("Uploads keep their name.");
+
+    test("blocks a staged change that holds it", async () => {
+      const f = repo();
+      f.write(file, record(hash));
+      f.git("add", "-A");
+      expect(contradicted(await staged(f))).toEqual([
+        "firm_requirement_contradicted REQ-upload",
+      ]);
+    });
+
+    test("ignores a staged record the person confirmed or the statement outgrew", async () => {
+      const f = repo();
+      f.write(
+        file,
+        record(hash, {
+          quote: "It holds.",
+          recordedAt: "2026-11-17T00:00:00Z",
+        }),
+      );
+      f.git("add", "-A");
+      expect(contradicted(await staged(f))).toEqual([]);
+      f.write(file, record("1".repeat(64)));
+      f.git("add", "-A");
+      expect(contradicted(await staged(f))).toEqual([]);
+    });
+
+    test("blocks a working tree that holds it", async () => {
+      const f = repo();
+      f.write(file, record(hash));
+      expect(contradicted(await workingTree(f))).toEqual([
+        "firm_requirement_contradicted REQ-upload",
+      ]);
+    });
   });
 });
