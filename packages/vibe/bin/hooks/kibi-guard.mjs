@@ -10709,6 +10709,7 @@ var MAX_SCAN_MS = 120;
 var MAX_HEADER_BYTES = 12 * 1024;
 var MAX_DIRECT_FAN_IN = 6;
 var MAX_MODULE_FAN_IN = 4;
+var COMMON_TERM_MIN_RULES = 3;
 var TEST_FILE = /(?:^|\/)(?:__tests__|tests?|e2e)\/|\.(?:test|spec)\.[^.]+$/i;
 var GENERIC_DIR = new Set([
   ".",
@@ -10933,18 +10934,17 @@ function downstreamFirmRequirements(input) {
   const inView = input.inView ?? [];
   const viewTerms = meaningfulTerms([...inView, ...input.contextTerms ?? []].join(" "));
   const viewNames = referencedNames(inView);
-  const floor = viewTerms.size === 0 ? 0 : 1;
-  const scores = new Map;
-  const scoreOf = (id) => {
-    let score = scores.get(id);
-    if (score === undefined) {
+  const termsCache = new Map;
+  const termsOf = (id) => {
+    let terms = termsCache.get(id);
+    if (terms === undefined) {
       const summary = input.summarize(id);
-      score = viewTerms.size === 0 ? 0 : sharedTerms(meaningfulTerms(`${summary.title ?? ""} ${summary.statement ?? ""}`), viewTerms);
-      scores.set(id, score);
+      terms = meaningfulTerms(`${summary.title ?? ""} ${summary.statement ?? ""}`);
+      termsCache.set(id, terms);
     }
-    return score;
+    return terms;
   };
-  const candidates = [];
+  const gathered = [];
   for (const [rawPath, symbols] of Object.entries(input.files)) {
     const candidatePath = toPosix(rawPath);
     if (candidatePath === targetPath || TEST_FILE.test(candidatePath))
@@ -10952,12 +10952,32 @@ function downstreamFirmRequirements(input) {
     const firm = currentFirmRequirements(symbols, input.summarize, ownIds);
     if (firm.length === 0)
       continue;
-    const best = Math.max(...firm.map((item) => scoreOf(item.id)));
-    if (best < floor)
-      continue;
+    gathered.push({ candidatePath, firm });
+  }
+  const floor = viewTerms.size === 0 ? 0 : 1;
+  const rawScores = new Map;
+  const rawScoreOf = (id) => {
+    let score = rawScores.get(id);
+    if (score === undefined) {
+      score = sharedTerms(termsOf(id), viewTerms);
+      rawScores.set(id, score);
+    }
+    return score;
+  };
+  const candidates = [];
+  for (const { candidatePath, firm } of gathered) {
+    const best = Math.max(...firm.map((item) => rawScoreOf(item.id)));
     candidates.push({ candidatePath, firm, best });
   }
   candidates.sort((a, b) => b.best - a.best || a.candidatePath.localeCompare(b.candidatePath));
+  const localIds = new Set;
+  const addLocal = (firm) => {
+    for (const { id } of firm)
+      localIds.add(id);
+  };
+  for (const { candidatePath, firm } of gathered)
+    if (path10.posix.dirname(candidatePath) === targetDir)
+      addLocal(firm);
   const directFiles = new Set;
   const moduleDirs = new Set;
   const directHits = [];
@@ -10978,30 +10998,53 @@ function downstreamFirmRequirements(input) {
     const importsTargetModule = !isDirect && allowModuleTier && path10.posix.dirname(candidatePath) !== targetDir && imports.some((stem) => path10.posix.dirname(stem) === targetDir);
     if (!isDirect && !importsTargetModule)
       continue;
+    if (isDirect)
+      addLocal(firm);
+    const shared = firm.filter((item) => rawScoreOf(item.id) >= floor);
+    if (shared.length === 0)
+      continue;
     const references = viewNames.some((name) => new RegExp(`(?<![\\w$])${escapeRegExp2(name)}(?![\\w$])`).test(header));
     const hits = isDirect ? directHits : moduleHits;
     if (isDirect)
       directFiles.add(candidatePath);
     else
       moduleDirs.add(path10.posix.dirname(candidatePath));
-    for (const item of firm) {
-      if (scoreOf(item.id) < floor)
-        continue;
+    for (const item of shared) {
       hits.push({
         id: item.id,
         symbol: item.symbol,
         relativePath: candidatePath,
         tier: isDirect ? "direct" : "module",
-        score: scoreOf(item.id),
+        score: 0,
         references
       });
     }
   }
-  const ordered = [];
+  const capped = [];
   if (directFiles.size <= MAX_DIRECT_FAN_IN)
-    ordered.push(...directHits);
+    capped.push(...directHits);
   if (moduleDirs.size <= MAX_MODULE_FAN_IN)
-    ordered.push(...moduleHits);
+    capped.push(...moduleHits);
+  const isCommon = (term) => {
+    if (localIds.size < COMMON_TERM_MIN_RULES)
+      return false;
+    let count = 0;
+    for (const id of localIds)
+      if (termsOf(id).has(term))
+        count++;
+    return count > localIds.size / 2;
+  };
+  const rareViewTerms = new Set;
+  for (const term of viewTerms)
+    if (!isCommon(term))
+      rareViewTerms.add(term);
+  const rareScoreOf = (id) => sharedTerms(termsOf(id), rareViewTerms);
+  const rareHits = capped.filter((hit) => rareScoreOf(hit.id) >= floor);
+  const useRare = rareHits.length > 0;
+  const ordered = (useRare ? rareHits : capped).map((hit) => ({
+    ...hit,
+    score: useRare ? rareScoreOf(hit.id) : rawScoreOf(hit.id)
+  }));
   ordered.sort((a, b) => b.score - a.score || (a.tier === b.tier ? 0 : a.tier === "direct" ? -1 : 1) || Number(b.references) - Number(a.references) || a.id.localeCompare(b.id) || a.relativePath.localeCompare(b.relativePath));
   const seenIds = new Set;
   const results = [];

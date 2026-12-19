@@ -1774,15 +1774,18 @@ dict_row_sort_key(Row, Key) :-
     Type = Row.get(type),
     format(atom(Key), '~w::~w', [Type, Id]).
 
+% A page is cut with the number of rows that exist, never with Offset or
+% Limit themselves: a limit or offset beyond the rows (1e8, 2^53) must not
+% build a list that long. An offset past the end is an empty page, a limit
+% past the end is every row from the offset on.
 paginate_rows(Rows, Offset, Limit, PaginatedRows) :-
-    length(Prefix, Offset),
+    length(Rows, Total),
+    Start is min(Offset, Total),
+    Count is min(Limit, Total - Start),
+    length(Prefix, Start),
     append(Prefix, Rest, Rows),
-    length(PaginatedRows, Limit),
+    length(PaginatedRows, Count),
     append(PaginatedRows, _Tail, Rest),
-    !.
-paginate_rows(Rows, Offset, _Limit, PaginatedRows) :-
-    length(Prefix, Offset),
-    append(Prefix, PaginatedRows, Rows),
     !.
 paginate_rows(_, _, _, []).
 
