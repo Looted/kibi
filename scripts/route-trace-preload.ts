@@ -11,8 +11,8 @@ import { join } from "node:path";
 import {
   CURRENT_TEST_FILE,
   ROUTE_TRACE_ENV,
-} from "../packages/agent-core/src/route-trace.ts";
-import { markTests } from "./route-trace-marker.ts";
+} from "../packages/agent-core/src/route-trace";
+import { markTests } from "./route-trace-marker.js";
 
 const directory = process.env[ROUTE_TRACE_ENV];
 if (directory !== undefined && directory !== "") {
