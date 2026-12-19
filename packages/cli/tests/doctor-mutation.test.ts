@@ -2791,12 +2791,17 @@ describe("host plugin check results", () => {
     source,
   });
 
+  const hosts = {
+    checkedHosts: ["opencode", "codex", "cursor"],
+    uncheckedHosts: ["claude", "zcode", "antigravity", "vibe"],
+  };
+
   test("report each outcome with the installs, without their locations", () => {
     expect(checkHostPlugins(listed as never, [])).toStrictEqual({
       passed: true,
       message:
-        "No install found (the plugins of the other hosts are not version-checked)",
-      details: { installed: [] },
+        "No opencode, codex, cursor plugin install found (not version-checked: claude, zcode, antigravity, vibe)",
+      details: { ...hosts, installed: [] },
     });
     expect(
       checkHostPlugins(null, [
@@ -2806,8 +2811,9 @@ describe("host plugin check results", () => {
     ).toStrictEqual({
       passed: true,
       message:
-        "3.4.0, 3.5.0 (no release manifest to compare with; the plugins of the other hosts are not version-checked)",
+        "opencode 3.4.0, opencode 3.5.0 (no release manifest to compare with; not version-checked: claude, zcode, antigravity, vibe)",
       details: {
+        ...hosts,
         installed: [
           recorded("3.4.0", "pinned_entry"),
           recorded("3.5.0", "installed_package"),
@@ -2819,8 +2825,8 @@ describe("host plugin check results", () => {
     ).toStrictEqual({
       passed: true,
       message:
-        "Matches Kibi 2026.1 (the plugins of the other hosts are not version-checked)",
-      details: { installed: [recorded("3.6.1", "pinned_entry")] },
+        "opencode 3.6.1 match Kibi 2026.1 (not version-checked: claude, zcode, antigravity, vibe)",
+      details: { ...hosts, installed: [recorded("3.6.1", "pinned_entry")] },
     });
   });
 
@@ -2833,9 +2839,10 @@ describe("host plugin check results", () => {
       passed: true,
       warning: true,
       message:
-        "Version skew for Kibi 2026.1: @getkibi/opencode 3.4.0 (pinned; release lists 3.6.1), @getkibi/opencode 4.0.0 (installed; release lists 3.6.1)",
+        "Version skew for Kibi 2026.1: opencode @getkibi/opencode 3.4.0 (pinned; release lists 3.6.1), opencode @getkibi/opencode 4.0.0 (installed; release lists 3.6.1) (not version-checked: claude, zcode, antigravity, vibe)",
       remediation: result.remediation,
       details: {
+        ...hosts,
         installed: [
           recorded("3.4.0", "pinned_entry"),
           recorded("4.0.0", "installed_package"),
@@ -2856,11 +2863,11 @@ describe("host plugin check results", () => {
   test("read this process's release when none is given", () => {
     const installs = [install("3.4.0", "pinned_entry")];
     expect(checkHostPlugins(undefined, installs).message).toBe(
-      "Matches Kibi 2026.1 (the plugins of the other hosts are not version-checked)",
+      "opencode 3.4.0 match Kibi 2026.1 (not version-checked: claude, zcode, antigravity, vibe)",
     );
     s.release.mockReturnValue(undefined as never);
     expect(checkHostPlugins(undefined, installs).message).toStartWith(
-      "3.4.0 (no release manifest to compare with",
+      "opencode 3.4.0 (no release manifest to compare with",
     );
   });
 
