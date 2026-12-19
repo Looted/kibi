@@ -2072,9 +2072,9 @@ describe("engine read methods", () => {
     });
     await daemon.request({ method: "entities", limit: 0, offset: 0, tags: [] });
     expect(goalsSince(daemon, mark)).toStrictEqual([
-      "kb_query_entities(none, none, [], none, 100, 0, Rows, Count)",
-      "kb_query_entities('req', 'it''s', ['a','b''c'], 's.md', 100000, 5, Rows, Count)",
-      "kb_query_entities(none, none, [], none, 0, 0, Rows, Count)",
+      "kb_query_entities(none, none, [], none, 100, 0, Rows, Count, Consumed)",
+      "kb_query_entities('req', 'it''s', ['a','b''c'], 's.md', 100000, 5, Rows, Count, Consumed)",
+      "kb_query_entities(none, none, [], none, 0, 0, Rows, Count, Consumed)",
     ]);
     const bounded = "entities.limit/offset must be bounded integers";
     for (const fields of [
@@ -2460,8 +2460,8 @@ describe("engine commands", () => {
       }),
     );
     expect(goalsSince(daemon, mark)).toStrictEqual([
-      "kb_query_entities(none, none, [], none, 0, 0, Rows, Count)",
-      "kb_query_entities('r''', 'i''', ['x'''], 'f''', 100000, 3, Rows, Count)",
+      "kb_query_entities(none, none, [], none, 0, 0, Rows, Count, Consumed)",
+      "kb_query_entities('r''', 'i''', ['x'''], 'f''', 100000, 3, Rows, Count, Consumed)",
       "kb_search_entities(none, 'q''', 1, 0, Rows, Count)",
       "kb_search_entities('t''', 'q', 100000, 1, Rows, Count)",
     ]);
@@ -3838,7 +3838,10 @@ describe("engine client basics", () => {
         };
       return {
         ok: true,
-        result: { success: true, bindings: { Rows: row, Count: "7" } },
+        result: {
+          success: true,
+          bindings: { Rows: row, Count: "7", Consumed: "7" },
+        },
       };
     });
     const loaded = (await import("../src/engine.js")).EngineClient;
@@ -6258,10 +6261,10 @@ describe("daemon guards", () => {
       },
     });
     expect(goalsSince(daemon, mark)).toStrictEqual([
-      "kb_query_entities(none, none, [], none, 0, 0, Rows, Count)",
+      "kb_query_entities(none, none, [], none, 0, 0, Rows, Count, Consumed)",
       "kb_search_entities(none, 'q', 0, 0, Rows, Count)",
       "kb_search_entities(none, 'q', 0, 0, Rows, Count)",
-      "kb_query_entities(none, none, ['a','b'], none, 1, 0, Rows, Count)",
+      "kb_query_entities(none, none, ['a','b'], none, 1, 0, Rows, Count, Consumed)",
     ]);
   });
 });

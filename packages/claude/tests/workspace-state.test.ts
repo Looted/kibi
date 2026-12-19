@@ -480,6 +480,9 @@ describe("session journal replay", () => {
     expect(state.kbRecorded).toBe(true);
     expect(state.pendingSource).toStrictEqual(["s"]);
     expect(state.reminded).toStrictEqual(new Set(["s"]));
+    expect(state.contextResets).toBe(1);
+    applyEvent(state, { kind: "context_reset" });
+    expect(state.contextResets).toBe(2);
   });
 });
 
