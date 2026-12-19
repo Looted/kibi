@@ -531,13 +531,6 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-f284afb16ca2
-  - type: implements
-    from: SYM-hook-input-parse-hook-input
-    to: REQ-antigravity-hook-lifecycle-and-scoping
-    created_at: 2026-11-22T05:06:50.630Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-76f2e4f40d0c
   - type: covered_by
     from: SYM-hook-input-parse-hook-input
     to: TEST-antigravity-plugin
@@ -671,3 +664,24 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-5517a5b04c44
+  - type: implements
+    from: SYM-hook-input-parse-hook-input
+    to: REQ-antigravity-hook-lifecycle-warns-firm-edits
+    created_at: 2026-12-18T16:33:21.907Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-5b4aadf8cbff
+  - type: covered_by
+    from: SYM-kb-paths-is-decision-approval-path
+    to: TEST-decision-approval-commit-gate
+    created_at: 2026-12-18T18:34:24.317Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-ae275038d652
+  - type: implements
+    from: SYM-kb-paths-is-decision-approval-path
+    to: REQ-decision-approval-record
+    created_at: 2026-12-18T20:42:45.369Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-79dabf95482d

@@ -1,5 +1,5 @@
 ---
-title: Claude Code lets only the retry of an edit it asked about through on a keeps receipt
+title: Claude Code silences the warning only for the retry of an edit it warned about on a keeps receipt
 status: active
 priority: must
 expects: success
@@ -13,4 +13,4 @@ origin:
 id: SCEN-claude-firm-edit-receipt
 type: scenario
 ---
-Given computeTotal implements the firm requirement "Totals round half up to two decimals.", when the agent edits computeTotal, the kibi-claude PreToolUse hook asks the person. When nobody can answer and the agent records a keeps receipt for computeTotal with kibi review-firm-edit, the retried edit goes through without a permission prompt. A keeps receipt recorded before the session asked, such as one committed in an earlier session, does not skip the question: a new session editing computeTotal is asked again. Once the code or the statement changes, the receipt lapses.
+Given computeTotal implements the firm requirement "Totals round half up to two decimals.", when the agent edits computeTotal, the kibi-claude PreToolUse hook warns the agent. When the edit did not land and the agent records a keeps receipt for computeTotal with kibi review-firm-edit, the retried edit gets no warning. A keeps receipt recorded before the session warned, such as one committed in an earlier session, does not silence it: a new session editing computeTotal is warned again. Once the code or the statement changes, the receipt lapses.
