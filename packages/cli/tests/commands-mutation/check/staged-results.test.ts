@@ -111,7 +111,11 @@ describe("snapshot symbols for granularity", () => {
       [{ start: 1, end: Number.MAX_SAFE_INTEGER }],
       [{ start: 1, end: Number.MAX_SAFE_INTEGER }],
     ]);
-    expect(gitCalls.filter((args) => args[0] === "ls-tree")).toEqual([
+    expect(
+      gitCalls.filter(
+        (args) => args[0] === "ls-tree" && args[5] !== ".kb/decision-approvals",
+      ),
+    ).toEqual([
       ["ls-tree", "HEAD", "--", ":(literal)src/active.ts"],
       ["ls-tree", "HEAD", "--", ":(literal)src/reg.ts"],
     ]);
@@ -698,5 +702,32 @@ describe("staged verdicts", () => {
     });
     await h.run();
     expect(existsSync(path.join(kbPath, "changed_symbols.pl"))).toBe(true);
+  });
+  test("the decision gate reads the two trees itself and skips an approval it cannot read", async () => {
+    withSymbols();
+    h.world.snapshot = {
+      ...h.world.snapshot,
+      renameResolved: [
+        {
+          from: "documentation/requirements/R.md",
+          to: ".kb/requirements/R.md",
+        },
+      ],
+    };
+    const base = h.world.git;
+    const diffs: string[][] = [];
+    h.world.git = (args) => {
+      if (args[0] === "rev-parse") return "C0";
+      if (args[0] === "diff") {
+        diffs.push([...args]);
+        return "";
+      }
+      if (args[0] === "ls-tree" && args[5] === ".kb/decision-approvals")
+        return ".kb/decision-approvals/ghost--0000000000000000.json\n";
+      return base(args);
+    };
+    expect(await h.run()).toBe(0);
+    expect(diffs.length).toBeGreaterThan(0);
+    for (const call of diffs) expect(call).not.toContain("HEAD");
   });
 });

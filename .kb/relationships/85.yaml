@@ -559,3 +559,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-495de8cf3127
+  - type: assumes
+    from: SCEN-NEG-decision-approval-approval-without-person
+    to: FACT-NEG-decision-approval-approval-without-person
+    created_at: 2026-12-18T18:30:56.504Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-8ac305b52ea5
+  - type: verified_by
+    from: SCEN-NEG-decision-approval-approval-without-person
+    to: TEST-decision-approval-commit-gate
+    created_at: 2026-12-18T18:31:11.969Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-c9d8ec978eff

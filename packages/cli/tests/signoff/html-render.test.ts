@@ -138,8 +138,8 @@ describe("the signoff page", () => {
       [
         '<p class="meta">working tree · Kibi level: remember (kibi.level in package.json, was test) · generated 2024-01-01T00:00:00Z</p>',
         "<h2>Decisions only you make (2)</h2>",
-        '<p class="callout">The change moves the Kibi level from test to remember (kibi.level in package.json). At remember, Kibi stops asking for the scenarios, tests and proofs that show each requirement holds. Keep it only if you chose this level.</p>',
-        '<p class="callout">The change lowers the evidence REQ-a (&lt;A&gt;) must reach from tested to asserted, so kibi check stops asking for the evidence it asked for before. Keep it only if you agree the requirement needs less evidence.</p>',
+        '<p class="callout">The change moves the Kibi level from test to remember (kibi.level in package.json). At remember, Kibi stops asking for the scenarios, tests and proofs that show each requirement holds. Keep it only if you chose this level. Waiting for your answer: kibi check --staged blocks the commit until you approve it.</p>',
+        '<p class="callout">The change lowers the evidence REQ-a (&lt;A&gt;) must reach from tested to asserted, so kibi check stops asking for the evidence it asked for before. Keep it only if you agree the requirement needs less evidence. Waiting for your answer: kibi check --staged blocks the commit until you approve it.</p>',
         '<p class="empty">This change adds, rewrites or affects no requirement.</p>',
         "",
       ].join("\n"),

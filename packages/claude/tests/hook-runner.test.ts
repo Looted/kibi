@@ -1118,7 +1118,12 @@ describe("session memory fallback", () => {
   });
 });
 
-describe("firm requirement confirmation", () => {
+describe("firm requirement notice", () => {
+  /** Whether the output warns the agent about a firm requirement's code. */
+  const firmNotice = (output: HookOutput): boolean =>
+    /which implements firm requirements?|which implements a firm requirement/.test(
+      output.hookSpecificOutput?.additionalContext ?? "",
+    );
   /** Raw PreToolUse output with the confirmation on. */
   function firmSession(
     fixture: Fixture,
@@ -1140,26 +1145,28 @@ describe("firm requirement confirmation", () => {
   };
   const SHELL_EDIT = "sed -i s/total/sum/ src/checkout.ts";
 
-  test("an edit inside a firm requirement's symbol is put to the person, with the requirement named to both", async () => {
+  test("an edit inside a firm requirement's symbol warns the agent and asks nobody", async () => {
     const fixture = createKibiWorkspace();
     const { raw } = firmSession(fixture);
     const output = await raw("Edit", editTotal);
     const specific = output.hookSpecificOutput;
-    expect(specific?.permissionDecision).toBe("ask");
-    expect(specific?.permissionDecisionReason).toBe(
-      "Kibi: this edit changes computeTotal in src/checkout.ts, which implements a firm requirement recorded in the knowledge base: REQ-checkout-rounding: Checkout totals round to cents. Allow it if the change keeps that requirement, or if you mean to change the requirement too.",
+    // No permission is asked: the commit gate is what blocks.
+    expect(JSON.stringify(output)).not.toMatch(
+      /permissionDecision|"(?:ask|deny|allow)"/,
     );
-    // The agent still gets the edit snippet, and what the question means.
+    // The agent gets the edit snippet and the warning naming the rule.
     expect(specific?.additionalContext).toContain(
       "Kibi knowledge for src/checkout.ts",
     );
     expect(specific?.additionalContext).toContain(
-      "Kibi asked the person to confirm this edit because it changes code that implements firm requirement REQ-checkout-rounding.",
+      "Kibi: this edit changes computeTotal in src/checkout.ts, which implements a firm requirement, a rule the person set: REQ-checkout-rounding: Checkout totals round to cents.",
     );
-    expect(JSON.stringify(output)).not.toMatch(/"(?:deny|allow)"/);
+    expect(specific?.additionalContext).toContain(
+      "kibi check --staged blocks the commit until each has a current keeps receipt.",
+    );
   });
 
-  test("deleting implements comments Kibi no longer reads is not put to the person", async () => {
+  test("deleting implements comments Kibi no longer reads gets no warning", async () => {
     const fixture = createKibiWorkspace();
     const { raw } = firmSession(fixture);
     const file = path.join(fixture.root, "src/checkout.ts");
@@ -1177,17 +1184,16 @@ describe("firm requirement confirmation", () => {
       old_string: "  // implements REQ-checkout-rounding\n  let total = 0;",
       new_string: "  let total = 0;",
     };
+    expect(firmNotice(await raw("Edit", removal))).toBe(false);
+    // The same edit with a code change in it is still warned about.
     expect(
-      (await raw("Edit", removal)).hookSpecificOutput?.permissionDecision,
-    ).toBeUndefined();
-    // The same edit with a code change in it is still asked about.
-    expect(
-      (await raw("Edit", { ...removal, new_string: "  let total = 1;" }))
-        .hookSpecificOutput?.permissionDecision,
-    ).toBe("ask");
+      firmNotice(
+        await raw("Edit", { ...removal, new_string: "  let total = 1;" }),
+      ),
+    ).toBe(true);
   });
 
-  test("a keeps receipt lets only the retry of the edit this session asked about through", async () => {
+  test("a keeps receipt silences only the retry of the edit this session was warned about", async () => {
     const fixture = createKibiWorkspace();
     const { raw, post } = firmSession(fixture);
     const content = fs.readFileSync(
@@ -1238,79 +1244,63 @@ describe("firm requirement confirmation", () => {
     // A receipt committed before this session asked about the edit (an
     // earlier session's judgment) does not skip the question.
     record("2026-11-16T00:00:00.000Z");
-    expect(
-      (await raw("Edit", editTotal)).hookSpecificOutput?.permissionDecision,
-    ).toBe("ask");
+    expect(firmNotice(await raw("Edit", editTotal))).toBe(true);
     // Recorded after the question, it lets the retried edit through.
     record(new Date(Date.now() + 1000).toISOString());
-    expect(
-      (await raw("Edit", editTotal)).hookSpecificOutput?.permissionDecision,
-    ).toBeUndefined();
+    expect(firmNotice(await raw("Edit", editTotal))).toBe(false);
     // The retried edit lands, but the receipt passed it, not the person, so
     // it judged only the code before that edit: another edit of the same
     // symbol, a whole-file write and a shell edit are asked about.
     await post("Edit", editTotal);
     expect(
-      (await raw("Edit", { ...editTotal, new_string: "  let total = 2;" }))
-        .hookSpecificOutput?.permissionDecision,
-    ).toBe("ask");
+      firmNotice(
+        await raw("Edit", { ...editTotal, new_string: "  let total = 2;" }),
+      ),
+    ).toBe(true);
     expect(
-      (
+      firmNotice(
         await raw("Write", {
           file_path: "src/checkout.ts",
           content: "export {};\n",
-        })
-      ).hookSpecificOutput?.permissionDecision,
-    ).toBe("ask");
-    expect(
-      (await raw("Bash", { command: SHELL_EDIT })).hookSpecificOutput
-        ?.permissionDecision,
-    ).toBe("ask");
+        }),
+      ),
+    ).toBe(true);
+    expect(firmNotice(await raw("Bash", { command: SHELL_EDIT }))).toBe(true);
     // A new session editing the symbol is asked again.
     expect(
-      (await firmSession(fixture, "later").raw("Edit", editTotal))
-        .hookSpecificOutput?.permissionDecision,
-    ).toBe("ask");
+      firmNotice(await firmSession(fixture, "later").raw("Edit", editTotal)),
+    ).toBe(true);
   });
 
-  test("once an edit was allowed the requirement is not asked about again; a declined edit is asked again", async () => {
+  test("once an edit landed the requirement is not warned about again; an edit that did not land is warned again", async () => {
     const fixture = createKibiWorkspace();
     const { raw, post } = firmSession(fixture);
-    expect(
-      (await raw("Edit", editTotal)).hookSpecificOutput?.permissionDecision,
-    ).toBe("ask");
+    expect(firmNotice(await raw("Edit", editTotal))).toBe(true);
     // Declined: no PostToolUse, so the next attempt asks again.
-    expect(
-      (await raw("Edit", editTotal)).hookSpecificOutput?.permissionDecision,
-    ).toBe("ask");
+    expect(firmNotice(await raw("Edit", editTotal))).toBe(true);
     await post("Edit", editTotal);
     expect(
-      (await raw("Edit", { ...editTotal, old_string: "return Math.round" }))
-        .hookSpecificOutput?.permissionDecision,
-    ).toBeUndefined();
+      firmNotice(
+        await raw("Edit", { ...editTotal, old_string: "return Math.round" }),
+      ),
+    ).toBe(false);
   });
 
-  test("a declined edit is not approved by another edit of the same file landing", async () => {
+  test("an edit that did not land is not settled by another edit of the same file landing", async () => {
     const fixture = createKibiWorkspace();
     // A real work tree, so the shell edit's changed file is seen.
     commitAll(fixture);
     const { raw, post } = firmSession(fixture);
-    expect(
-      (await raw("Edit", editTotal)).hookSpecificOutput?.permissionDecision,
-    ).toBe("ask");
+    expect(firmNotice(await raw("Edit", editTotal))).toBe(true);
     // Declined; then an edit that changes no firm code lands in the file.
     await post("Edit", {
       file_path: "src/checkout.ts",
       old_string: "return `$${total.toFixed(2)}`;",
     });
-    expect(
-      (await raw("Edit", editTotal)).hookSpecificOutput?.permissionDecision,
-    ).toBe("ask");
+    expect(firmNotice(await raw("Edit", editTotal))).toBe(true);
     // An allowed shell edit confirms the requirements its question named.
     const shell = { command: SHELL_EDIT };
-    expect(
-      (await raw("Bash", shell)).hookSpecificOutput?.permissionDecision,
-    ).toBe("ask");
+    expect(firmNotice(await raw("Bash", shell))).toBe(true);
     const file = path.join(fixture.root, "src/checkout.ts");
     fs.writeFileSync(
       file,
@@ -1318,22 +1308,23 @@ describe("firm requirement confirmation", () => {
     );
     await post("Bash", shell);
     expect(
-      (await raw("Edit", { ...editTotal, old_string: "let sum = 0;" }))
-        .hookSpecificOutput?.permissionDecision,
-    ).toBeUndefined();
+      firmNotice(
+        await raw("Edit", { ...editTotal, old_string: "let sum = 0;" }),
+      ),
+    ).toBe(false);
   });
 
-  test("edits outside firm current requirements are not asked about", async () => {
+  test("edits outside firm current requirements get no warning", async () => {
     const fixture = createKibiWorkspace();
     // formatTotal implements only a superseded requirement.
     expect(
-      JSON.stringify(
+      firmNotice(
         await firmSession(fixture).raw("Edit", {
           file_path: "src/checkout.ts",
           old_string: "return `$${total.toFixed(2)}`;",
         }),
       ),
-    ).not.toContain("permissionDecision");
+    ).toBe(false);
     // An agent-written requirement is a default decision, not a firm one.
     const agentWritten = createKibiWorkspace();
     const requirement = path.join(
@@ -1347,32 +1338,39 @@ describe("firm requirement confirmation", () => {
         .replace("status: open\n", "status: open\norigin:\n  kind: agent\n"),
     );
     expect(
-      JSON.stringify(await firmSession(agentWritten).raw("Edit", editTotal)),
-    ).not.toContain("permissionDecision");
+      firmNotice(await firmSession(agentWritten).raw("Edit", editTotal)),
+    ).toBe(false);
     // The operator opted out.
     expect(
-      JSON.stringify(
+      firmNotice(
         await firmSession(fixture, "opt-out", NO_FIRM_CONFIRM).raw(
           "Edit",
           editTotal,
         ),
       ),
-    ).not.toContain("permissionDecision");
+    ).toBe(false);
   });
 
-  test("a whole-file write and an in-place shell write are asked about too", async () => {
+  test("a whole-file write and an in-place shell write are warned about too", async () => {
     const fixture = createKibiWorkspace();
     const write = await firmSession(fixture, "w").raw("Write", {
       file_path: "src/checkout.ts",
       content: "export {};\n",
     });
-    expect(write.hookSpecificOutput?.permissionDecisionReason).toContain(
+    expect(write.hookSpecificOutput?.additionalContext).toContain(
       "this edit changes src/checkout.ts, which implements a firm requirement",
     );
     const shell = await firmSession(fixture, "sh").raw("Bash", {
       command: "sed -i s/total/sum/ src/checkout.ts",
     });
-    expect(shell.hookSpecificOutput?.permissionDecision).toBe("ask");
+    expect(firmNotice(shell)).toBe(true);
+    expect(shell.hookSpecificOutput?.permissionDecision).toBeUndefined();
+    // A shell command that puts the file back is not an edit of it.
+    const undone = await firmSession(fixture, "undone").raw("Bash", {
+      command:
+        "cp src/checkout.ts /tmp/checkout.orig && sed -i s/total/sum/ src/checkout.ts && bun test; cp /tmp/checkout.orig src/checkout.ts",
+    });
+    expect(firmNotice(undone)).toBe(false);
   });
 });
 
@@ -1952,16 +1950,13 @@ describe("hook command pre-edit snippet (end to end)", () => {
     expect(run.code).toBe(0);
     expect(run.stderr).toBe("");
     const output = JSON.parse(run.stdout) as HookOutput;
-    // The requirement is firm, so the edit is also put to the person.
-    expect(output.hookSpecificOutput?.permissionDecision).toBe("ask");
-    expect(output.hookSpecificOutput?.permissionDecisionReason).toContain(
-      "REQ-checkout-rounding: Checkout totals round to cents",
-    );
+    // The requirement is firm, so the agent is also warned; nobody is asked.
+    expect(output.hookSpecificOutput?.permissionDecision).toBeUndefined();
     const [text = "", firmContext] = (
       output.hookSpecificOutput?.additionalContext ?? ""
     ).split("\n\n");
     expect(firmContext).toStartWith(
-      "Kibi asked the person to confirm this edit",
+      "Kibi: this edit changes computeTotal in src/checkout.ts, which implements a firm requirement, a rule the person set: REQ-checkout-rounding: Checkout totals round to cents.",
     );
     expect(text).toStartWith(
       "Kibi knowledge for src/checkout.ts (symbol manifest):\n- REQ-checkout-rounding [firm: ask before changing]: Checkout totals round to cents — computeTotal\n",
@@ -1977,19 +1972,19 @@ describe("hook command pre-edit snippet (end to end)", () => {
     );
     expect(text.length).toBeLessThanOrEqual(MAX_SNIPPET_CHARS);
 
-    // The session already has the snippet; an edit not yet allowed is still
-    // put to the person, without repeating the snippet.
+    // The session already has the snippet; an edit that has not landed is
+    // still warned about, without repeating the snippet.
     const repeat = await edit();
     expect(repeat.code).toBe(0);
     const again = JSON.parse(repeat.stdout) as HookOutput;
-    expect(again.hookSpecificOutput?.permissionDecision).toBe("ask");
+    expect(again.hookSpecificOutput?.permissionDecision).toBeUndefined();
     expect(again.hookSpecificOutput?.additionalContext).toStartWith(
-      "Kibi asked the person to confirm this edit",
+      "Kibi: this edit changes computeTotal in src/checkout.ts, which implements a firm requirement",
     );
   }, 30_000);
 });
 
-describe("Kibi level and required evidence confirmation", () => {
+describe("Kibi level and required evidence warning", () => {
   const requirementDoc = (evidence: string) =>
     `---\nid: REQ-floor\ntitle: Floor\nstatus: open\nrequired_evidence: ${evidence}\norigin:\n  kind: agent\n---\nBody.\n`;
 
@@ -2013,7 +2008,16 @@ describe("Kibi level and required evidence confirmation", () => {
     return { fixture, raw };
   }
 
-  test("an edit that changes the level is put to the person every time", async () => {
+  test("an edit tool call with no usable path is not a guarded change", async () => {
+    const { raw } = guarded();
+    for (const toolInput of [{}, { file_path: "" }]) {
+      const specific = (await raw("Write", toolInput)).hookSpecificOutput;
+      expect(specific?.permissionDecision).toBeUndefined();
+      expect(specific?.additionalContext ?? "").not.toContain("Kibi level");
+    }
+  });
+
+  test("an edit that changes the level warns the agent every time and asks nobody", async () => {
     const { raw } = guarded();
     const write = {
       file_path: "package.json",
@@ -2021,26 +2025,24 @@ describe("Kibi level and required evidence confirmation", () => {
     };
     for (let attempt = 0; attempt < 2; attempt++) {
       const specific = (await raw("Write", write)).hookSpecificOutput;
-      expect(specific?.permissionDecision).toBe("ask");
-      expect(specific?.permissionDecisionReason).toBe(
-        "Kibi: this edit changes the Kibi level from test to remember (package.json). At remember, Kibi stops asking for the scenarios, tests and proofs that show each requirement holds. Allow it only if you chose this level.",
-      );
+      expect(specific?.permissionDecision).toBeUndefined();
+      expect(specific?.permissionDecisionReason).toBeUndefined();
       expect(specific?.additionalContext).toContain(
-        "That is the person's decision",
+        "this change changes the Kibi level from test to remember (package.json). That is the person's decision, not yours: nobody is asked now, but kibi check --staged blocks the commit until they approve it at signoff.",
       );
     }
-    // An edit that keeps the level is not asked.
+    // An edit that keeps the level is not warned about.
     expect(
       (
         await raw("Write", {
           file_path: "package.json",
           content: JSON.stringify({ name: "renamed" }),
         })
-      ).hookSpecificOutput?.permissionDecision,
+      ).hookSpecificOutput?.additionalContext,
     ).toBeUndefined();
   });
 
-  test("an edit of a requirement that lowers its floor is put to the person", async () => {
+  test("an edit of a requirement that lowers its floor warns the agent", async () => {
     const { raw } = guarded();
     const specific = (
       await raw("Edit", {
@@ -2049,13 +2051,26 @@ describe("Kibi level and required evidence confirmation", () => {
         new_string: "required_evidence: asserted",
       })
     ).hookSpecificOutput;
-    expect(specific?.permissionDecision).toBe("ask");
-    expect(specific?.permissionDecisionReason).toContain(
+    expect(specific?.permissionDecision).toBeUndefined();
+    expect(specific?.additionalContext).toContain(
       "lowers the evidence REQ-floor must reach from tested to asserted",
     );
   });
 
-  test("a kb_upsert that lowers a floor is asked, with the workspace still stamped", async () => {
+  test("a shell command that moves the level warns the agent", async () => {
+    const { raw } = guarded();
+    const specific = (
+      await raw("Bash", {
+        command: "kibi init --level remember",
+      })
+    ).hookSpecificOutput;
+    expect(specific?.permissionDecision).toBeUndefined();
+    expect(specific?.additionalContext).toContain(
+      "the Kibi level from test to remember",
+    );
+  });
+
+  test("a kb_upsert that lowers a floor warns the agent, with the workspace still stamped", async () => {
     const { fixture, raw } = guarded();
     const specific = (
       await raw("mcp__kibi__kb_upsert", {
@@ -2064,7 +2079,10 @@ describe("Kibi level and required evidence confirmation", () => {
         properties: { required_evidence: "unverified" },
       })
     ).hookSpecificOutput;
-    expect(specific?.permissionDecision).toBe("ask");
+    expect(specific?.permissionDecision).toBeUndefined();
+    expect(specific?.additionalContext).toContain(
+      "lowers the evidence REQ-floor must reach from tested to unverified",
+    );
     expect(specific?.updatedInput?.workspaceRoot).toBe(fixture.root);
     const raised = (
       await raw("mcp__kibi__kb_upsert", {

@@ -8,9 +8,6 @@ import {
   committedContent,
   contentBeforeEdit,
   evidenceFloor,
-  guardedChangeAfterNotice,
-  guardedChangeConfirmation,
-  guardedChangeContext,
   guardedChangeNotice,
   guardedChangeOf,
   guardedChangeOfShellCommand,
@@ -739,27 +736,15 @@ describe("texts", () => {
     to: "asserted",
   } as const;
 
-  test("the person reads what the change does", () => {
-    expect(guardedChangeConfirmation(down)).toBe(
-      "Kibi: this edit changes the Kibi level from test to remember (package.json). At remember, Kibi stops asking for the scenarios, tests and proofs that show each requirement holds. Allow it only if you chose this level.",
-    );
-    expect(guardedChangeConfirmation(up)).toContain(
-      "At test, Kibi asks for the scenarios and linked tests",
-    );
-    expect(guardedChangeConfirmation(lower)).toBe(
-      "Kibi: this change lowers the evidence REQ-a must reach from tested to asserted, so kibi check stops asking for the evidence it asked for before. Allow it only if you agree the requirement needs less evidence.",
-    );
-  });
-
-  test("the agent is told it is the person's decision", () => {
-    expect(guardedChangeContext(lower)).toBe(
-      "Kibi asked the person to confirm this change because it lowers the evidence REQ-a must reach from tested to asserted. That is the person's decision: do not make it again a different way if they decline, and say in your reply what you changed.",
-    );
+  test("the agent is told it is the person's decision and the commit gate holds it", () => {
     expect(guardedChangeNotice(down)).toBe(
-      "Kibi: this change changes the Kibi level from test to remember (package.json). That is the person's decision, not yours: ask the person before making it, and leave it out unless they agree.",
+      "Kibi: this change changes the Kibi level from test to remember (package.json). That is the person's decision, not yours: nobody is asked now, but kibi check --staged blocks the commit until they approve it at signoff. Carry on with the work and put it to them at the end (kibi signoff --questions). When they answer, record it with their own words quoted: pipe the approval to kibi signoff --approve - (the failing check prints its input). If they decline, revert the change. Never undo it and make it again another way to get past the check.",
     );
-    expect(guardedChangeAfterNotice(lower)).toBe(
-      "Kibi: the change you just made lowers the evidence REQ-a must reach from tested to asserted. That is the person's decision, not yours: ask the person now whether to keep it, and undo it unless they agree.",
+    expect(guardedChangeNotice(lower)).toContain(
+      "lowers the evidence REQ-a must reach from tested to asserted. That is the person's decision",
+    );
+    expect(guardedChangeNotice(up)).toContain(
+      "changes the Kibi level from remember to test",
     );
   });
 });

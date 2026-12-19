@@ -2,6 +2,7 @@ import { execSync } from "node:child_process";
 import { isCliTraceOrDebugEnabled } from "../env.js";
 import {
   isEntityLanePath,
+  isDecisionApprovalPath,
   isFirmEditReceiptPath,
   isSymbolsManifestPath,
 } from "../utils/kb-paths.js";
@@ -159,6 +160,7 @@ function isKibiMetadataPath(p: string): boolean {
     isManifestFile(posix) ||
     isRelationshipShard(posix) ||
     isFirmEditReceiptPath(posix) ||
+    isDecisionApprovalPath(posix) ||
     posix === ".kb/manifest.json"
   );
 }
