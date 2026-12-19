@@ -462,7 +462,11 @@ export function commitChange(
         ),
       ),
     );
-    const differs = new Set(entries.map((entry) => entry.path));
+    // A rename with the content unchanged (similarity 100) does not differ
+    // from that parent: the file is the parent's own, at a new path.
+    const differs = new Set(
+      entries.filter((entry) => !entry.same).map((entry) => entry.path),
+    );
     files = files.filter((file) => differs.has(file));
   }
   return {
@@ -486,12 +490,15 @@ export function commitChange(
 export interface NameStatus {
   path: string;
   from?: string;
+  /** A rename whose content matches the compared commit (`R100`). */
+  same?: boolean;
 }
 
 /**
  * The entries of `git diff --name-status -z`: a status, then one path, or
  * the old and the new path of a rename or copy. A copy leaves its source in
- * place, so only a rename carries its old path.
+ * place, so only a rename carries its old path; a rename that left the
+ * content as it was is marked `same`.
  */
 export function parseNameStatus(text: string): NameStatus[] {
   const fields = text.split("\0");
@@ -502,7 +509,11 @@ export function parseNameStatus(text: string): NameStatus[] {
     if (status.startsWith("R") || status.startsWith("C")) {
       const from = fields[at + 1] as string;
       const path = fields[at + 2] as string;
-      entries.push(status.startsWith("R") ? { path, from } : { path });
+      entries.push(
+        status.startsWith("R")
+          ? { path, from, ...(status === "R100" ? { same: true } : {}) }
+          : { path },
+      );
       at += 3;
     } else {
       entries.push({ path: fields[at + 1] as string });

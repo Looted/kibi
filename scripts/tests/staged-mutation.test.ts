@@ -499,13 +499,14 @@ describe("commitChange", () => {
     expect(parseNameStatus("")).toEqual([]);
     expect(
       parseNameStatus(
-        "M\0a.ts\0R087\0old.ts\0new.ts\0C100\0src.ts\0copy.ts\0A\0b.ts\0",
+        "M\0a.ts\0R087\0old.ts\0new.ts\0C100\0src.ts\0copy.ts\0A\0b.ts\0R100\0x.ts\0y.ts\0",
       ),
     ).toEqual([
       { path: "a.ts" },
       { path: "new.ts", from: "old.ts" },
       { path: "copy.ts" },
       { path: "b.ts" },
+      { path: "y.ts", from: "x.ts", same: true },
     ]);
   });
 
@@ -525,7 +526,7 @@ describe("commitChange", () => {
           if (args.includes("--name-only")) return "moved.ts\0";
           if (args.includes("--name-status"))
             return base === renamedIn
-              ? "R100\0model.ts\0moved.ts\0"
+              ? "R096\0model.ts\0moved.ts\0"
               : "M\0moved.ts\0";
           const paths = args.slice(args.indexOf("--") + 1);
           // The other side's lines differ from the side that did not write them.
@@ -541,6 +542,23 @@ describe("commitChange", () => {
       expect(calls).toContain(
         `diff -U0 --no-color --no-ext-diff -M ${renamedIn} -- model.ts moved.ts`,
       );
+    }
+  });
+
+  test("on a merge, a file only renamed relative to a parent does not differ from it", () => {
+    const merged = "c".repeat(40);
+    for (const renamedIn of [merged, "HEAD"]) {
+      const change = commitChange(
+        (args) => {
+          const base = args[args.length - 1];
+          if (args.includes("--name-only")) return "moved.test.ts\0";
+          return base === renamedIn
+            ? "R100\0old.test.ts\0moved.test.ts\0"
+            : "M\0moved.test.ts\0";
+        },
+        [merged],
+      );
+      expect(change.files).toEqual([]);
     }
   });
 
