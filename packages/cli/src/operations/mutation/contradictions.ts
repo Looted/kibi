@@ -197,7 +197,7 @@ function formatStructuredUpsertError(
   ) {
     return formatFactContradiction(
       entityId,
-      (record.conflicts ?? []).map(
+      record.conflicts.map(
         (conflict) =>
           `  - ${conflict.requirementId ?? entityId} conflicts with ${conflict.otherId}: ${conflict.reason}`,
       ),

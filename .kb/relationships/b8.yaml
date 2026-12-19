@@ -636,3 +636,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-74bc14905e56
+  - type: assumes
+    from: SCEN-NEG-differential-runner-isolation-VIOLATED
+    to: FACT-NEG-differential-runner-isolation-VIOLATED
+    created_at: 2026-12-18T15:29:44.430Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-aad1c13f411f

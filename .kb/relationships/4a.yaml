@@ -237,3 +237,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-4b56e815c2f2
+  - type: assumes
+    from: SCEN-NEG-ci-differential-changelog-VIOLATED
+    to: FACT-NEG-ci-differential-changelog-VIOLATED
+    created_at: 2026-12-19T00:16:40.552Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-315ab549a465

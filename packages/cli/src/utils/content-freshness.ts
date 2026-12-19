@@ -44,11 +44,15 @@ export const UNTRACKED_REASON_CODE = "untracked_authored_source";
 export function staleStoreWarningNote(
   staleReasonCount: number,
   paths: readonly string[] = [],
+  // rationale: the default only has to be a list that classifies nothing, and
+  // a placeholder entry is neither an untracked nor a quarantine code.
+  // Stryker disable next-line ArrayDeclaration
   codes: readonly unknown[] = [],
 ): string {
   const uniquePaths = [...new Set(paths.filter(Boolean))].slice(0, 3);
+  // Only read when uniquePaths is not empty.
   const more =
-    staleReasonCount > uniquePaths.length && uniquePaths.length > 0
+    staleReasonCount > uniquePaths.length
       ? ` (+${staleReasonCount - uniquePaths.length} more)`
       : "";
   const where =
@@ -56,8 +60,8 @@ export function staleStoreWarningNote(
   const untracked = codes.filter((code) => code === UNTRACKED_REASON_CODE);
   if (untracked.length > 0 && untracked.length >= staleReasonCount)
     return `Note: ${untracked.length} authored source${untracked.length === 1 ? " is" : "s are"} not tracked by Git${where} and ignored by sync, so what ${untracked.length === 1 ? "it declares is" : "they declare are"} missing from the compiled KB. Stage ${untracked.length === 1 ? "it" : "them"} with \`git add\`, then run \`kibi sync\`.`;
-  const quarantined = codes.filter(
-    (code) => typeof code === "string" && QUARANTINE_REASON_CODES.has(code),
+  const quarantined = codes.filter((code) =>
+    (QUARANTINE_REASON_CODES as ReadonlySet<unknown>).has(code),
   ).length;
   if (quarantined === 0)
     return `Note: KB store is stale (${staleReasonCount} uncompiled change${staleReasonCount === 1 ? "" : "s"}${where}). Run \`kibi sync\` before relying on these results.`;
@@ -66,7 +70,8 @@ export function staleStoreWarningNote(
     "`kibi sync` cannot lift a quarantine: fix the source as `kibi check` (kb_check) describes, then sync.";
   if (quarantined >= staleReasonCount)
     return `Note: ${quarantined} source${quarantined === 1 ? " is" : "s are"} quarantined${where} and missing from the compiled KB, so what it states may be absent from these results. ${fix}`;
-  return `Note: KB store is stale (${staleReasonCount} uncompiled change${staleReasonCount === 1 ? "" : "s"}${where}), ${quarantined} of them quarantined. Run \`kibi sync\` for the others before relying on these results; ${fix}`;
+  // Here 0 < quarantined < staleReasonCount, so there are at least two changes.
+  return `Note: KB store is stale (${staleReasonCount} uncompiled changes${where}), ${quarantined} of them quarantined. Run \`kibi sync\` for the others before relying on these results; ${fix}`;
 }
 
 type Reason = Readonly<Record<string, unknown>>;
@@ -97,7 +102,9 @@ export function readSyncCacheRecord(
 ): Record<string, unknown> | null {
   try {
     return record(
-      JSON.parse(readFileSync(path.join(storePath, "sync-cache.json"), "utf8")),
+      JSON.parse(
+        readFileSync(path.join(storePath, "sync-cache.json")).toString(),
+      ),
     );
   } catch {
     return null;
@@ -121,17 +128,15 @@ type MemoStoreData = {
   files: Record<string, MemoFileEntry>;
 };
 
+// Number.isFinite is false for anything but a finite number, so it also
+// rejects strings and null.
 function isValidMemoEntry(value: unknown): value is MemoFileEntry {
   const row = record(value);
   return (
     row !== null &&
-    typeof row.mtimeMs === "number" &&
     Number.isFinite(row.mtimeMs) &&
-    typeof row.ctimeMs === "number" &&
     Number.isFinite(row.ctimeMs) &&
-    typeof row.size === "number" &&
     Number.isFinite(row.size) &&
-    typeof row.ino === "number" &&
     Number.isFinite(row.ino) &&
     typeof row.sha256 === "string"
   );
@@ -152,7 +157,7 @@ export type FreshnessMemo = Readonly<{
 export function createFreshnessMemo(storePath: string): FreshnessMemo {
   const memoPath = path.join(storePath, FRESHNESS_MEMO_FILENAME);
   let data: MemoStoreData | null = null;
-  let memoMtimeMs = -1;
+  let memoMtimeMs = 0;
   let dirty = false;
   const inMemory = new Map<string, string | null>();
 
@@ -161,7 +166,10 @@ export function createFreshnessMemo(storePath: string): FreshnessMemo {
     const files: Record<string, MemoFileEntry> = {};
     try {
       const memoStat = statSync(memoPath);
-      const parsed = record(JSON.parse(readFileSync(memoPath, "utf8")));
+      const parsed = record(JSON.parse(readFileSync(memoPath).toString()));
+      // rationale: a JSON null parses to null; reading its version throws into
+      // the catch below, which leaves the memo empty just as skipping does.
+      // Stryker disable next-line OptionalChaining
       if (parsed?.version === FRESHNESS_MEMO_VERSION) {
         const rawFiles = record(parsed.files) ?? {};
         for (const [key, entry] of Object.entries(rawFiles)) {
@@ -196,7 +204,6 @@ export function createFreshnessMemo(storePath: string): FreshnessMemo {
       const cached = loaded.files[key];
       if (
         cached !== undefined &&
-        memoMtimeMs >= 0 &&
         Math.max(st.mtimeMs, st.ctimeMs) < memoMtimeMs &&
         cached.mtimeMs === st.mtimeMs &&
         cached.ctimeMs === st.ctimeMs &&
@@ -225,27 +232,26 @@ export function createFreshnessMemo(storePath: string): FreshnessMemo {
     },
 
     save(): void {
-      if (!dirty || data === null || !existsSync(storePath)) return;
-      const keys = Object.keys(data.files);
-      if (keys.length > MAX_MEMO_ENTRIES) {
-        const trimmed: Record<string, MemoFileEntry> = {};
-        for (const key of keys.slice(keys.length - MAX_MEMO_ENTRIES)) {
-          trimmed[key] = data.files[key] as MemoFileEntry;
-        }
-        data = { version: FRESHNESS_MEMO_VERSION, files: trimmed };
-      }
+      if (!dirty) return;
+      // Keep the newest entries; a store that vanished fails the write below.
+      const files = Object.fromEntries(
+        Object.entries(load().files).slice(-MAX_MEMO_ENTRIES),
+      );
       const tmp = path.join(
         storePath,
         `${FRESHNESS_MEMO_FILENAME}.${process.pid}.${Date.now()}.tmp`,
       );
       try {
-        writeFileSync(tmp, JSON.stringify(data));
+        writeFileSync(
+          tmp,
+          JSON.stringify({ version: FRESHNESS_MEMO_VERSION, files }),
+        );
         renameSync(tmp, memoPath);
         memoMtimeMs = statSync(memoPath).mtimeMs;
         dirty = false;
       } catch {
         try {
-          rmSync(tmp, { force: true });
+          rmSync(tmp);
         } catch {
           // Best-effort cleanup on read-only or vanished stores.
         }

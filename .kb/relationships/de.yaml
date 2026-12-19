@@ -508,6 +508,55 @@ relationships:
     source: mcp://kibi/upsert
     id: rel-f9803342e748
   - type: validates
+    from: TEST-ci-differential-job-fail-pull-request
+    to: SCEN-ci-differential-job-fail-pull-request
+    created_at: 2026-12-18T15:01:36.313Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-476df595f7e8
+  - type: validates
+    from: TEST-ci-differential-job-fail-pull-request
+    to: SCEN-NEG-ci-differential-gate-VIOLATED
+    created_at: 2026-12-18T15:01:36.366Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-2848ea368753
+  - type: validates
+    from: TEST-ci-differential-job-fail-pull-request
+    to: SCEN-differential-runner-isolation
+    created_at: 2026-12-18T15:30:05.310Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-75bba0a93bd6
+  - type: validates
+    from: TEST-ci-differential-job-fail-pull-request
+    to: SCEN-NEG-differential-runner-isolation-VIOLATED
+    created_at: 2026-12-18T15:30:05.479Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-4bd211eb827c
+  - type: validates
+    from: TEST-ci-differential-job-fail-pull-request
+    to: SCEN-differential-runner-baseline
+    created_at: 2026-12-18T15:30:05.599Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-c3875891bce9
+  - type: validates
+    from: TEST-ci-differential-job-fail-pull-request
+    to: SCEN-NEG-differential-runner-baseline-VIOLATED
+    created_at: 2026-12-18T15:30:05.739Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-59fe362a2f92
+  - type: validates
+    from: TEST-ci-differential-job-fail-pull-request
+    to: SCEN-NEG-differential-runner-malformed-corpus-VIOLATED
+    created_at: 2026-12-18T15:32:22.128Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-7ca1dab3c0a9
+  - type: validates
     from: TEST-staged-projection-cache
     to: SCEN-staged-gate-project-non-symbol-knowledge
     created_at: 2026-12-18T16:59:16.152Z

@@ -211,10 +211,8 @@ export function parseEnvContent(content: string): EnvEntry[] {
         if (index >= lines.length) break;
         value = `${value}\n${(lines[index] as string).trimEnd()}`;
       }
-      value =
-        value.length >= 2 && value.endsWith(quote)
-          ? value.slice(1, -1)
-          : value.slice(1);
+      // A lone quote ends with itself, and slicing it either way leaves "".
+      value = value.endsWith(quote) ? value.slice(1, -1) : value.slice(1);
     }
     // The line is trimmed and does not start with "=", so the key is never
     // empty.

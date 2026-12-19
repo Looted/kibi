@@ -20,15 +20,15 @@ id: TEST-mcp-structured-text-codex
 type: test
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-c174dfae360733160f36a742
+    receipt_id: PR-05eded1825c9229648a946f9
     test_id: TEST-mcp-structured-text-codex
     scope: end_to_end
     outcome: passed
-    code_snapshot: ed7f14a1903a1f90dc0e8c4d49d907e7ddf9eb45ab935477578cce39920baf19
+    code_snapshot: fb950b0eafe0d0199eec8514de901e29c375111d654803bf65b620ccec9d0354
     environment_hash: 706cc4b3a09461713e9b5f9322b745f0ff9efde3e1a78b85f7ca1a67475b6988
-    started_at: '2026-12-19T00:34:37.042Z'
-    finished_at: '2026-12-19T00:34:45.675Z'
-    artifact_digest: d84b137480369518ba751f5b03070d82968b8177e85d51cb5efa0ee74f462d6c
+    started_at: '2026-12-19T00:00:27.565Z'
+    finished_at: '2026-12-19T00:00:37.268Z'
+    artifact_digest: c7e9b764555888b798a2b702551f84360a3b9b2452bd8d0aa07083146b80d03b
     contract_hash: f88d0d5d53004fe073e27bd78d0ccf87d1a6d545774d468945d10719a432c1f6
     binding_hash: eb92bd9af83430807b8fd0c0c2f25a1c6b7bd4478d6020e9b2a7923953fa64eb
     fingerprint: 1a78471ae96f5eceedccfdf35f19d5b48c7ec6c6719ae2dc556356c6761cd257

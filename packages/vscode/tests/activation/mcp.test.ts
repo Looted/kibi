@@ -408,3 +408,174 @@ test("registerMcpServerProvider: skips gracefully when vscode.lm API is unavaila
     expect.stringContaining("unavailable"),
   );
 });
+
+test("resolveKibiMcpServerCommand: reads the kibi settings and trims the configured path", () => {
+  mockServerPath = "  /custom/kibi-mcp.mjs  ";
+  const asked: string[] = [];
+  mockExistsSync = mock((targetPath: string) => {
+    asked.push(targetPath);
+    return targetPath === "/custom/kibi-mcp.mjs";
+  });
+  expect(resolveKibiMcpServerCommand("/repo", mockDeps)).toEqual({
+    command: "node",
+    args: ["/custom/kibi-mcp.mjs"],
+  });
+  expect(workspaceApi.getConfiguration).toHaveBeenCalledWith("kibi");
+  expect(asked[0]).toBe("/custom/kibi-mcp.mjs");
+});
+
+test("resolveKibiMcpServerCommand: no setting at all, or one naming a missing file, falls through to the local bin", () => {
+  const localBin = "/repo/node_modules/.bin/kibi-mcp";
+  mockExistsSync = mock((targetPath: string) => targetPath === localBin);
+  mockServerPath = undefined as unknown as string;
+  expect(
+    resolveKibiMcpServerCommand("/repo", { ...mockDeps, platform: "linux" }),
+  ).toEqual({ command: localBin, args: [] });
+  mockServerPath = "/missing/kibi-mcp";
+  expect(
+    resolveKibiMcpServerCommand("/repo", { ...mockDeps, platform: "linux" }),
+  ).toEqual({ command: localBin, args: [] });
+});
+
+test("resolveKibiMcpServerCommand: looks for the .cmd shim first on Windows and never elsewhere", () => {
+  const only = (file: string) =>
+    mock(
+      (targetPath: string) => targetPath === `/repo/node_modules/.bin/${file}`,
+    );
+  mockExistsSync = only("kibi-mcp.cmd");
+  expect(
+    resolveKibiMcpServerCommand("/repo", { ...mockDeps, platform: "win32" }),
+  ).toEqual({ command: "/repo/node_modules/.bin/kibi-mcp.cmd", args: [] });
+  mockExistsSync = only("kibi-mcp");
+  expect(
+    resolveKibiMcpServerCommand("/repo", { ...mockDeps, platform: "win32" }),
+  ).toEqual({ command: "/repo/node_modules/.bin/kibi-mcp", args: [] });
+  // Elsewhere the shim is not a candidate: nothing is found.
+  mockExistsSync = only("kibi-mcp.cmd");
+  expect(
+    resolveKibiMcpServerCommand("/repo", { ...mockDeps, platform: "linux" }),
+  ).toBeUndefined();
+});
+
+test("registerMcpServerProvider: offers no server when none can be resolved", () => {
+  mockExistsSync = mock(
+    (targetPath: string) => targetPath === "/repo/.kb/manifest.json",
+  );
+  registerMcpServerProvider(output as never, "/repo", {
+    ...mockDeps,
+    platform: "linux",
+  });
+  expect(
+    registerMcpProviderCalls[0]?.provider.provideMcpServerDefinitions(),
+  ).toStrictEqual([]);
+});
+
+test("registerMcpServerProvider: builds the definition with the host's constructor, else a plain one", () => {
+  const localBin = "/repo/node_modules/.bin/kibi-mcp";
+  mockExistsSync = mock(
+    (targetPath: string) =>
+      targetPath === "/repo/.kb/manifest.json" || targetPath === localBin,
+  );
+  const registrations: Array<{
+    provider: (typeof registerMcpProviderCalls)[number]["provider"];
+  }> = [];
+  const register = (
+    _id: string,
+    provider: (typeof registerMcpProviderCalls)[number]["provider"],
+  ) => {
+    registrations.push({ provider });
+    return { dispose() {} };
+  };
+  const env = { KIBI_MCP_ATTACH_ROOT: "/repo", KIBI_MCP_HOST: "vscode" };
+
+  registerMcpServerProvider(output as never, "/repo", {
+    ...mockDeps,
+    platform: "linux",
+    vscodeApi: {
+      lm: { registerMcpServerDefinitionProvider: register as never },
+    },
+  });
+  const plain = registrations[0]?.provider.provideMcpServerDefinitions();
+  expect(plain).toHaveLength(1);
+  expect(plain?.[0]).toMatchObject({
+    label: "Kibi",
+    command: localBin,
+    args: [],
+    env,
+  });
+  expect(plain?.[0]?.cwd?.fsPath).toBe("/repo");
+  expect(plain?.[0]?.constructor).toBe(Object);
+
+  class Host {
+    cwd?: { fsPath: string };
+    constructor(
+      public label: string,
+      public command: string,
+      public args: string[],
+      public env: Record<string, string>,
+    ) {}
+  }
+  registerMcpServerProvider(output as never, "/repo", {
+    ...mockDeps,
+    platform: "linux",
+    vscodeApi: {
+      lm: { registerMcpServerDefinitionProvider: register as never },
+      McpStdioServerDefinition: Host as never,
+    },
+  });
+  const built = registrations[1]?.provider.provideMcpServerDefinitions();
+  expect(built?.[0]).toBeInstanceOf(Host);
+  expect(built?.[0]).toMatchObject({
+    label: "Kibi",
+    command: localBin,
+    args: [],
+    env,
+  });
+  expect(built?.[0]?.cwd?.fsPath).toBe("/repo");
+});
+
+test("registerMcpServerProvider: disposing it releases the registration, the setting listener and the emitter", () => {
+  mockExistsSync = mock(() => false);
+  const released: string[] = [];
+  const registration = { dispose: () => released.push("registration") };
+  registerMcpServerDefinitionProviderMock.mockImplementationOnce(
+    (id, provider) => {
+      registerMcpProviderCalls.push({ id, provider });
+      return registration;
+    },
+  );
+  workspaceApi.onDidChangeConfiguration.mockImplementationOnce(((
+    listener: (event: {
+      affectsConfiguration: (section: string) => boolean;
+    }) => void,
+  ) => {
+    configChangeListeners.push(listener);
+    return { dispose: () => released.push("listener") };
+  }) as never);
+  const disposable = registerMcpServerProvider(output as never, "/repo", {
+    ...mockDeps,
+  });
+  let fired = 0;
+  registerMcpProviderCalls[0]?.provider.onDidChangeMcpServerDefinitions?.(
+    () => {
+      fired += 1;
+    },
+  );
+  disposable?.dispose();
+  expect(released).toStrictEqual(["registration", "listener"]);
+  // The emitter dropped its listeners.
+  for (const listener of configChangeListeners)
+    listener({ affectsConfiguration: () => true });
+  expect(fired).toBe(0);
+});
+
+test("registerMcpServerProvider: a settings listener that returns no handle is disposed without one", () => {
+  workspaceApi.onDidChangeConfiguration.mockImplementationOnce(
+    (() => undefined) as never,
+  );
+  const disposable = registerMcpServerProvider(output as never, "/repo", {
+    ...mockDeps,
+  });
+  expect(disposable).toBeDefined();
+  expect(() => disposable?.dispose()).not.toThrow();
+});

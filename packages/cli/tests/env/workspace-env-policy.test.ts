@@ -38,6 +38,7 @@ import {
   isWorkspaceEnvKeyAllowed,
   resetKibiEnvironmentBootstrapStateForTests,
 } from "../../src/env/bootstrap.js";
+import { isKibiOrProcessEnvKey } from "../../src/env/workspace-env-policy.js";
 import { createConsumerWorkspace } from "../consumer/workspace.js";
 
 beforeAll(() => resetKibiEnvironmentBootstrapStateForTests());
@@ -216,6 +217,132 @@ describe("isWorkspaceEnvKeyAllowed", () => {
     }
   });
 
+  test("denies every named process variable and every process family even when the name looks like a provider secret", () => {
+    const families = [
+      "ALL_PROXY",
+      "BUN_",
+      "DYLD_",
+      "GIT_",
+      "HTTP_PROXY",
+      "HTTPS_PROXY",
+      "LD_",
+      "MALLOC_",
+      "NO_PROXY",
+      "NODE_",
+      "NPM_CONFIG_",
+      "PYTHON",
+      "SSH_",
+      "SSL_CERT_",
+      "SWIPL",
+      "XDG_",
+    ];
+    for (const family of families) {
+      for (const key of [
+        `${family}VENDOR_API_KEY`,
+        `${family.toLowerCase()}x_token`,
+      ]) {
+        expect([key, isWorkspaceEnvKeyAllowed(key)]).toEqual([key, false]);
+        expect([key, isKibiOrProcessEnvKey(key)]).toEqual([key, true]);
+      }
+    }
+    expect([...WORKSPACE_DENIED_PROCESS_PREFIXES].sort()).toEqual(
+      [...families].sort(),
+    );
+  });
+
+  test("knows each process-level variable by name, in any letter case", () => {
+    const names = [
+      "APPDATA",
+      "BASH_ENV",
+      "BASHOPTS",
+      "CDPATH",
+      "COMSPEC",
+      "EDITOR",
+      "ELECTRON_RUN_AS_NODE",
+      "ENV",
+      "GCONV_PATH",
+      "HOME",
+      "HOMEDRIVE",
+      "HOMEPATH",
+      "IFS",
+      "JAVA_TOOL_OPTIONS",
+      "LOCALAPPDATA",
+      "PAGER",
+      "PATH",
+      "PATHEXT",
+      "PERL5LIB",
+      "PERL5OPT",
+      "PROGRAMDATA",
+      "PROMPT_COMMAND",
+      "PS4",
+      "RUBYLIB",
+      "RUBYOPT",
+      "SHELL",
+      "SHELLOPTS",
+      "SWI_HOME_DIR",
+      "SYSTEMROOT",
+      "TEMP",
+      "TMP",
+      "TMPDIR",
+      "USERPROFILE",
+      "VISUAL",
+      "WINDIR",
+    ];
+    for (const name of names) {
+      for (const key of [name, name.toLowerCase()]) {
+        expect([key, isWorkspaceEnvKeyAllowed(key)]).toEqual([key, false]);
+        expect([key, isKibiOrProcessEnvKey(key)]).toEqual([key, true]);
+      }
+    }
+    expect([...WORKSPACE_DENIED_PROCESS_KEYS].sort()).toEqual(
+      [...names].sort(),
+    );
+  });
+
+  test("tells Kibi and process keys from an application's own settings", () => {
+    for (const key of ["KIBI_X", "kibi_node_path", "NODE_OPTIONS", "PATH"]) {
+      expect([key, isKibiOrProcessEnvKey(key)]).toEqual([key, true]);
+    }
+    for (const key of ["DATABASE_URL", "APP_NAME", "OPENAI_API_KEY", "KIBI"]) {
+      expect([key, isKibiOrProcessEnvKey(key)]).toEqual([key, false]);
+    }
+  });
+
+  test("a provider key must be one whole name that ends in a secret or setting word", () => {
+    for (const key of [
+      "1OPENAI_API_KEY",
+      "-OPENAI_API_KEY",
+      "OPENAI_API_KEY_URL",
+      "OPENAI_API_KEY\n",
+      "OPENAI_MODEL_X",
+    ]) {
+      expect([key, isWorkspaceEnvKeyAllowed(key)]).toEqual([key, false]);
+    }
+    for (const key of [
+      "OPENAI_PROJECT_ID",
+      "OPENAI_ORGANIZATION",
+      "AWS_REGION",
+      "DB_PASSWORD",
+      "X_SECRET",
+      "X_KEY",
+    ]) {
+      expect([key, isWorkspaceEnvKeyAllowed(key)]).toEqual([key, true]);
+    }
+  });
+
+  test("allows a Kibi key that starts with any one of the allowed prefixes", () => {
+    const prefixes = WORKSPACE_ALLOWED_KIBI_PREFIXES as string[];
+    const original = [...prefixes];
+    try {
+      prefixes.push("KIBI_OTHER_");
+      expect(isWorkspaceEnvKeyAllowed("KIBI_JEV_MODEL")).toBe(true);
+      expect(isWorkspaceEnvKeyAllowed("KIBI_OTHER_X")).toBe(true);
+      expect(isWorkspaceEnvKeyAllowed("KIBI_THIRD_X")).toBe(false);
+    } finally {
+      prefixes.splice(0, prefixes.length, ...original);
+    }
+  });
+
   test("lets a workspace file set only the provider settings among the Kibi names in the sources", () => {
     // A new allowed prefix must name every source key it opens here.
     expect(WORKSPACE_ALLOWED_KIBI_PREFIXES).toEqual(["KIBI_JEV_"]);
@@ -324,6 +451,10 @@ describe("bootstrapKibiEnvironment workspace policy", () => {
     ).toEqual([
       "[kibi] Ignored PORT and 2 other lines from <ws>/.env.kibi: a workspace env file may set only provider secrets and provider settings. Set these in the process environment or the user env file instead.",
     ]);
+    // Only a whole name in capitals, digits and underscores is conventional.
+    expect(notices({ project: "PORT=3000\nabC=1\nABc=2\nAB-C=3\n" })).toEqual([
+      "[kibi] Ignored PORT and 3 other lines from <ws>/.env.kibi: a workspace env file may set only provider secrets and provider settings. Set these in the process environment or the user env file instead.",
+    ]);
     expect(notices({ project: "{x=1\n" })).toEqual([
       "[kibi] Ignored 1 other line from <ws>/.env.kibi: a workspace env file may set only provider secrets and provider settings. Set these in the process environment or the user env file instead.",
     ]);
@@ -383,10 +514,18 @@ describe("bootstrapKibiEnvironment workspace policy", () => {
       "Ignored KIBI_NODE_PATH, PATH from ",
     );
 
+    // Names are told apart in the repeat check: one key is not two joined.
+    write(path.join(root, ".env.kibi"), "KIBI_NODE_PATHPATH=./a\n");
+    bootstrapKibiEnvironment({ xdgConfigHome: xdg });
+    expect(stderr).toHaveBeenCalledTimes(3);
+    expect(String(stderr.mock.calls[2]?.[0])).toContain(
+      "Ignored KIBI_NODE_PATHPATH from ",
+    );
+
     // The test reset forgets what was reported.
     resetKibiEnvironmentBootstrapStateForTests();
     bootstrapKibiEnvironment({ xdgConfigHome: xdg });
-    expect(stderr).toHaveBeenCalledTimes(3);
+    expect(stderr).toHaveBeenCalledTimes(4);
   });
 
   test("a given sink receives every notice, including repeats", () => {

@@ -401,6 +401,29 @@ describe("deriving the inventory of a requirement that states none", () => {
     expect(plan?.summary.keptModeled).toBe(1);
   });
 
+  test("only a grounding link makes a derived claim modeled", () => {
+    const [claim] = currentPropositions("REQ-OTHER", CLAIM);
+    write(
+      ".kb/requirements/REQ-OTHER.md",
+      requirement(
+        "REQ-OTHER",
+        "links:\n  - type: constrains\n    target: FACT-OTHER\n",
+      ),
+    );
+    write(
+      ".kb/facts/FACT-OTHER.md",
+      `---\nid: FACT-OTHER\ntitle: other\ntype: fact\nstatus: active\nfact_kind: predicate\npredicate_namespace: test\npredicate_name: times_out\npredicate_args: [session, thirty]\ncanonical_key: times_out(session,thirty)\npolarity: assert\nclaim_key: ${claim?.claim_key}\nclaim_text: ${claim?.claim_text}\n---\nNot a grounding.\n`,
+    );
+    const [plan] = planInventoryRederivation(root, undefined, always);
+
+    expect(plan?.contract.semantic_inventory.map((e) => e.status)).toEqual([
+      "missing",
+    ]);
+    expect(plan?.changes.map((change) => change.change)).toEqual([
+      "new_unresolved",
+    ]);
+  });
+
   test("a grounding link no claim of the prose matches needs a person", () => {
     write(
       ".kb/requirements/REQ-ORPHAN.md",

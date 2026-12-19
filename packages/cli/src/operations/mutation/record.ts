@@ -152,12 +152,13 @@ export function recordIdBase(statement: string): string {
   const words = (statement.toLowerCase().match(/[a-z0-9]+/g) ?? []).filter(
     (word) => !FILLER.has(word),
   );
-  // Capped so the id, with a -N suffix, stays a valid file name.
+  // Capped so the id, with a -N suffix, stays a valid file name. Words are
+  // never empty, so the cut leaves at most one dash at the end.
   const joined = words
     .slice(0, ID_WORDS)
     .join("-")
     .slice(0, ID_CHARS)
-    .replace(/-+$/, "");
+    .replace(/-$/, "");
   return `REQ-${joined || "rule"}`;
 }
 

@@ -517,6 +517,13 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-59ff8f2ec9ad
+  - type: executable_for
+    from: SYM-awkward-awkward-workspace-without-locale
+    to: TEST-ci-differential-job-fail-pull-request
+    created_at: 2026-12-18T15:02:39.332Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-e969ab09ef2c
   - type: implements
     from: SYM-drivers-create-workspace
     to: REQ-one-host-event-script-run-against

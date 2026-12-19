@@ -741,13 +741,15 @@ export async function registerSessionDecisionBridge(
   const event = hooks.event;
   const register = async (
     name: SessionDecisionHook,
-    add: (() => Promise<V2Registration>) | undefined,
+    add: (
+      host: NonNullable<V2PluginContext["session"]>,
+    ) => Promise<V2Registration>,
   ) => {
     try {
-      if (typeof session?.hook !== "function" || add === undefined) {
+      if (session === undefined || typeof session.hook !== "function") {
         throw new Error(`session.hook("${name}") is not offered`);
       }
-      registrations.push(await add());
+      registrations.push(await add(session));
     } catch (err) {
       unavailable.push(name);
       logOperationalError(`OpenCode v2 session.${name} registration failed`, {
@@ -757,38 +759,32 @@ export async function registerSessionDecisionBridge(
     }
   };
   if (chatMessage) {
-    await register(
-      "prompt",
-      session &&
-        (() =>
-          session.hook(
-            "prompt",
-            guardHook("session.prompt", async (input) => {
-              await chatMessage({ sessionID: input.sessionID }, {
-                parts: [{ type: "text", text: input.prompt?.text ?? "" }],
-              } as unknown as Parameters<typeof chatMessage>[1]);
-            }),
-          )),
+    await register("prompt", (host) =>
+      host.hook(
+        "prompt",
+        guardHook("session.prompt", async (input) => {
+          await chatMessage({ sessionID: input.sessionID }, {
+            parts: [{ type: "text", text: input.prompt?.text ?? "" }],
+          } as unknown as Parameters<typeof chatMessage>[1]);
+        }),
+      ),
     );
   }
   if (event) {
-    await register(
-      "experimental.idle",
-      session &&
-        (() =>
-          session.hook(
-            "experimental.idle",
-            guardHook("session.idle", async (input) => {
-              // Work still running wakes the session again; remind then.
-              if ((input.background?.length ?? 0) > 0) return;
-              await event({
-                event: {
-                  type: "session.idle",
-                  properties: { sessionID: input.sessionID },
-                },
-              } as unknown as Parameters<typeof event>[0]);
-            }),
-          )),
+    await register("experimental.idle", (host) =>
+      host.hook(
+        "experimental.idle",
+        guardHook("session.idle", async (input) => {
+          // Work still running wakes the session again; remind then.
+          if ((input.background?.length ?? 0) > 0) return;
+          await event({
+            event: {
+              type: "session.idle",
+              properties: { sessionID: input.sessionID },
+            },
+          } as unknown as Parameters<typeof event>[0]);
+        }),
+      ),
     );
   }
   return { registrations, unavailable };
@@ -840,9 +836,7 @@ export async function registerSkills(
         return;
       }
       if (typeof draft.add !== "function") return;
-      const known = new Set(
-        (draft.list?.() ?? []).map((skill) => skill.id as string | undefined),
-      );
+      const known = new Set(draft.list?.().map((skill) => skill.id));
       for (const skill of bundledSkills(directory)) {
         if (known.has(skill.id) || draft.get?.(skill.id) !== undefined)
           continue;
@@ -912,13 +906,12 @@ export function createV2Setup(
         registerToolBridge(context, hooks, input.directory, tracker),
       );
     }
-    let unavailableHooks: SessionDecisionHook[] = [];
     // OpenCode 1.19 has no session domain and its v1 hooks carry the decisions.
-    if (!v1Covers && context.session) {
-      const bridge = await registerSessionDecisionBridge(context, hooks);
-      registrations.push(...bridge.registrations);
-      unavailableHooks = bridge.unavailable;
-    }
+    const bridge =
+      !v1Covers && context.session
+        ? await registerSessionDecisionBridge(context, hooks)
+        : undefined;
+    if (bridge) registrations.push(...bridge.registrations);
     // OpenCode 1.19 loads both entries in one process. The v1 hooks then carry
     // the guidance and the guards, so v2 adds only what v1 cannot: its skills.
     if (!v1Covers && systemTransform && !context.session) {
@@ -928,7 +921,7 @@ export function createV2Setup(
     }
     const missing = v1Covers
       ? undefined
-      : missingV2Domains(context, unavailableHooks);
+      : missingV2Domains(context, bridge?.unavailable);
     if (missing !== undefined) {
       // Said once, where the person can see it, so a v2 session is not
       // mistaken for one with the v1 guards.

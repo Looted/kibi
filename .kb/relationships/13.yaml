@@ -566,6 +566,13 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-6afb7deac4cf
+  - type: executable_for
+    from: SYM-hunt-corpus-support-search-data
+    to: TEST-ci-differential-job-fail-pull-request
+    created_at: 2026-12-18T15:07:20.319Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-033831b63a46
   - type: constrains
     from: REQ-doctor-host-plugins-check-compare-installed
     to: FACT-SUBJ-REQ-CLI-DOCTOR-PACKED-PROVENANCE

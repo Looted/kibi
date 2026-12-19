@@ -137,6 +137,10 @@ export function isWorkspaceEnvKeyAllowed(key: string): boolean {
       upper.startsWith(prefix),
     );
   }
+  // rationale: the provider-key pattern below already rejects every name in
+  // the denied list today; this check keeps the list authoritative if a future
+  // entry ever looks like a provider secret, so removing it is unobservable now.
+  // Stryker disable next-line ConditionalExpression
   if (deniedProcessKeys.has(upper)) return false;
   if (
     WORKSPACE_DENIED_PROCESS_PREFIXES.some((prefix) => upper.startsWith(prefix))

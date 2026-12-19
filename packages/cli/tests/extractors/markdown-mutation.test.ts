@@ -785,6 +785,39 @@ describe("requirement-only fields", () => {
       });
     }
   });
+
+  test("validates rests_on as a non-empty list of non-empty strings", () => {
+    expect(
+      extract("id: R\ntitle: T\nrests_on:\n  - first\n  - second").entity
+        .rests_on,
+    ).toStrictEqual(["first", "second"]);
+    for (const value of [
+      "''",
+      "plain",
+      "3",
+      "[]",
+      "[a, '']",
+      "[a, ' ']",
+      "[a, 3]",
+      "[a, null]",
+    ]) {
+      expect(shape(fails(`id: R\ntitle: T\nrests_on: ${value}`))).toStrictEqual(
+        {
+          message:
+            "Invalid rests_on; expected a non-empty list of non-empty strings",
+          classification: "Invalid Rests On",
+          hint: "List each assumption the decision rests on as one string in the words of whoever stated it, or remove the field.",
+          filePath: "/kb/requirements/r.md",
+        },
+      );
+    }
+    // Only a requirement carries rests_on: other types ignore the field.
+    const adr = extractFromMarkdownString(
+      md(`${STAMPS}id: A\ntitle: T\nrests_on: plain`),
+      "/kb/adr/a.md",
+    );
+    expect(adr.entity).not.toHaveProperty("rests_on");
+  });
 });
 
 describe("decision fields", () => {

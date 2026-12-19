@@ -28,15 +28,15 @@ proof_bindings:
     line: 35
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-e0265634a8889971d2c68ff2
+    receipt_id: PR-d61e4d7af5ee48e65b74be69
     test_id: TEST-kibi-search-answer-layer
     scope: end_to_end
     outcome: passed
-    code_snapshot: ed7f14a1903a1f90dc0e8c4d49d907e7ddf9eb45ab935477578cce39920baf19
+    code_snapshot: fb950b0eafe0d0199eec8514de901e29c375111d654803bf65b620ccec9d0354
     environment_hash: 706cc4b3a09461713e9b5f9322b745f0ff9efde3e1a78b85f7ca1a67475b6988
-    started_at: '2026-12-19T00:28:29.101Z'
-    finished_at: '2026-12-19T00:29:03.130Z'
-    artifact_digest: cfbfc6a2d5c8ea756a0b4359234ca49c01f44881ce17735891febfc63161a315
+    started_at: '2026-12-18T23:57:20.671Z'
+    finished_at: '2026-12-18T23:57:53.327Z'
+    artifact_digest: 90eb765d949059aecea6a48010d30203940938fdb5183809334b7d0d786e18b3
     contract_hash: 52dfb01c7e4dc38f26ff1b9e54d30afdc01c27a2bc244bf4c618063e49fbc02d
     binding_hash: af18fc8238adb96381d7dfcf999339c6d7caf7a8fb3e9b72f88ad2e324a597a1
     fingerprint: c84ab24c8968f68c7ebe4db38392d96fe1212deb5f9f34d2e8f0e3b9da9871e2
