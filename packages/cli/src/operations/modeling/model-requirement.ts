@@ -588,20 +588,17 @@ function preserveExistingRequirementStep(
   ) {
     return [...plan];
   }
-  // The id has no path separator or `..`, so the file is directly inside the
-  // requirements directory.
-  const filePath = path.resolve(
-    workspaceRoot,
-    ".kb",
-    "requirements",
-    `${requirementId}.md`,
-  );
+  const reqDir = path.resolve(workspaceRoot, ".kb", "requirements");
+  const filePath = path.resolve(reqDir, `${requirementId}.md`);
+  // A drive-prefixed id (`D:foo`) passes the guard above on Windows and
+  // resolves outside the requirements directory.
+  if (!filePath.startsWith(`${reqDir}${path.sep}`)) return [...plan];
   // A missing or malformed document keeps the plan as it is.
   let existing: ExtractedEntity;
   try {
     existing = extractFromMarkdownString(
       readFileSync(filePath, "utf8"),
-      filePath,
+      `.kb/requirements/${requirementId}.md`,
     ).entity;
   } catch {
     return [...plan];

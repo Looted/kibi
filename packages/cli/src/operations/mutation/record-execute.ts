@@ -238,16 +238,12 @@ export function authoredRequirementIds(workspaceRoot: string): Set<string> {
   for (const file of files) {
     if (!file.endsWith(".md")) continue;
     let text: string;
-    // rationale: skipping an unreadable document and reading it as empty text
-    // both declare no id, so emptying the catch block changes nothing visible.
-    // Stryker disable BlockStatement
     try {
       text = readFileSync(path.join(root, file)).toString();
     } catch {
       continue;
     }
-    // Stryker restore BlockStatement
-    const head = /^---\r?\n([\s\S]*?)\r?\n---/.exec(text);
+    const head = text.match(/^---\r?\n([\s\S]*?)\r?\n---/);
     const id =
       head === null
         ? undefined

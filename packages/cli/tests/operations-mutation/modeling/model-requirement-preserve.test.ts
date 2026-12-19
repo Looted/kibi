@@ -20,6 +20,7 @@ import { afterEach, beforeEach, describe, expect, spyOn, test } from "bun:test";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
+import * as markdown from "../../../src/extractors/markdown.js";
 import * as logicModeling from "../../../src/operations/modeling/logic-modeling.js";
 import { handleKbModelRequirement } from "../../../src/operations/modeling/model-requirement.js";
 import * as manifest from "../../../src/utils/kb-manifest.js";
@@ -257,5 +258,57 @@ describe("modeling an existing requirement keeps what its document authored", ()
       status: "active",
     });
     expect(props(2)).toEqual({ title: "Own title", status: "active" });
+  });
+});
+
+describe("how the document is read", () => {
+  test("the extractor gets the workspace-relative path, so a document without a type line is read as a requirement", async () => {
+    document(
+      "REQ-typeless.md",
+      frontMatter([
+        "id: REQ-typeless",
+        "title: Typeless title",
+        "status: active",
+      ]),
+    );
+    const seen: string[] = [];
+    const original = markdown.extractFromMarkdownString;
+    const extractor = spyOn(
+      markdown,
+      "extractFromMarkdownString",
+    ).mockImplementation(((content: string, file: string) => {
+      seen.push(file);
+      return original(content, file);
+    }) as never);
+    restores.push(() => extractor.mockRestore());
+    const props = reqStep(await plan("REQ-typeless")).properties;
+    expect(seen).toEqual([".kb/requirements/REQ-typeless.md"]);
+    expect(props.title).toBe("Typeless title");
+  });
+
+  test("a document that the id resolves to outside the requirements directory is not read", async () => {
+    const outside = mkdtempSync(path.join(tmpdir(), "kibi-model-outside-"));
+    restores.push(() => rmSync(outside, { recursive: true, force: true }));
+    writeFileSync(
+      path.join(outside, "REQ-esc.md"),
+      frontMatter([
+        "id: REQ-esc",
+        "type: req",
+        "title: Outside title",
+        "status: active",
+      ]),
+    );
+    // On Windows an id such as `D:foo` resolves like this; simulate it.
+    const real = path.resolve;
+    const resolve = spyOn(path, "resolve").mockImplementation(((
+      ...parts: string[]
+    ) =>
+      parts.at(-1) === "REQ-esc.md"
+        ? path.join(outside, "REQ-esc.md")
+        : real(...parts)) as never);
+    restores.push(() => resolve.mockRestore());
+    const props = reqStep(await plan("REQ-esc")).properties;
+    expect(props.title).toBe(TEXT);
+    expect(props.status).toBe("open");
   });
 });
