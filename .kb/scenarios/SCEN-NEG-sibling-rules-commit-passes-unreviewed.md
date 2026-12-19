@@ -1,5 +1,5 @@
 ---
-title: A commit that links new code passes with a sibling rule that has no current verdict
+title: A new symbol passes the gate with a sibling rule that has no current verdict
 status: active
 expects: rejection
 origin:
@@ -12,4 +12,4 @@ tags:
 id: SCEN-NEG-sibling-rules-commit-passes-unreviewed
 type: scenario
 ---
-Given a commit that links a new symbol to a requirement and a sibling rule whose verdict is missing, or stale because the code or the requirement changed after it, when the commit gate lets the commit through, the test assertions on the gate findings fail.
+Given a new symbol linked to a requirement and a sibling rule whose verdict is missing, or stale because the symbol's source or the requirement changed after it, when the gate lets it through, the test assertions on the gate findings fail.
