@@ -4,11 +4,10 @@
   "sourceFile": "packages/cli/src/engine.ts",
   "symbol": "EngineClient.start",
   "verdict": "keeps",
-  "note": "Inside EngineClient.start only the two-line socket destroy and reset became a dropSocket() call; one daemon per workspace and branch, the framed protocol and no one-shot SWI-Prolog processes are unchanged.",
+  "note": "Callers arriving while a connection is made now share it, so a drop is replaced by one connection to the one engine per workspace and branch; the framed protocol is unchanged and no one-shot SWI-Prolog process is started.",
   "statementHash": "sha256:48d405325ca5f561ae5a94b499059dbf6ec52185b7aac5f46476523a3875aab0",
-  "codeHash": "sha256:ba4f5f4bb0d2552be02531ebe5d3704fa16e344e4f95af041f99720168e5d57b",
-  "startLine": 1180,
-  "endLine": 1211,
-  "codeLines": 28,
-  "recordedAt": "2026-12-19T06:28:42.740Z"
+  "codeHash": "sha256:cc455fa70d78837f1bb0a09a803c209a93a26345bb35822969738ea885efa82c",
+  "startLine": 1183,
+  "endLine": 1201,
+  "recordedAt": "2026-12-19T19:45:12.390Z"
 }
