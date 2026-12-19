@@ -517,3 +517,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-3cf650186fd1
+  - type: implements
+    from: SYM-differential-harness-kill-process-group
+    to: REQ-differential-runner-run-each-hunt-corpus
+    created_at: 2026-12-18T15:21:27.770Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-0bbe82f07896
+  - type: covered_by
+    from: SYM-differential-harness-kill-process-group
+    to: TEST-ci-differential-job-fail-pull-request
+    created_at: 2026-12-18T15:26:07.910Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-8d3a9efba04e

@@ -524,3 +524,38 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-eb3a1d9d2448
+  - type: requires_property
+    from: REQ-differential-runner-run-each-hunt-corpus
+    to: FACT-differential-runner-isolation-property
+    created_at: 2026-12-18T15:25:09.983Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-901ee10944ea
+  - type: constrains
+    from: REQ-differential-runner-run-each-hunt-corpus
+    to: FACT-ci-differential-gate-subject
+    created_at: 2026-12-18T15:25:10.100Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-1a33b5b7e0a6
+  - type: verified_by
+    from: REQ-differential-runner-run-each-hunt-corpus
+    to: TEST-ci-differential-job-fail-pull-request
+    created_at: 2026-12-18T15:25:10.120Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-1b452a899180
+  - type: specified_by
+    from: REQ-differential-runner-run-each-hunt-corpus
+    to: SCEN-differential-runner-isolation
+    created_at: 2026-12-18T15:29:51.609Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-f16936522142
+  - type: specified_by
+    from: REQ-differential-runner-run-each-hunt-corpus
+    to: SCEN-NEG-differential-runner-isolation-VIOLATED
+    created_at: 2026-12-18T15:29:51.665Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-8d4ebbf97888

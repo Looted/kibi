@@ -706,3 +706,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-125ad811636a
+  - type: executable_for
+    from: SYM-awkward-awkward-workspace-create-awkward-repo
+    to: TEST-ci-differential-job-fail-pull-request
+    created_at: 2026-12-18T15:03:14.207Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-defcd82957cd

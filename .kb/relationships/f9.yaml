@@ -612,3 +612,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-6293935768cf
+  - type: implements
+    from: SYM-differential-harness-normalize-context-for
+    to: REQ-differential-runner-run-each-hunt-corpus
+    created_at: 2026-12-18T15:21:16.571Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-94938bfe5767
+  - type: covered_by
+    from: SYM-differential-harness-normalize-context-for
+    to: TEST-ci-differential-job-fail-pull-request
+    created_at: 2026-12-18T15:26:24.439Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-c6a7bb2f17f5

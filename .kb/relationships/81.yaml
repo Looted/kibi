@@ -538,3 +538,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-194e41401d8b
+  - type: implements
+    from: SYM-differential-markers-collect-declarations
+    to: REQ-ci-differential-job-fail-pull-request
+    created_at: 2026-12-18T15:05:52.799Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-933d290c62e8
+  - type: covered_by
+    from: SYM-differential-markers-collect-declarations
+    to: TEST-ci-differential-job-fail-pull-request
+    created_at: 2026-12-18T15:05:52.835Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-1f66046f08d3

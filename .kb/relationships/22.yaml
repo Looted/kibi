@@ -832,3 +832,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-04a21c339985
+  - type: implements
+    from: SYM-differential-judge-unmet-expectations
+    to: REQ-ci-differential-job-fail-pull-request
+    created_at: 2026-12-18T15:05:27.214Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-5226477bad11
+  - type: covered_by
+    from: SYM-differential-judge-unmet-expectations
+    to: TEST-ci-differential-job-fail-pull-request
+    created_at: 2026-12-18T15:05:27.257Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-73e69eb9c901
