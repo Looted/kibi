@@ -284,6 +284,49 @@ describe("engineStopCommand", () => {
       );
     });
 
+    test("a holder whose process cannot be inspected keeps the runtime directory hint", async () => {
+      orphan(() => true);
+      track(spyOn(storeLock, "processInfo").mockReturnValue(null));
+      await engineStopCommand();
+      expect(logs[1]).toContain("started with a different KIBI_RUNTIME_DIR");
+    });
+
+    test("only a process named swipl counts as the orphaned engine", async () => {
+      orphan(() => true);
+      track(
+        spyOn(storeLock, "processInfo").mockReturnValue({
+          parent: 1,
+          command: "not-swipl",
+        }),
+      );
+      await engineStopCommand();
+      expect(logs[1]).toContain("started with a different KIBI_RUNTIME_DIR");
+    });
+
+    test("gives up exactly when the wait window has elapsed", async () => {
+      orphan(() => true);
+      const times = [0, 2_999, 3_000];
+      let last = 0;
+      const now = track(
+        spyOn(Date, "now").mockImplementation(() => {
+          last = times.shift() ?? last + 1;
+          return last;
+        }),
+      );
+      await engineStopCommand();
+      expect(logs[1]).toContain("no longer running");
+      expect(now.mock.calls).toHaveLength(3);
+    });
+
+    test("a dead lock holder is never treated as an orphan", async () => {
+      orphan(() => true);
+      track(
+        spyOn(storeLock, "classifyStoreLockHolder").mockReturnValue("dead"),
+      );
+      await engineStopCommand();
+      expect(logs).toStrictEqual(["No Kibi engine answered at /s.sock"]);
+    });
+
     test("a SWI-Prolog process with a live parent keeps the runtime directory hint", async () => {
       orphan(() => true);
       track(

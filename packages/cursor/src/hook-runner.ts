@@ -46,9 +46,11 @@ import {
   readPackageVersion,
 } from "@getkibi/agent-core/hook-usage-log";
 import {
+  hostKbEffect,
   isKibiMcpToolName,
   stampKibiWorkspace,
 } from "@getkibi/agent-core/kb-mcp-tools";
+import { newerKbSchemaRefusal } from "@getkibi/agent-core/kb-schema";
 import {
   type GuardedChange,
   guardedChangeNotice,
@@ -430,7 +432,14 @@ export async function runHook(
     environment.env ?? process.env,
   );
   const cwd = workspace.root;
-  const kibiReady = workspace.optedIn;
+  // A KB a newer Kibi wrote may hold records this build would misread: the
+  // workspace is treated as not ready (nothing is built from the KB), and
+  // the session start tells the agent to upgrade. Cursor's prompt hook cannot
+  // add context, so no later event repeats the notice.
+  const schemaRefusal = workspace.optedIn
+    ? newerKbSchemaRefusal(workspace.root)
+    : null;
+  const kibiReady = workspace.optedIn && schemaRefusal === null;
   const workspaceTrusted = environment.workspaceTrusted === true;
   const initialState = loadHookState(stateDir);
   const session: DecisionSession = {
@@ -443,6 +452,9 @@ export async function runHook(
     switch (input.event) {
       case "sessionStart":
         trace.action = "session_start";
+        if (schemaRefusal !== null) {
+          return { additional_context: schemaRefusal.message };
+        }
         // A workspace that never adopted Kibi stays quiet, as on every host.
         if (!kibiReady) return emptyResult();
         startDecisionSession(session, "startup");
@@ -731,6 +743,7 @@ export async function runHook(
         if (kbToolCall) {
           recordKbMcpTool(stateDir, kbToolCall.toolName, {
             impactCheckRun: kbToolCall.impactCheckRun,
+            effect: kbToolCall.effect,
             sourceFiles: kbToolCall.sourceFiles,
           });
         }
@@ -769,12 +782,12 @@ export async function runHook(
             if (parts.length > 0) shellNote = parts.join("\n\n");
           }
         }
-        // An MCP call is judged by its parsed name, under which a dry-run
-        // upsert is a validation; other calls by the CLI route they ran.
-        const kbOperation = kbToolCall
-          ? kbToolCall.toolName
-          : kbUsageTrace(input.toolName, input.toolInput)?.kbOperation;
-        if (kbOperation === "kb_upsert") {
+        // A call is judged by what the catalog says its operation writes: a
+        // dry run writes nothing, and a shell command is judged by the CLI
+        // route it ran.
+        if (
+          hostKbEffect(input.toolName, input.toolInput) === "writes-requirement"
+        ) {
           markDecisionFlag(session, "kb-recorded");
           if (isRequirementUpsert(input.toolInput)) {
             markDecisionFlag(session, "requirement-recorded");

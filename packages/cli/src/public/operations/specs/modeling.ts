@@ -133,6 +133,7 @@ export const modelRequirementSpec = {
   },
   requiresProlog: true,
   effects: ["kb-read"],
+  kbEffect: "read",
   execute: executeModelRequirement,
 } as const satisfies OperationSpec<
   ModelRequirementArgs,
@@ -233,6 +234,7 @@ export const suggestPredicatesSpec = {
   },
   requiresProlog: true,
   effects: ["kb-read"],
+  kbEffect: "read",
   execute: executeSuggestPredicates,
 } as const satisfies OperationSpec<
   SuggestPredicatesArgs,

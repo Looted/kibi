@@ -282,6 +282,47 @@ describe("heading candidates and signals", () => {
     );
   });
 
+  test("a Kibi-managed block ends at its END marker, however the markers are spaced", () => {
+    const read = (begin: string, end: string) =>
+      markdownCandidates(
+        doc(
+          [
+            begin,
+            "## Requirements",
+            "Orders must be shipped within two days.",
+            end,
+            "Refunds must be logged with an audit entry.",
+          ].join("\n"),
+          { relativePath: "AGENTS.md" },
+        ),
+        NONE,
+        0.5,
+      );
+    for (const [begin, end] of [
+      ["<!-- BEGIN kibi-managed -->", "<!-- END kibi-managed -->"],
+      ["<!--BEGIN kibi-managed", "<!--END kibi-managed"],
+      ["<!--\t BEGIN kibi-managed", "<!--  \tEND kibi-managed"],
+      ["<!-- begin kibi-managed: x", "<!-- end Kibi-Managed: x"],
+    ] as const) {
+      const result = read(begin, end);
+      expect(result.sourceOnlySignals).toStrictEqual([]);
+      expect(result.candidates.map((item) => item.title)).toStrictEqual([
+        "Refunds must be logged with an audit entry.",
+      ]);
+      expect(result.candidates[0]?.evidence).toStrictEqual([
+        "normative_statement:AGENTS.md#L5",
+      ]);
+    }
+    // Without an END marker the block runs to the end of the document.
+    const open = read("<!-- BEGIN kibi-managed -->", "no end here");
+    expect(open.candidates).toStrictEqual([]);
+    expect(open.sourceOnlySignals).toStrictEqual([]);
+    // A marker that only starts like Kibi's opens nothing.
+    const lookalike = read("<!-- BEGIN kibi-managedx -->", "no end here");
+    expect(lookalike.candidates.length).toBeGreaterThan(0);
+    expect(lookalike.sourceOnlySignals.length).toBeGreaterThan(0);
+  });
+
   test("heading signals name the lanes a heading points at", () => {
     const result = markdownCandidates(
       doc(

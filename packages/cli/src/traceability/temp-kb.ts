@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { existsSync } from "node:fs";
 import { cp, mkdir, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -17,6 +18,19 @@ import type {
 } from "../extractors/markdown.js";
 import { PrologProcess } from "../prolog.js";
 import { escapeAtom, toPrologAtom, toPrologString } from "../prolog/codec.js";
+import {
+  PROJECTION_CACHE_SNAPSHOT_FILE,
+  type ProjectedEntity,
+  type ProjectionCache,
+  type ProjectionDelta,
+  currentProjectionCacheKey,
+  discardProjectionFile,
+  ensurePrivateCacheDirectory,
+  projectionDelta,
+  projectionSnapshotTemporary,
+  readProjectionCache,
+  writeProjectionCache,
+} from "./projection-cache.js";
 import type { ExtractedSymbol } from "./symbol-extract";
 
 export interface TempKbContext {
@@ -548,10 +562,222 @@ export function symbolProjection(entities: readonly ExtractionResult[]): {
 }
 
 /**
- * A scratch store holding `entities`; a failed projection removes it again,
- * so the caller owns the store only when this resolves.
+ * An entity without authored timestamps is stamped with the time it was
+ * extracted, which differs on every run and says nothing about the entity
+ * (the rules judge age from authored data only). A timestamp from this
+ * process's lifetime therefore stands for "now" in an entity's hash, and a
+ * cached entity keeps the stamp it was projected with.
  */
-export async function projectedTempKb(
+const EXTRACTION_STAMP = "extraction-time";
+const PROCESS_STARTED_AT = Date.now() - process.uptime() * 1000;
+
+function hashableStamp(stamp: string): string {
+  return Date.parse(stamp) >= PROCESS_STARTED_AT ? EXTRACTION_STAMP : stamp;
+}
+
+/**
+ * What an entity's projection is made of: its assertion goal and its
+ * relationship goals, hashed per entity id. Two results with one id are one
+ * entity here, as they are in the store.
+ */
+export function projectionEntities(
+  results: readonly ExtractionResult[],
+): Map<string, ProjectedEntity> {
+  const open = new Map<
+    string,
+    { hash: ReturnType<typeof createHash>; targets: Set<string> }
+  >();
+  for (const { entity, sourceFile, relationships } of results) {
+    const known = open.get(entity.id);
+    const entry = known ?? { hash: createHash("sha256"), targets: new Set() };
+    open.set(entity.id, entry);
+    // rationale: two results of one id hash as one entity, and no entity
+    // goal can be built that reads as the concatenation of two others, so
+    // the separator between them never changes which results hash alike.
+    // Stryker disable next-line ConditionalExpression, EqualityOperator, StringLiteral, CallExpression
+    if (known !== undefined) entry.hash.update("\u0001");
+    entry.hash.update(
+      buildEntityAssertionGoal(
+        {
+          ...entity,
+          created_at: hashableStamp(entity.created_at),
+          updated_at: hashableStamp(entity.updated_at),
+        },
+        sourceFile,
+      ),
+    );
+    for (const relationship of relationships) {
+      entry.hash
+        .update("\0")
+        .update(buildRelationshipAssertionGoal(relationship));
+      entry.targets.add(relationship.to);
+    }
+  }
+  return new Map(
+    [...open].map(([id, { hash, targets }]) => [
+      id,
+      { hash: hash.digest("hex"), targets: [...targets].sort() },
+    ]),
+  );
+}
+
+/** Remove the projection of an entity: its triples and those pointing at it. */
+function buildEntityRemovalGoal(id: string): string {
+  const atom = toPrologAtom(id);
+  // The goals of kb_retract_entity/3 without its audit record, which a
+  // scratch store that projects with the no-audit assertions never holds.
+  // The goals of a batch run as one query, so a variable bound by one removal
+  // would stay bound in the next: the double negation frees them again
+  // without undoing the removal.
+  return `\\+ \\+ (kb:kb_graph(Graph), kb:entity_id_to_uri(${atom}, EntityURI), kb:with_kb_mutex((forall((rdf_db:rdf(SubjectURI, RelURI, EntityURI, Graph), kb:entity_uri_to_id(SubjectURI, _)), rdf_db:rdf_retractall(SubjectURI, RelURI, EntityURI, Graph)), rdf_db:rdf_retractall(EntityURI, _, _, Graph))), kb:kb_remove_entity_index(${atom}))`;
+}
+
+export type ProjectionMiss = {
+  kind: "miss";
+  reason: "uncached" | "no-cache" | "delta-too-large" | "unusable";
+};
+
+/** How a scratch store came by its projected base. */
+export type ProjectionOutcome =
+  | { kind: "hit" }
+  | { kind: "delta"; reprojected: number; removed: number }
+  | ProjectionMiss;
+
+/**
+ * Load the cached snapshot into the fresh scratch store `ctx` and project
+ * only what `delta` names. A miss leaves `ctx` holding part of either, to be
+ * thrown away.
+ */
+async function restoreProjection(
+  ctx: TempKbContext,
+  cache: ProjectionCache,
+  delta: ProjectionDelta,
+  results: readonly ExtractionResult[],
+): Promise<ProjectionOutcome> {
+  try {
+    const snapshot = path.join(ctx.tempDir, PROJECTION_CACHE_SNAPSHOT_FILE);
+    await writeFile(snapshot, cache.snapshot);
+    // The snapshot names the graph it was saved from, and the store adopts it
+    // in place of the one kb_attach/1 named after its own directory.
+    const loaded = await ctx.prolog.query(
+      `rdf_db:rdf_load_db(${escapePrologAtom(snapshot)}), findall(Graph, (rdf_db:rdf_graph(Graph), rdf_db:rdf_graph_property(Graph, triples(Held)), Held > 0), [Loaded]), retractall(kb:kb_graph(_)), assertz(kb:kb_graph(Loaded)), rdf_db:rdf_statistics(triples(Triples)), kb:kb_rebuild_indexes`,
+    );
+    if (
+      !loaded.success ||
+      Number(loaded.bindings.Triples) !== cache.manifest.snapshot.triples
+    )
+      return { kind: "miss", reason: "unusable" };
+    const removal = delta.removed.map((id) =>
+      contextualProjectionGoal(
+        buildEntityRemovalGoal(id),
+        `remove cached entity ${id}`,
+      ),
+    );
+    for (let at = 0; at < removal.length; at += PROJECTION_BATCH_SIZE) {
+      const removed = await ctx.prolog.query(
+        removal.slice(at, at + PROJECTION_BATCH_SIZE),
+      );
+      if (!removed.success) return { kind: "miss", reason: "unusable" };
+    }
+    await projectStagedEntities(
+      ctx.prolog,
+      results.filter(({ entity }) => delta.reproject.has(entity.id)),
+    );
+    return delta.removed.length + delta.reproject.size > 0
+      ? {
+          kind: "delta",
+          reprojected: delta.reproject.size,
+          removed: delta.removed.length,
+        }
+      : { kind: "hit" };
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    trace(`projection cache unusable: ${message}`);
+    return { kind: "miss", reason: "unusable" };
+  }
+}
+
+/** Save the scratch store's projected base as the cache of `cacheDir`. */
+async function saveProjection(
+  ctx: TempKbContext,
+  cacheDir: string,
+  key: string,
+  entities: ReadonlyMap<string, ProjectedEntity>,
+): Promise<void> {
+  const temporary = projectionSnapshotTemporary(cacheDir);
+  try {
+    const saved = await ctx.prolog.query(
+      `kb:kb_graph(Graph), rdf_db:rdf_save_db(${escapePrologAtom(temporary)}, Graph), rdf_db:rdf_statistics(triples(Triples))`,
+    );
+    if (!saved.success) throw new Error(saved.error ?? "snapshot not saved");
+    writeProjectionCache(
+      cacheDir,
+      key,
+      temporary,
+      Number(saved.bindings.Triples),
+      entities,
+    );
+  } catch (error) {
+    // The cache only saves time; a run that cannot write it goes without.
+    const message = error instanceof Error ? error.message : String(error);
+    trace(`projection cache not saved: ${message}`);
+    discardProjectionFile(temporary);
+  }
+}
+
+/**
+ * A scratch store holding `entities` and how it came by them. With the
+ * cache directory `cacheDir`, the projection of an earlier run is
+ * loaded and only the entities that differ from it are projected; the cache
+ * is rewritten whenever the projection was not the cached one. A failed
+ * projection removes the store again, so the caller owns it only when this
+ * resolves.
+ */
+export async function projectBase(
+  entities: Parameters<typeof projectStagedEntities>[1],
+  cacheDir?: string,
+): Promise<{ ctx: TempKbContext; outcome: ProjectionOutcome }> {
+  const key =
+    cacheDir !== undefined && ensurePrivateCacheDirectory(cacheDir)
+      ? currentProjectionCacheKey()
+      : null;
+  if (key === null || cacheDir === undefined)
+    return {
+      ctx: await projectFresh(entities),
+      outcome: { kind: "miss", reason: "uncached" },
+    };
+  const manifest = projectionEntities(entities);
+  let outcome: ProjectionOutcome = { kind: "miss", reason: "no-cache" };
+  const cache = readProjectionCache(cacheDir, key);
+  if (cache !== undefined) {
+    const delta = projectionDelta(
+      new Map(Object.entries(cache.manifest.entities)),
+      manifest,
+    );
+    if (delta === undefined)
+      outcome = { kind: "miss", reason: "delta-too-large" };
+    else {
+      const attempt = await createTempKb();
+      outcome = await restoreProjection(attempt, cache, delta, entities);
+      if (outcome.kind === "delta")
+        await saveProjection(attempt, cacheDir, key, manifest);
+      if (outcome.kind !== "miss") {
+        trace(
+          `projection cache ${outcome.kind}${outcome.kind === "delta" ? ` (${outcome.reprojected} projected again, ${outcome.removed} removed)` : ""}`,
+        );
+        return { ctx: attempt, outcome };
+      }
+      // The store of a failed attempt may hold part of a snapshot or delta.
+      await cleanupTempKb(attempt.tempDir);
+    }
+  }
+  trace(`projection cache miss (${outcome.reason})`);
+  const ctx = await projectFresh(entities);
+  await saveProjection(ctx, cacheDir, key, manifest);
+  return { ctx, outcome };
+}
+
+async function projectFresh(
   entities: Parameters<typeof projectStagedEntities>[1],
 ): Promise<TempKbContext> {
   const ctx = await createTempKb();
@@ -562,6 +788,17 @@ export async function projectedTempKb(
     throw error;
   }
   return ctx;
+}
+
+/**
+ * A scratch store holding `entities`; a failed projection removes it again,
+ * so the caller owns the store only when this resolves.
+ */
+export async function projectedTempKb(
+  entities: Parameters<typeof projectStagedEntities>[1],
+  cacheDir?: string,
+): Promise<TempKbContext> {
+  return (await projectBase(entities, cacheDir)).ctx;
 }
 
 export async function createTempKb(

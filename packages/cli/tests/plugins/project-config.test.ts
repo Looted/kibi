@@ -203,6 +203,27 @@ describe("describeConfiguredCapabilityPlugins", () => {
     ]);
   });
 
+  test("a package with no unscoped name is not declared by a dependency called undefined", () => {
+    const root = workspace(
+      JSON.stringify({
+        dependencies: { undefined: "1" },
+        kibi: {
+          plugins: [
+            {
+              package: "x",
+              capabilities: {
+                "kibi.semantic-classifier.v1": { mode: "shadow" },
+              },
+            },
+          ],
+        },
+      }),
+    );
+    expect(
+      describeConfiguredCapabilityPlugins(root).map((row) => row.declared),
+    ).toStrictEqual([false]);
+  });
+
   test("a manifest without dependency maps declares nothing", () => {
     const root = workspace(
       JSON.stringify({

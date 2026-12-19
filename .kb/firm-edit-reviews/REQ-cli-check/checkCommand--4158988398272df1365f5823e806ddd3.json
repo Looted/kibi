@@ -4,10 +4,11 @@
   "sourceFile": "packages/cli/src/commands/check.ts",
   "symbol": "checkCommand",
   "verdict": "keeps",
-  "note": "Only passes recorded code contradictions to the staged gate; check still runs the rules, honours --rules and --staged, and exits non-zero with violation logs.",
+  "note": "checkCommand still runs the staged rules and exits non-zero on violations; the only change passes the staged gate projection cache directory on to the consistency check, which returns the same violations with or without it.",
   "statementHash": "sha256:06953d78300eac2bed021a23f2a7178c7973af4ce47e6afdbe500f844e8b114a",
-  "codeHash": "sha256:4310e6bbf33590c0d3aee187fbfa0842605707bb830c1f5e4915da35b9d7e84e",
-  "startLine": 870,
-  "endLine": 1936,
-  "recordedAt": "2026-12-02T20:02:03.126Z"
+  "codeHash": "sha256:51e90d1e77e9618a0deb67aacaacd2deba093a7c281cd698a31685ecf4d1a922",
+  "startLine": 974,
+  "endLine": 2153,
+  "codeLines": 1101,
+  "recordedAt": "2026-12-19T07:42:41.905Z"
 }

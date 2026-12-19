@@ -130,7 +130,7 @@ describe("pending source receipts", () => {
     // Outside a Git work tree the receipt names no branch, unless the
     // environment names one (CI's proof run sets KIBI_BRANCH).
     const configuredBranch = process.env.KIBI_BRANCH;
-    delete process.env.KIBI_BRANCH;
+    Reflect.deleteProperty(process.env, "KIBI_BRANCH");
     try {
       writePendingSourceReceipt(root, "docs/a.md", "h1");
     } finally {
@@ -1623,5 +1623,169 @@ describe("writing a source for an upsert", () => {
       expect(fs.readFileSync(file, "utf8")).toBe(bytes);
       expect(modeOf(file)).toBe(0o600);
     }
+  });
+});
+
+describe("removing a stored list", () => {
+  const reqEntity = (extra: object = {}) => ({
+    id: "REQ-1",
+    type: "req",
+    semantic_text: "S.",
+    ...extra,
+  });
+  const stored = (frontmatter: string) =>
+    `---\nid: REQ-1\ntype: req\nsemantic_text: S.\n${frontmatter}---\n\nS.\n`;
+  const remove = (frontmatter: string, entity: object = { rests_on: [] }) =>
+    markdown("req", reqEntity(entity), stored(frontmatter));
+
+  test("drop a block or flow list with every line it spans", () => {
+    expect(remove("rests_on:\n  - REQ-2\n  - REQ-3\ntitle: T\n")).toBe(
+      stored("title: T\n"),
+    );
+    expect(remove("rests_on: [REQ-2]\ntitle: T\n")).toBe(stored("title: T\n"));
+    expect(remove("title: T\nrests_on:\n  - REQ-2\nstatus: x\n")).toBe(
+      stored("title: T\nstatus: x\n"),
+    );
+    expect(remove("rests_on:\n  - REQ-2\n\ntitle: T\n")).toBe(
+      stored("\ntitle: T\n"),
+    );
+  });
+
+  test("drop the last key without touching the keys before it", () => {
+    for (const frontmatter of [
+      "title: T\nrests_on:\n  - REQ-2\n",
+      "title: T\nrests_on: [REQ-2]\n",
+      "title: T\nfoo: 1 # note\nrests_on: [A]\n",
+    ]) {
+      const result = remove(frontmatter);
+      expect(result).not.toContain("rests_on:");
+      expect(authoredFrontmatter(result)).toStrictEqual(
+        authoredFrontmatter(
+          stored(frontmatter.replace(/rests_on:[\s\S]*$/, "")),
+        ),
+      );
+      expect(result.endsWith("---\n\nS.\n")).toBe(true);
+    }
+    expect(remove("title: T\nfoo: 1 # note\nrests_on: [A]\n")).toContain(
+      "foo: 1 # note",
+    );
+  });
+
+  test("drop a list from a document with Windows line endings", () => {
+    expect(remove("title: T\r\nrests_on:\r\n  - REQ-2\r\nstatus: x\r\n")).toBe(
+      stored("title: T\r\nstatus: x\r\n"),
+    );
+  });
+
+  test("leave a document without the list, and a list the request does not empty", () => {
+    expect(remove("title: T\n")).toBe(stored("title: T\n"));
+    expect(remove("rests_on: [REQ-2]\n", {})).toBe(
+      stored("rests_on: [REQ-2]\ntitle: REQ-1\n"),
+    );
+    expect(remove("rests_on: [REQ-2]\n", { rests_on: ["REQ-3"] })).toBe(
+      stored("rests_on: [REQ-3]\ntitle: REQ-1\n"),
+    );
+  });
+
+  test("remove an explicit-key list by re-serializing the front matter", () => {
+    const result = remove("? rests_on\n: [REQ-2]\n");
+    expect(authoredFrontmatter(result)).toStrictEqual({
+      id: "REQ-1",
+      type: "req",
+      semantic_text: "S.",
+      title: "REQ-1",
+    });
+  });
+
+  test("remove nothing from empty front matter", () => {
+    const result = markdown(
+      "req",
+      reqEntity({ rests_on: [] }),
+      "---\n---\n\nS.\n",
+    );
+    expect(authoredFrontmatter(result)).toStrictEqual({
+      id: "REQ-1",
+      type: "req",
+      semantic_text: "S.",
+      title: "REQ-1",
+    });
+  });
+
+  test("an id left empty is not another entity's", () => {
+    expect(
+      markdown(
+        "req",
+        reqEntity(),
+        "---\nid:\ntype: req\nsemantic_text: S.\n---\n\nS.\n",
+      ),
+    ).toContain("id: REQ-1");
+  });
+});
+
+describe("documents without an id", () => {
+  test("refuse the canonical document when the store holds no source for it", async () => {
+    const root = workspace();
+    const ctx = context(root) as OperationContext & { fs: FilesystemPort };
+    fs.mkdirSync(path.join(root, ".kb", "scenarios"), { recursive: true });
+    fs.writeFileSync(
+      path.join(root, ".kb", "scenarios", "S-1.md"),
+      "---\ntitle: Another\n---\nBody.\n",
+    );
+    const refused = (await renderSourceWrite(
+      input("scenario", "S-1"),
+      scenarioEntity,
+      undefined,
+      ctx,
+    ).catch((error: unknown) => error)) as OperationError;
+    expect(refused.code).toBe("SOURCE_ENTITY_MISMATCH");
+    // The entity the store reads from that very file is written there.
+    const held = await renderSourceWrite(
+      input("scenario", "S-1"),
+      scenarioEntity,
+      { source: ".kb/scenarios/S-1.md" },
+      ctx,
+    );
+    expect(held.after).toContain("id: S-1");
+  });
+
+  test("judge only Markdown documents, whatever else their name contains", async () => {
+    const root = workspace();
+    const ctx = context(root) as OperationContext & { fs: FilesystemPort };
+    fs.mkdirSync(path.join(root, "docs"));
+    fs.writeFileSync(
+      path.join(root, "docs", "a.md.txt"),
+      "---\ntitle: Another\n---\nBody.\n",
+    );
+    const refused = (await renderSourceWrite(
+      input("scenario", "S-1", { document: { path: "docs/a.md.txt" } }),
+      scenarioEntity,
+      undefined,
+      ctx,
+    ).catch((error: unknown) => error)) as OperationError;
+    expect(refused.code).toBe("SOURCE_FORMAT_UNSUPPORTED");
+  });
+
+  test("name a document with a backslash in its name by forward slashes", async () => {
+    if (path.sep === "\\") return;
+    const root = workspace();
+    const ctx = context(root) as OperationContext & { fs: FilesystemPort };
+    fs.mkdirSync(path.join(root, "docs"));
+    const file = path.join(root, "docs", "we\\ird.md");
+    fs.writeFileSync(file, "---\ntitle: Another\n---\nBody.\n");
+    const request = input("scenario", "S-1", { document: { path: file } });
+    const refused = (await renderSourceWrite(
+      request,
+      scenarioEntity,
+      undefined,
+      ctx,
+    ).catch((error: unknown) => error)) as OperationError;
+    expect(refused.message).toStartWith(
+      "Authored document docs/we/ird.md holds another entity",
+    );
+    fs.writeFileSync(file, "plain\n");
+    expect(
+      (await renderSourceWrite(request, scenarioEntity, undefined, ctx))
+        .relative,
+    ).toBe("docs/we/ird.md");
   });
 });

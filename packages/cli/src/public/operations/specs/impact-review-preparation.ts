@@ -59,6 +59,7 @@ export const prepareImpactReviewSpec = {
   },
   requiresProlog: false,
   effects: ["workspace-read", "kb-read"],
+  kbEffect: "read",
   agentVisibleStructuredData: true,
   execute: executePrepareImpactReview,
 } as const satisfies OperationSpec;

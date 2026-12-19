@@ -659,6 +659,28 @@ describe("formatOwnerFindings", () => {
     expect(text).not.toContain("Also linked from this file");
   });
 
+  test("keeps a symbol that has relationships or requirement links unlinked, not new", () => {
+    const state = (extra: Record<string, unknown>) =>
+      collectOwnerFindings({
+        traceability: [violation("src/pricing.ts", "approveRefundOverride", 7)],
+        diagnostics: [],
+        symbols: [
+          {
+            name: "approveRefundOverride",
+            location: { file: "src/pricing.ts", startLine: 7 },
+            role: "behavioral",
+            reqLinks: [],
+            ...extra,
+          },
+        ],
+        candidatesByFile: new Map(),
+        readRequirement,
+      })[0]?.state;
+    expect(state({})).toBe("new");
+    expect(state({ relationships: [{ type: "implements" }] })).toBe("unlinked");
+    expect(state({ reqLinks: ["REQ-pricing"] })).toBe("unlinked");
+  });
+
   test("marks an extracted symbol with no manifest record as new even without symbols_manifest_stale", () => {
     const [finding] = collectOwnerFindings({
       traceability: [violation("src/pricing.ts", "approveRefundOverride", 7)],

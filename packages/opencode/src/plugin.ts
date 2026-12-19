@@ -31,6 +31,7 @@ import {
   createKbFreshnessEvidenceStore,
   evaluateKbFreshness,
 } from "./kb-freshness-state.js";
+import { guardHooksForNewerKbSchema } from "./kb-schema-guard.js";
 import {
   type OpenCodeConfigHookInput,
   getKibiBootstrapCommandCapability,
@@ -338,9 +339,8 @@ const kibiOpencodePlugin: Plugin = async (
   // and, where the host takes plugin commands, the /kibi-bootstrap command.
   hooks.config = async (configInput) => {
     registerKibiSkills(configInput);
-    if (kibiBootstrapCommandCapability.supported) {
-      registerKibiBootstrapCommand(configInput, kibiBootstrapCommandCapability);
-    }
+    // Adds nothing where the host takes no plugin commands.
+    registerKibiBootstrapCommand(configInput, kibiBootstrapCommandCapability);
   };
 
   // Plugin instance state (not module globals)
@@ -1127,7 +1127,11 @@ const kibiOpencodePlugin: Plugin = async (
       });
     }, 2000);
   }
-  return hooks;
+  return guardHooksForNewerKbSchema(
+    hooks,
+    input.worktree,
+    input.client ? makeToastClient(input.client) : undefined,
+  );
 };
 
 export default kibiOpencodePlugin;

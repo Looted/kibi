@@ -342,6 +342,58 @@ describe("session journal replay", () => {
     expect(state.firmConfirmed).toStrictEqual(new Set(["R2"]));
   });
 
+  test("a new prompt for the same edit supersedes what an earlier one named on other files", () => {
+    const state = replay(
+      { kind: "firm_asked", path: "src/a.ts", ids: ["R1", "R2"], edit: "e" },
+      { kind: "firm_asked", path: "src/b.ts", ids: ["R3"], edit: "f" },
+      { kind: "firm_asked", path: "src/c.ts", ids: ["R4"], edit: "e" },
+    );
+    // R1 and R2 were named by the earlier prompt for the same edit; R3 by
+    // the prompt of another edit, which stays pending.
+    expect(state.firmAsked).toStrictEqual(
+      new Map([
+        ["src/b.ts", ["R3"]],
+        ["src/c.ts", ["R4"]],
+      ]),
+    );
+    // Asking again on a path adds to what that path was asked.
+    applyEvent(state, {
+      kind: "firm_asked",
+      path: "src/c.ts",
+      ids: ["R5"],
+      edit: "e",
+    });
+    expect(state.firmAsked.get("src/c.ts")).toStrictEqual(["R4", "R5"]);
+    // A path keeps the ids of another edit when part of it is superseded.
+    applyEvent(state, {
+      kind: "firm_asked",
+      path: "src/b.ts",
+      ids: ["R6"],
+      edit: "e",
+    });
+    applyEvent(state, {
+      kind: "firm_asked",
+      path: "src/d.ts",
+      ids: ["R7"],
+      edit: "e",
+    });
+    expect(state.firmAsked.get("src/b.ts")).toStrictEqual(["R3"]);
+    expect(state.firmAsked.has("src/c.ts")).toBe(false);
+  });
+
+  test("prompts that carry no edit supersede nothing", () => {
+    const state = replay(
+      { kind: "firm_asked", path: "src/a.ts", ids: ["R1"] },
+      { kind: "firm_asked", path: "src/b.ts", ids: ["R2"] },
+    );
+    expect(state.firmAsked).toStrictEqual(
+      new Map([
+        ["src/a.ts", ["R1"]],
+        ["src/b.ts", ["R2"]],
+      ]),
+    );
+  });
+
   test("checks clear the named pending files, or all of them", () => {
     const state = replay(
       { kind: "edited", path: "s1", pathKind: "source" },
@@ -428,6 +480,9 @@ describe("session journal replay", () => {
     expect(state.kbRecorded).toBe(true);
     expect(state.pendingSource).toStrictEqual(["s"]);
     expect(state.reminded).toStrictEqual(new Set(["s"]));
+    expect(state.contextResets).toBe(1);
+    applyEvent(state, { kind: "context_reset" });
+    expect(state.contextResets).toBe(2);
   });
 });
 

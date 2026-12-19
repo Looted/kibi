@@ -41,7 +41,9 @@ type Tagged = { tag: string; dispose(): void };
 function taggedMock(options: {
   root?: string;
   failTraceability?: boolean;
+  withoutMcpApi?: boolean;
   changeListeners?: Array<() => void>;
+  warnings?: string[];
 }) {
   const lines: string[] = [];
   const channels: string[] = [];
@@ -59,6 +61,10 @@ function taggedMock(options: {
         return { tag: "output", appendLine: (l: string) => lines.push(l) };
       },
       createTreeView: () => tagged("treeView"),
+      showWarningMessage: async (message: string) => {
+        options.warnings?.push(message);
+        return undefined;
+      },
     },
     workspace: {
       workspaceFolders: folders,
@@ -83,6 +89,9 @@ function taggedMock(options: {
     commands: {
       registerCommand: (id: string) => tagged(id),
     },
+    ...(options.withoutMcpApi
+      ? { lm: { registerMcpServerDefinitionProvider: undefined } }
+      : {}),
     languages: options.failTraceability
       ? {
           registerCodeActionsProvider: fail,
@@ -111,6 +120,26 @@ function tags(
 }
 
 describe("activate", () => {
+  test("a KB written by a newer Kibi gets the upgrade message and no features", async () => {
+    const root = workspaceRoot();
+    fs.writeFileSync(
+      path.join(root, ".kb", "manifest.json"),
+      JSON.stringify({ manifestVersion: 1, schemaVersion: 23 }),
+    );
+    const warnings: string[] = [];
+    const { lines } = taggedMock({ root, warnings });
+    const { activate } = await freshExtension();
+    const context = { subscriptions: [] as Array<{ tag?: string }> };
+    activate(context as never);
+
+    const message =
+      "This knowledge base uses Kibi schema 23, but this Kibi supports schema 22 at most. Upgrade Kibi (the @getkibi/cli package and your agent's Kibi plugin) before using it: an older Kibi would misread or drop records it does not know.";
+    expect(warnings).toEqual([message]);
+    expect(lines).toContain(message);
+    expect(lines).not.toContain("Kibi extension activation complete.");
+    expect(tags(context.subscriptions)).toEqual(["output"]);
+  });
+
   test("a fresh load initializes the workspace and registers everything", async () => {
     const root = workspaceRoot();
     const { lines, channels } = taggedMock({ root });
@@ -143,7 +172,19 @@ describe("activate", () => {
       "codeActions",
       "codeLens",
       "hover",
+      // The MCP server provider registration is a composite disposable.
+      undefined,
     ]);
+  });
+
+  test("a host without the MCP provider API subscribes no registration for it", async () => {
+    const root = workspaceRoot();
+    taggedMock({ root, withoutMcpApi: true });
+    const { activate } = await freshExtension();
+    const context = { subscriptions: [] as Array<{ tag?: string }> };
+    activate(context as never);
+    expect(context.subscriptions).toHaveLength(18);
+    expect(tags(context.subscriptions).at(-1)).toBe("hover");
   });
 
   test("failed traceability parts leave no empty subscriptions", async () => {
@@ -152,10 +193,17 @@ describe("activate", () => {
     const { activate } = await freshExtension();
     const context = { subscriptions: [] as Array<{ tag?: string }> };
     activate(context as never);
-    expect(tags(context.subscriptions).slice(-2)).toEqual([
+    expect(tags(context.subscriptions).slice(-3)).toEqual([
       "kibi.focusKnowledgeBase",
       "kibi.browseLinkedEntities",
+      // The MCP server provider registration is a composite disposable.
+      undefined,
     ]);
+    // No traceability registration, not even an empty one, was subscribed.
+    expect(context.subscriptions.every((entry) => entry !== undefined)).toBe(
+      true,
+    );
+    expect(context.subscriptions).toHaveLength(16);
   });
 
   test("without a workspace it waits for a folder that resolves", async () => {

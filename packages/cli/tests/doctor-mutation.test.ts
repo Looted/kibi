@@ -22,10 +22,12 @@ import path from "node:path";
 import { noGitAdvisory } from "@getkibi/agent-core/version-control";
 import * as agentInstructions from "../src/commands/agent-instructions.js";
 import {
+  checkHostPlugins,
   checkKibiRelease,
   detectExecuteApplyPlanExport,
   doctorCommand,
   doctorFailureCategory,
+  fileMentionsKibi,
   nearestNamedPackageManifest,
   nextAncestorDirectory,
   packageMigrationActions,
@@ -39,6 +41,7 @@ import { EngineClient } from "../src/engine.js";
 import * as envBootstrap from "../src/env/bootstrap.js";
 import * as kibiRelease from "../src/kibi-release.js";
 import * as packageVersions from "../src/package-versions.js";
+import type { HostPluginInstall } from "../src/plugins/host-plugin-install.js";
 import * as installCheck from "../src/plugins/plugin-install-check.js";
 import * as projectConfig from "../src/plugins/project-config.js";
 import * as languageNote from "../src/plugins/reference-language-suggestion.js";
@@ -79,6 +82,7 @@ const ENV_KEYS = [
   "PATH",
   "HOME",
   "XDG_CACHE_HOME",
+  "CODEX_HOME",
 ] as const;
 const savedEnv = new Map<string, string | undefined>();
 const roots: string[] = [];
@@ -576,6 +580,16 @@ describe("kibi release", () => {
     });
   });
 
+  test("read the CLI version from the running CLI under either of its names", () => {
+    const release = {
+      ...CLEAN_RELEASE,
+      packages: { "@getkibi/cli": "1.0.0", "kibi-cli": "1.0.0" },
+    };
+    expect(checkKibiRelease(release as never).details?.installed).toStrictEqual(
+      { "@getkibi/cli": "1.0.0", "kibi-cli": "1.0.0" },
+    );
+  });
+
   test("leave unresolved versions out of the install", () => {
     s.cliVersion.mockReturnValue("1.0.0");
     spyOn(nodeModule, "createRequire").mockReturnValue({
@@ -686,6 +700,31 @@ describe("installed package resolution", () => {
     expect(reads).toBe(2);
   });
 
+  test("strip only a leading Kibi prefix to find the sibling workspace package", () => {
+    const local = path.join(CLI_ROOT, "..", "x-kibi-mcp", "package.json");
+    const exists = fs.existsSync;
+    const read = fs.readFileSync;
+    spyOn(fs, "existsSync").mockImplementation((file) =>
+      file === local ? true : exists(file),
+    );
+    spyOn(fs, "readFileSync").mockImplementation(((
+      file: fs.PathOrFileDescriptor,
+      ...rest: unknown[]
+    ) =>
+      file === local
+        ? '{"version":"4.5.6"}'
+        : (read as (...args: unknown[]) => unknown)(file, ...rest)) as never);
+    fakeRequire(() => {
+      throw new Error("absent");
+    });
+    expect(
+      checkKibiRelease({
+        ...CLEAN_RELEASE,
+        packages: { "x-kibi-mcp": "1.0.0" },
+      } as never).details?.installed,
+    ).toStrictEqual({ "x-kibi-mcp": "4.5.6" });
+  });
+
   test("give up when the sibling manifest is unreadable", () => {
     const local = path.join(CLI_ROOT, "..", "mcp", "package.json");
     const read = fs.readFileSync;
@@ -762,7 +801,7 @@ describe("doctor report", () => {
     const result = await report();
     expect(result.checks.map((entry) => entry.name)).toStrictEqual([
       "Kibi release",
-      "OpenCode plugin",
+      "Host plugins",
       "Kibi updates",
       "SWI-Prolog",
       ".kb/ directory",
@@ -906,7 +945,7 @@ describe("doctor report", () => {
     expect(logs).toStrictEqual([
       "Kibi Environment Diagnostics\n",
       "✓ Kibi release: Kibi 2026.1 (KB schema 3, protocol p1, api1)",
-      "✓ OpenCode plugin: No install found (the plugins of the other hosts are not version-checked)",
+      "✓ Host plugins: No opencode, codex, cursor plugin install found (not version-checked: claude, zcode, antigravity, vibe)",
       "! Kibi updates: Update available",
       "  → Run: upgrade",
       "✓ SWI-Prolog: Version 9.2.0 from the bundled build at /opt/swipl; required libraries load",
@@ -1322,6 +1361,13 @@ describe("merge driver check", () => {
     expect(s.mergeSetup).toHaveBeenCalledWith(cwd, [
       mergeDriver.MERGE_DRIVER_BROKEN_GAP,
     ]);
+  });
+
+  test("list every gap beside the broken command", async () => {
+    s.gaps.mockReturnValue([mergeDriver.MERGE_DRIVER_BROKEN_GAP, "other gap"]);
+    expect((await check("Manifest merge driver"))?.message).toBe(
+      `${mergeDriver.MERGE_DRIVER_BROKEN_GAP}; other gap. Every merge of .kb/symbols.yaml reports a conflict.`,
+    );
   });
 });
 
@@ -2390,7 +2436,7 @@ describe("managed hook sections check", () => {
     });
 
     hook("pre-commit", MANAGED_PRE);
-    s.outdated.mockReturnValue(["pre-commit"]);
+    s.outdated.mockReturnValue(["pre-commit", "post-merge"]);
     s.git.mockImplementation(
       () =>
         ({
@@ -2406,7 +2452,7 @@ describe("managed hook sections check", () => {
       passed: true,
       warning: true,
       message:
-        "Managed by pre-commit (.pre-commit-config.yaml); leftover kibi-managed hook sections remain in post-merge, pre-commit (outdated: pre-commit) (core.hooksPath=.githooks from file:.git/config)",
+        "Managed by pre-commit (.pre-commit-config.yaml); leftover kibi-managed hook sections remain in post-merge, pre-commit (outdated: pre-commit, post-merge) (core.hooksPath=.githooks from file:.git/config)",
       remediation: `Remove the '# BEGIN kibi-managed' ... '# END kibi-managed' sections from post-merge, pre-commit in ${hooksDir} and keep Kibi's commands in .pre-commit-config.yaml (print them with: kibi init --print-hook all --format pre-commit)`,
     });
 
@@ -2721,5 +2767,266 @@ describe("engine daemon check", () => {
     s.readAttach.mockReturnValue({ kbBranch: "dev" } as never);
     await check("Engine daemon");
     expect(options).toMatchObject({ workspaceRoot: cwd, branch: "dev" });
+  });
+});
+
+describe("host plugin check results", () => {
+  const listed = {
+    ...CLEAN_RELEASE,
+    packages: { "@getkibi/opencode": "3.6.1" },
+  };
+  const install = (
+    version: string,
+    source: HostPluginInstall["source"],
+  ): HostPluginInstall => ({
+    host: "opencode",
+    packageName: "@getkibi/opencode",
+    version,
+    source,
+    location: "/cfg/opencode.json",
+  });
+  const recorded = (version: string, source: HostPluginInstall["source"]) => ({
+    host: "opencode",
+    packageName: "@getkibi/opencode",
+    version,
+    source,
+  });
+
+  const hosts = {
+    checkedHosts: ["opencode", "codex", "cursor"],
+    uncheckedHosts: ["claude", "zcode", "antigravity", "vibe"],
+  };
+
+  test("report each outcome with the installs, without their locations", () => {
+    expect(checkHostPlugins(listed as never, [])).toStrictEqual({
+      passed: true,
+      message:
+        "No opencode, codex, cursor plugin install found (not version-checked: claude, zcode, antigravity, vibe)",
+      details: { ...hosts, installed: [] },
+    });
+    expect(
+      checkHostPlugins(null, [
+        install("3.4.0", "pinned_entry"),
+        install("3.5.0", "installed_package"),
+      ]),
+    ).toStrictEqual({
+      passed: true,
+      message:
+        "opencode 3.4.0, opencode 3.5.0 (no release manifest to compare with; not version-checked: claude, zcode, antigravity, vibe)",
+      details: {
+        ...hosts,
+        installed: [
+          recorded("3.4.0", "pinned_entry"),
+          recorded("3.5.0", "installed_package"),
+        ],
+      },
+    });
+    expect(
+      checkHostPlugins(listed as never, [install("3.6.1", "pinned_entry")]),
+    ).toStrictEqual({
+      passed: true,
+      message:
+        "opencode 3.6.1 match Kibi 2026.1 (not version-checked: claude, zcode, antigravity, vibe)",
+      details: { ...hosts, installed: [recorded("3.6.1", "pinned_entry")] },
+    });
+  });
+
+  test("warn about each skewed install and join the upgrade steps", () => {
+    const result = checkHostPlugins(listed as never, [
+      install("3.4.0", "pinned_entry"),
+      install("4.0.0", "installed_package"),
+    ]);
+    expect(result).toStrictEqual({
+      passed: true,
+      warning: true,
+      message:
+        "Version skew for Kibi 2026.1: opencode @getkibi/opencode 3.4.0 (pinned; release lists 3.6.1), opencode @getkibi/opencode 4.0.0 (installed; release lists 3.6.1) (not version-checked: claude, zcode, antigravity, vibe)",
+      remediation: result.remediation,
+      details: {
+        ...hosts,
+        installed: [
+          recorded("3.4.0", "pinned_entry"),
+          recorded("4.0.0", "installed_package"),
+        ],
+        skews: [
+          { listed: "3.6.1", direction: "older" },
+          { listed: "3.6.1", direction: "newer" },
+        ],
+      },
+    });
+    const [older, newer] = (result.remediation as string).split(
+      /(?<=\.) (?=\S)/,
+    );
+    expect(older).toContain('to "@getkibi/opencode@3.6.1"');
+    expect(newer).toContain("@getkibi/cli@latest");
+  });
+
+  test("read this process's release when none is given", () => {
+    const installs = [install("3.4.0", "pinned_entry")];
+    expect(checkHostPlugins(undefined, installs).message).toBe(
+      "opencode 3.4.0 match Kibi 2026.1 (not version-checked: claude, zcode, antigravity, vibe)",
+    );
+    s.release.mockReturnValue(undefined as never);
+    expect(checkHostPlugins(undefined, installs).message).toStartWith(
+      "opencode 3.4.0 (no release manifest to compare with",
+    );
+  });
+
+  test("read the workspace from the first environment variable that names one", () => {
+    const pin = (version: string): string => {
+      const root = tempDir();
+      writeFileSync(
+        path.join(root, "opencode.json"),
+        JSON.stringify({ plugin: [`@getkibi/opencode@${version}`] }),
+      );
+      return root;
+    };
+    const versions = () =>
+      (
+        checkHostPlugins(null).details?.installed as Array<{
+          version: string;
+        }>
+      ).map((entry) => entry.version);
+    writeFileSync(
+      path.join(cwd, "opencode.json"),
+      JSON.stringify({ plugin: ["@getkibi/opencode@3.0.0"] }),
+    );
+    expect(versions()).toStrictEqual(["3.0.0"]);
+    process.env.KIBI_ROOT = pin("3.3.0");
+    expect(versions()).toStrictEqual(["3.3.0"]);
+    process.env.KIBI_PROJECT_ROOT = pin("3.2.0");
+    expect(versions()).toStrictEqual(["3.2.0"]);
+    process.env.KIBI_WORKSPACE = pin("3.1.0");
+    expect(versions()).toStrictEqual(["3.1.0"]);
+  });
+});
+
+describe("Kibi level check", () => {
+  test("name the file that sets the level", async () => {
+    writeFileSync(
+      path.join(cwd, "package.json"),
+      JSON.stringify({ kibi: { level: "remember" } }),
+    );
+    expect(await check("Kibi level")).toStrictEqual({
+      name: "Kibi level",
+      passed: true,
+      message: "remember (kibi.level in package.json)",
+    });
+  });
+
+  test("warn about a level that is not one, and run at the default", async () => {
+    writeFileSync(
+      path.join(cwd, "package.json"),
+      JSON.stringify({ kibi: { level: "strict" } }),
+    );
+    expect(await check("Kibi level")).toStrictEqual({
+      name: "Kibi level",
+      passed: true,
+      warning: true,
+      message:
+        'kibi.level in package.json is "strict", which is not a Kibi level (expected remember or test); running at test',
+      remediation: "Set kibi.level in package.json to remember or test",
+    });
+  });
+});
+
+describe("fresh-clone instructions for the repository kind", () => {
+  function prepareFreshClone(): void {
+    mkdirSync(path.join(cwd, ".kb"), { recursive: true });
+    writeFileSync(path.join(cwd, ".kb", "manifest.json"), "{}");
+    s.choices.mockReturnValue(choices({ agentInstructions: true }) as never);
+  }
+
+  test("expect the Git instructions inside a repository", async () => {
+    prepareFreshClone();
+    await check("Fresh-clone setup");
+    expect(s.section).toHaveBeenCalledWith(
+      path.join(cwd, agentInstructions.AGENTS_FILE),
+      agentInstructions.agentInstructionsFor(false),
+    );
+  });
+
+  test("a repository Git resolved is never taken for a workspace without Git", async () => {
+    const worktree = tempDir();
+    mkdirSync(path.join(worktree, ".kb"));
+    writeFileSync(path.join(worktree, ".kb", "manifest.json"), "{}");
+    s.choices.mockReturnValue(choices({ agentInstructions: true }) as never);
+    s.git.mockImplementation(((where: string) =>
+      where === worktree
+        ? { status: "not-a-repository" }
+        : {
+            status: "ok",
+            context: context({ worktreeRoot: worktree }),
+          }) as never);
+    await check("Fresh-clone setup");
+    expect(s.section).toHaveBeenCalledWith(
+      path.join(worktree, agentInstructions.AGENTS_FILE),
+      agentInstructions.agentInstructionsFor(false),
+    );
+  });
+
+  test("expect the Git instructions when Git refuses the repository", async () => {
+    prepareFreshClone();
+    s.git.mockImplementation(
+      () => ({ status: "git-refused", reason: "dubious ownership" }) as never,
+    );
+    await check("Fresh-clone setup");
+    expect(s.section).toHaveBeenCalledWith(
+      path.join(cwd, agentInstructions.AGENTS_FILE),
+      agentInstructions.agentInstructionsFor(false),
+    );
+  });
+});
+
+describe("hook checks without a resolved repository", () => {
+  test("skip hooks when Git is unavailable and no .git exists", async () => {
+    s.git.mockImplementation(() => ({ status: "git-unavailable" }) as never);
+    expect(await check("Git hooks")).toStrictEqual({
+      name: "Git hooks",
+      passed: true,
+      message: "Not applicable (no Git repository)",
+    });
+  });
+
+  test("find the CLI from the repository root, not the working directory", async () => {
+    const root = tempDir();
+    mkdirSync(path.join(root, "node_modules", ".bin"), { recursive: true });
+    writeFileSync(
+      path.join(root, "node_modules", ".bin", "kibi"),
+      "#!/bin/sh\n",
+    );
+    chmodSync(path.join(root, "node_modules", ".bin", "kibi"), 0o755);
+    rmSync(path.join(cwd, "node_modules"), { recursive: true, force: true });
+    process.env.PATH = "";
+    s.git.mockImplementation(
+      () =>
+        ({ status: "ok", context: context({ worktreeRoot: root }) }) as never,
+    );
+    hook("pre-commit", MANAGED_PRE);
+    expect((await check("pre-commit hook"))?.passed).toBe(true);
+  });
+
+  test("find the CLI from the working directory without a repository", async () => {
+    s.git.mockImplementation(() => ({ status: "none" }) as never);
+    const fallback = path.join(cwd, ".git", "hooks");
+    mkdirSync(fallback, { recursive: true });
+    writeFileSync(path.join(fallback, "pre-commit"), MANAGED_PRE);
+    chmodSync(path.join(fallback, "pre-commit"), 0o755);
+    process.env.PATH = "";
+    expect((await check("pre-commit hook"))?.passed).toBe(true);
+  });
+});
+
+describe("AGENTS.md mention detection", () => {
+  test("see Kibi in a readable file, and nothing in a missing or unreadable one", () => {
+    const file = path.join(tempDir(), "AGENTS.md");
+    expect(fileMentionsKibi(file)).toBe(false);
+    writeFileSync(file, "Use KIBI here\n");
+    expect(fileMentionsKibi(file)).toBe(true);
+    writeFileSync(file, "nothing relevant\n");
+    expect(fileMentionsKibi(file)).toBe(false);
+    const directory = path.join(tempDir(), "AGENTS.md");
+    mkdirSync(directory);
+    expect(fileMentionsKibi(directory)).toBe(false);
   });
 });

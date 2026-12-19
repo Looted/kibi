@@ -566,3 +566,52 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-6afb7deac4cf
+  - type: executable_for
+    from: SYM-hunt-corpus-support-search-data
+    to: TEST-ci-differential-job-fail-pull-request
+    created_at: 2026-12-18T15:07:20.319Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-033831b63a46
+  - type: constrains
+    from: REQ-doctor-host-plugins-check-compare-installed
+    to: FACT-SUBJ-REQ-CLI-DOCTOR-PACKED-PROVENANCE
+    created_at: 2026-12-17T16:15:41.873Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-835c6de457c6
+  - type: requires_property
+    from: REQ-doctor-host-plugins-check-compare-installed
+    to: FACT-PROP-24C71C22D19FB91F
+    created_at: 2026-12-17T16:15:41.897Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-c54ceddc5623
+  - type: specified_by
+    from: REQ-doctor-host-plugins-check-compare-installed
+    to: SCEN-doctor-host-plugin-versions
+    created_at: 2026-12-17T17:13:15.217Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-923c3c06a4d7
+  - type: specified_by
+    from: REQ-doctor-host-plugins-check-compare-installed
+    to: SCEN-NEG-doctor-host-plugin-versions
+    created_at: 2026-12-17T17:13:15.258Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-b2faf33b39fd
+  - type: verified_by
+    from: REQ-doctor-host-plugins-check-compare-installed
+    to: TEST-doctor-host-plugin-versions
+    created_at: 2026-12-17T17:13:15.290Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-e3a7eb4a1d6d
+  - type: assumes
+    from: SCEN-kibi-check-staged-judge-source-file
+    to: FACT-kibi-staged-directory-replacement-judged-as-removal
+    created_at: 2026-12-18T13:12:58.964Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-2cdfdf8cdb18

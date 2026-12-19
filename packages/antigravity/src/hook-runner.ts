@@ -26,6 +26,7 @@ import {
 import { firmEditReviewed } from "@getkibi/agent-core/firm-edit-review";
 import { parseStdinJson, readStdin } from "@getkibi/agent-core/hook-input";
 import { skillLoadTrace } from "@getkibi/agent-core/hook-usage-log";
+import { kbSchemaHookGate } from "@getkibi/agent-core/kb-schema";
 import {
   globFilter,
   hookReadRows,
@@ -969,11 +970,11 @@ function captureTemplateNote(
   workspace: Workspace,
   events: SessionEvent[],
 ): string | undefined {
-  const field = (event: SessionEvent, name: "pathKind" | "operation") =>
+  const field = (event: SessionEvent, name: "pathKind" | "effect") =>
     (event as Partial<Record<typeof name, string>>)[name];
   if (
     !events.some((event) => field(event, "pathKind") === "source") ||
-    events.some((event) => field(event, "operation") === "kb_upsert")
+    events.some((event) => field(event, "effect") === "writes-requirement")
   ) {
     return undefined;
   }
@@ -1003,6 +1004,7 @@ function recordKbUsage(
   events.push({
     kind: "kb",
     operation: usage.operation,
+    effect: usage.effect,
     paths,
     ids: usage.ids,
   });
@@ -1085,7 +1087,7 @@ function postToolUse(
     const usage = extractMcpKbUsage(toolName, input.toolArgs);
     if (usage) recordUsage(usage);
     if (
-      usage?.operation === "kb_upsert" &&
+      usage?.effect === "writes-requirement" &&
       isRequirementUpsert(unwrapped?.payload ?? input.toolArgs)
     ) {
       markDecisionFlag(
@@ -1277,6 +1279,22 @@ export async function runHook(
   }
 
   const dataDir = workspaceDataDir(pluginData, resolved.root);
+  // A KB a newer Kibi wrote may hold records this build would misread: say to
+  // upgrade at the start of the session (or the first turn, once), and build
+  // nothing from it.
+  const gate = kbSchemaHookGate(
+    resolved.root,
+    input.event === "SessionStart"
+      ? "session-start"
+      : input.event === "PreInvocation"
+        ? "prompt"
+        : "other",
+    sessionDir(dataDir, input.conversationId),
+  );
+  if (gate.refused) {
+    if (gate.notice !== null) return injectSystem(gate.notice);
+    return input.event === "PreToolUse" ? passthroughPreToolDecision() : {};
+  }
   let index: KnowledgeIndex | undefined;
   const workspace: Workspace = {
     root: resolved.root,

@@ -25,6 +25,8 @@ export type ChangedGateRun = Readonly<{
 export type ChangedGateRunner = (
   workspaceRoot: string,
   sourceFiles: readonly string[] | undefined,
+  /** A ref to judge the commit range merge-base(base, HEAD)..HEAD from. */
+  base?: string,
 ) => Promise<ChangedGateRun>;
 
 type Finding = Readonly<Record<string, unknown>>;
@@ -89,7 +91,7 @@ export type ChangedCheckTruncation = ResultTruncation &
  * Neither is a failed run, so neither is retryable.
  */
 function changedGateRefusal(stderr: string): Error | undefined {
-  const match = /^Error \[(GIT_REQUIRED|VALIDATION_FAILED)\]: ([\s\S]+)$/m.exec(
+  const match = /^Error \[(GIT_REQUIRED|VALIDATION_FAILED)\]: ([\s\S]+)/m.exec(
     stderr,
   );
   if (match === null) return undefined;
@@ -108,7 +110,7 @@ export function createChangedGateRunner(
   command: string,
   prefix: readonly string[],
 ): ChangedGateRunner {
-  return (workspaceRoot, sourceFiles) =>
+  return (workspaceRoot, sourceFiles, base) =>
     new Promise((resolve, reject) => {
       const child = spawn(
         command,
@@ -121,6 +123,7 @@ export function createChangedGateRunner(
           ...(sourceFiles ?? []).map((file) =>
             file.startsWith("-") ? `./${file}` : file,
           ),
+          ...(base === undefined ? [] : ["--base", base]),
           "--format",
           "json",
         ],
@@ -222,12 +225,14 @@ function resolveKibiCli(
 export function runChangedGate(
   workspaceRoot: string,
   sourceFiles: readonly string[] | undefined,
+  base?: string,
   probe: Partial<CliProbe> = {},
 ): Promise<ChangedGateRun> {
   const cli = resolveKibiCli(workspaceRoot, { ...defaultProbe, ...probe });
   return createChangedGateRunner(cli.command, cli.prefix)(
     workspaceRoot,
     sourceFiles,
+    base,
   );
 }
 
@@ -495,13 +500,13 @@ export function fitChangedCheckToBudget(
   const next = offset + listed.length;
   const rest = content.violations.slice(next);
   const quality = take(qualityDiagnostics, LIST_SHARE, refusesCommit);
-  const owner =
-    ownerFindings === undefined
-      ? []
-      : take(ownerFindings, LIST_SHARE, (finding) =>
-          refusesCommit(finding as { blocks?: unknown }),
-        );
+  const owner = take(ownerFindings ?? [], LIST_SHARE, (finding) =>
+    refusesCommit(finding as { blocks?: unknown }),
+  );
   const listedDiagnostics = take(diagnostics, LIST_SHARE, refusesCommit);
+  // rationale: the staged file records are cut last and only read when
+  // `stagedFiles` is defined, so what an absent list stands for is never seen.
+  // Stryker disable next-line ArrayDeclaration
   const listedFiles = stagedFiles === undefined ? [] : take(stagedFiles, 1);
 
   const lists: Record<string, { returned: number; total: number }> = {};
@@ -545,7 +550,8 @@ export function fitChangedCheckToBudget(
 
 /**
  * Runs the commit gate's judgment over the working tree plus the index
- * (only `sourceFiles` and `.kb` when given) and returns its findings,
+ * (only `sourceFiles` and `.kb` when given), or with `base` over the commit
+ * range merge-base(base, HEAD)..HEAD as one commit, and returns its findings,
  * each tagged with what it stops, cut to the size budget.
  */
 export async function executeChangedCheck(
@@ -553,8 +559,16 @@ export async function executeChangedCheck(
   sourceFiles: readonly string[] | undefined,
   runner: ChangedGateRunner = runChangedGate,
   offset = 0,
+  base?: string,
 ): Promise<OperationResult<ChangedCheckContent>> {
-  const content = changedCheckContent(await runner(workspaceRoot, sourceFiles));
+  if (base !== undefined && sourceFiles !== undefined && sourceFiles.length > 0)
+    throw new InputError(
+      "VALIDATION_FAILED",
+      "base judges the whole commit range; it cannot be limited to sourceFiles.",
+    );
+  const content = changedCheckContent(
+    await runner(workspaceRoot, sourceFiles, base),
+  );
   const fitted = fitChangedCheckToBudget(content, offset);
   return {
     content: [

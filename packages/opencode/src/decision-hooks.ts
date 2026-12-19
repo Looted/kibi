@@ -31,10 +31,7 @@ import {
   statedReason,
   takeRuleNote,
 } from "@getkibi/agent-core/decision-guard";
-import {
-  extractKbMcpToolCall,
-  hostKbOperation,
-} from "@getkibi/agent-core/kb-mcp-tools";
+import { hostKbEffect } from "@getkibi/agent-core/kb-mcp-tools";
 import { loadKnowledgeIndex } from "@getkibi/agent-core/knowledge-index";
 import {
   type GuardedChange,
@@ -77,6 +74,15 @@ const EDIT_TOOLS = new Set([
   "apply_patch",
   "multiedit",
 ]);
+
+/** The name the shared shell helpers know OpenCode's `bash` tool by (they know `shell` already). */
+const shellToolName = (tool: string): string =>
+  tool === "bash" ? "Bash" : tool;
+
+/** A session's key in markers and rows; calls with no session id share one. */
+// rationale: the key only has to be one stable string for a missing session id; which string is not observable.
+// Stryker disable next-line StringLiteral
+const sessionKeyOf = (sessionId: string | undefined): string => sessionId ?? "";
 
 export type DecisionHookOptions = {
   /** The Kibi workspace root (the plugin's worktree). */
@@ -133,7 +139,7 @@ export function guardedChangeStop(
   args: unknown,
 ): string | undefined {
   const kbTool = kibiToolName(tool);
-  const shellCommand = shellToolCommand(tool === "shell" ? "Bash" : tool, args);
+  const shellCommand = shellToolCommand(shellToolName(tool), args);
   let change: GuardedChange | undefined;
   if (kbTool !== undefined)
     change = guardedChangeOf({
@@ -147,7 +153,7 @@ export function guardedChangeStop(
       shellCommand,
       workspaceRoot,
     );
-  else if (EDIT_TOOLS.has(tool))
+  else
     for (const relativePath of editedRelativePaths(workspaceRoot, tool, args)) {
       change = guardedChangeOf({
         workspaceRoot,
@@ -158,7 +164,7 @@ export function guardedChangeStop(
       if (change) break;
     }
   if (change === undefined) return undefined;
-  const key = JSON.stringify([sessionId ?? "", change]);
+  const key = JSON.stringify([sessionKeyOf(sessionId), change]);
   if (stopped.has(key)) return undefined;
   stopped.add(key);
   return guardedChangeNotice(change);
@@ -170,9 +176,7 @@ export function messageText(parts: unknown): string {
   return parts
     .filter(
       (part): part is { type: string; text: string; synthetic?: boolean } =>
-        part !== null &&
-        typeof part === "object" &&
-        (part as { type?: unknown }).type === "text" &&
+        (part as { type?: unknown } | null | undefined)?.type === "text" &&
         typeof (part as { text?: unknown }).text === "string" &&
         (part as { synthetic?: unknown }).synthetic !== true,
     )
@@ -187,11 +191,7 @@ function editedRelativePaths(
 ): string[] {
   const raw = EDIT_TOOLS.has(tool)
     ? extractEditedPaths(args)
-    : shellToolEditPaths(
-        tool === "bash" || tool === "shell" ? "Bash" : tool,
-        args,
-        workspaceRoot,
-      );
+    : shellToolEditPaths(shellToolName(tool), args, workspaceRoot);
   return [
     ...new Set(
       raw
@@ -274,14 +274,13 @@ export function createDecisionHooks(
   const { workspaceRoot } = options;
   const env = options.env ?? process.env;
   const stateDir = decisionStateDir(workspaceRoot, options.stateRoot);
-  const started = new Set<string>();
+  const started = new Set<string | undefined>();
   const sessionFor = (sessionId: string | undefined): DecisionSession => {
     const session: DecisionSession = { stateDir, sessionId };
     // OpenCode has no session-start hook the plugin sees for every session:
     // start the markers the first time a session is seen in this process.
-    const key = sessionId ?? "";
-    if (!started.has(key)) {
-      started.add(key);
+    if (!started.has(sessionId)) {
+      started.add(sessionId);
       startDecisionSession(session, "startup");
     }
     return session;
@@ -300,7 +299,11 @@ export function createDecisionHooks(
   ): string | undefined => {
     try {
       const { reads, admits } = toolReads(workspaceRoot, tool, args);
+      // A call that reads nothing skips loading (and caching) the knowledge
+      // index, about 10 ms a call.
       if (reads.length === 0) return undefined;
+      // rationale: a call that shows nothing makes `.text` throw, and the catch below leaves the output as it is: the same result.
+      // Stryker disable OptionalChaining
       return hookReadRows(reads, {
         workspaceRoot,
         files: loadKnowledgeIndex(workspaceRoot, stateDir).files,
@@ -308,13 +311,14 @@ export function createDecisionHooks(
         admits,
         summarize: createEntitySummarizer(workspaceRoot),
         stateDir,
-        sessionKey: sessionId ?? "",
+        sessionKey: sessionKeyOf(sessionId),
       })?.text;
+      // Stryker restore OptionalChaining
     } catch {
       // Requirement context is advisory; an unreadable manifest or file
-      // leaves the tool's output as it is.
-      return undefined;
+      // leaves the tool's output as it is (undefined).
     }
+    return undefined;
   };
 
   return {
@@ -330,6 +334,8 @@ export function createDecisionHooks(
     },
 
     beforeTool(tool, sessionId, args) {
+      // rationale: every helper below ignores an undefined tool; the guard narrows the type.
+      // Stryker disable next-line ConditionalExpression
       if (tool === undefined) return;
       // A change of the Kibi level or a lowered required_evidence is the
       // person's choice: the first try is stopped with the notice so the
@@ -379,7 +385,7 @@ export function createDecisionHooks(
           files: index.files,
           focus,
           stateDir,
-          sessionKey: sessionId ?? "",
+          sessionKey: sessionKeyOf(sessionId),
         });
         throw new Error(
           [
@@ -399,13 +405,9 @@ export function createDecisionHooks(
       const session = sessionFor(sessionId);
       // OpenCode names an MCP tool `<server key>_<tool>`, whatever the
       // server key is; a write through the CLI runs in the bash tool.
-      const kbCall = extractKbMcpToolCall(kibiToolName(tool) ?? tool, args);
-      const kbOperation =
-        kbCall?.toolName ??
-        (tool === "bash" || tool === "shell"
-          ? hostKbOperation("Bash", args)
-          : undefined);
-      if (kbOperation === "kb_upsert") {
+      // A write through the CLI runs in a shell tool.
+      const kbEffect = hostKbEffect(kibiToolName(tool) ?? tool, args);
+      if (kbEffect === "writes-requirement") {
         markDecisionFlag(session, "kb-recorded");
         if (isRequirementUpsert(args)) {
           markDecisionFlag(session, "requirement-recorded");

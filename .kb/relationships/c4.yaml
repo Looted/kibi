@@ -426,3 +426,31 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-aab46645c721
+  - type: covered_by
+    from: SYM-staged-mutation-mutate-specs
+    to: TEST-ci-staged-mutation
+    created_at: 2026-12-18T15:40:13.993Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-d06e42ea7a65
+  - type: implements
+    from: SYM-staged-mutation-mutate-specs
+    to: REQ-staged-mutation-scope
+    created_at: 2026-12-18T16:03:28.060Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-499f513bda53
+  - type: covered_by
+    from: SYM-staged-mutation-mutate-specs
+    to: TEST-e2e-staged-mutation
+    created_at: 2026-12-18T16:03:28.097Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-6cc3be6f0a95
+  - type: executable_for
+    from: SYM-test-ci-differential-changelog-markers
+    to: TEST-ci-differential-changelog-declarations
+    created_at: 2026-12-19T00:15:09.951Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-636cb6adde3b

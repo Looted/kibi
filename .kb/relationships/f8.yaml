@@ -580,3 +580,80 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-a911e90a195d
+  - type: implements
+    from: SYM-kb-schema-newer-cli-refusal-for
+    to: REQ-kibi-refuse-newer-kb-schema
+    created_at: 2026-12-18T12:39:47.470Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-569fea6bdf60
+  - type: covered_by
+    from: SYM-kb-schema-newer-cli-refusal-for
+    to: TEST-e2e-kb-schema-newer-refused
+    created_at: 2026-12-18T12:39:47.494Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-9fbf79e0ec44
+  - type: verified_by
+    from: REQ-kibi-check-staged-judge-source-file
+    to: TEST-awkward-dimensions-consumer
+    created_at: 2026-12-18T12:59:15.437Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-cd71e8e0ecee
+  - type: constrains
+    from: REQ-kibi-check-staged-judge-source-file
+    to: FACT-SUBJECT-kibi-staged-directory-replacement
+    created_at: 2026-12-18T13:12:22.870Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-7c916788ca4c
+  - type: requires_property
+    from: REQ-kibi-check-staged-judge-source-file
+    to: FACT-kibi-staged-directory-replacement-judged-as-removal
+    created_at: 2026-12-18T13:12:22.889Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-15c194795a20
+  - type: specified_by
+    from: REQ-kibi-check-staged-judge-source-file
+    to: SCEN-kibi-check-staged-judge-source-file
+    created_at: 2026-12-18T13:12:22.905Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-96670a7a2f87
+  - type: specified_by
+    from: REQ-kibi-check-staged-judge-source-file
+    to: SCEN-NEG-kibi-check-staged-judge-source-file
+    created_at: 2026-12-18T13:12:22.918Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-0327a183efeb
+  - type: executable_for
+    from: SYM-test-awkward-dimensions-seed-canvas
+    to: TEST-workspace-path-spellings
+    created_at: 2026-12-18T13:12:41.496Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-b28c9ab9f474
+  - type: executable_for
+    from: SYM-test-awkward-dimensions-seed-canvas
+    to: TEST-awkward-dimensions-consumer
+    created_at: 2026-12-18T13:12:41.529Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-258f34e96220
+  - type: implements
+    from: SYM-cli-private-declaration-lines
+    to: REQ-holds-needs-answer-after-conflict
+    created_at: 2026-12-18T19:34:37.787Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-098484a0d16d
+  - type: covered_by
+    from: SYM-cli-private-declaration-lines
+    to: TEST-firm-edit-holds-needs-answer
+    created_at: 2026-12-18T19:34:37.824Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-9a1e53e51eb0

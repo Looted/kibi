@@ -135,6 +135,33 @@ describe("changedCheckContent", () => {
     ]);
   });
 
+  test("tags an advisory that blocks with what it stops", () => {
+    const content = changedCheckContent({
+      exitCode: 1,
+      stdout: gateJson({
+        advisories: [{ id: "a", severity: "error" }, { id: "b" }],
+      }),
+    });
+    expect(content.advisories).toStrictEqual([
+      { id: "a", severity: "error", blocks: "commit" },
+      { id: "b", blocks: "none" },
+    ]);
+  });
+
+  test("carries the firm-edit review plan only when the gate prints one", () => {
+    const plan = [{ operation: "kb_review_firm_edit", input: { id: "REQ-a" } }];
+    expect(
+      changedCheckContent({
+        exitCode: 1,
+        stdout: gateJson({ firmEditReviewPlan: plan }),
+      }).firmEditReviewPlan,
+    ).toStrictEqual(plan);
+    expect(
+      "firmEditReviewPlan" in
+        changedCheckContent({ exitCode: 1, stdout: gateJson({}) }),
+    ).toBe(false);
+  });
+
   test("a passing gate with nothing to say allows the commit", () => {
     expect(
       changedCheckContent({ exitCode: 0, stdout: gateJson({ messages: "x" }) }),
@@ -225,7 +252,7 @@ describe("executeChangedCheck", () => {
         return REFUSED;
       },
     );
-    expect(calls).toStrictEqual([["/repo", ["a.ts"]]]);
+    expect(calls).toStrictEqual([["/repo", ["a.ts"], undefined]]);
     expect(result.structuredContent).toStrictEqual(
       changedCheckContent(REFUSED),
     );
@@ -235,6 +262,49 @@ describe("executeChangedCheck", () => {
         text: changedCheckSummary(changedCheckContent(REFUSED)),
       },
     ]);
+  });
+});
+
+describe("executeChangedCheck with a base", () => {
+  test("hands the base to the runner", async () => {
+    const calls: unknown[] = [];
+    await executeChangedCheck(
+      "/repo",
+      undefined,
+      async (...a) => {
+        calls.push(a);
+        return REFUSED;
+      },
+      0,
+      "origin/develop",
+    );
+    expect(calls).toStrictEqual([["/repo", undefined, "origin/develop"]]);
+  });
+
+  test("refuses to limit a range to files, by code, without running the gate", async () => {
+    let ran = 0;
+    const runner = async () => {
+      ran += 1;
+      return REFUSED;
+    };
+    const error = await executeChangedCheck(
+      "/repo",
+      ["a.ts"],
+      runner,
+      0,
+      "main",
+    ).catch((caught: unknown) => caught);
+    expect(error).toBeInstanceOf(InputError);
+    expect(error).toMatchObject({
+      code: "VALIDATION_FAILED",
+      detail:
+        "base judges the whole commit range; it cannot be limited to sourceFiles.",
+      retryable: false,
+    });
+    expect(ran).toBe(0);
+    // No files named is the whole range.
+    await executeChangedCheck("/repo", [], runner, 0, "main");
+    expect(ran).toBe(1);
   });
 });
 
@@ -266,6 +336,10 @@ describe("createChangedGateRunner", () => {
 const [mode, ...args] = process.argv.slice(2);
 process.stdin.on("data", () => {});
 process.stdin.on("end", () => {
+  if (mode === "embedded") {
+    process.stderr.write("fatal: Error [GIT_REQUIRED]: only a refusal at a line start\\n");
+    process.exit(1);
+  }
   if (mode === "git" || mode === "path") {
     process.stderr.write(mode === "git" ? "Error [GIT_REQUIRED]: needs Git\\nrun kibi check\\n" : "warning\\nError [VALIDATION_FAILED]: nope.ts is not tracked\\n");
     process.exit(1);
@@ -311,6 +385,17 @@ process.stdin.resume();
         "--format",
         "json",
       ]);
+      const ranged = await runner("print")(dir, undefined, "origin/develop");
+      expect(
+        JSON.parse(ranged.stdout.trim().split("\n")[1] as string).args,
+      ).toStrictEqual([
+        "check",
+        "--changed",
+        "--base",
+        "origin/develop",
+        "--format",
+        "json",
+      ]);
       const all = await runner("print")(dir, undefined);
       expect(
         JSON.parse(all.stdout.trim().split("\n")[1] as string).args,
@@ -353,6 +438,22 @@ process.stdin.resume();
         detail: "nope.ts is not tracked",
         retryable: false,
       });
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  }, 60_000);
+
+  test("a refusal wording that does not start a line is not a refusal", async () => {
+    dir = mkdtempSync(path.join(tmpdir(), "kibi-changed-runner-"));
+    try {
+      writeFileSync(path.join(dir, "fake.mjs"), FAKE);
+      const error = await runner("embedded")(dir, undefined).catch(
+        (e: unknown) => e,
+      );
+      expect(error).not.toBeInstanceOf(GitRequired);
+      expect((error as Error).message).toBe(
+        "kibi check --changed printed no result (exit 1): fatal: Error [GIT_REQUIRED]: only a refusal at a line start",
+      );
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
@@ -423,6 +524,7 @@ describe("runChangedGate finds the kibi CLI", () => {
     const run = await runChangedGate(
       path.join(dir, "ws"),
       ["a.ts"],
+      undefined,
       probe(existing, resolve),
     );
     return JSON.parse(run.stdout) as { bin: string; args: string[] };
@@ -495,6 +597,19 @@ describe("runChangedGate finds the kibi CLI", () => {
     }
   }, 60_000);
 
+  test("the workspace's own @getkibi/cli is tried before its kibi-cli", async () => {
+    setup();
+    try {
+      const own = "ws/node_modules/@getkibi/cli/bin/kibi";
+      mkdirSync(path.dirname(path.join(dir, own)), { recursive: true });
+      writeFileSync(path.join(dir, own), STAND_IN);
+      expect((await ran([own])).bin).toBe(path.join(dir, own));
+      expect((await ran([own, ...all.slice(2)])).bin).toBe(path.join(dir, own));
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  }, 60_000);
+
   test("with none of them, starts kibi from PATH", async () => {
     setup();
     const previous = process.env.PATH;
@@ -523,7 +638,7 @@ describe("runChangedGate finds the kibi CLI", () => {
       // No CLI beside the module: the default resolve finds kibi-cli's own
       // bin, which refuses a workspace that is not a git repository.
       await expect(
-        runChangedGate(path.join(dir, "ws"), ["a.ts"], {
+        runChangedGate(path.join(dir, "ws"), ["a.ts"], undefined, {
           moduleUrl: pathToFileURL(path.join(dir, "none/a/b/c/x.js")).href,
         }),
       ).rejects.toThrow(/^kibi check --changed needs a Git repository/);
@@ -838,5 +953,182 @@ describe("a changed check on a working tree with many findings", () => {
       stdout: gateJson({ diagnostics: only.diagnostics }),
     });
     expect(fitChangedCheckToBudget(bare).staged).toBeUndefined();
+  });
+
+  test("a cut page ends with the next-page hint while violations remain, and lists only what was cut", () => {
+    const only = fitChangedCheckToBudget(
+      changedCheckContent({
+        exitCode: 1,
+        stdout: gateJson({ violations: bigGate(400).violations }),
+      }),
+    );
+    expect(only.truncation?.nextOffset).toBeDefined();
+    expect(only.truncation?.hint).toContain("Call again with offset");
+    expect(only.truncation?.lists).toBeUndefined();
+  });
+
+  test("the text carries the summary, a newline and the hint, nothing else", async () => {
+    const result = await executeChangedCheck("/repo", undefined, async () =>
+      bigRun(600),
+    );
+    const content = changedCheckContent(bigRun(600));
+    const hint = (result.structuredContent as ChangedCheckContent).truncation
+      ?.hint;
+    expect(result.content[0]?.text).toBe(
+      `${changedCheckSummary(content)}\n${hint}`,
+    );
+  });
+
+  test("a result exactly the size of the budget is returned as it is", () => {
+    const content = changedCheckContent(bigRun(3));
+    const size = JSON.stringify(content).length;
+    expect(fitChangedCheckToBudget(content, 0, size)).toBe(content);
+    expect(fitChangedCheckToBudget(content, 0, size - 1)).not.toBe(content);
+  });
+
+  test("cuts a message past 400 characters, not one of exactly 400", () => {
+    const content = changedCheckContent({
+      exitCode: 1,
+      stdout: gateJson({
+        messages: ["a".repeat(399), "b".repeat(400), "c".repeat(401)],
+      }),
+    });
+    expect(fitChangedCheckToBudget(content, 1).messages).toStrictEqual([
+      "a".repeat(399),
+      "b".repeat(400),
+      `${"c".repeat(400)}…`,
+    ]);
+  });
+
+  test("lists the blocking findings the review plan answers first, without repeating them", () => {
+    const finding = (id: string, severity: string) => ({
+      id,
+      severity,
+      message: id,
+    });
+    const gate = {
+      violations: [
+        { rule: "r", entityId: "a" },
+        { rule: "r", entityId: "b" },
+      ],
+      diagnostics: [
+        finding("other_error", "error"),
+        finding("firm_edit_unreviewed", "error"),
+        finding("advice", "warning"),
+      ],
+      qualityDiagnostics: [
+        finding("quality_error", "error"),
+        finding("firm_edit_unreviewed", "error"),
+        finding("quality_advice", "warning"),
+      ],
+    };
+    const ids = (list: readonly Record<string, unknown>[]) =>
+      list.map((f) => f.id);
+    const withPlan = fitChangedCheckToBudget(
+      changedCheckContent({
+        exitCode: 1,
+        stdout: gateJson({ ...gate, firmEditReviewPlan: [{ id: "p" }] }),
+      }),
+      1,
+    );
+    expect(ids(withPlan.diagnostics)).toStrictEqual([
+      "firm_edit_unreviewed",
+      "other_error",
+      "advice",
+    ]);
+    expect(ids(withPlan.qualityDiagnostics)).toStrictEqual([
+      "firm_edit_unreviewed",
+      "quality_error",
+      "quality_advice",
+    ]);
+    const withoutPlan = fitChangedCheckToBudget(
+      changedCheckContent({ exitCode: 1, stdout: gateJson(gate) }),
+      1,
+    );
+    expect(ids(withoutPlan.diagnostics)).toStrictEqual([
+      "other_error",
+      "firm_edit_unreviewed",
+      "advice",
+    ]);
+    expect(ids(withoutPlan.qualityDiagnostics)).toStrictEqual([
+      "quality_error",
+      "firm_edit_unreviewed",
+      "quality_advice",
+    ]);
+  });
+
+  describe("fits the staged file records to what the budget leaves", () => {
+    const stagedFiles = (count: number) => ({
+      version: "v1",
+      files: Array.from({ length: count }, (_, n) => ({
+        path: `src/f${n}.ts`,
+        requirementIds: [],
+      })),
+      diagnostics: [{ repeated: 1 }],
+    });
+    const violations = [
+      { rule: "r", entityId: "a" },
+      { rule: "r", entityId: "b" },
+    ];
+    /** The budgets in [from, to] where one more staged file is listed, with its count. */
+    const steps = (gate: Record<string, unknown>, from: number, to: number) => {
+      const content = changedCheckContent({
+        exitCode: 1,
+        stdout: gateJson(gate),
+      });
+      const found: string[] = [];
+      let previous = -1;
+      for (let budget = from; budget <= to; budget += 1) {
+        // An offset past the first violation forces the cut.
+        const page = fitChangedCheckToBudget(content, 1, budget);
+        expect(JSON.stringify(page).length).toBeLessThanOrEqual(budget);
+        const listed = (page.staged as { files: unknown[] }).files.length;
+        if (listed !== previous) found.push(`${budget}:${listed}`);
+        previous = listed;
+      }
+      return found;
+    };
+
+    test("without owner findings", () => {
+      expect(
+        steps({ violations, staged: stagedFiles(30) }, 900, 1060),
+      ).toStrictEqual(["900:0", "929:1", "969:2", "1011:3", "1052:4"]);
+    });
+
+    test("with owner findings", () => {
+      expect(
+        steps(
+          {
+            violations,
+            staged: stagedFiles(30),
+            ownerFindings: [{ symbol: "s" }],
+          },
+          900,
+          1060,
+        ),
+      ).toStrictEqual(["900:0", "962:1", "1004:2", "1045:3"]);
+    });
+
+    test("after a blocking diagnostic that was cut to its share", () => {
+      const files = Array.from({ length: 3000 }, (_, n) => `src/f${n}.ts`);
+      expect(
+        steps(
+          {
+            violations,
+            staged: stagedFiles(60),
+            qualityDiagnostics: [
+              {
+                id: "symbols_manifest_stale",
+                severity: "error",
+                blocking: true,
+                files,
+              },
+            ],
+          },
+          2500,
+          2560,
+        ),
+      ).toStrictEqual(["2500:35", "2501:36", "2543:37"]);
+    });
   });
 });

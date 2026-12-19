@@ -21,6 +21,7 @@ import {
   firmEditBeforeReason,
   isEditTool,
   isReadTool,
+  kbSchemaGate,
   postEditNote,
   promptNote,
   readRowsNote,
@@ -842,6 +843,138 @@ test("postEditNote catches post-tool kibi init --level and kb_delete ids", () =>
       ws.env,
     );
     assert.match(delNote ?? "", /REQ-del/);
+  } finally {
+    ws.cleanup();
+  }
+});
+
+test("postEditNote catches a kb_supersede that lowered the floor of the requirement it wrote", () => {
+  const ws = workspace();
+  try {
+    const newPath = join(ws.root, ".kb/requirements/REQ-new.md");
+    writeFileSync(
+      join(ws.root, ".kb/requirements/REQ-old.md"),
+      "---\nid: REQ-old\ntitle: Old\nstatus: open\nrequired_evidence: tested\n---\nBody.\n",
+    );
+    writeFileSync(
+      newPath,
+      "---\nid: REQ-new\ntitle: New\nstatus: open\nrequired_evidence: tested\n---\nBody.\n",
+    );
+    execFileSync("git", ["init", "-q"], { cwd: ws.root });
+    execFileSync("git", ["add", "."], { cwd: ws.root });
+    execFileSync(
+      "git",
+      [
+        "-c",
+        "user.name=t",
+        "-c",
+        "user.email=t@example.com",
+        "commit",
+        "-qm",
+        "init",
+      ],
+      { cwd: ws.root },
+    );
+    // Simulate an applied kb_supersede (it carries the approved plan hash)
+    // from REQ-old to REQ-new having written
+    // REQ-new with a lower floor.
+    writeFileSync(
+      newPath,
+      "---\nid: REQ-new\ntitle: New\nstatus: open\nrequired_evidence: unverified\n---\nBody.\n",
+    );
+    const note = postEditNote(
+      ws.root,
+      {
+        hook_event_name: "post_tool",
+        session_id: "s-sup",
+        cwd: ws.root,
+        tool_name: "mcp_kibi.kb_supersede",
+        tool_input: {
+          from: "REQ-old",
+          to: " REQ-new ",
+          approvedPlanHash: "sha256:plan",
+        },
+        tool_status: "success",
+      },
+      ws.env,
+    );
+    assert.match(note ?? "", /REQ-new/);
+  } finally {
+    ws.cleanup();
+  }
+});
+
+test("kbSchemaGate refuses a KB from a newer Kibi and keeps the session's notice state", () => {
+  const ws = workspace();
+  try {
+    const payload = { session_id: "gate-1", cwd: ws.root };
+    assert.deepEqual(kbSchemaGate(ws.root, "session-start", payload, ws.env), {
+      refused: false,
+    });
+    writeFileSync(
+      join(ws.root, ".kb", "manifest.json"),
+      JSON.stringify({ manifestVersion: 1, schemaVersion: 23 }),
+    );
+    const start = kbSchemaGate(ws.root, "session-start", payload, ws.env);
+    assert.equal(start.refused, true);
+    assert.match(
+      String(start.notice),
+      /^This knowledge base uses Kibi schema 23, /,
+    );
+    // The start event said it: the first prompt of that session does not.
+    assert.deepEqual(kbSchemaGate(ws.root, "prompt", payload, ws.env), {
+      refused: true,
+      notice: null,
+    });
+    assert.deepEqual(kbSchemaGate(ws.root, "other", payload, ws.env), {
+      refused: true,
+      notice: null,
+    });
+  } finally {
+    ws.cleanup();
+  }
+});
+
+test("kbRefused and kbSchemaNotice ask the hook's gate and fail open", async () => {
+  const { kbRefused, kbSchemaNotice } = await import(
+    "../bin/hooks/kibi-common.mjs"
+  );
+  const ws = workspace();
+  try {
+    const payload = { session_id: "common-1", cwd: ws.root };
+    assert.equal(kbRefused(ws.root, payload, kbSchemaGate), false);
+    assert.deepEqual(
+      kbSchemaNotice("session-start", ws.root, payload, kbSchemaGate),
+      { refused: false, notice: undefined },
+    );
+    writeFileSync(
+      join(ws.root, ".kb", "manifest.json"),
+      JSON.stringify({ manifestVersion: 1, schemaVersion: 23 }),
+    );
+    assert.equal(kbRefused(ws.root, payload, kbSchemaGate), true);
+    const start = kbSchemaNotice(
+      "session-start",
+      ws.root,
+      payload,
+      kbSchemaGate,
+    );
+    assert.equal(start.refused, true);
+    assert.match(
+      String(start.notice),
+      /^This knowledge base uses Kibi schema 23, /,
+    );
+    assert.deepEqual(kbSchemaNotice("other", ws.root, payload, kbSchemaGate), {
+      refused: true,
+      notice: undefined,
+    });
+    const broken = () => {
+      throw new Error("boom");
+    };
+    assert.equal(kbRefused(ws.root, payload, broken), false);
+    assert.deepEqual(kbSchemaNotice("prompt", ws.root, payload, broken), {
+      refused: false,
+      notice: undefined,
+    });
   } finally {
     ws.cleanup();
   }

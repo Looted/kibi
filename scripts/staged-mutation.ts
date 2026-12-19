@@ -1,0 +1,564 @@
+#!/usr/bin/env bun
+/*
+ * Kibi — repo-local, per-branch, queryable long-term memory for software projects
+ * Copyright (C) 2026 Piotr Franczyk
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU Affero General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ */
+
+/**
+ * Commit-time mutation check (`bun run test:mutation:staged`, the
+ * `kibi-staged-mutation` pre-commit hook).
+ *
+ * The Stryker lanes gate their modules at 100% but run only when dispatched.
+ * This check mutates just the lines a commit adds or changes in modules a
+ * lane gates, runs only the tests that lane maps to those modules, and fails
+ * when a mutant survives or no test covers it. See docs/mutation-testing.md.
+ *
+ * Environment: KIBI_STAGED_MUTATION=0 skips the check;
+ * KIBI_STAGED_MUTATION_TIMEOUT sets the time cap in seconds (default 900).
+ */
+
+import { spawn, spawnSync } from "node:child_process";
+import { mkdirSync, readFileSync, rmSync } from "node:fs";
+import { join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+
+export const DEFAULT_TIMEOUT_SECONDS = 900;
+export const REPORT_PATH = "reports/mutation/staged/mutation.json";
+const DEFAULT_KILL_GRACE_MS = 2000;
+
+export type LaneName = "main" | "mcp" | "editors" | "treesitter";
+
+export interface LineRange {
+  start: number;
+  end: number;
+}
+
+/** A module a lane maps to explicit tests. */
+export interface LaneModule {
+  /** Test files whose change mutates the whole module. */
+  ownerTests: string[];
+  /** Test files run against the module's mutants. */
+  runTests: string[];
+}
+
+export interface Lane {
+  name: LaneName;
+  /** The lane config's `mutate` globs, with `!` exclusions. */
+  mutate: string[];
+  /** Tests run against files the lane gates without an explicit mapping. */
+  defaultTests: string[];
+  /** Modules with explicit test mappings, by repo-relative path. */
+  modules: Record<string, LaneModule>;
+}
+
+export interface LaneScope {
+  lane: LaneName;
+  /** Stryker mutate specs: `path` or `path:start-end`. */
+  mutate: string[];
+  /** Repo-relative test files to run. */
+  tests: string[];
+  /** The files in scope. */
+  modules: string[];
+}
+
+export interface Scope {
+  lanes: LaneScope[];
+  notes: string[];
+}
+
+export interface MutantReport {
+  file: string;
+  line: number;
+  mutator: string;
+  replacement: string;
+  status: string;
+}
+
+export interface ReportSummary {
+  total: number;
+  survivors: MutantReport[];
+}
+
+/** Changed line ranges (new side) of a `git diff -U0` text. */
+export function parseDiffHunks(diff: string): LineRange[] {
+  const ranges: LineRange[] = [];
+  for (const match of diff.matchAll(
+    /^@@ -\d+(?:,\d+)? \+(\d+)(?:,(\d+))? @@/gm,
+  )) {
+    const start = Number(match[1]);
+    const count = match[2] === undefined ? 1 : Number(match[2]);
+    // A hunk that only deletes lines has nothing to mutate.
+    if (count > 0) ranges.push({ start, end: start + count - 1 });
+  }
+  return ranges;
+}
+
+/** Sorted ranges with overlapping and touching ones joined. */
+export function mergeRanges(ranges: LineRange[]): LineRange[] {
+  const sorted = [...ranges].sort((a, b) => a.start - b.start);
+  const merged: LineRange[] = [];
+  for (const range of sorted) {
+    const last = merged[merged.length - 1];
+    if (last && range.start <= last.end + 1) {
+      last.end = Math.max(last.end, range.end);
+    } else {
+      merged.push({ ...range });
+    }
+  }
+  return merged;
+}
+
+/** Stryker line-range mutate specs for one file. */
+export function mutateSpecs(file: string, ranges: LineRange[]): string[] {
+  return mergeRanges(ranges).map(
+    (range) => `${file}:${range.start}-${range.end}`,
+  );
+}
+
+/** Whether a lane's `mutate` globs (with `!` exclusions) select the file. */
+export function laneMutates(lane: Lane, file: string): boolean {
+  let included = false;
+  for (const pattern of lane.mutate) {
+    if (pattern.startsWith("!")) {
+      if (new Bun.Glob(pattern.slice(1)).match(file)) return false;
+    } else if (new Bun.Glob(pattern).match(file)) {
+      included = true;
+    }
+  }
+  return included;
+}
+
+function sorted(values: Iterable<string>): string[] {
+  return [...new Set(values)].sort();
+}
+
+/**
+ * Which files each lane mutates, in which lines, and with which tests.
+ * `rangesOf` returns the changed lines of a file in the working tree.
+ */
+export function resolveScope(
+  staged: string[],
+  lanes: Lane[],
+  rangesOf: (file: string) => LineRange[],
+): Scope {
+  const notes: string[] = [];
+  const lanesScope: LaneScope[] = [];
+  for (const lane of lanes) {
+    const whole = new Set<string>();
+    for (const file of staged) {
+      const owned = Object.entries(lane.modules).filter(([, module]) =>
+        module.ownerTests.includes(file),
+      );
+      for (const [path] of owned) whole.add(path);
+      if (owned.length === 0 && lane.defaultTests.includes(file)) {
+        notes.push(
+          `${file}: a ${lane.name}-lane test runs against every module of its package, so a change to it is not expanded to the whole package`,
+        );
+      }
+    }
+    const mutate: string[] = [];
+    const tests = new Set<string>();
+    const modules: string[] = [];
+    const sources = staged.filter((file) => laneMutates(lane, file));
+    for (const file of sorted([...sources, ...whole])) {
+      const ranges = whole.has(file) ? [] : mergeRanges(rangesOf(file));
+      if (!whole.has(file) && ranges.length === 0) continue;
+      mutate.push(...(whole.has(file) ? [file] : mutateSpecs(file, ranges)));
+      modules.push(file);
+      for (const test of lane.modules[file]?.runTests ?? lane.defaultTests) {
+        tests.add(test);
+      }
+    }
+    if (modules.length > 0) {
+      lanesScope.push({
+        lane: lane.name,
+        mutate,
+        tests: sorted(tests),
+        modules,
+      });
+    }
+  }
+  return { lanes: lanesScope, notes: sorted(notes) };
+}
+
+/** The time cap in seconds from KIBI_STAGED_MUTATION_TIMEOUT. */
+export function timeoutSeconds(env: Record<string, string | undefined>) {
+  const value = Number(env.KIBI_STAGED_MUTATION_TIMEOUT);
+  return Number.isFinite(value) && value > 0 ? value : DEFAULT_TIMEOUT_SECONDS;
+}
+
+/**
+ * Environment for the Stryker child: the scope, in the config's variables.
+ *
+ * Every `GIT_*` variable is dropped. Git sets `GIT_INDEX_FILE`, `GIT_DIR` and
+ * the like for a hook, and tests that run git in a temporary fixture would
+ * otherwise act on the real repository (and commit to its branch).
+ */
+export function strykerEnv(
+  base: Record<string, string | undefined>,
+  scope: LaneScope,
+  tempDir: string,
+): Record<string, string | undefined> {
+  const inherited = Object.fromEntries(
+    Object.entries(base).filter(([name]) => !name.startsWith("GIT_")),
+  );
+  return {
+    ...inherited,
+    // A shard selection would narrow the lane config's own `mutate`.
+    MUTATION_SHARD: undefined,
+    MCP_MUTATION_SHARD: undefined,
+    KIBI_STAGED_MUTATION_LANE: scope.lane,
+    KIBI_STAGED_MUTATION_MUTATE: JSON.stringify(scope.mutate),
+    KIBI_STAGED_MUTATION_TESTS: JSON.stringify(scope.tests),
+    KIBI_STAGED_MUTATION_TEMP_DIR: tempDir,
+  };
+}
+
+/** Survivors and the mutant count of a Stryker mutation-testing JSON report. */
+export function parseReport(json: string): ReportSummary {
+  const report = JSON.parse(json) as {
+    files?: Record<
+      string,
+      {
+        mutants: {
+          mutatorName: string;
+          replacement?: string;
+          status: string;
+          location: { start: { line: number } };
+        }[];
+      }
+    >;
+  };
+  let total = 0;
+  const survivors: MutantReport[] = [];
+  for (const [file, entry] of Object.entries(report.files ?? {})) {
+    for (const mutant of entry.mutants) {
+      total += 1;
+      if (mutant.status === "Survived" || mutant.status === "NoCoverage") {
+        survivors.push({
+          file,
+          line: mutant.location.start.line,
+          mutator: mutant.mutatorName,
+          replacement: mutant.replacement ?? "",
+          status: mutant.status,
+        });
+      }
+    }
+  }
+  survivors.sort(
+    (a, b) =>
+      a.file.localeCompare(b.file) ||
+      a.line - b.line ||
+      a.mutator.localeCompare(b.mutator),
+  );
+  return { total, survivors };
+}
+
+function shorten(text: string): string {
+  const flat = text.replace(/\s+/g, " ").trim();
+  return flat.length > 100 ? `${flat.slice(0, 97)}...` : flat;
+}
+
+/** The lines that report surviving and uncovered mutants. */
+export function formatSurvivors(survivors: MutantReport[]): string[] {
+  return [
+    ...survivors.map(
+      (mutant) =>
+        `  ${mutant.file}:${mutant.line}  ${mutant.mutator}  ${
+          mutant.status === "NoCoverage" ? "(no test covers it) " : ""
+        }-> ${shorten(mutant.replacement)}`,
+    ),
+    "A surviving mutant means no test asserts the behaviour of that line: add or strengthen a test that fails when the line changes. Equivalent mutants are suppressed in source (see docs/mutation-testing.md).",
+  ];
+}
+
+export interface RunResult {
+  code: number | null;
+  timedOut: boolean;
+  output: string;
+}
+
+export interface RunOptions {
+  command: string;
+  args: string[];
+  env: Record<string, string | undefined>;
+  cwd: string;
+  timeoutMs: number;
+  /** How long a group may take to end after SIGTERM before SIGKILL. */
+  killGraceMs?: number;
+  /** Signals a process group; `process.kill` unless a test replaces it. */
+  kill?: (pid: number, signal: NodeJS.Signals) => void;
+}
+
+/**
+ * Runs a command in its own process group and kills the whole group when the
+ * time cap passes.
+ */
+export function runProcess(options: RunOptions): Promise<RunResult> {
+  return new Promise((done) => {
+    const child = spawn(options.command, options.args, {
+      cwd: options.cwd,
+      env: options.env as NodeJS.ProcessEnv,
+      detached: true,
+      stdio: ["ignore", "pipe", "pipe"],
+    });
+    let output = "";
+    let timedOut = false;
+    const collect = (chunk: Buffer) => {
+      output += chunk.toString();
+    };
+    child.stdout?.on("data", collect);
+    child.stderr?.on("data", collect);
+    const killGroup = (signal: NodeJS.Signals) => {
+      try {
+        (options.kill ?? process.kill)(-(child.pid as number), signal);
+      } catch {
+        // The group is already gone.
+      }
+    };
+    const timer = setTimeout(() => {
+      timedOut = true;
+      killGroup("SIGTERM");
+      setTimeout(
+        () => killGroup("SIGKILL"),
+        options.killGraceMs ?? DEFAULT_KILL_GRACE_MS,
+      ).unref();
+    }, options.timeoutMs);
+    child.on("error", (error) => {
+      clearTimeout(timer);
+      done({ code: null, timedOut, output: String(error) });
+    });
+    child.on("close", (code) => {
+      clearTimeout(timer);
+      done({ code, timedOut, output });
+    });
+  });
+}
+
+export interface Deps {
+  env: Record<string, string | undefined>;
+  root: string;
+  /** Runs git in the repository and returns stdout. */
+  git: (args: string[]) => string;
+  loadLanes: () => Promise<Lane[]>;
+  run: (options: RunOptions) => Promise<RunResult>;
+  readReport: () => string | undefined;
+  /** Removes a leftover sandbox directory and the previous report. */
+  clean: (tempDir: string) => void;
+  /** Removes the sandbox directory of a finished run. */
+  removeSandbox: (tempDir: string) => void;
+  now: () => number;
+  log: (line: string) => void;
+}
+
+/** The check: 0 when it passes or is skipped, 1 when it blocks the commit. */
+export async function stagedMutation(deps: Deps): Promise<number> {
+  const { env, log } = deps;
+  if (env.KIBI_STAGED_MUTATION === "0") {
+    log("staged mutation check skipped (KIBI_STAGED_MUTATION=0)");
+    return 0;
+  }
+  const staged = deps
+    .git(["diff", "--cached", "--name-only", "-z", "--diff-filter=ACMR"])
+    .split("\0")
+    .filter(Boolean);
+  if (staged.length === 0) return 0;
+  const lanes = await deps.loadLanes();
+  const scope = resolveScope(staged, lanes, (file) =>
+    parseDiffHunks(
+      deps.git([
+        "diff",
+        "-U0",
+        "--no-color",
+        "--no-ext-diff",
+        "HEAD",
+        "--",
+        file,
+      ]),
+    ),
+  );
+  for (const note of scope.notes) log(`staged mutation: ${note}`);
+  if (scope.lanes.length === 0) return 0;
+
+  const started = deps.now();
+  const deadline = started + timeoutSeconds(env) * 1000;
+  const allModules = scope.lanes.flatMap((lane) => lane.modules);
+  let mutants = 0;
+  let failed = false;
+  for (const laneScope of scope.lanes) {
+    const remaining = deadline - deps.now();
+    const tempDir = `.stryker-tmp-staged-${laneScope.lane}-${process.pid}-${deps.now()}`;
+    deps.clean(tempDir);
+    log(
+      `staged mutation: ${laneScope.lane} lane, ${laneScope.modules.length} module(s), ${laneScope.tests.length} test file(s)`,
+    );
+    // An earlier lane may have used the whole budget already.
+    const result: RunResult =
+      remaining <= 0
+        ? { code: null, timedOut: true, output: "" }
+        : await deps.run({
+            command: join(deps.root, "node_modules", ".bin", "stryker"),
+            args: ["run", "stryker.staged.conf.mjs"],
+            env: strykerEnv(env, laneScope, tempDir),
+            cwd: deps.root,
+            timeoutMs: remaining,
+          });
+    deps.removeSandbox(tempDir);
+    if (result.timedOut) {
+      log(
+        `staged mutation check timed out after ${timeoutSeconds(env)}s (KIBI_STAGED_MUTATION_TIMEOUT); modules in scope:`,
+      );
+      for (const module of allModules) log(`  ${module}`);
+      log("Set KIBI_STAGED_MUTATION=0 to skip the check for this commit.");
+      return 1;
+    }
+    const report = deps.readReport();
+    if (report === undefined) {
+      log(
+        `staged mutation: Stryker failed without a report (exit ${result.code}):`,
+      );
+      log(result.output.trim().split("\n").slice(-40).join("\n"));
+      return 1;
+    }
+    const summary = parseReport(report);
+    mutants += summary.total;
+    if (summary.survivors.length > 0) {
+      failed = true;
+      log(
+        `staged mutation: ${summary.survivors.length} mutant(s) survived in the changed lines (${laneScope.lane} lane):`,
+      );
+      for (const line of formatSurvivors(summary.survivors)) log(line);
+    } else if (result.code !== 0) {
+      failed = true;
+      log(
+        `staged mutation: Stryker exited ${result.code} with no surviving mutant:`,
+      );
+      log(result.output.trim().split("\n").slice(-40).join("\n"));
+    }
+  }
+  const seconds = ((deps.now() - started) / 1000).toFixed(1);
+  if (failed) return 1;
+  log(
+    `staged mutation: ${allModules.length} module(s), ${mutants} mutant(s), all killed (${seconds}s)`,
+  );
+  return 0;
+}
+
+/** The four lanes, read from their Stryker configs. */
+export async function loadLanes(root: string): Promise<Lane[]> {
+  const at = (file: string) => import(join(root, file));
+  const [main, mcp, editors, treesitter] = await Promise.all([
+    at("stryker.conf.mjs"),
+    at("stryker.mcp.conf.mjs"),
+    at("stryker.editors.conf.mjs"),
+    at("stryker.treesitter.conf.mjs"),
+  ]);
+  const explicit: Record<string, string[]> = {
+    ...main.CLI_MUTATION_MODULES,
+    ...main.PLUGIN_MUTATION_MODULES,
+  };
+  const treesitterTests: string[] = treesitter.TREESITTER_MUTATION_TESTS;
+  const treesitterOwner = (module: string) => {
+    const name = /references-(\w+)\.ts$/.exec(module)?.[1];
+    return treesitterTests.filter((test) =>
+      name
+        ? test.endsWith(`/mutation-${name}.test.js`)
+        : test.endsWith(
+            `/${module.split("/").pop()?.replace(/\.ts$/, "")}.test.js`,
+          ),
+    );
+  };
+  return [
+    {
+      name: "main",
+      mutate: main.default.mutate,
+      defaultTests: main.packageTestFiles(),
+      modules: Object.fromEntries(
+        Object.entries(explicit).map(([module, tests]) => [
+          module,
+          { ownerTests: tests, runTests: tests },
+        ]),
+      ),
+    },
+    {
+      name: "mcp",
+      mutate: mcp.default.mutate,
+      defaultTests: mcp.mcpTestFiles(),
+      modules: {},
+    },
+    {
+      name: "editors",
+      mutate: editors.default.mutate,
+      defaultTests: editors.editorTestFiles(),
+      modules: {},
+    },
+    {
+      name: "treesitter",
+      mutate: treesitter.default.mutate,
+      defaultTests: treesitterTests,
+      modules: Object.fromEntries(
+        (treesitter.TREESITTER_MUTATION_MODULES as string[]).map((module) => [
+          module,
+          { ownerTests: treesitterOwner(module), runTests: treesitterTests },
+        ]),
+      ),
+    },
+  ];
+}
+
+/** Dependencies wired to git, the filesystem and the Stryker binary. */
+export function realDeps(root: string): Deps {
+  return {
+    env: process.env,
+    root,
+    git: (args) => {
+      const result = spawnSync("git", args, {
+        cwd: root,
+        encoding: "utf8",
+        maxBuffer: 256 * 1024 * 1024,
+      });
+      if (result.status !== 0) {
+        throw new Error(`git ${args.join(" ")} failed: ${result.stderr}`);
+      }
+      return result.stdout;
+    },
+    loadLanes: () => loadLanes(root),
+    run: runProcess,
+    readReport: () => {
+      try {
+        return readFileSync(join(root, REPORT_PATH), "utf8");
+      } catch {
+        return undefined;
+      }
+    },
+    removeSandbox: (tempDir) =>
+      rmSync(join(root, tempDir), { recursive: true, force: true }),
+    clean: (tempDir) => {
+      rmSync(join(root, tempDir), { recursive: true, force: true });
+      rmSync(join(root, REPORT_PATH), { force: true });
+      mkdirSync(join(root, "reports/mutation/staged"), { recursive: true });
+    },
+    now: Date.now,
+    log: (line) => console.log(line),
+  };
+}
+
+export async function main(
+  root = resolve(fileURLToPath(new URL("..", import.meta.url))),
+  deps: Deps = realDeps(root),
+): Promise<number> {
+  try {
+    return await stagedMutation(deps);
+  } catch (error) {
+    // Fail closed: a check that cannot run must not wave the commit through.
+    deps.log(`staged mutation check failed to run: ${String(error)}`);
+    return 1;
+  }
+}
+
+if (import.meta.main) process.exitCode = await main();

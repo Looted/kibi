@@ -4,11 +4,11 @@
   "sourceFile": "packages/codex/src/hook-runner.ts",
   "symbol": "main",
   "verdict": "keeps",
-  "note": "The only deny the hook returns is the first edit of firm code, once per requirement per session, with a reason naming the rule; every other event adds context or a warning, Stop only continues the turn, and nothing is written to .kb.",
+  "note": "Only mutation-testing rationale comments changed; the hook still denies only the first edit of firm code and otherwise adds context.",
   "statementHash": "sha256:9d64d7349740dbef305f49e37ca6d5fe87f4496ad7cf660de241e87d76017b50",
-  "codeHash": "sha256:a3ebad775a35873f5ee93cac9e23132be8410072e671bdcb3d9b48ff6fdb5c95",
+  "codeHash": "sha256:48ff29ff736c534f63084142a9004b04325a3eac815011cae21751d6d444333e",
   "startLine": 1,
-  "endLine": 1001,
-  "stripFrom": 1001,
-  "recordedAt": "2026-12-17T22:59:41.582Z"
+  "endLine": 1030,
+  "stripFrom": 1030,
+  "recordedAt": "2026-12-19T07:15:58.167Z"
 }

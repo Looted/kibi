@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
+import { type KbEffect, kbEffectOf } from "@getkibi/agent-core/kb-mcp-tools";
 
 /**
  * Per-session hook memory, stored as an append-only JSONL journal.
@@ -19,7 +20,14 @@ export type SessionEvent =
   /** A one-per-session notice was shown. */
   | { kind: "notice"; name: string }
   /** The agent used Kibi; paths/ids it explored. */
-  | { kind: "kb"; operation: string; paths: string[]; ids: string[] }
+  | {
+      kind: "kb";
+      operation: string;
+      /** What the call wrote (absent in older journals: the operation's own effect). */
+      effect?: KbEffect;
+      paths: string[];
+      ids: string[];
+    }
   /**
    * A file was changed by an edit tool or a shell command. `edit`
    * fingerprints the edit that landed (absent in older journals): only the
@@ -176,7 +184,10 @@ export function applyEvent(state: SessionState, event: SessionEvent): void {
       return;
     case "kb":
       state.kbUsed = true;
-      if (event.operation === "kb_upsert") state.kbRecorded = true;
+      if (
+        (event.effect ?? kbEffectOf(event.operation)) === "writes-requirement"
+      )
+        state.kbRecorded = true;
       for (const explored of event.paths) state.exploredPaths.add(explored);
       for (const id of event.ids) state.exploredIds.add(id);
       return;
@@ -185,13 +196,11 @@ export function applyEvent(state: SessionState, event: SessionEvent): void {
       // accepted the firm requirements its confirmation named. Any other
       // edit of the file (one that changes no firm code, after the person
       // declined the asked one) confirms nothing.
-      for (const id of state.firmAsked.get(event.path) ?? []) {
-        if (
-          event.edit !== undefined &&
-          state.firmAskedEdit.get(id) === event.edit
-        )
-          state.firmConfirmed.add(id);
-      }
+      const asked = state.firmAsked.get(event.path);
+      if (asked !== undefined && event.edit !== undefined)
+        for (const id of asked)
+          if (state.firmAskedEdit.get(id) === event.edit)
+            state.firmConfirmed.add(id);
       state.firmAsked.delete(event.path);
       if (event.pathKind !== "source") return;
       state.sourceEdited = true;
@@ -224,6 +233,18 @@ export function applyEvent(state: SessionState, event: SessionEvent): void {
       }
       return;
     case "firm_asked":
+      // One prompt is put at a time: an earlier prompt for this same edit
+      // that named other files was not the one the person answers, so what
+      // it named stays unconfirmed.
+      if (event.edit !== undefined)
+        for (const [askedPath, askedIds] of state.firmAsked) {
+          if (askedPath === event.path) continue;
+          const left = askedIds.filter(
+            (id) => state.firmAskedEdit.get(id) !== event.edit,
+          );
+          if (left.length > 0) state.firmAsked.set(askedPath, left);
+          else state.firmAsked.delete(askedPath);
+        }
       state.firmAsked.set(event.path, [
         ...new Set([...(state.firmAsked.get(event.path) ?? []), ...event.ids]),
       ]);

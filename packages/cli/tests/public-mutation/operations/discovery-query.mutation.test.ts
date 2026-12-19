@@ -1042,3 +1042,48 @@ describe("executeQuery subject domain", () => {
     expect(read).not.toHaveBeenCalled();
   });
 });
+
+describe("kb_query sourceFile spellings", () => {
+  async function filterSeenFor(sourceFile: string): Promise<unknown> {
+    let seen: unknown;
+    await executeQuery(
+      { sourceFile },
+      context({
+        prolog: {
+          query: async () => ({ success: true, bindings: {} }),
+          queryEntities: async (input: Loose) => {
+            seen = input.sourceFile;
+            return { entities: [], count: 0 };
+          },
+        },
+      }),
+    );
+    return seen;
+  }
+
+  test("every spelling of a workspace file filters by its workspace-relative path", async () => {
+    for (const spelling of [
+      "src/a.ts",
+      "./src/a.ts",
+      "/ws/src/a.ts",
+      "src\\a.ts",
+      ".\\src\\a.ts",
+    ])
+      expect(await filterSeenFor(spelling)).toBe("src/a.ts");
+    // Substring semantics stay: a fragment is not a path to refuse.
+    expect(await filterSeenFor("a.ts")).toBe("a.ts");
+  });
+
+  test("an absolute path outside the workspace is refused as VALIDATION_FAILED, not retryable", async () => {
+    const refusal = await executeQuery(
+      { sourceFile: "/elsewhere/src/a.ts" },
+      context(),
+    ).catch((error: unknown) => error);
+    expect(refusal).toMatchObject({
+      name: "OperationError",
+      code: "VALIDATION_FAILED",
+      retryable: false,
+    });
+    expect((refusal as Error).message).toContain("outside the workspace /ws");
+  });
+});

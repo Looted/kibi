@@ -246,12 +246,13 @@ export function storeRepairReason(
   } catch {
     return null;
   }
-  const at = typeof record.at === "string" ? record.at : "";
+  const at = record.at;
+  if (typeof at !== "string") return null;
   const age = now.getTime() - Date.parse(at);
   if (Number.isNaN(age) || age < 0 || age > STORE_REPAIR_VISIBLE_MS)
     return null;
   const count = (value: unknown): number =>
-    typeof value === "number" && Number.isFinite(value) ? value : 0;
+    Number.isFinite(value) ? (value as number) : 0;
   const duplicatedTriples = count(record.duplicatedTriples);
   const removedCopies = count(record.removedCopies);
   return {

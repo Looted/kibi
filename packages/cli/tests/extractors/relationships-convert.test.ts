@@ -152,6 +152,28 @@ describe("shard extraction", () => {
     }
   });
 
+  test("a good shard gives its path and every relationship it holds", () => {
+    const dir = path.join(base, "good");
+    const file = shard(dir, "x.yaml", text("implements", "covered_by"));
+    expect(extractRelationshipShard(file)).toStrictEqual({
+      shardPath: file,
+      relationships: [
+        {
+          type: "implements",
+          from: "A",
+          to: "B",
+          metadata: { created_at: "t", created_by: "me", source: "s" },
+        },
+        {
+          type: "covered_by",
+          from: "A",
+          to: "B",
+          metadata: { created_at: "t", created_by: "me", source: "s" },
+        },
+      ],
+    });
+  });
+
   test("a shard failure names the shard", () => {
     const dir = path.join(base, "bad");
     const bad = shard(dir, "x.yaml", text("bogus"));

@@ -11,6 +11,7 @@ import {
   parseListOfLists,
   parseTriples,
 } from "../../prolog/codec.js";
+import { ENTITY_QUERY_CHUNK_SIZE } from "../operations/discovery-entities.js";
 import {
   runOperationJsonQuery,
   toPrologAtom,
@@ -36,6 +37,9 @@ import type { QualityDiagnostic } from "./types.js";
 const RELATIONSHIP_TYPES: readonly string[] =
   relationshipSchema.properties.type.enum;
 const ENTITY_BATCH_SIZE = 32;
+// A page of the indexed projection is read in chunks of this size, so a page of
+// any other size costs an extra round trip for its remainder.
+const ENTITY_PAGE_SIZE = ENTITY_QUERY_CHUNK_SIZE;
 const PROLOG_OUTPUT_CAPACITY_MARKER =
   "Query exceeded bounded Prolog output capacity (ENOBUFS)";
 const ENTITY_IDS_QUERY = "findall(Id, kb_entity(Id, _, _), Ids)";
@@ -328,7 +332,7 @@ async function loadIndexedEntityProjection(
   const entities: Record<string, unknown>[] = [];
   const seenIds = new Set<string>();
   let offset = 0;
-  let pageSize = ENTITY_BATCH_SIZE;
+  let pageSize = ENTITY_PAGE_SIZE;
   let totalCount: number | undefined;
   type EntityPage = Awaited<ReturnType<typeof queryEntities>>;
 

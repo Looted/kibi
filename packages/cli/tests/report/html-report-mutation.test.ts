@@ -546,6 +546,58 @@ describe("renderHtmlReport rows", () => {
     );
   });
 
+  test("a source proof of every claim needs no owning symbol", () => {
+    const NO_SYMBOL =
+      "No owning symbol needed: a source proof covers every claim";
+    const stateOf = (html: string) =>
+      html.match(
+        /<li class="stage stage--(\w+)">\s*<span class="stage__icon"[^>]*>[^<]*<\/span>\s*<span class="stage__label">Implementation</,
+      )?.[1];
+    const proof = page([
+      row(
+        "REQ-SRC",
+        {},
+        {
+          productionSymbols: passed({ scope: "source_proof" }),
+          sourceCoordinates: { status: "failed" },
+        },
+      ),
+    ]);
+    expect(stageDetail(proof, "Implementation")).toBe(NO_SYMBOL);
+    expect(stateOf(proof)).toBe("passed");
+
+    // The scope counts only when the stage passed.
+    const unproven = page([
+      row(
+        "REQ-SRC",
+        {},
+        {
+          productionSymbols: {
+            status: "failed",
+            scope: "source_proof",
+            symbols: ["SYM-A"],
+          },
+          sourceCoordinates: { status: "failed" },
+        },
+      ),
+    ]);
+    expect(stageDetail(unproven, "Implementation")).toBe(
+      "Ownership present; proof coverage is incomplete",
+    );
+    expect(stateOf(unproven)).toBe("warning");
+
+    // Any other scope of a passed stage reads as owned symbols.
+    const owned = page([
+      row(
+        "REQ-SRC",
+        {},
+        { productionSymbols: passed({ scope: "symbols", symbols: ["SYM-A"] }) },
+      ),
+    ]);
+    expect(stageDetail(owned, "Implementation")).not.toBe(NO_SYMBOL);
+    expect(stateOf(owned)).toBe("passed");
+  });
+
   test("reads receipt scope when a receipt has no state", () => {
     const receipts = (receiptEvidence: unknown[]) =>
       gateOf(

@@ -232,6 +232,7 @@
         "@opencode-ai/plugin": "^1.19.6",
       },
       "devDependencies": {
+        "@opencode-ai/sdk": "^1.19.6",
         "@opentui/solid": "^0.9.9",
         "@types/node": "latest",
         "typescript": "^5.0.0",
@@ -420,6 +421,7 @@
       "name": "kibi-vscode",
       "version": "1.2.1",
       "dependencies": {
+        "@getkibi/agent-core": "^0.18.0",
         "@getkibi/cli": "^2.47.0",
         "js-yaml": "^4.1.0",
       },

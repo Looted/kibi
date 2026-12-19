@@ -44,6 +44,7 @@ import {
 } from "@getkibi/agent-core/hook-usage-log";
 import {
   extractKbMcpToolCall,
+  hostKbEffect,
   isKibiMcpToolName,
   stampKibiWorkspace,
 } from "@getkibi/agent-core/kb-mcp-tools";
@@ -79,6 +80,7 @@ import {
   parseStdinJson,
   readStdin,
 } from "@getkibi/agent-core/hook-input";
+import { kbSchemaHookGate } from "@getkibi/agent-core/kb-schema";
 import { resolveKibiWorkspace } from "@getkibi/agent-core/workspace-optin";
 import {
   addDirtyPaths,
@@ -316,6 +318,10 @@ export function readRows(
   trace: HookTrace,
 ): string | undefined {
   const { reads, admits } = toolReads(input, input.cwd ?? workspaceRoot);
+  // rationale: only the never-true variant is equivalent (hookReadRows answers
+  // undefined for no reads); tests kill the always-true one, which would
+  // return before any read is described.
+  // Stryker disable next-line ConditionalExpression
   if (reads.length === 0) return undefined;
   const rows = hookReadRows(reads, {
     workspaceRoot,
@@ -598,6 +604,27 @@ export async function runHook(
     input.sessionId,
   );
 
+  // A KB a newer Kibi wrote may hold records this build would misread: say to
+  // upgrade at the start of the session (or the first prompt, once), and
+  // build nothing from it.
+  const gate = kbSchemaHookGate(
+    workspace.root,
+    input.event === "SessionStart"
+      ? "session-start"
+      : input.event === "UserPromptSubmit"
+        ? "prompt"
+        : // rationale: the gate answers every event but the session start and
+          // the first prompt alike, so any other label is the same as "other".
+          // Stryker disable next-line StringLiteral
+          "other",
+    stateDir,
+  );
+  if (gate.refused) {
+    return gate.notice === null
+      ? defaultResult()
+      : contextResult(input.event as ZcodeHookEvent, gate.notice);
+  }
+
   const session: DecisionSession = { stateDir, sessionId: input.sessionId };
   const trace: HookTrace = {};
 
@@ -769,12 +796,12 @@ export async function runHook(
             markDecisionFlag(session, "source-edited");
           }
         }
-        // An MCP call is judged by its parsed name, under which a dry-run
-        // upsert is a validation; other calls by the CLI route they ran.
-        const kbOperation = kbToolCall
-          ? kbToolCall.toolName
-          : kbUsageTrace(input.toolName, input.toolInput)?.kbOperation;
-        if (kbOperation === "kb_upsert") {
+        // A call is judged by what the catalog says its operation writes: a
+        // dry run writes nothing, and a shell command is judged by the CLI
+        // route it ran.
+        if (
+          hostKbEffect(input.toolName, input.toolInput) === "writes-requirement"
+        ) {
           markDecisionFlag(session, "kb-recorded");
           if (isRequirementUpsert(input.toolInput)) {
             markDecisionFlag(session, "requirement-recorded");

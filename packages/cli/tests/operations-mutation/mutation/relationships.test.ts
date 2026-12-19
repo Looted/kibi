@@ -260,6 +260,12 @@ describe("validateRelationshipSources and formatRelationshipSourceMismatch", () 
         { type: "relates_to", from: "REQ-1", to: "REQ-1" },
       ]),
     ).toBeUndefined();
+    // Superseding another entity is not a self reference.
+    expect(
+      validateRelationshipSources("REQ-1", [
+        { type: "supersedes", from: "REQ-1", to: "REQ-2" },
+      ]),
+    ).toBeUndefined();
     expect(
       await rejection(() =>
         validateRelationshipSources("REQ-1", [

@@ -699,3 +699,24 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-4dd42e5db886
+  - type: assumes
+    from: SCEN-ci-merge-train-hold-note
+    to: FACT-ci-merge-train-hold-note
+    created_at: 2026-12-18T14:50:07.078Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-7bef6213a356
+  - type: verified_by
+    from: SCEN-ci-merge-train-hold-note
+    to: TEST-ci-merge-train
+    created_at: 2026-12-18T14:50:07.131Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-538c7336bccb
+  - type: assumes
+    from: SCEN-NEG-kibi-check-staged-judge-source-file
+    to: FACT-kibi-staged-directory-replacement-failed
+    created_at: 2026-12-18T13:17:22.221Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-cda50ab52042

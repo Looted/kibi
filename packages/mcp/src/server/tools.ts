@@ -17,6 +17,10 @@
  */
 import process from "node:process";
 import {
+  KB_SCHEMA_NEWER_CODE,
+  newerKbSchemaRefusal,
+} from "@getkibi/agent-core/kb-schema";
+import {
   type DetachedReadOnlyDiagnostic,
   type InputRecovery,
   type NoGitRepositoryDiagnostic,
@@ -56,6 +60,7 @@ import { routedBusinessArgs, routedOperationName } from "../diagnostics.js";
 import { isMcpDebugEnabled } from "../env.js";
 import { enabledOptionalTools } from "../tools-config.js";
 import { recordMcpToolTelemetry } from "../usage-telemetry.js";
+import { resolveWorkspaceRoot } from "../workspace.js";
 import {
   appendDiagnosticErrorUsage,
   appendDiagnosticSuccessUsage,
@@ -133,7 +138,7 @@ function isMutationEffect(effects: readonly string[]): boolean {
 function withAgentVisibleText(
   content: readonly { type: string; text?: string; [key: string]: unknown }[],
   data: unknown,
-  omitSummary = false,
+  omitSummary: boolean,
 ): { type: string; text?: string; [key: string]: unknown }[] {
   const nonTextParts = content.filter((part) => part.type !== "text");
   const payload = JSON.stringify(data);
@@ -451,6 +456,42 @@ export function _resetNoGitAdvisoryForTests(): void {
   noGitAdvisedStore = undefined;
 }
 
+/** Tools that only print bundled skill text and never read the KB. */
+export function isKbSchemaExemptTool(name: string): boolean {
+  return name === "kb_skills";
+}
+
+/** The error result a tool returns for a KB a newer Kibi wrote. */
+export function kbSchemaRefusalResult(
+  name: string,
+  spec: RuntimeOperationSpec<Record<string, unknown>, unknown> | undefined,
+  message: string,
+  workspaceNotice: WorkspaceMismatchDiagnostic | undefined,
+): {
+  content: { type: "text"; text: string }[];
+  structuredContent: unknown;
+  isError: true;
+} {
+  const envelope = withWorkspaceNotice(
+    toKibiResult(spec ?? { name, effects: ["local-read"] }, null, {
+      status: "error",
+      attempted: false,
+      error: { code: KB_SCHEMA_NEWER_CODE, message, retryable: false },
+    }),
+    workspaceNotice,
+  );
+  return {
+    content: [
+      {
+        type: "text",
+        text: `Tool ${name} failed: [${KB_SCHEMA_NEWER_CODE}] ${message}`,
+      },
+    ],
+    structuredContent: envelope,
+    isError: true,
+  };
+}
+
 export function addTool<TProlog>(
   server: McpServer,
   name: string,
@@ -525,6 +566,20 @@ export function addTool<TProlog>(
       if (routing.kind !== "local") return routing.result;
       args = routing.args;
       workspaceNotice = routing.notice;
+      // A KB a newer Kibi wrote is refused before any store or session Prolog
+      // work: reading it would drop what this build cannot parse. Checked on
+      // every call, since the KB can change under a running server.
+      const refusal = isKbSchemaExemptTool(name)
+        ? null
+        : newerKbSchemaRefusal(resolveWorkspaceRoot());
+      if (refusal !== null) {
+        return kbSchemaRefusalResult(
+          name,
+          spec,
+          refusal.message,
+          workspaceNotice,
+        );
+      }
       // A write meant for another workspace is refused rather than applied
       // to this one: a receipt or record in the wrong KB clears nothing.
       if (

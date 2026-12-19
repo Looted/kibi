@@ -664,3 +664,31 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-8fe7704ba6a0
+  - type: covered_by
+    from: SYM-projection-cache-reset-projection-cache-key-for-tests
+    to: TEST-staged-projection-cache
+    created_at: 2026-12-18T16:40:23.124Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-c9dacba9a256
+  - type: implements
+    from: SYM-projection-cache-reset-projection-cache-key-for-tests
+    to: REQ-staged-gate-projection-cache-validity
+    created_at: 2026-12-18T16:55:23.344Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-46ecaba2d6e5
+  - type: implements
+    from: SYM-cli-prolog-entity-query-result
+    to: REQ-kibi-operation-interface-parity
+    created_at: 2026-12-19T16:37:45.360Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-d2784aa39ded
+  - type: covered_by
+    from: SYM-cli-prolog-entity-query-result
+    to: TEST-kibi-operation-interface-parity
+    created_at: 2026-12-19T16:37:45.387Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-9e35e08e9fae

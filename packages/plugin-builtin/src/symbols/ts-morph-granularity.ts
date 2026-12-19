@@ -17,7 +17,7 @@
 */
 
 import type { SourceSymbolKind } from "@getkibi/plugin-sdk";
-import { createSyntacticProject } from "./ts-morph-runtime.js";
+import { createTextProject } from "./ts-morph-runtime.js";
 import { chooseScriptKind, isPrivateClassMember } from "./ts-morph-shared.js";
 
 export interface GranularitySymbolCandidate {
@@ -36,7 +36,7 @@ export function collectGranularityCandidates(
   // Without a tsconfig path the project reads no tsconfig files.
   // The suffix keeps an in-memory file from colliding with a directory or
   // another source file at the same path.
-  const source = createSyntacticProject().createSourceFile(
+  const source = createTextProject().createSourceFile(
     `${filePath}::granularity`,
     content,
     {

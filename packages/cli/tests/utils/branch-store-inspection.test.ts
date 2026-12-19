@@ -395,6 +395,17 @@ describe("store repair notice", () => {
     expect(
       storeRepairReason(s, new Date("2026-11-17T00:00:00Z"))?.removedCopies,
     ).toBe(0);
+    // A date that is not text is no date, even one JavaScript would parse.
+    write(record, JSON.stringify({ at: 5, removedCopies: 3 }));
+    expect(storeRepairReason(s, new Date(Date.parse("5") + 1000))).toBeNull();
+    // A count too large to be a number is not one.
+    write(
+      record,
+      '{"at":"2026-11-17T00:00:00Z","removedCopies":1e999,"loadedTriples":7}',
+    );
+    const reason = storeRepairReason(s, new Date("2026-11-17T00:00:00Z"));
+    expect(reason?.removedCopies).toBe(0);
+    expect(reason?.loadedTriples).toBe(7);
   });
 });
 

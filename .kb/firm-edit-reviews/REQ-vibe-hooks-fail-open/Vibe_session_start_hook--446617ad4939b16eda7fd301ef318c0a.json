@@ -4,10 +4,11 @@
   "sourceFile": "packages/vibe/bin/hooks/kibi-session-context.mjs",
   "symbol": "Vibe session_start hook",
   "verdict": "keeps",
-  "note": "The hooks still resolve the workspace from the payload cwd and exit 0 with no output on any error or outside a KB; guardNote returns nothing on error or outside a KB.",
+  "note": "Same workspace resolution from the payload and the same fail-open catch; kbSchemaNotice now receives the bundled kbSchemaGate as an argument, and a non-Kibi workspace stays silent.",
   "statementHash": "sha256:c339c739b735734199e6c6d88e7b8f066986a385ca514e53252568579c38b9ee",
-  "codeHash": "sha256:19ef9a32afc6e86be3c97d2d98babdf37858ee85e248acf0d3527dc4602ccfa7",
+  "codeHash": "sha256:4c32295a87b4b73f03053655fd74e6d66700a8ec9be2834ff788bc5d6d342768",
   "startLine": 1,
-  "endLine": 34,
-  "recordedAt": "2026-11-22T18:31:53.875Z"
+  "endLine": 50,
+  "stripFrom": 50,
+  "recordedAt": "2026-12-18T17:37:51.659Z"
 }
