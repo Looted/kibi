@@ -412,7 +412,11 @@ describe("setMergeDriver", () => {
   function member(root: string, folder: string, body: string): void {
     const bin = join(root, folder, "node_modules", ".bin");
     mkdirSync(bin, { recursive: true });
-    writeFileSync(join(bin, "kibi"), `#!/bin/sh\n${body}\n`);
+    // A kibi that runs answers --version with its own version line first.
+    writeFileSync(
+      join(bin, "kibi"),
+      `#!/bin/sh\necho 'Kibi 2026.1.1 (@getkibi/cli 1.0.0)'\n${body}\n`,
+    );
     chmodSync(join(bin, "kibi"), 0o755);
     writeFileSync(join(root, folder, "package.json"), "{}\n");
     git(root, ["add", `${folder}/package.json`]);
@@ -470,7 +474,10 @@ describe("setMergeDriver", () => {
     const root = repo(ROUTED);
     const bin = join(root, "packages", "app", "node_modules", ".bin");
     mkdirSync(bin, { recursive: true });
-    writeFileSync(join(bin, "kibi"), "#!/bin/sh\nexit 0\n");
+    writeFileSync(
+      join(bin, "kibi"),
+      "#!/bin/sh\necho 'Kibi 2026.1.1 (@getkibi/cli 1.0.0)'\nexit 0\n",
+    );
     chmodSync(join(bin, "kibi"), 0o755);
     // A Git that lists paths the Windows way.
     const fake = mkdtempSync(join(tmpdir(), "kibi-fake-git-"));
@@ -501,7 +508,7 @@ describe("setMergeDriver", () => {
       roots.push(strict);
       writeFileSync(
         join(strict, "pnpm"),
-        '#!/bin/sh\n[ "$*" = "exec kibi --version" ] && exit 0\nexit 1\n',
+        '#!/bin/sh\n[ "$*" = "exec kibi --version" ] && echo "Kibi 2026.1.1" && exit 0\nexit 1\n',
       );
       chmodSync(join(strict, "pnpm"), 0o755);
       process.env.PATH = [strict, process.env.PATH].join(delimiter);

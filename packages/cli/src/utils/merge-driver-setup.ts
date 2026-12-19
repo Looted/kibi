@@ -61,6 +61,9 @@ function commandRuns(cwd: string, command: string): boolean {
     // are ignored or piped changes nothing it reports.
     // Stryker disable next-line ArrayDeclaration,StringLiteral
     stdio: ["ignore", "pipe", "ignore"],
+    // A runner may print a lot before or after the version line; past the
+    // buffer the probe is killed and reads as not running.
+    maxBuffer: 16 * 1024 * 1024,
     timeout: PROBE_TIMEOUT_MS,
   });
   return probe.status === 0 && KIBI_VERSION_LINE.test(probe.stdout);
