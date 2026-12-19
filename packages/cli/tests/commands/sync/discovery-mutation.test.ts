@@ -257,10 +257,17 @@ describe("discoverSourceFiles tracked-only", () => {
       trackedOnly: true,
       quarantined,
     });
-    expect(quarantined).toStrictEqual([
-      pendingDriftQuarantine("d.md", sha("original"), sha("edited")),
-      pendingMissingQuarantine("gone.md", sha("x")),
-    ]);
+    // Receipts are read in directory order, which the file system decides.
+    expect(
+      [...quarantined].sort((a, b) =>
+        JSON.stringify(a).localeCompare(JSON.stringify(b)),
+      ),
+    ).toStrictEqual(
+      [
+        pendingDriftQuarantine("d.md", sha("original"), sha("edited")),
+        pendingMissingQuarantine("gone.md", sha("x")),
+      ].sort((a, b) => JSON.stringify(a).localeCompare(JSON.stringify(b))),
+    );
     expect(result.markdownFiles).toStrictEqual([]);
     expect(result.recoveredPendingReceiptPaths).toStrictEqual([]);
   });
