@@ -196,13 +196,11 @@ export function applyEvent(state: SessionState, event: SessionEvent): void {
       // accepted the firm requirements its confirmation named. Any other
       // edit of the file (one that changes no firm code, after the person
       // declined the asked one) confirms nothing.
-      for (const id of state.firmAsked.get(event.path) ?? []) {
-        if (
-          event.edit !== undefined &&
-          state.firmAskedEdit.get(id) === event.edit
-        )
-          state.firmConfirmed.add(id);
-      }
+      const asked = state.firmAsked.get(event.path);
+      if (asked !== undefined && event.edit !== undefined)
+        for (const id of asked)
+          if (state.firmAskedEdit.get(id) === event.edit)
+            state.firmConfirmed.add(id);
       state.firmAsked.delete(event.path);
       if (event.pathKind !== "source") return;
       state.sourceEdited = true;
