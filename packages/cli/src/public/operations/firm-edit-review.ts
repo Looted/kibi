@@ -186,6 +186,10 @@ function gitIn(workspaceRoot: string) {
     execFileSync("git", args, {
       cwd: workspaceRoot,
       maxBuffer: 64 * 1024 * 1024,
+      // rationale: an empty stdio list means three pipes: git show reads no
+      // stdin, and a piped stderr is captured (a given stdio never echoes it),
+      // so the answer and the error are the same as with ignored streams.
+      // Stryker disable next-line ArrayDeclaration
       stdio: ["ignore", "pipe", "ignore"],
     });
 }
@@ -273,7 +277,9 @@ type Planned = {
    * The statement a keeps review attests without its current version, so
    * the review is refused with the statement to read.
    */
-  unattested?: { statement: string; version: string; given?: string };
+  unattested?:
+    | { statement: string; version: string; given?: string }
+    | undefined;
   /** A receipt file an earlier release wrote for the same pair, to remove. */
   legacyPath?: string;
   /**
@@ -308,7 +314,9 @@ function reviewedSpan(
     codeHash: code.hash,
     startLine,
     endLine,
-    ...(code.lines === endLine - startLine + 1 ? {} : { codeLines: code.lines }),
+    ...(code.lines === endLine - startLine + 1
+      ? {}
+      : { codeLines: code.lines }),
     ...(code.stripFrom === 0 ? {} : { stripFrom: code.stripFrom }),
   };
 }
@@ -631,7 +639,7 @@ async function planReceipt(
       );
     return {
       path: contradictionPath,
-      ...(unattested === undefined ? {} : { unattested }),
+      unattested,
       contradiction:
         verdict === "holds"
           ? {
@@ -657,7 +665,7 @@ async function planReceipt(
   }
   return {
     path: receiptPath,
-    ...(unattested === undefined ? {} : { unattested }),
+    unattested,
     ...(legacy?.sourceFile === sourceFile && legacy.symbol === name
       ? { legacyPath: legacyPath as string }
       : {}),
@@ -674,7 +682,7 @@ async function planReceipt(
  * declared there (exported or not) or the knowledge index stores its span; no
  * lines (0) otherwise, so its history is the file's.
  */
-async function headLines(input: {
+export async function headLines(input: {
   workspaceRoot: string;
   requirementId: string;
   sourceFile: string;
@@ -706,18 +714,21 @@ async function headLines(input: {
   const privately = privateDeclarationLines(head, name);
   if (privately !== undefined) return privately;
   const headLength = head.split(/\r?\n/).length;
-  const stored = input.deps
-    .indexedSymbols(workspaceRoot, sourceFile)
-    .find(
-      (candidate) =>
-        candidate.title === name &&
-        candidate.implements.includes(requirementId) &&
-        candidate.line !== undefined &&
-        candidate.endLine !== undefined &&
-        candidate.line >= 1 &&
-        candidate.endLine >= candidate.line &&
-        candidate.endLine <= headLength,
-    );
+  const stored = input.deps.indexedSymbols(workspaceRoot, sourceFile).find(
+    (candidate) =>
+      candidate.title === name &&
+      candidate.implements.includes(requirementId) &&
+      // rationale: a missing line or endLine fails the comparisons below as
+      // well (undefined >= 1 is false); the checks only narrow the types.
+      // Stryker disable next-line ConditionalExpression
+      candidate.line !== undefined &&
+      // rationale: as for line above.
+      // Stryker disable next-line ConditionalExpression
+      candidate.endLine !== undefined &&
+      candidate.line >= 1 &&
+      candidate.endLine >= candidate.line &&
+      candidate.endLine <= headLength,
+  );
   if (stored !== undefined)
     return {
       startLine: stored.line as number,
@@ -739,7 +750,7 @@ const escapeRegExp = (text: string): string =>
  * own line when the next top-level line follows it). Undefined when the text
  * has none.
  */
-function privateDeclarationLines(
+export function privateDeclarationLines(
   text: string,
   name: string,
 ): { startLine: number; endLine: number } | undefined {
@@ -750,8 +761,8 @@ function privateDeclarationLines(
   const first = lines.findIndex((line) => declaration.test(line));
   if (first < 0) return undefined;
   let last = first;
-  for (let index = first + 1; index < lines.length; index += 1) {
-    const line = lines[index] as string;
+  for (const [offset, line] of lines.slice(first + 1).entries()) {
+    const index = first + 1 + offset;
     if (/^[})\]]/.test(line)) {
       last = index;
       break;
@@ -788,7 +799,10 @@ export function conflictHistories(
     ) !== undefined
   )
     return [];
+  // rationale: git has no line 0, so a span from line 0 finds no history and
+  // the file's history below answers, as it does without the condition.
   const span =
+    // Stryker disable next-line ConditionalExpression
     code.startLine >= 1
       ? codeHistoryBeforeRecord(
           workspaceRoot,
@@ -1044,6 +1058,10 @@ export function missingReasonSteps(
 ): { text: string; actions: readonly Record<string, unknown>[] } | undefined {
   const ids = [...new Set(requirementIds)].filter(
     (id) =>
+      // rationale: only Git reads that decide a requirement's doubt differ
+      // between the options; the reason's `recorded` flag is the same, so no
+      // result can tell them apart, only the cost of the reads.
+      // Stryker disable next-line ObjectLiteral, BooleanLiteral
       readEntitySummary(workspaceRoot, id, { doubt: false }).why?.recorded ===
       false,
   );
