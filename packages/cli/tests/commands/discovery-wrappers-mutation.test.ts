@@ -611,7 +611,7 @@ describe("queryCommand", () => {
         id: "REQ-2",
         firmness: "firm",
         statement: "Exports are CSV.",
-        via: { kind: "same_file", symbol: "run", file: "src/a.ts" },
+        via: { kind: "same_file" as const, symbol: "run", file: "src/a.ts" },
       },
     ];
     const answer = (extra: Record<string, unknown> = {}) =>
@@ -651,7 +651,7 @@ describe("queryCommand", () => {
       usageTelemetry,
       "noteCliErrorCategory",
     ).mockImplementation((value) => {
-      categories.push(value);
+      categories.push(String(value));
     });
     const failure = spyOn(usageTelemetry, "noteCliFailure").mockImplementation(
       (error) => {

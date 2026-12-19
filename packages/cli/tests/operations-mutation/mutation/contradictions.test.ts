@@ -293,7 +293,7 @@ describe("fact contradictions", () => {
   test("a record that is not a contradiction is never read as one", () => {
     expect(
       formatUpsertError("FACT-1", undefined, {
-        code: "other",
+        code: "validation_error",
         message: "m",
         conflicts: [{ requirementId: "REQ-A", otherId: "REQ-B", reason: "r" }],
       } as PrologErrorRecord),
@@ -399,7 +399,7 @@ describe("store failures", () => {
       ({ message: "m", ...extra }) as PrologErrorRecord;
     // Another code, or no entity named, is not the endpoint message.
     for (const odd of [
-      record({ code: "other", role: "source", entityId: "X-1" }),
+      record({ code: "validation_error", role: "source", entityId: "X-1" }),
       record({ code: "entity_not_found", role: "source" }),
     ]) {
       const message = formatUpsertError("SCEN-x", undefined, odd);
@@ -409,7 +409,7 @@ describe("store failures", () => {
       upsertFailure(
         "SCEN-x",
         undefined,
-        record({ code: "other", role: "source", entityId: "X-1" }),
+        record({ code: "validation_error", role: "source", entityId: "X-1" }),
       ),
     ).not.toBeInstanceOf(KbRejection);
   });
