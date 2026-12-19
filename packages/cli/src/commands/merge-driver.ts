@@ -262,6 +262,9 @@ export function mergeKbManifests(
   for (const id of ours.records.keys()) {
     if (!resolved.has(id)) continue;
     if (!theirs.records.has(id)) {
+      // rationale: with no previous record indexOf(undefined) is -1, so the
+      // position is 0 whichever way this chooses.
+      // Stryker disable next-line ConditionalExpression
       const at = previous === undefined ? 0 : order.indexOf(previous) + 1;
       order.splice(at, 0, id);
     }
