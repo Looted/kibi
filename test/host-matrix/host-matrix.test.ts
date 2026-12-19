@@ -276,6 +276,16 @@ describe("every host counts each KB write route", () => {
         } else {
           expect(stop, `${host} ${operation}`).toContain(CAPTURE);
         }
+        // The shell form of a requirement write counts the same way.
+        if (route !== undefined) {
+          const viaShell = await turnWith(host, async (open) => {
+            await open.shell(route.cli);
+          });
+          viaShell.session.close();
+          expect(viaShell.stop, `${host} ${operation} (CLI)`).not.toContain(
+            CAPTURE,
+          );
+        }
       }
     }
   }, 900000);
