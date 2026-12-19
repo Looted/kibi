@@ -498,20 +498,19 @@ describe("a delta that cannot be applied falls back to a full projection", () =>
   it("and reports the failure of the full projection when it fails too", async () => {
     await project(base());
     const next = edit(base(), "REQ-4", { to: [["depends_on", "REQ-MISSING"]] });
-    const before = readdirSync(tmpdir()).filter((name) =>
-      name.startsWith("kibi-precommit-"),
-    );
+    // Only this process's stores: other test processes share the temp directory.
+    const ownStores = () =>
+      readdirSync(tmpdir()).filter((name) =>
+        name.startsWith(`kibi-precommit-${process.pid}-`),
+      );
+    const before = ownStores();
     const message = await project(next).then(
       () => "projected",
       (error: Error) => error.message,
     );
     expect(message).toContain("REQ-MISSING");
     // Neither the failed delta's store nor the failed projection's is left.
-    expect(
-      readdirSync(tmpdir()).filter((name) =>
-        name.startsWith("kibi-precommit-"),
-      ),
-    ).toEqual(before);
+    expect(ownStores()).toEqual(before);
     // The cache of the earlier projection stays usable.
     expect((await project(base())).outcome).toEqual({ kind: "hit" });
   });
