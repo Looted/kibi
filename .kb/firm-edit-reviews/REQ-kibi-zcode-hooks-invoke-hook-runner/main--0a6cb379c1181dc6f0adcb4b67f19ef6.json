@@ -4,11 +4,11 @@
   "sourceFile": "packages/zcode/src/hook-runner.ts",
   "symbol": "main",
   "verdict": "keeps",
-  "note": "Only mutation-testing comments were added to the runner; the hooks still invoke the repository-tracked hook runner unchanged.",
+  "note": "Only mutation-testing rationale comments changed; the tracked hook runner is invoked as before.",
   "statementHash": "sha256:31f1666c85438febbff1b19c790d778d29c56bac8b5c71b81ae80714a9b93913",
-  "codeHash": "sha256:4d851184e1b9876e23ce9d29961ab714069bd292306ecddc34c64a96d688cb3b",
+  "codeHash": "sha256:c1da067c80e51f29d60ee9b5371d79b9a8350d0bd7618722fd61999d98b29bd5",
   "startLine": 1,
-  "endLine": 951,
-  "stripFrom": 951,
-  "recordedAt": "2026-12-19T01:00:15.093Z"
+  "endLine": 952,
+  "stripFrom": 952,
+  "recordedAt": "2026-12-19T07:15:58.167Z"
 }
