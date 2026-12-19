@@ -970,6 +970,20 @@ describe("a playwright run kibi prove narrowed to the selected specs", () => {
     expect(receiptsOf()[0]?.command_argv).toEqual([...PLAYWRIGHT, "e2e/a.spec.ts"]);
   });
 
+  test("judges a test by the specs its bindings name, not by bindings that name none", async () => {
+    tests = {
+      "TEST-1": testEntity("TEST-1", {
+        proof_contract: { ...CONTRACT, integration: "web" },
+        proof_bindings: [
+          { symbol_id: "SYM-1", target: "default", source_file: "e2e/a.spec.ts" },
+          { symbol_id: "SYM-1", target: "other" },
+        ],
+      }),
+    };
+    const result = await ingest(narrowed("e2e/a.spec.ts"));
+    expect(result.structuredContent.passed).toBe(1);
+  });
+
   test("is evidence for each test ingested together from it", async () => {
     tests = {
       "TEST-1": bound("TEST-1", "e2e/a.spec.ts"),

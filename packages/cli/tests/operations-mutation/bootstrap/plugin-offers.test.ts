@@ -163,6 +163,14 @@ describe("UI plugin offer", () => {
     );
   });
 
+  test("reads the package.json at the workspace root", async () => {
+    const ctx = context({});
+    await pluginOffers(ctx, UI);
+    expect((ctx as unknown as { reads: string[] }).reads).toStrictEqual([
+      "/ws/package.json",
+    ]);
+  });
+
   test("offers nothing into a malformed kibi block", async () => {
     for (const kibi of [null, "x", 5, ["a"]])
       expect(await pluginOffers(context({ kibi }), UI)).toStrictEqual([]);

@@ -228,6 +228,16 @@ describe("updateInstallCommand", () => {
     );
   });
 
+  test("does not take the part of a path after a line break for a project install", () => {
+    expect(
+      updateInstallCommand(
+        "/odd\n/repo/node_modules/@getkibi/cli/dist/x.js",
+        "/repo",
+        exists(["/repo/bun.lock"]),
+      ),
+    ).toBe("npm install -g @getkibi/cli@latest");
+  });
+
   test("finds the project root of a pnpm install inside node_modules/.pnpm", () => {
     expect(
       updateInstallCommand(
@@ -240,6 +250,7 @@ describe("updateInstallCommand", () => {
 
   test.each([
     ["bun.lock", "bun remove kibi-cli && bun add -d @getkibi/cli@latest"],
+    ["bun.lockb", "bun remove kibi-cli && bun add -d @getkibi/cli@latest"],
     [
       "pnpm-lock.yaml",
       "pnpm remove kibi-cli && pnpm add -D @getkibi/cli@latest",

@@ -101,14 +101,18 @@ export function prepareOperationInput(
     // A failed Ajv validation always sets `errors`.
     const failures = validator.errors as ErrorObject[];
     // Only an operation with a recovery contract offers a retry.
-    const schemaRetry =
-      recovery === undefined
-        ? undefined
-        : retryFromSchemaErrors(canonical, failures, recovery.placeholders);
-    const retryInput =
-      schemaRetry === undefined
-        ? undefined
-        : (recovery?.refineRetry?.(schemaRetry) ?? schemaRetry);
+    let retryInput: Record<string, unknown> | undefined;
+    if (recovery !== undefined) {
+      const schemaRetry = retryFromSchemaErrors(
+        canonical,
+        failures,
+        recovery.placeholders,
+      );
+      retryInput =
+        schemaRetry === undefined
+          ? undefined
+          : (recovery.refineRetry?.(schemaRetry) ?? schemaRetry);
+    }
     return {
       valid: false,
       errors: [
