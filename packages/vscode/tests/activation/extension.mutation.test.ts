@@ -41,6 +41,7 @@ type Tagged = { tag: string; dispose(): void };
 function taggedMock(options: {
   root?: string;
   failTraceability?: boolean;
+  withoutMcpApi?: boolean;
   changeListeners?: Array<() => void>;
   warnings?: string[];
 }) {
@@ -88,6 +89,9 @@ function taggedMock(options: {
     commands: {
       registerCommand: (id: string) => tagged(id),
     },
+    ...(options.withoutMcpApi
+      ? { lm: { registerMcpServerDefinitionProvider: undefined } }
+      : {}),
     languages: options.failTraceability
       ? {
           registerCodeActionsProvider: fail,
@@ -168,7 +172,19 @@ describe("activate", () => {
       "codeActions",
       "codeLens",
       "hover",
+      // The MCP server provider registration is a composite disposable.
+      undefined,
     ]);
+  });
+
+  test("a host without the MCP provider API subscribes no registration for it", async () => {
+    const root = workspaceRoot();
+    taggedMock({ root, withoutMcpApi: true });
+    const { activate } = await freshExtension();
+    const context = { subscriptions: [] as Array<{ tag?: string }> };
+    activate(context as never);
+    expect(context.subscriptions).toHaveLength(18);
+    expect(tags(context.subscriptions).at(-1)).toBe("hover");
   });
 
   test("failed traceability parts leave no empty subscriptions", async () => {
@@ -177,10 +193,17 @@ describe("activate", () => {
     const { activate } = await freshExtension();
     const context = { subscriptions: [] as Array<{ tag?: string }> };
     activate(context as never);
-    expect(tags(context.subscriptions).slice(-2)).toEqual([
+    expect(tags(context.subscriptions).slice(-3)).toEqual([
       "kibi.focusKnowledgeBase",
       "kibi.browseLinkedEntities",
+      // The MCP server provider registration is a composite disposable.
+      undefined,
     ]);
+    // No traceability registration, not even an empty one, was subscribed.
+    expect(context.subscriptions.every((entry) => entry !== undefined)).toBe(
+      true,
+    );
+    expect(context.subscriptions).toHaveLength(16);
   });
 
   test("without a workspace it waits for a folder that resolves", async () => {

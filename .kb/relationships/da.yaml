@@ -843,3 +843,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-f5205738a198
+  - type: verified_by
+    from: SCEN-cli-migrate-folds-pending-receipts
+    to: TEST-cli-migrate-folds-pending-receipts
+    created_at: 2026-12-19T06:58:30.511Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-5df3b0d1185d
+  - type: assumes
+    from: SCEN-cli-migrate-folds-pending-receipts
+    to: FACT-kibi-migrate-folds-stale-pending-receipts
+    created_at: 2026-12-19T07:02:34.714Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-354be21f3e34

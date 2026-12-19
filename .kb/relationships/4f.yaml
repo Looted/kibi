@@ -598,3 +598,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-0d10a04b3db8
+  - type: executable_for
+    from: SYM-awkward-awkward-workspace-path-forms
+    to: TEST-ci-differential-job-fail-pull-request
+    created_at: 2026-12-18T15:02:50.815Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-f2112565714e

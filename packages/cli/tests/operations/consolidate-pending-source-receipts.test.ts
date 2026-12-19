@@ -98,12 +98,27 @@ describe("consolidatePendingSourceReceipts", () => {
     put("pathless.json", { afterHash: "a".repeat(64) });
     put("numeric.json", { path: 5 });
     put("notes.txt", "keep");
+    put("notes.json.bak", { path: FILE, afterHash: "a".repeat(64) });
     expect(consolidatePendingSourceReceipts(root)).toBe(0);
     expect(names()).toEqual([
       "broken.json",
+      "notes.json.bak",
       "notes.txt",
       "numeric.json",
       "pathless.json",
     ]);
+  });
+
+  test("folds the strays in name order, so the first one takes the name", () => {
+    const hashes = "abcdef".split("");
+    for (const h of hashes)
+      put(`${h}.json`, { path: FILE, afterHash: h.repeat(64) });
+
+    expect(consolidatePendingSourceReceipts(root)).toBe(6);
+
+    expect(
+      JSON.parse(readFileSync(pendingReceiptPath(root, FILE), "utf8"))
+        .afterHash,
+    ).toBe("a".repeat(64));
   });
 });

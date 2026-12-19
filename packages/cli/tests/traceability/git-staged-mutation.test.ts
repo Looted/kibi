@@ -135,6 +135,24 @@ describe("parseDeletions", () => {
   });
 });
 
+describe("parseDeletions header shapes", () => {
+  test("reads multi-digit lines and counts and tolerates wide spacing", () => {
+    expect(
+      parseDeletions(
+        [
+          "@@  -123,45  +67,0  @@ f()",
+          "@@ -10,12 +11,0 @@",
+          "@@   -204   +300,0   @@",
+        ].join("\n"),
+      ),
+    ).toStrictEqual([
+      { after: 67, oldStart: 123, oldCount: 45 },
+      { after: 11, oldStart: 10, oldCount: 12 },
+      { after: 300, oldStart: 204, oldCount: 1 },
+    ]);
+  });
+});
+
 describe("parseHunksFromDiff", () => {
   test("reads new-file ranges of every hunk header", () => {
     expect(

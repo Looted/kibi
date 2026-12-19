@@ -1,5 +1,9 @@
 import { afterEach, beforeEach, describe, expect, spyOn, test } from "bun:test";
+import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
+import os from "node:os";
+import path from "node:path";
 import * as detached from "../../../src/runtime/detached-snapshot.js";
+import { projectionCacheLocation } from "../../../src/traceability/projection-cache.js";
 import * as autoCompile from "../../../src/utils/auto-compile.js";
 import * as resolver from "../../../src/utils/branch-resolver.js";
 import {
@@ -85,10 +89,58 @@ describe("knowledge consistency", () => {
     );
     h.set("stagedRequirementRules", () => null);
     await h.run();
-    expect(h.calls.collectIntroducedConsistencyViolations?.[1]).toHaveLength(3);
+    expect(h.calls.collectIntroducedConsistencyViolations?.[1]).toHaveLength(4);
     expect(
       h.calls.collectIntroducedConsistencyViolations?.[1]?.[2],
     ).toBeUndefined();
+  });
+
+  test("an explicit store has no projection cache for the consistency check", async () => {
+    h.world.inventory = [md()];
+    h.set("stagesKnowledge", () => true);
+    expect(await h.run()).toBe(0);
+    expect(
+      h.calls.collectIntroducedConsistencyViolations?.[0]?.[3],
+    ).toBeUndefined();
+  });
+
+  test("a branch store gives the consistency check its projection cache directory", async () => {
+    const workspace = mkdtempSync(path.join(os.tmpdir(), "kibi-cons-dir-"));
+    const storePath = path.join(workspace, "store");
+    mkdirSync(storePath);
+    const savedCacheHome = process.env.XDG_CACHE_HOME;
+    process.env.XDG_CACHE_HOME = path.join(workspace, "cache-home");
+    const spies = [
+      spyOn(resolver, "resolveReadBranchAttachment").mockImplementation(
+        () =>
+          ({
+            kbBranch: "kb-main",
+            gitBranch: "main",
+            migrationRequired: false,
+            storePath,
+          }) as never,
+      ),
+      spyOn(detached, "refreshDetachedSnapshot").mockImplementation(
+        async () => undefined as never,
+      ),
+      spyOn(autoCompile, "ensureBranchStoreCompiled").mockImplementation(
+        async () => undefined as never,
+      ),
+    ];
+    try {
+      h.world.inventory = [md()];
+      h.set("stagesKnowledge", () => true);
+      expect(await h.run({ kbPath: undefined, dryRun: true })).toBe(0);
+      const given = h.calls.collectIntroducedConsistencyViolations?.[0]?.[3];
+      expect(given).toBe(projectionCacheLocation(storePath) as string);
+      expect(given).toContain(path.join("cache-home", "kibi", "projection"));
+    } finally {
+      for (const spy of spies) spy.mockRestore();
+      if (savedCacheHome === undefined)
+        Reflect.deleteProperty(process.env, "XDG_CACHE_HOME");
+      else process.env.XDG_CACHE_HOME = savedCacheHome;
+      rmSync(workspace, { recursive: true, force: true });
+    }
   });
 
   test("the evidence floor is judged only on a branch store", async () => {

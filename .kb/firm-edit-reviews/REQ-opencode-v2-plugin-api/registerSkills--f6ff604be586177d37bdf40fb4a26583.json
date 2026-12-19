@@ -4,10 +4,10 @@
   "sourceFile": "packages/opencode/src/opencode-v2.ts",
   "symbol": "registerSkills",
   "verdict": "keeps",
-  "note": "Keeps the statement and tightens its last sentence: the setup still registers on both hosts' domains, and each transform callback now logs and swallows its own failure so one domain cannot stop the others or disable the plugin; skills use whichever editor OpenCode 1.19 or 2.x offers.",
+  "note": "Refactor only: same plugin shape and hook registration; front-matter parsing, skill listing and the session bridge return the same results, and a hook registration failure is still reported without stopping the others.",
   "statementHash": "sha256:11b484410b4cf478773b7c2c30c2d0420c24c2f0133a8db8fdd3784afe9a680a",
-  "codeHash": "sha256:b707a31e3dd0e534bdc476a7d722850fe929d8a2c2c2712bbd057353ffe594bd",
-  "startLine": 621,
-  "endLine": 650,
-  "recordedAt": "2026-12-17T16:23:57.615Z"
+  "codeHash": "sha256:c35ee16d5bdc987bdbb95fafebbd29e15b67657c3168c3c50b72d0cfb7e37fb9",
+  "startLine": 820,
+  "endLine": 847,
+  "recordedAt": "2026-12-18T18:56:38.189Z"
 }

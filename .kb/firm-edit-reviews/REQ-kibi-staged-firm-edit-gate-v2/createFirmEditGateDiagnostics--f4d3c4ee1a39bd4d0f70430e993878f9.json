@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-staged-firm-edit-gate-v2",
+  "sourceFile": "packages/cli/src/public/impact/firm-edit-gate.ts",
+  "symbol": "createFirmEditGateDiagnostics",
+  "verdict": "keeps",
+  "note": "Refactor only: same gate decisions; codeHash undefined is treated as code-changed just like the empty string, deletedAfter undefined means no deleted lines, skipped symbols never needed a hash.",
+  "statementHash": "sha256:2b24cdd35cd04e52f910d4bd4a3b42954c60033862cb29a25dfa331f919ce3a5",
+  "codeHash": "sha256:8a0dfb185106ff57fb973c7b83ad4ad5413befd6c79042ce50dce783a9397d65",
+  "startLine": 445,
+  "endLine": 626,
+  "codeLines": 178,
+  "recordedAt": "2026-12-18T18:56:38.189Z"
+}

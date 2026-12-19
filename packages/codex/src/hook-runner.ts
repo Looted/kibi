@@ -198,6 +198,10 @@ export function shellReadRows(
     input.toolInput,
     input.cwd ?? workspaceRoot,
   );
+  // rationale: only the never-true variant is equivalent (hookReadRows answers
+  // undefined for no reads); tests kill the always-true one, which would
+  // return before any read is described.
+  // Stryker disable next-line ConditionalExpression
   if (reads.length === 0) return undefined;
   const rows = hookReadRows(reads, {
     workspaceRoot,
@@ -397,11 +401,11 @@ function preEditContext(
     (part): part is string => part !== undefined,
   );
   const text = parts.join("\n\n");
-  return text === "" ? undefined : { text, held: notice !== undefined };
+  return { text, held: notice !== undefined };
 }
 
 /** What a pre-tool hook tells the agent, and whether the call is held. */
-type PreEditContext = { text: string; held: boolean };
+type PreEditContext = { text: string | undefined; held: boolean };
 
 /**
  * A shell call that writes files in place (`sed -i`, `perl -i`, `>`, `tee`)
@@ -428,6 +432,10 @@ function shellFirmNotice(
       absolute: target.absolute,
       base,
     }));
+  // rationale: only the never-true variant is equivalent (firmNotice answers
+  // undefined for no targets); tests kill the always-true one, which would
+  // return before any edit is described.
+  // Stryker disable next-line ConditionalExpression
   if (targets.length === 0) return undefined;
   return firmNotice(
     workspaceRoot,
@@ -622,7 +630,12 @@ export async function runHook(
   // per workspace, not per session, so only the start event speaks.
   const gate = kbSchemaHookGate(
     workspace.root,
-    input.event === "SessionStart" ? "session-start" : "other",
+    input.event === "SessionStart"
+      ? "session-start"
+      : // rationale: the gate answers every event but the session start and
+        // the first prompt alike, so any other label is the same as "other".
+        // Stryker disable next-line StringLiteral
+        "other",
   );
   if (gate.refused) {
     if (gate.notice === null) return defaultResult();
@@ -690,11 +703,13 @@ export async function runHook(
         // The notice is advisory like the requirement context: input that
         // cannot be read leaves the call without it.
         const guardedNow = (): string | undefined => {
+          let notice: string | undefined;
           try {
-            return guardedNotice(workspace.root, input, trace);
+            notice = guardedNotice(workspace.root, input, trace);
           } catch {
-            return undefined;
+            // The notice is advisory: without it the call goes ahead as is.
           }
+          return notice;
         };
         const mcpGuarded = isKibiMcpToolName(input.toolName)
           ? guardedNow()
@@ -751,19 +766,10 @@ export async function runHook(
           return { continue: true, systemMessage: DIRECT_KB_EDIT_WARNING };
         }
 
-        let context: string | undefined;
-        let held = false;
+        let edit: PreEditContext | undefined;
         try {
           if (isKnownEditTool(input.toolName)) {
-            const edit = preEditContext(
-              workspace.root,
-              stateDir,
-              input,
-              env,
-              trace,
-            );
-            context = edit?.text;
-            held = edit?.held === true;
+            edit = preEditContext(workspace.root, stateDir, input, env, trace);
           } else {
             const notice = shellFirmNotice(
               workspace.root,
@@ -771,17 +777,21 @@ export async function runHook(
               input,
               env,
             );
-            held = notice !== undefined;
-            context =
-              notice ??
-              // Codex reads and searches through its shell tool: the files
-              // a command names get the rows of the code in view.
-              shellReadRows(workspace.root, stateDir, input, trace);
+            edit = {
+              text:
+                notice ??
+                // Codex reads and searches through its shell tool: the files
+                // a command names get the rows of the code in view.
+                shellReadRows(workspace.root, stateDir, input, trace),
+              held: notice !== undefined,
+            };
           }
         } catch {
           // Requirement context is advisory; an unreadable manifest or file
           // leaves the edit without it rather than reporting a hook error.
         }
+        let context = edit?.text;
+        const held = edit?.held === true;
         if (
           !guarded &&
           isKnownEditTool(input.toolName) &&
