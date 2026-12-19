@@ -1150,6 +1150,7 @@ export const CLI_MUTATION_MODULES = {
   ],
   "packages/cli/src/public/impact/requirement-statements.ts": [
     "packages/cli/tests/public-mutation/impact/requirement-statements.mutation.test.ts",
+    "packages/cli/tests/public/impact/shared-advice.test.ts",
   ],
   "packages/cli/src/public/impact/symbol-quality-model.ts": [
     "packages/cli/tests/public-mutation/impact/symbol-quality-model.mutation.test.ts",
