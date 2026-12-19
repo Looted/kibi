@@ -615,31 +615,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-2b84f52f7197
-  - type: covered_by
-    from: SYM-source-authoring-consolidate-pending-source-receipts
-    to: TEST-cli-migrate
-    created_at: 2026-12-18T23:50:09.338Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-505296e00e48
-  - type: covered_by
-    from: SYM-source-authoring-consolidate-pending-source-receipts
-    to: TEST-cli-canonical-runtime
-    created_at: 2026-12-18T23:57:43.571Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-389ba01d11de
   - type: implements
     from: SYM-source-authoring-consolidate-pending-source-receipts
-    to: REQ-kibi-pending-receipt-branch-scope
-    created_at: 2026-12-19T00:00:19.589Z
+    to: REQ-cli-migrate-folds-pending-receipts
+    created_at: 2026-12-19T06:56:12.650Z
     created_by: kibi/upsert
     source: mcp://kibi/upsert
-    id: rel-1fce2c66386f
+    id: rel-8fb40ac714a5
   - type: covered_by
     from: SYM-source-authoring-consolidate-pending-source-receipts
-    to: TEST-kibi-pending-receipt-branch-scope
-    created_at: 2026-12-19T00:00:19.609Z
+    to: TEST-cli-migrate-folds-pending-receipts
+    created_at: 2026-12-19T06:56:12.696Z
     created_by: kibi/upsert
     source: mcp://kibi/upsert
-    id: rel-3defe06fcb0c
+    id: rel-a343fa91d402

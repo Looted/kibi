@@ -552,3 +552,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-957705c17ebf
+  - type: validates
+    from: TEST-cli-migrate-folds-pending-receipts
+    to: REQ-cli-migrate-folds-pending-receipts
+    created_at: 2026-12-19T06:55:41.412Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-b60607b6f2b2
