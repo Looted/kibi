@@ -1,11 +1,12 @@
 import { afterEach, describe, expect, spyOn, test } from "bun:test";
-import { spawn } from "node:child_process";
+import { execFileSync, spawn } from "node:child_process";
 import {
   existsSync,
   mkdirSync,
   mkdtempSync,
   realpathSync,
   rmSync,
+  symlinkSync,
   utimesSync,
   writeFileSync,
 } from "node:fs";
@@ -22,6 +23,8 @@ import {
   STORE_LOCK_TAKEOVER_FILE,
   STORE_LOCK_TAKEOVER_VISIBLE_MS,
 } from "../../src/prolog/store-lock.js";
+import { DETACHED_SNAPSHOT_KB_BRANCH } from "../../src/utils/branch-resolver.js";
+import { engineSocketKey } from "../../src/utils/engine-socket-key.js";
 
 const roots: string[] = [];
 const children: Array<ReturnType<typeof spawn>> = [];
@@ -439,5 +442,173 @@ describe("runJanitor", () => {
         all: true,
       }).map((finding) => finding.kind),
     ).toStrictEqual(["store-lock", "takeover-record", "socket"]);
+  });
+});
+
+describe("the sockets a workspace sweep covers", () => {
+  const withEnv = <T>(
+    name: string,
+    value: string | undefined,
+    run: () => T,
+  ) => {
+    const previous = process.env[name];
+    if (value === undefined) Reflect.deleteProperty(process.env, name);
+    else process.env[name] = value;
+    try {
+      return run();
+    } finally {
+      if (previous === undefined) Reflect.deleteProperty(process.env, name);
+      else process.env[name] = previous;
+    }
+  };
+  const socketFor = (runtime: string, root: string, branch: string) => {
+    const socket = join(runtime, `kibi-${engineSocketKey(root, branch)}.sock`);
+    writeFileSync(socket, "");
+    writeFileSync(`${socket}.pid`, `${DEAD_PID}\n`);
+    return socket;
+  };
+  const swept = (root: string, runtime: string, apply = false) =>
+    withEnv("KIBI_BRANCH", undefined, () =>
+      sweepRuntimeSockets({
+        workspaceRoot: root,
+        runtimeDirectory: runtime,
+        apply,
+      }).map((finding) => finding.socketPath),
+    );
+
+  test("covers the detached snapshot and a store directory without a manifest", () => {
+    const root = workspace();
+    const runtime = workspace();
+    mkdirSync(join(root, ".kb", "branches", "legacy-branch"), {
+      recursive: true,
+    });
+    const detached = socketFor(runtime, root, DETACHED_SNAPSHOT_KB_BRANCH);
+    const legacy = socketFor(runtime, root, "legacy-branch");
+    const other = socketFor(runtime, root, "elsewhere");
+    expect(swept(root, runtime).sort()).toStrictEqual(
+      [detached, legacy].sort(),
+    );
+    expect(existsSync(other)).toBe(true);
+  });
+
+  test("covers the branch KIBI_BRANCH names, but not an unusable name", () => {
+    const root = workspace();
+    const runtime = workspace();
+    const named = socketFor(runtime, root, "wip-env");
+    const literal = socketFor(runtime, root, "undefined");
+    const sweep = (value: string) =>
+      withEnv("KIBI_BRANCH", value, () =>
+        sweepRuntimeSockets({
+          workspaceRoot: root,
+          runtimeDirectory: runtime,
+        }).map((finding) => finding.socketPath),
+      );
+    expect(sweep("wip-env")).toStrictEqual([named]);
+    // A name that is not a branch resolves to an error, which names no branch.
+    expect(sweep("bad name")).toStrictEqual([]);
+    expect(existsSync(literal)).toBe(true);
+  });
+
+  test("covers every local branch of a Git workspace and none of an empty name", () => {
+    const root = workspace();
+    const runtime = workspace();
+    const git = (...args: string[]) =>
+      execFileSync(
+        "git",
+        [
+          "-c",
+          "user.name=t",
+          "-c",
+          "user.email=t@t",
+          "-c",
+          "commit.gpgsign=false",
+          ...args,
+        ],
+        { cwd: root, stdio: "ignore" },
+      );
+    git("init", "-q", "-b", "main");
+    git("commit", "-q", "--allow-empty", "-m", "c");
+    git("branch", "topic/x");
+    git("branch", "other");
+    const main = socketFor(runtime, root, "main");
+    const topic = socketFor(runtime, root, "topic/x");
+    const other = socketFor(runtime, root, "other");
+    const none = socketFor(runtime, root, "");
+    const found = withEnv("KIBI_BRANCH", undefined, () =>
+      sweepRuntimeSockets({
+        workspaceRoot: root,
+        runtimeDirectory: runtime,
+      }).map((finding) => finding.socketPath),
+    );
+    expect(found.sort()).toStrictEqual([main, topic, other].sort());
+    expect(existsSync(none)).toBe(true);
+  });
+
+  test("a workspace that is gone has its sockets found by the path it had", () => {
+    const runtime = workspace();
+    const gone = join(workspace(), "removed");
+    const socket = socketFor(runtime, gone, DETACHED_SNAPSHOT_KB_BRANCH);
+    expect(swept(gone, runtime)).toStrictEqual([socket]);
+  });
+
+  test("a workspace path that cannot be resolved to a real one is used as given", () => {
+    const runtime = workspace();
+    const link = join(workspace(), "dangling");
+    symlinkSync(join(link, "..", "no-such-target"), link);
+    const socket = socketFor(runtime, link, DETACHED_SNAPSHOT_KB_BRANCH);
+    expect(swept(link, runtime)).toStrictEqual([socket]);
+  });
+
+  test("starts no Git when the runtime directory holds no socket", () => {
+    const root = workspace();
+    const runtime = workspace();
+    const bin = workspace();
+    const log = join(bin, "calls.log");
+    writeFileSync(
+      join(bin, "git"),
+      `#!/bin/sh\necho "$@" >> "${log}"\nexec /usr/bin/git "$@"\n`,
+      { mode: 0o755 },
+    );
+    writeFileSync(join(runtime, "notes.txt"), "");
+    const previous = process.env.PATH;
+    process.env.PATH = `${bin}:${previous}`;
+    try {
+      expect(swept(root, runtime)).toStrictEqual([]);
+    } finally {
+      process.env.PATH = previous;
+    }
+    expect(existsSync(log)).toBe(false);
+  });
+
+  test("a daemon that removes its own files during the sweep is not an error", () => {
+    const root = workspace();
+    const runtime = workspace();
+    const socket = socketFor(runtime, root, DETACHED_SNAPSHOT_KB_BRANCH);
+    const kill = spyOn(process, "kill").mockImplementation((() => {
+      rmSync(socket);
+      rmSync(`${socket}.pid`);
+      throw Object.assign(new Error("kill ESRCH"), { code: "ESRCH" });
+    }) as typeof process.kill);
+    try {
+      expect(swept(root, runtime, true)).toStrictEqual([socket]);
+    } finally {
+      kill.mockRestore();
+    }
+  });
+
+  test("a daemon whose pid file goes missing before its socket is cleaned", () => {
+    const root = workspace();
+    const runtime = workspace();
+    const socket = socketFor(runtime, root, DETACHED_SNAPSHOT_KB_BRANCH);
+    const kill = spyOn(process, "kill").mockImplementation((() => {
+      rmSync(`${socket}.pid`);
+      throw Object.assign(new Error("kill ESRCH"), { code: "ESRCH" });
+    }) as typeof process.kill);
+    try {
+      expect(swept(root, runtime, true)).toStrictEqual([socket]);
+    } finally {
+      kill.mockRestore();
+    }
+    expect(existsSync(socket)).toBe(false);
   });
 });

@@ -14,6 +14,7 @@ import { Command } from "commander";
 import {
   finishCliTelemetry,
   noteCliErrorCategory,
+  noteCliFailure,
   noteCliOperationCall,
   noteCliResultError,
   noteCliThrownError,
@@ -124,6 +125,7 @@ describe("finishCliTelemetry", () => {
       "check",
       "check-diff",
       "check-generated",
+      "init",
       "prove",
       "proof run-steps",
       "sync",
@@ -133,10 +135,17 @@ describe("finishCliTelemetry", () => {
       "check_violations",
       "check_violations",
       "generated_artifacts_stale",
+      "init_failed",
       "tests_failed",
       "tests_failed",
       null,
     ]);
+  });
+
+  test("an event carries the workspace's version control only when it is recorded", async () => {
+    await finish("sync", 0);
+    expect(field("vcs")).toStrictEqual(["git"]);
+    expect(field("vcs_reason")).toStrictEqual([null]);
   });
 
   test("a thrown error is named by its code, else its class, never its message", async () => {
@@ -236,6 +245,27 @@ describe("noteCliThrownError", () => {
       "RangeError",
       "TypeError",
       null,
+      null,
+    ]);
+  });
+});
+
+describe("noteCliFailure", () => {
+  test("notes both the category and the class of a failure a command reported itself", async () => {
+    noteCliFailure(Object.assign(new TypeError("x"), { code: "E_REPORTED" }));
+    await finish("sync", 1);
+    noteCliFailure(new RangeError("y"));
+    await finish("sync", 1);
+    noteCliFailure(new Error("z"));
+    await finish("sync", 1);
+    expect(categories()).toStrictEqual([
+      "e_reported",
+      "rangeerror",
+      "uncaught_error",
+    ]);
+    expect(field("error_class")).toStrictEqual([
+      "TypeError",
+      "RangeError",
       null,
     ]);
   });

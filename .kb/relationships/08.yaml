@@ -552,3 +552,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-038756b947e3
+  - type: validates
+    from: TEST-ci-differential-changelog-declarations
+    to: SCEN-ci-differential-changelog-declarations
+    created_at: 2026-12-19T00:16:35.936Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-9a253db00dea
+  - type: validates
+    from: TEST-ci-differential-changelog-declarations
+    to: SCEN-NEG-ci-differential-changelog-VIOLATED
+    created_at: 2026-12-19T00:16:35.988Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-b815aec541b8

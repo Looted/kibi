@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import { createHash } from "node:crypto";
-import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { OperationContext } from "@getkibi/cli/operations/runtime-types";
@@ -15,9 +15,9 @@ import {
   setBundledSkillsDir,
 } from "../src/skill-system/loader.js";
 
-function testContext(): OperationContext {
+function testContext(workspaceRoot = process.cwd()): OperationContext {
   return {
-    workspaceRoot: process.cwd(),
+    workspaceRoot,
     signal: new AbortController().signal,
     clock: () => new Date(),
   };
@@ -110,5 +110,99 @@ describe("runtime skill operations", () => {
         testContext(),
       ),
     ).rejects.toThrow("Skill resource not found");
+  });
+});
+
+describe("skills offered at the remember level", () => {
+  const WITHHELD = "kibi-provable-code";
+
+  /** A workspace holding the given package.json and .kb/setup.json texts. */
+  function workspace(files: {
+    packageJson?: string;
+    setupJson?: string;
+  }): string {
+    const root = mkdtempSync(join(tmpdir(), "kibi-runtime-level-"));
+    tempDirs.push(root);
+    if (files.packageJson !== undefined)
+      writeFileSync(join(root, "package.json"), files.packageJson);
+    if (files.setupJson !== undefined) {
+      mkdirSync(join(root, ".kb"));
+      writeFileSync(join(root, ".kb", "setup.json"), files.setupJson);
+    }
+    return root;
+  }
+
+  async function offered(root: string): Promise<string[]> {
+    const result = await skillsListSpec.execute({}, testContext(root));
+    const ids = (result.structuredContent?.skills ?? []).map(
+      (skill) => skill.id,
+    );
+    expect(result.content[0]?.text).toBe(
+      `Found ${ids.length} bundled skills: ${ids.join(", ")}`,
+    );
+    return ids;
+  }
+
+  test("offers every bundled skill when no level is recorded", async () => {
+    const ids = await offered(workspace({}));
+    expect(ids).toContain(WITHHELD);
+    expect(ids).toContain("kibi-usage");
+  });
+
+  test.each([
+    ["package.json", { packageJson: '{"kibi":{"level":"remember"}}' }],
+    ["setup.json", { setupJson: '{"level":"remember"}' }],
+  ])(
+    "withholds the skill the %s level does not offer",
+    async (_name, files) => {
+      const everything = await offered(workspace({}));
+      const ids = await offered(workspace(files));
+      expect(ids).not.toContain(WITHHELD);
+      expect(ids).toEqual(everything.filter((id) => id !== WITHHELD));
+    },
+  );
+
+  test.each([
+    ["another package.json level", { packageJson: '{"kibi":{"level":"x"}}' }],
+    ["a package.json without a level", { packageJson: '{"kibi":{}}' }],
+    ["a package.json without kibi", { packageJson: "{}" }],
+    ["a null package.json", { packageJson: "null" }],
+    ["an invalid package.json", { packageJson: "{broken" }],
+    ["another setup.json level", { setupJson: '{"level":"standard"}' }],
+    ["a setup.json without a level", { setupJson: "{}" }],
+    ["a null setup.json", { setupJson: "null" }],
+    ["an invalid setup.json", { setupJson: "{broken" }],
+    [
+      "a setup.json level beside a package.json that is not remember",
+      { packageJson: "{}", setupJson: '{"level":"remember"}' },
+    ],
+    [
+      "a setup.json level beside an invalid package.json",
+      { packageJson: "{broken", setupJson: '{"level":"remember"}' },
+    ],
+    [
+      "a setup.json level beside a null package.json",
+      { packageJson: "null", setupJson: '{"level":"remember"}' },
+    ],
+    [
+      "a package.json level in setup.json",
+      { setupJson: '{"kibi":{"level":"remember"}}' },
+    ],
+    [
+      "a setup.json level in package.json",
+      { packageJson: '{"level":"remember"}' },
+    ],
+  ])("offers the skill with %s", async (_name, files) => {
+    expect(await offered(workspace(files))).toContain(WITHHELD);
+  });
+
+  test("the package.json level wins over setup.json", async () => {
+    const ids = await offered(
+      workspace({
+        packageJson: '{"kibi":{"level":"remember"}}',
+        setupJson: '{"level":"standard"}',
+      }),
+    );
+    expect(ids).not.toContain(WITHHELD);
   });
 });

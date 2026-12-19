@@ -50,7 +50,7 @@ import {
   isKibiMcpToolName,
   stampKibiWorkspace,
 } from "@getkibi/agent-core/kb-mcp-tools";
-import { kbSchemaHookGate } from "@getkibi/agent-core/kb-schema";
+import { newerKbSchemaRefusal } from "@getkibi/agent-core/kb-schema";
 import {
   type GuardedChange,
   guardedChangeNotice,
@@ -436,13 +436,10 @@ export async function runHook(
   // workspace is treated as not ready (nothing is built from the KB), and
   // the session start tells the agent to upgrade. Cursor's prompt hook cannot
   // add context, so no later event repeats the notice.
-  const schemaGate = workspace.optedIn
-    ? kbSchemaHookGate(
-        workspace.root,
-        input.event === "sessionStart" ? "session-start" : "other",
-      )
-    : ({ refused: false } as const);
-  const kibiReady = workspace.optedIn && !schemaGate.refused;
+  const schemaRefusal = workspace.optedIn
+    ? newerKbSchemaRefusal(workspace.root)
+    : null;
+  const kibiReady = workspace.optedIn && schemaRefusal === null;
   const workspaceTrusted = environment.workspaceTrusted === true;
   const initialState = loadHookState(stateDir);
   const session: DecisionSession = {
@@ -455,8 +452,8 @@ export async function runHook(
     switch (input.event) {
       case "sessionStart":
         trace.action = "session_start";
-        if (schemaGate.refused && schemaGate.notice !== null) {
-          return { additional_context: schemaGate.notice };
+        if (schemaRefusal !== null) {
+          return { additional_context: schemaRefusal.message };
         }
         // A workspace that never adopted Kibi stays quiet, as on every host.
         if (!kibiReady) return emptyResult();

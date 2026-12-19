@@ -606,6 +606,37 @@ describe("secret attribution", () => {
     ).toBe("process");
   });
 
+  test("a dry run on an injected env ignores the process keys a bootstrap remembered", () => {
+    const { root, xdg } = workspaceWithFiles({
+      project: "BOOT_TEST_A_TOKEN=file\nBOOT_TEST_B_TOKEN=file\n",
+    });
+    setProcessEnv({
+      ...WORKSPACE_KEYS,
+      KIBI_WORKSPACE: root,
+      XDG_CONFIG_HOME: xdg,
+      BOOT_TEST_A_TOKEN: "proc",
+      BOOT_TEST_B_TOKEN: undefined,
+    });
+    bootstrapKibiEnvironment();
+    expect(inspectSecretSource("BOOT_TEST_A_TOKEN")).toBe("process");
+    // The injected env does not hold the key, so the file supplies it.
+    expect(
+      inspectSecretSource("BOOT_TEST_A_TOKEN", {
+        env: { KIBI_WORKSPACE: root, XDG_CONFIG_HOME: xdg },
+      }),
+    ).toBe("project_env");
+    // A key the injected env holds is its own, whatever the bootstrap saw.
+    expect(
+      inspectSecretSource("BOOT_TEST_B_TOKEN", {
+        env: {
+          KIBI_WORKSPACE: root,
+          XDG_CONFIG_HOME: xdg,
+          BOOT_TEST_B_TOKEN: "own",
+        },
+      }),
+    ).toBe("process");
+  });
+
   test("answers from the last process bootstrap unless options narrow it", () => {
     const { root, xdg } = workspaceWithFiles({
       project: "BOOT_TEST_B_TOKEN=file\n",

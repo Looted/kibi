@@ -542,3 +542,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-b1ca05a13784
+  - type: verified_by
+    from: SCEN-NEG-cli-migrate-folds-pending-receipts-UNPLACEABLE-LEFT
+    to: TEST-cli-migrate-folds-pending-receipts
+    created_at: 2026-12-19T07:08:01.143Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-bca483cc2354
+  - type: assumes
+    from: SCEN-NEG-cli-migrate-folds-pending-receipts-UNPLACEABLE-LEFT
+    to: FACT-NEG-cli-migrate-folds-pending-receipts-UNPLACEABLE
+    created_at: 2026-12-19T07:09:25.879Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-b029d13308bf

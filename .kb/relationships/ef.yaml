@@ -426,3 +426,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-f1cf61e9f380
+  - type: executable_for
+    from: SYM-hunt-corpus-support-new-project
+    to: TEST-ci-differential-job-fail-pull-request
+    created_at: 2026-12-18T15:06:48.676Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-e47f8b78f874

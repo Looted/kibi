@@ -399,6 +399,20 @@ relationships:
     source: mcp://kibi/upsert
     id: rel-f83ac0d93080
   - type: implements
+    from: SYM-differential-harness-spawn-captured
+    to: REQ-differential-runner-run-each-hunt-corpus
+    created_at: 2026-12-18T15:21:25.891Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-1bb7a4dd6273
+  - type: covered_by
+    from: SYM-differential-harness-spawn-captured
+    to: TEST-ci-differential-job-fail-pull-request
+    created_at: 2026-12-18T15:26:13.430Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-eb36f70d572b
+  - type: implements
     from: SYM-types-operation-spec
     to: REQ-every-operation-spec-catalog-declare-required
     created_at: 2026-12-17T16:05:28.536Z

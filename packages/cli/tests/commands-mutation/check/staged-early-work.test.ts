@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, mock, spyOn, test } from "bun:test";
+import { AsyncLocalStorage } from "node:async_hooks";
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { checkCommand } from "../../../src/commands/check.js";
@@ -66,15 +67,29 @@ async function stagedCheck(root: string) {
   }
 }
 
-/** Every scratch store the gate projects, as it is handed out. */
+/**
+ * Every scratch store the gate projects for its symbol rules, as it is handed
+ * out. The consistency check projects its own store through the same function
+ * and disposes it itself; it is left out.
+ */
 function recordProjectedStores() {
   const stores: string[] = [];
+  const inConsistency = new AsyncLocalStorage<true>();
+  const consistency = stagedConsistency.collectIntroducedConsistencyViolations;
+  spyOn(
+    stagedConsistency,
+    "collectIntroducedConsistencyViolations",
+  ).mockImplementation((...args) =>
+    inConsistency.run(true, () => consistency(...args)),
+  );
   const original = tempKb.projectedTempKb;
-  spyOn(tempKb, "projectedTempKb").mockImplementation(async (entities) => {
-    const ctx = await original(entities);
-    stores.push(ctx.tempDir);
-    return ctx;
-  });
+  spyOn(tempKb, "projectedTempKb").mockImplementation(
+    async (entities, cacheDir) => {
+      const ctx = await original(entities, cacheDir);
+      if (inConsistency.getStore() === undefined) stores.push(ctx.tempDir);
+      return ctx;
+    },
+  );
   return stores;
 }
 

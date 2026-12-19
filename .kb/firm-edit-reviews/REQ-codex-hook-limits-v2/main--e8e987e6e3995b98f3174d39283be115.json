@@ -4,11 +4,11 @@
   "sourceFile": "packages/codex/src/hook-runner.ts",
   "symbol": "main",
   "verdict": "keeps",
-  "note": "Only how a KB write is detected for the session flag changed (catalog effect instead of tool name); no new deny path and no .kb write.",
+  "note": "Only mutation-testing rationale comments changed; the hook still denies only the first edit of firm code and otherwise adds context.",
   "statementHash": "sha256:9d64d7349740dbef305f49e37ca6d5fe87f4496ad7cf660de241e87d76017b50",
-  "codeHash": "sha256:7336341898f42d7418f1b5a76c2d625159a24dee1d7205d5aab00e8d1d74d0cd",
+  "codeHash": "sha256:48ff29ff736c534f63084142a9004b04325a3eac815011cae21751d6d444333e",
   "startLine": 1,
-  "endLine": 1020,
-  "stripFrom": 1020,
-  "recordedAt": "2026-12-18T20:27:31.948Z"
+  "endLine": 1030,
+  "stripFrom": 1030,
+  "recordedAt": "2026-12-19T07:15:58.167Z"
 }

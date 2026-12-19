@@ -937,15 +937,12 @@ export async function syncCommand(
     // A pending source whose file drifted or is gone is not compiled and not
     // deleted either: what it last compiled stays in the store.
     // Discovery and the shard check both judge a receipt's file.
-    for (let index = sourceQuarantine.length - 1; index >= 0; index -= 1) {
-      const item = sourceQuarantine[index] as SourceQuarantine;
-      if (
-        sourceQuarantine.findIndex(({ source }) => source === item.source) !==
-        index
-      ) {
-        sourceQuarantine.splice(index, 1);
-      }
-    }
+    const firstOfEachSource = sourceQuarantine.filter(
+      (item, index) =>
+        sourceQuarantine.findIndex(({ source }) => source === item.source) ===
+        index,
+    );
+    sourceQuarantine.splice(0, sourceQuarantine.length, ...firstOfEachSource);
     const pendingQuarantinedKeys = new Set(
       sourceQuarantine.map(({ source }) => source),
     );
@@ -1395,7 +1392,7 @@ export async function syncCommand(
     // declares, by the entities it last compiled or declares now.
     const quarantinedIds = new Set<string>();
     for (const item of sourceQuarantine) {
-      const declared = new Set(syncCache.sourceEntityIds?.[item.source] ?? []);
+      const declared = new Set(syncCache.sourceEntityIds?.[item.source]);
       for (const result of extractedAll) {
         if (toCacheKey(workspaceRoot, result.entity.source) === item.source) {
           declared.add(result.entity.id);
