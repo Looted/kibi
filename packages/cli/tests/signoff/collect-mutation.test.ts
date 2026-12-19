@@ -655,6 +655,38 @@ describe("signoff decisions only the person makes", () => {
     expect(changes["REQ-new"]).toBe("new");
   });
 
+  test("a requirement retired as it moves is a retirement, not a lowered floor", async () => {
+    const { root, git } = repo();
+    write(root, "package.json", settings());
+    writeReq(root, "REQ-gone", "Gone.", { required_evidence: "tested" });
+    git("add", ".");
+    git("commit", "-qm", "base");
+    mkdirSync(path.join(root, ".kb/requirements/old"), { recursive: true });
+    git(
+      "mv",
+      ".kb/requirements/REQ-gone.md",
+      ".kb/requirements/old/REQ-gone.md",
+    );
+    write(
+      root,
+      ".kb/requirements/old/REQ-gone.md",
+      requirement("REQ-gone", "Gone.", {
+        status: "deprecated",
+        required_evidence: "asserted",
+      }),
+    );
+    git("add", ".");
+    expect(collectDecisions(root, "staged")).toStrictEqual([]);
+    const summary = await collectSignoffSummary(root, "staged", {
+      now,
+      loadAffected: async () => new Map(),
+    });
+    expect(summary.decisions).toStrictEqual([]);
+    expect(
+      summary.requirements.find((r) => r.id === "REQ-gone")?.change,
+    ).toBe("retired");
+  });
+
   test("the summary names who approved a decision and in what words, and which still wait", async () => {
     const { root, git } = repo();
     write(root, "package.json", settings());
