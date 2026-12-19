@@ -122,11 +122,11 @@ function staleStoreDiagnostics(
   if (!STORE_READ_OPERATIONS.has(operation)) return [];
   const meta = row?.meta;
   if (!record(meta) || meta.syncState !== "stale") return [];
+  // Number.isInteger is false for anything but a whole number.
+  const reported = meta.staleReasonCount as number;
   const count =
-    typeof meta.staleReasonCount === "number" &&
-    Number.isInteger(meta.staleReasonCount) &&
-    meta.staleReasonCount > 0
-      ? meta.staleReasonCount
+    Number.isInteger(reported) && reported > 0
+      ? reported
       : Array.isArray(meta.staleReasons)
         ? Math.max(1, meta.staleReasons.length)
         : 1;
@@ -135,9 +135,13 @@ function staleStoreDiagnostics(
         record(reason) && typeof reason.path === "string" ? [reason.path] : [],
       )
     : [];
+  // rationale: no reason list means no codes; the mutant's one-string list is
+  // no untracked or quarantine code, so the note reads the same either way.
+  // Stryker disable ArrayDeclaration
   const codes = Array.isArray(meta.staleReasons)
     ? meta.staleReasons.map((reason) => (record(reason) ? reason.code : null))
     : [];
+  // Stryker restore ArrayDeclaration
   return [
     {
       code: BRANCH_STORE_STALE,
