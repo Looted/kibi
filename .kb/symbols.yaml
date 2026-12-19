@@ -61775,3 +61775,29 @@ symbols:
         target: TEST-proof-entity-query-chunk-size
       - type: implements
         target: REQ-kibi-operation-page-sizes
+  - id: SYM-cli-discovery-load-entities-paged
+    title: loadEntitiesPaged
+    status: active
+    sourceFile: packages/cli/src/public/operations/discovery-entities.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-19T16:37:41.468Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-operation-interface-parity
+      - type: implements
+        target: REQ-kibi-operation-page-sizes
+  - id: SYM-cli-prolog-entity-query-result
+    title: PrologEntityQueryResult
+    status: active
+    sourceFile: packages/cli/src/public/operations/runtime-types.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-19T16:37:44.352Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-operation-interface-parity
+      - type: implements
+        target: REQ-kibi-operation-interface-parity
