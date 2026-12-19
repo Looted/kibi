@@ -1,6 +1,9 @@
-import { existsSync, readFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import path from "node:path";
-import { extractFromMarkdownString } from "../../extractors/markdown.js";
+import {
+  type ExtractedEntity,
+  extractFromMarkdownString,
+} from "../../extractors/markdown.js";
 import {
   type StrictWriteSet,
   buildStrictWriteSet,
@@ -585,45 +588,41 @@ function preserveExistingRequirementStep(
   ) {
     return [...plan];
   }
-  const reqDir = path.resolve(workspaceRoot, ".kb", "requirements");
-  const filePath = path.resolve(reqDir, `${requirementId}.md`);
-  if (!filePath.startsWith(`${reqDir}${path.sep}`)) return [...plan];
-  if (!existsSync(filePath)) return [...plan];
-  let existing: Record<string, unknown>;
+  // The id has no path separator or `..`, so the file is directly inside the
+  // requirements directory.
+  const filePath = path.resolve(
+    workspaceRoot,
+    ".kb",
+    "requirements",
+    `${requirementId}.md`,
+  );
+  // A missing or malformed document keeps the plan as it is.
+  let existing: ExtractedEntity;
   try {
-    const raw = readFileSync(filePath, "utf8");
     existing = extractFromMarkdownString(
-      raw,
-      `.kb/requirements/${requirementId}.md`,
-    ).entity as unknown as Record<string, unknown>;
+      readFileSync(filePath, "utf8"),
+      filePath,
+    ).entity;
   } catch {
     return [...plan];
   }
   return plan.map((step) => {
     if (step.type !== "req" || step.id !== requirementId) return step;
+    // The plan's own text_ref and tags describe where it came from; the
+    // document's stay when it has them.
     const {
       text_ref: _dropTextRef,
       tags: _dropTags,
-      ...baseProps
-    } = step.properties && typeof step.properties === "object"
-      ? (step.properties as Record<string, unknown>)
-      : {};
-    const rawProps: Record<string, unknown> = { ...baseProps };
-    if (typeof existing.title === "string" && existing.title.trim() !== "") {
-      rawProps.title = existing.title;
-    }
-    if (typeof existing.status === "string" && existing.status.trim() !== "") {
-      rawProps.status = existing.status;
-    }
-    if (
-      typeof existing.text_ref === "string" &&
-      existing.text_ref.trim() !== ""
-    ) {
+      ...rawProps
+    } = { ...(step.properties as Record<string, unknown>) };
+    // The document's title and status are always strings; a blank title does
+    // not replace the plan's.
+    if (existing.title.trim() !== "") rawProps.title = existing.title;
+    rawProps.status = existing.status;
+    if (existing.text_ref !== undefined && existing.text_ref.trim() !== "") {
       rawProps.text_ref = existing.text_ref;
     }
-    if (Array.isArray(existing.tags)) {
-      rawProps.tags = existing.tags;
-    }
+    if (existing.tags !== undefined) rawProps.tags = existing.tags;
     return { ...step, properties: rawProps };
   });
 }

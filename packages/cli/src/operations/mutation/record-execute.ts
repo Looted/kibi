@@ -231,7 +231,7 @@ export function authoredRequirementIds(workspaceRoot: string): Set<string> {
   const root = path.join(workspaceRoot, ".kb", "requirements");
   let files: string[];
   try {
-    files = readdirSync(root, { recursive: true });
+    files = readdirSync(root, { recursive: true }) as string[];
   } catch {
     return ids;
   }

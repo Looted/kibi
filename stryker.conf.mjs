@@ -1348,6 +1348,7 @@ export const CLI_MUTATION_MODULES = {
   ],
   "packages/cli/src/operations/modeling/model-requirement.ts": [
     "packages/cli/tests/operations-mutation/modeling/model-requirement.test.ts",
+    "packages/cli/tests/operations-mutation/modeling/model-requirement-preserve.test.ts",
     "packages/cli/tests/operations-coverage/modeling/model-requirement.test.ts",
     "packages/cli/tests/operations/model-requirement.coverage.test.ts",
   ],
