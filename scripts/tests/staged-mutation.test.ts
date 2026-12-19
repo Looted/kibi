@@ -219,6 +219,25 @@ describe("environment", () => {
     expect(timeoutSeconds({ KIBI_STAGED_MUTATION_TIMEOUT: "soon" })).toBe(900);
   });
 
+  test("drops the GIT_ variables a hook sets, so fixture repositories stay isolated", () => {
+    const env = strykerEnv(
+      {
+        PATH: "/bin",
+        HOME: "/home/x",
+        GIT_INDEX_FILE: "/repo/.git/index.lock",
+        GIT_DIR: "/repo/.git",
+        GIT_WORK_TREE: "/repo",
+        GIT_AUTHOR_NAME: "a",
+      },
+      { lane: "main", mutate: [], tests: [], modules: [] },
+      ".stryker-tmp-x",
+    );
+    expect(Object.keys(env).filter((name) => name.startsWith("GIT_"))).toEqual(
+      [],
+    );
+    expect(env).toMatchObject({ PATH: "/bin", HOME: "/home/x" });
+  });
+
   test("passes the scope to the config and drops the shard selection", () => {
     const env = strykerEnv(
       { PATH: "/bin", MUTATION_SHARD: "2", MCP_MUTATION_SHARD: "3" },
