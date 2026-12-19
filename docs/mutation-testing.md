@@ -44,7 +44,7 @@ Scope rules:
   committed them, so a file is in scope only when it differs from `HEAD` and
   from each merged commit, and its changed lines are the lines that differ
   from all of them (`git diff -U0 <parent> -- <file>` for each parent,
-  intersected): conflict resolutions and edits made while merging. The check
+  intersected, following a rename so each parent is compared with the file at its own path there): conflict resolutions and edits made while merging. The check
   prints one line naming how many files that leaves. A test file counts as
   changed under the same rule. A squash merge has no `MERGE_HEAD` and is
   checked as an ordinary commit.

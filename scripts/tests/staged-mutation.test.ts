@@ -25,6 +25,7 @@ import {
   mutateSpecs,
   parseDiffHunks,
   parseMergeHeads,
+  parseNameStatus,
   parseReport,
   realDeps,
   resolveScope,
@@ -494,6 +495,55 @@ describe("commitChange", () => {
     ]);
   });
 
+  test("reads name-status entries, keeping a rename's old path", () => {
+    expect(parseNameStatus("")).toEqual([]);
+    expect(
+      parseNameStatus(
+        "M\0a.ts\0R087\0old.ts\0new.ts\0C100\0src.ts\0copy.ts\0A\0b.ts\0",
+      ),
+    ).toEqual([
+      { path: "a.ts" },
+      { path: "new.ts", from: "old.ts" },
+      { path: "copy.ts" },
+      { path: "b.ts" },
+    ]);
+  });
+
+  test("on a merge, a file renamed on one side is compared with its old path there", () => {
+    const merged = "b".repeat(40);
+    for (const [renamedIn, editedIn] of [
+      [merged, "HEAD"],
+      ["HEAD", merged],
+    ] as const) {
+      const calls: string[] = [];
+      const change = commitChange(
+        (args) => {
+          calls.push(args.join(" "));
+          const base = args.includes("--")
+            ? args[args.indexOf("--") - 1]
+            : args[args.length - 1];
+          if (args.includes("--name-only")) return "moved.ts\0";
+          if (args.includes("--name-status"))
+            return base === renamedIn
+              ? "R100\0model.ts\0moved.ts\0"
+              : "M\0moved.ts\0";
+          const paths = args.slice(args.indexOf("--") + 1);
+          // The other side's lines differ from the side that did not write them.
+          if (base === editedIn) return "@@ -83,0 +84,3 @@\n";
+          // Against its old path the renamed side matches; against the new
+          // path alone the whole file would look added.
+          return paths.length === 2 ? "" : "@@ -0,0 +1,86 @@\n";
+        },
+        [merged],
+      );
+      expect(change.files).toEqual(["moved.ts"]);
+      expect(change.rangesOf("moved.ts")).toEqual([]);
+      expect(calls).toContain(
+        `diff -U0 --no-color --no-ext-diff -M ${renamedIn} -- model.ts moved.ts`,
+      );
+    }
+  });
+
   test("a merge with nothing staged does not diff against the merged commits", () => {
     const calls: string[] = [];
     const change = commitChange(
@@ -553,6 +603,8 @@ describe("stagedMutation", () => {
         if (args.includes("--cached")) {
           const base = args[args.length - 1] as string;
           const files = options.stagedAgainst?.[base] ?? options.staged ?? [];
+          if (args.includes("--name-status"))
+            return `${files.map((file) => `M\0${file}`).join("\0")}\0`;
           return `${files.join("\0")}\0`;
         }
         const base = args[args.indexOf("--") - 1] as string;
@@ -621,10 +673,10 @@ describe("stagedMutation", () => {
       JSON.parse(h.runs[0]?.env.KIBI_STAGED_MUTATION_MUTATE as string),
     ).toEqual(["packages/runtime/src/a.ts:9-10"]);
     expect(h.calls).toContain(
-      `diff --cached --name-only -z --diff-filter=ACMR ${merged}`,
+      `diff --cached --name-status -z -M --diff-filter=ACMR ${merged}`,
     );
     expect(h.calls).toContain(
-      `diff -U0 --no-color --no-ext-diff ${merged} -- packages/runtime/src/a.ts`,
+      `diff -U0 --no-color --no-ext-diff -M ${merged} -- packages/runtime/src/a.ts`,
     );
   });
 
@@ -661,7 +713,7 @@ describe("stagedMutation", () => {
     expect(await stagedMutation(h.deps)).toBe(0);
     expect(h.runs).toEqual([]);
     expect(
-      h.calls.filter((call) => call.startsWith("diff --cached")),
+      h.calls.filter((call) => call.startsWith("diff --cached --name-status")),
     ).toHaveLength(3);
   });
 

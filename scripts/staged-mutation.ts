@@ -411,37 +411,105 @@ export function commitChange(
   git: (args: string[]) => string,
   mergeHeads: string[],
 ): CommitChange {
-  const parents = ["HEAD", ...mergeHeads];
   const changedFiles = (base: string) =>
     git(["diff", "--cached", "--name-only", "-z", "--diff-filter=ACMR", base])
       .split("\0")
       .filter(Boolean);
+  const changedLines = (base: string, paths: string[], renames: boolean) =>
+    parseDiffHunks(
+      git([
+        "diff",
+        "-U0",
+        "--no-color",
+        "--no-ext-diff",
+        ...(renames ? ["-M"] : []),
+        base,
+        "--",
+        ...paths,
+      ]),
+    );
   let files = changedFiles("HEAD");
-  for (const head of mergeHeads) {
+  if (mergeHeads.length === 0) {
+    return {
+      files,
+      merge: false,
+      rangesOf: (file) => changedLines("HEAD", [file], false),
+    };
+  }
+  // On a merge a file may sit at another path in one parent (a side renamed
+  // it). Each parent is compared with the file at its own path there, so a
+  // rename does not turn the other side's lines into new ones.
+  const parents = ["HEAD", ...mergeHeads];
+  const previous = new Map<string, Map<string, string>>();
+  for (const parent of parents) {
     if (files.length === 0) break;
-    const differs = new Set(changedFiles(head));
+    const entries = parseNameStatus(
+      git([
+        "diff",
+        "--cached",
+        "--name-status",
+        "-z",
+        "-M",
+        "--diff-filter=ACMR",
+        parent,
+      ]),
+    );
+    previous.set(
+      parent,
+      new Map(
+        entries.flatMap((entry) =>
+          entry.from === undefined ? [] : [[entry.path, entry.from] as const],
+        ),
+      ),
+    );
+    const differs = new Set(entries.map((entry) => entry.path));
     files = files.filter((file) => differs.has(file));
   }
   return {
     files,
-    merge: mergeHeads.length > 0,
+    merge: true,
     rangesOf: (file) =>
       intersectRanges(
-        parents.map((parent) =>
-          parseDiffHunks(
-            git([
-              "diff",
-              "-U0",
-              "--no-color",
-              "--no-ext-diff",
-              parent,
-              "--",
-              file,
-            ]),
-          ),
-        ),
+        parents.map((parent) => {
+          const from = previous.get(parent)?.get(file);
+          return changedLines(
+            parent,
+            from === undefined ? [file] : [from, file],
+            true,
+          );
+        }),
       ),
   };
+}
+
+/** A staged path and, for a rename, its path in the commit compared. */
+export interface NameStatus {
+  path: string;
+  from?: string;
+}
+
+/**
+ * The entries of `git diff --name-status -z`: a status, then one path, or
+ * the old and the new path of a rename or copy. A copy leaves its source in
+ * place, so only a rename carries its old path.
+ */
+export function parseNameStatus(text: string): NameStatus[] {
+  const fields = text.split("\0");
+  const entries: NameStatus[] = [];
+  for (let at = 0; at < fields.length; ) {
+    const status = fields[at] ?? "";
+    if (status === "") break;
+    if (status.startsWith("R") || status.startsWith("C")) {
+      const from = fields[at + 1] as string;
+      const path = fields[at + 2] as string;
+      entries.push(status.startsWith("R") ? { path, from } : { path });
+      at += 3;
+    } else {
+      entries.push({ path: fields[at + 1] as string });
+      at += 2;
+    }
+  }
+  return entries;
 }
 
 /** The check: 0 when it passes or is skipped, 1 when it blocks the commit. */

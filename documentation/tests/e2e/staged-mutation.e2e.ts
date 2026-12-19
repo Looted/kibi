@@ -23,6 +23,10 @@
  *      check skips what the merged branch brought in unchanged (exit 0, no
  *      Stryker run), and a new untested line written while merging is the
  *      only line it mutates (exit 1).
+ *   7. A merge where one side moved a gated module and the other side added
+ *      lines to it at its old path: nothing differs from every parent once
+ *      the rename is followed, so exit 0 with no Stryker run, whichever side
+ *      did the move.
  *
  * Run via `bun run documentation/tests/e2e/staged-mutation.e2e.ts`. It takes
  * about half a minute and removes its clone when it finishes.
@@ -268,6 +272,45 @@ try {
     `a line written while merging (line ${mergeLine}) must be the only one mutated: exit ${result.code}\n${result.out}`,
   );
   git(clone, "merge", "--abort");
+
+  // 7. A rename on either side is followed to the file's path in each parent.
+  const MOVED_FROM = "packages/plugin-search-hints/src/model.ts";
+  const MOVED_TO = "packages/plugin-search-hints/src/model-moved.ts";
+  const addLines = (text: string) =>
+    `${text}export function e2eSideOnly(x: number): number {\n  return x > 1 ? 1 : 0;\n}\n`;
+  for (const moverIsTarget of [true, false]) {
+    git(clone, "checkout", "-q", "-B", "e2e-edit", base);
+    stage(MOVED_FROM, addLines);
+    commit("edit at the old path");
+    git(clone, "checkout", "-q", "-B", "e2e-move", base);
+    git(clone, "mv", MOVED_FROM, MOVED_TO);
+    commit("move");
+    const [target, merging] = moverIsTarget
+      ? ["e2e-move", "e2e-edit"]
+      : ["e2e-edit", "e2e-move"];
+    git(clone, "checkout", "-q", target);
+    git(
+      clone,
+      "-c",
+      "user.name=e2e",
+      "-c",
+      "user.email=e2e@example.invalid",
+      "merge",
+      "-q",
+      "--no-ff",
+      "--no-commit",
+      merging,
+    );
+    rmSync(join(clone, "reports/mutation/staged/mutation.json"), {
+      force: true,
+    });
+    result = run({ KIBI_STAGED_MUTATION_TIMEOUT: "60" });
+    assert(
+      result.code === 0 && /merge commit/.test(result.out) && !strykerRan(),
+      `merge across a rename (${moverIsTarget ? "target" : "merged side"} moved the file): exit ${result.code}\n${result.out}`,
+    );
+    git(clone, "merge", "--abort");
+  }
   console.log("staged-mutation e2e: ok");
 } finally {
   rmSync(clone, { recursive: true, force: true });
