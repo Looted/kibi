@@ -318,6 +318,9 @@ export function readRows(
   trace: HookTrace,
 ): string | undefined {
   const { reads, admits } = toolReads(input, input.cwd ?? workspaceRoot);
+  // rationale: hookReadRows answers undefined for no reads; the guard only
+  // spares loading the knowledge index for a call that reads nothing.
+  // Stryker disable next-line ConditionalExpression
   if (reads.length === 0) return undefined;
   const rows = hookReadRows(reads, {
     workspaceRoot,
@@ -609,7 +612,10 @@ export async function runHook(
       ? "session-start"
       : input.event === "UserPromptSubmit"
         ? "prompt"
-        : "other",
+        : // rationale: the gate answers every event but the session start and
+          // the first prompt alike, so any other label is the same as "other".
+          // Stryker disable next-line StringLiteral
+          "other",
     stateDir,
   );
   if (gate.refused) {
