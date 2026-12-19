@@ -4,8 +4,9 @@ status: open
 required_evidence: tested
 origin:
   kind: agent
-  ref: Narrows REQ-ci-differential-job-fail-pull-request, whose statement already names the changelog entries newer than the last release.
-  recorded_at: '2026-12-19T00:15:36.038Z'
+  ref: Maintainer decision, 2026-12-19, approving this statement as worded.
+  approved_by: maintainer
+  recorded_at: '2026-12-19T06:20:36.484Z'
 semantic_text: The CI differential job must read a scenario's declaration from the changelog sections of each package whose version is newer than that package's published version, and from no older section.
 rationale: The version step consumes the changesets and moves their text into each package's CHANGELOG.md, so the release pull request finds a marker only there. A section the published release already has describes an older decision and must not excuse a new difference.
 semantic_inventory_version: kibi.semantic-inventory.v1
@@ -32,4 +33,4 @@ The version step consumes the changesets and moves their text into each package'
 
 ## Source
 
-> REQ-ci-differential-job-fail-pull-request, approved by the maintainer on 2026-12-18.
+> Maintainer decision, 2026-12-19, approving this statement as worded.
