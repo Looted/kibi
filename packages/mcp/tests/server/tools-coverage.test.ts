@@ -896,6 +896,31 @@ describe.serial("server tools coverage", () => {
     });
   });
 
+  test("addTool keeps the code of a missing impact policy", async () => {
+    const { runtime } = createRuntime();
+    const { server, registered } = createCapturingServer();
+    addTool(
+      server,
+      "policy_tool",
+      "policy tool",
+      {},
+      mock(async (): Promise<unknown> => {
+        throw new KbRejection("IMPACT_POLICY_MISSING", "commit the policy");
+      }),
+      runtime,
+    );
+    const result = (await invokeTool(
+      getRegisteredTool(registered, "policy_tool"),
+      {},
+    )) as unknown as {
+      structuredContent: { error: { code: string; retryable: boolean } };
+    };
+    expect(result.structuredContent.error).toMatchObject({
+      code: "IMPACT_POLICY_MISSING",
+      retryable: false,
+    });
+  });
+
   test("addTool offers the corrected call a refusal carries as the next action", async () => {
     const { runtime } = createRuntime();
     const { server, registered } = createCapturingServer();

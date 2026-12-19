@@ -252,3 +252,33 @@ test("proof packed mode requires a runnable test and waits for TAP output", asyn
     /no passing runnable tests/,
   );
 });
+
+test("a linked-test run passes the anchored title and the preload to Node", async () => {
+  let received;
+  await runPackedE2E({
+    compiledDirectory: "/tmp/compiled",
+    testFiles: ["/tmp/linked.test.js"],
+    proofMode: false,
+    env: {
+      KIBI_PACKED_TEST_NAME_PATTERN: "(?:^| )one$",
+      KIBI_PACKED_IMPORT: "/tmp/preload.mjs",
+    },
+    signalTarget: fakeSignalTarget(),
+    importHelpers: async () => ({
+      prepareSharedPackedEnvironment: async () => ({
+        prefix: "/tmp/prefix",
+        tarballsRoot: "/tmp/tarballs",
+      }),
+      cleanupSharedPackedInstallation: () => undefined,
+    }),
+    spawnProcess: (_command, argv) => {
+      received = argv;
+      const child = new EventEmitter();
+      queueMicrotask(() => child.emit("exit", 0, null));
+      return child;
+    },
+    nodeExecutable: "fake-node",
+  });
+  assert.deepEqual(received.slice(0, 2), ["--import", "/tmp/preload.mjs"]);
+  assert.ok(received.includes("--test-name-pattern=(?:^| )one$"));
+});

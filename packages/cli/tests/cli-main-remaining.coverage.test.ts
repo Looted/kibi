@@ -32,6 +32,37 @@ describe("cli main leftover entry and drain branches", () => {
     await expect(cli.main()).rejects.toThrow(/exit:0/);
   });
 
+  test("main records the cli route and its command when KIBI_ROUTE_TRACE is set", async () => {
+    const { mkdtempSync, rmSync } = await import("node:fs");
+    const { tmpdir } = await import("node:os");
+    const { readRouteTrace } = await import("@getkibi/agent-core/route-trace");
+    const directory = mkdtempSync(resolve(tmpdir(), "kibi-cli-trace-"));
+    const cli = await import("../src/cli.js");
+    const parse = spyOn(cli, "buildProgram").mockReturnValue({
+      hook: () => undefined,
+      parseAsync: async () => undefined,
+    } as never);
+    restores.push(() => parse.mockRestore());
+    const exit = spyOn(process, "exit").mockImplementation(((code?: number) => {
+      throw new Error(`exit:${code ?? 0}`);
+    }) as typeof process.exit);
+    restores.push(() => exit.mockRestore());
+    const argv = process.argv;
+    process.argv = ["node", "kibi", "status"];
+    process.env.KIBI_ROUTE_TRACE = directory;
+    try {
+      await expect(cli.main()).rejects.toThrow(/exit:0/);
+    } finally {
+      process.argv = argv;
+      Reflect.deleteProperty(process.env, "KIBI_ROUTE_TRACE");
+    }
+    const routes = readRouteTrace(directory).map(
+      ({ route, name }) => `${route}:${name}`,
+    );
+    rmSync(directory, { recursive: true, force: true });
+    expect(routes).toEqual(["cli:status"]);
+  });
+
   test("main prints a non-Error throw and exits 1", async () => {
     const cli = await import("../src/cli.js");
     const parse = spyOn(cli, "buildProgram").mockReturnValue({

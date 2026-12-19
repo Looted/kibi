@@ -247,6 +247,7 @@ describe("publish.yml CI workflow contract", () => {
       for (const file of [
         "kibi-release.ts",
         "check-release-bumps.ts",
+        "changeset-claims.ts",
         "package-catalog.ts",
       ]) {
         cpSync(

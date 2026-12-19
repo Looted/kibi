@@ -335,3 +335,24 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-60f7b552c6d4
+  - type: executable_for
+    from: SYM-test-route-trace-entrypoints
+    to: TEST-route-trace-entrypoints
+    created_at: 2026-12-19T03:07:11.583Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-ad00e717cd08
+  - type: implements
+    from: SYM-route-trace-node-hooks-resolve
+    to: REQ-changeset-claims-run-linked-tests
+    created_at: 2026-12-19T13:07:41.953Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-9f115ae3ef3a
+  - type: covered_by
+    from: SYM-route-trace-node-hooks-resolve
+    to: TEST-changeset-claims-ledger
+    created_at: 2026-12-19T13:07:41.980Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-eb16f4464cde

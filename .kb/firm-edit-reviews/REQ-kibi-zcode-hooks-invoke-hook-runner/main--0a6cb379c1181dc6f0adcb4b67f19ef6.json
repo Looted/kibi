@@ -4,11 +4,11 @@
   "sourceFile": "packages/zcode/src/hook-runner.ts",
   "symbol": "main",
   "verdict": "keeps",
-  "note": "Only mutation-testing rationale comments changed; the tracked hook runner is invoked as before.",
+  "note": "main only records the hook route in the opt-in KIBI_ROUTE_TRACE directory before running the hook; the hooks still invoke the repository-tracked runner, rebuilt with this change.",
   "statementHash": "sha256:31f1666c85438febbff1b19c790d778d29c56bac8b5c71b81ae80714a9b93913",
-  "codeHash": "sha256:c1da067c80e51f29d60ee9b5371d79b9a8350d0bd7618722fd61999d98b29bd5",
+  "codeHash": "sha256:bf2bb00cb42f3a6b08ba442708acad828f29ba4d6d0f10a4951113c859bc3b21",
   "startLine": 1,
-  "endLine": 952,
-  "stripFrom": 952,
-  "recordedAt": "2026-12-19T07:15:58.167Z"
+  "endLine": 954,
+  "stripFrom": 954,
+  "recordedAt": "2026-12-19T14:57:57.002Z"
 }

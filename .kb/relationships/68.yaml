@@ -524,6 +524,20 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-eb3a1d9d2448
+  - type: implements
+    from: SYM-route-trace-record-route
+    to: REQ-route-trace-entrypoints
+    created_at: 2026-12-19T03:10:50.298Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-9b3707e61278
+  - type: covered_by
+    from: SYM-route-trace-record-route
+    to: TEST-route-trace-entrypoints
+    created_at: 2026-12-19T03:10:50.312Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-4a1a6f49adb8
   - type: requires_property
     from: REQ-differential-runner-run-each-hunt-corpus
     to: FACT-differential-runner-isolation-property

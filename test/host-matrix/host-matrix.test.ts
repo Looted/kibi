@@ -233,6 +233,64 @@ describe("the capability table", () => {
   });
 });
 
+/** The post-tool matcher of Vibe's guard, read from its shipped hooks.toml. */
+function vibeMatcher(): RegExp {
+  const toml = readFileSync(
+    path.join(repoRoot, "packages/vibe/ai.mistral.vibe/hooks.toml"),
+    "utf8",
+  );
+  const section = toml
+    .split("[[hooks]]")
+    .find((block) => block.includes('name = "kibi-file-context"'));
+  const pattern = /^match = "re:(.*)"$/m.exec(section ?? "")?.[1] as string;
+  // The TOML string escapes backslashes; a matcher must hold on a full match.
+  return new RegExp(`^(?:${pattern.replace(/\\\\/g, "\\")})$`);
+}
+
+describe("every host counts each KB write route", () => {
+  test("every host in HOST_CAPABILITIES counts every KB-writing operation of the catalog through its hook runner, or selects it with its matcher", async () => {
+    expect(KB_WRITING_OPERATIONS.length).toBeGreaterThan(
+      REQUIREMENT_WRITING_OPERATIONS.length,
+    );
+    for (const host of Object.keys(HOST_CAPABILITIES) as HostName[]) {
+      if (!(drives(host, "kbWrite") && drives(host, "stop"))) {
+        // A host without a stop hook: its matcher must select the operation.
+        expect(OPENERS[host]).toBeUndefined();
+        for (const operation of KB_WRITING_OPERATIONS) {
+          expect(
+            vibeMatcher().test(`mcp_kibi.${operation}`),
+            `${host} does not select ${operation}`,
+          ).toBe(true);
+        }
+        continue;
+      }
+      for (const operation of KB_WRITING_OPERATIONS) {
+        const route = ROUTES[operation];
+        const { session, stop } = await turnWith(host, async (open) => {
+          await open.mcp(operation, route?.payload ?? { id: "REQ-matrix" });
+        });
+        session.close();
+        // A requirement write is a record; any other KB write is not one.
+        if (REQUIREMENT_WRITING_OPERATIONS.includes(operation)) {
+          expect(stop, `${host} ${operation}`).not.toContain(CAPTURE);
+        } else {
+          expect(stop, `${host} ${operation}`).toContain(CAPTURE);
+        }
+        // The shell form of a requirement write counts the same way.
+        if (route !== undefined) {
+          const viaShell = await turnWith(host, async (open) => {
+            await open.shell(route.cli);
+          });
+          viaShell.session.close();
+          expect(viaShell.stop, `${host} ${operation} (CLI)`).not.toContain(
+            CAPTURE,
+          );
+        }
+      }
+    }
+  }, 900000);
+});
+
 describe("the same events give the same outcomes on every host", () => {
   for (const host of HOSTS.filter((candidate) => OPENERS[candidate])) {
     describe(host, () => {
@@ -342,16 +400,7 @@ describe("the same events give the same outcomes on every host", () => {
 });
 
 describe("vibe", () => {
-  const toml = readFileSync(
-    path.join(repoRoot, "packages/vibe/ai.mistral.vibe/hooks.toml"),
-    "utf8",
-  );
-  const section = toml
-    .split("[[hooks]]")
-    .find((block) => block.includes('name = "kibi-file-context"'));
-  const pattern = /^match = "re:(.*)"$/m.exec(section ?? "")?.[1] as string;
-  // The TOML string escapes backslashes; a matcher must hold on a full match.
-  const matcher = new RegExp(`^(?:${pattern.replace(/\\\\/g, "\\")})$`);
+  const matcher = vibeMatcher();
 
   test("the post-tool matcher selects every KB-writing operation under each server prefix", () => {
     for (const operation of KB_WRITING_OPERATIONS) {
