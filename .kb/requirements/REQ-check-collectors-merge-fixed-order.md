@@ -8,7 +8,8 @@ tags:
   - performance
 origin:
   kind: agent
-  ref: 'Measured on Kibi''s own repository: a warm full kibi check spent about 7 s in engine queries and about 7 s in TypeScript work that ran one collector after another, so the engine sat idle while TypeScript ran and TypeScript while the engine answered.'
+  ref: 'Measured on Kibi''s own repository: a warm full kibi check spent about 7 s in engine queries and about 7 s in TypeScript work that ran one collector after another, so the engine sat idle while TypeScript ran and TypeScript while the engine answered. Maintainer decision, 2026-12-19, approving the rule as worded: "Approve as worded".'
+  approved_by: maintainer
   recorded_at: '2026-12-19T18:25:43.645Z'
 semantic_text: kibi check and kb_check must run their independent collectors at the same time and must list the findings in the fixed order of the rules and report the failure of the first collector in that order, whichever collector finishes first.
 semantic_inventory_version: kibi.semantic-inventory.v1
@@ -36,3 +37,7 @@ The engine answers one query at a time, so a check that runs its collectors one 
 ## Context
 
 executeCheck starts the collectors (long engine queries first), keeps each result at its place in the rule order when it merges them, waits for all of them before it fails, and reports the failure of the first in that order. The analysis cache users still run one after the other.
+
+## Source
+
+> Measured on Kibi's own repository: a warm full kibi check spent about 7 s in engine queries and about 7 s in TypeScript work that ran one collector after another, so the engine sat idle while TypeScript ran and TypeScript while the engine answered. Maintainer decision, 2026-12-19, approving the rule as worded: "Approve as worded".
