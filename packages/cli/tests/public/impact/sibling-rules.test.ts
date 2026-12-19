@@ -244,6 +244,7 @@ describe("newImplementsLinks", () => {
   ];
   const base = [
     symbol("SYM-old", "src/old.ts", "old", ["REQ-a"]),
+    symbol("SYM-gone", "src/gone.ts", "gone", ["REQ-a"], [], "retired"),
     symbol("SYM-none", "src/none.ts", "none", []),
   ];
 
@@ -261,6 +262,40 @@ describe("newImplementsLinks", () => {
         (link) => `${link.symbolId}>${link.requirementId}`,
       ),
     ).toEqual(["SYM-old>REQ-b", "SYM-new>REQ-a"]);
+  });
+
+  test("a retired symbol the change revives, or adds already retired, has new links", () => {
+    const retiredBase = [
+      symbol("SYM-sleep", "src/sleep.ts", "sleep", ["REQ-a"], [], "deprecated"),
+      symbol("SYM-stay", "src/stay.ts", "stay", ["REQ-a"], [], "archived"),
+    ];
+    const live = (id: string, file: string, title: string) =>
+      symbol(id, file, title, ["REQ-a"]);
+    // Revived with the code alone, or with the file edited: the links are new.
+    for (const changed of [new Set<string>(), new Set(["src/sleep.ts"])])
+      expect(
+        newImplementsLinks(
+          retiredBase,
+          [live("SYM-sleep", "src/sleep.ts", "sleep")],
+          changed,
+        ).map((link) => link.symbolId),
+      ).toEqual(["SYM-sleep"]);
+    // Still retired, it is the same code as before.
+    expect(
+      newImplementsLinks(
+        retiredBase,
+        [symbol("SYM-stay", "src/stay.ts", "stay", ["REQ-a"], [], "archived")],
+        new Set(["src/stay.ts"]),
+      ),
+    ).toEqual([]);
+    // Added already retired, it is judged like any new code.
+    expect(
+      newImplementsLinks(
+        [],
+        [symbol("SYM-born", "src/born.ts", "born", ["REQ-a"], [], "removed")],
+        new Set(),
+      ).map((link) => link.symbolId),
+    ).toEqual(["SYM-born"]);
   });
 
   test("falls back to the record's source for a symbol with no source file", () => {

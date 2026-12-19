@@ -60,7 +60,11 @@ const BULK_SOURCE = `export function bulkWrite(records: string[]): number {
 }
 `;
 
-function manifest(withBulk: boolean, bulkFile = "src/bulk.ts"): string {
+function manifest(
+  withBulk: boolean,
+  bulkFile = "src/bulk.ts",
+  bulkStatus?: string,
+): string {
   const entries = [
     ["SYM-write-one", "writeOne", "src/routes.ts", "REQ-write-evidence"],
     [
@@ -79,6 +83,9 @@ function manifest(withBulk: boolean, bulkFile = "src/bulk.ts"): string {
       `  - id: ${id}`,
       `    title: ${title}`,
       `    sourceFile: ${file}`,
+      ...(id === "SYM-bulk-write" && bulkStatus !== undefined
+        ? [`    status: ${bulkStatus}`]
+        : []),
       "    relationships:",
       "      - type: implements",
       `        target: ${req}`,
@@ -235,6 +242,78 @@ describe("sibling rules of new code through the real CLI", () => {
       ),
     ).toEqual(["code-changed", "code-changed"]);
   }, 180_000);
+
+  test("code added under a retired status is judged, and so is code a later commit revives", () => {
+    const workspace = baseWorkspace();
+    workspace.git("checkout", "-qb", "topic");
+    addBulkRoute(workspace);
+    workspace.write(
+      ".kb/symbols.yaml",
+      manifest(true, "src/bulk.ts", "deprecated"),
+    );
+    workspace.git("add", "-A");
+    // A retired status does not hide new code from the gate.
+    expect(siblingFindings(workspace)).toHaveLength(1);
+    workspace.git("commit", "-q", "-m", "retired bulk route");
+
+    // Dropping the status makes the links new again.
+    workspace.write(".kb/symbols.yaml", manifest(true));
+    workspace.git("add", "-A");
+    const [revived, ...more] = siblingFindings(workspace);
+    expect(more).toEqual([]);
+    expect(revived).toMatchObject({
+      id: "sibling_rule_unreviewed",
+      entityId: "SYM-bulk-write",
+    });
+    workspace.git("commit", "-q", "-m", "revived bulk route");
+
+    // The range judges the same two commits, and the second alone.
+    for (const base of ["main", "HEAD~1"]) {
+      const ranged = workspace.kibi([
+        "check",
+        "--changed",
+        "--base",
+        base,
+        "--json",
+      ]);
+      expect(ranged.status).toBe(1);
+      expect(ranged.stdout).toContain("sibling_rule_unreviewed");
+    }
+  }, 240_000);
+
+  test("one commit that revives a retired symbol and rewrites its body is judged", () => {
+    const workspace = baseWorkspace();
+    addBulkRoute(workspace);
+    workspace.write(
+      ".kb/symbols.yaml",
+      manifest(true, "src/bulk.ts", "archived"),
+    );
+    workspace.git("add", "-A");
+    workspace.git("commit", "-q", "-m", "archived bulk route");
+
+    workspace.write(".kb/symbols.yaml", manifest(true));
+    workspace.write(
+      "src/bulk.ts",
+      BULK_SOURCE.replace("records.length", "records.filter(Boolean).length"),
+    );
+    workspace.git("add", "-A");
+    const [finding, ...more] = siblingFindings(workspace);
+    expect(more).toEqual([]);
+    expect(finding).toMatchObject({
+      id: "sibling_rule_unreviewed",
+      blocking: true,
+      entityId: "SYM-bulk-write",
+    });
+    const recorded = verdicts(workspace, [
+      holds(),
+      notApplicable(
+        "The bulk route writes only draft records, never a firm record.",
+      ),
+    ]);
+    expect(recorded.status).toBe("success");
+    workspace.git("add", ".kb/sibling-reviews");
+    expect(siblingFindings(workspace)).toEqual([]);
+  }, 240_000);
 
   test("a requirement that is not a sibling of the symbol is refused", () => {
     const workspace = baseWorkspace();

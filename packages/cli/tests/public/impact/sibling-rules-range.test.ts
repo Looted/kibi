@@ -131,6 +131,38 @@ describe("sibling rules of a range of commits", () => {
     );
   });
 
+  test("a range that revives a retired symbol judges its links, and one that leaves it retired does not", async () => {
+    const repo = repository();
+    const symbols = (status: string) =>
+      `symbols:\n  - id: SYM-one\n    title: one\n    sourceFile: src/one.ts\n    relationships:\n      - type: implements\n        target: REQ-evidence\n  - id: SYM-bulk\n    title: bulk\n    sourceFile: src/bulk.ts\n${status}    relationships:\n      - type: implements\n        target: REQ-new\n`;
+    // The commit after the repository's own gives the symbol a retired status.
+    repo.write(".kb/symbols.yaml", symbols("    status: deprecated\n"));
+    repo.git("add", ".");
+    repo.git("commit", "-qm", "retire the bulk route");
+    const retired = repo.head();
+    const snapshot = (base: string) =>
+      captureDiffSnapshot(repo.root, base, repo.head());
+    // A symbol that only changes to retired adds no link.
+    expect(await rangeSiblingRuleDiagnostics(snapshot(repo.base))).toHaveLength(
+      1,
+    );
+    // Dropping the status in a later commit revives it: its links are new.
+    repo.write(".kb/symbols.yaml", symbols(""));
+    repo.git("add", ".");
+    repo.git("commit", "-qm", "revive the bulk route");
+    const [revived, ...more] = await rangeSiblingRuleDiagnostics(
+      snapshot(retired),
+    );
+    expect(more).toEqual([]);
+    expect(revived).toMatchObject({
+      id: "sibling_rule_unreviewed",
+      entityId: "SYM-bulk",
+    });
+    await expect(assertRangeSiblingRules(snapshot(retired))).rejects.toThrow(
+      /sibling_rule_unreviewed/,
+    );
+  });
+
   test("a range that adds no link has nothing to judge", async () => {
     const repo = repository();
     expect(

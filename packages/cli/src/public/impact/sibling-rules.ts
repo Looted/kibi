@@ -180,17 +180,26 @@ export function newImplementsLinks(
   head: readonly ExtractionResult[],
   changedPaths: ReadonlySet<string>,
 ): NewSymbolLink[] {
+  const retired = (result: ExtractionResult) =>
+    isRetiredStatus(result.entity.status as string | undefined);
+  const liveInHead = new Set(
+    head
+      .filter((result) => result.entity.type === "symbol" && !retired(result))
+      .map((result) => result.entity.id),
+  );
+  // A retired symbol's links are not known code: when the change revives it
+  // (drops the status), its links are new, as they are for a new symbol.
   const before = new Map(
     base
-      .filter((result) => result.entity.type === "symbol")
+      .filter(
+        (result) =>
+          result.entity.type === "symbol" &&
+          !(retired(result) && liveInHead.has(result.entity.id)),
+      )
       .map((result) => [result.entity.id, new Set(implementedBy(result))]),
   );
   return head.flatMap((result) => {
-    if (
-      result.entity.type !== "symbol" ||
-      isRetiredStatus(result.entity.status as string | undefined)
-    )
-      return [];
+    if (result.entity.type !== "symbol") return [];
     const known = before.get(result.entity.id);
     const sourceFile = sourceFileOf(result);
     if (known !== undefined && !changedPaths.has(sourceFile)) return [];
@@ -561,7 +570,12 @@ export async function createSiblingRuleDiagnostics(
       });
   }
   if (entries.size === 0) return [];
-  const symbols = new Map(live.map((result) => [result.entity.id, result]));
+  // A retired symbol the change adds or revives is judged like any new code.
+  const symbols = new Map(
+    head
+      .filter((result) => result.entity.type === "symbol")
+      .map((result) => [result.entity.id, result]),
+  );
   const tests = new Set(
     head
       .filter((result) => result.entity.type === "test")

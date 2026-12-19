@@ -4,11 +4,11 @@
   "sourceFile": "packages/cli/src/public/impact/sibling-rules.ts",
   "symbol": "createSiblingRuleDiagnostics",
   "verdict": "keeps",
-  "note": "The gate still lists every sibling and refuses until each has a current verdict; it now also finds a moved symbol's deleted verdicts in the base tree and judges a merge's verdicts against the merged statements.",
+  "note": "Judges a retired symbol that is added or revived like any new code, so each sibling still needs a held-with-test or not-applicable verdict.",
   "statementHash": "sha256:51fb5a8df8280c6423bbf6a1978a2e300ac7913446f50e5198c62226df8f3c0b",
-  "codeHash": "sha256:55e7b7d2986ec58951d5c098946b24348b45d9e20c9bb7bf9f51708020326423",
-  "startLine": 452,
-  "endLine": 696,
-  "codeLines": 236,
-  "recordedAt": "2026-12-19T07:30:42.714Z"
+  "codeHash": "sha256:444248e3e5252f35ebebcd5af54885c29602fdf6ea701357092f0a1986a7deae",
+  "startLine": 461,
+  "endLine": 710,
+  "codeLines": 240,
+  "recordedAt": "2026-12-19T16:18:23.441Z"
 }
