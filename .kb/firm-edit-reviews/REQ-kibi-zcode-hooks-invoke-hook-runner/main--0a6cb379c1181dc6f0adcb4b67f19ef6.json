@@ -4,11 +4,11 @@
   "sourceFile": "packages/zcode/src/hook-runner.ts",
   "symbol": "main",
   "verdict": "keeps",
-  "note": "Only how a KB write is detected for the session flag changed; the hooks still invoke the repository-tracked runner unchanged.",
+  "note": "Only mutation-testing comments were added to the runner; the hooks still invoke the repository-tracked hook runner unchanged.",
   "statementHash": "sha256:31f1666c85438febbff1b19c790d778d29c56bac8b5c71b81ae80714a9b93913",
-  "codeHash": "sha256:a22e8b3094b0ed28e5a66448427357dcd3c8a2366316ffc64b850efcdd15e849",
+  "codeHash": "sha256:4d851184e1b9876e23ce9d29961ab714069bd292306ecddc34c64a96d688cb3b",
   "startLine": 1,
-  "endLine": 945,
-  "stripFrom": 945,
-  "recordedAt": "2026-12-18T20:29:24.908Z"
+  "endLine": 951,
+  "stripFrom": 951,
+  "recordedAt": "2026-12-19T01:00:15.093Z"
 }

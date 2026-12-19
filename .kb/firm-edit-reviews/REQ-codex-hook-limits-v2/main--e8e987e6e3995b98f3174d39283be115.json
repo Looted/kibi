@@ -4,11 +4,11 @@
   "sourceFile": "packages/codex/src/hook-runner.ts",
   "symbol": "main",
   "verdict": "keeps",
-  "note": "Only how a KB write is detected for the session flag changed (catalog effect instead of tool name); no new deny path and no .kb write.",
+  "note": "The pre-tool hook still denies only the first edit of firm code with the rule named in its reason; the change folds the context and hold into one value (same results) and adds comments.",
   "statementHash": "sha256:9d64d7349740dbef305f49e37ca6d5fe87f4496ad7cf660de241e87d76017b50",
-  "codeHash": "sha256:7336341898f42d7418f1b5a76c2d625159a24dee1d7205d5aab00e8d1d74d0cd",
+  "codeHash": "sha256:d2ba26c8ea32b1fc80310d27e2422bedfd31c359aa45235c124ea38d36d610dd",
   "startLine": 1,
-  "endLine": 1020,
-  "stripFrom": 1020,
-  "recordedAt": "2026-12-18T20:27:31.948Z"
+  "endLine": 1028,
+  "stripFrom": 1028,
+  "recordedAt": "2026-12-19T01:00:15.093Z"
 }
