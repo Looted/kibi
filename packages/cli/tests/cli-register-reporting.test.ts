@@ -82,6 +82,14 @@ describe("registerReportingCommands", () => {
     ]);
   });
 
+  test("signoff --approve records the approvals and shows no view", async () => {
+    const signoffSpy = stub(signoff, "signoffCommand");
+    const approveSpy = stub(signoff, "approveDecisionsCommand", []);
+    await run("signoff", "--approve", "-");
+    expect(plainCalls(approveSpy)).toStrictEqual([["-"]]);
+    expect(signoffSpy.mock.calls.length).toBe(0);
+  });
+
   test("find-gaps, coverage and graph take the human path or the JSON route", async () => {
     const gapsSpy = stub(gaps, "gapsCommand");
     const coverageSpy = stub(coverage, "coverageCommand");

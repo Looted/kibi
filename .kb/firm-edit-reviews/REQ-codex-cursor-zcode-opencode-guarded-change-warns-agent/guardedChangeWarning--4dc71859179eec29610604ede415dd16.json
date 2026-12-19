@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "requirementId": "REQ-codex-cursor-zcode-opencode-guarded-change-warns-agent",
+  "sourceFile": "packages/opencode/src/decision-hooks.ts",
+  "symbol": "guardedChangeWarning",
+  "verdict": "keeps",
+  "note": "The warning still reaches the agent once per session and change without stopping the call; develop only changed the session key helper and an undefined-tool early return.",
+  "statementHash": "sha256:4f43fb7fbb98cd17a2412547ca747406a7b8014723472413fc10aa5e66d78a6a",
+  "codeHash": "sha256:79f7d21b2d254eb989d02cc3b6af4719ded6d6ae13d93ebff7d25b331cd5f944",
+  "startLine": 128,
+  "endLine": 173,
+  "recordedAt": "2026-12-19T16:48:57.353Z"
+}

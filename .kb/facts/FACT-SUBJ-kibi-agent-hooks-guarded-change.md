@@ -11,4 +11,4 @@ origin:
 id: FACT-SUBJ-kibi-agent-hooks-guarded-change
 type: fact
 ---
-What each host's Kibi hook does with an edit that changes the project's Kibi level, or an edit or Kibi write that lowers a requirement's required_evidence: Claude Code and Antigravity show the person a permission prompt, Codex, Cursor and ZCode tell the agent to ask first, OpenCode stops the change once, and Vibe tells the agent after the change. It is not the level itself (kibi.level) nor how kibi check enforces a floor (kibi.evidence_floor).
+What each host's Kibi hook does with an edit that changes the project's Kibi level, or an edit or Kibi write that lowers a requirement's required_evidence: every host only warns the agent that the change is the person's decision and that kibi check --staged blocks the commit until they approve it at signoff. No host asks the person, denies the call or stops it. It is not the level itself (kibi.level), how kibi check enforces a floor (kibi.evidence_floor), nor the approval record and commit gate (kibi.decision_approval).

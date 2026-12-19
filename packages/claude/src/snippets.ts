@@ -10,8 +10,7 @@
 export {
   captureReminder,
   claimSignoffReminder,
-  firmEditConfirmation,
-  firmEditContext,
+  firmEditNotice,
   isRequirementUpsert,
   markDecisionFlag,
   ruleCaptureTemplate,

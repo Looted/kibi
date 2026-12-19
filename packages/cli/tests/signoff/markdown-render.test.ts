@@ -347,9 +347,9 @@ describe("decisions only the person makes", () => {
       "",
       "### Decisions only you make",
       "",
-      "- **The change moves the Kibi level from remember to test (level in .kb/setup.json). At test, Kibi asks for the scenarios and linked tests that show each requirement holds, and blocks commits that leave them out. Keep it only if you chose this level.**",
+      "- **The change moves the Kibi level from remember to test (level in .kb/setup.json). At test, Kibi asks for the scenarios and linked tests that show each requirement holds, and blocks commits that leave them out. Keep it only if you chose this level. Waiting for your answer: kibi check --staged blocks the commit until you approve it.**",
       "",
-      "- **The change lowers the evidence REQ-a (A) must reach from proved to tested, so kibi check stops asking for the evidence it asked for before. Keep it only if you agree the requirement needs less evidence.**",
+      "- **The change lowers the evidence REQ-a (A) must reach from proved to tested, so kibi check stops asking for the evidence it asked for before. Keep it only if you agree the requirement needs less evidence. Waiting for your answer: kibi check --staged blocks the commit until you approve it.**",
     ]);
   });
 });
