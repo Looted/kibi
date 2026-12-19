@@ -9,6 +9,7 @@ import {
   type SearchAnswerUngoverned,
   adrExcerpt,
   answerNote,
+  assumptionList,
   brief,
   buildSearchAnswer,
   byteSize,
@@ -30,12 +31,16 @@ import {
   projectVerdict,
   queryCall,
   rationaleOf,
+  reasonCutNote,
   records,
+  requirementReason,
+  requirementStatementCut,
   scenarioTests,
   statementOpensWithTitle,
   strings,
   text,
   unique,
+  withClosingSentence,
 } from "../src/search-answer.js";
 
 const EDGE_RELS =
@@ -1894,6 +1899,7 @@ describe("reaching requirements through matches", () => {
       { id: "SX", title: "SX title", type: "scenario", rank: 2 },
     ]);
     expect(answer.truncated).toBe(false);
+    expect(answer.droppedEvidence).toBe(0);
     const fact = await buildSearchAnswer(fakeKb({}, []), [
       hit({ id: "", type: "fact", title: "nameless" }),
     ]);
@@ -3059,5 +3065,324 @@ describe("compact answer titles", () => {
       statement: "Whole.",
       why: { recorded: false },
     });
+  });
+});
+
+describe("sentence helpers", () => {
+  test("withClosingSentence needs two sentences and keeps the opening ones that fit", () => {
+    expect(withClosingSentence(["Only."], 100)).toBeUndefined();
+    expect(withClosingSentence(["One.", "Two."], 100)).toBe("One. … Two.");
+    expect(withClosingSentence(["A.", "B.", "C."], 100)).toBe("A. B. … C.");
+    expect(withClosingSentence(["A.", "B.", "C."], 8)).toBe("A. … C.");
+    expect(withClosingSentence(["A.", "B."], 3)).toBeUndefined();
+  });
+
+  test("reasonCutNote counts the sentences a cut reason left out", () => {
+    const prose = ["A one. B two. C three. D four."];
+    expect(reasonCutNote("R", prose, "A one. B two. C three. D four.")).toBe(
+      undefined,
+    );
+    expect(reasonCutNote("R", prose, "A one. … D four.")).toContain(
+      "2 more sentences;",
+    );
+    expect(reasonCutNote("R", prose, "A one. B two. C three…")).toContain(
+      "1 more sentence;",
+    );
+    expect(reasonCutNote("R", prose, "A one. B two. C three. …")).toContain(
+      "1 more sentence;",
+    );
+    expect(reasonCutNote("R", prose, "A one. B two. … ")).toContain(
+      "2 more sentences;",
+    );
+  });
+
+  test("assumptionList keeps the trimmed non-blank strings of an array", () => {
+    expect(assumptionList([" a ", "", "   ", 5, null, "b"])).toEqual([
+      "a",
+      "b",
+    ]);
+    expect(assumptionList("a")).toEqual([]);
+  });
+});
+
+describe("statement cut note", () => {
+  test("a blank authored statement derives from the body and asks for it", () => {
+    const body = `## Statement\n\n${"Long sentence here. ".repeat(100)}`;
+    const note = requirementStatementCut(
+      { id: "R", semantic_text: "   " },
+      body,
+    );
+    expect(note).toBe(
+      `statement cut: kb_query {"id":"R","includeBody":true} shows it whole`,
+    );
+  });
+});
+
+describe("verdict omissions", () => {
+  test("the dropped count adds the witnesses and unknowns beyond the limit", async () => {
+    const entities = kb(req("R1"));
+    const scenarios = [
+      ...Array.from({ length: 6 }, (_, i) => ({
+        scenario: `SW${i}`,
+        outcome: "infeasible",
+        reason: "r",
+      })),
+      ...Array.from({ length: 5 }, (_, i) => ({
+        scenario: `SU${i}`,
+        outcome: "unknown",
+        reason: "r",
+      })),
+    ];
+    const answer = await buildSearchAnswer(
+      fakeKb(entities, [], {
+        verdicts: (ids) => ({
+          requirements: ids.map((id) => ({ id, scenarios })),
+          scope: { snapshotId: "snap-1", syncedAt: "2026-10-01T00:00:00Z" },
+        }),
+      }),
+      [hit(entities.R1 as Entity)],
+    );
+    expect(answer.governing[0]?.verdict.witnesses).toHaveLength(4);
+    expect(answer.governing[0]?.unknowns).toHaveLength(4);
+    expect(answer.droppedEvidence).toBe(2 + 1);
+  });
+});
+
+describe("what an answer reports about reasons and scope", () => {
+  test("a whole recorded reason leaves the answer untruncated and its earlier reasons uncut", async () => {
+    const entities = kb(
+      req("R2", { rationale: "Current reason." }),
+      req("R1", { rationale: "Old reason.", status: "closed" }),
+    );
+    const answer = await buildSearchAnswer(
+      fakeKb(entities, [["supersedes", "R2", "R1"]]),
+      [hit(entities.R2 as Entity)],
+    );
+    expect(answer.truncated).toBe(false);
+    expect(answer.governing[0]?.why).toStrictEqual({
+      recorded: true,
+      text: "Current reason.",
+      from: "rationale",
+    });
+    expect(answer.governing[0]?.earlierReasons).toStrictEqual([
+      { id: "R1", reason: "Old reason." },
+    ]);
+  });
+
+  test("a section reason carries no cut when it is whole", () => {
+    expect(
+      requirementReason(
+        { id: "R1", type: "req" },
+        "## Why\n\nBecause it must.\n",
+        [],
+      ),
+    ).toStrictEqual({
+      recorded: true,
+      text: "Because it must.",
+      from: "section",
+    });
+  });
+
+  test("at most four predecessors are followed", async () => {
+    const entities = kb(
+      req("R0"),
+      ...[1, 2, 3, 4, 5].map((i) => req(`P${i}`, { rationale: `old ${i}.` })),
+    );
+    const answer = await buildSearchAnswer(
+      fakeKb(
+        entities,
+        [1, 2, 3, 4, 5].map((i) => ["supersedes", "R0", `P${i}`] as EdgeRow),
+      ),
+      [hit(entities.R0 as Entity)],
+    );
+    expect(answer.governing[0]?.earlierReasons?.map(({ id }) => id)).toEqual([
+      "P1",
+      "P2",
+      "P3",
+      "P4",
+    ]);
+  });
+
+  test("sync state and the stale reason count reach the scope when given", async () => {
+    const entities = kb(req("R1"));
+    const port = () => fakeKb(entities, []);
+    const matches = [hit(entities.R1 as Entity)];
+    const given = await buildSearchAnswer(port(), matches, {
+      syncState: "stale",
+      staleReasonCount: 2,
+    } as never);
+    expect(given.scope).toStrictEqual({
+      ...SCOPE,
+      syncState: "stale",
+      staleReasonCount: 2,
+    });
+    const absent = await buildSearchAnswer(port(), matches);
+    expect(absent.scope).toStrictEqual(SCOPE);
+  });
+
+  test("an answer that ran out of entity loads counts that as dropped evidence", async () => {
+    const reqs = [1, 2, 3, 4, 5].map((n) => req(`R${n}`));
+    const linked = reqs.flatMap((owner) => [
+      ...Array.from({ length: 8 }, (_, i) => of("fact", `${owner.id}F${i}`)),
+      ...Array.from({ length: 4 }, (_, i) =>
+        of("scenario", `${owner.id}S${i}`),
+      ),
+      ...Array.from({ length: 4 }, (_, i) => of("test", `${owner.id}T${i}`)),
+    ]);
+    const edges: EdgeRow[] = reqs.flatMap((owner) => [
+      ...Array.from(
+        { length: 8 },
+        (_, i) =>
+          ["requires_rule", String(owner.id), `${owner.id}F${i}`] as EdgeRow,
+      ),
+      ...Array.from(
+        { length: 4 },
+        (_, i) =>
+          ["specified_by", String(owner.id), `${owner.id}S${i}`] as EdgeRow,
+      ),
+      ...Array.from(
+        { length: 4 },
+        (_, i) =>
+          ["verified_by", String(owner.id), `${owner.id}T${i}`] as EdgeRow,
+      ),
+    ]);
+    const entities = kb(...reqs, ...linked);
+    const answer = await buildSearchAnswer(
+      fakeKb(entities, edges),
+      reqs.map((owner) => hit(owner)),
+    );
+    expect(answer.droppedEvidence).toBe(1);
+  });
+});
+
+describe("compact answers", () => {
+  const witness = {
+    check: "domain-contradictions",
+    status: "contradiction",
+    facts: [],
+    detail: "d",
+  } as const;
+  const unknown = {
+    kind: "verdict_unavailable",
+    detail: "d",
+    entities: [],
+  } as const;
+
+  test("a requirement keeps each linked list that has entries and drops the empty ones", () => {
+    const full = governed("R1", 0.9, "matched", {
+      title: "Opening words",
+      statement: "Different text",
+      statementCut: "cut",
+      status: "closed",
+      firmness: "exploratory",
+      facts: [{ id: "F", title: "f" }],
+      scenarios: [
+        { id: "S1", title: "s1", status: "active" },
+        { id: "S2", title: "s2", status: "draft" },
+      ],
+      tests: [{ id: "T", title: "t", via: "x" }],
+      adrs: [{ id: "A", title: "a" }],
+      verdict: { status: "contradiction", witnesses: [witness] },
+      exceptions: [{ id: "E", title: "e" }],
+      unknowns: [unknown],
+    });
+    const [kept] = compactSearchAnswer(
+      answerOf({ governing: [full] }),
+    ).governing;
+    expect(kept).toStrictEqual({
+      id: "R1",
+      title: "Opening words",
+      statement: "Different text",
+      statementCut: "cut",
+      why: { recorded: false },
+      score: 0.9,
+      via: "matched",
+      status: "closed",
+      firmness: "exploratory",
+      facts: [{ id: "F", title: "f" }],
+      scenarios: [
+        { id: "S1", title: "s1" },
+        { id: "S2", title: "s2", status: "draft" },
+      ],
+      tests: [{ id: "T", title: "t", via: "x" }],
+      adrs: [{ id: "A", title: "a" }],
+      verdict: { status: "contradiction", witnesses: [witness] },
+      exceptions: [{ id: "E", title: "e" }],
+      unknowns: [unknown],
+    });
+  });
+
+  test("defaults and empty lists are left out, and a title the statement opens with too", () => {
+    const bare = governed("R2", 0.5, "matched", {
+      title: "Opening",
+      statement: "Opening words go on",
+      firmness: "default",
+    });
+    expect(
+      compactSearchAnswer(answerOf({ governing: [bare] })).governing[0],
+    ).toStrictEqual({
+      id: "R2",
+      statement: "Opening words go on",
+      why: { recorded: false },
+      score: 0.5,
+      via: "matched",
+    });
+    const noStatus = governed("R3", 0.5, "matched", { status: undefined });
+    expect(
+      Object.keys(
+        compactSearchAnswer(answerOf({ governing: [noStatus] }))
+          .governing[0] as object,
+      ),
+    ).toEqual(["id", "title", "why", "score", "via", "firmness"]);
+  });
+
+  test("a verdict stays for a bare witness list or a bare status", () => {
+    const keeps = (verdict: SearchAnswerRequirement["verdict"]) =>
+      "verdict" in
+      (compactSearchAnswer(
+        answerOf({ governing: [governed("R", 1, "m", { verdict })] }),
+      ).governing[0] as object);
+    expect(keeps({ status: "none", witnesses: [witness] })).toBe(true);
+    expect(keeps({ status: "unknown", witnesses: [] })).toBe(true);
+    expect(keeps({ status: "none", witnesses: [] })).toBe(false);
+  });
+
+  test("the answer's own sections appear only when they hold something", () => {
+    const loaded = compactSearchAnswer(
+      answerOf({
+        truncated: true,
+        droppedEvidence: 3,
+        rationale: [{ id: "A", title: "a" }],
+        notGoverning: [{ id: "N", title: "n", reason: "r" }],
+        observations: [{ id: "O", title: "o" }],
+        ungoverned: [{ id: "U", title: "u", type: "fact", rank: 1 }],
+      }),
+    );
+    expect(loaded).toStrictEqual({
+      governing: [],
+      truncated: true,
+      droppedEvidence: 3,
+      version: "kibi.search-answer.v1",
+      rationale: [{ id: "A", title: "a" }],
+      notGoverning: [{ id: "N", title: "n", reason: "r" }],
+      observations: [{ id: "O", title: "o" }],
+      ungoverned: [{ id: "U", title: "u", type: "fact", rank: 1 }],
+      scope: SCOPE,
+      note: GOVERNING_NOTE,
+    });
+    expect(compactSearchAnswer(answerOf({ note: "" }))).toStrictEqual({
+      governing: [],
+      version: "kibi.search-answer.v1",
+      scope: SCOPE,
+    });
+  });
+});
+
+describe("fitting an answer with untitled evidence", () => {
+  test("an ungoverned entry without a title is kept as it is", () => {
+    const entry = { id: "F", type: "fact", rank: 1, claim: "c" } as const;
+    const answer = answerOf({ ungoverned: [entry] });
+    const fitted = fitSearchAnswer(answer, byteSize(answer) - 1);
+    expect(Object.keys(fitted.ungoverned[0] ?? {})).not.toContain("title");
   });
 });

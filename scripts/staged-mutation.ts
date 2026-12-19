@@ -192,14 +192,23 @@ export function timeoutSeconds(env: Record<string, string | undefined>) {
   return Number.isFinite(value) && value > 0 ? value : DEFAULT_TIMEOUT_SECONDS;
 }
 
-/** Environment for the Stryker child: the scope, in the config's variables. */
+/**
+ * Environment for the Stryker child: the scope, in the config's variables.
+ *
+ * Every `GIT_*` variable is dropped. Git sets `GIT_INDEX_FILE`, `GIT_DIR` and
+ * the like for a hook, and tests that run git in a temporary fixture would
+ * otherwise act on the real repository (and commit to its branch).
+ */
 export function strykerEnv(
   base: Record<string, string | undefined>,
   scope: LaneScope,
   tempDir: string,
 ): Record<string, string | undefined> {
+  const inherited = Object.fromEntries(
+    Object.entries(base).filter(([name]) => !name.startsWith("GIT_")),
+  );
   return {
-    ...base,
+    ...inherited,
     // A shard selection would narrow the lane config's own `mutate`.
     MUTATION_SHARD: undefined,
     MCP_MUTATION_SHARD: undefined,
