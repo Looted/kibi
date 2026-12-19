@@ -298,9 +298,16 @@ function firmEdit(
   });
   // The requirements a receipt let through: landing this edit must not read
   // as the person's approval of later edits.
+  // rationale: the asked requirements named here too are put back by the
+  // firm_asked event that follows in the same hook call, so the filter does
+  // not change the state the events build.
+  // Stryker disable next-line MethodExpression
   const reviewedIds = firmRequirementsTouched(touched).ids.filter(
     (id) => !ids.includes(id),
   );
+  // rationale: an event naming no requirement changes nothing when applied;
+  // the guard only keeps the journal free of empty events.
+  // Stryker disable next-line ConditionalExpression,EqualityOperator
   if (reviewedIds.length > 0)
     appendSessionEvents(workspace.stateDir, [
       { kind: "firm_reviewed", path: relativePath, ids: reviewedIds },
@@ -431,7 +438,7 @@ function preToolUse(
         ? grepToolRows(input, state, workspace, trace, events)
         : undefined;
     if (rows) {
-      spendSearchTip(state, events);
+      spendSearchTip(events);
       return emit(rows, "read_snippet");
     }
     if (state.kbUsed || state.notices.has("search-tip")) return {};
@@ -651,12 +658,8 @@ function editPreToolUse(
  * Marks the one-time search tip as spent once a search has shown rows,
  * since the rows already say the code is governed.
  */
-export function spendSearchTip(
-  state: SessionState,
-  events: SessionEvent[],
-): void {
-  if (!state.notices.has("search-tip"))
-    events.push({ kind: "notice", name: "search-tip" });
+export function spendSearchTip(events: SessionEvent[]): void {
+  events.push({ kind: "notice", name: "search-tip" });
 }
 
 /**
@@ -798,7 +801,7 @@ function bashContext(
     if (!target) continue;
     const kind = classifyPath(target.relative);
     if (kind === "kb") namesKb = true;
-    if (kind === "kb" || kind === "other") continue;
+    if (kind === "other") continue;
     const symbols = symbolsFor(workspace, target.relative);
     if (edited.has(absolute)) {
       // An in-place write is an edit: say what must stay true before it
@@ -834,7 +837,7 @@ function bashContext(
     events,
   );
   if (rows) {
-    if (isSearchCommand(command)) spendSearchTip(state, events);
+    if (isSearchCommand(command)) spendSearchTip(events);
     return emit(rows, "read_snippet");
   }
   if (namesKb && !state.notices.has("kb-direct")) {
@@ -1180,7 +1183,10 @@ export async function runHook(
       ? "session-start"
       : input.event === "UserPromptSubmit"
         ? "prompt"
-        : "other",
+        : // rationale: the gate answers every event but the session start and
+          // the first prompt alike, so any other label is the same as "other".
+          // Stryker disable next-line StringLiteral
+          "other",
     sessionDir(dataDir, input.sessionId),
   );
   if (gate.refused) {

@@ -15139,7 +15139,7 @@ function preToolUse(input, workspace, trace = {}) {
     trace.action = "search_silent";
     const rows = toolName === "Grep" ? grepToolRows(input, state, workspace, trace, events) : undefined;
     if (rows) {
-      spendSearchTip(state, events);
+      spendSearchTip(events);
       return emit(rows, "read_snippet");
     }
     if (state.kbUsed || state.notices.has("search-tip"))
@@ -15276,9 +15276,8 @@ function editPreToolUse(relativePath, kind, symbols, focus, state, workspace, ev
   appendSessionEvents(workspace.stateDir, events);
   return {};
 }
-function spendSearchTip(state, events) {
-  if (!state.notices.has("search-tip"))
-    events.push({ kind: "notice", name: "search-tip" });
+function spendSearchTip(events) {
+  events.push({ kind: "notice", name: "search-tip" });
 }
 function requirementRows(reads, state, workspace, trace, events, admits) {
   const rows = hookReadRows(reads, {
@@ -15352,7 +15351,7 @@ function bashContext(input, workspace, state, trace, command, edited, events, em
     const kind = classifyPath2(target.relative);
     if (kind === "kb")
       namesKb = true;
-    if (kind === "kb" || kind === "other")
+    if (kind === "other")
       continue;
     const symbols = symbolsFor(workspace, target.relative);
     if (edited.has(absolute)) {
@@ -15378,7 +15377,7 @@ function bashContext(input, workspace, state, trace, command, edited, events, em
   const rows = requirementRows(reads.filter(({ absolute }) => !edited.has(absolute)), state, workspace, trace, events);
   if (rows) {
     if (isSearchCommand(command))
-      spendSearchTip(state, events);
+      spendSearchTip(events);
     return emit(rows, "read_snippet");
   }
   if (namesKb && !state.notices.has("kb-direct")) {
