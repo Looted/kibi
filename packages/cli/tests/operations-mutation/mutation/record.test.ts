@@ -92,6 +92,13 @@ describe("kb_record input fields", () => {
     ]);
   });
 
+  test("a reason sent inside properties is refused as kb_record's own", () => {
+    const error = refusal(() =>
+      assertRecordFields({ ...BASE, properties: { why: "too deep" } }),
+    );
+    expect(error.message).toStartWith("kb_record rejected: 'why' sent inside");
+  });
+
   test("a code entry that is not an object has no fields to refuse", () => {
     expect(() => assertRecordFields({ code: [null, 7] })).not.toThrow();
   });
@@ -253,6 +260,41 @@ describe("kb_record translates to one kb_upsert payload", () => {
     ]);
     expect(payload.relationships).toEqual([
       { type: "verified_by", from: "REQ-x", to: "TEST-quota-cap" },
+    ]);
+  });
+
+  test("a dropped reason and replaced requirements are carried into the payload", () => {
+    const dropped = recordUpsertPayload(
+      { ...BASE, dropsReason: "The cap is gone." },
+      "REQ-x",
+    );
+    expect(dropped.dropsReason).toBe("The cap is gone.");
+    expect(dropped).not.toHaveProperty("relationships");
+    expect(recordUpsertPayload(BASE, "REQ-x")).not.toHaveProperty(
+      "dropsReason",
+    );
+    expect(recordUpsertPayload(BASE, "REQ-x")).not.toHaveProperty(
+      "relationships",
+    );
+    expect(
+      recordUpsertPayload({ ...BASE, supersedes: [] }, "REQ-x"),
+    ).not.toHaveProperty("relationships");
+
+    const replacing = recordUpsertPayload(
+      { ...BASE, supersedes: ["REQ-old", "REQ-older"] },
+      "REQ-x",
+    );
+    expect(replacing.relationships).toStrictEqual([
+      { type: "supersedes", from: "REQ-x", to: "REQ-old" },
+      { type: "supersedes", from: "REQ-x", to: "REQ-older" },
+    ]);
+    const both = recordUpsertPayload(
+      { ...BASE, supersedes: ["REQ-old"], test: "TEST-t" },
+      "REQ-x",
+    );
+    expect(both.relationships).toStrictEqual([
+      { type: "verified_by", from: "REQ-x", to: "TEST-t" },
+      { type: "supersedes", from: "REQ-x", to: "REQ-old" },
     ]);
   });
 
