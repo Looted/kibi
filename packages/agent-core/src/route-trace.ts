@@ -1,4 +1,4 @@
-import { appendFileSync, mkdirSync, readFileSync, readdirSync } from "node:fs";
+import { appendFileSync, readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
 
 /**
@@ -9,12 +9,21 @@ import path from "node:path";
  */
 export const ROUTE_TRACE_ENV = "KIBI_ROUTE_TRACE";
 
+/**
+ * The file in the trace directory that names the test now running. A test
+ * runner's preload writes it before each test and removes it after, so an
+ * entry made by setup outside a test carries no test name.
+ */
+export const CURRENT_TEST_FILE = "current-test";
+
 export type RouteKind = "cli" | "mcp" | "hook";
 
 export type RouteEntry = Readonly<{
   route: RouteKind;
   name: string;
   pid: number;
+  /** The test that was running when the route was entered, when one was. */
+  test?: string;
 }>;
 
 /**
@@ -31,8 +40,14 @@ export function recordRoute(
   const directory = env[ROUTE_TRACE_ENV];
   if (directory === undefined || directory === "") return;
   try {
-    mkdirSync(directory, { recursive: true });
-    const entry: RouteEntry = { route, name, pid };
+    let test = "";
+    try {
+      test = readFileSync(path.join(directory, CURRENT_TEST_FILE), "utf8");
+    } catch {
+      // No test is running: a setup hook or a plain process.
+    }
+    const entry: RouteEntry =
+      test === "" ? { route, name, pid } : { route, name, pid, test };
     appendFileSync(
       path.join(directory, `${pid}.jsonl`),
       `${JSON.stringify(entry)}\n`,

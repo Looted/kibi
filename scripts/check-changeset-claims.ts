@@ -32,6 +32,7 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import {
   ROUTE_TRACE_ENV,
   readRouteTrace,
@@ -83,6 +84,33 @@ export function parseBunCounts(output: string): { pass: number; fail: number } {
   return { pass: count("pass"), fail: count("fail") };
 }
 
+/**
+ * The environment a linked test runs in: the caller's, without the variables
+ * that make a sandboxed CLI attach to this checkout's branch or paths (the
+ * tests' own `isolatedCliSandboxEnv` removes the same ones), plus the trace.
+ */
+export function routeRunnerEnv(
+  base: NodeJS.ProcessEnv,
+  trace: string,
+): NodeJS.ProcessEnv {
+  const env: NodeJS.ProcessEnv = { ...base };
+  for (const key of Object.keys(env)) {
+    if (
+      key === "KIBI_BRANCH" ||
+      key === "KIBI_WORKSPACE" ||
+      key === "KIBI_PROJECT_ROOT" ||
+      key === "KIBI_ROOT" ||
+      key === "KB_PATH" ||
+      key.startsWith("KIBI_PROOF_") ||
+      /^KIBI_.+_PATH$/.test(key)
+    ) {
+      Reflect.deleteProperty(env, key);
+    }
+  }
+  env[ROUTE_TRACE_ENV] = trace;
+  return env;
+}
+
 /** The packed end-to-end suites run on Node against built tarballs. */
 const PACKED_E2E = "documentation/tests/e2e/packed/";
 
@@ -95,6 +123,11 @@ export function parseNodeCounts(output: string): {
     Number(new RegExp(`^# ${word} (\\d+)\\s*$`, "m").exec(output)?.[1] ?? 0);
   return { pass: count("pass"), fail: count("fail") + count("cancelled") };
 }
+
+/** Marks the running test in the trace directory (see route-trace-preload.ts). */
+const PRELOAD = fileURLToPath(
+  new URL("./route-trace-preload.ts", import.meta.url),
+);
 
 /**
  * Runs one linked test alone with `KIBI_ROUTE_TRACE` pointing at a fresh
@@ -114,23 +147,33 @@ export function testRouteRunner(
     if (cached) return cached;
     const trace = mkdtempSync(join(tmpdir(), "kibi-route-trace-"));
     try {
-      const pattern = link.name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      // The full name is "<describe> <test>": match the test's own title at
+      // the end, so a longer title that contains it does not run too.
+      const pattern = `(?:^| )${link.name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`;
       const [command, args] = packed
         ? ["node", ["scripts/run-proof-packed-e2e.mjs", link.path]]
-        : ["bun", ["test", `./${link.path}`, "-t", pattern]];
+        : [
+            "bun",
+            ["test", "--preload", PRELOAD, `./${link.path}`, "-t", pattern],
+          ];
       const run = spawn(command as string, args as string[], {
         cwd,
         encoding: "utf8",
         timeout: timeoutMs,
         maxBuffer: 64 << 20,
-        env: { ...process.env, [ROUTE_TRACE_ENV]: trace },
+        env: routeRunnerEnv(process.env, trace),
       });
       const output = `${run.stdout ?? ""}\n${run.stderr ?? ""}`;
       const counts = packed ? parseNodeCounts(output) : parseBunCounts(output);
       const result: RouteRun = {
         ran: counts.pass + counts.fail > 0,
         passed: run.status === 0 && counts.fail === 0 && counts.pass > 0,
-        routes: readRouteTrace(trace),
+        // Only entries made while the linked test itself ran count: the
+        // preload names the running test, so setup and other tests do not.
+        routes: readRouteTrace(trace).filter(
+          (entry) => packed || (entry.test ?? "") !== "",
+        ),
+        matched: packed ? undefined : counts.pass + counts.fail,
         output: output.trim().split("\n").slice(-15).join("\n"),
       };
       if (packed) packedRuns.set(link.path, result);

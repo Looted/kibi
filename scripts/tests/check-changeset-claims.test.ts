@@ -16,6 +16,7 @@ import {
   main,
   parseBunCounts,
   parseNodeCounts,
+  routeRunnerEnv,
   stagedChangesets,
   testRouteRunner,
   worktreeRepo,
@@ -205,11 +206,16 @@ describe("running the links", () => {
     ) => {
       const trace = options.env.KIBI_ROUTE_TRACE as string;
       calls.push({ command, args, trace });
-      if (args.some((arg) => arg.startsWith("enters")))
+      if (args.some((arg) => arg.includes("enters"))) {
+        writeFileSync(join(trace, "current-test"), "enters (a.b)");
         recordRoute("mcp", "kb_query", options.env, 7);
+        rmSync(join(trace, "current-test"));
+      }
       return {
-        status: args.includes("fails") ? 1 : 0,
-        stdout: args.includes("silent") ? undefined : " 1 pass\n 0 fail\n",
+        status: args.some((arg) => arg.includes("fails")) ? 1 : 0,
+        stdout: args.some((arg) => arg.includes("silent"))
+          ? undefined
+          : " 1 pass\n 0 fail\n",
         stderr: "",
       };
     }) as never;
@@ -217,12 +223,16 @@ describe("running the links", () => {
 
     const entering = runner({ path: "t/a.test.ts", name: "enters (a.b)" });
     expect(calls[0]?.command).toBe("bun");
-    expect(calls[0]?.args.slice(0, 3)).toEqual(["test", "./t/a.test.ts", "-t"]);
-    expect(calls[0]?.args[3]).toBe("enters \\(a\\.b\\)");
+    expect(calls[0]?.args.slice(0, 2)).toEqual(["test", "--preload"]);
+    expect(calls[0]?.args[2]).toMatch(/scripts\/route-trace-preload\.ts$/);
+    expect(calls[0]?.args.slice(3, 5)).toEqual(["./t/a.test.ts", "-t"]);
+    expect(calls[0]?.args[5]).toBe("(?:^| )enters \\(a\\.b\\)$");
     expect(entering).toMatchObject({
       ran: true,
       passed: true,
-      routes: [{ route: "mcp", name: "kb_query", pid: 7 }],
+      routes: [
+        { route: "mcp", name: "kb_query", pid: 7, test: "enters (a.b)" },
+      ],
     });
     expect(existsSync(calls[0]?.trace as string)).toBe(false);
 
@@ -230,6 +240,46 @@ describe("running the links", () => {
     expect(failing).toMatchObject({ ran: true, passed: false, routes: [] });
     const silent = runner({ path: "t/a.test.ts", name: "silent" });
     expect(silent).toMatchObject({ ran: false, passed: false });
+  });
+
+  test("the linked test runs without the variables that bind a sandbox to this checkout", () => {
+    const env = routeRunnerEnv(
+      {
+        PATH: "/bin",
+        KIBI_BRANCH: "x",
+        KIBI_WORKSPACE: "w",
+        KIBI_PROJECT_ROOT: "p",
+        KIBI_ROOT: "r",
+        KB_PATH: "k",
+        KIBI_KB_PATH: "k",
+        KIBI_PROOF_CASE: "c",
+        KIBI_TELEMETRY: "0",
+      },
+      "/trace",
+    );
+    expect(env).toEqual({
+      PATH: "/bin",
+      KIBI_TELEMETRY: "0",
+      KIBI_ROUTE_TRACE: "/trace",
+    });
+  });
+
+  test("only the linked test runs, not one whose title contains it", () => {
+    let pattern = "";
+    const fake = ((_c: string, args: string[]) => {
+      pattern = args[5] as string;
+      return { status: 0, stdout: " 1 pass\n", stderr: "" };
+    }) as never;
+    testRouteRunner(
+      root,
+      1000,
+      fake,
+    )({ path: "t/a.test.ts", name: "kb_x (a)" });
+    expect(pattern).toBe("(?:^| )kb_x \\(a\\)$");
+    expect(new RegExp(pattern).test("outer kb_x (a)")).toBe(true);
+    expect(new RegExp(pattern).test("kb_x (a)")).toBe(true);
+    expect(new RegExp(pattern).test("outer kb_x (a) and more")).toBe(false);
+    expect(new RegExp(pattern).test("a kb_x (a)")).toBe(true);
   });
 
   test("a packed end-to-end file runs once on Node and its links share the run", () => {

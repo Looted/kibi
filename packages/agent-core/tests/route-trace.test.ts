@@ -1,5 +1,11 @@
 import { afterEach, describe, expect, test } from "bun:test";
-import { mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdtempSync,
+  readdirSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
@@ -34,7 +40,7 @@ describe("the route trace", () => {
   });
 
   test("appends one line per entry to the file of its process", () => {
-    const directory = join(temp(), "nested");
+    const directory = temp();
     const env = { KIBI_ROUTE_TRACE: directory };
     recordRoute("cli", "sync", env, 11);
     recordRoute("mcp", "kb_query", env, 11);
@@ -45,6 +51,24 @@ describe("the route trace", () => {
       { route: "mcp", name: "kb_query", pid: 11 },
       { route: "hook", name: "claude", pid: 12 },
     ]);
+  });
+
+  test("names the test that was running when the route was entered", () => {
+    const directory = temp();
+    const env = { KIBI_ROUTE_TRACE: directory };
+    recordRoute("cli", "before", env, 1);
+    writeFileSync(join(directory, "current-test"), "suite case");
+    recordRoute("cli", "during", env, 1);
+    expect(readRouteTrace(directory)).toEqual([
+      { route: "cli", name: "before", pid: 1 },
+      { route: "cli", name: "during", pid: 1, test: "suite case" },
+    ]);
+  });
+
+  test("a trace directory that does not exist is left alone, not created", () => {
+    const directory = join(temp(), "missing", "deeper");
+    recordRoute("cli", "sync", { KIBI_ROUTE_TRACE: directory }, 3);
+    expect(existsSync(directory)).toBe(false);
   });
 
   test("uses the environment and pid of this process by default", () => {

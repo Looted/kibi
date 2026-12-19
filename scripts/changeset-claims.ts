@@ -353,6 +353,8 @@ export type RouteRun = Readonly<{
   passed: boolean;
   /** At least one test matched the title and ran. */
   ran: boolean;
+  /** How many tests the run executed; a title that matches several is ambiguous. */
+  matched?: number;
   /** The routes the run entered, from the route trace. */
   routes: readonly Readonly<{ route: string; name: string }>[];
   /** The tail of the runner's output, for a failure message. */
@@ -549,6 +551,9 @@ function runVerdict(link: TestLink, run: RouteRunner): string | undefined {
   const result = run(link);
   if (!result.ran) {
     return `links '${label}', but running it alone matched and ran no test`;
+  }
+  if (result.matched !== undefined && result.matched > 1) {
+    return `links '${label}', but running it matched ${result.matched} tests; a linked test needs a title no other test in the file shares`;
   }
   if (!result.passed) {
     return `links '${label}', whose test failed when the ledger ran it alone${result.output ? `:\n${result.output}` : ""}`;

@@ -61377,3 +61377,45 @@ symbols:
     origin:
       kind: agent
       recorded_at: 2026-12-19T03:34:44.143Z
+  - id: SYM-route-trace-current-test-file
+    title: CURRENT_TEST_FILE
+    status: active
+    sourceFile: packages/agent-core/src/route-trace.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-19T04:28:28.920Z
+  - id: SYM-route-trace-marker-marker-files
+    title: MarkerFiles
+    status: active
+    sourceFile: scripts/route-trace-marker.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-19T04:28:32.611Z
+  - id: SYM-check-changeset-claims-route-runner-env
+    title: routeRunnerEnv
+    sourceFile: scripts/check-changeset-claims.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-19T04:28:40.267Z
+    relationships:
+      - type: covered_by
+        target: TEST-changeset-claims-ledger
+      - type: implements
+        target: REQ-changeset-claims-run-linked-tests
+  - id: SYM-route-trace-marker-mark-tests
+    title: markTests
+    sourceFile: scripts/route-trace-marker.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-19T04:28:42.613Z
+    relationships:
+      - type: covered_by
+        target: TEST-changeset-claims-ledger
+      - type: implements
+        target: REQ-changeset-claims-run-linked-tests

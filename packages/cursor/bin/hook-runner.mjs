@@ -6951,16 +6951,20 @@ import path24 from "node:path";
 import { fileURLToPath as fileURLToPath2, pathToFileURL } from "node:url";
 
 // ../agent-core/dist/route-trace.js
-import { appendFileSync, mkdirSync, readFileSync, readdirSync } from "node:fs";
+import { appendFileSync, readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
 var ROUTE_TRACE_ENV = "KIBI_ROUTE_TRACE";
+var CURRENT_TEST_FILE = "current-test";
 function recordRoute(route, name, env = process.env, pid = process.pid) {
   const directory = env[ROUTE_TRACE_ENV];
   if (directory === undefined || directory === "")
     return;
   try {
-    mkdirSync(directory, { recursive: true });
-    const entry = { route, name, pid };
+    let test = "";
+    try {
+      test = readFileSync(path.join(directory, CURRENT_TEST_FILE), "utf8");
+    } catch {}
+    const entry = test === "" ? { route, name, pid } : { route, name, pid, test };
     appendFileSync(path.join(directory, `${pid}.jsonl`), `${JSON.stringify(entry)}
 `);
   } catch {}

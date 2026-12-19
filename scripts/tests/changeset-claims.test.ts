@@ -558,6 +558,11 @@ describe("linkProblems", () => {
       expect(runWith(good)).toEqual([]);
     });
 
+    test("a title that matched several tests is refused as ambiguous", () => {
+      expect(runWith({ ...good, matched: 2 })[0]).toContain("matched 2 tests");
+      expect(runWith({ ...good, matched: 1 })).toEqual([]);
+    });
+
     test("a test that ran but entered no route is refused", () => {
       expect(runWith({ ...good, routes: [] })[0]).toContain(
         "reached no public route",

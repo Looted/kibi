@@ -8,6 +8,7 @@
       "120000",
       "./scripts/tests/changeset-claims.test.ts",
       "./scripts/tests/check-changeset-claims.test.ts",
+      "./scripts/tests/route-trace-preload.test.ts",
       "./scripts/tests/kibi-release.test.ts"
     ],
     [
