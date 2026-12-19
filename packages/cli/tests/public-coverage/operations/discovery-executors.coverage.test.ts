@@ -128,7 +128,6 @@ describe("typed fact query arguments", () => {
       { limit: Number.NaN },
       { limit: -1 },
       { offset: -1 },
-      { offset: 1e30 },
     ] as unknown as QueryInput[]) {
       const error = await refusal(input);
       expect(error).toBeInstanceOf(OperationError);
@@ -167,9 +166,11 @@ describe("typed fact query arguments", () => {
     expect(result.content[0]?.text).toContain(`(offset 0, limit ${largest})`);
     await entityPage({ type: "req", limit: 0.5, offset: 0.5 });
     expect(pages[1]).toMatchObject({ limit: 0, offset: 0 });
+    await entityPage({ type: "req", offset: 2 ** 60 });
+    expect(pages[2]).toMatchObject({ limit: 100, offset: largest });
     for (const input of [
       { type: "req", limit: Number.POSITIVE_INFINITY },
-      { type: "req", offset: 2 ** 60 },
+      { type: "req", offset: Number.POSITIVE_INFINITY },
     ] as QueryInput[])
       expect(await refusal(input)).toBeInstanceOf(OperationError);
   });

@@ -81,6 +81,34 @@ describe("kibi query refusals", () => {
   });
 });
 
+describe("kibi query with an oversized page", () => {
+  test("a typed fact question answers with a page, not a stack overflow", () => {
+    const root = workspace();
+    for (const question of [
+      { predicate: "x" },
+      { factKind: "predicate_schema" },
+      { factKind: "subject" },
+      { subjectKey: "s", propertyKey: "p" },
+    ]) {
+      for (const page of [
+        { limit: 1e8 },
+        { limit: 1e300 },
+        { limit: 1e300, offset: 1e300 },
+        { offset: 1e300 },
+      ]) {
+        const { status, envelope } = query(root, { ...question, ...page });
+        expect({ question, page, status, error: envelope.error }).toEqual({
+          question,
+          page,
+          status: 0,
+          error: undefined,
+        });
+        expect(envelope.status).toBe("success");
+      }
+    }
+  }, 120_000);
+});
+
 describe("kibi prove selector refusals", () => {
   test("a blank integration selector prints VALIDATION_FAILED and exits 1", () => {
     const root = workspace();

@@ -12,7 +12,8 @@
       "./packages/cli/tests/cli-failure-categories.test.ts",
       "./packages/cli/tests/consumer/outside-git.test.ts",
       "./packages/mcp/tests/no-git-workspace.test.ts",
-      "./packages/cli/tests/traceability/changed-index.test.ts"
+      "./packages/cli/tests/traceability/changed-index.test.ts",
+      "./packages/cli/tests/public-mutation/operations/changed-check.mutation.test.ts"
     ]
   ]
 }

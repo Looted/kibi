@@ -87,19 +87,20 @@ export type ChangedCheckTruncation = ResultTruncation &
 
 /**
  * The refusal the child printed as an `Error [CODE]: message` line: outside
- * Git (`GIT_REQUIRED`), with a Git that cannot run (`GIT_NOT_AVAILABLE`) or
- * a path it cannot judge (`VALIDATION_FAILED`).
- * Neither is a failed run, so neither is retryable.
+ * Git (`GIT_REQUIRED`), with a Git that cannot run (`GIT_NOT_AVAILABLE`), a
+ * repository Git refuses to read (`GIT_REPOSITORY_UNREADABLE`) or a path it
+ * cannot judge (`VALIDATION_FAILED`). None is a failed run, so none is
+ * retryable.
  */
 function changedGateRefusal(stderr: string): Error | undefined {
   const match =
-    /^Error \[(GIT_REQUIRED|GIT_NOT_AVAILABLE|VALIDATION_FAILED)\]: ([\s\S]+)$/m.exec(
+    /^Error \[(GIT_REQUIRED|GIT_NOT_AVAILABLE|GIT_REPOSITORY_UNREADABLE|VALIDATION_FAILED)\]: ([\s\S]+)$/m.exec(
       stderr,
     );
   if (match === null) return undefined;
   const [, code, detail] = match as unknown as [string, string, string];
   if (code === "GIT_REQUIRED") return new GitRequired(detail.trim());
-  return code === "GIT_NOT_AVAILABLE"
+  return code === "GIT_NOT_AVAILABLE" || code === "GIT_REPOSITORY_UNREADABLE"
     ? new OperationError(code, detail.trim(), false)
     : new InputError(code, detail.trim());
 }

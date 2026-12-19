@@ -846,11 +846,11 @@ const MAX_PAGE_VALUE = Number.MAX_SAFE_INTEGER;
 
 /**
  * `limit` and `offset` are row counts. A fraction is cut to its whole part,
- * and a limit above the largest page the engine pages by is that largest page
- * (a page cannot hold more rows than exist). A negative, infinite or
- * non-numeric value, or an offset no page can start at, is refused: it has no
- * meaning to clamp.
- * Returns the values the query uses, which the result text reports.
+ * and a value above the largest count the engine pages by is that count: a
+ * limit past the rows is every row from the offset on, an offset past the
+ * rows is an empty page. A negative, infinite or non-numeric value is
+ * refused: it has no meaning to clamp. Returns the values the query uses,
+ * which the result text reports.
  */
 export function resolvePage(
   limit: number,
@@ -860,10 +860,7 @@ export function resolvePage(
     ["limit", limit],
     ["offset", offset],
   ] as const) {
-    if (
-      !(value >= 0 && Number.isFinite(value)) ||
-      (field === "offset" && value > MAX_PAGE_VALUE)
-    ) {
+    if (!(value >= 0 && Number.isFinite(value))) {
       throw queryRefusal(
         `limit and offset must be non-negative numbers. Got ${field} ${value}: pass a whole number from 0 to ${MAX_PAGE_VALUE}, or leave it out for the default (limit 100, offset 0).`,
       );
@@ -871,7 +868,7 @@ export function resolvePage(
   }
   return {
     limit: Math.trunc(Math.min(limit, MAX_PAGE_VALUE)),
-    offset: Math.trunc(offset),
+    offset: Math.trunc(Math.min(offset, MAX_PAGE_VALUE)),
   };
 }
 
