@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import { execFileSync, spawnSync } from "node:child_process";
 import {
+  chmodSync,
   mkdirSync,
   mkdtempSync,
   readFileSync,
@@ -168,5 +169,69 @@ describe("hookKibiCliRoute", () => {
     expect(
       hookKibiCliRoute(tempDir("kibi-route-none-"), { PATH: "" }),
     ).toBeUndefined();
+  });
+
+  test("ignores a kibi on PATH that is not an executable file", () => {
+    const root = repository();
+    const plain = tempDir("kibi-route-plain-");
+    writeFileSync(path.join(plain, "kibi"), "#!/bin/sh\n", { mode: 0o644 });
+    const folder = tempDir("kibi-route-folder-");
+    mkdirSync(path.join(folder, "kibi"));
+    chmodSync(path.join(folder, "kibi"), 0o755);
+    const PATH = [plain, folder].join(path.delimiter);
+    expect(hookKibiCliRoute(root, { PATH })).toBeUndefined();
+  });
+
+  test("treats any regular file as executable on Windows", () => {
+    const root = repository();
+    const plain = tempDir("kibi-route-win-");
+    const file = path.join(plain, "kibi");
+    writeFileSync(file, "", { mode: 0o644 });
+    const platform = Object.getOwnPropertyDescriptor(process, "platform");
+    Object.defineProperty(process, "platform", { value: "win32" });
+    try {
+      expect(hookKibiCliRoute(root, { PATH: plain })).toBe(file);
+    } finally {
+      if (platform) Object.defineProperty(process, "platform", platform);
+    }
+  });
+
+  test("ignores a yarn on PATH that is not executable", () => {
+    const root = repository();
+    const dir = member(root);
+    writeFileSync(path.join(dir, ".pnp.cjs"), "");
+    const plain = tempDir("kibi-route-yarn-");
+    writeFileSync(path.join(plain, "yarn"), "#!/bin/sh\n", { mode: 0o644 });
+    expect(hookKibiCliRoute(root, { PATH: plain })).toBeUndefined();
+  });
+
+  test("needs a .pnp.cjs file in the member to route through yarn", () => {
+    const root = repository();
+    member(root);
+    const PATH = toolPath({ yarn: "#!/bin/sh\n" });
+    expect(hookKibiCliRoute(root, { PATH })).toBeUndefined();
+  });
+
+  test("copes with no PATH at all", () => {
+    expect(hookKibiCliRoute(repository(), {})).toBeUndefined();
+  });
+
+  test("skips a tracked manifest that is gone from the working tree", () => {
+    const root = repository();
+    const dir = member(root);
+    rmSync(path.join(dir, "package.json"));
+    expect(hookKibiCliRoute(root, { PATH: "" })).toBeUndefined();
+  });
+
+  test("is undefined when git itself cannot run", () => {
+    const root = repository();
+    member(root);
+    const saved = process.env.PATH;
+    process.env.PATH = "/nonexistent-kibi-route-dir";
+    try {
+      expect(hookKibiCliRoute(root, { PATH: "" })).toBeUndefined();
+    } finally {
+      process.env.PATH = saved;
+    }
   });
 });
