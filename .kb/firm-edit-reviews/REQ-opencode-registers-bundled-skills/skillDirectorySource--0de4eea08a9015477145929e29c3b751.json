@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "requirementId": "REQ-opencode-registers-bundled-skills",
+  "sourceFile": "packages/opencode/src/kibi-skills.ts",
+  "symbol": "skillDirectorySource",
+  "verdict": "keeps",
+  "note": "The source it returns is the same shipped skills directory; only a satisfies type check was added.",
+  "statementHash": "sha256:b62777cb06579330fc7d0cc1565caa9e7e8a4f01e234df0bd4a036ecb701799e",
+  "codeHash": "sha256:44fc722fef61244eb4253bdfdc8f7b9220031b834d297fecffcd18604f213a78",
+  "startLine": 38,
+  "endLine": 47,
+  "recordedAt": "2026-12-17T16:28:27.505Z"
+}

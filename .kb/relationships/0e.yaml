@@ -657,3 +657,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-9186dfd2dd70
+  - type: implements
+    from: SYM-differential-sides-candidate-side
+    to: REQ-differential-runner-compare-checkout-packages-last
+    created_at: 2026-12-18T15:22:49.625Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-56015298be16
+  - type: covered_by
+    from: SYM-differential-sides-candidate-side
+    to: TEST-ci-differential-job-fail-pull-request
+    created_at: 2026-12-18T15:26:02.605Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-22a988a8319e

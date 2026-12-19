@@ -13,6 +13,7 @@ import * as originBackfill from "../../../src/operations/migration/origin-backfi
 import * as polarity from "../../../src/operations/migration/polarity-values.js";
 import * as positiveScenario from "../../../src/operations/migration/positive-scenario.js";
 import * as proofClaims from "../../../src/operations/migration/proof-contract-claims.js";
+import * as quantityDuplicate from "../../../src/operations/migration/quantity-duplicate.js";
 import * as requirementStatus from "../../../src/operations/migration/requirement-status.js";
 import * as retiredStatus from "../../../src/operations/migration/retired-status.js";
 import {
@@ -622,6 +623,57 @@ describe("the migration sync action", () => {
   });
 });
 
+describe("a requirement that states no semantic inventory", () => {
+  const derived = (safe: boolean) => ({
+    ...FULL.drift[safe ? 0 : 2],
+    derived: true,
+  });
+
+  test("is given an inventory derived from its prose, automatically when safe", () => {
+    const result = fragment({ ...EMPTY, drift: [derived(true)] });
+    const action = result.actions.find(
+      (candidate) => candidate.code === "semantic_inventory_rederive",
+    );
+    expect(action?.evidence).toMatchObject({
+      reason:
+        "The requirement states no semantic inventory, which kibi sync demands of a requirement the store does not already hold, and the commit gate demands of a requirement HEAD does not contain yet.",
+      rule: "The inventory is derived from the prose as kb_upsert derives it: a claim a grounding link already names is modeled, every other assertive claim is recorded as missing, and nothing is invented.",
+    });
+  });
+
+  test("is left to a person, with that said, when it cannot be derived", () => {
+    const result = fragment({ ...EMPTY, drift: [derived(false)] });
+    const action = result.actions.find(
+      (candidate) => candidate.code === "semantic_inventory_review",
+    );
+    expect(action?.invocation).toMatchObject({
+      kind: "review",
+      instruction: expect.stringContaining(
+        "(.kb/requirements/REQ-HAND.md) states no semantic inventory and its inventory cannot be derived automatically: REQ-HAND grounding is orphaned; second reason. Fix it in",
+      ),
+    });
+  });
+});
+
+describe("quantity duplicates", () => {
+  test("are planned for the workspace at any schema version", () => {
+    const review = {
+      id: "quantity-duplicate-x",
+      code: "quantity_duplicate_review",
+    } as unknown as MigrationAction;
+    const spy = track(
+      spyOn(quantityDuplicate, "quantityDuplicateActions").mockReturnValue([
+        review,
+      ]),
+    );
+    const result = fragment(EMPTY, 21);
+    expect(spy).toHaveBeenCalledWith("/workspace");
+    expect(result.actions.map((action) => action.id)).toContain(
+      "quantity-duplicate-x",
+    );
+  });
+});
+
 describe("stray pending-source receipts", () => {
   test("are folded by an automatic action that names the receipt ledger", () => {
     const fold = track(
@@ -635,12 +687,27 @@ describe("stray pending-source receipts", () => {
     );
     // The plan only counts the strays; applying the action folds them.
     expect(fold.mock.calls.map((call) => call[1])).toEqual([true]);
-    expect(action).toMatchObject({
+    expect(action).toEqual({
+      id: "pending-source-receipts-fold",
       code: "pending_source_receipts_fold",
+      category: "schema",
+      state: "ready",
       safety: "automatic",
       autoApplicable: true,
+      invocation: { kind: "cli", command_argv: ["kibi", "migrate", "--yes"] },
+      affectedEntityIds: [],
       affectedFiles: [".kb/recovery/pending-sources"],
-      evidence: { count: 2 },
+      dependsOn: [],
+      preconditions: [],
+      postconditions: [{ rule: "pending-source-receipts", strays: 0 }],
+      evidence: {
+        reason:
+          "A pending-source receipt names the untracked file it vouches for, and every write rebinds the receipt that carries the file's name. These receipts hold a path under another name, so a later rewrite of the file leaves them with its old hash and kibi sync refuses the file as hash drift. Each is folded into the receipt of its file; no authored source is touched.",
+        count: 2,
+        preserves: "every authored source file",
+      },
+      dispositionRequired: false,
+      allowedDispositions: ["fixed", "accepted", "deferred"],
     });
   });
 

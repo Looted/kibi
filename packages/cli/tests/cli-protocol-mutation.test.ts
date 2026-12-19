@@ -4,6 +4,7 @@ import { BranchResolutionFailure } from "../src/cli-errors.js";
 import * as loader from "../src/cli-operation-loader.js";
 import {
   type CliContext,
+  budgetedOperationResult,
   envelopeErrorLine,
   executeOperation,
   openFailureResult,
@@ -241,6 +242,33 @@ describe("executeOperation", () => {
         nextActions: [],
       })}\n`,
     });
+  });
+
+  test("carries the size budget's notice and next read into the result", async () => {
+    stubSpec({
+      execute: async () => ({
+        truncated: true,
+        truncation: { hint: "Page on.", nextOffset: 5 },
+      }),
+    });
+    const result = await executeOperation("kb_status", {}, context());
+    const envelope = json(result.stdout);
+    expect(envelope.diagnostics).toStrictEqual([
+      {
+        code: "RESULT_TRUNCATED",
+        severity: "info",
+        message: "The result was cut to its size budget. Page on.",
+        detail: { hint: "Page on.", nextOffset: 5 },
+      },
+    ]);
+    expect(envelope.nextActions).toStrictEqual([
+      {
+        operation: "kb_status",
+        input: { offset: 5 },
+        reason: "Read the rows after the first 5.",
+        required: false,
+      },
+    ]);
   });
 
   test("without telemetry the context is passed through unchanged", async () => {
@@ -577,5 +605,19 @@ describe("openFailureResult", () => {
         ["kb-write"],
       ),
     );
+  });
+});
+
+describe("budgetedOperationResult", () => {
+  test("fits the data of a result that has no text of its own", () => {
+    const fitted = budgetedOperationResult(
+      { name: "kb_status", effects: [] },
+      {},
+      { answer: 42 },
+    );
+    expect(fitted.result).toStrictEqual({
+      content: [],
+      structuredContent: { answer: 42 },
+    });
   });
 });

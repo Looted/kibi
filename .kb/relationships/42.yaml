@@ -706,3 +706,24 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-e702761169f9
+  - type: implements
+    from: SYM-projection-cache-projection-delta
+    to: REQ-staged-gate-project-non-symbol-knowledge
+    created_at: 2026-12-18T16:32:36.989Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-c8e10fdbe97b
+  - type: covered_by
+    from: SYM-projection-cache-projection-delta
+    to: TEST-staged-projection-cache
+    created_at: 2026-12-18T16:32:37.003Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-86822a9bf2d8
+  - type: assumes
+    from: SCEN-NEG-staged-mutation-scope-OUT-OF-LANE
+    to: FACT-NEG-staged-mutation-scope-OUT-OF-LANE
+    created_at: 2026-12-18T16:02:22.625Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-8cbb9b95005c

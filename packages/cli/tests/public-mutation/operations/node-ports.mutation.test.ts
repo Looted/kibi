@@ -2,6 +2,7 @@ import { afterEach, describe, expect, spyOn, test } from "bun:test";
 import { execFileSync } from "node:child_process";
 import {
   chmodSync,
+  chownSync,
   existsSync,
   mkdirSync,
   mkdtempSync,
@@ -311,6 +312,58 @@ describe("workspaceSnapshot", () => {
     const grown = await snapshotOf(root);
     expect(grown.fileCount).toBe(3);
     expect(grown.hash).not.toBe(snapshot.hash);
+  });
+
+  test("outside git it hashes what Git would list, dot files included, ignore rules kept", async () => {
+    const files = {
+      "a.txt": "a",
+      "src/b.ts": "b",
+      ".env.example": "KEY=\n",
+      ".config/tool.json": "{}",
+    };
+    const outside = temp();
+    write(outside, {
+      ...files,
+      "node_modules/pkg/index.js": "x",
+      "dist/out.js": "x",
+      "vendor/lib.c": "x",
+      ".kb/recovery/x": "x",
+      ".gitignore": "ignored.txt\n",
+      "ignored.txt": "x",
+    });
+    const inside = repo({ ...files, ".gitignore": "ignored.txt\n" });
+    write(inside, { "ignored.txt": "x" });
+    const snapshot = await snapshotOf(outside);
+    expect(snapshot.fileCount).toBe(5);
+    expect(snapshot.dirty).toBe(false);
+    // The same files in a repository hash to the same snapshot.
+    expect((await snapshotOf(inside)).hash).toBe(snapshot.hash);
+  });
+
+  test("outside git a directory it cannot read is left out, not an error", async () => {
+    const root = temp();
+    // A superuser reads any directory, so listing runs as an unprivileged
+    // user: the workspace is opened to it and the locked directory is not.
+    chmodSync(root, 0o755);
+    write(root, { "open/a.txt": "a", "locked/b.txt": "b" });
+    const locked = join(root, "locked");
+    chmodSync(locked, 0o000);
+    const privileged = process.geteuid?.() === 0;
+    if (privileged) {
+      for (const entry of [root, locked, join(root, "open")])
+        chownSync(entry, 65534, 65534);
+      process.seteuid?.(65534);
+    }
+    const home = process.env.HOME;
+    process.env.HOME = root;
+    try {
+      expect((await snapshotOf(root)).fileCount).toBe(1);
+    } finally {
+      if (home === undefined) Reflect.deleteProperty(process.env, "HOME");
+      else process.env.HOME = home;
+      if (privileged) process.seteuid?.(0);
+      chmodSync(locked, 0o755);
+    }
   });
 
   test("a repository Git cannot read fails", async () => {

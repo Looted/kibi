@@ -283,17 +283,18 @@ function escapeRegExp(value: string): string {
  * records them: backslashes become slashes, and a path under the workspace
  * root loses the root, so `/work/app/src/a.ts` and `src\a.ts` both read as
  * `src/a.ts`. Agents on every host get absolute paths from their read and
- * edit tools. A path outside the workspace stays as written.
+ * edit tools. A path outside the workspace stays as written. `resolveRoot`
+ * makes the root absolute for the host's path flavour.
  */
 export function relativizeQuestionPaths(
   query: string,
   workspaceRoot: string,
+  resolveRoot: (root: string) => string = path.resolve,
 ): string {
   const slashed = query.replace(BACKSLASH_PATH, (named) =>
     named.replaceAll("\\", "/"),
   );
-  const root = path
-    .resolve(workspaceRoot)
+  const root = resolveRoot(workspaceRoot)
     .replaceAll("\\", "/")
     .replace(/\/+$/, "");
   if (root.length === 0) return slashed;
@@ -1019,10 +1020,10 @@ function broadRationaleRankScores(
 ): Map<IntentSearchMatch, number> {
   const scores = new Map<IntentSearchMatch, number>(baseScores);
   for (const match of ranked) {
-    if (String(match.entity.type ?? "") !== "adr") continue;
-    const status = String(match.entity.status ?? "")
-      .trim()
-      .toLowerCase();
+    // A missing type or status reads as "undefined": never an ADR, never a
+    // retired status.
+    if (String(match.entity.type) !== "adr") continue;
+    const status = String(match.entity.status).trim().toLowerCase();
     if (
       NON_GOVERNING_STATUSES.has(status) ||
       match.reasons.includes("demoted: superseded")

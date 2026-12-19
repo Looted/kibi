@@ -271,7 +271,7 @@ function unresolvedStatus(proposition: SemanticProposition): string {
 function rederive(
   stored: readonly InventoryEntry[],
   propositions: readonly SemanticProposition[],
-  grounded: ReadonlySet<string> | null,
+  grounded: ReadonlySet<string | undefined> | null,
 ): {
   inventory: InventoryEntry[];
   changes: InventoryClaimChange[];
@@ -440,8 +440,7 @@ function planOne(
           .filter((relationship) =>
             GROUNDING_RELATIONSHIPS.has(relationship.type),
           )
-          .map((relationship) => facts.claimKey(relationship.to))
-          .filter((key): key is string => key !== undefined),
+          .map((relationship) => facts.claimKey(relationship.to)),
       )
     : null;
   const { inventory, changes, contextReasons } = rederive(
@@ -854,7 +853,10 @@ export function applyInventoryRederivationDroppingGrounding(
     reread.relationships,
     readShardRelationships(workspaceRoot),
     new FactClaimIndex(workspaceRoot),
-    // The rewritten requirement states a contract.
+    // rationale: the rewrite always writes semantic_inventory_version, so the
+    // rewritten requirement states a contract and planOne never asks whether
+    // an inventory is demanded of it; any answer here is the same.
+    // Stryker disable next-line ArrowFunction,BooleanLiteral
     () => false,
   );
   if (remaining !== null) {

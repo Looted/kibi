@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, spyOn, test } from "bun:test";
 import { stripVTControlCharacters } from "node:util";
+import { describeOtherRules } from "@getkibi/agent-core/read-context";
 import { coverageCommand } from "../../src/commands/coverage.js";
 import * as discovery from "../../src/commands/discovery-shared.js";
 import { gapsCommand } from "../../src/commands/gaps.js";
@@ -601,6 +602,73 @@ describe("queryCommand", () => {
         "└──────────────────┴──────────┴────────────────────────────────────────┴────────────┴──────────────────────────────┘",
       ].join("\n"),
     );
+  });
+
+  test("lists the other requirements on a firm requirement's code path", async () => {
+    const entities = [{ id: "REQ-1", type: "req", title: "T", status: "open" }];
+    const otherRules = [
+      {
+        id: "REQ-2",
+        firmness: "firm",
+        statement: "Exports are CSV.",
+        via: { kind: "same_file" as const, symbol: "run", file: "src/a.ts" },
+      },
+    ];
+    const answer = (extra: Record<string, unknown> = {}) =>
+      result(undefined, { entities, otherRules, ...extra });
+    stubOperation(
+      answer({ nextActions: ["ask first"] }),
+      answer(),
+      answer(),
+      answer(),
+    );
+    await queryCommand("req", {});
+    await queryCommand("req", { format: "json" });
+    await queryCommand("req", { format: "table" });
+    expect(logs[0]).toBe(
+      JSON.stringify(
+        { entities, otherRules, nextActions: ["ask first"] },
+        null,
+        2,
+      ),
+    );
+    expect(logs[1]).toBe(
+      JSON.stringify({ entities, otherRules, nextActions: [] }, null, 2),
+    );
+    // The table keeps its own rows and adds the same lines kb_query shows.
+    expect(logs).toHaveLength(4);
+    expect(stripAnsi(logs[2] ?? "")).toContain("REQ-1");
+    expect(logs[3]).toBe(describeOtherRules(otherRules));
+    expect(logs[3]).toContain(
+      "- REQ-2 [firm]: Exports are CSV.; why: no reason recorded (same file as run (src/a.ts))",
+    );
+  });
+
+  test("notes why a refused or failed query was refused", async () => {
+    const categories: string[] = [];
+    const noted: unknown[] = [];
+    const category = spyOn(
+      usageTelemetry,
+      "noteCliErrorCategory",
+    ).mockImplementation((value) => {
+      categories.push(String(value));
+    });
+    const failure = spyOn(usageTelemetry, "noteCliFailure").mockImplementation(
+      (error) => {
+        noted.push(error);
+      },
+    );
+    restores.push(
+      () => category.mockRestore(),
+      () => failure.mockRestore(),
+    );
+    stubOperation();
+    await queryCommand(undefined, {});
+    await queryCommand("nope", {});
+    expect(categories).toStrictEqual(["MISSING_INPUT", "VALIDATION_FAILED"]);
+    expect(noted).toStrictEqual([]);
+    await queryCommand("req", {});
+    expect(noted).toStrictEqual([new Error("no answer")]);
   });
 
   test("reports an operation failure", async () => {

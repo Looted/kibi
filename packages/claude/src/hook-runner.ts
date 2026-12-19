@@ -301,6 +301,10 @@ function firmEdit(
   const reviewedIds = firmRequirementsTouched(touched).ids.filter(
     (id) => !ids.includes(id),
   );
+  // rationale: only the always-true variant is equivalent (an event naming no
+  // requirement changes nothing when applied); tests kill the never-true one
+  // by checking a receipt-reviewed requirement is asked about later.
+  // Stryker disable next-line ConditionalExpression,EqualityOperator
   if (reviewedIds.length > 0)
     appendSessionEvents(workspace.stateDir, [
       { kind: "firm_reviewed", path: relativePath, ids: reviewedIds },
@@ -431,7 +435,7 @@ function preToolUse(
         ? grepToolRows(input, state, workspace, trace, events)
         : undefined;
     if (rows) {
-      spendSearchTip(state, events);
+      spendSearchTip(events);
       return emit(rows, "read_snippet");
     }
     if (state.kbUsed || state.notices.has("search-tip")) return {};
@@ -651,12 +655,8 @@ function editPreToolUse(
  * Marks the one-time search tip as spent once a search has shown rows,
  * since the rows already say the code is governed.
  */
-export function spendSearchTip(
-  state: SessionState,
-  events: SessionEvent[],
-): void {
-  if (!state.notices.has("search-tip"))
-    events.push({ kind: "notice", name: "search-tip" });
+export function spendSearchTip(events: SessionEvent[]): void {
+  events.push({ kind: "notice", name: "search-tip" });
 }
 
 /**
@@ -834,7 +834,7 @@ function bashContext(
     events,
   );
   if (rows) {
-    if (isSearchCommand(command)) spendSearchTip(state, events);
+    if (isSearchCommand(command)) spendSearchTip(events);
     return emit(rows, "read_snippet");
   }
   if (namesKb && !state.notices.has("kb-direct")) {
@@ -936,11 +936,11 @@ function captureTemplateNote(
   events: SessionEvent[],
 ): string | undefined {
   // Only edited events carry a pathKind and only kb events an operation.
-  const field = (event: SessionEvent, name: "pathKind" | "operation") =>
+  const field = (event: SessionEvent, name: "pathKind" | "effect") =>
     (event as Partial<Record<typeof name, string>>)[name];
   if (
     !events.some((event) => field(event, "pathKind") === "source") ||
-    events.some((event) => field(event, "operation") === "kb_upsert")
+    events.some((event) => field(event, "effect") === "writes-requirement")
   )
     return undefined;
   const state = loadSessionState(workspace.stateDir);
@@ -969,6 +969,7 @@ function recordKbUsage(
   events.push({
     kind: "kb",
     operation: usage.operation,
+    effect: usage.effect,
     paths,
     ids: usage.ids,
   });
@@ -1052,7 +1053,7 @@ function postToolUse(
     const usage = extractMcpKbUsage(toolName, input.toolInput);
     if (usage) recordUsage(usage);
     if (
-      usage?.operation === "kb_upsert" &&
+      usage?.effect === "writes-requirement" &&
       isRequirementUpsert(input.toolInput)
     ) {
       markDecisionFlag(
@@ -1179,7 +1180,10 @@ export async function runHook(
       ? "session-start"
       : input.event === "UserPromptSubmit"
         ? "prompt"
-        : "other",
+        : // rationale: the gate answers every event but the session start and
+          // the first prompt alike, so any other label is the same as "other".
+          // Stryker disable next-line StringLiteral
+          "other",
     sessionDir(dataDir, input.sessionId),
   );
   if (gate.refused) {

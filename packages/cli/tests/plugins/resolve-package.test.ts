@@ -589,6 +589,67 @@ describe("resolveProjectLocalPackage through an unscoped Kibi name", () => {
     ).toBe("PACKAGE_NOT_FOUND");
   });
 
+  test("a package declared itself is looked up on its own, not through the unscoped one", () => {
+    // Strict layout: the scoped package sits only beside the forwarding one.
+    const root = join(temporary(), "ws");
+    write(join(root, "package.json"), {
+      name: "ws",
+      devDependencies: {
+        "@getkibi/plugin-ui": "2026.12.1",
+        "kibi-plugin-ui": "2026.12.1",
+      },
+    });
+    const store = join(root, "node_modules", ".pnpm", "ui", "node_modules");
+    write(join(store, "kibi-plugin-ui", "package.json"), {
+      name: "kibi-plugin-ui",
+      exports: { ".": "./index.js", "./package.json": "./package.json" },
+    });
+    write(join(store, "kibi-plugin-ui", "index.js"), "export {};\n");
+    write(join(store, "@getkibi", "plugin-ui", "package.json"), {
+      name: "@getkibi/plugin-ui",
+      exports: { ".": "./dist/index.js" },
+    });
+    write(
+      join(store, "@getkibi", "plugin-ui", "dist", "index.js"),
+      "export default {};\n",
+    );
+    symlinkSync(
+      join(store, "kibi-plugin-ui"),
+      join(root, "node_modules", "kibi-plugin-ui"),
+    );
+    expect(
+      failure(() => resolveProjectLocalPackage(root, "@getkibi/plugin-ui"))
+        .code,
+    ).toBe("PACKAGE_NOT_FOUND");
+  });
+
+  test("an unscoped build from before the move is not blamed when the scoped package is declared itself", () => {
+    const root = workspace({
+      "@getkibi/plugin-treesitter": "^5.0.0",
+      "kibi-plugin-treesitter": "^5.0.0",
+    });
+    write(
+      join(root, "node_modules", "kibi-plugin-treesitter", "package.json"),
+      {
+        name: "kibi-plugin-treesitter",
+        version: "5.0.0",
+        exports: { ".": "./index.js", "./package.json": "./package.json" },
+      },
+    );
+    expect(
+      failure(() =>
+        resolveProjectLocalPackage(root, "@getkibi/plugin-treesitter"),
+      ).code,
+    ).toBe("PACKAGE_NOT_FOUND");
+  });
+
+  test("a package with no unscoped name is not declared by a dependency called undefined", () => {
+    const root = workspace({ undefined: "1.0.0" });
+    expect(
+      failure(() => resolveProjectLocalPackage(root, "other-plugin")).code,
+    ).toBe("UNDECLARED_DEPENDENCY");
+  });
+
   test("another undeclared package is still refused", () => {
     const root = workspace({ "kibi-plugin-ui": "1.0.0" });
     expect(

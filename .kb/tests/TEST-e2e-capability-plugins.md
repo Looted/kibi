@@ -20,17 +20,17 @@ proof_bindings:
     native_id: documentation/tests/e2e/capability-plugins.e2e.ts::capability plugin e2e
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-c4e1f50600e8c05b385f19d3
+    receipt_id: PR-0e23526897a5bd658b13dfd1
     test_id: TEST-e2e-capability-plugins
     scope: end_to_end
     outcome: passed
-    code_snapshot: 3c2eea0148cd69a64c1bdd18c9a588e9d4bb88850af9416fd68259ef4beeba19
+    code_snapshot: fb950b0eafe0d0199eec8514de901e29c375111d654803bf65b620ccec9d0354
     environment_hash: 706cc4b3a09461713e9b5f9322b745f0ff9efde3e1a78b85f7ca1a67475b6988
-    started_at: '2026-12-18T20:11:30.939Z'
-    finished_at: '2026-12-18T20:11:33.454Z'
-    artifact_digest: b0918b3c6ed4338f156e1199c098fb1e837c4b6c68df4400e11394dc82c988bf
+    started_at: '2026-12-18T23:46:51.124Z'
+    finished_at: '2026-12-18T23:46:54.966Z'
+    artifact_digest: 324f4058e1ff6a923851019176fe635992e76709bf71112fa6d21eca545e4d30
     contract_hash: f6d6ffef7afb404c969f85b63a2da379197e4d59593d58329a581ff267c11047
-    binding_hash: 5330b36e655939d213537208b3a06bf5cc06963e30a039a2bd085bc997e92df1
+    binding_hash: 172ef640ba03d471d24e80b95eb0b26cbb00947b81eb1e29b7960512235e1a72
     fingerprint: ce2fe4dc187f6e941f0ef40030042e4ba378ba652b20424de848aee001dd81c9
     fingerprint_components:
       contract: f6d6ffef7afb404c969f85b63a2da379197e4d59593d58329a581ff267c11047

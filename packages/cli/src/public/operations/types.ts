@@ -39,6 +39,15 @@ export type OperationEffect =
   | "kb-write"
   | "workspace-write";
 
+/**
+ * What an operation does to the knowledge base, as hooks and hosts read it:
+ * `read` writes nothing, `writes-kb` changes the knowledge base or its
+ * derived records but never a requirement, and `writes-requirement` can
+ * create or change a requirement (and so is also a knowledge base write).
+ * Required on every spec, so a new operation cannot leave it out.
+ */
+export type OperationKbEffect = "read" | "writes-kb" | "writes-requirement";
+
 export type OperationEffectDeclaration = Readonly<{
   kind: OperationEffect;
   mutability: "read" | "write";
@@ -110,6 +119,8 @@ export interface OperationSpec<
   readonly inputRecovery?: InputRecovery;
   readonly requiresProlog: boolean;
   readonly effects: readonly OperationEffect[];
+  /** The operation's effect on the knowledge base; see {@link OperationKbEffect}. */
+  readonly kbEffect: OperationKbEffect;
   /**
    * When true, MCP duplicates envelope `data` into tool `content` text so hosts
    * that hide `structuredContent` still expose discovery/proof payloads.

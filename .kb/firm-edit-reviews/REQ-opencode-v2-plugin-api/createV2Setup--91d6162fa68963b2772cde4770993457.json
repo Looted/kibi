@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "requirementId": "REQ-opencode-v2-plugin-api",
+  "sourceFile": "packages/opencode/src/opencode-v2.ts",
+  "symbol": "createV2Setup",
+  "verdict": "keeps",
+  "note": "Refactor only: same plugin shape and hook registration; front-matter parsing, skill listing and the session bridge return the same results, and a hook registration failure is still reported without stopping the others.",
+  "statementHash": "sha256:11b484410b4cf478773b7c2c30c2d0420c24c2f0133a8db8fdd3784afe9a680a",
+  "codeHash": "sha256:3aa4e03f8c2cd1575320a660f215d54918d638e0bee66d64d5c84e904fb59756",
+  "startLine": 853,
+  "endLine": 956,
+  "codeLines": 94,
+  "recordedAt": "2026-12-18T18:56:38.189Z"
+}

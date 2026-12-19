@@ -293,6 +293,8 @@ describe("Cursor hook state", () => {
     recordKbMcpTool(stateDir, "kb_query");
     recordKbMcpTool(stateDir, "kb_upsert");
     recordKbMcpTool(stateDir, "kb_delete");
+    // A dry run names the operation but wrote nothing.
+    recordKbMcpTool(stateDir, "kb_supersede", { effect: "read" });
     recordKbMcpTool(stateDir, "kb_check", {
       impactCheckRun: true,
       sourceFiles: [" src\\a.ts ", "src/a.ts"],
@@ -312,7 +314,10 @@ describe("Cursor hook state", () => {
     const stateDir = createStateDir();
     stateDirs.push(stateDir);
 
-    recordKbMcpTool(stateDir, "kb_review_firm_edit", { impactCheckRun: false });
+    recordKbMcpTool(stateDir, "kb_review_firm_edit", {
+      impactCheckRun: false,
+      effect: "read",
+    });
     expect(loadHookState(stateDir).kbCheckRun).toBe(false);
     recordKbMcpTool(stateDir, "kb_review_firm_edit", {
       impactCheckRun: true,

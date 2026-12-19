@@ -468,3 +468,59 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-b27515e0615e
+  - type: executable_for
+    from: SYM-hunt-corpus-support-outcome
+    to: TEST-ci-differential-job-fail-pull-request
+    created_at: 2026-12-18T15:06:52.197Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-185dcc7c5964
+  - type: implements
+    from: SYM-kb-mcp-tools-host-kb-effect
+    to: REQ-every-operation-spec-catalog-declare-required
+    created_at: 2026-12-17T16:05:29.983Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-e3c788f9edbb
+  - type: covered_by
+    from: SYM-kb-mcp-tools-host-kb-effect
+    to: TEST-operation-kb-effect-registry
+    created_at: 2026-12-17T16:18:30.670Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-281140a273db
+  - type: constrains
+    from: REQ-ci-merge-train-hold-note
+    to: FACT-SUBJECT-kibi-ci-merge-train
+    created_at: 2026-12-18T14:51:29.588Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-ce3a6f929305
+  - type: requires_property
+    from: REQ-ci-merge-train-hold-note
+    to: FACT-ci-merge-train-hold-note
+    created_at: 2026-12-18T14:51:29.647Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-5d3c2aec9d6c
+  - type: verified_by
+    from: REQ-ci-merge-train-hold-note
+    to: TEST-ci-merge-train
+    created_at: 2026-12-18T14:51:29.724Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-e72c53387b70
+  - type: specified_by
+    from: REQ-ci-merge-train-hold-note
+    to: SCEN-ci-merge-train-hold-note
+    created_at: 2026-12-18T14:51:55.953Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-51ade2ac7edc
+  - type: specified_by
+    from: REQ-ci-merge-train-hold-note
+    to: SCEN-NEG-ci-merge-train-hold-note-VIOLATED
+    created_at: 2026-12-18T14:51:56.100Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-51c8f59bb80a

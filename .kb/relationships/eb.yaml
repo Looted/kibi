@@ -503,3 +503,31 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-c7cbdf051565
+  - type: implements
+    from: SYM-differential-baseline-parse-release-manifest
+    to: REQ-differential-runner-compare-checkout-packages-last
+    created_at: 2026-12-18T15:22:40.633Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-d0e0aec43674
+  - type: covered_by
+    from: SYM-differential-baseline-parse-release-manifest
+    to: TEST-ci-differential-job-fail-pull-request
+    created_at: 2026-12-18T15:25:39.047Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-cde5f274a62d
+  - type: covered_by
+    from: SYM-projection-cache-current-projection-cache-key
+    to: TEST-staged-projection-cache
+    created_at: 2026-12-18T16:40:15.187Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-c84747138b00
+  - type: implements
+    from: SYM-projection-cache-current-projection-cache-key
+    to: REQ-staged-gate-projection-cache-validity
+    created_at: 2026-12-18T16:55:03.633Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-698fc871dde9

@@ -20,6 +20,7 @@ import {
   isDirectory,
   legacyBranchStorePath,
   readBranchStoreManifest,
+  unmigratedLegacyStoreRefusal,
 } from "../../src/utils/branch-store-locator.js";
 
 const base = mkdtempSync(path.join(os.tmpdir(), "kibi-bsl-"));
@@ -163,5 +164,26 @@ describe("isDirectory", () => {
     expect(isDirectory(dir)).toBe(true);
     expect(isDirectory(path.join(dir, "f"))).toBe(false);
     expect(isDirectory(path.join(dir, "missing"))).toBe(false);
+  });
+});
+
+describe("unmigratedLegacyStoreRefusal", () => {
+  test("refuses only a branch whose sole store is the legacy one", () => {
+    const root = fresh();
+    expect(unmigratedLegacyStoreRefusal(root, "main")).toBeNull();
+
+    const legacy = legacyBranchStorePath(root, "main");
+    mkdirSync(legacy, { recursive: true });
+    expect(unmigratedLegacyStoreRefusal(root, "main")).toBe(
+      `Legacy branch store ${legacy} for 'main' must be migrated before the KB engine opens it. Preview the migration with 'kibi migrate', then apply it with 'kibi migrate --apply-safe <planHash>'.`,
+    );
+
+    // A hashed store beside it is served, so there is nothing to refuse.
+    mkdirSync(branchStorePath(root, "main"), { recursive: true });
+    expect(unmigratedLegacyStoreRefusal(root, "main")).toBeNull();
+
+    // A hashed store alone has no legacy store to refuse either.
+    mkdirSync(branchStorePath(root, "other"), { recursive: true });
+    expect(unmigratedLegacyStoreRefusal(root, "other")).toBeNull();
   });
 });

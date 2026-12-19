@@ -78,6 +78,33 @@ describe("store goals", () => {
       `(${ENSURE}, call(checks:what_if_analysis_json([], JsonString)))`,
     );
   });
+
+  test("stage removed relationships as an unrelate step, whatever else is set", () => {
+    const entries = `[unrelate(${RELS}), unrelate([]), relate(${RELS})]`;
+    const inputs = [
+      { ...requirement, relationshipsRemoved: true },
+      { ...bare, relationshipsRemoved: true, relationshipsOnly: true },
+      { ...requirement, relationshipsRemoved: false, relationshipsOnly: true },
+    ];
+    expect(buildWhatIfContradictionGoal(inputs)).toBe(
+      `(${ENSURE}, call(checks:what_if_contradiction_witnesses_json(${entries}, JsonString)))`,
+    );
+  });
+
+  test("retract the edges a batch removes in the same goal", () => {
+    const edge = { type: "relates_to", from: "it's", to: "o'k" };
+    const upserts = `upsert(req, [id='REQ-1', title="T"], ${RELS}, false), upsert(test, [id='T-1'], [], true)`;
+    expect(buildUpsertBatchCommitGoal([requirement, bare], [edge])).toBe(
+      `kb_commit_upsert_batch([${upserts}], [rel(relates_to, 'it''s', 'o''k', [])], ChangeKinds)`,
+    );
+    // A single upsert with retractions is still a batch.
+    expect(buildUpsertBatchCommitGoal([bare], [edge, edge])).toBe(
+      "kb_commit_upsert_batch([upsert(test, [id='T-1'], [], true)], [rel(relates_to, 'it''s', 'o''k', []), rel(relates_to, 'it''s', 'o''k', [])], ChangeKinds)",
+    );
+    expect(buildUpsertBatchCommitGoal([bare], [])).toBe(
+      buildUpsertCommitGoal(bare),
+    );
+  });
 });
 
 describe("change kinds", () => {
@@ -263,6 +290,29 @@ const FACT_RESOLVE =
   "\n\nTo resolve:\n  1. Change the conflicting requirement in the same kb_apply_plan as this fact, OR\n  2. Supersede one requirement, or scope the two so they no longer constrain one quantity.";
 
 describe("fact contradictions", () => {
+  test("a record that is not a contradiction is never read as one", () => {
+    expect(
+      formatUpsertError("FACT-1", undefined, {
+        code: "validation_error",
+        message: "m",
+        conflicts: [{ requirementId: "REQ-A", otherId: "REQ-B", reason: "r" }],
+      } as PrologErrorRecord),
+    ).toBe("Failed to upsert entity FACT-1: m");
+  });
+
+  test("keep every pair a message lists", () => {
+    const pairs =
+      "  - REQ-A conflicts with REQ-B: r\n  - REQ-C conflicts with REQ-D: s\n  - REQ-A conflicts with REQ-B: r";
+    expect(
+      formatUpsertError(
+        "FACT-1",
+        `Contradiction detected for fact FACT-1: the write makes current requirements conflict:\n${pairs}\n\nTo resolve: ... (stage=c)`,
+      ),
+    ).toBe(
+      `Contradiction detected for fact FACT-1: the write makes current requirements conflict:\n  - REQ-A conflicts with REQ-B: r\n  - REQ-C conflicts with REQ-D: s${FACT_RESOLVE} (stage=c)`,
+    );
+  });
+
   test("name both requirements of each pair the fact write makes conflict", () => {
     const record: PrologErrorRecord = {
       code: "contradiction",
@@ -342,6 +392,26 @@ describe("store failures", () => {
         `Failed to upsert entity SCEN-x: ${verb} entity does not exist: TEST-missing. Create TEST-missing first, or write both entities in the same kb_apply_plan, then retry (stage=rdf_mutation)`,
       );
     }
+  });
+
+  test("name a missing endpoint only for a missing-entity record that names it", () => {
+    const record = (extra: Record<string, unknown>) =>
+      ({ message: "m", ...extra }) as PrologErrorRecord;
+    // Another code, or no entity named, is not the endpoint message.
+    for (const odd of [
+      record({ code: "validation_error", role: "source", entityId: "X-1" }),
+      record({ code: "entity_not_found", role: "source" }),
+    ]) {
+      const message = formatUpsertError("SCEN-x", undefined, odd);
+      expect(message).toBe("Failed to upsert entity SCEN-x: m");
+    }
+    expect(
+      upsertFailure(
+        "SCEN-x",
+        undefined,
+        record({ code: "validation_error", role: "source", entityId: "X-1" }),
+      ),
+    ).not.toBeInstanceOf(KbRejection);
   });
 
   test("leave a missing entity outside a relationship an ordinary error", () => {

@@ -407,4 +407,153 @@ describe("setMergeDriver", () => {
     git(root, ["config", "merge.kibi.driver", "my-driver %O %A %B"]);
     expect(manifestMergeDriverGaps(root)).toEqual([]);
   });
+
+  /** Tracks a member folder `folder` whose installed kibi runs `body`. */
+  function member(root: string, folder: string, body: string): void {
+    const bin = join(root, folder, "node_modules", ".bin");
+    mkdirSync(bin, { recursive: true });
+    writeFileSync(join(bin, "kibi"), `#!/bin/sh\n${body}\n`);
+    chmodSync(join(bin, "kibi"), 0o755);
+    writeFileSync(join(root, folder, "package.json"), "{}\n");
+    git(root, ["add", `${folder}/package.json`]);
+  }
+
+  test("a member kibi that prints a lot is still seen to run", () => {
+    const root = repo(ROUTED);
+    member(root, "app", "head -c 3000000 /dev/zero\nexit 0");
+    expect(resolveKibiDriverCommand(root)).toBe('"app/node_modules/.bin/kibi"');
+  });
+
+  test("the shallowest member with a kibi that runs is used", () => {
+    const root = repo(ROUTED);
+    // Git lists them alphabetically; only the depth tells which is first.
+    member(root, "a/b/c", "exit 0");
+    member(root, "shallowfolder", "exit 0");
+    member(root, "c/d", "exit 0");
+    expect(resolveKibiDriverCommand(root)).toBe(
+      '"shallowfolder/node_modules/.bin/kibi"',
+    );
+  });
+
+  test("members are ordered by their number of path segments, not their length", () => {
+    const root = repo(ROUTED);
+    for (const folder of ["a/b/c/d", "b"]) {
+      mkdirSync(join(root, folder), { recursive: true });
+      writeFileSync(join(root, folder, "package.json"), "{}\n");
+      git(root, ["add", `${folder}/package.json`]);
+    }
+    member(root, "c/d", "exit 0");
+    member(root, "dd/eeeeeeeeeeeee", "exit 0");
+    expect(resolveKibiDriverCommand(root)).toBe('"c/d/node_modules/.bin/kibi"');
+  });
+
+  test("a root without tracked members does not probe its own node_modules", () => {
+    const root = repo(ROUTED);
+    const bin = join(root, "node_modules", ".bin");
+    mkdirSync(bin, { recursive: true });
+    writeFileSync(join(bin, "kibi"), "#!/bin/sh\nexit 0\n");
+    chmodSync(join(bin, "kibi"), 0o755);
+    expect(resolveKibiDriverCommand(root)).toBeNull();
+  });
+
+  test("a member folder without an installed kibi is never handed to the shell", () => {
+    const root = repo(ROUTED);
+    const folder = "x$(touch injected)y";
+    mkdirSync(join(root, folder), { recursive: true });
+    writeFileSync(join(root, folder, "package.json"), "{}\n");
+    git(root, ["add", "--", `${folder}/package.json`]);
+    expect(resolveKibiDriverCommand(root)).toBeNull();
+    expect(existsSync(join(root, "injected"))).toBe(false);
+  });
+
+  test("a member folder listed with backslashes is found", () => {
+    const root = repo(ROUTED);
+    const bin = join(root, "packages", "app", "node_modules", ".bin");
+    mkdirSync(bin, { recursive: true });
+    writeFileSync(join(bin, "kibi"), "#!/bin/sh\nexit 0\n");
+    chmodSync(join(bin, "kibi"), 0o755);
+    // A Git that lists paths the Windows way.
+    const fake = mkdtempSync(join(tmpdir(), "kibi-fake-git-"));
+    roots.push(fake);
+    writeFileSync(
+      join(fake, "git"),
+      "#!/bin/sh\nprintf '%s\\n' 'packages\\app\\package.json'\n",
+    );
+    chmodSync(join(fake, "git"), 0o755);
+    process.env.PATH = [fake, process.env.PATH].join(delimiter);
+    expect(resolveKibiDriverCommand(root)).toBe(
+      '"packages/app/node_modules/.bin/kibi"',
+    );
+  });
+
+  describe("a configured kibi driver", () => {
+    const configure = (root: string, runner: string, suffix: string) => {
+      mkdirSync(join(root, ".kb"));
+      writeFileSync(join(root, ".kb", "symbols.yaml"), "- id: SYM-a\n");
+      git(root, ["config", "merge.kibi.driver", `${runner}${suffix}`]);
+    };
+    const ARGS = " merge-driver %O %A %B";
+
+    test("is probed with the runner alone", () => {
+      const root = repo(ROUTED);
+      // Runs only for exactly `exec kibi --version`.
+      const strict = mkdtempSync(join(tmpdir(), "kibi-strict-runner-"));
+      roots.push(strict);
+      writeFileSync(
+        join(strict, "pnpm"),
+        '#!/bin/sh\n[ "$*" = "exec kibi --version" ] && exit 0\nexit 1\n',
+      );
+      chmodSync(join(strict, "pnpm"), 0o755);
+      process.env.PATH = [strict, process.env.PATH].join(delimiter);
+      configure(root, "pnpm exec kibi", ARGS);
+      expect(manifestMergeDriverGaps(root)).toEqual([]);
+    });
+
+    test("is taken as configured when it does not end with the driver arguments", () => {
+      const root = repo(ROUTED);
+      configure(root, "npm exec --no -- kibi", " merge-driver %O %A %C");
+      expect(manifestMergeDriverGaps(root)).toEqual([]);
+    });
+
+    test("is not a kibi runner when the command only starts with kibi", () => {
+      const root = repo(ROUTED);
+      process.env.PATH = [runnerDir("kibi-wrap", 1), process.env.PATH].join(
+        delimiter,
+      );
+      configure(root, "kibi-wrap", ARGS);
+      expect(manifestMergeDriverGaps(root)).toEqual([]);
+    });
+
+    test("is a kibi runner when the whole command is kibi", () => {
+      const root = repo(ROUTED);
+      process.env.PATH = [runnerDir("kibi", 1), process.env.PATH].join(
+        delimiter,
+      );
+      configure(root, "kibi", ARGS);
+      expect(manifestMergeDriverGaps(root)).toEqual([MERGE_DRIVER_BROKEN_GAP]);
+    });
+  });
+});
+
+describe("merge driver setup texts", () => {
+  test("the broken-driver gap and its remedy read as written", () => {
+    expect(MERGE_DRIVER_BROKEN_GAP).toBe(
+      "merge.kibi.driver names a kibi command that does not run",
+    );
+    expect(MERGE_DRIVER_BROKEN_SETUP).toStartWith(
+      "Run: git config --unset merge.kibi.driver, then kibi hooks install",
+    );
+  });
+
+  test("a broken driver among other gaps still gets the steps for those gaps", () => {
+    expect(
+      mergeDriverSetup(undefined, [MERGE_DRIVER_BROKEN_GAP, MERGE_DRIVER_GAP]),
+    ).toStartWith("Run: git config merge.kibi.driver ");
+    expect(
+      mergeDriverSetup(undefined, [
+        MERGE_ATTRIBUTE_GAP,
+        MERGE_DRIVER_BROKEN_GAP,
+      ]),
+    ).toStartWith("Add to .gitattributes: ");
+  });
 });

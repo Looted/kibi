@@ -4,11 +4,11 @@
   "sourceFile": "packages/cli/src/commands/sync.ts",
   "symbol": "syncCommand",
   "verdict": "keeps",
-  "note": "Quarantine of failed sources is unchanged; sync now also prints a note for untracked authored sources and words the legacy branch storage refusal with a working command.",
+  "note": "The quarantine dedupe now uses filter and splice and an absent cached id list is an empty set; which sources are quarantined and compiled is unchanged.",
   "statementHash": "sha256:41ec3b5033df82b15aec8a8060076d5cf3b114b5c8f959d6f70af215c10476df",
-  "codeHash": "sha256:0849399e0e7599b34518a64bde2ddd299acab064ae36d81b3c38466eaae5374c",
+  "codeHash": "sha256:a4e8298f0a9e5bc9e3e1c3cc678ed44d0792971fe4ae02c2bc8c964320760740",
   "startLine": 651,
-  "endLine": 1985,
-  "codeLines": 1234,
-  "recordedAt": "2026-12-17T00:11:53.595Z"
+  "endLine": 1982,
+  "codeLines": 1231,
+  "recordedAt": "2026-12-18T21:03:23.326Z"
 }
