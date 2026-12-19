@@ -182,7 +182,7 @@ function kbDocumentEntityId(
   const match = /(?:^|\/)(\.kb\/[^/]+\/([^/]+)\.md)$/.exec(file);
   if (!match) return undefined;
   const relative = match[1] as string;
-  let entity: ReturnType<typeof readAuthoredEntity>;
+  let entity: ReturnType<typeof readAuthoredEntity> | undefined;
   try {
     entity = readAuthoredEntity(
       readFileSync(path.join(workspaceRoot, relative), "utf8"),
