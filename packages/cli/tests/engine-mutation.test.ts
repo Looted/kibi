@@ -5034,7 +5034,7 @@ describe("engine edge paths", () => {
     acquireEnginePublicationLease(workspace, "main").release();
   });
 
-  test("refuse a request after its connection closed in the queue", async () => {
+  test("a request queued behind a connection that closed reconnects and runs", async () => {
     const workspace = tempDir();
     prepareStore(workspace);
     await fakeEngine(workspace, (request) =>
@@ -5046,13 +5046,26 @@ describe("engine edge paths", () => {
       c.query("kb_drop"),
       c.query("kb_next"),
     ]);
-    expect([
-      (first as PromiseRejectedResult).reason.message,
-      (second as PromiseRejectedResult).reason.message,
-    ]).toStrictEqual([
+    // The request that was on the lost connection fails; the one that only
+    // waited behind it is sent on the new connection.
+    expect((first as PromiseRejectedResult).reason.message).toBe(
       "Kibi engine connection closed",
+    );
+    expect(second.status).toBe("fulfilled");
+  });
+
+  test("a request refuses after a few reconnections that leave no connection", async () => {
+    const workspace = tempDir();
+    prepareStore(workspace);
+    const c = client(workspace);
+    let starts = 0;
+    (c as unknown as { start: () => Promise<void> }).start = async () => {
+      starts += 1;
+    };
+    await expect(c.query("kb_next")).rejects.toThrow(
       "Kibi engine is not connected",
-    ]);
+    );
+    expect(starts).toBeGreaterThan(1);
   });
 
   test("refuse to replace a daemon whose socket stopped answering", async () => {

@@ -1163,6 +1163,7 @@ export class EngineClient {
   private requestId = 0;
   private pending = new Map<number, PendingRequest>();
   private requestTail: Promise<void> = Promise.resolve();
+  private starting: { allowSpawn: boolean; done: Promise<void> } | null = null;
   private lastResult: PrologQueryResult | null = null;
 
   constructor(options: EngineClientOptions) {
@@ -1179,7 +1180,27 @@ export class EngineClient {
         : (options.readLimits ?? undefined);
   }
 
+  /**
+   * Connects and reconciles the client with the daemon. Callers that arrive
+   * while a connection is being made share it, so a dropped connection is
+   * replaced by one connection however many requests wait for it.
+   */
   async start(allowSpawn = true): Promise<void> {
+    if (this.isRunning()) return this.startConnected(allowSpawn);
+    const sharing = this.starting;
+    if (sharing !== null && sharing.allowSpawn === allowSpawn)
+      return sharing.done;
+    const done = this.startConnected(allowSpawn);
+    const entry = { allowSpawn, done };
+    this.starting = entry;
+    try {
+      await done;
+    } finally {
+      if (this.starting === entry) this.starting = null;
+    }
+  }
+
+  private async startConnected(allowSpawn: boolean): Promise<void> {
     const wasConnected = this.isRunning();
     if (!wasConnected) {
       const refusal = unmigratedLegacyStoreRefusal(
@@ -1451,20 +1472,27 @@ export class EngineClient {
     // Connect/reconcile before taking the client queue. Holding requestTail
     // across start()→reconcileAttachment()→queryStatusJson() deadlocks because
     // that nested status RPC needs the same queue (see command-first clients).
-    await this.start();
-    // Serialize query and command frames on one socket so concurrent MCP
-    // traffic cannot interleave length-prefixed writes/responses.
-    const previous = this.requestTail;
     let release!: () => void;
-    this.requestTail = new Promise<void>((resolve) => {
-      release = resolve;
-    });
-    await previous;
+    // A connection lost while this request waited its turn is made again
+    // (sharing the reconnection with the other waiting requests) instead of
+    // failing, as it would have for a request made after the loss.
+    for (let attempt = 0; ; attempt += 1) {
+      await this.start();
+      // Serialize query and command frames on one socket so concurrent MCP
+      // traffic cannot interleave length-prefixed writes/responses.
+      const previous = this.requestTail;
+      this.requestTail = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      await previous;
+      if (this.isRunning()) break;
+      release();
+      if (attempt >= ENGINE_HANDSHAKE_ATTEMPTS - 1)
+        throw new Error("Kibi engine is not connected");
+    }
     let held: net.Socket | null = null;
     try {
-      const socket = this.socket;
-      if (socket === null || socket.destroyed)
-        throw new Error("Kibi engine is not connected");
+      const socket = this.socket as net.Socket;
       socket.ref();
       held = socket;
       const id = ++this.requestId;
