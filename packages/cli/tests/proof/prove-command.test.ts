@@ -680,9 +680,14 @@ describe("proveCommand", () => {
             ),
           },
         ),
-      ).rejects.toThrow(
-        "no proof-bearing tests match the integration selector",
-      );
+      ).rejects.toMatchObject({
+        name: "OperationError",
+        code: "VALIDATION_FAILED",
+        retryable: false,
+        message: expect.stringContaining(
+          "no proof-bearing tests match the integration selector (integrations: web-e2e). Name an integration that .kb/proof/integrations.json declares",
+        ),
+      });
     });
   });
 

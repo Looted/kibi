@@ -219,7 +219,9 @@ describe("proveCommand remaining runtime branches", () => {
         { all: true, workspaceRoot: cwd },
         { runtime: fakeRuntime(cwd, async () => resultsFor([])) },
       ),
-    ).rejects.toThrow("missing an id");
+    ).rejects.toThrow(
+      'loaded test entity "nameless" is missing an id, so it cannot be selected or given a receipt. The compiled KB holds a test with no id: run kibi sync',
+    );
   });
 
   test("selects requirement-linked tests from mixed Prolog row shapes", async () => {
