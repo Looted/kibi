@@ -32,6 +32,7 @@ import {
   type SiblingReviewEntry,
   isSiblingReviewEntry,
   readReviewKnowledge,
+  readReviewRenames,
 } from "../../../src/public/operations/sibling-review.js";
 import type { OperationContext } from "../../../src/public/operations/types.js";
 import type { ExtractedSymbol } from "../../../src/traceability/symbol-extract.js";
@@ -460,6 +461,30 @@ describe("sibling-rule verdicts", () => {
       });
     });
 
+    test("replaces the verdicts of a symbol re-created in a renamed file", async () => {
+      const root = workspace();
+      known = knowledge();
+      const old = put(root, "src/old/bulk.ts", "bulkOld");
+      const before = {
+        ...base("SYM-old", "bulkOld", "src/old/bulk.ts"),
+        relationships: [{ type: "implements", from: "SYM-old", to: "REQ-new" }],
+      };
+      // Without the rename the old file is not the symbol's predecessor's.
+      await record(withBase(before), root);
+      expect(existsSync(path.join(root, old))).toBe(true);
+      const result = await record(
+        {
+          ...withBase(before),
+          siblingRenames: () => new Map([["src/bulk.ts", "src/old/bulk.ts"]]),
+        },
+        root,
+      );
+      expect(existsSync(path.join(root, old))).toBe(false);
+      expect(result.structuredContent).toMatchObject({
+        receipts: [{ deletedVerdictFiles: [old] }],
+      });
+    });
+
     test("leaves the verdicts of another symbol with the same name", async () => {
       const root = workspace();
       known = knowledge();
@@ -643,6 +668,40 @@ describe("readReviewKnowledge", () => {
       "REQ-late",
       "REQ-new",
       "SYM-bulk",
+    ]);
+  });
+});
+
+describe("readReviewRenames", () => {
+  test("lists the files a change renames, in the index or the working tree", () => {
+    const root = workspace();
+    const git = (...args: string[]) =>
+      execFileSync("git", args, { cwd: root, encoding: "utf8" });
+    // Without a commit there is nothing to rename from.
+    git("init", "-q");
+    expect([...readReviewRenames(root, true)]).toEqual([]);
+    const body = `${"a line the rename keeps\n".repeat(20)}`;
+    write(root, "src/Rfirst.ts", body);
+    write(root, "src/second.ts", `${body}second\n`);
+    git("add", "-A");
+    git(
+      "-c",
+      "user.name=t",
+      "-c",
+      "user.email=t@example.com",
+      "commit",
+      "-qm",
+      "base",
+    );
+    git("mv", "src/second.ts", "src/third.ts");
+    write(root, "src/Rfirst.ts", `${body}edited\n`);
+    // A modified file whose name starts with R is not a rename.
+    git("add", "-A");
+    expect([...readReviewRenames(root, true)]).toEqual([
+      ["src/third.ts", "src/second.ts"],
+    ]);
+    expect([...readReviewRenames(root, false)]).toEqual([
+      ["src/third.ts", "src/second.ts"],
     ]);
   });
 });

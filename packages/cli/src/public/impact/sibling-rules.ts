@@ -307,6 +307,60 @@ export function renamedSymbols(
   return result;
 }
 
+const escapeIdentifier = (name: string): string =>
+  name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+/**
+ * The pairs of `renamedSymbols` that are a rename and nothing else: the
+ * predecessor's file, with its name swapped for the new one, is the file the
+ * new symbol sits in. New code that replaces a linked function, or a rename
+ * with an edit beside it, is not paired and its links are judged as new, so
+ * without both files' text nothing is paired.
+ */
+export function confirmedRenames(input: {
+  base: readonly ExtractionResult[];
+  head: readonly ExtractionResult[];
+  renames?: ReadonlyMap<string, string> | undefined;
+  readBaseFile?: ((file: string) => string | null | undefined) | undefined;
+  readHeadFile?: ((file: string) => string | null | undefined) | undefined;
+}): ReadonlyMap<string, RenamedSymbol> {
+  const places = (results: readonly ExtractionResult[]) =>
+    new Map(
+      results
+        .filter((result) => result.entity.type === "symbol")
+        .map((result) => [
+          result.entity.id,
+          { sourceFile: sourceFileOf(result), symbol: result.entity.title },
+        ]),
+    );
+  const was = places(input.base);
+  const now = places(input.head);
+  return new Map(
+    [...renamedSymbols(input.base, input.head, input.renames)].filter(
+      ([symbolId, pair]) => {
+        const previous = was.get(pair.previousId) as {
+          sourceFile: string;
+          symbol: string;
+        };
+        const next = now.get(symbolId) as typeof previous;
+        const before = input.readBaseFile?.(previous.sourceFile) ?? undefined;
+        const after = input.readHeadFile?.(next.sourceFile) ?? undefined;
+        return (
+          before !== undefined &&
+          after !== undefined &&
+          before.replace(
+            new RegExp(
+              `(?<![\\w$])${escapeIdentifier(previous.symbol)}(?![\\w$])`,
+              "g",
+            ),
+            () => next.symbol,
+          ) === after
+        );
+      },
+    ),
+  );
+}
+
 /**
  * The record of a symbol before the change: the one with its id, else the
  * one it replaces under a new id.
@@ -332,13 +386,13 @@ export function previousSymbolRecord(
  * is new): a link the base already had is not new. A symbol keeps its id
  * when it is renamed or its file moves, so neither makes it new; one
  * re-created under a new id is paired with the symbol it replaces
- * (`renamedSymbols`), and its links are not new either. A link to a requirement that is not current in the
+ * (`confirmedRenames`), and its links are not new either. A link to a requirement that is not current in the
  * base and is current in `head` (the change revives it) is new too.
  */
 export function newImplementsLinks(
   base: readonly ExtractionResult[],
   head: readonly ExtractionResult[],
-  renames?: ReadonlyMap<string, string>,
+  renamed: ReadonlyMap<string, RenamedSymbol> = new Map(),
 ): NewSymbolLink[] {
   const retired = (result: ExtractionResult) =>
     isRetiredStatus(result.entity.status as string | undefined);
@@ -350,7 +404,6 @@ export function newImplementsLinks(
   // A retired symbol's links are not known code: when the change revives it
   // (drops the status), its links are new, as they are for a new symbol.
   const revived = revivedRequirements(base, head);
-  const renamed = renamedSymbols(base, head, renames);
   const before = new Map(
     base
       .filter(
@@ -590,6 +643,12 @@ export type SiblingRuleGateOptions = {
   /** The files the change renames, by new path (see `renamedFilesOf`). */
   renames?: ReadonlyMap<string, string>;
   /**
+   * A file's text where the change starts, and in the change. Both are
+   * needed to tell a rename from new code that replaces a linked function.
+   */
+  readBaseFile?: (file: string) => string | null | undefined;
+  readHeadFile?: (file: string) => string | null | undefined;
+  /**
    * The symbol's code hash in the change (see `siblingCodeHash`). Without it
    * a verdict is judged on the requirement and the test only: a range of
    * commits (a pull request) may edit the code after the commit that linked
@@ -660,8 +719,16 @@ export async function createSiblingRuleDiagnostics(
     symbol: string;
     links: NewSymbolLink[];
   };
+  // A symbol re-created under a new id with the code of the one it replaces.
+  const renamed = confirmedRenames({
+    base,
+    head,
+    renames: options.renames,
+    readBaseFile: options.readBaseFile,
+    readHeadFile: options.readHeadFile,
+  });
   const entries = new Map<string, Entry>();
-  for (const link of newImplementsLinks(base, head, options.renames)) {
+  for (const link of newImplementsLinks(base, head, renamed)) {
     const entry = entries.get(link.symbolId) ?? {
       mode: "new" as Mode,
       sourceFile: link.sourceFile,
@@ -702,8 +769,6 @@ export async function createSiblingRuleDiagnostics(
         { sourceFile: sourceFileOf(result), symbol: result.entity.title },
       ]),
   );
-  // A symbol re-created under a new id is found where its predecessor was.
-  const renamed = renamedSymbols(base, head, options.renames);
   const index = siblingIndex(head);
   // A verdict on a requirement whose statement the change edits, or a
   // verdict the change adds against an older statement, is asked again.

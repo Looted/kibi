@@ -111,6 +111,35 @@ describe("checkCommand --staged sibling rules", () => {
     expect(text).toContain("SYM-bulk");
   });
 
+  const records = (name: string, file: string) =>
+    `symbols:\n${link("SYM-new", file, name, "REQ-new")}`;
+  const renameBase = {
+    "src/bulk.ts": BULK,
+    ".kb/symbols.yaml": records("bulk", "src/bulk.ts"),
+  };
+  const recreated = (root: string, body: string) => {
+    put(root, {
+      "src/bulk.ts": body,
+      ".kb/symbols.yaml": records("bulkAll", "src/bulk.ts").replace(
+        "SYM-new",
+        "SYM-fresh",
+      ),
+    });
+    git(root, "add -A");
+  };
+
+  test("a rename recorded as a fresh symbol is not new code", async () => {
+    const root = repo(renameBase, {});
+    recreated(root, BULK.replaceAll("bulk", "bulkAll"));
+    expect((await stagedCheck(root)).text).not.toContain("sibling_rule_");
+  });
+
+  test("a fresh symbol whose code differs from the one it replaces is new code", async () => {
+    const root = repo(renameBase, {});
+    recreated(root, BULK.replaceAll("bulk", "bulkAll").replace("2", "3"));
+    expect((await stagedCheck(root)).text).toContain("sibling_rule_unreviewed");
+  });
+
   test("names the siblings even when the base commit's knowledge does not compile", async () => {
     // The base commit holds a requirement document it cannot parse; the
     // staged commit removes it, so only the base knowledge is unreadable.

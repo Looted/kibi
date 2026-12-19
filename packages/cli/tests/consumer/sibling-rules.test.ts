@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test } from "bun:test";
-import { existsSync } from "node:fs";
+import { existsSync, readdirSync } from "node:fs";
 import path from "node:path";
 import {
   type ConsumerWorkspace,
@@ -502,6 +502,94 @@ describe("sibling rules of new code through the real CLI", () => {
           existsSync(path.join(workspace.root, file)),
         ),
       ).toHaveLength(1);
+    workspace.git("add", "-A");
+    expect(siblingFindings(workspace)).toEqual([]);
+  }, 240_000);
+
+  test("a removed function and an unrelated new one in the same file are new code, at the commit and in a range", () => {
+    const workspace = baseWorkspace();
+    workspace.git("checkout", "-qb", "topic");
+    workspace.write(
+      "src/routes.ts",
+      `${ROUTES.replace(
+        /export function writeOne[\s\S]*?\n}\n\n/,
+        "",
+      )}\nexport function purgeAllGadgets(store: Map<string, string>): number {\n  const n = store.size;\n  store.clear();\n  return n;\n}\n`,
+    );
+    workspace.write(
+      ".kb/symbols.yaml",
+      manifest(false)
+        .replace(/SYM-write-one/g, "SYM-purge-all-gadgets")
+        .replace(/writeOne/g, "purgeAllGadgets"),
+    );
+    workspace.git("add", "-A");
+    const [finding, ...more] = siblingFindings(workspace);
+    expect(more).toEqual([]);
+    expect(finding).toMatchObject({
+      id: "sibling_rule_unreviewed",
+      entityId: "SYM-purge-all-gadgets",
+    });
+    expect(String(finding?.message)).toContain("links purgeAllGadgets in");
+    workspace.git("commit", "-q", "-m", "replace the write route");
+    const ranged = workspace.kibi([
+      "check",
+      "--changed",
+      "--base",
+      "HEAD~1",
+      "--json",
+    ]);
+    expect(ranged.stdout).toContain("sibling_rule_unreviewed");
+  }, 240_000);
+
+  test("recording verdicts after a file rename and a re-created symbol removes the old verdict files", () => {
+    const workspace = baseWorkspace();
+    workspace.git("checkout", "-qb", "topic");
+    // Padding keeps git's rename detection sure of the moved file.
+    const padded = (name: string) =>
+      `${"// padding line that keeps the file recognisable as a rename\n".repeat(12)}${BULK_SOURCE.replace("bulkWrite", name)}`;
+    workspace.write("src/bulkwrite.ts", padded("bulkWrite"));
+    workspace.write(
+      ".kb/requirements/REQ-bulk-write.md",
+      requirement(workspace, "REQ-bulk-write", BULK),
+    );
+    workspace.write(".kb/symbols.yaml", manifest(true, "src/bulkwrite.ts"));
+    workspace.git("add", "-A");
+    const first = verdicts(workspace, [
+      { ...holds(), sourceFile: "src/bulkwrite.ts" },
+      {
+        ...notApplicable(
+          "The bulk route writes only draft records, never a firm record.",
+        ),
+        sourceFile: "src/bulkwrite.ts",
+      },
+    ]);
+    expect(first.status).toBe("success");
+    workspace.git("add", "-A");
+    workspace.git("commit", "-q", "-m", "bulk route");
+
+    workspace.git("mv", "src/bulkwrite.ts", "src/bulkmoved.ts");
+    workspace.write("src/bulkmoved.ts", padded("bulkWriteAll"));
+    workspace.write(".kb/symbols.yaml", renamedManifest("src/bulkmoved.ts"));
+    workspace.git("add", "-A");
+    const recorded = verdicts(workspace, [
+      { ...holds(), symbol: "bulkWriteAll", sourceFile: "src/bulkmoved.ts" },
+      {
+        ...notApplicable(
+          "The bulk route writes only draft records, never a firm record.",
+        ),
+        symbol: "bulkWriteAll",
+        sourceFile: "src/bulkmoved.ts",
+      },
+    ]);
+    expect(recorded.status).toBe("success");
+    for (const requirement of ["REQ-write-evidence", "REQ-write-firmness"]) {
+      const directory = path.join(
+        workspace.root,
+        ".kb/sibling-reviews",
+        requirement,
+      );
+      expect(readdirSync(directory)).toHaveLength(1);
+    }
     workspace.git("add", "-A");
     expect(siblingFindings(workspace)).toEqual([]);
   }, 240_000);

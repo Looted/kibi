@@ -88,7 +88,52 @@ export type SiblingReviewDeps = {
   knowledge: (workspaceRoot: string, staged: boolean) => ExtractionResult[];
   /** The authored knowledge the change starts from (HEAD); empty without one. */
   baseKnowledge: (workspaceRoot: string) => readonly ExtractionResult[];
+  /**
+   * The files the change renames, by new path (see `readReviewRenames`), so a
+   * symbol re-created in a renamed file is found where it was.
+   */
+  renames?:
+    | ((workspaceRoot: string, staged: boolean) => ReadonlyMap<string, string>)
+    | undefined;
 };
+
+/** The files a change renames: the index's against HEAD, else the working tree's. */
+export function readReviewRenames(
+  workspaceRoot: string,
+  staged: boolean,
+): ReadonlyMap<string, string> {
+  try {
+    const listed = execFileSync(
+      "git",
+      [
+        "diff",
+        ...(staged ? ["--cached"] : ["HEAD"]),
+        "-M",
+        "--name-status",
+        "-z",
+      ],
+      {
+        cwd: workspaceRoot,
+        maxBuffer: 64 * 1024 * 1024,
+        stdio: ["ignore", "pipe", "ignore"],
+      },
+    )
+      .toString("utf8")
+      .split("\u0000");
+    const renamed = new Map<string, string>();
+    // `-z` lists a status, then one path (two for a rename or a copy).
+    for (let at = 0; at < listed.length - 1; ) {
+      const paired = /^[RC]/.test(listed[at] as string);
+      if (listed[at]?.startsWith("R"))
+        renamed.set(listed[at + 2] as string, listed[at + 1] as string);
+      at += paired ? 3 : 2;
+    }
+    return renamed;
+  } catch {
+    // Without a HEAD there is nothing to rename from.
+    return new Map();
+  }
+}
 
 function readIndexKnowledge(workspaceRoot: string): ExtractionResult[] {
   const git = (args: readonly string[]): Buffer =>
@@ -155,10 +200,11 @@ function orphanedVerdicts(
   base: readonly ExtractionResult[],
   symbolId: string,
   keep: string,
+  renames: ReadonlyMap<string, string>,
 ): string[] {
   // A symbol re-created under a new id (a rename recorded with a fresh
   // record) left its verdicts under its predecessor's name.
-  const previous = previousSymbolRecord(base, knowledge, symbolId);
+  const previous = previousSymbolRecord(base, knowledge, symbolId, renames);
   if (previous === undefined) return [];
   const file = siblingReviewPath(
     requirementId,
@@ -320,6 +366,7 @@ export async function planSiblingReview(
     deps.baseKnowledge(workspaceRoot),
     record.entity.id,
     reviewPath,
+    deps.renames?.(workspaceRoot, staged) ?? new Map(),
   );
   return {
     path: reviewPath,

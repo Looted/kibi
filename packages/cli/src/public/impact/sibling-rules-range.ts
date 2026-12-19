@@ -88,20 +88,27 @@ export function siblingReviewListing(
 ): {
   listReviews: () => string[];
   readBaseReview: (file: string) => string | undefined;
+  readBaseFile: (file: string) => string | undefined;
+  readHeadFile: (file: string) => string | undefined;
   mergeInherited?: readonly string[];
 } {
-  return {
-    listReviews: () => listSnapshotReviews(snapshot),
-    readBaseReview: (file) => {
+  const show =
+    (tree: string) =>
+    (file: string): string | undefined => {
       try {
-        return snapshot
-          .readGit(["show", `${snapshot.baseTree}:${file}`])
-          .toString("utf8");
+        return snapshot.readGit(["show", `${tree}:${file}`]).toString("utf8");
       } catch {
-        // A file the base tree does not hold has no text.
+        // A file the tree does not hold has no text.
       }
       return undefined;
-    },
+    };
+  const readBase = show(snapshot.baseTree);
+  return {
+    listReviews: () => listSnapshotReviews(snapshot),
+    readBaseReview: readBase,
+    // The files' text, to tell a rename from new code that replaces a symbol.
+    readBaseFile: readBase,
+    readHeadFile: show(snapshot.headTree),
     ...(snapshot.mergeInherited === undefined
       ? {}
       : { mergeInherited: snapshot.mergeInherited }),

@@ -517,3 +517,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-b2cb4338564e
+  - type: implements
+    from: SYM-sibling-review-read-review-renames
+    to: REQ-kibi-sibling-rule-verdicts
+    created_at: 2026-12-19T21:24:40.023Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-c11f2a193bf5
+  - type: covered_by
+    from: SYM-sibling-review-read-review-renames
+    to: TEST-kibi-sibling-rule-verdicts
+    created_at: 2026-12-19T21:24:40.040Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-71b5469c0dcf

@@ -7,6 +7,7 @@ import type { ExtractionResult } from "../../../src/extractors/markdown.js";
 import {
   SIBLING_REVIEW_VERSION,
   type SiblingReview,
+  confirmedRenames,
   createSiblingRuleDiagnostics,
   newImplementsLinks,
   parseSiblingReview,
@@ -370,12 +371,21 @@ describe("symbols re-created under a new id", () => {
       new Set(["REQ-a"]),
     );
     // Its links are not new, and a link it adds is.
-    expect(newImplementsLinks(base, head)).toEqual([]);
+    expect(newImplementsLinks(base, head, renamedSymbols(base, head))).toEqual(
+      [],
+    );
+    // Unpaired, the same links are new.
     expect(
-      newImplementsLinks(base, [
-        link("SYM-new", "src/a.ts", "fresh", ["REQ-a", "REQ-b"]),
-        req("REQ-a"),
-      ]).map((entry) => entry.requirementId),
+      newImplementsLinks(base, head).map((entry) => entry.symbolId),
+    ).toEqual(["SYM-new"]);
+    const more = [
+      link("SYM-new", "src/a.ts", "fresh", ["REQ-a", "REQ-b"]),
+      req("REQ-a"),
+    ];
+    expect(
+      newImplementsLinks(base, more, renamedSymbols(base, more)).map(
+        (entry) => entry.requirementId,
+      ),
     ).toEqual(["REQ-b"]);
     expect(previousSymbolRecord(base, head, "SYM-new")?.entity.id).toBe(
       "SYM-old",
@@ -396,10 +406,56 @@ describe("symbols re-created under a new id", () => {
     ]);
     expect([...renames]).toEqual([["src/b.ts", "src/a.ts"]]);
     expect(pairs(base, head, renames)).toEqual(["SYM-new<SYM-old"]);
-    expect(newImplementsLinks(base, head, renames)).toEqual([]);
+    expect(
+      newImplementsLinks(base, head, renamedSymbols(base, head, renames)),
+    ).toEqual([]);
     expect(
       newImplementsLinks(base, head).map((entry) => entry.symbolId),
     ).toEqual(["SYM-new"]);
+  });
+
+  test("a rename is confirmed by the predecessor's file with its name swapped", () => {
+    const base = [link("SYM-old", "src/a.ts", "old$1"), req("REQ-a")];
+    const head = [link("SYM-new", "src/b.ts", "fresh"), req("REQ-a")];
+    const renames = renamedFilesOf([{ path: "src/b.ts", oldPath: "src/a.ts" }]);
+    const confirmed = (
+      before: string | undefined,
+      after: string | undefined,
+    ) => [
+      ...confirmedRenames({
+        base,
+        head,
+        renames,
+        readBaseFile: (file) => (file === "src/a.ts" ? before : undefined),
+        readHeadFile: (file) => (file === "src/b.ts" ? after : undefined),
+      }).keys(),
+    ];
+    const code =
+      "export function old$1(a: string) {\n  return old$1x(a) + old$1;\n}\n";
+    // Only the whole identifier is swapped.
+    expect(
+      confirmed(
+        code,
+        "export function fresh(a: string) {\n  return old$1x(a) + fresh;\n}\n",
+      ),
+    ).toEqual(["SYM-new"]);
+    // A different body, an added function, or a missing file is not a rename.
+    expect(confirmed(code, code.replace("old$1(a", "fresh(a"))).toEqual([]);
+    expect(
+      confirmed(code, "export function fresh(a: string) {\n  return 1;\n}\n"),
+    ).toEqual([]);
+    expect(confirmed(code, undefined)).toEqual([]);
+    expect([
+      ...confirmedRenames({
+        base,
+        head,
+        renames,
+        readBaseFile: () => null,
+        readHeadFile: () => null,
+      }).keys(),
+    ]).toEqual([]);
+    expect(confirmed(undefined, code)).toEqual([]);
+    expect([...confirmedRenames({ base, head, renames })].length).toBe(0);
   });
 
   test("anything but exactly one removed and one added symbol is judged as new", () => {
@@ -723,8 +779,11 @@ describe("createSiblingRuleDiagnostics", () => {
         ],
         readBaseKnowledge: () => before,
         changedPaths: new Set([file, "src/bulk.ts"]),
+        readBaseFile: () => "export function bulk() {\n  return 1;\n}\n",
+        readHeadFile: () => headText,
       });
     };
+    let headText = "export function bulkAll() {\n  return 1;\n}\n";
 
     test("asks about nothing when the code had no verdicts", async () => {
       expect(
@@ -754,6 +813,19 @@ describe("createSiblingRuleDiagnostics", () => {
           ]),
         }),
       ).toEqual([]);
+    });
+
+    test("judges as new code that replaces the linked function instead of renaming it", async () => {
+      headText = "export function bulkAll() {\n  return 2;\n}\n";
+      try {
+        const [finding, ...more] = await createSiblingRuleDiagnostics(
+          renamedOptions(undefined),
+        );
+        expect(more).toEqual([]);
+        expect(finding?.message).toContain("links bulkAll in src/bulk.ts to");
+      } finally {
+        headText = "export function bulkAll() {\n  return 1;\n}\n";
+      }
     });
 
     test("judges as new an unrelated function in another file linked to the same requirement", async () => {

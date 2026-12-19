@@ -91,6 +91,7 @@ import {
   isSiblingReviewEntry,
   planSiblingReview,
   readReviewKnowledge,
+  readReviewRenames,
   writeSiblingReview,
 } from "./sibling-review.js";
 import type { OperationContext, OperationResult } from "./types.js";
@@ -186,6 +187,8 @@ export type ReviewFirmEditDeps = {
    * Git index's or the working tree's (see `readReviewKnowledge`).
    */
   siblingKnowledge?: SiblingReviewDeps["knowledge"];
+  /** The files the change renames (see `readReviewRenames`). */
+  siblingRenames?: NonNullable<SiblingReviewDeps["renames"]>;
   now: () => Date;
 };
 
@@ -264,6 +267,7 @@ export const REVIEW_FIRM_EDIT_DEPS: ReviewFirmEditDeps = {
   readHead: readHeadFile,
   changedGate: runChangedGate,
   siblingKnowledge: readReviewKnowledge,
+  siblingRenames: readReviewRenames,
   now: () => new Date(),
 };
 
@@ -1272,6 +1276,7 @@ async function planSiblingReviews(
           readStaged: deps.readStaged,
           knowledge: deps.siblingKnowledge ?? readReviewKnowledge,
           baseKnowledge: deps.headKnowledge,
+          renames: deps.siblingRenames,
         },
         recordedAt,
         staged,

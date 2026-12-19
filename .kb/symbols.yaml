@@ -62260,3 +62260,29 @@ symbols:
     origin:
       kind: agent
       recorded_at: 2026-12-19T20:06:44.780Z
+  - id: SYM-sibling-rules-confirmed-renames
+    title: confirmedRenames
+    sourceFile: packages/cli/src/public/impact/sibling-rules.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-19T21:24:33.641Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-commit-gate-sibling-rules
+      - type: implements
+        target: REQ-kibi-commit-gate-sibling-rules
+  - id: SYM-sibling-review-read-review-renames
+    title: readReviewRenames
+    sourceFile: packages/cli/src/public/operations/sibling-review.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-19T21:24:39.135Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-sibling-rule-verdicts
+      - type: implements
+        target: REQ-kibi-sibling-rule-verdicts

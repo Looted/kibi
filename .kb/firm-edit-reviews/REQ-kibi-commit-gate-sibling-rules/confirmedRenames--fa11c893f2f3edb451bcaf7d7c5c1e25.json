@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-commit-gate-sibling-rules",
+  "sourceFile": "packages/cli/src/public/impact/sibling-rules.ts",
+  "symbol": "confirmedRenames",
+  "verdict": "keeps",
+  "note": "It pairs a re-created symbol with its predecessor only when the file is the same code under a new name; any replacement code is left to be judged as new, which the gate lists and refuses.",
+  "statementHash": "sha256:51fb5a8df8280c6423bbf6a1978a2e300ac7913446f50e5198c62226df8f3c0b",
+  "codeHash": "sha256:273287eb12d7d6f6d19573c5ca3f30fb60bc68a32dd23575388a2ac5abd7ce53",
+  "startLine": 313,
+  "endLine": 362,
+  "recordedAt": "2026-12-19T21:31:39.122Z"
+}
