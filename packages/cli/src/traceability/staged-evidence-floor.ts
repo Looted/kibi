@@ -400,6 +400,8 @@ export async function collectStagedDomainCoverageViolations(
           factIds,
         },
         codeRoot: (sourceFile) => code.materialize(sourceFile),
+        completeRoot: (sourceFile) => code.widen(sourceFile),
+        isTracked: (file) => code.tracked(file),
         // A load that resolves to no tracked file may be any staged file.
         dependencies: (sourceFile) =>
           code.unbounded(sourceFile)

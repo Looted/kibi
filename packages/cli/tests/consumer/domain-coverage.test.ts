@@ -592,6 +592,12 @@ function expectGateFollows(
   write: (comment: string, members: readonly string[]) => string,
 ): void {
   const reset = () => ws.git("reset", "-q", "--hard", "HEAD");
+  // A file the read did not load changes nothing.
+  ws.write("unrelated/notes.md", "notes\n");
+  ws.write("unrelated/other.json", "{}\n");
+  ws.git("add", "unrelated");
+  expect(stagedViolations(ws)).toMatchObject({ status: 0, rules: [] });
+  reset();
   ws.write(loaded, write("comment", MEMBERS));
   ws.git("add", loaded);
   expect(stagedViolations(ws)).toMatchObject({ status: 0, rules: [] });
@@ -612,7 +618,11 @@ const hasPip =
   spawnSync("python3", ["-c", "import pip"], { stdio: "ignore" }).status === 0;
 
 /** A Python domain that takes its members from a package elsewhere. */
-function pythonLayout(prefix: string, imports: string): void {
+function pythonLayout(
+  prefix: string,
+  imports: string,
+  source = `${imports}from common.kinds import KINDS\n\nCHANNELS = list(KINDS)\n`,
+): void {
   const ws = createConsumerWorkspace(prefix);
   workspace = ws;
   seed(ws, MEMBERS);
@@ -624,10 +634,7 @@ function pythonLayout(prefix: string, imports: string): void {
     "common/__init__.py",
   ])
     ws.write(init, "");
-  ws.write(
-    "services/notifier/channels.py",
-    `${imports}from common.kinds import KINDS\n\nCHANNELS = list(KINDS)\n`,
-  );
+  ws.write("services/notifier/channels.py", source);
   ws.write("common/kinds.py", kinds("", MEMBERS));
   ws.write(
     ".kb/symbols.yaml",
@@ -710,6 +717,60 @@ describe("the commit gate reads what a domain loads, the way the runtime loads i
       'import { ALL } from "./shared/all.ts";\nexport const CHANNELS = [...ALL];\n',
     );
     settle(ws, "load the channels through a linked directory");
+    expectGateFollows(
+      ws,
+      "lib/all.ts",
+      (comment, members) => `${note("//", comment)}${owned(members)}`,
+    );
+  }, 900_000);
+
+  test("a Python import written over several lines", () => {
+    pythonLayout(
+      "kibi-staged-parenthesized-",
+      "",
+      "from common import (\n    kinds,\n)\n\nCHANNELS = list(kinds.KINDS)\n",
+    );
+    pythonLayout(
+      "kibi-staged-continued-",
+      "",
+      "from common import \\\n    kinds\n\nCHANNELS = list(kinds.KINDS)\n",
+    );
+  }, 1_800_000);
+
+  test("a data file the code reads when it is imported", () => {
+    const ws = createConsumerWorkspace("kibi-staged-data-file-");
+    workspace = ws;
+    seed(ws, MEMBERS);
+    prove(ws, MEMBERS);
+    ws.write("lib/all.json", JSON.stringify(MEMBERS));
+    ws.write(
+      "src/channels.ts",
+      [
+        'import { readFileSync } from "node:fs";',
+        'export const CHANNELS = JSON.parse(readFileSync(new URL("../lib/all.json", import.meta.url), "utf8"));',
+        "",
+      ].join("\n"),
+    );
+    settle(ws, "read the channels from a data file");
+    // JSON has no comments: a re-indented file is the clean edit.
+    expectGateFollows(ws, "lib/all.json", (comment, members) =>
+      comment === ""
+        ? JSON.stringify(members)
+        : `${JSON.stringify(members, null, 2)}\n`,
+    );
+  }, 900_000);
+
+  test("an import() written with backticks", () => {
+    const ws = createConsumerWorkspace("kibi-staged-template-import-");
+    workspace = ws;
+    seed(ws, MEMBERS);
+    prove(ws, MEMBERS);
+    ws.write("lib/all.ts", owned(MEMBERS));
+    ws.write(
+      "src/channels.ts",
+      "const { ALL } = await import(`../lib/all.ts`);\nexport const CHANNELS = [...ALL];\n",
+    );
+    settle(ws, "load the channels with a template import");
     expectGateFollows(
       ws,
       "lib/all.ts",

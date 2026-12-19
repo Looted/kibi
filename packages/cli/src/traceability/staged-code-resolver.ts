@@ -18,12 +18,17 @@
 
 import { existsSync, realpathSync } from "node:fs";
 import { builtinModules } from "node:module";
+import os from "node:os";
 import path from "node:path";
 import { IMPORT_SPECIFIER } from "../operations/proof/code-certificates.js";
 import {
   codeLanguage,
   prologLoadSpecs,
 } from "../operations/proof/code-languages.js";
+import {
+  pythonDomainInterpreters,
+  spawnSyncThroughFiles,
+} from "../operations/proof/code-runner.js";
 
 /** One entry of a directory of the staged tree. */
 export type TreeEntry = Readonly<{ mode: string; type: string; oid: string }>;
@@ -74,6 +79,71 @@ const parent = (file: string): string => {
   const dir = path.posix.dirname(file);
   return dir === "." ? "" : dir;
 };
+
+/** One import statement of a Python source. */
+type PythonImport = Readonly<{
+  /** Leading dots of a relative import, 0 for an absolute one. */
+  level: number;
+  /** The dotted module: `a.b` of `from a.b import c`, or of `import a.b`. */
+  module: string;
+  /** The names of a `from` import. */
+  names: readonly string[];
+}>;
+
+/** What a Python source imports, and whether it loads a module by a computed name. */
+type PythonImports = Readonly<{
+  imports: readonly PythonImport[];
+  dynamic: boolean;
+}>;
+
+// Python's own parser reads the source, so parenthesized and continued
+// imports, imports inside functions and try blocks, and string literals that
+// look like imports all come out right.
+const PARSER = `
+import ast, json, sys
+tree = ast.parse(sys.stdin.read())
+imports, dynamic = [], False
+for node in ast.walk(tree):
+    if isinstance(node, ast.Import):
+        imports.extend({"level": 0, "module": alias.name, "names": []} for alias in node.names)
+    elif isinstance(node, ast.ImportFrom):
+        imports.append({"level": node.level, "module": node.module or "", "names": [alias.name for alias in node.names]})
+    elif isinstance(node, ast.Call):
+        callee = node.func.id if isinstance(node.func, ast.Name) else node.func.attr if isinstance(node.func, ast.Attribute) else ""
+        if callee in ("import_module", "__import__"):
+            first = node.args[0] if node.args else None
+            if isinstance(first, ast.Constant) and isinstance(first.value, str) and not first.value.startswith("."):
+                imports.append({"level": 0, "module": first.value, "names": []})
+            else:
+                dynamic = True
+print(json.dumps({"imports": imports, "dynamic": dynamic}))
+`;
+
+/**
+ * The imports of a Python source, parsed by the first interpreter the
+ * domain read would use; null when none can parse it.
+ */
+function pythonImports(
+  workspaceRoot: string,
+  entry: string,
+  source: string,
+): PythonImports | null {
+  for (const interpreter of pythonDomainInterpreters(workspaceRoot, entry)) {
+    // -I keeps the repository's own modules off the parser's path.
+    const run = spawnSyncThroughFiles(interpreter, ["-I", "-c", PARSER], {
+      cwd: os.tmpdir(),
+      input: source,
+      timeout: 30_000,
+    });
+    if (run.error !== undefined || run.status !== 0) continue;
+    try {
+      return JSON.parse(run.stdout) as PythonImports;
+    } catch {
+      // Try the next interpreter.
+    }
+  }
+  return null;
+}
 
 /** Where a symlink points, inside the tree; null when it leaves it. */
 export function linkTarget(index: TreeIndex, link: string): string | null {
@@ -464,34 +534,27 @@ export function resolveStagedLoads(
       const head = dotted[0] as string;
       if (!PYTHON_STANDARD_LIBRARY.has(head)) unbounded = true;
     };
-    for (const match of source.matchAll(
-      /^[ \t]*from\s+(\.*)([\w.]*)\s+import\s+([^\n#]*)/gm,
-    )) {
-      const dots = (match[1] as string).length;
-      const dotted = (match[2] as string).split(".").filter((p) => p !== "");
-      const names = (match[3] as string)
-        .replace(/[()\\]/g, "")
-        .split(",")
-        .map((n) => n.trim().split(/\s+/)[0] as string)
-        .filter((n) => /^\w+$/.test(n));
-      if (dots > 0) {
+    const parsed = pythonImports(workspaceRoot, file, source);
+    // A source Python cannot parse, or a module loaded by a computed name,
+    // may load anything.
+    if (parsed === null || parsed.dynamic) unbounded = true;
+    for (const { level, module: name, names: imported } of parsed?.imports ??
+      []) {
+      const dotted = name.split(".").filter((p) => p !== "");
+      const names = imported.filter((n) => /^\w+$/.test(n));
+      if (level > 0) {
         let base = parent(file);
-        for (let i = 1; i < dots; i++) base = parent(base);
+        for (let i = 1; i < level; i++) base = parent(base);
         const initial = real(join(base, "__init__.py"));
         if (initial !== null) queue.push(initial);
         module(base, dotted);
-        for (const name of names) module(base, [...dotted, name]);
+        for (const item of names) module(base, [...dotted, item]);
       } else {
         absolute(dotted);
-        for (const name of names)
-          for (const root of roots) module(root, [...dotted, name]);
+        for (const item of names)
+          for (const root of roots) module(root, [...dotted, item]);
       }
     }
-    for (const match of source.matchAll(
-      /^[ \t]*import\s+([\w.]+(?:\s+as\s+\w+)?(?:\s*,\s*[\w.]+(?:\s+as\s+\w+)?)*)/gm,
-    ))
-      for (const item of (match[1] as string).split(","))
-        absolute((item.trim().split(/\s+/)[0] as string).split("."));
   };
 
   const prologLoads = (file: string, source: string): void => {

@@ -178,6 +178,35 @@ describe("materialize", () => {
     expect(existsSync(directory)).toBe(false);
   });
 
+  test("a whole read checks every staged file out, even when the loads resolve", () => {
+    const { code, root } = open({
+      "src/channels.ts": 'export const C = ["a"];\n',
+      "src/unrelated.ts": "export const U = 1;\n",
+      "docs/readme.md": "text\n",
+    });
+    writeFileSync(path.join(root, "src/unrelated.ts"), "// working\n");
+    try {
+      const bounded = code.materialize("src/channels.ts");
+      expect(existsSync(path.join(bounded, "src/unrelated.ts"))).toBe(false);
+      const whole = code.widen("src/channels.ts");
+      expect(whole).toBe(bounded);
+      expect(
+        readFileSync(path.join(whole as string, "src/unrelated.ts"), "utf8"),
+      ).toBe("export const U = 1;\n");
+      expect(existsSync(path.join(whole as string, "docs/readme.md"))).toBe(
+        true,
+      );
+      // Widened once: there is nothing more to read.
+      expect(code.widen("src/channels.ts")).toBeNull();
+      expect(code.materialize("src/channels.ts")).toBe(bounded);
+      expect(code.tracked("docs/readme.md")).toBe(true);
+      expect(code.tracked("docs")).toBe(false);
+      expect(code.tracked("docs/gone.md")).toBe(false);
+    } finally {
+      code.dispose();
+    }
+  });
+
   test("recreates a symlink that stays in the tree and its target", () => {
     const { code } = open({
       "src/real.ts": "export const C = [];\n",
@@ -580,6 +609,98 @@ describe("what a domain loads", () => {
         "vendor/deep/mod.py",
         "ns/part.py",
       ]),
+    );
+  });
+
+  test("reads Python imports with Python's parser: parenthesized, continued, nested and dynamic", () => {
+    const files = {
+      "app/__init__.py": "",
+      "app/m.py": [
+        "from common import (",
+        "    kinds,  # the kinds",
+        "    other as extra,",
+        ")",
+        "from common import \\",
+        "    third",
+        "def later():",
+        "    try:",
+        "        import fourth",
+        "    except ImportError:",
+        "        pass",
+        'TEXT = """',
+        "import not_a_module",
+        '"""',
+        "import importlib",
+        'importlib.import_module("fifth")',
+      ].join("\n"),
+      "common/__init__.py": "",
+      "common/kinds.py": "",
+      "common/other.py": "",
+      "common/third.py": "",
+      "fourth.py": "",
+      "fifth.py": "",
+    };
+    const found = loads(files, "app/m.py");
+    expect(found.unbounded).toBe(false);
+    expect(found.files).toStrictEqual(
+      expect.arrayContaining([
+        "common/kinds.py",
+        "common/other.py",
+        "common/third.py",
+        "fourth.py",
+        "fifth.py",
+      ]),
+    );
+    expect(found.files).not.toContain("not_a_module.py");
+    for (const dynamic of [
+      "import importlib\nimportlib.import_module(name)\n",
+      "__import__(f'x.{y}')\n",
+      "import importlib\nimportlib.import_module('.rel', __package__)\n",
+      "import importlib\nimportlib.import_module()\n",
+    ])
+      expect(loads({ "a/m.py": dynamic }, "a/m.py").unbounded).toBe(true);
+  });
+
+  test("a Python interpreter that cannot start or answers badly yields to the next", () => {
+    const environment = { ...process.env };
+    const directory = mkdtempSync(path.join(os.tmpdir(), "kibi-python-"));
+    roots.push(directory);
+    const script = (name: string, body: string) => {
+      const file = path.join(directory, name);
+      writeFileSync(file, `#!/bin/sh\n${body}\n`, { mode: 0o755 });
+      return file;
+    };
+    try {
+      for (const interpreter of [
+        path.join(directory, "no-such-python"),
+        script("junk", "echo not json"),
+        script("fails", "exit 3"),
+      ]) {
+        process.env.KIBI_PYTHON = interpreter;
+        const found = loads({ "a/m.py": "import os\n" }, "a/m.py");
+        expect(found.unbounded).toBe(false);
+      }
+      // No interpreter parses the source: anything may be loaded.
+      process.env.KIBI_PYTHON = path.join(directory, "no-such-python");
+      // Only git is left on the path.
+      mkdirSync(path.join(directory, "bin"));
+      symlinkSync(
+        execFileSync("which", ["git"], { encoding: "utf8" }).trim(),
+        path.join(directory, "bin", "git"),
+      );
+      process.env.PATH = path.join(directory, "bin");
+      expect(loads({ "a/m.py": "import os\n" }, "a/m.py").unbounded).toBe(true);
+    } finally {
+      for (const name of ["KIBI_PYTHON", "PATH"])
+        if (environment[name] === undefined)
+          Reflect.deleteProperty(process.env, name);
+        else process.env[name] = environment[name];
+    }
+  });
+
+  test("a Python source that does not parse may load anything", () => {
+    expect(loads({ "a/m.py": "def broken(:\n" }, "a/m.py").unbounded).toBe(
+      true,
     );
   });
 

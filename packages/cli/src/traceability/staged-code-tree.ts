@@ -51,6 +51,14 @@ export type StagedCodeTree = Readonly<{
   unbounded(entry: string): boolean;
   /** The scratch directory holding `entry` and what it loads from the staged tree. */
   materialize(entry: string): string;
+  /**
+   * The scratch directory once it holds every file of the staged tree, for a
+   * read that found the copy of `entry`'s loads incomplete; null when it
+   * already did.
+   */
+  widen(entry: string): string | null;
+  /** Whether the staged tree has a file at this path. */
+  tracked(file: string): boolean;
   /** Remove the scratch directory. */
   dispose(): void;
 }>;
@@ -195,32 +203,16 @@ export function openStagedCodeTree(
   return {
     closure,
     unbounded: (entry) => resolved(entry).unbounded,
-    materialize(entry) {
-      const { files, unbounded } = resolved(entry);
-      if (directory === undefined) {
-        directory = mkdtempSync(path.join(tmpdir(), "kibi-staged-code-"));
-        try {
-          if (unbounded) {
-            checkoutTree(workspaceRoot, tree, directory);
-            whole = true;
-          }
-          linkIgnoredEntries(workspaceRoot, directory);
-        } catch (error) {
-          rmSync(directory, { recursive: true, force: true });
-          directory = undefined;
-          whole = false;
-          throw error;
-        }
-      } else if (unbounded && !whole) {
-        checkoutTree(workspaceRoot, tree, directory);
-        whole = true;
-      }
-      if (!whole) {
-        for (const file of files) write(directory, file);
-        for (const file of configurations(files)) write(directory, file);
-      }
-      return directory;
+    tracked: (file) => index.entry(file)?.type === "blob",
+    widen(entry) {
+      if (whole) return null;
+      const copy = materialize(entry);
+      // The bounded copy was materialized for a load that resolved.
+      checkoutTree(workspaceRoot, tree, copy);
+      whole = true;
+      return copy;
     },
+    materialize,
     dispose() {
       if (directory !== undefined)
         rmSync(directory, { recursive: true, force: true });
@@ -229,4 +221,30 @@ export function openStagedCodeTree(
       written.clear();
     },
   };
+  function materialize(entry: string): string {
+    const { files, unbounded } = resolved(entry);
+    if (directory === undefined) {
+      directory = mkdtempSync(path.join(tmpdir(), "kibi-staged-code-"));
+      try {
+        if (unbounded) {
+          checkoutTree(workspaceRoot, tree, directory);
+          whole = true;
+        }
+        linkIgnoredEntries(workspaceRoot, directory);
+      } catch (error) {
+        rmSync(directory, { recursive: true, force: true });
+        directory = undefined;
+        whole = false;
+        throw error;
+      }
+    } else if (unbounded && !whole) {
+      checkoutTree(workspaceRoot, tree, directory);
+      whole = true;
+    }
+    if (!whole) {
+      for (const file of files) write(directory, file);
+      for (const file of configurations(files)) write(directory, file);
+    }
+    return directory;
+  }
 }

@@ -1,11 +1,12 @@
 import { afterEach, describe, expect, spyOn, test } from "bun:test";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import * as certificates from "../../../src/operations/proof/code-certificates.js";
 import type { CertificateVerdict } from "../../../src/operations/proof/code-certificates.js";
 import {
   compiledToSourcePath,
+  evaluateDomain,
   domainCoverageProblem,
   importsDomain,
   loadSymbol,
@@ -1611,5 +1612,64 @@ describe("source certificates", () => {
       "the proof run did not pass",
     );
     expect(read.mock.calls.length).toBe(calls + 1);
+  });
+});
+
+describe("what a domain read loaded", () => {
+  const PREDICATE = (extra: string) =>
+    `:- module(kinds, [kind/1]).\n${extra}\nkind(email).\n`;
+  type Trace = { files: string[]; directories: string[]; opaque: boolean };
+  function observe(
+    root: string,
+    file: string,
+    name: string,
+    options: { runners?: readonly ("bun" | "node")[]; arg?: number } = {},
+  ) {
+    const traces: Trace[] = [];
+    const read = evaluateDomain(root, file, name, {
+      ...options,
+      onTrace: (trace) => traces.push(trace as Trace),
+    });
+    return { read, traces };
+  }
+
+  test("the trace the evaluator printed is handed to onTrace", () => {
+    const root = workspace({
+      "src/a.ts": 'import { B } from "./b.ts";\nexport const A = [B];\n',
+      "src/b.ts": 'export const B = "x";\n',
+    });
+    const { read, traces } = observe(root, "src/a.ts", "A", { runners: ["bun"] });
+    expect(read).toStrictEqual({ ok: true, count: 1, members: ["x"] });
+    expect(traces).toHaveLength(1);
+    expect(traces[0]?.opaque).toBe(false);
+    expect(traces[0]?.files).toContain(path.join(root, "src/b.ts"));
+  });
+
+  test("an evaluator that prints no trace tells onTrace nothing", () => {
+    const root = workspace({ "channels.py": "CHANNELS = ['a']\n" });
+    const fake = write(root, "fake-python", `#!/bin/sh\necho '{"count":1,"members":["a"]}'\n`);
+    chmodSync(fake, 0o755);
+    const previous = process.env.KIBI_PYTHON;
+    process.env.KIBI_PYTHON = fake;
+    try {
+      const { read, traces } = observe(root, "channels.py", "CHANNELS");
+      expect(read).toStrictEqual({ ok: true, count: 1, members: ["a"] });
+      expect(traces).toStrictEqual([]);
+    } finally {
+      if (previous === undefined) Reflect.deleteProperty(process.env, "KIBI_PYTHON");
+      else process.env.KIBI_PYTHON = previous;
+    }
+  });
+
+  test("a SWI-Prolog file that opens files makes the read opaque; one that does not, observed", () => {
+    const reads = workspace({
+      "prolog/kinds.pl": PREDICATE(":- open('data.txt', read, S), close(S)."),
+      "data.txt": "x",
+    });
+    const plain = workspace({ "prolog/kinds.pl": PREDICATE("") });
+    expect(observe(reads, "prolog/kinds.pl", "kind/1", { arg: 1 }).traces[0]?.opaque).toBe(true);
+    const seen = observe(plain, "prolog/kinds.pl", "kind/1", { arg: 1 }).traces[0];
+    expect(seen?.opaque).toBe(false);
+    expect(seen?.files).toContain(path.join(plain, "prolog/kinds.pl"));
   });
 });

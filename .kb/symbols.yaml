@@ -62123,3 +62123,87 @@ symbols:
     origin:
       kind: agent
       recorded_at: 2026-12-19T17:50:39.867Z
+  - id: SYM-code-trace-read-trace
+    title: readTrace
+    status: active
+    sourceFile: packages/cli/src/operations/proof/code-trace.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-19T19:32:01.242Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-domain-staged-read
+      - type: implements
+        target: REQ-kibi-check-domain-staged-read
+  - id: SYM-code-trace-relative-trace
+    title: relativeTrace
+    status: active
+    sourceFile: packages/cli/src/operations/proof/code-trace.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-19T19:32:04.348Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-domain-staged-read
+      - type: implements
+        target: REQ-kibi-check-domain-staged-read
+  - id: SYM-code-trace-trace-touches
+    title: traceTouches
+    status: active
+    sourceFile: packages/cli/src/operations/proof/code-trace.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-19T19:32:07.125Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-domain-staged-read
+      - type: implements
+        target: REQ-kibi-check-domain-staged-read
+  - id: SYM-code-trace-code-trace
+    title: CodeTrace
+    status: active
+    sourceFile: packages/cli/src/operations/proof/code-trace.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-19T19:32:09.777Z
+  - id: SYM-code-trace-raw-code-trace
+    title: RawCodeTrace
+    status: active
+    sourceFile: packages/cli/src/operations/proof/code-trace.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-19T19:32:12.507Z
+  - id: SYM-code-trace-js-prelude
+    title: JS_TRACE_PRELUDE
+    status: active
+    sourceFile: packages/cli/src/operations/proof/code-trace.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-19T19:32:15.154Z
+  - id: SYM-code-trace-python-prelude
+    title: PYTHON_TRACE_PRELUDE
+    status: active
+    sourceFile: packages/cli/src/operations/proof/code-trace.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-19T19:32:17.861Z
+  - id: SYM-code-certificates-evaluate-domain
+    title: evaluateDomain
+    status: active
+    sourceFile: packages/cli/src/operations/proof/code-certificates.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-19T19:32:57.830Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-code-proof-kinds
+      - type: implements
+        target: REQ-kibi-code-proof-kinds

@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, spyOn, test } from "bun:test";
+import { chmodSync, writeFileSync } from "node:fs";
 import {
   DOMAIN_COVERAGE_SCHEMA_VERSION,
   DOMAIN_MEMBER_UNCOVERED_RULE,
@@ -237,7 +238,19 @@ describe("judgeDomainCoverage", () => {
     const value: DomainReaders = {
       async members(source, field) {
         reads.push(`${source}/${field}`);
-        return { ok: true, members: ["claude", "codex", "cursor"] };
+        return {
+          ok: true,
+          members: ["claude", "codex", "cursor"],
+          // What the read opened, as observed: the file and its list.
+          trace: {
+            files:
+              source === "SYM-other"
+                ? ["src/other.ts", "src/other-list.ts"]
+                : ["src/hosts.ts", "src/hosts-list.ts"],
+            directories: [],
+            opaque: false,
+          },
+        };
       },
       async sourceFiles(source) {
         sourceFiles.push(source);
@@ -330,7 +343,91 @@ describe("judgeDomainCoverage", () => {
         },
       }),
     ).toStrictEqual([]);
-    expect(untouched.reads).toStrictEqual([]);
+    // A domain no staged file reaches is read, to see what it loaded.
+    expect(untouched.reads).toStrictEqual(["SYM-hosts/", "SYM-other/id"]);
+
+    // With nothing staged there is nothing to observe.
+    const nothing = readers();
+    expect(
+      await judgeDomainCoverage(rows, nothing.value, {
+        scope: {
+          requirementIds: new Set(),
+          files: new Set(),
+          factIds: new Set(),
+        },
+      }),
+    ).toStrictEqual([]);
+    expect(nothing.reads).toStrictEqual([]);
+  });
+
+  describe("what the read loaded decides a scope the imports do not reach", () => {
+    const one: DomainRequirementRow[] = [
+      { requirementId: "REQ-A", facts: [fact()] },
+    ];
+    function judged(read: DomainRead, staged: string[]) {
+      return judgeDomainCoverage(
+        one,
+        {
+          members: async () => read,
+          sourceFiles: async () => ["src/hosts.ts"],
+        },
+        {
+          scope: {
+            requirementIds: new Set(),
+            files: new Set(staged),
+            factIds: new Set(),
+          },
+        },
+      ).then((findings) => findings.map((finding) => finding.entityId));
+    }
+    const members = ["claude", "codex", "cursor"];
+    const observed = (
+      files: string[],
+      directories: string[] = [],
+      opaque = false,
+    ): DomainRead => ({
+      ok: true,
+      members,
+      trace: { files, directories, opaque },
+    });
+
+    test("a staged file the read opened", async () => {
+      const read = observed(["src/hosts.ts", "data/all.json"]);
+      expect(await judged(read, ["data/all.json"])).toStrictEqual(["REQ-A"]);
+      expect(await judged(read, ["data/other.json"])).toStrictEqual([]);
+    });
+
+    test("a staged file in a directory the read listed", async () => {
+      const read = observed(["src/hosts.ts"], ["plugins"]);
+      expect(await judged(read, ["plugins/new.ts"])).toStrictEqual(["REQ-A"]);
+      expect(await judged(read, ["plugins/deep/new.ts"])).toStrictEqual([]);
+      expect(await judged(observed([], [""]), ["README.md"])).toStrictEqual([
+        "REQ-A",
+      ]);
+    });
+
+    test("an opaque read, or one without a trace, may depend on any staged code or data", async () => {
+      for (const read of [
+        observed([], [], true),
+        { ok: true, members } as DomainRead,
+        { ok: false, reason: "boom" } as DomainRead,
+      ]) {
+        expect(await judged(read, ["src/anything.py"])).toStrictEqual([
+          "REQ-A",
+        ]);
+        expect(await judged(read, ["data/all.json"])).toStrictEqual(["REQ-A"]);
+        expect(await judged(read, ["README.md"])).toStrictEqual([]);
+      }
+    });
+
+    test("a domain whose source file is not in the code is not a load", async () => {
+      expect(
+        await judged(
+          { ok: false, missingFile: true, reason: "src/hosts.ts is gone" },
+          ["src/anything.py"],
+        ),
+      ).toStrictEqual([]);
+    });
   });
 });
 
@@ -384,13 +481,133 @@ describe("readDomainMembers", () => {
     const root = project();
     expect(
       await readDomainMembers(context(root, symbols), "SYM-hosts", ""),
-    ).toStrictEqual({
+    ).toMatchObject({
       ok: true,
       members: ["claude", "codex"],
+      trace: { files: ["src/hosts.ts"], opaque: false },
     });
     expect(
       await readDomainMembers(context(root, symbols), "SYM-catalog", "name"),
-    ).toStrictEqual({ ok: true, members: ["kb_check", "kb_upsert"] });
+    ).toMatchObject({ ok: true, members: ["kb_check", "kb_upsert"] });
+  });
+
+  describe("a bounded copy that lacks what the code loads", () => {
+    const loading = [
+      {
+        id: "SYM-hosts",
+        type: "symbol",
+        title: "HOSTS",
+        sourceFile: "src/hosts.ts",
+      },
+    ];
+    function copies(copyFiles: Record<string, string>) {
+      const copy = scratch(copyFiles);
+      const whole = scratch({
+        ...copyFiles,
+        "src/extra.json": '["cursor"]',
+        "src/list.ts": 'export const LIST = ["cursor"];\n',
+      });
+      cleanups.push(copy.cleanup, whole.cleanup);
+      return { copy: copy.root, whole: whole.root };
+    }
+    const read = (
+      roots: { copy: string; whole: string },
+      options: {
+        complete?: boolean;
+        tracked?: (file: string) => boolean;
+      } = {},
+    ) => {
+      const widened: string[] = [];
+      return readDomainMembers(context(roots.copy, loading), "SYM-hosts", "", {
+        codeRoot: () => roots.copy,
+        completeRoot: (file) => {
+          widened.push(file);
+          return options.complete === false ? null : roots.whole;
+        },
+        ...(options.tracked === undefined
+          ? {}
+          : { isTracked: options.tracked }),
+      }).then((result) => ({ result, widened }));
+    };
+
+    test("a read that fails is read again from the whole tree", async () => {
+      const roots = copies({
+        "src/hosts.ts":
+          'import { LIST } from `./list.ts`;\nexport const HOSTS = ["claude", ...LIST];\n',
+      });
+      const { result, widened } = await read(roots);
+      expect(result).toMatchObject({ ok: true, members: ["claude", "cursor"] });
+      expect(widened).toStrictEqual(["src/hosts.ts"]);
+    });
+
+    test("a read that opened a tracked file the copy lacks is read again", async () => {
+      const roots = copies({
+        "src/hosts.ts": [
+          'import { readFileSync } from "node:fs";',
+          "let extra: string[] = [];",
+          'try { extra = JSON.parse(readFileSync(new URL("./extra.json", import.meta.url), "utf8")); } catch {}',
+          'export const HOSTS = ["claude", ...extra];',
+        ].join("\n"),
+      });
+      const { result, widened } = await read(roots, {
+        tracked: (file) => file === "src/extra.json",
+      });
+      expect(result).toMatchObject({ ok: true, members: ["claude", "cursor"] });
+      expect(widened).toStrictEqual(["src/hosts.ts"]);
+      // A file nothing tracks is no reason to read the whole tree.
+      const untracked = await read(roots, { tracked: () => false });
+      expect(untracked.result).toMatchObject({ ok: true, members: ["claude"] });
+      expect(untracked.widened).toStrictEqual([]);
+      // Nor is a read that opened only what the copy has.
+      expect((await read(roots)).widened).toStrictEqual([]);
+    });
+
+    test("a read that still fails is unreadable, and a copy that is the whole tree is read once", async () => {
+      const roots = copies({
+        "src/hosts.ts": "export const HOSTS = 1;\nthrow new Error('boom');\n",
+      });
+      const retried = await read(roots);
+      expect(retried.result).toMatchObject({
+        ok: false,
+        reason: expect.stringContaining(
+          "Kibi could not read HOSTS in src/hosts.ts",
+        ),
+      });
+      expect(retried.widened).toStrictEqual(["src/hosts.ts"]);
+      const same = await read(roots, { complete: false });
+      expect(same.widened).toStrictEqual(["src/hosts.ts"]);
+      expect(same.result.ok).toBe(false);
+    });
+  });
+
+  test("a read that prints no trace has none", async () => {
+    const dir = scratch({ "src/hosts.py": "HOSTS = ['a']\n" });
+    cleanups.push(dir.cleanup);
+    const fake = `${dir.root}/fake-python`;
+    writeFileSync(fake, `#!/bin/sh\necho '{"count":1,"members":["a"]}'\n`);
+    chmodSync(fake, 0o755);
+    const previous = process.env.KIBI_PYTHON;
+    process.env.KIBI_PYTHON = fake;
+    try {
+      expect(
+        await readDomainMembers(
+          context(dir.root, [
+            {
+              id: "SYM-hosts",
+              type: "symbol",
+              title: "HOSTS",
+              sourceFile: "src/hosts.py",
+            },
+          ]),
+          "SYM-hosts",
+          "",
+        ),
+      ).toStrictEqual({ ok: true, members: ["a"] });
+    } finally {
+      if (previous === undefined)
+        Reflect.deleteProperty(process.env, "KIBI_PYTHON");
+      else process.env.KIBI_PYTHON = previous;
+    }
   });
 
   test("says why a domain cannot be read", async () => {

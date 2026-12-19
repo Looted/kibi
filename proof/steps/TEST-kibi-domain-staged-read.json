@@ -16,7 +16,10 @@
       "--timeout",
       "900000",
       "./packages/cli/tests/traceability/staged-code-tree.test.ts",
-      "./packages/cli/tests/traceability/staged-domain-coverage.test.ts"
+      "./packages/cli/tests/traceability/staged-domain-coverage.test.ts",
+      "./packages/cli/tests/traceability/python-imports.test.ts",
+      "./packages/cli/tests/proofs/domain-trace.test.ts",
+      "./packages/cli/tests/public-coverage/operations/domain-coverage.coverage.test.ts"
     ]
   ]
 }

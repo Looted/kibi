@@ -4,10 +4,11 @@
   "sourceFile": "packages/cli/src/public/operations/domain-coverage.ts",
   "symbol": "readDomainMembers",
   "verdict": "keeps",
-  "note": "Takes the symbol from the staged manifest when given and names a missing source file; the members read are the same.",
+  "note": "A read that fails from a bounded copy is repeated from the whole tree; the members reported are still the code's.",
   "statementHash": "sha256:786677fe2e24438ffd84e2d347d58e99415148635f3b3fa4747238efe032d3cb",
-  "codeHash": "sha256:bfea706c751a8e8e73831363afd9dbe81a02de21d5610bd66d35454fff6aa052",
-  "startLine": 171,
-  "endLine": 215,
-  "recordedAt": "2026-12-19T14:10:32.316Z"
+  "codeHash": "sha256:e6fbd0820e4be5c95cf8662e0490c4748deba0fa19df890fd465525186bd172c",
+  "startLine": 195,
+  "endLine": 272,
+  "codeLines": 76,
+  "recordedAt": "2026-12-19T19:32:59.792Z"
 }

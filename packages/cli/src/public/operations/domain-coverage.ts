@@ -22,6 +22,12 @@ import {
   evaluateDomain,
   loadSymbol,
 } from "../../operations/proof/code-certificates.js";
+import {
+  type CodeTrace,
+  type RawCodeTrace,
+  relativeTrace,
+  traceTouches,
+} from "../../operations/proof/code-trace.js";
 import { readKbManifest } from "../../utils/kb-manifest.js";
 import type { Violation } from "../../utils/rule-registry.js";
 import { PROOF_RECEIPT_MAX_AGE_SECONDS } from "../proof-receipt.js";
@@ -41,12 +47,18 @@ export const DOMAIN_MEMBER_UNCOVERED_RULE = "domain-member-uncovered";
 
 /** The members of a domain as the code defines it, or why they cannot be read. */
 export type DomainRead =
-  | Readonly<{ ok: true; members: readonly string[] }>
+  | Readonly<{
+      ok: true;
+      members: readonly string[];
+      /** What the read loaded, observed while the code ran; absent when it could not be observed. */
+      trace?: CodeTrace;
+    }>
   | Readonly<{
       ok: false;
       reason: string;
       /** The symbol's source file is not in the code being read. */
       missingFile?: true;
+      trace?: undefined;
     }>;
 
 /** One set fact of a requirement that names a code-read domain. */
@@ -95,8 +107,20 @@ export type DomainCoverageOptions = Readonly<{
    * Where the code is read from, when it is not the workspace: the staged
    * gate reads the domains from the staged tree, never the working tree.
    * Called with the file a domain is read from, and only when one is read.
+   * A read that fails from a bounded copy is tried again from the
+   * `completeRoot` before it is reported unreadable.
    */
   codeRoot?: (sourceFile: string) => string;
+  /**
+   * The root holding every tracked file, for a domain read from a bounded
+   * copy that proved incomplete; null when the root read from already was.
+   */
+  completeRoot?: (sourceFile: string) => string | null;
+  /**
+   * Whether the code being read has a tracked file the read opened but the
+   * root it ran from lacks: a bounded copy that was incomplete.
+   */
+  isTracked?: (file: string) => boolean;
   /**
    * The files a domain's file imports, as the code being read has them: a
    * member added in one of them changes the domain, so a commit that stages
@@ -176,7 +200,10 @@ export async function readDomainMembers(
   context: OperationContext,
   source: string,
   field: string,
-  options: Pick<DomainCoverageOptions, "codeRoot" | "symbols"> = {},
+  options: Pick<
+    DomainCoverageOptions,
+    "codeRoot" | "completeRoot" | "symbols" | "isTracked"
+  > = {},
 ): Promise<DomainRead> {
   const symbol =
     options.symbols?.get(source) ?? (await loadSymbol(context, source));
@@ -185,7 +212,7 @@ export async function readDomainMembers(
       ok: false,
       reason: `${source} names no symbol with a source file`,
     };
-  const root =
+  let root =
     options.codeRoot === undefined
       ? context.workspaceRoot
       : options.codeRoot(symbol.sourceFile);
@@ -195,12 +222,36 @@ export async function readDomainMembers(
       missingFile: true,
       reason: `${symbol.sourceFile}, the file ${source} records for ${symbol.title}, is not in the code`,
     };
-  const read = evaluateDomain(
-    root,
-    symbol.sourceFile,
-    symbol.title,
-    field === "" ? {} : { field },
-  );
+  let observed: RawCodeTrace | undefined;
+  const evaluate = (from: string) => {
+    observed = undefined;
+    return evaluateDomain(from, symbol.sourceFile, symbol.title, {
+      ...(field === "" ? {} : { field }),
+      onTrace: (trace) => {
+        observed = trace;
+      },
+    });
+  };
+  let read = evaluate(root);
+  // The copy a bounded read runs from is a guess at what the code loads:
+  // when the read fails, or opened a tracked file the copy lacks, the whole
+  // tree decides.
+  const copy = root;
+  const incomplete =
+    !read.ok ||
+    (observed !== undefined &&
+      relativeTrace(observed, [copy]).files.some(
+        (file) =>
+          !existsSync(path.resolve(copy, file)) &&
+          options.isTracked?.(file) === true,
+      ));
+  const complete = incomplete
+    ? (options.completeRoot?.(symbol.sourceFile) ?? null)
+    : null;
+  if (complete !== null) {
+    root = complete;
+    read = evaluate(root);
+  }
   if (!read.ok)
     return {
       ok: false,
@@ -211,7 +262,13 @@ export async function readDomainMembers(
       ok: false,
       reason: `${symbol.title} in ${symbol.sourceFile} holds members that are not plain values; name the field that holds each member's name with domain_field`,
     };
-  return { ok: true, members: [...new Set(read.members)].sort() };
+  return {
+    ok: true,
+    members: [...new Set(read.members)].sort(),
+    ...(observed === undefined
+      ? {}
+      : { trace: relativeTrace(observed, [root, context.workspaceRoot]) }),
+  };
 }
 
 function list(members: readonly string[]): string {
@@ -333,23 +390,45 @@ export async function judgeDomainCoverage(
 ): Promise<Violation[]> {
   const findings: Violation[] = [];
   const reads = new Map<string, Promise<DomainRead>>();
+  const readOnce = (fact: DomainFactRow): Promise<DomainRead> => {
+    const key = `${fact.source}\u0000${fact.field}`;
+    let read = reads.get(key);
+    if (read === undefined) {
+      read = readers.members(fact.source, fact.field);
+      reads.set(key, read);
+    }
+    return read;
+  };
+  // A file the domain's source is not in names nothing that was loaded.
+  const touchedByRead = async (
+    pending: Promise<DomainRead>,
+    staged: ReadonlySet<string>,
+  ): Promise<boolean> => {
+    const read = await pending;
+    return (
+      !(!read.ok && read.missingFile === true) &&
+      traceTouches(read.trace, staged)
+    );
+  };
   for (const row of rows) {
     for (const fact of row.facts) {
+      const scope = options.scope;
+      // A fact the commit does not name or import is still judged when the
+      // read itself loaded something the commit stages: what the code
+      // opened, observed as it ran, decides where the imports are not seen.
       if (
-        options.scope !== undefined &&
-        !options.scope.requirementIds.has(row.requirementId) &&
-        !options.scope.factIds.has(fact.factId) &&
+        scope !== undefined &&
+        !scope.requirementIds.has(row.requirementId) &&
+        !scope.factIds.has(fact.factId) &&
         !(await readers.sourceFiles(fact.source)).some((file) =>
-          options.scope?.files.has(file),
-        )
+          scope.files.has(file),
+        ) &&
+        // Nothing staged: nothing can have changed what the code loads.
+        (scope.files.size === 0 ||
+          !(await touchedByRead(readOnce(fact), scope.files)))
       )
         continue;
-      const key = `${fact.source}\u0000${fact.field}`;
-      let read = reads.get(key);
-      if (read === undefined) {
-        read = readers.members(fact.source, fact.field);
-        reads.set(key, read);
-      }
+      const read = readOnce(fact);
       findings.push(
         ...domainCoverageViolations(
           row.requirementId,
