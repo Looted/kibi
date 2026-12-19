@@ -4,11 +4,11 @@
   "sourceFile": "packages/cli/src/engine.ts",
   "symbol": "EngineClient",
   "verdict": "keeps",
-  "note": "Every connection, shared or retried, still goes through the unchanged handshake and runtime reconcile, which replaces a daemon with other package versions; the edit only lets concurrent callers share that one connection.",
+  "note": "Every connection, shared or retried, still goes through the unchanged handshake and runtime reconcile that replaces a daemon with other package versions; the edit makes the connection single-flight and keeps the handshake requests out of the shared step.",
   "statementHash": "sha256:c5f74a923d19597827d14c1d6fe6ea3ba0234a31133a81e4b4561fecf4ed488f",
-  "codeHash": "sha256:93ab4d3365a5cd3d977b8d240e9f1371041ee805a1d002f64f0d3d6a79f7fce5",
+  "codeHash": "sha256:e0f9273e6ef78bcefe30c449681e1363d59fcad83472feb48f171d4a173b03eb",
   "startLine": 1153,
-  "endLine": 2059,
-  "codeLines": 853,
-  "recordedAt": "2026-12-19T19:45:12.390Z"
+  "endLine": 2081,
+  "codeLines": 871,
+  "recordedAt": "2026-12-19T21:18:22.434Z"
 }
