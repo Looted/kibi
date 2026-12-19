@@ -257,7 +257,7 @@ describe("collectStagedDomainCoverageViolations", () => {
       const moved = [
         staged(fact(true), FACT_PATH),
         stagedSymbol("src/notifier.ts"),
-      ] as Parameters<typeof judge>[0]["stagedEntities"];
+      ] as NonNullable<Parameters<typeof judge>[0]>["stagedEntities"];
       const byImport = await judge({
         stagedPaths: ["src/more.ts"],
         stagedEntities: moved,
@@ -277,7 +277,7 @@ describe("collectStagedDomainCoverageViolations", () => {
           stagedEntities: [
             staged(fact(true), FACT_PATH),
             stagedSymbol(undefined),
-          ] as Parameters<typeof judge>[0]["stagedEntities"],
+          ] as NonNullable<Parameters<typeof judge>[0]>["stagedEntities"],
         }),
       ).toStrictEqual([]);
     } finally {
