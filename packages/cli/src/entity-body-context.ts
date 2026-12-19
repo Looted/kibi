@@ -71,7 +71,7 @@ export function isContextHeading(heading: string): boolean {
 export function contextHeadingKey(heading: string): string {
   const bare = heading.replace(/^[*_`\s]+/, "");
   if (/^why\s+this\s+changed\b/i.test(bare)) return "why this changed";
-  return (bare.split(/\W/)[0] ?? "").toLowerCase();
+  return (bare.split(/\W/)[0] as string).toLowerCase();
 }
 
 type ClassifiedLine = Readonly<{

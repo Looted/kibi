@@ -64,6 +64,21 @@ describe("jsonSchemaToZod, exact", () => {
     ).toBe("d");
   });
 
+  test("a description that is not text describes no enum of literals either", () => {
+    expect(
+      jsonSchemaToZod({ enum: [1, 2], description: 5 }).description,
+    ).toBeUndefined();
+    expect(
+      jsonSchemaToZod({ enum: [1], description: 5 }).description,
+    ).toBeUndefined();
+    expect(
+      jsonSchemaToZod({ enum: ["a", "b"], description: 5 }).description,
+    ).toBeUndefined();
+    expect(
+      jsonSchemaToZod({ enum: [1, 2], description: "d" }).description,
+    ).toBe("d");
+  });
+
   test("enums become literal unions", () => {
     const union = jsonSchemaToZod({
       enum: ["a", 2, true, null, { x: 1 }],

@@ -10,5 +10,4 @@ origin:
 id: FACT-kibi-operations-paging-component
 type: fact
 ---
-
-Page and chunk sizes public operations use, such as at most 25 entities loaded per query chunk and 100 contracts per proof contract page, and the entity types a query accepts. They bound reads, not results.
+Page and chunk sizes public operations use, such as at most 200 entities loaded per query chunk and 100 contracts per proof contract page, and the entity types a query accepts. They bound reads, not results.

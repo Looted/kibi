@@ -156,13 +156,11 @@ export function collectOwnerFindings(input: {
    */
   writtenRecords?: Iterable<{ id: string; file: string; name: string }>;
 }): OwnerFinding[] {
-  const taken = new Set(input.takenIds ?? []);
-  const written = new Map(
-    [...(input.writtenRecords ?? [])].map((record) => [
-      key(record.file, record.name),
-      record.id,
-    ]),
-  );
+  const taken = new Set(input.takenIds);
+  const written = new Map<string, string>();
+  if (input.writtenRecords !== undefined)
+    for (const record of input.writtenRecords)
+      written.set(key(record.file, record.name), record.id);
   const symbols = new Map(
     input.symbols.map((symbol) => [
       key(symbol.location.file, symbol.name),

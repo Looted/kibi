@@ -128,6 +128,19 @@ describe("a passed run", () => {
     });
   });
 
+  test("the first result for an obligation is the one judged", () => {
+    const first = result("SYM-A", { outcome: "failed" });
+    const later = result("SYM-A");
+    expect(
+      evaluateContractAgainstRun(artifact({}, [first, later]), contract()),
+    ).toStrictEqual({
+      satisfied: false,
+      outcome: "failed",
+      gaps: [gap("SYM-A", "proof result outcome is 'failed'")],
+      projectedResults: [first],
+    });
+  });
+
   test("a non-passing own result is a gap", () => {
     const failed = result("SYM-A", { outcome: "failed" });
     expect(
