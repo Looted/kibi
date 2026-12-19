@@ -2790,6 +2790,35 @@ test(receipt_evidence_names_the_fingerprint_drift) :-
         same(Plain, _{testId: 'T-PLAIN', state: stale, scope: end_to_end, receiptCount: 1})
     )).
 
+% The kept evidence of a test is the evidence its computation gives: every
+% receipt state, every accepted scope list, asked twice.
+test(kept_receipt_evidence_equals_the_computed_evidence) :-
+    rqp_kb((
+        rqp_hash(0'a, Snap),
+        rqp_hash(0'b, OtherSnap),
+        pf_receipt([test_id='T-KEPT-OK', code_snapshot=Snap], Ok),
+        pf_receipt([test_id='T-KEPT-STALE', code_snapshot=OtherSnap], Stale),
+        pf_receipt([test_id='T-KEPT-FAILED', code_snapshot=Snap, outcome=failed], Failed),
+        forall(member(T-R, ['T-KEPT-OK'-Ok, 'T-KEPT-STALE'-Stale, 'T-KEPT-FAILED'-Failed]),
+               (   pf_receipts_json([R], RJ),
+                   pf_entity(test, T, [status=passing, verification_scope=end_to_end, proof_receipts=RJ])
+               )),
+        pf_entity(test, 'T-KEPT-NONE', [status=passing, verification_scope=end_to_end]),
+        pf_entity(test, 'T-KEPT-UNIT', [status=passing, verification_scope=unit]),
+        requirement_proof_context(Snap, '2026-05-01T00:05:00Z', 100000, C),
+        Tests = ['T-KEPT-OK', 'T-KEPT-STALE', 'T-KEPT-FAILED', 'T-KEPT-NONE', 'T-KEPT-UNIT', 'T-KEPT-MISSING'],
+        forall(( member(Scopes, [[end_to_end], [unit], [unit, integration, end_to_end]]),
+                 member(T, Tests) ),
+               (   findall(E, requirement_proof:compute_test_receipt_evidence(C, Scopes, T, E), Computed),
+                   findall(E, test_receipt_evidence(C, Scopes, T, E), First),
+                   findall(E, test_receipt_evidence(C, Scopes, T, E), Again),
+                   (   Computed =@= First, First =@= Again -> true
+                   ;   format(user_error, "~q ~q gave ~q then ~q, not ~q~n", [T, Scopes, First, Again, Computed]),
+                       fail
+                   )
+               ))
+    )).
+
 :- end_tests(requirement_proof_direct_helpers).
 
 :- begin_tests(requirement_proof_explanations, [setup(rqp_forget_memo)]).
