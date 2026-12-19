@@ -48,6 +48,8 @@ describe("parseProveShard", () => {
       "1/3/4",
       "-1/3",
       "01/3",
+      "1x/3",
+      "1/3x",
     ])
       expect(() => parseProveShard(bad)).toThrow(
         `prove: --shard must be K/N with 1 <= K <= N (got '${bad}')`,
