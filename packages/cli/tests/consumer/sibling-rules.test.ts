@@ -315,6 +315,96 @@ describe("sibling rules of new code through the real CLI", () => {
     expect(siblingFindings(workspace)).toEqual([]);
   }, 240_000);
 
+  test("code linked to a retired requirement is judged, and so is the requirement's revival", () => {
+    for (const retiredStatus of ["deprecated", "archived"]) {
+      const workspace = baseWorkspace();
+      workspace.git("checkout", "-qb", `topic-${retiredStatus}`);
+      workspace.write("src/bulk.ts", BULK_SOURCE);
+      workspace.write(
+        ".kb/requirements/REQ-bulk-write.md",
+        requirement(workspace, "REQ-bulk-write", BULK, retiredStatus),
+      );
+      workspace.write(".kb/symbols.yaml", manifest(true));
+      workspace.git("add", "-A");
+      // A retired requirement does not hide new code from the gate.
+      const [finding, ...more] = siblingFindings(workspace);
+      expect(more).toEqual([]);
+      expect(finding).toMatchObject({
+        id: "sibling_rule_unreviewed",
+        entityId: "SYM-bulk-write",
+      });
+      expect(String(finding?.message)).toContain("REQ-write-evidence");
+      expect(String(finding?.message)).toContain("REQ-write-firmness");
+    }
+  }, 240_000);
+
+  test("a requirement revived after its code was linked makes the link new", () => {
+    const workspace = baseWorkspace();
+    workspace.git("checkout", "-qb", "topic");
+    workspace.write("src/bulk.ts", BULK_SOURCE);
+    workspace.write(
+      ".kb/requirements/REQ-bulk-write.md",
+      requirement(workspace, "REQ-bulk-write", BULK, "deprecated"),
+    );
+    workspace.write(".kb/symbols.yaml", manifest(true));
+    workspace.git("add", "-A");
+    const recorded = verdicts(workspace, [
+      holds(),
+      notApplicable(
+        "The bulk route writes only draft records, never a firm record.",
+      ),
+    ]);
+    expect(recorded.status).toBe("success");
+    workspace.git("add", ".kb/sibling-reviews");
+    expect(siblingFindings(workspace)).toEqual([]);
+    workspace.git("commit", "-q", "-m", "deprecated bulk route");
+
+    // Only the status changes: the link was judged, so it needs no new verdict.
+    workspace.write(
+      ".kb/requirements/REQ-bulk-write.md",
+      requirement(workspace, "REQ-bulk-write", BULK),
+    );
+    workspace.git("add", "-A");
+    expect(siblingFindings(workspace)).toEqual([]);
+    workspace.git("commit", "-q", "-m", "revived requirement");
+  }, 240_000);
+
+  test("a requirement revived without a verdict for its code is refused, at the commit and in a range", () => {
+    const workspace = baseWorkspace();
+    workspace.git("checkout", "-qb", "topic");
+    // The retired requirement is on main, with its code already linked.
+    workspace.write("src/bulk.ts", BULK_SOURCE);
+    workspace.write(
+      ".kb/requirements/REQ-bulk-write.md",
+      requirement(workspace, "REQ-bulk-write", BULK, "archived"),
+    );
+    workspace.write(".kb/symbols.yaml", manifest(true));
+    workspace.git("add", "-A");
+    workspace.git("commit", "-q", "-m", "archived bulk requirement");
+    workspace.git("checkout", "-q", "-b", "revive");
+    workspace.write(
+      ".kb/requirements/REQ-bulk-write.md",
+      requirement(workspace, "REQ-bulk-write", BULK),
+    );
+    workspace.git("add", "-A");
+    const [finding, ...more] = siblingFindings(workspace);
+    expect(more).toEqual([]);
+    expect(finding).toMatchObject({
+      id: "sibling_rule_unreviewed",
+      entityId: "SYM-bulk-write",
+    });
+    workspace.git("commit", "-q", "-m", "revive bulk requirement");
+    const ranged = workspace.kibi([
+      "check",
+      "--changed",
+      "--base",
+      "HEAD~1",
+      "--json",
+    ]);
+    expect(ranged.status).toBe(1);
+    expect(ranged.stdout).toContain("sibling_rule_unreviewed");
+  }, 240_000);
+
   test("a requirement that is not a sibling of the symbol is refused", () => {
     const workspace = baseWorkspace();
     addBulkRoute(workspace);

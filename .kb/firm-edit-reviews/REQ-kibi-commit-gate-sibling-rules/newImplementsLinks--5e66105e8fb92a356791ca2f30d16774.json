@@ -4,11 +4,11 @@
   "sourceFile": "packages/cli/src/public/impact/sibling-rules.ts",
   "symbol": "newImplementsLinks",
   "verdict": "keeps",
-  "note": "A revived or newly added retired symbol now counts its links as new, so the gate lists the siblings as the statement says.",
+  "note": "A link to a requirement that was retired in the base and is current in the head is now new, so the gate still lists the other current requirements and refuses until each has a verdict.",
   "statementHash": "sha256:51fb5a8df8280c6423bbf6a1978a2e300ac7913446f50e5198c62226df8f3c0b",
-  "codeHash": "sha256:beba34e941fb6b06935fe6c4ff7b3f3c3d3ad726b6071da6495af1f73eef3708",
-  "startLine": 171,
-  "endLine": 215,
-  "codeLines": 44,
-  "recordedAt": "2026-12-19T16:18:23.441Z"
+  "codeHash": "sha256:b139eb6b7f6b74543cde001afe573d0fe8a881448bf0c87cc8e9734aa8a6fbe4",
+  "startLine": 190,
+  "endLine": 253,
+  "codeLines": 62,
+  "recordedAt": "2026-12-19T17:45:23.886Z"
 }

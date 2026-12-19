@@ -169,11 +169,31 @@ function implementedBy(result: ExtractionResult): string[] {
 }
 
 /**
+ * The requirements that are not current: retired by status, or superseded by
+ * a requirement that is not retired itself.
+ */
+function notCurrentRequirements(
+  results: readonly ExtractionResult[],
+): Set<string> {
+  const retired = (entity: ExtractedEntity) => isRetiredStatus(entity.status);
+  const gone = new Set<string>();
+  for (const { entity, relationships } of results) {
+    if (entity.type !== "req") continue;
+    if (retired(entity)) gone.add(entity.id);
+    else
+      for (const relationship of relationships)
+        if (relationship.type === "supersedes") gone.add(relationship.to);
+  }
+  return gone;
+}
+
+/**
  * The (symbol, requirement) links `head` has that `base` does not, for
  * symbols that are new or whose file the change edits: a link the base
  * already had is not new, and neither is one on code the change leaves
  * alone. A symbol keeps its id when it is renamed or its file moves, so
- * neither makes it new.
+ * neither makes it new. A link to a requirement that is not current in the
+ * base and is current in `head` (the change revives it) is new too.
  */
 export function newImplementsLinks(
   base: readonly ExtractionResult[],
@@ -189,6 +209,17 @@ export function newImplementsLinks(
   );
   // A retired symbol's links are not known code: when the change revives it
   // (drops the status), its links are new, as they are for a new symbol.
+  const goneInBase = notCurrentRequirements(base);
+  const goneInHead = notCurrentRequirements(head);
+  const requirementsInHead = new Set(
+    head
+      .filter((result) => result.entity.type === "req")
+      .map((result) => result.entity.id),
+  );
+  const revived = (requirementId: string) =>
+    goneInBase.has(requirementId) &&
+    requirementsInHead.has(requirementId) &&
+    !goneInHead.has(requirementId);
   const before = new Map(
     base
       .filter(
@@ -196,21 +227,28 @@ export function newImplementsLinks(
           result.entity.type === "symbol" &&
           !(retired(result) && liveInHead.has(result.entity.id)),
       )
-      .map((result) => [result.entity.id, new Set(implementedBy(result))]),
+      .map((result) => [
+        result.entity.id,
+        new Set(implementedBy(result).filter((id) => !revived(id))),
+      ]),
   );
   return head.flatMap((result) => {
     if (result.entity.type !== "symbol") return [];
     const known = before.get(result.entity.id);
     const sourceFile = sourceFileOf(result);
-    if (known !== undefined && !changedPaths.has(sourceFile)) return [];
-    return implementedBy(result)
-      .filter((requirementId) => known?.has(requirementId) !== true)
-      .map((requirementId) => ({
-        symbolId: result.entity.id,
-        sourceFile,
-        symbol: result.entity.title,
-        requirementId,
-      }));
+    const untouched = known !== undefined && !changedPaths.has(sourceFile);
+    return (
+      implementedBy(result)
+        .filter((requirementId) => known?.has(requirementId) !== true)
+        // Code the change leaves alone has new links only to a requirement it revives.
+        .filter((requirementId) => !untouched || revived(requirementId))
+        .map((requirementId) => ({
+          symbolId: result.entity.id,
+          sourceFile,
+          symbol: result.entity.title,
+          requirementId,
+        }))
+    );
   });
 }
 
@@ -251,8 +289,10 @@ function subjectsOf(
 }
 
 /**
- * The current requirements, and the subjects each is about. Not current: one
- * that is retired, or that a current requirement supersedes. A closed
+ * The current requirements, and the subjects each requirement is about. Not
+ * current: one that is retired, or that a current requirement supersedes; its
+ * subjects are still recorded (with its successors'), so code linked to it is
+ * judged against the current requirements on them. A closed
  * requirement is done, not gone: it still governs. A requirement no code
  * implements yet is listed too: new code may have to honour it.
  */
@@ -266,28 +306,41 @@ export function siblingIndex(head: readonly ExtractionResult[]): SiblingIndex {
         : [],
     ),
   );
-  const retired = (entity: ExtractedEntity) => isRetiredStatus(entity.status);
-  const superseded = new Set(
-    head.flatMap((result) =>
-      result.entity.type === "req" && !retired(result.entity)
-        ? result.relationships
-            .filter((relationship) => relationship.type === "supersedes")
-            .map((relationship) => relationship.to)
-        : [],
-    ),
-  );
+  const gone = notCurrentRequirements(head);
   const current = new Map<string, ExtractedEntity>();
   const subjects = new Map<string, readonly string[]>();
   const bySubject = new Map<string, string[]>();
+  const successors = new Map<string, string[]>();
   for (const result of head) {
     const { entity } = result;
-    if (entity.type !== "req" || retired(entity) || superseded.has(entity.id))
-      continue;
-    current.set(entity.id, entity);
+    if (entity.type !== "req") continue;
     const own = subjectsOf(result, factSubjects);
+    // A requirement that is not current still has subjects: new code linked
+    // to it is judged against the current requirements on them.
     subjects.set(entity.id, own);
+    for (const relationship of result.relationships)
+      if (relationship.type === "supersedes")
+        successors.set(relationship.to, [
+          ...(successors.get(relationship.to) ?? []),
+          entity.id,
+        ]);
+    if (gone.has(entity.id)) continue;
+    current.set(entity.id, entity);
     for (const subject of own)
       bySubject.set(subject, [...(bySubject.get(subject) ?? []), entity.id]);
+  }
+  // A superseded requirement is also about what its successors are about.
+  for (const [id, own] of [...subjects]) {
+    const reached = new Set(own);
+    const queue = [...(successors.get(id) ?? [])];
+    for (const seen = new Set<string>(); queue.length > 0; ) {
+      const next = queue.shift() as string;
+      if (seen.has(next)) continue;
+      seen.add(next);
+      for (const subject of subjects.get(next) ?? []) reached.add(subject);
+      queue.push(...(successors.get(next) ?? []));
+    }
+    subjects.set(id, [...reached]);
   }
   return { current, subjects, bySubject };
 }

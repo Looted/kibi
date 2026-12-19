@@ -298,6 +298,39 @@ describe("newImplementsLinks", () => {
     ).toEqual(["SYM-born"]);
   });
 
+  test("a link to a requirement that is retired in the base and current in the head is new", () => {
+    const code = symbol("SYM-code", "src/code.ts", "code", ["REQ-r"]);
+    const links = (
+      baseReqs: ExtractionResult[],
+      headReqs: ExtractionResult[],
+    ) =>
+      newImplementsLinks(
+        [code, ...baseReqs],
+        [code, ...headReqs],
+        new Set(),
+      ).map((link) => `${link.symbolId}>${link.requirementId}`);
+    for (const status of ["deprecated", "archived", "rejected"])
+      expect(
+        links([req("REQ-r", { status })], [req("REQ-r", { status: "open" })]),
+      ).toEqual(["SYM-code>REQ-r"]);
+    // Superseded in the base and no longer superseded in the head.
+    expect(
+      links(
+        [req("REQ-r"), req("REQ-s", { supersedes: ["REQ-r"] })],
+        [req("REQ-r")],
+      ),
+    ).toEqual(["SYM-code>REQ-r"]);
+    // Still retired, still current, or gone from the head: the link is known.
+    expect(
+      links(
+        [req("REQ-r", { status: "deprecated" })],
+        [req("REQ-r", { status: "archived" })],
+      ),
+    ).toEqual([]);
+    expect(links([req("REQ-r")], [req("REQ-r")])).toEqual([]);
+    expect(links([req("REQ-r", { status: "deprecated" })], [])).toEqual([]);
+  });
+
   test("falls back to the record's source for a symbol with no source file", () => {
     const record = symbol("SYM-x", "src/x.ts", "x", ["REQ-a"]);
     const { sourceFile: _file, ...unplaced } = record;
@@ -353,6 +386,50 @@ describe("siblingIndex and siblingRulesOf", () => {
       "REQ-new",
       "REQ-nocode",
     ]);
+  });
+
+  test("a retired or superseded requirement keeps its subjects, so its siblings are found", () => {
+    const index = siblingIndex(knowledge);
+    expect(index.current.has("REQ-retired")).toBe(false);
+    expect(index.subjects.get("REQ-retired")).toEqual(["write.route"]);
+    expect(index.bySubject.get("write.route")).not.toContain("REQ-retired");
+    expect(
+      siblingRulesOf(index, { implemented: ["REQ-retired"] }).map(
+        (sibling) => sibling.id,
+      ),
+    ).toEqual(["REQ-evidence", "REQ-firm", "REQ-new", "REQ-nocode"]);
+    // REQ-old is superseded: it is about its own subject and its successor's.
+    expect(index.subjects.get("REQ-old")).toEqual(["write.route", "other"]);
+    expect(
+      siblingRulesOf(index, { implemented: ["REQ-old"] }).map(
+        (sibling) => sibling.id,
+      ),
+    ).toEqual([
+      "REQ-evidence",
+      "REQ-firm",
+      "REQ-new",
+      "REQ-nocode",
+      "REQ-successor",
+    ]);
+  });
+
+  test("the successors of a superseded requirement are followed along the chain, once", () => {
+    const chain = [
+      req("REQ-a", { subjects: ["a.sub"] }),
+      req("REQ-b", { subjects: ["b.sub"], supersedes: ["REQ-a"] }),
+      req("REQ-c", { subjects: ["c.sub"], supersedes: ["REQ-b"] }),
+      // A cycle of supersession does not loop.
+      req("REQ-x", { status: "deprecated", supersedes: ["REQ-y"] }),
+      req("REQ-y", { status: "deprecated", supersedes: ["REQ-x"] }),
+      req("REQ-peer", { subjects: ["c.sub"] }),
+    ];
+    const index = siblingIndex(chain);
+    expect(index.subjects.get("REQ-a")).toEqual(["a.sub", "b.sub", "c.sub"]);
+    expect(
+      siblingRulesOf(index, { implemented: ["REQ-a"] }).map(
+        (sibling) => sibling.id,
+      ),
+    ).toEqual(["REQ-c", "REQ-peer"]);
   });
 
   test("a closed requirement still governs, so it is a sibling", () => {
@@ -511,6 +588,31 @@ describe("createSiblingRuleDiagnostics", () => {
       options(undefined, { hasUnstagedChanges: () => true }),
     );
     expect(staged?.suggestion).toContain('"staged":true');
+  });
+
+  test("new code linked to a retired requirement is judged against the current requirements on its subjects", async () => {
+    const retiredHead = head.map((result) =>
+      result.entity.id === "REQ-new"
+        ? req("REQ-new", { status: "deprecated", subjects: ["write.route"] })
+        : result,
+    );
+    const [finding, ...more] = await createSiblingRuleDiagnostics({
+      ...options(undefined),
+      knowledge: retiredHead,
+    });
+    expect(more).toEqual([]);
+    expect(finding).toMatchObject({
+      id: "sibling_rule_unreviewed",
+      blocking: true,
+      entityId: "SYM-new",
+    });
+    expect(finding?.message).toContain("REQ-evidence on write.route");
+    // The requirement is revived later: the link counts as new then.
+    const revived = await createSiblingRuleDiagnostics({
+      ...options(undefined),
+      readBaseKnowledge: () => retiredHead,
+    });
+    expect(revived.map((entry) => entry.entityId)).toEqual(["SYM-new"]);
   });
 
   test("quotes a long statement cut short", async () => {
