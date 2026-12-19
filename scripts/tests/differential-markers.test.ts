@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 import {
   collectChangelogDeclarations,
   collectDeclarations,
+  isNewerVersion,
   parseMarkers,
   unreleasedChangelog,
 } from "../differential/markers";
@@ -101,6 +102,27 @@ describe("changelog markers", () => {
     ).toEqual([{ file: "packages/cli/CHANGELOG.md", id: "newest" }]);
     expect(
       result.declared.filter((entry) => entry.file.includes("new")),
-    ).toHaveLength(5);
+    ).toHaveLength(0);
+  });
+
+  test("a package the baseline lists no version for declares nothing", () => {
+    const result = collectChangelogDeclarations(
+      [
+        {
+          name: "kibi-claude",
+          file: "packages/claude/CHANGELOG.md",
+          text: log,
+        },
+      ],
+      { "@getkibi/cli": "2.48.0" },
+    );
+    expect(result.declared).toEqual([]);
+    expect(result.problems).toEqual([]);
+  });
+
+  test("orders dotted versions", () => {
+    expect(isNewerVersion("2.49.0", "2.48.9")).toBe(true);
+    expect(isNewerVersion("2.48.0", "2.48.0")).toBe(false);
+    expect(isNewerVersion("1.99.9", "2.0.0")).toBe(false);
   });
 });

@@ -335,13 +335,6 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-1b8ecd92ee51
-  - type: implements
-    from: SYM-markers-collect-changelog-declarations
-    to: REQ-ci-differential-job-fail-pull-request
-    created_at: 2026-12-18T23:29:10.445Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-81fde53fcf33
   - type: covered_by
     from: SYM-markers-collect-changelog-declarations
     to: TEST-ci-differential-job-fail-pull-request
@@ -349,3 +342,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-3693ce6bb621
+  - type: implements
+    from: SYM-markers-collect-changelog-declarations
+    to: REQ-ci-differential-changelog-declarations
+    created_at: 2026-12-19T00:15:48.553Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-4e8795284ad2
+  - type: covered_by
+    from: SYM-markers-collect-changelog-declarations
+    to: TEST-ci-differential-changelog-declarations
+    created_at: 2026-12-19T00:15:48.560Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-eaec334eb191

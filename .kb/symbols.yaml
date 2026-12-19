@@ -61614,9 +61614,11 @@ symbols:
       recorded_at: 2026-12-18T23:29:01.090Z
     relationships:
       - type: covered_by
+        target: TEST-ci-differential-changelog-declarations
+      - type: covered_by
         target: TEST-ci-differential-job-fail-pull-request
       - type: implements
-        target: REQ-ci-differential-job-fail-pull-request
+        target: REQ-ci-differential-changelog-declarations
   - id: SYM-markers-collect-changelog-declarations
     title: collectChangelogDeclarations
     sourceFile: scripts/differential/markers.ts
@@ -61627,6 +61629,33 @@ symbols:
       recorded_at: 2026-12-18T23:29:08.838Z
     relationships:
       - type: covered_by
+        target: TEST-ci-differential-changelog-declarations
+      - type: covered_by
         target: TEST-ci-differential-job-fail-pull-request
       - type: implements
-        target: REQ-ci-differential-job-fail-pull-request
+        target: REQ-ci-differential-changelog-declarations
+  - id: SYM-test-ci-differential-changelog-markers
+    title: differential marker tests
+    status: active
+    sourceFile: scripts/tests/differential-markers.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-19T00:15:07.397Z
+    relationships:
+      - type: executable_for
+        target: TEST-ci-differential-changelog-declarations
+  - id: SYM-markers-is-newer-version
+    title: isNewerVersion
+    sourceFile: scripts/differential/markers.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-19T00:19:04.700Z
+    relationships:
+      - type: covered_by
+        target: TEST-ci-differential-changelog-declarations
+      - type: implements
+        target: REQ-ci-differential-changelog-declarations

@@ -95,24 +95,42 @@ describe("resolveBaseline", () => {
     expect(result.all["@getkibi/core"]).toBe("0.37.1");
   });
 
-  test("names the published versions when the history does not list them", async () => {
-    for (const history of [
-      HISTORY.replace("2.48.0", "2.47.0"),
-      "not json",
-      "{}",
-      undefined,
-    ]) {
+  test("names the published versions when the checkout predates the release", async () => {
+    // Every published version is newer than anything the history names.
+    const ahead = async (name: string) =>
+      `${LATEST[name]?.replace(/^(\d+)\./, (_, major) => `${Number(major) + 1}.`)}`;
+    for (const history of [HISTORY, "not json", "{}", "[]", undefined]) {
       const result = await resolveBaseline(
         {
           env: {},
           readFile: () => history ?? unused(),
-          npmLatest,
+          npmLatest: ahead,
         },
         "history.json",
       );
       expect(result.release).toBe("npm-latest");
       expect(Object.keys(result.all).sort()).toEqual(
         [...BASELINE_PACKAGES].sort(),
+      );
+    }
+  });
+
+  test("refuses when npm's latest tags match no release in the history", async () => {
+    // cli is already published at 2.50.0 while mcp and codex still serve the
+    // versions of 2026.12.3: a publish is in progress.
+    for (const history of [HISTORY, HISTORY.replace("2.48.0", "2.47.0")]) {
+      await expect(
+        resolveBaseline(
+          {
+            env: {},
+            readFile: () => history,
+            npmLatest: async (name) =>
+              name === "@getkibi/cli" ? "2.50.0" : `${LATEST[name]}`,
+          },
+          "history.json",
+        ),
+      ).rejects.toThrow(
+        "npm latest versions match no release in releases/history.json; a publish may be in progress, rerun later",
       );
     }
   });

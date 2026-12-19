@@ -1,3 +1,5 @@
+import { isNewerVersion } from "./markers.js";
+
 /** The published packages the corpus drives, by the name release.json lists. */
 export const BASELINE_PACKAGES = [
   "@getkibi/cli",
@@ -66,36 +68,56 @@ export type ManifestSources = Readonly<{
   npmLatest(name: string): Promise<string>;
 }>;
 
+function releasesIn(historyText: string | undefined): BaselinePackages[] {
+  if (historyText === undefined) return [];
+  let history: unknown;
+  try {
+    history = JSON.parse(historyText);
+  } catch {
+    return [];
+  }
+  if (!Array.isArray(history)) return [];
+  const releases: BaselinePackages[] = [];
+  for (const entry of history) {
+    try {
+      releases.push(readManifest(entry));
+    } catch {
+      // An entry that is not a release manifest cannot be the baseline.
+    }
+  }
+  return releases;
+}
+
 /**
  * The release that shipped these package versions, from the release history
  * this checkout carries. A checkout that predates the published release does
- * not list it.
+ * not list it, and then every published version is newer than everything the
+ * history names. Published versions that match no release while one of them
+ * is not newer than the history mean npm's `latest` tags are mid-publish.
  */
 function releaseOf(
   versions: BaselinePackages["versions"],
   historyText: string | undefined,
 ): BaselinePackages | undefined {
-  if (historyText === undefined) return undefined;
-  let history: unknown;
-  try {
-    history = JSON.parse(historyText);
-  } catch {
-    return undefined;
-  }
-  if (!Array.isArray(history)) return undefined;
-  for (const entry of history) {
-    try {
-      const release = readManifest(entry);
-      if (
-        BASELINE_PACKAGES.every(
-          (name) => release.versions[name] === versions[name],
-        )
-      ) {
-        return release;
-      }
-    } catch {
-      // An entry that is not a release manifest cannot be the baseline.
+  const releases = releasesIn(historyText);
+  for (const release of releases) {
+    if (
+      BASELINE_PACKAGES.every(
+        (name) => release.versions[name] === versions[name],
+      )
+    ) {
+      return release;
     }
+  }
+  const newerThanHistory = BASELINE_PACKAGES.every((name) =>
+    releases.every((release) =>
+      isNewerVersion(versions[name], release.versions[name]),
+    ),
+  );
+  if (!newerThanHistory) {
+    throw new Error(
+      "npm latest versions match no release in releases/history.json; a publish may be in progress, rerun later",
+    );
   }
   return undefined;
 }

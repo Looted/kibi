@@ -77,6 +77,11 @@ function newerThan(version: readonly number[], base: readonly number[]) {
   return false;
 }
 
+/** Whether the dotted version `version` is newer than `base`. */
+export function isNewerVersion(version: string, base: string): boolean {
+  return newerThan(version.split(".").map(Number), base.split(".").map(Number));
+}
+
 /**
  * The text of the changelog sections for versions newer than `published`
  * (all of them when it is undefined). `changeset version` moves a pending
@@ -99,15 +104,22 @@ export function unreleasedChangelog(
   return kept.join("\n");
 }
 
-/** Declarations in the changelog entries the published release lacks. */
+/**
+ * Declarations in the changelog entries the published release lacks. A
+ * package the baseline lists no published version for contributes none: its
+ * changelog has no boundary to tell released sections from new ones, and a
+ * change the corpus can see also lands in the changelog of a listed package.
+ */
 export function collectChangelogDeclarations(
   changelogs: readonly Changelog[],
   published: Readonly<Record<string, string>>,
 ): Declarations {
   return collectDeclarations(
-    changelogs.map(({ name, file, text }) => ({
-      file,
-      text: unreleasedChangelog(text, published[name]),
-    })),
+    changelogs
+      .filter(({ name }) => published[name] !== undefined)
+      .map(({ name, file, text }) => ({
+        file,
+        text: unreleasedChangelog(text, published[name]),
+      })),
   );
 }
