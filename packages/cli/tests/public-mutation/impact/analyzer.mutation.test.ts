@@ -583,3 +583,80 @@ describe("firm requirements around the changed code", () => {
     });
   });
 });
+
+describe("firm code in a language a plugin reads", () => {
+  const PACKAGES = join(import.meta.dir, "..", "..", "..", "..");
+  const python = (...functions: string[]) =>
+    `${functions.map((body) => `def ${body}`).join("\n\n\n")}\n`;
+  const foo = (value: number) => `foo():\n    return ${value}`;
+  const bar = "bar():\n    return 2";
+
+  function pythonRepo() {
+    const f = repo({
+      ".gitignore": "node_modules\n",
+      "package.json": JSON.stringify({
+        name: "fixture",
+        version: "1.0.0",
+        private: true,
+        devDependencies: {
+          "@getkibi/plugin-treesitter": "*",
+          "@getkibi/lang-python": "*",
+        },
+        kibi: {
+          plugins: [
+            {
+              package: "@getkibi/plugin-treesitter",
+              capabilities: {
+                "kibi.symbol-extractor.v2": { mode: "augment" },
+              },
+            },
+          ],
+        },
+      }),
+      ".kb/requirements/REQ-upload.md": BASE[
+        ".kb/requirements/REQ-upload.md"
+      ] as string,
+      ".kb/symbols.yaml": `symbols:\n${symbol("SYM-foo", "foo", "src/a.py", [
+        ["implements", "REQ-upload"],
+      ])}\n`,
+      "src/a.py": python(foo(1), bar),
+    });
+    mkdirSync(join(f.root, "node_modules", "@getkibi"), { recursive: true });
+    for (const name of ["plugin-treesitter", "lang-python"])
+      symlinkSync(
+        join(PACKAGES, name),
+        join(f.root, "node_modules", "@getkibi", name),
+      );
+    return f;
+  }
+  const run = (f: ReturnType<typeof repo>) =>
+    analyzeChangedFileImpact({ workspaceRoot: f.root, staged: true });
+  const firm = (result: {
+    impactDiagnostics: readonly { id: string; message: string }[];
+  }) =>
+    result.impactDiagnostics
+      .filter((entry) => entry.id.startsWith("firm_"))
+      .map((entry) => entry.id);
+
+  test("a staged deletion of the code is judged against its record", async () => {
+    const f = pythonRepo();
+    f.write("src/a.py", python(bar));
+    f.git("add", "-A");
+    expect(firm(await run(f))).toEqual([
+      "firm_edit_unreviewed",
+      "firm_reason_missing",
+    ]);
+  });
+
+  test("a staged edit of the body is an edit, not a removal", async () => {
+    const f = pythonRepo();
+    f.write("src/a.py", python(foo(5), bar));
+    f.git("add", "-A");
+    const result = await run(f);
+    const unreviewed = result.impactDiagnostics.find(
+      (entry) => entry.id === "firm_edit_unreviewed",
+    );
+    expect(unreviewed?.message).toContain("foo in src/a.py (no review");
+    expect(unreviewed?.message).not.toContain("removed");
+  });
+});

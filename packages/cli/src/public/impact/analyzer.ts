@@ -243,10 +243,6 @@ export async function analyzeChangedFileImpact(
                       // Stryker disable next-line StringLiteral
                       { ...file, status: "A" },
                       manifestLookup,
-                      // rationale: without analyzeText the built-in
-                      // TypeScript reader is used, which reads every language
-                      // this service reads without a plugin alike
-                      // Stryker disable next-line ObjectLiteral
                       {
                         analyzeText: async () =>
                           (
@@ -269,10 +265,6 @@ export async function analyzeChangedFileImpact(
                       // Stryker disable next-line StringLiteral
                       { ...file, path: basePath, content, status: "A" },
                       manifestLookup,
-                      // rationale: without analyzeText the built-in
-                      // TypeScript reader is used, which reads every language
-                      // this service reads without a plugin alike
-                      // Stryker disable next-line ObjectLiteral
                       {
                         // An unread file (skipped, or renamed to a path
                         // that is not source) was not analyzed.
