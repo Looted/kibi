@@ -207,6 +207,10 @@ describe("reviseRequirementBody", () => {
     );
     expect(contextHeadingKey("Why")).toBe("why");
     expect(contextHeadingKey("Why not")).toBe("why");
+    // Only a heading that begins with it is that section.
+    expect(contextHeadingKey("Notes on why this changed")).toBe("notes");
+    expect(contextHeadingKey("Why this  changed")).toBe("why this changed");
+    expect(contextHeadingKey("Why this\tchanged")).toBe("why this changed");
     expect(contextHeadingKey("Source: the quote")).toBe("source");
     const body =
       "Old.\n\n## Why this changed\n\nThe cap was too tight for launch week.\n\n## Why\n\nOld why.\n";

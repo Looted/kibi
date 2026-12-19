@@ -21,6 +21,7 @@ import { createHash } from "node:crypto";
 import {
   mkdirSync,
   mkdtempSync,
+  readFileSync,
   rmSync,
   utimesSync,
   writeFileSync,
@@ -31,6 +32,7 @@ import {
   ManifestError,
   type ManifestSymbolRecord,
   OUTSIDE_WORKSPACE_SCOPE_HASH,
+  VALID_RELATIONSHIP_DIRECTIONS,
   extractFromManifest,
   extractFromManifestString,
   extractManifestSymbolRecords,
@@ -713,5 +715,24 @@ describe("resolveBoundSymbolScope", () => {
     expect(resolveBoundSymbolScope(manifest, ["SYM-a"])).toStrictEqual([
       { symbolId: "SYM-a", sourceHash: sha("changed") },
     ]);
+  });
+});
+
+describe("the relationship direction table", () => {
+  test("agrees with the Prolog valid_relationship facts", () => {
+    const source = readFileSync(
+      new URL("../../schema/relationships.pl", import.meta.url),
+      "utf8",
+    );
+    const facts = [
+      ...source.matchAll(/^valid_relationship\((\w+), (\w+), (\w+)\)\./gm),
+    ]
+      .filter((match) => match[1] !== "relates_to")
+      .map((match) => `${match[1]} ${match[2]} ${match[3]}`)
+      .sort();
+    const table = VALID_RELATIONSHIP_DIRECTIONS.map(
+      (rule) => `${rule.type} ${rule.from} ${rule.to}`,
+    ).sort();
+    expect(table).toEqual(facts);
   });
 });
