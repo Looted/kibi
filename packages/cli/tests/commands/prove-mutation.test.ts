@@ -98,10 +98,12 @@ function snapshotWith(changes: Change[] | undefined) {
 const NO_MATCH_FIX =
   " Name an integration that .kb/proof/integrations.json declares and that a selected test's proof contract uses; `kibi prove --all --list` prints every test a run without a selector would prove.";
 const blankIdMessage = (flag: string) =>
-  `prove: ${flag} contains an empty integration id. Pass comma-separated integration ids with no blank item (a doubled or trailing comma leaves one), for example ${flag} web-e2e,api-tests.`;
+  `prove: ${flag} contains an empty integration id. Pass comma-separated integration ids with no blank item (a doubled, leading or trailing comma, or a value of only spaces, leaves one), for example ${flag} web-e2e,api-tests.`;
 const refusal = (message: string) => ({
+  name: "OperationError",
   code: "VALIDATION_FAILED",
-  message,
+  retryable: false,
+  detail: message,
 });
 
 describe("workspace drift", () => {
@@ -158,10 +160,17 @@ describe("workspace drift", () => {
 describe("integration selectors", () => {
   test("reads a comma-separated list", () => {
     expect(parseIntegrationSelector(undefined, "--x")).toEqual(new Set());
-    expect(parseIntegrationSelector("  ", "--x")).toEqual(new Set());
     expect(parseIntegrationSelector(" a, b ,a", "--x")).toEqual(
       new Set(["a", "b"]),
     );
+  });
+
+  test("refuses an empty or whitespace-only value like a blank item", () => {
+    for (const value of ["", " ", "\t"]) {
+      expect(() => parseIntegrationSelector(value, "--flag")).toThrow(
+        blankIdMessage("--flag"),
+      );
+    }
   });
 
   test("refuses a blank item", () => {

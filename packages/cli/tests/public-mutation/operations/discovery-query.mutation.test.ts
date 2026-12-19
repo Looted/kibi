@@ -520,8 +520,9 @@ describe("executeQuery typed fact questions", () => {
       await expect(
         executeQuery(input as never, context()),
       ).rejects.toMatchObject({
-        name: "Error",
+        name: "OperationError",
         code: "VALIDATION_FAILED",
+        retryable: false,
         message: expect.stringContaining(message),
       });
     await expect(

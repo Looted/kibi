@@ -305,6 +305,29 @@ describe("prepareChangedIndex", () => {
     }
   });
 
+  test("a repository Git refuses to read refuses with GIT_REPOSITORY_UNREADABLE", () => {
+    const broken = mkdtempSync(path.join(tmpdir(), "kibi-git-unreadable-"));
+    mkdirSync(path.join(broken, ".git"));
+    try {
+      const refusal = (() => {
+        try {
+          prepareChangedIndex(broken);
+        } catch (error) {
+          return error;
+        }
+        throw new Error("expected a refusal");
+      })();
+      expect(refusal).toBeInstanceOf(OperationError);
+      expect(refusal).toMatchObject({
+        code: "GIT_REPOSITORY_UNREADABLE",
+        retryable: false,
+      });
+      expect((refusal as Error).message).toContain("git status");
+    } finally {
+      rmSync(broken, { recursive: true, force: true });
+    }
+  });
+
   test("a path that cannot be judged is a typed refusal of the input", () => {
     const refused = (paths: string[]) => {
       try {

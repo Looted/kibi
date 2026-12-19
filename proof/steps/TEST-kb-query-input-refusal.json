@@ -8,7 +8,9 @@
       "300000",
       "./packages/cli/tests/public-coverage/operations/discovery-executors.coverage.test.ts",
       "./packages/cli/tests/public-mutation/operations/discovery-query.mutation.test.ts",
-      "./packages/mcp/tests/usage-telemetry.test.ts"
+      "./packages/mcp/tests/usage-telemetry.test.ts",
+      "./packages/mcp/tests/server/tools-coverage.test.ts",
+      "./packages/cli/tests/consumer/validation-refusals.test.ts"
     ]
   ]
 }

@@ -8,7 +8,10 @@
       "300000",
       "./packages/cli/tests/proof/evaluate.test.ts",
       "./packages/cli/tests/proof/prove-command.test.ts",
-      "./packages/cli/tests/commands/prove-remaining.coverage.test.ts"
+      "./packages/cli/tests/commands/prove-remaining.coverage.test.ts",
+      "./packages/cli/tests/commands/prove-mutation.test.ts",
+      "./packages/cli/tests/cli-register-proof-remaining.coverage.test.ts",
+      "./packages/cli/tests/consumer/validation-refusals.test.ts"
     ]
   ]
 }

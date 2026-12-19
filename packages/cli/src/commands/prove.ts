@@ -2,7 +2,7 @@ import { spawn } from "node:child_process";
 import { mkdir, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import type { PROVE_FAILURE_KINDS } from "@getkibi/agent-core/usage-telemetry";
-import { KbRejection, OperationError } from "../cli-errors.js";
+import { OperationError } from "../cli-errors.js";
 import { noteCliDetail, noteCliErrorCategory } from "../usage-telemetry.js";
 
 import { executeIngestProof } from "../operations/proof/ingest-proof.js";
@@ -159,22 +159,22 @@ export function describeWorkspaceDrift(
 
 /**
  * Parse a comma-separated integration selector ("a", "a,b,c") into a set of
- * trimmed, non-empty ids. Empty selectors yield an empty set; blank items
- * fail fast instead of silently narrowing the selection.
+ * trimmed, non-empty ids. An omitted selector yields an empty set; a blank
+ * value or item fails fast instead of silently selecting every test.
  */
 export function parseIntegrationSelector(
   value: string | undefined,
   flagName: string,
 ): Set<string> {
-  if (value === undefined || value.trim() === "") return new Set();
+  if (value === undefined) return new Set();
   const ids = new Set<string>();
   for (const raw of value.split(",")) {
     const id = raw.trim();
     if (id === "")
-      throw new KbRejection(
+      throw new OperationError(
         "VALIDATION_FAILED",
-        `prove: ${flagName} contains an empty integration id. Pass comma-separated integration ids with no blank item (a doubled or trailing comma leaves one), for example ${flagName} web-e2e,api-tests.`,
-        [{ rule: "prove_selector_invalid", field: flagName }],
+        `prove: ${flagName} contains an empty integration id. Pass comma-separated integration ids with no blank item (a doubled, leading or trailing comma, or a value of only spaces, leaves one), for example ${flagName} web-e2e,api-tests.`,
+        false,
       );
     ids.add(id);
   }
@@ -626,10 +626,10 @@ export function filterByIntegration(
         ? [`excluding: ${[...excludeIds].sort().join(", ")}`]
         : []),
     ].join("; ");
-    throw new KbRejection(
+    throw new OperationError(
       "VALIDATION_FAILED",
       `prove: no proof-bearing tests match the integration selector (${requested}). Name an integration that .kb/proof/integrations.json declares and that a selected test's proof contract uses; \`kibi prove --all --list\` prints every test a run without a selector would prove.`,
-      [{ rule: "prove_selector_no_match", field: "integration" }],
+      false,
     );
   }
   return filtered;

@@ -833,33 +833,46 @@ function isStatusPayload(value: unknown): value is StatusPayload {
 }
 
 /**
- * A kb_query input Kibi refuses. The message names the field to change, so
- * the caller fixes the call instead of reading a failure of the tool.
+ * A kb_query input Kibi refuses, as the coded error the envelope carries
+ * (VALIDATION_FAILED, not retryable). The message names the field to change,
+ * so the caller fixes the call instead of reading a failure of the tool.
  */
-export function queryRefusal(message: string): KbRejection {
-  return new KbRejection("VALIDATION_FAILED", message, [
-    { rule: "query_input_invalid" },
-  ]);
+export function queryRefusal(message: string): OperationError {
+  return new OperationError("VALIDATION_FAILED", message, false);
 }
 
-/** The largest page size or offset a query accepts. */
+/** The largest page size or offset a query can page by. */
 const MAX_PAGE_VALUE = Number.MAX_SAFE_INTEGER;
 
 /**
- * `limit` and `offset` are row counts: whole numbers from 0 to a bound the
- * engine can page by. A fraction is cut to its whole part.
+ * `limit` and `offset` are row counts. A fraction is cut to its whole part,
+ * and a limit above the largest page the engine pages by is that largest page
+ * (a page cannot hold more rows than exist). A negative, infinite or
+ * non-numeric value, or an offset no page can start at, is refused: it has no
+ * meaning to clamp.
+ * Returns the values the query uses, which the result text reports.
  */
-export function requirePage(limit: number, offset: number): void {
+export function resolvePage(
+  limit: number,
+  offset: number,
+): { limit: number; offset: number } {
   for (const [field, value] of [
     ["limit", limit],
     ["offset", offset],
   ] as const) {
-    if (!(value >= 0 && value <= MAX_PAGE_VALUE)) {
+    if (
+      !(value >= 0 && Number.isFinite(value)) ||
+      (field === "offset" && value > MAX_PAGE_VALUE)
+    ) {
       throw queryRefusal(
         `limit and offset must be non-negative numbers. Got ${field} ${value}: pass a whole number from 0 to ${MAX_PAGE_VALUE}, or leave it out for the default (limit 100, offset 0).`,
       );
     }
   }
+  return {
+    limit: Math.trunc(Math.min(limit, MAX_PAGE_VALUE)),
+    offset: Math.trunc(offset),
+  };
 }
 
 function hasTypedFactFilters(input: QueryInput): boolean {
@@ -1133,8 +1146,8 @@ function factRowSummary(row: Record<string, unknown>): string {
 async function executeFactQuery(
   input: QueryInput,
   context: OperationContext,
-  limit: number,
-  offset: number,
+  requestedLimit: number,
+  requestedOffset: number,
 ): Promise<OperationResult<QueryPayload>> {
   if (input.type !== undefined && input.type !== "fact") {
     throw queryRefusal(
@@ -1149,11 +1162,11 @@ async function executeFactQuery(
     }
   }
   const prolog = requireProlog(context);
-  requirePage(limit, offset);
+  const { limit, offset } = resolvePage(requestedLimit, requestedOffset);
   if (input.factKind === "subject" && input.subjectKey !== undefined) {
     return executeSubjectDomainQuery(input, context, prolog);
   }
-  const page = `${Math.trunc(limit)}, ${Math.trunc(offset)}`;
+  const page = `${limit}, ${offset}`;
   const namespace =
     input.namespace === undefined
       ? "none"
@@ -1385,7 +1398,9 @@ export async function executeQuery(
   input: QueryInput,
   context: OperationContext,
 ): Promise<OperationResult<QueryPayload>> {
-  const { type, id, tags, limit = 100, offset = 0 } = input;
+  const { type, id, tags } = input;
+  const requestedLimit = input.limit ?? 100;
+  const requestedOffset = input.offset ?? 0;
   let sourceFile = input.sourceFile;
   try {
     validateEntityType(type);
@@ -1406,18 +1421,23 @@ export async function executeQuery(
       );
     }
     if (hasTypedFactFilters(input)) {
-      return await executeFactQuery(input, context, limit, offset);
+      return await executeFactQuery(
+        input,
+        context,
+        requestedLimit,
+        requestedOffset,
+      );
     }
     const prolog = requireProlog(context);
-    requirePage(limit, offset);
+    const { limit, offset } = resolvePage(requestedLimit, requestedOffset);
     const signal = context.signal;
     const pageInput = {
       ...(type !== undefined ? { type } : {}),
       ...(id !== undefined ? { id } : {}),
       ...(tags !== undefined ? { tags } : {}),
       ...(sourceFile !== undefined ? { sourceFile } : {}),
-      limit: Math.trunc(limit),
-      offset: Math.trunc(offset),
+      limit,
+      offset,
     };
     // Both paths return one bounded page plus the total count. Ports without
     // the engine method page kb_query_entities through `query` instead of

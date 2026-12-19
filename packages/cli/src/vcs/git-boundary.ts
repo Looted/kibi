@@ -55,8 +55,9 @@ export function assertGitWorkspace(
 
 /**
  * The refusal for an operation that read Git and failed, when the cause is
- * that there is no Git to read: outside any repository (`GIT_REQUIRED`), or a
- * repository whose Git cannot run (`GIT_NOT_AVAILABLE`). Null for every other
+ * that there is no Git to read: outside any repository (`GIT_REQUIRED`), a
+ * repository whose Git cannot run (`GIT_NOT_AVAILABLE`), or one Git refuses to
+ * read (`GIT_REPOSITORY_UNREADABLE`). Null for every other
  * failure, which stays the caller's to report with its own cause. Checked
  * after the failure, so a healthy workspace never pays for the probe.
  */
@@ -72,6 +73,12 @@ export function gitAbsenceRefusal(
     return new OperationError(
       "GIT_NOT_AVAILABLE",
       `${vcs.reason} Install Git (or put it on PATH), then retry.`,
+      false,
+    );
+  if (vcs.kind === "unresolved" && vcs.code === "GIT_REPOSITORY_UNREADABLE")
+    return new OperationError(
+      "GIT_REPOSITORY_UNREADABLE",
+      `${vcs.reason} Make the repository readable for this user (run 'git status' to see why Git refuses it), then retry.`,
       false,
     );
   return null;

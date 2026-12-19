@@ -59718,19 +59718,6 @@ symbols:
         target: TEST-kb-query-input-refusal
       - type: implements
         target: REQ-kb-query-operation-refuse-input-cannot
-  - id: SYM-discovery-executors-require-page
-    title: requirePage
-    sourceFile: packages/cli/src/public/operations/discovery-executors.ts
-    status: active
-    symbol_role: behavioral
-    origin:
-      kind: agent
-      recorded_at: 2026-12-18T14:09:41.318Z
-    relationships:
-      - type: covered_by
-        target: TEST-kb-query-input-refusal
-      - type: implements
-        target: REQ-kb-query-operation-refuse-input-cannot
   - id: SYM-discovery-executors-query-failure
     title: queryFailure
     sourceFile: packages/cli/src/public/operations/discovery-executors.ts
@@ -60946,3 +60933,16 @@ symbols:
     relationships:
       - type: executable_for
         target: TEST-e2e-staged-mutation
+  - id: SYM-discovery-executors-resolve-page
+    title: resolvePage
+    sourceFile: packages/cli/src/public/operations/discovery-executors.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-19T06:54:31.673Z
+    relationships:
+      - type: covered_by
+        target: TEST-kb-query-input-refusal
+      - type: implements
+        target: REQ-kb-query-operation-refuse-input-cannot

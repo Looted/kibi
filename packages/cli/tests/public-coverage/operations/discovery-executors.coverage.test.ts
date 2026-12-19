@@ -126,13 +126,52 @@ describe("typed fact query arguments", () => {
       { type: "bogus" },
       { includeBody: true },
       { limit: Number.NaN },
+      { limit: -1 },
       { offset: -1 },
       { offset: 1e30 },
     ] as unknown as QueryInput[]) {
       const error = await refusal(input);
-      expect(error).toBeInstanceOf(KbRejection);
-      expect((error as KbRejection).code).toBe("VALIDATION_FAILED");
+      expect(error).toBeInstanceOf(OperationError);
+      expect((error as OperationError).code).toBe("VALIDATION_FAILED");
+      expect((error as OperationError).retryable).toBe(false);
     }
+  });
+
+  test("an oversized limit is the largest page; its text shows the values used", async () => {
+    const largest = Number.MAX_SAFE_INTEGER;
+    const fact = await ask(
+      { predicate: "p", limit: 1e300, offset: 1.9 },
+      { mode: "predicate", rows: [], count: 0 },
+    );
+    expect(fact.goals[0]).toContain(`${largest}, 1`);
+    const pages: unknown[] = [];
+    const entityPage = async (input: QueryInput) => {
+      const prolog = {
+        oneShotMode: true,
+        queryEntities: async (page: unknown) => {
+          pages.push(page);
+          return {
+            entities: [{ id: "REQ-1", type: "req", title: "One" }],
+            count: 1,
+          };
+        },
+      } as unknown as PrologPort;
+      return executeQuery(input, context("/tmp", prolog));
+    };
+    const result = await entityPage({
+      type: "req",
+      limit: 2 ** 60,
+      offset: 0.5,
+    });
+    expect(pages[0]).toMatchObject({ limit: largest, offset: 0 });
+    expect(result.content[0]?.text).toContain(`(offset 0, limit ${largest})`);
+    await entityPage({ type: "req", limit: 0.5, offset: 0.5 });
+    expect(pages[1]).toMatchObject({ limit: 0, offset: 0 });
+    for (const input of [
+      { type: "req", limit: Number.POSITIVE_INFINITY },
+      { type: "req", offset: 2 ** 60 },
+    ] as QueryInput[])
+      expect(await refusal(input)).toBeInstanceOf(OperationError);
   });
 
   test("a failure inside the query keeps its cause; a coded error keeps its code", async () => {

@@ -1,4 +1,4 @@
-import { KbRejection } from "../../cli-errors.js";
+import { OperationError } from "../../cli-errors.js";
 import {
   escapeAtomContent,
   normalizeEntityId,
@@ -43,10 +43,10 @@ export const VALID_ENTITY_TYPES = [
 
 export function validateEntityType(type?: string): void {
   if (type && !VALID_ENTITY_TYPES.some((candidate) => candidate === type)) {
-    throw new KbRejection(
+    throw new OperationError(
       "VALIDATION_FAILED",
       `Invalid type '${type}'. Valid types: ${VALID_ENTITY_TYPES.join(", ")}. Use a single type value, or omit this parameter to query all entities.`,
-      [{ rule: "enum", field: "type" }],
+      false,
     );
   }
 }
