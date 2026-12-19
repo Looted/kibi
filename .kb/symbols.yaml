@@ -61869,3 +61869,16 @@ symbols:
         target: TEST-check-collectors-merge-fixed-order
       - type: implements
         target: REQ-check-collectors-merge-fixed-order
+  - id: SYM-concurrent-collectors-fail-after-connection-loss
+    title: failAfterConnectionLoss
+    status: active
+    sourceFile: packages/cli/src/public/operations/concurrent-collectors.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-19T21:23:38.491Z
+    relationships:
+      - type: covered_by
+        target: TEST-check-collectors-merge-fixed-order
+      - type: implements
+        target: REQ-check-collectors-merge-fixed-order
