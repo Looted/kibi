@@ -30,6 +30,8 @@ import { type CodeLanguage, codeLanguage } from "./code-languages.js";
 export type CodeTrace = Readonly<{
   files: readonly string[];
   directories: readonly string[];
+  /** Directories listed recursively: everything under them was looked at. */
+  trees?: readonly string[];
   opaque: boolean;
 }>;
 
@@ -37,6 +39,8 @@ export type CodeTrace = Readonly<{
 export type RawCodeTrace = Readonly<{
   files: readonly string[];
   directories: readonly string[];
+  /** Directories listed recursively: everything under them was looked at. */
+  trees?: readonly string[];
   opaque: boolean;
 }>;
 
@@ -53,9 +57,10 @@ export const JS_TRACE_PRELUDE = String.raw`
 const __kibiTraceFinish = (() => {
   const files = new Set();
   const directories = new Set();
+  const trees = new Set();
   let opaque = false;
   const getBuiltin = process.getBuiltinModule;
-  if (typeof getBuiltin !== "function") return () => ({ files: [], directories: [], opaque: true });
+  if (typeof getBuiltin !== "function") return () => ({ files: [], directories: [], trees: [], opaque: true });
   const fs = getBuiltin("node:fs");
   const path = getBuiltin("node:path");
   const url = getBuiltin("node:url");
@@ -89,7 +94,10 @@ const __kibiTraceFinish = (() => {
     for (const name of ["readFile", "readFileSync", "open", "openSync", "stat", "statSync", "lstat", "lstatSync", "access", "accessSync", "existsSync", "exists", "statfs", "statfsSync", "readlink", "readlinkSync", "realpath", "realpathSync", "createReadStream", "copyFile", "copyFileSync", "cp", "cpSync"])
       wrap(target, name, (args) => record(files, args[0]));
     for (const name of ["readdir", "readdirSync", "opendir", "opendirSync"])
-      wrap(target, name, (args) => record(directories, args[0]));
+      wrap(target, name, (args) => {
+        record(directories, args[0]);
+        if (args[1] !== null && typeof args[1] === "object" && args[1].recursive === true) record(trees, args[0]);
+      });
     for (const name of ["glob", "globSync", "watch", "watchFile"]) wrap(target, name, unaccounted);
   }
   for (const name of ["spawn", "spawnSync", "exec", "execSync", "execFile", "execFileSync", "fork"])
@@ -116,7 +124,7 @@ const __kibiTraceFinish = (() => {
       } catch {
         opaque = true;
       }
-    return { files: [...files], directories: [...directories], opaque };
+    return { files: [...files], directories: [...directories], trees: [...trees], opaque };
   };
 })();
 `;
@@ -157,12 +165,16 @@ def _kibi_audit(event, args):
     except Exception:
         _kibi_opaque[0] = True
 _kibi_sys.addaudithook(_kibi_audit)
-# Probing a path (exists, isfile, isdir, access) opens nothing, so it is wrapped here;
-# os.path functions call os.stat and os.lstat, and the import system keeps its own references.
-_kibi_originals = {}
-def _kibi_probe(name):
-    original = getattr(_kibi_os, name)
-    _kibi_originals[name] = original
+# Probing a path (exists, isfile, isdir, access) opens nothing, so it is wrapped here.
+# os.path functions call os.stat and os.lstat, but ntpath (Windows, 3.12 and later) binds
+# C versions of exists, isfile and isdir that do not, so those are wrapped as well. The
+# import system keeps its own references and is not seen.
+_kibi_originals = []
+def _kibi_probe(owner, name):
+    original = getattr(owner, name, None)
+    if original is None:
+        return
+    _kibi_originals.append((owner, name, original))
     def probe(path, *args, **kwargs):
         try:
             if isinstance(path, (str, bytes, _kibi_PathLike)):
@@ -170,12 +182,15 @@ def _kibi_probe(name):
         except Exception:
             _kibi_opaque[0] = True
         return original(path, *args, **kwargs)
-    setattr(_kibi_os, name, probe)
+    setattr(owner, name, probe)
 for _kibi_name in ("stat", "lstat", "access"):
-    _kibi_probe(_kibi_name)
+    _kibi_probe(_kibi_os, _kibi_name)
+for _kibi_owner in {id(m): m for m in (_kibi_os.path, _kibi_sys.modules.get("ntpath"), _kibi_sys.modules.get("posixpath"), _kibi_sys.modules.get("genericpath")) if m is not None}.values():
+    for _kibi_name in ("exists", "isfile", "isdir", "lexists"):
+        _kibi_probe(_kibi_owner, _kibi_name)
 def _kibi_trace_finish():
-    for name, original in _kibi_originals.items():
-        setattr(_kibi_os, name, original)
+    for owner, name, original in reversed(_kibi_originals):
+        setattr(owner, name, original)
     files, directories = set(_kibi_files), set(_kibi_directories)
     for module in list(_kibi_sys.modules.values()):
         try:
@@ -196,12 +211,20 @@ def _kibi_trace_finish():
 /** Read a trace an evaluator printed; undefined when it printed none. */
 function parseRawTrace(value: unknown): RawCodeTrace | undefined {
   if (typeof value !== "object" || value === null) return undefined;
-  const { files, directories, opaque } = value as Record<string, unknown>;
+  const { files, directories, opaque, trees = [] } = value as Record<
+    string,
+    unknown
+  >;
   const strings = (list: unknown): list is string[] =>
     Array.isArray(list) && list.every((entry) => typeof entry === "string");
-  if (!strings(files) || !strings(directories) || typeof opaque !== "boolean")
+  if (
+    !strings(files) ||
+    !strings(directories) ||
+    !strings(trees) ||
+    typeof opaque !== "boolean"
+  )
     return undefined;
-  return { files, directories, opaque };
+  return { files, directories, trees, opaque };
 }
 
 /** Libraries whose predicates compute and read nothing outside the program. */
@@ -221,26 +244,53 @@ const PROLOG_PURE_LIBRARIES = new Set([
   "solution_sequences",
 ]);
 
+/** Libraries the evaluator itself, or the pure ones above, load in turn. */
+const PROLOG_SUPPORT_LIBRARIES = new Set([
+  "http/json",
+  "memfile",
+  "predicate_options",
+  "quasi_quotations",
+  "record",
+  "shlib",
+  "dialect/swi/syspred_options",
+]);
+
 /** Built-ins that read or probe files, processes and the network. */
 const PROLOG_READS =
-  /(?:^|\n)\s*:-\s*include\(|\b(?:open|see|seeing|read|read_term\w*|read_line_to_\w+|read_file_to_\w+|get_char|get_code|get_byte|peek_\w+|consult|load_files|phrase_from_file|load_\w+|exists_file|exists_directory|directory_files|directory_file_path|absolute_file_name|expand_file_name|file_search_path|tmp_file\w*|process_create|shell|http_\w+|use_foreign_library)\s*\(/;
+  /(?:^|\n)\s*:-\s*include\(|\b(?:open|see|seeing|read|read_term\w*|read_line_to_\w+|read_file_to_\w+|get_char|get_code|get_byte|peek_\w+|consult|load_files|phrase_from_file|load_\w+|exists_file|exists_directory|access_file|size_file|time_file|directory_files|directory_file_path|absolute_file_name|expand_file_name|file_search_path|tmp_file\w*|process_create|shell|http_\w+|use_foreign_library)\s*\(/;
 const PROLOG_LIBRARY = /\blibrary\(\s*([\w/]+)\s*\)/g;
 
+/** The library a SWI-Prolog system file belongs to, or null when it is not one. */
+function prologLibrary(file: string): string | null {
+  const at = file.lastIndexOf("/library/");
+  return at < 0 ? null : file.slice(at + "/library/".length).replace(/\.pl$/, "");
+}
+
 /**
- * A SWI-Prolog read loads its files through source_file/1, which cannot
- * show what a loaded file reads at run time. The read is opaque unless every
- * workspace file loaded uses only libraries from a short pure list and none
- * of the built-ins that read files, processes or the network.
+ * A SWI-Prolog read lists the files it loaded (source_file/1, after the
+ * query, so autoloaded libraries are in it), which cannot show what a loaded
+ * file reads at run time. The read is opaque unless every system library
+ * loaded is pure (or one the evaluator needs), and every workspace file
+ * loaded names only such libraries and none of the built-ins that read
+ * files, processes or the network.
  */
 function prologTrace(
   raw: RawCodeTrace,
   workspaceRoot: string,
 ): RawCodeTrace {
   if (raw.opaque) return raw;
-  const own = relativeTrace(raw, [workspaceRoot]).files.map((file) =>
-    path.resolve(workspaceRoot, file),
+  const own = new Set(
+    relativeTrace(raw, [workspaceRoot]).files.map((file) =>
+      path.resolve(workspaceRoot, file),
+    ),
   );
-  const opaque = own.some((file) => {
+  const pure = (name: string) =>
+    PROLOG_PURE_LIBRARIES.has(name) || PROLOG_SUPPORT_LIBRARIES.has(name);
+  const opaque = raw.files.some((file) => {
+    if (!own.has(path.resolve(file))) {
+      const library = prologLibrary(file);
+      return library === null || !pure(library);
+    }
     let source: string;
     try {
       source = readFileSync(file, "utf8");
@@ -309,6 +359,7 @@ export function relativeTrace(
   return {
     files: relative(raw.files),
     directories: relative(raw.directories),
+    trees: relative(raw.trees ?? []),
     opaque: raw.opaque,
   };
 }

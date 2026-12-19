@@ -240,6 +240,31 @@ describe("materialize", () => {
     }
   });
 
+  test("a recursive listing compares the whole subtree", () => {
+    const { code } = open({
+      "src/channels.ts": 'import "../channels/kinds/prefix.ts";\n',
+      "channels/kinds/prefix.ts": "",
+      "channels/kinds/email.json": "{}",
+      "channels/top.json": "{}",
+    });
+    try {
+      const copy = code.materialize("src/channels.ts");
+      const tree = {
+        files: [],
+        directories: ["channels"],
+        trees: ["channels"],
+        opaque: false,
+      };
+      // The directory itself lists the same entries; a subdirectory holds fewer.
+      expect(code.differs({ ...tree, trees: [] }, copy)).toBe(true);
+      expect(code.differs({ ...tree, directories: [] }, copy)).toBe(true);
+      code.widen("src/channels.ts");
+      expect(code.differs(tree, copy)).toBe(false);
+    } finally {
+      code.dispose();
+    }
+  });
+
   test("recreates a symlink that stays in the tree and its target", () => {
     const { code } = open({
       "src/real.ts": "export const C = [];\n",

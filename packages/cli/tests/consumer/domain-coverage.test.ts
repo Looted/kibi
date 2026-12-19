@@ -955,6 +955,81 @@ describe("the commit gate reads the directories and paths a domain looks at", ()
     });
   }, 900_000);
 
+  test("a recursive listing whose copy holds a subdirectory only partly", () => {
+    const ws = directoryLayout("kibi-staged-recursive-partial-", {
+      file: "src/channels.ts",
+      files: {
+        "channels/kinds/prefix.ts": 'export const PREFIX = "";\n',
+        "channels/kinds/email.json": "{}",
+        "channels/kinds/sms.json": "{}",
+        "src/channels.ts": [
+          'import { readdirSync } from "node:fs";',
+          'import { PREFIX } from "../channels/kinds/prefix.ts";',
+          'export const CHANNELS = readdirSync(new URL("../channels", import.meta.url), { recursive: true }).filter((f) => String(f).endsWith(".json")).map((f) => PREFIX + String(f).split("/").pop()?.replace(".json", ""));',
+          "",
+        ].join("\n"),
+      },
+    });
+    expectGateReadsAround(ws, {
+      file: "src/channels.ts",
+      comment: slash("// comment"),
+      added: { file: "channels/kinds/push.json", content: "{}" },
+    });
+  }, 900_000);
+
+  test.skipIf(!hasSwipl)(
+    "a SWI-Prolog domain that reads a CSV file through an autoloaded library",
+    () => {
+      const ws = directoryLayout("kibi-staged-prolog-csv-", {
+        file: "src/channels.pl",
+        title: "channel/1",
+        files: {
+          "data/channels.csv": "email\nsms\n",
+          "src/channels.pl": [
+            ":- module(channels, [channel/1]).",
+            "channel(C) :- csv_read_file('data/channels.csv', Rows), member(row(C), Rows).",
+            "",
+          ].join("\n"),
+        },
+      });
+      expectGateReadsAround(ws, {
+        file: "src/channels.pl",
+        comment: slash("% comment"),
+        added: {
+          file: "data/channels.csv",
+          content: "email\nsms\npush\n",
+          original: "email\nsms\n",
+        },
+      });
+    },
+    900_000,
+  );
+
+  test.skipIf(!hasSwipl)(
+    "a SWI-Prolog domain that lists a directory through an autoloaded library",
+    () => {
+      const ws = directoryLayout("kibi-staged-prolog-dir-", {
+        file: "src/channels.pl",
+        title: "channel/1",
+        files: {
+          "channels/email.json": "{}",
+          "channels/sms.json": "{}",
+          "src/channels.pl": [
+            ":- module(channels, [channel/1]).",
+            "channel(C) :- directory_member('channels', F, [extensions([json])]), file_base_name(F, B), file_name_extension(C, json, B).",
+            "",
+          ].join("\n"),
+        },
+      });
+      expectGateReadsAround(ws, {
+        file: "src/channels.pl",
+        comment: slash("% comment"),
+        added: { file: "channels/push.json", content: "{}" },
+      });
+    },
+    900_000,
+  );
+
   test.skipIf(!hasSwipl)(
     "a SWI-Prolog domain that reads a data file with a library the gate does not know",
     () => {

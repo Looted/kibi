@@ -154,7 +154,12 @@ export(Plan, Out) :-
     ).
 
 % Every file loaded so far, which is what the read depends on.
-loaded_files(Files) :- findall(File, source_file(File), Files).
+loaded_files(Files) :-
+    findall(File,
+            ( source_file(File),
+              \+ module_property(kibi_proof_evaluator, file(File))
+            ),
+            Files).
 
 domain(Ref, Values) :- get_dict(values, Ref, Texts), !, maplist(atom_string, Values, Texts).
 domain(Ref, Values) :- values(Ref, Values).

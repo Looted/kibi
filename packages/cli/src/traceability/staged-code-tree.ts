@@ -141,6 +141,20 @@ export function openStagedCodeTree(
     directories.set(directory, listing);
     return listing;
   };
+  /** Whether the copy lacks anything the tree holds under `directory`. */
+  const subtreeDiffers = (root: string, directory: string): boolean => {
+    for (const name of index.names(directory)) {
+      const child = directory === "" ? name : `${directory}/${name}`;
+      try {
+        lstatSync(path.join(root, child));
+      } catch {
+        return true;
+      }
+      if (index.entry(child)?.type === "tree" && subtreeDiffers(root, child))
+        return true;
+    }
+    return false;
+  };
   const contents = new Map<string, Buffer>();
   const index: TreeIndex = {
     entry(file) {
@@ -224,6 +238,8 @@ export function openStagedCodeTree(
         const held = new Set(readdirSync(path.join(root, listed)));
         if (index.names(listed).some((name) => !held.has(name))) return true;
       }
+      for (const listed of trace.trees ?? [])
+        if (subtreeDiffers(root, listed)) return true;
       return false;
     },
     widen(entry) {

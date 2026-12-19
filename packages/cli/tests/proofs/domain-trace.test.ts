@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, test } from "bun:test";
+import { spawnSync } from "node:child_process";
 import {
   chmodSync,
   mkdirSync,
@@ -11,6 +12,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { evaluateDomain } from "../../src/operations/proof/code-certificates.js";
 import {
+  PYTHON_TRACE_PRELUDE,
   type RawCodeTrace,
   readTrace,
   relativeTrace,
@@ -225,7 +227,11 @@ describe("a SWI-Prolog domain read lists the files it loaded", () => {
 describe("the observation's helpers", () => {
   test("a trace is read only when it has its three parts", () => {
     const trace = { files: ["a"], directories: [], opaque: false };
-    expect(readTrace(trace, "js", "/w")).toEqual(trace);
+    expect(readTrace(trace, "js", "/w")).toEqual({ ...trace, trees: [] });
+    expect(readTrace({ ...trace, trees: ["a"] }, "js", "/w")?.trees).toEqual([
+      "a",
+    ]);
+    expect(readTrace({ ...trace, trees: [1] }, "js", "/w")).toBeUndefined();
     for (const bad of [
       undefined,
       null,
@@ -421,5 +427,96 @@ describe("a SWI-Prolog read is opaque unless it uses only pure libraries", () =>
       "x :- consult('prolog/kinds.pl').",
     ])
       expect(read(source)).toBe(true);
+  });
+});
+
+describe("recursive listings, autoloaded Prolog libraries and Windows probes", () => {
+  test("a recursive listing is recorded as a tree", () => {
+    const root = workspace({
+      "src/channels.ts": [
+        'import { readdirSync } from "node:fs";',
+        'export const CHANNELS = readdirSync(new URL("../channels", import.meta.url), { recursive: true }).map(String);',
+        'readdirSync(new URL("../plain", import.meta.url));',
+      ].join("\n"),
+      "channels/kinds/email.json": "",
+      "plain/a.json": "",
+    });
+    for (const runners of RUNNERS) {
+      const trace = traced(root, "src/channels.ts", "CHANNELS", { runners });
+      expect(trace.trees).toEqual(["channels"]);
+      expect(trace.directories).toEqual(
+        expect.arrayContaining(["channels", "plain"]),
+      );
+    }
+  });
+
+  const prolog = (source: string, files: Record<string, string> = {}) => {
+    const root = workspace({
+      "prolog/kinds.pl": `:- module(kinds, [kind/1]).\n${source}\n`,
+      "data.csv": "email\n",
+      "d/a.txt": "",
+      "d.yaml": "a: 1\n",
+      ...files,
+    });
+    return traced(root, "prolog/kinds.pl", "kind/1", { arg: 1 }).opaque;
+  };
+
+  test("a library loaded without a directive is judged by what was loaded", () => {
+    expect(prolog("kind(C) :- csv_read_file('data.csv', [row(C)|_]).")).toBe(
+      true,
+    );
+    expect(prolog("kind(C) :- directory_member('d', _, []), C = email.")).toBe(
+      true,
+    );
+    expect(prolog("kind(C) :- yaml_read('d.yaml', _), C = email.")).toBe(true);
+    // Pure libraries, loaded or autoloaded, are accounted for.
+    expect(
+      prolog(
+        "kind(C) :- sum_list([1], _), msort([b,a], _), aggregate_all(count, member(_, [a]), _), C = email.",
+      ),
+    ).toBe(false);
+  });
+
+  test("a system file outside the library directory is opaque", () => {
+    const other = workspace({ "elsewhere.pl": ":- module(elsewhere, []).\n" });
+    expect(
+      prolog(`:- use_module('${other}/elsewhere.pl').\nkind(email).`),
+    ).toBe(true);
+  });
+
+  test("a Python read records the C-bound path probes of ntpath", () => {
+    // ntpath binds exists, isfile and isdir without os.stat on Windows; a
+    // stand-in that never calls os.stat plays that binding.
+    const script = [
+      PYTHON_TRACE_PRELUDE,
+      "import json, os, sys",
+      "import posixpath",
+      "originals = [(posixpath, n, getattr(posixpath, n)) for n in ('exists', 'isfile', 'isdir', 'lexists')]",
+      "for n in ('exists', 'isfile', 'isdir', 'lexists'):",
+      "    setattr(posixpath, n, lambda p: True)",
+      "_kibi_originals.clear()",
+      "for n in ('exists', 'isfile', 'isdir', 'lexists'):",
+      "    _kibi_probe(posixpath, n)",
+      "os.path.exists('probe-exists.json'); os.path.isfile('probe-file.json'); os.path.isdir('probe-dir'); os.path.lexists('probe-lexists')",
+      "trace = _kibi_trace_finish()",
+      "print(json.dumps({'files': [os.path.basename(f) for f in trace['files']], 'restored': [getattr(o, n)('x') for o, n, _ in originals]}))",
+    ].join("\n");
+    const run = spawnSync("python3", ["-I", "-c", script], {
+      encoding: "utf8",
+    });
+    const out = JSON.parse(run.stdout) as {
+      files: string[];
+      restored: boolean[];
+    };
+    expect(out.files).toEqual(
+      expect.arrayContaining([
+        "probe-exists.json",
+        "probe-file.json",
+        "probe-dir",
+        "probe-lexists",
+      ]),
+    );
+    // The stand-ins are put back, not the wrappers.
+    expect(out.restored).toEqual([true, true, true, true]);
   });
 });
