@@ -4,7 +4,7 @@ status: open
 priority: must
 required_evidence: tested
 semantic_text: kibi migrate folds pending-source receipts that a legacy storage move left under a stale file name into the current receipt.
-rationale: Stray receipts from the legacy move would otherwise be orphaned and their pending proof lost.
+rationale: A stray receipt keeps the old bytes' hash, so the next kibi sync refuses the file as PENDING_SOURCE_HASH_DRIFT until migrate folds it into the current receipt.
 semantic_inventory_version: kibi.semantic-inventory.v1
 semantic_source_field: semantic_text
 semantic_source_hash: 629ca667e06dd251a2592e425597398915441a45d1650bb7e9959595d60b6245
@@ -29,4 +29,4 @@ kibi migrate folds pending-source receipts that a legacy storage move left under
 
 ## Context
 
-Stray receipts from the legacy move would otherwise be orphaned and their pending proof lost.
+A stray receipt keeps the old bytes' hash, so the next kibi sync refuses the file as PENDING_SOURCE_HASH_DRIFT until migrate folds it into the current receipt.
