@@ -11,6 +11,7 @@ import {
   withMergeBlocks,
   withSymbolDebtSummary,
 } from "../../../src/public/operations/check-executor.js";
+import { failAfterConnectionLoss } from "../../../src/public/operations/concurrent-collectors.js";
 import * as format from "../../../src/public/operations/check-format-shared.js";
 import * as helpers from "../../../src/public/operations/check-helpers.js";
 import * as policy from "../../../src/public/operations/check-policy-rules.js";
@@ -231,6 +232,43 @@ function harness(options: HarnessOptions = {}) {
     ),
   };
   return calls;
+}
+
+/** Stands for the port the check hands its collectors: `port` behind a guard. */
+function samePort(port: PrologPort) {
+  return { portOf: port };
+}
+
+/** Stands for the operation context handed to a collector. */
+function sameContext(ctx: OperationContext) {
+  return { contextOf: ctx };
+}
+
+/** One argument of a collector call, the guarded port included. */
+function expectArgument(actual: unknown, expected: unknown): void {
+  const marker = expected as {
+    portOf?: PrologPort;
+    contextOf?: OperationContext;
+  };
+  if (marker?.portOf !== undefined) {
+    // The guard forwards what is not an engine request to the port itself.
+    expect((actual as PrologPort).nextSolution).toBe(
+      marker.portOf.nextSolution,
+    );
+  } else if (marker?.contextOf !== undefined) {
+    const ctx = marker.contextOf;
+    const got = actual as OperationContext;
+    expect(got.workspaceRoot).toBe(ctx.workspaceRoot);
+    expect(got.clock).toBe(ctx.clock);
+    expect(got.prolog?.nextSolution).toBe(ctx.prolog?.nextSolution);
+  } else expect(actual).toEqual(expected);
+}
+
+/** `toHaveBeenCalledWith`, for calls whose arguments include a guarded port. */
+function expectCalledWith(spy: AnySpy, ...expected: unknown[]): void {
+  const actual = spy.mock.calls[0] as unknown[];
+  expect(actual).toHaveLength(expected.length);
+  expected.forEach((value, index) => expectArgument(actual[index], value));
 }
 
 // biome-ignore lint/suspicious/noExplicitAny: structured content is the fake's input
@@ -549,18 +587,15 @@ describe("executeCheck", () => {
       "proofTestBindings",
       "workspaceRoot",
     ]);
+    expectArgument(input.prolog, samePort(ctx.prolog as PrologPort));
     expect(input).toMatchObject({
-      prolog: ctx.prolog,
       workspaceRoot: ROOT,
       checkedAt: "2026-01-02T00:00:00.000Z",
       now: new Date(Date.UTC(2026, 0, 2)),
       maxDiagnostics: 7,
     });
     expect(await input.proofTestBindings()).toBe("BINDINGS");
-    expect(calls.bindings).toHaveBeenCalledWith({
-      ...ctx,
-      prolog: ctx.prolog,
-    });
+    expectCalledWith(calls.bindings, sameContext(ctx));
 
     await run({ rules: [] }, ctx, {
       collectFullQualityDiagnosticsForExplicitRules: true,
@@ -627,8 +662,9 @@ describe("executeCheck", () => {
     });
     const prolog = prologPort();
     await run({ workspaceRoot: "/ws/args" }, context({ prolog }));
-    expect(calls.aggregated).toHaveBeenCalledWith(
-      prolog,
+    expectCalledWith(
+      calls.aggregated,
+      samePort(prolog),
       new Set(ALL_RULES),
       17,
     );
@@ -663,29 +699,30 @@ describe("executeCheck", () => {
     expect(invalidate.count).toBe(1);
     const rules = new Set(ALL_RULES);
     // A store without a manifest runs every schema-gated rule as before it.
-    expect(calls.aggregated).toHaveBeenCalledWith(prolog, rules, 0);
+    expectCalledWith(calls.aggregated, samePort(prolog), rules, 0);
     expect(calls.manifest).toHaveBeenCalledWith("/ws/args");
     expect(calls.queryPlan).toHaveBeenCalledWith();
-    expect(calls.parity).toHaveBeenCalledWith("/ws/args", prolog);
-    expect(calls.predicates).toHaveBeenCalledWith(prolog);
+    expectCalledWith(calls.parity, "/ws/args", samePort(prolog));
+    expectCalledWith(calls.predicates, samePort(prolog));
     expect(calls.dangling).toHaveBeenCalledWith("/ws/args");
-    expect(calls.granularity).toHaveBeenCalledWith(
-      prolog,
+    expectCalledWith(
+      calls.granularity,
+      samePort(prolog),
       "/ws/args",
       rules,
       null,
     );
-    expect(calls.coordinates).toHaveBeenCalledWith(prolog, "/ws/args", rules);
-    expect(calls.origin).toHaveBeenCalledWith(prolog, rules, "/ws/args");
+    expectCalledWith(calls.coordinates, samePort(prolog), "/ws/args", rules);
+    expectCalledWith(calls.origin, samePort(prolog), rules, "/ws/args");
     expect(calls.entityContext).toHaveBeenCalledWith(rules, "/ws/args");
     expect(calls.firmness).toHaveBeenCalledWith(rules, "/ws/args");
-    expect(calls.policy).toHaveBeenCalledWith(prolog, rules, "/ws/args");
-    expect(calls.floor).toHaveBeenCalledWith(ctx, rules, {
+    expectCalledWith(calls.policy, samePort(prolog), rules, "/ws/args");
+    expectCalledWith(calls.floor, sameContext(ctx), rules, {
       freshEvidence: true,
       checkedAt: "2026-01-02T00:00:00.000Z",
       snapshotEvidence: { available: true, snapshot: { hash: "snap-hash" } },
     });
-    expect(calls.claims).toHaveBeenCalledWith(ctx, rules);
+    expectCalledWith(calls.claims, sameContext(ctx), rules);
     const order = [
       "aggregated",
       "plain",
@@ -739,8 +776,8 @@ describe("executeCheck", () => {
     expect(await fullInput.hardViolationEntityIds).toEqual(
       new Set(order.map((rule) => `E-${rule}`)),
     );
+    expectArgument(fullInput.prolog, samePort(prolog));
     expect(fullInput).toMatchObject({
-      prolog,
       workspaceRoot: "/ws/args",
       checkedAt: "2026-01-02T00:00:00.000Z",
     });
@@ -1605,5 +1642,63 @@ describe("collectors that run together", () => {
     );
     await tick();
     expect(unhandled).toEqual([]);
+  });
+});
+
+describe("a check's engine port after the connection is lost", () => {
+  const lost = () => Object.assign(new Error("write EPIPE"), { code: "EPIPE" });
+
+  test("fails requests made after a lost connection with that error, without sending them", async () => {
+    let sent = 0;
+    const port = prologPort(async () => {
+      sent += 1;
+      if (sent === 1) throw lost();
+      return { success: true, bindings: {} };
+    });
+    const guarded = failAfterConnectionLoss(port);
+    const first = await guarded.query("a").catch((error: Error) => error);
+    expect((first as Error).message).toBe("write EPIPE");
+    await expect(guarded.query("b")).rejects.toBe(first);
+    await expect(guarded.save()).rejects.toBe(first);
+    expect(port.queries).toEqual(["a"]);
+  });
+
+  test("keeps going after a failure that is not a lost connection", async () => {
+    let sent = 0;
+    const port = prologPort(async () => {
+      sent += 1;
+      if (sent === 1) throw new Error("Prolog said no");
+      return { success: true, bindings: {} };
+    });
+    const guarded = failAfterConnectionLoss(port);
+    await expect(guarded.query("a")).rejects.toThrow("Prolog said no");
+    await expect(guarded.query("b")).resolves.toMatchObject({ success: true });
+  });
+
+  test("leaves what is not an engine request alone", () => {
+    const port = prologPort(undefined, { invalidateCache: () => undefined });
+    const guarded = failAfterConnectionLoss(port);
+    expect(guarded.invalidateCache).toBe(port.invalidateCache);
+    expect(guarded.oneShotMode).toBe(port.oneShotMode);
+  });
+
+  test("a check stops asking the engine once a collector lost it", async () => {
+    const calls = harness({ rules: ALL_RULES });
+    const prolog = prologPort(async () => {
+      throw lost();
+    });
+    // The first collector to ask loses the connection; the next one is
+    // refused with the same error and never reaches the engine.
+    calls.aggregated.mockImplementation(async (port: PrologPort) =>
+      port.query("first"),
+    );
+    calls.origin.mockImplementation(async (port: PrologPort) => {
+      await new Promise((resolve) => setTimeout(resolve, 20));
+      return port.query("second");
+    });
+    await expect(run({}, context({ prolog }))).rejects.toThrow(
+      "Check execution failed: write EPIPE",
+    );
+    expect(prolog.queries).toEqual(["first"]);
   });
 });

@@ -1163,7 +1163,10 @@ export class EngineClient {
   private requestId = 0;
   private pending = new Map<number, PendingRequest>();
   private requestTail: Promise<void> = Promise.resolve();
-  private starting: { allowSpawn: boolean; done: Promise<void> } | null = null;
+  private connecting: { allowSpawn: boolean; done: Promise<void> } | null =
+    null;
+  /** The connection each failed request was sent on. */
+  private readonly failedOn = new WeakMap<Error, net.Socket>();
   private lastResult: PrologQueryResult | null = null;
 
   constructor(options: EngineClientOptions) {
@@ -1180,27 +1183,7 @@ export class EngineClient {
         : (options.readLimits ?? undefined);
   }
 
-  /**
-   * Connects and reconciles the client with the daemon. Callers that arrive
-   * while a connection is being made share it, so a dropped connection is
-   * replaced by one connection however many requests wait for it.
-   */
   async start(allowSpawn = true): Promise<void> {
-    if (this.isRunning()) return this.startConnected(allowSpawn);
-    const sharing = this.starting;
-    if (sharing !== null && sharing.allowSpawn === allowSpawn)
-      return sharing.done;
-    const done = this.startConnected(allowSpawn);
-    const entry = { allowSpawn, done };
-    this.starting = entry;
-    try {
-      await done;
-    } finally {
-      if (this.starting === entry) this.starting = null;
-    }
-  }
-
-  private async startConnected(allowSpawn: boolean): Promise<void> {
     const wasConnected = this.isRunning();
     if (!wasConnected) {
       const refusal = unmigratedLegacyStoreRefusal(
@@ -1233,14 +1216,45 @@ export class EngineClient {
     }
   }
 
-  /** Close the connection, if there is one, and forget it. */
+  /**
+   * Close the connection, if there is one, and forget it. A request still
+   * waiting on it is rejected here: its close event no longer matches the
+   * current connection and would leave it waiting forever.
+   */
   private dropSocket(): void {
     this.socket?.destroy();
     this.socket = null;
+    const lost = new Error("Kibi engine connection closed");
+    for (const pending of this.pending.values()) pending.reject(lost);
+    this.pending.clear();
   }
 
+  /**
+   * Makes the connection once however many callers need it: a caller that
+   * arrives while one is being made waits for it instead of making another
+   * that would replace it. Only the connection is shared, never the
+   * handshakes after it, which send requests of their own.
+   */
   private async connect(allowSpawn: boolean): Promise<void> {
-    if (this.isRunning()) return;
+    for (;;) {
+      if (this.isRunning()) return;
+      const flight = this.connecting;
+      if (flight === null) break;
+      if (flight.allowSpawn === allowSpawn) return flight.done;
+      // A connection made with other spawn rights may or may not leave one.
+      await flight.done.catch(() => undefined);
+    }
+    const done = this.connectOnce(allowSpawn);
+    const flight = { allowSpawn, done };
+    this.connecting = flight;
+    try {
+      await done;
+    } finally {
+      this.connecting = null;
+    }
+  }
+
+  private async connectOnce(allowSpawn: boolean): Promise<void> {
     const socketPath = engineSocketPath(this.workspaceRoot, this.branch);
     const publicationLockPath = enginePublicationLockPath(
       this.workspaceRoot,
@@ -1460,7 +1474,9 @@ export class EngineClient {
         )
           throw error;
         refusal = error;
-        this.dropSocket();
+        // Another request may already have replaced the connection the
+        // refusal came from; only that one is dropped.
+        if (this.socket === this.failedOn.get(error)) this.dropSocket();
       }
     }
   }
@@ -1475,9 +1491,11 @@ export class EngineClient {
     let release!: () => void;
     // A connection lost while this request waited its turn is made again
     // (sharing the reconnection with the other waiting requests) instead of
-    // failing, as it would have for a request made after the loss.
+    // failing, as it would have for a request made after the loss. Only a
+    // daemon that is still there, or has been replaced, is reconnected to: a
+    // request that was waiting never starts a daemon that has stopped.
     for (let attempt = 0; ; attempt += 1) {
-      await this.start();
+      await this.start(attempt === 0);
       // Serialize query and command frames on one socket so concurrent MCP
       // traffic cannot interleave length-prefixed writes/responses.
       const previous = this.requestTail;
@@ -1538,6 +1556,10 @@ export class EngineClient {
       // as an empty or failed lookup.
       assertWithinQueryLimits(value);
       return value;
+    } catch (error) {
+      if (error instanceof Error && held !== null)
+        this.failedOn.set(error, held);
+      throw error;
     } finally {
       // Requests run one at a time, so none is pending here.
       held?.unref();

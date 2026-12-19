@@ -55,3 +55,45 @@ export function derived<T>(promise: Promise<T>): Promise<T> {
   promise.catch(() => undefined);
   return promise;
 }
+
+/** The engine requests of the port, which return a promise. */
+const ENGINE_REQUESTS: ReadonlySet<PropertyKey> = new Set([
+  "query",
+  "queryEntities",
+  "searchEntities",
+  "queryStatusJson",
+  "save",
+  "storageStatus",
+]);
+
+/** A failure that says the engine connection is gone, not that a request was wrong. */
+const CONNECTION_LOSS =
+  /connection closed|is not connected|\bEPIPE\b|ECONNRESET|shutting down/;
+
+/**
+ * The port with a rule for collectors that run together: once one request
+ * fails because the engine connection was lost, requests made after it fail
+ * with that same error instead of reconnecting, so the other collectors do
+ * not start a daemon that stopped or wait on one that is gone, and the check
+ * reports the loss at once. A failure of any other kind changes nothing.
+ */
+export function failAfterConnectionLoss<T extends object>(port: T): T {
+  let lost: Error | undefined;
+  return new Proxy(port, {
+    get(target, key, receiver) {
+      const value = Reflect.get(target, key, receiver);
+      if (typeof value !== "function" || !ENGINE_REQUESTS.has(key))
+        return value;
+      return (...args: unknown[]): Promise<unknown> => {
+        if (lost !== undefined) return Promise.reject(lost);
+        return Promise.resolve(value.apply(target, args)).catch(
+          (error: unknown) => {
+            if (error instanceof Error && CONNECTION_LOSS.test(error.message))
+              lost ??= error;
+            throw error;
+          },
+        );
+      };
+    },
+  });
+}

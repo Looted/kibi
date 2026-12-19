@@ -68,6 +68,7 @@ import { collectCheckPolicyViolations } from "./check-policy-rules.js";
 import { collectFirmRequirementContradictedViolations } from "./code-contradictions.js";
 import {
   derived,
+  failAfterConnectionLoss,
   settleInOrder,
   startCollector,
   yieldToEngine,
@@ -368,7 +369,9 @@ export async function executeCheck(
         args.offset,
         args.base,
       )) as unknown as OperationResult<CheckPayload>;
-    const prolog = requireProlog(context);
+    // Collectors that run together stop at the first lost engine connection.
+    const prolog = failAfterConnectionLoss(requireProlog(context));
+    const engineContext: OperationContext = { ...context, prolog };
     const snapshotEvidence = await readWorkspaceSnapshot(context);
     const proofSnapshot = snapshotEvidence.available
       ? snapshotEvidence.snapshot.hash
@@ -535,7 +538,7 @@ export async function executeCheck(
       ),
     );
     const evidenceFloor = startCollector(() =>
-      collectEvidenceFloorViolations(context, rulesAllowlist, {
+      collectEvidenceFloorViolations(engineContext, rulesAllowlist, {
         freshEvidence: args.freshEvidence === true,
         checkedAt,
         snapshotEvidence,
@@ -565,10 +568,10 @@ export async function executeCheck(
         : [],
     );
     const proofContractClaims = startCollector(() =>
-      collectProofContractClaimViolations(context, rulesAllowlist),
+      collectProofContractClaimViolations(engineContext, rulesAllowlist),
     );
     const positiveScenario = startCollector(() =>
-      collectPositiveScenarioViolations(context, rulesAllowlist),
+      collectPositiveScenarioViolations(engineContext, rulesAllowlist),
     );
     const originReview = startCollector(() =>
       collectOriginReviewViolations(prolog, rulesAllowlist, workspaceRoot),
@@ -583,7 +586,9 @@ export async function executeCheck(
     const evaluation = startCollector(() =>
       describeEvaluation(prolog, rulesAllowlist, level),
     );
-    const statusPlan = startCollector(() => readStatusMigrationPlan(context));
+    const statusPlan = startCollector(() =>
+      readStatusMigrationPlan(engineContext),
+    );
     // Let the engine client write the queries above before the collectors
     // that run synchronously for a while start.
     await yieldToEngine();
