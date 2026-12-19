@@ -543,6 +543,9 @@ describe("readDomainMembers", () => {
       const { result, widened } = await read(roots);
       expect(result).toMatchObject({ ok: true, members: ["claude", "cursor"] });
       expect(widened).toStrictEqual(["src/hosts.ts"]);
+      // The copy could not run it, so what the whole tree read is unseen:
+      // no trace is reported, and any staged file outside .kb/ is judged.
+      expect(result).not.toHaveProperty("trace");
     });
 
     test("a read that looked where the copy differs from the tracked code is read again", async () => {

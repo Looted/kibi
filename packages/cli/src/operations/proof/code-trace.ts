@@ -103,6 +103,7 @@ const __kibiTraceFinish = (() => {
   for (const name of ["spawn", "spawnSync", "exec", "execSync", "execFile", "execFileSync", "fork"])
     wrap(childProcess, name, unaccounted);
   wrap(globalThis, "fetch", unaccounted);
+  wrap(process, "dlopen", unaccounted);
   const bun = globalThis.Bun;
   if (bun !== undefined) {
     wrap(bun, "file", (args) => record(files, args[0]));

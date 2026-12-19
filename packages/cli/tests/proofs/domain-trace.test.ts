@@ -108,6 +108,7 @@ describe("a TypeScript or JavaScript domain read observes what it loads", () => 
           'import { execSync } from "node:child_process"; const out = execSync("echo hi").toString().split(" ");',
           'import { globSync } from "node:fs"; const out = globSync("*.ts");',
           "const out = await fetch('http://127.0.0.1:9/').catch(() => []);",
+          "try { process.dlopen({ exports: {} }, '/nonexistent.node'); } catch {} const out = [];",
         ]) {
           const root = workspace({
             "src/channels.ts": `${body}\nexport const CHANNELS = ['a'];\n`,

@@ -248,6 +248,9 @@ export async function readDomainMembers(
   const complete = incomplete
     ? (options.completeRoot?.(symbol.sourceFile) ?? null)
     : null;
+  // A read the copy could not run and the whole tree could may have used
+  // data the observation cannot see (native I/O): it is judged unobserved.
+  const rescued = complete !== null && !read.ok;
   if (complete !== null) {
     root = complete;
     read = evaluate(root);
@@ -265,7 +268,7 @@ export async function readDomainMembers(
   return {
     ok: true,
     members: [...new Set(read.members)].sort(),
-    ...(observed === undefined
+    ...(observed === undefined || rescued
       ? {}
       : { trace: relativeTrace(observed, [root, context.workspaceRoot]) }),
   };

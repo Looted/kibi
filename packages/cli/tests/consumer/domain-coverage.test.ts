@@ -793,6 +793,10 @@ describe("the commit gate reads what a domain loads, the way the runtime loads i
   );
 });
 
+const hasNodeSqlite =
+  spawnSync("node", ["-e", 'require("node:sqlite")'], { stdio: "ignore" })
+    .status === 0;
+
 const hasSwipl =
   spawnSync("swipl", ["--version"], { stdio: "ignore" }).status === 0;
 
@@ -1030,6 +1034,48 @@ describe("the commit gate reads the directories and paths a domain looks at", ()
         comment: slash("% comment"),
         added: { file: "docs/channels/push.md", content: "x" },
       });
+    },
+    900_000,
+  );
+
+  test.skipIf(!hasNodeSqlite)(
+    "a JS domain that reads a tracked SQLite file",
+    () => {
+      const ws = directoryLayout("kibi-staged-sqlite-", {
+        file: "src/channels.ts",
+        files: {
+          "src/channels.ts": [
+            'import { DatabaseSync } from "node:sqlite";',
+            'const db = new DatabaseSync(new URL("../data/channels.db", import.meta.url).pathname, { readOnly: true });',
+            'export const CHANNELS = db.prepare("select name from channel").all().map((row) => String(row.name));',
+            "",
+          ].join("\n"),
+        },
+      });
+      const fill = (names: string[]) =>
+        spawnSync(
+          "node",
+          [
+            "-e",
+            [
+              'const { DatabaseSync } = require("node:sqlite");',
+              'const db = new DatabaseSync("data/channels.db");',
+              'db.exec("create table if not exists channel (name text)");',
+              `for (const n of ${JSON.stringify(names)}) db.prepare("insert into channel values (?)").run(n);`,
+              "db.close();",
+            ].join("\n"),
+          ],
+          { cwd: ws.root, stdio: "ignore" },
+        );
+      mkdirSync(join(ws.root, "data"), { recursive: true });
+      fill(["email", "sms"]);
+      settle(ws, "track the channels database");
+      // A row added to the tracked database is refused.
+      fill(["push"]);
+      ws.git("add", "data/channels.db");
+      const added = stagedViolations(ws);
+      expect(added.status).toBe(1);
+      expect(added.rules).toContain(RULE);
     },
     900_000,
   );
