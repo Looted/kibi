@@ -720,3 +720,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-043f52a22e6f
+  - type: requires_property
+    from: REQ-hook-downstream-firm-rows
+    to: FACT-PROP-hook-downstream-firm-rows-common-term-share
+    created_at: 2026-12-19T18:09:12.819Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-372e4c138f94
