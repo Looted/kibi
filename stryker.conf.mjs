@@ -397,6 +397,7 @@ export const CLI_MUTATION_MODULES = {
   ],
   "packages/cli/src/prolog/janitor.ts": [
     "packages/cli/tests/prolog/janitor-mutation.test.ts",
+    "packages/cli/tests/prolog/janitor.test.ts",
   ],
   "packages/cli/src/prolog/error-terms.ts": [
     "packages/cli/tests/prolog/error-terms-parse.test.ts",
@@ -1177,6 +1178,9 @@ export const CLI_MUTATION_MODULES = {
     "packages/cli/tests/public-mutation/operations/check-format-budget.mutation.test.ts",
     "packages/cli/tests/public/operations/check-scope.test.ts",
     "packages/cli/tests/public-mutation/operations/check-format-shared.mutation.test.ts",
+    "packages/cli/tests/public-mutation/operations/check-format-boundaries.mutation.test.ts",
+    "packages/cli/tests/public/impact/shared-advice.test.ts",
+    "packages/cli/tests/public/check-format-shared.coverage.test.ts",
   ],
   "packages/cli/src/public/ignore-policy.ts": [
     "packages/cli/tests/public-mutation/ignore-policy.mutation.test.ts",
@@ -1382,6 +1386,8 @@ export const CLI_MUTATION_MODULES = {
   ],
   "packages/cli/src/public/impact/firm-edit-gate.ts": [
     "packages/cli/tests/public-mutation/impact/firm-edit-gate.mutation.test.ts",
+    "packages/cli/tests/public/impact/firm-edit-comment-only.test.ts",
+    "packages/cli/tests/public/impact/firm-edit-review-plan.test.ts",
   ],
   "packages/cli/src/public/operations/firm-edit-review.ts": [
     "packages/cli/tests/public-mutation/operations/firm-edit-review.mutation.test.ts",

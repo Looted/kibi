@@ -66,6 +66,37 @@ describe("firmEditReviewPlan", () => {
     ).toEqual({ reviews: [entry("a"), entry("b")], staged: true });
   });
 
+  test("skips a review row missing any one of its three names", () => {
+    const whole = entry("a");
+    const without = (key: string) =>
+      Object.fromEntries(
+        Object.entries(whole).filter(([name]) => name !== key),
+      );
+    expect(
+      firmEditReviewPlan([
+        unreviewed([
+          without("requirementId"),
+          without("sourceFile"),
+          without("symbol"),
+          { ...whole, requirementId: 7 },
+          { ...whole, sourceFile: null },
+          { ...whole, symbol: ["a"] },
+          entry("kept"),
+        ]),
+      ]),
+    ).toEqual({ reviews: [entry("kept")] });
+  });
+
+  test("skips an unreviewed finding that carries no evidence or no review list", () => {
+    expect(
+      firmEditReviewPlan([
+        { id: "firm_edit_unreviewed" },
+        unreviewed("not a list" as never),
+        { id: "firm_edit_unreviewed", evidence: { reviewInput: {} } },
+      ]),
+    ).toBeUndefined();
+  });
+
   test("skips malformed review rows", () => {
     expect(
       firmEditReviewPlan([

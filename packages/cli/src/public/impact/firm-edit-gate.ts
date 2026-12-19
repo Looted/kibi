@@ -139,7 +139,7 @@ export function reviewState(input: {
   const mismatch = firmEditReceiptMismatch(receipt, {
     statement: input.statement,
     // A code hash that cannot be read matches no receipt.
-    codeHash: input.codeHash ?? "",
+    codeHash: input.codeHash,
   });
   if (mismatch !== undefined) return { state: mismatch, receipt };
   return receipt.verdict === "keeps"
@@ -163,23 +163,24 @@ function symbolCodeHash(
 export function firmSymbolEdited(
   symbol: ExtractedSymbol,
   fileSymbols: readonly ExtractedSymbol[],
-  deletedAfter: readonly number[],
+  deletedAfter: readonly number[] | undefined,
 ): boolean {
   if (symbol.hunkRanges.length > 0) return true;
   const inside = (span: ExtractedSymbol["location"], line: number) =>
     span.startLine <= line && line < span.endLine;
-  return deletedAfter.some(
-    (line) =>
-      inside(symbol.location, line) &&
-      !fileSymbols.some(
-        (other) =>
-          other !== symbol &&
-          symbol.location.startLine <= other.location.startLine &&
-          other.location.endLine <= symbol.location.endLine &&
-          (other.location.startLine !== symbol.location.startLine ||
-            other.location.endLine !== symbol.location.endLine) &&
-          inside(other.location, line),
-      ),
+  const nested = (other: ExtractedSymbol) =>
+    symbol.location.startLine <= other.location.startLine &&
+    other.location.endLine <= symbol.location.endLine &&
+    (other.location.startLine !== symbol.location.startLine ||
+      other.location.endLine !== symbol.location.endLine);
+  return (
+    deletedAfter?.some(
+      (line) =>
+        inside(symbol.location, line) &&
+        !fileSymbols.some(
+          (other) => nested(other) && inside(other.location, line),
+        ),
+    ) ?? false
   );
 }
 
@@ -423,6 +424,9 @@ type GatedSymbol = {
   codeHash: () => string | undefined;
 };
 
+/** A symbol whose edit touches only plain comments: named, never reviewed. */
+type SkippedSymbol = Pick<GatedSymbol, "sourceFile" | "name">;
+
 const REASON: Record<Exclude<FirmEditReview["state"], "kept">, string> = {
   missing: "no review recorded",
   "statement-changed": "the requirement changed after the review",
@@ -456,24 +460,27 @@ export function createFirmEditGateDiagnostics(
   };
   // Edits of firm code that only touch plain comments, which are noted, not
   // gated.
-  const skippedByRequirement = new Map<string, GatedSymbol[]>();
-  const skip = (id: string, symbol: GatedSymbol) => {
+  const skippedByRequirement = new Map<string, SkippedSymbol[]>();
+  const skip = (id: string, symbol: SkippedSymbol) => {
     const list = skippedByRequirement.get(id) ?? [];
     list.push(symbol);
     skippedByRequirement.set(id, list);
   };
   for (const [file, symbols] of options.symbolsByFile) {
-    const deletedAfter = options.deletedAfterByFile?.get(file) ?? [];
+    const deletedAfter = options.deletedAfterByFile?.get(file);
     for (const symbol of symbols) {
       if (!firmSymbolEdited(symbol, symbols, deletedAfter)) continue;
       const commentOnly = options.plainCommentOnly?.has(symbol) === true;
-      for (const id of implementedRequirementIds(symbol))
-        (commentOnly ? skip : gate)(id, {
-          sourceFile: symbol.location.file,
-          name: symbol.name,
-          codeHash: () =>
-            symbolCodeHash(symbol, options.readContent(symbol.location.file)),
-        });
+      for (const id of implementedRequirementIds(symbol)) {
+        const named = { sourceFile: symbol.location.file, name: symbol.name };
+        if (commentOnly) skip(id, named);
+        else
+          gate(id, {
+            ...named,
+            codeHash: () =>
+              symbolCodeHash(symbol, options.readContent(symbol.location.file)),
+          });
+      }
     }
   }
   for (const removed of options.removedSymbols ?? [])
@@ -485,14 +492,10 @@ export function createFirmEditGateDiagnostics(
       });
   for (const record of options.plainCommentOnlyRecords ?? [])
     for (const id of record.requirementIds)
-      skip(id, {
-        sourceFile: record.sourceFile,
-        name: record.symbol,
-        codeHash: () => record.codeHash,
-      });
+      skip(id, { sourceFile: record.sourceFile, name: record.symbol });
   const diagnostics: KibiImpactDiagnostic[] = [];
   const withoutReason: { id: string; files: string[] }[] = [];
-  const skippedFirm: { id: string; symbol: GatedSymbol }[] = [];
+  const skippedFirm: { id: string; symbol: SkippedSymbol }[] = [];
   for (const [id, skipped] of skippedByRequirement) {
     const requirement = options.readRequirement(id);
     if (
@@ -691,7 +694,7 @@ export function missingReasonDiagnostics(
  * skipped silently.
  */
 function commentOnlyNote(
-  skipped: readonly { id: string; symbol: GatedSymbol }[],
+  skipped: readonly { id: string; symbol: SkippedSymbol }[],
 ): KibiImpactDiagnostic[] {
   if (skipped.length === 0) return [];
   const sorted = [...skipped].sort((left, right) =>

@@ -14,6 +14,7 @@ import {
   advertisedInputSchema,
 } from "../../src/public/operations/advertised-schema.js";
 import { listSpecs } from "../../src/public/operations/catalog.js";
+import { INPUT_ALIASES } from "../../src/public/operations/input-aliases.js";
 import { checkSpec } from "../../src/public/operations/specs/check.js";
 import { upsertSpec } from "../../src/public/operations/specs/upsert.js";
 
@@ -203,6 +204,20 @@ describe("advertised input schemas", () => {
         }).properties,
       ),
     ).toEqual(["kept", "left"]);
+  });
+
+  test("leave out the other names a field accepts", () => {
+    expect(
+      advertisedInputSchema({
+        type: "object",
+        properties: {
+          query: { type: "string", [INPUT_ALIASES]: ["question"] },
+        },
+      }) as unknown,
+    ).toStrictEqual({
+      type: "object",
+      properties: { query: { type: "string" } },
+    });
   });
 
   test("advertise a marked field's short description and keep its schema", () => {

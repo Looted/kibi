@@ -194,6 +194,9 @@ function readTreeEntry(
     literalPathspec(path),
   ]);
   const first = output.toString("utf8");
+  // rationale: the callers ask only for a path the tree holds (the source of
+  // a relocation), so an empty listing is never seen.
+  // Stryker disable next-line ConditionalExpression
   if (!first) return undefined;
   const [mode, type, oid] = first.slice(0, first.indexOf("\t")).split(" ") as [
     string,
@@ -219,19 +222,19 @@ function chunkBy<T>(
   limit: number,
 ): T[][] {
   const chunks: T[][] = [];
-  let current: T[] = [];
   let used = 0;
   for (const item of items) {
     const cost = weight(item);
-    if (current.length > 0 && used + cost > limit) {
-      chunks.push(current);
-      current = [];
-      used = 0;
+    const current = chunks.at(-1);
+    // A group always holds an item, however heavy it is.
+    if (current !== undefined && used + cost <= limit) {
+      current.push(item);
+      used += cost;
+    } else {
+      chunks.push([item]);
+      used = cost;
     }
-    current.push(item);
-    used += cost;
   }
-  if (current.length > 0) chunks.push(current);
   return chunks;
 }
 
@@ -257,6 +260,10 @@ function readTreeEntries(
       ...chunk.map(literalPathspec),
     ]).toString("utf8");
     for (const record of output.split("\0")) {
+      // rationale: the output ends with a separator, so its last record is
+      // empty; skipped or not, it only adds an entry under the key "", which
+      // no lookup reads.
+      // Stryker disable next-line ConditionalExpression,StringLiteral
       if (record === "") continue;
       const tab = record.indexOf("\t");
       const [mode, type, oid] = record.slice(0, tab).split(" ") as [
@@ -284,6 +291,10 @@ function blobSizes(root: string, oids: readonly string[]): Map<string, number> {
   }).toString("ascii");
   for (const line of output.split("\n")) {
     const [oid, , size] = line.split(" ") as [string, string, string];
+    // rationale: the output ends with a newline, so its last line is empty;
+    // kept or skipped, it only records a size under the key "", which no
+    // blob id reads.
+    // Stryker disable next-line ConditionalExpression,StringLiteral
     if (oid !== "") sizes.set(oid, Number(size));
   }
   return sizes;
