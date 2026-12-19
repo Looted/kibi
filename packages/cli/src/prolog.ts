@@ -252,6 +252,15 @@ export class PrologProcess {
         typeof (globalThis as { Bun?: unknown }).Bun !== "undefined");
   }
 
+  /**
+   * Tells the KB how large one `kb_query_entities` page may be: half this
+   * process's output bound, so the answer text around the rows never brings
+   * a page to the bound that ends the session.
+   */
+  private pageBytesFlagGoal(): string {
+    return `create_prolog_flag(kibi_query_page_bytes, ${Math.floor(this.maxOutputBytes / 2)}, [type(integer)])`;
+  }
+
   attachProcessExitHandler(
     on: (event: "exit", listener: () => void) => void = (event, listener) =>
       process.on(event, listener),
@@ -313,7 +322,7 @@ export class PrologProcess {
       launch.bin,
       [
         "-g",
-        `${PROLOG_UTF8_STREAMS_GOAL}, use_module('${escapeAtom(kbPath)}'), use_module(library(semweb/rdf_db)), set_prolog_flag(answer_write_options, [max_depth(0), quoted(true)])`,
+        `${PROLOG_UTF8_STREAMS_GOAL}, use_module('${escapeAtom(kbPath)}'), use_module(library(semweb/rdf_db)), set_prolog_flag(answer_write_options, [max_depth(0), quoted(true)]), ${this.pageBytesFlagGoal()}`,
         "--quiet",
       ],
       {
@@ -780,6 +789,7 @@ export class PrologProcess {
       `use_module('${escapeAtom(kbModulePath)}')`,
       "use_module(library(semweb/rdf_db))",
       "set_prolog_flag(answer_write_options, [max_depth(0), quoted(true)])",
+      this.pageBytesFlagGoal(),
       decodeGoalFromEnvGoal("KIBI_GOAL", "GoalAtom"),
       "read_term_from_atom(GoalAtom, Goal, [variable_names(Vars)])",
       kbPath ? "getenv('KIBI_KB_PATH', KBPath), kb_attach(KBPath)" : "true",

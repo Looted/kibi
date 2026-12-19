@@ -1142,9 +1142,11 @@ function entityPage(
     : [];
   // A missing or unreadable count falls back to the rows on the page.
   const count = Number.parseInt(result.bindings.Count as string, 10);
+  const consumed = Number.parseInt(result.bindings.Consumed as string, 10);
   return {
     entities: rows,
     count: Number.isFinite(count) ? count : rows.length,
+    ...(Number.isFinite(consumed) ? { consumed } : {}),
   };
 }
 
@@ -2675,7 +2677,7 @@ export async function runEngineDaemon(requestedOptions: {
             ? "none"
             : `'${quoteProlog(request.sourceFile)}'`;
         const result = await runRead(
-          `kb_query_entities(${type}, ${id}, ${tags}, ${source}, ${limit}, ${offset}, Rows, Count)`,
+          `kb_query_entities(${type}, ${id}, ${tags}, ${source}, ${limit}, ${offset}, Rows, Count, Consumed)`,
         );
         if (!result.success && result.limitExceeded === undefined) {
           throw new Error(result.error ?? "Indexed entity query failed");
@@ -2837,7 +2839,7 @@ export async function runEngineDaemon(requestedOptions: {
                 ? "none"
                 : `'${quoteProlog(command.sourceFile)}'`;
             return runRead(
-              `kb_query_entities(${type}, ${id}, ${tags}, ${source}, ${command.limit}, ${command.offset}, Rows, Count)`,
+              `kb_query_entities(${type}, ${id}, ${tags}, ${source}, ${command.limit}, ${command.offset}, Rows, Count, Consumed)`,
             );
           }
           case "search": {

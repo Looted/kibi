@@ -636,7 +636,7 @@ describe("translateError", () => {
   });
 });
 
-const START_GOAL = `${UTF8}, use_module('${KB}'), use_module(library(semweb/rdf_db)), set_prolog_flag(answer_write_options, [max_depth(0), quoted(true)])`;
+const START_GOAL = `${UTF8}, use_module('${KB}'), use_module(library(semweb/rdf_db)), set_prolog_flag(answer_write_options, [max_depth(0), quoted(true)]), create_prolog_flag(kibi_query_page_bytes, 4194304, [type(integer)])`;
 
 function pickEnv(options: Record<string, unknown>, keys: string[]) {
   const env = options.env as Record<string, string | undefined>;
@@ -1193,6 +1193,7 @@ function oneShotGoal(options: {
     `use_module('${KB}')`,
     "use_module(library(semweb/rdf_db))",
     "set_prolog_flag(answer_write_options, [max_depth(0), quoted(true)])",
+    "create_prolog_flag(kibi_query_page_bytes, 4194304, [type(integer)])",
     "getenv('KIBI_GOAL', GoalAtomEncoded), base64_encoded(GoalAtom, GoalAtomEncoded, [encoding(utf8), as(atom)])",
     "read_term_from_atom(GoalAtom, Goal, [variable_names(Vars)])",
     options.kb ? "getenv('KIBI_KB_PATH', KBPath), kb_attach(KBPath)" : "true",
