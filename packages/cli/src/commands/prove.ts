@@ -166,19 +166,23 @@ export function describeWorkspaceDrift(
 
 /**
  * Parse a comma-separated integration selector ("a", "a,b,c") into a set of
- * trimmed, non-empty ids. Empty selectors yield an empty set; blank items
- * fail fast instead of silently narrowing the selection.
+ * trimmed, non-empty ids. An omitted selector yields an empty set; a blank
+ * value or item fails fast instead of silently selecting every test.
  */
 export function parseIntegrationSelector(
   value: string | undefined,
   flagName: string,
 ): Set<string> {
-  if (value === undefined || value.trim() === "") return new Set();
+  if (value === undefined) return new Set();
   const ids = new Set<string>();
   for (const raw of value.split(",")) {
     const id = raw.trim();
     if (id === "")
-      throw new Error(`prove: ${flagName} contains an empty integration id`);
+      throw new OperationError(
+        "VALIDATION_FAILED",
+        `prove: ${flagName} contains an empty integration id. Pass comma-separated integration ids with no blank item (a doubled, leading or trailing comma, or a value of only spaces, leaves one), for example ${flagName} web-e2e,api-tests.`,
+        false,
+      );
     ids.add(id);
   }
   return ids;
@@ -186,7 +190,9 @@ export function parseIntegrationSelector(
 
 function withId(entity: Record<string, unknown>): SelectedTest {
   if (typeof entity.id !== "string" || entity.id === "")
-    throw new Error("prove: loaded test entity is missing an id");
+    throw new Error(
+      `prove: loaded test entity ${typeof entity.title === "string" ? `"${entity.title}" ` : ""}is missing an id, so it cannot be selected or given a receipt. The compiled KB holds a test with no id: run kibi sync to rebuild it, and check the test's authored file.`,
+    );
   return entity;
 }
 
@@ -601,6 +607,18 @@ async function selectTestsBySelector(
     "--integration-except",
   );
   if (includeIds.size === 0 && excludeIds.size === 0) return selected;
+  return filterByIntegration(selected, includeIds, excludeIds);
+}
+
+/**
+ * Keep the selected tests whose integration the selector names, refusing a
+ * selector that leaves none.
+ */
+export function filterByIntegration(
+  selected: readonly SelectedTest[],
+  includeIds: ReadonlySet<string>,
+  excludeIds: ReadonlySet<string>,
+): SelectedTest[] {
   const filtered = selected.filter((entity) => {
     const { integration } = parseContract(entity) as ProofContract;
     if (includeIds.size > 0 && !includeIds.has(integration)) return false;
@@ -615,8 +633,10 @@ async function selectTestsBySelector(
         ? [`excluding: ${[...excludeIds].sort().join(", ")}`]
         : []),
     ].join("; ");
-    throw new Error(
-      `prove: no proof-bearing tests match the integration selector (${requested})`,
+    throw new OperationError(
+      "VALIDATION_FAILED",
+      `prove: no proof-bearing tests match the integration selector (${requested}). Name an integration that .kb/proof/integrations.json declares and that a selected test's proof contract uses; \`kibi prove --all --list\` prints every test a run without a selector would prove.`,
+      false,
     );
   }
   return filtered;
