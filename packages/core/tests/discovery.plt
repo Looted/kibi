@@ -96,6 +96,13 @@ test(paginate_rows_windows) :-
     first_answer_is_last(discovery:paginate_rows([a, b, c, d], 3, 5, _)),
     first_answer_is_last(discovery:paginate_rows([a], 3, 5, _)).
 
+test(paginate_rows_bounds_huge_limit_and_offset) :-
+    Max is 2**53 - 1,
+    once(discovery:paginate_rows([a, b, c], 1, 100000000, P1)), P1 == [b, c],
+    once(discovery:paginate_rows([a, b, c], 0, Max, P2)), P2 == [a, b, c],
+    once(discovery:paginate_rows([a, b, c], Max, Max, P3)), P3 == [],
+    first_answer_is_last(discovery:paginate_rows([a, b, c], 1, Max, _)).
+
 test(sort_dict_rows_orders_by_type_then_id) :-
     once(discovery:sort_dict_rows([_{id: b, type: req}, _{id: a, type: test}, _{id: a, type: req}], Sorted)),
     same(Sorted, [_{id: a, type: req}, _{id: b, type: req}, _{id: a, type: test}]).

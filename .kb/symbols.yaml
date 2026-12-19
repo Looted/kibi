@@ -59591,6 +59591,108 @@ symbols:
         target: TEST-kibi-read-back-typed-string-literal
       - type: implements
         target: REQ-kibi-read-back-typed-string-literal
+  - id: SYM-prove-parse-integration-selector
+    title: parseIntegrationSelector
+    sourceFile: packages/cli/src/commands/prove.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T13:55:59.527Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-prove-selector-refusal
+      - type: implements
+        target: REQ-kibi-prove-refuse-integration-selector-holds
+  - id: SYM-git-boundary-git-absence-refusal
+    title: gitAbsenceRefusal
+    sourceFile: packages/cli/src/vcs/git-boundary.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T13:58:28.948Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-git-required
+      - type: implements
+        target: REQ-kibi-git-required-refusal
+  - id: SYM-discovery-entities-validate-entity-type
+    title: validateEntityType
+    sourceFile: packages/cli/src/public/operations/discovery-entities.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T13:59:23.174Z
+    relationships:
+      - type: covered_by
+        target: TEST-kb-query-input-refusal
+      - type: implements
+        target: REQ-kb-query-operation-refuse-input-cannot
+  - id: SYM-discovery-executors-query-refusal
+    title: queryRefusal
+    sourceFile: packages/cli/src/public/operations/discovery-executors.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T14:09:39.795Z
+    relationships:
+      - type: covered_by
+        target: TEST-kb-query-input-refusal
+      - type: implements
+        target: REQ-kb-query-operation-refuse-input-cannot
+  - id: SYM-discovery-executors-query-failure
+    title: queryFailure
+    sourceFile: packages/cli/src/public/operations/discovery-executors.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T14:09:47.862Z
+    relationships:
+      - type: covered_by
+        target: TEST-kb-query-input-refusal
+      - type: implements
+        target: REQ-kb-query-operation-keep-error-underneath
+  - id: SYM-prove-filter-by-integration
+    title: filterByIntegration
+    sourceFile: packages/cli/src/commands/prove.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T14:09:56.196Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-prove-selector-refusal
+      - type: implements
+        target: REQ-kibi-prove-refuse-integration-selector-holds
+  - id: SYM-test-kb-query-input-refusal
+    title: TEST-kb-query-input-refusal suite
+    status: active
+    sourceFile: packages/cli/tests/public-coverage/operations/discovery-executors.coverage.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T14:10:12.659Z
+    relationships:
+      - type: executable_for
+        target: TEST-kb-query-input-refusal
+  - id: SYM-test-kibi-prove-selector-refusal
+    title: TEST-kibi-prove-selector-refusal suite
+    status: active
+    sourceFile: packages/cli/tests/proof/evaluate.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T14:10:17.421Z
+    relationships:
+      - type: executable_for
+        target: TEST-kibi-prove-selector-refusal
   - id: SYM-judge-judge
     title: judge
     sourceFile: scripts/differential/judge.ts
@@ -61930,6 +62032,19 @@ symbols:
     relationships:
       - type: executable_for
         target: TEST-e2e-staged-mutation
+  - id: SYM-discovery-executors-resolve-page
+    title: resolvePage
+    sourceFile: packages/cli/src/public/operations/discovery-executors.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-19T06:54:31.673Z
+    relationships:
+      - type: covered_by
+        target: TEST-kb-query-input-refusal
+      - type: implements
+        target: REQ-kb-query-operation-refuse-input-cannot
   - id: SYM-baseline-release-history-path
     title: RELEASE_HISTORY_PATH
     status: active
