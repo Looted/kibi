@@ -239,26 +239,27 @@ function workspaceBranches(workspaceRoot: string): ReadonlySet<string> {
   if ("branch" in active) {
     branches.add(active.branch);
   }
-  if (existsSync(workspaceRoot)) {
-    try {
-      const output = execFileSync(
-        "git",
-        ["for-each-ref", "--format=%(refname:short)", "refs/heads"],
-        {
-          cwd: workspaceRoot,
-          encoding: "utf8",
-          timeout: 5000,
-          stdio: ["ignore", "pipe", "ignore"],
-        },
-      );
-      for (const line of output.split("\n")) {
-        const name = line.trim();
-        if (name.length > 0) branches.add(name);
-      }
-    } catch {
-      // Non-git workspace or git unavailable: branch stores, KIBI_BRANCH and
-      // the detached snapshot still cover known sockets.
+  try {
+    const output = execFileSync(
+      "git",
+      ["for-each-ref", "--format=%(refname:short)", "refs/heads"],
+      {
+        cwd: workspaceRoot,
+        encoding: "utf8",
+        timeout: 5000,
+        // rationale: only keeps git's stdin closed and its stderr off the
+        // terminal; the branch list on stdout is the same either way.
+        // Stryker disable next-line ArrayDeclaration
+        stdio: ["ignore", "pipe", "ignore"],
+      },
+    );
+    for (const name of output.split("\n")) {
+      if (name.length > 0) branches.add(name);
     }
+  } catch {
+    // A workspace that is gone, is not a Git repository, or has no usable
+    // Git: branch stores, KIBI_BRANCH and the detached snapshot still cover
+    // known sockets.
   }
   return branches;
 }

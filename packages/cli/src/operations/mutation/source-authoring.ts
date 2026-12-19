@@ -198,6 +198,9 @@ export function consolidatePendingSourceReceipts(
   workspaceRoot: string,
   dryRun = false,
 ): number {
+  // rationale: the path only names a receipt; its directory is the same
+  // whatever the name, so the placeholder text is unobservable.
+  // Stryker disable next-line StringLiteral
   const root = path.dirname(pendingReceiptPath(workspaceRoot, "x"));
   let names: string[];
   try {
@@ -216,8 +219,8 @@ export function consolidatePendingSourceReceipts(
         }
       ).path;
     } catch {
-      // A receipt that cannot be read is left for recovery diagnostics.
-      continue;
+      // A receipt that cannot be read stays unplaced and is left for
+      // recovery diagnostics.
     }
     if (typeof recorded !== "string") continue;
     const canonical = pendingReceiptPath(
@@ -508,6 +511,23 @@ function entityFrontmatterUpdates(
 }
 
 /**
+ * Where the line that `start` begins starts, or undefined when other text
+ * precedes `start` on its line (an explicit `? key` entry, a flow mapping).
+ */
+function ownLineStart(raw: string, start: number): number | undefined {
+  const lineStart = raw.lastIndexOf("\n", start - 1) + 1;
+  return raw.slice(lineStart, start).trim() === "" ? lineStart : undefined;
+}
+
+/** Where a pair's value ends, before the line breaks its range swallows. */
+function valueEnd(raw: string, range: Range): number {
+  let end = range[1];
+  // The key itself ends the scan: it is never a line break.
+  while (/[\r\n]/.test(raw.charAt(end - 1))) end -= 1;
+  return end;
+}
+
+/**
  * Apply `updates` to an existing front matter block without re-serializing
  * it: only keys whose value actually changes are rewritten (or appended), so
  * every untouched key keeps its authored bytes (quoting, timestamps, flow
@@ -518,7 +538,7 @@ function patchFrontmatter(
   raw: string,
   loaded: Readonly<Record<string, unknown>>,
   updates: Readonly<Record<string, unknown>>,
-  removals: readonly string[] = [],
+  removals: readonly string[],
 ): string | undefined {
   const doc = parseDocument(raw);
   if (doc.errors.length > 0) return undefined;
@@ -562,13 +582,10 @@ function patchFrontmatter(
     const keyRange = (pair.key as Scalar).range as Range;
     const start = keyRange[0];
     // An explicit `? key` entry cannot be rewritten as `key: value` in place.
-    const lineStart = raw.lastIndexOf("\n", start - 1) + 1;
-    if (raw.slice(lineStart, start).trim() !== "") return undefined;
+    if (ownLineStart(raw, start) === undefined) return undefined;
     // A parsed block pair always has a ranged value node: an empty value is
     // a null scalar.
-    let end = ((valueNode as Node).range as Range)[1];
-    // The key itself ends the scan: it is never a line break.
-    while (/[\r\n]/.test(raw.charAt(end - 1))) end -= 1;
+    const end = valueEnd(raw, (valueNode as Node).range as Range);
     // `key: # note` has an empty value right before its comment: keep the
     // comment a comment instead of gluing it onto the new value.
     edits.push({ start, end, text: raw[end] === "#" ? `${text} ` : text });
@@ -580,10 +597,9 @@ function patchFrontmatter(
     );
     if (pair === undefined) continue;
     const start = ((pair.key as Scalar).range as Range)[0];
-    const lineStart = raw.lastIndexOf("\n", start - 1) + 1;
-    if (raw.slice(lineStart, start).trim() !== "") return undefined;
-    let end = ((pair.value as Node).range as Range)[1];
-    while (/[\r\n]/.test(raw.charAt(end - 1))) end -= 1;
+    const lineStart = ownLineStart(raw, start);
+    if (lineStart === undefined) return undefined;
+    const end = valueEnd(raw, (pair.value as Node).range as Range);
     const lineEnd = raw.indexOf("\n", end);
     edits.push({
       start: lineStart,
@@ -685,7 +701,11 @@ function renderEntityDocument(
   const removals =
     Array.isArray(requested.rests_on) && requested.rests_on.length === 0
       ? ["rests_on"]
-      : [];
+      : // rationale: removing a key the document does not hold is a no-op in
+        // patchFrontmatter and withoutKeys, so any other key list here is
+        // unobservable.
+        // Stryker disable next-line ArrayDeclaration
+        [];
   const updates = withoutKeys(requested, removals);
   // A created_at the caller states is authored: it is written so the source
   // says what the store holds, and sync and the approval clock read it back.
@@ -1175,12 +1195,9 @@ function assertIdlessDocumentHeld(
   // The file the store reads this entity from, resolved as a write to it is.
   if (
     authoredPath(existing?.source) !== undefined &&
-    sourcePath(
-      context,
-      { type: input.type, id: input.id, properties: {} },
-      input,
-      existing,
-    ) === absolute
+    // No document.path is requested: the stored source alone names the file,
+    // so the type and id of the request play no part in the resolution.
+    sourcePath(context, {} as UpsertInput, input, existing) === absolute
   )
     return;
   throw new OperationError(

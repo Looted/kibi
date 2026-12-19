@@ -629,3 +629,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-dc65bf391e77
+  - type: executable_for
+    from: SYM-test-consolidate-pending-source-receipts
+    to: TEST-cli-migrate-folds-pending-receipts
+    created_at: 2026-12-19T06:55:45.456Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-689c2ba65c96

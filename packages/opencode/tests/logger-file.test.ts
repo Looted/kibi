@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, test } from "bun:test";
+import { afterEach, describe, expect, spyOn, test } from "bun:test";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -77,5 +77,50 @@ describe("operational log file", () => {
     logger.setLogFile(path.join(blocker, "kibi.log"));
     expect(() => logger.error("still reported")).not.toThrow();
     expect(lines).toEqual(["[kibi-opencode] still reported"]);
+  });
+
+  test("is under a per-user directory, or a shared one where the host has no user id", () => {
+    expect(logger.operationalLogFile()).toBe(
+      path.join(
+        os.tmpdir(),
+        `kibi-opencode-${process.getuid?.()}`,
+        "kibi-opencode.log",
+      ),
+    );
+    const original = process.getuid;
+    (process as { getuid?: unknown }).getuid = undefined;
+    try {
+      expect(logger.operationalLogFile()).toBe(
+        path.join(os.tmpdir(), "kibi-opencode-user", "kibi-opencode.log"),
+      );
+    } finally {
+      process.getuid = original;
+    }
+  });
+
+  test("a file exactly at the size limit is kept", () => {
+    logger._setConsoleError(() => {});
+    const file = tempFile("kibi.log");
+    fs.writeFileSync(file, "y".repeat(256 * 1024));
+    logger.setLogFile(file);
+    expect(fs.statSync(file).size).toBe(256 * 1024);
+  });
+
+  test("stopping the log touches no file, and an error with no file writes none", () => {
+    logger._setConsoleError(() => {});
+    const dirname = spyOn(path, "dirname");
+    const mkdir = spyOn(fs, "mkdirSync");
+    const append = spyOn(fs, "appendFileSync");
+    try {
+      logger.setLogFile(null);
+      logger.error("nowhere to write");
+      expect(dirname).not.toHaveBeenCalled();
+      expect(mkdir).not.toHaveBeenCalled();
+      expect(append).not.toHaveBeenCalled();
+    } finally {
+      dirname.mockRestore();
+      mkdir.mockRestore();
+      append.mockRestore();
+    }
   });
 });

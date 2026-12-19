@@ -207,7 +207,7 @@ async function validateWithStore(
   const { entity, relationships } = result.validated;
   const removal = await planBatchRemovals(input, context, [
     ...relationships,
-    ...(facts?.steps.flatMap((step) => step.relationships) ?? []),
+    ...(facts?.steps ?? []).flatMap((step) => step.relationships),
   ]);
   // The write publishes the authored document before its commit goal;
   // render it (without writing) in the same order, so a source refusal
