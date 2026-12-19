@@ -115,18 +115,30 @@ export async function runPackedE2E(options = {}) {
       "--test-force-exit",
       packedTestIsolationArg(),
       ...(proofMode ? ["--test-reporter=tap"] : []),
+      // The changeset claims ledger runs one linked test alone: it names the
+      // anchored title and a preload that marks the running test.
+      ...(env.KIBI_PACKED_TEST_NAME_PATTERN
+        ? [`--test-name-pattern=${env.KIBI_PACKED_TEST_NAME_PATTERN}`]
+        : []),
       ...testFiles.map((testFile) => path.resolve(testFile)),
     ];
-    child = spawnProcess(nodeExecutable, childArguments, {
-      cwd: process.cwd(),
-      env: {
-        ...env,
-        KIBI_E2E_PREFIX: packedEnvironment.prefix,
-        KIBI_TEST_TARBALLS: packedEnvironment.tarballsRoot,
-        KIBI_ENGINE_IDLE_TIMEOUT_MS: "30000",
+    const importArguments = env.KIBI_PACKED_IMPORT
+      ? ["--import", env.KIBI_PACKED_IMPORT]
+      : [];
+    child = spawnProcess(
+      nodeExecutable,
+      [...importArguments, ...childArguments],
+      {
+        cwd: process.cwd(),
+        env: {
+          ...env,
+          KIBI_E2E_PREFIX: packedEnvironment.prefix,
+          KIBI_TEST_TARBALLS: packedEnvironment.tarballsRoot,
+          KIBI_ENGINE_IDLE_TIMEOUT_MS: "30000",
+        },
+        stdio: proofMode ? ["ignore", "pipe", "inherit"] : "inherit",
       },
-      stdio: proofMode ? ["ignore", "pipe", "inherit"] : "inherit",
-    });
+    );
     let proofOutput = "";
     if (proofMode && child.stdout?.on) {
       child.stdout.on("data", (chunk) => {

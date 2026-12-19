@@ -61432,3 +61432,32 @@ symbols:
         target: TEST-changeset-claims-ledger
       - type: implements
         target: REQ-changeset-claims-run-linked-tests
+  - id: SYM-route-trace-node-test-test
+    title: test
+    status: active
+    sourceFile: scripts/route-trace-node-test.mjs
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-19T13:07:25.215Z
+  - id: SYM-route-trace-node-test-it
+    title: it
+    status: active
+    sourceFile: scripts/route-trace-node-test.mjs
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-19T13:07:30.392Z
+  - id: SYM-route-trace-node-hooks-resolve
+    title: resolve
+    sourceFile: scripts/route-trace-node-hooks.mjs
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-19T13:07:40.296Z
+    relationships:
+      - type: covered_by
+        target: TEST-changeset-claims-ledger
+      - type: implements
+        target: REQ-changeset-claims-run-linked-tests

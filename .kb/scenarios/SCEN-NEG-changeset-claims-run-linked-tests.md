@@ -10,4 +10,4 @@ tags:
 id: SCEN-NEG-changeset-claims-run-linked-tests
 type: scenario
 ---
-Given a link to a test that fails when run alone, matches no test, or passes without entering the CLI, an MCP tool or a host hook (a comment, a local fake, an unrelated process, dead code), when the claims check runs, it exits 1 and says whether the test failed, ran no test or reached no public route.
+Given a link to a test that fails when run alone, matches no test or several, or passes without its own body entering the CLI, an MCP tool or a host hook (a comment, a local fake, an unrelated process, dead code, a setup hook), when the claims check runs, it exits 1 and says whether the test failed, matched the wrong number of tests, or reached no public route. Every link of a claim is judged, so one failing link fails the claim.

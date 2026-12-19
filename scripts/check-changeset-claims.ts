@@ -125,6 +125,11 @@ export function parseNodeCounts(output: string): {
   return { pass: count("pass"), fail: count("fail") + count("cancelled") };
 }
 
+/** Marks the running test in the trace directory (see route-trace-node-preload.mjs). */
+const NODE_PRELOAD = fileURLToPath(
+  new URL("./route-trace-node-preload.mjs", import.meta.url),
+);
+
 /** Marks the running test in the trace directory (see route-trace-preload.ts). */
 const PRELOAD = fileURLToPath(
   new URL("./route-trace-preload.ts", import.meta.url),
@@ -133,19 +138,17 @@ const PRELOAD = fileURLToPath(
 /**
  * Runs one linked test alone with `KIBI_ROUTE_TRACE` pointing at a fresh
  * directory, and reads the routes the CLI, MCP server and hooks it started
- * wrote there. A packed end-to-end test cannot be filtered by title: its file
- * runs once (through the proof runner) and every link into it shares the run.
+ * wrote there. A bun test is selected with `-t`; a packed end-to-end test runs
+ * on Node through the proof runner with `--test-name-pattern`. Both patterns
+ * are anchored to the test's own title, and a preload names the running test.
  */
 export function testRouteRunner(
   cwd: string,
   timeoutMs = 600_000,
   spawn: typeof spawnSync = spawnSync,
 ): RouteRunner {
-  const packedRuns = new Map<string, RouteRun>();
   return (link) => {
     const packed = link.path.startsWith(PACKED_E2E);
-    const cached = packed ? packedRuns.get(link.path) : undefined;
-    if (cached) return cached;
     const trace = mkdtempSync(join(tmpdir(), "kibi-route-trace-"));
     try {
       // The full name is "<describe> <test>": match the test's own title at
@@ -162,7 +165,15 @@ export function testRouteRunner(
         encoding: "utf8",
         timeout: timeoutMs,
         maxBuffer: 64 << 20,
-        env: routeRunnerEnv(process.env, trace),
+        env: {
+          ...routeRunnerEnv(process.env, trace),
+          ...(packed
+            ? {
+                KIBI_PACKED_TEST_NAME_PATTERN: pattern,
+                KIBI_PACKED_IMPORT: NODE_PRELOAD,
+              }
+            : {}),
+        },
       });
       const output = `${run.stdout ?? ""}\n${run.stderr ?? ""}`;
       const counts = packed ? parseNodeCounts(output) : parseBunCounts(output);
@@ -172,12 +183,11 @@ export function testRouteRunner(
         // Only entries made while the linked test itself ran count: the
         // preload names the running test, so setup and other tests do not.
         routes: readRouteTrace(trace).filter(
-          (entry) => packed || entry.test === link.name,
+          (entry) => entry.test === link.name,
         ),
-        matched: packed ? undefined : counts.pass + counts.fail,
+        matched: counts.pass + counts.fail,
         output: output.trim().split("\n").slice(-15).join("\n"),
       };
-      if (packed) packedRuns.set(link.path, result);
       return result;
     } finally {
       rmSync(trace, { recursive: true, force: true });

@@ -1,5 +1,12 @@
 import { expect, test } from "bun:test";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { spawnSync } from "node:child_process";
+import {
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { readRouteTrace } from "../../packages/agent-core/src/route-trace.ts";
@@ -150,5 +157,51 @@ test("route entries read back carry the test that was running", () => {
     ]);
   } finally {
     rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("the Node preload names the running test: a route in a hook or a sibling is not counted for the linked one", () => {
+  const dir = mkdtempSync(join(tmpdir(), "claims-node-fixture-"));
+  const trace = mkdtempSync(join(tmpdir(), "claims-node-trace-"));
+  try {
+    writeFileSync(
+      join(dir, "sample.test.mjs"),
+      `import { beforeEach, describe, test, it } from "node:test";
+import { appendFileSync, existsSync, readFileSync } from "node:fs";
+const mark = (label) => appendFileSync(process.env.SEEN, label + ":" + (existsSync(process.env.KIBI_ROUTE_TRACE + "/current-test") ? readFileSync(process.env.KIBI_ROUTE_TRACE + "/current-test", "utf8") : "-") + "\\n");
+beforeEach(() => mark("hook"));
+test("linked", () => mark("body"));
+describe("suite", () => { it("nested", async () => { await 1; mark("nested"); }); });
+`,
+    );
+    const seen = join(dir, "seen.txt");
+    const run = (pattern: string) =>
+      spawnSync(
+        "node",
+        [
+          "--import",
+          join(ROOT, "scripts/route-trace-node-preload.mjs"),
+          "--test",
+          `--test-name-pattern=${pattern}`,
+          join(dir, "sample.test.mjs"),
+        ],
+        {
+          encoding: "utf8",
+          env: { ...process.env, KIBI_ROUTE_TRACE: trace, SEEN: seen },
+        },
+      );
+    const first = run("(?:^| )linked$");
+    expect(first.stdout + first.stderr).toContain("pass 1");
+    expect(first.status).toBe(0);
+    expect(run("(?:^| )nested$").status).toBe(0);
+    expect(readFileSync(seen, "utf8").trim().split("\n")).toEqual([
+      "hook:-",
+      "body:linked",
+      "hook:-",
+      "nested:nested",
+    ]);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+    rmSync(trace, { recursive: true, force: true });
   }
 });

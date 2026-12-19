@@ -735,19 +735,33 @@ describe("linkProblems", () => {
     ).toContain("OPERATION_REGISTRY");
   });
 
-  test("one passing link among several is enough; none passing reports each", () => {
+  test("every link is judged on its own: one failing link fails the claim", () => {
     const good = link("a missing policy is refused with IMPACT_POLICY_MISSING");
     expect(
-      run(
-        claim({
-          codes: ["IMPACT_POLICY_MISSING"],
-          links: [link("nope"), good],
-        }),
-      ),
+      run(claim({ codes: ["IMPACT_POLICY_MISSING"], links: [good] })),
     ).toEqual([]);
+    const mixed = run(
+      claim({
+        codes: ["IMPACT_POLICY_MISSING"],
+        links: [link("nope"), good],
+      }),
+    );
+    expect(mixed).toHaveLength(1);
+    expect(mixed[0]).toContain("nope");
     expect(run(claim({ links: [link("nope"), link("nope2")] }))).toHaveLength(
       2,
     );
+  });
+
+  test("a title declared by several tests in the file is refused", () => {
+    const twice = repo({
+      "t/dup.test.ts": `import { test, expect } from "bun:test";\ntest("shared title", () => { expect(1).toBe(1); });\ntest("shared title", () => { expect(2).toBe(2); });\n`,
+    });
+    const problems = linkProblems(
+      [claim({ links: [{ path: "t/dup.test.ts", name: "shared title" }] })],
+      twice,
+    );
+    expect(problems[0]).toContain("declares 2 tests with that title");
   });
 });
 

@@ -580,3 +580,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-bd61f9c1273b
+  - type: assumes
+    from: SCEN-NEG-changeset-claims-run-linked-tests
+    to: FACT-NEG-kibi-release-notes-linked-test-fails-alone
+    created_at: 2026-12-19T12:58:06.844Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-c990f818a022
+  - type: assumes
+    from: SCEN-NEG-changeset-claims-run-linked-tests
+    to: FACT-NEG-kibi-release-notes-linked-test-body-enters-no-route
+    created_at: 2026-12-19T12:58:06.894Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-4fabd7f51b9c

@@ -310,32 +310,46 @@ describe("running the links", () => {
     expect(new RegExp(pattern).test("a kb_x (a)")).toBe(true);
   });
 
-  test("a packed end-to-end file runs once on Node and its links share the run", () => {
-    let spawned = 0;
+  test("a packed end-to-end link runs on Node alone, by its anchored title, and counts only its own routes", () => {
+    const seen: Array<{ args: string[]; env: NodeJS.ProcessEnv }> = [];
     const fake = ((
       command: string,
       args: string[],
       options: { env: NodeJS.ProcessEnv },
     ) => {
-      spawned++;
+      seen.push({ args, env: options.env });
       expect(command).toBe("node");
-      expect(args).toEqual([
-        "scripts/run-proof-packed-e2e.mjs",
-        "documentation/tests/e2e/packed/x.test.ts",
-      ]);
+      const trace = options.env.KIBI_ROUTE_TRACE as string;
+      // A route entered outside any test, then one inside the linked test.
+      recordRoute("hook", "setup", options.env, 8);
+      writeFileSync(join(trace, "current-test"), "a (x)");
       recordRoute("hook", "claude", options.env, 9);
-      return { status: 0, stdout: "# pass 4\n# fail 0\n", stderr: "" };
+      rmSync(join(trace, "current-test"));
+      return { status: 0, stdout: "# pass 1\n# fail 0\n", stderr: "" };
     }) as never;
     const runner = testRouteRunner(root, 1000, fake);
     const link = {
       path: "documentation/tests/e2e/packed/x.test.ts",
-      name: "a",
+      name: "a (x)",
     };
     const first = runner(link);
     const second = runner({ ...link, name: "b" });
-    expect(spawned).toBe(1);
-    expect(second).toBe(first);
-    expect(first.routes).toEqual([{ route: "hook", name: "claude", pid: 9 }]);
+    expect(seen).toHaveLength(2);
+    expect(seen[0]?.args).toEqual([
+      "scripts/run-proof-packed-e2e.mjs",
+      "documentation/tests/e2e/packed/x.test.ts",
+    ]);
+    expect(seen[0]?.env.KIBI_PACKED_TEST_NAME_PATTERN).toBe(
+      "(?:^| )a \\(x\\)$",
+    );
+    expect(seen[0]?.env.KIBI_PACKED_IMPORT).toMatch(
+      /scripts\/route-trace-node-preload\.mjs$/,
+    );
+    expect(first).toMatchObject({ ran: true, passed: true, matched: 1 });
+    expect(first.routes).toEqual([
+      { route: "hook", name: "claude", pid: 9, test: "a (x)" },
+    ]);
+    expect(second.routes).toEqual([]);
   });
 });
 

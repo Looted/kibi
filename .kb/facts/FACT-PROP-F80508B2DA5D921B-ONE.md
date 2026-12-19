@@ -1,5 +1,5 @@
 ---
-title: tests_a_linked_claim_must_match = 1
+title: tests_a_changeset_link_must_match = 1
 status: active
 text_ref: REQ-changeset-claims-run-linked-tests
 fact_kind: property_value

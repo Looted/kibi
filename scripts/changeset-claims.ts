@@ -420,6 +420,8 @@ type FoundTest = {
   title: string;
   /** The test, or a block that encloses it, is skipped or only a todo. */
   skipped: boolean;
+  /** How many `test(...)`/`it(...)` declarations in the file carry the title. */
+  declarations: number;
 };
 
 /** `test.skip(`, `it.todo(`, `describe.skip(`, `xit(`, `xdescribe(`. */
@@ -447,8 +449,10 @@ export function findTest(source: string, name: string): FoundTest | undefined {
   // `test("t"`, `test.skip("t"`, and `test.if(cond)("t"` with a condition.
   const call =
     /^([ \t]*)(?:test|it)(?:\.\w+)*(?:\((?!\s*["'`])[^()\n]*(?:\([^()\n]*\)[^()\n]*)*\))?\(\s*(["'`])((?:\\.|(?!\2)[^\\\n])*)\2/gm;
-  for (const match of source.matchAll(call)) {
-    if (!titleMatches(match[3], name)) continue;
+  const matches = [...source.matchAll(call)].filter((match) =>
+    titleMatches(match[3], name),
+  );
+  for (const match of matches.slice(0, 1)) {
     const indent = match[1].length;
     const start = source.slice(0, match.index).split("\n").length - 1;
     const body = [lines[start]];
@@ -480,6 +484,7 @@ export function findTest(source: string, name: string): FoundTest | undefined {
       ),
       body: text,
       context: `${headers.join("\n")}\n${text}`,
+      declarations: matches.length,
     };
   }
   return undefined;
@@ -536,9 +541,9 @@ export function linkProblems(
       if (!runs.has(key)) runs.set(key, runVerdict(link, options.run));
       return runs.get(key);
     });
-    // One passing link is enough; report the first failure when none passes.
-    if (verdicts.every((verdict) => verdict !== undefined)) {
-      for (const verdict of verdicts) say(verdict as string);
+    // Every link is judged on its own: one failing link fails the claim.
+    for (const verdict of verdicts) {
+      if (verdict !== undefined) say(verdict);
     }
   }
   return problems;
@@ -584,6 +589,9 @@ function checkLink(
   const found = findTest(source, link.name);
   if (!found) {
     return `links '${label}', but ${link.path} has no test titled '${link.name}'`;
+  }
+  if (found.declarations > 1) {
+    return `links '${label}', but ${link.path} declares ${found.declarations} tests with that title; a linked test needs a title no other test in the file shares`;
   }
   if (found.skipped) {
     return `links '${label}', which is skipped or a todo (test.skip, it.todo, describe.skip, ...); a test that never runs proves nothing`;
