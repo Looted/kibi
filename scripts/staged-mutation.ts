@@ -21,8 +21,14 @@
  * one side were checked when that side committed them. See
  * docs/mutation-testing.md.
  *
- * Environment: KIBI_STAGED_MUTATION=0 skips the check;
- * KIBI_STAGED_MUTATION_TIMEOUT sets the time cap in seconds (default 900).
+ * `--base <ref>` runs the same check over a branch instead of the index (the
+ * CI backstop in .github/workflows/ci.yml): the lines `HEAD` changes relative
+ * to its merge base with `<ref>`, so a commit that skipped the hook, or was
+ * made before it existed, is checked when its pull request is.
+ *
+ * Environment: KIBI_STAGED_MUTATION=0 skips the commit-time check (not the
+ * `--base` check); KIBI_STAGED_MUTATION_TIMEOUT sets the time cap in seconds
+ * (default 900); KIBI_STAGED_MUTATION_CONCURRENCY sets Stryker's worker count.
  */
 
 import { spawn, spawnSync } from "node:child_process";
@@ -398,6 +404,8 @@ export interface CommitChange {
   rangesOf: (file: string) => LineRange[];
   /** Whether the commit is a merge. */
   merge: boolean;
+  /** The merge base a branch check compared with (set by `rangeChange`). */
+  mergeBase?: string;
 }
 
 /**
@@ -486,6 +494,52 @@ export function commitChange(
   };
 }
 
+/**
+ * What a branch changes against its merge base with `base`: the files `HEAD`
+ * adds or modifies since the merge base and the lines it changes there. The
+ * merge base, not the tip of `base`, keeps what `base` gained since the
+ * branch left it out of the comparison; a merge of `base` into the branch
+ * brings in nothing the merge base lacks. The working tree is the checkout of
+ * `HEAD`, which is what Stryker reads.
+ */
+export function rangeChange(
+  git: (args: string[]) => string,
+  base: string,
+): CommitChange & { mergeBase: string } {
+  const mergeBase = git(["merge-base", base, "HEAD"]).trim();
+  if (mergeBase === "") {
+    throw new Error(`git merge-base ${base} HEAD printed nothing`);
+  }
+  const files = git([
+    "diff",
+    "--name-only",
+    "-z",
+    "--diff-filter=ACMR",
+    mergeBase,
+    "HEAD",
+  ])
+    .split("\0")
+    .filter(Boolean);
+  return {
+    files,
+    merge: false,
+    mergeBase,
+    rangesOf: (file) =>
+      parseDiffHunks(
+        git([
+          "diff",
+          "-U0",
+          "--no-color",
+          "--no-ext-diff",
+          mergeBase,
+          "HEAD",
+          "--",
+          file,
+        ]),
+      ),
+  };
+}
+
 /** A staged path and, for a rename, its path in the commit compared. */
 export interface NameStatus {
   path: string;
@@ -523,24 +577,54 @@ export function parseNameStatus(text: string): NameStatus[] {
   return entries;
 }
 
-/** The check: 0 when it passes or is skipped, 1 when it blocks the commit. */
-export async function stagedMutation(deps: Deps): Promise<number> {
+export interface CheckOptions {
+  /** Check `HEAD` against its merge base with this ref, not the index. */
+  base?: string;
+}
+
+/**
+ * The check: 0 when it passes or is skipped, 1 when it blocks the commit (or,
+ * with `base`, fails the branch). The branch check ignores KIBI_STAGED_MUTATION=0:
+ * it is the backstop for commits that skipped the hook.
+ */
+export async function stagedMutation(
+  deps: Deps,
+  options: CheckOptions = {},
+): Promise<number> {
   const { env, log } = deps;
-  if (env.KIBI_STAGED_MUTATION === "0") {
+  if (options.base === undefined && env.KIBI_STAGED_MUTATION === "0") {
     log("staged mutation check skipped (KIBI_STAGED_MUTATION=0)");
     return 0;
   }
-  const change = commitChange(deps.git, deps.mergeHeads());
+  const change =
+    options.base === undefined
+      ? commitChange(deps.git, deps.mergeHeads())
+      : rangeChange(deps.git, options.base);
+  if (change.mergeBase !== undefined) {
+    log(
+      `staged mutation: checking the lines changed since ${change.mergeBase.slice(0, 12)}, the merge base with ${options.base} (${change.files.length} file(s))`,
+    );
+  }
   if (change.merge) {
     log(
       `staged mutation: merge commit, checking only what differs from every parent (${change.files.length} file(s))`,
     );
   }
-  if (change.files.length === 0) return 0;
+  if (change.files.length === 0) {
+    if (options.base !== undefined) {
+      log("staged mutation: no changed file to mutate");
+    }
+    return 0;
+  }
   const lanes = await deps.loadLanes();
   const scope = resolveScope(change.files, lanes, change.rangesOf);
   for (const note of scope.notes) log(`staged mutation: ${note}`);
-  if (scope.lanes.length === 0) return 0;
+  if (scope.lanes.length === 0) {
+    if (options.base !== undefined) {
+      log("staged mutation: no changed line in a module a lane gates");
+    }
+    return 0;
+  }
 
   const started = deps.now();
   const deadline = started + timeoutSeconds(env) * 1000;
@@ -719,12 +803,23 @@ export function realDeps(root: string): Deps {
   };
 }
 
+/** The options of the command line: `--base <ref>`, or none. */
+export function parseArgs(argv: string[]): CheckOptions {
+  if (argv.length === 0) return {};
+  const [flag, ref, ...rest] = argv;
+  if (flag !== "--base" || ref === undefined || ref === "" || rest.length > 0) {
+    throw new Error("usage: staged-mutation.ts [--base <ref>]");
+  }
+  return { base: ref };
+}
+
 export async function main(
   root = resolve(fileURLToPath(new URL("..", import.meta.url))),
   deps: Deps = realDeps(root),
+  argv: string[] = [],
 ): Promise<number> {
   try {
-    return await stagedMutation(deps);
+    return await stagedMutation(deps, parseArgs(argv));
   } catch (error) {
     // Fail closed: a check that cannot run must not wave the commit through.
     deps.log(`staged mutation check failed to run: ${String(error)}`);
@@ -732,4 +827,10 @@ export async function main(
   }
 }
 
-if (import.meta.main) process.exitCode = await main();
+if (import.meta.main) {
+  process.exitCode = await main(
+    resolve(fileURLToPath(new URL("..", import.meta.url))),
+    undefined,
+    process.argv.slice(2),
+  );
+}
