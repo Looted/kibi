@@ -899,7 +899,11 @@ symbols:
     status: active
     relationships:
       - type: covered_by
+        target: TEST-engine-unresponsive-reported
+      - type: covered_by
         target: TEST-prolog-daemon-runtime-identity
+      - type: implements
+        target: REQ-kibi-command-talks-engine-end-engine
       - type: implements
         target: REQ-prolog-daemon-runtime-identity
   - id: SYM-cli-engine-daemon-identity-type
@@ -57984,10 +57988,12 @@ symbols:
     granularity_reason: test-suite
     origin:
       kind: agent
-      recorded_at: 2026-12-17T00:04:25.973Z
+      recorded_at: 2026-12-18T14:01:16.732Z
     relationships:
       - type: executable_for
         target: TEST-engine-stop-bounded
+      - type: executable_for
+        target: TEST-engine-unresponsive-reported
   - id: SYM-test-engine-stop-orphan-prolog
     title: Engine command suite
     status: active
@@ -59595,6 +59601,67 @@ symbols:
         target: TEST-kibi-read-back-typed-string-literal
       - type: implements
         target: REQ-kibi-read-back-typed-string-literal
+  - id: SYM-firm-edit-code-merge-value-type-pairs
+    title: mergeValueTypePairs
+    sourceFile: packages/cli/src/public/impact/firm-edit-code.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T14:02:24.457Z
+    relationships:
+      - type: covered_by
+        target: TEST-firm-edit-value-type-pair
+      - type: implements
+        target: REQ-firm-edit-gate-kb-review-firm
+  - id: SYM-test-engine-peer-state-consumer
+    title: Engine peer state consumer suite
+    status: active
+    sourceFile: packages/cli/tests/consumer/engine-peer-state.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T14:01:13.732Z
+    relationships:
+      - type: executable_for
+        target: TEST-engine-unresponsive-reported
+  - id: SYM-test-firm-edit-kind-matrix
+    title: Firm-edit edit kind matrix suite
+    status: active
+    sourceFile: packages/cli/tests/consumer/firm-edit-kind-matrix.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T14:02:10.453Z
+    relationships:
+      - type: executable_for
+        target: TEST-firm-edit-value-type-pair
+  - id: SYM-test-firm-edit-comment-only-unit
+    title: Firm-edit comment-only and pair unit suite
+    status: active
+    sourceFile: packages/cli/tests/public/impact/firm-edit-comment-only.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T14:02:13.561Z
+    relationships:
+      - type: executable_for
+        target: TEST-firm-edit-value-type-pair
+  - id: SYM-test-firm-edit-review-mutation
+    title: Firm-edit review suite
+    status: active
+    sourceFile: packages/cli/tests/public-mutation/operations/firm-edit-review.mutation.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T14:02:16.620Z
+    relationships:
+      - type: executable_for
+        target: TEST-firm-edit-value-type-pair
   - id: SYM-test-changeset-claims-ledger
     title: Changeset claims ledger test suite
     status: active
@@ -62071,6 +62138,19 @@ symbols:
         target: TEST-awkward-dimensions-consumer
       - type: executable_for
         target: TEST-workspace-path-spellings
+  - id: SYM-symbol-extract-is-value-and-type-pair
+    title: isValueAndTypePair
+    sourceFile: packages/cli/src/traceability/symbol-extract.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T20:39:20.151Z
+    relationships:
+      - type: covered_by
+        target: TEST-firm-edit-value-type-pair
+      - type: implements
+        target: REQ-firm-edit-gate-kb-review-firm
   - id: SYM-install-layouts-yarn-cache-folder
     title: yarnCacheFolder
     sourceFile: scripts/install-layouts.ts

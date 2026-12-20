@@ -25,11 +25,18 @@ import {
   setMergeDriver,
 } from "../../src/utils/merge-driver-setup.js";
 
-/** A directory whose `name` script answers every call with `status`. */
-function runnerDir(name: string, status: number): string {
+/**
+ * A directory whose `name` script answers every call with `status`, printing
+ * `output` (Kibi's version line by default).
+ */
+function runnerDir(
+  name: string,
+  status: number,
+  output = "Kibi 2026.1.1 (@getkibi/cli 1.0.0)",
+): string {
   const dir = mkdtempSync(join(tmpdir(), "kibi-fake-runner-"));
   const script = join(dir, name);
-  writeFileSync(script, `#!/bin/sh\nexit ${status}\n`);
+  writeFileSync(script, `#!/bin/sh\necho '${output}'\nexit ${status}\n`);
   chmodSync(script, 0o755);
   return dir;
 }
@@ -322,7 +329,10 @@ describe("setMergeDriver", () => {
     const root = repo(ROUTED);
     const bin = join(root, "packages", "app", "node_modules", ".bin");
     mkdirSync(bin, { recursive: true });
-    writeFileSync(join(bin, "kibi"), "#!/bin/sh\nexit 0\n");
+    writeFileSync(
+      join(bin, "kibi"),
+      "#!/bin/sh\necho 'Kibi 2026.1.1 (@getkibi/cli 1.0.0)'\n",
+    );
     chmodSync(join(bin, "kibi"), 0o755);
     writeFileSync(join(root, "packages", "app", "package.json"), "{}\n");
     git(root, ["add", "packages/app/package.json"]);
@@ -335,6 +345,38 @@ describe("setMergeDriver", () => {
       command: '"packages/app/node_modules/.bin/kibi" merge-driver %O %A %B',
     });
     expect(manifestMergeDriverGaps(root)).toBeNull();
+  });
+
+  test("a runner that exits 0 without Kibi's version line is not used", () => {
+    // `yarn exec kibi --version` prints Yarn's own version when no kibi is
+    // installed, and exits 0.
+    const impostor = runnerDir("pnpm", 0, "1.22.22");
+    roots.push(impostor);
+    process.env.PATH = [impostor, process.env.PATH].join(delimiter);
+    const root = repo(ROUTED);
+    writeFileSync(join(root, "pnpm-lock.yaml"), "");
+    expect(resolveKibiDriverCommand(root)).toBeNull();
+  });
+
+  test("only a line that begins with Kibi and a version counts", () => {
+    const probe = (output: string) => {
+      const dir = runnerDir("kibi", 0, output);
+      roots.push(dir);
+      const root = repo(ROUTED);
+      const bin = join(root, "packages", "app", "node_modules", ".bin");
+      mkdirSync(bin, { recursive: true });
+      writeFileSync(join(bin, "kibi"), readFileSync(join(dir, "kibi"), "utf8"));
+      chmodSync(join(bin, "kibi"), 0o755);
+      writeFileSync(join(root, "packages", "app", "package.json"), "{}\n");
+      git(root, ["add", "packages/app/package.json"]);
+      return resolveKibiDriverCommand(root) !== null;
+    };
+    expect(probe("Kibi 2026.1.1 (@getkibi/cli 1.0.0)")).toBe(true);
+    // The version line need not be the first line.
+    expect(probe("warning: update available\nKibi 2026.1.1")).toBe(true);
+    expect(probe("not Kibi 2026.1.1")).toBe(false);
+    expect(probe("Kibi, a tool")).toBe(false);
+    expect(probe("")).toBe(false);
   });
 
   test("a member folder's kibi that does not run is not used", () => {
@@ -370,7 +412,11 @@ describe("setMergeDriver", () => {
   function member(root: string, folder: string, body: string): void {
     const bin = join(root, folder, "node_modules", ".bin");
     mkdirSync(bin, { recursive: true });
-    writeFileSync(join(bin, "kibi"), `#!/bin/sh\n${body}\n`);
+    // A kibi that runs answers --version with its own version line first.
+    writeFileSync(
+      join(bin, "kibi"),
+      `#!/bin/sh\necho 'Kibi 2026.1.1 (@getkibi/cli 1.0.0)'\n${body}\n`,
+    );
     chmodSync(join(bin, "kibi"), 0o755);
     writeFileSync(join(root, folder, "package.json"), "{}\n");
     git(root, ["add", `${folder}/package.json`]);
@@ -428,7 +474,10 @@ describe("setMergeDriver", () => {
     const root = repo(ROUTED);
     const bin = join(root, "packages", "app", "node_modules", ".bin");
     mkdirSync(bin, { recursive: true });
-    writeFileSync(join(bin, "kibi"), "#!/bin/sh\nexit 0\n");
+    writeFileSync(
+      join(bin, "kibi"),
+      "#!/bin/sh\necho 'Kibi 2026.1.1 (@getkibi/cli 1.0.0)'\nexit 0\n",
+    );
     chmodSync(join(bin, "kibi"), 0o755);
     // A Git that lists paths the Windows way.
     const fake = mkdtempSync(join(tmpdir(), "kibi-fake-git-"));
@@ -459,7 +508,7 @@ describe("setMergeDriver", () => {
       roots.push(strict);
       writeFileSync(
         join(strict, "pnpm"),
-        '#!/bin/sh\n[ "$*" = "exec kibi --version" ] && exit 0\nexit 1\n',
+        '#!/bin/sh\n[ "$*" = "exec kibi --version" ] && echo "Kibi 2026.1.1" && exit 0\nexit 1\n',
       );
       chmodSync(join(strict, "pnpm"), 0o755);
       process.env.PATH = [strict, process.env.PATH].join(delimiter);

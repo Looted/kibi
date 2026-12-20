@@ -713,6 +713,13 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-9e07b6528b48
+  - type: executable_for
+    from: SYM-test-engine-stop-unresponsive
+    to: TEST-engine-unresponsive-reported
+    created_at: 2026-12-18T14:01:17.805Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-0c6dc373a8ce
   - type: implements
     from: SYM-kb-schema-newer-opencode-guard-hooks
     to: REQ-kibi-hooks-newer-kb-schema-notice

@@ -795,6 +795,9 @@ const ENGINE_DRAIN_TOUCH_INTERVAL_MS = 250;
 const ENGINE_DRAIN_TOUCH_FRESH_MS = 1_500;
 const ENGINE_START_LOCK_TOUCH_INTERVAL_MS = 1_000;
 const ENGINE_STOP_WAIT_MS = 5_000;
+
+/** A request the daemon did not answer within the usual wait. */
+class EngineAnswerTimeout extends Error {}
 /** The longest a daemon that is still saving is waited for. */
 const ENGINE_DRAIN_MAX_WAIT_MS = 60_000;
 
@@ -1784,11 +1787,31 @@ export class EngineClient {
 
   /** The live daemon's handshake: its SWI-Prolog and package versions. */
   private async daemonHandshake(): Promise<EngineDaemonIdentity> {
-    const reply = await this.request<
-      { prologIdentity?: unknown; packageVersions?: unknown } | undefined
-    >({
-      method: "handshake",
-    });
+    // The handshake is the liveness check every connection starts with: the
+    // daemon answers it ahead of any query, so no answer within the usual wait
+    // means the process is frozen, not busy. Queries themselves are never
+    // given a deadline.
+    let reply:
+      | { prologIdentity?: unknown; packageVersions?: unknown }
+      | undefined;
+    try {
+      reply = await this.requestWithinWait<typeof reply>(
+        { method: "handshake" },
+        "handshake",
+      );
+    } catch (error) {
+      if (!(error instanceof EngineAnswerTimeout)) throw error;
+      // Dropping the connection also rejects the abandoned handshake: left
+      // pending, it would hold the client queue and wedge every later request
+      // on this client, long after the caller was told the engine is frozen.
+      this.dropSocket();
+      const pid = readPidFile(enginePidPath(this.workspaceRoot, this.branch));
+      throw new OperationError(
+        "ENGINE_UNRESPONSIVE",
+        `Kibi engine is not responding: it accepted the connection but ${error.message.replace("the engine ", "")}.${pid > 1 ? ` It is running as pid ${pid}.` : ""} It may be frozen: run 'kibi engine stop' (or end that process), then retry.`,
+        false,
+      );
+    }
     return {
       prologIdentity:
         typeof reply?.prologIdentity === "string" ? reply.prologIdentity : null,
@@ -1875,31 +1898,41 @@ export class EngineClient {
   }
 
   /**
-   * The stop request, given up on after the usual stop wait. A daemon that is
-   * alive but not answering (stopped, or wedged) never replies, and the pid
-   * file loop that names the process to end is reached only afterwards.
+   * A request given up on after the usual stop wait, for the requests a
+   * daemon that is alive but not answering (stopped, or wedged) would never
+   * reply to. The abandoned request is dropped with its socket by the caller.
    */
-  private async stopRequestWithinWait(): Promise<void> {
+  private async requestWithinWait<T>(
+    request: Omit<EngineRequest, "id">,
+    what: string,
+  ): Promise<T> {
     let timer: ReturnType<typeof setTimeout> | undefined;
-    // The race below keeps handling the request, so one abandoned at the limit
-    // may still fail once its socket is destroyed without going unhandled.
-    const answer = this.request({ method: "stop" });
+    const answer = this.request<T>(request);
+    // The abandoned request may still fail once its socket is destroyed.
+    // rationale: the race below also handles the answer's rejection, so
+    // dropping this handler changes nothing observable.
+    // Stryker disable next-line all
+    answer.catch(() => undefined);
     const limit = new Promise<never>((_, reject) => {
       timer = setTimeout(
         () =>
           reject(
-            new Error(
-              `the engine did not answer the stop request within ${ENGINE_STOP_WAIT_MS / 1000} seconds`,
+            new EngineAnswerTimeout(
+              `the engine did not answer the ${what} within ${ENGINE_STOP_WAIT_MS / 1000} seconds`,
             ),
           ),
         ENGINE_STOP_WAIT_MS,
       );
     });
     try {
-      await Promise.race([answer, limit]);
+      return await Promise.race([answer, limit]);
     } finally {
       clearTimeout(timer);
     }
+  }
+
+  private async stopRequestWithinWait(): Promise<void> {
+    await this.requestWithinWait({ method: "stop" }, "stop request");
   }
 
   private async shutdownConnectedDaemon(): Promise<void> {
@@ -1923,6 +1956,18 @@ export class EngineClient {
       this.dropSocket();
     }
     const pidPath = enginePidPath(this.workspaceRoot, this.branch);
+    // A peer that took the connection, never answered the stop and left no
+    // pid file names no process to wait for or end: its stop is not confirmed,
+    // and the socket is left as it is.
+    if (
+      requestError instanceof EngineAnswerTimeout &&
+      !(readPidFile(pidPath) > 1)
+    )
+      throw new OperationError(
+        "ENGINE_STOP_TIMEOUT",
+        `Could not confirm that the Kibi engine stopped: whatever listens on ${socketPath} did not answer the stop request within ${ENGINE_STOP_WAIT_MS / 1000} seconds, and it left no pid file to name its process. End the process that owns that socket, then retry.`,
+        true,
+      );
     const startedAt = Date.now();
     const deadline = startedAt + ENGINE_STOP_WAIT_MS;
     const lastDeadline = startedAt + ENGINE_DRAIN_MAX_WAIT_MS;
