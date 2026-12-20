@@ -113,6 +113,10 @@ describe("mcp background jobs, exact shapes", () => {
       content: [],
       structuredContent: [1],
     }));
+    const empty = startJob("kb_check", async () => ({
+      content: [],
+      structuredContent: null,
+    }));
     await settle();
     expect(jobSnapshot(getJob(String(tool.jobId)) as never).result).toBe(
       data as never,
@@ -120,6 +124,9 @@ describe("mcp background jobs, exact shapes", () => {
     expect(
       jobSnapshot(getJob(String(odd.jobId)) as never).result,
     ).toStrictEqual({ content: [], structuredContent: [1] });
+    expect(
+      jobSnapshot(getJob(String(empty.jobId)) as never).result,
+    ).toStrictEqual({ content: [], structuredContent: null });
   });
 
   test("null and primitive results are wrapped; arrays stay as they are", async () => {

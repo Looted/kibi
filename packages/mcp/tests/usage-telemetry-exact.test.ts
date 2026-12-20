@@ -2,6 +2,7 @@ import { afterEach, describe, expect, spyOn, test } from "bun:test";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import * as checkoutHooks from "@getkibi/agent-core/checkout-hooks";
 import * as core from "@getkibi/agent-core/usage-telemetry";
 
 import * as diagnostics from "../src/diagnostics.js";
@@ -183,6 +184,31 @@ describe("recordMcpToolTelemetry, exact", () => {
       expect(event.durationMs).toBeGreaterThanOrEqual(1000);
       expect(event.durationMs).toBeLessThan(60_000);
     }
+  });
+});
+
+describe("recordMcpToolTelemetry, version control", () => {
+  test("the event names the workspace's version control only when telemetry is on", () => {
+    const record = captureRecords();
+    const enabled = spyOn(core, "telemetryEnabled");
+    spies.push(enabled);
+    spies.push(
+      spyOn(checkoutHooks, "workspaceTelemetryVcs").mockReturnValue({
+        kind: "git",
+      }),
+    );
+    const call = {
+      operation: "kb_query",
+      startedAt: new Date(),
+      status: "success",
+    } as const;
+    enabled.mockReturnValue(true);
+    recordMcpToolTelemetry(call);
+    enabled.mockReturnValue(false);
+    recordMcpToolTelemetry(call);
+    const [on, off] = record.mock.calls.map((args) => args[1]);
+    expect(on?.vcs).toStrictEqual({ kind: "git" });
+    expect(off).not.toHaveProperty("vcs");
   });
 });
 
