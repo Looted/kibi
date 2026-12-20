@@ -1,5 +1,6 @@
 import * as path from "node:path";
 import { checkoutSessionNote } from "@getkibi/agent-core/checkout-hooks";
+import { recordRoute } from "@getkibi/agent-core/route-trace";
 import { SESSION_BRIEF } from "@getkibi/agent-core/session-brief";
 import {
   type AutoUpdateInput,
@@ -1127,11 +1128,31 @@ const kibiOpencodePlugin: Plugin = async (
       });
     }, 2000);
   }
-  return guardHooksForNewerKbSchema(
-    hooks,
-    input.worktree,
-    input.client ? makeToastClient(input.client) : undefined,
+  return traceHooks(
+    guardHooksForNewerKbSchema(
+      hooks,
+      input.worktree,
+      input.client ? makeToastClient(input.client) : undefined,
+    ),
   );
 };
+
+/**
+ * Records every entry into the plugin's hooks in the route trace
+ * (`KIBI_ROUTE_TRACE`). It is private to the plugin entry: only a plugin
+ * made by the real entry point records, never a hook object a caller wraps.
+ */
+function traceHooks(hooks: Hooks): Hooks {
+  // Every hook the entry returns is a function (the route-trace test pins it).
+  const traced: Record<string, unknown> = {};
+  for (const [key, hook] of Object.entries(hooks)) {
+    const name = `opencode:${key}`;
+    traced[key] = (...args: unknown[]) => {
+      recordRoute("hook", name);
+      return (hook as (...rest: unknown[]) => unknown)(...args);
+    };
+  }
+  return traced as Hooks;
+}
 
 export default kibiOpencodePlugin;

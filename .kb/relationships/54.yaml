@@ -426,6 +426,20 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-bd44b6e909e1
+  - type: implements
+    from: SYM-cli-errors-publicRejectionCode
+    to: REQ-impact-review-policy-missing-code
+    created_at: 2026-12-18T15:57:37.788Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-c8bb7677d0e6
+  - type: covered_by
+    from: SYM-cli-errors-publicRejectionCode
+    to: TEST-impact-policy-missing-code
+    created_at: 2026-12-18T15:57:37.829Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-54d3628b5a23
   - type: assumes
     from: SCEN-NEG-every-operation-spec-effect-class
     to: FACT-NEG-every-operation-spec-effect-class

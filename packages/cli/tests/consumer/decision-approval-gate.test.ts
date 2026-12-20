@@ -183,6 +183,30 @@ describe("kibi check --staged: a decision only the person makes", () => {
     expect(staged(workspace).findings).toHaveLength(1);
   }, 120_000);
 
+  test("an approval without a name or the person's words is refused and writes nothing", () => {
+    const workspace = workspaceAtTest();
+    workspace.write(".kb/requirements/REQ-keys.md", requirement("asserted"));
+    workspace.git("add", "-A");
+    const move = {
+      kind: "evidence",
+      requirementId: "REQ-keys",
+      from: "tested",
+      to: "asserted",
+    };
+    const noName = approve(workspace, [
+      { ...move, approvedBy: "", ref: "asserted is enough for keys" },
+    ]);
+    expect(noName.status).not.toBe(0);
+    expect(noName.stderr).toContain("approvals[0].approvedBy is required");
+    const noWords = approve(workspace, [
+      { ...move, approvedBy: "Ann", ref: " " },
+    ]);
+    expect(noWords.status).not.toBe(0);
+    expect(noWords.stderr).toContain("approvals[0].ref is required");
+    workspace.git("add", "-A");
+    expect(staged(workspace).findings).toHaveLength(1);
+  }, 120_000);
+
   test("blocks a moved Kibi level, and an approval of another move does not clear it", () => {
     const workspace = workspaceAtTest();
     workspace.write(

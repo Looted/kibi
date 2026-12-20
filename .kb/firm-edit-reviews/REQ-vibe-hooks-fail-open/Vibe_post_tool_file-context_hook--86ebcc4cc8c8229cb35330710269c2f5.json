@@ -4,11 +4,11 @@
   "sourceFile": "packages/vibe/bin/hooks/kibi-file-context.mjs",
   "symbol": "Vibe post_tool file-context hook",
   "verdict": "keeps",
-  "note": "Same workspace resolution from the payload and the same fail-open catch; the newer-schema check now receives the bundled kbSchemaGate as an argument and still exits 0 when it refuses.",
+  "note": "The added route-trace call sits inside the existing try, writes nothing unless KIBI_ROUTE_TRACE is set, swallows its own errors and prints nothing, so workspace resolution and the exit-0-with-no-output rule are unchanged.",
   "statementHash": "sha256:c339c739b735734199e6c6d88e7b8f066986a385ca514e53252568579c38b9ee",
-  "codeHash": "sha256:f9de706bd316ad85528c9f4a94bb28bda4cef6acc48bbcbad5541f63ceddad14",
+  "codeHash": "sha256:e4cb9bb07be3f89778f3a7f12d28e1e568ec1352dbfe14ad7560075a75b567a3",
   "startLine": 1,
-  "endLine": 78,
-  "stripFrom": 78,
-  "recordedAt": "2026-12-18T17:37:51.659Z"
+  "endLine": 80,
+  "stripFrom": 80,
+  "recordedAt": "2026-12-19T16:04:31.669Z"
 }

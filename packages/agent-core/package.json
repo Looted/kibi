@@ -58,6 +58,10 @@
       "types": "./dist/knowledge-index.d.ts",
       "default": "./dist/knowledge-index.js"
     },
+    "./route-trace": {
+      "types": "./dist/route-trace.d.ts",
+      "default": "./dist/route-trace.js"
+    },
     "./path-policy": {
       "types": "./dist/path-policy.d.ts",
       "default": "./dist/path-policy.js"

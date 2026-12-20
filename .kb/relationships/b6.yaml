@@ -601,6 +601,13 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-a93063b39e7a
+  - type: executable_for
+    from: SYM-test-changeset-claims-ledger
+    to: TEST-changeset-claims-ledger
+    created_at: 2026-12-18T14:38:42.406Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-6747c6951f29
   - type: covered_by
     from: SYM-projection-cache-discard-projection-file
     to: TEST-staged-projection-cache

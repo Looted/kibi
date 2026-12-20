@@ -1,0 +1,21 @@
+{
+  "test_id": "TEST-impact-policy-missing-code",
+  "steps": [
+    [
+      "bun",
+      "test",
+      "--timeout",
+      "120000",
+      "./packages/cli/tests/parity/impact-policy-missing.test.ts",
+      "./packages/cli/tests/cli-errors.test.ts",
+      "./packages/cli/tests/consumer/reason-section-and-policy.test.ts"
+    ],
+    [
+      "bun",
+      "test",
+      "--timeout",
+      "120000",
+      "./packages/mcp/tests/server/tools-coverage.test.ts"
+    ]
+  ]
+}
