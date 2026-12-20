@@ -587,3 +587,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-b7dc86ec0fef
+  - type: implements
+    from: SYM-validateUpsertInput
+    to: REQ-write-takes-file-path-treat-src
+    created_at: 2026-12-20T00:18:05.734Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-771dc3ae0d21

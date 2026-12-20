@@ -769,3 +769,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-3df6cbdb181e
+  - type: implements
+    from: SYM-record-execute-execute-record
+    to: REQ-write-takes-file-path-treat-src
+    created_at: 2026-12-20T00:18:09.791Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-30262bfd4a47

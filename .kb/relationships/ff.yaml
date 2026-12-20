@@ -685,3 +685,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-79dabf95482d
+  - type: implements
+    from: SYM-requirement-statements-requirement-document-path
+    to: REQ-kb-review-firm-edit-find-requirement
+    created_at: 2026-12-20T00:17:24.059Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-af6734c47fe4

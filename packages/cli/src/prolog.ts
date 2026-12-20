@@ -40,6 +40,7 @@ import {
   decodeGoalFromEnvGoal,
   encodeGoalForEnv,
   utf8ChunkDecoder,
+  utf8LocaleEnv,
 } from "./prolog/utf8-transport.js";
 
 const importMetaDir = path.dirname(fileURLToPath(import.meta.url));
@@ -295,9 +296,12 @@ export class PrologProcess {
    */
   private launchTarget(): { bin: string; env: Record<string, string> } {
     const explicit = this.explicitSwiplPath;
-    if (explicit !== undefined) return { bin: explicit, env: {} };
+    if (explicit !== undefined) return { bin: explicit, env: utf8LocaleEnv() };
     const resolved = this.swiplResolver();
-    return { bin: resolved.bin, env: swiplChildEnv(resolved) };
+    return {
+      bin: resolved.bin,
+      env: { ...utf8LocaleEnv(), ...swiplChildEnv(resolved) },
+    };
   }
 
   async start(): Promise<void> {

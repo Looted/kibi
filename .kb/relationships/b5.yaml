@@ -580,3 +580,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-a108c94cf2fd
+  - type: verified_by
+    from: REQ-kibi-start-swi-prolog-engine-workspace
+    to: TEST-write-routes-awkward-points
+    created_at: 2026-12-20T00:19:21.595Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-dd7defa41bab

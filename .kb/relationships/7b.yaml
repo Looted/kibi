@@ -468,3 +468,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-f5514e817239
+  - type: verified_by
+    from: REQ-write-takes-file-path-treat-src
+    to: TEST-write-routes-awkward-points
+    created_at: 2026-12-20T00:19:30.042Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-3ba540a76050

@@ -29,6 +29,7 @@ import type {
 import { checkSpec } from "../../public/operations/specs/check.js";
 import { upsertSpec } from "../../public/operations/specs/upsert.js";
 import type { OperationResult } from "../../public/operations/types.js";
+import { normalizeRepoRelativePath } from "../../utils/repo-relative-path.js";
 import { prologCaptureReads } from "./capture.js";
 import {
   type FileDeclarations,
@@ -813,7 +814,17 @@ export async function executeRecord(
     };
   }
   const closing = await closeReplaced(input, context, deps);
-  const files = [...new Set(code.map((entry) => entry.file))];
+  // The check reads files as workspace-relative paths, whatever spelling the
+  // call recorded them in.
+  const files = [
+    ...new Set(
+      code.map(
+        (entry) =>
+          normalizeRepoRelativePath(context.workspaceRoot, entry.file) ??
+          entry.file,
+      ),
+    ),
+  ];
   // The write's own next steps and approvals are the result's, once.
   const { nextActions, approvalsNeeded, ...record } = written;
   const steps = {

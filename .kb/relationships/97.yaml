@@ -440,3 +440,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-6458c3581991
+  - type: verified_by
+    from: REQ-kb-review-firm-edit-find-requirement
+    to: TEST-write-routes-awkward-points
+    created_at: 2026-12-20T00:19:25.800Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-573043d8da5e

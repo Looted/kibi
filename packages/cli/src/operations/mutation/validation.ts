@@ -1,3 +1,4 @@
+import path from "node:path";
 import Ajv, { type ErrorObject, type ValidateFunction } from "ajv";
 import { KbRejection } from "../../cli-errors.js";
 import { proofReceiptHistoryErrors } from "../../public/proof-receipt.js";
@@ -335,6 +336,7 @@ export function validateUpsertInput(
   }
   deriveFactClaimKey(entity);
   validateSymbolSourceFile(entity);
+  validateProofFilePaths(entity);
   validateProofExemptionPairing(entity);
   validateRetiredReason(entity);
   validateSemanticInventorySubjects(entity);
@@ -395,14 +397,15 @@ export { isAllowedGranularityReason };
  * Also reject absolute paths and `..` escapes so coordinate refresh cannot be
  * used as a workspace-escape oracle against files outside the repository.
  */
-function validateSymbolSourceFile(
-  entity: Readonly<Record<string, unknown>>,
-): void {
+function validateSymbolSourceFile(entity: Record<string, unknown>): void {
   if (entity.type !== "symbol") return;
   // The schema types sourceFile as a string; a blank one passes both checks.
   const sourceFile = entity.sourceFile;
   if (typeof sourceFile !== "string") return;
-  const normalized = sourceFile.replaceAll("\\", "/").trim();
+  const slashed = sourceFile.replaceAll("\\", "/").trim();
+  // `./a.ts`, `a//b.ts` and `a\b.ts` name the file the plain path names, so
+  // the record holds the plain path and a `./.kb/x` is the knowledge base.
+  const normalized = slashed === "" ? slashed : path.posix.normalize(slashed);
   if (normalized === ".kb" || normalized.startsWith(".kb/")) {
     throw new KbRejection(
       "ENTITY_VALIDATION_FAILED",
@@ -413,9 +416,9 @@ function validateSymbolSourceFile(
   // Lexical confinement (no workspace root needed): absolute paths and `..`
   // segments are never valid authored sourceFile values.
   if (
-    normalized.startsWith("/") ||
-    /^[A-Za-z]:\//.test(normalized) ||
-    normalized.split("/").includes("..")
+    slashed.startsWith("/") ||
+    /^[A-Za-z]:\//.test(slashed) ||
+    slashed.split("/").includes("..")
   ) {
     throw new KbRejection(
       "ENTITY_VALIDATION_FAILED",
@@ -423,6 +426,70 @@ function validateSymbolSourceFile(
       [{ rule: "symbol_source_outside_workspace", field: "sourceFile" }],
     );
   }
+  if (slashed !== "" && normalized !== sourceFile)
+    entity.sourceFile = normalized;
+}
+
+/**
+ * The workspace-relative POSIX spelling of a file a test's proof names (a
+ * typecheck witness, a binding's source file): `./a.ts` and `a\\b.ts` are
+ * the plain path. An absolute path or a `..` escape names a file the proof
+ * would read outside the repository, so it is refused.
+ */
+function proofFilePath(value: string, label: string, field: string): string {
+  const slashed = value.replaceAll("\\", "/").trim();
+  if (
+    slashed.startsWith("/") ||
+    /^[A-Za-z]:\//.test(slashed) ||
+    slashed.split("/").includes("..")
+  ) {
+    throw new KbRejection(
+      "ENTITY_VALIDATION_FAILED",
+      `Entity validation failed: ${label} must be a workspace-relative path ('${value}'). Absolute paths and '..' escapes are rejected so a proof cannot name a file outside the repository.`,
+      [{ rule: "proof_path_outside_workspace", field }],
+    );
+  }
+  return slashed === "" ? slashed : path.posix.normalize(slashed);
+}
+
+/**
+ * Canonicalize the files a test's `proof_contract.witness` and
+ * `proof_bindings[*].source_file` name, and refuse one outside the workspace.
+ */
+function validateProofFilePaths(entity: Record<string, unknown>): void {
+  // The schema admits both only on a test, as an object and an array of
+  // objects. They are copied: the caller's input is never edited.
+  const contract = entity.proof_contract as
+    | { witness?: { path: string } }
+    | undefined;
+  if (contract?.witness !== undefined)
+    entity.proof_contract = {
+      ...contract,
+      witness: {
+        ...contract.witness,
+        path: proofFilePath(
+          contract.witness.path,
+          "proof_contract.witness.path",
+          "proof_contract.witness.path",
+        ),
+      },
+    };
+  const bindings = entity.proof_bindings as
+    | Array<{ source_file?: string }>
+    | undefined;
+  if (bindings !== undefined)
+    entity.proof_bindings = bindings.map((binding, index) =>
+      binding.source_file === undefined
+        ? binding
+        : {
+            ...binding,
+            source_file: proofFilePath(
+              binding.source_file,
+              `proof_bindings[${index}].source_file`,
+              "proof_bindings.source_file",
+            ),
+          },
+    );
 }
 
 /**
