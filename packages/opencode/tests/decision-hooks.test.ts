@@ -12,6 +12,7 @@ import {
 import {
   createDecisionHooks,
   decisionStateDir,
+  guardedChangeWarning,
   messageText,
   toolReads,
 } from "../src/decision-hooks";
@@ -516,6 +517,50 @@ describe("OpenCode Kibi level and required evidence guard", () => {
     expect(decisions.afterTool("read", "s3", args) ?? "").not.toContain(
       "the Kibi level",
     );
+  });
+
+  test("warnings queued before a tool result are delivered together, once, per session", () => {
+    const root = guardedWorkspace();
+    const { decisions } = hooks(root);
+    const level = {
+      filePath: "package.json",
+      content: JSON.stringify({ name: "app", kibi: { level: "remember" } }),
+    };
+    const floor = {
+      filePath: ".kb/requirements/REQ-floor.md",
+      oldString: "required_evidence: tested",
+      newString: "required_evidence: asserted",
+    };
+    const levelNotice = guardedChangeWarning(
+      root,
+      new Set(),
+      "write",
+      "x",
+      level,
+    );
+    const floorNotice = guardedChangeWarning(
+      root,
+      new Set(),
+      "edit",
+      "x",
+      floor,
+    );
+    expect(levelNotice).toBeDefined();
+    expect(floorNotice).toBeDefined();
+    for (const session of ["s1", undefined]) {
+      decisions.beforeTool("write", session, level);
+      // A call that warns of nothing queues nothing.
+      decisions.beforeTool("read", session, level);
+      decisions.beforeTool("edit", session, floor);
+      expect(decisions.afterTool("read", session, level)).toBe(
+        `${levelNotice}\n\n${floorNotice}`,
+      );
+      expect(decisions.afterTool("read", session, level)).toBeUndefined();
+    }
+    // One session's warnings are not delivered to another.
+    decisions.beforeTool("write", "s2", level);
+    expect(decisions.afterTool("read", "s3", level)).toBeUndefined();
+    expect(decisions.afterTool("read", "s2", level)).toBe(levelNotice);
   });
 
   test("a requirement edit or kb_upsert that lowers a floor warns the agent once", () => {

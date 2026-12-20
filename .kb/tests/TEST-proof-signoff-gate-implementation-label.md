@@ -27,15 +27,15 @@ id: TEST-proof-signoff-gate-implementation-label
 type: test
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-752c84a535023fc2e5c7f332
+    receipt_id: PR-a7a90f63b6f276f543738a72
     test_id: TEST-proof-signoff-gate-implementation-label
     scope: unit
     outcome: passed
-    code_snapshot: 64d8c0960710322470f1a24fa08a9638a96aa23eef740f2d04855ff1314dd359
+    code_snapshot: f824a906afb4f6da1c96766eaa652aada7cb4513e138317a4a1873187e189e53
     environment_hash: 706cc4b3a09461713e9b5f9322b745f0ff9efde3e1a78b85f7ca1a67475b6988
-    started_at: '2026-12-19T23:55:40.958Z'
-    finished_at: '2026-12-20T00:36:36.159Z'
-    artifact_digest: 8cdb424b5c02871cf5c9b2deaaa5a9ae4a2952bc3a1f15199729985632329979
+    started_at: '2026-12-20T01:16:21.179Z'
+    finished_at: '2026-12-20T02:01:50.894Z'
+    artifact_digest: 8301ca608e170cb0a7e459cc4c0bb46703cad6a7919a1006255881a211fd70ee
     contract_hash: 9c1ca45aacce30167a9bb898bde1053dd18e46049b49f0f0255e18b59ec46af6
     binding_hash: e6acba8fa854e2418dcfeddd8883af3dba807de0b9fad1143207589b7894f776
     fingerprint: 22322f0c49a1599cb5aa94651a436044e921f1256d8909f4a426b63eb396f31d

@@ -482,6 +482,20 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-7eb8effcb889
+  - type: implements
+    from: SYM-tarball-entrypoints-entry-points
+    to: REQ-release-dry-run-build-pack-install
+    created_at: 2026-12-18T16:04:07.649Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-b0a085643a94
+  - type: covered_by
+    from: SYM-tarball-entrypoints-entry-points
+    to: TEST-release-dry-run-build-pack-install
+    created_at: 2026-12-18T16:05:46.443Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-879ab180fc90
   - type: validates
     from: TEST-kibi-prove-selector-refusal
     to: REQ-kibi-prove-refuse-integration-selector-holds

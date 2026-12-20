@@ -73,7 +73,7 @@ swipl -g "load_test_files([]),run_tests" -t halt packages/core/tests/schema.plt
 
 ## Upgrade corpus
 
-`packages/cli/tests/fixtures/upgrade-corpus/<version>.json` holds small knowledge bases that released Kibi CLIs wrote: committed, staged, untracked, merged from another branch, as a fresh clone has them, on two branches, and, for the first releases, in the legacy `documentation/` layout. `packages/cli/tests/consumer/upgrade-corpus.test.ts` (part of `ci-subprocess-suites`) restores each one into a temporary repository and runs the current CLI over it: `kibi migrate --yes`, `kibi sync`, `kibi check`, `kibi doctor`, a second migrate, and the requirements an old CLI would write afterwards. `kibi check` may report nothing the writing CLI did not already report, except the findings listed with a reason in `expected-upgrade-findings.json`.
+`packages/cli/tests/fixtures/upgrade-corpus/<version>.json` holds small knowledge bases that released Kibi CLIs wrote: committed, staged, untracked, merged from another branch, as a fresh clone has them, on two branches, and, for the first releases, in the legacy `documentation/` layout. `packages/cli/tests/consumer/upgrade-corpus.test.ts` (part of `ci-subprocess-suites`) restores each one into a temporary repository and runs the current CLI over it: `kibi migrate --yes`, `kibi sync`, `kibi check`, `kibi doctor`, a second migrate, and the requirements an old CLI would write afterwards. `kibi check` may report nothing the writing CLI did not already report, except the findings listed with a reason in `expected-upgrade-findings.json`. Each case then runs `kibi hooks install`, makes a real `git commit` through the installed pre-commit hook (accepted, unless `<version>/<scenario>:commit` in the same file lists the findings that refuse it, with a reason) and checks that every `kibi doctor` check passes.
 
 Build the file for a release after it is published, and commit it:
 
@@ -107,6 +107,26 @@ bun scripts/differential/run.ts                              # everything, about
 `--out` writes both transcripts per scenario so a failure can be diffed. `KIBI_DIFFERENTIAL_RELEASE_JSON=<file>` pins the release (offline runs) and `KIBI_DIFFERENTIAL_CACHE=<dir>` moves the install cache.
 
 **Adding a scenario.** Add `test/hunt-corpus/scenarios/<id>.scenario.ts` (the id is the file name and names the area: `gates-`, `write-`, `search-`, `upgrade-`, `hosts-`), list the finding numbers it reproduces, and assert the fixed behaviour with `expect`. Build workspaces with `packages/cli/tests/helpers/awkward-workspace.ts`, which defaults to the awkward end of each dimension a route quantifies over: an entity file whose name is not its id, Kibi installed in a member folder, absolute and backslash paths, deletion-only edits, no `LANG`/`LC_ALL`, a peer that never answers, files Git has not seen. The scenario runner also unsets the locale and isolates `HOME`, the runtime directory and Git configuration. Use the same builders in unit tests so the dimensions stay in the shared fixtures instead of in one test each. A scenario for a bug found after a release is added in the pull request that fixes it.
+
+## Install matrix and release dry run
+
+Two CI jobs, both in `ci-required`, cover what one checkout cannot: other package managers, other places to install Kibi, and a tree with nothing built.
+
+**`ci-install-matrix`** runs the upgrade corpus (above) against the packed tarballs of the run instead of the built source. One job per package manager (npm, pnpm, Yarn 1, Bun) and layout: `root` installs `@getkibi/cli` as a dependency of the repository's root `package.json`; `member` installs it in one member folder of a workspace monorepo (`packages/app`). Each case installs into its own folder, restores the scenario next to the install, and finds `kibi` the way a person's shell and Git hooks do: no other `kibi` is on `PATH`, so the hook must find the installed one. An install that prints a peer-dependency, deprecated or engine warning fails the case. The package manager caches are restored between runs.
+
+Run one cell locally with the tarballs of `bun run scripts/pack-packages.ts --slice ci-pack --destination /tmp/tarballs`:
+
+```bash
+cd packages/cli
+KIBI_MATRIX_MANAGER=pnpm KIBI_MATRIX_LAYOUT=member KIBI_TEST_TARBALLS=/tmp/tarballs \
+  bun test --timeout 240000 tests/consumer/upgrade-corpus.test.ts -t "kibi-cli@2.47.1 staged-new"
+```
+
+**`ci-release-dry-run`** (`scripts/release-dry-run.ts`) clones the pull request head in full into a temporary folder, with no `dist/` and no `node_modules`, and does what the release pull request and the publish workflow do: `bun run version-packages` (when changesets are pending), `bun run release:refresh`, and `scripts/pack-packages.ts`. It then fails when a tarball misses a file its `package.json` points at (`main`, `types`, `bin`, each `exports` target; `scripts/tarball-entrypoints.ts` also runs on its own on a folder of tarballs), when installing the tarballs with each package manager prints a peer-dependency, deprecated or engine warning, when a package's `bin` is not linked, or when the installed `kibi --version` fails. `--managers` chooses the package managers (CI uses all four).
+
+```bash
+bun scripts/release-dry-run.ts --managers npm,pnpm,yarn,bun     # from the checkout; clones HEAD
+```
 
 ## Dogfooding Kibi in another repository
 

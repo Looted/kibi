@@ -454,6 +454,20 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-dcab2b9b8587
+  - type: implements
+    from: SYM-install-matrix-path-without-kibi
+    to: REQ-upgrade-corpus-run-every-case-through
+    created_at: 2026-12-18T16:03:29.049Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-dbe9e4053055
+  - type: covered_by
+    from: SYM-install-matrix-path-without-kibi
+    to: TEST-upgrade-corpus-run-every-case-through
+    created_at: 2026-12-18T16:05:27.176Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-9e0ee998c273
   - type: assumes
     from: SCEN-NEG-shell-undone-edit-counted
     to: FACT-NEG-shell-undone-edit-counted

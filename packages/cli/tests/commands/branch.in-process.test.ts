@@ -561,6 +561,31 @@ describe("branch commands", () => {
     ).rejects.toThrow(/identity mismatch/);
   });
 
+  test("restore picks the newest quarantine entry that names the branch", async () => {
+    const restoreEnv = isolateKibiEnv();
+    restores.push(restoreEnv);
+    const cwd = createGitWorkspace();
+    roots.push(cwd);
+    const hashed = path.basename(branchStorePath(cwd, "main"));
+    const keyRoot = path.join(cwd, ".kb", "quarantine", "branches", hashed);
+    const entry = (name: string, branch: string) => {
+      mkdirSync(path.join(keyRoot, name), { recursive: true });
+      writeFileSync(
+        path.join(keyRoot, name, "quarantine.json"),
+        JSON.stringify({ branch }),
+      );
+      writeFileSync(path.join(keyRoot, name, "branch.json"), "{}\n");
+    };
+    entry("20260301", "main");
+    entry("20260101", "main");
+    entry("20260201", "main");
+    entry("20260401", "other");
+    const io = captureIo();
+    restores.push(io.restore);
+    await branchRestoreCommand({ workspaceRoot: cwd, branch: "main" });
+    expect(io.logText()).toContain(`Source: ${path.join(keyRoot, "20260301")}`);
+  });
+
   test("ensure fails outside git", async () => {
     const restoreEnv = isolateKibiEnv();
     restores.push(restoreEnv);

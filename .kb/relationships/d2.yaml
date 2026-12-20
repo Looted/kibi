@@ -720,3 +720,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-0b45ed90b810
+  - type: implements
+    from: SYM-install-layouts-yarn-cache-folder
+    to: REQ-install-layouts-write-project-installs-kibi
+    created_at: 2026-12-18T21:39:43.555Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-30b4e56462e6
+  - type: covered_by
+    from: SYM-install-layouts-yarn-cache-folder
+    to: TEST-install-layouts-write-project-installs-kibi
+    created_at: 2026-12-18T21:39:43.588Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-030c41d3c1cb
