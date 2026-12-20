@@ -45,7 +45,10 @@ argument_constants:
     - kibi.engine.framed_query_protocol
     - kibi.engine.journal
     - kibi.engine.prolog_process
+    - kibi.engine.read_classification
+    - kibi.engine.read_concurrency
     - kibi.engine.read_limits
+    - kibi.engine.read_write_queue
     - kibi.entity.origin
     - kibi.host.edit_snippets
     - kibi.host.knowledge_index

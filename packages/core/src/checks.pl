@@ -632,7 +632,12 @@ json_text_term(Raw, Term) :-
         Stored = parsed(Term)
     ).
 
+% Engine reads run on several threads: the size counter and the eviction
+% change together, so one thread at a time updates them.
 json_text_remember(Text, Stored) :-
+    with_mutex(kibi_json_text_memo, json_text_remember_(Text, Stored)).
+
+json_text_remember_(Text, Stored) :-
     (   json_text_memo_size(Size)
     ->  true
     ;   Size = 0

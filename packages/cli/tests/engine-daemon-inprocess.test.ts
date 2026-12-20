@@ -657,6 +657,14 @@ describe("runEngineDaemon in-process", () => {
       PrologProcess.prototype,
       "terminate",
     ).mockResolvedValue(undefined);
+    // Reads reach the process through queryRead; answer them like `query`.
+    const readQuery = spyOn(
+      PrologProcess.prototype,
+      "queryRead",
+    ).mockImplementation(function (this: PrologProcess, goal: string) {
+      return this.query(goal);
+    });
+    restores.push(() => readQuery.mockRestore());
     const query = spyOn(PrologProcess.prototype, "query").mockImplementation(
       async (goal) => {
         if (goal === "kb_save") {
@@ -752,6 +760,14 @@ describe("runEngineDaemon in-process", () => {
       PrologProcess.prototype,
       "terminate",
     ).mockResolvedValue(undefined);
+    // Reads reach the process through queryRead; answer them like `query`.
+    const readQuery = spyOn(
+      PrologProcess.prototype,
+      "queryRead",
+    ).mockImplementation(function (this: PrologProcess, goal: string) {
+      return this.query(goal);
+    });
+    restores.push(() => readQuery.mockRestore());
     const query = spyOn(PrologProcess.prototype, "query").mockImplementation(
       async (goal) => {
         if (goal === "kb_save") {
@@ -843,6 +859,14 @@ describe("runEngineDaemon in-process", () => {
       PrologProcess.prototype,
       "terminate",
     ).mockResolvedValue(undefined);
+    // Reads reach the process through queryRead; answer them like `query`.
+    const readQuery = spyOn(
+      PrologProcess.prototype,
+      "queryRead",
+    ).mockImplementation(function (this: PrologProcess, goal: string) {
+      return this.query(goal);
+    });
+    restores.push(() => readQuery.mockRestore());
     const query = spyOn(PrologProcess.prototype, "query").mockImplementation(
       async (goal) => {
         const text = Array.isArray(goal) ? goal.join(", ") : goal;
@@ -1017,6 +1041,14 @@ describe("runEngineDaemon in-process", () => {
     ).mockImplementation(async () => {
       order.push("terminate");
     });
+    // Reads reach the process through queryRead; answer them like `query`.
+    const readQuery = spyOn(
+      PrologProcess.prototype,
+      "queryRead",
+    ).mockImplementation(function (this: PrologProcess, goal: string) {
+      return this.query(goal);
+    });
+    restores.push(() => readQuery.mockRestore());
     const query = spyOn(PrologProcess.prototype, "query").mockImplementation(
       async (goal) => {
         if (goal === "kb_test_active_query") {

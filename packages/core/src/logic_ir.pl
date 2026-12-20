@@ -54,7 +54,12 @@ logic_rule_from_json(Json, Rule) :-
         Stored = rule(Rule)
     ).
 
+% Engine reads run on several threads: the size counter and the eviction
+% change together, so one thread at a time updates them.
 logic_rule_remember(Json, Stored) :-
+    with_mutex(kibi_logic_rule_memo, logic_rule_remember_(Json, Stored)).
+
+logic_rule_remember_(Json, Stored) :-
     (   logic_rule_memo_size(Size)
     ->  true
     ;   Size = 0

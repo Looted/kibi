@@ -27,6 +27,7 @@ import {
 import * as net from "node:net";
 import { tmpdir } from "node:os";
 import path from "node:path";
+import { BOUNDED_READ_HELPER_DEFINITION } from "../src/engine-limits.js";
 import {
   ENGINE_IDLE_CHECK_INTERVAL_MS,
   ENGINE_IDLE_TIMEOUT_MS,
@@ -60,7 +61,11 @@ import {
   runtimeDirectory,
 } from "../src/engine.js";
 import * as perf from "../src/performance-trace.js";
-import { PrologProcess } from "../src/prolog.js";
+import {
+  PROLOG_INTERRUPTED_ERROR,
+  PrologProcess,
+  PrologProcessTerminatedError,
+} from "../src/prolog.js";
 import {
   branchStorePath,
   ensureBranchStoreManifest,
@@ -942,6 +947,15 @@ type Stub = {
   pid: number;
 };
 
+// Reads reach the Prolog process through `queryRead`, everything else through
+// `query`; a stub answers both the same way.
+function spyQueries(implementation: never): void {
+  spyOn(PrologProcess.prototype, "query").mockImplementation(implementation);
+  spyOn(PrologProcess.prototype, "queryRead").mockImplementation(
+    implementation,
+  );
+}
+
 function stubProlog(
   answer: (goal: string) => Answer | Promise<Answer> = () => ({
     success: true,
@@ -966,10 +980,7 @@ function stubProlog(
     stub.starts += 1;
     stub.lost = false;
   });
-  spyOn(PrologProcess.prototype, "query").mockImplementation(async function (
-    this: PrologProcess,
-    goal: string | string[],
-  ) {
+  spyQueries(async function (this: PrologProcess, goal: string | string[]) {
     seen(this);
     stub.goals.push(String(goal));
     return answer(String(goal));
@@ -1575,11 +1586,12 @@ describe("engine daemon", () => {
       (await import("../src/prolog.js")).resolveKbPlPath(),
     );
     expect(daemon.stub.starts).toBe(1);
-    await until(() => daemon.stub.goals.length === 4);
+    await until(() => daemon.stub.goals.length === 5);
     expect(daemon.stub.goals).toStrictEqual([
       `kb_attach('${daemon.branchPath}')`,
       `use_module('${path.join(kbDir, "status.pl")}')`,
       `use_module('${path.join(kbDir, "discovery.pl")}')`,
+      BOUNDED_READ_HELPER_DEFINITION,
       "kb_storage_compact_if_needed",
     ]);
     const options = privateOf(daemon.stub.instances[0] as PrologProcess);
@@ -1956,7 +1968,6 @@ describe("engine queries", () => {
     expect(
       goalsSince(daemon, mark).map((goal) => goal.slice(0, 40)),
     ).toStrictEqual([
-      "(current_predicate(kibi_engine_bounded_r",
       "(kibi_engine_bounded_read((kb_entity(X))",
       "(kibi_engine_bounded_read((kb_entity(Y))",
       "kb_assert_x(a)",
@@ -1969,48 +1980,23 @@ describe("engine queries", () => {
     expect(fsyncs()).toBe(1);
   });
 
-  test("define the bounded-read helper once per session", async () => {
-    let defineOk = false;
-    const daemon = await startDaemon((goal) =>
-      goal.startsWith("(current_predicate")
-        ? { success: defineOk, bindings: {}, ...(defineOk ? {} : {}) }
-        : OK,
-    );
-    const limits = { limits: { inferences: 50 } };
-    expect(
-      err(await daemon.request({ method: "query", goal: "kb_a", ...limits })),
-    ).toBe("Failed to define the bounded-read helper");
-    defineOk = true;
+  test("define the bounded-read helper at boot, not before a read", async () => {
+    const daemon = await startDaemon();
     const mark = await settled(daemon);
+    const limits = { limits: { inferences: 50 } };
     await daemon.request({ method: "query", goal: "kb_a", ...limits });
     await daemon.request({ method: "query", goal: "kb_b", ...limits });
-    daemon.stub.pid = 8;
-    await daemon.request({ method: "query", goal: "kb_c", ...limits });
     expect(
       goalsSince(daemon, mark).filter((goal) =>
         goal.startsWith("(current_predicate"),
       ),
-    ).toHaveLength(2);
+    ).toStrictEqual([]);
     expect(goalsSince(daemon, mark).at(-1)).toBe(
-      "(kibi_engine_bounded_read((kb_c), none, 50, KibiReadOutcome))",
-    );
-  });
-
-  test("report the helper's own definition error", async () => {
-    const daemon = await startDaemon((goal) =>
-      goal.startsWith("(current_predicate")
-        ? { success: false, bindings: {}, error: "no assert" }
-        : OK,
+      "(kibi_engine_bounded_read((kb_b), none, 50, KibiReadOutcome))",
     );
     expect(
-      err(
-        await daemon.request({
-          method: "query",
-          goal: "kb_a",
-          limits: { timeMs: 10 },
-        }),
-      ),
-    ).toBe("no assert");
+      daemon.stub.goals.filter((goal) => goal.startsWith("(current_predicate")),
+    ).toHaveLength(1);
   });
 
   test("remember client module loads for a recycle", async () => {
@@ -2042,10 +2028,131 @@ describe("engine queries", () => {
       "use_module('",
       "use_module('",
       "use_module('",
+      "(current_pre",
     ]);
     expect(goalsSince(daemon, mark).slice(3, 5)).toStrictEqual([
       "use_module('m.pl')",
       "use_module('a''b')",
+    ]);
+  });
+});
+
+describe("engine read retries", () => {
+  test("run a read again once on the recycled session when the session ended under it", async () => {
+    let calls = 0;
+    let lose: () => void = () => undefined;
+    const daemon = await startDaemon((goal) => {
+      if (goal !== "kb_entity(retry)") return OK;
+      calls += 1;
+      if (calls > 1) return { success: true, bindings: { X: "again" } };
+      lose();
+      return { success: false, bindings: {}, error: PROLOG_INTERRUPTED_ERROR };
+    });
+    lose = () => {
+      daemon.stub.lost = true;
+    };
+    await settled(daemon);
+    spyOn(console, "error").mockImplementation(() => undefined);
+    const starts = daemon.stub.starts;
+    const response = await daemon.request({
+      method: "query",
+      goal: "kb_entity(retry)",
+    });
+    expect(result(response)).toStrictEqual({
+      success: true,
+      bindings: { X: "again" },
+    });
+    expect(calls).toBe(2);
+    expect(daemon.stub.starts).toBe(starts + 1);
+  });
+
+  test("run a read again when its Prolog process ended under it", async () => {
+    let calls = 0;
+    const daemon = await startDaemon((goal) => {
+      if (goal !== "kb_entity(ended)") return OK;
+      calls += 1;
+      if (calls === 1) throw new PrologProcessTerminatedError("killed");
+      return { success: true, bindings: { X: "back" } };
+    });
+    await settled(daemon);
+    const response = await daemon.request({
+      method: "query",
+      goal: "kb_entity(ended)",
+    });
+    expect((result(response) as Answer).bindings.X).toBe("back");
+    expect(calls).toBe(2);
+  });
+
+  test("not run a read again when its client left or when it failed for another reason", async () => {
+    const hold = gate();
+    let calls = 0;
+    const daemon = await startDaemon(async (goal) => {
+      if (goal === "kb_entity(left)") {
+        calls += 1;
+        await hold.wait;
+        return {
+          success: false,
+          bindings: {},
+          error: PROLOG_INTERRUPTED_ERROR,
+        };
+      }
+      if (goal === "kb_entity(other)") {
+        calls += 10;
+        return { success: false, bindings: {}, error: "something else" };
+      }
+      return OK;
+    });
+    await settled(daemon);
+    const peer = await Peer.open(daemon.socketPath);
+    peer.send(daemon.base({ method: "query", goal: "kb_entity(left)" }));
+    await until(() => calls === 1);
+    peer.close();
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    hold.open();
+    const other = await daemon.request({
+      method: "query",
+      goal: "kb_entity(other)",
+    });
+    expect((result(other) as Answer).error).toBe("something else");
+    expect(calls).toBe(11);
+  });
+
+  test("run a goal not known to read alone on the main connection", async () => {
+    const daemon = await startDaemon();
+    await settled(daemon);
+    const pooled: string[] = [];
+    const alone: string[] = [];
+    spyOn(PrologProcess.prototype, "queryRead").mockImplementation((async (
+      goal: string,
+    ) => {
+      pooled.push(goal);
+      return OK;
+    }) as never);
+    spyOn(PrologProcess.prototype, "query").mockImplementation((async (
+      goal: string,
+    ) => {
+      alone.push(goal);
+      return OK;
+    }) as never);
+    await daemon.request({ method: "query", goal: "kb_entity(X)" });
+    await daemon.request({ method: "query", goal: "kb_unknown_thing(X)" });
+    await daemon.request({
+      method: "query",
+      goal: "kb_other_thing(X)",
+      limits: { inferences: 10 },
+    });
+    await daemon.request({
+      method: "query",
+      goal: "kb_entity(Y)",
+      limits: { inferences: 10 },
+    });
+    expect(pooled.map((goal) => goal.slice(0, 40))).toStrictEqual([
+      "kb_entity(X)",
+      "(kibi_engine_bounded_read((kb_entity(Y))",
+    ]);
+    expect(alone.map((goal) => goal.slice(0, 40))).toStrictEqual([
+      "kb_unknown_thing(X)",
+      "(kibi_engine_bounded_read((kb_other_thin",
     ]);
   });
 });
@@ -2186,9 +2293,7 @@ describe("engine read methods", () => {
     let status: Answer = statusAnswer({ a: 1 });
     const daemon = await startDaemon();
     daemon.stub.goals.length = 0;
-    spyOn(PrologProcess.prototype, "query").mockImplementation((async (
-      goal: string,
-    ) => {
+    spyQueries((async (goal: string) => {
       daemon.stub.goals.push(goal);
       return goal === STATUS_GOAL ? status : OK;
     }) as never);
@@ -2238,9 +2343,7 @@ describe("engine read methods", () => {
     await settled(daemon);
     let now = 1_000_000;
     spyOn(Date, "now").mockImplementation(() => now);
-    spyOn(PrologProcess.prototype, "query").mockImplementation((async (
-      goal: string,
-    ) => {
+    spyQueries((async (goal: string) => {
       daemon.stub.goals.push(goal);
       if (goal !== STATUS_GOAL) return OK;
       n += 1;
@@ -2582,7 +2685,26 @@ describe("engine session", () => {
       `kb_attach('${quoted.replaceAll("'", "''")}')`,
       "use_module('/core/dir/src/status.pl')",
       "use_module('/core/dir/src/discovery.pl')",
+      BOUNDED_READ_HELPER_DEFINITION,
     ]);
+  });
+
+  test("fail the boot when the bounded-read helper cannot be defined", async () => {
+    const bare = session((goal) =>
+      goal === BOUNDED_READ_HELPER_DEFINITION
+        ? { success: false, bindings: {} }
+        : OK,
+    );
+    await expect(bare.session.boot()).rejects.toThrow(
+      "Failed to define the bounded-read helper",
+    );
+    mock.restore();
+    const named = session((goal) =>
+      goal === BOUNDED_READ_HELPER_DEFINITION
+        ? { success: false, bindings: {}, error: "no assert" }
+        : OK,
+    );
+    await expect(named.session.boot()).rejects.toThrow("no assert");
   });
 
   test("escape backslashes in the attached store path", async () => {
@@ -2634,7 +2756,7 @@ describe("engine session", () => {
     }, store);
     await s.boot();
     expect(attaches).toBe(2);
-    expect(stub.goals.slice(2)).toHaveLength(2);
+    expect(stub.goals.slice(2)).toHaveLength(3);
     const failing = session(() => ({ success: false, bindings: {} }));
     await expect(failing.session.boot()).rejects.toThrow(
       "Failed to attach branch KB",
@@ -2684,6 +2806,7 @@ describe("engine session", () => {
       "use_module('f')",
       "use_module('g')",
       "use_module('h')",
+      BOUNDED_READ_HELPER_DEFINITION,
     ]);
   });
 
@@ -3433,9 +3556,7 @@ describe("engine lifecycle", () => {
     expect(goalsSince(daemon, mark)).toStrictEqual([]);
     daemon.stub.lost = false;
     const hold = gate();
-    spyOn(PrologProcess.prototype, "query").mockImplementation((async (
-      goal: string,
-    ) => {
+    spyQueries((async (goal: string) => {
       daemon.stub.goals.push(goal);
       if (goal === "kb_storage_compact_if_needed") {
         await hold.wait;
