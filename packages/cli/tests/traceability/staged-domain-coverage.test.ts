@@ -288,6 +288,26 @@ describe("collectStagedDomainCoverageViolations", () => {
     }
   }, 120_000);
 
+  test("judges any staged file when the domain's file loads something it cannot place", async () => {
+    const path_ = path.join(root, "src", "channels.ts");
+    const original = readFileSync(path_, "utf8");
+    try {
+      // A load of a package that is not installed may be any staged file.
+      writeFileSync(
+        path_,
+        `import type { Unplaced } from "not-installed-package";\n${original}`,
+      );
+      git("add", "src/channels.ts");
+      const findings = await judge({ stagedPaths: ["src/unrelated.ts"] });
+      expect(findings.map((finding) => finding.entityId)).toStrictEqual([
+        "REQ-channels",
+      ]);
+    } finally {
+      writeFileSync(path_, original);
+      git("add", "src/channels.ts");
+    }
+  }, 120_000);
+
   test("judges a staged domain fact over the one the store holds", async () => {
     // The staged fact drops domain_source: the store's copy is replaced, so
     // nothing names a code-read domain any more.
