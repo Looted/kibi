@@ -4,11 +4,11 @@
   "sourceFile": "packages/cli/src/engine.ts",
   "symbol": "EngineClient",
   "verdict": "keeps",
-  "note": "Every connection, shared or retried, still goes through the unchanged handshake and runtime reconcile that replaces a daemon with other package versions; the edit makes the connection single-flight and keeps the handshake requests out of the shared step.",
+  "note": "The handshake still reports the package versions it was built from, a client with other versions still replaces the daemon, and doctor still reads the live daemon through the same handshake; the change bounds that handshake to the usual wait, reports ENGINE_UNRESPONSIVE when it goes unanswered, and drops the connection through the shared socket drop so an abandoned handshake cannot hold the client queue.",
   "statementHash": "sha256:c5f74a923d19597827d14c1d6fe6ea3ba0234a31133a81e4b4561fecf4ed488f",
-  "codeHash": "sha256:e0f9273e6ef78bcefe30c449681e1363d59fcad83472feb48f171d4a173b03eb",
-  "startLine": 1153,
-  "endLine": 2081,
-  "codeLines": 871,
-  "recordedAt": "2026-12-19T21:18:22.434Z"
+  "codeHash": "sha256:114223feb3f13be7bdda16ea99fb4eff9d485954242714693e1e9db1187fd2f1",
+  "startLine": 1156,
+  "endLine": 2126,
+  "codeLines": 906,
+  "recordedAt": "2026-12-20T16:57:35.148Z"
 }

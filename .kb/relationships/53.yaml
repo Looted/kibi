@@ -434,6 +434,13 @@ relationships:
     source: mcp://kibi/upsert
     id: rel-f5232762d1ce
   - type: assumes
+    from: SCEN-firm-edit-value-type-pair-one-symbol
+    to: FACT-firm-edit-value-type-pair-one-symbol
+    created_at: 2026-12-18T14:01:56.285Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-0fe39f1732a0
+  - type: assumes
     from: SCEN-staged-mutation-merge-scope
     to: FACT-staged-mutation-merge-lines-from-a-parent
     created_at: 2026-12-19T14:04:17.899Z
