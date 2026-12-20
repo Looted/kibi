@@ -517,3 +517,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-96a3c80c5bdd
+  - type: implements
+    from: SYM-engine-engine-read-connections
+    to: REQ-engine-read-connection-pool
+    created_at: 2026-12-20T13:07:28.384Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-c38ebf4752d8
+  - type: covered_by
+    from: SYM-engine-engine-read-connections
+    to: TEST-engine-concurrent-reads
+    created_at: 2026-12-20T13:07:28.401Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-d51942061aef

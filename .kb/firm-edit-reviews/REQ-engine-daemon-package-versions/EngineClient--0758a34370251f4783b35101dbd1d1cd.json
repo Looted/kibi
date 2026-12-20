@@ -4,11 +4,11 @@
   "sourceFile": "packages/cli/src/engine.ts",
   "symbol": "EngineClient",
   "verdict": "keeps",
-  "note": "Every connection, shared or retried, still goes through the unchanged handshake and runtime reconcile that replaces a daemon with other package versions; the edit makes the connection single-flight and keeps the handshake requests out of the shared step.",
+  "note": "requestOnce now takes the client queue through the read/write schedule instead of the serial tail, but every frame still carries protocolVersion and packageVersions from enginePackageVersions(), and the version-mismatch replacement logic in start/connect is untouched; the handshake still reports the versions the client was built from.",
   "statementHash": "sha256:c5f74a923d19597827d14c1d6fe6ea3ba0234a31133a81e4b4561fecf4ed488f",
-  "codeHash": "sha256:e0f9273e6ef78bcefe30c449681e1363d59fcad83472feb48f171d4a173b03eb",
-  "startLine": 1153,
-  "endLine": 2081,
-  "codeLines": 871,
-  "recordedAt": "2026-12-19T21:18:22.434Z"
+  "codeHash": "sha256:915bc0da9db7329cd91d0396a2ba4c2e3f35fcb60ad4976b50c5b03c18d67672",
+  "startLine": 1210,
+  "endLine": 2152,
+  "codeLines": 883,
+  "recordedAt": "2026-12-20T13:18:39.865Z"
 }

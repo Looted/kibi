@@ -126,6 +126,13 @@ function mockPrologForDaemon(
     PrologProcess.prototype,
     "terminate",
   ).mockResolvedValue(undefined);
+  // Reads reach the process through queryRead; answer them like `query`.
+  const readQuery = spyOn(
+    PrologProcess.prototype,
+    "queryRead",
+  ).mockImplementation(function (this: PrologProcess, goal: string) {
+    return this.query(goal);
+  });
   const query = spyOn(PrologProcess.prototype, "query").mockImplementation(
     (async (goal: string | string[]) => {
       const text = Array.isArray(goal) ? goal.join(", ") : goal;
@@ -148,6 +155,7 @@ function mockPrologForDaemon(
     start.mockRestore();
     terminate.mockRestore();
     query.mockRestore();
+    readQuery.mockRestore();
   };
 }
 
