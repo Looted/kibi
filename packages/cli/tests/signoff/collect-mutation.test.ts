@@ -607,6 +607,104 @@ describe("signoff decisions only the person makes", () => {
     expect(ids(relocated)).toContain("REQ-legacy");
   });
 
+  test("a relocated document is exempt only when migration pinned it from a document nobody approved", () => {
+    const { root, git } = repo();
+    write(root, "package.json", settings());
+    writeReq(root, "REQ-approved", "Approved.", {
+      origin: { kind: "agent", ref: "Ann: ok", approved_by: "ann" },
+    });
+    writeReq(root, "REQ-bare", "Bare.");
+    writeReq(root, "REQ-kind", "Kind.");
+    git("add", ".");
+    git("commit", "-qm", "base");
+    const pin = { required_evidence: "asserted" };
+    const migration = { kind: "migration", ref: "kibi migrate v5->v6" };
+    // Approved before the move.
+    writeReq(root, "REQ-approved", "Approved.", {
+      ...pin,
+      origin: { ...migration, approved_by: undefined },
+    });
+    // Pinned without any origin.
+    writeReq(root, "REQ-bare", "Bare.", pin);
+    // The migration's ref under another origin kind.
+    writeReq(root, "REQ-kind", "Kind.", {
+      ...pin,
+      origin: { kind: "agent", ref: migration.ref },
+    });
+    git("add", ".");
+    const decided = collectDecisions(root, "staged", {
+      relocated: ["REQ-approved", "REQ-bare", "REQ-kind"].map(
+        (id) => `.kb/requirements/${id}.md`,
+      ),
+    })
+      .flatMap((d) => (d.kind === "evidence" ? [d.requirementId] : []))
+      .sort();
+    expect(decided).toStrictEqual(["REQ-approved", "REQ-bare", "REQ-kind"]);
+  });
+
+  test("documents that are not requirements are never compared as requirements", async () => {
+    const { root, git } = repo();
+    write(root, "package.json", settings());
+    writeReq(root, "REQ-q", "Q.", { required_evidence: "tested" });
+    writeReq(root, "REQ-fl", "Flag first.", {
+      type: "flag",
+      required_evidence: "proved",
+    });
+    write(root, ".kb/requirements/plain.md", "no front matter\n");
+    write(root, ".kb/requirements/plain-gone.md", "no front matter\n");
+    git("add", ".");
+    git("commit", "-qm", "base");
+    // A requirement turned into a flag, a flag turned into a requirement, and
+    // documents that parse to nothing, changed, added and deleted.
+    unlinkSync(path.join(root, ".kb/requirements/REQ-q.md"));
+    write(
+      root,
+      ".kb/requirements/FL-new.md",
+      requirement("REQ-q", "Q.", {
+        type: "flag",
+        required_evidence: "unverified",
+      }),
+    );
+    unlinkSync(path.join(root, ".kb/requirements/REQ-fl.md"));
+    write(
+      root,
+      ".kb/requirements/REQ-fl-now.md",
+      requirement("REQ-fl", "Flag first.", { required_evidence: "unverified" }),
+    );
+    write(root, ".kb/requirements/plain.md", "still no front matter\n");
+    write(root, ".kb/requirements/plain-new.md", "no front matter\n");
+    unlinkSync(path.join(root, ".kb/requirements/plain-gone.md"));
+    expect(collectDecisions(root, "working")).toStrictEqual([]);
+    const summary = await collectSignoffSummary(root, "working", {
+      now,
+      loadAffected: async () => new Map(),
+    });
+    const changes = Object.fromEntries(
+      summary.requirements.map((r) => [r.id, r.change]),
+    );
+    // The flag that replaces REQ-q does not make it moved.
+    expect(changes["REQ-q"]).toBe("retired");
+    expect(changes["REQ-fl"]).toBe("new");
+  });
+
+  test("a modified document is compared with its own base, not with a deleted one of the same id", async () => {
+    const { root, git } = repo();
+    write(root, "package.json", settings());
+    write(root, ".kb/requirements/A.md", requirement("REQ-dup", "Alpha."));
+    write(root, ".kb/requirements/B.md", requirement("REQ-dup", "Beta."));
+    git("add", ".");
+    git("commit", "-qm", "base");
+    unlinkSync(path.join(root, ".kb/requirements/A.md"));
+    write(root, ".kb/requirements/B.md", requirement("REQ-dup", "Beta two."));
+    const summary = await collectSignoffSummary(root, "working", {
+      now,
+      loadAffected: async () => new Map(),
+    });
+    const dup = summary.requirements.find((r) => r.id === "REQ-dup");
+    expect(dup?.change).toBe("changed");
+    expect(dup?.previousStatement).toBe("Beta.");
+  });
+
   test("a requirement document that moves is compared with itself by id", async () => {
     const { root, git } = repo();
     write(root, "package.json", settings());
@@ -683,9 +781,9 @@ describe("signoff decisions only the person makes", () => {
       loadAffected: async () => new Map(),
     });
     expect(summary.decisions).toStrictEqual([]);
-    expect(
-      summary.requirements.find((r) => r.id === "REQ-gone")?.change,
-    ).toBe("retired");
+    expect(summary.requirements.find((r) => r.id === "REQ-gone")?.change).toBe(
+      "retired",
+    );
   });
 
   test("the summary names who approved a decision and in what words, and which still wait", async () => {
