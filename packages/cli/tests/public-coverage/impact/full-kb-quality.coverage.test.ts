@@ -86,7 +86,7 @@ describe("loadKbExtractionResults indexed projection", () => {
         };
       }),
     );
-    expect(sizes).toStrictEqual([32, 16, 8]);
+    expect(sizes).toStrictEqual([200, 100, 50, 25, 13, 7]);
     expect(results.map((result) => result.entity.id)).toStrictEqual([
       "REQ-a",
       "REQ-b",
@@ -108,25 +108,25 @@ describe("loadKbExtractionResults indexed projection", () => {
       calls++;
       throw new Error(CAPACITY);
     }, CAPACITY);
-    expect(calls).toBe(6);
+    expect(calls).toBe(9);
     await refuse(
       () => ({ count: -1, entities: [] }),
       "returned an inconsistent count",
     );
     await refuse(
       ({ offset }) => ({
-        count: offset === 0 ? 40 : 41,
+        count: offset === 0 ? 240 : 241,
         entities:
           offset === 0
-            ? Array.from({ length: 32 }, (_, i) => row(`R${i}`))
+            ? Array.from({ length: 200 }, (_, i) => row(`R${i}`))
             : [],
       }),
       "returned an inconsistent count",
     );
     await refuse(
       () => ({
-        count: 40,
-        entities: Array.from({ length: 33 }, (_, i) => row(`R${i}`)),
+        count: 240,
+        entities: Array.from({ length: 201 }, (_, i) => row(`R${i}`)),
       }),
       "returned an oversized page",
     );

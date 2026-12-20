@@ -2,7 +2,10 @@ import { afterEach, beforeEach, describe, expect, spyOn, test } from "bun:test";
 import { InputError, KbRejection } from "../../../src/cli-errors.js";
 import * as contextWarning from "../../../src/operations/mutation/context-warning.js";
 import * as contradictions from "../../../src/operations/mutation/contradictions.js";
+import * as deleteModule from "../../../src/operations/mutation/delete.js";
+import * as quantityModule from "../../../src/operations/mutation/quantity-warnings.js";
 import * as relationshipsModule from "../../../src/operations/mutation/relationships.js";
+import * as siblingModule from "../../../src/operations/mutation/sibling-requirements.js";
 import * as sourceAuthoring from "../../../src/operations/mutation/source-authoring.js";
 import * as upsertModule from "../../../src/operations/mutation/upsert.js";
 import { executeValidateUpsert } from "../../../src/operations/mutation/validate-upsert.js";
@@ -660,5 +663,211 @@ describe("failures", () => {
         },
       }),
     );
+  });
+});
+
+describe("batch removals", () => {
+  const edge = relationship("REQ-dry", "FACT-gone");
+  const key = (e: Row) => `${e.type}\0${e.from}\0${e.to}`;
+  let removalCalls: unknown[][];
+
+  beforeEach(() => {
+    removalCalls = [];
+    answers["what-if-goal"] = whatIfResult({});
+    spies.push(
+      spyOn(deleteModule, "preflightRelationshipRemovals").mockImplementation(
+        async (...args) => {
+          removalCalls.push(args);
+          return {
+            shardRoot: "/workspace/.kb",
+            preflight: args[0],
+            liveByKey: new Map(args[0].map((e) => [key(e), true])),
+            sourcePatches: new Map(),
+            errors: [],
+            errorCodes: [],
+          } as never;
+        },
+      ),
+    );
+  });
+
+  test("are previewed on their own, with the edges they retract", async () => {
+    const context = storeContext();
+    const result = await run(
+      requirement({ removeRelationships: [edge] }),
+      context,
+    );
+    expect(removalCalls).toStrictEqual([[[edge], context]]);
+    expect(result.structuredContent.stagedFacts).toStrictEqual([]);
+    expect(result.structuredContent.removedRelationships).toStrictEqual([edge]);
+    expect(result.structuredContent.whatIf).toStrictEqual({
+      introduced: [],
+      removed: [],
+      unchanged: [],
+    });
+    expect((result.content as { text: string }[])[0]?.text).toBe(
+      `${validText} 0 planned fact(s) were staged ahead of it () and 1 relationship(s) would be removed; the batch introduces 0 witness(es).`,
+    );
+    // The batch is previewed as a whole: no separate commit-goal preview.
+    expect(previewGoalCalls).toStrictEqual([]);
+    expect(whatIfGoalCalls).toStrictEqual([
+      [
+        {
+          entity: validatedEntity("REQ-dry"),
+          relationships: [relationship("REQ-dry", "FACT-1")],
+          skipContradictionCheck: true,
+        },
+        {
+          entity: { id: "REQ-dry", type: "req" },
+          relationships: [edge],
+          skipContradictionCheck: true,
+          relationshipsRemoved: true,
+        },
+      ],
+    ]);
+  });
+
+  test("are refused when the same batch adds the edge", async () => {
+    const added = await run(
+      requirement({ removeRelationships: [relationship("REQ-dry", "FACT-1")] }),
+      storeContext(),
+    );
+    expect(added.structuredContent.valid).toBe(false);
+    expect(added.structuredContent.errors).toStrictEqual([
+      "Upsert of REQ-dry rejected: removeRelationships: relates_to REQ-dry->FACT-1 is also added by this batch. Nothing was written.",
+    ]);
+    const planned = await run(
+      requirement({
+        plannedFacts: [
+          {
+            type: "fact",
+            id: "FACT-2",
+            properties: { title: "F2", status: "active" },
+            relationships: [relationship("FACT-2", "FACT-0")],
+          },
+        ],
+        removeRelationships: [relationship("FACT-2", "FACT-0")],
+      }),
+      storeContext(),
+    );
+    expect(planned.structuredContent.errors).toStrictEqual([
+      "Upsert of REQ-dry rejected: removeRelationships: relates_to FACT-2->FACT-0 is also added by this batch. Nothing was written.",
+    ]);
+  });
+
+  test("need a store", async () => {
+    expect(
+      await run(
+        requirement({ removeRelationships: [edge] }),
+        storelessContext({ fs: {} }),
+      ),
+    ).toStrictEqual(
+      invalid(
+        "removeRelationships needs a KB store: the relationships are read from the current KB",
+      ),
+    );
+  });
+
+  test("are refused for a symbol payload, as the write refuses them", async () => {
+    const refused = await run(
+      { type: "symbol", id: "SYM-x", properties: {}, removeRelationships: [] },
+      storeContext(),
+    );
+    expect(refused.structuredContent.valid).toBe(false);
+    expect(
+      (refused.structuredContent.errors as string[] | undefined)?.[0],
+    ).toContain(
+      "batch the writes of a requirement, scenario, test or fact, not a symbol",
+    );
+    expect(commitCalls).toStrictEqual([]);
+  });
+});
+
+describe("sibling and quantity advice", () => {
+  test("reads the siblings and quantities of the payload as the dry run would write it", async () => {
+    const siblingCalls: unknown[] = [];
+    const quantityCalls: unknown[] = [];
+    spies.push(
+      spyOn(siblingModule, "siblingRequirements").mockImplementation(
+        (input) => {
+          siblingCalls.push(input);
+          return { siblings: [], warnings: [], nextActions: [] };
+        },
+      ),
+      spyOn(quantityModule, "quantityWarnings").mockImplementation((input) => {
+        quantityCalls.push(input);
+        return [];
+      }),
+    );
+    await run(requirement(), storeContext());
+    await run(
+      { type: "fact", id: "FACT-q", properties: { title: "Q" } },
+      storeContext(),
+    );
+    expect(siblingCalls).toStrictEqual([
+      {
+        type: "req",
+        id: "REQ-dry",
+        entity: validatedEntity("REQ-dry"),
+        workspaceRoot: "/workspace",
+      },
+      {
+        type: "fact",
+        id: "FACT-q",
+        entity: validatedEntity("FACT-q"),
+        workspaceRoot: "/workspace",
+      },
+    ]);
+    expect(quantityCalls).toStrictEqual([
+      {
+        type: "req",
+        id: "REQ-dry",
+        entity: validatedEntity("REQ-dry"),
+        relationships: [relationship("REQ-dry", "FACT-1")],
+        workspaceRoot: "/workspace",
+      },
+      {
+        type: "fact",
+        id: "FACT-q",
+        entity: validatedEntity("FACT-q"),
+        relationships: [],
+        workspaceRoot: "/workspace",
+      },
+    ]);
+  });
+
+  test("lists the requirements on the same quantity with their next steps", async () => {
+    const sibling = { requirementId: "REQ-other" };
+    const nextAction = {
+      operation: "kb_query",
+      input: { id: "REQ-other", includeBody: true },
+      reason: "decide",
+      required: true,
+    };
+    spies.push(
+      spyOn(siblingModule, "siblingRequirements").mockReturnValue({
+        siblings: [sibling],
+        warnings: ["sibling warning"],
+        nextActions: [nextAction],
+      } as never),
+      spyOn(quantityModule, "quantityWarnings").mockReturnValue(["quantity"]),
+    );
+    const result = await run(requirement(), storeContext());
+    expect(result.structuredContent.siblings).toStrictEqual([sibling]);
+    expect(result.structuredContent.nextActions).toStrictEqual([nextAction]);
+    expect(result.structuredContent.warnings).toStrictEqual([
+      "sibling warning",
+      "semantic",
+      "coverage",
+      "context",
+      "quantity",
+    ]);
+    expect(result.content).toStrictEqual([
+      { type: "text", text: validText },
+      {
+        type: "text",
+        text: `Requirements on the same quantity: 1 required step(s), also in nextActions:\n1. kb_query: decide Input: ${JSON.stringify(nextAction.input)}`,
+      },
+    ]);
   });
 });

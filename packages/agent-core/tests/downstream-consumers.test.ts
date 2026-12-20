@@ -742,3 +742,280 @@ describe("downstream relevance floor", () => {
     expect(note?.ids).toEqual(["REQ-share"]);
   });
 });
+
+describe("downstream relevance by rarity", () => {
+  const target = "src/modules/documents/documents.repository.ts";
+  const view = {
+    inView: ["softDeleteDocument", "getTrashedDocuments", "deletedAt"],
+    contextTerms: ["documents.repository.ts"],
+  };
+  const rules: Record<string, Partial<EntitySummary>> = {
+    "REQ-search": {
+      title: "A plain search term matches document names",
+      statement: "Searching documents by a plain term matches their names.",
+    },
+    "REQ-tags": {
+      title: "Has-tags filter requires every tag",
+      statement: "A document passes the has-tags filter only with each tag.",
+    },
+    "REQ-sort": {
+      title: "Document sort falls back to import date",
+      statement: "Documents with equal sort keys are ordered by import date.",
+    },
+    "REQ-content": {
+      title: "Extracted document content is searchable",
+      statement: "The text extracted from a document is indexed for search.",
+    },
+    "REQ-share": {
+      title: "Share link of a trashed document stops working",
+      statement: "A deleted document's share link returns gone.",
+    },
+  };
+
+  /** `count` unrelated rules that all mention "document". */
+  function fillers(count: number) {
+    const summaries: Record<string, Partial<EntitySummary>> = {};
+    const fillerIds: string[] = [];
+    for (let i = 0; i < count; i++) {
+      fillerIds.push(`REQ-z${i}`);
+      summaries[`REQ-z${i}`] = { title: `Document filler rule ${i}` };
+    }
+    return { summaries, fillerIds };
+  }
+
+  /** One importer per rule, plus `extra` unrelated files that never import. */
+  function setup(ids: string[], extra: string[] = []) {
+    const root = makeTempDir();
+    writeFile(root, target, "export function listDocuments() {}\n");
+    const files: Record<string, IndexedSymbol[]> = {};
+    for (const id of ids) {
+      const rel = `src/modules/${id}/${id}.usecases.ts`;
+      writeFile(
+        root,
+        rel,
+        `import { listDocuments } from "../documents/documents.repository.js";\n`,
+      );
+      files[rel] = [sym(`${id}Use`, [id])];
+    }
+    for (const id of extra) {
+      files[`src/other/${id}.ts`] = [sym(`${id}Use`, [id])];
+    }
+    return { root, files };
+  }
+  const run = (
+    ids: string[],
+    overrides: Record<string, Partial<EntitySummary>>,
+    input: Partial<Parameters<typeof downstreamFirmRequirements>[0]> = view,
+    extra: string[] = [],
+  ) => {
+    const { root, files } = setup(ids, extra);
+    return downstreamFirmRequirements({
+      workspaceRoot: root,
+      relativePath: target,
+      files,
+      summarize: makeSummarizer(overrides),
+      maxResults: 5,
+      ...input,
+    }).map((hit) => hit.id);
+  };
+
+  test("a word most rules share neither passes the floor nor outranks the rule that matters", () => {
+    const ids = [
+      "REQ-search",
+      "REQ-tags",
+      "REQ-sort",
+      "REQ-content",
+      "REQ-share",
+    ];
+    const { summaries, fillerIds } = fillers(8);
+    expect(run(ids, { ...rules, ...summaries }, view, fillerIds)).toEqual([
+      "REQ-share",
+    ]);
+  });
+
+  test("with fewer than three module rules no word is common", () => {
+    expect(run(["REQ-search", "REQ-tags"], rules)).toEqual([
+      "REQ-search",
+      "REQ-tags",
+    ]);
+  });
+
+  test("when every word of the view is common all shared words still count", () => {
+    const ids = [
+      "REQ-search",
+      "REQ-tags",
+      "REQ-sort",
+      "REQ-content",
+      "REQ-share",
+    ];
+    const { summaries, fillerIds } = fillers(8);
+    for (const id of ids)
+      summaries[id] = { title: `Document rule ${id.slice(4)}` };
+    expect(run(ids, summaries, { inView: ["documents"] }, fillerIds)).toEqual([
+      "REQ-content",
+      "REQ-search",
+      "REQ-share",
+      "REQ-sort",
+      "REQ-tags",
+    ]);
+  });
+
+  test("with no terms in view nothing is filtered", () => {
+    const ids = [
+      "REQ-search",
+      "REQ-tags",
+      "REQ-sort",
+      "REQ-content",
+      "REQ-share",
+    ];
+    expect(run(ids, rules, {}, fillers(8).fillerIds)).toHaveLength(5);
+  });
+
+  test("a word is common only among the module's own rules, not the index's", () => {
+    const ids = ["REQ-share", "REQ-content"];
+    const { summaries, fillerIds } = fillers(12);
+    expect(run(ids, { ...rules, ...summaries }, view, fillerIds)).toEqual([
+      "REQ-share",
+      "REQ-content",
+    ]);
+  });
+});
+
+describe("downstream relevance by module-local rarity", () => {
+  /** Files of `{ rel, ids }`; `importing` ones import the target. */
+  function build(
+    target: { rel: string; source: string },
+    files: Array<{ rel: string; ids: string[]; imports?: string }>,
+    titles: Record<string, string>,
+    inView: string[],
+    contextTerms: string[] = [],
+  ) {
+    const root = makeTempDir();
+    writeFile(root, target.rel, target.source);
+    const index: Record<string, IndexedSymbol[]> = {};
+    for (const file of files) {
+      writeFile(root, file.rel, file.imports ?? "export const x = 1;\n");
+      index[file.rel] = file.ids.map((id) => sym(`${id}Fn`, [id]));
+    }
+    const summaries: Record<string, Partial<EntitySummary>> = {};
+    for (const [id, title] of Object.entries(titles)) summaries[id] = { title };
+    return downstreamFirmRequirements({
+      workspaceRoot: root,
+      relativePath: target.rel,
+      files: index,
+      summarize: makeSummarizer(summaries),
+      maxResults: 20,
+      inView,
+      contextTerms,
+    }).map((hit) => hit.id);
+  }
+
+  const invoice = {
+    rel: "src/billing/invoice.ts",
+    source: "export function formatInvoice() {}\n",
+  };
+  const importInvoice = `import { formatInvoice } from "./invoice.js";\n`;
+  const mail = (count: number) => {
+    const files: Array<{ rel: string; ids: string[] }> = [];
+    const titles: Record<string, string> = {};
+    for (let i = 0; i < count; i++) {
+      files.push({ rel: `src/mail/m${i}.ts`, ids: [`REQ-mail-${i}`] });
+      titles[`REQ-mail-${i}`] = `Mail template ${i} attaches the invoice`;
+    }
+    return { files, titles };
+  };
+
+  test("rules of an unrelated subsystem do not hide the only consumer", () => {
+    const { files, titles } = mail(10);
+    expect(
+      build(
+        invoice,
+        [
+          ...files,
+          {
+            rel: "src/billing/refund.ts",
+            ids: ["REQ-refund"],
+            imports: importInvoice,
+          },
+        ],
+        {
+          ...titles,
+          "REQ-refund": "A refund never exceeds the invoice it refunds",
+        },
+        ["formatInvoice"],
+      ),
+    ).toEqual(["REQ-refund"]);
+  });
+
+  test("a rare word of the view that matches nothing keeps the common ones", () => {
+    const files = [1, 2, 3].map((n) => ({
+      rel: `src/billing/c${n}.ts`,
+      ids: [1, 2, 3, 4].map((k) => `REQ-c${n}-${k}`),
+      imports: importInvoice,
+    }));
+    const titles: Record<string, string> = {};
+    for (const file of files)
+      for (const id of file.ids) titles[id] = `Invoice ${id} is kept`;
+    expect(build(invoice, files, titles, ["formatInvoice"])).toHaveLength(12);
+  });
+
+  test("a word shared by all of the module's rules still shows them when nothing else matches", () => {
+    const { files, titles } = mail(12);
+    const consumers = [1, 2, 3].map((n) => ({
+      rel: `src/billing/c${n}.ts`,
+      ids: [`REQ-c${n}`],
+      imports: importInvoice,
+    }));
+    for (const file of consumers)
+      titles[file.ids[0] ?? ""] = "Invoice totals add up";
+    expect(
+      build(invoice, [...files, ...consumers], titles, ["formatInvoice"]),
+    ).toEqual(["REQ-c1", "REQ-c2", "REQ-c3"]);
+  });
+
+  test("a word in more than half of the module's rules is dropped when another rule matches", () => {
+    const consumers = [1, 2, 3, 4].map((n) => ({
+      rel: `src/billing/c${n}.ts`,
+      ids: [`REQ-c${n}`],
+      imports: importInvoice,
+    }));
+    const titles = {
+      "REQ-c1": "Invoice totals add up",
+      "REQ-c2": "Invoice dates are UTC",
+      "REQ-c3": "Invoice ids are opaque",
+      "REQ-c4": "Format of amounts keeps their currency",
+    };
+    expect(build(invoice, consumers, titles, ["formatInvoice"])).toEqual([
+      "REQ-c4",
+    ]);
+  });
+
+  test("the fan-in cap counts importers sharing any word, not only rare ones", () => {
+    const money = {
+      rel: "src/lib/money.ts",
+      source: "export function roundAmountCents() {}\n",
+    };
+    const files: Array<{ rel: string; ids: string[]; imports: string }> = [];
+    const titles: Record<string, string> = {};
+    for (let i = 1; i <= 8; i++) {
+      files.push({
+        rel: `src/orders/o${i}.ts`,
+        ids: [`REQ-o${i}`],
+        imports: `import { roundAmountCents } from "../lib/money.js";\n`,
+      });
+      titles[`REQ-o${i}`] =
+        i === 1
+          ? "Order emails round the shipping estimate to whole days"
+          : `Order screen ${i} shows the amount due`;
+    }
+    for (let i = 1; i <= 4; i++) {
+      files.push({
+        rel: `src/misc/m${i}.ts`,
+        ids: [`REQ-m${i}`],
+        imports: "export const x = 1;\n",
+      });
+      titles[`REQ-m${i}`] = `Export ${i} lists the amount per line`;
+    }
+    expect(build(money, files, titles, ["roundAmountCents"])).toEqual([]);
+  });
+});

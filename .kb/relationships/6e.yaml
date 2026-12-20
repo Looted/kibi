@@ -440,3 +440,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-6be516bc251c
+  - type: verified_by
+    from: SCEN-NEG-vibe-guarded-change-asks-nobody
+    to: TEST-vibe-guarded-change-warns
+    created_at: 2026-12-18T21:01:31.096Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-3aea94db4124
+  - type: assumes
+    from: SCEN-NEG-vibe-guarded-change-asks-nobody
+    to: FACT-NEG-vibe-guarded-change-asks-nobody
+    created_at: 2026-12-18T21:01:20.881Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-ccc7c76a68be

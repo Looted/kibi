@@ -4,7 +4,7 @@ import { createRequire } from "node:module";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { GitRequired, InputError } from "../../cli-errors.js";
+import { GitRequired, InputError, OperationError } from "../../cli-errors.js";
 import { type FindingBlocks, tagBlocks } from "./finding-blocks.js";
 import {
   RESULT_BUDGET_CHARS,
@@ -87,17 +87,21 @@ export type ChangedCheckTruncation = ResultTruncation &
 
 /**
  * The refusal the child printed as an `Error [CODE]: message` line: outside
- * Git (`GIT_REQUIRED`) or a path it cannot judge (`VALIDATION_FAILED`).
- * Neither is a failed run, so neither is retryable.
+ * Git (`GIT_REQUIRED`), with a Git that cannot run (`GIT_NOT_AVAILABLE`), a
+ * repository Git refuses to read (`GIT_REPOSITORY_UNREADABLE`) or a path it
+ * cannot judge (`VALIDATION_FAILED`). None is a failed run, so none is
+ * retryable.
  */
 function changedGateRefusal(stderr: string): Error | undefined {
-  const match = /^Error \[(GIT_REQUIRED|VALIDATION_FAILED)\]: ([\s\S]+)$/m.exec(
-    stderr,
-  );
+  const match =
+    /^Error \[(GIT_REQUIRED|GIT_NOT_AVAILABLE|GIT_REPOSITORY_UNREADABLE|VALIDATION_FAILED)\]: ([\s\S]+)/m.exec(
+      stderr,
+    );
   if (match === null) return undefined;
   const [, code, detail] = match as unknown as [string, string, string];
-  return code === "GIT_REQUIRED"
-    ? new GitRequired(detail.trim())
+  if (code === "GIT_REQUIRED") return new GitRequired(detail.trim());
+  return code === "GIT_NOT_AVAILABLE" || code === "GIT_REPOSITORY_UNREADABLE"
+    ? new OperationError(code, detail.trim(), false)
     : new InputError(code, detail.trim());
 }
 
@@ -500,13 +504,13 @@ export function fitChangedCheckToBudget(
   const next = offset + listed.length;
   const rest = content.violations.slice(next);
   const quality = take(qualityDiagnostics, LIST_SHARE, refusesCommit);
-  const owner =
-    ownerFindings === undefined
-      ? []
-      : take(ownerFindings, LIST_SHARE, (finding) =>
-          refusesCommit(finding as { blocks?: unknown }),
-        );
+  const owner = take(ownerFindings ?? [], LIST_SHARE, (finding) =>
+    refusesCommit(finding as { blocks?: unknown }),
+  );
   const listedDiagnostics = take(diagnostics, LIST_SHARE, refusesCommit);
+  // rationale: the staged file records are cut last and only read when
+  // `stagedFiles` is defined, so what an absent list stands for is never seen.
+  // Stryker disable next-line ArrayDeclaration
   const listedFiles = stagedFiles === undefined ? [] : take(stagedFiles, 1);
 
   const lists: Record<string, { returned: number; total: number }> = {};

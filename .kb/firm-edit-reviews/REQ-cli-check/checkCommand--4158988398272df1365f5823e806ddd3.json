@@ -4,11 +4,11 @@
   "sourceFile": "packages/cli/src/commands/check.ts",
   "symbol": "checkCommand",
   "verdict": "keeps",
-  "note": "Inside checkCommand only the staged commit warnings are now always passed as advisories (printStagedResult already drops an empty list) and a mutation-disable comment was added; the rules run, the staged focus, the exit codes and the printed violations are as before.",
+  "note": "After merging develop the staged check still validates, exits non-zero on a violation and prints it; this branch only adds the blocking decision_unapproved finding next to develop gates.",
   "statementHash": "sha256:06953d78300eac2bed021a23f2a7178c7973af4ce47e6afdbe500f844e8b114a",
-  "codeHash": "sha256:7bae11151a67422491b4bd2a160e25f43a4ceb8d50a21c66335a577c68858d2f",
-  "startLine": 974,
-  "endLine": 2152,
-  "codeLines": 1100,
-  "recordedAt": "2026-12-19T06:20:47.342Z"
+  "codeHash": "sha256:fb17a2e5ff05a4ad39d1c8c3aa55d66ca00ac345fb80144f5ad9ff2f9622ee74",
+  "startLine": 980,
+  "endLine": 2193,
+  "codeLines": 1132,
+  "recordedAt": "2026-12-19T16:48:57.353Z"
 }

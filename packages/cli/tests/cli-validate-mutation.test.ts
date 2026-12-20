@@ -218,6 +218,25 @@ describe("prepareOperationInput with a recovery contract", () => {
     });
   });
 
+  test("the contract may refine the retry, but only one that exists", () => {
+    const refineRetry = (retry: Record<string, unknown>) => ({
+      ...retry,
+      refined: true,
+    });
+    expect(
+      prepareOperationInput({ code: [] }, schema(), { refineRetry }),
+    ).toMatchObject({
+      valid: false,
+      retryInput: { code: [], why: "<why>", refined: true },
+    });
+    const offered = { refined: "from nothing" };
+    expect(
+      prepareOperationInput({ why: "w", code: "a.ts" }, schema(), {
+        refineRetry: () => offered,
+      }),
+    ).not.toHaveProperty("retryInput");
+  });
+
   test("nothing to fix, or no recovery contract, offers no retry", () => {
     const wrongType = { why: "w", code: "a.ts" };
     expect(prepareOperationInput(wrongType, schema(), {})).not.toHaveProperty(

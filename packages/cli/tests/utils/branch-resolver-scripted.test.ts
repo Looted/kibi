@@ -17,6 +17,7 @@ import {
 } from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { noGitAdvisory } from "@getkibi/agent-core/version-control";
 import {
   type BranchResolverDeps,
   DETACHED_SNAPSHOT_KB_BRANCH,
@@ -27,6 +28,7 @@ import {
   getBranchDiagnostic,
   isDetachedHead,
   isValidBranchName,
+  legacyAttachmentRefusal,
   resolveActiveBranch,
   resolveBranchAttachment,
   resolveReadBranchAttachment,
@@ -182,6 +184,20 @@ describe("isValidBranchName", () => {
     expect(calls).toStrictEqual([]);
     expect(isValidBranchName("lock.a/b-")).toBe(true);
     expect(isValidBranchName("a/b.c")).toBe(true);
+  });
+
+  test("a Git that cannot be spawned leaves the local rules to decide", () => {
+    const enoent = Object.assign(new Error("spawn git ENOENT"), {
+      code: "ENOENT",
+    });
+    _setBranchResolverDepsForTests({
+      execFileSync: (() => {
+        throw enoent;
+      }) as never,
+    });
+    expect(isValidBranchName("main")).toBe(true);
+    // The local rules still refuse what they refuse.
+    expect(isValidBranchName("bad name")).toBe(false);
   });
 
   test("a name git refuses is invalid", () => {
@@ -341,6 +357,106 @@ describe("resolveActiveBranch", () => {
       error: diagnostic("plain string"),
       code: "UNKNOWN_ERROR",
     });
+  });
+});
+
+describe("KIBI_BRANCH outside a Git repository", () => {
+  const probe =
+    (reply: unknown): BranchResolverDeps["probeVcs"] =>
+    () =>
+      reply as never;
+
+  test("names the store but records why Git is absent", () => {
+    process.env.KIBI_BRANCH = "dev";
+    script({}, probe({ kind: "none", reason: "git_unavailable" }));
+    expect(resolveActiveBranch(fresh())).toStrictEqual({
+      branch: "dev",
+      noGit: "git_unavailable",
+    });
+    script({}, probe({ kind: "none", reason: "not_a_repository" }));
+    expect(resolveActiveBranch(fresh())).toStrictEqual({
+      branch: "dev",
+      noGit: "not_a_repository",
+    });
+  });
+
+  test("records nothing when a repository is there or cannot be judged", () => {
+    process.env.KIBI_BRANCH = "dev";
+    script({}, probe({ kind: "git" }));
+    expect(resolveActiveBranch(fresh())).toStrictEqual({ branch: "dev" });
+    script(
+      {},
+      probe({ kind: "unresolved", code: "GIT_NOT_AVAILABLE", reason: "x" }),
+    );
+    expect(resolveActiveBranch(fresh())).toStrictEqual({ branch: "dev" });
+  });
+
+  test("a .git entry settles it without probing", () => {
+    process.env.KIBI_BRANCH = "dev";
+    const root = fresh();
+    mkdirSync(path.join(root, ".git"));
+    let probed = 0;
+    script({}, () => {
+      probed += 1;
+      return { kind: "none", reason: "git_unavailable" };
+    });
+    expect(resolveActiveBranch(root)).toStrictEqual({ branch: "dev" });
+    expect(probed).toBe(0);
+  });
+});
+
+describe("attaching outside a Git repository", () => {
+  const none = () => ({ kind: "none", reason: "not_a_repository" }) as never;
+
+  test("the reserved no-Git store carries the advisory", () => {
+    const root = fresh();
+    script(
+      { [SHOW]: fail(new Error("x")), [ABBREV]: fail(new Error("y")) },
+      none,
+    );
+    expect(resolveBranchAttachment(root)).toStrictEqual({
+      gitBranch: NO_GIT_KB_BRANCH,
+      kbBranch: NO_GIT_KB_BRANCH,
+      storePath: branchStorePath(root, NO_GIT_KB_BRANCH),
+      kind: "no_git",
+      migrationRequired: false,
+      noGit: {
+        reason: "not_a_repository",
+        explicitOverride: false,
+        notice: noGitAdvisory("not_a_repository"),
+      },
+    });
+  });
+
+  test("an explicit store names KIBI_BRANCH in the advisory", () => {
+    const root = fresh();
+    process.env.KIBI_BRANCH = "dev";
+    script({}, none);
+    expect(resolveBranchAttachment(root)).toStrictEqual({
+      gitBranch: "dev",
+      kbBranch: "dev",
+      storePath: branchStorePath(root, "dev"),
+      kind: "explicit_override",
+      migrationRequired: false,
+      noGit: {
+        reason: "not_a_repository",
+        explicitOverride: true,
+        notice: noGitAdvisory("not_a_repository", "dev"),
+      },
+    });
+  });
+});
+
+describe("legacyAttachmentRefusal", () => {
+  test("names the store, the branch and the migration to run", () => {
+    expect(
+      legacyAttachmentRefusal(
+        { gitBranch: "main", storePath: "/w/.kb/branches/main" },
+        "kb_upsert",
+      ),
+    ).toBe(
+      "Legacy branch store /w/.kb/branches/main for 'main' must be migrated before 'kb_upsert' runs. Preview the migration with 'kibi migrate', then apply it with 'kibi migrate --apply-safe <planHash>'.",
+    );
   });
 });
 

@@ -133,9 +133,10 @@ const CLEAN_DOC = LEGACY_DOC.replace(/verification_receipts:\n( {2}.*\n)+/, "");
 describe("executeMigrateLegacyReceipts authored-document flow", () => {
   test("splices the legacy block from a proof-contract test document", async () => {
     const workspaceRoot = scratchWorkspace(LEGACY_DOC);
-    const loadEntities = spyOn(discovery, "loadEntities").mockResolvedValue([
-      migrateTestEntity(),
-    ] as never);
+    const loadEntities = spyOn(
+      discovery,
+      "loadEntitiesPaged",
+    ).mockResolvedValue([migrateTestEntity()] as never);
     restores.push(() => loadEntities.mockRestore());
     const executeUpsert = spyOn(
       upsertModule,
@@ -164,9 +165,10 @@ describe("executeMigrateLegacyReceipts authored-document flow", () => {
 
   test("leaves documents without the legacy block untouched", async () => {
     const workspaceRoot = scratchWorkspace(CLEAN_DOC);
-    const loadEntities = spyOn(discovery, "loadEntities").mockResolvedValue([
-      migrateTestEntity(),
-    ] as never);
+    const loadEntities = spyOn(
+      discovery,
+      "loadEntitiesPaged",
+    ).mockResolvedValue([migrateTestEntity()] as never);
     restores.push(() => loadEntities.mockRestore());
     const executeUpsert = spyOn(
       upsertModule,
@@ -185,7 +187,10 @@ describe("executeMigrateLegacyReceipts authored-document flow", () => {
 
   test("skips legacy blocks on tests without a proof contract", async () => {
     const workspaceRoot = scratchWorkspace(LEGACY_DOC);
-    const loadEntities = spyOn(discovery, "loadEntities").mockResolvedValue([
+    const loadEntities = spyOn(
+      discovery,
+      "loadEntitiesPaged",
+    ).mockResolvedValue([
       migrateTestEntity({
         proof_contract: null,
         verification_receipts: [{ outcome: "passed" }],
@@ -209,7 +214,10 @@ describe("executeMigrateLegacyReceipts authored-document flow", () => {
 
   test("fails loudly when a compiled legacy lane has no patchable document", async () => {
     const workspaceRoot = scratchWorkspace(LEGACY_DOC);
-    const loadEntities = spyOn(discovery, "loadEntities").mockResolvedValue([
+    const loadEntities = spyOn(
+      discovery,
+      "loadEntitiesPaged",
+    ).mockResolvedValue([
       migrateTestEntity({
         verification_receipts: [{ outcome: "passed" }],
         source: "tests/maint.test.ts",
@@ -224,7 +232,10 @@ describe("executeMigrateLegacyReceipts authored-document flow", () => {
 
   test("fails when a compiled legacy lane points at a non-frontmatter document", async () => {
     const workspaceRoot = scratchWorkspace("no frontmatter\n");
-    const loadEntities = spyOn(discovery, "loadEntities").mockResolvedValue([
+    const loadEntities = spyOn(
+      discovery,
+      "loadEntitiesPaged",
+    ).mockResolvedValue([
       migrateTestEntity({ verification_receipts: [{ outcome: "passed" }] }),
     ] as never);
     restores.push(() => loadEntities.mockRestore());
@@ -237,7 +248,10 @@ describe("executeMigrateLegacyReceipts authored-document flow", () => {
 
 describe("executePruneReceipts history flow", () => {
   test("shrinks a passing history to the newest receipts through the prune carve-out", async () => {
-    const loadEntities = spyOn(discovery, "loadEntities").mockResolvedValue([
+    const loadEntities = spyOn(
+      discovery,
+      "loadEntitiesPaged",
+    ).mockResolvedValue([
       migrateTestEntity({
         verification_scope: "end_to_end",
         proof_receipts: [
@@ -273,7 +287,10 @@ describe("executePruneReceipts history flow", () => {
   });
 
   test("keeps histories within the keep window untouched", async () => {
-    const loadEntities = spyOn(discovery, "loadEntities").mockResolvedValue([
+    const loadEntities = spyOn(
+      discovery,
+      "loadEntitiesPaged",
+    ).mockResolvedValue([
       migrateTestEntity({
         verification_scope: "end_to_end",
         proof_receipts: [
@@ -303,7 +320,10 @@ describe("executePruneReceipts history flow", () => {
       receiptBlock("PR-00000001", "2026-01-01T00:00:01.000Z"),
       { ...duplicate, test_id: "TEST-OTHER" },
     ];
-    const loadEntities = spyOn(discovery, "loadEntities").mockResolvedValue([
+    const loadEntities = spyOn(
+      discovery,
+      "loadEntitiesPaged",
+    ).mockResolvedValue([
       migrateTestEntity({
         verification_scope: "end_to_end",
         proof_receipts: invalidHistory,

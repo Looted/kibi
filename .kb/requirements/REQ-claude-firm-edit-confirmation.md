@@ -1,12 +1,13 @@
 ---
 title: Edits of a firm requirement's code are confirmed by the person before they land
-status: open
+status: closed
 required_evidence: tested
 priority: must
 tags:
-  - hooks
   - claude-code
   - firmness
+  - historical-status:superseded
+  - hooks
 semantic_text: Before an edit tool call or an in-place shell write changes a symbol that implements a current firm requirement, the kibi-claude PreToolUse hook must ask the person to confirm the call, naming the symbol and the requirement, unless a matching keeps receipt for that requirement and symbol was recorded after the same session asked about that edit. After the person allows an edit that changes a firm requirement, the hook must not ask about that requirement again in the same session.
 semantic_inventory_version: kibi.semantic-inventory.v1
 semantic_source_field: semantic_text

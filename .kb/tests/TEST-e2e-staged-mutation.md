@@ -21,17 +21,17 @@ id: TEST-e2e-staged-mutation
 type: test
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-83c5d4f5815ba8a90ff02137
+    receipt_id: PR-121378dedd0ea64f067efb9e
     test_id: TEST-e2e-staged-mutation
     scope: end_to_end
     outcome: passed
-    code_snapshot: 5c39f1d652dec327b65e463656d70447804a6472f3bde0b3bb7e5cc639e46c51
+    code_snapshot: da8b5692d5bae5cc55e3e608530753f5add156f0bfca3464239ba614317fb297
     environment_hash: 706cc4b3a09461713e9b5f9322b745f0ff9efde3e1a78b85f7ca1a67475b6988
-    started_at: '2026-12-19T02:46:18.367Z'
-    finished_at: '2026-12-19T02:46:39.260Z'
-    artifact_digest: 4eb215d3c4bafb41d815189ad5e812d549e42af2aa4409ce5ea9dd646e8ba9a6
+    started_at: '2026-12-19T15:32:09.258Z'
+    finished_at: '2026-12-19T15:32:34.417Z'
+    artifact_digest: a3e3b9e78c2674f8b176d3ff71bd1f8422ba9787839b3e2d2e28b225dca06212
     contract_hash: 77b9c17ce1606ad334da5c1ea079e732ba652955acb0e4d84fec2c5fe7fe1e5e
-    binding_hash: 5a3e5707ed440dd3a229f6dd3145b21652a6d5a6cdc8eab85d8f109863fe9009
+    binding_hash: e87b11d634586dec1dcca3dcaa9d78e928093ad70e489d71a1a9251cec9fb228
     fingerprint: 1a21273081cbd45f807aebc265454ab227321215ccdd262e1d1800863280e88d
     fingerprint_components:
       contract: 77b9c17ce1606ad334da5c1ea079e732ba652955acb0e4d84fec2c5fe7fe1e5e
@@ -58,4 +58,4 @@ proof_receipts:
 ---
 # Test: staged mutation check, end to end
 
-documentation/tests/e2e/staged-mutation.e2e.ts clones this repository to a temporary directory, links the installed dependencies, copies in this checkout's scripts/staged-mutation.ts and stryker.staged.conf.mjs, and runs the script as a process with real Stryker. It asserts: nothing staged and a document alone exit 0 in under two seconds with no Stryker report or sandbox; a new untested branch in packages/cli/src/decision-firmness.ts exits 1, lists survivors only on the changed line and leaves no sandbox; the same change with a 1 second limit exits 1 with a timeout message naming the module and leaves no process; KIBI_STAGED_MUTATION=0 exits 0 with a skip notice; a change to the module's own test file mutates the whole module and every mutant is killed. It takes about 20 seconds and removes the clone. A false pass would need the script to exit with the right code while mutating the wrong lines, which the changed-line assertion on the survivors guards against.
+documentation/tests/e2e/staged-mutation.e2e.ts clones this repository to a temporary directory, links the installed dependencies, copies in this checkout's scripts/staged-mutation.ts and stryker.staged.conf.mjs, and runs the script as a process with real Stryker. It asserts: nothing staged and a document alone exit 0 in under two seconds with no Stryker report or sandbox; a new untested branch in packages/cli/src/decision-firmness.ts exits 1, lists survivors only on the changed line and leaves no sandbox; the same change with a 1 second limit exits 1 with a timeout message naming the module and leaves no process; KIBI_STAGED_MUTATION=0 exits 0 with a skip notice; a change to the module's own test file mutates the whole module and every mutant is killed; in a merge in progress whose merged branch added the untested branch, the check reports a merge commit, exits 0 and starts no Stryker, and a new untested line written while merging is the only line whose survivors are listed (exit 1). It takes about 30 seconds and removes the clone. A false pass would need the script to exit with the right code while mutating the wrong lines, which the changed-line assertions on the survivors guard against.

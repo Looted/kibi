@@ -75,6 +75,11 @@ const EDIT_TOOLS = new Set([
   "multiedit",
 ]);
 
+/** A session's key in markers and rows; calls with no session id share one. */
+// rationale: the key only has to be one stable string for a missing session id; which string is not observable.
+// Stryker disable next-line StringLiteral
+const sessionKeyOf = (sessionId: string | undefined): string => sessionId ?? "";
+
 export type DecisionHookOptions = {
   /** The Kibi workspace root (the plugin's worktree). */
   readonly workspaceRoot: string;
@@ -87,7 +92,7 @@ export type DecisionHookOptions = {
 
 export type DecisionHooks = {
   chatMessage(sessionId: string | undefined, parts: unknown): void;
-  /** Throws the firm-edit notice to stop an edit once; otherwise returns. */
+  /** Throws the firm-edit notice to stop an edit once; otherwise returns. A guarded change only queues its notice for the call's output. */
   beforeTool(
     tool: string | undefined,
     sessionId: string | undefined,
@@ -117,20 +122,22 @@ export function decisionStateDir(
 }
 
 /**
- * The notice that stops a tool call changing the Kibi level or lowering a
- * requirement's required_evidence, the first time the session tries that
- * change; undefined for any other call and for the same change tried again.
- * `stopped` holds the changes already stopped, per session.
+ * The notice for a tool call that changes the Kibi level or lowers a
+ * requirement's required_evidence, the first time the session makes that
+ * change; undefined for any other call and for the same change made again.
+ * The call is not stopped: the commit gate holds the change until the person
+ * approves it at signoff. `warned` holds the changes already noticed, per
+ * session.
  */
-export function guardedChangeStop(
+export function guardedChangeWarning(
   workspaceRoot: string,
-  stopped: Set<string>,
+  warned: Set<string>,
   tool: string,
   sessionId: string | undefined,
   args: unknown,
 ): string | undefined {
   const kbTool = kibiToolName(tool);
-  const shellCommand = shellToolCommand(tool === "shell" ? "Bash" : tool, args);
+  const shellCommand = shellToolCommand(tool, args);
   let change: GuardedChange | undefined;
   if (kbTool !== undefined)
     change = guardedChangeOf({
@@ -144,7 +151,7 @@ export function guardedChangeStop(
       shellCommand,
       workspaceRoot,
     );
-  else if (EDIT_TOOLS.has(tool))
+  else
     for (const relativePath of editedRelativePaths(workspaceRoot, tool, args)) {
       change = guardedChangeOf({
         workspaceRoot,
@@ -155,9 +162,9 @@ export function guardedChangeStop(
       if (change) break;
     }
   if (change === undefined) return undefined;
-  const key = JSON.stringify([sessionId ?? "", change]);
-  if (stopped.has(key)) return undefined;
-  stopped.add(key);
+  const key = JSON.stringify([sessionKeyOf(sessionId), change]);
+  if (warned.has(key)) return undefined;
+  warned.add(key);
   return guardedChangeNotice(change);
 }
 
@@ -167,9 +174,7 @@ export function messageText(parts: unknown): string {
   return parts
     .filter(
       (part): part is { type: string; text: string; synthetic?: boolean } =>
-        part !== null &&
-        typeof part === "object" &&
-        (part as { type?: unknown }).type === "text" &&
+        (part as { type?: unknown } | null | undefined)?.type === "text" &&
         typeof (part as { text?: unknown }).text === "string" &&
         (part as { synthetic?: unknown }).synthetic !== true,
     )
@@ -184,11 +189,7 @@ function editedRelativePaths(
 ): string[] {
   const raw = EDIT_TOOLS.has(tool)
     ? extractEditedPaths(args)
-    : shellToolEditPaths(
-        tool === "bash" || tool === "shell" ? "Bash" : tool,
-        args,
-        workspaceRoot,
-      );
+    : shellToolEditPaths(tool, args, workspaceRoot);
   return [
     ...new Set(
       raw
@@ -271,21 +272,22 @@ export function createDecisionHooks(
   const { workspaceRoot } = options;
   const env = options.env ?? process.env;
   const stateDir = decisionStateDir(workspaceRoot, options.stateRoot);
-  const started = new Set<string>();
+  const started = new Set<string | undefined>();
   const sessionFor = (sessionId: string | undefined): DecisionSession => {
     const session: DecisionSession = { stateDir, sessionId };
     // OpenCode has no session-start hook the plugin sees for every session:
     // start the markers the first time a session is seen in this process.
-    const key = sessionId ?? "";
-    if (!started.has(key)) {
-      started.add(key);
+    if (!started.has(sessionId)) {
+      started.add(sessionId);
       startDecisionSession(session, "startup");
     }
     return session;
   };
 
-  // The guarded changes this process already stopped once, per session.
-  const stopped = new Set<string>();
+  // The guarded changes this process already warned about, per session, and
+  // the notices waiting for the output of the call that made them.
+  const warned = new Set<string>();
+  const pendingWarnings = new Map<string, string[]>();
   /**
    * Requirement rows for the code a read, grep or bash call puts in view
    * (see kibi-agent-core/read-context), each requirement once per session.
@@ -297,7 +299,11 @@ export function createDecisionHooks(
   ): string | undefined => {
     try {
       const { reads, admits } = toolReads(workspaceRoot, tool, args);
+      // A call that reads nothing skips loading (and caching) the knowledge
+      // index, about 10 ms a call.
       if (reads.length === 0) return undefined;
+      // rationale: a call that shows nothing makes `.text` throw, and the catch below leaves the output as it is: the same result.
+      // Stryker disable OptionalChaining
       return hookReadRows(reads, {
         workspaceRoot,
         files: loadKnowledgeIndex(workspaceRoot, stateDir).files,
@@ -305,13 +311,14 @@ export function createDecisionHooks(
         admits,
         summarize: createEntitySummarizer(workspaceRoot),
         stateDir,
-        sessionKey: sessionId ?? "",
+        sessionKey: sessionKeyOf(sessionId),
       })?.text;
+      // Stryker restore OptionalChaining
     } catch {
       // Requirement context is advisory; an unreadable manifest or file
-      // leaves the tool's output as it is.
-      return undefined;
+      // leaves the tool's output as it is (undefined).
     }
+    return undefined;
   };
 
   return {
@@ -327,18 +334,25 @@ export function createDecisionHooks(
     },
 
     beforeTool(tool, sessionId, args) {
+      // rationale: every helper below ignores an undefined tool; the guard narrows the type.
+      // Stryker disable next-line ConditionalExpression
       if (tool === undefined) return;
       // A change of the Kibi level or a lowered required_evidence is the
-      // person's choice: the first try is stopped with the notice so the
-      // agent asks, and the same change tried again goes through.
-      const stop = guardedChangeStop(
+      // person's choice, but nobody is asked now: the agent is told with the
+      // call's output, and the commit gate blocks until the person approves
+      // it at signoff.
+      const warning = guardedChangeWarning(
         workspaceRoot,
-        stopped,
+        warned,
         tool,
         sessionId,
         args,
       );
-      if (stop !== undefined) throw new Error(stop);
+      if (warning !== undefined)
+        pendingWarnings.set(sessionId ?? "", [
+          ...(pendingWarnings.get(sessionId ?? "") ?? []),
+          warning,
+        ]);
       // An edit tool, or a shell call that writes files in place.
       if (!confirmFirmEdits(env)) return;
       const relatives = editedRelativePaths(workspaceRoot, tool, args).filter(
@@ -376,7 +390,7 @@ export function createDecisionHooks(
           files: index.files,
           focus,
           stateDir,
-          sessionKey: sessionId ?? "",
+          sessionKey: sessionKeyOf(sessionId),
         });
         throw new Error(
           [
@@ -408,7 +422,10 @@ export function createDecisionHooks(
         isSourceImpactRelevantPath,
       );
       if (editedSource) markDecisionFlag(session, "source-edited");
+      const warnings = pendingWarnings.get(sessionId ?? "") ?? [];
+      pendingWarnings.delete(sessionId ?? "");
       const parts = [
+        ...warnings,
         takeRuleNote(session),
         editedSource ? claimRuleCaptureTemplate(session) : undefined,
         readRows(tool, sessionId, args),

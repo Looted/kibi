@@ -4,10 +4,11 @@
   "sourceFile": "packages/cli/src/public/skills/kibi-decisions/SKILL.md",
   "symbol": "kibi-decisions",
   "verdict": "keeps",
-  "note": "The edits add restsOn, reading and supersede recipe steps; the ask-only-for-decisions text and the rule that their words approve a stated rule are unchanged.",
+  "note": "The added section is about a change only the person decides and says to put it to them at the end with their own words recorded; the rest still says to ask only for a decision.",
   "statementHash": "sha256:842f8f9cfa9724abb511dd37a0a97a5541b7e8f591977c3379e7d95b7e37abd7",
-  "codeHash": "sha256:80de1e7b014cff40eccb4f720aaa42ca6973ff4237bef2d84b173f06136db1a2",
+  "codeHash": "sha256:d7552e3875e0015e881a00e49a02742be10e2e5a431ac5547d50911e2e6a7db3",
   "startLine": 1,
-  "endLine": 298,
-  "recordedAt": "2026-12-08T20:53:30.433Z"
+  "endLine": 357,
+  "stripFrom": 357,
+  "recordedAt": "2026-12-18T18:36:15.120Z"
 }

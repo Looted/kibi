@@ -78,6 +78,17 @@ describe("withStoredIdentity", () => {
     ).toEqual({ title: "Old" });
   });
 
+  test("returns the write itself when the stored entity has nothing to inherit", () => {
+    const bare = { type: "req", id: "REQ-1" } as UpsertInput;
+    const result = withStoredIdentity(bare, { type: "req", title: "" });
+    expect(result.input).toBe(bare);
+    expect(result.filled).toEqual([]);
+    const sent = upsert({ title: "T", status: "open" });
+    expect(
+      withStoredIdentity(sent, { title: "Old", status: "old" }).input,
+    ).toBe(sent);
+  });
+
   test("fills nothing for a create, an unreadable entity, another type or empty stored values", () => {
     const input = upsert({});
     expect(withStoredIdentity(input, undefined)).toEqual({ input, filled: [] });
@@ -207,6 +218,34 @@ describe("inheritStoredIdentity", () => {
       status: "draft",
     });
     expect(lookup.reads).toBe(0);
+  });
+
+  test("reads the store when the write sends only one of title and status", async () => {
+    const stored = { type: "req", title: "Stored", status: "open" };
+    const onlyTitle = lookupOf(stored);
+    expect(
+      (
+        await inheritStoredIdentity(
+          upsert({ title: "T" }),
+          context("/none"),
+          onlyTitle,
+          undefined,
+        )
+      ).input.properties,
+    ).toEqual({ title: "T", status: "open" });
+    expect(onlyTitle.reads).toBe(1);
+    const onlyStatus = lookupOf(stored);
+    expect(
+      (
+        await inheritStoredIdentity(
+          upsert({ status: "draft" }),
+          context("/none"),
+          onlyStatus,
+          undefined,
+        )
+      ).input.properties,
+    ).toEqual({ title: "Stored", status: "draft" });
+    expect(onlyStatus.reads).toBe(1);
   });
 
   test("gives an unreadable stored entity nothing to inherit", async () => {

@@ -20,6 +20,7 @@ export type KibiImpactDiagnosticId =
   | "firm_edit_comment_only_skipped"
   | "firm_requirement_contradicted"
   | "firm_reason_missing"
+  | "decision_unapproved"
   | "multi_requirement_symbol_review"
   | "duplicate_symbol_coordinate_review"
   | "duplicate_symbol_manifest_entries"

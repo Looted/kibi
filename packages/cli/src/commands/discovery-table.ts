@@ -110,7 +110,7 @@ function renderSearchTable(payload: Readonly<Record<string, unknown>>): string {
       );
     }
     const hints = fieldsFrom(analysis.hints);
-    if (Array.isArray(hints.items) && hints.items.length > 0) {
+    if (Array.isArray(hints.items)) {
       const hintIds = hints.items
         .map((entry) => fieldsFrom(entry).id)
         .filter((id): id is string => typeof id === "string" && id !== "");

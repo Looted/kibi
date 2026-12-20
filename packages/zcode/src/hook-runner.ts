@@ -318,6 +318,10 @@ export function readRows(
   trace: HookTrace,
 ): string | undefined {
   const { reads, admits } = toolReads(input, input.cwd ?? workspaceRoot);
+  // rationale: only the never-true variant is equivalent (hookReadRows answers
+  // undefined for no reads); tests kill the always-true one, which would
+  // return before any read is described.
+  // Stryker disable next-line ConditionalExpression
   if (reads.length === 0) return undefined;
   const rows = hookReadRows(reads, {
     workspaceRoot,
@@ -493,10 +497,10 @@ function contextResult(event: ZcodeHookEvent, message: string): HookResult {
 }
 
 /**
- * ZCode's pre-tool hook cannot put a call to the person, so an edit that
- * changes the Kibi level or lowers a requirement's required_evidence, or a
- * Kibi call that lowers one, gets a notice telling the agent to ask first,
- * every time, since the choice is the person's.
+ * An edit that changes the Kibi level or lowers a requirement's
+ * required_evidence, or a Kibi call that lowers one, gets a notice that the
+ * choice is the person's: nobody is asked now, the commit gate blocks until
+ * the person approves it at signoff. The notice is given every time.
  */
 export function guardedNotice(
   workspaceRoot: string,
@@ -609,7 +613,10 @@ export async function runHook(
       ? "session-start"
       : input.event === "UserPromptSubmit"
         ? "prompt"
-        : "other",
+        : // rationale: the gate answers every event but the session start and
+          // the first prompt alike, so any other label is the same as "other".
+          // Stryker disable next-line StringLiteral
+          "other",
     stateDir,
   );
   if (gate.refused) {

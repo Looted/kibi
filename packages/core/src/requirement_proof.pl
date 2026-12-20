@@ -1492,7 +1492,34 @@ test_receipt_evidence(Context, TestId, Evidence) :-
 
 % AcceptedScopes lists the verification scopes whose receipts count for the
 % scenario. Tests outside them keep the nonblocking not_end_to_end state.
+%
+% The evidence follows from the test, the scopes, the KB and the context's
+% parameters alone, and one check asks for the same test once per requirement
+% it covers, so the answers are kept per KB generation and proof parameters,
+% like the requirement proofs.  Inside a transaction (what-if staging) the KB
+% is not the generation's, so the evidence is computed afresh.
 test_receipt_evidence(Context, AcceptedScopes, TestId, Evidence) :-
+    (   \+ rdf_db:rdf_active_transaction(_),
+        get_dict(proofMemoKey, Context, ParamsKey),
+        kb:index_verification_key(test_receipt_evidence, IndexKey)
+    ->  Key = key(IndexKey, ParamsKey),
+        (   kb:kb_test_receipt_memo(TestId, AcceptedScopes, Key, Solutions)
+        ->  true
+        ;   findall(Solution,
+                compute_test_receipt_evidence(Context, AcceptedScopes, TestId, Solution),
+                Solutions),
+            (   once(kb:kb_test_receipt_memo(_, _, Stored, _)),
+                Stored \== Key
+            ->  retractall(kb:kb_test_receipt_memo(_, _, _, _))
+            ;   true
+            ),
+            assertz(kb:kb_test_receipt_memo(TestId, AcceptedScopes, Key, Solutions))
+        ),
+        member(Evidence, Solutions)
+    ;   compute_test_receipt_evidence(Context, AcceptedScopes, TestId, Evidence)
+    ).
+
+compute_test_receipt_evidence(Context, AcceptedScopes, TestId, Evidence) :-
     kb_entity(TestId, test, Props),
     test_scope(Props, Scope),
     (   \+ memberchk(Scope, AcceptedScopes)

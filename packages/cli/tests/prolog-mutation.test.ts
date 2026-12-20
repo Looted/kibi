@@ -636,7 +636,7 @@ describe("translateError", () => {
   });
 });
 
-const START_GOAL = `${UTF8}, use_module('${KB}'), use_module(library(semweb/rdf_db)), set_prolog_flag(answer_write_options, [max_depth(0), quoted(true)])`;
+const START_GOAL = `${UTF8}, use_module('${KB}'), use_module(library(semweb/rdf_db)), set_prolog_flag(answer_write_options, [max_depth(0), quoted(true)]), create_prolog_flag(kibi_query_page_bytes, 4194304, [type(integer)])`;
 
 function pickEnv(options: Record<string, unknown>, keys: string[]) {
   const env = options.env as Record<string, string | undefined>;
@@ -855,6 +855,26 @@ describe("interactive queries", () => {
     expect(child.written[4]).toBe(
       "catch(once(kb_x(a)), _E, (write(user_error, '__KIBI_ERROR__:'), write_term(user_error, _E, [quoted(true), max_depth(8)]), nl(user_error), print_message(error, _E), fail)).\nwriteln(user_error, '__KIBI_QUERY_STDERR_END__'), writeln('__KIBI_QUERY_FRAME_END__').\n",
     );
+  });
+
+  test("a process opened with saveAfterWrites false never appends kb_save", async () => {
+    const { prolog, child } = await started(undefined, {
+      saveAfterWrites: false,
+    });
+    await prolog.query("kb_assert_entity(a)");
+    expect(child.written.slice(1)).toStrictEqual([
+      wrapped("kb_assert_entity(a)"),
+    ]);
+  });
+
+  test("saveAfterWrites true or unset persists mutating goals", async () => {
+    for (const options of [{ saveAfterWrites: true }, {}]) {
+      const { prolog, child } = await started(undefined, options);
+      await prolog.query("kb_assert_entity(a)");
+      expect(child.written.slice(1)).toStrictEqual([
+        wrapped("(kb_assert_entity(a), kb_save)"),
+      ]);
+    }
   });
 
   test("report a failed goal but not a bound false", async () => {
@@ -1173,6 +1193,7 @@ function oneShotGoal(options: {
     `use_module('${KB}')`,
     "use_module(library(semweb/rdf_db))",
     "set_prolog_flag(answer_write_options, [max_depth(0), quoted(true)])",
+    "create_prolog_flag(kibi_query_page_bytes, 4194304, [type(integer)])",
     "getenv('KIBI_GOAL', GoalAtomEncoded), base64_encoded(GoalAtom, GoalAtomEncoded, [encoding(utf8), as(atom)])",
     "read_term_from_atom(GoalAtom, Goal, [variable_names(Vars)])",
     options.kb ? "getenv('KIBI_KB_PATH', KBPath), kb_attach(KBPath)" : "true",

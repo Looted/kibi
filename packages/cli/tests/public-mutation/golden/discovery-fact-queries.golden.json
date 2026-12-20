@@ -2,7 +2,7 @@
   {
     "name": "predicate rows suggest a distinct count",
     "goal": "discovery:ask_predicate_json('paint', 'color', where(['hue'='red']), 'deny', current_requirements, none, 2, 1, JsonString)",
-    "text": "5  color  facts. Showing 2 (offset 1.2, limit 2.7): F1: color(car, red) -> blocked [deny]; F2: color(x, 1)\nWarning: w1\nNext: kb_query({\"id\":\"F1\"}) (full fact text and relationships of one row)\nNext: kb_query({\"predicate\":\" color \",\"namespace\":\" paint \",\"where\":{\"hue\":\"red\"},\"polarity\":\"deny\",\"scope\":\"current_requirements\",\"distinct\":\"spare\"}) (count the distinct values of 'spare' across these facts)",
+    "text": "5  color  facts. Showing 2 (offset 1, limit 2): F1: color(car, red) -> blocked [deny]; F2: color(x, 1)\nWarning: w1\nNext: kb_query({\"id\":\"F1\"}) (full fact text and relationships of one row)\nNext: kb_query({\"predicate\":\" color \",\"namespace\":\" paint \",\"where\":{\"hue\":\"red\"},\"polarity\":\"deny\",\"scope\":\"current_requirements\",\"distinct\":\"spare\"}) (count the distinct values of 'spare' across these facts)",
     "data": {
       "entities": [
         {

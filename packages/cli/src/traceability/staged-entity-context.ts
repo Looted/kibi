@@ -128,6 +128,7 @@ export function collectStagedSupersedesReasonViolations(
     // A malformed manifest has no schema version, so nothing is judged.
   }
   const schemaVersion = manifest?.schemaVersion;
+  const acknowledged = manifest?.supersedesReasonAcknowledged;
   if (
     typeof schemaVersion !== "number" ||
     schemaVersion < SUPERSEDES_REASON_SCHEMA_VERSION
@@ -146,7 +147,7 @@ export function collectStagedSupersedesReasonViolations(
         targets.add(relationship.to);
         edges.set(relationship.from, targets);
       }
-  const acknowledged = manifest?.supersedesReasonAcknowledged;
+  // From schema 9 on, so the pre-schema notes of the findings never apply.
   return evaluateDecisionFirmness(
     entities,
     edges,
@@ -154,6 +155,5 @@ export function collectStagedSupersedesReasonViolations(
     new Set(
       Array.isArray(acknowledged) ? (acknowledged as string[]) : undefined,
     ),
-    { schemaVersion },
   );
 }

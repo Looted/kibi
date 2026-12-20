@@ -156,15 +156,15 @@ describe("candidate content policy judges only what the candidate adds", () => {
   });
 
   test("repeating or completing a trusted line counts as adding it", async () => {
-    const decisions = await campaignSurface(process.cwd(), "kibi-decisions");
-    const hostLine = decisions.body
-      .split("\n")
-      .find((line) => /\bCursor\b/.test(line));
-    expect(hostLine).toBeDefined();
+    const hostLine = "- Codex, Cursor and ZCode tell you to ask first.";
+    const trusted = `Read the hook output.\n${hostLine}\nThen act.\n`;
+    expect(() =>
+      validateCandidateBodyAgainstBaseline(trusted, trusted),
+    ).not.toThrow();
     expect(() =>
       validateCandidateBodyAgainstBaseline(
-        `${decisions.body}\n${hostLine}\n`,
-        decisions.body,
+        `${trusted}\n${hostLine}\n`,
+        trusted,
       ),
     ).toThrow("candidate_prohibited_host_or_provider_claim");
 

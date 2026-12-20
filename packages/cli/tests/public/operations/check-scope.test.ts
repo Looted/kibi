@@ -81,6 +81,7 @@ describe("scopeViolationsToImpact", () => {
       finding("source-relationship-parity", "REQ-far"),
       finding("kb-consistency", "REQ-far"),
       finding("branch-store-not-compiled", "REQ-far"),
+      finding("source-quarantined", "REQ-far"),
       finding("required-fields", ""),
     ];
     const omitted = [

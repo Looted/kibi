@@ -155,6 +155,24 @@ describe("collectQueryPlanSafetyViolations", () => {
     ).toStrictEqual([`${file}:1`]);
   });
 
+  test("a negation counts with or without a space after it", () => {
+    const dir = tempDir();
+    const file = join(dir, "checks.pl");
+    writeFileSync(
+      file,
+      [
+        "tight(X) :- \\+done(X),",
+        "  member(X, [a]).",
+        "paren(X) :- \\+(done(X)),",
+        "  member(X, [a]).",
+        "",
+      ].join("\n"),
+    );
+    expect(
+      collectQueryPlanSafetyViolations(file).map((v) => v.entityId),
+    ).toStrictEqual(["tight", "paren"]);
+  });
+
   test("a generator name only counts when spaces at most separate it from its arguments", () => {
     const dir = tempDir();
     const file = join(dir, "checks.pl");

@@ -32,9 +32,8 @@ import {
 } from "@getkibi/agent-core/kb-mcp-tools";
 import {
   type GuardedChange,
-  guardedChangeConfirmation,
-  guardedChangeContext,
   guardedChangeOf,
+  guardedChangeNotice,
   guardedChangeOfShellCommand,
 } from "@getkibi/agent-core/level-guard";
 import {
@@ -86,8 +85,7 @@ import {
   downstreamEditNote,
   editKnowledgeUpdate,
   fileKnowledgeSnippet,
-  firmEditConfirmation,
-  firmEditContext,
+  firmEditNotice,
   focusUpdate,
   focusedSymbols,
   isRequirementUpsert,
@@ -301,6 +299,10 @@ function firmEdit(
   const reviewedIds = firmRequirementsTouched(touched).ids.filter(
     (id) => !ids.includes(id),
   );
+  // rationale: only the always-true variant is equivalent (an event naming no
+  // requirement changes nothing when applied); tests kill the never-true one
+  // by checking a receipt-reviewed requirement is asked about later.
+  // Stryker disable next-line ConditionalExpression,EqualityOperator
   if (reviewedIds.length > 0)
     appendSessionEvents(workspace.stateDir, [
       { kind: "firm_reviewed", path: relativePath, ids: reviewedIds },
@@ -316,10 +318,11 @@ function firmEdit(
 }
 
 /**
- * Put the edit to the person: Claude Code shows the reason in its permission
- * prompt (or, in a run nobody can answer, refuses the call and gives the
- * reason to the agent), and the agent gets the context either way. The
- * PostToolUse of an allowed edit marks the requirements confirmed.
+ * Warn the agent about the edit: the call goes through with the firm-edit
+ * notice as context, and the commit gate (kibi check --staged) is what blocks
+ * until each edited symbol has a current keeps receipt. No permission is
+ * asked, so a session nobody watches is never stopped here. The PostToolUse
+ * of the edit marks the requirements confirmed.
  */
 function withFirmConfirmation(
   output: HookOutput,
@@ -336,55 +339,103 @@ function withFirmConfirmation(
       edit: firm.edit,
     },
   ]);
-  trace.action = "edit_firm_ask";
+  trace.action = "edit_firm_notice";
   trace.requirementIds = firm.ids;
   const describe = (id: string) => workspace.summarize(id);
   const agentContext = [
     output.hookSpecificOutput?.additionalContext,
-    firmEditContext(firm.ids, firm.reviewInput),
+    firmEditNotice(firm.where, firm.ids.map(describe), firm.reviewInput),
   ]
     .filter((part): part is string => part !== undefined)
     .join("\n\n");
   return {
     hookSpecificOutput: {
       hookEventName: "PreToolUse",
-      permissionDecision: "ask",
-      permissionDecisionReason: firmEditConfirmation(
-        firm.where,
-        firm.ids.map(describe),
-      ),
       additionalContext: agentContext,
     },
   };
 }
 
 /**
- * Put a change of the Kibi level, or a lowered required_evidence, to the
- * person: the choice is theirs, so Claude Code asks every time.
+ * Warn the agent about a change of the Kibi level, or a lowered
+ * required_evidence: the call goes through with the notice as context, and the
+ * commit gate (kibi check --staged) blocks until the person has approved the
+ * change at signoff. No permission is asked, so a session nobody watches is
+ * never stopped here.
  */
-export function guardedChangeAsk(
+export function guardedChangeWarn(
+  output: HookOutput,
   change: GuardedChange,
   trace: HookTrace,
-  updatedInput?: Record<string, unknown>,
 ): HookOutput {
   trace.action =
-    change.kind === "level" ? "level_change_ask" : "evidence_lowering_ask";
+    change.kind === "level"
+      ? "level_change_notice"
+      : "evidence_lowering_notice";
   if (change.kind === "evidence") trace.requirementIds = [change.requirementId];
+  const hookSpecificOutput = output.hookSpecificOutput;
+  const agentContext = [
+    hookSpecificOutput?.additionalContext,
+    guardedChangeNotice(change),
+  ]
+    .filter((part): part is string => part !== undefined)
+    .join("\n\n");
   return {
+    ...output,
     hookSpecificOutput: {
+      ...hookSpecificOutput,
       hookEventName: "PreToolUse",
-      permissionDecision: "ask",
-      permissionDecisionReason: guardedChangeConfirmation(change),
-      additionalContext: guardedChangeContext(change),
-      ...(updatedInput ? { updatedInput } : {}),
+      additionalContext: agentContext,
     },
   };
+}
+
+/** The guarded change a PreToolUse call makes, if it makes one. */
+function guardedChangeOfCall(
+  input: HookInput,
+  workspace: Workspace,
+): GuardedChange | undefined {
+  const toolName = input.toolName;
+  if (isKibiMcpToolName(toolName))
+    return guardedChangeOf({
+      workspaceRoot: workspace.root,
+      toolName,
+      toolInput: input.toolInput,
+    });
+  if (toolName === "Bash")
+    return guardedChangeOfShellCommand(
+      workspace.root,
+      bashCommand(input.toolInput),
+      input.cwd ?? workspace.root,
+    );
+  if (!editTools.has(toolName)) return undefined;
+  const rawPath = toolPath(input.toolInput);
+  const target = rawPath
+    ? toWorkspacePath(workspace.root, rawPath, input.cwd)
+    : undefined;
+  if (!target) return undefined;
+  return guardedChangeOf({
+    workspaceRoot: workspace.root,
+    toolName,
+    toolInput: input.toolInput,
+    relativePath: target.relative,
+  });
 }
 
 function preToolUse(
   input: HookInput,
   workspace: Workspace,
   trace: HookTrace = {},
+): HookOutput {
+  const output = preToolUseFlow(input, workspace, trace);
+  const change = guardedChangeOfCall(input, workspace);
+  return change ? guardedChangeWarn(output, change, trace) : output;
+}
+
+function preToolUseFlow(
+  input: HookInput,
+  workspace: Workspace,
+  trace: HookTrace,
 ): HookOutput {
   const toolName = input.toolName;
   // Name the session's workspace on a Kibi MCP call that carries none, so
@@ -396,12 +447,6 @@ function preToolUse(
       input.toolInput,
       workspace.root,
     );
-    const lowering = guardedChangeOf({
-      workspaceRoot: workspace.root,
-      toolName,
-      toolInput: input.toolInput,
-    });
-    if (lowering) return guardedChangeAsk(lowering, trace, stamped);
     return stamped === undefined
       ? {}
       : {
@@ -431,7 +476,7 @@ function preToolUse(
         ? grepToolRows(input, state, workspace, trace, events)
         : undefined;
     if (rows) {
-      spendSearchTip(state, events);
+      spendSearchTip(events);
       return emit(rows, "read_snippet");
     }
     if (state.kbUsed || state.notices.has("search-tip")) return {};
@@ -453,16 +498,6 @@ function preToolUse(
   const kind = classifyPath(target.relative);
   trace.path = target.relative;
   trace.pathKind = kind;
-
-  if (isEdit) {
-    const change = guardedChangeOf({
-      workspaceRoot: workspace.root,
-      toolName,
-      toolInput: input.toolInput,
-      relativePath: target.relative,
-    });
-    if (change) return guardedChangeAsk(change, trace);
-  }
 
   if (kind === "kb") {
     trace.action = "kb_direct_silent";
@@ -651,12 +686,8 @@ function editPreToolUse(
  * Marks the one-time search tip as spent once a search has shown rows,
  * since the rows already say the code is governed.
  */
-export function spendSearchTip(
-  state: SessionState,
-  events: SessionEvent[],
-): void {
-  if (!state.notices.has("search-tip"))
-    events.push({ kind: "notice", name: "search-tip" });
+export function spendSearchTip(events: SessionEvent[]): void {
+  events.push({ kind: "notice", name: "search-tip" });
 }
 
 /**
@@ -744,7 +775,6 @@ function bashPreToolUse(
     return context("PreToolUse", text);
   };
   const cwd = input.cwd ?? workspace.root;
-  const guarded = guardedChangeOfShellCommand(workspace.root, command, cwd);
   const edited = new Set(commandEditPaths(command, cwd));
   const firm = [...edited]
     .map((absolute) => {
@@ -772,7 +802,6 @@ function bashPreToolUse(
     events,
     emit,
   );
-  if (guarded) return guardedChangeAsk(guarded, trace);
   return firm ? withFirmConfirmation(output, firm, workspace, trace) : output;
 }
 
@@ -834,7 +863,7 @@ function bashContext(
     events,
   );
   if (rows) {
-    if (isSearchCommand(command)) spendSearchTip(state, events);
+    if (isSearchCommand(command)) spendSearchTip(events);
     return emit(rows, "read_snippet");
   }
   if (namesKb && !state.notices.has("kb-direct")) {
@@ -1180,7 +1209,10 @@ export async function runHook(
       ? "session-start"
       : input.event === "UserPromptSubmit"
         ? "prompt"
-        : "other",
+        : // rationale: the gate answers every event but the session start and
+          // the first prompt alike, so any other label is the same as "other".
+          // Stryker disable next-line StringLiteral
+          "other",
     sessionDir(dataDir, input.sessionId),
   );
   if (gate.refused) {

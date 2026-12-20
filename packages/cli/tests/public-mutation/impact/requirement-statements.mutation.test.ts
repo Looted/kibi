@@ -7,6 +7,7 @@ import type { ExtractedEntity } from "../../../src/extractors/markdown.js";
 import {
   createRequirementStatementDiagnostics,
   readWorkspaceRequirement,
+  withoutQuotedStatement,
   workspaceFileChanged,
 } from "../../../src/public/impact/requirement-statements.js";
 import type { ExtractedSymbol } from "../../../src/traceability/symbol-extract.js";
@@ -74,6 +75,18 @@ const SOFT_SUGGESTION = (id: string) =>
   `Confirm the changed code still does what ${id} says. If it no longer does, the request conflicts with a recorded rule: ask whether to change ${id} before keeping the change, then supersede or update it in the same change with the person's words, and say in the final answer which rule changed.`;
 
 describe("createRequirementStatementDiagnostics", () => {
+  test("warns for every current requirement when no supersede lookup is given", () => {
+    const diagnostics = createRequirementStatementDiagnostics({
+      workspaceRoot: "/ws",
+      symbolsByFile: new Map([
+        ["all", [symbol("alpha", "src/a.ts", { reqLinks: ["REQ-a"] })]],
+      ]),
+      readRequirement: (id) => req(id),
+      requirementChanged: () => false,
+    });
+    expect(diagnostics.map((d) => d.entityId)).toEqual(["REQ-a"]);
+  });
+
   test("quotes a firm requirement implemented by one changed symbol", () => {
     const diagnostics = run(
       [
@@ -301,5 +314,16 @@ describe("readWorkspaceRequirement", () => {
     expect(readWorkspaceRequirement(root, "REQ-a x")).toBeUndefined();
     expect(readWorkspaceRequirement(root, "REQ-")).toBeUndefined();
     expect(readWorkspaceRequirement(root, "REQ-missing")).toBeUndefined();
+  });
+});
+
+describe("withoutQuotedStatement", () => {
+  test("leaves a message alone when the evidence statement is not text", () => {
+    const diagnostic = {
+      id: "requirement_statement_unverified",
+      message: 'It implements REQ-a: "3" Kibi compared links.',
+      evidence: { statement: 3 },
+    };
+    expect(withoutQuotedStatement(diagnostic)).toBe(diagnostic);
   });
 });

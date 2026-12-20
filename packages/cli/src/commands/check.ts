@@ -68,6 +68,7 @@ import {
   firmEditReviewPlan,
   treeCodeContradictions,
 } from "../public/impact/firm-edit-gate.js";
+import { createDecisionGateDiagnostics } from "../public/impact/decision-gate.js";
 import { stagedFirmEditGateOptions } from "../public/impact/firm-edit-staged.js";
 import { readImpactManifestResults } from "../public/impact/manifest.js";
 import { executeCheck } from "../public/operations/check-executor.js";
@@ -81,6 +82,11 @@ import {
 } from "../public/operations/source-quarantine.js";
 import type { SymbolDebt } from "../public/operations/symbol-debt.js";
 import { refreshDetachedSnapshot } from "../runtime/detached-snapshot.js";
+import {
+  DECISION_APPROVALS_DIR,
+  readApprovals,
+} from "../signoff/decision-approvals.js";
+import { collectDecisions } from "../signoff/collect.js";
 import { amendsRootCommit } from "../traceability/commit-amend.js";
 import { createEarlyWork } from "../traceability/early-work.js";
 import {
@@ -1263,6 +1269,10 @@ export async function checkCommand(
             return null;
           }
         };
+        const projectionStoreDir = projectionCacheDirectory(
+          process.cwd(),
+          store,
+        );
         const stagesKb = stagesKnowledge(
           stagedInventory.map((file) => file.path),
         );
@@ -1277,6 +1287,7 @@ export async function checkCommand(
                     knowledge: snapshotEntities,
                     level,
                   }) ?? undefined,
+                  projectionStoreDir,
                 ),
               async () => undefined,
             )
@@ -1308,10 +1319,6 @@ export async function checkCommand(
         // rules open only those symbols: the store starts with everything
         // else and takes the changed symbols once they are known.
         const symbolRules = symbolProjection(snapshotEntities);
-        const projectionStoreDir = projectionCacheDirectory(
-          process.cwd(),
-          store,
-        );
         const takeSymbolsKb =
           sourceFiles.length > 0
             ? early.start(
@@ -1682,6 +1689,40 @@ export async function checkCommand(
             ),
           );
         }
+        // The decisions only the person makes (a moved Kibi level, a lowered
+        // required_evidence) block the commit until an approval is recorded.
+        stagedKibiDiagnostics.push(
+          ...createDecisionGateDiagnostics(
+            collectDecisions(process.cwd(), "staged", {
+              relocated: (snapshot.renameResolved ?? []).map(
+                (rename) => rename.to,
+              ),
+              git: (args) =>
+                snapshot
+                  .readGit(
+                    // The snapshot reads the two trees itself.
+                    args[0] === "diff"
+                      ? args.filter((arg) => arg !== "HEAD")
+                      : args,
+                  )
+                  .toString("utf8"),
+            }),
+            readApprovals(
+              snapshot
+                .readGit([
+                  "ls-tree",
+                  "-r",
+                  "--name-only",
+                  snapshot.headTree,
+                  "--",
+                  DECISION_APPROVALS_DIR,
+                ])
+                .toString("utf8")
+                .split("\n"),
+              (name) => readTreeFile(snapshot.headTree)(name) ?? undefined,
+            ),
+          ),
+        );
         stagedKibiDiagnostics.push(
           ...createSymbolGranularityDiagnostics({
             sourceSymbolsByFile: snapshotSymbolsByFile,

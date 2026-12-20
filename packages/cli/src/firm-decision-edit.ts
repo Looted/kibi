@@ -56,16 +56,20 @@ function requirementStatement(document: DecisionDocument): string {
 /**
  * The reason readers quote for a requirement: its `rationale` field, else
  * its Why, Rationale or Context section, else its "Why this changed"
- * section, as kb_search and the hooks read it; "" when none is recorded
+ * section, as kb_search and the hooks read it; undefined when none is recorded
  * ("Reason not stated" records none).
  */
-function quotedReason(document: DecisionDocument): string {
+function quotedReason(document: DecisionDocument): string | undefined {
+  // rationale: with no linked ADR excerpts the reason is the record's own or
+  // none; an excerpt would give both versions the same unrecorded text.
+  // Stryker disable ArrayDeclaration
   const reason = requirementReason(
     { rationale: document.data.rationale },
     document.body,
     [],
   );
-  return reason.recorded ? normalized(reason.text) : "";
+  // Stryker restore ArrayDeclaration
+  return reason.recorded ? normalized(reason.text) : undefined;
 }
 
 /** The requirement's Source section: the person's words it was recorded from. */
