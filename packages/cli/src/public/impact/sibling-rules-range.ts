@@ -1,3 +1,9 @@
+import type { ProjectKibiConfig } from "@getkibi/plugin-sdk";
+import {
+  createMaintenanceSourceAnalysisService,
+  readSnapshotSourceConfig,
+} from "../../plugins/maintenance-source-analysis.js";
+import type { SourceAnalysisService } from "../../plugins/source-analysis-service.js";
 import type { GitChangeSnapshot } from "../../traceability/git-change-snapshot.js";
 import { readSnapshotKnowledge } from "../../traceability/snapshot-knowledge.js";
 import type { KibiImpactDiagnostic } from "../../traceability/staged-diagnostics.js";
@@ -89,6 +95,7 @@ export function rangeSiblingRuleDiagnostics(
 export function siblingReviewListing(
   snapshot: Pick<GitChangeSnapshot, "readGit" | "headTree" | "baseTree"> &
     Pick<Partial<GitChangeSnapshot>, "mergeInherited">,
+  workspaceRoot: string = process.cwd(),
 ): {
   listReviews: () => string[];
   readBaseReview: (file: string) => string | undefined;
@@ -111,24 +118,48 @@ export function siblingReviewListing(
       return undefined;
     };
   const readBase = show(snapshot.baseTree);
+  let service: SourceAnalysisService | undefined;
+  const analysis = (): SourceAnalysisService => {
+    service ??= createMaintenanceSourceAnalysisService(
+      workspaceRoot,
+      sourceConfig(snapshot),
+    );
+    return service;
+  };
   return {
     listReviews: () => listSnapshotReviews(snapshot),
     readBaseReview: readBase,
     // The files' text, to tell a rename from new code that replaces a symbol.
     readBaseFile: readBase,
     readHeadFile: show(snapshot.headTree),
-    // The declarations the built-in analysis reads: a rename is judged on its
-    // own declaration, and a language it does not read on the whole file.
+    // The declarations the project's source analysis reads (its plugins, from
+    // the base tree's configuration), else the built-in analysis: a rename is
+    // judged on its own declaration, and a language neither reads on the file.
     declarationsOf: (file, content) =>
       extractSymbolsFromStagedFileAsync(
         { path: file, status: "A", content, hunkRanges: [] },
         undefined,
-        {},
+        { analyzeText: (name, text) => analysis().analyzeTextV2(name, text) },
       ),
     ...(snapshot.mergeInherited === undefined
       ? {}
       : { mergeInherited: snapshot.mergeInherited }),
   };
+}
+
+/** The project's source-analysis configuration, from the base tree; none when it cannot be read. */
+function sourceConfig(
+  snapshot: Pick<GitChangeSnapshot, "readGit" | "headTree" | "baseTree">,
+): ProjectKibiConfig {
+  try {
+    return readSnapshotSourceConfig(
+      snapshot as GitChangeSnapshot,
+      snapshot.baseTree,
+    );
+  } catch {
+    // An unreadable configuration activates no plugin: the built-in analysis.
+    return {};
+  }
 }
 
 /** Whether a merge takes knowledge files from its parents, which can stale a verdict only together. */

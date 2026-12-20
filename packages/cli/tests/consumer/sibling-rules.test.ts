@@ -627,6 +627,20 @@ describe("sibling rules of new code through the real CLI", () => {
       clean(fresh);
     }, 480_000);
 
+    test("a rename whose signature a formatter rewrapped is still a rename", () => {
+      const workspace = storeWorkspace();
+      renamed(
+        workspace,
+        STORE.replace(
+          "  write(record: string, caller: string): string {",
+          "  /** Stores one record, reworded. */\n  writeRecord(\n    record: string,\n    caller: string,\n  ): string {",
+        ),
+        "GadgetStore",
+        "writeRecord",
+      );
+      clean(workspace);
+    }, 240_000);
+
     test("a rename beside another edit in the file is still a rename", () => {
       const workspace = baseWorkspace();
       workspace.git("checkout", "-qb", "topic");

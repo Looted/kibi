@@ -351,7 +351,81 @@ const swapIdentifier = (text: string, from: string, to: string): string =>
     () => to,
   );
 
-/** The lines of a declaration, as written but for trailing whitespace. */
+/** The comment syntax of a source file, by extension; none for another language. */
+function commentStyle(file: string): "slash" | "hash" | "none" {
+  const extension = file.slice(file.lastIndexOf(".") + 1).toLowerCase();
+  if (["py", "pyi", "rb", "sh", "bash", "pl"].includes(extension))
+    return "hash";
+  return [
+    "ts",
+    "tsx",
+    "mts",
+    "cts",
+    "js",
+    "jsx",
+    "mjs",
+    "cjs",
+    "go",
+    "java",
+    "c",
+    "h",
+    "cpp",
+    "cs",
+    "rs",
+    "php",
+  ].includes(extension)
+    ? "slash"
+    : "none";
+}
+
+/** The text without its comments; a comment marker inside a string is text. */
+function withoutComments(text: string, style: "slash" | "hash"): string {
+  let out = "";
+  let at = 0;
+  while (at < text.length) {
+    const char = text[at] as string;
+    const comment =
+      style === "hash"
+        ? char === "#"
+        : char === "/" && (text[at + 1] === "/" || text[at + 1] === "*");
+    if (comment) {
+      const block = style === "slash" && text[at + 1] === "*";
+      const end = block ? text.indexOf("*/", at + 2) : text.indexOf("\n", at);
+      at = end === -1 ? text.length : block ? end + 2 : end;
+      out += " ";
+    } else if (char === '"' || char === "'" || char === "`") {
+      const fence =
+        style === "hash" && text.startsWith(char.repeat(3), at)
+          ? char.repeat(3)
+          : char;
+      let end = at + fence.length;
+      while (end < text.length && !text.startsWith(fence, end))
+        end += text[end] === "\\" ? 2 : 1;
+      out += text.slice(at, end + fence.length);
+      at = end + fence.length;
+    } else {
+      out += char;
+      at += 1;
+    }
+  }
+  return out;
+}
+
+/**
+ * The code as a formatter leaves it alone: comments out, whitespace
+ * collapsed (and dropped next to punctuation), a trailing comma before a
+ * closing bracket dropped. A body change still differs.
+ */
+function normalizedCode(text: string, file: string): string {
+  const style = commentStyle(file);
+  return (style === "none" ? text : withoutComments(text, style))
+    .replace(/\s+/g, " ")
+    .replace(/ ?([^\w$ ]) ?/g, "$1")
+    .replace(/,([)\]}])/g, "$1")
+    .trim();
+}
+
+/** The lines of a declaration. */
 function declarationText(
   content: string,
   symbol: Pick<ExtractedSymbol, "location">,
@@ -359,8 +433,18 @@ function declarationText(
   return content
     .split(/\r?\n/)
     .slice(symbol.location.startLine - 1, symbol.location.endLine)
-    .map((line) => line.trimEnd())
     .join("\n");
+}
+
+/** The text with each changed segment of a qualified title swapped; undefined for another shape. */
+function swapTitle(text: string, from: string, to: string): string | undefined {
+  const before = from.split(".");
+  const after = to.split(".");
+  if (before.length !== after.length) return undefined;
+  let swapped = text;
+  for (const [index, segment] of before.entries())
+    swapped = swapIdentifier(swapped, segment, after[index] as string);
+  return swapped;
 }
 
 /**
@@ -413,15 +497,20 @@ export async function confirmedRenames(input: {
       previous.symbol,
     );
     const newDeclaration = await declared(next.sourceFile, after, next.symbol);
-    if (oldDeclaration === undefined || newDeclaration === undefined)
-      return swapIdentifier(before, previous.symbol, next.symbol) === after;
-    const from = previous.symbol.split(".");
-    const to = next.symbol.split(".");
-    if (from.length !== to.length) return false;
-    let code = declarationText(before, oldDeclaration);
-    for (const [index, segment] of from.entries())
-      code = swapIdentifier(code, segment, to[index] as string);
-    return code === declarationText(after, newDeclaration);
+    const known = oldDeclaration !== undefined && newDeclaration !== undefined;
+    const swapped = swapTitle(
+      known ? declarationText(before, oldDeclaration) : before,
+      previous.symbol,
+      next.symbol,
+    );
+    return (
+      swapped !== undefined &&
+      normalizedCode(swapped, next.sourceFile) ===
+        normalizedCode(
+          known ? declarationText(after, newDeclaration) : after,
+          next.sourceFile,
+        )
+    );
   };
   const confirmed = new Map<string, RenamedSymbol>();
   for (const [symbolId, pair] of [

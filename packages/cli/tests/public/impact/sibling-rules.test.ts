@@ -508,7 +508,11 @@ describe("symbols re-created under a new id", () => {
           .findIndex((line) => new RegExp(`\\b${last}\\(`).test(line));
         return {
           name,
-          location: { file: "x.ts", startLine: start + 1, endLine: start + 3 },
+          location: {
+            file: "x.ts",
+            startLine: start + 1,
+            endLine: content.split("\n").length,
+          },
         } as unknown as ExtractedSymbol;
       });
     const run = async (
@@ -578,6 +582,114 @@ describe("symbols re-created under a new id", () => {
       ).toEqual([]);
     });
 
+    test("a formatter's rewrap, trailing commas and comment rewording are not an edit; a body change is", async () => {
+      const before = {
+        title: "Store.write",
+        text: "export class Store {\n  // writes a record\n  write(a: string, b: string): string {\n    return `${a}//${b}`; // done\n  }\n}\n",
+      };
+      const renamedTo = (text: string) => ({ title: "Store.writeAll", text });
+      expect(
+        await run(
+          before,
+          renamedTo(
+            "export class Store {\n  /* writes the record, reworded */\n  writeAll(\n    a: string,\n    b: string,\n  ): string {\n    return `${a}//${b}`;\n  }\n}\n",
+          ),
+        ),
+      ).toEqual(["SYM-m"]);
+      // A comment marker inside a string is code: changing it is an edit.
+      expect(
+        await run(
+          before,
+          renamedTo(
+            "export class Store {\n  writeAll(a: string, b: string): string {\n    return `${a}//${a}`;\n  }\n}\n",
+          ),
+        ),
+      ).toEqual([]);
+      expect(
+        await run(
+          before,
+          renamedTo(
+            "export class Store {\n  writeAll(a: string, b: string): string {\n    return 'x';\n  }\n}\n",
+          ),
+        ),
+      ).toEqual([]);
+    });
+
+    test("python and go renames, of a method or its class, are confirmed", async () => {
+      const check = async (
+        file: string,
+        base: string,
+        head: string,
+        title: [string, string],
+      ) => [
+        ...(
+          await confirmedRenames({
+            base: [link("SYM-m", file, title[0]), req("REQ-a")],
+            head: [link("SYM-m", file, title[1]), req("REQ-a")],
+            readBaseFile: () => base,
+            readHeadFile: () => head,
+            declarationsOf: async (_file, content) =>
+              [
+                {
+                  name: content === base ? title[0] : title[1],
+                  location: {
+                    file,
+                    startLine: 1,
+                    endLine: content.split("\n").length,
+                  },
+                },
+              ] as unknown as ExtractedSymbol[],
+          })
+        ).keys(),
+      ];
+      const py = (cls: string, method: string, body = "pass") =>
+        `# the store\nclass ${cls}:\n    def ${method}(self): # writes\n        ${body}\n`;
+      expect(
+        await check("src/store.py", py("Store", "write"), py("Repo", "write"), [
+          "Store.write",
+          "Repo.write",
+        ]),
+      ).toEqual(["SYM-m"]);
+      expect(
+        await check(
+          "src/store.py",
+          py("Store", "write"),
+          py("Store", "save", "return 1"),
+          ["Store.write", "Store.save"],
+        ),
+      ).toEqual([]);
+      // A docstring is code; a hash inside a string is not a comment.
+      expect(
+        await check(
+          "src/store.py",
+          py("Store", "write", '"""a # b"""'),
+          py("Store", "save", '"""a # c"""'),
+          ["Store.write", "Store.save"],
+        ),
+      ).toEqual([]);
+      const go = (type: string, method: string) =>
+        `type ${type} struct{}\n\nfunc (s *${type}) ${method}() {} // writes\n`;
+      expect(
+        await check("src/store.go", go("Store", "Write"), go("Repo", "Save"), [
+          "Store.Write",
+          "Repo.Save",
+        ]),
+      ).toEqual(["SYM-m"]);
+      // A language with no known comment syntax is compared as written.
+      expect(
+        await check("src/store.lua", "x = 1 -- a\n", "y = 1 -- a\n", [
+          "x",
+          "y",
+        ]),
+      ).toEqual(["SYM-m"]);
+      expect(
+        await check("src/store.lua", "x = 1 -- a\n", "y = 1 -- b\n", [
+          "x",
+          "y",
+        ]),
+      ).toEqual([]);
+    });
+
     test("a declaration the analysis does not find falls back to the file", async () => {
       const base = [link("SYM-m", "src/s.ts", "old"), req("REQ-a")];
       const head = [link("SYM-m", "src/s.ts", "fresh"), req("REQ-a")];
@@ -589,6 +701,14 @@ describe("symbols re-created under a new id", () => {
         declarationsOf: async () => [],
       });
       expect([...found.keys()]).toEqual(["SYM-m"]);
+      // Without declarations, a qualified title is swapped segment by segment.
+      const qualified = await confirmedRenames({
+        base: [link("SYM-m", "src/s.py", "Store.write"), req("REQ-a")],
+        head: [link("SYM-m", "src/s.py", "Repo.write"), req("REQ-a")],
+        readBaseFile: () => "class Store:\n    def write(self): pass\n",
+        readHeadFile: () => "class Repo:\n    def write(self): pass\n",
+      });
+      expect([...qualified.keys()]).toEqual(["SYM-m"]);
     });
   });
 

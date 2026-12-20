@@ -4,10 +4,10 @@
   "sourceFile": "packages/cli/src/public/impact/sibling-rules.ts",
   "symbol": "confirmedRenames",
   "verdict": "keeps",
-  "note": "A rename is confirmed on the symbol's own declaration with its renamed identifiers swapped; code that differs inside the declaration stays new, so the gate still lists and refuses it.",
+  "note": "A rename is still confirmed only when the declaration is the same code once comments and formatting are ignored and the renamed identifiers are swapped; a body change stays new code, which the gate lists and refuses.",
   "statementHash": "sha256:51fb5a8df8280c6423bbf6a1978a2e300ac7913446f50e5198c62226df8f3c0b",
-  "codeHash": "sha256:9990735e34972aa262ccaaf62e1937fc09a66428a40d7288834b87fda5e860f4",
-  "startLine": 366,
-  "endLine": 439,
-  "recordedAt": "2026-12-19T23:15:35.829Z"
+  "codeHash": "sha256:2fd78b0bd3808ee8e92baf23a698a7f44ea04e4a9e46f897b4683f418964d960",
+  "startLine": 450,
+  "endLine": 528,
+  "recordedAt": "2026-12-20T00:07:24.469Z"
 }

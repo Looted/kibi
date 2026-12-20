@@ -232,6 +232,29 @@ describe("listSnapshotReviews", () => {
     ).toBe(false);
   });
 
+  test("the gate option reads declarations through the project's analysis, or the built-in one when its configuration cannot be read", async () => {
+    const source =
+      "export class Store {\n  write(): number {\n    return 1;\n  }\n}\n";
+    const names = async (readGit: () => Buffer) =>
+      (
+        await siblingReviewListing({
+          headTree: "tree",
+          baseTree: "base",
+          readGit,
+        }).declarationsOf("src/store.ts", source)
+      ).map((symbol) => symbol.name);
+    // No package.json in the base tree: nothing configured.
+    for (const readGit of [
+      () => Buffer.from(""),
+      () => {
+        throw new Error("unreadable");
+      },
+    ])
+      expect(await names(readGit)).toEqual(
+        expect.arrayContaining(["Store", "Store.write"]),
+      );
+  });
+
   test("only knowledge files taken from a merged parent count", () => {
     expect(mergeInheritsKnowledge(undefined)).toBe(false);
     expect(mergeInheritsKnowledge([])).toBe(false);
