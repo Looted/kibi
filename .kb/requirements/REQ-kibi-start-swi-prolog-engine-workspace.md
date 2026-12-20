@@ -22,6 +22,7 @@ logic_claims:
   - CLAIM-696FA3B5172728A4
 id: REQ-kibi-start-swi-prolog-engine-workspace
 type: req
+required_evidence: tested
 ---
 Kibi must start its SWI-Prolog engine in a workspace whose folder name has non-ASCII letters, whatever the process locale (POSIX, C or unset).
 

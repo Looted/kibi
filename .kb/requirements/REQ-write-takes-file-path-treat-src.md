@@ -30,6 +30,7 @@ logic_claims:
   - CLAIM-A9C005AB3487D8DF
 id: REQ-write-takes-file-path-treat-src
 type: req
+required_evidence: tested
 ---
 A write that takes a file path must treat ./src/a.ts and src\a.ts as the one file src/a.ts: kb_upsert records a symbol's sourceFile, a proof contract's witness path and a proof binding's source_file in that plain form, and kb_author_impact_review and kb_record also accept an absolute path inside the workspace for it. A proof contract path that is absolute or leaves the workspace must be refused, not written.
 

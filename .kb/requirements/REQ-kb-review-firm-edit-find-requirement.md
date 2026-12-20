@@ -22,6 +22,7 @@ logic_claims:
   - CLAIM-DD16E5DED2A02643
 id: REQ-kb-review-firm-edit-find-requirement
 type: req
+required_evidence: tested
 ---
 kb_review_firm_edit must find a requirement by its id wherever its document lives under .kb/requirements, whatever the file name or sub-folder.
 
