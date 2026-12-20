@@ -4,11 +4,11 @@
   "sourceFile": "packages/codex/src/hook-runner.ts",
   "symbol": "main",
   "verdict": "keeps",
-  "note": "main only appends a route entry to the opt-in KIBI_ROUTE_TRACE directory (never .kb) before running the hook; it denies nothing and the hook decisions are unchanged.",
+  "note": "main still denies only the first edit of firm code, once per requirement, with the reason naming the rule; a level or evidence-floor change adds the shared warning notice as context and is never denied; the hooks write nothing to .kb. It also appends a route entry to the opt-in KIBI_ROUTE_TRACE directory (never .kb) before running the hook, which changes no decision.",
   "statementHash": "sha256:9d64d7349740dbef305f49e37ca6d5fe87f4496ad7cf660de241e87d76017b50",
-  "codeHash": "sha256:eb3ecf8f58fc3750f28214d9db9392b39b5e2b5a568dbe5a644f2fbf2c2cd56b",
+  "codeHash": "sha256:1126103c98cf0647155814a6266e9fbc79d4d45b3b0cc203e084152c30d714c2",
   "startLine": 1,
-  "endLine": 1032,
-  "stripFrom": 1032,
-  "recordedAt": "2026-12-19T15:02:30.762Z"
+  "endLine": 1031,
+  "stripFrom": 1031,
+  "recordedAt": "2026-12-19T23:46:15.975Z"
 }

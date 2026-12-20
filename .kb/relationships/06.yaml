@@ -269,3 +269,38 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-2765140cec31
+  - type: assumes
+    from: SCEN-decision-approval-record
+    to: FACT-decision-approval-approval-without-person
+    created_at: 2026-12-18T20:41:45.751Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-d6b3fd7cd21f
+  - type: verified_by
+    from: SCEN-decision-approval-record
+    to: TEST-decision-approval-commit-gate
+    created_at: 2026-12-18T20:41:45.772Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-f87a486ff9c2
+  - type: implements
+    from: SYM-staged-mutation-parse-merge-heads
+    to: REQ-staged-mutation-merge-scope
+    created_at: 2026-12-19T13:59:54.039Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-a274e1d6d3f4
+  - type: covered_by
+    from: SYM-staged-mutation-parse-merge-heads
+    to: TEST-ci-staged-mutation
+    created_at: 2026-12-19T13:59:54.057Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-ed40515f9e62
+  - type: covered_by
+    from: SYM-staged-mutation-parse-merge-heads
+    to: TEST-e2e-staged-mutation
+    created_at: 2026-12-19T13:59:54.068Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-2e98f3ff8142

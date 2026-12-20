@@ -30,6 +30,7 @@ import type { FindGapsArgs } from "../../src/tools/find-gaps.js";
 import type { GraphArgs } from "../../src/tools/graph.js";
 import type { ModelRequirementArgs } from "../../src/tools/model-requirement.js";
 import type { PlanBootstrapArgs } from "../../src/tools/plan-bootstrap.js";
+import { handleKbQuery } from "../../src/tools/query.js";
 import type { QueryArgs } from "../../src/tools/query.js";
 import type { SearchArgs } from "../../src/tools/search.js";
 import type { SemanticAdvisorArgs } from "../../src/tools/semantic-advisor.js";
@@ -919,6 +920,51 @@ describe.serial("server tools coverage", () => {
       code: "IMPACT_POLICY_MISSING",
       retryable: false,
     });
+  });
+
+  test("addTool answers a kb_query input it cannot answer with VALIDATION_FAILED, not retryable", async () => {
+    const { runtime } = createRuntime();
+    const { server, registered } = createCapturingServer();
+    const prolog = {
+      query: async () => {
+        throw new Error("a refused input never reaches the engine");
+      },
+    } as unknown as Parameters<typeof handleKbQuery>[0];
+    const inputs = [{ includeBody: true }, { offset: -1 }, { type: "nope" }];
+    for (const [index, args] of inputs.entries()) {
+      addTool(
+        server,
+        `query_refused_${index}`,
+        "query refused",
+        {},
+        mock(
+          async (): Promise<unknown> => handleKbQuery(prolog, args as never),
+        ),
+        runtime,
+      );
+    }
+    const answers = (await Promise.all(
+      inputs.map((_, index) =>
+        invokeTool(getRegisteredTool(registered, `query_refused_${index}`), {}),
+      ),
+    )) as unknown as {
+      structuredContent: {
+        status: string;
+        error: { code: string; message: string; retryable: boolean };
+      };
+      isError?: boolean;
+    }[];
+    for (const answer of answers) {
+      expect(answer.isError).toBe(true);
+      expect(answer.structuredContent.status).toBe("error");
+      expect(answer.structuredContent.error).toMatchObject({
+        code: "VALIDATION_FAILED",
+        retryable: false,
+      });
+    }
+    expect(answers[0]?.structuredContent.error.message).toContain(
+      "includeBody needs id",
+    );
   });
 
   test("addTool offers the corrected call a refusal carries as the next action", async () => {

@@ -291,6 +291,27 @@ describe("every host counts each KB write route", () => {
   }, 900000);
 });
 
+describe("a change of the Kibi level", () => {
+  test("warns the agent and asks nobody on every host the matrix drives", async () => {
+    const driven: string[] = [];
+    for (const host of Object.keys(HOST_CAPABILITIES) as HostName[]) {
+      const open = OPENERS[host];
+      if (open === undefined || !supports(host, "firmEdit")) continue;
+      driven.push(host);
+      const session = await open();
+      await session.sessionStart();
+      const text = await session.changeLevel();
+      expect(text, host).toContain("changes the Kibi level");
+      expect(text, host).toContain("nobody is asked now");
+      expect(text, host).not.toMatch(/^(ask|deny)$/m);
+      session.close();
+    }
+    expect(driven.sort()).toEqual(
+      [...BUNDLE_HOSTS, "opencode-v1", "opencode-v2"].sort(),
+    );
+  }, 300000);
+});
+
 describe("the same events give the same outcomes on every host", () => {
   for (const host of HOSTS.filter((candidate) => OPENERS[candidate])) {
     describe(host, () => {

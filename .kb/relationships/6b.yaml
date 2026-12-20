@@ -469,20 +469,6 @@ relationships:
     source: mcp://kibi/upsert
     id: rel-9889cd2b6317
   - type: implements
-    from: SYM-packages-zcode-src-hook-runner-guarded-notice
-    to: REQ-agent-hosts-guarded-change-notice
-    created_at: 2026-11-25T14:07:06.055Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-11486db9add4
-  - type: covered_by
-    from: SYM-packages-zcode-src-hook-runner-guarded-notice
-    to: TEST-agent-hosts-guarded-change-ask
-    created_at: 2026-11-25T14:07:06.062Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-7ba22e623191
-  - type: implements
     from: SYM-read-context-purpose-sentence
     to: REQ-hook-read-row-budgets
     created_at: 2026-12-10T05:54:05.838Z
@@ -538,3 +524,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-a56a9a97df58
+  - type: implements
+    from: SYM-packages-zcode-src-hook-runner-guarded-notice
+    to: REQ-codex-cursor-zcode-opencode-guarded-change-warns-agent
+    created_at: 2026-12-18T21:00:59.281Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-20f891133438
+  - type: covered_by
+    from: SYM-packages-zcode-src-hook-runner-guarded-notice
+    to: TEST-codex-cursor-zcode-opencode-guarded-change-warns
+    created_at: 2026-12-18T21:00:59.300Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-c76c0193cbe9

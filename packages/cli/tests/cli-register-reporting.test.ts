@@ -2,7 +2,7 @@ import { afterEach, describe, expect, spyOn, test } from "bun:test";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { InputError } from "../src/cli-errors.js";
+import { GitRequired, InputError, OperationError } from "../src/cli-errors.js";
 import * as jsonCommand from "../src/cli-json-command.js";
 import * as registerJson from "../src/cli-register-json.js";
 import { registerReportingCommands } from "../src/cli-register-reporting.js";
@@ -80,6 +80,14 @@ describe("registerReportingCommands", () => {
     expect(plainCalls(signoffSpy)).toStrictEqual([
       [{ staged: true, open: false, proof: true }],
     ]);
+  });
+
+  test("signoff --approve records the approvals and shows no view", async () => {
+    const signoffSpy = stub(signoff, "signoffCommand");
+    const approveSpy = stub(signoff, "approveDecisionsCommand", []);
+    await run("signoff", "--approve", "-");
+    expect(plainCalls(approveSpy)).toStrictEqual([["-"]]);
+    expect(signoffSpy.mock.calls.length).toBe(0);
   });
 
   test("find-gaps, coverage and graph take the human path or the JSON route", async () => {
@@ -288,6 +296,21 @@ describe("kibi check", () => {
     await run("check", "--changed", "nope.ts", "--format", "json");
     expect(errors.mock.calls).toStrictEqual([
       ["Error [VALIDATION_FAILED]: nope.ts is untracked"],
+    ]);
+    expect(process.exitCode).toBe(1);
+    // A workspace without a usable Git is named by its code too.
+    errors.mockClear();
+    wrap.mockImplementation((async () => {
+      throw new GitRequired("kibi check --changed needs a Git repository");
+    }) as never);
+    await run("check", "--changed");
+    wrap.mockImplementation((async () => {
+      throw new OperationError("GIT_NOT_AVAILABLE", "Install Git.", false);
+    }) as never);
+    await run("check", "--changed");
+    expect(errors.mock.calls).toStrictEqual([
+      ["Error [GIT_REQUIRED]: kibi check --changed needs a Git repository"],
+      ["Error [GIT_NOT_AVAILABLE]: Install Git."],
     ]);
     expect(process.exitCode).toBe(1);
     // Anything else is not a refusal and still surfaces.

@@ -532,6 +532,142 @@ describe("files a command writes in place", () => {
     ]);
     expect(commandEditPaths(`x${fits}`, root)).toStrictEqual([]);
   });
+
+  test("a relative name resolves in the directory the shell is in", () => {
+    const root = workspace(["a.ts", "sub/a.ts"]);
+    const other = tempDir("kibi-other-checkout-");
+    write(other, "a.ts", "x");
+    const at = (name: string) => path.join(root, name);
+    // Another checkout: the name means its file, not the workspace's.
+    for (const command of [
+      `cd ${other} && echo x >> a.ts`,
+      `cd '${other}'; sed -i s/a/b/ a.ts`,
+      `cat > /tmp/run.sh <<'EOF'\ncd ${other}\necho x >> a.ts\nEOF\nbash /tmp/run.sh`,
+    ])
+      expect(commandEditPaths(command, root), command).toStrictEqual([
+        path.join(other, "a.ts"),
+      ]);
+    expect(commandEditPaths("cd sub; echo x >> a.ts", root)).toStrictEqual([
+      at("sub/a.ts"),
+    ]);
+    expect(
+      commandEditPaths("echo x >> a.ts; cd sub; echo y >> a.ts", root),
+    ).toStrictEqual([at("a.ts"), at("sub/a.ts")]);
+    // A subshell's cd ends with it; a here-document's with its body.
+    expect(
+      commandEditPaths(
+        "(cd sub && echo x >> a.ts); echo y >> a.ts",
+        root,
+      ).sort(),
+    ).toStrictEqual([at("a.ts"), at("sub/a.ts")]);
+    expect(
+      commandEditPaths(
+        "cat > /tmp/s.sh <<-EOF\n\tcd sub\n\tEOF\necho x >> a.ts",
+        root,
+      ),
+    ).toStrictEqual([at("a.ts")]);
+    // Two bodies, and a `<<` inside a body that opens none.
+    expect(
+      commandEditPaths(
+        "cat > /tmp/a <<A\ncat <<B\nA\ncat > /tmp/b <<'B'\ncd sub\nB\necho x >> a.ts",
+        root,
+      ),
+    ).toStrictEqual([at("a.ts")]);
+    // A here-string is not a here-document.
+    expect(
+      commandEditPaths("cat <<< x\ncd sub\necho x >> a.ts", root),
+    ).toStrictEqual([at("sub/a.ts")]);
+    // An unterminated body runs to the end.
+    expect(
+      commandEditPaths("cat > /tmp/s.sh <<EOF\ncd sub\necho x >> a.ts", root),
+    ).toStrictEqual([at("sub/a.ts")]);
+    expect(commandEditPaths("cat <<EOF", root)).toStrictEqual([]);
+    // Where a cd goes is unknown: any directory the line names.
+    for (const command of [
+      "cd sub; cd -; echo x >> a.ts",
+      "cd sub; cd $HOME; echo x >> a.ts",
+      "cd sub; popd; echo x >> a.ts",
+      "cd sub; cd; echo x >> a.ts",
+    ])
+      expect(commandEditPaths(command, root).sort(), command).toStrictEqual([
+        at("a.ts"),
+        at("sub/a.ts"),
+      ]);
+    expect(commandEditPaths("pushd sub; echo x >> a.ts", root)).toStrictEqual([
+      at("sub/a.ts"),
+    ]);
+  });
+
+  test("a file put back in the same command is not an edit", () => {
+    const root = workspace(["a.ts", "b.ts", "sub/c.ts"]);
+    const at = (name: string) => path.join(root, name);
+    const reverted = [
+      "cp a.ts /tmp/a.orig && echo x >> a.ts && bun test; cp /tmp/a.orig a.ts",
+      "cp -p a.ts /tmp/a.orig\nsed -i s/a/b/ a.ts\nbun test || true\ncp /tmp/a.orig ./a.ts",
+      "mv a.ts /tmp/a.orig; echo x > a.ts; bun test; mv /tmp/a.orig a.ts",
+      "sed -i s/a/b/ a.ts && bun test; git checkout -- a.ts",
+      "echo x >> a.ts; bun test; git restore a.ts",
+      "cp a.ts /tmp/a.orig; cp /tmp/a.orig a.ts",
+      // The edit inside a script the command writes and runs.
+      "cat > /tmp/run.sh <<'EOF'\ncp a.ts /tmp/a.orig\necho \"// probe\" >> a.ts\nfor i in 1 2; do\n  bun test\ndone\ncp /tmp/a.orig a.ts\nEOF\nbash /tmp/run.sh",
+      "cd sub && cp c.ts /tmp/c.orig && echo x >> c.ts; cp /tmp/c.orig c.ts",
+    ];
+    for (const command of reverted)
+      expect(commandEditPaths(command, root), command).toStrictEqual([]);
+    const kept = [
+      // The restore may not run.
+      "cp a.ts /tmp/a.orig; echo x >> a.ts && bun test && cp /tmp/a.orig a.ts",
+      "cp a.ts /tmp/a.orig; echo x >> a.ts; if bun test; then cp /tmp/a.orig a.ts; fi",
+      // Written again after the restore.
+      "cp a.ts /tmp/a.orig; echo x >> a.ts; cp /tmp/a.orig a.ts; echo y >> a.ts",
+      // The backup changed before it was copied back.
+      "cp a.ts /tmp/a.orig; echo x >> /tmp/a.orig; cp /tmp/a.orig a.ts",
+      // A copy of another file is not a backup of this one.
+      "cp b.ts /tmp/b.orig; echo x >> a.ts; cp /tmp/b.orig a.ts",
+      // Git restores discard changes made before the command.
+      "git checkout -- a.ts",
+      "git restore a.ts",
+      // Only the index is restored.
+      "echo x >> a.ts; git restore --staged a.ts",
+      // The command ends before the restore.
+      "cp a.ts /tmp/a.orig; sed -i s/a/b/ a.ts; exit 0; cp /tmp/a.orig a.ts",
+      "f() { cp a.ts /tmp/a.orig; echo x >> a.ts; return 1; cp /tmp/a.orig a.ts; }; f",
+      // The shell may stop at the first failure.
+      "set -e; cp a.ts /tmp/a.orig; echo x >> a.ts; false; cp /tmp/a.orig a.ts",
+      "set -o errexit; cp a.ts /tmp/a.orig; echo x >> a.ts; false; cp /tmp/a.orig a.ts",
+      "bash -e -c 'cp a.ts /tmp/a.orig; echo x >> a.ts; false; cp /tmp/a.orig a.ts'",
+      // A copy that does not overwrite puts nothing back.
+      "cp a.ts /tmp/a.orig; sed -i s/a/b/ a.ts; cp -n /tmp/a.orig a.ts",
+      "cp a.ts /tmp/a.orig; sed -i s/a/b/ a.ts; cp --no-clobber /tmp/a.orig a.ts",
+      "cp a.ts /tmp/a.orig; sed -i s/a/b/ a.ts; mv -n /tmp/a.orig a.ts",
+      // The change was staged or committed before it was put back.
+      "sed -i s/a/b/ a.ts; git add a.ts; git checkout -- a.ts",
+      "sed -i s/a/b/ a.ts; git add -A; git restore a.ts",
+      "sed -i s/a/b/ a.ts; git add .; git restore a.ts",
+      "sed -i s/a/b/ a.ts; git add -u; git checkout -- a.ts",
+      "sed -i s/a/b/ a.ts; git commit -am wip; git checkout -- a.ts",
+      "sed -i s/a/b/ a.ts; git stash; git restore a.ts",
+      // The directory may not exist.
+      "cd /nonexistent-kibi-dir; echo x >> a.ts",
+    ];
+    for (const command of kept)
+      expect(commandEditPaths(command, root), command).toStrictEqual([
+        at("a.ts"),
+      ]);
+    // Only the file put back is left out.
+    expect(
+      commandEditPaths(
+        "cp a.ts /tmp/a.orig; sed -i x a.ts b.ts; cp /tmp/a.orig a.ts",
+        root,
+      ),
+    ).toStrictEqual([at("b.ts")]);
+    expect(
+      commandEditPaths(
+        "cp -t /tmp a.ts; echo x >> a.ts; cp /tmp/a.ts a.ts",
+        root,
+      ),
+    ).toStrictEqual([at("a.ts")]);
+  });
 });
 
 describe("shellToolEditPaths", () => {

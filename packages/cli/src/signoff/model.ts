@@ -118,11 +118,20 @@ export type SignoffLevel = Readonly<{
   previous?: string;
 }>;
 
+/** The person's recorded answer to a decision, in their own words. */
+export type SignoffApproval = Readonly<{
+  approvedBy: string;
+  ref: string;
+  recordedAt: string;
+}>;
+
 /**
  * A change in the reviewed range that only the person decides: a new Kibi
- * level, or a requirement whose evidence floor is lower than it was.
+ * level, or a requirement whose evidence floor is lower than it was. It
+ * carries the person's approval once one is recorded; until then the commit
+ * gate blocks the change.
  */
-export type SignoffDecision =
+export type SignoffDecision = (
   | Readonly<{ kind: "level"; from: string; to: string; setting: string }>
   | Readonly<{
       kind: "evidence";
@@ -130,7 +139,9 @@ export type SignoffDecision =
       title: string;
       from: string;
       to: string;
-    }>;
+    }>
+) &
+  Readonly<{ approval?: SignoffApproval }>;
 
 /** One line naming the project's level, and the level it moves from. */
 export function levelLabel(level: SignoffLevel): string {
@@ -143,13 +154,22 @@ export function levelLabel(level: SignoffLevel): string {
 
 /** How a decision reads to the person signing off. */
 export function decisionLabel(decision: SignoffDecision): string {
-  if (decision.kind === "level")
-    return `The change moves the Kibi level from ${decision.from} to ${decision.to} (${decision.setting}). ${
-      decision.to === "remember"
-        ? "At remember, Kibi stops asking for the scenarios, tests and proofs that show each requirement holds."
-        : "At test, Kibi asks for the scenarios and linked tests that show each requirement holds, and blocks commits that leave them out."
-    } Keep it only if you chose this level.`;
-  return `The change lowers the evidence ${decision.requirementId} (${decision.title}) must reach from ${decision.from} to ${decision.to}, so kibi check stops asking for the evidence it asked for before. Keep it only if you agree the requirement needs less evidence.`;
+  const text =
+    decision.kind === "level"
+      ? `The change moves the Kibi level from ${decision.from} to ${decision.to} (${decision.setting}). ${
+          decision.to === "remember"
+            ? "At remember, Kibi stops asking for the scenarios, tests and proofs that show each requirement holds."
+            : "At test, Kibi asks for the scenarios and linked tests that show each requirement holds, and blocks commits that leave them out."
+        } Keep it only if you chose this level.`
+      : `The change lowers the evidence ${decision.requirementId} (${decision.title}) must reach from ${decision.from} to ${decision.to}, so kibi check stops asking for the evidence it asked for before. Keep it only if you agree the requirement needs less evidence.`;
+  return `${text} ${decisionStatus(decision)}`;
+}
+
+/** Whether the person has approved a decision, in their own words, or it waits. */
+export function decisionStatus(decision: SignoffDecision): string {
+  return decision.approval === undefined
+    ? "Waiting for your answer: kibi check --staged blocks the commit until you approve it."
+    : `Approved by ${decision.approval.approvedBy}: "${decision.approval.ref}"`;
 }
 
 export type SignoffSummary = Readonly<{

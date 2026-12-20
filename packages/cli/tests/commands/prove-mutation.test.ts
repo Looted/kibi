@@ -97,6 +97,17 @@ function snapshotWith(changes: Change[] | undefined) {
   } as never;
 }
 
+const NO_MATCH_FIX =
+  " Name an integration that .kb/proof/integrations.json declares and that a selected test's proof contract uses; `kibi prove --all --list` prints every test a run without a selector would prove.";
+const blankIdMessage = (flag: string) =>
+  `prove: ${flag} contains an empty integration id. Pass comma-separated integration ids with no blank item (a doubled, leading or trailing comma, or a value of only spaces, leaves one), for example ${flag} web-e2e,api-tests.`;
+const refusal = (message: string) => ({
+  name: "OperationError",
+  code: "VALIDATION_FAILED",
+  retryable: false,
+  detail: message,
+});
+
 describe("workspace drift", () => {
   test("names an unavailable snapshot", () => {
     expect(
@@ -151,16 +162,27 @@ describe("workspace drift", () => {
 describe("integration selectors", () => {
   test("reads a comma-separated list", () => {
     expect(parseIntegrationSelector(undefined, "--x")).toEqual(new Set());
-    expect(parseIntegrationSelector("  ", "--x")).toEqual(new Set());
     expect(parseIntegrationSelector(" a, b ,a", "--x")).toEqual(
       new Set(["a", "b"]),
     );
   });
 
+  test("refuses an empty or whitespace-only value like a blank item", () => {
+    for (const value of ["", " ", "\t"]) {
+      expect(() => parseIntegrationSelector(value, "--flag")).toThrow(
+        blankIdMessage("--flag"),
+      );
+    }
+  });
+
   test("refuses a blank item", () => {
-    expect(() => parseIntegrationSelector("a, ,b", "--flag")).toThrow(
-      /^prove: --flag contains an empty integration id$/,
-    );
+    let thrown: unknown;
+    try {
+      parseIntegrationSelector("a, ,b", "--flag");
+    } catch (error) {
+      thrown = error;
+    }
+    expect(thrown).toMatchObject(refusal(blankIdMessage("--flag")));
   });
 
   test("names a test by its id", () => {
@@ -1468,15 +1490,19 @@ describe("prove selection", () => {
       ["T-1"],
       ["T-2"],
     ]);
-    await expect(prove({ integration: "zed,other" })).rejects.toThrow(
-      /^prove: no proof-bearing tests match the integration selector \(integrations: other, zed\)$/,
+    const noMatch = (requested: string) =>
+      refusal(
+        `prove: no proof-bearing tests match the integration selector (${requested}).${NO_MATCH_FIX}`,
+      );
+    await expect(prove({ integration: "zed,other" })).rejects.toMatchObject(
+      noMatch("integrations: other, zed"),
     );
-    await expect(prove({ integrationExcept: "web,api" })).rejects.toThrow(
-      /^prove: no proof-bearing tests match the integration selector \(excluding: api, web\)$/,
+    await expect(prove({ integrationExcept: "web,api" })).rejects.toMatchObject(
+      noMatch("excluding: api, web"),
     );
     await expect(
       prove({ integration: "web", integrationExcept: "web" }),
-    ).rejects.toThrow(/\(integrations: web; excluding: web\)$/);
+    ).rejects.toMatchObject(noMatch("integrations: web; excluding: web"));
   });
 
   test("names the flag of a blank integration id", async () => {
@@ -1486,14 +1512,10 @@ describe("prove selection", () => {
     });
     await expect(
       proveCommand({ integration: "web,," }, { runtime: h.runtime }),
-    ).rejects.toThrow(
-      /^prove: --integration contains an empty integration id$/,
-    );
+    ).rejects.toMatchObject(refusal(blankIdMessage("--integration")));
     await expect(
       proveCommand({ integrationExcept: ",web" }, { runtime: h.runtime }),
-    ).rejects.toThrow(
-      /^prove: --integration-except contains an empty integration id$/,
-    );
+    ).rejects.toMatchObject(refusal(blankIdMessage("--integration-except")));
   });
 
   test("a requirement needs an engine to reach any test", async () => {
@@ -1511,7 +1533,9 @@ describe("prove selection", () => {
       const h = harness({ integrations: [web], tests: [{ id }] });
       await expect(
         proveCommand({ all: true }, { runtime: h.runtime }),
-      ).rejects.toThrow(/^prove: loaded test entity is missing an id$/);
+      ).rejects.toThrow(
+        /^prove: loaded test entity is missing an id, so it cannot be selected or given a receipt\. The compiled KB holds a test with no id: run kibi sync to rebuild it, and check the test's authored file\.$/,
+      );
       for (const restore of restores.splice(0).reverse()) restore();
     }
   });

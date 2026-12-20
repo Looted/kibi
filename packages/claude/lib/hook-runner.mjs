@@ -7036,7 +7036,7 @@ function filesChangedSince(root, sinceMs) {
   }
   return [...changed];
 }
-var SIMPLE_COMMAND_SEPARATOR = /&&|\|\||[;|\n]/g;
+var SIMPLE_COMMAND_SEPARATOR = /&&|\|\||[;\n]|(?<!>)\|/g;
 var REDIRECT_TARGET = /(?:^|[^&<>])(?:&>>?|>>?\|?)\s*(?!&)([^\s;&|<>()]+)/g;
 var IN_PLACE_FLAG = /^(-[A-Za-z]*i\S*|--in-place(=\S*)?)$/;
 var IN_PLACE_EDITORS = new Set(["sed", "gsed", "perl"]);
@@ -7088,17 +7088,29 @@ function maskQuoted(command) {
   }
   return masked;
 }
-function* simpleCommandWords(command, masked) {
+function* simpleCommands(command, masked) {
   let start = 0;
-  const cut = (end) => [...masked.slice(start, end).matchAll(/\S+/g)].map((word) => {
-    const from = start + word.index;
-    return command.slice(from, from + word[0].length);
+  let after = "";
+  const cut = (end) => ({
+    text: command.slice(start, end),
+    masked: masked.slice(start, end),
+    start,
+    words: [...masked.slice(start, end).matchAll(/\S+/g)].map((word) => {
+      const from = start + word.index;
+      return command.slice(from, from + word[0].length);
+    }),
+    after
   });
   for (const separator of masked.matchAll(SIMPLE_COMMAND_SEPARATOR)) {
     yield cut(separator.index);
     start = separator.index + separator[0].length;
+    after = separator[0];
   }
   yield cut(masked.length);
+}
+function* simpleCommandWords(command, masked) {
+  for (const simple of simpleCommands(command, masked))
+    yield simple.words;
 }
 function isCommandWord(word) {
   return !COMMAND_PREFIXES.has(word) && !/^\w+=/.test(word);
@@ -7244,17 +7256,188 @@ function* writtenNames(command) {
     }
   }
 }
+function isDirectory(absolute) {
+  try {
+    return fs.statSync(absolute).isDirectory();
+  } catch {
+    return false;
+  }
+}
+var HEREDOC = /(?<!<)<<(?!<)(-?)[ \t]*([^\s;&|<>()]+)/g;
+function heredocBodies(command, masked) {
+  const bodies = [];
+  for (const match of masked.matchAll(HEREDOC)) {
+    const wordEnd = match.index + match[0].length;
+    const word = command.slice(wordEnd - match[2].length, wordEnd).replace(/["'\\]/g, "");
+    const lineEnd = command.indexOf(`
+`, wordEnd);
+    if (lineEnd === -1 || bodies.some(([, end]) => lineEnd < end))
+      continue;
+    let at = lineEnd + 1;
+    while (at <= command.length) {
+      const next = command.indexOf(`
+`, at);
+      const end = next === -1 ? command.length : next;
+      const line = command.slice(at, end);
+      if ((match[1] === "-" ? line.replace(/^\t+/, "") : line) === word) {
+        bodies.push([lineEnd + 1, at]);
+        break;
+      }
+      at = end + 1;
+    }
+  }
+  return bodies;
+}
+function writeSteps(command, cwd) {
+  const masked = maskQuoted(command);
+  const everywhere = [cwd, ...cdTargets(command, cwd)];
+  const bodies = heredocBodies(command, masked);
+  let dirs = [cwd];
+  const saved = [];
+  const bodySaved = new Map;
+  const steps = [];
+  for (const simple of simpleCommands(command, masked)) {
+    for (const [index, [from, to]] of bodies.entries()) {
+      if (simple.start >= to && bodySaved.has(index)) {
+        dirs = bodySaved.get(index);
+        bodySaved.delete(index);
+      } else if (simple.start >= from && simple.start < to && !bodySaved.has(index))
+        bodySaved.set(index, dirs);
+    }
+    const opened = (simple.masked.match(/\(/g)?.length ?? 0) - (simple.masked.match(/\)/g)?.length ?? 0);
+    for (let open = 0;open < opened; open++)
+      saved.push(dirs);
+    const plain = unbracketed(simple.words);
+    const commandWords = plain.slice(commandStart(plain));
+    const [name, target, ...rest] = commandWords;
+    const script = shellScript(commandWords);
+    const here = script === undefined ? dirs : [
+      ...new Set(dirs.flatMap((dir) => [dir, ...cdTargets(unquote(script), dir)]))
+    ];
+    steps.push({
+      simple,
+      resolveAll: (written) => {
+        const plainName = unquote(written);
+        if (!plainName || plainName.startsWith("-"))
+          return [];
+        return [...new Set(here.map((dir) => path2.resolve(dir, plainName)))];
+      }
+    });
+    if (name === "cd" || name === "pushd" || name === "popd") {
+      const plainTarget = target === undefined ? "" : unquote(target);
+      dirs = name !== "popd" && rest.length === 0 && plainTarget !== "" && !/^[-~]|[$`*?]/.test(plainTarget) ? [
+        ...new Set(dirs.flatMap((dir) => {
+          const next = path2.resolve(dir, plainTarget);
+          return isDirectory(next) ? [next] : [dir, next];
+        }))
+      ] : everywhere;
+    }
+    for (let close = 0;close < -opened; close++)
+      dirs = saved.pop() ?? dirs;
+  }
+  return steps;
+}
+var CONDITIONAL_OPENERS = new Set(["then", "else", "elif", "do"]);
+function copyOperands(program, args) {
+  if (program !== "cp" && program !== "mv")
+    return;
+  if (args.some((arg) => /^(?:-t|--target-directory)/.test(arg)))
+    return;
+  if (args.some((arg) => arg === "--no-clobber" || /^-[a-zA-Z]*n/.test(arg)))
+    return;
+  const operands = operandsSkipping(args, CP_MV_VALUE_FLAGS);
+  if (operands.length !== 2)
+    return;
+  return [operands[0], operands[1]];
+}
+function turnsOnErrexit(words) {
+  const plain = unbracketed(words);
+  const start = commandStart(plain);
+  if (start === -1)
+    return false;
+  const [name, ...args] = plain.slice(start).map(unquote);
+  const program = path2.basename(String(name));
+  if (program === "set")
+    return args.some((arg) => /^-[a-zA-Z]*e/.test(arg)) || args.some((arg, i) => arg === "-o" && args[i + 1] === "errexit");
+  if (["bash", "sh", "zsh", "dash", "ksh"].includes(program))
+    return args.some((arg) => /^-[a-zA-Z]*e/.test(arg)) || args.some((arg, i) => arg === "-o" && args[i + 1] === "errexit");
+  return false;
+}
+function revertedPaths(steps) {
+  const backups = new Map;
+  const changed = new Map;
+  const kept = new Set;
+  let ended = false;
+  const errexit = steps.some(({ simple }) => turnsOnErrexit(simple.words));
+  for (const { simple, resolveAll } of steps) {
+    const plain = unbracketed(simple.words);
+    const start = commandStart(plain);
+    const commandWords = start === -1 ? [] : plain.slice(start);
+    const [name, ...args] = commandWords;
+    const program = path2.basename(String(name));
+    const unconditional = (simple.after === "" || simple.after === ";" || simple.after === `
+`) && !plain.slice(0, Math.max(start, 0)).some((word) => CONDITIONAL_OPENERS.has(word));
+    let restored = [];
+    let fromGit = false;
+    const copy = copyOperands(program, args);
+    if (copy !== undefined) {
+      const sources = resolveAll(copy[0]);
+      const held = new Set(sources.flatMap((source) => [...backups.get(source) ?? []]));
+      restored = resolveAll(copy[1]).filter((target) => held.has(target));
+    } else if (program === "git") {
+      const subIndex = args.findIndex((arg) => !arg.startsWith("-"));
+      const sub = args[subIndex];
+      const subArgs = args.slice(subIndex + 1);
+      if (sub === "restore" && !subArgs.includes("--staged")) {
+        restored = operandsSkipping(subArgs, GIT_RESTORE_VALUE_FLAGS).flatMap(resolveAll);
+        fromGit = true;
+      } else if (sub === "checkout" && subArgs.includes("--")) {
+        restored = subArgs.slice(subArgs.indexOf("--") + 1).flatMap(resolveAll);
+        fromGit = true;
+      }
+    }
+    if (!unconditional || ended || errexit)
+      restored = [];
+    if (name === "exit" || name === "return")
+      ended = true;
+    if (program === "git" && ["add", "commit", "stash"].includes(args.find((a) => !a.startsWith("-")) ?? "")) {
+      for (const [file, isChanged] of changed)
+        if (isChanged)
+          kept.add(file);
+    }
+    const restoredSet = new Set(restored);
+    for (const written of [...writtenNames(simple.text)].flatMap(resolveAll)) {
+      backups.delete(written);
+      if (!restoredSet.has(written))
+        changed.set(written, true);
+    }
+    for (const target of restoredSet) {
+      if (kept.has(target))
+        changed.set(target, true);
+      else if (fromGit)
+        changed.set(target, changed.get(target) !== true);
+      else
+        changed.set(target, false);
+    }
+    if (copy !== undefined && restoredSet.size === 0) {
+      const originals = new Set(resolveAll(copy[0]));
+      for (const backup of resolveAll(copy[1]))
+        if (!originals.has(backup))
+          backups.set(backup, originals);
+    }
+  }
+  return new Set([...changed].filter(([, isChanged]) => !isChanged).map(([file]) => file));
+}
 function commandEditPaths(command, cwd) {
   const scanned = command.slice(0, MAX_COMMAND_CHARS);
-  const bases = [cwd, ...cdTargets(scanned, cwd)];
+  const steps = writeSteps(scanned, cwd);
   const wanted = new Set;
-  for (const target of writtenNames(scanned)) {
-    const name = unquote(target);
-    if (!name || name.startsWith("-"))
-      continue;
-    for (const base of bases)
-      wanted.add(path2.resolve(base, name));
-  }
+  for (const { simple, resolveAll } of steps)
+    for (const target of writtenNames(simple.text))
+      for (const absolute of resolveAll(target))
+        wanted.add(absolute);
+  for (const absolute of revertedPaths(steps))
+    wanted.delete(absolute);
   const seen = new Set(commandFilePaths(scanned, cwd).filter((absolute) => wanted.has(absolute)));
   for (const absolute of wanted) {
     if (seen.has(absolute))
@@ -12120,24 +12303,6 @@ function removesOnlyDeadImplementsComments(absolutePath, toolInput, base) {
   }
   return pairs.every(([before, after]) => removesOnlyDeadComments(before, after));
 }
-function firmEditConfirmation(where, requirements) {
-  const shown = requirements.slice(0, 2).map((summary) => summary.title ? `${summary.id}: ${summary.title}` : summary.id);
-  const more = requirements.length > shown.length ? ` (+${requirements.length - shown.length} more)` : "";
-  const noun = requirements.length === 1 ? "a firm requirement" : "firm requirements";
-  const named = `${shown.join("; ")}${more}`.replace(/\.+$/, "");
-  const doubted = requirements.filter((summary) => summary.contradicted !== undefined || summary.codeChanged !== undefined).map((summary) => summary.id);
-  const doubt = doubted.length === 0 ? "" : ` ${doubted.join(", ")} ${doubted.length === 1 ? "is" : "are"} in doubt: the code already disagrees with the record or changed after it was recorded, so the record may be out of date.`;
-  return `Kibi: this edit changes ${where}, which implements ${noun} recorded in the knowledge base: ${named}.${doubt} Allow it if the change keeps ${requirements.length === 1 ? "that requirement" : "them"}, or if you mean to change ${requirements.length === 1 ? "the requirement" : "them"} too.`;
-}
-function firmEditContext(ids, reviewInput) {
-  const named = ids.slice(0, 2).join(", ");
-  return [
-    `Kibi asked the person to confirm this edit because it changes code that implements firm ${ids.length === 1 ? "requirement" : "requirements"} ${named}.`,
-    ...reviewInput === undefined ? [] : [reviewInput],
-    "If the person declined the edit, the requirement stands: name it and ask the person how to proceed, rather than reaching the same change another way. If it was allowed and the change alters what the requirement says, the requirement is updated with kb_upsert in this change. " + `If nobody could answer and the edit keeps the requirement, record verdict "keeps" for that symbol with kb_review_firm_edit (CLI: kibi review-firm-edit) and retry: a keeps receipt recorded after this question lets the retry of this edit through in this session; a later session is asked again. kibi check --staged blocks the commit until each edited symbol has a current keeps receipt, so record one after the edit too. A receipt is your own judgment: record it without asking the person to approve it; kibi signoff lists it as yours.`
-  ].join(`
-`);
-}
 var RULE_PHRASES = /\b(?:from now on|going forward|must(?:n['’]t| not)?|should (?:always|never)(?!\s+have\b)|is not allowed|are not allowed|not be allowed|only (?:allow|admins?|owners?)|is required|are required|has to|have to)\b/gi;
 var DESCRIBING_FRAME = /\b(?:bug|issue|problem|regression|error|crash)\s+(?:where|when|that|in which)\b|\b(?:which|whether|what)\s+(?:of\s+)?[\w'’-]+\s+$/i;
 var SPEAKER_FRAME = /\bI\s+$/;
@@ -12273,6 +12438,20 @@ function ruleCaptureTemplate(rulePhrase, reason) {
     ...reason === undefined ? [] : [reasonLine2(reason)],
     RECORD_FOLLOW_UP_LINE,
     "Facts, decisions and other modeling go through kb_upsert."
+  ].join(`
+`);
+}
+function firmEditNotice(where, requirements, reviewInput, held = false) {
+  const shown = requirements.slice(0, 2).map((summary) => summary.title ? `${summary.id}: ${summary.title}` : summary.id);
+  const more = requirements.length > shown.length ? ` (+${requirements.length - shown.length} more)` : "";
+  const one = requirements.length === 1;
+  const unrecorded = missingReasonAsk(requirements.filter((summary) => summary.why?.recorded === false).map((summary) => summary.id));
+  const rule = one ? "that rule" : "those rules";
+  return [
+    `Kibi: this edit changes ${where}, which implements ${one ? "a firm requirement" : "firm requirements"}, a rule the person set: ${shown.join("; ")}${more}.`,
+    `${held ? "This edit was held and has not been applied. " : ""}Unless the edit keeps ${rule}, ask the person before making it and name the rule${held ? `; if it keeps ${rule}, make the same edit again and it goes through` : ""}; change the requirement with kb_upsert in this change only when they say so. After the edit, record your verdict for each edited symbol with kb_review_firm_edit ("keeps" or "changes"; CLI: kibi review-firm-edit). kibi check --staged blocks the commit until each has a current keeps receipt. A receipt is your own judgment: record it without asking the person to approve it.`,
+    ...unrecorded === undefined ? [] : [unrecorded],
+    ...reviewInput === undefined ? [] : [reviewInput]
   ].join(`
 `);
 }
@@ -13048,13 +13227,8 @@ function describe(change) {
     return `changes the Kibi level from ${change.from} to ${change.to} (${change.path})`;
   return `lowers the evidence ${change.requirementId} must reach from ${change.from} to ${change.to}`;
 }
-function guardedChangeConfirmation(change) {
-  if (change.kind === "level")
-    return `Kibi: this edit ${describe(change)}. ${change.to === "remember" ? "At remember, Kibi stops asking for the scenarios, tests and proofs that show each requirement holds." : "At test, Kibi asks for the scenarios and linked tests that show each requirement holds, and blocks commits that leave them out."} Allow it only if you chose this level.`;
-  return `Kibi: this change ${describe(change)}, so kibi check stops asking for the evidence it asked for before. Allow it only if you agree the requirement needs less evidence.`;
-}
-function guardedChangeContext(change) {
-  return `Kibi asked the person to confirm this change because it ${describe(change)}. That is the person's decision: do not make it again a different way if they decline, and say in your reply what you changed.`;
+function guardedChangeNotice(change) {
+  return `Kibi: this change ${describe(change)}. That is the person's decision, not yours: nobody is asked now, but kibi check --staged blocks the commit until they approve it at signoff. Carry on with the work and put it to them at the end (kibi signoff --questions). When they answer, record it with their own words quoted: pipe the approval to kibi signoff --approve - (the failing check prints its input). If they decline, revert the change. Never undo it and make it again another way to get past the check.`;
 }
 
 // ../agent-core/dist/read-context.js
@@ -15149,49 +15323,74 @@ function withFirmConfirmation(output, firm, workspace, trace) {
       edit: firm.edit
     }
   ]);
-  trace.action = "edit_firm_ask";
+  trace.action = "edit_firm_notice";
   trace.requirementIds = firm.ids;
   const describe = (id) => workspace.summarize(id);
   const agentContext = [
     output.hookSpecificOutput?.additionalContext,
-    firmEditContext(firm.ids, firm.reviewInput)
+    firmEditNotice(firm.where, firm.ids.map(describe), firm.reviewInput)
   ].filter((part) => part !== undefined).join(`
 
 `);
   return {
     hookSpecificOutput: {
       hookEventName: "PreToolUse",
-      permissionDecision: "ask",
-      permissionDecisionReason: firmEditConfirmation(firm.where, firm.ids.map(describe)),
       additionalContext: agentContext
     }
   };
 }
-function guardedChangeAsk(change, trace, updatedInput) {
-  trace.action = change.kind === "level" ? "level_change_ask" : "evidence_lowering_ask";
+function guardedChangeWarn(output, change, trace) {
+  trace.action = change.kind === "level" ? "level_change_notice" : "evidence_lowering_notice";
   if (change.kind === "evidence")
     trace.requirementIds = [change.requirementId];
+  const hookSpecificOutput = output.hookSpecificOutput;
+  const agentContext = [
+    hookSpecificOutput?.additionalContext,
+    guardedChangeNotice(change)
+  ].filter((part) => part !== undefined).join(`
+
+`);
   return {
+    ...output,
     hookSpecificOutput: {
+      ...hookSpecificOutput,
       hookEventName: "PreToolUse",
-      permissionDecision: "ask",
-      permissionDecisionReason: guardedChangeConfirmation(change),
-      additionalContext: guardedChangeContext(change),
-      ...updatedInput ? { updatedInput } : {}
+      additionalContext: agentContext
     }
   };
 }
-function preToolUse(input, workspace, trace = {}) {
+function guardedChangeOfCall(input, workspace) {
   const toolName = input.toolName;
-  if (isKibiMcpToolName(toolName)) {
-    const stamped = stampKibiWorkspace(toolName, input.toolInput, workspace.root);
-    const lowering = guardedChangeOf({
+  if (isKibiMcpToolName(toolName))
+    return guardedChangeOf({
       workspaceRoot: workspace.root,
       toolName,
       toolInput: input.toolInput
     });
-    if (lowering)
-      return guardedChangeAsk(lowering, trace, stamped);
+  if (toolName === "Bash")
+    return guardedChangeOfShellCommand(workspace.root, bashCommand(input.toolInput), input.cwd ?? workspace.root);
+  if (!editTools.has(toolName))
+    return;
+  const rawPath = toolPath(input.toolInput);
+  const target = rawPath ? toWorkspacePath2(workspace.root, rawPath, input.cwd) : undefined;
+  if (!target)
+    return;
+  return guardedChangeOf({
+    workspaceRoot: workspace.root,
+    toolName,
+    toolInput: input.toolInput,
+    relativePath: target.relative
+  });
+}
+function preToolUse(input, workspace, trace = {}) {
+  const output = preToolUseFlow(input, workspace, trace);
+  const change = guardedChangeOfCall(input, workspace);
+  return change ? guardedChangeWarn(output, change, trace) : output;
+}
+function preToolUseFlow(input, workspace, trace) {
+  const toolName = input.toolName;
+  if (isKibiMcpToolName(toolName)) {
+    const stamped = stampKibiWorkspace(toolName, input.toolInput, workspace.root);
     return stamped === undefined ? {} : {
       hookSpecificOutput: {
         hookEventName: "PreToolUse",
@@ -15236,16 +15435,6 @@ function preToolUse(input, workspace, trace = {}) {
   const kind = classifyPath2(target.relative);
   trace.path = target.relative;
   trace.pathKind = kind;
-  if (isEdit) {
-    const change = guardedChangeOf({
-      workspaceRoot: workspace.root,
-      toolName,
-      toolInput: input.toolInput,
-      relativePath: target.relative
-    });
-    if (change)
-      return guardedChangeAsk(change, trace);
-  }
   if (kind === "kb") {
     trace.action = "kb_direct_silent";
     if (state.notices.has("kb-direct"))
@@ -15397,7 +15586,6 @@ function bashPreToolUse(input, workspace, state, trace) {
     return context("PreToolUse", text);
   };
   const cwd = input.cwd ?? workspace.root;
-  const guarded = guardedChangeOfShellCommand(workspace.root, command, cwd);
   const edited = new Set(commandEditPaths(command, cwd));
   const firm = [...edited].map((absolute) => {
     const target = toWorkspacePath2(workspace.root, absolute, input.cwd);
@@ -15407,8 +15595,6 @@ function bashPreToolUse(input, workspace, state, trace) {
     return firmEdit(target.relative, symbols, undefined, true, state, workspace, editFingerprint("Bash", command));
   }).find((candidate) => candidate !== undefined);
   const output = bashContext(input, workspace, state, trace, command, edited, events, emit);
-  if (guarded)
-    return guardedChangeAsk(guarded, trace);
   return firm ? withFirmConfirmation(output, firm, workspace, trace) : output;
 }
 function bashContext(input, workspace, state, trace, command, edited, events, emit) {
@@ -15740,7 +15926,7 @@ runHookCliIfMain();
 export {
   CONFIRM_FIRM_EDITS_ENV,
   editFocus2 as editFocus,
-  guardedChangeAsk,
+  guardedChangeWarn,
   isInvokedAsCli,
   main,
   readFocus,

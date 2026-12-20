@@ -123,6 +123,7 @@ export const CLAIM_DOMAINS: Readonly<Record<string, ClaimDomain>> = {
 };
 
 /** `every host`, `all harnesses`, `each operation`, `any tool`. */
+
 function universalityPattern(): RegExp {
   const nouns = Object.values(CLAIM_DOMAINS)
     .flatMap((domain) => domain.nouns)
@@ -292,7 +293,7 @@ const STANCE_PATTERNS: readonly (readonly [StanceKind, RegExp])[] = [
   ["unrequire", /\bno longer\s+(?:needs?|requires?|asks?(?:\s+for)?)\b/i],
   [
     "accept",
-    /\b(?:no longer\s+(?:refus|reject|fail|block)\w*|(?:now\s+)?(?:accepts?|accepted|allows?|allowed|permits?|permitted|passes|succeeds)|stops?\s+(?:refusing|rejecting|failing|blocking))\b/i,
+    /\b(?:no longer\s+(?:refus|reject|fail|block)\w*|(?:now\s+)?(?:accepts?|accepted|allows?|allowed|permits?|permitted|passes(?!\s+through)|succeeds)|stops?\s+(?:refusing|rejecting|failing|blocking))\b/i,
   ],
   ["refuse", /\b(?:refus(?:e|es|ed|al)|reject(?:s|ed)?|blocks?)\b/i],
   ["require", /\b(?:needs?|requires?|asks? for)\b/i],

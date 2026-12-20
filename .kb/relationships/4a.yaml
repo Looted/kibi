@@ -216,6 +216,41 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-7cd3091d12b5
+  - type: relates_to
+    from: REQ-kb-query-operation-refuse-input-cannot
+    to: REQ-kb-query-operation-keep-error-underneath
+    created_at: 2026-12-18T14:01:12.967Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-2288f51cb050
+  - type: constrains
+    from: REQ-kb-query-operation-refuse-input-cannot
+    to: FACT-SUBJ-kb-query-input-refusal
+    created_at: 2026-12-18T14:18:50.234Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-8ff444dd6ed8
+  - type: requires_property
+    from: REQ-kb-query-operation-refuse-input-cannot
+    to: FACT-kb-query-input-refusal-refusal-error-code
+    created_at: 2026-12-18T14:18:50.245Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-3f99e0d60e2e
+  - type: specified_by
+    from: REQ-kb-query-operation-refuse-input-cannot
+    to: SCEN-kb-query-input-refusal
+    created_at: 2026-12-18T14:18:50.252Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-01012a5547d6
+  - type: specified_by
+    from: REQ-kb-query-operation-refuse-input-cannot
+    to: SCEN-NEG-kb-query-input-refusal
+    created_at: 2026-12-18T14:18:50.261Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-a2766fda1a78
   - type: covered_by
     from: SYM-staged-mutation-main
     to: TEST-ci-staged-mutation

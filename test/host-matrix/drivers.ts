@@ -24,6 +24,8 @@ export interface HostSession {
   read(): Promise<string>;
   /** The edit of code that implements a firm requirement, before it runs. */
   editFirm(): Promise<string>;
+  /** A shell command that changes the Kibi level, before it runs. */
+  changeLevel(): Promise<string>;
   /** An edit of a source file no requirement owns, after it ran. */
   editSource(): Promise<string>;
   /** A Kibi MCP tool call, after it ran. */
@@ -335,8 +337,30 @@ export function openBundleSession(host: keyof typeof BUNDLES): HostSession {
         await send(spec.events.prompt, { prompt: "Continue." }),
       ].join("\n");
     },
-    editFirm: () =>
-      tool(spec.events.preTool, spec.edit(abs(FIRM_FILE), FIRM_FILE)),
+    editFirm: async () => {
+      const text = await tool(
+        spec.events.preTool,
+        spec.edit(abs(FIRM_FILE), FIRM_FILE),
+      );
+      // The notice waits for the agent's next turn.
+      if (!spec.queuesContext) return text;
+      return [
+        text,
+        await send(spec.events.prompt, { prompt: "Continue." }),
+      ].join("\n");
+    },
+    changeLevel: async () => {
+      const text = await tool(
+        spec.events.preTool,
+        spec.shell("npx kibi init --level remember"),
+      );
+      // The notice waits for the agent's next turn.
+      if (!spec.queuesContext) return text;
+      return [
+        text,
+        await send(spec.events.prompt, { prompt: "Continue." }),
+      ].join("\n");
+    },
     editSource: async () => {
       const call = spec.edit(abs(SOURCE_FILE), SOURCE_FILE);
       return [

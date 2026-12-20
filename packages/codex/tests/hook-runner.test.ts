@@ -2724,7 +2724,7 @@ describe("Codex Kibi level and required evidence notices", () => {
       ? result.hookSpecificOutput.additionalContext
       : undefined;
 
-  test("a patch that changes the level tells the agent the change is made and to ask the person now", async () => {
+  test("a patch that changes the level tells the agent it is the person's decision and the commit gate holds it", async () => {
     const { cwd, pluginData } = guardedWorkspace();
     const patch = [
       "*** Begin Patch",
@@ -2745,7 +2745,7 @@ describe("Codex Kibi level and required evidence notices", () => {
       { pluginData },
     );
     expect(contextOf(result)).toContain(
-      "Kibi: the change you just made changes the Kibi level from test to remember (package.json). That is the person's decision, not yours: ask the person now whether to keep it, and undo it unless they agree.",
+      "Kibi: this change changes the Kibi level from test to remember (package.json). That is the person's decision, not yours: nobody is asked now, but kibi check --staged blocks the commit until they approve it at signoff.",
     );
   });
 

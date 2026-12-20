@@ -4,11 +4,11 @@
   "sourceFile": "packages/zcode/src/hook-runner.ts",
   "symbol": "main",
   "verdict": "keeps",
-  "note": "main only records the hook route in the opt-in KIBI_ROUTE_TRACE directory before running the hook; the hooks still invoke the repository-tracked runner, rebuilt with this change.",
+  "note": "The runner is still the tracked packages/zcode/src/hook-runner.ts that hooks.json invokes through bin/hook-runner.mjs, rebuilt with this change; main only also records the hook route in the opt-in KIBI_ROUTE_TRACE directory before running the hook.",
   "statementHash": "sha256:31f1666c85438febbff1b19c790d778d29c56bac8b5c71b81ae80714a9b93913",
-  "codeHash": "sha256:bf2bb00cb42f3a6b08ba442708acad828f29ba4d6d0f10a4951113c859bc3b21",
+  "codeHash": "sha256:8959d69a9ebcb3aa7d6cca5d1e761f8d89c458092969a1a6e0c662b7a116dd67",
   "startLine": 1,
   "endLine": 954,
   "stripFrom": 954,
-  "recordedAt": "2026-12-19T14:57:57.002Z"
+  "recordedAt": "2026-12-19T23:46:15.975Z"
 }

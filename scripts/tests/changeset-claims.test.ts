@@ -188,6 +188,11 @@ describe("stances", () => {
     expect(stanceOf("It stops rejecting it.")).toBe("accept");
     expect(stanceOf("It needs a title.")).toBe("require");
     expect(stanceOf("It no longer needs a title.")).toBe("unrequire");
+    expect(stanceOf("A flag now passes.")).toBe("accept");
+    // Carrying a code along is not accepting what another changeset refuses.
+    expect(
+      stanceOf("An error with its own code passes through."),
+    ).toBeUndefined();
     expect(stanceOf("It prints a table.")).toBeUndefined();
   });
 });

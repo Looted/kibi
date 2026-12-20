@@ -594,3 +594,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-24ba678d8d6c
+  - type: implements
+    from: SYM-collect-git-runner
+    to: REQ-decision-approval-commit-gate
+    created_at: 2026-12-18T18:34:19.104Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-337bc7856482
+  - type: covered_by
+    from: SYM-collect-git-runner
+    to: TEST-decision-approval-commit-gate
+    created_at: 2026-12-18T18:34:19.112Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-e849931237a9

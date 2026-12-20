@@ -286,3 +286,31 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-d0d1260a8634
+  - type: verified_by
+    from: SCEN-decision-approval-commit-gate
+    to: TEST-decision-approval-commit-gate
+    created_at: 2026-12-18T18:31:14.709Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-1448c830e28e
+  - type: assumes
+    from: SCEN-decision-approval-commit-gate
+    to: FACT-decision-approval-unapproved-change-allowed
+    created_at: 2026-12-18T18:32:33.386Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-daf72f0b8b41
+  - type: covered_by
+    from: SYM-decision-approvals-parse-decision-approvals-input
+    to: TEST-decision-approval-commit-gate
+    created_at: 2026-12-18T18:34:15.616Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-77a51d994c0a
+  - type: implements
+    from: SYM-decision-approvals-parse-decision-approvals-input
+    to: REQ-decision-approval-record
+    created_at: 2026-12-18T20:42:29.711Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-cd00a0db1730
