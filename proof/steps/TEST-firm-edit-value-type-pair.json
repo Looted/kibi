@@ -1,0 +1,14 @@
+{
+  "test_id": "TEST-firm-edit-value-type-pair",
+  "steps": [
+    [
+      "bun",
+      "test",
+      "--timeout",
+      "600000",
+      "./packages/cli/tests/consumer/firm-edit-kind-matrix.test.ts",
+      "./packages/cli/tests/public/impact/firm-edit-comment-only.test.ts",
+      "./packages/cli/tests/public-mutation/operations/firm-edit-review.mutation.test.ts"
+    ]
+  ]
+}

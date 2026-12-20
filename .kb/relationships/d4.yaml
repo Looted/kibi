@@ -510,3 +510,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-f6dda7e8ba25
+  - type: assumes
+    from: SCEN-NEG-engine-unresponsive-reported
+    to: FACT-NEG-engine-unresponsive-reported
+    created_at: 2026-12-18T14:00:58.071Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-601828559253

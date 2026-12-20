@@ -552,6 +552,13 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-b4d81d54340d
+  - type: executable_for
+    from: SYM-test-engine-peer-state-consumer
+    to: TEST-engine-unresponsive-reported
+    created_at: 2026-12-18T14:01:14.785Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-d0391cadd189
   - type: constrains
     from: REQ-impact-review-policy-missing-code
     to: FACT-SUBJ-kibi-impact-review
