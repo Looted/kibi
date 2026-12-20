@@ -1564,7 +1564,7 @@ export function packageTestFiles() {
 }
 
 // Every src/**/*.ts file of a package, relative to the repo root.
-export function packageSourceFiles(pkg) {
+function packageSourceFiles(pkg) {
   const files = [];
   const walk = (rel) => {
     for (const entry of readdirSync(join(pkg, "src", rel), {

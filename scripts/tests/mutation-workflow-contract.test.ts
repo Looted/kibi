@@ -17,7 +17,6 @@ import strykerConfig, {
   PLUGIN_MUTATION_MODULES,
   mutateFor,
   mutationUnits,
-  packageSourceFiles,
   packageTestFiles,
   shardUnits,
   testFilesFor,
@@ -139,9 +138,8 @@ describe("mutation testing workflow contract", () => {
     expect(MUTATION_SPLIT_PACKAGES.length).toBeGreaterThan(0);
     for (const pkg of MUTATION_SPLIT_PACKAGES) {
       expect(MUTATION_PACKAGES).toContain(pkg);
-      expect(packageSourceFiles(pkg)).toEqual(walkTsFiles(pkg, "src", ".ts"));
       expect(mutationUnits()).not.toContain(pkg);
-      for (const file of packageSourceFiles(pkg)) {
+      for (const file of walkTsFiles(pkg, "src", ".ts")) {
         expect(mutationUnits()).toContain(file);
       }
     }
@@ -211,7 +209,9 @@ describe("mutation testing workflow contract", () => {
     const units = mutationUnits();
     expect(units).toEqual([
       ...MUTATION_PACKAGES.flatMap((pkg) =>
-        MUTATION_SPLIT_PACKAGES.includes(pkg) ? packageSourceFiles(pkg) : [pkg],
+        MUTATION_SPLIT_PACKAGES.includes(pkg)
+          ? walkTsFiles(pkg, "src", ".ts")
+          : [pkg],
       ),
       ...Object.keys(CLI_MUTATION_MODULES),
       ...Object.keys(PLUGIN_MUTATION_MODULES),
