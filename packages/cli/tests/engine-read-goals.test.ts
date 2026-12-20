@@ -19,11 +19,46 @@ describe("isConcurrentReadGoal", () => {
       "checks:check_all_json(JsonString)",
       "checks:with_kb_schema_version(2, checks:check_all_json(J))",
       "discovery:coverage_report_json(J)",
+      "discovery:coverage_evidence_json([], per_contract, _{}, 's', 't', 900, J)",
+      "discovery:evidence_floor_json(per_contract, _{}, 's', 't', 900, J)",
+      "discovery:find_gaps_json(none, [], [], [], none, 100, 0, J)",
+      "discovery:graph_expand_json([], [], 'outgoing', 1, [], 200, 500, J)",
+      "discovery:search_answer_verdicts_json(['REQ-x'], J)",
+      "discovery:unapproved_implemented_json(all, J)",
+      "discovery:test_receipt_states_json(per_contract, _{}, 's', 't', 900, J)",
+      "discovery:requirement_proof_json('REQ-x', _{}, J)",
+      "discovery:symbol_proof_json('SYM-x', _{}, J)",
+      "discovery:ask_schemas_json(all, none, 0, J)",
+      "discovery:ask_predicate_json(all, 'p', none, none, all, none, 0, J)",
+      "discovery:ask_property_json('k', none, all, 0, J)",
+      "discovery:ask_fact_kind_json('subject', 0, J)",
       "domain_subjects:subject_domain_json('k', J)",
+      "domain_subjects:positive_scenario_gaps_json(J)",
+      "claim_obligations:proof_contract_claim_issues_json(J)",
+      "claim_obligations:proof_contract_claim_candidates_json(J)",
+      "claim_obligations:claim_model_check_json('k', '{}', '{}', J)",
+      "claim_obligations:test_claim_obligations_json('T', '[]', 'k', J)",
+      "code_certificates:code_certificate_check_json('{}', J)",
       "true",
       "aggregate_all(count, kb_entity(_, req, _), N)",
     ]) {
       expect([goal, isConcurrentReadGoal(goal)]).toStrictEqual([goal, true]);
+    }
+  });
+
+  test("runs an unreviewed report-module predicate alone", () => {
+    // Default-deny: a report module allows only its listed read predicates,
+    // so a predicate nobody has reviewed is exclusive before anyone lists it,
+    // and a write predicate of a report module never rides along with a read.
+    for (const goal of [
+      "status:some_unknown_predicate(X)",
+      "semantic_quality:set_ontology_quality_overrides(0.5, 3)",
+      "status:kb_status_json(J), semantic_quality:set_ontology_quality_overrides(0.5, 3)",
+      "discovery:coverage_report_json(J), discovery:some_unknown_predicate(X)",
+      "requirement_proof:inventory_entry_status(X, Y)",
+      "checks:check_all_json(J), checks:some_unknown_predicate(X)",
+    ]) {
+      expect([goal, isConcurrentReadGoal(goal)]).toStrictEqual([goal, false]);
     }
   });
 

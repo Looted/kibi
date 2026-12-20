@@ -63561,7 +63561,7 @@ symbols:
       - type: executable_for
         target: TEST-engine-concurrent-reads
   - id: SYM-test-engine-read-goals
-    title: Read goal classification suite
+    title: Read goal classification suite, pinning default-deny for unreviewed report-module predicates
     status: active
     sourceFile: packages/cli/tests/engine-read-goals.test.ts
     symbol_role: behavioral

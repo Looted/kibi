@@ -99,21 +99,61 @@ const KB_READ_CALLEES: ReadonlySet<string> = new Set([
   "kb_storage_status",
 ]);
 
-/** Modules whose `_json` predicates are reports over the store. */
-const REPORT_MODULES: ReadonlySet<string> = new Set([
-  "checks",
-  "status",
-  "discovery",
-  "domain_subjects",
-  "semantic_quality",
-  "claim_obligations",
-  "code_certificates",
-  "requirement_proof",
+/**
+ * The read predicates of each report module, reviewed one by one against the
+ * audit table in docs/engine.md: each listed predicate only reads the store,
+ * the entity index and the memo tables another reader can use. A
+ * module-qualified call is a read only when its predicate is listed for its
+ * module here; any other predicate of a report module, reviewed or not, makes
+ * the goal exclusive, so a new write predicate is safe before anyone lists
+ * it. Modules with no listed predicate (semantic_quality, requirement_proof)
+ * have no read calls at all: their goals run alone.
+ */
+const REPORT_READ_CALLEES: ReadonlyMap<string, ReadonlySet<string>> = new Map([
+  [
+    "checks",
+    new Set([
+      "check_all_json",
+      // Sets the thread_local kb_schema_version_override/1 around the goal it
+      // carries, which is checked the same way.
+      "with_kb_schema_version",
+    ]),
+  ],
+  ["status", new Set(["kb_status_json"])],
+  [
+    "discovery",
+    new Set([
+      "ask_fact_kind_json",
+      "ask_predicate_json",
+      "ask_property_json",
+      "ask_schemas_json",
+      "coverage_evidence_json",
+      "coverage_report_json",
+      "evidence_floor_json",
+      "find_gaps_json",
+      "graph_expand_json",
+      "requirement_proof_json",
+      "search_answer_verdicts_json",
+      "symbol_proof_json",
+      "test_receipt_states_json",
+      "unapproved_implemented_json",
+    ]),
+  ],
+  [
+    "domain_subjects",
+    new Set(["positive_scenario_gaps_json", "subject_domain_json"]),
+  ],
+  [
+    "claim_obligations",
+    new Set([
+      "claim_model_check_json",
+      "proof_contract_claim_candidates_json",
+      "proof_contract_claim_issues_json",
+      "test_claim_obligations_json",
+    ]),
+  ],
+  ["code_certificates", new Set(["code_certificate_check_json"])],
 ]);
-
-/** Predicates of a report module that stage or write, never a read. */
-const REPORT_WRITE_NAME =
-  /what_if|preview|assert|retract|commit|save|write|delete|upsert|stage|attach|detach|compact|checkpoint|export|migrate/;
 
 /** A predicate that names itself a module-qualified call or a plain call. */
 const CALL = /\b([a-z][A-Za-z0-9_]*)(?::([a-z][A-Za-z0-9_]*))?\s*\(/g;
@@ -125,11 +165,8 @@ function isReadCall(module: string, name: string | undefined): boolean {
   if (name === undefined) {
     return PURE_CALLEES.has(module) || KB_READ_CALLEES.has(module);
   }
-  return (
-    REPORT_MODULES.has(module) &&
-    !REPORT_WRITE_NAME.test(name) &&
-    /^[a-z][A-Za-z0-9_]*$/.test(name)
-  );
+  const reads = REPORT_READ_CALLEES.get(module);
+  return reads !== undefined && reads.has(name);
 }
 
 /**

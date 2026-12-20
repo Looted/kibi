@@ -63,7 +63,13 @@ reads are shared.
 (`entities`, `search`, status and check commands) are reads. A query goal is a
 read only when every predicate it calls is on the allowlist in
 `engine-read-goals.ts`; any goal that calls something else runs alone, on the
-main connection. The pool has `min(4, cores)` read connections; set
+main connection. The allowlist is default-deny per report module: it names
+each reviewed read predicate of `checks`, `status`, `discovery`,
+`domain_subjects`, `claim_obligations` and `code_certificates` explicitly, and
+a module-qualified call to any other predicate of those modules — or of
+`semantic_quality` or `requirement_proof`, which list no read predicate at
+all — makes the goal exclusive, so a write predicate is safe before anyone
+lists it. The pool has `min(4, cores)` read connections; set
 `KIBI_ENGINE_READ_CONNECTIONS` (0 to 64) to change it, 0 meaning every
 request runs alone.
 

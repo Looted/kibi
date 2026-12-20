@@ -31,6 +31,8 @@ semantic_inventory:
     span:
       start: 27
       end: 129
+    payload_hash: 37298499048a9dc5968885ac5dfc0d436c9dacd83d5e89092efc46e0683cafe3
+    reason: Grounded by FACT-core-prolog-process-management-00ED72 via requires_predicate.
   - claim_key: CLAIM-0352047C7E536F0B
     claim_text: Communication with the Prolog engine uses a length-prefixed framed protocol over the child's standard input and output, ensuring robust serialization of complex entity graphs
     role: descriptive
@@ -38,6 +40,8 @@ semantic_inventory:
     span:
       start: 131
       end: 305
+    payload_hash: 37298499048a9dc5968885ac5dfc0d436c9dacd83d5e89092efc46e0683cafe3
+    reason: Grounded by FACT-core-prolog-process-management-E396BE via requires_predicate.
   - claim_key: CLAIM-AB90C4996C5009E0
     claim_text: MCP refreshes the attached branch KB when the same branch snapshot is replaced externally while remaining attached to the branch
     role: normative
@@ -45,6 +49,8 @@ semantic_inventory:
     span:
       start: 307
       end: 435
+    payload_hash: 37298499048a9dc5968885ac5dfc0d436c9dacd83d5e89092efc46e0683cafe3
+    reason: Grounded by FACT-core-prolog-process-management-5009E0 via requires_predicate.
   - claim_key: CLAIM-EB52BC80E753E17A
     claim_text: One-shot query execution must preserve read-after-write consistency for compound goals
     role: normative
@@ -52,6 +58,8 @@ semantic_inventory:
     span:
       start: 437
       end: 523
+    payload_hash: 37298499048a9dc5968885ac5dfc0d436c9dacd83d5e89092efc46e0683cafe3
+    reason: Grounded by FACT-core-prolog-process-management-53E17A via requires_predicate.
   - claim_key: CLAIM-61866D483A777C0D
     claim_text: Compound goals including the status query must bypass the PrologProcess result cache
     role: normative
@@ -59,6 +67,8 @@ semantic_inventory:
     span:
       start: 525
       end: 609
+    payload_hash: 37298499048a9dc5968885ac5dfc0d436c9dacd83d5e89092efc46e0683cafe3
+    reason: Grounded by FACT-core-prolog-process-management-777C0D via requires_predicate.
   - claim_key: CLAIM-5A7BDFF1926F473B
     claim_text: A same-session status query must observe writes made after a previous call
     role: normative
@@ -66,6 +76,8 @@ semantic_inventory:
     span:
       start: 611
       end: 685
+    payload_hash: 37298499048a9dc5968885ac5dfc0d436c9dacd83d5e89092efc46e0683cafe3
+    reason: Grounded by FACT-core-prolog-process-management-6F473B via requires_predicate.
 semantic_inventory_version: kibi.semantic-inventory.v1
 semantic_source_field: semantic_text
 semantic_source_hash: 855daaf510948dfaec75066f8ec90a110e17d8503975e079e2dcfa031ac36fe1
