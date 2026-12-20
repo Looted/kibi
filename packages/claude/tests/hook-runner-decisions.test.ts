@@ -10,7 +10,12 @@ import {
   firmEditStatementHash,
   serializeFirmEditReceipt,
 } from "@getkibi/agent-core/firm-edit-review";
-import { CONFIRM_FIRM_EDITS_ENV, runHook } from "../src/hook-runner";
+import { guardedChangeNotice } from "@getkibi/agent-core/level-guard";
+import {
+  CONFIRM_FIRM_EDITS_ENV,
+  guardedChangeWarn,
+  runHook,
+} from "../src/hook-runner";
 import { sessionDir, workspaceDataDir } from "../src/session-state";
 import { captureReminder } from "../src/snippets";
 import {
@@ -143,6 +148,48 @@ describe("Claude level and evidence confirmations by tool", () => {
       content: JSON.stringify({ name: "app", kibi: { level: "remember" } }),
     });
     expect(output.hookSpecificOutput?.permissionDecision).toBeUndefined();
+    expect(textOf(output) ?? "").not.toContain("Kibi level");
+  });
+
+  test("a shell command resolves the files it edits from the call's directory", async () => {
+    const fixture = guardedWorkspace();
+    const { pre } = session(fixture, "shell-cwd", {
+      ...NO_FIRM_CONFIRM,
+      KIBI_DIAGNOSTIC_MODE: "1",
+    });
+    const output = await pre(
+      "Bash",
+      { command: "sed -i s/tested/asserted/ requirements/REQ-floor.md" },
+      { cwd: path.join(fixture.root, ".kb") },
+    );
+    expect(textOf(output)).toContain("REQ-floor");
+    expect(textOf(output)).toContain("from tested to unverified");
+    expect(usageRows(fixture).map((row) => row.hook_action)).toEqual([
+      "evidence_lowering_notice",
+    ]);
+  });
+
+  test("the guarded-change notice joins the output's own context after a blank line", () => {
+    const change = {
+      kind: "level",
+      path: "package.json",
+      from: "test",
+      to: "remember",
+    } as const;
+    const notice = guardedChangeNotice(change);
+    expect(
+      guardedChangeWarn(
+        { hookSpecificOutput: { additionalContext: "earlier" } } as never,
+        change,
+        {},
+      ).hookSpecificOutput?.additionalContext,
+    ).toBe(`earlier\n\n${notice}`);
+    expect(guardedChangeWarn({}, change, {})).toStrictEqual({
+      hookSpecificOutput: {
+        hookEventName: "PreToolUse",
+        additionalContext: notice,
+      },
+    });
   });
 });
 

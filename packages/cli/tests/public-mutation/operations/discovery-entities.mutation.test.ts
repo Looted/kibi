@@ -76,6 +76,18 @@ describe("validateEntityType", () => {
     ]);
     for (const type of [undefined, "", ...VALID_ENTITY_TYPES])
       expect(() => validateEntityType(type)).not.toThrow();
+    const refusal = (() => {
+      try {
+        validateEntityType("reqs");
+      } catch (error) {
+        return error;
+      }
+      return undefined;
+    })();
+    expect(refusal).toMatchObject({
+      code: "VALIDATION_FAILED",
+      retryable: false,
+    });
     expect(() => validateEntityType("reqs")).toThrow(
       new Error(
         "Invalid type 'reqs'. Valid types: req, scenario, test, adr, flag, event, symbol, fact. Use a single type value, or omit this parameter to query all entities.",
@@ -273,6 +285,85 @@ describe("loadEntitiesPaged", () => {
     ]);
     const single = port(() => ok({ Results: "[]" }));
     expect(await loadEntitiesPaged(single, "req", 1)).toEqual([]);
+  });
+
+  test("follows the match count and the ids each page consumed", async () => {
+    const run = async (
+      answers: Array<Record<string, string>>,
+      pageSize: number,
+    ) => {
+      const prolog = port((_goal, index) => {
+        if (index >= answers.length) throw new Error("scanned too far");
+        return ok(answers[index] as Record<string, string>);
+      });
+      const loaded = await loadEntitiesPaged(prolog, "req", pageSize);
+      return {
+        ids: ids(loaded),
+        calls: prolog.goals.length,
+        goals: prolog.goals,
+      };
+    };
+    // A page that consumed no ids ends the scan even though matches remain.
+    expect(
+      await run([{ Results: "[]", Count: "5", Consumed: "0" }], 2),
+    ).toMatchObject({ ids: [], calls: 1 });
+    // A short page under a byte budget continues from the ids it consumed.
+    const short = await run(
+      [
+        { Results: rows(row("A")), Count: "3", Consumed: "1" },
+        { Results: rows(row("B"), row("C")), Count: "3", Consumed: "2" },
+      ],
+      2,
+    );
+    expect(short.ids).toEqual(["A", "B", "C"]);
+    expect(short.goals[1]).toBe(
+      "kb_query_entities('req', none, [], none, 2, 1, Results, Count, Consumed)",
+    );
+    // A full page that reaches the match count ends the scan.
+    expect(
+      (
+        await run(
+          [{ Results: rows(row("A"), row("B")), Count: "2", Consumed: "2" }],
+          2,
+        )
+      ).calls,
+    ).toBe(1);
+    // Ids without an entity count as consumed: the scan moves past them.
+    const gaps = await run(
+      [
+        { Results: rows(row("A")), Count: "4", Consumed: "3" },
+        { Results: rows(row("B")), Count: "4", Consumed: "1" },
+      ],
+      3,
+    );
+    expect(gaps.ids).toEqual(["A", "B"]);
+    expect(gaps.goals[1]).toContain("3, 3, Results");
+    // A page short of the count under a larger count keeps going.
+    expect(
+      (
+        await run(
+          [
+            { Results: rows(row("A")), Count: "9", Consumed: "1" },
+            { Results: rows(row("B")), Count: "2", Consumed: "1" },
+          ],
+          5,
+        )
+      ).calls,
+    ).toBe(2);
+    // Without a count the rows received decide: a short page ends the scan.
+    expect(
+      (await run([{ Results: rows(row("A")), Consumed: "1" }], 2)).calls,
+    ).toBe(1);
+    // An unreadable count or consumed is ignored.
+    const unreadable = await run(
+      [
+        { Results: rows(row("A"), row("B")), Count: "x", Consumed: "y" },
+        { Results: rows(row("C")), Count: "x", Consumed: "y" },
+      ],
+      2,
+    );
+    expect(unreadable.ids).toEqual(["A", "B", "C"]);
+    expect(unreadable.goals[1]).toContain("2, 2, Results");
   });
 
   test("refuses a page size that is not a positive integer", async () => {
@@ -571,6 +662,18 @@ describe("queryEntitiesViaQuery", () => {
         { limit: 1, offset: 0 } as Loose,
       ),
     ).toEqual({ entities: [{ id: "A", type: "req" }], count: 0 });
+    // The ids a chunk consumed, not its rows, set where the next chunk starts.
+    const consumed = port((_goal, index) =>
+      index === 0
+        ? ok({ Rows: rows(row("A")), Count: "5", Consumed: "3" })
+        : ok({ Rows: rows(row("B")), Count: "5", Consumed: "z" }),
+    );
+    await queryEntitiesViaQuery(consumed, { limit: 3, offset: 0 } as Loose);
+    expect(consumed.goals).toEqual([
+      "kb_query_entities(none, none, [], none, 3, 0, Rows, Count, Consumed)",
+      "kb_query_entities(none, none, [], none, 2, 3, Rows, Count, Consumed)",
+      "kb_query_entities(none, none, [], none, 1, 4, Rows, Count, Consumed)",
+    ]);
     expect(
       await queryEntitiesViaQuery(
         port(() => ok({ Count: "4" })),

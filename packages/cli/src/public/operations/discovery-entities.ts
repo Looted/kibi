@@ -168,8 +168,8 @@ async function readEntityPage(
   const resultsBinding = queryResult.bindings.Results;
   const resultBinding = queryResult.bindings.Result;
   if (resultsBinding) {
-    const count = Number.parseInt(queryResult.bindings.Count ?? "", 10);
-    const consumed = Number.parseInt(queryResult.bindings.Consumed ?? "", 10);
+    const count = Number.parseInt(String(queryResult.bindings.Count), 10);
+    const consumed = Number.parseInt(String(queryResult.bindings.Consumed), 10);
     return {
       entities: parseListOfLists(resultsBinding).map(parseEntityFromList),
       ...(Number.isFinite(count) ? { count } : {}),
@@ -382,7 +382,7 @@ async function readRowsAndCount(
     ? parseListOfLists(result.bindings.Rows).map(parseEntityFromList)
     : [];
   const count = Number.parseInt(result.bindings.Count ?? "0", 10);
-  const consumed = Number.parseInt(result.bindings.Consumed ?? "", 10);
+  const consumed = Number.parseInt(String(result.bindings.Consumed), 10);
   return {
     entities,
     count: Number.isFinite(count) ? count : entities.length,
