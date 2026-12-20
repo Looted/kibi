@@ -50,6 +50,7 @@ import {
   encodeGoalForEnv,
   utf8ChunkDecoder,
 } from "./prolog/utf8-transport.js";
+import { ReadWriteQueue } from "./read-write-queue.js";
 
 const importMetaDir = path.dirname(fileURLToPath(import.meta.url));
 /** The error of a query whose goal has no solution (plain failure, not an engine error). */
@@ -140,6 +141,13 @@ export interface PrologOptions {
    * explicit kb_save goal still saves.
    */
   saveAfterWrites?: boolean;
+  /**
+   * Prolog threads that answer read-only queries beside each other (default
+   * 0: every query runs alone, in order). A query passed `readOnly` runs on
+   * one of them while other reads run; any other query waits for the reads
+   * to finish and runs alone.
+   */
+  readConnections?: number;
 }
 
 /**
@@ -221,8 +229,8 @@ export class PrologProcess {
   /** True once the server sent its ready frame. */
   private serverReady = false;
   private cache: Map<string, QueryResult> = new Map();
-  /** Serialises interactive queries: one at a time, in the order they arrived. */
-  private interactiveQueryTail: Promise<void> = Promise.resolve();
+  private readonly schedule: ReadWriteQueue;
+  private readonly readConnections: number;
   private terminationPromise: Promise<void> | null = null;
   private oneShotProcesses = new Set<ChildProcess>();
   private useOneShotMode: boolean;
@@ -242,6 +250,12 @@ export class PrologProcess {
     this.swiplResolver = options.swiplResolver ?? (() => resolveSwipl());
     this.timeout = options.timeout || 30000;
     this.saveAfterWrites = options.saveAfterWrites !== false;
+    const readConnections = Number(options.readConnections);
+    this.readConnections =
+      Number.isInteger(readConnections) && readConnections > 0
+        ? readConnections
+        : 0;
+    this.schedule = new ReadWriteQueue(Math.max(1, this.readConnections));
     const maxOutputBytes = Number(options.maxOutputBytes);
     this.maxOutputBytes =
       Number.isInteger(maxOutputBytes) && maxOutputBytes > 0
@@ -423,10 +437,21 @@ export class PrologProcess {
   }
 
   query(goal: string | string[]): Promise<QueryResult> {
-    return this.runQuery(goal);
+    return this.runQuery(goal, false);
   }
 
-  private async runQuery(goal: string | string[]): Promise<QueryResult> {
+  /**
+   * Run a goal that only reads the store. With read connections it runs
+   * beside other reads; without them it behaves exactly like `query`.
+   */
+  queryRead(goal: string): Promise<QueryResult> {
+    return this.runQuery(goal, true);
+  }
+
+  private async runQuery(
+    goal: string | string[],
+    readOnly: boolean,
+  ): Promise<QueryResult> {
     // A lost interactive session must fail before any cached answer is served.
     if (!this.useOneShotMode && this.needsRestart()) {
       throw this.lostProcessError();
@@ -472,7 +497,7 @@ export class PrologProcess {
       // atomic in the long-lived process; persistence is appended by the
       // interactive wrapper once the transaction succeeds.
       const batchGoal = `rdf_transaction((${goal.map((item) => this.normalizeGoal(item)).join(", ")}))`;
-      return this.runQuery(batchGoal);
+      return this.runQuery(batchGoal, false);
     }
 
     if (!this.isProcessUsable()) {
@@ -619,31 +644,27 @@ export class PrologProcess {
       });
     };
 
-    // Queries run one at a time on connection 0, in the order they arrived.
-    const previousQuery = this.interactiveQueryTail;
-    let releaseQuery!: () => void;
-    this.interactiveQueryTail = new Promise<void>((resolve) => {
-      releaseQuery = resolve;
+    // A read runs on one of the read connections beside other reads; every
+    // other query runs alone on connection 0, after the reads before it.
+    const kind = readOnly && this.readConnections > 0 ? "read" : "write";
+    return this.schedule.run(kind, async (slot) => {
+      const tracingEnabled = process.env.KIBI_PERF_TIMINGS === "1";
+      let roundTripStartedAt: number | null = null;
+      try {
+        if (!this.isProcessUsable()) {
+          throw this.lostProcessError();
+        }
+        if (tracingEnabled) roundTripStartedAt = performance.now();
+        return await runInteractiveQuery(kind === "read" ? slot + 1 : 0);
+      } finally {
+        if (roundTripStartedAt !== null) {
+          writePerformanceTraceEvent({
+            kind: "prolog-round-trip",
+            durationMs: performance.now() - roundTripStartedAt,
+          });
+        }
+      }
     });
-
-    await previousQuery;
-    const tracingEnabled = process.env.KIBI_PERF_TIMINGS === "1";
-    let roundTripStartedAt: number | null = null;
-    try {
-      if (!this.isProcessUsable()) {
-        throw this.lostProcessError();
-      }
-      if (tracingEnabled) roundTripStartedAt = performance.now();
-      return await runInteractiveQuery(0);
-    } finally {
-      if (roundTripStartedAt !== null) {
-        writePerformanceTraceEvent({
-          kind: "prolog-round-trip",
-          durationMs: performance.now() - roundTripStartedAt,
-        });
-      }
-      releaseQuery();
-    }
   }
 
   /** Execute a group of goals as one transaction and one durable save. */

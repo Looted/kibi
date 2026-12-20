@@ -398,3 +398,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-cbbe64471bc9
+  - type: implements
+    from: SYM-engine-engine-request-kind
+    to: REQ-engine-read-goal-classification
+    created_at: 2026-12-20T13:07:26.118Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-39d596e89c4b
+  - type: covered_by
+    from: SYM-engine-engine-request-kind
+    to: TEST-engine-concurrent-reads
+    created_at: 2026-12-20T13:07:26.132Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-7e0f60b8299d

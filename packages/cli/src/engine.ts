@@ -41,6 +41,7 @@ import {
   queryLimitsFromEnv,
   settleBoundedRead,
 } from "./engine-limits.js";
+import { isConcurrentReadGoal, maskPrologData } from "./engine-read-goals.js";
 import type {
   EngineAttachmentIdentity,
   EngineCommandV1,
@@ -48,7 +49,12 @@ import type {
 } from "./engine-types.js";
 import { kibiPackageVersions } from "./package-versions.js";
 import { writePerformanceTraceEvent } from "./performance-trace.js";
-import { PrologProcess, resolveKbPlPath } from "./prolog.js";
+import {
+  PROLOG_INTERRUPTED_ERROR,
+  PrologProcess,
+  PrologProcessTerminatedError,
+  resolveKbPlPath,
+} from "./prolog.js";
 import {
   escapeAtom,
   isCoreModuleGoal,
@@ -73,6 +79,7 @@ import type {
   PrologSearchQueryInput,
   PrologSearchQueryResult,
 } from "./public/operations/runtime-types.js";
+import { ReadWriteQueue, type TaskKind } from "./read-write-queue.js";
 import { isValidBranchName } from "./utils/branch-resolver.js";
 import {
   branchStorePath,
@@ -104,6 +111,10 @@ const READ_LIMITED_METHODS: ReadonlySet<EngineRequest["method"]> = new Set([
 ]);
 
 export const ENGINE_PROTOCOL_VERSION = 1;
+/** Reads one client keeps in flight on its socket at once. */
+export const ENGINE_CLIENT_MAX_IN_FLIGHT_READS = 64;
+/** The outcome of a queued request whose connection was lost before it ran. */
+const RETRY: unique symbol = Symbol("retry");
 export const ENGINE_IDLE_TIMEOUT_MS = 10 * 60 * 1000;
 /** Upper bound between two wall-clock idle checks of the engine daemon. */
 export const ENGINE_IDLE_CHECK_INTERVAL_MS = 30 * 1000;
@@ -286,21 +297,6 @@ function mutatingEngineGoal(goal: string): boolean {
   );
 }
 
-/**
- * Comments and quoted text in Prolog source: a `%` line comment, a block
- * comment, or a quoted atom, string or back-quoted text, where a backslash
- * escapes the next character and a doubled quote stands for itself. An
- * unterminated comment or quote runs to the end of the goal, unless it ends
- * in a lone backslash: that text stays visible to the safety check.
- */
-const PROLOG_DATA =
-  /%[^\n]*|\/\*[\s\S]*?(?:\*\/|$)|'(?:[^'\\]|\\[\s\S]|'')*(?:'|$)|"(?:[^"\\]|\\[\s\S]|"")*(?:"|$)|`(?:[^`\\]|\\[\s\S]|``)*(?:`|$)/g;
-
-/** Blank out comments and quoted data, keeping line breaks and offsets. */
-function maskPrologData(goal: string): string {
-  return goal.replace(PROLOG_DATA, (data) => data.replace(/[^\n]/g, " "));
-}
-
 function safeEngineGoal(goal: string): boolean {
   // The socket is a local capability boundary, not a general-purpose SWI
   // console. Public clients may compose the typed Kibi predicates needed by
@@ -317,6 +313,67 @@ function safeEngineGoal(goal: string): boolean {
   return /(?:^|[(:,\s])(?:kb_|checks:|status:|discovery:|requirement_proof:|code_certificates:|claim_obligations:|domain_subjects:|findall\(|aggregate_all\(|rdf_transaction\(|use_module\(|atom_json_dict\(|member\(|once\(|true\b|fail\b)/.test(
     goal,
   );
+}
+
+/** Read connections the engine opens when KIBI_ENGINE_READ_CONNECTIONS is unset. */
+export const ENGINE_DEFAULT_READ_CONNECTIONS = 4;
+
+/**
+ * How many Prolog threads answer reads side by side: the environment's
+ * KIBI_ENGINE_READ_CONNECTIONS (0 runs every request alone, in order), else
+ * the number of cores up to {@link ENGINE_DEFAULT_READ_CONNECTIONS}.
+ */
+export function engineReadConnections(
+  env: NodeJS.ProcessEnv = process.env,
+  cores: number = os.availableParallelism(),
+): number {
+  const configured = Number.parseInt(
+    String(env.KIBI_ENGINE_READ_CONNECTIONS),
+    10,
+  );
+  if (Number.isInteger(configured) && configured >= 0 && configured <= 64) {
+    return configured;
+  }
+  return Math.max(1, Math.min(ENGINE_DEFAULT_READ_CONNECTIONS, cores));
+}
+
+const READ_COMMAND_KINDS: ReadonlySet<string> = new Set([
+  "status",
+  "check",
+  "entities",
+  "search",
+]);
+
+/**
+ * Whether a request only reads the store, so the engine may run it beside
+ * other reads. Everything else (writes, module loads, lifecycle, and any
+ * goal that calls a predicate not known to read) runs alone.
+ */
+export function engineRequestKind(
+  request: Pick<EngineRequest, "method" | "goal" | "command">,
+): TaskKind {
+  switch (request.method) {
+    case "entities":
+    case "search":
+    case "kbStatus":
+    case "status":
+      return "read";
+    case "command":
+      return READ_COMMAND_KINDS.has(String(request.command?.kind))
+        ? "read"
+        : "write";
+    case "query": {
+      const goal = request.goal;
+      return typeof goal === "string" &&
+        safeEngineGoal(goal) &&
+        !mutatingEngineGoal(goal) &&
+        isConcurrentReadGoal(goal)
+        ? "read"
+        : "write";
+    }
+    default:
+      return "write";
+  }
 }
 
 function frame(value: unknown): Buffer {
@@ -1165,7 +1222,15 @@ export class EngineClient {
   private inputBuffer: Buffer<ArrayBufferLike> = Buffer.alloc(0);
   private requestId = 0;
   private pending = new Map<number, PendingRequest>();
-  private requestTail: Promise<void> = Promise.resolve();
+  /**
+   * Orders the requests of this client: reads go out beside each other, a
+   * write alone and after the requests before it, so concurrent callers see
+   * the order they asked in.
+   */
+  private readonly requestSchedule = new ReadWriteQueue(
+    ENGINE_CLIENT_MAX_IN_FLIGHT_READS,
+  );
+  private requestsInFlight = 0;
   private connecting: { allowSpawn: boolean; done: Promise<void> } | null =
     null;
   /** The connection each failed request was sent on. */
@@ -1488,10 +1553,10 @@ export class EngineClient {
     request: Omit<EngineRequest, "id">,
     signal?: AbortSignal,
   ): Promise<T> {
-    // Connect/reconcile before taking the client queue. Holding requestTail
-    // across start()→reconcileAttachment()→queryStatusJson() deadlocks because
-    // that nested status RPC needs the same queue (see command-first clients).
-    let release!: () => void;
+    // Connect/reconcile before taking the client queue. Holding the request
+    // schedule across start()→reconcileAttachment()→queryStatusJson()
+    // deadlocks because that nested status RPC needs the same queue (see
+    // command-first clients).
     // A connection lost while this request waited its turn is made again
     // (sharing the reconnection with the other waiting requests) instead of
     // failing, as it would have for a request made after the loss. Only a
@@ -1499,74 +1564,80 @@ export class EngineClient {
     // request that was waiting never starts a daemon that has stopped.
     for (let attempt = 0; ; attempt += 1) {
       await this.start(attempt === 0);
-      // Serialize query and command frames on one socket so concurrent MCP
-      // traffic cannot interleave length-prefixed writes/responses.
-      const previous = this.requestTail;
-      this.requestTail = new Promise<void>((resolve) => {
-        release = resolve;
-      });
-      await previous;
-      if (this.isRunning()) break;
-      release();
+      // Frames are written whole and answered by id, so reads share the
+      // socket; a write waits for the reads before it and holds back later
+      // ones.
+      const outcome = await this.requestSchedule.run(
+        engineRequestKind(request as EngineRequest),
+        async (): Promise<T | typeof RETRY> => {
+          const socket = this.socket;
+          if (socket === null || socket.destroyed) return RETRY;
+          let held: net.Socket | null = null;
+          try {
+            socket.ref();
+            held = socket;
+            this.requestsInFlight += 1;
+            const id = ++this.requestId;
+            // Undefined limits drop out of the frame's JSON.
+            const limits = READ_LIMITED_METHODS.has(request.method)
+              ? { limits: this.readLimits as EngineQueryLimits }
+              : {};
+            const value = await new Promise<T>((resolve, reject) => {
+              this.pending.set(id, {
+                resolve: resolve as (value: unknown) => void,
+                reject,
+              });
+              try {
+                socket.write(
+                  frame({
+                    ...request,
+                    ...limits,
+                    id,
+                    protocolVersion: ENGINE_PROTOCOL_VERSION,
+                    packageVersions: enginePackageVersions(),
+                    prologIdentity: engineSwiplIdentity(),
+                    workspaceRoot: this.workspaceRoot,
+                    branch: this.branch,
+                  } satisfies EngineRequest),
+                  ignoreWriteFailure,
+                );
+              } catch (error) {
+                this.pending.delete(id);
+                reject(
+                  error instanceof Error ? error : new Error(String(error)),
+                );
+                return;
+              }
+              if (signal !== undefined) {
+                const abort = (): void => {
+                  if (!this.pending.delete(id)) return;
+                  this.cancel(id);
+                  reject(new Error("Kibi engine request cancelled"));
+                };
+                if (signal.aborted) abort();
+                else signal.addEventListener("abort", abort, { once: true });
+              }
+            });
+            // A bounded read stopped at its limit has no answer; never let it
+            // pass as an empty or failed lookup.
+            assertWithinQueryLimits(value);
+            return value;
+          } catch (error) {
+            if (error instanceof Error && held !== null)
+              this.failedOn.set(error, held);
+            throw error;
+          } finally {
+            if (held !== null) {
+              this.requestsInFlight -= 1;
+              // The socket keeps the host alive only while a request waits.
+              if (this.requestsInFlight === 0) held.unref();
+            }
+          }
+        },
+      );
+      if (outcome !== RETRY) return outcome;
       if (attempt >= ENGINE_HANDSHAKE_ATTEMPTS - 1)
         throw new Error("Kibi engine is not connected");
-    }
-    let held: net.Socket | null = null;
-    try {
-      const socket = this.socket as net.Socket;
-      socket.ref();
-      held = socket;
-      const id = ++this.requestId;
-      // Undefined limits drop out of the frame's JSON.
-      const limits = READ_LIMITED_METHODS.has(request.method)
-        ? { limits: this.readLimits as EngineQueryLimits }
-        : {};
-      const value = await new Promise<T>((resolve, reject) => {
-        this.pending.set(id, {
-          resolve: resolve as (value: unknown) => void,
-          reject,
-        });
-        try {
-          socket.write(
-            frame({
-              ...request,
-              ...limits,
-              id,
-              protocolVersion: ENGINE_PROTOCOL_VERSION,
-              packageVersions: enginePackageVersions(),
-              prologIdentity: engineSwiplIdentity(),
-              workspaceRoot: this.workspaceRoot,
-              branch: this.branch,
-            } satisfies EngineRequest),
-            ignoreWriteFailure,
-          );
-        } catch (error) {
-          this.pending.delete(id);
-          reject(error instanceof Error ? error : new Error(String(error)));
-          return;
-        }
-        if (signal !== undefined) {
-          const abort = (): void => {
-            if (!this.pending.delete(id)) return;
-            this.cancel(id);
-            reject(new Error("Kibi engine request cancelled"));
-          };
-          if (signal.aborted) abort();
-          else signal.addEventListener("abort", abort, { once: true });
-        }
-      });
-      // A bounded read stopped at its limit has no answer; never let it pass
-      // as an empty or failed lookup.
-      assertWithinQueryLimits(value);
-      return value;
-    } catch (error) {
-      if (error instanceof Error && held !== null)
-        this.failedOn.set(error, held);
-      throw error;
-    } finally {
-      // Requests run one at a time, so none is pending here.
-      held?.unref();
-      release();
     }
   }
 
@@ -2392,6 +2463,7 @@ const USE_MODULE_GOAL = /^use_module\('(?:[^']|'')*'\)$/u;
  */
 export class EngineSession {
   private readonly modules: { goal: string; label: string }[] = [];
+  private recycling: Promise<boolean> | null = null;
 
   constructor(
     private readonly prolog: PrologProcess,
@@ -2435,6 +2507,14 @@ export class EngineSession {
         throw new Error(loaded.error ?? `Failed to load Kibi ${label} module`);
       }
     }
+    // Defined once per session, before any read runs: concurrent reads must
+    // not race to define it.
+    const defined = await this.prolog.query(BOUNDED_READ_HELPER_DEFINITION);
+    if (!defined.success) {
+      throw new Error(
+        defined.error ?? "Failed to define the bounded-read helper",
+      );
+    }
   }
 
   /** Remember a successful client module load so a recycle restores it. */
@@ -2467,7 +2547,15 @@ export class EngineSession {
    * Restart a lost interactive session. Returns true when a recycle ran. A
    * failed recycle leaves the process stopped so the next request retries.
    */
-  async ensureLive(): Promise<boolean> {
+  ensureLive(): Promise<boolean> {
+    // Several reads can find the session lost at once; one recycles it.
+    this.recycling ??= this.recycle().finally(() => {
+      this.recycling = null;
+    });
+    return this.recycling;
+  }
+
+  private async recycle(): Promise<boolean> {
     if (!this.prolog.needsRestart()) return false;
     console.error(
       "[KIBI] engine Prolog session was lost (output overflow, timeout, cancellation, or crash); restarting and reattaching the branch store",
@@ -2512,9 +2600,11 @@ export async function runEngineDaemon(requestedOptions: {
     options.branch,
   );
   await ensureJournaledBranchStoreAsync(branchPath);
+  const readConnections = engineReadConnections();
   const prolog = new PrologProcess({
     timeout: 120_000,
     oneShot: false,
+    readConnections,
     // PrologProcess applies its default to a missing bound.
     maxOutputBytes: options.maxOutputBytes as number,
   });
@@ -2581,28 +2671,19 @@ export async function runEngineDaemon(requestedOptions: {
   // its idle budget by the whole suspension.
   let lastActivityAt = Date.now();
   let idleWatch: NodeJS.Timeout | null = null;
-  let queue: Promise<void> = Promise.resolve();
+  // Reads run beside each other on the read connections; every other request
+  // waits for them and runs alone.
+  const schedule = new ReadWriteQueue(Math.max(1, readConnections));
   let idleCompactionQueued = false;
   const queryCache = new Map<string, PrologQueryResult>();
-  // The bounded-read helper lives in the Prolog session; a recycled session
-  // (new pid) defines it again before its first bounded read.
-  let boundedReadHelperPid: number | null = null;
   const runBoundedRead = async (
     goal: string,
     limits: EngineQueryLimits,
+    pooled: boolean,
   ): Promise<PrologQueryResult> => {
-    const pid = prolog.getPid();
-    if (boundedReadHelperPid !== pid) {
-      const defined = await prolog.query(BOUNDED_READ_HELPER_DEFINITION);
-      if (!defined.success) {
-        throw new Error(
-          defined.error ?? "Failed to define the bounded-read helper",
-        );
-      }
-      boundedReadHelperPid = pid;
-    }
+    const bounded = boundedReadGoal(goal, limits);
     return settleBoundedRead(
-      await prolog.query(boundedReadGoal(goal, limits)),
+      await (pooled ? prolog.queryRead(bounded) : prolog.query(bounded)),
       limits,
     );
   };
@@ -2669,8 +2750,8 @@ export async function runEngineDaemon(requestedOptions: {
     if (shuttingDown) return;
     if (!idleCompactionQueued) {
       idleCompactionQueued = true;
-      queue = queue
-        .then(async () => {
+      schedule
+        .run("write", async () => {
           // A lost session is recycled by the next request, not by idle work.
           if (clients.size === 0 && !session.needsRecycle()) {
             await prolog.query("kb_storage_compact_if_needed");
@@ -2701,6 +2782,7 @@ export async function runEngineDaemon(requestedOptions: {
   const handle = async (
     request: EngineRequest,
     cancelledRequests: Set<number>,
+    abandoned: () => boolean,
   ): Promise<unknown> => {
     if (request.protocolVersion !== ENGINE_PROTOCOL_VERSION) {
       throw new Error(
@@ -2739,10 +2821,42 @@ export async function runEngineDaemon(requestedOptions: {
     }
     // Read-only work runs inside the request's limits, when it has any.
     const readLimits = normalizeQueryLimits(request.limits);
-    const runRead = (goal: string): Promise<PrologQueryResult> =>
+    // A goal not known to read (see engineRequestKind) runs alone on the
+    // main connection, which also holds the per-thread state of writes.
+    const runReadOnce = (
+      goal: string,
+      pooled: boolean,
+    ): Promise<PrologQueryResult> =>
       readLimits === undefined
-        ? prolog.query(goal)
-        : runBoundedRead(goal, readLimits);
+        ? pooled
+          ? prolog.queryRead(goal)
+          : prolog.query(goal)
+        : runBoundedRead(goal, readLimits, pooled);
+    // A session lost while other reads ran ends them all. A read that was
+    // not the cause (its answer says only that the process ended) runs again
+    // once, on the recycled session, unless nobody waits for it.
+    const runRead = async (
+      goal: string,
+      pooled = true,
+    ): Promise<PrologQueryResult> => {
+      const first = await runReadOnce(goal, pooled).catch(
+        (error: unknown) => error as Error,
+      );
+      const interrupted =
+        first instanceof Error
+          ? first instanceof PrologProcessTerminatedError
+          : first.error === PROLOG_INTERRUPTED_ERROR;
+      if (!interrupted || abandoned()) {
+        if (first instanceof Error) throw first;
+        return first;
+      }
+      if (await session.ensureLive()) {
+        queryCache.clear();
+        freshnessCache = null;
+        attachedIdentity = readEngineAttachmentIdentity(branchPath);
+      }
+      return runReadOnce(goal, pooled);
+    };
     switch (request.method) {
       case "entities": {
         const limit = request.limit ?? 100;
@@ -2819,7 +2933,7 @@ export async function runEngineDaemon(requestedOptions: {
         switch (command.kind) {
           case "status":
             return exactBranchStatus(
-              await prolog.query("status:kb_status_json(JsonString)"),
+              await prolog.queryRead("status:kb_status_json(JsonString)"),
             );
           case "checkpoint": {
             queryCache.clear();
@@ -2977,7 +3091,7 @@ export async function runEngineDaemon(requestedOptions: {
           return freshnessCache.result;
         }
         const result = exactBranchStatus(
-          await prolog.query("status:kb_status_json(JsonString)"),
+          await prolog.queryRead("status:kb_status_json(JsonString)"),
         );
         if (result.success) {
           freshnessCache = { capturedAt: Date.now(), result };
@@ -3017,7 +3131,7 @@ export async function runEngineDaemon(requestedOptions: {
             request.goal,
           );
         const result = boundable
-          ? await runRead(request.goal)
+          ? await runRead(request.goal, engineRequestKind(request) === "read")
           : await prolog.query(request.goal);
         session.recordModuleLoad(request.goal, result);
         if (result.success && mutatingEngineGoal(request.goal)) {
@@ -3043,7 +3157,7 @@ export async function runEngineDaemon(requestedOptions: {
         // "correct to kb:json_write_dict?" prompt instead of answering. A
         // string binding reaches the client as JSON text; an atom would
         // arrive Prolog-quoted and fail to parse.
-        return prolog.query(
+        return prolog.queryRead(
           "kb_storage_status(Status), with_output_to(string(Json), json:json_write_dict(current_output, Status, [width(0)]))",
         );
       case "checkpoint": {
@@ -3106,7 +3220,8 @@ export async function runEngineDaemon(requestedOptions: {
       // Keep the PID published (and touched while draining) until Prolog
       // releases the branch-store lock.
       server.close();
-      await queue.catch(() => undefined);
+      // Wait for every request that runs or is queued ahead of this point.
+      await schedule.run("write", async () => undefined).catch(() => undefined);
       const saved = session.needsRecycle()
         ? null
         : await prolog.query("kb_save").catch(() => undefined);
@@ -3166,15 +3281,22 @@ export async function runEngineDaemon(requestedOptions: {
   process.once("SIGTERM", requestSignalShutdown);
   process.once("SIGINT", requestSignalShutdown);
 
-  // The request whose handler runs now, and the connection that sent it.
-  let running: { socket: net.Socket; id: number } | null = null;
+  // The requests whose handlers run now, and the connections that sent them.
+  const running = new Set<{ socket: net.Socket; id: number }>();
   const interruptRunning = (why: string): void => {
-    running = null;
     console.error(
       `[KIBI] engine request ${why} while it ran; stopping its Prolog goal (the next request restarts the session)`,
     );
     void session.interrupt();
   };
+  const runningOf = (
+    socket: net.Socket,
+    id?: number,
+  ): { socket: net.Socket; id: number } | undefined =>
+    [...running].find(
+      (entry) =>
+        entry.socket === socket && (id === undefined || entry.id === id),
+    );
 
   server.on("connection", (socket) => {
     // A peer may disappear while the daemon refuses or drains its socket.
@@ -3208,11 +3330,14 @@ export async function runEngineDaemon(requestedOptions: {
             if (request.method === "cancel") {
               cancelledRequests.add(request.cancelOf as number);
               // A request that already runs cannot be skipped: stop it.
-              if (running?.socket === socket && running.id === request.cancelOf)
+              const target = runningOf(socket, request.cancelOf);
+              if (target !== undefined) {
+                running.delete(target);
                 interruptRunning("was cancelled");
+              }
             }
-            queue = queue
-              .then(async () => {
+            schedule
+              .run(engineRequestKind(request), async () => {
                 if (cancelledRequests.delete(request.id)) {
                   writeSocketFrame(socket, {
                     id: request.id,
@@ -3222,9 +3347,14 @@ export async function runEngineDaemon(requestedOptions: {
                   } satisfies EngineResponse);
                   return;
                 }
-                running = { socket, id: request.id };
+                const entry = { socket, id: request.id };
+                running.add(entry);
                 try {
-                  const result = await handle(request, cancelledRequests);
+                  const result = await handle(
+                    request,
+                    cancelledRequests,
+                    () => socket.destroyed || cancelledRequests.has(request.id),
+                  );
                   writeSocketFrame(socket, {
                     id: request.id,
                     ok: true,
@@ -3240,7 +3370,7 @@ export async function runEngineDaemon(requestedOptions: {
                     serverPackageVersions,
                   } satisfies EngineResponse);
                 } finally {
-                  running = null;
+                  running.delete(entry);
                   // Drop the cancel mark of a request that ran before its
                   // cancel arrived.
                   cancelledRequests.delete(request.id);
@@ -3257,7 +3387,13 @@ export async function runEngineDaemon(requestedOptions: {
     });
     socket.on("close", () => {
       // Nobody reads the answer of a request whose client went away.
-      if (running?.socket === socket) interruptRunning("lost its client");
+      const lost = runningOf(socket);
+      if (lost !== undefined) {
+        for (const entry of [...running]) {
+          if (entry.socket === socket) running.delete(entry);
+        }
+        interruptRunning("lost its client");
+      }
       clients.delete(socket);
       scheduleIdleExit();
     });
