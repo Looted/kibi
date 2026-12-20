@@ -342,6 +342,56 @@ describe("the files an entity names", () => {
     expect(sourceFileOf(symbol(spelled))).toBe(plain);
   });
 
+  test("a path the call did not send is carried as stored: not judged, not rewritten", () => {
+    const stored = {
+      type: "test",
+      id: "TEST-a",
+      properties: {
+        title: "a",
+        status: "failing",
+        verification_scope: "unit",
+        proof_bindings: [
+          {
+            symbol_id: "SYM-a",
+            target: "default",
+            source_file: "../a.test.ts",
+          },
+          { symbol_id: "SYM-b", target: "default", source_file: "./b.test.ts" },
+        ],
+        proof_contract: {
+          version: "kibi.proof-contract.v1",
+          integration: "self-proof",
+          required_proofs: [{ symbol_id: "SYM-a", target: "default" }],
+          success_policy: "all_required_first_attempt",
+          witness: { path: "/abs/w.ts" },
+        },
+      },
+    } as unknown as UpsertInput;
+    const carried = new Set(["proof_bindings", "proof_contract"]);
+    const entity = validateUpsertInput(structuredClone(stored), NOW, carried)
+      .entity as Row;
+    expect(entity.proof_bindings).toEqual(
+      (stored.properties as Row).proof_bindings,
+    );
+    expect(entity.proof_contract).toEqual(
+      (stored.properties as Row).proof_contract,
+    );
+    // The same properties sent by the call are judged.
+    expect(outcome(stored)).toMatchObject({
+      issues: [{ rule: "proof_path_outside_workspace" }],
+    });
+    const symbolStored = symbol("/abs/a.ts");
+    expect(
+      (
+        validateUpsertInput(
+          structuredClone(symbolStored),
+          NOW,
+          new Set(["sourceFile"]),
+        ).entity as Row
+      ).sourceFile,
+    ).toBe("/abs/a.ts");
+  });
+
   test("a symbol's sourceFile that is blank is left as written", () => {
     expect(sourceFileOf(symbol(" "))).toBe(" ");
   });

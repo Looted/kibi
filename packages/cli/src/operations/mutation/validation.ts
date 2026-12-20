@@ -284,12 +284,20 @@ function formatEntityErrors(
   return [...messages, ...hints].join("; ");
 }
 
+const NOTHING_CARRIED: ReadonlySet<string> = new Set();
+
 /** The longest id whose `<id>.md` file and its temporary siblings fit a file name. */
 export const MAX_ID_BYTES = 200;
 
+/**
+ * `carried` names the properties the call did not send but took from the
+ * stored entity (see `withStoredOmittedProperties`). A stored value is
+ * written back as it is: the paths it names are neither judged nor rewritten.
+ */
 export function validateUpsertInput(
   input: UpsertInput,
   now: Date,
+  carried: ReadonlySet<string> = NOTHING_CARRIED,
 ): ValidatedUpsert {
   if (!input.type || !input.id) {
     throw new KbRejection(
@@ -335,8 +343,8 @@ export function validateUpsertInput(
     );
   }
   deriveFactClaimKey(entity);
-  validateSymbolSourceFile(entity);
-  validateProofFilePaths(entity);
+  if (!carried.has("sourceFile")) validateSymbolSourceFile(entity);
+  validateProofFilePaths(entity, carried);
   validateProofExemptionPairing(entity);
   validateRetiredReason(entity);
   validateSemanticInventorySubjects(entity);
@@ -458,13 +466,16 @@ function proofFilePath(value: string, label: string, field: string): string {
  * Canonicalize the files a test's `proof_contract.witness` and
  * `proof_bindings[*].source_file` name, and refuse one outside the workspace.
  */
-export function validateProofFilePaths(entity: Record<string, unknown>): void {
+export function validateProofFilePaths(
+  entity: Record<string, unknown>,
+  carried: ReadonlySet<string> = NOTHING_CARRIED,
+): void {
   // The schema admits both only on a test, as an object and an array of
   // objects. They are copied: the caller's input is never edited.
   const contract = entity.proof_contract as
     | { witness?: { path: string } }
     | undefined;
-  if (contract?.witness !== undefined)
+  if (contract?.witness !== undefined && !carried.has("proof_contract"))
     entity.proof_contract = {
       ...contract,
       witness: {
@@ -479,7 +490,7 @@ export function validateProofFilePaths(entity: Record<string, unknown>): void {
   const bindings = entity.proof_bindings as
     | Array<{ source_file?: string }>
     | undefined;
-  if (bindings !== undefined)
+  if (bindings !== undefined && !carried.has("proof_bindings"))
     entity.proof_bindings = bindings.map((binding, index) =>
       binding.source_file === undefined
         ? binding

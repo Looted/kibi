@@ -487,11 +487,25 @@ function validateSent(
   input: UpsertInput,
   now: Date,
   partialInventory: boolean,
+  sent: UpsertInput = input,
 ): ValidatedUpsert {
-  if (!partialInventory) return validateUpsertInput(input, now);
+  const carried = carriedProperties(input, sent);
+  if (!partialInventory) return validateUpsertInput(input, now, carried);
   const { semantic_inventory: _entries, ...properties } =
     input.properties ?? {};
-  return validateUpsertInput({ ...input, properties }, now);
+  return validateUpsertInput({ ...input, properties }, now, carried);
+}
+
+/** The properties `input` has that the call as `sent` did not send. */
+function carriedProperties(
+  input: UpsertInput,
+  sent: UpsertInput,
+): ReadonlySet<string> {
+  return new Set(
+    Object.keys(input.properties ?? {}).filter(
+      (key) => sent.properties?.[key] === undefined,
+    ),
+  );
 }
 
 /**
@@ -585,7 +599,7 @@ export async function validateUpsertForCommit(
   let validated =
     input === payload
       ? checked
-      : validateSent(input, context.clock(), partialInventory);
+      : validateSent(input, context.clock(), partialInventory, payload);
   if (uncompiledSource !== null)
     lookup = {
       ...lookup,
@@ -606,7 +620,12 @@ export async function validateUpsertForCommit(
         ...input,
         properties: { ...input.properties, ...kept },
       };
-      validated = validateSent(input, context.clock(), partialInventory);
+      validated = validateSent(
+        input,
+        context.clock(),
+        partialInventory,
+        payload,
+      );
     }
   }
   const relationships = await effectiveRelationships(
@@ -683,7 +702,11 @@ export async function validateUpsertForCommit(
     );
     if (server.applied !== undefined) {
       input = server.input;
-      validated = validateUpsertInput(input, context.clock());
+      validated = validateUpsertInput(
+        input,
+        context.clock(),
+        carriedProperties(input, payload),
+      );
       semantic = await boundary(input);
       inventoryApplied = server.applied;
     } else if (refusal !== undefined) {
@@ -693,7 +716,11 @@ export async function validateUpsertForCommit(
   }
   // Partial entries Kibi did not complete are judged as the entity they are.
   if (partialInventory && inventoryApplied === undefined)
-    validated = validateUpsertInput(input, context.clock());
+    validated = validateUpsertInput(
+      input,
+      context.clock(),
+      carriedProperties(input, payload),
+    );
   await assertLogicalGroundingClaimKeys(
     prolog,
     { ...input, relationships },
@@ -728,7 +755,11 @@ export async function validateUpsertForCommit(
     validated:
       decided === input
         ? validated
-        : validateUpsertInput(decided, context.clock()),
+        : validateUpsertInput(
+            decided,
+            context.clock(),
+            carriedProperties(decided, payload),
+          ),
     relationships,
     semantic,
     ...(inventoryApplied !== undefined ? { inventoryApplied } : {}),
