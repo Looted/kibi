@@ -24,15 +24,15 @@ origin:
   recorded_at: '2026-10-04T01:17:15.284Z'
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-2be36d0e0576e9d4e697d727
+    receipt_id: PR-724f5412668ba7d957cbc8ef
     test_id: TEST-cli-supersedes-history-unit
     scope: unit
     outcome: passed
-    code_snapshot: fa2f331b3fb9b19386ca0eda067ad821c2484a713d972b913ae0d15ee7c64d1b
+    code_snapshot: f824a906afb4f6da1c96766eaa652aada7cb4513e138317a4a1873187e189e53
     environment_hash: 706cc4b3a09461713e9b5f9322b745f0ff9efde3e1a78b85f7ca1a67475b6988
-    started_at: '2026-12-19T19:34:58.533Z'
-    finished_at: '2026-12-19T19:56:25.523Z'
-    artifact_digest: 52ca8fbfdac0c30941e51a7c0f36420324c8219991ceac379db939a10aa00938
+    started_at: '2026-12-20T01:16:21.179Z'
+    finished_at: '2026-12-20T02:01:50.894Z'
+    artifact_digest: 8301ca608e170cb0a7e459cc4c0bb46703cad6a7919a1006255881a211fd70ee
     contract_hash: d8de50533d13c9834ce2915e334eae4e1139bb51b2f508d100a96fd00a4e557c
     binding_hash: da521039e4ab47181ce17e2203f6cf657d6cec8273ca3b8c56e0a2dec5925e7e
     fingerprint: 18546a501d7cb68f144ddcd67aebddc4437f177bc3344aa8f8992eaab994b8c7

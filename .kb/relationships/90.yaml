@@ -804,3 +804,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-f48393ae7d12
+  - type: executable_for
+    from: SYM-test-install-layouts-write-project-installs-kibi
+    to: TEST-install-layouts-write-project-installs-kibi
+    created_at: 2026-12-18T16:18:10.176Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-6c7ff761539c

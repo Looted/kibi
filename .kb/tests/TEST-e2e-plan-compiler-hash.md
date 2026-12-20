@@ -14,15 +14,15 @@ id: TEST-e2e-plan-compiler-hash
 type: test
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-6eb357e2329b3bd2e959f2e0
+    receipt_id: PR-94e425689f4893830ae9d105
     test_id: TEST-e2e-plan-compiler-hash
     scope: end_to_end
     outcome: passed
-    code_snapshot: c217882fe2e2e4ff604c64a3440b7319e1dd16621f84f9808dfd38a83496500e
+    code_snapshot: f824a906afb4f6da1c96766eaa652aada7cb4513e138317a4a1873187e189e53
     environment_hash: 706cc4b3a09461713e9b5f9322b745f0ff9efde3e1a78b85f7ca1a67475b6988
-    started_at: '2026-12-19T13:55:39.403Z'
-    finished_at: '2026-12-19T14:52:09.761Z'
-    artifact_digest: e766399e81e9446fee8fb18eaeabe516fbe60bab51a9befa8dc30fec9a264db5
+    started_at: '2026-12-20T01:16:21.179Z'
+    finished_at: '2026-12-20T02:01:50.894Z'
+    artifact_digest: 8301ca608e170cb0a7e459cc4c0bb46703cad6a7919a1006255881a211fd70ee
     contract_hash: ab78fe9b3e2a69287f5f73b2725f28560ed1677829c32ba855347cd5bb830fd5
     binding_hash: ad6536eea04b80e1fcdeb5d5e1cbb712b221d6c46593df0d6b2a9a8c8629ade3
     fingerprint: 1955c375a3511bcfd022195ce700019547d7141182b5d8b1202a43e1b0ceb9c0

@@ -26,15 +26,15 @@ id: TEST-proof-predicate-alignment-code
 type: test
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-2fcfbc31fbe7dd81f3675231
+    receipt_id: PR-271f0f9bcb1e573f34f4fdda
     test_id: TEST-proof-predicate-alignment-code
     scope: unit
     outcome: passed
-    code_snapshot: fa2f331b3fb9b19386ca0eda067ad821c2484a713d972b913ae0d15ee7c64d1b
+    code_snapshot: f824a906afb4f6da1c96766eaa652aada7cb4513e138317a4a1873187e189e53
     environment_hash: 706cc4b3a09461713e9b5f9322b745f0ff9efde3e1a78b85f7ca1a67475b6988
-    started_at: '2026-12-19T19:34:58.533Z'
-    finished_at: '2026-12-19T19:56:25.523Z'
-    artifact_digest: 52ca8fbfdac0c30941e51a7c0f36420324c8219991ceac379db939a10aa00938
+    started_at: '2026-12-20T01:16:21.179Z'
+    finished_at: '2026-12-20T02:01:50.894Z'
+    artifact_digest: 8301ca608e170cb0a7e459cc4c0bb46703cad6a7919a1006255881a211fd70ee
     contract_hash: 85ed061e33ca3033f23067bf297733e387c09a052f55bbe71c21922c6a9d1c0b
     binding_hash: 2f4241e8b4838bf94c725b866c14ade5dbbc0df41127f27dd11be702f782c4b6
     fingerprint: ba43fb90995d68551e7c36cd0dc691ac21765fa3b4efa6ae33c99bf0a35dd195

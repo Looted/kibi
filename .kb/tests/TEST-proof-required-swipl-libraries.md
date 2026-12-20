@@ -26,15 +26,15 @@ id: TEST-proof-required-swipl-libraries
 type: test
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-10633ac6a18cc57e66f0b9f2
+    receipt_id: PR-a947884e30c016cdf1da7c7d
     test_id: TEST-proof-required-swipl-libraries
     scope: unit
     outcome: passed
-    code_snapshot: dcd7ea1bf380f9aaf2a6b66eb142b73e16ad551d3a423b7ef62c06f7fc1e183e
+    code_snapshot: f824a906afb4f6da1c96766eaa652aada7cb4513e138317a4a1873187e189e53
     environment_hash: 8c28bfe97999f50f6b499d06d26c16ce63bd84a450e406e91985a733468b47c7
-    started_at: '2026-12-14T04:52:42.973Z'
-    finished_at: '2026-12-14T04:54:36.985Z'
-    artifact_digest: 537053258d4c828bcc9150a362184174c87592347e4c472ba97e4536ef359ed4
+    started_at: '2026-12-20T04:45:29.272Z'
+    finished_at: '2026-12-20T04:47:13.787Z'
+    artifact_digest: 741f0b33c7cbff97aa7af84a4d68745894a8f73f8cd986e6572a236e263c5325
     contract_hash: 55cd1813b1ab19770823e21be3044ca0d4e7387c3d7274b933fb51ea6d5429af
     binding_hash: 57ad226110ff16d0e7bf30452db319ccb2fd52e47f79c0b1beea611e1d4304f5
     fingerprint: ea80c88948047495ee1ca42afc5d69d968103b5eff62b6810fc02942b812a278

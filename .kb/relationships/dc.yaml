@@ -349,3 +349,31 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-265039fc0e2d
+  - type: constrains
+    from: REQ-install-layouts-write-project-installs-kibi
+    to: FACT-SUBJ-kibi-install-layouts
+    created_at: 2026-12-18T16:17:28.959Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-8dec1e654fe0
+  - type: requires_property
+    from: REQ-install-layouts-write-project-installs-kibi
+    to: FACT-kibi-install-layouts-write-project
+    created_at: 2026-12-18T16:17:28.989Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-b5da1d57694e
+  - type: specified_by
+    from: REQ-install-layouts-write-project-installs-kibi
+    to: SCEN-install-layouts-write-project-installs-kibi
+    created_at: 2026-12-18T16:17:41.408Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-2595cf9d5c1e
+  - type: specified_by
+    from: REQ-install-layouts-write-project-installs-kibi
+    to: SCEN-NEG-install-layouts-write-project-installs-kibi
+    created_at: 2026-12-18T16:20:09.693Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-34d03e4a9dd8

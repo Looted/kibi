@@ -1047,6 +1047,136 @@ jobs:
           path: ${{ runner.temp }}/differential
           retention-days: 7
 
+  # Kibi as a user installs it: the packed tarballs under each package manager
+  # the install guide supports, with Kibi at the repository root and in one
+  # member folder of a workspace monorepo. Every case of the upgrade corpus is
+  # restored into a repository that has the install, then run through
+  # `kibi migrate`, `kibi sync`, `kibi check`, `kibi hooks install`, a real
+  # `git commit` through the installed pre-commit hook, and `kibi doctor`, with
+  # no other `kibi` on PATH. Package manager caches are restored between runs.
+  ci-install-matrix:
+    name: ci-install-matrix (${{ matrix.manager }}, ${{ matrix.layout }})
+    needs: [reuse, ci-package-contract]
+    if: ${{ always() && (needs.reuse.result == 'skipped' || needs.reuse.outputs.execute != 'false') && github.actor != 'nektos/act' && !inputs.skip_tests && needs.ci-package-contract.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        manager: [npm, pnpm, yarn, bun]
+        layout: [root, member]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 1
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with:
+          bun-version: '1.4.4'
+      - name: Setup Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '24'
+      - name: Setup pnpm
+        if: ${{ matrix.manager == 'pnpm' }}
+        run: |
+          corepack enable
+          corepack prepare pnpm@10.24.0 --activate
+      - name: Show the package manager
+        run: ${{ matrix.manager }} --version
+      - name: Restore the package manager cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.npm
+            ~/.local/share/pnpm/store
+            ~/.cache/yarn
+            ~/.bun/install/cache
+          key: install-matrix-${{ matrix.manager }}-${{ runner.os }}-${{ hashFiles('packages/*/package.json') }}
+          restore-keys: |
+            install-matrix-${{ matrix.manager }}-${{ runner.os }}-
+      - name: Install JS deps
+        run: bun install --frozen-lockfile
+      - name: Download tarball artifacts
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: kibi-tarballs
+          path: packages
+      - name: Gather the tarballs in one folder
+        run: |
+          mkdir -p "$RUNNER_TEMP/kibi-tarballs"
+          find packages -maxdepth 2 -name '*.tgz' -exec cp {} "$RUNNER_TEMP/kibi-tarballs/" \;
+          ls "$RUNNER_TEMP/kibi-tarballs"
+      - name: Run the upgrade corpus against the installed CLI
+        working-directory: packages/cli
+        env:
+          KIBI_MATRIX_MANAGER: ${{ matrix.manager }}
+          KIBI_MATRIX_LAYOUT: ${{ matrix.layout }}
+          KIBI_TEST_TARBALLS: ${{ runner.temp }}/kibi-tarballs
+          KIBI_TELEMETRY: "0"
+        run: bun test --timeout 240000 tests/consumer/upgrade-corpus.test.ts
+
+  # The release as the release pull request and the publish workflow make it,
+  # from a full clone of the pull request head that has no dist/ and no
+  # node_modules: version the pending changesets, refresh and build every
+  # package, pack the tarballs, then fail on a tarball that misses a file its
+  # package.json points at and on any install warning (peer dependency,
+  # deprecated, engine) or unlinked bin when the tarballs are installed.
+  ci-release-dry-run:
+    needs: [reuse, swipl-bundle]
+    if: ${{ always() && (needs.reuse.result == 'skipped' || needs.reuse.outputs.execute != 'false') && github.actor != 'nektos/act' && !inputs.skip_tests && needs.swipl-bundle.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          # The clone below must be a full one: changesets and release tags
+          # need the history.
+          fetch-depth: 0
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with:
+          bun-version: '1.4.4'
+      - name: Setup Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '24'
+      - name: Setup pnpm
+        run: |
+          corepack enable pnpm
+          corepack prepare pnpm@10.24.0 --activate
+      - name: Show the package managers
+        run: |
+          npm --version
+          pnpm --version
+          yarn --version
+          bun --version
+      - name: Restore the package manager cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.npm
+            ~/.bun/install/cache
+            ~/.local/share/pnpm/store
+            ~/.cache/yarn
+          key: release-dry-run-${{ runner.os }}-${{ hashFiles('bun.lock') }}
+          restore-keys: |
+            release-dry-run-${{ runner.os }}-
+      - name: Use the pipeline-built SWI-Prolog
+        uses: ./.github/actions/use-bundled-swipl
+      - name: Dry run the release from a clean clone
+        env:
+          KIBI_TELEMETRY: "0"
+        run: |
+          bun scripts/release-dry-run.ts \
+            --source "$GITHUB_WORKSPACE" \
+            --ref "$(git rev-parse HEAD)" \
+            --managers npm,pnpm,yarn,bun \
+            --work "$RUNNER_TEMP/release-dry-run"
+
   # The one CI check a ruleset requires. It needs every other job, runs even
   # when one fails or is skipped, and passes only when all of them succeeded.
   # The one exception is a recorded reuse: the reuse job proved this checkout's
@@ -1055,7 +1185,7 @@ jobs:
   ci-required:
     name: ci-required
     if: ${{ always() && github.actor != 'nektos/act' }}
-    needs: [reuse, ci-typecheck-build, swipl-bundle, ci-unit-coverage, ci-unit-coverage-merge, ci-integration, ci-package-contract, packed-e2e-cli-regression, packed-e2e-mcp-regression, packed-e2e-tarball-verify, packed-e2e-branch-workflow, packed-e2e-windows-system-swipl, prolog-unit-coverage, lean-intervals-proof, ci-subprocess-suites, ci-changeset-claims, ci-change-gate, ci-differential]
+    needs: [reuse, ci-typecheck-build, swipl-bundle, ci-unit-coverage, ci-unit-coverage-merge, ci-integration, ci-package-contract, packed-e2e-cli-regression, packed-e2e-mcp-regression, packed-e2e-tarball-verify, packed-e2e-branch-workflow, packed-e2e-windows-system-swipl, prolog-unit-coverage, lean-intervals-proof, ci-subprocess-suites, ci-changeset-claims, ci-change-gate, ci-differential, ci-install-matrix, ci-release-dry-run]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     env:

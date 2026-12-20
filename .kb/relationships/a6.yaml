@@ -643,6 +643,20 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-929fc5311b58
+  - type: implements
+    from: SYM-install-layouts-read-tarball-manifest
+    to: REQ-install-layouts-write-project-installs-kibi
+    created_at: 2026-12-18T16:16:04.867Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-d86b2aae0da8
+  - type: covered_by
+    from: SYM-install-layouts-read-tarball-manifest
+    to: TEST-install-layouts-write-project-installs-kibi
+    created_at: 2026-12-18T16:17:53.419Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-94692f669804
   - type: assumes
     from: SCEN-check-changed-base-range
     to: FACT-PROP-C2253D81D3580E0D
