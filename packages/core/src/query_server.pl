@@ -2,9 +2,11 @@
 % Framed query server: answers goals read from stdin with length-prefixed
 % frames on stdout, one Prolog thread per connection.
 %
-% Protocol (UTF-8 text, LF line ends, every length counts BYTES):
+% Protocol (UTF-8 text, LF line ends, every length counts BYTES). Both ends
+% are binary streams, so no platform rewrites a line end or a character, and a
+% carriage return inside a goal or an answer is just a byte:
 %
-%   request   Q <connection> <id> <chars>\n<goal text of <chars> characters>
+%   request   Q <connection> <id> <bytes>\n<goal text of <bytes> bytes>
 %   response  R <id> <status> <segments>\n  then <segments> times  <bytes>\n<text>
 %
 % <connection> picks the Prolog thread that runs the goal: requests of one
@@ -32,9 +34,9 @@
 :- thread_local inflight/1.
 
 kibi_serve :-
-    set_stream(user_input, encoding(utf8)),
-    set_stream(user_input, newline(posix)),
+    set_stream(user_input, type(binary)),
     stream_property(Out, alias(user_output)),
+    set_stream(Out, type(binary)),
     retractall(frame_out(_)),
     assertz(frame_out(Out)),
     % Threads copy the creator's flags: no "[Thread N]" prefix in the error
@@ -49,11 +51,13 @@ serve(In) :-
     read_line_to_string(In, Line),
     (   Line == end_of_file
     ->  true
-    ;   (   split_string(Line, " ", "", ["Q", ConnText, IdText, CharsText]),
+    ;   (   split_string(Line, " ", "", ["Q", ConnText, IdText, BytesText]),
             number_string(Conn, ConnText),
             number_string(Id, IdText),
-            number_string(Chars, CharsText)
-        ->  read_string(In, Chars, Goal),
+            number_string(Bytes, BytesText)
+        ->  read_string(In, Bytes, Raw),
+            string_codes(Raw, Codes),
+            string_bytes(Goal, Codes, utf8),
             dispatch(Conn, Id, Goal)
         ;   true
         ),
@@ -145,6 +149,8 @@ report_error(Error) :-
     nl(user_error),
     print_message(error, Error).
 
+% A value goes straight into a UTF-8 memory file, so a large answer is
+% written once and its size is known without another pass over it.
 binding_segments([], []).
 binding_segments([Name=Value|Rest], Segments) :-
     (   (   sub_atom(Name, 0, _, _, '_')
@@ -152,30 +158,46 @@ binding_segments([Name=Value|Rest], Segments) :-
         )
     ->  Segments = Tail
     ;   atom_string(Name, NameText),
-        with_output_to(string(ValueText),
-                       write_term(Value, [quoted(true), max_depth(0), priority(699)])),
-        Segments = [NameText, ValueText|Tail]
+        value_segment(Value, Segment),
+        Segments = [NameText, Segment|Tail]
     ),
     binding_segments(Rest, Tail).
 
+value_segment(Value, value(MemoryFile, Bytes)) :-
+    new_memory_file(MemoryFile),
+    setup_call_cleanup(
+        open_memory_file(MemoryFile, write, Stream, [encoding(utf8)]),
+        ( set_stream(Stream, newline(posix)),
+          write_term(Stream, Value,
+                     [quoted(true), max_depth(0), priority(699)])
+        ),
+        close(Stream)),
+    size_memory_file(MemoryFile, Bytes, octet).
+
 %% send_frame(+Id, +Status, +Segments)
+% A segment is text or value(MemoryFile, Bytes). The frame is written to a
+% binary stream, so a text segment goes out as its UTF-8 bytes.
 send_frame(Id, Status, Segments) :-
     frame_out(Out),
     length(Segments, Count),
-    maplist(sized_segment, Segments, Sized),
-    with_mutex(kibi_frame_out,
-               ( format(Out, 'R ~d ~w ~d~n', [Id, Status, Count]),
-                 forall(member(Bytes-Text, Sized),
-                        format(Out, '~d~n~w', [Bytes, Text])),
-                 flush_output(Out)
-               )).
+    call_cleanup(
+        with_mutex(kibi_frame_out,
+                   ( format(Out, 'R ~d ~w ~d~n', [Id, Status, Count]),
+                     forall(member(Segment, Segments),
+                            send_segment(Out, Segment)),
+                     flush_output(Out)
+                   )),
+        forall(member(value(MemoryFile, _), Segments),
+               free_memory_file(MemoryFile))).
 
-sized_segment(Text, Bytes-Text) :-
+send_segment(Out, value(MemoryFile, Bytes)) :-
+    !,
+    format(Out, '~d~n', [Bytes]),
     setup_call_cleanup(
-        open_null_stream(Null),
-        ( set_stream(Null, encoding(utf8)),
-          set_stream(Null, newline(posix)),
-          write(Null, Text),
-          byte_count(Null, Bytes)
-        ),
-        close(Null)).
+        open_memory_file(MemoryFile, read, In, [encoding(octet)]),
+        copy_stream_data(In, Out),
+        close(In)).
+send_segment(Out, Text) :-
+    string_bytes(Text, Codes, utf8),
+    length(Codes, Bytes),
+    format(Out, '~d~n~s', [Bytes, Codes]).

@@ -61977,7 +61977,7 @@ symbols:
       ref: Phase 3 of the kibi check speed plan; pending maintainer approval
       recorded_at: 2026-12-19T19:19:05.572Z
   - id: SYM-core-query-server
-    title: Prolog query server
+    title: kibi_serve
     status: active
     sourceFile: packages/core/src/query_server.pl
     symbol_role: behavioral

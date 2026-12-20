@@ -19,15 +19,35 @@ function frame(
 }
 
 describe("encodeQueryFrame", () => {
-  test("counts the goal in characters, not bytes", () => {
+  test("counts the goal in bytes, not characters", () => {
     expect(encodeQueryFrame(2, 7, "X = 'é😀'").toString("utf8")).toBe(
-      "Q 2 7 8\nX = 'é😀'",
+      "Q 2 7 12\nX = 'é😀'",
+    );
+    // A carriage return is one byte of the goal like any other.
+    expect(encodeQueryFrame(0, 4, "a,\r\nb").toString("utf8")).toBe(
+      "Q 0 4 5\na,\r\nb",
     );
     expect(encodeQueryFrame(0, 1, "").toString("utf8")).toBe("Q 0 1 0\n");
   });
 });
 
 describe("FrameReader", () => {
+  test("keeps carriage returns in segments and in the header's neighbourhood", () => {
+    const segments = ["warn\r\nline two\r\n", "X", "'a\r\nb\r'"];
+    const whole = frame(5, "T", segments);
+    const expected = [{ id: 5, status: "T", segments }];
+    expect(new FrameReader(1000).push(whole)).toStrictEqual(expected);
+    // Cut between the CR and the LF of every segment, and after each byte.
+    const reader = new FrameReader(1000);
+    const frames = [];
+    for (const byte of whole) frames.push(...reader.push(Buffer.from([byte])));
+    expect(frames).toStrictEqual(expected);
+    // A segment of nothing but CR and LF bytes keeps its exact length.
+    expect(
+      new FrameReader(1000).push(frame(6, "F", ["\r\n\r\n", "\r"])),
+    ).toStrictEqual([{ id: 6, status: "F", segments: ["\r\n\r\n", "\r"] }]);
+  });
+
   test("reads whole frames, several per chunk", () => {
     const reader = new FrameReader(1000);
     const frames = reader.push(

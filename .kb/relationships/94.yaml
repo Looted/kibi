@@ -580,3 +580,31 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-9ac1c43c9f02
+  - type: assumes
+    from: SCEN-NEG-engine-read-connection-pool
+    to: FACT-NEG-engine-read-connection-pool-reads-answered
+    created_at: 2026-12-19T20:02:00.961Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-f33eddf28756
+  - type: assumes
+    from: SCEN-NEG-engine-read-connection-pool
+    to: FACT-NEG-engine-read-connection-pool-pool-size-set-in-environment
+    created_at: 2026-12-19T20:02:01.096Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-22a510bbd902
+  - type: assumes
+    from: SCEN-NEG-engine-read-connection-pool
+    to: FACT-NEG-engine-read-connection-pool-session-booted
+    created_at: 2026-12-19T20:02:01.179Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-8a1ab5d043c5
+  - type: verified_by
+    from: SCEN-NEG-engine-read-connection-pool
+    to: TEST-engine-concurrent-reads
+    created_at: 2026-12-19T20:02:01.232Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-c33a6d86c255

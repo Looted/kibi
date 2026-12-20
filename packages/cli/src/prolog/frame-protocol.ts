@@ -11,10 +11,12 @@
 /**
  * The framed protocol between `PrologProcess` and the Prolog query server
  * (`packages/core/src/query_server.pl`), carried over the child's stdin and
- * stdout so it works the same on Linux, macOS and Windows.
+ * stdout so it works the same on Linux, macOS and Windows. Every length counts
+ * bytes and both ends use binary streams, so a carriage return is never
+ * rewritten or mistaken for a line end.
  *
- *   request   `Q <connection> <id> <chars>\n` + the goal text (`<chars>`
- *             characters of UTF-8)
+ *   request   `Q <connection> <id> <bytes>\n` + the goal text (`<bytes>`
+ *             bytes of UTF-8)
  *   response  `R <id> <status> <segments>\n`, then per segment
  *             `<bytes>\n` + that many bytes of UTF-8 text
  *
@@ -47,13 +49,6 @@ export class FrameProtocolError extends Error {
   }
 }
 
-/** The number of Unicode characters in `text`, as Prolog counts them. */
-function characterCount(text: string): number {
-  let count = 0;
-  for (const _ of text) count += 1;
-  return count;
-}
-
 /** One request frame: the goal runs on the Prolog thread of `connection`. */
 export function encodeQueryFrame(
   connection: number,
@@ -61,7 +56,7 @@ export function encodeQueryFrame(
   goal: string,
 ): Buffer {
   return Buffer.from(
-    `Q ${connection} ${id} ${characterCount(goal)}\n${goal}`,
+    `Q ${connection} ${id} ${Buffer.byteLength(goal, "utf8")}\n${goal}`,
     "utf8",
   );
 }

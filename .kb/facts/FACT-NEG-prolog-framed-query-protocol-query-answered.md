@@ -1,0 +1,19 @@
+---
+title: 'Violation: query answered without one frame with diagnostics and bindings'
+status: active
+fact_kind: predicate
+predicate_name: logical_requirement_rule
+predicate_args:
+  - kibi.engine.framed_query_protocol
+  - query_answered
+  - one_frame_with_diagnostics_and_bindings
+predicate_namespace: kibi.requirements
+polarity: deny
+canonical_key: logical_requirement_rule(kibi.engine.framed_query_protocol,query_answered,one_frame_with_diagnostics_and_bindings)
+origin:
+  kind: agent
+  ref: Phase 3 of the kibi check speed plan; pending maintainer approval
+  recorded_at: '2026-12-19T20:01:11.371Z'
+id: FACT-NEG-prolog-framed-query-protocol-query-answered
+type: fact
+---

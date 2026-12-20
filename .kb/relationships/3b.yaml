@@ -594,3 +594,31 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-1b15d4fa2fa8
+  - type: assumes
+    from: SCEN-NEG-engine-read-goal-classification
+    to: FACT-NEG-engine-read-goal-classification-typed-read-request
+    created_at: 2026-12-19T20:01:38.671Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-19da61335ba7
+  - type: assumes
+    from: SCEN-NEG-engine-read-goal-classification
+    to: FACT-NEG-engine-read-goal-classification-query-goal-with-known-read-predicates
+    created_at: 2026-12-19T20:01:38.787Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-47cbbfe9922b
+  - type: assumes
+    from: SCEN-NEG-engine-read-goal-classification
+    to: FACT-NEG-engine-read-goal-classification-other-request
+    created_at: 2026-12-19T20:01:38.826Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-b2cec5d0ff06
+  - type: verified_by
+    from: SCEN-NEG-engine-read-goal-classification
+    to: TEST-engine-concurrent-reads
+    created_at: 2026-12-19T20:01:38.855Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-c527b9fb436d

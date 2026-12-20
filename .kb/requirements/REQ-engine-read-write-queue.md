@@ -19,7 +19,7 @@ semantic_inventory:
   - claim_key: CLAIM-123EBA4B9137E4D0
     claim_text: The engine queue runs a read beside other reads, up to the number of read connections
     role: descriptive
-    status: missing
+    status: modeled
     span:
       start: 0
       end: 85
@@ -28,7 +28,7 @@ semantic_inventory:
   - claim_key: CLAIM-BB42862FF540025D
     claim_text: It runs a write after the reads queued before it, with nothing else running
     role: normative
-    status: missing
+    status: modeled
     span:
       start: 87
       end: 162
@@ -37,7 +37,7 @@ semantic_inventory:
   - claim_key: CLAIM-F4564C017EB5948B
     claim_text: Tasks queued after a write start when it ends
     role: normative
-    status: missing
+    status: modeled
     span:
       start: 164
       end: 209
@@ -46,7 +46,7 @@ semantic_inventory:
   - claim_key: CLAIM-A11EE0EB9F6BE30A
     claim_text: Tasks start in the order they were queued
     role: descriptive
-    status: missing
+    status: modeled
     span:
       start: 211
       end: 252
