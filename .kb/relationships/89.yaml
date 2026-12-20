@@ -573,3 +573,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-45007afd6028
+  - type: assumes
+    from: SCEN-changeset-claims-run-linked-tests
+    to: FACT-PROP-F80508B2DA5D921B-ONE
+    created_at: 2026-12-19T10:12:44.103Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-4428cde9471d

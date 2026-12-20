@@ -1,0 +1,24 @@
+{
+  "test_id": "TEST-upgrade-corpus-run-every-case-through",
+  "steps": [
+    [
+      "bun",
+      "test",
+      "--timeout",
+      "600000",
+      "./packages/cli/tests/consumer/upgrade-corpus.test.ts",
+      "-t",
+      "(legacy-staged-new|kibi-cli@2.47.1 staged-new|kibi-cli@2.47.1 fresh-clone)"
+    ],
+    [
+      "bun",
+      "test",
+      "./packages/cli/tests/helpers/install-matrix.test.ts"
+    ],
+    [
+      "bun",
+      "test",
+      "./scripts/tests/install-layouts.test.ts"
+    ]
+  ]
+}

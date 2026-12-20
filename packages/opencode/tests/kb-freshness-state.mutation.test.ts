@@ -151,6 +151,18 @@ describe("evidence store scopes", () => {
     });
   });
 
+  test("a call with no catalog effect records nothing", () => {
+    const store = createKbFreshnessEvidenceStore();
+    store.recordToolEvidence(scope, "not_a_kibi_tool");
+    expect(store.getEvidence(scope, [])).toMatchObject({
+      kbStatus: false,
+      sourceLinkedDiscovery: false,
+      kbMutation: false,
+      kbCheck: false,
+    });
+    expect(store.getEvidence(scope, [])).not.toHaveProperty("decision");
+  });
+
   test("scopes differing in session or in how parts split are separate", () => {
     const store = createKbFreshnessEvidenceStore();
     store.recordToolEvidence({ ...scope, sessionId: "s" }, "kb_check");

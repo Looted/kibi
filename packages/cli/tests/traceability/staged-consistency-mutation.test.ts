@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, mock, spyOn, test } from "bun:test";
+import path from "node:path";
 import * as aggregatedChecks from "../../src/commands/aggregated-checks.js";
 import type { ExtractionResult } from "../../src/extractors/markdown.js";
 import type { PrologProcess } from "../../src/prolog.js";
@@ -270,6 +271,44 @@ describe("collectIntroducedConsistencyViolations", () => {
       "cleanup /tmp-2",
     ]);
     expect(h.projected[1]).toStrictEqual([result("REQ-base", "req")]);
+  });
+
+  test("caches each tree in a directory of its own under the cache directory", async () => {
+    harness([[violation("kb-consistency", "REQ-1", "new problem")], []]);
+    const original = tempKb.projectedTempKb;
+    const cacheDirs: Array<string | undefined> = [];
+    spyOn(tempKb, "projectedTempKb").mockImplementation(
+      (entities, cacheDir) => {
+        cacheDirs.push(cacheDir);
+        return original(entities, cacheDir);
+      },
+    );
+    await collectIntroducedConsistencyViolations(
+      snapshot,
+      [result("REQ-1", "req")],
+      undefined,
+      path.join("cache", "run"),
+    );
+    expect(cacheDirs).toStrictEqual([
+      path.join("cache", "run", "consistency-head"),
+      path.join("cache", "run", "consistency-base"),
+    ]);
+  });
+
+  test("caches nothing without a cache directory", async () => {
+    harness([[violation("kb-consistency", "REQ-1", "new problem")], []]);
+    const original = tempKb.projectedTempKb;
+    const cacheDirs: Array<string | undefined> = [];
+    spyOn(tempKb, "projectedTempKb").mockImplementation(
+      (entities, cacheDir) => {
+        cacheDirs.push(cacheDir);
+        return original(entities, cacheDir);
+      },
+    );
+    await collectIntroducedConsistencyViolations(snapshot, [
+      result("REQ-1", "req"),
+    ]);
+    expect(cacheDirs).toStrictEqual([undefined, undefined]);
   });
 
   test("adds requirement-scoped rules and judges them on staged entities", async () => {

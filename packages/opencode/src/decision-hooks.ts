@@ -75,10 +75,6 @@ const EDIT_TOOLS = new Set([
   "multiedit",
 ]);
 
-/** The name the shared shell helpers know OpenCode's `bash` tool by (they know `shell` already). */
-const shellToolName = (tool: string): string =>
-  tool === "bash" ? "Bash" : tool;
-
 /** A session's key in markers and rows; calls with no session id share one. */
 // rationale: the key only has to be one stable string for a missing session id; which string is not observable.
 // Stryker disable next-line StringLiteral
@@ -141,7 +137,7 @@ export function guardedChangeWarning(
   args: unknown,
 ): string | undefined {
   const kbTool = kibiToolName(tool);
-  const shellCommand = shellToolCommand(shellToolName(tool), args);
+  const shellCommand = shellToolCommand(tool, args);
   let change: GuardedChange | undefined;
   if (kbTool !== undefined)
     change = guardedChangeOf({
@@ -193,7 +189,7 @@ function editedRelativePaths(
 ): string[] {
   const raw = EDIT_TOOLS.has(tool)
     ? extractEditedPaths(args)
-    : shellToolEditPaths(shellToolName(tool), args, workspaceRoot);
+    : shellToolEditPaths(tool, args, workspaceRoot);
   return [
     ...new Set(
       raw
@@ -352,6 +348,9 @@ export function createDecisionHooks(
         sessionId,
         args,
       );
+      // rationale: an undefined warning queued here is dropped by the filter that
+      // builds the tool result, so the guard only keeps the map from holding it.
+      // Stryker disable next-line ConditionalExpression
       if (warning !== undefined)
         pendingWarnings.set(sessionId ?? "", [
           ...(pendingWarnings.get(sessionId ?? "") ?? []),

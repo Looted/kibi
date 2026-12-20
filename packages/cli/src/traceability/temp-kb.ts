@@ -607,9 +607,14 @@ export function projectionEntities(
       ),
     );
     for (const relationship of relationships) {
+      // rationale: a relationship goal is a complete term, so no run of goals
+      // reads as another entity's goal followed by a relationship, and the
+      // separator never changes which results hash alike.
+      // Stryker disable StringLiteral
       entry.hash
         .update("\0")
         .update(buildRelationshipAssertionGoal(relationship));
+      // Stryker restore StringLiteral
       entry.targets.add(relationship.to);
     }
   }
@@ -737,15 +742,17 @@ export async function projectBase(
   entities: Parameters<typeof projectStagedEntities>[1],
   cacheDir?: string,
 ): Promise<{ ctx: TempKbContext; outcome: ProjectionOutcome }> {
-  const key =
-    cacheDir !== undefined && ensurePrivateCacheDirectory(cacheDir)
-      ? currentProjectionCacheKey()
-      : null;
-  if (key === null || cacheDir === undefined)
-    return {
-      ctx: await projectFresh(entities),
-      outcome: { kind: "miss", reason: "uncached" },
-    };
+  const fresh = async (): Promise<{
+    ctx: TempKbContext;
+    outcome: ProjectionOutcome;
+  }> => ({
+    ctx: await projectFresh(entities),
+    outcome: { kind: "miss", reason: "uncached" },
+  });
+  if (cacheDir === undefined || !ensurePrivateCacheDirectory(cacheDir))
+    return fresh();
+  const key = currentProjectionCacheKey();
+  if (key === null) return fresh();
   const manifest = projectionEntities(entities);
   let outcome: ProjectionOutcome = { kind: "miss", reason: "no-cache" };
   const cache = readProjectionCache(cacheDir, key);

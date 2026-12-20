@@ -1,3 +1,4 @@
+import { expect } from "bun:test";
 import path from "node:path";
 import { createV2Setup } from "../../packages/opencode/src/opencode-v2";
 import kibiOpencodePlugin from "../../packages/opencode/src/plugin";
@@ -125,6 +126,13 @@ export async function openOpenCodeSession(
     },
     read: async () => after_("read", { filePath: file(FIRM_FILE) }),
     editFirm: () => before_("write", { filePath: file(FIRM_FILE) }),
+    changeLevel: async () => {
+      const args = { command: "npx kibi init --level remember" };
+      const name = entry === "v2" ? "shell" : "bash";
+      // The call is never held: the notice is the output's, not a throw.
+      expect(await before_(name, args)).toBe("");
+      return after_(name, args);
+    },
     editSource: async () => {
       const args = { filePath: file(SOURCE_FILE) };
       return [await before_("write", args), await after_("write", args)].join(

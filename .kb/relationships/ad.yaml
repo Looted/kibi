@@ -444,6 +444,20 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-8ad1550c7e4f
+  - type: assumes
+    from: SCEN-NEG-changeset-claim-forms-extracted
+    to: FACT-NEG-kibi-release-notes-changeset-claim-forms-extracted
+    created_at: 2026-12-18T14:56:45.837Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-23100a413331
+  - type: verified_by
+    from: SCEN-NEG-changeset-claim-forms-extracted
+    to: TEST-changeset-claims-ledger
+    created_at: 2026-12-18T14:56:57.416Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-844e69ece669
   - type: executable_for
     from: SYM-awkward-awkward-workspace-freeze-processes
     to: TEST-ci-differential-job-fail-pull-request

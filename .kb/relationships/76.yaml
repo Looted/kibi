@@ -342,3 +342,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-bf5a2ff7ba93
+  - type: assumes
+    from: SCEN-NEG-staged-mutation-merge-scope-FROM-ONE-PARENT
+    to: FACT-NEG-staged-mutation-merge-lines-from-a-parent
+    created_at: 2026-12-19T14:04:19.380Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-64b14ea7bd20

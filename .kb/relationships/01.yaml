@@ -608,3 +608,52 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-2e9705ddd72a
+  - type: constrains
+    from: REQ-changeset-claims-forms
+    to: FACT-SUBJ-kibi-release-notes
+    created_at: 2026-12-18T14:56:23.179Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-3370e299183f
+  - type: requires_property
+    from: REQ-changeset-claims-forms
+    to: FACT-kibi-release-notes-changeset-claim-forms-extracted
+    created_at: 2026-12-18T14:56:23.284Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-fb9b91c5a476
+  - type: specified_by
+    from: REQ-changeset-claims-forms
+    to: SCEN-changeset-claim-forms-extracted
+    created_at: 2026-12-18T14:56:35.646Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-1925ce339ee9
+  - type: specified_by
+    from: REQ-changeset-claims-forms
+    to: SCEN-NEG-changeset-claim-forms-extracted
+    created_at: 2026-12-18T14:56:40.943Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-6f47c4eff3af
+  - type: verified_by
+    from: REQ-changeset-claims-forms
+    to: TEST-changeset-claims-ledger
+    created_at: 2026-12-18T14:56:49.700Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-49991cc17dec
+  - type: implements
+    from: SYM-tarball-entrypoints-tarball-files
+    to: REQ-release-dry-run-build-pack-install
+    created_at: 2026-12-18T16:04:11.666Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-4892e891a568
+  - type: covered_by
+    from: SYM-tarball-entrypoints-tarball-files
+    to: TEST-release-dry-run-build-pack-install
+    created_at: 2026-12-18T16:05:58.208Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-27b6ff545c08
