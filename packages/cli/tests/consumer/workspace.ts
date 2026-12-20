@@ -106,25 +106,21 @@ function run(
     input,
     stdio: ["pipe", "pipe", "pipe"],
     timeout: 120_000,
-    ...(env === undefined ? {} : { env: mergeEnv(env) }),
+    ...(env === undefined ? {} : { env }),
   });
 }
 
 /**
- * The process environment with `base` and then `extra` on top; a variable set
- * to `undefined` in either is removed. Undefined when neither is given, so the
- * child inherits the environment unchanged.
+ * `base` with `extra` on top; undefined when neither is given. A variable set
+ * to `undefined` stays in the result, so it overrides the host value in the
+ * sandbox spread and the child runs without it.
  */
 function mergeEnv(
   base: NodeJS.ProcessEnv | undefined,
-  extra?: NodeJS.ProcessEnv,
+  extra: NodeJS.ProcessEnv | undefined,
 ): NodeJS.ProcessEnv | undefined {
-  if (base === undefined && extra === undefined) return undefined;
-  const merged: NodeJS.ProcessEnv = { ...process.env, ...base, ...extra };
-  for (const key of Object.keys(merged)) {
-    if (merged[key] === undefined) delete merged[key];
-  }
-  return merged;
+  if (base === undefined) return extra;
+  return extra === undefined ? base : { ...base, ...extra };
 }
 
 const GIT_CONFIG = [
