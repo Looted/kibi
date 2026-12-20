@@ -101,6 +101,7 @@ domain_index(Index) :-
     ;   build_domain_index(Computed),
         % mutalog-disable-next-line goal_true: a stale memo never matches a later key; dropping it only frees memory
         retractall(domain_index_memo(_, _)),
+        abolish_all_tables,
         % mutalog-disable-next-line goal_true: without the memo every call rebuilds the same index
         assertz(domain_index_memo(Key, Computed)),
         Index = Computed
@@ -125,12 +126,8 @@ build_domain_index(index(Defined, Ancestors, Claims, BySubject)) :-
     assoc_to_keys(Defined, DefinedKeys),
     assoc_to_keys(BySubject, ReqKeys),
     ord_union(DefinedKeys, ReqKeys, Keys),
-    findall(Key-KeyAncestors,
-            (   member(Key, Keys),
-                ancestors_in(Defined, Key, KeyAncestors)
-            ),
-            AncestorRows),
-    list_to_assoc(AncestorRows, Ancestors).
+    domain_index_key(Tag),
+    Ancestors = known(Tag, Keys).
 
 rows_assoc(Rows0, Assoc) :-
     sort(Rows0, Rows),
@@ -220,29 +217,27 @@ subject_ancestor(SubjectKey, Ancestor) :-
     key_ancestors(Index, SubjectKey, Ancestors),
     member(Ancestor, Ancestors).
 
-key_ancestors(index(Defined, Ancestors, _, _), SubjectKey, KeyAncestors) :-
-    % mutalog-disable-next-line goal_fail: a key the index lacks is walked instead, with the same answer
-    (   get_assoc(SubjectKey, Ancestors, Found)
-    ->  KeyAncestors = Found
-    ;   ancestors_in(Defined, SubjectKey, KeyAncestors)
-    ).
+% A part_of/kind_of cycle makes the key its own ancestor; that answer is dropped.
+key_ancestors(index(_, known(Tag, _), _, _), SubjectKey, KeyAncestors) :-
+    findall(Ancestor,
+            (   ancestor_closure(Tag, SubjectKey, Ancestor),
+                Ancestor \== SubjectKey
+            ),
+            Ancestors0),
+    sort(Ancestors0, KeyAncestors).
 
-ancestors_in(Defined, SubjectKey, Ancestors) :-
-    ancestor_walk(Defined, [SubjectKey], [SubjectKey], Seen),
-    subtract(Seen, [SubjectKey], Ancestors0),
-    sort(Ancestors0, Ancestors).
+% Tabled transitive closure of broader_in/3 over the index memoized under Tag
+% (the tables are abolished whenever the index is rebuilt).
+:- table ancestor_closure/3.
+ancestor_closure(Tag, Key, Ancestor) :-
+    domain_index_memo(Tag, index(Defined, _, _, _)),
+    broader_in(Defined, Key, Broader),
+    (   Ancestor = Broader
+    ;   ancestor_closure(Tag, Broader, Ancestor)
+    ).
 
 member_of(List, Element) :-
     memberchk(Element, List).
-
-ancestor_walk(_, [], Seen, Seen).
-ancestor_walk(Defined, [Key|Rest], Seen0, Seen) :-
-    findall(Broader, broader_in(Defined, Key, Broader), Broaders0),
-    sort(Broaders0, Broaders),
-    exclude(member_of(Seen0), Broaders, New),
-    append(Seen0, New, Seen1),
-    append(Rest, New, Queue),
-    ancestor_walk(Defined, Queue, Seen1, Seen).
 
 %% requirement_subject(?ReqId, ?SubjectKey, ?Via)
 % A current requirement is about SubjectKey.  Via is constrains(FactId) for a
@@ -577,9 +572,10 @@ assoc_list(Assoc, Key, Values) :-
 % Every subject key the index knows that SubjectKey is broader than, sorted;
 % a subject in a part_of or kind_of cycle with SubjectKey included.
 descendant_keys(Index, SubjectKey, Descendants) :-
-    Index = index(_, AncestorIndex, _, _),
+    Index = index(_, known(_, Keys), _, _),
     findall(Key,
-            (   gen_assoc(Key, AncestorIndex, KeyAncestors),
+            (   member(Key, Keys),
+                key_ancestors(Index, Key, KeyAncestors),
                 memberchk(SubjectKey, KeyAncestors)
             ),
             Descendants0),

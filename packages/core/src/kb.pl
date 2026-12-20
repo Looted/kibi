@@ -143,15 +143,13 @@ kb_uri('urn-kibi:').
 % Graph-rdf_generation key. rdf_generation/1 changes on every RDF
 % modification (including inside transactions) and reverts on rollback, so
 % the memo never serves a property list the store no longer holds.
-:- dynamic kb_entity_props_memo/2.
-:- dynamic kb_entity_props_memo_key/1.
+:- dynamic kb_tables_key/1.
 :- dynamic kb_decision_signature_memo/2.
 :- dynamic kb_req_predicate_memo/2.
 :- dynamic kb_req_subject_memo/2.
 :- dynamic kb_contradiction_witness_memo/2.
 :- dynamic kb_consistency_memo/3.
 :- dynamic kb_predicate_schema_memo/2.
-:- dynamic kb_requirement_proof_memo/3.
 :- dynamic kb_requirement_ladder_memo/3.
 :- dynamic kb_status_source_index_memo/2.
 :- dynamic kb_scenario_feasibility_memo/3.
@@ -498,15 +496,14 @@ kb_detach :-
     retractall(kb_dirty),
     retractall(kb_index_dirty),
     retractall(kb_index_verified_key(_)),
-    retractall(kb_entity_props_memo(_, _)),
-    retractall(kb_entity_props_memo_key(_)),
+    retractall(kb_tables_key(_)),
+    abolish_all_tables,
     retractall(kb_decision_signature_memo(_, _)),
     retractall(kb_req_predicate_memo(_, _)),
     retractall(kb_req_subject_memo(_, _)),
     retractall(kb_contradiction_witness_memo(_, _)),
     retractall(kb_consistency_memo(_, _, _)),
     retractall(kb_predicate_schema_memo(_, _)),
-    retractall(kb_requirement_proof_memo(_, _, _)),
     retractall(kb_requirement_ladder_memo(_, _, _)),
     retractall(kb_status_source_index_memo(_, _)),
     retractall(kb_scenario_feasibility_memo(_, _, _)),
@@ -1724,22 +1721,33 @@ kb_entity_raw(Id, Type, Props) :-
 % solutions per entity for the current graph and RDF generation.
 rdf_entity_solutions(Id, Solutions) :-
     (   kb_graph(Graph)
-    ->  rdf_generation(Generation),
-        Key = Graph-Generation,
-        (   kb_entity_props_memo_key(Current),
-            Current == Key
-        ->  true
-        ;   retractall(kb_entity_props_memo(_, _)),
-            retractall(kb_entity_props_memo_key(_)),
-            assertz(kb_entity_props_memo_key(Key))
-        ),
-        (   kb_entity_props_memo(Id, Cached)
-        ->  Solutions = Cached
-        ;   findall(Type-Props, kb_entity_raw_rdf(Id, Type, Props), Solutions),
-            assertz(kb_entity_props_memo(Id, Solutions))
+    ->  (   rdf_active_transaction(_)
+        ->  entity_solutions(Id, Solutions)
+        ;   rdf_generation(Generation),
+            kb_tables_fresh(Graph-Generation),
+            entity_solutions_t(Id, Solutions)
         )
     ;   Solutions = []
     ).
+
+% Tabled answers are valid for one Graph-rdf_generation key; a new key drops
+% every table (rdf_generation/1 reverts on rollback, and tables are never
+% filled inside a transaction).
+kb_tables_fresh(Key) :-
+    (   kb_tables_key(Current),
+        Current == Key
+    ->  true
+    ;   abolish_all_tables,
+        retractall(kb_tables_key(_)),
+        assertz(kb_tables_key(Key))
+    ).
+
+:- table entity_solutions_t/2.
+entity_solutions_t(Id, Solutions) :-
+    entity_solutions(Id, Solutions).
+
+entity_solutions(Id, Solutions) :-
+    findall(Type-Props, kb_entity_raw_rdf(Id, Type, Props), Solutions).
 
 kb_entity_raw_rdf(Id, Type, Props) :-
     kb_graph(Graph),

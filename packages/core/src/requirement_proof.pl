@@ -89,20 +89,22 @@ requirement_proof_context(VerificationSnapshot, CheckedAt, MaxAgeSeconds,
 requirement_proof(ReqId, ReqProps, Context, Proof) :-
     (   \+ rdf_db:rdf_active_transaction(_),
         get_dict(proofMemoKey, Context, ParamsKey),
-        kb:index_verification_key(requirement_proof, IndexKey)
-    ->  Key = key(IndexKey, ParamsKey),
-        (   kb:kb_requirement_proof_memo(ReqId, Key, Proof0)
-        ->  Proof = Proof0
-        ;   compute_requirement_proof(ReqId, ReqProps, Context, Proof),
-            (   once(kb:kb_requirement_proof_memo(_, Stored, _)),
-                Stored \== Key
-            ->  retractall(kb:kb_requirement_proof_memo(_, _, _))
-            ;   true
-            ),
-            assertz(kb:kb_requirement_proof_memo(ReqId, Key, Proof))
-        )
+        kb:index_verification_key(requirement_proof, IndexKey),
+        kb:kb_graph(Graph)
+    ->  rdf_db:rdf_generation(Generation),
+        kb:kb_tables_fresh(Graph-Generation),
+        % The table is keyed on ReqId and Key; the inputs that the key
+        % stands for travel out of band, as hashing them would cost more
+        % than the proof memo saves.
+        b_setval(requirement_proof_inputs, inputs(ReqProps, Context)),
+        requirement_proof_t(ReqId, key(IndexKey, ParamsKey), Proof)
     ;   compute_requirement_proof(ReqId, ReqProps, Context, Proof)
     ).
+
+:- table requirement_proof_t/3.
+requirement_proof_t(ReqId, _Key, Proof) :-
+    b_getval(requirement_proof_inputs, inputs(ReqProps, Context)),
+    compute_requirement_proof(ReqId, ReqProps, Context, Proof).
 
 % The stages before passing_e2e read the KB and the context's KB-derived
 % findings (contradictions, unsafe and unverifiable rules) only, never the
@@ -401,39 +403,16 @@ inventory_entry_field(Entry, Key, Value) :-
         memberchk(Key=Value, Entry)
     ).
 
-% Pure-function memos, content-addressed by variant_sha1/2, so they need no
-% invalidation: equal inputs always produce equal outputs. Proof evaluation
-% re-parses the same receipt histories and re-validates the same receipts on
-% every coverage run; both are bounded so a long-lived engine cannot grow them
-% without limit.
-:- dynamic pure_memo/3.
-:- dynamic pure_memo_size/1.
+% Pure-function memo as a table keyed on Goal and Input, so it needs no
+% invalidation: equal inputs always produce equal outputs.  (Unlike the
+% hand-rolled version it has no size bound.)
+:- table pure_call/3.
+pure_call(Goal, Input, Output) :-
+    call(Goal, Input, Output).
 
-pure_memo_limit(4096).
-
-pure_memo(Kind, Input, Goal, Output) :-
-    variant_sha1(Kind-Input, Key),
-    (   pure_memo(Key, Kind, Cached)
-    ->  Output = Cached
-    ;   call(Goal, Input, Result),
-        pure_memo_remember(Key, Kind, Result),
-        Output = Result
-    ).
-
-pure_memo_remember(Key, Kind, Output) :-
-    (   pure_memo_size(Size)
-    ->  true
-    ;   Size = 0
-    ),
-    pure_memo_limit(Limit),
-    (   Size >= Limit
-    ->  retractall(pure_memo(_, _, _)),
-        NextSize = 1
-    ;   NextSize is Size + 1
-    ),
-    retractall(pure_memo_size(_)),
-    assertz(pure_memo_size(NextSize)),
-    assertz(pure_memo(Key, Kind, Output)).
+pure_memo(_Kind, Input, Goal, Output) :-
+    pure_call(Goal, Input, Result),
+    Output = Result.
 
 inventory_entries(Raw, Entries) :-
     (   (atom(Raw) ; string(Raw))

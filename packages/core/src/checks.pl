@@ -897,21 +897,18 @@ supersession_reaches(Edges, Target, Node) :-
 %% supersession_reachable(+Edges, +Start, -Reach)
 % Ordered set of nodes reachable from Start in one or more steps.
 supersession_reachable(Edges, Start, Reach) :-
-    supersession_successors(Edges, Start, Next),
-    supersession_walk(Edges, Next, [], Reach).
+    findall(To, supersession_reach(Edges, Start, To), Reach0),
+    sort(Reach0, Reach).
 
-supersession_walk(_, [], Reach, Reach).
-supersession_walk(Edges, [Node|Queue], Seen, Reach) :-
-    (   ord_memberchk(Node, Seen)
-    ->  supersession_walk(Edges, Queue, Seen, Reach)
-    ;   ord_add_element(Seen, Node, Seen1),
-        supersession_successors(Edges, Node, Next),
-        append(Queue, Next, Queue1),
-        supersession_walk(Edges, Queue1, Seen1, Reach)
+% Tabled, so a cycle among the edges terminates without a seen-set.  The
+% table is keyed on the Edges list itself (content-addressed), so a what-if
+% transaction that stages other edges never reads this one's answers.
+:- table supersession_reach/3.
+supersession_reach(Edges, From, To) :-
+    member(From-Next, Edges),
+    (   To = Next
+    ;   supersession_reach(Edges, Next, To)
     ).
-
-supersession_successors(Edges, Node, Next) :-
-    findall(To, member(Node-To, Edges), Next).
 
 superseded_open_violation(Edges, Targets, CycleMembers, violation(
     'superseded-requirement-open',
