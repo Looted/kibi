@@ -107,6 +107,7 @@ function answer(decision: RoutingDecision): Record<string, unknown> {
 function refusal(decision: RoutingDecision): string {
   if (decision.kind !== "refused") throw new Error(`got ${decision.kind}`);
   expect(decision.result.isError).toBe(true);
+  expect(decision.result.content[0]?.type).toBe("text");
   return (decision.result.content[0] as { text: string }).text;
 }
 
@@ -246,6 +247,17 @@ describe("a server with no workspace", () => {
       await r.route("kb_search", { [WORKSPACE_ROOT_ARGUMENT]: "  " }),
     );
     expect(text).toContain("workspaceRoot");
+  });
+
+  test("a workspaceRoot padded with whitespace names its trimmed directory", async () => {
+    const root = kibiWorkspace();
+    const r = unattachedRouter();
+    const data = answer(
+      await r.route("kb_search", {
+        [WORKSPACE_ROOT_ARGUMENT]: `  ${root}\n`,
+      }),
+    );
+    expect(data.workspace).toBe(root);
   });
 
   test("a non-text workspaceRoot counts as none", async () => {

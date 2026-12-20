@@ -4,11 +4,11 @@
   "sourceFile": "packages/mcp/src/server/workspace-router.ts",
   "symbol": "WorkspaceRouter",
   "verdict": "keeps",
-  "note": "evictIfFull now retires the least recently used idle children from a fixed list instead of a while loop; pool eviction is outside the routing rules, which are unchanged",
+  "note": "startChild now takes its two arguments without defaults (its one caller always passes both) and the package-name check drops a redundant typeof; routing rules are unchanged",
   "statementHash": "sha256:de057c7cb4236dced57dee853fcf8ea2c40f515cc44bf6556eca9ae189a30f92",
-  "codeHash": "sha256:a9987143cc72aef631eb228aee89aa3821afd46728fef584bc47ef1b7eb0331c",
-  "startLine": 364,
-  "endLine": 892,
+  "codeHash": "sha256:ab513b8e0ae4883c1152443f4e687d7a717da281f9ad69cbdc3a2f1cb6da8f5f",
+  "startLine": 360,
+  "endLine": 888,
   "codeLines": 509,
-  "recordedAt": "2026-12-20T03:42:17.381Z"
+  "recordedAt": "2026-12-20T04:38:50.358Z"
 }

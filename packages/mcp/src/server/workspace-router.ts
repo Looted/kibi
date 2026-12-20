@@ -274,11 +274,7 @@ function readDeclaredBin(packageJsonPath: string): string | null {
       name?: unknown;
       bin?: unknown;
     };
-    if (
-      typeof manifest.name !== "string" ||
-      !KIBI_MCP_PACKAGES.includes(manifest.name)
-    )
-      return null;
+    if (!KIBI_MCP_PACKAGES.includes(manifest.name as string)) return null;
     // A missing or non-text bin fails to resolve below and reads as none.
     const bin =
       typeof manifest.bin === "string"
@@ -780,8 +776,8 @@ export class WorkspaceRouter {
 
   private async startChild(
     root: string,
-    dependencyEnv?: Readonly<Record<string, string>>,
-    ownEntryOnly = false,
+    dependencyEnv: Readonly<Record<string, string>> | undefined,
+    ownEntryOnly: boolean,
   ): Promise<Child | null> {
     // A dependency checkout has no install of its own: this server's Kibi
     // reads it. So does a directory outside the routing boundary.
