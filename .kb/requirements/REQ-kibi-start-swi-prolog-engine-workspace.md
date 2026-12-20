@@ -4,7 +4,9 @@ status: open
 firmness: default
 origin:
   kind: agent
-  recorded_at: '2026-12-20T00:16:23.875Z'
+  approved_by: maintainer
+  ref: Maintainer approved the statement as written, 2026-12-20
+  recorded_at: '2026-12-20T06:41:45.600Z'
 rationale: SWI-Prolog 9 fails to initialise when its working directory has non-ASCII bytes and the process locale is not UTF-8, before it runs any goal, so every command in a workspace such as a folder named with accented letters ended with 'Prolog initialisation failed' when the CLI ran with LANG unset (a container, a service, a CI job). REQ-prolog-utf8-text keeps the text Kibi exchanges; this keeps the engine itself starting.
 semantic_text: Kibi must start its SWI-Prolog engine in a workspace whose folder name has non-ASCII letters, whatever the process locale (POSIX, C or unset).
 semantic_inventory_version: kibi.semantic-inventory.v1

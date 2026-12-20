@@ -4,7 +4,9 @@ status: open
 firmness: default
 origin:
   kind: agent
-  recorded_at: '2026-12-20T00:18:01.950Z'
+  approved_by: maintainer
+  ref: Maintainer approved the statement as written, 2026-12-20
+  recorded_at: '2026-12-20T06:41:50.380Z'
 rationale: A path spelled another way was written verbatim into .kb/symbols.yaml, refused as 'not in the captured review inventory', or handed to kb_check as a file it could not scope to, so the same call gave different records and verdicts by how a path was typed; a witness path outside the workspace made proof freshness read a file that exists on one machine only. REQ-symbol-sourcefile-workspace-confinement still refuses an absolute symbol sourceFile.
 semantic_text: 'A write that takes a file path must treat ./src/a.ts and src\a.ts as the one file src/a.ts: kb_upsert records a symbol''s sourceFile, a proof contract''s witness path and a proof binding''s source_file in that plain form, and kb_author_impact_review and kb_record also accept an absolute path inside the workspace for it. A proof contract path that is absolute or leaves the workspace must be refused, not written.'
 semantic_inventory_version: kibi.semantic-inventory.v1

@@ -4,7 +4,9 @@ status: open
 firmness: default
 origin:
   kind: agent
-  recorded_at: '2026-12-20T00:17:20.657Z'
+  approved_by: maintainer
+  ref: Maintainer approved the statement as written, 2026-12-20
+  recorded_at: '2026-12-20T06:41:48.016Z'
 rationale: The knowledge base keys a document by the id in its front matter, and sync, check and kb_search read documents under any file name and in lane sub-folders. kb_review_firm_edit looked only for .kb/requirements/<id>.md, so on a repository whose requirements sit under another stem or in a team folder it refused every verdict with 'is not a requirement in .kb/requirements' and the commit gate stayed closed.
 semantic_text: kb_review_firm_edit must find a requirement by its id wherever its document lives under .kb/requirements, whatever the file name or sub-folder.
 semantic_inventory_version: kibi.semantic-inventory.v1
