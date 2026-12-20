@@ -62222,6 +62222,8 @@ symbols:
       kind: agent
       recorded_at: 2026-12-20T00:16:26.221Z
     relationships:
+      - type: covered_by
+        target: TEST-write-routes-awkward-points
       - type: implements
         target: REQ-kibi-start-swi-prolog-engine-workspace
   - id: SYM-requirement-statements-requirement-document-path
@@ -62233,5 +62235,19 @@ symbols:
       kind: agent
       recorded_at: 2026-12-20T00:17:22.596Z
     relationships:
+      - type: covered_by
+        target: TEST-write-routes-awkward-points
       - type: implements
         target: REQ-kb-review-firm-edit-find-requirement
+  - id: SYM-test-write-routes-awkward-points
+    title: The write routes at an awkward layout, path spelling, locale and install layout suite
+    status: active
+    sourceFile: packages/cli/tests/consumer/self-consistency-variations.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-20T00:29:09.462Z
+    relationships:
+      - type: executable_for
+        target: TEST-write-routes-awkward-points

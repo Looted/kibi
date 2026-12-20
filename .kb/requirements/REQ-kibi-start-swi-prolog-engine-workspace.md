@@ -14,7 +14,7 @@ semantic_inventory:
   - claim_key: CLAIM-696FA3B5172728A4
     claim_text: Kibi must start its SWI-Prolog engine in a workspace whose folder name has non-ASCII letters, whatever the process locale (POSIX, C or unset)
     role: normative
-    status: missing
+    status: modeled
     span:
       start: 0
       end: 141

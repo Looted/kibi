@@ -14,7 +14,7 @@ semantic_inventory:
   - claim_key: CLAIM-DD16E5DED2A02643
     claim_text: kb_review_firm_edit must find a requirement by its id wherever its document lives under .kb/requirements, whatever the file name or sub-folder
     role: normative
-    status: missing
+    status: modeled
     span:
       start: 0
       end: 142

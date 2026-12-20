@@ -14,14 +14,14 @@ semantic_inventory:
   - claim_key: CLAIM-B862AC3BB52FD1A8
     claim_text: 'A write that takes a file path must treat ./src/a.ts, src\a.ts and an absolute path inside the workspace as the one file src/a.ts: kb_upsert records a symbol''s sourceFile, a proof contract''s witness path and a proof binding''s source_file in that plain form, kb_author_impact_review matches decisions to the captured files by it, and kb_record asks kb_check for it'
     role: normative
-    status: missing
+    status: modeled
     span:
       start: 0
       end: 363
   - claim_key: CLAIM-A9C005AB3487D8DF
     claim_text: A proof contract path that is absolute or leaves the workspace must be refused, not written
     role: normative
-    status: missing
+    status: modeled
     span:
       start: 365
       end: 456

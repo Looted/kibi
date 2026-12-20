@@ -384,3 +384,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-c2d2875efdb1
+  - type: covered_by
+    from: SYM-utf8-transport-utf8-locale-env
+    to: TEST-write-routes-awkward-points
+    created_at: 2026-12-20T00:28:12.884Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-ce7f24065e76
