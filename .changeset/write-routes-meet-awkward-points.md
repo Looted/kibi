@@ -13,4 +13,4 @@
 - `kb_author_impact_review` takes each file's `path` as `./src/a.ts`, `src\a.ts` or an absolute path inside the workspace; before, it refused them as not in the captured review inventory.
 - `kb_record` asks `kb_check` for its files as workspace-relative paths, so a code entry spelled `src\a.ts` gets its verdict.
 
-Behaviour change: a proof contract witness path or a proof binding `source_file` that a call sends as absolute or leaving the workspace is now refused with `ENTITY_VALIDATION_FAILED`; it was written before. Paths already stored are not affected.
+Behaviour change: a proof contract witness path or a proof binding `source_file` that a call sends as absolute or leaving the workspace is now refused; it was written before. Paths already stored are not affected.
