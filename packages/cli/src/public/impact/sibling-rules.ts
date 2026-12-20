@@ -606,6 +606,40 @@ export function newImplementsLinks(
   });
 }
 
+/**
+ * The knowledge a merge starts from: the base's, with what each merged side
+ * holds added. A symbol keeps every requirement any side links it to, and a
+ * symbol or requirement is current when any side has it current, so a link a
+ * merge only brings in is not new in the merge. Requirements keep the
+ * statuses and links of the first side that has them current.
+ */
+export function withMergedSides(
+  base: readonly ExtractionResult[],
+  sides: readonly (readonly ExtractionResult[])[],
+): readonly ExtractionResult[] {
+  if (sides.length === 0) return base;
+  const groups = new Map<string, ExtractionResult[]>();
+  for (const result of [...base, ...sides.flat()])
+    groups.set(result.entity.id, [
+      ...(groups.get(result.entity.id) ?? []),
+      result,
+    ]);
+  return [...groups.values()].map((group) => {
+    const [first] = group as [ExtractionResult, ...ExtractionResult[]];
+    const live =
+      group.find(
+        (result) =>
+          !isRetiredStatus(result.entity.status as string | undefined),
+      ) ?? first;
+    if (first.entity.type !== "symbol") return live;
+    const links = new Map<string, ExtractionResult["relationships"][number]>();
+    for (const result of group)
+      for (const link of result.relationships)
+        links.set(`${link.type}\u0000${link.to}`, link);
+    return { ...live, relationships: [...links.values()] };
+  });
+}
+
 /** Another current requirement on a subject the new code's requirement is about. */
 export type SiblingRule = {
   id: string;
@@ -810,6 +844,11 @@ export type SiblingRuleGateOptions = {
   knowledge: readonly ExtractionResult[];
   /** The knowledge before the change. */
   readBaseKnowledge: () => readonly ExtractionResult[];
+  /**
+   * The knowledge of each side a merge brings in; what any of them holds is
+   * not new in the merge.
+   */
+  readMergedKnowledge?: () => readonly (readonly ExtractionResult[])[];
   /** Paths the change adds, edits or removes. */
   changedPaths: ReadonlySet<string>;
   /** The files the change renames, by new path (see `renamedFilesOf`). */
@@ -888,7 +927,10 @@ export async function createSiblingRuleDiagnostics(
   options: SiblingRuleGateOptions,
 ): Promise<KibiImpactDiagnostic[]> {
   const head = options.knowledge;
-  const base = options.readBaseKnowledge();
+  const base = withMergedSides(
+    options.readBaseKnowledge(),
+    options.readMergedKnowledge?.() ?? [],
+  );
   type Mode = "new" | "edited" | "statement";
   type Entry = {
     mode: Mode;

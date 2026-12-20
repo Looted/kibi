@@ -21,6 +21,7 @@ import {
   siblingReviewPath,
   siblingReviewState,
   siblingRulesOf,
+  withMergedSides,
 } from "../../../src/public/impact/sibling-rules.js";
 import type { ExtractedSymbol } from "../../../src/traceability/symbol-extract.js";
 
@@ -1099,6 +1100,84 @@ describe("createSiblingRuleDiagnostics", () => {
       );
       expect(more).toEqual([]);
       expect(finding?.message).toContain("links other in src/other.ts to");
+    });
+  });
+
+  describe("a merge's own links and the links of the sides it brings in", () => {
+    test("a link a merged side holds is not new, and one no side holds is", async () => {
+      const [finding] = await createSiblingRuleDiagnostics(options(undefined));
+      expect(finding?.entityId).toBe("SYM-new");
+      // The side already linked the symbol: the merge only brings it in.
+      expect(
+        await createSiblingRuleDiagnostics({
+          ...options(undefined),
+          readMergedKnowledge: () => [head],
+        }),
+      ).toEqual([]);
+      // A side that holds other code does not hide it.
+      expect(
+        (
+          await createSiblingRuleDiagnostics({
+            ...options(undefined),
+            readMergedKnowledge: () => [base],
+          })
+        ).map((entry) => entry.entityId),
+      ).toEqual(["SYM-new"]);
+    });
+
+    test("a requirement current in a merged side is not revived by the merge", async () => {
+      const retired = head.map((result) =>
+        result.entity.id === "REQ-new"
+          ? req("REQ-new", { status: "deprecated", subjects: ["write.route"] })
+          : result,
+      );
+      const run = (sides: ExtractionResult[][]) =>
+        createSiblingRuleDiagnostics({
+          ...options(undefined),
+          readBaseKnowledge: () => retired,
+          readMergedKnowledge: () => sides,
+        });
+      expect((await run([])).map((entry) => entry.entityId)).toEqual([
+        "SYM-new",
+      ]);
+      expect(await run([head])).toEqual([]);
+    });
+  });
+
+  describe("withMergedSides", () => {
+    test("adds what each side holds to the base, symbols' links by union", () => {
+      const baseResults = [
+        symbol("SYM-a", "src/a.ts", "a", ["REQ-a"]),
+        req("REQ-a", { status: "deprecated" }),
+        test_("TEST-a"),
+      ];
+      const side = [
+        symbol("SYM-a", "src/a.ts", "a", ["REQ-a", "REQ-b"]),
+        symbol("SYM-b", "src/b.ts", "b", ["REQ-b"]),
+        req("REQ-a"),
+        test_("TEST-a"),
+      ];
+      expect(withMergedSides(baseResults, [])).toBe(baseResults);
+      const merged = withMergedSides(baseResults, [side]);
+      const find = (id: string) =>
+        merged.find((result) => result.entity.id === id);
+      expect(find("SYM-a")?.relationships.map((link) => link.to)).toEqual([
+        "REQ-a",
+        "REQ-b",
+      ]);
+      expect(find("SYM-b")?.relationships.map((link) => link.to)).toEqual([
+        "REQ-b",
+      ]);
+      // A requirement is current when any side has it current.
+      expect(find("REQ-a")?.entity.status).toBe("open");
+      expect(find("TEST-a")).toBe(baseResults[2]);
+      // Retired everywhere stays retired, and the base's record leads.
+      const gone = [req("REQ-a", { status: "deprecated" })];
+      expect(
+        withMergedSides(gone, [[req("REQ-a", { status: "archived" })]]).map(
+          (result) => result.entity.status,
+        ),
+      ).toEqual(["deprecated"]);
     });
   });
 

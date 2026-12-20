@@ -7,17 +7,17 @@ tags:
   - scenario
   - antigravity
   - hooks
-title: Antigravity hooks deliver snippets, ask on firm edits, remind on stop, and restrict non-Kibi approvals
+title: Antigravity hooks deliver snippets, warn on firm edits, remind on stop, and restrict non-Kibi approvals
 id: SCEN-antigravity-hook-lifecycle-and-scoping
 type: scenario
 expects: success
 ---
-# Antigravity hook lifecycle, firm-edit ask, stop reminder, and non-Kibi permission scoping
+# Antigravity hook lifecycle, firm-edit warning, stop reminder, and non-Kibi permission scoping
 
 - **Given** a conversation inside an opted-in Kibi workspace
 - **When** `SessionStart`, `PreToolUse`, `PreInvocation`, `PostToolUse`, and `Stop` fire
 - **Then** `SessionStart` injects the Kibi session brief via `injectSteps`, `PreToolUse` queues file knowledge snippets on first read or edit and drains them on `PreInvocation`
-- **And** `PreToolUse` returns `decision: "ask"` with `forceAsk: true` before editing code that implements a firm requirement until confirmed
+- **And** before an edit of code that implements a firm requirement `PreToolUse` returns `decision: "allow"` and queues a warning naming the requirement for the next `PreInvocation`, once per requirement until the edit lands; nobody is asked
 - **And** `Stop` returns `decision: "continue"` once when edited source files lack a subsequent impact check
 
 - **Given** a conversation outside any Kibi workspace

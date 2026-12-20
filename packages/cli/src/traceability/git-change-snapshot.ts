@@ -3,6 +3,7 @@ import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import {
+  isDecisionApprovalPath,
   isEntityLanePath,
   isFirmEditReceiptPath,
   isKbKnowledgePath,
@@ -41,6 +42,12 @@ export interface GitChangeSnapshot {
    * edits that differ from every parent).
    */
   mergeInherited?: readonly string[];
+  /**
+   * The trees of the sides a merge brings in: the commits MERGE_HEAD names
+   * for a staged merge commit, the second and later parents of each merge on
+   * the first-parent line of a range. What they hold is not new in the merge.
+   */
+  mergeParentTrees?: readonly string[];
   /**
    * Staged snapshots only: knowledge files the commit moves into the
    * canonical `.kb/` layout (for example after `kibi migrate`). `baseTree`
@@ -352,6 +359,7 @@ function isMetadataPath(path: string): boolean {
     (normalized.endsWith(".md") && isEntityLanePath(normalized)) ||
     relationshipShard ||
     isFirmEditReceiptPath(normalized) ||
+    isDecisionApprovalPath(normalized) ||
     normalized === ".kb/manifest.json" ||
     normalized === ".kb/symbols.yml" ||
     isSymbolsManifestPath(normalized)
@@ -998,8 +1006,14 @@ export function captureStagedSnapshot(
     readGit,
     assertUnchanged,
   );
+  const parentTrees = headCommit
+    ? pendingMergeParents(workspaceRoot).map((parent) =>
+        treeForCommit(workspaceRoot, parent),
+      )
+    : [];
   return {
     ...snapshot,
+    ...(parentTrees.length > 0 ? { mergeParentTrees: parentTrees } : {}),
     ...(merge ? { mergeInherited: merge.inherited } : {}),
     ...(relocation ? { renameResolved: relocation.renames } : {}),
   };
@@ -1032,7 +1046,7 @@ export function captureDiffSnapshot(
   const headTree = treeForCommit(workspaceRoot, headCommit);
   const readGit = (args: readonly string[]) =>
     translateReadGit(workspaceRoot, args, baseTree, headTree, baseCommit);
-  return snapshotFromTrees(
+  const snapshot = snapshotFromTrees(
     workspaceRoot,
     baseTree,
     headTree,
@@ -1040,4 +1054,22 @@ export function captureDiffSnapshot(
     readGit,
     () => undefined,
   );
+  const sides = mergedSides(workspaceRoot, baseCommit, headCommit).map(
+    (commit) => treeForCommit(workspaceRoot, commit),
+  );
+  return sides.length > 0 ? { ...snapshot, mergeParentTrees: sides } : snapshot;
+}
+
+/** The second and later parents of the merges on the first-parent line from `base` to `head`. */
+function mergedSides(root: string, base: string, head: string): string[] {
+  const rows = runGit(root, [
+    "rev-list",
+    "--first-parent",
+    "--merges",
+    "--parents",
+    `${base}..${head}`,
+  ])
+    .toString("utf8")
+    .split(/\r?\n/);
+  return [...new Set(rows.flatMap((row) => row.split(" ").slice(2)))];
 }

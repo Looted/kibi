@@ -383,6 +383,103 @@ test(entity_pages_follow_writes_between_pages, [setup(setup_kb), cleanup(cleanup
     assertion(Second == 'REQ-PAGE-B'),
     assertion(Count1 == 3).
 
+test(entity_page_stops_at_the_byte_budget, [setup(setup_kb), cleanup(cleanup_kb)]) :-
+    forall(member(Id, ['REQ-BUDGET-A', 'REQ-BUDGET-B', 'REQ-BUDGET-C']),
+           assert_fixture_entity(req, Id, "Budget fixture", active, [])),
+    kb_query_entities(req, none, [], none, 10, 0, All, CountAll),
+    assertion(CountAll == 3),
+    assertion(length(All, 3)),
+    All = [FirstRow|_],
+    format(atom(FirstText), '~q', [[FirstRow]]),
+    atom_length(FirstText, FirstBytes),
+    % A budget that fits one row and a half returns one row; the count still
+    % covers the whole match, and the next page continues after that row.
+    Budget is FirstBytes + FirstBytes // 2,
+    setup_call_cleanup(
+        create_prolog_flag(kibi_query_page_bytes, Budget, [type(integer)]),
+        ( kb_query_entities(req, none, [], none, 10, 0, [[Id1|_]], Count1),
+          kb_query_entities(req, none, [], none, 10, 1, [[Id2|_]], Count2) ),
+        set_prolog_flag(kibi_query_page_bytes, 0)),
+    assertion(Count1 == 3),
+    assertion(Count2 == 3),
+    assertion(Id1 == 'REQ-BUDGET-A'),
+    assertion(Id2 == 'REQ-BUDGET-B').
+
+test(entity_page_reports_the_ids_it_consumed, [setup(setup_kb), cleanup(cleanup_kb)]) :-
+    forall(member(Id, ['REQ-BUDGET-A', 'REQ-BUDGET-C']),
+           assert_fixture_entity(req, Id, "Budget fixture", active, [])),
+    % The index lists an id the store has no entity for, between the two.
+    kb_query_entities(req, none, [], none, 10, 0, _, _),
+    kb:kb_query_ids_memo(Key, Filters, _),
+    retractall(kb:kb_query_ids_memo(_, _, _)),
+    assertz(kb:kb_query_ids_memo(Key, Filters,
+                                 ['REQ-BUDGET-A', 'REQ-BUDGET-B-GHOST', 'REQ-BUDGET-C'])),
+    % A full page passes all three ids and returns two rows.
+    kb_query_entities(req, none, [], none, 10, 0, Rows, Count, Consumed),
+    assertion(Count == 3),
+    assertion(length(Rows, 2)),
+    assertion(Consumed == 3),
+    % The /8 form answers the same rows.
+    kb_query_entities(req, none, [], none, 10, 0, Rows8, Count8),
+    assertion(Rows8 == Rows),
+    assertion(Count8 == 3),
+    % A budget-cut page ends before the second row, never past the ghost.
+    Rows = [FirstRow|_],
+    format(atom(FirstText), '~q', [[FirstRow]]),
+    atom_length(FirstText, FirstBytes),
+    Budget is FirstBytes + FirstBytes // 2,
+    setup_call_cleanup(
+        create_prolog_flag(kibi_query_page_bytes, Budget, [type(integer)]),
+        ( kb_query_entities(req, none, [], none, 10, 0, Cut, _, ConsumedCut),
+          kb_query_entities(req, none, [], none, 10, ConsumedCut, Rest, _, ConsumedRest) ),
+        set_prolog_flag(kibi_query_page_bytes, 0)),
+    assertion(length(Cut, 1)),
+    assertion(ConsumedCut == 2),
+    assertion(length(Rest, 1)),
+    assertion(ConsumedRest == 1),
+    Cut = [[CutId|_]],
+    Rest = [[RestId|_]],
+    assertion(CutId == 'REQ-BUDGET-A'),
+    assertion(RestId == 'REQ-BUDGET-C').
+
+test(entity_page_always_returns_its_first_row, [setup(setup_kb), cleanup(cleanup_kb)]) :-
+    forall(member(Id, ['REQ-BUDGET-A', 'REQ-BUDGET-B']),
+           assert_fixture_entity(req, Id, "Budget fixture", active, [])),
+    % A row larger than the whole budget still makes the page progress.
+    setup_call_cleanup(
+        create_prolog_flag(kibi_query_page_bytes, 1, [type(integer)]),
+        kb_query_entities(req, none, [], none, 10, 0, Rows, Count),
+        set_prolog_flag(kibi_query_page_bytes, 0)),
+    assertion(Count == 2),
+    assertion(Rows = [['REQ-BUDGET-A'|_]]),
+    assertion(length(Rows, 1)).
+
+test(entity_page_falls_back_to_the_default_budget, [setup(setup_kb), cleanup(cleanup_kb)]) :-
+    forall(member(Id, ['REQ-BUDGET-A', 'REQ-BUDGET-B']),
+           assert_fixture_entity(req, Id, "Budget fixture", active, [])),
+    % A flag that is not a positive integer leaves the 4 MiB default.
+    set_prolog_flag(kibi_query_page_bytes, 0),
+    kb_query_entities(req, none, [], none, 10, 0, Rows, Count),
+    assertion(Count == 2),
+    assertion(length(Rows, 2)).
+
+test(entity_page_counts_utf8_bytes, [setup(setup_kb), cleanup(cleanup_kb)]) :-
+    assert_fixture_entity(req, 'REQ-BUDGET-A', "ééé", active, []),
+    assert_fixture_entity(req, 'REQ-BUDGET-B', "Budget fixture", active, []),
+    kb_query_entities(req, none, [], none, 1, 0, [Row], _),
+    format(atom(Text), '~q', [[Row]]),
+    string_length(Text, Chars),
+    % Two bytes per accented letter: a budget of the character count (plus the
+    % next row's share) cannot hold both rows once the bytes are counted.
+    kb_query_entities(req, none, [], none, 1, 1, [Row2], _),
+    format(atom(Text2), '~q', [[Row2]]),
+    string_length(Text2, Chars2),
+    Budget is Chars + Chars2 + 2,
+    set_prolog_flag(kibi_query_page_bytes, Budget),
+    kb_query_entities(req, none, [], none, 10, 0, Rows, _),
+    set_prolog_flag(kibi_query_page_bytes, 0),
+    assertion(length(Rows, 1)).
+
 :- end_tests(kb_relationships).
 
 make_journaled_store(Dir) :-
@@ -8283,6 +8380,60 @@ test(requirement_proof_memo_contract, [setup(setup_kb), cleanup(cleanup_kb)]) :-
     memo_proof('REQ-PROOF-B', Context, _),
     findall(R-K, kb:kb_requirement_proof_memo(R, K, _), Rows),
     assertion(Rows == ['REQ-PROOF-B'-Key]).
+
+% A test's receipt evidence is kept per generation, proof parameters and
+% accepted scopes, answers every solution the computation gave, and is
+% bypassed inside a transaction and for a context without the memo key.
+test(test_receipt_evidence_memo_contract, [setup(setup_kb), cleanup(cleanup_kb)]) :-
+    assert_fixture_entity(test, 'TEST-MEMO-A', "Memo contract test", passing,
+        [verification_scope=end_to_end]),
+    assert_fixture_entity(test, 'TEST-MEMO-B', "Second memo contract test", passing,
+        [verification_scope=end_to_end]),
+    requirement_proof:requirement_proof_context(unknown, "1970-01-01T00:00:00Z", 604800, Context),
+    requirement_proof:requirement_proof_context(unknown, "1970-01-01T00:00:01Z", 604800, OtherContext),
+    kb:index_verification_key(test_receipt_evidence, IndexKey),
+    Key = key(IndexKey, Context.proofMemoKey),
+    retractall(kb:kb_test_receipt_memo(_, _, _, _)),
+    assertz(kb:kb_test_receipt_memo('TEST-MEMO-A', [end_to_end], Key, [kept_a, kept_b])),
+    findall(E, requirement_proof:test_receipt_evidence(Context, [end_to_end], 'TEST-MEMO-A', E), Replayed),
+    assertion(Replayed == [kept_a, kept_b]),
+    % Another scope list, another test and another parameter set are not hits.
+    requirement_proof:test_receipt_evidence(Context, [unit], 'TEST-MEMO-A', ScopeOut),
+    assertion(ScopeOut \== kept_a),
+    requirement_proof:test_receipt_evidence(Context, [end_to_end], 'TEST-MEMO-B', B),
+    assertion(B \== kept_a),
+    requirement_proof:test_receipt_evidence(OtherContext, [end_to_end], 'TEST-MEMO-A', OtherParams),
+    assertion(OtherParams \== kept_a),
+    % A new parameter set replaced the entries of the old one.
+    findall(K, kb:kb_test_receipt_memo(_, _, K, _), Keys0),
+    sort(Keys0, Keys),
+    assertion(Keys == [key(IndexKey, OtherContext.proofMemoKey)]),
+    % A staged write reads the staged KB and leaves the memo alone.
+    retractall(kb:kb_test_receipt_memo(_, _, _, _)),
+    assertz(kb:kb_test_receipt_memo('TEST-MEMO-A', [end_to_end], Key, [kept_a])),
+    memo_rollback(( requirement_proof:test_receipt_evidence(Context, [end_to_end], 'TEST-MEMO-A', Staged),
+                    assertion(Staged \== kept_a) )),
+    aggregate_all(count, kb:kb_test_receipt_memo(_, _, _, _), AfterStaging),
+    assertion(AfterStaging == 1),
+    % A context without the key (an older caller) is never memoized.
+    del_dict(proofMemoKey, Context, _, Legacy),
+    requirement_proof:test_receipt_evidence(Legacy, [end_to_end], 'TEST-MEMO-A', LegacyEvidence),
+    assertion(LegacyEvidence \== kept_a),
+    aggregate_all(count, kb:kb_test_receipt_memo(_, _, _, _), AfterLegacy),
+    assertion(AfterLegacy == 1),
+    % An id that is no test has no evidence, and the memo remembers that.
+    retractall(kb:kb_test_receipt_memo(_, _, _, _)),
+    assertion(\+ requirement_proof:test_receipt_evidence(Context, [end_to_end], 'TEST-MEMO-NONE', _)),
+    assertion(kb:kb_test_receipt_memo('TEST-MEMO-NONE', [end_to_end], Key, [])),
+    assertion(\+ requirement_proof:test_receipt_evidence(Context, [end_to_end], 'TEST-MEMO-NONE', _)),
+    % A write starts a new generation, which drops this one's entries.
+    assert_fixture_entity(test, 'TEST-MEMO-C', "Third memo contract test", passing,
+        [verification_scope=end_to_end]),
+    requirement_proof:test_receipt_evidence(Context, [end_to_end], 'TEST-MEMO-C', _),
+    kb:index_verification_key(test_receipt_evidence, NewIndexKey),
+    findall(K, kb:kb_test_receipt_memo(_, _, K, _), NewKeys0),
+    sort(NewKeys0, NewKeys),
+    assertion(NewKeys == [key(NewIndexKey, Context.proofMemoKey)]).
 
 memo_proof(ReqId, Context, Proof) :-
     kb_entity(ReqId, req, Props),

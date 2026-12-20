@@ -4,7 +4,7 @@ import type { Violation } from "@getkibi/runtime";
 
 const GENERATOR_PATTERN =
   /\b(?:kb_entity|kb_relationship|member|memberchk|findall|setof|bagof)\s*\(/;
-const NEGATION_PATTERN = /\\\+\s*/;
+const NEGATION_PATTERN = /\\\+/;
 
 export function collectQueryPlanSafetyViolations(
   checksPlPath: string,

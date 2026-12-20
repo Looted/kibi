@@ -28,6 +28,7 @@ import {
 import os from "node:os";
 import path from "node:path";
 import {
+  collectDecisions,
   collectSignoffQuestions,
   collectSignoffSummary,
   loadAffectedForScope,
@@ -35,6 +36,7 @@ import {
   requirementStatement,
   signoffLevel,
 } from "../../src/signoff/collect.js";
+import { writeDecisionApprovals } from "../../src/signoff/decision-approvals.js";
 import type { SignoffProof } from "../../src/signoff/model.js";
 
 const cleanups: Array<() => void> = [];
@@ -510,6 +512,238 @@ describe("signoff decisions only the person makes", () => {
     expect(staged.decisions).toStrictEqual([]);
   });
 
+  test("collectDecisions lists the same decisions as the summary", async () => {
+    const { root, git } = repo();
+    write(root, "package.json", settings());
+    writeReq(root, "REQ-low", "Low.", { required_evidence: "tested" });
+    writeReq(root, "REQ-gone", "Gone.", { required_evidence: "tested" });
+    git("add", ".");
+    git("commit", "-qm", "base");
+    // Nothing changed: no decision.
+    expect(collectDecisions(root, "working")).toStrictEqual([]);
+    write(root, "package.json", settings("remember"));
+    writeReq(root, "REQ-low", "Low.", { required_evidence: "asserted" });
+    // A requirement the change retires lowers no floor the person decides.
+    writeReq(root, "REQ-gone", "Gone.", {
+      required_evidence: "unverified",
+      status: "deprecated",
+    });
+    // A requirement the change adds has no earlier floor.
+    writeReq(root, "REQ-added", "Added.", { required_evidence: "unverified" });
+    const summary = await collectSignoffSummary(root, "working", {
+      now,
+      loadAffected: async () => new Map(),
+    });
+    expect(collectDecisions(root, "working")).toStrictEqual([
+      ...summary.decisions,
+    ]);
+    expect(summary.decisions.map((d) => d.kind)).toStrictEqual([
+      "level",
+      "evidence",
+    ]);
+    // Staged scope reads the index.
+    expect(collectDecisions(root, "staged")).toStrictEqual([]);
+    git("add", ".");
+    expect(collectDecisions(root, "staged")).toStrictEqual([
+      ...summary.decisions,
+    ]);
+    // A move into .kb does not excuse a floor the document declared.
+    expect(
+      collectDecisions(root, "staged", {
+        relocated: [".kb/requirements/REQ-low.md"],
+      }).map((d) => d.kind),
+    ).toStrictEqual(["level", "evidence"]);
+    // Against a base other than HEAD: the commit made, the index holds it.
+    git("commit", "-qm", "change");
+    expect(collectDecisions(root, "staged")).toStrictEqual([]);
+    expect(collectDecisions(root, "staged", { base: "HEAD~1" })).toStrictEqual([
+      ...summary.decisions,
+    ]);
+    // Without a commit to compare with there is nothing to decide.
+    expect(
+      collectDecisions(root, "staged", {
+        git: () => {
+          throw new Error("no HEAD");
+        },
+      }),
+    ).toStrictEqual([]);
+  });
+
+  test("only the floor kibi migrate pins is exempt for a relocated document", () => {
+    const { root, git } = repo();
+    write(root, "package.json", settings());
+    writeReq(root, "REQ-legacy", "Legacy.");
+    writeReq(root, "REQ-declared", "Declared.", {
+      required_evidence: "tested",
+    });
+    writeReq(root, "REQ-firm", "Firm.", { firmness: "firm" });
+    git("add", ".");
+    git("commit", "-qm", "base");
+    const migrated = {
+      required_evidence: "asserted",
+      origin: { kind: "migration", ref: "kibi migrate v5->v6" },
+    };
+    for (const id of ["REQ-legacy", "REQ-declared", "REQ-firm"])
+      writeReq(root, id, `${id}.`, migrated);
+    git("add", ".");
+    const relocated = ["REQ-legacy", "REQ-declared", "REQ-firm"].map(
+      (id) => `.kb/requirements/${id}.md`,
+    );
+    const ids = (files: readonly string[]) =>
+      collectDecisions(root, "staged", { relocated: files })
+        .flatMap((d) => (d.kind === "evidence" ? [d.requirementId] : []))
+        .sort();
+    // Moved by kibi migrate: the document without a floor takes the pin; one
+    // that declared a floor or was firm still lowers it.
+    expect(ids(relocated)).toStrictEqual(["REQ-declared", "REQ-firm"]);
+    // Not a move: every lowered floor is a decision.
+    expect(ids([])).toStrictEqual(["REQ-declared", "REQ-firm", "REQ-legacy"]);
+    // Origin that is not kibi migrate's does not qualify.
+    writeReq(root, "REQ-legacy", "Legacy.", {
+      required_evidence: "asserted",
+      origin: { kind: "migration", ref: "by hand" },
+    });
+    git("add", ".");
+    expect(ids(relocated)).toContain("REQ-legacy");
+  });
+
+  test("a requirement document that moves is compared with itself by id", async () => {
+    const { root, git } = repo();
+    write(root, "package.json", settings());
+    writeReq(root, "REQ-low", "Low.", { required_evidence: "tested" });
+    writeReq(root, "REQ-same", "Same.", { required_evidence: "tested" });
+    git("add", ".");
+    git("commit", "-qm", "base");
+    // Moving a document without touching its floor decides nothing, and a
+    // requirement the change adds has no earlier floor.
+    mkdirSync(path.join(root, ".kb/requirements/math"), { recursive: true });
+    git(
+      "mv",
+      ".kb/requirements/REQ-same.md",
+      ".kb/requirements/math/REQ-same.md",
+    );
+    writeReq(root, "REQ-new", "New.", { required_evidence: "unverified" });
+    git("add", ".");
+    expect(collectDecisions(root, "staged")).toStrictEqual([]);
+    // Moving a document and lowering its floor is the same decision as
+    // lowering it in place.
+    git(
+      "mv",
+      ".kb/requirements/REQ-low.md",
+      ".kb/requirements/math/REQ-low.md",
+    );
+    write(
+      root,
+      ".kb/requirements/math/REQ-low.md",
+      requirement("REQ-low", "Low.", { required_evidence: "asserted" }),
+    );
+    git("add", ".");
+    const decisions = collectDecisions(root, "staged");
+    expect(decisions.map((d) => [d.kind, d.from, d.to])).toStrictEqual([
+      ["evidence", "tested", "asserted"],
+    ]);
+    const summary = await collectSignoffSummary(root, "staged", {
+      now,
+      loadAffected: async () => new Map(),
+    });
+    expect(summary.decisions).toStrictEqual(decisions);
+    // A move is a change of the requirement, not a retirement.
+    const changes = Object.fromEntries(
+      summary.requirements.map((r) => [r.id, r.change]),
+    );
+    expect(changes["REQ-low"]).toBe("changed");
+    expect(changes["REQ-same"]).toBe("changed");
+    expect(changes["REQ-new"]).toBe("new");
+  });
+
+  test("a requirement retired as it moves is a retirement, not a lowered floor", async () => {
+    const { root, git } = repo();
+    write(root, "package.json", settings());
+    writeReq(root, "REQ-gone", "Gone.", { required_evidence: "tested" });
+    git("add", ".");
+    git("commit", "-qm", "base");
+    mkdirSync(path.join(root, ".kb/requirements/old"), { recursive: true });
+    git(
+      "mv",
+      ".kb/requirements/REQ-gone.md",
+      ".kb/requirements/old/REQ-gone.md",
+    );
+    write(
+      root,
+      ".kb/requirements/old/REQ-gone.md",
+      requirement("REQ-gone", "Gone.", {
+        status: "deprecated",
+        required_evidence: "asserted",
+      }),
+    );
+    git("add", ".");
+    expect(collectDecisions(root, "staged")).toStrictEqual([]);
+    const summary = await collectSignoffSummary(root, "staged", {
+      now,
+      loadAffected: async () => new Map(),
+    });
+    expect(summary.decisions).toStrictEqual([]);
+    expect(
+      summary.requirements.find((r) => r.id === "REQ-gone")?.change,
+    ).toBe("retired");
+  });
+
+  test("the summary names who approved a decision and in what words, and which still wait", async () => {
+    const { root, git } = repo();
+    write(root, "package.json", settings());
+    writeReq(root, "REQ-low", "Low.", { required_evidence: "tested" });
+    git("add", ".");
+    git("commit", "-qm", "base");
+    write(root, "package.json", settings("remember"));
+    writeReq(root, "REQ-low", "Low.", { required_evidence: "asserted" });
+    writeDecisionApprovals(root, [
+      {
+        version: 1,
+        kind: "evidence",
+        requirementId: "REQ-low",
+        from: "tested",
+        to: "asserted",
+        approvedBy: "Ann",
+        ref: "yes,\n drop it",
+        recordedAt: "2026-12-18T10:00:00.000Z",
+      },
+    ]);
+    const working = await collectSignoffSummary(root, "working", {
+      now,
+      loadAffected: async () => new Map(),
+    });
+    expect(working.decisions.map((d) => [d.kind, d.approval])).toStrictEqual([
+      ["level", undefined],
+      [
+        "evidence",
+        {
+          approvedBy: "Ann",
+          ref: "yes, drop it",
+          recordedAt: "2026-12-18T10:00:00.000Z",
+        },
+      ],
+    ]);
+    // The staged view reads the approvals the index holds.
+    git("add", "package.json", ".kb/requirements");
+    const stagedWithout = await collectSignoffSummary(root, "staged", {
+      now,
+      loadAffected: async () => new Map(),
+    });
+    expect(stagedWithout.decisions.map((d) => d.approval)).toStrictEqual([
+      undefined,
+      undefined,
+    ]);
+    git("add", ".kb/decision-approvals");
+    const staged = await collectSignoffSummary(root, "staged", {
+      now,
+      loadAffected: async () => new Map(),
+    });
+    expect(staged.decisions.map((d) => d.approval?.approvedBy)).toStrictEqual([
+      undefined,
+      "Ann",
+    ]);
+  });
+
   test("without a root package.json the level is read from .kb/setup.json", async () => {
     const { root, git } = repo();
     write(root, ".kb/setup.json", JSON.stringify({ level: "remember" }));
@@ -669,8 +903,8 @@ describe("collectSignoffSummary with a scripted git", () => {
       "show HEAD:.kb/setup.json",
       DIFF,
       UNTRACKED,
-      "show HEAD:.kb/requirements/REQ-missing.md",
       "show HEAD:.kb/requirements/REQ-unknown.md",
+      "show HEAD:.kb/requirements/REQ-missing.md",
       REVIEWS,
       REVIEWS_UNTRACKED,
       BRANCH,
@@ -714,6 +948,7 @@ describe("collectSignoffSummary with a scripted git", () => {
       "show :.kb/requirements/REQ-s.md",
       `diff --cached ${REVIEWS.slice("diff ".length)}`,
       BRANCH,
+      "ls-files -- .kb/decision-approvals",
     ]);
   });
 

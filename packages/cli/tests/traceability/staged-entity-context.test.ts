@@ -215,6 +215,41 @@ describe("collectStagedSupersedesReasonViolations", () => {
     ).toStrictEqual(["supersedes-reason-missing:REQ-new"]);
   });
 
+  test("judges from schema 9 on, and never adds the note for older stores", () => {
+    const head = {
+      [NEW]: req("REQ-new", "## Why\n\nShort."),
+      ".kb/manifest.json": at(9),
+    };
+    expect(found(head)).toStrictEqual(["supersedes-reason-missing:REQ-new"]);
+    const [finding] = collectStagedSupersedesReasonViolations(
+      reader({}, head).snapshot,
+      [NEW],
+      supersedes(),
+    );
+    expect(finding?.suggestion).not.toContain("kibi migrate --yes");
+  });
+
+  test("only a supersedes relationship asks for the reason", () => {
+    const related = [
+      {
+        entity: { id: "REQ-new" },
+        relationships: [
+          { type: "relates_to", from: "REQ-new", to: "REQ-old" },
+          { type: "supersedes", from: "REQ-other", to: "REQ-gone" },
+        ],
+      },
+    ] as unknown as ExtractionResult[];
+    expect(
+      found(
+        {
+          [NEW]: req("REQ-new", "## Why\n\nShort."),
+          ".kb/manifest.json": at(21),
+        },
+        related,
+      ),
+    ).toStrictEqual([]);
+  });
+
   test("passes one that explains itself, or that supersedes nothing", () => {
     const head = {
       [NEW]: req("REQ-new", WHY),

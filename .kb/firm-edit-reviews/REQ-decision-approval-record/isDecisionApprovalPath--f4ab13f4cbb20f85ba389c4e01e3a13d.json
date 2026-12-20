@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "requirementId": "REQ-decision-approval-record",
+  "sourceFile": "packages/cli/src/utils/kb-paths.ts",
+  "symbol": "isDecisionApprovalPath",
+  "verdict": "keeps",
+  "note": "It only recognises a file under .kb/decision-approvals as Kibi metadata; the approval route that records the person and their words is untouched.",
+  "statementHash": "sha256:5411933477b35ea1df29a8c5faacd37932d727ffd530d6967f7735fa05d1304b",
+  "codeHash": "sha256:7a2ab343e3c9bf5d8566f65411e9170d8b1f84dbe4b39fe637b2e0d9080109b1",
+  "startLine": 163,
+  "endLine": 173,
+  "recordedAt": "2026-12-20T06:16:55.381Z"
+}

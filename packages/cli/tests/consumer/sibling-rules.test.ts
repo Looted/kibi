@@ -1196,6 +1196,39 @@ describe("sibling rules of new code through the real CLI", () => {
     expect(asked).toEqual(["bulkWrite:moved", "bulkWrite:moved"]);
   }, 300_000);
 
+  test("a merge brings in a side's new link without judging it again, and still judges a link its resolution adds", () => {
+    const workspace = baseWorkspace();
+    const main = workspace.git("branch", "--show-current").trim();
+    workspace.git("checkout", "-q", "-b", "feature");
+    addBulkRoute(workspace);
+    workspace.git("commit", "-q", "-m", "link the bulk route");
+    workspace.git("checkout", "-q", main);
+    workspace.write("src/notes.ts", "export const notes = 1;\n");
+    workspace.git("add", "-A");
+    workspace.git("commit", "-q", "-m", "unrelated work");
+
+    // The feature's link is the feature's to answer for, not the merge's.
+    workspace.git("merge", "-q", "--no-commit", "--no-ff", "feature");
+    expect(siblingFindings(workspace)).toEqual([]);
+
+    // Code the merge itself links is new, whatever the sides hold.
+    workspace.write(
+      "src/extra.ts",
+      "export function extra(): number {\n  return 3;\n}\n",
+    );
+    workspace.write(
+      ".kb/symbols.yaml",
+      `${workspace.read(".kb/symbols.yaml")}  - id: SYM-extra\n    title: extra\n    sourceFile: src/extra.ts\n    relationships:\n      - type: implements\n        target: REQ-bulk-write\n`,
+    );
+    workspace.git("add", "-A");
+    const [finding, ...more] = siblingFindings(workspace);
+    expect(more).toEqual([]);
+    expect(finding).toMatchObject({
+      id: "sibling_rule_unreviewed",
+      entityId: "SYM-extra",
+    });
+  }, 300_000);
+
   test("a merge that combines a restated sibling with a verdict recorded for the old statement asks again", () => {
     const workspace = baseWorkspace();
     const main = workspace.git("branch", "--show-current").trim();

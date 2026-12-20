@@ -163,6 +163,51 @@ describe("sibling rules of a range of commits", () => {
     );
   });
 
+  test("a merge in the range does not judge a link its merged side already added, but judges one the merge itself adds", async () => {
+    const repo = repository();
+    // The repository's head commit links SYM-bulk; branch the sides from base.
+    const linked = repo.head();
+    repo.git("checkout", "-q", "-b", "feature", repo.base);
+    repo.write("src/other.ts", "export const other = 1;\n");
+    repo.git("add", ".");
+    repo.git("commit", "-qm", "unrelated");
+    repo.git("merge", "--no-edit", "-q", linked);
+    const merged = captureDiffSnapshot(repo.root, repo.base, repo.head());
+    expect(merged.mergeParentTrees).toHaveLength(1);
+    // The side's own commit is still judged when the range holds it directly.
+    expect(
+      (await rangeSiblingRuleDiagnostics(merged)).map(
+        (finding) => finding.entityId,
+      ),
+    ).toEqual([]);
+    expect(
+      await rangeSiblingRuleDiagnostics(
+        captureDiffSnapshot(repo.root, repo.base, linked),
+      ),
+    ).toHaveLength(1);
+
+    // A link the resolution itself adds is new in the merge.
+    repo.git("checkout", "-q", "-b", "resolved", repo.base);
+    repo.write(
+      "src/more.ts",
+      "export function more(): number {\n  return 3;\n}\n",
+    );
+    repo.git("add", ".");
+    repo.git("commit", "-qm", "more code");
+    repo.git("merge", "--no-commit", "--no-ff", "-q", linked);
+    const symbols = repo.git("show", `${linked}:.kb/symbols.yaml`);
+    repo.write(
+      ".kb/symbols.yaml",
+      `${symbols}\n  - id: SYM-more\n    title: more\n    sourceFile: src/more.ts\n    relationships:\n      - type: implements\n        target: REQ-new\n`,
+    );
+    repo.git("add", ".");
+    repo.git("commit", "-qm", "merge with a new link");
+    const findings = await rangeSiblingRuleDiagnostics(
+      captureDiffSnapshot(repo.root, repo.base, repo.head()),
+    );
+    expect(findings.map((finding) => finding.entityId)).toEqual(["SYM-more"]);
+  });
+
   test("a range that adds no link has nothing to judge", async () => {
     const repo = repository();
     expect(
@@ -253,6 +298,24 @@ describe("listSnapshotReviews", () => {
       expect(await names(readGit)).toEqual(
         expect.arrayContaining(["Store", "Store.write"]),
       );
+  });
+
+  test("the gate option reads the knowledge of each merged side, and skips a side it cannot read", () => {
+    const none = siblingReviewListing({
+      headTree: "tree",
+      baseTree: "base",
+      readGit: () => Buffer.from(""),
+    });
+    expect(none.readMergedKnowledge()).toEqual([]);
+    const unreadable = siblingReviewListing({
+      headTree: "tree",
+      baseTree: "base",
+      mergeParentTrees: ["side"],
+      readGit: () => {
+        throw new Error("unreadable");
+      },
+    });
+    expect(unreadable.readMergedKnowledge()).toEqual([]);
   });
 
   test("only knowledge files taken from a merged parent count", () => {

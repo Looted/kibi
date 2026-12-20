@@ -1,5 +1,7 @@
 import type { Command } from "commander";
 import { withExitCode } from "./cli-command.js";
+import { codedErrorOf } from "./cli-errors.js";
+import { noteCliErrorCategory } from "./usage-telemetry.js";
 
 export function registerProofCommand(program: Command): void {
   program
@@ -75,30 +77,40 @@ export function registerProofCommand(program: Command): void {
             options.expiringWithin === undefined
               ? undefined
               : parseProveExpiringWithin(options.expiringWithin);
-          return await proveCommand({
-            ...(options.test === undefined ? {} : { testId: options.test }),
-            ...(options.requirement === undefined
-              ? {}
-              : { requirement: options.requirement }),
-            ...(options.integration === undefined
-              ? {}
-              : { integration: options.integration }),
-            ...(options.integrationExcept === undefined
-              ? {}
-              : { integrationExcept: options.integrationExcept }),
-            all: mode === 0,
-            ...(options.stale ? { stale: true } : {}),
-            ...(expiringWithinHours === undefined
-              ? {}
-              : { expiringWithinHours }),
-            ...(options.resume ? { resume: true } : {}),
-            ...(options.shard === undefined
-              ? {}
-              : {
-                  shard: parseProveShard(options.shard),
-                }),
-            ...(options.list ? { list: true } : {}),
-          });
+          try {
+            return await proveCommand({
+              ...(options.test === undefined ? {} : { testId: options.test }),
+              ...(options.requirement === undefined
+                ? {}
+                : { requirement: options.requirement }),
+              ...(options.integration === undefined
+                ? {}
+                : { integration: options.integration }),
+              ...(options.integrationExcept === undefined
+                ? {}
+                : { integrationExcept: options.integrationExcept }),
+              all: mode === 0,
+              ...(options.stale ? { stale: true } : {}),
+              ...(expiringWithinHours === undefined
+                ? {}
+                : { expiringWithinHours }),
+              ...(options.resume ? { resume: true } : {}),
+              ...(options.shard === undefined
+                ? {}
+                : {
+                    shard: parseProveShard(options.shard),
+                  }),
+              ...(options.list ? { list: true } : {}),
+            });
+          } catch (error) {
+            // A refused selector is named by its code, like every other coded
+            // refusal on the CLI, so a caller can tell it from a crash.
+            const refusal = codedErrorOf(error);
+            if (refusal === null) throw error;
+            noteCliErrorCategory(refusal.code);
+            console.error(`Error [${refusal.code}]: ${refusal.message}`);
+            return { exitCode: 1 };
+          }
         },
       ),
     );

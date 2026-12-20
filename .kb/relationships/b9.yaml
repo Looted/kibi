@@ -286,27 +286,6 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-48878b2d91aa
-  - type: implements
-    from: SYM-level-guard-proposed-content
-    to: REQ-agent-hosts-guarded-change-prompt
-    created_at: 2026-11-25T14:06:49.951Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-fa8198b77e39
-  - type: covered_by
-    from: SYM-level-guard-proposed-content
-    to: TEST-agent-hosts-guarded-change-ask
-    created_at: 2026-11-25T14:06:49.957Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-acd0eb2aaebb
-  - type: implements
-    from: SYM-level-guard-proposed-content
-    to: REQ-vibe-guarded-change-after-notice
-    created_at: 2026-11-25T14:07:29.571Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-406b6ad8603a
   - type: executable_for
     from: SYM-test-firm-requirement-contradicted
     to: TEST-firm-requirement-contradicted
@@ -398,3 +377,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-e4a363536d52
+  - type: implements
+    from: SYM-level-guard-proposed-content
+    to: REQ-vibe-guarded-change-warns-agent
+    created_at: 2026-12-18T21:01:42.688Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-3cebfe59a5b7
+  - type: covered_by
+    from: SYM-level-guard-proposed-content
+    to: TEST-vibe-guarded-change-warns
+    created_at: 2026-12-18T21:01:42.702Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-a71364cd23f6

@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-engine-durable-transactions",
+  "sourceFile": "packages/core/src/kb.pl",
+  "symbol": "kb_commit_upsert",
+  "verdict": "keeps",
+  "note": "Not edited; the change is confined to the read path kb_query_entities, which writes nothing.",
+  "statementHash": "sha256:3abf43ef211d26db65f5890f30418e3bc6de674d9fd89f0c902a9d821b4200e1",
+  "codeHash": "sha256:333a9a803c7d0e9386bbb2f268ce5bc36ae9473e0f73941ad079ee427cee8975",
+  "startLine": 1,
+  "endLine": 4133,
+  "stripFrom": 4133,
+  "recordedAt": "2026-12-19T16:24:48.091Z"
+}

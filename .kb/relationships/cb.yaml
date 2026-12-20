@@ -468,3 +468,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-226281dd071b
+  - type: assumes
+    from: SCEN-NEG-shell-undone-edit-counted
+    to: FACT-NEG-shell-undone-edit-counted
+    created_at: 2026-12-18T17:01:12.215Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-82e5a015db02
+  - type: verified_by
+    from: SCEN-NEG-shell-undone-edit-counted
+    to: TEST-agent-hosts-shell-edits-count
+    created_at: 2026-12-18T17:01:12.244Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-1d37b484f275

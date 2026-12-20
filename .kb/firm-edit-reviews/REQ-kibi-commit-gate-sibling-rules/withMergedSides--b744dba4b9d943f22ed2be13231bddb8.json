@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-commit-gate-sibling-rules",
+  "sourceFile": "packages/cli/src/public/impact/sibling-rules.ts",
+  "symbol": "withMergedSides",
+  "verdict": "keeps",
+  "note": "It only adds what each merged side holds to the base, so a link that no side holds stays new and is listed and refused.",
+  "statementHash": "sha256:51fb5a8df8280c6423bbf6a1978a2e300ac7913446f50e5198c62226df8f3c0b",
+  "codeHash": "sha256:7fd93548cb4f26ffca81cbcbea7b6c74101ad3251385945c833d1525623c3bce",
+  "startLine": 609,
+  "endLine": 641,
+  "recordedAt": "2026-12-20T06:19:59.849Z"
+}

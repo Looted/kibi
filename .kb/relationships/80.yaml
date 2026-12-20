@@ -162,13 +162,6 @@ relationships:
     id: rel-583b2c132b09
   - type: implements
     from: SYM-claude-applyEvent
-    to: REQ-claude-firm-edit-confirmation
-    created_at: 2026-10-14T17:00:03.359Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-864725c45e00
-  - type: implements
-    from: SYM-claude-applyEvent
     to: REQ-claude-decision-capture-nudges
     created_at: 2026-10-14T17:00:03.375Z
     created_by: kibi/upsert
@@ -384,3 +377,24 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-902d67bb5a22
+  - type: implements
+    from: SYM-claude-applyEvent
+    to: REQ-firm-edit-warns-agent-commit-gate-blocks
+    created_at: 2026-12-18T16:31:54.713Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-33f97689590c
+  - type: implements
+    from: SYM-decision-approvals-approval-for
+    to: REQ-decision-approval-commit-gate
+    created_at: 2026-12-18T18:34:06.005Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-f6e5570e75d3
+  - type: covered_by
+    from: SYM-decision-approvals-approval-for
+    to: TEST-decision-approval-commit-gate
+    created_at: 2026-12-18T18:34:06.013Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-1d2b7d3fa910

@@ -1,4 +1,5 @@
 import type { ProjectKibiConfig } from "@getkibi/plugin-sdk";
+import type { ExtractionResult } from "../../extractors/markdown.js";
 import {
   createMaintenanceSourceAnalysisService,
   readSnapshotSourceConfig,
@@ -94,13 +95,17 @@ export function rangeSiblingRuleDiagnostics(
  */
 export function siblingReviewListing(
   snapshot: Pick<GitChangeSnapshot, "readGit" | "headTree" | "baseTree"> &
-    Pick<Partial<GitChangeSnapshot>, "mergeInherited">,
+    Pick<
+      Partial<GitChangeSnapshot>,
+      "mergeInherited" | "mergeParentTrees" | "readBlobs"
+    >,
   workspaceRoot: string = process.cwd(),
 ): {
   listReviews: () => string[];
   readBaseReview: (file: string) => string | undefined;
   readBaseFile: (file: string) => string | undefined;
   readHeadFile: (file: string) => string | undefined;
+  readMergedKnowledge: () => ExtractionResult[][];
   declarationsOf: (
     file: string,
     content: string,
@@ -132,6 +137,22 @@ export function siblingReviewListing(
     // The files' text, to tell a rename from new code that replaces a symbol.
     readBaseFile: readBase,
     readHeadFile: show(snapshot.headTree),
+    // What each merged side holds is not new in the merge; a side whose
+    // knowledge cannot be read adds nothing, so its links stay judged.
+    readMergedKnowledge: () =>
+      (snapshot.mergeParentTrees ?? []).flatMap((tree) => {
+        try {
+          return [
+            readSnapshotKnowledge(
+              snapshot.readGit,
+              tree,
+              snapshot.readBlobs as GitChangeSnapshot["readBlobs"],
+            ),
+          ];
+        } catch {
+          return [];
+        }
+      }),
     // The declarations the project's source analysis reads (its plugins, from
     // the base tree's configuration), else the built-in analysis: a rename is
     // judged on its own declaration, and a language neither reads on the file.

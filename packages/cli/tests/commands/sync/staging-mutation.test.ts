@@ -359,6 +359,26 @@ describe("prepareStagingEnvironment metadata", () => {
   });
 });
 
+describe("the schema of an installed package", () => {
+  test.each([[["@getkibi", "cli"]], [["kibi-cli"]]])(
+    "is taken from node_modules/%j before any other copy",
+    async (parts) => {
+      const root = createTempDir("kibi-staging-installed-");
+      roots.push(root);
+      const schema = path.join(root, "node_modules", ...parts, "schema");
+      mkdirSync(schema, { recursive: true });
+      writeFileSync(path.join(schema, "installed.pl"), "% installed\n");
+      const cwd = spyOn(process, "cwd").mockReturnValue(root);
+      restores.push(() => cwd.mockRestore());
+      const staging = path.join(root, "main.staging.1.2");
+      await prepareStagingEnvironment(staging, path.join(root, "live"), false);
+      expect(readdirSync(path.join(staging, "schema"))).toStrictEqual([
+        "installed.pl",
+      ]);
+    },
+  );
+});
+
 describe("cleanupAbandonedStagingDirectories", () => {
   function cleanup(
     current: string,

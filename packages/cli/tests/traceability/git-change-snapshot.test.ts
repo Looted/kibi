@@ -303,6 +303,9 @@ describe("git change snapshots", () => {
         "removed.txt",
         "theirs.ts",
       ]);
+      expect(snapshot.mergeParentTrees).toEqual([
+        gitText(root, ["rev-parse", "develop^{tree}"]),
+      ]);
       expect(snapshot.headCommit).toBe(gitText(root, ["rev-parse", "HEAD"]));
       expect(snapshot.baseTree).not.toBe(
         gitText(root, ["rev-parse", "HEAD^{tree}"]),
@@ -314,8 +317,36 @@ describe("git change snapshots", () => {
       git(root, ["add", "after.ts"]);
       const plain = captureStagedSnapshot(root);
       expect(plain.mergeInherited).toBeUndefined();
+      expect(plain.mergeParentTrees).toBeUndefined();
       expect(plain.baseTree).toBe(gitText(root, ["rev-parse", "HEAD^{tree}"]));
       expect(plain.inventory.map((file) => file.path)).toEqual(["after.ts"]);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  it("names the merged sides of the merges on the first-parent line of a range", () => {
+    const root = createRepo();
+    try {
+      writeFileSync(join(root, "a.txt"), "base\n");
+      const base = commitAll(root, "baseline");
+      git(root, ["checkout", "-b", "side"]);
+      writeFileSync(join(root, "side.txt"), "side\n");
+      commitAll(root, "side work");
+      git(root, ["checkout", "main"]);
+      writeFileSync(join(root, "a.txt"), "main\n");
+      commitAll(root, "main work");
+      git(root, ["merge", "--no-edit", "side"]);
+      const merged = captureDiffSnapshot(root, base, "HEAD");
+      expect(merged.mergeParentTrees).toEqual([
+        gitText(root, ["rev-parse", "side^{tree}"]),
+      ]);
+      // A range with no merge on its first-parent line names no side.
+      writeFileSync(join(root, "after.txt"), "after\n");
+      commitAll(root, "after the merge");
+      expect(
+        captureDiffSnapshot(root, "HEAD~1", "HEAD").mergeParentTrees,
+      ).toBeUndefined();
     } finally {
       rmSync(root, { recursive: true, force: true });
     }

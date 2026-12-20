@@ -1,3 +1,4 @@
+import { OperationError } from "../../cli-errors.js";
 import {
   escapeAtomContent,
   normalizeEntityId,
@@ -42,8 +43,10 @@ export const VALID_ENTITY_TYPES = [
 
 export function validateEntityType(type?: string): void {
   if (type && !VALID_ENTITY_TYPES.some((candidate) => candidate === type)) {
-    throw new Error(
+    throw new OperationError(
+      "VALIDATION_FAILED",
       `Invalid type '${type}'. Valid types: ${VALID_ENTITY_TYPES.join(", ")}. Use a single type value, or omit this parameter to query all entities.`,
+      false,
     );
   }
 }
@@ -92,7 +95,7 @@ export function buildEntityGoal(input: EntityQueryInput): string {
     const safeType = escapeAtomContent(type);
     if (input.limit !== undefined) {
       const offset = input.offset ?? 0;
-      return `kb_query_entities('${safeType}', none, [], none, ${input.limit}, ${offset}, Results, Count)`;
+      return `kb_query_entities('${safeType}', none, [], none, ${input.limit}, ${offset}, Results, Count, Consumed)`;
     }
     return `findall([Id,'${safeType}',Props], kb_entity(Id, '${safeType}', Props), Results)`;
   }
@@ -100,11 +103,21 @@ export function buildEntityGoal(input: EntityQueryInput): string {
 }
 
 /**
+ * Rows per `kb_query_entities` request. Full entities carry receipt
+ * histories, so a caller-sized page (up to 100k rows) is split into bounded
+ * requests and concatenated; the reported count is the total match count.
+ * `kb_query_entities` also stops a page at a byte budget below the bounded
+ * Prolog output, so a chunk may hold fewer rows than asked; the next chunk
+ * continues after the rows received.
+ */
+export const ENTITY_QUERY_CHUNK_SIZE = 200;
+
+/**
  * Full test entities carry their receipt histories, which only grow. Callers
  * that must see every full entity of a type page through the indexed query so
  * no single Prolog answer can approach the bounded output capacity.
  */
-const FULL_ENTITY_PAGE_SIZE = 25;
+const FULL_ENTITY_PAGE_SIZE = ENTITY_QUERY_CHUNK_SIZE;
 
 export async function loadEntitiesPaged(
   prolog: Pick<PrologPort, "query">,
@@ -115,12 +128,57 @@ export async function loadEntitiesPaged(
     throw new Error("loadEntitiesPaged pageSize must be a positive integer");
   }
   const entities: Record<string, unknown>[] = [];
-  for (let offset = 0; ; offset += pageSize) {
-    const page = await loadEntities(prolog, { type, limit: pageSize, offset });
-    entities.push(...page);
-    if (page.length < pageSize) break;
+  for (let offset = 0; ; ) {
+    const page = await readEntityPage(prolog, {
+      type,
+      limit: pageSize,
+      offset,
+    });
+    entities.push(...page.entities);
+    // A page is short at the end of the matches, at the page byte budget or
+    // over an id without an entity; the ids it consumed and the match count
+    // tell which.
+    const consumed = page.consumed ?? page.entities.length;
+    offset += consumed;
+    if (
+      consumed === 0 ||
+      (page.count === undefined
+        ? page.entities.length < pageSize
+        : offset >= page.count)
+    ) {
+      break;
+    }
   }
   return dedupeEntities(entities);
+}
+
+/** One entity goal's rows and, when the goal reports one, the match count. */
+async function readEntityPage(
+  prolog: Pick<PrologPort, "query">,
+  input: EntityQueryInput,
+): Promise<{
+  entities: Record<string, unknown>[];
+  count?: number;
+  consumed?: number;
+}> {
+  const queryResult = await prolog.query(buildEntityGoal(input));
+  if (!queryResult.success) {
+    throw new Error(queryResult.error || "Query failed with unknown error");
+  }
+  const resultsBinding = queryResult.bindings.Results;
+  const resultBinding = queryResult.bindings.Result;
+  if (resultsBinding) {
+    const count = Number.parseInt(queryResult.bindings.Count ?? "", 10);
+    const consumed = Number.parseInt(queryResult.bindings.Consumed ?? "", 10);
+    return {
+      entities: parseListOfLists(resultsBinding).map(parseEntityFromList),
+      ...(Number.isFinite(count) ? { count } : {}),
+      ...(Number.isFinite(consumed) ? { consumed } : {}),
+    };
+  }
+  return {
+    entities: resultBinding ? [parseEntityFromBinding(resultBinding)] : [],
+  };
 }
 
 export async function loadEntities(
@@ -130,18 +188,8 @@ export async function loadEntities(
   validateEntityType(input.type);
   const readPage = async (
     pageInput: EntityQueryInput,
-  ): Promise<Record<string, unknown>[]> => {
-    const queryResult = await prolog.query(buildEntityGoal(pageInput));
-    if (!queryResult.success) {
-      throw new Error(queryResult.error || "Query failed with unknown error");
-    }
-    const resultsBinding = queryResult.bindings.Results;
-    const resultBinding = queryResult.bindings.Result;
-    if (resultsBinding) {
-      return parseListOfLists(resultsBinding).map(parseEntityFromList);
-    }
-    return resultBinding ? [parseEntityFromBinding(resultBinding)] : [];
-  };
+  ): Promise<Record<string, unknown>[]> =>
+    (await readEntityPage(prolog, pageInput)).entities;
 
   let entities: Record<string, unknown>[];
   if (
@@ -334,15 +382,13 @@ async function readRowsAndCount(
     ? parseListOfLists(result.bindings.Rows).map(parseEntityFromList)
     : [];
   const count = Number.parseInt(result.bindings.Count ?? "0", 10);
-  return { entities, count: Number.isFinite(count) ? count : entities.length };
+  const consumed = Number.parseInt(result.bindings.Consumed ?? "", 10);
+  return {
+    entities,
+    count: Number.isFinite(count) ? count : entities.length,
+    ...(Number.isFinite(consumed) ? { consumed } : {}),
+  };
 }
-
-/**
- * Rows per `kb_query_entities` request. Full entities carry receipt
- * histories, so a caller-sized page (up to 100k rows) is split into bounded
- * requests and concatenated; the reported count is the total match count.
- */
-export const ENTITY_QUERY_CHUNK_SIZE = 25;
 
 export async function queryEntityChunks(
   readChunk: (
@@ -353,20 +399,21 @@ export async function queryEntityChunks(
   const entities: Record<string, unknown>[] = [];
   let count = 0;
   let first = true;
+  // Matched ids passed so far: an id without an entity is passed, not
+  // returned, and a page ends early at its byte budget.
+  let passed = 0;
   while (first || entities.length < input.limit) {
-    const chunkLimit = Math.min(
-      ENTITY_QUERY_CHUNK_SIZE,
-      input.limit - entities.length,
-    );
     const chunk = await readChunk({
       ...input,
-      limit: chunkLimit,
-      offset: input.offset + entities.length,
+      limit: Math.min(ENTITY_QUERY_CHUNK_SIZE, input.limit - entities.length),
+      offset: input.offset + passed,
     });
     if (first) count = chunk.count;
     first = false;
     entities.push(...chunk.entities);
-    if (chunk.entities.length < chunkLimit) break;
+    const consumed = chunk.consumed ?? chunk.entities.length;
+    passed += consumed;
+    if (consumed === 0 || input.offset + passed >= chunk.count) break;
   }
   return { entities, count };
 }
@@ -384,7 +431,7 @@ export function queryEntitiesViaQuery(
     (chunk) =>
       readRowsAndCount(
         prolog,
-        `kb_query_entities(${atom(chunk.type)}, ${atom(chunk.id)}, ${tags}, ${atom(chunk.sourceFile)}, ${chunk.limit}, ${chunk.offset}, Rows, Count)`,
+        `kb_query_entities(${atom(chunk.type)}, ${atom(chunk.id)}, ${tags}, ${atom(chunk.sourceFile)}, ${chunk.limit}, ${chunk.offset}, Rows, Count, Consumed)`,
         "Indexed entity query failed",
         signal,
       ),

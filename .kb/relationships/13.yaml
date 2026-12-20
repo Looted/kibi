@@ -629,3 +629,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-ca2bc31ac067
+  - type: covered_by
+    from: SYM-signoff-approve-decisions-command
+    to: TEST-decision-approval-commit-gate
+    created_at: 2026-12-18T18:34:21.714Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-040bbeb587e5
+  - type: implements
+    from: SYM-signoff-approve-decisions-command
+    to: REQ-decision-approval-record
+    created_at: 2026-12-18T20:42:27.001Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-27d952c90a4b

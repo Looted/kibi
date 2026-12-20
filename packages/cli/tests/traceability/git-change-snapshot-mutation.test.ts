@@ -153,6 +153,35 @@ function withoutDiff(inventory: Inventory) {
 }
 
 describe("captureDiffSnapshot", () => {
+  test("names the sides of the merges on the first-parent line, and only those", () => {
+    const root = repo();
+    const base = commit(root, { "a.txt": "1\n" });
+    git(root, "checkout", "-q", "-b", "one");
+    commit(root, { "one.txt": "1\n" });
+    git(root, "checkout", "-q", "-b", "two", base);
+    commit(root, { "two.txt": "2\n" });
+    git(root, "checkout", "-q", "main");
+    commit(root, { "main.txt": "m\n" });
+    git(root, "merge", "-q", "--no-ff", "-m", "merge one", "one");
+    const afterOne = git(root, "rev-parse", "HEAD");
+    git(root, "merge", "-q", "--no-ff", "-m", "merge two", "two");
+    const head = git(root, "rev-parse", "HEAD");
+    const tree = (rev: string) => git(root, "rev-parse", `${rev}^{tree}`);
+
+    expect(
+      captureDiffSnapshot(root, base, head).mergeParentTrees,
+    ).toStrictEqual([tree("two"), tree("one")]);
+    expect(
+      captureDiffSnapshot(root, base, afterOne).mergeParentTrees,
+    ).toStrictEqual([tree("one")]);
+    expect("mergeParentTrees" in captureDiffSnapshot(root, base, "one")).toBe(
+      false,
+    );
+    expect("mergeParentTrees" in captureDiffSnapshot(root, head, head)).toBe(
+      false,
+    );
+  });
+
   test("inventories every kind of change between two commits", () => {
     const root = repo();
     const lib = Array.from({ length: 12 }, (_, i) => `line ${i}`).join("\n");
@@ -835,6 +864,9 @@ describe("staged merge commits", () => {
       "theirs.txt",
       "z-new.txt",
     ]);
+    expect(snapshot.mergeParentTrees).toStrictEqual([
+      git(root, "rev-parse", "side^{tree}"),
+    ]);
     expect(withoutDiff(snapshot.inventory)).toStrictEqual([
       {
         path: "both.txt",
@@ -873,6 +905,18 @@ describe("staged merge commits", () => {
       "a-third.txt",
       "theirs.txt",
     ]);
+  });
+
+  test("a commit that is not a merge has no merged sides", () => {
+    const { root } = setup();
+    write(root, { "keep.txt": "own\n" });
+    git(root, "add", "-A");
+    const snapshot = captureStagedSnapshot(root);
+    expect("mergeParentTrees" in snapshot).toBe(false);
+    const unborn = repo();
+    write(unborn, { "a.txt": "a\n" });
+    git(unborn, "add", "-A");
+    expect("mergeParentTrees" in captureStagedSnapshot(unborn)).toBe(false);
   });
 
   test("keeps the commit base when a merge inherits nothing", () => {

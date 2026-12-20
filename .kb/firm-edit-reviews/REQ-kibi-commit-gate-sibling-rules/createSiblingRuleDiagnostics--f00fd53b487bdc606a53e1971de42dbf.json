@@ -4,11 +4,11 @@
   "sourceFile": "packages/cli/src/public/impact/sibling-rules.ts",
   "symbol": "createSiblingRuleDiagnostics",
   "verdict": "keeps",
-  "note": "It now waits for the confirmed renames and passes the declaration reader; every link that is not a confirmed rename still lists its siblings and blocks until each has a verdict.",
+  "note": "A merge's own links are still new and judged; only what a merged side already holds is not new in the merge, and non-merge commits are judged as before.",
   "statementHash": "sha256:51fb5a8df8280c6423bbf6a1978a2e300ac7913446f50e5198c62226df8f3c0b",
-  "codeHash": "sha256:610d36e3ec27b36187a79782509cd4084d06aa337fddda969833328e258f115c",
-  "startLine": 792,
-  "endLine": 1050,
-  "codeLines": 248,
-  "recordedAt": "2026-12-19T23:15:35.829Z"
+  "codeHash": "sha256:70c85de435dae27bc32a0946e2bbea0513af37d8d4062bf8bcad88eb3fb01724",
+  "startLine": 920,
+  "endLine": 1181,
+  "codeLines": 251,
+  "recordedAt": "2026-12-20T06:19:59.849Z"
 }

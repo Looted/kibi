@@ -10,6 +10,7 @@ import {
   entityLaneForPath,
   isDerivedKbPath,
   isEntityLanePath,
+  isDecisionApprovalPath,
   isFirmEditReceiptPath,
   isKbKnowledgePath,
   isSymbolsManifestPath,
@@ -53,6 +54,7 @@ describe("kb-paths constants", () => {
       relationships: ".kb/relationships",
       firmEditReviews: ".kb/firm-edit-reviews",
       siblingReviews: ".kb/sibling-reviews",
+      decisionApprovals: ".kb/decision-approvals",
     });
     expect([...DERIVED_KB_PREFIXES]).toStrictEqual([
       ".kb/branches",
@@ -170,6 +172,34 @@ describe("isFirmEditReceiptPath", () => {
       false,
     );
     expect(isFirmEditReceiptPath("src/.kb/firm-edit-reviews/a.json")).toBe(
+      false,
+    );
+  });
+});
+
+describe("isDecisionApprovalPath", () => {
+  test("accepts a JSON approval under .kb/decision-approvals in either separator", () => {
+    expect(
+      isDecisionApprovalPath(
+        ".kb/decision-approvals/level--0123456789abcdef.json",
+      ),
+    ).toBe(true);
+    expect(
+      isDecisionApprovalPath(
+        ".kb\\decision-approvals\\evidence-REQ-a--0123456789abcdef.json",
+      ),
+    ).toBe(true);
+  });
+
+  test("rejects other files, other folders and a lookalike prefix", () => {
+    expect(isDecisionApprovalPath(".kb/decision-approvals/notes.md")).toBe(
+      false,
+    );
+    expect(isDecisionApprovalPath(".kb/decision-approvals")).toBe(false);
+    expect(isDecisionApprovalPath(".kb/decision-approvals-old/a.json")).toBe(
+      false,
+    );
+    expect(isDecisionApprovalPath("src/.kb/decision-approvals/a.json")).toBe(
       false,
     );
   });

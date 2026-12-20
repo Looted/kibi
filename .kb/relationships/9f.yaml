@@ -374,13 +374,6 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-378e207ec593
-  - type: implements
-    from: SYM-snippets-stop-reminder
-    to: REQ-antigravity-hook-lifecycle-and-scoping
-    created_at: 2026-11-22T05:06:55.553Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-ca84ce75fc81
   - type: covered_by
     from: SYM-snippets-stop-reminder
     to: TEST-antigravity-plugin
@@ -395,20 +388,6 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-f0c204c31f8b
-  - type: implements
-    from: SYM-decision-guard-claim-guarded-change-notice
-    to: REQ-vibe-guarded-change-after-notice
-    created_at: 2026-11-25T14:07:28.461Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-9e6033f83d81
-  - type: covered_by
-    from: SYM-decision-guard-claim-guarded-change-notice
-    to: TEST-agent-hosts-guarded-change-ask
-    created_at: 2026-11-25T14:07:28.469Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-5c44eae06d13
   - type: assumes
     from: SCEN-NEG-search-decisions-are-the-unit-UNCREDITED
     to: FACT-NEG-search-decisions-are-the-unit-UNCREDITED
@@ -437,3 +416,24 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-a3d6196a833f
+  - type: implements
+    from: SYM-snippets-stop-reminder
+    to: REQ-antigravity-hook-lifecycle-warns-firm-edits
+    created_at: 2026-12-18T16:33:21.907Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-1fe0b43ad8d9
+  - type: implements
+    from: SYM-decision-guard-claim-guarded-change-notice
+    to: REQ-vibe-guarded-change-warns-agent
+    created_at: 2026-12-18T21:01:53.005Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-93418442a805
+  - type: covered_by
+    from: SYM-decision-guard-claim-guarded-change-notice
+    to: TEST-vibe-guarded-change-warns
+    created_at: 2026-12-18T21:01:53.024Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-2cc08bb9b40a

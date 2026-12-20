@@ -26,7 +26,7 @@ jobs:
     # A few mapped tests run real SWI-Prolog, built by swipl-bundle.
     needs: [swipl-bundle]
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: 240
     # One job per MUTATION_SHARDS group in stryker.conf.mjs, plus one for the
     # remaining units: a single job would take many hours.
     strategy:
