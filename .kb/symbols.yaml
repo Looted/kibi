@@ -10703,7 +10703,7 @@ symbols:
     text_ref: packages/cli/src/operations/mutation/validation.ts#validateUpsertInput
     sourceFile: packages/cli/src/operations/mutation/validation.ts
     symbol_role: behavioral
-    granularity_reason: legacy-link
+    granularity_reason: module-level-behavior
     relationships:
       - type: covered_by
         target: TEST-cli-symbol-link-guidance
@@ -45946,6 +45946,7 @@ symbols:
     origin:
       kind: agent
       recorded_at: 2026-11-17T06:44:42.397Z
+    granularity_reason: module-level-behavior
     relationships:
       - type: covered_by
         target: TEST-kb-record
@@ -47346,6 +47347,7 @@ symbols:
     origin:
       kind: agent
       recorded_at: 2026-11-19T19:11:44.721Z
+    granularity_reason: module-level-behavior
     relationships:
       - type: covered_by
         target: TEST-impact-review-authoring
