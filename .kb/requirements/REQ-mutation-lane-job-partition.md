@@ -24,12 +24,16 @@ semantic_inventory:
 logic_claims:
   - CLAIM-C32E14C05BE890EB
 origin:
-  kind: agent
+  kind: human
+  ref: 'Maintainer decision, 2026-12-20: Approve as worded (requirement for the main mutation lane job split).'
+  approved_by: maintainer
   recorded_at: '2026-12-20T06:30:19.194Z'
 id: REQ-mutation-lane-job-partition
 type: req
 semantic_clauses:
   - The main mutation lane must mutate each unit of its gate in exactly one CI job.
+approval_ref: 'Dec 20 2026 decision: Approve as worded'
+firmness: default
 ---
 The main mutation lane must mutate each unit of its gate in exactly one CI job.
 
