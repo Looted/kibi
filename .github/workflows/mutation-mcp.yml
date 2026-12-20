@@ -26,7 +26,7 @@ jobs:
     # The mcp tests start Kibi engines, which need SWI-Prolog.
     needs: [swipl-bundle]
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: 240
     # One job per MCP_MUTATION_SHARDS group in stryker.mcp.conf.mjs, plus one
     # for the remaining files: a single job takes about two and a half hours.
     strategy:
