@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, test } from "bun:test";
+import { afterEach, describe, expect, spyOn, test } from "bun:test";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -78,7 +78,32 @@ describe("opencode hooks on a knowledge base written by a newer Kibi", () => {
     expect(output.system).toEqual(["base prompt", MESSAGE]);
     expect(guarded.notAHook).toBe("kept as is");
     expect(toasts).toHaveLength(1);
-    expect(toasts[0]).toMatchObject({ variant: "error", message: MESSAGE });
+    expect(toasts[0]).toMatchObject({
+      variant: "error",
+      title: "Kibi OpenCode",
+      message: MESSAGE,
+    });
+  });
+
+  test("log the refusal once per refusal, and again after the KB was current in between", async () => {
+    const logged = spyOn(logger, "error").mockImplementation(() => undefined);
+    try {
+      const root = worktree(24);
+      const guarded = guardHooksForNewerKbSchema(hooks([]), root);
+      await guarded.event();
+      await guarded.event();
+      expect(logged.mock.calls.map((call) => call[0])).toEqual([
+        `kibi-opencode: ${MESSAGE}`,
+      ]);
+
+      writeManifest(root, 23);
+      await guarded.event();
+      writeManifest(root, 24);
+      await guarded.event();
+      expect(logged.mock.calls).toHaveLength(2);
+    } finally {
+      logged.mockRestore();
+    }
   });
 
   test("still registers the bundled skills", () => {
