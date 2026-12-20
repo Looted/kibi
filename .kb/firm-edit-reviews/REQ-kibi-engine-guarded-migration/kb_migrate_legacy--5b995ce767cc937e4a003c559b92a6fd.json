@@ -4,11 +4,11 @@
   "sourceFile": "packages/core/src/kb.pl",
   "symbol": "kb_migrate_legacy",
   "verdict": "keeps",
-  "note": "Not edited; the change is confined to the read path kb_query_entities, which writes nothing.",
+  "note": "kb_migrate_legacy is untouched; only live stage-marker emission changed in kb.pl.",
   "statementHash": "sha256:ac1fa7af05c52bae4ffbd779f2c38556b2b6e89de0e9d2e0caf52d514feccad7",
-  "codeHash": "sha256:333a9a803c7d0e9386bbb2f268ce5bc36ae9473e0f73941ad079ee427cee8975",
+  "codeHash": "sha256:2174c5efbb04c9b1b2e7131cf4938e963f67b46fe9e2e80cb17f641a4deb3943",
   "startLine": 1,
-  "endLine": 4133,
-  "stripFrom": 4133,
-  "recordedAt": "2026-12-19T16:24:48.091Z"
+  "endLine": 4147,
+  "stripFrom": 4147,
+  "recordedAt": "2026-12-20T09:51:08.114Z"
 }

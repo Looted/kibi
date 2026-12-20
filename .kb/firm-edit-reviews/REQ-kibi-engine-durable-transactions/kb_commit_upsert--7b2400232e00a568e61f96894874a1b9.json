@@ -4,11 +4,11 @@
   "sourceFile": "packages/core/src/kb.pl",
   "symbol": "kb_commit_upsert",
   "verdict": "keeps",
-  "note": "Not edited; the change is confined to the read path kb_query_entities, which writes nothing.",
+  "note": "Only live stage-marker emission changed in kb.pl; the commit transaction and journal durability are untouched.",
   "statementHash": "sha256:3abf43ef211d26db65f5890f30418e3bc6de674d9fd89f0c902a9d821b4200e1",
-  "codeHash": "sha256:333a9a803c7d0e9386bbb2f268ce5bc36ae9473e0f73941ad079ee427cee8975",
+  "codeHash": "sha256:2174c5efbb04c9b1b2e7131cf4938e963f67b46fe9e2e80cb17f641a4deb3943",
   "startLine": 1,
-  "endLine": 4133,
-  "stripFrom": 4133,
-  "recordedAt": "2026-12-19T16:24:48.091Z"
+  "endLine": 4147,
+  "stripFrom": 4147,
+  "recordedAt": "2026-12-20T09:50:54.828Z"
 }

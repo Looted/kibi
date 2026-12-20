@@ -1,0 +1,19 @@
+{
+  "test_id": "TEST-prolog-framed-query-protocol",
+  "steps": [
+    [
+      "bun",
+      "test",
+      "--timeout",
+      "120000",
+      "./packages/cli/tests/prolog/frame-protocol.test.ts"
+    ],
+    [
+      "bun",
+      "test",
+      "--timeout",
+      "120000",
+      "./packages/cli/tests/prolog.test.ts"
+    ]
+  ]
+}

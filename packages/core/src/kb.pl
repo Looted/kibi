@@ -1557,7 +1557,19 @@ audit_store_writable :-
 kb_stage(Stage) :-
     format(user_error, '__KIBI_STAGE__:~w~n', [Stage]),
     % mutalog-disable-next-line goal_true: the flush only matters to a parent reading the pipe while the goal still runs
-    flush_output(user_error).
+    flush_output(user_error),
+    kb_live_diagnostic('__KIBI_STAGE__:~w~n', [Stage]).
+
+% The framed query server captures what a goal writes to user_error and
+% sends it with the answer. A parent that waits on a goal still needs the
+% stage markers while the goal runs, so they also go to the process's own
+% standard error, which the server names in a flag.
+kb_live_diagnostic(Format, Arguments) :-
+    (   current_prolog_flag(kibi_diagnostic_stream, Stream)
+    ->  format(Stream, Format, Arguments),
+        flush_output(Stream)
+    ;   true
+    ).
 
 kb_runtime_diagnostic :-
     % Only legacy commits report the runtime, and a legacy store always has
@@ -1571,7 +1583,9 @@ kb_runtime_diagnostic :-
            '__KIBI_RUNTIME__:pid=~w;audit=~w;runtime=~w@~w;packages=~w~n',
            [Pid, AuditLog, RuntimeName, RuntimeVersion, PackageVersions]),
     % mutalog-disable-next-line goal_true: the flush only matters to a parent reading the pipe while the goal still runs
-    flush_output(user_error).
+    flush_output(user_error),
+    kb_live_diagnostic('__KIBI_RUNTIME__:pid=~w;audit=~w;runtime=~w@~w;packages=~w~n',
+                       [Pid, AuditLog, RuntimeName, RuntimeVersion, PackageVersions]).
 
 kb_environment_value(Name, Value) :-
     (   getenv(Name, Value)

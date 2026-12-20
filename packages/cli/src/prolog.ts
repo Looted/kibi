@@ -31,6 +31,15 @@ import {
   extractPrologErrorRecord,
 } from "./prolog/error-terms.js";
 import {
+  FrameProtocolError,
+  FrameReader,
+  QUERY_SERVER_FILE,
+  QUERY_SERVER_GOAL,
+  type ResponseFrame,
+  bindingsOf,
+  encodeQueryFrame,
+} from "./prolog/frame-protocol.js";
+import {
   type ResolvedSwipl,
   resolveSwipl,
   swiplChildEnv,
@@ -45,29 +54,13 @@ import {
 const importMetaDir = path.dirname(fileURLToPath(import.meta.url));
 /** The error of a query whose goal has no solution (plain failure, not an engine error). */
 export const QUERY_NO_SOLUTION_MESSAGE = "Query failed";
+/** The error of a query whose Prolog process ended before it answered. */
+export const PROLOG_INTERRUPTED_ERROR =
+  "Query interrupted because the Prolog process terminated";
 
 const DEFAULT_PROLOG_OUTPUT_MAX_BUFFER_BYTES = 8 * 1024 * 1024;
 const PROLOG_OUTPUT_OVERFLOW_ERROR =
   "Query exceeded bounded Prolog output capacity (ENOBUFS); narrow the operation or reduce stored entity size";
-const INTERACTIVE_QUERY_FRAME_END = "__KIBI_QUERY_FRAME_END__";
-/**
- * Everything SWI prints for the frame goal: the marker, then the toplevel's
- * own answer to `writeln/1`. That answer arrives in later writes, so a frame
- * counts as complete only once it has been read too. A query resolved on the
- * marker alone left those bytes in flight while its caller answered over a
- * socket, and Bun can then drop the pipe's one-shot readiness event and
- * never read the Prolog child again.
- */
-const INTERACTIVE_QUERY_FRAME_TERMINATOR = `${INTERACTIVE_QUERY_FRAME_END}\ntrue.\n\n`;
-/**
- * Written to stderr by the frame goal just before the stdout marker. SWI
- * writes a query's diagnostics before the frame goal runs, so once this line
- * has been read the query's stderr is complete. Waiting for it makes the
- * answer independent of which pipe the event loop happens to read first.
- */
-const INTERACTIVE_QUERY_STDERR_END = "__KIBI_QUERY_STDERR_END__";
-const INTERACTIVE_QUERY_STDERR_TERMINATOR = `${INTERACTIVE_QUERY_STDERR_END}\n`;
-
 const require = createRequire(import.meta.url);
 
 /** The JavaScript runtime that hosts this process, reported to the child. */
@@ -202,6 +195,15 @@ export function bindProcessExitHandler(
   );
 }
 
+/** A query that waits for its response frame. */
+type PendingQuery = {
+  readonly child: ChildProcess;
+  /** The response frame arrived. */
+  readonly answer: (frame: ResponseFrame) => void;
+  /** The session ended before the response arrived. */
+  readonly fail: (kind: "overflow" | "lost") => void;
+};
+
 export class PrologProcess {
   private process: ChildProcess | null = null;
   private explicitSwiplPath: string | undefined;
@@ -209,14 +211,17 @@ export class PrologProcess {
   private timeout: number;
   private readonly saveAfterWrites: boolean;
   // start() resets these before any output can arrive.
-  private outputBuffer!: string;
-  private outputBufferBytes!: number;
-  private outputOverflowed!: boolean;
   private errorBuffer!: string;
   private errorBufferBytes!: number;
-  private decodeOutput = utf8ChunkDecoder();
   private decodeError = utf8ChunkDecoder();
+  private frameReader!: FrameReader;
+  /** The queries that wait for their response frame, by frame id. */
+  private readonly pendingQueries = new Map<number, PendingQuery>();
+  private nextFrameId = 0;
+  /** True once the server sent its ready frame. */
+  private serverReady = false;
   private cache: Map<string, QueryResult> = new Map();
+  /** Serialises interactive queries: one at a time, in the order they arrived. */
   private interactiveQueryTail: Promise<void> = Promise.resolve();
   private terminationPromise: Promise<void> | null = null;
   private oneShotProcesses = new Set<ChildProcess>();
@@ -231,8 +236,6 @@ export class PrologProcess {
    */
   private interactiveStarted = false;
   private terminationReason: string | null = null;
-  /** Wake hook of the in-flight interactive query, run when output arrives. */
-  private outputWaiter: (() => void) | null = null;
 
   constructor(options: PrologOptions = {}) {
     this.explicitSwiplPath = options.swiplPath || undefined;
@@ -314,6 +317,7 @@ export class PrologProcess {
     const launch = this.launchTarget();
 
     const kbPath = resolveKbPlPath();
+    const serverPath = path.join(path.dirname(kbPath), QUERY_SERVER_FILE);
     this.interactiveStarted = true;
     this.terminationReason = null;
     this.invalidateCache();
@@ -322,7 +326,11 @@ export class PrologProcess {
       launch.bin,
       [
         "-g",
-        `${PROLOG_UTF8_STREAMS_GOAL}, use_module('${escapeAtom(kbPath)}'), use_module(library(semweb/rdf_db)), set_prolog_flag(answer_write_options, [max_depth(0), quoted(true)]), ${this.pageBytesFlagGoal()}`,
+        `${PROLOG_UTF8_STREAMS_GOAL}, use_module('${escapeAtom(kbPath)}'), use_module(library(semweb/rdf_db)), use_module('${escapeAtom(serverPath)}'), ${this.pageBytesFlagGoal()}`,
+        "-g",
+        QUERY_SERVER_GOAL,
+        "-t",
+        "halt",
         "--quiet",
       ],
       {
@@ -340,33 +348,35 @@ export class PrologProcess {
       },
     );
     this.clearQueryBuffers();
-    this.decodeOutput = utf8ChunkDecoder();
     this.decodeError = utf8ChunkDecoder();
+    this.frameReader = new FrameReader(this.maxOutputBytes);
+    this.pendingQueries.clear();
+    this.serverReady = false;
 
     if (!this.process.stdout || !this.process.stderr || !this.process.stdin) {
       throw new Error("Failed to spawn Prolog process");
     }
 
+    const child = this.process;
     this.process.stdout.on("data", (chunk: Buffer) => {
-      this.appendOutputChunk(chunk);
+      this.readFrames(child, chunk);
     });
 
     this.process.stderr.on("data", (chunk: Buffer) => {
-      this.appendErrorChunk(chunk);
+      this.appendErrorChunk(child, chunk);
     });
 
     // A write racing the child's death (native crash, external kill) fails
     // asynchronously with EPIPE. Unhandled, that error event crashes the
     // whole host (the engine daemon); record the loss instead so the owner
     // sees needsRestart() and the in-flight query reports the termination.
-    const child = this.process;
     this.process.stdin.on("error", (error: NodeJS.ErrnoException) => {
       if (this.process === child) {
         this.terminationReason ??= `stdin ${error.code ?? "error"}`;
       }
     });
-
-    this.process.stdin.write("true.\n");
+    // A child that ends while queries wait answers each of them at once.
+    child.once("exit", () => this.failPendingQueries(child, "lost"));
 
     this.attachProcessExitHandler();
 
@@ -400,8 +410,8 @@ export class PrologProcess {
         );
       }
 
-      // Each query clears the buffers before it starts.
-      if (this.outputBuffer.includes("true.")) return;
+      // The server announces itself once the KB and its own module loaded.
+      if (this.serverReady) return;
 
       // The checks above run once more after the last pause, so a late
       // error still fails the start.
@@ -412,7 +422,11 @@ export class PrologProcess {
     }
   }
 
-  async query(goal: string | string[]): Promise<QueryResult> {
+  query(goal: string | string[]): Promise<QueryResult> {
+    return this.runQuery(goal);
+  }
+
+  private async runQuery(goal: string | string[]): Promise<QueryResult> {
     // A lost interactive session must fail before any cached answer is served.
     if (!this.useOneShotMode && this.needsRestart()) {
       throw this.lostProcessError();
@@ -458,7 +472,7 @@ export class PrologProcess {
       // atomic in the long-lived process; persistence is appended by the
       // interactive wrapper once the transaction succeeds.
       const batchGoal = `rdf_transaction((${goal.map((item) => this.normalizeGoal(item)).join(", ")}))`;
-      return this.query(batchGoal);
+      return this.runQuery(batchGoal);
     }
 
     if (!this.isProcessUsable()) {
@@ -471,8 +485,10 @@ export class PrologProcess {
       return this.execOneShot(goal as string, this.attachedKbPath);
     }
 
-    const runInteractiveQuery = async (): Promise<QueryResult> => {
-      this.clearQueryBuffers();
+    const runInteractiveQuery = async (
+      connection: number,
+    ): Promise<QueryResult> => {
+      if (this.pendingQueries.size === 0) this.clearQueryBuffers();
 
       const debug = isPrologDebugEnabled();
       const normalizedGoal = this.normalizeGoal(goal as string);
@@ -485,30 +501,18 @@ export class PrologProcess {
       const goalWithPersistence = shouldPersist
         ? `(${normalizedGoal}, kb_save)`
         : normalizedGoal;
-      // Report the thrown term structurally ahead of SWI's human-readable
-      // print_message output. Built-ins only, so the wrapper works against
-      // any installed kibi-core version.
-      const errorReport = `(write(user_error, '__KIBI_ERROR__:'), write_term(user_error, _E, [quoted(true), max_depth(8)]), nl(user_error), print_message(error, _E), fail)`;
-      const wrappedGoal = /^once\s*\(/.test(goalWithPersistence)
-        ? `catch(${goalWithPersistence}, _E, ${errorReport})`
-        : `catch(once((${goalWithPersistence})), _E, ${errorReport})`;
       const start = Date.now();
       const child = this.process as ChildProcess;
+      const frameId = ++this.nextFrameId;
 
       if (debug) {
         console.error(`[prolog debug] start query: ${goalLabel}`);
       }
 
-      (child.stdin as NodeJS.WritableStream).write(
-        `${wrappedGoal}.\nwriteln(user_error, '${INTERACTIVE_QUERY_STDERR_END}'), writeln('${INTERACTIVE_QUERY_FRAME_END}').\n`,
-      );
-
       return new Promise((resolve, reject) => {
-        let pollTimer: NodeJS.Timeout | undefined;
         const settle = (): void => {
           clearTimeout(timeoutId);
-          clearTimeout(pollTimer);
-          this.outputWaiter = null;
+          this.pendingQueries.delete(frameId);
         };
         const timeoutId = setTimeout(() => {
           const stage = this.lastDiagnosticStage(this.errorBuffer) ?? "unknown";
@@ -529,37 +533,12 @@ export class PrologProcess {
           });
         }, this.timeout);
 
-        // Only an unsettled query polls or wakes, so this runs unsettled.
-        const checkResult = () => {
-          if (this.outputOverflowed) {
-            settle();
-            this.terminationReason = `output overflow (ENOBUFS): ${goalLabel}`;
-            void this.terminate().finally(() => {
-              resolve({
-                success: false,
-                bindings: {},
-                error: PROLOG_OUTPUT_OVERFLOW_ERROR,
-              });
-            });
-            return;
-          }
-          if (!this.isProcessUsable()) {
-            settle();
-            this.terminationReason ??= `process exited during query: ${goalLabel}`;
-            resolve({
-              success: false,
-              bindings: {},
-              error: "Query interrupted because the Prolog process terminated",
-            });
-            return;
-          }
-          // The stderr frame end is transport, not a diagnostic.
-          const diagnostics = this.errorBuffer.replace(
-            INTERACTIVE_QUERY_STDERR_TERMINATOR,
-            "",
-          );
+        const answer = (frame: ResponseFrame): void => {
+          settle();
+          // The server captured everything the goal wrote to stderr; the
+          // live stderr only carries startup output and stage markers.
+          const diagnostics = frame.segments[0] as string;
           if (diagnostics.includes("ERROR")) {
-            settle();
             if (debug) {
               console.error(
                 `[prolog debug] query error: ${goalLabel} error=${diagnostics.split("\n")[0]}`,
@@ -578,80 +557,69 @@ export class PrologProcess {
             });
             return;
           }
+          if (frame.status === "F") {
+            resolve({
+              success: false,
+              bindings: {},
+              error: QUERY_NO_SOLUTION_MESSAGE,
+            });
+            return;
+          }
+          const result = {
+            success: true,
+            bindings: bindingsOf(frame.segments),
+          };
+          // Treat any batch/compound goal as non-cacheable to preserve
+          // read-after-write consistency. A batch goal is produced when
+          // query(string[]) rewrites its inputs into "(goal1, goal2, ...)"
+          // which isCacheableGoal() would otherwise mis-classify as cacheable.
+          const isBatchGoal = /^\s*\(/.test(normalizedGoal);
+          const shouldCache = cacheable && !isBatchGoal;
+          if (!shouldCache) {
+            this.invalidateCache();
+          }
+          if (shouldCache) {
+            this.cache.set(goalKey as string, result);
+          }
+          if (debug) {
+            console.error(
+              `[prolog debug] query success: ${goalLabel} elapsed=${(Date.now() - start) / 1000}s`,
+            );
+          }
+          resolve(result);
+        };
 
-          const frameEnd = this.outputBuffer.indexOf(
-            INTERACTIVE_QUERY_FRAME_TERMINATOR,
-          );
-          if (
-            frameEnd >= 0 &&
-            this.errorBuffer.includes(INTERACTIVE_QUERY_STDERR_TERMINATOR)
-          ) {
+        this.pendingQueries.set(frameId, {
+          child,
+          answer,
+          fail: (kind) => {
             settle();
-            const framedOutput = this.outputBuffer.slice(0, frameEnd);
-            if (/(?:^|\n)(?:false|fail)\.\s*$/.test(framedOutput)) {
-              resolve({
-                success: false,
-                bindings: {},
-                error: QUERY_NO_SOLUTION_MESSAGE,
+            if (kind === "overflow") {
+              this.terminationReason = `output overflow (ENOBUFS): ${goalLabel}`;
+              void this.terminate().finally(() => {
+                resolve({
+                  success: false,
+                  bindings: {},
+                  error: PROLOG_OUTPUT_OVERFLOW_ERROR,
+                });
               });
               return;
             }
-            const result = {
-              success: true,
-              bindings: this.extractBindings(framedOutput),
-            };
-            // Treat any batch/compound goal as non-cacheable to preserve
-            // read-after-write consistency. A batch goal is produced when
-            // query(string[]) rewrites its inputs into "(goal1, goal2, ...)"
-            // which isCacheableGoal() would otherwise mis-classify as cacheable.
-            const isBatchGoal = /^\s*\(/.test(normalizedGoal);
-            const shouldCache = cacheable && !isBatchGoal;
-            if (!shouldCache) {
-              this.invalidateCache();
-            }
-            if (shouldCache) {
-              this.cache.set(goalKey as string, result);
-            }
-            if (debug) {
-              console.error(
-                `[prolog debug] query success: ${goalLabel} elapsed=${(Date.now() - start) / 1000}s`,
-              );
-            }
-            resolve(result);
-            return;
-          }
-
-          // The poll still owns every state an output wake does not decide:
-          // a diagnostic without its answer frame, or a process that died.
-          // A poll clears its own timer before it checks again.
-          pollTimer = setTimeout(() => {
-            checkResult();
-          }, 50);
-        };
-
-        // Output wakes act only once both frame ends (or an overflow) have
-        // arrived: the stderr marker proves the diagnostics are complete and
-        // the stdout terminator proves the answer is. Anything earlier is
-        // left to the poll, keeping classification unchanged while a
-        // finished query no longer waits out a 50 ms poll interval.
-        const frameSeen = this.markerScanner(
-          () => this.outputBuffer,
-          INTERACTIVE_QUERY_FRAME_TERMINATOR,
+            this.terminationReason ??= `process exited during query: ${goalLabel}`;
+            resolve({
+              success: false,
+              bindings: {},
+              error: PROLOG_INTERRUPTED_ERROR,
+            });
+          },
+        });
+        (child.stdin as NodeJS.WritableStream).write(
+          encodeQueryFrame(connection, frameId, goalWithPersistence),
         );
-        const stderrEndSeen = this.markerScanner(
-          () => this.errorBuffer,
-          INTERACTIVE_QUERY_STDERR_TERMINATOR,
-        );
-        const wake = (): void => {
-          if ((frameSeen() && stderrEndSeen()) || this.outputOverflowed) {
-            checkResult();
-          }
-        };
-        this.outputWaiter = wake;
-        checkResult();
       });
     };
 
+    // Queries run one at a time on connection 0, in the order they arrived.
     const previousQuery = this.interactiveQueryTail;
     let releaseQuery!: () => void;
     this.interactiveQueryTail = new Promise<void>((resolve) => {
@@ -666,7 +634,7 @@ export class PrologProcess {
         throw this.lostProcessError();
       }
       if (tracingEnabled) roundTripStartedAt = performance.now();
-      return await runInteractiveQuery();
+      return await runInteractiveQuery(0);
     } finally {
       if (roundTripStartedAt !== null) {
         writePerformanceTraceEvent({
@@ -978,70 +946,53 @@ export class PrologProcess {
   }
 
   private clearQueryBuffers(): void {
-    this.outputBuffer = "";
-    this.outputBufferBytes = 0;
-    this.outputOverflowed = false;
     this.errorBuffer = "";
     this.errorBufferBytes = 0;
   }
 
-  // After an overflow the query fails and the process is stopped, so
-  // nothing more is read: the remaining bytes are never kept.
-  private appendOutputChunk(chunk: Buffer): void {
-    if (this.outputBufferBytes + chunk.byteLength > this.maxOutputBytes) {
-      this.outputOverflowed = true;
+  /** Hand the child's next stdout chunk to the frame reader. */
+  private readFrames(child: ChildProcess, chunk: Buffer): void {
+    let frames: ResponseFrame[];
+    try {
+      frames = this.frameReader.push(chunk);
+    } catch (error) {
+      // Output that is not a frame leaves the session in an unknown state.
+      this.terminationReason ??=
+        error instanceof FrameProtocolError ? error.message : "bad output";
+      void this.terminate();
       return;
     }
-    this.outputBuffer += this.decodeOutput(chunk);
-    this.outputBufferBytes += chunk.byteLength;
-    this.wakeOutputWaiter();
+    for (const frame of frames) {
+      if (frame.id === 0) this.serverReady = true;
+      this.pendingQueries.get(frame.id)?.answer(frame);
+    }
+    if (this.frameReader.overflowed) {
+      this.failPendingQueries(child, "overflow");
+    }
   }
 
-  // The stderr frame end can be read after the stdout one, so stderr wakes
-  // the query too.
-  private appendErrorChunk(chunk: Buffer): void {
+  /**
+   * End every query waiting on `child`: an overflow ends the session and
+   * reports it to each, a lost child interrupts each.
+   */
+  private failPendingQueries(
+    child: ChildProcess,
+    kind: "overflow" | "lost",
+  ): void {
+    for (const pending of [...this.pendingQueries.values()]) {
+      if (pending.child === child) pending.fail(kind);
+    }
+  }
+
+  // After an overflow the query fails and the process is stopped, so
+  // nothing more is read: the remaining bytes are never kept.
+  private appendErrorChunk(child: ChildProcess, chunk: Buffer): void {
     if (this.errorBufferBytes + chunk.byteLength > this.maxOutputBytes) {
-      this.outputOverflowed = true;
+      this.failPendingQueries(child, "overflow");
       return;
     }
     this.errorBuffer += this.decodeError(chunk);
     this.errorBufferBytes += chunk.byteLength;
-    this.wakeOutputWaiter();
-  }
-
-  /**
-   * Report whether `marker` has appeared in a growing buffer, searching only
-   * text that a previous call could not have seen in full. Once found, the
-   * answer stays true.
-   */
-  private markerScanner(read: () => string, marker: string): () => boolean {
-    let found = false;
-    let scanFrom = 0;
-    return () => {
-      const text = read();
-      found ||= text.indexOf(marker, scanFrom) >= 0;
-      // rationale: scanning from a later offset only skips text already
-      // searched; scanning from 0 finds the same marker.
-      // Stryker disable next-line MethodExpression
-      scanFrom = Math.max(0, text.length - marker.length);
-      return found;
-    };
-  }
-
-  /**
-   * Notify the in-flight query that output arrived. The waiter runs as a
-   * microtask of the pipe callback, never from setImmediate: when Bun drives
-   * the loop from a nested promise wait (as bun:test's expect().resolves and
-   * expect().rejects do), microtasks queued by an immediate callback are not
-   * drained until some unrelated timer fires, so the query's caller would
-   * resume up to a second late. Ordering against stderr needs no deferral,
-   * since the waiter acts only once both pipes carried their frame ends.
-   * Output between queries has no waiter.
-   */
-  private wakeOutputWaiter(): void {
-    queueMicrotask(() => {
-      this.outputWaiter?.();
-    });
   }
 
   private goalLabel(goal: string): string {

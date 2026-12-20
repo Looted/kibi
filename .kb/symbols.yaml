@@ -63417,3 +63417,165 @@ symbols:
         target: TEST-check-collectors-merge-fixed-order
       - type: implements
         target: REQ-check-collectors-merge-fixed-order
+  - id: SYM-test-prolog-frame-protocol
+    title: Frame protocol suite
+    status: active
+    sourceFile: packages/cli/tests/prolog/frame-protocol.test.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      ref: Phase 3 of the kibi check speed plan (concurrent Prolog engine); the governing requirement REQ-prolog-framed-query-protocol was approved by the maintainer on 2026-12-20.
+      recorded_at: 2026-12-20T10:48:39.837Z
+    granularity_reason: test-suite
+    relationships:
+      - type: executable_for
+        target: TEST-prolog-framed-query-protocol
+  - id: SYM-test-prolog-real-process
+    title: Prolog process suite
+    status: active
+    sourceFile: packages/cli/tests/prolog.test.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      ref: Phase 3 of the kibi check speed plan (concurrent Prolog engine); the governing requirement REQ-prolog-framed-query-protocol was approved by the maintainer on 2026-12-20.
+      recorded_at: 2026-12-20T10:48:42.180Z
+    granularity_reason: test-suite
+    relationships:
+      - type: executable_for
+        target: TEST-prolog-framed-query-protocol
+  - id: SYM-frame-protocol-frame-protocol-error
+    title: FrameProtocolError
+    status: active
+    sourceFile: packages/cli/src/prolog/frame-protocol.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      ref: Phase 3 of the kibi check speed plan (concurrent Prolog engine); the governing requirement REQ-prolog-framed-query-protocol was approved by the maintainer on 2026-12-20.
+      recorded_at: 2026-12-20T10:48:44.344Z
+    relationships:
+      - type: covered_by
+        target: TEST-prolog-framed-query-protocol
+      - type: implements
+        target: REQ-prolog-framed-query-protocol
+  - id: SYM-frame-protocol-encode-query-frame
+    title: encodeQueryFrame
+    status: active
+    sourceFile: packages/cli/src/prolog/frame-protocol.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      ref: Phase 3 of the kibi check speed plan (concurrent Prolog engine); the governing requirement REQ-prolog-framed-query-protocol was approved by the maintainer on 2026-12-20.
+      recorded_at: 2026-12-20T10:48:46.540Z
+    relationships:
+      - type: covered_by
+        target: TEST-prolog-framed-query-protocol
+      - type: implements
+        target: REQ-prolog-framed-query-protocol
+  - id: SYM-frame-protocol-frame-reader-overflowed
+    title: FrameReader.overflowed
+    status: active
+    sourceFile: packages/cli/src/prolog/frame-protocol.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      ref: Phase 3 of the kibi check speed plan (concurrent Prolog engine); the governing requirement REQ-prolog-framed-query-protocol was approved by the maintainer on 2026-12-20.
+      recorded_at: 2026-12-20T10:48:48.755Z
+    relationships:
+      - type: covered_by
+        target: TEST-prolog-framed-query-protocol
+      - type: implements
+        target: REQ-prolog-framed-query-protocol
+  - id: SYM-frame-protocol-frame-reader-push
+    title: FrameReader.push
+    status: active
+    sourceFile: packages/cli/src/prolog/frame-protocol.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      ref: Phase 3 of the kibi check speed plan (concurrent Prolog engine); the governing requirement REQ-prolog-framed-query-protocol was approved by the maintainer on 2026-12-20.
+      recorded_at: 2026-12-20T10:48:50.963Z
+    relationships:
+      - type: covered_by
+        target: TEST-prolog-framed-query-protocol
+      - type: implements
+        target: REQ-prolog-framed-query-protocol
+  - id: SYM-frame-protocol-bindings-of
+    title: bindingsOf
+    status: active
+    sourceFile: packages/cli/src/prolog/frame-protocol.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      ref: Phase 3 of the kibi check speed plan (concurrent Prolog engine); the governing requirement REQ-prolog-framed-query-protocol was approved by the maintainer on 2026-12-20.
+      recorded_at: 2026-12-20T10:48:53.206Z
+    relationships:
+      - type: covered_by
+        target: TEST-prolog-framed-query-protocol
+      - type: implements
+        target: REQ-prolog-framed-query-protocol
+  - id: SYM-frame-protocol-query-server-file
+    title: QUERY_SERVER_FILE
+    status: active
+    sourceFile: packages/cli/src/prolog/frame-protocol.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      ref: Phase 3 of the kibi check speed plan (concurrent Prolog engine); the governing requirement REQ-prolog-framed-query-protocol was approved by the maintainer on 2026-12-20.
+      recorded_at: 2026-12-20T10:48:55.414Z
+  - id: SYM-frame-protocol-query-server-goal
+    title: QUERY_SERVER_GOAL
+    status: active
+    sourceFile: packages/cli/src/prolog/frame-protocol.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      ref: Phase 3 of the kibi check speed plan (concurrent Prolog engine); the governing requirement REQ-prolog-framed-query-protocol was approved by the maintainer on 2026-12-20.
+      recorded_at: 2026-12-20T10:48:57.742Z
+  - id: SYM-frame-protocol-response-frame
+    title: ResponseFrame
+    status: active
+    sourceFile: packages/cli/src/prolog/frame-protocol.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      ref: Phase 3 of the kibi check speed plan (concurrent Prolog engine); the governing requirement REQ-prolog-framed-query-protocol was approved by the maintainer on 2026-12-20.
+      recorded_at: 2026-12-20T10:48:59.969Z
+  - id: SYM-core-query-server
+    title: kibi_serve
+    status: active
+    sourceFile: packages/core/src/query_server.pl
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      ref: Phase 3 of the kibi check speed plan (concurrent Prolog engine); the governing requirement REQ-prolog-framed-query-protocol was approved by the maintainer on 2026-12-20.
+      recorded_at: 2026-12-20T10:49:02.187Z
+    granularity_reason: legacy-link
+    relationships:
+      - type: covered_by
+        target: TEST-prolog-framed-query-protocol
+      - type: implements
+        target: REQ-prolog-framed-query-protocol
+  - id: SYM-prolog-prolog-interrupted-error
+    title: PROLOG_INTERRUPTED_ERROR
+    status: active
+    sourceFile: packages/cli/src/prolog.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      ref: Phase 3 of the kibi check speed plan (concurrent Prolog engine); the governing requirement REQ-prolog-framed-query-protocol was approved by the maintainer on 2026-12-20.
+      recorded_at: 2026-12-20T10:49:04.152Z
+  - id: SYM-frame-protocol-frame-reader
+    title: FrameReader
+    status: active
+    sourceFile: packages/cli/src/prolog/frame-protocol.ts
+    symbol_role: behavioral
+    granularity_reason: module-level-behavior
+    origin:
+      kind: agent
+      ref: Phase 3 of the kibi check speed plan (concurrent Prolog engine); the governing requirement REQ-prolog-framed-query-protocol was approved by the maintainer on 2026-12-20.
+      recorded_at: 2026-12-20T10:49:06.371Z
+    relationships:
+      - type: covered_by
+        target: TEST-prolog-framed-query-protocol
+      - type: implements
+        target: REQ-prolog-framed-query-protocol

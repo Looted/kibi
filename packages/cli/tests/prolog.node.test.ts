@@ -273,7 +273,7 @@ test("interactive timeout reports the last diagnostic stage", async () => {
     await assert.rejects(
       () =>
         prolog.query(
-          "format(user_error, '__KIBI_STAGE__:lock~n', []), repeat, fail",
+          "kb:kb_stage(lock), repeat, fail",
         ),
       /Query timeout after .*stage=lock/,
     );
