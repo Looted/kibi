@@ -260,7 +260,7 @@ jobs:
 
       # Reworded questions the lexical ranker misses: with the bundled
       # search-hints plugin active by default, the expected requirement must be in the
-      # top three or among the hints.
+      # top three, on a shown result card, or among the hints.
       - name: Gate kb_search hints on reworded questions
         if: ${{ env.KIBI_PROOF_EXECUTE == 'true' }}
         run: >-

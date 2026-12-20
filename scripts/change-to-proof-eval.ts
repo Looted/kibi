@@ -7,6 +7,7 @@ import {
   type IntentSearchMatch,
   rankIntentEntities,
 } from "../packages/cli/src/intent-search.js";
+import { DECISION_CARD_LIMIT } from "../packages/cli/src/decision-search.js";
 import { executeCompileIntent } from "../packages/cli/src/operations/planning/compile-intent.js";
 import { PrologProcess } from "../packages/cli/src/prolog.js";
 import { nodeFilesystem } from "../packages/cli/src/public/operations/node-ports.js";
@@ -735,9 +736,15 @@ export function scoreRepoSearch(
       ...observed.governingIds.slice(0, 3),
       ...observed.resultIds.slice(0, 3),
     ]);
-    const hinted = new Set(observed.hintIds ?? []);
-    if (gold.expectedIds.some((id) => topThree.has(id) || hinted.has(id)))
-      hintedHits += 1;
+    // Recall with hints counts what the answer shows: every result card and
+    // every hint. Hints leave out the requirements already shown as cards,
+    // so a requirement that ranks up from a hint to a card stays a hit.
+    const shownToAgent = new Set([
+      ...topThree,
+      ...observed.resultIds.slice(0, DECISION_CARD_LIMIT),
+      ...(observed.hintIds ?? []),
+    ]);
+    if (gold.expectedIds.some((id) => shownToAgent.has(id))) hintedHits += 1;
     if (gold.expectedIds.some((id) => topThree.has(id))) hits += 1;
     else
       misses.push({
