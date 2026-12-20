@@ -348,6 +348,9 @@ export function createDecisionHooks(
         sessionId,
         args,
       );
+      // rationale: an undefined warning queued here is dropped by the filter that
+      // builds the tool result, so the guard only keeps the map from holding it.
+      // Stryker disable next-line ConditionalExpression
       if (warning !== undefined)
         pendingWarnings.set(sessionId ?? "", [
           ...(pendingWarnings.get(sessionId ?? "") ?? []),

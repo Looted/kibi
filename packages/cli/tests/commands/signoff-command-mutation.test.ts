@@ -299,6 +299,9 @@ describe("signoffCommand", () => {
       "Unable to read the questions from standard input: closed. Pipe the JSON in",
     );
     // A thrown value without a code or a message is still reported.
+    expect(await stdin(new Error("closed"))).toContain(
+      `echo '{"questions":[{"statement":"..."}]}' | kibi signoff --questions -`,
+    );
     expect(await stdin(null)).toStartWith(
       "Unable to read the questions from standard input: null. ",
     );
@@ -306,6 +309,11 @@ describe("signoffCommand", () => {
       await refusal(run({ format: "md", questions: "missing.json" }).result),
     ).toStartWith(
       "Unable to read the questions file 'missing.json': it does not exist. Pass the path",
+    );
+    expect(
+      await refusal(run({ format: "md", questions: "missing.json" }).result),
+    ).toContain(
+      `(${'{"questions":[{"statement":"..."}]}'}), or - to read standard input.`,
     );
   });
 

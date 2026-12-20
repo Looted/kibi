@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, spyOn, test } from "bun:test";
+import { OperationError } from "../src/cli-errors.js";
 import {
   parseCommandOption,
   registerProofCommand,
@@ -11,6 +12,7 @@ import * as replayBase from "../src/commands/proof-replay-base.js";
 import * as prove from "../src/commands/prove.js";
 import * as inspect from "../src/proof/inspect.js";
 import * as stepRunner from "../src/proof/step-runner.js";
+import * as telemetry from "../src/usage-telemetry.js";
 import {
   goldenSurface,
   plainCalls,
@@ -115,6 +117,54 @@ describe("kibi prove", () => {
       ),
     );
     expect(spy.mock.calls.length).toBe(0);
+  });
+});
+
+describe("kibi prove refusals", () => {
+  test("names a coded refusal by its code and exits 1", async () => {
+    const errors: unknown[][] = [];
+    const errorSpy = spyOn(console, "error").mockImplementation(
+      (...args: unknown[]) => {
+        errors.push(args);
+      },
+    );
+    restores.push(() => errorSpy.mockRestore());
+    const noted = spyOn(telemetry, "noteCliErrorCategory").mockImplementation(
+      () => undefined,
+    );
+    restores.push(() => noted.mockRestore());
+    const proveSpy = spyOn(prove, "proveCommand").mockRejectedValue(
+      new OperationError("PROOF_SELECTOR_UNKNOWN", "No test 'T-9'."),
+    );
+    restores.push(() => proveSpy.mockRestore());
+    await run("prove", "--test", "T-9");
+    expect(errors).toStrictEqual([
+      ["Error [PROOF_SELECTOR_UNKNOWN]: No test 'T-9'."],
+    ]);
+    expect(noted.mock.calls).toStrictEqual([["PROOF_SELECTOR_UNKNOWN"]]);
+    expect(process.exitCode).toBe(1);
+  });
+
+  test("lets an error without a Kibi code propagate", async () => {
+    const errors: unknown[][] = [];
+    const errorSpy = spyOn(console, "error").mockImplementation(
+      (...args: unknown[]) => {
+        errors.push(args);
+      },
+    );
+    restores.push(() => errorSpy.mockRestore());
+    const noted = spyOn(telemetry, "noteCliErrorCategory").mockImplementation(
+      () => undefined,
+    );
+    restores.push(() => noted.mockRestore());
+    const proveSpy = spyOn(prove, "proveCommand").mockRejectedValue(
+      new Error("crashed"),
+    );
+    restores.push(() => proveSpy.mockRestore());
+    await expect(run("prove", "--all")).rejects.toThrow(/^crashed$/);
+    expect(errors).toStrictEqual([]);
+    expect(noted.mock.calls).toStrictEqual([]);
+    expect(process.exitCode).toBe(0);
   });
 });
 
