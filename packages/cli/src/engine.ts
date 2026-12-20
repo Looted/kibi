@@ -1163,6 +1163,10 @@ export class EngineClient {
   private requestId = 0;
   private pending = new Map<number, PendingRequest>();
   private requestTail: Promise<void> = Promise.resolve();
+  private connecting: { allowSpawn: boolean; done: Promise<void> } | null =
+    null;
+  /** The connection each failed request was sent on. */
+  private readonly failedOn = new WeakMap<Error, net.Socket>();
   private lastResult: PrologQueryResult | null = null;
 
   constructor(options: EngineClientOptions) {
@@ -1212,14 +1216,45 @@ export class EngineClient {
     }
   }
 
-  /** Close the connection, if there is one, and forget it. */
+  /**
+   * Close the connection, if there is one, and forget it. A request still
+   * waiting on it is rejected here: its close event no longer matches the
+   * current connection and would leave it waiting forever.
+   */
   private dropSocket(): void {
     this.socket?.destroy();
     this.socket = null;
+    const lost = new Error("Kibi engine connection closed");
+    for (const pending of this.pending.values()) pending.reject(lost);
+    this.pending.clear();
   }
 
+  /**
+   * Makes the connection once however many callers need it: a caller that
+   * arrives while one is being made waits for it instead of making another
+   * that would replace it. Only the connection is shared, never the
+   * handshakes after it, which send requests of their own.
+   */
   private async connect(allowSpawn: boolean): Promise<void> {
-    if (this.isRunning()) return;
+    for (;;) {
+      if (this.isRunning()) return;
+      const flight = this.connecting;
+      if (flight === null) break;
+      if (flight.allowSpawn === allowSpawn) return flight.done;
+      // A connection made with other spawn rights may or may not leave one.
+      await flight.done.catch(() => undefined);
+    }
+    const done = this.connectOnce(allowSpawn);
+    const flight = { allowSpawn, done };
+    this.connecting = flight;
+    try {
+      await done;
+    } finally {
+      this.connecting = null;
+    }
+  }
+
+  private async connectOnce(allowSpawn: boolean): Promise<void> {
     const socketPath = engineSocketPath(this.workspaceRoot, this.branch);
     const publicationLockPath = enginePublicationLockPath(
       this.workspaceRoot,
@@ -1439,7 +1474,9 @@ export class EngineClient {
         )
           throw error;
         refusal = error;
-        this.dropSocket();
+        // Another request may already have replaced the connection the
+        // refusal came from; only that one is dropped.
+        if (this.socket === this.failedOn.get(error)) this.dropSocket();
       }
     }
   }
@@ -1451,20 +1488,29 @@ export class EngineClient {
     // Connect/reconcile before taking the client queue. Holding requestTail
     // across start()→reconcileAttachment()→queryStatusJson() deadlocks because
     // that nested status RPC needs the same queue (see command-first clients).
-    await this.start();
-    // Serialize query and command frames on one socket so concurrent MCP
-    // traffic cannot interleave length-prefixed writes/responses.
-    const previous = this.requestTail;
     let release!: () => void;
-    this.requestTail = new Promise<void>((resolve) => {
-      release = resolve;
-    });
-    await previous;
+    // A connection lost while this request waited its turn is made again
+    // (sharing the reconnection with the other waiting requests) instead of
+    // failing, as it would have for a request made after the loss. Only a
+    // daemon that is still there, or has been replaced, is reconnected to: a
+    // request that was waiting never starts a daemon that has stopped.
+    for (let attempt = 0; ; attempt += 1) {
+      await this.start(attempt === 0);
+      // Serialize query and command frames on one socket so concurrent MCP
+      // traffic cannot interleave length-prefixed writes/responses.
+      const previous = this.requestTail;
+      this.requestTail = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      await previous;
+      if (this.isRunning()) break;
+      release();
+      if (attempt >= ENGINE_HANDSHAKE_ATTEMPTS - 1)
+        throw new Error("Kibi engine is not connected");
+    }
     let held: net.Socket | null = null;
     try {
-      const socket = this.socket;
-      if (socket === null || socket.destroyed)
-        throw new Error("Kibi engine is not connected");
+      const socket = this.socket as net.Socket;
       socket.ref();
       held = socket;
       const id = ++this.requestId;
@@ -1510,6 +1556,10 @@ export class EngineClient {
       // as an empty or failed lookup.
       assertWithinQueryLimits(value);
       return value;
+    } catch (error) {
+      if (error instanceof Error && held !== null)
+        this.failedOn.set(error, held);
+      throw error;
     } finally {
       // Requests run one at a time, so none is pending here.
       held?.unref();

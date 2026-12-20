@@ -3556,6 +3556,17 @@ function defaultReply(workspace: string, request: Request): Reply {
   return { ok: true, result: { success: true, bindings: {} } };
 }
 
+/** Settles to "ok", "rejected: ..." or "hung" so a stuck request fails a test. */
+function settledWithin(work: Promise<unknown>, ms = 8000): Promise<string> {
+  return Promise.race([
+    work.then(
+      () => "ok",
+      (error: Error) => `rejected: ${error.message}`,
+    ),
+    new Promise<string>((resolve) => setTimeout(() => resolve("hung"), ms)),
+  ]);
+}
+
 async function fakeEngine(
   workspace: string,
   reply: (request: Request, socket: net.Socket) => Reply | undefined = () =>
@@ -5034,7 +5045,7 @@ describe("engine edge paths", () => {
     acquireEnginePublicationLease(workspace, "main").release();
   });
 
-  test("refuse a request after its connection closed in the queue", async () => {
+  test("a request queued behind a connection that closed reconnects and runs", async () => {
     const workspace = tempDir();
     prepareStore(workspace);
     await fakeEngine(workspace, (request) =>
@@ -5046,13 +5057,131 @@ describe("engine edge paths", () => {
       c.query("kb_drop"),
       c.query("kb_next"),
     ]);
-    expect([
-      (first as PromiseRejectedResult).reason.message,
-      (second as PromiseRejectedResult).reason.message,
-    ]).toStrictEqual([
+    // The request that was on the lost connection fails; the one that only
+    // waited behind it is sent on the new connection.
+    expect((first as PromiseRejectedResult).reason.message).toBe(
       "Kibi engine connection closed",
+    );
+    expect(second.status).toBe("fulfilled");
+  });
+
+  test("a request refuses after a few reconnections that leave no connection", async () => {
+    const workspace = tempDir();
+    prepareStore(workspace);
+    const c = client(workspace);
+    let starts = 0;
+    (c as unknown as { start: () => Promise<void> }).start = async () => {
+      starts += 1;
+    };
+    await expect(c.query("kb_next")).rejects.toThrow(
       "Kibi engine is not connected",
+    );
+    expect(starts).toBeGreaterThan(1);
+  });
+
+  test("a reconnection whose status handshake a draining daemon refuses is retried", async () => {
+    const workspace = tempDir();
+    prepareStore(workspace);
+    let refusals = 1;
+    await fakeEngine(workspace, (request) =>
+      request.method === "command" &&
+      request.command?.kind === "status" &&
+      refusals-- > 0
+        ? {
+            ok: false,
+            error: "Kibi engine is shutting down; request was not executed",
+          }
+        : undefined,
+    );
+    const c = client(workspace);
+    expect(await settledWithin(c.query("kb_a"))).toBe("ok");
+    expect(await settledWithin(c.query("kb_b"))).toBe("ok");
+  });
+
+  test.each([
+    ["without spawn rights", false],
+    ["with spawn rights", true],
+  ])(
+    "starts and requests made together after a drop converge %s",
+    async (_name, allowSpawn) => {
+      const workspace = tempDir();
+      prepareStore(workspace);
+      const engine = await fakeEngine(workspace);
+      const c = client(workspace);
+      await c.query("kb_a");
+      (c as unknown as { socket: net.Socket }).socket.destroy();
+      await until(() => !c.isRunning());
+      const outcomes = await Promise.all([
+        settledWithin(c.start(allowSpawn)),
+        settledWithin(c.query("kb_b")),
+        settledWithin(c.query("kb_c")),
+        settledWithin(c.start(!allowSpawn)),
+      ]);
+      expect(outcomes).toStrictEqual(["ok", "ok", "ok", "ok"]);
+      expect(await settledWithin(c.query("kb_d"))).toBe("ok");
+      // One connection replaced the lost one.
+      expect(engine.sockets.length).toBe(2);
+    },
+  );
+
+  test("requests made together while the daemon refuses and drops connections all end", async () => {
+    const workspace = tempDir();
+    prepareStore(workspace);
+    let refusals = 3;
+    await fakeEngine(workspace, (request) => {
+      if (request.method === "query" && request.goal === "kb_drop")
+        return "close";
+      if (
+        request.method === "command" &&
+        request.command?.kind === "status" &&
+        refusals-- > 0
+      )
+        return {
+          ok: false,
+          error: "Kibi engine is shutting down; request was not executed",
+        };
+      return undefined;
+    });
+    const c = client(workspace);
+    await c.query("kb_a");
+    const outcomes = await Promise.all([
+      settledWithin(c.query("kb_drop")),
+      ...[1, 2, 3, 4].map((i) => settledWithin(c.query(`kb_${i}`))),
     ]);
+    expect(outcomes).not.toContain("hung");
+    expect(await settledWithin(c.query("kb_later"))).toBe("ok");
+  });
+
+  test("requests that waited behind a lost connection do not start a stopped daemon", async () => {
+    const workspace = tempDir();
+    prepareStore(workspace);
+    // The daemon stops listening as it drops the connection.
+    let engine: Awaited<ReturnType<typeof fakeEngine>> | undefined;
+    engine = await fakeEngine(workspace, (request) => {
+      if (request.goal !== "kb_drop") return undefined;
+      engine?.server.close();
+      return "close";
+    });
+    const c = client(workspace);
+    await c.start();
+    const started: boolean[] = [];
+    const realStart = c.start.bind(c);
+    (c as unknown as { start: (spawn?: boolean) => Promise<void> }).start = (
+      spawn = true,
+    ) => {
+      started.push(spawn);
+      return realStart(spawn);
+    };
+    // The daemon stops with the lost connection: nothing listens any more.
+    const first = c.query("kb_drop");
+    const waiting = c.query("kb_next");
+    first.catch(() => undefined);
+    expect(await settledWithin(waiting)).toBe(
+      "rejected: Kibi engine is not connected",
+    );
+    // Each request's own start may spawn; the ones after the loss never do.
+    expect(started.filter((spawn) => spawn)).toHaveLength(2);
+    expect(started.some((spawn) => !spawn)).toBe(true);
   });
 
   test("refuse to replace a daemon whose socket stopped answering", async () => {

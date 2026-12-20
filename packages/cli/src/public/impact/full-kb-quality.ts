@@ -46,7 +46,14 @@ const ENTITY_IDS_QUERY = "findall(Id, kb_entity(Id, _, _), Ids)";
 
 type FullKbQualityDiagnosticsOptions = {
   readonly prolog: Pick<PrologPort, "query" | "queryEntities">;
-  readonly hardViolationEntityIds?: ReadonlySet<string>;
+  /**
+   * The entities the check's blocking rules already flagged. Given as a
+   * promise, the entity pages are read while the rules still run, and the
+   * set is awaited only where the requirement review reads it.
+   */
+  readonly hardViolationEntityIds?:
+    | ReadonlySet<string>
+    | PromiseLike<ReadonlySet<string>>;
   readonly maxDiagnostics?: number;
   readonly workspaceRoot?: string;
   readonly now?: Date;
@@ -689,11 +696,17 @@ export async function collectFullKbQualityDiagnostics(
             options.proofTestBindings,
           ),
         );
+  const hardViolationEntityIds = await options.hardViolationEntityIds;
   const diagnostics = [
     ...telemetryDiagnostics,
     // The requirement review reads only manifestResults and
     // hardViolationEntityIds from these options.
-    ...createRequirementQualityDiagnostics({ ...options, manifestResults }),
+    ...createRequirementQualityDiagnostics({
+      manifestResults,
+      ...(hardViolationEntityIds !== undefined
+        ? { hardViolationEntityIds }
+        : {}),
+    }),
     ...coverageDepthDiagnostics,
     ...createCoarseAnchorQualityDiagnostics(
       manifestResults,
