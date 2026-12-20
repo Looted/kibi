@@ -88,15 +88,18 @@ export function withUnlistedRoutes(
     structuredContent?.nextActions,
     structuredContent?.data?.nextActions,
     [structuredContent?.bootstrap?.nextAction],
-  ].flatMap((list) => (Array.isArray(list) ? list : []));
+  ]
+    .filter(Array.isArray)
+    .flat();
   const routes = new Map<string, string>();
   for (const action of actions) {
-    const operation = (action as { operation?: unknown } | null)?.operation;
-    if (typeof operation !== "string" || listed.has(operation)) continue;
+    const operation = (action as { operation?: unknown } | null)
+      ?.operation as OperationName;
+    if (listed.has(operation)) continue;
     try {
-      routes.set(operation, getSpec(operation as OperationName).cliName);
+      routes.set(operation, getSpec(operation).cliName);
     } catch {
-      // Not a Kibi operation: nothing to route.
+      // Not a Kibi operation (or no operation name at all): nothing to route.
     }
   }
   if (routes.size === 0) return result;
