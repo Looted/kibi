@@ -35,17 +35,16 @@ describe("PrologProcess error and overflow branches", () => {
     await expect(prolog.start()).rejects.toThrow(/SWI-Prolog not found/);
   });
 
-  test("appendOutputChunk and appendErrorChunk honor the bounded buffer", () => {
+  test("appendErrorChunk honors the bounded buffer", () => {
     const prolog = new PrologProcess({ oneShot: true });
     const proto = Object.getPrototypeOf(prolog) as {
-      appendOutputChunk(chunk: Buffer): void;
-      appendErrorChunk(chunk: Buffer): void;
-      outputOverflowed: boolean;
+      appendErrorChunk(child: unknown, chunk: Buffer): void;
+      clearQueryBuffers(): void;
     };
+    proto.clearQueryBuffers.call(prolog);
     const overflow = Buffer.alloc(8 * 1024 * 1024 + 32, 0x61);
-    proto.appendOutputChunk.call(prolog, overflow);
-    proto.appendOutputChunk.call(prolog, Buffer.from("ignored"));
-    proto.appendErrorChunk.call(prolog, overflow);
+    proto.appendErrorChunk.call(prolog, {}, overflow);
+    proto.appendErrorChunk.call(prolog, {}, Buffer.from("ignored"));
     expect(prolog).toBeInstanceOf(PrologProcess);
   });
 });

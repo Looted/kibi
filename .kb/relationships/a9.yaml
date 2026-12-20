@@ -356,3 +356,38 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-eb16f4464cde
+  - type: assumes
+    from: SCEN-NEG-prolog-framed-query-protocol
+    to: FACT-NEG-prolog-framed-query-protocol-query-frame-received
+    created_at: 2026-12-20T09:49:36.081Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-5abe9ecc5ecd
+  - type: assumes
+    from: SCEN-NEG-prolog-framed-query-protocol
+    to: FACT-NEG-prolog-framed-query-protocol-query-answered
+    created_at: 2026-12-20T09:49:36.102Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-6ac385423fad
+  - type: assumes
+    from: SCEN-NEG-prolog-framed-query-protocol
+    to: FACT-NEG-prolog-framed-query-protocol-answer-frame-header
+    created_at: 2026-12-20T09:49:36.111Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-9b3f52802f22
+  - type: assumes
+    from: SCEN-NEG-prolog-framed-query-protocol
+    to: FACT-NEG-prolog-framed-query-protocol-answer-frame-over-bound
+    created_at: 2026-12-20T09:49:36.118Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-8c12934f2def
+  - type: verified_by
+    from: SCEN-NEG-prolog-framed-query-protocol
+    to: TEST-prolog-framed-query-protocol
+    created_at: 2026-12-20T09:49:36.124Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-91df43b067cb
