@@ -594,3 +594,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-4fabd7f51b9c
+  - type: implements
+    from: SYM-read-write-queue-queued
+    to: REQ-engine-read-write-queue
+    created_at: 2026-12-20T13:07:19.349Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-0dd09be31ff1
+  - type: covered_by
+    from: SYM-read-write-queue-queued
+    to: TEST-engine-concurrent-reads
+    created_at: 2026-12-20T13:07:19.368Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-0319057a5773

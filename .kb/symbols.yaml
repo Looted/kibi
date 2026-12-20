@@ -63626,3 +63626,255 @@ symbols:
         target: TEST-prolog-framed-query-protocol
       - type: implements
         target: REQ-prolog-framed-query-protocol
+  - id: SYM-test-read-write-queue
+    title: Read-write queue suite
+    status: active
+    sourceFile: packages/cli/tests/read-write-queue.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      ref: 'Phase 3 of the kibi check speed plan (concurrent Prolog engine). Maintainer decision, 2026-12-20, approving the requirement as worded: "REQ-prolog-framed-query-protocol, REQ-engine-read-write-queue, REQ-engine-read-goal-classification, REQ-engine-read-connection-pool".'
+      approved_by: maintainer
+      recorded_at: 2026-12-20T13:06:18.830Z
+    relationships:
+      - type: executable_for
+        target: TEST-engine-concurrent-reads
+  - id: SYM-test-engine-read-goals
+    title: Read goal classification suite, pinning default-deny for unreviewed report-module predicates
+    status: active
+    sourceFile: packages/cli/tests/engine-read-goals.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      ref: 'Phase 3 of the kibi check speed plan (concurrent Prolog engine). Maintainer decision, 2026-12-20, approving the requirement as worded: "REQ-prolog-framed-query-protocol, REQ-engine-read-write-queue, REQ-engine-read-goal-classification, REQ-engine-read-connection-pool".'
+      approved_by: maintainer
+      recorded_at: 2026-12-20T13:06:21.381Z
+    relationships:
+      - type: executable_for
+        target: TEST-engine-concurrent-reads
+  - id: SYM-test-engine-read-scheduling
+    title: Read scheduling suite
+    status: active
+    sourceFile: packages/cli/tests/engine-read-scheduling.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      ref: 'Phase 3 of the kibi check speed plan (concurrent Prolog engine). Maintainer decision, 2026-12-20, approving the requirement as worded: "REQ-prolog-framed-query-protocol, REQ-engine-read-write-queue, REQ-engine-read-goal-classification, REQ-engine-read-connection-pool".'
+      approved_by: maintainer
+      recorded_at: 2026-12-20T13:06:23.594Z
+    relationships:
+      - type: executable_for
+        target: TEST-engine-concurrent-reads
+  - id: SYM-test-engine-read-pool
+    title: Read pool suite
+    status: active
+    sourceFile: packages/cli/tests/engine-read-pool.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      ref: 'Phase 3 of the kibi check speed plan (concurrent Prolog engine). Maintainer decision, 2026-12-20, approving the requirement as worded: "REQ-prolog-framed-query-protocol, REQ-engine-read-write-queue, REQ-engine-read-goal-classification, REQ-engine-read-connection-pool".'
+      approved_by: maintainer
+      recorded_at: 2026-12-20T13:06:25.807Z
+    relationships:
+      - type: executable_for
+        target: TEST-engine-concurrent-reads
+  - id: SYM-read-write-queue-read-write-queue
+    title: ReadWriteQueue
+    status: active
+    sourceFile: packages/cli/src/read-write-queue.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      ref: Phase 3 of the kibi check speed plan (concurrent Prolog engine); the governing requirement REQ-engine-read-write-queue was approved by the maintainer on 2026-12-20.
+      approved_by: maintainer
+      recorded_at: 2026-12-20T13:06:28.081Z
+    granularity_reason: module-level-behavior
+    relationships:
+      - type: covered_by
+        target: TEST-engine-concurrent-reads
+      - type: implements
+        target: REQ-engine-read-write-queue
+  - id: SYM-read-write-queue-run
+    title: ReadWriteQueue.run
+    status: active
+    sourceFile: packages/cli/src/read-write-queue.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      ref: Phase 3 of the kibi check speed plan (concurrent Prolog engine); the governing requirement REQ-engine-read-write-queue was approved by the maintainer on 2026-12-20.
+      approved_by: maintainer
+      recorded_at: 2026-12-20T13:06:30.308Z
+    relationships:
+      - type: covered_by
+        target: TEST-engine-concurrent-reads
+      - type: implements
+        target: REQ-engine-read-write-queue
+  - id: SYM-read-write-queue-active-reads
+    title: ReadWriteQueue.activeReads
+    status: active
+    sourceFile: packages/cli/src/read-write-queue.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      ref: Phase 3 of the kibi check speed plan (concurrent Prolog engine); the governing requirement REQ-engine-read-write-queue was approved by the maintainer on 2026-12-20.
+      approved_by: maintainer
+      recorded_at: 2026-12-20T13:06:32.492Z
+    relationships:
+      - type: covered_by
+        target: TEST-engine-concurrent-reads
+      - type: implements
+        target: REQ-engine-read-write-queue
+  - id: SYM-read-write-queue-active-write
+    title: ReadWriteQueue.activeWrite
+    status: active
+    sourceFile: packages/cli/src/read-write-queue.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      ref: Phase 3 of the kibi check speed plan (concurrent Prolog engine); the governing requirement REQ-engine-read-write-queue was approved by the maintainer on 2026-12-20.
+      approved_by: maintainer
+      recorded_at: 2026-12-20T13:06:34.659Z
+    relationships:
+      - type: covered_by
+        target: TEST-engine-concurrent-reads
+      - type: implements
+        target: REQ-engine-read-write-queue
+  - id: SYM-read-write-queue-queued
+    title: ReadWriteQueue.queued
+    status: active
+    sourceFile: packages/cli/src/read-write-queue.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      ref: Phase 3 of the kibi check speed plan (concurrent Prolog engine); the governing requirement REQ-engine-read-write-queue was approved by the maintainer on 2026-12-20.
+      approved_by: maintainer
+      recorded_at: 2026-12-20T13:06:36.878Z
+    relationships:
+      - type: covered_by
+        target: TEST-engine-concurrent-reads
+      - type: implements
+        target: REQ-engine-read-write-queue
+  - id: SYM-read-write-queue-task-kind
+    title: TaskKind
+    status: active
+    sourceFile: packages/cli/src/read-write-queue.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      ref: 'Phase 3 of the kibi check speed plan (concurrent Prolog engine). Maintainer decision, 2026-12-20, approving the requirement as worded: "REQ-prolog-framed-query-protocol, REQ-engine-read-write-queue, REQ-engine-read-goal-classification, REQ-engine-read-connection-pool".'
+      approved_by: maintainer
+      recorded_at: 2026-12-20T13:06:39.130Z
+  - id: SYM-engine-read-goals-is-concurrent-read-goal
+    title: isConcurrentReadGoal
+    status: active
+    sourceFile: packages/cli/src/engine-read-goals.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      ref: Phase 3 of the kibi check speed plan (concurrent Prolog engine); the governing requirement REQ-engine-read-goal-classification was approved by the maintainer on 2026-12-20.
+      approved_by: maintainer
+      recorded_at: 2026-12-20T13:06:41.377Z
+    relationships:
+      - type: covered_by
+        target: TEST-engine-concurrent-reads
+      - type: implements
+        target: REQ-engine-read-goal-classification
+  - id: SYM-engine-read-goals-mask-prolog-data
+    title: maskPrologData
+    status: active
+    sourceFile: packages/cli/src/engine-read-goals.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      ref: Phase 3 of the kibi check speed plan (concurrent Prolog engine); the governing requirement REQ-engine-read-goal-classification was approved by the maintainer on 2026-12-20.
+      approved_by: maintainer
+      recorded_at: 2026-12-20T13:06:43.635Z
+    relationships:
+      - type: covered_by
+        target: TEST-engine-concurrent-reads
+      - type: implements
+        target: REQ-engine-read-goal-classification
+  - id: SYM-engine-engine-request-kind
+    title: engineRequestKind
+    status: active
+    sourceFile: packages/cli/src/engine.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      ref: Phase 3 of the kibi check speed plan (concurrent Prolog engine); the governing requirement REQ-engine-read-goal-classification was approved by the maintainer on 2026-12-20.
+      approved_by: maintainer
+      recorded_at: 2026-12-20T13:06:45.963Z
+    relationships:
+      - type: covered_by
+        target: TEST-engine-concurrent-reads
+      - type: implements
+        target: REQ-engine-read-goal-classification
+  - id: SYM-engine-engine-read-connections
+    title: engineReadConnections
+    status: active
+    sourceFile: packages/cli/src/engine.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      ref: Phase 3 of the kibi check speed plan (concurrent Prolog engine); the governing requirement REQ-engine-read-connection-pool was approved by the maintainer on 2026-12-20.
+      approved_by: maintainer
+      recorded_at: 2026-12-20T13:06:48.325Z
+    relationships:
+      - type: covered_by
+        target: TEST-engine-concurrent-reads
+      - type: implements
+        target: REQ-engine-read-connection-pool
+  - id: SYM-engine-engine-session-boot
+    title: EngineSession.boot
+    status: active
+    sourceFile: packages/cli/src/engine.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      ref: Phase 3 of the kibi check speed plan (concurrent Prolog engine); the governing requirement REQ-engine-read-connection-pool was approved by the maintainer on 2026-12-20.
+      approved_by: maintainer
+      recorded_at: 2026-12-20T13:06:50.768Z
+    relationships:
+      - type: covered_by
+        target: TEST-engine-concurrent-reads
+      - type: implements
+        target: REQ-engine-read-connection-pool
+  - id: SYM-prolog-prolog-process-query-read
+    title: PrologProcess.queryRead
+    status: active
+    sourceFile: packages/cli/src/prolog.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      ref: Phase 3 of the kibi check speed plan (concurrent Prolog engine); the governing requirement REQ-engine-read-connection-pool was approved by the maintainer on 2026-12-20.
+      approved_by: maintainer
+      recorded_at: 2026-12-20T13:06:53.087Z
+    relationships:
+      - type: covered_by
+        target: TEST-engine-concurrent-reads
+      - type: implements
+        target: REQ-engine-read-connection-pool
+  - id: SYM-engine-engine-default-read-connections
+    title: ENGINE_DEFAULT_READ_CONNECTIONS
+    status: active
+    sourceFile: packages/cli/src/engine.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      ref: 'Phase 3 of the kibi check speed plan (concurrent Prolog engine). Maintainer decision, 2026-12-20, approving the requirement as worded: "REQ-prolog-framed-query-protocol, REQ-engine-read-write-queue, REQ-engine-read-goal-classification, REQ-engine-read-connection-pool".'
+      approved_by: maintainer
+      recorded_at: 2026-12-20T13:06:55.352Z
+  - id: SYM-engine-engine-client-max-in-flight-reads
+    title: ENGINE_CLIENT_MAX_IN_FLIGHT_READS
+    status: active
+    sourceFile: packages/cli/src/engine.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      ref: 'Phase 3 of the kibi check speed plan (concurrent Prolog engine). Maintainer decision, 2026-12-20, approving the requirement as worded: "REQ-prolog-framed-query-protocol, REQ-engine-read-write-queue, REQ-engine-read-goal-classification, REQ-engine-read-connection-pool".'
+      approved_by: maintainer
+      recorded_at: 2026-12-20T13:06:57.654Z

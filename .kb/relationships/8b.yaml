@@ -552,3 +552,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-e0c6addf8a6d
+  - type: implements
+    from: SYM-read-write-queue-active-reads
+    to: REQ-engine-read-write-queue
+    created_at: 2026-12-20T13:07:14.839Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-cf666af2ee78
+  - type: covered_by
+    from: SYM-read-write-queue-active-reads
+    to: TEST-engine-concurrent-reads
+    created_at: 2026-12-20T13:07:14.857Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-6e19119a4a31

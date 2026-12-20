@@ -4,11 +4,11 @@
   "sourceFile": "packages/cli/src/engine.ts",
   "symbol": "EngineClient",
   "verdict": "keeps",
-  "note": "The handshake still reports the package versions it was built from, a client with other versions still replaces the daemon, and doctor still reads the live daemon through the same handshake; the change bounds that handshake to the usual wait, reports ENGINE_UNRESPONSIVE when it goes unanswered, and drops the connection through the shared socket drop so an abandoned handshake cannot hold the client queue.",
+  "note": "The merged client still carries protocolVersion and packageVersions from enginePackageVersions() on every frame and answers the handshake with them within the usual wait (ENGINE_UNRESPONSIVE on silence, with the connection dropped so an abandoned handshake cannot hold the queue); the daemon still refuses every request except handshake and stop from a client with other package versions or Prolog identity, the client still replaces a mismatched daemon, doctor still reads the live daemon through the same handshake, and requestOnce still routes every request through the read/write schedule.",
   "statementHash": "sha256:c5f74a923d19597827d14c1d6fe6ea3ba0234a31133a81e4b4561fecf4ed488f",
-  "codeHash": "sha256:114223feb3f13be7bdda16ea99fb4eff9d485954242714693e1e9db1187fd2f1",
-  "startLine": 1156,
-  "endLine": 2126,
-  "codeLines": 906,
-  "recordedAt": "2026-12-20T16:57:35.148Z"
+  "codeHash": "sha256:54d4ea97ed19e1c9e4ad01dd2790ecc41a9a552cfbb5d8fbaf72902fcdf90c11",
+  "startLine": 1213,
+  "endLine": 2197,
+  "codeLines": 918,
+  "recordedAt": "2026-12-20T21:50:20.983Z"
 }

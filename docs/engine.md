@@ -50,3 +50,54 @@ answer:   R <id> <T|F> <segments>\n
   still end the whole process, and the daemon starts a fresh one.
 - Binding values are written once into a UTF-8 memory file, so a large answer
   is framed with its byte length known without a second pass over the text.
+
+## Concurrent reads
+
+`ReadWriteQueue` (`packages/cli/src/read-write-queue.ts`) orders the daemon's
+tasks: reads run beside each other up to the number of read connections, a
+write waits for the reads before it, runs alone, and holds back every task
+queued after it. This keeps the single-writer rule: writes are exclusive and
+reads are shared.
+
+`engineRequestKind` decides which tasks are reads. Typed read methods
+(`entities`, `search`, status and check commands) are reads. A query goal is a
+read only when every predicate it calls is on the allowlist in
+`engine-read-goals.ts`; any goal that calls something else runs alone, on the
+main connection. The allowlist is default-deny per report module: it names
+each reviewed read predicate of `checks`, `status`, `discovery`,
+`domain_subjects`, `claim_obligations` and `code_certificates` explicitly, and
+a module-qualified call to any other predicate of those modules — or of
+`semantic_quality` or `requirement_proof`, which list no read predicate at
+all — makes the goal exclusive, so a write predicate is safe before anyone
+lists it. The pool has `min(4, cores)` read connections; set
+`KIBI_ENGINE_READ_CONNECTIONS` (0 to 64) to change it, 0 meaning every
+request runs alone.
+
+When a session is lost while reads run (timeout, cancellation or crash of the
+process), every read in flight ends with the interrupted error. The daemon
+runs each such read once more on the recycled session unless its client has
+left or cancelled it.
+
+## Audit of the dynamic predicates
+
+Reads run on several Prolog threads, so every dynamic predicate in
+`packages/core/src/*.pl` has a reviewed rule. "Exclusive writes" means only
+requests classified as writes assert or retract it, and writes run alone.
+"Keyed memo" means a lookup by a key that includes the graph generation:
+equal key means equal value, and under Prolog's logical update view a reader
+sees either the old or the new fact, so a racing recompute is harmless.
+
+| Predicates | Rule |
+| --- | --- |
+| `kb_attached/1`, `kb_audit_db/1`, `kb_graph/1`, `kb_attached_snapshot/1`, `kb_storage_mode/1`, `kb_persistency_directory/1`, `kb_commit_sequence/1`, `kb_generation/1`, `kb_legacy_sentinel_stamp/1`, `kb_audit_sequence/1`, `kb_dirty/0`, `entity/4` | Exclusive writes (attach, commit, save, migrate). Reads only look them up. |
+| `kb_index_entity/2`, `kb_index_type/2`, `kb_index_tag/2`, `kb_index_source/2`, `kb_index_token/2`, `kb_index_entity_count/1`, `kb_index_triple_count/1`, `kb_index_dirty/0`, `kb_index_verified_key/1` | Rebuilt under the mutex `kb_index_build` with a double check (`kb_indexes_current` before and inside the lock); other writes are exclusive. A reader that waits for a rebuild finds the index current and does not rebuild. |
+| `json_text_memo/2`, `json_text_memo_size/1`, `logic_rule_memo/2`, `logic_rule_memo_size/1`, `pure_memo/3`, `pure_memo_size/1` | Mutex (`kibi_json_text_memo`, `kibi_logic_rule_memo`, `kibi_pure_memo`): the size counter and the table must change together. |
+| `kb_entity_props_memo/2`, `kb_entity_props_memo_key/1`, `kb_decision_signature_memo/2`, `kb_req_predicate_memo/2`, `kb_req_subject_memo/2`, `kb_contradiction_witness_memo/2`, `kb_consistency_memo/3`, `kb_predicate_schema_memo/2`, `kb_requirement_proof_memo/3`, `kb_requirement_ladder_memo/3`, `kb_test_receipt_memo/4`, `kb_status_source_index_memo/2`, `kb_scenario_feasibility_memo/3`, `kb_property_fact_index/7`, `kb_search_ids_memo/4`, `kb_query_ids_memo/3`, `coverage_memo/4`, `domain_index_memo/2`, `workspace_root_memo/2` | Keyed memo: safe as is. |
+| `derived_coverage_gap/2`, `derived_symbol_gap/2`, `snapshot_must_req/1`, `snapshot_scenario/1`, `snapshot_test/1`, `snapshot_production_symbol/1`, `snapshot_symbol_req_coverage/1` | `thread_local`: scratch tables of one derivation, private to its thread. |
+| `kb_schema_version_override/1` | `thread_local` (already): a per-query override. |
+| `changed_symbol/1`, `changed_symbol_loc/5`, `changed_symbol_req/2`, `changed_symbol_kind/2`, `changed_symbol_callable/1`, `ontology_quality_override/2` | Exclusive writes: loaded and cleared by requests that are not on the read allowlist. |
+| `frame_out/1`, `connection_thread/2` (`query_server.pl`) | Written at start and when a connection thread starts or ends, under the server's own message passing; `inflight/1` is `thread_local`. |
+
+`what_if_analysis` and `kb_preview_upsert_contradiction` update the entity
+index outside a transaction, so they are not on the read allowlist and run
+alone.

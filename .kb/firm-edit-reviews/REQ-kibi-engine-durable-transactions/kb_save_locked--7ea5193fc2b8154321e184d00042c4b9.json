@@ -4,11 +4,11 @@
   "sourceFile": "packages/core/src/kb.pl",
   "symbol": "kb_save_locked",
   "verdict": "keeps",
-  "note": "Only live stage-marker emission changed in kb.pl; save locking is untouched.",
+  "note": "Untouched by the kb_ensure_indexes mutex change; the save still runs under the branch-store lock and acknowledges only after the journal is durable.",
   "statementHash": "sha256:3abf43ef211d26db65f5890f30418e3bc6de674d9fd89f0c902a9d821b4200e1",
-  "codeHash": "sha256:2174c5efbb04c9b1b2e7131cf4938e963f67b46fe9e2e80cb17f641a4deb3943",
+  "codeHash": "sha256:642985cef771ccedeb07d216bf73f2f471ffd0f122cb76bec9bc3d15c4889aff",
   "startLine": 1,
-  "endLine": 4147,
-  "stripFrom": 4147,
-  "recordedAt": "2026-12-20T09:50:54.828Z"
+  "endLine": 4159,
+  "stripFrom": 4159,
+  "recordedAt": "2026-12-20T13:18:39.865Z"
 }
