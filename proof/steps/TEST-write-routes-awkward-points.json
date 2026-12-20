@@ -15,6 +15,7 @@
       "./packages/cli/tests/operations-mutation/mutation/validation.test.ts",
       "./packages/cli/tests/operations-mutation/mutation/record-execute.test.ts",
       "./packages/cli/tests/traceability/impact-review-authoring.test.ts",
+      "./packages/cli/tests/consumer/stored-proof-paths.test.ts",
       "./packages/cli/tests/consumer/self-consistency-variations.test.ts"
     ]
   ]
