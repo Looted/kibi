@@ -13,13 +13,19 @@ import {
 } from "@getkibi/agent-core/level-guard";
 import { isRetiredStatus } from "@getkibi/agent-core/snippets";
 import { InputError } from "../cli-errors.js";
-import { SCHEMA6_MIGRATION_ORIGIN_REF } from "../public/entity-origin.js";
 import { effectiveFirmness } from "../decision-firmness.js";
 import {
   type ExtractedEntity,
   extractFromMarkdownString,
 } from "../extractors/markdown.js";
+import { SCHEMA6_MIGRATION_ORIGIN_REF } from "../public/entity-origin.js";
 import { readAllShards } from "../relationships/shards.js";
+import {
+  type DecisionApproval,
+  approvalFor,
+  readIndexApprovals,
+  readWorkspaceApprovals,
+} from "./decision-approvals.js";
 import {
   SIGNOFF_VERSION,
   type SignoffChange,
@@ -35,12 +41,6 @@ import {
   type SignoffStatementRef,
   type SignoffSummary,
 } from "./model.js";
-import {
-  type DecisionApproval,
-  approvalFor,
-  readIndexApprovals,
-  readWorkspaceApprovals,
-} from "./decision-approvals.js";
 
 const REQUIREMENTS_DIR = ".kb/requirements";
 const SCENARIOS_DIR = ".kb/scenarios";
@@ -357,7 +357,7 @@ function pinnedByMigration(
     before.firmness !== "firm" &&
     before.origin?.approved_by === undefined &&
     after.origin?.kind === "migration" &&
-    after.origin?.ref === SCHEMA6_MIGRATION_ORIGIN_REF
+    after.origin.ref === SCHEMA6_MIGRATION_ORIGIN_REF
   );
 }
 
@@ -444,6 +444,9 @@ export function collectDecisions(
   const relocatedIds = new Set<string>();
   for (const { status, file } of changedRequirementFiles(git, scope, base)) {
     const isRelocated = deps.relocated?.includes(file) === true;
+    // rationale: an added document is absent at the base, so reading it there
+    // yields no entity; the guard only skips that git call.
+    // Stryker disable next-line ConditionalExpression,StringLiteral
     if (status !== "A") {
       const entity = parseEntity(
         tryGit(git, ["show", `${base}:${file}`]),
@@ -451,6 +454,9 @@ export function collectDecisions(
       );
       if (entity?.type === "req") before.set(entity.id, entity);
     }
+    // rationale: a deleted document has no current content, so reading it
+    // yields no entity; the guard only skips that read.
+    // Stryker disable next-line ConditionalExpression,StringLiteral
     if (status !== "D") {
       const entity = parseEntity(
         currentContent(workspaceRoot, git, scope, file),
