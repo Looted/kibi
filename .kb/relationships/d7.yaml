@@ -482,6 +482,20 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-4dee2acd9c96
+  - type: covered_by
+    from: SYM-changeset-claims-stripClaimLinks
+    to: TEST-changeset-claims-ledger
+    created_at: 2026-12-18T14:57:01.074Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-64656342902d
+  - type: implements
+    from: SYM-changeset-claims-stripClaimLinks
+    to: REQ-changeset-claims-forms
+    created_at: 2026-12-18T14:57:01.141Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-fdc84fc18d8b
   - type: supersedes
     from: REQ-staged-mutation-blocks
     to: REQ-pre-commit-mutation-check-mutate-only

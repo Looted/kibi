@@ -4,6 +4,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
+import { recordRoute } from "@getkibi/agent-core/route-trace";
 
 import {
   type ShellRead,
@@ -1403,6 +1404,7 @@ function dispatchHook(
 }
 
 export async function main(run: typeof runHook = runHook): Promise<void> {
+  recordRoute("hook", "antigravity");
   const raw = parseStdinJson(await readStdin());
   try {
     const result = await run(raw);

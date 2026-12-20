@@ -3,6 +3,7 @@ import { createHash } from "node:crypto";
 import os from "node:os";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
+import { recordRoute } from "@getkibi/agent-core/route-trace";
 
 import {
   type ShellRead,
@@ -1310,6 +1311,7 @@ function dispatchHook(
 }
 
 export async function main(): Promise<void> {
+  recordRoute("hook", "claude");
   const result = await runHook(parseStdinJson(await readStdin()));
   process.stdout.write(`${JSON.stringify(result)}\n`);
 }

@@ -5,6 +5,7 @@ import {
   mkdtempSync,
   realpathSync,
   rmSync,
+  symlinkSync,
   writeFileSync,
 } from "node:fs";
 import os from "node:os";
@@ -138,5 +139,147 @@ describe("kb_check changed:true over MCP", () => {
     });
     expect(ownership).not.toHaveProperty("id");
     expect(ownership).not.toHaveProperty("path");
+  }, 240_000);
+
+  test("answers GIT_REQUIRED, GIT_NOT_AVAILABLE and GIT_REPOSITORY_UNREADABLE for a changed check without a usable Git, not retryable", async () => {
+    const emptyPath = mkdtempSync(
+      path.join(os.tmpdir(), "kibi-mcp-empty-path-"),
+    );
+    workspaces.push(emptyPath);
+    // A PATH with Node (and SWI-Prolog, when the host has one) and no Git.
+    symlinkSync(process.execPath, path.join(emptyPath, "node"));
+    const swipl = Bun.which("swipl");
+    if (swipl) symlinkSync(swipl, path.join(emptyPath, "swipl"));
+    for (const code of [
+      "GIT_REQUIRED",
+      "GIT_NOT_AVAILABLE",
+      "GIT_REPOSITORY_UNREADABLE",
+    ]) {
+      const dir = realpathSync(
+        mkdtempSync(path.join(os.tmpdir(), "kibi-mcp-changed-no-git-")),
+      );
+      workspaces.push(dir);
+      execFileSync("node", [KIBI_CLI, "init"], {
+        cwd: dir,
+        env: sandboxEnv(),
+        stdio: "pipe",
+        timeout: 120_000,
+      });
+      if (code !== "GIT_REQUIRED") mkdirSync(path.join(dir, ".git"));
+      const client = new Client({ name: "kibi-consumer", version: "1.0.0" });
+      await client.connect(
+        new StdioClientTransport({
+          command: process.execPath,
+          args: [KIBI_MCP],
+          cwd: dir,
+          env: {
+            ...sandboxEnv(),
+            ...(code === "GIT_NOT_AVAILABLE" ? { PATH: emptyPath } : {}),
+            KIBI_BRANCH: "main",
+            GIT_CEILING_DIRECTORIES: path.dirname(dir),
+          },
+          stderr: "pipe",
+        }),
+      );
+      clients.push(client);
+
+      const result = await client.callTool({
+        name: "kb_check",
+        arguments: { changed: true },
+      });
+      expect(result.isError).toBe(true);
+      const envelope = result.structuredContent as Json & {
+        status: string;
+        error: { code: string; retryable: boolean };
+      };
+      expect(envelope.status).toBe("error");
+      expect(envelope.error).toMatchObject({
+        code,
+        retryable: false,
+      });
+    }
+  }, 240_000);
+
+  test("kb_query in an unreadable repository keeps the GIT_REPOSITORY_UNREADABLE code instead of wrapping it", async () => {
+    const dir = realpathSync(
+      mkdtempSync(path.join(os.tmpdir(), "kibi-mcp-query-no-git-")),
+    );
+    workspaces.push(dir);
+    execFileSync("node", [KIBI_CLI, "init"], {
+      cwd: dir,
+      env: sandboxEnv(),
+      stdio: "pipe",
+      timeout: 120_000,
+    });
+    mkdirSync(path.join(dir, ".git"));
+    const client = new Client({ name: "kibi-consumer", version: "1.0.0" });
+    await client.connect(
+      new StdioClientTransport({
+        command: "node",
+        args: [KIBI_MCP],
+        cwd: dir,
+        env: {
+          ...sandboxEnv(),
+          GIT_CEILING_DIRECTORIES: path.dirname(dir),
+        },
+        stderr: "pipe",
+      }),
+    );
+    clients.push(client);
+
+    const result = await client.callTool({
+      name: "kb_query",
+      arguments: {},
+    });
+    expect(result.isError).toBe(true);
+    const envelope = result.structuredContent as Json & {
+      error: { code: string; message: string };
+    };
+    expect(envelope.error.code).toBe("GIT_REPOSITORY_UNREADABLE");
+    expect(envelope.error.message).not.toContain("Query execution failed");
+  }, 240_000);
+
+  test("kb_query answers an input it cannot answer with VALIDATION_FAILED, not retryable", async () => {
+    const dir = realpathSync(
+      mkdtempSync(path.join(os.tmpdir(), "kibi-mcp-query-refusal-")),
+    );
+    workspaces.push(dir);
+    execFileSync("node", [KIBI_CLI, "init"], {
+      cwd: dir,
+      env: sandboxEnv(),
+      stdio: "pipe",
+      timeout: 120_000,
+    });
+    const client = new Client({ name: "kibi-consumer", version: "1.0.0" });
+    await client.connect(
+      new StdioClientTransport({
+        command: "node",
+        args: [KIBI_MCP],
+        cwd: dir,
+        env: sandboxEnv(),
+        stderr: "pipe",
+      }),
+    );
+    clients.push(client);
+
+    for (const [args, field] of [
+      [{ includeBody: true }, "includeBody"],
+      [{ offset: -1 }, "offset"],
+      [{ type: "nope" }, "type"],
+    ] as const) {
+      const result = await client.callTool({
+        name: "kb_query",
+        arguments: args,
+      });
+      expect(result.isError).toBe(true);
+      const envelope = result.structuredContent as Json & {
+        error: { code: string; message: string; retryable: boolean };
+      };
+      expect(envelope.error).toMatchObject({
+        code: "VALIDATION_FAILED",
+        retryable: false,
+      });
+      expect(envelope.error.message).toContain(field);
+    }
   }, 240_000);
 });

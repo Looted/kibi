@@ -14,9 +14,15 @@ const base = defaultChangelog.default ?? defaultChangelog;
 /** Matches the marker line at the start of a changeset summary. */
 const RELEASE_MARKER = /^\s*<!--\s*release:[^>]*-->[ \t]*(?:\r?\n|$)/;
 
-/** The summary without its release marker line. */
+/** Test links that tie a sentence to its test (scripts/changeset-claims.ts). */
+const CLAIM_LINK = /[ \t]*<!--\s*test:[\s\S]*?-->/g;
+
+/** The summary without its release marker line and claim links. */
 function stripReleaseMarker(summary) {
-  return summary.replace(RELEASE_MARKER, "").replace(/^\s+/, "");
+  return summary
+    .replace(RELEASE_MARKER, "")
+    .replace(CLAIM_LINK, "")
+    .replace(/^\s+/, "");
 }
 
 async function getReleaseLine(changeset, type, options) {

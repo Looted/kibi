@@ -594,3 +594,38 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-6ff44d509613
+  - type: constrains
+    from: REQ-impact-review-policy-missing-code
+    to: FACT-SUBJ-kibi-impact-review
+    created_at: 2026-12-18T15:57:02.586Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-76b1eb3d7a19
+  - type: requires_property
+    from: REQ-impact-review-policy-missing-code
+    to: FACT-impact-review-policy-missing-code
+    created_at: 2026-12-18T15:57:02.637Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-b1028cdba09c
+  - type: specified_by
+    from: REQ-impact-review-policy-missing-code
+    to: SCEN-impact-review-policy-missing-code
+    created_at: 2026-12-18T15:57:14.671Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-133d26456ef1
+  - type: specified_by
+    from: REQ-impact-review-policy-missing-code
+    to: SCEN-NEG-impact-review-policy-missing-code
+    created_at: 2026-12-18T15:57:18.152Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-a669d92f84b5
+  - type: verified_by
+    from: REQ-impact-review-policy-missing-code
+    to: TEST-impact-policy-missing-code
+    created_at: 2026-12-18T15:57:26.787Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-5c32f0d83376

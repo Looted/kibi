@@ -636,3 +636,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-abacfb69f6ba
+  - type: assumes
+    from: SCEN-NEG-changeset-claims-link-matches-none
+    to: FACT-NEG-kibi-release-notes-link-matches-none
+    created_at: 2026-12-19T10:17:35.417Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-6b94d089ca49

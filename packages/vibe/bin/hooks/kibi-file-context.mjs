@@ -22,9 +22,11 @@ import {
   kbSchemaGate,
   postEditNote,
   readRowsNote,
+  recordRoute,
 } from "./kibi-guard.mjs";
 
 try {
+  recordRoute("hook", "vibe:file-context");
   const payload = await readStdinJson();
   if (payload?.tool_status !== "success") process.exit(0);
   const workspace = resolveHookWorkspace(payload);
