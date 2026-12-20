@@ -1,0 +1,146 @@
+{
+  "a_trivial_ms_per_query": {
+    "PrologProcess": {
+      "med": 0.41,
+      "min": 0.34,
+      "max": 0.47,
+      "n": 7
+    },
+    "MQI": {
+      "med": 0.27,
+      "min": 0.2,
+      "max": 0.29,
+      "n": 7
+    }
+  },
+  "b_search_single_ms": {
+    "PP_distinctword": {
+      "med": 59.6,
+      "min": 53.32,
+      "max": 68.97,
+      "n": 7
+    },
+    "MQI_distinctword": {
+      "med": 60.99,
+      "min": 56.24,
+      "max": 67.36,
+      "n": 7
+    },
+    "PP_sameword": {
+      "med": 1.59,
+      "min": 1.24,
+      "max": 1.81,
+      "n": 7
+    },
+    "MQI_sameword": {
+      "med": 1.62,
+      "min": 1.12,
+      "max": 2.18,
+      "n": 7
+    }
+  },
+  "c_parallel_wall_ms": {
+    "n4": {
+      "PP_serialized_wall_ms": {
+        "med": 244.56,
+        "min": 208.14,
+        "max": 292.24,
+        "n": 7
+      },
+      "MQI_parallel_wall_ms": {
+        "med": 70.9,
+        "min": 51.65,
+        "max": 102.4,
+        "n": 7
+      },
+      "MQI_one_conn_serial_wall_ms": {
+        "med": 241.61,
+        "min": 101.11,
+        "max": 283.28,
+        "n": 7
+      }
+    },
+    "n8": {
+      "PP_serialized_wall_ms": {
+        "med": 516.81,
+        "min": 490.85,
+        "max": 522.8,
+        "n": 7
+      },
+      "MQI_parallel_wall_ms": {
+        "med": 131.82,
+        "min": 103.71,
+        "max": 138.91,
+        "n": 7
+      },
+      "MQI_one_conn_serial_wall_ms": {
+        "med": 460.57,
+        "min": 411.73,
+        "max": 539.49,
+        "n": 7
+      }
+    }
+  },
+  "d_big_sizes_bytes": {
+    "listCandidates_PP": 9018282,
+    "listCandidates_MQI": 9018288
+  },
+  "d_list_candidates_ms": {
+    "PP": {
+      "med": 1020.28,
+      "min": 957.52,
+      "max": 1059.14,
+      "n": 7
+    },
+    "MQI": {
+      "med": 976.95,
+      "min": 838.58,
+      "max": 1126.69,
+      "n": 7
+    }
+  },
+  "d_list_candidates_compute_only_ms (no big answer shipped)": {
+    "PP": {
+      "med": 391.65,
+      "min": 344.33,
+      "max": 454.38,
+      "n": 7
+    },
+    "MQI": {
+      "med": 322.62,
+      "min": 297.87,
+      "max": 336.86,
+      "n": 7
+    }
+  },
+  "d_check_all_sizes_bytes": {
+    "PP": 81299,
+    "MQI": 77535
+  },
+  "d_check_all_ms": {
+    "PP": {
+      "med": 2515.99,
+      "min": 2416.6,
+      "max": 2572.9,
+      "n": 5
+    },
+    "MQI": {
+      "med": 2327.38,
+      "min": 2289.51,
+      "max": 2439.14,
+      "n": 5
+    }
+  },
+  "e_parallel_correctness": {
+    "total": 160,
+    "mismatches": 0,
+    "errors": 0,
+    "errMsgs": []
+  },
+  "e_pp_vs_mqi_prefix_equal": {
+    "eq": 8,
+    "neq": 0
+  },
+  "stray_bytes_total": 19,
+  "server_stderr": ""
+}
