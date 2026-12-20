@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, test } from "bun:test";
+import { afterEach, beforeEach, describe, expect, spyOn, test } from "bun:test";
 import { execFileSync } from "node:child_process";
 import {
   existsSync,
@@ -8,6 +8,7 @@ import {
   rmSync,
   writeFileSync,
 } from "node:fs";
+import * as nodeFs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
@@ -857,6 +858,44 @@ describe("kibi signoff --approve", () => {
     expect((stdin as Error).message).toContain(
       "Unable to read the approvals from standard input: EAGAIN. Pipe the JSON in",
     );
+    expect((stdin as Error).message).toContain(
+      `echo '{"approvals":[{"kind":"level","from":"test","to":"remember","approvedBy":"...","ref":"..."}]}' | kibi signoff --approve -`,
+    );
+    expect((missing as Error).message).toContain(
+      `Pass the path of a JSON file ({"approvals":[{"kind":"level","from":"test","to":"remember","approvedBy":"...","ref":"..."}]}), or - to read standard input.`,
+    );
+  });
+
+  test("reads the approvals from standard input as utf8 by default", () => {
+    const seen: unknown[][] = [];
+    const real = nodeFs.readFileSync;
+    const spy = spyOn(nodeFs, "readFileSync").mockImplementation(((
+      file: unknown,
+      ...rest: unknown[]
+    ) => {
+      if (file !== 0)
+        return (real as (...args: unknown[]) => unknown)(file, ...rest);
+      seen.push([file, ...rest]);
+      return JSON.stringify([
+        {
+          kind: "level",
+          from: "test",
+          to: "remember",
+          approvedBy: "Ann",
+          ref: "ok",
+        },
+      ]);
+    }) as never);
+    try {
+      const written = approveDecisionsCommand("-", {
+        cwd: () => root,
+        write: () => undefined,
+      });
+      expect(written).toHaveLength(1);
+    } finally {
+      spy.mockRestore();
+    }
+    expect(seen).toStrictEqual([[0, "utf8"]]);
   });
 
   test("prints to stdout and records from the current directory by default", () => {
