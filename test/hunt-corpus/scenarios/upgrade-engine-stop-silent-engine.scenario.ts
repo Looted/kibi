@@ -11,7 +11,11 @@ const scenario: Scenario = {
   summary:
     "kibi engine stop ends with ENGINE_STOP_TIMEOUT when the engine is alive but never answers",
   expect: {
-    includes: ["Kibi engine did not stop within", "still running as pid"],
+    includes: [
+      "ENGINE_STOP_TIMEOUT",
+      "Kibi engine did not stop within",
+      "still running as pid",
+    ],
     excludes: ["timed out"],
   },
   async run(context) {
