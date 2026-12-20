@@ -59592,6 +59592,403 @@ symbols:
         target: TEST-kibi-read-back-typed-string-literal
       - type: implements
         target: REQ-kibi-read-back-typed-string-literal
+  - id: SYM-install-layouts-install-kibi
+    title: installKibi
+    sourceFile: scripts/install-layouts.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T16:03:11.347Z
+    relationships:
+      - type: covered_by
+        target: TEST-upgrade-corpus-run-every-case-through
+      - type: implements
+        target: REQ-upgrade-corpus-run-every-case-through
+  - id: SYM-install-layouts-project-files
+    title: projectFiles
+    sourceFile: scripts/install-layouts.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T16:03:13.751Z
+    relationships:
+      - type: covered_by
+        target: TEST-install-layouts-write-project-installs-kibi
+      - type: implements
+        target: REQ-install-layouts-write-project-installs-kibi
+  - id: SYM-install-layouts-tarball-overrides
+    title: tarballOverrides
+    sourceFile: scripts/install-layouts.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T16:03:15.453Z
+    relationships:
+      - type: covered_by
+        target: TEST-install-layouts-write-project-installs-kibi
+      - type: implements
+        target: REQ-install-layouts-write-project-installs-kibi
+  - id: SYM-install-layouts-read-tarball-manifest
+    title: readTarballManifest
+    sourceFile: scripts/install-layouts.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T16:03:17.284Z
+    relationships:
+      - type: covered_by
+        target: TEST-install-layouts-write-project-installs-kibi
+      - type: implements
+        target: REQ-install-layouts-write-project-installs-kibi
+  - id: SYM-install-layouts-install-command
+    title: installCommand
+    sourceFile: scripts/install-layouts.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T16:03:18.845Z
+    relationships:
+      - type: covered_by
+        target: TEST-install-layouts-write-project-installs-kibi
+      - type: implements
+        target: REQ-install-layouts-write-project-installs-kibi
+  - id: SYM-install-layouts-install-directory
+    title: installDirectory
+    sourceFile: scripts/install-layouts.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T16:03:20.580Z
+    relationships:
+      - type: covered_by
+        target: TEST-install-layouts-write-project-installs-kibi
+      - type: implements
+        target: REQ-install-layouts-write-project-installs-kibi
+  - id: SYM-install-layouts-kibi-binary-candidates
+    title: kibiBinaryCandidates
+    sourceFile: scripts/install-layouts.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T16:03:22.483Z
+    relationships:
+      - type: covered_by
+        target: TEST-install-layouts-write-project-installs-kibi
+      - type: implements
+        target: REQ-install-layouts-write-project-installs-kibi
+  - id: SYM-install-layouts-install-problems
+    title: installProblems
+    sourceFile: scripts/install-layouts.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T16:03:24.031Z
+    relationships:
+      - type: covered_by
+        target: TEST-upgrade-corpus-run-every-case-through
+      - type: implements
+        target: REQ-upgrade-corpus-run-every-case-through
+  - id: SYM-install-matrix-matrix-cell-from-env
+    title: matrixCellFromEnv
+    sourceFile: packages/cli/tests/helpers/install-matrix.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T16:03:25.885Z
+    relationships:
+      - type: covered_by
+        target: TEST-upgrade-corpus-run-every-case-through
+      - type: implements
+        target: REQ-upgrade-corpus-run-every-case-through
+  - id: SYM-install-matrix-path-without-kibi
+    title: pathWithoutKibi
+    sourceFile: packages/cli/tests/helpers/install-matrix.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T16:03:27.986Z
+    relationships:
+      - type: covered_by
+        target: TEST-upgrade-corpus-run-every-case-through
+      - type: implements
+        target: REQ-upgrade-corpus-run-every-case-through
+  - id: SYM-install-matrix-install-into
+    title: installInto
+    sourceFile: packages/cli/tests/helpers/install-matrix.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T16:03:29.579Z
+    relationships:
+      - type: covered_by
+        target: TEST-upgrade-corpus-run-every-case-through
+      - type: implements
+        target: REQ-upgrade-corpus-run-every-case-through
+  - id: SYM-install-matrix-exclude-install
+    title: excludeInstall
+    sourceFile: packages/cli/tests/helpers/install-matrix.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T16:03:31.262Z
+    relationships:
+      - type: covered_by
+        target: TEST-upgrade-corpus-run-every-case-through
+      - type: implements
+        target: REQ-upgrade-corpus-run-every-case-through
+  - id: SYM-workspace-consumer-workspace-at
+    title: consumerWorkspaceAt
+    sourceFile: packages/cli/tests/consumer/workspace.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T16:03:33.031Z
+    relationships:
+      - type: covered_by
+        target: TEST-upgrade-corpus-run-every-case-through
+      - type: implements
+        target: REQ-upgrade-corpus-run-every-case-through
+  - id: SYM-tarball-entrypoints-entry-points
+    title: entryPoints
+    sourceFile: scripts/tarball-entrypoints.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T16:04:05.993Z
+    relationships:
+      - type: covered_by
+        target: TEST-release-dry-run-build-pack-install
+      - type: implements
+        target: REQ-release-dry-run-build-pack-install
+  - id: SYM-tarball-entrypoints-missing-entry-points
+    title: missingEntryPoints
+    sourceFile: scripts/tarball-entrypoints.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T16:04:08.431Z
+    relationships:
+      - type: covered_by
+        target: TEST-release-dry-run-build-pack-install
+      - type: implements
+        target: REQ-release-dry-run-build-pack-install
+  - id: SYM-tarball-entrypoints-tarball-files
+    title: tarballFiles
+    sourceFile: scripts/tarball-entrypoints.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T16:04:10.267Z
+    relationships:
+      - type: covered_by
+        target: TEST-release-dry-run-build-pack-install
+      - type: implements
+        target: REQ-release-dry-run-build-pack-install
+  - id: SYM-tarball-entrypoints-tarball-manifest
+    title: tarballManifest
+    sourceFile: scripts/tarball-entrypoints.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T16:04:12.358Z
+    relationships:
+      - type: covered_by
+        target: TEST-release-dry-run-build-pack-install
+      - type: implements
+        target: REQ-release-dry-run-build-pack-install
+  - id: SYM-tarball-entrypoints-verify-tarballs
+    title: verifyTarballs
+    sourceFile: scripts/tarball-entrypoints.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T16:04:14.232Z
+    relationships:
+      - type: covered_by
+        target: TEST-release-dry-run-build-pack-install
+      - type: implements
+        target: REQ-release-dry-run-build-pack-install
+  - id: SYM-tarball-entrypoints-run-verify-tarballs-if-main
+    title: runVerifyTarballsIfMain
+    sourceFile: scripts/tarball-entrypoints.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T16:04:16.029Z
+    relationships:
+      - type: covered_by
+        target: TEST-release-dry-run-build-pack-install
+      - type: implements
+        target: REQ-release-dry-run-build-pack-install
+  - id: SYM-test-upgrade-corpus-run-every-case-through
+    title: commitThroughHook
+    status: active
+    sourceFile: packages/cli/tests/consumer/upgrade-corpus.test.ts
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T16:09:52.681Z
+    relationships:
+      - type: executable_for
+        target: TEST-upgrade-corpus-run-every-case-through
+  - id: SYM-test-release-dry-run-build-pack-install
+    title: scratch
+    status: active
+    sourceFile: scripts/tests/release-dry-run.test.ts
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T16:09:58.321Z
+    relationships:
+      - type: executable_for
+        target: TEST-release-dry-run-build-pack-install
+  - id: SYM-workspace-consumer-workspace-options
+    title: ConsumerWorkspaceOptions
+    status: active
+    sourceFile: packages/cli/tests/consumer/workspace.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T16:11:11.878Z
+  - id: SYM-install-matrix-matrix-cell
+    title: MatrixCell
+    status: active
+    sourceFile: packages/cli/tests/helpers/install-matrix.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T16:11:16.048Z
+  - id: SYM-install-matrix-installed
+    title: Installed
+    status: active
+    sourceFile: packages/cli/tests/helpers/install-matrix.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T16:11:19.639Z
+  - id: SYM-install-matrix-local-excludes
+    title: LOCAL_EXCLUDES
+    status: active
+    sourceFile: packages/cli/tests/helpers/install-matrix.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T16:11:23.448Z
+  - id: SYM-install-layouts-package-managers
+    title: PACKAGE_MANAGERS
+    status: active
+    sourceFile: scripts/install-layouts.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T16:11:26.997Z
+  - id: SYM-install-layouts-package-manager
+    title: PackageManager
+    status: active
+    sourceFile: scripts/install-layouts.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T16:11:30.777Z
+  - id: SYM-install-layouts-layouts
+    title: LAYOUTS
+    status: active
+    sourceFile: scripts/install-layouts.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T16:11:34.603Z
+  - id: SYM-install-layouts-layout
+    title: Layout
+    status: active
+    sourceFile: scripts/install-layouts.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T16:11:38.453Z
+  - id: SYM-install-layouts-member-folder
+    title: MEMBER_FOLDER
+    status: active
+    sourceFile: scripts/install-layouts.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T16:11:42.034Z
+  - id: SYM-install-layouts-tarball-manifest
+    title: TarballManifest
+    status: active
+    sourceFile: scripts/install-layouts.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T16:11:45.206Z
+  - id: SYM-scripts-install-layouts-install-command
+    title: InstallCommand
+    status: active
+    sourceFile: scripts/install-layouts.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T16:11:48.704Z
+  - id: SYM-install-layouts-install-problem-kind
+    title: InstallProblemKind
+    status: active
+    sourceFile: scripts/install-layouts.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T16:11:52.441Z
+  - id: SYM-install-layouts-install-problem
+    title: InstallProblem
+    status: active
+    sourceFile: scripts/install-layouts.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T16:11:56.031Z
+  - id: SYM-install-layouts-install-result
+    title: InstallResult
+    status: active
+    sourceFile: scripts/install-layouts.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T16:12:00.789Z
+  - id: SYM-install-layouts-install-dependencies
+    title: InstallDependencies
+    status: active
+    sourceFile: scripts/install-layouts.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T16:12:04.667Z
+  - id: SYM-test-install-layouts-write-project-installs-kibi
+    title: scratch
+    status: active
+    sourceFile: scripts/tests/install-layouts.test.ts
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T16:18:09.207Z
+    relationships:
+      - type: executable_for
+        target: TEST-install-layouts-write-project-installs-kibi
   - id: SYM-prove-parse-integration-selector
     title: parseIntegrationSelector
     sourceFile: packages/cli/src/commands/prove.ts
@@ -61297,6 +61694,19 @@ symbols:
         target: TEST-awkward-dimensions-consumer
       - type: executable_for
         target: TEST-workspace-path-spellings
+  - id: SYM-install-layouts-yarn-cache-folder
+    title: yarnCacheFolder
+    sourceFile: scripts/install-layouts.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T21:39:42.459Z
+    relationships:
+      - type: covered_by
+        target: TEST-install-layouts-write-project-installs-kibi
+      - type: implements
+        target: REQ-install-layouts-write-project-installs-kibi
   - id: SYM-test-decision-approval-commit-gate
     title: Decision approvals and the commit gate suite
     status: active

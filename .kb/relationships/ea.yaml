@@ -671,6 +671,20 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-4dfee3e7053e
+  - type: validates
+    from: TEST-upgrade-corpus-run-every-case-through
+    to: SCEN-upgrade-corpus-run-every-case-through
+    created_at: 2026-12-18T16:04:37.313Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-2d4260d17b27
+  - type: validates
+    from: TEST-upgrade-corpus-run-every-case-through
+    to: SCEN-NEG-upgrade-corpus-run-every-case-through
+    created_at: 2026-12-18T16:20:48.229Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-28896b2196c1
   - type: implements
     from: SYM-kibi-skills-skill-directory-source
     to: REQ-opencode-registers-bundled-skills

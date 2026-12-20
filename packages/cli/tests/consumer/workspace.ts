@@ -37,6 +37,14 @@ export type CliRun = Readonly<{
   stderr: string;
 }>;
 
+/** What runs the CLI in a workspace: the built source unless `cli` is given. */
+export type ConsumerWorkspaceOptions = Readonly<{
+  /** An installed `kibi` binary to run instead of the built source. */
+  cli?: string;
+  /** Variables every CLI run gets (a `PATH` without the source `kibi`, say). */
+  env?: NodeJS.ProcessEnv;
+}>;
+
 export type ConsumerWorkspace = Readonly<{
   root: string;
   write(relativePath: string, content: string): void;
@@ -98,17 +106,25 @@ function run(
     input,
     stdio: ["pipe", "pipe", "pipe"],
     timeout: 120_000,
-    ...(env === undefined ? {} : { env }),
+    ...(env === undefined ? {} : { env: mergeEnv(env) }),
   });
 }
 
-/** `base` with `extra` on top; undefined when neither is given. */
+/**
+ * The process environment with `base` and then `extra` on top; a variable set
+ * to `undefined` in either is removed. Undefined when neither is given, so the
+ * child inherits the environment unchanged.
+ */
 function mergeEnv(
   base: NodeJS.ProcessEnv | undefined,
-  extra: NodeJS.ProcessEnv | undefined,
+  extra?: NodeJS.ProcessEnv,
 ): NodeJS.ProcessEnv | undefined {
-  if (base === undefined) return extra;
-  return extra === undefined ? base : { ...base, ...extra };
+  if (base === undefined && extra === undefined) return undefined;
+  const merged: NodeJS.ProcessEnv = { ...process.env, ...base, ...extra };
+  for (const key of Object.keys(merged)) {
+    if (merged[key] === undefined) delete merged[key];
+  }
+  return merged;
 }
 
 const GIT_CONFIG = [
@@ -158,10 +174,15 @@ export function createConsumerWorkspace(
  */
 export function consumerWorkspaceAt(
   root: string,
-  options: WorkspaceOptions & Readonly<{ cwd?: string }> = {},
+  options: WorkspaceOptions &
+    ConsumerWorkspaceOptions &
+    Readonly<{ cwd?: string }> = {},
 ): ConsumerWorkspace {
   const cwd = options.cwd ?? root;
   const baseEnv = options.env;
+  // The CLI under test: the built source, or an installed `kibi` binary.
+  const [cliCommand, ...cliPrefix] =
+    options.cli === undefined ? ["node", KIBI_CLI] : [options.cli];
   // `kibi sync` reads the Git-tracked source boundary.
   const stage = () => {
     run(root, "git", ["add", ".kb"], undefined, baseEnv);
@@ -169,8 +190,8 @@ export function consumerWorkspaceAt(
   const kibi: ConsumerWorkspace["kibi"] = (args, callOptions = {}) => {
     const env = mergeEnv(baseEnv, callOptions.env);
     const result = spawnSync(
-      "node",
-      [KIBI_CLI, ...args, ...(callOptions.input ? ["--input", "-"] : [])],
+      cliCommand as string,
+      [...cliPrefix, ...args, ...(callOptions.input ? ["--input", "-"] : [])],
       {
         cwd,
         encoding: "utf8",
@@ -201,10 +222,22 @@ export function consumerWorkspaceAt(
     stage,
     sync() {
       stage();
-      run(cwd, "node", [KIBI_CLI, "sync"], undefined, baseEnv);
+      run(
+        cwd,
+        cliCommand as string,
+        [...cliPrefix, "sync"],
+        undefined,
+        baseEnv,
+      );
     },
     text(args) {
-      return run(cwd, "node", [KIBI_CLI, ...args], undefined, baseEnv);
+      return run(
+        cwd,
+        cliCommand as string,
+        [...cliPrefix, ...args],
+        undefined,
+        baseEnv,
+      );
     },
     json(args, input, env) {
       // check exits non-zero when it reports violations; the JSON is still
@@ -212,8 +245,8 @@ export function consumerWorkspaceAt(
       try {
         const stdout = run(
           cwd,
-          "node",
-          [KIBI_CLI, ...args, ...(input ? ["--input", "-"] : [])],
+          cliCommand as string,
+          [...cliPrefix, ...args, ...(input ? ["--input", "-"] : [])],
           input ? `${JSON.stringify(input)}\n` : undefined,
           mergeEnv(baseEnv, env),
         );

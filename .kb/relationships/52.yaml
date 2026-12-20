@@ -720,6 +720,20 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-2d6424e66514
+  - type: implements
+    from: SYM-install-matrix-install-into
+    to: REQ-upgrade-corpus-run-every-case-through
+    created_at: 2026-12-18T16:03:30.531Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-43fb74da1e5e
+  - type: covered_by
+    from: SYM-install-matrix-install-into
+    to: TEST-upgrade-corpus-run-every-case-through
+    created_at: 2026-12-18T16:05:19.522Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-b3ce6e8e7e56
   - type: verified_by
     from: SCEN-kibi-hooks-newer-kb-schema-notice
     to: TEST-e2e-kb-schema-newer-hook-notice
