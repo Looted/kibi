@@ -176,6 +176,52 @@ describe("runEngineDaemon in-process", () => {
     ).rejects.toThrow(/Invalid Kibi engine branch name/);
   });
 
+  test("requests made together after the connection dropped share one reconnection", async () => {
+    const root = tempRoot();
+    ensureBranchStoreManifest(root, "main");
+    const socketPath = engineSocketPath(root, "main");
+    const daemon = runEngineDaemon({
+      workspaceRoot: root,
+      branch: "main",
+      socketPath,
+    });
+    await waitForSocket(socketPath);
+    const client = new EngineClient({
+      workspaceRoot: root,
+      branch: "main",
+      timeout: 20_000,
+    });
+    const settled = (work: Promise<unknown>) =>
+      Promise.race([
+        work.then(
+          () => "answered",
+          (error: Error) => `rejected: ${error.message}`,
+        ),
+        new Promise<string>((resolve) =>
+          setTimeout(() => resolve("hung"), 10_000),
+        ),
+      ]);
+    try {
+      await client.start(false);
+      await client.query("true");
+      // The connection is lost; the daemon itself is still serving.
+      (client as unknown as { socket: net.Socket }).socket.destroy();
+      await new Promise((resolve) => setTimeout(resolve, 100));
+      expect(client.isRunning()).toBe(false);
+      const together = await Promise.all([
+        settled(client.query("true")),
+        settled(client.query("true")),
+        settled(client.queryStatusJson()),
+      ]);
+      expect(together).toEqual(["answered", "answered", "answered"]);
+      expect(await settled(client.query("true"))).toBe("answered");
+      await client.stop(false);
+    } finally {
+      await client.terminate();
+    }
+    await daemon;
+  }, 60_000);
+
   test("serves EngineClient RPCs in-process and reports getPid", async () => {
     const previousIdle = process.env.KIBI_ENGINE_IDLE_TIMEOUT_MS;
     process.env.KIBI_ENGINE_IDLE_TIMEOUT_MS = "60000";

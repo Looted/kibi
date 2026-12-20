@@ -264,6 +264,30 @@ describe("kb tool events", () => {
     ]);
   });
 
+  test("a review of files counts as the commit gate having run, and as a read", () => {
+    const { env, calls, info } = fakeEnv({ input: { sessionId: "s1" } });
+    handleKbToolEvent(
+      env,
+      {
+        type: "tool.execute.after",
+        properties: {
+          tool: "kb_review_firm_edit",
+          args: { reviews: [{ sourceFile: "src/a.ts" }] },
+        },
+      },
+      "s1",
+    );
+    expect(named(calls, "evidence").map((call) => call.slice(1))).toStrictEqual(
+      [["kb_check", "read"]],
+    );
+    expect(info).toEqual([
+      [
+        "kb-freshness.tool-evidence",
+        { event: "kb_freshness_tool_evidence", tool: "kb_check" },
+      ],
+    ]);
+  });
+
   test("without a session the scope has defaults and no session id", () => {
     const { env, calls } = fakeEnv();
     handleKbToolEvent(

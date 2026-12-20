@@ -412,6 +412,41 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-5cc54aed58c5
+  - type: specified_by
+    from: REQ-route-trace-entrypoints
+    to: SCEN-route-trace-entrypoints
+    created_at: 2026-12-19T03:10:48.275Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-b1426c84992a
+  - type: specified_by
+    from: REQ-route-trace-entrypoints
+    to: SCEN-NEG-route-trace-entrypoints
+    created_at: 2026-12-19T03:10:48.306Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-35ba38677e3e
+  - type: verified_by
+    from: REQ-route-trace-entrypoints
+    to: TEST-route-trace-entrypoints
+    created_at: 2026-12-19T03:10:48.324Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-3daac17bae06
+  - type: constrains
+    from: REQ-route-trace-entrypoints
+    to: FACT-SUBJ-kibi-route-trace
+    created_at: 2026-12-19T03:10:48.337Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-4b3a28dba6e6
+  - type: requires_property
+    from: REQ-route-trace-entrypoints
+    to: FACT-PROP-0AEB0CE7C1A2F61E
+    created_at: 2026-12-19T03:10:48.358Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-9618da47c40d
   - type: verified_by
     from: SCEN-ci-differential-changelog-declarations
     to: TEST-ci-differential-changelog-declarations
@@ -426,3 +461,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-34161664c9d1
+  - type: assumes
+    from: SCEN-NEG-vibe-guarded-change-names-commit-gate
+    to: FACT-NEG-vibe-guarded-change-names-commit-gate
+    created_at: 2026-12-18T21:01:15.685Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-8283243d1b18
+  - type: verified_by
+    from: SCEN-NEG-vibe-guarded-change-names-commit-gate
+    to: TEST-vibe-guarded-change-warns
+    created_at: 2026-12-18T21:01:29.940Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-a8bb4d969357

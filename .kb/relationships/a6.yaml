@@ -531,83 +531,6 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-20afc26bf577
-  - type: validates
-    from: TEST-agent-hosts-guarded-change-ask
-    to: SCEN-agent-hosts-guarded-change-prompt
-    created_at: 2026-11-25T14:06:38.966Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-12ead0557058
-  - type: validates
-    from: TEST-agent-hosts-guarded-change-ask
-    to: SCEN-NEG-agent-hosts-guarded-change-prompt-rejected
-    created_at: 2026-11-25T14:06:39.009Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-31e33d12b7ca
-  - type: validates
-    from: TEST-agent-hosts-guarded-change-ask
-    to: SCEN-agent-hosts-guarded-change-notice
-    created_at: 2026-11-25T14:06:59.202Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-0fac7a6315ba
-  - type: validates
-    from: TEST-agent-hosts-guarded-change-ask
-    to: SCEN-NEG-agent-hosts-guarded-change-notice-rejected
-    created_at: 2026-11-25T14:06:59.254Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-3220d993cdc4
-  - type: validates
-    from: TEST-agent-hosts-guarded-change-ask
-    to: SCEN-vibe-guarded-change-after-notice
-    created_at: 2026-11-25T14:07:17.074Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-7b0de8f2a991
-  - type: validates
-    from: TEST-agent-hosts-guarded-change-ask
-    to: SCEN-NEG-vibe-guarded-change-after-notice-rejected
-    created_at: 2026-11-25T14:07:17.107Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-d83559b0fb58
-  - type: validates
-    from: TEST-agent-hosts-guarded-change-ask
-    to: SCEN-NEG-agent-hosts-guarded-change-prompt-c01-eq-false
-    created_at: 2026-11-25T14:08:30.273Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-c46e5ec1f801
-  - type: validates
-    from: TEST-agent-hosts-guarded-change-ask
-    to: SCEN-NEG-agent-hosts-guarded-change-prompt-c02-eq-false
-    created_at: 2026-11-25T14:08:35.962Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-4ebf068235c6
-  - type: validates
-    from: TEST-agent-hosts-guarded-change-ask
-    to: SCEN-NEG-agent-hosts-guarded-change-notice-c01-eq-false
-    created_at: 2026-11-25T14:08:43.847Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-14ab4bb29177
-  - type: validates
-    from: TEST-agent-hosts-guarded-change-ask
-    to: SCEN-NEG-agent-hosts-guarded-change-notice-c02-eq-false
-    created_at: 2026-11-25T14:08:50.528Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-251cd66f5119
-  - type: validates
-    from: TEST-agent-hosts-guarded-change-ask
-    to: SCEN-NEG-vibe-guarded-change-after-notice-c01-eq-false
-    created_at: 2026-11-25T14:08:59.421Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-8e5d7850b987
   - type: implements
     from: SYM-bash-command-command-read-views
     to: REQ-hook-read-rows-every-named-file
@@ -706,6 +629,34 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-8bbd2b0b75f1
+  - type: covered_by
+    from: SYM-check-changeset-claims-worktreeRepo
+    to: TEST-changeset-claims-ledger
+    created_at: 2026-12-18T14:57:20.165Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-e80f2cd23cf6
+  - type: implements
+    from: SYM-check-changeset-claims-worktreeRepo
+    to: REQ-changeset-claims-link-tests
+    created_at: 2026-12-18T14:57:20.233Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-929fc5311b58
+  - type: implements
+    from: SYM-install-layouts-read-tarball-manifest
+    to: REQ-install-layouts-write-project-installs-kibi
+    created_at: 2026-12-18T16:16:04.867Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-d86b2aae0da8
+  - type: covered_by
+    from: SYM-install-layouts-read-tarball-manifest
+    to: TEST-install-layouts-write-project-installs-kibi
+    created_at: 2026-12-18T16:17:53.419Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-94692f669804
   - type: assumes
     from: SCEN-check-changed-base-range
     to: FACT-PROP-C2253D81D3580E0D

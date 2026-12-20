@@ -52,7 +52,7 @@ const SKILL_REFUSALS: Readonly<Record<string, RejectionCode>> = {
  * rejection (the caller named something that does not exist); any other
  * failure stays a plain error that keeps the original as its `cause`.
  */
-function skillFailure(prefix: string, error: unknown, hint = ""): Error {
+function skillFailure(prefix: string, error: unknown, hint: string): Error {
   const message = `${prefix}${error instanceof Error ? error.message : String(error)}${hint}`;
   const code = error instanceof Error ? SKILL_REFUSALS[error.name] : undefined;
   return code === undefined
@@ -66,7 +66,7 @@ export async function handleKbSkillsList(
   try {
     return await skillsListSpec.execute({}, runtimeContext());
   } catch (error) {
-    throw skillFailure("Skills list failed: ", error);
+    throw skillFailure("Skills list failed: ", error, "");
   }
 }
 
@@ -76,7 +76,7 @@ export async function handleKbSkillsLoad(
   try {
     return await skillsLoadSpec.execute(args, runtimeContext());
   } catch (error) {
-    throw skillFailure("Skills load failed: ", error);
+    throw skillFailure("Skills load failed: ", error, "");
   }
 }
 

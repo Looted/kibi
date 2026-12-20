@@ -12,9 +12,14 @@ import {
   readStdinJson,
   resolveHookWorkspace,
 } from "./kibi-common.mjs";
-import { firmEditBeforeReason, kbSchemaGate } from "./kibi-guard.mjs";
+import {
+  firmEditBeforeReason,
+  kbSchemaGate,
+  recordRoute,
+} from "./kibi-guard.mjs";
 
 try {
+  recordRoute("hook", "vibe:firm-edit");
   const payload = await readStdinJson();
   const workspace = resolveHookWorkspace(payload);
   // A KB a newer Kibi wrote holds nothing this build can judge an edit by.

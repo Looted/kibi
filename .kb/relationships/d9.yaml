@@ -342,3 +342,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-1f7f0a7e68b5
+  - type: validates
+    from: TEST-release-dry-run-build-pack-install
+    to: SCEN-release-dry-run-build-pack-install
+    created_at: 2026-12-18T16:05:39.451Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-62e9c947cc2f
+  - type: validates
+    from: TEST-release-dry-run-build-pack-install
+    to: SCEN-NEG-release-dry-run-build-pack-install
+    created_at: 2026-12-18T16:21:29.364Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-9ef180e745d7

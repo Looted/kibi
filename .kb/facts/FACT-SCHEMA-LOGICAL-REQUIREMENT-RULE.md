@@ -2,7 +2,7 @@
 id: FACT-SCHEMA-LOGICAL-REQUIREMENT-RULE
 title: Logical requirement rule predicate schema
 status: active
-created_at: 2026-08-04T00:00:00.000Z
+created_at: '2026-08-04 00:00:00+00:00'
 updated_at: 2026-08-04T00:00:00.000Z
 tags:
   - lane:ontology
@@ -42,6 +42,7 @@ argument_constants:
     - kibi.coverage.requirement
     - kibi.discovery.search
     - kibi.distribution.parity
+    - kibi.engine.framed_query_protocol
     - kibi.engine.journal
     - kibi.engine.prolog_process
     - kibi.engine.read_limits

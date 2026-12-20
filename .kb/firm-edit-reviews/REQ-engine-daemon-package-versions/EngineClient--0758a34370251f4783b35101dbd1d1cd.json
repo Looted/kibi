@@ -4,11 +4,11 @@
   "sourceFile": "packages/cli/src/engine.ts",
   "symbol": "EngineClient",
   "verdict": "keeps",
-  "note": "The handshake still reports and checks package versions and a mismatched daemon is still replaced; the change bounds the handshake to five seconds with ENGINE_UNRESPONSIVE and reports a stop it cannot confirm, on top of the shared socket drop.",
+  "note": "The handshake still reports the package versions it was built from, a client with other versions still replaces the daemon, and doctor still reads the live daemon through the same handshake; the change bounds that handshake to the usual wait, reports ENGINE_UNRESPONSIVE when it goes unanswered, and drops the connection through the shared socket drop so an abandoned handshake cannot hold the client queue.",
   "statementHash": "sha256:c5f74a923d19597827d14c1d6fe6ea3ba0234a31133a81e4b4561fecf4ed488f",
-  "codeHash": "sha256:465d0d0ebfb3f2e51ae668f5bedbfd884614c7e75c34d8189a6eb1e5a04c3d17",
-  "startLine": 1154,
-  "endLine": 2074,
-  "codeLines": 865,
-  "recordedAt": "2026-12-19T17:55:25.214Z"
+  "codeHash": "sha256:114223feb3f13be7bdda16ea99fb4eff9d485954242714693e1e9db1187fd2f1",
+  "startLine": 1156,
+  "endLine": 2126,
+  "codeLines": 906,
+  "recordedAt": "2026-12-20T16:57:35.148Z"
 }

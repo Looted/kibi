@@ -10,7 +10,12 @@ import {
   firmEditStatementHash,
   serializeFirmEditReceipt,
 } from "@getkibi/agent-core/firm-edit-review";
-import { CONFIRM_FIRM_EDITS_ENV, runHook } from "../src/hook-runner";
+import { guardedChangeNotice } from "@getkibi/agent-core/level-guard";
+import {
+  CONFIRM_FIRM_EDITS_ENV,
+  guardedChangeWarn,
+  runHook,
+} from "../src/hook-runner";
 import { sessionDir, workspaceDataDir } from "../src/session-state";
 import { captureReminder } from "../src/snippets";
 import {
@@ -97,35 +102,41 @@ describe("Claude level and evidence confirmations by tool", () => {
       file_path: "package.json",
       content: JSON.stringify({ name: "app", kibi: { level: "remember" } }),
     });
+    // The call goes through: nobody is asked, the agent is warned.
+    expect(level.hookSpecificOutput?.permissionDecision).toBeUndefined();
+    expect(level.hookSpecificOutput?.permissionDecisionReason).toBeUndefined();
     expect(level.hookSpecificOutput).toMatchObject({
       hookEventName: "PreToolUse",
-      permissionDecision: "ask",
     });
+    expect(textOf(level)).toContain(
+      "this change changes the Kibi level from test to remember (package.json)",
+    );
+    expect(textOf(level)).toContain(
+      "nobody is asked now, but kibi check --staged blocks the commit until they approve it at signoff",
+    );
     const evidence = await pre("Edit", {
       file_path: ".kb/requirements/REQ-floor.md",
       old_string: "required_evidence: tested",
       new_string: "required_evidence: asserted",
     });
-    expect(evidence.hookSpecificOutput).toMatchObject({
-      hookEventName: "PreToolUse",
-      permissionDecision: "ask",
-    });
+    expect(evidence.hookSpecificOutput?.permissionDecision).toBeUndefined();
+    expect(textOf(evidence)).toContain("from tested to asserted");
+    expect(textOf(evidence)).toContain("REQ-floor");
+    expect(textOf(evidence)).not.toContain("the Kibi level");
     const shell = await pre("Bash", {
       command: "npx kibi init --level remember",
     });
-    expect(shell.hookSpecificOutput).toMatchObject({
-      hookEventName: "PreToolUse",
-      permissionDecision: "ask",
-    });
+    expect(shell.hookSpecificOutput?.permissionDecision).toBeUndefined();
+    expect(textOf(shell)).toContain("changes the Kibi level");
     expect(
       usageRows(fixture).map((row) => [
         row.hook_action,
         row.requirement_ids ?? null,
       ]),
     ).toEqual([
-      ["level_change_ask", []],
-      ["evidence_lowering_ask", ["REQ-floor"]],
-      ["level_change_ask", []],
+      ["level_change_notice", []],
+      ["evidence_lowering_notice", ["REQ-floor"]],
+      ["level_change_notice", []],
     ]);
   });
 
@@ -137,6 +148,48 @@ describe("Claude level and evidence confirmations by tool", () => {
       content: JSON.stringify({ name: "app", kibi: { level: "remember" } }),
     });
     expect(output.hookSpecificOutput?.permissionDecision).toBeUndefined();
+    expect(textOf(output) ?? "").not.toContain("Kibi level");
+  });
+
+  test("a shell command resolves the files it edits from the call's directory", async () => {
+    const fixture = guardedWorkspace();
+    const { pre } = session(fixture, "shell-cwd", {
+      ...NO_FIRM_CONFIRM,
+      KIBI_DIAGNOSTIC_MODE: "1",
+    });
+    const output = await pre(
+      "Bash",
+      { command: "sed -i s/tested/asserted/ requirements/REQ-floor.md" },
+      { cwd: path.join(fixture.root, ".kb") },
+    );
+    expect(textOf(output)).toContain("REQ-floor");
+    expect(textOf(output)).toContain("from tested to unverified");
+    expect(usageRows(fixture).map((row) => row.hook_action)).toEqual([
+      "evidence_lowering_notice",
+    ]);
+  });
+
+  test("the guarded-change notice joins the output's own context after a blank line", () => {
+    const change = {
+      kind: "level",
+      path: "package.json",
+      from: "test",
+      to: "remember",
+    } as const;
+    const notice = guardedChangeNotice(change);
+    expect(
+      guardedChangeWarn(
+        { hookSpecificOutput: { additionalContext: "earlier" } } as never,
+        change,
+        {},
+      ).hookSpecificOutput?.additionalContext,
+    ).toBe(`earlier\n\n${notice}`);
+    expect(guardedChangeWarn({}, change, {})).toStrictEqual({
+      hookSpecificOutput: {
+        hookEventName: "PreToolUse",
+        additionalContext: notice,
+      },
+    });
   });
 });
 
@@ -497,13 +550,12 @@ describe("Claude firm edits are the retry of one tool's call", () => {
         }),
       );
     };
-    expect(
-      (await raw("Edit", edit)).hookSpecificOutput?.permissionDecision,
-    ).toBe("ask");
+    expect(warned(await raw("Edit", edit))).toEqual(["REQ-checkout-rounding"]);
     record(new Date(Date.now() + 1000).toISOString());
-    expect(
-      (await raw("MultiEdit", edit)).hookSpecificOutput?.permissionDecision,
-    ).toBe("ask");
+    expect(warned(await raw("Edit", edit))).toEqual([]);
+    expect(warned(await raw("MultiEdit", edit))).toEqual([
+      "REQ-checkout-rounding",
+    ]);
   });
 });
 
@@ -593,17 +645,27 @@ function recordCheckoutReceipt(fixture: Fixture) {
   );
 }
 
-const asked = (output: {
+/** The firm requirements a call's warning names, none when it warns of none. */
+const warned = (output: {
   hookSpecificOutput?: {
     permissionDecision?: string;
-    permissionDecisionReason?: string;
+    additionalContext?: string;
   };
-}) => [
-  output.hookSpecificOutput?.permissionDecision,
-  output.hookSpecificOutput?.permissionDecisionReason?.match(/REQ-[a-z-]+/g),
-];
+}) => {
+  // Nobody is asked: a firm edit is never put to the person by the hooks.
+  expect(output.hookSpecificOutput?.permissionDecision).toBeUndefined();
+  const context = output.hookSpecificOutput?.additionalContext ?? "";
+  if (!context.includes("which implements a firm requirement")) return [];
+  return [
+    ...new Set(
+      [...context.matchAll(/"requirementId":"(REQ-[^"]+)"/g)].map(
+        (match) => match[1],
+      ),
+    ),
+  ].sort();
+};
 
-describe("Claude firm confirmations name what the person answered", () => {
+describe("Claude firm warnings confirm only what they named", () => {
   const bash = { command: "sed -i 's/1/2/' src/checkout.ts src/billing.ts" };
   const editBilling = {
     file_path: "src/billing.ts",
@@ -611,31 +673,25 @@ describe("Claude firm confirmations name what the person answered", () => {
     new_string: "return 3;",
   };
 
-  test("a requirement whose own prompt was never answered is not confirmed by another's", async () => {
+  test("a requirement whose own warning never preceded a landed edit is not confirmed by another's", async () => {
     const fixture = twoFirmFiles();
     const { pre, post } = session(fixture, "firm", {});
-    // The command edits two firm files and asks about the first only.
-    expect(asked(await pre("Bash", bash))).toEqual([
-      "ask",
-      ["REQ-checkout-rounding"],
-    ]);
+    // The command edits two firm files and warns about the first only.
+    expect(warned(await pre("Bash", bash))).toEqual(["REQ-checkout-rounding"]);
     recordCheckoutReceipt(fixture);
-    // With checkout reviewed, the retry asks about billing.
-    expect(asked(await pre("Bash", bash))).toEqual(["ask", ["REQ-billing"]]);
-    // The person sees a later prompt, naming checkout only, and allows it.
+    // With checkout reviewed, the retry warns about billing.
+    expect(warned(await pre("Bash", bash))).toEqual(["REQ-billing"]);
+    // A later warning names checkout only, and its edit goes ahead.
     expect(
-      asked(
+      warned(
         await pre("Edit", {
           file_path: "src/checkout.ts",
           old_string: "let total = 0;",
           new_string: "let total = 0; ",
         }),
       ),
-    ).toEqual(["ask", ["REQ-checkout-rounding"]]);
-    expect(asked(await pre("Bash", bash))).toEqual([
-      "ask",
-      ["REQ-checkout-rounding"],
-    ]);
+    ).toEqual(["REQ-checkout-rounding"]);
+    expect(warned(await pre("Bash", bash))).toEqual(["REQ-checkout-rounding"]);
     await new Promise((resolve) => setTimeout(resolve, 50));
     for (const file of ["src/checkout.ts", "src/billing.ts"]) {
       const target = path.join(fixture.root, file);
@@ -645,14 +701,12 @@ describe("Claude firm confirmations name what the person answered", () => {
       );
     }
     await post("Bash", bash);
-    // Billing was never named in an answered prompt: its edit is asked.
-    expect(asked(await pre("Edit", editBilling))).toEqual([
-      "ask",
-      ["REQ-billing"],
-    ]);
+    // Billing was never named in a warning before an edit landed: its edit
+    // is warned about again.
+    expect(warned(await pre("Edit", editBilling))).toEqual(["REQ-billing"]);
   });
 
-  test("a requirement a receipt let through keeps the ask of an earlier edit", async () => {
+  test("a requirement a receipt let through keeps the warning of an earlier edit", async () => {
     const fixture = twoFirmFiles();
     const { pre, post } = session(fixture, "firm", {});
     const editFresh = {
@@ -660,19 +714,14 @@ describe("Claude firm confirmations name what the person answered", () => {
       old_string: "return 1;",
       new_string: "return 3;",
     };
-    // Two calls are put to the person at once: an edit of billing, then a
-    // command that edits both files and asks about checkout.
-    expect(asked(await pre("Edit", editFresh))).toEqual([
-      "ask",
-      ["REQ-billing"],
-    ]);
-    expect(asked(await pre("Bash", bash))).toEqual([
-      "ask",
-      ["REQ-checkout-rounding"],
-    ]);
-    // The person allows the edit of billing; that confirms billing.
+    // Two calls are warned about at once: an edit of billing, then a command
+    // that edits both files and warns about checkout.
+    expect(warned(await pre("Edit", editFresh))).toEqual(["REQ-billing"]);
+    expect(warned(await pre("Bash", bash))).toEqual(["REQ-checkout-rounding"]);
+    // The edit of billing lands; that confirms billing, so its retry is not
+    // warned about again.
     await post("Edit", editFresh);
-    expect(asked(await pre("Edit", editFresh))).toEqual([undefined, undefined]);
+    expect(warned(await pre("Edit", editFresh))).toEqual([]);
   });
 });
 

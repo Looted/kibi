@@ -545,6 +545,34 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-6b23ea169e3a
+  - type: specified_by
+    from: REQ-release-dry-run-build-pack-install
+    to: SCEN-release-dry-run-build-pack-install
+    created_at: 2026-12-18T16:05:41.331Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-76df6b92179a
+  - type: constrains
+    from: REQ-release-dry-run-build-pack-install
+    to: FACT-SUBJ-kibi-release-dry-run-clean-clone
+    created_at: 2026-12-18T16:09:29.772Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-4b6cdb45d47c
+  - type: requires_property
+    from: REQ-release-dry-run-build-pack-install
+    to: FACT-kibi-release-dry-run-clean-clone-packs-and-installs
+    created_at: 2026-12-18T16:09:29.815Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-5ce6a8ce004a
+  - type: specified_by
+    from: REQ-release-dry-run-build-pack-install
+    to: SCEN-NEG-release-dry-run-build-pack-install
+    created_at: 2026-12-18T16:21:31.397Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-a29f810f6795
   - type: implements
     from: SYM-differential-corpus-load-corpus
     to: REQ-differential-runner-compare-checkout-packages-last
@@ -559,3 +587,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-495de8cf3127
+  - type: assumes
+    from: SCEN-NEG-decision-approval-approval-without-person
+    to: FACT-NEG-decision-approval-approval-without-person
+    created_at: 2026-12-18T18:30:56.504Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-8ac305b52ea5
+  - type: verified_by
+    from: SCEN-NEG-decision-approval-approval-without-person
+    to: TEST-decision-approval-commit-gate
+    created_at: 2026-12-18T18:31:11.969Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-c9d8ec978eff

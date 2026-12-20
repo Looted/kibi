@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "requirementId": "REQ-core-prolog-process-management",
+  "sourceFile": "packages/cli/src/prolog.ts",
+  "symbol": "PrologProcess.start",
+  "verdict": "keeps",
+  "note": "Startup, shutdown and error recovery of the SWI-Prolog child are unchanged; only the wire format to the child changed (framed query server), and the lifecycle tests pass.",
+  "statementHash": "sha256:1ce46b0cba8e8c6a95f47924d496776b9ab4911acbf16eab1525203ffaab6444",
+  "codeHash": "sha256:c9306d61296051fc35324998f101a3e9a5c493d9548e74cb68aee0f144b0ace5",
+  "startLine": 306,
+  "endLine": 384,
+  "codeLines": 73,
+  "recordedAt": "2026-12-20T09:50:37.185Z"
+}

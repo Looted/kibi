@@ -391,3 +391,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-922acd28a8ae
+  - type: implements
+    from: SYM-concurrent-collectors-yield-to-engine
+    to: REQ-check-collectors-merge-fixed-order
+    created_at: 2026-12-19T18:26:42.475Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-d970d1f67f5b
+  - type: covered_by
+    from: SYM-concurrent-collectors-yield-to-engine
+    to: TEST-check-collectors-merge-fixed-order
+    created_at: 2026-12-19T18:26:42.489Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-83cde594c65b

@@ -433,3 +433,24 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-e47f8b78f874
+  - type: implements
+    from: SYM-discovery-entities-query-entity-chunks
+    to: REQ-kibi-operation-page-sizes
+    created_at: 2026-12-19T15:02:13.425Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-245fbb5d2027
+  - type: covered_by
+    from: SYM-discovery-entities-query-entity-chunks
+    to: TEST-kibi-operation-interface-parity
+    created_at: 2026-12-19T15:02:13.439Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-8cd921788b3a
+  - type: covered_by
+    from: SYM-discovery-entities-query-entity-chunks
+    to: TEST-proof-entity-query-chunk-size
+    created_at: 2026-12-19T15:02:13.448Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-28858c75e49a

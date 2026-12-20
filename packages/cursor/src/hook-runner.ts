@@ -2,6 +2,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { recordRoute } from "@getkibi/agent-core/route-trace";
 
 import {
   type ShellRead,
@@ -152,8 +153,9 @@ function knowledgeFor(
 
 /**
  * An edit that changes the Kibi level or lowers a requirement's
- * required_evidence, or a Kibi call that lowers one: the agent is told to
- * ask the person first, every time, since the choice is the person's.
+ * required_evidence, or a Kibi call that lowers one: the agent is told it is
+ * the person's decision and that the commit gate blocks until they approve it
+ * at signoff, every time. Nobody is asked now.
  */
 export function guardedNotice(change: GuardedChange, trace: HookTrace): string {
   trace.action =
@@ -957,6 +959,7 @@ export async function runHook(
 }
 
 export async function main(): Promise<void> {
+  recordRoute("hook", "cursor");
   const result = await runHook(parseStdinJson(await readStdin()), {
     workspaceTrusted: process.argv.includes("--trusted-workspace"),
   });

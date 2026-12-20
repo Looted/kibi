@@ -27,6 +27,7 @@
     kb_entities_by_tag/2,
     kb_indexed_sources/1,
     kb_query_entities/8,
+    kb_query_entities/9,
     kb_search_entities/6,
     kb_relationship_edges/3,
     kb_negative_path_facts/2,
@@ -155,6 +156,7 @@ kb_uri('urn-kibi:').
 :- dynamic kb_predicate_schema_memo/2.
 :- dynamic kb_requirement_proof_memo/3.
 :- dynamic kb_requirement_ladder_memo/3.
+:- dynamic kb_test_receipt_memo/4.
 :- dynamic kb_status_source_index_memo/2.
 :- dynamic kb_scenario_feasibility_memo/3.
 :- dynamic kb_property_fact_index/7.
@@ -510,6 +512,7 @@ kb_detach :-
     retractall(kb_predicate_schema_memo(_, _)),
     retractall(kb_requirement_proof_memo(_, _, _)),
     retractall(kb_requirement_ladder_memo(_, _, _)),
+    retractall(kb_test_receipt_memo(_, _, _, _)),
     retractall(kb_status_source_index_memo(_, _)),
     retractall(kb_scenario_feasibility_memo(_, _, _)),
     retractall(kb_property_fact_index(_, _, _, _, _, _, _)),
@@ -1554,7 +1557,19 @@ audit_store_writable :-
 kb_stage(Stage) :-
     format(user_error, '__KIBI_STAGE__:~w~n', [Stage]),
     % mutalog-disable-next-line goal_true: the flush only matters to a parent reading the pipe while the goal still runs
-    flush_output(user_error).
+    flush_output(user_error),
+    kb_live_diagnostic('__KIBI_STAGE__:~w~n', [Stage]).
+
+% The framed query server captures what a goal writes to user_error and
+% sends it with the answer. A parent that waits on a goal still needs the
+% stage markers while the goal runs, so they also go to the process's own
+% standard error, which the server names in a flag.
+kb_live_diagnostic(Format, Arguments) :-
+    (   current_prolog_flag(kibi_diagnostic_stream, Stream)
+    ->  format(Stream, Format, Arguments),
+        flush_output(Stream)
+    ;   true
+    ).
 
 kb_runtime_diagnostic :-
     % Only legacy commits report the runtime, and a legacy store always has
@@ -1568,7 +1583,9 @@ kb_runtime_diagnostic :-
            '__KIBI_RUNTIME__:pid=~w;audit=~w;runtime=~w@~w;packages=~w~n',
            [Pid, AuditLog, RuntimeName, RuntimeVersion, PackageVersions]),
     % mutalog-disable-next-line goal_true: the flush only matters to a parent reading the pipe while the goal still runs
-    flush_output(user_error).
+    flush_output(user_error),
+    kb_live_diagnostic('__KIBI_RUNTIME__:pid=~w;audit=~w;runtime=~w@~w;packages=~w~n',
+                       [Pid, AuditLog, RuntimeName, RuntimeVersion, PackageVersions]).
 
 kb_environment_value(Name, Value) :-
     (   getenv(Name, Value)
@@ -1966,6 +1983,15 @@ kb_indexed_sources(Sources) :-
 % materialized into full property lists; RDF remains authoritative for the
 % final rows and the index only supplies candidate IDs.
 kb_query_entities(TypeFilter, IdFilter, Tags, SourceFilter, Limit, Offset, Rows, Count) :-
+    kb_query_entities(TypeFilter, IdFilter, Tags, SourceFilter, Limit, Offset,
+                      Rows, Count, _).
+
+%% kb_query_entities(+Type, +Id, +Tags, +Source, +Limit, +Offset, -Rows, -Count, -Consumed)
+% As kb_query_entities/8, also reporting how many matched ids, counted from
+% Offset, the page consumed: the rows returned plus the ids that had no
+% entity, up to where the page ended at its byte budget. A client continues
+% at Offset plus Consumed.
+kb_query_entities(TypeFilter, IdFilter, Tags, SourceFilter, Limit, Offset, Rows, Count, Consumed) :-
     integer(Limit),
     integer(Offset),
     Limit >= 0,
@@ -1976,10 +2002,48 @@ kb_query_entities(TypeFilter, IdFilter, Tags, SourceFilter, Limit, Offset, Rows,
     length(Ids, Count),
     drop_index_ids(Offset, Ids, Remaining),
     take_index_ids(Limit, Remaining, PageIds),
-    findall([Id, Type, Props],
-            ( member(Id, PageIds),
-              kb_entity(Id, Type, Props) ),
-            Rows).
+    query_page_byte_budget(Budget),
+    bounded_entity_rows(PageIds, Budget, 0, 0, Rows, Consumed).
+
+%% query_page_byte_budget(-Bytes)
+% The serialized size one page may reach. The host sets the flag from its
+% bound on a query's output; a bare session gets half the default 8 MiB bound.
+query_page_byte_budget(Bytes) :-
+    (   current_prolog_flag(kibi_query_page_bytes, Flag),
+        integer(Flag),
+        Flag > 0
+    ->  Bytes = Flag
+    ;   Bytes = 4194304
+    ).
+
+% Rows of the page in id order, stopping before the row that would carry the
+% page past Budget bytes. The first row is always returned, so a page makes
+% progress. Consumed counts the ids passed, those without an entity included.
+bounded_entity_rows([], _, _, Consumed, [], Consumed).
+bounded_entity_rows([Id|Ids], Budget, Used, Passed, Rows, Consumed) :-
+    findall([Id, Type, Props], kb_entity(Id, Type, Props), Mine),
+    Next is Passed + 1,
+    (   Mine == []
+    ->  bounded_entity_rows(Ids, Budget, Used, Next, Rows, Consumed)
+    ;   serialized_bytes(Mine, Bytes),
+        Total is Used + Bytes,
+        (   Used > 0,
+            Total > Budget
+        ->  Rows = [],
+            Consumed = Passed
+        ;   append(Mine, Rest, Rows),
+            bounded_entity_rows(Ids, Budget, Total, Next, Rest, Consumed)
+        )
+    ).
+
+% Bytes the host reads for Term, written as the answer is: quoted, UTF-8.
+serialized_bytes(Term, Bytes) :-
+    setup_call_cleanup(
+        ( open_null_stream(Stream),
+          set_stream(Stream, encoding(utf8)) ),
+        ( write_term(Stream, Term, [quoted(true), max_depth(0)]),
+          byte_count(Stream, Bytes) ),
+        close(Stream)).
 
 % Clients read a large result in bounded pages, each page a separate query,
 % so the ids matched for the last filter are kept for its next pages instead

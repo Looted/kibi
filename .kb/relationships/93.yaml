@@ -573,3 +573,38 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-538296d153c7
+  - type: assumes
+    from: SCEN-NEG-claude-antigravity-guarded-change-names-commit-gate
+    to: FACT-NEG-claude-antigravity-guarded-change-names-commit-gate
+    created_at: 2026-12-18T20:59:47.668Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-3b73fe1b17aa
+  - type: implements
+    from: SYM-decision-approvals-read-workspace-approvals
+    to: REQ-kibi-signoff-level
+    created_at: 2026-12-18T20:42:50.181Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-63ec439211c4
+  - type: covered_by
+    from: SYM-decision-approvals-read-workspace-approvals
+    to: TEST-kibi-signoff-level
+    created_at: 2026-12-18T20:42:50.201Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-9fdf92544a05
+  - type: verified_by
+    from: SCEN-NEG-claude-antigravity-guarded-change-names-commit-gate
+    to: TEST-claude-antigravity-guarded-change-warns
+    created_at: 2026-12-18T21:00:03.437Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-a75a306f47ce
+  - type: covered_by
+    from: SYM-decision-approvals-read-workspace-approvals
+    to: TEST-decision-approval-commit-gate
+    created_at: 2026-12-18T18:34:10.908Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-e5c5438ad366

@@ -477,25 +477,11 @@ relationships:
     id: rel-bd398442a49c
   - type: specified_by
     from: REQ-agent-hosts-guarded-change-prompt
-    to: SCEN-agent-hosts-guarded-change-prompt
-    created_at: 2026-11-25T14:06:41.515Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-8ff58b1344be
-  - type: specified_by
-    from: REQ-agent-hosts-guarded-change-prompt
     to: SCEN-NEG-agent-hosts-guarded-change-prompt-rejected
     created_at: 2026-11-25T14:06:41.554Z
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-6758a849c1ed
-  - type: verified_by
-    from: REQ-agent-hosts-guarded-change-prompt
-    to: TEST-agent-hosts-guarded-change-ask
-    created_at: 2026-11-25T14:06:41.574Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-f42e33ac63ed
   - type: supersedes
     from: REQ-agent-hosts-guarded-change-prompt
     to: REQ-agent-hosts-level-ask
@@ -601,6 +587,20 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-e060c62dfb38
+  - type: covered_by
+    from: SYM-changeset-claims-contradictionProblems
+    to: TEST-changeset-claims-ledger
+    created_at: 2026-12-18T14:39:31.757Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-eb913e4db23e
+  - type: implements
+    from: SYM-changeset-claims-contradictionProblems
+    to: REQ-changeset-claims-no-contradiction
+    created_at: 2026-12-18T14:39:31.786Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-233f23dc61d4
   - type: implements
     from: SYM-drivers-cleanup-all
     to: REQ-one-host-event-script-run-against

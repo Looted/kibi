@@ -58,6 +58,22 @@ describe("MCP skills tool handlers", () => {
     );
   });
 
+  test("a failure with no resource hint carries only the prefix and the cause's message", async () => {
+    const load = await handleKbSkillsLoad({ id: "missing-skill" }).catch(
+      (error: unknown) => error,
+    );
+    expect((load as Error).message).toBe(
+      "Skills load failed: Skill not found: missing-skill",
+    );
+    const read = await handleKbSkillsRead({
+      id: "   ",
+      resource: "resources/workflows.md",
+    }).catch((error: unknown) => error);
+    expect((read as Error).message).toBe(
+      "Skills read failed: id must be a non-empty string",
+    );
+  });
+
   test("wraps skill read errors without resource hints when id is blank", async () => {
     await expect(
       handleKbSkillsRead({ id: "   ", resource: "resources/workflows.md" }),

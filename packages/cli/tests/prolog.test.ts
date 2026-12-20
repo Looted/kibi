@@ -55,17 +55,17 @@ describe("PrologProcess", () => {
   test("preserves multiline quoted bindings in long-lived sessions", async () => {
     prolog = new PrologProcess({ oneShot: false });
     await prolog.start();
-    await prolog.query(
-      "set_prolog_flag(answer_write_options, [max_depth(0), spacing(next_argument)])",
-    );
 
     const result = await prolog.query(
       'JsonString = "{\\n  \\"count\\": 1\\n}"',
     );
 
     expect(result.success).toBe(true);
-    expect(result.bindings.JsonString).toContain('"count": 1');
-    expect(result.bindings.JsonString).toContain("\n");
+    // The binding is the quoted Prolog string: a JSON document in it parses
+    // back after one unquoting, line breaks intact.
+    expect(JSON.parse(result.bindings.JsonString as string)).toBe(
+      '{\n  "count": 1\n}',
+    );
   });
 
   test("translates existence_error to friendly message", async () => {
@@ -152,7 +152,9 @@ describe("PrologProcess", () => {
     prolog = new PrologProcess({ oneShot: false });
     await prolog.start();
     expect((await prolog.query("X = 7")).bindings.X).toBe("7");
-    const overflow = await prolog.query("format('~*c', [9437184, 120])");
+    const overflow = await prolog.query(
+      "format(atom(X), '~*c', [9437184, 120])",
+    );
     expect(overflow.success).toBe(false);
     expect(overflow.error).toContain("ENOBUFS");
     expect(prolog.isRunning()).toBe(false);
@@ -574,5 +576,61 @@ describe("CLI", () => {
     expect(async () => {
       await prolog.start();
     }).toThrow();
+  });
+});
+
+describe("PrologProcess framing of awkward text", () => {
+  test("round-trips carriage returns, line ends, non-ASCII text and large answers", async () => {
+    const prolog = new PrologProcess({
+      oneShot: false,
+      timeout: 60_000,
+    });
+    try {
+      await prolog.start();
+      // CRLF between the tokens of the goal and inside a quoted string.
+      const crlf = await prolog.query('X = "a\r\nb é😀",\r\nY = 2\r\n');
+      expect(crlf.success).toBe(true);
+      expect(crlf.bindings.Y).toBe("2");
+      expect(JSON.parse(String(crlf.bindings.X))).toBe("a\r\nb é😀");
+      // A quoted atom holding CR LF is written back with escapes, and the
+      // goal after it still arrives whole.
+      const raw = await prolog.query("X = 'p\r\nq'");
+      expect(raw.bindings.X).toBe(String.raw`'p\r\nq'`);
+      expect((await prolog.query("X = after")).bindings.X).toBe("after");
+      // A multi-byte answer of about 2 MB is framed by bytes, not characters.
+      const large = await prolog.query(
+        "length(L, 1000000), maplist(=('é'), L), atomic_list_concat(L, A)",
+      );
+      expect(large.success).toBe(true);
+      expect(String(large.bindings.A)).toHaveLength(1_000_000);
+    } finally {
+      await prolog.terminate().catch(() => undefined);
+    }
+  }, 120_000);
+});
+
+describe("PrologProcess answers where the toplevel's text was awkward", () => {
+  // The toplevel printed `A = B, B = 1` as one text and unbound variables as
+  // '$VAR'('Y'). No caller reads either: they all name the variables a goal
+  // fills with strings or lists. These pin what the server answers instead.
+  test("gives each variable its own value, names unbound ones _N and keeps goal output out of the answer", async () => {
+    const prolog = new PrologProcess({ oneShot: false, timeout: 30_000 });
+    try {
+      await prolog.start();
+      const shared = await prolog.query("A = B, B = 1");
+      expect(shared.bindings).toStrictEqual({ A: "1", B: "1" });
+      const open = await prolog.query("X = f(Y), Z = 3");
+      expect(String(open.bindings.X)).toMatch(/^f\(_\d+\)$/);
+      expect(open.bindings.Z).toBe("3");
+      const alias = await prolog.query("Y = Z, Z = W");
+      expect(alias.bindings).toStrictEqual({});
+      const loud = await prolog.query(
+        "write(noise), nl, format(user_output, 'more~n', []), X = 1",
+      );
+      expect(loud.bindings).toStrictEqual({ X: "1" });
+      expect((await prolog.query("X = after")).bindings.X).toBe("after");
+    } finally {
+      await prolog.terminate().catch(() => undefined);
+    }
   });
 });

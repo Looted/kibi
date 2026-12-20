@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, test } from "bun:test";
+import { afterEach, describe, expect, spyOn, test } from "bun:test";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -59,6 +59,17 @@ describe("MCP tool profile", () => {
     const catalog = TOOLS.map((tool) => tool.name);
     for (const name of [...DEFAULT_PROFILE_TOOLS, ...BOOTSTRAP_TOOLS])
       expect(catalog).toContain(name);
+  });
+
+  test("the tools a session at level remember does not list are in no core list", () => {
+    for (const name of REMEMBER_UNLISTED_TOOLS) {
+      expect(DEFAULT_PROFILE_TOOLS as readonly string[]).not.toContain(name);
+      expect(BOOTSTRAP_TOOLS as readonly string[]).not.toContain(name);
+    }
+    for (const kbEmpty of [false, true])
+      expect([
+        ...(profileToolNames("core", kbEmpty, "remember") ?? []),
+      ]).toEqual([...(profileToolNames("core", kbEmpty, "test") ?? [])]);
   });
 
   test("lists every tool when full, and the core tools plus the bootstrap tools while the KB is empty when core", () => {
@@ -234,7 +245,30 @@ describe("MCP tool profile", () => {
     expect(resolveToolProfile(workspace(), { KIBI_MCP_TOOLS: " " }, warn)).toBe(
       "full",
     );
+    expect(resolveToolProfile(workspace(), {}, warn)).toBe("full");
     expect(warnings).toStrictEqual([]);
+  });
+
+  test("without a warn function the unknown value is written to stderr, and an unset one is not", () => {
+    const written: unknown[] = [];
+    const write = spyOn(process.stderr, "write").mockImplementation(((
+      chunk: unknown,
+    ) => {
+      written.push(chunk);
+      return true;
+    }) as never);
+    try {
+      expect(resolveToolProfile(workspace(), {})).toBe("full");
+      expect(written).toStrictEqual([]);
+      expect(resolveToolProfile(workspace(), { KIBI_MCP_TOOLS: "x" })).toBe(
+        "full",
+      );
+      expect(written).toStrictEqual([
+        '[KIBI-MCP] KIBI_MCP_TOOLS is "x", which names no tool profile (full or core); it is ignored.\n',
+      ]);
+    } finally {
+      write.mockRestore();
+    }
   });
 
   test("KIBI_MCP_TOOLS wins, then the recorded choice, then full", () => {

@@ -252,6 +252,22 @@ describe("the pool", () => {
     );
   });
 
+  test("an evicted child leaves the pool at once, before it has finished closing", async () => {
+    let clock = 0;
+    const r = router(kibiWorkspace(), { maxChildren: 2, now: () => ++clock });
+    const [a, b, c] = [kibiWorkspace(), kibiWorkspace(), kibiWorkspace()];
+    await call(r, a);
+    const evicted = internals(r).children.get(a) as ChildLike;
+    const close = evicted.client.close.bind(evicted.client);
+    evicted.client.close = () => new Promise<void>(() => {});
+    await call(r, b);
+    await call(r, c);
+    expect([...internals(r).children.keys()].sort()).toStrictEqual(
+      [b, c].sort(),
+    );
+    await close();
+  });
+
   test("the oldest child is found wherever it is in the pool", async () => {
     let clock = 0;
     const r = router(kibiWorkspace(), { maxChildren: 2, now: () => ++clock });

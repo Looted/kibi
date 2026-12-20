@@ -121,9 +121,33 @@ describe("legacy branch attachments", () => {
       spyOn(kibiRuntime, "resolveBranchAttachment").mockReturnValue({
         error: "no branch",
         code: "NO_BRANCH",
+        migrationRequired: true,
+        gitBranch: "feature",
+        kbBranch: "main",
       } as never),
     );
     expect(await context.ensureProlog?.()).toBe(port);
+    expect(runtime.sessionProlog(context)).toBe(prolog);
+  });
+
+  test("the plan apply opens the engine at once when the attachment is not legacy", async () => {
+    const { runtime, prolog } = runtimeWith({
+      ...legacy,
+      kbBranch: "feature",
+      kind: "exact",
+      migrationRequired: false,
+    });
+    spies.push(
+      spyOn(kibiRuntime, "ensureBranchStoreCompiled").mockResolvedValue(
+        undefined as never,
+      ),
+    );
+    const context = await runtime.open({
+      name: "kb_apply_plan",
+      effects: ["kb-read", "kb-write"],
+      requiresProlog: true,
+    } as never);
+    expect(context.ensureProlog).toBeUndefined();
     expect(runtime.sessionProlog(context)).toBe(prolog);
   });
 
@@ -141,6 +165,14 @@ describe("legacy branch attachments", () => {
     expect(context.branchAttachment).toBeUndefined();
     const engineContext = await runtime.open(write);
     expect(runtime.sessionProlog(engineContext)).toBe(prolog);
+    // Not even the plan apply that migrates a legacy store waits on it.
+    const applyContext = await runtime.open({
+      name: "kb_apply_plan",
+      effects: ["kb-read", "kb-write"],
+      requiresProlog: true,
+    } as never);
+    expect(applyContext.ensureProlog).toBeUndefined();
+    expect(runtime.sessionProlog(applyContext)).toBe(prolog);
   });
 
   test("a lazy engine is recorded against its context", async () => {
@@ -153,5 +185,22 @@ describe("legacy branch attachments", () => {
     expect(await context.ensureProlog?.()).toBe(port);
     expect(runtime.sessionProlog(context)).toBe(prolog);
     expect(await context.ensureProlog?.()).toBe(port);
+  });
+
+  test("a lazy engine of a read does not wait for a migration", async () => {
+    const { runtime, prolog } = runtimeWith({
+      ...legacy,
+      migrationRequired: false,
+    });
+    const context = await runtime.open(read);
+    // The store went legacy after the read opened: only the migrating plan
+    // apply waits for it.
+    spies.push(
+      spyOn(kibiRuntime, "resolveBranchAttachment").mockReturnValue(
+        legacy as never,
+      ),
+    );
+    expect(await context.ensureProlog?.()).toBe(port);
+    expect(runtime.sessionProlog(context)).toBe(prolog);
   });
 });

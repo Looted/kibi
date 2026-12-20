@@ -4,6 +4,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
+import { recordRoute } from "@getkibi/agent-core/route-trace";
 
 import {
   type ShellRead,
@@ -50,8 +51,7 @@ import {
 } from "@getkibi/agent-core/knowledge-index";
 import {
   type GuardedChange,
-  guardedChangeConfirmation,
-  guardedChangeContext,
+  guardedChangeNotice,
   guardedChangeOf,
   guardedChangeOfShellCommand,
 } from "@getkibi/agent-core/level-guard";
@@ -83,8 +83,7 @@ import {
   downstreamEditNote,
   editKnowledgeUpdate,
   fileKnowledgeSnippet,
-  firmEditConfirmation,
-  firmEditContext,
+  firmEditNotice,
   focusUpdate,
   focusedSymbols,
   isRequirementUpsert,
@@ -364,9 +363,11 @@ function firmEdit(
 }
 
 /**
- * Put an edit of firm-requirement code to the user via Antigravity's
- * `force_ask` PreToolUse decision, and queue the agent-facing context for the
- * next PreInvocation turn.
+ * Warn the agent about an edit of firm-requirement code: the call passes
+ * through and the firm-edit notice is queued for the next PreInvocation turn.
+ * The commit gate (kibi check --staged) blocks until each edited symbol has a
+ * current keeps receipt; no permission is asked, so a session nobody watches
+ * is never stopped here.
  */
 function withFirmConfirmation(
   firm: FirmEdit,
@@ -381,15 +382,17 @@ function withFirmConfirmation(
       at: Date.now(),
       edit: firm.edit,
     },
-    queueContextEvent(firmEditContext(firm.ids, firm.reviewInput)),
+    queueContextEvent(
+      firmEditNotice(
+        firm.where,
+        firm.ids.map((id) => workspace.summarize(id)),
+        firm.reviewInput,
+      ),
+    ),
   ]);
-  trace.action = "edit_firm_ask";
+  trace.action = "edit_firm_notice";
   trace.requirementIds = firm.ids;
-  const describe = (id: string) => workspace.summarize(id);
-  return {
-    decision: "force_ask",
-    reason: firmEditConfirmation(firm.where, firm.ids.map(describe)),
-  };
+  return passthroughPreToolDecision();
 }
 
 /**
@@ -405,32 +408,75 @@ function passthroughPreToolDecision(): AntigravityHookOutput {
 }
 
 /**
- * Put a change of the Kibi level, or a lowered required_evidence, to the
- * user via `force_ask`, and queue the agent-facing context for the next turn.
+ * Warn the agent about a change of the Kibi level, or a lowered
+ * required_evidence: the call passes through and the notice is queued for the
+ * next PreInvocation turn. The commit gate (kibi check --staged) blocks until
+ * the person has approved the change at signoff; no permission is asked, so a
+ * session nobody watches is never stopped here.
  */
-export function guardedChangeAsk(
+export function guardedChangeWarn(
   change: GuardedChange,
   workspace: Workspace,
   trace: HookTrace,
-  overwrite?: Record<string, unknown>,
-): AntigravityHookOutput {
+): void {
   appendSessionEvents(workspace.stateDir, [
-    queueContextEvent(guardedChangeContext(change)),
+    queueContextEvent(guardedChangeNotice(change)),
   ]);
   trace.action =
-    change.kind === "level" ? "level_change_ask" : "evidence_lowering_ask";
+    change.kind === "level"
+      ? "level_change_notice"
+      : "evidence_lowering_notice";
   if (change.kind === "evidence") trace.requirementIds = [change.requirementId];
-  return {
-    decision: "force_ask",
-    reason: guardedChangeConfirmation(change),
-    ...(overwrite ? { overwrite } : {}),
-  };
+}
+
+/** The guarded change a PreToolUse call makes, if it makes one. */
+function guardedChangeOfCall(
+  input: AntigravityHookInput,
+  workspace: Workspace,
+): GuardedChange | undefined {
+  const toolName = input.toolName;
+  const call = unwrapKibiMcpCall(toolName, input.toolArgs);
+  if (call)
+    return guardedChangeOf({
+      workspaceRoot: workspace.root,
+      toolName: call.operation,
+      toolInput: call.payload,
+    });
+  if (shellTools.has(toolName))
+    return guardedChangeOfShellCommand(
+      workspace.root,
+      shellCommand(input.toolArgs),
+      input.cwd ?? workspace.root,
+    );
+  if (!editTools.has(toolName)) return undefined;
+  const rawPath = toolPath(input.toolArgs);
+  const target = rawPath
+    ? toWorkspacePath(workspace.root, rawPath, input.cwd)
+    : undefined;
+  if (!target) return undefined;
+  return guardedChangeOf({
+    workspaceRoot: workspace.root,
+    toolName,
+    toolInput: normalizeEditArgs(toolName, input.toolArgs),
+    relativePath: target.relative,
+  });
 }
 
 function preToolUse(
   input: AntigravityHookInput,
   workspace: Workspace,
   trace: HookTrace = {},
+): AntigravityHookOutput {
+  const output = preToolUseFlow(input, workspace, trace);
+  const change = guardedChangeOfCall(input, workspace);
+  if (change) guardedChangeWarn(change, workspace, trace);
+  return output;
+}
+
+function preToolUseFlow(
+  input: AntigravityHookInput,
+  workspace: Workspace,
+  trace: HookTrace,
 ): AntigravityHookOutput {
   const passthrough = passthroughPreToolDecision();
   const toolName = input.toolName;
@@ -439,15 +485,6 @@ function preToolUse(
     input.toolArgs,
     workspace.root,
   );
-  const call = unwrapKibiMcpCall(toolName, input.toolArgs);
-  const lowering = call
-    ? guardedChangeOf({
-        workspaceRoot: workspace.root,
-        toolName: call.operation,
-        toolInput: call.payload,
-      })
-    : undefined;
-  if (lowering) return guardedChangeAsk(lowering, workspace, trace, overwrite);
   if (overwrite) {
     return {
       decision: passthrough.decision ?? "allow",
@@ -499,16 +536,6 @@ function preToolUse(
   const kind = classifyPath(target.relative);
   trace.path = target.relative;
   trace.pathKind = kind;
-
-  if (isEdit) {
-    const change = guardedChangeOf({
-      workspaceRoot: workspace.root,
-      toolName,
-      toolInput: normalizeEditArgs(toolName, input.toolArgs),
-      relativePath: target.relative,
-    });
-    if (change) return guardedChangeAsk(change, workspace, trace);
-  }
 
   if (kind === "kb") {
     trace.action = "kb_direct_silent";
@@ -789,7 +816,6 @@ function shellPreToolUse(
     appendSessionEvents(workspace.stateDir, events);
   };
   const cwd = input.cwd ?? workspace.root;
-  const guarded = guardedChangeOfShellCommand(workspace.root, command, cwd);
   const edited = new Set(commandEditPaths(command, cwd));
   const firm = [...edited]
     .map((absolute) => {
@@ -819,7 +845,6 @@ function shellPreToolUse(
     events,
     queueAndCommit,
   );
-  if (guarded) return guardedChangeAsk(guarded, workspace, trace);
   return firm ? withFirmConfirmation(firm, workspace, trace) : passthrough;
 }
 
@@ -1379,6 +1404,7 @@ function dispatchHook(
 }
 
 export async function main(run: typeof runHook = runHook): Promise<void> {
+  recordRoute("hook", "antigravity");
   const raw = parseStdinJson(await readStdin());
   try {
     const result = await run(raw);
