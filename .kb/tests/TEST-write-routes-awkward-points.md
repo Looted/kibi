@@ -18,5 +18,41 @@ proof_contract:
     - symbol_id: SYM-test-write-routes-awkward-points
       target: default
   success_policy: all_required_first_attempt
+proof_receipts:
+  - version: kibi.proof-receipt.v2
+    receipt_id: PR-719d2e4075ae9d88fdc75e39
+    test_id: TEST-write-routes-awkward-points
+    scope: end_to_end
+    outcome: passed
+    code_snapshot: 310a1e227238aba0895e8107d49fd1f6d3bd1c7e9616c687abfdb48bb3a999e0
+    environment_hash: 706cc4b3a09461713e9b5f9322b745f0ff9efde3e1a78b85f7ca1a67475b6988
+    started_at: '2026-12-20T00:29:35.983Z'
+    finished_at: '2026-12-20T00:35:43.912Z'
+    artifact_digest: 400b1ea4471fdd8f5de65ed8268d07197364c6434ff8af8ef8ae4d338745780e
+    contract_hash: 04949c4555a43567601c2f95ef0cb777fec7bbde10acd59018fb1dbdc9c2b9f0
+    binding_hash: 88545c5ea15a6c36ff634aca5f501f5a32d4e1bd433e58ace8c1b04be4a8ff54
+    fingerprint: abad2f641cb5cc996ee60223d51c9358081eb06c0500be2b4c3e24705073d9dd
+    fingerprint_components:
+      contract: 04949c4555a43567601c2f95ef0cb777fec7bbde10acd59018fb1dbdc9c2b9f0
+      integration: 41d3ed0ab7afab1838edccfd3c24450bd77214cd1a41cdc82378e69a99b2e84f
+      command: 7c365191a875641a88c83d96feedbb95a8c54007a2602b1eaa2e7742d2ae0e24
+      bindings: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+      producer: 3f1ef45ea6f7a150dff44ba43ea098e729d8dcd4e35f67bb455191a7f38609be
+    integration_id: self-proof
+    producer:
+      name: kibi-command-producer
+    command_argv:
+      - node
+      - scripts/run-proof-producer.mjs
+    run_outcome: passed
+    proof_results:
+      - symbol_id: SYM-test-write-routes-awkward-points
+        target: default
+        outcome: passed
+        binding: aggregate_run
+        attempts:
+          status: unavailable
+    kind: e2e
+    evidence_level: tested
 ---
 Proves REQ-kibi-start-swi-prolog-engine-workspace, REQ-kb-review-firm-edit-find-requirement and REQ-write-takes-file-path-treat-src: the self-consistency harness drives every write operation of the catalog in one workspace whose folder name has non-ASCII letters, with the locale unset, from a member folder of a workspaces monorepo, with requirement documents under file names that are not their ids and in lane sub-folders, and sends every path a write takes as ./x, with backslashes and as an absolute path inside the workspace (the same records and results as the plain path) and as an absolute path outside it (refused, nothing written). A false pass would be a workspace where nothing moved off the conventional point, a path property never sent in another spelling, or a knowledge base created in the member folder.
