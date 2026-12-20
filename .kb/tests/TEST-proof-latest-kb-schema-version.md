@@ -26,17 +26,17 @@ id: TEST-proof-latest-kb-schema-version
 type: test
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-b895b5e3e3d07bd2d7a6cffd
+    receipt_id: PR-d4c51ef183ff0f291706ec95
     test_id: TEST-proof-latest-kb-schema-version
     scope: unit
     outcome: passed
-    code_snapshot: 1fd232e01b62de75407cc9521500c6bc9bde7dec4f4b38870be05424ec3319df
+    code_snapshot: c1a24a1b9d04cee96155fa21a8f1767b75337dd97286fc3323d0c8429ac49cf6
     environment_hash: 706cc4b3a09461713e9b5f9322b745f0ff9efde3e1a78b85f7ca1a67475b6988
-    started_at: '2026-12-18T20:17:36.827Z'
-    finished_at: '2026-12-18T20:28:46.326Z'
-    artifact_digest: 2f3b1b3d9e01b9969e920a1ee76ccdbb8849257a0b1c0dbb8181501e98d9e75d
+    started_at: '2026-12-20T06:30:55.672Z'
+    finished_at: '2026-12-20T06:57:08.390Z'
+    artifact_digest: 3ca460b2842554636803c57dd0a9a10a0d386d6381882c8406ab1dee43d52168
     contract_hash: f22a0cf887a50b7d5d229e08182fda53a59df0cd2b33c9c1667254e4851a07f8
-    binding_hash: 82046511595f2f2f73a5879ead0bb0521bd717ddcf411b82ca6c47c875b88752
+    binding_hash: e4fb6490a10008e396d3945e2604bc7490b738b5d62b4185e6890520116a3472
     fingerprint: dc6f4e1bbc79c24f75e73ebb81f1af31bd5d637fb6006c108490ad38f07f99fd
     fingerprint_components:
       contract: f22a0cf887a50b7d5d229e08182fda53a59df0cd2b33c9c1667254e4851a07f8
@@ -59,7 +59,7 @@ proof_receipts:
         attempts:
           status: unavailable
     kind: arithmetic
-    evidence_level: proved
+    evidence_level: tested
     certificate:
       version: kibi.code-certificate.v1
       kind: arithmetic
@@ -68,22 +68,14 @@ proof_receipts:
       value_type: int
       assumptions:
         - operator: eq
-          value: 22
+          value: 23
       claim:
         operator: eq
-        value: 22
-    certificate_digest: 75c7c997f38d24a2c591b762f43bf122d9a9b9343bc760006edee08ab5fa9889
+        value: 23
+    certificate_digest: 84a3467faa02b1c0024e2d947972cdbddad299d89894002772ccea1624887a78
     claim_bindings:
       - claim_key: CLAIM-707742B09670EE2A
-        requirement_id: REQ-kibi-latest-kb-schema-version
-        fact_id: FACT-latest-kb-schema-version
-        binding: derived
-        scope: code
-        obligation:
-          kind: numeric_constraint
-          operator: eq
-          value: 22
-          value_type: int
-          variable: latest_schema_version
+        binding: rejected
+        reason: claim CLAIM-707742B09670EE2A is not a claim of any current requirement this test reaches through its scenarios
 ---
 Proves that the latest knowledge base schema version shall be 20, against the code Kibi reads at ingest.
