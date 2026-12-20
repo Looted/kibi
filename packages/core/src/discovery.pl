@@ -25,6 +25,29 @@
     ask_fact_kind_json/4
 ]).
 
+% Spike: determinism declarations for every exported JSON entry point.
+:- det(find_gaps_json/8).
+:- det(coverage_report_json/7).
+:- det(coverage_report_json/10).
+:- det(coverage_report_json/11).
+:- det(coverage_report_json/12).
+:- det(coverage_report_json/13).
+:- det(coverage_evidence_json/5).
+:- det(coverage_evidence_json/7).
+:- det(evidence_floor_json/6).
+:- det(evidence_floor_json/7).
+:- det(unapproved_implemented_json/2).
+:- det(requirement_proof_json/5).
+:- det(requirement_proof_json/7).
+:- det(symbol_proof_json/7).
+:- det(test_receipt_states_json/6).
+:- det(graph_expand_json/8).
+:- det(search_answer_verdicts_json/2).
+:- det(ask_predicate_json/9).
+:- det(ask_property_json/6).
+:- det(ask_schemas_json/5).
+:- det(ask_fact_kind_json/4).
+
 % Source contains non-ASCII text; do not depend on the host locale.
 :- encoding(utf8).
 

@@ -240,7 +240,7 @@ test(negates_every_operator) :-
             Pairs),
     Pairs == [eq-neq, neq-eq, lt-gte, gte-lt, lte-gt, gt-lte].
 
-test(unknown_operator_has_no_negation, [fail]) :-
+test(unknown_operator_has_no_negation, [throws(error(existence_error(matching_rule, _), _))]) :-
     numeric_constraint_negation(c(between, x, 1), _).
 
 :- end_tests(intervals_entailment).

@@ -18,6 +18,18 @@
     numeric_constraint_holds/3
 ]).
 
+% Spike: determinism declarations.  Satisfiability/entailment are semidet
+% (failure means "unsatisfiable"/"not entailed"), so only helpers that always
+% answer are declared det.
+:- det(finite_constraint/1).
+:- det(raise_low/6).
+:- det(lower_high/6).
+:- det(tighter_kind/3).
+:- det(integer_raise_low/3).
+:- det(integer_lower_high/3).
+:- det(numeric_constraint_negation/2).
+:- det(negated_operator/2).
+
 %% numeric_constraints_satisfiable(+Constraints)
 % True when some assignment of reals satisfies every constraint.
 numeric_constraints_satisfiable(Constraints) :-
@@ -72,26 +84,22 @@ integer_variable(Variable, IntegerVariables) :-
 numeric_constraint_negation(c(Op, Variable, Value), c(Negated, Variable, Value)) :-
     negated_operator(Op, Negated).
 
-negated_operator(eq, neq).
-negated_operator(neq, eq).
-negated_operator(lt, gte).
-negated_operator(gte, lt).
-negated_operator(lte, gt).
-negated_operator(gt, lte).
+negated_operator(eq, N) => N = neq.
+negated_operator(neq, N) => N = eq.
+negated_operator(lt, N) => N = gte.
+negated_operator(gte, N) => N = lt.
+negated_operator(lte, N) => N = gt.
+negated_operator(gt, N) => N = lte.
 
 %% numeric_constraint_holds(+Op, +Left, +Right)
 % Evaluate a comparison between two numbers.
 % mutalog-disable-next-line cut_insert: a comparison has one answer and the operators are distinct
-numeric_constraint_holds(eq, Left, Right) :- Left =:= Right.
-% mutalog-disable-next-line cut_insert: a comparison has one answer and the operators are distinct
-numeric_constraint_holds(neq, Left, Right) :- Left =\= Right.
-% mutalog-disable-next-line cut_insert: a comparison has one answer and the operators are distinct
-numeric_constraint_holds(lt, Left, Right) :- Left < Right.
-% mutalog-disable-next-line cut_insert: a comparison has one answer and the operators are distinct
-numeric_constraint_holds(lte, Left, Right) :- Left =< Right.
-% mutalog-disable-next-line cut_insert: a comparison has one answer and the operators are distinct
-numeric_constraint_holds(gt, Left, Right) :- Left > Right.
-numeric_constraint_holds(gte, Left, Right) :- Left >= Right.
+numeric_constraint_holds(eq, Left, Right) => Left =:= Right.
+numeric_constraint_holds(neq, Left, Right) => Left =\= Right.
+numeric_constraint_holds(lt, Left, Right) => Left < Right.
+numeric_constraint_holds(lte, Left, Right) => Left =< Right.
+numeric_constraint_holds(gt, Left, Right) => Left > Right.
+numeric_constraint_holds(gte, Left, Right) => Left >= Right.
 
 variable_feasible(Variable, Constraints) :-
     findall(Op-Value, (member(c(Op, Other, Value), Constraints), Other == Variable), Bounds),

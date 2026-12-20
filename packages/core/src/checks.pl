@@ -64,6 +64,46 @@
     violation_id_text/2             % Extract text from entity ID term (exported for testing)
 ]).
 
+% Spike: determinism declarations for the aggregated checks.
+:- det(check_all/1).
+:- det(check_all_json/1).
+:- det(check_selected_json/2).
+:- det(check_all_json_file/2).
+:- det(check_selected_json_file/2).
+:- det(check_symbol_traceability/2).
+:- det(check_must_priority_coverage/1).
+:- det(check_symbol_coverage/1).
+:- det(check_no_dangling_refs/1).
+:- det(check_no_cycles/1).
+:- det(check_required_fields/1).
+:- det(check_deprecated_adrs/1).
+:- det(check_superseded_requirement_open/1).
+:- det(check_symbol_owner_superseded/1).
+:- det(check_adr_unlinked/1).
+:- det(check_adr_proposed/1).
+:- det(check_scenario_feasibility/1).
+:- det(check_scenario_feasibility_unknown/1).
+:- det(check_scenario_outcome_mismatch/1).
+:- det(check_exception_claim_keys/1).
+:- det(check_numeric_string_values/1).
+:- det(check_rule_key_arguments_missing/1).
+:- det(check_domain_contradictions/1).
+:- det(check_strict_fact_shape/1).
+:- det(check_strict_req_fact_pairing/1).
+:- det(check_strict_readiness/1).
+:- det(check_predicate_verifiability/1).
+:- det(check_logic_coverage/1).
+:- det(check_rule_safety/1).
+:- det(check_rule_verifiability/1).
+:- det(check_semantic_completeness/1).
+:- det(check_req_status_vocabulary/1).
+:- det(check_retired_reason_missing/1).
+:- det(check_retired_owner_only/1).
+:- det(check_proof_contract_symbols/1).
+:- det(check_ontology_quality/1).
+:- det(check_kb_consistency/1).
+:- det(check_kb_consistency_unresolved/1).
+
 % Source contains non-ASCII text; do not depend on the host locale.
 :- encoding(utf8).
 
@@ -312,13 +352,13 @@ coverage_gap_violation(violation(
     coverage_gap_suggestion(Reason, Suggestion),
     violation_source(ReqId, req, Source).
 
-coverage_gap_desc(missing_test, "Must-priority requirement lacks test coverage").
-coverage_gap_desc(missing_scenario, "Must-priority requirement lacks scenario coverage").
-coverage_gap_desc(missing_scenario_and_test, "Must-priority requirement lacks scenario and test coverage").
+coverage_gap_desc(missing_test, T) => T = "Must-priority requirement lacks test coverage".
+coverage_gap_desc(missing_scenario, T) => T = "Must-priority requirement lacks scenario coverage".
+coverage_gap_desc(missing_scenario_and_test, T) => T = "Must-priority requirement lacks scenario and test coverage".
 
-coverage_gap_suggestion(missing_test, "Create test that validates this requirement").
-coverage_gap_suggestion(missing_scenario, "Create scenario that specifies this requirement").
-coverage_gap_suggestion(missing_scenario_and_test, "Create scenario that specifies and test that validates this requirement").
+coverage_gap_suggestion(missing_test, T) => T = "Create test that validates this requirement".
+coverage_gap_suggestion(missing_scenario, T) => T = "Create scenario that specifies this requirement".
+coverage_gap_suggestion(missing_scenario_and_test, T) => T = "Create scenario that specifies and test that validates this requirement".
 
 %% check_symbol_coverage(-Violations)
 % Finds all production symbols lacking qualifying production coverage.

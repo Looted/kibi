@@ -14,6 +14,11 @@
     unit_base/3             % ?Unit, -BaseUnit, -Factor
 ]).
 
+% Spike: canonical_quantity/6 is total; known_unit/3 and canonical_number/3
+% are semidet / det respectively.
+:- det(canonical_quantity/6).
+:- det(canonical_number/3).
+
 % Aliases are grouped by unit family rather than by predicate.
 :- discontiguous unit_symbol/3, unit_word/3.
 
