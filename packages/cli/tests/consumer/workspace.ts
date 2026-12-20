@@ -35,6 +35,14 @@ export type CliRun = Readonly<{
   stderr: string;
 }>;
 
+/** What runs the CLI in a workspace: the built source unless `cli` is given. */
+export type ConsumerWorkspaceOptions = Readonly<{
+  /** An installed `kibi` binary to run instead of the built source. */
+  cli?: string;
+  /** Variables every CLI run gets (a `PATH` without the source `kibi`, say). */
+  env?: NodeJS.ProcessEnv;
+}>;
+
 export type ConsumerWorkspace = Readonly<{
   root: string;
   write(relativePath: string, content: string): void;
@@ -101,21 +109,34 @@ export function createConsumerWorkspace(prefix: string): ConsumerWorkspace {
  * one restored from the upgrade corpus: nothing is initialised, and cleanup
  * removes the directory.
  */
-export function consumerWorkspaceAt(root: string): ConsumerWorkspace {
+export function consumerWorkspaceAt(
+  root: string,
+  options: ConsumerWorkspaceOptions = {},
+): ConsumerWorkspace {
+  // The CLI under test: the built source, or an installed `kibi` binary.
+  const [cliCommand, ...cliPrefix] =
+    options.cli === undefined ? ["node", KIBI_CLI] : [options.cli];
+  const cliEnv = (env?: NodeJS.ProcessEnv): NodeJS.ProcessEnv | undefined =>
+    options.env === undefined && env === undefined
+      ? undefined
+      : { ...process.env, ...options.env, ...env };
   // `kibi sync` reads the Git-tracked source boundary.
   const stage = () => {
     run(root, "git", ["add", ".kb"]);
   };
-  const kibi: ConsumerWorkspace["kibi"] = (args, options = {}) => {
+  const kibi: ConsumerWorkspace["kibi"] = (args, callOptions = {}) => {
+    const env = cliEnv(callOptions.env);
     const result = spawnSync(
-      "node",
-      [KIBI_CLI, ...args, ...(options.input ? ["--input", "-"] : [])],
+      cliCommand as string,
+      [...cliPrefix, ...args, ...(callOptions.input ? ["--input", "-"] : [])],
       {
         cwd: root,
         encoding: "utf8",
-        input: options.input ? `${JSON.stringify(options.input)}\n` : "",
+        input: callOptions.input
+          ? `${JSON.stringify(callOptions.input)}\n`
+          : "",
         timeout: 120_000,
-        ...(options.env === undefined ? {} : { env: options.env }),
+        ...(env === undefined ? {} : { env }),
       },
     );
     if (result.error) throw result.error;
@@ -138,10 +159,22 @@ export function consumerWorkspaceAt(root: string): ConsumerWorkspace {
     stage,
     sync() {
       stage();
-      run(root, "node", [KIBI_CLI, "sync"]);
+      run(
+        root,
+        cliCommand as string,
+        [...cliPrefix, "sync"],
+        undefined,
+        cliEnv(),
+      );
     },
     text(args) {
-      return run(root, "node", [KIBI_CLI, ...args]);
+      return run(
+        root,
+        cliCommand as string,
+        [...cliPrefix, ...args],
+        undefined,
+        cliEnv(),
+      );
     },
     json(args, input, env) {
       // check exits non-zero when it reports violations; the JSON is still
@@ -149,10 +182,10 @@ export function consumerWorkspaceAt(root: string): ConsumerWorkspace {
       try {
         const stdout = run(
           root,
-          "node",
-          [KIBI_CLI, ...args, ...(input ? ["--input", "-"] : [])],
+          cliCommand as string,
+          [...cliPrefix, ...args, ...(input ? ["--input", "-"] : [])],
           input ? `${JSON.stringify(input)}\n` : undefined,
-          env,
+          cliEnv(env),
         );
         return JSON.parse(stdout) as Json;
       } catch (error) {

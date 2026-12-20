@@ -622,6 +622,13 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-bd10e2a0cc8d
+  - type: executable_for
+    from: SYM-test-release-dry-run-build-pack-install
+    to: TEST-release-dry-run-build-pack-install
+    created_at: 2026-12-18T16:09:59.576Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-c721eb9ac93d
   - type: implements
     from: SYM-differential-harness-scenario-environment
     to: REQ-differential-runner-run-each-hunt-corpus

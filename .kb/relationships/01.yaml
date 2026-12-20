@@ -608,3 +608,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-2e9705ddd72a
+  - type: implements
+    from: SYM-tarball-entrypoints-tarball-files
+    to: REQ-release-dry-run-build-pack-install
+    created_at: 2026-12-18T16:04:11.666Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-4892e891a568
+  - type: covered_by
+    from: SYM-tarball-entrypoints-tarball-files
+    to: TEST-release-dry-run-build-pack-install
+    created_at: 2026-12-18T16:05:58.208Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-27b6ff545c08

@@ -1,0 +1,10 @@
+{
+  "test_id": "TEST-install-layouts-write-project-installs-kibi",
+  "steps": [
+    [
+      "bun",
+      "test",
+      "./scripts/tests/install-layouts.test.ts"
+    ]
+  ]
+}
