@@ -20,7 +20,7 @@ predicate_namespace: kibi.requirements
 origin:
   kind: agent
   ref: Phase 3 of the kibi check speed plan (concurrent Prolog engine); the governing requirement REQ-prolog-framed-query-protocol was approved by the maintainer on 2026-12-20.
-  recorded_at: '2026-12-19T20:00:59.915Z'
+  recorded_at: '2026-12-20T10:48:19.940Z'
 id: FACT-PRED-prolog-framed-query-protocol-query-frame-received
 type: fact
 ---

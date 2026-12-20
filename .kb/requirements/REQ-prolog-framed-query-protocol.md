@@ -11,7 +11,7 @@ origin:
   kind: agent
   ref: 'Phase 3 of the kibi check speed plan (concurrent Prolog engine). Maintainer decision, 2026-12-20, approving the requirement as worded: "REQ-prolog-framed-query-protocol, REQ-engine-read-write-queue, REQ-engine-read-goal-classification, REQ-engine-read-connection-pool".'
   approved_by: maintainer
-  recorded_at: '2026-12-19T19:16:36.347Z'
+  recorded_at: '2026-12-20T10:48:12.125Z'
 rationale: Part of the concurrent Prolog engine step of the kibi check speed plan, approved by the maintainer as a plan and as worded on 2026-12-20. The framed protocol replaces scraping the SWI toplevel so several connections can be served at once.
 semantic_text: The Prolog process reads a query as a length-prefixed frame that names a connection and an id. It answers with one frame whose segments hold the query's diagnostics and its variable bindings. The frame header carries the success or failure status. A frame larger than the output bound ends the session with the output-overflow error.
 semantic_inventory_version: kibi.semantic-inventory.v1

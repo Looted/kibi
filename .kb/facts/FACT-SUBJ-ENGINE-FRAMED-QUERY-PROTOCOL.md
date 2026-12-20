@@ -10,7 +10,7 @@ tags:
 origin:
   kind: agent
   ref: Phase 3 of the kibi check speed plan (concurrent Prolog engine); the governing requirement REQ-prolog-framed-query-protocol was approved by the maintainer on 2026-12-20.
-  recorded_at: '2026-12-19T19:33:21.764Z'
+  recorded_at: '2026-12-20T10:48:18.274Z'
 id: FACT-SUBJ-ENGINE-FRAMED-QUERY-PROTOCOL
 type: fact
 ---

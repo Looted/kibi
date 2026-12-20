@@ -63392,7 +63392,7 @@ symbols:
     origin:
       kind: agent
       ref: Phase 3 of the kibi check speed plan (concurrent Prolog engine); the governing requirement REQ-prolog-framed-query-protocol was approved by the maintainer on 2026-12-20.
-      recorded_at: 2026-12-19T19:18:10.333Z
+      recorded_at: 2026-12-20T10:48:39.837Z
     granularity_reason: test-suite
     relationships:
       - type: executable_for
@@ -63405,7 +63405,7 @@ symbols:
     origin:
       kind: agent
       ref: Phase 3 of the kibi check speed plan (concurrent Prolog engine); the governing requirement REQ-prolog-framed-query-protocol was approved by the maintainer on 2026-12-20.
-      recorded_at: 2026-12-19T19:18:16.065Z
+      recorded_at: 2026-12-20T10:48:42.180Z
     granularity_reason: test-suite
     relationships:
       - type: executable_for
@@ -63418,7 +63418,7 @@ symbols:
     origin:
       kind: agent
       ref: Phase 3 of the kibi check speed plan (concurrent Prolog engine); the governing requirement REQ-prolog-framed-query-protocol was approved by the maintainer on 2026-12-20.
-      recorded_at: 2026-12-19T19:18:35.752Z
+      recorded_at: 2026-12-20T10:48:44.344Z
     relationships:
       - type: covered_by
         target: TEST-prolog-framed-query-protocol
@@ -63432,7 +63432,7 @@ symbols:
     origin:
       kind: agent
       ref: Phase 3 of the kibi check speed plan (concurrent Prolog engine); the governing requirement REQ-prolog-framed-query-protocol was approved by the maintainer on 2026-12-20.
-      recorded_at: 2026-12-19T19:18:39.900Z
+      recorded_at: 2026-12-20T10:48:46.540Z
     relationships:
       - type: covered_by
         target: TEST-prolog-framed-query-protocol
@@ -63446,7 +63446,7 @@ symbols:
     origin:
       kind: agent
       ref: Phase 3 of the kibi check speed plan (concurrent Prolog engine); the governing requirement REQ-prolog-framed-query-protocol was approved by the maintainer on 2026-12-20.
-      recorded_at: 2026-12-19T19:18:45.837Z
+      recorded_at: 2026-12-20T10:48:48.755Z
     relationships:
       - type: covered_by
         target: TEST-prolog-framed-query-protocol
@@ -63460,7 +63460,7 @@ symbols:
     origin:
       kind: agent
       ref: Phase 3 of the kibi check speed plan (concurrent Prolog engine); the governing requirement REQ-prolog-framed-query-protocol was approved by the maintainer on 2026-12-20.
-      recorded_at: 2026-12-19T19:18:49.794Z
+      recorded_at: 2026-12-20T10:48:50.963Z
     relationships:
       - type: covered_by
         target: TEST-prolog-framed-query-protocol
@@ -63474,7 +63474,7 @@ symbols:
     origin:
       kind: agent
       ref: Phase 3 of the kibi check speed plan (concurrent Prolog engine); the governing requirement REQ-prolog-framed-query-protocol was approved by the maintainer on 2026-12-20.
-      recorded_at: 2026-12-19T19:18:53.916Z
+      recorded_at: 2026-12-20T10:48:53.206Z
     relationships:
       - type: covered_by
         target: TEST-prolog-framed-query-protocol
@@ -63488,7 +63488,7 @@ symbols:
     origin:
       kind: agent
       ref: Phase 3 of the kibi check speed plan (concurrent Prolog engine); the governing requirement REQ-prolog-framed-query-protocol was approved by the maintainer on 2026-12-20.
-      recorded_at: 2026-12-19T19:18:57.495Z
+      recorded_at: 2026-12-20T10:48:55.414Z
   - id: SYM-frame-protocol-query-server-goal
     title: QUERY_SERVER_GOAL
     status: active
@@ -63497,7 +63497,7 @@ symbols:
     origin:
       kind: agent
       ref: Phase 3 of the kibi check speed plan (concurrent Prolog engine); the governing requirement REQ-prolog-framed-query-protocol was approved by the maintainer on 2026-12-20.
-      recorded_at: 2026-12-19T19:19:01.541Z
+      recorded_at: 2026-12-20T10:48:57.742Z
   - id: SYM-frame-protocol-response-frame
     title: ResponseFrame
     status: active
@@ -63506,7 +63506,7 @@ symbols:
     origin:
       kind: agent
       ref: Phase 3 of the kibi check speed plan (concurrent Prolog engine); the governing requirement REQ-prolog-framed-query-protocol was approved by the maintainer on 2026-12-20.
-      recorded_at: 2026-12-19T19:19:05.572Z
+      recorded_at: 2026-12-20T10:48:59.969Z
   - id: SYM-core-query-server
     title: kibi_serve
     status: active
@@ -63515,7 +63515,7 @@ symbols:
     origin:
       kind: agent
       ref: Phase 3 of the kibi check speed plan (concurrent Prolog engine); the governing requirement REQ-prolog-framed-query-protocol was approved by the maintainer on 2026-12-20.
-      recorded_at: 2026-12-19T19:19:11.014Z
+      recorded_at: 2026-12-20T10:49:02.187Z
     granularity_reason: legacy-link
     relationships:
       - type: covered_by
@@ -63530,7 +63530,7 @@ symbols:
     origin:
       kind: agent
       ref: Phase 3 of the kibi check speed plan (concurrent Prolog engine); the governing requirement REQ-prolog-framed-query-protocol was approved by the maintainer on 2026-12-20.
-      recorded_at: 2026-12-19T19:19:14.706Z
+      recorded_at: 2026-12-20T10:49:04.152Z
   - id: SYM-frame-protocol-frame-reader
     title: FrameReader
     status: active
@@ -63540,7 +63540,7 @@ symbols:
     origin:
       kind: agent
       ref: Phase 3 of the kibi check speed plan (concurrent Prolog engine); the governing requirement REQ-prolog-framed-query-protocol was approved by the maintainer on 2026-12-20.
-      recorded_at: 2026-12-19T19:20:10.521Z
+      recorded_at: 2026-12-20T10:49:06.371Z
     relationships:
       - type: covered_by
         target: TEST-prolog-framed-query-protocol

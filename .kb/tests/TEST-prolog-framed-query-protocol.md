@@ -6,7 +6,7 @@ verification_perspective: consumer
 origin:
   kind: agent
   ref: Phase 3 of the kibi check speed plan (concurrent Prolog engine); the governing requirement REQ-prolog-framed-query-protocol was approved by the maintainer on 2026-12-20.
-  recorded_at: '2026-12-19T19:17:19.922Z'
+  recorded_at: '2026-12-20T10:48:34.964Z'
 proof_contract:
   version: kibi.proof-contract.v1
   integration: self-proof
@@ -20,17 +20,17 @@ id: TEST-prolog-framed-query-protocol
 type: test
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-25c879ef97be4e474e795811
+    receipt_id: PR-022a502e3f5562470d011746
     test_id: TEST-prolog-framed-query-protocol
     scope: end_to_end
     outcome: passed
-    code_snapshot: 55f3b89a12544ff0839b79050c776754246e216d37e99cf8e23cdd65b781a82e
+    code_snapshot: 3849e99e4d99c6ad47d8e845423f2c1feafebe61dda981c52bbe0e4c06ef4300
     environment_hash: 8c28bfe97999f50f6b499d06d26c16ce63bd84a450e406e91985a733468b47c7
-    started_at: '2026-12-20T09:52:33.436Z'
-    finished_at: '2026-12-20T09:52:39.715Z'
-    artifact_digest: db6aacbe199a507a28f82cf6ab27ceeb0982950762a3880f9ade60d9675b7960
+    started_at: '2026-12-20T11:02:25.920Z'
+    finished_at: '2026-12-20T11:02:32.060Z'
+    artifact_digest: 28084cdf7405ee639e0da575b7d8d8c765305163318c48096c71b88f08971e32
     contract_hash: 6532cde90f1b0280360949a14f7656df0762c0569eb187ea6823f5dd0eb6ef9c
-    binding_hash: 12b59d056b7544a185f3957e016eb8445cd76ae96590ff863fb9d266924ac23d
+    binding_hash: 04c3c7ce0d94235208e232e0f3abd934adc4a3ce606e311378b9673d1ab54155
     fingerprint: 499bb74e1e5b5d4a6f06daf5fee5aadbe8d1525af18a372fd1266dd962a8faa1
     fingerprint_components:
       contract: 6532cde90f1b0280360949a14f7656df0762c0569eb187ea6823f5dd0eb6ef9c

@@ -4,6 +4,7 @@ import {
   FrameReader,
   bindingsOf,
   encodeQueryFrame,
+  type ResponseFrame,
 } from "../../src/prolog/frame-protocol.js";
 
 function frame(
@@ -35,7 +36,7 @@ describe("FrameReader", () => {
   test("keeps carriage returns in segments and in the header's neighbourhood", () => {
     const segments = ["warn\r\nline two\r\n", "X", "'a\r\nb\r'"];
     const whole = frame(5, "T", segments);
-    const expected = [{ id: 5, status: "T", segments }];
+    const expected: ResponseFrame[] = [{ id: 5, status: "T", segments }];
     expect(new FrameReader(1000).push(whole)).toStrictEqual(expected);
     // Cut between the CR and the LF of every segment, and after each byte.
     const reader = new FrameReader(1000);
