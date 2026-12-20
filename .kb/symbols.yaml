@@ -10723,8 +10723,6 @@ symbols:
         target: REQ-kibi-symbol-link-guidance
       - type: implements
         target: REQ-upsert-unknown-field-guidance
-      - type: implements
-        target: REQ-write-takes-file-path-treat-src
   - id: SYM-VARIANTS
     title: VARIANTS
     sourceFile: scripts/skillopt-eval/tests/held-out-evaluation-test-helpers.ts
@@ -45954,8 +45952,6 @@ symbols:
         target: REQ-kb-record-capture
       - type: implements
         target: REQ-kb-record-upsert-equivalence
-      - type: implements
-        target: REQ-write-takes-file-path-treat-src
   - id: SYM-record-record-spec
     title: recordSpec
     sourceFile: packages/cli/src/public/operations/specs/record.ts
@@ -47355,8 +47351,6 @@ symbols:
         target: REQ-impact-review-author-no-generation
       - type: implements
         target: REQ-impact-review-author-write
-      - type: implements
-        target: REQ-write-takes-file-path-treat-src
   - id: SYM-impact-review-authoring-write-record
     title: writeRecord
     sourceFile: packages/cli/src/public/operations/impact-review-authoring.ts
@@ -62704,3 +62698,55 @@ symbols:
     relationships:
       - type: executable_for
         target: TEST-write-routes-awkward-points
+  - id: SYM-write-validate-symbol-source-file
+    title: validateSymbolSourceFile
+    status: active
+    sourceFile: packages/cli/src/operations/mutation/validation.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-20T01:23:57.065Z
+    relationships:
+      - type: covered_by
+        target: TEST-write-routes-awkward-points
+      - type: implements
+        target: REQ-write-takes-file-path-treat-src
+  - id: SYM-write-validate-proof-file-paths
+    title: validateProofFilePaths
+    status: active
+    sourceFile: packages/cli/src/operations/mutation/validation.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-20T01:24:00.992Z
+    relationships:
+      - type: covered_by
+        target: TEST-write-routes-awkward-points
+      - type: implements
+        target: REQ-write-takes-file-path-treat-src
+  - id: SYM-write-review-files-in-plain-paths
+    title: reviewFilesInPlainPaths
+    status: active
+    sourceFile: packages/cli/src/public/operations/impact-review-authoring.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-20T01:24:04.724Z
+    relationships:
+      - type: covered_by
+        target: TEST-write-routes-awkward-points
+      - type: implements
+        target: REQ-write-takes-file-path-treat-src
+  - id: SYM-write-checked-files
+    title: checkedFiles
+    status: active
+    sourceFile: packages/cli/src/operations/mutation/record-execute.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-20T01:24:08.535Z
+    relationships:
+      - type: covered_by
+        target: TEST-write-routes-awkward-points
+      - type: implements
+        target: REQ-write-takes-file-path-treat-src

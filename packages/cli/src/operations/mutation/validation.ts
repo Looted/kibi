@@ -397,7 +397,9 @@ export { isAllowedGranularityReason };
  * Also reject absolute paths and `..` escapes so coordinate refresh cannot be
  * used as a workspace-escape oracle against files outside the repository.
  */
-function validateSymbolSourceFile(entity: Record<string, unknown>): void {
+export function validateSymbolSourceFile(
+  entity: Record<string, unknown>,
+): void {
   if (entity.type !== "symbol") return;
   // The schema types sourceFile as a string; a blank one passes both checks.
   const sourceFile = entity.sourceFile;
@@ -456,7 +458,7 @@ function proofFilePath(value: string, label: string, field: string): string {
  * Canonicalize the files a test's `proof_contract.witness` and
  * `proof_bindings[*].source_file` name, and refuse one outside the workspace.
  */
-function validateProofFilePaths(entity: Record<string, unknown>): void {
+export function validateProofFilePaths(entity: Record<string, unknown>): void {
   // The schema admits both only on a test, as an object and an array of
   // objects. They are copied: the caller's input is never edited.
   const contract = entity.proof_contract as
