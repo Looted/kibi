@@ -63129,17 +63129,6 @@ symbols:
     relationships:
       - type: executable_for
         target: TEST-write-routes-awkward-points
-  - id: SYM-consumer-workspace-consumer-workspace-at
-    title: consumerWorkspaceAt
-    status: active
-    sourceFile: packages/cli/tests/consumer/workspace.ts
-    symbol_role: behavioral
-    origin:
-      kind: agent
-      recorded_at: 2026-12-20T01:14:57.623Z
-    relationships:
-      - type: executable_for
-        target: TEST-write-routes-awkward-points
   - id: SYM-write-routes-harness
     title: Harness
     status: active
