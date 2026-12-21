@@ -352,4 +352,40 @@ describe("child process edges", () => {
     expect(await exit).toBe(1);
     expect(err.text()).toContain("Failed to start kibi-mcp: boom");
   });
+
+  test("stdout write failure or EPIPE error finishes cleanly without crashing", async () => {
+    const fixture = createFixtureWorkspace({
+      prefix: "kibi-claude-edges-stdout-",
+      installPackage: true,
+    });
+    roots.push(fixture.base);
+    const child = fakeChild();
+    const brokenStdout = new PassThrough();
+    brokenStdout.write = () => {
+      throw Object.assign(new Error("EPIPE"), { code: "EPIPE" });
+    };
+    const exit = launcher.proxyKibiMcp({
+      workspaceRoot: fixture.workspaceRoot,
+      env: hermeticEnv(),
+      spawnImpl: () => child,
+      stdin: new PassThrough(),
+      stdout: brokenStdout,
+      stderr: sink().stream,
+    });
+    child.stdout.emit("data", Buffer.from("reply\n"));
+    expect(await exit).toBe(0);
+
+    const child2 = fakeChild();
+    const errStdout = new PassThrough();
+    const exit2 = launcher.proxyKibiMcp({
+      workspaceRoot: fixture.workspaceRoot,
+      env: hermeticEnv(),
+      spawnImpl: () => child2,
+      stdin: new PassThrough(),
+      stdout: errStdout,
+      stderr: sink().stream,
+    });
+    errStdout.emit("error", Object.assign(new Error("EPIPE"), { code: "EPIPE" }));
+    expect(await exit2).toBe(0);
+  });
 });
