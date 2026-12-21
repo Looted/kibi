@@ -375,6 +375,11 @@ describe("portable workspace mutation lock", () => {
     );
 
     expect(findUnfinishedRecoveryJournals(root)).toEqual(["plan-apply-abc"]);
+    expect(
+      findUnfinishedRecoveryJournals(root, {
+        ignoreJournalId: "plan-apply-abc",
+      }),
+    ).toEqual([]);
     await expect(
       acquireWorkspaceMutationLock(root, {
         ...reclaimDeadSourceLockPolicy(root),
@@ -386,6 +391,16 @@ describe("portable workspace mutation lock", () => {
       message: expect.stringContaining('recoveryJournalId: "plan-apply-abc"'),
     });
     expect(fs.existsSync(lockPath)).toBe(true);
+  });
+
+  test("findUnfinishedRecoveryJournals fails closed when recovery path is unreadable", () => {
+    const root = workspace();
+    const kbDir = path.join(root, ".kb");
+    fs.mkdirSync(kbDir, { recursive: true });
+    fs.writeFileSync(path.join(kbDir, "recovery"), "not-a-directory");
+    expect(findUnfinishedRecoveryJournals(root)).toEqual([
+      "<unreadable-recovery-dir>",
+    ]);
   });
 
   test("refuses automatic reclaim when lock is explicitly marked recovery-required", async () => {
@@ -409,5 +424,18 @@ describe("portable workspace mutation lock", () => {
       message: expect.stringContaining("rollback failed"),
     });
     expect(fs.existsSync(lockPath)).toBe(true);
+
+    // Malformed recovery-required marker also stays fail-closed.
+    fs.writeFileSync(path.join(lockPath, "recovery-required.json"), "{");
+    await expect(
+      acquireWorkspaceMutationLock(root, {
+        ...reclaimDeadSourceLockPolicy(root),
+        isProcessAlive: () => false,
+      }),
+    ).rejects.toMatchObject({
+      code: "SOURCE_MUTATION_LOCK_RECOVERY_REQUIRED",
+      retryable: false,
+      message: expect.stringContaining("explicit recovery-required marker"),
+    });
   });
 });

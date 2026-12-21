@@ -48133,6 +48133,8 @@ symbols:
     relationships:
       - type: executable_for
         target: TEST-cli-engine-janitor-workspace-sockets
+      - type: executable_for
+        target: TEST-source-mutation-lock-dead-holder-reclaim
   - id: SYM-cli-janitor-sweep-runtime-sockets
     title: sweepRuntimeSockets
     status: active
@@ -63985,3 +63987,15 @@ symbols:
         target: TEST-source-mutation-lock-dead-holder-reclaim
       - type: implements
         target: REQ-source-mutation-lock-dead-holder-reclaim
+  - id: SYM-test-workspace-mutation-lock-reclaim
+    title: Workspace mutation lock dead-holder reclaim test suite
+    status: active
+    sourceFile: packages/cli/tests/operations/workspace-mutation-lock.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-21T11:24:33.599Z
+    relationships:
+      - type: executable_for
+        target: TEST-source-mutation-lock-dead-holder-reclaim

@@ -678,3 +678,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-b360988d77da
+  - type: specified_by
+    from: REQ-source-mutation-lock-dead-holder-reclaim
+    to: SCEN-NEG-source-mutation-lock-dead-holder-reclaim
+    created_at: 2026-12-21T11:24:41.322Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-c4085a196526

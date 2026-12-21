@@ -1482,7 +1482,15 @@ describe("the bootstrap workspace lock", () => {
     statusSequence(live());
     upserts({});
     await s.recover().catch(() => undefined);
-    expect(acquire.mock.calls[0]?.[1]).toEqual({});
+    const options = acquire.mock.calls[0]?.[1] as {
+      reclaimDeadHolder: () => boolean;
+      deadHolderRefusalDetail?: unknown;
+    };
+    expect(options).toEqual({
+      reclaimDeadHolder: expect.any(Function),
+      deadHolderRefusalDetail: expect.any(Function),
+    });
+    expect(options.reclaimDeadHolder()).toBe(false);
   });
 
   test("an unreadable or foreign recovery id takes a plain lock", async () => {
@@ -1493,7 +1501,16 @@ describe("the bootstrap workspace lock", () => {
         { recoveryJournalId: id } as never,
         h.context,
       ).catch(() => undefined);
-    expect(acquire.mock.calls.map((call) => call[1])).toEqual([{}, {}]);
+    expect(acquire.mock.calls.map((call) => call[1])).toEqual([
+      {
+        reclaimDeadHolder: expect.any(Function),
+        deadHolderRefusalDetail: expect.any(Function),
+      },
+      {
+        reclaimDeadHolder: expect.any(Function),
+        deadHolderRefusalDetail: expect.any(Function),
+      },
+    ]);
   });
 
   test("a held lock without reclaims records nothing", async () => {
@@ -1529,7 +1546,15 @@ describe("the bootstrap workspace lock", () => {
         { recoveryJournalId: id } as never,
         h.context,
       ).catch(() => undefined);
-      expect(acquire.mock.calls[0]?.[1]).toEqual({});
+      const options = acquire.mock.calls[0]?.[1] as {
+      reclaimDeadHolder: () => boolean;
+      deadHolderRefusalDetail?: unknown;
+    };
+    expect(options).toEqual({
+      reclaimDeadHolder: expect.any(Function),
+      deadHolderRefusalDetail: expect.any(Function),
+    });
+    expect(options.reclaimDeadHolder()).toBe(false);
     },
   );
 
@@ -1540,7 +1565,15 @@ describe("the bootstrap workspace lock", () => {
     await executeApplyPlan({ recoveryJournalId: id } as never, h.context).catch(
       () => undefined,
     );
-    expect(acquire.mock.calls[0]?.[1]).toEqual({});
+    const options = acquire.mock.calls[0]?.[1] as {
+      reclaimDeadHolder: () => boolean;
+      deadHolderRefusalDetail?: unknown;
+    };
+    expect(options).toEqual({
+      reclaimDeadHolder: expect.any(Function),
+      deadHolderRefusalDetail: expect.any(Function),
+    });
+    expect(options.reclaimDeadHolder()).toBe(false);
   });
 
   test("an invalid bootstrap plan fails before settling journals", async () => {

@@ -517,3 +517,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-601828559253
+  - type: verified_by
+    from: SCEN-NEG-source-mutation-lock-dead-holder-reclaim
+    to: TEST-source-mutation-lock-dead-holder-reclaim
+    created_at: 2026-12-21T11:24:32.164Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-91a0762514af

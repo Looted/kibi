@@ -549,7 +549,7 @@ describe("sweepSourceMutationLock", () => {
     expect(existsSync(lockPath)).toBe(false);
     expect(existsSync(tombstone)).toBe(false);
 
-    // Corrupt owner is also cleanable when no unfinished journal exists.
+    // Corrupt owner (invalid JSON) is cleanable when no unfinished journal exists.
     mkdirSync(lockPath, { recursive: true });
     writeFileSync(join(lockPath, "owner.json"), "{corrupt");
     const corrupt = sweepSourceMutationLock({
@@ -559,6 +559,33 @@ describe("sweepSourceMutationLock", () => {
     });
     expect(corrupt[0]).toMatchObject({
       holderState: "corrupt",
+      action: "clean",
+    });
+    expect(existsSync(lockPath)).toBe(false);
+
+    // Corrupt owner (valid JSON with wrong schema) is also cleanable.
+    mkdirSync(lockPath, { recursive: true });
+    writeFileSync(join(lockPath, "owner.json"), JSON.stringify({ pid: "bad" }));
+    const badSchema = sweepSourceMutationLock({
+      workspaceRoot: workspace,
+      runtimeDirectory: workspace,
+      apply: true,
+    });
+    expect(badSchema[0]).toMatchObject({
+      holderState: "corrupt",
+      action: "clean",
+    });
+    expect(existsSync(lockPath)).toBe(false);
+
+    // Missing owner.json is also cleanable when no unfinished journal exists.
+    mkdirSync(lockPath, { recursive: true });
+    const missingOwner = sweepSourceMutationLock({
+      workspaceRoot: workspace,
+      runtimeDirectory: workspace,
+      apply: true,
+    });
+    expect(missingOwner[0]).toMatchObject({
+      holderState: "missing-owner",
       action: "clean",
     });
     expect(existsSync(lockPath)).toBe(false);
@@ -580,6 +607,22 @@ describe("sweepSourceMutationLock", () => {
       apply: true,
     });
     expect(live[0]).toMatchObject({ holderState: "self", action: "keep" });
+    expect(existsSync(lockPath)).toBe(true);
+
+    // Live non-self PID (parent process) -> keep.
+    writeFileSync(
+      join(lockPath, "owner.json"),
+      JSON.stringify({ pid: process.ppid, token: "parent-tok", acquiredAt: 1 }),
+    );
+    const parentAlive = sweepSourceMutationLock({
+      workspaceRoot: workspace,
+      runtimeDirectory: workspace,
+      apply: true,
+    });
+    expect(parentAlive[0]).toMatchObject({
+      holderState: "alive",
+      action: "keep",
+    });
     expect(existsSync(lockPath)).toBe(true);
 
     // Dead PID + unfinished recovery journal -> keep.
