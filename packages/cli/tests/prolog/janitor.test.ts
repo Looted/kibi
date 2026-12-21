@@ -32,6 +32,7 @@ import { engineSocketPath } from "../../src/engine.js";
 import {
   runJanitor,
   sweepRuntimeSockets,
+  sweepSourceMutationLock,
   sweepStoreLock,
   sweepStoreLockTakeoverRecords,
 } from "../../src/prolog/janitor.js";
@@ -498,5 +499,108 @@ describe("sweepRuntimeSockets", () => {
     });
     expect(findings).toHaveLength(0);
     expect(existsSync(socket)).toBe(true);
+  });
+});
+
+describe("sweepSourceMutationLock", () => {
+  const dirs: string[] = [];
+  afterEach(() => {
+    for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true });
+  });
+  const makeDir = (prefix: string): string => {
+    const dir = mkdtempSync(join(tmpdir(), prefix));
+    dirs.push(dir);
+    return dir;
+  };
+
+  test("reports and cleans dead, missing-owner, corrupt, and tombstone source locks on apply", () => {
+    const workspace = makeDir("kibi-janitor-sourcelock-");
+    const recoveryDir = join(workspace, ".kb", "recovery");
+    const lockPath = join(recoveryDir, "source-authoring.lock");
+    const tombstone = join(
+      recoveryDir,
+      "source-authoring.lock.reclaimed-old-tok",
+    );
+    mkdirSync(lockPath, { recursive: true });
+    mkdirSync(tombstone, { recursive: true });
+    writeFileSync(
+      join(lockPath, "owner.json"),
+      JSON.stringify({ pid: 2_147_000_000, token: "t1", acquiredAt: 1 }),
+    );
+
+    const dry = sweepSourceMutationLock({
+      workspaceRoot: workspace,
+      runtimeDirectory: workspace,
+      apply: false,
+    });
+    expect(dry.map((f) => [f.holderState, f.action])).toEqual([
+      ["tombstone", "clean"],
+      ["dead", "clean"],
+    ]);
+    expect(existsSync(lockPath)).toBe(true);
+    expect(existsSync(tombstone)).toBe(true);
+
+    const applied = sweepSourceMutationLock({
+      workspaceRoot: workspace,
+      runtimeDirectory: workspace,
+      apply: true,
+    });
+    expect(applied.every((f) => f.action === "clean")).toBe(true);
+    expect(existsSync(lockPath)).toBe(false);
+    expect(existsSync(tombstone)).toBe(false);
+
+    // Corrupt owner is also cleanable when no unfinished journal exists.
+    mkdirSync(lockPath, { recursive: true });
+    writeFileSync(join(lockPath, "owner.json"), "{corrupt");
+    const corrupt = sweepSourceMutationLock({
+      workspaceRoot: workspace,
+      runtimeDirectory: workspace,
+      apply: true,
+    });
+    expect(corrupt[0]).toMatchObject({
+      holderState: "corrupt",
+      action: "clean",
+    });
+    expect(existsSync(lockPath)).toBe(false);
+  });
+
+  test("keeps live source locks and dead locks with unfinished recovery journals", () => {
+    const workspace = makeDir("kibi-janitor-sourcelock-keep-");
+    const recoveryDir = join(workspace, ".kb", "recovery");
+    const lockPath = join(recoveryDir, "source-authoring.lock");
+    mkdirSync(lockPath, { recursive: true });
+    writeFileSync(
+      join(lockPath, "owner.json"),
+      JSON.stringify({ pid: process.pid, token: "live-tok", acquiredAt: 1 }),
+    );
+
+    const live = sweepSourceMutationLock({
+      workspaceRoot: workspace,
+      runtimeDirectory: workspace,
+      apply: true,
+    });
+    expect(live[0]).toMatchObject({ holderState: "self", action: "keep" });
+    expect(existsSync(lockPath)).toBe(true);
+
+    // Dead PID + unfinished recovery journal -> keep.
+    writeFileSync(
+      join(lockPath, "owner.json"),
+      JSON.stringify({ pid: 2_147_000_000, token: "dead-tok", acquiredAt: 1 }),
+    );
+    writeFileSync(
+      join(recoveryDir, "plan-apply-unfinished.json"),
+      JSON.stringify({ status: "in_progress" }),
+    );
+    const blocked = sweepSourceMutationLock({
+      workspaceRoot: workspace,
+      runtimeDirectory: workspace,
+      apply: true,
+    });
+    expect(blocked[0]).toMatchObject({
+      holderState: "dead",
+      unfinishedJournals: ["plan-apply-unfinished"],
+      action: "keep",
+    });
+    expect(existsSync(lockPath)).toBe(true);
   });
 });
