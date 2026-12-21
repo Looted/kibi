@@ -45646,8 +45646,12 @@ symbols:
     relationships:
       - type: covered_by
         target: TEST-ci-required-checks-workflow-contract
+      - type: covered_by
+        target: TEST-host-launchers-real-workspace
       - type: implements
         target: REQ-ci-required-check-aggregate
+      - type: implements
+        target: REQ-host-launchers-real-workspace-ci
   - id: SYM-proof-required-job
     title: proof-required job (.github/workflows/proof.yml)
     status: active
@@ -48133,6 +48137,8 @@ symbols:
     relationships:
       - type: executable_for
         target: TEST-cli-engine-janitor-workspace-sockets
+      - type: executable_for
+        target: TEST-source-mutation-lock-dead-holder-reclaim
   - id: SYM-cli-janitor-sweep-runtime-sockets
     title: sweepRuntimeSockets
     status: active
@@ -63891,3 +63897,134 @@ symbols:
         target: TEST-host-matrix-event-script
       - type: implements
         target: REQ-one-host-event-script-run-against
+  - id: SYM-test-host-launchers-real-workspace
+    title: Real-workspace 6-host MCP launcher contract suite
+    status: active
+    sourceFile: packages/agent-core/tests/host-launchers-real-workspace.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-21T11:36:43.481Z
+    relationships:
+      - type: executable_for
+        target: TEST-host-launchers-real-workspace
+  - id: SYM-workspace-mutation-lock-find-unfinished-recovery-journals
+    title: findUnfinishedRecoveryJournals
+    sourceFile: packages/cli/src/operations/mutation/workspace-mutation-lock.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-21T09:19:12.818Z
+    relationships:
+      - type: covered_by
+        target: TEST-source-mutation-lock-dead-holder-reclaim
+      - type: implements
+        target: REQ-source-mutation-lock-dead-holder-reclaim
+  - id: SYM-workspace-mutation-lock-reclaim-dead-source-lock-policy
+    title: reclaimDeadSourceLockPolicy
+    sourceFile: packages/cli/src/operations/mutation/workspace-mutation-lock.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-21T09:19:15.834Z
+    relationships:
+      - type: covered_by
+        target: TEST-source-mutation-lock-dead-holder-reclaim
+      - type: implements
+        target: REQ-source-mutation-lock-dead-holder-reclaim
+  - id: SYM-workspace-mutation-lock-mark-workspace-mutation-lock-recovery-required
+    title: markWorkspaceMutationLockRecoveryRequired
+    sourceFile: packages/cli/src/operations/mutation/workspace-mutation-lock.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-21T09:19:18.723Z
+    relationships:
+      - type: covered_by
+        target: TEST-source-mutation-lock-dead-holder-reclaim
+      - type: implements
+        target: REQ-source-mutation-lock-dead-holder-reclaim
+  - id: SYM-janitor-sweep-source-mutation-lock
+    title: sweepSourceMutationLock
+    sourceFile: packages/cli/src/prolog/janitor.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-21T09:19:21.333Z
+    relationships:
+      - type: covered_by
+        target: TEST-source-mutation-lock-dead-holder-reclaim
+      - type: implements
+        target: REQ-source-mutation-lock-dead-holder-reclaim
+  - id: SYM-janitor-source-mutation-lock-finding
+    title: SourceMutationLockFinding
+    sourceFile: packages/cli/src/prolog/janitor.ts
+    status: active
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-21T09:19:23.289Z
+    relationships:
+      - type: covered_by
+        target: TEST-source-mutation-lock-dead-holder-reclaim
+      - type: implements
+        target: REQ-source-mutation-lock-dead-holder-reclaim
+  - id: SYM-engine-engine-janitor-command
+    title: engineJanitorCommand
+    sourceFile: packages/cli/src/commands/engine.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-21T09:19:24.868Z
+    relationships:
+      - type: covered_by
+        target: TEST-source-mutation-lock-dead-holder-reclaim
+      - type: implements
+        target: REQ-source-mutation-lock-dead-holder-reclaim
+  - id: SYM-workspace-mutation-lock-options
+    title: WorkspaceMutationLockOptions
+    status: active
+    sourceFile: packages/cli/src/operations/mutation/workspace-mutation-lock.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-21T10:51:55.302Z
+  - id: SYM-janitor-finding-type
+    title: JanitorFinding
+    status: active
+    sourceFile: packages/cli/src/prolog/janitor.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-21T10:51:58.558Z
+  - id: SYM-janitor-run-janitor
+    title: runJanitor
+    sourceFile: packages/cli/src/prolog/janitor.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-21T10:52:03.753Z
+    relationships:
+      - type: covered_by
+        target: TEST-source-mutation-lock-dead-holder-reclaim
+      - type: implements
+        target: REQ-source-mutation-lock-dead-holder-reclaim
+  - id: SYM-test-workspace-mutation-lock-reclaim
+    title: Workspace mutation lock dead-holder reclaim test suite
+    status: active
+    sourceFile: packages/cli/tests/operations/workspace-mutation-lock.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-21T11:24:33.599Z
+    relationships:
+      - type: executable_for
+        target: TEST-source-mutation-lock-dead-holder-reclaim

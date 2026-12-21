@@ -4,10 +4,10 @@
   "sourceFile": "docs-site/theme.ts",
   "symbol": "landingContent",
   "verdict": "keeps",
-  "note": "The edit adds one clause to the hook-rows sentence of the plugin page text; publishing at the root of project Pages, the report path, rendering from docs/ and the broken-link failure are untouched.",
+  "note": "Adds the benchmarks guide link to the landing page Use cases nav; publishing at the Pages root from master, the /kibi-report/ path, rendering from docs/ sources, and failing on broken internal links are untouched.",
   "statementHash": "sha256:bbb72da0341ce2d0d55f3550a2328be8eb13b67264e7eb399fd382270840d469",
-  "codeHash": "sha256:c4ac6d8ed5a64e06ff8ca013e594e1d9f78610b76f4c222b4d7c961eca88c661",
+  "codeHash": "sha256:be93324f1f537d6907f9138043c1bb1036b7f02616310cb7869f6c7c4dbc157e",
   "startLine": 1473,
-  "endLine": 1888,
-  "recordedAt": "2026-12-09T22:44:01.403Z"
+  "endLine": 1889,
+  "recordedAt": "2026-12-20T23:38:12.901Z"
 }
