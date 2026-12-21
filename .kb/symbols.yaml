@@ -63073,14 +63073,6 @@ symbols:
     origin:
       kind: agent
       recorded_at: 2026-12-19T04:28:28.920Z
-  - id: SYM-route-trace-marker-marker-files
-    title: MarkerFiles
-    status: active
-    sourceFile: scripts/route-trace-marker.ts
-    symbol_role: type-shape
-    origin:
-      kind: agent
-      recorded_at: 2026-12-19T04:28:32.611Z
   - id: SYM-check-changeset-claims-route-runner-env
     title: routeRunnerEnv
     sourceFile: scripts/check-changeset-claims.ts
@@ -63096,7 +63088,7 @@ symbols:
         target: REQ-changeset-claims-run-linked-tests
   - id: SYM-route-trace-marker-mark-tests
     title: markTests
-    sourceFile: scripts/route-trace-marker.ts
+    sourceFile: scripts/route-trace-marker.mjs
     status: active
     symbol_role: behavioral
     origin:
@@ -63897,6 +63889,22 @@ symbols:
         target: TEST-kibi-telemetry-expected-outcomes-cli
       - type: implements
         target: REQ-kibi-telemetry-expected-outcomes
+  - id: SYM-route-trace-marker-d-marker-files
+    title: MarkerFiles
+    status: active
+    sourceFile: scripts/route-trace-marker.d.mts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-21T08:05:42.167Z
+  - id: SYM-route-trace-marker-d-mark-tests
+    title: markTests
+    status: active
+    sourceFile: scripts/route-trace-marker.d.mts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-21T08:05:46.070Z
   - id: SYM-test-host-launchers-real-workspace
     title: Real-workspace 6-host MCP launcher contract suite
     status: active
