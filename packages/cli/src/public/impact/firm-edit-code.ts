@@ -16,7 +16,8 @@ export type SymbolSpan = ExtractedSymbol["location"];
 
 /**
  * An extracted symbol, optionally carrying disjoint declaration spans when a
- * value+type pair has intervening declarations between its two halves.
+ * value+type pair is not contiguous (blank lines or intervening declarations
+ * between its two halves).
  */
 export type PairedSymbol = ExtractedSymbol & {
   readonly spans?: readonly SymbolSpan[];
@@ -44,8 +45,9 @@ export function symbolSpans(
  * and `kibi review-firm-edit` both read them as one symbol, so a receipt
  * covers both halves, an edit, a deletion or a comment in either half is
  * judged on that one symbol, and the review binds to the same code the gate
- * hashes. When another declaration sits between the two halves, the pair keeps
- * both spans separately instead of swallowing the intervening declaration.
+ * hashes. When the two halves are not contiguous (separated by blank lines or
+ * other declarations), the pair keeps both spans separately instead of
+ * swallowing lines between them.
  */
 export function mergeValueTypePairs(
   symbols: readonly ExtractedSymbol[],
@@ -61,27 +63,16 @@ export function mergeValueTypePairs(
     const [first, second] = [...group].sort(
       (left, right) => left.location.startLine - right.location.startLine,
     ) as [ExtractedSymbol, ExtractedSymbol];
-    const hasIntervening = symbols.some(
-      (other) =>
-        other !== first &&
-        other !== second &&
-        other.location.file === first.location.file &&
-        other.location.startLine < second.location.startLine &&
-        other.location.endLine > first.location.endLine &&
-        !(
-          other.location.startLine <= first.location.startLine &&
-          other.location.endLine >= second.location.endLine
-        ),
-    );
+    const disjoint = second.location.startLine > first.location.endLine + 1;
     replaced.set(first, {
       ...first,
-      location: hasIntervening
+      location: disjoint
         ? first.location
         : {
             ...first.location,
             endLine: Math.max(first.location.endLine, second.location.endLine),
           },
-      ...(hasIntervening ? { spans: [first.location, second.location] } : {}),
+      ...(disjoint ? { spans: [first.location, second.location] } : {}),
       hunkRanges: [...first.hunkRanges, ...second.hunkRanges],
     });
     replaced.set(second, null);

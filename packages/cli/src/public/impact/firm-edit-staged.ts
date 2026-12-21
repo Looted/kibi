@@ -284,12 +284,77 @@ async function deletionPointsInDeclarations(
   return points;
 }
 
+/** A diff hunk that removes or replaces at least one line in the old file. */
+type OldFileHunk = {
+  readonly oldStart: number;
+  readonly oldCount: number;
+  readonly newStart: number;
+  readonly newCount: number;
+};
+
+/** Every unified diff hunk that removes or replaces lines (`oldCount > 0`). */
+function parseOldFileHunks(diffText: string): OldFileHunk[] {
+  const hunks: OldFileHunk[] = [];
+  for (const match of diffText.matchAll(
+    /^@@\s+-(\d+)(?:,(\d+))?\s+\+(\d+)(?:,(\d+))?\s+@@/gm,
+  )) {
+    const oldCount = match[2] === undefined ? 1 : Number(match[2]);
+    if (oldCount === 0) continue;
+    hunks.push({
+      oldStart: Number(match[1]),
+      oldCount,
+      newStart: Number(match[3]),
+      newCount: match[4] === undefined ? 1 : Number(match[4]),
+    });
+  }
+  return hunks;
+}
+
 /**
- * The names of declarations whose base span(s) overlap a deletion hunk that
- * does not lie inside any surviving span of the declaration: this covers
- * removing a leading JSDoc/decorator from a 1-line declaration, cutting the
- * tail off a declaration, or deleting either half (including the first half)
- * of a non-adjacent value+type pair.
+ * Whether an old-file hunk touches at least one line of `baseSpan` that does
+ * not belong to a symbol nested inside `baseSpan`.
+ */
+function oldHunkTouchesOwnLines(
+  hunk: Pick<OldFileHunk, "oldStart" | "oldCount">,
+  baseSpan: Pick<ExtractedSymbol["location"], "startLine" | "endLine">,
+  base: PairedSymbol,
+  baseSymbols: readonly PairedSymbol[],
+): boolean {
+  const overlapStart = Math.max(hunk.oldStart, baseSpan.startLine);
+  const overlapEnd = Math.min(
+    hunk.oldStart + hunk.oldCount - 1,
+    baseSpan.endLine,
+  );
+  if (overlapStart > overlapEnd) return false;
+  const nested = baseSymbols
+    .filter((other) => other !== base)
+    .flatMap((other) => symbolSpans(other))
+    .filter(
+      (otherSpan) =>
+        baseSpan.startLine <= otherSpan.startLine &&
+        otherSpan.endLine <= baseSpan.endLine &&
+        (otherSpan.startLine !== baseSpan.startLine ||
+          otherSpan.endLine !== baseSpan.endLine) &&
+        otherSpan.startLine <= overlapEnd &&
+        otherSpan.endLine >= overlapStart,
+    )
+    .sort((left, right) => left.startLine - right.startLine);
+  let coveredThrough = overlapStart - 1;
+  for (const span of nested) {
+    if (span.startLine > coveredThrough + 1) return true;
+    coveredThrough = Math.max(coveredThrough, span.endLine);
+  }
+  return coveredThrough < overlapEnd;
+}
+
+/**
+ * The names of declarations whose base span(s) own lines touched by a diff
+ * hunk that no surviving new-file hunk or interior deletion point already
+ * attributes to the declaration: this covers removing a leading JSDoc or
+ * decorator from a 1-line declaration, cutting the tail off a declaration,
+ * deleting either half of a non-adjacent value+type pair, or deleting any of
+ * those in a replacement hunk (`newCount > 0`) that also edits an adjacent
+ * line.
  */
 async function boundaryDeletedNames(
   input: StagedFirmEditInput,
@@ -297,30 +362,37 @@ async function boundaryDeletedNames(
   symbols: readonly PairedSymbol[],
 ): Promise<Set<string>> {
   const names = new Set<string>();
-  const deletions = parseDeletions(file.diffText ?? "");
-  // Only code that implements a requirement can be firm; the base is not
-  // read for any other file.
+  const hunks = parseOldFileHunks(file.diffText ?? "");
+  // Only unedited code that implements a requirement can need a synthetic
+  // hunk; the base is not read for any other file.
   const implementing = symbols.filter(
-    (symbol) => implementedRequirementIds(symbol).length > 0,
+    (symbol) =>
+      symbol.hunkRanges.length === 0 &&
+      implementedRequirementIds(symbol).length > 0,
   );
-  if (deletions.length === 0 || implementing.length === 0) return names;
+  if (hunks.length === 0 || implementing.length === 0) return names;
   const baseSymbols: readonly PairedSymbol[] = await input.extractBase(file);
-  for (const deletion of deletions) {
-    for (const symbol of implementing)
+  for (const hunk of hunks) {
+    for (const symbol of implementing) {
       if (
-        !symbolSpans(symbol).some(
+        hunk.newCount === 0 &&
+        symbolSpans(symbol).some(
           (span) =>
-            span.startLine <= deletion.after && deletion.after < span.endLine,
-        ) &&
+            span.startLine <= hunk.newStart && hunk.newStart < span.endLine,
+        )
+      )
+        continue;
+      if (
         baseSymbols.some(
           (base) =>
             base.name === symbol.name &&
             symbolSpans(base).some((baseSpan) =>
-              deletionOverlapsSpan(deletion, baseSpan),
+              oldHunkTouchesOwnLines(hunk, baseSpan, base, baseSymbols),
             ),
         )
       )
         names.add(symbol.name);
+    }
   }
   return names;
 }
