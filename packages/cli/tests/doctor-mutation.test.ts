@@ -272,6 +272,7 @@ beforeEach(() => {
   cwd = tempDir();
   // No OpenCode plugin of the machine this suite runs on is seen.
   process.env.HOME = cwd;
+  spyOn(os, "homedir").mockImplementation(() => process.env.HOME ?? cwd);
   hooksDir = path.join(cwd, "hooks");
   mkdirSync(hooksDir);
   // The managed hooks find this project-local CLI from the repository root.

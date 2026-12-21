@@ -153,7 +153,7 @@ describe("PrologProcess", () => {
     await prolog.start();
     expect((await prolog.query("X = 7")).bindings.X).toBe("7");
     const overflow = await prolog.query(
-      "format(atom(X), '~*c', [9437184, 120])",
+      "findall(Chunk, (between(1, 16, _), format(string(Chunk), '~*c', [589824, 120])), Chunks), atomics_to_string(Chunks, S), atom_string(X, S)",
     );
     expect(overflow.success).toBe(false);
     expect(overflow.error).toContain("ENOBUFS");
