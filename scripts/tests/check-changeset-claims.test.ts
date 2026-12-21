@@ -14,7 +14,6 @@ import { recordRoute } from "../../packages/agent-core/src/route-trace.ts";
 import type { RouteRunner } from "../changeset-claims.ts";
 import {
   indexRepo,
-  isNodeTestFile,
   main,
   parseBunCounts,
   parseNodeCounts,
@@ -375,9 +374,7 @@ describe("running the links", () => {
       "t/node-ts.test.ts",
       'import { test } from "node:test";\ntest("runs node ts", () => {});\n',
     );
-    expect(isNodeTestFile(root, "t/vibe.test.mjs")).toBe(true);
-    expect(isNodeTestFile(root, "t/node-ts.test.ts")).toBe(true);
-    expect(isNodeTestFile(root, "t/a.test.ts")).toBe(false);
+    mkdirSync(join(root, "t/unreadable.test.ts"), { recursive: true });
 
     const seen: Array<{ command: string; args: string[]; timeout?: number }> =
       [];
@@ -395,11 +392,8 @@ describe("running the links", () => {
       return { status: 0, stdout: "# pass 1\n# fail 0\n", stderr: "" };
     }) as never;
 
-    const result = testRouteRunner(
-      root,
-      undefined,
-      fake,
-    )({
+    const runner = testRouteRunner(root, undefined, fake);
+    const result = runner({
       path: "t/vibe.test.mjs",
       name: "runs hook",
     });
@@ -419,8 +413,22 @@ describe("running the links", () => {
       matched: 1,
       routes: [{ route: "hook", name: "vibe", pid: 12, test: "runs hook" }],
     });
+
+    // A .test.ts file importing node:test also runs on Node; a missing or
+    // unreadable path falls back to bun.
+    runner({ path: "t/node-ts.test.ts", name: "runs node ts" });
+    expect(seen[1]?.command).toBe("node");
+    runner({ path: "t/missing.test.ts", name: "missing" });
+    expect(seen[2]?.command).toBe("bun");
+    runner({ path: "t/unreadable.test.ts", name: "dir" });
+    expect(seen[3]?.command).toBe("bun");
+
     rmSync(join(root, "t/vibe.test.mjs"));
     rmSync(join(root, "t/node-ts.test.ts"));
+    rmSync(join(root, "t/unreadable.test.ts"), {
+      recursive: true,
+      force: true,
+    });
   });
 
   test("spawnSync errors and signals surface explicit diagnostics instead of 'ran no test'", () => {

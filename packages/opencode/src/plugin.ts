@@ -1145,17 +1145,15 @@ const kibiOpencodePlugin: Plugin = async (
 function traceHooks(hooks: Hooks): Hooks {
   const traced: Record<string, unknown> = {};
   for (const [key, hook] of Object.entries(hooks)) {
-    if (typeof hook !== "function") {
-      traced[key] = hook;
-      continue;
+    if (typeof hook === "function") {
+      const name = `opencode:${key}`;
+      traced[key] = (...args: unknown[]) => {
+        recordRoute("hook", name);
+        return (hook as (...rest: unknown[]) => unknown)(...args);
+      };
     }
-    const name = `opencode:${key}`;
-    traced[key] = (...args: unknown[]) => {
-      recordRoute("hook", name);
-      return (hook as (...rest: unknown[]) => unknown)(...args);
-    };
   }
-  return traced as Hooks;
+  return { ...hooks, ...traced } as Hooks;
 }
 
 export default kibiOpencodePlugin;

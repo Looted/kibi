@@ -122,7 +122,7 @@ const NODE_TEST_IMPORT =
   /\bfrom\s+["'](?:node:)?test["']|import\s*\(\s*["'](?:node:)?test["']\s*\)|require\s*\(\s*["'](?:node:)?test["']\s*\)/;
 
 /** Whether a linked test file runs on `node:test` instead of `bun:test`. */
-export function isNodeTestFile(cwd: string, relativePath: string): boolean {
+function isNodeTestFile(cwd: string, relativePath: string): boolean {
   if (relativePath.endsWith(".test.mjs")) return true;
   const full = join(cwd, relativePath);
   if (!existsSync(full)) return false;

@@ -425,6 +425,15 @@ describe("stripNoise", () => {
     expect(stripNoise("const q = /'/; expect(q.test(\"'\")).toBe(true);")).toBe(
       'const q = /(?:)/; expect(q.test("")).toBe(true);',
     );
+    // Division after ++ / -- is not a regex; escaped chars and unterminated regexes are handled.
+    expect(stripNoise("const n = i++ / 2 + j-- / 2;")).toBe(
+      "const n = i++ / 2 + j-- / 2;",
+    );
+    expect(stripNoise("const re = /a\\/b/g;")).toBe("const re = /(?:)/g;");
+    expect(stripNoise("const re = /abc\\\nnext();")).toBe(
+      "const re = /(?:)/\nnext();",
+    );
+    expect(stripNoise("const re = /unterminated 1")).toBe("const re = /(?:)/");
   });
 });
 
@@ -514,6 +523,38 @@ other: \${"nested"}
 
     const wrapped = findTest(src, "wrapped header");
     expect(wrapped?.body).toContain("expect(3).toBe(3)");
+  });
+
+  test("handles escaped template backticks, block comments, ++/-- division, and callback-less todo tests", () => {
+    const src = `import { test, expect } from "bun:test";
+test("edge scanner", () => {
+  /* comment with ) and IMPACT_POLICY_MISSING */
+  const s = \`escaped \\\` backtick and \\\${notInterp}\`;
+  let i = 4;
+  const half = i++ / 2 + i-- / 2;
+  expect(s.length + half).toBeGreaterThan(0);
+});
+
+test.todo("callback-less todo");
+`;
+    const edge = findTest(src, "edge scanner");
+    expect(edge?.body).toContain("toBeGreaterThan(0)");
+    expect(edge?.body).not.toContain("callback-less todo");
+
+    const todo = findTest(src, "callback-less todo");
+    expect(todo?.skipped).toBe(true);
+
+    // Block comments are stripped when checking refusal codes while ++/-- division stays intact.
+    const [problem] = linkProblems(
+      [
+        claim({
+          codes: ["IMPACT_POLICY_MISSING"],
+          links: [{ path: "t/edge.test.ts", name: "edge scanner" }],
+        }),
+      ],
+      repo({ "t/edge.test.ts": src }),
+    );
+    expect(problem).toContain("never mention IMPACT_POLICY_MISSING");
   });
 });
 
