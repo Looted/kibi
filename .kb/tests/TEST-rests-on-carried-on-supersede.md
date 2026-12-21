@@ -20,15 +20,15 @@ id: TEST-rests-on-carried-on-supersede
 type: test
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-6fd949e3e088526b66d0ac91
+    receipt_id: PR-a7bbf4b7a59d906cd510b078
     test_id: TEST-rests-on-carried-on-supersede
     scope: end_to_end
     outcome: passed
-    code_snapshot: 7ba008ccc85012e1277cd1b2ff079807c4f1af93453699f2f78fc26a2a35d8e0
+    code_snapshot: 4d04aaad7decd7b7f0171def6acef2f692dc548089577982ca34e99b3827fc6b
     environment_hash: 8c28bfe97999f50f6b499d06d26c16ce63bd84a450e406e91985a733468b47c7
-    started_at: '2026-12-21T11:29:48.321Z'
-    finished_at: '2026-12-21T11:30:41.641Z'
-    artifact_digest: 6941bef1620b867f230d2d4d71b7f1cdf9a13fea3f2ad7a78a2425470f0f1e55
+    started_at: '2026-12-21T12:10:37.429Z'
+    finished_at: '2026-12-21T12:11:20.125Z'
+    artifact_digest: 51b0f07aad0084572523c2133e9241250ee8b0895de54aa17a9685d7a990dfa6
     contract_hash: 2524adb6f2461d4499607ba7a329c1ca5c90b6574369ff3ecf31ecb9cd183383
     binding_hash: dd536606e0db1d198653f1a2d56b695c762bda129d33d7ba077fc9655aa71c45
     fingerprint: 59c540318c4941558b93a67aa72ebdfe78616b0789809aeee0ad56fabc879810
