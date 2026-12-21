@@ -58,15 +58,15 @@ proof_receipts:
     kind: e2e
     evidence_level: tested
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-87285f6902e30230799e7ae2
+    receipt_id: PR-ce55bdcd48ed750b881ce426
     test_id: TEST-core-snapshot-duplicate-triples
     scope: end_to_end
     outcome: failed
-    code_snapshot: f7112977252d6ed0f2c3d48e4068a64352d2f6173ed72113503f8b83b10d61c0
+    code_snapshot: bfbd597dc0e7e6c06cc748f67494484a0193cc1e1ed5465401e164b3f2a7a284
     environment_hash: 114832ed09273138cf1b4fc0e28f03cc356725e7e240bccf0117e45557f6397a
-    started_at: '2026-12-21T16:55:40.785Z'
-    finished_at: '2026-12-21T17:01:45.589Z'
-    artifact_digest: ef084b9a1076f49019ffa67015eb2e9bd615601f6006a725558b2605ec63d360
+    started_at: '2026-12-21T17:05:50.705Z'
+    finished_at: '2026-12-21T17:06:21.699Z'
+    artifact_digest: a288d5cb2b5b4fa0e0e62016e73e91d03b2f661f499b0803f276e0200fec6b74
     contract_hash: 29e2c2df91ef38b0cb1b73a62c52d5627640adebab5cb10caade149073b688bf
     binding_hash: 9242ba73d9d3c65a6baf1483c5da03d99ffd992410ed640798754a2c08c13a6c
     fingerprint: ecb3dc20fb50c3bae7201cf85dfcb70f02ed57d11acdc9706902a01ea6c45f65
@@ -93,7 +93,7 @@ proof_receipts:
     gaps:
       - symbol_id: SYM-test-core-snapshot-duplicate-triples
         target: default
-        reason: 'run did not pass (outcome: failed, phase: execution); this obligation''s own result outcome is ''failed''; failing member result(s): SYM-test-read-write-queue (failed), SYM-test-engine-read-goals (failed), SYM-test-engine-read-scheduling (failed), SYM-test-engine-read-pool (failed), SYM-test-conservative-requirement-proof-chain (failed)'
+        reason: 'run did not pass (outcome: failed, phase: execution); this obligation''s own result outcome is ''failed'''
     kind: e2e
     evidence_level: tested
 ---
