@@ -4,11 +4,11 @@
   "sourceFile": "packages/cli/src/engine.ts",
   "symbol": "runEngineDaemon",
   "verdict": "keeps",
-  "note": "The daemon now schedules requests through a read/write queue, but the handshake still answers with the daemon's own package versions and still refuses clients whose versions differ; no version check changed.",
+  "note": "Routing status, kbStatus, and command.status through runRead and delegating boot failure cleanup to EngineSession.boot keeps handshake package-version reporting and rejection of mismatched clients unchanged.",
   "statementHash": "sha256:c5f74a923d19597827d14c1d6fe6ea3ba0234a31133a81e4b4561fecf4ed488f",
-  "codeHash": "sha256:0a3ffc817540194cf4243bac5c83da8b370e7332d0dc9e21dd3ad7e91e927805",
-  "startLine": 2531,
-  "endLine": 3380,
-  "codeLines": 764,
-  "recordedAt": "2026-12-20T13:18:39.865Z"
+  "codeHash": "sha256:bda881a213c9f7593607e1d1c30cb6d15b24f5983336e45929f228b14568d9b3",
+  "startLine": 2593,
+  "endLine": 3435,
+  "codeLines": 759,
+  "recordedAt": "2026-12-21T00:12:58.774Z"
 }

@@ -2066,6 +2066,48 @@ describe("engine read retries", () => {
     expect(daemon.stub.starts).toBe(starts + 1);
   });
 
+  test("retry status, kbStatus, and command status once on a recycled session", async () => {
+    for (const req of [
+      { method: "status" },
+      { method: "kbStatus" },
+      { method: "command", command: { version: 1, kind: "status" } },
+    ] as const) {
+      const daemon = await startDaemon();
+      await settled(daemon);
+      let calls = 0;
+      spyOn(PrologProcess.prototype, "queryRead").mockImplementation(
+        async (goal: string) => {
+          if (goal.startsWith("kb_storage_status(") || goal === STATUS_GOAL) {
+            calls += 1;
+            if (calls === 1) {
+              daemon.stub.lost = true;
+              return {
+                success: false,
+                bindings: {},
+                error: PROLOG_INTERRUPTED_ERROR,
+              };
+            }
+            return {
+              success: true,
+              bindings: {
+                Json: '{"ok":true}',
+                JsonString: JSON.stringify(JSON.stringify({ ok: true })),
+              },
+            };
+          }
+          return OK;
+        },
+      );
+      spyOn(console, "error").mockImplementation(() => undefined);
+      const starts = daemon.stub.starts;
+      const response = await daemon.request(req);
+      expect((result(response) as { success: boolean }).success).toBe(true);
+      expect(calls).toBe(2);
+      expect(daemon.stub.starts).toBe(starts + 1);
+      await daemon.stop();
+    }
+  });
+
   test("run a read again when its Prolog process ended under it", async () => {
     let calls = 0;
     const daemon = await startDaemon((goal) => {
