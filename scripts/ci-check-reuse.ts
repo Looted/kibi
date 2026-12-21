@@ -100,6 +100,30 @@ export type CheckReuseDecision = Readonly<{
   sourceRunId?: number;
 }>;
 
+/**
+ * Facts for deciding whether a `push` to `develop` (from a landed merge train
+ * or a directly merged pull request) can reuse the passing pull-request CI run
+ * of its merged head.
+ */
+export type DevelopPushReuseInput = Readonly<{
+  repository: string;
+  event: string;
+  ref: string;
+  checkoutSha: string;
+  checkoutParents: readonly string[];
+  checkoutTree: string;
+  runs: readonly CheckRunInfo[];
+  /** False when the run listing was paginated or malformed. */
+  listingComplete: boolean;
+  attestation: unknown;
+  requiredCheck: RequiredCheckInfo | null;
+  /** Null when the workflow has no single aggregate check. */
+  requiredCheckName: string | null;
+  workflowPath: string;
+  artifactName: string;
+  attestationVersion: string;
+}>;
+
 function execute(
   reason: string,
   extra?: Partial<CheckReuseDecision>,
@@ -269,6 +293,113 @@ export function assessMemberCheckReuse(
     mode: "reused",
     reason:
       "the train checkout is the same git tree the member's passing run attested",
+    tree,
+    sourceRun: latest.html_url,
+    sourceRunId: latest.id,
+  };
+}
+
+/**
+ * Whether a `push` to `develop` that merged a train or directly merged a pull
+ * request may reuse the passing `pull_request` run of its second parent. Reuse
+ * is allowed only when the pushed merge commit's git tree equals the tree that
+ * run attested and the required check passed on that exact merged head.
+ */
+export function assessDevelopPushCheckReuse(
+  input: DevelopPushReuseInput,
+): CheckReuseDecision {
+  const tree = input.checkoutTree;
+  if (input.event !== "push" || input.ref !== "refs/heads/develop")
+    return execute("not a push to develop", { tree });
+  if (
+    input.checkoutParents.length !== 2 ||
+    !SHA.test(input.checkoutParents[0] ?? "") ||
+    !SHA.test(input.checkoutParents[1] ?? "") ||
+    !SHA.test(input.checkoutSha) ||
+    !SHA.test(input.checkoutTree)
+  )
+    return execute("develop commit is not a two-parent merge", { tree });
+  if (!input.listingComplete)
+    return execute("workflow run listing is incomplete", { tree });
+
+  const mergedHeadSha = input.checkoutParents[1] as string;
+  const runs = input.runs.filter(
+    (run) =>
+      isRecord(run) &&
+      run.head_sha === mergedHeadSha &&
+      run.event === "pull_request" &&
+      workflowPathMatches(String(run.path), input.workflowPath) &&
+      sameRepo(run.head_repository?.full_name ?? "", input.repository),
+  );
+  const latest = [...runs].sort((a, b) => b.id - a.id)[0];
+  if (latest === undefined)
+    return execute("merged head has no completed pull request run", { tree });
+  if (
+    !Number.isSafeInteger(latest.id) ||
+    latest.id <= 0 ||
+    !Number.isSafeInteger(latest.run_attempt) ||
+    latest.run_attempt <= 0 ||
+    latest.status !== "completed" ||
+    latest.conclusion !== "success" ||
+    typeof latest.head_branch !== "string" ||
+    latest.head_branch === "" ||
+    latest.html_url !==
+      `https://github.com/${input.repository}/actions/runs/${latest.id}`
+  )
+    return execute(
+      "the merged head's latest pull request run did not pass on that commit",
+      { tree },
+    );
+  if (input.requiredCheckName !== null) {
+    const check = input.requiredCheck;
+    if (
+      check === null ||
+      check.name !== input.requiredCheckName ||
+      !Number.isSafeInteger(check.id) ||
+      check.id <= 0 ||
+      check.status !== "completed" ||
+      check.conclusion !== "success"
+    )
+      return execute(
+        `${input.requiredCheckName} is not a completed success on the merged head`,
+        { tree },
+      );
+  }
+
+  const value = input.attestation;
+  if (
+    !isRecord(value) ||
+    !isRecord(value.source) ||
+    !isRecord(value.run) ||
+    typeof value.source.repository !== "string" ||
+    typeof value.source.branch !== "string" ||
+    typeof value.source.sha !== "string" ||
+    typeof value.tree !== "string"
+  )
+    return execute("merged head attestation is missing or malformed", { tree });
+  if (
+    value.version !== input.attestationVersion ||
+    value.outcome !== "passed" ||
+    value.tree !== input.checkoutTree ||
+    !sameRepo(value.source.repository, input.repository) ||
+    value.source.branch !== latest.head_branch ||
+    value.source.sha !== mergedHeadSha ||
+    value.source.event !== "pull_request" ||
+    value.run.id !== latest.id ||
+    value.run.attempt !== latest.run_attempt ||
+    value.run.workflow !== input.workflowPath ||
+    value.run.url !== latest.html_url ||
+    value.artifact !== input.artifactName
+  )
+    return execute(
+      "merged head attestation does not describe this tree and the passing run",
+      { tree, sourceRun: latest.html_url },
+    );
+  return {
+    version: CHECK_DECISION_VERSION,
+    mode: "reused",
+    reason:
+      "the develop merge commit is the same git tree the merged pull request's passing run attested",
     tree,
     sourceRun: latest.html_url,
     sourceRunId: latest.id,
@@ -567,10 +698,89 @@ async function writeDecision(
     );
 }
 
+export async function collectDevelopPushReuseInput(): Promise<DevelopPushReuseInput> {
+  const repository = requiredEnv("GITHUB_REPOSITORY");
+  const workflowPath = requiredEnv("KIBI_REUSE_WORKFLOW");
+  const artifactName = requiredEnv("KIBI_REUSE_ARTIFACT");
+  const attestationVersion =
+    process.env.KIBI_REUSE_ATTESTATION_VERSION ?? CHECK_ATTESTATION_VERSION;
+  const requiredCheckName = process.env.KIBI_REUSE_CHECK?.trim() || null;
+  const checkoutSha = await git("rev-parse", "HEAD");
+  const checkoutTree = await git("rev-parse", "HEAD^{tree}");
+  const checkoutParents = (await git("show", "-s", "--format=%P", "HEAD"))
+    .split(" ")
+    .filter(Boolean);
+  const mergedHeadSha = checkoutParents[1];
+  let runs: CheckRunInfo[] = [];
+  let listingComplete = false;
+  let attestation: unknown = null;
+  let requiredCheck: RequiredCheckInfo | null = null;
+  if (mergedHeadSha !== undefined && SHA.test(mergedHeadSha)) {
+    const query = new URLSearchParams({
+      event: "pull_request",
+      head_sha: mergedHeadSha,
+      per_page: "100",
+    });
+    const workflow = workflowPath.replace(/^\.github\/workflows\//, "");
+    const response = await ghApi(
+      `repos/${repository}/actions/workflows/${workflow}/runs?${query}`,
+    );
+    runs = runsFromResponse(response, workflow);
+    listingComplete = true;
+    const latest = [...runs].sort((a, b) => b.id - a.id)[0];
+    if (
+      latest &&
+      latest.status === "completed" &&
+      latest.conclusion === "success"
+    )
+      attestation = await downloadAttestation(
+        repository,
+        latest.id,
+        artifactName,
+      );
+    if (requiredCheckName !== null)
+      requiredCheck = await latestRequiredCheck(
+        repository,
+        mergedHeadSha,
+        requiredCheckName,
+      );
+  }
+  return {
+    repository,
+    event: requiredEnv("GITHUB_EVENT_NAME"),
+    ref: process.env.GITHUB_REF ?? "",
+    checkoutSha,
+    checkoutParents,
+    checkoutTree,
+    runs,
+    listingComplete,
+    attestation,
+    requiredCheck,
+    requiredCheckName,
+    workflowPath,
+    artifactName,
+    attestationVersion,
+  };
+}
+
 async function decide(outputPath: string): Promise<void> {
   let decision: CheckReuseDecision;
   try {
     decision = assessMemberCheckReuse(await collectMemberReuseInput());
+  } catch (error) {
+    decision = execute(
+      `reuse lookup failed: ${error instanceof Error ? error.message : String(error)}`,
+    );
+  }
+  await writeDecision(outputPath, decision);
+}
+
+async function decideTrain(outputPath: string): Promise<void> {
+  let decision: CheckReuseDecision;
+  try {
+    decision = assessDevelopPushCheckReuse(
+      await collectDevelopPushReuseInput(),
+    );
   } catch (error) {
     decision = execute(
       `reuse lookup failed: ${error instanceof Error ? error.message : String(error)}`,
@@ -651,12 +861,16 @@ async function attest(outputDirectory: string): Promise<void> {
 
 export async function main(argv: readonly string[]): Promise<void> {
   const [command, output] = argv;
-  if (!output || (command !== "attest" && command !== "decide"))
+  if (
+    !output ||
+    (command !== "attest" && command !== "decide" && command !== "decide-train")
+  )
     throw new Error(
-      "usage: bun scripts/ci-check-reuse.ts attest|decide <output-path>",
+      "usage: bun scripts/ci-check-reuse.ts attest|decide|decide-train <output-path>",
     );
   if (command === "attest") await attest(output);
-  else await decide(output);
+  else if (command === "decide") await decide(output);
+  else await decideTrain(output);
 }
 
 if (import.meta.main) await main(process.argv.slice(2));

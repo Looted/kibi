@@ -12,7 +12,10 @@ import path from "node:path";
 import {
   CHECK_ATTESTATION_VERSION,
   type CheckReuseInput,
+  type DevelopPushReuseInput,
+  assessDevelopPushCheckReuse,
   assessMemberCheckReuse,
+  collectDevelopPushReuseInput,
   collectMemberReuseInput,
   metaFromBody,
 } from "../ci-check-reuse";
@@ -392,6 +395,212 @@ describe("collectMemberReuseInput", () => {
       expect(collected.memberTree).toBe(
         run(source, "rev-parse", `${member}^{tree}`),
       );
+      expect(collected.listingComplete).toBe(true);
+    } finally {
+      process.chdir(cwd);
+      for (const [name, value] of saved) {
+        if (value === undefined) delete process.env[name];
+        else process.env[name] = value;
+      }
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+});
+
+describe("assessDevelopPushCheckReuse", () => {
+  function pushInput(
+    overrides: Partial<DevelopPushReuseInput> = {},
+  ): DevelopPushReuseInput {
+    const run = {
+      id: 142,
+      run_attempt: 1,
+      head_sha: TRAIN,
+      head_branch: "merge-train/1700000000000",
+      event: "pull_request",
+      status: "completed",
+      conclusion: "success",
+      path: ".github/workflows/ci.yml",
+      html_url: `https://github.com/${REPO}/actions/runs/142`,
+      head_repository: { full_name: REPO },
+    };
+    return {
+      repository: REPO,
+      event: "push",
+      ref: "refs/heads/develop",
+      checkoutSha: MERGE,
+      checkoutParents: [BASE, TRAIN],
+      checkoutTree: TREE,
+      runs: [run],
+      listingComplete: true,
+      attestation: {
+        version: CHECK_ATTESTATION_VERSION,
+        outcome: "passed",
+        tree: TREE,
+        source: {
+          repository: REPO,
+          branch: "merge-train/1700000000000",
+          sha: TRAIN,
+          event: "pull_request",
+        },
+        run: {
+          id: 142,
+          attempt: 1,
+          workflow: ".github/workflows/ci.yml",
+          url: run.html_url,
+        },
+        artifact: "kibi-ci-attestation",
+      },
+      requiredCheck: {
+        id: 11,
+        name: "ci-required",
+        status: "completed",
+        conclusion: "success",
+      },
+      requiredCheckName: "ci-required",
+      workflowPath: ".github/workflows/ci.yml",
+      artifactName: "kibi-ci-attestation",
+      attestationVersion: CHECK_ATTESTATION_VERSION,
+      ...overrides,
+    };
+  }
+
+  test("reuses when the develop merge commit matches the landed train's attested tree", () => {
+    const decision = assessDevelopPushCheckReuse(pushInput());
+    expect(decision.mode).toBe("reused");
+    expect(decision.tree).toBe(TREE);
+    expect(decision.sourceRunId).toBe(142);
+  });
+
+  test("reuses for a directly merged pull request head whose attested tree matches", () => {
+    const run = {
+      ...pushInput().runs[0],
+      head_sha: MEMBER,
+      head_branch: "fix/direct",
+    };
+    const decision = assessDevelopPushCheckReuse(
+      pushInput({
+        checkoutParents: [BASE, MEMBER],
+        runs: [run],
+        attestation: {
+          ...(pushInput().attestation as object),
+          source: {
+            repository: REPO,
+            branch: "fix/direct",
+            sha: MEMBER,
+            event: "pull_request",
+          },
+        },
+      }),
+    );
+    expect(decision.mode).toBe("reused");
+  });
+
+  test("executes when the develop tree differs from the attested tree or is not a two-parent merge", () => {
+    expect(
+      assessDevelopPushCheckReuse(pushInput({ checkoutTree: OTHER })).mode,
+    ).toBe("execute");
+    expect(
+      assessDevelopPushCheckReuse(pushInput({ checkoutParents: [BASE] })).mode,
+    ).toBe("execute");
+    expect(
+      assessDevelopPushCheckReuse(pushInput({ ref: "refs/heads/master" })).mode,
+    ).toBe("execute");
+    expect(
+      assessDevelopPushCheckReuse(pushInput({ event: "pull_request" })).mode,
+    ).toBe("execute");
+    expect(
+      assessDevelopPushCheckReuse(pushInput({ listingComplete: false })).mode,
+    ).toBe("execute");
+  });
+
+  test("executes when the merged head's latest run or required check failed", () => {
+    const older = pushInput().runs[0];
+    const failed = {
+      ...older,
+      id: 143,
+      conclusion: "failure",
+      html_url: `https://github.com/${REPO}/actions/runs/143`,
+    };
+    expect(
+      assessDevelopPushCheckReuse(pushInput({ runs: [older, failed] })).mode,
+    ).toBe("execute");
+    expect(
+      assessDevelopPushCheckReuse(
+        pushInput({
+          requiredCheck: {
+            id: 12,
+            name: "ci-required",
+            status: "completed",
+            conclusion: "failure",
+          },
+        }),
+      ).mode,
+    ).toBe("execute");
+  });
+
+  test("collectDevelopPushReuseInput reads parents and tree from a depth-2 merge checkout", async () => {
+    const root = mkdtempSync(path.join(tmpdir(), "kibi-push-reuse-"));
+    const names = [
+      "GITHUB_REPOSITORY",
+      "KIBI_REUSE_WORKFLOW",
+      "KIBI_REUSE_ARTIFACT",
+      "GITHUB_EVENT_NAME",
+      "GITHUB_REF",
+      "PATH",
+    ];
+    const saved = names.map((name) => [name, process.env[name]] as const);
+    const cwd = process.cwd();
+    const gitExec = (dir: string, ...args: string[]) =>
+      execFileSync("git", args, {
+        cwd: dir,
+        encoding: "utf8",
+        env: {
+          ...process.env,
+          GIT_AUTHOR_NAME: "t",
+          GIT_AUTHOR_EMAIL: "t@example.com",
+          GIT_COMMITTER_NAME: "t",
+          GIT_COMMITTER_EMAIL: "t@example.com",
+        },
+      }).trim();
+    try {
+      const source = path.join(root, "source");
+      mkdirSync(source);
+      gitExec(source, "init", "-q", "-b", "develop");
+      writeFileSync(path.join(source, "a.txt"), "base\n");
+      gitExec(source, "add", ".");
+      gitExec(source, "commit", "-q", "-m", "base");
+      const base = gitExec(source, "rev-parse", "HEAD");
+      gitExec(source, "checkout", "-q", "-b", "merge-train/1");
+      writeFileSync(path.join(source, "b.txt"), "train\n");
+      gitExec(source, "add", ".");
+      gitExec(source, "commit", "-q", "-m", "train");
+      const train = gitExec(source, "rev-parse", "HEAD");
+      gitExec(source, "checkout", "-q", "develop");
+      gitExec(source, "merge", "--no-ff", "-q", "-m", "Merge train #1", train);
+      const mergeSha = gitExec(source, "rev-parse", "HEAD");
+      const mergeTree = gitExec(source, "rev-parse", "HEAD^{tree}");
+
+      const bin = path.join(root, "bin");
+      mkdirSync(bin);
+      const gh = path.join(bin, "gh");
+      writeFileSync(
+        gh,
+        '#!/bin/sh\necho \'{"total_count":0,"workflow_runs":[]}\'\n',
+      );
+      chmodSync(gh, 0o755);
+
+      process.env.GITHUB_REPOSITORY = REPO;
+      process.env.KIBI_REUSE_WORKFLOW = ".github/workflows/ci.yml";
+      process.env.KIBI_REUSE_ARTIFACT = "kibi-ci-attestation";
+      process.env.GITHUB_EVENT_NAME = "push";
+      process.env.GITHUB_REF = "refs/heads/develop";
+      process.env.PATH = `${bin}${path.delimiter}${process.env.PATH ?? ""}`;
+      process.chdir(source);
+
+      const collected = await collectDevelopPushReuseInput();
+      expect(collected.checkoutSha).toBe(mergeSha);
+      expect(collected.checkoutTree).toBe(mergeTree);
+      expect(collected.checkoutParents).toEqual([base, train]);
       expect(collected.listingComplete).toBe(true);
     } finally {
       process.chdir(cwd);
