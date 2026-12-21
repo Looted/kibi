@@ -48,6 +48,8 @@ describe("claim forms", () => {
     ]);
     expect(kinds("The replay fails when the tree is dirty.")).toEqual([]);
     expect(kinds("It never fails the proof; see KIBI_PROOF_X.")).toEqual([]);
+    expect(kinds("The check fails with `required_evidence`.")).toEqual([]);
+    expect(kinds("Fails with `REQUIRED_EVIDENCE`.")).toEqual(["refusal"]);
   });
 
   test("universality: every host, all harnesses, each operation, any tool", () => {
@@ -113,6 +115,18 @@ describe("sentences and links", () => {
     expect(sentences[0].links).toEqual(["a.test.ts::one"]);
     expect(sentences[1].links).toEqual(["b.test.ts::two"]);
     expect(sentences[2].links).toEqual(["c.test.ts::three"]);
+  });
+
+  test("bold titles and quoted endings split cleanly into separate sentences", () => {
+    const sentences = splitSentences(
+      `${FRONT}**Bold title.** Next sentence. He said "stop." Another one.`,
+    );
+    expect(sentences.map((s) => s.text)).toEqual([
+      "**Bold title.**",
+      "Next sentence.",
+      'He said "stop."',
+      "Another one.",
+    ]);
   });
 
   test("a link with no sentence before it is dropped", () => {
@@ -405,6 +419,12 @@ describe("stripNoise", () => {
     expect(stripNoise("a('oops\nb();")).toBe("a(''\nb();");
     expect(stripNoise("a('open")).toBe("a(''");
     expect(stripNoise("x / y")).toBe("x / y");
+    expect(
+      stripNoise("const re = /`([^`]+)`/g; expect(re.test('a')).toBe(true);"),
+    ).toBe("const re = /(?:)/g; expect(re.test('')).toBe(true);");
+    expect(stripNoise("const q = /'/; expect(q.test(\"'\")).toBe(true);")).toBe(
+      'const q = /(?:)/; expect(q.test("")).toBe(true);',
+    );
   });
 });
 
@@ -457,6 +477,43 @@ describe("findTest", () => {
   test("a missing title, or a template that does not fit, is not found", () => {
     expect(findTest(ROUTE_TEST, "nope")).toBeUndefined();
     expect(findTest(ROUTE_TEST, "covers  through the CLI")).toBeUndefined();
+  });
+
+  test("extracts bodies with unindented multiline template literals, wrapped headers, and single-line tests", () => {
+    const src = `import { test, expect } from "bun:test";
+describe("suite", () => {
+  test("yaml fixture", () => {
+    const doc = \`
+key: value
+other: \${"nested"}
+\`;
+    expect(doc).toContain("key");
+  });
+
+  test("one liner", () => expect(1).toBe(1));
+  test("after one liner", () => {
+    expect(2).toBe(2);
+  });
+
+  test(
+    "wrapped header",
+    () => {
+      expect(3).toBe(3);
+    },
+  );
+});
+`;
+    const yaml = findTest(src, "yaml fixture");
+    expect(yaml?.body).toContain('expect(doc).toContain("key")');
+    expect(yaml?.body).not.toContain("one liner");
+
+    const oneLiner = findTest(src, "one liner");
+    expect(oneLiner?.body).toContain("expect(1).toBe(1)");
+    expect(oneLiner?.body).not.toContain("after one liner");
+    expect(oneLiner?.body).not.toContain("expect(2)");
+
+    const wrapped = findTest(src, "wrapped header");
+    expect(wrapped?.body).toContain("expect(3).toBe(3)");
   });
 });
 
@@ -584,6 +641,16 @@ describe("linkProblems", () => {
     expect(run(claim({ links: [link("nope")] }))[0]).toContain(
       "has no test titled 'nope'",
     );
+    for (const unsafe of [
+      "/etc/passwd.test.ts",
+      "../outside.test.ts",
+      "pkg/../../outside.test.ts",
+      "C:\\outside.test.ts",
+    ]) {
+      expect(run(claim({ links: [link("x", unsafe)] }))[0], unsafe).toContain(
+        "relative path inside the repository",
+      );
+    }
   });
 
   test("a test with no assertion", () => {
@@ -834,6 +901,60 @@ describe("linkProblems", () => {
       twice,
     );
     expect(problems[0]).toContain("declares 2 tests with that title");
+  });
+
+  test("refusal codes in the title or comments, and registries or baseline words in comments, do not count", () => {
+    const loopholes = repo({
+      "t/loopholes.test.ts": `import { test, expect } from "bun:test";
+test("refuses with ONLY_IN_TITLE", () => {
+  // ONLY_IN_TITLE
+  expect(1).toBe(1);
+});
+test("equivalence comment only", () => {
+  // compares against baseline golden output
+  expect(1).toBe(1);
+});
+test("universality comment only", () => {
+  // HOST_CAPABILITIES OPERATION_CATALOG
+  expect(1).toBe(1);
+});
+`,
+    });
+    expect(
+      linkProblems(
+        [
+          claim({
+            kind: "refusal",
+            codes: ["ONLY_IN_TITLE"],
+            links: [link("refuses with ONLY_IN_TITLE", "t/loopholes.test.ts")],
+          }),
+        ],
+        loopholes,
+      )[0],
+    ).toContain("never mention ONLY_IN_TITLE");
+    expect(
+      linkProblems(
+        [
+          claim({
+            kind: "equivalence",
+            links: [link("equivalence comment only", "t/loopholes.test.ts")],
+          }),
+        ],
+        loopholes,
+      )[0],
+    ).toContain("compares with nothing older");
+    expect(
+      linkProblems(
+        [
+          claim({
+            kind: "universality",
+            domain: "hosts",
+            links: [link("universality comment only", "t/loopholes.test.ts")],
+          }),
+        ],
+        loopholes,
+      )[0],
+    ).toContain("does not iterate a registry");
   });
 });
 

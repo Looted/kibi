@@ -63067,14 +63067,6 @@ symbols:
     origin:
       kind: agent
       recorded_at: 2026-12-19T04:28:28.920Z
-  - id: SYM-route-trace-marker-marker-files
-    title: MarkerFiles
-    status: active
-    sourceFile: scripts/route-trace-marker.ts
-    symbol_role: type-shape
-    origin:
-      kind: agent
-      recorded_at: 2026-12-19T04:28:32.611Z
   - id: SYM-check-changeset-claims-route-runner-env
     title: routeRunnerEnv
     sourceFile: scripts/check-changeset-claims.ts
@@ -63090,7 +63082,7 @@ symbols:
         target: REQ-changeset-claims-run-linked-tests
   - id: SYM-route-trace-marker-mark-tests
     title: markTests
-    sourceFile: scripts/route-trace-marker.ts
+    sourceFile: scripts/route-trace-marker.mjs
     status: active
     symbol_role: behavioral
     origin:
@@ -63878,3 +63870,16 @@ symbols:
       ref: 'Phase 3 of the kibi check speed plan (concurrent Prolog engine). Maintainer decision, 2026-12-20, approving the requirement as worded: "REQ-prolog-framed-query-protocol, REQ-engine-read-write-queue, REQ-engine-read-goal-classification, REQ-engine-read-connection-pool".'
       approved_by: maintainer
       recorded_at: 2026-12-20T13:06:57.654Z
+  - id: SYM-check-changeset-claims-is-node-test-file
+    title: isNodeTestFile
+    status: active
+    sourceFile: scripts/check-changeset-claims.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-21T00:04:28.043Z
+    relationships:
+      - type: covered_by
+        target: TEST-changeset-claims-ledger
+      - type: implements
+        target: REQ-changeset-claims-run-linked-tests
