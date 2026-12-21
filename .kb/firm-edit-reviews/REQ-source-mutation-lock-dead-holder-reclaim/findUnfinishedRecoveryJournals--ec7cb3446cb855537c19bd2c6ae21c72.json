@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "requirementId": "REQ-source-mutation-lock-dead-holder-reclaim",
+  "sourceFile": "packages/cli/src/operations/mutation/workspace-mutation-lock.ts",
+  "symbol": "findUnfinishedRecoveryJournals",
+  "verdict": "keeps",
+  "note": "Matches real recovery journal terminal states (committed, rolled_back, rejected) and returns accurate guidance when recovery-required.json is present.",
+  "statementHash": "sha256:925cf004ea36ad4351c993fac778324f5311b52cfcf88f5885e79763da2de714",
+  "codeHash": "sha256:d6af71ec21a22c7860e4982f24c3fed7a55ac1bede13131bd3c02e4f0b98d376",
+  "startLine": 185,
+  "endLine": 230,
+  "recordedAt": "2026-12-21T12:08:10.565Z"
+}

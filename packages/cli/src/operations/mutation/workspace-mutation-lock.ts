@@ -1,6 +1,8 @@
 import {
+  existsSync,
   mkdirSync,
   readFileSync,
+  readdirSync,
   renameSync,
   rmdirSync,
   unlinkSync,
@@ -21,6 +23,7 @@ const DEFAULT_LOCK_FILE_RELATIVE = path.join(
   "source-authoring.lock",
 );
 const OWNER_FILE = "owner.json";
+const RECOVERY_REQUIRED_MARKER = "recovery-required.json";
 const DEFAULT_TIMEOUT_MS = 15_000;
 const RETRY_INTERVAL_MS = 25;
 const MAX_RELEASE_FILESYSTEM_ATTEMPTS = 3;
@@ -71,6 +74,12 @@ export interface WorkspaceMutationLockOptions {
    * corrupt or missing owner always keeps the fail-closed refusal.
    */
   readonly reclaimDeadHolder?: (holder: DeadLockHolder) => boolean;
+  /**
+   * Optional detail appended to SOURCE_MUTATION_LOCK_RECOVERY_REQUIRED when
+   * `reclaimDeadHolder` declines to reclaim a dead holder's lock (for example,
+   * naming unfinished recovery journals under `.kb/recovery/`).
+   */
+  readonly deadHolderRefusalDetail?: () => string | undefined;
 }
 
 /** The owner record of a lock whose holder process is no longer alive. */
@@ -164,7 +173,86 @@ function retryTransientFilesystemOperation<T>(
 }
 
 function manualCleanupGuidance(target: string, ownerPath: string): string {
-  return `To clean it manually, verify no operation is active, verify ${ownerPath} and ${target}, then remove ${target}`;
+  return `To clean it safely, verify no operation is active, inspect ${ownerPath}, then run \`kibi engine janitor --apply\` (or remove ${target})`;
+}
+
+const SETTLED_RECOVERY_JOURNAL_STATES = new Set([
+  "committed",
+  "rolled_back",
+  "rejected",
+]);
+
+/**
+ * Scan `<workspaceRoot>/.kb/recovery/*.json` for recovery journals that have
+ * not reached a terminal settled state (`committed`, `rolled_back`, or
+ * `rejected`). Unreadable or malformed journal files count as unfinished so
+ * automatic reclaim fails closed when journal state is uncertain.
+ */
+export function findUnfinishedRecoveryJournals(
+  workspaceRoot: string,
+  options?: { readonly ignoreJournalId?: string },
+): string[] {
+  const recoveryDir = path.join(workspaceRoot, ".kb", "recovery");
+  if (!existsSync(recoveryDir)) return [];
+  let entries: string[];
+  try {
+    entries = readdirSync(recoveryDir);
+  } catch {
+    return ["<unreadable-recovery-dir>"];
+  }
+  const unfinished: string[] = [];
+  for (const entry of entries) {
+    if (!entry.endsWith(".json")) continue;
+    const journalId = entry.slice(0, -".json".length);
+    if (
+      options?.ignoreJournalId !== undefined &&
+      journalId === options.ignoreJournalId
+    ) {
+      continue;
+    }
+    const fullPath = path.join(recoveryDir, entry);
+    try {
+      const parsed = JSON.parse(readFileSync(fullPath, "utf8")) as {
+        state?: unknown;
+      };
+      if (
+        typeof parsed?.state === "string" &&
+        SETTLED_RECOVERY_JOURNAL_STATES.has(parsed.state)
+      ) {
+        continue;
+      }
+    } catch {
+      // Unreadable or corrupt journal: treat as unfinished (fail closed).
+    }
+    unfinished.push(journalId);
+  }
+  return unfinished.sort();
+}
+
+/**
+ * Default dead-holder reclaim policy for source-mutating operations:
+ * automatically reclaim a verifiably dead PID's lock when no unfinished
+ * recovery journal exists under `.kb/recovery/`; otherwise refuse reclaim and
+ * point the caller at the unfinished journal(s).
+ */
+export function reclaimDeadSourceLockPolicy(
+  workspaceRoot: string,
+  options?: { readonly ignoreJournalId?: string },
+): Pick<
+  WorkspaceMutationLockOptions,
+  "reclaimDeadHolder" | "deadHolderRefusalDetail"
+> {
+  let blockedJournals: string[] = [];
+  return {
+    reclaimDeadHolder: () => {
+      blockedJournals = findUnfinishedRecoveryJournals(workspaceRoot, options);
+      return blockedJournals.length === 0;
+    },
+    deadHolderRefusalDetail: () => {
+      if (blockedJournals.length === 0) return undefined;
+      return `Unfinished recovery journal(s) present: ${blockedJournals.join(", ")}. Resume or repair via kb_apply_plan({ recoveryJournalId: "${blockedJournals[0]}" }) before retrying.`;
+    },
+  };
 }
 
 function removeLockDirectory(
@@ -207,6 +295,7 @@ type LockObservation = {
   readonly description: string;
   /** Set only when the owner metadata is readable and its pid is dead. */
   readonly deadHolder?: LockRecord;
+  readonly guidance?: string;
 };
 
 function observeExistingLock(
@@ -252,6 +341,24 @@ function observeExistingLock(
   } catch {
     return {
       description: `holder pid ${record.pid} could not be verified as live`,
+    };
+  }
+  const markerPath = path.join(target, RECOVERY_REQUIRED_MARKER);
+  if (existsSync(markerPath)) {
+    let markerReason = "explicit recovery-required marker is present";
+    try {
+      const parsed = JSON.parse(readFileSync(markerPath, "utf8")) as {
+        reason?: unknown;
+      };
+      if (typeof parsed.reason === "string" && parsed.reason.trim().length > 0) {
+        markerReason = parsed.reason.trim();
+      }
+    } catch {
+      // Malformed marker stays fail-closed.
+    }
+    return {
+      description: `holder pid ${record.pid} left lock marked recovery-required (${markerReason})`,
+      guidance: `Inspect ${markerPath} and reconcile any partial writes before removing ${target} manually; kibi engine janitor keeps recovery-required locks intact`,
     };
   }
   return {
@@ -339,6 +446,28 @@ export interface WorkspaceMutationLockHandle {
   readonly release: () => void;
   /** Dead holders this acquisition reclaimed the lock from, oldest first. */
   readonly reclaimed?: readonly WorkspaceMutationLockReclaim[];
+}
+
+/**
+ * Mark an active workspace mutation lock as requiring explicit recovery (for
+ * example, after a failed rollback/compensation) so subsequent writers never
+ * auto-reclaim it even after this process exits.
+ */
+export function markWorkspaceMutationLockRecoveryRequired(
+  workspaceRoot: string,
+  reason: string,
+  lockFileRelative = DEFAULT_LOCK_FILE_RELATIVE,
+): void {
+  const target = lockPath(workspaceRoot, lockFileRelative);
+  try {
+    writeFileSync(
+      path.join(target, RECOVERY_REQUIRED_MARKER),
+      `${JSON.stringify({ pid: process.pid, reason, markedAt: Date.now() })}\n`,
+      { encoding: "utf8", flag: "wx" },
+    );
+  } catch {
+    // Best effort: the lock directory remains unreleased regardless.
+  }
 }
 
 export function releaseWorkspaceMutationLock(
@@ -461,7 +590,7 @@ export async function acquireWorkspaceMutationLock(
       }
       throw new OperationError(
         "SOURCE_MUTATION_LOCK_RECOVERY_REQUIRED",
-        `workspace mutation lock at ${target} requires operator recovery: ${observation.description} after ${missingOwnerRereads} reread(s). Quiesce all Kibi and source-mutating writers, then manually verify the owner metadata and remove the lock only after confirming no operation is active`,
+        `workspace mutation lock at ${target} requires operator recovery: ${observation.description} after ${missingOwnerRereads} reread(s). Quiesce all Kibi and source-mutating writers, then run \`kibi engine janitor --apply\` (or manually verify the owner metadata and remove the lock only after confirming no operation is active)`,
         false,
       );
     }
@@ -485,9 +614,17 @@ export async function acquireWorkspaceMutationLock(
       continue;
     }
     if (observation.kind !== "live") {
+      const refusalDetail =
+        observation.deadHolder !== undefined
+          ? options.deadHolderRefusalDetail?.()
+          : undefined;
+      const guidance =
+        observation.guidance ??
+        refusalDetail ??
+        "Quiesce all Kibi and source-mutating writers, then run `kibi engine janitor --apply` (or manually verify the owner metadata and remove the lock only after confirming no operation is active)";
       throw new OperationError(
         "SOURCE_MUTATION_LOCK_RECOVERY_REQUIRED",
-        `workspace mutation lock at ${target} requires operator recovery: ${observation.description}. Quiesce all Kibi and source-mutating writers, then manually verify the owner metadata and remove the lock only after confirming no operation is active`,
+        `workspace mutation lock at ${target} requires operator recovery: ${observation.description}. ${guidance}`,
         false,
       );
     }
@@ -500,7 +637,7 @@ export async function acquireWorkspaceMutationLock(
       // a fail-closed recovery state, not a busy holder.
       throw new OperationError(
         "SOURCE_MUTATION_LOCK_RECOVERY_REQUIRED",
-        `workspace mutation lock at ${target} requires operator recovery: ${lastBlocker} for the whole acquisition window. Quiesce all Kibi and source-mutating writers, then manually verify the owner metadata and remove the lock only after confirming no operation is active`,
+        `workspace mutation lock at ${target} requires operator recovery: ${lastBlocker} for the whole acquisition window. Quiesce all Kibi and source-mutating writers, then run \`kibi engine janitor --apply\` (or manually verify the owner metadata and remove the lock only after confirming no operation is active)`,
         false,
       );
     }

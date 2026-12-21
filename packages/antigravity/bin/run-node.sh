@@ -61,7 +61,7 @@ esac
 if [ -d "${HOME:-}/.bun/bin" ]; then
   case ":${PATH}:" in
     *":${HOME}/.bun/bin:"*) ;;
-    *) PATH="${PATH}:${HOME}/.bun/bin" ;;
+    *) PATH="${HOME}/.bun/bin:${PATH}" ;;
   esac
 fi
 export PATH

@@ -142,6 +142,7 @@ import {
 import {
   type WorkspaceMutationLockHandle,
   acquireWorkspaceMutationLock,
+  reclaimDeadSourceLockPolicy,
   releaseWorkspaceMutationLock,
 } from "./workspace-mutation-lock.js";
 
@@ -981,6 +982,7 @@ export async function executeUpsert(
     if (holdsSourceMutationLock) {
       sourceMutationLock = await acquireWorkspaceMutationLock(
         context.workspaceRoot,
+        reclaimDeadSourceLockPolicy(context.workspaceRoot),
       );
       // An interrupted kb_apply_plan left a journal: complete or roll it back
       // before this write reads or changes the files the journal guards.
@@ -990,6 +992,12 @@ export async function executeUpsert(
           { prolog: async () => prolog },
         ),
       );
+      if (sourceMutationLock.reclaimed?.length) {
+        const pids = sourceMutationLock.reclaimed.map((r) => r.pid).join(", ");
+        planRecoveryWarnings.push(
+          `Reclaimed stale source-authoring lock from dead pid(s): ${pids}.`,
+        );
+      }
     }
     if (holdsSymbolCompilerLock) {
       // Symbol source publication, coordinate refresh, canonical

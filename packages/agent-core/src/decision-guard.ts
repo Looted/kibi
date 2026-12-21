@@ -1216,9 +1216,42 @@ function record(value: unknown): Record<string, unknown> | null | undefined {
     : undefined;
 }
 
+function isSymbolLinkOnlyReqUpsert(args: Record<string, unknown>): boolean {
+  if (!Array.isArray(args.implementedBy) || args.implementedBy.length === 0) {
+    return false;
+  }
+  if (
+    typeof args.body === "string" ||
+    typeof args.statement === "string" ||
+    typeof args.why === "string" ||
+    typeof args.rationale === "string" ||
+    typeof args.firmness === "string" ||
+    args.origin !== undefined ||
+    args.relationships !== undefined
+  ) {
+    return false;
+  }
+  const props = record(args.properties);
+  if (props) {
+    const contentKeys = [
+      "statement",
+      "semantic_text",
+      "why",
+      "rationale",
+      "firmness",
+      "origin",
+      "priority",
+      "required_evidence",
+    ];
+    if (contentKeys.some((key) => props[key] !== undefined)) return false;
+  }
+  return true;
+}
+
 /**
- * Whether a kb_upsert call's input writes a requirement (not a dry run). A
- * kb_record input (a statement and who said it) always writes one, and so
+ * Whether a kb_upsert call's input writes a requirement (not a dry run, and
+ * not a symbol-link-only `implementedBy` attachment to an existing requirement).
+ * A kb_record input (a statement and who said it) always writes one, and so
  * does an applied kb_supersede (a plan hash with `from` and `to`). Hosts
  * pass the MCP arguments, sometimes wrapped in `arguments`.
  */
@@ -1233,8 +1266,19 @@ export function isRequirementUpsert(toolInput: unknown): boolean {
     const operation = kibiCliOperation(command);
     // Which requirement a plan applies is not visible in the command.
     if (operation === "kb_apply_plan") return false;
+    if (operation !== "kb_upsert") return true;
     // Input read from a file or a pipe is not visible here and counts.
-    return operation !== "kb_upsert" || /"type"\s*:\s*"req"/.test(command);
+    if (!/"type"\s*:\s*"req"/.test(command)) return false;
+    const inline = /'(\{.*\})'/s.exec(command) ?? /"(\{.*\})"/s.exec(command);
+    if (inline?.[1]) {
+      try {
+        const parsed = record(JSON.parse(inline[1]));
+        if (parsed && isSymbolLinkOnlyReqUpsert(parsed)) return false;
+      } catch {
+        // Unparseable inline JSON: treat as requirement write conservatively.
+      }
+    }
+    return true;
   }
   const args = record(input?.arguments) ?? record(input?.args) ?? input;
   const recorded =
@@ -1245,6 +1289,7 @@ export function isRequirementUpsert(toolInput: unknown): boolean {
     typeof args.statement === "string" &&
     isAppliedSupersede(args);
   if (!args || (args.type !== "req" && !recorded && !superseded)) return false;
+  if (!recorded && !superseded && isSymbolLinkOnlyReqUpsert(args)) return false;
   return args.dryRun !== true;
 }
 
