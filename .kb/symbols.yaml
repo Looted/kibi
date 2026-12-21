@@ -64389,3 +64389,29 @@ symbols:
     relationships:
       - type: executable_for
         target: TEST-slice5-core-cache-framing-and-search-indexing
+  - id: SYM-engine-engine-frame-accumulator-buffered-bytes
+    title: EngineFrameAccumulator.bufferedBytes
+    sourceFile: packages/cli/src/engine.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-21T21:56:37.146Z
+    relationships:
+      - type: covered_by
+        target: TEST-slice5-core-cache-framing-and-search-indexing
+      - type: implements
+        target: REQ-engine-chunked-frame-reassembly
+  - id: SYM-intent-search-entity-tokens
+    title: entityTokens
+    sourceFile: packages/cli/src/intent-search.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-21T21:56:50.374Z
+    relationships:
+      - type: covered_by
+        target: TEST-slice5-core-cache-framing-and-search-indexing
+      - type: implements
+        target: REQ-search-markdown-body-token-index

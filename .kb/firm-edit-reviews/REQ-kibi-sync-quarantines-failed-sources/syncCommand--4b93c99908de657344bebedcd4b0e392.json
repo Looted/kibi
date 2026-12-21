@@ -4,11 +4,11 @@
   "sourceFile": "packages/cli/src/commands/sync.ts",
   "symbol": "syncCommand",
   "verdict": "keeps",
-  "note": "Memoizing file/manifest hashes and using Sets for changed-file membership preserves exact quarantine isolation of failed sources while compiling all valid sources.",
+  "note": "Failed sources continue to be quarantined independently while all compilable authored sources compile and publish.",
   "statementHash": "sha256:41ec3b5033df82b15aec8a8060076d5cf3b114b5c8f959d6f70af215c10476df",
-  "codeHash": "sha256:b30ec54dd9eed272bf499391ad384d450e97e8908c8c08b9e1462d5407089c13",
+  "codeHash": "sha256:8d3c3bfdc4999fc43abe8ae0b4afa7c28a3dca4ab5d1d512c9755e2f7c2d95e2",
   "startLine": 651,
-  "endLine": 1999,
-  "codeLines": 1248,
-  "recordedAt": "2026-12-21T18:01:27.294Z"
+  "endLine": 1996,
+  "codeLines": 1245,
+  "recordedAt": "2026-12-21T21:56:56.322Z"
 }

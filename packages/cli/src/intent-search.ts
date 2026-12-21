@@ -642,6 +642,21 @@ function computeEntityTokens(
   };
 }
 
+function entityTokenCacheIdentity(
+  entity: Record<string, unknown>,
+  bodyOrStamp: string,
+): { readonly key: string; readonly hash: string } {
+  return {
+    key: `${String(entity.type ?? "")}::${String(entity.id ?? "")}`,
+    hash: tokenSourceHash([
+      String(entity.title ?? ""),
+      metadataText(entity),
+      entityText(entity),
+      bodyOrStamp,
+    ]),
+  };
+}
+
 export function entityTokens(
   entity: Record<string, unknown>,
   body: string | null,
@@ -653,13 +668,7 @@ export function entityTokens(
   if (cache === undefined) {
     computed = { body, ...computeEntityTokens(entity, body) };
   } else {
-    const key = `${String(entity.type ?? "")}::${String(entity.id ?? "")}`;
-    const hash = tokenSourceHash([
-      String(entity.title ?? ""),
-      metadataText(entity),
-      entityText(entity),
-      body ?? "",
-    ]);
+    const { key, hash } = entityTokenCacheIdentity(entity, body ?? "");
     const stored = cache.get(key, hash);
     if (stored !== undefined) {
       computed = {
@@ -792,64 +801,50 @@ function entityTokensLazy(
   cache: SearchTokenCache,
 ): EntityTokens {
   const source = entity.source;
-  if (typeof source === "string" && bodyCache.has(source)) {
-    return entityTokens(entity, bodyCache.get(source) ?? null, cache);
+  if (typeof source !== "string") {
+    return entityTokens(entity, null, cache);
   }
-  const resolved =
-    typeof source === "string" ? markdownBodyPath(source, workspaceRoot) : null;
-  if (resolved !== null) {
-    let stamp: string | null = null;
-    try {
-      const stat = statSync(resolved);
-      stamp = `stat:${stat.mtimeMs}:${stat.size}:${stat.ino}`;
-    } catch {
-      stamp = null;
-    }
-    if (stamp !== null) {
-      const key = `${String(entity.type ?? "")}::${String(entity.id ?? "")}`;
-      const statHash = tokenSourceHash([
-        String(entity.title ?? ""),
-        metadataText(entity),
-        entityText(entity),
-        stamp,
-      ]);
-      const stored = cache.get(key, statHash);
-      if (stored !== undefined) {
-        const computed: EntityTokens = {
-          body: null,
-          title: new Set(stored.title),
-          metadata: new Set(stored.metadata),
-          bodyTokens: new Set(stored.bodyTokens),
-          document: stored.document,
-        };
-        ENTITY_TOKENS.set(entity, computed);
-        return computed;
-      }
-      const loadedBody = loadMarkdownBodySync(source as string, workspaceRoot);
-      bodyCache.set(source as string, loadedBody);
-      const computed: EntityTokens = {
-        body: loadedBody,
-        ...computeEntityTokens(entity, loadedBody),
-      };
-      cache.set(key, statHash, {
-        title: [...computed.title],
-        metadata: [...computed.metadata],
-        bodyTokens: [...computed.bodyTokens],
-        document: computed.document,
-      });
-      ENTITY_TOKENS.set(entity, computed);
-      return computed;
-    }
+  const resolved = markdownBodyPath(source, workspaceRoot);
+  if (resolved === null) {
+    return entityTokens(entity, null, cache);
   }
-  const fallbackBody =
-    typeof source === "string"
-      ? (() => {
-          const loaded = loadMarkdownBodySync(source, workspaceRoot);
-          bodyCache.set(source, loaded);
-          return loaded;
-        })()
-      : null;
-  return entityTokens(entity, fallbackBody, cache);
+  const stat = statSync(resolved, { throwIfNoEntry: false });
+  if (stat === undefined) {
+    return entityTokens(entity, null, cache);
+  }
+  const { key, hash: statHash } = entityTokenCacheIdentity(
+    entity,
+    `stat:${stat.mtimeMs}:${stat.size}:${stat.ino}`,
+  );
+  const stored = cache.get(key, statHash);
+  if (stored !== undefined) {
+    const computed: EntityTokens = {
+      body: null,
+      title: new Set(stored.title),
+      metadata: new Set(stored.metadata),
+      bodyTokens: new Set(stored.bodyTokens),
+      document: stored.document,
+    };
+    ENTITY_TOKENS.set(entity, computed);
+    return computed;
+  }
+  let loadedBody = bodyCache.get(source);
+  if (loadedBody === undefined) {
+    loadedBody = loadMarkdownBodySync(source, workspaceRoot);
+    bodyCache.set(source, loadedBody);
+  }
+  const computed: EntityTokens = {
+    body: loadedBody,
+    ...computeEntityTokens(entity, loadedBody),
+  };
+  cache.set(key, statHash, {
+    title: [...computed.title],
+    metadata: [...computed.metadata],
+    bodyTokens: [...computed.bodyTokens],
+    document: computed.document,
+  });
+  ENTITY_TOKENS.set(entity, computed);
+  return computed;
 }
 
 function buildDocumentFrequencyLazy(
@@ -967,8 +962,7 @@ export async function rankIntentEntities(
     // Keep evidence useful for agents and bounded for transport. The score is
     // already capped; unbounded parallel paths only add noise to receipts.
     const graphEvidence = (graphByEntity.get(entityId) ?? []).slice(0, 8);
-    const cachedTokens = ENTITY_TOKENS.get(entity);
-    const preloadedBody = cachedTokens?.body ?? null;
+    const preloadedBody = (ENTITY_TOKENS.get(entity) as EntityTokens).body;
     const score = (signalTokens: readonly string[]) =>
       scoreEntity(
         entity,

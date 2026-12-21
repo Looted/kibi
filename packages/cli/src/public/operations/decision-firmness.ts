@@ -133,18 +133,21 @@ export function authoredSupersedes(
       }
     }
   }
-  const shards = snapshot
-    ? snapshot.shardRelationships()
-    : (() => {
-        try {
-          return readAllShards(path.join(workspaceRoot, ".kb"));
-        } catch {
-          return [];
-        }
-      })();
-  for (const relationship of shards) {
-    if (relationship.type === "supersedes" && known.has(relationship.from))
-      add(relationship.from, relationship.to);
+  let shards: readonly ReturnType<typeof readAllShards>[number][] | undefined;
+  if (snapshot) {
+    shards = snapshot.shardRelationships();
+  } else {
+    try {
+      shards = readAllShards(path.join(workspaceRoot, ".kb"));
+    } catch {
+      // An unreadable relationships directory contributes no edges.
+    }
+  }
+  if (shards !== undefined) {
+    for (const relationship of shards) {
+      if (relationship.type === "supersedes" && known.has(relationship.from))
+        add(relationship.from, relationship.to);
+    }
   }
   return edges;
 }

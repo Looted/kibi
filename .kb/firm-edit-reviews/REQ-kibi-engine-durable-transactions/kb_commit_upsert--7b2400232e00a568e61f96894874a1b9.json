@@ -4,11 +4,11 @@
   "sourceFile": "packages/core/src/kb.pl",
   "symbol": "kb_commit_upsert",
   "verdict": "keeps",
-  "note": "Excluding internal search_tokens from public property reads and audit entries preserves atomic journaled RDF transactions and durability barriers.",
+  "note": "Domain, audit, and commit triples still commit in one RDF transaction acknowledged after journal durability.",
   "statementHash": "sha256:3abf43ef211d26db65f5890f30418e3bc6de674d9fd89f0c902a9d821b4200e1",
-  "codeHash": "sha256:97b17d6465cc6d747947668a4ed1c973d52304b2f38ec35fc423181788f37a4b",
+  "codeHash": "sha256:6f92353b056a8571bdfa419a0982ab2d71704f6f1e935f31d46d83e255008567",
   "startLine": 1,
-  "endLine": 4243,
-  "stripFrom": 4243,
-  "recordedAt": "2026-12-21T18:01:27.294Z"
+  "endLine": 4250,
+  "stripFrom": 4250,
+  "recordedAt": "2026-12-21T21:56:56.322Z"
 }

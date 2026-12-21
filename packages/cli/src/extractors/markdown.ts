@@ -275,11 +275,11 @@ export function extractMarkdownSearchTokens(body: string): string {
   );
   const lowered = `${body.toLowerCase()} ${expanded.toLowerCase()}`;
   const tokens = new Set<string>();
-  for (const part of lowered.split(/\s+|[-_./:#]+/u)) {
+  for (const part of lowered.split(/[\s\-_./:#]/u)) {
     if (part.length > 0) tokens.add(part);
   }
   for (const match of lowered.matchAll(/[a-z0-9]+/g)) {
-    if (match[0].length > 0) tokens.add(match[0]);
+    tokens.add(match[0]);
   }
   const compact = Array.from(
     body.toLowerCase().matchAll(/[a-z0-9]+/g),

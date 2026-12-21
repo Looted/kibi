@@ -4,11 +4,11 @@
   "sourceFile": "packages/cli/src/engine.ts",
   "symbol": "runEngineDaemon",
   "verdict": "keeps",
-  "note": "BoundedQueryCache measureBytes measures serialized result bytes only; daemon handshake, package version checks, replacement, and doctor reporting are unchanged.",
+  "note": "Chunked socket framing uses EngineFrameAccumulator while preserving handshake package-version reporting and rejection of mismatched clients.",
   "statementHash": "sha256:c5f74a923d19597827d14c1d6fe6ea3ba0234a31133a81e4b4561fecf4ed488f",
-  "codeHash": "sha256:edc1b2463b460b5c2ea87a5a492bd9a1397ea3571c6c208470b9d75196656990",
-  "startLine": 2666,
-  "endLine": 3515,
-  "codeLines": 766,
-  "recordedAt": "2026-12-21T18:58:22.530Z"
+  "codeHash": "sha256:4304c0f2b63abdc2e3a19e42450d2da6dd8214c6d91eafdbda020b041723d207",
+  "startLine": 2627,
+  "endLine": 3475,
+  "codeLines": 765,
+  "recordedAt": "2026-12-21T21:56:56.322Z"
 }

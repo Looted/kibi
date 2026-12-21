@@ -482,3 +482,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-1d37b484f275
+  - type: implements
+    from: SYM-intent-search-entity-tokens
+    to: REQ-search-markdown-body-token-index
+    created_at: 2026-12-21T21:56:52.257Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-30c6a5b01ea0
+  - type: covered_by
+    from: SYM-intent-search-entity-tokens
+    to: TEST-slice5-core-cache-framing-and-search-indexing
+    created_at: 2026-12-21T21:56:52.285Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-3958b2439b46

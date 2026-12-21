@@ -2300,7 +2300,6 @@ query_markdown_roots(QueryTokens, Roots) :-
               atom_codes(Token, Codes),
               alnum_subsequences(Codes, Runs),
               member(Run, Runs),
-              Run \== [],
               markdown_stem_prefix_codes(Run, StemCodes),
               atom_codes(Root, StemCodes)
             ),
@@ -2322,15 +2321,23 @@ take_ascii_alnum([C|Cs], [C|Tail], Rest) :-
     take_ascii_alnum(Cs, Tail, Rest).
 take_ascii_alnum(Rest, [], Rest).
 
+is_ascii_lower(C) :-
+    C >= 0'a,
+    C =< 0'z.
+
+is_ascii_digit(C) :-
+    C >= 0'0,
+    C =< 0'9.
+
 is_ascii_alnum(C) :-
-    (C >= 0'a, C =< 0'z -> true ; C >= 0'0, C =< 0'9).
+    (is_ascii_lower(C) -> true ; is_ascii_digit(C)).
 
 % Produce a prefix guaranteed to be a sub_atom of any plural/stem variant
 % matched by search-ranking.ts or intent-search.ts.
 markdown_stem_prefix_codes(Codes, Prefix) :-
     length(Codes, Len),
     (   Len >= 6,
-        \+ (member(D, Codes), D >= 0'0, D =< 0'9),
+        \+ (member(D, Codes), is_ascii_digit(D)),
         Take is max(4, Len - 5),
         length(Prefix, Take),
         append(Prefix, _, Codes)

@@ -11,6 +11,10 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import * as kbSources from "../../../src/operations/migration/kb-sources.js";
 import {
+  type AuthoredKbSnapshot,
+  createAuthoredKbSnapshot,
+} from "../../../src/public/operations/authored-kb-snapshot.js";
+import {
   DECISION_FIRMNESS_RULES,
   DECISION_FIRM_EDITED_RULE,
   DECISION_FIRM_SUPERSEDED_RULE,
@@ -143,6 +147,35 @@ describe("authored decisions", () => {
     ]);
     writeFileSync(join(root, ".kb/relationships/a.yaml"), "other: 1\n");
     expect([...authoredSupersedes(root, listed).keys()]).toEqual(["REQ-a"]);
+
+    // With an AuthoredKbSnapshot, shard relationships, manifest, and decision entities come from the snapshot without re-reading disk.
+    const fakeSnapshot = {
+      decisionEntities: () => [
+        entity("REQ-snap-new", AGENT, "New.\n"),
+        entity("REQ-snap-old", FIRM, "Old.\n"),
+      ],
+      manifest: () => ({ schemaVersion: 21 }),
+      shardRelationships: () => [
+        {
+          id: "r-snap",
+          type: "supersedes",
+          from: "REQ-snap-new",
+          to: "REQ-snap-old",
+          created_at: "2026-01-01T00:00:00Z",
+          created_by: "test",
+          source: "test",
+        },
+      ],
+    } as unknown as AuthoredKbSnapshot;
+    const snapViolations = collectDecisionFirmnessViolations(
+      new Set([SUPERSEDES_REASON_MISSING_RULE]),
+      join(root, "nonexistent-workspace"),
+      fakeSnapshot,
+    );
+    expect(snapViolations.map((v) => `${v.rule}:${v.entityId}`)).toEqual([
+      "supersedes-reason-missing:REQ-snap-new",
+    ]);
+    expect(createAuthoredKbSnapshot(root).shardRelationships()).toEqual([]);
   });
 
   test("skips a document that cannot be read", () => {

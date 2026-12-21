@@ -229,11 +229,7 @@ export class PrologProcess {
   private nextFrameId = 0;
   /** True once the server sent its ready frame. */
   private serverReady = false;
-  private cache = new BoundedQueryCache<QueryResult>({
-    maxEntries: 256,
-    maxEntryBytes: 4 * 1024 * 1024,
-    maxTotalBytes: 32 * 1024 * 1024,
-  });
+  private cache = new BoundedQueryCache<QueryResult>();
   private readonly schedule: ReadWriteQueue;
   private readonly readConnections: number;
   private terminationPromise: Promise<void> | null = null;

@@ -413,57 +413,19 @@ function writeSocketFrame(socket: net.Socket, value: unknown): void {
 }
 
 export class EngineFrameAccumulator {
-  private readonly chunks: Buffer[] = [];
-  private bufferedBytes = 0;
+  private pending: Buffer = Buffer.alloc(0);
+
+  get bufferedBytes(): number {
+    return this.pending.byteLength;
+  }
 
   reset(): void {
-    this.chunks.length = 0;
-    this.bufferedBytes = 0;
+    this.pending = Buffer.alloc(0);
   }
 
   push(chunk: Buffer, onFrame: (value: unknown) => void): void {
-    if (chunk.byteLength === 0) return;
-    if (this.bufferedBytes === 0) {
-      const remaining = parseFrames(chunk, onFrame);
-      if (remaining.byteLength > 0) {
-        this.chunks.push(Buffer.from(remaining));
-        this.bufferedBytes = remaining.byteLength;
-      }
-      return;
-    }
-    this.chunks.push(chunk);
-    this.bufferedBytes += chunk.byteLength;
-    const headerLength = this.peekHeaderLength();
-    if (headerLength === null) return;
-    if (headerLength > 64 * 1024 * 1024) {
-      throw new Error("Kibi engine frame exceeds 64 MiB limit");
-    }
-    if (this.bufferedBytes - 4 < headerLength) return;
-    const combined = Buffer.concat(this.chunks, this.bufferedBytes);
-    this.chunks.length = 0;
-    this.bufferedBytes = 0;
-    const remaining = parseFrames(combined, onFrame);
-    if (remaining.byteLength > 0) {
-      this.chunks.push(Buffer.from(remaining));
-      this.bufferedBytes = remaining.byteLength;
-    }
-  }
-
-  private peekHeaderLength(): number | null {
-    if (this.bufferedBytes < 4) return null;
-    const first = this.chunks[0] as Buffer;
-    if (first.byteLength >= 4) {
-      return first.readUInt32BE(0);
-    }
-    const header = Buffer.allocUnsafe(4);
-    let copied = 0;
-    for (const part of this.chunks) {
-      const take = Math.min(4 - copied, part.byteLength);
-      part.copy(header, copied, 0, take);
-      copied += take;
-      if (copied === 4) break;
-    }
-    return header.readUInt32BE(0);
+    const input = Buffer.concat([this.pending, chunk]);
+    this.pending = Buffer.from(parseFrames(input, onFrame));
   }
 }
 
@@ -502,25 +464,22 @@ function defaultRuntimeDirectory(): string {
 }
 
 let cachedRuntimeDirectory: Readonly<{
-  readonly key: string;
+  readonly platform: NodeJS.Platform;
+  readonly configured: string;
   readonly directory: string;
-  readonly euid: number | undefined;
+  readonly euid: number;
 }> | null = null;
 
 function isCachedRuntimeDirectoryValid(
   directory: string,
-  euid: number | undefined,
+  euid: number,
 ): boolean {
-  if (process.platform === "win32") return false;
-  try {
-    const stat = lstatSync(directory);
-    if (stat.isSymbolicLink() || !stat.isDirectory()) return false;
-    if (euid === undefined || stat.uid !== euid) return false;
-    if ((stat.mode & 0o077) !== 0) return false;
-    return true;
-  } catch {
-    return false;
-  }
+  const stat = lstatSync(directory, { throwIfNoEntry: false });
+  return (
+    stat?.isDirectory() === true &&
+    stat.uid === euid &&
+    (stat.mode & 0o077) === 0
+  );
 }
 
 export function runtimeDirectory(): string {
@@ -528,19 +487,6 @@ export function runtimeDirectory(): string {
     process.env.KIBI_RUNTIME_DIR ??
     process.env.XDG_RUNTIME_DIR ??
     defaultRuntimeDirectory();
-  const initialEuid =
-    process.platform === "win32" ? undefined : process.geteuid?.();
-  const cacheKey = `${process.platform}\u0000${configured}\u0000${process.env.KIBI_RUNTIME_DIR ?? "\u0000"}\u0000${process.env.XDG_RUNTIME_DIR ?? "\u0000"}\u0000${String(initialEuid)}`;
-  if (
-    cachedRuntimeDirectory !== null &&
-    cachedRuntimeDirectory.key === cacheKey &&
-    isCachedRuntimeDirectoryValid(
-      cachedRuntimeDirectory.directory,
-      cachedRuntimeDirectory.euid,
-    )
-  ) {
-    return cachedRuntimeDirectory.directory;
-  }
   // Windows named pipes have no Unix socket pathname budget. Preserve its
   // filesystem location policy for the associated pid files.
   if (process.platform === "win32") {
@@ -562,9 +508,21 @@ export function runtimeDirectory(): string {
       "Unable to create a writable Kibi engine runtime directory",
     );
   }
-  const euid = initialEuid;
+  const euid = process.geteuid?.();
   if (euid === undefined)
     throw new Error("Kibi engine runtime euid unavailable");
+  if (
+    cachedRuntimeDirectory !== null &&
+    cachedRuntimeDirectory.platform === process.platform &&
+    cachedRuntimeDirectory.configured === configured &&
+    cachedRuntimeDirectory.euid === euid &&
+    isCachedRuntimeDirectoryValid(
+      cachedRuntimeDirectory.directory,
+      cachedRuntimeDirectory.euid,
+    )
+  ) {
+    return cachedRuntimeDirectory.directory;
+  }
   let configuredIdentity: string;
   try {
     configuredIdentity = canonicalFilesystemPath(configured);
@@ -591,11 +549,14 @@ export function runtimeDirectory(): string {
       maximumBytes,
     );
     if (typeof rejection === "object") {
-      cachedRuntimeDirectory = {
-        key: cacheKey,
-        directory: rejection.directory,
-        euid,
-      };
+      if (candidate === configured) {
+        cachedRuntimeDirectory = {
+          platform: process.platform,
+          configured,
+          directory: rejection.directory,
+          euid,
+        };
+      }
       return rejection.directory;
     }
     if (candidate === process.env.KIBI_RUNTIME_DIR)
@@ -2769,8 +2730,7 @@ export async function runEngineDaemon(requestedOptions: {
     maxEntries: ENGINE_QUERY_CACHE_MAX_ENTRIES,
     maxEntryBytes: ENGINE_QUERY_CACHE_MAX_RESULT_BYTES,
     maxTotalBytes: 32 * 1024 * 1024,
-    measureBytes: (_key, value) =>
-      Buffer.byteLength(JSON.stringify(value), "utf8"),
+    measureBytes: (_key, value) => Buffer.byteLength(JSON.stringify(value)),
   });
   const runBoundedRead = async (
     goal: string,

@@ -888,7 +888,9 @@ supersession_cycles(Edges, Cycles) :-
     findall(From, member(From-_, SortedEdges), Starts0),
     sort(Starts0, Starts),
     empty_assoc(Empty),
-    tarjan_roots(Starts, AdjAssoc, tarjan(0, Empty, Empty, [], Empty, []), tarjan(_, _, _, _, _, RawCycles)),
+    % mutalog-disable-next-line literal: Tarjan compares discovery indices only relative to each other
+    InitialIdx = 0,
+    tarjan_roots(Starts, AdjAssoc, tarjan(InitialIdx, Empty, Empty, [], Empty, []), tarjan(_, _, _, [], _, RawCycles)),
     sort(RawCycles, Cycles).
 
 supersession_adj_assoc(SortedEdges, AdjAssoc) :-
@@ -904,6 +906,7 @@ supersession_adj_lookup(AdjAssoc, Node, Next) :-
 tarjan_roots([], _, State, State).
 tarjan_roots([Node|Rest], AdjAssoc, State0, State) :-
     State0 = tarjan(_, IndexAssoc, _, _, _, _),
+    % mutalog-disable-next-line goal_fail: already-visited roots have no unvisited or on-stack reachable vertices; skipping them avoids O(V+E) re-scans
     (   get_assoc(Node, IndexAssoc, _)
     ->  State1 = State0
     ;   tarjan_visit(Node, AdjAssoc, State0, State1)
@@ -911,6 +914,7 @@ tarjan_roots([Node|Rest], AdjAssoc, State0, State) :-
     tarjan_roots(Rest, AdjAssoc, State1, State).
 
 tarjan_visit(V, AdjAssoc, tarjan(Idx, IndexA0, LowA0, Stack0, OnStackA0, Cycles0), State) :-
+    % mutalog-disable-next-line literal: any positive step preserves Tarjan discovery-order monotonicity
     Idx1 is Idx + 1,
     put_assoc(V, IndexA0, Idx, IndexA1),
     put_assoc(V, LowA0, Idx, LowA1),
@@ -962,10 +966,13 @@ tarjan_pop_scc([Top|Rest], V, OnStack0, [Top|Members], StackOut, OnStackOut) :-
     ;   tarjan_pop_scc(Rest, V, OnStack1, Members, StackOut, OnStackOut)
     ).
 
-tarjan_component_has_cycle([_, _|_], _) :- !.
-tarjan_component_has_cycle([Single], AdjAssoc) :-
-    supersession_adj_lookup(AdjAssoc, Single, SelfNext),
-    ord_memberchk(Single, SelfNext).
+tarjan_component_has_cycle(Component, AdjAssoc) :-
+    (   Component = [_, _|_]
+    ->  true
+    ;   Component = [Single],
+        supersession_adj_lookup(AdjAssoc, Single, SelfNext),
+        ord_memberchk(Single, SelfNext)
+    ).
 
 %% supersession_reachable(+Edges, +Start, -Reach)
 % Ordered set of nodes reachable from Start in one or more steps.

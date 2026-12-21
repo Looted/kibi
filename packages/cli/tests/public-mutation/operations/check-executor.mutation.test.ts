@@ -529,6 +529,39 @@ describe("executeCheck", () => {
     expect(reads).toBe(1);
   });
 
+  test("skips workspace snapshot when explicit rules exclude evidence-floor", async () => {
+    const skippedExplicit = harness({ rules: ["query-plan-safety"] });
+    await run({ rules: ["query-plan-safety"] }, context());
+    expect(skippedExplicit.snapshot).not.toHaveBeenCalled();
+    expect(skippedExplicit.floor.mock.calls[0][2]).toStrictEqual({
+      freshEvidence: false,
+      checkedAt: "2026-01-02T00:00:00.000Z",
+    });
+    expect(skippedExplicit.origin.mock.calls[0][3]).toBeDefined();
+    expect(skippedExplicit.entityContext.mock.calls[0][2]).toBeDefined();
+    expect(skippedExplicit.firmness.mock.calls[0][2]).toBeDefined();
+  });
+
+  test("skips workspace snapshot on impact-scoped check without evidence-floor", async () => {
+    const skippedWithImpact = harness({
+      rules: ["query-plan-safety"],
+      impact: { impactDiagnostics: [] },
+    });
+    await run({}, context());
+    expect(skippedWithImpact.snapshot).not.toHaveBeenCalled();
+  });
+
+  test("reads workspace snapshot and forwards snapshotEvidence when evidence-floor is active", async () => {
+    const withEvidenceFloor = harness({ rules: ["evidence-floor"] });
+    await run({ rules: ["evidence-floor"] }, context());
+    expect(withEvidenceFloor.snapshot).toHaveBeenCalledTimes(1);
+    expect(withEvidenceFloor.floor.mock.calls[0][2]).toStrictEqual({
+      freshEvidence: false,
+      checkedAt: "2026-01-02T00:00:00.000Z",
+      snapshotEvidence: { available: true, snapshot: { hash: "snap-hash" } },
+    });
+  });
+
   test("runs no rule for an empty rule set", async () => {
     const calls = harness({ snapshot: false });
     const ctx = context();

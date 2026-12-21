@@ -4,11 +4,11 @@
   "sourceFile": "packages/core/src/kb.pl",
   "symbol": "kb_migrate_legacy",
   "verdict": "keeps",
-  "note": "Excluding internal search_tokens from public entity reads preserves guarded staging migration digests, counts, audits, and validation.",
+  "note": "Guarded legacy branch migration into a staging generation and canonical digest/count/audit verification before publish remain unchanged.",
   "statementHash": "sha256:ac1fa7af05c52bae4ffbd779f2c38556b2b6e89de0e9d2e0caf52d514feccad7",
-  "codeHash": "sha256:97b17d6465cc6d747947668a4ed1c973d52304b2f38ec35fc423181788f37a4b",
+  "codeHash": "sha256:6f92353b056a8571bdfa419a0982ab2d71704f6f1e935f31d46d83e255008567",
   "startLine": 1,
-  "endLine": 4243,
-  "stripFrom": 4243,
-  "recordedAt": "2026-12-21T18:01:27.294Z"
+  "endLine": 4250,
+  "stripFrom": 4250,
+  "recordedAt": "2026-12-21T21:56:56.322Z"
 }

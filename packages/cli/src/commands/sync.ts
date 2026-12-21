@@ -1071,7 +1071,6 @@ export async function syncCommand(
         await refreshManifestCoordinates(file, workspaceRoot, {
           refreshSymbolCoordinates: options.refreshSymbolCoordinates,
         });
-        manifestCoordHashMemo.delete(file);
         refreshedManifestKeys.add(toCacheKey(workspaceRoot, file));
       }
     }
@@ -1226,7 +1225,6 @@ export async function syncCommand(
       for (const file of markdownFiles) {
         if (!changedMarkdownFileSet.has(file)) {
           changedMarkdownFiles.push(file);
-          changedMarkdownFileSet.add(file);
         }
       }
       for (const file of manifestFiles) {
@@ -1248,7 +1246,6 @@ export async function syncCommand(
         continue;
       }
       changedManifestFiles.push(file);
-      changedManifestFileSet.add(file);
     }
     for (const key of refreshedManifestKeys) {
       forceEntitySourceKeys.add(key);
