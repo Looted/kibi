@@ -4,11 +4,11 @@
   "sourceFile": "packages/cli/src/engine.ts",
   "symbol": "EngineSession",
   "verdict": "keeps",
-  "note": "boot still attaches the one branch store and loads the modules over the framed protocol, and now also defines the bounded-read helper once at boot; nothing starts a one-shot SWI-Prolog process for normal operations.",
+  "note": "Serializing EngineSession.boot under PrologProcess.withExclusiveBootstrap strengthens single-writer startup isolation without altering the framed local engine protocol.",
   "statementHash": "sha256:48d405325ca5f561ae5a94b499059dbf6ec52185b7aac5f46476523a3875aab0",
-  "codeHash": "sha256:77d8427c5934b4fc01ad92cb6a75138cace18efffa56a37eef22af3b852b2ddf",
-  "startLine": 2412,
-  "endLine": 2529,
-  "codeLines": 110,
-  "recordedAt": "2026-12-20T13:18:39.865Z"
+  "codeHash": "sha256:3513ddb16825e30bd9f391e336227e3e091cef343da692362c19c6cd8b612bd2",
+  "startLine": 2457,
+  "endLine": 2591,
+  "codeLines": 125,
+  "recordedAt": "2026-12-21T00:12:58.774Z"
 }
