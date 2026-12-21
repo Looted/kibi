@@ -622,3 +622,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-38a4aed7b5a7
+  - type: implements
+    from: SYM-workspace-mutation-lock-reclaim-dead-source-lock-policy
+    to: REQ-source-mutation-lock-dead-holder-reclaim
+    created_at: 2026-12-21T09:19:17.503Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-53da93833e56
+  - type: covered_by
+    from: SYM-workspace-mutation-lock-reclaim-dead-source-lock-policy
+    to: TEST-source-mutation-lock-dead-holder-reclaim
+    created_at: 2026-12-21T09:19:17.519Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-dba38f42c40c

@@ -34,9 +34,9 @@ const ROOT = "/ws";
 const PARENT = "/ws/.kb/recovery";
 const TARGET = "/ws/.kb/recovery/source-authoring.lock";
 const OWNER = `${TARGET}/owner.json`;
-const CLEANUP = `To clean it manually, verify no operation is active, verify ${OWNER} and ${TARGET}, then remove ${TARGET}`;
+const CLEANUP = `To clean it safely, verify no operation is active, inspect ${OWNER}, then run \`kibi engine janitor --apply\` (or remove ${TARGET})`;
 const QUIESCE =
-  "Quiesce all Kibi and source-mutating writers, then manually verify the owner metadata and remove the lock only after confirming no operation is active";
+  "Quiesce all Kibi and source-mutating writers, then run `kibi engine janitor --apply` (or manually verify the owner metadata and remove the lock only after confirming no operation is active)";
 
 function optionsFor(
   memory: Memory,

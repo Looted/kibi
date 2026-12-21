@@ -54,6 +54,8 @@ import type { DeferredUpsertCommit } from "../mutation/types.js";
 import {
   type WorkspaceMutationLockHandle,
   acquireWorkspaceMutationLock,
+  markWorkspaceMutationLockRecoveryRequired,
+  reclaimDeadSourceLockPolicy,
   releaseWorkspaceMutationLock,
 } from "../mutation/workspace-mutation-lock.js";
 import { MutationRollbackFailureError } from "../mutation/saga.js";
@@ -765,6 +767,7 @@ export async function executeIngestProof(
 
   const lock: WorkspaceMutationLockHandle = await acquireWorkspaceMutationLock(
     context.workspaceRoot,
+    reclaimDeadSourceLockPolicy(context.workspaceRoot),
   );
   let operationFailure: { readonly error: unknown } | undefined;
   let committed = false;
@@ -791,6 +794,11 @@ export async function executeIngestProof(
     // partially restored set of receipt documents.
     if (releaseSafe) {
       releaseWorkspaceMutationLock(lock, operationFailure, committed);
+    } else {
+      markWorkspaceMutationLockRecoveryRequired(
+        context.workspaceRoot,
+        "proof receipt rollback failed; verify receipt documents before clearing",
+      );
     }
   }
 }

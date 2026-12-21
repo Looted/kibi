@@ -211,7 +211,7 @@ export function telemetryField(value: string | undefined): string | null {
 }
 
 const KIBI_SOURCE_PACKAGES =
-  "agent-core|cli|mcp|core|runtime|claude|codex|cursor|opencode|zcode|vscode|plugin-[a-z0-9-]+|lang-[a-z0-9-]+";
+  "agent-core|antigravity|cli|mcp|core|runtime|claude|codex|cursor|opencode|vibe|zcode|vscode|plugin-[a-z0-9-]+|lang-[a-z0-9-]+";
 // Installed releases live under `node_modules/@getkibi/<name>/`; the unscoped
 // `node_modules/kibi-<name>/` paths are the legacy forwarding shims.
 const INSTALLED_FRAME =
