@@ -4,11 +4,11 @@
   "sourceFile": "packages/core/src/kb.pl",
   "symbol": "kb_commit_upsert",
   "verdict": "keeps",
-  "note": "Untouched by the kb_ensure_indexes mutex change; domain triples, audit resources and commit metadata still commit in one RDF transaction acknowledged after the journal is durable.",
+  "note": "Replacing kb_index_build with recursive with_kb_mutex in kb_ensure_indexes preserves atomic RDF transaction commit and journal durability.",
   "statementHash": "sha256:3abf43ef211d26db65f5890f30418e3bc6de674d9fd89f0c902a9d821b4200e1",
-  "codeHash": "sha256:642985cef771ccedeb07d216bf73f2f471ffd0f122cb76bec9bc3d15c4889aff",
+  "codeHash": "sha256:5a044d473178c69bae719119ab6f35abb3bb2a702f7a20f5701c62648fdc1203",
   "startLine": 1,
-  "endLine": 4159,
-  "stripFrom": 4159,
-  "recordedAt": "2026-12-20T13:18:39.865Z"
+  "endLine": 4160,
+  "stripFrom": 4160,
+  "recordedAt": "2026-12-21T00:12:58.774Z"
 }
