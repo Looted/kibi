@@ -827,10 +827,5 @@ export async function main(
   }
 }
 
-if (import.meta.main) {
-  process.exitCode = await main(
-    resolve(fileURLToPath(new URL("..", import.meta.url))),
-    undefined,
-    process.argv.slice(2),
-  );
-}
+// biome-ignore format: one line, so the entry point is a covered line.
+if (import.meta.main) process.exitCode = await main(resolve(fileURLToPath(new URL("..", import.meta.url))), undefined, process.argv.slice(2));
