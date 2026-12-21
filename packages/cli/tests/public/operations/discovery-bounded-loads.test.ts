@@ -254,6 +254,7 @@ describe("pagers over an index that lists an id without an entity", () => {
         GHOST_ENTITIES,
       );
       expect(result.count).toBe(GHOST_IDS.length);
+      expect(result.consumed).toBe(GHOST_IDS.length);
     });
 
     test(`queryEntityChunks honours an offset over ${name}`, async () => {
@@ -297,6 +298,7 @@ describe("pagers over an index that lists an id without an entity", () => {
       { limit: 10, offset: 0 },
     );
     expect(result.entities).toEqual([{ id: "E-0" }]);
+    expect(result.consumed).toBe(3);
   });
 });
 

@@ -371,7 +371,13 @@ async function loadIndexedEntityProjection(
       );
     }
     const pageEntities = validateIndexedEntityPage(page.entities, seenIds);
-    if (offset + pageEntities.length > totalCount) {
+    const consumed = page.consumed ?? pageEntities.length;
+    if (!Number.isInteger(consumed) || consumed < pageEntities.length) {
+      throw new Error(
+        "Full KB paginated entity projection returned an invalid consumed count",
+      );
+    }
+    if (offset + consumed > totalCount) {
       throw new Error(
         "Full KB paginated entity projection returned more rows than its count",
       );
@@ -380,8 +386,12 @@ async function loadIndexedEntityProjection(
       seenIds.add(normalizeEntityId(stringField(entity, "id")));
     }
     entities.push(...pageEntities);
-    offset += pageEntities.length;
-    if (offset < totalCount && pageEntities.length < pageSize) {
+    offset += consumed;
+    if (
+      offset < totalCount &&
+      (consumed === 0 ||
+        (page.consumed === undefined && pageEntities.length < pageSize))
+    ) {
       throw new Error(
         "Full KB paginated entity projection returned an incomplete page",
       );
@@ -703,6 +713,11 @@ export async function collectFullKbQualityDiagnostics(
     // hardViolationEntityIds from these options.
     ...createRequirementQualityDiagnostics({
       manifestResults,
+      // rationale: createRequirementQualityDiagnostics only reads
+      // options.hardViolationEntityIds?.has(...), so passing undefined is
+      // equivalent to omitting the property (kept conditional for exact
+      // optional property typing).
+      // Stryker disable next-line ConditionalExpression
       ...(hardViolationEntityIds !== undefined
         ? { hardViolationEntityIds }
         : {}),
