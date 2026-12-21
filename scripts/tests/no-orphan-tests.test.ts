@@ -269,11 +269,9 @@ describe("repository zero-orphan-test contract", () => {
 
   test("every non-Prolog, non-E2E unit suite is wired into test/root.test.ts (or documented proof-only)", () => {
     const rootCovered = collectRootSuiteOwnedTests(REPO_ROOT, allTestFiles);
-    // Proof-only long-running MCP handshake & Node-only parser JS contract tests:
+    // Proof-only long-running MCP handshake contract test:
     const explicitNonBunRootExceptions = new Set([
-      "packages/vibe/tests/launcher-contract.test.mjs",
-      "packages/plugin-treesitter/tests/extractor.test.js",
-      "packages/plugin-treesitter/tests/grammar-packs.test.js",
+      "packages/vibe/tests/launcher-contract.test.ts",
     ]);
     const missingFromRoot = allTestFiles.filter(
       (file) =>

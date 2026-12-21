@@ -1,17 +1,28 @@
 // executable_for TEST-kibi-tree-sitter-script-references
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
+import type { ReferenceExtract } from "@getkibi/plugin-sdk";
 import { validateReferenceExtractionResult } from "@getkibi/plugin-sdk";
 
-globalThis.fetch = async () => {
+globalThis.fetch = (async () => {
   throw new Error("network access is disabled in this test");
-};
+}) as unknown as typeof fetch;
 
 const { createTreeSitterReferenceExtractor } = await import("../dist/index.js");
 const extractor = createTreeSitterReferenceExtractor();
 
+interface ReadOptions {
+  readonly path?: string;
+  readonly raw?: boolean;
+  readonly callee?: string;
+}
+
 /** Members (sorted, unique), the lines of the rows and their texts. */
-async function read(content, extract = "env", options = {}) {
+async function read(
+  content: string,
+  extract: ReferenceExtract = "env",
+  options: ReadOptions = {},
+) {
   const result = await extractor.extract({
     path: options.path ?? "s.sh",
     content: options.raw || content.endsWith("\n") ? content : `${content}\n`,
@@ -29,10 +40,16 @@ async function read(content, extract = "env", options = {}) {
   };
 }
 
-const lines = (...rows) => `${rows.join("\n")}\n`;
+const lines = (...rows: string[]): string => `${rows.join("\n")}\n`;
 
 /** Asserts the members and the lines of the rows of one read. */
-async function expect(content, extract, members, rowLines = [], options = {}) {
+async function expect(
+  content: string,
+  extract: ReferenceExtract,
+  members: readonly string[],
+  rowLines: readonly number[] = [],
+  options: ReadOptions = {},
+) {
   const result = await read(content, extract, options);
   assert.deepEqual(
     { members: result.members, lines: result.lines },
@@ -143,8 +160,16 @@ describe("Bash shells and wrappers", () => {
   });
 });
 
+interface WrapperModel {
+  readonly args?: string;
+  readonly flags?: string;
+  readonly noCommand?: string;
+  readonly code?: string;
+  readonly operand?: string;
+}
+
 /** Each wrapper's options, as the reader models them. */
-const WRAPPERS = {
+const WRAPPERS: Readonly<Record<string, WrapperModel>> = {
   sudo: {
     args: "-u -g -C -D -p -r -t -U -T --user --group --prompt --chdir --role --type --other-user --command-timeout --close-from --host -R --chroot",
     flags:
@@ -213,7 +238,8 @@ const WRAPPERS = {
   },
 };
 
-const words = (text) => (text === undefined ? [] : text.split(" "));
+const words = (text: string | undefined): string[] =>
+  text === undefined ? [] : text.split(" ");
 
 describe("Bash wrapper options", () => {
   for (const [wrapper, model] of Object.entries(WRAPPERS)) {
@@ -361,7 +387,7 @@ describe("Bash commands that run code Kibi does not follow", () => {
 
   it("refuses text another language reads the environment through", async () => {
     // A word that also matches the whole-file pattern gives two rows.
-    for (const [text, count] of [
+    const envPatterns: ReadonlyArray<readonly [string, number]> = [
       ["ENVIRON", 2],
       ["a$ENV", 2],
       ["$ENV{X}", 2],
@@ -372,7 +398,8 @@ describe("Bash commands that run code Kibi does not follow", () => {
       ["env.X", 1],
       ["env._", 1],
       ["env[1]", 1],
-    ]) {
+    ];
+    for (const [text, count] of envPatterns) {
       const result = await read(`foo '${text}'`);
       assert.equal(result.rows.length, count, text);
     }
@@ -412,8 +439,11 @@ describe("Bash commands that run code Kibi does not follow", () => {
 
 describe("Bash words", () => {
   it("reads the literal value of a word", async () => {
-    const arg = (content, members, rowLines = []) =>
-      expect(content, "string_args", members, rowLines, { callee: "curl" });
+    const arg = (
+      content: string,
+      members: readonly string[],
+      rowLines: readonly number[] = [],
+    ) => expect(content, "string_args", members, rowLines, { callee: "curl" });
     await arg("curl a\\*b", ["a*b"]);
     await arg("curl a\\$b", ["a$b"]);
     await arg("curl 'a\\'", ["a\\"]);
@@ -434,8 +464,11 @@ describe("Bash words", () => {
   });
 
   it("reads the arguments of a redirected command", async () => {
-    const arg = (content, members, rowLines = []) =>
-      expect(content, "string_args", members, rowLines, { callee: "curl" });
+    const arg = (
+      content: string,
+      members: readonly string[],
+      rowLines: readonly number[] = [],
+    ) => expect(content, "string_args", members, rowLines, { callee: "curl" });
     await arg("cat <<A 2>/n y && curl x\nA", ["x"]);
     await arg("curl x{fd}>/tmp/x URL", ["x{fd}"]);
     await arg("curl {fd}x>/tmp/x URL", ["{fd}x"]);
@@ -450,7 +483,7 @@ describe("Bash words", () => {
   });
 
   it("refuses a line splice inside a word", async () => {
-    for (const extract of ["imports", "env", "calls"])
+    for (const extract of ["imports", "env", "calls"] as const)
       await expect("source a\\\nb.sh", extract, [], [1]);
     await expect("so\\\nurce a.sh", "imports", [], [1]);
     await expect("source \\\na.sh", "imports", ["a.sh"]);
@@ -470,13 +503,14 @@ describe("Bash sourced files", () => {
   it("reads paths relative to the script's folder", async () => {
     await expect("source", "imports", [], [1]);
     await expect(". ", "imports", [], [1]);
-    for (const [word, path] of [
+    const relativePaths: ReadonlyArray<readonly [string, string]> = [
       ['"$(dirname "$BASH_SOURCE")/a.sh"', "a.sh"],
       ['"$(dirname "${BASH_SOURCE[0]}")/a.sh"', "a.sh"],
       ['"$(dirname "${BASH_SOURCE}")/a.sh"', "a.sh"],
       ['"${BASH_SOURCE%/*}/b/a.sh"', "b/a.sh"],
       ['"${BASH_SOURCE[0]%/*}/a.sh"', "a.sh"],
-    ])
+    ];
+    for (const [word, path] of relativePaths)
       await expect(`source ${word}`, "imports", [path], [], { path: "s.sh" });
     await expect('source "$(dirname $0)/x/../a.sh"', "imports", ["a.sh"], [1]);
     await expect('source "${0%/*}/a.sh"', "imports", ["a.sh"], [1]);
@@ -685,7 +719,7 @@ describe("Bash builtins that set variables", () => {
 
 describe("Bash text that rebinds commands or reads the environment", () => {
   it("refuses text that rebinds what a command runs", async () => {
-    for (const extract of ["calls", "string_args", "env"])
+    for (const extract of ["calls", "string_args", "env"] as const)
       await expect(
         "BASH_CMDS[c]=/bin/rm\nc x",
         extract,
@@ -826,12 +860,14 @@ describe("Bash places that set a variable", () => {
   it("binds assignments, elements and declarations", async () => {
     await expect('X=1 cmd\necho "$X"', "env", ["X"]);
     await expect('a[1]=x\necho "$a"', "env", [], [2]);
-    for (const [value, rows] of [
-      ["5", []],
-      ["$(( 2 ))", []],
-      ["", [2]],
-      ["a", [2]],
-    ])
+    const assignmentCases: ReadonlyArray<readonly [string, readonly number[]]> =
+      [
+        ["5", []],
+        ["$(( 2 ))", []],
+        ["", [2]],
+        ["a", [2]],
+      ];
+    for (const [value, rows] of assignmentCases)
       await expect(`X=${value}\necho $(( X + 1 ))`, "calls", ["echo"], rows);
     await expect("a=1; a[1]=x; echo $(( a + 1 ))", "calls", ["echo"], [1]);
     await expect('f() { export X; echo "$X"; }', "env", ["X"]);
@@ -1027,8 +1063,19 @@ describe("Bash values the script certainly set", () => {
   });
 });
 
+type TableRow =
+  | readonly [string, ReferenceExtract, readonly string[]]
+  | readonly [string, ReferenceExtract, readonly string[], readonly number[]]
+  | readonly [
+      string,
+      ReferenceExtract,
+      readonly string[],
+      readonly number[],
+      ReadOptions,
+    ];
+
 /** Runs `expect` over rows of [content, extract, members, lines, options]. */
-async function table(rows) {
+async function table(rows: readonly TableRow[]) {
   for (const [content, extract, members, rowLines = [], options] of rows)
     await expect(content, extract, members, rowLines, options);
 }
@@ -1125,7 +1172,7 @@ describe("Bash commands Kibi reads before it follows them", () => {
 
   it("refuses let and eval", async () => {
     await expect("let x=1\necho $Y", "env", ["Y"], [1]);
-    for (const extract of ["env", "calls", "imports"])
+    for (const extract of ["env", "calls", "imports"] as const)
       await expect("eval x", extract, [], [1]);
   });
 
@@ -1215,7 +1262,7 @@ describe("Bash commands Kibi reads before it follows them", () => {
     ])
       await expect(text, "calls", [], [1]);
     for (const name of ["alias", "mapfile --C", "mapfile -t"])
-      await expect(name, "calls", [name.split(" ")[0]]);
+      await expect(name, "calls", [name.split(" ")[0] ?? ""]);
     for (const text of ["hash x", "hash x-p", "hash --p"])
       await expect(text, "calls", ["hash"]);
   });
@@ -1423,7 +1470,7 @@ describe("Bash commands that run other commands", () => {
   });
 
   it("follows at most eight commands in one chain", async () => {
-    const sudo = (count) => `${"sudo ".repeat(count)}rm`;
+    const sudo = (count: number): string => `${"sudo ".repeat(count)}rm`;
     await expect(sudo(7), "calls", ["rm", "sudo"]);
     await expect(sudo(8), "calls", ["sudo"], [1]);
   });
@@ -1433,7 +1480,7 @@ describe("Bash text the grammar reads differently from Bash", () => {
   it("counts a row for each place that reads a process environment", async () => {
     // The whole script, the command's literal words and the path each give
     // a row.
-    for (const [text, count] of [
+    const procCases: ReadonlyArray<readonly [string, number]> = [
       ["echo /proc/self/environ", 3],
       ["echo /proc/12/environ", 3],
       ["echo /proc/*/environ", 2],
@@ -1456,7 +1503,8 @@ describe("Bash text the grammar reads differently from Bash", () => {
       ['echo "/proc/$p"/environ', 2],
       ['echo "/proc/$p /environ"', 1],
       ["echo /proc/$p/environ", 2],
-    ]) {
+    ];
+    for (const [text, count] of procCases) {
       const result = await read(text);
       assert.equal(
         result.rows.length,
@@ -1848,13 +1896,18 @@ describe("Bash details of words and bindings", () => {
 });
 
 /** The members of one read as the extractor lists them, and its rows. */
-async function raw(content, extract, callee) {
+async function raw(
+  content: string,
+  extract: ReferenceExtract,
+  callee?: string,
+) {
   const result = await extractor.extract({
     path: "s.sh",
     content: `${content}\n`,
     extract,
     ...(callee === undefined ? {} : { callee }),
   });
+  assert.equal(result.status, "ok");
   return { members: result.members, rows: result.unresolved.length };
 }
 
@@ -1943,7 +1996,7 @@ describe("Bash reader edge cases", () => {
   });
 
   it("reads the folder a script sets for itself", async () => {
-    const zero = (value, path = "$DIR/a.sh") =>
+    const zero = (value: string, path = "$DIR/a.sh"): string =>
       `DIR=${value}\nsource "${path}"`;
     const dirname = '"$(dirname "$0")"';
     for (const value of [

@@ -967,14 +967,14 @@ describe("entry points", () => {
     const php =
       treesitter.modules["packages/plugin-treesitter/src/references-php.ts"];
     expect(php?.ownerTests).toEqual([
-      "packages/plugin-treesitter/tests/mutation-php.test.js",
+      "packages/plugin-treesitter/tests/mutation-php.test.ts",
     ]);
     expect(php?.runTests).toEqual(treesitter.defaultTests);
     expect(
       treesitter.modules[
         "packages/plugin-treesitter/src/preprocessor-idioms.ts"
       ]?.ownerTests,
-    ).toEqual(["packages/plugin-treesitter/tests/preprocessor-idioms.test.js"]);
+    ).toEqual(["packages/plugin-treesitter/tests/preprocessor-idioms.test.ts"]);
     expect(
       treesitter.modules["packages/plugin-treesitter/src/reference-nodes.ts"]
         ?.ownerTests,

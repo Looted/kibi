@@ -22,6 +22,7 @@ import { fileURLToPath } from "node:url";
 const SANDBOX_TMP = mkdtempSync(join(tmpdir(), "kibi-vibe-test-tmp-"));
 process.env.TMPDIR = SANDBOX_TMP;
 import {
+  KIBI_MCP_PACKAGES,
   WSL_NODE_PROBE_SCRIPT,
   buildWslArgs,
   debugLaunch,
@@ -34,12 +35,24 @@ import {
   probeWslNode,
   resolveMcpHost,
   resolvePackageBin,
-  KIBI_MCP_PACKAGES,
   resolveWorkspace,
   toWslPath,
 } from "../bin/kibi-runtime.mjs";
 
-function makeTmp() {
+interface FakeSpawnResult {
+  status: number | null;
+  stdout: string;
+  error?: Error;
+}
+
+function fakeSpawnSync(
+  fn: (cmd: string, args: readonly string[]) => FakeSpawnResult,
+): typeof spawnSync {
+  return ((cmd: string, args: readonly string[] = []) =>
+    fn(cmd, args)) as unknown as typeof spawnSync;
+}
+
+function makeTmp(): string {
   return mkdtempSync(join(tmpdir(), "kibi-vibe-test-"));
 }
 
@@ -66,13 +79,11 @@ test("toWslPath converts UNC paths purely and drive paths via wslpath", () => {
     toWslPath("\\\\wsl.localhost\\Ubuntu-22.04\\home\\x"),
     "/home/x",
   );
-  const calls = [];
-  const fake = /** @type {any} */ (
-    (cmd, args) => {
-      calls.push([cmd, args]);
-      return { status: 0, stdout: "/mnt/c/Users/pfran\n" };
-    }
-  );
+  const calls: [string, readonly string[]][] = [];
+  const fake = fakeSpawnSync((cmd, args) => {
+    calls.push([cmd, args]);
+    return { status: 0, stdout: "/mnt/c/Users/pfran\n" };
+  });
   assert.equal(
     toWslPath("C:\\Users\\pfran", { spawnSyncImpl: fake }),
     "/mnt/c/Users/pfran",
@@ -81,21 +92,21 @@ test("toWslPath converts UNC paths purely and drive paths via wslpath", () => {
   assert.deepEqual(calls, [
     ["wsl.exe", ["--exec", "wslpath", "-a", "C:/Users/pfran"]],
   ]);
-  const failing = /** @type {any} */ (
-    () => ({ error: new Error("no wsl"), status: null, stdout: "" })
-  );
+  const failing = fakeSpawnSync(() => ({
+    error: new Error("no wsl"),
+    status: null,
+    stdout: "",
+  }));
   assert.equal(toWslPath("D:\\nope", { spawnSyncImpl: failing }), null);
   assert.equal(toWslPath("relative/path"), null);
 });
 
 test("toWslPath hands a hostile drive path to wslpath as one literal argv entry", () => {
-  const calls = [];
-  const fake = /** @type {any} */ (
-    (cmd, args) => {
-      calls.push([cmd, args]);
-      return { status: 0, stdout: "/mnt/c/work/x\n" };
-    }
-  );
+  const calls: [string, readonly string[]][] = [];
+  const fake = fakeSpawnSync((cmd, args) => {
+    calls.push([cmd, args]);
+    return { status: 0, stdout: "/mnt/c/work/x\n" };
+  });
   const hostile = "C:\\work\\$(touch pwned); `id` & x y";
   assert.equal(toWslPath(hostile, { spawnSyncImpl: fake }), "/mnt/c/work/x");
   assert.deepEqual(calls, [
@@ -105,18 +116,18 @@ test("toWslPath hands a hostile drive path to wslpath as one literal argv entry"
     ],
   ]);
   // No shell is involved: the program is wslpath, never bash/sh/-c.
-  const argv = /** @type {string[]} */ (calls[0][1]);
+  const firstCall = calls[0];
+  assert.ok(firstCall);
+  const argv = firstCall[1];
   assert.ok(!argv.some((a) => /^(?:bash|sh|-l?c)$/.test(a)));
 });
 
 test("toWslPath names the distro with -d when one is given", () => {
-  const calls = [];
-  const fake = /** @type {any} */ (
-    (cmd, args) => {
-      calls.push(args);
-      return { status: 0, stdout: "/mnt/d/proj\n" };
-    }
-  );
+  const calls: (readonly string[])[] = [];
+  const fake = fakeSpawnSync((_cmd, args) => {
+    calls.push(args);
+    return { status: 0, stdout: "/mnt/d/proj\n" };
+  });
   assert.equal(
     toWslPath("D:\\proj", { spawnSyncImpl: fake, distro: "Debian" }),
     "/mnt/d/proj",
@@ -128,7 +139,7 @@ test("toWslPath names the distro with -d when one is given", () => {
   toWslPath("D:\\proj", { spawnSyncImpl: fake, distro: "Ubuntu" });
   assert.equal(calls.length, 2);
   // An empty answer is a failed conversion.
-  const empty = /** @type {any} */ (() => ({ status: 0, stdout: "  \n" }));
+  const empty = fakeSpawnSync(() => ({ status: 0, stdout: "  \n" }));
   assert.equal(toWslPath("E:\\gone", { spawnSyncImpl: empty }), null);
 });
 
@@ -331,6 +342,7 @@ test("planRuntime wraps in WSL on Windows with the UNC distro and never builds a
       toWslPath: () => "/mnt/c/work/$(calc)",
     },
   );
+  assert.equal(evil.wslCwd, "/mnt/c/work/$(calc)");
   const evilArgs = buildWslArgs(evil, "/mnt/c/bin/kibi-mcp.mjs");
   assert.ok(evilArgs.includes("/mnt/c/work/$(calc)"));
   assert.ok(!evilArgs.some((a) => a.includes("calc)") && a.includes(" ")));
@@ -479,17 +491,15 @@ test("parseWslNodeProbe reads sentinel lines and ignores login-profile noise", (
 });
 
 test("probeWslNode makes one wsl.exe call with the constant probe script and rejects old Node", () => {
-  const calls = [];
-  const fake = /** @type {any} */ (
-    (cmd, args) => {
-      calls.push(args);
-      return {
-        status: 0,
-        stdout:
-          "banner from .profile\nKIBI_PROBE_NODE=/home/u/.nvm/versions/node/v24.21.0/bin/node\nKIBI_PROBE_VERSION=v24.21.0\n",
-      };
-    }
-  );
+  const calls: (readonly string[])[] = [];
+  const fake = fakeSpawnSync((_cmd, args) => {
+    calls.push(args);
+    return {
+      status: 0,
+      stdout:
+        "banner from .profile\nKIBI_PROBE_NODE=/home/u/.nvm/versions/node/v24.21.0/bin/node\nKIBI_PROBE_VERSION=v24.21.0\n",
+    };
+  });
   const ok = probeWslNode("Ubuntu-22.04", {
     spawnSyncImpl: fake,
     platform: "win32",
@@ -508,26 +518,22 @@ test("probeWslNode makes one wsl.exe call with the constant probe script and rej
     WSL_NODE_PROBE_SCRIPT,
   ]);
   const old = probeWslNode(null, {
-    spawnSyncImpl: /** @type {any} */ (
-      () => ({
-        status: 0,
-        stdout: "KIBI_PROBE_NODE=/usr/bin/node\nKIBI_PROBE_VERSION=v20.19.6\n",
-      })
-    ),
+    spawnSyncImpl: fakeSpawnSync(() => ({
+      status: 0,
+      stdout: "KIBI_PROBE_NODE=/usr/bin/node\nKIBI_PROBE_VERSION=v20.19.6\n",
+    })),
     platform: "win32",
   });
   assert.equal(old, null);
   // A failing wsl.exe, a spawn error and a throwing spawn all read as none.
-  const failed = /** @type {any} */ (() => ({ status: 1, stdout: "" }));
+  const failed = fakeSpawnSync(() => ({ status: 1, stdout: "" }));
   assert.equal(
     probeWslNode("Failing", { spawnSyncImpl: failed, platform: "win32" }),
     null,
   );
-  const throwing = /** @type {any} */ (
-    () => {
-      throw new Error("spawn EPERM");
-    }
-  );
+  const throwing = fakeSpawnSync(() => {
+    throw new Error("spawn EPERM");
+  });
   assert.equal(
     probeWslNode("Throwing", { spawnSyncImpl: throwing, platform: "win32" }),
     null,
@@ -626,7 +632,7 @@ test("resolvePackageBin prefers the workspace node_modules over require.resolve"
 test("resolvePackageBin takes @getkibi/mcp first and still finds the unscoped kibi-mcp", () => {
   const tmp = makeTmp();
   try {
-    const install = (name) => {
+    const install = (name: string) => {
       const pkgDir = join(tmp, "node_modules", ...name.split("/"));
       mkdirSync(pkgDir, { recursive: true });
       writeFileSync(
@@ -709,14 +715,19 @@ test("debugLaunch is opt-in and writes a per-user 0600 log line inside a 0700 di
     debugLaunch({ kind: "on", workspace: "/x" });
     const dirs = readdirSync(tmp).filter((n) => n.startsWith("kibi-vibe-"));
     assert.equal(dirs.length, 1);
-    const dirPath = join(tmp, dirs[0]);
+    const [firstDir] = dirs;
+    assert.ok(firstDir);
+    const dirPath = join(tmp, firstDir);
     assert.equal(
       statSync(dirPath).mode & 0o777,
       0o700,
       "private dir must be 0700",
     );
     const logPath = join(dirPath, "launcher.log");
-    const line = JSON.parse(readFileSync(logPath, "utf8").trim());
+    const line = JSON.parse(readFileSync(logPath, "utf8").trim()) as {
+      kind: string;
+      workspace: string;
+    };
     assert.equal(line.kind, "on");
     assert.equal(line.workspace, "/x");
     assert.equal(
@@ -743,7 +754,7 @@ test("packageVersion reads the package.json version the silent MCP server report
       join(dirname(fileURLToPath(import.meta.url)), "..", "package.json"),
       "utf8",
     ),
-  );
+  ) as { version: string };
   assert.equal(packageVersion(), manifest.version);
 });
 

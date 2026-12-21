@@ -1,16 +1,27 @@
 // executable_for TEST-kibi-tree-sitter-references
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
+import type { ReferenceExtract } from "@getkibi/plugin-sdk";
 import { validateReferenceExtractionResult } from "@getkibi/plugin-sdk";
 
-globalThis.fetch = async () => {
+globalThis.fetch = (async () => {
   throw new Error("network access is disabled in this test");
-};
+}) as unknown as typeof fetch;
 
 const { createTreeSitterReferenceExtractor } = await import("../dist/index.js");
 const extractor = createTreeSitterReferenceExtractor();
 
-async function raw(path, content, extract, options = {}) {
+interface ReadOptions {
+  readonly callee?: string;
+  readonly key?: string;
+}
+
+async function raw(
+  path: string,
+  content: string,
+  extract: ReferenceExtract,
+  options: ReadOptions = {},
+) {
   const result = await extractor.extract({
     path,
     content,
@@ -22,7 +33,12 @@ async function raw(path, content, extract, options = {}) {
 }
 
 /** Members (sorted, unique) and the texts of the rows, in order. */
-async function read(path, content, extract, options = {}) {
+async function read(
+  path: string,
+  content: string,
+  extract: ReferenceExtract,
+  options: ReadOptions = {},
+) {
   const result = await raw(path, content, extract, options);
   assert.equal(result.status, "ok", JSON.stringify(result));
   return {
@@ -31,9 +47,12 @@ async function read(path, content, extract, options = {}) {
   };
 }
 
-const lines = (...rows) => `${rows.join("\n")}\n`;
-const rust = (content, extract, options) =>
-  read("src/lib.rs", content, extract, options);
+const lines = (...rows: string[]): string => `${rows.join("\n")}\n`;
+const rust = (
+  content: string,
+  extract: ReferenceExtract,
+  options?: ReadOptions,
+) => read("src/lib.rs", content, extract, options);
 
 describe("reference refusals name the languages and the extract", () => {
   it("lists every language an unsupported path could have been", async () => {
@@ -46,11 +65,12 @@ describe("reference refusals name the languages and the extract", () => {
   });
 
   it("names the language of a file that does not parse", async () => {
-    for (const [path, content, name] of [
+    const cases: ReadonlyArray<readonly [string, string, string]> = [
       ["a.sh", "if then\n", "Bash"],
       ["a.php", "<?php if (\n", "PHP"],
       ["a.c", "int f( {\n", "C"],
-    ]) {
+    ];
+    for (const [path, content, name] of cases) {
       const result = await raw(path, content, "env");
       assert.equal(result.status, "failed");
       assert.equal(result.message, `line 1 is not valid ${name}`);
@@ -480,7 +500,7 @@ describe("Rust path resolution", () => {
       );
   });
 
-  const modules = (count) => {
+  const modules = (count: number): string => {
     let body = "pub fn var(_: &str) {}";
     for (let index = count - 1; index >= 0; index -= 1)
       body = `pub mod m${index} { ${body} }`;
@@ -499,7 +519,7 @@ describe("Rust path resolution", () => {
     });
   });
 
-  const blocks = (count, each) => {
+  const blocks = (count: number, each: string): string => {
     let body = 'let _ = env::var("A");';
     for (let index = 0; index < count; index += 1) body = `{ ${each} ${body} }`;
     return lines("use std::env;", `fn f() ${body}`);

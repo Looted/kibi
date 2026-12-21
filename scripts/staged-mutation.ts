@@ -624,9 +624,9 @@ export async function loadLanes(root: string): Promise<Lane[]> {
     const name = /references-(\w+)\.ts$/.exec(module)?.[1];
     return treesitterTests.filter((test) =>
       name
-        ? test.endsWith(`/mutation-${name}.test.js`)
+        ? test.endsWith(`/mutation-${name}.test.ts`)
         : test.endsWith(
-            `/${module.split("/").pop()?.replace(/\.ts$/, "")}.test.js`,
+            `/${module.split("/").pop()?.replace(/\.ts$/, "")}.test.ts`,
           ),
     );
   };

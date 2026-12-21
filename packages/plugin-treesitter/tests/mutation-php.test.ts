@@ -1,17 +1,32 @@
 // executable_for TEST-kibi-tree-sitter-script-references
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
+import type { ReferenceExtract } from "@getkibi/plugin-sdk";
 import { validateReferenceExtractionResult } from "@getkibi/plugin-sdk";
 
-globalThis.fetch = async () => {
+globalThis.fetch = (async () => {
   throw new Error("network access is disabled in this test");
-};
+}) as unknown as typeof fetch;
 
 const { createTreeSitterReferenceExtractor } = await import("../dist/index.js");
 const extractor = createTreeSitterReferenceExtractor();
 
+interface PhpOptions {
+  readonly path?: string;
+  readonly callee?: string;
+  readonly key?: string;
+}
+
+type ReadCase =
+  | readonly [string, readonly string[]]
+  | readonly [string, readonly string[], readonly string[]];
+
 /** The whole result of one extract of `<?php\n${body}\n`. */
-async function run(body, extract, options = {}) {
+async function run(
+  body: string,
+  extract: ReferenceExtract,
+  options: PhpOptions = {},
+) {
   const result = await extractor.extract({
     path: options.path ?? "src/a.php",
     content: `<?php\n${body}\n`,
@@ -24,7 +39,11 @@ async function run(body, extract, options = {}) {
 }
 
 /** Members (sorted, unique) and the unresolved rows as `line: text`. */
-async function php(body, extract, options = {}) {
+async function php(
+  body: string,
+  extract: ReferenceExtract,
+  options: PhpOptions = {},
+) {
   const result = await run(body, extract, options);
   return {
     members: [...new Set(result.members)].sort(),
@@ -33,7 +52,7 @@ async function php(body, extract, options = {}) {
 }
 
 /** The values of key `k` in `$a = ['k' => <value>];`, or "refused". */
-async function value(source) {
+async function value(source: string): Promise<string> {
   const { members, rows } = await php(`$a = ['k' => ${source}];`, "property", {
     key: "k",
   });
@@ -42,16 +61,24 @@ async function value(source) {
     return "refused";
   }
   assert.equal(members.length, 1, source);
-  return members[0];
+  const first = members[0];
+  assert(first !== undefined, source);
+  return first;
 }
 
-async function values(cases) {
+async function values(
+  cases: ReadonlyArray<readonly [string, string]>,
+): Promise<void> {
   for (const [source, expected] of cases)
     assert.deepEqual(await value(source), expected, source);
 }
 
 /** Each `[body, members, rows = []]` read as `extract`. */
-async function reads(extract, cases, options = {}) {
+async function reads(
+  extract: ReferenceExtract,
+  cases: readonly ReadCase[],
+  options: PhpOptions = {},
+): Promise<void> {
   for (const [body, members, rows = []] of cases)
     assert.deepEqual(
       await php(body, extract, options),
@@ -60,7 +87,7 @@ async function reads(extract, cases, options = {}) {
     );
 }
 
-const lines = (...rows) => rows.join("\n");
+const lines = (...rows: string[]): string => rows.join("\n");
 
 describe("PHP literal values", () => {
   it("decodes the escapes of a double-quoted string", async () => {
@@ -164,7 +191,11 @@ describe("PHP computed literals", () => {
 });
 
 describe("PHP included paths", () => {
-  const include = (body, members, rows) => [
+  const include = (
+    body: string,
+    members: readonly string[],
+    rows?: readonly string[],
+  ): ReadCase => [
     body,
     members,
     rows ?? (members.length === 0 ? [`2: ${body.slice(0, -1)}`] : []),
@@ -252,11 +283,13 @@ describe("PHP call targets", () => {
         "[X::class, $m]",
         "strlen()",
         "strlen($y)",
-      ].map((handed) => [
-        `array_map(${handed}, $x);`,
-        handed.startsWith("strlen") ? ["array_map", "strlen"] : ["array_map"],
-        [`2: ${handed}`],
-      ]),
+      ].map(
+        (handed): ReadCase => [
+          `array_map(${handed}, $x);`,
+          handed.startsWith("strlen") ? ["array_map", "strlen"] : ["array_map"],
+          [`2: ${handed}`],
+        ],
+      ),
       ["array_map($o->m(...), $x);", ["*.m", "array_map"], ["2: $o->m(...)"]],
     ]);
   });
@@ -447,7 +480,7 @@ describe("PHP namespaces and imports", () => {
   });
 
   it("does not name self in a closure the file may rebind", async () => {
-    const method = (rebind) =>
+    const method = (rebind: string): string =>
       `class C { function m() { $f = function() { self::x(); }; ${rebind} } }`;
     for (const rebind of [
       "$f->call($o);",
@@ -552,7 +585,7 @@ describe("PHP callables handed to builtins", () => {
 });
 
 describe("PHP rethrown catch variables", () => {
-  const inFunction = (body) =>
+  const inFunction = (body: string): string =>
     `function f() { try {} catch (E $e) { ${body} } }`;
   it("trusts a catch variable that is only read", async () => {
     for (const body of [
@@ -606,8 +639,12 @@ describe("PHP rethrown catch variables", () => {
 });
 
 describe("PHP keys a write may set", () => {
-  const p = (body, key, members, rows = []) =>
-    reads("property", [[body, members, rows]], { key });
+  const p = (
+    body: string,
+    key: string,
+    members: readonly string[],
+    rows: readonly string[] = [],
+  ) => reads("property", [[body, members, rows]], { key });
   it("appends at a number key", async () => {
     for (const key of ["0", "10", "5"])
       await p("$a[] = 'x';", key, [], ["2: $a[] = 'x'"]);
@@ -716,7 +753,8 @@ describe("PHP keys a write may set", () => {
 });
 
 describe("PHP array literals and array builtins", () => {
-  const p = (key, cases) => reads("property", cases, { key });
+  const p = (key: string, cases: readonly ReadCase[]) =>
+    reads("property", cases, { key });
 
   it("numbers the implicit keys of an array literal", async () => {
     await p("k", [
@@ -855,7 +893,7 @@ describe("PHP array literals and array builtins", () => {
   });
 
   it("refuses array_walk unless the callback takes values by value", async () => {
-    const cases = [
+    const cases: ReadonlyArray<readonly [string, boolean]> = [
       ["function ($v) {}", true],
       ["function () {}", true],
       ["fn ($v) => $v", true],
@@ -875,7 +913,7 @@ describe("PHP array literals and array builtins", () => {
 
 describe("PHP builtin tables", () => {
   it("names the callables each builtin is handed", async () => {
-    const table = [
+    const table: ReadonlyArray<readonly [string, readonly number[]]> = [
       ["call_user_func", [0]],
       ["call_user_func_array", [0]],
       ["forward_static_call", [0]],
@@ -967,7 +1005,7 @@ describe("PHP builtin tables", () => {
   });
 
   it("trusts a catch variable handed to a builtin by value", async () => {
-    const rethrow = (statement) =>
+    const rethrow = (statement: string): string =>
       `function f() { try {} catch (E $e) { ${statement}; throw $e; } }`;
     for (const owner of [
       "Exception",
@@ -1136,8 +1174,11 @@ describe("PHP builtin tables", () => {
 
 describe("PHP strings that may name a getter", () => {
   /** Each body with the string rows it refuses, besides `rows`. */
-  const refused = (body, strings = [], members = []) =>
-    reads("env", [[body, members, strings.map((text) => `2: ${text}`)]]);
+  const refused = (
+    body: string,
+    strings: readonly string[] = [],
+    members: readonly string[] = [],
+  ) => reads("env", [[body, members, strings.map((text) => `2: ${text}`)]]);
 
   it("names getenv, env handed to a function and the Env class", async () => {
     for (const name of [
@@ -1195,7 +1236,7 @@ describe("PHP strings that may name a getter", () => {
 
 describe("PHP callback filters, fetch modes and ini options", () => {
   /** Each call, refused or read by name. */
-  const calls = async (cases) => {
+  const calls = async (cases: ReadonlyArray<readonly [string, boolean]>) => {
     for (const [call, refusedCall] of cases) {
       const name = call.replace(/\(.*/s, "").replace(/^\$\w+->/, "*.");
       await reads("calls", [
@@ -1290,7 +1331,8 @@ describe("PHP callback filters, fetch modes and ini options", () => {
 });
 
 describe("PHP forms each extract reads", () => {
-  const property = (cases, key = "acl") => reads("property", cases, { key });
+  const property = (cases: readonly ReadCase[], key = "acl") =>
+    reads("property", cases, { key });
 
   it("reads only its own forms whatever options it is given", async () => {
     const body = lines(
@@ -1540,7 +1582,7 @@ describe("PHP forms each extract reads", () => {
   });
 
   it("refuses foreach targets that write the key", async () => {
-    const refused = (header) => [
+    const refused = (header: string): ReadCase => [
       `foreach (${header}) {}`,
       [],
       [`2: foreach (${header}) {}`],
@@ -1634,7 +1676,7 @@ describe("PHP forms each extract reads", () => {
   });
 
   it("knows which class self names inside closures and nested classes", async () => {
-    const bound = (body) => `${body} $f->bindTo($o);`;
+    const bound = (body: string): string => `${body} $f->bindTo($o);`;
     await reads("calls", [
       [
         bound("class C { function m() { $f = fn() => self::x(); } }"),
@@ -1707,7 +1749,7 @@ describe("PHP forms each extract reads", () => {
         [["`ls`; exit('x');", ["die", "exit", "shell_exec"]]],
         { callee },
       );
-    for (const extract of ["property", "thrown", "imports"])
+    for (const extract of ["property", "thrown", "imports"] as const)
       await reads(extract, [["$c = ['notification' => 'cb'];", []]], {
         key: "acl",
         callee: "cb",

@@ -37,7 +37,7 @@ export const TREESITTER_MUTATION_TESTS = [
   "mutation-c",
   "mutation-php",
   "mutation-bash",
-].map((name) => `packages/plugin-treesitter/tests/${name}.test.js`);
+].map((name) => `packages/plugin-treesitter/tests/${name}.test.ts`);
 
 /** @type {import('@stryker-mutator/api/core').StrykerOptions} */
 const config = {

@@ -188,8 +188,8 @@ the hook payload, the folder the tool ran in, not the hook's own directory.
 ```bash
 bun run build:vibe        # bundles bin/hooks/kibi-guard.mjs, syntax-checks bin/ and regenerates the skills mirror
 bun run typecheck:vibe    # tsc --noEmit over bin/ and tests/ (checkJs)
-bun test ./packages/vibe/tests/runtime.test.mjs   # fast unit tests (root test batch)
-node --test packages/vibe/tests/*.test.mjs       # all tests incl. the MCP handshake contract
+bun test ./packages/vibe/tests/runtime.test.ts   # fast unit tests (root test batch)
+node --experimental-strip-types --disable-warning=ExperimentalWarning --test packages/vibe/tests/*.test.ts # all tests incl. the MCP handshake contract
 bun run --filter kibi-vibe check:skills            # CI drift check for the skills mirror
 bun run --filter kibi-vibe check:hook-bundle       # CI drift check for the bundled guard
 ```

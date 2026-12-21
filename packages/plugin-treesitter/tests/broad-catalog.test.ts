@@ -2,27 +2,38 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { describe, it } from "node:test";
-import { validateSourceAnalysisResultV2 } from "@getkibi/plugin-sdk";
+import {
+  type SourceAnalysisResultV2,
+  type SourceSymbolAnalysisV2,
+  type SymbolExtractorV2AnalyzeInput,
+  validateSourceAnalysisResultV2,
+} from "@getkibi/plugin-sdk";
 
 // Keep the test offline even if a future runtime path accidentally fetches.
-globalThis.fetch = async () => {
+globalThis.fetch = (async () => {
   throw new Error("network access is disabled in this test");
-};
+}) as unknown as typeof fetch;
 
 const { createTreeSitterSymbolExtractor } = await import("../dist/index.js");
 const extractor = createTreeSitterSymbolExtractor();
-const fixture = (relativePath) =>
+const fixture = (relativePath: string): Promise<string> =>
   readFile(new URL(`./fixtures/${relativePath}`, import.meta.url), "utf8");
 
-function symbol(result, qualifiedName) {
+function symbol(
+  result: SourceAnalysisResultV2,
+  qualifiedName: string,
+): SourceSymbolAnalysisV2 | undefined {
   return result.symbols.find((item) => item.qualifiedName === qualifiedName);
 }
 
-function assertValid(result, input) {
+function assertValid(
+  result: SourceAnalysisResultV2,
+  input: SymbolExtractorV2AnalyzeInput,
+): void {
   assert.deepEqual(validateSourceAnalysisResultV2(result, input), result);
 }
 
-function assertUniqueLocators(result) {
+function assertUniqueLocators(result: SourceAnalysisResultV2): void {
   assert.equal(
     new Set(result.symbols.map((item) => item.qualifiedName)).size,
     result.symbols.length,
@@ -253,7 +264,10 @@ describe("qualified offline Tree-sitter catalog", () => {
       1,
     );
 
-    const assertCsharpFinalizer = async (content, expectedSpan) => {
+    const assertCsharpFinalizer = async (
+      content: string,
+      expectedSpan: string,
+    ): Promise<SourceAnalysisResultV2> => {
       const input = { path: "sample.cs", content };
       const result = await extractor.analyze(input);
       assert.equal(result.status, "ok");
@@ -472,7 +486,8 @@ describe("qualified offline Tree-sitter catalog", () => {
         .filter((item) => item.name === "f")
         .every(
           (item) =>
-            item.signature === undefined && item.qualifiedName.includes("@"),
+            item.signature === undefined &&
+            item.qualifiedName?.includes("@") === true,
         ),
     );
     assertUniqueLocators(rubyRedefinition);
@@ -507,7 +522,7 @@ describe("qualified offline Tree-sitter catalog", () => {
     assert(
       phpRedefinition.symbols
         .filter((item) => item.name === "f")
-        .every((item) => item.qualifiedName.includes("@")),
+        .every((item) => item.qualifiedName?.includes("@") === true),
     );
     assertUniqueLocators(phpRedefinition);
 
@@ -643,6 +658,8 @@ describe("qualified offline Tree-sitter catalog", () => {
       ],
     );
     const area = symbol(source, "area/2");
+    assert(area);
+    assert(area.nameRange);
     // The PlDoc block above the first clause through the last clause.
     assert.deepEqual(
       [area.name, area.kind, area.startLine, area.endLine],
@@ -650,7 +667,7 @@ describe("qualified offline Tree-sitter catalog", () => {
     );
     assert.equal(area.nameRange.startLine, 8);
     assert.equal("directiveText" in area, false);
-    assert.equal(symbol(source, "area/1").startLine, 13);
+    assert.equal(symbol(source, "area/1")?.startLine, 13);
 
     const testInput = {
       path: "shapes.plt",
@@ -677,7 +694,7 @@ describe("qualified offline Tree-sitter catalog", () => {
         ["describe:square", "method", "plunit_test", 16, 17],
       ],
     );
-    assert.equal(symbol(tests, "area:circle").containerName, "area");
+    assert.equal(symbol(tests, "area:circle")?.containerName, "area");
 
     const unicodeInput = {
       path: "names.pl",
@@ -713,7 +730,7 @@ describe("qualified offline Tree-sitter catalog", () => {
   });
 
   it("marks malformed fixtures partial and omits damaged declarations", async () => {
-    const cases = [
+    const cases: ReadonlyArray<readonly [string, string]> = [
       ["java", "java/Incomplete.java"],
       ["csharp", "csharp/Incomplete.cs"],
       ["php", "php/Incomplete.php"],

@@ -14,7 +14,7 @@
       "./packages/codex/tests/hook-runner.test.ts",
       "./packages/zcode/tests/hook-runner.test.ts",
       "./packages/opencode/tests/decision-hooks.test.ts",
-      "./packages/vibe/tests/guard.test.mjs"
+      "./packages/vibe/tests/guard.test.ts"
     ]
   ]
 }

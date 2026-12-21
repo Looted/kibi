@@ -3,34 +3,46 @@ import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
 import { readFile } from "node:fs/promises";
 import { describe, it } from "node:test";
+import type {
+  SourceAnalysisResultV2,
+  SourceSymbolAnalysisV2,
+  SymbolExtractorV2AnalyzeInput,
+} from "@getkibi/plugin-sdk";
 import { validateSourceAnalysisResultV2 } from "@getkibi/plugin-sdk";
+import type { SourceAnalysisTimingEvent } from "../dist/performance-timing.js";
 import { createBoundedSourceAnalysisTimingEmitter } from "../dist/performance-timing.js";
 
 // Make any accidental network use fail before either package is evaluated.
-globalThis.fetch = async () => {
+globalThis.fetch = (async () => {
   throw new Error("network access is disabled in this test");
-};
+}) as unknown as typeof fetch;
 
 const { createTreeSitterSymbolExtractor, default: plugin } = await import(
   "../dist/index.js"
 );
 const extractor = createTreeSitterSymbolExtractor();
-const fixture = (relativePath) =>
+const fixture = (relativePath: string): Promise<string> =>
   readFile(new URL(`./fixtures/${relativePath}`, import.meta.url), "utf8");
 
-function findSymbol(result, qualifiedName) {
+function findSymbol(
+  result: SourceAnalysisResultV2,
+  qualifiedName: string,
+): SourceSymbolAnalysisV2 | undefined {
   return result.symbols.find(
     (symbol) => symbol.qualifiedName === qualifiedName,
   );
 }
 
-function assertValidV2(result, input) {
+function assertValidV2(
+  result: SourceAnalysisResultV2,
+  input: SymbolExtractorV2AnalyzeInput,
+): void {
   assert.deepEqual(validateSourceAnalysisResultV2(result, input), result);
 }
 
 describe("offline Tree-sitter symbol extractor", () => {
   it("marks bounded parser timing output as truncated instead of dropping it silently", () => {
-    const event = {
+    const event: SourceAnalysisTimingEvent = {
       kind: "source-analysis",
       language: "python",
       parserInitializationWallMs: 1,
@@ -38,7 +50,7 @@ describe("offline Tree-sitter symbol extractor", () => {
       analysisWallMs: 3,
       totalAnalysisWallMs: 6,
     };
-    const eventLimitedLines = [];
+    const eventLimitedLines: string[] = [];
     const emitEventLimited = createBoundedSourceAnalysisTimingEmitter(
       (line) => eventLimitedLines.push(line),
       { maxEvents: 2, maxBytes: 4096 },
@@ -48,15 +60,19 @@ describe("offline Tree-sitter symbol extractor", () => {
     emitEventLimited(event);
     assert.equal(eventLimitedLines.length, 2);
     assert.equal(
-      JSON.parse(eventLimitedLines[0].slice("[kibi-performance] ".length)).kind,
+      JSON.parse(
+        (eventLimitedLines[0] ?? "").slice("[kibi-performance] ".length),
+      ).kind,
       "source-analysis",
     );
     assert.deepEqual(
-      JSON.parse(eventLimitedLines[1].slice("[kibi-performance] ".length)),
+      JSON.parse(
+        (eventLimitedLines[1] ?? "").slice("[kibi-performance] ".length),
+      ),
       { kind: "source-analysis-truncated", reason: "event_limit" },
     );
 
-    const byteLimitedLines = [];
+    const byteLimitedLines: string[] = [];
     const byteLimitMarker = `[kibi-performance] ${JSON.stringify({
       kind: "source-analysis-truncated",
       reason: "byte_limit",
@@ -129,7 +145,9 @@ describe("offline Tree-sitter symbol extractor", () => {
       `const result = await createTreeSitterSymbolExtractor().analyze(${JSON.stringify(input)});`,
       "process.stdout.write(JSON.stringify(result));",
     ].join("\n");
-    const run = (enabled) => {
+    const run = (
+      enabled: boolean,
+    ): { result: SourceAnalysisResultV2; stderr: string } => {
       const child = spawnSync(
         "node",
         ["--input-type=module", "-e", childProgram],
@@ -158,7 +176,11 @@ describe("offline Tree-sitter symbol extractor", () => {
       .split("\n")
       .filter((line) => line.startsWith("[kibi-performance] "));
     assert.equal(eventLines.length, 1);
-    const event = JSON.parse(eventLines[0].slice("[kibi-performance] ".length));
+    const firstEventLine = eventLines[0];
+    assert(firstEventLine !== undefined);
+    const event = JSON.parse(
+      firstEventLine.slice("[kibi-performance] ".length),
+    ) as Record<string, unknown>;
     assert.deepEqual(Object.keys(event).sort(), [
       "analysisWallMs",
       "kind",
@@ -175,10 +197,11 @@ describe("offline Tree-sitter symbol extractor", () => {
       "analysisWallMs",
       "totalAnalysisWallMs",
     ]) {
-      assert(Number.isFinite(event[key]) && event[key] >= 0);
+      const value = event[key];
+      assert(typeof value === "number" && Number.isFinite(value) && value >= 0);
     }
-    assert.equal(eventLines[0].includes(input.path), false);
-    assert.equal(eventLines[0].includes(input.content), false);
+    assert.equal(firstEventLine.includes(input.path), false);
+    assert.equal(firstEventLine.includes(input.content), false);
   });
 
   it("preserves same-named declarations in nested Python scopes", async () => {
@@ -196,9 +219,9 @@ describe("offline Tree-sitter symbol extractor", () => {
       result.symbols.filter((symbol) => symbol.name === "same").length,
       3,
     );
-    assert.equal(findSymbol(result, "Box.same").containerName, "Box");
-    assert.equal(findSymbol(result, "Box.same.inner").kind, "function");
-    assert.equal(findSymbol(result, "Box.same.inner").containerName, "same");
+    assert.equal(findSymbol(result, "Box.same")?.containerName, "Box");
+    assert.equal(findSymbol(result, "Box.same.inner")?.kind, "function");
+    assert.equal(findSymbol(result, "Box.same.inner")?.containerName, "same");
   });
 
   it("classifies Go structs, interfaces, aliases, functions and receiver methods", async () => {
@@ -225,18 +248,18 @@ describe("offline Tree-sitter symbol extractor", () => {
     const result = await extractor.analyze(input);
     assert.equal(result.status, "ok");
     assertValidV2(result, input);
-    assert.equal(findSymbol(result, "Reader").kind, "interface");
-    assert.equal(findSymbol(result, "Reader.read").kind, "method");
-    assert.equal(findSymbol(result, "Reader for Box.read").kind, "method");
-    assert.equal(findSymbol(result, "Box.same").kind, "method");
+    assert.equal(findSymbol(result, "Reader")?.kind, "interface");
+    assert.equal(findSymbol(result, "Reader.read")?.kind, "method");
+    assert.equal(findSymbol(result, "Reader for Box.read")?.kind, "method");
+    assert.equal(findSymbol(result, "Box.same")?.kind, "method");
     const afterEmoji = findSymbol(result, "after_emoji");
-    assert.equal(
-      afterEmoji.startColumn,
-      content.split("\n").at(-2).indexOf("fn after_emoji"),
-    );
+    assert(afterEmoji?.nameRange);
+    const emojiLine = content.split("\n").at(-2);
+    assert(emojiLine !== undefined);
+    assert.equal(afterEmoji.startColumn, emojiLine.indexOf("fn after_emoji"));
     assert.equal(
       afterEmoji.nameRange.startColumn,
-      content.split("\n").at(-2).indexOf("after_emoji"),
+      emojiLine.indexOf("after_emoji"),
     );
   });
 
@@ -266,16 +289,17 @@ describe("offline Tree-sitter symbol extractor", () => {
     );
     // The last slot summarizes the decorated declarations past the cap.
     const last = result.diagnostics.at(-1);
+    assert(last?.range);
     assert.match(last.message, /7 decorated declarations/);
     assert.equal(last.range.endLine, 3 + 70 * 3);
-    assert.equal(findSymbol(result, "Api.route_69").startLine, 3 + 69 * 3 + 2);
+    assert.equal(findSymbol(result, "Api.route_69")?.startLine, 3 + 69 * 3 + 2);
   });
 
   it("uses CRLF rows and reports syntax damage as partial with uncovered ranges", async () => {
     const crlf = await fixture("go/crlf.go");
     const parsed = await extractor.analyze({ path: "crlf.go", content: crlf });
     assert.equal(parsed.status, "ok");
-    assert.equal(findSymbol(parsed, "keep").startLine, 3);
+    assert.equal(findSymbol(parsed, "keep")?.startLine, 3);
 
     const content = await fixture("python/incomplete.py");
     const input = { path: "incomplete.py", content };
@@ -360,7 +384,7 @@ describe("offline Tree-sitter symbol extractor", () => {
     });
     assert.equal(unsupported.status, "unsupported");
     assert.equal(
-      unsupported.diagnostics[0].code,
+      unsupported.diagnostics[0]?.code,
       "TREESITTER_UNSUPPORTED_LANGUAGE",
     );
     assertValidV2(unsupported, { path: "notes.txt", content: "hello" });
@@ -368,7 +392,7 @@ describe("offline Tree-sitter symbol extractor", () => {
     const content = "x".repeat(1_048_577);
     const oversized = await extractor.analyze({ path: "large.py", content });
     assert.equal(oversized.status, "failed");
-    assert.equal(oversized.diagnostics[0].code, "TREESITTER_INPUT_LIMIT");
+    assert.equal(oversized.diagnostics[0]?.code, "TREESITTER_INPUT_LIMIT");
     assertValidV2(oversized, { path: "large.py", content });
   });
   it("serves many files concurrently from persistent workers without mixing results", async () => {
@@ -391,6 +415,7 @@ describe("offline Tree-sitter symbol extractor", () => {
     );
     results.forEach((result, index) => {
       const input = inputs[index];
+      assert(input);
       assert.equal(result.status, "ok", JSON.stringify(result.diagnostics));
       assertValidV2(result, input);
       assert.equal(result.sourceFile, input.path);
@@ -412,7 +437,7 @@ describe("offline Tree-sitter symbol extractor", () => {
     const timedOut = await pooled.analyze(input);
     assert(Date.now() - startedAt < 5_000);
     assert.equal(timedOut.status, "failed");
-    assert.equal(timedOut.diagnostics[0].code, "TREESITTER_ANALYSIS_TIMEOUT");
+    assert.equal(timedOut.diagnostics[0]?.code, "TREESITTER_ANALYSIS_TIMEOUT");
     assertValidV2(timedOut, input);
 
     const next = { path: "after-timeout.py", content: "def ok():\n    pass\n" };

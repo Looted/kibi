@@ -11,10 +11,12 @@
     ],
     [
       "node",
+      "--experimental-strip-types",
+      "--disable-warning=ExperimentalWarning",
       "--test",
       "--test-name-pattern",
       "firmEditBeforeReason",
-      "packages/vibe/tests/guard.test.mjs"
+      "packages/vibe/tests/guard.test.ts"
     ]
   ]
 }
