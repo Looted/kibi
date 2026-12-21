@@ -326,8 +326,8 @@
     },
     {
       "path": "package.json",
-      "bytes": 3099,
-      "sha256": "befca0e3f44655684ec74b3cad42639bbab552e87e7ea1be97a58b97f248f7a1"
+      "bytes": 3164,
+      "sha256": "95ba96aff3bab67f3eeb9a3dfe58f9fc9bef6975da6a94eccb447a7413a8fb43"
     }
   ]
 }
