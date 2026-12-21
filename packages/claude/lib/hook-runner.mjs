@@ -12549,6 +12549,30 @@ var SIGNOFF_LATEST_JSON = path13.join(".kb", "briefs", "signoff", "latest.json")
 function record(value) {
   return typeof value === "object" && !Array.isArray(value) ? value : undefined;
 }
+function isSymbolLinkOnlyReqUpsert(args) {
+  if (!Array.isArray(args.implementedBy) || args.implementedBy.length === 0) {
+    return false;
+  }
+  if (typeof args.body === "string" || typeof args.statement === "string" || typeof args.why === "string" || typeof args.rationale === "string" || typeof args.firmness === "string" || args.origin !== undefined || args.relationships !== undefined) {
+    return false;
+  }
+  const props = record(args.properties);
+  if (props) {
+    const contentKeys = [
+      "statement",
+      "semantic_text",
+      "why",
+      "rationale",
+      "firmness",
+      "origin",
+      "priority",
+      "required_evidence"
+    ];
+    if (contentKeys.some((key) => props[key] !== undefined))
+      return false;
+  }
+  return true;
+}
 function isRequirementUpsert(toolInput) {
   const input = record(toolInput);
   if (typeof input?.command === "string") {
@@ -12558,12 +12582,26 @@ function isRequirementUpsert(toolInput) {
     const operation = kibiCliOperation(command);
     if (operation === "kb_apply_plan")
       return false;
-    return operation !== "kb_upsert" || /"type"\s*:\s*"req"/.test(command);
+    if (operation !== "kb_upsert")
+      return true;
+    if (!/"type"\s*:\s*"req"/.test(command))
+      return false;
+    const inline = /'(\{.*\})'/s.exec(command) ?? /"(\{.*\})"/s.exec(command);
+    if (inline?.[1]) {
+      try {
+        const parsed = record(JSON.parse(inline[1]));
+        if (parsed && isSymbolLinkOnlyReqUpsert(parsed))
+          return false;
+      } catch {}
+    }
+    return true;
   }
   const args = record(input?.arguments) ?? record(input?.args) ?? input;
   const recorded = typeof args?.statement === "string" && typeof args.saidBy === "string";
   const superseded = typeof args?.from === "string" && typeof args.to === "string" && typeof args.statement === "string" && isAppliedSupersede(args);
   if (!args || args.type !== "req" && !recorded && !superseded)
+    return false;
+  if (!recorded && !superseded && isSymbolLinkOnlyReqUpsert(args))
     return false;
   return args.dryRun !== true;
 }
@@ -14109,7 +14147,7 @@ var SMALL_COUNT_BUCKETS = [
   [3, 3, "3"],
   [4, Number.POSITIVE_INFINITY, "4+"]
 ];
-var KIBI_SOURCE_PACKAGES = "agent-core|cli|mcp|core|runtime|claude|codex|cursor|opencode|zcode|vscode|plugin-[a-z0-9-]+|lang-[a-z0-9-]+";
+var KIBI_SOURCE_PACKAGES = "agent-core|antigravity|cli|mcp|core|runtime|claude|codex|cursor|opencode|vibe|zcode|vscode|plugin-[a-z0-9-]+|lang-[a-z0-9-]+";
 var SOURCE_FRAME = new RegExp(`(?:^|/)packages/(${KIBI_SOURCE_PACKAGES})/((?:src|dist|bin)/.+)$`);
 function isRecord5(value) {
   return typeof value === "object" && value !== null;
