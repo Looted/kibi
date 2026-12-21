@@ -64204,3 +64204,42 @@ symbols:
       ref: 'Maintainer approval in /grill-me Answer 10 (2026-12-21): unify strict tsconfig.base.json and tsc -b project references.'
       approved_by: maintainer
       recorded_at: 2026-12-21T20:15:41.198Z
+  - id: SYM-engine-read-goals-has-quoted-callable-goal
+    title: hasQuotedCallableGoal
+    sourceFile: packages/cli/src/engine-read-goals.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-21T15:28:49.464Z
+    relationships:
+      - type: covered_by
+        target: TEST-engine-concurrent-reads
+      - type: implements
+        target: REQ-engine-read-goal-classification
+  - id: SYM-engine-engine-pid-path
+    title: enginePidPath
+    sourceFile: packages/cli/src/engine.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-21T15:28:54.938Z
+    relationships:
+      - type: covered_by
+        target: TEST-core-journaled-engine-lifecycle
+      - type: implements
+        target: REQ-engine-client-reclaim-dead-unix-socket
+  - id: SYM-engine-engine-start-lock-path
+    title: engineStartLockPath
+    sourceFile: packages/cli/src/engine.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-21T15:28:56.409Z
+    relationships:
+      - type: covered_by
+        target: TEST-core-journaled-engine-lifecycle
+      - type: implements
+        target: REQ-engine-client-reclaim-dead-unix-socket

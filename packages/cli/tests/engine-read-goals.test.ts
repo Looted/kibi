@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import {
+  hasQuotedCallableGoal,
   isConcurrentReadGoal,
   maskPrologData,
 } from "../src/engine-read-goals.js";
@@ -17,9 +18,11 @@ describe("isConcurrentReadGoal", () => {
       "kb_negative_path_facts(Ids, Rows)",
       "status:kb_status_json(JsonString)",
       "checks:check_all_json(JsonString)",
+      "checks:check_selected_json(['symbol-coverage'], JsonString)",
       "checks:with_kb_schema_version(2, checks:check_all_json(J))",
       "discovery:coverage_report_json(J)",
       "discovery:coverage_evidence_json([], per_contract, _{}, 's', 't', 900, J)",
+      "discovery:evidence_floor_json(per_contract, _{'TEST-001': 'sha1', 'TEST-002': ['a', 'b']}, 's', 't', 900, J)",
       "discovery:evidence_floor_json(per_contract, _{}, 's', 't', 900, J)",
       "discovery:find_gaps_json(none, [], [], [], none, 100, 0, J)",
       "discovery:graph_expand_json([], [], 'outgoing', 1, [], 200, 500, J)",
@@ -99,5 +102,40 @@ describe("isConcurrentReadGoal", () => {
 
   test("masks quoted data and comments but keeps offsets", () => {
     expect(maskPrologData("a('b') % c\nd")).toBe("a(   )    \nd");
+  });
+
+  test("rejects quoted callable goals, univ, and zero-arity control predicates", () => {
+    for (const goal of [
+      "'kb_entity'(a, b, c)",
+      "true, 'halt'",
+      "('halt')",
+      "once('kb_entity')",
+      "forall(true, 'halt')",
+      "findall(X, 'halt', Xs)",
+      "aggregate_all(count, 'halt', N)",
+      "discovery:'coverage_report_json'(J)",
+      "user:'halt'",
+      "true, 'user':'halt'",
+      "true, halt",
+      "true, abort",
+      "true, break",
+      "kb_entity(X, Y, Z), G =.. [halt]",
+    ]) {
+      expect([goal, isConcurrentReadGoal(goal)]).toStrictEqual([goal, false]);
+    }
+    expect(
+      hasQuotedCallableGoal("findall('halt', kb_entity(X, req, _), Xs)"),
+    ).toBe(false);
+    expect(
+      hasQuotedCallableGoal(
+        "kb_assert_entity(req, [id='REQ-1', tags=['a', 'b']])",
+      ),
+    ).toBe(false);
+    expect(hasQuotedCallableGoal("kb_x('unclosed\\")).toBe(false);
+    expect(hasQuotedCallableGoal("kb_x('escaped\\\\'), 'halt'")).toBe(true);
+    expect(hasQuotedCallableGoal("rdf_transaction('kb_save')")).toBe(true);
+    expect(hasQuotedCallableGoal("call('halt')")).toBe(true);
+    expect(hasQuotedCallableGoal("\\+ 'halt'")).toBe(true);
+    expect(hasQuotedCallableGoal("(true -> 'halt' ; 'abort')")).toBe(true);
   });
 });

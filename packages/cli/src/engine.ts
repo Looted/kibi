@@ -41,7 +41,11 @@ import {
   queryLimitsFromEnv,
   settleBoundedRead,
 } from "./engine-limits.js";
-import { isConcurrentReadGoal, maskPrologData } from "./engine-read-goals.js";
+import {
+  hasQuotedCallableGoal,
+  isConcurrentReadGoal,
+  maskPrologData,
+} from "./engine-read-goals.js";
 import type {
   EngineAttachmentIdentity,
   EngineCommandV1,
@@ -302,16 +306,19 @@ function safeEngineGoal(goal: string): boolean {
   // console. Public clients may compose the typed Kibi predicates needed by
   // the typed operation contracts, but process/filesystem/network escape hatches
   // are rejected before they reach Prolog.
+  if (hasQuotedCallableGoal(goal)) {
+    return false;
+  }
   const executable = maskPrologData(goal);
   if (
-    /\b(?:halt|abort|shell|system|process_create|consult|load_files|open|close|delete_file|rename_file|make_directory|thread_create|rdf_attach_db|rdf_load|rdf_save|assertz|asserta|retractall|set_prolog_flag)\s*\(/.test(
+    /=\.\.|\b(?:halt|abort|break)\b|\bcall\s*\((?!(?:kb(?:_[a-z0-9_]+)?|checks|status|discovery|requirement_proof|code_certificates|claim_obligations|domain_subjects|semantic_quality):[a-z][A-Za-z0-9_]*\()|\b(?:apply|shell|system|process_create|win_exec|unix|consult|load_files|open|close|delete_file|rename_file|make_directory|thread_create|rdf_attach_db|rdf_load|rdf_save|assertz|asserta|retractall|set_prolog_flag)\s*\(/.test(
       executable,
     )
   ) {
     return false;
   }
-  return /(?:^|[(:,\s])(?:kb_|checks:|status:|discovery:|requirement_proof:|code_certificates:|claim_obligations:|domain_subjects:|findall\(|aggregate_all\(|rdf_transaction\(|use_module\(|atom_json_dict\(|member\(|once\(|true\b|fail\b)/.test(
-    goal,
+  return /(?:^|[(:,\s])(?:kb_|checks:|status:|discovery:|requirement_proof:|code_certificates:|claim_obligations:|domain_subjects:|semantic_quality:|findall\(|aggregate_all\(|rdf_transaction\(|use_module\(|atom_json_dict\(|member\(|once\(|true\b|fail\b)/.test(
+    executable,
   );
 }
 
@@ -656,31 +663,17 @@ export function engineSidecarPath(socketPath: string, suffix: string): string {
 }
 
 export function enginePidPath(workspaceRoot: string, branch: string): string {
-  const socket = engineSocketPath(workspaceRoot, branch);
-  if (process.platform === "win32") {
-    return path.join(
-      runtimeDirectory(),
-      `kibi-${createHash("sha256")
-        .update(`${path.resolve(workspaceRoot)}\0${branch}`)
-        .digest("hex")}.pid`,
-    );
-  }
-  return `${socket}.pid`;
+  return engineSidecarPath(engineSocketPath(workspaceRoot, branch), ".pid");
 }
 
 export function engineStartLockPath(
   workspaceRoot: string,
   branch: string,
 ): string {
-  if (process.platform === "win32") {
-    return path.join(
-      runtimeDirectory(),
-      `kibi-${createHash("sha256")
-        .update(`${path.resolve(workspaceRoot)}\0${branch}`)
-        .digest("hex")}.start.lock`,
-    );
-  }
-  return `${engineSocketPath(workspaceRoot, branch)}.start.lock`;
+  return engineSidecarPath(
+    engineSocketPath(workspaceRoot, branch),
+    ".start.lock",
+  );
 }
 
 /**
@@ -2953,15 +2946,22 @@ export async function runEngineDaemon(requestedOptions: {
             return result;
           }
           case "check": {
-            // An absent rule reads as "undefined", a valid name.
-            if (!/^[a-z][a-z0-9_]*$/.test(String(command.rule))) {
+            if (
+              command.rule !== undefined &&
+              (typeof command.rule !== "string" ||
+                !/^[a-z][a-z0-9_-]*$/.test(command.rule))
+            ) {
               throw new Error(
                 "engine.check.rule must be a lowercase rule name",
               );
             }
             // Rule selection is intentionally resolved inside the engine. A
             // caller never supplies a Prolog goal over the command boundary.
-            return runRead("checks:check_all_json(JsonString)");
+            const checkGoal =
+              command.rule === undefined
+                ? "checks:check_all_json(JsonString)"
+                : `checks:check_selected_json(['${command.rule}'], JsonString)`;
+            return runRead(checkGoal);
           }
           case "relationship": {
             if (!command.type || !command.from || !command.to) {

@@ -29,6 +29,109 @@
 const PROLOG_DATA =
   /%[^\n]*|\/\*[\s\S]*?(?:\*\/|$)|'(?:[^'\\]|\\[\s\S]|'')*(?:'|$)|"(?:[^"\\]|\\[\s\S]|"")*(?:"|$)|`(?:[^`\\]|\\[\s\S]|``)*(?:`|$)/g;
 
+/** Whether a matched single-quoted token has a real unescaped closing quote. */
+function isClosedSingleQuotedAtom(token: string): boolean {
+  if (token.length < 2 || !token.startsWith("'") || !token.endsWith("'")) {
+    return false;
+  }
+  let backslashes = 0;
+  for (let i = token.length - 2; i >= 1 && token[i] === "\\"; i -= 1) {
+    backslashes += 1;
+  }
+  return backslashes % 2 === 0;
+}
+
+/**
+ * True when `goal` places a single-quoted atom in a callable functor
+ * (`'shell'(...)`) or 0-arity goal (`true, 'halt'`, `once('kb_save')`,
+ * `findall(X, 'halt', Xs)`, `user:'halt'`) position. Single-quoted atoms inside
+ * normal predicate argument lists (`kb_assert_entity('REQ-1', ...)`) or `[...]`
+ * lists are data terms, not goals.
+ */
+export function hasQuotedCallableGoal(goal: string): boolean {
+  type Frame =
+    | { readonly kind: "list" | "dict" | "group" | "args" | "meta_all" }
+    | { readonly kind: "meta_second"; argIndex: number };
+
+  const spans: Array<{ start: number; end: number; closedSingle: boolean }> =
+    [];
+  goal.replace(PROLOG_DATA, (data, offset: number) => {
+    spans.push({
+      start: offset,
+      end: offset + data.length,
+      closedSingle: isClosedSingleQuotedAtom(data),
+    });
+    return data;
+  });
+
+  const masked = maskPrologData(goal);
+  const stack: Frame[] = [];
+  let spanIdx = 0;
+
+  const isGoalContext = (): boolean => {
+    const top = stack[stack.length - 1];
+    if (top === undefined) return true;
+    if (top.kind === "group" || top.kind === "meta_all") return true;
+    if (top.kind === "meta_second" && top.argIndex === 1) return true;
+    return false;
+  };
+
+  for (let i = 0; i < masked.length; i += 1) {
+    const active = spans[spanIdx];
+    if (active !== undefined && i === active.start) {
+      if (active.closedSingle) {
+        const after = masked.slice(active.end);
+        const before = masked.slice(0, active.start);
+        if (/^\s*\(/.test(after)) {
+          return true;
+        }
+        if (
+          isGoalContext() &&
+          /^\s*(?:$|[,;)]|->|\*->)/.test(after) &&
+          /(?:^|[,;(:]|->|\*->|\\\+)\s*$/.test(before)
+        ) {
+          return true;
+        }
+      }
+      i = active.end - 1;
+      spanIdx += 1;
+      continue;
+    }
+
+    const ch = masked[i];
+    if (ch === "[") {
+      stack.push({ kind: "list" });
+    } else if (ch === "{") {
+      stack.push({ kind: "dict" });
+    } else if (ch === "(") {
+      const before = masked.slice(0, i);
+      const functor = /([A-Za-z_][A-Za-z0-9_]*)\s*$/.exec(before)?.[1];
+      if (functor === undefined) {
+        stack.push({ kind: "group" });
+      } else if (
+        functor === "once" ||
+        functor === "rdf_transaction" ||
+        functor === "forall" ||
+        functor === "call"
+      ) {
+        stack.push({ kind: "meta_all" });
+      } else if (functor === "findall" || functor === "aggregate_all") {
+        stack.push({ kind: "meta_second", argIndex: 0 });
+      } else {
+        stack.push({ kind: "args" });
+      }
+    } else if (ch === ")" || ch === "]" || ch === "}") {
+      stack.pop();
+    } else if (ch === ",") {
+      const top = stack[stack.length - 1];
+      if (top?.kind === "meta_second") {
+        top.argIndex += 1;
+      }
+    }
+  }
+  return false;
+}
+
 /** Blank out comments and quoted data, keeping line breaks and offsets. */
 export function maskPrologData(goal: string): string {
   return goal.replace(PROLOG_DATA, (data) => data.replace(/[^\n]/g, " "));
@@ -114,6 +217,7 @@ const REPORT_READ_CALLEES: ReadonlyMap<string, ReadonlySet<string>> = new Map([
     "checks",
     new Set([
       "check_all_json",
+      "check_selected_json",
       // Sets the thread_local kb_schema_version_override/1 around the goal it
       // carries, which is checked the same way.
       "with_kb_schema_version",
@@ -176,7 +280,9 @@ function isReadCall(module: string, name: string | undefined): boolean {
  * checked the same way.
  */
 export function isConcurrentReadGoal(goal: string): boolean {
+  if (hasQuotedCallableGoal(goal)) return false;
   const code = maskPrologData(goal);
+  if (/=\.\.|\b(?:halt|abort|break)\b/.test(code)) return false;
   for (const match of code.matchAll(CALL)) {
     const [, first, second] = match as unknown as [string, string, string?];
     if (!isReadCall(first, second)) return false;

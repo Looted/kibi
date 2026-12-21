@@ -83,11 +83,6 @@ function engine(
   };
 }
 
-// The two codecs in use quote an apostrophe differently; compare goals with
-// either spelling folded to a bare apostrophe.
-const fold = (goal: string) =>
-  goal.replaceAll("\\'", "'").replaceAll("''", "'");
-
 function entity(overrides: Partial<ExtractedEntity> = {}): ExtractedEntity {
   return {
     id: "REQ-1",
@@ -138,7 +133,7 @@ describe("source lookups", () => {
           ? {
               success: true,
               bindings: {
-                Ids: "  [alpha,'It''s', 'q' ,bad id,,A-b_9.c:d/e@f+g,'open,closed']  ",
+                Ids: "  ['',alpha,'It''s', 'q' ,bad id,'', 'bad'tail, head'bad', 'end\\\\',,A-b_9.c:d/e@f+g,'open,closed','o\\'k']  ",
               },
             }
           : { success: true },
@@ -148,7 +143,7 @@ describe("source lookups", () => {
       "rel/b.md",
       absolute,
     ]);
-    expect(count).toBe(4);
+    expect(count).toBe(7);
     expect(fake.queries[0]).toBe(
       `findall(Id, (member(Source, [${[
         absolute,
@@ -162,11 +157,14 @@ describe("source lookups", () => {
           ",",
         )}]), kb_entities_by_source(Source, SourceIds), member(Id, SourceIds)), Ids)`,
     );
-    expect(fake.queries.slice(1).map(fold)).toEqual([
+    expect(fake.queries.slice(1)).toEqual([
       "kb_retract_entity(alpha)",
-      "kb_retract_entity('It's')",
+      "kb_retract_entity('It''s')",
       "kb_retract_entity(q)",
+      "kb_retract_entity('end\\\\')",
       "kb_retract_entity('A-b_9.c:d/e@f+g')",
+      "kb_retract_entity('open,closed')",
+      "kb_retract_entity('o''k')",
     ]);
   });
 
@@ -176,6 +174,10 @@ describe("source lookups", () => {
     ["a closed tail only", "alpha]"],
     ["an empty list", "[]"],
     ["a blank list", "[ ]"],
+    ["an unclosed quote", "['alpha]"],
+    ["an unclosed quote after a valid id", "[alpha, 'beta]"],
+    ["an escaped trailing quote", "[alpha, 'beta\\']"],
+    ["a single quote token", "[']"],
     ["a non-string", 5],
   ])("reads %s as no ids", async (_label, ids) => {
     const fake = engine({
@@ -435,7 +437,10 @@ describe("store totals", () => {
 
 describe("entity goals", () => {
   async function goalsFor(...results: ExtractionResult[]): Promise<string[]> {
-    const fake = engine({ batch: () => ({ success: true }) });
+    const fake = engine({
+      query: () => ({ success: true, bindings: {} }),
+      batch: () => ({ success: true }),
+    });
     await persistEntities(fake.prolog, results, new Set(), {
       loadExistingEntityIds: false,
     });
@@ -640,6 +645,9 @@ describe("entity goals", () => {
       "examples",
       "predicate_args",
       "value_set",
+      "part_of",
+      "kind_of",
+      "distinct_from",
     ];
     const fields: Record<string, unknown> = {
       id: "F-1",
@@ -722,11 +730,14 @@ describe("entity goals", () => {
 });
 
 describe("persisting entities", () => {
-  test("loads existing ids by default and records every id", async () => {
+  test("loads existing ids by default and records every valid quoted or bare atom id", async () => {
     const fake = engine({
       query: () => ({
         success: true,
-        bindings: { ExistingIds: "  ['A', B ,  ,'it's', a[b, c]d]  " },
+        bindings: {
+          ExistingIds:
+            "  ['A', B ,  ,'it''s', 'open,closed', 'o\\'k', bad id]  ",
+        },
       }),
       batch: () => ({ success: true }),
     });
@@ -737,22 +748,24 @@ describe("persisting entities", () => {
     expect(fake.queries).toEqual([
       "findall(Id, kb_entity(Id, _, _), ExistingIds)",
     ]);
-    expect([...ids]).toEqual(["A", "B", "it's", "a[b", "c]d", "NEW"]);
+    expect([...ids]).toEqual(["A", "B", "it's", "open,closed", "o'k", "NEW"]);
   });
 
-  test("reads an unbracketed answer as written", async () => {
-    const ids = new Set<string>();
-    await persistEntities(
-      engine({
-        query: () => ({
-          success: true,
-          bindings: { ExistingIds: "x[y, z]w]" },
-        }),
-      }).prolog,
-      [],
-      ids,
-    );
-    expect([...ids]).toEqual(["x[y", "z]w"]);
+  test("rejects unbracketed or malformed ExistingIds payloads", async () => {
+    for (const malformed of ["x[y, z]w]", "['unclosed]"]) {
+      const ids = new Set<string>();
+      await persistEntities(
+        engine({
+          query: () => ({
+            success: true,
+            bindings: { ExistingIds: malformed },
+          }),
+        }).prolog,
+        [],
+        ids,
+      );
+      expect([...ids]).toEqual([]);
+    }
   });
 
   test.each([
@@ -1030,6 +1043,28 @@ describe("proof receipt history", () => {
       [fake.prolog, { id: "T-1", type: "test" }],
     ]);
     expect(check.mock.calls).toEqual([[[{ a: 1 }], receipts]]);
+  });
+
+  test("checks stored receipts on delta sync when loadExistingEntityIds is false", async () => {
+    const { load, check } = spies([{ proof_receipts: [{ prior: 1 }] }]);
+    const fake = engine({
+      batch: () => ({ success: true }),
+    });
+    const receipts = [{ prior: 1 }, { next: 2 }] as never;
+    await persistEntities(
+      fake.prolog,
+      [
+        result({ id: "T-delta", type: "test", proof_receipts: receipts }),
+        result({ id: "REQ-delta", type: "req" }),
+      ],
+      new Set(),
+      { loadExistingEntityIds: false },
+    );
+    expect(fake.queries).toEqual([]);
+    expect(load.mock.calls).toEqual([
+      [fake.prolog, { id: "T-delta", type: "test" }],
+    ]);
+    expect(check.mock.calls).toEqual([[[{ prior: 1 }], receipts]]);
   });
 
   test.each([
