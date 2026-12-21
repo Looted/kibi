@@ -4,11 +4,11 @@
   "sourceFile": "packages/cli/src/engine.ts",
   "symbol": "runEngineDaemon",
   "verdict": "keeps",
-  "note": "Routing status, kbStatus, and command.status through runRead and delegating boot failure cleanup to EngineSession.boot keeps handshake package-version reporting and rejection of mismatched clients unchanged.",
+  "note": "Only added bounded=false option for status/kbStatus/storageStatus in runRead; handshake package-version reporting and non-handshake/stop version rejection are unchanged.",
   "statementHash": "sha256:c5f74a923d19597827d14c1d6fe6ea3ba0234a31133a81e4b4561fecf4ed488f",
-  "codeHash": "sha256:bda881a213c9f7593607e1d1c30cb6d15b24f5983336e45929f228b14568d9b3",
+  "codeHash": "sha256:efd9f02b58dfd79c41d744e95923742b2b5604c4b52ba0b73680abefba37daf1",
   "startLine": 2593,
-  "endLine": 3435,
-  "codeLines": 759,
-  "recordedAt": "2026-12-21T00:12:58.774Z"
+  "endLine": 3442,
+  "codeLines": 763,
+  "recordedAt": "2026-12-21T08:10:23.580Z"
 }

@@ -2836,8 +2836,9 @@ export async function runEngineDaemon(requestedOptions: {
     const runReadOnce = (
       goal: string,
       pooled: boolean,
+      bounded: boolean,
     ): Promise<PrologQueryResult> =>
-      readLimits === undefined
+      !bounded || readLimits === undefined
         ? pooled
           ? prolog.queryRead(goal)
           : prolog.query(goal)
@@ -2848,8 +2849,9 @@ export async function runEngineDaemon(requestedOptions: {
     const runRead = async (
       goal: string,
       pooled = true,
+      bounded = true,
     ): Promise<PrologQueryResult> => {
-      const first = await runReadOnce(goal, pooled).catch(
+      const first = await runReadOnce(goal, pooled, bounded).catch(
         (error: unknown) => error as Error,
       );
       const interrupted =
@@ -2865,7 +2867,7 @@ export async function runEngineDaemon(requestedOptions: {
         freshnessCache = null;
         attachedIdentity = readEngineAttachmentIdentity(branchPath);
       }
-      return runReadOnce(goal, pooled);
+      return runReadOnce(goal, pooled, bounded);
     };
     switch (request.method) {
       case "entities": {
@@ -2942,8 +2944,11 @@ export async function runEngineDaemon(requestedOptions: {
         }
         switch (command.kind) {
           case "status":
+            // Attachment-identity and freshness checks run before client
+            // operations start; keep them unbounded while still retrying if a
+            // concurrent read recycled the session.
             return exactBranchStatus(
-              await runRead("status:kb_status_json(JsonString)"),
+              await runRead("status:kb_status_json(JsonString)", true, false),
             );
           case "checkpoint": {
             queryCache.clear();
@@ -3101,7 +3106,7 @@ export async function runEngineDaemon(requestedOptions: {
           return freshnessCache.result;
         }
         const result = exactBranchStatus(
-          await runRead("status:kb_status_json(JsonString)"),
+          await runRead("status:kb_status_json(JsonString)", true, false),
         );
         if (result.success) {
           freshnessCache = { capturedAt: Date.now(), result };
@@ -3169,6 +3174,8 @@ export async function runEngineDaemon(requestedOptions: {
         // arrive Prolog-quoted and fail to parse.
         return runRead(
           "kb_storage_status(Status), with_output_to(string(Json), json:json_write_dict(current_output, Status, [width(0)]))",
+          true,
+          false,
         );
       case "checkpoint": {
         queryCache.clear();
