@@ -289,6 +289,8 @@ type Privates = {
   useOneShotMode: boolean;
   explicitSwiplPath: string | undefined;
   terminationReason: string | null;
+  errorBuffer: string;
+  errorBufferBytes: number;
   translateError(text: string): string;
   extractBindings(text: string): Record<string, string>;
   classifyErrorOutput(text: string): { message: string; record?: unknown };
@@ -996,14 +998,59 @@ describe("interactive queries", () => {
     );
   });
 
-  test("overflow on stderr too", async () => {
-    const { prolog } = await started(
-      () => ({ live: "warning 123456789\n", silent: true }),
-      { maxOutputBytes: 8 },
+  test("keeps a bounded tail on live stderr without killing the session", async () => {
+    const { prolog, child } = await started(() => ({ bindings: { X: "ok" } }), {
+      maxOutputBytes: 1024,
+    });
+    // Emit far more than 64 KiB of multi-byte UTF-8 on live stderr (offset so
+    // the 64 KiB trim lands on a continuation byte); the session stays healthy,
+    // avoids splitting UTF-8 code points, and retains the latest stage marker.
+    child.err(`a${"€".repeat(25 * 1024)}\n__KIBI_STAGE__:latest_stage\n`);
+    expect(prolog.needsRestart()).toBe(false);
+    expect(inner(prolog).errorBufferBytes).toBeLessThanOrEqual(64 * 1024);
+    expect(inner(prolog).errorBuffer).not.toContain("\uFFFD");
+    expect(inner(prolog).errorBuffer).toContain("__KIBI_STAGE__:latest_stage");
+    expect(await prolog.query("kb_ok(X)")).toStrictEqual({
+      success: true,
+      bindings: { X: "ok" },
+    });
+  });
+
+  test("handles a 0-segment response frame without throwing in stdout handler", async () => {
+    const { prolog, child } = await started(() => ({ silent: true }));
+    const pending = prolog.query("kb_zero_seg");
+    await new Promise((resolve) => setTimeout(resolve, 10));
+    child.out("R 1 F 0\n");
+    expect(await pending).toStrictEqual({
+      success: false,
+      bindings: {},
+      error: "Query failed",
+    });
+    expect(prolog.needsRestart()).toBe(false);
+  });
+
+  test("does not serve stale pre-write cached reads ahead of a queued write", async () => {
+    let version = 1;
+    const { prolog, child } = await started(
+      (goal) => {
+        if (goal.includes("kb_assert_entity")) {
+          return { silent: true };
+        }
+        return { bindings: { V: String(version) } };
+      },
+      { readConnections: 2 },
     );
-    expect((await prolog.query("kb_noisy")).error).toBe(
-      "Query exceeded bounded Prolog output capacity (ENOBUFS); narrow the operation or reduce stored entity size",
-    );
+    // Warm the cache with v1.
+    expect((await prolog.queryRead("kb_val(V)")).bindings.V).toBe("1");
+    // Start a slow write (id 2), then immediately queue a read for the cached goal.
+    const writePromise = prolog.query("kb_assert_entity(req, [])");
+    const readAfterWrite = prolog.queryRead("kb_val(V)");
+    await new Promise((resolve) => setTimeout(resolve, 15));
+    // Complete the write with v2.
+    version = 2;
+    child.out(frame(2, "T", [""]));
+    await writePromise;
+    expect((await readAfterWrite).bindings.V).toBe("2");
   });
 
   test("notice a process that exits mid-query", async () => {
@@ -2279,16 +2326,18 @@ describe("stderr and answer frames", () => {
     expect((await prolog.query("kb_x")).error).toBe("Unknown error");
   });
 
-  test("overflow of the live stderr ends the waiting query", async () => {
+  test("live stderr past the tail bound does not kill the waiting query", async () => {
     const { prolog, child } = await started(() => ({ silent: true }), {
       timeout: 1000,
-      maxOutputBytes: 8,
     });
-    const pending = prolog.query("kb_noisy");
+    const pending = prolog.query("kb_noisy(X)");
     await tick(5);
-    child.err("1234");
-    child.err("123456789");
-    expect((await pending).error).toBe(OVERFLOW);
+    child.err("a".repeat(40 * 1024));
+    child.err(`${"b".repeat(40 * 1024)}\n__KIBI_STAGE__:tail_stage\n`);
+    child.out(frame(1, "T", ["", "X", "1"]));
+    expect((await pending).bindings).toStrictEqual({ X: "1" });
+    expect(inner(prolog).errorBufferBytes).toBeLessThanOrEqual(64 * 1024);
+    expect(inner(prolog).errorBuffer).toContain("__KIBI_STAGE__:tail_stage");
   });
 
   test("answer a pending query when its frame arrives after other output", async () => {

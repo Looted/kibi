@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import { type ChildProcess, spawn } from "node:child_process";
 import {
+  existsSync,
   mkdtempSync,
   readFileSync,
   readdirSync,
@@ -119,11 +120,19 @@ async function startEngine(): Promise<{ pid: number; socket: string }> {
 
 /** Whether the process runs: a zombie nobody has reaped yet is gone. */
 const alive = (pid: number) => {
+  if (existsSync("/proc/self/stat")) {
+    try {
+      const stat = readFileSync(`/proc/${pid}/stat`, "utf8");
+      return !stat.slice(stat.lastIndexOf(")") + 2).startsWith("Z");
+    } catch {
+      return false;
+    }
+  }
   try {
-    const stat = readFileSync(`/proc/${pid}/stat`, "utf8");
-    return !stat.slice(stat.lastIndexOf(")") + 2).startsWith("Z");
-  } catch {
-    return false;
+    process.kill(pid, 0);
+    return true;
+  } catch (error) {
+    return (error as NodeJS.ErrnoException).code === "EPERM";
   }
 };
 
@@ -174,13 +183,23 @@ describe("kibi engine stop at every state of the engine", () => {
     startWorkspace();
     const { pid } = await startEngine();
     process.kill(pid, "SIGSTOP");
-    setTimeout(() => process.kill(pid, "SIGCONT"), 2_000);
-    const stop = await runKibi(["engine", "stop"]);
-    expect(stop.hung).toBe(false);
-    expect(stop.status, stop.stdout + stop.stderr).toBe(0);
-    expect(stop.stdout).toContain("Kibi engine stopped");
-    expect(stop.ms).toBeLessThan(STOP_BOUND_MS);
-    expect(await exited(pid), `pid ${pid} still runs`).toBe(true);
+    const resume = setTimeout(() => {
+      try {
+        process.kill(pid, "SIGCONT");
+      } catch {
+        // Already gone.
+      }
+    }, 2_000);
+    try {
+      const stop = await runKibi(["engine", "stop"]);
+      expect(stop.hung).toBe(false);
+      expect(stop.status, stop.stdout + stop.stderr).toBe(0);
+      expect(stop.stdout).toContain("Kibi engine stopped");
+      expect(stop.ms).toBeLessThan(STOP_BOUND_MS);
+      expect(await exited(pid), `pid ${pid} still runs`).toBe(true);
+    } finally {
+      clearTimeout(resume);
+    }
   }, 120_000);
 
   test("a frozen engine ends in the stop timeout error that names its pid", async () => {
@@ -233,9 +252,32 @@ net.createServer((s) => { sockets.push(s); }).listen(${JSON.stringify(socket)}, 
       stdio: ["ignore", "pipe", "inherit"],
     });
     killers.push(() => peer.kill("SIGKILL"));
-    await new Promise<void>((resolve) =>
-      peer.stdout?.once("data", () => resolve()),
-    );
+    await new Promise<void>((resolve, reject) => {
+      const onData = () => {
+        cleanup();
+        resolve();
+      };
+      const onExit = (code: number | null, signal: NodeJS.Signals | null) => {
+        cleanup();
+        reject(
+          new Error(
+            `silent peer exited before ready (code=${String(code)}, signal=${String(signal)})`,
+          ),
+        );
+      };
+      const onError = (error: Error) => {
+        cleanup();
+        reject(error);
+      };
+      const cleanup = () => {
+        peer.stdout?.off("data", onData);
+        peer.off("exit", onExit);
+        peer.off("error", onError);
+      };
+      peer.stdout?.once("data", onData);
+      peer.once("exit", onExit);
+      peer.once("error", onError);
+    });
     const stop = await runKibi(["engine", "stop"]);
     expect(stop.hung, "kibi engine stop hung on a silent peer").toBe(false);
     expect(stop.ms).toBeLessThan(STOP_BOUND_MS);

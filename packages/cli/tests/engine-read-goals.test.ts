@@ -85,6 +85,24 @@ describe("isConcurrentReadGoal", () => {
     }
   });
 
+  test("blocks allowlist bypass attempts (whitespace colons, quoted functors, zero-arity qualified goals, predsort)", () => {
+    for (const goal of [
+      "kb : kb_entity(a, b, c)",
+      "evil : findall(X, true, L)",
+      "checks : check_all_json(J)",
+      "semantic_quality:'set_ontology_quality_overrides'(0.5, 3)",
+      "semantic_quality : 'set_ontology_quality_overrides'(0.5, 3)",
+      "'semantic_quality':set_ontology_quality_overrides(0.5, 3)",
+      "'kb_assert_entity'(req, [])",
+      "'kb_assert_entity' (req, [])",
+      "derived_chr:clear_chr_facts",
+      "checks:check_all_json(J), derived_chr:clear_chr_facts",
+      "predsort(my_cmp, L, S)",
+    ]) {
+      expect([goal, isConcurrentReadGoal(goal)]).toStrictEqual([goal, false]);
+    }
+  });
+
   test("ignores names inside quoted text and comments", () => {
     expect(
       isConcurrentReadGoal("kb_entity('kb_save(x)', req, _) % kb_save(y)"),

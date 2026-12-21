@@ -13204,9 +13204,10 @@ import path17 from "node:path";
 var ROUTE_TRACE_ENV = "KIBI_ROUTE_TRACE";
 var CURRENT_TEST_FILE = "current-test";
 function recordRoute(route, name, env = process.env, pid = process.pid) {
-  const directory = env[ROUTE_TRACE_ENV];
-  if (directory === undefined || directory === "")
+  const raw = env[ROUTE_TRACE_ENV];
+  if (raw === undefined || raw.trim() === "")
     return;
+  const directory = path17.resolve(raw);
   try {
     let test = "";
     try {

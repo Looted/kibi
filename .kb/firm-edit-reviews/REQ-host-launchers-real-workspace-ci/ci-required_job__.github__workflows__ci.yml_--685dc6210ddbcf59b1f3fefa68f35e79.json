@@ -6,9 +6,9 @@
   "verdict": "keeps",
   "note": "ci.yml changes only add develop-push tree-attested reuse and run root/member layouts sequentially in ci-install-matrix; the real-workspace host launcher contract test and its ci-required gate remain unchanged.",
   "statementHash": "sha256:7d649f5fa4b50066171f50cf2fa77e6f2071c2207e24bb625dd4bcc49acfd634",
-  "codeHash": "sha256:4089a970132943285ce08cbe4c91955877078860358d109fe9a8d4bd19de5458",
+  "codeHash": "sha256:0a4230848f9658e8d5119b0982b04fa663c44387becb05a4f05e082ef7aeae5a",
   "startLine": 1,
-  "endLine": 1275,
-  "stripFrom": 1275,
-  "recordedAt": "2026-12-21T14:50:45.367Z"
+  "endLine": 1276,
+  "stripFrom": 1276,
+  "recordedAt": "2026-12-21T22:49:49.761Z"
 }
