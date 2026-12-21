@@ -52,6 +52,7 @@ import {
   type WorkspaceMutationLockHandle,
   acquireWorkspaceMutationLock,
   classifySourceMutationFailure,
+  reclaimDeadSourceLockPolicy,
   releaseWorkspaceMutationLock,
 } from "./workspace-mutation-lock.js";
 
@@ -697,7 +698,10 @@ export async function executeRelationshipDelete(
       onCommitted,
       options,
     );
-  const lock = await acquireWorkspaceMutationLock(context.workspaceRoot);
+  const lock = await acquireWorkspaceMutationLock(
+    context.workspaceRoot,
+    reclaimDeadSourceLockPolicy(context.workspaceRoot),
+  );
   let operationFailure: { readonly error: unknown } | undefined;
   let committed = false;
   try {
@@ -862,6 +866,7 @@ export async function executeDelete(
     if (context.fs && context.sourceMutationLockHeld !== true) {
       sourceMutationLock = await acquireWorkspaceMutationLock(
         context.workspaceRoot,
+        reclaimDeadSourceLockPolicy(context.workspaceRoot),
       );
       // Finish an interrupted kb_apply_plan before this delete reads or
       // changes the files its journal guards.
@@ -871,6 +876,12 @@ export async function executeDelete(
           { prolog: async () => prolog },
         ),
       );
+      if (sourceMutationLock.reclaimed?.length) {
+        const pids = sourceMutationLock.reclaimed.map((r) => r.pid).join(", ");
+        recoveryNotes.push(
+          `Reclaimed stale source-authoring lock from dead pid(s): ${pids}.`,
+        );
+      }
     }
     const ids = input.ids ?? [];
     const relationships = input.relationships ?? [];
