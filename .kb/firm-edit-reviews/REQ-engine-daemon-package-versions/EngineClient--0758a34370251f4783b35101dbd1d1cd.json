@@ -4,11 +4,11 @@
   "sourceFile": "packages/cli/src/engine.ts",
   "symbol": "EngineClient",
   "verdict": "keeps",
-  "note": "The merged client still carries protocolVersion and packageVersions from enginePackageVersions() on every frame and answers the handshake with them within the usual wait (ENGINE_UNRESPONSIVE on silence, with the connection dropped so an abandoned handshake cannot hold the queue); the daemon still refuses every request except handshake and stop from a client with other package versions or Prolog identity, the client still replaces a mismatched daemon, doctor still reads the live daemon through the same handshake, and requestOnce still routes every request through the read/write schedule.",
+  "note": "Re-probing the socket before unlinking on a failed stop request only guards shutdown cleanup and preserves daemon handshake version reporting and replacement on mismatch.",
   "statementHash": "sha256:c5f74a923d19597827d14c1d6fe6ea3ba0234a31133a81e4b4561fecf4ed488f",
-  "codeHash": "sha256:54d4ea97ed19e1c9e4ad01dd2790ecc41a9a552cfbb5d8fbaf72902fcdf90c11",
+  "codeHash": "sha256:17d941da20fa5149e06ef540c6c30964ec6539eafbb6fff69fabe9c5533e4b4c",
   "startLine": 1213,
-  "endLine": 2197,
-  "codeLines": 918,
-  "recordedAt": "2026-12-20T21:50:20.983Z"
+  "endLine": 2212,
+  "codeLines": 930,
+  "recordedAt": "2026-12-21T00:06:57.980Z"
 }
