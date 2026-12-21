@@ -365,16 +365,23 @@ describe("running the links", () => {
     expect(second.routes).toEqual([]);
   });
 
-  test("a non-packed node:test suite runs on Node with the preload and TAP counts", () => {
+  test("non-packed JS node:test suites run on Node while .test.ts files stay on bun", () => {
     put(
       "t/vibe.test.mjs",
       'import test from "node:test";\ntest("runs hook", () => {});\n',
     );
     put(
+      "t/vibe.test.cjs",
+      'const test = require("node:test");\ntest("runs cjs", () => {});\n',
+    );
+    put(
       "t/node-ts.test.ts",
       'import { test } from "node:test";\ntest("runs node ts", () => {});\n',
     );
-    mkdirSync(join(root, "t/unreadable.test.ts"), { recursive: true });
+    put(
+      "t/fixture-ts.test.ts",
+      'import { test } from "bun:test";\nconst sample = \'import test from "node:test";\';\ntest("has node:test fixture", () => {});\n',
+    );
 
     const seen: Array<{ command: string; args: string[]; timeout?: number }> =
       [];
@@ -414,21 +421,19 @@ describe("running the links", () => {
       routes: [{ route: "hook", name: "vibe", pid: 12, test: "runs hook" }],
     });
 
-    // A .test.ts file importing node:test also runs on Node; a missing or
-    // unreadable path falls back to bun.
-    runner({ path: "t/node-ts.test.ts", name: "runs node ts" });
+    // `.test.cjs` also routes to `node --test`; `.test.ts` files never do,
+    // even when they import `node:test` or contain `node:test` fixture strings.
+    runner({ path: "t/vibe.test.cjs", name: "runs cjs" });
     expect(seen[1]?.command).toBe("node");
-    runner({ path: "t/missing.test.ts", name: "missing" });
+    runner({ path: "t/node-ts.test.ts", name: "runs node ts" });
     expect(seen[2]?.command).toBe("bun");
-    runner({ path: "t/unreadable.test.ts", name: "dir" });
+    runner({ path: "t/fixture-ts.test.ts", name: "has node:test fixture" });
     expect(seen[3]?.command).toBe("bun");
 
     rmSync(join(root, "t/vibe.test.mjs"));
+    rmSync(join(root, "t/vibe.test.cjs"));
     rmSync(join(root, "t/node-ts.test.ts"));
-    rmSync(join(root, "t/unreadable.test.ts"), {
-      recursive: true,
-      force: true,
-    });
+    rmSync(join(root, "t/fixture-ts.test.ts"));
   });
 
   test("spawnSync errors and signals surface explicit diagnostics instead of 'ran no test'", () => {

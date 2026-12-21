@@ -118,19 +118,16 @@ export function routeRunnerEnv(
 /** The packed end-to-end suites run on Node against built tarballs. */
 const PACKED_E2E = "documentation/tests/e2e/packed/";
 
-const NODE_TEST_IMPORT =
-  /\bfrom\s+["'](?:node:)?test["']|import\s*\(\s*["'](?:node:)?test["']\s*\)|require\s*\(\s*["'](?:node:)?test["']\s*\)/;
-
-/** Whether a linked test file runs on `node:test` instead of `bun:test`. */
-function isNodeTestFile(cwd: string, relativePath: string): boolean {
-  if (relativePath.endsWith(".test.mjs")) return true;
-  const full = join(cwd, relativePath);
-  if (!existsSync(full)) return false;
-  try {
-    return NODE_TEST_IMPORT.test(readFileSync(full, "utf8"));
-  } catch {
-    return false;
-  }
+/**
+ * Whether a non-packed linked test file runs on `node:test` instead of
+ * `bun:test`. Only JS test modules (`*.test.mjs` / `*.test.cjs`) run directly
+ * under `node --test`; `.ts` files run under `bun test` (except packed E2E
+ * suites under `PACKED_E2E`, which run via `run-proof-packed-e2e.mjs`).
+ */
+function isNodeTestFile(relativePath: string): boolean {
+  return (
+    relativePath.endsWith(".test.mjs") || relativePath.endsWith(".test.cjs")
+  );
 }
 
 /** What the TAP summary of a Node test run printed: tests passed and failed. */
@@ -168,7 +165,7 @@ export function testRouteRunner(
 ): RouteRunner {
   return (link) => {
     const packed = link.path.startsWith(PACKED_E2E);
-    const nodeTest = !packed && isNodeTestFile(cwd, link.path);
+    const nodeTest = !packed && isNodeTestFile(link.path);
     const trace = mkdtempSync(join(tmpdir(), "kibi-route-trace-"));
     try {
       // The full name is "<describe> <test>": match the test's own title at
