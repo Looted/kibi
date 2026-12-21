@@ -118,6 +118,18 @@ export function routeRunnerEnv(
 /** The packed end-to-end suites run on Node against built tarballs. */
 const PACKED_E2E = "documentation/tests/e2e/packed/";
 
+/**
+ * Whether a non-packed linked test file runs on `node:test` instead of
+ * `bun:test`. Only JS test modules (`*.test.mjs` / `*.test.cjs`) run directly
+ * under `node --test`; `.ts` files run under `bun test` (except packed E2E
+ * suites under `PACKED_E2E`, which run via `run-proof-packed-e2e.mjs`).
+ */
+function isNodeTestFile(relativePath: string): boolean {
+  return (
+    relativePath.endsWith(".test.mjs") || relativePath.endsWith(".test.cjs")
+  );
+}
+
 /** What the TAP summary of a Node test run printed: tests passed and failed. */
 export function parseNodeCounts(output: string): {
   pass: number;
@@ -141,17 +153,19 @@ const PRELOAD = fileURLToPath(
 /**
  * Runs one linked test alone with `KIBI_ROUTE_TRACE` pointing at a fresh
  * directory, and reads the routes the CLI, MCP server and hooks it started
- * wrote there. A bun test is selected with `-t`; a packed end-to-end test runs
- * on Node through the proof runner with `--test-name-pattern`. Both patterns
- * are anchored to the test's own title, and a preload names the running test.
+ * wrote there. A bun test is selected with `-t`; a `node:test` suite runs on
+ * Node with `--import` and `--test-name-pattern`; a packed end-to-end test
+ * runs on Node through the proof runner. Both patterns are anchored to the
+ * test's own title, and a preload names the running test.
  */
 export function testRouteRunner(
   cwd: string,
-  timeoutMs = 600_000,
+  timeoutMs = 900_000,
   spawn: typeof spawnSync = spawnSync,
 ): RouteRunner {
   return (link) => {
     const packed = link.path.startsWith(PACKED_E2E);
+    const nodeTest = !packed && isNodeTestFile(link.path);
     const trace = mkdtempSync(join(tmpdir(), "kibi-route-trace-"));
     try {
       // The full name is "<describe> <test>": match the test's own title at
@@ -159,10 +173,22 @@ export function testRouteRunner(
       const pattern = `(?:^| )${link.name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`;
       const [command, args] = packed
         ? ["node", ["scripts/run-proof-packed-e2e.mjs", link.path]]
-        : [
-            "bun",
-            ["test", "--preload", PRELOAD, `./${link.path}`, "-t", pattern],
-          ];
+        : nodeTest
+          ? [
+              "node",
+              [
+                "--import",
+                NODE_PRELOAD,
+                "--test",
+                "--test-reporter=tap",
+                `--test-name-pattern=${pattern}`,
+                link.path,
+              ],
+            ]
+          : [
+              "bun",
+              ["test", "--preload", PRELOAD, `./${link.path}`, "-t", pattern],
+            ];
       const run = spawn(command as string, args as string[], {
         cwd,
         encoding: "utf8",
@@ -179,6 +205,33 @@ export function testRouteRunner(
         },
       });
       const output = `${run.stdout ?? ""}\n${run.stderr ?? ""}`;
+      const tail = output.trim().split("\n").slice(-15).join("\n");
+      const counts =
+        packed || nodeTest ? parseNodeCounts(output) : parseBunCounts(output);
+      if (run.error) {
+        const code = (run.error as NodeJS.ErrnoException).code;
+        const detail =
+          code === "ETIMEDOUT"
+            ? `running it alone timed out after ${timeoutMs}ms`
+            : `running it alone failed to start (${code ?? run.error.message})`;
+        return {
+          ran: false,
+          passed: false,
+          routes: [],
+          refused: tail ? `${detail}:\n${tail}` : detail,
+          output: tail,
+        };
+      }
+      if (run.signal) {
+        const detail = `running it alone was terminated by signal ${run.signal}`;
+        return {
+          ran: counts.pass + counts.fail > 0,
+          passed: false,
+          routes: [],
+          refused: tail ? `${detail}:\n${tail}` : detail,
+          output: tail,
+        };
+      }
       // The test runner's own processes: a route entered inside them was not
       // entered by a Kibi process the test started, so it is no evidence.
       const runners = new Set<number>([run.pid ?? -1]);
@@ -186,7 +239,6 @@ export function testRouteRunner(
         runners.add(Number(pid));
       }
       const done = readLines(join(trace, DONE_FILE));
-      const counts = packed ? parseNodeCounts(output) : parseBunCounts(output);
       const result: RouteRun = {
         ran: counts.pass + counts.fail > 0,
         // A plain pass: the runner says so, and the preload saw the body of the
@@ -205,7 +257,7 @@ export function testRouteRunner(
           (entry) => entry.test === link.name && !runners.has(entry.pid),
         ),
         matched: counts.pass + counts.fail,
-        output: output.trim().split("\n").slice(-15).join("\n"),
+        output: tail,
       };
       return result;
     } finally {
