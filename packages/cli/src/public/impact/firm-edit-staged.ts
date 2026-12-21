@@ -8,10 +8,12 @@ import {
 } from "../../traceability/git-staged.js";
 import type { ExtractedSymbol } from "../../traceability/symbol-extract.js";
 import {
+  type PairedSymbol,
   fileCode,
   mergeValueTypePairs,
   plainCommentOnlyChange,
   plainCommentOnlyFileChange,
+  symbolSpans,
 } from "./firm-edit-code.js";
 import {
   type FirmEditGateOptions,
@@ -234,40 +236,58 @@ export function currentSuccessor(
   )?.entity.id;
 }
 
+/** Whether a deletion hunk overlaps `span` in the pre-change file. */
+function deletionOverlapsSpan(
+  deletion: DeletionHunk,
+  span: Pick<ExtractedSymbol["location"], "startLine" | "endLine">,
+): boolean {
+  const oldEnd = deletion.oldStart + deletion.oldCount - 1;
+  return deletion.oldStart <= span.endLine && oldEnd >= span.startLine;
+}
+
 /**
  * The new-file lines after which a change removed lines, plus, for lines
  * removed from the top of a declaration (its first decorator or JSDoc),
  * a point inside the declaration: the removal sits just before the
  * declaration's new first line, which no changed line of the new file owns,
- * but the removed lines lay inside the declaration's span before the change.
+ * but the removed lines overlapped the declaration's span before the change.
+ * For a 1-line declaration (`startLine === endLine`), `deletedAfter` cannot
+ * mark an interior line, so its name is also returned for a synthetic hunk.
  */
 async function deletionPointsInDeclarations(
   input: StagedFirmEditInput,
   file: StagedFile,
-  symbols: readonly ExtractedSymbol[],
-): Promise<number[]> {
+  symbols: readonly PairedSymbol[],
+): Promise<{ points: number[]; singleLineTopDeleted: Set<string> }> {
   const deletions = parseDeletions(file.diffText ?? "");
   const points = deletions.map((deletion) => deletion.after);
+  const singleLineTopDeleted = new Set<string>();
   const atTop = (deletion: DeletionHunk) =>
-    symbols.filter(
-      (symbol) => symbol.location.startLine === deletion.after + 1,
+    symbols.flatMap((symbol) =>
+      symbolSpans(symbol)
+        .filter((span) => span.startLine === deletion.after + 1)
+        .map((span) => ({ symbol, span })),
     );
-  if (!deletions.some((deletion) => atTop(deletion).length > 0)) return points;
-  const baseSymbols = await input.extractBase(file);
+  if (!deletions.some((deletion) => atTop(deletion).length > 0))
+    return { points, singleLineTopDeleted };
+  const baseSymbols: readonly PairedSymbol[] = await input.extractBase(file);
   for (const deletion of deletions) {
-    const oldEnd = deletion.oldStart + deletion.oldCount - 1;
-    for (const symbol of atTop(deletion))
+    for (const { symbol, span } of atTop(deletion))
       if (
         baseSymbols.some(
           (base) =>
             base.name === symbol.name &&
-            base.location.startLine <= deletion.oldStart &&
-            oldEnd <= base.location.endLine,
+            symbolSpans(base).some((baseSpan) =>
+              deletionOverlapsSpan(deletion, baseSpan),
+            ),
         )
-      )
-        points.push(symbol.location.startLine);
+      ) {
+        points.push(span.startLine);
+        if (span.startLine === span.endLine)
+          singleLineTopDeleted.add(symbol.name);
+      }
   }
-  return points;
+  return { points, singleLineTopDeleted };
 }
 
 /**
@@ -279,7 +299,7 @@ async function deletionPointsInDeclarations(
 async function tailDeletedNames(
   input: StagedFirmEditInput,
   file: StagedFile,
-  symbols: readonly ExtractedSymbol[],
+  symbols: readonly PairedSymbol[],
 ): Promise<Set<string>> {
   const names = new Set<string>();
   const deletions = parseDeletions(file.diffText ?? "");
@@ -289,17 +309,17 @@ async function tailDeletedNames(
     (symbol) => implementedRequirementIds(symbol).length > 0,
   );
   if (deletions.length === 0 || implementing.length === 0) return names;
-  const baseSymbols = await input.extractBase(file);
+  const baseSymbols: readonly PairedSymbol[] = await input.extractBase(file);
   for (const deletion of deletions) {
-    const oldEnd = deletion.oldStart + deletion.oldCount - 1;
     for (const symbol of implementing)
       if (
-        symbol.location.endLine <= deletion.after &&
+        symbolSpans(symbol).some((span) => span.endLine <= deletion.after) &&
         baseSymbols.some(
           (base) =>
             base.name === symbol.name &&
-            base.location.startLine <= deletion.oldStart &&
-            oldEnd <= base.location.endLine,
+            symbolSpans(base).some((baseSpan) =>
+              deletionOverlapsSpan(deletion, baseSpan),
+            ),
         )
       )
         names.add(symbol.name);
@@ -318,16 +338,22 @@ export async function stagedFirmEditGateOptions(
     extractBase: async (file) =>
       mergeValueTypePairs(await rawInput.extractBase(file)),
   };
-  const symbolsByFile = new Map<string, readonly ExtractedSymbol[]>();
+  const symbolsByFile = new Map<string, readonly PairedSymbol[]>();
   const deletedAfterByFile = new Map<string, readonly number[]>();
   for (const file of input.sourceFiles) {
     if (file.content === undefined) continue;
-    const declared = await input.extractAll(file);
+    const declared: readonly PairedSymbol[] = await input.extractAll(file);
     const cutOff = await tailDeletedNames(input, file, declared);
+    const { points, singleLineTopDeleted } = await deletionPointsInDeclarations(
+      input,
+      file,
+      declared,
+    );
     symbolsByFile.set(
       file.path,
       declared.map((symbol) =>
-        cutOff.has(symbol.name) && symbol.hunkRanges.length === 0
+        (cutOff.has(symbol.name) || singleLineTopDeleted.has(symbol.name)) &&
+        symbol.hunkRanges.length === 0
           ? {
               ...symbol,
               hunkRanges: [
@@ -340,14 +366,7 @@ export async function stagedFirmEditGateOptions(
           : symbol,
       ),
     );
-    deletedAfterByFile.set(
-      file.path,
-      await deletionPointsInDeclarations(
-        input,
-        file,
-        symbolsByFile.get(file.path) ?? [],
-      ),
-    );
+    deletedAfterByFile.set(file.path, points);
   }
   const manifestChanged = [...SYMBOL_MANIFESTS].some((path) =>
     input.changedPaths.has(path),

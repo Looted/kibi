@@ -190,6 +190,29 @@ function migrate(ws: ConsumerWorkspace): CliRun {
   );
 }
 
+function stagedBlocking(ws: ConsumerWorkspace): string[] {
+  const run = ws.kibi(["check", "--staged", "--format", "json"]);
+  expect(`${run.stdout}\n${run.stderr}`, "kibi check --staged").not.toMatch(
+    STACK_TRACE,
+  );
+  const structured = (JSON.parse(run.stdout) as Json).structuredContent as Json;
+  const violations = (
+    (structured.violations as Array<{ rule: string; entityId: string }>) ?? []
+  ).map((violation) => `${violation.rule} ${violation.entityId}`);
+  const diagnostics = (
+    (structured.qualityDiagnostics as Array<{
+      id: string;
+      entityId?: string;
+      blocking?: boolean;
+    }>) ?? []
+  )
+    .filter((entry) => entry.blocking === true)
+    .map((entry) =>
+      entry.entityId ? `${entry.id} ${entry.entityId}` : entry.id,
+    );
+  return [...violations, ...diagnostics];
+}
+
 function blocking(ws: ConsumerWorkspace): string[] {
   const run = ws.kibi(["check", "--format", "json"]);
   expect(`${run.stdout}\n${run.stderr}`, "kibi check").not.toMatch(STACK_TRACE);
@@ -338,6 +361,10 @@ for (const fileName of corpusFiles) {
             expect(commitOutput, finding).toContain(rule as string);
             expect(commitOutput, finding).toContain(entityId as string);
           }
+          expect(
+            stagedBlocking(ws).sort(),
+            `staged blocking findings of ${key}:commit`,
+          ).toEqual([...refusing].sort());
         }
 
         // Every doctor check passes once the hooks are in; only the checks

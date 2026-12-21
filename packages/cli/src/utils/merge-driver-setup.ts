@@ -27,7 +27,7 @@ import path from "node:path";
 export function localKibiCommand(cwd: string): string {
   const has = (file: string) => existsSync(path.join(cwd, file));
   if (has("pnpm-lock.yaml")) return "pnpm exec kibi";
-  if (has("yarn.lock")) return "yarn exec kibi";
+  if (has("yarn.lock")) return "yarn exec -- kibi";
   if (has("bun.lock") || has("bun.lockb")) return "bunx --no-install kibi";
   return "npm exec --no -- kibi";
 }
@@ -39,7 +39,12 @@ const PROBE_TIMEOUT_MS = 30_000;
 const DRIVER_ARGUMENTS = " merge-driver %O %A %B";
 
 /** A runner command that ends in the `kibi` binary. */
-const KIBI_RUNNER = /(?:^|[\s/"])kibi"?$/;
+const KIBI_RUNNER = /(?:^|[\s/"'])kibi(?:\.(?:cmd|exe))?["']?$/;
+
+/** Quotes a path for a POSIX shell (Git runs merge drivers through sh). */
+function shellQuote(value: string): string {
+  return `'${value.replaceAll("'", "'\\''")}'`;
+}
 
 /** The line `kibi --version` prints, which no other tool's version matches. */
 const KIBI_VERSION_LINE = /^Kibi \d/m;
@@ -85,15 +90,23 @@ function memberFolders(cwd: string): string[] {
  * answers `--version` with Kibi's version line, so no driver is set that
  * would fail every merge.
  */
-export function resolveKibiDriverCommand(cwd: string): string | null {
+export function resolveKibiDriverCommand(
+  cwd: string,
+  platform: NodeJS.Platform = process.platform,
+): string | null {
   const local = localKibiCommand(cwd);
   if (commandRuns(cwd, local)) return local;
+  const binNames =
+    platform === "win32" ? ["kibi", "kibi.cmd", "kibi.exe"] : ["kibi"];
   for (const folder of memberFolders(cwd)) {
-    const bin = `${folder}/node_modules/.bin/kibi`;
-    if (!existsSync(path.join(cwd, bin))) continue;
-    // Quoted: Git runs the driver through the shell, and a folder name may
-    // hold a space.
-    const command = `"${bin}"`;
+    const name = binNames.find((candidate) =>
+      existsSync(path.join(cwd, folder, "node_modules", ".bin", candidate)),
+    );
+    if (name === undefined) continue;
+    const bin = `${folder}/node_modules/.bin/${name}`;
+    // Single-quoted: Git runs the driver through the shell, and a folder name
+    // may hold spaces or shell metacharacters like `$`, `` ` ``, or `"`.
+    const command = shellQuote(bin);
     if (commandRuns(cwd, command)) return command;
   }
   return null;

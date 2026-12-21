@@ -14,6 +14,7 @@ import {
 import {
   createFirmEditGateDiagnostics,
   firmEditStatementLabel,
+  firmSymbolEdited,
 } from "../../../src/public/impact/firm-edit-gate.js";
 import { stagedFirmEditGateOptions } from "../../../src/public/impact/firm-edit-staged.js";
 import type { StagedFile } from "../../../src/traceability/git-staged.js";
@@ -445,6 +446,50 @@ describe("stagedFirmEditGateOptions counts a removed decorator or documentation 
   test("lines removed from the top of a declaration count as inside it", async () => {
     // The decorator (old line 2) was removed after new line 1.
     expect(await points("@@ -2 +1,0 @@", 2)).toEqual([1, 2]);
+    // Deleting the leading JSDoc/decorator together with a blank/comment line
+    // above it (old lines 1..2, overlapping base 2..5) still counts.
+    expect(await points("@@ -1,2 +1,0 @@", 2)).toEqual([1, 2]);
+  });
+
+  test("deleting a leading JSDoc on a 1-line declaration emits a synthetic hunk", async () => {
+    const before = "/** Expires in 90 days. */\nexport const MAX_DAYS = 90;\n";
+    const after = "export const MAX_DAYS = 90;\n";
+    const single = (startLine: number, endLine: number): ExtractedSymbol =>
+      symbol("MAX_DAYS", startLine, endLine, {
+        kind: "variable",
+        reqLinks: ["REQ-a"],
+        hunkRanges: [],
+      });
+    const gate = await stagedFirmEditGateOptions({
+      sourceFiles: [
+        {
+          path: "src/c.ts",
+          status: "M",
+          hunkRanges: [],
+          content: after,
+          diffText: "@@ -1 +0,0 @@",
+        },
+      ] as StagedFile[],
+      extractAll: async () => [single(1, 1)],
+      extractBase: async () => [single(1, 2)],
+      changedPaths: new Set(["src/c.ts"]),
+      knowledge: [],
+      readBaseKnowledge: () => [],
+      readChanged: () => after,
+      readBase: () => before,
+      readContent: () => after,
+      readReceipt: () => undefined,
+      hasUnstagedChanges: () => false,
+    });
+    const [extracted] = gate.symbolsByFile.get("src/c.ts") ?? [];
+    expect(extracted?.hunkRanges).toEqual([{ start: 1, end: 1 }]);
+    expect(
+      firmSymbolEdited(
+        extracted as ExtractedSymbol,
+        gate.symbolsByFile.get("src/c.ts") ?? [],
+        gate.deletedAfterByFile?.get("src/c.ts"),
+      ),
+    ).toBe(true);
   });
 
   test("lines removed above a declaration, outside its old span, do not", async () => {
@@ -555,6 +600,44 @@ describe("a value and a type of one name are one symbol", () => {
   test("lines removed from the end of a declaration count as an edit of it", async () => {
     // The type (old line 7) was removed after the value's last line (6).
     expect(await cutOff("@@ -7 +6,0 @@")).toEqual([{ start: 6, end: 6 }]);
+    // Deleting the paired type line together with an adjacent blank/comment
+    // line below it (old lines 7..8, straddling base endLine 7) still counts.
+    expect(await cutOff("@@ -7,2 +6,0 @@")).toEqual([{ start: 6, end: 6 }]);
+  });
+
+  test("an unrelated function between const X and type X does not trigger or invalidate X's firm-edit review", () => {
+    const render = (helperBody: string) =>
+      [
+        "export const X = { days: 90 };",
+        "",
+        "export function unrelated(): number {",
+        `  return ${helperBody};`,
+        "}",
+        "",
+        "export type X = typeof X;",
+      ].join("\n");
+    const symbols = mergeValueTypePairs([
+      symbol("X", 1, 1, { kind: "variable", hunkRanges: [] }),
+      symbol("unrelated", 3, 5, { kind: "function", hunkRanges: [] }),
+      symbol("X", 7, 7, { kind: "type", hunkRanges: [] }),
+    ]);
+    const x = symbols.find((entry) => entry.name === "X") as ExtractedSymbol;
+    expect(x).toBeDefined();
+    // Editing `unrelated` between `const X` and `type X` must not change X's
+    // code hash (its firm-edit receipt stays valid).
+    const hashBefore = symbolCode(render("1"), x)?.hash;
+    const hashAfter = symbolCode(render("2"), x)?.hash;
+    expect(hashBefore).toBeDefined();
+    expect(hashAfter).toBe(hashBefore);
+    // Changing either half of X changes X's code hash.
+    const hashTypeChanged = symbolCode(
+      render("1").replace("typeof X", "Readonly<typeof X>"),
+      x,
+    )?.hash;
+    expect(hashTypeChanged).not.toBe(hashBefore);
+    // A deletion inside `unrelated` or on blank lines between `const X` and
+    // `type X` does not mark X as edited.
+    expect(firmSymbolEdited(x, symbols, [2, 3, 4, 6])).toBe(false);
   });
 
   test("the base is not read for code that implements no requirement", async () => {

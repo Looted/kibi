@@ -4,11 +4,11 @@
   "sourceFile": "packages/cli/src/public/impact/firm-edit-staged.ts",
   "symbol": "stagedFirmEditGateOptions",
   "verdict": "keeps",
-  "note": "Firm symbols still block without a keeps receipt and plain line comments are still the only exempt change; a value and a type of one name are read as one symbol, and lines deleted from a declaration's end now count as an edit, so the gate sees more firm edits, never fewer.",
+  "note": "Using interval overlap for top/tail deletions and synthetic hunks for 1-line top deletions closes firm-edit bypasses while preserving all plain-comment and verdict gating rules.",
   "statementHash": "sha256:2b24cdd35cd04e52f910d4bd4a3b42954c60033862cb29a25dfa331f919ce3a5",
-  "codeHash": "sha256:24d9bb19edf7ddbdc5e042bf1f2378c2465503b34c15767b81a2aac3e54cd48a",
-  "startLine": 310,
-  "endLine": 418,
-  "codeLines": 105,
-  "recordedAt": "2026-12-18T20:38:48.728Z"
+  "codeHash": "sha256:374b0c849314db57b869c64ea5bbe48fa0e9ff9f3815caa86450717bba16c280",
+  "startLine": 330,
+  "endLine": 437,
+  "codeLines": 104,
+  "recordedAt": "2026-12-21T00:09:19.366Z"
 }

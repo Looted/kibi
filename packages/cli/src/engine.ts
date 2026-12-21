@@ -1976,6 +1976,21 @@ export class EngineClient {
       const now = Date.now();
       const pid = readPidFile(pidPath);
       if (!(pid > 1 && isProcessAlive(pid)) && (pid > 1 || now >= deadline)) {
+        // After a failed stop request (stale pidfile or immediate-close peer
+        // with no pidfile), re-probe the socket before unlinking it so a live
+        // peer is never falsely declared stopped or unlinked out from under it.
+        if (requestError !== undefined && existsSync(socketPath)) {
+          const probe = await probeEngineSocket(socketPath);
+          if (probe.kind === "live") {
+            probe.socket.destroy();
+            throw new OperationError(
+              "ENGINE_STOP_TIMEOUT",
+              `Could not confirm that the Kibi engine stopped: whatever listens on ${socketPath} is still accepting connections${requestError instanceof Error ? ` (${requestError.message})` : ""}. End the process that owns that socket, then retry.`,
+              true,
+            );
+          }
+          if (probe.kind !== "dead" && probe.kind !== "missing") break;
+        }
         // The daemon is gone and left its files behind (it was killed, or
         // crashed while draining): nothing is left to wait for.
         for (const stale of [socketPath, pidPath]) {

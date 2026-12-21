@@ -32,6 +32,7 @@ import {
   installProblems,
   kibiBinaryCandidates,
   projectFiles,
+  purgeYarnTarballCache,
   readTarballManifest,
   tarballOverrides,
   yarnCacheFolder,
@@ -291,6 +292,48 @@ describe("yarnCacheFolder", () => {
       "kibi-yarn-cache-",
     );
   });
+
+  test("purgeYarnTarballCache removes only overridden packages from a shared Yarn cache", () => {
+    const cache = scratch();
+    const v6 = join(cache, "v6");
+    const kibiEntry = join(v6, "npm-@getkibi-cli-1.0.0-abc123");
+    const otherEntry = join(v6, "npm-zod-3.23.0-def456");
+    mkdirSync(kibiEntry, { recursive: true });
+    mkdirSync(otherEntry, { recursive: true });
+    purgeYarnTarballCache(cache, OVERRIDES);
+    expect(existsSync(kibiEntry)).toBe(false);
+    expect(existsSync(otherEntry)).toBe(true);
+  });
+
+  test("uses YARN_CACHE_FOLDER when set and purges overridden entries first", () => {
+    const cache = scratch();
+    const kibiEntry = join(cache, "v6", "npm-@getkibi-cli-1.0.0-abc123");
+    const otherEntry = join(cache, "v6", "npm-zod-3.23.0-def456");
+    mkdirSync(kibiEntry, { recursive: true });
+    mkdirSync(otherEntry, { recursive: true });
+    const calls: string[] = [];
+    installKibi(
+      {
+        manager: "yarn",
+        layout: "root",
+        projectDir: scratch(),
+        overrides: OVERRIDES,
+        env: { YARN_CACHE_FOLDER: cache },
+      },
+      {
+        run: (command, args) => {
+          calls.push([command, ...args].join(" "));
+          return { status: 0, stdout: "", stderr: "", error: undefined };
+        },
+        exists: () => true,
+      },
+    );
+    expect(calls).toEqual([
+      `yarn install --non-interactive --cache-folder ${cache}`,
+    ]);
+    expect(existsSync(kibiEntry)).toBe(false);
+    expect(existsSync(otherEntry)).toBe(true);
+  });
 });
 
 describe("installKibi", () => {
@@ -376,7 +419,7 @@ describe("installKibi", () => {
       {
         run: (command, args) => {
           calls.push([command, ...args].join(" "));
-          return ok();
+          return { status: 0, stdout: "", stderr: "", error: undefined };
         },
         exists: () => true,
         yarnCacheFolder: () => "/cache/abc",

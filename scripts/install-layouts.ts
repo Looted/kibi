@@ -13,8 +13,9 @@ import { createHash } from "node:crypto";
 import {
   existsSync,
   mkdirSync,
-  readdirSync,
   readFileSync,
+  readdirSync,
+  rmSync,
   writeFileSync,
 } from "node:fs";
 import os from "node:os";
@@ -247,11 +248,51 @@ export type InstallDependencies = Readonly<{
   yarnCacheFolder?: (overrides: Readonly<Record<string, string>>) => string;
 }>;
 
+const tempYarnCaches = new Set<string>();
+let yarnCacheCleanupRegistered = false;
+
+function scheduleTempYarnCacheCleanup(folder: string): void {
+  tempYarnCaches.add(folder);
+  if (yarnCacheCleanupRegistered) return;
+  yarnCacheCleanupRegistered = true;
+  process.once("exit", () => {
+    for (const dir of tempYarnCaches) {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+}
+
+/**
+ * Removes cached Yarn 1 entries for the overridden packages (e.g.
+ * `v6/npm-@getkibi-cli-*`) inside a shared cache folder so third-party
+ * packages stay cached while rebuilt `file:` tarballs are always unpacked fresh.
+ */
+export function purgeYarnTarballCache(
+  cacheFolder: string,
+  overrides: Readonly<Record<string, string>>,
+): void {
+  if (!existsSync(cacheFolder)) return;
+  const prefixes = Object.keys(overrides).map(
+    (name) => `npm-${name.replaceAll("/", "-")}-`,
+  );
+  if (prefixes.length === 0) return;
+  for (const entry of readdirSync(cacheFolder, { withFileTypes: true })) {
+    if (!entry.isDirectory() || !/^v\d+$/.test(entry.name)) continue;
+    const versionDir = path.join(cacheFolder, entry.name);
+    for (const cached of readdirSync(versionDir)) {
+      if (prefixes.some((prefix) => cached.startsWith(prefix))) {
+        rmSync(path.join(versionDir, cached), { recursive: true, force: true });
+      }
+    }
+  }
+}
+
 /**
  * A Yarn cache folder named by the contents of the tarballs. Yarn 1 caches a
  * `file:` tarball by name and version and reuses that copy for a rebuilt
  * tarball of the same version (`yarn cache clean <name>` does not reliably
- * drop it), so a shared cache would install an earlier build's package.
+ * drop it), so a shared cache would install an earlier build's package unless
+ * those entries are purged first.
  */
 export function yarnCacheFolder(
   overrides: Readonly<Record<string, string>>,
@@ -318,10 +359,18 @@ export function installKibi(
     return output;
   };
   const { command, args } = installCommand(options.manager);
-  const cacheFolder =
-    options.manager === "yarn"
-      ? (dependencies.yarnCacheFolder ?? yarnCacheFolder)(options.overrides)
-      : undefined;
+  let cacheFolder: string | undefined;
+  if (options.manager === "yarn") {
+    if (dependencies.yarnCacheFolder !== undefined) {
+      cacheFolder = dependencies.yarnCacheFolder(options.overrides);
+    } else if (env.YARN_CACHE_FOLDER) {
+      cacheFolder = env.YARN_CACHE_FOLDER;
+      purgeYarnTarballCache(cacheFolder, options.overrides);
+    } else {
+      cacheFolder = yarnCacheFolder(options.overrides);
+      scheduleTempYarnCacheCleanup(cacheFolder);
+    }
+  }
   const output = run(
     command,
     cacheFolder === undefined ? args : [...args, "--cache-folder", cacheFolder],

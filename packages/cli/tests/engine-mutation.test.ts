@@ -7716,6 +7716,55 @@ describe("engine client stop and reclaim", () => {
         mock.restore();
       }
     });
+
+    test("does not unlink a live socket when a stop request fails with a stale pidfile", async () => {
+      const workspace = tempDir();
+      const socketPath = engineSocketPath(workspace, "main");
+      pidFile(workspace, `${DEAD_PID}\n`);
+      const openSockets = new Set<net.Socket>();
+      const server = net.createServer((socket) => {
+        openSockets.add(socket);
+        socket.on("close", () => openSockets.delete(socket));
+        socket.once("data", () => socket.destroy());
+      });
+      await new Promise<void>((resolve) =>
+        server.listen(socketPath, () => resolve()),
+      );
+      try {
+        await expect(client(workspace).stopOrReclaim()).rejects.toMatchObject({
+          code: "ENGINE_STOP_TIMEOUT",
+        });
+        expect(existsSync(socketPath)).toBe(true);
+      } finally {
+        for (const socket of openSockets) socket.destroy();
+        await new Promise<void>((resolve) => server.close(() => resolve()));
+      }
+    });
+
+    test("does not unlink a live socket when an immediate-close peer has no pidfile", async () => {
+      const workspace = tempDir();
+      const socketPath = engineSocketPath(workspace, "main");
+      const openSockets = new Set<net.Socket>();
+      const server = net.createServer((socket) => {
+        openSockets.add(socket);
+        socket.on("close", () => openSockets.delete(socket));
+        socket.once("data", () => socket.destroy());
+      });
+      await new Promise<void>((resolve) =>
+        server.listen(socketPath, () => resolve()),
+      );
+      fakePolls(1_000_000, false);
+      try {
+        await expect(client(workspace).stopOrReclaim()).rejects.toMatchObject({
+          code: "ENGINE_STOP_TIMEOUT",
+        });
+        expect(existsSync(socketPath)).toBe(true);
+      } finally {
+        mock.restore();
+        for (const socket of openSockets) socket.destroy();
+        await new Promise<void>((resolve) => server.close(() => resolve()));
+      }
+    });
   });
 });
 
