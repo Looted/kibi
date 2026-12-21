@@ -2731,6 +2731,33 @@ describe("engine session", () => {
     ]);
   });
 
+  test("boot falls back to direct query when prolog lacks withExclusiveBootstrap", async () => {
+    process.env.KIBI_KB_PL_PATH = "/core/dir/src/kb.pl";
+    const store = journalStore();
+    let starts = 0;
+    const goals: string[] = [];
+    const minimalProlog = {
+      start: async () => {
+        starts += 1;
+      },
+      query: async (goal: string) => {
+        goals.push(goal);
+        return OK;
+      },
+      terminate: async () => {},
+      needsRestart: () => false,
+    } as unknown as PrologProcess;
+    const s = new EngineSession(minimalProlog, store);
+    await s.boot();
+    expect(starts).toBe(1);
+    expect(goals).toStrictEqual([
+      `kb_attach('${store.replaceAll("'", "''")}')`,
+      "use_module('/core/dir/src/status.pl')",
+      "use_module('/core/dir/src/discovery.pl')",
+      BOUNDED_READ_HELPER_DEFINITION,
+    ]);
+  });
+
   test("fail the boot when the bounded-read helper cannot be defined", async () => {
     const bare = session((goal) =>
       goal === BOUNDED_READ_HELPER_DEFINITION

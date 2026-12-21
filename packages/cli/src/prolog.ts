@@ -548,9 +548,6 @@ export class PrologProcess {
     const shouldCache = cacheable && !isBatchGoal;
 
     if (bypassSchedule) {
-      if (!this.isProcessUsable()) {
-        throw this.lostProcessError();
-      }
       return this.runInteractiveQuery(goal, 0, false);
     }
 

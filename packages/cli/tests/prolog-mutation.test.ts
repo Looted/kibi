@@ -1002,11 +1002,13 @@ describe("interactive queries", () => {
     const { prolog, child } = await started(() => ({ bindings: { X: "ok" } }), {
       maxOutputBytes: 1024,
     });
-    // Emit far more than 64 KiB on live stderr; the session stays healthy and
-    // retains the most recent tail (including the latest stage marker).
-    child.err(`${"a".repeat(70 * 1024)}\n__KIBI_STAGE__:latest_stage\n`);
+    // Emit far more than 64 KiB of multi-byte UTF-8 on live stderr (offset so
+    // the 64 KiB trim lands on a continuation byte); the session stays healthy,
+    // avoids splitting UTF-8 code points, and retains the latest stage marker.
+    child.err(`a${"€".repeat(25 * 1024)}\n__KIBI_STAGE__:latest_stage\n`);
     expect(prolog.needsRestart()).toBe(false);
     expect(inner(prolog).errorBufferBytes).toBeLessThanOrEqual(64 * 1024);
+    expect(inner(prolog).errorBuffer).not.toContain("\uFFFD");
     expect(inner(prolog).errorBuffer).toContain("__KIBI_STAGE__:latest_stage");
     expect(await prolog.query("kb_ok(X)")).toStrictEqual({
       success: true,
