@@ -422,4 +422,63 @@ describe("kibi-antigravity mcp-launcher", () => {
       | undefined;
     expect(toolsReply?.result.tools).toEqual([]);
   });
+
+  test("proxyKibiMcp exits cleanly on stdout EPIPE instead of crashing", async () => {
+    const repo = makeTempDir("kibi-agy-mcp-epipe-");
+    fs.mkdirSync(path.join(repo, ".git"), { recursive: true });
+    fs.mkdirSync(path.join(repo, ".kb"), { recursive: true });
+    fs.writeFileSync(path.join(repo, ".kb", "manifest.json"), "{}\n");
+    fs.writeFileSync(
+      path.join(repo, "package.json"),
+      JSON.stringify({ name: "demo" }),
+    );
+    const mcpDir = path.join(repo, "node_modules", "@getkibi", "mcp");
+    fs.mkdirSync(path.join(mcpDir, "bin"), { recursive: true });
+    fs.writeFileSync(
+      path.join(mcpDir, "package.json"),
+      JSON.stringify({
+        name: "@getkibi/mcp",
+        main: "index.js",
+        bin: { "kibi-mcp": "bin/kibi-mcp.js" },
+      }),
+    );
+    fs.writeFileSync(path.join(mcpDir, "index.js"), "module.exports = {};\n");
+    fs.writeFileSync(path.join(mcpDir, "bin", "kibi-mcp.js"), "// fake\n");
+
+    const stdin = new PassThrough();
+    const stdout = new PassThrough();
+    const childOut = new PassThrough();
+    const childErr = new PassThrough();
+    const childIn = new PassThrough();
+    let killed = false;
+    const fakeChild = Object.assign(new EventEmitter(), {
+      stdin: childIn,
+      stdout: childOut,
+      stderr: childErr,
+      get killed() {
+        return killed;
+      },
+      kill() {
+        killed = true;
+        return true;
+      },
+    });
+
+    const runPromise = (
+      launcher as unknown as {
+        proxyKibiMcp: (opts: Record<string, unknown>) => Promise<number>;
+      }
+    ).proxyKibiMcp({
+      workspaceRoot: repo,
+      stdin,
+      stdout,
+      stderr: new PassThrough(),
+      spawnImpl: () => fakeChild,
+    });
+
+    stdout.emit("error", Object.assign(new Error("write EPIPE"), { code: "EPIPE" }));
+    const code = await runPromise;
+    expect(code).toBe(0);
+    expect(killed).toBe(true);
+  });
 });

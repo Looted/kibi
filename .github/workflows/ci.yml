@@ -168,6 +168,9 @@ jobs:
       - name: Build packages
         run: bun run build
 
+      - name: Verify every host MCP launcher against the real workspace
+        run: bun test ./packages/agent-core/tests/host-launchers-real-workspace.test.ts
+
       - name: Verify approved source analyzer closure
         run: node scripts/qualify-source-analyzers.mjs
 

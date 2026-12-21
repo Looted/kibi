@@ -543,9 +543,37 @@ function proxyKibiMcp(options = {}) {
     }
 
     let exited = false;
-    const finish = (code, signal) => {
+    const onStdinData = (chunk) => {
+      try {
+        child.stdin.write(chunk);
+      } catch {
+        // Child stdin closed early; its close handler finishes the run.
+      }
+    };
+    const onStdinEnd = () => {
+      try {
+        child.stdin.end();
+      } catch {
+        // Already closed.
+      }
+    };
+    const onChildStdout = (chunk) => {
+      try {
+        stdout.write(chunk);
+      } catch {
+        onStdoutError();
+      }
+    };
+    const finish = (code, signal, keepStdoutErrorHandler = false) => {
       if (exited) return;
       exited = true;
+      stdin.removeListener("data", onStdinData);
+      stdin.removeListener("end", onStdinEnd);
+      stdin.pause();
+      child.stdout.removeListener("data", onChildStdout);
+      if (!keepStdoutErrorHandler) {
+        stdout.removeListener("error", onStdoutError);
+      }
       for (const signalName of ["SIGINT", "SIGTERM", "SIGHUP"]) {
         process.removeListener(signalName, forwardSignal);
       }
@@ -557,6 +585,12 @@ function proxyKibiMcp(options = {}) {
             : code,
       );
     };
+
+    const onStdoutError = () => {
+      if (!child.killed) child.kill("SIGTERM");
+      finish(0, null, true);
+    };
+    stdout.on("error", onStdoutError);
 
     const forwardSignal = (signal) => {
       if (!child.killed) child.kill(signal);
@@ -574,21 +608,9 @@ function proxyKibiMcp(options = {}) {
     });
     child.once("close", (code, signal) => finish(code, signal));
 
-    stdin.on("data", (chunk) => {
-      try {
-        child.stdin.write(chunk);
-      } catch {
-        // Child stdin closed early; its close handler finishes the run.
-      }
-    });
-    stdin.on("end", () => {
-      try {
-        child.stdin.end();
-      } catch {
-        // Already closed.
-      }
-    });
-    child.stdout.on("data", (chunk) => stdout.write(chunk));
+    stdin.on("data", onStdinData);
+    stdin.on("end", onStdinEnd);
+    child.stdout.on("data", onChildStdout);
     child.stderr.on("data", (chunk) => stderr.write(chunk));
   });
 }
