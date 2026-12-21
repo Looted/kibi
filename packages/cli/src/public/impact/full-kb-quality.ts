@@ -713,10 +713,7 @@ export async function collectFullKbQualityDiagnostics(
     // hardViolationEntityIds from these options.
     ...createRequirementQualityDiagnostics({
       manifestResults,
-      // rationale: createRequirementQualityDiagnostics only reads
-      // options.hardViolationEntityIds?.has(...), so passing undefined is
-      // equivalent to omitting the property (kept conditional for exact
-      // optional property typing).
+      // rationale: callee only reads optional ?.has(...), so undefined equals omitted.
       // Stryker disable next-line ConditionalExpression
       ...(hardViolationEntityIds !== undefined
         ? { hardViolationEntityIds }
