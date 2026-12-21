@@ -11,7 +11,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { readRouteTrace } from "../../packages/agent-core/src/route-trace.ts";
 import { testRouteRunner } from "../check-changeset-claims.ts";
-import { markTests } from "../route-trace-marker.ts";
+import { markTests } from "../route-trace-marker.mjs";
 
 const ROOT = join(import.meta.dir, "..", "..");
 const TRACE_MODULE = join(ROOT, "packages/agent-core/src/route-trace.ts");
@@ -269,8 +269,22 @@ test("the marker flags an inverting modifier or option at run time", () => {
   };
   (registrar as unknown as Record<string, unknown>).failing = registrar;
   marked.failing("f", () => 1);
-  (marked as unknown as (...a: unknown[]) => void)("o", { todo: true }, () => 1);
-  (marked as unknown as (...a: unknown[]) => void)("n", { todo: false }, () => 1);
+  (marked as unknown as (...a: unknown[]) => void)(
+    "o",
+    { todo: true },
+    () => 1,
+  );
+  (marked as unknown as (...a: unknown[]) => void)(
+    "n",
+    { todo: false },
+    () => 1,
+  );
   for (const entry of registered) entry.body();
-  expect(flagged).toEqual(["inverted", "done:f", "inverted", "done:o", "done:n"]);
+  expect(flagged).toEqual([
+    "inverted",
+    "done:f",
+    "inverted",
+    "done:o",
+    "done:n",
+  ]);
 });
