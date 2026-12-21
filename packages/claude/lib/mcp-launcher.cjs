@@ -561,6 +561,7 @@ function proxyKibiMcp(options = {}) {
     const finish = (code, signal) => {
       if (exited) return;
       exited = true;
+      stdout.removeListener("error", onStdoutError);
       for (const signalName of ["SIGINT", "SIGTERM", "SIGHUP"]) {
         process.removeListener(signalName, forwardSignal);
       }
@@ -572,6 +573,12 @@ function proxyKibiMcp(options = {}) {
             : code,
       );
     };
+
+    const onStdoutError = () => {
+      if (!child.killed) child.kill("SIGTERM");
+      finish(0);
+    };
+    stdout.on("error", onStdoutError);
 
     const forwardSignal = (signal) => {
       if (!child.killed) child.kill(signal);
@@ -603,7 +610,13 @@ function proxyKibiMcp(options = {}) {
         // Already closed.
       }
     });
-    child.stdout.on("data", (chunk) => stdout.write(chunk));
+    child.stdout.on("data", (chunk) => {
+      try {
+        stdout.write(chunk);
+      } catch {
+        onStdoutError();
+      }
+    });
     child.stderr.on("data", (chunk) => stderr.write(chunk));
   });
 }

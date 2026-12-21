@@ -587,3 +587,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-ba3ee6d8f494
+  - type: assumes
+    from: SCEN-host-launchers-real-workspace-ci
+    to: FACT-PROP-ci-host-launcher-contract-real-workspace
+    created_at: 2026-12-21T08:12:45.286Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-30547d706a27
+  - type: verified_by
+    from: SCEN-host-launchers-real-workspace-ci
+    to: TEST-host-launchers-real-workspace
+    created_at: 2026-12-21T08:12:45.324Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-a6f07097df72

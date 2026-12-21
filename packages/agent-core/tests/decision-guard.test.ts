@@ -1699,6 +1699,28 @@ describe("session markers", () => {
         command: "kibi supersede --input sup.json --dry-run",
       }),
     ).toBe(false);
+    // Symbol-link-only upserts attach implementedBy without changing requirement text.
+    expect(
+      isRequirementUpsert({
+        type: "req",
+        id: "REQ-a",
+        properties: { title: "Title", status: "open" },
+        implementedBy: [{ sourceFile: "src/a.ts", symbol: "fn" }],
+      }),
+    ).toBe(false);
+    expect(
+      isRequirementUpsert({
+        type: "req",
+        id: "REQ-a",
+        body: "Updated statement.",
+        implementedBy: [{ sourceFile: "src/a.ts", symbol: "fn" }],
+      }),
+    ).toBe(true);
+    expect(
+      isRequirementUpsert({
+        command: `printf '%s\\n' '{"type":"req","id":"REQ-a","properties":{"title":"T","status":"open"},"implementedBy":[{"sourceFile":"src/a.ts","symbol":"fn"}]}' | npx --no-install kibi upsert --input -`,
+      }),
+    ).toBe(false);
   });
 
   test("signoff reminder needs a requirement write newer than the last view, once", () => {

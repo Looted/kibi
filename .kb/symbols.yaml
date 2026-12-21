@@ -45648,6 +45648,8 @@ symbols:
         target: TEST-ci-required-checks-workflow-contract
       - type: implements
         target: REQ-ci-required-check-aggregate
+      - type: implements
+        target: REQ-host-launchers-real-workspace-ci
   - id: SYM-proof-required-job
     title: proof-required job (.github/workflows/proof.yml)
     status: active

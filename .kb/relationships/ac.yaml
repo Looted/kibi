@@ -475,3 +475,31 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-a8bb4d969357
+  - type: verified_by
+    from: REQ-host-launchers-real-workspace-ci
+    to: TEST-host-launchers-real-workspace
+    created_at: 2026-12-21T08:11:01.532Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-75f93c79c526
+  - type: constrains
+    from: REQ-host-launchers-real-workspace-ci
+    to: FACT-SUBJ-ci-host-launcher-contract
+    created_at: 2026-12-21T08:11:01.566Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-cdafe4a11e8f
+  - type: requires_property
+    from: REQ-host-launchers-real-workspace-ci
+    to: FACT-PROP-ci-host-launcher-contract-real-workspace
+    created_at: 2026-12-21T08:11:01.589Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-767b9b60e3ce
+  - type: specified_by
+    from: REQ-host-launchers-real-workspace-ci
+    to: SCEN-host-launchers-real-workspace-ci
+    created_at: 2026-12-21T08:12:48.172Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-f1be0d4a4d26

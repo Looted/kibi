@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "requirementId": "REQ-mcp-launcher-routes-without-workspace",
+  "sourceFile": "packages/antigravity/bin/mcp-launcher.cjs",
+  "symbol": "Antigravity MCP launcher (workspace-gated and roots/list kibi-mcp proxy)",
+  "verdict": "keeps",
+  "note": "Added stdout EPIPE error handling in proxyKibiMcp; keeps no-workspace deferred routing, tool listing, workspaceRoot dispatch, and refusal when workspaceRoot is absent intact.",
+  "statementHash": "sha256:55d2dbc063b06df095c6ed9b8048edcd8758c86826025bbd111f6aee4298fdc9",
+  "codeHash": "sha256:876dc400c33bfa4db85fd7cefa69f36cbbaacee5e0c2cc043ce94f86d5f7a444",
+  "startLine": 1,
+  "endLine": 1124,
+  "stripFrom": 1124,
+  "recordedAt": "2026-12-21T08:13:30.863Z"
+}

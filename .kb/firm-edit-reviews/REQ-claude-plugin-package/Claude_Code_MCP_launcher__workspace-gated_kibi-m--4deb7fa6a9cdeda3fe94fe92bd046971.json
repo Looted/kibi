@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "requirementId": "REQ-claude-plugin-package",
+  "sourceFile": "packages/claude/lib/mcp-launcher.cjs",
+  "symbol": "Claude Code MCP launcher (workspace-gated kibi-mcp proxy)",
+  "verdict": "keeps",
+  "note": "Added stdout EPIPE error handling in proxyKibiMcp; keeps published lib/hooks/skills/.claude-plugin/.mcp.json layout, bundled skills, launcher-only MCP config, and lifecycle hooks intact.",
+  "statementHash": "sha256:825737134e4fab771c44aecbd9ad033f96e3e88143274e37f679a18b1d1e976a",
+  "codeHash": "sha256:27f6878037584cf786685fd7a01cfe940d579da85ccd61016c7b8256fab13fc3",
+  "startLine": 1,
+  "endLine": 707,
+  "stripFrom": 707,
+  "recordedAt": "2026-12-21T08:13:30.863Z"
+}
