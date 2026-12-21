@@ -5,6 +5,7 @@ import {
   existsSync,
   mkdirSync,
   mkdtempSync,
+  readdirSync,
   rmSync,
   writeFileSync,
 } from "node:fs";
@@ -17,6 +18,18 @@ const REPO_ROOT = resolve(process.cwd());
 const RUN_NODE_TEST_SUITE =
   typeof (globalThis as { Bun?: unknown }).Bun === "undefined";
 
+function packWorkspacePackage(packageDir: string, packDest: string): string {
+  mkdirSync(packDest, { recursive: true });
+  execFileSync("npm", ["pack", "--pack-destination", packDest], {
+    cwd: packageDir,
+    encoding: "utf8",
+    stdio: ["pipe", "pipe", "pipe"],
+  });
+  const tarball = readdirSync(packDest).find((entry) => entry.endsWith(".tgz"));
+  assert.ok(tarball, `npm pack produced no .tgz in ${packDest}`);
+  return join(packDest, tarball);
+}
+
 if (RUN_NODE_TEST_SUITE) {
   describe("opencode-plugin-packed", { timeout: 180000 }, () => {
     let tmpDir: string;
@@ -28,22 +41,43 @@ if (RUN_NODE_TEST_SUITE) {
         installDir = join(tmpDir, "install");
         mkdirSync(installDir, { recursive: true });
 
-        // Pack: opencode package (triggers prepack → build)
-        const opencodeDir = join(REPO_ROOT, "packages/opencode");
-        const packOutput = execFileSync("npm", ["pack", "--json"], {
-          cwd: opencodeDir,
-          encoding: "utf8",
-          stdio: ["pipe", "pipe", "pipe"],
-        });
+        // Pack local @getkibi/agent-core and @getkibi/opencode into tmpDir so
+        // npm install resolves workspace siblings hermetically without registry I/O.
+        const agentCoreTgz = packWorkspacePackage(
+          join(REPO_ROOT, "packages/agent-core"),
+          join(tmpDir, "pack-agent-core"),
+        );
+        const packedTarballPath = packWorkspacePackage(
+          join(REPO_ROOT, "packages/opencode"),
+          join(tmpDir, "pack-opencode"),
+        );
 
-        interface PackResult {
-          filename: string;
-        }
-        const [{ filename }] = JSON.parse(packOutput) as PackResult[];
-        const tarball = join(opencodeDir, filename as string);
+        writeFileSync(
+          join(installDir, "package.json"),
+          `${JSON.stringify(
+            {
+              name: "opencode-packed-consumer",
+              version: "1.0.0",
+              private: true,
+              overrides: {
+                "@getkibi/agent-core": `file:${agentCoreTgz}`,
+              },
+            },
+            null,
+            2,
+          )}\n`,
+        );
 
         // Install tarball into isolated prefix
-        execFileSync("npm", ["install", "--prefix", installDir, tarball], {
+        execFileSync("npm", ["install", "--save-dev", packedTarballPath], {
+          cwd: installDir,
+          env: {
+            ...process.env,
+            npm_config_cache: join(tmpDir, "npm-cache"),
+            npm_config_audit: "false",
+            npm_config_fund: "false",
+            npm_config_update_notifier: "false",
+          },
           stdio: ["pipe", "pipe", "pipe"],
         });
       },
@@ -56,6 +90,7 @@ if (RUN_NODE_TEST_SUITE) {
 
     it(
       "plugin root exports only loader-safe plugin function",
+      { timeout: 30000 },
       async () => {
         const distIndex = join(
           installDir,
@@ -82,11 +117,11 @@ if (RUN_NODE_TEST_SUITE) {
           }
         }
       },
-      { timeout: 30000 },
     );
 
     it(
       "helpers accessible via subpath exports",
+      { timeout: 30000 },
       async () => {
         const configModule = await import(
           join(installDir, "node_modules/@getkibi/opencode/dist/config.js")
@@ -107,7 +142,6 @@ if (RUN_NODE_TEST_SUITE) {
         assert.ok(typeof schedulerModule.createSyncScheduler === "function");
         assert.ok(typeof fileFilterModule.shouldHandleFile === "function");
       },
-      { timeout: 30000 },
     );
   });
 }

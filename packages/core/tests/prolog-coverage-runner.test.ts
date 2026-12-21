@@ -249,4 +249,46 @@ test(beta_done) :-
       "Coverage threshold met",
     );
   });
+
+  test("discovers and runs every .plt suite under --test-dir", () => {
+    const fixture = createFixture(
+      "sample_dir",
+      ":- module(sample_dir, [first_clause/0, second_clause/0]).\nfirst_clause.\nsecond_clause.\n",
+      ":- use_module('../src/sample_dir.pl').\n:- use_module(library(plunit)).\n:- begin_tests(first_suite).\ntest(one) :- first_clause.\n:- end_tests(first_suite).\n",
+    );
+    const secondFile = path.join(fixture.testsDir, "second_suite.plt");
+    writeFileSync(
+      secondFile,
+      ":- use_module('../src/sample_dir.pl').\n:- use_module(library(plunit)).\n:- begin_tests(second_suite).\ntest(two) :- second_clause.\n:- end_tests(second_suite).\n",
+      "utf8",
+    );
+    const outputDir = path.join(fixture.rootDir, "coverage");
+    const summaryJson = path.join(outputDir, "summary.json");
+    const summaryText = path.join(outputDir, "summary.txt");
+
+    const result = runCoverage([
+      "--source-root",
+      fixture.srcDir,
+      "--test-dir",
+      fixture.testsDir,
+      "--output-dir",
+      outputDir,
+      "--summary-json",
+      summaryJson,
+      "--summary-text",
+      summaryText,
+      "--fail-under",
+      "100",
+    ]);
+
+    expect(result.status, `${result.stdout}\n${result.stderr}`).toBe(0);
+    const summary = readSummary(summaryJson);
+    expect(summary.tests.passed).toBe(true);
+    expect(summary.coverage.percent).toBe(100);
+    expect(
+      summary.artifacts.annotatedFiles.some((file) =>
+        file.includes("second_suite.plt"),
+      ),
+    ).toBe(true);
+  });
 });

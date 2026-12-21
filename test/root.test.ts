@@ -142,16 +142,19 @@ export function createCliUnitBatches(
 // covered_by TEST-root-suite-batch-diagnostics
 export const CLI_UNIT_BATCHES: readonly Batch[] = createCliUnitBatches();
 
-const BATCHES: Batch[] = [
+const BATCHES: readonly Batch[] = [
   {
     label: "source-analysis plugins",
     args: [
       "test",
       "--timeout",
-      "15000",
+      "30000",
       "./packages/plugin-sdk/tests",
       "./packages/plugin-builtin/tests",
       "./packages/plugin-treesitter/tests",
+      "./packages/plugin-jev/tests",
+      "./packages/plugin-search-hints/tests",
+      "./packages/plugin-ui/tests",
     ],
   },
   ...CLI_UNIT_BATCHES,
@@ -162,11 +165,39 @@ const BATCHES: Batch[] = [
       "--timeout",
       String(CLI_ENGINE_BATCH_TIMEOUT_MS),
       "./scripts/skillopt-eval/tests",
+      "./scripts/skillopt-eval/coverage-isolates",
     ],
   },
   {
     label: "scripts",
-    args: ["test", "--timeout", "15000", "./scripts/tests"],
+    args: [
+      "test",
+      "--timeout",
+      "15000",
+      "./scripts/tests",
+      "./scripts/benchmark-installed-staged-impact.test.mjs",
+      "./test/root-summary.test.ts",
+    ],
+  },
+  {
+    label: "prolog runners",
+    args: [
+      "test",
+      "--timeout",
+      String(CLI_ENGINE_BATCH_TIMEOUT_MS),
+      "./packages/core/tests/prolog-coverage-runner.test.ts",
+      "./packages/core/tests/prolog-mutation-runner.test.ts",
+    ],
+  },
+  {
+    label: "runtime and swipl",
+    args: [
+      "test",
+      "--timeout",
+      "15000",
+      "./packages/runtime/tests",
+      "./packages/swipl/tests",
+    ],
   },
   {
     label: "mcp",
@@ -210,6 +241,9 @@ const BATCHES: Batch[] = [
       "test",
       "--timeout",
       "15000",
+      "./packages/vibe/tests/common.test.mjs",
+      "./packages/vibe/tests/guard.test.mjs",
+      "./packages/vibe/tests/hooks.test.mjs",
       "./packages/vibe/tests/runtime.test.mjs",
     ],
   },
@@ -270,9 +304,36 @@ const BATCHES: Batch[] = [
       "./packages/vscode/tests/traceability.test.ts",
       "./packages/vscode/tests/treeProvider.test.ts",
       "./packages/vscode/tests/vscodeMock.test.ts",
+      "./packages/vscode/tests/signoff.test.ts",
+      "./packages/vscode/tests/coverage-completion.test.ts",
+      "./packages/vscode/tests/workspace-resolve.coverage.test.ts",
+      "./packages/vscode/tests/code-lens.coverage.test.ts",
+      "./packages/vscode/tests/hover-provider.coverage.test.ts",
+      "./packages/vscode/tests/tree-provider.coverage.test.ts",
+      "./packages/vscode/tests/providers-lcov.coverage.test.ts",
+    ],
+  },
+  {
+    label: "vscode mutation",
+    args: [
+      "test",
+      "--config=bunfig.mutation-editors.toml",
+      "--timeout",
+      "15000",
+      "--isolate",
+      "--max-concurrency=1",
+      "./packages/vscode/tests/activation/activation.mutation.test.ts",
+      "./packages/vscode/tests/activation/extension.mutation.test.ts",
+      "./packages/vscode/tests/code-lens.mutation.test.ts",
+      "./packages/vscode/tests/symbol-index.mutation.test.ts",
+      "./packages/vscode/tests/tree-provider.mutation.test.ts",
     ],
   },
 ];
+
+export function listCuratedUnitBatches(): readonly Batch[] {
+  return BATCHES;
+}
 
 export function parseSuiteSummaries(output: string): SuiteSummary[] {
   const summaries: SuiteSummary[] = [];

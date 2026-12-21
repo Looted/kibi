@@ -528,3 +528,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-06e51158f517
+  - type: executable_for
+    from: SYM-test-no-orphan-tests
+    to: TEST-slice3-zero-orphan-and-node-matrix
+    created_at: 2026-12-21T19:02:24.126Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-3f319f254c96

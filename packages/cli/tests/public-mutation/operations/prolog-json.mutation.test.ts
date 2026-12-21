@@ -74,7 +74,13 @@ describe("runOperationJsonQuery transport", () => {
       oneShotMode: true,
     });
     expect(
-      await runOperationJsonQuery(prolog, "x.pl", "x:goal(J)", "X", signal),
+      await runOperationJsonQuery<{ a: number }>(
+        prolog,
+        "x.pl",
+        "x:goal(J)",
+        "X",
+        signal,
+      ),
     ).toStrictEqual({ a: 1 });
     expect(calls).toStrictEqual([
       [`(${useCoreModuleGoal("/core/src/x.pl")}, x:goal(J))`, signal],
@@ -105,7 +111,7 @@ describe("runOperationJsonQuery transport", () => {
       { storageStatus: async () => ({ success: true, bindings: {} }) },
     );
     expect(
-      await runOperationJsonQuery(prolog, "x.pl", "g", "X", signal),
+      await runOperationJsonQuery<number[]>(prolog, "x.pl", "g", "X", signal),
     ).toStrictEqual([1]);
     expect(calls).toStrictEqual([
       [useCoreModuleGoal("/core/src/x.pl"), signal],
@@ -119,7 +125,9 @@ describe("runOperationJsonQuery transport", () => {
       { success: true, bindings: {} },
       ok("2"),
     ]);
-    expect(await runOperationJsonQuery(prolog, "x.pl", "g", "X")).toBe(2);
+    expect(await runOperationJsonQuery<number>(prolog, "x.pl", "g", "X")).toBe(
+      2,
+    );
     expect(calls.map(([goal]) => goal)).toStrictEqual([
       useCoreModuleGoal("/core/src/x.pl"),
       "g",
@@ -131,7 +139,9 @@ describe("runOperationJsonQuery transport", () => {
       [{ success: true, bindings: {} }, ok("3")],
       { oneShotMode: false },
     );
-    expect(await runOperationJsonQuery(prolog, "x.pl", "g", "X")).toBe(3);
+    expect(await runOperationJsonQuery<number>(prolog, "x.pl", "g", "X")).toBe(
+      3,
+    );
     expect(calls.map(([goal]) => goal)).toStrictEqual([
       useCoreModuleGoal("/core/src/x.pl"),
       "g",
@@ -168,7 +178,13 @@ describe("runOperationJsonQuery transport", () => {
       },
     };
     expect(
-      await runOperationJsonQuery(withStatus, "status.pl", "g", "X", signal),
+      await runOperationJsonQuery<{ fresh: boolean }>(
+        withStatus,
+        "status.pl",
+        "g",
+        "X",
+        signal,
+      ),
     ).toStrictEqual({ fresh: true });
     expect(seen).toStrictEqual([true, signal]);
     expect(calls).toStrictEqual([]);
@@ -176,7 +192,9 @@ describe("runOperationJsonQuery transport", () => {
 
   test("queries status.pl normally without a typed status query", async () => {
     const { calls, port: prolog } = port([ok("4")], { oneShotMode: true });
-    expect(await runOperationJsonQuery(prolog, "status.pl", "g", "X")).toBe(4);
+    expect(
+      await runOperationJsonQuery<number>(prolog, "status.pl", "g", "X"),
+    ).toBe(4);
     expect(calls.map(([goal]) => goal)).toStrictEqual([
       `(${useCoreModuleGoal("/core/src/status.pl")}, g)`,
     ]);
@@ -187,7 +205,9 @@ describe("runOperationJsonQuery transport", () => {
       oneShotMode: true,
       queryStatusJson: async () => ok("99"),
     });
-    expect(await runOperationJsonQuery(prolog, "other.pl", "g", "X")).toBe(5);
+    expect(
+      await runOperationJsonQuery<number>(prolog, "other.pl", "g", "X"),
+    ).toBe(5);
     expect(calls).toHaveLength(1);
   });
 });

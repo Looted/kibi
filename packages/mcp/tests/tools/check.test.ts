@@ -2572,9 +2572,12 @@ describe("kb_check resolveCorePlPath integration", () => {
       }
     ).execute = (async (_input, ctx) => {
       capturedContext = ctx;
+      if (!ctx.prolog) {
+        throw new Error("expected ctx.prolog");
+      }
       await ctx.prolog.query("true");
       await ctx.prolog.queryEntities?.({ limit: 1, offset: 0 });
-      await ctx.prolog.searchEntities?.({ query: "x", limit: 1 });
+      await ctx.prolog.searchEntities?.({ query: "x", limit: 1, offset: 0 });
       await ctx.prolog.storageStatus?.();
       await ctx.prolog.queryStatusJson?.();
       ctx.prolog.invalidateCache?.();

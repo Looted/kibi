@@ -815,3 +815,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-1a9cad409a6a
+  - type: implements
+    from: SYM-smoke-run-node-runtime-contract-smoke
+    to: REQ-ci-zero-orphan-and-node-matrix
+    created_at: 2026-12-21T19:03:08.823Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-41e15a91f0ad
+  - type: covered_by
+    from: SYM-smoke-run-node-runtime-contract-smoke
+    to: TEST-slice3-zero-orphan-and-node-matrix
+    created_at: 2026-12-21T19:03:08.870Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-79a51e1e4b60

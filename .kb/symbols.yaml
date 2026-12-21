@@ -64061,3 +64061,106 @@ symbols:
         target: TEST-source-analysis-v2-contract
       - type: implements
         target: REQ-source-analysis-v2
+  - id: SYM-test-no-orphan-tests
+    title: repository zero-orphan-test contract
+    status: active
+    sourceFile: scripts/tests/no-orphan-tests.test.ts
+    origin:
+      kind: agent
+      approved_by: maintainer
+      ref: 'Maintainer approval in /grill-me Answer 10 (2026-12-21): Wire all 26 Prolog .plt suites without retries + zero-orphan-test CI check + Node 22/24 & Windows CI matrix legs.'
+      recorded_at: 2026-12-21T19:07:05.204Z
+    symbol_role: module
+    granularity_reason: test-suite
+    relationships:
+      - type: executable_for
+        target: TEST-slice3-zero-orphan-and-node-matrix
+  - id: SYM-test-node-runtime-contract-smoke
+    title: node-runtime-contract-smoke helpers
+    status: active
+    sourceFile: scripts/tests/node-runtime-contract-smoke.test.ts
+    origin:
+      kind: agent
+      approved_by: maintainer
+      ref: 'Maintainer approval in /grill-me Answer 10 (2026-12-21): Wire all 26 Prolog .plt suites without retries + zero-orphan-test CI check + Node 22/24 & Windows CI matrix legs.'
+      recorded_at: 2026-12-21T19:07:07.884Z
+    symbol_role: module
+    granularity_reason: test-suite
+    relationships:
+      - type: executable_for
+        target: TEST-slice3-zero-orphan-and-node-matrix
+  - id: SYM-smoke-assert-pure-node-runtime
+    title: assertPureNodeRuntime
+    status: active
+    sourceFile: scripts/node-runtime-contract-smoke.mjs
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      approved_by: maintainer
+      ref: 'Maintainer approval in /grill-me Answer 10 (2026-12-21): Wire all 26 Prolog .plt suites without retries + zero-orphan-test CI check + Node 22/24 & Windows CI matrix legs.'
+      recorded_at: 2026-12-21T19:02:57.367Z
+    relationships:
+      - type: covered_by
+        target: TEST-slice3-zero-orphan-and-node-matrix
+      - type: implements
+        target: REQ-ci-zero-orphan-and-node-matrix
+  - id: SYM-smoke-parse-smoke-args
+    title: parseSmokeArgs
+    status: active
+    sourceFile: scripts/node-runtime-contract-smoke.mjs
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      approved_by: maintainer
+      ref: 'Maintainer approval in /grill-me Answer 10 (2026-12-21): Wire all 26 Prolog .plt suites without retries + zero-orphan-test CI check + Node 22/24 & Windows CI matrix legs.'
+      recorded_at: 2026-12-21T19:03:02.052Z
+    relationships:
+      - type: covered_by
+        target: TEST-slice3-zero-orphan-and-node-matrix
+      - type: implements
+        target: REQ-ci-zero-orphan-and-node-matrix
+  - id: SYM-smoke-run-node-runtime-contract-smoke
+    title: runNodeRuntimeContractSmoke
+    status: active
+    sourceFile: scripts/node-runtime-contract-smoke.mjs
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      approved_by: maintainer
+      ref: 'Maintainer approval in /grill-me Answer 10 (2026-12-21): Wire all 26 Prolog .plt suites without retries + zero-orphan-test CI check + Node 22/24 & Windows CI matrix legs.'
+      recorded_at: 2026-12-21T19:03:07.464Z
+    relationships:
+      - type: covered_by
+        target: TEST-slice3-zero-orphan-and-node-matrix
+      - type: implements
+        target: REQ-ci-zero-orphan-and-node-matrix
+  - id: SYM-smoke-main
+    title: main
+    status: active
+    sourceFile: scripts/node-runtime-contract-smoke.mjs
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      approved_by: maintainer
+      ref: 'Maintainer approval in /grill-me Answer 10 (2026-12-21): Wire all 26 Prolog .plt suites without retries + zero-orphan-test CI check + Node 22/24 & Windows CI matrix legs.'
+      recorded_at: 2026-12-21T19:03:12.172Z
+    relationships:
+      - type: covered_by
+        target: TEST-slice3-zero-orphan-and-node-matrix
+      - type: implements
+        target: REQ-ci-zero-orphan-and-node-matrix
+  - id: SYM-test-root-batches
+    title: listCuratedUnitBatches
+    status: active
+    sourceFile: test/root.test.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      approved_by: maintainer
+      ref: 'Maintainer approval in /grill-me Answer 10 (2026-12-21): Wire all 26 Prolog .plt suites without retries + zero-orphan-test CI check + Node 22/24 & Windows CI matrix legs.'
+      recorded_at: 2026-12-21T19:05:22.952Z
+    relationships:
+      - type: covered_by
+        target: TEST-slice3-zero-orphan-and-node-matrix
+      - type: implements
+        target: REQ-ci-zero-orphan-and-node-matrix

@@ -252,7 +252,7 @@ describe("runJsonModuleQuery", () => {
       bindings: { JsonString: '{"a":1}' },
     });
     expect(
-      await runJsonModuleQuery(
+      await runJsonModuleQuery<{ a: number }>(
         fake.prolog,
         "m.pl",
         "goal(X)",
@@ -266,7 +266,7 @@ describe("runJsonModuleQuery", () => {
       bindings: { JsonString: JSON.stringify('{"b":2}') },
     });
     expect(
-      await runJsonModuleQuery(
+      await runJsonModuleQuery<{ b: number }>(
         twice.prolog,
         "m.pl",
         "goal(X)",

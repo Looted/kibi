@@ -1094,8 +1094,12 @@ dsc_beta_summary(_{evaluated: 0, evidenceFloors: _{below: 1, met: 0, pendingRepr
     proofMissing: 1, proofNotApplicable: 1, proofTested: 0, proofUnresolved: 0, total: 2, uncovered: 0}).
 
 dsc_report(Goal, Summary, Rows) :-
+    length(Rows, Matched),
+    dsc_report(Goal, Summary, Rows, Matched).
+
+dsc_report(Goal, Summary, Rows, Matched) :-
     dsc_json(Goal, Dict),
-    same(Dict, _{summary: Summary, rows: Rows}).
+    same(Dict, _{matched: Matched, summary: Summary, rows: Rows}).
 
 :- begin_tests(discovery_coverage_reports).
 
@@ -1123,7 +1127,7 @@ test(requirement_report_pages_rows) :-
         dsc_default_params(Params),
         dsc_req_rows(Params, ['REQ-B'], Rows),
         dsc_all_summary(Summary),
-        dsc_report(coverage_report_json(req, [], true, false, 1, 1), Summary, Rows)
+        dsc_report(coverage_report_json(req, [], true, false, 1, 1), Summary, Rows, 3)
     )).
 
 test(requirement_report_with_explicit_proof_parameters) :-
@@ -1305,7 +1309,7 @@ test(coverage_report_reuses_the_memo_until_the_store_changes) :-
         assertz(discovery:coverage_memo(Key, [_{id: memo, type: memo}], _{total: memo}, _{memo: true})),
         coverage_report_json(type, [], true, false, 10, 0, Json),
         atom_json_dict(Json, Memo, [value_string_as(atom)]),
-        same(Memo, _{summary: _{total: memo}, rows: [_{id: memo, type: memo}], meta: _{memo: true}}),
+        same(Memo, _{matched: 1, summary: _{total: memo}, rows: [_{id: memo, type: memo}], meta: _{memo: true}}),
         pf_entity(req, 'REQ-NEW', [status=open]),
         dsc_json(coverage_report_json(type, [], true, false, 10, 0), After),
         get_dict(rows, After, [ReqRow|_]),
