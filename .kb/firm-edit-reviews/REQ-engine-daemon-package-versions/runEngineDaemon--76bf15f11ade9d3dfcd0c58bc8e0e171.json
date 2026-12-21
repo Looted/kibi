@@ -4,11 +4,11 @@
   "sourceFile": "packages/cli/src/engine.ts",
   "symbol": "runEngineDaemon",
   "verdict": "keeps",
-  "note": "The daemon now schedules requests through a read/write queue, but the handshake still answers with the daemon's own package versions and still refuses clients whose versions differ; no version check changed.",
+  "note": "Daemon handshake and package-version rejection are preserved; only engine.check.rule validation and query goal sandboxing changed.",
   "statementHash": "sha256:c5f74a923d19597827d14c1d6fe6ea3ba0234a31133a81e4b4561fecf4ed488f",
-  "codeHash": "sha256:0a3ffc817540194cf4243bac5c83da8b370e7332d0dc9e21dd3ad7e91e927805",
-  "startLine": 2531,
-  "endLine": 3380,
-  "codeLines": 764,
-  "recordedAt": "2026-12-20T13:18:39.865Z"
+  "codeHash": "sha256:b89df5057e1e3e83295625198f84aac4662136a79d4a3430cacf0ebf1287f903",
+  "startLine": 2569,
+  "endLine": 3425,
+  "codeLines": 772,
+  "recordedAt": "2026-12-21T15:30:08.884Z"
 }

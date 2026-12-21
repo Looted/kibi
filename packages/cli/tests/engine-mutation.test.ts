@@ -1767,8 +1767,21 @@ describe("engine queries", () => {
     const mark = await settled(daemon);
     for (const goal of [
       "halt",
+      "kb_x, halt",
+      "kb_x, abort",
+      "kb_x, break",
       "kb_x, halt()",
       "kb_x, shell ('ls')",
+      "kb_x, 'shell'('ls')",
+      "true, 'halt'",
+      "once('halt')",
+      "kb_x, G =.. [shell, ls]",
+      "kb_x, call(G)",
+      "kb_x, call(user:shell('ls'))",
+      "kb_x, apply(shell, ['ls'])",
+      "kb_x, win_exec('cmd', 0)",
+      "kb_x, unix(shell)",
+      "write(' kb_entity(X)')",
       "kb_x, open(f, write, S)",
       "kb_x, set_prolog_flag(a, b)",
       "assertz(x)",
@@ -1793,6 +1806,9 @@ describe("engine queries", () => {
       "requirement_proof:x",
       "code_certificates:x",
       "claim_obligations:x",
+      "domain_subjects:x",
+      "call(domain_subjects:subject_domain_json('k', J))",
+      "call(semantic_quality:subject_vocabulary_json(J))",
       "findall(X, a, L)",
       "aggregate_all(count, a, N)",
       "rdf_transaction(a)",
@@ -1813,7 +1829,7 @@ describe("engine queries", () => {
     ]) {
       expect((await daemon.request({ method: "query", goal })).ok).toBe(true);
     }
-    expect(goalsSince(daemon, mark)).toHaveLength(29);
+    expect(goalsSince(daemon, mark)).toHaveLength(32);
     for (const goal of [
       "kb_a % c\nhalt(1)",
       "kb_a /* c */ halt(1)",
@@ -2520,18 +2536,30 @@ describe("engine commands", () => {
   test("run the checks without a caller goal", async () => {
     const daemon = await startDaemon();
     const mark = await settled(daemon);
-    for (const rule of [undefined, "a", "a_b9"]) {
+    for (const rule of [undefined, "a", "a_b9", "a-b"]) {
       result(await daemon.request(command({ kind: "check", rule })));
     }
-    for (const rule of ["A", "9a", "a-b", "a b", "", " a", "a "]) {
+    for (const rule of [
+      "A",
+      "9a",
+      "-a",
+      "a b",
+      "",
+      " a",
+      "a ",
+      123 as never,
+      true as never,
+      null as never,
+    ]) {
       expect(err(await daemon.request(command({ kind: "check", rule })))).toBe(
         "engine.check.rule must be a lowercase rule name",
       );
     }
     expect(goalsSince(daemon, mark)).toStrictEqual([
       "checks:check_all_json(JsonString)",
-      "checks:check_all_json(JsonString)",
-      "checks:check_all_json(JsonString)",
+      "checks:check_selected_json(['a'], JsonString)",
+      "checks:check_selected_json(['a_b9'], JsonString)",
+      "checks:check_selected_json(['a-b'], JsonString)",
     ]);
   });
 
@@ -5487,21 +5515,20 @@ describe("other platforms", () => {
     );
   });
 
-  test("name Windows pipes and runtime files", () => {
+  test("name Windows pipes and runtime files from the canonical workspace key", () => {
     const workspace = tempDir();
     const real = fs.realpathSync(workspace);
+    const realRuntime = fs.realpathSync(runtime);
     onPlatform("win32");
-    const key = createHash("sha256")
-      .update(`${path.resolve(workspace)}\0main`)
-      .digest("hex");
+    const key = sha(`${real}\0main`);
     expect(engineSocketPath(workspace, "main")).toBe(
-      `\\\\.\\pipe\\kibi-${sha(`${real}\0main`)}`,
+      `\\\\.\\pipe\\kibi-${key}`,
     );
-    expect(enginePidPath(workspace, "main")).toBe(
-      path.join(runtime, `kibi-${key}.pid`),
+    expect(enginePidPath(`${workspace}/.`, "main")).toBe(
+      path.join(realRuntime, `kibi-${key}.pid`),
     );
-    expect(engineStartLockPath(workspace, "main")).toBe(
-      path.join(runtime, `kibi-${key}.start.lock`),
+    expect(engineStartLockPath(`${workspace}/.`, "main")).toBe(
+      path.join(realRuntime, `kibi-${key}.start.lock`),
     );
   });
 

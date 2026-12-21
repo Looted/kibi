@@ -1952,7 +1952,7 @@ describe("retract helpers", () => {
     });
     expect(
       await retractEntitiesForSources(asPrologProcess(prolog), ["docs/REQ.md"]),
-    ).toBe(4);
+    ).toBe(3);
 
     const empty = makeProlog();
     empty.query.mockImplementation(async (goal: string | string[]) => {

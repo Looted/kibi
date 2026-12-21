@@ -10,6 +10,9 @@ describe("buildPropertyList", () => {
     expect(
       buildPropertyList({ type: "req", id: "REQ-'1", a: undefined, b: null }),
     ).toBe("[id='REQ-''1']");
+    expect(buildPropertyList({ id: "REQ-a\\b\n'1" })).toBe(
+      "[id='REQ-a\\\\b\\n''1']",
+    );
     expect(buildPropertyList({})).toBe("[]");
     expect(buildPropertyList({ id: 7 })).toBe("[id=7]");
   });
@@ -96,17 +99,29 @@ describe("buildRelationshipMetadata", () => {
 });
 
 describe("parsePrologList", () => {
-  test("splits top-level items and strips one pair of quotes", () => {
+  test("splits top-level items while preserving commas and escapes inside quotes", () => {
     expect(parsePrologList(" ['a', b, [c, d], 'e,f'] ")).toStrictEqual([
       "a",
       "b",
       "[c, d]",
-      "e",
-      "f",
+      "e,f",
     ]);
+    expect(parsePrologList("['', alpha]")).toStrictEqual(["", "alpha"]);
     expect(parsePrologList("[ x ,  'y' ]")).toStrictEqual(["x", "y"]);
-    // Only the edge quotes go, before a comma and at the end alike.
-    expect(parsePrologList("['it's', 'o'k']")).toStrictEqual(["it's", "o'k"]);
+    expect(
+      parsePrologList(
+        "['it''s', 'o\\'k', 'a\\\\b', 'end\\\\', 'n\\nr\\rt\\t', '\\z', '']",
+      ),
+    ).toStrictEqual(["it's", "o'k", "a\\b", "end\\", "n\nr\rt\t", "z", ""]);
+    expect(
+      parsePrologList(
+        '["hello, world", "say \\"hi\\"\\r\\n\\t\\\\end", "tail\\\\", ""]',
+      ),
+    ).toStrictEqual(["hello, world", 'say "hi"\r\n\t\\end', "tail\\", ""]);
+    expect(parsePrologList("['x'tail, head'y']")).toStrictEqual([
+      "'x'tail",
+      "head'y'",
+    ]);
     expect(parsePrologList("[[a,[b,c]],d]")).toStrictEqual(["[a,[b,c]]", "d"]);
   });
 
@@ -115,11 +130,18 @@ describe("parsePrologList", () => {
     expect(parsePrologList("[a,\n]")).toStrictEqual(["a"]);
   });
 
-  test("returns nothing for empty or non-list text", () => {
+  test("returns nothing for empty, malformed, or non-list text", () => {
     expect(parsePrologList("[]")).toStrictEqual([]);
     expect(parsePrologList("a, b")).toStrictEqual([]);
     expect(parsePrologList("x[a]")).toStrictEqual([]);
     expect(parsePrologList("[a]x")).toStrictEqual([]);
     expect(parsePrologList("[ ]")).toStrictEqual([]);
+    expect(parsePrologList("['unclosed]")).toStrictEqual([]);
+    expect(parsePrologList("[a, 'unclosed]")).toStrictEqual([]);
+    expect(parsePrologList('["unclosed]')).toStrictEqual([]);
+    expect(parsePrologList('[a, "unclosed]')).toStrictEqual([]);
+    expect(parsePrologList("['escaped\\']")).toStrictEqual([]);
+    expect(parsePrologList("[[a, b]")).toStrictEqual([]);
+    expect(parsePrologList("[a, [b]] ]")).toStrictEqual([]);
   });
 });

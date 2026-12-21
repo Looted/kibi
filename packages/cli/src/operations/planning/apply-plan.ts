@@ -1245,15 +1245,19 @@ async function executeBootstrapPlan(
     `${journalId}.json`,
   );
   if (!recovery && context.fs) {
+    let journalExists = false;
     try {
       await context.fs.readFile(journalPath);
+      journalExists = true;
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== "ENOENT") {
+        throw error;
+      }
+    }
+    if (journalExists) {
       throw new Error(
         `Bootstrap apply refused: journal ${journalId} already exists; recover it with kb_apply_plan recoveryJournalId=${journalId} instead of replaying the original plan`,
       );
-    } catch (error) {
-      if (error instanceof Error && error.message.includes("journal "))
-        throw error;
-      // No journal exists yet; this is the first application attempt.
     }
   }
   const results: BootstrapActionResult[] = [...priorResults];

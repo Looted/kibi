@@ -4,11 +4,11 @@
   "sourceFile": "packages/core/src/kb.pl",
   "symbol": "kb_migrate_legacy",
   "verdict": "keeps",
-  "note": "Untouched by the kb_ensure_indexes mutex change; the guarded migration into a staging generation with digest, count and audit verification before publishing is unchanged.",
+  "note": "Guarded staging-generation legacy migration and digest/count/audit/field/relationship verification are unchanged.",
   "statementHash": "sha256:ac1fa7af05c52bae4ffbd779f2c38556b2b6e89de0e9d2e0caf52d514feccad7",
-  "codeHash": "sha256:642985cef771ccedeb07d216bf73f2f471ffd0f122cb76bec9bc3d15c4889aff",
+  "codeHash": "sha256:e83487185d05b3733fb53b04419252b4680fec33ae2e2c76862a2b366255189a",
   "startLine": 1,
   "endLine": 4159,
   "stripFrom": 4159,
-  "recordedAt": "2026-12-20T13:18:39.865Z"
+  "recordedAt": "2026-12-21T15:30:08.884Z"
 }

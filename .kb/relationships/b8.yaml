@@ -629,3 +629,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-aad1c13f411f
+  - type: implements
+    from: SYM-engine-engine-start-lock-path
+    to: REQ-engine-client-reclaim-dead-unix-socket
+    created_at: 2026-12-21T15:28:58.415Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-255c31d352d3
+  - type: covered_by
+    from: SYM-engine-engine-start-lock-path
+    to: TEST-core-journaled-engine-lifecycle
+    created_at: 2026-12-21T15:28:58.425Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-6acbd0ac856d
