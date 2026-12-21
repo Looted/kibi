@@ -127,7 +127,14 @@ describe("proof fails fast on KB-only gates", () => {
     expect(steps.some((name) => name?.includes("Prove"))).toBe(false);
     const cancel = jobs["search-gates"]?.steps?.find(
       (step) => step.name === "Cancel the proof run after a failed gate",
-    );
+    ) as
+      | {
+          name?: string;
+          run?: string;
+          if?: string;
+          "continue-on-error"?: boolean;
+        }
+      | undefined;
     expect(cancel?.run).toContain('gh run cancel "${GITHUB_RUN_ID}"');
     expect(cancel?.if).toContain("failure()");
     expect(cancel?.["continue-on-error"]).toBe(true);

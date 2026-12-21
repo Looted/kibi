@@ -190,7 +190,7 @@ describe("dryRun", () => {
       },
       dependencies,
       {
-        readManifest: (file) =>
+        readManifest: (file): { name: string; bin: Record<string, string> } =>
           file.endsWith("a.tgz")
             ? { name: "@getkibi/cli", bin: { kibi: "bin/kibi" } }
             : { name: "@getkibi/mcp", bin: { mcp: "bin/mcp" } },

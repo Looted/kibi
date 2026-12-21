@@ -615,3 +615,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-a51df7bd2965
+  - type: validates
+    from: TEST-tsconfig-strict-and-project-references
+    to: SCEN-tsconfig-strict-and-project-references
+    created_at: 2026-12-21T20:11:54.643Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-c675cf4e0b18
+  - type: validates
+    from: TEST-tsconfig-strict-and-project-references
+    to: SCEN-NEG-tsconfig-strict-and-project-references
+    created_at: 2026-12-21T20:11:54.695Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-3234d17d83a0

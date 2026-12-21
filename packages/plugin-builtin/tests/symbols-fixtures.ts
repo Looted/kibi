@@ -1,3 +1,9 @@
+import type {
+  SourceAnalysisResultV2,
+  SourceSymbolAnalysis,
+  SourceSymbolAnalysisV2,
+} from "@getkibi/plugin-sdk";
+
 export const RICH = [
   "// implements REQ-fn",
   "/** Doc for run. */",
@@ -68,7 +74,7 @@ export const TYPED_JS =
   "export function run(value: number): string {\n  return '';\n}\n";
 
 // Expected extractor output (characterized against the pre-refactor extractor).
-export const RICH_V1_SYMBOLS = [
+export const RICH_V1_SYMBOLS: readonly SourceSymbolAnalysis[] = [
   {
     name: "run",
     kind: "function",
@@ -174,7 +180,7 @@ export const RICH_V1_SYMBOLS = [
     endColumn: 44,
   },
 ];
-export const RICH_V2_SYMBOLS = [
+export const RICH_V2_SYMBOLS: readonly SourceSymbolAnalysisV2[] = [
   {
     name: "run",
     kind: "function",
@@ -311,7 +317,7 @@ export const RICH_V2_SYMBOLS = [
     nameRange: { startLine: 29, startColumn: 38, endLine: 29, endColumn: 39 },
   },
 ];
-export const PAIRS_V2_SYMBOLS = [
+export const PAIRS_V2_SYMBOLS: readonly SourceSymbolAnalysisV2[] = [
   {
     name: "Pairs",
     kind: "class",
@@ -468,7 +474,7 @@ export const PAIRS_V2_SYMBOLS = [
     nameRange: { startLine: 12, startColumn: 6, endLine: 12, endColumn: 11 },
   },
 ];
-export const ANON_V2_SYMBOLS = [
+export const ANON_V2_SYMBOLS: readonly SourceSymbolAnalysisV2[] = [
   {
     name: "<anonymous>",
     kind: "function",
@@ -522,7 +528,7 @@ export const ANON_V2_SYMBOLS = [
     nativeKind: "VariableDeclaration",
   },
 ];
-export const MALFORMED_V2 = {
+export const MALFORMED_V2: SourceAnalysisResultV2 = {
   contractVersion: "kibi.symbol-extractor.v2",
   status: "partial",
   sourceFile: "src/malformed.ts",
@@ -550,7 +556,7 @@ export const MALFORMED_V2 = {
     },
   ],
 };
-export const TYPED_JS_V2 = {
+export const TYPED_JS_V2: SourceAnalysisResultV2 = {
   contractVersion: "kibi.symbol-extractor.v2",
   status: "partial",
   sourceFile: "src/typed.js",

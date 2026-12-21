@@ -628,10 +628,10 @@ describe("SWI build pipeline workflow contract", () => {
         expect(
           typeof job.needs === "string" ? [job.needs] : job.needs,
         ).toContain(producer?.job);
-        expect(matrixValue(job["runs-on"], row)).toBe(producer?.runner);
+        expect(matrixValue(job["runs-on"], row)).toBe(producer?.runner ?? "");
         expect(
           matrixValue(job.steps[downloadIndex]?.with?.name ?? "", row),
-        ).toBe(producer?.name);
+        ).toBe(producer?.name ?? "");
       }
     }
   });
@@ -678,7 +678,7 @@ describe("release archive cache", () => {
       expect(restore?.with).not.toHaveProperty("restore-keys");
       expect(save?.with).not.toHaveProperty("restore-keys");
       const key = restore?.with?.key ?? "";
-      expect(key).toBe(save?.with?.key);
+      expect(key).toBe(save?.with?.key ?? "");
       expect(
         key.startsWith("swipl-release-archive-${{ matrix.target }}-"),
       ).toBe(true);

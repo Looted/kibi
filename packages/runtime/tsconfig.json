@@ -1,10 +1,24 @@
 {
-  "extends": "../../tsconfig.json",
+  "extends": "../../tsconfig.base.json",
   "compilerOptions": {
+    "composite": true,
     "rootDir": "src",
     "outDir": "dist",
-    "declaration": true,
-    "composite": false
+    "tsBuildInfoFile": "../../.cache/tsc/runtime.tsbuildinfo"
   },
+  "references": [
+    {
+      "path": "../plugin-sdk"
+    },
+    {
+      "path": "../plugin-builtin"
+    },
+    {
+      "path": "../plugin-search-hints"
+    },
+    {
+      "path": "../cli"
+    }
+  ],
   "include": ["src/**/*.ts"]
 }

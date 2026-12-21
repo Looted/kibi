@@ -232,7 +232,11 @@ describe("v1 symbol extractor", () => {
       "  two = 2;",
     ].join("\n");
     const spans = (
-      symbols: { name: string; startLine: number; startColumn: number }[],
+      symbols: readonly {
+        name: string;
+        startLine: number;
+        startColumn: number;
+      }[],
     ) =>
       symbols.map(({ name, startLine, startColumn }) => [
         name,
@@ -531,7 +535,7 @@ describe("v2 symbol extractor", () => {
         language,
         expected,
         {
-          title: file.split("/")[1]?.split(".")[0],
+          title: file.split("/")[1]?.split(".")[0] ?? "",
           language: expected,
           analysisMode: "parser",
         },

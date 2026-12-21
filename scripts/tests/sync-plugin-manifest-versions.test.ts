@@ -704,7 +704,8 @@ describe("syncPluginManifestVersions", () => {
 
   test("release:refresh wires the full post-version derived-asset refresh", () => {
     const packageJson = readJson(join(testDir, "../../package.json"));
-    const script = String(packageJson.scripts["release:refresh"] ?? "");
+    const scripts = packageJson.scripts as Record<string, unknown>;
+    const script = String(scripts["release:refresh"] ?? "");
     for (const step of [
       "bun install --frozen-lockfile",
       "biome format --write packages/*/package.json",
@@ -721,7 +722,8 @@ describe("syncPluginManifestVersions", () => {
 
   test("release:refresh builds plugin-sdk before the packages that import it, so it runs on a checkout without dist/", () => {
     const packageJson = readJson(join(testDir, "../../package.json"));
-    const script = String(packageJson.scripts["release:refresh"] ?? "");
+    const scripts = packageJson.scripts as Record<string, unknown>;
+    const script = String(scripts["release:refresh"] ?? "");
     const sdk = script.indexOf("bun run build:plugin-sdk");
     expect(sdk).toBeGreaterThanOrEqual(0);
     for (const dependent of [

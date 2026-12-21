@@ -44,6 +44,13 @@ function assert(condition, message) {
   }
 }
 
+/**
+ * @param {{
+ *   globals?: { Bun?: unknown },
+ *   nodeVersion?: string,
+ *   expectedMajor?: number,
+ * }} [options]
+ */
 export function assertPureNodeRuntime({
   globals = globalThis,
   nodeVersion = process.versions.node,

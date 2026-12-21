@@ -131,27 +131,30 @@ function validateManifestData(
           `Missing required skill field: ${field}`,
         ),
       );
+  const rawVersion = data["version"];
   if (
-    typeof data.version === "string" &&
-    !/^\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.-]+)?$/.test(data.version)
+    typeof rawVersion === "string" &&
+    !/^\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.-]+)?$/.test(rawVersion)
   )
     errors.push(
       new SkillValidationError(
         "version",
-        `Invalid skill version: ${data.version}`,
+        `Invalid skill version: ${rawVersion}`,
       ),
     );
+  const rawTags = data["tags"];
+  const rawResources = data["resources"];
   for (const [field, value] of [
-    ["tags", data.tags],
-    ["resources", data.resources],
+    ["tags", rawTags],
+    ["resources", rawResources],
   ] as const) {
     if (value !== undefined && !isStringArray(value))
       errors.push(
         new SkillValidationError(field, `Skill ${field} must be strings`),
       );
   }
-  if (isStringArray(data.resources))
-    for (const resource of data.resources)
+  if (isStringArray(rawResources))
+    for (const resource of rawResources)
       if (!normalizeResourcePath(resource) || isPathOutOfBounds(resource))
         errors.push(
           new SkillValidationError(
@@ -163,15 +166,17 @@ function validateManifestData(
 }
 function coerceManifest(data: Record<string, unknown>): SkillManifest {
   const manifest: SkillManifest = {
-    id: String(data.id),
-    name: String(data.name),
-    description: String(data.description),
-    version: String(data.version),
-    kibiCompatibility: String(data.kibiCompatibility),
+    id: String(data["id"]),
+    name: String(data["name"]),
+    description: String(data["description"]),
+    version: String(data["version"]),
+    kibiCompatibility: String(data["kibiCompatibility"]),
   };
-  if (isStringArray(data.tags)) manifest.tags = data.tags;
-  if (isStringArray(data.resources))
-    manifest.resources = data.resources.map(normalizeResourcePath);
+  const rawTags = data["tags"];
+  const rawResources = data["resources"];
+  if (isStringArray(rawTags)) manifest.tags = rawTags;
+  if (isStringArray(rawResources))
+    manifest.resources = rawResources.map(normalizeResourcePath);
   return manifest;
 }
 function isStringArray(value: unknown): value is string[] {

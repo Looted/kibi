@@ -58,7 +58,7 @@ function recordingClient(answers: JevSystemOneResult["answers"]): {
   };
 }
 
-async function rejection(promise: Promise<unknown>): Promise<JevProviderError> {
+async function rejection(promise: unknown): Promise<JevProviderError> {
   try {
     await promise;
   } catch (error) {
@@ -583,7 +583,10 @@ describe("vocabulary alignment requests", () => {
     const alignment = createJevVocabularyAlignment({
       model: "m",
       clientFactory: () =>
-        recordingClient({ "subject:c": { choice: 1 }, "same:p": {} }).client,
+        recordingClient({
+          "subject:c": { choice: 1 as unknown as string },
+          "same:p": {} as never,
+        }).client,
     });
     const ranked = await rejection(
       alignment.rankSubjects({

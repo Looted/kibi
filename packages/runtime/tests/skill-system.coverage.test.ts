@@ -401,9 +401,9 @@ describe("skill-system loader and validation", () => {
       version: "1.0.0",
       kibiCompatibility: ">=0.11.0",
     });
-    const realpath = spyOn(fs, "realpathSync").mockImplementation(() => {
+    const realpath = spyOn(fs, "realpathSync").mockImplementation((() => {
       throw new Error("broken realpath");
-    });
+    }) as unknown as typeof fs.realpathSync);
     try {
       const result = validateSkillBundle(rootDir);
       expect(result.valid).toBe(false);

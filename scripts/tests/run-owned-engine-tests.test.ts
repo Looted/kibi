@@ -114,7 +114,8 @@ describe("owned engine test runner", () => {
         expect(existsSync(parsed.runtime)).toBe(false);
         expect(existsSync(parsed.socket)).toBe(false);
         expect(output).toContain("Stopped 1 test engine.");
-        expect(() => process.kill(parsed.pid, 0)).toThrow();
+        const stoppedPid = parsed.pid;
+        expect(() => process.kill(stoppedPid, 0)).toThrow();
       } finally {
         if (parsed !== undefined) {
           try {

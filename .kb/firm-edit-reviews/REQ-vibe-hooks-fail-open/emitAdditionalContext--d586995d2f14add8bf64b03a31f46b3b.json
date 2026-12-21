@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "requirementId": "REQ-vibe-hooks-fail-open",
+  "sourceFile": "packages/vibe/bin/hooks/kibi-common.mjs",
+  "symbol": "emitAdditionalContext",
+  "verdict": "keeps",
+  "note": "JSDoc parameter/return annotations and bracket index accesses for strict TypeScript checking; runtime behavior is unchanged.",
+  "statementHash": "sha256:c339c739b735734199e6c6d88e7b8f066986a385ca514e53252568579c38b9ee",
+  "codeHash": "sha256:1ad4cfacf5664155c4da47a4fbdfdc3e809405ce8aca62e875211758ff9f77b9",
+  "startLine": 129,
+  "endLine": 138,
+  "recordedAt": "2026-12-21T20:15:48.867Z"
+}

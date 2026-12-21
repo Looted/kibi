@@ -188,7 +188,8 @@ describe("internal telemetry marker", () => {
     ];
     for (const server of servers) {
       const env =
-        server?.env ?? (server as { environment?: object })?.environment;
+        (server as { env?: object } | undefined)?.env ??
+        (server as { environment?: object } | undefined)?.environment;
       expect(env).toMatchObject({ KIBI_TELEMETRY_INTERNAL: "1" });
     }
     expect(

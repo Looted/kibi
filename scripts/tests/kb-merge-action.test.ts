@@ -336,7 +336,11 @@ git push -q origin HEAD:refs/heads/feature/one
       "#!/bin/sh\necho 'HTTP 403: Resource not accessible by integration' >&2\nexit 1\n",
       0o755,
     );
-    for (const env of [{}, { KB_MERGE_LIST_ONLY: "true" }]) {
+    const envs: Array<Record<string, string>> = [
+      {},
+      { KB_MERGE_LIST_ONLY: "true" },
+    ];
+    for (const env of envs) {
       const run = fx.run(env);
       expect(run.status).not.toBe(0);
       expect(run.stderr).toContain(

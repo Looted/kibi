@@ -184,8 +184,10 @@ describe("materializeSymlinks", () => {
     expect(existsSync(path.join(root, "lib/swipl/lib/x/libswipl.so.10"))).toBe(
       true,
     );
-    expect(summary.dropped).toContain("lib/vendor/libz.so");
-    expect(summary.dropped).toContain("lib/swipl/lib/x/libswipl.so");
+    expect(summary.dropped as string[]).toContain("lib/vendor/libz.so");
+    expect(summary.dropped as string[]).toContain(
+      "lib/swipl/lib/x/libswipl.so",
+    );
   });
 
   test("does not ship a second copy under a name nothing loads", () => {
@@ -234,7 +236,7 @@ describe("materializeSymlinks", () => {
     write(path.join(root, "lib/libother.so.1.2"), native(), 0o755);
     symlinkSync("libother.so.1.2", path.join(root, "lib/libother.so"));
     const summary = materializeSymlinks(root);
-    expect(summary.dropped).toEqual(["lib/libother.so"]);
+    expect(summary.dropped as string[]).toEqual(["lib/libother.so"]);
     expect(existsSync(path.join(root, "lib/libother.so.1.2"))).toBe(true);
   });
 

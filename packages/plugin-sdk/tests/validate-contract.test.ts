@@ -53,7 +53,7 @@ function expectFailure(
   expect(failure(run)).toStrictEqual({ code, message });
 }
 
-const noop = () => undefined;
+const noop = (() => undefined) as (...args: never[]) => never;
 const permissions = { network: false, metered: false, secrets: [] };
 
 function plugin(
@@ -1859,11 +1859,12 @@ describe("reference extractor contract", () => {
         { line: 7, text: "t" },
       ],
     });
-    expect(
-      validateReferenceExtractionResult(
-        ok({ members: Array.from({ length: 100_000 }, () => "m") }),
-      ).members,
-    ).toHaveLength(100_000);
+    const largeRef = validateReferenceExtractionResult(
+      ok({ members: Array.from({ length: 100_000 }, () => "m") }),
+    );
+    expect(largeRef.status === "ok" ? largeRef.members : []).toHaveLength(
+      100_000,
+    );
   });
 
   test("refusals", () => {

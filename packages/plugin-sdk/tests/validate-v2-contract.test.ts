@@ -153,7 +153,7 @@ describe("validateSourceAnalysisResultV2 accepts", () => {
       diagnostics: [{ code: "c", message: "m", range }],
       uncoveredRanges: [{ ...range, reason: "r" }],
     });
-    for (const status of ["unsupported", "failed"]) {
+    for (const status of ["unsupported", "failed"] as const) {
       expect(
         validate(
           result({
@@ -676,7 +676,7 @@ describe("validateSourceAnalysisResultV2 rejects", () => {
       () => validate(result({ uncoveredRanges: [uncovered] })),
       "status 'ok' cannot include uncovered ranges; use 'partial'",
     );
-    for (const status of ["unsupported", "failed"]) {
+    for (const status of ["unsupported", "failed"] as const) {
       expectFailure(
         () => validate(result({ status, diagnostics: [diagnostic] })),
         `status '${status}' must not include symbols`,

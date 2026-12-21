@@ -36,6 +36,8 @@ desktop.ini
 # --- Build tools ---
 .turbo/
 .cache/
+*.tsbuildinfo
+documentation/tests/e2e/.compiled/
 .venv/
 
 # --- Test artifacts ---

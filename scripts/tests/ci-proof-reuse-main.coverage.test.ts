@@ -371,7 +371,7 @@ describe("ci-proof-reuse decide", () => {
       GITHUB_OUTPUT: githubOutput,
       GITHUB_STEP_SUMMARY: summary,
     });
-    expect(decision).toStrictEqual({
+    expect(decision as Record<string, unknown>).toStrictEqual({
       version: "kibi.ci-proof-decision.v1",
       mode: "reused",
       reason: "identical canonical Kibi workspace snapshot",
@@ -416,7 +416,7 @@ describe("ci-proof-reuse decide", () => {
       PR_HEAD_SHA: "",
       GITHUB_OUTPUT: githubOutput,
     });
-    expect(decision).toStrictEqual({
+    expect(decision as Record<string, unknown>).toStrictEqual({
       version: "kibi.ci-proof-decision.v1",
       mode: "execute",
       reason: "reuse lookup failed: PR_HEAD_SHA is required",
@@ -622,7 +622,7 @@ describe("ci-proof-reuse decide before waiting", () => {
       PR_BASE_REF: "develop",
       PR_HEAD_BRANCH: "feature",
     });
-    expect(decision).toStrictEqual({
+    expect(decision as Record<string, unknown>).toStrictEqual({
       version: "kibi.ci-proof-decision.v1",
       mode: "execute",
       reason:

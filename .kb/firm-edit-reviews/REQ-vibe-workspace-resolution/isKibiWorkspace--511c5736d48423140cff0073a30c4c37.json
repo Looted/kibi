@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "requirementId": "REQ-vibe-workspace-resolution",
+  "sourceFile": "packages/vibe/bin/kibi-runtime.mjs",
+  "symbol": "isKibiWorkspace",
+  "verdict": "keeps",
+  "note": "JSDoc parameter/return annotations and bracket index accesses for strict TypeScript checking; runtime behavior is unchanged.",
+  "statementHash": "sha256:b515f7bf2bd79f72baadc41626536e57d96cfd399e3d04750ac04af16c4afe92",
+  "codeHash": "sha256:6a3752e542f6dcc12ff2138cf8032c5ab935c312c222a97675d2179942764197",
+  "startLine": 291,
+  "endLine": 297,
+  "recordedAt": "2026-12-21T20:15:48.867Z"
+}

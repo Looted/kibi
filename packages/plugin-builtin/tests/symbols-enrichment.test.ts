@@ -256,7 +256,15 @@ describe("enrichSymbolCoordinatesWithTsMorph", () => {
       "README.md": "export const a = 1;\n",
       "src/UPPER.TS": "export const a = 1;\n",
     });
-    const entries: ManifestSymbolEntry[] = [
+    const entries: [
+      ManifestSymbolEntry,
+      ManifestSymbolEntry,
+      ManifestSymbolEntry,
+      ManifestSymbolEntry,
+      ManifestSymbolEntry,
+      ManifestSymbolEntry,
+      ManifestSymbolEntry,
+    ] = [
       { id: "none", title: "a" },
       { id: "empty", title: "a", sourceFile: "" },
       { id: "escape", title: "a", sourceFile: "../a.ts" },
@@ -294,7 +302,15 @@ describe("enrichSymbolCoordinatesWithTsMorph", () => {
         throw new Error("cannot add");
       }),
     );
-    const entries: ManifestSymbolEntry[] = [
+    const entries: [
+      ManifestSymbolEntry,
+      ManifestSymbolEntry,
+      ManifestSymbolEntry,
+      ManifestSymbolEntry,
+      ManifestSymbolEntry,
+      ManifestSymbolEntry,
+      ManifestSymbolEntry,
+    ] = [
       { id: "dotted", title: "foo.bar", sourceFile: "src/a.ts" },
       { id: "word", title: "run", sourceFile: "src/a.ts" },
       { id: "crlf", title: "second", sourceFile: "src/crlf.ts" },
@@ -346,7 +362,11 @@ describe("enrichSymbolCoordinatesWithTsMorph", () => {
         },
       ),
     );
-    const entries: ManifestSymbolEntry[] = [
+    const entries: [
+      ManifestSymbolEntry,
+      ManifestSymbolEntry,
+      ManifestSymbolEntry,
+    ] = [
       { id: "SYM-a", title: "target", sourceFile: "src/a.ts" },
       { id: "SYM-b", title: "other", sourceFile: "src/b.ts" },
       { id: "SYM-gone", title: "gone", sourceFile: "src/gone.ts" },
