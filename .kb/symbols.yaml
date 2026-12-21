@@ -64172,7 +64172,7 @@ symbols:
     granularity_reason: test-suite
     origin:
       kind: agent
-      ref: "Maintainer approval in /grill-me Answer 10 (2026-12-21): unify strict tsconfig.base.json and tsc -b project references."
+      ref: 'Maintainer approval in /grill-me Answer 10 (2026-12-21): unify strict tsconfig.base.json and tsc -b project references.'
       approved_by: maintainer
       recorded_at: 2026-12-21T20:11:56.583Z
     relationships:
@@ -64186,7 +64186,7 @@ symbols:
     granularity_reason: config-artifact
     origin:
       kind: agent
-      ref: "Maintainer approval in /grill-me Answer 10 (2026-12-21): unify strict tsconfig.base.json and tsc -b project references."
+      ref: 'Maintainer approval in /grill-me Answer 10 (2026-12-21): unify strict tsconfig.base.json and tsc -b project references.'
       approved_by: maintainer
       recorded_at: 2026-12-21T20:12:06.754Z
     relationships:
@@ -64201,6 +64201,6 @@ symbols:
     symbol_role: type-shape
     origin:
       kind: agent
-      ref: "Maintainer approval in /grill-me Answer 10 (2026-12-21): unify strict tsconfig.base.json and tsc -b project references."
+      ref: 'Maintainer approval in /grill-me Answer 10 (2026-12-21): unify strict tsconfig.base.json and tsc -b project references.'
       approved_by: maintainer
       recorded_at: 2026-12-21T20:15:41.198Z
