@@ -629,17 +629,3 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-a343fa91d402
-  - type: implements
-    from: SYM-install-layouts-cleanup-temp-yarn-caches
-    to: REQ-install-layouts-write-project-installs-kibi
-    created_at: 2026-12-21T09:19:03.616Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-61d5b9725b7a
-  - type: covered_by
-    from: SYM-install-layouts-cleanup-temp-yarn-caches
-    to: TEST-install-layouts-write-project-installs-kibi
-    created_at: 2026-12-21T09:19:03.657Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-eeea3514d8c6

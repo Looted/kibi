@@ -741,17 +741,3 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-b678a9d840b4
-  - type: implements
-    from: SYM-install-layouts-purge-yarn-tarball-cache
-    to: REQ-install-layouts-write-project-installs-kibi
-    created_at: 2026-12-21T00:06:55.370Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-f46dcb8c71bb
-  - type: covered_by
-    from: SYM-install-layouts-purge-yarn-tarball-cache
-    to: TEST-install-layouts-write-project-installs-kibi
-    created_at: 2026-12-21T00:06:55.418Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-b75b743bc6be

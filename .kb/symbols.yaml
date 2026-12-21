@@ -63917,29 +63917,3 @@ symbols:
         target: TEST-firm-edit-value-type-pair
       - type: implements
         target: REQ-firm-edit-gate-kb-review-firm
-  - id: SYM-install-layouts-purge-yarn-tarball-cache
-    title: purgeYarnTarballCache
-    sourceFile: scripts/install-layouts.ts
-    status: active
-    symbol_role: behavioral
-    origin:
-      kind: agent
-      recorded_at: 2026-12-21T00:06:53.610Z
-    relationships:
-      - type: covered_by
-        target: TEST-install-layouts-write-project-installs-kibi
-      - type: implements
-        target: REQ-install-layouts-write-project-installs-kibi
-  - id: SYM-install-layouts-cleanup-temp-yarn-caches
-    title: cleanupTempYarnCaches
-    sourceFile: scripts/install-layouts.ts
-    status: active
-    symbol_role: behavioral
-    origin:
-      kind: agent
-      recorded_at: 2026-12-21T09:19:02.031Z
-    relationships:
-      - type: covered_by
-        target: TEST-install-layouts-write-project-installs-kibi
-      - type: implements
-        target: REQ-install-layouts-write-project-installs-kibi

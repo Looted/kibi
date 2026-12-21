@@ -251,7 +251,7 @@ export type InstallDependencies = Readonly<{
 const tempYarnCaches = new Set<string>();
 let yarnCacheCleanupRegistered = false;
 
-export function cleanupTempYarnCaches(): void {
+function cleanupTempYarnCaches(): void {
   for (const dir of tempYarnCaches) {
     rmSync(dir, { recursive: true, force: true });
     tempYarnCaches.delete(dir);
@@ -270,7 +270,7 @@ function scheduleTempYarnCacheCleanup(folder: string): void {
  * `v6/npm-@getkibi-cli-*`) inside a shared cache folder so third-party
  * packages stay cached while rebuilt `file:` tarballs are always unpacked fresh.
  */
-export function purgeYarnTarballCache(
+function purgeYarnTarballCache(
   cacheFolder: string,
   overrides: Readonly<Record<string, string>>,
 ): void {
