@@ -518,6 +518,34 @@ describe("setMergeDriver", () => {
     );
   });
 
+  test("prefers kibi.cmd over a POSIX kibi shim on win32 and falls back when a candidate fails", () => {
+    const root = repo(ROUTED);
+    const bin = join(root, "packages", "app", "node_modules", ".bin");
+    mkdirSync(bin, { recursive: true });
+    writeFileSync(
+      join(bin, "kibi"),
+      "#!/bin/sh\necho 'Kibi 2026.1.1 (@getkibi/cli 1.0.0)'\n",
+    );
+    chmodSync(join(bin, "kibi"), 0o755);
+    writeFileSync(
+      join(bin, "kibi.cmd"),
+      "#!/bin/sh\necho 'Kibi 2026.1.1 (@getkibi/cli 1.0.0)'\n",
+    );
+    chmodSync(join(bin, "kibi.cmd"), 0o755);
+    writeFileSync(join(root, "packages", "app", "package.json"), "{}\n");
+    git(root, ["add", "packages/app/package.json"]);
+    expect(resolveKibiDriverCommand(root, "win32")).toBe(
+      "'packages/app/node_modules/.bin/kibi.cmd'",
+    );
+
+    // When kibi.cmd exists but fails to run, fall back to the next candidate.
+    writeFileSync(join(bin, "kibi.cmd"), "#!/bin/sh\nexit 1\n");
+    chmodSync(join(bin, "kibi.cmd"), 0o755);
+    expect(resolveKibiDriverCommand(root, "win32")).toBe(
+      "'packages/app/node_modules/.bin/kibi'",
+    );
+  });
+
   test("a member folder listed with backslashes is found", () => {
     const root = repo(ROUTED);
     const bin = join(root, "packages", "app", "node_modules", ".bin");

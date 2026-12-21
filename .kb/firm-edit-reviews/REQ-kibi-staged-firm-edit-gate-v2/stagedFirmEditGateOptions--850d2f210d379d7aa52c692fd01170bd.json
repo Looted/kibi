@@ -4,11 +4,11 @@
   "sourceFile": "packages/cli/src/public/impact/firm-edit-staged.ts",
   "symbol": "stagedFirmEditGateOptions",
   "verdict": "keeps",
-  "note": "Using interval overlap for top/tail deletions and synthetic hunks for 1-line top deletions closes firm-edit bypasses while preserving all plain-comment and verdict gating rules.",
+  "note": "Generalizing boundary deletion matching to any base span overlap catches deleting the first half of a non-adjacent value+type pair while preserving the plain-comment exception and verdict gating.",
   "statementHash": "sha256:2b24cdd35cd04e52f910d4bd4a3b42954c60033862cb29a25dfa331f919ce3a5",
-  "codeHash": "sha256:374b0c849314db57b869c64ea5bbe48fa0e9ff9f3815caa86450717bba16c280",
-  "startLine": 330,
-  "endLine": 437,
-  "codeLines": 104,
-  "recordedAt": "2026-12-21T00:09:19.366Z"
+  "codeHash": "sha256:3eff8a1217aa26ff52b425cffd8404661225f92a8c83758fc23218eb594e473b",
+  "startLine": 328,
+  "endLine": 430,
+  "codeLines": 99,
+  "recordedAt": "2026-12-21T16:04:20.641Z"
 }

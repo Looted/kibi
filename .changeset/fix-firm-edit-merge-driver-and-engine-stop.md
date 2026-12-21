@@ -2,7 +2,7 @@
 "@getkibi/cli": patch
 ---
 
-<!-- release: fix -->
+<!-- release: behaviour -->
 
 **Harden staged firm-edit gate, Yarn 1 merge driver, and engine shutdown.** Fixes several edge cases in the staged firm-edit gate, merge-driver resolution, and engine shutdown. The firm-edit gate now catches boundary-straddling deletions (such as deleting a paired type with an adjacent line or a leading JSDoc/decorator on a single-line declaration) and avoids invalidating reviews when an unrelated function sits between a value and type of the same name. Repositories using Yarn 1 at the root now configure `yarn exec -- kibi` for the Git merge driver, member-folder merge drivers are POSIX single-quoted with Windows `.cmd`/`.exe` support, and `kibi engine stop` re-probes sockets before unlinking them after a failed stop request so a live peer is never falsely reported as stopped.
 

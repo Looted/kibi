@@ -46,6 +46,12 @@ function shellQuote(value: string): string {
   return `'${value.replaceAll("'", "'\\''")}'`;
 }
 
+/** Unquotes a single-quoted POSIX path produced by {@link shellQuote}. */
+function unquotePosixPath(command: string): string | null {
+  if (!/^'(?:[^']|'\\'')*'$/.test(command)) return null;
+  return command.slice(1, -1).replaceAll("'\\''", "'");
+}
+
 /** The line `kibi --version` prints, which no other tool's version matches. */
 const KIBI_VERSION_LINE = /^Kibi \d/m;
 
@@ -54,8 +60,21 @@ const KIBI_VERSION_LINE = /^Kibi \d/m;
  * Kibi's own version line. Exit status alone is not enough: `yarn exec kibi
  * --version` prints Yarn's version and exits 0 when no kibi is installed.
  */
-function commandRuns(cwd: string, command: string): boolean {
-  const probe = spawnSync(`${command} --version`, {
+function commandRuns(
+  cwd: string,
+  command: string,
+  platform: NodeJS.Platform = process.platform,
+): boolean {
+  // On win32, `spawnSync(..., { shell: true })` runs through `cmd.exe`, where
+  // single quotes are literal characters (while Git runs merge drivers through
+  // POSIX sh). Unquote POSIX-single-quoted paths and double-quote them for
+  // cmd.exe when probing on Windows.
+  const unquoted = platform === "win32" ? unquotePosixPath(command) : null;
+  const cmdLine =
+    unquoted === null
+      ? `${command} --version`
+      : `"${path.normalize(unquoted).replaceAll('"', '""')}" --version`;
+  const probe = spawnSync(cmdLine, {
     cwd,
     shell: true,
     // rationale: without an encoding stdout is a Buffer, which the pattern
@@ -95,19 +114,19 @@ export function resolveKibiDriverCommand(
   platform: NodeJS.Platform = process.platform,
 ): string | null {
   const local = localKibiCommand(cwd);
-  if (commandRuns(cwd, local)) return local;
+  if (commandRuns(cwd, local, platform)) return local;
   const binNames =
-    platform === "win32" ? ["kibi", "kibi.cmd", "kibi.exe"] : ["kibi"];
+    platform === "win32" ? ["kibi.cmd", "kibi.exe", "kibi"] : ["kibi"];
   for (const folder of memberFolders(cwd)) {
-    const name = binNames.find((candidate) =>
-      existsSync(path.join(cwd, folder, "node_modules", ".bin", candidate)),
-    );
-    if (name === undefined) continue;
-    const bin = `${folder}/node_modules/.bin/${name}`;
-    // Single-quoted: Git runs the driver through the shell, and a folder name
-    // may hold spaces or shell metacharacters like `$`, `` ` ``, or `"`.
-    const command = shellQuote(bin);
-    if (commandRuns(cwd, command)) return command;
+    for (const name of binNames) {
+      if (!existsSync(path.join(cwd, folder, "node_modules", ".bin", name)))
+        continue;
+      const bin = `${folder}/node_modules/.bin/${name}`;
+      // Single-quoted: Git runs the driver through POSIX sh, and a folder name
+      // may hold spaces or shell metacharacters like `$`, `` ` ``, or `"`.
+      const command = shellQuote(bin);
+      if (commandRuns(cwd, command, platform)) return command;
+    }
   }
   return null;
 }

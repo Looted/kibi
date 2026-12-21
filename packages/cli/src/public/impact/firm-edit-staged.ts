@@ -251,25 +251,21 @@ function deletionOverlapsSpan(
  * a point inside the declaration: the removal sits just before the
  * declaration's new first line, which no changed line of the new file owns,
  * but the removed lines overlapped the declaration's span before the change.
- * For a 1-line declaration (`startLine === endLine`), `deletedAfter` cannot
- * mark an interior line, so its name is also returned for a synthetic hunk.
  */
 async function deletionPointsInDeclarations(
   input: StagedFirmEditInput,
   file: StagedFile,
   symbols: readonly PairedSymbol[],
-): Promise<{ points: number[]; singleLineTopDeleted: Set<string> }> {
+): Promise<number[]> {
   const deletions = parseDeletions(file.diffText ?? "");
   const points = deletions.map((deletion) => deletion.after);
-  const singleLineTopDeleted = new Set<string>();
   const atTop = (deletion: DeletionHunk) =>
     symbols.flatMap((symbol) =>
       symbolSpans(symbol)
         .filter((span) => span.startLine === deletion.after + 1)
         .map((span) => ({ symbol, span })),
     );
-  if (!deletions.some((deletion) => atTop(deletion).length > 0))
-    return { points, singleLineTopDeleted };
+  if (!deletions.some((deletion) => atTop(deletion).length > 0)) return points;
   const baseSymbols: readonly PairedSymbol[] = await input.extractBase(file);
   for (const deletion of deletions) {
     for (const { symbol, span } of atTop(deletion))
@@ -283,20 +279,19 @@ async function deletionPointsInDeclarations(
         )
       ) {
         points.push(span.startLine);
-        if (span.startLine === span.endLine)
-          singleLineTopDeleted.add(symbol.name);
       }
   }
-  return { points, singleLineTopDeleted };
+  return points;
 }
 
 /**
- * The names of declarations the change cuts the end off: lines removed from
- * the tail of a declaration, such as the type half of a value and a type of
- * one name, lie after the symbol's new last line, which no changed line of
- * the new file owns.
+ * The names of declarations whose base span(s) overlap a deletion hunk that
+ * does not lie inside any surviving span of the declaration: this covers
+ * removing a leading JSDoc/decorator from a 1-line declaration, cutting the
+ * tail off a declaration, or deleting either half (including the first half)
+ * of a non-adjacent value+type pair.
  */
-async function tailDeletedNames(
+async function boundaryDeletedNames(
   input: StagedFirmEditInput,
   file: StagedFile,
   symbols: readonly PairedSymbol[],
@@ -313,7 +308,10 @@ async function tailDeletedNames(
   for (const deletion of deletions) {
     for (const symbol of implementing)
       if (
-        symbolSpans(symbol).some((span) => span.endLine <= deletion.after) &&
+        !symbolSpans(symbol).some(
+          (span) =>
+            span.startLine <= deletion.after && deletion.after < span.endLine,
+        ) &&
         baseSymbols.some(
           (base) =>
             base.name === symbol.name &&
@@ -343,17 +341,12 @@ export async function stagedFirmEditGateOptions(
   for (const file of input.sourceFiles) {
     if (file.content === undefined) continue;
     const declared: readonly PairedSymbol[] = await input.extractAll(file);
-    const cutOff = await tailDeletedNames(input, file, declared);
-    const { points, singleLineTopDeleted } = await deletionPointsInDeclarations(
-      input,
-      file,
-      declared,
-    );
+    const cutOff = await boundaryDeletedNames(input, file, declared);
+    const points = await deletionPointsInDeclarations(input, file, declared);
     symbolsByFile.set(
       file.path,
       declared.map((symbol) =>
-        (cutOff.has(symbol.name) || singleLineTopDeleted.has(symbol.name)) &&
-        symbol.hunkRanges.length === 0
+        cutOff.has(symbol.name) && symbol.hunkRanges.length === 0
           ? {
               ...symbol,
               hunkRanges: [

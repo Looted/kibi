@@ -654,6 +654,92 @@ describe("a value and a type of one name are one symbol", () => {
     expect(enclosedX?.spans).toBeUndefined();
   });
 
+  test("deleting the first half of a non-adjacent value+type pair flags the symbol", async () => {
+    const baseText = [
+      "export const Retention = { days: 90 };",
+      "",
+      "export function unrelated(): number {",
+      "  return 1;",
+      "}",
+      "",
+      "export type Retention = { days: number };",
+    ].join("\n");
+    const afterText = [
+      "",
+      "export function unrelated(): number {",
+      "  return 1;",
+      "}",
+      "",
+      "export type Retention = { days: number };",
+    ].join("\n");
+    const req: ExtractedEntity = {
+      id: "REQ-a",
+      type: "req",
+      title: "A",
+      status: "open",
+      firmness: "firm",
+      semantic_text: "Retention is 90 days.",
+      source: ".kb/requirements/REQ-a.md",
+    } as ExtractedEntity;
+    const gateOptions = await stagedFirmEditGateOptions({
+      sourceFiles: [
+        {
+          path: "src/a.ts",
+          status: "M",
+          hunkRanges: [],
+          content: afterText,
+          diffText: "@@ -1 +0,0 @@",
+        },
+      ] as StagedFile[],
+      extractAll: async () => [
+        symbol("unrelated", 2, 4, {
+          kind: "function",
+          hunkRanges: [],
+          reqLinks: [],
+        }),
+        symbol("Retention", 6, 6, {
+          kind: "type",
+          hunkRanges: [],
+          reqLinks: ["REQ-a"],
+        }),
+      ],
+      extractBase: async () => [
+        symbol("Retention", 1, 1, {
+          kind: "variable",
+          hunkRanges: [],
+          reqLinks: ["REQ-a"],
+        }),
+        symbol("unrelated", 3, 5, {
+          kind: "function",
+          hunkRanges: [],
+          reqLinks: [],
+        }),
+        symbol("Retention", 7, 7, {
+          kind: "type",
+          hunkRanges: [],
+          reqLinks: ["REQ-a"],
+        }),
+      ],
+      changedPaths: new Set(["src/a.ts"]),
+      knowledge: [{ entity: req, relationships: [] }],
+      readBaseKnowledge: () => [{ entity: req, relationships: [] }],
+      readChanged: (path) =>
+        path === "src/a.ts"
+          ? afterText
+          : "---\nid: REQ-a\n---\n# A\n\nRetention is 90 days.\n\n## Why\n\nCompliance.\n",
+      readBase: (path) =>
+        path === "src/a.ts"
+          ? baseText
+          : "---\nid: REQ-a\n---\n# A\n\nRetention is 90 days.\n\n## Why\n\nCompliance.\n",
+      readContent: () => afterText,
+      readReceipt: () => undefined,
+      hasUnstagedChanges: () => false,
+    });
+    const diagnostics = createFirmEditGateDiagnostics(gateOptions);
+    expect(diagnostics.map((d) => d.id)).toEqual(["firm_edit_unreviewed"]);
+    expect(diagnostics[0]?.message).toContain("Retention in src/a.ts");
+  });
+
   test("the base is not read for code that implements no requirement", async () => {
     let asked = 0;
     const gate = await stagedFirmEditGateOptions({
