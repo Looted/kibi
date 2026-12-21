@@ -136,7 +136,11 @@ describe("engine read limits (daemon)", () => {
         limit: 300,
       });
       expect((failure as Error).message).toContain(ENGINE_READ_TIME_LIMIT_ENV);
-      await expect(next).resolves.toEqual({ entities: [], count: 0 });
+      await expect(next).resolves.toEqual({
+        entities: [],
+        count: 0,
+        consumed: 0,
+      });
       // Without the limit the queue stays blocked until the 120 s hard
       // timeout kills the Prolog session.
       expect(Date.now() - startedAt).toBeLessThan(15_000);
