@@ -40,6 +40,7 @@ If your project is small, one person works on it in one agent, and the rules fit
 
 ## Next
 
+- [Benchmarks: pass rates and token cost on multi-session tasks](benchmarks.md)
 - [What is Kibi?](welcome.md)
 - [Quick start](quick-start.md)
 - [Keep every coding agent on the same requirements](use-case-consistent-agents.md)
