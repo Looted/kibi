@@ -23,15 +23,15 @@ origin:
   recorded_at: '2026-10-04T01:17:15.284Z'
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-cde045c3450f7f3d02d61b4f
+    receipt_id: PR-90b44c0943e30829ca5ee5cd
     test_id: TEST-cli-source-relationship-parity-unit
     scope: unit
     outcome: passed
-    code_snapshot: a24697ab3988c3a45b939a6ea84b70efa8abff7b36930c4a776a88e9bb70c128
+    code_snapshot: 43e8a9c0fdbbdc5e67736d4d878997c759b2d8a8b357d0476db241ada69f0c22
     environment_hash: 114832ed09273138cf1b4fc0e28f03cc356725e7e240bccf0117e45557f6397a
-    started_at: '2026-12-21T16:46:29.439Z'
-    finished_at: '2026-12-21T16:59:38.572Z'
-    artifact_digest: 41097c942d8327dbffce0862bd2f392497d43aca760d01ce36bc6edb65cae059
+    started_at: '2026-12-21T16:45:13.415Z'
+    finished_at: '2026-12-21T16:57:37.558Z'
+    artifact_digest: 437c83da1eae6c0d0d75e163fe7d0194f8b6ac70797acbbae9d6efabebdb13d0
     contract_hash: c69cdfb08b304d35127be49d6048cff6b3d05ed83fb38bb6b6705404808f2c7b
     binding_hash: 3339d9a85bf8d84ef043711df5f486e4e193742e650d10e87837229de026b282
     fingerprint: 04086ed65e033b0ab966768bd3ff3c1afa98100c2ac8be45d8fcbac223a24f36
