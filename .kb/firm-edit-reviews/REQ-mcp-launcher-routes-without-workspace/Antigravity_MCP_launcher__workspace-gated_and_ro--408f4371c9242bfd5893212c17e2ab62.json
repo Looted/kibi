@@ -4,11 +4,11 @@
   "sourceFile": "packages/antigravity/bin/mcp-launcher.cjs",
   "symbol": "Antigravity MCP launcher (workspace-gated and roots/list kibi-mcp proxy)",
   "verdict": "keeps",
-  "note": "Added stdout EPIPE error handling in proxyKibiMcp; keeps no-workspace deferred routing, tool listing, workspaceRoot dispatch, and refusal when workspaceRoot is absent intact.",
+  "note": "Keeps unattached workspace routing intact; only keeps stdout error handler attached, detaches child.stdout/stdin listeners, and pauses stdin on client disconnect EPIPE so the launcher exits 0 cleanly.",
   "statementHash": "sha256:55d2dbc063b06df095c6ed9b8048edcd8758c86826025bbd111f6aee4298fdc9",
-  "codeHash": "sha256:876dc400c33bfa4db85fd7cefa69f36cbbaacee5e0c2cc043ce94f86d5f7a444",
+  "codeHash": "sha256:8b42d4d192863777d23ff2d8b12e20d0a2781faa80e71b62a703d2a558184f1c",
   "startLine": 1,
-  "endLine": 1124,
-  "stripFrom": 1124,
-  "recordedAt": "2026-12-21T08:13:30.863Z"
+  "endLine": 1133,
+  "stripFrom": 1133,
+  "recordedAt": "2026-12-21T11:57:48.460Z"
 }

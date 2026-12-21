@@ -4,11 +4,11 @@
   "sourceFile": "packages/codex/bin/mcp-launcher.cjs",
   "symbol": "Codex MCP launcher (workspace-gated kibi-mcp proxy)",
   "verdict": "keeps",
-  "note": "Added stdout EPIPE error handling in proxyKibiMcp; keeps .codex-plugin/.mcp.json/bin/hooks/skills layout, bundled skills, hooks, and @getkibi/cli+@getkibi/mcp peer deps intact.",
+  "note": "Keeps Codex plugin package manifest, .mcp.json inline launcher, hooks, skills, and peers intact; only fixes EPIPE disconnect cleanup in proxyKibiMcp.",
   "statementHash": "sha256:bcf60767800d85267e506e129df3ea48427be07a80d47371b07247f839db69e3",
-  "codeHash": "sha256:f94c9c85bcce9e5a6240e9659756072dbae31d08c90c437d871c5973859f489b",
+  "codeHash": "sha256:f87d43ded0fc61763e63767dfc730e9f8fba914cee96c0cea3a74b63eef18f86",
   "startLine": 1,
-  "endLine": 466,
-  "stripFrom": 466,
-  "recordedAt": "2026-12-21T08:13:30.863Z"
+  "endLine": 475,
+  "stripFrom": 475,
+  "recordedAt": "2026-12-21T11:58:21.862Z"
 }
