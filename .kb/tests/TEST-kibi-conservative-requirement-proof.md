@@ -62,15 +62,15 @@ proof_receipts:
     kind: e2e
     evidence_level: tested
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-9b841b9aacc39312d120e0ea
+    receipt_id: PR-49feca8f1df43a978f7ef1fe
     test_id: TEST-kibi-conservative-requirement-proof
     scope: integration
     outcome: failed
-    code_snapshot: 14afafd6d41bc9f92ef9a0fc2c9e8abb4b33db1dfd2e5f9869c4ab58e5d3c94e
+    code_snapshot: 889f24264b2de64ebd18817052574458c687399862418035a65e5bcd634832f7
     environment_hash: 114832ed09273138cf1b4fc0e28f03cc356725e7e240bccf0117e45557f6397a
-    started_at: '2026-12-21T17:21:22.536Z'
-    finished_at: '2026-12-21T17:34:31.525Z'
-    artifact_digest: ae3bf9510b87bab85678c88756ca03887e55683f9925e2c9c46970d1fcc37182
+    started_at: '2026-12-21T17:43:06.070Z'
+    finished_at: '2026-12-21T17:47:21.224Z'
+    artifact_digest: 4e602373dd4e04624ae64a6b52d938c93c98b266cf3d714e95bcf22643b76e07
     contract_hash: 6fca1d15c40cc5f85c9d09af7fad4174203475e2a02e3622b2365c88b14c613a
     binding_hash: 59b840157638d66e21f57d0a9ccb3f5454288e3f7745a0f8b6d6df02f3c6ba71
     fingerprint: c90e7768818b86786448ca4566590ae7fef4aebb5e037def02aa82cc030005b9
@@ -97,7 +97,7 @@ proof_receipts:
     gaps:
       - symbol_id: SYM-test-conservative-requirement-proof-chain
         target: default
-        reason: 'run did not pass (outcome: failed, phase: execution); this obligation''s own result outcome is ''failed''; failing member result(s): SYM-impact-stage-e-runinstalledimpactpolicye2e (failed), SYM-e2e-packed-prolog-code-proofs (failed), SYM-e2e-packed-tree-sitter-source-references (failed), SYM-e2e-multilingual-source-analysis (failed)'
+        reason: 'run did not pass (outcome: failed, phase: execution); this obligation''s own result outcome is ''failed'''
     kind: e2e
     evidence_level: tested
 origin:
