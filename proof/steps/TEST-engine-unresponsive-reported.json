@@ -1,0 +1,13 @@
+{
+  "test_id": "TEST-engine-unresponsive-reported",
+  "steps": [
+    [
+      "bun",
+      "test",
+      "--timeout",
+      "120000",
+      "./packages/cli/tests/consumer/engine-peer-state.test.ts",
+      "./packages/cli/tests/engine-mutation.test.ts"
+    ]
+  ]
+}

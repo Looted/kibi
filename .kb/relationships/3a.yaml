@@ -489,3 +489,45 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-21dcbc8a66fa
+  - type: executable_for
+    from: SYM-test-firm-edit-review-mutation
+    to: TEST-firm-edit-value-type-pair
+    created_at: 2026-12-18T14:02:17.647Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-24f21b615a2d
+  - type: constrains
+    from: REQ-changeset-claims-no-contradiction
+    to: FACT-SUBJ-kibi-release-notes
+    created_at: 2026-12-18T14:37:41.316Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-a5ddd7780dd0
+  - type: requires_property
+    from: REQ-changeset-claims-no-contradiction
+    to: FACT-kibi-release-notes-changesets-do-not-contradict
+    created_at: 2026-12-18T14:37:41.359Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-698ae5f08769
+  - type: specified_by
+    from: REQ-changeset-claims-no-contradiction
+    to: SCEN-changeset-claims-no-contradiction
+    created_at: 2026-12-18T14:38:18.955Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-055cad38e553
+  - type: specified_by
+    from: REQ-changeset-claims-no-contradiction
+    to: SCEN-NEG-changeset-claims-no-contradiction
+    created_at: 2026-12-18T14:38:22.966Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-84def315f2ef
+  - type: verified_by
+    from: REQ-changeset-claims-no-contradiction
+    to: TEST-changeset-claims-ledger
+    created_at: 2026-12-18T14:38:51.841Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-d3ebf976d426

@@ -1,0 +1,13 @@
+{
+  "test_id": "TEST-source-mutation-lock-dead-holder-reclaim",
+  "steps": [
+    [
+      "bun",
+      "test",
+      "--timeout",
+      "60000",
+      "./packages/cli/tests/operations/workspace-mutation-lock.test.ts",
+      "./packages/cli/tests/prolog/janitor.test.ts"
+    ]
+  ]
+}

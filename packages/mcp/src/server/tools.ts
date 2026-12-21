@@ -20,6 +20,7 @@ import {
   KB_SCHEMA_NEWER_CODE,
   newerKbSchemaRefusal,
 } from "@getkibi/agent-core/kb-schema";
+import { recordRoute } from "@getkibi/agent-core/route-trace";
 import {
   type DetachedReadOnlyDiagnostic,
   type InputRecovery,
@@ -39,6 +40,7 @@ import {
   noGitDiagnosticOfResult,
   noGitRepositoryDiagnostic,
   noGitStoreAdoptedDiagnostic,
+  publicRejectionCode,
   queryLimitExceededOf,
   retryAction,
   retryOf,
@@ -520,6 +522,7 @@ export function addTool<TProlog>(
     rawArgs: Record<string, unknown>,
     extra?: ToolRequestExtra,
   ): Promise<unknown> => {
+    recordRoute("mcp", name);
     const startedAt = new Date();
     const diagnosticModeEnabled = runtime.diagnosticModeEnabled();
     let args = rawArgs;
@@ -886,7 +889,7 @@ export function addTool<TProlog>(
           codedErrorOf(error) ??
           (isKbRejection(error)
             ? {
-                code: "OPERATION_FAILED",
+                code: publicRejectionCode(error) ?? "OPERATION_FAILED",
                 message: (error as Error).message,
                 retryable: false,
               }

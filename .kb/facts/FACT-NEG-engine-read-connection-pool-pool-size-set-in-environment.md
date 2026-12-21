@@ -1,0 +1,20 @@
+---
+title: 'Violation: pool size set in environment without zero runs every request alone'
+status: active
+fact_kind: predicate
+predicate_name: logical_requirement_rule
+predicate_args:
+  - kibi.engine.read_concurrency
+  - pool_size_set_in_environment
+  - zero_runs_every_request_alone
+canonical_key: logical_requirement_rule(kibi.engine.read_concurrency,pool_size_set_in_environment,zero_runs_every_request_alone)
+predicate_namespace: kibi.requirements
+polarity: deny
+origin:
+  kind: agent
+  ref: Phase 3 of the kibi check speed plan (concurrent Prolog engine); the governing requirement REQ-engine-read-connection-pool was approved by the maintainer on 2026-12-20.
+  approved_by: maintainer
+  recorded_at: '2026-12-20T13:04:43.800Z'
+id: FACT-NEG-engine-read-connection-pool-pool-size-set-in-environment
+type: fact
+---

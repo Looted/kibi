@@ -71,6 +71,8 @@ function projectRoutedResult(
 type McpOperationResult = {
   readonly structuredContent: unknown;
   readonly error?: unknown;
+  /** The error envelope of a failed tool call, beside its text content. */
+  readonly errorEnvelope?: unknown;
 };
 
 export async function runMcpOperation(
@@ -199,7 +201,11 @@ export async function runMcpOperation(
         : toolArguments,
     });
     if (result.isError) {
-      return { structuredContent: undefined, error: result.content };
+      return {
+        structuredContent: undefined,
+        error: result.content,
+        errorEnvelope: result.structuredContent,
+      };
     }
     return {
       structuredContent: routed

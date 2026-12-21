@@ -699,3 +699,45 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-72e9f7c91a22
+  - type: requires_predicate
+    from: REQ-engine-read-write-queue
+    to: FACT-PRED-engine-read-write-queue-read-queued
+    created_at: 2026-12-20T13:07:34.282Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-2ffbbf2d3f62
+  - type: requires_predicate
+    from: REQ-engine-read-write-queue
+    to: FACT-PRED-engine-read-write-queue-write-queued
+    created_at: 2026-12-20T13:07:34.307Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-c1af54d9856c
+  - type: requires_predicate
+    from: REQ-engine-read-write-queue
+    to: FACT-PRED-engine-read-write-queue-task-queued-after-write
+    created_at: 2026-12-20T13:07:34.320Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-4457b1eb8f76
+  - type: requires_predicate
+    from: REQ-engine-read-write-queue
+    to: FACT-PRED-engine-read-write-queue-task-queued
+    created_at: 2026-12-20T13:07:34.337Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-1a697aa9a9bf
+  - type: specified_by
+    from: REQ-engine-read-write-queue
+    to: SCEN-engine-read-write-queue
+    created_at: 2026-12-20T13:07:34.346Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-04e7eedf7d7e
+  - type: specified_by
+    from: REQ-engine-read-write-queue
+    to: SCEN-NEG-engine-read-write-queue
+    created_at: 2026-12-20T13:07:34.356Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-6e84521e01e4

@@ -172,6 +172,12 @@ export const DOCS: readonly DocPage[] = [
     source: "docs-site/content/compare.md",
   },
   {
+    slug: "benchmarks",
+    section: "guide",
+    group: "Use cases",
+    source: "docs-site/content/benchmarks.md",
+  },
+  {
     slug: "github-integration",
     section: "guide",
     group: "Ship",

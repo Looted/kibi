@@ -17,13 +17,19 @@ afterEach(() => {
     rmSync(root, { recursive: true, force: true });
 });
 
-function kibi(root: string, args: string[], input?: string) {
+function kibi(
+  root: string,
+  args: string[],
+  input?: string,
+  env: NodeJS.ProcessEnv = {},
+) {
   const result = spawnSync(process.execPath, [KIBI_CLI, ...args], {
     cwd: root,
     encoding: "utf8",
     env: isolatedCliSandboxEnv({
       GIT_CEILING_DIRECTORIES: path.dirname(root),
       KIBI_TELEMETRY: "0",
+      ...env,
     }),
     ...(input === undefined ? {} : { input }),
   });
@@ -137,13 +143,22 @@ describe("kibi prove selector refusals", () => {
   });
 });
 
-describe("kibi check --changed with an unreadable .git", () => {
-  test("is refused with GIT_REPOSITORY_UNREADABLE on the command line too", () => {
-    const root = workspace();
-    mkdirSync(path.join(root, ".git"));
-    const run = kibi(root, ["check", "--changed"]);
-    expect(run.status).toBe(1);
-    expect(run.stderr).toContain("Error [GIT_REPOSITORY_UNREADABLE]:");
-    expect(run.stderr).not.toContain("Could not build the index");
+describe("kibi check --changed without a usable Git", () => {
+  test("is refused with GIT_REQUIRED, GIT_NOT_AVAILABLE or GIT_REPOSITORY_UNREADABLE, never a failed build", () => {
+    const emptyPath = mkdtempSync(path.join(os.tmpdir(), "kibi-empty-path-"));
+    roots.push(emptyPath);
+    const cases = [
+      { code: "GIT_REQUIRED", dotGit: false, env: {} },
+      { code: "GIT_NOT_AVAILABLE", dotGit: true, env: { PATH: emptyPath } },
+      { code: "GIT_REPOSITORY_UNREADABLE", dotGit: true, env: {} },
+    ];
+    for (const { code, dotGit, env } of cases) {
+      const root = workspace();
+      if (dotGit) mkdirSync(path.join(root, ".git"));
+      const run = kibi(root, ["check", "--changed"], undefined, env);
+      expect({ code, status: run.status }).toEqual({ code, status: 1 });
+      expect(run.stderr).toContain(`Error [${code}]:`);
+      expect(run.stderr).not.toContain("Could not build the index");
+    }
   });
 });

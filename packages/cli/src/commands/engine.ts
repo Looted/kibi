@@ -176,6 +176,17 @@ export async function engineJanitorCommand(
       );
       continue;
     }
+    if (finding.kind === "source-mutation-lock") {
+      const pid = finding.pid !== undefined ? ` pid=${finding.pid}` : "";
+      const journals =
+        finding.unfinishedJournals.length > 0
+          ? ` unfinishedJournals=${finding.unfinishedJournals.join(",")}`
+          : "";
+      console.log(
+        `[${finding.action}] source lock ${finding.lockPath}${pid} holder=${finding.holderState}${journals}`,
+      );
+      continue;
+    }
     // Only lock and socket findings carry a pid.
     const pid = (finding as { pid?: number }).pid;
     const holder = pid !== undefined ? ` pid=${pid}` : "";

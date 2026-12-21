@@ -72,6 +72,9 @@ import {
   editFocus,
 } from "@getkibi/agent-core/snippets";
 
+/** The hook scripts record the route they were entered through. */
+export { recordRoute } from "@getkibi/agent-core/route-trace";
+
 /** Vibe's file-writing tools, with or without the `file_system.` prefix. */
 const EDIT_TOOLS = new Set(["edit", "write_file", "search_replace"]);
 

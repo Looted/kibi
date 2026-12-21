@@ -899,7 +899,11 @@ symbols:
     status: active
     relationships:
       - type: covered_by
+        target: TEST-engine-unresponsive-reported
+      - type: covered_by
         target: TEST-prolog-daemon-runtime-identity
+      - type: implements
+        target: REQ-kibi-command-talks-engine-end-engine
       - type: implements
         target: REQ-prolog-daemon-runtime-identity
   - id: SYM-cli-engine-daemon-identity-type
@@ -6519,6 +6523,8 @@ symbols:
     granularity_reason: legacy-link
     relationships:
       - type: covered_by
+        target: TEST-check-collectors-merge-fixed-order
+      - type: covered_by
         target: TEST-kibi-change-to-proof-plan-compiler
       - type: covered_by
         target: TEST-kibi-operation-interface-parity
@@ -6526,6 +6532,8 @@ symbols:
         target: TEST-kibi-telemetry-acceptance-gate
       - type: covered_by
         target: TEST-search-answer-hygiene
+      - type: implements
+        target: REQ-check-collectors-merge-fixed-order
       - type: implements
         target: REQ-kibi-operation-interface-parity
   - id: SYM-operation-find-gaps-spec
@@ -45638,8 +45646,12 @@ symbols:
     relationships:
       - type: covered_by
         target: TEST-ci-required-checks-workflow-contract
+      - type: covered_by
+        target: TEST-host-launchers-real-workspace
       - type: implements
         target: REQ-ci-required-check-aggregate
+      - type: implements
+        target: REQ-host-launchers-real-workspace-ci
   - id: SYM-proof-required-job
     title: proof-required job (.github/workflows/proof.yml)
     status: active
@@ -48125,6 +48137,8 @@ symbols:
     relationships:
       - type: executable_for
         target: TEST-cli-engine-janitor-workspace-sockets
+      - type: executable_for
+        target: TEST-source-mutation-lock-dead-holder-reclaim
   - id: SYM-cli-janitor-sweep-runtime-sockets
     title: sweepRuntimeSockets
     status: active
@@ -57980,10 +57994,12 @@ symbols:
     granularity_reason: test-suite
     origin:
       kind: agent
-      recorded_at: 2026-12-17T00:04:25.973Z
+      recorded_at: 2026-12-18T14:01:16.732Z
     relationships:
       - type: executable_for
         target: TEST-engine-stop-bounded
+      - type: executable_for
+        target: TEST-engine-unresponsive-reported
   - id: SYM-test-engine-stop-orphan-prolog
     title: Engine command suite
     status: active
@@ -59591,6 +59607,441 @@ symbols:
         target: TEST-kibi-read-back-typed-string-literal
       - type: implements
         target: REQ-kibi-read-back-typed-string-literal
+  - id: SYM-firm-edit-code-merge-value-type-pairs
+    title: mergeValueTypePairs
+    sourceFile: packages/cli/src/public/impact/firm-edit-code.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T14:02:24.457Z
+    relationships:
+      - type: covered_by
+        target: TEST-firm-edit-value-type-pair
+      - type: implements
+        target: REQ-firm-edit-gate-kb-review-firm
+  - id: SYM-test-engine-peer-state-consumer
+    title: Engine peer state consumer suite
+    status: active
+    sourceFile: packages/cli/tests/consumer/engine-peer-state.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T14:01:13.732Z
+    relationships:
+      - type: executable_for
+        target: TEST-engine-unresponsive-reported
+  - id: SYM-test-firm-edit-kind-matrix
+    title: Firm-edit edit kind matrix suite
+    status: active
+    sourceFile: packages/cli/tests/consumer/firm-edit-kind-matrix.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T14:02:10.453Z
+    relationships:
+      - type: executable_for
+        target: TEST-firm-edit-value-type-pair
+  - id: SYM-test-firm-edit-comment-only-unit
+    title: Firm-edit comment-only and pair unit suite
+    status: active
+    sourceFile: packages/cli/tests/public/impact/firm-edit-comment-only.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T14:02:13.561Z
+    relationships:
+      - type: executable_for
+        target: TEST-firm-edit-value-type-pair
+  - id: SYM-test-firm-edit-review-mutation
+    title: Firm-edit review suite
+    status: active
+    sourceFile: packages/cli/tests/public-mutation/operations/firm-edit-review.mutation.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T14:02:16.620Z
+    relationships:
+      - type: executable_for
+        target: TEST-firm-edit-value-type-pair
+  - id: SYM-test-changeset-claims-ledger
+    title: Changeset claims ledger test suite
+    status: active
+    sourceFile: scripts/tests/changeset-claims.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T14:38:40.774Z
+    relationships:
+      - type: executable_for
+        target: TEST-changeset-claims-ledger
+  - id: SYM-changeset-claims-classifySentence
+    title: classifySentence
+    status: active
+    sourceFile: scripts/changeset-claims.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T14:57:41.964Z
+    relationships:
+      - type: covered_by
+        target: TEST-changeset-claims-ledger
+      - type: implements
+        target: REQ-changeset-claims-forms
+  - id: SYM-changeset-claims-stanceOf
+    title: stanceOf
+    status: active
+    sourceFile: scripts/changeset-claims.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T14:39:16.415Z
+    relationships:
+      - type: covered_by
+        target: TEST-changeset-claims-ledger
+      - type: implements
+        target: REQ-changeset-claims-no-contradiction
+  - id: SYM-changeset-claims-extractClaims
+    title: extractClaims
+    status: active
+    sourceFile: scripts/changeset-claims.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T14:57:50.606Z
+    relationships:
+      - type: covered_by
+        target: TEST-changeset-claims-ledger
+      - type: implements
+        target: REQ-changeset-claims-forms
+      - type: implements
+        target: REQ-changeset-claims-no-contradiction
+  - id: SYM-changeset-claims-linkProblems
+    title: linkProblems
+    status: active
+    sourceFile: scripts/changeset-claims.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T14:39:27.065Z
+    relationships:
+      - type: covered_by
+        target: TEST-changeset-claims-ledger
+      - type: implements
+        target: REQ-changeset-claims-link-tests
+  - id: SYM-changeset-claims-contradictionProblems
+    title: contradictionProblems
+    status: active
+    sourceFile: scripts/changeset-claims.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T14:39:30.417Z
+    relationships:
+      - type: covered_by
+        target: TEST-changeset-claims-ledger
+      - type: implements
+        target: REQ-changeset-claims-no-contradiction
+  - id: SYM-changeset-claims-checkChangesetClaims
+    title: checkChangesetClaims
+    status: active
+    sourceFile: scripts/changeset-claims.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T14:39:37.453Z
+    relationships:
+      - type: covered_by
+        target: TEST-changeset-claims-ledger
+      - type: implements
+        target: REQ-changeset-claims-link-tests
+      - type: implements
+        target: REQ-changeset-claims-no-contradiction
+  - id: SYM-check-changeset-claims-indexRepo
+    title: indexRepo
+    status: active
+    sourceFile: scripts/check-changeset-claims.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T14:39:41.663Z
+    relationships:
+      - type: covered_by
+        target: TEST-changeset-claims-ledger
+      - type: implements
+        target: REQ-changeset-claims-link-tests
+      - type: implements
+        target: REQ-changeset-claims-no-contradiction
+  - id: SYM-check-changeset-claims-main
+    title: main
+    status: active
+    sourceFile: scripts/check-changeset-claims.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T14:39:49.154Z
+    relationships:
+      - type: covered_by
+        target: TEST-changeset-claims-ledger
+      - type: implements
+        target: REQ-changeset-claims-link-tests
+      - type: implements
+        target: REQ-changeset-claims-no-contradiction
+  - id: SYM-changeset-claims-stripClaimLinks
+    title: stripClaimLinks
+    status: active
+    sourceFile: scripts/changeset-claims.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T14:56:59.319Z
+    relationships:
+      - type: covered_by
+        target: TEST-changeset-claims-ledger
+      - type: implements
+        target: REQ-changeset-claims-forms
+  - id: SYM-changeset-claims-splitSentences
+    title: splitSentences
+    status: active
+    sourceFile: scripts/changeset-claims.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T14:57:04.831Z
+    relationships:
+      - type: covered_by
+        target: TEST-changeset-claims-ledger
+      - type: implements
+        target: REQ-changeset-claims-forms
+  - id: SYM-changeset-claims-findTest
+    title: findTest
+    status: active
+    sourceFile: scripts/changeset-claims.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T14:57:09.962Z
+    relationships:
+      - type: covered_by
+        target: TEST-changeset-claims-ledger
+      - type: implements
+        target: REQ-changeset-claims-link-tests
+  - id: SYM-changeset-claims-pendingChangesetFiles
+    title: pendingChangesetFiles
+    status: active
+    sourceFile: scripts/changeset-claims.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T14:57:13.546Z
+    relationships:
+      - type: covered_by
+        target: TEST-changeset-claims-ledger
+      - type: implements
+        target: REQ-changeset-claims-link-tests
+  - id: SYM-check-changeset-claims-worktreeRepo
+    title: worktreeRepo
+    status: active
+    sourceFile: scripts/check-changeset-claims.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T14:57:18.511Z
+    relationships:
+      - type: covered_by
+        target: TEST-changeset-claims-ledger
+      - type: implements
+        target: REQ-changeset-claims-link-tests
+  - id: SYM-changeset-claims-claim-kind
+    title: ClaimKind
+    status: active
+    sourceFile: scripts/changeset-claims.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T14:57:54.687Z
+  - id: SYM-changeset-claims-claim-repo
+    title: ClaimRepo
+    status: active
+    sourceFile: scripts/changeset-claims.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T14:57:59.414Z
+  - id: SYM-changeset-claims-test-link
+    title: TestLink
+    status: active
+    sourceFile: scripts/changeset-claims.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T14:58:03.962Z
+  - id: SYM-changeset-claims-claim
+    title: Claim
+    status: active
+    sourceFile: scripts/changeset-claims.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T14:58:07.911Z
+  - id: SYM-changeset-claims-unclassified-sentence
+    title: UnclassifiedSentence
+    status: active
+    sourceFile: scripts/changeset-claims.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T14:58:11.946Z
+  - id: SYM-changeset-claims-extraction
+    title: Extraction
+    status: active
+    sourceFile: scripts/changeset-claims.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T14:58:15.981Z
+  - id: SYM-changeset-claims-claim-domain
+    title: ClaimDomain
+    status: active
+    sourceFile: scripts/changeset-claims.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T14:58:41.398Z
+  - id: SYM-changeset-claims-stance-kind
+    title: StanceKind
+    status: active
+    sourceFile: scripts/changeset-claims.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T14:58:59.535Z
+  - id: SYM-changeset-claims-stance
+    title: Stance
+    status: active
+    sourceFile: scripts/changeset-claims.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T14:59:03.549Z
+  - id: SYM-changeset-claims-ledger-report
+    title: LedgerReport
+    status: active
+    sourceFile: scripts/changeset-claims.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T14:59:15.698Z
+  - id: SYM-changeset-claims-equivalence-patterns
+    title: EQUIVALENCE_PATTERNS
+    status: active
+    sourceFile: scripts/changeset-claims.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T14:59:55.746Z
+  - id: SYM-changeset-claims-refusal-verbs
+    title: REFUSAL_VERBS
+    status: active
+    sourceFile: scripts/changeset-claims.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T14:59:59.945Z
+  - id: SYM-changeset-claims-refusal-with-code
+    title: REFUSAL_WITH_CODE
+    status: active
+    sourceFile: scripts/changeset-claims.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T15:00:04.555Z
+  - id: SYM-changeset-claims-error-code
+    title: ERROR_CODE
+    status: active
+    sourceFile: scripts/changeset-claims.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T15:00:09.070Z
+  - id: SYM-changeset-claims-claim-domains
+    title: CLAIM_DOMAINS
+    status: active
+    sourceFile: scripts/changeset-claims.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T15:00:13.736Z
+  - id: SYM-changeset-claims-universality-pattern
+    title: UNIVERSALITY_PATTERN
+    status: active
+    sourceFile: scripts/changeset-claims.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T15:00:17.950Z
+  - id: SYM-changeset-claims-removal-pattern
+    title: REMOVAL_PATTERN
+    status: active
+    sourceFile: scripts/changeset-claims.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T15:00:22.442Z
+  - id: SYM-changeset-claims-claim-keywords
+    title: CLAIM_KEYWORDS
+    status: active
+    sourceFile: scripts/changeset-claims.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T15:00:26.872Z
+  - id: SYM-changeset-claims-baseline-evidence
+    title: BASELINE_EVIDENCE
+    status: active
+    sourceFile: scripts/changeset-claims.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T15:00:34.886Z
+  - id: SYM-test-impact-policy-missing-code
+    title: Impact policy missing code parity suite
+    status: active
+    sourceFile: packages/cli/tests/parity/impact-policy-missing.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T15:57:10.977Z
+    relationships:
+      - type: executable_for
+        target: TEST-impact-policy-missing-code
+  - id: SYM-cli-errors-publicRejectionCode
+    title: publicRejectionCode
+    status: active
+    sourceFile: packages/cli/src/cli-errors.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T15:57:36.011Z
+    relationships:
+      - type: covered_by
+        target: TEST-impact-policy-missing-code
+      - type: implements
+        target: REQ-impact-review-policy-missing-code
+  - id: SYM-cli-errors-public-rejection-codes
+    title: PUBLIC_REJECTION_CODES
+    status: active
+    sourceFile: packages/cli/src/cli-errors.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T15:57:41.193Z
   - id: SYM-install-layouts-install-kibi
     title: installKibi
     sourceFile: scripts/install-layouts.ts
@@ -61693,6 +62144,19 @@ symbols:
         target: TEST-awkward-dimensions-consumer
       - type: executable_for
         target: TEST-workspace-path-spellings
+  - id: SYM-symbol-extract-is-value-and-type-pair
+    title: isValueAndTypePair
+    sourceFile: packages/cli/src/traceability/symbol-extract.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T20:39:20.151Z
+    relationships:
+      - type: covered_by
+        target: TEST-firm-edit-value-type-pair
+      - type: implements
+        target: REQ-firm-edit-gate-kb-review-firm
   - id: SYM-install-layouts-yarn-cache-folder
     title: yarnCacheFolder
     sourceFile: scripts/install-layouts.ts
@@ -62450,6 +62914,241 @@ symbols:
     relationships:
       - type: executable_for
         target: TEST-e2e-staged-mutation
+  - id: SYM-changeset-claims-generic-error-codes
+    title: GENERIC_ERROR_CODES
+    status: active
+    sourceFile: scripts/changeset-claims.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T23:15:48.095Z
+  - id: SYM-changeset-claims-strip-noise
+    title: stripNoise
+    sourceFile: scripts/changeset-claims.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-19T02:31:50.793Z
+    relationships:
+      - type: covered_by
+        target: TEST-changeset-claims-ledger
+      - type: implements
+        target: REQ-changeset-claims-link-tests
+  - id: SYM-test-route-trace-entrypoints
+    title: Route trace test suite
+    status: active
+    sourceFile: packages/agent-core/tests/route-trace.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-19T03:07:10.336Z
+    relationships:
+      - type: executable_for
+        target: TEST-route-trace-entrypoints
+  - id: SYM-check-changeset-claims-test-route-runner
+    title: testRouteRunner
+    sourceFile: scripts/check-changeset-claims.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-19T03:07:48.035Z
+    relationships:
+      - type: covered_by
+        target: TEST-changeset-claims-ledger
+      - type: implements
+        target: REQ-changeset-claims-run-linked-tests
+  - id: SYM-check-changeset-claims-parse-bun-counts
+    title: parseBunCounts
+    sourceFile: scripts/check-changeset-claims.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-19T03:07:50.003Z
+    relationships:
+      - type: covered_by
+        target: TEST-changeset-claims-ledger
+      - type: implements
+        target: REQ-changeset-claims-run-linked-tests
+  - id: SYM-check-changeset-claims-parse-node-counts
+    title: parseNodeCounts
+    sourceFile: scripts/check-changeset-claims.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-19T03:07:51.786Z
+    relationships:
+      - type: covered_by
+        target: TEST-changeset-claims-ledger
+      - type: implements
+        target: REQ-changeset-claims-run-linked-tests
+  - id: SYM-check-changeset-claims-staged-changesets
+    title: stagedChangesets
+    sourceFile: scripts/check-changeset-claims.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-19T03:07:53.514Z
+    relationships:
+      - type: covered_by
+        target: TEST-changeset-claims-ledger
+      - type: implements
+        target: REQ-changeset-claims-run-linked-tests
+  - id: SYM-route-trace-record-route
+    title: recordRoute
+    sourceFile: packages/agent-core/src/route-trace.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-19T03:10:49.148Z
+    relationships:
+      - type: covered_by
+        target: TEST-route-trace-entrypoints
+      - type: implements
+        target: REQ-route-trace-entrypoints
+  - id: SYM-route-trace-read-route-trace
+    title: readRouteTrace
+    sourceFile: packages/agent-core/src/route-trace.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-19T03:10:50.968Z
+    relationships:
+      - type: covered_by
+        target: TEST-route-trace-entrypoints
+      - type: implements
+        target: REQ-route-trace-entrypoints
+  - id: SYM-route-trace-route-trace-env
+    title: ROUTE_TRACE_ENV
+    status: active
+    sourceFile: packages/agent-core/src/route-trace.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-19T03:34:25.582Z
+  - id: SYM-route-trace-route-kind
+    title: RouteKind
+    status: active
+    sourceFile: packages/agent-core/src/route-trace.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-19T03:34:29.193Z
+  - id: SYM-route-trace-route-entry
+    title: RouteEntry
+    status: active
+    sourceFile: packages/agent-core/src/route-trace.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-19T03:34:32.865Z
+  - id: SYM-changeset-claims-route-run
+    title: RouteRun
+    status: active
+    sourceFile: scripts/changeset-claims.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-19T03:34:36.563Z
+  - id: SYM-changeset-claims-route-runner
+    title: RouteRunner
+    status: active
+    sourceFile: scripts/changeset-claims.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-19T03:34:40.272Z
+  - id: SYM-changeset-claims-link-options
+    title: LinkOptions
+    status: active
+    sourceFile: scripts/changeset-claims.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-19T03:34:44.143Z
+  - id: SYM-route-trace-current-test-file
+    title: CURRENT_TEST_FILE
+    status: active
+    sourceFile: packages/agent-core/src/route-trace.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-19T04:28:28.920Z
+  - id: SYM-check-changeset-claims-route-runner-env
+    title: routeRunnerEnv
+    sourceFile: scripts/check-changeset-claims.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-19T04:28:40.267Z
+    relationships:
+      - type: covered_by
+        target: TEST-changeset-claims-ledger
+      - type: implements
+        target: REQ-changeset-claims-run-linked-tests
+  - id: SYM-route-trace-marker-mark-tests
+    title: markTests
+    sourceFile: scripts/route-trace-marker.mjs
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-19T04:28:42.613Z
+    relationships:
+      - type: covered_by
+        target: TEST-changeset-claims-ledger
+      - type: implements
+        target: REQ-changeset-claims-run-linked-tests
+  - id: SYM-check-changeset-claims-unstaged-files
+    title: unstagedFiles
+    sourceFile: scripts/check-changeset-claims.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-19T04:51:13.623Z
+    relationships:
+      - type: covered_by
+        target: TEST-changeset-claims-ledger
+      - type: implements
+        target: REQ-changeset-claims-run-linked-tests
+  - id: SYM-route-trace-node-test-test
+    title: test
+    status: active
+    sourceFile: scripts/route-trace-node-test.mjs
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-19T13:07:25.215Z
+  - id: SYM-route-trace-node-test-it
+    title: it
+    status: active
+    sourceFile: scripts/route-trace-node-test.mjs
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-19T13:07:30.392Z
+  - id: SYM-route-trace-node-hooks-resolve
+    title: resolve
+    sourceFile: scripts/route-trace-node-hooks.mjs
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-19T13:07:40.296Z
+    relationships:
+      - type: covered_by
+        target: TEST-changeset-claims-ledger
+      - type: implements
+        target: REQ-changeset-claims-run-linked-tests
   - id: SYM-discovery-executors-resolve-page
     title: resolvePage
     sourceFile: packages/cli/src/public/operations/discovery-executors.ts
@@ -62584,6 +63283,30 @@ symbols:
     relationships:
       - type: executable_for
         target: TEST-cli-migrate-folds-pending-receipts
+  - id: SYM-route-trace-runners-file
+    title: RUNNERS_FILE
+    status: active
+    sourceFile: packages/agent-core/src/route-trace.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-19T16:09:23.851Z
+  - id: SYM-route-trace-done-file
+    title: DONE_FILE
+    status: active
+    sourceFile: packages/agent-core/src/route-trace.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-19T16:09:28.732Z
+  - id: SYM-route-trace-inverted-file
+    title: INVERTED_FILE
+    status: active
+    sourceFile: packages/agent-core/src/route-trace.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-19T16:09:33.613Z
   - id: SYM-staged-mutation-commit-change
     title: commitChange
     status: active
@@ -62738,3 +63461,693 @@ symbols:
         target: TEST-ci-staged-mutation-backstop
       - type: implements
         target: REQ-ci-staged-mutation-backstop
+  - id: SYM-test-check-collectors-merge-fixed-order
+    title: concurrent collectors suite
+    status: active
+    sourceFile: packages/cli/tests/public-mutation/operations/check-executor.mutation.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-19T18:26:20.816Z
+    relationships:
+      - type: executable_for
+        target: TEST-check-collectors-merge-fixed-order
+  - id: SYM-concurrent-collectors-derived
+    title: derived
+    status: active
+    sourceFile: packages/cli/src/public/operations/concurrent-collectors.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-19T18:26:30.697Z
+    relationships:
+      - type: covered_by
+        target: TEST-check-collectors-merge-fixed-order
+      - type: implements
+        target: REQ-check-collectors-merge-fixed-order
+  - id: SYM-concurrent-collectors-start-collector
+    title: startCollector
+    status: active
+    sourceFile: packages/cli/src/public/operations/concurrent-collectors.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-19T18:26:39.224Z
+    relationships:
+      - type: covered_by
+        target: TEST-check-collectors-merge-fixed-order
+      - type: implements
+        target: REQ-check-collectors-merge-fixed-order
+  - id: SYM-concurrent-collectors-yield-to-engine
+    title: yieldToEngine
+    status: active
+    sourceFile: packages/cli/src/public/operations/concurrent-collectors.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-19T18:26:41.614Z
+    relationships:
+      - type: covered_by
+        target: TEST-check-collectors-merge-fixed-order
+      - type: implements
+        target: REQ-check-collectors-merge-fixed-order
+  - id: SYM-concurrent-collectors-settle-in-order
+    title: settleInOrder
+    status: active
+    sourceFile: packages/cli/src/public/operations/concurrent-collectors.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-19T18:26:44.036Z
+    relationships:
+      - type: covered_by
+        target: TEST-check-collectors-merge-fixed-order
+      - type: implements
+        target: REQ-check-collectors-merge-fixed-order
+  - id: SYM-concurrent-collectors-fail-after-connection-loss
+    title: failAfterConnectionLoss
+    status: active
+    sourceFile: packages/cli/src/public/operations/concurrent-collectors.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-19T21:23:38.491Z
+    relationships:
+      - type: covered_by
+        target: TEST-check-collectors-merge-fixed-order
+      - type: implements
+        target: REQ-check-collectors-merge-fixed-order
+  - id: SYM-test-prolog-frame-protocol
+    title: Frame protocol suite
+    status: active
+    sourceFile: packages/cli/tests/prolog/frame-protocol.test.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      ref: Phase 3 of the kibi check speed plan (concurrent Prolog engine); the governing requirement REQ-prolog-framed-query-protocol was approved by the maintainer on 2026-12-20.
+      recorded_at: 2026-12-20T10:48:39.837Z
+    granularity_reason: test-suite
+    relationships:
+      - type: executable_for
+        target: TEST-prolog-framed-query-protocol
+  - id: SYM-test-prolog-real-process
+    title: Prolog process suite
+    status: active
+    sourceFile: packages/cli/tests/prolog.test.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      ref: Phase 3 of the kibi check speed plan (concurrent Prolog engine); the governing requirement REQ-prolog-framed-query-protocol was approved by the maintainer on 2026-12-20.
+      recorded_at: 2026-12-20T10:48:42.180Z
+    granularity_reason: test-suite
+    relationships:
+      - type: executable_for
+        target: TEST-prolog-framed-query-protocol
+  - id: SYM-frame-protocol-frame-protocol-error
+    title: FrameProtocolError
+    status: active
+    sourceFile: packages/cli/src/prolog/frame-protocol.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      ref: Phase 3 of the kibi check speed plan (concurrent Prolog engine); the governing requirement REQ-prolog-framed-query-protocol was approved by the maintainer on 2026-12-20.
+      recorded_at: 2026-12-20T10:48:44.344Z
+    relationships:
+      - type: covered_by
+        target: TEST-prolog-framed-query-protocol
+      - type: implements
+        target: REQ-prolog-framed-query-protocol
+  - id: SYM-frame-protocol-encode-query-frame
+    title: encodeQueryFrame
+    status: active
+    sourceFile: packages/cli/src/prolog/frame-protocol.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      ref: Phase 3 of the kibi check speed plan (concurrent Prolog engine); the governing requirement REQ-prolog-framed-query-protocol was approved by the maintainer on 2026-12-20.
+      recorded_at: 2026-12-20T10:48:46.540Z
+    relationships:
+      - type: covered_by
+        target: TEST-prolog-framed-query-protocol
+      - type: implements
+        target: REQ-prolog-framed-query-protocol
+  - id: SYM-frame-protocol-frame-reader-overflowed
+    title: FrameReader.overflowed
+    status: active
+    sourceFile: packages/cli/src/prolog/frame-protocol.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      ref: Phase 3 of the kibi check speed plan (concurrent Prolog engine); the governing requirement REQ-prolog-framed-query-protocol was approved by the maintainer on 2026-12-20.
+      recorded_at: 2026-12-20T10:48:48.755Z
+    relationships:
+      - type: covered_by
+        target: TEST-prolog-framed-query-protocol
+      - type: implements
+        target: REQ-prolog-framed-query-protocol
+  - id: SYM-frame-protocol-frame-reader-push
+    title: FrameReader.push
+    status: active
+    sourceFile: packages/cli/src/prolog/frame-protocol.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      ref: Phase 3 of the kibi check speed plan (concurrent Prolog engine); the governing requirement REQ-prolog-framed-query-protocol was approved by the maintainer on 2026-12-20.
+      recorded_at: 2026-12-20T10:48:50.963Z
+    relationships:
+      - type: covered_by
+        target: TEST-prolog-framed-query-protocol
+      - type: implements
+        target: REQ-prolog-framed-query-protocol
+  - id: SYM-frame-protocol-bindings-of
+    title: bindingsOf
+    status: active
+    sourceFile: packages/cli/src/prolog/frame-protocol.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      ref: Phase 3 of the kibi check speed plan (concurrent Prolog engine); the governing requirement REQ-prolog-framed-query-protocol was approved by the maintainer on 2026-12-20.
+      recorded_at: 2026-12-20T10:48:53.206Z
+    relationships:
+      - type: covered_by
+        target: TEST-prolog-framed-query-protocol
+      - type: implements
+        target: REQ-prolog-framed-query-protocol
+  - id: SYM-frame-protocol-query-server-file
+    title: QUERY_SERVER_FILE
+    status: active
+    sourceFile: packages/cli/src/prolog/frame-protocol.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      ref: Phase 3 of the kibi check speed plan (concurrent Prolog engine); the governing requirement REQ-prolog-framed-query-protocol was approved by the maintainer on 2026-12-20.
+      recorded_at: 2026-12-20T10:48:55.414Z
+  - id: SYM-frame-protocol-query-server-goal
+    title: QUERY_SERVER_GOAL
+    status: active
+    sourceFile: packages/cli/src/prolog/frame-protocol.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      ref: Phase 3 of the kibi check speed plan (concurrent Prolog engine); the governing requirement REQ-prolog-framed-query-protocol was approved by the maintainer on 2026-12-20.
+      recorded_at: 2026-12-20T10:48:57.742Z
+  - id: SYM-frame-protocol-response-frame
+    title: ResponseFrame
+    status: active
+    sourceFile: packages/cli/src/prolog/frame-protocol.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      ref: Phase 3 of the kibi check speed plan (concurrent Prolog engine); the governing requirement REQ-prolog-framed-query-protocol was approved by the maintainer on 2026-12-20.
+      recorded_at: 2026-12-20T10:48:59.969Z
+  - id: SYM-core-query-server
+    title: kibi_serve
+    status: active
+    sourceFile: packages/core/src/query_server.pl
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      ref: Phase 3 of the kibi check speed plan (concurrent Prolog engine); the governing requirement REQ-prolog-framed-query-protocol was approved by the maintainer on 2026-12-20.
+      recorded_at: 2026-12-20T10:49:02.187Z
+    granularity_reason: legacy-link
+    relationships:
+      - type: covered_by
+        target: TEST-prolog-framed-query-protocol
+      - type: implements
+        target: REQ-prolog-framed-query-protocol
+  - id: SYM-prolog-prolog-interrupted-error
+    title: PROLOG_INTERRUPTED_ERROR
+    status: active
+    sourceFile: packages/cli/src/prolog.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      ref: Phase 3 of the kibi check speed plan (concurrent Prolog engine); the governing requirement REQ-prolog-framed-query-protocol was approved by the maintainer on 2026-12-20.
+      recorded_at: 2026-12-20T10:49:04.152Z
+  - id: SYM-frame-protocol-frame-reader
+    title: FrameReader
+    status: active
+    sourceFile: packages/cli/src/prolog/frame-protocol.ts
+    symbol_role: behavioral
+    granularity_reason: module-level-behavior
+    origin:
+      kind: agent
+      ref: Phase 3 of the kibi check speed plan (concurrent Prolog engine); the governing requirement REQ-prolog-framed-query-protocol was approved by the maintainer on 2026-12-20.
+      recorded_at: 2026-12-20T10:49:06.371Z
+    relationships:
+      - type: covered_by
+        target: TEST-prolog-framed-query-protocol
+      - type: implements
+        target: REQ-prolog-framed-query-protocol
+  - id: SYM-test-read-write-queue
+    title: Read-write queue suite
+    status: active
+    sourceFile: packages/cli/tests/read-write-queue.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      ref: 'Phase 3 of the kibi check speed plan (concurrent Prolog engine). Maintainer decision, 2026-12-20, approving the requirement as worded: "REQ-prolog-framed-query-protocol, REQ-engine-read-write-queue, REQ-engine-read-goal-classification, REQ-engine-read-connection-pool".'
+      approved_by: maintainer
+      recorded_at: 2026-12-20T13:06:18.830Z
+    relationships:
+      - type: executable_for
+        target: TEST-engine-concurrent-reads
+  - id: SYM-test-engine-read-goals
+    title: Read goal classification suite, pinning default-deny for unreviewed report-module predicates
+    status: active
+    sourceFile: packages/cli/tests/engine-read-goals.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      ref: 'Phase 3 of the kibi check speed plan (concurrent Prolog engine). Maintainer decision, 2026-12-20, approving the requirement as worded: "REQ-prolog-framed-query-protocol, REQ-engine-read-write-queue, REQ-engine-read-goal-classification, REQ-engine-read-connection-pool".'
+      approved_by: maintainer
+      recorded_at: 2026-12-20T13:06:21.381Z
+    relationships:
+      - type: executable_for
+        target: TEST-engine-concurrent-reads
+  - id: SYM-test-engine-read-scheduling
+    title: Read scheduling suite
+    status: active
+    sourceFile: packages/cli/tests/engine-read-scheduling.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      ref: 'Phase 3 of the kibi check speed plan (concurrent Prolog engine). Maintainer decision, 2026-12-20, approving the requirement as worded: "REQ-prolog-framed-query-protocol, REQ-engine-read-write-queue, REQ-engine-read-goal-classification, REQ-engine-read-connection-pool".'
+      approved_by: maintainer
+      recorded_at: 2026-12-20T13:06:23.594Z
+    relationships:
+      - type: executable_for
+        target: TEST-engine-concurrent-reads
+  - id: SYM-test-engine-read-pool
+    title: Read pool suite
+    status: active
+    sourceFile: packages/cli/tests/engine-read-pool.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      ref: 'Phase 3 of the kibi check speed plan (concurrent Prolog engine). Maintainer decision, 2026-12-20, approving the requirement as worded: "REQ-prolog-framed-query-protocol, REQ-engine-read-write-queue, REQ-engine-read-goal-classification, REQ-engine-read-connection-pool".'
+      approved_by: maintainer
+      recorded_at: 2026-12-20T13:06:25.807Z
+    relationships:
+      - type: executable_for
+        target: TEST-engine-concurrent-reads
+  - id: SYM-read-write-queue-read-write-queue
+    title: ReadWriteQueue
+    status: active
+    sourceFile: packages/cli/src/read-write-queue.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      ref: Phase 3 of the kibi check speed plan (concurrent Prolog engine); the governing requirement REQ-engine-read-write-queue was approved by the maintainer on 2026-12-20.
+      approved_by: maintainer
+      recorded_at: 2026-12-20T13:06:28.081Z
+    granularity_reason: module-level-behavior
+    relationships:
+      - type: covered_by
+        target: TEST-engine-concurrent-reads
+      - type: implements
+        target: REQ-engine-read-write-queue
+  - id: SYM-read-write-queue-run
+    title: ReadWriteQueue.run
+    status: active
+    sourceFile: packages/cli/src/read-write-queue.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      ref: Phase 3 of the kibi check speed plan (concurrent Prolog engine); the governing requirement REQ-engine-read-write-queue was approved by the maintainer on 2026-12-20.
+      approved_by: maintainer
+      recorded_at: 2026-12-20T13:06:30.308Z
+    relationships:
+      - type: covered_by
+        target: TEST-engine-concurrent-reads
+      - type: implements
+        target: REQ-engine-read-write-queue
+  - id: SYM-read-write-queue-active-reads
+    title: ReadWriteQueue.activeReads
+    status: active
+    sourceFile: packages/cli/src/read-write-queue.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      ref: Phase 3 of the kibi check speed plan (concurrent Prolog engine); the governing requirement REQ-engine-read-write-queue was approved by the maintainer on 2026-12-20.
+      approved_by: maintainer
+      recorded_at: 2026-12-20T13:06:32.492Z
+    relationships:
+      - type: covered_by
+        target: TEST-engine-concurrent-reads
+      - type: implements
+        target: REQ-engine-read-write-queue
+  - id: SYM-read-write-queue-active-write
+    title: ReadWriteQueue.activeWrite
+    status: active
+    sourceFile: packages/cli/src/read-write-queue.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      ref: Phase 3 of the kibi check speed plan (concurrent Prolog engine); the governing requirement REQ-engine-read-write-queue was approved by the maintainer on 2026-12-20.
+      approved_by: maintainer
+      recorded_at: 2026-12-20T13:06:34.659Z
+    relationships:
+      - type: covered_by
+        target: TEST-engine-concurrent-reads
+      - type: implements
+        target: REQ-engine-read-write-queue
+  - id: SYM-read-write-queue-queued
+    title: ReadWriteQueue.queued
+    status: active
+    sourceFile: packages/cli/src/read-write-queue.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      ref: Phase 3 of the kibi check speed plan (concurrent Prolog engine); the governing requirement REQ-engine-read-write-queue was approved by the maintainer on 2026-12-20.
+      approved_by: maintainer
+      recorded_at: 2026-12-20T13:06:36.878Z
+    relationships:
+      - type: covered_by
+        target: TEST-engine-concurrent-reads
+      - type: implements
+        target: REQ-engine-read-write-queue
+  - id: SYM-read-write-queue-task-kind
+    title: TaskKind
+    status: active
+    sourceFile: packages/cli/src/read-write-queue.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      ref: 'Phase 3 of the kibi check speed plan (concurrent Prolog engine). Maintainer decision, 2026-12-20, approving the requirement as worded: "REQ-prolog-framed-query-protocol, REQ-engine-read-write-queue, REQ-engine-read-goal-classification, REQ-engine-read-connection-pool".'
+      approved_by: maintainer
+      recorded_at: 2026-12-20T13:06:39.130Z
+  - id: SYM-engine-read-goals-is-concurrent-read-goal
+    title: isConcurrentReadGoal
+    status: active
+    sourceFile: packages/cli/src/engine-read-goals.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      ref: Phase 3 of the kibi check speed plan (concurrent Prolog engine); the governing requirement REQ-engine-read-goal-classification was approved by the maintainer on 2026-12-20.
+      approved_by: maintainer
+      recorded_at: 2026-12-20T13:06:41.377Z
+    relationships:
+      - type: covered_by
+        target: TEST-engine-concurrent-reads
+      - type: implements
+        target: REQ-engine-read-goal-classification
+  - id: SYM-engine-read-goals-mask-prolog-data
+    title: maskPrologData
+    status: active
+    sourceFile: packages/cli/src/engine-read-goals.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      ref: Phase 3 of the kibi check speed plan (concurrent Prolog engine); the governing requirement REQ-engine-read-goal-classification was approved by the maintainer on 2026-12-20.
+      approved_by: maintainer
+      recorded_at: 2026-12-20T13:06:43.635Z
+    relationships:
+      - type: covered_by
+        target: TEST-engine-concurrent-reads
+      - type: implements
+        target: REQ-engine-read-goal-classification
+  - id: SYM-engine-engine-request-kind
+    title: engineRequestKind
+    status: active
+    sourceFile: packages/cli/src/engine.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      ref: Phase 3 of the kibi check speed plan (concurrent Prolog engine); the governing requirement REQ-engine-read-goal-classification was approved by the maintainer on 2026-12-20.
+      approved_by: maintainer
+      recorded_at: 2026-12-20T13:06:45.963Z
+    relationships:
+      - type: covered_by
+        target: TEST-engine-concurrent-reads
+      - type: implements
+        target: REQ-engine-read-goal-classification
+  - id: SYM-engine-engine-read-connections
+    title: engineReadConnections
+    status: active
+    sourceFile: packages/cli/src/engine.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      ref: Phase 3 of the kibi check speed plan (concurrent Prolog engine); the governing requirement REQ-engine-read-connection-pool was approved by the maintainer on 2026-12-20.
+      approved_by: maintainer
+      recorded_at: 2026-12-20T13:06:48.325Z
+    relationships:
+      - type: covered_by
+        target: TEST-engine-concurrent-reads
+      - type: implements
+        target: REQ-engine-read-connection-pool
+  - id: SYM-engine-engine-session-boot
+    title: EngineSession.boot
+    status: active
+    sourceFile: packages/cli/src/engine.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      ref: Phase 3 of the kibi check speed plan (concurrent Prolog engine); the governing requirement REQ-engine-read-connection-pool was approved by the maintainer on 2026-12-20.
+      approved_by: maintainer
+      recorded_at: 2026-12-20T13:06:50.768Z
+    relationships:
+      - type: covered_by
+        target: TEST-engine-concurrent-reads
+      - type: implements
+        target: REQ-engine-read-connection-pool
+  - id: SYM-prolog-prolog-process-query-read
+    title: PrologProcess.queryRead
+    status: active
+    sourceFile: packages/cli/src/prolog.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      ref: Phase 3 of the kibi check speed plan (concurrent Prolog engine); the governing requirement REQ-engine-read-connection-pool was approved by the maintainer on 2026-12-20.
+      approved_by: maintainer
+      recorded_at: 2026-12-20T13:06:53.087Z
+    relationships:
+      - type: covered_by
+        target: TEST-engine-concurrent-reads
+      - type: implements
+        target: REQ-engine-read-connection-pool
+  - id: SYM-engine-engine-default-read-connections
+    title: ENGINE_DEFAULT_READ_CONNECTIONS
+    status: active
+    sourceFile: packages/cli/src/engine.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      ref: 'Phase 3 of the kibi check speed plan (concurrent Prolog engine). Maintainer decision, 2026-12-20, approving the requirement as worded: "REQ-prolog-framed-query-protocol, REQ-engine-read-write-queue, REQ-engine-read-goal-classification, REQ-engine-read-connection-pool".'
+      approved_by: maintainer
+      recorded_at: 2026-12-20T13:06:55.352Z
+  - id: SYM-engine-engine-client-max-in-flight-reads
+    title: ENGINE_CLIENT_MAX_IN_FLIGHT_READS
+    status: active
+    sourceFile: packages/cli/src/engine.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      ref: 'Phase 3 of the kibi check speed plan (concurrent Prolog engine). Maintainer decision, 2026-12-20, approving the requirement as worded: "REQ-prolog-framed-query-protocol, REQ-engine-read-write-queue, REQ-engine-read-goal-classification, REQ-engine-read-connection-pool".'
+      approved_by: maintainer
+      recorded_at: 2026-12-20T13:06:57.654Z
+  - id: SYM-firm-edit-code-symbol-span
+    title: SymbolSpan
+    sourceFile: packages/cli/src/public/impact/firm-edit-code.ts
+    status: active
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-21T00:06:38.348Z
+    relationships:
+      - type: covered_by
+        target: TEST-firm-edit-value-type-pair
+      - type: implements
+        target: REQ-firm-edit-gate-kb-review-firm
+  - id: SYM-firm-edit-code-paired-symbol
+    title: PairedSymbol
+    sourceFile: packages/cli/src/public/impact/firm-edit-code.ts
+    status: active
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-21T00:06:40.945Z
+    relationships:
+      - type: covered_by
+        target: TEST-firm-edit-value-type-pair
+      - type: implements
+        target: REQ-firm-edit-gate-kb-review-firm
+  - id: SYM-firm-edit-code-symbol-spans
+    title: symbolSpans
+    sourceFile: packages/cli/src/public/impact/firm-edit-code.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-21T00:06:43.257Z
+    relationships:
+      - type: covered_by
+        target: TEST-firm-edit-value-type-pair
+      - type: implements
+        target: REQ-firm-edit-gate-kb-review-firm
+  - id: SYM-prolog-prolog-process-with-exclusive-bootstrap
+    title: PrologProcess.withExclusiveBootstrap
+    status: active
+    sourceFile: packages/cli/src/prolog.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-21T00:12:44.366Z
+    relationships:
+      - type: covered_by
+        target: TEST-engine-concurrent-reads
+      - type: implements
+        target: REQ-engine-read-connection-pool
+  - id: SYM-route-trace-marker-d-marker-files
+    title: MarkerFiles
+    status: active
+    sourceFile: scripts/route-trace-marker.d.mts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-21T08:05:42.167Z
+  - id: SYM-route-trace-marker-d-mark-tests
+    title: markTests
+    status: active
+    sourceFile: scripts/route-trace-marker.d.mts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-21T08:05:46.070Z
+  - id: SYM-test-host-launchers-real-workspace
+    title: Real-workspace 6-host MCP launcher contract suite
+    status: active
+    sourceFile: packages/agent-core/tests/host-launchers-real-workspace.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-21T11:36:43.481Z
+    relationships:
+      - type: executable_for
+        target: TEST-host-launchers-real-workspace
+  - id: SYM-workspace-mutation-lock-find-unfinished-recovery-journals
+    title: findUnfinishedRecoveryJournals
+    sourceFile: packages/cli/src/operations/mutation/workspace-mutation-lock.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-21T09:19:12.818Z
+    relationships:
+      - type: covered_by
+        target: TEST-source-mutation-lock-dead-holder-reclaim
+      - type: implements
+        target: REQ-source-mutation-lock-dead-holder-reclaim
+  - id: SYM-workspace-mutation-lock-reclaim-dead-source-lock-policy
+    title: reclaimDeadSourceLockPolicy
+    sourceFile: packages/cli/src/operations/mutation/workspace-mutation-lock.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-21T09:19:15.834Z
+    relationships:
+      - type: covered_by
+        target: TEST-source-mutation-lock-dead-holder-reclaim
+      - type: implements
+        target: REQ-source-mutation-lock-dead-holder-reclaim
+  - id: SYM-workspace-mutation-lock-mark-workspace-mutation-lock-recovery-required
+    title: markWorkspaceMutationLockRecoveryRequired
+    sourceFile: packages/cli/src/operations/mutation/workspace-mutation-lock.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-21T09:19:18.723Z
+    relationships:
+      - type: covered_by
+        target: TEST-source-mutation-lock-dead-holder-reclaim
+      - type: implements
+        target: REQ-source-mutation-lock-dead-holder-reclaim
+  - id: SYM-janitor-sweep-source-mutation-lock
+    title: sweepSourceMutationLock
+    sourceFile: packages/cli/src/prolog/janitor.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-21T09:19:21.333Z
+    relationships:
+      - type: covered_by
+        target: TEST-source-mutation-lock-dead-holder-reclaim
+      - type: implements
+        target: REQ-source-mutation-lock-dead-holder-reclaim
+  - id: SYM-janitor-source-mutation-lock-finding
+    title: SourceMutationLockFinding
+    sourceFile: packages/cli/src/prolog/janitor.ts
+    status: active
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-21T09:19:23.289Z
+    relationships:
+      - type: covered_by
+        target: TEST-source-mutation-lock-dead-holder-reclaim
+      - type: implements
+        target: REQ-source-mutation-lock-dead-holder-reclaim
+  - id: SYM-engine-engine-janitor-command
+    title: engineJanitorCommand
+    sourceFile: packages/cli/src/commands/engine.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-21T09:19:24.868Z
+    relationships:
+      - type: covered_by
+        target: TEST-source-mutation-lock-dead-holder-reclaim
+      - type: implements
+        target: REQ-source-mutation-lock-dead-holder-reclaim
+  - id: SYM-workspace-mutation-lock-options
+    title: WorkspaceMutationLockOptions
+    status: active
+    sourceFile: packages/cli/src/operations/mutation/workspace-mutation-lock.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-21T10:51:55.302Z
+  - id: SYM-janitor-finding-type
+    title: JanitorFinding
+    status: active
+    sourceFile: packages/cli/src/prolog/janitor.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-21T10:51:58.558Z
+  - id: SYM-janitor-run-janitor
+    title: runJanitor
+    sourceFile: packages/cli/src/prolog/janitor.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-21T10:52:03.753Z
+    relationships:
+      - type: covered_by
+        target: TEST-source-mutation-lock-dead-holder-reclaim
+      - type: implements
+        target: REQ-source-mutation-lock-dead-holder-reclaim
+  - id: SYM-test-workspace-mutation-lock-reclaim
+    title: Workspace mutation lock dead-holder reclaim test suite
+    status: active
+    sourceFile: packages/cli/tests/operations/workspace-mutation-lock.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-21T11:24:33.599Z
+    relationships:
+      - type: executable_for
+        target: TEST-source-mutation-lock-dead-holder-reclaim

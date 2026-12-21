@@ -423,7 +423,12 @@ pure_memo(Kind, Input, Goal, Output) :-
         Output = Result
     ).
 
+% Engine reads run on several threads: the size counter and the eviction
+% change together, so one thread at a time updates them.
 pure_memo_remember(Key, Kind, Output) :-
+    with_mutex(kibi_pure_memo, pure_memo_remember_(Key, Kind, Output)).
+
+pure_memo_remember_(Key, Kind, Output) :-
     (   pure_memo_size(Size)
     ->  true
     ;   Size = 0

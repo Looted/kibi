@@ -443,6 +443,49 @@ describe("kibi-antigravity hook-runner lifecycle", () => {
     expect(optedOut).toEqual({ decision: "allow" });
   });
 
+  test("warns before multi-edit edit_file({ Edits }) on a firm requirement", async () => {
+    const { root, pluginData } = createKibiWorkspace({ firmRequirement: true });
+    const env = { KIBI_TELEMETRY: "0" };
+
+    const preEdit = await runHook(
+      {
+        hookEventName: "PreToolUse",
+        conversationId: "conv-firm-multi",
+        cwd: root,
+        workspacePaths: [root],
+        toolCall: {
+          id: "e-multi-1",
+          name: "edit_file",
+          args: {
+            Path: path.join(root, "src", "checkout.ts"),
+            Edits: [
+              {
+                Target: "return Math.round(amount * 100) / 100;",
+                Replacement: "return Math.floor(amount * 100) / 100;",
+              },
+            ],
+          },
+        },
+      },
+      { pluginData, env },
+    );
+    expect(preEdit).toEqual({ decision: "allow" });
+    const preInv = await runHook(
+      {
+        hookEventName: "PreInvocation",
+        conversationId: "conv-firm-multi",
+        cwd: root,
+        workspacePaths: [root],
+        invocationNum: 2,
+      },
+      { pluginData, env },
+    );
+    const warning = preInv.injectSteps?.[0]?.systemMessage.systemMessage ?? "";
+    expect(warning).toContain(
+      "Kibi: this edit changes roundTotal in src/checkout.ts, which implements a firm requirement",
+    );
+  });
+
   test("stamps workspaceRoot via overwrite on Kibi MCP calls and reminds once on Stop", async () => {
     const { root, pluginData } = createKibiWorkspace();
     const env = { KIBI_TELEMETRY: "0" };
