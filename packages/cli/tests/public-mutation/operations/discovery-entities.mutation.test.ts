@@ -629,6 +629,21 @@ describe("queryEntityChunks", () => {
       await queryEntityChunks(short, { limit: 50, offset: 0 } as Loose),
     ).toEqual({ entities: [{ id: 1 }], count: 1 });
     expect(asked).toHaveLength(1);
+    const withConsumed = async (input: Loose) => {
+      asked.push(input);
+      return input.offset === 0
+        ? { entities: [{ id: "E-0" }], count: 3, consumed: 2 }
+        : { entities: [{ id: "E-2" }], count: 3, consumed: 1 };
+    };
+    asked.length = 0;
+    expect(
+      await queryEntityChunks(withConsumed, { limit: 50, offset: 0 } as Loose),
+    ).toEqual({
+      entities: [{ id: "E-0" }, { id: "E-2" }],
+      count: 3,
+      consumed: 3,
+    });
+    expect(asked.map((c) => c.offset)).toEqual([0, 2]);
   });
 });
 
