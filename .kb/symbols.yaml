@@ -45646,6 +45646,8 @@ symbols:
     relationships:
       - type: covered_by
         target: TEST-ci-required-checks-workflow-contract
+      - type: covered_by
+        target: TEST-host-launchers-real-workspace
       - type: implements
         target: REQ-ci-required-check-aggregate
       - type: implements
@@ -63880,3 +63882,15 @@ symbols:
       ref: 'Phase 3 of the kibi check speed plan (concurrent Prolog engine). Maintainer decision, 2026-12-20, approving the requirement as worded: "REQ-prolog-framed-query-protocol, REQ-engine-read-write-queue, REQ-engine-read-goal-classification, REQ-engine-read-connection-pool".'
       approved_by: maintainer
       recorded_at: 2026-12-20T13:06:57.654Z
+  - id: SYM-test-host-launchers-real-workspace
+    title: Real-workspace 6-host MCP launcher contract suite
+    status: active
+    sourceFile: packages/agent-core/tests/host-launchers-real-workspace.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-21T11:36:43.481Z
+    relationships:
+      - type: executable_for
+        target: TEST-host-launchers-real-workspace

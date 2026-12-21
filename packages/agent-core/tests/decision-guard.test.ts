@@ -1721,6 +1721,12 @@ describe("session markers", () => {
         command: `printf '%s\\n' '{"type":"req","id":"REQ-a","properties":{"title":"T","status":"open"},"implementedBy":[{"sourceFile":"src/a.ts","symbol":"fn"}]}' | npx --no-install kibi upsert --input -`,
       }),
     ).toBe(false);
+    // Unparseable inline JSON is treated conservatively as a requirement write.
+    expect(
+      isRequirementUpsert({
+        command: `printf '%s\\n' '{"type":"req", invalid}' | npx --no-install kibi upsert --input -`,
+      }),
+    ).toBe(true);
   });
 
   test("signoff reminder needs a requirement write newer than the last view, once", () => {

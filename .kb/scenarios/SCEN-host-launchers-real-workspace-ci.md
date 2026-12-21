@@ -1,5 +1,5 @@
 ---
-title: CI runs every shipped host MCP launcher against the real workspace without silent skips
+title: CI verifies all 6 shipped host MCP launchers against the real workspace
 status: active
 expects: success
 origin:
