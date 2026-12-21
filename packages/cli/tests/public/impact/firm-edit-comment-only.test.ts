@@ -14,6 +14,7 @@ import {
 import {
   createFirmEditGateDiagnostics,
   firmEditStatementLabel,
+  firmSymbolEdited,
 } from "../../../src/public/impact/firm-edit-gate.js";
 import { stagedFirmEditGateOptions } from "../../../src/public/impact/firm-edit-staged.js";
 import type { StagedFile } from "../../../src/traceability/git-staged.js";
@@ -445,6 +446,50 @@ describe("stagedFirmEditGateOptions counts a removed decorator or documentation 
   test("lines removed from the top of a declaration count as inside it", async () => {
     // The decorator (old line 2) was removed after new line 1.
     expect(await points("@@ -2 +1,0 @@", 2)).toEqual([1, 2]);
+    // Deleting the leading JSDoc/decorator together with a blank/comment line
+    // above it (old lines 1..2, overlapping base 2..5) still counts.
+    expect(await points("@@ -1,2 +1,0 @@", 2)).toEqual([1, 2]);
+  });
+
+  test("deleting a leading JSDoc on a 1-line declaration emits a synthetic hunk", async () => {
+    const before = "/** Expires in 90 days. */\nexport const MAX_DAYS = 90;\n";
+    const after = "export const MAX_DAYS = 90;\n";
+    const single = (startLine: number, endLine: number): ExtractedSymbol =>
+      symbol("MAX_DAYS", startLine, endLine, {
+        kind: "variable",
+        reqLinks: ["REQ-a"],
+        hunkRanges: [],
+      });
+    const gate = await stagedFirmEditGateOptions({
+      sourceFiles: [
+        {
+          path: "src/c.ts",
+          status: "M",
+          hunkRanges: [],
+          content: after,
+          diffText: "@@ -1 +0,0 @@",
+        },
+      ] as StagedFile[],
+      extractAll: async () => [single(1, 1)],
+      extractBase: async () => [single(1, 2)],
+      changedPaths: new Set(["src/c.ts"]),
+      knowledge: [],
+      readBaseKnowledge: () => [],
+      readChanged: () => after,
+      readBase: () => before,
+      readContent: () => after,
+      readReceipt: () => undefined,
+      hasUnstagedChanges: () => false,
+    });
+    const [extracted] = gate.symbolsByFile.get("src/c.ts") ?? [];
+    expect(extracted?.hunkRanges).toEqual([{ start: 1, end: 1 }]);
+    expect(
+      firmSymbolEdited(
+        extracted as ExtractedSymbol,
+        gate.symbolsByFile.get("src/c.ts") ?? [],
+        gate.deletedAfterByFile?.get("src/c.ts"),
+      ),
+    ).toBe(true);
   });
 
   test("lines removed above a declaration, outside its old span, do not", async () => {
@@ -555,6 +600,508 @@ describe("a value and a type of one name are one symbol", () => {
   test("lines removed from the end of a declaration count as an edit of it", async () => {
     // The type (old line 7) was removed after the value's last line (6).
     expect(await cutOff("@@ -7 +6,0 @@")).toEqual([{ start: 6, end: 6 }]);
+    // Deleting the paired type line together with an adjacent blank/comment
+    // line below it (old lines 7..8, straddling base endLine 7) still counts.
+    expect(await cutOff("@@ -7,2 +6,0 @@")).toEqual([{ start: 6, end: 6 }]);
+  });
+
+  test("an unrelated function between const X and type X does not trigger or invalidate X's firm-edit review", () => {
+    const render = (helperBody: string) =>
+      [
+        "export const X = { days: 90 };",
+        "",
+        "export function unrelated(): number {",
+        `  return ${helperBody};`,
+        "}",
+        "",
+        "export type X = typeof X;",
+      ].join("\n");
+    const symbols = mergeValueTypePairs([
+      symbol("X", 1, 1, { kind: "variable", hunkRanges: [] }),
+      symbol("unrelated", 3, 5, { kind: "function", hunkRanges: [] }),
+      symbol("X", 7, 7, { kind: "type", hunkRanges: [] }),
+    ]);
+    const x = symbols.find((entry) => entry.name === "X") as ExtractedSymbol;
+    expect(x).toBeDefined();
+    // Editing `unrelated` between `const X` and `type X` must not change X's
+    // code hash (its firm-edit receipt stays valid).
+    const hashBefore = symbolCode(render("1"), x)?.hash;
+    const hashAfter = symbolCode(render("2"), x)?.hash;
+    expect(hashBefore).toBeDefined();
+    expect(hashAfter).toBe(hashBefore);
+    // Changing either half of X changes X's code hash.
+    const hashTypeChanged = symbolCode(
+      render("1").replace("typeof X", "Readonly<typeof X>"),
+      x,
+    )?.hash;
+    expect(hashTypeChanged).not.toBe(hashBefore);
+    // A deletion inside `unrelated` or on blank lines between `const X` and
+    // `type X` does not mark X as edited.
+    expect(firmSymbolEdited(x, symbols, [2, 3, 4, 6])).toBe(false);
+
+    // An enclosing container around both halves is not an intervening symbol.
+    const enclosed = mergeValueTypePairs([
+      symbol("NS", 1, 10, { kind: "class", hunkRanges: [] }),
+      symbol("X", 2, 3, { kind: "variable", hunkRanges: [] }),
+      symbol("X", 4, 5, { kind: "type", hunkRanges: [] }),
+    ]);
+    const enclosedX = enclosed.find((entry) => entry.name === "X");
+    expect(enclosedX?.location).toEqual({
+      file: "src/a.ts",
+      startLine: 2,
+      endLine: 5,
+    });
+    expect(enclosedX?.spans).toBeUndefined();
+  });
+
+  test("deleting the first half of a non-adjacent value+type pair flags the symbol", async () => {
+    const baseText = [
+      "export const Retention = { days: 90 };",
+      "",
+      "export function unrelated(): number {",
+      "  return 1;",
+      "}",
+      "",
+      "export type Retention = { days: number };",
+    ].join("\n");
+    const afterText = [
+      "",
+      "export function unrelated(): number {",
+      "  return 1;",
+      "}",
+      "",
+      "export type Retention = { days: number };",
+    ].join("\n");
+    const req: ExtractedEntity = {
+      id: "REQ-a",
+      type: "req",
+      title: "A",
+      status: "open",
+      firmness: "firm",
+      semantic_text: "Retention is 90 days.",
+      source: ".kb/requirements/REQ-a.md",
+    } as ExtractedEntity;
+    const gateOptions = await stagedFirmEditGateOptions({
+      sourceFiles: [
+        {
+          path: "src/a.ts",
+          status: "M",
+          hunkRanges: [],
+          content: afterText,
+          diffText: "@@ -1 +0,0 @@",
+        },
+      ] as StagedFile[],
+      extractAll: async () => [
+        symbol("unrelated", 2, 4, {
+          kind: "function",
+          hunkRanges: [],
+          reqLinks: [],
+        }),
+        symbol("Retention", 6, 6, {
+          kind: "type",
+          hunkRanges: [],
+          reqLinks: ["REQ-a"],
+        }),
+      ],
+      extractBase: async () => [
+        symbol("Retention", 1, 1, {
+          kind: "variable",
+          hunkRanges: [],
+          reqLinks: ["REQ-a"],
+        }),
+        symbol("unrelated", 3, 5, {
+          kind: "function",
+          hunkRanges: [],
+          reqLinks: [],
+        }),
+        symbol("Retention", 7, 7, {
+          kind: "type",
+          hunkRanges: [],
+          reqLinks: ["REQ-a"],
+        }),
+      ],
+      changedPaths: new Set(["src/a.ts"]),
+      knowledge: [{ entity: req, relationships: [] }],
+      readBaseKnowledge: () => [{ entity: req, relationships: [] }],
+      readChanged: (path) =>
+        path === "src/a.ts"
+          ? afterText
+          : "---\nid: REQ-a\n---\n# A\n\nRetention is 90 days.\n\n## Why\n\nCompliance.\n",
+      readBase: (path) =>
+        path === "src/a.ts"
+          ? baseText
+          : "---\nid: REQ-a\n---\n# A\n\nRetention is 90 days.\n\n## Why\n\nCompliance.\n",
+      readContent: () => afterText,
+      readReceipt: () => undefined,
+      hasUnstagedChanges: () => false,
+    });
+    const diagnostics = createFirmEditGateDiagnostics(gateOptions);
+    expect(diagnostics.map((d) => d.id)).toEqual(["firm_edit_unreviewed"]);
+    expect(diagnostics[0]?.message).toContain("Retention in src/a.ts");
+  });
+
+  test("deleting an unrelated function between a non-adjacent value+type pair does not flag or rehash the pair", async () => {
+    const baseText = [
+      "export const Retention = { days: 90 };",
+      "",
+      "export function unrelated(): number {",
+      "  return 1;",
+      "}",
+      "",
+      "export type Retention = { days: number };",
+    ].join("\n");
+    const afterText = [
+      "export const Retention = { days: 90 };",
+      "",
+      "",
+      "export type Retention = { days: number };",
+    ].join("\n");
+    const baseRaw = [
+      symbol("Retention", 1, 1, {
+        kind: "variable",
+        hunkRanges: [],
+        reqLinks: ["REQ-a"],
+      }),
+      symbol("unrelated", 3, 5, {
+        kind: "function",
+        hunkRanges: [],
+        reqLinks: [],
+      }),
+      symbol("Retention", 7, 7, {
+        kind: "type",
+        hunkRanges: [],
+        reqLinks: ["REQ-a"],
+      }),
+    ];
+    const afterRaw = [
+      symbol("Retention", 1, 1, {
+        kind: "variable",
+        hunkRanges: [],
+        reqLinks: ["REQ-a"],
+      }),
+      symbol("Retention", 4, 4, {
+        kind: "type",
+        hunkRanges: [],
+        reqLinks: ["REQ-a"],
+      }),
+    ];
+    const basePaired = mergeValueTypePairs(baseRaw).find(
+      (entry) => entry.name === "Retention",
+    );
+    const afterPaired = mergeValueTypePairs(afterRaw).find(
+      (entry) => entry.name === "Retention",
+    );
+    expect(basePaired?.spans).toEqual([
+      { file: "src/a.ts", startLine: 1, endLine: 1 },
+      { file: "src/a.ts", startLine: 7, endLine: 7 },
+    ]);
+    expect(afterPaired?.spans).toEqual([
+      { file: "src/a.ts", startLine: 1, endLine: 1 },
+      { file: "src/a.ts", startLine: 4, endLine: 4 },
+    ]);
+    expect(symbolCode(afterText, afterPaired as ExtractedSymbol)?.hash).toBe(
+      symbolCode(baseText, basePaired as ExtractedSymbol)?.hash,
+    );
+
+    const req: ExtractedEntity = {
+      id: "REQ-a",
+      type: "req",
+      title: "A",
+      status: "open",
+      firmness: "firm",
+      semantic_text: "Retention is 90 days.",
+      source: ".kb/requirements/REQ-a.md",
+    } as ExtractedEntity;
+    const gateOptions = await stagedFirmEditGateOptions({
+      sourceFiles: [
+        {
+          path: "src/a.ts",
+          status: "M",
+          hunkRanges: [],
+          content: afterText,
+          diffText: "@@ -3,3 +2,0 @@",
+        },
+      ] as StagedFile[],
+      extractAll: async () => afterRaw,
+      extractBase: async () => baseRaw,
+      changedPaths: new Set(["src/a.ts"]),
+      knowledge: [{ entity: req, relationships: [] }],
+      readBaseKnowledge: () => [{ entity: req, relationships: [] }],
+      readChanged: (path) =>
+        path === "src/a.ts"
+          ? afterText
+          : "---\nid: REQ-a\n---\n# A\n\nRetention is 90 days.\n\n## Why\n\nCompliance.\n",
+      readBase: (path) =>
+        path === "src/a.ts"
+          ? baseText
+          : "---\nid: REQ-a\n---\n# A\n\nRetention is 90 days.\n\n## Why\n\nCompliance.\n",
+      readContent: () => afterText,
+      readReceipt: () => undefined,
+      hasUnstagedChanges: () => false,
+    });
+    expect(createFirmEditGateDiagnostics(gateOptions)).toEqual([]);
+  });
+
+  test("deleting a paired type in a replacement hunk that also edits an adjacent line flags the pair, while editing only the adjacent line does not", async () => {
+    const baseText = [
+      "export const Retention = { days: 90 };",
+      "export type Retention = typeof Retention;",
+      "export const other = 1;",
+    ].join("\n");
+    const req: ExtractedEntity = {
+      id: "REQ-a",
+      type: "req",
+      title: "A",
+      status: "open",
+      firmness: "firm",
+      semantic_text: "Retention is 90 days.",
+      source: ".kb/requirements/REQ-a.md",
+    } as ExtractedEntity;
+    const reqDoc =
+      "---\nid: REQ-a\n---\n# A\n\nRetention is 90 days.\n\n## Why\n\nCompliance.\n";
+    const baseSymbols = [
+      symbol("Retention", 1, 1, {
+        kind: "variable",
+        hunkRanges: [],
+        reqLinks: ["REQ-a"],
+      }),
+      symbol("Retention", 2, 2, {
+        kind: "type",
+        hunkRanges: [],
+        reqLinks: ["REQ-a"],
+      }),
+      symbol("other", 3, 3, {
+        kind: "variable",
+        hunkRanges: [],
+        reqLinks: [],
+      }),
+    ];
+
+    // Deleting `export type Retention` together with editing `other` emits a
+    // replacement hunk (`@@ -2,2 +2 @@`), whose new-file range lands only on
+    // `other`.
+    const deletedTypeText = [
+      "export const Retention = { days: 90 };",
+      "export const other = 2;",
+    ].join("\n");
+    const deletedTypeGate = await stagedFirmEditGateOptions({
+      sourceFiles: [
+        {
+          path: "src/a.ts",
+          status: "M",
+          hunkRanges: [{ start: 2, end: 2 }],
+          content: deletedTypeText,
+          diffText: "@@ -2,2 +2 @@",
+        },
+      ] as StagedFile[],
+      extractAll: async () => [
+        symbol("Retention", 1, 1, {
+          kind: "variable",
+          hunkRanges: [],
+          reqLinks: ["REQ-a"],
+        }),
+        symbol("other", 2, 2, {
+          kind: "variable",
+          hunkRanges: [{ start: 2, end: 2 }],
+          reqLinks: [],
+        }),
+      ],
+      extractBase: async () => baseSymbols,
+      changedPaths: new Set(["src/a.ts"]),
+      knowledge: [{ entity: req, relationships: [] }],
+      readBaseKnowledge: () => [{ entity: req, relationships: [] }],
+      readChanged: (path) => (path === "src/a.ts" ? deletedTypeText : reqDoc),
+      readBase: (path) => (path === "src/a.ts" ? baseText : reqDoc),
+      readContent: () => deletedTypeText,
+      readReceipt: () => undefined,
+      hasUnstagedChanges: () => false,
+    });
+    const deletedTypeDiagnostics =
+      createFirmEditGateDiagnostics(deletedTypeGate);
+    expect(deletedTypeDiagnostics.map((d) => d.id)).toEqual([
+      "firm_edit_unreviewed",
+    ]);
+    expect(deletedTypeDiagnostics[0]?.message).toContain(
+      "Retention in src/a.ts",
+    );
+
+    // Editing `other` alone (`@@ -3 +3 @@`) or inserting lines (`@@ -3,0 +4,2 @@`)
+    // without touching `Retention` must not flag `Retention`.
+    const onlyOtherText = [
+      "export const Retention = { days: 90 };",
+      "export type Retention = typeof Retention;",
+      "export const other = 2;",
+    ].join("\n");
+    const onlyOtherGate = await stagedFirmEditGateOptions({
+      sourceFiles: [
+        {
+          path: "src/a.ts",
+          status: "M",
+          hunkRanges: [{ start: 3, end: 3 }],
+          content: onlyOtherText,
+          diffText: "@@ -3 +3 @@\n@@ -3,0 +4,2 @@",
+        },
+      ] as StagedFile[],
+      extractAll: async () => [
+        symbol("Retention", 1, 1, {
+          kind: "variable",
+          hunkRanges: [],
+          reqLinks: ["REQ-a"],
+        }),
+        symbol("Retention", 2, 2, {
+          kind: "type",
+          hunkRanges: [],
+          reqLinks: ["REQ-a"],
+        }),
+        symbol("other", 3, 3, {
+          kind: "variable",
+          hunkRanges: [{ start: 3, end: 3 }],
+          reqLinks: [],
+        }),
+      ],
+      extractBase: async () => baseSymbols,
+      changedPaths: new Set(["src/a.ts"]),
+      knowledge: [{ entity: req, relationships: [] }],
+      readBaseKnowledge: () => [{ entity: req, relationships: [] }],
+      readChanged: (path) => (path === "src/a.ts" ? onlyOtherText : reqDoc),
+      readBase: (path) => (path === "src/a.ts" ? baseText : reqDoc),
+      readContent: () => onlyOtherText,
+      readReceipt: () => undefined,
+      hasUnstagedChanges: () => false,
+    });
+    expect(createFirmEditGateDiagnostics(onlyOtherGate)).toEqual([]);
+  });
+
+  test("replacement hunks respect nested symbols when attributing old-file lines", async () => {
+    const baseText = [
+      "export class C {",
+      "  m() {",
+      "    const x = 1;",
+      "    return x;",
+      "  }",
+      "}",
+    ].join("\n");
+    const afterText = [
+      "export class C {",
+      "  m() {",
+      "    return 2;",
+      "  }",
+      "}",
+    ].join("\n");
+    const baseClass = symbol("C", 1, 6, {
+      kind: "class",
+      hunkRanges: [],
+      reqLinks: ["REQ-a"],
+    });
+    const baseMethod = symbol("C.m", 2, 5, {
+      kind: "method",
+      hunkRanges: [],
+      reqLinks: [],
+    });
+    const afterClass = symbol("C", 1, 5, {
+      kind: "class",
+      hunkRanges: [],
+      reqLinks: ["REQ-a"],
+    });
+    const afterMethod = symbol("C.m", 2, 4, {
+      kind: "method",
+      hunkRanges: [{ start: 3, end: 3 }],
+      reqLinks: [],
+    });
+
+    // Editing lines 3..4 inside C.m does not flag enclosing class C.
+    const nestedOnly = await stagedFirmEditGateOptions({
+      sourceFiles: [
+        {
+          path: "src/a.ts",
+          status: "M",
+          hunkRanges: [{ start: 3, end: 3 }],
+          content: afterText,
+          diffText: "@@ -3,2 +3 @@",
+        },
+      ] as StagedFile[],
+      extractAll: async () => [afterClass, afterMethod],
+      extractBase: async () => [baseClass, baseMethod],
+      changedPaths: new Set(["src/a.ts"]),
+      knowledge: [],
+      readBaseKnowledge: () => [],
+      readChanged: () => afterText,
+      readBase: () => baseText,
+      readContent: () => afterText,
+      readReceipt: () => undefined,
+      hasUnstagedChanges: () => false,
+    });
+    expect(nestedOnly.symbolsByFile.get("src/a.ts")?.[0]?.hunkRanges).toEqual(
+      [],
+    );
+
+    // Editing class C's own line 1 together with C.m's line 2 DOES flag class C.
+    const touchesClass = await stagedFirmEditGateOptions({
+      sourceFiles: [
+        {
+          path: "src/a.ts",
+          status: "M",
+          hunkRanges: [{ start: 2, end: 2 }],
+          content: afterText,
+          diffText: "@@ -1,2 +2 @@",
+        },
+      ] as StagedFile[],
+      extractAll: async () => [afterClass, afterMethod],
+      extractBase: async () => [baseClass, baseMethod],
+      changedPaths: new Set(["src/a.ts"]),
+      knowledge: [],
+      readBaseKnowledge: () => [],
+      readChanged: () => afterText,
+      readBase: () => baseText,
+      readContent: () => afterText,
+      readReceipt: () => undefined,
+      hasUnstagedChanges: () => false,
+    });
+    expect(touchesClass.symbolsByFile.get("src/a.ts")?.[0]?.hunkRanges).toEqual(
+      [{ start: 5, end: 5 }],
+    );
+
+    // Pure deletions inside a nested method do not mark the enclosing class as
+    // edited, while a deletion on the class's own line does.
+    expect(firmSymbolEdited(afterClass, [afterClass, afterMethod], [3])).toBe(
+      false,
+    );
+    expect(firmSymbolEdited(afterClass, [afterClass, afterMethod], [1])).toBe(
+      true,
+    );
+
+    // A nested method starting on the same line as the enclosing class still
+    // counts as nested (startLine equal, endLine strictly inside), so editing
+    // only within that method does not flag the enclosing class.
+    const sameStartMethod = symbol("C.m", 1, 4, {
+      kind: "method",
+      hunkRanges: [],
+      reqLinks: [],
+    });
+    const sameStartOnly = await stagedFirmEditGateOptions({
+      sourceFiles: [
+        {
+          path: "src/a.ts",
+          status: "M",
+          hunkRanges: [{ start: 2, end: 2 }],
+          content: afterText,
+          diffText: "@@ -2,2 +2 @@",
+        },
+      ] as StagedFile[],
+      extractAll: async () => [afterClass, afterMethod],
+      extractBase: async () => [baseClass, sameStartMethod],
+      changedPaths: new Set(["src/a.ts"]),
+      knowledge: [],
+      readBaseKnowledge: () => [],
+      readChanged: () => afterText,
+      readBase: () => baseText,
+      readContent: () => afterText,
+      readReceipt: () => undefined,
+      hasUnstagedChanges: () => false,
+    });
+    expect(
+      sameStartOnly.symbolsByFile.get("src/a.ts")?.[0]?.hunkRanges,
+    ).toEqual([]);
   });
 
   test("the base is not read for code that implements no requirement", async () => {

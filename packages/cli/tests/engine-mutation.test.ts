@@ -7785,6 +7785,90 @@ describe("engine client stop and reclaim", () => {
         mock.restore();
       }
     });
+
+    test("does not unlink a live socket when a stop request fails with a stale pidfile", async () => {
+      const workspace = tempDir();
+      const socketPath = engineSocketPath(workspace, "main");
+      pidFile(workspace, `${DEAD_PID}\n`);
+      const openSockets = new Set<net.Socket>();
+      const server = net.createServer((socket) => {
+        openSockets.add(socket);
+        socket.on("close", () => openSockets.delete(socket));
+        socket.once("data", () => socket.destroy());
+      });
+      await new Promise<void>((resolve) =>
+        server.listen(socketPath, () => resolve()),
+      );
+      try {
+        await expect(client(workspace).stopOrReclaim()).rejects.toMatchObject({
+          code: "ENGINE_STOP_TIMEOUT",
+        });
+        expect(existsSync(socketPath)).toBe(true);
+      } finally {
+        for (const socket of openSockets) socket.destroy();
+        await new Promise<void>((resolve) => server.close(() => resolve()));
+      }
+    });
+
+    test("does not unlink a live socket when an immediate-close peer has no pidfile", async () => {
+      const workspace = tempDir();
+      const socketPath = engineSocketPath(workspace, "main");
+      const openSockets = new Set<net.Socket>();
+      const server = net.createServer((socket) => {
+        openSockets.add(socket);
+        socket.on("close", () => openSockets.delete(socket));
+        socket.once("data", () => socket.destroy());
+      });
+      await new Promise<void>((resolve) =>
+        server.listen(socketPath, () => resolve()),
+      );
+      fakePolls(1_000_000, false);
+      try {
+        await expect(client(workspace).stopOrReclaim()).rejects.toMatchObject({
+          code: "ENGINE_STOP_TIMEOUT",
+        });
+        expect(existsSync(socketPath)).toBe(true);
+      } finally {
+        mock.restore();
+        for (const socket of openSockets) socket.destroy();
+        await new Promise<void>((resolve) => server.close(() => resolve()));
+      }
+    });
+
+    test("unlinks a dead socket after a failed stop request when re-probing confirms the peer is gone", async () => {
+      const workspace = tempDir();
+      const socketPath = engineSocketPath(workspace, "main");
+      const pidPath = pidFile(workspace, `${DEAD_PID}\n`);
+      const openSockets = new Set<net.Socket>();
+      const server = net.createServer((socket) => {
+        openSockets.add(socket);
+        socket.on("close", () => openSockets.delete(socket));
+        socket.once("data", () => {
+          rmSync(socketPath, { force: true });
+          childProcess.spawnSync(
+            process.execPath,
+            [
+              "-e",
+              "const net=require('node:net');net.createServer().listen(process.argv[1],()=>process.exit(0));",
+              socketPath,
+            ],
+            { encoding: "utf8" },
+          );
+          socket.destroy();
+        });
+      });
+      await new Promise<void>((resolve) =>
+        server.listen(socketPath, () => resolve()),
+      );
+      try {
+        await client(workspace).stopOrReclaim();
+        expect(existsSync(socketPath)).toBe(false);
+        expect(existsSync(pidPath)).toBe(false);
+      } finally {
+        for (const socket of openSockets) socket.destroy();
+        await new Promise<void>((resolve) => server.close(() => resolve()));
+      }
+    });
   });
 });
 
