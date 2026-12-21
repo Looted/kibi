@@ -177,9 +177,17 @@ test(
   },
 );
 
-const kibiMcpBin = join(REPO_ROOT, "node_modules", "kibi-mcp", "package.json");
+const kibiMcpBin = [
+  join(REPO_ROOT, "node_modules", "@getkibi", "mcp", "package.json"),
+  join(REPO_ROOT, "node_modules", "kibi-mcp", "package.json"),
+].find((candidate) => existsSync(candidate));
 const workspaceReady =
-  existsSync(join(REPO_ROOT, ".kb", "manifest.json")) && existsSync(kibiMcpBin);
+  existsSync(join(REPO_ROOT, ".kb", "manifest.json")) && Boolean(kibiMcpBin);
+if (process.env.CI && !workspaceReady) {
+  throw new Error(
+    `[launcher-contract] CI requires a built workspace with .kb/manifest.json and @getkibi/mcp (or kibi-mcp) in ${REPO_ROOT}; refusing to silently skip contract tests.`,
+  );
+}
 
 test(
   "stdio handshake lists the full kb_* tool list",

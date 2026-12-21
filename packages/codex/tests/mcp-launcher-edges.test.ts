@@ -105,4 +105,35 @@ describe("codex MCP launcher edges", () => {
     child.emit("close", null, null);
     expect(await exit).toBe(1);
   });
+
+  test("stdout write failure or EPIPE error finishes cleanly without crashing", async () => {
+    const child = closedStdinChild();
+    const brokenStdout = new PassThrough();
+    brokenStdout.write = () => {
+      throw Object.assign(new Error("EPIPE"), { code: "EPIPE" });
+    };
+    const exit = launcher.proxyKibiMcp({
+      workspaceRoot: os.tmpdir(),
+      env: {},
+      spawnImpl: () => child,
+      stdin: new PassThrough(),
+      stdout: brokenStdout,
+      stderr: new PassThrough(),
+    });
+    child.stdout.emit("data", Buffer.from("reply\n"));
+    expect(await exit).toBe(0);
+
+    const child2 = closedStdinChild();
+    const errStdout = new PassThrough();
+    const exit2 = launcher.proxyKibiMcp({
+      workspaceRoot: os.tmpdir(),
+      env: {},
+      spawnImpl: () => child2,
+      stdin: new PassThrough(),
+      stdout: errStdout,
+      stderr: new PassThrough(),
+    });
+    errStdout.emit("error", Object.assign(new Error("EPIPE"), { code: "EPIPE" }));
+    expect(await exit2).toBe(0);
+  });
 });
