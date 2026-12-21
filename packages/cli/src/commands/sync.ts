@@ -506,7 +506,7 @@ export function compilerCacheFilesMatch(
   for (const file of relationshipFiles) {
     if (
       cache.relationshipHashes?.[toCacheKey(workspaceRoot, file)] !==
-      sourceHashOf(file)
+      hashFile(workspaceRoot, file)
     )
       return false;
   }
