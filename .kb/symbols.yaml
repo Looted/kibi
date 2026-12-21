@@ -63889,6 +63889,19 @@ symbols:
         target: TEST-kibi-telemetry-expected-outcomes-cli
       - type: implements
         target: REQ-kibi-telemetry-expected-outcomes
+  - id: SYM-prolog-prolog-process-with-exclusive-bootstrap
+    title: PrologProcess.withExclusiveBootstrap
+    status: active
+    sourceFile: packages/cli/src/prolog.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-21T00:12:44.366Z
+    relationships:
+      - type: covered_by
+        target: TEST-engine-concurrent-reads
+      - type: implements
+        target: REQ-engine-read-connection-pool
   - id: SYM-route-trace-marker-d-marker-files
     title: MarkerFiles
     status: active
