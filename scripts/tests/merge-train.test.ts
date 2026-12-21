@@ -2311,4 +2311,43 @@ describe("merge train workflow and action", () => {
     expect(w.calls).toContain("POST repos/o/r/actions/runs/102/cancel");
     expect(w.calls).not.toContain("POST repos/o/r/actions/runs/103/cancel");
   });
+
+  test("closing a train ignores errors from run listing or per-run cancel", () => {
+    const w = new World();
+    w.open(1, { "one.txt": "1\n" });
+    w.step();
+    const train = w.trainPull();
+    w.runs.set(train.head.sha, [
+      { id: 201, status: "in_progress", conclusion: null },
+    ]);
+    w.commit("develop", { "move1.txt": "1\n" }, "move develop 1");
+    // Per-run cancel error is swallowed.
+    const baseRunner = w.runner();
+    const failingCancelRunner: Runner = {
+      ...baseRunner,
+      gh(args, input, as) {
+        if (args.some((a) => a.endsWith("/cancel")))
+          throw new Error("cancel already completed");
+        return baseRunner.gh(args, input, as);
+      },
+    };
+    const t1 = new MergeTrain(w.settings(), failingCancelRunner);
+    expect(kinds(t1.step())).toEqual(["close", "assemble 1"]);
+    expect(train.state).toBe("closed");
+
+    // Listing error is also swallowed.
+    const train2 = w.trainPull();
+    w.commit("develop", { "move2.txt": "2\n" }, "move develop 2");
+    const failingListRunner: Runner = {
+      ...baseRunner,
+      gh(args, input, as) {
+        if (args.some((a) => a.includes("/actions/runs?head_sha=")))
+          throw new Error("actions api unavailable");
+        return baseRunner.gh(args, input, as);
+      },
+    };
+    const t2 = new MergeTrain(w.settings(), failingListRunner);
+    expect(kinds(t2.step())).toEqual(["close", "assemble 1"]);
+    expect(train2.state).toBe("closed");
+  });
 });

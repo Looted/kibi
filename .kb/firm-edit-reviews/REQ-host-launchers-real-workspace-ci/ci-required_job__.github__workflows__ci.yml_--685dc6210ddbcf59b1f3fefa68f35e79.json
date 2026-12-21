@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "requirementId": "REQ-host-launchers-real-workspace-ci",
+  "sourceFile": ".github/workflows/ci.yml",
+  "symbol": "ci-required job (.github/workflows/ci.yml)",
+  "verdict": "keeps",
+  "note": "ci.yml changes only add develop-push tree-attested reuse and run root/member layouts sequentially in ci-install-matrix; the real-workspace host launcher contract test and its ci-required gate remain unchanged.",
+  "statementHash": "sha256:7d649f5fa4b50066171f50cf2fa77e6f2071c2207e24bb625dd4bcc49acfd634",
+  "codeHash": "sha256:4089a970132943285ce08cbe4c91955877078860358d109fe9a8d4bd19de5458",
+  "startLine": 1,
+  "endLine": 1275,
+  "stripFrom": 1275,
+  "recordedAt": "2026-12-21T14:50:45.367Z"
+}
