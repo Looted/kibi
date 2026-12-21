@@ -91,11 +91,67 @@ describe("TS_RESOLVE_HOOKS", () => {
       'const SUFFIXES = [".ts", ".tsx", ".mts", ".cts", ".js", ".mjs", "/index.ts", "/index.tsx", "/index.js"];',
     );
     expect(TS_RESOLVE_HOOKS).toContain(
-      'if (error?.code !== "ERR_MODULE_NOT_FOUND" || !/^\\.\\.?\\//.test(specifier)) throw error;',
+      'if ((error?.code !== "ERR_MODULE_NOT_FOUND" && error?.code !== "ERR_UNSUPPORTED_DIR_IMPORT") || !/^\\.\\.?\\//.test(specifier)) throw error;',
     );
     expect(TS_RESOLVE_HOOKS).toContain(
-      'const base = specifier.replace(/\\.[cm]?js$/, "");',
+      'const base = specifier.replace(/\\/$/, "").replace(/\\.[cm]?js$/, "");',
     );
+  });
+
+  test("resolves directory barrel, trailing-slash, and .js-to-.ts imports in a real Node child process", () => {
+    const root = dir("node-ts-loader");
+    touch(path.join(root, "package.json"), '{"type":"module"}\n');
+    touch(
+      path.join(root, "barrel", "index.ts"),
+      "export const BARREL_VALUE: number = 41;\n",
+    );
+    touch(
+      path.join(root, "helper.ts"),
+      "export const HELPER_VALUE: number = 1;\n",
+    );
+    touch(
+      path.join(root, "plain.ts"),
+      'export const PLAIN_VALUE: string = "ok";\n',
+    );
+    const entry = [
+      'import { register } from "node:module";',
+      `register("data:text/javascript," + encodeURIComponent(${JSON.stringify(TS_RESOLVE_HOOKS)}));`,
+      'const barrel = await import("./barrel");',
+      'const trailing = await import("./barrel/");',
+      'const helper = await import("./helper.js");',
+      'const plain = await import("./plain");',
+      "let nonRelativeCode = null;",
+      "try {",
+      '  await import("kibi-nonexistent-bare-package-9f2a");',
+      "} catch (err) {",
+      "  nonRelativeCode = err?.code ?? null;",
+      "}",
+      "console.log(JSON.stringify({",
+      "  sum: barrel.BARREL_VALUE + helper.HELPER_VALUE,",
+      "  trailing: trailing.BARREL_VALUE,",
+      "  plain: plain.PLAIN_VALUE,",
+      "  nonRelativeCode,",
+      "}));",
+    ].join("\n");
+    const run = spawnSyncThroughFiles(
+      "node",
+      [
+        "--experimental-strip-types",
+        "--no-warnings",
+        "--input-type=module",
+        "-e",
+        entry,
+      ],
+      { cwd: root, timeout: 30_000 },
+    );
+    expect(run.error).toBeUndefined();
+    expect(run.status).toBe(0);
+    expect(JSON.parse(run.stdout.trim())).toStrictEqual({
+      sum: 42,
+      trailing: 41,
+      plain: "ok",
+      nonRelativeCode: "ERR_MODULE_NOT_FOUND",
+    });
   });
 });
 

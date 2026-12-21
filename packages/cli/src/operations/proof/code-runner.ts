@@ -53,8 +53,8 @@ export async function resolve(specifier, context, next) {
   try {
     return await next(specifier, context);
   } catch (error) {
-    if (error?.code !== "ERR_MODULE_NOT_FOUND" || !/^\\.\\.?\\//.test(specifier)) throw error;
-    const base = specifier.replace(/\\.[cm]?js$/, "");
+    if ((error?.code !== "ERR_MODULE_NOT_FOUND" && error?.code !== "ERR_UNSUPPORTED_DIR_IMPORT") || !/^\\.\\.?\\//.test(specifier)) throw error;
+    const base = specifier.replace(/\\/$/, "").replace(/\\.[cm]?js$/, "");
     for (const suffix of SUFFIXES) {
       try {
         return await next(base + suffix, context);

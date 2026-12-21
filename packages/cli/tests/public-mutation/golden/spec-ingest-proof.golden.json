@@ -1,14 +1,10 @@
 {
-  "kbEffect": "writes-kb",
   "name": "kb_ingest_proof",
   "cliName": "ingest-proof",
   "description": "Ingest a producer-emitted kibi.proof-run.v1 artifact and evaluate it against each selected test's kibi.proof-contract.v1 proof obligations. Revalidates the live workspace snapshot, integration command binding, run-level outcome, attempt history, success policy, and append-only proof-receipt history before deriving and appending idempotent kibi.proof-receipt.v1 receipts. Producers report what happened; Kibi evaluates proof. Prefer `kibi prove` so the configured producer runs automatically; direct ingestion is an integration path for custom producers and agents.",
   "businessInputSchema": {
     "type": "object",
-    "required": [
-      "snapshot",
-      "artifact"
-    ],
+    "required": ["snapshot", "artifact"],
     "properties": {
       "snapshot": {
         "type": "string",
@@ -35,9 +31,7 @@
           },
           "producer": {
             "type": "object",
-            "required": [
-              "name"
-            ],
+            "required": ["name"],
             "properties": {
               "name": {
                 "type": "string",
@@ -52,9 +46,7 @@
           },
           "executor": {
             "type": "object",
-            "required": [
-              "name"
-            ],
+            "required": ["name"],
             "properties": {
               "name": {
                 "type": "string",
@@ -85,12 +77,7 @@
           },
           "run": {
             "type": "object",
-            "required": [
-              "outcome",
-              "exit_code",
-              "started_at",
-              "finished_at"
-            ],
+            "required": ["outcome", "exit_code", "started_at", "finished_at"],
             "properties": {
               "outcome": {
                 "type": "string",
@@ -167,10 +154,7 @@
                 },
                 "binding": {
                   "type": "string",
-                  "enum": [
-                    "native_case",
-                    "aggregate_run"
-                  ]
+                  "enum": ["native_case", "aggregate_run"]
                 },
                 "native_id": {
                   "type": "string",
@@ -180,10 +164,7 @@
                   "oneOf": [
                     {
                       "type": "object",
-                      "required": [
-                        "status",
-                        "entries"
-                      ],
+                      "required": ["status", "entries"],
                       "properties": {
                         "status": {
                           "type": "string",
@@ -195,9 +176,7 @@
                           "maxItems": 100,
                           "items": {
                             "type": "object",
-                            "required": [
-                              "outcome"
-                            ],
+                            "required": ["outcome"],
                             "properties": {
                               "outcome": {
                                 "type": "string",
@@ -223,9 +202,7 @@
                     },
                     {
                       "type": "object",
-                      "required": [
-                        "status"
-                      ],
+                      "required": ["status"],
                       "properties": {
                         "status": {
                           "type": "string",
@@ -265,11 +242,7 @@
             "maxItems": 1000,
             "items": {
               "type": "object",
-              "required": [
-                "version",
-                "kind",
-                "test_id"
-              ]
+              "required": ["version", "kind", "test_id"]
             }
           },
           "case_witnesses": {
@@ -289,7 +262,8 @@
             }
           }
         },
-        "additionalProperties": false
+        "additionalProperties": false,
+        "x-kibi-advertised-summary": "Producer-emitted kibi.proof-run.v1 proof artifact (prefer running kibi prove)."
       },
       "testIds": {
         "type": "array",
@@ -303,11 +277,8 @@
     }
   },
   "requiresProlog": true,
-  "effects": [
-    "kb-read",
-    "kb-write",
-    "workspace-read"
-  ],
+  "effects": ["kb-read", "kb-write", "workspace-read"],
+  "kbEffect": "writes-kb",
   "execute": "[function executeIngestProof]",
   "resultVersion": "kibi.kb_ingest_proof.v1",
   "outputSchema": {
@@ -335,11 +306,7 @@
         "const": "kibi.kb_ingest_proof.v1"
       },
       "status": {
-        "enum": [
-          "success",
-          "committed_with_repairs",
-          "error"
-        ]
+        "enum": ["success", "committed_with_repairs", "error"]
       },
       "data": {
         "type": "object",
@@ -395,20 +362,13 @@
         "items": {
           "type": "object",
           "additionalProperties": false,
-          "required": [
-            "kind",
-            "status"
-          ],
+          "required": ["kind", "status"],
           "properties": {
             "kind": {
               "type": "string"
             },
             "status": {
-              "enum": [
-                "completed",
-                "failed",
-                "not_applicable"
-              ]
+              "enum": ["completed", "failed", "not_applicable"]
             },
             "detail": {},
             "errorCode": {
@@ -422,19 +382,13 @@
         "items": {
           "type": "object",
           "additionalProperties": false,
-          "required": [
-            "message"
-          ],
+          "required": ["message"],
           "properties": {
             "code": {
               "type": "string"
             },
             "severity": {
-              "enum": [
-                "info",
-                "warning",
-                "error"
-              ]
+              "enum": ["info", "warning", "error"]
             },
             "message": {
               "type": "string"
@@ -457,11 +411,7 @@
         "items": {
           "type": "object",
           "additionalProperties": false,
-          "required": [
-            "operation",
-            "reason",
-            "required"
-          ],
+          "required": ["operation", "reason", "required"],
           "properties": {
             "operation": {
               "type": "string"
@@ -479,11 +429,7 @@
       "error": {
         "type": "object",
         "additionalProperties": false,
-        "required": [
-          "code",
-          "message",
-          "retryable"
-        ],
+        "required": ["code", "message", "retryable"],
         "properties": {
           "code": {
             "type": "string"

@@ -31,7 +31,10 @@ export async function proofCompactCommand(
   const runtime = createCliRuntime();
   const spec = {
     name: "kibi_proof_compact" as never,
-    effects: ["kb-mutate", "workspace-write"] as never,
+    effects:
+      options.dryRun === true
+        ? (["kb-read"] as const)
+        : (["kb-write", "workspace-write"] as const),
     requiresProlog: true,
     execute: async () => undefined,
   };

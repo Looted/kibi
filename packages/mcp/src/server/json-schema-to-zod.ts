@@ -323,6 +323,30 @@ export function jsonSchemaToZod(schema: unknown): z.ZodTypeAny {
       : union;
   }
 
+  if (
+    schemaTypes.length === 0 &&
+    Array.isArray(obj.oneOf) &&
+    obj.oneOf.length > 0
+  ) {
+    const variants = obj.oneOf.map((variant) => jsonSchemaToZod(variant)) as [
+      z.ZodTypeAny,
+      ...z.ZodTypeAny[],
+    ];
+    const union = z.union(variants).superRefine((value, context) => {
+      const matches = variants.filter(
+        (variant) => variant.safeParse(value).success,
+      ).length;
+      if (matches !== 1) {
+        context.addIssue({
+          code: "custom",
+          path: [],
+          message: `Input must match exactly one oneOf schema (matched ${matches}).`,
+        });
+      }
+    });
+    return described(union, obj.description);
+  }
+
   // JSON Schema nullable fields are represented as a type union in the
   // catalog. Build a real Zod union so MCP publishes and validates the same
   // nullability instead of silently degrading the field to z.any().
@@ -357,7 +381,7 @@ export function jsonSchemaToZod(schema: unknown): z.ZodTypeAny {
       const objectSchema =
         obj.additionalProperties === false
           ? z.object(shape)
-          : z.looseObject(shape);
+          : z.object(shape).catchall(jsonSchemaToZod(obj.additionalProperties));
       const description =
         typeof obj.description === "string" ? obj.description : undefined;
       let result: z.ZodTypeAny = description

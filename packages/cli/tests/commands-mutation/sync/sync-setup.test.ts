@@ -364,6 +364,23 @@ describe("manifest upkeep", () => {
       h.world.root,
       { incremental: true, quiet: true },
     ]);
+    expect(
+      "log" in
+        ((h.calls.refreshManifestCoordinates?.[0]?.[2] as Record<
+          string,
+          unknown
+        >) ?? {}),
+    ).toBe(false);
+  });
+
+  test("a custom log sink reaches incremental coordinate refresh", async () => {
+    const log = () => {};
+    await h.run({ validateOnly: false, log });
+    expect(h.calls.refreshManifestCoordinates?.[0]).toEqual([
+      h.path(".kb/symbols.yaml"),
+      h.world.root,
+      { incremental: true, log },
+    ]);
   });
 
   test("flow-layout manifests are rewritten and coordinates refreshed", async () => {

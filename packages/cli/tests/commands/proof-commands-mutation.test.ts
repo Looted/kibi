@@ -70,7 +70,12 @@ function stub<T extends object>(
 }
 
 const mutating = {
-  effects: ["kb-mutate", "workspace-write"],
+  effects: ["kb-write", "workspace-write"],
+  requiresProlog: true,
+  execute: undefined,
+};
+const dryRunRead = {
+  effects: ["kb-read"],
   requiresProlog: true,
   execute: undefined,
 };
@@ -148,9 +153,10 @@ describe("proofMigrateLegacyCommand", () => {
       "  TEST-1: legacy verification_receipts removed\n",
       "  TEST-2: legacy verification_receipts removed\n",
     ]);
+    const spec = { name: "kibi_proof_migrate_legacy", ...mutating };
     expect(events).toStrictEqual([
-      ["open", { name: "kibi_proof_migrate_legacy", ...mutating }, {}],
-      ["afterSuccess", { name: "kibi_proof_migrate_legacy" }, context],
+      ["open", spec, {}],
+      ["afterSuccess", spec, context],
       success,
     ]);
   });
@@ -204,9 +210,10 @@ describe("proofPruneCommand", () => {
       "Pruned\n",
       "  TEST-1: 5 -> 2 receipt(s)\n",
     ]);
+    const spec = { name: "kibi_proof_prune", ...mutating };
     expect(events.slice(0, 3)).toStrictEqual([
-      ["open", { name: "kibi_proof_prune", ...mutating }, {}],
-      ["afterSuccess", { name: "kibi_proof_prune" }, context],
+      ["open", spec, {}],
+      ["afterSuccess", spec, context],
       success,
     ]);
   });
@@ -269,12 +276,14 @@ describe("proofCompactCommand", () => {
       "  TEST-1: 4 -> 1 receipt(s)\n",
       "  TEST-2: skipped (pinned)\n",
     ]);
-    expect(events.map(([kind]) => kind)).toStrictEqual([
-      "open",
-      "close",
-      "open",
-      "afterSuccess",
-      "close",
+    const drySpec = { name: "kibi_proof_compact", ...dryRunRead };
+    const writeSpec = { name: "kibi_proof_compact", ...mutating };
+    expect(events).toStrictEqual([
+      ["open", drySpec, {}],
+      success,
+      ["open", writeSpec, {}],
+      ["afterSuccess", writeSpec, context],
+      success,
     ]);
   });
 

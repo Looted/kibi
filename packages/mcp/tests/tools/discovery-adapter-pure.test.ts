@@ -68,6 +68,7 @@ describe("createDiscoveryContext", () => {
     expect(calls[3]?.args[2]).toBe(own);
 
     for (const key of [
+      "invalidateCache",
       "queryEntities",
       "searchEntities",
       "storageStatus",
@@ -89,6 +90,7 @@ describe("createDiscoveryContext", () => {
 
   test("indexed discovery and status reach the engine methods with the right signal", async () => {
     const { process, calls } = engine({
+      invalidateCache: undefined,
       queryEntities: "entities",
       searchEntities: "search",
       storageStatus: "storage",
@@ -105,6 +107,7 @@ describe("createDiscoveryContext", () => {
     ).prolog;
     const input = { type: "req" } as never;
 
+    port?.invalidateCache?.();
     expect(await port?.queryEntities?.(input)).toBe("entities" as never);
     expect(await port?.queryEntities?.(input, own)).toBe("entities" as never);
     expect(await port?.searchEntities?.(input)).toBe("search" as never);
@@ -113,6 +116,7 @@ describe("createDiscoveryContext", () => {
     expect(await port?.queryStatusJson?.()).toBe("status" as never);
     expect(await port?.queryStatusJson?.(own)).toBe("status" as never);
     expect(calls).toStrictEqual([
+      { method: "invalidateCache", args: [process] },
       { method: "queryEntities", args: [process, input, base] },
       { method: "queryEntities", args: [process, input, own] },
       { method: "searchEntities", args: [process, input, base] },

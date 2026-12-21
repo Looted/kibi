@@ -22,18 +22,20 @@ export function engineOneShotMode(prolog: unknown): boolean {
 
 export function createDiscoveryContext(
   prolog: PrologProcess,
-  baseContext?: OperationContext,
+  baseContext?: Partial<OperationContext>,
 ): OperationContext {
   // Keep this adapter aligned with tools-runtime adaptProlog: indexed discovery
   // and typed status must reach EngineClient command frames (not query-only
   // fallbacks), and AbortSignal must forward for MCP tool cancellation.
   const engine = prolog as PrologProcess & {
     query: (goal: string, signal?: AbortSignal) => Promise<PrologQueryResult>;
+    invalidateCache?: () => void;
     queryEntities?: NonNullable<PrologPort["queryEntities"]>;
     searchEntities?: NonNullable<PrologPort["searchEntities"]>;
     storageStatus?: () => Promise<PrologQueryResult>;
     queryStatusJson?: (signal?: AbortSignal) => Promise<PrologQueryResult>;
   };
+  const invalidateCache = engine.invalidateCache;
   const queryEntities = engine.queryEntities;
   const searchEntities = engine.searchEntities;
   const storageStatus = engine.storageStatus;
@@ -52,6 +54,11 @@ export function createDiscoveryContext(
       return result;
     },
     save: (saveSignal) => engine.query("kb_save", saveSignal ?? signal),
+    ...(typeof invalidateCache === "function"
+      ? {
+          invalidateCache: () => invalidateCache.call(engine),
+        }
+      : {}),
     ...(typeof queryEntities === "function"
       ? {
           queryEntities: (

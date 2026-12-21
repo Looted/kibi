@@ -100,7 +100,20 @@ describe("handleKbCheck", () => {
     expect(context.signal).toBe(signal);
     expect(context.clock).toBe(clock);
     expect(context.extra).toBe(1);
-    await expectQueryPort(context.prolog, goals, invalidate);
+    const answer = await context.prolog?.query("a(X)");
+    expect(answer).toStrictEqual({
+      success: true,
+      bindings: { G: "a(X)" },
+    });
+    expect(await context.prolog?.nextSolution()).toBe(answer ?? null);
+    expect(await context.prolog?.nextSolution()).toBeNull();
+    context.prolog?.invalidateCache?.();
+    expect(invalidate).toHaveBeenCalledTimes(1);
+    expect(await context.prolog?.save()).toStrictEqual({
+      success: true,
+      bindings: { G: "kb_save" },
+    });
+    expect(goals).toStrictEqual(["a(X)", "kb_save"]);
   });
 
   test("an explicit workspaceRoot wins; without a context it builds its own", async () => {

@@ -4,11 +4,11 @@
   "sourceFile": "packages/cli/src/commands/sync.ts",
   "symbol": "syncCommand",
   "verdict": "keeps",
-  "note": "The quarantine dedupe now uses filter and splice and an absent cached id list is an empty set; which sources are quarantined and compiled is unchanged.",
+  "note": "Forwarding optional log sink into refreshManifestCoordinates preserves all source compilation and quarantine semantics.",
   "statementHash": "sha256:41ec3b5033df82b15aec8a8060076d5cf3b114b5c8f959d6f70af215c10476df",
-  "codeHash": "sha256:a4e8298f0a9e5bc9e3e1c3cc678ed44d0792971fe4ae02c2bc8c964320760740",
+  "codeHash": "sha256:c803fd6a97e31358a4d1790e313fc390d07b317c61903f96312822f81a112209",
   "startLine": 651,
-  "endLine": 1982,
-  "codeLines": 1231,
-  "recordedAt": "2026-12-18T21:03:23.326Z"
+  "endLine": 1985,
+  "codeLines": 1234,
+  "recordedAt": "2026-12-21T16:36:14.480Z"
 }

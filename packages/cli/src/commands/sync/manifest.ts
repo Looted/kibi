@@ -258,7 +258,8 @@ export async function refreshManifestCoordinates(
   workspaceRoot: string,
   deps?: Partial<ManifestDeps> & {
     refreshSymbolCoordinates?: boolean;
-    quiet?: boolean;
+    quiet?: boolean | undefined;
+    log?: ((...args: unknown[]) => void) | undefined;
     /**
      * Reuse every stored record still bound to the symbol's identity and its
      * current source bytes, extract only the rest, and write the coordinate
@@ -546,27 +547,29 @@ export async function refreshManifestCoordinates(
     deps?.quiet === true ||
     (incremental && !artifactChanged && failures.length === 0);
   if (!quiet) {
+    const out: (...args: unknown[]) => void =
+      deps?.log ?? ((...args) => console.log(...args));
     const counts = `(refreshed=${refreshed}, unchanged=${unchanged}, failed=${failures.length})`;
     if (coordinatesPath !== null) {
-      console.log(
+      out(
         `\u2713 Refreshed symbol coordinates in ${path.relative(workspaceRoot, coordinatesPath)} ${counts}`,
       );
     } else {
-      console.log(
+      out(
         `\u2713 Normalized symbol manifest ${path.relative(workspaceRoot, manifestPath)} ${counts}`,
       );
     }
     const maxReportedFailures = 10;
     for (const failure of failures.slice(0, maxReportedFailures)) {
-      console.log(`  failed ${failure.id}: ${failure.reason}`);
+      out(`  failed ${failure.id}: ${failure.reason}`);
     }
     if (failures.length > maxReportedFailures) {
-      console.log(
+      out(
         `  ... and ${failures.length - maxReportedFailures} more failed symbol(s)`,
       );
     }
     if (failures.length > 0) {
-      console.log(
+      out(
         `  Symbols without a published coordinate entry are dropped from coverage until they succeed. To link a whole file instead, add symbol_role and granularity_reason ${COARSE_GRANULARITY_REASONS_PARENTHESIZED} to the symbol.`,
       );
     }

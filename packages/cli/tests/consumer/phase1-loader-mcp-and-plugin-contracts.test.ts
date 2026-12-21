@@ -1,0 +1,212 @@
+import { afterEach, describe, expect, test } from "bun:test";
+import { rmSync } from "node:fs";
+import path from "node:path";
+import { validateSourceAnalysisResultV2 } from "@getkibi/plugin-sdk";
+import { createTreeSitterSymbolExtractor } from "../../../plugin-treesitter/dist/extractor.js";
+import {
+  TS_RESOLVE_HOOKS,
+  runCodeEvaluator,
+} from "../../src/operations/proof/code-runner.js";
+import {
+  type ConsumerWorkspace,
+  adviseProse,
+  createConsumerWorkspace,
+  doc,
+  localeEnv,
+  semanticFrontMatter,
+  writeKbDocument,
+} from "./workspace.js";
+
+let workspace: ConsumerWorkspace | undefined;
+
+afterEach(() => {
+  workspace?.cleanup();
+  workspace = undefined;
+});
+
+const UNSET_LOCALE = localeEnv("unset");
+
+function seedMinimalRequirement(
+  ws: ConsumerWorkspace,
+  reqId: string,
+  statement: string,
+): void {
+  const { contract, propositions } = adviseProse(ws, statement);
+  const entries = propositions.map((proposition) => ({
+    ...proposition,
+    status: "ontology_gap",
+  }));
+  writeKbDocument(
+    ws,
+    "requirements",
+    reqId,
+    doc(
+      [
+        `id: ${reqId}`,
+        `title: ${JSON.stringify(statement)}`,
+        "type: req",
+        "status: open",
+        "priority: should",
+        "firmness: default",
+        "proof_exempt: true",
+        'proof_exempt_reason: "Consumer fixture requirement."',
+        'approved_by: "consumer-test"',
+        'approval_ref: "PR-phase1-slice2"',
+        semanticFrontMatter(statement, contract, entries),
+      ].join("\n"),
+      `# ${statement}\n\n## Why\n\nExercises Phase 1 Slice 2 contracts.\n`,
+    ),
+  );
+}
+
+describe("Phase 1 Slice 2 consumer contracts", () => {
+  test("evaluates a TypeScript module importing a directory barrel under Node strip-types", () => {
+    workspace = createConsumerWorkspace("kibi-p1s2-node-barrel-");
+    seedMinimalRequirement(
+      workspace,
+      "REQ-node-barrel",
+      "The policy domain lists admin and viewer roles.",
+    );
+    workspace.write(
+      "src/roles/index.ts",
+      'export const BASE_ROLES: readonly string[] = ["admin"];\n',
+    );
+    workspace.write(
+      "src/extra.ts",
+      'export const EXTRA_ROLE: string = "viewer";\n',
+    );
+    workspace.write(
+      "src/policy.ts",
+      [
+        'import { BASE_ROLES } from "./roles";',
+        'import { BASE_ROLES as TRAILING_ROLES } from "./roles/";',
+        'import { EXTRA_ROLE } from "./extra.js";',
+        "export const ROLES: readonly string[] = [",
+        "  ...BASE_ROLES,",
+        "  ...(TRAILING_ROLES.length === 1 ? [EXTRA_ROLE] : []),",
+        "];",
+      ].join("\n"),
+    );
+    workspace.stage();
+    workspace.sync();
+
+    const evaluator = [
+      "const [file] = process.argv.slice(-1);",
+      'const { pathToFileURL } = await import("node:url");',
+      'const { register } = await import("node:module");',
+      `register("data:text/javascript," + encodeURIComponent(${JSON.stringify(TS_RESOLVE_HOOKS)}));`,
+      "const mod = await import(pathToFileURL(file).href);",
+      "console.log(JSON.stringify({ roles: mod.ROLES }));",
+    ].join("\n");
+
+    const evaluated = runCodeEvaluator(
+      workspace.root,
+      "src/policy.ts",
+      { js: evaluator },
+      [path.join(workspace.root, "src", "policy.ts")],
+      () => true,
+      { runners: ["node"] },
+    );
+    expect(evaluated).toEqual({
+      ok: true,
+      language: "js",
+      value: { roles: ["admin", "viewer"] },
+    });
+
+    const status = workspace.json(["status", "--input", "-"], {}, UNSET_LOCALE);
+    expect(status.status).toBe("success");
+  });
+
+  test("allows proof compact dry-run on detached HEAD while proof prune refuses detached writes", () => {
+    workspace = createConsumerWorkspace("kibi-p1s2-detached-proof-");
+    seedMinimalRequirement(
+      workspace,
+      "REQ-detached-proof",
+      "Proof receipt dry-run compaction works on a detached checkout.",
+    );
+    workspace.stage();
+    workspace.git("add", ".");
+    workspace.git("commit", "-qm", "initial");
+    workspace.write("NOTES.txt", "second commit\n");
+    workspace.git("add", "NOTES.txt");
+    workspace.git("commit", "-qm", "second");
+    workspace.git("checkout", "-q", "HEAD~1");
+
+    const dryRun = workspace.kibi(["proof", "compact", "--dry-run", "--json"], {
+      env: UNSET_LOCALE,
+    });
+    expect(dryRun.status).toBe(0);
+    const parsedDry = JSON.parse(dryRun.stdout) as {
+      tests: unknown[];
+      skipped: unknown[];
+    };
+    expect(Array.isArray(parsedDry.tests)).toBe(true);
+
+    const pruneWrite = workspace.kibi(["proof", "prune", "--keep", "1"], {
+      env: UNSET_LOCALE,
+    });
+    expect(pruneWrite.status).not.toBe(0);
+    expect(`${pruneWrite.stdout}\n${pruneWrite.stderr}`).toMatch(
+      /detached HEAD|checkout -b/i,
+    );
+  });
+
+  test("auto-compiles an uncompiled branch store on first JSON query with pure JSON stdout", () => {
+    workspace = createConsumerWorkspace("kibi-p1s2-autocompile-");
+    seedMinimalRequirement(
+      workspace,
+      "REQ-autocompile-stdout",
+      "First-use compilation keeps JSON stdout free of progress lines.",
+    );
+    workspace.stage();
+    workspace.git("add", ".");
+    workspace.git("commit", "-qm", "seed");
+    rmSync(path.join(workspace.root, ".kb", "branches"), {
+      recursive: true,
+      force: true,
+    });
+
+    const run = workspace.kibi(["query", "--input", "-"], {
+      input: { id: "REQ-autocompile-stdout" },
+      env: UNSET_LOCALE,
+    });
+    expect(run.status).toBe(0);
+    const envelope = JSON.parse(run.stdout) as {
+      status: string;
+      data: { count: number };
+    };
+    expect(envelope.status).toBe("success");
+    expect(envelope.data.count).toBe(1);
+    expect(run.stderr).toContain("Compiling the KB store");
+  });
+
+  test("refuses oversized Tree-sitter input with TREESITTER_INPUT_LIMIT while CLI check stays clean", async () => {
+    workspace = createConsumerWorkspace("kibi-p1s2-treesitter-limit-");
+    seedMinimalRequirement(
+      workspace,
+      "REQ-treesitter-limit",
+      "Oversized source analysis inputs report TREESITTER_INPUT_LIMIT without uncovered ranges.",
+    );
+    workspace.stage();
+    workspace.sync();
+
+    const extractor = createTreeSitterSymbolExtractor();
+    const oversized = "x".repeat(1_048_577);
+    const analysis = await extractor.analyze({
+      path: "src/oversized.py",
+      content: oversized,
+    });
+    expect(analysis.status).toBe("failed");
+    expect(analysis.diagnostics[0]?.code).toBe("TREESITTER_INPUT_LIMIT");
+    expect(analysis.uncoveredRanges).toEqual([]);
+    expect(
+      validateSourceAnalysisResultV2(analysis, {
+        path: "src/oversized.py",
+        content: oversized,
+      }),
+    ).toEqual(analysis);
+
+    const check = workspace.json(["check", "--input", "-"], {}, UNSET_LOCALE);
+    expect(check.status).toBe("success");
+  });
+});

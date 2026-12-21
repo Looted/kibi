@@ -251,4 +251,51 @@ describe("ensureBranchStoreCompiled invariants", () => {
     ).toBe("failed");
     expect(syncSpy).toHaveBeenCalledTimes(2);
   });
+
+  test("passes a dedicated stderr log sink to syncCommand without mutating global console methods across await", async () => {
+    const { root, attachment } = makeRepoWithHealthyStore();
+    writeFileSync(
+      path.join(root, ".kb", "requirements", "REQ-1.md"),
+      "---\nid: REQ-1\ntitle: Concurrent\nstatus: open\n---\n",
+    );
+    const originalLog = console.log;
+    const originalInfo = console.info;
+    const stderrLines: string[] = [];
+    const errorSpy = spyOn(console, "error").mockImplementation((...args) => {
+      stderrLines.push(args.map(String).join(" "));
+    });
+    restores.push(() => errorSpy.mockRestore());
+
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    let markStarted!: () => void;
+    const started = new Promise<void>((resolve) => {
+      markStarted = resolve;
+    });
+    const syncSpy = spyOn(syncModule, "syncCommand").mockImplementation(
+      async (options) => {
+        markStarted();
+        expect(console.log).toBe(originalLog);
+        expect(console.info).toBe(originalInfo);
+        options?.log?.("sync-progress-to-sink");
+        await gate;
+        expect(console.log).toBe(originalLog);
+        expect(console.info).toBe(originalInfo);
+        return { success: true } as never;
+      },
+    );
+    restores.push(() => syncSpy.mockRestore());
+
+    const pending = ensureBranchStoreCompiled(root, attachment, {
+      name: "kb_query",
+    });
+    await started;
+    expect(console.log).toBe(originalLog);
+    expect(console.info).toBe(originalInfo);
+    release();
+    expect(await pending).toBe("compiled");
+    expect(stderrLines).toContain("sync-progress-to-sink");
+  });
 });

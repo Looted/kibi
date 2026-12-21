@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-proof-receipt-maintenance",
+  "sourceFile": "packages/cli/src/commands/proof-migrate-legacy.ts",
+  "symbol": "proofMigrateLegacyCommand",
+  "verdict": "keeps",
+  "note": "Fixes runtime effect name from kb-mutate to kb-write while keeping legacy verification_receipts removal beside proof_contract unchanged.",
+  "statementHash": "sha256:54fc07d527364faa053d9d65912198e72561bf0ccd34c036de04d9ed11ebcd1f",
+  "codeHash": "sha256:14ae7a6a165019e863acd45a0eb867c358d93a193a3bf7bf6834fd0ee6f7dd2b",
+  "startLine": 26,
+  "endLine": 60,
+  "recordedAt": "2026-12-21T16:05:35.625Z"
+}

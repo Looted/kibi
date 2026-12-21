@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-coordinate-refresh-split",
+  "sourceFile": "packages/cli/src/commands/sync/manifest.ts",
+  "symbol": "refreshManifestCoordinates",
+  "verdict": "keeps",
+  "note": "Allowing undefined on optional quiet/log parameters preserves authored symbols.yaml vs generated symbol-coordinates.yaml separation and idempotent refresh behavior.",
+  "statementHash": "sha256:d98ae265151a0ee2df7100cecdb30b8c6b1ae5cd4abc91771576738315ef7c27",
+  "codeHash": "sha256:96f68f307707cb4df543ec88ebe471e30f2a4a30ff2253d09e8bdd94888c06f0",
+  "startLine": 256,
+  "endLine": 578,
+  "codeLines": 302,
+  "recordedAt": "2026-12-21T16:36:14.480Z"
+}

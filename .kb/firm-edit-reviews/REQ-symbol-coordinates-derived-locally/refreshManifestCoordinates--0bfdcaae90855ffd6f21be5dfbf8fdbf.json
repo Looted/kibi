@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "requirementId": "REQ-symbol-coordinates-derived-locally",
+  "sourceFile": "packages/cli/src/commands/sync/manifest.ts",
+  "symbol": "refreshManifestCoordinates",
+  "verdict": "keeps",
+  "note": "Optional log/quiet parameter typing leaves local symbol-coordinates.yaml derivation and authored symbols.yaml invariance untouched.",
+  "statementHash": "sha256:201c86e5ee4e66d300d6ecf7402f47dd6a2cf6eda6a2e9b0c36ce755586f792c",
+  "codeHash": "sha256:96f68f307707cb4df543ec88ebe471e30f2a4a30ff2253d09e8bdd94888c06f0",
+  "startLine": 256,
+  "endLine": 578,
+  "codeLines": 302,
+  "recordedAt": "2026-12-21T16:36:14.480Z"
+}
