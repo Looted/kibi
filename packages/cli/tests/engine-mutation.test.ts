@@ -2066,6 +2066,48 @@ describe("engine read retries", () => {
     expect(daemon.stub.starts).toBe(starts + 1);
   });
 
+  test("retry status, kbStatus, and command status once on a recycled session", async () => {
+    for (const req of [
+      { method: "status" },
+      { method: "kbStatus" },
+      { method: "command", command: { version: 1, kind: "status" } },
+    ] as const) {
+      const daemon = await startDaemon();
+      await settled(daemon);
+      let calls = 0;
+      spyOn(PrologProcess.prototype, "queryRead").mockImplementation(
+        async (goal: string) => {
+          if (goal.startsWith("kb_storage_status(") || goal === STATUS_GOAL) {
+            calls += 1;
+            if (calls === 1) {
+              daemon.stub.lost = true;
+              return {
+                success: false,
+                bindings: {},
+                error: PROLOG_INTERRUPTED_ERROR,
+              };
+            }
+            return {
+              success: true,
+              bindings: {
+                Json: '{"ok":true}',
+                JsonString: JSON.stringify(JSON.stringify({ ok: true })),
+              },
+            };
+          }
+          return OK;
+        },
+      );
+      spyOn(console, "error").mockImplementation(() => undefined);
+      const starts = daemon.stub.starts;
+      const response = await daemon.request(req);
+      expect((result(response) as { success: boolean }).success).toBe(true);
+      expect(calls).toBe(2);
+      expect(daemon.stub.starts).toBe(starts + 1);
+      await daemon.stop();
+    }
+  });
+
   test("run a read again when its Prolog process ended under it", async () => {
     let calls = 0;
     const daemon = await startDaemon((goal) => {
@@ -2683,6 +2725,33 @@ describe("engine session", () => {
     expect(stub.starts).toBe(1);
     expect(stub.goals).toStrictEqual([
       `kb_attach('${quoted.replaceAll("'", "''")}')`,
+      "use_module('/core/dir/src/status.pl')",
+      "use_module('/core/dir/src/discovery.pl')",
+      BOUNDED_READ_HELPER_DEFINITION,
+    ]);
+  });
+
+  test("boot falls back to direct query when prolog lacks withExclusiveBootstrap", async () => {
+    process.env.KIBI_KB_PL_PATH = "/core/dir/src/kb.pl";
+    const store = journalStore();
+    let starts = 0;
+    const goals: string[] = [];
+    const minimalProlog = {
+      start: async () => {
+        starts += 1;
+      },
+      query: async (goal: string) => {
+        goals.push(goal);
+        return OK;
+      },
+      terminate: async () => {},
+      needsRestart: () => false,
+    } as unknown as PrologProcess;
+    const s = new EngineSession(minimalProlog, store);
+    await s.boot();
+    expect(starts).toBe(1);
+    expect(goals).toStrictEqual([
+      `kb_attach('${store.replaceAll("'", "''")}')`,
       "use_module('/core/dir/src/status.pl')",
       "use_module('/core/dir/src/discovery.pl')",
       BOUNDED_READ_HELPER_DEFINITION,
@@ -7714,6 +7783,90 @@ describe("engine client stop and reclaim", () => {
         });
         expect(await client(workspace).stopOrReclaim()).toBe(expected);
         mock.restore();
+      }
+    });
+
+    test("does not unlink a live socket when a stop request fails with a stale pidfile", async () => {
+      const workspace = tempDir();
+      const socketPath = engineSocketPath(workspace, "main");
+      pidFile(workspace, `${DEAD_PID}\n`);
+      const openSockets = new Set<net.Socket>();
+      const server = net.createServer((socket) => {
+        openSockets.add(socket);
+        socket.on("close", () => openSockets.delete(socket));
+        socket.once("data", () => socket.destroy());
+      });
+      await new Promise<void>((resolve) =>
+        server.listen(socketPath, () => resolve()),
+      );
+      try {
+        await expect(client(workspace).stopOrReclaim()).rejects.toMatchObject({
+          code: "ENGINE_STOP_TIMEOUT",
+        });
+        expect(existsSync(socketPath)).toBe(true);
+      } finally {
+        for (const socket of openSockets) socket.destroy();
+        await new Promise<void>((resolve) => server.close(() => resolve()));
+      }
+    });
+
+    test("does not unlink a live socket when an immediate-close peer has no pidfile", async () => {
+      const workspace = tempDir();
+      const socketPath = engineSocketPath(workspace, "main");
+      const openSockets = new Set<net.Socket>();
+      const server = net.createServer((socket) => {
+        openSockets.add(socket);
+        socket.on("close", () => openSockets.delete(socket));
+        socket.once("data", () => socket.destroy());
+      });
+      await new Promise<void>((resolve) =>
+        server.listen(socketPath, () => resolve()),
+      );
+      fakePolls(1_000_000, false);
+      try {
+        await expect(client(workspace).stopOrReclaim()).rejects.toMatchObject({
+          code: "ENGINE_STOP_TIMEOUT",
+        });
+        expect(existsSync(socketPath)).toBe(true);
+      } finally {
+        mock.restore();
+        for (const socket of openSockets) socket.destroy();
+        await new Promise<void>((resolve) => server.close(() => resolve()));
+      }
+    });
+
+    test("unlinks a dead socket after a failed stop request when re-probing confirms the peer is gone", async () => {
+      const workspace = tempDir();
+      const socketPath = engineSocketPath(workspace, "main");
+      const pidPath = pidFile(workspace, `${DEAD_PID}\n`);
+      const openSockets = new Set<net.Socket>();
+      const server = net.createServer((socket) => {
+        openSockets.add(socket);
+        socket.on("close", () => openSockets.delete(socket));
+        socket.once("data", () => {
+          rmSync(socketPath, { force: true });
+          childProcess.spawnSync(
+            process.execPath,
+            [
+              "-e",
+              "const net=require('node:net');net.createServer().listen(process.argv[1],()=>process.exit(0));",
+              socketPath,
+            ],
+            { encoding: "utf8" },
+          );
+          socket.destroy();
+        });
+      });
+      await new Promise<void>((resolve) =>
+        server.listen(socketPath, () => resolve()),
+      );
+      try {
+        await client(workspace).stopOrReclaim();
+        expect(existsSync(socketPath)).toBe(false);
+        expect(existsSync(pidPath)).toBe(false);
+      } finally {
+        for (const socket of openSockets) socket.destroy();
+        await new Promise<void>((resolve) => server.close(() => resolve()));
       }
     });
   });
