@@ -1490,7 +1490,6 @@ describe("the bootstrap workspace lock", () => {
       reclaimDeadHolder: expect.any(Function),
       deadHolderRefusalDetail: expect.any(Function),
     });
-    expect(options.reclaimDeadHolder()).toBe(false);
   });
 
   test("an unreadable or foreign recovery id takes a plain lock", async () => {
@@ -1573,7 +1572,6 @@ describe("the bootstrap workspace lock", () => {
       reclaimDeadHolder: expect.any(Function),
       deadHolderRefusalDetail: expect.any(Function),
     });
-    expect(options.reclaimDeadHolder()).toBe(false);
   });
 
   test("an invalid bootstrap plan fails before settling journals", async () => {

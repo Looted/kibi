@@ -625,14 +625,31 @@ describe("sweepSourceMutationLock", () => {
     });
     expect(existsSync(lockPath)).toBe(true);
 
-    // Dead PID + unfinished recovery journal -> keep.
+    // Dead PID + recovery-required.json marker -> keep even when no unfinished journals exist.
     writeFileSync(
       join(lockPath, "owner.json"),
       JSON.stringify({ pid: 2_147_000_000, token: "dead-tok", acquiredAt: 1 }),
     );
     writeFileSync(
+      join(lockPath, "recovery-required.json"),
+      JSON.stringify({ reason: "rollback failed" }),
+    );
+    const recoveryMarked = sweepSourceMutationLock({
+      workspaceRoot: workspace,
+      runtimeDirectory: workspace,
+      apply: true,
+    });
+    expect(recoveryMarked[0]).toMatchObject({
+      holderState: "recovery-required",
+      action: "keep",
+    });
+    expect(existsSync(lockPath)).toBe(true);
+    rmSync(join(lockPath, "recovery-required.json"));
+
+    // Dead PID + unfinished recovery journal -> keep.
+    writeFileSync(
       join(recoveryDir, "plan-apply-unfinished.json"),
-      JSON.stringify({ status: "in_progress" }),
+      JSON.stringify({ state: "sources_committed" }),
     );
     const blocked = sweepSourceMutationLock({
       workspaceRoot: workspace,

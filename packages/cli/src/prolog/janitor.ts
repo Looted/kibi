@@ -100,7 +100,8 @@ export interface SourceMutationLockFinding {
     | StoreLockHolderState
     | "missing-owner"
     | "corrupt"
-    | "tombstone";
+    | "tombstone"
+    | "recovery-required";
   readonly unfinishedJournals: readonly string[];
   readonly action: "clean" | "keep";
 }
@@ -410,6 +411,10 @@ export function sweepSourceMutationLock(
     } catch {
       holderState = "corrupt";
     }
+  }
+
+  if (existsSync(join(lockPath, "recovery-required.json"))) {
+    holderState = "recovery-required";
   }
 
   const cleanable =

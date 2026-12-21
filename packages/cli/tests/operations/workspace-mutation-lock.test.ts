@@ -343,8 +343,16 @@ describe("portable workspace mutation lock", () => {
       JSON.stringify({ pid: 2_147_000_000, token: "dead-tok", acquiredAt: 1 }),
     );
     fs.writeFileSync(
-      path.join(recoveryDir, "done-journal.json"),
-      JSON.stringify({ status: "completed" }),
+      path.join(recoveryDir, "bootstrap-done.json"),
+      JSON.stringify({ state: "committed" }),
+    );
+    fs.writeFileSync(
+      path.join(recoveryDir, "source-writes-rolledback.json"),
+      JSON.stringify({ state: "rolled_back" }),
+    );
+    fs.writeFileSync(
+      path.join(recoveryDir, "bootstrap-rejected.json"),
+      JSON.stringify({ state: "rejected" }),
     );
 
     const handle = await acquireWorkspaceMutationLock(root, {
@@ -371,7 +379,7 @@ describe("portable workspace mutation lock", () => {
     );
     fs.writeFileSync(
       path.join(recoveryDir, "plan-apply-abc.json"),
-      JSON.stringify({ status: "repair_required" }),
+      JSON.stringify({ state: "repair_required" }),
     );
 
     expect(findUnfinishedRecoveryJournals(root)).toEqual(["plan-apply-abc"]);
@@ -401,6 +409,12 @@ describe("portable workspace mutation lock", () => {
     expect(findUnfinishedRecoveryJournals(root)).toEqual([
       "<unreadable-recovery-dir>",
     ]);
+
+    const root2 = workspace();
+    const recoveryDir = path.join(root2, ".kb", "recovery");
+    fs.mkdirSync(recoveryDir, { recursive: true });
+    fs.writeFileSync(path.join(recoveryDir, "corrupt-journal.json"), "{");
+    expect(findUnfinishedRecoveryJournals(root2)).toEqual(["corrupt-journal"]);
   });
 
   test("refuses automatic reclaim when lock is explicitly marked recovery-required", async () => {

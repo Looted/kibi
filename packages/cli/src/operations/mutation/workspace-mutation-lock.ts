@@ -176,10 +176,17 @@ function manualCleanupGuidance(target: string, ownerPath: string): string {
   return `To clean it safely, verify no operation is active, inspect ${ownerPath}, then run \`kibi engine janitor --apply\` (or remove ${target})`;
 }
 
+const SETTLED_RECOVERY_JOURNAL_STATES = new Set([
+  "committed",
+  "rolled_back",
+  "rejected",
+]);
+
 /**
  * Scan `<workspaceRoot>/.kb/recovery/*.json` for recovery journals that have
- * not reached `"completed"`. Unreadable or malformed journal files count as
- * unfinished so automatic reclaim fails closed when journal state is uncertain.
+ * not reached a terminal settled state (`committed`, `rolled_back`, or
+ * `rejected`). Unreadable or malformed journal files count as unfinished so
+ * automatic reclaim fails closed when journal state is uncertain.
  */
 export function findUnfinishedRecoveryJournals(
   workspaceRoot: string,
@@ -206,9 +213,14 @@ export function findUnfinishedRecoveryJournals(
     const fullPath = path.join(recoveryDir, entry);
     try {
       const parsed = JSON.parse(readFileSync(fullPath, "utf8")) as {
-        status?: unknown;
+        state?: unknown;
       };
-      if (parsed?.status === "completed") continue;
+      if (
+        typeof parsed?.state === "string" &&
+        SETTLED_RECOVERY_JOURNAL_STATES.has(parsed.state)
+      ) {
+        continue;
+      }
     } catch {
       // Unreadable or corrupt journal: treat as unfinished (fail closed).
     }
@@ -283,6 +295,7 @@ type LockObservation = {
   readonly description: string;
   /** Set only when the owner metadata is readable and its pid is dead. */
   readonly deadHolder?: LockRecord;
+  readonly guidance?: string;
 };
 
 function observeExistingLock(
@@ -345,6 +358,7 @@ function observeExistingLock(
     }
     return {
       description: `holder pid ${record.pid} left lock marked recovery-required (${markerReason})`,
+      guidance: `Inspect ${markerPath} and reconcile any partial writes before removing ${target} manually; kibi engine janitor keeps recovery-required locks intact`,
     };
   }
   return {
@@ -605,6 +619,7 @@ export async function acquireWorkspaceMutationLock(
           ? options.deadHolderRefusalDetail?.()
           : undefined;
       const guidance =
+        observation.guidance ??
         refusalDetail ??
         "Quiesce all Kibi and source-mutating writers, then run `kibi engine janitor --apply` (or manually verify the owner metadata and remove the lock only after confirming no operation is active)";
       throw new OperationError(
