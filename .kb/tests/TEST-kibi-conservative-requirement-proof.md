@@ -62,17 +62,17 @@ proof_receipts:
     kind: e2e
     evidence_level: tested
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-16c46b99b0c1a2d20af27d89
+    receipt_id: PR-986be44383dd7bd0f2345678
     test_id: TEST-kibi-conservative-requirement-proof
     scope: integration
     outcome: failed
-    code_snapshot: d8fce5b2034c81ed77cf6f097ea0a2e5dadd622e1b47d0667626f4deeaaa663e
+    code_snapshot: f7112977252d6ed0f2c3d48e4068a64352d2f6173ed72113503f8b83b10d61c0
     environment_hash: 114832ed09273138cf1b4fc0e28f03cc356725e7e240bccf0117e45557f6397a
-    started_at: '2026-12-21T16:32:54.243Z'
-    finished_at: '2026-12-21T16:47:54.352Z'
-    artifact_digest: 1fa7d74ee0c5166c4dbc78b8952410f1586b173e0d26fa0639b5c6ee677d578c
+    started_at: '2026-12-21T16:55:40.785Z'
+    finished_at: '2026-12-21T17:01:45.589Z'
+    artifact_digest: ef084b9a1076f49019ffa67015eb2e9bd615601f6006a725558b2605ec63d360
     contract_hash: 6fca1d15c40cc5f85c9d09af7fad4174203475e2a02e3622b2365c88b14c613a
-    binding_hash: 20e8ec43849e93bdce80eb7508d40b438ef244a520a0459c17ec36f84cb46941
+    binding_hash: f76b5f7bcede3629727b3c02c3e6cea860f722d426d6dc4dc2d95c55ec425f17
     fingerprint: c90e7768818b86786448ca4566590ae7fef4aebb5e037def02aa82cc030005b9
     fingerprint_components:
       contract: 6fca1d15c40cc5f85c9d09af7fad4174203475e2a02e3622b2365c88b14c613a
@@ -97,7 +97,7 @@ proof_receipts:
     gaps:
       - symbol_id: SYM-test-conservative-requirement-proof-chain
         target: default
-        reason: 'run did not pass (outcome: failed, phase: execution); this obligation''s own result outcome is ''failed''; failing member result(s): SYM-test-core-journaled-engine-lifecycle (failed), SYM-test-core-journaled-engine-persistence (failed), SYM-test-core-snapshot-duplicate-triples (failed), SYM-test-owned-engine-runner (failed), SYM-packed-e2e-runner (failed) +1 more'
+        reason: 'run did not pass (outcome: failed, phase: execution); this obligation''s own result outcome is ''failed''; failing member result(s): SYM-test-core-snapshot-duplicate-triples (failed), SYM-test-read-write-queue (failed), SYM-test-engine-read-goals (failed), SYM-test-engine-read-scheduling (failed), SYM-test-engine-read-pool (failed)'
     kind: e2e
     evidence_level: tested
 origin:
