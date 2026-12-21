@@ -20,8 +20,9 @@ type Hooks = Awaited<ReturnType<typeof kibiOpencodePlugin>>;
  */
 export async function openOpenCodeSession(
   entry: "v1" | "v2",
+  options?: { root?: string },
 ): Promise<HostSession> {
-  const root = createWorkspace();
+  const root = options?.root ?? createWorkspace();
   const prompts: string[] = [];
   const sessionID = `matrix-opencode-${path.basename(root)}`;
   const hooks: Hooks = await kibiOpencodePlugin({
@@ -146,6 +147,14 @@ export async function openOpenCodeSession(
         event: { type: "session.idle", properties: { sessionID } },
       } as never);
       return prompts.splice(0).join("\n");
+    },
+    systemTransform: async () => {
+      const output = { system: [] as string[] };
+      await hooks["experimental.chat.system.transform"]?.(
+        { sessionID } as never,
+        output as never,
+      );
+      return output.system.join("\n");
     },
     close: () => {},
   };

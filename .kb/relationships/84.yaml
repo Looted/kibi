@@ -552,3 +552,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-197ce9a3243e
+  - type: implements
+    from: SYM-drivers-create-non-kibi-workspace
+    to: REQ-one-host-event-script-run-against
+    created_at: 2026-12-21T22:44:32.356Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-717e912d00ed
+  - type: covered_by
+    from: SYM-drivers-create-non-kibi-workspace
+    to: TEST-host-matrix-event-script
+    created_at: 2026-12-21T22:44:32.373Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-c81f0e158c35

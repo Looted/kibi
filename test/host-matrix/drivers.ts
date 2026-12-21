@@ -33,6 +33,8 @@ export interface HostSession {
   /** A shell command, after it ran. */
   shell(command: string): Promise<string>;
   stop(): Promise<string>;
+  /** System-prompt transform for in-process plugins (OpenCode) when present. */
+  systemTransform?(): Promise<string>;
   close(): void;
 }
 
@@ -40,6 +42,10 @@ export const FIRM_FILE = "src/checkout.ts";
 export const SOURCE_FILE = "src/helper.ts";
 
 const temporary: string[] = [];
+
+export function registerTemporaryDir(directory: string): void {
+  temporary.push(directory);
+}
 
 export function cleanupAll(): void {
   for (const directory of temporary.splice(0)) {
@@ -86,6 +92,26 @@ export function createWorkspace(): string {
   );
   write(root, FIRM_FILE, CHECKOUT_SOURCE);
   write(root, SOURCE_FILE, "export const helper = 1;\n");
+  return root;
+}
+
+/** A Git workspace that has not adopted Kibi (no `.kb/` folder). */
+export function createNonKibiWorkspace(): string {
+  const root = temp("kibi-matrix-nonkibi-");
+  fs.mkdirSync(path.join(root, ".git"));
+  write(root, FIRM_FILE, CHECKOUT_SOURCE);
+  write(root, SOURCE_FILE, "export const helper = 1;\n");
+  return root;
+}
+
+/** A Kibi workspace whose manifest declares a newer `schemaVersion`. */
+export function createNewerSchemaWorkspace(schemaVersion = 999): string {
+  const root = createWorkspace();
+  write(
+    root,
+    ".kb/manifest.json",
+    `${JSON.stringify({ manifestVersion: 1, schemaVersion })}\n`,
+  );
   return root;
 }
 
@@ -284,9 +310,12 @@ function agentText(stdout: string): string {
   return found.join("\n");
 }
 
-export function openBundleSession(host: keyof typeof BUNDLES): HostSession {
+export function openBundleSession(
+  host: keyof typeof BUNDLES,
+  options?: { root?: string },
+): HostSession {
   const spec = BUNDLES[host] as BundleSpec;
-  const root = createWorkspace();
+  const root = options?.root ?? createWorkspace();
   const data = temp("kibi-matrix-data-");
   const bundle = path.join(
     repoRoot,

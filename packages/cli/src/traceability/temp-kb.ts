@@ -17,7 +17,12 @@ import type {
   ExtractionResult,
 } from "../extractors/markdown.js";
 import { PrologProcess } from "../prolog.js";
-import { escapeAtom, toPrologAtom, toPrologString } from "../prolog/codec.js";
+import {
+  escapeAtom,
+  toPrologAtom,
+  toPrologNumber,
+  toPrologString,
+} from "../prolog/codec.js";
 import {
   PROJECTION_CACHE_SNAPSHOT_FILE,
   type ProjectedEntity,
@@ -192,7 +197,7 @@ function serializeTypedFactFields(entity: ExtractedEntity): string[] {
       if (skipNonIntegerFactNumber(field, value)) {
         continue;
       }
-      fields.push(`${field}=${value}`);
+      fields.push(`${field}=${toPrologNumber(value)}`);
     }
   }
 
