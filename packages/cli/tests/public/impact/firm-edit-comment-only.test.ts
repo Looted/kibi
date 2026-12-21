@@ -638,6 +638,20 @@ describe("a value and a type of one name are one symbol", () => {
     // A deletion inside `unrelated` or on blank lines between `const X` and
     // `type X` does not mark X as edited.
     expect(firmSymbolEdited(x, symbols, [2, 3, 4, 6])).toBe(false);
+
+    // An enclosing container around both halves is not an intervening symbol.
+    const enclosed = mergeValueTypePairs([
+      symbol("NS", 1, 10, { kind: "class", hunkRanges: [] }),
+      symbol("X", 2, 3, { kind: "variable", hunkRanges: [] }),
+      symbol("X", 4, 5, { kind: "type", hunkRanges: [] }),
+    ]);
+    const enclosedX = enclosed.find((entry) => entry.name === "X");
+    expect(enclosedX?.location).toEqual({
+      file: "src/a.ts",
+      startLine: 2,
+      endLine: 5,
+    });
+    expect(enclosedX?.spans).toBeUndefined();
   });
 
   test("the base is not read for code that implements no requirement", async () => {

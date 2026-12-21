@@ -7765,6 +7765,41 @@ describe("engine client stop and reclaim", () => {
         await new Promise<void>((resolve) => server.close(() => resolve()));
       }
     });
+
+    test("unlinks a dead socket after a failed stop request when re-probing confirms the peer is gone", async () => {
+      const workspace = tempDir();
+      const socketPath = engineSocketPath(workspace, "main");
+      const pidPath = pidFile(workspace, `${DEAD_PID}\n`);
+      const openSockets = new Set<net.Socket>();
+      const server = net.createServer((socket) => {
+        openSockets.add(socket);
+        socket.on("close", () => openSockets.delete(socket));
+        socket.once("data", () => {
+          rmSync(socketPath, { force: true });
+          childProcess.spawnSync(
+            process.execPath,
+            [
+              "-e",
+              "const net=require('node:net');net.createServer().listen(process.argv[1],()=>process.exit(0));",
+              socketPath,
+            ],
+            { encoding: "utf8" },
+          );
+          socket.destroy();
+        });
+      });
+      await new Promise<void>((resolve) =>
+        server.listen(socketPath, () => resolve()),
+      );
+      try {
+        await client(workspace).stopOrReclaim();
+        expect(existsSync(socketPath)).toBe(false);
+        expect(existsSync(pidPath)).toBe(false);
+      } finally {
+        for (const socket of openSockets) socket.destroy();
+        await new Promise<void>((resolve) => server.close(() => resolve()));
+      }
+    });
   });
 });
 

@@ -26,6 +26,7 @@ import {
   LAYOUTS,
   MEMBER_FOLDER,
   PACKAGE_MANAGERS,
+  cleanupTempYarnCaches,
   installCommand,
   installDirectory,
   installKibi,
@@ -503,5 +504,34 @@ describe("installKibi", () => {
     });
     expect(result.kibi).toBe(join(projectDir, "node_modules/.bin/kibi"));
     expect(result.problems).toEqual([]);
+  });
+
+  test("creates a temporary Yarn cache folder when none is configured and cleans it up", () => {
+    const tarball = join(scratch(), "getkibi-cli-1.0.0.tgz");
+    writeFileSync(tarball, "tgz-bytes");
+    let seenArgs: readonly string[] = [];
+    installKibi(
+      {
+        manager: "yarn",
+        layout: "root",
+        projectDir: scratch(),
+        overrides: { "@getkibi/cli": `file:${tarball}` },
+        env: { YARN_CACHE_FOLDER: undefined },
+      },
+      {
+        run: (_command, args) => {
+          seenArgs = args;
+          return ok();
+        },
+        exists: () => true,
+      },
+    );
+    const flagIndex = seenArgs.indexOf("--cache-folder");
+    expect(flagIndex).toBeGreaterThanOrEqual(0);
+    const cacheDir = seenArgs[flagIndex + 1] as string;
+    mkdirSync(cacheDir, { recursive: true });
+    expect(existsSync(cacheDir)).toBe(true);
+    cleanupTempYarnCaches();
+    expect(existsSync(cacheDir)).toBe(false);
   });
 });

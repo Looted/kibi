@@ -63930,3 +63930,16 @@ symbols:
         target: TEST-install-layouts-write-project-installs-kibi
       - type: implements
         target: REQ-install-layouts-write-project-installs-kibi
+  - id: SYM-install-layouts-cleanup-temp-yarn-caches
+    title: cleanupTempYarnCaches
+    sourceFile: scripts/install-layouts.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-21T09:19:02.031Z
+    relationships:
+      - type: covered_by
+        target: TEST-install-layouts-write-project-installs-kibi
+      - type: implements
+        target: REQ-install-layouts-write-project-installs-kibi

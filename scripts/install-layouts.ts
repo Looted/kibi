@@ -251,15 +251,18 @@ export type InstallDependencies = Readonly<{
 const tempYarnCaches = new Set<string>();
 let yarnCacheCleanupRegistered = false;
 
+export function cleanupTempYarnCaches(): void {
+  for (const dir of tempYarnCaches) {
+    rmSync(dir, { recursive: true, force: true });
+    tempYarnCaches.delete(dir);
+  }
+}
+
 function scheduleTempYarnCacheCleanup(folder: string): void {
   tempYarnCaches.add(folder);
   if (yarnCacheCleanupRegistered) return;
   yarnCacheCleanupRegistered = true;
-  process.once("exit", () => {
-    for (const dir of tempYarnCaches) {
-      rmSync(dir, { recursive: true, force: true });
-    }
-  });
+  process.once("exit", cleanupTempYarnCaches);
 }
 
 /**
@@ -346,7 +349,7 @@ export function installKibi(
     writeFileSync(target, content);
   }
   const cwd = installDirectory(options.layout, options.projectDir);
-  const env = { ...process.env, ...options.env, CI: "true" };
+  const env: NodeJS.ProcessEnv = { ...process.env, ...options.env, CI: "true" };
   const run = (command: string, args: readonly string[]): string => {
     const result = dependencies.run(command, args, { cwd, env });
     const output = `${result.stdout ?? ""}\n${result.stderr ?? ""}`;

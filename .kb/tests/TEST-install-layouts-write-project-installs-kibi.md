@@ -17,17 +17,17 @@ id: TEST-install-layouts-write-project-installs-kibi
 type: test
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-98a11c9abf5fc937934c40e7
+    receipt_id: PR-78bcbb7440a5be500248d6ba
     test_id: TEST-install-layouts-write-project-installs-kibi
     scope: end_to_end
     outcome: passed
-    code_snapshot: ab9d1747f388b3a10858912cb9a8b20755ec2ac0ef19bd78c30e8c77619f24a5
-    environment_hash: 706cc4b3a09461713e9b5f9322b745f0ff9efde3e1a78b85f7ca1a67475b6988
-    started_at: '2026-12-18T21:40:17.152Z'
-    finished_at: '2026-12-18T21:40:17.254Z'
-    artifact_digest: fd843cbbc3856d30b4bfa94c4bbced1fd3ddd6a6a61fea27eb7f1de39bb8245e
+    code_snapshot: b946a35719d31b71afaa57071650b074f0957d0bb1475a53484ca86644252afd
+    environment_hash: 114832ed09273138cf1b4fc0e28f03cc356725e7e240bccf0117e45557f6397a
+    started_at: '2026-12-21T09:19:42.006Z'
+    finished_at: '2026-12-21T09:19:42.257Z'
+    artifact_digest: bd2f485d4418d560bc34cae697580da1f39339095c9c1e0e1058166ca7569d31
     contract_hash: ae7ce4e6dba2de83e8958c26aef3b225845f4cca13ad2ff72288e4fc430d64a8
-    binding_hash: 6dd3ca9aaab4c930ca9d3e018e8de0c8b470f195c6c3a51cee8f584d0b6a56cf
+    binding_hash: 8faae6c2e12c8c0220ae29155ecb2d88788c4767e2eb0db68bcd045cd8e94702
     fingerprint: 0bf171baaf445cbd94f27a4dd70ffac62e25be4aa8dfdbb65a29bb2a4691d7c4
     fingerprint_components:
       contract: ae7ce4e6dba2de83e8958c26aef3b225845f4cca13ad2ff72288e4fc430d64a8
