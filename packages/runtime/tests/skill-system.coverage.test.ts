@@ -171,6 +171,8 @@ describe("skill-system loader and validation", () => {
     expect(listed[0]?.id).toBe("valid-skill");
     expect(listed[0]?.tags).toEqual(["test"]);
     expect(bundle.manifest.name).toBe("Valid Skill");
+    expect(bundle.manifest.description).toBe("Loads a valid skill bundle");
+    expect(bundle.manifest.kibiCompatibility).toBe(">=0.11.0");
     expect(bundle.body).toContain("Use it well.");
     expect(bundle.rootDir).toBe(resolve(bundledSkillsDir, "valid-skill"));
     expect(listFromSkillsFacade()[0]?.id).toBe("valid-skill");
