@@ -222,6 +222,18 @@ export function normalizeEditArgs(
 ): Record<string, unknown> {
   const fields = fieldsOf(toolArgs);
   if (toolName === "edit_file") {
+    if (Array.isArray(fields.Edits)) {
+      return {
+        edits: fields.Edits.map((edit) => {
+          const record = fieldsOf(edit);
+          return {
+            old_string: record.Target,
+            new_string: record.Replacement,
+            replace_all: true,
+          };
+        }),
+      };
+    }
     return {
       old_string: fields.Target,
       new_string: fields.Replacement,

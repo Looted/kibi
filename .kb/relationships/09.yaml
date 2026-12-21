@@ -776,3 +776,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-04011e7b32dd
+  - type: implements
+    from: SYM-janitor-sweep-source-mutation-lock
+    to: REQ-source-mutation-lock-dead-holder-reclaim
+    created_at: 2026-12-21T09:19:22.581Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-1d562d976e9e
+  - type: covered_by
+    from: SYM-janitor-sweep-source-mutation-lock
+    to: TEST-source-mutation-lock-dead-holder-reclaim
+    created_at: 2026-12-21T09:19:22.602Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-30531d1d8c67
