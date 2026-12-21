@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import {
   type FirmEditCode,
   firmEditCode,
@@ -11,6 +12,24 @@ import {
   isValueAndTypePair,
 } from "../../traceability/symbol-extract.js";
 
+export type SymbolSpan = ExtractedSymbol["location"];
+
+/**
+ * An extracted symbol, optionally carrying disjoint declaration spans when a
+ * value+type pair is not contiguous (blank lines or intervening declarations
+ * between its two halves).
+ */
+export type PairedSymbol = ExtractedSymbol & {
+  readonly spans?: readonly SymbolSpan[];
+};
+
+/** The declaration spans a symbol owns (its single location, or each half of a non-adjacent pair). */
+export function symbolSpans(
+  symbol: Pick<PairedSymbol, "location" | "spans">,
+): readonly SymbolSpan[] {
+  return symbol.spans ?? [symbol.location];
+}
+
 /**
  * How firm code is read for a firm-edit review, in one place: the commit
  * gate (`firm-edit-gate.ts`, `firm-edit-staged.ts`) asks for a receipt with
@@ -23,31 +42,37 @@ import {
 /**
  * A value and a type of one name (a `const` and the `type` inferred from it, a
  * class merged with an interface) are one declaration of that name: the gate
- * and `kibi review-firm-edit` both read them as one symbol that spans from
- * the first to the last of the two, so a receipt covers both halves, an edit,
- * a deletion or a comment in either half is judged on that one symbol, and
- * the review binds to the same code the gate hashes.
+ * and `kibi review-firm-edit` both read them as one symbol, so a receipt
+ * covers both halves, an edit, a deletion or a comment in either half is
+ * judged on that one symbol, and the review binds to the same code the gate
+ * hashes. When the two halves are not contiguous (separated by blank lines or
+ * other declarations), the pair keeps both spans separately instead of
+ * swallowing lines between them.
  */
 export function mergeValueTypePairs(
   symbols: readonly ExtractedSymbol[],
-): ExtractedSymbol[] {
+): PairedSymbol[] {
   const groups = new Map<string, ExtractedSymbol[]>();
   for (const symbol of symbols) {
     const key = `${symbol.location.file}\0${symbol.name}`;
     groups.set(key, [...(groups.get(key) ?? []), symbol]);
   }
-  const replaced = new Map<ExtractedSymbol, ExtractedSymbol | null>();
+  const replaced = new Map<ExtractedSymbol, PairedSymbol | null>();
   for (const group of groups.values()) {
     if (!isValueAndTypePair(group.map((symbol) => symbol.kind))) continue;
     const [first, second] = [...group].sort(
       (left, right) => left.location.startLine - right.location.startLine,
     ) as [ExtractedSymbol, ExtractedSymbol];
+    const disjoint = second.location.startLine > first.location.endLine + 1;
     replaced.set(first, {
       ...first,
-      location: {
-        ...first.location,
-        endLine: Math.max(first.location.endLine, second.location.endLine),
-      },
+      location: disjoint
+        ? first.location
+        : {
+            ...first.location,
+            endLine: Math.max(first.location.endLine, second.location.endLine),
+          },
+      ...(disjoint ? { spans: [first.location, second.location] } : {}),
       hunkRanges: [...first.hunkRanges, ...second.hunkRanges],
     });
     replaced.set(second, null);
@@ -58,17 +83,33 @@ export function mergeValueTypePairs(
   });
 }
 
-/** The code of a declaration, from its span in `content`. */
+/** The code of a declaration, from its span(s) in `content`. */
 export function symbolCode(
   content: string,
-  symbol: Pick<ExtractedSymbol, "location">,
+  symbol: Pick<PairedSymbol, "location" | "spans">,
 ): FirmEditCode | undefined {
-  return firmEditCode(
-    content,
-    symbol.location.startLine,
-    symbol.location.endLine,
-    { path: symbol.location.file },
-  );
+  const spans = symbolSpans(symbol);
+  if (spans.length === 1) {
+    const [only] = spans as [SymbolSpan];
+    return firmEditCode(content, only.startLine, only.endLine, {
+      path: only.file,
+    });
+  }
+  const parts: FirmEditCode[] = [];
+  for (const span of spans) {
+    const part = firmEditCode(content, span.startLine, span.endLine, {
+      path: span.file,
+    });
+    if (part === undefined) return undefined;
+    parts.push(part);
+  }
+  return {
+    hash: `sha256:${createHash("sha256")
+      .update(parts.map((part) => part.hash).join("\n"))
+      .digest("hex")}`,
+    lines: parts.reduce((sum, part) => sum + part.lines, 0),
+    stripFrom: 0,
+  };
 }
 
 /**
@@ -96,25 +137,32 @@ export function fileCode(
 /** What a declaration holds by itself: its code less nested declarations. */
 function ownCode(
   content: string,
-  symbol: ExtractedSymbol,
-  all: readonly ExtractedSymbol[],
+  symbol: PairedSymbol,
+  all: readonly PairedSymbol[],
 ): ReturnType<typeof firmEditOwnCode> {
-  const { startLine, endLine } = symbol.location;
-  return firmEditOwnCode(
-    content,
-    symbol.location,
-    all
+  const spans = symbolSpans(symbol);
+  const written: string[] = [];
+  const plain: string[] = [];
+  for (const span of spans) {
+    const { startLine, endLine } = span;
+    const nested = all
+      .filter((other) => other !== symbol)
+      .flatMap((other) => symbolSpans(other))
       .filter(
         (other) =>
-          other !== symbol &&
-          startLine <= other.location.startLine &&
-          other.location.endLine <= endLine &&
-          (other.location.startLine !== startLine ||
-            other.location.endLine !== endLine),
-      )
-      .map((other) => other.location),
-    symbol.location.file,
-  );
+          startLine <= other.startLine &&
+          other.endLine <= endLine &&
+          (other.startLine !== startLine || other.endLine !== endLine),
+      );
+    const part = firmEditOwnCode(content, span, nested, span.file);
+    if (part === undefined) return undefined;
+    written.push(part.asWritten);
+    plain.push(part.withoutPlainComments);
+  }
+  return {
+    asWritten: written.join("\n"),
+    withoutPlainComments: plain.join("\n"),
+  };
 }
 
 /**
@@ -125,11 +173,11 @@ function ownCode(
  * no.
  */
 export function plainCommentOnlyChange(input: {
-  symbol: ExtractedSymbol;
+  symbol: PairedSymbol;
   content: string;
-  symbols: readonly ExtractedSymbol[];
+  symbols: readonly PairedSymbol[];
   baseContent: string | undefined;
-  baseSymbols: readonly ExtractedSymbol[];
+  baseSymbols: readonly PairedSymbol[];
 }): boolean {
   const { symbol, content, symbols, baseContent, baseSymbols } = input;
   const before = baseSymbols.filter((other) => other.name === symbol.name);
@@ -140,7 +188,7 @@ export function plainCommentOnlyChange(input: {
   )
     return false;
   return plainCommentOnlyEdit(
-    ownCode(baseContent, before[0] as ExtractedSymbol, baseSymbols),
+    ownCode(baseContent, before[0] as PairedSymbol, baseSymbols),
     ownCode(content, symbol, symbols),
   );
 }
