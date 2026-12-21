@@ -311,7 +311,7 @@ function safeEngineGoal(goal: string): boolean {
   }
   const executable = maskPrologData(goal);
   if (
-    /=\.\.|\b(?:halt|abort|break)\b|\bcall\s*\((?!(?:kb|checks|status|discovery|requirement_proof|code_certificates|claim_obligations|domain_subjects|semantic_quality):[a-z][A-Za-z0-9_]*\()|\b(?:apply|shell|system|process_create|win_exec|unix|consult|load_files|open|close|delete_file|rename_file|make_directory|thread_create|rdf_attach_db|rdf_load|rdf_save|assertz|asserta|retractall|set_prolog_flag)\s*\(/.test(
+    /=\.\.|\b(?:halt|abort|break)\b|\bcall\s*\((?!(?:kb(?:_[a-z0-9_]+)?|checks|status|discovery|requirement_proof|code_certificates|claim_obligations|domain_subjects|semantic_quality):[a-z][A-Za-z0-9_]*\()|\b(?:apply|shell|system|process_create|win_exec|unix|consult|load_files|open|close|delete_file|rename_file|make_directory|thread_create|rdf_attach_db|rdf_load|rdf_save|assertz|asserta|retractall|set_prolog_flag)\s*\(/.test(
       executable,
     )
   ) {

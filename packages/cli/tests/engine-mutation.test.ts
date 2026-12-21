@@ -1778,6 +1778,8 @@ describe("engine queries", () => {
       "kb_x, G =.. [shell, ls]",
       "kb_x, call(G)",
       "kb_x, call(user:shell('ls'))",
+      "kb_x, call(kb_BAD:run(x))",
+      "kb_x, call(kb_:run(x))",
       "kb_x, apply(shell, ['ls'])",
       "kb_x, win_exec('cmd', 0)",
       "kb_x, unix(shell)",
@@ -1809,6 +1811,8 @@ describe("engine queries", () => {
       "domain_subjects:x",
       "call(domain_subjects:subject_domain_json('k', J))",
       "call(semantic_quality:subject_vocabulary_json(J))",
+      "kb_x, call(kb:kb_entity(Id, T, P))",
+      "kb_x, call(kb_fixture_1:run(x))",
       "findall(X, a, L)",
       "aggregate_all(count, a, N)",
       "rdf_transaction(a)",
@@ -1829,7 +1833,7 @@ describe("engine queries", () => {
     ]) {
       expect((await daemon.request({ method: "query", goal })).ok).toBe(true);
     }
-    expect(goalsSince(daemon, mark)).toHaveLength(32);
+    expect(goalsSince(daemon, mark)).toHaveLength(34);
     for (const goal of [
       "kb_a % c\nhalt(1)",
       "kb_a /* c */ halt(1)",

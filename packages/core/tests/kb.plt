@@ -12092,10 +12092,16 @@ ks_predicate_req(Req, Polarity, Claim) :-
 % snapshot on detach and compacted when the client queue drains.
 ks_large_journal :-
     kb:kb_graph(Graph),
-    format(string(Text), '~`xt~*|', [16777216]),
+    ks_double_string(24, "x", Text),
     kb:kb_run_journaled_mutation(
         rdf_assert('urn:kibi:test:large', 'urn:kibi:test:text',
                    Text^^'http://www.w3.org/2001/XMLSchema#string', Graph)).
+
+ks_double_string(0, Text, Text) :- !.
+ks_double_string(Steps, Half, Text) :-
+    Next is Steps - 1,
+    string_concat(Half, Half, Doubled),
+    ks_double_string(Next, Doubled, Text).
 
 ks_store_files(Dir, Extension, Files) :-
     findall(File,
