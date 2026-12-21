@@ -63878,3 +63878,16 @@ symbols:
       ref: 'Phase 3 of the kibi check speed plan (concurrent Prolog engine). Maintainer decision, 2026-12-20, approving the requirement as worded: "REQ-prolog-framed-query-protocol, REQ-engine-read-write-queue, REQ-engine-read-goal-classification, REQ-engine-read-connection-pool".'
       approved_by: maintainer
       recorded_at: 2026-12-20T13:06:57.654Z
+  - id: SYM-vibe-driver-open-vibe-session
+    title: openVibeSession
+    sourceFile: test/host-matrix/vibe-driver.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-21T11:32:52.946Z
+    relationships:
+      - type: covered_by
+        target: TEST-host-matrix-event-script
+      - type: implements
+        target: REQ-one-host-event-script-run-against
