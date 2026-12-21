@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "requirementId": "REQ-host-launchers-real-workspace-ci",
+  "sourceFile": ".github/workflows/ci.yml",
+  "symbol": "ci-required job (.github/workflows/ci.yml)",
+  "verdict": "keeps",
+  "note": "Only passes YARN_CACHE_FOLDER in ci-install-matrix and ci-release-dry-run; ci-required and host MCP launcher contract tests are unchanged.",
+  "statementHash": "sha256:7d649f5fa4b50066171f50cf2fa77e6f2071c2207e24bb625dd4bcc49acfd634",
+  "codeHash": "sha256:64580ac932b78b28d531a50997a214e9aca20e6fe905191bca024fe8860c48ed",
+  "startLine": 1,
+  "endLine": 1256,
+  "stripFrom": 1256,
+  "recordedAt": "2026-12-21T17:22:59.374Z"
+}
