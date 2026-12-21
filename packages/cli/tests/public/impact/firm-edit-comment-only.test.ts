@@ -1069,6 +1069,39 @@ describe("a value and a type of one name are one symbol", () => {
     expect(firmSymbolEdited(afterClass, [afterClass, afterMethod], [1])).toBe(
       true,
     );
+
+    // A nested method starting on the same line as the enclosing class still
+    // counts as nested (startLine equal, endLine strictly inside), so editing
+    // only within that method does not flag the enclosing class.
+    const sameStartMethod = symbol("C.m", 1, 4, {
+      kind: "method",
+      hunkRanges: [],
+      reqLinks: [],
+    });
+    const sameStartOnly = await stagedFirmEditGateOptions({
+      sourceFiles: [
+        {
+          path: "src/a.ts",
+          status: "M",
+          hunkRanges: [{ start: 2, end: 2 }],
+          content: afterText,
+          diffText: "@@ -2,2 +2 @@",
+        },
+      ] as StagedFile[],
+      extractAll: async () => [afterClass, afterMethod],
+      extractBase: async () => [baseClass, sameStartMethod],
+      changedPaths: new Set(["src/a.ts"]),
+      knowledge: [],
+      readBaseKnowledge: () => [],
+      readChanged: () => afterText,
+      readBase: () => baseText,
+      readContent: () => afterText,
+      readReceipt: () => undefined,
+      hasUnstagedChanges: () => false,
+    });
+    expect(
+      sameStartOnly.symbolsByFile.get("src/a.ts")?.[0]?.hunkRanges,
+    ).toEqual([]);
   });
 
   test("the base is not read for code that implements no requirement", async () => {
