@@ -11,10 +11,10 @@ import {
   withMergeBlocks,
   withSymbolDebtSummary,
 } from "../../../src/public/operations/check-executor.js";
-import { failAfterConnectionLoss } from "../../../src/public/operations/concurrent-collectors.js";
 import * as format from "../../../src/public/operations/check-format-shared.js";
 import * as helpers from "../../../src/public/operations/check-helpers.js";
 import * as policy from "../../../src/public/operations/check-policy-rules.js";
+import { failAfterConnectionLoss } from "../../../src/public/operations/concurrent-collectors.js";
 import * as firmness from "../../../src/public/operations/decision-firmness.js";
 import * as discovery from "../../../src/public/operations/discovery-executors.js";
 import * as entityContext from "../../../src/public/operations/entity-context.js";
@@ -713,9 +713,25 @@ describe("executeCheck", () => {
       null,
     );
     expectCalledWith(calls.coordinates, samePort(prolog), "/ws/args", rules);
-    expectCalledWith(calls.origin, samePort(prolog), rules, "/ws/args");
-    expect(calls.entityContext).toHaveBeenCalledWith(rules, "/ws/args");
-    expect(calls.firmness).toHaveBeenCalledWith(rules, "/ws/args");
+    const sharedSnapshot = (calls.origin.mock.calls[0] as unknown[])?.[3];
+    expect(sharedSnapshot).toBeDefined();
+    expectCalledWith(
+      calls.origin,
+      samePort(prolog),
+      rules,
+      "/ws/args",
+      sharedSnapshot,
+    );
+    expect(calls.entityContext).toHaveBeenCalledWith(
+      rules,
+      "/ws/args",
+      sharedSnapshot,
+    );
+    expect(calls.firmness).toHaveBeenCalledWith(
+      rules,
+      "/ws/args",
+      sharedSnapshot,
+    );
     expectCalledWith(calls.policy, samePort(prolog), rules, "/ws/args");
     expectCalledWith(calls.floor, sameContext(ctx), rules, {
       freshEvidence: true,

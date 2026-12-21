@@ -297,7 +297,7 @@ function cacheableEngineGoal(goal: string): boolean {
 }
 
 function mutatingEngineGoal(goal: string): boolean {
-  return /(?:kb_(?:assert|retract|commit|save|delete|log)|rdf_transaction|rdf_assert|rdf_retract)/.test(
+  return /(?:kb_(?:assert|retract|commit|save|delete|log_)|rdf_transaction|rdf_assert|rdf_retract)/.test(
     goal,
   );
 }
@@ -511,13 +511,12 @@ function isCachedRuntimeDirectoryValid(
   directory: string,
   euid: number | undefined,
 ): boolean {
+  if (process.platform === "win32") return false;
   try {
     const stat = lstatSync(directory);
     if (stat.isSymbolicLink() || !stat.isDirectory()) return false;
-    if (process.platform !== "win32") {
-      if (euid === undefined || stat.uid !== euid) return false;
-      if ((stat.mode & 0o077) !== 0) return false;
-    }
+    if (euid === undefined || stat.uid !== euid) return false;
+    if ((stat.mode & 0o077) !== 0) return false;
     return true;
   } catch {
     return false;
@@ -554,11 +553,6 @@ export function runtimeDirectory(): string {
         const probe = path.join(candidate, `.kibi-write-${process.pid}`);
         closeSync(openSync(probe, "wx", 0o600));
         unlinkSync(probe);
-        cachedRuntimeDirectory = {
-          key: cacheKey,
-          directory: candidate,
-          euid: undefined,
-        };
         return candidate;
       } catch {
         // Try the existing system-temp fallback.
@@ -2775,6 +2769,8 @@ export async function runEngineDaemon(requestedOptions: {
     maxEntries: ENGINE_QUERY_CACHE_MAX_ENTRIES,
     maxEntryBytes: ENGINE_QUERY_CACHE_MAX_RESULT_BYTES,
     maxTotalBytes: 32 * 1024 * 1024,
+    measureBytes: (_key, value) =>
+      Buffer.byteLength(JSON.stringify(value), "utf8"),
   });
   const runBoundedRead = async (
     goal: string,

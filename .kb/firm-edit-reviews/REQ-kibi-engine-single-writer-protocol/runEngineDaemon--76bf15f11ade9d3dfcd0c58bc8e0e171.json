@@ -4,11 +4,11 @@
   "sourceFile": "packages/cli/src/engine.ts",
   "symbol": "runEngineDaemon",
   "verdict": "keeps",
-  "note": "BoundedQueryCache and chunk-accumulated socket framing preserve the single-writer framed local engine daemon protocol.",
+  "note": "BoundedQueryCache measureBytes preserves the single-writer framed engine protocol and exact 8 MiB cached read boundary.",
   "statementHash": "sha256:48d405325ca5f561ae5a94b499059dbf6ec52185b7aac5f46476523a3875aab0",
-  "codeHash": "sha256:8f6424685119ae44288f92f9b408015fb73a7f8e3fd171aeb0bd91c2c55bff3e",
-  "startLine": 2672,
-  "endLine": 3519,
-  "codeLines": 764,
-  "recordedAt": "2026-12-21T18:23:20.725Z"
+  "codeHash": "sha256:edc1b2463b460b5c2ea87a5a492bd9a1397ea3571c6c208470b9d75196656990",
+  "startLine": 2666,
+  "endLine": 3515,
+  "codeLines": 766,
+  "recordedAt": "2026-12-21T18:58:22.530Z"
 }
