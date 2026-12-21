@@ -1,10 +1,11 @@
 import { describe, expect, test } from "bun:test";
 import { loadKbExtractionResults } from "../../../src/public/impact/full-kb-quality.js";
+import { queryEntityChunks } from "../../../src/public/operations/discovery-entities.js";
 
 const CAPACITY = "Query exceeded bounded Prolog output capacity (ENOBUFS)";
 
 type Row = Record<string, unknown>;
-type Page = { entities: readonly Row[]; count: number };
+type Page = { entities: readonly Row[]; count: number; consumed?: number };
 type Answer = {
   success: boolean;
   bindings: Record<string, string>;
@@ -146,6 +147,73 @@ describe("loadKbExtractionResults indexed projection", () => {
       () => ({ count: 2, entities: [row("REQ-x")] }),
       "returned an incomplete page",
     );
+    await refuse(
+      () => ({ count: 2, entities: [row("REQ-x")], consumed: 0 }),
+      "returned an invalid consumed count",
+    );
+    await refuse(
+      () => ({ count: 2, entities: [row("REQ-x")], consumed: 1.5 }),
+      "returned an invalid consumed count",
+    );
+    await refuse(
+      () => ({ count: 2, entities: [], consumed: -1 }),
+      "returned an invalid consumed count",
+    );
+    await refuse(
+      () => ({ count: 2, entities: [row("REQ-x")], consumed: 3 }),
+      "returned more rows than its count",
+    );
+    await refuse(
+      () => ({ count: 2, entities: [], consumed: 0 }),
+      "returned an incomplete page",
+    );
+  });
+
+  test("advances offset by consumed IDs when an indexed ID has no entity", async () => {
+    const offsets: number[] = [];
+    const results = await loadKbExtractionResults(
+      indexed(({ offset }) => {
+        offsets.push(offset);
+        if (offset === 0) {
+          return {
+            count: 205,
+            consumed: 200,
+            entities: Array.from({ length: 199 }, (_, i) => row(`REQ-${i}`)),
+          };
+        }
+        return {
+          count: 205,
+          consumed: 5,
+          entities: Array.from({ length: 5 }, (_, i) => row(`REQ-${199 + i}`)),
+        };
+      }),
+    );
+    expect(offsets).toStrictEqual([0, 200]);
+    expect(results).toHaveLength(204);
+
+    // End-to-end through queryEntityChunks when chunks split across a ghost ID.
+    const ghostIds = ["GHOST-0", "REQ-a", "GHOST-1", "REQ-b"];
+    const chunked = await loadKbExtractionResults({
+      query: noRelationships,
+      queryEntities: (input: { limit?: number; offset?: number }) =>
+        queryEntityChunks(
+          async (chunk) => {
+            const slice = ghostIds.slice(chunk.offset, chunk.offset + 2);
+            return {
+              count: ghostIds.length,
+              consumed: slice.length,
+              entities: slice
+                .filter((id) => !id.startsWith("GHOST-"))
+                .map((id) => row(id)),
+            };
+          },
+          { limit: input.limit ?? 0, offset: input.offset ?? 0 },
+        ),
+    } as unknown as Parameters<typeof loadKbExtractionResults>[0]);
+    expect(chunked.map((result) => result.entity.id)).toStrictEqual([
+      "REQ-a",
+      "REQ-b",
+    ]);
   });
 
   test("a failed relationship query names its relationship type", async () => {

@@ -385,4 +385,30 @@ describe("documentation site pages", () => {
       rmSync(out, { recursive: true, force: true });
     }
   });
+
+  test("publishes the benchmarks page with chart, key metrics, limits, and cross-links", () => {
+    const out = mkdtempSync(path.join(tmpdir(), "kibi-docs-site-bench-"));
+    try {
+      const built = runDocsSite(out);
+      expect(built.status).toBe(0);
+      const bench = readFileSync(path.join(out, "guide/benchmarks.html"), "utf8");
+      expect(bench).toContain("<svg ");
+      expect(bench).toContain("35/44");
+      expect(bench).toContain("80%");
+      expect(bench).toContain('id="methodology-and-limits"');
+
+      const compare = readFileSync(path.join(out, "guide/compare.html"), "utf8");
+      expect(compare).toContain('href="benchmarks.html"');
+      for (const tool of ["hindsight", "mem0", "tortoise", "basic-memory", "beads"]) {
+        expect(compare.toLowerCase()).not.toContain(tool);
+      }
+
+      const sitemap = readFileSync(path.join(out, "sitemap.xml"), "utf8");
+      expect(sitemap).toContain("guide/benchmarks.html");
+      const llms = readFileSync(path.join(out, "llms.txt"), "utf8");
+      expect(llms).toContain("guide/benchmarks.html");
+    } finally {
+      rmSync(out, { recursive: true, force: true });
+    }
+  });
 });

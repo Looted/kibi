@@ -325,6 +325,7 @@ describe("documentation site discovery", () => {
       "enforce-agents-md",
       "prove-agent-changes",
       "compare",
+      "benchmarks",
     ]);
     const index = read("index.html");
     const readme = readFileSync(path.join(repoRoot, "README.md"), "utf8");
