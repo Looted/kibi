@@ -21,6 +21,7 @@ import path from "node:path";
 import { parseListOfLists, parsePrologValue } from "../../prolog/codec.js";
 import type { Violation } from "../../utils/rule-registry.js";
 import { readEntityOrigin } from "../entity-origin.js";
+import type { AuthoredKbSnapshot } from "./authored-kb-snapshot.js";
 import { loadEntitiesPaged } from "./discovery-entities.js";
 import type { PrologPort } from "./runtime-types.js";
 
@@ -106,6 +107,7 @@ export function markdownHasRationaleSection(content: string): boolean {
  */
 export function rationaleSectionReader(
   workspaceRoot: string,
+  snapshot?: AuthoredKbSnapshot,
 ): (entity: Entity) => boolean {
   const cache = new Map<string, boolean>();
   return (entity) => {
@@ -115,10 +117,15 @@ export function rationaleSectionReader(
     const cached = cache.get(file);
     if (cached !== undefined) return cached;
     let found = false;
-    try {
-      found = markdownHasRationaleSection(readFileSync(file, "utf8"));
-    } catch {
-      // An unreadable file has no section.
+    if (snapshot) {
+      const content = snapshot.readMarkdownText(source);
+      found = content !== null && markdownHasRationaleSection(content);
+    } else {
+      try {
+        found = markdownHasRationaleSection(readFileSync(file, "utf8"));
+      } catch {
+        // An unreadable file has no section.
+      }
     }
     cache.set(file, found);
     return found;
@@ -335,6 +342,7 @@ export async function collectOriginReviewViolations(
   prolog: Pick<PrologPort, "query">,
   rules: ReadonlySet<string>,
   workspaceRoot?: string,
+  snapshot?: AuthoredKbSnapshot,
 ): Promise<Violation[]> {
   if (!ORIGIN_REVIEW_RULES.some((rule) => rules.has(rule))) return [];
   // One Prolog port serves queries in order; read sequentially.
@@ -348,7 +356,12 @@ export async function collectOriginReviewViolations(
             .map(([, from]) => from),
         ),
         ...(workspaceRoot !== undefined
-          ? { hasRationaleSection: rationaleSectionReader(workspaceRoot) }
+          ? {
+              hasRationaleSection: rationaleSectionReader(
+                workspaceRoot,
+                snapshot,
+              ),
+            }
           : {}),
       }
     : {};

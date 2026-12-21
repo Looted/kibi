@@ -28,6 +28,7 @@ import {
   isNotStatedDefinition,
   notStatedDefinition,
 } from "../../utils/subject-definition.js";
+import type { AuthoredKbSnapshot } from "./authored-kb-snapshot.js";
 import {
   type AuthoredEntity,
   authoredSupersededIds,
@@ -753,8 +754,13 @@ export function evaluateSubjectLayer(
 }
 
 /** Whether a KB's manifest is on the schema the subject rules apply to. */
-export function subjectLayerApplies(workspaceRoot: string): boolean {
-  const manifest = readKbManifest(workspaceRoot);
+export function subjectLayerApplies(
+  workspaceRoot: string,
+  snapshot?: AuthoredKbSnapshot,
+): boolean {
+  const manifest = snapshot
+    ? snapshot.manifest()
+    : readKbManifest(workspaceRoot);
   return (
     manifest !== null && manifest.schemaVersion >= SUBJECT_LAYER_SCHEMA_VERSION
   );
@@ -768,13 +774,15 @@ export function subjectLayerApplies(workspaceRoot: string): boolean {
 export function collectSubjectLayerViolations(
   rules: ReadonlySet<string>,
   workspaceRoot: string,
+  snapshot?: AuthoredKbSnapshot,
 ): Violation[] {
   if (!SUBJECT_LAYER_RULES.some((rule) => rules.has(rule))) return [];
-  if (!subjectLayerApplies(workspaceRoot)) return [];
-  const entities = listContextAuthoredEntities(workspaceRoot);
-  return evaluateSubjectLayer(
-    entities,
-    authoredSupersededIds(workspaceRoot, entities),
-    rules,
-  );
+  if (!subjectLayerApplies(workspaceRoot, snapshot)) return [];
+  const entities = snapshot
+    ? snapshot.contextEntities()
+    : listContextAuthoredEntities(workspaceRoot);
+  const superseded = snapshot
+    ? snapshot.contextSupersededIds()
+    : authoredSupersededIds(workspaceRoot, entities);
+  return evaluateSubjectLayer(entities, superseded, rules);
 }

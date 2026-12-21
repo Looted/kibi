@@ -22,6 +22,7 @@ import {
   readText,
 } from "../../operations/migration/kb-sources.js";
 import type { Violation } from "../../utils/rule-registry.js";
+import type { AuthoredKbSnapshot } from "./authored-kb-snapshot.js";
 import { authoredSupersedes } from "./decision-firmness.js";
 import {
   type AuthoredEntity,
@@ -58,14 +59,17 @@ export function collectRequiredEvidenceAboveLevelViolations(
   rules: ReadonlySet<string>,
   workspaceRoot: string,
   level: KibiLevel,
+  snapshot?: AuthoredKbSnapshot,
 ): Violation[] {
   if (level !== "remember" || !rules.has(REQUIRED_EVIDENCE_ABOVE_LEVEL_RULE))
     return [];
-  const requirements = authoredRequirements(workspaceRoot);
+  const requirements = snapshot
+    ? snapshot.requirementEntities()
+    : authoredRequirements(workspaceRoot);
   const superseded = new Set(
-    [...authoredSupersedes(workspaceRoot, requirements).values()].flatMap(
-      (targets) => [...targets],
-    ),
+    [
+      ...authoredSupersedes(workspaceRoot, requirements, snapshot).values(),
+    ].flatMap((targets) => [...targets]),
   );
   return requirements
     .filter(

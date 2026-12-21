@@ -35,6 +35,7 @@ import {
   type ChangedFileImpactResult,
   collectFullKbQualityDiagnostics,
 } from "../impact-diagnostics.js";
+import { createAuthoredKbSnapshot } from "./authored-kb-snapshot.js";
 import { withCallScopedSnapshot } from "./call-scoped-snapshot.js";
 import {
   type ChangedGateRunner,
@@ -372,10 +373,6 @@ export async function executeCheck(
     // Collectors that run together stop at the first lost engine connection.
     const prolog = failAfterConnectionLoss(requireProlog(context));
     const engineContext: OperationContext = { ...context, prolog };
-    const snapshotEvidence = await readWorkspaceSnapshot(context);
-    const proofSnapshot = snapshotEvidence.available
-      ? snapshotEvidence.snapshot.hash
-      : undefined;
     const checkedAt = context.clock().toISOString();
     const proofTestBindings = async () => {
       const { perContractTestBindings } = await import("./specs/reporting.js");
@@ -388,6 +385,9 @@ export async function executeCheck(
     const level = resolvedLevel.level;
     const rulesAllowlist = resolveCheckRules(args, level);
     const hasExplicitRules = args.rules !== undefined;
+    const collectFullQualityDiagnostics =
+      !hasExplicitRules ||
+      options.collectFullQualityDiagnosticsForExplicitRules === true;
     const impactResult = await analyzeKbCheckImpact(workspaceRoot, args);
     const impactQualityDiagnostics = [
       ...qualityDiagnosticsFromImpact(impactResult),
@@ -397,6 +397,15 @@ export async function executeCheck(
       args.maxDiagnostics !== undefined
         ? { maxDiagnostics: args.maxDiagnostics }
         : {};
+    const needsWorkspaceSnapshot =
+      rulesAllowlist.has("evidence-floor") ||
+      (collectFullQualityDiagnostics && !impactResult);
+    const snapshotEvidence = needsWorkspaceSnapshot
+      ? await readWorkspaceSnapshot(context)
+      : undefined;
+    const proofSnapshot = snapshotEvidence?.available
+      ? snapshotEvidence.snapshot.hash
+      : undefined;
 
     const uncompiled =
       context.branchAttachment !== undefined ||
@@ -513,9 +522,7 @@ export async function executeCheck(
       impactResult !== undefined &&
       args.sourceFiles !== undefined &&
       !hasExplicitRules;
-    const collectFullQualityDiagnostics =
-      !hasExplicitRules ||
-      options.collectFullQualityDiagnosticsForExplicitRules === true;
+    const authoredSnapshot = createAuthoredKbSnapshot(workspaceRoot);
     // The requirement review of the full quality scan skips the entities the
     // rules flagged; the scan reads the KB while the rules still run and
     // takes this set only when it has them.
@@ -534,14 +541,14 @@ export async function executeCheck(
       runAggregatedChecks(
         prolog,
         rulesAllowlist,
-        readKbManifest(workspaceRoot)?.schemaVersion ?? 0,
+        authoredSnapshot.manifest()?.schemaVersion ?? 0,
       ),
     );
     const evidenceFloor = startCollector(() =>
       collectEvidenceFloorViolations(engineContext, rulesAllowlist, {
         freshEvidence: args.freshEvidence === true,
         checkedAt,
-        snapshotEvidence,
+        ...(snapshotEvidence !== undefined ? { snapshotEvidence } : {}),
       }),
     );
     const fullQuality =
@@ -574,7 +581,12 @@ export async function executeCheck(
       collectPositiveScenarioViolations(engineContext, rulesAllowlist),
     );
     const originReview = startCollector(() =>
-      collectOriginReviewViolations(prolog, rulesAllowlist, workspaceRoot),
+      collectOriginReviewViolations(
+        prolog,
+        rulesAllowlist,
+        workspaceRoot,
+        authoredSnapshot,
+      ),
     );
     const symbolCoordinates = startCollector(() =>
       collectSymbolCoordinatesMissingViolations(
@@ -634,16 +646,32 @@ export async function executeCheck(
         : [],
     );
     const entityContext = startCollector(() =>
-      collectEntityContextViolations(rulesAllowlist, workspaceRoot),
+      collectEntityContextViolations(
+        rulesAllowlist,
+        workspaceRoot,
+        authoredSnapshot,
+      ),
     );
     const subjectLayer = startCollector(() =>
-      collectSubjectLayerViolations(rulesAllowlist, workspaceRoot),
+      collectSubjectLayerViolations(
+        rulesAllowlist,
+        workspaceRoot,
+        authoredSnapshot,
+      ),
     );
     const quantity = startCollector(() =>
-      collectQuantityDuplicateViolations(rulesAllowlist, workspaceRoot),
+      collectQuantityDuplicateViolations(
+        rulesAllowlist,
+        workspaceRoot,
+        authoredSnapshot,
+      ),
     );
     const decisionFirmness = startCollector(() =>
-      collectDecisionFirmnessViolations(rulesAllowlist, workspaceRoot),
+      collectDecisionFirmnessViolations(
+        rulesAllowlist,
+        workspaceRoot,
+        authoredSnapshot,
+      ),
     );
     const contradicted = startCollector(() =>
       collectFirmRequirementContradictedViolations(
@@ -656,6 +684,7 @@ export async function executeCheck(
         rulesAllowlist,
         workspaceRoot,
         level,
+        authoredSnapshot,
       ),
     );
     // The unrecorded declarations of an unscoped check; they never block, so

@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "requirementId": "REQ-search-decisions-are-the-unit",
+  "sourceFile": "packages/cli/src/intent-search.ts",
+  "symbol": "rankIntentEntities",
+  "verdict": "keeps",
+  "note": "Lazy stat-keyed SearchTokenCache lookups and on-demand snippet body reads preserve exact decision scores, evidence, source locations, and abstention states.",
+  "statementHash": "sha256:ef5557fb1b5c83be62f315b4548b0a3689dd80c2e5507c167ac5fb128cef3457",
+  "codeHash": "sha256:d62628fc0af52aec56b0c282a7b7edf46f7d575e69d4e5c62b2858bc59ad20f3",
+  "startLine": 897,
+  "endLine": 1083,
+  "codeLines": 177,
+  "recordedAt": "2026-12-21T18:01:27.294Z"
+}

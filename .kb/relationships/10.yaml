@@ -594,3 +594,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-c47fb6d09e46
+  - type: implements
+    from: SYM-sync-compiler-cache-files-match
+    to: REQ-search-markdown-body-token-index
+    created_at: 2026-12-21T18:18:10.226Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-98d23b124359
+  - type: covered_by
+    from: SYM-sync-compiler-cache-files-match
+    to: TEST-slice5-core-cache-framing-and-search-indexing
+    created_at: 2026-12-21T18:18:10.248Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-9973e00afe06

@@ -12270,6 +12270,29 @@ test(search_matches_every_token_and_keeps_markdown_documents, [setup(setup_kb), 
     assertion(Memos == 1),
     assertion(Projected = [id=_|_]).
 
+test(search_tokens_filter_indexed_markdown_without_leaking_property, [setup(setup_kb), cleanup(cleanup_kb)]) :-
+    assert_fixture_entity(req, 'REQ-BODY-MATCH', "General note", active, [
+        source=".kb/requirements/custom-stem.md",
+        search_tokens="amaranthine reconciliation ledger"
+    ]),
+    assert_fixture_entity(req, 'REQ-BODY-MISS', "General note", active, [
+        source=".kb/requirements/other-stem.md",
+        search_tokens="unrelated prose words"
+    ]),
+    assert_fixture_entity(req, 'REQ-BODY-LEGACY', "General note", active, [
+        source=".kb/requirements/legacy-stem.md"
+    ]),
+    kb_entity('REQ-BODY-MATCH', req, PublicProps),
+    assertion(\+ memberchk(search_tokens=_, PublicProps)),
+    ks_search_ids(req, "reconciling", Ids, Count),
+    assertion(Ids == ['REQ-BODY-LEGACY', 'REQ-BODY-MATCH']),
+    assertion(Count == 2),
+    assert_fixture_entity(req, 'REQ-BODY-MISS', "General note", active, [
+        source=".kb/requirements/other-stem.md"
+    ]),
+    ks_search_ids(req, "reconciling", AfterDropIds, _),
+    assertion(AfterDropIds == ['REQ-BODY-LEGACY', 'REQ-BODY-MATCH', 'REQ-BODY-MISS']).
+
 test(proof_contract_candidates_come_from_the_kb_graph, [setup(setup_kb), cleanup(cleanup_kb)]) :-
     ks_entity_props('TEST-PROOF-KB', "Contract", Props),
     kb_assert_entity(test, [proof_contract="{}"|Props]),

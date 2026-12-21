@@ -482,3 +482,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-d7a56fddd79c
+  - type: implements
+    from: SYM-engine-runtime-directory
+    to: REQ-engine-chunked-frame-reassembly
+    created_at: 2026-12-21T18:17:12.725Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-bfb1a1c47537
+  - type: covered_by
+    from: SYM-engine-runtime-directory
+    to: TEST-slice5-core-cache-framing-and-search-indexing
+    created_at: 2026-12-21T18:17:12.746Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-e8135aaaa3e6

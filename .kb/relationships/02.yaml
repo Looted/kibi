@@ -587,3 +587,31 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-b7dc86ec0fef
+  - type: implements
+    from: SYM-origin-review-collect-violations
+    to: REQ-kibi-entity-origin
+    created_at: 2026-12-21T18:00:59.027Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-a27b56886a2a
+  - type: assumes
+    from: SCEN-engine-chunked-frame-reassembly
+    to: FACT-engine-chunked-frame-reassembly-linear
+    created_at: 2026-12-21T18:16:53.279Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-143d278aade1
+  - type: verified_by
+    from: SCEN-engine-chunked-frame-reassembly
+    to: TEST-slice5-core-cache-framing-and-search-indexing
+    created_at: 2026-12-21T18:16:53.310Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-4151bf49d0e8
+  - type: covered_by
+    from: SYM-origin-review-collect-violations
+    to: TEST-kibi-entity-origin-cli
+    created_at: 2026-12-21T18:18:20.449Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-2cb290ad4072

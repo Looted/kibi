@@ -552,3 +552,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-3351ed4517fd
+  - type: assumes
+    from: SCEN-CASE-check-call-scoped-authored-snapshot-DRIFT
+    to: FACT-CASE-check-call-scoped-authored-snapshot-DRIFT
+    created_at: 2026-12-21T18:17:26.494Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-5ea656227831
+  - type: verified_by
+    from: SCEN-CASE-check-call-scoped-authored-snapshot-DRIFT
+    to: TEST-slice5-core-cache-framing-and-search-indexing
+    created_at: 2026-12-21T18:17:26.525Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-b5a0188f2584

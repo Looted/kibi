@@ -559,3 +559,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-118f36f955e3
+  - type: assumes
+    from: SCEN-CASE-prolog-bounded-query-cache-WIPED-OR-UNBOUNDED
+    to: FACT-CASE-prolog-bounded-query-cache-WIPED-OR-UNBOUNDED
+    created_at: 2026-12-21T18:16:09.581Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-ab1cefa79a01
+  - type: verified_by
+    from: SCEN-CASE-prolog-bounded-query-cache-WIPED-OR-UNBOUNDED
+    to: TEST-slice5-core-cache-framing-and-search-indexing
+    created_at: 2026-12-21T18:16:09.613Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-40522c9c06d5

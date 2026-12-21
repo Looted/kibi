@@ -1,3 +1,4 @@
+import { statSync } from "node:fs";
 import path from "node:path";
 
 import { bodySnippetLine } from "./entity-body-context.js";
@@ -17,7 +18,11 @@ import {
 } from "./public/operations/discovery-entities.js";
 import type { PrologPort } from "./public/operations/runtime-types.js";
 import type { SearchMatch } from "./search-ranking.js";
-import { compareCodeUnits, loadMarkdownBodySync } from "./search-ranking.js";
+import {
+  compareCodeUnits,
+  loadMarkdownBodySync,
+  markdownBodyPath,
+} from "./search-ranking.js";
 import {
   type SearchTokenCache,
   openSearchTokenCache,
@@ -780,16 +785,85 @@ export function scoreEntity(
   return { score, reasons, matchedFacets };
 }
 
-function buildDocumentFrequency(
+function entityTokensLazy(
+  entity: Record<string, unknown>,
+  workspaceRoot: string,
+  bodyCache: MarkdownBodyCache,
+  cache: SearchTokenCache,
+): EntityTokens {
+  const source = entity.source;
+  if (typeof source === "string" && bodyCache.has(source)) {
+    return entityTokens(entity, bodyCache.get(source) ?? null, cache);
+  }
+  const resolved =
+    typeof source === "string" ? markdownBodyPath(source, workspaceRoot) : null;
+  if (resolved !== null) {
+    let stamp: string | null = null;
+    try {
+      const stat = statSync(resolved);
+      stamp = `stat:${stat.mtimeMs}:${stat.size}:${stat.ino}`;
+    } catch {
+      stamp = null;
+    }
+    if (stamp !== null) {
+      const key = `${String(entity.type ?? "")}::${String(entity.id ?? "")}`;
+      const statHash = tokenSourceHash([
+        String(entity.title ?? ""),
+        metadataText(entity),
+        entityText(entity),
+        stamp,
+      ]);
+      const stored = cache.get(key, statHash);
+      if (stored !== undefined) {
+        const computed: EntityTokens = {
+          body: null,
+          title: new Set(stored.title),
+          metadata: new Set(stored.metadata),
+          bodyTokens: new Set(stored.bodyTokens),
+          document: stored.document,
+        };
+        ENTITY_TOKENS.set(entity, computed);
+        return computed;
+      }
+      const loadedBody = loadMarkdownBodySync(source as string, workspaceRoot);
+      bodyCache.set(source as string, loadedBody);
+      const computed: EntityTokens = {
+        body: loadedBody,
+        ...computeEntityTokens(entity, loadedBody),
+      };
+      cache.set(key, statHash, {
+        title: [...computed.title],
+        metadata: [...computed.metadata],
+        bodyTokens: [...computed.bodyTokens],
+        document: computed.document,
+      });
+      ENTITY_TOKENS.set(entity, computed);
+      return computed;
+    }
+  }
+  const fallbackBody =
+    typeof source === "string"
+      ? (() => {
+          const loaded = loadMarkdownBodySync(source, workspaceRoot);
+          bodyCache.set(source, loaded);
+          return loaded;
+        })()
+      : null;
+  return entityTokens(entity, fallbackBody, cache);
+}
+
+function buildDocumentFrequencyLazy(
   entities: readonly Record<string, unknown>[],
-  bodies: ReadonlyMap<Record<string, unknown>, string | null>,
+  workspaceRoot: string,
+  bodyCache: MarkdownBodyCache,
   cache: SearchTokenCache,
 ): Map<string, number> {
   const frequency = new Map<string, number>();
   for (const entity of entities) {
-    const seen = entityTokens(
+    const seen = entityTokensLazy(
       entity,
-      bodies.get(entity) ?? null,
+      workspaceRoot,
+      bodyCache,
       cache,
     ).document;
     for (const token of seen)
@@ -839,10 +913,22 @@ export async function rankIntentEntities(
     Array.from(new Set([...clause, ...facetTokens])),
   );
   const emphasis = codeSpanTokens(query);
-  const bodies = readBodies(entities, workspaceRoot, bodyCache);
   const cache = tokenCache(workspaceRoot);
-  const documentFrequency = buildDocumentFrequency(entities, bodies, cache);
+  const documentFrequency = buildDocumentFrequencyLazy(
+    entities,
+    workspaceRoot,
+    bodyCache,
+    cache,
+  );
   cache.save();
+  const readBodyOnDemand = (entity: Record<string, unknown>): string | null => {
+    const source = entity.source;
+    if (typeof source !== "string") return null;
+    if (!bodyCache.has(source)) {
+      bodyCache.set(source, loadMarkdownBodySync(source, workspaceRoot));
+    }
+    return bodyCache.get(source) ?? null;
+  };
   const supersededIds = new Set(
     graphEdges
       .filter((edge) => edge.relationship === "supersedes")
@@ -881,7 +967,8 @@ export async function rankIntentEntities(
     // Keep evidence useful for agents and bounded for transport. The score is
     // already capped; unbounded parallel paths only add noise to receipts.
     const graphEvidence = (graphByEntity.get(entityId) ?? []).slice(0, 8);
-    const body = bodies.get(entity) ?? null;
+    const cachedTokens = ENTITY_TOKENS.get(entity);
+    const preloadedBody = cachedTokens?.body ?? null;
     const score = (signalTokens: readonly string[]) =>
       scoreEntity(
         entity,
@@ -891,7 +978,7 @@ export async function rankIntentEntities(
         graphEvidence,
         documentFrequency,
         entities.length,
-        body,
+        preloadedBody,
         supersededIds.has(entityId),
         isProvenanceStub(entity),
         emphasis,
@@ -902,6 +989,7 @@ export async function rankIntentEntities(
       if (candidate.score > scored.score) scored = candidate;
     }
     if (scored.score < minScore) continue;
+    const body = preloadedBody ?? readBodyOnDemand(entity);
     const snippet =
       body === null
         ? undefined

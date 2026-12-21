@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-markdown-frontmatter-import",
+  "sourceFile": "packages/cli/src/extractors/markdown.ts",
+  "symbol": "extractFromMarkdownString",
+  "verdict": "keeps",
+  "note": "Opt-in includeSearchTokens defaults off so front matter and plain/typed link extraction return the exact existing result shape.",
+  "statementHash": "sha256:e54fb8f9e61b0464f02e9ce91ddde26cc494cdb40a36a6dead20fc89b03f583f",
+  "codeHash": "sha256:e307a261ce7b45414087780417d4df8a599b198786d0b7e5a7951967e9d8779e",
+  "startLine": 1284,
+  "endLine": 1290,
+  "recordedAt": "2026-12-21T18:01:27.294Z"
+}

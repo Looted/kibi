@@ -240,7 +240,7 @@ export function loadMarkdownBodySync(
   }
 }
 
-function markdownBodyPath(
+export function markdownBodyPath(
   source: string,
   workspaceRoot: string,
 ): string | null {

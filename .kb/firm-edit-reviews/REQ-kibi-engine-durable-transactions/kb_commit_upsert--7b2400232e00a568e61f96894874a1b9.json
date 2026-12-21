@@ -4,11 +4,11 @@
   "sourceFile": "packages/core/src/kb.pl",
   "symbol": "kb_commit_upsert",
   "verdict": "keeps",
-  "note": "Single durable RDF transaction commit of domain triples, audit resources, and commit metadata is unchanged.",
+  "note": "Excluding internal search_tokens from public property reads and audit entries preserves atomic journaled RDF transactions and durability barriers.",
   "statementHash": "sha256:3abf43ef211d26db65f5890f30418e3bc6de674d9fd89f0c902a9d821b4200e1",
-  "codeHash": "sha256:e83487185d05b3733fb53b04419252b4680fec33ae2e2c76862a2b366255189a",
+  "codeHash": "sha256:97b17d6465cc6d747947668a4ed1c973d52304b2f38ec35fc423181788f37a4b",
   "startLine": 1,
-  "endLine": 4159,
-  "stripFrom": 4159,
-  "recordedAt": "2026-12-21T15:30:08.884Z"
+  "endLine": 4243,
+  "stripFrom": 4243,
+  "recordedAt": "2026-12-21T18:01:27.294Z"
 }

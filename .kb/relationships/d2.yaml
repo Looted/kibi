@@ -734,3 +734,31 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-030c41d3c1cb
+  - type: implements
+    from: SYM-prolog-bounded-query-cache-set
+    to: REQ-prolog-bounded-query-cache
+    created_at: 2026-12-21T18:16:25.748Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-680874841ec8
+  - type: covered_by
+    from: SYM-prolog-bounded-query-cache-set
+    to: TEST-slice5-core-cache-framing-and-search-indexing
+    created_at: 2026-12-21T18:16:25.771Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-ad60ec1d73d4
+  - type: implements
+    from: SYM-decision-firmness-authored-supersedes
+    to: REQ-check-call-scoped-authored-snapshot
+    created_at: 2026-12-21T18:17:44.063Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-c2d997442a03
+  - type: covered_by
+    from: SYM-decision-firmness-authored-supersedes
+    to: TEST-slice5-core-cache-framing-and-search-indexing
+    created_at: 2026-12-21T18:17:44.087Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-0dfc926b0b49

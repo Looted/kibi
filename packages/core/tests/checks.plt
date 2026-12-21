@@ -818,6 +818,35 @@ test(supersession_reachability) :-
     NoCycles == [],
     !.
 
+test(supersession_tarjan_large_chain_with_cycles) :-
+    findall(
+        From-To,
+        (   between(1, 500, I),
+            J is I + 1,
+            atomic_list_concat(['REQ-CHAIN-', I], From),
+            atomic_list_concat(['REQ-CHAIN-', J], To)
+        ),
+        Chain
+    ),
+    append(
+        Chain,
+        [
+            'REQ-CHAIN-250'-'REQ-LOOP-1',
+            'REQ-LOOP-1'-'REQ-LOOP-2',
+            'REQ-LOOP-2'-'REQ-LOOP-3',
+            'REQ-LOOP-3'-'REQ-LOOP-1',
+            'REQ-LOOP-3'-'REQ-CHAIN-400',
+            'REQ-SELF'-'REQ-SELF'
+        ],
+        Edges
+    ),
+    checks:supersession_cycles(Edges, Cycles),
+    Cycles == [['REQ-LOOP-1', 'REQ-LOOP-2', 'REQ-LOOP-3'], ['REQ-SELF']],
+    checks:supersession_reachable(Edges, 'REQ-CHAIN-249', Reach),
+    ord_memberchk('REQ-LOOP-2', Reach),
+    ord_memberchk('REQ-CHAIN-501', Reach),
+    !.
+
 chk_owner_violation(Symbol, Title, Owners, Replacements, Violation) :-
     atomic_list_concat(Owners, ', ', OwnerText),
     format(string(D), "Symbol ~w (~w) implements only superseded, deprecated or retired requirements (~w), so no current requirement owns it",

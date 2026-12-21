@@ -39,6 +39,7 @@ import {
   bindingsOf,
   encodeQueryFrame,
 } from "./prolog/frame-protocol.js";
+import { BoundedQueryCache } from "./prolog/query-cache.js";
 import {
   type ResolvedSwipl,
   resolveSwipl,
@@ -228,7 +229,11 @@ export class PrologProcess {
   private nextFrameId = 0;
   /** True once the server sent its ready frame. */
   private serverReady = false;
-  private cache: Map<string, QueryResult> = new Map();
+  private cache = new BoundedQueryCache<QueryResult>({
+    maxEntries: 256,
+    maxEntryBytes: 4 * 1024 * 1024,
+    maxTotalBytes: 32 * 1024 * 1024,
+  });
   private readonly schedule: ReadWriteQueue;
   private readonly readConnections: number;
   private terminationPromise: Promise<void> | null = null;
@@ -483,7 +488,7 @@ export class PrologProcess {
       const isBatchGoal =
         isSingleGoal && /^\s*\(/.test(this.normalizeGoal(goal));
       const shouldCache = cacheable && !isBatchGoal;
-      if (!shouldCache && oneShotResult.success) {
+      if (!shouldCache && !readOnly && oneShotResult.success) {
         this.invalidateCache();
       }
       if (shouldCache && oneShotResult.success) {
@@ -600,7 +605,7 @@ export class PrologProcess {
           // which isCacheableGoal() would otherwise mis-classify as cacheable.
           const isBatchGoal = /^\s*\(/.test(normalizedGoal);
           const shouldCache = cacheable && !isBatchGoal;
-          if (!shouldCache) {
+          if (!shouldCache && !readOnly) {
             this.invalidateCache();
           }
           if (shouldCache) {

@@ -39,6 +39,7 @@ import {
 import { readAllShards } from "../../relationships/shards.js";
 import { readKbManifest } from "../../utils/kb-manifest.js";
 import type { Violation } from "../../utils/rule-registry.js";
+import type { AuthoredKbSnapshot } from "./authored-kb-snapshot.js";
 
 /** A current entity must carry body context (blocking). */
 export const ENTITY_CONTEXT_MISSING_RULE = "entity-context-missing";
@@ -287,13 +288,22 @@ export function evaluateEntityContext(
 export function collectEntityContextViolations(
   rules: ReadonlySet<string>,
   workspaceRoot: string,
+  snapshot?: AuthoredKbSnapshot,
 ): Violation[] {
   if (!ENTITY_CONTEXT_RULES.some((rule) => rules.has(rule))) return [];
-  const entities = listContextAuthoredEntities(workspaceRoot);
+  const entities = snapshot
+    ? snapshot.contextEntities()
+    : listContextAuthoredEntities(workspaceRoot);
+  const superseded = snapshot
+    ? snapshot.contextSupersededIds()
+    : authoredSupersededIds(workspaceRoot, entities);
+  const manifest = snapshot
+    ? snapshot.manifest()
+    : readKbManifest(workspaceRoot);
   return evaluateEntityContext(
     entities,
-    authoredSupersededIds(workspaceRoot, entities),
+    superseded,
     rules,
-    new Set(readKbManifest(workspaceRoot)?.contextAcknowledged),
+    new Set(manifest?.contextAcknowledged),
   );
 }

@@ -4,11 +4,11 @@
   "sourceFile": "packages/cli/src/commands/sync.ts",
   "symbol": "syncCommand",
   "verdict": "keeps",
-  "note": "The quarantine dedupe now uses filter and splice and an absent cached id list is an empty set; which sources are quarantined and compiled is unchanged.",
+  "note": "Memoizing file/manifest hashes and using Sets for changed-file membership preserves exact quarantine isolation of failed sources while compiling all valid sources.",
   "statementHash": "sha256:41ec3b5033df82b15aec8a8060076d5cf3b114b5c8f959d6f70af215c10476df",
-  "codeHash": "sha256:a4e8298f0a9e5bc9e3e1c3cc678ed44d0792971fe4ae02c2bc8c964320760740",
+  "codeHash": "sha256:b30ec54dd9eed272bf499391ad384d450e97e8908c8c08b9e1462d5407089c13",
   "startLine": 651,
-  "endLine": 1982,
-  "codeLines": 1231,
-  "recordedAt": "2026-12-18T21:03:23.326Z"
+  "endLine": 1999,
+  "codeLines": 1248,
+  "recordedAt": "2026-12-21T18:01:27.294Z"
 }

@@ -300,3 +300,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-4d12ded354a5
+  - type: implements
+    from: SYM-prolog-bounded-query-cache-delete
+    to: REQ-prolog-bounded-query-cache
+    created_at: 2026-12-21T18:16:29.146Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-fae33a0e630e
+  - type: covered_by
+    from: SYM-prolog-bounded-query-cache-delete
+    to: TEST-slice5-core-cache-framing-and-search-indexing
+    created_at: 2026-12-21T18:16:29.166Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-915dd9d01f14
