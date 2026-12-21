@@ -47,7 +47,7 @@ Most project knowledge is scattered across prompts, tickets, code, and conversat
 - **Spec-driven workflows** write the spec first. Kibi captures requirements from the work itself, and they stay attached to the code after the feature ships.
 - **Requirements-traceability tools** depend on people keeping links current. In Kibi the agent maintains them and the commit gate checks them.
 
-The [comparison page](https://getkibi.dev/guide/compare.html) has the details and says when Kibi is more than you need.
+The [comparison page](https://getkibi.dev/guide/compare.html) has the details and says when Kibi is more than you need; the [benchmarks page](https://getkibi.dev/guide/benchmarks.html) reports pass rates and token cost on multi-session maintenance tasks.
 
 ## Quick start
 

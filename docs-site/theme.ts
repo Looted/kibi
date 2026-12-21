@@ -1806,6 +1806,7 @@ export function landingContent(args: {
       <li><a href="${root}guide/enforce-agents-md.html">Enforce the rules in AGENTS.md</a></li>
       <li><a href="${root}guide/prove-agent-changes.html">Prove that an agent&rsquo;s change meets a requirement</a></li>
       <li><a href="${root}guide/compare.html">Kibi compared with rules files, memory tools and spec-driven workflows</a></li>
+      <li><a href="${root}guide/benchmarks.html">Benchmarks: pass rates and token cost on multi-session maintenance tasks</a></li>
     </ul>
   </nav>
 </section>

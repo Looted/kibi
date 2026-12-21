@@ -244,3 +244,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-e1cc9ad53126
+  - type: implements
+    from: SYM-workspace-mutation-lock-mark-workspace-mutation-lock-recovery-required
+    to: REQ-source-mutation-lock-dead-holder-reclaim
+    created_at: 2026-12-21T09:19:20.397Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-026fc7177d9d
+  - type: covered_by
+    from: SYM-workspace-mutation-lock-mark-workspace-mutation-lock-recovery-required
+    to: TEST-source-mutation-lock-dead-holder-reclaim
+    created_at: 2026-12-21T09:19:20.408Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-b0c984abd700

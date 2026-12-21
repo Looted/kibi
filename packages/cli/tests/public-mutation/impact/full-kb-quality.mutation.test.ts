@@ -435,6 +435,15 @@ describe("paginated projection", () => {
       ]),
       await reject([{ count: 1, entities: rows(2) }]),
       await reject([{ count: 3, entities: rows(2) }]),
+      await reject([{ count: 3, entities: rows(2), consumed: 1 }]),
+      await reject([{ count: 3, entities: rows(1), consumed: 1.5 }]),
+      await reject([{ count: 3, entities: [], consumed: -1 }]),
+      await reject([{ count: 2, entities: rows(1), consumed: 3 }]),
+      await reject([{ count: 2, entities: [], consumed: 0 }]),
+      await reject([
+        { count: 205, entities: rows(199), consumed: 200 },
+        { count: 205, entities: rows(5, 200), consumed: 5 },
+      ]),
       await reject([
         { count: 240, entities: rows(200) },
         { count: 240, entities: rows(40, 200) },
@@ -450,6 +459,12 @@ describe("paginated projection", () => {
       "Full KB paginated entity projection returned duplicate entity ID: E-0",
       "Full KB paginated entity projection returned more rows than its count",
       "Full KB paginated entity projection returned an incomplete page",
+      "Full KB paginated entity projection returned an invalid consumed count",
+      "Full KB paginated entity projection returned an invalid consumed count",
+      "Full KB paginated entity projection returned an invalid consumed count",
+      "Full KB paginated entity projection returned more rows than its count",
+      "Full KB paginated entity projection returned an incomplete page",
+      "resolved",
       "resolved",
     ]);
   });
