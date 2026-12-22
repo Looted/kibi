@@ -1053,6 +1053,7 @@ export async function migrateCommand(
   const branchResult = resolveMigrationBranch(cwd);
 
   if ("error" in branchResult) {
+    noteCliErrorCategory("migrate:branch_unresolved");
     console.error(branchResult.error);
     return { exitCode: 1 };
   }
@@ -1077,6 +1078,7 @@ export async function migrateCommand(
     storagePlan.moves.length === 0 &&
     storagePlan.legacyConfig === "absent"
   ) {
+    noteCliErrorCategory("migrate:missing_kb_lifecycle");
     console.error(
       "Missing .kb/ lifecycle state. Run 'kibi init' to create the canonical layout before migrating.",
     );
@@ -1127,6 +1129,7 @@ export async function migrateCommand(
   }
 
   if (storagePlan.blockers.length > 0) {
+    noteCliErrorCategory("migrate:storage_blocked");
     for (const blocker of storagePlan.blockers) {
       console.error(`Blocked: ${blocker}`);
     }
@@ -1134,6 +1137,7 @@ export async function migrateCommand(
   }
 
   if (configStatus.status === "newer") {
+    noteCliErrorCategory("migrate:kb_schema_newer");
     console.error(
       `Error [${KB_SCHEMA_NEWER_CODE}]: ${newerKbSchemaMessage(
         configStatus.currentVersion,
