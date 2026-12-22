@@ -24,6 +24,8 @@
 :- module(kibi_query_server, [kibi_serve/0]).
 
 :- use_module(library(readutil), [read_line_to_string/2]).
+:- use_module(library(http/json), [json_write_dict/3]).
+:- use_module('rpc_server.pl', [dispatch_rpc_json/3]).
 
 % The stream the frames go to, taken before any goal can rebind user_output.
 :- dynamic frame_out/1.
@@ -58,17 +60,25 @@ serve(In) :-
         ->  read_string(In, Bytes, Raw),
             string_codes(Raw, Codes),
             string_bytes(Goal, Codes, utf8),
-            dispatch(Conn, Id, Goal)
+            dispatch(Conn, query(Id, Goal))
+        ;   split_string(Line, " ", "", ["J", ConnText, IdText, BytesText]),
+            number_string(Conn, ConnText),
+            number_string(Id, IdText),
+            number_string(Bytes, BytesText)
+        ->  read_string(In, Bytes, Raw),
+            string_codes(Raw, Codes),
+            string_bytes(JsonText, Codes, utf8),
+            dispatch(Conn, rpc(Id, JsonText))
         ;   true
         ),
         serve(In)
     ).
 
-dispatch(Conn, Id, Goal) :-
+dispatch(Conn, Request) :-
     connection_thread(Conn, Thread),
     !,
-    thread_send_message(Thread, query(Id, Goal)).
-dispatch(Conn, Id, Goal) :-
+    thread_send_message(Thread, Request).
+dispatch(Conn, Request) :-
     format(atom(Alias), 'kibi_conn_~d', [Conn]),
     thread_create(connection_loop, _,
                   [ alias(Alias),
@@ -76,12 +86,13 @@ dispatch(Conn, Id, Goal) :-
                     at_exit(connection_exit)
                   ]),
     assertz(connection_thread(Conn, Alias)),
-    thread_send_message(Alias, query(Id, Goal)).
+    thread_send_message(Alias, Request).
 
 connection_loop :-
-    thread_get_message(query(Id, Goal)),
+    thread_get_message(Request),
+    request_id(Request, Id),
     asserta(inflight(Id)),
-    (   catch(answer(Goal, Status, Segments), Error,
+    (   catch(answer_request(Request, Status, Segments), Error,
               error_answer(Error, Status, Segments))
     ->  true
     ;   Status = 'F',
@@ -91,6 +102,14 @@ connection_loop :-
     send_frame(Id, Status, Segments),
     trim_stacks,
     connection_loop.
+
+request_id(query(Id, _), Id).
+request_id(rpc(Id, _), Id).
+
+answer_request(query(_, Goal), Status, Segments) :-
+    answer(Goal, Status, Segments).
+answer_request(rpc(_, JsonText), Status, Segments) :-
+    answer_rpc(JsonText, Status, Segments).
 
 % A thread that stops with a request in flight still answers it.
 connection_exit :-
@@ -128,6 +147,36 @@ answer(Text, Status, [Diagnostics|Bindings]) :-
               execute(Text, Status, Bindings)
             )),
         ( close(Null), close(Empty) )).
+
+%% answer_rpc(+JsonText, -Status, -Segments)
+% Dispatch a typed JSON-RPC command frame with standard streams captured.
+answer_rpc(JsonText, Status, [Diagnostics, "json", JsonSegment]) :-
+    open_null_stream(Null),
+    set_stream(Null, newline(posix)),
+    open_string("", Empty),
+    call_cleanup(
+        with_output_to(
+            string(Diagnostics),
+            ( current_output(Err),
+              set_stream(Err, alias(user_error)),
+              set_stream(Null, alias(user_output)),
+              set_stream(Empty, alias(user_input)),
+              set_output(Null),
+              set_input(Empty),
+              dispatch_rpc_json(JsonText, Status, ResponseDict),
+              json_value_segment(ResponseDict, JsonSegment)
+            )),
+        ( close(Null), close(Empty) )).
+
+json_value_segment(Dict, value(MemoryFile, Bytes)) :-
+    new_memory_file(MemoryFile),
+    setup_call_cleanup(
+        open_memory_file(MemoryFile, write, Stream, [encoding(utf8)]),
+        ( set_stream(Stream, newline(posix)),
+          json_write_dict(Stream, Dict, [width(0)])
+        ),
+        close(Stream)),
+    size_memory_file(MemoryFile, Bytes, octet).
 
 execute(Text, Status, Bindings) :-
     (   catch(run_goal(Text, Variables), Error, (report_error(Error), fail))

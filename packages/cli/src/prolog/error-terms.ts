@@ -17,6 +17,7 @@
 */
 
 import { splitTopLevelGeneral } from "./codec.js";
+import { type KibiErrorCode, isKibiErrorCode } from "./rpc-protocol.js";
 import { describeLockHolderPid } from "./store-lock.js";
 
 /**
@@ -91,6 +92,26 @@ export function extractPrologErrorRecord(
   const term = ERROR_TERM_LINE.exec(text)?.[1];
   if (term === undefined) return null;
   return parsePrologErrorTerm(term);
+}
+
+/**
+ * Resolve a structured `KibiErrorCode` from a `PrologErrorRecord` or thrown
+ * error object without scraping English error prose.
+ */
+export function classifyKibiErrorCode(
+  error: unknown,
+  errorRecord?: PrologErrorRecord,
+): KibiErrorCode | null {
+  if (errorRecord !== undefined) {
+    return errorRecord.code;
+  }
+  if (typeof error === "object" && error !== null && "code" in error) {
+    const code = (error as { code?: unknown }).code;
+    if (isKibiErrorCode(code)) {
+      return code;
+    }
+  }
+  return null;
 }
 
 /** Parse a written error term such as `error(permission_error(...), Context)`. */

@@ -64845,3 +64845,214 @@ symbols:
         target: TEST-capability-search-hints-v1
       - type: implements
         target: REQ-capability-search-hints-v1-scores
+  - id: SYM-core-rpc-server
+    title: dispatch_rpc_json
+    status: active
+    sourceFile: packages/core/src/rpc_server.pl
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T04:52:57.881Z
+    relationships:
+      - type: covered_by
+        target: TEST-prolog-framed-query-protocol
+      - type: implements
+        target: REQ-prolog-framed-query-protocol
+  - id: SYM-prolog-process-rpc
+    title: PrologProcess.rpc
+    status: active
+    sourceFile: packages/cli/src/prolog.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T04:53:08.171Z
+    relationships:
+      - type: covered_by
+        target: TEST-prolog-permission-error-names-refusal
+      - type: implements
+        target: REQ-prolog-permission-error-names-refusal
+  - id: SYM-cli-classify-kibi-error-code
+    title: classifyKibiErrorCode
+    status: active
+    sourceFile: packages/cli/src/prolog/error-terms.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T04:53:19.375Z
+    relationships:
+      - type: covered_by
+        target: TEST-prolog-permission-error-names-refusal
+      - type: implements
+        target: REQ-prolog-permission-error-names-refusal
+  - id: SYM-frame-protocol-encode-json-rpc-frame
+    title: encodeJsonRpcFrame
+    status: active
+    sourceFile: packages/cli/src/prolog/frame-protocol.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T04:53:32.502Z
+    relationships:
+      - type: covered_by
+        target: TEST-prolog-permission-error-names-refusal
+      - type: implements
+        target: REQ-prolog-permission-error-names-refusal
+  - id: SYM-frame-protocol-decode-json-rpc-segment
+    title: decodeJsonRpcSegment
+    status: active
+    sourceFile: packages/cli/src/prolog/frame-protocol.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T04:53:42.601Z
+    relationships:
+      - type: covered_by
+        target: TEST-prolog-permission-error-names-refusal
+      - type: implements
+        target: REQ-prolog-permission-error-names-refusal
+  - id: SYM-rpc-protocol-is-kibi-error-code
+    title: isKibiErrorCode
+    status: active
+    sourceFile: packages/cli/src/prolog/rpc-protocol.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T04:53:52.504Z
+    relationships:
+      - type: covered_by
+        target: TEST-prolog-permission-error-names-refusal
+      - type: implements
+        target: REQ-prolog-permission-error-names-refusal
+  - id: SYM-rpc-protocol-is-mutating-rpc-method
+    title: isMutatingRpcMethod
+    status: active
+    sourceFile: packages/cli/src/prolog/rpc-protocol.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T04:54:02.443Z
+    relationships:
+      - type: covered_by
+        target: TEST-prolog-permission-error-names-refusal
+      - type: implements
+        target: REQ-prolog-permission-error-names-refusal
+  - id: SYM-rpc-protocol-kibi-error-code
+    title: KibiErrorCode
+    status: active
+    sourceFile: packages/cli/src/prolog/rpc-protocol.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T04:54:15.195Z
+  - id: SYM-rpc-protocol-assert-error-subset
+    title: AssertPrologErrorCodeSubset
+    status: active
+    sourceFile: packages/cli/src/prolog/rpc-protocol.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T04:54:25.163Z
+  - id: SYM-rpc-protocol-kibi-rpc-error
+    title: KibiRpcError
+    status: active
+    sourceFile: packages/cli/src/prolog/rpc-protocol.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T04:54:34.847Z
+  - id: SYM-rpc-protocol-entity-record
+    title: RpcEntityRecord
+    status: active
+    sourceFile: packages/cli/src/prolog/rpc-protocol.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T04:54:45.929Z
+  - id: SYM-rpc-protocol-relationship-record
+    title: RpcRelationshipRecord
+    status: active
+    sourceFile: packages/cli/src/prolog/rpc-protocol.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T04:54:56.027Z
+  - id: SYM-rpc-protocol-list-entities-params
+    title: RpcListEntitiesParams
+    status: active
+    sourceFile: packages/cli/src/prolog/rpc-protocol.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T04:55:22.256Z
+  - id: SYM-rpc-protocol-list-entities-result
+    title: RpcListEntitiesResult
+    status: active
+    sourceFile: packages/cli/src/prolog/rpc-protocol.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T04:55:35.949Z
+  - id: SYM-rpc-protocol-list-relationships-params
+    title: RpcListRelationshipsParams
+    status: active
+    sourceFile: packages/cli/src/prolog/rpc-protocol.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T04:55:47.204Z
+  - id: SYM-rpc-protocol-list-relationships-result
+    title: RpcListRelationshipsResult
+    status: active
+    sourceFile: packages/cli/src/prolog/rpc-protocol.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T04:55:57.123Z
+  - id: SYM-rpc-protocol-method-map
+    title: EngineRpcMethodMap
+    status: active
+    sourceFile: packages/cli/src/prolog/rpc-protocol.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T04:56:06.754Z
+  - id: SYM-rpc-protocol-method
+    title: EngineRpcMethod
+    status: active
+    sourceFile: packages/cli/src/prolog/rpc-protocol.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T04:56:16.067Z
+  - id: SYM-rpc-protocol-params
+    title: EngineRpcParams
+    status: active
+    sourceFile: packages/cli/src/prolog/rpc-protocol.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T04:56:27.607Z
+  - id: SYM-rpc-protocol-result
+    title: EngineRpcResult
+    status: active
+    sourceFile: packages/cli/src/prolog/rpc-protocol.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T04:56:38.066Z
+  - id: SYM-rpc-protocol-response
+    title: EngineRpcResponse
+    status: active
+    sourceFile: packages/cli/src/prolog/rpc-protocol.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T04:56:48.116Z
+  - id: SYM-rpc-protocol-kibi-error-codes
+    title: KIBI_ERROR_CODES
+    status: active
+    sourceFile: packages/cli/src/prolog/rpc-protocol.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T04:57:21.989Z
