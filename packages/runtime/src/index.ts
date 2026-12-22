@@ -90,6 +90,10 @@ export {
   withContractDefaults,
   TEST_PLAN_VERSION,
   deriveTestPlan,
+  analyzeTestOracleStrength,
+  parseLcovExecutedLines,
+  verifyTraceCoverage,
+  planSymbolSpanMicroMutations,
 } from "@getkibi/cli/operations";
 export type {
   ApplyPlanUpsertEntry,
@@ -98,6 +102,14 @@ export type {
   TestPlanLanguage,
   TestPlanResult,
   TestPlanTemplate,
+  OracleFindingKind,
+  OracleStrengthFinding,
+  OracleStrengthOptions,
+  OracleStrengthReport,
+  SymbolLineSpan,
+  SymbolTraceVerification,
+  TraceCoverageResult,
+  MicroMutationSite,
 } from "@getkibi/cli/operations";
 export type {
   ImpactReviewPreparationScope,

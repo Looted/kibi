@@ -65559,3 +65559,119 @@ symbols:
         target: TEST-kibi-case-coverage
       - type: implements
         target: REQ-kibi-case-coverage
+  - id: SYM-test-oracle-strength-oracle-finding-kind
+    title: OracleFindingKind
+    status: active
+    sourceFile: packages/cli/src/operations/proof/test-oracle-strength.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T10:42:47.305Z
+  - id: SYM-test-oracle-strength-oracle-strength-finding
+    title: OracleStrengthFinding
+    status: active
+    sourceFile: packages/cli/src/operations/proof/test-oracle-strength.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T10:42:53.487Z
+  - id: SYM-test-oracle-strength-oracle-strength-options
+    title: OracleStrengthOptions
+    status: active
+    sourceFile: packages/cli/src/operations/proof/test-oracle-strength.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T10:43:01.043Z
+  - id: SYM-test-oracle-strength-oracle-strength-report
+    title: OracleStrengthReport
+    status: active
+    sourceFile: packages/cli/src/operations/proof/test-oracle-strength.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T10:43:06.879Z
+  - id: SYM-test-oracle-strength-analyze-test-oracle-strength
+    title: analyzeTestOracleStrength
+    status: active
+    sourceFile: packages/cli/src/operations/proof/test-oracle-strength.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T10:43:13.409Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-case-witness-report
+      - type: implements
+        target: REQ-kibi-case-witness-report
+  - id: SYM-trace-coverage-symbol-line-span
+    title: SymbolLineSpan
+    status: active
+    sourceFile: packages/cli/src/operations/proof/trace-coverage.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T10:43:20.060Z
+  - id: SYM-trace-coverage-symbol-trace-verification
+    title: SymbolTraceVerification
+    status: active
+    sourceFile: packages/cli/src/operations/proof/trace-coverage.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T10:43:26.958Z
+  - id: SYM-trace-coverage-trace-coverage-result
+    title: TraceCoverageResult
+    status: active
+    sourceFile: packages/cli/src/operations/proof/trace-coverage.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T10:43:34.357Z
+  - id: SYM-trace-coverage-micro-mutation-site
+    title: MicroMutationSite
+    status: active
+    sourceFile: packages/cli/src/operations/proof/trace-coverage.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T10:43:40.250Z
+  - id: SYM-trace-coverage-parse-lcov-executed-lines
+    title: parseLcovExecutedLines
+    status: active
+    sourceFile: packages/cli/src/operations/proof/trace-coverage.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T10:43:46.598Z
+    relationships:
+      - type: covered_by
+        target: TEST-e2e-coverage-proof-status
+      - type: implements
+        target: REQ-kibi-proof-e2e-evidence-chain
+  - id: SYM-trace-coverage-verify-trace-coverage
+    title: verifyTraceCoverage
+    status: active
+    sourceFile: packages/cli/src/operations/proof/trace-coverage.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T10:43:53.837Z
+    relationships:
+      - type: covered_by
+        target: TEST-e2e-coverage-proof-status
+      - type: implements
+        target: REQ-kibi-proof-e2e-evidence-chain
+  - id: SYM-trace-coverage-plan-symbol-span-micro-mutations
+    title: planSymbolSpanMicroMutations
+    status: active
+    sourceFile: packages/cli/src/operations/proof/trace-coverage.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T10:44:01.622Z
+    relationships:
+      - type: covered_by
+        target: TEST-e2e-coverage-proof-status
+      - type: implements
+        target: REQ-kibi-proof-e2e-evidence-chain

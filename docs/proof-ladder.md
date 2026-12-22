@@ -271,6 +271,21 @@ obligations across four dimensions for requirements and ADRs:
 Inline previews cap output at `<= 12` obligations (`previewLimitReached: true`)
 while always reporting `totalObligations`, `byDimension`, and deterministic
 `offset`/`limit` pagination.
+
+#### Oracle strength, trace-verified `covered_by`, and symbol-span micro-mutation
+
+- **Oracle strength (`analyzeTestOracleStrength`)**: inspects test files for
+  zero-assertion tests, tautologies (`.length >= 0`, lone `.toBeDefined()`),
+  unguarded conditional assertions, and mocking (`mock.module`, `vi.mock`,
+  `jest.mock`, `spyOn`) of target symbols in the entity's forbidden-mock
+  manifest (`implements` / `constrained_by`).
+- **Trace-verified `covered_by` (`verifyTraceCoverage`)**: matches LCOV/V8
+  executed line sets against each `covered_by` production symbol's
+  `[sourceLine, sourceEndLine]` span, reporting `"verified"`, `"missing_hits"`,
+  or explicit `"uninstrumented"` when no coverage trace was collected.
+- **Coordinate-scoped micro-mutation (`planSymbolSpanMicroMutations`)**: plans
+  equality, boundary, logical, and boolean mutations strictly within each
+  linked symbol's `[sourceLine, sourceEndLine]` span.
   records why in `case_waiver` and who accepted it in
   `case_waiver_approved_by`. A reason without an approver keeps the gap.
 

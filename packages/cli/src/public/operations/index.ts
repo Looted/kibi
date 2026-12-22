@@ -33,3 +33,5 @@ export * from "../../operations/bootstrap/presentation.js";
 export type * from "../../operations/bootstrap/types.js";
 export * from "../../logic/ir.js";
 export * from "../../operations/test-plan/derive-test-plan.js";
+export * from "../../operations/proof/test-oracle-strength.js";
+export * from "../../operations/proof/trace-coverage.js";
