@@ -885,6 +885,7 @@ describe("staged merge commits", () => {
     git(root, "add", "-A");
     const own = captureStagedSnapshot(root);
     expect("mergeInherited" in own).toBe(false);
+    expect("mergeParentTrees" in own).toBe(false);
     expect(own.inventory.map((entry) => entry.path)).toStrictEqual([
       "keep.txt",
     ]);
@@ -897,6 +898,7 @@ describe("staged merge commits", () => {
     expect(mergeResolutionBase(root, headTree, sideTree, [])).toBeNull();
     expect(mergeResolutionBase(root, headTree, headTree, [side])).toBeNull();
     const result = mergeResolutionBase(root, headTree, sideTree, [side]);
+    expect(result?.parentTrees).toStrictEqual([headTree, sideTree]);
     expect(result?.inherited).toStrictEqual([
       "both.txt",
       "dropped.txt",

@@ -9,13 +9,18 @@ import {
   listSnapshotReviews,
   mergeInheritsKnowledge,
   rangeSiblingRuleDiagnostics,
+  readBaseKnowledgeForSnapshot,
   siblingReviewListing,
 } from "../../../src/public/impact/sibling-rules-range.js";
 import {
   serializeSiblingReview,
   siblingReviewPath,
 } from "../../../src/public/impact/sibling-rules.js";
-import { captureDiffSnapshot } from "../../../src/traceability/git-change-snapshot.js";
+import {
+  captureDiffSnapshot,
+  captureStagedSnapshot,
+} from "../../../src/traceability/git-change-snapshot.js";
+import { readSnapshotKnowledge } from "../../../src/traceability/snapshot-knowledge.js";
 
 const roots: string[] = [];
 afterEach(() => {
@@ -239,5 +244,94 @@ describe("listSnapshotReviews", () => {
     expect(mergeInheritsKnowledge(["src/a.ts", ".kb/requirements/R.md"])).toBe(
       true,
     );
+  });
+
+  test("readBaseKnowledgeForSnapshot reads baseTree on non-merge and falls back to empty on invalid trees", () => {
+    const repo = repository();
+    const diff = captureDiffSnapshot(repo.root, repo.base, repo.head());
+    expect(
+      readBaseKnowledgeForSnapshot(diff).map((r) => r.entity.id),
+    ).toContain("SYM-one");
+    expect(
+      readBaseKnowledgeForSnapshot({
+        ...diff,
+        mergeParentTrees: [],
+      }).map((r) => r.entity.id),
+    ).toContain("SYM-one");
+    expect(
+      readBaseKnowledgeForSnapshot({
+        readGit: () => {
+          throw new Error("corrupt");
+        },
+        baseTree: "deadbeef",
+        readBlobs: () => new Map(),
+      }),
+    ).toEqual([]);
+  });
+
+  test("readBaseKnowledgeForSnapshot reads real merge parent trees when synthetic mergeResolutionBase has missing relationship endpoints", () => {
+    const repo = repository();
+    // Base has REQ-evidence, REQ-new, SYM-one. Create a side branch from base
+    // that adds a new symbol + a relationship shard referencing it, and revives
+    // SYM-one while main retires SYM-one and adds SYM-main in .kb/symbols.yaml.
+    repo.git("checkout", "-q", "-b", "side", repo.base);
+    repo.write(
+      ".kb/tests/TEST-side.md",
+      "---\nid: TEST-side\ntitle: Side test\nstatus: open\n---\n",
+    );
+    repo.write(
+      ".kb/symbols.yaml",
+      "symbols:\n  - id: SYM-one\n    title: one\n    sourceFile: src/one.ts\n    status: active\n    relationships:\n      - type: implements\n        target: REQ-evidence\n      - type: covered_by\n        target: TEST-side\n  - id: SYM-side\n    title: side\n    sourceFile: src/side.ts\n    status: active\n    relationships:\n      - type: implements\n        target: REQ-new\n",
+    );
+    repo.write(
+      ".kb/relationships/aa.yaml",
+      "relationships:\n  - from: SYM-side\n    type: covered_by\n    to: TEST-side\n",
+    );
+    repo.git("add", ".");
+    repo.git("commit", "-qm", "side adds symbol and relationship shard");
+
+    repo.git("checkout", "-q", "main");
+    repo.write(
+      ".kb/symbols.yaml",
+      "symbols:\n  - id: SYM-one\n    title: one\n    sourceFile: src/one.ts\n    status: retired\n    relationships:\n      - type: implements\n        target: REQ-evidence\n  - id: SYM-bulk\n    title: bulk\n    sourceFile: src/bulk.ts\n    status: active\n    relationships:\n      - type: implements\n        target: REQ-new\n",
+    );
+    repo.git("add", ".");
+    repo.git("commit", "-qm", "main edits symbols.yaml");
+
+    // Start a merge without committing; resolve .kb/symbols.yaml to include
+    // both sides while .kb/relationships/aa.yaml is inherited unchanged from side.
+    try {
+      repo.git("merge", "--no-commit", "--no-ff", "side");
+    } catch {
+      // Expected conflict on .kb/symbols.yaml.
+    }
+    repo.write(
+      ".kb/symbols.yaml",
+      "symbols:\n  - id: SYM-one\n    title: one\n    sourceFile: src/one.ts\n    status: active\n    relationships:\n      - type: implements\n        target: REQ-evidence\n      - type: covered_by\n        target: TEST-side\n  - id: SYM-bulk\n    title: bulk\n    sourceFile: src/bulk.ts\n    status: active\n    relationships:\n      - type: implements\n        target: REQ-new\n  - id: SYM-side\n    title: side\n    sourceFile: src/side.ts\n    status: active\n    relationships:\n      - type: implements\n        target: REQ-new\n",
+    );
+    repo.git("add", ".");
+
+    const snapshot = captureStagedSnapshot(repo.root);
+    expect(snapshot.mergeParentTrees).toHaveLength(2);
+    // Synthetic baseTree has main's symbols.yaml (no SYM-side) + side's aa.yaml
+    // referencing SYM-side, so direct compilation throws.
+    expect(() =>
+      readSnapshotKnowledge(
+        snapshot.readGit,
+        snapshot.baseTree,
+        snapshot.readBlobs,
+      ),
+    ).toThrow(/missing endpoint/);
+
+    const knowledge = readBaseKnowledgeForSnapshot(snapshot);
+    const byId = new Map(knowledge.map((r) => [r.entity.id, r]));
+    expect(byId.has("SYM-bulk")).toBe(true);
+    expect(byId.has("SYM-side")).toBe(true);
+    const symOne = byId.get("SYM-one");
+    expect(symOne?.entity.status).toBe("active");
+    expect(symOne?.relationships).toEqual([
+      { from: "SYM-one", type: "implements", to: "REQ-evidence" },
+      { from: "SYM-one", type: "covered_by", to: "TEST-side" },
+    ]);
   });
 });
