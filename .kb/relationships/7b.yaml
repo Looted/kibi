@@ -468,6 +468,48 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-f5514e817239
+  - type: verified_by
+    from: REQ-write-takes-file-path-treat-src
+    to: TEST-write-routes-awkward-points
+    created_at: 2026-12-20T00:19:30.042Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-3ba540a76050
+  - type: constrains
+    from: REQ-write-takes-file-path-treat-src
+    to: FACT-write-file-paths-subject
+    created_at: 2026-12-20T00:26:15.309Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-dae65f03af7f
+  - type: requires_property
+    from: REQ-write-takes-file-path-treat-src
+    to: FACT-write-file-paths-spellings-differ
+    created_at: 2026-12-20T00:26:15.345Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-b9fbaca798cc
+  - type: requires_property
+    from: REQ-write-takes-file-path-treat-src
+    to: FACT-write-file-paths-outside-written
+    created_at: 2026-12-20T00:26:15.375Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-901cd2603f8b
+  - type: specified_by
+    from: REQ-write-takes-file-path-treat-src
+    to: SCEN-write-file-paths
+    created_at: 2026-12-20T01:35:32.071Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-569329983145
+  - type: specified_by
+    from: REQ-write-takes-file-path-treat-src
+    to: SCEN-NEG-write-file-paths
+    created_at: 2026-12-20T01:35:32.114Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-34e59dd73b1e
   - type: validates
     from: TEST-mutation-lane-job-partition
     to: SCEN-mutation-lane-job-partition
