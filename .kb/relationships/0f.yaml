@@ -393,15 +393,15 @@ relationships:
     id: rel-072dd9b01078
   - type: implements
     from: SYM-branded-as-iso-timestamp
-    to: REQ-004
-    created_at: 2026-12-22T03:36:21.793Z
+    to: REQ-kibi-plan-document-versions
+    created_at: 2026-12-22T03:58:31.980Z
     created_by: kibi/upsert
     source: mcp://kibi/upsert
-    id: rel-90e590f4d2f9
+    id: rel-f1fc27f4f578
   - type: covered_by
     from: SYM-branded-as-iso-timestamp
-    to: TEST-kibi-entity-relationship-schema-roundtrip
-    created_at: 2026-12-22T03:36:21.832Z
+    to: TEST-e2e-plan-compiler-hash
+    created_at: 2026-12-22T03:58:32.010Z
     created_by: kibi/upsert
     source: mcp://kibi/upsert
-    id: rel-124ebadc2717
+    id: rel-e644c3ae95cd
