@@ -699,6 +699,13 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-72e9f7c91a22
+  - type: assumes
+    from: SCEN-NEG-sibling-rules-commit-passes-unreviewed
+    to: FACT-NEG-sibling-rules-unreviewed-commits-refused
+    created_at: 2026-12-18T15:01:45.068Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-755d5d172066
   - type: requires_predicate
     from: REQ-engine-read-write-queue
     to: FACT-PRED-engine-read-write-queue-read-queued

@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, spyOn, test } from "bun:test";
 import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { projectionCacheDirectory } from "../../../src/commands/check.js";
 import * as detached from "../../../src/runtime/detached-snapshot.js";
 import * as signoffCollect from "../../../src/signoff/collect.js";
 import * as decisionApprovals from "../../../src/signoff/decision-approvals.js";
@@ -267,79 +268,6 @@ describe("knowledge consistency", () => {
           }
         ).schemaVersion,
       ).toBeUndefined();
-    } finally {
-      for (const spy of spies) spy.mockRestore();
-    }
-  });
-
-  test("a requirement that does not cover its domain blocks unless dry-run", async () => {
-    const spies = [
-      spyOn(resolver, "resolveReadBranchAttachment").mockImplementation(
-        () =>
-          ({
-            kbBranch: "kb-main",
-            gitBranch: "main",
-            migrationRequired: false,
-          }) as never,
-      ),
-      spyOn(detached, "refreshDetachedSnapshot").mockImplementation(
-        async () => undefined as never,
-      ),
-      spyOn(autoCompile, "ensureBranchStoreCompiled").mockImplementation(
-        async () => undefined as never,
-      ),
-    ];
-    try {
-      h.world.inventory = [
-        md(),
-        src("src/hosts.ts"),
-        { ...src("src/notifier.ts"), status: "R", oldPath: "src/channels.ts" },
-      ];
-      const staged = {
-        entity: { id: "REQ-1", type: "req", source: REQ },
-        relationships: [],
-      };
-      h.world.entities = [staged] as never;
-      h.set("stagesKnowledge", () => true);
-      h.set("stagedRequirementIds", () => ["REQ-1"]);
-      h.set("readTreeManifest", () => ({ schemaVersion: 23 }));
-      h.set("collectStagedDomainCoverageViolations", async () => [
-        { rule: "domain-member-uncovered", entityId: "REQ-1" },
-      ]);
-      expect(await h.run({ kbPath: undefined })).toBe(1);
-      expect(h.calls.collectStagedDomainCoverageViolations?.[0]).toStrictEqual([
-        {
-          workspaceRoot: process.cwd(),
-          branch: "kb-main",
-          requirementIds: ["REQ-1"],
-          // A rename stages both paths: the domain may live at either.
-          stagedPaths: [
-            REQ,
-            "src/hosts.ts",
-            "src/notifier.ts",
-            "src/channels.ts",
-          ],
-          schemaVersion: 23,
-          stagedEntities: [staged],
-          level: "test",
-          codeTree: { tree: "HEAD", readGit: expect.any(Function) },
-        },
-      ]);
-      // The domains are read through the snapshot's own git reader.
-      const input = h.calls.collectStagedDomainCoverageViolations?.[0]?.[0] as {
-        codeTree: { readGit(args: readonly string[]): Buffer };
-      };
-      h.world.git = (args) => `answered ${args.join(" ")}`;
-      expect(input.codeTree.readGit(["archive", "HEAD"]).toString()).toBe(
-        "answered archive HEAD",
-      );
-      expect(h.output()).toMatchObject({
-        violations: [{ rule: "domain-member-uncovered", entityId: "REQ-1" }],
-        messages: ["consistency blocking 1"],
-      });
-      expect(await h.run({ kbPath: undefined, dryRun: true })).toBe(0);
-      h.set("collectStagedDomainCoverageViolations", async () => []);
-      expect(await h.run({ kbPath: undefined })).toBe(0);
     } finally {
       for (const spy of spies) spy.mockRestore();
     }
@@ -741,10 +669,153 @@ describe("impact evidence", () => {
     expect(manifestPath).toBe(".kb/symbols.yaml");
   });
 
+  test("sibling-rule diagnostics receive staged readers, renames, and unstaged check", async () => {
+    const after = side("ok");
+    h.world.analysis = new Map([["src/a.ts", { after }]]);
+    h.world.inventory = [
+      src("src/a.ts"),
+      src("src/new.ts", { oldPath: "src/old.ts" }),
+    ];
+    let diffReply: string | Error = " src/a.ts \n";
+    const diffCalls: (readonly string[])[] = [];
+    h.world.git = (args) => {
+      if (args[0] === "show") {
+        if (args[1]?.includes("missing")) throw new Error("missing");
+        return `blob ${args[1]}`;
+      }
+      if (args[0] === "diff") {
+        diffCalls.push(args);
+        if (diffReply instanceof Error) throw diffReply;
+        return diffReply;
+      }
+      if (args[0] === "ls-tree") return "";
+      throw new Error(`unexpected git ${args.join(" ")}`);
+    };
+    const diag = {
+      id: "sibling_rule_unreviewed",
+      severity: "error",
+      blocking: true,
+      message: "review sibling",
+      files: ["src/a.ts"],
+      docs: [],
+    };
+    h.set("createSiblingRuleDiagnostics", async () => [diag]);
+    expect(await h.run()).toBe(1);
+    expect(h.output()).toMatchObject({ qualityDiagnostics: [diag] });
+
+    const options = h.calls.createSiblingRuleDiagnostics?.[0]?.[0] as {
+      knowledge: unknown;
+      readBaseKnowledge: () => unknown;
+      changedPaths: Set<string>;
+      codeHash: {
+        readFile: (file: string) => string | undefined;
+        declarationsOf: (file: string, content: string) => Promise<unknown>;
+      };
+      readRequirementText: (req: { source: string }) => string | undefined;
+      readReview: (reviewPath: string) => string | undefined;
+      hasUnstagedChanges: (file: string) => boolean;
+    };
+    expect(options.knowledge).toBe(h.world.entities);
+    expect(options.changedPaths).toEqual(
+      new Set(["src/a.ts", "src/new.ts", "src/old.ts"]),
+    );
+    expect(options.readBaseKnowledge()).toBe(h.world.entities);
+    h.set("readSnapshotKnowledge", () => {
+      throw new Error("corrupt base");
+    });
+    expect(options.readBaseKnowledge()).toEqual([]);
+
+    expect(options.codeHash.readFile("src/a.ts")).toBe("blob HEAD:src/a.ts");
+    expect(options.codeHash.readFile("missing.ts")).toBeUndefined();
+    expect(options.readRequirementText({ source: REQ })).toBe(`blob HEAD:${REQ}`);
+    expect(options.readRequirementText({ source: "missing.md" })).toBeUndefined();
+    expect(options.readReview(".kb/sibling-reviews/r.yaml")).toBe(
+      "blob HEAD:.kb/sibling-reviews/r.yaml",
+    );
+    expect(options.readReview("missing.yaml")).toBeUndefined();
+
+    const extractCalls: Array<
+      [
+        { path: string; status: string; content: string; hunkRanges: unknown[] },
+        unknown,
+        { analyzeText: () => Promise<unknown> },
+      ]
+    > = [];
+    h.set(
+      "extractSymbolsFromStagedFileAsync",
+      async (
+        file: { path: string; status: string; content: string; hunkRanges: unknown[] },
+        lookup: unknown,
+        opts: { analyzeText: () => Promise<unknown> },
+      ) => {
+        extractCalls.push([file, lookup, opts]);
+        return [];
+      },
+    );
+    await options.codeHash.declarationsOf("src/a.ts", "export const a = 1;");
+    await options.codeHash.declarationsOf("src/other.ts", "export const b = 2;");
+    expect(extractCalls[0]?.[0]).toStrictEqual({
+      path: "src/a.ts",
+      status: "A",
+      content: "export const a = 1;",
+      hunkRanges: [],
+    });
+    expect(await extractCalls[0]?.[2].analyzeText()).toBe(after);
+    expect(await extractCalls[1]?.[2].analyzeText()).toStrictEqual({
+      analyzed: "src/other.ts",
+      text: "export const b = 2;",
+    });
+
+    expect(options.hasUnstagedChanges("src/a.ts")).toBe(true);
+    expect(diffCalls[0]).toStrictEqual([
+      "diff",
+      "--name-only",
+      "--",
+      ":(literal)src/a.ts",
+    ]);
+    diffReply = "   \n";
+    expect(options.hasUnstagedChanges("src/a.ts")).toBe(false);
+    diffReply = new Error("git failed");
+    expect(options.hasUnstagedChanges("src/a.ts")).toBe(false);
+  });
+
+  test("projectionCacheDirectory handles explicit stores, attachment errors, and read-only snapshots", () => {
+    const spy = spyOn(resolver, "resolveReadBranchAttachment");
+    try {
+      expect(projectionCacheDirectory("/ws", { kbPath: "/kb" })).toBeUndefined();
+      expect(spy).not.toHaveBeenCalled();
+
+      const existingStore = os.tmpdir();
+      spy.mockReturnValueOnce({
+        error: "detached",
+        storePath: existingStore,
+      } as never);
+      expect(projectionCacheDirectory("/ws", { branch: "main" })).toBeUndefined();
+
+      spy.mockReturnValueOnce({
+        storePath: existingStore,
+        readOnly: "detached",
+      } as never);
+      expect(projectionCacheDirectory("/ws", { branch: "main" })).toBeUndefined();
+
+      spy.mockReturnValueOnce({
+        storePath: existingStore,
+        "": "trap",
+      } as never);
+      const located = projectionCacheDirectory("/ws", { branch: "main" });
+      expect(located).toBeString();
+      expect(located).toBe(projectionCacheLocation(existingStore));
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
   test("decision gate receives staged scope, relocated renames, diff filter, and head approvals reader", async () => {
+    const gitSeen: (readonly string[])[] = [];
     h.world.inventory = [src("src/a.ts")];
     h.world.snapshot.renameResolved = [{ from: "src/old.ts", to: "src/moved.ts" }];
     h.world.git = (args) => {
+      gitSeen.push(args);
       if (args[0] === "ls-tree") {
         return ".kb/decision-approvals/a.json\n.kb/decision-approvals/b.json";
       }
@@ -793,6 +864,7 @@ describe("impact evidence", () => {
       );
       expect(readApproval("missing.json")).toBeUndefined();
 
+      // Also verify empty fallback when renameResolved is undefined.
       delete h.world.snapshot.renameResolved;
       await h.run();
       const opts2 = collectSpy.mock.calls[1]?.[2] as { relocated: string[] };

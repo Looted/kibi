@@ -12,6 +12,7 @@ import * as impactDiagnostics from "../../../src/public/impact-diagnostics.js";
 import * as firmEditGate from "../../../src/public/impact/firm-edit-gate.js";
 import * as firmEditStaged from "../../../src/public/impact/firm-edit-staged.js";
 import * as impactManifest from "../../../src/public/impact/manifest.js";
+import * as siblingRules from "../../../src/public/impact/sibling-rules.js";
 import * as commitAmend from "../../../src/traceability/commit-amend.js";
 import * as snapshotModule from "../../../src/traceability/git-change-snapshot.js";
 import * as impactEvaluator from "../../../src/traceability/impact-evaluator.js";
@@ -174,6 +175,8 @@ export function stagedHarness() {
     createSemanticReviewDiagnostics: () => [],
     createStagedEntityIdStyleDiagnostics: () => [],
     createFirmEditGateDiagnostics: () => [],
+    createSiblingRuleDiagnostics: async () => [],
+    siblingCodeReader: (reader: unknown) => reader,
     stagedFirmEditGateOptions: async (input: Record<string, unknown>) => input,
     hasBlockingImpactDiagnostics: (
       diagnostics: Array<{ blocking?: boolean }>,
@@ -256,6 +259,8 @@ export function stagedHarness() {
     [impactDiagnostics, "hasBlockingImpactDiagnostics"],
     [entityIdStyle, "createStagedEntityIdStyleDiagnostics"],
     [firmEditGate, "createFirmEditGateDiagnostics"],
+    [siblingRules, "createSiblingRuleDiagnostics"],
+    [siblingRules, "siblingCodeReader"],
     [firmEditStaged, "stagedFirmEditGateOptions"],
     [tempKb, "createTempKb"],
     [tempKb, "projectStagedEntities"],

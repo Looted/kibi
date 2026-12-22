@@ -4,11 +4,11 @@
   "sourceFile": "packages/cli/src/commands/check.ts",
   "symbol": "checkCommand",
   "verdict": "keeps",
-  "note": "checkCommand still runs the selected or staged rules against the branch KB and exits non-zero with violation logs; this branch adds the staged domain-coverage rule (reading the staged symbols and a rename's old path), and develop adds the blocking decision_unapproved finding next to its gates.",
+  "note": "Merging develop brings in sibling-rule checks and merge-parent base knowledge reading alongside domain-member-uncovered without altering kibi check rule filtering, staged mode, or non-zero exit behavior.",
   "statementHash": "sha256:06953d78300eac2bed021a23f2a7178c7973af4ce47e6afdbe500f844e8b114a",
-  "codeHash": "sha256:984054d25ff574eeb33ae96fce13488175d3e18aa396cbe64d5f45347391eced",
-  "startLine": 985,
-  "endLine": 2235,
-  "codeLines": 1166,
-  "recordedAt": "2026-12-19T23:51:05.217Z"
+  "codeHash": "sha256:f7a2cb1afc695c5197737aec1055fe296ff6abcbd85f055843feb0d2e76e4ce2",
+  "startLine": 995,
+  "endLine": 2296,
+  "codeLines": 1217,
+  "recordedAt": "2026-12-22T23:27:39.552Z"
 }
