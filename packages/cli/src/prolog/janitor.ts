@@ -346,11 +346,39 @@ export function sweepRuntimeSockets(options: JanitorOptions): SocketFinding[] {
 }
 
 /**
+ * How old a source lock without a readable owner record must be before the
+ * janitor treats it as stale. Acquire publishes the owner record right after
+ * creating the lock directory, and release removes it right before removing
+ * the directory, so a younger lock may belong to a live writer.
+ */
+export const UNOWNED_SOURCE_LOCK_GRACE_MS = 60_000;
+
+/** Milliseconds since the newest change to the lock directory or its owner record. */
+function unownedLockAgeMs(
+  lockPath: string,
+  ownerPath: string,
+  now: number,
+): number {
+  let newest = 0;
+  for (const target of [lockPath, ownerPath]) {
+    try {
+      newest = Math.max(newest, statSync(target).mtimeMs);
+    } catch {
+      // A missing owner record leaves the directory's own time.
+    }
+  }
+  return now - newest;
+}
+
+/**
  * Scan `<workspaceRoot>/.kb/recovery/` for `source-authoring.lock` and any
  * leftover `source-authoring.lock.reclaimed-*` tombstones. A live holder or an
  * unfinished recovery journal keeps the lock intact; a dead, missing-owner, or
  * corrupt lock with no unfinished journals is cleanable (and removed on
- * `apply: true`).
+ * `apply: true`). A missing-owner or corrupt lock is cleanable only once it is
+ * older than {@link UNOWNED_SOURCE_LOCK_GRACE_MS}: a writer that has just
+ * created the lock directory, and not yet published its owner record, holds a
+ * live lock in exactly that state.
  */
 export function sweepSourceMutationLock(
   options: JanitorOptions,
@@ -366,6 +394,9 @@ export function sweepSourceMutationLock(
     if (entry.startsWith("source-authoring.lock.reclaimed-")) {
       const tombstonePath = join(recoveryDir, entry);
       if (options.apply === true) {
+        // rationale: the tombstone was just listed, so force only matters in a
+        // race with another cleaner; dropping it changes no tested outcome.
+        // Stryker disable next-line BooleanLiteral
         rmSync(tombstonePath, { recursive: true, force: true });
       }
       findings.push({
@@ -400,11 +431,7 @@ export function sweepSourceMutationLock(
       ) {
         pid = parsed.pid;
         holderState =
-          pid === process.pid
-            ? "self"
-            : isProcessAlive(pid)
-              ? "alive"
-              : "dead";
+          pid === process.pid ? "self" : isProcessAlive(pid) ? "alive" : "dead";
       } else {
         holderState = "corrupt";
       }
@@ -417,12 +444,22 @@ export function sweepSourceMutationLock(
     holderState = "recovery-required";
   }
 
+  const unowned = holderState === "missing-owner" || holderState === "corrupt";
+  const settled =
+    !unowned ||
+    unownedLockAgeMs(
+      lockPath,
+      ownerPath,
+      (options.now ?? new Date()).getTime(),
+    ) >= UNOWNED_SOURCE_LOCK_GRACE_MS;
   const cleanable =
-    (holderState === "dead" ||
-      holderState === "missing-owner" ||
-      holderState === "corrupt") &&
+    (holderState === "dead" || unowned) &&
+    settled &&
     unfinishedJournals.length === 0;
   if (cleanable && options.apply === true) {
+    // rationale: the lock directory was just read, so force only matters in a
+    // race with another cleaner; dropping it changes no tested outcome.
+    // Stryker disable next-line BooleanLiteral
     rmSync(lockPath, { recursive: true, force: true });
   }
   findings.push({
