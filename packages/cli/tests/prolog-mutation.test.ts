@@ -2387,3 +2387,175 @@ describe("stderr and answer frames", () => {
     expect((await pending).bindings).toStrictEqual({ X: "1" });
   });
 });
+
+describe("read pool, bootstrap, framing and stderr tail", () => {
+  const tick = (ms: number) =>
+    new Promise((resolve) => globalThis.setTimeout(resolve, ms));
+
+  test("validates readConnections option and initializes serverReady to false", () => {
+    expect(inner(make()).serverReady).toBe(false);
+    expect(inner(make()).readConnections).toBe(0);
+    expect(inner(make({ readConnections: 0 })).readConnections).toBe(0);
+    expect(inner(make({ readConnections: -2 })).readConnections).toBe(0);
+    expect(inner(make({ readConnections: 1.5 })).readConnections).toBe(0);
+    expect(inner(make({ readConnections: 2 })).readConnections).toBe(2);
+  });
+
+  test("clears stale pendingQueries on start and reports lost process on child exit", async () => {
+    const prolog = make({ timeout: 1000 });
+    inner(prolog).pendingQueries.set(99, {
+      child: {} as never,
+      answer: () => {},
+      fail: () => {},
+    });
+    const child = new FakeChild(interactive(() => ({ silent: true })));
+    queue.push(child);
+    await prolog.start();
+    expect(inner(prolog).pendingQueries.size).toBe(0);
+
+    const pending = prolog.query("kb_wait(X)");
+    await tick(5);
+    child.emit("exit", 1, null);
+    expect(await pending).toMatchObject({
+      success: false,
+      error: expect.stringMatching(/terminated|exited|lost/i),
+    });
+  });
+
+  test("routes queryRead to a read connection when pooled and to 0 otherwise, and keeps batches on 0", async () => {
+    const pooled = await started(() => ({ bindings: { X: "1" } }), {
+      readConnections: 2,
+    });
+    await pooled.prolog.queryRead("kb_r(X)");
+    await pooled.prolog.query("kb_w(X)");
+    await pooled.prolog.query(["kb_a", "kb_b"]);
+    expect(pooled.child.written[0]).toMatch(/^Q 1 1 /);
+    expect(pooled.child.written[1]).toMatch(/^Q 0 2 /);
+    expect(pooled.child.written[2]).toMatch(/^Q 0 3 /);
+
+    const single = await started(() => ({ bindings: { X: "1" } }), {
+      readConnections: 0,
+    });
+    await single.prolog.queryRead("kb_r(X)");
+    expect(single.child.written[0]).toMatch(/^Q 0 1 /);
+  });
+
+  test("withExclusiveBootstrap clears cache, bypasses schedule, does not cache, and resets bypass on error", async () => {
+    const { prolog } = await started(() => ({ bindings: { X: "1" } }), {
+      readConnections: 2,
+    });
+    inner(prolog).cache.set("kb_cached", { success: true, bindings: {} });
+    const result = await prolog.withExclusiveBootstrap(async (q) => {
+      expect(inner(prolog).cache.size).toBe(0);
+      return q("kb_boot(X)");
+    });
+    expect(result.bindings).toStrictEqual({ X: "1" });
+    expect(inner(prolog).cache.has("kb_boot(X)")).toBe(false);
+    expect(inner(prolog).bootstrapBypass).toBe(false);
+
+    await expect(
+      prolog.withExclusiveBootstrap(async () => {
+        throw new Error("boot failed");
+      }),
+    ).rejects.toThrow("boot failed");
+    expect(inner(prolog).bootstrapBypass).toBe(false);
+  });
+
+  test("returns cached result when process is not usable and invalidates cache on non-cacheable interactive queries", async () => {
+    const unstarted = make({ oneShot: false });
+    const cached = { success: true, bindings: { X: "from-cache" } };
+    inner(unstarted).cache.set("kb_get(X)", cached);
+    expect(await unstarted.query("kb_get(X)")).toStrictEqual(cached);
+
+    const { prolog, child } = await started(() => ({ silent: true }), {
+      timeout: 1000,
+    });
+    inner(prolog).cache.set("kb_get(X)", cached);
+    const writePromise = prolog.query("kb_commit_upsert(x)");
+    await tick(5);
+    // Invalidated before the interactive round-trip answers.
+    expect(inner(prolog).cache.size).toBe(0);
+    // Re-seed during flight to also assert post-answer invalidation.
+    inner(prolog).cache.set("kb_get(X)", cached);
+    child.out(frame(1, "T", [""]));
+    await writePromise;
+    expect(inner(prolog).cache.size).toBe(0);
+  });
+
+  test("clears query buffers only when no other query is pending", async () => {
+    const { prolog, child } = await started(() => ({ silent: true }), {
+      readConnections: 2,
+      timeout: 1000,
+    });
+    inner(prolog).errorBuffer = "stale";
+    const first = prolog.queryRead("kb_r1(X)");
+    await tick(5);
+    expect(inner(prolog).errorBuffer).toBe("");
+    inner(prolog).errorBuffer = "in-flight";
+    const second = prolog.queryRead("kb_r2(X)");
+    await tick(5);
+    expect(inner(prolog).errorBuffer).toBe("in-flight");
+    child.out(frame(1, "T", ["", "X", "1"]));
+    child.out(frame(2, "T", ["", "X", "2"]));
+    await Promise.all([first, second]);
+  });
+
+  test("handles non-FrameProtocolError, serverReady frame id 0, and child-scoped failPendingQueries", async () => {
+    const { prolog, child } = await started(() => ({ silent: true }), {
+      timeout: 1000,
+    });
+    inner(prolog).serverReady = false;
+    inner(prolog).readFrames(child, Buffer.from(frame(1, "T", [""])));
+    expect(inner(prolog).serverReady).toBe(false);
+    inner(prolog).readFrames(child, Buffer.from(frame(0, "T", [""])));
+    expect(inner(prolog).serverReady).toBe(true);
+
+    let otherFailed = false;
+    inner(prolog).pendingQueries.set(42, {
+      child: {} as never,
+      answer: () => {},
+      fail: () => {
+        otherFailed = true;
+      },
+    });
+    inner(prolog).failPendingQueries(child, "lost");
+    expect(otherFailed).toBe(false);
+    inner(prolog).pendingQueries.delete(42);
+
+    inner(prolog).frameReader = {
+      push: () => {
+        throw new Error("unexpected");
+      },
+      overflowed: false,
+    } as never;
+    inner(prolog).terminationReason = null;
+    inner(prolog).readFrames(child, Buffer.from("x"));
+    expect(inner(prolog).terminationReason).toBe("bad output");
+  });
+
+  test("appendErrorChunk skips empty chunks, preserves exact 64KiB buffer, and avoids splitting UTF-8 characters", async () => {
+    const { prolog, child } = await started(() => ({ silent: true }), {
+      timeout: 1000,
+    });
+    inner(prolog).errorBuffer = "";
+    inner(prolog).errorBufferBytes = 999;
+    inner(prolog).appendErrorChunk(child, Buffer.alloc(0));
+    expect(inner(prolog).errorBufferBytes).toBe(999);
+
+    const exact = "a".repeat(64 * 1024);
+    inner(prolog).errorBuffer = "";
+    inner(prolog).errorBufferBytes = 0;
+    inner(prolog).appendErrorChunk(child, Buffer.from(exact, "utf8"));
+    expect(inner(prolog).errorBuffer).toBe(exact);
+    expect(inner(prolog).errorBufferBytes).toBe(64 * 1024);
+
+    // Push past 64KiB so the cut lands in the middle of a 3-byte UTF-8 char (€).
+    inner(prolog).errorBuffer = "";
+    inner(prolog).errorBufferBytes = 0;
+    const prefix = "a".repeat(64 * 1024 - 1);
+    inner(prolog).appendErrorChunk(child, Buffer.from(`${prefix}€tail`, "utf8"));
+    expect(inner(prolog).errorBuffer.includes("\uFFFD")).toBe(false);
+    expect(inner(prolog).errorBuffer.endsWith("tail")).toBe(true);
+    expect(inner(prolog).errorBufferBytes).toBeLessThanOrEqual(64 * 1024);
+  });
+});

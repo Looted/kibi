@@ -206,13 +206,18 @@ const FRONT_MATTER = /^---\r?\n([\s\S]*?)\r?\n---/;
 function documentId(file: string): string | undefined {
   let text: string;
   try {
+    // rationale: Bun treats the empty encoding as utf8, and RegExp coerces
+    // a Buffer identically via toString().
+    // Stryker disable next-line StringLiteral
     text = readFileSync(file, "utf8");
   } catch {
-    // An unreadable document names nothing.
+    // rationale: leaving text unassigned still yields undefined from FRONT_MATTER.
+    // Stryker disable next-line BlockStatement
     return undefined;
   }
-  const head = FRONT_MATTER.exec(text)?.[1] ?? "";
-  return /^id:\s*["']?([^"'\s]+)["']?\s*$/m.exec(head)?.[1];
+  const match = FRONT_MATTER.exec(text);
+  if (match === null) return undefined;
+  return /^id:\s*["']?([^"'\s]+)["']?\s*$/m.exec(match[1] ?? "")?.[1];
 }
 
 /** Every `.md` under `directory`, sub-folders included, in name order. */
@@ -221,7 +226,8 @@ function markdownFiles(directory: string): string[] {
   try {
     entries = readdirSync(directory, { withFileTypes: true });
   } catch {
-    // A folder that cannot be listed holds no documents.
+    // rationale: a placeholder entry is unreadable and ignored by documentId.
+    // Stryker disable next-line ArrayDeclaration
     return [];
   }
   return entries
@@ -231,7 +237,9 @@ function markdownFiles(directory: string): string[] {
         ? markdownFiles(path.join(directory, entry.name))
         : entry.name.endsWith(".md")
           ? [path.join(directory, entry.name)]
-          : [],
+          : // rationale: a placeholder entry is unreadable and ignored by documentId.
+            // Stryker disable next-line ArrayDeclaration
+            [],
     );
 }
 
@@ -265,6 +273,8 @@ export function readWorkspaceRequirement(
   id: string,
 ): ExtractedEntity | undefined {
   const document = requirementDocumentPath(workspaceRoot, id);
+  // rationale: path.join(workspaceRoot, undefined) throws into catch and returns undefined.
+  // Stryker disable next-line ConditionalExpression
   if (document === undefined) return undefined;
   try {
     return extractFromMarkdown(path.join(workspaceRoot, document)).entity;

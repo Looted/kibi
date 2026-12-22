@@ -70,6 +70,7 @@ describe("the locale a SWI-Prolog child starts under", () => {
 
   test.each([
     [{ LC_ALL: "C.UTF-8" }],
+    [{ LC_ALL: "", LC_CTYPE: "C.UTF-8" }],
     [{ LC_CTYPE: "en_US.utf8" }],
     [{ LANG: "pl_PL.UTF-8" }],
     [{ LANG: "C", LC_ALL: "UTF-8" }],

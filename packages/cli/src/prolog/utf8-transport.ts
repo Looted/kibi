@@ -56,6 +56,9 @@ export function utf8LocaleEnv(
   const effective = [env.LC_ALL, env.LC_CTYPE, env.LANG].find(
     (value) => value !== undefined && value !== "",
   );
+  // rationale: effective !== undefined only narrows the type for TypeScript;
+  // UTF8_LOCALE.test("undefined") is false at runtime.
+  // Stryker disable next-line ConditionalExpression
   if (effective !== undefined && UTF8_LOCALE.test(effective)) return {};
   // macOS has no C.UTF-8.
   const locale = platform === "darwin" ? "en_US.UTF-8" : "C.UTF-8";

@@ -399,6 +399,48 @@ describe("a requirement document under a file name that is not its id", () => {
     expect(requirementDocumentPath(root, "REQ-a")).toBeUndefined();
     expect(requirementDocumentPath(root, "not an id")).toBeUndefined();
   });
+
+  test("only reads id from leading front matter, matches exact id lines, and picks the first file in name order", () => {
+    const root = tempRoot();
+    mkdirSync(join(root, ".kb", "requirements"), { recursive: true });
+    // Canonical file without front matter still matches the canonical fast path.
+    writeFileSync(join(root, ".kb", "requirements", "REQ-canon.md"), "no fm\n");
+    expect(requirementDocumentPath(root, "REQ-canon")).toBe(
+      ".kb/requirements/REQ-canon.md",
+    );
+    // Front matter block later in body is ignored.
+    writeFileSync(
+      join(root, ".kb", "requirements", "body-block.md"),
+      "Intro\n---\nid: REQ-body\n---\n",
+    );
+    expect(requirementDocumentPath(root, "REQ-body")).toBeUndefined();
+    // Prefixed key, trailing tokens, and non-space trailing characters are not an id line.
+    writeFileSync(
+      join(root, ".kb", "requirements", "near-misses.md"),
+      "---\nother_id: REQ-near\nid: REQ-near extra\nid: REQ-near\t!x\n---\n",
+    );
+    expect(requirementDocumentPath(root, "REQ-near")).toBeUndefined();
+    // No space after colon and trailing whitespace on the id line are accepted.
+    writeFileSync(
+      join(root, ".kb", "requirements", "compact.md"),
+      "---\nid:REQ-compact   \n---\n",
+    );
+    expect(requirementDocumentPath(root, "REQ-compact")).toBe(
+      ".kb/requirements/compact.md",
+    );
+    // Alphabetical ordering selects a-first.md over z-second.md.
+    writeFileSync(
+      join(root, ".kb", "requirements", "z-second.md"),
+      document("REQ-dup"),
+    );
+    writeFileSync(
+      join(root, ".kb", "requirements", "a-first.md"),
+      document("REQ-dup"),
+    );
+    expect(requirementDocumentPath(root, "REQ-dup")).toBe(
+      ".kb/requirements/a-first.md",
+    );
+  });
 });
 
 describe("withoutQuotedStatement", () => {

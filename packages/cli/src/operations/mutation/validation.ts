@@ -413,9 +413,10 @@ export function validateSymbolSourceFile(
   const sourceFile = entity.sourceFile;
   if (typeof sourceFile !== "string") return;
   const slashed = sourceFile.replaceAll("\\", "/").trim();
+  if (slashed === "") return;
   // `./a.ts`, `a//b.ts` and `a\b.ts` name the file the plain path names, so
   // the record holds the plain path and a `./.kb/x` is the knowledge base.
-  const normalized = slashed === "" ? slashed : path.posix.normalize(slashed);
+  const normalized = path.posix.normalize(slashed);
   if (normalized === ".kb" || normalized.startsWith(".kb/")) {
     throw new KbRejection(
       "ENTITY_VALIDATION_FAILED",
@@ -436,8 +437,7 @@ export function validateSymbolSourceFile(
       [{ rule: "symbol_source_outside_workspace", field: "sourceFile" }],
     );
   }
-  if (slashed !== "" && normalized !== sourceFile)
-    entity.sourceFile = normalized;
+  if (normalized !== sourceFile) entity.sourceFile = normalized;
 }
 
 /**

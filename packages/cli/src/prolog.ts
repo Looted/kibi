@@ -492,6 +492,9 @@ export class PrologProcess {
     const cacheable = goalKey !== null && this.isCacheableGoal(goalKey);
 
     const lookupCachedResult = (): QueryResult | undefined => {
+      // rationale: goalKey === null only narrows the type for Map<string, QueryResult>.get;
+      // cache never stores a null key, so cache.get(null) is always undefined.
+      // Stryker disable next-line ConditionalExpression
       if (goalKey === null) return undefined;
       const cacheLookupStartedAt =
         process.env.KIBI_PERF_TIMINGS === "1" ? performance.now() : null;
@@ -645,6 +648,9 @@ export class PrologProcess {
         settle();
         // The server captured everything the goal wrote to stderr; the
         // live stderr only carries startup output and stage markers.
+        // rationale: diagnostics is only checked for "ERROR"; any non-"ERROR"
+        // fallback string behaves identically when segments[0] is absent.
+        // Stryker disable next-line StringLiteral
         const diagnostics = frame.segments[0] ?? "";
         if (diagnostics.includes("ERROR")) {
           if (debug) {

@@ -421,10 +421,12 @@ describe("the files an entity names", () => {
 
   test("a proof witness and a binding's source file are recorded as the plain path, without editing the input", () => {
     const input = test_({
-      proof_contract: contract({ path: ".\\src\\a.ts" }),
+      proof_contract: contract({ path: "  .\\src\\a.ts  " }),
       proof_bindings: [
         { symbol_id: "SYM-a", target: "default", source_file: "./src/a.ts" },
         { symbol_id: "SYM-b", target: "default" },
+        { symbol_id: "SYM-c", target: "default", source_file: "foo/C:/a.ts" },
+        { symbol_id: "SYM-d", target: "default", source_file: "  " },
       ],
     });
     const before = structuredClone(input);
@@ -435,6 +437,8 @@ describe("the files an entity names", () => {
     expect(entity.proof_bindings).toStrictEqual([
       { symbol_id: "SYM-a", target: "default", source_file: "src/a.ts" },
       { symbol_id: "SYM-b", target: "default" },
+      { symbol_id: "SYM-c", target: "default", source_file: "foo/C:/a.ts" },
+      { symbol_id: "SYM-d", target: "default", source_file: "" },
     ]);
     expect(input).toStrictEqual(before);
   });
@@ -455,6 +459,9 @@ describe("the files an entity names", () => {
         outcome(test_({ proof_contract: contract({ path: witness }) })),
       ).toMatchObject({
         code: "ENTITY_VALIDATION_FAILED",
+        message: expect.stringContaining(
+          `proof_contract.witness.path must be a workspace-relative path ('${witness}')`,
+        ),
         issues: [
           {
             rule: "proof_path_outside_workspace",
