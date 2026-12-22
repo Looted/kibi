@@ -1644,6 +1644,39 @@ describe("collectors that run together", () => {
     await tick();
     expect(unhandled).toEqual([]);
   });
+
+  test("fullQuality settles before statusPlan, and symbolDebt finishes before rejection", async () => {
+    process.on("unhandledRejection", record);
+    const calls = harness({ rules: ALL_RULES });
+    const statusPlanSpy = spy(discovery, "executeStatus");
+    const debtSpy = spy(debt, "collectSymbolDebt");
+    calls.full.mockImplementation(() =>
+      Promise.reject(new Error("full scan failed")),
+    );
+    statusPlanSpy.mockImplementation(() =>
+      Promise.reject(new Error("status plan failed")),
+    );
+    await expect(run({})).rejects.toThrow(
+      "Check execution failed: full scan failed",
+    );
+
+    calls.full.mockResolvedValue([]);
+    const slowDebt = deferred<unknown>();
+    debtSpy.mockReturnValue(slowDebt.promise as never);
+    let debtSettled = false;
+    const outcome = run({}).then(
+      () => "resolved",
+      (error: Error) => `${error.message} / debt settled: ${debtSettled}`,
+    );
+    await tick();
+    debtSettled = true;
+    slowDebt.resolve(undefined);
+    expect(await outcome).toBe(
+      "Check execution failed: status plan failed / debt settled: true",
+    );
+    await tick();
+    expect(unhandled).toEqual([]);
+  });
 });
 
 describe("a check's engine port after the connection is lost", () => {

@@ -738,8 +738,12 @@ export async function executeCheck(
       analysisCache,
       evaluation,
       scope,
+      // rationale: Promise.allSettled resolves undefined or placeholder entries as fulfilled immediately
+      // Stryker disable next-line ConditionalExpression,ArrayDeclaration
       ...(fullQuality !== undefined ? [fullQuality] : []),
       statusPlan,
+      // rationale: Promise.allSettled resolves undefined or placeholder entries as fulfilled immediately
+      // Stryker disable next-line ConditionalExpression,ArrayDeclaration
       ...(symbolDebt !== undefined ? [symbolDebt] : []),
     ]);
 
