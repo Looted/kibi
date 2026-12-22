@@ -129,7 +129,9 @@ describe("Zod v4 canonical domain schema and Prolog codegen", () => {
   });
 
   test("relationshipSchema derives its enum and bounds from relationshipZodSchema", () => {
-    expect(relationshipSchema.properties.type.enum).toEqual(RELATIONSHIP_TYPES);
+    expect([...relationshipSchema.properties.type.enum].sort()).toEqual(
+      [...RELATIONSHIP_TYPES].sort(),
+    );
     expect(
       relationshipZodSchema.safeParse({
         type: "implements",

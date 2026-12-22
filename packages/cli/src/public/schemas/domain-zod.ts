@@ -109,6 +109,33 @@ export const RELATIONSHIP_TYPES = [
   "exempts",
 ] as const;
 export type DomainRelationshipType = (typeof RELATIONSHIP_TYPES)[number];
+
+/**
+ * The order `relationship.schema.json` publishes; `relationships.pl` keeps the
+ * order above.
+ */
+const PUBLISHED_RELATIONSHIP_TYPES = [
+  "depends_on",
+  "specified_by",
+  "verified_by",
+  "validates",
+  "implements",
+  "covered_by",
+  "executable_for",
+  "constrained_by",
+  "constrains",
+  "requires_property",
+  "requires_predicate",
+  "requires_rule",
+  "guards",
+  "publishes",
+  "consumes",
+  "supersedes",
+  "restates",
+  "assumes",
+  "exempts",
+  "relates_to",
+] as const satisfies readonly DomainRelationshipType[];
 const relationshipTypeSchema = z.enum(RELATIONSHIP_TYPES);
 
 const RELATIONSHIP_METADATA_FIELDS = [
@@ -905,7 +932,7 @@ export function deriveRelationshipJsonSchema(): Record<string, unknown> {
     title: "Relationship",
     properties: {
       ...(generated["properties"] as Record<string, unknown>),
-      type: { type: "string", enum: [...RELATIONSHIP_TYPES] },
+      type: { type: "string", enum: [...PUBLISHED_RELATIONSHIP_TYPES] },
     },
   };
 }
