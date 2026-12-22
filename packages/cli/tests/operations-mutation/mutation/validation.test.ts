@@ -319,3 +319,177 @@ describe("the schema errors worth reporting", () => {
     ]);
   });
 });
+
+describe("the files an entity names", () => {
+  const symbol = (sourceFile: string): UpsertInput =>
+    ({
+      type: "symbol",
+      id: "SYM-a",
+      properties: { title: "a", status: "active", sourceFile },
+    }) as UpsertInput;
+  const sourceFileOf = (input: UpsertInput) =>
+    (validateUpsertInput(structuredClone(input), NOW).entity as Row).sourceFile;
+  type Row = Record<string, unknown>;
+
+  test.each([
+    ["./src/a.ts", "src/a.ts"],
+    ["src\\a.ts", "src/a.ts"],
+    [".\\src\\a.ts", "src/a.ts"],
+    ["src//a.ts", "src/a.ts"],
+    ["src/./a.ts", "src/a.ts"],
+    ["src/a.ts", "src/a.ts"],
+  ])("a symbol's sourceFile %j is recorded as %j", (spelled, plain) => {
+    expect(sourceFileOf(symbol(spelled))).toBe(plain);
+  });
+
+  test("a path the call did not send is carried as stored: not judged, not rewritten", () => {
+    const stored = {
+      type: "test",
+      id: "TEST-a",
+      properties: {
+        title: "a",
+        status: "failing",
+        verification_scope: "unit",
+        proof_bindings: [
+          {
+            symbol_id: "SYM-a",
+            target: "default",
+            source_file: "../a.test.ts",
+          },
+          { symbol_id: "SYM-b", target: "default", source_file: "./b.test.ts" },
+        ],
+        proof_contract: {
+          version: "kibi.proof-contract.v1",
+          integration: "self-proof",
+          required_proofs: [{ symbol_id: "SYM-a", target: "default" }],
+          success_policy: "all_required_first_attempt",
+          witness: { path: "/abs/w.ts" },
+        },
+      },
+    } as unknown as UpsertInput;
+    const carried = new Set(["proof_bindings", "proof_contract"]);
+    const entity = validateUpsertInput(structuredClone(stored), NOW, carried)
+      .entity as Row;
+    expect(entity.proof_bindings).toEqual(
+      (stored.properties as Row).proof_bindings,
+    );
+    expect(entity.proof_contract).toEqual(
+      (stored.properties as Row).proof_contract,
+    );
+    // The same properties sent by the call are judged.
+    expect(outcome(stored)).toMatchObject({
+      issues: [{ rule: "proof_path_outside_workspace" }],
+    });
+    const symbolStored = symbol("/abs/a.ts");
+    expect(
+      (
+        validateUpsertInput(
+          structuredClone(symbolStored),
+          NOW,
+          new Set(["sourceFile"]),
+        ).entity as Row
+      ).sourceFile,
+    ).toBe("/abs/a.ts");
+  });
+
+  test("a symbol's sourceFile that is blank is left as written", () => {
+    expect(sourceFileOf(symbol(" "))).toBe(" ");
+  });
+
+  test.each(["./.kb/x.md", ".kb//x.md", "./.kb", ".\\.kb\\x.md"])(
+    "a symbol's sourceFile %j is the knowledge base, however it is spelled",
+    (spelled) => {
+      expect(outcome(symbol(spelled))).toMatchObject({
+        issues: [{ rule: "symbol_source_in_kb", field: "sourceFile" }],
+      });
+    },
+  );
+
+  const test_ = (extra: Row): UpsertInput =>
+    ({
+      type: "test",
+      id: "TEST-a",
+      properties: { title: "a", status: "passing", ...extra },
+    }) as UpsertInput;
+  const contract = (witness: unknown) => ({
+    version: "kibi.proof-contract.v1",
+    integration: "seed-proof",
+    required_proofs: [{ symbol_id: "SYM-a", target: "default" }],
+    success_policy: "all_required_first_attempt",
+    witness,
+  });
+
+  test("a proof witness and a binding's source file are recorded as the plain path, without editing the input", () => {
+    const input = test_({
+      proof_contract: contract({ path: "  .\\src\\a.ts  " }),
+      proof_bindings: [
+        { symbol_id: "SYM-a", target: "default", source_file: "./src/a.ts" },
+        { symbol_id: "SYM-b", target: "default" },
+        { symbol_id: "SYM-c", target: "default", source_file: "foo/C:/a.ts" },
+        { symbol_id: "SYM-d", target: "default", source_file: "  " },
+      ],
+    });
+    const before = structuredClone(input);
+    const entity = validateUpsertInput(input, NOW).entity as Row;
+    expect((entity.proof_contract as Row).witness).toStrictEqual({
+      path: "src/a.ts",
+    });
+    expect(entity.proof_bindings).toStrictEqual([
+      { symbol_id: "SYM-a", target: "default", source_file: "src/a.ts" },
+      { symbol_id: "SYM-b", target: "default" },
+      { symbol_id: "SYM-c", target: "default", source_file: "foo/C:/a.ts" },
+      { symbol_id: "SYM-d", target: "default", source_file: "" },
+    ]);
+    expect(input).toStrictEqual(before);
+  });
+
+  test("a proof contract without a witness, and a test without bindings, are left alone", () => {
+    const entity = validateUpsertInput(
+      test_({ proof_contract: contract(undefined) }),
+      NOW,
+    ).entity as Row;
+    expect(entity.proof_bindings).toBeUndefined();
+    expect((entity.proof_contract as Row).witness).toBeUndefined();
+  });
+
+  test.each(["/tmp/a.ts", "C:\\a.ts", "../a.ts", "src/../../a.ts"])(
+    "a proof witness %j outside the workspace is refused",
+    (witness) => {
+      expect(
+        outcome(test_({ proof_contract: contract({ path: witness }) })),
+      ).toMatchObject({
+        code: "ENTITY_VALIDATION_FAILED",
+        message: expect.stringContaining(
+          `proof_contract.witness.path must be a workspace-relative path ('${witness}')`,
+        ),
+        issues: [
+          {
+            rule: "proof_path_outside_workspace",
+            field: "proof_contract.witness.path",
+          },
+        ],
+      });
+    },
+  );
+
+  test("a binding's source file outside the workspace is refused, naming the binding", () => {
+    const refused = outcome(
+      test_({
+        proof_bindings: [
+          { symbol_id: "SYM-a", target: "default" },
+          { symbol_id: "SYM-b", target: "default", source_file: "/etc/a.ts" },
+        ],
+      }),
+    ) as { code: string; message: string; issues: unknown[] };
+    expect(refused.code).toBe("ENTITY_VALIDATION_FAILED");
+    expect(refused.message).toContain(
+      "proof_bindings[1].source_file must be a workspace-relative path ('/etc/a.ts')",
+    );
+    expect(refused.issues).toStrictEqual([
+      {
+        rule: "proof_path_outside_workspace",
+        field: "proof_bindings.source_file",
+      },
+    ]);
+  });
+});

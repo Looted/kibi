@@ -44,6 +44,7 @@ describe("validateUpsertForCommit", () => {
   let omittedProps: (input: Row) => Row;
   let kept: Row | undefined;
   let recorded: (input: Row) => Row;
+  let lastCarried: ReadonlySet<string> | undefined;
   let entityLoads: number;
   const lookup = () => ({
     exists: async () => {
@@ -69,6 +70,7 @@ describe("validateUpsertForCommit", () => {
     omittedProps = (input) => input;
     kept = undefined;
     recorded = (input) => input;
+    lastCarried = undefined;
     entityLoads = 0;
     const record = (name: string) =>
       (async (...args: unknown[]) => {
@@ -76,7 +78,8 @@ describe("validateUpsertForCommit", () => {
       }) as never;
     spies.push(
       spyOn(validationModule, "validateUpsertInput").mockImplementation(
-        (input) => {
+        (input, _now, carried) => {
+          lastCarried = carried;
           log.push(["validate", input]);
           return {
             entity: { id: input.id, type: input.type, ...input.properties },
@@ -694,7 +697,8 @@ describe("validateUpsertForCommit", () => {
         "ENTITY_VALIDATION_FAILED",
         "Entity validation failed: firmness: firm needs origin.ref pointing at the human words that state the rule; use firmness: default for a delegated or agent choice",
       ]);
-      entityLoads = 0;
+      lastCarried = undefined;
+    entityLoads = 0;
       log = [];
       expect(
         await firmness(
@@ -722,6 +726,93 @@ describe("validateUpsertForCommit", () => {
       expect(await firmness(decision({ firmness: "default" }))).toBe("default");
       expect(await firmness(decision({}, "fact"))).toBeUndefined();
       expect(entityLoads).toBe(0);
+    });
+  });
+
+  describe("carried path properties", () => {
+    test("carries unchanged stored sourceFile on symbol, rejects changed one from carried, and skips store when no path is sent", async () => {
+      stored = { id: "SYM-a", type: "symbol", title: "A", status: "active", sourceFile: "/legacy/a.ts" };
+      await upsertModule.validateUpsertForCommit(
+        payload({ type: "symbol", id: "SYM-a", properties: { title: "A", status: "active", sourceFile: "/legacy/a.ts" } }),
+        context(),
+      );
+      expect(lastCarried?.has("sourceFile")).toBe(true);
+      expect(lastCarried?.has("title")).toBe(false);
+      expect(entityLoads).toBe(1);
+
+      entityLoads = 0;
+      await upsertModule.validateUpsertForCommit(
+        payload({ type: "symbol", id: "SYM-a", properties: { title: "A", status: "active", sourceFile: "src/new.ts" } }),
+        context(),
+      );
+      expect(lastCarried?.has("sourceFile")).toBe(false);
+      expect(entityLoads).toBe(1);
+
+      entityLoads = 0;
+      await upsertModule.validateUpsertForCommit(
+        payload({ type: "symbol", id: "SYM-a", properties: { title: "A", status: "active" } }),
+        context(),
+      );
+      expect(entityLoads).toBe(1);
+    });
+
+    test("carries unchanged stored proof_contract and proof_bindings on test, and prefers staged entity", async () => {
+      const contract = { witness: { path: "/legacy/w.ts" } };
+      const bindings = [{ symbol_id: "SYM-a", target: "default", source_file: "../a.ts" }];
+      stored = { id: "TEST-a", type: "test", title: "T", status: "passing", proof_contract: contract, proof_bindings: bindings };
+
+      await upsertModule.validateUpsertForCommit(
+        payload({ type: "test", id: "TEST-a", properties: { title: "T", status: "passing", proof_contract: contract } }),
+        context(),
+      );
+      expect(lastCarried?.has("proof_contract")).toBe(true);
+      expect(entityLoads).toBe(2);
+
+      entityLoads = 0;
+      await upsertModule.validateUpsertForCommit(
+        payload({ type: "test", id: "TEST-a", properties: { title: "T", status: "passing", proof_bindings: bindings } }),
+        context(),
+      );
+      expect(lastCarried?.has("proof_bindings")).toBe(true);
+      expect(entityLoads).toBe(2);
+
+      entityLoads = 0;
+      await upsertModule.validateUpsertForCommit(
+        payload({ type: "test", id: "TEST-a", properties: { title: "T", status: "passing", proof_bindings: [{ symbol_id: "SYM-a", target: "default", source_file: "src/b.ts" }] } }),
+        context(),
+      );
+      expect(lastCarried?.has("proof_bindings")).toBe(false);
+
+      entityLoads = 0;
+      const staged = {
+        entities: new Map([["TEST-a", { id: "TEST-a", proof_contract: contract }]]),
+        relationships: [],
+      };
+      await upsertModule.validateUpsertForCommit(
+        payload({ type: "test", id: "TEST-a", properties: { title: "T", status: "passing", proof_contract: contract } }),
+        context(),
+        { staged: staged as never },
+      );
+      expect(lastCarried?.has("proof_contract")).toBe(true);
+      expect(entityLoads).toBe(0);
+    });
+
+    test("carries properties omitted from sent payload including when sent.properties is undefined", async () => {
+      stored = {
+        id: "SYM-a",
+        type: "symbol",
+        sourceFile: "/legacy/a.ts",
+      };
+      omittedProps = (input) => ({
+        ...input,
+        properties: { title: "A", status: "active", sourceFile: "/legacy/a.ts" },
+      });
+      await upsertModule.validateUpsertForCommit(
+        payload({ type: "symbol", id: "SYM-a", properties: undefined }),
+        context(),
+      );
+      expect(lastCarried?.has("sourceFile")).toBe(true);
+      expect(lastCarried?.has("title")).toBe(true);
     });
   });
 });

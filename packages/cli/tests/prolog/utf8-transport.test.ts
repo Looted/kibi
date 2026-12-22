@@ -66,6 +66,47 @@ describe("Prolog text transport under a non-UTF-8 locale", () => {
   }
 });
 
+describe("Prolog start in a directory whose name is not ASCII under a non-UTF-8 locale", () => {
+  const saved = {
+    LC_ALL: process.env.LC_ALL,
+    LANG: process.env.LANG,
+    LC_CTYPE: process.env.LC_CTYPE,
+  };
+  const startDirectory = process.cwd();
+  let prolog: PrologProcess | null = null;
+
+  afterEach(async () => {
+    await prolog?.terminate();
+    prolog = null;
+    process.chdir(startDirectory);
+    for (const [key, value] of Object.entries(saved)) {
+      if (value === undefined) delete process.env[key];
+      else process.env[key] = value;
+    }
+  });
+
+  for (const locale of [undefined, "C"]) {
+    for (const oneShot of [false, true]) {
+      test(`${oneShot ? "one-shot" : "interactive"} queries run with ${locale === undefined ? "no locale set" : `LC_ALL=${locale}`}`, async () => {
+        const dir = mkdtempSync(join(tmpdir(), "kibi ąę "));
+        try {
+          process.chdir(dir);
+          for (const key of Object.keys(saved)) delete process.env[key];
+          if (locale !== undefined) process.env.LC_ALL = locale;
+          prolog = new PrologProcess({ oneShot });
+          if (!oneShot) await prolog.start();
+          const result = await prolog.query("X = ok");
+          expect(result.error).toBeUndefined();
+          expect(result.bindings.X).toBe("ok");
+        } finally {
+          process.chdir(startDirectory);
+          rmSync(dir, { recursive: true, force: true });
+        }
+      });
+    }
+  }
+});
+
 describe("utf8ChunkDecoder", () => {
   test("keeps a character split across two chunks whole", () => {
     const bytes = Buffer.from("a§b", "utf8");
