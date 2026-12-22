@@ -3,7 +3,10 @@ import { execFileSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import { firmEditStatementHash } from "@getkibi/agent-core/firm-edit-review";
+import {
+  firmEditCodeHash,
+  firmEditStatementHash,
+} from "@getkibi/agent-core/firm-edit-review";
 import { analyzeChangedFileImpact } from "../../../src/public/impact/analyzer.js";
 import {
   serializeSiblingReview,
@@ -219,5 +222,49 @@ describe("staged impact sibling rules", () => {
     const [finding, ...more] = await repo.siblings();
     expect(more).toEqual([]);
     expect(finding?.message).toContain("the requirement changed after");
+  });
+
+  test("a matching staged verdict satisfies the sibling rule using head code and requirement text", async () => {
+    const repo = repository({
+      ".kb/requirements/REQ-evidence.md": `---\nid: REQ-evidence\ntitle: REQ-evidence\nstatus: open\nsemantic_inventory:\n  - claim_key: CLAIM-0000000000000000\n    claim_text: x\n    role: normative\n    status: ambiguous\n    span: {start: 0, end: 1}\n    subjects: [write.route]\n---\n\n${STATEMENT}\n`,
+    });
+    const matching = serializeSiblingReview({
+      version: 1,
+      requirementId: "REQ-evidence",
+      sourceFile: "src/bulk.ts",
+      symbol: "bulk",
+      verdict: "not_applicable",
+      note: "The bulk route never writes through that path.",
+      statementHash: firmEditStatementHash(STATEMENT),
+      codeHash: firmEditCodeHash(BULK, 1, 3),
+      recordedAt: "2026-12-18T00:00:00.000Z",
+    });
+    repo.write(verdictPath, matching);
+    repo.git("add", ".");
+    expect(await repo.siblings()).toEqual([]);
+  });
+
+  test("renaming a file with a verdict at its old path still flags the symbol under oldPath", async () => {
+    const repo = repository({
+      "src/bulk.ts": BULK,
+      ".kb/symbols.yaml": BOTH,
+      [verdictPath]: serializeSiblingReview({
+        version: 1,
+        requirementId: "REQ-evidence",
+        sourceFile: "src/bulk.ts",
+        symbol: "bulk",
+        verdict: "not_applicable",
+        note: "The bulk route never writes through that path.",
+        statementHash: firmEditStatementHash(STATEMENT),
+        codeHash: firmEditCodeHash(BULK, 1, 3),
+        recordedAt: "2026-12-18T00:00:00.000Z",
+      }),
+    });
+    // Rename src/bulk.ts -> src/write-bulk.ts without touching .kb/symbols.yaml or the verdict:
+    // changedPaths must include oldPath ("src/bulk.ts") so the stale verdict is caught.
+    repo.git("mv", "src/bulk.ts", "src/write-bulk.ts");
+    repo.git("add", ".");
+    const findings = await repo.siblings();
+    expect(findings.map((entry) => entry.entityId)).toEqual(["SYM-bulk"]);
   });
 });

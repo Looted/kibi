@@ -665,4 +665,114 @@ describe("impact evidence", () => {
     expect(evidence.mode).toEqual({ kind: "missing" });
     expect(manifestPath).toBe(".kb/symbols.yaml");
   });
+
+  test("sibling-rule diagnostics receive staged readers, renames, and unstaged check", async () => {
+    const after = side("ok");
+    h.world.analysis = new Map([["src/a.ts", { after }]]);
+    h.world.inventory = [
+      src("src/a.ts"),
+      src("src/new.ts", { oldPath: "src/old.ts" }),
+    ];
+    let diffReply: string | Error = " src/a.ts \n";
+    const diffCalls: (readonly string[])[] = [];
+    h.world.git = (args) => {
+      if (args[0] === "show") {
+        if (args[1]?.includes("missing")) throw new Error("missing");
+        return `blob ${args[1]}`;
+      }
+      if (args[0] === "diff") {
+        diffCalls.push(args);
+        if (diffReply instanceof Error) throw diffReply;
+        return diffReply;
+      }
+      if (args[0] === "ls-tree") return "";
+      throw new Error(`unexpected git ${args.join(" ")}`);
+    };
+    const diag = {
+      id: "sibling_rule_unreviewed",
+      severity: "error",
+      blocking: true,
+      message: "review sibling",
+      files: ["src/a.ts"],
+      docs: [],
+    };
+    h.set("createSiblingRuleDiagnostics", async () => [diag]);
+    expect(await h.run()).toBe(1);
+    expect(h.output()).toMatchObject({ qualityDiagnostics: [diag] });
+
+    const options = h.calls.createSiblingRuleDiagnostics?.[0]?.[0] as {
+      knowledge: unknown;
+      readBaseKnowledge: () => unknown;
+      changedPaths: Set<string>;
+      codeHash: {
+        readFile: (file: string) => string | undefined;
+        declarationsOf: (file: string, content: string) => Promise<unknown>;
+      };
+      readRequirementText: (req: { source: string }) => string | undefined;
+      readReview: (reviewPath: string) => string | undefined;
+      hasUnstagedChanges: (file: string) => boolean;
+    };
+    expect(options.knowledge).toBe(h.world.entities);
+    expect(options.changedPaths).toEqual(
+      new Set(["src/a.ts", "src/new.ts", "src/old.ts"]),
+    );
+    expect(options.readBaseKnowledge()).toBe(h.world.entities);
+    h.set("readSnapshotKnowledge", () => {
+      throw new Error("corrupt base");
+    });
+    expect(options.readBaseKnowledge()).toEqual([]);
+
+    expect(options.codeHash.readFile("src/a.ts")).toBe("blob HEAD:src/a.ts");
+    expect(options.codeHash.readFile("missing.ts")).toBeUndefined();
+    expect(options.readRequirementText({ source: REQ })).toBe(`blob HEAD:${REQ}`);
+    expect(options.readRequirementText({ source: "missing.md" })).toBeUndefined();
+    expect(options.readReview(".kb/sibling-reviews/r.yaml")).toBe(
+      "blob HEAD:.kb/sibling-reviews/r.yaml",
+    );
+    expect(options.readReview("missing.yaml")).toBeUndefined();
+
+    const extractCalls: Array<
+      [
+        { path: string; status: string; content: string; hunkRanges: unknown[] },
+        unknown,
+        { analyzeText: () => Promise<unknown> },
+      ]
+    > = [];
+    h.set(
+      "extractSymbolsFromStagedFileAsync",
+      async (
+        file: { path: string; status: string; content: string; hunkRanges: unknown[] },
+        lookup: unknown,
+        opts: { analyzeText: () => Promise<unknown> },
+      ) => {
+        extractCalls.push([file, lookup, opts]);
+        return [];
+      },
+    );
+    await options.codeHash.declarationsOf("src/a.ts", "export const a = 1;");
+    await options.codeHash.declarationsOf("src/other.ts", "export const b = 2;");
+    expect(extractCalls[0]?.[0]).toStrictEqual({
+      path: "src/a.ts",
+      status: "A",
+      content: "export const a = 1;",
+      hunkRanges: [],
+    });
+    expect(await extractCalls[0]?.[2].analyzeText()).toBe(after);
+    expect(await extractCalls[1]?.[2].analyzeText()).toStrictEqual({
+      analyzed: "src/other.ts",
+      text: "export const b = 2;",
+    });
+
+    expect(options.hasUnstagedChanges("src/a.ts")).toBe(true);
+    expect(diffCalls[0]).toStrictEqual([
+      "diff",
+      "--name-only",
+      "--",
+      ":(literal)src/a.ts",
+    ]);
+    diffReply = "   \n";
+    expect(options.hasUnstagedChanges("src/a.ts")).toBe(false);
+    diffReply = new Error("git failed");
+    expect(options.hasUnstagedChanges("src/a.ts")).toBe(false);
+  });
 });

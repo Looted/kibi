@@ -598,6 +598,7 @@ describe("sibling-rule verdicts", () => {
   test("a call with both kinds records both and reports both", async () => {
     const root = workspace();
     known = knowledge();
+    gateCalls.length = 0;
     write(
       root,
       ".kb/requirements/REQ-firm.md",
@@ -624,15 +625,136 @@ describe("sibling-rule verdicts", () => {
       deps,
     );
     expect(existsSync(path.join(root, reviewPath()))).toBe(true);
+    expect(gateCalls).toEqual([["src/bulk.ts"]]);
     expect(result.structuredContent).toMatchObject({
       receipts: [
         { requirementId: "REQ-firm", verdict: "keeps" },
         { requirementId: "REQ-evidence", verdict: "holds" },
       ],
     });
+    expect(result.content).toHaveLength(1);
+    expect(result.content[0]?.type).toBe("text");
     const text = (result.content[0] as { text: string }).text;
-    expect(text).toContain("Recorded 1 firm-edit review");
-    expect(text).toContain("Recorded 1 sibling-rule verdict");
+    const lines = text.split("\n");
+    expect(lines.some((line) => line.includes("Recorded 1 firm-edit review"))).toBe(true);
+    expect(lines.slice(-2)).toEqual([
+      "Recorded 1 sibling-rule verdict: REQ-evidence sibling_holds (bulk in src/bulk.ts).",
+      "A verdict is the agent's judgment, not the person's approval; it stops matching when the requirement or the code changes. Stage the files it writes under .kb/sibling-reviews.",
+    ]);
+  });
+
+  test("formats exact single, plural, not_applicable, dryRun, check-output, and refusal messages", async () => {
+    const root = workspace();
+    known = knowledge();
+    const na = await executeReviewFirmEdit(
+      {
+        reviews: [
+          {
+            requirementId: "REQ-evidence",
+            sourceFile: "src/bulk.ts",
+            symbol: "bulk",
+            verdict: "sibling_not_applicable",
+            note: "This helper never handles a write route at all.",
+          },
+        ],
+      },
+      context(root),
+      {
+        ...deps,
+        changedGate: async () => ({
+          exitCode: 0,
+          stdout: JSON.stringify({
+            structuredContent: { messages: ["checked ok"] },
+          }),
+        }),
+      },
+    );
+    expect(na.content).toEqual([
+      {
+        type: "text",
+        text: [
+          "Recorded 1 sibling-rule verdict: REQ-evidence sibling_not_applicable (bulk in src/bulk.ts).",
+          "A verdict is the agent's judgment, not the person's approval; it stops matching when the requirement or the code changes. Stage the files it writes under .kb/sibling-reviews.",
+          "kb_check {changed:true} on the reviewed files, with these receipts: ✓ A commit of these changes passes the commit gate.\nchecked ok",
+        ].join("\n"),
+      },
+    ]);
+
+    const dry = await executeReviewFirmEdit(
+      {
+        dryRun: true,
+        reviews: [holds()],
+      },
+      context(root),
+      deps,
+    );
+    expect(dry.content).toEqual([
+      {
+        type: "text",
+        text: [
+          "Would record 1 sibling-rule verdict: REQ-evidence sibling_holds (bulk in src/bulk.ts).",
+          "A verdict is the agent's judgment, not the person's approval; it stops matching when the requirement or the code changes. Stage the files it writes under .kb/sibling-reviews.",
+        ].join("\n"),
+      },
+    ]);
+
+    // Two verdicts in one call: plural "verdicts" and "; " separator.
+    write(root, ".kb/requirements/REQ-second.md", requirement("REQ-second"));
+    known = [
+      ...knowledge(),
+      {
+        entity: entity("REQ-second", "req", { semantic_inventory: inventory }),
+        relationships: [],
+      },
+    ];
+    const plural = await executeReviewFirmEdit(
+      {
+        dryRun: true,
+        reviews: [
+          holds(),
+          {
+            requirementId: "REQ-second",
+            sourceFile: "src/bulk.ts",
+            symbol: "bulk",
+            verdict: "sibling_not_applicable",
+            note: "This helper never touches the second write rule.",
+          },
+        ],
+      },
+      context(root),
+      deps,
+    );
+    expect((plural.content[0] as { text: string }).text).toBe(
+      [
+        "Would record 2 sibling-rule verdicts: REQ-evidence sibling_holds (bulk in src/bulk.ts); REQ-second sibling_not_applicable (bulk in src/bulk.ts).",
+        "A verdict is the agent's judgment, not the person's approval; it stops matching when the requirement or the code changes. Stage the files it writes under .kb/sibling-reviews.",
+      ].join("\n"),
+    );
+
+    // Single refusal has no "Sibling review 1:" prefix and joins with "\n".
+    try {
+      await executeReviewFirmEdit(
+        {
+          reviews: [
+            {
+              requirementId: "REQ-evidence",
+              sourceFile: "src/bulk.ts",
+              symbol: "bulk",
+              verdict: "sibling_not_applicable",
+              note: "too short",
+            },
+          ],
+        },
+        context(root),
+        deps,
+      );
+      throw new Error("expected a refusal");
+    } catch (error) {
+      expect(error).toBeInstanceOf(KbRejection);
+      const message = (error as KbRejection).message;
+      expect(message).not.toContain("Sibling review 1:");
+      expect(message.endsWith("\nNothing was recorded.")).toBe(true);
+    }
   });
 });
 

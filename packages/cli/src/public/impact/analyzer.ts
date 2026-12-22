@@ -228,9 +228,11 @@ export async function analyzeChangedFileImpact(
                 ? currentSuccessor(snapshotKnowledge, id)
                 : supersedingRequirement(workspaceRoot, id),
           }),
-          ...(snapshot && snapshotKnowledge
+          ...(snapshot
             ? await createSiblingRuleDiagnostics({
-                knowledge: snapshotKnowledge,
+                knowledge: snapshotKnowledge as NonNullable<
+                  typeof snapshotKnowledge
+                >,
                 readBaseKnowledge: () => {
                   try {
                     return readSnapshotKnowledge(
@@ -255,12 +257,24 @@ export async function analyzeChangedFileImpact(
                   readFile: (file) => readTree(snapshot.headTree, file),
                   declarationsOf: (file, content) =>
                     extractSymbolsFromStagedFileAsync(
+                      // rationale: only a modified file is cut to its hunks,
+                      // so any other status or placeholder hunk reads every declaration alike
+                      // Stryker disable next-line StringLiteral,ArrayDeclaration
                       { path: file, status: "A", content, hunkRanges: [] },
                       manifestLookup,
+                      // rationale: without analyzeText the built-in TypeScript reader is used,
+                      // which reads every language this service reads without a plugin alike
+                      // Stryker disable next-line ObjectLiteral,ArrowFunction
                       {
                         analyzeText: async () =>
-                          analyses?.has(file)
-                            ? (analyses.get(file) as SourceChangeAnalysis).after
+                          (analyses as Map<string, SourceChangeAnalysis>).has(
+                            file,
+                          )
+                            ? (
+                                (
+                                  analyses as Map<string, SourceChangeAnalysis>
+                                ).get(file) as SourceChangeAnalysis
+                              ).after
                             : service.analyzeTextV2(file, content),
                       },
                     ),
