@@ -386,11 +386,60 @@ describe("documentation site pages", () => {
     }
   });
 
-  test("publishes the benchmarks page with chart, key metrics, limits, and cross-links", () => {
+  test("publishes the benchmarks page and landing chart with matching standalone assets", async () => {
+    // Loaded at runtime: docs-site/ sits outside this package's tsconfig rootDir.
+    const {
+      BENCHMARKS_OUTCOMES_PNG_PATH,
+      BENCHMARKS_OUTCOMES_SVG_PATH,
+      BENCHMARKS_PNG_PATH,
+      BENCHMARKS_SHARE_HEIGHT,
+      BENCHMARKS_SHARE_WIDTH,
+      BENCHMARKS_SVG_PATH,
+      benchmarksOutcomesShareSvg,
+      benchmarksShareSvg,
+    } = (await import(
+      path.join(repoRoot, "docs-site/benchmarks-chart.ts")
+    )) as {
+      BENCHMARKS_OUTCOMES_PNG_PATH: string;
+      BENCHMARKS_OUTCOMES_SVG_PATH: string;
+      BENCHMARKS_PNG_PATH: string;
+      BENCHMARKS_SHARE_HEIGHT: number;
+      BENCHMARKS_SHARE_WIDTH: number;
+      BENCHMARKS_SVG_PATH: string;
+      benchmarksOutcomesShareSvg: (root?: string) => string;
+      benchmarksShareSvg: (root?: string) => string;
+    };
+    for (const [svgPath, pngPath, expectedSvg] of [
+      [BENCHMARKS_SVG_PATH, BENCHMARKS_PNG_PATH, benchmarksShareSvg(repoRoot)],
+      [
+        BENCHMARKS_OUTCOMES_SVG_PATH,
+        BENCHMARKS_OUTCOMES_PNG_PATH,
+        benchmarksOutcomesShareSvg(repoRoot),
+      ],
+    ] as const) {
+      const svg = readFileSync(path.join(repoRoot, svgPath), "utf8");
+      expect(svg, svgPath).toBe(expectedSvg);
+      expect(svg, svgPath).not.toContain("var(");
+      const png = readFileSync(path.join(repoRoot, pngPath));
+      expect(png.subarray(1, 4).toString("latin1"), pngPath).toBe("PNG");
+      expect(png.readUInt32BE(16), pngPath).toBe(BENCHMARKS_SHARE_WIDTH);
+      expect(png.readUInt32BE(20), pngPath).toBe(BENCHMARKS_SHARE_HEIGHT);
+    }
+
     const out = mkdtempSync(path.join(tmpdir(), "kibi-docs-site-bench-"));
     try {
       const built = runDocsSite(out);
       expect(built.status).toBe(0);
+      const index = readFileSync(path.join(out, "index.html"), "utf8");
+      const section = /<section class="benchmarks" id="benchmarks">[\s\S]*?<\/section>/.exec(
+        index,
+      )?.[0];
+      expect(section).toBeTruthy();
+      expect(section).toContain("<svg ");
+      expect(section).toContain("35/44");
+      expect(section).toContain("80%");
+      expect(section).toContain('href="guide/benchmarks.html"');
+
       const bench = readFileSync(path.join(out, "guide/benchmarks.html"), "utf8");
       expect(bench).toContain("<svg ");
       expect(bench).toContain("35/44");

@@ -1,0 +1,138 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630" role="img" aria-label="Stacked horizontal bar chart of passed versus failed runs across ten setups on FenceBench (446 valid runs, Papra, qwen4-35b-a3b via OpenCode 2.4.4, Kibi 2026.12.3), with estimated output tokens per passing run. Kibi passed 35 and failed 9 (~136k tokens/pass); Hindsight passed 11 and failed 34 (~82k); Code Comments passed 10 and failed 34 (~94k); Docs passed 7 and failed 38 (~213k); Tortoise passed 6 and failed 39 (~218k); AGENTS.md passed 5 and failed 39 (~150k); Beads passed 5 and failed 40 (~299k); Basic Memory passed 5 and failed 40 (~306k); Mem0 passed 5 and failed 40 (~224k); None passed 1 and failed 43 (~749k).">
+  <title>Kibi FenceBench Results: Passed vs. failed runs and estimated tokens per pass</title>
+  <defs>
+    <radialGradient id="bench-outcomes-glow" cx="85%" cy="18%" r="48%">
+      <stop offset="0%" stop-color="#3e8ed6" stop-opacity="0.16"/>
+      <stop offset="100%" stop-color="#111318" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="1200" height="630" fill="#111318"/>
+  <g aria-hidden="true">
+    <line x1="0" y1="0" x2="1200" y2="0" stroke="#34434f" stroke-opacity="0.16" stroke-width="1"/>
+    <line x1="0" y1="30" x2="1200" y2="30" stroke="#34434f" stroke-opacity="0.16" stroke-width="1"/>
+    <line x1="0" y1="60" x2="1200" y2="60" stroke="#34434f" stroke-opacity="0.16" stroke-width="1"/>
+    <line x1="0" y1="90" x2="1200" y2="90" stroke="#34434f" stroke-opacity="0.16" stroke-width="1"/>
+    <line x1="0" y1="120" x2="1200" y2="120" stroke="#34434f" stroke-opacity="0.16" stroke-width="1"/>
+    <line x1="0" y1="150" x2="1200" y2="150" stroke="#34434f" stroke-opacity="0.16" stroke-width="1"/>
+    <line x1="0" y1="180" x2="1200" y2="180" stroke="#34434f" stroke-opacity="0.16" stroke-width="1"/>
+    <line x1="0" y1="210" x2="1200" y2="210" stroke="#34434f" stroke-opacity="0.16" stroke-width="1"/>
+    <line x1="0" y1="240" x2="1200" y2="240" stroke="#34434f" stroke-opacity="0.16" stroke-width="1"/>
+    <line x1="0" y1="270" x2="1200" y2="270" stroke="#34434f" stroke-opacity="0.16" stroke-width="1"/>
+    <line x1="0" y1="300" x2="1200" y2="300" stroke="#34434f" stroke-opacity="0.16" stroke-width="1"/>
+    <line x1="0" y1="330" x2="1200" y2="330" stroke="#34434f" stroke-opacity="0.16" stroke-width="1"/>
+    <line x1="0" y1="360" x2="1200" y2="360" stroke="#34434f" stroke-opacity="0.16" stroke-width="1"/>
+    <line x1="0" y1="390" x2="1200" y2="390" stroke="#34434f" stroke-opacity="0.16" stroke-width="1"/>
+    <line x1="0" y1="420" x2="1200" y2="420" stroke="#34434f" stroke-opacity="0.16" stroke-width="1"/>
+    <line x1="0" y1="450" x2="1200" y2="450" stroke="#34434f" stroke-opacity="0.16" stroke-width="1"/>
+    <line x1="0" y1="480" x2="1200" y2="480" stroke="#34434f" stroke-opacity="0.16" stroke-width="1"/>
+    <line x1="0" y1="510" x2="1200" y2="510" stroke="#34434f" stroke-opacity="0.16" stroke-width="1"/>
+    <line x1="0" y1="540" x2="1200" y2="540" stroke="#34434f" stroke-opacity="0.16" stroke-width="1"/>
+    <line x1="0" y1="570" x2="1200" y2="570" stroke="#34434f" stroke-opacity="0.16" stroke-width="1"/>
+    <line x1="0" y1="600" x2="1200" y2="600" stroke="#34434f" stroke-opacity="0.16" stroke-width="1"/>
+    <line x1="120" y1="0" x2="120" y2="630" stroke="#34434f" stroke-opacity="0.1" stroke-width="1"/>
+    <line x1="240" y1="0" x2="240" y2="630" stroke="#34434f" stroke-opacity="0.1" stroke-width="1"/>
+    <line x1="360" y1="0" x2="360" y2="630" stroke="#34434f" stroke-opacity="0.1" stroke-width="1"/>
+    <line x1="480" y1="0" x2="480" y2="630" stroke="#34434f" stroke-opacity="0.1" stroke-width="1"/>
+    <line x1="600" y1="0" x2="600" y2="630" stroke="#34434f" stroke-opacity="0.1" stroke-width="1"/>
+    <line x1="720" y1="0" x2="720" y2="630" stroke="#34434f" stroke-opacity="0.1" stroke-width="1"/>
+    <line x1="840" y1="0" x2="840" y2="630" stroke="#34434f" stroke-opacity="0.1" stroke-width="1"/>
+    <line x1="960" y1="0" x2="960" y2="630" stroke="#34434f" stroke-opacity="0.1" stroke-width="1"/>
+    <line x1="1080" y1="0" x2="1080" y2="630" stroke="#34434f" stroke-opacity="0.1" stroke-width="1"/>
+    <line x1="1200" y1="0" x2="1200" y2="630" stroke="#34434f" stroke-opacity="0.1" stroke-width="1"/>
+  </g>
+  <rect width="1200" height="630" fill="url(#bench-outcomes-glow)"/>
+  <!-- Header -->
+  <svg x="52" y="28" width="38" height="38" viewBox="-4.234878 -4.247299 316.823820 317.360259" preserveAspectRatio="xMidYMid meet" fill="none"><g id="shape-7b5df0bf-2f17-80cf-8007-b5161f27e8bd" rx="0" ry="0"><g id="shape-e6089ddd-50fe-8082-8007-b5053444d4c1" width="1500" height="801" rx="0" ry="0" style="fill: rgb(0, 0, 0);"><g id="shape-e6089ddd-50fe-8082-8007-b5053446b9c2"><g class="fills" id="fills-e6089ddd-50fe-8082-8007-b5053446b9c2"><path d="M59.403564453125,0.548828125C67.20257568359375,-0.47119140625,80.16162109375,0.2437744140625,88.4605712890625,0.24078369140625L146.50048828125,0.227783203125L214.8255615234375,0.23577880859375C240.16748046875,0.2437744140625,262.236572265625,-2.67620849609375,283.3775634765625,14.2947998046875C311.0205078125,36.48480224609375,307.6495361328125,66.8988037109375,307.671630859375,98.5548095703125L307.6895751953125,162.74783325195312L307.66552734375,217.54684448242188C307.6585693359375,226.07479858398438,307.653564453125,234.5628662109375,307.504638671875,243.0877685546875C306.8895263671875,278.2227783203125,283.66259765625,304.5137939453125,248.32958984375,308.1297607421875C240.6875,308.9278564453125,226.1695556640625,308.5008544921875,217.8525390625,308.4927978515625L161.468505859375,308.4508056640625L93.9794921875,308.5028076171875C68.57257080078125,308.5147705078125,46.83258056640625,311.5418701171875,25.39654541015625,295.0338134765625C-2.66644287109375,273.423828125,0.13555908203125,245.0108642578125,0.10955810546875,213.40182495117188L0.0855712890625,154.30581665039062L0.10357666015625,95.5968017578125C0.112548828125,81.48980712890625,-0.62841796875,66.85577392578125,1.7275390625,52.96478271484375C6.78955078125,23.11376953125,30.14154052734375,3.88580322265625,59.403564453125,0.548828125Z" style="fill: rgb(29, 30, 35);"/></g></g></g><g id="shape-7b5df0bf-2f17-80cf-8007-b5115caa8fea" rx="0" ry="0"><g id="shape-7b5df0bf-2f17-80cf-8007-b5115caa8feb"><g class="fills" id="fills-7b5df0bf-2f17-80cf-8007-b5115caa8feb"><ellipse cx="113.3257670641164" cy="150.86303791579667" rx="51.325767064116405" ry="51.52454059083652" transform="matrix(1.000000, 0.000000, 0.000000, 1.000000, 0.000000, 0.000000)" style="fill: rgb(162, 211, 244); fill-opacity: 1;"/></g></g><g id="shape-7b5df0bf-2f17-80cf-8007-b5115caa8fec" width="99" height="153" rx="0" ry="0" style="fill: rgb(0, 0, 0);"><g id="shape-7b5df0bf-2f17-80cf-8007-b5115caa8fed" style="display: none;"><g class="fills" id="fills-7b5df0bf-2f17-80cf-8007-b5115caa8fed"><rect width="149.4211641219764" height="230.96595738304563" x="128.6208597050403" transform="matrix(0.002489, 0.999997, -0.999997, 0.002508, 348.824923, -57.697003)" style="fill: none;" ry="0" fill="none" rx="0" y="30.517021308476842"/></g></g><g id="shape-7b5df0bf-2f17-80cf-8007-b5115caa8fee" rx="0" ry="0" style="opacity: 1; fill: rgb(162, 211, 244); fill-opacity: 1;"><g id="shape-7b5df0bf-2f17-80cf-8007-b5115caa8fef"><g class="fills" id="fills-7b5df0bf-2f17-80cf-8007-b5115caa8fef"><path d="M228.05255126953125,197.78256225585938L227.611572265625,165.51681518554688L156.5028076171875,165.69512939453125L95.43316650390625,165.28231811523438L95.4334716796875,135.09622192382812L156.503173828125,135.26748657226562L227.535888671875,135.08938598632812L227.53631591796875,101.200927734375L252.20697021484375,101.20071411132812L252.20599365234375,197.78225708007812" style="fill: rgb(162, 211, 244);"/></g></g></g></g></g></g></svg>
+  <svg x="100" y="33" width="78" height="29" viewBox="-1.956388 10.267550 395.190333 147.954921" preserveAspectRatio="xMidYMid meet" fill="none"><g id="shape-7b5df0bf-2f17-80cf-8007-b5160e38a868" rx="0" ry="0"><g id="shape-7b5df0bf-2f17-80cf-8007-b51100810588" rx="0" ry="0"><g id="shape-e6089ddd-50fe-8082-8007-b50c0f51e6d0"><g class="fills" id="fills-e6089ddd-50fe-8082-8007-b50c0f51e6d0"><ellipse cx="337.16000366210943" cy="30.99999999999997" rx="20.000000000000057" ry="19.99999999999997" transform="matrix(1.000000, 0.000000, 0.000000, 1.000000, 0.000000, 0.000000)" style="fill: rgb(62, 142, 214); fill-opacity: 1;"/></g></g><g id="shape-7b5df0bf-2f17-80cf-8007-b50e6485898a" width="99" height="153" rx="0" ry="0" style="fill: rgb(0, 0, 0);"><g id="shape-7b5df0bf-2f17-80cf-8007-b50e64872daf" style="display: none;"><g class="fills" id="fills-7b5df0bf-2f17-80cf-8007-b50e64872daf"><rect width="58" height="89.99999999999994" x="343.23231912871574" transform="matrix(0.002498, 0.999997, -0.999997, 0.002498, 400.414554, -343.191553)" style="fill: none;" ry="0" fill="none" rx="0" y="-15.887658913609755"/></g></g><g id="shape-7b5df0bf-2f17-80cf-8007-b50e648fd603" rx="0" ry="0" style="opacity: 1; fill: rgb(62, 142, 214); fill-opacity: 1;"><g id="shape-7b5df0bf-2f17-80cf-8007-b50e64872db0"><g class="fills" id="fills-7b5df0bf-2f17-80cf-8007-b50e64872db0"><path d="M381.8653869628906,49.212493896484375L381.6935119628906,36.688079833984375L353.9847106933594,36.757293701171875L330.1878356933594,36.5970458984375L330.1879577636719,24.8798828125L353.9848327636719,24.94635009765625L381.6640319824219,24.877227783203125L381.6641540527344,11.722930908203125L391.2775573730469,11.72283935546875L391.2771301269531,49.212371826171875" style="fill: rgb(62, 142, 214);"/></g></g></g></g></g><g id="shape-7b5df0bf-2f17-80cf-8007-b513421bb029" style="opacity: 1;"><g class="fills" id="fills-7b5df0bf-2f17-80cf-8007-b513421bb029"><path d="M0,155.33001708984375L0,22.1300048828125L19.6199951171875,22.1300048828125L19.6199951171875,102.58999633789062L20.519989013671875,102.58999633789062L35.100006103515625,87.6500244140625L61.20001220703125,62.45001220703125L84.42001342773438,62.45001220703125L46.800018310546875,98.989990234375L88.55999755859375,155.33001708984375L64.98001098632812,155.33001708984375L32.579986572265625,110.1500244140625L19.6199951171875,122.21002197265625L19.6199951171875,155.33001708984375L0,155.33001708984375L0,155.33001708984375M110.33999633789062,155.33001708984375L110.33999633789062,139.49002075195312L132.01998901367188,139.49002075195312L132.01998901367188,78.28997802734375L100.33999633789062,78.28997802734375L100.33999633789062,62.45001220703125L151.63998413085938,62.45001220703125L151.63998413085938,139.49002075195312L171.33999633789062,139.49002075195312L171.33999633789062,155.33001708984375L110.33999633789062,155.33001708984375L110.33999633789062,155.33001708984375M194.3800048828125,155.33001708984375L194.3800048828125,22.1300048828125L214,22.1300048828125L214.08001708984375,70L215.16000366210938,70C221.16000366210938,65,220.16000366210938,66,224.16000366210938,64C229.1324462890625,61.513824462890625,236.32000732421875,60.28997802734375,243.16000366210938,60.28997802734375L243.16000366210938,60.28997802734375C254.08004760742188,60.28997802734375,262.7799987792969,64.3699951171875,269.2599792480469,72.52999877929688C275.7399597167969,80.69000244140625,278.9800109863281,92.80999755859375,278.9800109863281,108.8900146484375L278.9800109863281,108.8900146484375C278.9800109863281,124.97000122070312,275.7399597167969,137.08999633789062,269.2599792480469,145.25C262.7799987792969,153.41000366210938,254.08004760742188,157.49002075195312,243.16000366210938,157.49002075195312L243.16000366210938,157.49002075195312C236.32000732421875,157.49002075195312,227.92709350585938,156.8602294921875,223.16000366210938,154C218.16000366210938,151,219.16000366210938,152,215.16000366210938,147L215.16000366210938,147L214.08001708984375,147L214,155.33001708984375L194.3800048828125,155.33001708984375L194.3800048828125,155.33001708984375M235.05999755859375,141.47000122070312L235.05999755859375,141.47000122070312C242.5,141.47000122070312,248.23001098632812,139.19000244140625,252.24996948242188,134.6300048828125C256.2699890136719,130.07000732421875,258.2799987792969,124.010009765625,258.2799987792969,116.45001220703125L258.2799987792969,116.45001220703125L258.2799987792969,101.33001708984375C258.2799987792969,93.77001953125,256.2699890136719,87.71002197265625,252.24996948242188,83.1500244140625C248.23001098632812,78.59002685546875,242.5,76.30999755859375,235.05999755859375,76.30999755859375L235.05999755859375,76.30999755859375C232.18002319335938,76.30999755859375,229.48001098632812,76.66998291015625,226.95999145507812,77.3900146484375C224.44000244140625,78.1099853515625,222.22000122070312,79.19000244140625,220.30001831054688,80.6300048828125C218.3800048828125,82.07000732421875,216.85000610351562,83.84002685546875,215.70999145507812,85.94000244140625C214.57000732421875,88.03997802734375,214,90.52999877929688,214,93.41000366210938L214,93.41000366210938L214,124.3699951171875C214,127.25,214.57000732421875,129.74002075195312,215.70999145507812,131.83999633789062C216.85000610351562,133.94000244140625,218.3800048828125,135.70999145507812,220.30001831054688,137.14999389648438C222.22000122070312,138.58999633789062,224.44000244140625,139.67001342773438,226.95999145507812,140.3900146484375C229.48001098632812,141.11001586914062,232.18002319335938,141.47000122070312,235.05999755859375,141.47000122070312L235.05999755859375,141.47000122070312M306.3399963378906,155.33001708984375L306.3399963378906,139.49002075195312L328.0199890136719,139.49002075195312L328.0199890136719,78.28997802734375L296.3399963378906,78.28997802734375L296.3399963378906,62.45001220703125L347.6399841308594,62.45001220703125L347.6399841308594,139.49002075195312L367.3399963378906,139.49002075195312L367.3399963378906,155.33001708984375L306.3399963378906,155.33001708984375L306.3399963378906,155.33001708984375" style="fill: rgb(162, 211, 244); fill-opacity: 1;"/></g></g><g id="shape-7b5df0bf-2f17-80cf-8007-b514e03a8af5"><g class="fills" id="fills-7b5df0bf-2f17-80cf-8007-b514e03a8af5"><ellipse cx="141.66000366210938" cy="31.5" rx="12.5" ry="12.5" transform="matrix(1.000000, 0.000000, 0.000000, 1.000000, 0.000000, 0.000000)" style="fill: rgb(162, 211, 244); fill-opacity: 1;"/></g></g></g></svg>
+  <text x="1148" y="52" fill="#a2d3f4" font-family="'JetBrains Mono','Ubuntu Sans Mono','DejaVu Sans Mono',ui-monospace,'SF Mono',Menlo,Consolas,monospace" font-size="13" letter-spacing="1.2" text-anchor="end"><tspan font-size="9.5" dy="-1.5">●</tspan><tspan dy="1.5">  BENCHMARKS · FENCEBENCH · 446 VALID RUNS</tspan></text>
+  <text x="52" y="101" fill="#f4f8fb" font-family="'Inter','Ubuntu Sans','Liberation Sans',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif" font-size="30" font-weight="700" letter-spacing="-0.6">Passed vs. failed runs (and cost per passing run)</text>
+  <text x="52" y="125" fill="#aab8c2" font-family="'Inter','Ubuntu Sans','Liberation Sans',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif" font-size="14.5">Papra (9 multi-step arcs × 5 attempts) · qwen4-35b-a3b via OpenCode 2.4.4 · Kibi 2026.12.3 · est. tok/pass = median output ÷ pass rate</text>
+  <!-- Chart panel -->
+  <rect x="34" y="142" width="1132" height="436" rx="12" fill="#191c22" stroke="#34434f"/>
+  <!-- Column headers and legend -->
+  <g font-family="'JetBrains Mono','Ubuntu Sans Mono','DejaVu Sans Mono',ui-monospace,'SF Mono',Menlo,Consolas,monospace" font-size="11.5" fill="#aab8c2" letter-spacing="0.6">
+    <rect x="210" y="167" width="10" height="10" rx="2" fill="#a2d3f4"/>
+    <text x="225" y="176">PASSED</text>
+    <rect x="296" y="167" width="10" height="10" rx="2" fill="#f07178" fill-opacity="0.28" stroke="#f07178" stroke-opacity="0.6" stroke-width="1"/>
+    <text x="311" y="176">FAILED</text>
+    <text x="996" y="176" text-anchor="end">PASS / FAIL</text>
+    <text x="1134" y="176" text-anchor="end">EST. TOK / PASS</text>
+  </g>
+  <line x1="210" y1="190" x2="1134" y2="190" stroke="#34434f" stroke-opacity="0.7" stroke-width="1"/>
+  <!-- Rows -->
+  <g>
+    <g>
+      <text x="192" y="220.7" fill="#f4f8fb" font-family="'JetBrains Mono','Ubuntu Sans Mono','DejaVu Sans Mono',ui-monospace,'SF Mono',Menlo,Consolas,monospace" font-size="13.5" font-weight="700" text-anchor="end">Kibi</text>
+      <rect x="210" y="207" width="516.4" height="18" rx="3" fill="#a2d3f4" fill-opacity="1"/>
+      <rect x="728.4" y="207" width="130.8" height="18" rx="3" fill="#f07178" fill-opacity="0.28" stroke="#f07178" stroke-opacity="0.55" stroke-width="1"/>
+      <text x="996" y="220.7" fill="#f4f8fb" font-family="'JetBrains Mono','Ubuntu Sans Mono','DejaVu Sans Mono',ui-monospace,'SF Mono',Menlo,Consolas,monospace" font-size="13.5" font-weight="700" text-anchor="end">35 / 9</text>
+      <text x="1134" y="220.7" fill="#a2d3f4" font-family="'JetBrains Mono','Ubuntu Sans Mono','DejaVu Sans Mono',ui-monospace,'SF Mono',Menlo,Consolas,monospace" font-size="13.5" font-weight="700" text-anchor="end">~136k</text>
+    </g>
+    <g>
+      <text x="192" y="256.7" fill="#aab8c2" font-family="'JetBrains Mono','Ubuntu Sans Mono','DejaVu Sans Mono',ui-monospace,'SF Mono',Menlo,Consolas,monospace" font-size="13.5" text-anchor="end">Hindsight</text>
+      <rect x="210" y="243" width="162.3" height="18" rx="3" fill="#3e8ed6" fill-opacity="0.85"/>
+      <rect x="374.3" y="243" width="499.7" height="18" rx="3" fill="#f07178" fill-opacity="0.28" stroke="#f07178" stroke-opacity="0.55" stroke-width="1"/>
+      <text x="996" y="256.7" fill="#aab8c2" font-family="'JetBrains Mono','Ubuntu Sans Mono','DejaVu Sans Mono',ui-monospace,'SF Mono',Menlo,Consolas,monospace" font-size="13.5" text-anchor="end">11 / 34</text>
+      <text x="1134" y="256.7" fill="#aab8c2" font-family="'JetBrains Mono','Ubuntu Sans Mono','DejaVu Sans Mono',ui-monospace,'SF Mono',Menlo,Consolas,monospace" font-size="13.5" text-anchor="end">~82k</text>
+    </g>
+    <g>
+      <text x="192" y="292.7" fill="#aab8c2" font-family="'JetBrains Mono','Ubuntu Sans Mono','DejaVu Sans Mono',ui-monospace,'SF Mono',Menlo,Consolas,monospace" font-size="13.5" text-anchor="end">Code Comments</text>
+      <rect x="210" y="279" width="147.6" height="18" rx="3" fill="#3e8ed6" fill-opacity="0.85"/>
+      <rect x="359.6" y="279" width="499.7" height="18" rx="3" fill="#f07178" fill-opacity="0.28" stroke="#f07178" stroke-opacity="0.55" stroke-width="1"/>
+      <text x="996" y="292.7" fill="#aab8c2" font-family="'JetBrains Mono','Ubuntu Sans Mono','DejaVu Sans Mono',ui-monospace,'SF Mono',Menlo,Consolas,monospace" font-size="13.5" text-anchor="end">10 / 34</text>
+      <text x="1134" y="292.7" fill="#aab8c2" font-family="'JetBrains Mono','Ubuntu Sans Mono','DejaVu Sans Mono',ui-monospace,'SF Mono',Menlo,Consolas,monospace" font-size="13.5" text-anchor="end">~94k</text>
+    </g>
+    <g>
+      <text x="192" y="328.7" fill="#aab8c2" font-family="'JetBrains Mono','Ubuntu Sans Mono','DejaVu Sans Mono',ui-monospace,'SF Mono',Menlo,Consolas,monospace" font-size="13.5" text-anchor="end">Docs</text>
+      <rect x="210" y="315" width="103.3" height="18" rx="3" fill="#3e8ed6" fill-opacity="0.85"/>
+      <rect x="315.3" y="315" width="558.7" height="18" rx="3" fill="#f07178" fill-opacity="0.28" stroke="#f07178" stroke-opacity="0.55" stroke-width="1"/>
+      <text x="996" y="328.7" fill="#aab8c2" font-family="'JetBrains Mono','Ubuntu Sans Mono','DejaVu Sans Mono',ui-monospace,'SF Mono',Menlo,Consolas,monospace" font-size="13.5" text-anchor="end">7 / 38</text>
+      <text x="1134" y="328.7" fill="#aab8c2" font-family="'JetBrains Mono','Ubuntu Sans Mono','DejaVu Sans Mono',ui-monospace,'SF Mono',Menlo,Consolas,monospace" font-size="13.5" text-anchor="end">~213k</text>
+    </g>
+    <g>
+      <text x="192" y="364.7" fill="#aab8c2" font-family="'JetBrains Mono','Ubuntu Sans Mono','DejaVu Sans Mono',ui-monospace,'SF Mono',Menlo,Consolas,monospace" font-size="13.5" text-anchor="end">Tortoise</text>
+      <rect x="210" y="351" width="88.5" height="18" rx="3" fill="#3e8ed6" fill-opacity="0.85"/>
+      <rect x="300.5" y="351" width="573.5" height="18" rx="3" fill="#f07178" fill-opacity="0.28" stroke="#f07178" stroke-opacity="0.55" stroke-width="1"/>
+      <text x="996" y="364.7" fill="#aab8c2" font-family="'JetBrains Mono','Ubuntu Sans Mono','DejaVu Sans Mono',ui-monospace,'SF Mono',Menlo,Consolas,monospace" font-size="13.5" text-anchor="end">6 / 39</text>
+      <text x="1134" y="364.7" fill="#aab8c2" font-family="'JetBrains Mono','Ubuntu Sans Mono','DejaVu Sans Mono',ui-monospace,'SF Mono',Menlo,Consolas,monospace" font-size="13.5" text-anchor="end">~218k</text>
+    </g>
+    <g>
+      <text x="192" y="400.7" fill="#aab8c2" font-family="'JetBrains Mono','Ubuntu Sans Mono','DejaVu Sans Mono',ui-monospace,'SF Mono',Menlo,Consolas,monospace" font-size="13.5" text-anchor="end">AGENTS.md</text>
+      <rect x="210" y="387" width="73.8" height="18" rx="3" fill="#3e8ed6" fill-opacity="0.85"/>
+      <rect x="285.8" y="387" width="573.5" height="18" rx="3" fill="#f07178" fill-opacity="0.28" stroke="#f07178" stroke-opacity="0.55" stroke-width="1"/>
+      <text x="996" y="400.7" fill="#aab8c2" font-family="'JetBrains Mono','Ubuntu Sans Mono','DejaVu Sans Mono',ui-monospace,'SF Mono',Menlo,Consolas,monospace" font-size="13.5" text-anchor="end">5 / 39</text>
+      <text x="1134" y="400.7" fill="#aab8c2" font-family="'JetBrains Mono','Ubuntu Sans Mono','DejaVu Sans Mono',ui-monospace,'SF Mono',Menlo,Consolas,monospace" font-size="13.5" text-anchor="end">~150k</text>
+    </g>
+    <g>
+      <text x="192" y="436.7" fill="#aab8c2" font-family="'JetBrains Mono','Ubuntu Sans Mono','DejaVu Sans Mono',ui-monospace,'SF Mono',Menlo,Consolas,monospace" font-size="13.5" text-anchor="end">Beads</text>
+      <rect x="210" y="423" width="73.8" height="18" rx="3" fill="#3e8ed6" fill-opacity="0.85"/>
+      <rect x="285.8" y="423" width="588.2" height="18" rx="3" fill="#f07178" fill-opacity="0.28" stroke="#f07178" stroke-opacity="0.55" stroke-width="1"/>
+      <text x="996" y="436.7" fill="#aab8c2" font-family="'JetBrains Mono','Ubuntu Sans Mono','DejaVu Sans Mono',ui-monospace,'SF Mono',Menlo,Consolas,monospace" font-size="13.5" text-anchor="end">5 / 40</text>
+      <text x="1134" y="436.7" fill="#aab8c2" font-family="'JetBrains Mono','Ubuntu Sans Mono','DejaVu Sans Mono',ui-monospace,'SF Mono',Menlo,Consolas,monospace" font-size="13.5" text-anchor="end">~299k</text>
+    </g>
+    <g>
+      <text x="192" y="472.7" fill="#aab8c2" font-family="'JetBrains Mono','Ubuntu Sans Mono','DejaVu Sans Mono',ui-monospace,'SF Mono',Menlo,Consolas,monospace" font-size="13.5" text-anchor="end">Basic Memory</text>
+      <rect x="210" y="459" width="73.8" height="18" rx="3" fill="#3e8ed6" fill-opacity="0.85"/>
+      <rect x="285.8" y="459" width="588.2" height="18" rx="3" fill="#f07178" fill-opacity="0.28" stroke="#f07178" stroke-opacity="0.55" stroke-width="1"/>
+      <text x="996" y="472.7" fill="#aab8c2" font-family="'JetBrains Mono','Ubuntu Sans Mono','DejaVu Sans Mono',ui-monospace,'SF Mono',Menlo,Consolas,monospace" font-size="13.5" text-anchor="end">5 / 40</text>
+      <text x="1134" y="472.7" fill="#aab8c2" font-family="'JetBrains Mono','Ubuntu Sans Mono','DejaVu Sans Mono',ui-monospace,'SF Mono',Menlo,Consolas,monospace" font-size="13.5" text-anchor="end">~306k</text>
+    </g>
+    <g>
+      <text x="192" y="508.7" fill="#aab8c2" font-family="'JetBrains Mono','Ubuntu Sans Mono','DejaVu Sans Mono',ui-monospace,'SF Mono',Menlo,Consolas,monospace" font-size="13.5" text-anchor="end">Mem0</text>
+      <rect x="210" y="495" width="73.8" height="18" rx="3" fill="#3e8ed6" fill-opacity="0.85"/>
+      <rect x="285.8" y="495" width="588.2" height="18" rx="3" fill="#f07178" fill-opacity="0.28" stroke="#f07178" stroke-opacity="0.55" stroke-width="1"/>
+      <text x="996" y="508.7" fill="#aab8c2" font-family="'JetBrains Mono','Ubuntu Sans Mono','DejaVu Sans Mono',ui-monospace,'SF Mono',Menlo,Consolas,monospace" font-size="13.5" text-anchor="end">5 / 40</text>
+      <text x="1134" y="508.7" fill="#aab8c2" font-family="'JetBrains Mono','Ubuntu Sans Mono','DejaVu Sans Mono',ui-monospace,'SF Mono',Menlo,Consolas,monospace" font-size="13.5" text-anchor="end">~224k</text>
+    </g>
+    <g>
+      <text x="192" y="544.7" fill="#aab8c2" font-family="'JetBrains Mono','Ubuntu Sans Mono','DejaVu Sans Mono',ui-monospace,'SF Mono',Menlo,Consolas,monospace" font-size="13.5" text-anchor="end">None</text>
+      <rect x="210" y="531" width="14.8" height="18" rx="3" fill="#3e8ed6" fill-opacity="0.85"/>
+      <rect x="226.8" y="531" width="632.5" height="18" rx="3" fill="#f07178" fill-opacity="0.28" stroke="#f07178" stroke-opacity="0.55" stroke-width="1"/>
+      <text x="996" y="544.7" fill="#aab8c2" font-family="'JetBrains Mono','Ubuntu Sans Mono','DejaVu Sans Mono',ui-monospace,'SF Mono',Menlo,Consolas,monospace" font-size="13.5" text-anchor="end">1 / 43</text>
+      <text x="1134" y="544.7" fill="#aab8c2" font-family="'JetBrains Mono','Ubuntu Sans Mono','DejaVu Sans Mono',ui-monospace,'SF Mono',Menlo,Consolas,monospace" font-size="13.5" text-anchor="end">~749k</text>
+    </g>
+  </g>
+  <!-- Footer -->
+  <text x="52" y="606" fill="#a2d3f4" font-family="'JetBrains Mono','Ubuntu Sans Mono','DejaVu Sans Mono',ui-monospace,'SF Mono',Menlo,Consolas,monospace" font-size="13">getkibi.dev/guide/benchmarks.html</text>
+  <text x="1148" y="606" fill="#aab8c2" font-family="'Inter','Ubuntu Sans','Liberation Sans',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif" font-size="12.5" text-anchor="end">In-sample arcs for Kibi · other setups ran as shipped</text>
+</svg>
