@@ -166,15 +166,15 @@ async function applyVocabularyAlignment(
   if (!context?.prolog || !initial.isStrict) return unchanged;
 
   const proposedSubjectKey = normalizeSubjectKey(extracted.claim.subjectKey);
-  const initialPropProps = initial.propertyFact?.properties;
+  const initialPropProps = initial.propertyFact.properties;
   const outcome = await alignRequirementVocabulary(context, {
     claimKey,
     statement: extracted.statement,
     proposedSubjectKey,
     proposedPropertyKey: extracted.claim.propertyKey,
     valueDimension: inferPropertyValueDimension(
-      initialPropProps?.unit as string | undefined,
-      initialPropProps?.value_type as string | undefined,
+      initialPropProps.unit as string | undefined,
+      initialPropProps.value_type as string | undefined,
     ),
   });
   if (outcome === null) return unchanged;
