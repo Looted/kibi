@@ -209,11 +209,10 @@ function documentId(file: string): string | undefined {
     // a Buffer identically via toString().
     // Stryker disable next-line StringLiteral
     const text = readFileSync(file, "utf8");
-    const match = FRONT_MATTER.exec(text);
-    if (match === null) return undefined;
-    return /^id:\s*["']?([^"'\s]+)["']?\s*$/m.exec(match[1]!)?.[1];
+    const head = FRONT_MATTER.exec(text)![1]!;
+    return /^id:\s*["']?([^"'\s]+)["']?\s*$/m.exec(head)![1];
   } catch {
-    // An unreadable document names nothing.
+    // An unreadable document or one without an id in front matter names nothing.
   }
   return undefined;
 }
