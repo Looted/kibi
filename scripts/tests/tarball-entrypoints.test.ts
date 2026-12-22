@@ -139,6 +139,19 @@ describe("missingEntryPoints", () => {
       missingEntryPoints({ main: "dist\\cli.js" }, ["./package/dist/cli.js"]),
     ).toEqual([]);
   });
+
+  test("strips package/ only once on tarball entries and never on manifest targets", () => {
+    expect(
+      missingEntryPoints({ main: "./package/sub.js" }, [
+        "package/package/sub.js",
+      ]),
+    ).toEqual([]);
+    expect(
+      missingEntryPoints({ main: "./dist/a.js" }, [
+        "package/package/dist/a.js",
+      ]),
+    ).toEqual(["dist/a.js"]);
+  });
 });
 
 describe("tarball reading", () => {

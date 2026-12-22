@@ -219,6 +219,7 @@ export {
   codedErrorOf,
   fitOperationResult,
   isKbRejection,
+  publicRejectionCode,
   normalizeResultPayload,
   operationData,
   prepareOperationInput,

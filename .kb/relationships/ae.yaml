@@ -559,6 +559,62 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-83f743148708
+  - type: executable_for
+    from: SYM-test-firm-edit-comment-only-unit
+    to: TEST-firm-edit-value-type-pair
+    created_at: 2026-12-18T14:02:14.547Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-56c6aac5b3b7
+  - type: constrains
+    from: REQ-changeset-claims-run-linked-tests
+    to: FACT-SUBJ-kibi-release-notes
+    created_at: 2026-12-19T03:07:46.051Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-eaed828fb43f
+  - type: specified_by
+    from: REQ-changeset-claims-run-linked-tests
+    to: SCEN-changeset-claims-run-linked-tests
+    created_at: 2026-12-19T03:07:46.098Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-7adc693c26fd
+  - type: specified_by
+    from: REQ-changeset-claims-run-linked-tests
+    to: SCEN-NEG-changeset-claims-run-linked-tests
+    created_at: 2026-12-19T03:07:46.127Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-254e49f295b4
+  - type: verified_by
+    from: REQ-changeset-claims-run-linked-tests
+    to: TEST-changeset-claims-ledger
+    created_at: 2026-12-19T03:07:46.148Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-94bf12438026
+  - type: requires_property
+    from: REQ-changeset-claims-run-linked-tests
+    to: FACT-PROP-F80508B2DA5D921B-ONE
+    created_at: 2026-12-19T10:12:32.999Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-220953315d57
+  - type: specified_by
+    from: REQ-changeset-claims-run-linked-tests
+    to: SCEN-NEG-changeset-claims-link-matches-several
+    created_at: 2026-12-19T10:20:24.081Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-23cb74b3bcdf
+  - type: specified_by
+    from: REQ-changeset-claims-run-linked-tests
+    to: SCEN-NEG-changeset-claims-link-matches-none
+    created_at: 2026-12-19T10:20:24.277Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-e9ba47b978d3
   - type: assumes
     from: SCEN-hook-downstream-firm-rows
     to: FACT-PROP-hook-downstream-firm-rows-common-term-share
@@ -566,3 +622,31 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-38a4aed7b5a7
+  - type: implements
+    from: SYM-firm-edit-code-paired-symbol
+    to: REQ-firm-edit-gate-kb-review-firm
+    created_at: 2026-12-21T00:06:42.376Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-8040640e1596
+  - type: covered_by
+    from: SYM-firm-edit-code-paired-symbol
+    to: TEST-firm-edit-value-type-pair
+    created_at: 2026-12-21T00:06:42.393Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-6aa2011913fb
+  - type: implements
+    from: SYM-workspace-mutation-lock-reclaim-dead-source-lock-policy
+    to: REQ-source-mutation-lock-dead-holder-reclaim
+    created_at: 2026-12-21T09:19:17.503Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-53da93833e56
+  - type: covered_by
+    from: SYM-workspace-mutation-lock-reclaim-dead-source-lock-policy
+    to: TEST-source-mutation-lock-dead-holder-reclaim
+    created_at: 2026-12-21T09:19:17.519Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-dba38f42c40c

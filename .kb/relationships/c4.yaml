@@ -454,3 +454,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-636cb6adde3b
+  - type: validates
+    from: TEST-host-launchers-real-workspace
+    to: SCEN-host-launchers-real-workspace-ci
+    created_at: 2026-12-21T11:36:50.881Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-f4dab0a2c7bb
+  - type: validates
+    from: TEST-host-launchers-real-workspace
+    to: SCEN-NEG-host-launchers-real-workspace-ci
+    created_at: 2026-12-21T11:36:50.912Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-04d6fa8a8c01

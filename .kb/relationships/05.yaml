@@ -542,6 +542,20 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-5507e01b98ea
+  - type: covered_by
+    from: SYM-changeset-claims-stanceOf
+    to: TEST-changeset-claims-ledger
+    created_at: 2026-12-18T14:39:17.463Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-22dd2703e07d
+  - type: implements
+    from: SYM-changeset-claims-stanceOf
+    to: REQ-changeset-claims-no-contradiction
+    created_at: 2026-12-18T14:39:17.498Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-dd29f081e797
   - type: assumes
     from: SCEN-kibi-signoff-level-approval-status
     to: FACT-decision-approval-decision-without-status

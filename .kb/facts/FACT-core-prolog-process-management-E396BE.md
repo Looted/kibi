@@ -1,17 +1,17 @@
 ---
-title: Communication with the Prolog engine uses a framed JSON-RPC bridge ens
+title: Communication with the Prolog engine uses a length-prefixed framed protocol over the child's standard input and output, ensuring robust serialization of complex entity graphs
 status: active
 fact_kind: predicate
 predicate_name: logical_requirement_rule
 predicate_args:
   - kibi.engine.prolog_process
-  - framed_json_rpc_bridge
+  - length_prefixed_framed_protocol
   - robust_entity_graph_serialization
 predicate_namespace: kibi.requirements
-canonical_key: logical_requirement_rule(kibi.engine.prolog_process,framed_json_rpc_bridge,robust_entity_graph_serialization)
+canonical_key: logical_requirement_rule(kibi.engine.prolog_process,length_prefixed_framed_protocol,robust_entity_graph_serialization)
 polarity: assert
-claim_key: CLAIM-90709BED7EE396BE
-claim_text: Communication with the Prolog engine uses a framed JSON-RPC bridge ensuring robust serialization of complex entity graphs
+claim_key: CLAIM-0352047C7E536F0B
+claim_text: Communication with the Prolog engine uses a length-prefixed framed protocol over the child's standard input and output, ensuring robust serialization of complex entity graphs
 tags:
   - lane:ontology
   - requirements

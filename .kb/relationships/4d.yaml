@@ -419,3 +419,45 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-3a821991c90f
+  - type: executable_for
+    from: SYM-test-engine-read-pool
+    to: TEST-engine-concurrent-reads
+    created_at: 2026-12-20T13:07:08.051Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-a7faabe21da8
+  - type: requires_predicate
+    from: REQ-engine-read-goal-classification
+    to: FACT-PRED-engine-read-goal-classification-typed-read-request
+    created_at: 2026-12-20T13:07:36.314Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-e6fb57825840
+  - type: requires_predicate
+    from: REQ-engine-read-goal-classification
+    to: FACT-PRED-engine-read-goal-classification-query-goal-with-known-read-predicates
+    created_at: 2026-12-20T13:07:36.334Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-18a889200bf6
+  - type: requires_predicate
+    from: REQ-engine-read-goal-classification
+    to: FACT-PRED-engine-read-goal-classification-other-request
+    created_at: 2026-12-20T13:07:36.343Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-c7385a402070
+  - type: specified_by
+    from: REQ-engine-read-goal-classification
+    to: SCEN-engine-read-goal-classification
+    created_at: 2026-12-20T13:07:36.351Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-ce2942f713a5
+  - type: specified_by
+    from: REQ-engine-read-goal-classification
+    to: SCEN-NEG-engine-read-goal-classification
+    created_at: 2026-12-20T13:07:36.363Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-399096d0410f

@@ -2519,4 +2519,35 @@ describe("the notes and advice a write reports", () => {
       "quantity",
     ]);
   });
+
+  test("warns when acquiring the workspace lock reclaimed a dead holder", async () => {
+    const spy = spyOn(
+      lockModule,
+      "acquireWorkspaceMutationLock",
+    ).mockImplementationOnce(
+      async () =>
+        ({
+          ...LOCK,
+          reclaimed: [
+            {
+              pid: 99999,
+              acquiredAt: 0,
+              reclaimedAt: 1,
+              reclaimedByPid: process.pid,
+            },
+          ],
+        }) as never,
+    );
+    try {
+      const result = await executeUpsert(
+        fact(),
+        context({ fs: nodeFilesystem }),
+      );
+      expect(result.structuredContent?.warnings).toContain(
+        "Reclaimed stale source-authoring lock from dead pid(s): 99999.",
+      );
+    } finally {
+      spy.mockRestore();
+    }
+  });
 });

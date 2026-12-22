@@ -524,3 +524,31 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-2e716a1e41ef
+  - type: assumes
+    from: SCEN-NEG-engine-unresponsive-reported
+    to: FACT-NEG-engine-unresponsive-reported
+    created_at: 2026-12-18T14:00:58.071Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-601828559253
+  - type: verified_by
+    from: SCEN-NEG-source-mutation-lock-dead-holder-reclaim
+    to: TEST-source-mutation-lock-dead-holder-reclaim
+    created_at: 2026-12-21T11:24:32.164Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-91a0762514af
+  - type: assumes
+    from: SCEN-NEG-source-mutation-lock-dead-holder-reclaim
+    to: FACT-NEG-source-mutation-lock-dead-reclaim
+    created_at: 2026-12-21T11:27:44.893Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-022a5f07eb10
+  - type: assumes
+    from: SCEN-NEG-source-mutation-lock-dead-holder-reclaim
+    to: FACT-NEG-source-mutation-lock-janitor-clean
+    created_at: 2026-12-21T11:27:44.918Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-1c9015f34906

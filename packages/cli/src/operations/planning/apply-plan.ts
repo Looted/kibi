@@ -108,6 +108,7 @@ import {
   type WorkspaceMutationLockHandle,
   type WorkspaceMutationLockReclaim,
   acquireWorkspaceMutationLock,
+  reclaimDeadSourceLockPolicy,
   releaseWorkspaceMutationLock,
 } from "../mutation/workspace-mutation-lock.js";
 import {
@@ -2938,7 +2939,7 @@ export async function executeApplyPlan(
   const lock: WorkspaceMutationLockHandle = await acquireWorkspaceMutationLock(
     context.workspaceRoot,
     applyingJournal === undefined
-      ? {}
+      ? reclaimDeadSourceLockPolicy(context.workspaceRoot)
       : {
           // The interrupted bootstrap this call recovers left its lock
           // behind; a dead holder's lock is reclaimed and recorded instead

@@ -470,6 +470,45 @@ describe("collectFullKbQualityDiagnostics", () => {
     expect(diagnostics[0]?.id).not.toBe("logical_coverage_review");
   });
 
+  it("waits for flagged ids given as a promise, after reading the KB", async () => {
+    const prolog = makeProlog();
+    const queried: string[] = [];
+    const query = prolog.query.bind(prolog);
+    prolog.query = async (goal) => {
+      queried.push(String(goal));
+      return query(goal);
+    };
+    let release!: (ids: ReadonlySet<string>) => void;
+    const flagged = new Promise<ReadonlySet<string>>((resolve) => {
+      release = resolve;
+    });
+    let done = false;
+    const pending = collectFullKbQualityDiagnostics({
+      prolog,
+      hardViolationEntityIds: flagged,
+    }).then((diagnostics) => {
+      done = true;
+      return diagnostics;
+    });
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    // The KB was read while the ids were still to come.
+    expect(queried.length).toBeGreaterThan(0);
+    expect(done).toBe(false);
+    release(new Set(["REQ-NORMATIVE"]));
+    const withFlag = await pending;
+    const plain = await collectFullKbQualityDiagnostics({
+      prolog: makeProlog(),
+      hardViolationEntityIds: new Set(["REQ-NORMATIVE"]),
+    });
+    expect(withFlag).toEqual(plain);
+    expect(
+      withFlag.some(
+        (d) =>
+          d.id === "logical_coverage_review" && d.entityId === "REQ-NORMATIVE",
+      ),
+    ).toBe(false);
+  });
+
   it("returns all diagnostics when maxDiagnostics is negative", async () => {
     const diagnostics = await collectFullKbQualityDiagnostics({
       prolog: makeProlog(),

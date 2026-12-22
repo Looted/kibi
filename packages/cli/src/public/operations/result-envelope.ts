@@ -11,6 +11,7 @@ export {
   KbRejection,
   codedErrorOf,
   isKbRejection,
+  publicRejectionCode,
   retryOf,
 } from "../../cli-errors.js";
 export { prepareOperationInput } from "../../cli-validate.js";

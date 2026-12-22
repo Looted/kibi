@@ -678,6 +678,20 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-47acdfc931f4
+  - type: validates
+    from: TEST-engine-unresponsive-reported
+    to: SCEN-engine-unresponsive-reported
+    created_at: 2026-12-18T14:01:02.788Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-daebd208cf8e
+  - type: validates
+    from: TEST-engine-unresponsive-reported
+    to: SCEN-NEG-engine-unresponsive-reported
+    created_at: 2026-12-18T14:01:02.834Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-d6bb050653c0
   - type: implements
     from: SYM-ts-morph-runtime-create-text-project
     to: REQ-kibi-check-staged-judge-source-file
