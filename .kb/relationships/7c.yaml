@@ -426,6 +426,20 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-dbbcc26a5ee5
+  - type: implements
+    from: SYM-sibling-review-write-sibling-review
+    to: REQ-kibi-sibling-rule-verdicts
+    created_at: 2026-12-18T16:37:50.289Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-c83335c1a769
+  - type: covered_by
+    from: SYM-sibling-review-write-sibling-review
+    to: TEST-kibi-sibling-rule-verdicts
+    created_at: 2026-12-18T16:45:34.825Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-e52562352104
   - type: assumes
     from: SCEN-NEG-staged-gate-projection-cache-validity-INVALID
     to: FACT-NEG-staged-gate-projection-cache-validity-INVALID

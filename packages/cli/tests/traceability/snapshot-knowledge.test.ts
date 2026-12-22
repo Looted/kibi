@@ -1,11 +1,20 @@
 // executable_for TEST-source-analysis-v2-contract
 import { afterEach, describe, expect, test } from "bun:test";
 import { execFileSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import {
+  mkdirSync,
+  mkdtempSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { captureStagedSnapshot } from "../../src/traceability/git-change-snapshot.js";
-import { readSnapshotKnowledge } from "../../src/traceability/snapshot-knowledge.js";
+import {
+  readSnapshotKnowledge,
+  readWorkspaceKnowledge,
+} from "../../src/traceability/snapshot-knowledge.js";
 
 const roots: string[] = [];
 afterEach(() => {
@@ -57,6 +66,25 @@ describe("snapshot knowledge", () => {
     ).toEqual([{ type: "implements", from: "SYM-stable", to: "REQ-snapshot" }]);
     snapshot.assertUnchanged();
   });
+  test("refuses captured knowledge that is not a regular file", () => {
+    const f = fixture();
+    symlinkSync(
+      "REQ-snapshot.md",
+      join(f.root, ".kb/requirements/REQ-link.md"),
+    );
+    f.git("add", ".kb");
+    const snapshot = captureStagedSnapshot(f.root);
+    expect(() =>
+      readSnapshotKnowledge(
+        snapshot.readGit,
+        snapshot.headTree,
+        snapshot.readBlobs,
+      ),
+    ).toThrow(
+      "Snapshot knowledge must be a regular file: .kb/requirements/REQ-link.md",
+    );
+  });
+
   test("a link both the document and a shard declare is kept once", () => {
     const f = fixture();
     f.write(
@@ -122,5 +150,22 @@ describe("snapshot knowledge", () => {
       ).some((row) => row.entity.id === "SYM-stable"),
     ).toBe(true);
     expect(() => snapshot.assertUnchanged()).toThrow();
+  });
+  test("workspace knowledge compiles the files on disk, staged or not", () => {
+    const f = fixture();
+    f.write(
+      ".kb/requirements/REQ-unstaged.md",
+      "---\nid: REQ-unstaged\ntitle: Unstaged requirement\nstatus: open\n---\nStay on disk.\n",
+    );
+    f.write(".kb/notes.txt", "not knowledge");
+    const knowledge = readWorkspaceKnowledge(f.root);
+    expect(knowledge.map((row) => row.entity.id).sort()).toEqual([
+      "REQ-snapshot",
+      "REQ-unstaged",
+      "SYM-stable",
+    ]);
+    expect(
+      knowledge.find((row) => row.entity.id === "SYM-stable")?.relationships,
+    ).toEqual([{ type: "implements", from: "SYM-stable", to: "REQ-snapshot" }]);
   });
 });

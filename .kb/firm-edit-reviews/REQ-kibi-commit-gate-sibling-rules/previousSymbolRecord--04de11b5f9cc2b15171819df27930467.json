@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-commit-gate-sibling-rules",
+  "sourceFile": "packages/cli/src/public/impact/sibling-rules.ts",
+  "symbol": "previousSymbolRecord",
+  "verdict": "keeps",
+  "note": "Moved rename-pairing ownership to approved child requirement REQ-kibi-sibling-rules-rename-pairing; sibling-rules.ts code is unchanged and keeps REQ-kibi-commit-gate-sibling-rules.",
+  "statementHash": "sha256:51fb5a8df8280c6423bbf6a1978a2e300ac7913446f50e5198c62226df8f3c0b",
+  "codeHash": "removed",
+  "startLine": 0,
+  "endLine": 0,
+  "recordedAt": "2026-12-22T12:00:15.650Z"
+}

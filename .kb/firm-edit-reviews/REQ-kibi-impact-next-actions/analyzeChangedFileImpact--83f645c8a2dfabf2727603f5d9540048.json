@@ -4,11 +4,11 @@
   "sourceFile": "packages/cli/src/public/impact/analyzer.ts",
   "symbol": "analyzeChangedFileImpact",
   "verdict": "keeps",
-  "note": "Behaviour-preserving edits inside the symbol: how the staged inventory, sources and analyses are handed to the firm-edit gate (casts for values a snapshot always has, the inventory passed as is) and the working-tree readReceipt reading with readFileSync(p).toString(\"utf8\") instead of readFileSync(p, \"utf8\"); the linked entities and blocking suggestions it reports are the same.",
+  "note": "Removing redundant snapshotKnowledge and analyses optional-chaining guards and adding equivalent-mutant comments keeps all impact diagnostics and suggestions unchanged.",
   "statementHash": "sha256:1e680d241efda0bec58c3490da18cdbd11aa54f2335203bc483cd6159d75741a",
-  "codeHash": "sha256:b0ec7e542f45b92e8121aca130837f1ba150fa7c2115435cd0995fbb9585ff20",
-  "startLine": 54,
-  "endLine": 384,
-  "codeLines": 304,
-  "recordedAt": "2026-12-19T09:30:27.169Z"
+  "codeHash": "sha256:81319705c34c1b6b45930f098efbacb9a267241e5ad29c286af591de49f8949f",
+  "startLine": 60,
+  "endLine": 448,
+  "codeLines": 359,
+  "recordedAt": "2026-12-22T12:42:53.193Z"
 }

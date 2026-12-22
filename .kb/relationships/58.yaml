@@ -374,6 +374,20 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-a93ec04b91b3
+  - type: implements
+    from: SYM-sibling-rules-sibling-code-reader
+    to: REQ-kibi-commit-gate-sibling-rules
+    created_at: 2026-12-18T16:27:05.478Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-79a8917689d2
+  - type: covered_by
+    from: SYM-sibling-rules-sibling-code-reader
+    to: TEST-kibi-commit-gate-sibling-rules
+    created_at: 2026-12-18T16:27:05.494Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-dd4b75306d13
   - type: covered_by
     from: SYM-changeset-claims-classifySentence
     to: TEST-changeset-claims-ledger

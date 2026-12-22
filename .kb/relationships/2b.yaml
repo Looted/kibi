@@ -489,6 +489,13 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-ce554bc67003
+  - type: assumes
+    from: SCEN-NEG-sibling-verdicts-from-change-tree
+    to: FACT-NEG-sibling-verdicts-from-change-tree
+    created_at: 2026-12-19T07:27:30.919Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-7b1b6fb2cbde
   - type: requires_property
     from: REQ-decision-approval-record
     to: FACT-decision-approval-approval-without-person
