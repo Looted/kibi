@@ -1905,6 +1905,23 @@ Quality diagnostics may also appear during full or staged checks. They are desig
 
 ---
 
+## `kibi derive-test-plan <entityId>` (alias: `kibi testgen`)
+
+Derives a deterministic `kibi.test-plan.v1` test plan from a `REQ-*` or `ADR-*` entity via the Prolog `derive_obligations` RPC:
+
+```bash
+kibi testgen REQ-retry-limit --lang typescript --uncovered-only --json
+```
+
+**Options:**
+- `--lang <language>` — Target language template (`typescript` / `fast-check`, `python` / `hypothesis`, `rust` / `proptest`, `prolog` / `plunit`)
+- `--limit <n>` — Obligation page size (default `12`)
+- `--offset <n>` — Obligation pagination offset (default `0`)
+- `--uncovered-only` — Include only uncovered obligations
+- `--json` — Emit the full `kibi.test-plan.v1` JSON object (`obligations`, `forbiddenMockSymbols`, `applyPlanBatches`, `template`)
+
+---
+
 *For detailed system architecture, see [architecture.md](architecture.md)*
 *For entity and relationship schemas, see [entity-schema.md](entity-schema.md)*
 *For MCP server reference, see [mcp-reference.md](mcp-reference.md)*

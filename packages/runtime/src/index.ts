@@ -88,6 +88,16 @@ export {
   validateEntityType,
   validateUpsertSpec,
   withContractDefaults,
+  TEST_PLAN_VERSION,
+  deriveTestPlan,
+} from "@getkibi/cli/operations";
+export type {
+  ApplyPlanUpsertEntry,
+  DeriveTestPlanInput,
+  ForbiddenMockSymbol,
+  TestPlanLanguage,
+  TestPlanResult,
+  TestPlanTemplate,
 } from "@getkibi/cli/operations";
 export type {
   ImpactReviewPreparationScope,
