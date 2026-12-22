@@ -785,25 +785,26 @@ describe("impact evidence", () => {
       expect(projectionCacheDirectory("/ws", { kbPath: "/kb" })).toBeUndefined();
       expect(spy).not.toHaveBeenCalled();
 
+      const existingStore = os.tmpdir();
       spy.mockReturnValueOnce({
         error: "detached",
-        storePath: "/store/main",
+        storePath: existingStore,
       } as never);
       expect(projectionCacheDirectory("/ws", { branch: "main" })).toBeUndefined();
 
       spy.mockReturnValueOnce({
-        storePath: "/store/main",
+        storePath: existingStore,
         readOnly: "detached",
       } as never);
       expect(projectionCacheDirectory("/ws", { branch: "main" })).toBeUndefined();
 
       spy.mockReturnValueOnce({
-        storePath: "/store/main",
+        storePath: existingStore,
         "": "trap",
       } as never);
-      expect(projectionCacheDirectory("/ws", { branch: "main" })).toBe(
-        projectionCacheLocation("/store/main"),
-      );
+      const located = projectionCacheDirectory("/ws", { branch: "main" });
+      expect(located).toBeString();
+      expect(located).toBe(projectionCacheLocation(existingStore));
     } finally {
       spy.mockRestore();
     }
