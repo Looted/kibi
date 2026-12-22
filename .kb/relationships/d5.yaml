@@ -475,3 +475,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-6c77520ef6d4
+  - type: validates
+    from: TEST-ci-staged-mutation-backstop
+    to: SCEN-ci-staged-mutation-backstop
+    created_at: 2026-12-20T06:50:54.681Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-ef32bc5000b2
+  - type: validates
+    from: TEST-ci-staged-mutation-backstop
+    to: SCEN-NEG-ci-staged-mutation-backstop-SKIPPED-HOOK
+    created_at: 2026-12-20T06:50:54.711Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-25ff7d1b7945

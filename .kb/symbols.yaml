@@ -62633,7 +62633,11 @@ symbols:
       - type: covered_by
         target: TEST-ci-staged-mutation
       - type: covered_by
+        target: TEST-ci-staged-mutation-backstop
+      - type: covered_by
         target: TEST-e2e-staged-mutation
+      - type: implements
+        target: REQ-ci-staged-mutation-backstop
       - type: implements
         target: REQ-staged-mutation-blocks
   - id: SYM-staged-mutation-resolve-scope
@@ -62828,7 +62832,11 @@ symbols:
       - type: covered_by
         target: TEST-ci-staged-mutation
       - type: covered_by
+        target: TEST-ci-staged-mutation-backstop
+      - type: covered_by
         target: TEST-e2e-staged-mutation
+      - type: implements
+        target: REQ-ci-staged-mutation-backstop
       - type: implements
         target: REQ-staged-mutation-blocks
   - id: SYM-staged-mutation-staged-config
@@ -63385,6 +63393,74 @@ symbols:
         target: TEST-kibi-operation-interface-parity
       - type: implements
         target: REQ-kibi-operation-interface-parity
+  - id: SYM-test-ci-staged-mutation-job
+    title: ci-staged-mutation job contract suite
+    status: active
+    sourceFile: scripts/tests/ci-staged-mutation-job.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-20T06:49:29.809Z
+    relationships:
+      - type: executable_for
+        target: TEST-ci-staged-mutation-backstop
+  - id: SYM-staged-mutation-range-change
+    title: rangeChange
+    sourceFile: scripts/staged-mutation.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-20T06:49:48.768Z
+    relationships:
+      - type: covered_by
+        target: TEST-ci-staged-mutation-backstop
+      - type: implements
+        target: REQ-ci-staged-mutation-backstop
+  - id: SYM-staged-mutation-parse-args
+    title: parseArgs
+    sourceFile: scripts/staged-mutation.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-20T06:49:50.614Z
+    relationships:
+      - type: covered_by
+        target: TEST-ci-staged-mutation-backstop
+      - type: implements
+        target: REQ-ci-staged-mutation-backstop
+  - id: SYM-stryker-staged-conf-staged-concurrency
+    title: stagedConcurrency
+    sourceFile: stryker.staged.conf.mjs
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-20T06:49:55.051Z
+    relationships:
+      - type: covered_by
+        target: TEST-ci-staged-mutation-backstop
+      - type: implements
+        target: REQ-ci-staged-mutation-backstop
+  - id: SYM-ci-staged-mutation-job
+    title: ci-staged-mutation job (.github/workflows/ci.yml)
+    status: active
+    sourceFile: .github/workflows/ci.yml
+    symbol_role: config
+    granularity_reason: config-artifact
+    tags:
+      - ci
+      - mutation
+    origin:
+      kind: agent
+      recorded_at: 2026-12-20T06:50:35.255Z
+    relationships:
+      - type: covered_by
+        target: TEST-ci-staged-mutation-backstop
+      - type: implements
+        target: REQ-ci-staged-mutation-backstop
   - id: SYM-test-mutation-workflow-contract
     title: mutation-workflow-contract.test.ts
     status: active

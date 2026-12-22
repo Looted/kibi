@@ -531,3 +531,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-8d3a9efba04e
+  - type: executable_for
+    from: SYM-test-ci-staged-mutation-job
+    to: TEST-ci-staged-mutation-backstop
+    created_at: 2026-12-20T06:49:30.967Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-80c6e1ac0017
