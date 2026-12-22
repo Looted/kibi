@@ -1,4 +1,4 @@
-import { describe, expect, test } from "bun:test";
+import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -14,9 +14,17 @@ import {
   checkStrictReqFactPairing,
   findMustPriorityReqs,
   getAllEntityIds,
+  projectionCacheDirectory,
   schemaUpgradeNote,
 } from "../../../src/commands/check.js";
 import type { PrologProcess } from "../../../src/prolog.js";
+import {
+  type BranchResolverDeps,
+  DETACHED_SNAPSHOT_KB_BRANCH,
+  _setBranchResolverDepsForTests,
+  resolveReadBranchAttachment,
+} from "../../../src/utils/branch-resolver.js";
+import { ensureBranchStoreManifest } from "../../../src/utils/branch-store-locator.js";
 import { LATEST_KB_SCHEMA_VERSION } from "../../../src/utils/schema-version.js";
 
 type Answer = { success: boolean; bindings: Record<string, string> };
@@ -519,5 +527,68 @@ describe("schemaUpgradeNote", () => {
     } finally {
       rmSync(root, { recursive: true, force: true });
     }
+  });
+});
+
+describe("projectionCacheDirectory guards", () => {
+  const HEAD = "0123456789abcdef0123456789abcdef01234567";
+  const SHOW = "git branch --show-current";
+  const POINTS = "git branch --points-at HEAD --format=%(refname:short)";
+  const VERIFY = "git rev-parse --verify HEAD";
+
+  let workspace = "";
+  let savedBranch: string | undefined;
+  let savedCacheHome: string | undefined;
+
+  function git(answers: Record<string, string>): void {
+    const answer = (command: string) => {
+      if (command.startsWith("git check-ref-format --branch")) return "";
+      const value = answers[command];
+      if (value === undefined) throw new Error(`unexpected ${command}`);
+      return value;
+    };
+    _setBranchResolverDepsForTests({
+      execSync: ((command: string) =>
+        answer(command)) as BranchResolverDeps["execSync"],
+      execFileSync: ((file: string, args: string[]) =>
+        answer([file, ...args].join(" "))) as BranchResolverDeps["execFileSync"],
+    });
+  }
+
+  beforeEach(() => {
+    workspace = mkdtempSync(path.join(os.tmpdir(), "kibi-projection-guard-"));
+    savedCacheHome = process.env.XDG_CACHE_HOME;
+    process.env.XDG_CACHE_HOME = path.join(workspace, "cache-home");
+    savedBranch = process.env.KIBI_BRANCH;
+    Reflect.deleteProperty(process.env, "KIBI_BRANCH");
+  });
+
+  afterEach(() => {
+    if (savedCacheHome === undefined)
+      Reflect.deleteProperty(process.env, "XDG_CACHE_HOME");
+    else process.env.XDG_CACHE_HOME = savedCacheHome;
+    _setBranchResolverDepsForTests({});
+    if (savedBranch === undefined)
+      Reflect.deleteProperty(process.env, "KIBI_BRANCH");
+    else process.env.KIBI_BRANCH = savedBranch;
+    rmSync(workspace, { recursive: true, force: true });
+  });
+
+  test("returns undefined for an explicit kbPath even when the branch store exists", () => {
+    git({ [SHOW]: "main", [POINTS]: "main\n", [VERIFY]: HEAD });
+    ensureBranchStoreManifest(workspace, "main");
+    expect(
+      projectionCacheDirectory(workspace, { kbPath: "/tmp/store" }),
+    ).toBeUndefined();
+  });
+
+  test("returns undefined for a read-only detached snapshot even when its store exists", () => {
+    git({ [SHOW]: "", [POINTS]: "a\nb\n", [VERIFY]: `${HEAD}\n` });
+    ensureBranchStoreManifest(workspace, DETACHED_SNAPSHOT_KB_BRANCH);
+    const attachment = resolveReadBranchAttachment(workspace);
+    expect((attachment as { readOnly?: unknown }).readOnly).toBeDefined();
+    expect(
+      projectionCacheDirectory(workspace, { branch: "kibi-internal/x" }),
+    ).toBeUndefined();
   });
 });
