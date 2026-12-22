@@ -482,19 +482,55 @@ describe("constructor options", () => {
     );
   });
 
-  test("launch an explicit executable or the resolved one", () => {
-    expect(inner(make({ swiplPath: "/bin/x" })).launchTarget()).toStrictEqual({
-      bin: "/bin/x",
-      env: {},
+  describe("launch an explicit executable or the resolved one", () => {
+    const keys = ["LC_ALL", "LC_CTYPE", "LANG"] as const;
+    const saved = keys.map((key) => process.env[key]);
+    afterEach(() => {
+      keys.forEach((key, index) => {
+        const value = saved[index];
+        if (value === undefined) delete process.env[key];
+        else process.env[key] = value;
+      });
     });
-    const resolved = inner(
-      new PrologProcess({
-        swiplResolver: () => ({ bin: "/r/swipl", home: "/r/home" }) as never,
-      }),
-    );
-    expect(resolved.launchTarget()).toStrictEqual({
-      bin: "/r/swipl",
-      env: { SWI_HOME_DIR: "/r/home" },
+    const locale = (value: string | undefined) => {
+      for (const key of keys) delete process.env[key];
+      if (value !== undefined) process.env.LC_ALL = value;
+    };
+    const resolver = () =>
+      inner(
+        new PrologProcess({
+          swiplResolver: () => ({ bin: "/r/swipl", home: "/r/home" }) as never,
+        }),
+      );
+
+    test("under a UTF-8 locale the environment is Prolog's home only", () => {
+      locale("C.UTF-8");
+      expect(inner(make({ swiplPath: "/bin/x" })).launchTarget()).toStrictEqual(
+        { bin: "/bin/x", env: {} },
+      );
+      expect(resolver().launchTarget()).toStrictEqual({
+        bin: "/r/swipl",
+        env: { SWI_HOME_DIR: "/r/home" },
+      });
+    });
+
+    // Windows has no locale variable to set; macOS has no C.UTF-8.
+    const utf8 = process.platform === "darwin" ? "en_US.UTF-8" : "C.UTF-8";
+    const windows = process.platform === "win32";
+
+    test("under a POSIX locale the child gets a UTF-8 one, so it can start in a directory with a non-ASCII name", () => {
+      locale(undefined);
+      expect(inner(make({ swiplPath: "/bin/x" })).launchTarget()).toStrictEqual(
+        { bin: "/bin/x", env: windows ? {} : { LC_CTYPE: utf8 } },
+      );
+      locale("C");
+      expect(resolver().launchTarget()).toStrictEqual({
+        bin: "/r/swipl",
+        env: {
+          ...(windows ? {} : { LC_ALL: utf8, LC_CTYPE: utf8 }),
+          SWI_HOME_DIR: "/r/home",
+        },
+      });
     });
   });
 });

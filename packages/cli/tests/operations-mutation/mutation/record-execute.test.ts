@@ -231,6 +231,29 @@ describe("kb_record runs its one payload through kb_upsert, then kb_check change
     }
   });
 
+  test("the verdict is asked for the files as workspace-relative paths, however the call spelled them", async () => {
+    const { deps: fake, calls } = deps();
+    await executeRecord(
+      {
+        ...INPUT,
+        code: [
+          { file: "./src/keys.ts", symbol: "rotate" },
+          { file: "src\\keys.ts", symbol: "expire" },
+          { file: "/kibi-record-none/src/audit.ts", symbol: "log" },
+          { file: "../elsewhere.ts", symbol: "log" },
+        ],
+      },
+      CONTEXT,
+      fake,
+    );
+    expect(calls.checks).toEqual([
+      {
+        changed: true,
+        sourceFiles: ["src/keys.ts", "src/audit.ts", "../elsewhere.ts"],
+      },
+    ]);
+  });
+
   test("a write returns the payload, kb_upsert's result and the verdict", async () => {
     const { deps: fake, calls } = deps();
     const result = await executeRecord(INPUT, CONTEXT, fake);
