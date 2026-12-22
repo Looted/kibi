@@ -605,6 +605,177 @@ describe("enrichBootstrapWithOfflineSemantics", () => {
         provenance: "docs/billing.md#L4",
       },
     );
+    const dbBase = makeStrictCandidate(
+      "c-db-base",
+      "Database connections must be pooled.",
+      {
+        source: "bootstrap",
+        subjectKey: "pool.database_connections",
+        propertyKey: "pooled",
+        operator: "bool",
+        value: true,
+        confidence: 0.9,
+        provenance: "docs/db.md#L1",
+      },
+    );
+    const dbAbbrev = makeStrictCandidate(
+      "c-db-abbrev",
+      "DB connections must time out after 30 seconds.",
+      {
+        source: "bootstrap",
+        subjectKey: "pool.db_connections",
+        propertyKey: "timeout",
+        operator: "eq",
+        value: 30,
+        confidence: 0.9,
+        provenance: "docs/db.md#L2",
+      },
+    );
+    const longNonAbbrev = makeStrictCandidate(
+      "c-db-long-nonabbrev",
+      "Distributed broker connections must use TLS.",
+      {
+        source: "bootstrap",
+        subjectKey: "pool.distributed_connections",
+        propertyKey: "tls",
+        operator: "bool",
+        value: true,
+        confidence: 0.9,
+        provenance: "docs/db.md#L3",
+      },
+    );
+    const exactSubjSameProp = makeStrictCandidate(
+      "c-exact-subj-prop",
+      "Database connections must remain pooled.",
+      {
+        source: "bootstrap",
+        subjectKey: "pool.database_connections",
+        propertyKey: "pooled",
+        operator: "bool",
+        value: true,
+        confidence: 0.9,
+        provenance: "docs/db.md#L4",
+      },
+    );
+    const cfgBase = makeStrictCandidate(
+      "c-cfg-base",
+      "Config settings must be immutable.",
+      {
+        source: "bootstrap",
+        subjectKey: "pool.config_settings",
+        propertyKey: "immutable",
+        operator: "bool",
+        value: true,
+        confidence: 0.9,
+        provenance: "docs/db.md#L5",
+      },
+    );
+    const cfgSubseqAbbrev = makeStrictCandidate(
+      "c-cfg-abbrev",
+      "Cfg settings must be validated.",
+      {
+        source: "bootstrap",
+        subjectKey: "pool.cfg_settings",
+        propertyKey: "validated",
+        operator: "bool",
+        value: true,
+        confidence: 0.9,
+        provenance: "docs/db.md#L6",
+      },
+    );
+    const cfgNonMatchSubseq = makeStrictCandidate(
+      "c-cfz-nonmatch",
+      "Cfz settings must be isolated.",
+      {
+        source: "bootstrap",
+        subjectKey: "pool.cfz_settings",
+        propertyKey: "isolated",
+        operator: "bool",
+        value: true,
+        confidence: 0.9,
+        provenance: "docs/db.md#L7",
+      },
+    );
+    const disambigBase = makeStrictCandidate(
+      "c-disambig-base",
+      "MFA login flow must log attempts.",
+      {
+        source: "bootstrap",
+        subjectKey: "mfa.login_flow",
+        propertyKey: "logged",
+        operator: "bool",
+        value: true,
+        confidence: 0.9,
+        provenance: "docs/mfa.md#L1",
+      },
+    );
+    const disambigChild = makeStrictCandidate(
+      "c-disambig-child",
+      "Scoped MFA login flow must require TOTP.",
+      {
+        source: "bootstrap",
+        subjectKey: "mfa.login_flow.totp",
+        propertyKey: "required",
+        operator: "bool",
+        value: true,
+        confidence: 0.9,
+        provenance: "docs/mfa.md#L2",
+      },
+    );
+    const tempCookieSibling = makeStrictCandidate(
+      "c-temp-cookie",
+      "Temporary session cookies must expire after 7 days.",
+      {
+        source: "bootstrap",
+        subjectKey: "cookies.temporary_session_cookies",
+        propertyKey: "retention_days",
+        operator: "eq",
+        value: 7,
+        confidence: 0.9,
+        provenance: "docs/cookies.md#L1",
+      },
+    );
+    const permCookieSibling = makeStrictCandidate(
+      "c-perm-cookie",
+      "Permanent session cookies must expire after 30 days.",
+      {
+        source: "bootstrap",
+        subjectKey: "cookies.permanent_session_cookies",
+        propertyKey: "retention_days",
+        operator: "eq",
+        value: 30,
+        confidence: 0.9,
+        provenance: "docs/cookies.md#L2",
+      },
+    );
+    const genericCookieWithRivals = makeStrictCandidate(
+      "c-generic-cookie-rival",
+      "Session cookies must use HTTPS.",
+      {
+        source: "bootstrap",
+        subjectKey: "cookies.session_cookies",
+        propertyKey: "https_only",
+        operator: "bool",
+        value: true,
+        confidence: 0.9,
+        provenance: "docs/cookies.md#L3",
+      },
+    );
+    const dotlessCand: Candidate = {
+      ...strCand,
+      candidateId: "c-dotless-subj",
+      applyPlan: strCand.applyPlan.map((step) =>
+        step.type === "fact"
+          ? {
+              ...step,
+              properties: {
+                ...(step.properties as Record<string, unknown>),
+                subject_key: "dotless_subject",
+              },
+            }
+          : step,
+      ),
+    };
     const malformedKeyCand: Candidate = {
       ...strCand,
       candidateId: "c-malformed-key",
@@ -648,6 +819,19 @@ describe("enrichBootstrapWithOfflineSemantics", () => {
           base,
           compatibleTtlCand,
           conflictingTtlCand,
+          disambigBase,
+          disambigChild,
+          dbBase,
+          dbAbbrev,
+          longNonAbbrev,
+          exactSubjSameProp,
+          cfgBase,
+          cfgSubseqAbbrev,
+          cfgNonMatchSubseq,
+          tempCookieSibling,
+          permCookieSibling,
+          genericCookieWithRivals,
+          dotlessCand,
           boolCand,
           polCand,
           setCand,
@@ -670,15 +854,65 @@ describe("enrichBootstrapWithOfflineSemantics", () => {
     expect(
       res.diagnostics.some((d) => d.startsWith("offline-property-aligned:")),
     ).toBe(true);
+    const byId = new Map(
+      res.builtCandidates.map((c) => [c.candidateId, c] as const),
+    );
     expect(
-      res.builtCandidates[1]?.evidence.some((e) =>
-        e.startsWith("offline_subject_aligned:"),
-      ),
+      byId
+        .get("c-ttl-compat")
+        ?.evidence.some((e) =>
+          e.startsWith(
+            "offline_subject_aligned:auth.bearer_session->auth.session",
+          ),
+        ),
     ).toBe(true);
     expect(
-      res.builtCandidates[2]?.evidence.some((e) =>
-        e.startsWith("offline_subject_aligned:"),
-      ),
+      byId
+        .get("c-ttl-conflict")
+        ?.evidence.some((e) => e.startsWith("offline_subject_aligned:")),
+    ).toBe(false);
+    expect(
+      byId
+        .get("c-disambig-child")
+        ?.evidence.some((e) => e.startsWith("offline_subject_aligned:")),
+    ).toBe(false);
+    expect(
+      byId
+        .get("c-db-abbrev")
+        ?.evidence.some((e) =>
+          e.startsWith(
+            "offline_subject_aligned:pool.db_connections->pool.database_connections",
+          ),
+        ),
+    ).toBe(true);
+    expect(
+      byId
+        .get("c-db-long-nonabbrev")
+        ?.evidence.some((e) => e.startsWith("offline_subject_aligned:")),
+    ).toBe(false);
+    expect(
+      byId
+        .get("c-exact-subj-prop")
+        ?.evidence.some((e) => e.startsWith("offline_subject_aligned:")),
+    ).toBe(false);
+    expect(
+      byId
+        .get("c-cfg-abbrev")
+        ?.evidence.some((e) =>
+          e.startsWith(
+            "offline_subject_aligned:pool.cfg_settings->pool.config_settings",
+          ),
+        ),
+    ).toBe(true);
+    expect(
+      byId
+        .get("c-cfz-nonmatch")
+        ?.evidence.some((e) => e.startsWith("offline_subject_aligned:")),
+    ).toBe(false);
+    expect(
+      byId
+        .get("c-generic-cookie-rival")
+        ?.evidence.some((e) => e.startsWith("offline_subject_aligned:")),
     ).toBe(false);
 
     // Also cover onboardingHarvester when generic markdown is disabled (only testBlocks present)

@@ -710,6 +710,97 @@ export async function enrichBootstrapWithOfflineSemantics(
       return false;
     };
 
+    const KNOWN_TWO_CHAR_ABBREVS: Readonly<Record<string, string>> = {
+      db: "database",
+      ws: "websocket",
+      fs: "filesystem",
+      tz: "timezone",
+      bg: "background",
+      fg: "foreground",
+      id: "identifier",
+    };
+    const isOrderedSubseqAbbrev = (
+      shortTok: string,
+      longTok: string,
+    ): boolean => {
+      if (shortTok.length >= longTok.length || shortTok[0] !== longTok[0]) {
+        return false;
+      }
+      if (shortTok.length < 3) {
+        return KNOWN_TWO_CHAR_ABBREVS[shortTok] === longTok;
+      }
+      if (longTok.startsWith(shortTok)) return true;
+      if (shortTok.length > 4 || /[aeiou]/.test(shortTok.slice(1))) {
+        return false;
+      }
+      let si = 0;
+      for (let li = 0; li < longTok.length && si < shortTok.length; li++) {
+        if (longTok[li] === shortTok[si]) si++;
+      }
+      return si === shortTok.length;
+    };
+    const matchesAbbrev = (u: string, pool: readonly string[]): boolean =>
+      pool.some(
+        (v) => isOrderedSubseqAbbrev(u, v) || isOrderedSubseqAbbrev(v, u),
+      );
+    const componentTokenList = (subjectKey: string): string[] => {
+      const dotIdx = subjectKey.indexOf(".");
+      return dotIdx > 0 ? vocabularyTokens(subjectKey.slice(0, dotIdx)) : [];
+    };
+    const areComponentsCompatible = (keyA: string, keyB: string): boolean => {
+      const compA = componentTokenList(keyA);
+      const compB = componentTokenList(keyB);
+      if (compA.length === 0 || compB.length === 0) {
+        return compA.length === compB.length;
+      }
+      return compA.some((u) => compB.includes(u) || matchesAbbrev(u, compB));
+    };
+    const aspectTokenSet = (subjectKey: string): Set<string> => {
+      const dotIdx = subjectKey.indexOf(".");
+      const aspect = dotIdx >= 0 ? subjectKey.slice(dotIdx + 1) : subjectKey;
+      return new Set(vocabularyTokens(aspect));
+    };
+    const allKnownSubjectKeys = new Set<string>(seenVocabulary.keys());
+    for (let idx = 0; idx < nextCandidates.length; idx++) {
+      const preMeta = readStrictCandidateMeta(
+        nextCandidates[idx] as Candidate,
+        idx,
+      );
+      if (preMeta) allKnownSubjectKeys.add(preMeta.subjectKey);
+    }
+    const areAspectsMergeCompatible = (
+      proposedKey: string,
+      targetKey: string,
+    ): boolean => {
+      if (
+        proposedKey.startsWith(`${targetKey}.`) ||
+        targetKey.startsWith(`${proposedKey}.`) ||
+        !areComponentsCompatible(proposedKey, targetKey)
+      ) {
+        return false;
+      }
+      const a = aspectTokenSet(proposedKey);
+      const b = aspectTokenSet(targetKey);
+      const hasShared = [...a].some((tok) => b.has(tok));
+      if (!hasShared) return false;
+      const onlyA = [...a].filter((tok) => !b.has(tok));
+      const onlyB = [...b].filter((tok) => !a.has(tok));
+      if (onlyA.length === 0 || onlyB.length === 0) {
+        const core = onlyA.length === 0 ? a : b;
+        for (const otherKey of allKnownSubjectKeys) {
+          if (otherKey === proposedKey || otherKey === targetKey) continue;
+          if (!areComponentsCompatible(proposedKey, otherKey)) continue;
+          const c = aspectTokenSet(otherKey);
+          if ([...core].every((tok) => c.has(tok))) return false;
+        }
+        return true;
+      }
+      return (
+        onlyA.every((u) => matchesAbbrev(u, onlyB)) &&
+        onlyB.every((v) => matchesAbbrev(v, onlyA))
+      );
+    };
+
     for (let idx = 0; idx < nextCandidates.length; idx++) {
       const meta = readStrictCandidateMeta(
         nextCandidates[idx] as Candidate,
@@ -722,49 +813,46 @@ export async function enrichBootstrapWithOfflineSemantics(
       const incomingVal = claimValueInfo(meta);
       const extraEvidence: string[] = [];
 
-      const clauseTokens = new Set(vocabularyTokens(meta.candidate.title));
-      const hasAspectOverlap = (subjectKey: string): boolean => {
-        const aspect = subjectKey.split(".").slice(1).join(" ") || subjectKey;
-        return vocabularyTokens(aspect).some((tok) => clauseTokens.has(tok));
-      };
-      const vocabPool = [...seenVocabulary.values()].filter(
-        (s) => s.subjectKey !== chosenSubject && hasAspectOverlap(s.subjectKey),
-      );
-      const existingSubjCandidates: SubjectCandidate[] =
-        vocabPool.length > 0
-          ? rankSubjectCandidates(meta.candidate.title, vocabPool, {
-              limit: 8,
-            })
-          : [];
-
-      if (hasVocab && existingSubjCandidates.length > 0) {
-        const ranked = await composeSubjectRanking(
-          vocabRes,
-          {
-            clauses: [
-              {
-                claimKey: meta.candidate.candidateId,
-                text: meta.candidate.title,
-                proposedSubjectKey: chosenSubject,
-                candidates: existingSubjCandidates,
-              },
-            ],
-          },
-          { operationName: BOOTSTRAP_OPERATION },
+      if (hasVocab && !seenVocabulary.has(chosenSubject)) {
+        const vocabPool = [...seenVocabulary.values()].filter((s) =>
+          areAspectsMergeCompatible(chosenSubject, s.subjectKey),
         );
-        const decision = ranked.results[0];
-        if (
-          decision &&
-          decision.choice !== NEW_SUBJECT_CHOICE &&
-          !conflictsWithSeen(decision.choice, chosenProperty, incomingVal)
-        ) {
-          diagnostics.push(
-            `offline-subject-aligned: ${meta.candidate.candidateId} converged subject ${chosenSubject} -> ${decision.choice} (confidence ${decision.confidence.toFixed(2)}).`,
+        const existingSubjCandidates: SubjectCandidate[] =
+          vocabPool.length > 0
+            ? rankSubjectCandidates(meta.candidate.title, vocabPool, {
+                limit: 8,
+              })
+            : [];
+
+        if (existingSubjCandidates.length > 0) {
+          const ranked = await composeSubjectRanking(
+            vocabRes,
+            {
+              clauses: [
+                {
+                  claimKey: meta.candidate.candidateId,
+                  text: meta.candidate.title,
+                  proposedSubjectKey: chosenSubject,
+                  candidates: existingSubjCandidates,
+                },
+              ],
+            },
+            { operationName: BOOTSTRAP_OPERATION },
           );
-          extraEvidence.push(
-            `offline_subject_aligned:${chosenSubject}->${decision.choice}`,
-          );
-          chosenSubject = decision.choice;
+          const decision = ranked.results[0];
+          if (
+            decision &&
+            decision.choice !== NEW_SUBJECT_CHOICE &&
+            !conflictsWithSeen(decision.choice, chosenProperty, incomingVal)
+          ) {
+            diagnostics.push(
+              `offline-subject-aligned: ${meta.candidate.candidateId} converged subject ${chosenSubject} -> ${decision.choice} (confidence ${decision.confidence.toFixed(2)}).`,
+            );
+            extraEvidence.push(
+              `offline_subject_aligned:${chosenSubject}->${decision.choice}`,
+            );
+            chosenSubject = decision.choice;
+          }
         }
       }
 
@@ -792,42 +880,42 @@ export async function enrichBootstrapWithOfflineSemantics(
         propPool = new Map<string, PropertyCandidate>();
         seenPropertiesBySubject.set(chosenSubject, propPool);
       }
-      const existingPropCandidates = [...propPool.values()].filter(
-        (p) => p.propertyKey !== chosenProperty,
-      );
-      if (hasProp && existingPropCandidates.length > 0) {
-        const propRanked = await composePropertyRanking(
-          propRes,
-          {
-            clauses: [
-              {
-                claimKey: meta.candidate.candidateId,
-                text: meta.candidate.title,
-                subjectKey: chosenSubject,
-                proposedPropertyKey: chosenProperty,
-                ...(dim !== "unknown" ? { valueDimension: dim } : {}),
-                candidates: existingPropCandidates,
-              },
-            ],
-          },
-          { operationName: BOOTSTRAP_OPERATION },
-        );
-        const propDecision = propRanked.results[0];
-        if (
-          propDecision &&
-          propDecision.choice !== NEW_PROPERTY_CHOICE &&
-          !(
-            chosenSubject !== meta.subjectKey &&
-            conflictsWithSeen(chosenSubject, propDecision.choice, incomingVal)
-          )
-        ) {
-          diagnostics.push(
-            `offline-property-aligned: ${meta.candidate.candidateId} converged property ${chosenProperty} -> ${propDecision.choice} on ${chosenSubject} (confidence ${propDecision.confidence.toFixed(2)}).`,
+      if (hasProp && !propPool.has(chosenProperty)) {
+        const existingPropCandidates = [...propPool.values()];
+        if (existingPropCandidates.length > 0) {
+          const propRanked = await composePropertyRanking(
+            propRes,
+            {
+              clauses: [
+                {
+                  claimKey: meta.candidate.candidateId,
+                  text: meta.candidate.title,
+                  subjectKey: chosenSubject,
+                  proposedPropertyKey: chosenProperty,
+                  ...(dim !== "unknown" ? { valueDimension: dim } : {}),
+                  candidates: existingPropCandidates,
+                },
+              ],
+            },
+            { operationName: BOOTSTRAP_OPERATION },
           );
-          extraEvidence.push(
-            `offline_property_aligned:${chosenProperty}->${propDecision.choice}`,
-          );
-          chosenProperty = propDecision.choice;
+          const propDecision = propRanked.results[0];
+          if (
+            propDecision &&
+            propDecision.choice !== NEW_PROPERTY_CHOICE &&
+            !(
+              chosenSubject !== meta.subjectKey &&
+              conflictsWithSeen(chosenSubject, propDecision.choice, incomingVal)
+            )
+          ) {
+            diagnostics.push(
+              `offline-property-aligned: ${meta.candidate.candidateId} converged property ${chosenProperty} -> ${propDecision.choice} on ${chosenSubject} (confidence ${propDecision.confidence.toFixed(2)}).`,
+            );
+            extraEvidence.push(
+              `offline_property_aligned:${chosenProperty}->${propDecision.choice}`,
+            );
+            chosenProperty = propDecision.choice;
+          }
         }
       }
 

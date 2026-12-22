@@ -72,9 +72,14 @@ describe("kb_plan_bootstrap CLI route with offline semantic & onboarding plugins
           "",
           "Signed webhook delivery timestamps must stay within a 5 minute replay window.",
           "Temporary session cookies must be retained for 7 days.",
-          "Financial tax invoices must be retained for 365 days.",
-          "Session cookies must be enabled.",
+          "Permanent session cookies must be retained for 30 days.",
           "Temporary session cookies must be enabled.",
+          "Permanent session cookies must be disabled.",
+          "Admin API tokens must be retained for 1 days.",
+          "Readonly API tokens must be disabled.",
+          "Authentication tokens must be enabled.",
+          "Auth tokens must be retained for 2 days.",
+          "Financial tax invoices must be retained for 365 days.",
           "Guest users must not export billing customer data.",
           "Outbound webhook signatures expire after 300 seconds and return HTTP 401.",
           "",
@@ -314,34 +319,56 @@ describe("kb_plan_bootstrap CLI route with offline semantic & onboarding plugins
         "possible_restatement:REQ-webhook-replay-window",
       );
 
-      // Intra-batch subject convergence (Session cookies -> webhooks.temporary_session_cookies)
-      // while keeping distinct conflicting subjects (7-day cookies vs 365-day invoices) separate!
+      // Intra-batch subject convergence (webhooks.auth_tokens -> webhooks.authentication_tokens)
+      // while never cross-swapping exact matches (Temporary vs Permanent session cookies)
+      // or collapsing sibling qualifiers (Admin vs Readonly API tokens)!
       expect(
         enrichedJson.data.diagnostics.some((d) =>
-          d.startsWith("offline-subject-aligned:"),
+          d.includes(
+            "converged subject webhooks.auth_tokens -> webhooks.authentication_tokens",
+          ),
         ),
       ).toBe(true);
+      const propFactsInPlan = enrichedJson.data.candidates
+        .flatMap((c) => c.applyPlan)
+        .filter(
+          (step) =>
+            step.type === "fact" &&
+            (step.properties as Record<string, unknown> | undefined)
+              ?.fact_kind === "property_value",
+        )
+        .map((step) => step.properties as Record<string, unknown>);
       const subjectKeysInPlan = new Set(
-        enrichedJson.data.candidates
-          .flatMap((c) => c.applyPlan)
-          .filter(
-            (step) =>
-              step.type === "fact" &&
-              (step.properties as Record<string, unknown> | undefined)
-                ?.fact_kind === "property_value",
-          )
-          .map(
-            (step) =>
-              (step.properties as Record<string, unknown>)
-                .subject_key as string,
-          ),
+        propFactsInPlan.map((p) => p.subject_key as string),
       );
-      expect(
-        [...subjectKeysInPlan].some((k) => k.includes("temporary_session")),
-      ).toBe(true);
-      expect(
-        [...subjectKeysInPlan].some((k) => k.includes("financial_tax")),
-      ).toBe(true);
+      expect(subjectKeysInPlan.has("webhooks.authentication_tokens")).toBe(
+        true,
+      );
+      expect(subjectKeysInPlan.has("webhooks.auth_tokens")).toBe(false);
+      expect(subjectKeysInPlan.has("webhooks.temporary_session_cookies")).toBe(
+        true,
+      );
+      expect(subjectKeysInPlan.has("webhooks.permanent_session_cookies")).toBe(
+        true,
+      );
+      expect(subjectKeysInPlan.has("webhooks.admin_api_tokens")).toBe(true);
+      expect(subjectKeysInPlan.has("webhooks.readonly_api_tokens")).toBe(true);
+      expect(subjectKeysInPlan.has("webhooks.financial_tax_invoices")).toBe(
+        true,
+      );
+      // Verify exact-match claims were NOT cross-swapped onto each other!
+      const tempEnabledFact = propFactsInPlan.find(
+        (p) =>
+          p.subject_key === "webhooks.temporary_session_cookies" &&
+          p.property_key === "enabled",
+      );
+      const permEnabledFact = propFactsInPlan.find(
+        (p) =>
+          p.subject_key === "webhooks.permanent_session_cookies" &&
+          p.property_key === "enabled",
+      );
+      expect(tempEnabledFact?.value_bool).toBe(true);
+      expect(permEnabledFact?.value_bool).toBe(false);
 
       // KLOM v1 harvesting in offered mode: "augment"
       expect(allCandidateEvidence).toContain(
