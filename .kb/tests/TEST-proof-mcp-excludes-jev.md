@@ -29,17 +29,17 @@ id: TEST-proof-mcp-excludes-jev
 type: test
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-ce71c79c8a741323b6fb5ff0
+    receipt_id: PR-6ace6440accda65b86a588b6
     test_id: TEST-proof-mcp-excludes-jev
     scope: unit
     outcome: passed
-    code_snapshot: cd62a4dd1ba266f7773c45c88a3c5be21daca85acbc8ef62056a5961bf636736
+    code_snapshot: be8188411accc6c926e88e11e5dbcefb091640e9e5a191c0686b971a0fa91847
     environment_hash: 114832ed09273138cf1b4fc0e28f03cc356725e7e240bccf0117e45557f6397a
-    started_at: '2026-12-21T20:18:35.505Z'
-    finished_at: '2026-12-21T20:25:31.099Z'
-    artifact_digest: 5389c1aadf3a10a2e162154180506fd4675e33b45fd4634ae35b872bc0ed2920
+    started_at: '2026-12-22T05:43:23.162Z'
+    finished_at: '2026-12-22T05:50:05.754Z'
+    artifact_digest: 25d3378f1b39e6d0b8f5c111887988da47e567a42907abce23e338eacc2adee2
     contract_hash: 84a69251a2864fa36767c8e41e88b218fc04feee3f75d3db2f1fbf9d211af59c
-    binding_hash: 434981b88b34b678574a7e3232872bb5c331b8779e1d286fb4a85245a59b3366
+    binding_hash: 550505bc327c1c922466a2a773a9d6772494306f44ddc38a37084056c80dcf15
     fingerprint: 157dbef579103748f71ca565a37c1e2d47b3691e3eef75d99149c803e0b4deb1
     fingerprint_components:
       contract: 84a69251a2864fa36767c8e41e88b218fc04feee3f75d3db2f1fbf9d211af59c
@@ -78,14 +78,10 @@ proof_receipts:
           - '@getkibi/core'
           - '@getkibi/runtime'
           - '@modelcontextprotocol/sdk'
-          - ajv
-          - cli-table3
-          - commander
           - fast-glob
-          - gray-matter
-          - js-yaml
+          - yaml
           - zod
-    certificate_digest: cfac86d7be3ca60337ac6ed24cfbff2ca8cebcb8cc2490d5be12354bbfdf1f08
+    certificate_digest: 166c71ba8d310490c5fdeb97ef023d70e878626755c9282d82ed9c188c778037
     claim_bindings:
       - claim_key: CLAIM-5CC41EBE6E61B65D
         requirement_id: REQ-capability-plugin-jev-optional-dependency
