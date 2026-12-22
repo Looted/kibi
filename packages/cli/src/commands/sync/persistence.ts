@@ -38,7 +38,7 @@ const ATOM_FIELDS = new Set([
   "polarity",
 ]);
 // Typed fact fields only (exclude base entity fields like id, title, etc.)
-const STRING_FIELDS = new Set([
+export const FACT_STRING_FIELDS = new Set([
   "subject_key",
   "property_key",
   "value_string",
@@ -62,6 +62,7 @@ const STRING_FIELDS = new Set([
   "rule_name",
   "semantic_key",
 ]);
+const STRING_FIELDS = FACT_STRING_FIELDS;
 const NUMBER_FIELDS = new Set([
   "value_int",
   "value_number",
