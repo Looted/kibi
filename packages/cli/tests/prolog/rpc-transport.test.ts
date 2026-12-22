@@ -186,5 +186,18 @@ describe("PrologProcess.rpc live SWI-Prolog J-frame transport", () => {
     if (retracted.ok) {
       expect(retracted.result.retracted).toBe(1);
     }
+
+    const obligations = await prolog.rpc("derive_obligations", {
+      entityId: "REQ-rpc-1",
+      limit: 12,
+      offset: 0,
+    });
+    expect(obligations.ok).toBe(true);
+    if (obligations.ok) {
+      expect(obligations.result.entityId).toBe("REQ-rpc-1");
+      expect(obligations.result.limit).toBe(12);
+      expect(obligations.result.totalObligations).toBe(0);
+      expect(obligations.result.previewLimitReached).toBe(false);
+    }
   });
 });

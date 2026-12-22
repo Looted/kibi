@@ -24,6 +24,9 @@
     kb_entities_in_source/2,
     kb_retract_entity/1
 ]).
+:- use_module('test_obligations.pl', [
+    requirement_test_obligations/3
+]).
 
 %% registered_rpc_method(?Method)
 % Exhaustive allow-list of typed JSON-RPC methods accepted on `J` frames.
@@ -37,6 +40,7 @@ registered_rpc_method(storage_status).
 registered_rpc_method(compact_audit).
 registered_rpc_method(save).
 registered_rpc_method(retract_source).
+registered_rpc_method(derive_obligations).
 
 %% dispatch_rpc_json(+JsonText, -Status, -ResponseDict)
 % Parse a JSON-RPC request payload (`{"method": "...", "params": {...}}`),
@@ -220,6 +224,17 @@ handle_rpc(retract_source, Params, _{retracted: Count, source: SourceAtom}) :-
     kb_entities_in_source(SourceAtom, Ids),
     length(Ids, Count),
     forall(member(Id, Ids), kb_retract_entity(Id)).
+
+handle_rpc(derive_obligations, Params, Report) :-
+    require_string_param(Params, entityId, EntityId),
+    optional_int_param(Params, limit, 12, Limit),
+    optional_int_param(Params, offset, 0, Offset),
+    (   get_dict(dimensions, Params, Dims),
+        is_list(Dims)
+    ->  Options = _{limit: Limit, offset: Offset, dimensions: Dims}
+    ;   Options = _{limit: Limit, offset: Offset}
+    ),
+    requirement_test_obligations(EntityId, Options, Report).
 
 % --- Parameter helpers ---
 

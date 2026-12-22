@@ -95,6 +95,51 @@ export type RpcListRelationshipsResult = Readonly<{
   hasMore: boolean;
 }>;
 
+export type ObligationDimension =
+  | "numeric_boundary"
+  | "logic_mcdc"
+  | "pairwise"
+  | "string_regex"
+  | "state_order";
+
+export type RpcTestObligation = Readonly<{
+  obligationId: string;
+  caseId?: string;
+  dimension: ObligationDimension;
+  claimKey: string;
+  factIds: readonly string[];
+  subjectKey?: string;
+  propertyKey?: string;
+  generator: string;
+  description: string;
+  predicted: "success" | "rejection" | "unspecified";
+  coverage: "covered" | "uncovered" | "waived" | "unspecified";
+  scenarios: readonly string[];
+  assumption?: Readonly<Record<string, unknown>>;
+  assumptions?: readonly Readonly<Record<string, unknown>>[];
+}>;
+
+export type RpcDeriveObligationsParams = Readonly<{
+  entityId: string;
+  limit?: number;
+  offset?: number;
+  dimensions?: readonly ObligationDimension[];
+}>;
+
+export type RpcDeriveObligationsResult = Readonly<{
+  entityId: string;
+  obligations: readonly RpcTestObligation[];
+  totalObligations: number;
+  coveredCount: number;
+  uncoveredCount: number;
+  waivedCount: number;
+  offset: number;
+  limit: number;
+  hasMore: boolean;
+  previewLimitReached: boolean;
+  byDimension: Readonly<Record<ObligationDimension, number>>;
+}>;
+
 /**
  * Compile-time mapped specification of every registered SWI-Prolog JSON-RPC
  * command (`packages/core/src/rpc_server.pl`).
@@ -151,6 +196,10 @@ export interface EngineRpcMethodMap {
   retract_source: {
     params: Readonly<{ source: string }>;
     result: Readonly<{ retracted: number; source: string }>;
+  };
+  derive_obligations: {
+    params: RpcDeriveObligationsParams;
+    result: RpcDeriveObligationsResult;
   };
 }
 
