@@ -63935,6 +63935,19 @@ symbols:
     relationships:
       - type: executable_for
         target: TEST-develop-push-reuse-passing-pull-request
+  - id: SYM-vibe-driver-open-vibe-session
+    title: openVibeSession
+    sourceFile: test/host-matrix/vibe-driver.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-21T11:32:52.946Z
+    relationships:
+      - type: covered_by
+        target: TEST-host-matrix-event-script
+      - type: implements
+        target: REQ-one-host-event-script-run-against
   - id: SYM-firm-edit-code-symbol-span
     title: SymbolSpan
     sourceFile: packages/cli/src/public/impact/firm-edit-code.ts
