@@ -594,6 +594,13 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-bb2429be74e7
+  - type: executable_for
+    from: SYM-write-routes-package-names
+    to: TEST-write-routes-awkward-points
+    created_at: 2026-12-20T01:11:29.209Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-d300b877a93b
   - type: covered_by
     from: SYM-property-alignment-property-alignment-v1
     to: TEST-property-alignment-capability

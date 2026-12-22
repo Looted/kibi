@@ -12,6 +12,7 @@ import {
   type ImpactDecision,
   canonicalJson,
 } from "../../traceability/impact-review.js";
+import { normalizeRepoRelativePath } from "../../utils/repo-relative-path.js";
 import { assertGitWorkspace } from "../../vcs/git-boundary.js";
 import {
   captureImpactReview,
@@ -213,6 +214,22 @@ export function validatedRecord(
 }
 
 /**
+ * The decisions' files with each path in its plain workspace-relative form:
+ * `./a.ts`, `a\\b.ts` and an absolute path inside the workspace name the file
+ * the plain path names. A path outside the workspace stays as sent and is
+ * refused as not in the inventory.
+ */
+export function reviewFilesInPlainPaths<T extends { path: string }>(
+  workspaceRoot: string,
+  files: readonly T[],
+): T[] {
+  return files.map((file) => ({
+    ...file,
+    path: normalizeRepoRelativePath(workspaceRoot, file.path) ?? file.path,
+  }));
+}
+
+/**
  * `kb_author_impact_review` (CLI `kibi author-impact-review`): write the
  * staged scope's impact-review record from the reviewer's decisions. Kibi
  * captures the evidence itself, keeps an earlier decision only for a file
@@ -231,7 +248,10 @@ export async function executeAuthorImpactReview(
   );
   assertScopeFingerprint(input.scopeFingerprint, prepared);
   const expected = new Set(prepared.files.map((file) => file.path));
-  const sent = sentDecisions(input.files, expected);
+  // `./a.ts`, `a\\b.ts` and an absolute path inside the workspace decide the
+  // file the plain path names; a path outside it stays as sent and is refused.
+  const files = reviewFilesInPlainPaths(workspaceRoot, input.files);
+  const sent = sentDecisions(files, expected);
   const previous = carriedDecisions(workingRecord(workspaceRoot), prepared);
   const decisions = decisionsForScope(expected, sent, previous);
   const record = validatedRecord(
