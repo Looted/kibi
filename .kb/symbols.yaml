@@ -66049,3 +66049,11 @@ symbols:
     origin:
       kind: agent
       recorded_at: 2026-12-22T13:33:56.443Z
+  - id: SYM-janitor-unowned-source-lock-grace-ms
+    title: UNOWNED_SOURCE_LOCK_GRACE_MS
+    status: active
+    sourceFile: packages/cli/src/prolog/janitor.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T09:01:42.458Z
