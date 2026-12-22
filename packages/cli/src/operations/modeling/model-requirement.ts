@@ -173,18 +173,8 @@ async function applyVocabularyAlignment(
     proposedSubjectKey,
     proposedPropertyKey: extracted.claim.propertyKey,
     valueDimension: inferPropertyValueDimension(
-      typeof initialPropProps?.unit === "string"
-        ? initialPropProps.unit
-        : undefined,
-      typeof initialPropProps?.value_type === "string"
-        ? initialPropProps.value_type
-        : typeof extracted.claim.value === "boolean"
-          ? "bool"
-          : typeof extracted.claim.value === "number"
-            ? "number"
-            : typeof extracted.claim.value === "string"
-              ? "string"
-              : undefined,
+      initialPropProps?.unit as string | undefined,
+      initialPropProps?.value_type as string | undefined,
     ),
   });
   if (outcome === null) return unchanged;

@@ -1,6 +1,13 @@
 import { describe, expect, it } from "bun:test";
 import { execFileSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import {
+  copyFileSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -13,9 +20,11 @@ import {
 } from "@getkibi/plugin-sdk";
 
 import {
+  WordPieceTokenizer,
   createLocalSemanticPlugin,
   kibiPlugin,
   loadKlsmBundle,
+  verifyBundleIntegrityAndParity,
 } from "../src/index.js";
 
 const packageRoot = path.resolve(
@@ -273,5 +282,309 @@ describe("@getkibi/plugin-local-semantic", () => {
     const validated = validateRankPropertiesResult(raw, clauses);
     expect(validated.decisions[0]?.choice).toBe("ttl");
     expect(validated.decisions[1]?.choice).toBe(NEW_PROPERTY_CHOICE);
+  });
+
+  it("exposes all four capabilities through the default kibiPlugin export and verifies bundle integrity", () => {
+    const verified = verifyBundleIntegrityAndParity(packageRoot);
+    expect(verified.filesVerified).toBeGreaterThanOrEqual(20);
+
+    const cls = kibiPlugin.capabilities.semanticClassifier?.classify({
+      propositions: [
+        {
+          claimKey: "k1",
+          statement: "Session timeout must not exceed 1800 seconds.",
+          signals: [{ kind: "strict_value", text: "1800 seconds" }],
+        },
+        {
+          claimKey: "k2",
+          statement: "Service logs every request.",
+        },
+      ],
+    });
+    expect(cls).toBeDefined();
+
+    const subj = kibiPlugin.capabilities.vocabularyAlignment?.rankSubjects({
+      clauses: [
+        {
+          claimKey: "s1",
+          text: "Response cache TTL is 30 minutes.",
+          proposedSubjectKey: "cache.http",
+          candidates: [
+            {
+              subjectKey: "cache.response",
+              title: "Response cache",
+              score: 0.8,
+              requirementTitles: ["Response cache TTL is 30 minutes."],
+            },
+          ],
+        },
+        {
+          claimKey: "s-no-proposed",
+          text: "Response cache TTL is 30 minutes.",
+          candidates: [
+            {
+              subjectKey: "cache.response",
+              title: "Response cache",
+              score: 0.8,
+              requirementTitles: ["Response cache TTL is 30 minutes."],
+            },
+          ],
+        },
+        {
+          claimKey: "s-empty",
+          text: "Billing invoices expire after 90 days.",
+          proposedSubjectKey: "billing.invoice",
+          candidates: [],
+        },
+        {
+          claimKey: "s-new",
+          text: "Quantum telemetry calibration interval is 5 seconds.",
+          proposedSubjectKey: "telemetry.quantum",
+          candidates: [
+            {
+              subjectKey: "auth.password",
+              title: "Password policy",
+              score: 0.05,
+              requirementTitles: ["Passwords must be 12 chars."],
+            },
+          ],
+        },
+      ],
+    });
+    expect(subj).toBeDefined();
+
+    const cmp = kibiPlugin.capabilities.vocabularyAlignment?.compareClaims({
+      pairs: [
+        {
+          pairKey: "p1",
+          left: { claimText: "Cache expires after 30 minutes." },
+          right: { claimText: "Cache TTL is 1800 seconds." },
+        },
+        {
+          pairKey: "empty",
+          left: { claimText: "" },
+          right: { claimText: "" },
+        },
+      ],
+    });
+    expect(cmp).toBeDefined();
+
+    const propEdge = kibiPlugin.capabilities.propertyAlignment?.rankProperties({
+      clauses: [
+        {
+          claimKey: "p-empty",
+          text: "Cache TTL is 30 minutes.",
+          subjectKey: "cache.response",
+          proposedPropertyKey: "ttl",
+          candidates: [],
+        },
+        {
+          claimKey: "p-second-wins",
+          text: "Cache TTL is 30 minutes.",
+          subjectKey: "cache.response",
+          proposedPropertyKey: "ttl",
+          candidates: [
+            {
+              propertyKey: "max_bytes",
+              sampleText: "Max payload is 1 MB.",
+            },
+            {
+              propertyKey: "ttl",
+              sampleText: "Cache TTL is 30 minutes.",
+            },
+            {
+              propertyKey: "other_flag",
+              sampleText: "Enabled by default.",
+            },
+          ],
+        },
+      ],
+    });
+    expect(propEdge).toBeDefined();
+
+    const schemas = kibiPlugin.capabilities.ontologyPack?.schemas() ?? [];
+    expect(schemas).toHaveLength(78);
+    const diverseStatements = [
+      "The beta_checkout feature gate requires dark_launch to be enabled.",
+      "The editor warns before closing when the document has unsaved changes.",
+      "The document has no unsaved changes and is clean.",
+      "The billing_api must meet a minimum availability target of 99.95 percent over 30 days.",
+      "The worker_pool constrains memory by less than 512.5 mb.",
+      "The worker_pool constrains cpu by at least 4 cores.",
+      "The worker_pool constrains threads by not equal to 0.",
+      "The webhook_dispatcher retries failed deliveries up to 5 attempts.",
+      "Audit logs are retained for 365 days.",
+      "Rate limit is capped at 100 requests per second.",
+      "Users must not have more than 5 active sessions while unverified.",
+    ];
+    for (const [idx, statement] of diverseStatements.entries()) {
+      const cands =
+        kibiPlugin.capabilities.ontologyPack?.match({
+          claimKey: `div-${idx}`,
+          statement,
+          normative: true,
+        }) ?? [];
+      for (const cand of cands) {
+        expect(() =>
+          validateOntologyMatchCandidate(cand, schemas),
+        ).not.toThrow();
+      }
+    }
+
+    // Direct assetsDir loading and Float32 encode() path
+    const directEngine = loadKlsmBundle(path.join(packageRoot, "assets"));
+    expect(directEngine.backbone.encode("cache ttl").length).toBe(512);
+
+    // Tokenizer edge cases (overlong words, special tokens, unknown emoji)
+    const vocabText = readFileSync(
+      path.join(packageRoot, "assets", "vocab.txt"),
+      "utf8",
+    );
+    const tok = new WordPieceTokenizer(vocabText.split("\n"));
+    expect(tok.encode(`${"a".repeat(250)} [UNK] 🚀`)).toEqual([
+      tok.unkId,
+      tok.unkId,
+      tok.unkId,
+    ]);
+
+    // Integrity and corrupt-bundle error paths
+    const tmp = mkdtempSync(path.join(os.tmpdir(), "klsm-integrity-"));
+    try {
+      expect(() => verifyBundleIntegrityAndParity(tmp)).toThrow(
+        /Missing integrity\.json/,
+      );
+      writeFileSync(path.join(tmp, "dummy.txt"), "tampered");
+      writeFileSync(
+        path.join(tmp, "integrity.json"),
+        JSON.stringify({
+          files: [{ path: "dummy.txt", sha256: "0".repeat(64), bytes: 8 }],
+        }),
+      );
+      expect(() => verifyBundleIntegrityAndParity(tmp)).toThrow(
+        /Integrity mismatch/,
+      );
+      expect(() => loadKlsmBundle(tmp)).toThrow(/No KSHM/);
+
+      // Bad KSHM magic
+      const badKshm = Buffer.alloc(32);
+      badKshm.write("BAD!", 0, "ascii");
+      writeFileSync(path.join(tmp, "backbone.kshm.int8.bin"), badKshm);
+      expect(() => loadKlsmBundle(tmp)).toThrow(/Invalid KSHM v1 header/);
+
+      // Valid KSHM header with vocab row mismatch
+      const kshmHdr = Buffer.alloc(16 + 2 * 4 + 2 * 4);
+      kshmHdr.write("KSHM", 0, "ascii");
+      kshmHdr.writeUInt32LE(1, 4);
+      kshmHdr.writeUInt32LE(2, 8);
+      kshmHdr.writeUInt32LE(4, 12);
+      writeFileSync(path.join(tmp, "backbone.kshm.int8.bin"), kshmHdr);
+      writeFileSync(path.join(tmp, "vocab.txt"), "[UNK]\n");
+      expect(() => loadKlsmBundle(tmp)).toThrow(/Vocabulary has 1 lines for 2/);
+
+      // Valid KSHM + bad KLSM magic
+      writeFileSync(path.join(tmp, "vocab.txt"), "[UNK]\nhello\n");
+      const badKlsm = Buffer.alloc(32);
+      badKlsm.write("BAD!", 0, "ascii");
+      writeFileSync(path.join(tmp, "heads.klsm.int8.bin"), badKlsm);
+      expect(() => loadKlsmBundle(tmp)).toThrow(/Invalid KLSM v1 header/);
+
+      // Valid KLSM magic + shape mismatch header
+      const badHdrJson = Buffer.from(
+        JSON.stringify({
+          format: "kibi.klsm.v1",
+          embedDim: 999,
+          singleStructDim: 24,
+          pairStructDim: 32,
+          calibration: {},
+          tensors: [],
+        }),
+      );
+      const mismatchKlsm = Buffer.alloc(12 + badHdrJson.length);
+      mismatchKlsm.write("KLSM", 0, "ascii");
+      mismatchKlsm.writeUInt32LE(1, 4);
+      mismatchKlsm.writeUInt32LE(badHdrJson.length, 8);
+      badHdrJson.copy(mismatchKlsm, 12);
+      writeFileSync(path.join(tmp, "heads.klsm.int8.bin"), mismatchKlsm);
+      expect(() => loadKlsmBundle(tmp)).toThrow(/KLSM header shape mismatch/);
+
+      // Exercise all ontology slot-filling paths (operator, closedSpec lexical + neural fallback, number fallback, empty spans)
+      const slotTmp = mkdtempSync(path.join(os.tmpdir(), "klsm-slots-"));
+      try {
+        copyFileSync(
+          path.join(packageRoot, "assets", "backbone.kshm.int8.bin"),
+          path.join(slotTmp, "backbone.kshm.int8.bin"),
+        );
+        copyFileSync(
+          path.join(packageRoot, "assets", "vocab.txt"),
+          path.join(slotTmp, "vocab.txt"),
+        );
+        const origCatalog = JSON.parse(
+          readFileSync(
+            path.join(packageRoot, "assets", "ontology-schemas.json"),
+            "utf8",
+          ),
+        );
+        // Replace all schemas in temp catalog with a comprehensive slot-filling schema
+        origCatalog.schemas = origCatalog.schemas.map(
+          (s: Record<string, unknown>) => ({
+            ...s,
+            argumentNames: ["operator", "mode", "limit", "actor", "target"],
+            argumentTypes: ["operator", "enum", "number", "entity", "entity"],
+            argumentConstants: {
+              operator: ["lt", "lte", "gt", "gte", "eq", "neq"],
+              mode: ["strict_mode", "relaxed_mode"],
+            },
+            argumentAliases: {
+              mode: { strict: "strict_mode", relaxed: "relaxed_mode" },
+            },
+          }),
+        );
+        writeFileSync(
+          path.join(slotTmp, "ontology-schemas.json"),
+          JSON.stringify(origCatalog),
+        );
+        const origHeads = readFileSync(
+          path.join(packageRoot, "assets", "heads.klsm.int8.bin"),
+        );
+        const origHdrLen = origHeads.readUInt32LE(8);
+        const hdrObj = JSON.parse(
+          origHeads.toString("utf8", 12, 12 + origHdrLen).trim(),
+        );
+        hdrObj.calibration.ontology_threshold = 0.0;
+        const newHdrBytes = Buffer.from(JSON.stringify(hdrObj), "utf8");
+        const paddedLen = Math.ceil(newHdrBytes.length / 4) * 4;
+        const paddedHdr = Buffer.alloc(paddedLen, 0x20);
+        newHdrBytes.copy(paddedHdr);
+        const outBuf = Buffer.concat([
+          origHeads.subarray(0, 8),
+          Buffer.alloc(4),
+          paddedHdr,
+          origHeads.subarray(12 + origHdrLen),
+        ]);
+        outBuf.writeUInt32LE(paddedLen, 8);
+        writeFileSync(path.join(slotTmp, "heads.klsm.int8.bin"), outBuf);
+        const lowThreshEngine = loadKlsmBundle(slotTmp);
+        for (const stmt of [
+          "A platform_admin is permitted to perform delete_record against billing_ledger.",
+          "A platform_admin is permitted to perform delete_record against billing_ledger with strict_mode.",
+          "A platform_admin is permitted to perform delete_record when count is less than 5.",
+          "A platform_admin is permitted to perform delete_record when count is at least 4.",
+          "A platform_admin is permitted to perform delete_record when status must not differ.",
+          "In production_env, destructive_migration is strictly forbidden.",
+          "The document has no unsaved changes and is clean.",
+          "Unless legal_hold is active, the retention_job must execute purge_archive.",
+        ]) {
+          lowThreshEngine.ontologyPack?.match({
+            claimKey: "slot-test",
+            statement: stmt,
+            normative: true,
+          });
+        }
+      } finally {
+        rmSync(slotTmp, { recursive: true, force: true });
+      }
+    } finally {
+      rmSync(tmp, { recursive: true, force: true });
+    }
   });
 });

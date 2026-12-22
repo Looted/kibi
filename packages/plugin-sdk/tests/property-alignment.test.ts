@@ -162,4 +162,67 @@ describe("kibi.property-alignment.v1 contract", () => {
     );
     expect(allowed.decisions[0]?.choice).toBe("untyped_prop");
   });
+
+  it("rejects malformed propertyAlignment capabilities and malformed rankProperties results", () => {
+    expect(() =>
+      validateKibiPlugin({
+        apiVersion: KIBI_PLUGIN_API_VERSION,
+        id: "bad-prop-plugin",
+        version: "0.1.0",
+        permissions: { network: false, metered: false, secrets: [] },
+        capabilities: { propertyAlignment: { id: "bad" } },
+      }),
+    ).toThrow(PluginValidationError);
+
+    expect(() =>
+      validateKibiPlugin({
+        apiVersion: KIBI_PLUGIN_API_VERSION,
+        id: "bad-prop-model",
+        version: "0.1.0",
+        permissions: { network: false, metered: false, secrets: [] },
+        capabilities: {
+          propertyAlignment: {
+            id: "bad",
+            model: "   ",
+            rankProperties: () => ({ decisions: [] }),
+          },
+        },
+      }),
+    ).toThrow(PluginValidationError);
+
+    const clauses = [
+      {
+        claimKey: "c1",
+        valueDimension: "seconds" as const,
+        candidates: [
+          { propertyKey: "ttl", valueDimension: "seconds" as const },
+        ],
+      },
+    ];
+    expect(() => validateRankPropertiesResult(null, clauses)).toThrow(
+      PluginValidationError,
+    );
+    expect(() =>
+      validateRankPropertiesResult({ decisions: [null] }, clauses),
+    ).toThrow(PluginValidationError);
+    expect(() =>
+      validateRankPropertiesResult(
+        {
+          decisions: [{ claimKey: "foreign", choice: "ttl", confidence: 0.8 }],
+        },
+        clauses,
+      ),
+    ).toThrow(PluginValidationError);
+    expect(() =>
+      validateRankPropertiesResult(
+        {
+          decisions: [
+            { claimKey: "c1", choice: "ttl", confidence: 0.8 },
+            { claimKey: "c1", choice: "ttl", confidence: 0.9 },
+          ],
+        },
+        clauses,
+      ),
+    ).toThrow(PluginValidationError);
+  });
 });

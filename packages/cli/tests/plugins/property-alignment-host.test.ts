@@ -9,9 +9,16 @@ import {
   type RankPropertiesInput,
   defineKibiPlugin,
 } from "@getkibi/plugin-sdk";
-import { inferPropertyValueDimension } from "../../src/operations/modeling/vocabulary-alignment.js";
+import {
+  alignRequirementVocabulary,
+  inferPropertyValueDimension,
+} from "../../src/operations/modeling/vocabulary-alignment.js";
 import { composePropertyRanking } from "../../src/plugins/compose-property-alignment.js";
-import { CapabilityRegistry } from "../../src/plugins/registry.js";
+import {
+  CapabilityRegistry,
+  NO_PROPERTY_ALIGNMENT,
+  createStubBuiltinPlugin,
+} from "../../src/plugins/registry.js";
 
 function makePlugin(
   id: string,
@@ -228,5 +235,215 @@ describe("composePropertyRanking host integration", () => {
         "property('auth.session',mfa_required,eq,bool,true,none,global,positive)",
       ),
     ).toBe("bool");
+    expect(inferPropertyValueDimension("rps")).toBe("rate");
+    expect(
+      inferPropertyValueDimension(undefined, undefined, "p(a,seconds)"),
+    ).toBe("seconds");
+    expect(
+      inferPropertyValueDimension(undefined, undefined, "p(a,percent)"),
+    ).toBe("percent");
+    expect(inferPropertyValueDimension()).toBe("unknown");
+  });
+
+  it("exercises stub builtin, NO_PROPERTY_ALIGNMENT fallback, and alignRequirementVocabulary property reuse", async () => {
+    const stub = createStubBuiltinPlugin();
+    expect(
+      stub.capabilities.propertyAlignment?.rankProperties(SAMPLE_INPUT),
+    ).toEqual({
+      decisions: [
+        { claimKey: "exact", choice: NEW_PROPERTY_CHOICE, confidence: 0 },
+        { claimKey: "synonym", choice: NEW_PROPERTY_CHOICE, confidence: 0 },
+      ],
+    });
+    expect(NO_PROPERTY_ALIGNMENT.rankProperties(SAMPLE_INPUT)).toEqual({
+      decisions: [
+        { claimKey: "exact", choice: NEW_PROPERTY_CHOICE, confidence: 0 },
+        { claimKey: "synonym", choice: NEW_PROPERTY_CHOICE, confidence: 0 },
+      ],
+    });
+
+    const minimalBuiltin = defineKibiPlugin({
+      apiVersion: KIBI_PLUGIN_API_VERSION,
+      id: "minimal-no-prop",
+      version: "0.1.0",
+      permissions: { network: false, metered: false, secrets: [] },
+      capabilities: {
+        searchHints: {
+          id: "minimal.hints",
+          model: "minimal-v1",
+          hint: () => ({ hints: [] }),
+        },
+      },
+    });
+    const noPropReg = new CapabilityRegistry({
+      workspaceRoot: process.cwd(),
+      builtinFactory: () => minimalBuiltin,
+      projectConfig: {},
+    });
+    const resolved = await noPropReg.resolvePropertyAlignment();
+    expect(resolved.builtin.capability).toBe(NO_PROPERTY_ALIGNMENT);
+
+    const fakeProlog = {
+      query: async (goal: string) => {
+        if (goal.includes("subject_vocabulary_json")) {
+          return {
+            success: true,
+            bindings: {
+              Json: JSON.stringify([
+                {
+                  subjectKey: "cache.response",
+                  factId: "FACT-SUBJ-cache-response",
+                  title: "Response cache",
+                  sampleClaim: "Response cache TTL is 30 minutes.",
+                },
+              ]),
+            },
+          };
+        }
+        if (goal.includes("subject_claims_json")) {
+          return {
+            success: true,
+            bindings: {
+              Json: JSON.stringify([
+                {
+                  factId: "FACT-PROP-cache-ttl",
+                  propertyKey: "ttl",
+                  title: "Cache TTL",
+                  claimText: "Response cache TTL is 30 minutes.",
+                  signature:
+                    "property('cache.response',ttl,eq,int,1800,seconds,global,positive)",
+                },
+              ]),
+            },
+          };
+        }
+        return { success: true, bindings: { Json: "[]" } };
+      },
+    };
+    const aligned = await alignRequirementVocabulary(
+      {
+        workspaceRoot: process.cwd(),
+        prolog: fakeProlog as never,
+      } as never,
+      {
+        claimKey: "c-ttl",
+        statement: "Response cache TTL is 1800 seconds.",
+        proposedSubjectKey: "cache.response",
+        proposedPropertyKey: "ttl",
+        valueDimension: "seconds",
+      },
+    );
+    expect(aligned?.property?.decision).toBe("reuse_existing");
+    expect(aligned?.property?.propertyKey).toBe("ttl");
+
+    const alignedNoDim = await alignRequirementVocabulary(
+      {
+        workspaceRoot: process.cwd(),
+        prolog: fakeProlog as never,
+      } as never,
+      {
+        claimKey: "c-ttl-nodim",
+        statement: "Response cache expires soon.",
+        proposedSubjectKey: "cache.response",
+        proposedPropertyKey: "entry_lifetime",
+      },
+    );
+    expect(alignedNoDim?.property?.decision).toBe("declare_new");
+  });
+
+  it("accepts valid replace providers and records diagnostics when augment, shadow, or builtin providers fail", async () => {
+    const goodReplace = makePlugin("good-prop", {
+      id: "good-prop.align",
+      rankProperties(input) {
+        return {
+          decisions: input.clauses.map((c) => ({
+            claimKey: c.claimKey,
+            choice: "ttl",
+            confidence: 0.91,
+          })),
+        };
+      },
+    });
+    const replaceRes = await composePropertyRanking(
+      await makeRegistry("replace", goodReplace).resolvePropertyAlignment(),
+      SAMPLE_INPUT,
+      { operationName: "kb_model_requirement" },
+    );
+    expect(replaceRes.fallbackUsed).toBe(false);
+    expect(replaceRes.results[1]?.choice).toBe("ttl");
+
+    const throwing = makePlugin("throwing-prop", {
+      id: "throwing-prop.align",
+      rankProperties() {
+        throw new Error("provider boom");
+      },
+    });
+    const augRes = await composePropertyRanking(
+      await makeRegistry("augment", throwing).resolvePropertyAlignment(),
+      SAMPLE_INPUT,
+      { operationName: "kb_model_requirement" },
+    );
+    expect(augRes.diagnostics.length).toBeGreaterThan(0);
+    expect(augRes.results[1]?.choice).toBe(NEW_PROPERTY_CHOICE);
+
+    const shadowRes = await composePropertyRanking(
+      await makeRegistry("shadow", throwing).resolvePropertyAlignment(),
+      SAMPLE_INPUT,
+      { operationName: "kb_model_requirement" },
+    );
+    expect(shadowRes.diagnostics.length).toBeGreaterThan(0);
+    expect(shadowRes.shadowComparisons).toEqual([]);
+
+    const brokenBuiltin = makePlugin("broken-builtin", {
+      id: "broken-builtin.align",
+      rankProperties() {
+        throw new Error("builtin boom");
+      },
+    });
+    const brokenReg = new CapabilityRegistry({
+      workspaceRoot: process.cwd(),
+      builtinFactory: () => brokenBuiltin,
+      projectConfig: {},
+    });
+    const brokenRes = await composePropertyRanking(
+      await brokenReg.resolvePropertyAlignment(),
+      SAMPLE_INPUT,
+      { operationName: "kb_model_requirement" },
+    );
+    expect(brokenRes.diagnostics.length).toBeGreaterThan(0);
+
+    const brokenReplaceReg = new CapabilityRegistry({
+      workspaceRoot: process.cwd(),
+      builtinFactory: () => brokenBuiltin,
+      projectConfig: {
+        plugins: [
+          {
+            package: throwing.id,
+            capabilities: {
+              [PROPERTY_ALIGNMENT_CAPABILITY_ID]: { mode: "replace" },
+            },
+          },
+        ],
+      },
+      loadPlugin: async (_root, packageName) => ({
+        packageName,
+        plugin: throwing,
+        resolved: {
+          packageName,
+          packageRoot: process.cwd(),
+          packageJsonPath: `${process.cwd()}/package.json`,
+          packageJson: { name: packageName },
+          entryPath: `${process.cwd()}/index.js`,
+          entryUrl: `file://${process.cwd()}/index.js`,
+        },
+      }),
+    });
+    const bothBroken = await composePropertyRanking(
+      await brokenReplaceReg.resolvePropertyAlignment(),
+      SAMPLE_INPUT,
+      { operationName: "kb_model_requirement" },
+    );
+    expect(bothBroken.fallbackUsed).toBe(true);
+    expect(bothBroken.diagnostics.length).toBeGreaterThanOrEqual(2);
   });
 });

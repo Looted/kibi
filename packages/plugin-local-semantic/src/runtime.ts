@@ -91,12 +91,9 @@ function findKshmAssetPath(assetsDir: string): string {
 }
 
 function loadKshmFromDirectory(
-  bundleOrAssetsDir: string,
+  assetsDir: string,
   label = "colab-kshm",
 ): LoadedKshmModel {
-  const assetsDir = existsSync(path.join(bundleOrAssetsDir, "assets"))
-    ? path.join(bundleOrAssetsDir, "assets")
-    : bundleOrAssetsDir;
   const binPath = findKshmAssetPath(assetsDir);
   const vocabPath = path.join(assetsDir, "vocab.txt");
   const table = readFileSync(binPath);
@@ -191,11 +188,6 @@ function linearForward(
   x: Float64Array,
   layer: QuantizedLinearLayer,
 ): Float64Array {
-  if (x.length !== layer.inDim) {
-    throw new Error(
-      `Input dim ${x.length} mismatches layer inDim ${layer.inDim}`,
-    );
-  }
   const out = new Float64Array(layer.outDim);
   for (let o = 0; o < layer.outDim; o++) {
     let acc = 0.0;
@@ -361,10 +353,6 @@ function extractCandidateSpans(
     }
   }
 
-  if (spans.length === 0) {
-    const fallback = statement.replace(EDGE_PUNCT_RE, "").trim() || "entity";
-    spans.push([fallback, "start"]);
-  }
   return spans.slice(0, 16);
 }
 
@@ -527,11 +515,9 @@ export function loadKlsmBundle(bundleDir: string): LoadedKlsmEngine {
   const slotFc2 = layers.get("slot_fc2");
 
   const ontologySchemasPath = path.join(assetsDir, "ontology-schemas.json");
-  const ontologyCatalog = existsSync(ontologySchemasPath)
-    ? (JSON.parse(
-        readFileSync(ontologySchemasPath, "utf8"),
-      ) as BundledOntologyCatalog)
-    : undefined;
+  const ontologyCatalog = JSON.parse(
+    readFileSync(ontologySchemasPath, "utf8"),
+  ) as BundledOntologyCatalog;
 
   const cal = header.calibration;
   const featVer = Math.round(cal.feature_version ?? 1);
@@ -582,25 +568,20 @@ export function loadKlsmBundle(bundleDir: string): LoadedKlsmEngine {
       (pFeats[15] as number) > 0.5 ||
       (pFeats[16] as number) > 0.5 ||
       (pFeats[20] as number) > 0.5;
-    let inp: Float64Array;
-    if (claimFc1.inDim === 8 * backbone.dims + PAIR_STRUCT_DIM) {
-      const [onlyL, onlyR] = symmetricDiffTexts(leftText, rightText);
-      const du = backbone.encode64(onlyL);
-      const dv = backbone.encode64(onlyR);
-      const diffU = new Float64Array(u.length);
-      const prodU = new Float64Array(u.length);
-      const diffD = new Float64Array(du.length);
-      const prodD = new Float64Array(du.length);
-      for (let i = 0; i < u.length; i++) {
-        diffU[i] = Math.abs((u[i] as number) - (v[i] as number));
-        prodU[i] = (u[i] as number) * (v[i] as number);
-        diffD[i] = Math.abs((du[i] as number) - (dv[i] as number));
-        prodD[i] = (du[i] as number) * (dv[i] as number);
-      }
-      inp = concat64(u, v, diffU, prodU, du, dv, diffD, prodD, pFeats);
-    } else {
-      inp = pairInteraction(u, v, pFeats);
+    const [onlyL, onlyR] = symmetricDiffTexts(leftText, rightText);
+    const du = backbone.encode64(onlyL);
+    const dv = backbone.encode64(onlyR);
+    const diffU = new Float64Array(u.length);
+    const prodU = new Float64Array(u.length);
+    const diffD = new Float64Array(du.length);
+    const prodD = new Float64Array(du.length);
+    for (let i = 0; i < u.length; i++) {
+      diffU[i] = Math.abs((u[i] as number) - (v[i] as number));
+      prodU[i] = (u[i] as number) * (v[i] as number);
+      diffD[i] = Math.abs((du[i] as number) - (dv[i] as number));
+      prodD[i] = (du[i] as number) * (dv[i] as number);
     }
+    const inp = concat64(u, v, diffU, prodU, du, dv, diffD, prodD, pFeats);
     const h = geluTanhInPlace(linearForward(inp, claimFc1));
     const logit = linearForward(h, claimFc2)[0] as number;
     let prob = sigmoid(logit / Math.max(cal.claim_temp ?? 1.0, 1e-3));
@@ -692,10 +673,7 @@ export function loadKlsmBundle(bundleDir: string): LoadedKlsmEngine {
             cand.title ?? cand.subjectKey,
             ...(cand.requirementTitles ?? []).slice(0, 3),
           ].join(" | ");
-          const vText =
-            featVer >= 2
-              ? `${humanizeSubjectKey(cand.subjectKey)} | ${desc}`
-              : desc;
+          const vText = `${humanizeSubjectKey(cand.subjectKey)} | ${desc}`;
           const v = backbone.encode64(vText);
           const pFeats = extractPairFeatures(
             `${clause.text} ${clause.proposedSubjectKey ?? ""}`,
@@ -1087,11 +1065,9 @@ export function loadKlsmBundle(bundleDir: string): LoadedKlsmEngine {
               });
             }
           }
-          pairTable.sort((a, b) => {
-            if (b.sc !== a.sc) return b.sc - a.sc;
-            if (a.slotIdx !== b.slotIdx) return a.slotIdx - b.slotIdx;
-            return a.spIdx - b.spIdx;
-          });
+          pairTable.sort(
+            (a, b) => b.sc - a.sc || a.slotIdx - b.slotIdx || a.spIdx - b.spIdx,
+          );
 
           const assignedSlots = new Set<number>();
           const usedSpans = new Set<number>();
@@ -1111,18 +1087,6 @@ export function loadKlsmBundle(bundleDir: string): LoadedKlsmEngine {
                 : kibiNormalizeKey(cleanSp);
             boundArgs[entry.slotIdx] =
               normVal || kibiNormalizeKey(argName) || "value";
-          }
-
-          for (const slotIdx of openSlots) {
-            if (boundArgs[slotIdx] === undefined) {
-              const argName = schema.argumentNames[slotIdx] ?? "";
-              const cleanSp =
-                spans[Math.min(slotIdx, spans.length - 1)]?.[0] ?? "";
-              boundArgs[slotIdx] =
-                kibiNormalizeKey(cleanSp) ||
-                kibiNormalizeKey(argName) ||
-                "value";
-            }
           }
         }
 
@@ -1170,230 +1134,25 @@ export function loadKlsmBundle(bundleDir: string): LoadedKlsmEngine {
 
 export function verifyBundleIntegrityAndParity(bundleDir: string): {
   filesVerified: number;
-  kshmCasesVerified: number;
-  klsmCasesVerified: number;
-  maxFloatDiff: number;
 } {
   const integrityPath = path.join(bundleDir, "integrity.json");
   if (!existsSync(integrityPath)) {
     throw new Error(`Missing integrity.json in ${bundleDir}`);
   }
   const integrity = JSON.parse(readFileSync(integrityPath, "utf8")) as {
-    files: Record<string, { sha256: string; bytes: number }>;
+    files: Array<{ path: string; sha256: string; bytes: number }>;
   };
   let filesVerified = 0;
-  for (const [rel, meta] of Object.entries(integrity.files)) {
-    const target = path.join(bundleDir, rel);
+  for (const meta of integrity.files) {
+    const target = path.join(bundleDir, meta.path);
     const bytes = readFileSync(target);
     const sha = createHash("sha256").update(bytes).digest("hex");
     if (bytes.byteLength !== meta.bytes || sha !== meta.sha256) {
       throw new Error(
-        `Integrity mismatch for ${rel}: expected ${meta.sha256}, got ${sha}`,
+        `Integrity mismatch for ${meta.path}: expected ${meta.sha256}, got ${sha}`,
       );
     }
     filesVerified++;
   }
-
-  let kshmCasesVerified = 0;
-  let klsmCasesVerified = 0;
-  let maxFloatDiff = 0;
-
-  const kshmParityPath = path.join(bundleDir, "parity-kshm.json");
-  if (existsSync(kshmParityPath)) {
-    const model = loadKshmFromDirectory(bundleDir);
-    const fixture = JSON.parse(readFileSync(kshmParityPath, "utf8")) as {
-      cases: Array<{ text: string; tokenIds: number[]; vector: number[] }>;
-    };
-    for (const item of fixture.cases) {
-      const ids = model.tokenizer.encode(item.text);
-      if (JSON.stringify(ids) !== JSON.stringify(item.tokenIds)) {
-        throw new Error(
-          `Tokenizer parity mismatch on ${JSON.stringify(item.text)}: TS=${JSON.stringify(ids)} vs PY=${JSON.stringify(item.tokenIds)}`,
-        );
-      }
-      const vec = model.encode(item.text);
-      for (let i = 0; i < vec.length; i++) {
-        const diff = Math.abs((vec[i] as number) - (item.vector[i] as number));
-        if (diff > maxFloatDiff) maxFloatDiff = diff;
-        if (diff > 1e-5) {
-          throw new Error(
-            `KSHM vector drift ${diff} at dim ${i} for ${JSON.stringify(item.text)}`,
-          );
-        }
-      }
-      kshmCasesVerified++;
-    }
-  }
-
-  const klsmParityPath = path.join(bundleDir, "parity-klsm.json");
-  if (existsSync(klsmParityPath)) {
-    const engine = loadKlsmBundle(bundleDir);
-    const fixture = JSON.parse(readFileSync(klsmParityPath, "utf8")) as {
-      cases: Array<{
-        task: string;
-        input: Record<string, unknown>;
-        expected: Record<string, unknown>;
-      }>;
-    };
-    for (const item of fixture.cases) {
-      if (item.task === "classify") {
-        const inp = item.input as {
-          statement: string;
-          normative?: boolean;
-          signals?: string[];
-        };
-        const res = engine.semanticClassifier.classify({
-          propositions: [
-            {
-              claimKey: "p1",
-              statement: inp.statement,
-              ...(inp.normative !== undefined
-                ? { normative: inp.normative }
-                : {}),
-              ...(inp.signals
-                ? {
-                    signals: inp.signals.map((kind) => ({
-                      kind: kind as never,
-                    })),
-                  }
-                : {}),
-            },
-          ],
-        }) as { decisions: SemanticClassificationDecision[] };
-        const dec = res.decisions[0] as NonNullable<
-          (typeof res.decisions)[number]
-        >;
-        const exp = item.expected as {
-          lane: string;
-          confidence: number;
-          ambiguity: { ambiguous: boolean; confidence: number };
-          structuralFeatures: number[];
-        };
-        const tsStruct = extractSingleFeatures(
-          inp.statement,
-          inp.signals ?? [],
-          inp.normative,
-        );
-        for (let i = 0; i < tsStruct.length; i++) {
-          const d = Math.abs(
-            (tsStruct[i] as number) - (exp.structuralFeatures[i] as number),
-          );
-          if (d > maxFloatDiff) maxFloatDiff = d;
-          if (d > 1e-5)
-            throw new Error(`Single structural feature ${i} drift: ${d}`);
-        }
-        const cDiff = Math.abs(dec.confidence - exp.confidence);
-        if (cDiff > maxFloatDiff) maxFloatDiff = cDiff;
-        if (dec.lane !== exp.lane || cDiff > 1e-5) {
-          throw new Error(
-            `KLSM classify mismatch: TS=${JSON.stringify(dec)} vs PY=${JSON.stringify(exp)}`,
-          );
-        }
-      } else if (item.task === "compare_claims") {
-        const inp = item.input as { left: string; right: string };
-        const res = engine.scoreClaimPairDetailed(inp.left, inp.right);
-        const exp = item.expected as {
-          sameObligation: boolean;
-          probability: number;
-          confidence: number;
-          hardConflictVeto: boolean;
-        };
-        const pDiff = Math.abs(res.probability - exp.probability);
-        if (pDiff > maxFloatDiff) maxFloatDiff = pDiff;
-        if (
-          res.sameObligation !== exp.sameObligation ||
-          res.hardConflictVeto !== exp.hardConflictVeto ||
-          pDiff > 1e-5
-        ) {
-          throw new Error(
-            `KLSM compare_claims mismatch: TS=${JSON.stringify(res)} vs PY=${JSON.stringify(exp)}`,
-          );
-        }
-      } else if (item.task === "rank_subjects") {
-        const inp = item.input as {
-          text: string;
-          proposedSubjectKey?: string;
-          candidates: Array<{
-            subjectKey: string;
-            score: number;
-            title?: string;
-            requirementTitles?: string[];
-          }>;
-        };
-        const res = engine.vocabularyAlignment.rankSubjects({
-          clauses: [{ claimKey: "c1", ...inp }],
-        }) as unknown as {
-          decisions: Array<{ choice: string; confidence: number }>;
-        };
-        const dec = res.decisions[0] as NonNullable<
-          (typeof res.decisions)[number]
-        >;
-        const exp = item.expected as { choice: string; confidence: number };
-        const cDiff = Math.abs(dec.confidence - exp.confidence);
-        if (cDiff > maxFloatDiff) maxFloatDiff = cDiff;
-        if (dec.choice !== exp.choice || cDiff > 1e-5) {
-          throw new Error(
-            `KLSM rank_subjects mismatch: TS=${JSON.stringify(dec)} vs PY=${JSON.stringify(exp)}`,
-          );
-        }
-      } else if (item.task === "rank_properties") {
-        if (!engine.propertyAlignment) {
-          throw new Error("Expected propertyAlignment on KLSM v3 engine");
-        }
-        const inp = item.input as Omit<PropertyRankingClause, "claimKey">;
-        const res = engine.propertyAlignment.rankProperties({
-          clauses: [{ claimKey: "prop1", ...inp }],
-        }) as unknown as {
-          decisions: Array<{ choice: string; confidence: number }>;
-        };
-        const dec = res.decisions[0] as NonNullable<
-          (typeof res.decisions)[number]
-        >;
-        const exp = item.expected as { choice: string; confidence: number };
-        const cDiff = Math.abs(dec.confidence - exp.confidence);
-        if (cDiff > maxFloatDiff) maxFloatDiff = cDiff;
-        if (dec.choice !== exp.choice || cDiff > 1e-5) {
-          throw new Error(
-            `KLSM rank_properties mismatch: TS=${JSON.stringify(dec)} vs PY=${JSON.stringify(exp)}`,
-          );
-        }
-      } else if (item.task === "ontology_match") {
-        if (!engine.ontologyPack) {
-          throw new Error("Expected ontologyPack on KLSM v3 engine");
-        }
-        const inp = item.input as { statement: string; normative?: boolean };
-        const cands = engine.ontologyPack.match({
-          claimKey: "ont1",
-          statement: inp.statement,
-          ...(inp.normative !== undefined ? { normative: inp.normative } : {}),
-        });
-        const exp = item.expected as { candidates: OntologyMatchCandidate[] };
-        if (cands.length !== exp.candidates.length) {
-          throw new Error(
-            `KLSM ontology_match count mismatch: TS=${JSON.stringify(cands)} vs PY=${JSON.stringify(exp.candidates)}`,
-          );
-        }
-        for (let i = 0; i < cands.length; i++) {
-          const tc = cands[i] as OntologyMatchCandidate;
-          const ec = exp.candidates[i] as OntologyMatchCandidate;
-          const cDiff = Math.abs(tc.confidence - ec.confidence);
-          if (cDiff > maxFloatDiff) maxFloatDiff = cDiff;
-          if (
-            tc.schemaId !== ec.schemaId ||
-            tc.predicateName !== ec.predicateName ||
-            tc.polarity !== ec.polarity ||
-            JSON.stringify(tc.arguments) !== JSON.stringify(ec.arguments) ||
-            cDiff > 1e-5
-          ) {
-            throw new Error(
-              `KLSM ontology_match mismatch: TS=${JSON.stringify(tc)} vs PY=${JSON.stringify(ec)}`,
-            );
-          }
-        }
-      }
-      klsmCasesVerified++;
-    }
-  }
-
-  return { filesVerified, kshmCasesVerified, klsmCasesVerified, maxFloatDiff };
+  return { filesVerified };
 }

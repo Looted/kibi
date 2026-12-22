@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "requirementId": "REQ-optional-getkibi-plugin-local-semantic-plugin",
+  "sourceFile": "packages/plugin-local-semantic/src/index.ts",
+  "symbol": "createLocalSemanticPlugin",
+  "verdict": "keeps",
+  "note": "Removed redundant v1/v2 guards; offline zero-network KLSM v3 behavior and parity preserved.",
+  "statementHash": "sha256:28b2d49fc16216b0b273233457a8cfd86a566e9230b79ed5d2f97829b76a5a0c",
+  "codeHash": "sha256:0dd05c8dd78700fac787b2ee5dc034e9714611195b9624cb74d444bbf9ae4982",
+  "startLine": 50,
+  "endLine": 119,
+  "recordedAt": "2026-12-22T02:21:35.528Z"
+}

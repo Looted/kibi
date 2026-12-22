@@ -84,35 +84,19 @@ export function createLocalSemanticPlugin(
     id: "kibi-plugin-local-semantic.property-alignment",
     model: "klsm-v3-int8",
     rankProperties(input) {
-      const engine = ensureEngine();
-      if (!engine.propertyAlignment) {
-        throw new Error(
-          `KLSM bundle at '${bundleDir}' does not include propertyAlignment weights`,
-        );
-      }
-      return engine.propertyAlignment.rankProperties(input);
+      return (
+        ensureEngine().propertyAlignment as PropertyAlignmentV1
+      ).rankProperties(input);
     },
   };
 
   const ontologyPack: OntologyPackV1 = {
     id: "kibi-plugin-local-semantic.ontology-pack",
     schemas() {
-      const engine = ensureEngine();
-      if (!engine.ontologyPack) {
-        throw new Error(
-          `KLSM bundle at '${bundleDir}' does not include ontologyPack assets`,
-        );
-      }
-      return engine.ontologyPack.schemas();
+      return (ensureEngine().ontologyPack as OntologyPackV1).schemas();
     },
     match(context) {
-      const engine = ensureEngine();
-      if (!engine.ontologyPack) {
-        throw new Error(
-          `KLSM bundle at '${bundleDir}' does not include ontologyPack assets`,
-        );
-      }
-      return engine.ontologyPack.match(context);
+      return (ensureEngine().ontologyPack as OntologyPackV1).match(context);
     },
   };
 
