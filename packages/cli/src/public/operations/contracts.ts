@@ -562,6 +562,7 @@ const BASE_DATA_SCHEMAS: Readonly<
     vocabularyAlignment: objectData(
       {
         subject: recordValue,
+        property: recordValue,
         redundancyCandidates: recordArray,
         reviewPlan: recordArray,
         stamps: recordArray,

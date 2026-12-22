@@ -4,11 +4,11 @@
   "sourceFile": ".github/workflows/ci.yml",
   "symbol": "ci-required job (.github/workflows/ci.yml)",
   "verdict": "keeps",
-  "note": "After merging develop (#1163), ci.yml still runs the real-workspace host launcher contract test and requires it in ci-required alongside ci-staged-mutation.",
+  "note": "Sharded ci-staged-mutation into a 4-way matrix while keeping ci-required needs and real-workspace host launcher contract tests unchanged.",
   "statementHash": "sha256:7d649f5fa4b50066171f50cf2fa77e6f2071c2207e24bb625dd4bcc49acfd634",
-  "codeHash": "sha256:814fc1b17f21145a30da7ecb62106082d83617302de02c94cd8d3ec0f601a6ed",
+  "codeHash": "sha256:67e6d65b51215d7a583090483a0a74c0e1e52859157f1d2b6c871216813dac8d",
   "startLine": 1,
-  "endLine": 1355,
-  "stripFrom": 1355,
-  "recordedAt": "2026-12-22T00:47:42.461Z"
+  "endLine": 1360,
+  "stripFrom": 1360,
+  "recordedAt": "2026-12-22T12:09:57.898Z"
 }

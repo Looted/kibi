@@ -1,6 +1,6 @@
 ---
 title: Unscoped plugin and grammar pack name tests
-status: active
+status: passing
 priority: should
 tags:
   - plugins

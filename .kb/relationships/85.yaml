@@ -601,3 +601,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-c9d8ec978eff
+  - type: implements
+    from: SYM-runtime-loaded-klsm-engine
+    to: REQ-optional-getkibi-plugin-local-semantic-plugin
+    created_at: 2026-12-21T22:29:19.847Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-01c2cf8b9c33
+  - type: covered_by
+    from: SYM-runtime-loaded-klsm-engine
+    to: TEST-plugin-local-semantic
+    created_at: 2026-12-21T22:29:19.873Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-236136829747

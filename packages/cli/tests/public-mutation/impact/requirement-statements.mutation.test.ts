@@ -1,12 +1,19 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import { execFileSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import {
+  mkdirSync,
+  mkdtempSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { ExtractedEntity } from "../../../src/extractors/markdown.js";
 import {
   createRequirementStatementDiagnostics,
   readWorkspaceRequirement,
+  requirementDocumentPath,
   withoutQuotedStatement,
   workspaceFileChanged,
 } from "../../../src/public/impact/requirement-statements.js";
@@ -314,6 +321,125 @@ describe("readWorkspaceRequirement", () => {
     expect(readWorkspaceRequirement(root, "REQ-a x")).toBeUndefined();
     expect(readWorkspaceRequirement(root, "REQ-")).toBeUndefined();
     expect(readWorkspaceRequirement(root, "REQ-missing")).toBeUndefined();
+  });
+});
+
+describe("a requirement document under a file name that is not its id", () => {
+  const document = (id: string, title = "T") =>
+    `---\nid: ${id}\ntitle: ${title}\nstatus: open\n---\nBody\n`;
+
+  test.each([
+    ["a lower-case name", ".kb/requirements/req-a.md"],
+    ["a slug", ".kb/requirements/a-notes.md"],
+    ["a sub-folder", ".kb/requirements/team/group/REQ-a.md"],
+    ["a sub-folder and another name", ".kb/requirements/team/a-rule.md"],
+  ])("is found by its front matter id: %s", (_label, file) => {
+    const root = tempRoot();
+    mkdirSync(join(root, file, ".."), { recursive: true });
+    writeFileSync(join(root, file), document("REQ-a", "Found"));
+    writeFileSync(
+      join(root, ".kb", "requirements", "other.md"),
+      document("REQ-other"),
+    );
+    expect(requirementDocumentPath(root, "REQ-a")).toBe(file);
+    expect(readWorkspaceRequirement(root, "REQ-a")?.title).toBe("Found");
+    expect(requirementDocumentPath(root, "REQ-other")).toBe(
+      ".kb/requirements/other.md",
+    );
+    expect(requirementDocumentPath(root, "REQ-missing")).toBeUndefined();
+  });
+
+  test("prefers the document named after the id, and reads quoted ids and CRLF front matter", () => {
+    const root = tempRoot();
+    mkdirSync(join(root, ".kb", "requirements", "z"), { recursive: true });
+    writeFileSync(
+      join(root, ".kb", "requirements", "REQ-a.md"),
+      document("REQ-a", "Canonical"),
+    );
+    writeFileSync(
+      join(root, ".kb", "requirements", "z", "copy.md"),
+      document("REQ-a", "Copy"),
+    );
+    writeFileSync(
+      join(root, ".kb", "requirements", "z", "quoted.md"),
+      '---\r\nid: "REQ-q"\r\ntitle: Quoted\r\n---\r\nBody\r\n',
+    );
+    expect(requirementDocumentPath(root, "REQ-a")).toBe(
+      ".kb/requirements/REQ-a.md",
+    );
+    expect(requirementDocumentPath(root, "REQ-q")).toBe(
+      ".kb/requirements/z/quoted.md",
+    );
+  });
+
+  test("reads a document that cannot be parsed as unknown", () => {
+    const root = tempRoot();
+    // A folder under the id's own file name exists but is no document.
+    mkdirSync(join(root, ".kb", "requirements", "REQ-a.md"), {
+      recursive: true,
+    });
+    expect(readWorkspaceRequirement(root, "REQ-a")).toBeUndefined();
+  });
+
+  test("ignores documents without front matter, unreadable ones, files that are not markdown and a missing folder", () => {
+    const root = tempRoot();
+    expect(requirementDocumentPath(root, "REQ-a")).toBeUndefined();
+    mkdirSync(join(root, ".kb", "requirements"), { recursive: true });
+    writeFileSync(join(root, ".kb", "requirements", "plain.md"), "id: REQ-a\n");
+    writeFileSync(
+      join(root, ".kb", "requirements", "notes.txt"),
+      document("REQ-a"),
+    );
+    mkdirSync(join(root, ".kb", "requirements", "dir.md"));
+    // A link to nothing is listed but cannot be read.
+    symlinkSync(
+      join(root, "nowhere.md"),
+      join(root, ".kb", "requirements", "dangling.md"),
+    );
+    expect(requirementDocumentPath(root, "REQ-a")).toBeUndefined();
+    expect(requirementDocumentPath(root, "not an id")).toBeUndefined();
+  });
+
+  test("only reads id from leading front matter, matches exact id lines, and picks the first file in name order", () => {
+    const root = tempRoot();
+    mkdirSync(join(root, ".kb", "requirements"), { recursive: true });
+    // Canonical file without front matter still matches the canonical fast path.
+    writeFileSync(join(root, ".kb", "requirements", "REQ-canon.md"), "no fm\n");
+    expect(requirementDocumentPath(root, "REQ-canon")).toBe(
+      ".kb/requirements/REQ-canon.md",
+    );
+    // Front matter block later in body is ignored.
+    writeFileSync(
+      join(root, ".kb", "requirements", "body-block.md"),
+      "Intro\n---\nid: REQ-body\n---\n",
+    );
+    expect(requirementDocumentPath(root, "REQ-body")).toBeUndefined();
+    // Prefixed key, trailing tokens, and non-space trailing characters are not an id line.
+    writeFileSync(
+      join(root, ".kb", "requirements", "near-misses.md"),
+      "---\nother_id: REQ-near\nid: REQ-near extra\nid: REQ-near\t!x\n---\n",
+    );
+    expect(requirementDocumentPath(root, "REQ-near")).toBeUndefined();
+    // No space after colon and trailing whitespace on the id line are accepted.
+    writeFileSync(
+      join(root, ".kb", "requirements", "compact.md"),
+      "---\nid:REQ-compact   \n---\n",
+    );
+    expect(requirementDocumentPath(root, "REQ-compact")).toBe(
+      ".kb/requirements/compact.md",
+    );
+    // Alphabetical ordering selects a-first.md over z-second.md.
+    writeFileSync(
+      join(root, ".kb", "requirements", "z-second.md"),
+      document("REQ-dup"),
+    );
+    writeFileSync(
+      join(root, ".kb", "requirements", "a-first.md"),
+      document("REQ-dup"),
+    );
+    expect(requirementDocumentPath(root, "REQ-dup")).toBe(
+      ".kb/requirements/a-first.md",
+    );
   });
 });
 
