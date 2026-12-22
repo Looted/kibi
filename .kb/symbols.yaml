@@ -64852,12 +64852,12 @@ symbols:
     symbol_role: behavioral
     origin:
       kind: agent
-      recorded_at: 2026-12-22T04:52:57.881Z
+      recorded_at: 2026-12-22T22:59:37.981Z
     relationships:
       - type: covered_by
-        target: TEST-prolog-framed-query-protocol
+        target: TEST-prolog-rpc-transport
       - type: implements
-        target: REQ-prolog-framed-query-protocol
+        target: REQ-prolog-typed-rpc-allow-list
   - id: SYM-prolog-process-rpc
     title: PrologProcess.rpc
     status: active
@@ -64865,25 +64865,12 @@ symbols:
     symbol_role: behavioral
     origin:
       kind: agent
-      recorded_at: 2026-12-22T04:53:08.171Z
+      recorded_at: 2026-12-22T22:59:45.701Z
     relationships:
       - type: covered_by
-        target: TEST-prolog-permission-error-names-refusal
+        target: TEST-prolog-rpc-transport
       - type: implements
-        target: REQ-prolog-permission-error-names-refusal
-  - id: SYM-cli-classify-kibi-error-code
-    title: classifyKibiErrorCode
-    status: active
-    sourceFile: packages/cli/src/prolog/error-terms.ts
-    symbol_role: behavioral
-    origin:
-      kind: agent
-      recorded_at: 2026-12-22T04:53:19.375Z
-    relationships:
-      - type: covered_by
-        target: TEST-prolog-permission-error-names-refusal
-      - type: implements
-        target: REQ-prolog-permission-error-names-refusal
+        target: REQ-prolog-typed-rpc-allow-list
   - id: SYM-frame-protocol-encode-json-rpc-frame
     title: encodeJsonRpcFrame
     status: active
@@ -64891,12 +64878,12 @@ symbols:
     symbol_role: behavioral
     origin:
       kind: agent
-      recorded_at: 2026-12-22T04:53:32.502Z
+      recorded_at: 2026-12-22T22:59:53.248Z
     relationships:
       - type: covered_by
-        target: TEST-prolog-permission-error-names-refusal
+        target: TEST-prolog-rpc-transport
       - type: implements
-        target: REQ-prolog-permission-error-names-refusal
+        target: REQ-prolog-typed-rpc-allow-list
   - id: SYM-frame-protocol-decode-json-rpc-segment
     title: decodeJsonRpcSegment
     status: active
@@ -64904,12 +64891,12 @@ symbols:
     symbol_role: behavioral
     origin:
       kind: agent
-      recorded_at: 2026-12-22T04:53:42.601Z
+      recorded_at: 2026-12-22T23:00:01.513Z
     relationships:
       - type: covered_by
-        target: TEST-prolog-permission-error-names-refusal
+        target: TEST-prolog-rpc-transport
       - type: implements
-        target: REQ-prolog-permission-error-names-refusal
+        target: REQ-prolog-typed-rpc-allow-list
   - id: SYM-rpc-protocol-is-kibi-error-code
     title: isKibiErrorCode
     status: active
@@ -64917,12 +64904,12 @@ symbols:
     symbol_role: behavioral
     origin:
       kind: agent
-      recorded_at: 2026-12-22T04:53:52.504Z
+      recorded_at: 2026-12-22T23:00:09.552Z
     relationships:
       - type: covered_by
-        target: TEST-prolog-permission-error-names-refusal
+        target: TEST-prolog-rpc-transport
       - type: implements
-        target: REQ-prolog-permission-error-names-refusal
+        target: REQ-prolog-typed-rpc-allow-list
   - id: SYM-rpc-protocol-is-mutating-rpc-method
     title: isMutatingRpcMethod
     status: active
@@ -64930,12 +64917,12 @@ symbols:
     symbol_role: behavioral
     origin:
       kind: agent
-      recorded_at: 2026-12-22T04:54:02.443Z
+      recorded_at: 2026-12-22T23:00:17.585Z
     relationships:
       - type: covered_by
-        target: TEST-prolog-permission-error-names-refusal
+        target: TEST-prolog-rpc-transport
       - type: implements
-        target: REQ-prolog-permission-error-names-refusal
+        target: REQ-prolog-typed-rpc-allow-list
   - id: SYM-rpc-protocol-kibi-error-code
     title: KibiErrorCode
     status: active
@@ -64944,14 +64931,6 @@ symbols:
     origin:
       kind: agent
       recorded_at: 2026-12-22T04:54:15.195Z
-  - id: SYM-rpc-protocol-assert-error-subset
-    title: AssertPrologErrorCodeSubset
-    status: active
-    sourceFile: packages/cli/src/prolog/rpc-protocol.ts
-    symbol_role: type-shape
-    origin:
-      kind: agent
-      recorded_at: 2026-12-22T04:54:25.163Z
   - id: SYM-rpc-protocol-kibi-rpc-error
     title: KibiRpcError
     status: active
@@ -65056,3 +65035,89 @@ symbols:
     origin:
       kind: agent
       recorded_at: 2026-12-22T04:57:21.989Z
+  - id: SYM-test-prolog-rpc-transport
+    title: J-frame RPC live suite
+    status: active
+    sourceFile: packages/cli/tests/prolog/rpc-transport.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T22:57:18.900Z
+    relationships:
+      - type: executable_for
+        target: TEST-prolog-rpc-transport
+  - id: SYM-test-prolog-rpc-process
+    title: J-frame RPC process failure suite
+    status: active
+    sourceFile: packages/cli/tests/prolog/rpc-process.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T22:57:27.209Z
+    relationships:
+      - type: executable_for
+        target: TEST-prolog-rpc-transport
+  - id: SYM-test-prolog-rpc-entity-shape
+    title: RPC server suite
+    status: active
+    sourceFile: packages/core/tests/rpc_server.plt
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T22:57:36.692Z
+    relationships:
+      - type: executable_for
+        target: TEST-prolog-rpc-entity-shape
+  - id: SYM-test-core-entity-memo-retention
+    title: Entity memo suite
+    status: active
+    sourceFile: packages/core/tests/entity_memo.plt
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T22:57:46.755Z
+    relationships:
+      - type: executable_for
+        target: TEST-core-entity-memo-retention
+  - id: SYM-test-core-compaction-keeps-audit-events
+    title: Audit retention suite
+    status: active
+    sourceFile: packages/core/tests/audit_retention.plt
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T22:57:58.424Z
+    relationships:
+      - type: executable_for
+        target: TEST-core-compaction-keeps-audit-events
+  - id: SYM-core-rpc-props-to-json-dict
+    title: props_to_json_dict
+    status: active
+    sourceFile: packages/core/src/rpc_server.pl
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T23:00:25.911Z
+    relationships:
+      - type: covered_by
+        target: TEST-prolog-rpc-entity-shape
+      - type: implements
+        target: REQ-prolog-rpc-entity-properties
+  - id: SYM-core-rdf-entity-solutions
+    title: rdf_entity_solutions
+    status: active
+    sourceFile: packages/core/src/kb.pl
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T23:00:34.105Z
+    relationships:
+      - type: covered_by
+        target: TEST-core-entity-memo-retention
+      - type: implements
+        target: REQ-core-entity-memo-retention

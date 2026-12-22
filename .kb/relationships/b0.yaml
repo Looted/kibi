@@ -526,15 +526,15 @@ relationships:
     id: rel-160a1bbac570
   - type: implements
     from: SYM-frame-protocol-encode-json-rpc-frame
-    to: REQ-prolog-permission-error-names-refusal
-    created_at: 2026-12-22T04:53:34.143Z
+    to: REQ-prolog-typed-rpc-allow-list
+    created_at: 2026-12-22T22:59:54.707Z
     created_by: kibi/upsert
     source: mcp://kibi/upsert
-    id: rel-32a25628e262
+    id: rel-83b2b6ae1d10
   - type: covered_by
     from: SYM-frame-protocol-encode-json-rpc-frame
-    to: TEST-prolog-permission-error-names-refusal
-    created_at: 2026-12-22T04:53:34.190Z
+    to: TEST-prolog-rpc-transport
+    created_at: 2026-12-22T22:59:54.764Z
     created_by: kibi/upsert
     source: mcp://kibi/upsert
-    id: rel-702b1dc6474d
+    id: rel-18460330a82b
