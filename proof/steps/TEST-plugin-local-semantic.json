@@ -1,0 +1,12 @@
+{
+  "test_id": "TEST-plugin-local-semantic",
+  "steps": [
+    [
+      "bun",
+      "test",
+      "--timeout",
+      "60000",
+      "./packages/plugin-local-semantic/tests/local-semantic.test.ts"
+    ]
+  ]
+}
