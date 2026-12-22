@@ -1,0 +1,135 @@
+{
+  "cases": [
+    {
+      "task": "classify",
+      "input": {
+        "statement": "Session timeout must not exceed 30 minutes.",
+        "normative": true,
+        "signals": ["normative_modal", "numeric_threshold"]
+      },
+      "expected": {
+        "lane": "strict_property",
+        "confidence": 0.942053,
+        "ambiguity": {
+          "ambiguous": false,
+          "confidence": 0.001161
+        },
+        "structuralFeatures": [
+          0.175, 1.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 0.333333, 0.0, 1.0, 0.0,
+          0.0, -1.0, 0.0, 0.217034, 1.0, 0.0, 1.0, 0.0, 1.0, 0.0, 0.0, 0.0
+        ]
+      }
+    },
+    {
+      "task": "compare_claims",
+      "input": {
+        "left": "Cache TTL must be at most 30 minutes.",
+        "right": "Cache entry_lifetime must not exceed 1800 seconds."
+      },
+      "expected": {
+        "sameObligation": false,
+        "probability": 0.00022,
+        "confidence": 0.99978,
+        "hardConflictVeto": true
+      }
+    },
+    {
+      "task": "compare_claims",
+      "input": {
+        "left": "Upload payload must not exceed 10 MB.",
+        "right": "Upload payload must not exceed 10 Mb."
+      },
+      "expected": {
+        "sameObligation": false,
+        "probability": 0.00118,
+        "confidence": 0.99882,
+        "hardConflictVeto": true
+      }
+    },
+    {
+      "task": "rank_subjects",
+      "input": {
+        "text": "User passwords must contain at least 12 characters.",
+        "proposedSubjectKey": "user_password",
+        "candidates": [
+          {
+            "subjectKey": "auth.password",
+            "score": 0.35,
+            "title": "Authentication password policy",
+            "requirementTitles": ["Password length and hashing"]
+          },
+          {
+            "subjectKey": "billing.invoice",
+            "score": 0.1,
+            "title": "Invoice retention",
+            "requirementTitles": ["Keep invoices for 7 years"]
+          }
+        ]
+      },
+      "expected": {
+        "choice": "auth.password",
+        "confidence": 0.999733
+      }
+    },
+    {
+      "task": "rank_properties",
+      "input": {
+        "text": "Cache entry_lifetime must not exceed 1800 seconds.",
+        "subjectKey": "cache.response",
+        "proposedPropertyKey": "entry_lifetime",
+        "valueDimension": "seconds",
+        "candidates": [
+          {
+            "propertyKey": "ttl",
+            "valueDimension": "seconds",
+            "sampleText": "Cache TTL must be at most 30 minutes."
+          },
+          {
+            "propertyKey": "max_bytes",
+            "valueDimension": "bits",
+            "sampleText": "Cache size must not exceed 64 MB."
+          },
+          {
+            "propertyKey": "max_entries",
+            "valueDimension": "scalar",
+            "sampleText": "Cache holds at most 5000 items."
+          }
+        ]
+      },
+      "expected": {
+        "choice": "ttl",
+        "confidence": 0.99995
+      }
+    },
+    {
+      "task": "ontology_match",
+      "input": {
+        "statement": "When navigating away, the annotation editor transitions from draft to idle.",
+        "normative": true
+      },
+      "expected": {
+        "candidates": []
+      }
+    },
+    {
+      "task": "ontology_match",
+      "input": {
+        "statement": "Guest actors are forbidden from exporting customer records.",
+        "normative": true
+      },
+      "expected": {
+        "candidates": []
+      }
+    },
+    {
+      "task": "ontology_match",
+      "input": {
+        "statement": "Customer data must be retained for 7 years.",
+        "normative": true
+      },
+      "expected": {
+        "candidates": []
+      }
+    }
+  ]
+}

@@ -11,9 +11,12 @@ validation, Prolog, mutation, or proof:
 5. `kibi.vocabulary-alignment.v1` — modeling-time vocabulary convergence:
    `rankSubjects` (reuse an existing subject or declare `new_subject`) and
    `compareClaims` (possible-duplicate candidates for review)
-6. `kibi.check-policy.v1` — data-only `kb_check` policy: ownership and
+6. `kibi.property-alignment.v1` — modeling-time property-key alignment on an
+   already-resolved subject (`rankProperties`), bounded by candidate-set
+   containment and physical-dimension compatibility
+7. `kibi.check-policy.v1` — data-only `kb_check` policy: ownership and
    pattern-marker rules evaluated by Kibi (see [Check policy](#check-policy))
-7. `kibi.reference-extractor.v1` — what a source file references (imports,
+8. `kibi.reference-extractor.v1` — what a source file references (imports,
    calls, environment variables, first arguments, thrown errors, property
    values), read without running it, for `source` proofs over languages Kibi
    does not read itself (see [Reference extractor](#reference-extractor))
@@ -111,6 +114,7 @@ comparison metadata only.
 | Symbol extractor v2 | Builtin first for supported files under `augment` | First claiming provider owns the result; partial, failed, or unsupported output never becomes a successful fallback |
 | Search hints | None from the builtin; the bundled `@getkibi/plugin-search-hints` is the default `replace` provider unless the project configures a provider or declines it | `replace` or `shadow` only; `augment` is rejected. Runs only from `kb_search`, and only when the intent answer abstained or its top score is below 0.44. A provider may name only the entities it was given, at most 20, scored in [0, 1] in score then id order; a failing, late (3 s first call, 0.5 s after) or invalid answer gives no hints and a diagnostic. Hints never change results, the answer layer or abstention |
 | Vocabulary alignment | Builtin always runs first; fallback for `replace` failure | External providers run only from requirement modeling (`kb_model` mode `requirement`, CLI `model-requirement`). `augment` refines only clauses the builtin left as `new_subject` and pairs it did not judge duplicates (it can add candidates, never remove them). A provider may only choose among the builtin-ranked candidates or `new_subject`; any other answer is rejected and falls back to builtin with `fallbackUsed`. Results are advice in the modeling plan, never check outcomes |
+| Property alignment | Builtin always runs first (exact normalized key match); fallback for `replace` failure | External providers run only from requirement modeling (`kb_model` mode `requirement`, CLI `model-requirement`). `augment` refines only clauses the builtin left as `new_property`. A provider may only choose among the supplied existing property candidates on the resolved subject or `new_property`, and the host rejects any cross-dimension merge (e.g. `seconds` vs `bytes`) with `fallbackUsed`. Results are modeling advice, never check outcomes |
 
 Sync maintenance paths (`sync`, `check`, `kb_upsert`, `status`, proof, and
 related) keep deterministic builtin analysis for every capability and must
