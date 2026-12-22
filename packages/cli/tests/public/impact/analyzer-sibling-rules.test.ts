@@ -236,7 +236,7 @@ describe("staged impact sibling rules", () => {
       verdict: "not_applicable",
       note: "The bulk route never writes through that path.",
       statementHash: firmEditStatementHash(STATEMENT),
-      codeHash: firmEditCodeHash(BULK, 1, 3),
+      codeHash: firmEditCodeHash(BULK, 1, 3) as string,
       recordedAt: "2026-12-18T00:00:00.000Z",
     });
     repo.write(verdictPath, matching);
@@ -256,7 +256,7 @@ describe("staged impact sibling rules", () => {
         verdict: "not_applicable",
         note: "The bulk route never writes through that path.",
         statementHash: firmEditStatementHash(STATEMENT),
-        codeHash: firmEditCodeHash(BULK, 1, 3),
+        codeHash: firmEditCodeHash(BULK, 1, 3) as string,
         recordedAt: "2026-12-18T00:00:00.000Z",
       }),
     });
