@@ -277,10 +277,13 @@ export function findHostPluginInstalls(
   workspaceRoot: string,
   environment: HostPluginEnvironment = {},
 ): HostPluginInstall[] {
+  const platform = environment.platform ?? process.platform;
+  const env = environment.env ?? process.env;
+  const envHome = platform === "win32" ? env.USERPROFILE || env.HOME : env.HOME;
   const resolved: Required<HostPluginEnvironment> = {
-    home: environment.home ?? os.homedir(),
-    platform: environment.platform ?? process.platform,
-    env: environment.env ?? process.env,
+    home: environment.home ?? (envHome || os.homedir()),
+    platform,
+    env,
   };
   return [
     ...pinnedEntries(workspaceRoot, resolved),

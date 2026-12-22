@@ -148,6 +148,23 @@ for the full catalog operation to MCP call to CLI route table.
 
 A failed route writes its JSON result with `status: "error"` and `error.code`, `error.message` on stdout, and one line on stderr naming the code and pointing to that message (`Error [CODE]: see error.message in the JSON result on stdout`), so the message is printed once. An input error found before the route runs (a missing or conflicting `--input`, unreadable or malformed JSON) has no JSON result and is written to stderr as `Error [CODE]: detail`. Failed routes do not write a success JSON object.
 
+## Failure output
+
+Every failing command ends with exit status `1`. When the failure carries a
+Kibi error code, the command writes exactly one line to stderr in the form
+
+```text
+Error [<CODE>]: <message>
+```
+
+so a caller can tell two failures of the same exit status apart without
+reading their prose, and can branch on the code. `kibi engine stop` against an
+engine that never answers, for example, ends with
+`Error [ENGINE_STOP_TIMEOUT]: …` naming the pid to end. A failure that carries
+no Kibi code, such as a Node error from the filesystem, keeps printing its bare
+message, and a command that reports its own failure keeps the wording it
+prints.
+
 ## `kibi init`
 
 Initializes Kibi repository infrastructure in the current directory. It does
@@ -281,7 +298,7 @@ Extracts entities and relationships from project documents and updates the knowl
 
 **Quarantine:**
 
-One source that cannot compile never stops the rest. `kibi sync` quarantines a source that fails extraction (`SOURCE_EXTRACTION_FAILED`), a requirement that fails proposition-complete ingestion (`INVENTORY_INGESTION_FAILED`), and a pending source (an untracked file `kb_upsert` wrote) that was edited outside Kibi (`PENDING_SOURCE_HASH_DRIFT`) or is missing (`PENDING_SOURCE_MISSING`). A quarantined source is left out of the compiled store: a source that compiled before keeps the entities it last compiled, and a fresh clone gets nothing from it. Every other source compiles and publishes, and no other source is refused because of it.
+One source that cannot compile never stops the rest. `kibi sync` quarantines a source that fails extraction (`SOURCE_EXTRACTION_FAILED`), a requirement that fails proposition-complete ingestion (`INVENTORY_INGESTION_FAILED`), and a pending source (an untracked file `kb_upsert` wrote) that was edited outside Kibi (`PENDING_SOURCE_HASH_DRIFT`) or is missing (`PENDING_SOURCE_MISSING`), and a test whose committed proof receipt history was rewritten (`PROOF_RECEIPT_HISTORY_REWRITTEN`). A quarantined source is left out of the compiled store: a source that compiled before keeps the entities it last compiled, and a fresh clone gets nothing from it. Every other source compiles and publishes, and no other source is refused because of it.
 
 - Sync prints each quarantined source on stderr with its error code, its message and the command or edit that fixes it, and carries `quarantined` (and `quarantineCount`) in its result. It exits 0: a post-checkout or post-merge hook runs `kibi sync` last, and a non-zero exit would make a checkout look failed. There is no flag that changes this.
 - `kibi check`, `kb_check`, the staged gate and CI report each quarantined source as a blocking `source-quarantined` violation that names the source, its error code and the fix. The pre-commit gate blocks every commit while any source is quarantined, whether or not the commit touches it. `kb_status` reports `syncState: "stale"` with a blocking stale reason (`source_extraction_failed`, or `source_quarantined` with the `errorCode`), and `kibi doctor` lists the sources under "Source quarantine". Quarantine never hides a problem: it only stops one source from blocking the rest.
@@ -315,7 +332,13 @@ crashed engines or removed worktrees. It only reports by default; `--apply`
 performs the cleanup, `--all` also sweeps daemon sockets from other workspaces,
 and `--format json|table` selects the output. It also reports stale-lock
 takeover records (`.kibi-lock-takeover.json`, kind `takeover-record`) older than
-the 24 hours `kb_status` shows them for, and `--apply` deletes them.
+the 24 hours `kb_status` shows them for, and `--apply` deletes them. It also
+reports the source-authoring lock (`.kb/recovery/source-authoring.lock`, kind
+`source-mutation-lock`) and leftover `.reclaimed-*` copies of it. `--apply`
+removes a lock whose holder is dead, or whose owner record is missing or
+unreadable once the lock is a minute old (younger, it may belong to a writer
+still publishing its owner record). A live holder, a `recovery-required.json`
+marker or an unfinished recovery journal keeps the lock.
 
 ## `kibi storage status|compact|export`
 

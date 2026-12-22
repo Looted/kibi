@@ -292,6 +292,9 @@ describe("command line", () => {
     expect(parseArguments([])).toEqual({});
     expect(() => parseArguments(["--ref"])).toThrow("usage:");
     expect(() => parseArguments(["ref", "abc"])).toThrow("got ref");
+    expect(() => parseArguments(["--unknown", "value"])).toThrow(
+      "got --unknown",
+    );
   });
 
   test("does nothing when imported", () => {
@@ -302,12 +305,15 @@ describe("command line", () => {
     dependencies: DryRunDependencies;
     log: string[];
     commands: Command[];
+    made: string[];
   } {
     const log: string[] = [];
     const commands: Command[] = [];
+    const made: string[] = [];
     return {
       log,
       commands,
+      made,
       dependencies: {
         run: (command) => {
           commands.push(command);
@@ -315,7 +321,9 @@ describe("command line", () => {
         },
         exists: () => false,
         list: () => [],
-        mkdir: () => {},
+        mkdir: (directory) => {
+          made.push(directory);
+        },
         log: (line) => log.push(line),
       },
     };
@@ -324,11 +332,11 @@ describe("command line", () => {
   test("fails the run when a step fails, working in the folder it is given", () => {
     const work = join(mkdtempSync(join(tmpdir(), "kibi-dry-run-")), "nested");
     temporary.push(join(work, ".."));
-    const { dependencies } = fakeDependencies(1);
+    const { dependencies, made } = fakeDependencies(1);
     expect(() =>
       runDryRunIfMain(true, ["--work", work, "--source", "."], dependencies),
     ).toThrow("release step 2 failed");
-    expect(existsSync(work)).toBe(true);
+    expect(made).toContain(work);
   });
 
   test("passes with no problems and fails with the ones found", () => {

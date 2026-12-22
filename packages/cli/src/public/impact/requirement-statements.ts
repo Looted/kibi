@@ -1,4 +1,5 @@
 import { execFileSync } from "node:child_process";
+import { type Dirent, existsSync, readFileSync, readdirSync } from "node:fs";
 import * as path from "node:path";
 import { isRetiredStatus } from "@getkibi/agent-core/snippets";
 import { type Firmness, effectiveFirmness } from "../../decision-firmness.js";
@@ -195,19 +196,85 @@ export function workspaceFileChanged(
   }
 }
 
+/** Where the requirement documents live, workspace-relative. */
+const REQUIREMENTS_DIR = ".kb/requirements";
+
+/** The front matter of a document: what its `id:` line is read from. */
+const FRONT_MATTER = /^---\r?\n([\s\S]*?)\r?\n---/;
+
+/** The id a document's front matter names, whatever the file is called. */
+function documentId(file: string): string | undefined {
+  try {
+    // rationale: Bun treats the empty encoding as utf8, and RegExp coerces
+    // a Buffer identically via toString().
+    // Stryker disable next-line StringLiteral
+    const text = readFileSync(file, "utf8");
+    const head = FRONT_MATTER.exec(text)![1]!;
+    return /^id:\s*["']?([^"'\s]+)["']?\s*$/m.exec(head)![1];
+  } catch {
+    // An unreadable document or one without an id in front matter names nothing.
+  }
+  return undefined;
+}
+
+/** Every `.md` under `directory`, sub-folders included, in name order. */
+function markdownFiles(directory: string): string[] {
+  let entries: Dirent[];
+  try {
+    entries = readdirSync(directory, { withFileTypes: true });
+  } catch {
+    // rationale: a placeholder entry is unreadable and ignored by documentId.
+    // Stryker disable next-line ArrayDeclaration
+    return [];
+  }
+  return entries
+    .sort((a, b) => a.name.localeCompare(b.name))
+    .flatMap((entry) =>
+      entry.isDirectory()
+        ? markdownFiles(path.join(directory, entry.name))
+        : entry.name.endsWith(".md")
+          ? [path.join(directory, entry.name)]
+          : // rationale: a placeholder entry is unreadable and ignored by documentId.
+            // Stryker disable next-line ArrayDeclaration
+            [],
+    );
+}
+
 /**
- * Read a requirement from its canonical document in the working tree
- * (`.kb/requirements/<id>.md`).
+ * The workspace-relative path (POSIX separators) of a requirement's authored
+ * document: `.kb/requirements/<id>.md`, else the document anywhere under
+ * `.kb/requirements` whose front matter names the id, since a file's name
+ * and folder are the author's choice. Undefined for a malformed id or when
+ * no document carries it.
+ */
+export function requirementDocumentPath(
+  workspaceRoot: string,
+  id: string,
+): string | undefined {
+  if (!/^REQ-[A-Za-z0-9._-]+$/.test(id)) return undefined;
+  const canonical = `${REQUIREMENTS_DIR}/${id}.md`;
+  if (existsSync(path.join(workspaceRoot, canonical))) return canonical;
+  const root = path.join(workspaceRoot, REQUIREMENTS_DIR);
+  const found = markdownFiles(root).find((file) => documentId(file) === id);
+  return found === undefined
+    ? undefined
+    : `${REQUIREMENTS_DIR}/${path.relative(root, found).split(path.sep).join("/")}`;
+}
+
+/**
+ * Read a requirement from its authored document in the working tree (see
+ * `requirementDocumentPath`).
  */
 export function readWorkspaceRequirement(
   workspaceRoot: string,
   id: string,
 ): ExtractedEntity | undefined {
-  if (!/^REQ-[A-Za-z0-9._-]+$/.test(id)) return undefined;
+  const document = requirementDocumentPath(workspaceRoot, id);
+  // rationale: path.join(workspaceRoot, undefined) throws into catch and returns undefined.
+  // Stryker disable next-line ConditionalExpression
+  if (document === undefined) return undefined;
   try {
-    return extractFromMarkdown(
-      path.join(workspaceRoot, ".kb", "requirements", `${id}.md`),
-    ).entity;
+    return extractFromMarkdown(path.join(workspaceRoot, document)).entity;
   } catch {
     // A missing or unreadable document reads as unknown.
   }

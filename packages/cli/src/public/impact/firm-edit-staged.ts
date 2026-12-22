@@ -8,10 +8,12 @@ import {
 } from "../../traceability/git-staged.js";
 import type { ExtractedSymbol } from "../../traceability/symbol-extract.js";
 import {
+  type PairedSymbol,
   fileCode,
   mergeValueTypePairs,
   plainCommentOnlyChange,
   plainCommentOnlyFileChange,
+  symbolSpans,
 } from "./firm-edit-code.js";
 import {
   type FirmEditGateOptions,
@@ -234,75 +236,163 @@ export function currentSuccessor(
   )?.entity.id;
 }
 
+/** Whether a deletion hunk overlaps `span` in the pre-change file. */
+function deletionOverlapsSpan(
+  deletion: DeletionHunk,
+  span: Pick<ExtractedSymbol["location"], "startLine" | "endLine">,
+): boolean {
+  const oldEnd = deletion.oldStart + deletion.oldCount - 1;
+  return deletion.oldStart <= span.endLine && oldEnd >= span.startLine;
+}
+
 /**
  * The new-file lines after which a change removed lines, plus, for lines
  * removed from the top of a declaration (its first decorator or JSDoc),
  * a point inside the declaration: the removal sits just before the
  * declaration's new first line, which no changed line of the new file owns,
- * but the removed lines lay inside the declaration's span before the change.
+ * but the removed lines overlapped the declaration's span before the change.
  */
 async function deletionPointsInDeclarations(
   input: StagedFirmEditInput,
   file: StagedFile,
-  symbols: readonly ExtractedSymbol[],
+  symbols: readonly PairedSymbol[],
 ): Promise<number[]> {
   const deletions = parseDeletions(file.diffText ?? "");
   const points = deletions.map((deletion) => deletion.after);
   const atTop = (deletion: DeletionHunk) =>
-    symbols.filter(
-      (symbol) => symbol.location.startLine === deletion.after + 1,
+    symbols.flatMap((symbol) =>
+      symbolSpans(symbol)
+        .filter((span) => span.startLine === deletion.after + 1)
+        .map((span) => ({ symbol, span })),
     );
   if (!deletions.some((deletion) => atTop(deletion).length > 0)) return points;
-  const baseSymbols = await input.extractBase(file);
+  const baseSymbols: readonly PairedSymbol[] = await input.extractBase(file);
   for (const deletion of deletions) {
-    const oldEnd = deletion.oldStart + deletion.oldCount - 1;
-    for (const symbol of atTop(deletion))
+    for (const { symbol, span } of atTop(deletion))
       if (
         baseSymbols.some(
           (base) =>
             base.name === symbol.name &&
-            base.location.startLine <= deletion.oldStart &&
-            oldEnd <= base.location.endLine,
+            symbolSpans(base).some((baseSpan) =>
+              deletionOverlapsSpan(deletion, baseSpan),
+            ),
         )
-      )
-        points.push(symbol.location.startLine);
+      ) {
+        points.push(span.startLine);
+      }
   }
   return points;
 }
 
+/** A diff hunk that removes or replaces at least one line in the old file. */
+type OldFileHunk = {
+  readonly oldStart: number;
+  readonly oldCount: number;
+  readonly newStart: number;
+  readonly newCount: number;
+};
+
+/** Every unified diff hunk that removes or replaces lines (`oldCount > 0`). */
+function parseOldFileHunks(diffText: string): OldFileHunk[] {
+  const hunks: OldFileHunk[] = [];
+  for (const match of diffText.matchAll(
+    /^@@\s+-(\d+)(?:,(\d+))?\s+\+(\d+)(?:,(\d+))?\s+@@/gm,
+  )) {
+    const oldCount = match[2] === undefined ? 1 : Number(match[2]);
+    if (oldCount === 0) continue;
+    hunks.push({
+      oldStart: Number(match[1]),
+      oldCount,
+      newStart: Number(match[3]),
+      newCount: match[4] === undefined ? 1 : Number(match[4]),
+    });
+  }
+  return hunks;
+}
+
 /**
- * The names of declarations the change cuts the end off: lines removed from
- * the tail of a declaration, such as the type half of a value and a type of
- * one name, lie after the symbol's new last line, which no changed line of
- * the new file owns.
+ * Whether an old-file hunk touches at least one line of `baseSpan` that does
+ * not belong to a symbol nested inside `baseSpan`.
  */
-async function tailDeletedNames(
+function oldHunkTouchesOwnLines(
+  hunk: Pick<OldFileHunk, "oldStart" | "oldCount">,
+  baseSpan: Pick<ExtractedSymbol["location"], "startLine" | "endLine">,
+  base: PairedSymbol,
+  baseSymbols: readonly PairedSymbol[],
+): boolean {
+  const overlapStart = Math.max(hunk.oldStart, baseSpan.startLine);
+  const overlapEnd = Math.min(
+    hunk.oldStart + hunk.oldCount - 1,
+    baseSpan.endLine,
+  );
+  if (overlapStart > overlapEnd) return false;
+  const nested = baseSymbols
+    .filter((other) => other !== base)
+    .flatMap((other) => symbolSpans(other))
+    .filter(
+      (otherSpan) =>
+        baseSpan.startLine <= otherSpan.startLine &&
+        otherSpan.endLine <= baseSpan.endLine &&
+        (otherSpan.startLine !== baseSpan.startLine ||
+          otherSpan.endLine !== baseSpan.endLine) &&
+        otherSpan.startLine <= overlapEnd &&
+        otherSpan.endLine >= overlapStart,
+    )
+    .sort((left, right) => left.startLine - right.startLine);
+  let coveredThrough = overlapStart - 1;
+  for (const span of nested) {
+    if (span.startLine > coveredThrough + 1) return true;
+    coveredThrough = Math.max(coveredThrough, span.endLine);
+  }
+  return coveredThrough < overlapEnd;
+}
+
+/**
+ * The names of declarations whose base span(s) own lines touched by a diff
+ * hunk that no surviving new-file hunk or interior deletion point already
+ * attributes to the declaration: this covers removing a leading JSDoc or
+ * decorator from a 1-line declaration, cutting the tail off a declaration,
+ * deleting either half of a non-adjacent value+type pair, or deleting any of
+ * those in a replacement hunk (`newCount > 0`) that also edits an adjacent
+ * line.
+ */
+async function boundaryDeletedNames(
   input: StagedFirmEditInput,
   file: StagedFile,
-  symbols: readonly ExtractedSymbol[],
+  symbols: readonly PairedSymbol[],
 ): Promise<Set<string>> {
   const names = new Set<string>();
-  const deletions = parseDeletions(file.diffText ?? "");
-  // Only code that implements a requirement can be firm; the base is not
-  // read for any other file.
+  const hunks = parseOldFileHunks(file.diffText ?? "");
+  // Only unedited code that implements a requirement can need a synthetic
+  // hunk; the base is not read for any other file.
   const implementing = symbols.filter(
-    (symbol) => implementedRequirementIds(symbol).length > 0,
+    (symbol) =>
+      symbol.hunkRanges.length === 0 &&
+      implementedRequirementIds(symbol).length > 0,
   );
-  if (deletions.length === 0 || implementing.length === 0) return names;
-  const baseSymbols = await input.extractBase(file);
-  for (const deletion of deletions) {
-    const oldEnd = deletion.oldStart + deletion.oldCount - 1;
-    for (const symbol of implementing)
+  if (hunks.length === 0 || implementing.length === 0) return names;
+  const baseSymbols: readonly PairedSymbol[] = await input.extractBase(file);
+  for (const hunk of hunks) {
+    for (const symbol of implementing) {
       if (
-        symbol.location.endLine <= deletion.after &&
+        hunk.newCount === 0 &&
+        symbolSpans(symbol).some(
+          (span) =>
+            span.startLine <= hunk.newStart && hunk.newStart < span.endLine,
+        )
+      )
+        continue;
+      if (
         baseSymbols.some(
           (base) =>
             base.name === symbol.name &&
-            base.location.startLine <= deletion.oldStart &&
-            oldEnd <= base.location.endLine,
+            symbolSpans(base).some((baseSpan) =>
+              oldHunkTouchesOwnLines(hunk, baseSpan, base, baseSymbols),
+            ),
         )
       )
         names.add(symbol.name);
+    }
   }
   return names;
 }
@@ -318,12 +408,13 @@ export async function stagedFirmEditGateOptions(
     extractBase: async (file) =>
       mergeValueTypePairs(await rawInput.extractBase(file)),
   };
-  const symbolsByFile = new Map<string, readonly ExtractedSymbol[]>();
+  const symbolsByFile = new Map<string, readonly PairedSymbol[]>();
   const deletedAfterByFile = new Map<string, readonly number[]>();
   for (const file of input.sourceFiles) {
     if (file.content === undefined) continue;
-    const declared = await input.extractAll(file);
-    const cutOff = await tailDeletedNames(input, file, declared);
+    const declared: readonly PairedSymbol[] = await input.extractAll(file);
+    const cutOff = await boundaryDeletedNames(input, file, declared);
+    const points = await deletionPointsInDeclarations(input, file, declared);
     symbolsByFile.set(
       file.path,
       declared.map((symbol) =>
@@ -340,14 +431,7 @@ export async function stagedFirmEditGateOptions(
           : symbol,
       ),
     );
-    deletedAfterByFile.set(
-      file.path,
-      await deletionPointsInDeclarations(
-        input,
-        file,
-        symbolsByFile.get(file.path) ?? [],
-      ),
-    );
+    deletedAfterByFile.set(file.path, points);
   }
   const manifestChanged = [...SYMBOL_MANIFESTS].some((path) =>
     input.changedPaths.has(path),

@@ -37,9 +37,6 @@ export type EventSupport =
       readonly reason: string;
     };
 
-const VIBE_CLI =
-  "Vibe's hooks run the project-local kibi CLI, which this harness does not install; they are tested in packages/vibe/tests";
-
 const yes: EventSupport = { supported: true };
 const no = (reason: string): EventSupport => ({ supported: false, reason });
 
@@ -105,10 +102,10 @@ export const HOST_CAPABILITIES: Readonly<
     stop: no("OpenCode v2 (2.0.32) does not bridge the idle hook"),
   },
   vibe: {
-    sessionStart: no(VIBE_CLI),
-    prompt: no(VIBE_CLI),
-    read: no(VIBE_CLI),
-    firmEdit: no(VIBE_CLI),
+    sessionStart: yes,
+    prompt: yes,
+    read: yes,
+    firmEdit: yes,
     kbWrite: no(
       "Vibe has no stop hook; the matcher that selects its post-tool guard is asserted against the catalog in this test file",
     ),

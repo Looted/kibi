@@ -559,3 +559,38 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-03473d30935b
+  - type: covered_by
+    from: SYM-protocol-kibi-plugin-capabilities
+    to: TEST-property-alignment-capability
+    created_at: 2026-12-21T22:28:14.427Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-aad1f29891c5
+  - type: implements
+    from: SYM-protocol-kibi-plugin-capabilities
+    to: REQ-property-alignment-protocol-registration
+    created_at: 2026-12-21T23:11:10.527Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-bf74d97a92f0
+  - type: verified_by
+    from: REQ-one-release-engine-client-windows-also
+    to: TEST-engine-legacy-windows-sidecars
+    created_at: 2026-12-22T21:39:18.431Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-5f67a85e1d13
+  - type: constrains
+    from: REQ-one-release-engine-client-windows-also
+    to: FACT-SUBJECT-kibi-engine-stop
+    created_at: 2026-12-22T21:40:57.910Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-a1584ec2840e
+  - type: requires_property
+    from: REQ-one-release-engine-client-windows-also
+    to: FACT-engine-legacy-windows-pid-file-wait
+    created_at: 2026-12-22T21:40:57.990Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-85fed624c745

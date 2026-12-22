@@ -25,6 +25,7 @@ import {
   openBundleSession,
 } from "./drivers";
 import { openOpenCodeSession } from "./opencode-driver";
+import { openVibeSession } from "./vibe-driver";
 
 /**
  * One event script, run against every host's built hook runner (and both
@@ -42,8 +43,6 @@ const RULE_NOTE = (rulePromptNote("should never").split("\n")[0] as string)
   .replace(/\(it says.*$/, "")
   .trim();
 const HASH = "c".repeat(64);
-const VIBE_REASON = (HOST_CAPABILITIES.vibe.sessionStart as { reason: string })
-  .reason;
 
 /** The MCP input and the shell command of each way to write a requirement. */
 const ROUTES: Readonly<
@@ -126,7 +125,7 @@ const OPENERS: Readonly<Record<HostName, Opener | undefined>> = {
   antigravity: async () => openBundleSession("antigravity"),
   "opencode-v1": async () => openOpenCodeSession("v1"),
   "opencode-v2": async () => openOpenCodeSession("v2"),
-  vibe: undefined,
+  vibe: async () => openVibeSession(),
 };
 
 const HOSTS = Object.keys(HOST_CAPABILITIES) as HostName[];
@@ -197,10 +196,6 @@ describe("the capability table", () => {
       "opencode-v2 sessionStart: OpenCode v2 has no session-start hook",
       "opencode-v2 prompt: OpenCode v2 (2.0.32) does not bridge the prompt hook",
       "opencode-v2 stop: OpenCode v2 (2.0.32) does not bridge the idle hook",
-      `vibe sessionStart: ${VIBE_REASON}`,
-      `vibe prompt: ${VIBE_REASON}`,
-      `vibe read: ${VIBE_REASON}`,
-      `vibe firmEdit: ${VIBE_REASON}`,
       expect.stringContaining("vibe kbWrite: Vibe has no stop hook"),
       "vibe stop: Vibe has no stop hook",
     ]);
@@ -255,7 +250,6 @@ describe("every host counts each KB write route", () => {
     for (const host of Object.keys(HOST_CAPABILITIES) as HostName[]) {
       if (!(drives(host, "kbWrite") && drives(host, "stop"))) {
         // A host without a stop hook: its matcher must select the operation.
-        expect(OPENERS[host]).toBeUndefined();
         for (const operation of KB_WRITING_OPERATIONS) {
           expect(
             vibeMatcher().test(`mcp_kibi.${operation}`),
@@ -307,7 +301,7 @@ describe("a change of the Kibi level", () => {
       session.close();
     }
     expect(driven.sort()).toEqual(
-      [...BUNDLE_HOSTS, "opencode-v1", "opencode-v2"].sort(),
+      [...BUNDLE_HOSTS, "opencode-v1", "opencode-v2", "vibe"].sort(),
     );
   }, 300000);
 });

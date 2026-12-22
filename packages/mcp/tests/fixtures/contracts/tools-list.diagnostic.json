@@ -2575,6 +2575,11 @@
                       "fallbackUsed": {
                         "type": "boolean"
                       },
+                      "property": {
+                        "additionalProperties": {},
+                        "properties": {},
+                        "type": "object"
+                      },
                       "redundancyCandidates": {
                         "items": {
                           "additionalProperties": {},

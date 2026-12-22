@@ -52,7 +52,9 @@ describe("PrologProcess read connections", () => {
   test("runs reads one after another when there are no read connections", async () => {
     const prolog = await started(0);
     const startedAt = Date.now();
-    await Promise.all([1, 2].map(() => prolog.queryRead("sleep(0.4)")));
+    await Promise.all(
+      [1, 2].map((n) => prolog.queryRead(`sleep(0.4), N = ${n}`)),
+    );
     expect(Date.now() - startedAt).toBeGreaterThanOrEqual(750);
   });
 
@@ -102,6 +104,19 @@ describe("PrologProcess read connections", () => {
       "b",
       "c",
     ]);
+  });
+
+  test("handles rapid repeated thread exits without alias collision or existence_error", async () => {
+    const prolog = await started(1);
+    for (let round = 0; round < 5; round += 1) {
+      const lost = await prolog.queryRead("thread_self(Me), thread_exit(Me)");
+      expect(lost.success).toBe(false);
+      expect(lost.error).toContain("stopped before it answered");
+      const next = await prolog.queryRead(`X = ok_${round}`);
+      expect(next.success).toBe(true);
+      expect(next.bindings.X).toBe(`ok_${round}`);
+    }
+    expect(prolog.needsRestart()).toBe(false);
   });
 
   test("ends every query in flight when the session stops", async () => {
@@ -306,5 +321,76 @@ describe("engine read pool", () => {
     await slow;
     expect(Date.now() - startedAt).toBeLessThan(30_000);
   }, 120_000);
-});
 
+  test("holds concurrent reads behind withExclusiveBootstrap until setup completes", async () => {
+    const prolog = new PrologProcess({
+      oneShot: false,
+      readConnections: 2,
+      timeout: 30_000,
+    });
+    const order: string[] = [];
+    let releaseSetup!: () => void;
+    const setupPaused = new Promise<void>((resolve) => {
+      releaseSetup = resolve;
+    });
+    let startedResolve!: () => void;
+    const childStarted = new Promise<void>((resolve) => {
+      startedResolve = resolve;
+    });
+    const bootPromise = prolog.withExclusiveBootstrap(async (query) => {
+      await prolog.start();
+      order.push("started");
+      startedResolve();
+      await setupPaused;
+      const res = await query("X = bootstrapped");
+      expect(res.success).toBe(true);
+      order.push("bootstrapped");
+    });
+    await childStarted;
+    // Start a read while boot is paused between start() and its setup queries.
+    const readPromise = prolog.queryRead("Y = read_after_boot").then((res) => {
+      order.push("read");
+      return res;
+    });
+    await new Promise((resolve) => setTimeout(resolve, 40));
+    expect(order).toStrictEqual(["started"]);
+    releaseSetup();
+    await bootPromise;
+    const readResult = await readPromise;
+    expect(readResult.success).toBe(true);
+    expect(readResult.bindings.Y).toBe("read_after_boot");
+    expect(order).toStrictEqual(["started", "bootstrapped", "read"]);
+    await prolog.terminate();
+  }, 30_000);
+
+  test("populates kb_property_fact_index/7 safely under concurrent checks", async () => {
+    const client = await startEngine(4);
+    await seed(client, 6);
+    // Load checks.pl (exclusive write) and run parallel check_all_json reads
+    // that populate kb_property_fact_index/7 from scratch on first access.
+    const loadChecks = await client.query(
+      "module_property(kb, file(KbFile)), file_directory_name(KbFile, KbDir), directory_file_path(KbDir, 'checks.pl', ChecksFile), use_module(ChecksFile)",
+    );
+    expect(loadChecks.success).toBe(true);
+    const results = await Promise.all(
+      Array.from({ length: 8 }, () =>
+        client.query("checks:check_all_json(JsonString)"),
+      ),
+    );
+    for (const res of results) {
+      expect(res.success).toBe(true);
+      expect(res.bindings.JsonString).toBe(results[0]?.bindings.JsonString);
+    }
+  }, 120_000);
+
+  test("serves storageStatus and command status concurrently on the read pool", async () => {
+    const client = await startEngine(3);
+    await seed(client, 3);
+    const [s1, s2] = await Promise.all([
+      client.storageStatus(),
+      client.queryStatusJson(),
+    ]);
+    expect(s1.success).toBe(true);
+    expect(s2.success).toBe(true);
+  }, 120_000);
+});

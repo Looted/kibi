@@ -4,11 +4,11 @@
   "sourceFile": "packages/core/src/kb.pl",
   "symbol": "kb_save_locked",
   "verdict": "keeps",
-  "note": "Locked journal flush and durable acknowledgement semantics are unchanged.",
+  "note": "Replacing kb_index_build with recursive with_kb_mutex in kb_ensure_indexes does not alter kb_save_locked or durable journal persistence.",
   "statementHash": "sha256:3abf43ef211d26db65f5890f30418e3bc6de674d9fd89f0c902a9d821b4200e1",
-  "codeHash": "sha256:e83487185d05b3733fb53b04419252b4680fec33ae2e2c76862a2b366255189a",
+  "codeHash": "sha256:5a044d473178c69bae719119ab6f35abb3bb2a702f7a20f5701c62648fdc1203",
   "startLine": 1,
-  "endLine": 4159,
-  "stripFrom": 4159,
-  "recordedAt": "2026-12-21T15:30:08.884Z"
+  "endLine": 4160,
+  "stripFrom": 4160,
+  "recordedAt": "2026-12-21T00:12:58.774Z"
 }

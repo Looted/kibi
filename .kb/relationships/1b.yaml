@@ -517,3 +517,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-92a122b0ad51
+  - type: executable_for
+    from: SYM-write-routes-harness-tolerated
+    to: TEST-write-routes-awkward-points
+    created_at: 2026-12-20T01:12:14.695Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-7f92434db063

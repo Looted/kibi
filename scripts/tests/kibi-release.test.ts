@@ -439,7 +439,7 @@ describe("checkRelease", () => {
         ...released(manifest()),
         ".changeset/claim.md": changeset(
           "fix",
-          "Refuses it.",
+          "Title.",
           "It is refused with `SOME_CODE`.",
         ),
       },

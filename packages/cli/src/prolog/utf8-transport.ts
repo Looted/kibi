@@ -34,6 +34,39 @@ import { StringDecoder } from "node:string_decoder";
 export const PROLOG_UTF8_STREAMS_GOAL =
   "(member(Locale, ['C.UTF-8', 'en_US.UTF-8', 'UTF-8']), catch(setlocale(ctype, _, Locale), _, fail) -> true ; true), set_prolog_flag(encoding, utf8), set_stream(user_input, encoding(utf8)), set_stream(user_output, encoding(utf8)), set_stream(user_error, encoding(utf8)), set_stream(user_output, newline(posix)), set_stream(user_error, newline(posix))";
 
+/** A locale name that selects UTF-8 (`C.UTF-8`, `en_US.utf8`, `UTF-8`). */
+const UTF8_LOCALE = /utf-?8/i;
+
+/**
+ * Locale variables a SWI-Prolog child needs so that it can start in a
+ * directory whose name is not ASCII. SWI-Prolog converts the working
+ * directory with the process locale before it runs any goal, so
+ * `PROLOG_UTF8_STREAMS_GOAL` comes too late: under a POSIX locale (no `LANG`,
+ * or `LC_ALL=C`) it stops with `illegal_multibyte_sequence`, and the engine
+ * never starts in a workspace such as `/home/zażółć/project`. Empty when the
+ * locale in `env` already selects UTF-8 or the host is Windows; otherwise a
+ * UTF-8 locale for the character type (and for `LC_ALL`, which would override
+ * it, when that is set). A host without that locale keeps its own, as before.
+ */
+export function utf8LocaleEnv(
+  env: NodeJS.ProcessEnv = process.env,
+  platform: NodeJS.Platform = process.platform,
+): Record<string, string> {
+  if (platform === "win32") return {};
+  const effective = [env.LC_ALL, env.LC_CTYPE, env.LANG].find(
+    (value) => value !== undefined && value !== "",
+  );
+  // rationale: effective !== undefined only narrows the type for TypeScript;
+  // UTF8_LOCALE.test("undefined") is false at runtime.
+  // Stryker disable next-line ConditionalExpression
+  if (effective !== undefined && UTF8_LOCALE.test(effective)) return {};
+  // macOS has no C.UTF-8.
+  const locale = platform === "darwin" ? "en_US.UTF-8" : "C.UTF-8";
+  return env.LC_ALL !== undefined && env.LC_ALL !== ""
+    ? { LC_ALL: locale, LC_CTYPE: locale }
+    : { LC_CTYPE: locale };
+}
+
 /**
  * Encode a goal for an environment variable. SWI-Prolog decodes environment
  * values with the process locale, so non-ASCII goal text travels as base64

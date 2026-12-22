@@ -41,11 +41,7 @@ import {
   queryLimitsFromEnv,
   settleBoundedRead,
 } from "./engine-limits.js";
-import {
-  hasQuotedCallableGoal,
-  isConcurrentReadGoal,
-  maskPrologData,
-} from "./engine-read-goals.js";
+import { isConcurrentReadGoal } from "./engine-read-goals.js";
 import type {
   EngineAttachmentIdentity,
   EngineCommandV1,
@@ -301,25 +297,14 @@ function mutatingEngineGoal(goal: string): boolean {
   );
 }
 
-function safeEngineGoal(goal: string): boolean {
-  // The socket is a local capability boundary, not a general-purpose SWI
-  // console. Public clients may compose the typed Kibi predicates needed by
-  // the typed operation contracts, but process/filesystem/network escape hatches
-  // are rejected before they reach Prolog.
-  if (hasQuotedCallableGoal(goal)) {
-    return false;
-  }
-  const executable = maskPrologData(goal);
-  if (
-    /=\.\.|\b(?:halt|abort|break)\b|\bcall\s*\((?!(?:kb(?:_[a-z0-9_]+)?|checks|status|discovery|requirement_proof|code_certificates|claim_obligations|domain_subjects|semantic_quality):[a-z][A-Za-z0-9_]*\()|\b(?:apply|shell|system|process_create|win_exec|unix|consult|load_files|open|close|delete_file|rename_file|make_directory|thread_create|rdf_attach_db|rdf_load|rdf_save|assertz|asserta|retractall|set_prolog_flag)\s*\(/.test(
-      executable,
-    )
-  ) {
-    return false;
-  }
-  return /(?:^|[(:,\s])(?:kb_|checks:|status:|discovery:|requirement_proof:|code_certificates:|claim_obligations:|domain_subjects:|semantic_quality:|findall\(|aggregate_all\(|rdf_transaction\(|use_module\(|atom_json_dict\(|member\(|once\(|true\b|fail\b)/.test(
-    executable,
-  );
+/**
+ * The check the engine runs before a client's goal: kibi_goal_guard walks the
+ * term and refuses any predicate that is not on its allow list, also inside
+ * meta-predicate arguments, and any variable goal. The goal travels encoded,
+ * so its text does not decide how the check itself is cached or persisted.
+ */
+export function goalGuardCheck(goal: string): string {
+  return `kibi_goal_guard:kibi_check_goal_base64('${Buffer.from(goal, "utf8").toString("base64")}')`;
 }
 
 /** Read connections the engine opens when KIBI_ENGINE_READ_CONNECTIONS is unset. */
@@ -372,7 +357,6 @@ export function engineRequestKind(
     case "query": {
       const goal = request.goal;
       return typeof goal === "string" &&
-        safeEngineGoal(goal) &&
         !mutatingEngineGoal(goal) &&
         isConcurrentReadGoal(goal)
         ? "read"
@@ -674,6 +658,26 @@ export function engineStartLockPath(
     engineSocketPath(workspaceRoot, branch),
     ".start.lock",
   );
+}
+
+/**
+ * Where a Windows daemon of the previous release kept its pid file or start
+ * lock: a name hashed from the workspace and branch, not from the pipe. The
+ * client still reads both for one release, so an upgrade waits for such a
+ * daemon to finish saving instead of starting a second writer beside it.
+ * Null on other platforms, whose names did not change.
+ */
+export function legacyWindowsSidecarPath(
+  workspaceRoot: string,
+  branch: string,
+  suffix: ".pid" | ".start.lock",
+  platform: NodeJS.Platform = process.platform,
+): string | null {
+  if (platform !== "win32") return null;
+  const key = createHash("sha256")
+    .update(`${path.resolve(workspaceRoot)}\0${branch}`)
+    .digest("hex");
+  return path.join(runtimeDirectory(), `kibi-${key}${suffix}`);
 }
 
 /**
@@ -1355,6 +1359,16 @@ export class EngineClient {
         );
         if (socket !== null) return socket;
       }
+      // A starter of the previous release holds the old lock name.
+      const legacyLock = legacyWindowsSidecarPath(
+        this.workspaceRoot,
+        this.branch,
+        ".start.lock",
+      );
+      if (legacyLock !== null && publicationLockIsActive(legacyLock)) {
+        await new Promise((resolve) => setTimeout(resolve, 25));
+        continue;
+      }
       // Hold startLockPath before reclaiming any dead socket so a concurrent
       // daemon between bind() and listen() is never disrupted.
       const lock = tryAcquireStartLock(lockPath);
@@ -1969,6 +1983,21 @@ export class EngineClient {
       const now = Date.now();
       const pid = readPidFile(pidPath);
       if (!(pid > 1 && isProcessAlive(pid)) && (pid > 1 || now >= deadline)) {
+        // After a failed stop request (stale pidfile or immediate-close peer
+        // with no pidfile), re-probe the socket before unlinking it so a live
+        // peer is never falsely declared stopped or unlinked out from under it.
+        if (requestError !== undefined && existsSync(socketPath)) {
+          const probe = await probeEngineSocket(socketPath);
+          if (probe.kind === "live") {
+            probe.socket.destroy();
+            throw new OperationError(
+              "ENGINE_STOP_TIMEOUT",
+              `Could not confirm that the Kibi engine stopped: whatever listens on ${socketPath} is still accepting connections${requestError instanceof Error ? ` (${requestError.message})` : ""}. End the process that owns that socket, then retry.`,
+              true,
+            );
+          }
+          if (probe.kind !== "dead" && probe.kind !== "missing") break;
+        }
         // The daemon is gone and left its files behind (it was killed, or
         // crashed while draining): nothing is left to wait for.
         for (const stale of [socketPath, pidPath]) {
@@ -2003,7 +2032,27 @@ export class EngineClient {
     /** A starter's own deadline: past it, give up instead of waiting on. */
     readonly giveUpAt?: number;
   }): Promise<boolean> {
-    const pidPath = enginePidPath(this.workspaceRoot, this.branch);
+    const legacy = legacyWindowsSidecarPath(
+      this.workspaceRoot,
+      this.branch,
+      ".pid",
+    );
+    const waitedForLegacy =
+      legacy !== null && (await this.waitForPidFile(legacy, options));
+    const waited = await this.waitForPidFile(
+      enginePidPath(this.workspaceRoot, this.branch),
+      options,
+    );
+    return waitedForLegacy || waited;
+  }
+
+  private async waitForPidFile(
+    pidPath: string,
+    options: {
+      readonly holdsPublicationLease: boolean;
+      readonly giveUpAt?: number;
+    },
+  ): Promise<boolean> {
     if (!existsSync(pidPath)) return false;
     const deadline = Date.now() + ENGINE_STOP_WAIT_MS;
     let waited = false;
@@ -2443,6 +2492,7 @@ function isEngineLifecycleRequest(request: EngineRequest): boolean {
 const ENGINE_PRELOADED_MODULES = [
   ["status.pl", "status"],
   ["discovery.pl", "discovery"],
+  ["goal_guard.pl", "goal guard"],
 ] as const;
 
 const USE_MODULE_GOAL = /^use_module\('(?:[^']|'')*'\)$/u;
@@ -2473,40 +2523,58 @@ export class EngineSession {
   }
 
   async boot(): Promise<void> {
-    await this.prolog.start();
-    // A killed holder never makes kb_attach fail (its OS lock died with it),
-    // so a dead-holder takeover must be noted before the attach succeeds.
-    const recordTakeover = noteDeadHolderBeforeAttach(this.branchPath);
-    const attached = await this.prolog.query(
-      `kb_attach('${quoteProlog(this.branchPath)}')`,
-    );
-    if (attached.success) recordTakeover();
-    else {
-      // The daemon hosts the branch store for every later request, so a
-      // store-locked startup with a provably dead holder is auto-healed here
-      // exactly like the CLI runtime path; live holders abort the startup
-      // with the holder identity surfaced.
-      const recovered = await retryAttachAfterBreakingStaleLock(
-        this.prolog,
-        this.branchPath,
-        attached,
-      );
-      if (!recovered.success)
-        throw new Error(recovered.error ?? "Failed to attach branch KB");
-    }
-    for (const { goal, label } of this.modules) {
-      const loaded = await this.prolog.query(goal);
-      if (!loaded.success) {
-        throw new Error(loaded.error ?? `Failed to load Kibi ${label} module`);
+    const runSteps = async (
+      query: (goal: string) => Promise<PrologQueryResult>,
+    ): Promise<void> => {
+      try {
+        await this.prolog.start();
+        // A killed holder never makes kb_attach fail (its OS lock died with it),
+        // so a dead-holder takeover must be noted before the attach succeeds.
+        const recordTakeover = noteDeadHolderBeforeAttach(this.branchPath);
+        const attached = await query(
+          `kb_attach('${quoteProlog(this.branchPath)}')`,
+        );
+        if (attached.success) recordTakeover();
+        else {
+          // The daemon hosts the branch store for every later request, so a
+          // store-locked startup with a provably dead holder is auto-healed here
+          // exactly like the CLI runtime path; live holders abort the startup
+          // with the holder identity surfaced.
+          const recovered = await retryAttachAfterBreakingStaleLock(
+            { query },
+            this.branchPath,
+            attached,
+          );
+          if (!recovered.success)
+            throw new Error(recovered.error ?? "Failed to attach branch KB");
+        }
+        for (const { goal, label } of this.modules) {
+          const loaded = await query(goal);
+          if (!loaded.success) {
+            throw new Error(
+              loaded.error ?? `Failed to load Kibi ${label} module`,
+            );
+          }
+        }
+        // Defined once per session, before any read runs: concurrent reads must
+        // not race to define it.
+        const defined = await query(BOUNDED_READ_HELPER_DEFINITION);
+        if (!defined.success) {
+          throw new Error(
+            defined.error ?? "Failed to define the bounded-read helper",
+          );
+        }
+      } catch (error) {
+        // Stop any half-booted child before releasing the exclusive boot gate
+        // so queued reads never observe an unattached or partially loaded child.
+        await this.prolog.terminate().catch(() => undefined);
+        throw error;
       }
-    }
-    // Defined once per session, before any read runs: concurrent reads must
-    // not race to define it.
-    const defined = await this.prolog.query(BOUNDED_READ_HELPER_DEFINITION);
-    if (!defined.success) {
-      throw new Error(
-        defined.error ?? "Failed to define the bounded-read helper",
-      );
+    };
+    if (typeof this.prolog.withExclusiveBootstrap === "function") {
+      await this.prolog.withExclusiveBootstrap(runSteps);
+    } else {
+      await runSteps((goal) => this.prolog.query(goal));
     }
   }
 
@@ -2556,7 +2624,6 @@ export class EngineSession {
     try {
       await this.boot();
     } catch (error) {
-      await this.prolog.terminate().catch(() => undefined);
       const message = error instanceof Error ? error.message : String(error);
       throw new Error(
         `Kibi engine failed to recycle its Prolog session: ${message}`,
@@ -2602,14 +2669,7 @@ export async function runEngineDaemon(requestedOptions: {
     maxOutputBytes: options.maxOutputBytes as number,
   });
   const session = new EngineSession(prolog, branchPath);
-  try {
-    await session.boot();
-  } catch (error) {
-    // A failed boot (store_locked, a module load error) leaves the SWI child
-    // running, which keeps this daemon alive with no socket.
-    await prolog.terminate().catch(() => undefined);
-    throw error;
-  }
+  await session.boot();
   let attachedIdentity = readEngineAttachmentIdentity(branchPath);
   const serverPrologIdentity = engineSwiplIdentity();
   const serverPackageVersions = enginePackageVersions();
@@ -2819,8 +2879,9 @@ export async function runEngineDaemon(requestedOptions: {
     const runReadOnce = (
       goal: string,
       pooled: boolean,
+      bounded: boolean,
     ): Promise<PrologQueryResult> =>
-      readLimits === undefined
+      !bounded || readLimits === undefined
         ? pooled
           ? prolog.queryRead(goal)
           : prolog.query(goal)
@@ -2831,8 +2892,9 @@ export async function runEngineDaemon(requestedOptions: {
     const runRead = async (
       goal: string,
       pooled = true,
+      bounded = true,
     ): Promise<PrologQueryResult> => {
-      const first = await runReadOnce(goal, pooled).catch(
+      const first = await runReadOnce(goal, pooled, bounded).catch(
         (error: unknown) => error as Error,
       );
       const interrupted =
@@ -2848,7 +2910,7 @@ export async function runEngineDaemon(requestedOptions: {
         freshnessCache = null;
         attachedIdentity = readEngineAttachmentIdentity(branchPath);
       }
-      return runReadOnce(goal, pooled);
+      return runReadOnce(goal, pooled, bounded);
     };
     switch (request.method) {
       case "entities": {
@@ -2925,8 +2987,11 @@ export async function runEngineDaemon(requestedOptions: {
         }
         switch (command.kind) {
           case "status":
+            // Attachment-identity and freshness checks run before client
+            // operations start; keep them unbounded while still retrying if a
+            // concurrent read recycled the session.
             return exactBranchStatus(
-              await prolog.queryRead("status:kb_status_json(JsonString)"),
+              await runRead("status:kb_status_json(JsonString)", true, false),
             );
           case "checkpoint": {
             queryCache.clear();
@@ -3091,7 +3156,7 @@ export async function runEngineDaemon(requestedOptions: {
           return freshnessCache.result;
         }
         const result = exactBranchStatus(
-          await prolog.queryRead("status:kb_status_json(JsonString)"),
+          await runRead("status:kb_status_json(JsonString)", true, false),
         );
         if (result.success) {
           freshnessCache = { capturedAt: Date.now(), result };
@@ -3101,11 +3166,6 @@ export async function runEngineDaemon(requestedOptions: {
       case "query": {
         if (typeof request.goal !== "string")
           throw new Error("query.goal must be a string");
-        if (!safeEngineGoal(request.goal)) {
-          throw new Error(
-            "Kibi engine accepts only typed Kibi predicates; arbitrary Prolog goals are not exposed",
-          );
-        }
         if (mutatingEngineGoal(request.goal)) {
           queryCache.clear();
           freshnessCache = null;
@@ -3119,6 +3179,16 @@ export async function runEngineDaemon(requestedOptions: {
             durationMs: performance.now() - queryCacheLookupStartedAt,
           });
           return cached;
+        }
+        const guarded = await runRead(
+          goalGuardCheck(request.goal),
+          engineRequestKind(request) === "read",
+          false,
+        );
+        if (!guarded.success) {
+          throw new Error(
+            `Kibi engine accepts only typed Kibi predicates; arbitrary Prolog goals are not exposed (${guarded.error})`,
+          );
         }
         // Writes and module loads always run to completion; a limit may
         // only stop a read. The dry-run contradiction preview stages a
@@ -3157,8 +3227,10 @@ export async function runEngineDaemon(requestedOptions: {
         // "correct to kb:json_write_dict?" prompt instead of answering. A
         // string binding reaches the client as JSON text; an atom would
         // arrive Prolog-quoted and fail to parse.
-        return prolog.queryRead(
+        return runRead(
           "kb_storage_status(Status), with_output_to(string(Json), json:json_write_dict(current_output, Status, [width(0)]))",
+          true,
+          false,
         );
       case "checkpoint": {
         queryCache.clear();

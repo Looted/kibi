@@ -1,0 +1,22 @@
+{
+  "test_id": "TEST-write-routes-awkward-points",
+  "steps": [
+    [
+      "bun",
+      "test",
+      "--timeout",
+      "300000",
+      "--isolate",
+      "--max-concurrency=1",
+      "./packages/cli/tests/prolog/utf8-transport-pure.test.ts",
+      "./packages/cli/tests/prolog/utf8-transport.test.ts",
+      "./packages/cli/tests/prolog-mutation.test.ts",
+      "./packages/cli/tests/public-mutation/impact/requirement-statements.mutation.test.ts",
+      "./packages/cli/tests/operations-mutation/mutation/validation.test.ts",
+      "./packages/cli/tests/operations-mutation/mutation/record-execute.test.ts",
+      "./packages/cli/tests/traceability/impact-review-authoring.test.ts",
+      "./packages/cli/tests/consumer/stored-proof-paths.test.ts",
+      "./packages/cli/tests/consumer/self-consistency-variations.test.ts"
+    ]
+  ]
+}

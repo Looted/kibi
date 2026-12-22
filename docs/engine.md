@@ -78,6 +78,27 @@ process), every read in flight ends with the interrupted error. The daemon
 runs each such read once more on the recycled session unless its client has
 left or cancelled it.
 
+## Which goals a client may run
+
+The `query` method takes Prolog text. Before the daemon runs it, it asks
+`kibi_goal_guard` (`packages/core/src/goal_guard.pl`), which reads the text as
+the query server does and walks the term. It is an allow list, and it covers
+every goal position, the arguments of meta-predicates and their closures
+included (`maplist`, `foldl`, `forall`, `ignore`, `catch`, `findall`, `>>`
+lambdas and the rest):
+
+- the control constructs, a fixed set of built-ins and list predicates, and
+  the Kibi predicates the typed operations call;
+- `use_module/1` only for a short list of libraries and Kibi's own modules;
+- `format` only with a constant format string without `~@` or `~W`.
+
+Anything else is refused, and so are a variable in goal or module position,
+dict functional notation and text that does not read as one term. A new
+predicate an operation needs must be added to the guard. The guard limits what
+the socket runs; the socket's directory permissions remain what keeps other
+users out, and an allowed Kibi predicate still does what it says, including
+writing the store or exporting it to a path the client names.
+
 ## Audit of the dynamic predicates
 
 Reads run on several Prolog threads, so every dynamic predicate in
@@ -90,13 +111,15 @@ sees either the old or the new fact, so a racing recompute is harmless.
 | Predicates | Rule |
 | --- | --- |
 | `kb_attached/1`, `kb_audit_db/1`, `kb_graph/1`, `kb_attached_snapshot/1`, `kb_storage_mode/1`, `kb_persistency_directory/1`, `kb_commit_sequence/1`, `kb_generation/1`, `kb_legacy_sentinel_stamp/1`, `kb_audit_sequence/1`, `kb_dirty/0`, `entity/4` | Exclusive writes (attach, commit, save, migrate). Reads only look them up. |
-| `kb_index_entity/2`, `kb_index_type/2`, `kb_index_tag/2`, `kb_index_source/2`, `kb_index_token/2`, `kb_index_entity_count/1`, `kb_index_triple_count/1`, `kb_index_dirty/0`, `kb_index_verified_key/1` | Rebuilt under the mutex `kb_index_build` with a double check (`kb_indexes_current` before and inside the lock); other writes are exclusive. A reader that waits for a rebuild finds the index current and does not rebuild. |
+| `kb_index_entity/2`, `kb_index_type/2`, `kb_index_tag/2`, `kb_index_source/2`, `kb_index_token/2`, `kb_index_entity_count/1`, `kb_index_triple_count/1`, `kb_index_dirty/0`, `kb_index_verified_key/1` | Rebuilt under `with_kb_mutex` (`kb_lock`, recursive) with a double check (`kb_indexes_current` before and inside the lock); other writes are exclusive. A reader that waits for a rebuild finds the index current and does not rebuild. |
 | `json_text_memo/2`, `json_text_memo_size/1`, `logic_rule_memo/2`, `logic_rule_memo_size/1`, `pure_memo/3`, `pure_memo_size/1` | Mutex (`kibi_json_text_memo`, `kibi_logic_rule_memo`, `kibi_pure_memo`): the size counter and the table must change together. |
-| `kb_entity_props_memo/2`, `kb_entity_props_memo_key/1`, `kb_decision_signature_memo/2`, `kb_req_predicate_memo/2`, `kb_req_subject_memo/2`, `kb_contradiction_witness_memo/2`, `kb_consistency_memo/3`, `kb_predicate_schema_memo/2`, `kb_requirement_proof_memo/3`, `kb_requirement_ladder_memo/3`, `kb_test_receipt_memo/4`, `kb_status_source_index_memo/2`, `kb_scenario_feasibility_memo/3`, `kb_property_fact_index/7`, `kb_search_ids_memo/4`, `kb_query_ids_memo/3`, `coverage_memo/4`, `domain_index_memo/2`, `workspace_root_memo/2` | Keyed memo: safe as is. |
+| `kb_property_fact_index/7` | Mutex (`kibi_property_fact_index`) with a completion sentinel (`kb_property_fact_index(Key, -, -, -, -, -, -)`) and double check: multi-row table populated under the lock so concurrent readers never observe a partial listing or duplicate rows. |
+| `kb_entity_props_memo/2`, `kb_entity_props_memo_key/1`, `kb_decision_signature_memo/2`, `kb_req_predicate_memo/2`, `kb_req_subject_memo/2`, `kb_contradiction_witness_memo/2`, `kb_consistency_memo/3`, `kb_predicate_schema_memo/2`, `kb_requirement_proof_memo/3`, `kb_requirement_ladder_memo/3`, `kb_test_receipt_memo/4`, `kb_status_source_index_memo/2`, `kb_scenario_feasibility_memo/3`, `kb_search_ids_memo/4`, `kb_query_ids_memo/3`, `coverage_memo/4`, `domain_index_memo/2`, `workspace_root_memo/2` | Keyed memo: safe as is. |
 | `derived_coverage_gap/2`, `derived_symbol_gap/2`, `snapshot_must_req/1`, `snapshot_scenario/1`, `snapshot_test/1`, `snapshot_production_symbol/1`, `snapshot_symbol_req_coverage/1` | `thread_local`: scratch tables of one derivation, private to its thread. |
 | `kb_schema_version_override/1` | `thread_local` (already): a per-query override. |
 | `changed_symbol/1`, `changed_symbol_loc/5`, `changed_symbol_req/2`, `changed_symbol_kind/2`, `changed_symbol_callable/1`, `ontology_quality_override/2` | Exclusive writes: loaded and cleared by requests that are not on the read allowlist. |
-| `frame_out/1`, `connection_thread/2` (`query_server.pl`) | Written at start and when a connection thread starts or ends, under the server's own message passing; `inflight/1` is `thread_local`. |
+| `cached_exports/2` (`goal_guard.pl`) | Keyed memo of a module's export list, read from its source: two threads may add the same row, which lookups accept. |
+| `frame_out/1`, `connection_thread/2` (`query_server.pl`) | `frame_out/1` is written once at startup; `connection_thread/2` is guarded by the mutex `kibi_connection_threads`; `inflight/1` and `owned_memory_file/1` are `thread_local`. |
 
 `what_if_analysis` and `kb_preview_upsert_contradiction` update the entity
 index outside a transaction, so they are not on the read allowlist and run

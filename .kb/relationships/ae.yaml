@@ -623,6 +623,20 @@ relationships:
     source: mcp://kibi/upsert
     id: rel-38a4aed7b5a7
   - type: implements
+    from: SYM-firm-edit-code-paired-symbol
+    to: REQ-firm-edit-gate-kb-review-firm
+    created_at: 2026-12-21T00:06:42.376Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-8040640e1596
+  - type: covered_by
+    from: SYM-firm-edit-code-paired-symbol
+    to: TEST-firm-edit-value-type-pair
+    created_at: 2026-12-21T00:06:42.393Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-6aa2011913fb
+  - type: implements
     from: SYM-workspace-mutation-lock-reclaim-dead-source-lock-policy
     to: REQ-source-mutation-lock-dead-holder-reclaim
     created_at: 2026-12-21T09:19:17.503Z

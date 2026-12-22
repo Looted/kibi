@@ -681,7 +681,9 @@ reports the same file as a blocking `source-quarantined` violation,
 and the `migrationPlan` lists it as a review action. Editing the file and
 running `kibi sync` clears it. A requirement quarantined for its proposition
 inventory (`INVENTORY_INGESTION_FAILED`) and a pending source that drifted or
-is missing (`PENDING_SOURCE_HASH_DRIFT`, `PENDING_SOURCE_MISSING`) are the same
+is missing (`PENDING_SOURCE_HASH_DRIFT`, `PENDING_SOURCE_MISSING`), and a test
+whose committed proof receipt history was rewritten
+(`PROOF_RECEIPT_HISTORY_REWRITTEN`), are the same
 kind of blocking stale reason, `source_quarantined` (`path`, `errorCode`,
 `detail`, `remediation`); `kibi sync` quarantines each of them and compiles
 every other source.
