@@ -1,3 +1,5 @@
+import { isRetiredStatus } from "@getkibi/agent-core/snippets";
+import type { ExtractionResult } from "../../extractors/markdown.js";
 import type { GitChangeSnapshot } from "../../traceability/git-change-snapshot.js";
 import { readSnapshotKnowledge } from "../../traceability/snapshot-knowledge.js";
 import type { KibiImpactDiagnostic } from "../../traceability/staged-diagnostics.js";
@@ -129,6 +131,59 @@ export function siblingReviewListing(
       ? {}
       : { mergeInherited: snapshot.mergeInherited }),
   };
+}
+
+/**
+ * Reads base knowledge for sibling-rule comparison. For a staged merge commit,
+ * reads each real parent tree (`mergeParentTrees`) and unions their entities
+ * and relationships so a synthetic `mergeResolutionBase` tree (whose merged
+ * `.kb/symbols.yaml` and inherited relationship shards can disagree) never
+ * fails compilation and falsely marks every symbol in the repo as newly linked.
+ */
+export function readBaseKnowledgeForSnapshot(
+  snapshot: Pick<GitChangeSnapshot, "readGit" | "baseTree" | "readBlobs"> &
+    Pick<Partial<GitChangeSnapshot>, "mergeParentTrees">,
+): ExtractionResult[] {
+  const readTree = (tree: string): ExtractionResult[] => {
+    try {
+      return readSnapshotKnowledge(snapshot.readGit, tree, snapshot.readBlobs);
+    } catch {
+      return [];
+    }
+  };
+  const parentTrees = snapshot.mergeParentTrees;
+  if (parentTrees === undefined || parentTrees.length === 0) {
+    return readTree(snapshot.baseTree);
+  }
+  const merged = new Map<string, ExtractionResult>();
+  for (const tree of parentTrees) {
+    for (const item of readTree(tree)) {
+      const existing = merged.get(item.entity.id);
+      if (existing === undefined) {
+        merged.set(item.entity.id, item);
+        continue;
+      }
+      const seen = new Set(
+        existing.relationships.map((rel) => `${rel.type}\0${rel.to}`),
+      );
+      const combined = [...existing.relationships];
+      for (const rel of item.relationships) {
+        const key = `${rel.type}\0${rel.to}`;
+        if (!seen.has(key)) {
+          seen.add(key);
+          combined.push(rel);
+        }
+      }
+      const keepIncomingEntity =
+        isRetiredStatus(existing.entity.status as string | undefined) &&
+        !isRetiredStatus(item.entity.status as string | undefined);
+      merged.set(item.entity.id, {
+        entity: keepIncomingEntity ? item.entity : existing.entity,
+        relationships: combined,
+      });
+    }
+  }
+  return [...merged.values()];
 }
 
 /** Whether a merge takes knowledge files from its parents, which can stale a verdict only together. */
