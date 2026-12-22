@@ -28,15 +28,15 @@ id: TEST-proof-behavioral-symbol-kinds
 type: test
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-261f56baa7e6d7da698f24cf
+    receipt_id: PR-babc9ef48bd806565e322b71
     test_id: TEST-proof-behavioral-symbol-kinds
     scope: unit
     outcome: passed
-    code_snapshot: 5c7fb107db84cea6481f8e1b4bdd34b15ab962dc9f5992a5c9312461db51a92a
+    code_snapshot: 54ebe14f0895752bbf9acd484f17174c3a6a1a550658b6aa356a075d5986d4b0
     environment_hash: 8c28bfe97999f50f6b499d06d26c16ce63bd84a450e406e91985a733468b47c7
-    started_at: '2026-12-15T04:51:06.721Z'
-    finished_at: '2026-12-15T05:05:56.964Z'
-    artifact_digest: 7ecf5e669e44bb9a5e48335d39e55e447b68c27f0439132a8ce7fa4bbbf0be1e
+    started_at: '2026-12-21T04:45:54.978Z'
+    finished_at: '2026-12-21T04:46:51.545Z'
+    artifact_digest: 4cc725af871895c7ef4faa94f440e9e0b95d11c46d2a84cc0bcb3125e027e1bb
     contract_hash: 33c4c8db4dac46d7290312e3c32693b20657679774c9f0ebc6cb5871357fd620
     binding_hash: e4b00161f81eafc58591d0fb9d924235bd1071faa99606ec9592bce37feb8947
     fingerprint: 1bb1c86369f905c4a2741664983f9b3eebe10364c9876719b9b032bed6a62edf

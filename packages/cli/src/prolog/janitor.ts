@@ -25,6 +25,7 @@ import {
   statSync,
 } from "node:fs";
 import { join, resolve } from "node:path";
+import { findUnfinishedRecoveryJournals } from "../operations/mutation/workspace-mutation-lock.js";
 import {
   DETACHED_SNAPSHOT_KB_BRANCH,
   resolveActiveBranch,
@@ -86,10 +87,30 @@ export interface TakeoverRecordFinding {
   readonly action: "clean";
 }
 
+/**
+ * A `.kb/recovery/source-authoring.lock` (or leftover `.reclaimed-*` tombstone)
+ * left behind by a crashed or interrupted source mutation. Cleaned only when
+ * no live process holds it and no unfinished recovery journal exists.
+ */
+export interface SourceMutationLockFinding {
+  readonly kind: "source-mutation-lock";
+  readonly lockPath: string;
+  readonly pid?: number;
+  readonly holderState:
+    | StoreLockHolderState
+    | "missing-owner"
+    | "corrupt"
+    | "tombstone"
+    | "recovery-required";
+  readonly unfinishedJournals: readonly string[];
+  readonly action: "clean" | "keep";
+}
+
 export type JanitorFinding =
   | StoreLockFinding
   | SocketFinding
-  | TakeoverRecordFinding;
+  | TakeoverRecordFinding
+  | SourceMutationLockFinding;
 
 export interface JanitorOptions {
   /** Branch stores live under <workspaceRoot>/.kb/branches. */
@@ -325,13 +346,106 @@ export function sweepRuntimeSockets(options: JanitorOptions): SocketFinding[] {
 }
 
 /**
- * Full janitor sweep across branch stores, expired takeover records and
- * runtime sockets (scoped to `options.workspaceRoot` unless `all: true`).
+ * Scan `<workspaceRoot>/.kb/recovery/` for `source-authoring.lock` and any
+ * leftover `source-authoring.lock.reclaimed-*` tombstones. A live holder or an
+ * unfinished recovery journal keeps the lock intact; a dead, missing-owner, or
+ * corrupt lock with no unfinished journals is cleanable (and removed on
+ * `apply: true`).
+ */
+export function sweepSourceMutationLock(
+  options: JanitorOptions,
+): SourceMutationLockFinding[] {
+  const recoveryDir = join(options.workspaceRoot, ".kb", "recovery");
+  if (!existsSync(recoveryDir)) return [];
+  const findings: SourceMutationLockFinding[] = [];
+  const unfinishedJournals = findUnfinishedRecoveryJournals(
+    options.workspaceRoot,
+  );
+
+  for (const entry of readdirSync(recoveryDir)) {
+    if (entry.startsWith("source-authoring.lock.reclaimed-")) {
+      const tombstonePath = join(recoveryDir, entry);
+      if (options.apply === true) {
+        rmSync(tombstonePath, { recursive: true, force: true });
+      }
+      findings.push({
+        kind: "source-mutation-lock",
+        lockPath: tombstonePath,
+        holderState: "tombstone",
+        unfinishedJournals,
+        action: "clean",
+      });
+    }
+  }
+
+  const lockPath = join(recoveryDir, "source-authoring.lock");
+  if (!existsSync(lockPath)) return findings;
+
+  const ownerPath = join(lockPath, "owner.json");
+  let pid: number | undefined;
+  let holderState: SourceMutationLockFinding["holderState"];
+  if (!existsSync(ownerPath)) {
+    holderState = "missing-owner";
+  } else {
+    try {
+      const parsed = JSON.parse(readFileSync(ownerPath, "utf8")) as {
+        pid?: unknown;
+        token?: unknown;
+        acquiredAt?: unknown;
+      };
+      if (
+        typeof parsed.pid === "number" &&
+        typeof parsed.token === "string" &&
+        typeof parsed.acquiredAt === "number"
+      ) {
+        pid = parsed.pid;
+        holderState =
+          pid === process.pid
+            ? "self"
+            : isProcessAlive(pid)
+              ? "alive"
+              : "dead";
+      } else {
+        holderState = "corrupt";
+      }
+    } catch {
+      holderState = "corrupt";
+    }
+  }
+
+  if (existsSync(join(lockPath, "recovery-required.json"))) {
+    holderState = "recovery-required";
+  }
+
+  const cleanable =
+    (holderState === "dead" ||
+      holderState === "missing-owner" ||
+      holderState === "corrupt") &&
+    unfinishedJournals.length === 0;
+  if (cleanable && options.apply === true) {
+    rmSync(lockPath, { recursive: true, force: true });
+  }
+  findings.push({
+    kind: "source-mutation-lock",
+    lockPath,
+    ...(pid !== undefined ? { pid } : {}),
+    holderState,
+    unfinishedJournals,
+    action: cleanable ? "clean" : "keep",
+  });
+  return findings;
+}
+
+/**
+ * Full janitor sweep across branch stores, expired takeover records,
+ * workspace source-authoring locks, and runtime sockets (scoped to
+ * `options.workspaceRoot` unless `all: true`).
  */
 export function runJanitor(options: JanitorOptions): JanitorFinding[] {
   return [
     ...sweepWorkspaceStoreLocks(options),
     ...sweepStoreLockTakeoverRecords(options),
+    ...sweepSourceMutationLock(options),
     ...sweepRuntimeSockets(options),
   ];
 }

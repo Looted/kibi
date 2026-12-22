@@ -25,7 +25,7 @@ import {
 } from "../check-changeset-claims.ts";
 
 const CHANGESET =
-  '---\n"@getkibi/cli": patch\n---\n\n<!-- release: fix -->\n\n**Refuses it.** It is refused.';
+  '---\n"@getkibi/cli": patch\n---\n\n<!-- release: fix -->\n\n**Title.** It is refused.';
 const TEST_FILE = `import { test, expect } from "bun:test";
 import { createConsumerWorkspace } from "./workspace.js";
 test("it is refused", () => {
@@ -93,7 +93,7 @@ describe("check-changeset-claims", () => {
   test("a clean run says how many claims it checked, and prints notes", () => {
     put(
       ".changeset/c.md",
-      `${CHANGESET.replace("Refuses it.", "Spawns less.").replace("It is refused.", "It no longer spawns git.")}\n`,
+      `${CHANGESET.replace("Title.", "Spawns less.").replace("It is refused.", "It no longer spawns git.")}\n`,
     );
     const result = run([]);
     expect(result.code).toBe(0);
@@ -364,6 +364,108 @@ describe("running the links", () => {
     ]);
     expect(second.routes).toEqual([]);
   });
+
+  test("non-packed JS node:test suites run on Node while .test.ts files stay on bun", () => {
+    put(
+      "t/vibe.test.mjs",
+      'import test from "node:test";\ntest("runs hook", () => {});\n',
+    );
+    put(
+      "t/vibe.test.cjs",
+      'const test = require("node:test");\ntest("runs cjs", () => {});\n',
+    );
+    put(
+      "t/node-ts.test.ts",
+      'import { test } from "node:test";\ntest("runs node ts", () => {});\n',
+    );
+    put(
+      "t/fixture-ts.test.ts",
+      'import { test } from "bun:test";\nconst sample = \'import test from "node:test";\';\ntest("has node:test fixture", () => {});\n',
+    );
+
+    const seen: Array<{ command: string; args: string[]; timeout?: number }> =
+      [];
+    const fake = ((
+      command: string,
+      args: string[],
+      options: { env: NodeJS.ProcessEnv; timeout?: number },
+    ) => {
+      seen.push({ command, args, timeout: options.timeout });
+      const trace = options.env.KIBI_ROUTE_TRACE as string;
+      writeFileSync(join(trace, "current-test"), "runs hook");
+      recordRoute("hook", "vibe", options.env, 12);
+      rmSync(join(trace, "current-test"));
+      appendFileSync(join(trace, "done"), "runs hook\n");
+      return { status: 0, stdout: "# pass 1\n# fail 0\n", stderr: "" };
+    }) as never;
+
+    const runner = testRouteRunner(root, undefined, fake);
+    const result = runner({
+      path: "t/vibe.test.mjs",
+      name: "runs hook",
+    });
+    expect(seen[0]?.command).toBe("node");
+    expect(seen[0]?.timeout).toBe(900_000);
+    expect(seen[0]?.args[0]).toBe("--import");
+    expect(seen[0]?.args[1]).toMatch(/scripts\/route-trace-node-preload\.mjs$/);
+    expect(seen[0]?.args.slice(2)).toEqual([
+      "--test",
+      "--test-reporter=tap",
+      "--test-name-pattern=(?:^| )runs hook$",
+      "t/vibe.test.mjs",
+    ]);
+    expect(result).toMatchObject({
+      ran: true,
+      passed: true,
+      matched: 1,
+      routes: [{ route: "hook", name: "vibe", pid: 12, test: "runs hook" }],
+    });
+
+    // `.test.cjs` also routes to `node --test`; `.test.ts` files never do,
+    // even when they import `node:test` or contain `node:test` fixture strings.
+    runner({ path: "t/vibe.test.cjs", name: "runs cjs" });
+    expect(seen[1]?.command).toBe("node");
+    runner({ path: "t/node-ts.test.ts", name: "runs node ts" });
+    expect(seen[2]?.command).toBe("bun");
+    runner({ path: "t/fixture-ts.test.ts", name: "has node:test fixture" });
+    expect(seen[3]?.command).toBe("bun");
+
+    rmSync(join(root, "t/vibe.test.mjs"));
+    rmSync(join(root, "t/vibe.test.cjs"));
+    rmSync(join(root, "t/node-ts.test.ts"));
+    rmSync(join(root, "t/fixture-ts.test.ts"));
+  });
+
+  test("spawnSync errors and signals surface explicit diagnostics instead of 'ran no test'", () => {
+    const timedOut = testRouteRunner(root, 5000, (() => ({
+      error: Object.assign(new Error("timed out"), { code: "ETIMEDOUT" }),
+      signal: "SIGTERM",
+      status: null,
+      stdout: "",
+      stderr: "",
+    })) as never)({ path: "t/a.test.ts", name: "slow" });
+    expect(timedOut.passed).toBe(false);
+    expect(timedOut.refused).toContain("timed out after 5000ms");
+
+    const missing = testRouteRunner(root, 5000, (() => ({
+      error: Object.assign(new Error("not found"), { code: "ENOENT" }),
+      signal: null,
+      status: null,
+      stdout: "",
+      stderr: "",
+    })) as never)({ path: "t/a.test.ts", name: "missing" });
+    expect(missing.passed).toBe(false);
+    expect(missing.refused).toContain("failed to start (ENOENT)");
+
+    const killed = testRouteRunner(root, 5000, (() => ({
+      signal: "SIGTERM",
+      status: null,
+      stdout: "",
+      stderr: "killed",
+    })) as never)({ path: "t/a.test.ts", name: "killed" });
+    expect(killed.passed).toBe(false);
+    expect(killed.refused).toContain("terminated by signal SIGTERM");
+  });
 });
 
 describe("the real runner on tests that only look like routes", () => {
@@ -415,6 +517,29 @@ import { spawnSync } from "node:child_process";
       name: "a real CLI run",
     });
     expect(result.passed).toBe(true);
+    expect(result.routes.map((entry) => entry.route)).toContain("cli");
+  });
+
+  test("a non-packed node:test .mjs suite enters the cli route when run alone", () => {
+    writeFileSync(
+      join(dir, "real-node.test.mjs"),
+      `import test from "node:test";
+import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+
+test("node test runs CLI", () => {
+  const run = spawnSync(process.execPath, [${JSON.stringify(kibiBin)}, "--version"]);
+  assert.equal(run.status, 0);
+});
+`,
+    );
+    const result = testRouteRunner(dir)({
+      path: "real-node.test.mjs",
+      name: "node test runs CLI",
+    });
+    expect(result.ran).toBe(true);
+    expect(result.passed).toBe(true);
+    expect(result.matched).toBe(1);
     expect(result.routes.map((entry) => entry.route)).toContain("cli");
   });
 });

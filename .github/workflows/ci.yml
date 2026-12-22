@@ -155,6 +155,9 @@ jobs:
       - name: Build packages
         run: bun run build
 
+      - name: Verify every host MCP launcher against the real workspace
+        run: bun test ./packages/agent-core/tests/host-launchers-real-workspace.test.ts
+
       - name: Verify approved source analyzer closure
         run: node scripts/qualify-source-analyzers.mjs
 
@@ -1115,7 +1118,8 @@ jobs:
           KIBI_MATRIX_LAYOUT: ${{ matrix.layout }}
           KIBI_TEST_TARBALLS: ${{ runner.temp }}/kibi-tarballs
           KIBI_TELEMETRY: "0"
-        run: bun test --timeout 240000 tests/consumer/upgrade-corpus.test.ts
+        run: |
+          YARN_CACHE_FOLDER="$HOME/.cache/yarn" bun test --timeout 240000 tests/consumer/upgrade-corpus.test.ts
 
   # The release as the release pull request and the publish workflow make it,
   # from a full clone of the pull request head that has no dist/ and no
@@ -1171,7 +1175,7 @@ jobs:
         env:
           KIBI_TELEMETRY: "0"
         run: |
-          bun scripts/release-dry-run.ts \
+          YARN_CACHE_FOLDER="$HOME/.cache/yarn" bun scripts/release-dry-run.ts \
             --source "$GITHUB_WORKSPACE" \
             --ref "$(git rev-parse HEAD)" \
             --managers npm,pnpm,yarn,bun \

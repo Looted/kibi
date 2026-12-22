@@ -16,7 +16,7 @@ canonical_key: opencode.plugin.package_root:exported_functions:eq:0
 operator: eq
 value_type: int
 value_int: 0
-polarity: forbid
+polarity: require
 claim_key: CLAIM-733DF122ABFEFA77
 claim_text: The package root must not export any function.
 origin:

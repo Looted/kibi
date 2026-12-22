@@ -399,6 +399,7 @@ export async function queryEntityChunks(
   const entities: Record<string, unknown>[] = [];
   let count = 0;
   let first = true;
+  let sawConsumed = false;
   // Matched ids passed so far: an id without an entity is passed, not
   // returned, and a page ends early at its byte budget.
   let passed = 0;
@@ -411,11 +412,12 @@ export async function queryEntityChunks(
     if (first) count = chunk.count;
     first = false;
     entities.push(...chunk.entities);
+    if (chunk.consumed !== undefined) sawConsumed = true;
     const consumed = chunk.consumed ?? chunk.entities.length;
     passed += consumed;
     if (consumed === 0 || input.offset + passed >= chunk.count) break;
   }
-  return { entities, count };
+  return sawConsumed ? { entities, count, consumed: passed } : { entities, count };
 }
 
 /** Bounded `kb_query_entities` paging for ports without the engine method. */

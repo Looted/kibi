@@ -5,6 +5,9 @@ import path from "node:path";
 import {
   type WorkspaceMutationLockFileSystem,
   acquireWorkspaceMutationLock,
+  findUnfinishedRecoveryJournals,
+  markWorkspaceMutationLockRecoveryRequired,
+  reclaimDeadSourceLockPolicy,
   releaseWorkspaceMutationLock,
 } from "../../src/operations/mutation/workspace-mutation-lock.js";
 
@@ -328,5 +331,125 @@ describe("portable workspace mutation lock", () => {
     expect(unlinkCalls).toBe(0);
     expect(rmdirCalls).toBe(0);
     expect(fs.existsSync(lockPath)).toBe(true);
+  });
+
+  test("reclaimDeadSourceLockPolicy reclaims a dead-PID lock when no unfinished recovery journal exists", async () => {
+    const root = workspace();
+    const recoveryDir = path.join(root, ".kb", "recovery");
+    const lockPath = path.join(recoveryDir, "source-authoring.lock");
+    fs.mkdirSync(lockPath, { recursive: true });
+    fs.writeFileSync(
+      path.join(lockPath, "owner.json"),
+      JSON.stringify({ pid: 2_147_000_000, token: "dead-tok", acquiredAt: 1 }),
+    );
+    fs.writeFileSync(
+      path.join(recoveryDir, "bootstrap-done.json"),
+      JSON.stringify({ state: "committed" }),
+    );
+    fs.writeFileSync(
+      path.join(recoveryDir, "source-writes-rolledback.json"),
+      JSON.stringify({ state: "rolled_back" }),
+    );
+    fs.writeFileSync(
+      path.join(recoveryDir, "bootstrap-rejected.json"),
+      JSON.stringify({ state: "rejected" }),
+    );
+
+    const handle = await acquireWorkspaceMutationLock(root, {
+      ...reclaimDeadSourceLockPolicy(root),
+      isProcessAlive: () => false,
+    });
+    try {
+      expect(handle.reclaimed).toHaveLength(1);
+      expect(handle.reclaimed?.[0]?.pid).toBe(2_147_000_000);
+    } finally {
+      handle.release();
+    }
+    expect(fs.existsSync(lockPath)).toBe(false);
+  });
+
+  test("reclaimDeadSourceLockPolicy refuses reclaim when an unfinished recovery journal exists", async () => {
+    const root = workspace();
+    const recoveryDir = path.join(root, ".kb", "recovery");
+    const lockPath = path.join(recoveryDir, "source-authoring.lock");
+    fs.mkdirSync(lockPath, { recursive: true });
+    fs.writeFileSync(
+      path.join(lockPath, "owner.json"),
+      JSON.stringify({ pid: 2_147_000_000, token: "dead-tok", acquiredAt: 1 }),
+    );
+    fs.writeFileSync(
+      path.join(recoveryDir, "plan-apply-abc.json"),
+      JSON.stringify({ state: "repair_required" }),
+    );
+
+    expect(findUnfinishedRecoveryJournals(root)).toEqual(["plan-apply-abc"]);
+    expect(
+      findUnfinishedRecoveryJournals(root, {
+        ignoreJournalId: "plan-apply-abc",
+      }),
+    ).toEqual([]);
+    await expect(
+      acquireWorkspaceMutationLock(root, {
+        ...reclaimDeadSourceLockPolicy(root),
+        isProcessAlive: () => false,
+      }),
+    ).rejects.toMatchObject({
+      code: "SOURCE_MUTATION_LOCK_RECOVERY_REQUIRED",
+      retryable: false,
+      message: expect.stringContaining('recoveryJournalId: "plan-apply-abc"'),
+    });
+    expect(fs.existsSync(lockPath)).toBe(true);
+  });
+
+  test("findUnfinishedRecoveryJournals fails closed when recovery path is unreadable", () => {
+    const root = workspace();
+    const kbDir = path.join(root, ".kb");
+    fs.mkdirSync(kbDir, { recursive: true });
+    fs.writeFileSync(path.join(kbDir, "recovery"), "not-a-directory");
+    expect(findUnfinishedRecoveryJournals(root)).toEqual([
+      "<unreadable-recovery-dir>",
+    ]);
+
+    const root2 = workspace();
+    const recoveryDir = path.join(root2, ".kb", "recovery");
+    fs.mkdirSync(recoveryDir, { recursive: true });
+    fs.writeFileSync(path.join(recoveryDir, "corrupt-journal.json"), "{");
+    expect(findUnfinishedRecoveryJournals(root2)).toEqual(["corrupt-journal"]);
+  });
+
+  test("refuses automatic reclaim when lock is explicitly marked recovery-required", async () => {
+    const root = workspace();
+    const lockPath = path.join(root, ".kb", "recovery", "source-authoring.lock");
+    fs.mkdirSync(lockPath, { recursive: true });
+    fs.writeFileSync(
+      path.join(lockPath, "owner.json"),
+      JSON.stringify({ pid: 2_147_000_000, token: "dead-tok", acquiredAt: 1 }),
+    );
+    markWorkspaceMutationLockRecoveryRequired(root, "rollback failed");
+
+    await expect(
+      acquireWorkspaceMutationLock(root, {
+        ...reclaimDeadSourceLockPolicy(root),
+        isProcessAlive: () => false,
+      }),
+    ).rejects.toMatchObject({
+      code: "SOURCE_MUTATION_LOCK_RECOVERY_REQUIRED",
+      retryable: false,
+      message: expect.stringContaining("rollback failed"),
+    });
+    expect(fs.existsSync(lockPath)).toBe(true);
+
+    // Malformed recovery-required marker also stays fail-closed.
+    fs.writeFileSync(path.join(lockPath, "recovery-required.json"), "{");
+    await expect(
+      acquireWorkspaceMutationLock(root, {
+        ...reclaimDeadSourceLockPolicy(root),
+        isProcessAlive: () => false,
+      }),
+    ).rejects.toMatchObject({
+      code: "SOURCE_MUTATION_LOCK_RECOVERY_REQUIRED",
+      retryable: false,
+      message: expect.stringContaining("explicit recovery-required marker"),
+    });
   });
 });

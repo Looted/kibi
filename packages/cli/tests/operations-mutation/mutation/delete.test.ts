@@ -2040,4 +2040,35 @@ describe("entity delete locking and recovery", () => {
     );
     expect(releases).toStrictEqual([[LOCK, undefined, false]]);
   });
+
+  test("notes when acquiring the workspace lock reclaimed a dead holder", async () => {
+    const spy = spyOn(
+      lockModule,
+      "acquireWorkspaceMutationLock",
+    ).mockImplementationOnce(
+      async () =>
+        ({
+          ...LOCK,
+          reclaimed: [
+            {
+              pid: 88888,
+              acquiredAt: 0,
+              reclaimedAt: 1,
+              reclaimedByPid: process.pid,
+            },
+          ],
+        }) as never,
+    );
+    try {
+      const result = await executeDelete(
+        { relationships: [rel("REQ-1")] } as never,
+        context({ fs: nodeFilesystem }),
+      );
+      expect(result.content[0]?.text).toContain(
+        "Reclaimed stale source-authoring lock from dead pid(s): 88888.",
+      );
+    } finally {
+      spy.mockRestore();
+    }
+  });
 });

@@ -1831,11 +1831,12 @@ kb_entity_raw_rdf(Id, Type, Props) :-
 kb_ensure_indexes :-
     (   kb_indexes_current
     ->  true
-    ;   with_mutex(kb_index_build,
-                   (   kb_indexes_current
-                   ->  true
-                   ;   kb_rebuild_indexes
-                   ))
+    ;   with_kb_mutex((
+            (   kb_indexes_current
+            ->  true
+            ;   kb_rebuild_indexes
+            )
+        ))
     ).
 
 kb_indexes_current :-

@@ -433,3 +433,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-6d74652de11e
+  - type: assumes
+    from: SCEN-NEG-host-launchers-real-workspace-ci
+    to: FACT-NEG-ci-host-launcher-contract-zero-unverified
+    created_at: 2026-12-21T11:36:41.952Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-c00c7c601d61
+  - type: verified_by
+    from: SCEN-NEG-host-launchers-real-workspace-ci
+    to: TEST-host-launchers-real-workspace
+    created_at: 2026-12-21T11:36:41.989Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-d2a57609c9e6
