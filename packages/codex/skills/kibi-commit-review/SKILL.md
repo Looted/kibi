@@ -1,8 +1,8 @@
 ---
 id: kibi-commit-review
 name: kibi-commit-review
-description: "Use when kibi check --staged or the Kibi pre-commit hook blocks a commit (kibi_impact_evidence_missing, symbols_manifest_stale, symbol_granularity_violation, symbol-coverage, kibi check-generated drift, Staged impact review failed), or when preparing a commit or pull-request impact review. Covers reading the per-file Detail lines, authoring .kb/symbols.yaml symbol entries through kb_upsert, staging the tracked Kibi evidence with git add (symbol coordinates are derived and never staged), kb_prepare_impact_review for a staged or diff scope and kb_author_impact_review to write the record, the kibi signoff requirements summary to show before a commit, how merge commits and migration renames are judged, and which requirement a newly listed symbol belongs to without making that requirement too broad."
-version: 1.11.0
+description: "Use when kibi check --staged or the Kibi pre-commit hook blocks a commit (kibi_impact_evidence_missing, symbols_manifest_stale, symbol_granularity_violation, sibling_rule_unreviewed, symbol-coverage, kibi check-generated drift, Staged impact review failed), or when preparing a commit or pull-request impact review. Covers reading the per-file Detail lines, authoring .kb/symbols.yaml symbol entries through kb_upsert, staging the tracked Kibi evidence with git add (symbol coordinates are derived and never staged), kb_prepare_impact_review for a staged or diff scope and kb_author_impact_review to write the record, the kibi signoff requirements summary to show before a commit, how merge commits and migration renames are judged, and which requirement a newly listed symbol belongs to without making that requirement too broad."
+version: 1.12.0
 kibiCompatibility: ">=1.0.0"
 tags:
   - kibi
@@ -146,11 +146,34 @@ save your decisions as the author input, with `"reviewer": {"id": ""}`, to
 to run after they add their id; the gate stays shut until they do. Field details are in `resources/staged-gate.md`; the record
 schema is `resources/impact-review.schema.json`.
 
+## Sibling rules of new code
+
+When the commit links new code to a requirement (a new `implements` link),
+`sibling_rule_unreviewed` lists the other current requirements on the same
+subject, each with its statement, and blocks the commit until you record a
+verdict for every one. Read each statement against the new code, then send the
+input the finding carries to `kb_review_firm_edit` (CLI `kibi review-firm-edit
+--input -`): `sibling_holds` with a `testId` of a test the symbol is
+`covered_by` and a note on how the code keeps the rule, or
+`sibling_not_applicable` with a reason of at least six words. Stage
+`.kb/sibling-reviews`. If the code breaks the rule, fix the code or ask the
+person; never record `sibling_holds` for it, and do not copy one reason across
+siblings without reading each. A verdict goes stale when the sibling's
+statement or the symbol's code changes, and the gate asks again on a later
+commit that edits the code or the statement. When the symbol moved or was
+renamed, record the verdicts again at its new file and name; recording removes
+the old files of that symbol only, found by its symbol id, so a symbol with
+the same name elsewhere keeps its files (the route names them), so stage
+`.kb/sibling-reviews` as a whole.
+
 ## Merge commits and migrations
 
 During a merge (`MERGE_HEAD` exists), files staged unchanged from a merged
 parent are skipped (`Merge commit: N staged file(s) are taken unchanged ...`);
-only what the merge resolved or edited is judged. A commit that moves
+only what the merge resolved or edited is judged, except that the sibling
+verdicts of the merged tree are judged against the merged statements (a
+restated sibling on one side and a verdict recorded for its old statement on the
+other stale each other only in the merge). A commit that moves
 knowledge into `.kb/` after `kibi migrate` is compared with the old paths
 (`Baseline: HEAD with N staged knowledge rename(s) ...`), and symbol records
 changed only by the migration are not judged as changed. Debt reported there

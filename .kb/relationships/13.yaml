@@ -658,6 +658,20 @@ relationships:
     source: mcp://kibi/upsert
     id: rel-2cdfdf8cdb18
   - type: covered_by
+    from: SYM-sibling-rules-range-list-snapshot-reviews
+    to: TEST-kibi-commit-gate-sibling-rules
+    created_at: 2026-12-19T02:00:50.053Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-6ffb41a3d6d4
+  - type: implements
+    from: SYM-sibling-rules-range-list-snapshot-reviews
+    to: REQ-kibi-sibling-verdicts-from-change-tree
+    created_at: 2026-12-19T06:22:56.362Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-ca2bc31ac067
+  - type: covered_by
     from: SYM-signoff-approve-decisions-command
     to: TEST-decision-approval-commit-gate
     created_at: 2026-12-18T18:34:21.714Z

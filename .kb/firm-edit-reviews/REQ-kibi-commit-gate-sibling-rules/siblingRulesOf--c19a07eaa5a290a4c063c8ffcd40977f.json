@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-commit-gate-sibling-rules",
+  "sourceFile": "packages/cli/src/public/impact/sibling-rules.ts",
+  "symbol": "siblingRulesOf",
+  "verdict": "keeps",
+  "note": "Lists every other current requirement on the subject with no narrowing, and asks again when reviewed code is edited.",
+  "statementHash": "sha256:51fb5a8df8280c6423bbf6a1978a2e300ac7913446f50e5198c62226df8f3c0b",
+  "codeHash": "sha256:2f3b71ad9bc403a1a962060f7b7c3ed03af7f1e25bbe39d07ae5c1dcad7dce54",
+  "startLine": 286,
+  "endLine": 315,
+  "recordedAt": "2026-12-18T23:32:23.933Z"
+}

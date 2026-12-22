@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-commit-gate-sibling-rules",
+  "sourceFile": "packages/cli/src/public/impact/sibling-rules.ts",
+  "symbol": "siblingIndex",
+  "verdict": "keeps",
+  "note": "Retired and superseded requirements now keep their subjects, so new code linked to one still gets the current requirements on the same subject listed and judged.",
+  "statementHash": "sha256:51fb5a8df8280c6423bbf6a1978a2e300ac7913446f50e5198c62226df8f3c0b",
+  "codeHash": "sha256:f571d280f99ea63dcb917bccafd7314b7d6191f0eef5dd07497455d79a5644e7",
+  "startLine": 291,
+  "endLine": 346,
+  "codeLines": 54,
+  "recordedAt": "2026-12-19T17:45:23.886Z"
+}
