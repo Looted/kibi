@@ -1415,6 +1415,79 @@ describe("existing KB knowledge", () => {
       sourcePath: "A.md",
       entityType: "req",
     });
+
+    // Unattached root with ensurePlugins still skips requirement texts even when prolog is supplied
+    for (const spy of spies.splice(0)) spy.mockRestore();
+    track(
+      spyOn(entities, "loadEntityIds").mockImplementation(async () => ["A"]),
+    );
+    const unattachedTexts = track(
+      spyOn(entities, "loadCurrentRequirementTexts"),
+    );
+    track(
+      spyOn(planningReview, "loadReviewRequirements").mockImplementation(
+        async () => new Map(),
+      ),
+    );
+    stubs(discovered({}, { activationState: "root_uninitialized" }));
+    await executePlanBootstrap(
+      {},
+      context({
+        prolog: {} as never,
+        ensurePlugins: async () => ({}) as never,
+      }),
+    );
+    expect(unattachedTexts).not.toHaveBeenCalled();
+
+    // Attached root WITHOUT ensurePlugins and without claims also skips requirement texts
+    for (const spy of spies.splice(0)) spy.mockRestore();
+    track(
+      spyOn(entities, "loadEntityIds").mockImplementation(async () => ["A"]),
+    );
+    const attachedNoPluginsTexts = track(
+      spyOn(entities, "loadCurrentRequirementTexts"),
+    );
+    track(
+      spyOn(planningReview, "loadReviewRequirements").mockImplementation(
+        async () => new Map(),
+      ),
+    );
+    stubs(discovered({}, { activationState: "root_active_thin" }));
+    await executePlanBootstrap({}, context({ prolog: {} as never }));
+    expect(attachedNoPluginsTexts).not.toHaveBeenCalled();
+
+    // Attached root WITH ensurePlugins loads current requirement texts for offline semantic enrichment even without claims
+    for (const spy of spies.splice(0)) spy.mockRestore();
+    track(
+      spyOn(entities, "loadEntityIds").mockImplementation(async () => [
+        "REQ-1",
+      ]),
+    );
+    const attachedPluginTexts = track(
+      spyOn(entities, "loadCurrentRequirementTexts").mockImplementation(
+        async () => [{ id: "REQ-1", title: "T1", semanticText: "S1" }],
+      ),
+    );
+    track(
+      spyOn(planningReview, "loadReviewRequirements").mockImplementation(
+        async () => new Map([["REQ-1", { modeled: true } as never]]),
+      ),
+    );
+    const enrichSpy = track(
+      spyOn(semanticEnrichment, "enrichBootstrapWithOfflineSemantics"),
+    );
+    stubs(discovered({}, { activationState: "root_active_thin" }));
+    await executePlanBootstrap(
+      {},
+      context({
+        prolog: {} as never,
+        ensurePlugins: async () => ({}) as never,
+      }),
+    );
+    expect(attachedPluginTexts).toHaveBeenCalledTimes(1);
+    expect(enrichSpy.mock.calls[0]?.[1]?.existingRequirements).toStrictEqual([
+      { id: "REQ-1", title: "T1", semanticText: "S1", modeled: true },
+    ]);
   });
 
   test("a failed read blocks the plan with a binding diagnostic", async () => {

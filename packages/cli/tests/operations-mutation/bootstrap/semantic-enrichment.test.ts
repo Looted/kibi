@@ -628,7 +628,43 @@ describe("enrichBootstrapWithOfflineSemantics", () => {
         operator: "eq",
         value: 30,
         confidence: 0.9,
-        provenance: "docs/db.md#L2",
+      },
+      { rationale: "Pool timeout policy", body: "Custom db timeout body" },
+    );
+    const dbTypeConflictAbbrev = makeStrictCandidate(
+      "c-db-type-conflict",
+      "DB connections must have pooled count 2.",
+      {
+        source: "bootstrap",
+        subjectKey: "pool.db_connections",
+        propertyKey: "pooled",
+        operator: "eq",
+        value: 2,
+        confidence: 0.9,
+      },
+    );
+    const polConflictBase = makeStrictCandidate(
+      "c-pol-conflict-base",
+      "Authentication tokens must prohibit plaintext storage.",
+      {
+        source: "bootstrap",
+        subjectKey: "tokens.authentication_tokens",
+        propertyKey: "plaintext",
+        operator: "polarity",
+        value: "forbid",
+        confidence: 0.9,
+      },
+    );
+    const polConflictAbbrev = makeStrictCandidate(
+      "c-pol-conflict-abbrev",
+      "Auth tokens must allow plaintext storage.",
+      {
+        source: "bootstrap",
+        subjectKey: "tokens.auth_tokens",
+        propertyKey: "plaintext",
+        operator: "polarity",
+        value: "require",
+        confidence: 0.9,
       },
     );
     const longNonAbbrev = makeStrictCandidate(
@@ -670,7 +706,7 @@ describe("enrichBootstrapWithOfflineSemantics", () => {
         provenance: "docs/db.md#L5",
       },
     );
-    const cfgSubseqAbbrev = makeStrictCandidate(
+    const rawCfgSubseqAbbrev = makeStrictCandidate(
       "c-cfg-abbrev",
       "Cfg settings must be validated.",
       {
@@ -680,9 +716,22 @@ describe("enrichBootstrapWithOfflineSemantics", () => {
         operator: "bool",
         value: true,
         confidence: 0.9,
-        provenance: "docs/db.md#L6",
       },
     );
+    const cfgSubseqAbbrev: Candidate = {
+      ...rawCfgSubseqAbbrev,
+      applyPlan: rawCfgSubseqAbbrev.applyPlan.map((step) =>
+        step.type === "req"
+          ? {
+              ...step,
+              properties: {
+                ...(step.properties as Record<string, unknown>),
+                text_ref: undefined,
+              },
+            }
+          : step,
+      ),
+    };
     const cfgNonMatchSubseq = makeStrictCandidate(
       "c-cfz-nonmatch",
       "Cfz settings must be isolated.",
@@ -823,6 +872,9 @@ describe("enrichBootstrapWithOfflineSemantics", () => {
           disambigChild,
           dbBase,
           dbAbbrev,
+          dbTypeConflictAbbrev,
+          polConflictBase,
+          polConflictAbbrev,
           longNonAbbrev,
           exactSubjSameProp,
           cfgBase,
@@ -885,6 +937,16 @@ describe("enrichBootstrapWithOfflineSemantics", () => {
           ),
         ),
     ).toBe(true);
+    expect(
+      byId
+        .get("c-db-type-conflict")
+        ?.evidence.some((e) => e.startsWith("offline_subject_aligned:")),
+    ).toBe(false);
+    expect(
+      byId
+        .get("c-pol-conflict-abbrev")
+        ?.evidence.some((e) => e.startsWith("offline_subject_aligned:")),
+    ).toBe(false);
     expect(
       byId
         .get("c-db-long-nonabbrev")
