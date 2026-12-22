@@ -217,27 +217,29 @@ describe("kibi-antigravity shell and edit context", () => {
     expect(await hook.drain()).toEqual({});
   });
 
-  test("asks before a shell command rewrites firm-requirement code", async () => {
+  test("warns, without asking, before a shell command rewrites firm-requirement code", async () => {
     const { root, pluginData } = createKibiWorkspace({ firmRequirement: true });
     const hook = hookRunner(root, pluginData, "conv-shell-firm");
     const out = await hook.pre("run_command", {
       CommandLine: "sed -i 's/round/floor/' src/checkout.ts",
     });
-    expect(out.decision).toBe("force_ask");
-    expect(out.reason).toContain("REQ-checkout-rounding");
+    expect(out).toEqual({ decision: "allow" });
     const context = injected(await hook.drain());
-    expect(context).toContain("REQ-checkout-rounding");
+    expect(context).toContain(
+      "Kibi: this edit changes src/checkout.ts, which implements a firm requirement, a rule the person set: REQ-checkout-rounding",
+    );
     // The requirement's whole statement, with the version a keeps review carries.
     expect(context).toContain("- REQ-checkout-rounding [statement version ");
   });
 
-  test("a keeps receipt recorded after the ask lets the same shell edit through", async () => {
+  test("a keeps receipt recorded after the warning silences the same shell edit", async () => {
     const { root, pluginData } = createKibiWorkspace({ firmRequirement: true });
     const hook = hookRunner(root, pluginData, "conv-shell-receipt");
     const command = "sed -i 's/round/floor/' src/checkout.ts";
-    expect(
-      (await hook.pre("run_command", { CommandLine: command })).decision,
-    ).toBe("force_ask");
+    expect(await hook.pre("run_command", { CommandLine: command })).toEqual({
+      decision: "allow",
+    });
+    expect(injected(await hook.drain())).toContain("which implements a firm");
     const content = fs.readFileSync(
       path.join(root, "src", "checkout.ts"),
       "utf8",
@@ -272,6 +274,9 @@ describe("kibi-antigravity shell and edit context", () => {
     expect(await hook.pre("run_command", { CommandLine: command })).toEqual({
       decision: "allow",
     });
+    expect(injected(await hook.drain())).not.toContain(
+      "which implements a firm",
+    );
     // An in-place edit of a doc is not a firm edit.
     fs.writeFileSync(path.join(root, "notes.md"), "a\n");
     expect(

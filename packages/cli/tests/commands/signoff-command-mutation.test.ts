@@ -128,9 +128,13 @@ const latest = (file: string) => readFileSync(path.join(root, file), "utf8");
 describe("signoffCommand outside Git", () => {
   test("refuses the change view with GIT_REQUIRED and still answers questions", async () => {
     fs.rmSync(path.join(root, ".git"), { recursive: true });
-    await expect(run({ format: "json" }).result).rejects.toMatchObject({
-      code: "GIT_REQUIRED",
-    });
+    const refusal = await run({ format: "json" }).result.catch(
+      (error: unknown) => error,
+    );
+    expect(refusal).toMatchObject({ code: "GIT_REQUIRED" });
+    expect((refusal as Error).message).toStartWith(
+      "kibi signoff needs a Git repository: ",
+    );
     expect(summaries).toStrictEqual([]);
     await run({ format: "md", questions: "-" }, { readStdin: () => "piped" })
       .result;
@@ -272,6 +276,45 @@ describe("signoffCommand", () => {
     await run({ format: "md", questions: "-" }, { readStdin: () => "piped" })
       .result;
     expect(parsed).toStrictEqual(["from file", "piped"]);
+  });
+
+  test("names the source of questions it cannot read", async () => {
+    const refusal = async (promise: Promise<unknown>) => {
+      const error = await promise.catch((caught: unknown) => caught);
+      expect(error).toMatchObject({ code: "INPUT_READ_FAILED" });
+      return (error as Error).message;
+    };
+    const stdin = (thrown: unknown) =>
+      refusal(
+        run(
+          { format: "md", questions: "-" },
+          {
+            readStdin: () => {
+              throw thrown;
+            },
+          },
+        ).result,
+      );
+    expect(await stdin(new Error("closed"))).toStartWith(
+      "Unable to read the questions from standard input: closed. Pipe the JSON in",
+    );
+    // A thrown value without a code or a message is still reported.
+    expect(await stdin(new Error("closed"))).toContain(
+      `echo '{"questions":[{"statement":"..."}]}' | kibi signoff --questions -`,
+    );
+    expect(await stdin(null)).toStartWith(
+      "Unable to read the questions from standard input: null. ",
+    );
+    expect(
+      await refusal(run({ format: "md", questions: "missing.json" }).result),
+    ).toStartWith(
+      "Unable to read the questions file 'missing.json': it does not exist. Pass the path",
+    );
+    expect(
+      await refusal(run({ format: "md", questions: "missing.json" }).result),
+    ).toContain(
+      `(${'{"questions":[{"statement":"..."}]}'}), or - to read standard input.`,
+    );
   });
 
   test("defaults to the process directory, output streams and stdin", async () => {

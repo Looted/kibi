@@ -950,6 +950,7 @@ export function buildActionsFromStatus(input: {
   const storeState = typeof store?.state === "string" ? store.state : null;
   const storePath =
     typeof store?.path === "string" ? store.path : ".kb/branches";
+  const storeErrorCode = store?.errorCode;
   // Legacy storage is evaluated whether or not the legacy config survives:
   // legacy copies left beside a migrated .kb/ (moved, identical or stale)
   // are the same finding 'kibi doctor' and 'kibi migrate' report.
@@ -980,7 +981,7 @@ export function buildActionsFromStatus(input: {
     (storeState === "incomplete" || storeState === "unreadable") &&
     // A legacy literal-named store is moved by the legacy attachment action;
     // recovering would rebuild the store that migration just moved.
-    store?.errorCode !== "legacy_branch_store"
+    storeErrorCode !== "legacy_branch_store"
   ) {
     actions.push(
       migrationAction({

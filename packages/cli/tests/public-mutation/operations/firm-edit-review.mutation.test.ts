@@ -263,6 +263,30 @@ describe("executeReviewFirmEdit", () => {
     ]);
   });
 
+  test("a value and a type of one name are reviewed as one symbol spanning both", async () => {
+    const root = workspace();
+    const result = await executeReviewFirmEdit(
+      { reviews: [entry({ symbol: "expireKey" })] },
+      context(root),
+      {
+        ...deps,
+        symbolsOf: async () => [
+          { ...symbol("expireKey", 3, 3, ["REQ-key-expiry"]), kind: "type" },
+          symbol("expireKey", 1, 2, ["REQ-key-expiry"]),
+        ],
+      },
+    );
+    expect(result).toBeDefined();
+    const receipt = parseFirmEditReceipt(
+      readFileSync(path.join(root, receiptFile("expireKey")), "utf8"),
+    );
+    expect(receipt).toMatchObject({
+      startLine: 1,
+      endLine: 3,
+      codeHash: firmEditCodeHash(SOURCE, 1, 3),
+    });
+  });
+
   test("gives the commit gate's verdict on the reviewed files once each", async () => {
     const root = workspace();
     gateCalls.length = 0;

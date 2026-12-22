@@ -73,7 +73,7 @@ swipl -g "load_test_files([]),run_tests" -t halt packages/core/tests/schema.plt
 
 ## Upgrade corpus
 
-`packages/cli/tests/fixtures/upgrade-corpus/<version>.json` holds small knowledge bases that released Kibi CLIs wrote: committed, staged, untracked, merged from another branch, as a fresh clone has them, on two branches, and, for the first releases, in the legacy `documentation/` layout. `packages/cli/tests/consumer/upgrade-corpus.test.ts` (part of `ci-subprocess-suites`) restores each one into a temporary repository and runs the current CLI over it: `kibi migrate --yes`, `kibi sync`, `kibi check`, `kibi doctor`, a second migrate, and the requirements an old CLI would write afterwards. `kibi check` may report nothing the writing CLI did not already report, except the findings listed with a reason in `expected-upgrade-findings.json`.
+`packages/cli/tests/fixtures/upgrade-corpus/<version>.json` holds small knowledge bases that released Kibi CLIs wrote: committed, staged, untracked, merged from another branch, as a fresh clone has them, on two branches, and, for the first releases, in the legacy `documentation/` layout. `packages/cli/tests/consumer/upgrade-corpus.test.ts` (part of `ci-subprocess-suites`) restores each one into a temporary repository and runs the current CLI over it: `kibi migrate --yes`, `kibi sync`, `kibi check`, `kibi doctor`, a second migrate, and the requirements an old CLI would write afterwards. `kibi check` may report nothing the writing CLI did not already report, except the findings listed with a reason in `expected-upgrade-findings.json`. Each case then runs `kibi hooks install`, makes a real `git commit` through the installed pre-commit hook (accepted, unless `<version>/<scenario>:commit` in the same file lists the findings that refuse it, with a reason) and checks that every `kibi doctor` check passes.
 
 Build the file for a release after it is published, and commit it:
 
@@ -107,6 +107,26 @@ bun scripts/differential/run.ts                              # everything, about
 `--out` writes both transcripts per scenario so a failure can be diffed. `KIBI_DIFFERENTIAL_RELEASE_JSON=<file>` pins the release (offline runs) and `KIBI_DIFFERENTIAL_CACHE=<dir>` moves the install cache.
 
 **Adding a scenario.** Add `test/hunt-corpus/scenarios/<id>.scenario.ts` (the id is the file name and names the area: `gates-`, `write-`, `search-`, `upgrade-`, `hosts-`), list the finding numbers it reproduces, and assert the fixed behaviour with `expect`. Build workspaces with `packages/cli/tests/helpers/awkward-workspace.ts`, which defaults to the awkward end of each dimension a route quantifies over: an entity file whose name is not its id, Kibi installed in a member folder, absolute and backslash paths, deletion-only edits, no `LANG`/`LC_ALL`, a peer that never answers, files Git has not seen. The scenario runner also unsets the locale and isolates `HOME`, the runtime directory and Git configuration. Use the same builders in unit tests so the dimensions stay in the shared fixtures instead of in one test each. A scenario for a bug found after a release is added in the pull request that fixes it.
+
+## Install matrix and release dry run
+
+Two CI jobs, both in `ci-required`, cover what one checkout cannot: other package managers, other places to install Kibi, and a tree with nothing built.
+
+**`ci-install-matrix`** runs the upgrade corpus (above) against the packed tarballs of the run instead of the built source. One job per package manager (npm, pnpm, Yarn 1, Bun) and layout: `root` installs `@getkibi/cli` as a dependency of the repository's root `package.json`; `member` installs it in one member folder of a workspace monorepo (`packages/app`). Each case installs into its own folder, restores the scenario next to the install, and finds `kibi` the way a person's shell and Git hooks do: no other `kibi` is on `PATH`, so the hook must find the installed one. An install that prints a peer-dependency, deprecated or engine warning fails the case. The package manager caches are restored between runs.
+
+Run one cell locally with the tarballs of `bun run scripts/pack-packages.ts --slice ci-pack --destination /tmp/tarballs`:
+
+```bash
+cd packages/cli
+KIBI_MATRIX_MANAGER=pnpm KIBI_MATRIX_LAYOUT=member KIBI_TEST_TARBALLS=/tmp/tarballs \
+  bun test --timeout 240000 tests/consumer/upgrade-corpus.test.ts -t "kibi-cli@2.47.1 staged-new"
+```
+
+**`ci-release-dry-run`** (`scripts/release-dry-run.ts`) clones the pull request head in full into a temporary folder, with no `dist/` and no `node_modules`, and does what the release pull request and the publish workflow do: `bun run version-packages` (when changesets are pending), `bun run release:refresh`, and `scripts/pack-packages.ts`. It then fails when a tarball misses a file its `package.json` points at (`main`, `types`, `bin`, each `exports` target; `scripts/tarball-entrypoints.ts` also runs on its own on a folder of tarballs), when installing the tarballs with each package manager prints a peer-dependency, deprecated or engine warning, when a package's `bin` is not linked, or when the installed `kibi --version` fails. `--managers` chooses the package managers (CI uses all four).
+
+```bash
+bun scripts/release-dry-run.ts --managers npm,pnpm,yarn,bun     # from the checkout; clones HEAD
+```
 
 ## Dogfooding Kibi in another repository
 
@@ -198,6 +218,32 @@ When documenting issues or workarounds in the KB:
 
 Clear, practical, and ready for contributors.
 
+## Changeset claims
+
+A changeset says what a release does, and a reader relies on it. Four kinds of sentence promise something checkable, and each one must be linked to a test that asserts it:
+
+| Form | Sentences it catches | What the linked test must show |
+| --- | --- | --- |
+| Equivalence | "the same output as before", "identical to", "byte-identical", "unchanged", "no behaviour change" | a comparison with something older (a baseline, golden file, differential run or the last release) |
+| Refusal | "refuses", "rejects", "is refused", "a refusal", "fails with `CODE`" | the refusal, and the `CODE` the sentence names when it names one |
+| Universality | "on every host", "all harnesses", "each operation", "any tool", "every package" | a loop over the registry of that set, not a list typed into the test |
+| Removal | "no longer needs/requires/asks for `X`" | the input sent without `X`; the test names `X` |
+
+Write the link as an inline comment right after the sentence (or after its full stop). The comment is left out of the release notes and the changelog:
+
+```markdown
+**A missing impact policy is a refusal, not a retry.** `kb_prepare_impact_review` now fails with an error that reports `retryable: false`. <!-- test: packages/cli/tests/consumer/reason-section-and-policy.test.ts::a missing base policy is a refusal, not a retry -->
+```
+
+- The link is `path::test title`, with the title exactly as written in `test("...")` or `it("...")`. Put several comments after a sentence when several tests share the claim; each link is judged on its own, so one failing link fails the claim.
+- The test file must be a `*.test.*` file, and the test must assert (`expect`). The ledger runs the linked test alone (`bun test <file> -t <title>`; a packed end-to-end file runs on Node through `scripts/run-proof-packed-e2e.mjs`, selecting the one test by name pattern) with `KIBI_ROUTE_TRACE` pointing at a temporary directory. The CLI binary, every MCP tool call and every host hook append their route to that directory, so the test passes the check only when it passes and entered at least one of them. A test of an inner function, or one that only looks like a route test (a comment, a local fake, a process that is not Kibi), enters none and is refused. A route counts only when a process other than the test runner entered it: a call to an exported function, an import of a hook or plugin object, or a trace line the test writes itself does not. A test registered as `failing`, `fails`, `todo`, `skip` or with `expectFailure` is refused, and so is one whose body throws.
+- A universality claim names a domain by its noun. The test's body, title or an enclosing `for`/`describe` must mention one of that domain's registry identifiers: `HOST_CAPABILITIES` (`test/host-matrix/capabilities.ts`), `HOST_ENV_KEYS`, `HOST_MATRIX` or `hostMatrix` for hosts, `OPERATION_REGISTRY` (`packages/agent-core/src/operation-registry.generated.ts`) or `OPERATION_CATALOG` for operations and tools, `PACKAGE_CATALOG` for packages. `CLAIM_DOMAINS` in `scripts/changeset-claims.ts` lists them; add a registry there when one lands.
+- When a sentence makes a claim you cannot test, reword it so it does not. If the test shows the claim is false, fix the code or the sentence; do not link a test that does not assert it.
+- Two pending changesets that take opposite sides of one subject fail: the same error code with opposite verbs (refuses against accepts), or the same two backticked names with opposite verbs (needs against no longer needs). Keep one, or supersede the earlier changeset.
+- A sentence that has a claim keyword ("no longer", "identical", "same as", "refuses", "on every") but fits no form is printed as a note and never fails the check. If it promises behaviour, link a test anyway.
+
+The check runs on three paths: `scripts/check-changeset-claims.ts --staged` in the pre-commit hook (it reads the index and runs only the links of the changesets the commit touches), `bun run release:check` (the static checks, without running the tests), and CI (every link is run). Run it yourself with `bun run scripts/check-changeset-claims.ts`.
+
 ## Staged Symbol Traceability: Contributor Guidelines
 
 To help maintain traceability between code and requirements, all new or modified code symbols (functions, classes, modules) must be linked to at least one documented requirement before commit.
@@ -223,7 +269,7 @@ If `kibi check --staged` reports `kibi_impact_evidence_missing` or `symbols_mani
 
 The hook also blocks commits when `.kb/symbols.yaml` has unstaged changes. Stage and commit the refreshed manifest with the code or documentation change that caused it.
 
-This repository's `.pre-commit-config.yaml` adds a change-scoped mutation check, `kibi-staged-mutation` (`bun run test:mutation:staged`): it mutates only the lines you changed in modules a Stryker lane gates and blocks the commit when a mutant survives. It exits at once when nothing staged is in a lane. `KIBI_STAGED_MUTATION_TIMEOUT` sets its time cap in seconds (default 900) and `KIBI_STAGED_MUTATION=0` skips it; see [docs/mutation-testing.md](docs/mutation-testing.md).
+This repository's `.pre-commit-config.yaml` adds a change-scoped mutation check, `kibi-staged-mutation` (`bun run test:mutation:staged`): it mutates only the lines you changed in modules a Stryker lane gates and blocks the commit when a mutant survives. It exits at once when nothing staged is in a lane. On a merge commit it checks only the lines that differ from every parent (conflict resolutions and edits made while merging), not what the merged branch brings in. `KIBI_STAGED_MUTATION_TIMEOUT` sets its time cap in seconds (default 900) and `KIBI_STAGED_MUTATION=0` skips it; see [docs/mutation-testing.md](docs/mutation-testing.md).
 
 You can test your staged changes manually with:
 

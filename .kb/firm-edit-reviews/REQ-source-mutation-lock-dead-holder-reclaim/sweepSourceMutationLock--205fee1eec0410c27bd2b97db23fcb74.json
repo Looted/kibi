@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "requirementId": "REQ-source-mutation-lock-dead-holder-reclaim",
+  "sourceFile": "packages/cli/src/prolog/janitor.ts",
+  "symbol": "sweepSourceMutationLock",
+  "verdict": "keeps",
+  "note": "Keeps locks marked with recovery-required.json intact on engine janitor --apply.",
+  "statementHash": "sha256:925cf004ea36ad4351c993fac778324f5311b52cfcf88f5885e79763da2de714",
+  "codeHash": "sha256:205a04ef08039fdb7a87634f8fd6c1b3a325dcd519ec205837dee535d7951652",
+  "startLine": 348,
+  "endLine": 437,
+  "recordedAt": "2026-12-21T12:08:10.565Z"
+}

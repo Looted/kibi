@@ -26,17 +26,17 @@ id: TEST-proof-context-restatement-jaccard
 type: test
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-3d6fd5aea13f756dc2c705b0
+    receipt_id: PR-494c803ce3349815caf2eb6d
     test_id: TEST-proof-context-restatement-jaccard
     scope: unit
     outcome: passed
-    code_snapshot: afe5905de48c7d4f044f833e6b228f736096366a76f45ed733c4e73e876dc979
+    code_snapshot: f824a906afb4f6da1c96766eaa652aada7cb4513e138317a4a1873187e189e53
     environment_hash: 706cc4b3a09461713e9b5f9322b745f0ff9efde3e1a78b85f7ca1a67475b6988
-    started_at: '2026-12-17T03:26:47.572Z'
-    finished_at: '2026-12-17T04:10:43.983Z'
-    artifact_digest: 0da8ae1c2c62790bf55c6327176017fef09ee10d993291cdf5cfe63f11479bd3
+    started_at: '2026-12-20T01:16:21.179Z'
+    finished_at: '2026-12-20T02:01:50.894Z'
+    artifact_digest: 8301ca608e170cb0a7e459cc4c0bb46703cad6a7919a1006255881a211fd70ee
     contract_hash: 69010c58a1d8951919e37c915e9c6c2edf0726167c97ab95b45f312b826b0652
-    binding_hash: 4346e2a16ba9a98e54e2acebb7c299f237527d9eedfa5914198e4e6216ec5ab9
+    binding_hash: e27ffb27dec3555d277aee61fd019113422852d5032b79493830fa40c2468d5b
     fingerprint: 03b3df122a0bf7d0231dc3899b91d3b923af59d6e8d96284107ad9d057be130c
     fingerprint_components:
       contract: 69010c58a1d8951919e37c915e9c6c2edf0726167c97ab95b45f312b826b0652

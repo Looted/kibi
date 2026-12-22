@@ -60,7 +60,11 @@ import {
   normalizeRepoRelativePath,
   resolveWorkspaceSourceAbsolute,
 } from "../../utils/repo-relative-path.js";
-import { fileCode, symbolCode } from "../impact/firm-edit-code.js";
+import {
+  fileCode,
+  mergeValueTypePairs,
+  symbolCode,
+} from "../impact/firm-edit-code.js";
 import {
   implementedRequirementIds,
   isCurrentFirmRequirement,
@@ -388,7 +392,10 @@ async function reviewedCode(input: {
   const declared =
     content === undefined
       ? []
-      : await deps.symbolsOf(workspaceRoot, sourceFile, content);
+      : // A value and a type of one name are one symbol, as the gate reads them.
+        mergeValueTypePairs(
+          await deps.symbolsOf(workspaceRoot, sourceFile, content),
+        );
   const implementing = declared.filter((symbol) =>
     implementedRequirementIds(symbol).includes(requirementId),
   );

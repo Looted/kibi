@@ -2,10 +2,13 @@ import { afterEach, describe, expect, spyOn, test } from "bun:test";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { InputError } from "../src/cli-errors.js";
+import { GitRequired, InputError, OperationError } from "../src/cli-errors.js";
 import * as jsonCommand from "../src/cli-json-command.js";
 import * as registerJson from "../src/cli-register-json.js";
-import { registerReportingCommands } from "../src/cli-register-reporting.js";
+import {
+  registerReportingCommands,
+  runChangedCheck,
+} from "../src/cli-register-reporting.js";
 import * as checkCertificates from "../src/commands/check-certificates.js";
 import * as checkDiff from "../src/commands/check-diff.js";
 import * as checkGenerated from "../src/commands/check-generated.js";
@@ -18,6 +21,7 @@ import * as signoff from "../src/commands/signoff.js";
 import * as kbDependency from "../src/dependencies/kb-dependency-cli.js";
 import * as baseRangeCheck from "../src/traceability/base-range-check.js";
 import * as changedIndex from "../src/traceability/changed-index.js";
+import * as usageTelemetry from "../src/usage-telemetry.js";
 import {
   goldenSurface,
   plainCalls,
@@ -79,6 +83,14 @@ describe("registerReportingCommands", () => {
     expect(plainCalls(signoffSpy)).toStrictEqual([
       [{ staged: true, open: false, proof: true }],
     ]);
+  });
+
+  test("signoff --approve records the approvals and shows no view", async () => {
+    const signoffSpy = stub(signoff, "signoffCommand");
+    const approveSpy = stub(signoff, "approveDecisionsCommand", []);
+    await run("signoff", "--approve", "-");
+    expect(plainCalls(approveSpy)).toStrictEqual([["-"]]);
+    expect(signoffSpy.mock.calls.length).toBe(0);
   });
 
   test("find-gaps, coverage and graph take the human path or the JSON route", async () => {
@@ -289,6 +301,21 @@ describe("kibi check", () => {
       ["Error [VALIDATION_FAILED]: nope.ts is untracked"],
     ]);
     expect(process.exitCode).toBe(1);
+    // A workspace without a usable Git is named by its code too.
+    errors.mockClear();
+    wrap.mockImplementation((async () => {
+      throw new GitRequired("kibi check --changed needs a Git repository");
+    }) as never);
+    await run("check", "--changed");
+    wrap.mockImplementation((async () => {
+      throw new OperationError("GIT_NOT_AVAILABLE", "Install Git.", false);
+    }) as never);
+    await run("check", "--changed");
+    expect(errors.mock.calls).toStrictEqual([
+      ["Error [GIT_REQUIRED]: kibi check --changed needs a Git repository"],
+      ["Error [GIT_NOT_AVAILABLE]: Install Git."],
+    ]);
+    expect(process.exitCode).toBe(1);
     // Anything else is not a refusal and still surfaces.
     wrap.mockImplementation((async () => {
       throw new Error("boom");
@@ -318,7 +345,9 @@ describe("kibi check", () => {
     }
     expect(process.exitCode).toBe(1);
     expect(wrap.mock.calls.length).toBe(0);
-    expect(String(errors.mock.calls[0]?.[0])).toContain("GIT_REQUIRED");
+    expect(String(errors.mock.calls[0]?.[0])).toStartWith(
+      "Error [GIT_REQUIRED]: kibi check --changed needs a Git repository: ",
+    );
   });
 
   test("--changed --base judges the commit range as one staged commit, not the working tree", async () => {
@@ -348,6 +377,38 @@ describe("kibi check", () => {
     expect(process.exitCode).toBe(1);
   });
 
+  test("--changed --base passes when both the generated-manifest and the staged check do", async () => {
+    stub(checkGenerated, "checkGeneratedManifests", { exitCode: 0 });
+    stub(check, "checkCommand", { exitCode: 0 });
+    const range = spyOn(baseRangeCheck, "withBaseRange").mockImplementation(
+      (async (_root: string, _base: string, fn: () => Promise<unknown>) =>
+        fn()) as never,
+    );
+    restores.push(() => range.mockRestore());
+    await run("check", "--changed", "--base", "main");
+    expect(process.exitCode).toBe(0);
+  });
+
+  test("an empty path list with --base judges the whole range, as no list does", async () => {
+    stub(checkGenerated, "checkGeneratedManifests", { exitCode: 0 });
+    stub(check, "checkCommand", { exitCode: 0 });
+    const range = spyOn(baseRangeCheck, "withBaseRange").mockImplementation(
+      (async (_root: string, _base: string, fn: () => Promise<unknown>) =>
+        fn()) as never,
+    );
+    restores.push(() => range.mockRestore());
+    const errors = spyOn(console, "error").mockImplementation(() => {});
+    restores.push(() => errors.mockRestore());
+    const result = await runChangedCheck(
+      [],
+      { minLinks: "1", format: "json" } as never,
+      "main",
+    );
+    expect(result).toStrictEqual({ exitCode: 0 });
+    expect(range.mock.calls.length).toBe(1);
+    expect(errors.mock.calls).toStrictEqual([]);
+  });
+
   test("--changed --base fails when the generated-manifest check does", async () => {
     stub(checkGenerated, "checkGeneratedManifests", { exitCode: 1 });
     stub(check, "checkCommand", { exitCode: 0 });
@@ -369,10 +430,13 @@ describe("kibi check", () => {
     restores.push(() => range.mockRestore());
     const errors = spyOn(console, "error").mockImplementation(() => {});
     restores.push(() => errors.mockRestore());
+    const noted = spyOn(usageTelemetry, "noteCliErrorCategory");
+    restores.push(() => noted.mockRestore());
     await run("check", "--changed", "--base", "main", "--json");
     expect(errors.mock.calls).toStrictEqual([
       ["Error [VALIDATION_FAILED]: no common history"],
     ]);
+    expect(noted.mock.calls).toStrictEqual([["VALIDATION_FAILED"]]);
     expect(process.exitCode).toBe(1);
   });
 

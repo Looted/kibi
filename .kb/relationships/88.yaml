@@ -358,13 +358,6 @@ relationships:
     id: rel-b193f9424841
   - type: validates
     from: TEST-antigravity-plugin
-    to: REQ-antigravity-hook-lifecycle-and-scoping
-    created_at: 2026-11-22T05:08:53.768Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-fdd9d1e30f42
-  - type: validates
-    from: TEST-antigravity-plugin
     to: REQ-antigravity-hook-usage-telemetry
     created_at: 2026-11-22T05:08:53.781Z
     created_by: kibi/upsert
@@ -391,20 +384,6 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-133db1ea619a
-  - type: implements
-    from: SYM-src-hook-runner-guarded-notice
-    to: REQ-agent-hosts-guarded-change-notice
-    created_at: 2026-11-25T14:07:04.914Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-40bf1b95c20d
-  - type: covered_by
-    from: SYM-src-hook-runner-guarded-notice
-    to: TEST-agent-hosts-guarded-change-ask
-    created_at: 2026-11-25T14:07:04.929Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-7ed904988dd5
   - type: implements
     from: SYM-auto-update-dist-tags-url
     to: REQ-opencode-plugin-auto-update
@@ -468,3 +447,38 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-729512a6a47a
+  - type: assumes
+    from: SCEN-NEG-changeset-claims-no-contradiction
+    to: FACT-NEG-kibi-release-notes-changesets-do-not-contradict
+    created_at: 2026-12-18T14:38:28.320Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-28bcf7cd295e
+  - type: verified_by
+    from: SCEN-NEG-changeset-claims-no-contradiction
+    to: TEST-changeset-claims-ledger
+    created_at: 2026-12-18T14:38:56.805Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-d6e028dc1ca4
+  - type: validates
+    from: TEST-antigravity-plugin
+    to: REQ-antigravity-hook-lifecycle-warns-firm-edits
+    created_at: 2026-12-18T16:33:21.907Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-f1b56fba7cf0
+  - type: implements
+    from: SYM-src-hook-runner-guarded-notice
+    to: REQ-codex-cursor-zcode-opencode-guarded-change-warns-agent
+    created_at: 2026-12-18T21:00:56.646Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-6c7a452f60ec
+  - type: covered_by
+    from: SYM-src-hook-runner-guarded-notice
+    to: TEST-codex-cursor-zcode-opencode-guarded-change-warns
+    created_at: 2026-12-18T21:00:56.663Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-57aef887485a

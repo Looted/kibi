@@ -542,60 +542,6 @@ export function removesOnlyDeadImplementsComments(
 }
 
 /**
- * The permission-prompt text for an edit of a firm requirement's code: what
- * the edit changes, the requirements, and what allowing it means. The person
- * reads it, so it names the rule rather than the mechanism.
- */
-export function firmEditConfirmation(
-  where: string,
-  requirements: readonly EntitySummary[],
-): string {
-  // Every one is firm, so each is named by id and title only.
-  const shown = requirements
-    .slice(0, 2)
-    .map((summary) =>
-      summary.title ? `${summary.id}: ${summary.title}` : summary.id,
-    );
-  const more =
-    requirements.length > shown.length
-      ? ` (+${requirements.length - shown.length} more)`
-      : "";
-  const noun =
-    requirements.length === 1 ? "a firm requirement" : "firm requirements";
-  // A title that ends in a full stop would read "preference.. Allow".
-  const named = `${shown.join("; ")}${more}`.replace(/\.+$/, "");
-  // A record in doubt may be stale, so the person is told before allowing an
-  // edit that agrees with it.
-  const doubted = requirements
-    .filter(
-      (summary) =>
-        summary.contradicted !== undefined || summary.codeChanged !== undefined,
-    )
-    .map((summary) => summary.id);
-  const doubt =
-    doubted.length === 0
-      ? ""
-      : ` ${doubted.join(", ")} ${doubted.length === 1 ? "is" : "are"} in doubt: the code already disagrees with the record or changed after it was recorded, so the record may be out of date.`;
-  return `Kibi: this edit changes ${where}, which implements ${noun} recorded in the knowledge base: ${named}.${doubt} Allow it if the change keeps ${requirements.length === 1 ? "that requirement" : "them"}, or if you mean to change ${requirements.length === 1 ? "the requirement" : "them"} too.`;
-}
-
-/** What the agent is told when its edit was put to the person. */
-export function firmEditContext(
-  ids: readonly string[],
-  reviewInput?: string,
-): string {
-  const named = ids.slice(0, 2).join(", ");
-  // The review input carries the doubt lead and the contradicted instruction,
-  // which must come before any instruction to record keeps.
-  return [
-    `Kibi asked the person to confirm this edit because it changes code that implements firm ${ids.length === 1 ? "requirement" : "requirements"} ${named}.`,
-    ...(reviewInput === undefined ? [] : [reviewInput]),
-    "If the person declined the edit, the requirement stands: name it and ask the person how to proceed, rather than reaching the same change another way. If it was allowed and the change alters what the requirement says, the requirement is updated with kb_upsert in this change. " +
-      `If nobody could answer and the edit keeps the requirement, record verdict "keeps" for that symbol with kb_review_firm_edit (CLI: kibi review-firm-edit) and retry: a keeps receipt recorded after this question lets the retry of this edit through in this session; a later session is asked again. kibi check --staged blocks the commit until each edited symbol has a current keeps receipt, so record one after the edit too. A receipt is your own judgment: record it without asking the person to approve it; kibi signoff lists it as yours.`,
-  ].join("\n");
-}
-
-/**
  * Phrases that make a sentence read as a rule or decision wherever they
  * stand: a deontic modal ("must", "is not allowed", "has to") or a marker
  * that the request sets a rule ("from now on", "only admins").
@@ -1270,9 +1216,42 @@ function record(value: unknown): Record<string, unknown> | null | undefined {
     : undefined;
 }
 
+function isSymbolLinkOnlyReqUpsert(args: Record<string, unknown>): boolean {
+  if (!Array.isArray(args.implementedBy) || args.implementedBy.length === 0) {
+    return false;
+  }
+  if (
+    typeof args.body === "string" ||
+    typeof args.statement === "string" ||
+    typeof args.why === "string" ||
+    typeof args.rationale === "string" ||
+    typeof args.firmness === "string" ||
+    args.origin !== undefined ||
+    args.relationships !== undefined
+  ) {
+    return false;
+  }
+  const props = record(args.properties);
+  if (props) {
+    const contentKeys = [
+      "statement",
+      "semantic_text",
+      "why",
+      "rationale",
+      "firmness",
+      "origin",
+      "priority",
+      "required_evidence",
+    ];
+    if (contentKeys.some((key) => props[key] !== undefined)) return false;
+  }
+  return true;
+}
+
 /**
- * Whether a kb_upsert call's input writes a requirement (not a dry run). A
- * kb_record input (a statement and who said it) always writes one, and so
+ * Whether a kb_upsert call's input writes a requirement (not a dry run, and
+ * not a symbol-link-only `implementedBy` attachment to an existing requirement).
+ * A kb_record input (a statement and who said it) always writes one, and so
  * does an applied kb_supersede (a plan hash with `from` and `to`). Hosts
  * pass the MCP arguments, sometimes wrapped in `arguments`.
  */
@@ -1287,8 +1266,19 @@ export function isRequirementUpsert(toolInput: unknown): boolean {
     const operation = kibiCliOperation(command);
     // Which requirement a plan applies is not visible in the command.
     if (operation === "kb_apply_plan") return false;
+    if (operation !== "kb_upsert") return true;
     // Input read from a file or a pipe is not visible here and counts.
-    return operation !== "kb_upsert" || /"type"\s*:\s*"req"/.test(command);
+    if (!/"type"\s*:\s*"req"/.test(command)) return false;
+    const inline = /'(\{.*\})'/s.exec(command) ?? /"(\{.*\})"/s.exec(command);
+    if (inline?.[1]) {
+      try {
+        const parsed = record(JSON.parse(inline[1]));
+        if (parsed && isSymbolLinkOnlyReqUpsert(parsed)) return false;
+      } catch {
+        // Unparseable inline JSON: treat as requirement write conservatively.
+      }
+    }
+    return true;
   }
   const args = record(input?.arguments) ?? record(input?.args) ?? input;
   const recorded =
@@ -1299,6 +1289,7 @@ export function isRequirementUpsert(toolInput: unknown): boolean {
     typeof args.statement === "string" &&
     isAppliedSupersede(args);
   if (!args || (args.type !== "req" && !recorded && !superseded)) return false;
+  if (!recorded && !superseded && isSymbolLinkOnlyReqUpsert(args)) return false;
   return args.dryRun !== true;
 }
 

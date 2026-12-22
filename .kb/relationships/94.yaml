@@ -517,20 +517,6 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-6561b18951ea
-  - type: implements
-    from: SYM-level-guard-guarded-change-confirmation
-    to: REQ-agent-hosts-guarded-change-prompt
-    created_at: 2026-11-25T14:06:47.840Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-8f9dd9f39092
-  - type: covered_by
-    from: SYM-level-guard-guarded-change-confirmation
-    to: TEST-agent-hosts-guarded-change-ask
-    created_at: 2026-11-25T14:06:47.849Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-4503559f7901
   - type: executable_for
     from: SYM-vscode-mock-default-mcp-stdio-server-definition-cwd
     to: TEST-vscode-traceability
@@ -580,3 +566,45 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-9ac1c43c9f02
+  - type: covered_by
+    from: SYM-changeset-claims-pendingChangesetFiles
+    to: TEST-changeset-claims-ledger
+    created_at: 2026-12-18T14:57:14.996Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-bfc93fe28d1c
+  - type: implements
+    from: SYM-changeset-claims-pendingChangesetFiles
+    to: REQ-changeset-claims-link-tests
+    created_at: 2026-12-18T14:57:15.044Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-13fed4ac0ee5
+  - type: assumes
+    from: SCEN-NEG-engine-read-connection-pool
+    to: FACT-NEG-engine-read-connection-pool-reads-answered
+    created_at: 2026-12-20T13:07:41.976Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-f33eddf28756
+  - type: assumes
+    from: SCEN-NEG-engine-read-connection-pool
+    to: FACT-NEG-engine-read-connection-pool-pool-size-set-in-environment
+    created_at: 2026-12-20T13:07:42.001Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-22a510bbd902
+  - type: assumes
+    from: SCEN-NEG-engine-read-connection-pool
+    to: FACT-NEG-engine-read-connection-pool-session-booted
+    created_at: 2026-12-20T13:07:42.011Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-8a1ab5d043c5
+  - type: verified_by
+    from: SCEN-NEG-engine-read-connection-pool
+    to: TEST-engine-concurrent-reads
+    created_at: 2026-12-20T13:07:42.021Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-c33a6d86c255

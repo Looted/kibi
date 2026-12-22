@@ -10,8 +10,7 @@
 export {
   captureReminder,
   claimSignoffReminder,
-  firmEditConfirmation,
-  firmEditContext,
+  firmEditNotice,
   isRequirementUpsert,
   markDecisionFlag,
   ruleCaptureTemplate,
@@ -48,7 +47,7 @@ export const DIRECT_KB_ACCESS_NOTE =
 
 export function sessionStartContext(linkedFileCount: number): string {
   return sessionBriefWith([
-    `Kibi hooks show requirement snippets for the ${linkedFileCount} linked source files and ask before edits to firm requirements. MCP tools: kb_* (server: kibi); CLI peer: \`npx --no-install kibi <route> --input -\`. Guidance: the kibi-usage skill.`,
+    `Kibi hooks show requirement snippets for the ${linkedFileCount} linked source files and ask before edits to firm requirements. MCP tools: kb_* (server: antigravity_kibi); CLI peer: \`npx --no-install kibi <route> --input -\`. Guidance: the kibi-usage skill.`,
   ]);
 }
 

@@ -4,10 +4,12 @@
   "sourceFile": "packages/cli/src/prolog.ts",
   "symbol": "resolveKbPlPath",
   "verdict": "keeps",
-  "note": "Only updated package specifier from kibi-core to @getkibi/core; Prolog process lifecycle, framed JSON-RPC bridge, MCP refresh, and read-after-write consistency are unchanged.",
-  "statementHash": "sha256:1ce46b0cba8e8c6a95f47924d496776b9ab4911acbf16eab1525203ffaab6444",
-  "codeHash": "sha256:edd5caabdf1cdb054f6dce91217961efc6fe2639e8f7559506924fa1f49a16bc",
-  "startLine": 81,
-  "endLine": 118,
-  "recordedAt": "2026-12-07T21:58:31.214Z"
+  "note": "Re-recorded against the reworded statement: unchanged by the read pool; it still locates the core kb.pl the framed query server loads beside.",
+  "requestQuote": "Maintainer decision, 2026-12-20 (phase 3 of the kibi check speed plan), approving the rewording of REQ-core-prolog-process-management: the communication transport is the length-prefixed framed protocol over the child's standard input and output, not a framed JSON-RPC bridge; the robust-serialization intent is unchanged.",
+  "statementHash": "sha256:855daaf510948dfaec75066f8ec90a110e17d8503975e079e2dcfa031ac36fe1",
+  "codeHash": "sha256:930ea95e552fc6c60eb0c4fd85e1352ab959e22562a8e27d45a262988c7366f5",
+  "startLine": 78,
+  "endLine": 115,
+  "codeLines": 36,
+  "recordedAt": "2026-12-20T13:18:39.865Z"
 }

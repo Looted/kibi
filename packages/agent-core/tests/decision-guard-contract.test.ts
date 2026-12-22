@@ -11,8 +11,6 @@ import {
   claimCaptureReminder,
   claimDecisionFlag,
   claimSignoffReminder,
-  firmEditConfirmation,
-  firmEditContext,
   isRequirementUpsert,
   markDecisionFlag,
   recordRequest,
@@ -41,33 +39,20 @@ function markerDir(stateDir: string, bucket: string): string {
 }
 
 describe("note texts", () => {
-  test("confirmation drops trailing full stops only at the end", () => {
-    const text = firmEditConfirmation("src/a.ts", [
-      { id: "REQ-a", title: "Use v2.1 of the API..." },
-    ]);
-    expect(text).toBe(
-      "Kibi: this edit changes src/a.ts, which implements a firm requirement recorded in the knowledge base: REQ-a: Use v2.1 of the API. Allow it if the change keeps that requirement, or if you mean to change the requirement too.",
-    );
-  });
-
-  test("agent context, rule note and reminders are two lines each", () => {
+  test("rule note and reminders are two lines each", () => {
     const texts = [
-      firmEditContext(["REQ-a"]),
       rulePromptNote("never"),
       captureReminder(undefined),
       signoffReminder(),
     ];
     for (const text of texts) expect(text.split("\n")).toHaveLength(2);
     expect(texts[0]?.split("\n")[1]).toStartWith(
-      "If the person declined the edit, the requirement stands",
-    );
-    expect(texts[1]?.split("\n")[1]).toStartWith(
       "A rule the person states is project knowledge: kb_search shows",
     );
-    expect(texts[2]?.split("\n")[1]).toStartWith(
+    expect(texts[1]?.split("\n")[1]).toStartWith(
       "A decision the person stated or this change made",
     );
-    expect(texts[3]?.split("\n")[0]).toBe(
+    expect(texts[2]?.split("\n")[0]).toBe(
       "Kibi: this session recorded or changed requirements, and the person has not seen them as a signoff view.",
     );
   });

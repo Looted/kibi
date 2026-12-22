@@ -1,0 +1,20 @@
+{
+  "test_id": "TEST-release-dry-run-build-pack-install",
+  "steps": [
+    [
+      "bun",
+      "test",
+      "./scripts/tests/release-dry-run.test.ts"
+    ],
+    [
+      "bun",
+      "test",
+      "./scripts/tests/tarball-entrypoints.test.ts"
+    ],
+    [
+      "bun",
+      "test",
+      "./scripts/tests/install-matrix-workflow-contract.test.ts"
+    ]
+  ]
+}

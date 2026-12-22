@@ -398,20 +398,6 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-65d861c8a81f
-  - type: implements
-    from: SYM-level-guard-guarded-change-notice
-    to: REQ-agent-hosts-guarded-change-notice
-    created_at: 2026-11-25T14:07:09.471Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-7b1d70f6f914
-  - type: covered_by
-    from: SYM-level-guard-guarded-change-notice
-    to: TEST-agent-hosts-guarded-change-ask
-    created_at: 2026-11-25T14:07:09.479Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-fc3fab3f2388
   - type: verified_by
     from: SCEN-NEG-kibi-install-commands-LOCKFILE-OF-WORKSPACE-ROOT-MISSED
     to: TEST-kibi-install-commands-use-project-package-manager
@@ -468,3 +454,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-fff9d3e5d83d
+  - type: implements
+    from: SYM-level-guard-guarded-change-notice
+    to: REQ-codex-cursor-zcode-opencode-guarded-change-warns-agent
+    created_at: 2026-12-18T21:01:04.534Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-f7ed19fb6255
+  - type: covered_by
+    from: SYM-level-guard-guarded-change-notice
+    to: TEST-codex-cursor-zcode-opencode-guarded-change-warns
+    created_at: 2026-12-18T21:01:04.552Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-8d5924682235

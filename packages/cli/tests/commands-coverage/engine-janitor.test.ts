@@ -103,4 +103,31 @@ describe("engineJanitorCommand", () => {
     await engineJanitorCommand({});
     expect(logs).toStrictEqual(["No engine or lock artifacts found."]);
   });
+
+  test("formats source-mutation-lock findings with optional pid and unfinished journals", async () => {
+    stub([
+      {
+        kind: "source-mutation-lock",
+        lockPath: "/ws/.kb/recovery/source-authoring.lock",
+        pid: 4242,
+        holderState: "dead",
+        unfinishedJournals: ["plan-apply-1"],
+        action: "keep",
+      },
+      {
+        kind: "source-mutation-lock",
+        lockPath: "/ws/.kb/recovery/source-authoring.lock.reclaimed-1",
+        holderState: "tombstone",
+        unfinishedJournals: [],
+        action: "clean",
+      },
+    ]);
+    const logs = captureLog();
+    await engineJanitorCommand({});
+    expect(logs).toStrictEqual([
+      "[keep] source lock /ws/.kb/recovery/source-authoring.lock pid=4242 holder=dead unfinishedJournals=plan-apply-1",
+      "[clean] source lock /ws/.kb/recovery/source-authoring.lock.reclaimed-1 holder=tombstone",
+      "2 finding(s), 1 cleanable (report only; re-run with --apply)",
+    ]);
+  });
 });

@@ -14,7 +14,12 @@ import {
   formatCardLine,
 } from "@getkibi/agent-core/retrieval";
 import { sessionBriefFor } from "@getkibi/agent-core/session-brief";
-import { BranchResolutionFailure, OperationError } from "../../cli-errors.js";
+import {
+  BranchResolutionFailure,
+  KbRejection,
+  OperationError,
+  codedErrorOf,
+} from "../../cli-errors.js";
 import {
   compilerFingerprintReason,
   sourceExtractionFailureReasons,
@@ -827,13 +832,55 @@ function isStatusPayload(value: unknown): value is StatusPayload {
   );
 }
 
+/**
+ * A kb_query input Kibi refuses, as the coded error the envelope carries
+ * (VALIDATION_FAILED, not retryable). The message names the field to change,
+ * so the caller fixes the call instead of reading a failure of the tool.
+ */
+export function queryRefusal(message: string): OperationError {
+  return new OperationError("VALIDATION_FAILED", message, false);
+}
+
+/** The largest page size or offset a query can page by. */
+const MAX_PAGE_VALUE = Number.MAX_SAFE_INTEGER;
+
+/**
+ * `limit` and `offset` are row counts. A fraction is cut to its whole part,
+ * and a value above the largest count the engine pages by is that count: a
+ * limit past the rows is every row from the offset on, an offset past the
+ * rows is an empty page. A negative, infinite or non-numeric value is
+ * refused: it has no meaning to clamp. Returns the values the query uses,
+ * which the result text reports.
+ */
+export function resolvePage(
+  limit: number,
+  offset: number,
+): { limit: number; offset: number } {
+  for (const [field, value] of [
+    ["limit", limit],
+    ["offset", offset],
+  ] as const) {
+    if (!(value >= 0 && Number.isFinite(value))) {
+      throw queryRefusal(
+        `limit and offset must be non-negative numbers. Got ${field} ${value}: pass a whole number from 0 to ${MAX_PAGE_VALUE}, or leave it out for the default (limit 100, offset 0).`,
+      );
+    }
+  }
+  return {
+    limit: Math.trunc(Math.min(limit, MAX_PAGE_VALUE)),
+    offset: Math.trunc(Math.min(offset, MAX_PAGE_VALUE)),
+  };
+}
+
 function hasTypedFactFilters(input: QueryInput): boolean {
   return TYPED_FACT_FILTERS.some((key) => input[key] !== undefined);
 }
 
 function requireAtomString(value: unknown, field: string): string {
   if (typeof value !== "string" || value.trim() === "") {
-    throw new Error(`${field} must be a non-empty string.`);
+    throw queryRefusal(
+      `${field} must be a non-empty string. Pass a value, or leave the field out.`,
+    );
   }
   return value.trim();
 }
@@ -844,7 +891,7 @@ function requireEnum<T extends string>(
   allowed: readonly T[],
 ): T {
   if (!allowed.includes(value as T)) {
-    throw new Error(`${field} must be one of: ${allowed.join(", ")}.`);
+    throw queryRefusal(`${field} must be one of: ${allowed.join(", ")}.`);
   }
   return value as T;
 }
@@ -856,7 +903,7 @@ function requireEnum<T extends string>(
  */
 function predicateArgSpec(input: QueryInput): string {
   if (input.where !== undefined && input.args !== undefined) {
-    throw new Error(
+    throw queryRefusal(
       "Use either where (named arguments) or args (positional), not both.",
     );
   }
@@ -866,7 +913,7 @@ function predicateArgSpec(input: QueryInput): string {
       typeof input.where !== "object" ||
       Array.isArray(input.where)
     ) {
-      throw new Error("where must be an object of argument name to value.");
+      throw queryRefusal("where must be an object of argument name to value.");
     }
     const pairs = Object.entries(input.where).map(([key, value]) => {
       const name = requireAtomString(key, "where argument name");
@@ -877,7 +924,7 @@ function predicateArgSpec(input: QueryInput): string {
   }
   if (input.args !== undefined) {
     if (!Array.isArray(input.args)) {
-      throw new Error("args must be an array of constants (null = any).");
+      throw queryRefusal("args must be an array of constants (null = any).");
     }
     const entries = input.args.map((value, index) =>
       value === null || value === "*"
@@ -1096,34 +1143,27 @@ function factRowSummary(row: Record<string, unknown>): string {
 async function executeFactQuery(
   input: QueryInput,
   context: OperationContext,
-  limit: number,
-  offset: number,
+  requestedLimit: number,
+  requestedOffset: number,
 ): Promise<OperationResult<QueryPayload>> {
   if (input.type !== undefined && input.type !== "fact") {
-    throw new Error(
+    throw queryRefusal(
       "Typed fact filters (factKind, predicate, subjectKey, ...) apply to type 'fact' only.",
     );
   }
   for (const key of ["id", "tags", "sourceFile"] as const) {
     if (input[key] !== undefined) {
-      throw new Error(
+      throw queryRefusal(
         `${key} cannot be combined with typed fact filters; run a separate kb_query.`,
       );
     }
   }
   const prolog = requireProlog(context);
-  if (
-    !Number.isFinite(limit) ||
-    !Number.isFinite(offset) ||
-    limit < 0 ||
-    offset < 0
-  ) {
-    throw new Error("limit and offset must be non-negative numbers.");
-  }
+  const { limit, offset } = resolvePage(requestedLimit, requestedOffset);
   if (input.factKind === "subject" && input.subjectKey !== undefined) {
     return executeSubjectDomainQuery(input, context, prolog);
   }
-  const page = `${Math.trunc(limit)}, ${Math.trunc(offset)}`;
+  const page = `${limit}, ${offset}`;
   const namespace =
     input.namespace === undefined
       ? "none"
@@ -1139,7 +1179,7 @@ async function executeFactQuery(
             ? "fact_kind"
             : undefined;
   if (mode === undefined) {
-    throw new Error(
+    throw queryRefusal(
       "Typed fact filters need a predicate, a subjectKey or a factKind; where/args/polarity/distinct/propertyKey refine one of those.",
     );
   }
@@ -1147,7 +1187,7 @@ async function executeFactQuery(
     (key) => input[key] !== undefined && !MODE_FILTERS[mode].has(key),
   );
   if (unused.length > 0) {
-    throw new Error(
+    throw queryRefusal(
       `${unused.join(", ")} do${unused.length === 1 ? "es" : ""} not apply to a ${mode} question; allowed with it: ${[...MODE_FILTERS[mode]].join(", ")}.`,
     );
   }
@@ -1265,7 +1305,7 @@ async function executeSubjectDomainQuery(
     (key) => input[key] !== undefined && !MODE_FILTERS.subject.has(key),
   );
   if (unused.length > 0) {
-    throw new Error(
+    throw queryRefusal(
       `${unused.join(", ")} do${unused.length === 1 ? "es" : ""} not apply to a subject question; allowed with it: factKind, subjectKey.`,
     );
   }
@@ -1355,7 +1395,9 @@ export async function executeQuery(
   input: QueryInput,
   context: OperationContext,
 ): Promise<OperationResult<QueryPayload>> {
-  const { type, id, tags, limit = 100, offset = 0 } = input;
+  const { type, id, tags } = input;
+  const requestedLimit = input.limit ?? 100;
+  const requestedOffset = input.offset ?? 0;
   let sourceFile = input.sourceFile;
   try {
     validateEntityType(type);
@@ -1371,14 +1413,20 @@ export async function executeQuery(
       sourceFile = relative;
     }
     if (input.includeBody === true && (id === undefined || id === "")) {
-      throw new Error(
+      throw queryRefusal(
         "includeBody needs id: it returns the authored body of one entity. Pass the entity's id.",
       );
     }
     if (hasTypedFactFilters(input)) {
-      return await executeFactQuery(input, context, limit, offset);
+      return await executeFactQuery(
+        input,
+        context,
+        requestedLimit,
+        requestedOffset,
+      );
     }
     const prolog = requireProlog(context);
+    const { limit, offset } = resolvePage(requestedLimit, requestedOffset);
     const signal = context.signal;
     const pageInput = {
       ...(type !== undefined ? { type } : {}),
@@ -1532,10 +1580,19 @@ export async function executeQuery(
       },
     };
   } catch (error) {
-    if (error instanceof OperationError) throw error;
-    const message = error instanceof Error ? error.message : String(error);
-    throw new Error(`Query execution failed: ${message}`);
+    throw queryFailure(error);
   }
+}
+
+/**
+ * The error a failed kb_query throws. A refusal or another coded error keeps
+ * its code; any other failure keeps the error underneath as its cause.
+ */
+export function queryFailure(error: unknown): unknown {
+  if (error instanceof KbRejection || codedErrorOf(error) !== null)
+    return error;
+  const message = error instanceof Error ? error.message : String(error);
+  return new Error(`Query execution failed: ${message}`, { cause: error });
 }
 
 // The body is read from the entity's authored document inside the
@@ -2095,26 +2152,30 @@ async function executeDecisionSearch(
       };
     }
   }
-  const found = await searchDecisions(context.workspaceRoot, {
-    query: [query, ...facetWords].join(" "),
-    ...(type === "req" || type === "adr" ? { types: [type] } : {}),
-    paths: (sourceLocations ?? []).map((location) =>
-      location.path.replace(/^\.\//, ""),
-    ),
-    limit,
-    offset,
-    ...(ranker ? { meaning: ranker.rank } : {}),
-  });
+  // inspectQueryFreshness sends its Prolog IPC request before its first await,
+  // so starting it first lets the engine daemon run kb_query_freshness_json in
+  // parallel with searchDecisions's synchronous corpus load and index build.
+  const [freshness, found] = await Promise.all([
+    storeNotice === null
+      ? inspectQueryFreshness(context, prolog, {
+          sourceFilterPaths: (sourceLocations ?? []).map((loc) => loc.path),
+        })
+      : Promise.resolve(UNKNOWN_FRESHNESS),
+    searchDecisions(context.workspaceRoot, {
+      query: [query, ...facetWords].join(" "),
+      ...(type === "req" || type === "adr" ? { types: [type] } : {}),
+      paths: (sourceLocations ?? []).map((location) =>
+        location.path.replace(/^\.\//, ""),
+      ),
+      limit,
+      offset,
+      ...(ranker ? { meaning: ranker.rank } : {}),
+    }),
+  ]);
   const hints =
     offset !== 0
       ? undefined
       : (unavailable ?? searchHintsAnalysis(found.meaning, ranker?.report()));
-  const freshness =
-    storeNotice === null
-      ? await inspectQueryFreshness(context, prolog, {
-          sourceFilterPaths: (sourceLocations ?? []).map((loc) => loc.path),
-        })
-      : UNKNOWN_FRESHNESS;
   const stale = freshness.state === "stale" ? freshness : undefined;
   // Cross-check corpus cards and answer seeds against the attached branch store
   // so un-ingested or sync-refused files are never named as Governing, and any

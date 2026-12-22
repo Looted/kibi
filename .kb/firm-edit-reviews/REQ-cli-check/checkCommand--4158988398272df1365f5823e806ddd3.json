@@ -4,11 +4,11 @@
   "sourceFile": "packages/cli/src/commands/check.ts",
   "symbol": "checkCommand",
   "verdict": "keeps",
-  "note": "It only passes the files the staged change renames to the sibling-rule check; validation, staged focus and exit codes are unchanged.",
+  "note": "After merging develop the staged check still validates, exits non-zero on a violation and prints it; this branch only adds the blocking decision_unapproved finding next to develop gates.",
   "statementHash": "sha256:06953d78300eac2bed021a23f2a7178c7973af4ce47e6afdbe500f844e8b114a",
-  "codeHash": "sha256:6583b23e95ba4e5812bcc0fc48a9525d6bb2d76b2de03bd34e6928fe0151ed4a",
-  "startLine": 983,
-  "endLine": 2224,
-  "codeLines": 1162,
-  "recordedAt": "2026-12-19T20:01:28.617Z"
+  "codeHash": "sha256:fb17a2e5ff05a4ad39d1c8c3aa55d66ca00ac345fb80144f5ad9ff2f9622ee74",
+  "startLine": 980,
+  "endLine": 2193,
+  "codeLines": 1132,
+  "recordedAt": "2026-12-19T16:48:57.353Z"
 }

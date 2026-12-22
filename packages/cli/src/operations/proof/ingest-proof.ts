@@ -54,6 +54,8 @@ import type { DeferredUpsertCommit } from "../mutation/types.js";
 import {
   type WorkspaceMutationLockHandle,
   acquireWorkspaceMutationLock,
+  markWorkspaceMutationLockRecoveryRequired,
+  reclaimDeadSourceLockPolicy,
   releaseWorkspaceMutationLock,
 } from "../mutation/workspace-mutation-lock.js";
 import { MutationRollbackFailureError } from "../mutation/saga.js";
@@ -738,8 +740,7 @@ export function commandArgvAccepted(
   narrowable: () => ReadonlySet<string>,
 ): boolean {
   if (jsonDigest(argv) === jsonDigest([...configured])) return true;
-  if (producer !== "playwright" || argv.length <= configured.length)
-    return false;
+  if (producer !== "playwright") return false;
   if (jsonDigest(argv.slice(0, configured.length)) !== jsonDigest([...configured]))
     return false;
   const appended = argv.slice(configured.length);
@@ -766,6 +767,7 @@ export async function executeIngestProof(
 
   const lock: WorkspaceMutationLockHandle = await acquireWorkspaceMutationLock(
     context.workspaceRoot,
+    reclaimDeadSourceLockPolicy(context.workspaceRoot),
   );
   let operationFailure: { readonly error: unknown } | undefined;
   let committed = false;
@@ -792,6 +794,11 @@ export async function executeIngestProof(
     // partially restored set of receipt documents.
     if (releaseSafe) {
       releaseWorkspaceMutationLock(lock, operationFailure, committed);
+    } else {
+      markWorkspaceMutationLockRecoveryRequired(
+        context.workspaceRoot,
+        "proof receipt rollback failed; verify receipt documents before clearing",
+      );
     }
   }
 }

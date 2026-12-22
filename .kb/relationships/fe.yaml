@@ -405,6 +405,13 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-b9576f93c250
+  - type: assumes
+    from: SCEN-kb-query-input-refusal
+    to: FACT-kb-query-input-refusal-refusal-error-code
+    created_at: 2026-12-18T14:18:23.609Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-67cc9dc8c1c6
   - type: executable_for
     from: SYM-e2e-staged-mutation
     to: TEST-e2e-staged-mutation
@@ -412,3 +419,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-ee96a33c4718
+  - type: implements
+    from: SYM-janitor-source-mutation-lock-finding
+    to: REQ-source-mutation-lock-dead-holder-reclaim
+    created_at: 2026-12-21T09:19:24.231Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-77faac649091
+  - type: covered_by
+    from: SYM-janitor-source-mutation-lock-finding
+    to: TEST-source-mutation-lock-dead-holder-reclaim
+    created_at: 2026-12-21T09:19:24.238Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-2e74291c68e2

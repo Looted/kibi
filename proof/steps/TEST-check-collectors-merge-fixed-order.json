@@ -1,0 +1,12 @@
+{
+  "test_id": "TEST-check-collectors-merge-fixed-order",
+  "steps": [
+    [
+      "bun",
+      "test",
+      "--timeout",
+      "200000",
+      "./packages/cli/tests/public-mutation/operations/check-executor.mutation.test.ts"
+    ]
+  ]
+}

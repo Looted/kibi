@@ -567,13 +567,6 @@ relationships:
     source: mcp://kibi/upsert
     id: rel-67ebf580c42b
   - type: executable_for
-    from: SYM-test-agent-hosts-guarded-change-ask
-    to: TEST-agent-hosts-guarded-change-ask
-    created_at: 2026-11-25T14:07:31.794Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-1f14ce7fd026
-  - type: executable_for
     from: SYM-test-retrieval-replay-harness
     to: TEST-retrieval-replay-harness
     created_at: 2026-11-25T14:57:15.498Z
@@ -643,3 +636,52 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-abacfb69f6ba
+  - type: assumes
+    from: SCEN-NEG-changeset-claims-link-matches-none
+    to: FACT-NEG-kibi-release-notes-link-matches-none
+    created_at: 2026-12-19T10:17:35.417Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-6b94d089ca49
+  - type: specified_by
+    from: REQ-source-mutation-lock-dead-holder-reclaim
+    to: SCEN-source-mutation-lock-dead-holder-reclaim
+    created_at: 2026-12-21T09:19:09.543Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-863152e1cb83
+  - type: verified_by
+    from: REQ-source-mutation-lock-dead-holder-reclaim
+    to: TEST-source-mutation-lock-dead-holder-reclaim
+    created_at: 2026-12-21T09:19:09.645Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-5cf1e3857252
+  - type: constrains
+    from: REQ-source-mutation-lock-dead-holder-reclaim
+    to: FACT-SUBJ-source-mutation-lock-recovery
+    created_at: 2026-12-21T09:19:09.682Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-859ded672983
+  - type: requires_property
+    from: REQ-source-mutation-lock-dead-holder-reclaim
+    to: FACT-PROP-source-mutation-lock-dead-reclaim
+    created_at: 2026-12-21T09:19:09.742Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-bd8a85449aac
+  - type: requires_property
+    from: REQ-source-mutation-lock-dead-holder-reclaim
+    to: FACT-PROP-source-mutation-lock-janitor-clean
+    created_at: 2026-12-21T09:19:09.778Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-b360988d77da
+  - type: specified_by
+    from: REQ-source-mutation-lock-dead-holder-reclaim
+    to: SCEN-NEG-source-mutation-lock-dead-holder-reclaim
+    created_at: 2026-12-21T11:24:41.322Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-c4085a196526

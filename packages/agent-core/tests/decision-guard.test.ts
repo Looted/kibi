@@ -21,8 +21,6 @@ import {
   claimRuleCaptureTemplate,
   claimSignoffReminder,
   confirmFirmEdits,
-  firmEditConfirmation,
-  firmEditContext,
   firmEditNotice,
   firmRequirementsTouched,
   firmReviewInput,
@@ -1163,56 +1161,6 @@ describe("firm edit texts", () => {
   const untitled: EntitySummary = { id: "REQ-b" };
   const third: EntitySummary = { id: "REQ-c", title: "Third" };
 
-  test("confirmation names up to two requirements and counts the rest", () => {
-    const text = firmEditConfirmation("remove in src/a.ts", [
-      firm,
-      untitled,
-      third,
-    ]);
-    expect(text).toContain(
-      "which implements firm requirements recorded in the knowledge base: REQ-a: Only admins delete; REQ-b (+1 more).",
-    );
-    expect(text).toContain("keeps them, or if you mean to change them too.");
-    expect(text).not.toContain("REQ-c");
-  });
-
-  test("confirmation tells the person when a requirement is in doubt", () => {
-    const contradicted: EntitySummary = {
-      id: "REQ-a",
-      title: "Retry three times",
-      contradicted: {
-        symbol: "shouldRetry",
-        sourceFile: "src/r.ts",
-        note: "five",
-      },
-    };
-    const text = firmEditConfirmation("shouldRetry in src/r.ts", [
-      contradicted,
-    ]);
-    expect(text).toContain(
-      "REQ-a: Retry three times. REQ-a is in doubt: the code already disagrees with the record or changed after it was recorded, so the record may be out of date. Allow it",
-    );
-    expect(firmEditConfirmation("x", [firm])).not.toContain("in doubt");
-  });
-
-  test("agent context distinguishes one requirement from several", () => {
-    expect(firmEditContext(["REQ-a"])).toStartWith(
-      "Kibi asked the person to confirm this edit because it changes code that implements firm requirement REQ-a.",
-    );
-    expect(firmEditContext(["REQ-a", "REQ-b", "REQ-c"])).toStartWith(
-      "Kibi asked the person to confirm this edit because it changes code that implements firm requirements REQ-a, REQ-b.",
-    );
-    // The review input (with any doubt lead) comes before the keeps instruction.
-    const withInput = firmEditContext(["REQ-a"], "INPUT");
-    expect(withInput).toContain("REQ-a.\nINPUT\nIf the person declined");
-    expect(withInput.indexOf("INPUT")).toBeLessThan(
-      withInput.indexOf('"keeps"'),
-    );
-    expect(firmEditContext(["REQ-a"])).toEndWith(
-      'If nobody could answer and the edit keeps the requirement, record verdict "keeps" for that symbol with kb_review_firm_edit (CLI: kibi review-firm-edit) and retry: a keeps receipt recorded after this question lets the retry of this edit through in this session; a later session is asked again. kibi check --staged blocks the commit until each edited symbol has a current keeps receipt, so record one after the edit too. A receipt is your own judgment: record it without asking the person to approve it; kibi signoff lists it as yours.',
-    );
-  });
-
   test("notice asks for the reason a firm requirement lacks, only when none is recorded", () => {
     const unrecorded = { ...firm, why: { recorded: false } as const };
     const recorded = {
@@ -1751,6 +1699,34 @@ describe("session markers", () => {
         command: "kibi supersede --input sup.json --dry-run",
       }),
     ).toBe(false);
+    // Symbol-link-only upserts attach implementedBy without changing requirement text.
+    expect(
+      isRequirementUpsert({
+        type: "req",
+        id: "REQ-a",
+        properties: { title: "Title", status: "open" },
+        implementedBy: [{ sourceFile: "src/a.ts", symbol: "fn" }],
+      }),
+    ).toBe(false);
+    expect(
+      isRequirementUpsert({
+        type: "req",
+        id: "REQ-a",
+        body: "Updated statement.",
+        implementedBy: [{ sourceFile: "src/a.ts", symbol: "fn" }],
+      }),
+    ).toBe(true);
+    expect(
+      isRequirementUpsert({
+        command: `printf '%s\\n' '{"type":"req","id":"REQ-a","properties":{"title":"T","status":"open"},"implementedBy":[{"sourceFile":"src/a.ts","symbol":"fn"}]}' | npx --no-install kibi upsert --input -`,
+      }),
+    ).toBe(false);
+    // Unparseable inline JSON is treated conservatively as a requirement write.
+    expect(
+      isRequirementUpsert({
+        command: `printf '%s\\n' '{"type":"req", invalid}' | npx --no-install kibi upsert --input -`,
+      }),
+    ).toBe(true);
   });
 
   test("signoff reminder needs a requirement write newer than the last view, once", () => {

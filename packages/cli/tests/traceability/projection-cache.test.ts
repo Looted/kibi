@@ -21,6 +21,7 @@ import type {
 } from "../../src/extractors/markdown.js";
 import { PrologProcess, type QueryResult } from "../../src/prolog.js";
 import { escapeAtom } from "../../src/prolog/codec.js";
+import * as cacheModule from "../../src/traceability/projection-cache.js";
 import {
   PROJECTION_CACHE_MANIFEST_FILE,
   PROJECTION_CACHE_SNAPSHOT_FILE,
@@ -494,6 +495,31 @@ describe("a cache that cannot be trusted is rebuilt from a full projection", () 
   });
 });
 
+describe("a delta projects only the entities it names", () => {
+  it("and leaves the cached ones alone", async () => {
+    const goals: string[] = [];
+    class Recording extends PrologProcess {
+      override async query(goal: string | string[]): Promise<QueryResult> {
+        goals.push(...[goal].flat());
+        return super.query(goal);
+      }
+    }
+    await project(base());
+    _setPrologFactory((options) => new Recording(options));
+    const projected = await project(edit(base(), "REQ-4", { title: "Again" }));
+    expect(projected.outcome).toEqual({
+      kind: "delta",
+      reprojected: 2,
+      removed: 0,
+    });
+    // REQ-4 and FLAG-1 (which guards it) are projected again; the rest of the
+    // base, ADR-1 and the symbol that is constrained by it among it, is not.
+    expect(goals.some((goal) => goal.includes("Again"))).toBe(true);
+    expect(goals.some((goal) => goal.includes("ADR-1"))).toBe(false);
+    expect(goals.some((goal) => goal.includes("SYM-3"))).toBe(false);
+  });
+});
+
 describe("a delta that cannot be applied falls back to a full projection", () => {
   it("and reports the failure of the full projection when it fails too", async () => {
     await project(base());
@@ -589,6 +615,21 @@ describe("without a branch store the projection is not cached", () => {
       else process.env.KIBI_SWIPL = saved;
       process.env.PATH = savedPath;
       resetProjectionCacheKeyForTests();
+    }
+  });
+
+  it("projects fresh and writes nothing when the runtime has no key", async () => {
+    const keyed = spyOn(
+      cacheModule,
+      "currentProjectionCacheKey",
+    ).mockReturnValue(null);
+    try {
+      const projected = await project(base());
+      expect(projected.outcome).toEqual({ kind: "miss", reason: "uncached" });
+      expect(readdirSync(storeDir)).toEqual([]);
+      await expectSameAsFresh(base(), projected);
+    } finally {
+      keyed.mockRestore();
     }
   });
 
@@ -763,6 +804,18 @@ describe("projectionEntities", () => {
     expect(entities(edit(base(), "REQ-4", { title: "x" }))).toEqual(original);
   });
 
+  it("takes a stamp from the process start on for the run's own, to the millisecond", () => {
+    const hashOf = (stamp: string) => {
+      const one = result({ id: "REQ-9", type: "req" });
+      one.entity.created_at = stamp;
+      one.entity.updated_at = stamp;
+      return projectionEntities([one], 5_000_000).get("REQ-9")?.hash;
+    };
+    const own = hashOf(new Date(5_000_000).toISOString());
+    expect(hashOf(new Date(5_000_007).toISOString())).toBe(own);
+    expect(hashOf(new Date(4_999_999).toISOString())).not.toBe(own);
+  });
+
   it("does not take the extraction time for a change", () => {
     const stamped = (stamp: string) => {
       const one = result({ id: "REQ-9", type: "req" });
@@ -777,6 +830,8 @@ describe("projectionEntities", () => {
     // ... and an authored one is a different entity.
     expect(stamped(AUTHORED)).not.toBe(stamped("2026-04-06T00:00:00.000Z"));
     expect(stamped(AUTHORED)).not.toBe(stamped(new Date().toISOString()));
+    // An unreadable authored stamp is not the run's own.
+    expect(stamped("")).not.toBe(stamped(new Date().toISOString()));
     // A stamp from early in this process's lifetime is still the run's own.
     const started = Date.now() - process.uptime() * 1000;
     expect(stamped(new Date(started + 6).toISOString())).toBe(
@@ -931,6 +986,23 @@ describe("the cache traces what it did", () => {
       "[kibi-trace] projection cache delta (2 projected again, 0 removed)",
       "[kibi-trace] projection cache hit",
     ]);
+  });
+
+  it("names why a cached snapshot could not be used", async () => {
+    class FailingLoad extends PrologProcess {
+      override async query(goal: string | string[]): Promise<QueryResult> {
+        if ([goal].flat().some((one) => one.includes("rdf_load_db")))
+          throw new Error("load blew up");
+        return super.query(goal);
+      }
+    }
+    await project(base());
+    _setPrologFactory((options) => new FailingLoad(options));
+    const projected = await project(base());
+    expect(projected.outcome).toEqual({ kind: "miss", reason: "unusable" });
+    expect(cacheLines()).toContain(
+      "[kibi-trace] projection cache unusable: load blew up",
+    );
   });
 
   it("names why a snapshot was not saved", async () => {

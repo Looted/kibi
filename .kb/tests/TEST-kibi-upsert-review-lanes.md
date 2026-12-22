@@ -30,15 +30,15 @@ id: TEST-kibi-upsert-review-lanes
 type: test
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-318b20a9e8ad7bf56902de45
+    receipt_id: PR-3733b95f9becf23745960a83
     test_id: TEST-kibi-upsert-review-lanes
     scope: end_to_end
     outcome: passed
-    code_snapshot: 7c6c8913a4a11c036d7f8733fc1611cb8cb2e842627862ed15bcfb14aeb5080e
+    code_snapshot: f824a906afb4f6da1c96766eaa652aada7cb4513e138317a4a1873187e189e53
     environment_hash: 8c28bfe97999f50f6b499d06d26c16ce63bd84a450e406e91985a733468b47c7
-    started_at: '2026-12-14T08:29:57.194Z'
-    finished_at: '2026-12-14T08:30:29.655Z'
-    artifact_digest: 0966fa67146d3272ac0fe5d3c79c229abc7c81d8f1c887ec8f003d33d60b9392
+    started_at: '2026-12-20T04:45:29.272Z'
+    finished_at: '2026-12-20T04:47:13.787Z'
+    artifact_digest: 741f0b33c7cbff97aa7af84a4d68745894a8f73f8cd986e6572a236e263c5325
     contract_hash: cab93ebf47a70cfe27e6cb2f009b349cdb16d9b1b6cbba896142c60ffb6649dd
     binding_hash: d8acebf95565b445585e06b635256219fc00eaeb5f509335784dfc18e05928f2
     fingerprint: 44de6a154006148b15086f80de6d0833f2e55be829e3ac44b5c95b9028863e06

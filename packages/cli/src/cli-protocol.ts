@@ -3,6 +3,7 @@ import {
   InputError,
   OperationError,
   isKbRejection,
+  publicRejectionCode,
   retryOf,
 } from "./cli-errors.js";
 import { loadOperationSpec } from "./cli-operation-loader.js";
@@ -146,9 +147,7 @@ function withAttachmentNotices<
       : undefined,
     noGitStoreAdoptedDiagnostic(),
   ].filter((notice) => notice !== undefined);
-  return notices.length > 0
-    ? { ...envelope, diagnostics: [...envelope.diagnostics, ...notices] }
-    : envelope;
+  return { ...envelope, diagnostics: [...envelope.diagnostics, ...notices] };
 }
 
 function protocolValid(
@@ -294,7 +293,7 @@ export async function executeOperation(
       return errorResult(
         catalogName,
         new OperationError(
-          "OPERATION_FAILED",
+          publicRejectionCode(error) ?? "OPERATION_FAILED",
           error.message,
           !isKbRejection(error),
         ),

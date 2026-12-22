@@ -571,8 +571,8 @@ export function symbolProjection(entities: readonly ExtractionResult[]): {
 const EXTRACTION_STAMP = "extraction-time";
 const PROCESS_STARTED_AT = Date.now() - process.uptime() * 1000;
 
-function hashableStamp(stamp: string): string {
-  return Date.parse(stamp) >= PROCESS_STARTED_AT ? EXTRACTION_STAMP : stamp;
+function hashableStamp(stamp: string, processStartedMs: number): string {
+  return Date.parse(stamp) >= processStartedMs ? EXTRACTION_STAMP : stamp;
 }
 
 /**
@@ -582,6 +582,7 @@ function hashableStamp(stamp: string): string {
  */
 export function projectionEntities(
   results: readonly ExtractionResult[],
+  processStartedMs: number = PROCESS_STARTED_AT,
 ): Map<string, ProjectedEntity> {
   const open = new Map<
     string,
@@ -600,16 +601,21 @@ export function projectionEntities(
       buildEntityAssertionGoal(
         {
           ...entity,
-          created_at: hashableStamp(entity.created_at),
-          updated_at: hashableStamp(entity.updated_at),
+          created_at: hashableStamp(entity.created_at, processStartedMs),
+          updated_at: hashableStamp(entity.updated_at, processStartedMs),
         },
         sourceFile,
       ),
     );
     for (const relationship of relationships) {
+      // rationale: a relationship goal is a complete term, so no run of goals
+      // reads as another entity's goal followed by a relationship, and the
+      // separator never changes which results hash alike.
+      // Stryker disable StringLiteral
       entry.hash
         .update("\0")
         .update(buildRelationshipAssertionGoal(relationship));
+      // Stryker restore StringLiteral
       entry.targets.add(relationship.to);
     }
   }
@@ -737,15 +743,17 @@ export async function projectBase(
   entities: Parameters<typeof projectStagedEntities>[1],
   cacheDir?: string,
 ): Promise<{ ctx: TempKbContext; outcome: ProjectionOutcome }> {
-  const key =
-    cacheDir !== undefined && ensurePrivateCacheDirectory(cacheDir)
-      ? currentProjectionCacheKey()
-      : null;
-  if (key === null || cacheDir === undefined)
-    return {
-      ctx: await projectFresh(entities),
-      outcome: { kind: "miss", reason: "uncached" },
-    };
+  const fresh = async (): Promise<{
+    ctx: TempKbContext;
+    outcome: ProjectionOutcome;
+  }> => ({
+    ctx: await projectFresh(entities),
+    outcome: { kind: "miss", reason: "uncached" },
+  });
+  if (cacheDir === undefined || !ensurePrivateCacheDirectory(cacheDir))
+    return fresh();
+  const key = currentProjectionCacheKey();
+  if (key === null) return fresh();
   const manifest = projectionEntities(entities);
   let outcome: ProjectionOutcome = { kind: "miss", reason: "no-cache" };
   const cache = readProjectionCache(cacheDir, key);

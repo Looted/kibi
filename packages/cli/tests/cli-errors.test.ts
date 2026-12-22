@@ -10,6 +10,7 @@ import {
   failureReason,
   isKbRejection,
   prefixedFailure,
+  publicRejectionCode,
   retryOf,
 } from "../src/cli-errors.js";
 
@@ -307,6 +308,24 @@ describe("GitRequired", () => {
       message: "kibi gc needs a Git repository.",
       retryable: false,
     });
+  });
+});
+
+describe("publicRejectionCode", () => {
+  test("keeps the code of a listed rejection, itself or as a cause", () => {
+    const missing = new KbRejection("IMPACT_POLICY_MISSING", "no policy");
+    expect(publicRejectionCode(missing)).toBe("IMPACT_POLICY_MISSING");
+    expect(publicRejectionCode(new Error("wrapped", { cause: missing }))).toBe(
+      "IMPACT_POLICY_MISSING",
+    );
+  });
+
+  test("leaves other rejections and plain failures on the generic code", () => {
+    expect(
+      publicRejectionCode(new KbRejection("VALIDATION_FAILED", "bad")),
+    ).toBeUndefined();
+    expect(publicRejectionCode(new Error("boom"))).toBeUndefined();
+    expect(publicRejectionCode("text")).toBeUndefined();
   });
 });
 

@@ -9,6 +9,7 @@ import { spawn } from "node:child_process";
 import {
   mkdirSync,
   mkdtempSync,
+  readdirSync,
   readFileSync,
   rmSync,
   writeFileSync,
@@ -223,7 +224,7 @@ test("the firm-edit notice does not depend on the hook finding a path in the too
   }
 });
 
-test("a post_tool edit that changes the Kibi level through the shipped hook tells the agent to ask the person", async () => {
+test("a post_tool edit that changes the Kibi level through the shipped hook tells the agent the commit gate holds it", async () => {
   const ws = workspace();
   try {
     writeFileSync(
@@ -242,7 +243,7 @@ test("a post_tool edit that changes the Kibi level through the shipped hook tell
     assert.equal(result.code, 0);
     assert.match(
       result.context,
-      /changes the Kibi level from test to remember \(package\.json\)\. That is the person's decision, not yours: ask the person now/,
+      /changes the Kibi level from test to remember \(package\.json\)\. That is the person's decision, not yours: nobody is asked now/,
     );
   } finally {
     ws.cleanup();
@@ -502,6 +503,43 @@ test("tool hooks stay silent on a KB from a newer Kibi", async () => {
     assert.equal(edit.stdout, "");
     assert.throws(() => readFileSync(log, "utf8"), /ENOENT/);
   } finally {
+    ws.cleanup();
+  }
+});
+
+test("every hook entry of hooks.toml records the hook route when KIBI_ROUTE_TRACE is set", async () => {
+  const toml = readFileSync(
+    join(PLUGIN_ROOT, "ai.mistral.vibe", "hooks.toml"),
+    "utf8",
+  );
+  const entries = [...toml.matchAll(/^command = "node bin\/hooks\/(.+)"$/gm)];
+  assert.ok(entries.length >= 4);
+  const ws = workspace();
+  const trace = mkdtempSync(join(tmpdir(), "kibi-vibe-route-trace-"));
+  try {
+    for (const [, script] of entries) {
+      const before = readdirSync(trace).length;
+      await runHook(
+        script,
+        { hook_event_name: "pre_agent", prompt: "hi", cwd: ws.root },
+        { ...ws.env, KIBI_ROUTE_TRACE: trace },
+      );
+      const names = readdirSync(trace)
+        .flatMap((file) =>
+          readFileSync(join(trace, file), "utf8").trim().split("\n"),
+        )
+        .map((line) => JSON.parse(line).name);
+      assert.ok(
+        readdirSync(trace).length > before,
+        `${script} wrote no trace file`,
+      );
+      assert.ok(
+        names.includes(`vibe:${script.replace(/^kibi-|\.mjs$/g, "")}`),
+        `${script} recorded ${names.join(",")}`,
+      );
+    }
+  } finally {
+    rmSync(trace, { recursive: true, force: true });
     ws.cleanup();
   }
 });

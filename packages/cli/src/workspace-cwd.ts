@@ -69,7 +69,7 @@ function absolutePathArgs(argv: readonly string[], base: string): string[] {
   for (let index = 0; index < argv.length; index += 1) {
     const arg = argv[index] as string;
     const eq = arg.indexOf("=");
-    const option = eq === -1 ? arg : arg.slice(0, eq);
+    const option = arg.split("=", 1)[0] as string;
     if (
       eq !== -1 &&
       (PATH_OPTIONS.has(option) || VARIADIC_PATH_OPTIONS.has(option))

@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "requirementId": "REQ-decision-approval-commit-gate",
+  "sourceFile": "packages/cli/src/signoff/collect.ts",
+  "symbol": "collectDecisions",
+  "verdict": "keeps",
+  "note": "only Stryker rationale comments were added; the decisions collected and the floor and level rules are unchanged",
+  "statementHash": "sha256:8f6199ee96ac7f79f22fd30d061b1559dd349c8d0540e816391f0933a0ce6e86",
+  "codeHash": "sha256:fa1cc3998e169d57e63ca6f9e8690b271a8e42226e0e7ec7adcbfd352642a2ab",
+  "startLine": 411,
+  "endLine": 479,
+  "codeLines": 65,
+  "recordedAt": "2026-12-20T04:38:50.358Z"
+}

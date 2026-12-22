@@ -168,6 +168,40 @@ describe("assertFirmDecisionUnchanged", () => {
   });
 });
 
+describe("assertFirmDecisionUnchanged and retirement", () => {
+  const FIRM = (status: string) =>
+    `---\nid: REQ-1\ntype: req\ntitle: Old\nfirmness: firm\nstatus: ${status}\n---\nOrders ship.\n`;
+  const stored = { source: ".kb/requirements/REQ-1.md", firmness: "firm" };
+
+  test("guards retiring a firm decision and bringing a retired one back", async () => {
+    const root = workspace();
+    writeIn(root, ".kb/requirements/REQ-1.md", FIRM("open"));
+    expect(
+      (
+        await rejection(
+          assertFirmDecisionUnchanged(
+            input("req", { status: "deprecated" }),
+            root,
+            lookupOf(stored),
+          ),
+        )
+      ).message,
+    ).toContain("change its status in place");
+    writeIn(root, ".kb/requirements/REQ-1.md", FIRM("deprecated"));
+    expect(
+      (
+        await rejection(
+          assertFirmDecisionUnchanged(
+            input("req", { status: "open" }),
+            root,
+            lookupOf(stored),
+          ),
+        )
+      ).message,
+    ).toContain("change its status in place");
+  });
+});
+
 describe("assertFirmDecisionUnchanged sources", () => {
   test("reads only markdown documents", async () => {
     const root = workspace();

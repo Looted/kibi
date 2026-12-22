@@ -1,0 +1,234 @@
+% Module: kibi_query_server
+% Framed query server: answers goals read from stdin with length-prefixed
+% frames on stdout, one Prolog thread per connection.
+%
+% Protocol (UTF-8 text, LF line ends, every length counts BYTES). Both ends
+% are binary streams, so no platform rewrites a line end or a character, and a
+% carriage return inside a goal or an answer is just a byte:
+%
+%   request   Q <connection> <id> <bytes>\n<goal text of <bytes> bytes>
+%   response  R <id> <status> <segments>\n  then <segments> times  <bytes>\n<text>
+%
+% <connection> picks the Prolog thread that runs the goal: requests of one
+% connection run in order, different connections run side by side. <status>
+% is T (the goal succeeded) or F (it failed or raised). The first segment is
+% everything the goal wrote to user_error (error reports included); a
+% successful answer adds one name and one value segment per named variable,
+% the value written as the toplevel prints it (quoted, without depth limit).
+% Whatever the goal writes to user_output is discarded, and user_input is
+% empty while a goal runs, so a goal cannot disturb the frames.
+%
+% Id 0 is the ready frame the server sends once it listens. The process ends
+% when stdin does.
+
+:- module(kibi_query_server, [kibi_serve/0]).
+
+:- use_module(library(readutil), [read_line_to_string/2]).
+
+% The stream the frames go to, taken before any goal can rebind user_output.
+:- dynamic frame_out/1.
+% Connections whose thread exists.
+:- dynamic connection_thread/2.
+% The request a connection thread is answering, so a dying thread still
+% answers it.
+:- thread_local inflight/1.
+% Memory files allocated by the current connection thread while building an
+% answer, so an exception or thread exit mid-serialization frees every handle.
+:- thread_local owned_memory_file/1.
+
+kibi_serve :-
+    set_stream(user_input, type(binary)),
+    stream_property(Out, alias(user_output)),
+    set_stream(Out, type(binary)),
+    retractall(frame_out(_)),
+    assertz(frame_out(Out)),
+    % Threads copy the creator's flags: no "[Thread N]" prefix in the error
+    % reports a connection thread captures.
+    set_prolog_flag(message_context, []),
+    stream_property(Err, alias(user_error)),
+    create_prolog_flag(kibi_diagnostic_stream, Err, [type(term)]),
+    send_frame(0, 'T', [""]),
+    serve(user_input).
+
+serve(In) :-
+    read_line_to_string(In, Line),
+    (   Line == end_of_file
+    ->  true
+    ;   (   split_string(Line, " ", "", ["Q", ConnText, IdText, BytesText]),
+            number_string(Conn, ConnText),
+            number_string(Id, IdText),
+            number_string(Bytes, BytesText)
+        ->  read_string(In, Bytes, Raw),
+            string_codes(Raw, Codes),
+            string_bytes(Goal, Codes, utf8),
+            dispatch(Conn, Id, Goal)
+        ;   true
+        ),
+        serve(In)
+    ).
+
+dispatch(Conn, Id, Goal) :-
+    with_mutex(kibi_connection_threads,
+               (   connection_thread(Conn, Thread)
+               ->  Found = yes(Thread)
+               ;   Found = no
+               )),
+    (   Found = yes(Thread),
+        catch(thread_send_message(Thread, query(Id, Goal)),
+              error(existence_error(thread, _), _),
+              fail)
+    ->  true
+    ;   spawn_connection(Conn, Id, Goal)
+    ).
+
+spawn_connection(Conn, Id, Goal) :-
+    thread_create(connection_loop, ThreadId,
+                  [ detached(true),
+                    at_exit(connection_exit)
+                  ]),
+    with_mutex(kibi_connection_threads,
+               (   retractall(connection_thread(Conn, _)),
+                   assertz(connection_thread(Conn, ThreadId))
+               )),
+    thread_send_message(ThreadId, query(Id, Goal)).
+
+connection_loop :-
+    thread_get_message(query(Id, Goal)),
+    asserta(inflight(Id)),
+    call_cleanup(
+        (   (   catch(answer(Goal, Status, Segments), Error,
+                      error_answer(Error, Status, Segments))
+            ->  true
+            ;   Status = 'F',
+                Segments = [""]
+            ),
+            retractall(inflight(_)),
+            send_frame(Id, Status, Segments)
+        ),
+        free_owned_memory_files),
+    trim_stacks,
+    connection_loop.
+
+% A thread that stops with a request in flight still answers it.
+% Retract connection_thread/2 before answering so a client that immediately
+% sends the next request spawns a fresh thread instead of racing the exit.
+connection_exit :-
+    thread_self(Me),
+    with_mutex(kibi_connection_threads,
+               retractall(connection_thread(_, Me))),
+    free_owned_memory_files,
+    (   inflight(Id)
+    ->  retractall(inflight(_)),
+        send_frame(Id, 'F',
+                   ["ERROR: the query thread stopped before it answered\n"])
+    ;   true
+    ).
+
+error_answer(Error, 'F', [Text]) :-
+    with_output_to(string(Text),
+                   ( current_output(Err),
+                     set_stream(Err, alias(user_error)),
+                     report_error(Error)
+                   )).
+
+%% answer(+Text, -Status, -Segments)
+% Run the goal in Text with the standard streams captured.
+answer(Text, Status, [Diagnostics|Bindings]) :-
+    open_null_stream(Null),
+    set_stream(Null, newline(posix)),
+    open_string("", Empty),
+    call_cleanup(
+        with_output_to(
+            string(Diagnostics),
+            ( current_output(Err),
+              set_stream(Err, alias(user_error)),
+              set_stream(Null, alias(user_output)),
+              set_stream(Empty, alias(user_input)),
+              set_output(Null),
+              set_input(Empty),
+              execute(Text, Status, Bindings)
+            )),
+        ( close(Null), close(Empty) )).
+
+execute(Text, Status, Bindings) :-
+    (   catch(run_goal(Text, Variables), Error, (report_error(Error), fail))
+    ->  Status = 'T',
+        binding_segments(Variables, Bindings)
+    ;   Status = 'F',
+        Bindings = []
+    ).
+
+run_goal(Text, Variables) :-
+    read_term_from_atom(Text, Goal0, [variable_names(Variables)]),
+    expand_goal(user:Goal0, Goal),
+    once(Goal).
+
+% The structured term first, then SWI's own report; PrologProcess reads both.
+report_error(Error) :-
+    write(user_error, '__KIBI_ERROR__:'),
+    write_term(user_error, Error, [quoted(true), max_depth(8)]),
+    nl(user_error),
+    print_message(error, Error).
+
+% A value goes straight into a UTF-8 memory file, so a large answer is
+% written once and its size is known without another pass over it.
+binding_segments([], []).
+binding_segments([Name=Value|Rest], Segments) :-
+    (   (   sub_atom(Name, 0, _, _, '_')
+        ;   var(Value)
+        )
+    ->  Segments = Tail
+    ;   atom_string(Name, NameText),
+        value_segment(Value, Segment),
+        Segments = [NameText, Segment|Tail]
+    ),
+    binding_segments(Rest, Tail).
+
+value_segment(Value, value(MemoryFile, Bytes)) :-
+    setup_call_cleanup(
+        ( new_memory_file(MemoryFile),
+          assertz(owned_memory_file(MemoryFile)),
+          open_memory_file(MemoryFile, write, Stream, [encoding(utf8)])
+        ),
+        ( set_stream(Stream, newline(posix)),
+          write_term(Stream, Value,
+                     [quoted(true), max_depth(0), priority(699)])
+        ),
+        close(Stream)),
+    size_memory_file(MemoryFile, Bytes, octet).
+
+free_owned_memory_files :-
+    forall(retract(owned_memory_file(MemoryFile)),
+           catch(free_memory_file(MemoryFile), _, true)).
+
+free_value_memory_file(MemoryFile) :-
+    retractall(owned_memory_file(MemoryFile)),
+    catch(free_memory_file(MemoryFile), _, true).
+
+%% send_frame(+Id, +Status, +Segments)
+% A segment is text or value(MemoryFile, Bytes). The frame is written to a
+% binary stream, so a text segment goes out as its UTF-8 bytes.
+send_frame(Id, Status, Segments) :-
+    frame_out(Out),
+    length(Segments, Count),
+    call_cleanup(
+        with_mutex(kibi_frame_out,
+                   ( format(Out, 'R ~d ~w ~d~n', [Id, Status, Count]),
+                     forall(member(Segment, Segments),
+                            send_segment(Out, Segment)),
+                     flush_output(Out)
+                   )),
+        forall(member(value(MemoryFile, _), Segments),
+               free_value_memory_file(MemoryFile))).
+
+send_segment(Out, value(MemoryFile, Bytes)) :-
+    !,
+    format(Out, '~d~n', [Bytes]),
+    setup_call_cleanup(
+        open_memory_file(MemoryFile, read, In, [encoding(octet)]),
+        copy_stream_data(In, Out),
+        close(In)).
+send_segment(Out, Text) :-
+    string_bytes(Text, Codes, utf8),
+    length(Codes, Bytes),
+    format(Out, '~d~n~s', [Bytes, Codes]).

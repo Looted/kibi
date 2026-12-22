@@ -39,7 +39,7 @@ export async function runChangedCheck(
   );
   if (refusal !== null) return refusal;
   const { withChangedIndex } = await import("./traceability/changed-index.js");
-  const { InputError } = await import("./cli-errors.js");
+  const { InputError, codedErrorOf } = await import("./cli-errors.js");
   const { noteCliErrorCategory } = await import("./usage-telemetry.js");
   try {
     if (base !== undefined) {
@@ -77,11 +77,13 @@ export async function runChangedCheck(
       },
     );
   } catch (error) {
-    // A path it cannot judge is a refusal like the one outside Git: named by
-    // its code, so a caller can tell it from a check that failed to run.
-    if (!(error instanceof InputError)) throw error;
-    noteCliErrorCategory(error.code);
-    console.error(`Error [${error.code}]: ${error.detail}`);
+    // A path it cannot judge, or a workspace without a usable Git, is a
+    // refusal like the one at the entry: named by its code, so a caller can
+    // tell it from a check that failed to run.
+    const refusal = codedErrorOf(error);
+    if (refusal === null) throw error;
+    noteCliErrorCategory(refusal.code);
+    console.error(`Error [${refusal.code}]: ${refusal.message}`);
     return { exitCode: 1 };
   }
 }
@@ -190,6 +192,10 @@ export function registerReportingCommands(program: Command): void {
       'Render decision questions from a JSON file (use - for stdin): {"questions":[{"statement":"...","quote":"...","firmness":"firm"}]}',
     )
     .option(
+      "--approve <path>",
+      'Record the person\'s answer to a decision only they make (a moved Kibi level, a lowered required_evidence) from a JSON file (use - for stdin): {"approvals":[{"kind":"evidence","requirementId":"REQ-...","from":"tested","to":"asserted","approvedBy":"...","ref":"their words, quoted"}]}',
+    )
+    .option(
       "--format <format>",
       "Output format: chat (plain Markdown for a reply) | md (fenced block for host renderers) | html | json; default chat, or KIBI_SIGNOFF_FORMAT",
     )
@@ -201,9 +207,12 @@ export function registerReportingCommands(program: Command): void {
     .option("--open", "Open the HTML page in the default browser", false)
     .option("--no-proof", "Skip the proof-state lookup (faster; no Prolog)")
     .action(async (options) => {
-      await (await import("./commands/signoff.js")).signoffCommand(
-        resolveJsonFormat(options),
-      );
+      const command = await import("./commands/signoff.js");
+      if (options.approve !== undefined) {
+        command.approveDecisionsCommand(options.approve);
+        return;
+      }
+      await command.signoffCommand(resolveJsonFormat(options));
     });
 
   program

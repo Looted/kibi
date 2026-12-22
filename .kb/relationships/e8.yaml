@@ -419,3 +419,87 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-5cbf1458cebf
+  - type: constrains
+    from: REQ-antigravity-hook-lifecycle-warns-firm-edits
+    to: FACT-SUBJECT-antigravity-plugin
+    created_at: 2026-12-18T16:33:21.907Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-7f20c020d53b
+  - type: requires_property
+    from: REQ-antigravity-hook-lifecycle-warns-firm-edits
+    to: FACT-antigravity-non-kibi-no-auto-approve-63622553
+    created_at: 2026-12-18T16:33:21.907Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-2e14ace7e510
+  - type: specified_by
+    from: REQ-antigravity-hook-lifecycle-warns-firm-edits
+    to: SCEN-antigravity-hook-lifecycle-and-scoping
+    created_at: 2026-12-18T16:33:21.907Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-b33d36f62a3e
+  - type: specified_by
+    from: REQ-antigravity-hook-lifecycle-warns-firm-edits
+    to: SCEN-NEG-antigravity-hook-lifecycle-off
+    created_at: 2026-12-18T16:33:21.907Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-48b8c3739bea
+  - type: specified_by
+    from: REQ-antigravity-hook-lifecycle-warns-firm-edits
+    to: SCEN-NEG-antigravity-non-kibi-auto-approve
+    created_at: 2026-12-18T16:33:21.907Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-82cf966bf034
+  - type: supersedes
+    from: REQ-antigravity-hook-lifecycle-warns-firm-edits
+    to: REQ-antigravity-hook-lifecycle-and-scoping
+    created_at: 2026-12-18T16:33:21.907Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-e28acae394c6
+  - type: verified_by
+    from: REQ-antigravity-hook-lifecycle-warns-firm-edits
+    to: TEST-antigravity-plugin
+    created_at: 2026-12-18T16:33:21.907Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-707c0d817243
+  - type: requires_property
+    from: REQ-antigravity-hook-lifecycle-warns-firm-edits
+    to: FACT-antigravity-hook-lifecycle-warns
+    created_at: 2026-12-18T16:35:05.012Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-04ef544797f6
+  - type: covered_by
+    from: SYM-decision-approvals-write-decision-approvals
+    to: TEST-decision-approval-commit-gate
+    created_at: 2026-12-18T18:34:16.809Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-ddd593d2d447
+  - type: implements
+    from: SYM-decision-approvals-write-decision-approvals
+    to: REQ-decision-approval-record
+    created_at: 2026-12-18T20:42:32.442Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-29e0e64ef566
+  - type: implements
+    from: SYM-ci-required-job
+    to: REQ-host-launchers-real-workspace-ci
+    created_at: 2026-12-21T08:11:05.532Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-ee5a08dcb15c
+  - type: covered_by
+    from: SYM-ci-required-job
+    to: TEST-host-launchers-real-workspace
+    created_at: 2026-12-21T11:36:48.375Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-9b63de139991

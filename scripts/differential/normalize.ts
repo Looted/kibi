@@ -20,6 +20,9 @@ const DURATION = /\b\d+(?:\.\d+)?\s?(?:ms|s|sec|seconds)\b/g;
 const HASH = /\b[0-9a-f]{12,}\b/g;
 // Short Git object names and statement versions: eight hex digits with a letter and a digit.
 const SHORT_HASH = /\b(?=[0-9a-f]*[a-f])(?=[0-9a-f]*\d)[0-9a-f]{7,11}\b/g;
+// A labelled commit name is masked whatever its digits: an all-digit or
+// all-letter short name slips past SHORT_HASH.
+const LABELLED_COMMIT = /\b(commit:?\s+)[0-9a-f]{7,40}\b/gi;
 const PID = /\b(pid[ =:]*|as |PID )(\d{2,})\b/gi;
 
 function escapeRegExp(text: string): string {
@@ -56,6 +59,7 @@ export function normalizeOutput(
     .replace(CALVER, "<release>")
     .replace(TIMESTAMP, "<time>")
     .replace(DURATION, "<duration>")
+    .replace(LABELLED_COMMIT, "$1<hash>")
     .replace(HASH, "<hash>")
     .replace(SHORT_HASH, "<hash>")
     .replace(PID, "$1<pid>");

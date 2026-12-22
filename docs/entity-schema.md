@@ -140,6 +140,8 @@ Code that implements a current firm requirement is guarded as well. `kibi check 
 
 Code newly linked to a requirement is checked against its sibling rules. When a commit adds an `implements` link, `kibi check --staged` lists the other current requirements on the same claim subject (`semantic_inventory[].subjects`, or the subject of a fact the requirement `constrains`) and blocks the commit (`sibling_rule_unreviewed`) until `kb_review_firm_edit` has recorded, for each, `sibling_holds` with a test the symbol is `covered_by`, or `sibling_not_applicable` with a reason of at least 6 words, under `.kb/sibling-reviews/`. A verdict is bound to the sibling's statement and the symbol's code and goes stale when either changes. Links the base commit already had are not judged.
 
+A change of the Kibi level, or a change that lowers a requirement's evidence floor (`required_evidence`, or the firmness that sets it), is the person's decision. The agent hooks only warn the agent about it and ask nobody; `kibi signoff` lists it at the end, and `kibi check --staged` blocks the commit (`decision_unapproved`) until an approval record under `.kb/decision-approvals/` matches it. `kibi signoff --approve` writes the record from the person's name and their own words, quoted (see `docs/cli-reference.md`).
+
 ---
 
 ### Retired requirements

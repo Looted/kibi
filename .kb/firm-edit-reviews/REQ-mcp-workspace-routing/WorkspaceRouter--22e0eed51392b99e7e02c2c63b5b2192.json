@@ -4,10 +4,11 @@
   "sourceFile": "packages/mcp/src/server/workspace-router.ts",
   "symbol": "WorkspaceRouter",
   "verdict": "keeps",
-  "note": "An attached server routes exactly as before; the added unattached mode starts only with KIBI_MCP_NO_WORKSPACE=1 and has no attached workspace to fall back to, so it refuses instead of answering from one.",
+  "note": "Short-circuiting evictIfFull when excess <= 0 avoids unnecessary allocation below capacity and preserves all workspace routing, allowlist, pinning, fallback, and argument-stripping behavior of REQ-mcp-workspace-routing.",
   "statementHash": "sha256:de057c7cb4236dced57dee853fcf8ea2c40f515cc44bf6556eca9ae189a30f92",
-  "codeHash": "sha256:da714e686d1954b05b6d497c2f577a65d1c709657a016d34985ed2be1de8d590",
-  "startLine": 362,
-  "endLine": 881,
-  "recordedAt": "2026-12-15T11:27:17.914Z"
+  "codeHash": "sha256:a42ef47b44f060bad0dcfa37275598d8c52115e5696b35757ba7be85625bbf69",
+  "startLine": 361,
+  "endLine": 890,
+  "codeLines": 510,
+  "recordedAt": "2026-12-21T00:03:38.868Z"
 }

@@ -8,6 +8,7 @@ import {
   collectFullKbQualityDiagnostics,
   loadKbExtractionResults,
 } from "../../../src/public/impact/full-kb-quality.js";
+import { ENTITY_QUERY_CHUNK_SIZE } from "../../../src/public/operations/discovery-entities.js";
 import type { PrologPort } from "../../../src/public/operations/runtime-types.js";
 
 const entityRows = [
@@ -230,7 +231,10 @@ describe("collectFullKbQualityDiagnostics", () => {
   });
 
   it("prefers the existing indexed paginated backend when available", async () => {
-    const ids = Array.from({ length: 33 }, (_, index) => `INDEXED-${index}`);
+    const ids = Array.from(
+      { length: ENTITY_QUERY_CHUNK_SIZE + 1 },
+      (_, index) => `INDEXED-${index}`,
+    );
     const pageCalls: Array<{ limit: number; offset: number }> = [];
     const prolog: Pick<PrologPort, "query"> & {
       queryEntities: NonNullable<PrologPort["queryEntities"]>;
@@ -258,12 +262,17 @@ describe("collectFullKbQualityDiagnostics", () => {
 
     expect(results.map((result) => result.entity.id)).toEqual(ids);
     expect(
-      (results[32]?.entity as unknown as Record<string, unknown>)
-        .proof_receipts,
-    ).toEqual(["receipt-INDEXED-32"]);
+      (
+        results[ENTITY_QUERY_CHUNK_SIZE]?.entity as unknown as Record<
+          string,
+          unknown
+        >
+      ).proof_receipts,
+    ).toEqual([`receipt-INDEXED-${ENTITY_QUERY_CHUNK_SIZE}`]);
+    // A page is one chunk of the entity query, so it costs one round trip.
     expect(pageCalls).toEqual([
-      { limit: 32, offset: 0 },
-      { limit: 32, offset: 32 },
+      { limit: ENTITY_QUERY_CHUNK_SIZE, offset: 0 },
+      { limit: ENTITY_QUERY_CHUNK_SIZE, offset: ENTITY_QUERY_CHUNK_SIZE },
     ]);
   });
 
@@ -459,6 +468,45 @@ describe("collectFullKbQualityDiagnostics", () => {
 
     expect(diagnostics).toHaveLength(1);
     expect(diagnostics[0]?.id).not.toBe("logical_coverage_review");
+  });
+
+  it("waits for flagged ids given as a promise, after reading the KB", async () => {
+    const prolog = makeProlog();
+    const queried: string[] = [];
+    const query = prolog.query.bind(prolog);
+    prolog.query = async (goal) => {
+      queried.push(String(goal));
+      return query(goal);
+    };
+    let release!: (ids: ReadonlySet<string>) => void;
+    const flagged = new Promise<ReadonlySet<string>>((resolve) => {
+      release = resolve;
+    });
+    let done = false;
+    const pending = collectFullKbQualityDiagnostics({
+      prolog,
+      hardViolationEntityIds: flagged,
+    }).then((diagnostics) => {
+      done = true;
+      return diagnostics;
+    });
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    // The KB was read while the ids were still to come.
+    expect(queried.length).toBeGreaterThan(0);
+    expect(done).toBe(false);
+    release(new Set(["REQ-NORMATIVE"]));
+    const withFlag = await pending;
+    const plain = await collectFullKbQualityDiagnostics({
+      prolog: makeProlog(),
+      hardViolationEntityIds: new Set(["REQ-NORMATIVE"]),
+    });
+    expect(withFlag).toEqual(plain);
+    expect(
+      withFlag.some(
+        (d) =>
+          d.id === "logical_coverage_review" && d.entityId === "REQ-NORMATIVE",
+      ),
+    ).toBe(false);
   });
 
   it("returns all diagnostics when maxDiagnostics is negative", async () => {

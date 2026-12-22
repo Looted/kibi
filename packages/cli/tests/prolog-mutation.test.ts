@@ -21,8 +21,17 @@ import {
 
 // Every child process here is an in-memory fake: no SWI-Prolog runs.
 const KB = "/kb/src/kb.pl";
-const FRAME = "__KIBI_QUERY_FRAME_END__\ntrue.\n\n";
-const STDERR_END = "__KIBI_QUERY_STDERR_END__\n";
+/** A response frame as the Prolog query server writes it. */
+function frame(
+  id: number,
+  status: "T" | "F",
+  segments: readonly string[],
+): string {
+  return `R ${id} ${status} ${segments.length}\n${segments
+    .map((segment) => `${Buffer.byteLength(segment)}\n${segment}`)
+    .join("")}`;
+}
+const READY = frame(0, "T", [""]);
 const UTF8 =
   "(member(Locale, ['C.UTF-8', 'en_US.UTF-8', 'UTF-8']), catch(setlocale(ctype, _, Locale), _, fail) -> true ; true), set_prolog_flag(encoding, utf8), set_stream(user_input, encoding(utf8)), set_stream(user_output, encoding(utf8)), set_stream(user_error, encoding(utf8)), set_stream(user_output, newline(posix)), set_stream(user_error, newline(posix))";
 const ENV_KEYS = [
@@ -36,11 +45,18 @@ const savedEnv: Record<string, string | undefined> = {};
 const live: PrologProcess[] = [];
 
 type Reply = {
-  out?: string;
-  err?: string;
-  frame?: boolean;
+  /** Bound variables of a successful answer. */
+  bindings?: Record<string, string>;
+  /** Answer the goal as failed. */
+  fail?: boolean;
+  /** What the goal wrote to stderr, as the frame carries it. */
+  diag?: string;
+  /** Text on the live stderr pipe, ahead of the answer. */
+  live?: string;
   exit?: boolean;
+  /** Write no answer. */
   silent?: boolean;
+  /** Raw stdout chunks written one at a time instead of an answer frame. */
   chunks?: string[];
 };
 
@@ -49,7 +65,9 @@ let nextPid = 4242;
 class FakeChild extends EventEmitter {
   stdout: EventEmitter | null = new EventEmitter();
   stderr: EventEmitter | null = new EventEmitter();
-  stdin: (EventEmitter & { write(c: string): boolean; end(): void }) | null;
+  stdin:
+    | (EventEmitter & { write(c: string | Buffer): boolean; end(): void })
+    | null;
   written: string[] = [];
   ended = false;
   pid: number | undefined = nextPid++;
@@ -59,12 +77,29 @@ class FakeChild extends EventEmitter {
   kills: Array<NodeJS.Signals | undefined> = [];
   closeOnSignal = true;
 
-  constructor(respond: (child: FakeChild, chunk: string) => void = () => {}) {
+  constructor(
+    respond: ((child: FakeChild, chunk: string) => void) & {
+      ready?: boolean;
+      atStart?: boolean;
+    } = () => {},
+  ) {
     super();
+    // A child that reacts as soon as it is spawned.
+    if (respond.atStart === true) queueMicrotask(() => respond(this, ""));
+    if (respond.ready === true) {
+      // The server announces itself once the process reads its stdout.
+      const stdout = this.stdout as EventEmitter;
+      const on = stdout.on.bind(stdout);
+      stdout.on = ((event: string, listener: (...args: unknown[]) => void) => {
+        on(event, listener);
+        if (event === "data") queueMicrotask(() => this.out(READY));
+        return stdout;
+      }) as never;
+    }
     this.stdin = Object.assign(new EventEmitter(), {
-      write: (chunk: string) => {
-        this.written.push(chunk);
-        respond(this, chunk);
+      write: (chunk: string | Buffer) => {
+        this.written.push(chunk.toString());
+        respond(this, chunk.toString());
         return true;
       },
       end: () => {
@@ -84,7 +119,10 @@ class FakeChild extends EventEmitter {
   close(code: number | null, signal: NodeJS.Signals | null): void {
     this.exitCode = code;
     this.signalCode = signal;
-    queueMicrotask(() => this.emit("close", code, signal));
+    queueMicrotask(() => {
+      this.emit("exit", code, signal);
+      this.emit("close", code, signal);
+    });
   }
 
   signal(signal: NodeJS.Signals | undefined): void {
@@ -101,15 +139,29 @@ class FakeChild extends EventEmitter {
   }
 }
 
+/** A responder that runs once, when the child starts. */
+function atStart(respond: (child: FakeChild) => void) {
+  return Object.assign((child: FakeChild) => respond(child), {
+    atStart: true,
+  });
+}
+
+/** The goal of a request frame written to the child's stdin. */
+function goalOf(request: string): string {
+  return request.slice(request.indexOf("\n") + 1);
+}
+
 function interactive(script: (goal: string) => Reply = () => ({})) {
-  return (child: FakeChild, chunk: string) => {
-    if (chunk === "true.\n") {
-      queueMicrotask(() => child.out("true.\n\n"));
-      return;
+  const respond = (child: FakeChild, chunk: string) => {
+    const header = /^Q (\d+) (\d+) (\d+)\n/.exec(chunk);
+    if (header === null) return;
+    const id = Number(header[2]);
+    const reply = script(goalOf(chunk));
+    if (reply.live !== undefined && reply.chunks === undefined) {
+      const live = reply.live;
+      queueMicrotask(() => child.err(live));
     }
-    const reply = script(chunk);
     if (reply.chunks) {
-      child.err(STDERR_END);
       const emitNext = () => {
         const next = reply.chunks?.shift();
         if (next === undefined) return;
@@ -120,20 +172,23 @@ function interactive(script: (goal: string) => Reply = () => ({})) {
       return;
     }
     if (reply.silent) {
-      if (reply.err !== undefined) {
-        const err = reply.err;
-        queueMicrotask(() => child.err(err));
+      if (reply.diag !== undefined) {
+        const diag = reply.diag;
+        queueMicrotask(() => child.out(frame(id, "F", [diag])));
       }
       return;
     }
     queueMicrotask(() => {
-      if (reply.err !== undefined) child.err(reply.err);
-      if (reply.frame !== false) child.err(STDERR_END);
-      child.out(reply.out ?? "true.\n\n");
-      if (reply.frame !== false) child.out(FRAME);
+      const segments = [reply.diag ?? ""];
+      for (const [name, value] of Object.entries(reply.bindings ?? {})) {
+        segments.push(name, value);
+      }
+      child.out(frame(id, reply.fail ? "F" : "T", segments));
       if (reply.exit) child.close(1, null);
     });
   };
+  respond.ready = true;
+  return respond;
 }
 
 type Spawned = {
@@ -234,6 +289,8 @@ type Privates = {
   useOneShotMode: boolean;
   explicitSwiplPath: string | undefined;
   terminationReason: string | null;
+  errorBuffer: string;
+  errorBufferBytes: number;
   translateError(text: string): string;
   extractBindings(text: string): Record<string, string>;
   classifyErrorOutput(text: string): { message: string; record?: unknown };
@@ -250,13 +307,9 @@ function inner(prolog: PrologProcess): Privates {
   return prolog as unknown as Privates;
 }
 
-function wrapped(goal: string): string {
-  const report =
-    "(write(user_error, '__KIBI_ERROR__:'), write_term(user_error, _E, [quoted(true), max_depth(8)]), nl(user_error), print_message(error, _E), fail)";
-  const body = /^once\s*\(/.test(goal)
-    ? `catch(${goal}, _E, ${report})`
-    : `catch(once((${goal})), _E, ${report})`;
-  return `${body}.\nwriteln(user_error, '__KIBI_QUERY_STDERR_END__'), writeln('__KIBI_QUERY_FRAME_END__').\n`;
+/** The request frame of the `id`th query (ids start at 1) on connection 0. */
+function request(id: number, goal: string): string {
+  return `Q 0 ${id} ${[...goal].length}\n${goal}`;
 }
 
 describe("resolveKbPlPath", () => {
@@ -636,7 +689,7 @@ describe("translateError", () => {
   });
 });
 
-const START_GOAL = `${UTF8}, use_module('${KB}'), use_module(library(semweb/rdf_db)), set_prolog_flag(answer_write_options, [max_depth(0), quoted(true)])`;
+const START_GOAL = `${UTF8}, use_module('${KB}'), use_module(library(semweb/rdf_db)), use_module('/kb/src/query_server.pl'), create_prolog_flag(kibi_query_page_bytes, 4194304, [type(integer)])`;
 
 function pickEnv(options: Record<string, unknown>, keys: string[]) {
   const env = options.env as Record<string, string | undefined>;
@@ -663,7 +716,7 @@ describe("start", () => {
     expect(spawned).toStrictEqual([]);
   });
 
-  test("spawns the interactive toplevel and waits for it", async () => {
+  test("spawns the framed query server and waits for it", async () => {
     process.env.EXTRA_MARK = "kept";
     const processOn = spyOn(process, "on");
     try {
@@ -674,7 +727,15 @@ describe("start", () => {
       const [call] = spawned as [Spawned];
       expect([call.bin, call.args]).toStrictEqual([
         "/bin/sh",
-        ["-g", START_GOAL, "--quiet"],
+        [
+          "-g",
+          START_GOAL,
+          "-g",
+          "kibi_query_server:kibi_serve",
+          "-t",
+          "halt",
+          "--quiet",
+        ],
       ]);
       expect(Object.keys(call.options)).toStrictEqual(["detached", "env"]);
       expect(call.options.detached).toBe(true);
@@ -693,7 +754,7 @@ describe("start", () => {
         KIBI_PACKAGE_VERSIONS: "kibi-cli@1",
         SWI_HOME_DIR: undefined,
       });
-      expect(child.written).toStrictEqual(["true.\n"]);
+      expect(child.written).toStrictEqual([]);
       expect(
         processOn.mock.calls.filter((call) => String(call[0]) === "exit"),
       ).toHaveLength(1);
@@ -759,10 +820,12 @@ describe("start", () => {
     ];
     for (const [lose, message] of cases) {
       queue.push(
-        new FakeChild((child) => {
-          child.err("ERROR: boom\n");
-          lose(child);
-        }),
+        new FakeChild(
+          atStart((child) => {
+            child.err("ERROR: boom\n");
+            lose(child);
+          }),
+        ),
       );
       expect(
         await make({ oneShot: false })
@@ -792,12 +855,14 @@ describe("start", () => {
     // The clock jumps past the limit only once the late error is in.
     let errored = false;
     spyOn(Date, "now").mockImplementation(() => (errored ? 9999 : 0));
-    const late = new FakeChild((child) => {
-      setTimeout(() => {
-        child.err("ERROR: late\n");
-        errored = true;
-      }, 1);
-    });
+    const late = new FakeChild(
+      atStart((child) => {
+        setTimeout(() => {
+          child.err("ERROR: late\n");
+          errored = true;
+        }, 1);
+      }),
+    );
     queue.push(late);
     expect(
       await make({ oneShot: false })
@@ -829,13 +894,13 @@ describe("start", () => {
 describe("interactive queries", () => {
   test("write the wrapped goal and read the bindings", async () => {
     const { prolog, child } = await started(() => ({
-      out: "X = 1,\nY = b.\n\n",
+      bindings: { X: "1", Y: "b" },
     }));
     expect(await prolog.query("  kb_entity(X, Y). ")).toStrictEqual({
       success: true,
       bindings: { X: "1", Y: "b" },
     });
-    expect(child.written.slice(1)).toStrictEqual([wrapped("kb_entity(X, Y)")]);
+    expect(child.written).toStrictEqual([request(1, "kb_entity(X, Y)")]);
   });
 
   test("persist mutating goals unless they save themselves", async () => {
@@ -845,31 +910,37 @@ describe("interactive queries", () => {
     await prolog.query("kb_commit_upsert(a)");
     await prolog.query("once(kb_x(a))");
     await prolog.query("once (kb_y(a))");
-    expect(child.written.slice(1)).toStrictEqual([
-      wrapped("(kb_assert_entity(a), kb_save)"),
-      wrapped("kb_assert_entity(a), kb_save"),
-      wrapped("kb_commit_upsert(a)"),
-      wrapped("once(kb_x(a))"),
-      wrapped("once (kb_y(a))"),
+    expect(child.written).toStrictEqual([
+      request(1, "(kb_assert_entity(a), kb_save)"),
+      request(2, "kb_assert_entity(a), kb_save"),
+      request(3, "kb_commit_upsert(a)"),
+      request(4, "once(kb_x(a))"),
+      request(5, "once (kb_y(a))"),
     ]);
-    expect(child.written[4]).toBe(
-      "catch(once(kb_x(a)), _E, (write(user_error, '__KIBI_ERROR__:'), write_term(user_error, _E, [quoted(true), max_depth(8)]), nl(user_error), print_message(error, _E), fail)).\nwriteln(user_error, '__KIBI_QUERY_STDERR_END__'), writeln('__KIBI_QUERY_FRAME_END__').\n",
-    );
+  });
+
+  test("a process opened with saveAfterWrites false never appends kb_save", async () => {
+    const { prolog, child } = await started(undefined, {
+      saveAfterWrites: false,
+    });
+    await prolog.query("kb_assert_entity(a)");
+    expect(child.written).toStrictEqual([request(1, "kb_assert_entity(a)")]);
+  });
+
+  test("saveAfterWrites true or unset persists mutating goals", async () => {
+    for (const options of [{ saveAfterWrites: true }, {}]) {
+      const { prolog, child } = await started(undefined, options);
+      await prolog.query("kb_assert_entity(a)");
+      expect(child.written).toStrictEqual([
+        request(1, "(kb_assert_entity(a), kb_save)"),
+      ]);
+    }
   });
 
   test("report a failed goal but not a bound false", async () => {
-    const replies = [
-      "false.\n\n",
-      "fail.\n\n",
-      "X = 1.\nfalse.\n\n",
-      "X = false.\n\n",
-    ];
-    const { prolog } = await started(() => ({
-      out: replies.shift() as string,
-    }));
+    const replies: Reply[] = [{ fail: true }, { bindings: { X: "false" } }];
+    const { prolog } = await started(() => replies.shift() as Reply);
     const failed = { success: false, bindings: {}, error: "Query failed" };
-    expect(await prolog.query("a")).toStrictEqual(failed);
-    expect(await prolog.query("a")).toStrictEqual(failed);
     expect(await prolog.query("a")).toStrictEqual(failed);
     expect(await prolog.query("a")).toStrictEqual({
       success: true,
@@ -880,14 +951,14 @@ describe("interactive queries", () => {
   test("classify errors on stderr with their stage", async () => {
     const replies: Reply[] = [
       {
-        err: "__KIBI_STAGE__:check\nERROR: Unknown procedure: x/1\n",
-        out: "false.\n\n",
+        diag: "__KIBI_STAGE__:check\nERROR: Unknown procedure: x/1\n",
+        fail: true,
       },
       {
-        err: "__KIBI_ERROR__:error(permission_error(save,kb,stale_snapshot),kb_save/0)\nERROR: stale\n",
-        out: "false.\n\n",
+        diag: "__KIBI_ERROR__:error(permission_error(save,kb,stale_snapshot),kb_save/0)\nERROR: stale\n",
+        fail: true,
       },
-      { err: "warning only\n", out: "true.\n\n" },
+      { diag: "warning only\n" },
     ];
     const { prolog } = await started(() => replies.shift() as Reply);
     expect(await prolog.query("kb_commit_upsert(a)")).toStrictEqual({
@@ -911,7 +982,7 @@ describe("interactive queries", () => {
 
   test("terminate after an output overflow", async () => {
     const { prolog, child } = await started(
-      () => ({ out: "X = 123456789.\n\n" }),
+      () => ({ bindings: { X: "123456789" } }),
       { maxOutputBytes: 8 },
     );
     expect(await prolog.query("kb_big(X)")).toStrictEqual({
@@ -927,14 +998,59 @@ describe("interactive queries", () => {
     );
   });
 
-  test("overflow on stderr too", async () => {
-    const { prolog } = await started(
-      () => ({ err: "warning 123456789\n", out: "true.\n\n" }),
-      { maxOutputBytes: 8 },
+  test("keeps a bounded tail on live stderr without killing the session", async () => {
+    const { prolog, child } = await started(() => ({ bindings: { X: "ok" } }), {
+      maxOutputBytes: 1024,
+    });
+    // Emit far more than 64 KiB of multi-byte UTF-8 on live stderr (offset so
+    // the 64 KiB trim lands on a continuation byte); the session stays healthy,
+    // avoids splitting UTF-8 code points, and retains the latest stage marker.
+    child.err(`a${"€".repeat(25 * 1024)}\n__KIBI_STAGE__:latest_stage\n`);
+    expect(prolog.needsRestart()).toBe(false);
+    expect(inner(prolog).errorBufferBytes).toBeLessThanOrEqual(64 * 1024);
+    expect(inner(prolog).errorBuffer).not.toContain("\uFFFD");
+    expect(inner(prolog).errorBuffer).toContain("__KIBI_STAGE__:latest_stage");
+    expect(await prolog.query("kb_ok(X)")).toStrictEqual({
+      success: true,
+      bindings: { X: "ok" },
+    });
+  });
+
+  test("handles a 0-segment response frame without throwing in stdout handler", async () => {
+    const { prolog, child } = await started(() => ({ silent: true }));
+    const pending = prolog.query("kb_zero_seg");
+    await new Promise((resolve) => setTimeout(resolve, 10));
+    child.out("R 1 F 0\n");
+    expect(await pending).toStrictEqual({
+      success: false,
+      bindings: {},
+      error: "Query failed",
+    });
+    expect(prolog.needsRestart()).toBe(false);
+  });
+
+  test("does not serve stale pre-write cached reads ahead of a queued write", async () => {
+    let version = 1;
+    const { prolog, child } = await started(
+      (goal) => {
+        if (goal.includes("kb_assert_entity")) {
+          return { silent: true };
+        }
+        return { bindings: { V: String(version) } };
+      },
+      { readConnections: 2 },
     );
-    expect((await prolog.query("kb_noisy")).error).toBe(
-      "Query exceeded bounded Prolog output capacity (ENOBUFS); narrow the operation or reduce stored entity size",
-    );
+    // Warm the cache with v1.
+    expect((await prolog.queryRead("kb_val(V)")).bindings.V).toBe("1");
+    // Start a slow write (id 2), then immediately queue a read for the cached goal.
+    const writePromise = prolog.query("kb_assert_entity(req, [])");
+    const readAfterWrite = prolog.queryRead("kb_val(V)");
+    await new Promise((resolve) => setTimeout(resolve, 15));
+    // Complete the write with v2.
+    version = 2;
+    child.out(frame(2, "T", [""]));
+    await writePromise;
+    expect((await readAfterWrite).bindings.V).toBe("2");
   });
 
   test("notice a process that exits mid-query", async () => {
@@ -972,7 +1088,7 @@ describe("interactive queries", () => {
     const { prolog, child } = await started(
       () => ({
         silent: true,
-        err: "__KIBI_RUNTIME__:node\n__KIBI_STAGE__:load\n",
+        live: "__KIBI_RUNTIME__:node\n__KIBI_STAGE__:load\n",
       }),
       { timeout: 30 },
     );
@@ -1024,7 +1140,7 @@ describe("interactive queries", () => {
     spyOn(console, "error").mockImplementation((...args: unknown[]) => {
       logs.push(args.map(String).join(" "));
     });
-    const replies: Reply[] = [{}, { err: "ERROR: bad\nmore\n" }];
+    const replies: Reply[] = [{}, { diag: "ERROR: bad\nmore\n", fail: true }];
     const { prolog } = await started(() => replies.shift() as Reply);
     await prolog.query("kb_ok");
     await prolog.query("kb_bad");
@@ -1041,7 +1157,7 @@ describe("interactive queries", () => {
   test("cache read goals until a write", async () => {
     let count = 0;
     const { prolog, child } = await started(() => ({
-      out: `N = ${++count}.\n\n`,
+      bindings: { N: String(++count) },
     }));
     const first = await prolog.query("kb_entity(N)");
     expect(await prolog.query("kb_entity(N)")).toBe(first);
@@ -1054,14 +1170,14 @@ describe("interactive queries", () => {
     const cached = await prolog.query("kb_entity(N)");
     await prolog.query("kb_assert_x(a)");
     expect(await prolog.query("kb_entity(N)")).not.toBe(cached);
-    expect(child.written).toHaveLength(7);
+    expect(child.written).toHaveLength(6);
     prolog.invalidateCache();
     await prolog.query("kb_entity(N)");
-    expect(child.written).toHaveLength(8);
+    expect(child.written).toHaveLength(7);
   });
 
   test("keep a failed read out of the cache", async () => {
-    const replies: Reply[] = [{ out: "false.\n\n" }, { out: "X = 1.\n\n" }];
+    const replies: Reply[] = [{ fail: true }, { bindings: { X: "1" } }];
     const { prolog } = await started(() => replies.shift() as Reply);
     expect((await prolog.query("kb_entity(X)")).success).toBe(false);
     expect((await prolog.query("kb_entity(X)")).success).toBe(true);
@@ -1090,15 +1206,15 @@ describe("interactive queries", () => {
     const { prolog, child } = await started();
     await prolog.queryBatch([" kb_assert_a(x). ", "kb_x(y)"]);
     await prolog.query(["kb_x(y)"]);
-    expect(child.written.slice(1)).toStrictEqual([
-      wrapped("(rdf_transaction((kb_assert_a(x), kb_x(y))), kb_save)"),
-      wrapped("rdf_transaction((kb_x(y)))"),
+    expect(child.written).toStrictEqual([
+      request(1, "(rdf_transaction((kb_assert_a(x), kb_x(y))), kb_save)"),
+      request(2, "rdf_transaction((kb_x(y)))"),
     ]);
   });
 
   test("answer queries in order", async () => {
     const { prolog } = await started((goal) => ({
-      out: `G = ${goal.includes("first") ? "1" : "2"}.\n\n`,
+      bindings: { G: goal.includes("first") ? "1" : "2" },
     }));
     const results = await Promise.all([
       prolog.query("kb_first"),
@@ -1111,7 +1227,7 @@ describe("interactive queries", () => {
   });
 
   test("refuse a queued query once the process is lost", async () => {
-    const { prolog } = await started(() => ({ out: "X = 123456789.\n\n" }), {
+    const { prolog } = await started(() => ({ bindings: { X: "123456789" } }), {
       maxOutputBytes: 8,
     });
     const first = prolog.query("kb_big");
@@ -1122,26 +1238,15 @@ describe("interactive queries", () => {
     );
   });
 
-  test("wake on a frame split across chunks", async () => {
-    // Every 50 ms poll is held back, so only an output wake can answer.
-    const realSetTimeout = globalThis.setTimeout;
-    let polls = 0;
-    spyOn(globalThis, "setTimeout").mockImplementation(((
-      handler: () => void,
-      ms?: number,
-    ) => {
-      if (ms !== 50) return realSetTimeout(handler, ms);
-      polls += 1;
-      return realSetTimeout(handler, 60_000);
-    }) as never);
+  test("answer on a frame split across chunks", async () => {
+    const whole = frame(1, "T", ["", "X", "1"]);
     const { prolog } = await started(
       () => ({
-        chunks: ["X = 1.\n\n__KIBI_QUERY", "_FRAME_END__\ntrue.", "\n\n"],
+        chunks: [whole.slice(0, 3), whole.slice(3, 17), whole.slice(17)],
       }),
       { timeout: 1000 },
     );
     expect((await prolog.query("kb_split")).bindings).toStrictEqual({ X: "1" });
-    expect(polls).toBe(1);
   });
 
   test("refuse a lost or unstarted session", async () => {
@@ -1173,6 +1278,7 @@ function oneShotGoal(options: {
     `use_module('${KB}')`,
     "use_module(library(semweb/rdf_db))",
     "set_prolog_flag(answer_write_options, [max_depth(0), quoted(true)])",
+    "create_prolog_flag(kibi_query_page_bytes, 4194304, [type(integer)])",
     "getenv('KIBI_GOAL', GoalAtomEncoded), base64_encoded(GoalAtom, GoalAtomEncoded, [encoding(utf8), as(atom)])",
     "read_term_from_atom(GoalAtom, Goal, [variable_names(Vars)])",
     options.kb ? "getenv('KIBI_KB_PATH', KBPath), kb_attach(KBPath)" : "true",
@@ -1622,23 +1728,29 @@ describe("edge cases", () => {
   test("a restart drops cached answers and old output", async () => {
     let count = 0;
     const { prolog, child } = await started(() => ({
-      out: `N = ${++count}.\n\n`,
+      bindings: { N: String(++count) },
     }));
     await prolog.query("kb_entity(N)");
     child.close(0, null);
     let ready = false;
     const next = new FakeChild((fresh, chunk) => {
-      if (chunk === "true.\n")
-        setTimeout(() => {
-          ready = true;
-          fresh.out("true.\n\n");
-        }, 20);
-      else
+      const id = Number(/^Q \d+ (\d+) /.exec(chunk)?.[1]);
+      if (chunk.startsWith("Q "))
         queueMicrotask(() => {
-          fresh.err(STDERR_END);
-          fresh.out(`N = 9.\n\n${FRAME}`);
+          fresh.out(frame(id, "T", ["", "N", "9"]));
         });
     });
+    const emitReady = next.stdout as EventEmitter;
+    const onData = emitReady.on.bind(emitReady);
+    emitReady.on = ((event: string, listener: (...args: unknown[]) => void) => {
+      onData(event, listener);
+      if (event === "data")
+        setTimeout(() => {
+          ready = true;
+          next.out(READY);
+        }, 20);
+      return emitReady;
+    }) as never;
     queue.push(next);
     await prolog.start();
     expect(ready).toBe(true);
@@ -1651,9 +1763,11 @@ describe("edge cases", () => {
     const times = [0, 2000];
     spyOn(Date, "now").mockImplementation(() => times.shift() ?? 9999);
     queue.push(
-      new FakeChild((child) => {
-        setTimeout(() => child.err("ERROR: late\n"), 1);
-      }),
+      new FakeChild(
+        atStart((child) => {
+          setTimeout(() => child.err("ERROR: late\n"), 1);
+        }),
+      ),
     );
     await make({ oneShot: false }).start();
     expect(times).toStrictEqual([]);
@@ -1679,18 +1793,19 @@ describe("edge cases", () => {
     }
   });
 
-  test("wrap a goal unless it starts with once", async () => {
+  test("send the goal as written", async () => {
     const { prolog, child } = await started();
     await prolog.query("x, once(y)");
-    expect(child.written[1]).toBe(wrapped("x, once(y)"));
-    expect(child.written[1]?.startsWith("catch(once((x, once(y))), _E,")).toBe(
-      true,
-    );
+    expect(child.written[0]).toBe(request(1, "x, once(y)"));
   });
 
   test("stay quiet without debugging", async () => {
     const logs = captureLogs();
-    const replies: Reply[] = [{}, { err: "ERROR: bad\n" }, { silent: true }];
+    const replies: Reply[] = [
+      {},
+      { diag: "ERROR: bad\n", fail: true },
+      { silent: true },
+    ];
     const { prolog } = await started(() => replies.shift() as Reply, {
       timeout: 20,
     });
@@ -1738,7 +1853,10 @@ describe("edge cases", () => {
   });
 
   test("settle the timeout of every failed query", async () => {
-    const replies: Reply[] = [{ err: "ERROR: bad\n" }, { out: "false.\n\n" }];
+    const replies: Reply[] = [
+      { diag: "ERROR: bad\n", fail: true },
+      { fail: true },
+    ];
     const { prolog } = await started(() => replies.shift() as Reply, {
       timeout: 30,
     });
@@ -1756,10 +1874,13 @@ describe("edge cases", () => {
     expect(inner(exiting.prolog).terminationReason).toBe(
       "process exited during query: kb_exit",
     );
-    const overflowing = await started(() => ({ out: "123456789" }), {
-      timeout: 200,
-      maxOutputBytes: 4,
-    });
+    const overflowing = await started(
+      () => ({ bindings: { X: "123456789" } }),
+      {
+        timeout: 200,
+        maxOutputBytes: 4,
+      },
+    );
     await overflowing.prolog.query("kb_big");
     await new Promise((resolve) => setTimeout(resolve, 230));
     expect(inner(overflowing.prolog).terminationReason).toBe(
@@ -1767,31 +1888,23 @@ describe("edge cases", () => {
     );
   });
 
-  test("read a frame at the start of the output", async () => {
-    const { prolog } = await started(() => ({ out: "" }), { timeout: 200 });
+  test("answer a goal that binds nothing", async () => {
+    const { prolog } = await started(() => ({}), { timeout: 200 });
     expect(await prolog.query("kb_empty")).toStrictEqual({
       success: true,
       bindings: {},
     });
   });
 
-  test("read false only on the last line", async () => {
-    const { prolog } = await started(() => ({ out: "false.\nX = 1.\n\n" }));
-    expect(await prolog.query("kb_x(X)")).toStrictEqual({
-      success: true,
-      bindings: { X: "1" },
-    });
-  });
-
   test("keep other cached reads after a read", async () => {
     let count = 0;
     const { prolog, child } = await started(() => ({
-      out: `N = ${++count}.\n\n`,
+      bindings: { N: String(++count) },
     }));
     const a = await prolog.query("kb_a(N)");
     await prolog.query("kb_b(N)");
     expect(await prolog.query("kb_a(N)")).toBe(a);
-    expect(child.written).toHaveLength(3);
+    expect(child.written).toHaveLength(2);
   });
 
   test("report elapsed seconds", async () => {
@@ -1804,54 +1917,35 @@ describe("edge cases", () => {
     expect(logs[1]).toBe("[prolog debug] query success: kb_ok elapsed=0.5s");
   });
 
-  test("leave a stderr report without a frame to the poll", async () => {
+  test("an error report arrives in the answer frame", async () => {
     const { prolog } = await started(() => ({
-      silent: true,
-      err: "ERROR: early\n",
+      diag: "ERROR: early\n",
+      fail: true,
     }));
-    const startedAt = Date.now();
     expect((await prolog.query("kb_e")).error).toBe("early");
-    expect(Date.now() - startedAt).toBeGreaterThanOrEqual(40);
   });
 
-  test("ignore output between queries", async () => {
+  test("end the session on output that is no frame", async () => {
     const { prolog, child } = await started();
     await prolog.query("kb_a");
     child.out("stray\n");
-    await new Promise((resolve) => setImmediate(resolve));
-    expect(prolog.isRunning()).toBe(true);
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(prolog.needsRestart()).toBe(true);
+    expect(inner(prolog).terminationReason).toBe(
+      'Prolog frame protocol violation: unexpected output "stray"',
+    );
   });
 
-  test("fill each interactive buffer up to its cap", async () => {
+  test("end the session when a frame outgrows the cap", async () => {
     const replies: Reply[] = [
-      { out: "12345" },
-      { chunks: ["x".repeat(2 + FRAME.length), "1234"] },
+      { bindings: { X: "1" } },
+      { bindings: { X: "123456789012" } },
     ];
     const { prolog } = await started(() => replies.shift() as Reply, {
-      maxOutputBytes: 5 + FRAME.length,
+      maxOutputBytes: frame(2, "T", ["", "X", "1"]).length,
     });
     expect((await prolog.query("kb_fit")).success).toBe(true);
-    expect((await prolog.query("kb_over")).error).toBe(
-      "Query exceeded bounded Prolog output capacity (ENOBUFS); narrow the operation or reduce stored entity size",
-    );
-    const cap = 7 + FRAME.length;
-    // With its stderr frame end, the first report fills the cap exactly.
-    const errs: Reply[] = [
-      { err: "x".repeat(cap - STDERR_END.length) },
-      { silent: true },
-    ];
-    const noisy = await started(() => errs.shift() as Reply, {
-      maxOutputBytes: cap,
-    });
-    const fit = await noisy.prolog.query("kb_fit");
-    expect(fit.success).toBe(true);
-    const pending = noisy.prolog.query("kb_over");
-    await new Promise((resolve) => setTimeout(resolve, 10));
-    noisy.child.err("1234");
-    noisy.child.err("x".repeat(cap - 3));
-    expect((await pending).error).toBe(
-      "Query exceeded bounded Prolog output capacity (ENOBUFS); narrow the operation or reduce stored entity size",
-    );
+    expect((await prolog.query("kb_over")).error).toBe(OVERFLOW);
   });
 
   test("judge usability by every process field", async () => {
@@ -2167,33 +2261,21 @@ describe("query timers", () => {
     await prolog.query("kb_new");
     await new Promise((resolve) => setTimeout(resolve, 120));
     await prolog.query("kb_t");
-    expect(next.written).toHaveLength(3);
+    expect(next.written).toHaveLength(2);
   });
 
-  test("wake only for an answer frame", async () => {
+  test("log one success per answer frame", async () => {
     process.env.KIBI_PROLOG_DEBUG = "1";
     const logs = captureLogs();
+    const whole = frame(1, "T", ["", "X", "1"]);
     const { prolog } = await started(() => ({
-      chunks: ["X = 1.\n", "\n", FRAME],
+      chunks: [whole.slice(0, 9), whole.slice(9, 20), whole.slice(20)],
     }));
     expect((await prolog.query("kb_x(X)")).bindings).toStrictEqual({ X: "1" });
     await new Promise((resolve) => setTimeout(resolve, 120));
     expect(logs.filter((line) => line.includes("query success"))).toHaveLength(
       1,
     );
-  });
-
-  test("find a frame at the very start without the poll", async () => {
-    const realSetTimeout = globalThis.setTimeout;
-    spyOn(globalThis, "setTimeout").mockImplementation(((
-      handler: () => void,
-      ms?: number,
-    ) => realSetTimeout(handler, ms === 50 ? 60_000 : ms)) as never);
-    const { prolog } = await started(() => ({ out: "" }), { timeout: 500 });
-    expect(await prolog.query("kb_empty")).toStrictEqual({
-      success: true,
-      bindings: {},
-    });
   });
 
   test("clear the timeout of a finished one-shot child", async () => {
@@ -2204,94 +2286,68 @@ describe("query timers", () => {
   });
 });
 
-describe("stderr frame end", () => {
-  // Every 50 ms poll is held back, so only an output wake can answer.
-  function holdPolls(): { count: number } {
-    const polls = { count: 0 };
-    const realSetTimeout = globalThis.setTimeout;
-    spyOn(globalThis, "setTimeout").mockImplementation(((
-      handler: () => void,
-      ms?: number,
-    ) => {
-      if (ms !== 50) return realSetTimeout(handler, ms);
-      polls.count += 1;
-      return realSetTimeout(handler, 60_000);
-    }) as never);
-    return polls;
-  }
-
+describe("stderr and answer frames", () => {
   const tick = (ms: number) =>
     new Promise((resolve) => globalThis.setTimeout(resolve, ms));
 
-  test("wait for it after the stdout frame, then wake on it", async () => {
-    const { prolog, child } = await started(() => ({ silent: true }), {
-      timeout: 1000,
-    });
-    let settled = false;
-    const pending = prolog.query("kb_x(X)").then((result) => {
-      settled = true;
-      return result;
-    });
-    await tick(5);
-    child.out(`X = 1.\n\n${FRAME}`);
-    await tick(120);
-    expect(settled).toBe(false);
-    const polls = holdPolls();
-    child.err("__KIBI_QUERY_STDERR");
-    child.err("_END__\n");
-    expect(await pending).toStrictEqual({
+  test("keep the live stderr out of a query's answer", async () => {
+    const { prolog } = await started(() => ({
+      live: "warning from the pipe\n",
+      bindings: { X: "1" },
+    }));
+    expect(await prolog.query("kb_x(X)")).toStrictEqual({
       success: true,
       bindings: { X: "1" },
     });
-    expect(polls.count).toBe(0);
   });
 
-  test("wake only once both frame ends were read", async () => {
-    const polls = holdPolls();
-    const { prolog, child } = await started(() => ({ silent: true }), {
-      timeout: 1000,
-    });
-    const pending = prolog.query("kb_x(X)");
-    await tick(5);
-    child.out(`X = 1.\n\n${FRAME}`);
-    await tick(5);
-    child.err(STDERR_END);
-    expect((await pending).bindings).toStrictEqual({ X: "1" });
-    expect(polls.count).toBe(1);
-  });
-
-  test("classify a report read after the stdout frame", async () => {
-    holdPolls();
-    const { prolog, child } = await started(() => ({ silent: true }), {
-      timeout: 1000,
-    });
-    const pending = prolog.query("kb_x(X)");
-    await tick(5);
-    child.out(`false.\n\n${FRAME}`);
-    await tick(5);
-    child.err(`ERROR: late report\n${STDERR_END}`);
-    expect(await pending).toStrictEqual({
+  test("classify a report carried by a failed frame", async () => {
+    const { prolog } = await started(() => ({
+      diag: "ERROR: late report\n",
+      fail: true,
+    }));
+    expect(await prolog.query("kb_x(X)")).toStrictEqual({
       success: false,
       bindings: {},
       error: "late report",
     });
   });
 
-  test("keep it out of the error text", async () => {
-    const { prolog } = await started(() => ({ err: "ERROR:\n" }));
+  test("classify a report even when the goal succeeded", async () => {
+    const { prolog } = await started(() => ({
+      diag: "ERROR: reported\n",
+      bindings: { X: "1" },
+    }));
+    expect((await prolog.query("kb_x(X)")).success).toBe(false);
+  });
+
+  test("keep markers out of the error text", async () => {
+    const { prolog } = await started(() => ({ diag: "ERROR:\n", fail: true }));
     expect((await prolog.query("kb_x")).error).toBe("Unknown error");
   });
 
-  test("wake on an overflow read with a pending wake", async () => {
-    holdPolls();
+  test("live stderr past the tail bound does not kill the waiting query", async () => {
     const { prolog, child } = await started(() => ({ silent: true }), {
       timeout: 1000,
-      maxOutputBytes: 8,
     });
-    const pending = prolog.query("kb_noisy");
+    const pending = prolog.query("kb_noisy(X)");
     await tick(5);
-    child.err("1234");
-    child.err("123456789");
-    expect((await pending).error).toBe(OVERFLOW);
+    child.err("a".repeat(40 * 1024));
+    child.err(`${"b".repeat(40 * 1024)}\n__KIBI_STAGE__:tail_stage\n`);
+    child.out(frame(1, "T", ["", "X", "1"]));
+    expect((await pending).bindings).toStrictEqual({ X: "1" });
+    expect(inner(prolog).errorBufferBytes).toBeLessThanOrEqual(64 * 1024);
+    expect(inner(prolog).errorBuffer).toContain("__KIBI_STAGE__:tail_stage");
+  });
+
+  test("answer a pending query when its frame arrives after other output", async () => {
+    const { prolog, child } = await started(() => ({ silent: true }), {
+      timeout: 1000,
+    });
+    const pending = prolog.query("kb_x(X)");
+    await tick(5);
+    child.err("noise\n");
+    child.out(frame(1, "T", ["", "X", "1"]));
+    expect((await pending).bindings).toStrictEqual({ X: "1" });
   });
 });

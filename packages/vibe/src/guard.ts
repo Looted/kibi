@@ -58,7 +58,7 @@ import {
   type GuardedChange,
   committedContent,
   contentBeforeEdit,
-  guardedChangeAfterNotice,
+  guardedChangeNotice,
   guardedChangeSince,
 } from "@getkibi/agent-core/level-guard";
 import {
@@ -71,6 +71,9 @@ import {
   downstreamEditText,
   editFocus,
 } from "@getkibi/agent-core/snippets";
+
+/** The hook scripts record the route they were entered through. */
+export { recordRoute } from "@getkibi/agent-core/route-trace";
 
 /** Vibe's file-writing tools, with or without the `file_system.` prefix. */
 const EDIT_TOOLS = new Set(["edit", "write_file", "search_replace"]);
@@ -469,9 +472,10 @@ export function guardedChangeAfter(
 }
 
 /**
- * post_tool after an edit, bash write, or kb_upsert/kb_record: the notice to
- * ask the person about a change of the Kibi level or a lowered
- * required_evidence (once per change per session), the firm-requirement notice
+ * post_tool after an edit, bash write, or kb_upsert/kb_record: the notice that
+ * a change of the Kibi level or a lowered required_evidence is the person's
+ * decision, held by the commit gate until they approve it (once per change
+ * per session), the firm-requirement notice
  * (once per requirement per session), then the rule-capture template on the
  * first source edit of a session whose prompt stated a rule.
  */
@@ -513,7 +517,7 @@ export function postEditNote(
   const guarded = guardedChangeAfter(workspaceRoot, input, edited);
   const guardedNote =
     guarded !== undefined && claimGuardedChangeNotice(decision, guarded)
-      ? guardedChangeAfterNotice(guarded)
+      ? guardedChangeNotice(guarded)
       : undefined;
   const targets = edited.filter(
     (target) => !target.relative.startsWith(".kb/"),

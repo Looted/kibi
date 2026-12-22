@@ -21,6 +21,7 @@ export type KibiImpactDiagnosticId =
   | "sibling_rule_unreviewed"
   | "firm_requirement_contradicted"
   | "firm_reason_missing"
+  | "decision_unapproved"
   | "multi_requirement_symbol_review"
   | "duplicate_symbol_coordinate_review"
   | "duplicate_symbol_manifest_entries"

@@ -552,3 +552,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-74528e9a1af7
+  - type: executable_for
+    from: SYM-test-read-write-queue
+    to: TEST-engine-concurrent-reads
+    created_at: 2026-12-20T13:07:01.585Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-6357434dee2c

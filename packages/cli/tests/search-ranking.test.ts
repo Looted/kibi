@@ -1339,6 +1339,21 @@ describe("loadMarkdownBody — files on disk", () => {
   });
 });
 
+describe("rankEntities ties", () => {
+  test("an entity without a type sorts before a typed one of the same score", async () => {
+    const untyped = makeEntity({ id: "Z-1", title: "Alpha" });
+    Reflect.deleteProperty(untyped, "type");
+    const typed = makeEntity({ id: "A-1", title: "Alpha", type: "A" });
+    for (const entities of [
+      [typed, untyped],
+      [untyped, typed],
+    ]) {
+      const ranked = await rankEntities(entities, "Alpha", "/workspace");
+      expect(ranked.map((match) => match.entity.id)).toEqual(["Z-1", "A-1"]);
+    }
+  });
+});
+
 describe("snippetFromMatchedLine", () => {
   test("keeps lines of up to 160 characters", () => {
     expect(snippetFromMatchedLine("x".repeat(160))).toBe("x".repeat(160));

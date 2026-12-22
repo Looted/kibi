@@ -1,9 +1,10 @@
 ---
 title: The Claude Code and Antigravity hooks ask the person before a change of the Kibi level or a lowered required_evidence
-status: open
+status: closed
 priority: must
 required_evidence: tested
 tags:
+  - historical-status:superseded
   - levels
 semantic_text: Before an edit that changes the Kibi level, or an edit, kb_upsert call or kb_record call that lowers a requirement's required_evidence, the Claude Code pre-edit hook must ask the person. Before such a change, the Antigravity pre-edit hook must ask the person.
 origin:

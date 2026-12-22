@@ -340,6 +340,23 @@ describe("registerConfiguredTools, exact", () => {
     expect(del).toStrictEqual([[args, withProlog]]);
   });
 
+  test("record runs its catalog spec with the session engine", async () => {
+    const record = stub(getSpec("kb_record"), "execute");
+    const { registered } = setup();
+    await run(registered, "kb_record", { r: 1 });
+    expect(record).toStrictEqual([[{ r: 1 }, withProlog]]);
+  });
+
+  test("firm-edit review and supersede run their catalog specs", async () => {
+    const review = stub(getSpec("kb_review_firm_edit"), "execute");
+    const supersede = stub(getSpec("kb_supersede"), "execute");
+    const { registered } = setup();
+    await run(registered, "kb_review_firm_edit", { f: 1 });
+    await run(registered, "kb_supersede", { s: 1 });
+    expect(review).toStrictEqual([[{ f: 1 }, context]]);
+    expect(supersede).toStrictEqual([[{ s: 1 }, context]]);
+  });
+
   test("impact review runs its catalog spec", async () => {
     const review = stub(getSpec("kb_prepare_impact_review"), "execute");
     const { registered } = setup();
@@ -506,11 +523,59 @@ describe("withUnlistedRoutes", () => {
         ],
       }),
       listed,
-    ) as { content: { text: string }[] };
+    ) as { content: { type: string; text: string }[] };
+    expect(routed.content.map((block) => block.type)).toStrictEqual([
+      "text",
+      "text",
+    ]);
     expect(routed.content.map((block) => block.text)).toStrictEqual([
       "done",
       `Not listed in this session, so run with the same input through the project CLI: kb_delete as npx --no-install kibi ${getSpec("kb_delete").cliName} --input -; kb_plan_bootstrap as npx --no-install kibi plan-bootstrap --input -.`,
     ]);
+  });
+
+  test("reads the steps a result keeps under data, and only from lists", () => {
+    const listed = new Set(["kb_status"]);
+    const routed = withUnlistedRoutes(
+      result({
+        data: { nextActions: [{ operation: "kb_delete" }] },
+        nextActions: { operation: "kb_graph" },
+      }),
+      listed,
+    ) as { content: { text: string }[] };
+    expect(routed.content.map((block) => block.text)).toStrictEqual([
+      "done",
+      `Not listed in this session, so run with the same input through the project CLI: kb_delete as npx --no-install kibi ${getSpec("kb_delete").cliName} --input -.`,
+    ]);
+  });
+
+  test("a step that names no operation, or none of Kibi's, routes nothing", () => {
+    const plain = result({
+      nextActions: [{ operation: 5 }, { operation: null }, {}, "kb_delete"],
+    });
+    expect(withUnlistedRoutes(plain, new Set())).toBe(plain);
+    const bare = { content: [{ type: "text", text: "done" }] };
+    expect(withUnlistedRoutes(bare, new Set())).toBe(bare);
+  });
+
+  test("does not call getSpec or throw when bootstrap.nextAction is absent", () => {
+    const specSpy = spyOn(runtimeModule, "getSpec");
+    restores.push(() => specSpy.mockRestore());
+    const plain = result({ nextActions: [{ operation: "kb_status" }] });
+    expect(withUnlistedRoutes(plain, new Set(["kb_status"]))).toBe(plain);
+    const unknown = result({
+      nextActions: [{ operation: "not_a_tool" }, { operation: 5 }, null],
+    });
+    expect(withUnlistedRoutes(unknown, new Set(["kb_status"]))).toBe(unknown);
+    expect(specSpy).not.toHaveBeenCalled();
+  });
+
+  test("a result whose content is not a list is left alone", () => {
+    const odd = {
+      content: "done",
+      structuredContent: { nextActions: [{ operation: "kb_delete" }] },
+    };
+    expect(withUnlistedRoutes(odd, new Set())).toBe(odd);
   });
 
   test("leaves a result alone when every tool is listed or nothing is unlisted", () => {
@@ -518,6 +583,8 @@ describe("withUnlistedRoutes", () => {
     expect(withUnlistedRoutes(plain, undefined)).toBe(plain);
     expect(withUnlistedRoutes(plain, new Set(["kb_delete"]))).toBe(plain);
     expect(withUnlistedRoutes(null, new Set())).toBeNull();
+    expect(withUnlistedRoutes(undefined, new Set())).toBeUndefined();
+    expect(withUnlistedRoutes("done", new Set())).toBe("done");
     const noContent = { structuredContent: {} };
     expect(withUnlistedRoutes(noContent, new Set())).toBe(noContent);
   });

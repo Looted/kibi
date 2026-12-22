@@ -699,3 +699,31 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-ca470750350b
+  - type: specified_by
+    from: REQ-check-collectors-merge-fixed-order
+    to: SCEN-check-collectors-merge-fixed-order
+    created_at: 2026-12-19T18:26:10.233Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-1cadc5ffef86
+  - type: constrains
+    from: REQ-check-collectors-merge-fixed-order
+    to: FACT-check-collectors-subject
+    created_at: 2026-12-19T18:27:40.798Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-85407dd2af46
+  - type: requires_property
+    from: REQ-check-collectors-merge-fixed-order
+    to: FACT-check-collectors-merge-in-rule-order
+    created_at: 2026-12-19T18:27:40.824Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-931c06b0dcc7
+  - type: specified_by
+    from: REQ-check-collectors-merge-fixed-order
+    to: SCEN-CASE-check-collectors-merge-fixed-order-COMPLETION-ORDER
+    created_at: 2026-12-19T18:30:29.018Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-94b1385b0be7

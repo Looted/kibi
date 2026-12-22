@@ -21,7 +21,9 @@ describe("MCP handler error wrappers", () => {
         id: "missing-skill",
         resource: "resources/x.md",
       }),
-    ).rejects.toThrow("Skills read failed");
+    ).rejects.toThrow(
+      new Error("Skills read failed: Skill not found: missing-skill"),
+    );
   });
 
   test("skills list wraps executor failures", async () => {
@@ -32,7 +34,7 @@ describe("MCP handler error wrappers", () => {
     );
     try {
       await expect(handleKbSkillsList({})).rejects.toThrow(
-        "Skills list failed: list down",
+        new Error("Skills list failed: list down"),
       );
     } finally {
       spy.mockRestore();
@@ -47,7 +49,7 @@ describe("MCP handler error wrappers", () => {
     );
     try {
       await expect(handleKbSkillsLoad({ id: "kibi-usage" })).rejects.toThrow(
-        "Skills load failed: load down",
+        new Error("Skills load failed: load down"),
       );
     } finally {
       spy.mockRestore();

@@ -331,7 +331,7 @@ describe("kibi-antigravity hook-runner lifecycle", () => {
     expect(JSON.stringify(await drain(3))).not.toContain("REQ-order-version");
   });
 
-  test("asks before editing code that implements a firm requirement, and stops asking after approval", async () => {
+  test("warns before editing code that implements a firm requirement, asks nobody, and stops warning once the edit lands", async () => {
     const { root, pluginData } = createKibiWorkspace({ firmRequirement: true });
     const env = { KIBI_TELEMETRY: "0" };
     const editArgs = {
@@ -339,6 +339,19 @@ describe("kibi-antigravity hook-runner lifecycle", () => {
       Target: "return Math.round(amount * 100) / 100;",
       Replacement: "return Math.floor(amount * 100) / 100;",
     };
+    const firmWarning = async (invocationNum: number) =>
+      (
+        await runHook(
+          {
+            hookEventName: "PreInvocation",
+            conversationId: "conv-firm",
+            cwd: root,
+            workspacePaths: [root],
+            invocationNum,
+          },
+          { pluginData, env },
+        )
+      ).injectSteps?.[0]?.systemMessage.systemMessage ?? "";
 
     const preEdit = await runHook(
       {
@@ -350,11 +363,15 @@ describe("kibi-antigravity hook-runner lifecycle", () => {
       },
       { pluginData, env },
     );
-    expect(preEdit.decision).toBe("force_ask");
-    expect(preEdit.reason).toContain("REQ-checkout-rounding");
-    expect(preEdit.reason).toContain("roundTotal");
+    // No prompt: the call passes and the warning reaches the agent next turn.
+    expect(preEdit).toEqual({ decision: "allow" });
+    const warning = await firmWarning(2);
+    expect(warning).toContain(
+      "Kibi: this edit changes roundTotal in src/checkout.ts, which implements a firm requirement",
+    );
+    expect(warning).toContain("kibi check --staged blocks the commit");
 
-    // Declined tool call (PostToolUse with error) must NOT confirm the firm requirement.
+    // A failed tool call (PostToolUse with error) must NOT settle the firm requirement.
     await runHook(
       {
         hookEventName: "PostToolUse",
@@ -377,9 +394,10 @@ describe("kibi-antigravity hook-runner lifecycle", () => {
       },
       { pluginData, env },
     );
-    expect(retryBeforeApproval.decision).toBe("force_ask");
+    expect(retryBeforeApproval).toEqual({ decision: "allow" });
+    expect(await firmWarning(3)).toContain("REQ-checkout-rounding");
 
-    // Approved edit reaches PostToolUse without error -> confirms REQ-checkout-rounding.
+    // The edit lands (PostToolUse without error) -> settles REQ-checkout-rounding.
     await runHook(
       {
         hookEventName: "PostToolUse",
@@ -409,8 +427,9 @@ describe("kibi-antigravity hook-runner lifecycle", () => {
       { pluginData, env },
     );
     expect(nextEdit).toEqual({ decision: "allow" });
+    expect(await firmWarning(4)).not.toContain("which implements a firm");
 
-    // Opt-out disables firm edit confirmation.
+    // Opt-out disables the firm edit warning.
     const optedOut = await runHook(
       {
         hookEventName: "PreToolUse",
@@ -422,6 +441,49 @@ describe("kibi-antigravity hook-runner lifecycle", () => {
       { pluginData, env: { ...env, [CONFIRM_FIRM_EDITS_ENV]: "0" } },
     );
     expect(optedOut).toEqual({ decision: "allow" });
+  });
+
+  test("warns before multi-edit edit_file({ Edits }) on a firm requirement", async () => {
+    const { root, pluginData } = createKibiWorkspace({ firmRequirement: true });
+    const env = { KIBI_TELEMETRY: "0" };
+
+    const preEdit = await runHook(
+      {
+        hookEventName: "PreToolUse",
+        conversationId: "conv-firm-multi",
+        cwd: root,
+        workspacePaths: [root],
+        toolCall: {
+          id: "e-multi-1",
+          name: "edit_file",
+          args: {
+            Path: path.join(root, "src", "checkout.ts"),
+            Edits: [
+              {
+                Target: "return Math.round(amount * 100) / 100;",
+                Replacement: "return Math.floor(amount * 100) / 100;",
+              },
+            ],
+          },
+        },
+      },
+      { pluginData, env },
+    );
+    expect(preEdit).toEqual({ decision: "allow" });
+    const preInv = await runHook(
+      {
+        hookEventName: "PreInvocation",
+        conversationId: "conv-firm-multi",
+        cwd: root,
+        workspacePaths: [root],
+        invocationNum: 2,
+      },
+      { pluginData, env },
+    );
+    const warning = preInv.injectSteps?.[0]?.systemMessage.systemMessage ?? "";
+    expect(warning).toContain(
+      "Kibi: this edit changes roundTotal in src/checkout.ts, which implements a firm requirement",
+    );
   });
 
   test("stamps workspaceRoot via overwrite on Kibi MCP calls and reminds once on Stop", async () => {
@@ -570,7 +632,7 @@ describe("kibi-antigravity hook-runner lifecycle", () => {
   });
 });
 
-describe("Kibi level and required evidence confirmation", () => {
+describe("Kibi level and required evidence warning", () => {
   const env = { KIBI_TELEMETRY: "0" };
   function guarded() {
     const { root, pluginData } = createKibiWorkspace();
@@ -594,30 +656,52 @@ describe("Kibi level and required evidence confirmation", () => {
         },
         { pluginData, env },
       );
-    return { root, pre };
+    // The warnings queued for the agent's next turn.
+    const warning = async (invocationNum: number) =>
+      (
+        await runHook(
+          {
+            hookEventName: "PreInvocation",
+            conversationId: "conv-guard",
+            cwd: root,
+            workspacePaths: [root],
+            invocationNum,
+          },
+          { pluginData, env },
+        )
+      ).injectSteps?.[0]?.systemMessage.systemMessage ?? "";
+    return { root, pre, warning };
   }
 
-  test("a write that changes the level is force-asked", async () => {
-    const { root, pre } = guarded();
+  test("an edit tool call with no usable path passes and warns nobody", async () => {
+    const { pre, warning } = guarded();
+    for (const args of [{}, { TargetFile: "" }]) {
+      expect(await pre("write_to_file", args)).toEqual({ decision: "allow" });
+    }
+    expect(await warning(2)).not.toContain("Kibi level");
+  });
+
+  test("a write that changes the level passes and warns the agent", async () => {
+    const { root, pre, warning } = guarded();
     const output = await pre("write_to_file", {
       TargetFile: path.join(root, "package.json"),
       CodeContent: JSON.stringify({ name: "app", kibi: { level: "remember" } }),
     });
-    expect(output.decision).toBe("force_ask");
-    expect(output.reason).toContain(
-      "changes the Kibi level from test to remember",
-    );
+    expect(output).toEqual({ decision: "allow" });
+    const text = await warning(2);
+    expect(text).toContain("changes the Kibi level from test to remember");
+    expect(text).toContain("kibi check --staged blocks the commit");
   });
 
-  test("an edit or a kb_upsert that lowers a floor is force-asked", async () => {
-    const { root, pre } = guarded();
+  test("an edit, a kb_upsert or a shell command that lowers a floor or moves the level passes and warns the agent", async () => {
+    const { root, pre, warning } = guarded();
     const edit = await pre("replace_file_content", {
       TargetFile: path.join(root, ".kb", "requirements", "REQ-floor.md"),
       TargetContent: "required_evidence: tested",
       ReplacementContent: "required_evidence: asserted",
     });
-    expect(edit.decision).toBe("force_ask");
-    expect(edit.reason).toContain(
+    expect(edit).toEqual({ decision: "allow" });
+    expect(await warning(2)).toContain(
       "REQ-floor must reach from tested to asserted",
     );
     const call = await pre("call_mcp_tool", {
@@ -629,8 +713,11 @@ describe("Kibi level and required evidence confirmation", () => {
         properties: { required_evidence: "unverified" },
       }),
     });
-    expect(call.decision).toBe("force_ask");
+    expect(call.decision).toBe("allow");
     expect(call.overwrite).toBeDefined();
+    expect(await warning(3)).toContain(
+      "REQ-floor must reach from tested to unverified",
+    );
     const raised = await pre("call_mcp_tool", {
       ServerName: "kibi",
       ToolName: "kb_upsert",
@@ -641,13 +728,13 @@ describe("Kibi level and required evidence confirmation", () => {
       }),
     });
     expect(raised.decision).toBe("allow");
+    expect(await warning(4)).toBe("");
 
-    // Shell kibi init --level remember is force-asked too.
     const shellLevel = await pre("run_command", {
       CommandLine: "kibi init --level remember",
     });
-    expect(shellLevel.decision).toBe("force_ask");
-    expect(shellLevel.reason).toContain(
+    expect(shellLevel.decision).toBe("allow");
+    expect(await warning(5)).toContain(
       "changes the Kibi level from test to remember",
     );
   });

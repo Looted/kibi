@@ -1,0 +1,24 @@
+{
+  "test_id": "TEST-codex-cursor-zcode-opencode-guarded-change-warns",
+  "steps": [
+    [
+      "bun",
+      "test",
+      "--timeout",
+      "60000",
+      "./packages/agent-core/tests/level-guard.test.ts"
+    ],
+    [
+      "bun",
+      "test",
+      "--timeout",
+      "60000",
+      "--test-name-pattern",
+      "Kibi level and required evidence",
+      "./packages/codex/tests/hook-runner.test.ts",
+      "./packages/cursor/tests/hook-runner.test.ts",
+      "./packages/zcode/tests/hook-runner.test.ts",
+      "./packages/opencode/tests/decision-hooks.test.ts"
+    ]
+  ]
+}

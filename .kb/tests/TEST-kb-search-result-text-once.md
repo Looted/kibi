@@ -1,6 +1,6 @@
 ---
 title: kb_search gives a result row's text once, a governing title once, and every operation result lists each next action once
-status: pending
+status: passing
 priority: must
 verification_scope: end_to_end
 verification_perspective: internal
@@ -21,17 +21,17 @@ id: TEST-kb-search-result-text-once
 type: test
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-a6a50271429b89b25fde6ab5
+    receipt_id: PR-b1f22843d98e6a36a57cd6b2
     test_id: TEST-kb-search-result-text-once
     scope: end_to_end
     outcome: passed
-    code_snapshot: d7b5e57d49257925062c65c16001f4347a9bb3e737b7e930ca9aae47ca66e945
-    environment_hash: 706cc4b3a09461713e9b5f9322b745f0ff9efde3e1a78b85f7ca1a67475b6988
-    started_at: '2026-12-19T08:30:04.266Z'
-    finished_at: '2026-12-19T08:30:05.050Z'
-    artifact_digest: 80f95cf9cbd44d4461eb6f8aa453a0a5d51a3b955aacd8ab3c486af9709d607e
+    code_snapshot: 1bae23b639e80cec9ba703fdfb54f865ef3388a3f856f0878ea7b39881db12b8
+    environment_hash: 8c28bfe97999f50f6b499d06d26c16ce63bd84a450e406e91985a733468b47c7
+    started_at: '2026-12-21T22:03:03.410Z'
+    finished_at: '2026-12-21T22:03:04.725Z'
+    artifact_digest: 9313f835d1863ec28e78e6445baa9f1babee52c60f13d2986aad60401e8f7f50
     contract_hash: 30b087d38aa5361236c5d0a7d6a715bacb88d0272a0e5918bafcb7f7929f0c03
-    binding_hash: f45478ead18fc87241c90a058f225494d7b1b73c799611c732a3b9f7a66c0903
+    binding_hash: d0cad43ffb76c2e19720125ef620f1df0cd8b948fe6b86c80eeddd1b8d7c12d5
     fingerprint: 44a199ea1c314222203327c7e45799bec5718333bc9babf8f6a7054e1425b8f7
     fingerprint_components:
       contract: 30b087d38aa5361236c5d0a7d6a715bacb88d0272a0e5918bafcb7f7929f0c03

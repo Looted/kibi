@@ -1,5 +1,5 @@
 ---
-title: An edit inside a firm requirement's symbol is held for the person instead of landing unasked
+title: An edit inside a firm requirement's symbol is not let through without a warning, and is not put to the person
 status: active
 expects: rejection
 tags:
@@ -10,6 +10,6 @@ origin:
 id: SCEN-NEG-claude-firm-edit-confirmation-UNCONFIRMED-EDIT
 type: scenario
 ---
-Given a symbol that implements a current firm requirement, when the agent issues an Edit that changes it, then the kibi-claude PreToolUse hook does not let the edit through unasked: it answers with permissionDecision ask and a reason naming the symbol and the requirement.
+Given a symbol that implements a current firm requirement, when the agent issues an Edit that changes it, then the kibi-claude PreToolUse hook does not let the edit through silently: its additionalContext warns the agent, naming the symbol and the requirement. It does not answer with a permissionDecision, so nobody is asked and an unattended session keeps running; kibi check --staged blocks the commit instead.
 
-This is the failure side of firm edit confirmation: an edit that would silently override a recorded firm decision is put to the person first. packages/claude/tests/hook-runner.test.ts "an edit inside a firm requirement's symbol is put to the person, with the requirement named to both" exercises it.
+This is the failure side of the firm edit warning. packages/claude/tests/hook-runner.test.ts "an edit inside a firm requirement's symbol warns the agent and asks nobody" exercises it.

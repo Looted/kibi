@@ -45,6 +45,7 @@ import {
 import { dirname, join } from "node:path";
 import { LATEST_KB_SCHEMA_VERSION } from "../packages/cli/src/utils/schema-version.js";
 import { KIBI_PLUGIN_API_VERSION } from "../packages/plugin-sdk/src/protocol.js";
+import { checkChangesetClaims, stripClaimLinks } from "./changeset-claims";
 import { parseChangesetPackages } from "./check-release-bumps";
 import { PACKAGE_CATALOG } from "./package-catalog";
 
@@ -490,7 +491,7 @@ export function parseChangesetEntry(
     }
     paragraph.push(line.trim());
   }
-  const title = TITLE.exec(paragraph.join(" "));
+  const title = TITLE.exec(stripClaimLinks(paragraph.join(" ")).trim());
   if (!title) {
     problems.push(
       `${where} must follow its release marker with a paragraph that opens with a bold title ending in a period, such as '**Smaller search answers.** What the user notices.'`,
@@ -638,6 +639,7 @@ export function checkRelease(repo: RepoIo): string[] {
   }
   problems.push(...changesetNameProblems(repo));
   problems.push(...changesetReleaseProblems(repo));
+  problems.push(...checkChangesetClaims(repo).problems);
   let history: ReleaseManifest[] = [];
   try {
     history = readHistory(repo);

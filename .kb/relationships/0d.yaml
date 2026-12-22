@@ -559,3 +559,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-efbc9c7e940e
+  - type: implements
+    from: SYM-route-trace-marker-mark-tests
+    to: REQ-changeset-claims-run-linked-tests
+    created_at: 2026-12-19T04:28:43.860Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-ae49ce52d53d
+  - type: covered_by
+    from: SYM-route-trace-marker-mark-tests
+    to: TEST-changeset-claims-ledger
+    created_at: 2026-12-19T04:28:43.875Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-6542bc23618c
