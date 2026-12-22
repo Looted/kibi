@@ -65956,3 +65956,39 @@ symbols:
     origin:
       kind: agent
       recorded_at: 2026-12-22T09:01:42.458Z
+  - id: SYM-sibling-rules-range-read-base-knowledge-for-snapshot
+    title: readBaseKnowledgeForSnapshot
+    sourceFile: packages/cli/src/public/impact/sibling-rules-range.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T21:10:14.253Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-commit-gate-sibling-rules
+      - type: implements
+        target: REQ-kibi-sibling-verdicts-from-change-tree
+  - id: SYM-git-change-snapshot-git-change-snapshot
+    title: GitChangeSnapshot
+    status: active
+    sourceFile: packages/cli/src/traceability/git-change-snapshot.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T21:10:18.301Z
+  - id: SYM-git-change-snapshot-merge-resolution-base
+    title: mergeResolutionBase
+    sourceFile: packages/cli/src/traceability/git-change-snapshot.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T21:10:25.763Z
+    relationships:
+      - type: covered_by
+        target: TEST-impact-policy-stage-e-installed-e2e
+      - type: covered_by
+        target: TEST-source-analysis-v2-contract
+      - type: implements
+        target: REQ-kibi-change-snapshots

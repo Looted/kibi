@@ -73,6 +73,7 @@ import { stagedFirmEditGateOptions } from "../public/impact/firm-edit-staged.js"
 import { readImpactManifestResults } from "../public/impact/manifest.js";
 import {
   mergeInheritsKnowledge,
+  readBaseKnowledgeForSnapshot,
   siblingReviewListing,
 } from "../public/impact/sibling-rules-range.js";
 import {
@@ -1860,18 +1861,7 @@ export async function checkCommand(
         stagedKibiDiagnostics.push(
           ...(await createSiblingRuleDiagnostics({
             knowledge: snapshotEntities,
-            readBaseKnowledge: () => {
-              try {
-                return readSnapshotKnowledge(
-                  snapshot.readGit,
-                  snapshot.baseTree,
-                  snapshot.readBlobs,
-                );
-              } catch {
-                // Knowledge the base cannot compile names no earlier link.
-                return [];
-              }
-            },
+            readBaseKnowledge: () => readBaseKnowledgeForSnapshot(snapshot),
             changedPaths: new Set(
               snapshot.inventory.flatMap((file) =>
                 file.oldPath === undefined
