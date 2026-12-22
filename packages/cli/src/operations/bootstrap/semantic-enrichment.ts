@@ -964,12 +964,20 @@ export async function enrichBootstrapWithOfflineSemantics(
       input.evidence,
       input.includeGenericMarkdown ?? true,
     );
+    const existingReqIds = new Set(
+      input.existingRequirements.map((r) => r.id),
+    );
     const candidateIndexByKey = new Map<string, number>();
     const requirementTargets: OnboardingRequirementTarget[] = [];
     for (let idx = 0; idx < nextCandidates.length; idx++) {
       const cand = nextCandidates[idx] as Candidate;
       if (cand.entityType !== "req") continue;
       if (candidateIndexByKey.has(cand.candidateId)) continue;
+      let alreadyExists = false;
+      for (const step of cand.applyPlan) {
+        if (existingReqIds.has(String(step.id))) alreadyExists = true;
+      }
+      if (alreadyExists) continue;
       candidateIndexByKey.set(cand.candidateId, idx);
       const meta = readStrictCandidateMeta(cand, idx);
       requirementTargets.push({

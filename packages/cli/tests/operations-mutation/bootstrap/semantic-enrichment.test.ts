@@ -999,17 +999,35 @@ describe("enrichBootstrapWithOfflineSemantics", () => {
           plugin: klomOnly,
         }) as unknown as LoadedPlugin,
     });
+    const alreadyExistingCand: Candidate = {
+      ...base,
+      candidateId: "md:.kb/requirements/REQ-existing-auth.md:REQ-existing-auth",
+      title: "Auth tokens expire after 60 seconds",
+      applyPlan: [
+        {
+          type: "req",
+          id: "REQ-existing-auth",
+          properties: { id: "REQ-existing-auth" },
+        },
+      ],
+    };
     const testOnlyRes = await enrichBootstrapWithOfflineSemantics(
       {
         workspaceRoot: "/ws",
         ensurePlugins: async () => klomReg,
       } as unknown as OperationContext,
       {
-        builtCandidates: [base],
+        builtCandidates: [alreadyExistingCand, base],
         claimedCandidates: [],
         builtSignals: [],
         claimedSignals: [],
-        existingRequirements: [],
+        existingRequirements: [
+          {
+            id: "REQ-existing-auth",
+            title: "Auth tokens expire after 60 seconds",
+            semanticText: "Auth tokens expire after 60 seconds.",
+          },
+        ],
         includeGenericMarkdown: false,
         evidence: [
           {
@@ -1023,6 +1041,16 @@ describe("enrichBootstrapWithOfflineSemantics", () => {
         ],
       },
     );
-    expect(testOnlyRes.builtCandidates).toHaveLength(1);
+    expect(testOnlyRes.builtCandidates).toHaveLength(2);
+    expect(
+      testOnlyRes.builtCandidates[0]?.evidence.some((e) =>
+        e.startsWith("suggested_test:"),
+      ),
+    ).toBe(false);
+    expect(
+      testOnlyRes.builtCandidates[1]?.evidence.some((e) =>
+        e.startsWith("suggested_test:"),
+      ),
+    ).toBe(true);
   });
 });

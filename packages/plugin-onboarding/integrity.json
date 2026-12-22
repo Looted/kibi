@@ -31,23 +31,23 @@
     },
     {
       "path": "THIRD_PARTY_NOTICES.md",
-      "bytes": 449,
-      "sha256": "6d369a33d1cb163ba51992edf66ea119efc187ce82e58e99a5f0ccfcf0572eed"
+      "bytes": 942,
+      "sha256": "975597cd5e393270c8aedac0907982016c29e5d0de38aa1aafe3318e7367663c"
     },
     {
       "path": "assets/klom-v1.int8.bin",
-      "bytes": 2433772,
-      "sha256": "33d96ee9d63740ba16e085cead7c253ed2fd6731e1209fda3f43d58fdf79aeab"
+      "bytes": 2620356,
+      "sha256": "e50abfe02d785bc56b3d1f623f2865d45418a1d64421b63b58b9d5f2ed337823"
     },
     {
       "path": "assets/parity.json",
-      "bytes": 1823,
-      "sha256": "ab4c3652c8cbe6021a0821187cf8bade657a18cbfeb9bc5c03296f56790552f6"
+      "bytes": 2662,
+      "sha256": "dac5839fdb0e1a1b51526fc75aa7eddb9a1e256b5c07f1c175b909db3a582d16"
     },
     {
       "path": "catalog.json",
-      "bytes": 721,
-      "sha256": "dcfc287fca536a138e2afe25f07ab784b428d389072ff34be8099353b984544c"
+      "bytes": 1204,
+      "sha256": "0da76ce939d471d55417ae902dcbea8cb325a19a5359539d81df8e51d04ba0fb"
     },
     {
       "path": "dist/features.d.ts",
