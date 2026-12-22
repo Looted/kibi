@@ -248,6 +248,18 @@ This checks:
 - Git repository presence
 - Git hooks installation
 
+## A command fails with a Kibi error code
+
+Every CLI failure exits `1`. When the failure carries a Kibi error code, the
+command writes one line to stderr before it exits: `Error [<CODE>]: <message>`.
+Read the code first: it says which failure this is, while the messages of a
+family of failures read alike. `kibi engine stop` against an engine that never
+answers, for example, ends with `Error [ENGINE_STOP_TIMEOUT]: …` naming the pid
+to end, so a script can tell it from another failure by grepping for `Error [`
+rather than by matching prose. A failure with no Kibi code, such as a Node
+error, prints its bare message, and a command that reports its own failure
+keeps the wording it prints.
+
 ## Agent CLI JSON route failures
 
 The dedicated CLI JSON routes are peer operation access for agents that do not have visible MCP tools.
