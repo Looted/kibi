@@ -4,11 +4,11 @@
   "sourceFile": ".github/workflows/ci.yml",
   "symbol": "ci-required job (.github/workflows/ci.yml)",
   "verdict": "keeps",
-  "note": "Only passes YARN_CACHE_FOLDER in ci-install-matrix and ci-release-dry-run; ci-required and host MCP launcher contract tests are unchanged.",
+  "note": "ci.yml changes only add develop-push tree-attested reuse and run root/member layouts sequentially in ci-install-matrix; the real-workspace host launcher contract test and its ci-required gate remain unchanged.",
   "statementHash": "sha256:7d649f5fa4b50066171f50cf2fa77e6f2071c2207e24bb625dd4bcc49acfd634",
-  "codeHash": "sha256:64580ac932b78b28d531a50997a214e9aca20e6fe905191bca024fe8860c48ed",
+  "codeHash": "sha256:0a4230848f9658e8d5119b0982b04fa663c44387becb05a4f05e082ef7aeae5a",
   "startLine": 1,
-  "endLine": 1256,
-  "stripFrom": 1256,
-  "recordedAt": "2026-12-21T17:22:59.374Z"
+  "endLine": 1276,
+  "stripFrom": 1276,
+  "recordedAt": "2026-12-21T22:49:49.761Z"
 }
