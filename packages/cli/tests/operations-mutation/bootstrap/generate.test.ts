@@ -1456,7 +1456,38 @@ describe("existing KB knowledge", () => {
     await executePlanBootstrap({}, context({ prolog: {} as never }));
     expect(attachedNoPluginsTexts).not.toHaveBeenCalled();
 
-    // Attached root WITH ensurePlugins loads current requirement texts for offline semantic enrichment even without claims
+    // Attached root WITH ensurePlugins but NO active offline binding also skips requirement texts
+    for (const spy of spies.splice(0)) spy.mockRestore();
+    track(
+      spyOn(entities, "loadEntityIds").mockImplementation(async () => [
+        "REQ-1",
+      ]),
+    );
+    const attachedInactivePluginTexts = track(
+      spyOn(entities, "loadCurrentRequirementTexts"),
+    );
+    track(
+      spyOn(planningReview, "loadReviewRequirements").mockImplementation(
+        async () => new Map(),
+      ),
+    );
+    track(
+      spyOn(
+        semanticEnrichment,
+        "hasActiveOfflineBootstrapPlugins",
+      ).mockImplementation(async () => false),
+    );
+    stubs(discovered({}, { activationState: "root_active_thin" }));
+    await executePlanBootstrap(
+      {},
+      context({
+        prolog: {} as never,
+        ensurePlugins: async () => ({}) as never,
+      }),
+    );
+    expect(attachedInactivePluginTexts).not.toHaveBeenCalled();
+
+    // Attached root WITH active offline bootstrap plugins loads current requirement texts even without claims
     for (const spy of spies.splice(0)) spy.mockRestore();
     track(
       spyOn(entities, "loadEntityIds").mockImplementation(async () => [
@@ -1472,6 +1503,12 @@ describe("existing KB knowledge", () => {
       spyOn(planningReview, "loadReviewRequirements").mockImplementation(
         async () => new Map([["REQ-1", { modeled: true } as never]]),
       ),
+    );
+    track(
+      spyOn(
+        semanticEnrichment,
+        "hasActiveOfflineBootstrapPlugins",
+      ).mockImplementation(async () => true),
     );
     const enrichSpy = track(
       spyOn(semanticEnrichment, "enrichBootstrapWithOfflineSemantics"),

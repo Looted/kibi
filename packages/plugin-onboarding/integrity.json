@@ -21,8 +21,8 @@
     },
     {
       "path": "README.md",
-      "bytes": 1213,
-      "sha256": "947e76757c75f4f56fad211f1dc98565724b72629d56884472182ac9a178cb36"
+      "bytes": 1287,
+      "sha256": "1f2f723e2b546f901ee01c3cef51064e26765891f2854d7acd30c90155e7647b"
     },
     {
       "path": "SBOM.spdx.json",
@@ -37,12 +37,12 @@
     {
       "path": "assets/klom-v1.int8.bin",
       "bytes": 2620356,
-      "sha256": "e50abfe02d785bc56b3d1f623f2865d45418a1d64421b63b58b9d5f2ed337823"
+      "sha256": "69a60cf938fd39e823216d2813382e315d82e75c3c8705eb16696a82360815ee"
     },
     {
       "path": "assets/parity.json",
-      "bytes": 2662,
-      "sha256": "dac5839fdb0e1a1b51526fc75aa7eddb9a1e256b5c07f1c175b909db3a582d16"
+      "bytes": 2639,
+      "sha256": "519435cdb173b113f1f5ea680538a903b867d39791d78d3e7e612ad1578f8b9f"
     },
     {
       "path": "catalog.json",

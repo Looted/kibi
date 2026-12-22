@@ -58,11 +58,11 @@
         "text": "Inbound signed webhook timestamps expire after 300 seconds and return HTTP 401."
       },
       "probs": [
-        0.9302379,
-        0.0156459,
-        0.0172768,
-        0.010422,
-        0.0264173
+        0.9999999,
+        0.0,
+        0.0,
+        0.0,
+        0.0
       ],
       "topLabel": "normative_intent"
     },

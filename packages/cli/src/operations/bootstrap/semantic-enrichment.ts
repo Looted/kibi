@@ -241,6 +241,7 @@ interface ExtractedHarvestInputs {
   readonly docSourcePaths: ReadonlyMap<string, string>;
   readonly symbols: readonly OnboardingSymbolInput[];
   readonly symbolSourcePaths: ReadonlyMap<string, string>;
+  readonly symbolLines: ReadonlyMap<string, number>;
   readonly testBlocks: readonly OnboardingTestBlockInput[];
 }
 
@@ -252,6 +253,7 @@ function extractHarvestInputs(
   const docSourcePaths = new Map<string, string>();
   const symbols: OnboardingSymbolInput[] = [];
   const symbolSourcePaths = new Map<string, string>();
+  const symbolLines = new Map<string, number>();
   const testBlocks: OnboardingTestBlockInput[] = [];
 
   for (const item of evidence) {
@@ -316,7 +318,7 @@ function extractHarvestInputs(
       symbols.length < MAX_HARVEST_SYMBOLS
     ) {
       const seenInFile = new Set<string>();
-      for (const rawLine of content.split(/\r?\n/)) {
+      for (const [idx, rawLine] of content.split(/\r?\n/).entries()) {
         if (symbols.length >= MAX_HARVEST_SYMBOLS) break;
         const trimmed = rawLine.trim();
         if (!trimmed || trimmed.startsWith("//") || trimmed.startsWith("#")) {
@@ -372,6 +374,7 @@ function extractHarvestInputs(
           signature: trimmed.slice(0, 200),
         });
         symbolSourcePaths.set(symbolKey, sourcePath);
+        symbolLines.set(symbolKey, idx + 1);
       }
     } else if (
       item.kind === "test_topology" &&
@@ -433,6 +436,7 @@ function extractHarvestInputs(
     docSourcePaths,
     symbols,
     symbolSourcePaths,
+    symbolLines,
     testBlocks,
   };
 }
@@ -488,14 +492,69 @@ function buildHarvestedDocFactCandidate(
   };
 }
 
+const CREDENTIAL_NAME_RE =
+  /(?:KEY|SECRET|TOKEN|PASSWORD|PASSWD|CREDENTIAL|PRIVATE)/i;
+const CREDENTIAL_URL_RE = /:\/\/[^/\s:@]+:[^/\s@]+@/;
+const QUOTED_TOKEN_LITERAL_RE = /["'`]([A-Za-z0-9+/=_-]{16,})["'`]/g;
+const MAX_PARAPHRASE_REQS_PER_CANDIDATE = 16;
+const PARAPHRASE_TOKEN_RE = /[a-z0-9]{3,}/g;
+
+function shannonEntropy(value: string): number {
+  const counts = new Map<string, number>();
+  for (const ch of value) counts.set(ch, (counts.get(ch) ?? 0) + 1);
+  let entropy = 0;
+  for (const count of counts.values()) {
+    const p = count / value.length;
+    entropy -= p * Math.log2(p);
+  }
+  return entropy;
+}
+
+function looksLikeCredentialSymbol(name: string, signature: string): boolean {
+  if (CREDENTIAL_NAME_RE.test(name)) return true;
+  if (CREDENTIAL_URL_RE.test(signature)) return true;
+  for (const match of signature.matchAll(QUOTED_TOKEN_LITERAL_RE)) {
+    const literal = match[1];
+    if (literal && shannonEntropy(literal) >= 3.5) return true;
+  }
+  return false;
+}
+
+function selectParaphraseTargets(
+  candTitle: string,
+  existing: readonly ExistingRequirement[],
+): readonly ExistingRequirement[] {
+  if (existing.length <= MAX_PARAPHRASE_REQS_PER_CANDIDATE) return existing;
+  const candTokens = new Set(
+    candTitle.toLowerCase().match(PARAPHRASE_TOKEN_RE) ?? [],
+  );
+  if (candTokens.size === 0) return [];
+  const scored: Array<{ req: ExistingRequirement; overlap: number }> = [];
+  for (const req of existing) {
+    const reqText = (req.semanticText || req.title).toLowerCase();
+    const reqTokens = new Set(reqText.match(PARAPHRASE_TOKEN_RE) ?? []);
+    let overlap = 0;
+    for (const tok of candTokens) {
+      if (reqTokens.has(tok)) overlap += 1;
+    }
+    if (overlap > 0) scored.push({ req, overlap });
+  }
+  scored.sort((a, b) => b.overlap - a.overlap);
+  return scored
+    .slice(0, MAX_PARAPHRASE_REQS_PER_CANDIDATE)
+    .map((entry) => entry.req);
+}
+
 function buildCodeInvariantCandidate(
   sym: OnboardingSymbolInput,
   sourcePath: string,
+  line: number | undefined,
   confidence: number,
 ): Candidate {
   const rounded = Number(confidence.toFixed(2));
-  const id = `FACT-HARVEST-INVARIANT-${shortHash(sym.path, sym.name, sym.signature)}`;
-  const title = `Code invariant ${sym.name} in ${sym.path}: ${sym.signature}`;
+  const lineRef = line ? `${sym.path}#L${line}` : sym.path;
+  const id = `FACT-HARVEST-INVARIANT-${shortHash(sym.path, sym.name)}`;
+  const title = `Code invariant ${sym.name} in ${sym.path}`;
   const entity = {
     type: "fact",
     id,
@@ -503,7 +562,7 @@ function buildCodeInvariantCandidate(
     status: "active",
     fact_kind: "observation",
     source: `bootstrap:onboarding-harvester:${sym.path}`,
-    text_ref: sym.path,
+    text_ref: lineRef,
     tags: ["bootstrap", "bootstrap:code-invariant", "review:confirm-intent"],
   };
   return {
@@ -524,11 +583,34 @@ function buildCodeInvariantCandidate(
         upsert(entity),
         provenanceBody(
           title,
-          bootstrapProvenance("onboarding harvester", sym.path, rounded),
+          bootstrapProvenance("onboarding harvester", lineRef, rounded),
         ),
       ),
     ],
   };
+}
+
+/**
+ * Check whether an offline external capability binding that consumes existing
+ * KB requirements (vocabulary alignment or onboarding harvester) is active.
+ */
+export async function hasActiveOfflineBootstrapPlugins(
+  context: OperationContext,
+): Promise<boolean> {
+  if (!context.ensurePlugins) return false;
+  try {
+    const registry = await context.ensurePlugins();
+    const [vocabRes, onboardRes] = await Promise.all([
+      registry.resolveVocabularyAlignment(),
+      registry.resolveOnboardingHarvester(),
+    ]);
+    return (
+      hasOfflineExternalBinding(vocabRes) ||
+      hasOfflineExternalBinding(onboardRes)
+    );
+  } catch {
+    return false;
+  }
 }
 
 /**
@@ -537,8 +619,9 @@ function buildCodeInvariantCandidate(
  * `propertyAlignment`, `ontologyPack`, `onboardingHarvester`).
  *
  * When no offline external capability provider is active for this workspace,
- * returns the input candidates and signals unchanged. Networked providers are
- * strictly excluded by `filterResolutionForOperation` for `kb_plan_bootstrap`.
+ * returns the input candidates and signals unchanged. External providers that
+ * declare `permissions.network: true` are excluded by
+ * `filterResolutionForOperation` for `kb_plan_bootstrap`.
  */
 export async function enrichBootstrapWithOfflineSemantics(
   context: OperationContext,
@@ -613,8 +696,13 @@ export async function enrichBootstrapWithOfflineSemantics(
   const builtLen = input.builtCandidates.length;
   const nextCandidates = [...input.builtCandidates, ...input.claimedCandidates];
 
-  // 1. Paraphrase near-restatement check against existing KB requirements via compareClaims
+  // 1. Paraphrase near-restatement check against existing KB requirements via batched compareClaims
   if (hasVocab && input.existingRequirements.length > 0) {
+    const allPairs: ClaimComparisonPair[] = [];
+    const candidateIndexByPair = new Map<
+      string,
+      { readonly idx: number; readonly reqId: string }
+    >();
     for (let idx = 0; idx < nextCandidates.length; idx++) {
       const cand = nextCandidates[idx] as Candidate;
       if (
@@ -623,36 +711,59 @@ export async function enrichBootstrapWithOfflineSemantics(
       ) {
         continue;
       }
-      const pairs: ClaimComparisonPair[] = input.existingRequirements.map(
-        (req) => ({
-          pairKey: `${cand.candidateId}::${req.id}`,
+      const targets = selectParaphraseTargets(
+        cand.title,
+        input.existingRequirements,
+      );
+      for (const req of targets) {
+        const pairKey = `${cand.candidateId}::${req.id}`;
+        allPairs.push({
+          pairKey,
           sharedKey: req.id,
           left: { claimText: cand.title },
           right: {
             claimText: req.semanticText || req.title,
             factId: req.id,
           },
-        }),
-      );
+        });
+        candidateIndexByPair.set(pairKey, { idx, reqId: req.id });
+      }
+    }
+    if (allPairs.length > 0) {
       const compared = await composeClaimComparison(
         vocabRes,
-        { pairs },
+        { pairs: allPairs },
         { operationName: BOOTSTRAP_OPERATION },
       );
-      const hit = compared.results
-        .filter(
-          (j) =>
-            j.sameObligation && j.confidence >= PARAPHRASE_CONFIDENCE_FLOOR,
-        )
-        .sort((a, b) => b.confidence - a.confidence)[0];
-      if (hit) {
-        const reqId = hit.pairKey.split("::").slice(1).join("::");
+      const bestByCandidate = new Map<
+        number,
+        { readonly reqId: string; readonly confidence: number }
+      >();
+      for (const judgment of compared.results) {
+        if (
+          !judgment.sameObligation ||
+          judgment.confidence < PARAPHRASE_CONFIDENCE_FLOOR
+        ) {
+          continue;
+        }
+        const meta = candidateIndexByPair.get(judgment.pairKey);
+        if (!meta) continue;
+        const prev = bestByCandidate.get(meta.idx);
+        if (!prev || judgment.confidence > prev.confidence) {
+          bestByCandidate.set(meta.idx, {
+            reqId: meta.reqId,
+            confidence: judgment.confidence,
+          });
+        }
+      }
+      for (const [idx, hit] of bestByCandidate.entries()) {
+        const cand = nextCandidates[idx] as Candidate;
         nextCandidates[idx] = {
           ...cand,
-          evidence: [...cand.evidence, `possible_restatement:${reqId}`],
+          evidence: [...cand.evidence, `possible_restatement:${hit.reqId}`],
         };
         diagnostics.push(
-          `Bootstrap candidate ${cand.candidateId} semantically restates current requirement ${reqId} (confidence ${hit.confidence.toFixed(2)}); it is still planned for review.`,
+          `Bootstrap candidate ${cand.candidateId} semantically restates current requirement ${hit.reqId} (confidence ${hit.confidence.toFixed(2)}); it is still planned for review.`,
         );
       }
     }
@@ -1069,12 +1180,18 @@ export async function enrichBootstrapWithOfflineSemantics(
         } else if (
           decision.role === "config_invariant" &&
           decision.matchedRequirementKey === ONBOARDING_NO_MATCH_CHOICE &&
-          decision.confidence >= CODE_INVARIANT_CONFIDENCE_FLOOR
+          decision.confidence >= CODE_INVARIANT_CONFIDENCE_FLOOR &&
+          !looksLikeCredentialSymbol(sym.name, sym.signature)
         ) {
           const sourcePath =
             extracted.symbolSourcePaths.get(decision.symbolKey) ?? sym.path;
           harvestedBuiltCandidates.push(
-            buildCodeInvariantCandidate(sym, sourcePath, decision.confidence),
+            buildCodeInvariantCandidate(
+              sym,
+              sourcePath,
+              extracted.symbolLines.get(decision.symbolKey),
+              decision.confidence,
+            ),
           );
         }
       }

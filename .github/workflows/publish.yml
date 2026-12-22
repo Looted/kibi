@@ -297,8 +297,9 @@ jobs:
           npm install ${{ github.workspace }}/packages/mcp/getkibi-mcp-*.tgz
           npm install ${{ github.workspace }}/packages/opencode/getkibi-opencode-*.tgz
           npm install ${{ github.workspace }}/packages/codex/getkibi-codex-*.tgz
-          # Assert optional Jev/TypeSafe stay out of the default tree and the
-          # bundled search hints plugin is in it.
+          # Assert optional Jev/TypeSafe, UI, local-semantic, and onboarding
+          # plugins stay out of the default tree and the bundled search hints
+          # plugin is in it.
           test ! -d ./node_modules/@getkibi/plugin-jev
           test ! -d ./node_modules/@getkibi/plugin-ui
           test ! -d ./node_modules/@getkibi/plugin-local-semantic

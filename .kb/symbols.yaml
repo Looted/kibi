@@ -66551,14 +66551,6 @@ symbols:
         target: TEST-plugin-onboarding
       - type: implements
         target: REQ-plugin-onboarding-tokenizer-preprocessing
-  - id: SYM-packed-packages-packages-for-pack
-    title: packagesForPack
-    status: active
-    sourceFile: documentation/tests/e2e/packed/packed-packages.ts
-    symbol_role: type-shape
-    origin:
-      kind: agent
-      recorded_at: 2026-12-22T13:33:56.443Z
   - id: SYM-helpers-d-tarballs
     title: Tarballs
     status: active
@@ -66567,6 +66559,14 @@ symbols:
     origin:
       kind: agent
       recorded_at: 2026-12-22T13:33:54.459Z
+  - id: SYM-packed-packages-packages-for-pack
+    title: packagesForPack
+    status: active
+    sourceFile: documentation/tests/e2e/packed/packed-packages.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T13:33:56.443Z
   - id: SYM-janitor-unowned-source-lock-grace-ms
     title: UNOWNED_SOURCE_LOCK_GRACE_MS
     status: active
@@ -66575,3 +66575,16 @@ symbols:
     origin:
       kind: agent
       recorded_at: 2026-12-22T09:01:42.458Z
+  - id: SYM-has-active-offline-bootstrap-plugins
+    title: hasActiveOfflineBootstrapPlugins
+    status: active
+    sourceFile: packages/cli/src/operations/bootstrap/semantic-enrichment.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T20:54:07.812Z
+    relationships:
+      - type: covered_by
+        target: TEST-bootstrap-offline-plugins
+      - type: implements
+        target: REQ-bootstrap-offline-semantic-enrichment

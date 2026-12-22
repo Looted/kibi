@@ -370,4 +370,65 @@ describe("@getkibi/plugin-onboarding (KLOM v1)", () => {
     );
     expect(parityJson.modelId).toBe("klom-v1-int8");
   });
+
+  it("classifies realistic heading-less non-modal Markdown spans above bootstrap confidence floors", () => {
+    const plugin = createOnboardingPlugin(packageRoot);
+    const harvester = plugin.capabilities.onboardingHarvester!;
+    const result = harvester.harvest({
+      docSpans: [
+        {
+          spanKey: "q1",
+          path: "docs/api.md",
+          line: 10,
+          text: "Is the export endpoint still used by the mobile app?",
+        },
+        {
+          spanKey: "n1",
+          path: "docs/api.md",
+          line: 14,
+          text: "Uploads larger than 10 MB are rejected with a 413 error.",
+        },
+        {
+          spanKey: "n2",
+          path: "docs/api.md",
+          line: 18,
+          text: "Sessions expire after 30 minutes of inactivity.",
+        },
+        {
+          spanKey: "o1",
+          path: "docs/api.md",
+          line: 22,
+          text: "Currently the staging worker polls every 60 seconds as a workaround for queue lag.",
+        },
+        {
+          spanKey: "r1",
+          path: "docs/api.md",
+          line: 26,
+          text: "We chose SQLite over Postgres because single-file local storage requires zero setup.",
+        },
+        {
+          spanKey: "i1",
+          path: "README.md",
+          line: 4,
+          text: "Install the CLI with npm install -g @getkibi/cli.",
+        },
+      ],
+      symbols: [],
+      testBlocks: [],
+      requirementTargets: [],
+    });
+
+    const byKey = new Map(result.docDecisions.map((d) => [d.spanKey, d]));
+    expect(byKey.get("q1")?.kind).toBe("open_question");
+    expect(byKey.get("q1")?.confidence).toBeGreaterThanOrEqual(0.7);
+    expect(byKey.get("n1")?.kind).toBe("normative_intent");
+    expect(byKey.get("n1")?.confidence).toBeGreaterThanOrEqual(0.75);
+    expect(byKey.get("n2")?.kind).toBe("normative_intent");
+    expect(byKey.get("n2")?.confidence).toBeGreaterThanOrEqual(0.75);
+    expect(byKey.get("o1")?.kind).toBe("observation");
+    expect(byKey.get("o1")?.confidence).toBeGreaterThanOrEqual(0.7);
+    expect(byKey.get("r1")?.kind).toBe("rationale");
+    expect(byKey.get("r1")?.confidence).toBeGreaterThanOrEqual(0.7);
+    expect(byKey.get("i1")?.kind).toBe("ignore");
+  });
 });

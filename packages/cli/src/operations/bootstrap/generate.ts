@@ -24,7 +24,10 @@ import { discoverBootstrap } from "./discovery.js";
 import { buildIntentClaimCandidates } from "./intent-claims.js";
 import { normalizeBootstrapContext, presentBootstrap } from "./presentation.js";
 import { SubjectKeyRegistry, shareSubjectFacts } from "./requirement-claims.js";
-import { enrichBootstrapWithOfflineSemantics } from "./semantic-enrichment.js";
+import {
+  enrichBootstrapWithOfflineSemantics,
+  hasActiveOfflineBootstrapPlugins,
+} from "./semantic-enrichment.js";
 import type {
   ActivationPolicy,
   BootstrapDeclaredContext,
@@ -464,10 +467,13 @@ export async function executePlanBootstrap(
   const attached =
     discovery.activation.activationState === "root_active_thin" ||
     discovery.activation.activationState === "root_active_seeded";
+  const loadExistingRequirements =
+    hasClaims ||
+    (attached && (await hasActiveOfflineBootstrapPlugins(context)));
   const existing = await existingKnowledge(
     context,
     attached,
-    hasClaims || (attached && Boolean(context.ensurePlugins)),
+    loadExistingRequirements,
   ).catch((error: Error) => {
     entityBindingDiagnostics.push(error.message);
     return NO_EXISTING_KNOWLEDGE;

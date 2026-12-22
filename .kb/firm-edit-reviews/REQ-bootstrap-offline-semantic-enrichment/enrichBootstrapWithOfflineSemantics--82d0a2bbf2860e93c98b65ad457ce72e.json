@@ -4,11 +4,11 @@
   "sourceFile": "packages/cli/src/operations/bootstrap/semantic-enrichment.ts",
   "symbol": "enrichBootstrapWithOfflineSemantics",
   "verdict": "keeps",
-  "note": "Excluding already-existing KB requirement candidates from KLOM requirementTargets keeps offline enrichment while preventing entity_exists candidates from stealing suggested_implements/suggested_test hints; networked providers remain stripped.",
+  "note": "Rule enforced: harvested code-invariant facts never copy source literals and skip credential-like constants; batched/pre-filtered paraphrase checks and lazy existing-requirement loading preserve offline enrichment while excluding providers declaring permissions.network: true.",
   "statementHash": "sha256:b32175b52cbe2d984634a7a590d47efaf5bc15d4af6204d5107e058e33f7f2df",
-  "codeHash": "sha256:35601642c786ccf4c1d2f277c26f819988ff6808c2527f5a79d812156ff008f5",
-  "startLine": 534,
-  "endLine": 1186,
-  "codeLines": 650,
-  "recordedAt": "2026-12-22T19:47:39.938Z"
+  "codeHash": "sha256:6a11ed0cf275886eda1e457f8e70b391c9c9b7414e4291268b9e8e720ff3ec53",
+  "startLine": 616,
+  "endLine": 1303,
+  "codeLines": 685,
+  "recordedAt": "2026-12-22T21:00:54.684Z"
 }

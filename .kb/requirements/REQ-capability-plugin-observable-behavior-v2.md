@@ -1,5 +1,5 @@
 ---
-title: Undeclared, path, and global plugin package names are invalid resolution inputs and must fail closed
+title: Observable capability plugin behavior
 status: open
 firmness: default
 required_evidence: tested

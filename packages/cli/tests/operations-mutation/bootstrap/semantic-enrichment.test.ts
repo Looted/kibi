@@ -19,7 +19,10 @@ import {
   asImportedRule,
   strictPlan,
 } from "../../../src/operations/bootstrap/candidate-helpers.js";
-import { enrichBootstrapWithOfflineSemantics } from "../../../src/operations/bootstrap/semantic-enrichment.js";
+import {
+  enrichBootstrapWithOfflineSemantics,
+  hasActiveOfflineBootstrapPlugins,
+} from "../../../src/operations/bootstrap/semantic-enrichment.js";
 import type {
   BootstrapEvidence,
   Candidate,
@@ -1052,5 +1055,232 @@ describe("enrichBootstrapWithOfflineSemantics", () => {
         e.startsWith("suggested_test:"),
       ),
     ).toBe(true);
+  });
+
+  test("redacts source literals from code-invariant facts and skips credential-like constants", async () => {
+    const stubPlugin = validateKibiPlugin({
+      apiVersion: "kibi.plugin.v1",
+      id: "stub-onboarding-harvester",
+      version: "0.1.0",
+      permissions: { network: false, metered: false, secrets: [] },
+      capabilities: {
+        onboardingHarvester: {
+          id: "stub-onboarding-harvester.harvester",
+          model: "klom-v1-int8",
+          harvest(input) {
+            return {
+              docDecisions: [],
+              symbolDecisions: (input.symbols ?? []).map((s) => ({
+                symbolKey: s.symbolKey,
+                role: "config_invariant",
+                matchedRequirementKey: "no_match",
+                confidence:
+                  s.name === "STRIPE_SECRET_KEY"
+                    ? 0.83
+                    : s.name === "DATABASE_URL"
+                      ? 0.73
+                      : 0.85,
+              })),
+              testDecisions: [],
+            };
+          },
+        },
+      },
+    });
+    const registry = createCapabilityRegistry({
+      workspaceRoot: "/ws",
+      projectConfig: {
+        plugins: [
+          {
+            package: "@getkibi/plugin-onboarding",
+            capabilities: {
+              [ONBOARDING_HARVESTER_CAPABILITY_ID]: { mode: "replace" },
+            },
+          },
+        ],
+      },
+      loadPlugin: async () =>
+        ({
+          packageName: "@getkibi/plugin-onboarding",
+          plugin: stubPlugin,
+        }) as unknown as LoadedPlugin,
+    });
+
+    const res = await enrichBootstrapWithOfflineSemantics(
+      {
+        workspaceRoot: "/ws",
+        ensurePlugins: async () => registry,
+      } as unknown as OperationContext,
+      {
+        builtCandidates: [],
+        claimedCandidates: [],
+        builtSignals: [],
+        claimedSignals: [],
+        existingRequirements: [],
+        evidence: [
+          {
+            provider: "source_symbols",
+            kind: "source_symbols",
+            label: "src/config.ts",
+            relativePath: "src/config.ts",
+            content: [
+              'export const STRIPE_SECRET_KEY = "sk_live_abc123def456";',
+              'export const DATABASE_URL = "postgres://admin:hunter2@db:5432/app";',
+              'export const VENDOR_PAYLOAD = "aB3dE9fG2hJ5kL8mN1pQ4rS7tU0vW6xY";',
+              "export const MAX_BILLING_RETRIES = 5;",
+              'export const REPEATED_PADDING = "aaaaaaaaaaaaaaaaaaaa";',
+              "",
+            ].join("\n"),
+            data: {},
+          },
+        ],
+      },
+    );
+
+    const serialized = JSON.stringify(res.builtCandidates);
+    expect(serialized).not.toContain("sk_live_");
+    expect(serialized).not.toContain("hunter2");
+    expect(serialized).not.toContain("aB3dE9fG");
+    expect(serialized).not.toContain("STRIPE_SECRET_KEY");
+    expect(serialized).not.toContain("DATABASE_URL");
+    expect(serialized).not.toContain("VENDOR_PAYLOAD");
+    expect(serialized).not.toContain("= 5");
+    expect(serialized).not.toContain("aaaaaaaaaaaaaaaaaaaa");
+
+    const safeCand = res.builtCandidates.find((c) =>
+      c.evidence.includes(
+        "harvested_code_invariant:src/config.ts::MAX_BILLING_RETRIES",
+      ),
+    );
+    expect(safeCand).toBeDefined();
+    expect(safeCand?.title).toBe(
+      "Code invariant MAX_BILLING_RETRIES in src/config.ts",
+    );
+    const props = (
+      safeCand?.applyPlan[0] as { properties?: Record<string, unknown> }
+    )?.properties;
+    expect(props?.text_ref).toBe("src/config.ts#L4");
+    expect(res.builtCandidates).toHaveLength(2);
+  });
+
+  test("batches paraphrase comparisons and pre-filters large existing requirement lists, and reports active offline plugins", async () => {
+    expect(
+      await hasActiveOfflineBootstrapPlugins({
+        workspaceRoot: "/ws",
+      } as unknown as OperationContext),
+    ).toBe(false);
+    expect(
+      await hasActiveOfflineBootstrapPlugins({
+        workspaceRoot: "/ws",
+        ensurePlugins: async () => {
+          throw new Error("load failed");
+        },
+      } as unknown as OperationContext),
+    ).toBe(false);
+
+    let compareCalls = 0;
+    let lastPairCount = 0;
+    const vocabStub = validateKibiPlugin({
+      apiVersion: "kibi.plugin.v1",
+      id: "stub-vocab-align",
+      version: "0.1.0",
+      permissions: { network: false, metered: false, secrets: [] },
+      capabilities: {
+        vocabularyAlignment: {
+          id: "stub-vocab-align.aligner",
+          rankSubjects: () => ({ results: [] }),
+          compareClaims(input) {
+            compareCalls += 1;
+            lastPairCount = input.pairs.length;
+            return {
+              judgments: input.pairs.map((p) => ({
+                pairKey: p.pairKey,
+                sameObligation: p.sharedKey === "REQ-target",
+                confidence: p.sharedKey === "REQ-target" ? 0.91 : 0.1,
+              })),
+            };
+          },
+        },
+      },
+    });
+    const registry = createCapabilityRegistry({
+      workspaceRoot: "/ws",
+      projectConfig: {
+        plugins: [
+          {
+            package: "@getkibi/plugin-local-semantic",
+            capabilities: {
+              [VOCABULARY_ALIGNMENT_CAPABILITY_ID]: { mode: "replace" },
+            },
+          },
+        ],
+      },
+      loadPlugin: async () =>
+        ({
+          packageName: "@getkibi/plugin-local-semantic",
+          plugin: vocabStub,
+        }) as unknown as LoadedPlugin,
+    });
+
+    const ctx = {
+      workspaceRoot: "/ws",
+      ensurePlugins: async () => registry,
+    } as unknown as OperationContext;
+    expect(await hasActiveOfflineBootstrapPlugins(ctx)).toBe(true);
+
+    const existing = [
+      ...Array.from({ length: 24 }, (_, i) => ({
+        id: `REQ-noise-${i}`,
+        title: `Unrelated billing retention rule ${i}`,
+        semanticText: `Unrelated billing retention rule ${i}.`,
+      })),
+      {
+        id: "REQ-target",
+        title: "Webhook timestamps must stay within 5 minutes.",
+        semanticText: "Webhook timestamps must stay within 5 minutes.",
+      },
+    ];
+    const candA = makeStrictCandidate(
+      "cand-a",
+      "Webhook timestamps must stay within 300 seconds.",
+      {
+        source: "bootstrap",
+        subjectKey: "webhooks.timestamps",
+        propertyKey: "replay_window",
+        operator: "lte",
+        value: 300,
+        unit: "seconds",
+        confidence: 0.9,
+        provenance: "docs/a.md#L1",
+      },
+    );
+    const candB = makeStrictCandidate("cand-b", "Go.", {
+      source: "bootstrap",
+      subjectKey: "misc.empty",
+      propertyKey: "enabled",
+      operator: "bool",
+      value: true,
+      confidence: 0.9,
+      provenance: "docs/b.md#L1",
+    });
+
+    const res = await enrichBootstrapWithOfflineSemantics(ctx, {
+      builtCandidates: [candA, candB],
+      claimedCandidates: [],
+      builtSignals: [],
+      claimedSignals: [],
+      existingRequirements: existing,
+    });
+
+    expect(compareCalls).toBe(1);
+    expect(lastPairCount).toBe(1);
+    expect(res.builtCandidates[0]?.evidence).toContain(
+      "possible_restatement:REQ-target",
+    );
+    expect(
+      res.builtCandidates[1]?.evidence.some((e) =>
+        e.startsWith("possible_restatement:"),
+      ),
+    ).toBe(false);
   });
 });
