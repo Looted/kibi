@@ -16,3 +16,7 @@ export * from "./usage-telemetry.js";
 export * from "./version-control.js";
 export * from "./retrieval.js";
 export * from "./route-trace.js";
+export * from "./workspace-optin.js";
+export * from "./session-state-store.js";
+export * from "./hook-engine.js";
+export * from "./mcp-launcher.js";

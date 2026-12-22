@@ -77,3 +77,36 @@ export function resolveKibiWorkspace(
   // filesystem root means the start directory is not opted in.
   return { root: start, optedIn: false };
 }
+
+/**
+ * Return true only when `filePath` is inside `workspaceRoot` AND does not
+ * cross a nested `.git` or `.kb/manifest.json` boundary (such as a Git
+ * worktree under `.worktrees/<branch>/...`). Prevents an outer checkout's
+ * hooks from firing on edits isolated inside a nested worktree or sub-repo.
+ */
+export function isOwnedByWorkspace(
+  workspaceRoot: string,
+  filePath: string,
+): boolean {
+  const root = path.resolve(workspaceRoot);
+  const resolved = path.isAbsolute(filePath)
+    ? path.resolve(filePath)
+    : path.resolve(root, filePath);
+  const rel = path.relative(root, resolved);
+  if (rel.startsWith("..") || path.isAbsolute(rel)) {
+    return false;
+  }
+
+  let current: string | undefined = path.dirname(resolved);
+  while (current !== undefined && current !== root) {
+    if (hasGitBoundary(current) || hasKibiManifest(current)) {
+      return false;
+    }
+    const parent = nextAncestorDirectory(current);
+    if (parent === undefined) {
+      return false;
+    }
+    current = parent;
+  }
+  return current === root;
+}
