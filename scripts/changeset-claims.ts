@@ -84,7 +84,7 @@ export const REFUSAL_VERBS = /\b(?:refus(?:e|es|ed|al)|reject(?:s|ed)?)\b/i;
 
 /** "fails with CODE", "exits with CODE": a claim only with the code. */
 export const REFUSAL_WITH_CODE =
-  /\b(?:fails?|failed|errors?|exits?|stops?)\b[^.]*?\bwith\s+`?[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)+/i;
+  /\b(?:[Ff]ails?|[Ff]ailed|[Ee]rrors?|[Ee]xits?|[Ss]tops?)\b[^.]*?\b[Ww]ith\s+`?[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)+\b/;
 
 /** An error code: upper-case words joined by underscores. */
 export const ERROR_CODE = /\b[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)+\b/g;
@@ -209,7 +209,9 @@ export function splitSentences(markdown: string): RawSentence[] {
     .replace(ABBREVIATIONS, (_all, word: string) => `${word}\uE001`);
   const sentences: RawSentence[] = [];
   for (const paragraph of text.split("\n\n")) {
-    for (const piece of paragraph.split(/(?<=[.!?])\s+(?=[A-Z`"'(*[\uE000])/)) {
+    for (const piece of paragraph.split(
+      /(?<=[.!?][*_"')]*)\s+(?=[A-Z`"'(*[\uE000])/,
+    )) {
       let sentence = piece;
       const links: string[] = [];
       // Links written after the full stop belong to the sentence before.
@@ -378,10 +380,141 @@ export type LinkOptions = Readonly<{
 
 const TEST_FILE = /\.(?:test|spec)\.(?:[cm]?[jt]sx?)$/;
 
-/** The code of a source: comments removed, string and template contents emptied. */
+const REGEX_PREV_KEYWORDS = new Set([
+  "return",
+  "case",
+  "throw",
+  "in",
+  "instanceof",
+  "typeof",
+  "void",
+  "delete",
+  "new",
+  "of",
+  "await",
+  "yield",
+  "else",
+  "do",
+  "export",
+  "default",
+]);
+
+const REGEX_PREV_PUNCT = new Set([
+  "(",
+  "[",
+  "{",
+  ",",
+  ";",
+  ":",
+  "=",
+  "?",
+  "!",
+  "&",
+  "|",
+  "^",
+  "~",
+  "+",
+  "-",
+  "*",
+  "%",
+  "<",
+  ">",
+  "/",
+]);
+
+function canStartRegex(prevToken: string): boolean {
+  if (prevToken === "") return true;
+  if (prevToken === "++" || prevToken === "--") return false;
+  if (REGEX_PREV_KEYWORDS.has(prevToken)) return true;
+  return REGEX_PREV_PUNCT.has(prevToken[prevToken.length - 1] as string);
+}
+
+/** Scans from the opening `/` of a regex literal and returns the index after its flags. */
+function scanRegexLiteralEnd(source: string, start: number): number {
+  let at = start + 1;
+  let inClass = false;
+  while (at < source.length) {
+    const char = source[at] as string;
+    if (char === "\\") {
+      if (at + 1 < source.length && source[at + 1] !== "\n") {
+        at += 2;
+        continue;
+      }
+      at++;
+      continue;
+    }
+    if (char === "\n") return at;
+    if (char === "[") inClass = true;
+    else if (char === "]") inClass = false;
+    else if (char === "/" && !inClass) {
+      at++;
+      while (at < source.length && /[a-zA-Z]/.test(source[at] as string)) at++;
+      return at;
+    }
+    at++;
+  }
+  return at;
+}
+
+/** Strips line and block comments while keeping strings, templates and regexes intact. */
+function stripComments(source: string): string {
+  let out = "";
+  let at = 0;
+  let prevToken = "";
+  while (at < source.length) {
+    const char = source[at] as string;
+    const next = source[at + 1];
+    if (char === "/" && next === "/") {
+      while (at < source.length && source[at] !== "\n") at++;
+    } else if (char === "/" && next === "*") {
+      const close = source.indexOf("*/", at + 2);
+      const end = close < 0 ? source.length : close + 2;
+      out += source.slice(at, end).replace(/[^\n]/g, " ");
+      at = end;
+    } else if (char === '"' || char === "'" || char === "`") {
+      const start = at;
+      at++;
+      while (at < source.length && source[at] !== char) {
+        if (source[at] === "\\") at++;
+        else if (source[at] === "\n" && char !== "`") break;
+        at++;
+      }
+      if (source[at] === char) at++;
+      out += source.slice(start, at);
+      prevToken = '"';
+    } else if (char === "/" && canStartRegex(prevToken)) {
+      const end = scanRegexLiteralEnd(source, at);
+      out += source.slice(at, end);
+      at = end;
+      prevToken = ")";
+    } else if (/[A-Za-z_$]/.test(char)) {
+      const start = at;
+      at++;
+      while (at < source.length && /[\w$]/.test(source[at] as string)) at++;
+      const word = source.slice(start, at);
+      out += word;
+      prevToken = word;
+    } else if (
+      (char === "+" && next === "+") ||
+      (char === "-" && next === "-")
+    ) {
+      out += char + next;
+      prevToken = char + next;
+      at += 2;
+    } else {
+      out += char;
+      if (!/\s/.test(char)) prevToken = char;
+      at++;
+    }
+  }
+  return out;
+}
+
+/** The code of a source: comments removed, string, template and regex contents emptied. */
 export function stripNoise(source: string): string {
   let out = "";
   let at = 0;
+  let prevToken = "";
   while (at < source.length) {
     const char = source[at] as string;
     const next = source[at + 1];
@@ -405,8 +538,30 @@ export function stripNoise(source: string): string {
       // The closing quote is skipped; the line break of an unterminated
       // string stays.
       if (source[at] === char) at++;
+      prevToken = '"';
+    } else if (char === "/" && canStartRegex(prevToken)) {
+      const end = scanRegexLiteralEnd(source, at);
+      const flags = /\/([a-zA-Z]*)$/.exec(source.slice(at, end))?.[1] ?? "";
+      out += `/(?:)/${flags}`;
+      at = end;
+      prevToken = ")";
+    } else if (/[A-Za-z_$]/.test(char)) {
+      const start = at;
+      at++;
+      while (at < source.length && /[\w$]/.test(source[at] as string)) at++;
+      const word = source.slice(start, at);
+      out += word;
+      prevToken = word;
+    } else if (
+      (char === "+" && next === "+") ||
+      (char === "-" && next === "-")
+    ) {
+      out += char + next;
+      prevToken = char + next;
+      at += 2;
     } else {
       out += char;
+      if (!/\s/.test(char)) prevToken = char;
       at++;
     }
   }
@@ -446,6 +601,98 @@ function titleMatches(title: string, name: string): boolean {
 }
 
 /**
+ * Scans forward from the opening `(` of a `test(...)`/`it(...)` call to its
+ * matching `)`, respecting strings, multiline template literals (including
+ * nested `${...}` expressions), comments and regex literals.
+ */
+function scanBalancedCallEnd(source: string, openParen: number): number {
+  let at = openParen + 1;
+  let parenDepth = 1;
+  let braceDepth = 0;
+  let prevToken = "(";
+  const templateBraces: number[] = [];
+
+  const scanTemplate = () => {
+    while (at < source.length) {
+      const ch = source[at] as string;
+      if (ch === "\\") {
+        at += 2;
+        continue;
+      }
+      if (ch === "`") {
+        at++;
+        prevToken = '"';
+        return;
+      }
+      if (ch === "$" && source[at + 1] === "{") {
+        templateBraces.push(braceDepth);
+        braceDepth++;
+        at += 2;
+        prevToken = "{";
+        return;
+      }
+      at++;
+    }
+  };
+
+  while (at < source.length && parenDepth > 0) {
+    const char = source[at] as string;
+    const next = source[at + 1];
+    if (char === "/" && next === "/") {
+      while (at < source.length && source[at] !== "\n") at++;
+    } else if (char === "/" && next === "*") {
+      const close = source.indexOf("*/", at + 2);
+      at = close < 0 ? source.length : close + 2;
+    } else if (char === '"' || char === "'") {
+      at++;
+      while (at < source.length && source[at] !== char) {
+        if (source[at] === "\\") at++;
+        else if (source[at] === "\n") break;
+        at++;
+      }
+      if (source[at] === char) at++;
+      prevToken = '"';
+    } else if (char === "`") {
+      at++;
+      scanTemplate();
+    } else if (char === "/" && canStartRegex(prevToken)) {
+      at = scanRegexLiteralEnd(source, at);
+      prevToken = ")";
+    } else if (/[A-Za-z_$]/.test(char)) {
+      const start = at;
+      at++;
+      while (at < source.length && /[\w$]/.test(source[at] as string)) at++;
+      prevToken = source.slice(start, at);
+    } else if (
+      (char === "+" && next === "+") ||
+      (char === "-" && next === "-")
+    ) {
+      prevToken = char + next;
+      at += 2;
+    } else {
+      if (char === "(") parenDepth++;
+      else if (char === ")") parenDepth--;
+      else if (char === "{") braceDepth++;
+      else if (char === "}") {
+        braceDepth--;
+        if (
+          templateBraces.length > 0 &&
+          templateBraces[templateBraces.length - 1] === braceDepth
+        ) {
+          templateBraces.pop();
+          at++;
+          scanTemplate();
+          continue;
+        }
+      }
+      if (!/\s/.test(char)) prevToken = char;
+      at++;
+    }
+  }
+  return at;
+}
+
+/**
  * Finds the `test(...)`/`it(...)` whose title is `name`; its context is the
  * test's own text plus the headers of the blocks that enclose it (a `for`
  * over a registry, a `describe`).
@@ -454,24 +701,23 @@ export function findTest(source: string, name: string): FoundTest | undefined {
   const lines = source.split(/\r?\n/);
   // `test("t"`, `test.skip("t"`, and `test.if(cond)("t"` with a condition.
   const call =
-    /^([ \t]*)(?:test|it)(?:\.\w+)*(?:\((?!\s*["'`])[^()\n]*(?:\([^()\n]*\)[^()\n]*)*\))?\(\s*(["'`])((?:\\.|(?!\2)[^\\\n])*)\2/gm;
+    /^([ \t]*)(?:test|it)(?:\.\w+)*(?:\((?!\s*["'`])[^()]*(?:\([^()]*\)[^()]*)*\))?(\(\s*(["'`])((?:\\.|(?!\3)[^\\\n])*)\3)/gm;
   const matches = [...source.matchAll(call)].filter((match) =>
-    titleMatches(match[3], name),
+    titleMatches(match[4], name),
   );
   for (const match of matches.slice(0, 1)) {
     const indent = match[1].length;
     const start = source.slice(0, match.index).split("\n").length - 1;
-    const body = [lines[start]];
-    for (let at = start + 1; at < lines.length; at++) {
-      body.push(lines[at]);
-      const line = lines[at];
-      if (
-        line.trim() !== "" &&
-        line.length - line.trimStart().length <= indent
-      ) {
-        break;
-      }
-    }
+    const openParen = match.index + match[0].length - match[2].length;
+    const afterTitle = match.index + match[0].length;
+    const callEnd = scanBalancedCallEnd(source, openParen);
+    const fullCall = source.slice(match.index, callEnd);
+    const body = source.slice(afterTitle, callEnd);
+    const callbackAt = body.search(/=>|\bfunction\b/);
+    const callHeader =
+      callbackAt >= 0
+        ? source.slice(match.index, afterTitle + callbackAt)
+        : fullCall;
     const headers: string[] = [];
     let depth = indent;
     for (let at = start - 1; at >= 0 && depth > 0; at--) {
@@ -482,14 +728,13 @@ export function findTest(source: string, name: string): FoundTest | undefined {
         depth = lineIndent;
       }
     }
-    const text = body.join("\n");
     return {
-      title: match[3],
-      skipped: [lines[start], ...headers].some((line) =>
+      title: match[4],
+      skipped: [callHeader, ...headers].some((line) =>
         SKIPPED_HEADER.test(line),
       ),
-      body: text,
-      context: `${headers.join("\n")}\n${text}`,
+      body,
+      context: `${headers.join("\n")}\n${fullCall}`,
       declarations: matches.length,
     };
   }
@@ -583,12 +828,24 @@ function runVerdict(link: TestLink, run: RouteRunner): string | undefined {
   return undefined;
 }
 
+function isUnsafeLinkPath(path: string): boolean {
+  return (
+    path.startsWith("/") ||
+    path.startsWith("\\") ||
+    /^[a-zA-Z]:/.test(path) ||
+    path.split(/[\\/]/).includes("..")
+  );
+}
+
 function checkLink(
   claim: Claim,
   link: TestLink,
   repo: Pick<ClaimRepo, "read">,
 ): string | undefined {
   const label = `${link.path}::${link.name}`;
+  if (isUnsafeLinkPath(link.path)) {
+    return `links '${label}', whose path must be a relative path inside the repository`;
+  }
   if (!TEST_FILE.test(link.path)) {
     return `links '${label}', which is not a test file (*.test.ts, *.test.mjs, ...)`;
   }
@@ -609,19 +866,20 @@ function checkLink(
   if (!code.includes("expect(") && !/\bassert(?:\w*|\.\w+)\s*\(/.test(code)) {
     return `links '${label}', which asserts nothing (no expect call in its body)`;
   }
-  const context = found.context;
+  const bodyWithoutComments = stripComments(found.body);
+  const contextCode = stripNoise(found.context);
   for (const code of claim.codes) {
-    if (claim.kind === "refusal" && !hasWord(context, code)) {
-      return `links '${label}', whose body and title never mention ${code}; assert the code from the result`;
+    if (claim.kind === "refusal" && !hasWord(bodyWithoutComments, code)) {
+      return `links '${label}', whose body and assertions never mention ${code}; assert the code from the result`;
     }
   }
-  if (claim.kind === "equivalence" && !BASELINE_EVIDENCE.test(context)) {
+  if (claim.kind === "equivalence" && !BASELINE_EVIDENCE.test(contextCode)) {
     return `links '${label}', which compares with nothing older; an equivalence test reads a baseline, a golden file or the last release (words such as baseline, differential, golden, last release, published)`;
   }
   if (
     claim.kind === "removal" &&
     claim.removed &&
-    !mentions(context, claim.removed)
+    !mentions(found.context, claim.removed)
   ) {
     return `links '${label}', whose body and title never name ${claim.removed}; send the input without it and say so`;
   }
@@ -630,7 +888,7 @@ function checkLink(
     const registries = domains.flatMap(
       (domain) => CLAIM_DOMAINS[domain]?.registries ?? [],
     );
-    if (!registries.some((registry) => hasWord(context, registry))) {
+    if (!registries.some((registry) => hasWord(contextCode, registry))) {
       return `links '${label}', which does not iterate a registry; a universal claim needs a test that loops over ${registries.join(" or ")} instead of a list typed into the test`;
     }
   }

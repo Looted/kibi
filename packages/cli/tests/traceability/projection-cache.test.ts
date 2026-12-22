@@ -804,28 +804,16 @@ describe("projectionEntities", () => {
     expect(entities(edit(base(), "REQ-4", { title: "x" }))).toEqual(original);
   });
 
-  it("takes a stamp from the process start on for the run's own, to the millisecond", async () => {
-    const realNow = Date.now;
-    const realUptime = process.uptime;
-    Date.now = () => 5_000_000;
-    process.uptime = () => 0;
-    try {
-      const fresh = (await import(
-        `../../src/traceability/temp-kb.js?process-start=${Math.random()}`
-      )) as typeof import("../../src/traceability/temp-kb.js");
-      const hashOf = (stamp: string) => {
-        const one = result({ id: "REQ-9", type: "req" });
-        one.entity.created_at = stamp;
-        one.entity.updated_at = stamp;
-        return fresh.projectionEntities([one]).get("REQ-9")?.hash;
-      };
-      const own = hashOf(new Date(5_000_000).toISOString());
-      expect(hashOf(new Date(5_000_007).toISOString())).toBe(own);
-      expect(hashOf(new Date(4_999_999).toISOString())).not.toBe(own);
-    } finally {
-      Date.now = realNow;
-      process.uptime = realUptime;
-    }
+  it("takes a stamp from the process start on for the run's own, to the millisecond", () => {
+    const hashOf = (stamp: string) => {
+      const one = result({ id: "REQ-9", type: "req" });
+      one.entity.created_at = stamp;
+      one.entity.updated_at = stamp;
+      return projectionEntities([one], 5_000_000).get("REQ-9")?.hash;
+    };
+    const own = hashOf(new Date(5_000_000).toISOString());
+    expect(hashOf(new Date(5_000_007).toISOString())).toBe(own);
+    expect(hashOf(new Date(4_999_999).toISOString())).not.toBe(own);
   });
 
   it("does not take the extraction time for a change", () => {

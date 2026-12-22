@@ -21,11 +21,17 @@ import path from "node:path";
 
 type Json = Record<string, unknown>;
 
-/** Strips the leading `./` and `package/` of a manifest path or tarball entry. */
-function normalize(file: string): string {
+/** Strips a leading `./` from a manifest path (never stripping `package/`). */
+function normalizeManifestTarget(file: string): string {
+  return path.posix.normalize(file.replaceAll("\\", "/")).replace(/^\.\//, "");
+}
+
+/** Strips a leading `./` and at most one leading `package/` from a tarball entry. */
+function normalizeTarballEntry(file: string): string {
   return path.posix
     .normalize(file.replaceAll("\\", "/"))
-    .replace(/^(\.\/|package\/)+/, "");
+    .replace(/^\.\//, "")
+    .replace(/^package\//, "");
 }
 
 function stringTargets(value: unknown): string[] {
@@ -50,7 +56,7 @@ export function entryPoints(manifest: Json): string[] {
     ...stringTargets(manifest.bin),
     ...stringTargets(manifest.exports),
   ];
-  return [...new Set(targets.map(normalize))].sort();
+  return [...new Set(targets.map(normalizeManifestTarget))].sort();
 }
 
 function patternMatcher(pattern: string): RegExp {
@@ -63,7 +69,7 @@ export function missingEntryPoints(
   manifest: Json,
   tarballFiles: readonly string[],
 ): string[] {
-  const files = new Set(tarballFiles.map(normalize));
+  const files = new Set(tarballFiles.map(normalizeTarballEntry));
   return entryPoints(manifest).filter((target) => {
     if (target.includes("*")) {
       const matches = patternMatcher(target);
@@ -79,11 +85,13 @@ export function tarballFiles(file: string): string[] {
     encoding: "utf8",
     maxBuffer: 256 * 1024 * 1024,
   });
-  if (result.status !== 0) {
-    throw new Error(`cannot list ${file}: ${result.stderr}`);
+  if (result.error !== undefined || result.status !== 0) {
+    throw new Error(
+      `cannot list ${file}: ${result.error?.message ?? result.stderr}`,
+    );
   }
   return result.stdout
-    .split("\n")
+    .split(/\r?\n/)
     .filter((line) => line !== "" && !line.endsWith("/"));
 }
 
@@ -92,8 +100,10 @@ export function tarballManifest(file: string): Json {
   const result = spawnSync("tar", ["-xzOf", file, "package/package.json"], {
     encoding: "utf8",
   });
-  if (result.status !== 0) {
-    throw new Error(`cannot read package.json from ${file}: ${result.stderr}`);
+  if (result.error !== undefined || result.status !== 0) {
+    throw new Error(
+      `cannot read package.json from ${file}: ${result.error?.message ?? result.stderr}`,
+    );
   }
   return JSON.parse(result.stdout) as Json;
 }

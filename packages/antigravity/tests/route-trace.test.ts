@@ -7,31 +7,36 @@ import { readRouteTrace } from "@getkibi/agent-core/route-trace";
 import { main } from "../src/hook-runner";
 
 describe("the route trace of the antigravity hook runner", () => {
-  const directory = mkdtempSync(join(tmpdir(), "kibi-antigravity-trace-"));
+  let previousTrace: string | undefined;
   afterEach(() => {
-    Reflect.deleteProperty(process.env, "KIBI_ROUTE_TRACE");
+    if (previousTrace === undefined) {
+      Reflect.deleteProperty(process.env, "KIBI_ROUTE_TRACE");
+    } else {
+      process.env.KIBI_ROUTE_TRACE = previousTrace;
+    }
   });
 
   test("main records the hook route when KIBI_ROUTE_TRACE is set", async () => {
-    process.env.KIBI_ROUTE_TRACE = directory;
+    previousTrace = process.env.KIBI_ROUTE_TRACE;
+    const directory = mkdtempSync(join(tmpdir(), "kibi-antigravity-trace-"));
     const previous = Object.getOwnPropertyDescriptor(process, "stdin");
     const write = process.stdout.write.bind(process.stdout);
-    Object.defineProperty(process, "stdin", {
-      configurable: true,
-      value: Readable.from(["{}"]),
-    });
-    process.stdout.write = (() => true) as typeof process.stdout.write;
     try {
+      process.env.KIBI_ROUTE_TRACE = directory;
+      Object.defineProperty(process, "stdin", {
+        configurable: true,
+        value: Readable.from(["{}"]),
+      });
+      process.stdout.write = (() => true) as typeof process.stdout.write;
       await main(async () => ({}));
+      const routes = readRouteTrace(directory).map(
+        ({ route, name }) => `${route}:${name}`,
+      );
+      expect(routes).toEqual(["hook:antigravity"]);
     } finally {
       process.stdout.write = write;
       if (previous) Object.defineProperty(process, "stdin", previous);
-      Reflect.deleteProperty(process.env, "KIBI_ROUTE_TRACE");
+      rmSync(directory, { recursive: true, force: true });
     }
-    const routes = readRouteTrace(directory).map(
-      ({ route, name }) => `${route}:${name}`,
-    );
-    rmSync(directory, { recursive: true, force: true });
-    expect(routes).toEqual(["hook:antigravity"]);
   });
 });

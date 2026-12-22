@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
+import type { ExecSyncOptions } from "node:child_process";
 import {
   existsSync,
   mkdirSync,
@@ -9,19 +10,46 @@ import {
 import * as os from "node:os";
 import * as path from "node:path";
 import { isHookExecutable } from "../../src/commands/doctor.js";
-import { execSync } from "../helpers/isolated-env.js";
+import { execSync as isolatedExecSync } from "../helpers/isolated-env.js";
 
 describe("kibi doctor", () => {
   let tmpDir: string;
+  let homeDir: string;
   const kibiBin = path.resolve(__dirname, "../../bin/kibi");
+
+  function execSync(
+    command: string,
+    options: ExecSyncOptions & { encoding: BufferEncoding },
+  ): string;
+  function execSync(command: string, options?: ExecSyncOptions): Buffer;
+  function execSync(
+    command: string,
+    options?: ExecSyncOptions,
+  ): string | Buffer {
+    const env: NodeJS.ProcessEnv = {
+      ...(options?.env ?? {}),
+      HOME: homeDir,
+      USERPROFILE: homeDir,
+      XDG_CACHE_HOME: path.join(homeDir, ".cache"),
+      CODEX_HOME: path.join(homeDir, ".codex"),
+    };
+    return isolatedExecSync(command, { ...options, env });
+  }
 
   beforeEach(() => {
     tmpDir = mkdtempSync(path.join(os.tmpdir(), "kibi-test-doctor-"));
+    homeDir = mkdtempSync(path.join(os.tmpdir(), "kibi-test-doctor-home-"));
+    const localBin = path.join(tmpDir, "node_modules", ".bin");
+    mkdirSync(localBin, { recursive: true });
+    writeFileSync(path.join(localBin, "kibi"), "#!/bin/sh\n", { mode: 0o755 });
   });
 
   afterEach(() => {
     if (tmpDir && existsSync(tmpDir)) {
       rmSync(tmpDir, { recursive: true, force: true });
+    }
+    if (homeDir && existsSync(homeDir)) {
+      rmSync(homeDir, { recursive: true, force: true });
     }
   });
 

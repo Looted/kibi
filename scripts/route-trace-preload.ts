@@ -15,7 +15,7 @@ import {
   ROUTE_TRACE_ENV,
   RUNNERS_FILE,
 } from "../packages/agent-core/src/route-trace";
-import { markTests } from "./route-trace-marker.js";
+import { markTests } from "./route-trace-marker.mjs";
 
 const directory = process.env[ROUTE_TRACE_ENV];
 if (directory !== undefined && directory !== "") {
@@ -25,7 +25,8 @@ if (directory !== undefined && directory !== "") {
   const files = {
     set: (name: string) =>
       name === "" ? rmSync(file, { force: true }) : writeFileSync(file, name),
-    done: (name: string) => appendFileSync(join(directory, DONE_FILE), `${name}\n`),
+    done: (name: string) =>
+      appendFileSync(join(directory, DONE_FILE), `${name}\n`),
     inverted: () => writeFileSync(join(directory, INVERTED_FILE), "1"),
   };
   const patched = {

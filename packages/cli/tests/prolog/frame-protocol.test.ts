@@ -2,9 +2,9 @@ import { describe, expect, test } from "bun:test";
 import {
   FrameProtocolError,
   FrameReader,
+  type ResponseFrame,
   bindingsOf,
   encodeQueryFrame,
-  type ResponseFrame,
 } from "../../src/prolog/frame-protocol.js";
 
 function frame(
@@ -146,6 +146,47 @@ describe("FrameReader", () => {
     expect(byBytes.overflowed).toBe(false);
     byBytes.push(Buffer.from("3\nabcdefg"));
     expect(byBytes.overflowed).toBe(true);
+  });
+
+  test("counts full line bytes when a header or length line is split across chunks", () => {
+    // Header "R 1 T 1\n" is 8 bytes, length "3\n" is 2 bytes, body "abc" is 3 bytes (total 13).
+    const splitHeader = new FrameReader(12);
+    expect(splitHeader.push(Buffer.from("R 1 "))).toStrictEqual([]);
+    expect(splitHeader.push(Buffer.from("T 1\n"))).toStrictEqual([]);
+    expect(splitHeader.overflowed).toBe(false);
+    expect(splitHeader.push(Buffer.from("3\nabc"))).toStrictEqual([]);
+    expect(splitHeader.overflowed).toBe(true);
+
+    // Split length line: "R 1 T 1\n" (8) + "1" + "0\n" (3) + 10 body bytes = 21 > 19.
+    const splitLength = new FrameReader(19);
+    expect(splitLength.push(Buffer.from("R 1 T 1\n"))).toStrictEqual([]);
+    expect(splitLength.push(Buffer.from("1"))).toStrictEqual([]);
+    expect(splitLength.push(Buffer.from("0\n0123456789"))).toStrictEqual([]);
+    expect(splitLength.overflowed).toBe(true);
+  });
+
+  test("does not emit an overflowed 0-segment frame", () => {
+    // "R 1 F 0\n" is 8 bytes, exceeding a 7-byte bound.
+    const single = new FrameReader(7);
+    expect(single.push(Buffer.from("R 1 F 0\n"))).toStrictEqual([]);
+    expect(single.overflowed).toBe(true);
+
+    const split = new FrameReader(7);
+    expect(split.push(Buffer.from("R 1 "))).toStrictEqual([]);
+    expect(split.push(Buffer.from("F 0\n"))).toStrictEqual([]);
+    expect(split.overflowed).toBe(true);
+  });
+
+  test("does not overflow on long banner noise before the first frame", () => {
+    const reader = new FrameReader(16);
+    expect(
+      reader.push(Buffer.from("SWI-Prolog startup banner noise line\n")),
+    ).toStrictEqual([]);
+    expect(reader.overflowed).toBe(false);
+    expect(reader.push(frame(0, "T", [""]))).toStrictEqual([
+      { id: 0, status: "T", segments: [""] },
+    ]);
+    expect(reader.overflowed).toBe(false);
   });
 });
 
