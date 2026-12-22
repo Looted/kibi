@@ -244,7 +244,9 @@ single @getkibi/cli modules and `PLUGIN_MUTATION_MODULES` single files outside a
 
 The gate holds about 120,000 mutants, far more than one runner can test
 within GitHub's job limit, so `.github/workflows/mutation.yml` splits it into
-parallel jobs. A unit is a whole package or one module of
+parallel jobs. A unit is a whole package, one source file of a package listed
+in `MUTATION_SPLIT_PACKAGES` (`agent-core`, about 15,000 mutants, each run
+against the tests of every whole package), or one module of
 `CLI_MUTATION_MODULES` or `PLUGIN_MUTATION_MODULES`. `MUTATION_SHARDS` lists
 groups of units, balanced by the measured cost of their mutants, one job each;
 the last job takes every unit no group lists, so a new module lands there.
@@ -260,7 +262,13 @@ few or quick. `MUTATION_SHARD=<n> bun run test:mutation` runs one
 job locally and writes its report to `reports/mutation/shard-<n>/`; without
 it one run mutates every unit against every scoped test. A job that grows
 near the job timeout gets split by moving units into a new group, and the
-workflow matrix lists every job (the contract test checks it).
+workflow matrix lists every job (the contract test checks it). A job that is
+cancelled at the timeout writes no report, so its survivors stay unknown:
+keep every job well under it (about two hours on a CI runner). The cost of a
+group is its mutants times how long their tests take, plus every survivor,
+which runs all the tests covering it: the `commands/check.ts`,
+`commands/sync.ts` and `commands/doctor.ts` suites take one to two minutes
+each, so each of those modules has a job of its own.
 
 `MUTATION_TEST_EXCLUDES` lists test files of those packages that cannot run
 in the sandbox because they read source text, which the sandbox instruments:

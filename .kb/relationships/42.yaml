@@ -727,3 +727,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-8cbb9b95005c
+  - type: assumes
+    from: SCEN-NEG-mutation-lane-job-partition-TWICE
+    to: FACT-NEG-mutation-lane-job-partition-TWICE
+    created_at: 2026-12-20T06:31:48.035Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-5f3bbb7b0e83

@@ -63461,6 +63461,39 @@ symbols:
         target: TEST-ci-staged-mutation-backstop
       - type: implements
         target: REQ-ci-staged-mutation-backstop
+  - id: SYM-test-mutation-workflow-contract
+    title: mutation-workflow-contract.test.ts
+    status: active
+    sourceFile: scripts/tests/mutation-workflow-contract.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-20T06:31:50.881Z
+    relationships:
+      - type: executable_for
+        target: TEST-mutation-lane-job-partition
+  - id: SYM-stryker-mutationUnits
+    title: mutationUnits
+    status: active
+    sourceFile: stryker.conf.mjs
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-20T06:31:54.324Z
+    relationships:
+      - type: covered_by
+        target: TEST-mutation-lane-job-partition
+      - type: implements
+        target: REQ-mutation-lane-job-partition
+  - id: SYM-stryker-conf-mutation-split-packages
+    title: MUTATION_SPLIT_PACKAGES
+    status: active
+    sourceFile: stryker.conf.mjs
+    symbol_role: config
+    origin:
+      kind: agent
+      recorded_at: 2026-12-20T06:31:57.396Z
   - id: SYM-test-check-collectors-merge-fixed-order
     title: concurrent collectors suite
     status: active
@@ -64011,6 +64044,19 @@ symbols:
     relationships:
       - type: executable_for
         target: TEST-develop-push-reuse-passing-pull-request
+  - id: SYM-vibe-driver-open-vibe-session
+    title: openVibeSession
+    sourceFile: test/host-matrix/vibe-driver.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-21T11:32:52.946Z
+    relationships:
+      - type: covered_by
+        target: TEST-host-matrix-event-script
+      - type: implements
+        target: REQ-one-host-event-script-run-against
   - id: SYM-firm-edit-code-symbol-span
     title: SymbolSpan
     sourceFile: packages/cli/src/public/impact/firm-edit-code.ts
