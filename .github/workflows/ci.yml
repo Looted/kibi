@@ -1017,7 +1017,7 @@ jobs:
   # passes this job without running it, because ci-required counts a skipped
   # job as a failure; a develop push merges a pull request this job checked.
   ci-staged-mutation:
-    name: ci-staged-mutation (${{ matrix.shard }}/4)
+    name: ci-staged-mutation (${{ matrix.shard }}/8)
     needs: [reuse, swipl-bundle]
     runs-on: ubuntu-latest
     timeout-minutes: 80
@@ -1025,7 +1025,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4]
+        shard: [1, 2, 3, 4, 5, 6, 7, 8]
     env:
       JUDGE_RANGE: ${{ github.event_name == 'pull_request' && github.base_ref == 'develop' && 'true' || 'false' }}
       # The cap on the Stryker runs, inside the job's own timeout.
@@ -1083,7 +1083,7 @@ jobs:
           BASE_REF: ${{ github.base_ref }}
         run: |
           git fetch --no-tags origin "+refs/heads/${BASE_REF}:refs/remotes/origin/${BASE_REF}"
-          bun scripts/staged-mutation.ts --base "origin/${BASE_REF}" --shard "${{ matrix.shard }}/4"
+          bun scripts/staged-mutation.ts --base "origin/${BASE_REF}" --shard "${{ matrix.shard }}/8"
 
   # Runs the hunt corpus (test/hunt-corpus) with the last published
   # @getkibi packages and with this checkout, and fails when their output
