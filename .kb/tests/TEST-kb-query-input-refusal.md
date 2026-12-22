@@ -1,6 +1,6 @@
 ---
 title: kb_query input refusal tests
-status: pending
+status: passing
 priority: must
 verification_scope: end_to_end
 verification_perspective: internal
@@ -21,17 +21,17 @@ proof_contract:
   success_policy: all_required_first_attempt
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-ddcb7a694533628c1f0e9ce4
+    receipt_id: PR-01aba9aa6076bd3d342458cd
     test_id: TEST-kb-query-input-refusal
     scope: end_to_end
     outcome: passed
-    code_snapshot: c03e8a074674c1b651bbca9af9ac9935eea8760a03dbc49b9133d47a305cce66
+    code_snapshot: 1bae23b639e80cec9ba703fdfb54f865ef3388a3f856f0878ea7b39881db12b8
     environment_hash: 8c28bfe97999f50f6b499d06d26c16ce63bd84a450e406e91985a733468b47c7
-    started_at: '2026-12-21T00:47:26.141Z'
-    finished_at: '2026-12-21T00:47:39.470Z'
-    artifact_digest: 4da49e70ee84d8862d19839ab8076c958fed8f38c246c51db9e3466daf345eae
+    started_at: '2026-12-21T22:02:19.728Z'
+    finished_at: '2026-12-21T22:02:51.007Z'
+    artifact_digest: 786b39d9feb0fc83806c1e358b5fb47a0d04b8fa2eb1ebca578cc1e4e4c629b3
     contract_hash: cde7e642c039719f15e4b1234003fc07fcb420cb6377249eff640b9ac7904296
-    binding_hash: 1526bc656a3d8db324c9e51a6f01585c472d708d1953b78b2c6613214079c9b9
+    binding_hash: 26c0ccd98deea5b16538b25b44cb59bf8e655ad4dbb1fc469e5a2e83f4e1d5bc
     fingerprint: 6c20e0b66919fbe49cc378190ee0997a43fb226721e46df7b8ca6d3c8d7304cc
     fingerprint_components:
       contract: cde7e642c039719f15e4b1234003fc07fcb420cb6377249eff640b9ac7904296

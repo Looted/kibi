@@ -1,6 +1,6 @@
 ---
 title: A kb_search result leads with what governs
-status: pending
+status: passing
 priority: must
 verification_scope: end_to_end
 verification_perspective: internal
@@ -21,17 +21,17 @@ id: TEST-search-result-leads-with-governing
 type: test
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-ebacb77101e9d2ad133f82c4
+    receipt_id: PR-7b4b2f4bc32c5d748762a4c1
     test_id: TEST-search-result-leads-with-governing
     scope: end_to_end
     outcome: passed
-    code_snapshot: 581d2a19c9dc9b2bf8fa8bab7814488e6b199c32c0a9fc1375e127fdd7e863d0
-    environment_hash: 706cc4b3a09461713e9b5f9322b745f0ff9efde3e1a78b85f7ca1a67475b6988
-    started_at: '2026-12-19T18:48:50.212Z'
-    finished_at: '2026-12-19T18:48:56.532Z'
-    artifact_digest: 47b2f57b666e309fb9974fc6097dc33997a67d34bc7a69790da60de317916b3e
+    code_snapshot: 1bae23b639e80cec9ba703fdfb54f865ef3388a3f856f0878ea7b39881db12b8
+    environment_hash: 8c28bfe97999f50f6b499d06d26c16ce63bd84a450e406e91985a733468b47c7
+    started_at: '2026-12-21T22:03:09.249Z'
+    finished_at: '2026-12-21T22:03:19.301Z'
+    artifact_digest: 0ed33977ae8f1a2c05ae5dca013ca8cba49a77e109ff420802982f9177b578cb
     contract_hash: 80ee0111ef8034ec93b3f1f9a82e85801f66d4d79f6394f8bdf12e78ff943b76
-    binding_hash: f010a096263483f37c98514495c7a060c2d7392d934ada47c113f78936b39e6e
+    binding_hash: 4e6d859362b4353a7eda2b5c826e4cf203126215d348845184f831958ab1fbcb
     fingerprint: be42775bcb3c3f1aeaaa5d66276dfbda0310ff90430fbd75d591798b92e6c74f
     fingerprint_components:
       contract: 80ee0111ef8034ec93b3f1f9a82e85801f66d4d79f6394f8bdf12e78ff943b76
