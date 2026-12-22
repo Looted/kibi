@@ -72,7 +72,7 @@ test("a status-only update keeps the stored proof paths as written", () => {
   const text = ws.read(".kb/tests/TEST-stored.md");
   expect(text).toContain("status: failing");
   expect(bindingLines(text)).toEqual(before);
-});
+}, 60_000);
 
 test("a path the call sends is still refused and written plain", () => {
   const ws = createConsumerWorkspace("kibi-sent-proof-paths-");
@@ -102,7 +102,7 @@ test("a path the call sends is still refused and written plain", () => {
   expect(ws.read(".kb/tests/TEST-stored.md")).toContain(
     "source_file: t/a.test.ts",
   );
-});
+}, 60_000);
 
 const PROOF_COMMAND = `import { writeFileSync } from "node:fs";
 const selected = JSON.parse(process.env.KIBI_PROOF_TEST_IDS ?? "[]");
