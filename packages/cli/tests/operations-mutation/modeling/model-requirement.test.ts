@@ -246,7 +246,9 @@ describe("vocabulary alignment", () => {
     };
     const calls = alignment(outcome);
     const { content } = await model({});
-    expect(calls.mock.calls[0]?.[1]?.proposedPropertyKey).toBeDefined();
+    expect(
+      (calls.mock.calls[0]?.[1] as Row | undefined)?.proposedPropertyKey,
+    ).toBeDefined();
     const prop = content.applyPlan.find(
       (step) => step.properties.fact_kind === "property_value",
     );
