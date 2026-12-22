@@ -4,7 +4,7 @@
     "composite": true,
     "emitDeclarationOnly": true,
     "outDir": "../../.cache/tsc/vibe",
-    "tsBuildInfoFile": "../../.cache/tsc/vibe.tsbuildinfo",
+    "tsBuildInfoFile": "../../.cache/tsc/vibe/tsconfig.tsbuildinfo",
     "allowImportingTsExtensions": true,
     "allowJs": true,
     "checkJs": true,

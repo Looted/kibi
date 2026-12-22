@@ -17,7 +17,6 @@
  */
 
 import type { ExtractionResult } from "../../extractors/markdown.js";
-import { loadProofIntegrations } from "../../proof/integrations.js";
 import { replayCandidates } from "./replay-base-run.js";
 import {
   type ReplayCandidate,

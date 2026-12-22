@@ -4,11 +4,11 @@
   "sourceFile": "packages/codex/src/hook-runner.ts",
   "symbol": "main",
   "verdict": "keeps",
-  "note": "main still denies only the first edit of firm code, once per requirement, with the reason naming the rule; a level or evidence-floor change adds the shared warning notice as context and is never denied; the hooks write nothing to .kb. It also appends a route entry to the opt-in KIBI_ROUTE_TRACE directory (never .kb) before running the hook, which changes no decision.",
+  "note": "Only the unused hasDecisionFlag import is removed; no statement in the hook runner changes, so deny, reminder and write behaviour are as before.",
   "statementHash": "sha256:9d64d7349740dbef305f49e37ca6d5fe87f4496ad7cf660de241e87d76017b50",
-  "codeHash": "sha256:1126103c98cf0647155814a6266e9fbc79d4d45b3b0cc203e084152c30d714c2",
+  "codeHash": "sha256:5fb0f414a5385697c513b84d090681fd69457edb4664d155bc8a54545c2ad44c",
   "startLine": 1,
-  "endLine": 1031,
-  "stripFrom": 1031,
-  "recordedAt": "2026-12-19T23:46:15.975Z"
+  "endLine": 1030,
+  "stripFrom": 1030,
+  "recordedAt": "2026-12-22T20:23:41.265Z"
 }

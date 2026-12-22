@@ -42,6 +42,7 @@ describe("kibi-codex package contract", () => {
       "CHANGELOG.md",
       "LICENSE",
       "SECURITY.md",
+      "!dist/**/*.tsbuildinfo",
     ]);
     expect(packageJson.publishConfig?.access).toBe("public");
     expect(packageJson.peerDependencies).toMatchObject({

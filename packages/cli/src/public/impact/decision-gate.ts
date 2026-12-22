@@ -3,7 +3,7 @@ import {
   approvalFor,
   decisionApprovalInput,
 } from "../../signoff/decision-approvals.js";
-import { type SignoffDecision } from "../../signoff/model.js";
+import type { SignoffDecision } from "../../signoff/model.js";
 import type { KibiImpactDiagnostic } from "../../traceability/staged-diagnostics.js";
 
 /**

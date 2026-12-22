@@ -3,12 +3,7 @@ import {
   detectSignals as detectBuiltinSignals,
 } from "@getkibi/plugin-builtin";
 import { InputError } from "../../cli-errors.js";
-import {
-  logicSemanticKey,
-  renderLogicProlog,
-  utf8Span,
-  validateLogicIr,
-} from "../../logic/ir.js";
+import { utf8Span, validateLogicIr } from "../../logic/ir.js";
 import { logicRuleFactId } from "../modeling/logic-modeling.js";
 import { buildAdvisorResult } from "./analysis-receipt.js";
 import {
@@ -41,17 +36,14 @@ import { detectSourceShape, detectStrictSuggestion } from "./strict-rules.js";
 import type {
   SemanticAdvisorAnalysisResult,
   SemanticAdvisorInput,
-  SemanticAdvisorLane,
   SemanticInterpretationResult,
   SemanticModelingSuggestion,
   SemanticProposition,
   SemanticPropositionDimension,
-  SemanticPropositionRole,
   SemanticPropositionStatus,
   SemanticShadowCue,
   SemanticShadowCueKind,
   SemanticSignal,
-  SemanticSignalKind,
 } from "./types.js";
 
 export const SEMANTIC_ADVISOR_VERSION = "semantic-advisor-v2";

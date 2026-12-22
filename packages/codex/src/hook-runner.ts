@@ -19,7 +19,6 @@ import {
   firmEditNotice,
   firmRequirementsTouched,
   firmReviewInput,
-  hasDecisionFlag,
   isRequirementUpsert,
   markDecisionFlag,
   recordRequest,

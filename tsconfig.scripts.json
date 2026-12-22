@@ -9,7 +9,6 @@
     "noImplicitOverride": false,
     "types": ["node", "bun-types", "kibi-env"],
     "declaration": false,
-    "declarationMap": false,
     "noEmit": true,
     "incremental": true,
     "exactOptionalPropertyTypes": false,

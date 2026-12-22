@@ -9,7 +9,6 @@
     "sourceMap": true,
     "outDir": "./.compiled",
     "rootDir": ".",
-    "tsBuildInfoFile": "../../../../.cache/tsc/e2e-packed.tsbuildinfo",
     "noPropertyAccessFromIndexSignature": false
   },
   "include": ["*.ts"],

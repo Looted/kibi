@@ -5,7 +5,7 @@
     "outDir": "dist",
     "rootDir": "src",
     "emitDeclarationOnly": true,
-    "tsBuildInfoFile": "../../.cache/tsc/opencode-tui-types.tsbuildinfo",
+    "tsBuildInfoFile": "dist/tsconfig.tui-types.tsbuildinfo",
     "jsx": "preserve",
     "jsxImportSource": "@opentui/solid"
   },

@@ -143,7 +143,7 @@
       "default": "./dist/retrieval-tokens.js"
     }
   },
-  "files": ["dist", "CHANGELOG.md"],
+  "files": ["dist", "CHANGELOG.md", "!dist/**/*.tsbuildinfo"],
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "typecheck": "tsc -p tsconfig.json --noEmit",

@@ -2,9 +2,10 @@
   "extends": "../../tsconfig.base.json",
   "compilerOptions": {
     "composite": true,
+    "emitDeclarationOnly": true,
     "rootDir": "src",
     "outDir": "dist",
-    "tsBuildInfoFile": "../../.cache/tsc/vscode.tsbuildinfo",
+    "tsBuildInfoFile": "dist/tsconfig.tsbuildinfo",
     "types": ["node", "vscode", "kibi-env"],
     "noPropertyAccessFromIndexSignature": false,
     "typeRoots": [

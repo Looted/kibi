@@ -44,7 +44,6 @@ import type {
   SemanticAdvisorLane,
   SemanticAdvisorReceipt,
   SemanticModelingSuggestion,
-  SemanticProposition,
 } from "./types.js";
 
 export type SemanticPluginOrchestrationResult = Readonly<{

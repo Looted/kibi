@@ -1,5 +1,3 @@
-/// <reference types="bun" />
-
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 
 import type {

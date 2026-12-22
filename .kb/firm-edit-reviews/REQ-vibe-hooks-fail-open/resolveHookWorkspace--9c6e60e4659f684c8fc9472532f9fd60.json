@@ -4,10 +4,10 @@
   "sourceFile": "packages/vibe/bin/hooks/kibi-common.mjs",
   "symbol": "resolveHookWorkspace",
   "verdict": "keeps",
-  "note": "JSDoc parameter/return annotations and bracket index accesses for strict TypeScript checking; runtime behavior is unchanged.",
+  "note": "Property reads go back from bracket to dot notation, which evaluates identically; the workspace root still comes from the payload cwd.",
   "statementHash": "sha256:c339c739b735734199e6c6d88e7b8f066986a385ca514e53252568579c38b9ee",
-  "codeHash": "sha256:e5de7c613049e02482bda33e630774243348446ad1c6471fc8a179d82a525274",
+  "codeHash": "sha256:3c6e8673aa39af878fadf5209085a5fc8c0fada9270e6d04b17127101e487f0f",
   "startLine": 34,
   "endLine": 44,
-  "recordedAt": "2026-12-21T20:15:48.867Z"
+  "recordedAt": "2026-12-22T20:23:41.265Z"
 }

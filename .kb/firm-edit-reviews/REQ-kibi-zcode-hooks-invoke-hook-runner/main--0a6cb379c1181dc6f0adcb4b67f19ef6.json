@@ -4,11 +4,11 @@
   "sourceFile": "packages/zcode/src/hook-runner.ts",
   "symbol": "main",
   "verdict": "keeps",
-  "note": "The runner is still the tracked packages/zcode/src/hook-runner.ts that hooks.json invokes through bin/hook-runner.mjs, rebuilt with this change; main only also records the hook route in the opt-in KIBI_ROUTE_TRACE directory before running the hook.",
+  "note": "Only an unused import is removed from the runner source; the committed hook runner the hooks invoke is still shipped and started the same way.",
   "statementHash": "sha256:31f1666c85438febbff1b19c790d778d29c56bac8b5c71b81ae80714a9b93913",
-  "codeHash": "sha256:8959d69a9ebcb3aa7d6cca5d1e761f8d89c458092969a1a6e0c662b7a116dd67",
+  "codeHash": "sha256:bf78e57e9f6f438d4a851c53648d0a38db0f374995db8de6905e7711e94c6771",
   "startLine": 1,
-  "endLine": 954,
-  "stripFrom": 954,
-  "recordedAt": "2026-12-19T23:46:15.975Z"
+  "endLine": 953,
+  "stripFrom": 953,
+  "recordedAt": "2026-12-22T20:23:41.265Z"
 }

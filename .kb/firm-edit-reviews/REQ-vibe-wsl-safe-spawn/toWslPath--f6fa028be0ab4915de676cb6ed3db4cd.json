@@ -4,10 +4,10 @@
   "sourceFile": "packages/vibe/bin/kibi-runtime.mjs",
   "symbol": "toWslPath",
   "verdict": "keeps",
-  "note": "JSDoc parameter/return annotations and bracket index accesses for strict TypeScript checking; runtime behavior is unchanged.",
+  "note": "Property reads go back from bracket to dot notation, which evaluates identically; wslpath is still called with --exec, -d and literal argv, and failure still returns null.",
   "statementHash": "sha256:0d03d2dbf38e0376a711e82ecbae23f065c08f89dc077207b1f3a184d639b119",
-  "codeHash": "sha256:88de19330e930925e5626dca29b625c6637433fa40176791ebfd5386c41154c2",
+  "codeHash": "sha256:a00749da91d5ab45bc640748d166d0d9e04d92e818f10d4329c45425e4b06dd1",
   "startLine": 253,
   "endLine": 289,
-  "recordedAt": "2026-12-21T20:15:48.867Z"
+  "recordedAt": "2026-12-22T20:23:41.265Z"
 }
