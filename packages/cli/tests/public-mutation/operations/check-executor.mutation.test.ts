@@ -17,6 +17,7 @@ import * as helpers from "../../../src/public/operations/check-helpers.js";
 import * as policy from "../../../src/public/operations/check-policy-rules.js";
 import * as firmness from "../../../src/public/operations/decision-firmness.js";
 import * as discovery from "../../../src/public/operations/discovery-executors.js";
+import * as domainCoverage from "../../../src/public/operations/domain-coverage.js";
 import * as entityContext from "../../../src/public/operations/entity-context.js";
 import * as evidenceFloor from "../../../src/public/operations/evidence-floor.js";
 import * as plans from "../../../src/public/operations/migration-plan.js";
@@ -1700,5 +1701,26 @@ describe("a check's engine port after the connection is lost", () => {
       "Check execution failed: write EPIPE",
     );
     expect(prolog.queries).toEqual(["first"]);
+  });
+
+  test("passes freshEvidence, checkedAt, and snapshotEvidence to collectDomainCoverageViolations", async () => {
+    harness({ rules: ALL_RULES });
+    const domainSpy = spy(
+      domainCoverage,
+      "collectDomainCoverageViolations",
+    ).mockResolvedValue([]);
+    await run({});
+    await run({ freshEvidence: true });
+    expect(domainSpy).toHaveBeenCalledTimes(2);
+    expect(domainSpy.mock.calls[0]?.[2]).toMatchObject({
+      freshEvidence: false,
+      checkedAt: expect.any(String),
+    });
+    expect(domainSpy.mock.calls[0]?.[2]).toHaveProperty("snapshotEvidence");
+    expect(domainSpy.mock.calls[1]?.[2]).toMatchObject({
+      freshEvidence: true,
+      checkedAt: expect.any(String),
+    });
+    expect(domainSpy.mock.calls[1]?.[2]).toHaveProperty("snapshotEvidence");
   });
 });

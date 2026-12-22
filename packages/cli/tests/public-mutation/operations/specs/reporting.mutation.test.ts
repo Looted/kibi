@@ -289,15 +289,16 @@ describe("perContractTestBindings", () => {
 
   test("carries the code-read domain members under the reserved key", async () => {
     Reflect.deleteProperty(process.env, "KIBI_PROOF_BINDING_MODE");
-    spies.push(
-      spyOn(domainCoverage, "domainMembersBinding").mockResolvedValue(
-        '\'SYM-hosts|\': ["claude", "codex"]',
-      ),
-    );
+    const domainSpy = spyOn(
+      domainCoverage,
+      "domainMembersBinding",
+    ).mockResolvedValue('\'SYM-hosts|\': ["claude", "codex"]');
+    spies.push(domainSpy);
     const { ctx } = setup([]);
     expect(await perContractTestBindings(ctx)).toBe(
       "_{'$domain_members': _{'SYM-hosts|': [\"claude\", \"codex\"]}}",
     );
+    expect(domainSpy).toHaveBeenCalledWith({ ...ctx, prolog: ctx.prolog });
   });
 
   test("carries each test's current fingerprint components under the reserved key", async () => {
