@@ -226,7 +226,7 @@ describe("staged impact sibling rules", () => {
 
   test("a matching staged verdict satisfies the sibling rule using head code and requirement text", async () => {
     const repo = repository({
-      ".kb/requirements/REQ-evidence.md": `---\nid: REQ-evidence\ntitle: REQ-evidence\nstatus: open\nsemantic_inventory:\n  - claim_key: CLAIM-0000000000000000\n    claim_text: x\n    role: normative\n    status: ambiguous\n    span: {start: 0, end: 1}\n    subjects: [write.route]\n---\n\n${STATEMENT}\n`,
+      ".kb/requirements/REQ-evidence.md": `---\nid: REQ-evidence\ntitle: REQ-evidence\nstatus: open\nsemantic_inventory:\n  - claim_key: CLAIM-0000000000000000\n    claim_text: x\n    role: normative\n    status: ambiguous\n    span: {start: 0, end: 1}\n    subjects: [write.route]\n---\n\n${STATEMENT}\n\nAnd never drops the caller.\n`,
     });
     const matching = serializeSiblingReview({
       version: 1,
@@ -235,7 +235,9 @@ describe("staged impact sibling rules", () => {
       symbol: "bulk",
       verdict: "not_applicable",
       note: "The bulk route never writes through that path.",
-      statementHash: firmEditStatementHash(STATEMENT),
+      statementHash: firmEditStatementHash(
+        `${STATEMENT} And never drops the caller.`,
+      ),
       codeHash: firmEditCodeHash(BULK, 1, 3) as string,
       recordedAt: "2026-12-18T00:00:00.000Z",
     });
