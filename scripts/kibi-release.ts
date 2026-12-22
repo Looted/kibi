@@ -617,29 +617,23 @@ export function checkRelease(repo: RepoIo): string[] {
     return [(error as Error).message];
   }
   if (!manifest) return [`${RELEASE_MANIFEST_PATH} is missing`];
+  const packages = packageVersions(repo);
   let history: ReleaseManifest[] = [];
-  let historyValid = false;
   try {
     history = readHistory(repo);
-    historyValid = true;
   } catch (error) {
     problems.push((error as Error).message);
   }
-  const pendingPackages = new Set(
-    pendingChangesets(repo).flatMap((file) =>
-      parseChangesetPackages(repo.read(`.changeset/${file}`) ?? ""),
-    ),
-  );
-  const packages = packageVersions(repo);
   for (const [name, version] of Object.entries(packages)) {
     const listed = manifest.packages[name];
     if (listed === undefined) {
-      const everReleased =
-        historyValid && history.some((h) => name in h.packages);
-      if (!everReleased && pendingPackages.has(name)) continue;
-      problems.push(
-        `${name}@${version} is not listed in Kibi ${manifest.release}`,
-      );
+      // A package no release has named yet enters the next one: the next
+      // 'version-packages' lists it, because the package set then differs.
+      if (history.some((entry) => name in entry.packages)) {
+        problems.push(
+          `${name}@${version} is not listed in Kibi ${manifest.release}`,
+        );
+      }
     } else if (listed !== version) {
       problems.push(
         `${name} is ${version} but Kibi ${manifest.release} lists ${listed}`,
