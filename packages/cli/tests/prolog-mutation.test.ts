@@ -291,6 +291,18 @@ type Privates = {
   terminationReason: string | null;
   errorBuffer: string;
   errorBufferBytes: number;
+  serverReady: boolean;
+  readConnections: number;
+  bootstrapBypass: boolean;
+  pendingQueries: Map<
+    number,
+    { child: unknown; answer: (frame: unknown) => void; fail: (kind: string) => void }
+  >;
+  cache: Map<string, { success: boolean; bindings: Record<string, string> }>;
+  frameReader: { push: (chunk: Buffer) => unknown[]; overflowed: boolean };
+  readFrames(child: unknown, chunk: Buffer): void;
+  failPendingQueries(child: unknown, kind: "overflow" | "lost"): void;
+  appendErrorChunk(child: unknown, chunk: Buffer): void;
   translateError(text: string): string;
   extractBindings(text: string): Record<string, string>;
   classifyErrorOutput(text: string): { message: string; record?: unknown };
