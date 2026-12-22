@@ -43,10 +43,6 @@ export const SOURCE_FILE = "src/helper.ts";
 
 const temporary: string[] = [];
 
-export function registerTemporaryDir(directory: string): void {
-  temporary.push(directory);
-}
-
 export function cleanupAll(): void {
   for (const directory of temporary.splice(0)) {
     fs.rmSync(directory, { recursive: true, force: true });
@@ -92,26 +88,6 @@ export function createWorkspace(): string {
   );
   write(root, FIRM_FILE, CHECKOUT_SOURCE);
   write(root, SOURCE_FILE, "export const helper = 1;\n");
-  return root;
-}
-
-/** A Git workspace that has not adopted Kibi (no `.kb/` folder). */
-export function createNonKibiWorkspace(): string {
-  const root = temp("kibi-matrix-nonkibi-");
-  fs.mkdirSync(path.join(root, ".git"));
-  write(root, FIRM_FILE, CHECKOUT_SOURCE);
-  write(root, SOURCE_FILE, "export const helper = 1;\n");
-  return root;
-}
-
-/** A Kibi workspace whose manifest declares a newer `schemaVersion`. */
-export function createNewerSchemaWorkspace(schemaVersion = 999): string {
-  const root = createWorkspace();
-  write(
-    root,
-    ".kb/manifest.json",
-    `${JSON.stringify({ manifestVersion: 1, schemaVersion })}\n`,
-  );
   return root;
 }
 

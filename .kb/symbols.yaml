@@ -64258,45 +64258,6 @@ symbols:
         target: TEST-kibi-logical-requirement-coverage
       - type: implements
         target: REQ-kibi-logical-requirement-coverage
-  - id: SYM-drivers-register-temporary-dir
-    title: registerTemporaryDir
-    sourceFile: test/host-matrix/drivers.ts
-    status: active
-    symbol_role: behavioral
-    origin:
-      kind: agent
-      recorded_at: 2026-12-21T22:44:27.322Z
-    relationships:
-      - type: covered_by
-        target: TEST-host-matrix-event-script
-      - type: implements
-        target: REQ-one-host-event-script-run-against
-  - id: SYM-drivers-create-non-kibi-workspace
-    title: createNonKibiWorkspace
-    sourceFile: test/host-matrix/drivers.ts
-    status: active
-    symbol_role: behavioral
-    origin:
-      kind: agent
-      recorded_at: 2026-12-21T22:44:30.551Z
-    relationships:
-      - type: covered_by
-        target: TEST-host-matrix-event-script
-      - type: implements
-        target: REQ-one-host-event-script-run-against
-  - id: SYM-drivers-create-newer-schema-workspace
-    title: createNewerSchemaWorkspace
-    sourceFile: test/host-matrix/drivers.ts
-    status: active
-    symbol_role: behavioral
-    origin:
-      kind: agent
-      recorded_at: 2026-12-21T22:44:33.535Z
-    relationships:
-      - type: covered_by
-        target: TEST-host-matrix-event-script
-      - type: implements
-        target: REQ-one-host-event-script-run-against
   - id: SYM-vibe-driver-open-vibe-session
     title: openVibeSession
     sourceFile: test/host-matrix/vibe-driver.ts

@@ -1,5 +1,6 @@
 import { afterAll, describe, expect, test } from "bun:test";
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import * as fc from "fast-check";
 
@@ -15,10 +16,10 @@ import {
   SHARED_WITH_ENTRY,
 } from "./capabilities";
 import {
+  FIRM_FILE,
   type HostSession,
+  SOURCE_FILE,
   cleanupAll,
-  createNewerSchemaWorkspace,
-  createNonKibiWorkspace,
   createWorkspace,
   openBundleSession,
 } from "./drivers";
@@ -42,6 +43,29 @@ const RULE_HEADER = (rulePromptNote("must never").split("\n")[0] ?? "")
   .replace(/\(it says.*$/, "")
   .trim();
 const HASH_64 = "d".repeat(64);
+const extraTempDirs: string[] = [];
+
+function createNonKibiWorkspace(): string {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "kibi-matrix-nonkibi-"));
+  extraTempDirs.push(root);
+  fs.mkdirSync(path.join(root, ".git"));
+  fs.mkdirSync(path.join(root, "src"), { recursive: true });
+  fs.writeFileSync(
+    path.join(root, FIRM_FILE),
+    "export function computeTotal(price: number): number {\n  return Math.round(price * 100) / 100;\n}\n",
+  );
+  fs.writeFileSync(path.join(root, SOURCE_FILE), "export const helper = 1;\n");
+  return root;
+}
+
+function createNewerSchemaWorkspace(schemaVersion = 999): string {
+  const root = createWorkspace();
+  fs.writeFileSync(
+    path.join(root, ".kb/manifest.json"),
+    `${JSON.stringify({ manifestVersion: 1, schemaVersion })}\n`,
+  );
+  return root;
+}
 
 function supports(host: HostName, event: HostEvent): boolean {
   return HOST_CAPABILITIES[host][event].supported;
@@ -95,7 +119,12 @@ const traceActionArb: fc.Arbitrary<TraceAction> = fc.oneof(
   }),
 );
 
-afterAll(cleanupAll);
+afterAll(() => {
+  cleanupAll();
+  for (const dir of extraTempDirs.splice(0)) {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
 
 describe("7-host randomized hook conformance and boundary invariants", () => {
   test("non-Kibi workspaces stay completely silent and create zero .kb artifacts across randomized event traces on all 7 host packages", async () => {

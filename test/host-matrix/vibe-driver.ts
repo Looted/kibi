@@ -8,7 +8,6 @@ import {
   type HostSession,
   SOURCE_FILE,
   createWorkspace,
-  registerTemporaryDir,
 } from "./drivers";
 
 const repoRoot = path.resolve(import.meta.dir, "../..");
@@ -107,7 +106,6 @@ export function openVibeSession(options?: {
   const stateDir = fs.mkdtempSync(
     path.join(os.tmpdir(), "kibi-matrix-vibe-state-"),
   );
-  registerTemporaryDir(stateDir);
   const env: NodeJS.ProcessEnv = {
     ...process.env,
     KIBI_VIBE_STATE_DIR: stateDir,
@@ -202,6 +200,8 @@ export function openVibeSession(options?: {
         tool_status: "success",
       }),
     stop: async () => "",
-    close: () => {},
+    close: () => {
+      fs.rmSync(stateDir, { recursive: true, force: true });
+    },
   };
 }
