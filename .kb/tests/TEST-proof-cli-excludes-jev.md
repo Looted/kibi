@@ -29,17 +29,17 @@ id: TEST-proof-cli-excludes-jev
 type: test
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-2d02989c14cfe2669e32b42c
+    receipt_id: PR-c86aa9719dc2d232f3ac5b2d
     test_id: TEST-proof-cli-excludes-jev
     scope: unit
     outcome: passed
-    code_snapshot: 3549f78f496046bf99292ac1f4f5891fe1a7b898b25b435538719078b02c5125
-    environment_hash: 706cc4b3a09461713e9b5f9322b745f0ff9efde3e1a78b85f7ca1a67475b6988
-    started_at: '2026-12-18T12:02:35.463Z'
-    finished_at: '2026-12-18T12:02:35.610Z'
-    artifact_digest: 04b5df834a7ed125ae52fe133a78e330313f56b3bdbd8e80513a2c942dd9f45b
+    code_snapshot: 097ab429350dc25f0baf7d4cdcf6739cc0aab278e38b547cc338ee83567900be
+    environment_hash: 114832ed09273138cf1b4fc0e28f03cc356725e7e240bccf0117e45557f6397a
+    started_at: '2026-12-22T02:39:33.271Z'
+    finished_at: '2026-12-22T03:03:52.272Z'
+    artifact_digest: e1b72645ab52e645117e5da9f70da1b6176e49021c7918c3f345bd76f0c010b0
     contract_hash: 2ac795212fe8355394918861df1a3d7fc97405695c6245157487c4c862f88270
-    binding_hash: cade30700acff5462f7c36eb4b2b1beed14aba6f873ff47ec3ff029b08505c22
+    binding_hash: 41cced7027ce0803cc7fc09f2bb0a1915b1c86788bb9042af349ddbbfc5677f8
     fingerprint: 8fa1850185e8b1e31f9c67a835d2dd4515fc9494494b8a995209708e348e9bb2
     fingerprint_components:
       contract: 2ac795212fe8355394918861df1a3d7fc97405695c6245157487c4c862f88270
@@ -84,12 +84,11 @@ proof_receipts:
           - cli-table3
           - commander
           - fast-glob
-          - gray-matter
           - ignore
-          - js-yaml
           - saxes
           - yaml
-    certificate_digest: b4ae7649853912bac99c64d11747312588aa95ea323710ef6697dfe965429e27
+          - zod
+    certificate_digest: 8d0e02c63864a73433aaed75a42315b6160b52e815ede270337b328ab9fdefaa
     claim_bindings:
       - claim_key: CLAIM-D632C7147C224AEF
         requirement_id: REQ-capability-plugin-jev-optional-dependency
