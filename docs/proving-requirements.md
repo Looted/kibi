@@ -193,6 +193,12 @@ tested. The contract says so with `kind`:
 | `state_machine` | Kibi reads the code's transition table or next-state function and checks the transitions, initial, terminal or reachable states a claim names | proved |
 | `regex` | Kibi decides whether the code's pattern (or string constant) accepts exactly the strings a string fact describes | proved |
 | `source` | Kibi reads a project source itself (a JSON or YAML file, a glob, an OpenAPI document, the references the code makes, a data schema, a route table, a validator) and decides a set, field or middleware claim against it | proved |
+| `dependency_boundary` | Kibi verifies that every observed cross-layer import edge lies within the allowed architectural layer DAG (`violations: []`) | proved |
+| `conformance_matrix` | Kibi verifies that every `(implementation, case)` cell across a multi-host or multi-adapter matrix passed | proved |
+| `metamorphic` | Kibi verifies that a seeded metamorphic relation ran `trials >= 1` with zero counterexamples | proved |
+| `fault_recovery` | Kibi verifies that an injected fault recovered cleanly with the architectural invariant preserved | proved |
+
+Active `firm` `ADR-*` entities participate in the same proof ladder (`adr_proof.pl` / `adr_proof_status` RPC), defaulting `required_evidence` to `tested` unless marked `proof_exempt: true` with an approved `proof_exempt_reason`.
 
 "Proved" here is what the certificate supports; a requirement is proved only
 for the claims a certificate binds to (see "Binding a certificate to claims").

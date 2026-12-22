@@ -140,6 +140,23 @@ export type RpcDeriveObligationsResult = Readonly<{
   byDimension: Readonly<Record<ObligationDimension, number>>;
 }>;
 
+export type RpcAdrProofStatusResult = Readonly<{
+  adrId: string;
+  status: string;
+  firmness: string;
+  requiredEvidence: string;
+  proofStatus: "satisfied" | "exempt" | "retired" | "incomplete";
+  exemptReason: string;
+  propertyFactCount: number;
+  predicateFactCount: number;
+  ruleFactCount: number;
+  scenarios: readonly string[];
+  tests: readonly string[];
+  constrainedSymbols: readonly string[];
+  obligations: Readonly<Record<string, unknown>>;
+  gaps: readonly string[];
+}>;
+
 /**
  * Compile-time mapped specification of every registered SWI-Prolog JSON-RPC
  * command (`packages/core/src/rpc_server.pl`).
@@ -200,6 +217,10 @@ export interface EngineRpcMethodMap {
   derive_obligations: {
     params: RpcDeriveObligationsParams;
     result: RpcDeriveObligationsResult;
+  };
+  adr_proof_status: {
+    params: Readonly<{ adrId: string }>;
+    result: RpcAdrProofStatusResult;
   };
 }
 

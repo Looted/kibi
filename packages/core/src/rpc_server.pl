@@ -27,6 +27,9 @@
 :- use_module('test_obligations.pl', [
     requirement_test_obligations/3
 ]).
+:- use_module('adr_proof.pl', [
+    adr_proof_status/2
+]).
 
 %% registered_rpc_method(?Method)
 % Exhaustive allow-list of typed JSON-RPC methods accepted on `J` frames.
@@ -41,6 +44,7 @@ registered_rpc_method(compact_audit).
 registered_rpc_method(save).
 registered_rpc_method(retract_source).
 registered_rpc_method(derive_obligations).
+registered_rpc_method(adr_proof_status).
 
 %% dispatch_rpc_json(+JsonText, -Status, -ResponseDict)
 % Parse a JSON-RPC request payload (`{"method": "...", "params": {...}}`),
@@ -235,6 +239,14 @@ handle_rpc(derive_obligations, Params, Report) :-
     ;   Options = _{limit: Limit, offset: Offset}
     ),
     requirement_test_obligations(EntityId, Options, Report).
+
+handle_rpc(adr_proof_status, Params, Report) :-
+    require_string_param(Params, adrId, AdrId),
+    (   adr_proof_status(AdrId, Report)
+    ->  true
+    ;   format(string(Msg), 'ADR entity not found: ~w', [AdrId]),
+        throw(error(existence_error(entity, AdrId), context(kibi_rpc_server, Msg)))
+    ).
 
 % --- Parameter helpers ---
 

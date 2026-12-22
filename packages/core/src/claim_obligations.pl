@@ -616,6 +616,10 @@ certificate_kind(rule).
 certificate_kind(state_machine).
 certificate_kind(regex).
 certificate_kind(source).
+certificate_kind(dependency_boundary).
+certificate_kind(conformance_matrix).
+certificate_kind(metamorphic).
+certificate_kind(fault_recovery).
 
 test_certificate_contract(TestId, Kind, Contract) :-
     kb_entity(TestId, test, Props),

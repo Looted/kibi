@@ -65419,3 +65419,53 @@ symbols:
         target: TEST-kibi-case-coverage
       - type: implements
         target: REQ-kibi-case-coverage
+  - id: SYM-rpc-protocol-rpc-adr-proof-status-result
+    title: RpcAdrProofStatusResult
+    status: active
+    sourceFile: packages/cli/src/prolog/rpc-protocol.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T09:43:11.833Z
+  - id: SYM-proof-certificates-code-certificate
+    title: CodeCertificate
+    status: active
+    sourceFile: packages/cli/src/public/proof-certificates.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T09:43:22.721Z
+  - id: SYM-proof-certificates-architectural-certificate-input
+    title: ArchitecturalCertificateInput
+    status: active
+    sourceFile: packages/cli/src/public/proof-certificates.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T09:43:31.802Z
+  - id: SYM-proof-certificates-build-architectural-certificate
+    title: buildArchitecturalCertificate
+    status: active
+    sourceFile: packages/cli/src/public/proof-certificates.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T09:43:41.420Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-code-proof-kinds
+      - type: implements
+        target: REQ-kibi-code-certificate-settings
+  - id: SYM-core-adr-proof-module
+    title: adr_proof
+    status: active
+    sourceFile: packages/core/src/adr_proof.pl
+    symbol_role: module
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T09:43:50.845Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-code-proof-kinds
+      - type: implements
+        target: REQ-kibi-code-certificate-settings
