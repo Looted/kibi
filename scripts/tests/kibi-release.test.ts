@@ -424,12 +424,27 @@ describe("checkRelease", () => {
       Object.entries(allPackages()).filter(([name]) => name !== "@getkibi/mcp"),
     );
     const m = manifest({ packages: { ...listed, "kibi-gone": "1.0.0" } });
-    const repo = memoryRepo({ "@getkibi/cli": "1.2.0" }, released(m));
+    const older = manifest({ release: "2026.10.0", date: "2026-10-06" });
+    const repo = memoryRepo(
+      { "@getkibi/cli": "1.2.0" },
+      released(m, [m, older]),
+    );
     expect(checkRelease(repo)).toStrictEqual([
       "@getkibi/cli is 1.2.0 but Kibi 2026.11.0 lists 1.0.0",
       "@getkibi/mcp@1.0.0 is not listed in Kibi 2026.11.0",
       "Kibi 2026.11.0 lists kibi-gone, which is not a publishable package",
     ]);
+  });
+
+  test("lets a package no release has named yet wait for the next release", () => {
+    const listed = Object.fromEntries(
+      Object.entries(allPackages()).filter(([name]) => name !== "@getkibi/mcp"),
+    );
+    const m = manifest({ packages: listed });
+    const older = manifest({ release: "2026.10.0", packages: listed });
+    expect(checkRelease(memoryRepo({}, released(m, [m, older])))).toStrictEqual(
+      [],
+    );
   });
 
   test("fails a pending changeset whose claim has no test", () => {

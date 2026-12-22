@@ -4,11 +4,11 @@
   "sourceFile": ".github/workflows/ci.yml",
   "symbol": "ci-required job (.github/workflows/ci.yml)",
   "verdict": "keeps",
-  "note": "Expanding ci-staged-mutation matrix from 4 to 8 shards keeps ci-required and all host launcher contract tests intact.",
+  "note": "Sharding ci-subprocess-suites across 2 parallel matrix jobs keeps ci-required and all host launcher contract tests intact.",
   "statementHash": "sha256:7d649f5fa4b50066171f50cf2fa77e6f2071c2207e24bb625dd4bcc49acfd634",
-  "codeHash": "sha256:0d9888d9e04cb9ca8eea057c999ab31c545475d77b2c332cb5f26861f40a24a6",
+  "codeHash": "sha256:91586e2c822b58097ba0f61960da437f5d9f8990bda94459e6ae991b7b5cf4dc",
   "startLine": 1,
-  "endLine": 1360,
-  "stripFrom": 1360,
-  "recordedAt": "2026-12-22T14:09:07.493Z"
+  "endLine": 1378,
+  "stripFrom": 1378,
+  "recordedAt": "2026-12-22T16:09:56.616Z"
 }
