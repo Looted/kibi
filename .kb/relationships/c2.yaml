@@ -479,3 +479,31 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-071cae95ce7a
+  - type: constrains
+    from: REQ-develop-push-reuse-passing-pull-request
+    to: FACT-SUBJECT-kibi-ci-merge-train
+    created_at: 2026-12-21T13:43:44.411Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-82b423de29ca
+  - type: requires_property
+    from: REQ-develop-push-reuse-passing-pull-request
+    to: FACT-develop-push-reuse-passing-pull-request
+    created_at: 2026-12-21T13:43:44.427Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-94ce60c90958
+  - type: specified_by
+    from: REQ-develop-push-reuse-passing-pull-request
+    to: SCEN-develop-push-reuse-passing-pull-request
+    created_at: 2026-12-21T13:43:44.441Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-aecbe8a6b726
+  - type: specified_by
+    from: REQ-develop-push-reuse-passing-pull-request
+    to: SCEN-NEG-develop-push-reuse-passing-pull-request-VIOLATED
+    created_at: 2026-12-21T13:49:38.470Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-11808d097f07

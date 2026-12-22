@@ -629,3 +629,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-917efe197170
+  - type: implements
+    from: SYM-ci-check-reuse-main
+    to: REQ-develop-push-reuse-passing-pull-request
+    created_at: 2026-12-21T13:42:30.238Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-4ef09e1b2596
+  - type: covered_by
+    from: SYM-ci-check-reuse-main
+    to: TEST-develop-push-reuse-passing-pull-request
+    created_at: 2026-12-21T13:44:06.948Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-330457576b07
