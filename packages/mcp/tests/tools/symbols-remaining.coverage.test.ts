@@ -9,7 +9,7 @@ import {
 import { unlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { load as parseYAML } from "js-yaml";
+import { parse as parseYAML } from "yaml";
 
 import {
   handleKbSymbolsRefresh,

@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
 import {
   branchStorePath,
   ensureBranchStoreManifest,
-} from "@getkibi/cli/public/branch-resolver";
+} from "@getkibi/runtime";
 import { MCP_TOOL_ORDER } from "../src/tools-config.js";
 import {
   execSync,

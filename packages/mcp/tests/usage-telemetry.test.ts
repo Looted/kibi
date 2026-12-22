@@ -3,7 +3,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
-import type { PrologProcess } from "@getkibi/cli/prolog";
+import type { PrologProcess } from "@getkibi/runtime";
 import { handleKbQuery } from "../src/tools/query.js";
 import { handleKbSkillsLoad, handleKbSkillsRead } from "../src/tools/skills.js";
 import { recordMcpToolTelemetry } from "../src/usage-telemetry";

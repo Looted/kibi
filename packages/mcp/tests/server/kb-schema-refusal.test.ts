@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { SUPPORTED_KB_SCHEMA_VERSION } from "@getkibi/agent-core/kb-schema";
-import type { PrologPort } from "@getkibi/cli/operations/runtime-types";
+import type { PrologPort } from "@getkibi/runtime";
 import type { RuntimeOperationSpec } from "@getkibi/runtime";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 

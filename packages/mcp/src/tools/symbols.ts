@@ -24,7 +24,7 @@ import {
   enrichSymbolCoordinates,
   withSymbolCompilerLock,
 } from "@getkibi/runtime";
-import { dump as dumpYAML, load as parseYAML } from "js-yaml";
+import { parse as parseYAML, stringify as dumpYAML } from "yaml";
 import { resolveWorkspaceSourceAbsolute } from "../workspace-path.js";
 import { resolveWorkspaceRoot } from "../workspace.js";
 

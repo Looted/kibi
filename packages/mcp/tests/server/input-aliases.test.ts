@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
-import { searchSpec } from "@getkibi/cli/operations";
-import type { PrologPort } from "@getkibi/cli/operations/runtime-types";
+import { searchSpec } from "@getkibi/runtime";
+import type { PrologPort } from "@getkibi/runtime";
 import type { RuntimeOperationSpec } from "@getkibi/runtime";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 

@@ -1,7 +1,7 @@
 import { describe, expect, mock, test } from "bun:test";
-import { querySpec, searchSpec, statusSpec } from "@getkibi/cli/operations";
-import type { PrologPort } from "@getkibi/cli/operations/runtime-types";
-import type { PrologProcess } from "@getkibi/cli/prolog";
+import { querySpec, searchSpec, statusSpec } from "@getkibi/runtime";
+import type { PrologPort } from "@getkibi/runtime";
+import type { PrologProcess } from "@getkibi/runtime";
 import "../helpers/ensure-test-branch.js";
 import { handleKbQuery } from "../../src/tools/query.js";
 import { handleKbSearch } from "../../src/tools/search.js";

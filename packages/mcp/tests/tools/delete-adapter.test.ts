@@ -1,7 +1,7 @@
 import "../helpers/ensure-test-branch.js";
 import { describe, expect, mock, test } from "bun:test";
-import { deleteSpec } from "@getkibi/cli/operations";
-import { PrologProcess } from "@getkibi/cli/prolog";
+import { deleteSpec } from "@getkibi/runtime";
+import { PrologProcess } from "@getkibi/runtime";
 
 import { handleKbDelete } from "../../src/tools/delete.js";
 import { createMutationContext } from "../../src/tools/mutation-context.js";

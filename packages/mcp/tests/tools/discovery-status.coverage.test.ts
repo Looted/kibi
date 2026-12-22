@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, mock, test } from "bun:test";
-import { refreshSymbolCoordinatesForManifest } from "@getkibi/cli/operations/mutation/symbol-refresh";
+import { refreshSymbolCoordinatesForManifest } from "@getkibi/runtime";
 import type { PrologProcess } from "@getkibi/runtime";
 
 import { createDiscoveryContext } from "../../src/tools/discovery-adapter.js";

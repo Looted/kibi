@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, mock, spyOn, test } from "bun:test";
-import type { PrologPort } from "@getkibi/cli/operations/runtime-types";
+import type { PrologPort } from "@getkibi/runtime";
 import {
   type OperationRuntime,
   QUERY_LIMIT_EXCEEDED_CODE,

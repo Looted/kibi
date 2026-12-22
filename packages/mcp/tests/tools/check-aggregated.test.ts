@@ -1,5 +1,5 @@
 import { describe, expect, mock, test } from "bun:test";
-import type { PrologProcess } from "@getkibi/cli/prolog";
+import type { PrologProcess } from "@getkibi/runtime";
 import { handleKbCheck } from "../../src/tools/check.js";
 
 describe("MCP check aggregated path", () => {

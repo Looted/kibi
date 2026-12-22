@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
-import { planBootstrapSpec } from "@getkibi/cli/operations";
+import { planBootstrapSpec } from "@getkibi/runtime";
 import { handleKbPlanBootstrap } from "../../src/tools/plan-bootstrap.js";
 
 // executable_for TEST-KIBI-BOOTSTRAP-PLAN-APPLY

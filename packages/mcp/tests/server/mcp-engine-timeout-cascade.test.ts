@@ -4,7 +4,7 @@ import path from "node:path";
 import {
   branchStorePath,
   ensureBranchStoreManifest,
-} from "@getkibi/cli/public/branch-resolver";
+} from "@getkibi/runtime";
 import { EngineClient } from "@getkibi/runtime";
 import {
   createTempDir,

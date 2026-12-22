@@ -9,11 +9,11 @@ graph TD
     end
     D -->|Extract| E[Extractors]
     E -->|Entities/Relationships| KB[Prolog KB (per branch)]
-    CLI[CLI: flags + JSON routes] --> OPS[shared operation specs]
-    MCP[MCP Server] --> OPS
-    OPS -->|Framed local RPC| ENG[Node kibi-engine\n(single writer per workspace/branch)]
+    CLI[CLI: flags + JSON routes] --> RT[@getkibi/runtime\ndomain -> engine -> operations]
+    MCP[MCP Server] --> RT
+    RT -->|Framed local RPC| ENG[Node kibi-engine\n(single writer per workspace/branch)]
     ENG -->|One interactive process| KB[SWI-Prolog KB (per branch)]
-    AD[Optional host plugins:\nkibi-claude, @getkibi/cursor, @getkibi/codex,\n@getkibi/opencode, kibi-zcode] -->|calls| MCP
+    AD[Optional host plugins:\nkibi-antigravity, kibi-claude, @getkibi/cursor,\n@getkibi/codex, @getkibi/opencode, kibi-vibe, kibi-zcode] -->|calls| MCP
     MCP -->|Tooling| VSCode[VS Code Extension]
     CLI -->|Git Hooks| GH[Git Hooks]
     GH -->|post-checkout/post-merge| KB
@@ -30,10 +30,16 @@ graph TD
 - Enforces validation rules
 - All operations mutex-protected for concurrency safety
 
+### Shared Runtime (`@getkibi/runtime`)
+- Located at `packages/runtime/`
+- Canonical layered runtime contract (`domain -> engine -> operations`, ADR-runtime-layered-ownership superseding ADR-002)
+- Owned and consumed by `@getkibi/cli` and `@getkibi/mcp` without pulling CLI command modules or `@getkibi/cli` into `@getkibi/mcp`
+- Houses bundled skill assets, operation specs, engine/Prolog adapters, and proof-certificate helpers
+
 ### CLI
 - Located at `packages/cli/`
 - Peer public operation surface alongside MCP, plus maintenance and human-oriented commands
-- Exposes all 21 public operations through `--input <file|->` JSON routes and preserves ergonomic flag commands where available
+- Exposes all 28 public operations through `--input <file|->` JSON routes and preserves ergonomic flag commands where available
 - Node.js 22+ is the supported CLI/MCP runtime and hosts the long-lived `kibi-engine` daemon
 - Automatically connects to (or starts) one engine per real workspace path and branch over a protected local socket/named pipe
 - Maintenance commands include init, sync, migrate, gc, branch, doctor, and usage-metrics
@@ -77,7 +83,7 @@ graph TD
 - Provides optional reminders and advisories only; it does not replace `@getkibi/core`, `@getkibi/cli`, or `@getkibi/mcp`
 
 ### Other host adapters
-- `packages/claude/` (Claude Code) and `packages/zcode/` (ZCode) follow the Codex pattern: bundled skills, local `@getkibi/mcp` wiring, and advisory hooks that stay silent in workspaces whose project root has no `.kb/manifest.json`
+- `packages/antigravity/` (Antigravity), `packages/claude/` (Claude Code), `packages/vibe/` (Mistral Vibe), and `packages/zcode/` (ZCode) follow the Codex pattern: bundled skills, local `@getkibi/mcp` wiring, and advisory hooks that stay silent in workspaces whose project root has no `.kb/manifest.json`
 - `packages/opencode/` (OpenCode) adds prompt guidance and background sync alongside the configured `@getkibi/mcp` server
 - Each package README lists exactly what its hooks emit
 
@@ -92,7 +98,7 @@ graph TD
 - Installed in `$GIT_DIR/hooks` or via `core.hooksPath`
 - `post-checkout`: ensures branch KB exists, runs sync
 - `post-merge`: runs sync
-- `kibi gc`: quarantines stale branch KBs and purges them only explicitly after retention
+- `kibi gc`: identifies orphaned or stale branch KBs, quarantines them safely, and purges them only when explicitly requested after retention
 
 ## Data Flow Diagrams
 

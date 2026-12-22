@@ -4,7 +4,7 @@ import {
   arithmeticCertificate,
   exhaustiveCertificate,
   writeCodeCertificate,
-} from "@getkibi/cli/proof-certificates";
+} from "@getkibi/runtime";
 import { OPTIONAL_TOOL_NAMES, TOOLS } from "../../src/tools-config.js";
 
 /**

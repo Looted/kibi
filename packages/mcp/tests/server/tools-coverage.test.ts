@@ -3,7 +3,7 @@ import process from "node:process";
 import type {
   OperationContext,
   PrologPort,
-} from "@getkibi/cli/operations/runtime-types";
+} from "@getkibi/runtime";
 import { KbRejection, getSpec } from "@getkibi/runtime";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 
