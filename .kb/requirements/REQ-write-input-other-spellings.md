@@ -9,12 +9,12 @@ firmness: default
 semantic_clauses:
   - When a write operation is given a value under another of Kibi's own names for its field, or beside the object it belongs in, it must record what the canonical input records
   - and list that reading in its result
-  - and refuse the input when it gives both forms
+  - and refuse the input when the two forms give different values
 rationale: Writers send the whole payload again when Kibi refuses a value it understands, written the way another Kibi tool spells it.
-semantic_text: When a write operation is given a value under another of Kibi's own names for its field, or beside the object it belongs in, it must record what the canonical input records and list that reading in its result, and refuse the input when it gives both forms.
+semantic_text: When a write operation is given a value under another of Kibi's own names for its field, or beside the object it belongs in, it must record what the canonical input records and list that reading in its result, and refuse the input when the two forms give different values.
 semantic_inventory_version: kibi.semantic-inventory.v1
 semantic_source_field: semantic_text
-semantic_source_hash: ca3c2e4ffc0e524dee1dbfb3a7d2390ba5e42cc363a777e67391123968d2f436
+semantic_source_hash: 13440c47ee63ac0be8d7fd9f1426bb1bf1656f5bc0a2584f260203e0637e9e76
 semantic_inventory:
   - claim_key: CLAIM-7E1C63968AA8150E
     claim_text: When a write operation is given a value under another of Kibi's own names for its field, or beside the object it belongs in, it must record what the canonical input records
@@ -30,22 +30,22 @@ semantic_inventory:
     span:
       start: 173
       end: 208
-  - claim_key: CLAIM-78A1C9FD8D6403BD
-    claim_text: and refuse the input when it gives both forms
+  - claim_key: CLAIM-A6F720F9BB16D930
+    claim_text: and refuse the input when the two forms give different values
     role: normative
     status: modeled
     span:
       start: 210
-      end: 255
+      end: 271
 logic_claims:
   - CLAIM-7E1C63968AA8150E
   - CLAIM-60D5FFDC2FA54B2D
-  - CLAIM-78A1C9FD8D6403BD
+  - CLAIM-A6F720F9BB16D930
 id: REQ-write-input-other-spellings
 type: req
 required_evidence: tested
 ---
-When a write operation is given a value under another of Kibi's own names for its field, or beside the object it belongs in, it must record what the canonical input records and list that reading in its result, and refuse the input when it gives both forms.
+When a write operation is given a value under another of Kibi's own names for its field, or beside the object it belongs in, it must record what the canonical input records and list that reading in its result, and refuse the input when the two forms give different values.
 
 ## Context
 

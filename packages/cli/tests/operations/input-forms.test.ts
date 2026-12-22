@@ -80,17 +80,60 @@ describe("kb_upsert fields in other places", () => {
       });
   });
 
-  test("two forms of one field are refused, equal or not, naming both", () => {
-    const origin = { kind: "agent" };
-    expect(conflictsOf({ ...req, origin, properties: { origin } })).toEqual([
-      'properties.origin and origin name the same field: send properties.origin once. Given: properties.origin = {"kind":"agent"}; origin = {"kind":"agent"}.',
+  test("copies of one value are read once, whatever the order of their keys", () => {
+    const origin = { kind: "human", ref: "r" };
+    const reordered = { ref: "r", kind: "human" };
+    const result = reads({ ...req, origin: reordered, properties: { origin } });
+    expect(result.input).toEqual({ ...req, properties: { origin } });
+    expect(result.applied).toEqual([
+      "origin dropped: properties.origin says it",
     ]);
+    const aliases = reads({
+      ...req,
+      restsOn: ["a"],
+      properties: { restsOn: ["a"] },
+    });
+    expect(aliases.input).toEqual({ ...req, properties: { rests_on: ["a"] } });
+    expect(aliases.applied).toEqual([
+      "restsOn read as properties.rests_on",
+      "properties.restsOn dropped: restsOn says it",
+    ]);
+    const prose = reads({
+      type: "adr",
+      id: "ADR-a",
+      document: { body: "Why." },
+      properties: { body: "Why.", document: "Why." },
+    });
+    expect(prose.applied).toEqual([
+      "properties.body dropped: document says it",
+      "properties.document dropped: document says it",
+    ]);
+    expect(prose.input).toMatchObject({ document: { body: "Why." } });
+  });
+
+  test("forms with different values are refused, naming each", () => {
     expect(
-      conflictsOf({ ...req, restsOn: ["a"], rests_on: ["b"] })[0],
-    ).toContain("rests_on and restsOn");
-    expect(
-      conflictsOf({ ...req, restsOn: ["a"], rests_on: ["b"] })[0],
-    ).toContain('["a"]');
+      conflictsOf({
+        ...req,
+        origin: { kind: "human" },
+        properties: { origin: { kind: "agent" } },
+      }),
+    ).toEqual([
+      'properties.origin and origin name the same field with different values: send properties.origin once. Given: properties.origin = {"kind":"agent"}; origin = {"kind":"human"}.',
+    ]);
+    // Two copies that agree do not outvote a third that differs; order counts
+    // in a list.
+    for (const input of [
+      { ...req, restsOn: ["a"], rests_on: ["a"], properties: { rests_on: [] } },
+      { ...req, restsOn: ["a", "b"], rests_on: ["b", "a"] },
+      {
+        type: "adr",
+        id: "ADR-a",
+        document: { body: "Why.", path: "a.md" },
+        properties: { body: "Why." },
+      },
+    ])
+      expect(conflictsOf(input)).toHaveLength(1);
   });
 
   test("a type that is no entity type, or properties that are no object, are left as sent", () => {
@@ -122,9 +165,9 @@ describe("kb_upsert fields in other places", () => {
     const other = { ...adr, properties: { document: { path: "a.md" } } };
     expect(reads(other).input).toEqual(other);
     for (const input of [
-      { ...adr, document: { body: "A." }, properties: { body: "A." } },
+      { ...adr, document: { body: "A." }, properties: { body: "B." } },
       { ...adr, document: { path: "a.md" }, properties: { document: "A." } },
-      { ...adr, properties: { body: "A.", document: "A." } },
+      { ...adr, properties: { body: "A.", document: "B." } },
     ])
       expect(conflictsOf(input)).toHaveLength(1);
   });
@@ -154,7 +197,7 @@ describe("kb_upsert fields in other places", () => {
     ])
       expect(reads(input).applied).toEqual([]);
     expect(
-      conflictsOf({ ...fact, properties: { valueInt: 2, value_int: 2 } }),
+      conflictsOf({ ...fact, properties: { valueInt: 2, value_int: 3 } }),
     ).toHaveLength(1);
   });
 
@@ -177,8 +220,8 @@ describe("kb_upsert fields in other places", () => {
       },
     });
     for (const entry of [
-      { with: "REQ-b", partner: "REQ-b" },
-      { partner: "REQ-b", requirementId: "REQ-b" },
+      { with: "REQ-b", partner: "REQ-c" },
+      { partner: "REQ-b", requirementId: "REQ-c" },
       { separated_by: "a", separatedBy: "b" },
     ])
       expect(
@@ -227,7 +270,7 @@ describe("the other operations' forms", () => {
       rests_on: ["a"],
     });
     expect(
-      normalizeSupersedeInput({ restsOn: [], rests_on: [] }).conflicts,
+      normalizeSupersedeInput({ restsOn: ["a"], rests_on: [] }).conflicts,
     ).toHaveLength(1);
     const kept = { implementedBy: [] };
     expect(normalizeSupersedeInput(kept).input).toEqual(kept);
@@ -250,13 +293,19 @@ describe("the other operations' forms", () => {
       normalizeReviewInput({ reviews: [review], verdict: "keeps" })
         .conflicts?.[0]?.message,
     ).toContain("reviews and a flat review (verdict)");
+    const copy = normalizeReviewInput({ reviews: [review], ...review });
+    expect(copy.conflicts).toBeUndefined();
+    expect(copy.input).toEqual({ reviews: [review] });
+    expect(copy.applied).toEqual([
+      "requirementId, sourceFile, symbol, verdict, note, statementVersion dropped: reviews says it",
+    ]);
     for (const input of [{ reviews: [review] }, { note: "n" }, {}])
       expect(normalizeReviewInput(input).input).toEqual(input);
   });
 
   test("an operation never picks a form that validation was skipped for", () => {
     expect(() =>
-      settledInput(normalizeSupersedeInput({ restsOn: [], rests_on: [] })),
+      settledInput(normalizeSupersedeInput({ restsOn: ["a"], rests_on: [] })),
     ).toThrow("rests_on and restsOn name the same field");
     expect(settledInput(normalizeSupersedeInput({ restsOn: [] }))).toEqual({
       rests_on: [],

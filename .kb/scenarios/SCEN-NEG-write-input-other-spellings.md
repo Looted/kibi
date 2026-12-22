@@ -1,14 +1,14 @@
 ---
-title: A value REQ-write-input-other-spellings forbids is refused or not produced
+title: Two forms of one field with different values are refused
 status: active
 priority: must
 expects: rejection
 origin:
   kind: agent
-  recorded_at: '2026-12-22T11:14:25.316Z'
+  recorded_at: '2026-12-22T16:47:15.457Z'
 tags:
   - negative-path
 id: SCEN-NEG-write-input-other-spellings
 type: scenario
 ---
-Both forms of one field, equal or not, are refused and nothing is written.
+A write that gives one field in two forms with different values is refused and nothing is written, so neither value is picked.

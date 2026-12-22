@@ -19,9 +19,12 @@
 /**
  * A value given under another of Kibi's own names for its field, or beside
  * the object it belongs in, is read as the canonical field. A field given in
- * more than one form is never merged or picked from: it is a conflict the
- * caller settles.
+ * more than one form with one value is read once, the other copies listed as
+ * dropped. Forms that differ are never merged or picked from: they are a
+ * conflict the caller settles.
  */
+
+import { isDeepStrictEqual } from "node:util";
 
 import { InputError } from "../../cli-errors.js";
 import type {
@@ -138,10 +141,13 @@ function writable(
 }
 
 /**
- * Read the field at `canonical`, given there or in one of `others`. One form
- * that is not the canonical one is moved and listed as applied. More than
- * one is a conflict: the canonical field then holds the first of them only so
- * the rest of the input can still be checked, and the refusal names each.
+ * Read the field at `canonical`, given there or in one of `others`. Forms
+ * that all give one value, as the canonical field takes it and whatever the
+ * order of its keys, are read once: the canonical field, or else the first of
+ * `others`, says it and each further copy is listed as dropped. Forms that
+ * differ are a conflict: the canonical field then holds the first of them
+ * only so the rest of the input can still be checked, and the refusal names
+ * each.
  */
 export function readForms(
   reading: Reading,
@@ -151,21 +157,24 @@ export function readForms(
   const { input } = reading;
   const given = others.filter((form) => has(input, form.path));
   if (given.length === 0 || !writable(input, canonical)) return;
-  const forms: Form[] = [
-    ...(has(input, canonical) ? [{ path: canonical }] : []),
-    ...given,
-  ];
-  const [first] = forms as [Form];
-  const raw = valueAt(input, first.path);
-  const value = first.as === undefined ? raw : first.as(raw);
+  const held = has(input, canonical);
+  const forms: Form[] = [...(held ? [{ path: canonical }] : []), ...given];
+  const values = forms.map((form) => {
+    const raw = valueAt(input, form.path);
+    return form.as === undefined ? raw : form.as(raw);
+  });
+  const [value] = values;
   const names = forms.map((form) => pathName(form.path));
-  if (forms.length > 1) {
+  if (values.some((other) => !isDeepStrictEqual(other, value))) {
     reading.conflicts.push({
       path: canonical,
-      message: `${names.join(" and ")} name the same field: send ${pathName(canonical)} once. Given: ${forms.map((form) => `${pathName(form.path)} = ${JSON.stringify(valueAt(input, form.path))}`).join("; ")}.`,
+      message: `${names.join(" and ")} name the same field with different values: send ${pathName(canonical)} once. Given: ${forms.map((form) => `${pathName(form.path)} = ${JSON.stringify(valueAt(input, form.path))}`).join("; ")}.`,
     });
   } else {
-    reading.applied.push(`${names[0]} read as ${pathName(canonical)}`);
+    const [kept, ...copies] = names as [string, ...string[]];
+    if (!held) reading.applied.push(`${kept} read as ${pathName(canonical)}`);
+    for (const copy of copies)
+      reading.applied.push(`${copy} dropped: ${kept} says it`);
   }
   for (const form of given) removeAt(input, form.path);
   setAt(input, canonical, value);

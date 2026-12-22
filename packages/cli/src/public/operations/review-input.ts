@@ -1,3 +1,4 @@
+import { isDeepStrictEqual } from "node:util";
 import type { ErrorObject } from "ajv";
 
 import { normalizedOf, readingOf } from "./input-forms.js";
@@ -21,7 +22,8 @@ const NAMES_A_REVIEW = ["requirementId", "sourceFile", "symbol", "verdict"];
 /**
  * One review written flat, its fields beside `dryRun` and `staged`, read as
  * `reviews: [that]`. The entry is validated as any other. Flat fields beside
- * `reviews` are refused, naming both.
+ * a `reviews` that holds that one review are dropped; beside any other
+ * `reviews` they are refused, naming both.
  */
 export function normalizeReviewInput(
   raw: Readonly<Record<string, unknown>>,
@@ -33,14 +35,16 @@ export function normalizeReviewInput(
     return normalizedOf(reading);
   const review = Object.fromEntries(flat.map((field) => [field, input[field]]));
   for (const field of flat) delete input[field];
-  if (Object.hasOwn(input, "reviews")) {
-    reading.conflicts.push({
-      path: ["reviews"],
-      message: `reviews and a flat review (${flat.join(", ")}) name the same field: send reviews once. Given: reviews = ${JSON.stringify(input.reviews)}; ${flat.map((field) => `${field} = ${JSON.stringify(review[field])}`).join("; ")}.`,
-    });
-  } else {
+  if (!Object.hasOwn(input, "reviews")) {
     input.reviews = [review];
     reading.applied.push(`${flat.join(", ")} read as reviews: [{...}]`);
+  } else if (isDeepStrictEqual(input.reviews, [review])) {
+    reading.applied.push(`${flat.join(", ")} dropped: reviews says it`);
+  } else {
+    reading.conflicts.push({
+      path: ["reviews"],
+      message: `reviews and a flat review (${flat.join(", ")}) name the same field with different values: send reviews once. Given: reviews = ${JSON.stringify(input.reviews)}; ${flat.map((field) => `${field} = ${JSON.stringify(review[field])}`).join("; ")}.`,
+    });
   }
   return normalizedOf(reading);
 }

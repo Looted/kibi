@@ -228,6 +228,98 @@ async function refusedTwice(
 
 const RULE = "Sessions must end after one hour of inactivity.";
 
+describe("one value given in two forms", () => {
+  test("is recorded once by kb_upsert, and the copy is listed", async () => {
+    const base = {
+      type: "adr",
+      id: "ADR-idle-window",
+      properties: { title: "Idle window", status: "accepted" },
+    };
+    const prose = "One window for every session.";
+    const origin = { kind: "human", ref: "they said: one window" };
+    const reordered = { ref: origin.ref, kind: origin.kind };
+    const plain = {
+      ...base,
+      properties: { ...base.properties, origin },
+      document: { body: prose },
+    };
+    await same(
+      "kb_upsert",
+      "upsert",
+      plain,
+      {
+        ...plain,
+        origin: reordered,
+        properties: { ...plain.properties, body: prose },
+      },
+      [
+        "origin dropped: properties.origin says it",
+        "properties.body dropped: document says it",
+      ],
+    );
+  }, 600_000);
+
+  test("is reviewed once by kb_review_firm_edit", async () => {
+    const review = {
+      requirementId: "REQ-key-expiry",
+      sourceFile: "src/keys.ts",
+      symbol: "expireKey",
+      verdict: "keeps",
+      note: "Still ninety days, checked again.",
+      statementVersion: firmEditStatementVersion(STATEMENT),
+    };
+    await same(
+      "kb_review_firm_edit",
+      "review-firm-edit",
+      { reviews: [review] },
+      { reviews: [review], ...review },
+      [
+        "requirementId, sourceFile, symbol, verdict, note, statementVersion dropped: reviews says it",
+      ],
+    );
+  }, 600_000);
+
+  test("is recorded once by kb_record", async () => {
+    const quote = "they said: log out idle keys";
+    const call = {
+      statement: "Idle keys must be disabled after thirty days.",
+      why: "Unused keys were abused.",
+      saidBy: "user",
+      quote,
+      code: [{ file: "src/keys.ts", symbol: "expireKey" }],
+    };
+    const copied = {
+      ...call,
+      origin: { kind: "human", ref: quote },
+      rationale: call.why,
+      properties: { why: call.why },
+    };
+    await same("kb_record", "record", call, copied, [
+      "properties.why dropped: why says it",
+      "rationale dropped: why says it",
+      "origin.kind dropped: saidBy says it",
+      "origin.ref dropped: quote says it",
+    ]);
+    const next = {
+      ...call,
+      statement: "Idle keys must be listed for their owner.",
+    };
+    for (const differing of [
+      { origin: { ref: "other words" } },
+      { rationale: "Another reason." },
+      { properties: { why: "Another reason." } },
+    ]) {
+      const before = [authored(canonical), authored(other)];
+      expect(cli(canonical, "record", { ...next, ...differing }).status).toBe(
+        "error",
+      );
+      const answer = await mcp("kb_record", { ...next, ...differing });
+      expect(answer.failed).toBe(true);
+      expect([authored(canonical), authored(other)]).toEqual(before);
+    }
+  }, 600_000);
+});
+
 describe("a value in another of Kibi's forms", () => {
   test("prose in properties is the document body", async () => {
     const base = {
@@ -257,7 +349,7 @@ describe("a value in another of Kibi's forms", () => {
       {
         ...base,
         document: { body: prose },
-        properties: { ...base.properties, body: prose },
+        properties: { ...base.properties, body: "Other prose." },
       },
       ["document and properties.body"],
     );
@@ -288,7 +380,11 @@ describe("a value in another of Kibi's forms", () => {
     await refusedTwice(
       "kb_upsert",
       "upsert",
-      { ...base, origin, properties: { ...properties, origin } },
+      {
+        ...base,
+        origin,
+        properties: { ...properties, origin: { kind: "agent" } },
+      },
       ["properties.origin and origin"],
     );
     await refusedTwice(
@@ -297,7 +393,7 @@ describe("a value in another of Kibi's forms", () => {
       {
         ...base,
         restsOn: ["a"],
-        properties: { ...properties, rests_on: ["a"] },
+        properties: { ...properties, rests_on: ["b"] },
       },
       ["properties.rests_on and restsOn"],
     );
@@ -342,7 +438,7 @@ describe("a value in another of Kibi's forms", () => {
         properties: {
           ...names,
           fact_kind: "subject",
-          factKind: "subject",
+          factKind: "observation",
           subject_key: "auth.session",
         },
       },
@@ -426,7 +522,7 @@ describe("a value in another of Kibi's forms", () => {
             {
               ...review,
               with: "REQ-session-idle",
-              requirementId: "REQ-session-idle",
+              requirementId: "REQ-key-expiry",
             },
           ],
         },
@@ -477,7 +573,7 @@ describe("a value in another of Kibi's forms", () => {
     await refusedTwice(
       "kb_review_firm_edit",
       "review-firm-edit",
-      { reviews: [review], verdict: "keeps" },
+      { reviews: [review], verdict: "changes" },
       ["reviews and a flat review (verdict)"],
     );
   }, 600_000);
@@ -506,7 +602,7 @@ describe("a value in another of Kibi's forms", () => {
     await refusedTwice(
       "kb_supersede",
       "supersede",
-      { ...call, restsOn, rests_on: restsOn },
+      { ...call, restsOn, rests_on: ["two users per key"] },
       ["rests_on and restsOn"],
     );
   }, 600_000);

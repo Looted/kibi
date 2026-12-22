@@ -743,8 +743,8 @@ relationships:
     id: rel-4485770f31a9
   - type: assumes
     from: SCEN-write-input-other-spellings
-    to: FACT-PROP-both-forms-accepted
-    created_at: 2026-12-22T11:14:23.513Z
+    to: FACT-PROP-differing-forms-accepted
+    created_at: 2026-12-22T16:47:11.348Z
     created_by: kibi/upsert
     source: mcp://kibi/upsert
-    id: rel-cb00aeef617e
+    id: rel-8cb88d6a3004
