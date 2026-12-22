@@ -20,17 +20,17 @@ id: TEST-ci-staged-mutation-backstop
 type: test
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-8cdd051ecfbefd4796af79f4
+    receipt_id: PR-a8ed79f60d37e5ecf03b39fe
     test_id: TEST-ci-staged-mutation-backstop
     scope: end_to_end
     outcome: passed
-    code_snapshot: fd8b263ffda3893d6245ae5b98867fce29a00d39609a1165ef7a00802ff8c3e6
+    code_snapshot: dcf90032b892e842879e6fd74116c1af2e9f72be2de6590a313fe1984d065d0b
     environment_hash: 114832ed09273138cf1b4fc0e28f03cc356725e7e240bccf0117e45557f6397a
-    started_at: '2026-12-22T12:07:35.831Z'
-    finished_at: '2026-12-22T12:08:37.867Z'
-    artifact_digest: c0d6ec38354492c489d25d31235f1fd43f58075406a5733692d951d90207269a
+    started_at: '2026-12-22T14:07:41.285Z'
+    finished_at: '2026-12-22T14:08:28.063Z'
+    artifact_digest: 7d75c1b31996a6febba33787a97f3344ef5e551f6033cc8235cbf1065facf3be
     contract_hash: b4faca214bc67dd48ea332bd9025ae454c518b3bfbe820b0bdc5094debb4813c
-    binding_hash: 025e3ea0711ca7af5bf8149c514ca86c1d43a12b037ed16cc113c3e91de4d1c5
+    binding_hash: 2449ba35300ef52342b6a6ad947b05a8be7b2a6cc8f93521626422b2ec9f57f8
     fingerprint: 8017e10a9ee158cf68a79664b408d30e74b37f47eabc71fa73dce9497e79423c
     fingerprint_components:
       contract: b4faca214bc67dd48ea332bd9025ae454c518b3bfbe820b0bdc5094debb4813c
