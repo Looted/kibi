@@ -4,11 +4,11 @@
   "sourceFile": "packages/cli/src/commands/migrate.ts",
   "symbol": "migrateCommand",
   "verdict": "keeps",
-  "note": "Only the text of the refusal of a schema newer than this Kibi changed; the gitignore, index and coordinate behaviour of the schema 13 step is untouched.",
+  "note": "Records migrate:* telemetry error categories on the four early exitCode 1 paths; the gitignore, index and coordinate behaviour of the schema 13 step is untouched.",
   "statementHash": "sha256:201c86e5ee4e66d300d6ecf7402f47dd6a2cf6eda6a2e9b0c36ce755586f792c",
-  "codeHash": "sha256:0a3f4df8d038d85c53a0156733148a6fdeea5131a452045305bb98ad010ba741",
+  "codeHash": "sha256:092a15b1cc653e8bf26716027387e001257f1c8e1df2b78ecb9073dc51f1f39b",
   "startLine": 1029,
-  "endLine": 1788,
-  "codeLines": 733,
-  "recordedAt": "2026-12-18T12:31:29.603Z"
+  "endLine": 1792,
+  "codeLines": 737,
+  "recordedAt": "2026-12-21T11:38:54.419Z"
 }

@@ -209,9 +209,12 @@ describe("kibi engine stop at every state of the engine", () => {
     const stop = await runKibi(["engine", "stop"]);
     expect(stop.hung, "kibi engine stop hung on a frozen engine").toBe(false);
     expect(stop.ms).toBeLessThan(STOP_BOUND_MS);
-    expect(stop.status).not.toBe(0);
+    expect(stop.status).toBe(1);
+    // The CLI names the code before the ENGINE_STOP_TIMEOUT error's message,
+    // so a caller can tell a stop timeout from another failure of the same
+    // exit status.
+    expect(stop.stderr).toStartWith("Error [ENGINE_STOP_TIMEOUT]: ");
     const output = stop.stdout + stop.stderr;
-    // The CLI prints the ENGINE_STOP_TIMEOUT error's message.
     expect(output).toContain("Kibi engine did not stop within");
     expect(output).toContain(`pid ${pid}`);
     // The frozen engine is untouched: the operator ends it.
@@ -281,9 +284,13 @@ net.createServer((s) => { sockets.push(s); }).listen(${JSON.stringify(socket)}, 
     const stop = await runKibi(["engine", "stop"]);
     expect(stop.hung, "kibi engine stop hung on a silent peer").toBe(false);
     expect(stop.ms).toBeLessThan(STOP_BOUND_MS);
+    // A peer that accepted the connection but never answered the stop request
+    // is a stop timeout like any other: the command ends with its code on
+    // stderr and exit status 1, in bounded time.
+    expect(stop.status).toBe(1);
+    expect(stop.stderr).toStartWith("Error [ENGINE_STOP_TIMEOUT]: ");
     // The peer has no pid file, so there is no process to name: the stop is
     // not confirmed, and the socket it listens on is named.
-    expect(stop.status).not.toBe(0);
     const output = stop.stdout + stop.stderr;
     expect(output).toContain("Could not confirm that the Kibi engine stopped");
     expect(output).toContain(socket);
