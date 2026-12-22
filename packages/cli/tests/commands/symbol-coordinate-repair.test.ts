@@ -9,7 +9,7 @@ import {
 } from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
-import { load as parseYAML } from "js-yaml";
+import { parseYaml as parseYAML } from "../../src/utils/yaml-frontmatter.js";
 import { EngineClient } from "../../src/engine.js";
 import { buildUpsertCommitGoal } from "../../src/operations/mutation/contradictions.js";
 import { PrologProcess } from "../../src/prolog.js";

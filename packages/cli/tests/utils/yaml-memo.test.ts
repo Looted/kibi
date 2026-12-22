@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "bun:test";
-import { load } from "js-yaml";
+import { parseYaml as load } from "../../src/utils/yaml-frontmatter.js";
 import { clearYamlMemo, loadYamlMemo } from "../../src/utils/yaml-memo.js";
 
 const big = (id: string, rows = 200): string =>

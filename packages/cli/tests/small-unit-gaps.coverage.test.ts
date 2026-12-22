@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import * as fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import * as yaml from "js-yaml";
+import * as yamlFrontmatter from "../src/utils/yaml-frontmatter.js";
 
 import {
   insertKibiBadge,
@@ -294,7 +294,8 @@ describe("coverage gaps: symbol coordinates", () => {
     expect(parseCoordinateArtifact("[]")).toMatchObject({
       status: "invalid",
     });
-    const yamlSpy = spyOn(yaml, "load").mockImplementation(() => {
+    const yamlSpy = spyOn(yamlFrontmatter, "parseYaml").mockImplementation(
+      () => {
       throw "not-an-error";
     });
     expect(parseCoordinateArtifact("broken: [")).toMatchObject({

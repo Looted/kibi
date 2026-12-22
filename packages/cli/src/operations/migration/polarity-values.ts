@@ -1,6 +1,6 @@
 import path from "node:path";
 import { isDeepStrictEqual } from "node:util";
-import { load as loadYaml } from "js-yaml";
+import { parseYaml as loadYaml } from "../../utils/yaml-frontmatter.js";
 import {
   listLaneMarkdownSources,
   sliceFrontmatter,

@@ -153,11 +153,10 @@ describe("refreshCoordinatesAfterMigration", () => {
   test("returns a refresh failure instead of throwing", async () => {
     const root = tempWorkspace({ ".kb/symbols.yaml": "symbols: [unclosed\n" });
     const refresh = await refreshCoordinatesAfterMigration(root);
-    expect(refresh).toStrictEqual({
-      outcome: "failed",
-      reason:
-        "unexpected end of the stream within a flow collection (2:1)\n\n 1 | symbols: [unclosed\n 2 | \n-----^",
-    });
+    expect(refresh.outcome).toBe("failed");
+    expect(refresh.outcome === "failed" ? refresh.reason : "").toContain(
+      "symbols: [unclosed",
+    );
   });
 });
 

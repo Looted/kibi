@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-markdown-frontmatter-import",
+  "sourceFile": "packages/cli/src/utils/yaml-frontmatter.ts",
+  "symbol": "parseFrontmatter",
+  "verdict": "keeps",
+  "note": "Canonical yaml v2 frontmatter parser preserves BOM, CRLF, timestamp Date normalization, YAML 1.1 merge keys, and typed/plain link extraction.",
+  "statementHash": "sha256:e54fb8f9e61b0464f02e9ce91ddde26cc494cdb40a36a6dead20fc89b03f583f",
+  "codeHash": "sha256:fb27997e1d40ba9b31332514e30effb0b6cdf198e8797bf92ab72851447496f8",
+  "startLine": 117,
+  "endLine": 160,
+  "recordedAt": "2026-12-22T02:28:13.182Z"
+}

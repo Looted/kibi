@@ -8,7 +8,7 @@ import {
 } from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { load as loadYaml } from "js-yaml";
+import { parseYaml as loadYaml } from "../../../src/utils/yaml-frontmatter.js";
 import {
   CLAIM_SUBJECT_ANCHOR_ACTION_PREFIX,
   CLAIM_SUBJECT_ANCHOR_REVIEW_CODE,

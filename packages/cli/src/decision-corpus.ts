@@ -28,7 +28,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import path from "node:path";
-import { load as parseYaml } from "js-yaml";
+import { parseYaml as parseYaml } from "./utils/yaml-frontmatter.js";
 
 import { runtimeDirectory } from "./engine.js";
 

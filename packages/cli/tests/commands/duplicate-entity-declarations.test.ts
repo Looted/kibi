@@ -11,7 +11,7 @@ import {
 } from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { load as loadYaml } from "js-yaml";
+import { parseYaml as loadYaml } from "../../src/utils/yaml-frontmatter.js";
 import { spawnSync } from "../helpers/isolated-env.js";
 
 const kibiCliEntry = path.resolve(__dirname, "../../src/cli.ts");

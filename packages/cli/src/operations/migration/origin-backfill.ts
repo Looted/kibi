@@ -18,7 +18,7 @@
 
 import path from "node:path";
 import { isDeepStrictEqual } from "node:util";
-import { dump as dumpYaml, load as loadYaml } from "js-yaml";
+import { stringifyYaml as dumpYaml, parseYaml as loadYaml } from "../../utils/yaml-frontmatter.js";
 import {
   type EntityOrigin,
   SCHEMA6_MIGRATION_ORIGIN_REF,

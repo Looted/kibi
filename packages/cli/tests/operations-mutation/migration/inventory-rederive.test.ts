@@ -2,7 +2,7 @@ import { afterEach, describe, expect, spyOn, test } from "bun:test";
 import { createHash } from "node:crypto";
 import { readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
-import { dump } from "js-yaml";
+import { stringifyYaml as dump } from "../../../src/utils/yaml-frontmatter.js";
 import * as markdown from "../../../src/extractors/markdown.js";
 import {
   applyInventoryRederivation,

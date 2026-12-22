@@ -19,7 +19,7 @@
 import { createHash } from "node:crypto";
 import path from "node:path";
 import { isDeepStrictEqual } from "node:util";
-import { load as loadYaml } from "js-yaml";
+import { parseYaml as loadYaml } from "../../utils/yaml-frontmatter.js";
 import { type YAMLMap, type YAMLSeq, parseDocument } from "yaml";
 import { commitInventoryDemand } from "../../commands/sync/inventory-demand.js";
 import {

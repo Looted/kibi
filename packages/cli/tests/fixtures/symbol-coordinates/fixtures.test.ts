@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import path from "node:path";
-import yaml from "js-yaml";
+import { parseYaml, stringifyYaml } from "../../../src/utils/yaml-frontmatter.js";
 
 const root = path.resolve(import.meta.dir);
 const fixtureRoot = root;
@@ -54,7 +54,7 @@ function collectKeys(value: unknown, keys: string[] = []): string[] {
 }
 
 function loadYaml(relPath: string) {
-  return yaml.load(readFileSync(path.join(fixtureRoot, relPath), "utf8"));
+  return parseYaml(readFileSync(path.join(fixtureRoot, relPath), "utf8"));
 }
 
 describe("symbol coordinate fixtures", () => {

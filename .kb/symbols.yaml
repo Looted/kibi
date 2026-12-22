@@ -64271,3 +64271,282 @@ symbols:
         target: TEST-host-matrix-event-script
       - type: implements
         target: REQ-one-host-event-script-run-against
+  - id: SYM-domain-zod-entity-types
+    title: ENTITY_TYPES
+    sourceFile: packages/cli/src/public/schemas/domain-zod.ts
+    status: active
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T02:19:30.424Z
+  - id: SYM-domain-zod-entity-type
+    title: DomainEntityType
+    sourceFile: packages/cli/src/public/schemas/domain-zod.ts
+    status: active
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T02:19:40.718Z
+  - id: SYM-domain-zod-fact-kind
+    title: DomainFactKind
+    sourceFile: packages/cli/src/public/schemas/domain-zod.ts
+    status: active
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T02:19:52.725Z
+  - id: SYM-domain-zod-operator
+    title: DomainOperator
+    sourceFile: packages/cli/src/public/schemas/domain-zod.ts
+    status: active
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T02:20:02.623Z
+  - id: SYM-domain-zod-value-type
+    title: DomainValueType
+    sourceFile: packages/cli/src/public/schemas/domain-zod.ts
+    status: active
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T02:20:12.137Z
+  - id: SYM-domain-zod-polarity
+    title: DomainPolarity
+    sourceFile: packages/cli/src/public/schemas/domain-zod.ts
+    status: active
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T02:20:23.066Z
+  - id: SYM-domain-zod-verification-scope
+    title: DomainVerificationScope
+    sourceFile: packages/cli/src/public/schemas/domain-zod.ts
+    status: active
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T02:20:33.600Z
+  - id: SYM-domain-zod-verification-perspective
+    title: DomainVerificationPerspective
+    sourceFile: packages/cli/src/public/schemas/domain-zod.ts
+    status: active
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T02:20:45.140Z
+  - id: SYM-domain-zod-relationship-types
+    title: RELATIONSHIP_TYPES
+    sourceFile: packages/cli/src/public/schemas/domain-zod.ts
+    status: active
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T02:20:56.119Z
+  - id: SYM-domain-zod-relationship-type
+    title: DomainRelationshipType
+    sourceFile: packages/cli/src/public/schemas/domain-zod.ts
+    status: active
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T02:21:06.689Z
+  - id: SYM-domain-zod-relationship-zod-schema
+    title: relationshipZodSchema
+    sourceFile: packages/cli/src/public/schemas/domain-zod.ts
+    status: active
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T02:21:16.542Z
+  - id: SYM-domain-zod-entity-field-schemas
+    title: ENTITY_FIELD_SCHEMAS
+    sourceFile: packages/cli/src/public/schemas/domain-zod.ts
+    status: active
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T02:21:27.352Z
+  - id: SYM-domain-zod-entity-field-name
+    title: EntityFieldName
+    sourceFile: packages/cli/src/public/schemas/domain-zod.ts
+    status: active
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T02:21:37.155Z
+  - id: SYM-domain-zod-entity-field-codec
+    title: ENTITY_FIELD_CODEC
+    sourceFile: packages/cli/src/public/schemas/domain-zod.ts
+    status: active
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T02:21:48.420Z
+  - id: SYM-relationship-json-schema
+    title: RelationshipJsonSchema
+    sourceFile: packages/cli/src/public/schemas/relationship.ts
+    status: active
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T02:21:58.232Z
+  - id: SYM-yaml-stringify-options
+    title: StringifyYamlOptions
+    sourceFile: packages/cli/src/utils/yaml-frontmatter.ts
+    status: active
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T02:22:09.718Z
+  - id: SYM-yaml-frontmatter-parse-result
+    title: FrontmatterParseResult
+    sourceFile: packages/cli/src/utils/yaml-frontmatter.ts
+    status: active
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T02:22:19.404Z
+  - id: SYM-domain-zod-serialize-entity-field-value
+    title: serializeEntityFieldValue
+    sourceFile: packages/cli/src/public/schemas/domain-zod.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T02:22:29.129Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-entity-relationship-schema-roundtrip
+      - type: implements
+        target: REQ-004
+  - id: SYM-domain-zod-serialize-typed-fact-fields
+    title: serializeTypedFactFields
+    sourceFile: packages/cli/src/public/schemas/domain-zod.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T02:22:40.992Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-entity-relationship-schema-roundtrip
+      - type: implements
+        target: REQ-004
+  - id: SYM-domain-zod-generate-entities-prolog
+    title: generateEntitiesProlog
+    sourceFile: packages/cli/src/public/schemas/domain-zod.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T02:22:52.256Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-entity-relationship-schema-roundtrip
+      - type: implements
+        target: REQ-004
+  - id: SYM-domain-zod-generate-relationships-prolog
+    title: generateRelationshipsProlog
+    sourceFile: packages/cli/src/public/schemas/domain-zod.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T02:23:01.674Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-entity-relationship-schema-roundtrip
+      - type: implements
+        target: REQ-004
+  - id: SYM-yaml-parse-yaml
+    title: parseYaml
+    sourceFile: packages/cli/src/utils/yaml-frontmatter.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T02:23:13.111Z
+    relationships:
+      - type: covered_by
+        target: TEST-015
+      - type: implements
+        target: REQ-kibi-markdown-frontmatter-import
+  - id: SYM-yaml-stringify-yaml
+    title: stringifyYaml
+    sourceFile: packages/cli/src/utils/yaml-frontmatter.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T02:23:23.046Z
+    relationships:
+      - type: covered_by
+        target: TEST-015
+      - type: implements
+        target: REQ-kibi-markdown-frontmatter-import
+  - id: SYM-yaml-parse-frontmatter
+    title: parseFrontmatter
+    sourceFile: packages/cli/src/utils/yaml-frontmatter.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T02:23:32.628Z
+    relationships:
+      - type: covered_by
+        target: TEST-015
+      - type: implements
+        target: REQ-kibi-markdown-frontmatter-import
+  - id: SYM-yaml-memo-load-yaml-memo
+    title: loadYamlMemo
+    sourceFile: packages/cli/src/utils/yaml-memo.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T02:23:43.967Z
+    relationships:
+      - type: covered_by
+        target: TEST-015
+      - type: implements
+        target: REQ-kibi-markdown-frontmatter-import
+  - id: SYM-markdown-validate-staged
+    title: validateStagedMarkdown
+    sourceFile: packages/cli/src/traceability/markdown-validate.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T02:23:53.847Z
+    relationships:
+      - type: covered_by
+        target: TEST-015
+      - type: implements
+        target: REQ-kibi-markdown-frontmatter-import
+  - id: SYM-runtime-parse-skill-bundle
+    title: parseSkillBundle
+    sourceFile: packages/runtime/src/skill-system/validation.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T02:24:03.086Z
+    relationships:
+      - type: covered_by
+        target: TEST-skill-cli-load-validate
+      - type: implements
+        target: REQ-reusable-skill-subsystem
+  - id: SYM-runtime-validate-skill-bundle
+    title: validateSkillBundle
+    sourceFile: packages/runtime/src/skill-system/validation.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T02:24:13.053Z
+    relationships:
+      - type: covered_by
+        target: TEST-skill-cli-load-validate
+      - type: implements
+        target: REQ-reusable-skill-subsystem

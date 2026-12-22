@@ -19,7 +19,7 @@
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
-import { load as parseYAML } from "js-yaml";
+import { parseYaml as parseYAML } from "../../utils/yaml-frontmatter.js";
 import { resolveSymbolsManifestPaths } from "../../utils/manifest-paths.js";
 import { republishPendingSourceReceipt } from "../mutation/source-authoring.js";
 import { withSymbolCompilerLock } from "../mutation/symbol-compiler-lock.js";
@@ -49,10 +49,9 @@ export function readGeneratedManifestBytes(
 }
 
 function hasSymbols(content: string | null): boolean {
+  if (content === null) return false;
   try {
-    // js-yaml reads its input through String(), so a missing file (null)
-    // parses as a null document without symbols.
-    const parsed = parseYAML(content as string) as {
+    const parsed = parseYAML(content) as {
       symbols?: unknown;
     } | null;
     return Array.isArray(parsed?.symbols) && parsed.symbols.length > 0;

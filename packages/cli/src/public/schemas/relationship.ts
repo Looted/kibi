@@ -16,45 +16,42 @@
  along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-const relationshipSchema = {
+import { z } from "zod";
+import {
+  type DomainRelationshipType,
+  RELATIONSHIP_TYPES,
+  relationshipZodSchema,
+} from "./domain-zod.js";
+
+const { $schema: _unusedSchema, ...generated } = z.toJSONSchema(
+  relationshipZodSchema,
+) as Record<string, unknown>;
+
+export interface RelationshipJsonSchema {
+  $id: string;
+  title: string;
+  type: "object";
+  properties: {
+    type: { type: "string"; enum: readonly DomainRelationshipType[] };
+    from: { type: "string" };
+    to: { type: "string" };
+    created_at: { type: "string" };
+    created_by: { type: "string" };
+    source: { type: "string" };
+    confidence: { type: "number"; minimum: number; maximum: number };
+  };
+  required: string[];
+  additionalProperties: boolean;
+}
+
+const relationshipSchema: RelationshipJsonSchema = {
+  ...(generated as Omit<RelationshipJsonSchema, "$id" | "title">),
   $id: "relationship.schema.json",
   title: "Relationship",
-  type: "object",
   properties: {
-    type: {
-      type: "string",
-      enum: [
-        "depends_on",
-        "specified_by",
-        "verified_by",
-        "validates",
-        "implements",
-        "covered_by",
-        "executable_for",
-        "constrained_by",
-        "constrains",
-        "requires_property",
-        "requires_predicate",
-        "requires_rule",
-        "guards",
-        "publishes",
-        "consumes",
-        "supersedes",
-        "restates",
-        "assumes",
-        "exempts",
-        "relates_to",
-      ],
-    },
-    from: { type: "string" },
-    to: { type: "string" },
-    created_at: { type: "string" },
-    created_by: { type: "string" },
-    source: { type: "string" },
-    confidence: { type: "number", minimum: 0, maximum: 1 },
+    ...((generated["properties"] as RelationshipJsonSchema["properties"]) ?? {}),
+    type: { type: "string", enum: RELATIONSHIP_TYPES },
   },
-  required: ["type", "from", "to"],
-  additionalProperties: false,
 };
 
 export default relationshipSchema;

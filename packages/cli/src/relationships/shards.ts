@@ -19,8 +19,8 @@
 import * as crypto from "node:crypto";
 import * as fs from "node:fs";
 import * as path from "node:path";
-import { load as parseYAML } from "js-yaml";
 import { type YAMLSeq, isMap, isSeq, parseDocument } from "yaml";
+import { parseYaml as parseYAML } from "../utils/yaml-frontmatter.js";
 
 /**
  * Represents a relationship record stored in shard files.

@@ -19,7 +19,7 @@
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import * as path from "node:path";
-import { load as parseYAML } from "js-yaml";
+import { parseYaml as parseYAML } from "../../utils/yaml-frontmatter.js";
 import entitySchema from "../../schemas/entity.schema.json" with {
   type: "json",
 };

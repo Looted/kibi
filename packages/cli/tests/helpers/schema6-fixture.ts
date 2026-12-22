@@ -1,6 +1,6 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
-import { dump } from "js-yaml";
+import { stringifyYaml as dump } from "../../src/utils/yaml-frontmatter.js";
 import { analyzeSemanticAdvisorInput } from "../../src/operations/semantic-advisor/analyze-prose.js";
 import { semanticSourceHash } from "../../src/operations/semantic-advisor/shared.js";
 

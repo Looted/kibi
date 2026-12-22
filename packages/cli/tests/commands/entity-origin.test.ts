@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { load as loadYaml } from "js-yaml";
+import { parseYaml as loadYaml } from "../../src/utils/yaml-frontmatter.js";
 
 import { isolatedCliSandboxEnv } from "../helpers/isolated-env.js";
 import {

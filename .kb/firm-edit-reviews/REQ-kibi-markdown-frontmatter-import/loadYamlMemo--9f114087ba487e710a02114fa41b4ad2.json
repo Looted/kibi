@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-markdown-frontmatter-import",
+  "sourceFile": "packages/cli/src/utils/yaml-memo.ts",
+  "symbol": "loadYamlMemo",
+  "verdict": "keeps",
+  "note": "Memoized YAML parser delegates to canonical yaml v2 parseYaml with identical return values and error propagation.",
+  "statementHash": "sha256:e54fb8f9e61b0464f02e9ce91ddde26cc494cdb40a36a6dead20fc89b03f583f",
+  "codeHash": "sha256:c9ef1ce6a8ba8877e16ec4fdb97f96d09175c7601ccfa2fc51ad8df6e09f827f",
+  "startLine": 17,
+  "endLine": 40,
+  "codeLines": 22,
+  "recordedAt": "2026-12-22T02:28:13.182Z"
+}

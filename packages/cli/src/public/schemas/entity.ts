@@ -25,31 +25,14 @@ import {
 import { PROOF_RECEIPT_SCHEMA } from "../proof-receipt.js";
 // Typed fact field enums per proposal
 import { SYMBOL_ROLES, type SymbolRole } from "../symbol-granularity.js";
-
-type FactKind =
-  | "subject"
-  | "property_value"
-  | "observation"
-  | "meta"
-  | "predicate_schema"
-  | "predicate"
-  | "rule_schema"
-  | "rule";
-type Operator =
-  | "eq"
-  | "neq"
-  | "lt"
-  | "lte"
-  | "gt"
-  | "gte"
-  | "matches"
-  | "includes"
-  | "subset_of"
-  | "excludes";
-type ValueType = "string" | "int" | "number" | "bool";
-type Polarity = "require" | "forbid" | "assert" | "deny";
-type VerificationScope = "unit" | "integration" | "end_to_end";
-type VerificationPerspective = "internal" | "consumer";
+import type {
+  DomainFactKind as FactKind,
+  DomainOperator as Operator,
+  DomainPolarity as Polarity,
+  DomainValueType as ValueType,
+  DomainVerificationPerspective as VerificationPerspective,
+  DomainVerificationScope as VerificationScope,
+} from "./domain-zod.js";
 
 const factConditionals = JSON.parse(`[
   {

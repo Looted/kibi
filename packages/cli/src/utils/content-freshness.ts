@@ -13,7 +13,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import * as path from "node:path";
-import { load as parseYAML } from "js-yaml";
+import { parseYaml as parseYAML } from "./yaml-frontmatter.js";
 import { hashManifestWithCoordinates } from "../commands/sync/cache.js";
 import { KB_PATHS, isSymbolsManifestPath } from "./kb-paths.js";
 

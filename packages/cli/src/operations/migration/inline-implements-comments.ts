@@ -19,7 +19,7 @@
 import { execFileSync } from "node:child_process";
 import { readFileSync, statSync } from "node:fs";
 import path from "node:path";
-import { load as parseYAML } from "js-yaml";
+import { parseYaml as parseYAML } from "../../utils/yaml-frontmatter.js";
 import { hasDeclarationExtractor } from "../../plugins/source-classification.js";
 import type { MigrationActionInput } from "../../public/operations/schema6-check-actions.js";
 import { KB_PATHS } from "../../utils/kb-paths.js";

@@ -1,4 +1,4 @@
-import { load as parseYaml } from "js-yaml";
+import { parseYaml as parseYaml } from "../utils/yaml-frontmatter.js";
 import { snapshotFileContent } from "../public/operations/proof-receipt-projection.js";
 import type { GitChangeSnapshot } from "./git-change-snapshot.js";
 import { blobBytes, entriesForTree } from "./impact-git-tree.js";

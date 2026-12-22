@@ -26,7 +26,7 @@
     "prepack": "npm run build && node ../../scripts/verify-package-contract.mjs @getkibi/runtime"
   },
   "dependencies": {
-    "gray-matter": "^4.0.3",
+    "yaml": "^2.9.1",
     "@getkibi/core": "^0.37.0",
     "@getkibi/plugin-builtin": "^1.0.1",
     "@getkibi/plugin-sdk": "^0.10.1",

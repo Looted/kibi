@@ -1,4 +1,4 @@
-import { load } from "js-yaml";
+import { parseYaml } from "./yaml-frontmatter.js";
 
 /**
  * A check reads the same few large documents (the symbol manifest, the
@@ -15,7 +15,7 @@ const parsed = new Map<string, unknown>();
 let memoChars = 0;
 
 export function loadYamlMemo(text: string): unknown {
-  if (text.length < MIN_MEMO_CHARS) return load(text);
+  if (text.length < MIN_MEMO_CHARS) return parseYaml(text);
   if (parsed.has(text)) {
     const hit = parsed.get(text);
     // Refresh the entry so the oldest one is the first to go.
@@ -25,7 +25,7 @@ export function loadYamlMemo(text: string): unknown {
   }
   // A throw (malformed YAML) is not remembered: it parses again and throws
   // the same error.
-  const value = load(text);
+  const value = parseYaml(text);
   if (text.length <= MAX_MEMO_CHARS) {
     for (const oldest of parsed.keys()) {
       if (memoChars + text.length <= MAX_MEMO_CHARS) break;

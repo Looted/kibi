@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, spyOn, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import { load as loadYaml } from "js-yaml";
+import { parseYaml as loadYaml } from "../../../src/utils/yaml-frontmatter.js";
 import * as kbSources from "../../../src/operations/migration/kb-sources.js";
 import {
   applyOriginBackfill,
