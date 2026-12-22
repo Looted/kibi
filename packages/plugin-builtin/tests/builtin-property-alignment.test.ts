@@ -50,6 +50,14 @@ describe("BuiltinPropertyAlignment", () => {
           valueDimension: "seconds",
           candidates: [{ propertyKey: "ttl", valueDimension: "seconds" }],
         },
+        {
+          claimKey: "blank-key",
+          text: "Blank proposed property key must not match a blank candidate.",
+          subjectKey: "cache.response",
+          proposedPropertyKey: "   ",
+          valueDimension: "seconds",
+          candidates: [{ propertyKey: "---", valueDimension: "seconds" }],
+        },
       ],
     });
 
@@ -57,6 +65,7 @@ describe("BuiltinPropertyAlignment", () => {
       { claimKey: "exact-norm", choice: "cache_ttl", confidence: 1 },
       { claimKey: "cross-dim", choice: NEW_PROPERTY_CHOICE, confidence: 1 },
       { claimKey: "synonym", choice: NEW_PROPERTY_CHOICE, confidence: 1 },
+      { claimKey: "blank-key", choice: NEW_PROPERTY_CHOICE, confidence: 1 },
     ]);
   });
 });

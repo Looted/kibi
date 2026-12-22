@@ -25,7 +25,7 @@ describe("kibi.property-alignment.v1 contract", () => {
         capabilities: {
           propertyAlignment: {
             id: "test-property-plugin.align",
-            model: "klsm-v3-int8",
+            model: "  klsm-v3-int8  ",
             rankProperties: () => ({ decisions: [] }),
           },
         },
@@ -35,6 +35,24 @@ describe("kibi.property-alignment.v1 contract", () => {
       "test-property-plugin.align",
     );
     expect(plugin.capabilities.propertyAlignment?.model).toBe("klsm-v3-int8");
+
+    const withoutModel = validateKibiPlugin(
+      defineKibiPlugin({
+        apiVersion: KIBI_PLUGIN_API_VERSION,
+        id: "test-property-plugin-no-model",
+        version: "0.1.0",
+        permissions: { network: false, metered: false, secrets: [] },
+        capabilities: {
+          propertyAlignment: {
+            id: "test-property-plugin.no-model",
+            rankProperties: () => ({ decisions: [] }),
+          },
+        },
+      }),
+    );
+    expect("model" in (withoutModel.capabilities.propertyAlignment ?? {})).toBe(
+      false,
+    );
   });
 
   it("rejects duplicate replace providers for kibi.property-alignment.v1 in project config", () => {
@@ -151,8 +169,8 @@ describe("kibi.property-alignment.v1 contract", () => {
       ),
     ).toThrow(/incompatible dimension/i);
 
-    // Unknown dimension remains allowed
-    const allowed = validateRankPropertiesResult(
+    // Unknown / omitted dimensions remain allowed on either side
+    const allowedRightUnknown = validateRankPropertiesResult(
       {
         decisions: [
           { claimKey: "c1", choice: "untyped_prop", confidence: 0.8 },
@@ -160,35 +178,118 @@ describe("kibi.property-alignment.v1 contract", () => {
       },
       clauses,
     );
-    expect(allowed.decisions[0]?.choice).toBe("untyped_prop");
+    expect(allowedRightUnknown.decisions[0]?.choice).toBe("untyped_prop");
+
+    for (const [clauseDim, candDim] of [
+      [undefined, "bytes"],
+      ["seconds", undefined],
+      ["unknown", "bytes"],
+      ["seconds", "unknown"],
+    ] as const) {
+      const ok = validateRankPropertiesResult(
+        { decisions: [{ claimKey: "c1", choice: "p", confidence: 0.7 }] },
+        [
+          {
+            claimKey: "c1",
+            ...(clauseDim ? { valueDimension: clauseDim } : {}),
+            candidates: [
+              {
+                propertyKey: "p",
+                ...(candDim ? { valueDimension: candDim } : {}),
+              },
+            ],
+          },
+        ],
+      );
+      expect(ok.decisions[0]?.choice).toBe("p");
+    }
   });
 
   it("rejects malformed propertyAlignment capabilities and malformed rankProperties results", () => {
-    expect(() =>
-      validateKibiPlugin({
-        apiVersion: KIBI_PLUGIN_API_VERSION,
-        id: "bad-prop-plugin",
-        version: "0.1.0",
-        permissions: { network: false, metered: false, secrets: [] },
-        capabilities: { propertyAlignment: { id: "bad" } },
-      }),
-    ).toThrow(PluginValidationError);
+    const expectValidationError = (
+      fn: () => unknown,
+      code: string,
+      messageSubstr: string,
+    ) => {
+      try {
+        fn();
+        throw new Error("Expected PluginValidationError");
+      } catch (err) {
+        expect(err).toBeInstanceOf(PluginValidationError);
+        const e = err as PluginValidationError;
+        expect(e.code).toBe(code);
+        expect(e.message).toContain(messageSubstr);
+      }
+    };
 
-    expect(() =>
-      validateKibiPlugin({
-        apiVersion: KIBI_PLUGIN_API_VERSION,
-        id: "bad-prop-model",
-        version: "0.1.0",
-        permissions: { network: false, metered: false, secrets: [] },
-        capabilities: {
-          propertyAlignment: {
-            id: "bad",
-            model: "   ",
-            rankProperties: () => ({ decisions: [] }),
+    expectValidationError(
+      () =>
+        validateKibiPlugin({
+          apiVersion: KIBI_PLUGIN_API_VERSION,
+          id: "bad-prop-plugin",
+          version: "0.1.0",
+          permissions: { network: false, metered: false, secrets: [] },
+          capabilities: { propertyAlignment: { id: "bad" } },
+        }),
+      "INVALID_CAPABILITY",
+      "propertyAlignment must expose rankProperties()",
+    );
+
+    expectValidationError(
+      () =>
+        validateKibiPlugin({
+          apiVersion: KIBI_PLUGIN_API_VERSION,
+          id: "bad-prop-model",
+          version: "0.1.0",
+          permissions: { network: false, metered: false, secrets: [] },
+          capabilities: {
+            propertyAlignment: {
+              id: "bad",
+              model: "   ",
+              rankProperties: () => ({ decisions: [] }),
+            },
           },
-        },
-      }),
-    ).toThrow(PluginValidationError);
+        }),
+      "INVALID_CAPABILITY",
+      "propertyAlignment.model must be a non-empty string when provided",
+    );
+
+    expectValidationError(
+      () =>
+        validateKibiPlugin({
+          apiVersion: KIBI_PLUGIN_API_VERSION,
+          id: "bad-prop-model-type",
+          version: "0.1.0",
+          permissions: { network: false, metered: false, secrets: [] },
+          capabilities: {
+            propertyAlignment: {
+              id: "bad",
+              model: 123,
+              rankProperties: () => ({ decisions: [] }),
+            },
+          },
+        }),
+      "INVALID_CAPABILITY",
+      "propertyAlignment.model must be a non-empty string when provided",
+    );
+
+    expectValidationError(
+      () =>
+        validateKibiPlugin({
+          apiVersion: KIBI_PLUGIN_API_VERSION,
+          id: "bad-prop-id",
+          version: "0.1.0",
+          permissions: { network: false, metered: false, secrets: [] },
+          capabilities: {
+            propertyAlignment: {
+              id: "",
+              rankProperties: () => ({ decisions: [] }),
+            },
+          },
+        }),
+      "INVALID_CAPABILITY",
+      "propertyAlignment.id",
+    );
 
     const clauses = [
       {
@@ -196,33 +297,97 @@ describe("kibi.property-alignment.v1 contract", () => {
         valueDimension: "seconds" as const,
         candidates: [
           { propertyKey: "ttl", valueDimension: "seconds" as const },
+          { propertyKey: "max_bytes", valueDimension: "bytes" as const },
         ],
       },
     ];
-    expect(() => validateRankPropertiesResult(null, clauses)).toThrow(
-      PluginValidationError,
+    expectValidationError(
+      () => validateRankPropertiesResult(null, clauses),
+      "INVALID_CAPABILITY_RESULT",
+      "rankProperties result must include decisions[]",
     );
-    expect(() =>
-      validateRankPropertiesResult({ decisions: [null] }, clauses),
-    ).toThrow(PluginValidationError);
-    expect(() =>
-      validateRankPropertiesResult(
-        {
-          decisions: [{ claimKey: "foreign", choice: "ttl", confidence: 0.8 }],
-        },
-        clauses,
-      ),
-    ).toThrow(PluginValidationError);
-    expect(() =>
-      validateRankPropertiesResult(
-        {
-          decisions: [
-            { claimKey: "c1", choice: "ttl", confidence: 0.8 },
-            { claimKey: "c1", choice: "ttl", confidence: 0.9 },
-          ],
-        },
-        clauses,
-      ),
-    ).toThrow(PluginValidationError);
+    expectValidationError(
+      () => validateRankPropertiesResult({ decisions: [null] }, clauses),
+      "INVALID_CAPABILITY_RESULT",
+      "decisions[0] must be an object",
+    );
+    expectValidationError(
+      () =>
+        validateRankPropertiesResult(
+          { decisions: [{ claimKey: "", choice: "ttl", confidence: 0.8 }] },
+          clauses,
+        ),
+      "INVALID_CAPABILITY_RESULT",
+      "decisions[0].claimKey",
+    );
+    expectValidationError(
+      () =>
+        validateRankPropertiesResult(
+          {
+            decisions: [{ claimKey: "foreign", choice: "ttl", confidence: 0.8 }],
+          },
+          clauses,
+        ),
+      "INVALID_CAPABILITY_RESULT",
+      "foreign claimKey 'foreign' is not in the supplied rankProperties input",
+    );
+    expectValidationError(
+      () =>
+        validateRankPropertiesResult(
+          {
+            decisions: [
+              { claimKey: "c1", choice: "ttl", confidence: 0.8 },
+              { claimKey: "c1", choice: "ttl", confidence: 0.9 },
+            ],
+          },
+          clauses,
+        ),
+      "INVALID_CAPABILITY_RESULT",
+      "duplicate decision for claimKey 'c1'",
+    );
+    expectValidationError(
+      () =>
+        validateRankPropertiesResult(
+          { decisions: [{ claimKey: "c1", choice: "", confidence: 0.8 }] },
+          clauses,
+        ),
+      "INVALID_CAPABILITY_RESULT",
+      "decisions[0].choice",
+    );
+    expectValidationError(
+      () =>
+        validateRankPropertiesResult(
+          {
+            decisions: [
+              { claimKey: "c1", choice: "invented", confidence: 0.8 },
+            ],
+          },
+          clauses,
+        ),
+      "INVALID_CAPABILITY_RESULT",
+      `decisions[0].choice 'invented' is neither a supplied candidate nor ${NEW_PROPERTY_CHOICE}`,
+    );
+    expectValidationError(
+      () =>
+        validateRankPropertiesResult(
+          {
+            decisions: [
+              { claimKey: "c1", choice: "max_bytes", confidence: 0.8 },
+            ],
+          },
+          clauses,
+        ),
+      "INVALID_CAPABILITY_RESULT",
+      "decisions[0].choice 'max_bytes' has incompatible dimension 'bytes' for clause dimension 'seconds'",
+    );
+    expectValidationError(
+      () =>
+        validateRankPropertiesResult(
+          { decisions: [{ claimKey: "c1", choice: "ttl", confidence: 2 }] },
+          clauses,
+        ),
+      "INVALID_CAPABILITY_RESULT",
+      "decisions[0].confidence",
+    );
   });
 });

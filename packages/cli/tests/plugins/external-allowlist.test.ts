@@ -1,8 +1,10 @@
 import { describe, expect, test } from "bun:test";
 import {
+  EXTERNAL_PROPERTY_ALIGNMENT_OPERATIONS,
   EXTERNAL_SEARCH_HINTS_OPERATIONS,
   EXTERNAL_SEMANTIC_CLASSIFIER_OPERATIONS,
   EXTERNAL_VOCABULARY_ALIGNMENT_OPERATIONS,
+  allowsExternalPropertyAlignment,
   allowsExternalSearchHints,
   allowsExternalSemanticClassifier,
   allowsExternalVocabularyAlignment,
@@ -15,6 +17,9 @@ describe("external capability allowlists", () => {
       "kb_compile_intent",
     ]);
     expect([...EXTERNAL_VOCABULARY_ALIGNMENT_OPERATIONS]).toStrictEqual([
+      "kb_model_requirement",
+    ]);
+    expect([...EXTERNAL_PROPERTY_ALIGNMENT_OPERATIONS]).toStrictEqual([
       "kb_model_requirement",
     ]);
     expect([...EXTERNAL_SEARCH_HINTS_OPERATIONS]).toStrictEqual(["kb_search"]);
@@ -33,6 +38,12 @@ describe("external capability allowlists", () => {
     );
     expect(allowsExternalVocabularyAlignment("kb_check")).toBe(false);
     expect(allowsExternalVocabularyAlignment("kb_search")).toBe(false);
+  });
+
+  test("property alignment allows only requirement modeling", () => {
+    expect(allowsExternalPropertyAlignment("kb_model_requirement")).toBe(true);
+    expect(allowsExternalPropertyAlignment("kb_check")).toBe(false);
+    expect(allowsExternalPropertyAlignment("kb_search")).toBe(false);
   });
 
   test("search hints allow only kb_search", () => {

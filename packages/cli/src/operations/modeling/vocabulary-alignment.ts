@@ -200,36 +200,24 @@ function parsePrologPropertySignature(signature?: string): {
   readonly unit?: string | undefined;
   readonly valueType?: string | undefined;
 } {
-  const trimmed = (signature ?? "").trim();
+  if (!signature) return {};
+  const trimmed = signature.trim();
   if (!trimmed.startsWith("property(") || !trimmed.endsWith(")")) return {};
-  const inner = trimmed.slice("property(".length, -1);
   const args: string[] = [];
-  let cur = "";
+  let start = 0;
   let inQuote = false;
-  for (let i = 0; i < inner.length; i++) {
-    const ch = inner[i];
-    if (ch === "'" && inner[i - 1] !== "\\") {
+  for (const [i, ch] of [...trimmed].entries()) {
+    if (ch === "'" && trimmed[i - 1] !== "\\") {
       inQuote = !inQuote;
-      continue;
+    } else if (ch === "," && !inQuote) {
+      args.push(trimmed.slice(start, i).replaceAll("'", ""));
+      start = i + 1;
     }
-    if (ch === "," && !inQuote) {
-      args.push(cur.trim());
-      cur = "";
-      continue;
-    }
-    cur += ch;
   }
-  args.push(cur.trim());
-  const clean = (v?: string): string | undefined => {
-    if (!v) return undefined;
-    const lower = v.toLowerCase();
-    if (lower === "none" || lower === "null" || lower === "nil")
-      return undefined;
-    return lower;
-  };
+  args.push(trimmed.slice(start, -1).replaceAll("'", ""));
   return {
-    valueType: clean(args[3]),
-    unit: clean(args[5]),
+    valueType: args[3],
+    unit: args[5],
   };
 }
 
@@ -240,62 +228,70 @@ export function inferPropertyValueDimension(
   signature?: string,
 ): PropertyValueDimension {
   const fromSig = parsePrologPropertySignature(signature);
-  const u = (unit ?? fromSig.unit ?? "").trim().toLowerCase();
-  if (
-    [
-      "ms",
-      "millisecond",
-      "milliseconds",
-      "s",
-      "sec",
-      "secs",
-      "second",
-      "seconds",
-      "m",
-      "min",
-      "mins",
-      "minute",
-      "minutes",
-      "h",
-      "hr",
-      "hrs",
-      "hour",
-      "hours",
-      "d",
-      "day",
-      "days",
-    ].includes(u)
-  ) {
-    return "seconds";
+  const rawUnit = unit ?? fromSig.unit;
+  if (rawUnit) {
+    const u = rawUnit.trim().toLowerCase();
+    if (
+      [
+        "ms",
+        "millisecond",
+        "milliseconds",
+        "s",
+        "sec",
+        "secs",
+        "second",
+        "seconds",
+        "m",
+        "min",
+        "mins",
+        "minute",
+        "minutes",
+        "h",
+        "hr",
+        "hrs",
+        "hour",
+        "hours",
+        "d",
+        "day",
+        "days",
+      ].includes(u)
+    ) {
+      return "seconds";
+    }
+    if (
+      ["b", "byte", "bytes", "kb", "kib", "mb", "mib", "gb", "gib"].includes(u)
+    ) {
+      return "bytes";
+    }
+    if (["%", "percent", "percentage"].includes(u)) return "percent";
+    if (
+      [
+        "rpm",
+        "rps",
+        "req/s",
+        "req/min",
+        "requests/min",
+        "requests/minute",
+      ].includes(u)
+    ) {
+      return "rate";
+    }
   }
-  if (
-    ["b", "byte", "bytes", "kb", "kib", "mb", "mib", "gb", "gib"].includes(u)
-  ) {
-    return "bytes";
+  if (signature) {
+    const sig = signature.toLowerCase();
+    if (sig.includes(",seconds)") || sig.includes(",'seconds')"))
+      return "seconds";
+    if (sig.includes(",bytes)") || sig.includes(",'bytes')")) return "bytes";
+    if (sig.includes(",percent)") || sig.includes(",'percent')"))
+      return "percent";
   }
-  if (["%", "percent", "percentage"].includes(u)) return "percent";
-  if (
-    [
-      "rpm",
-      "rps",
-      "req/s",
-      "req/min",
-      "requests/min",
-      "requests/minute",
-    ].includes(u)
-  ) {
-    return "rate";
+  const rawVt = valueType ?? fromSig.valueType;
+  if (rawVt) {
+    const vt = rawVt.trim().toLowerCase();
+    if (vt === "string") return "string";
+    if (vt === "bool" || vt === "boolean") return "bool";
+    if (vt === "int" || vt === "number") return "scalar";
   }
-  const sig = (signature ?? "").toLowerCase();
-  if (sig.includes(",seconds)") || sig.includes(",'seconds')"))
-    return "seconds";
-  if (sig.includes(",bytes)") || sig.includes(",'bytes')")) return "bytes";
-  if (sig.includes(",percent)") || sig.includes(",'percent')"))
-    return "percent";
-  const vt = (valueType ?? fromSig.valueType ?? "").trim().toLowerCase();
-  if (vt === "string") return "string";
-  if (vt === "bool" || vt === "boolean") return "bool";
-  if (vt === "int" || vt === "number") return "scalar";
   return "unknown";
 }
 
