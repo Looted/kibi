@@ -1057,7 +1057,7 @@ describe("enrichBootstrapWithOfflineSemantics", () => {
     ).toBe(true);
   });
 
-  test("redacts source literals from code-invariant facts and skips credential-like constants", async () => {
+  it("redacts source literals from code-invariant facts and skips credential-like constants", async () => {
     const stubPlugin = validateKibiPlugin({
       apiVersion: "kibi.plugin.v1",
       id: "stub-onboarding-harvester",
@@ -1163,7 +1163,7 @@ describe("enrichBootstrapWithOfflineSemantics", () => {
     expect(res.builtCandidates).toHaveLength(2);
   });
 
-  test("batches paraphrase comparisons and pre-filters large existing requirement lists, and reports active offline plugins", async () => {
+  it("batches paraphrase comparisons and pre-filters large existing requirement lists, and reports active offline plugins", async () => {
     expect(
       await hasActiveOfflineBootstrapPlugins({
         workspaceRoot: "/ws",
