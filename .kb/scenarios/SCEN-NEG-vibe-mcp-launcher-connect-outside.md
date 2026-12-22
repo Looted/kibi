@@ -10,4 +10,4 @@ origin:
 id: SCEN-NEG-vibe-mcp-launcher-connect-outside
 type: scenario
 ---
-Given a directory without .kb/manifest.json, when a host would see 'MCP failed to connect', then the launcher is rejected instead: launch-kibi-mcp.mjs serves a silent zero-tool MCP server and exits 0 when stdin closes, and bin/kibi.mjs exits 3 before spawning any CLI route. packages/vibe/tests/launcher-contract.test.mjs covers the zero-tool handshake and the exit-3 path.
+Given a directory without .kb/manifest.json, when a host would see 'MCP failed to connect', then the launcher is rejected instead: launch-kibi-mcp.mjs serves a silent zero-tool MCP server and exits 0 when stdin closes, and bin/kibi.mjs exits 3 before spawning any CLI route. packages/vibe/tests/launcher-contract.test.ts covers the zero-tool handshake and the exit-3 path.
