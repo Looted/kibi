@@ -1391,7 +1391,7 @@ describe("YAML errors", () => {
     expect(error.originalError).toBe(
       error.message.slice("Failed to parse frontmatter: ".length),
     );
-    expect(error.originalError?.includes("flow collection")).toBe(true);
+    expect(error.originalError?.includes("Flow sequence")).toBe(true);
     expect(error.filePath).toBe(FLAG);
   });
 

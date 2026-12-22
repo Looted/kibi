@@ -5,12 +5,6 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { isCliTraceOrDebugEnabled } from "../env.js";
 
-export function skipNonIntegerFactNumber(
-  field: string,
-  value: number,
-): boolean {
-  return field === "value_int" && !Number.isInteger(value);
-}
 import type {
   ExtractedEntity,
   ExtractedRelationship,
@@ -23,7 +17,7 @@ import {
   toPrologNumber,
   toPrologString,
 } from "../prolog/codec.js";
-import { serializeTypedFactFields as serializeTypedFactFieldsFromCodec } from "../public/schemas/domain-zod.js";
+import { serializeTypedFactFields as serializeTypedFactFieldsFromCodec } from "../public/schemas/domain-codec.js";
 import {
   PROJECTION_CACHE_SNAPSHOT_FILE,
   type ProjectedEntity,

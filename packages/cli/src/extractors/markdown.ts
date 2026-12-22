@@ -1212,7 +1212,6 @@ function extractFromMarkdownContent(
 
     if (
       message.includes("incomplete explicit mapping pair") ||
-      message.includes("Nested mappings are not allowed") ||
       hasLikelyUnquotedColonInTitle(
         (split as { frontmatter: string }).frontmatter,
       )
@@ -1221,8 +1220,6 @@ function extractFromMarkdownContent(
       hint =
         'Wrap values containing colons in quotes (e.g., title: "Foo: Bar").';
     } else if (
-      message.includes("flow collection") ||
-      message.includes("end of the stream") ||
       message.includes("Flow ") ||
       message.includes("Missing closing") ||
       message.includes("Unclosed") ||

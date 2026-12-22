@@ -30,7 +30,7 @@ import {
 } from "../../prolog/codec.js";
 import { loadEntities } from "../../public/operations/discovery-entities.js";
 import { appendOnlyProofReceiptHistoryErrors } from "../../public/proof-receipt.js";
-import { serializeTypedFactFields as serializeTypedFactFieldsFromCodec } from "../../public/schemas/domain-zod.js";
+import { serializeTypedFactFields as serializeTypedFactFieldsFromCodec } from "../../public/schemas/domain-codec.js";
 import { findUntrackedDocumentMatches } from "./untracked-targets.js";
 
 function getEntityField(entity: ExtractedEntity, field: string): unknown {

@@ -1164,7 +1164,7 @@ symbols:
     symbol_role: behavioral
     origin:
       kind: agent
-      recorded_at: 2026-10-07T13:40:00
+      recorded_at: 2026-10-07T13:40:00.000Z
     relationships:
       - type: covered_by
         target: TEST-check-related-requirement-unmodeled
@@ -22634,7 +22634,7 @@ symbols:
     granularity_reason: test-suite
     origin:
       kind: agent
-      recorded_at: 2026-10-21T12:59:56
+      recorded_at: 2026-10-21T12:59:56.000Z
     relationships:
       - type: executable_for
         target: TEST-kibi-check-proof-evidence-cli
@@ -23398,7 +23398,7 @@ symbols:
     granularity_reason: test-suite
     origin:
       kind: agent
-      recorded_at: 2026-10-07T13:40:00
+      recorded_at: 2026-10-07T13:40:00.000Z
     relationships:
       - type: executable_for
         target: TEST-check-related-requirement-unmodeled
@@ -25085,7 +25085,7 @@ symbols:
     symbol_role: config
     origin:
       kind: agent
-      recorded_at: 2026-10-13T16:20:00
+      recorded_at: 2026-10-13T16:20:00.000Z
     relationships:
       - type: covered_by
         target: TEST-kb-entity-body-context
@@ -25102,7 +25102,7 @@ symbols:
     symbol_role: config
     origin:
       kind: agent
-      recorded_at: 2026-10-13T16:20:00
+      recorded_at: 2026-10-13T16:20:00.000Z
     relationships:
       - type: covered_by
         target: TEST-kb-decision-firmness
@@ -25119,7 +25119,7 @@ symbols:
     symbol_role: config
     origin:
       kind: agent
-      recorded_at: 2026-10-13T16:20:00
+      recorded_at: 2026-10-13T16:20:00.000Z
     relationships:
       - type: covered_by
         target: TEST-cli-migrate
@@ -25136,7 +25136,7 @@ symbols:
     symbol_role: behavioral
     origin:
       kind: agent
-      recorded_at: 2026-10-13T16:20:00
+      recorded_at: 2026-10-13T16:20:00.000Z
     relationships:
       - type: covered_by
         target: TEST-cli-migrate-legacy-requirement-status
@@ -25151,7 +25151,7 @@ symbols:
     symbol_role: config
     origin:
       kind: agent
-      recorded_at: 2026-10-13T16:20:00
+      recorded_at: 2026-10-13T16:20:00.000Z
     relationships:
       - type: covered_by
         target: TEST-kibi-schema6-migration-cli
@@ -25164,7 +25164,7 @@ symbols:
     symbol_role: config
     origin:
       kind: agent
-      recorded_at: 2026-10-13T16:20:00
+      recorded_at: 2026-10-13T16:20:00.000Z
     relationships:
       - type: implements
         target: REQ-cli-migration-context-codes
@@ -25181,7 +25181,7 @@ symbols:
     symbol_role: behavioral
     origin:
       kind: agent
-      recorded_at: 2026-10-13T16:20:00
+      recorded_at: 2026-10-13T16:20:00.000Z
     relationships:
       - type: implements
         target: REQ-kibi-authored-sources-resolve
@@ -25194,7 +25194,7 @@ symbols:
     symbol_role: behavioral
     origin:
       kind: agent
-      recorded_at: 2026-10-13T16:20:00
+      recorded_at: 2026-10-13T16:20:00.000Z
     relationships:
       - type: implements
         target: REQ-kibi-authored-sources-resolve
@@ -25207,7 +25207,7 @@ symbols:
     symbol_role: config
     origin:
       kind: agent
-      recorded_at: 2026-10-13T16:20:00
+      recorded_at: 2026-10-13T16:20:00.000Z
     relationships:
       - type: implements
         target: REQ-kibi-lifecycle-review-codes
@@ -25222,7 +25222,7 @@ symbols:
     symbol_role: config
     origin:
       kind: agent
-      recorded_at: 2026-10-13T16:20:00
+      recorded_at: 2026-10-13T16:20:00.000Z
     relationships:
       - type: implements
         target: REQ-kibi-lifecycle-review-codes
@@ -25237,7 +25237,7 @@ symbols:
     symbol_role: config
     origin:
       kind: agent
-      recorded_at: 2026-10-13T16:20:00
+      recorded_at: 2026-10-13T16:20:00.000Z
     relationships:
       - type: covered_by
         target: TEST-kibi-kb-lifecycle-integrity
@@ -25252,7 +25252,7 @@ symbols:
     symbol_role: config
     origin:
       kind: agent
-      recorded_at: 2026-10-13T16:20:00
+      recorded_at: 2026-10-13T16:20:00.000Z
     relationships:
       - type: covered_by
         target: TEST-kibi-kb-lifecycle-integrity
@@ -25267,7 +25267,7 @@ symbols:
     symbol_role: config
     origin:
       kind: agent
-      recorded_at: 2026-10-13T16:20:00
+      recorded_at: 2026-10-13T16:20:00.000Z
     relationships:
       - type: covered_by
         target: TEST-kibi-kb-lifecycle-integrity
@@ -25282,7 +25282,7 @@ symbols:
     symbol_role: config
     origin:
       kind: agent
-      recorded_at: 2026-10-13T16:20:00
+      recorded_at: 2026-10-13T16:20:00.000Z
     relationships:
       - type: covered_by
         target: TEST-kibi-kb-lifecycle-integrity
@@ -25297,7 +25297,7 @@ symbols:
     symbol_role: config
     origin:
       kind: agent
-      recorded_at: 2026-10-13T16:20:00
+      recorded_at: 2026-10-13T16:20:00.000Z
     relationships:
       - type: covered_by
         target: TEST-kibi-kb-lifecycle-integrity
@@ -25312,7 +25312,7 @@ symbols:
     symbol_role: config
     origin:
       kind: agent
-      recorded_at: 2026-10-13T16:20:00
+      recorded_at: 2026-10-13T16:20:00.000Z
     relationships:
       - type: implements
         target: REQ-kibi-lifecycle-review-codes
@@ -25327,7 +25327,7 @@ symbols:
     symbol_role: behavioral
     origin:
       kind: agent
-      recorded_at: 2026-10-13T16:20:00
+      recorded_at: 2026-10-13T16:20:00.000Z
     relationships:
       - type: implements
         target: REQ-kibi-superseded-requirements-closed
@@ -25340,7 +25340,7 @@ symbols:
     symbol_role: config
     origin:
       kind: agent
-      recorded_at: 2026-10-13T16:20:00
+      recorded_at: 2026-10-13T16:20:00.000Z
     relationships:
       - type: implements
         target: REQ-kibi-migration-sync-codes
@@ -25355,7 +25355,7 @@ symbols:
     symbol_role: config
     origin:
       kind: agent
-      recorded_at: 2026-10-13T16:20:00
+      recorded_at: 2026-10-13T16:20:00.000Z
     relationships:
       - type: implements
         target: REQ-kibi-migration-sync-codes
@@ -25370,7 +25370,7 @@ symbols:
     symbol_role: config
     origin:
       kind: agent
-      recorded_at: 2026-10-13T16:20:00
+      recorded_at: 2026-10-13T16:20:00.000Z
     relationships:
       - type: covered_by
         target: TEST-kibi-kb-lifecycle-integrity
@@ -25385,7 +25385,7 @@ symbols:
     symbol_role: config
     origin:
       kind: agent
-      recorded_at: 2026-10-13T16:20:00
+      recorded_at: 2026-10-13T16:20:00.000Z
     relationships:
       - type: covered_by
         target: TEST-kibi-kb-lifecycle-integrity
@@ -25400,7 +25400,7 @@ symbols:
     symbol_role: config
     origin:
       kind: agent
-      recorded_at: 2026-10-13T16:20:00
+      recorded_at: 2026-10-13T16:20:00.000Z
     relationships:
       - type: implements
         target: REQ-kibi-lifecycle-review-codes
@@ -25415,7 +25415,7 @@ symbols:
     symbol_role: config
     origin:
       kind: agent
-      recorded_at: 2026-10-13T16:20:00
+      recorded_at: 2026-10-13T16:20:00.000Z
     relationships:
       - type: covered_by
         target: TEST-kibi-kb-lifecycle-integrity
@@ -25430,7 +25430,7 @@ symbols:
     symbol_role: behavioral
     origin:
       kind: agent
-      recorded_at: 2026-10-13T16:20:00
+      recorded_at: 2026-10-13T16:20:00.000Z
     relationships:
       - type: implements
         target: REQ-kibi-superseded-requirements-closed
@@ -25443,7 +25443,7 @@ symbols:
     symbol_role: config
     origin:
       kind: agent
-      recorded_at: 2026-10-13T16:20:00
+      recorded_at: 2026-10-13T16:20:00.000Z
     relationships:
       - type: implements
         target: REQ-kibi-source-path-codes
@@ -25458,7 +25458,7 @@ symbols:
     symbol_role: config
     origin:
       kind: agent
-      recorded_at: 2026-10-13T16:20:00
+      recorded_at: 2026-10-13T16:20:00.000Z
     relationships:
       - type: implements
         target: REQ-kibi-source-path-codes
@@ -25473,7 +25473,7 @@ symbols:
     symbol_role: config
     origin:
       kind: agent
-      recorded_at: 2026-10-13T16:20:00
+      recorded_at: 2026-10-13T16:20:00.000Z
     relationships:
       - type: implements
         target: REQ-kibi-source-path-codes
@@ -25488,7 +25488,7 @@ symbols:
     symbol_role: config
     origin:
       kind: agent
-      recorded_at: 2026-10-13T16:20:00
+      recorded_at: 2026-10-13T16:20:00.000Z
     relationships:
       - type: implements
         target: REQ-kibi-authored-sources-resolve
@@ -25501,7 +25501,7 @@ symbols:
     symbol_role: config
     origin:
       kind: agent
-      recorded_at: 2026-10-13T16:20:00
+      recorded_at: 2026-10-13T16:20:00.000Z
     relationships:
       - type: implements
         target: REQ-kibi-lifecycle-review-codes
@@ -25516,7 +25516,7 @@ symbols:
     symbol_role: config
     origin:
       kind: agent
-      recorded_at: 2026-10-13T16:20:00
+      recorded_at: 2026-10-13T16:20:00.000Z
     relationships:
       - type: implements
         target: REQ-kibi-lifecycle-review-codes
@@ -25531,7 +25531,7 @@ symbols:
     symbol_role: config
     origin:
       kind: agent
-      recorded_at: 2026-10-13T16:20:00
+      recorded_at: 2026-10-13T16:20:00.000Z
     relationships:
       - type: implements
         target: REQ-kibi-lifecycle-review-codes
@@ -25546,7 +25546,7 @@ symbols:
     symbol_role: config
     origin:
       kind: agent
-      recorded_at: 2026-10-13T16:20:00
+      recorded_at: 2026-10-13T16:20:00.000Z
     relationships:
       - type: implements
         target: REQ-kibi-source-path-codes
@@ -25561,7 +25561,7 @@ symbols:
     symbol_role: behavioral
     origin:
       kind: agent
-      recorded_at: 2026-10-13T16:20:00
+      recorded_at: 2026-10-13T16:20:00.000Z
     relationships:
       - type: covered_by
         target: TEST-impact-policy-stage-e-installed-e2e
@@ -25576,7 +25576,7 @@ symbols:
     symbol_role: config
     origin:
       kind: agent
-      recorded_at: 2026-10-13T16:20:00
+      recorded_at: 2026-10-13T16:20:00.000Z
     relationships:
       - type: covered_by
         target: TEST-kibi-proposition-complete-ingestion
@@ -25591,7 +25591,7 @@ symbols:
     symbol_role: behavioral
     origin:
       kind: agent
-      recorded_at: 2026-10-13T16:20:00
+      recorded_at: 2026-10-13T16:20:00.000Z
     relationships:
       - type: implements
         target: REQ-kibi-complete-proposition-ledgers
@@ -25604,7 +25604,7 @@ symbols:
     symbol_role: behavioral
     origin:
       kind: agent
-      recorded_at: 2026-11-03T10:45:00
+      recorded_at: 2026-11-03T10:45:00.000Z
     relationships:
       - type: implements
         target: REQ-kibi-complete-proposition-ledgers
@@ -25617,7 +25617,7 @@ symbols:
     symbol_role: behavioral
     origin:
       kind: agent
-      recorded_at: 2026-10-13T16:20:00
+      recorded_at: 2026-10-13T16:20:00.000Z
     relationships:
       - type: covered_by
         target: TEST-cli-doctor-merge-driver-remediation
@@ -25632,7 +25632,7 @@ symbols:
     symbol_role: config
     origin:
       kind: agent
-      recorded_at: 2026-10-13T16:20:00
+      recorded_at: 2026-10-13T16:20:00.000Z
     relationships:
       - type: covered_by
         target: TEST-cli-doctor-workflows
@@ -27391,7 +27391,7 @@ symbols:
     granularity_reason: test-suite
     origin:
       kind: agent
-      recorded_at: 2026-10-19T14:10:00
+      recorded_at: 2026-10-19T14:10:00.000Z
     relationships:
       - type: executable_for
         target: TEST-symbol-sourcefile-workspace-confinement
@@ -29653,7 +29653,7 @@ symbols:
     symbol_role: behavioral
     origin:
       kind: agent
-      recorded_at: 2026-10-27
+      recorded_at: 2026-10-27T00:00:00.000Z
     relationships:
       - type: covered_by
         target: TEST-symbol-coordinates-derived-locally
@@ -29666,7 +29666,7 @@ symbols:
     symbol_role: behavioral
     origin:
       kind: agent
-      recorded_at: 2026-10-27
+      recorded_at: 2026-10-27T00:00:00.000Z
     relationships:
       - type: covered_by
         target: TEST-symbol-coordinates-derived-locally
@@ -29679,7 +29679,7 @@ symbols:
     symbol_role: behavioral
     origin:
       kind: agent
-      recorded_at: 2026-10-27
+      recorded_at: 2026-10-27T00:00:00.000Z
     granularity_reason: test-suite
     relationships:
       - type: executable_for
@@ -29691,7 +29691,7 @@ symbols:
     symbol_role: behavioral
     origin:
       kind: agent
-      recorded_at: 2026-10-27
+      recorded_at: 2026-10-27T00:00:00.000Z
     granularity_reason: test-suite
     relationships:
       - type: executable_for
@@ -29703,7 +29703,7 @@ symbols:
     symbol_role: behavioral
     origin:
       kind: agent
-      recorded_at: 2026-10-27
+      recorded_at: 2026-10-27T00:00:00.000Z
     granularity_reason: test-suite
     relationships:
       - type: executable_for
@@ -29715,7 +29715,7 @@ symbols:
     symbol_role: behavioral
     origin:
       kind: agent
-      recorded_at: 2026-10-27
+      recorded_at: 2026-10-27T00:00:00.000Z
     granularity_reason: test-suite
     relationships:
       - type: executable_for
@@ -35153,7 +35153,7 @@ symbols:
       - regex
     origin:
       kind: agent
-      recorded_at: 2026-10-29T10:20:57
+      recorded_at: 2026-10-29T10:20:57.000Z
     relationships:
       - type: executable_for
         target: TEST-proof-github-placeholder-repo
@@ -36374,7 +36374,7 @@ symbols:
     symbol_role: behavioral
     origin:
       kind: agent
-      recorded_at: 2026-10-29T22:40:00
+      recorded_at: 2026-10-29T22:40:00.000Z
     relationships:
       - type: covered_by
         target: TEST-kibi-happy-path-gap
@@ -36387,7 +36387,7 @@ symbols:
     symbol_role: behavioral
     origin:
       kind: agent
-      recorded_at: 2026-10-29T22:40:00
+      recorded_at: 2026-10-29T22:40:00.000Z
     relationships:
       - type: covered_by
         target: TEST-kibi-happy-path-gap
@@ -36400,7 +36400,7 @@ symbols:
     symbol_role: behavioral
     origin:
       kind: agent
-      recorded_at: 2026-10-29T22:40:00
+      recorded_at: 2026-10-29T22:40:00.000Z
     relationships:
       - type: covered_by
         target: TEST-kibi-happy-path-gap
@@ -36413,7 +36413,7 @@ symbols:
     symbol_role: behavioral
     origin:
       kind: agent
-      recorded_at: 2026-10-29T22:40:00
+      recorded_at: 2026-10-29T22:40:00.000Z
     relationships:
       - type: covered_by
         target: TEST-kibi-happy-path-gap
@@ -36426,7 +36426,7 @@ symbols:
     symbol_role: behavioral
     origin:
       kind: agent
-      recorded_at: 2026-10-29T22:40:00
+      recorded_at: 2026-10-29T22:40:00.000Z
     relationships:
       - type: covered_by
         target: TEST-kibi-happy-path-gap
@@ -36440,7 +36440,7 @@ symbols:
     granularity_reason: test-suite
     origin:
       kind: agent
-      recorded_at: 2026-10-29T22:40:00
+      recorded_at: 2026-10-29T22:40:00.000Z
     relationships:
       - type: executable_for
         target: TEST-kibi-happy-path-gap
@@ -36451,7 +36451,7 @@ symbols:
     symbol_role: behavioral
     origin:
       kind: agent
-      recorded_at: 2026-10-29T22:40:00
+      recorded_at: 2026-10-29T22:40:00.000Z
     relationships:
       - type: covered_by
         target: TEST-kibi-case-witness-report
@@ -36569,7 +36569,7 @@ symbols:
     symbol_role: behavioral
     origin:
       kind: agent
-      recorded_at: 2026-10-30T12:10:00
+      recorded_at: 2026-10-30T12:10:00.000Z
     relationships:
       - type: covered_by
         target: TEST-kibi-dimension-gap
@@ -36582,7 +36582,7 @@ symbols:
     symbol_role: behavioral
     origin:
       kind: agent
-      recorded_at: 2026-10-30T12:10:00
+      recorded_at: 2026-10-30T12:10:00.000Z
     relationships:
       - type: covered_by
         target: TEST-kibi-dimension-gap
@@ -36595,7 +36595,7 @@ symbols:
     symbol_role: behavioral
     origin:
       kind: agent
-      recorded_at: 2026-10-30T12:10:00
+      recorded_at: 2026-10-30T12:10:00.000Z
     relationships:
       - type: covered_by
         target: TEST-kibi-dimension-gap
@@ -36608,7 +36608,7 @@ symbols:
     symbol_role: behavioral
     origin:
       kind: agent
-      recorded_at: 2026-10-30T12:10:00
+      recorded_at: 2026-10-30T12:10:00.000Z
     relationships:
       - type: covered_by
         target: TEST-kibi-dimension-gap
@@ -36622,7 +36622,7 @@ symbols:
     granularity_reason: test-suite
     origin:
       kind: agent
-      recorded_at: 2026-10-30T12:10:00
+      recorded_at: 2026-10-30T12:10:00.000Z
     relationships:
       - type: executable_for
         target: TEST-kibi-dimension-gap
@@ -36634,7 +36634,7 @@ symbols:
     granularity_reason: test-suite
     origin:
       kind: agent
-      recorded_at: 2026-10-30T15:00:00
+      recorded_at: 2026-10-30T15:00:00.000Z
     relationships:
       - type: executable_for
         target: TEST-kibi-case-coverage
@@ -36645,7 +36645,7 @@ symbols:
     symbol_role: behavioral
     origin:
       kind: agent
-      recorded_at: 2026-10-30T15:00:00
+      recorded_at: 2026-10-30T15:00:00.000Z
     relationships:
       - type: covered_by
         target: TEST-kibi-case-coverage
@@ -36658,7 +36658,7 @@ symbols:
     symbol_role: behavioral
     origin:
       kind: agent
-      recorded_at: 2026-10-30T15:00:00
+      recorded_at: 2026-10-30T15:00:00.000Z
     relationships:
       - type: covered_by
         target: TEST-kibi-case-coverage
@@ -36671,7 +36671,7 @@ symbols:
     symbol_role: behavioral
     origin:
       kind: agent
-      recorded_at: 2026-10-30T15:00:00
+      recorded_at: 2026-10-30T15:00:00.000Z
     relationships:
       - type: covered_by
         target: TEST-kibi-case-coverage
@@ -36684,7 +36684,7 @@ symbols:
     symbol_role: behavioral
     origin:
       kind: agent
-      recorded_at: 2026-10-30T15:00:00
+      recorded_at: 2026-10-30T15:00:00.000Z
     relationships:
       - type: covered_by
         target: TEST-kibi-case-coverage
@@ -38144,7 +38144,7 @@ symbols:
     granularity_reason: test-suite
     origin:
       kind: agent
-      recorded_at: 2026-11-04T05:50:00
+      recorded_at: 2026-11-04T05:50:00.000Z
     relationships:
       - type: executable_for
         target: TEST-kibi-release-version
@@ -38156,7 +38156,7 @@ symbols:
     granularity_reason: test-suite
     origin:
       kind: agent
-      recorded_at: 2026-11-04T05:50:00
+      recorded_at: 2026-11-04T05:50:00.000Z
     relationships:
       - type: executable_for
         target: TEST-kibi-release-version
@@ -38168,7 +38168,7 @@ symbols:
     granularity_reason: test-suite
     origin:
       kind: agent
-      recorded_at: 2026-11-04T05:50:00
+      recorded_at: 2026-11-04T05:50:00.000Z
     relationships:
       - type: executable_for
         target: TEST-kibi-release-version
@@ -38179,7 +38179,7 @@ symbols:
     symbol_role: behavioral
     origin:
       kind: agent
-      recorded_at: 2026-11-04T06:20:00
+      recorded_at: 2026-11-04T06:20:00.000Z
     relationships:
       - type: covered_by
         target: TEST-kibi-release-version
@@ -38192,7 +38192,7 @@ symbols:
     symbol_role: behavioral
     origin:
       kind: agent
-      recorded_at: 2026-11-04T06:20:00
+      recorded_at: 2026-11-04T06:20:00.000Z
     relationships:
       - type: covered_by
         target: TEST-kibi-release-version
@@ -38205,7 +38205,7 @@ symbols:
     symbol_role: behavioral
     origin:
       kind: agent
-      recorded_at: 2026-11-04T06:20:00
+      recorded_at: 2026-11-04T06:20:00.000Z
     relationships:
       - type: covered_by
         target: TEST-kibi-release-version
@@ -38218,7 +38218,7 @@ symbols:
     symbol_role: behavioral
     origin:
       kind: agent
-      recorded_at: 2026-11-04T06:20:00
+      recorded_at: 2026-11-04T06:20:00.000Z
     relationships:
       - type: covered_by
         target: TEST-kibi-release-version
@@ -38231,7 +38231,7 @@ symbols:
     symbol_role: behavioral
     origin:
       kind: agent
-      recorded_at: 2026-11-04T06:20:00
+      recorded_at: 2026-11-04T06:20:00.000Z
     relationships:
       - type: covered_by
         target: TEST-kibi-release-version
@@ -38244,7 +38244,7 @@ symbols:
     symbol_role: behavioral
     origin:
       kind: agent
-      recorded_at: 2026-11-04T06:20:00
+      recorded_at: 2026-11-04T06:20:00.000Z
     relationships:
       - type: covered_by
         target: TEST-engine-daemon-package-versions
@@ -38259,7 +38259,7 @@ symbols:
     symbol_role: behavioral
     origin:
       kind: agent
-      recorded_at: 2026-11-04T06:20:00
+      recorded_at: 2026-11-04T06:20:00.000Z
     relationships:
       - type: covered_by
         target: TEST-engine-daemon-package-versions
@@ -38272,7 +38272,7 @@ symbols:
     symbol_role: behavioral
     origin:
       kind: agent
-      recorded_at: 2026-11-04T06:20:00
+      recorded_at: 2026-11-04T06:20:00.000Z
     relationships:
       - type: covered_by
         target: TEST-kibi-release-version
@@ -38285,7 +38285,7 @@ symbols:
     symbol_role: behavioral
     origin:
       kind: agent
-      recorded_at: 2026-11-04T06:20:00
+      recorded_at: 2026-11-04T06:20:00.000Z
     relationships:
       - type: covered_by
         target: TEST-kibi-release-version
@@ -38793,7 +38793,7 @@ symbols:
     granularity_reason: test-suite
     origin:
       kind: agent
-      recorded_at: 2026-11-04T13:30:00
+      recorded_at: 2026-11-04T13:30:00.000Z
     relationships:
       - type: executable_for
         target: TEST-e2e-skillopt-optimizer-toolchain
@@ -39440,7 +39440,7 @@ symbols:
     symbol_role: behavioral
     origin:
       kind: agent
-      recorded_at: 2026-11-11T17:30:00
+      recorded_at: 2026-11-11T17:30:00.000Z
     relationships:
       - type: covered_by
         target: TEST-kibi-negative-path-facts-marked
@@ -39453,7 +39453,7 @@ symbols:
     symbol_role: behavioral
     origin:
       kind: agent
-      recorded_at: 2026-11-11T17:30:00
+      recorded_at: 2026-11-11T17:30:00.000Z
     relationships:
       - type: covered_by
         target: TEST-kibi-negative-path-facts-marked
@@ -39466,7 +39466,7 @@ symbols:
     symbol_role: behavioral
     origin:
       kind: agent
-      recorded_at: 2026-11-11T17:30:00
+      recorded_at: 2026-11-11T17:30:00.000Z
     relationships:
       - type: covered_by
         target: TEST-kibi-negative-path-facts-marked
@@ -39479,7 +39479,7 @@ symbols:
     symbol_role: behavioral
     origin:
       kind: agent
-      recorded_at: 2026-11-11T17:30:00
+      recorded_at: 2026-11-11T17:30:00.000Z
     relationships:
       - type: covered_by
         target: TEST-kibi-negative-path-facts-marked
@@ -39492,7 +39492,7 @@ symbols:
     symbol_role: config
     origin:
       kind: agent
-      recorded_at: 2026-11-11T17:30:00
+      recorded_at: 2026-11-11T17:30:00.000Z
     relationships:
       - type: covered_by
         target: TEST-kibi-negative-path-facts-marked
@@ -39505,7 +39505,7 @@ symbols:
     symbol_role: behavioral
     origin:
       kind: agent
-      recorded_at: 2026-11-11T17:30:00
+      recorded_at: 2026-11-11T17:30:00.000Z
     relationships:
       - type: covered_by
         target: TEST-kibi-negative-path-facts-marked
@@ -39519,7 +39519,7 @@ symbols:
     granularity_reason: test-suite
     origin:
       kind: agent
-      recorded_at: 2026-11-11T17:30:00
+      recorded_at: 2026-11-11T17:30:00.000Z
     relationships:
       - type: executable_for
         target: TEST-kibi-negative-path-facts-marked
@@ -39735,7 +39735,7 @@ symbols:
     granularity_reason: test-suite
     origin:
       kind: agent
-      recorded_at: 2026-11-12T20:00:00
+      recorded_at: 2026-11-12T20:00:00.000Z
     relationships:
       - type: executable_for
         target: TEST-kb-domain-subject-layer
@@ -39746,7 +39746,7 @@ symbols:
     symbol_role: behavioral
     origin:
       kind: agent
-      recorded_at: 2026-11-12T20:00:00
+      recorded_at: 2026-11-12T20:00:00.000Z
     relationships:
       - type: covered_by
         target: TEST-kb-domain-subject-layer
@@ -39759,7 +39759,7 @@ symbols:
     symbol_role: behavioral
     origin:
       kind: agent
-      recorded_at: 2026-11-12T20:00:00
+      recorded_at: 2026-11-12T20:00:00.000Z
     relationships:
       - type: covered_by
         target: TEST-kb-domain-subject-layer
@@ -39772,7 +39772,7 @@ symbols:
     symbol_role: behavioral
     origin:
       kind: agent
-      recorded_at: 2026-11-12T20:00:00
+      recorded_at: 2026-11-12T20:00:00.000Z
     relationships:
       - type: covered_by
         target: TEST-kb-domain-subject-layer
@@ -39785,7 +39785,7 @@ symbols:
     symbol_role: behavioral
     origin:
       kind: agent
-      recorded_at: 2026-11-12T20:00:00
+      recorded_at: 2026-11-12T20:00:00.000Z
     relationships:
       - type: covered_by
         target: TEST-kb-domain-subject-layer
@@ -39798,7 +39798,7 @@ symbols:
     symbol_role: behavioral
     origin:
       kind: agent
-      recorded_at: 2026-11-12T20:00:00
+      recorded_at: 2026-11-12T20:00:00.000Z
     relationships:
       - type: covered_by
         target: TEST-kb-domain-subject-layer
@@ -39811,7 +39811,7 @@ symbols:
     symbol_role: behavioral
     origin:
       kind: agent
-      recorded_at: 2026-11-12T20:00:00
+      recorded_at: 2026-11-12T20:00:00.000Z
     relationships:
       - type: covered_by
         target: TEST-kb-domain-subject-layer
@@ -39824,7 +39824,7 @@ symbols:
     symbol_role: behavioral
     origin:
       kind: agent
-      recorded_at: 2026-11-12T20:00:00
+      recorded_at: 2026-11-12T20:00:00.000Z
     relationships:
       - type: covered_by
         target: TEST-kb-domain-subject-layer
@@ -39903,7 +39903,7 @@ symbols:
     granularity_reason: test-suite
     origin:
       kind: agent
-      recorded_at: 2026-11-12T18:20:00
+      recorded_at: 2026-11-12T18:20:00.000Z
     relationships:
       - type: executable_for
         target: TEST-kibi-approval-evidence-floor
@@ -39914,7 +39914,7 @@ symbols:
     symbol_role: behavioral
     origin:
       kind: agent
-      recorded_at: 2026-11-12T18:20:00
+      recorded_at: 2026-11-12T18:20:00.000Z
     relationships:
       - type: covered_by
         target: TEST-kibi-approval-evidence-floor
@@ -39927,7 +39927,7 @@ symbols:
     symbol_role: behavioral
     origin:
       kind: agent
-      recorded_at: 2026-11-12T18:20:00
+      recorded_at: 2026-11-12T18:20:00.000Z
     relationships:
       - type: covered_by
         target: TEST-kibi-approval-evidence-floor
@@ -39940,7 +39940,7 @@ symbols:
     symbol_role: behavioral
     origin:
       kind: agent
-      recorded_at: 2026-11-12T18:20:00
+      recorded_at: 2026-11-12T18:20:00.000Z
     relationships:
       - type: covered_by
         target: TEST-kibi-approval-evidence-floor
@@ -39953,7 +39953,7 @@ symbols:
     symbol_role: behavioral
     origin:
       kind: agent
-      recorded_at: 2026-11-12T18:20:00
+      recorded_at: 2026-11-12T18:20:00.000Z
     relationships:
       - type: covered_by
         target: TEST-kibi-approval-evidence-floor
@@ -39967,7 +39967,7 @@ symbols:
     granularity_reason: test-suite
     origin:
       kind: agent
-      recorded_at: 2026-11-13T04:00:00
+      recorded_at: 2026-11-13T04:00:00.000Z
     relationships:
       - type: executable_for
         target: TEST-kb-must-positive-scenario
@@ -39978,7 +39978,7 @@ symbols:
     symbol_role: behavioral
     origin:
       kind: agent
-      recorded_at: 2026-11-13T04:00:00
+      recorded_at: 2026-11-13T04:00:00.000Z
     relationships:
       - type: covered_by
         target: TEST-kb-must-positive-scenario
@@ -39991,7 +39991,7 @@ symbols:
     symbol_role: behavioral
     origin:
       kind: agent
-      recorded_at: 2026-11-13T04:00:00
+      recorded_at: 2026-11-13T04:00:00.000Z
     relationships:
       - type: covered_by
         target: TEST-kb-must-positive-scenario
@@ -40004,7 +40004,7 @@ symbols:
     symbol_role: behavioral
     origin:
       kind: agent
-      recorded_at: 2026-11-13T04:00:00
+      recorded_at: 2026-11-13T04:00:00.000Z
     relationships:
       - type: covered_by
         target: TEST-kb-must-positive-scenario
@@ -40017,7 +40017,7 @@ symbols:
     symbol_role: behavioral
     origin:
       kind: agent
-      recorded_at: 2026-11-13T10:00:00
+      recorded_at: 2026-11-13T10:00:00.000Z
     relationships:
       - type: covered_by
         target: TEST-kibi-telemetry-skill-load-routes-cli
@@ -40031,7 +40031,7 @@ symbols:
     granularity_reason: test-suite
     origin:
       kind: agent
-      recorded_at: 2026-11-13T10:00:00
+      recorded_at: 2026-11-13T10:00:00.000Z
     relationships:
       - type: executable_for
         target: TEST-skillopt-harness-telemetry-silent
@@ -40042,7 +40042,7 @@ symbols:
     symbol_role: behavioral
     origin:
       kind: agent
-      recorded_at: 2026-11-13T10:00:00
+      recorded_at: 2026-11-13T10:00:00.000Z
     relationships:
       - type: covered_by
         target: TEST-skillopt-harness-telemetry-silent
@@ -40055,7 +40055,7 @@ symbols:
     symbol_role: behavioral
     origin:
       kind: agent
-      recorded_at: 2026-11-13T10:00:00
+      recorded_at: 2026-11-13T10:00:00.000Z
     relationships:
       - type: covered_by
         target: TEST-skillopt-harness-telemetry-silent
@@ -40068,7 +40068,7 @@ symbols:
     symbol_role: behavioral
     origin:
       kind: agent
-      recorded_at: 2026-11-13T10:00:00
+      recorded_at: 2026-11-13T10:00:00.000Z
     relationships:
       - type: covered_by
         target: TEST-skillopt-harness-telemetry-silent
@@ -40512,7 +40512,7 @@ symbols:
     granularity_reason: test-suite
     origin:
       kind: agent
-      recorded_at: 2026-11-13T19:10:00
+      recorded_at: 2026-11-13T19:10:00.000Z
     relationships:
       - type: executable_for
         target: TEST-skillopt-refused-kb-read-not-critical
@@ -40523,7 +40523,7 @@ symbols:
     symbol_role: behavioral
     origin:
       kind: agent
-      recorded_at: 2026-11-13T19:10:00
+      recorded_at: 2026-11-13T19:10:00.000Z
     relationships:
       - type: covered_by
         target: TEST-skillopt-refused-kb-read-not-critical
@@ -40537,7 +40537,7 @@ symbols:
     granularity_reason: test-suite
     origin:
       kind: agent
-      recorded_at: 2026-11-13T19:10:00
+      recorded_at: 2026-11-13T19:10:00.000Z
     relationships:
       - type: executable_for
         target: TEST-skillopt-refused-kb-read-not-critical
@@ -40549,7 +40549,7 @@ symbols:
     granularity_reason: test-suite
     origin:
       kind: agent
-      recorded_at: 2026-11-13T19:10:00
+      recorded_at: 2026-11-13T19:10:00.000Z
     relationships:
       - type: executable_for
         target: TEST-skillopt-pooled-family-gate
@@ -40560,7 +40560,7 @@ symbols:
     symbol_role: behavioral
     origin:
       kind: agent
-      recorded_at: 2026-11-13T19:10:00
+      recorded_at: 2026-11-13T19:10:00.000Z
     relationships:
       - type: covered_by
         target: TEST-skillopt-pooled-family-gate
@@ -40573,7 +40573,7 @@ symbols:
     symbol_role: behavioral
     origin:
       kind: agent
-      recorded_at: 2026-11-13T19:10:00
+      recorded_at: 2026-11-13T19:10:00.000Z
     relationships:
       - type: covered_by
         target: TEST-skillopt-pooled-family-gate
@@ -40587,7 +40587,7 @@ symbols:
     granularity_reason: test-suite
     origin:
       kind: agent
-      recorded_at: 2026-11-13T19:10:00
+      recorded_at: 2026-11-13T19:10:00.000Z
     relationships:
       - type: executable_for
         target: TEST-skillopt-reference-answers-score-100
@@ -40598,7 +40598,7 @@ symbols:
     symbol_role: behavioral
     origin:
       kind: agent
-      recorded_at: 2026-11-13T19:10:00
+      recorded_at: 2026-11-13T19:10:00.000Z
     relationships:
       - type: covered_by
         target: TEST-skillopt-reference-answers-score-100
@@ -40611,7 +40611,7 @@ symbols:
     symbol_role: behavioral
     origin:
       kind: agent
-      recorded_at: 2026-11-13T19:10:00
+      recorded_at: 2026-11-13T19:10:00.000Z
     relationships:
       - type: covered_by
         target: TEST-skillopt-reference-answers-score-100
@@ -40638,7 +40638,7 @@ symbols:
     granularity_reason: test-suite
     origin:
       kind: agent
-      recorded_at: 2026-11-14T12:00:00
+      recorded_at: 2026-11-14T12:00:00.000Z
     relationships:
       - type: executable_for
         target: TEST-kibi-legacy-attachment-apply-migration
@@ -40649,7 +40649,7 @@ symbols:
     symbol_role: behavioral
     origin:
       kind: agent
-      recorded_at: 2026-11-14T12:00:00
+      recorded_at: 2026-11-14T12:00:00.000Z
       ref: 'Maintainer, in review on 2026-11-15: approved this requirement statement as written.'
     relationships:
       - type: covered_by
@@ -40663,7 +40663,7 @@ symbols:
     symbol_role: behavioral
     origin:
       kind: agent
-      recorded_at: 2026-11-14T12:00:00
+      recorded_at: 2026-11-14T12:00:00.000Z
       ref: 'Maintainer, in review on 2026-11-15: approved this requirement statement as written.'
     relationships:
       - type: covered_by
@@ -40677,7 +40677,7 @@ symbols:
     symbol_role: behavioral
     origin:
       kind: agent
-      recorded_at: 2026-11-14T12:00:00
+      recorded_at: 2026-11-14T12:00:00.000Z
       ref: 'Maintainer, in review on 2026-11-15: approved this requirement statement as written.'
     relationships:
       - type: covered_by
@@ -40691,7 +40691,7 @@ symbols:
     symbol_role: behavioral
     origin:
       kind: agent
-      recorded_at: 2026-11-14T12:00:00
+      recorded_at: 2026-11-14T12:00:00.000Z
       ref: 'Maintainer, in review on 2026-11-15: approved this requirement statement as written.'
     relationships:
       - type: covered_by
@@ -40706,7 +40706,7 @@ symbols:
     granularity_reason: test-suite
     origin:
       kind: agent
-      recorded_at: 2026-11-15T17:00:00
+      recorded_at: 2026-11-15T17:00:00.000Z
     relationships:
       - type: executable_for
         target: TEST-kibi-cli-legacy-apply-safe
@@ -40717,7 +40717,7 @@ symbols:
     symbol_role: behavioral
     origin:
       kind: agent
-      recorded_at: 2026-11-15T17:00:00
+      recorded_at: 2026-11-15T17:00:00.000Z
     relationships:
       - type: covered_by
         target: TEST-kibi-cli-legacy-apply-safe
@@ -40731,7 +40731,7 @@ symbols:
     granularity_reason: test-suite
     origin:
       kind: agent
-      recorded_at: 2026-11-15T09:00:00
+      recorded_at: 2026-11-15T09:00:00.000Z
     relationships:
       - type: executable_for
         target: TEST-kibi-symbol-coverage-source-missing
@@ -40742,7 +40742,7 @@ symbols:
     symbol_role: behavioral
     origin:
       kind: agent
-      recorded_at: 2026-11-15T09:00:00
+      recorded_at: 2026-11-15T09:00:00.000Z
     relationships:
       - type: covered_by
         target: TEST-kibi-symbol-coverage-source-missing
@@ -40755,7 +40755,7 @@ symbols:
     symbol_role: behavioral
     origin:
       kind: agent
-      recorded_at: 2026-11-15T09:00:00
+      recorded_at: 2026-11-15T09:00:00.000Z
     relationships:
       - type: covered_by
         target: TEST-kibi-symbol-coverage-source-missing
@@ -40769,7 +40769,7 @@ symbols:
     granularity_reason: test-suite
     origin:
       kind: agent
-      recorded_at: 2026-11-15T09:00:00
+      recorded_at: 2026-11-15T09:00:00.000Z
     relationships:
       - type: executable_for
         target: TEST-kibi-pending-receipt-branch-scope
@@ -40780,7 +40780,7 @@ symbols:
     symbol_role: behavioral
     origin:
       kind: agent
-      recorded_at: 2026-11-15T09:00:00
+      recorded_at: 2026-11-15T09:00:00.000Z
     relationships:
       - type: covered_by
         target: TEST-kibi-pending-receipt-branch-scope
@@ -40793,7 +40793,7 @@ symbols:
     symbol_role: behavioral
     origin:
       kind: agent
-      recorded_at: 2026-11-15T09:00:00
+      recorded_at: 2026-11-15T09:00:00.000Z
     relationships:
       - type: covered_by
         target: TEST-kibi-pending-receipt-branch-scope
@@ -40807,7 +40807,7 @@ symbols:
     granularity_reason: test-suite
     origin:
       kind: agent
-      recorded_at: 2026-11-15T17:30:00
+      recorded_at: 2026-11-15T17:30:00.000Z
     relationships:
       - type: executable_for
         target: TEST-kibi-pending-receipt-committed-elsewhere
@@ -40818,7 +40818,7 @@ symbols:
     symbol_role: behavioral
     origin:
       kind: agent
-      recorded_at: 2026-11-15T17:30:00
+      recorded_at: 2026-11-15T17:30:00.000Z
     relationships:
       - type: covered_by
         target: TEST-kibi-pending-receipt-committed-elsewhere
@@ -41022,7 +41022,7 @@ symbols:
     granularity_reason: test-suite
     origin:
       kind: agent
-      recorded_at: 2026-11-16T09:00:00
+      recorded_at: 2026-11-16T09:00:00.000Z
     relationships:
       - type: executable_for
         target: TEST-staged-gate-inherited-symbol-gaps
@@ -41034,7 +41034,7 @@ symbols:
     granularity_reason: test-suite
     origin:
       kind: agent
-      recorded_at: 2026-11-16T09:00:00
+      recorded_at: 2026-11-16T09:00:00.000Z
     relationships:
       - type: executable_for
         target: TEST-check-reports-symbol-debt
@@ -41045,7 +41045,7 @@ symbols:
     symbol_role: behavioral
     origin:
       kind: agent
-      recorded_at: 2026-11-16T09:00:00
+      recorded_at: 2026-11-16T09:00:00.000Z
     relationships:
       - type: covered_by
         target: TEST-staged-gate-inherited-symbol-gaps
@@ -41058,7 +41058,7 @@ symbols:
     symbol_role: behavioral
     origin:
       kind: agent
-      recorded_at: 2026-11-16T09:00:00
+      recorded_at: 2026-11-16T09:00:00.000Z
     relationships:
       - type: covered_by
         target: TEST-staged-gate-inherited-symbol-gaps
@@ -41071,7 +41071,7 @@ symbols:
     symbol_role: behavioral
     origin:
       kind: agent
-      recorded_at: 2026-11-16T09:00:00
+      recorded_at: 2026-11-16T09:00:00.000Z
     relationships:
       - type: covered_by
         target: TEST-staged-gate-inherited-symbol-gaps
@@ -41084,7 +41084,7 @@ symbols:
     symbol_role: behavioral
     origin:
       kind: agent
-      recorded_at: 2026-11-16T09:00:00
+      recorded_at: 2026-11-16T09:00:00.000Z
     relationships:
       - type: covered_by
         target: TEST-staged-gate-inherited-symbol-gaps
@@ -41097,7 +41097,7 @@ symbols:
     symbol_role: behavioral
     origin:
       kind: agent
-      recorded_at: 2026-11-16T09:00:00
+      recorded_at: 2026-11-16T09:00:00.000Z
     relationships:
       - type: covered_by
         target: TEST-staged-gate-inherited-symbol-gaps
@@ -41110,7 +41110,7 @@ symbols:
     symbol_role: behavioral
     origin:
       kind: agent
-      recorded_at: 2026-11-16T09:00:00
+      recorded_at: 2026-11-16T09:00:00.000Z
     relationships:
       - type: covered_by
         target: TEST-staged-gate-inherited-symbol-gaps
@@ -41123,7 +41123,7 @@ symbols:
     symbol_role: behavioral
     origin:
       kind: agent
-      recorded_at: 2026-11-16T09:00:00
+      recorded_at: 2026-11-16T09:00:00.000Z
     relationships:
       - type: covered_by
         target: TEST-staged-gate-inherited-symbol-gaps
@@ -41136,7 +41136,7 @@ symbols:
     symbol_role: type-shape
     origin:
       kind: agent
-      recorded_at: 2026-11-16T09:00:00
+      recorded_at: 2026-11-16T09:00:00.000Z
   - id: SYM-evidence-model-getFreshSymbolsManifestSourcePaths
     title: getFreshSymbolsManifestSourcePaths
     status: active
@@ -41144,7 +41144,7 @@ symbols:
     symbol_role: behavioral
     origin:
       kind: agent
-      recorded_at: 2026-11-16T09:00:00
+      recorded_at: 2026-11-16T09:00:00.000Z
     relationships:
       - type: covered_by
         target: TEST-staged-gate-inherited-symbol-gaps
@@ -41157,7 +41157,7 @@ symbols:
     symbol_role: behavioral
     origin:
       kind: agent
-      recorded_at: 2026-11-16T09:00:00
+      recorded_at: 2026-11-16T09:00:00.000Z
     relationships:
       - type: covered_by
         target: TEST-staged-gate-inherited-symbol-gaps
@@ -41170,7 +41170,7 @@ symbols:
     symbol_role: behavioral
     origin:
       kind: agent
-      recorded_at: 2026-11-16T09:00:00
+      recorded_at: 2026-11-16T09:00:00.000Z
     relationships:
       - type: covered_by
         target: TEST-staged-gate-inherited-symbol-gaps
@@ -41183,7 +41183,7 @@ symbols:
     symbol_role: behavioral
     origin:
       kind: agent
-      recorded_at: 2026-11-16T09:00:00
+      recorded_at: 2026-11-16T09:00:00.000Z
     relationships:
       - type: covered_by
         target: TEST-check-staged-owner-block
@@ -41200,7 +41200,7 @@ symbols:
     symbol_role: type-shape
     origin:
       kind: agent
-      recorded_at: 2026-11-16T09:00:00
+      recorded_at: 2026-11-16T09:00:00.000Z
   - id: SYM-check-formatSymbolDebt
     title: formatSymbolDebt
     status: active
@@ -41208,7 +41208,7 @@ symbols:
     symbol_role: behavioral
     origin:
       kind: agent
-      recorded_at: 2026-11-16T09:00:00
+      recorded_at: 2026-11-16T09:00:00.000Z
     relationships:
       - type: covered_by
         target: TEST-check-reports-symbol-debt
@@ -41221,7 +41221,7 @@ symbols:
     symbol_role: behavioral
     origin:
       kind: agent
-      recorded_at: 2026-11-16T09:00:00
+      recorded_at: 2026-11-16T09:00:00.000Z
     relationships:
       - type: covered_by
         target: TEST-check-reports-symbol-debt
@@ -41234,7 +41234,7 @@ symbols:
     symbol_role: behavioral
     origin:
       kind: agent
-      recorded_at: 2026-11-16T09:00:00
+      recorded_at: 2026-11-16T09:00:00.000Z
     relationships:
       - type: covered_by
         target: TEST-check-reports-symbol-debt
@@ -41247,7 +41247,7 @@ symbols:
     symbol_role: behavioral
     origin:
       kind: agent
-      recorded_at: 2026-11-16T09:00:00
+      recorded_at: 2026-11-16T09:00:00.000Z
     relationships:
       - type: covered_by
         target: TEST-check-reports-symbol-debt
@@ -41260,7 +41260,7 @@ symbols:
     symbol_role: type-shape
     origin:
       kind: agent
-      recorded_at: 2026-11-16T09:00:00
+      recorded_at: 2026-11-16T09:00:00.000Z
   - id: SYM-symbol-granularity-analyzeWorkspaceSources
     title: analyzeWorkspaceSources
     status: active
@@ -41268,7 +41268,7 @@ symbols:
     symbol_role: behavioral
     origin:
       kind: agent
-      recorded_at: 2026-11-16T09:00:00
+      recorded_at: 2026-11-16T09:00:00.000Z
     relationships:
       - type: covered_by
         target: TEST-check-reports-symbol-debt
@@ -41281,7 +41281,7 @@ symbols:
     symbol_role: behavioral
     origin:
       kind: agent
-      recorded_at: 2026-11-16T09:00:00
+      recorded_at: 2026-11-16T09:00:00.000Z
     relationships:
       - type: covered_by
         target: TEST-check-reports-symbol-debt
@@ -41294,7 +41294,7 @@ symbols:
     symbol_role: type-shape
     origin:
       kind: agent
-      recorded_at: 2026-11-16T09:00:00
+      recorded_at: 2026-11-16T09:00:00.000Z
   - id: SYM-core-kb-linklessNonBehavioralSymbol
     title: linkless_non_behavioral_symbol
     status: active
@@ -41302,7 +41302,7 @@ symbols:
     symbol_role: behavioral
     origin:
       kind: agent
-      recorded_at: 2026-11-16T09:00:00
+      recorded_at: 2026-11-16T09:00:00.000Z
     relationships:
       - type: covered_by
         target: TEST-check-reports-symbol-debt
@@ -41315,7 +41315,7 @@ symbols:
     symbol_role: behavioral
     origin:
       kind: agent
-      recorded_at: 2026-11-16T09:00:00
+      recorded_at: 2026-11-16T09:00:00.000Z
     relationships:
       - type: covered_by
         target: TEST-check-reports-symbol-debt
@@ -41328,7 +41328,7 @@ symbols:
     symbol_role: behavioral
     origin:
       kind: agent
-      recorded_at: 2026-11-16T09:00:00
+      recorded_at: 2026-11-16T09:00:00.000Z
     relationships:
       - type: covered_by
         target: TEST-check-reports-symbol-debt
@@ -41341,7 +41341,7 @@ symbols:
     symbol_role: behavioral
     origin:
       kind: agent
-      recorded_at: 2026-11-16T09:00:00
+      recorded_at: 2026-11-16T09:00:00.000Z
     relationships:
       - type: covered_by
         target: TEST-staged-gate-inherited-symbol-gaps
@@ -41354,7 +41354,7 @@ symbols:
     symbol_role: config
     origin:
       kind: agent
-      recorded_at: 2026-11-16T09:00:00
+      recorded_at: 2026-11-16T09:00:00.000Z
     granularity_reason: config-artifact
     relationships:
       - type: covered_by
@@ -41368,7 +41368,7 @@ symbols:
     symbol_role: type-shape
     origin:
       kind: agent
-      recorded_at: 2026-11-16T09:00:00
+      recorded_at: 2026-11-16T09:00:00.000Z
   - id: SYM-evidence-model-KibiImpactSymbolsManifestFileDetail
     title: KibiImpactSymbolsManifestFileDetail
     status: active
@@ -41376,7 +41376,7 @@ symbols:
     symbol_role: type-shape
     origin:
       kind: agent
-      recorded_at: 2026-11-16T09:00:00
+      recorded_at: 2026-11-16T09:00:00.000Z
   - id: SYM-evidence-model-KibiImpactSymbolsManifest
     title: KibiImpactSymbolsManifest
     status: active
@@ -41384,7 +41384,7 @@ symbols:
     symbol_role: type-shape
     origin:
       kind: agent
-      recorded_at: 2026-11-16T09:00:00
+      recorded_at: 2026-11-16T09:00:00.000Z
   - id: SYM-staged-impact-contract-KIBI_IMPACT_DIAGNOSTICS
     title: KIBI_IMPACT_DIAGNOSTICS
     status: active
@@ -41392,7 +41392,7 @@ symbols:
     symbol_role: config
     origin:
       kind: agent
-      recorded_at: 2026-11-16T09:00:00
+      recorded_at: 2026-11-16T09:00:00.000Z
   - id: SYM-staged-symbols-manifest-StagedSymbolsManifestAssessment
     title: StagedSymbolsManifestAssessment
     status: active
@@ -41400,7 +41400,7 @@ symbols:
     symbol_role: type-shape
     origin:
       kind: agent
-      recorded_at: 2026-11-16T09:00:00
+      recorded_at: 2026-11-16T09:00:00.000Z
   - id: SYM-symbol-extract-ExtractedSymbol
     title: ExtractedSymbol
     status: active
@@ -41408,7 +41408,7 @@ symbols:
     symbol_role: type-shape
     origin:
       kind: agent
-      recorded_at: 2026-11-16T09:00:00
+      recorded_at: 2026-11-16T09:00:00.000Z
   - id: SYM-plugin-sdk-SourceSymbolAnalysisV2
     title: SourceSymbolAnalysisV2
     status: active
@@ -41416,7 +41416,7 @@ symbols:
     symbol_role: type-shape
     origin:
       kind: agent
-      recorded_at: 2026-11-16T09:00:00
+      recorded_at: 2026-11-16T09:00:00.000Z
   - id: SYM-skillopt-decisions-QUOTED_GATE_OUTPUT
     title: QUOTED_GATE_OUTPUT
     status: active
@@ -41424,7 +41424,7 @@ symbols:
     symbol_role: config
     origin:
       kind: agent
-      recorded_at: 2026-11-16T09:00:00
+      recorded_at: 2026-11-16T09:00:00.000Z
   - id: SYM-stryker-CLI_MUTATION_MODULES
     title: CLI_MUTATION_MODULES
     status: active
@@ -41432,7 +41432,7 @@ symbols:
     symbol_role: config
     origin:
       kind: agent
-      recorded_at: 2026-11-16T09:00:00
+      recorded_at: 2026-11-16T09:00:00.000Z
   - id: SYM-check-inheritedSymbolGapsOf
     title: inheritedSymbolGapsOf
     status: active
@@ -41440,7 +41440,7 @@ symbols:
     symbol_role: behavioral
     origin:
       kind: agent
-      recorded_at: 2026-11-16T10:00:00
+      recorded_at: 2026-11-16T10:00:00.000Z
     relationships:
       - type: covered_by
         target: TEST-staged-gate-inherited-symbol-gaps
@@ -42393,7 +42393,7 @@ symbols:
     symbol_role: config
     origin:
       kind: agent
-      recorded_at: 2026-11-16T15:00:00
+      recorded_at: 2026-11-16T15:00:00.000Z
   - id: SYM-check-policy-rules-PolicyRuleHead
     title: PolicyRuleHead
     status: active
@@ -42401,7 +42401,7 @@ symbols:
     symbol_role: type-shape
     origin:
       kind: agent
-      recorded_at: 2026-11-16T15:00:00
+      recorded_at: 2026-11-16T15:00:00.000Z
   - id: SYM-source-authoring-writePendingSourceReceipt
     title: writePendingSourceReceipt
     status: active
@@ -42409,7 +42409,7 @@ symbols:
     symbol_role: behavioral
     origin:
       kind: agent
-      recorded_at: 2026-11-16T15:00:00
+      recorded_at: 2026-11-16T15:00:00.000Z
     relationships:
       - type: covered_by
         target: TEST-kibi-pending-receipt-branch-scope
@@ -43554,7 +43554,7 @@ symbols:
     symbol_role: behavioral
     origin:
       kind: agent
-      recorded_at: 2026-11-16T17:00:00
+      recorded_at: 2026-11-16T17:00:00.000Z
     granularity_reason: test-suite
     relationships:
       - type: executable_for
@@ -43566,7 +43566,7 @@ symbols:
     symbol_role: behavioral
     origin:
       kind: agent
-      recorded_at: 2026-11-16T17:00:00
+      recorded_at: 2026-11-16T17:00:00.000Z
     granularity_reason: test-suite
     relationships:
       - type: executable_for
@@ -43580,7 +43580,7 @@ symbols:
     symbol_role: config
     origin:
       kind: agent
-      recorded_at: 2026-11-16T17:00:00
+      recorded_at: 2026-11-16T17:00:00.000Z
     relationships:
       - type: covered_by
         target: TEST-session-brief
@@ -43595,7 +43595,7 @@ symbols:
     symbol_role: config
     origin:
       kind: agent
-      recorded_at: 2026-11-16T17:00:00
+      recorded_at: 2026-11-16T17:00:00.000Z
     relationships:
       - type: covered_by
         target: TEST-session-brief
@@ -43608,7 +43608,7 @@ symbols:
     symbol_role: behavioral
     origin:
       kind: agent
-      recorded_at: 2026-11-16T17:00:00
+      recorded_at: 2026-11-16T17:00:00.000Z
     relationships:
       - type: covered_by
         target: TEST-session-brief
@@ -43623,7 +43623,7 @@ symbols:
     symbol_role: behavioral
     origin:
       kind: agent
-      recorded_at: 2026-11-16T17:00:00
+      recorded_at: 2026-11-16T17:00:00.000Z
     relationships:
       - type: covered_by
         target: TEST-session-brief
@@ -43636,7 +43636,7 @@ symbols:
     symbol_role: behavioral
     origin:
       kind: agent
-      recorded_at: 2026-11-16T17:00:00
+      recorded_at: 2026-11-16T17:00:00.000Z
     relationships:
       - type: covered_by
         target: TEST-agent-hooks-read-rows
@@ -43651,7 +43651,7 @@ symbols:
     symbol_role: config
     origin:
       kind: agent
-      recorded_at: 2026-11-16T17:00:00
+      recorded_at: 2026-11-16T17:00:00.000Z
   - id: SYM-zcode-SESSION_START_CONTEXT
     title: SESSION_START_CONTEXT
     status: active
@@ -43659,7 +43659,7 @@ symbols:
     symbol_role: config
     origin:
       kind: agent
-      recorded_at: 2026-11-16T17:00:00
+      recorded_at: 2026-11-16T17:00:00.000Z
     relationships:
       - type: covered_by
         target: TEST-session-brief
@@ -43672,7 +43672,7 @@ symbols:
     symbol_role: type-shape
     origin:
       kind: agent
-      recorded_at: 2026-11-16T17:00:00
+      recorded_at: 2026-11-16T17:00:00.000Z
     relationships:
       - type: covered_by
         target: TEST-session-brief
@@ -43685,7 +43685,7 @@ symbols:
     symbol_role: config
     origin:
       kind: agent
-      recorded_at: 2026-11-16T17:00:00
+      recorded_at: 2026-11-16T17:00:00.000Z
   - id: SYM-agent-instructions-GEMINI_IMPORT_SECTION
     title: GEMINI_IMPORT_SECTION
     status: active
@@ -43693,7 +43693,7 @@ symbols:
     symbol_role: config
     origin:
       kind: agent
-      recorded_at: 2026-11-16T17:00:00
+      recorded_at: 2026-11-16T17:00:00.000Z
     relationships:
       - type: covered_by
         target: TEST-init-gemini-instructions
@@ -43706,7 +43706,7 @@ symbols:
     symbol_role: type-shape
     origin:
       kind: agent
-      recorded_at: 2026-11-16T17:00:00
+      recorded_at: 2026-11-16T17:00:00.000Z
   - id: SYM-symbol-debt-symbol-debt-listing
     title: symbolDebtListing
     sourceFile: packages/cli/src/public/operations/symbol-debt.ts
@@ -43766,7 +43766,7 @@ symbols:
     symbol_role: type-shape
     origin:
       kind: agent
-      recorded_at: 2026-11-16T16:30:00
+      recorded_at: 2026-11-16T16:30:00.000Z
   - id: SYM-check-executor-CheckInput
     title: CheckInput
     status: active
@@ -43774,7 +43774,7 @@ symbols:
     symbol_role: type-shape
     origin:
       kind: agent
-      recorded_at: 2026-11-16T16:30:00
+      recorded_at: 2026-11-16T16:30:00.000Z
   - id: SYM-check-executor-CheckExecutionOptions
     title: CheckExecutionOptions
     status: active
@@ -43782,7 +43782,7 @@ symbols:
     symbol_role: type-shape
     origin:
       kind: agent
-      recorded_at: 2026-11-16T16:30:00
+      recorded_at: 2026-11-16T16:30:00.000Z
   - id: SYM-agent-core-decision-guard-startdecisionsession
     title: startDecisionSession
     status: active
@@ -44186,7 +44186,7 @@ symbols:
     granularity_reason: test-suite
     origin:
       kind: agent
-      recorded_at: 2026-11-16T16:00:00
+      recorded_at: 2026-11-16T16:00:00.000Z
     relationships:
       - type: executable_for
         target: TEST-kibi-skills-core-arc
@@ -44198,7 +44198,7 @@ symbols:
     granularity_reason: config-artifact
     origin:
       kind: agent
-      recorded_at: 2026-11-16T16:00:00
+      recorded_at: 2026-11-16T16:00:00.000Z
     relationships:
       - type: covered_by
         target: TEST-kibi-skills-core-arc
@@ -44214,7 +44214,7 @@ symbols:
     granularity_reason: config-artifact
     origin:
       kind: agent
-      recorded_at: 2026-11-16T16:00:00
+      recorded_at: 2026-11-16T16:00:00.000Z
     relationships:
       - type: covered_by
         target: TEST-kibi-skills-core-arc
@@ -44230,7 +44230,7 @@ symbols:
     granularity_reason: config-artifact
     origin:
       kind: agent
-      recorded_at: 2026-11-16T16:00:00
+      recorded_at: 2026-11-16T16:00:00.000Z
     relationships:
       - type: covered_by
         target: TEST-kibi-skills-core-arc
@@ -44244,7 +44244,7 @@ symbols:
     granularity_reason: config-artifact
     origin:
       kind: agent
-      recorded_at: 2026-11-16T16:00:00
+      recorded_at: 2026-11-16T16:00:00.000Z
     relationships:
       - type: covered_by
         target: TEST-kibi-skills-core-arc
@@ -44257,7 +44257,7 @@ symbols:
     symbol_role: behavioral
     origin:
       kind: agent
-      recorded_at: 2026-11-16T16:00:00
+      recorded_at: 2026-11-16T16:00:00.000Z
     relationships:
       - type: covered_by
         target: TEST-kibi-skills-core-arc
@@ -44270,7 +44270,7 @@ symbols:
     symbol_role: config
     origin:
       kind: agent
-      recorded_at: 2026-11-16T16:00:00
+      recorded_at: 2026-11-16T16:00:00.000Z
     relationships:
       - type: covered_by
         target: TEST-kibi-skills-core-arc
@@ -44283,7 +44283,7 @@ symbols:
     symbol_role: behavioral
     origin:
       kind: agent
-      recorded_at: 2026-11-16T20:00:00
+      recorded_at: 2026-11-16T20:00:00.000Z
     granularity_reason: test-suite
     relationships:
       - type: executable_for
@@ -44295,7 +44295,7 @@ symbols:
     symbol_role: config
     origin:
       kind: agent
-      recorded_at: 2026-11-16T20:00:00
+      recorded_at: 2026-11-16T20:00:00.000Z
   - id: SYM-cli-ADVERTISED_FIELDS
     title: ADVERTISED_FIELDS
     status: active
@@ -44303,7 +44303,7 @@ symbols:
     symbol_role: config
     origin:
       kind: agent
-      recorded_at: 2026-11-16T20:00:00
+      recorded_at: 2026-11-16T20:00:00.000Z
     relationships:
       - type: covered_by
         target: TEST-mcp-upsert-capture-fields
@@ -44316,7 +44316,7 @@ symbols:
     symbol_role: behavioral
     origin:
       kind: agent
-      recorded_at: 2026-11-16T20:00:00
+      recorded_at: 2026-11-16T20:00:00.000Z
     relationships:
       - type: covered_by
         target: TEST-cli-help-command-summaries
@@ -44329,7 +44329,7 @@ symbols:
     symbol_role: config
     origin:
       kind: agent
-      recorded_at: 2026-11-16T20:00:00
+      recorded_at: 2026-11-16T20:00:00.000Z
     relationships:
       - type: covered_by
         target: TEST-cli-help-command-summaries
@@ -44342,7 +44342,7 @@ symbols:
     symbol_role: config
     origin:
       kind: agent
-      recorded_at: 2026-11-16T20:00:00
+      recorded_at: 2026-11-16T20:00:00.000Z
     relationships:
       - type: covered_by
         target: TEST-agent-hosts-first-write-record
@@ -44357,7 +44357,7 @@ symbols:
     symbol_role: config
     origin:
       kind: agent
-      recorded_at: 2026-11-16T20:00:00
+      recorded_at: 2026-11-16T20:00:00.000Z
     relationships:
       - type: covered_by
         target: TEST-proof-mcp-bootstrap-tools
@@ -44368,7 +44368,7 @@ symbols:
     symbol_role: behavioral
     origin:
       kind: agent
-      recorded_at: 2026-11-16T20:00:00
+      recorded_at: 2026-11-16T20:00:00.000Z
     relationships:
       - type: covered_by
         target: TEST-mcp-default-tool-profile
@@ -44381,7 +44381,7 @@ symbols:
     symbol_role: behavioral
     origin:
       kind: agent
-      recorded_at: 2026-11-16T20:00:00
+      recorded_at: 2026-11-16T20:00:00.000Z
     relationships:
       - type: covered_by
         target: TEST-mcp-default-tool-profile
@@ -44394,7 +44394,7 @@ symbols:
     symbol_role: behavioral
     origin:
       kind: agent
-      recorded_at: 2026-11-16T20:00:00
+      recorded_at: 2026-11-16T20:00:00.000Z
     relationships:
       - type: covered_by
         target: TEST-kibi-remember-level-surface
@@ -44411,7 +44411,7 @@ symbols:
     symbol_role: behavioral
     origin:
       kind: agent
-      recorded_at: 2026-11-16T20:00:00
+      recorded_at: 2026-11-16T20:00:00.000Z
     relationships:
       - type: covered_by
         target: TEST-mcp-default-tool-profile
@@ -44430,7 +44430,7 @@ symbols:
     symbol_role: type-shape
     origin:
       kind: agent
-      recorded_at: 2026-11-16T20:00:00
+      recorded_at: 2026-11-16T20:00:00.000Z
   - id: SYM-test-cli-commandSurface
     title: commandSurface
     status: active
@@ -44438,7 +44438,7 @@ symbols:
     symbol_role: behavioral
     origin:
       kind: agent
-      recorded_at: 2026-11-16T20:00:00
+      recorded_at: 2026-11-16T20:00:00.000Z
     relationships:
       - type: executable_for
         target: TEST-cli-help-command-summaries
@@ -44449,7 +44449,7 @@ symbols:
     symbol_role: type-shape
     origin:
       kind: agent
-      recorded_at: 2026-11-16T20:00:00
+      recorded_at: 2026-11-16T20:00:00.000Z
     relationships:
       - type: executable_for
         target: TEST-cli-help-command-summaries
@@ -44515,7 +44515,7 @@ symbols:
     granularity_reason: test-suite
     origin:
       kind: agent
-      recorded_at: 2026-11-17T06:00:00
+      recorded_at: 2026-11-17T06:00:00.000Z
     relationships:
       - type: executable_for
         target: TEST-check-analysis-cache-shared
@@ -44553,7 +44553,7 @@ symbols:
     granularity_reason: test-suite
     origin:
       kind: agent
-      recorded_at: 2026-11-17T06:00:00
+      recorded_at: 2026-11-17T06:00:00.000Z
     relationships:
       - type: executable_for
         target: TEST-kibi-builtin-ts-syntactic-parse
@@ -46493,7 +46493,7 @@ symbols:
     granularity_reason: test-suite
     origin:
       kind: agent
-      recorded_at: 2026-11-19T16:00:00
+      recorded_at: 2026-11-19T16:00:00.000Z
     relationships:
       - type: executable_for
         target: TEST-kibi-result-budget
@@ -46724,7 +46724,7 @@ symbols:
     symbol_role: behavioral
     origin:
       kind: agent
-      recorded_at: 2026-11-19T16:30:00
+      recorded_at: 2026-11-19T16:30:00.000Z
     relationships:
       - type: covered_by
         target: TEST-kibi-result-budget
@@ -46737,7 +46737,7 @@ symbols:
     symbol_role: type-shape
     origin:
       kind: agent
-      recorded_at: 2026-11-19T16:30:00
+      recorded_at: 2026-11-19T16:30:00.000Z
     relationships:
       - type: covered_by
         target: TEST-kibi-result-budget
@@ -46750,7 +46750,7 @@ symbols:
     symbol_role: behavioral
     origin:
       kind: agent
-      recorded_at: 2026-11-19T16:30:00
+      recorded_at: 2026-11-19T16:30:00.000Z
     relationships:
       - type: covered_by
         target: TEST-kibi-result-budget
@@ -46763,7 +46763,7 @@ symbols:
     symbol_role: behavioral
     origin:
       kind: agent
-      recorded_at: 2026-11-19T16:30:00
+      recorded_at: 2026-11-19T16:30:00.000Z
     relationships:
       - type: covered_by
         target: TEST-kibi-result-budget
@@ -46776,7 +46776,7 @@ symbols:
     symbol_role: type-shape
     origin:
       kind: agent
-      recorded_at: 2026-11-19T16:30:00
+      recorded_at: 2026-11-19T16:30:00.000Z
     relationships:
       - type: covered_by
         target: TEST-kibi-result-budget
@@ -46789,7 +46789,7 @@ symbols:
     symbol_role: type-shape
     origin:
       kind: agent
-      recorded_at: 2026-11-19T16:30:00
+      recorded_at: 2026-11-19T16:30:00.000Z
     relationships:
       - type: covered_by
         target: TEST-kibi-result-budget
@@ -46802,7 +46802,7 @@ symbols:
     symbol_role: type-shape
     origin:
       kind: agent
-      recorded_at: 2026-11-19T16:30:00
+      recorded_at: 2026-11-19T16:30:00.000Z
     relationships:
       - type: covered_by
         target: TEST-kibi-result-budget
@@ -46815,7 +46815,7 @@ symbols:
     symbol_role: config
     origin:
       kind: agent
-      recorded_at: 2026-11-19T16:30:00
+      recorded_at: 2026-11-19T16:30:00.000Z
     relationships:
       - type: covered_by
         target: TEST-kibi-result-budget
@@ -46828,7 +46828,7 @@ symbols:
     symbol_role: config
     origin:
       kind: agent
-      recorded_at: 2026-11-19T16:30:00
+      recorded_at: 2026-11-19T16:30:00.000Z
     relationships:
       - type: covered_by
         target: TEST-kibi-result-budget
@@ -46841,7 +46841,7 @@ symbols:
     symbol_role: behavioral
     origin:
       kind: agent
-      recorded_at: 2026-11-19T16:30:00
+      recorded_at: 2026-11-19T16:30:00.000Z
     relationships:
       - type: covered_by
         target: TEST-mcp-search-discovery
@@ -46854,7 +46854,7 @@ symbols:
     symbol_role: behavioral
     origin:
       kind: agent
-      recorded_at: 2026-11-19T16:30:00
+      recorded_at: 2026-11-19T16:30:00.000Z
     relationships:
       - type: covered_by
         target: TEST-kibi-fresh-verification-receipts
@@ -46867,7 +46867,7 @@ symbols:
     symbol_role: behavioral
     origin:
       kind: agent
-      recorded_at: 2026-11-19T16:30:00
+      recorded_at: 2026-11-19T16:30:00.000Z
     relationships:
       - type: covered_by
         target: TEST-kibi-result-budget
@@ -46880,7 +46880,7 @@ symbols:
     symbol_role: behavioral
     origin:
       kind: agent
-      recorded_at: 2026-11-19T16:30:00
+      recorded_at: 2026-11-19T16:30:00.000Z
     relationships:
       - type: covered_by
         target: TEST-mcp-search-discovery
@@ -46893,7 +46893,7 @@ symbols:
     symbol_role: type-shape
     origin:
       kind: agent
-      recorded_at: 2026-11-19T16:30:00
+      recorded_at: 2026-11-19T16:30:00.000Z
     relationships:
       - type: covered_by
         target: TEST-kibi-result-budget
@@ -46906,7 +46906,7 @@ symbols:
     symbol_role: type-shape
     origin:
       kind: agent
-      recorded_at: 2026-11-19T16:30:00
+      recorded_at: 2026-11-19T16:30:00.000Z
     relationships:
       - type: covered_by
         target: TEST-mcp-search-discovery
@@ -46919,7 +46919,7 @@ symbols:
     symbol_role: type-shape
     origin:
       kind: agent
-      recorded_at: 2026-11-19T16:30:00
+      recorded_at: 2026-11-19T16:30:00.000Z
     relationships:
       - type: covered_by
         target: TEST-mcp-search-discovery
@@ -46932,7 +46932,7 @@ symbols:
     symbol_role: type-shape
     origin:
       kind: agent
-      recorded_at: 2026-11-19T16:30:00
+      recorded_at: 2026-11-19T16:30:00.000Z
     relationships:
       - type: covered_by
         target: TEST-kibi-result-budget
@@ -46945,7 +46945,7 @@ symbols:
     symbol_role: config
     origin:
       kind: agent
-      recorded_at: 2026-11-19T16:30:00
+      recorded_at: 2026-11-19T16:30:00.000Z
     relationships:
       - type: covered_by
         target: TEST-kibi-result-budget
@@ -46958,7 +46958,7 @@ symbols:
     symbol_role: config
     origin:
       kind: agent
-      recorded_at: 2026-11-19T16:30:00
+      recorded_at: 2026-11-19T16:30:00.000Z
     relationships:
       - type: covered_by
         target: TEST-kibi-result-budget
@@ -46971,7 +46971,7 @@ symbols:
     symbol_role: behavioral
     origin:
       kind: agent
-      recorded_at: 2026-11-19T16:30:00
+      recorded_at: 2026-11-19T16:30:00.000Z
     relationships:
       - type: covered_by
         target: TEST-bootstrap-apply-long-running
@@ -47278,7 +47278,7 @@ symbols:
     granularity_reason: test-suite
     origin:
       kind: agent
-      recorded_at: 2026-11-19T21:00:00
+      recorded_at: 2026-11-19T21:00:00.000Z
     relationships:
       - type: executable_for
         target: TEST-impact-review-authoring
@@ -47460,7 +47460,7 @@ symbols:
     granularity_reason: test-suite
     origin:
       kind: agent
-      recorded_at: 2026-11-19T21:00:00
+      recorded_at: 2026-11-19T21:00:00.000Z
     relationships:
       - type: executable_for
         target: TEST-impact-review-compact-preparation
@@ -54530,7 +54530,7 @@ symbols:
       - proof
     origin:
       kind: agent
-      recorded_at: 2026-12-08T23:59:00
+      recorded_at: 2026-12-08T23:59:00.000Z
     relationships:
       - type: covered_by
         target: TEST-ci-proof-reuse-direct-merge
@@ -54546,7 +54546,7 @@ symbols:
       - proof
     origin:
       kind: agent
-      recorded_at: 2026-12-08T23:59:00
+      recorded_at: 2026-12-08T23:59:00.000Z
     granularity_reason: test-suite
     relationships:
       - type: executable_for
@@ -54561,7 +54561,7 @@ symbols:
       - proof
     origin:
       kind: agent
-      recorded_at: 2026-12-08T23:59:00
+      recorded_at: 2026-12-08T23:59:00.000Z
     relationships:
       - type: covered_by
         target: TEST-ci-merge-train
@@ -54577,7 +54577,7 @@ symbols:
       - proof
     origin:
       kind: agent
-      recorded_at: 2026-12-08T23:59:00
+      recorded_at: 2026-12-08T23:59:00.000Z
     relationships:
       - type: covered_by
         target: TEST-ci-merge-train
@@ -54651,7 +54651,7 @@ symbols:
     symbol_role: behavioral
     origin:
       kind: agent
-      recorded_at: 2026-12-09T08:20:30
+      recorded_at: 2026-12-09T08:20:30.000Z
     relationships:
       - type: covered_by
         target: TEST-kibi-scoped-check-output
@@ -55301,7 +55301,7 @@ symbols:
     symbol_role: behavioral
     origin:
       kind: agent
-      recorded_at: 2026-12-11T07:32:00
+      recorded_at: 2026-12-11T07:32:00.000Z
     granularity_reason: test-suite
     relationships:
       - type: executable_for
@@ -55313,7 +55313,7 @@ symbols:
     symbol_role: behavioral
     origin:
       kind: agent
-      recorded_at: 2026-12-11T07:32:00
+      recorded_at: 2026-12-11T07:32:00.000Z
     granularity_reason: test-suite
     relationships:
       - type: executable_for
@@ -55325,7 +55325,7 @@ symbols:
     symbol_role: behavioral
     origin:
       kind: agent
-      recorded_at: 2026-12-11T07:32:00
+      recorded_at: 2026-12-11T07:32:00.000Z
     relationships:
       - type: covered_by
         target: TEST-record-notes-closing-word
@@ -56876,7 +56876,7 @@ symbols:
     granularity_reason: test-suite
     origin:
       kind: agent
-      recorded_at: 2026-12-15T09:14:00
+      recorded_at: 2026-12-15T09:14:00.000Z
     relationships:
       - type: executable_for
         target: TEST-mcp-launcher-routes-without-workspace
@@ -56888,7 +56888,7 @@ symbols:
     granularity_reason: test-suite
     origin:
       kind: agent
-      recorded_at: 2026-12-15T09:14:00
+      recorded_at: 2026-12-15T09:14:00.000Z
     relationships:
       - type: executable_for
         target: TEST-mcp-launcher-routes-without-workspace
@@ -64377,7 +64377,7 @@ symbols:
       recorded_at: 2026-12-22T02:21:37.155Z
   - id: SYM-domain-zod-entity-field-codec
     title: ENTITY_FIELD_CODEC
-    sourceFile: packages/cli/src/public/schemas/domain-zod.ts
+    sourceFile: packages/cli/src/public/schemas/domain.generated.ts
     status: active
     symbol_role: type-shape
     origin:
@@ -64409,7 +64409,7 @@ symbols:
       recorded_at: 2026-12-22T02:22:19.404Z
   - id: SYM-domain-zod-serialize-entity-field-value
     title: serializeEntityFieldValue
-    sourceFile: packages/cli/src/public/schemas/domain-zod.ts
+    sourceFile: packages/cli/src/public/schemas/domain-codec.ts
     status: active
     symbol_role: behavioral
     origin:
@@ -64422,7 +64422,7 @@ symbols:
         target: REQ-004
   - id: SYM-domain-zod-serialize-typed-fact-fields
     title: serializeTypedFactFields
-    sourceFile: packages/cli/src/public/schemas/domain-zod.ts
+    sourceFile: packages/cli/src/public/schemas/domain-codec.ts
     status: active
     symbol_role: behavioral
     origin:
@@ -64482,9 +64482,9 @@ symbols:
       recorded_at: 2026-12-22T02:23:23.046Z
     relationships:
       - type: covered_by
-        target: TEST-015
+        target: TEST-yaml-rewrite-utc-timestamps
       - type: implements
-        target: REQ-kibi-symbol-manifest-import
+        target: REQ-yaml-kibi-rewrites-keep-every-timestamp
   - id: SYM-yaml-parse-frontmatter
     title: parseFrontmatter
     sourceFile: packages/cli/src/utils/yaml-frontmatter.ts
@@ -64550,3 +64550,113 @@ symbols:
         target: TEST-skill-cli-load-validate
       - type: implements
         target: REQ-reusable-skill-subsystem
+  - id: SYM-domain-codec-prolog-property-type
+    title: PrologPropertyType
+    sourceFile: packages/cli/src/public/schemas/domain-codec.ts
+    symbol_role: type-shape
+    status: active
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T21:12:51.833Z
+  - id: SYM-domain-codec-field-codec-kind
+    title: FieldCodecKind
+    sourceFile: packages/cli/src/public/schemas/domain-codec.ts
+    symbol_role: type-shape
+    status: active
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T21:13:07.958Z
+  - id: SYM-domain-codec-field-meta
+    title: DomainFieldMeta
+    sourceFile: packages/cli/src/public/schemas/domain-codec.ts
+    symbol_role: type-shape
+    status: active
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T21:13:21.789Z
+  - id: SYM-domain-generated-relationship-json-schema
+    title: RELATIONSHIP_JSON_SCHEMA
+    sourceFile: packages/cli/src/public/schemas/domain.generated.ts
+    symbol_role: type-shape
+    status: active
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T21:13:38.118Z
+  - id: SYM-domain-zod-derive-entity-field-codec
+    title: deriveEntityFieldCodec
+    sourceFile: packages/cli/src/public/schemas/domain-zod.ts
+    symbol_role: behavioral
+    status: active
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T21:13:55.326Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-entity-relationship-schema-roundtrip
+      - type: implements
+        target: REQ-004
+  - id: SYM-domain-zod-derive-relationship-json-schema
+    title: deriveRelationshipJsonSchema
+    sourceFile: packages/cli/src/public/schemas/domain-zod.ts
+    symbol_role: behavioral
+    status: active
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T21:14:12.130Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-entity-relationship-schema-roundtrip
+      - type: implements
+        target: REQ-004
+  - id: SYM-domain-zod-generate-domain-tables
+    title: generateDomainTables
+    sourceFile: packages/cli/src/public/schemas/domain-zod.ts
+    symbol_role: behavioral
+    status: active
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T21:14:30.421Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-entity-relationship-schema-roundtrip
+      - type: implements
+        target: REQ-004
+  - id: SYM-symbols-read-coordinate-artifact
+    title: readCoordinateArtifact
+    sourceFile: packages/mcp/src/tools/symbols.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T22:07:06.416Z
+    relationships:
+      - type: covered_by
+        target: TEST-mcp-coordinate-artifact-fail-closed
+      - type: implements
+        target: REQ-generated-coordinate-publication
+  - id: SYM-symbols-write-coordinate-artifact
+    title: writeCoordinateArtifact
+    sourceFile: packages/mcp/src/tools/symbols.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T22:07:14.481Z
+    relationships:
+      - type: covered_by
+        target: TEST-mcp-coordinate-artifact-fail-closed
+      - type: implements
+        target: REQ-generated-coordinate-publication
+  - id: SYM-symbols-write-legacy-coordinate-artifact
+    title: writeLegacyCoordinateArtifact
+    sourceFile: packages/mcp/src/tools/symbols.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T22:07:22.054Z
+    relationships:
+      - type: covered_by
+        target: TEST-mcp-coordinate-artifact-fail-closed
+      - type: implements
+        target: REQ-generated-coordinate-publication

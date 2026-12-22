@@ -453,7 +453,7 @@ describe("manifest strings", () => {
       const error = manifestError(() => run("symbols: [", "s.yaml"));
       expect(
         error.message.startsWith(
-          "Failed to parse manifest: unexpected end of the stream",
+          "Failed to parse manifest: Flow sequence in block collection",
         ),
       ).toBe(true);
       expect(error.filePath).toBe("s.yaml");

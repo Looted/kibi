@@ -1,3 +1,5 @@
+% GENERATED FROM packages/cli/src/public/schemas/domain-zod.ts — DO NOT EDIT.
+% Run `bun --filter @getkibi/cli run schema:generate` to regenerate.
 % Module: kibi_relationships
 % Relationship type definitions and valid entity combinations
 :- module(kibi_relationships, [relationship_type/1, valid_relationship/3, relationship_metadata/1]).

@@ -1,17 +1,23 @@
 import { describe, expect, test } from "bun:test";
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
 import {
-  ENTITY_FIELD_CODEC,
+  serializeEntityFieldValue,
+  serializeTypedFactFields,
+} from "../../src/public/schemas/domain-codec.js";
+import {
   ENTITY_FIELD_SCHEMAS,
   ENTITY_TYPES,
   RELATIONSHIP_TYPES,
+  deriveEntityFieldCodec,
+  deriveRelationshipJsonSchema,
+  generateDomainTables,
   generateEntitiesProlog,
   generateRelationshipsProlog,
   relationshipZodSchema,
-  serializeEntityFieldValue,
-  serializeTypedFactFields,
 } from "../../src/public/schemas/domain-zod.js";
+import { ENTITY_FIELD_CODEC } from "../../src/public/schemas/domain.generated.js";
+import entitySchema from "../../src/public/schemas/entity.js";
 import relationshipSchema from "../../src/public/schemas/relationship.js";
 import {
   parseFrontmatter,
@@ -41,6 +47,85 @@ describe("Zod v4 canonical domain schema and Prolog codegen", () => {
     );
     expect(generateEntitiesProlog()).toBe(entitiesPl);
     expect(generateRelationshipsProlog()).toBe(relationshipsPl);
+  });
+
+  test("domain.generated.ts is what the Zod definitions generate", () => {
+    expect(
+      readFileSync(
+        path.join(
+          REPO_ROOT,
+          "packages/cli/src/public/schemas/domain.generated.ts",
+        ),
+        "utf8",
+      ),
+    ).toBe(generateDomainTables());
+    expect(ENTITY_FIELD_CODEC).toEqual(deriveEntityFieldCodec());
+    expect(JSON.parse(JSON.stringify(relationshipSchema))).toEqual(
+      JSON.parse(JSON.stringify(deriveRelationshipJsonSchema())),
+    );
+  });
+
+  test("no module but domain-zod.ts loads zod", () => {
+    const source = path.join(REPO_ROOT, "packages/cli/src");
+    const importers = readdirSync(source, { recursive: true })
+      .map(String)
+      .filter((file) => file.endsWith(".ts"))
+      .filter((file) =>
+        /^import (?!type)[^;]*?from "zod"/m.test(
+          readFileSync(path.join(source, file), "utf8"),
+        ),
+      );
+    expect(importers).toEqual([
+      path.join("public", "schemas", "domain-zod.ts"),
+    ]);
+    const runtimeImports = readdirSync(source, { recursive: true })
+      .map(String)
+      .filter((file) => file.endsWith(".ts"))
+      .filter((file) =>
+        /^import (?!type)[^;]*?from "[^"]*domain-zod\.js"/m.test(
+          readFileSync(path.join(source, file), "utf8"),
+        ),
+      );
+    expect(runtimeImports).toEqual([]);
+  });
+
+  test("entity.schema.json and the Zod fields name the same properties with the same types", () => {
+    const properties = entitySchema["properties"] as Record<
+      string,
+      { type?: string }
+    >;
+    // `type` is the discriminator the Zod field table does not repeat; symbol
+    // coordinates are derived fields that no authored entity may carry.
+    const generatedOnly = [
+      "sourceColumn",
+      "sourceEndColumn",
+      "sourceEndLine",
+      "sourceLine",
+    ];
+    expect(Object.keys(properties).sort()).toEqual(
+      [
+        ...Object.keys(ENTITY_FIELD_SCHEMAS).filter(
+          (name) => !generatedOnly.includes(name),
+        ),
+        "type",
+      ].sort(),
+    );
+
+    const jsonTypes: Record<string, readonly string[]> = {
+      id: ["string"],
+      atom: ["string"],
+      string: ["string"],
+      integer: ["integer"],
+      number: ["number", "integer"],
+      boolean: ["boolean"],
+      string_list: ["array"],
+    };
+    for (const [name, meta] of Object.entries(ENTITY_FIELD_CODEC)) {
+      const allowed = jsonTypes[meta.codec];
+      const declared = properties[name]?.type;
+      if (!allowed || declared === undefined) continue;
+      expect([name, allowed.includes(declared)]).toEqual([name, true]);
+    }
   });
 
   test("relationshipSchema derives its enum and bounds from relationshipZodSchema", () => {
@@ -124,7 +209,9 @@ describe("Zod v4 canonical domain schema and Prolog codegen", () => {
       stringifyYaml({ b: 1, a: 2 }, { sortKeys: true, lineWidth: -1 }).trim(),
     ).toBe("a: 2\nb: 1");
 
-    const fm = parseFrontmatter("\uFEFF---\nid: REQ-1\ntitle: Test\n---\n\nBody.\n");
+    const fm = parseFrontmatter(
+      "\uFEFF---\nid: REQ-1\ntitle: Test\n---\n\nBody.\n",
+    );
     expect(fm.hasFrontmatter).toBe(true);
     expect(fm.data).toEqual({ id: "REQ-1", title: "Test" });
     expect(fm.content).toBe("\nBody.\n");
@@ -134,8 +221,41 @@ describe("Zod v4 canonical domain schema and Prolog codegen", () => {
     expect(emptyFm.data).toEqual({});
     expect(emptyFm.content).toBe("Hello");
 
+    const emptyThenRule = "---\n---\n\nBody\n\n---\n\nkey: value\n";
+    expect(parseFrontmatter(emptyThenRule)).toEqual({
+      data: {},
+      content: "\nBody\n\n---\n\nkey: value\n",
+      hasFrontmatter: true,
+      frontmatter: "",
+    });
+    expect(parseFrontmatter("---\r\n...\r\nA\r\n---\r\n").content).toBe(
+      "A\r\n---\r\n",
+    );
+
     const noFm = parseFrontmatter("# Plain markdown");
     expect(noFm.hasFrontmatter).toBe(false);
     expect(noFm.content).toBe("# Plain markdown");
+  });
+
+  test("stringifyYaml writes a Date as its full UTC form in block and flow style", () => {
+    const when = new Date("2026-10-07T13:40:00.000Z");
+    expect(stringifyYaml({ at: when })).toBe("at: 2026-10-07T13:40:00.000Z\n");
+    expect(stringifyYaml({ o: { at: when } }, { flowLevel: 1 })).toBe(
+      "o: {at: 2026-10-07T13:40:00.000Z}\n",
+    );
+    expect(
+      stringifyYaml(parseYaml("a: 2026-10-07T13:40:00+02:00\nd: 2026-10-07\n")),
+    ).toBe("a: 2026-10-07T11:40:00.000Z\nd: 2026-10-07T00:00:00.000Z\n");
+    // Text that reads as a timestamp stays text.
+    expect(parseYaml(stringifyYaml({ at: "2026-10-07T13:40:00Z" }))).toEqual({
+      at: "2026-10-07T13:40:00Z",
+    });
+  });
+
+  test("parseYaml refuses a mapping entry with an empty or null key", () => {
+    for (const text of ["a: 1\n: b", '"": 1', "~: 1", "o:\n  null: 2"]) {
+      expect(() => parseYaml(text)).toThrow("empty or null key");
+    }
+    expect(parseYaml("a: null\nb: ''")).toEqual({ a: null, b: "" });
   });
 });

@@ -8,8 +8,6 @@
     "cli-table3": "^0.6.5",
     "commander": "^11.0.0",
     "fast-glob": "^3.2.12",
-    "gray-matter": "^4.0.3",
-    "js-yaml": "^4.1.0",
     "@getkibi/runtime": "^2.36.0",
     "@getkibi/core": "^0.37.0",
     "zod": "^4.6.7",

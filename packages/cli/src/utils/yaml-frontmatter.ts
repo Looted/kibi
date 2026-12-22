@@ -16,7 +16,15 @@
  along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-import { Document, isCollection, parseDocument, stringify } from "yaml";
+import {
+  Document,
+  type Tags,
+  isCollection,
+  isScalar,
+  parseDocument,
+  stringify,
+  visit,
+} from "yaml";
 
 export interface StringifyYamlOptions {
   /** Maximum line width; `0` or `-1` disables wrapping (default `0`). */
@@ -44,7 +52,8 @@ export interface FrontmatterParseResult {
  * Uses `yaml` v2 (YAML 1.2) with the `timestamp` tag enabled so unquoted ISO
  * timestamps continue to parse as `Date` instances and normalize cleanly to
  * ISO-8601 strings where callers expect them, while YAML 1.2 scalars (`yes`,
- * `no`, `on`, `off`) stay strings.
+ * `no`, `on`, `off`) stay strings. A mapping entry with an empty or null key
+ * is refused: it is what a line that lost its key (`: value`) parses to.
  */
 export function parseYaml(text: string): unknown {
   if (!text || !text.trim()) {
@@ -65,7 +74,37 @@ export function parseYaml(text: string): unknown {
   if (tagWarning) {
     throw tagWarning;
   }
+  visit(doc, {
+    Pair(_, pair) {
+      const key: unknown = isScalar(pair.key) ? pair.key.value : pair.key;
+      if (key === null || key === "") {
+        throw new Error(
+          "incomplete explicit mapping pair: a mapping entry has an empty or null key",
+        );
+      }
+    },
+  });
   return doc.toJS();
+}
+
+const TIMESTAMP_TAG = "tag:yaml.org,2002:timestamp";
+
+/**
+ * The YAML 1.1 timestamp tag, writing a `Date` as its full ISO-8601 UTC form.
+ * The stock tag drops the `Z` and zero milliseconds, so other readers would
+ * take the rewritten value for local time.
+ */
+function utcTimestampTags(tags: Tags): Tags {
+  const stock = new Document(null, {
+    customTags: ["timestamp"],
+  }).schema.tags.find((tag) => tag.tag === TIMESTAMP_TAG);
+  return [
+    ...tags,
+    {
+      ...(stock as Extract<typeof stock, { collection?: never }>),
+      stringify: (item) => (item.value as Date).toISOString(),
+    },
+  ];
 }
 
 /**
@@ -86,13 +125,13 @@ export function stringifyYaml(
     aliasDuplicateObjects: options.noRefs === false,
     flowCollectionPadding: false,
     singleQuote: true,
-    customTags: ["timestamp"] as ("timestamp")[],
+    customTags: utcTimestampTags,
   };
   if (options.flowLevel !== undefined && options.flowLevel >= 0) {
     const doc = new Document(value, {
       sortMapEntries: stringifyOpts.sortMapEntries,
       aliasDuplicateObjects: stringifyOpts.aliasDuplicateObjects,
-      customTags: ["timestamp"],
+      customTags: utcTimestampTags,
     });
     const maxBlockDepth = options.flowLevel;
     const markFlow = (node: unknown, depth: number): void => {
@@ -122,21 +161,24 @@ export function parseFrontmatter(markdown: string): FrontmatterParseResult {
   const normalized = markdown.startsWith("\uFEFF")
     ? markdown.slice(1)
     : markdown;
-  const match = /^---[ \t]*\r?\n([\s\S]*?)\r?\n(?:---|\.\.\.)[ \t]*(?:\r?\n|$)/.exec(
+  // The empty block is tried first: the lazy body of the general form would
+  // otherwise run past it to a later `---` rule and read the body as YAML.
+  const emptyMatch = /^---[ \t]*\r?\n(?:---|\.\.\.)[ \t]*(?:\r?\n|$)/.exec(
     normalized,
   );
-  if (!match) {
-    const emptyMatch = /^---[ \t]*\r?\n(?:---|\.\.\.)[ \t]*(?:\r?\n|$)/.exec(
+  if (emptyMatch) {
+    return {
+      data: {},
+      content: normalized.slice(emptyMatch[0].length),
+      hasFrontmatter: true,
+      frontmatter: "",
+    };
+  }
+  const match =
+    /^---[ \t]*\r?\n([\s\S]*?)\r?\n(?:---|\.\.\.)[ \t]*(?:\r?\n|$)/.exec(
       normalized,
     );
-    if (emptyMatch) {
-      return {
-        data: {},
-        content: normalized.slice(emptyMatch[0].length),
-        hasFrontmatter: true,
-        frontmatter: "",
-      };
-    }
+  if (!match) {
     return {
       data: {},
       content: normalized,
