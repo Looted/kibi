@@ -201,11 +201,11 @@ export class KibiCodeLensProvider implements vscode.CodeLensProvider {
     manifestWatcher.onDidCreate(onManifestChange);
     manifestWatcher.onDidDelete(onManifestChange);
 
-    // Watch KB RDF files
+    // Watch journaled branch heads and legacy RDF files
     const kbWatcher = vscode.workspace.createFileSystemWatcher(
       new vscode.RelativePattern(
         vscode.Uri.file(this.workspaceRoot),
-        ".kb/branches/**/kb.rdf",
+        ".kb/{branches/*/CURRENT,branches/**/kb.rdf}",
       ),
     );
 

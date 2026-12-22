@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "requirementId": "REQ-vscode-mcp-server-provider",
+  "sourceFile": "packages/vscode/src/activation/mcp.ts",
+  "symbol": "resolveKibiMcpServerCommand",
+  "verdict": "keeps",
+  "note": "Verified against statement 70fde015: vscode.lm.registerMcpServerDefinitionProvider registration, .kb/manifest.json gating, KIBI_MCP_ATTACH_ROOT env forwarding, and graceful skip when API is unavailable are all preserved; Slice 13 only adds monorepo packages/mcp/bin/kibi-mcp resolution before PATH fallback.",
+  "statementHash": "sha256:70fde015fa3a08cd79dfc131957eb682e9b4681b278c5082014aa88beaca6f62",
+  "codeHash": "sha256:ad9f9c877b6136bd844efe424dff80ab2886a98041983402b8bbb1a85d508c80",
+  "startLine": 67,
+  "endLine": 106,
+  "recordedAt": "2026-12-22T08:36:18.846Z"
+}

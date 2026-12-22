@@ -232,7 +232,7 @@ describe("treeProvider remaining runtime branches", () => {
     expect(unknownType.iconPath).toBe("circle-outline");
   });
 
-  test("git master and missing git remap to develop, and develop RDF is the fallback", async () => {
+  test("git master keeps its branch name and missing git falls back to main", async () => {
     tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "kibi-tree-master-"));
     initGitRepo(tmpDir, "master");
     writeFile(
@@ -246,7 +246,7 @@ describe("treeProvider remaining runtime branches", () => {
     );
     const provider = new KibiTreeDataProvider(tmpDir);
     const internals = provider as unknown as ProviderInternals;
-    expect(await internals.getCurrentBranch()).toBe("develop");
+    expect(await internals.getCurrentBranch()).toBe("master");
     expect(await internals.getKbRdfPath()).toContain(
       path.join(".kb", "branches", "develop", "kb.rdf"),
     );
@@ -255,7 +255,7 @@ describe("treeProvider remaining runtime branches", () => {
     try {
       const noGit = new KibiTreeDataProvider(orphan);
       const noGitInternals = noGit as unknown as ProviderInternals;
-      expect(await noGitInternals.getCurrentBranch()).toBe("develop");
+      expect(await noGitInternals.getCurrentBranch()).toBe("main");
       expect(await noGitInternals.getKbRdfPath()).toBeNull();
     } finally {
       fs.rmSync(orphan, { recursive: true, force: true });

@@ -36,9 +36,12 @@ export function registerTreeView(
     },
   );
 
-  // Watch .kb/branches/**/kb.rdf for changes and auto-refresh
+  // Watch journaled branch heads, symbol coordinates, and legacy RDF files for auto-refresh
   const watcher = vscode.workspace.createFileSystemWatcher(
-    new vscode.RelativePattern(workspaceFolderUri, ".kb/branches/**/kb.rdf"),
+    new vscode.RelativePattern(
+      workspaceFolderUri,
+      ".kb/{branches/*/CURRENT,branches/**/kb.rdf,symbols.yaml,symbol-coordinates.yaml}",
+    ),
   );
   watcher.onDidChange(() => treeDataProvider.refresh());
   watcher.onDidCreate(() => treeDataProvider.refresh());

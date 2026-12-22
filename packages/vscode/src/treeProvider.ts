@@ -232,10 +232,9 @@ export class KibiTreeDataProvider
         timeout: 3000,
       });
       const branch = stdout.trim();
-      if (!branch || branch === "master") return "develop";
-      return branch;
+      return branch || "main";
     } catch {
-      return "develop";
+      return "main";
     }
   }
 

@@ -475,7 +475,24 @@ describe("registerSignoff", () => {
 });
 
 describe("registerTraceability", () => {
-  const selector = [{ language: "typescript" }, { language: "javascript" }];
+  const selector = [
+    { language: "typescript" },
+    { language: "typescriptreact" },
+    { language: "javascript" },
+    { language: "javascriptreact" },
+    { language: "python" },
+    { language: "go" },
+    { language: "rust" },
+    { language: "java" },
+    { language: "csharp" },
+    { language: "php" },
+    { language: "c" },
+    { language: "cpp" },
+    { language: "shellscript" },
+    { language: "ruby" },
+    { language: "hcl" },
+    { language: "prolog" },
+  ];
 
   function setup(overrides: Record<string, unknown> = {}) {
     const showWarningMessage = mock((..._args: unknown[]) => undefined);
@@ -672,7 +689,7 @@ describe("registerTreeView", () => {
       .pattern as DefaultRelativePattern;
     expect([pattern.base, pattern.pattern]).toEqual([
       uri,
-      ".kb/branches/**/kb.rdf",
+      ".kb/{branches/*/CURRENT,branches/**/kb.rdf,symbols.yaml,symbol-coordinates.yaml}",
     ]);
   });
 });

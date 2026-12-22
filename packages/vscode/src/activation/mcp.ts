@@ -90,6 +90,16 @@ export function resolveKibiMcpServerCommand(
       return toServerCommand(localBin);
     }
   }
+  const monorepoBin = path.join(
+    workspaceRoot,
+    "packages",
+    "mcp",
+    "bin",
+    "kibi-mcp",
+  );
+  if (d.existsSync(monorepoBin)) {
+    return { command: "node", args: [monorepoBin] };
+  }
 
   const detected = findKibiMcpInPath(d);
   return detected ? toServerCommand(detected) : undefined;
