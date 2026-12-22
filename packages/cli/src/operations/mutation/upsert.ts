@@ -526,7 +526,7 @@ function carriedProperties(
     PATH_PROPERTIES.includes(key) &&
     stored !== undefined &&
     stored !== null &&
-    isDeepStrictEqual(sent.properties?.[key], stored[key]);
+    isDeepStrictEqual(sent.properties![key], stored[key]);
   return new Set(
     Object.keys(input.properties ?? {}).filter(
       (key) => sent.properties?.[key] === undefined || unchanged(key),

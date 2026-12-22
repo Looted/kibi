@@ -255,9 +255,9 @@ export class PrologProcess {
     this.timeout = options.timeout || 30000;
     this.saveAfterWrites = options.saveAfterWrites !== false;
     const readConnections = Number(options.readConnections);
-    // rationale: when readConnections is 0, `>= 0 ? 0 : 0` still yields 0.
-    // Stryker disable next-line EqualityOperator
     this.readConnections =
+      // rationale: when readConnections is 0, `>= 0 ? 0 : 0` still yields 0.
+      // Stryker disable next-line EqualityOperator
       Number.isInteger(readConnections) && readConnections > 0
         ? readConnections
         : 0;
