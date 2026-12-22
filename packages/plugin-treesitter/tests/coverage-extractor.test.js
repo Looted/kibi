@@ -216,6 +216,12 @@ describe("Tree-sitter worker pool", () => {
     assert.equal(inFlightResult.code, "TREESITTER_WORKER_ERROR");
     assert.equal(queuedResult.code, "TREESITTER_WORKER_ERROR");
     assert.equal(afterDispose.code, "TREESITTER_WORKER_ERROR");
+    for (const result of [inFlightResult, queuedResult, afterDispose])
+      assert.equal(result.message, "Tree-sitter worker pool was disposed.");
+    await assert.rejects(busyPool.acquire(later()), {
+      message: "Tree-sitter worker pool was disposed.",
+    });
+    assert.equal(busyPool.workers.length, 1);
     assert.equal(busyPool.live, 0);
 
     // Also covers dispose racing between acquire() and postMessage().

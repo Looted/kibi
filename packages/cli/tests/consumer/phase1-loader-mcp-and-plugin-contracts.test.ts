@@ -1,12 +1,11 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import { rmSync } from "node:fs";
 import path from "node:path";
+import { pathToFileURL } from "node:url";
 import { validateSourceAnalysisResultV2 } from "@getkibi/plugin-sdk";
 import { createTreeSitterSymbolExtractor } from "../../../plugin-treesitter/dist/extractor.js";
-import {
-  TS_RESOLVE_HOOKS,
-  runCodeEvaluator,
-} from "../../src/operations/proof/code-runner.js";
+import { TS_RESOLVE_HOOKS } from "../../src/operations/proof/code-runner.js";
+import { spawnSync } from "../helpers/isolated-env.js";
 import {
   type ConsumerWorkspace,
   adviseProse,
@@ -25,6 +24,32 @@ afterEach(() => {
 });
 
 const UNSET_LOCALE = localeEnv("unset");
+
+/** The built runner, so that a real Node process can load it. */
+const BUILT_CODE_RUNNER = path.resolve(
+  import.meta.dir,
+  "../../dist/operations/proof/code-runner.js",
+);
+
+/**
+ * A real Node on PATH. `process.execPath` is Bun under `bun test`, and Bun can
+ * put a `node` shim for itself on PATH, so each candidate is asked what it is.
+ */
+function realNode(): string {
+  const probe =
+    "process.exit(!process.versions.bun && process.allowedNodeEnvironmentFlags.has('--experimental-strip-types') ? 0 : 1)";
+  for (const directory of (process.env.PATH ?? "").split(path.delimiter)) {
+    if (directory === "") continue;
+    const candidate = path.join(
+      directory,
+      process.platform === "win32" ? "node.exe" : "node",
+    );
+    if (spawnSync(candidate, ["-e", probe]).status === 0) return candidate;
+  }
+  throw new Error(
+    "This test needs Node.js with --experimental-strip-types (22.6 or newer) on PATH.",
+  );
+}
 
 function seedMinimalRequirement(
   ws: ConsumerWorkspace,
@@ -96,21 +121,28 @@ describe("Phase 1 Slice 2 consumer contracts", () => {
       'const { register } = await import("node:module");',
       `register("data:text/javascript," + encodeURIComponent(${JSON.stringify(TS_RESOLVE_HOOKS)}));`,
       "const mod = await import(pathToFileURL(file).href);",
-      "console.log(JSON.stringify({ roles: mod.ROLES }));",
+      "console.log(JSON.stringify({ roles: mod.ROLES, bun: process.versions.bun ?? null }));",
     ].join("\n");
 
-    const evaluated = runCodeEvaluator(
-      workspace.root,
-      "src/policy.ts",
-      { js: evaluator },
-      [path.join(workspace.root, "src", "policy.ts")],
-      () => true,
-      { runners: ["node"] },
+    // The runner's "node" choice is its own executable, so the runner itself
+    // has to run under Node for the evaluator to run under Node.
+    const driver = [
+      `const { runCodeEvaluator } = await import(${JSON.stringify(pathToFileURL(BUILT_CODE_RUNNER).href)});`,
+      "const [root, script] = process.argv.slice(-2);",
+      'const file = root + "/src/policy.ts";',
+      'const result = runCodeEvaluator(root, "src/policy.ts", { js: script }, [file], () => true, { runners: ["node"] });',
+      "console.log(JSON.stringify(result));",
+    ].join("\n");
+    const run = spawnSync(
+      realNode(),
+      ["--input-type=module", "-e", driver, "--", workspace.root, evaluator],
+      { cwd: workspace.root, encoding: "utf8", timeout: 60_000 },
     );
-    expect(evaluated).toEqual({
+    expect(run.status).toBe(0);
+    expect(JSON.parse(String(run.stdout).trim())).toEqual({
       ok: true,
       language: "js",
-      value: { roles: ["admin", "viewer"] },
+      value: { roles: ["admin", "viewer"], bun: null },
     });
 
     const status = workspace.json(["status", "--input", "-"], {}, UNSET_LOCALE);
