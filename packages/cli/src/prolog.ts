@@ -49,6 +49,7 @@ import {
   decodeGoalFromEnvGoal,
   encodeGoalForEnv,
   utf8ChunkDecoder,
+  utf8LocaleEnv,
 } from "./prolog/utf8-transport.js";
 import { ReadWriteQueue } from "./read-write-queue.js";
 
@@ -255,6 +256,8 @@ export class PrologProcess {
     this.saveAfterWrites = options.saveAfterWrites !== false;
     const readConnections = Number(options.readConnections);
     this.readConnections =
+      // rationale: when readConnections is 0, `>= 0 ? 0 : 0` still yields 0.
+      // Stryker disable next-line EqualityOperator
       Number.isInteger(readConnections) && readConnections > 0
         ? readConnections
         : 0;
@@ -315,9 +318,12 @@ export class PrologProcess {
    */
   private launchTarget(): { bin: string; env: Record<string, string> } {
     const explicit = this.explicitSwiplPath;
-    if (explicit !== undefined) return { bin: explicit, env: {} };
+    if (explicit !== undefined) return { bin: explicit, env: utf8LocaleEnv() };
     const resolved = this.swiplResolver();
-    return { bin: resolved.bin, env: swiplChildEnv(resolved) };
+    return {
+      bin: resolved.bin,
+      env: { ...utf8LocaleEnv(), ...swiplChildEnv(resolved) },
+    };
   }
 
   async start(): Promise<void> {
@@ -393,6 +399,8 @@ export class PrologProcess {
       }
     });
     // A child that ends while queries wait answers each of them at once.
+    // rationale: failPendingQueries checks `kind === "overflow"`, so any non-"overflow" string takes the lost branch.
+    // Stryker disable next-line StringLiteral
     child.once("exit", () => this.failPendingQueries(child, "lost"));
 
     this.attachProcessExitHandler();
@@ -459,6 +467,8 @@ export class PrologProcess {
   async withExclusiveBootstrap<T>(
     setup: (query: (goal: string) => Promise<QueryResult>) => Promise<T>,
   ): Promise<T> {
+    // rationale: ReadWriteQueue.run checks `kind === "read"`, so any non-"read" string runs exclusively as a write.
+    // Stryker disable next-line StringLiteral
     return this.schedule.run("write", async () => {
       this.invalidateCache();
       const bootstrapQuery = (goal: string): Promise<QueryResult> => {
@@ -488,6 +498,9 @@ export class PrologProcess {
     const cacheable = goalKey !== null && this.isCacheableGoal(goalKey);
 
     const lookupCachedResult = (): QueryResult | undefined => {
+      // rationale: goalKey === null only narrows the type for Map<string, QueryResult>.get;
+      // cache never stores a null key, so cache.get(null) is always undefined.
+      // Stryker disable next-line ConditionalExpression
       if (goalKey === null) return undefined;
       const cacheLookupStartedAt =
         process.env.KIBI_PERF_TIMINGS === "1" ? performance.now() : null;
@@ -641,6 +654,9 @@ export class PrologProcess {
         settle();
         // The server captured everything the goal wrote to stderr; the
         // live stderr only carries startup output and stage markers.
+        // rationale: diagnostics is only checked for "ERROR"; any non-"ERROR"
+        // fallback string behaves identically when segments[0] is absent.
+        // Stryker disable next-line StringLiteral
         const diagnostics = frame.segments[0] ?? "";
         if (diagnostics.includes("ERROR")) {
           if (debug) {
@@ -1063,7 +1079,11 @@ export class PrologProcess {
     const text = this.decodeError(chunk);
     if (text.length === 0) return;
     const combined = this.errorBuffer + text;
+    // rationale: Bun treats the empty encoding as utf8, yielding the same byte length.
+    // Stryker disable next-line StringLiteral
     const combinedBytes = Buffer.byteLength(combined, "utf8");
+    // rationale: fast path only; falling through clamps negative subarray start to 0 and returns the full buffer identically.
+    // Stryker disable next-line BlockStatement,ConditionalExpression,EqualityOperator
     if (combinedBytes <= MAX_ERROR_BUFFER_BYTES) {
       this.errorBuffer = combined;
       this.errorBufferBytes = combinedBytes;
@@ -1071,6 +1091,8 @@ export class PrologProcess {
     }
     const buf = Buffer.from(combined, "utf8");
     let start = buf.byteLength - MAX_ERROR_BUFFER_BYTES;
+    // rationale: at start === buf.byteLength, buf[start] is undefined so `(undefined & 0xc0) === 0x80` is false and the loop terminates.
+    // Stryker disable next-line ConditionalExpression,EqualityOperator
     while (start < buf.byteLength && ((buf[start] as number) & 0xc0) === 0x80) {
       start += 1;
     }

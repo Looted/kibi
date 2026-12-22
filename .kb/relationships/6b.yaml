@@ -538,3 +538,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-c76c0193cbe9
+  - type: executable_for
+    from: SYM-write-routes-harness-spent
+    to: TEST-write-routes-awkward-points
+    created_at: 2026-12-20T01:12:39.145Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-814dad9edbd6
+  - type: executable_for
+    from: SYM-write-routes-record-differences
+    to: TEST-write-routes-awkward-points
+    created_at: 2026-12-20T01:14:40.039Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-55233829dc81
