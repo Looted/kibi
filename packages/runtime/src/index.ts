@@ -28,7 +28,10 @@ export type {
   KibiResultStatus,
   OperationContent,
   OperationEffect,
+  OperationInputOf,
   OperationName,
+  OperationOutputOf,
+  OperationRegistry,
   OperationResult,
   OperationSpec,
 } from "@getkibi/cli/operations";

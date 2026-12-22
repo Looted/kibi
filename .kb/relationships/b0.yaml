@@ -512,15 +512,15 @@ relationships:
     id: rel-0677b35be2ff
   - type: implements
     from: SYM-catalog-require-known-spec
-    to: REQ-cli-lazy-operation-loading
-    created_at: 2026-12-22T03:34:51.384Z
+    to: REQ-kibi-operation-interface-parity
+    created_at: 2026-12-22T23:25:15.662Z
     created_by: kibi/upsert
     source: mcp://kibi/upsert
-    id: rel-32790522a35f
+    id: rel-8fe3d195e2e3
   - type: covered_by
     from: SYM-catalog-require-known-spec
-    to: TEST-test-journaled-engine-harness
-    created_at: 2026-12-22T03:34:51.420Z
+    to: TEST-kibi-operation-interface-parity
+    created_at: 2026-12-22T23:25:15.699Z
     created_by: kibi/upsert
     source: mcp://kibi/upsert
-    id: rel-160a1bbac570
+    id: rel-58ce47877a17

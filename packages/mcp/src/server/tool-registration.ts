@@ -1,4 +1,9 @@
-import { type OperationName, getSpec, statusSpec } from "@getkibi/runtime";
+import {
+  type OperationInputOf,
+  type OperationName,
+  getSpec,
+  statusSpec,
+} from "@getkibi/runtime";
 import {
   MODEL_ROUTES,
   SKILL_ROUTES,
@@ -313,7 +318,10 @@ export function registerConfiguredTools<TProlog>(
     name: "kb_record",
     // One kb_upsert payload, run through kb_upsert, then kb_check changed.
     execute: async (context, args) =>
-      getSpec("kb_record").execute(args as never, withSessionProlog(context)),
+      getSpec("kb_record").execute(
+        args as OperationInputOf<"kb_record">,
+        withSessionProlog(context),
+      ),
   });
   register({
     name: "kb_delete",
@@ -352,17 +360,26 @@ export function registerConfiguredTools<TProlog>(
   register({
     name: "kb_review_firm_edit",
     execute: async (context, args) =>
-      getSpec("kb_review_firm_edit").execute(args as never, context),
+      getSpec("kb_review_firm_edit").execute(
+        args as OperationInputOf<"kb_review_firm_edit">,
+        context,
+      ),
   });
   register({
     name: "kb_prepare_impact_review",
     execute: async (context, args) =>
-      getSpec("kb_prepare_impact_review").execute(args as never, context),
+      getSpec("kb_prepare_impact_review").execute(
+        args as OperationInputOf<"kb_prepare_impact_review">,
+        context,
+      ),
   });
   register({
     name: "kb_author_impact_review",
     execute: async (context, args) =>
-      getSpec("kb_author_impact_review").execute(args as never, context),
+      getSpec("kb_author_impact_review").execute(
+        args as OperationInputOf<"kb_author_impact_review">,
+        context,
+      ),
   });
   register({
     name: "kb_plan_bootstrap",
@@ -426,7 +443,10 @@ export function registerConfiguredTools<TProlog>(
   register({
     name: "kb_supersede",
     execute: async (context, args) =>
-      getSpec("kb_supersede").execute(args as never, context),
+      getSpec("kb_supersede").execute(
+        args as OperationInputOf<"kb_supersede">,
+        context,
+      ),
   });
   register({
     name: "kb_ingest_proof",

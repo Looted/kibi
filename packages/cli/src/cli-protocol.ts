@@ -228,7 +228,8 @@ export async function executeOperation(
     const executionContext: CliContext = prepared.telemetry
       ? { ...context, diagnosticTelemetry: prepared.telemetry }
       : context;
-    // `prepared.businessInput` was just validated against `spec.businessInputSchema`.
+    // The operation is chosen at run time, so there is no single input type to
+    // name here; the input was just validated against spec.businessInputSchema.
     const raw = await spec.execute(
       prepared.businessInput as never,
       executionContext,
