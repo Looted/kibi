@@ -10708,10 +10708,11 @@ symbols:
   - id: SYM-validateUpsertInput
     title: validateUpsertInput
     status: active
-    text_ref: packages/cli/src/operations/mutation/validation.ts#validateUpsertInput
     sourceFile: packages/cli/src/operations/mutation/validation.ts
     symbol_role: behavioral
-    granularity_reason: legacy-link
+    origin:
+      kind: agent
+      recorded_at: 2026-12-20T01:51:05.196Z
     relationships:
       - type: covered_by
         target: TEST-cli-symbol-link-guidance
@@ -45950,12 +45951,12 @@ symbols:
         target: REQ-kb-record-capture
   - id: SYM-record-execute-execute-record
     title: executeRecord
-    sourceFile: packages/cli/src/operations/mutation/record-execute.ts
     status: active
+    sourceFile: packages/cli/src/operations/mutation/record-execute.ts
     symbol_role: behavioral
     origin:
       kind: agent
-      recorded_at: 2026-11-17T06:44:42.397Z
+      recorded_at: 2026-12-20T01:51:14.358Z
     relationships:
       - type: covered_by
         target: TEST-kb-record
@@ -47348,12 +47349,12 @@ symbols:
         target: REQ-impact-review-schema-resource
   - id: SYM-impact-review-authoring-execute-author-impact-review
     title: executeAuthorImpactReview
-    sourceFile: packages/cli/src/public/operations/impact-review-authoring.ts
     status: active
+    sourceFile: packages/cli/src/public/operations/impact-review-authoring.ts
     symbol_role: behavioral
     origin:
       kind: agent
-      recorded_at: 2026-11-19T19:11:44.721Z
+      recorded_at: 2026-12-20T01:51:22.736Z
     relationships:
       - type: covered_by
         target: TEST-impact-review-authoring
@@ -63418,6 +63419,536 @@ symbols:
     origin:
       kind: agent
       recorded_at: 2026-12-20T06:31:57.396Z
+  - id: SYM-utf8-transport-utf8-locale-env
+    title: utf8LocaleEnv
+    sourceFile: packages/cli/src/prolog/utf8-transport.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-20T00:16:26.221Z
+    relationships:
+      - type: covered_by
+        target: TEST-write-routes-awkward-points
+      - type: implements
+        target: REQ-kibi-start-swi-prolog-engine-workspace
+  - id: SYM-requirement-statements-requirement-document-path
+    title: requirementDocumentPath
+    sourceFile: packages/cli/src/public/impact/requirement-statements.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-20T00:17:22.596Z
+    relationships:
+      - type: covered_by
+        target: TEST-write-routes-awkward-points
+      - type: implements
+        target: REQ-kb-review-firm-edit-find-requirement
+  - id: SYM-test-write-routes-awkward-points
+    title: The write routes at an awkward layout, path spelling, locale and install layout suite
+    status: active
+    sourceFile: packages/cli/tests/consumer/self-consistency-variations.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-20T00:29:09.462Z
+    relationships:
+      - type: executable_for
+        target: TEST-write-routes-awkward-points
+  - id: SYM-write-routes-repo-root
+    title: REPO_ROOT
+    status: active
+    sourceFile: packages/cli/tests/consumer/self-consistency-harness.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-20T01:11:22.340Z
+  - id: SYM-write-routes-package-names
+    title: packageNames
+    status: active
+    sourceFile: packages/cli/tests/consumer/self-consistency-harness.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-20T01:11:27.740Z
+    relationships:
+      - type: executable_for
+        target: TEST-write-routes-awkward-points
+  - id: SYM-write-routes-printed-packages
+    title: printedPackages
+    status: active
+    sourceFile: packages/cli/tests/consumer/self-consistency-harness.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-20T01:11:32.710Z
+    relationships:
+      - type: executable_for
+        target: TEST-write-routes-awkward-points
+  - id: SYM-write-routes-catalog-entry
+    title: CatalogEntry
+    status: active
+    sourceFile: packages/cli/tests/consumer/self-consistency-harness.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-20T01:11:37.293Z
+  - id: SYM-write-routes-catalog
+    title: catalog
+    status: active
+    sourceFile: packages/cli/tests/consumer/self-consistency-harness.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-20T01:11:42.325Z
+  - id: SYM-write-routes-variation
+    title: Variation
+    status: active
+    sourceFile: packages/cli/tests/consumer/self-consistency-harness.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-20T01:11:47.246Z
+  - id: SYM-write-routes-absolute-path-refused
+    title: ABSOLUTE_PATH_REFUSED
+    status: active
+    sourceFile: packages/cli/tests/consumer/self-consistency-harness.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-20T01:11:51.399Z
+  - id: SYM-write-routes-harness-options
+    title: HarnessOptions
+    status: active
+    sourceFile: packages/cli/tests/consumer/self-consistency-harness.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-20T01:11:55.784Z
+  - id: SYM-write-routes-write-options
+    title: WriteOptions
+    status: active
+    sourceFile: packages/cli/tests/consumer/self-consistency-harness.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-20T01:12:00.661Z
+  - id: SYM-write-routes-harness-failures
+    title: Harness.failures
+    status: active
+    sourceFile: packages/cli/tests/consumer/self-consistency-harness.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-20T01:12:08.180Z
+    relationships:
+      - type: executable_for
+        target: TEST-write-routes-awkward-points
+  - id: SYM-write-routes-harness-tolerated
+    title: Harness.tolerated
+    status: active
+    sourceFile: packages/cli/tests/consumer/self-consistency-harness.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-20T01:12:12.772Z
+    relationships:
+      - type: executable_for
+        target: TEST-write-routes-awkward-points
+  - id: SYM-write-routes-harness-replayed
+    title: Harness.replayed
+    status: active
+    sourceFile: packages/cli/tests/consumer/self-consistency-harness.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-20T01:12:17.907Z
+    relationships:
+      - type: executable_for
+        target: TEST-write-routes-awkward-points
+  - id: SYM-write-routes-harness-operations-called
+    title: Harness.operationsCalled
+    status: active
+    sourceFile: packages/cli/tests/consumer/self-consistency-harness.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-20T01:12:22.366Z
+    relationships:
+      - type: executable_for
+        target: TEST-write-routes-awkward-points
+  - id: SYM-write-routes-harness-replay-count
+    title: Harness.replayCount
+    status: active
+    sourceFile: packages/cli/tests/consumer/self-consistency-harness.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-20T01:12:27.393Z
+    relationships:
+      - type: executable_for
+        target: TEST-write-routes-awkward-points
+  - id: SYM-write-routes-harness-counts
+    title: Harness.counts
+    status: active
+    sourceFile: packages/cli/tests/consumer/self-consistency-harness.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-20T01:12:32.093Z
+    relationships:
+      - type: executable_for
+        target: TEST-write-routes-awkward-points
+  - id: SYM-write-routes-harness-spent
+    title: Harness.spent
+    status: active
+    sourceFile: packages/cli/tests/consumer/self-consistency-harness.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-20T01:12:37.276Z
+    relationships:
+      - type: executable_for
+        target: TEST-write-routes-awkward-points
+  - id: SYM-write-routes-harness-paths-spelled
+    title: Harness.pathsSpelled
+    status: active
+    sourceFile: packages/cli/tests/consumer/self-consistency-harness.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-20T01:12:42.390Z
+    relationships:
+      - type: executable_for
+        target: TEST-write-routes-awkward-points
+  - id: SYM-write-routes-harness-spelling-checks
+    title: Harness.spellingChecks
+    status: active
+    sourceFile: packages/cli/tests/consumer/self-consistency-harness.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-20T01:12:46.867Z
+    relationships:
+      - type: executable_for
+        target: TEST-write-routes-awkward-points
+  - id: SYM-write-routes-harness-call
+    title: Harness.call
+    status: active
+    sourceFile: packages/cli/tests/consumer/self-consistency-harness.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-20T01:12:51.714Z
+    relationships:
+      - type: executable_for
+        target: TEST-write-routes-awkward-points
+  - id: SYM-write-routes-harness-write
+    title: Harness.write
+    status: active
+    sourceFile: packages/cli/tests/consumer/self-consistency-harness.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-20T01:12:57.387Z
+    relationships:
+      - type: executable_for
+        target: TEST-write-routes-awkward-points
+  - id: SYM-write-routes-harness-adopt
+    title: Harness.adopt
+    status: active
+    sourceFile: packages/cli/tests/consumer/self-consistency-harness.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-20T01:13:02.717Z
+    relationships:
+      - type: executable_for
+        target: TEST-write-routes-awkward-points
+  - id: SYM-write-routes-harness-reset
+    title: Harness.reset
+    status: active
+    sourceFile: packages/cli/tests/consumer/self-consistency-harness.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-20T01:13:07.809Z
+    relationships:
+      - type: executable_for
+        target: TEST-write-routes-awkward-points
+  - id: SYM-write-routes-harness-inspect-text
+    title: Harness.inspectText
+    status: active
+    sourceFile: packages/cli/tests/consumer/self-consistency-harness.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-20T01:13:13.001Z
+    relationships:
+      - type: executable_for
+        target: TEST-write-routes-awkward-points
+  - id: SYM-write-routes-harness-commit-if-changed
+    title: Harness.commitIfChanged
+    status: active
+    sourceFile: packages/cli/tests/consumer/self-consistency-harness.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-20T01:13:18.403Z
+    relationships:
+      - type: executable_for
+        target: TEST-write-routes-awkward-points
+  - id: SYM-write-routes-harness-full-findings
+    title: Harness.fullFindings
+    status: active
+    sourceFile: packages/cli/tests/consumer/self-consistency-harness.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-20T01:13:23.859Z
+    relationships:
+      - type: executable_for
+        target: TEST-write-routes-awkward-points
+  - id: SYM-write-routes-harness-inspect
+    title: Harness.inspect
+    status: active
+    sourceFile: packages/cli/tests/consumer/self-consistency-harness.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-20T01:13:28.805Z
+    relationships:
+      - type: executable_for
+        target: TEST-write-routes-awkward-points
+  - id: SYM-write-routes-intake
+    title: INTAKE
+    status: active
+    sourceFile: packages/cli/tests/consumer/self-consistency-scenarios.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-20T01:13:33.339Z
+  - id: SYM-write-routes-tier
+    title: Tier
+    status: active
+    sourceFile: packages/cli/tests/consumer/self-consistency-scenarios.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-20T01:13:38.234Z
+  - id: SYM-write-routes-scenario-point
+    title: ScenarioPoint
+    status: active
+    sourceFile: packages/cli/tests/consumer/self-consistency-scenarios.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-20T01:13:43.257Z
+  - id: SYM-write-routes-scenario-run
+    title: ScenarioRun
+    status: active
+    sourceFile: packages/cli/tests/consumer/self-consistency-scenarios.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-20T01:13:48.217Z
+  - id: SYM-write-routes-define-write-scenarios
+    title: defineWriteScenarios
+    status: active
+    sourceFile: packages/cli/tests/consumer/self-consistency-scenarios.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-20T01:13:53.685Z
+    relationships:
+      - type: executable_for
+        target: TEST-write-routes-awkward-points
+  - id: SYM-write-routes-path-form
+    title: PathForm
+    status: active
+    sourceFile: packages/cli/tests/consumer/self-consistency-variations.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-20T01:13:58.418Z
+  - id: SYM-write-routes-path-forms
+    title: PATH_FORMS
+    status: active
+    sourceFile: packages/cli/tests/consumer/self-consistency-variations.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-20T01:14:03.766Z
+  - id: SYM-write-routes-spell
+    title: spell
+    status: active
+    sourceFile: packages/cli/tests/consumer/self-consistency-variations.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-20T01:14:09.142Z
+    relationships:
+      - type: executable_for
+        target: TEST-write-routes-awkward-points
+  - id: SYM-write-routes-outside-of
+    title: outsideOf
+    status: active
+    sourceFile: packages/cli/tests/consumer/self-consistency-variations.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-20T01:14:13.549Z
+    relationships:
+      - type: executable_for
+        target: TEST-write-routes-awkward-points
+  - id: SYM-write-routes-path-properties-of
+    title: pathPropertiesOf
+    status: active
+    sourceFile: packages/cli/tests/consumer/self-consistency-variations.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-20T01:14:18.242Z
+    relationships:
+      - type: executable_for
+        target: TEST-write-routes-awkward-points
+  - id: SYM-write-routes-rewrite-paths
+    title: rewritePaths
+    status: active
+    sourceFile: packages/cli/tests/consumer/self-consistency-variations.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-20T01:14:23.008Z
+    relationships:
+      - type: executable_for
+        target: TEST-write-routes-awkward-points
+  - id: SYM-write-routes-move-to-odd-stems
+    title: moveToOddStems
+    status: active
+    sourceFile: packages/cli/tests/consumer/self-consistency-variations.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-20T01:14:28.293Z
+    relationships:
+      - type: executable_for
+        target: TEST-write-routes-awkward-points
+  - id: SYM-write-routes-records-of
+    title: recordsOf
+    status: active
+    sourceFile: packages/cli/tests/consumer/self-consistency-variations.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-20T01:14:33.432Z
+    relationships:
+      - type: executable_for
+        target: TEST-write-routes-awkward-points
+  - id: SYM-write-routes-record-differences
+    title: recordDifferences
+    status: active
+    sourceFile: packages/cli/tests/consumer/self-consistency-variations.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-20T01:14:38.218Z
+    relationships:
+      - type: executable_for
+        target: TEST-write-routes-awkward-points
+  - id: SYM-consumer-workspace-consumer-workspace
+    title: ConsumerWorkspace
+    status: active
+    sourceFile: packages/cli/tests/consumer/workspace.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-20T01:14:42.741Z
+  - id: SYM-consumer-workspace-workspace-options
+    title: WorkspaceOptions
+    status: active
+    sourceFile: packages/cli/tests/consumer/workspace.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-20T01:14:47.590Z
+  - id: SYM-consumer-workspace-create-consumer-workspace
+    title: createConsumerWorkspace
+    status: active
+    sourceFile: packages/cli/tests/consumer/workspace.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-20T01:14:52.708Z
+    relationships:
+      - type: executable_for
+        target: TEST-write-routes-awkward-points
+  - id: SYM-write-routes-harness
+    title: Harness
+    status: active
+    sourceFile: packages/cli/tests/consumer/self-consistency-harness.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-20T01:18:27.166Z
+    relationships:
+      - type: executable_for
+        target: TEST-write-routes-awkward-points
+  - id: SYM-write-validate-symbol-source-file
+    title: validateSymbolSourceFile
+    status: active
+    sourceFile: packages/cli/src/operations/mutation/validation.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-20T01:23:57.065Z
+    relationships:
+      - type: covered_by
+        target: TEST-write-routes-awkward-points
+      - type: implements
+        target: REQ-write-takes-file-path-treat-src
+  - id: SYM-write-validate-proof-file-paths
+    title: validateProofFilePaths
+    status: active
+    sourceFile: packages/cli/src/operations/mutation/validation.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-20T01:24:00.992Z
+    relationships:
+      - type: covered_by
+        target: TEST-write-routes-awkward-points
+      - type: implements
+        target: REQ-write-takes-file-path-treat-src
+  - id: SYM-write-review-files-in-plain-paths
+    title: reviewFilesInPlainPaths
+    status: active
+    sourceFile: packages/cli/src/public/operations/impact-review-authoring.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-20T01:24:04.724Z
+    relationships:
+      - type: covered_by
+        target: TEST-write-routes-awkward-points
+      - type: implements
+        target: REQ-write-takes-file-path-treat-src
+  - id: SYM-write-checked-files
+    title: checkedFiles
+    status: active
+    sourceFile: packages/cli/src/operations/mutation/record-execute.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-20T01:24:08.535Z
+    relationships:
+      - type: covered_by
+        target: TEST-write-routes-awkward-points
+      - type: implements
+        target: REQ-write-takes-file-path-treat-src
   - id: SYM-test-check-collectors-merge-fixed-order
     title: concurrent collectors suite
     status: active

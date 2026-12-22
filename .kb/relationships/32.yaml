@@ -601,6 +601,13 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-57e3927b4795
+  - type: executable_for
+    from: SYM-write-routes-path-properties-of
+    to: TEST-write-routes-awkward-points
+    created_at: 2026-12-20T01:14:19.943Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-fcbc3ca46653
   - type: assumes
     from: SCEN-NEG-route-trace-entrypoints
     to: FACT-NEG-kibi-route-trace-entrypoints-record-their-route

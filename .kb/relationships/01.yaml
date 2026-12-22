@@ -608,6 +608,20 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-2e9705ddd72a
+  - type: executable_for
+    from: SYM-write-routes-harness-full-findings
+    to: TEST-write-routes-awkward-points
+    created_at: 2026-12-20T01:13:25.655Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-8ff48b911ed7
+  - type: executable_for
+    from: SYM-write-routes-harness-inspect
+    to: TEST-write-routes-awkward-points
+    created_at: 2026-12-20T01:13:30.317Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-39b902d93e89
   - type: constrains
     from: REQ-changeset-claims-forms
     to: FACT-SUBJ-kibi-release-notes

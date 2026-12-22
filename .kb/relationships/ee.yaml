@@ -756,6 +756,20 @@ relationships:
     source: mcp://kibi/upsert
     id: rel-7aa64683dc80
   - type: executable_for
+    from: SYM-write-routes-harness-replayed
+    to: TEST-write-routes-awkward-points
+    created_at: 2026-12-20T01:12:19.411Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-dd085641c0d2
+  - type: assumes
+    from: SCEN-NEG-firm-edit-find-requirement
+    to: FACT-NEG-firm-edit-review-misses-requirement-under-other-file-name
+    created_at: 2026-12-20T01:35:07.081Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-94d9c675a384
+  - type: executable_for
     from: SYM-test-develop-push-reuse-passing-pull-request
     to: TEST-develop-push-reuse-passing-pull-request
     created_at: 2026-12-21T13:49:31.598Z
