@@ -185,7 +185,9 @@ function validateSemanticClassifier(value: unknown): SemanticClassifierV1 {
   const model = optionalClassifierModel(value.model);
   return {
     id: requireString(value.id, "semanticClassifier.id", "INVALID_CAPABILITY"),
-    classify: value.classify as SemanticClassifierV1["classify"],
+    classify: (
+      value.classify as SemanticClassifierV1["classify"]
+    ).bind(value),
     ...(model !== undefined ? { model } : {}),
   };
 }
@@ -214,8 +216,8 @@ function validateOntologyPack(value: unknown): OntologyPackV1 {
   }
   return {
     id: requireString(value.id, "ontologyPack.id", "INVALID_CAPABILITY"),
-    schemas: value.schemas as OntologyPackV1["schemas"],
-    match: value.match as OntologyPackV1["match"],
+    schemas: (value.schemas as OntologyPackV1["schemas"]).bind(value),
+    match: (value.match as OntologyPackV1["match"]).bind(value),
   };
 }
 
@@ -232,8 +234,8 @@ function validateSymbolExtractor(value: unknown): SymbolExtractorV1 {
   }
   return {
     id: requireString(value.id, "symbolExtractor.id", "INVALID_CAPABILITY"),
-    supports: value.supports as SymbolExtractorV1["supports"],
-    analyze: value.analyze as SymbolExtractorV1["analyze"],
+    supports: (value.supports as SymbolExtractorV1["supports"]).bind(value),
+    analyze: (value.analyze as SymbolExtractorV1["analyze"]).bind(value),
   };
 }
 
@@ -260,9 +262,12 @@ function validateVocabularyAlignment(value: unknown): VocabularyAlignmentV1 {
   }
   return {
     id: requireString(value.id, "vocabularyAlignment.id", "INVALID_CAPABILITY"),
-    rankSubjects: value.rankSubjects as VocabularyAlignmentV1["rankSubjects"],
-    compareClaims:
-      value.compareClaims as VocabularyAlignmentV1["compareClaims"],
+    rankSubjects: (
+      value.rankSubjects as VocabularyAlignmentV1["rankSubjects"]
+    ).bind(value),
+    compareClaims: (
+      value.compareClaims as VocabularyAlignmentV1["compareClaims"]
+    ).bind(value),
     ...(model !== undefined ? { model } : {}),
   };
 }
@@ -280,10 +285,32 @@ function validateSymbolExtractorV2(value: unknown): SymbolExtractorV2 {
   }
   return {
     id: requireString(value.id, "symbolExtractorV2.id", "INVALID_CAPABILITY"),
-    supports: value.supports as SymbolExtractorV2["supports"],
-    analyze: value.analyze as SymbolExtractorV2["analyze"],
+    supports: (value.supports as SymbolExtractorV2["supports"]).bind(value),
+    analyze: (value.analyze as SymbolExtractorV2["analyze"]).bind(value),
   };
 }
+
+type PluginCapabilityKey = keyof KibiPluginV1["capabilities"];
+type CapabilityValidatorMap = {
+  readonly [K in PluginCapabilityKey]-?: (
+    value: unknown,
+  ) => NonNullable<KibiPluginV1["capabilities"][K]>;
+};
+
+const CAPABILITY_VALIDATORS: CapabilityValidatorMap = {
+  semanticClassifier: validateSemanticClassifier,
+  ontologyPack: validateOntologyPack,
+  symbolExtractor: validateSymbolExtractor,
+  symbolExtractorV2: validateSymbolExtractorV2,
+  vocabularyAlignment: validateVocabularyAlignment,
+  checkPolicy: validateCheckPolicy,
+  searchHints: validateSearchHints,
+  referenceExtractor: validateReferenceExtractor,
+};
+
+const CAPABILITY_KEYS = Object.keys(
+  CAPABILITY_VALIDATORS,
+) as readonly PluginCapabilityKey[];
 
 export function validateKibiPlugin(value: unknown): KibiPluginV1 {
   if (!isRecord(value)) {
@@ -309,88 +336,23 @@ export function validateKibiPlugin(value: unknown): KibiPluginV1 {
     );
   }
 
-  const capabilities: KibiPluginV1["capabilities"] = {};
-  if (value.capabilities.semanticClassifier !== undefined) {
-    Object.assign(capabilities, {
-      semanticClassifier: validateSemanticClassifier(
-        value.capabilities.semanticClassifier,
-      ),
-    });
-  }
-  if (value.capabilities.ontologyPack !== undefined) {
-    Object.assign(capabilities, {
-      ontologyPack: validateOntologyPack(value.capabilities.ontologyPack),
-    });
-  }
-  if (value.capabilities.symbolExtractor !== undefined) {
-    Object.assign(capabilities, {
-      symbolExtractor: validateSymbolExtractor(
-        value.capabilities.symbolExtractor,
-      ),
-    });
-  }
-  if (value.capabilities.symbolExtractorV2 !== undefined) {
-    Object.assign(capabilities, {
-      symbolExtractorV2: validateSymbolExtractorV2(
-        value.capabilities.symbolExtractorV2,
-      ),
-    });
+  const capabilities: Record<string, unknown> = {};
+  const capabilityIds: string[] = [];
+  for (const key of CAPABILITY_KEYS) {
+    const raw = value.capabilities[key];
+    if (raw === undefined) continue;
+    const validated = CAPABILITY_VALIDATORS[key](raw);
+    capabilities[key] = validated;
+    capabilityIds.push(validated.id);
   }
 
-  if (value.capabilities.vocabularyAlignment !== undefined) {
-    Object.assign(capabilities, {
-      vocabularyAlignment: validateVocabularyAlignment(
-        value.capabilities.vocabularyAlignment,
-      ),
-    });
-  }
-
-  if (value.capabilities.checkPolicy !== undefined) {
-    Object.assign(capabilities, {
-      checkPolicy: validateCheckPolicy(value.capabilities.checkPolicy),
-    });
-  }
-
-  if (value.capabilities.searchHints !== undefined) {
-    Object.assign(capabilities, {
-      searchHints: validateSearchHints(value.capabilities.searchHints),
-    });
-  }
-
-  if (value.capabilities.referenceExtractor !== undefined) {
-    Object.assign(capabilities, {
-      referenceExtractor: validateReferenceExtractor(
-        value.capabilities.referenceExtractor,
-      ),
-    });
-  }
-
-  if (
-    capabilities.semanticClassifier === undefined &&
-    capabilities.ontologyPack === undefined &&
-    capabilities.symbolExtractor === undefined &&
-    capabilities.symbolExtractorV2 === undefined &&
-    capabilities.vocabularyAlignment === undefined &&
-    capabilities.checkPolicy === undefined &&
-    capabilities.searchHints === undefined &&
-    capabilities.referenceExtractor === undefined
-  ) {
+  if (capabilityIds.length === 0) {
     throw new PluginValidationError(
       "INVALID_CAPABILITY",
       "Plugin must declare at least one supported capability",
     );
   }
 
-  const capabilityIds = [
-    capabilities.semanticClassifier?.id,
-    capabilities.ontologyPack?.id,
-    capabilities.symbolExtractor?.id,
-    capabilities.symbolExtractorV2?.id,
-    capabilities.vocabularyAlignment?.id,
-    capabilities.checkPolicy?.id,
-    capabilities.searchHints?.id,
-    capabilities.referenceExtractor?.id,
-  ].filter((entry): entry is string => typeof entry === "string");
   if (new Set(capabilityIds).size !== capabilityIds.length) {
     throw new PluginValidationError(
       "INVALID_CAPABILITY",
@@ -403,7 +365,7 @@ export function validateKibiPlugin(value: unknown): KibiPluginV1 {
     id,
     version,
     permissions,
-    capabilities,
+    capabilities: capabilities as KibiPluginV1["capabilities"],
   };
 }
 

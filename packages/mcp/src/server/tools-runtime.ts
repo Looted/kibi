@@ -193,7 +193,7 @@ export const DEFAULT_TOOLS_RUNTIME: ToolsRuntime<DefaultRuntimeProlog> = {
   handleKbFindGaps,
   handleKbGraph,
   handleSparql: (args, context) =>
-    getSpec("kb_sparql_remote").execute(args, context),
+    getSpec("kb_sparql_remote").execute(args as never, context),
   handleKbQuery,
   handleKbSearch,
   handleKbStatus,

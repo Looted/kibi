@@ -192,27 +192,27 @@ describe("validateKibiPlugin", () => {
     );
     expect(result.capabilities.semanticClassifier).toStrictEqual({
       id: "sc",
-      classify: noop,
+      classify: expect.any(Function),
     });
     expect(result.capabilities.ontologyPack).toStrictEqual({
       id: "op",
-      schemas: noop,
-      match: noop,
+      schemas: expect.any(Function),
+      match: expect.any(Function),
     });
     expect(result.capabilities.symbolExtractor).toStrictEqual({
       id: "se",
-      supports: noop,
-      analyze: noop,
+      supports: expect.any(Function),
+      analyze: expect.any(Function),
     });
     expect(result.capabilities.symbolExtractorV2).toStrictEqual({
       id: "se2",
-      supports: noop,
-      analyze: noop,
+      supports: expect.any(Function),
+      analyze: expect.any(Function),
     });
     expect(result.capabilities.vocabularyAlignment).toStrictEqual({
       id: "va",
-      rankSubjects: noop,
-      compareClaims: noop,
+      rankSubjects: expect.any(Function),
+      compareClaims: expect.any(Function),
     });
     expect(result.capabilities.checkPolicy).toStrictEqual({
       id: "cp",

@@ -39,7 +39,7 @@ export function validateSearchHints(value: unknown): SearchHintsV1 {
       "searchHints.model",
       "INVALID_CAPABILITY",
     ),
-    hint: value.hint as SearchHintsV1["hint"],
+    hint: (value.hint as SearchHintsV1["hint"]).bind(value),
   };
 }
 

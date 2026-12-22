@@ -1,6 +1,6 @@
 import { ADVERTISED_DESCRIPTION } from "../advertised-schema.js";
 import { executePrepareImpactReview } from "../impact-review-preparation.js";
-import type { OperationSpec } from "../types.js";
+import type { AnyOperationSpec } from "../types.js";
 
 export const PREPARE_IMPACT_REVIEW_DESCRIPTION =
   "Prepare an impact review of the current staged snapshot or explicitly selected immutable Git commits. Use it when kb_check reports that changed files need an impact review; it does not plan KB changes. Returns the record headers, a row per changed file with its requirement ids and pending obligations, each scoped requirement once with its fingerprints, and full evidence only for the paths you name; rows page with offset. It does not decide, approve, sign, stage, or prove the review; write the record with kb_author_impact_review.";
@@ -62,4 +62,4 @@ export const prepareImpactReviewSpec = {
   kbEffect: "read",
   agentVisibleStructuredData: true,
   execute: executePrepareImpactReview,
-} as const satisfies OperationSpec;
+} as const satisfies AnyOperationSpec;

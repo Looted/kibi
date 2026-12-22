@@ -228,7 +228,11 @@ export async function executeOperation(
     const executionContext: CliContext = prepared.telemetry
       ? { ...context, diagnosticTelemetry: prepared.telemetry }
       : context;
-    const raw = await spec.execute(prepared.businessInput, executionContext);
+    // `prepared.businessInput` was just validated against `spec.businessInputSchema`.
+    const raw = await spec.execute(
+      prepared.businessInput as never,
+      executionContext,
+    );
     // The same size budget as the MCP tool result, so both carry the same
     // data for the same call.
     const fitted = budgetedOperationResult(spec, prepared.businessInput, raw);

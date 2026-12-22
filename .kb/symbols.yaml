@@ -64550,3 +64550,298 @@ symbols:
         target: TEST-skill-cli-load-validate
       - type: implements
         target: REQ-reusable-skill-subsystem
+  - id: SYM-catalog-operation-catalog-tuple
+    title: OperationCatalogTuple
+    sourceFile: packages/cli/src/public/operations/catalog.ts
+    status: active
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T03:31:03.170Z
+  - id: SYM-catalog-operation-spec-by-name
+    title: OperationSpecByName
+    sourceFile: packages/cli/src/public/operations/catalog.ts
+    status: active
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T03:31:15.372Z
+  - id: SYM-catalog-operation-input-of
+    title: OperationInputOf
+    sourceFile: packages/cli/src/public/operations/catalog.ts
+    status: active
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T03:31:26.844Z
+  - id: SYM-catalog-operation-output-of
+    title: OperationOutputOf
+    sourceFile: packages/cli/src/public/operations/catalog.ts
+    status: active
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T03:31:37.864Z
+  - id: SYM-catalog-operation-registry
+    title: OperationRegistry
+    sourceFile: packages/cli/src/public/operations/catalog.ts
+    status: active
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T03:31:48.614Z
+  - id: SYM-types-any-operation-spec
+    title: AnyOperationSpec
+    sourceFile: packages/cli/src/public/operations/types.ts
+    status: active
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T03:32:00.209Z
+  - id: SYM-types-any-resolved-operation-spec
+    title: AnyResolvedOperationSpec
+    sourceFile: packages/cli/src/public/operations/types.ts
+    status: active
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T03:32:12.885Z
+  - id: SYM-branded-brand
+    title: Brand
+    sourceFile: packages/cli/src/public/types/branded.ts
+    status: active
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T03:32:23.847Z
+  - id: SYM-branded-entity-id
+    title: EntityId
+    sourceFile: packages/cli/src/public/types/branded.ts
+    status: active
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T03:32:35.085Z
+  - id: SYM-branded-requirement-id
+    title: RequirementId
+    sourceFile: packages/cli/src/public/types/branded.ts
+    status: active
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T03:32:48.025Z
+  - id: SYM-branded-scenario-id
+    title: ScenarioId
+    sourceFile: packages/cli/src/public/types/branded.ts
+    status: active
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T03:32:58.720Z
+  - id: SYM-branded-test-id
+    title: TestId
+    sourceFile: packages/cli/src/public/types/branded.ts
+    status: active
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T03:33:10.272Z
+  - id: SYM-branded-adr-id
+    title: AdrId
+    sourceFile: packages/cli/src/public/types/branded.ts
+    status: active
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T03:33:23.035Z
+  - id: SYM-branded-fact-id
+    title: FactId
+    sourceFile: packages/cli/src/public/types/branded.ts
+    status: active
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T03:33:33.200Z
+  - id: SYM-branded-symbol-id
+    title: SymbolId
+    sourceFile: packages/cli/src/public/types/branded.ts
+    status: active
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T03:33:43.000Z
+  - id: SYM-branded-sha256-hash
+    title: Sha256Hash
+    sourceFile: packages/cli/src/public/types/branded.ts
+    status: active
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T03:33:55.047Z
+  - id: SYM-branded-workspace-rel-path
+    title: WorkspaceRelPath
+    sourceFile: packages/cli/src/public/types/branded.ts
+    status: active
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T03:34:05.605Z
+  - id: SYM-branded-branch-name
+    title: BranchName
+    sourceFile: packages/cli/src/public/types/branded.ts
+    status: active
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T03:34:15.926Z
+  - id: SYM-branded-iso-timestamp
+    title: IsoTimestamp
+    sourceFile: packages/cli/src/public/types/branded.ts
+    status: active
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T03:34:28.073Z
+  - id: SYM-catalog-with-contract-defaults
+    title: withContractDefaults
+    sourceFile: packages/cli/src/public/operations/catalog.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T03:34:38.548Z
+    relationships:
+      - type: covered_by
+        target: TEST-test-journaled-engine-harness
+      - type: implements
+        target: REQ-cli-lazy-operation-loading
+  - id: SYM-catalog-require-known-spec
+    title: requireKnownSpec
+    sourceFile: packages/cli/src/public/operations/catalog.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T03:34:49.764Z
+    relationships:
+      - type: covered_by
+        target: TEST-test-journaled-engine-harness
+      - type: implements
+        target: REQ-cli-lazy-operation-loading
+  - id: SYM-branded-is-entity-id
+    title: isEntityId
+    sourceFile: packages/cli/src/public/types/branded.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T03:35:02.309Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-entity-id-style
+      - type: implements
+        target: REQ-kibi-entity-id-style
+  - id: SYM-branded-as-entity-id
+    title: asEntityId
+    sourceFile: packages/cli/src/public/types/branded.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T03:35:13.242Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-entity-id-style
+      - type: implements
+        target: REQ-kibi-entity-id-style
+  - id: SYM-branded-is-sha256-hash
+    title: isSha256Hash
+    sourceFile: packages/cli/src/public/types/branded.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T03:35:24.628Z
+    relationships:
+      - type: covered_by
+        target: TEST-e2e-plan-compiler-hash
+      - type: implements
+        target: REQ-kibi-plan-document-versions
+  - id: SYM-branded-as-sha256-hash
+    title: asSha256Hash
+    sourceFile: packages/cli/src/public/types/branded.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T03:35:36.769Z
+    relationships:
+      - type: covered_by
+        target: TEST-e2e-plan-compiler-hash
+      - type: implements
+        target: REQ-kibi-plan-document-versions
+  - id: SYM-branded-is-workspace-rel-path
+    title: isWorkspaceRelPath
+    sourceFile: packages/cli/src/public/types/branded.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T03:35:47.632Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-entity-relationship-schema-roundtrip
+      - type: implements
+        target: REQ-004
+  - id: SYM-branded-as-workspace-rel-path
+    title: asWorkspaceRelPath
+    sourceFile: packages/cli/src/public/types/branded.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T03:35:58.483Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-entity-relationship-schema-roundtrip
+      - type: implements
+        target: REQ-004
+  - id: SYM-branded-is-iso-timestamp
+    title: isIsoTimestamp
+    sourceFile: packages/cli/src/public/types/branded.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T03:36:10.273Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-entity-relationship-schema-roundtrip
+      - type: implements
+        target: REQ-004
+  - id: SYM-branded-as-iso-timestamp
+    title: asIsoTimestamp
+    sourceFile: packages/cli/src/public/types/branded.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T03:36:20.162Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-entity-relationship-schema-roundtrip
+      - type: implements
+        target: REQ-004
+  - id: SYM-plugin-sdk-validate-search-hints
+    title: validateSearchHints
+    sourceFile: packages/plugin-sdk/src/validate-search-hints.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T03:36:30.197Z
+    relationships:
+      - type: covered_by
+        target: TEST-e2e-capability-plugins
+      - type: implements
+        target: REQ-capability-plugin-protocol-v1
