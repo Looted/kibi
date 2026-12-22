@@ -421,6 +421,7 @@ describe("kb_model_requirement subject reuse", () => {
     expect(alignment.stamps.map((s) => s.pluginId)).toEqual([
       "kibi-plugin-builtin",
       "kibi-plugin-builtin",
+      "kibi-plugin-builtin",
     ]);
   });
 

@@ -191,6 +191,8 @@ describe("vocabulary alignment", () => {
           claimKey: content.claimKey,
           statement: STATEMENT,
           proposedSubjectKey: "order.retention",
+          proposedPropertyKey: "max_days",
+          valueDimension: "scalar",
         },
       ],
     ]);

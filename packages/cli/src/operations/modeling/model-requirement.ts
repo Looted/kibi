@@ -45,6 +45,7 @@ import {
 import {
   type VocabularyAlignmentOutcome,
   alignRequirementVocabulary,
+  inferPropertyValueDimension,
 } from "./vocabulary-alignment.js";
 
 export type {
@@ -165,10 +166,26 @@ async function applyVocabularyAlignment(
   if (!context?.prolog || !initial.isStrict) return unchanged;
 
   const proposedSubjectKey = normalizeSubjectKey(extracted.claim.subjectKey);
+  const initialPropProps = initial.propertyFact?.properties;
   const outcome = await alignRequirementVocabulary(context, {
     claimKey,
     statement: extracted.statement,
     proposedSubjectKey,
+    proposedPropertyKey: extracted.claim.propertyKey,
+    valueDimension: inferPropertyValueDimension(
+      typeof initialPropProps?.unit === "string"
+        ? initialPropProps.unit
+        : undefined,
+      typeof initialPropProps?.value_type === "string"
+        ? initialPropProps.value_type
+        : typeof extracted.claim.value === "boolean"
+          ? "bool"
+          : typeof extracted.claim.value === "number"
+            ? "number"
+            : typeof extracted.claim.value === "string"
+              ? "string"
+              : undefined,
+    ),
   });
   if (outcome === null) return unchanged;
 
@@ -183,8 +200,16 @@ async function applyVocabularyAlignment(
       extracted.extractionMode !== "provided" ||
       proposedSubjectKey === subject.subjectKey;
     if (followsVocabulary) {
+      const alignedPropertyKey =
+        outcome.property?.decision === "reuse_existing"
+          ? outcome.property.propertyKey
+          : extracted.claim.propertyKey;
       const rebuilt = buildStrictWriteSet({
-        claim: { ...extracted.claim, subjectKey: subject.subjectKey },
+        claim: {
+          ...extracted.claim,
+          subjectKey: subject.subjectKey,
+          propertyKey: alignedPropertyKey,
+        },
         statement: extracted.statement,
         ...target,
       });
