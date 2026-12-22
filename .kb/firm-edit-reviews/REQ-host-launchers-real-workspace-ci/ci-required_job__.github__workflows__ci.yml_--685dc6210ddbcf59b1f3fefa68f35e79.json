@@ -4,11 +4,11 @@
   "sourceFile": ".github/workflows/ci.yml",
   "symbol": "ci-required job (.github/workflows/ci.yml)",
   "verdict": "keeps",
-  "note": "Merged ci.yml preserves the real-workspace host-launchers-real-workspace.test.ts contract test and 4-shard ci-staged-mutation matrix while adding plugin-local-semantic and plugin-onboarding test and build steps.",
+  "note": "Merged ci.yml preserves the real-workspace host-launchers-real-workspace.test.ts contract test and 8-shard ci-staged-mutation matrix while adding plugin-local-semantic and plugin-onboarding test and build steps.",
   "statementHash": "sha256:7d649f5fa4b50066171f50cf2fa77e6f2071c2207e24bb625dd4bcc49acfd634",
-  "codeHash": "sha256:f98e3e1c8ae59503c39e973501b9b465def4e4d3605dbfe5755621e48aafa84d",
+  "codeHash": "sha256:4d8b2f963b569edae64bfec37888f72b901e1a6ad6dfbeddc8c1164b66fd094c",
   "startLine": 1,
   "endLine": 1364,
   "stripFrom": 1364,
-  "recordedAt": "2026-12-22T13:34:55.607Z"
+  "recordedAt": "2026-12-22T15:39:39.442Z"
 }
