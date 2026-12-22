@@ -26,7 +26,7 @@ export function builtinClaimSimilarityThresholdCertificate(): CodeCertificate {
   });
 }
 
-/** An external vocabulary alignment provider shall run only for kb_model_requirement. */
+/** An external vocabulary alignment provider shall run only for kb_model_requirement or offline kb_plan_bootstrap. */
 export async function externalVocabularyAlignmentOperationsCertificate(): Promise<CodeCertificate> {
   return exhaustiveCertificate({
     testId: "TEST-proof-external-vocabulary-alignment-operations",
@@ -46,12 +46,13 @@ describe("Vocabulary alignment threshold and scope", () => {
     expect(BUILTIN_CLAIM_SIMILARITY_THRESHOLD).toBe(0.75);
   });
 
-  test("An external vocabulary alignment provider shall run only for kb_model_requirement", async () => {
+  test("An external vocabulary alignment provider shall run only for kb_model_requirement or kb_plan_bootstrap", async () => {
     writeCodeCertificate(
       await externalVocabularyAlignmentOperationsCertificate(),
     );
     expect([...EXTERNAL_VOCABULARY_ALIGNMENT_OPERATIONS].sort()).toEqual([
       "kb_model_requirement",
+      "kb_plan_bootstrap",
     ]);
   });
 });

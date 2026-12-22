@@ -1,0 +1,20 @@
+{
+  "plugin": "@getkibi/plugin-onboarding",
+  "pluginVersion": "0.1.0",
+  "generatedAt": "2026-12-22T10:30:00Z",
+  "model": {
+    "id": "klom-v1-int8",
+    "revision": "v1.0.0",
+    "license": "MIT",
+    "source": "https://huggingface.co/minishlab/potion-retrieval-32M",
+    "teachers": [
+      {
+        "id": "minishlab/potion-retrieval-32M",
+        "license": "MIT",
+        "source": "https://huggingface.co/minishlab/potion-retrieval-32M"
+      }
+    ],
+    "vocabularyOrigin": "8,192-token software-engineering and AST-subword subset of minishlab/potion-retrieval-32M (MIT)",
+    "quantization": "KLOM v2 single-file embedded UTF-8 vocabulary + symmetric row-wise int8 256-dim backbone and 4 int8 MLP heads"
+  }
+}

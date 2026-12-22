@@ -83,13 +83,6 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-13221096c067
-  - type: implements
-    from: SYM-cap-plugin-isprojectscopedpackage-c0eba0f8
-    to: REQ-capability-plugin-observable-behavior-v1
-    created_at: 2026-09-22T09:31:11.781Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-9d2f0f96854f
   - type: covered_by
     from: SYM-cap-plugin-isprojectscopedpackage-c0eba0f8
     to: TEST-e2e-capability-plugins
@@ -531,3 +524,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-d51942061aef
+  - type: implements
+    from: SYM-cap-plugin-isprojectscopedpackage-c0eba0f8
+    to: REQ-capability-plugin-observable-behavior-v2
+    created_at: 2026-12-22T10:50:02.223Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-8609b6e9d4c8

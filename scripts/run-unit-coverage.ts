@@ -356,6 +356,7 @@ export const COVERAGE_SHARDS: readonly {
       "./packages/plugin-ui",
       "./packages/plugin-search-hints",
       "./packages/plugin-local-semantic",
+      "./packages/plugin-onboarding",
       "./packages/cli/tests/plugins",
     ],
     timeoutMs: CLI_ENGINE_SHARD_TIMEOUT_MS,

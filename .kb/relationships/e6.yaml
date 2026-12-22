@@ -503,3 +503,66 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-75eb1ad25b0e
+  - type: constrains
+    from: REQ-capability-plugin-vocabulary-v2
+    to: FACT-kibi-capability-plugins-vocabulary-component
+    created_at: 2026-12-22T10:48:33.742Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-31920aacdd5e
+  - type: requires_property
+    from: REQ-capability-plugin-vocabulary-v2
+    to: FACT-ontology-polarities-29ceb1ca
+    created_at: 2026-12-22T10:48:33.742Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-5025da0d2626
+  - type: requires_property
+    from: REQ-capability-plugin-vocabulary-v2
+    to: FACT-plugin-modes-0df34162
+    created_at: 2026-12-22T10:48:33.742Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-eac6e4a30b07
+  - type: requires_property
+    from: REQ-capability-plugin-vocabulary-v2
+    to: FACT-semantic-lanes-b7472b43
+    created_at: 2026-12-22T10:48:33.742Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-5237aad6d8ef
+  - type: requires_property
+    from: REQ-capability-plugin-vocabulary-v2
+    to: FACT-semantic-signal-kinds-45d65533
+    created_at: 2026-12-22T10:48:33.742Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-3cb721175eb9
+  - type: specified_by
+    from: REQ-capability-plugin-vocabulary-v2
+    to: SCEN-capability-plugin-host-resolution-v1
+    created_at: 2026-12-22T10:48:33.742Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-27e5359cd563
+  - type: supersedes
+    from: REQ-capability-plugin-vocabulary-v2
+    to: REQ-capability-plugin-vocabulary
+    created_at: 2026-12-22T10:48:33.742Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-494594410dbf
+  - type: requires_property
+    from: REQ-capability-plugin-vocabulary-v2
+    to: FACT-external-classifier-operations-v2
+    created_at: 2026-12-22T10:54:09.970Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-48bee87c3e87
+  - type: specified_by
+    from: REQ-capability-plugin-vocabulary-v2
+    to: SCEN-capability-plugin-vocabulary-v2
+    created_at: 2026-12-22T11:00:24.270Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-640340b0c1af

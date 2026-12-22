@@ -503,3 +503,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-25ff7d1b7945
+  - type: implements
+    from: SYM-onboarding-harvester-harvest-onboarding-input
+    to: REQ-onboarding-harvester-output-contract
+    created_at: 2026-12-22T11:02:45.950Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-33065c7f094f
+  - type: covered_by
+    from: SYM-onboarding-harvester-harvest-onboarding-input
+    to: TEST-bootstrap-offline-plugins
+    created_at: 2026-12-22T11:02:45.955Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-f684400f88f0

@@ -26,17 +26,17 @@ id: TEST-proof-semantic-signal-kinds
 type: test
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-ad51a253ded73e5159d12d0a
+    receipt_id: PR-5576196105a67da049d33198
     test_id: TEST-proof-semantic-signal-kinds
     scope: unit
     outcome: passed
-    code_snapshot: 0f118eb22ae607d264534c30fa29c7c1ee01c0cb95dd6f16c01f9dfd67f81f21
-    environment_hash: 8c28bfe97999f50f6b499d06d26c16ce63bd84a450e406e91985a733468b47c7
-    started_at: '2026-12-22T04:46:10.664Z'
-    finished_at: '2026-12-22T05:01:19.636Z'
-    artifact_digest: bac2d98bdfad91cc8297780e809697d4812632ec1ab4d987d5cd7062e5139058
+    code_snapshot: d04dbf803e80dcd0bea7bbe08537e831e17196c444c56431ecaa9219eae11788
+    environment_hash: 6cc12bd2fec15dad69d6dc23d8b4b43c178ccac5c1d2205b2f3d064c00c8d760
+    started_at: '2026-12-22T11:17:03.043Z'
+    finished_at: '2026-12-22T11:17:03.250Z'
+    artifact_digest: eab2298cec405a69d7aff8acc55aaa503147d20cefc6eede13c68df5f09c9c31
     contract_hash: b2e47c22a0cf21eebee43d8a72d116f8309d0680cbe71536e2f467413d0fc2bc
-    binding_hash: 9eb7049df59b70f171a782161a041b250a219457cafe409d55c2726ea215a1ee
+    binding_hash: 28729fdbff27424ba91dd6141317beb106ee32f7b259d8cad3bf7f0c6217e080
     fingerprint: f0ff8c6042281a050ea1783d1d3bdeabf0553c58a1f4965160459faa26f3eabd
     fingerprint_components:
       contract: b2e47c22a0cf21eebee43d8a72d116f8309d0680cbe71536e2f467413d0fc2bc
@@ -89,8 +89,8 @@ proof_receipts:
     certificate_digest: 95998e52d3d79d724c4b293e394aad800936a21a22368c9f09456a96306925bd
     claim_bindings:
       - claim_key: CLAIM-674F7648CC43012D
-        requirement_id: REQ-capability-plugin-vocabulary
-        fact_id: FACT-semantic-signal-kinds
+        requirement_id: REQ-capability-plugin-vocabulary-v2
+        fact_id: FACT-semantic-signal-kinds-45d65533
         binding: derived
         scope: code
         obligation:

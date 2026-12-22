@@ -26,6 +26,9 @@ export const SEARCH_HINTS_CAPABILITY_ID = "kibi.search-hints.v1" as const;
 export const REFERENCE_EXTRACTOR_CAPABILITY_ID =
   "kibi.reference-extractor.v1" as const;
 
+export const ONBOARDING_HARVESTER_CAPABILITY_ID =
+  "kibi.onboarding-harvester.v1" as const;
+
 export type CapabilityId =
   | typeof SEMANTIC_CLASSIFIER_CAPABILITY_ID
   | typeof ONTOLOGY_PACK_CAPABILITY_ID
@@ -35,7 +38,8 @@ export type CapabilityId =
   | typeof PROPERTY_ALIGNMENT_CAPABILITY_ID
   | typeof CHECK_POLICY_CAPABILITY_ID
   | typeof SEARCH_HINTS_CAPABILITY_ID
-  | typeof REFERENCE_EXTRACTOR_CAPABILITY_ID;
+  | typeof REFERENCE_EXTRACTOR_CAPABILITY_ID
+  | typeof ONBOARDING_HARVESTER_CAPABILITY_ID;
 
 export const PLUGIN_MODES = ["replace", "augment", "shadow"] as const;
 export type PluginMode = (typeof PLUGIN_MODES)[number];
@@ -60,6 +64,7 @@ export interface PluginProviderStamp {
 }
 
 import type { CheckPolicyV1 } from "./capabilities/check-policy.js";
+import type { OnboardingHarvesterV1 } from "./capabilities/onboarding-harvester.js";
 import type { OntologyPackV1 } from "./capabilities/ontology-pack.js";
 import type { PropertyAlignmentV1 } from "./capabilities/property-alignment.js";
 import type { ReferenceExtractorV1 } from "./capabilities/reference-extractor.js";
@@ -86,6 +91,8 @@ export interface KibiPluginCapabilities {
   readonly searchHints?: SearchHintsV1;
   /** What a source file references, read without running it (source proofs). */
   readonly referenceExtractor?: ReferenceExtractorV1;
+  /** Optional offline bootstrap doc harvesting and code/test traceability advice. */
+  readonly onboardingHarvester?: OnboardingHarvesterV1;
 }
 
 export interface KibiPluginV1 {

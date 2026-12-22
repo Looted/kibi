@@ -4,10 +4,11 @@
   "sourceFile": "packages/cli/src/operations/bootstrap/plugin-offers.ts",
   "symbol": "pluginOffers",
   "verdict": "keeps",
-  "note": "Only the reason text of the reference-language offer now receives the workspace root for the install command; which plugins are offered, the declined and activated filters and the bare-name validation are unchanged.",
+  "note": "pluginOffers keeps @getkibi/plugin-ui component detection, suppresses activated or declined plugins across all offers including @getkibi/plugin-local-semantic and @getkibi/plugin-onboarding, and leaves bare-package declinedPlugins validation intact.",
   "statementHash": "sha256:470dbad486451ed412cb66dfba89f0109b1650810edcd823a9fda8cb965848f1",
-  "codeHash": "sha256:11fe6fc0b53948024ad545c221831e2f2f1724b06ec40fe8471c54ea61db4d0f",
-  "startLine": 112,
-  "endLine": 189,
-  "recordedAt": "2026-12-08T18:34:59.946Z"
+  "codeHash": "sha256:51868c55d7e58ff324ed080ef4c0188c4847b35fcc666103988a1eedc34b39a2",
+  "startLine": 114,
+  "endLine": 245,
+  "codeLines": 127,
+  "recordedAt": "2026-12-22T11:29:32.677Z"
 }

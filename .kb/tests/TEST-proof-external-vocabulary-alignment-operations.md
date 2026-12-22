@@ -1,5 +1,5 @@
 ---
-title: An external vocabulary alignment provider shall run only for kb_model_requirement, by an exhaustive proof
+title: An external vocabulary alignment provider shall run only for kb_model_requirement or kb_plan_bootstrap, by an exhaustive proof
 status: passing
 tags:
   - proof
@@ -18,7 +18,7 @@ proof_contract:
   domain_source:
     symbol_id: SYM-const-external-vocabulary-alignment-operations
   proves:
-    - CLAIM-F71286DA6318994F
+    - CLAIM-1CBAF9C43860C95E
 origin:
   kind: agent
   recorded_at: '2026-10-28T10:46:27.769Z'
@@ -26,20 +26,20 @@ id: TEST-proof-external-vocabulary-alignment-operations
 type: test
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-791ef18169072651f09a3e3b
+    receipt_id: PR-4d870def6fdb3a1adddf023e
     test_id: TEST-proof-external-vocabulary-alignment-operations
     scope: unit
     outcome: passed
-    code_snapshot: 0f118eb22ae607d264534c30fa29c7c1ee01c0cb95dd6f16c01f9dfd67f81f21
-    environment_hash: 8c28bfe97999f50f6b499d06d26c16ce63bd84a450e406e91985a733468b47c7
-    started_at: '2026-12-22T04:46:10.664Z'
-    finished_at: '2026-12-22T05:01:19.636Z'
-    artifact_digest: bac2d98bdfad91cc8297780e809697d4812632ec1ab4d987d5cd7062e5139058
-    contract_hash: 219a878b69880cd1ef6838c33094b426c272fce1e438aea1a21b668cd12d07cc
-    binding_hash: aac557d74b112243906178859b61838877ab5edd64d985c649d1000381c693a8
-    fingerprint: d9b850413fb58439b81464119f373e8bb21ee41323f5ee8fef1492480fb6718e
+    code_snapshot: d04dbf803e80dcd0bea7bbe08537e831e17196c444c56431ecaa9219eae11788
+    environment_hash: 6cc12bd2fec15dad69d6dc23d8b4b43c178ccac5c1d2205b2f3d064c00c8d760
+    started_at: '2026-12-22T11:16:24.772Z'
+    finished_at: '2026-12-22T11:16:25.018Z'
+    artifact_digest: 3213d4bd706237b94446bcf490d78e0957d901efc25eff1ddebc9e435ec52ccb
+    contract_hash: 11a0b992e18cc1662b2350452d97af4754b9865a2c54293c2a5f4e1213eea117
+    binding_hash: 16a7f40f808247d0bfb4d593ff9dc6ac267eb86aa4cf7af02cf962ac9b3f01c9
+    fingerprint: ca00f5a362d351497ea9fcf8afce0e50b1ec2e6d43f1b8dde14887fbc3239680
     fingerprint_components:
-      contract: 219a878b69880cd1ef6838c33094b426c272fce1e438aea1a21b668cd12d07cc
+      contract: 11a0b992e18cc1662b2350452d97af4754b9865a2c54293c2a5f4e1213eea117
       integration: 41d3ed0ab7afab1838edccfd3c24450bd77214cd1a41cdc82378e69a99b2e84f
       command: 7c365191a875641a88c83d96feedbb95a8c54007a2602b1eaa2e7742d2ae0e24
       bindings: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
@@ -68,19 +68,23 @@ proof_receipts:
         symbol_id: SYM-const-external-vocabulary-alignment-operations
         members:
           - kb_model_requirement
+          - kb_plan_bootstrap
       results:
         - member: kb_model_requirement
           outcome: passed
-    certificate_digest: 217ff196db77978ae965319c48a031e27a7c87c5397bf7caf71027da4d8c25cb
+        - member: kb_plan_bootstrap
+          outcome: passed
+    certificate_digest: 9aec8ffb24b5690981bc6206ddff99054a2ccecda4b8396257844e63cf879fdd
     claim_bindings:
-      - claim_key: CLAIM-F71286DA6318994F
-        requirement_id: REQ-kibi-vocabulary-alignment-settings
-        fact_id: FACT-external-vocabulary-alignment-operations
+      - claim_key: CLAIM-1CBAF9C43860C95E
+        requirement_id: REQ-kibi-vocabulary-alignment-settings-v2
+        fact_id: FACT-external-vocabulary-alignment-operations-v2
         binding: derived
         scope: code
         obligation:
           kind: set_equals
           members:
             - kb_model_requirement
+            - kb_plan_bootstrap
 ---
 Proves that an external vocabulary alignment provider shall run only for kb_model_requirement, against the code Kibi reads at ingest.

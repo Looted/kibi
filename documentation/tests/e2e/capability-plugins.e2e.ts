@@ -1,7 +1,7 @@
 /*
  * E2E: externally observable capability-plugin behavior.
  *
- * REQ-capability-plugin-observable-behavior-v1 — activation is explicit,
+ * REQ-capability-plugin-observable-behavior-v2 — activation is explicit,
  * undeclared/path/global packages are rejected, inactive plugins are not
  * imported, builtin-only is the default, replace/augment/shadow follow the
  * documented contract, maintenance operations do not import third-party
@@ -480,8 +480,9 @@ try {
   }
   assert(
     allowsExternalSemanticClassifier("kb_semantic_advisor") &&
-      allowsExternalSemanticClassifier("kb_compile_intent"),
-    "advisor and compile-intent remain the classifier allowlist",
+      allowsExternalSemanticClassifier("kb_compile_intent") &&
+      allowsExternalSemanticClassifier("kb_plan_bootstrap"),
+    "advisor, compile-intent, and offline bootstrap remain the classifier allowlist",
   );
 
   const driftedRoot = join(root, "node_modules", "example-drifted-plugin");

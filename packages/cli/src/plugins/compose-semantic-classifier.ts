@@ -26,7 +26,10 @@ import {
   validateSemanticClassifierResult,
 } from "@getkibi/plugin-sdk";
 
-import { allowsExternalSemanticClassifier } from "./external-allowlist.js";
+import {
+  allowsExternalSemanticClassifier,
+  filterResolutionForOperation,
+} from "./external-allowlist.js";
 import type {
   CapabilityModeResolution,
   CapabilityProviderBinding,
@@ -176,11 +179,15 @@ function decisionsInInputOrder(
  * (`kb_semantic_advisor`, `kb_compile_intent`).
  */
 export async function composeSemanticClassification(
-  resolution: CapabilityModeResolution<SemanticClassifierV1>,
+  rawResolution: CapabilityModeResolution<SemanticClassifierV1>,
   input: SemanticClassifierInput,
   options: Readonly<{ operationName: string }>,
 ): Promise<ComposedSemanticClassifierResult> {
   const allowExternal = allowsExternalSemanticClassifier(options.operationName);
+  const resolution = filterResolutionForOperation(
+    rawResolution,
+    options.operationName,
+  );
   const stamps: PluginProviderStamp[] = [];
   const diagnostics: SemanticClassifierDiagnostic[] = [];
   const shadowComparisons: Array<{

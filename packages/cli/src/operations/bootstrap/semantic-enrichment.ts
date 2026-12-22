@@ -1,0 +1,989 @@
+import { createHash } from "node:crypto";
+import {
+  type ClaimComparisonPair,
+  NEW_PROPERTY_CHOICE,
+  NEW_SUBJECT_CHOICE,
+  ONBOARDING_NO_MATCH_CHOICE,
+  type OnboardingDocSpanInput,
+  type OnboardingHarvesterV1,
+  type OnboardingRequirementTarget,
+  type OnboardingSymbolInput,
+  type OnboardingTestBlockInput,
+  type OntologyPackV1,
+  type PropertyAlignmentV1,
+  type PropertyCandidate,
+  type SemanticClassifierV1,
+  type SubjectCandidate,
+  type VocabularyAlignmentV1,
+} from "@getkibi/plugin-sdk";
+
+import { composeOnboardingHarvest } from "../../plugins/compose-onboarding-harvester.js";
+import { composeOntologyMatches } from "../../plugins/compose-ontology-packs.js";
+import { composePropertyRanking } from "../../plugins/compose-property-alignment.js";
+import { composeSemanticClassification } from "../../plugins/compose-semantic-classifier.js";
+import {
+  composeClaimComparison,
+  composeSubjectRanking,
+} from "../../plugins/compose-vocabulary-alignment.js";
+import { filterResolutionForOperation } from "../../plugins/external-allowlist.js";
+import type {
+  CapabilityModeResolution,
+  CapabilityRegistry,
+} from "../../plugins/registry.js";
+import type { OperationContext } from "../../public/operations/runtime-types.js";
+import {
+  type SemanticClaim,
+  buildStrictWriteSet,
+} from "../../utils/strict-modeling.js";
+import { inferPropertyValueDimension } from "../modeling/vocabulary-alignment.js";
+import {
+  asImportedRule,
+  bootstrapProvenance,
+  confidenceBand,
+  provenanceBody,
+  strictPlan,
+  upsert,
+  withDocumentBody,
+} from "./candidate-helpers.js";
+import type { ExistingRequirement } from "./claim-restatement.js";
+import { normalizeClaimStatement } from "./requirement-claims.js";
+import type {
+  BootstrapEvidence,
+  Candidate,
+  SourceOnlySignal,
+} from "./types.js";
+
+const BOOTSTRAP_OPERATION = "kb_plan_bootstrap";
+const PARAPHRASE_CONFIDENCE_FLOOR = 0.75;
+const DOC_OBSERVATION_CONFIDENCE_FLOOR = 0.7;
+const DOC_INTENT_CONFIDENCE_FLOOR = 0.75;
+const CODE_INVARIANT_CONFIDENCE_FLOOR = 0.7;
+const CROSS_MODAL_MATCH_CONFIDENCE_FLOOR = 0.55;
+const MAX_HARVEST_DOC_SPANS = 128;
+const MAX_HARVEST_SYMBOLS = 256;
+const MAX_HARVEST_TEST_BLOCKS = 256;
+
+function shortHash(...parts: readonly string[]): string {
+  return createHash("sha256")
+    .update(parts.join("\u0000"))
+    .digest("hex")
+    .slice(0, 16)
+    .toUpperCase();
+}
+
+function hasOfflineExternalBinding<T>(
+  resolution: CapabilityModeResolution<T>,
+): boolean {
+  const filtered = filterResolutionForOperation(
+    resolution,
+    BOOTSTRAP_OPERATION,
+  );
+  return (
+    filtered.replace !== null ||
+    filtered.augment.length > 0 ||
+    filtered.shadow.length > 0
+  );
+}
+
+interface StrictCandidateMeta {
+  readonly index: number;
+  readonly candidate: Candidate;
+  readonly reqStep: Readonly<Record<string, unknown>>;
+  readonly subjStep: Readonly<Record<string, unknown>>;
+  readonly propStep: Readonly<Record<string, unknown>>;
+  readonly subjectKey: string;
+  readonly propertyKey: string;
+  readonly operator: SemanticClaim["operator"];
+  readonly value: SemanticClaim["value"];
+  readonly source: string;
+  readonly textRef: string | undefined;
+  readonly rationale: string | undefined;
+  readonly reqBody: string | undefined;
+}
+
+function readStrictCandidateMeta(
+  candidate: Candidate,
+  index: number,
+): StrictCandidateMeta | null {
+  if (candidate.entityType !== "req") return null;
+  const reqStep = candidate.applyPlan.find((step) => step.type === "req");
+  const subjStep = candidate.applyPlan.find(
+    (step) =>
+      step.type === "fact" &&
+      (step.properties as Record<string, unknown> | undefined)?.fact_kind ===
+        "subject",
+  );
+  const propStep = candidate.applyPlan.find(
+    (step) =>
+      step.type === "fact" &&
+      (step.properties as Record<string, unknown> | undefined)?.fact_kind ===
+        "property_value",
+  );
+  if (!reqStep || !subjStep || !propStep) return null;
+  const propProps = propStep.properties as Record<string, unknown>;
+  const reqProps = (reqStep.properties ?? {}) as Record<string, unknown>;
+  const subjectKey = propProps.subject_key;
+  const propertyKey = propProps.property_key;
+  const operator = propProps.operator;
+  if (
+    typeof subjectKey !== "string" ||
+    typeof propertyKey !== "string" ||
+    typeof operator !== "string"
+  ) {
+    return null;
+  }
+  const polarity = propProps.polarity;
+  let resolvedOp = operator as SemanticClaim["operator"];
+  let value: SemanticClaim["value"];
+  if (typeof polarity === "string") {
+    resolvedOp = "polarity";
+    value = polarity;
+  } else if (typeof propProps.value_bool === "boolean") {
+    resolvedOp = "bool";
+    value = propProps.value_bool;
+  } else if (typeof propProps.value_int === "number") {
+    value = propProps.value_int;
+  } else if (typeof propProps.value_number === "number") {
+    value = propProps.value_number;
+  } else if (Array.isArray(propProps.value_set)) {
+    value = propProps.value_set as readonly string[];
+  } else if (typeof propProps.value_string === "string") {
+    value = propProps.value_string;
+  } else {
+    return null;
+  }
+  const doc = reqStep.document as { body?: unknown } | undefined;
+  return {
+    index,
+    candidate,
+    reqStep,
+    subjStep,
+    propStep,
+    subjectKey,
+    propertyKey,
+    operator: resolvedOp,
+    value,
+    source: typeof reqProps.source === "string" ? reqProps.source : "bootstrap",
+    textRef:
+      typeof reqProps.text_ref === "string" ? reqProps.text_ref : undefined,
+    rationale:
+      typeof reqProps.rationale === "string" ? reqProps.rationale : undefined,
+    reqBody: typeof doc?.body === "string" ? doc.body : undefined,
+  };
+}
+
+function rebuildAlignedCandidate(
+  meta: StrictCandidateMeta,
+  newSubjectKey: string,
+  newPropertyKey: string,
+  extraEvidence: readonly string[],
+): Candidate {
+  const rebuilt = buildStrictWriteSet({
+    claim: {
+      source: meta.source,
+      subjectKey: newSubjectKey,
+      propertyKey: newPropertyKey,
+      operator: meta.operator,
+      value: meta.value,
+      confidence: meta.candidate.confidence,
+      ...(meta.textRef ? { provenance: meta.textRef } : {}),
+    },
+    statement: meta.candidate.title,
+  });
+  if (!rebuilt.isStrict) return meta.candidate;
+  const applyPlan = strictPlan(rebuilt).map((step) => {
+    if (step.type !== "req") return step;
+    let next: Readonly<Record<string, unknown>> = meta.textRef
+      ? asImportedRule(step, meta.textRef)
+      : step;
+    if (meta.rationale) {
+      next = {
+        ...next,
+        properties: {
+          ...(next.properties as Record<string, unknown> | undefined),
+          rationale: meta.rationale,
+        },
+      };
+    }
+    if (meta.reqBody !== undefined) {
+      next = { ...next, document: { body: meta.reqBody } };
+    }
+    return next;
+  });
+  return {
+    ...meta.candidate,
+    evidence: [...meta.candidate.evidence, ...extraEvidence],
+    relationships: rebuilt.relationships.map(({ type, from, to }) => ({
+      type,
+      from,
+      to,
+    })),
+    applyPlan,
+  };
+}
+
+interface ExtractedHarvestInputs {
+  readonly docSpans: readonly OnboardingDocSpanInput[];
+  readonly docSourcePaths: ReadonlyMap<string, string>;
+  readonly symbols: readonly OnboardingSymbolInput[];
+  readonly symbolSourcePaths: ReadonlyMap<string, string>;
+  readonly testBlocks: readonly OnboardingTestBlockInput[];
+}
+
+function extractHarvestInputs(
+  evidence: readonly BootstrapEvidence[],
+  includeGenericMarkdown: boolean,
+): ExtractedHarvestInputs {
+  const docSpans: OnboardingDocSpanInput[] = [];
+  const docSourcePaths = new Map<string, string>();
+  const symbols: OnboardingSymbolInput[] = [];
+  const symbolSourcePaths = new Map<string, string>();
+  const testBlocks: OnboardingTestBlockInput[] = [];
+
+  for (const item of evidence) {
+    const relativePath = item.relativePath ?? item.label;
+    const sourcePath = item.absolutePath ?? relativePath;
+    const content = item.content;
+    if (typeof content !== "string" || content.length === 0) continue;
+
+    if (
+      item.kind === "generic_markdown" &&
+      includeGenericMarkdown &&
+      docSpans.length < MAX_HARVEST_DOC_SPANS
+    ) {
+      let heading: string | undefined;
+      let fenced = false;
+      let inKibiManaged = false;
+      for (const [idx, rawLine] of content.split(/\r?\n/).entries()) {
+        if (docSpans.length >= MAX_HARVEST_DOC_SPANS) break;
+        if (/^\s*(```|~~~)/.test(rawLine)) {
+          fenced = !fenced;
+          continue;
+        }
+        if (fenced) continue;
+        if (/<!--\s*BEGIN kibi-managed\b/i.test(rawLine)) {
+          inKibiManaged = true;
+          continue;
+        }
+        if (inKibiManaged) {
+          if (/<!--\s*END kibi-managed\b/i.test(rawLine)) inKibiManaged = false;
+          continue;
+        }
+        const headingMatch = rawLine.match(/^\s*#+\s*(.+)/);
+        if (headingMatch?.[1]) {
+          heading = headingMatch[1].trim();
+          continue;
+        }
+        const statement = normalizeClaimStatement(rawLine);
+        const isQuestionOrTodo = /\?\s*$|^\s*(?:todo|tbd|fixme)\b/i.test(
+          statement,
+        );
+        if (
+          !statement ||
+          statement.length < 18 ||
+          /^[-:| ]+$/.test(statement) ||
+          (!isQuestionOrTodo && /\b(must|shall|should)\b/i.test(statement))
+        ) {
+          continue;
+        }
+        const lineNo = idx + 1;
+        const spanKey = `${relativePath}#L${lineNo}`;
+        docSpans.push({
+          spanKey,
+          path: relativePath,
+          line: lineNo,
+          ...(heading ? { heading } : {}),
+          text: statement,
+        });
+        docSourcePaths.set(spanKey, sourcePath);
+      }
+    } else if (
+      item.kind === "source_symbols" &&
+      symbols.length < MAX_HARVEST_SYMBOLS
+    ) {
+      const seenInFile = new Set<string>();
+      for (const rawLine of content.split(/\r?\n/)) {
+        if (symbols.length >= MAX_HARVEST_SYMBOLS) break;
+        const trimmed = rawLine.trim();
+        if (!trimmed || trimmed.startsWith("//") || trimmed.startsWith("#")) {
+          continue;
+        }
+        let kind: string | undefined;
+        let name: string | undefined;
+        const tsExport = rawLine.match(
+          /^\s*export\s+(?:default\s+)?(?:async\s+)?(function|class|const|let|interface|type|enum)\s+([A-Za-z_$][A-Za-z0-9_$]*)\b/,
+        );
+        if (tsExport) {
+          kind = tsExport[1];
+          name = tsExport[2];
+        } else {
+          const pyDecl = rawLine.match(
+            /^(def|class)\s+([A-Za-z_][A-Za-z0-9_]*)\b/,
+          );
+          if (pyDecl) {
+            kind = pyDecl[1] === "def" ? "function" : "class";
+            name = pyDecl[2];
+          } else {
+            const pyConst = rawLine.match(/^([A-Z][A-Z0-9_]{2,})\s*=\s*\S/);
+            if (pyConst) {
+              kind = "const";
+              name = pyConst[1];
+            } else {
+              const rustPub = rawLine.match(
+                /^\s*pub\s+(?:async\s+)?(fn|struct|enum|trait|type|const|static)\s+([A-Za-z_][A-Za-z0-9_]*)\b/,
+              );
+              if (rustPub) {
+                kind = rustPub[1] === "fn" ? "function" : rustPub[1];
+                name = rustPub[2];
+              } else {
+                const goDecl = rawLine.match(
+                  /^(func|type|const|var)\s+(?:\([^)]*\)\s*)?([A-Z][A-Za-z0-9_]*)\b/,
+                );
+                if (goDecl) {
+                  kind = goDecl[1] === "func" ? "function" : goDecl[1];
+                  name = goDecl[2];
+                }
+              }
+            }
+          }
+        }
+        if (!kind || !name || seenInFile.has(name)) continue;
+        seenInFile.add(name);
+        const symbolKey = `${relativePath}::${name}`;
+        symbols.push({
+          symbolKey,
+          path: relativePath,
+          name,
+          kind,
+          signature: trimmed.slice(0, 200),
+        });
+        symbolSourcePaths.set(symbolKey, sourcePath);
+      }
+    } else if (
+      item.kind === "test_topology" &&
+      testBlocks.length < MAX_HARVEST_TEST_BLOCKS
+    ) {
+      let suiteTitle: string | undefined;
+      let sawRustTestAttr = false;
+      for (const [idx, rawLine] of content.split(/\r?\n/).entries()) {
+        if (testBlocks.length >= MAX_HARVEST_TEST_BLOCKS) break;
+        const suiteMatch = rawLine.match(
+          /^\s*(?:describe|context)(?:\.(?:only|skip))?\s*\(\s*(['"`])([^'"`]+)\1/,
+        );
+        if (suiteMatch?.[2]) {
+          suiteTitle = suiteMatch[2].trim();
+          continue;
+        }
+        const jsTest = rawLine.match(
+          /^\s*(?:it|test)(?:\.(?:only|skip|concurrent))?\s*\(\s*(['"`])([^'"`]+)\1/,
+        );
+        let testTitle: string | undefined = jsTest?.[2]?.trim();
+        if (!testTitle) {
+          const pyTest = rawLine.match(/^\s*def\s+(test_[A-Za-z0-9_]+)\s*\(/);
+          if (pyTest?.[1]) testTitle = pyTest[1];
+        }
+        if (!testTitle) {
+          const goTest = rawLine.match(/^\s*func\s+(Test[A-Za-z0-9_]+)\s*\(/);
+          if (goTest?.[1]) testTitle = goTest[1];
+        }
+        if (!testTitle) {
+          if (/^\s*#\[(?:tokio::)?test\b/.test(rawLine)) {
+            sawRustTestAttr = true;
+            continue;
+          }
+          if (sawRustTestAttr) {
+            const rustFn = rawLine.match(
+              /^\s*(?:pub\s+)?(?:async\s+)?fn\s+([A-Za-z_][A-Za-z0-9_]*)\s*\(/,
+            );
+            sawRustTestAttr = false;
+            if (rustFn?.[1]) testTitle = rustFn[1];
+          }
+        } else {
+          sawRustTestAttr = false;
+        }
+        if (!testTitle) continue;
+        const lineNo = idx + 1;
+        testBlocks.push({
+          testKey: `${relativePath}#L${lineNo}`,
+          path: relativePath,
+          line: lineNo,
+          ...(suiteTitle ? { suiteTitle } : {}),
+          testTitle,
+        });
+      }
+    }
+  }
+
+  return {
+    docSpans,
+    docSourcePaths,
+    symbols,
+    symbolSourcePaths,
+    testBlocks,
+  };
+}
+
+function buildHarvestedDocFactCandidate(
+  span: OnboardingDocSpanInput,
+  sourcePath: string,
+  kind: "observation" | "open_question",
+  confidence: number,
+): Candidate {
+  const rounded = Number(confidence.toFixed(2));
+  const id = `FACT-HARVEST-${kind === "open_question" ? "QUESTION" : "OBS"}-${shortHash(span.path, String(span.line), span.text)}`;
+  const entity = {
+    type: "fact",
+    id,
+    title: span.text,
+    status: "active",
+    fact_kind: "observation",
+    source: `bootstrap:onboarding-harvester:${span.path}`,
+    text_ref: `${span.path}#L${span.line}`,
+    tags: [
+      "bootstrap",
+      "bootstrap:harvested-doc",
+      kind === "open_question" ? "review:open-question" : "claim:observation",
+    ],
+  };
+  return {
+    candidateId: `harvest:doc:${id.toLowerCase()}`,
+    entityType: "fact",
+    title: span.text,
+    sourceKind: "generic_markdown",
+    sourcePath,
+    confidence: rounded,
+    confidenceBand: confidenceBand(rounded),
+    evidence: [
+      `harvested_doc_${kind}:${span.path}#L${span.line}`,
+      ...(span.heading ? [`heading:${span.heading}`] : []),
+    ],
+    relationships: [],
+    applyPlan: [
+      withDocumentBody(
+        upsert(entity),
+        provenanceBody(
+          span.text,
+          bootstrapProvenance(
+            "onboarding harvester",
+            `${span.path} line ${span.line}`,
+            rounded,
+          ),
+        ),
+      ),
+    ],
+  };
+}
+
+function buildCodeInvariantCandidate(
+  sym: OnboardingSymbolInput,
+  sourcePath: string,
+  confidence: number,
+): Candidate {
+  const rounded = Number(confidence.toFixed(2));
+  const id = `FACT-HARVEST-INVARIANT-${shortHash(sym.path, sym.name, sym.signature)}`;
+  const title = `Code invariant ${sym.name} in ${sym.path}: ${sym.signature}`;
+  const entity = {
+    type: "fact",
+    id,
+    title,
+    status: "active",
+    fact_kind: "observation",
+    source: `bootstrap:onboarding-harvester:${sym.path}`,
+    text_ref: sym.path,
+    tags: ["bootstrap", "bootstrap:code-invariant", "review:confirm-intent"],
+  };
+  return {
+    candidateId: `harvest:invariant:${id.toLowerCase()}`,
+    entityType: "fact",
+    title,
+    sourceKind: "source_symbols",
+    sourcePath,
+    confidence: rounded,
+    confidenceBand: confidenceBand(rounded),
+    evidence: [
+      `harvested_code_invariant:${sym.path}::${sym.name}`,
+      `symbol_role:${sym.path}::${sym.name}=config_invariant`,
+    ],
+    relationships: [],
+    applyPlan: [
+      withDocumentBody(
+        upsert(entity),
+        provenanceBody(
+          title,
+          bootstrapProvenance("onboarding harvester", sym.path, rounded),
+        ),
+      ),
+    ],
+  };
+}
+
+/**
+ * Enrich a bootstrap plan using configured offline (`permissions.network === false`)
+ * capability providers (`semanticClassifier`, `vocabularyAlignment`,
+ * `propertyAlignment`, `ontologyPack`, `onboardingHarvester`).
+ *
+ * When no offline external capability provider is active for this workspace,
+ * returns the input candidates and signals unchanged. Networked providers are
+ * strictly excluded by `filterResolutionForOperation` for `kb_plan_bootstrap`.
+ */
+export async function enrichBootstrapWithOfflineSemantics(
+  context: OperationContext,
+  input: Readonly<{
+    builtCandidates: readonly Candidate[];
+    claimedCandidates: readonly Candidate[];
+    builtSignals: readonly SourceOnlySignal[];
+    claimedSignals: readonly SourceOnlySignal[];
+    existingRequirements: readonly ExistingRequirement[];
+    evidence?: readonly BootstrapEvidence[];
+    includeGenericMarkdown?: boolean;
+  }>,
+): Promise<{
+  readonly builtCandidates: readonly Candidate[];
+  readonly claimedCandidates: readonly Candidate[];
+  readonly builtSignals: readonly SourceOnlySignal[];
+  readonly claimedSignals: readonly SourceOnlySignal[];
+  readonly diagnostics: readonly string[];
+}> {
+  if (!context.ensurePlugins) {
+    return {
+      builtCandidates: input.builtCandidates,
+      claimedCandidates: input.claimedCandidates,
+      builtSignals: input.builtSignals,
+      claimedSignals: input.claimedSignals,
+      diagnostics: [],
+    };
+  }
+
+  let registry: CapabilityRegistry;
+  let vocabRes: CapabilityModeResolution<VocabularyAlignmentV1>;
+  let propRes: CapabilityModeResolution<PropertyAlignmentV1>;
+  let classRes: CapabilityModeResolution<SemanticClassifierV1>;
+  let ontoRes: CapabilityModeResolution<OntologyPackV1>;
+  let onboardRes: CapabilityModeResolution<OnboardingHarvesterV1>;
+  try {
+    registry = await context.ensurePlugins();
+    [vocabRes, propRes, classRes, ontoRes, onboardRes] = await Promise.all([
+      registry.resolveVocabularyAlignment(),
+      registry.resolvePropertyAlignment(),
+      registry.resolveSemanticClassifiers(),
+      registry.resolveOntologyPacks(),
+      registry.resolveOnboardingHarvester(),
+    ]);
+  } catch {
+    return {
+      builtCandidates: input.builtCandidates,
+      claimedCandidates: input.claimedCandidates,
+      builtSignals: input.builtSignals,
+      claimedSignals: input.claimedSignals,
+      diagnostics: [],
+    };
+  }
+
+  const hasVocab = hasOfflineExternalBinding(vocabRes);
+  const hasProp = hasOfflineExternalBinding(propRes);
+  const hasClass = hasOfflineExternalBinding(classRes);
+  const hasOnto = hasOfflineExternalBinding(ontoRes);
+  const hasOnboard = hasOfflineExternalBinding(onboardRes);
+
+  if (!hasVocab && !hasProp && !hasClass && !hasOnto && !hasOnboard) {
+    return {
+      builtCandidates: input.builtCandidates,
+      claimedCandidates: input.claimedCandidates,
+      builtSignals: input.builtSignals,
+      claimedSignals: input.claimedSignals,
+      diagnostics: [],
+    };
+  }
+
+  const diagnostics: string[] = [];
+  const builtLen = input.builtCandidates.length;
+  const nextCandidates = [...input.builtCandidates, ...input.claimedCandidates];
+
+  // 1. Paraphrase near-restatement check against existing KB requirements via compareClaims
+  if (hasVocab && input.existingRequirements.length > 0) {
+    for (let idx = 0; idx < nextCandidates.length; idx++) {
+      const cand = nextCandidates[idx] as Candidate;
+      if (
+        cand.entityType !== "req" ||
+        cand.evidence.some((e) => e.startsWith("possible_restatement:"))
+      ) {
+        continue;
+      }
+      const pairs: ClaimComparisonPair[] = input.existingRequirements.map(
+        (req) => ({
+          pairKey: `${cand.candidateId}::${req.id}`,
+          sharedKey: req.id,
+          left: { claimText: cand.title },
+          right: {
+            claimText: req.semanticText || req.title,
+            factId: req.id,
+          },
+        }),
+      );
+      const compared = await composeClaimComparison(
+        vocabRes,
+        { pairs },
+        { operationName: BOOTSTRAP_OPERATION },
+      );
+      const hit = compared.results
+        .filter(
+          (j) =>
+            j.sameObligation && j.confidence >= PARAPHRASE_CONFIDENCE_FLOOR,
+        )
+        .sort((a, b) => b.confidence - a.confidence)[0];
+      if (hit) {
+        const reqId = hit.pairKey.split("::").slice(1).join("::");
+        nextCandidates[idx] = {
+          ...cand,
+          evidence: [...cand.evidence, `possible_restatement:${reqId}`],
+        };
+        diagnostics.push(
+          `Bootstrap candidate ${cand.candidateId} semantically restates current requirement ${reqId} (confidence ${hit.confidence.toFixed(2)}); it is still planned for review.`,
+        );
+      }
+    }
+  }
+
+  // 2. Intra-batch subject & property convergence across strict requirement candidates
+  if (hasVocab || hasProp) {
+    const seenSubjects = new Map<string, SubjectCandidate>();
+    const seenPropertiesBySubject = new Map<
+      string,
+      Map<string, PropertyCandidate>
+    >();
+
+    for (let idx = 0; idx < nextCandidates.length; idx++) {
+      const meta = readStrictCandidateMeta(
+        nextCandidates[idx] as Candidate,
+        idx,
+      );
+      if (!meta) continue;
+
+      let chosenSubject = meta.subjectKey;
+      let chosenProperty = meta.propertyKey;
+      const extraEvidence: string[] = [];
+
+      const existingSubjCandidates = [...seenSubjects.values()].filter(
+        (s) => s.subjectKey !== chosenSubject,
+      );
+      if (hasVocab && existingSubjCandidates.length > 0) {
+        const ranked = await composeSubjectRanking(
+          vocabRes,
+          {
+            clauses: [
+              {
+                claimKey: meta.candidate.candidateId,
+                text: meta.candidate.title,
+                proposedSubjectKey: chosenSubject,
+                candidates: existingSubjCandidates,
+              },
+            ],
+          },
+          { operationName: BOOTSTRAP_OPERATION },
+        );
+        const decision = ranked.results[0];
+        if (decision && decision.choice !== NEW_SUBJECT_CHOICE) {
+          diagnostics.push(
+            `offline-subject-aligned: ${meta.candidate.candidateId} converged subject ${chosenSubject} -> ${decision.choice} (confidence ${decision.confidence.toFixed(2)}).`,
+          );
+          extraEvidence.push(
+            `offline_subject_aligned:${chosenSubject}->${decision.choice}`,
+          );
+          chosenSubject = decision.choice;
+        }
+      }
+
+      if (!seenSubjects.has(chosenSubject)) {
+        seenSubjects.set(chosenSubject, {
+          subjectKey: chosenSubject,
+          score: 1,
+          title: chosenSubject,
+          requirementTitles: [meta.candidate.title],
+        });
+      }
+
+      const propProps = meta.propStep.properties as Record<string, unknown>;
+      const dim = inferPropertyValueDimension(
+        propProps.unit as string | undefined,
+        propProps.value_type as string | undefined,
+      );
+      let propPool = seenPropertiesBySubject.get(chosenSubject);
+      if (!propPool) {
+        propPool = new Map<string, PropertyCandidate>();
+        seenPropertiesBySubject.set(chosenSubject, propPool);
+      }
+      const existingPropCandidates = [...propPool.values()].filter(
+        (p) => p.propertyKey !== chosenProperty,
+      );
+      if (hasProp && existingPropCandidates.length > 0) {
+        const propRanked = await composePropertyRanking(
+          propRes,
+          {
+            clauses: [
+              {
+                claimKey: meta.candidate.candidateId,
+                text: meta.candidate.title,
+                subjectKey: chosenSubject,
+                proposedPropertyKey: chosenProperty,
+                ...(dim !== "unknown" ? { valueDimension: dim } : {}),
+                candidates: existingPropCandidates,
+              },
+            ],
+          },
+          { operationName: BOOTSTRAP_OPERATION },
+        );
+        const propDecision = propRanked.results[0];
+        if (propDecision && propDecision.choice !== NEW_PROPERTY_CHOICE) {
+          diagnostics.push(
+            `offline-property-aligned: ${meta.candidate.candidateId} converged property ${chosenProperty} -> ${propDecision.choice} on ${chosenSubject} (confidence ${propDecision.confidence.toFixed(2)}).`,
+          );
+          extraEvidence.push(
+            `offline_property_aligned:${chosenProperty}->${propDecision.choice}`,
+          );
+          chosenProperty = propDecision.choice;
+        }
+      }
+
+      if (!propPool.has(chosenProperty)) {
+        propPool.set(chosenProperty, {
+          propertyKey: chosenProperty,
+          ...(dim !== "unknown" ? { valueDimension: dim } : {}),
+          sampleText: meta.candidate.title,
+        });
+      }
+
+      if (
+        chosenSubject !== meta.subjectKey ||
+        chosenProperty !== meta.propertyKey
+      ) {
+        nextCandidates[idx] = rebuildAlignedCandidate(
+          meta,
+          chosenSubject,
+          chosenProperty,
+          extraEvidence,
+        );
+      }
+    }
+  }
+
+  // 3. Offline onboarding harvester: non-modal doc spans, code invariants, and symbol/test traceability hints
+  const harvestedBuiltCandidates: Candidate[] = [];
+  const harvestedBuiltSignals: SourceOnlySignal[] = [];
+
+  if (hasOnboard && input.evidence && input.evidence.length > 0) {
+    const extracted = extractHarvestInputs(
+      input.evidence,
+      input.includeGenericMarkdown ?? true,
+    );
+    const candidateIndexByKey = new Map<string, number>();
+    const requirementTargets: OnboardingRequirementTarget[] = [];
+    for (let idx = 0; idx < nextCandidates.length; idx++) {
+      const cand = nextCandidates[idx] as Candidate;
+      if (cand.entityType !== "req") continue;
+      if (candidateIndexByKey.has(cand.candidateId)) continue;
+      candidateIndexByKey.set(cand.candidateId, idx);
+      const meta = readStrictCandidateMeta(cand, idx);
+      requirementTargets.push({
+        requirementKey: cand.candidateId,
+        statement: cand.title,
+        ...(meta ? { subjectKey: meta.subjectKey } : {}),
+      });
+    }
+
+    if (
+      extracted.docSpans.length > 0 ||
+      extracted.symbols.length > 0 ||
+      extracted.testBlocks.length > 0
+    ) {
+      const harvested = await composeOnboardingHarvest(
+        onboardRes,
+        {
+          docSpans: extracted.docSpans,
+          symbols: extracted.symbols,
+          testBlocks: extracted.testBlocks,
+          requirementTargets,
+        },
+        { operationName: BOOTSTRAP_OPERATION },
+      );
+
+      const docSpanByKey = new Map(
+        extracted.docSpans.map((s) => [s.spanKey, s]),
+      );
+      for (const decision of harvested.result.docDecisions) {
+        const span = docSpanByKey.get(decision.spanKey);
+        if (!span) continue;
+        const sourcePath =
+          extracted.docSourcePaths.get(decision.spanKey) ?? span.path;
+        if (
+          (decision.kind === "observation" ||
+            decision.kind === "open_question") &&
+          decision.confidence >= DOC_OBSERVATION_CONFIDENCE_FLOOR
+        ) {
+          harvestedBuiltCandidates.push(
+            buildHarvestedDocFactCandidate(
+              span,
+              sourcePath,
+              decision.kind,
+              decision.confidence,
+            ),
+          );
+        } else if (
+          decision.kind === "normative_intent" &&
+          decision.confidence >= DOC_INTENT_CONFIDENCE_FLOOR
+        ) {
+          harvestedBuiltSignals.push({
+            kind: "req",
+            title: `Author requirement: ${span.text}`,
+            claimStatement: span.text,
+            sourcePath: `${span.path}#L${span.line}`,
+            confidence: Number(decision.confidence.toFixed(2)),
+            evidence: [`harvested_doc_intent:${span.path}#L${span.line}`],
+          });
+          diagnostics.push(
+            `Harvested non-modal intent at ${span.path}#L${span.line} (confidence ${decision.confidence.toFixed(2)}): ${span.text}`,
+          );
+        }
+      }
+
+      const symbolByKey = new Map(
+        extracted.symbols.map((s) => [s.symbolKey, s]),
+      );
+      for (const decision of harvested.result.symbolDecisions) {
+        const sym = symbolByKey.get(decision.symbolKey);
+        if (!sym) continue;
+        if (
+          decision.matchedRequirementKey !== ONBOARDING_NO_MATCH_CHOICE &&
+          decision.confidence >= CROSS_MODAL_MATCH_CONFIDENCE_FLOOR
+        ) {
+          const targetIdx = candidateIndexByKey.get(
+            decision.matchedRequirementKey,
+          );
+          if (targetIdx !== undefined) {
+            const target = nextCandidates[targetIdx] as Candidate;
+            nextCandidates[targetIdx] = {
+              ...target,
+              evidence: [
+                ...target.evidence,
+                `suggested_implements:${sym.path}::${sym.name}`,
+                `symbol_role:${sym.path}::${sym.name}=${decision.role}`,
+              ],
+            };
+          }
+        } else if (
+          decision.role === "config_invariant" &&
+          decision.matchedRequirementKey === ONBOARDING_NO_MATCH_CHOICE &&
+          decision.confidence >= CODE_INVARIANT_CONFIDENCE_FLOOR
+        ) {
+          const sourcePath =
+            extracted.symbolSourcePaths.get(decision.symbolKey) ?? sym.path;
+          harvestedBuiltCandidates.push(
+            buildCodeInvariantCandidate(sym, sourcePath, decision.confidence),
+          );
+        }
+      }
+
+      const testByKey = new Map(
+        extracted.testBlocks.map((t) => [t.testKey, t]),
+      );
+      for (const decision of harvested.result.testDecisions) {
+        const test = testByKey.get(decision.testKey);
+        if (!test) continue;
+        if (
+          decision.matchedRequirementKey !== ONBOARDING_NO_MATCH_CHOICE &&
+          decision.confidence >= CROSS_MODAL_MATCH_CONFIDENCE_FLOOR
+        ) {
+          const targetIdx = candidateIndexByKey.get(
+            decision.matchedRequirementKey,
+          );
+          if (targetIdx !== undefined) {
+            const target = nextCandidates[targetIdx] as Candidate;
+            nextCandidates[targetIdx] = {
+              ...target,
+              evidence: [
+                ...target.evidence,
+                `suggested_test:${test.path}#L${test.line}`,
+              ],
+            };
+          }
+        }
+      }
+    }
+  }
+
+  // 4. Enrich unplanned requirement sourceOnlySignals (including harvested doc intents) with offline semantic lane & 78-schema ontology hints
+  const nextBuiltSignals = [...input.builtSignals, ...harvestedBuiltSignals];
+  const builtSigLen = nextBuiltSignals.length;
+  const allSignals = [...nextBuiltSignals, ...input.claimedSignals];
+
+  if ((hasClass || hasOnto) && allSignals.length > 0) {
+    const reqSignalIndices = allSignals
+      .map((sig, i) => ({ sig, i }))
+      .filter(({ sig }) => sig.kind === "req");
+
+    if (hasClass && reqSignalIndices.length > 0) {
+      const classified = await composeSemanticClassification(
+        classRes,
+        {
+          propositions: reqSignalIndices.map(({ sig, i }) => ({
+            claimKey: `sig:${i}`,
+            statement: sig.claimStatement ?? sig.title,
+            normative: true,
+          })),
+        },
+        { operationName: BOOTSTRAP_OPERATION },
+      );
+      for (const decision of classified.decisions) {
+        if (decision.lane === "none") continue;
+        const idx = Number(decision.claimKey.slice("sig:".length));
+        const current = allSignals[idx];
+        if (current) {
+          allSignals[idx] = {
+            ...current,
+            evidence: [...current.evidence, `semantic_lane:${decision.lane}`],
+          };
+          diagnostics.push(
+            `Offline semantic lane at ${current.sourcePath}: ${decision.lane} (confidence ${decision.confidence.toFixed(2)}).`,
+          );
+        }
+      }
+    }
+
+    if (hasOnto && reqSignalIndices.length > 0) {
+      const filteredOnto = filterResolutionForOperation(
+        ontoRes,
+        BOOTSTRAP_OPERATION,
+      );
+      for (const { sig, i } of reqSignalIndices) {
+        const statement = sig.claimStatement ?? sig.title;
+        const matched = composeOntologyMatches(filteredOnto, {
+          claimKey: `sig:${i}`,
+          statement,
+          normative: true,
+        });
+        const top = matched.canonical[0];
+        if (top) {
+          const current = allSignals[i] as SourceOnlySignal;
+          const hint = `${top.schemaId}(${top.arguments.join(",")})`;
+          allSignals[i] = {
+            ...current,
+            evidence: [...current.evidence, `suggested_schema:${hint}`],
+          };
+          diagnostics.push(
+            `Offline predicate schema hint at ${current.sourcePath}: ${hint}.`,
+          );
+        }
+      }
+    }
+  }
+
+  return {
+    builtCandidates: [
+      ...nextCandidates.slice(0, builtLen),
+      ...harvestedBuiltCandidates,
+    ],
+    claimedCandidates: nextCandidates.slice(builtLen),
+    builtSignals: allSignals.slice(0, builtSigLen),
+    claimedSignals: allSignals.slice(builtSigLen),
+    diagnostics,
+  };
+}

@@ -397,4 +397,32 @@ describe("composeClaimComparison", () => {
     ]);
     expect(judged(result)).toStrictEqual(["p1=false@0.9"]);
   });
+
+  test("strips networked providers on kb_plan_bootstrap for subject ranking and claim comparison", async () => {
+    const netRep = provider("jev", { A: "sA" }, { p1: true });
+    const offAug = provider("klsm", { A: "sA" }, { p1: true });
+    const raw = resolution(
+      provider("builtin", { A: "new_subject" }, { p1: false }).capability,
+      {
+        replace: netRep.capability,
+        augment: [offAug.capability],
+      },
+    );
+    const withNet: CapabilityModeResolution<VocabularyAlignmentV1> = {
+      ...raw,
+      replace: {
+        ...(raw.replace as NonNullable<typeof raw.replace>),
+        permissions: { network: true, metered: true, secrets: ["K"] },
+      },
+    };
+    const ranked = await composeSubjectRanking(withNet, CLAUSES, {
+      operationName: "kb_plan_bootstrap",
+    });
+    expect(ranked.results[0]?.choice).toBe("sA");
+    const compared = await composeClaimComparison(withNet, PAIRS, {
+      operationName: "kb_plan_bootstrap",
+    });
+    expect(compared.results[0]?.sameObligation).toBe(true);
+    expect(netRep.calls).toStrictEqual([]);
+  });
 });

@@ -1,0 +1,699 @@
+import { describe, expect, it } from "bun:test";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+import {
+  KIBI_PLUGIN_API_VERSION,
+  ONBOARDING_HARVESTER_CAPABILITY_ID,
+  ONTOLOGY_PACK_CAPABILITY_ID,
+  PROPERTY_ALIGNMENT_CAPABILITY_ID,
+  SEMANTIC_CLASSIFIER_CAPABILITY_ID,
+  VOCABULARY_ALIGNMENT_CAPABILITY_ID,
+  defineKibiPlugin,
+  validateKibiPlugin,
+} from "@getkibi/plugin-sdk";
+import { createLocalSemanticPlugin } from "../../../../plugin-local-semantic/src/index.js";
+import { createOnboardingPlugin } from "../../../../plugin-onboarding/src/index.js";
+
+import {
+  asImportedRule,
+  strictPlan,
+} from "../../../src/operations/bootstrap/candidate-helpers.js";
+import { enrichBootstrapWithOfflineSemantics } from "../../../src/operations/bootstrap/semantic-enrichment.js";
+import type {
+  BootstrapEvidence,
+  Candidate,
+  SourceOnlySignal,
+} from "../../../src/operations/bootstrap/types.js";
+import type { LoadedPlugin } from "../../../src/plugins/load-plugin.js";
+import { createCapabilityRegistry } from "../../../src/plugins/registry.js";
+import type { OperationContext } from "../../../src/public/operations/runtime-types.js";
+import {
+  type SemanticClaim,
+  buildStrictWriteSet,
+} from "../../../src/utils/strict-modeling.js";
+
+const repoRoot = path.resolve(
+  fileURLToPath(new URL("../../../../../", import.meta.url)),
+);
+const localSemanticDir = path.join(
+  repoRoot,
+  "packages",
+  "plugin-local-semantic",
+);
+const onboardingDir = path.join(repoRoot, "packages", "plugin-onboarding");
+
+function makeStrictCandidate(
+  id: string,
+  statement: string,
+  claim: SemanticClaim,
+  extra?: { rationale?: string; body?: string },
+): Candidate {
+  const ws = buildStrictWriteSet({ claim, statement });
+  if (!ws.isStrict) throw new Error("Expected strict write set");
+  const applyPlan = strictPlan(ws).map((step) => {
+    if (step.type !== "req") return step;
+    let next: Readonly<Record<string, unknown>> = claim.provenance
+      ? asImportedRule(step, claim.provenance)
+      : step;
+    if (extra?.rationale) {
+      next = {
+        ...next,
+        properties: {
+          ...(next.properties as Record<string, unknown>),
+          rationale: extra.rationale,
+        },
+      };
+    }
+    if (extra?.body) {
+      next = { ...next, document: { body: extra.body } };
+    }
+    return next;
+  });
+  return {
+    candidateId: id,
+    entityType: "req",
+    title: statement,
+    sourceKind: "generic_markdown",
+    sourcePath: claim.provenance ?? "docs/spec.md",
+    confidence: claim.confidence,
+    confidenceBand: "high",
+    evidence: [`normative_statement:${claim.provenance ?? "docs/spec.md#L1"}`],
+    relationships: ws.relationships.map(({ type, from, to }) => ({
+      type,
+      from,
+      to,
+    })),
+    applyPlan,
+  };
+}
+
+describe("enrichBootstrapWithOfflineSemantics", () => {
+  it("returns inputs unchanged when ensurePlugins is absent, throws, or has only networked external providers", async () => {
+    const baseInput = {
+      builtCandidates: [],
+      claimedCandidates: [],
+      builtSignals: [
+        {
+          kind: "req" as const,
+          title: "Author requirement: X",
+          sourcePath: "docs/a.md",
+          confidence: 0.8,
+          evidence: ["e1"],
+        },
+      ],
+      claimedSignals: [],
+      existingRequirements: [],
+    };
+
+    const noPlugins = await enrichBootstrapWithOfflineSemantics(
+      { workspaceRoot: "/ws" } as OperationContext,
+      baseInput,
+    );
+    expect(noPlugins.builtSignals).toBe(baseInput.builtSignals);
+
+    const throwing = await enrichBootstrapWithOfflineSemantics(
+      {
+        workspaceRoot: "/ws",
+        ensurePlugins: async () => {
+          throw new Error("boom");
+        },
+      } as unknown as OperationContext,
+      baseInput,
+    );
+    expect(throwing.builtSignals).toBe(baseInput.builtSignals);
+
+    // Networked plugin (permissions.network = true) is strictly excluded on kb_plan_bootstrap
+    let netCalled = false;
+    const netPlugin = validateKibiPlugin(
+      defineKibiPlugin({
+        apiVersion: KIBI_PLUGIN_API_VERSION,
+        id: "fake-networked-jev",
+        version: "1.0.0",
+        permissions: {
+          network: true,
+          metered: true,
+          secrets: ["TYPESAFE_API_KEY"],
+        },
+        capabilities: {
+          semanticClassifier: {
+            id: "fake-networked-jev.classifier",
+            classify: () => {
+              netCalled = true;
+              return { decisions: [] };
+            },
+          },
+        },
+      }),
+    );
+    const netRegistry = createCapabilityRegistry({
+      workspaceRoot: "/ws",
+      projectConfig: {
+        plugins: [
+          {
+            package: "@getkibi/plugin-jev",
+            capabilities: {
+              [SEMANTIC_CLASSIFIER_CAPABILITY_ID]: { mode: "replace" },
+            },
+          },
+        ],
+      },
+      loadPlugin: async () =>
+        ({
+          packageName: "@getkibi/plugin-jev",
+          plugin: netPlugin,
+        }) as unknown as LoadedPlugin,
+    });
+
+    const netResult = await enrichBootstrapWithOfflineSemantics(
+      {
+        workspaceRoot: "/ws",
+        ensurePlugins: async () => netRegistry,
+      } as unknown as OperationContext,
+      baseInput,
+    );
+    expect(netCalled).toBe(false);
+    expect(netResult.builtSignals).toBe(baseInput.builtSignals);
+  });
+
+  it("enriches bootstrap plans end-to-end using real @getkibi/plugin-local-semantic (KLSM v3) and @getkibi/plugin-onboarding (KLOM v1)", async () => {
+    const klsmPlugin = validateKibiPlugin(
+      createLocalSemanticPlugin(localSemanticDir, "0.1.0"),
+    );
+    const klomPlugin = validateKibiPlugin(
+      createOnboardingPlugin(onboardingDir, "0.1.0"),
+    );
+
+    const registry = createCapabilityRegistry({
+      workspaceRoot: "/ws",
+      projectConfig: {
+        plugins: [
+          {
+            package: "@getkibi/plugin-local-semantic",
+            capabilities: {
+              [SEMANTIC_CLASSIFIER_CAPABILITY_ID]: { mode: "replace" },
+              [VOCABULARY_ALIGNMENT_CAPABILITY_ID]: { mode: "augment" },
+              [PROPERTY_ALIGNMENT_CAPABILITY_ID]: { mode: "augment" },
+              [ONTOLOGY_PACK_CAPABILITY_ID]: { mode: "augment" },
+            },
+          },
+          {
+            package: "@getkibi/plugin-onboarding",
+            capabilities: {
+              [ONBOARDING_HARVESTER_CAPABILITY_ID]: { mode: "replace" },
+            },
+          },
+        ],
+      },
+      loadPlugin: async (_root, packageName) =>
+        ({
+          packageName,
+          plugin:
+            packageName === "@getkibi/plugin-local-semantic"
+              ? klsmPlugin
+              : klomPlugin,
+        }) as unknown as LoadedPlugin,
+    });
+
+    const cand1 = makeStrictCandidate(
+      "norm:req-webhook-window",
+      "Inbound signed webhook timestamps must fall within a 5 minute replay window.",
+      {
+        source: "bootstrap:generic:docs/webhooks.md",
+        subjectKey: "webhook_dispatcher.signature_tolerance",
+        propertyKey: "replay_window_seconds",
+        operator: "lte",
+        value: 300,
+        confidence: 0.9,
+        provenance: "docs/webhooks.md#L4",
+      },
+      { rationale: "Prevents replay attacks.", body: "Body 1" },
+    );
+
+    // Synonymous property + subject candidate to test convergence & paraphrase restatement
+    const cand2 = makeStrictCandidate(
+      "norm:req-webhook-window-syn",
+      "Signed webhook delivery timestamps must stay within a 300 second tolerance window.",
+      {
+        source: "bootstrap:generic:docs/security.md",
+        subjectKey: "webhook_dispatcher.signature_tolerance",
+        propertyKey: "timestamp_tolerance_sec",
+        operator: "lte",
+        value: 300,
+        confidence: 0.88,
+        provenance: "docs/security.md#L9",
+      },
+    );
+
+    const evidence: BootstrapEvidence[] = [
+      {
+        provider: "generic_repo_docs",
+        kind: "generic_markdown",
+        label: "docs/webhooks.md",
+        relativePath: "docs/webhooks.md",
+        content: [
+          "# Security & Limits",
+          "",
+          "```bash",
+          "npm install && echo fenced ignored",
+          "```",
+          "<!-- BEGIN kibi-managed -->",
+          "Managed section ignored.",
+          "<!-- END kibi-managed -->",
+          "Inbound signed webhook timestamps must fall within a 5 minute replay window.",
+          "Outbound webhook signatures expire after 300 seconds and return HTTP 401.",
+          "## Notes",
+          "Currently legacy internal healthhooks bypass signature verification in staging.",
+          "## Open Questions",
+          "TODO: decide whether replay tolerance should be configurable per enterprise tenant?",
+        ].join("\n"),
+        data: {},
+      },
+      {
+        provider: "source_symbols",
+        kind: "source_symbols",
+        label: "src/webhooks/policy.ts",
+        relativePath: "src/webhooks/policy.ts",
+        content: [
+          "// webhook policy",
+          "export function verifyWebhookTimestampWindow(ts: number)",
+          "export interface WebhookVerifyOptions { readonly windowSec: number; }",
+          "export const MAX_BILLING_INVOICE_RETRIES = 5;",
+        ].join("\n"),
+        data: {},
+      },
+      {
+        provider: "source_symbols",
+        kind: "source_symbols",
+        label: "src/worker.py",
+        relativePath: "src/worker.py",
+        content: [
+          "MAX_QUEUE_BATCH_LIMIT = 250",
+          "def prune_expired_jobs(now_sec):",
+          "    pass",
+        ].join("\n"),
+        data: {},
+      },
+      {
+        provider: "source_symbols",
+        kind: "source_symbols",
+        label: "src/guard.rs",
+        relativePath: "src/guard.rs",
+        content: "pub fn enforce_quota_limit(n: usize) -> bool { n <= 10 }",
+        data: {},
+      },
+      {
+        provider: "source_symbols",
+        kind: "source_symbols",
+        label: "pkg/auth/verify.go",
+        relativePath: "pkg/auth/verify.go",
+        content: "func VerifyBearerToken(tok string) error { return nil }",
+        data: {},
+      },
+      {
+        provider: "test_topology",
+        kind: "test_topology",
+        label: "tests/webhook_dispatcher.test.ts",
+        relativePath: "tests/webhook_dispatcher.test.ts",
+        content: [
+          'describe("webhook HMAC replay protection", () => {',
+          '  it("rejects replayed webhook payloads older than 5 minutes", () => {});',
+          "});",
+        ].join("\n"),
+        data: {},
+      },
+      {
+        provider: "test_topology",
+        kind: "test_topology",
+        label: "tests/test_worker.py",
+        relativePath: "tests/test_worker.py",
+        content: "def test_prune_expired_jobs():\n    pass\n",
+        data: {},
+      },
+      {
+        provider: "test_topology",
+        kind: "test_topology",
+        label: "tests/guard_test.rs",
+        relativePath: "tests/guard_test.rs",
+        content: "#[test]\nfn enforces_quota_ceiling() {}\n",
+        data: {},
+      },
+      {
+        provider: "test_topology",
+        kind: "test_topology",
+        label: "pkg/auth/verify_test.go",
+        relativePath: "pkg/auth/verify_test.go",
+        content: "func TestVerifyBearerToken(t *testing.T) {}\n",
+        data: {},
+      },
+    ];
+
+    const builtSignals: SourceOnlySignal[] = [
+      {
+        kind: "req",
+        title:
+          "Author requirement: After 30 days, audit_log must be archived by retention_worker.",
+        claimStatement:
+          "After 30 days, audit_log must be archived by retention_worker.",
+        sourcePath: "docs/retention.md#L12",
+        confidence: 0.82,
+        evidence: ["normative_statement:docs/retention.md#L12"],
+      },
+    ];
+
+    const enriched = await enrichBootstrapWithOfflineSemantics(
+      {
+        workspaceRoot: "/ws",
+        ensurePlugins: async () => registry,
+      } as unknown as OperationContext,
+      {
+        builtCandidates: [cand1, cand2],
+        claimedCandidates: [],
+        builtSignals,
+        claimedSignals: [],
+        existingRequirements: [
+          {
+            id: "REQ-webhook-replay-window",
+            title: "Webhook replay tolerance",
+            semanticText:
+              "Inbound signed webhook timestamps must stay within a 5 minute replay window.",
+            modeled: true,
+          },
+        ],
+        evidence,
+        includeGenericMarkdown: true,
+      },
+    );
+
+    // 1. Paraphrase near-restatement detected by KLSM compareClaims
+    expect(
+      enriched.builtCandidates[0]?.evidence.some((e) =>
+        e.startsWith("possible_restatement:REQ-webhook-replay-window"),
+      ),
+    ).toBe(true);
+
+    // 2. KLOM cross-modal symbol & test linking attached to webhook requirement candidate
+    const webhookEvidence = [
+      ...(enriched.builtCandidates[0]?.evidence ?? []),
+      ...(enriched.builtCandidates[1]?.evidence ?? []),
+    ];
+    expect(webhookEvidence).toContain(
+      "suggested_implements:src/webhooks/policy.ts::verifyWebhookTimestampWindow",
+    );
+    expect(webhookEvidence).toContain(
+      "suggested_test:tests/webhook_dispatcher.test.ts#L2",
+    );
+
+    // 3. KLOM harvested non-modal open_question, observation, and undocumented code invariants as cited observation facts
+    const factCandidates = enriched.builtCandidates.filter(
+      (c) => c.entityType === "fact",
+    );
+    expect(
+      factCandidates.some((c) =>
+        c.evidence.some((e) => e.startsWith("harvested_doc_open_question:")),
+      ),
+    ).toBe(true);
+    expect(
+      factCandidates.some((c) =>
+        c.evidence.some((e) => e.startsWith("harvested_doc_observation:")),
+      ),
+    ).toBe(true);
+    expect(
+      factCandidates.some(
+        (c) =>
+          c.evidence.includes(
+            "harvested_code_invariant:src/billing/limits.ts::MAX_BILLING_INVOICE_RETRIES",
+          ) ||
+          c.evidence.includes(
+            "harvested_code_invariant:src/webhooks/policy.ts::MAX_BILLING_INVOICE_RETRIES",
+          ),
+      ),
+    ).toBe(true);
+
+    // 4. KLOM harvested non-modal normative_intent as a req SourceOnlySignal AND KLSM attached semantic_lane + suggested_schema!
+    expect(
+      enriched.builtSignals.some((s) =>
+        s.evidence.some((e) => e.startsWith("harvested_doc_intent:")),
+      ),
+    ).toBe(true);
+    expect(
+      enriched.builtSignals[0]?.evidence.some((e) =>
+        e.startsWith("semantic_lane:"),
+      ),
+    ).toBe(true);
+  });
+
+  it("converges strict candidate subjects and properties across polarity, boolean, number, set, and string claim shapes", async () => {
+    const fakePlugin = validateKibiPlugin(
+      defineKibiPlugin({
+        apiVersion: KIBI_PLUGIN_API_VERSION,
+        id: "offline-align-stub",
+        version: "1.0.0",
+        permissions: { network: false, metered: false, secrets: [] },
+        capabilities: {
+          vocabularyAlignment: {
+            id: "offline-align-stub.vocab",
+            rankSubjects: (inp) => ({
+              decisions: inp.clauses.map((cl) => ({
+                claimKey: cl.claimKey,
+                choice: cl.candidates[0]?.subjectKey ?? "new_subject",
+                confidence: 0.91,
+              })),
+            }),
+            compareClaims: (inp) => ({
+              judgments: inp.pairs.map((p) => ({
+                pairKey: p.pairKey,
+                sameObligation: false,
+                confidence: 0,
+              })),
+            }),
+          },
+          propertyAlignment: {
+            id: "offline-align-stub.prop",
+            rankProperties: (inp) => ({
+              decisions: inp.clauses.map((cl) => ({
+                claimKey: cl.claimKey,
+                choice: cl.candidates[0]?.propertyKey ?? "new_property",
+                confidence: 0.89,
+              })),
+            }),
+          },
+        },
+      }),
+    );
+
+    const registry = createCapabilityRegistry({
+      workspaceRoot: "/ws",
+      projectConfig: {
+        plugins: [
+          {
+            package: "offline-align-stub",
+            capabilities: {
+              [VOCABULARY_ALIGNMENT_CAPABILITY_ID]: { mode: "replace" },
+              [PROPERTY_ALIGNMENT_CAPABILITY_ID]: { mode: "replace" },
+            },
+          },
+        ],
+      },
+      loadPlugin: async () =>
+        ({
+          packageName: "offline-align-stub",
+          plugin: fakePlugin,
+        }) as unknown as LoadedPlugin,
+    });
+
+    const base = makeStrictCandidate(
+      "c-base",
+      "Auth tokens must expire after 60 seconds.",
+      {
+        source: "bootstrap",
+        subjectKey: "auth.session",
+        propertyKey: "ttl",
+        operator: "eq",
+        value: 60.5,
+        confidence: 0.9,
+        provenance: "docs/auth.md#L1",
+      },
+    );
+    const boolCand = makeStrictCandidate(
+      "c-bool",
+      "Session cookies must enforce secure transport.",
+      {
+        source: "bootstrap",
+        subjectKey: "auth.cookies",
+        propertyKey: "secure_flag",
+        operator: "bool",
+        value: true,
+        confidence: 0.9,
+        provenance: "docs/auth.md#L5",
+      },
+      { rationale: "TLS only", body: "Custom body" },
+    );
+    const rawPolCand = makeStrictCandidate(
+      "c-pol",
+      "Plaintext tokens must be prohibited.",
+      {
+        source: "bootstrap",
+        subjectKey: "auth.tokens",
+        propertyKey: "plaintext",
+        operator: "polarity",
+        value: "forbid",
+        confidence: 0.9,
+      },
+    );
+    const polCand: Candidate = {
+      ...rawPolCand,
+      applyPlan: rawPolCand.applyPlan.map((step) =>
+        step.type === "req"
+          ? {
+              ...step,
+              properties: {
+                ...(step.properties as Record<string, unknown>),
+                text_ref: undefined,
+              },
+            }
+          : step,
+      ),
+    };
+    const setCand = makeStrictCandidate(
+      "c-set",
+      "Allowed roles must equal admin or editor.",
+      {
+        source: "bootstrap",
+        subjectKey: "auth.roles",
+        propertyKey: "allowed_set",
+        operator: "includes",
+        value: ["admin", "editor"],
+        confidence: 0.9,
+      },
+    );
+    const strCand = makeStrictCandidate(
+      "c-str",
+      "Hash algorithm must equal sha256.",
+      {
+        source: "bootstrap",
+        subjectKey: "auth.hash",
+        propertyKey: "algo",
+        operator: "eq",
+        value: "sha256",
+        confidence: 0.9,
+      },
+    );
+    const malformedKeyCand: Candidate = {
+      ...strCand,
+      candidateId: "c-malformed-key",
+      evidence: ["possible_restatement:REQ-existing"],
+      applyPlan: [
+        { type: "req", id: "REQ-m1", properties: {} },
+        { type: "fact", id: "FACT-s1", properties: { fact_kind: "subject" } },
+        {
+          type: "fact",
+          id: "FACT-p1",
+          properties: { fact_kind: "property_value" },
+        },
+      ],
+    };
+    const malformedValCand: Candidate = {
+      ...strCand,
+      candidateId: "c-malformed-val",
+      applyPlan: [
+        { type: "req", id: "REQ-m2", properties: {} },
+        { type: "fact", id: "FACT-s2", properties: { fact_kind: "subject" } },
+        {
+          type: "fact",
+          id: "FACT-p2",
+          properties: {
+            fact_kind: "property_value",
+            subject_key: "auth.x",
+            property_key: "p",
+            operator: "eq",
+          },
+        },
+      ],
+    };
+
+    const res = await enrichBootstrapWithOfflineSemantics(
+      {
+        workspaceRoot: "/ws",
+        ensurePlugins: async () => registry,
+      } as unknown as OperationContext,
+      {
+        builtCandidates: [
+          base,
+          boolCand,
+          polCand,
+          setCand,
+          strCand,
+          malformedKeyCand,
+          malformedValCand,
+        ],
+        claimedCandidates: [],
+        builtSignals: [],
+        claimedSignals: [],
+        existingRequirements: [
+          { id: "REQ-existing", title: "Existing", semanticText: "Existing." },
+        ],
+      },
+    );
+
+    expect(
+      res.diagnostics.some((d) => d.startsWith("offline-subject-aligned:")),
+    ).toBe(true);
+    expect(
+      res.diagnostics.some((d) => d.startsWith("offline-property-aligned:")),
+    ).toBe(true);
+    expect(
+      res.builtCandidates[1]?.evidence.some((e) =>
+        e.startsWith("offline_subject_aligned:"),
+      ),
+    ).toBe(true);
+
+    // Also cover onboardingHarvester when generic markdown is disabled (only testBlocks present)
+    const klomOnly = validateKibiPlugin(
+      createOnboardingPlugin(onboardingDir, "0.1.0"),
+    );
+    const klomReg = createCapabilityRegistry({
+      workspaceRoot: "/ws",
+      projectConfig: {
+        plugins: [
+          {
+            package: "@getkibi/plugin-onboarding",
+            capabilities: {
+              [ONBOARDING_HARVESTER_CAPABILITY_ID]: { mode: "replace" },
+            },
+          },
+        ],
+      },
+      loadPlugin: async () =>
+        ({
+          packageName: "@getkibi/plugin-onboarding",
+          plugin: klomOnly,
+        }) as unknown as LoadedPlugin,
+    });
+    const testOnlyRes = await enrichBootstrapWithOfflineSemantics(
+      {
+        workspaceRoot: "/ws",
+        ensurePlugins: async () => klomReg,
+      } as unknown as OperationContext,
+      {
+        builtCandidates: [base],
+        claimedCandidates: [],
+        builtSignals: [],
+        claimedSignals: [],
+        existingRequirements: [],
+        includeGenericMarkdown: false,
+        evidence: [
+          {
+            provider: "test_topology",
+            kind: "test_topology",
+            label: "tests/auth.test.ts",
+            relativePath: "tests/auth.test.ts",
+            content: 'it("expires auth tokens after 60 seconds", () => {});\n',
+            data: {},
+          },
+        ],
+      },
+    );
+    expect(testOnlyRes.builtCandidates).toHaveLength(1);
+  });
+});

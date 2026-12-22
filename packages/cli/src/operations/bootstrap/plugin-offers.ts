@@ -38,8 +38,19 @@ export type PluginOffer = {
 const UI_PLUGIN = "@getkibi/plugin-ui";
 const UI_CAPABILITY = "kibi.check-policy.v1";
 const UI_SOURCE = /(?:\.(?:tsx|jsx)|\.component\.ts)$/i;
+const LOCAL_SEMANTIC_PLUGIN = "@getkibi/plugin-local-semantic";
+const JEV_PLUGIN = "@getkibi/plugin-jev";
+const ONBOARDING_PLUGIN = "@getkibi/plugin-onboarding";
+const DEDICATED_DOC_SOURCE =
+  /(?:^|\/)(?:docs?|specs?|specifications?|adrs?|decisions?|architecture|rfcs?)\/|(?:^|\/)(?:ADR|SPEC|RFC)-/i;
+const REPO_MARKDOWN_SOURCE = /\.md$/i;
+const TYPED_KB_DIR = /^(?:\.kb|documentation)\//i;
+const CODE_OR_TEST_SOURCE =
+  /\.(?:ts|tsx|mts|cts|js|jsx|mjs|cjs|py|rb|go|rs|java|kt|swift|php|c|cc|cpp|cs)$/i;
 const NOT_PRODUCTION =
   /(?:^|\/)(?:node_modules|dist|build|coverage|tests?|__tests__|e2e)\/|\.(?:test|spec|stories)\.[^/]+$/i;
+const IGNORED_ARTIFACT_DIR =
+  /(?:^|\/)(?:node_modules|dist|build|coverage|vendor|vendors|third[_-]party|\.venv|venv|target)\//i;
 const EVIDENCE_LIMIT = 5;
 
 /**
@@ -116,13 +127,29 @@ export async function pluginOffers(
   const uiFiles = files.filter(
     (file) => UI_SOURCE.test(file) && !NOT_PRODUCTION.test(file),
   );
+  const repoDocFiles = files.filter(
+    (file) =>
+      REPO_MARKDOWN_SOURCE.test(file) &&
+      !TYPED_KB_DIR.test(file) &&
+      !IGNORED_ARTIFACT_DIR.test(file),
+  );
+  const hasDedicatedDocs = repoDocFiles.some((file) =>
+    DEDICATED_DOC_SOURCE.test(file),
+  );
+  const wantsLocalSemantic = hasDedicatedDocs || repoDocFiles.length >= 2;
+  const codeOrTestFiles = files.filter(
+    (file) =>
+      CODE_OR_TEST_SOURCE.test(file) && !IGNORED_ARTIFACT_DIR.test(file),
+  );
+  const wantsOnboarding = wantsLocalSemantic && codeOrTestFiles.length >= 2;
   // Any language the plugin reads (for symbols, or for proofs too).
   const wantsReferences = files.some(
     (file) =>
       pluginReferenceLanguage(file) !== null ||
       PLUGIN_LANGUAGE_PACKS.some((language) => language.pattern.test(file)),
   );
-  if (uiFiles.length === 0 && !wantsReferences) return [];
+  if (uiFiles.length === 0 && !wantsReferences && !wantsLocalSemantic)
+    return [];
   const manifest = await readManifest(context);
   // Scalar manifests have no fields, so only null needs care.
   const kibi = (manifest as { kibi?: unknown } | null | undefined)?.kibi;
@@ -185,5 +212,34 @@ export async function pluginOffers(
       fileCount: uiFiles.length,
       evidence: uiFiles.slice(0, EVIDENCE_LIMIT),
     });
+  if (
+    wantsLocalSemantic &&
+    !configured.has(LOCAL_SEMANTIC_PLUGIN) &&
+    !configured.has(JEV_PLUGIN)
+  ) {
+    offers.push({
+      package: LOCAL_SEMANTIC_PLUGIN,
+      capability: "kibi.semantic-classifier.v1",
+      mode: "replace",
+      alsoActivate: {
+        "kibi.vocabulary-alignment.v1": "augment",
+        "kibi.property-alignment.v1": "augment",
+        "kibi.ontology-pack.v1": "augment",
+      },
+      reason: `${repoDocFiles.length} repository documentation file(s) found for offline semantic classification, vocabulary/property alignment, and 78-schema ontology matching`,
+      fileCount: repoDocFiles.length,
+      evidence: repoDocFiles.slice(0, EVIDENCE_LIMIT),
+    });
+  }
+  if (wantsOnboarding && !configured.has(ONBOARDING_PLUGIN)) {
+    offers.push({
+      package: ONBOARDING_PLUGIN,
+      capability: "kibi.onboarding-harvester.v1",
+      mode: "augment",
+      reason: `${repoDocFiles.length} documentation and ${codeOrTestFiles.length} code/test file(s) found for offline onboarding span harvesting and code/test linking`,
+      fileCount: repoDocFiles.length + codeOrTestFiles.length,
+      evidence: [...repoDocFiles.slice(0, 2), ...codeOrTestFiles.slice(0, 3)],
+    });
+  }
   return offers;
 }

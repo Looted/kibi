@@ -24,6 +24,7 @@ import { discoverBootstrap } from "./discovery.js";
 import { buildIntentClaimCandidates } from "./intent-claims.js";
 import { normalizeBootstrapContext, presentBootstrap } from "./presentation.js";
 import { SubjectKeyRegistry, shareSubjectFacts } from "./requirement-claims.js";
+import { enrichBootstrapWithOfflineSemantics } from "./semantic-enrichment.js";
 import type {
   ActivationPolicy,
   BootstrapDeclaredContext,
@@ -519,20 +520,29 @@ export async function executePlanBootstrap(
         suppressed: activationSuppressedClaims(declared, discovery.activation),
         diagnostics: [],
       };
+  const enriched = await enrichBootstrapWithOfflineSemantics(context, {
+    builtCandidates: built.candidates,
+    claimedCandidates: claimed.candidates,
+    builtSignals: built.sourceOnlySignals,
+    claimedSignals: claimed.sourceOnlySignals,
+    existingRequirements: existing.requirements,
+    evidence: discovery.evidence,
+    includeGenericMarkdown,
+  });
   // Claims next to prose-only current requirements name them for review,
   // planned or left for authoring: the plan cannot show they are consistent.
   const reviewSignals = await withConflictReviewSignals(
-    claimed.candidates,
+    enriched.claimedCandidates,
     existing.requirements,
     context.workspaceRoot,
-    claimed.sourceOnlySignals,
+    enriched.claimedSignals,
   );
   const filteredSignals = filterSourceOnlySignals(
-    [...built.sourceOnlySignals, ...reviewSignals.signals],
+    [...enriched.builtSignals, ...reviewSignals.signals],
     args.entityTypes,
   );
   const selected = selectBootstrapCandidates(
-    [...built.candidates, ...reviewSignals.candidates].filter(
+    [...enriched.builtCandidates, ...reviewSignals.candidates].filter(
       (candidate) => candidate.confidence >= minConfidence,
     ),
     existingIds,
@@ -589,6 +599,7 @@ export async function executePlanBootstrap(
           ]
         : []),
       ...claimed.diagnostics,
+      ...enriched.diagnostics,
       ...reviewSignals.diagnostics,
       ...built.diagnostics,
       ...selected.diagnostics,

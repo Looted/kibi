@@ -4,10 +4,10 @@
   "sourceFile": "docs-site/theme.ts",
   "symbol": "landingContent",
   "verdict": "keeps",
-  "note": "Adds the benchmarks guide link to the landing page Use cases nav; publishing at the Pages root from master, the /kibi-report/ path, rendering from docs/ sources, and failing on broken internal links are untouched.",
+  "note": "landingContent updates FAQ copy to mention optional offline @getkibi/plugin-local-semantic and @getkibi/plugin-onboarding with a valid internal link to reference/plugins.html verified by docs-site/build.ts, keeping Pages publishing and /kibi-report/ unchanged.",
   "statementHash": "sha256:bbb72da0341ce2d0d55f3550a2328be8eb13b67264e7eb399fd382270840d469",
-  "codeHash": "sha256:be93324f1f537d6907f9138043c1bb1036b7f02616310cb7869f6c7c4dbc157e",
+  "codeHash": "sha256:b782cf8748b456ff1f4ebe9a3df4e5ed2f9d8cd5d8a0a999021586f5b110114d",
   "startLine": 1473,
   "endLine": 1889,
-  "recordedAt": "2026-12-20T23:38:12.901Z"
+  "recordedAt": "2026-12-22T11:29:32.677Z"
 }
