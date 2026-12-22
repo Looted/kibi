@@ -98,7 +98,7 @@ then asks each question once and prints:
   start-up.
 - `recallWithHints`: share of positive cases with an expected id in the top
   three or among `queryAnalysis.hints`, which a `kibi.search-hints.v1` plugin
-  adds to weak answers.
+  adds to first-page decision answers alongside fused meaning ranking.
 
 `repo-search-thresholds.json` holds the gate, set just under the measured
 baseline (recall@3 0.94, no superseded results, abstention precision and recall
@@ -111,12 +111,11 @@ output so a failure says which question regressed.
 `repo-search-hints-gold.v1.jsonl` holds 20 reworded questions: each names a
 current requirement in words it does not use (for example "the cleanup
 command" for `kibi gc`). The bundled `kibi-plugin-search-hints` is active by
-default, so the same runner measures what an agent sees in one call. Lexical ranking
-alone finds 2 of the 20 in its top three; with hints from the bundled
-potion-retrieval-32M model 14 of 20 show the expected requirement (12 with the
-earlier potion-base-8M). `repo-search-hints-thresholds.json` gates
-`recallWithHints` at 0.6, the potion-base-8M baseline, so the gate fails when
-three more questions are missed; the `proof` workflow runs it after the
+default, so the same runner measures what an agent sees in one call: the
+plugin fuses `potion-retrieval-32M` meaning similarity into every decision
+search and lists up to seven related-by-meaning decisions not already shown as
+cards. `repo-search-hints-thresholds.json` gates `recallWithHints` at 0.6 (the
+earlier potion-base-8M baseline), and the `proof` workflow runs it after the
 gold-set gate.
 
 The questions are about Kibi's behaviour, not about one agent host: a gold set
