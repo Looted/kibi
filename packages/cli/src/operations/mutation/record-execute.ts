@@ -18,7 +18,10 @@ import {
   loadCurrentRequirementTexts,
   loadEntitiesPaged,
 } from "../../public/operations/discovery-entities.js";
-import { leftOutOfRetry } from "../../public/operations/input-forms.js";
+import {
+  leftOutOfRetry,
+  settledInput,
+} from "../../public/operations/input-forms.js";
 import type { NormalizedInput } from "../../public/operations/input-recovery.js";
 import {
   RETRY_REASON,
@@ -852,7 +855,7 @@ async function recordNormalized(
   context: OperationContext,
   deps: RecordDeps,
 ): Promise<OperationResult<RecordPayload>> {
-  const canonical = normalizedRaw.input;
+  const canonical = settledInput<Record<string, unknown>>(normalizedRaw);
   const applied = [...normalizedRaw.applied];
   assertRecordFields(canonical);
   const input = canonical as unknown as RecordInput;

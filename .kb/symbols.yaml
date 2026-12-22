@@ -65649,3 +65649,16 @@ symbols:
         target: TEST-retry-keeps-or-names-values
       - type: implements
         target: REQ-retry-keeps-or-names-values
+  - id: SYM-input-forms-differing-forms
+    title: differingForms
+    sourceFile: packages/cli/src/public/operations/input-forms.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T22:01:01.358Z
+    relationships:
+      - type: covered_by
+        target: TEST-write-input-other-spellings
+      - type: implements
+        target: REQ-write-input-other-spellings

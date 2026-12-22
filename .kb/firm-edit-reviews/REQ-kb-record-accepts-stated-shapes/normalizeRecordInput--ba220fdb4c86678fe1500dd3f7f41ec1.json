@@ -4,10 +4,10 @@
   "sourceFile": "packages/cli/src/operations/mutation/record-input.ts",
   "symbol": "normalizeRecordInput",
   "verdict": "keeps",
-  "note": "Accepted shapes and the recorded input are unchanged; ignored values are only kept aside to name them in a refusal.",
+  "note": "Every accepted shape is read as before and the result still shows the canonical input; type, title and tags are still ignored. The only change reads a code entry file given also as sourceFile or path: equal copies once, different values refused.",
   "statementHash": "sha256:98abf29b5e435b096aa20fd8bf04de5e73429902a02bce13ff78614727604412",
-  "codeHash": "sha256:379b213f0315312ec4de5295defa139f6d9f8afc60014604afa8808a3475bd97",
-  "startLine": 232,
-  "endLine": 263,
-  "recordedAt": "2026-12-22T11:16:24.676Z"
+  "codeHash": "sha256:d5309dfca4b6d9d6029124507b0d762ef74d4c14c2549593f61126546fcac493",
+  "startLine": 259,
+  "endLine": 298,
+  "recordedAt": "2026-12-22T22:01:03.841Z"
 }

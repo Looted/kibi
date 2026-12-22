@@ -945,7 +945,7 @@ working-tree files for Git.
 
 Kibi computes what follows from the entity itself and never refuses a write for it. A requirement write's `semantic_inventory_version`, `semantic_source_field`, `semantic_source_hash` and `logic_claims` are derived from its prose: left out they are filled in, and a value sent that differs (a stale hash, a wrong source field) is replaced by the derived one; a malformed value is replaced the same way. An update that leaves out `title` or `status` keeps the stored ones (a new entity still needs both). The result's `derivedFields` lists each such value as `{field, action}` with `action` `filled`, `replaced` or `ignored` (sent for a requirement that needs none). What records a judgment or a person's words is never derived: a claim's `status` in `semantic_inventory`, `why`, `origin`, `firmness` and `approval_ref`; the coherence checks (missing propositions, a firm decision, unresolved symbols, pair reviews) still refuse.
 
-A relationship written the way the `.kb` manifests write it, `{type, target}`, is read as `{from, to, type}` with the upserted entity as `from` when that entity can start that type (`implements` from a `symbol`, `verified_by` from a `req` or `scenario`); the result's `aliasesApplied` says so, one line per rewrite. When it cannot (a `symbol` with `verified_by`), the write is refused with a `retry` whose input carries `{from, to, type}`: the target as `from` and the entity as `to` when the type can only end at the entity's type, otherwise a `<placeholder>` naming the source to give. `dryRun` lists the same input as its next action.
+A relationship written the way the `.kb` manifests write it, `{type, target}`, is read as `{from, to, type}` with the upserted entity as `from` when that entity can start that type (`implements` from a `symbol`, `verified_by` from a `req` or `scenario`); the result's `aliasesApplied` says so, one line per rewrite. A row that also gives `from` or `to` is read once when `from` is the upserted entity and `to` equals `target`, the copy listed; one that says otherwise is refused, naming both. When it cannot (a `symbol` with `verified_by`), the write is refused with a `retry` whose input carries `{from, to, type}`: the target as `from` and the entity as `to` when the type can only end at the entity's type, otherwise a `<placeholder>` naming the source to give. `dryRun` lists the same input as its next action.
 
 **Other spellings `kb_upsert` reads.** These are read as the canonical input, record exactly what it records, and are listed in `aliasesApplied` (`kb_validate_upsert` and `dryRun` read them too):
 
@@ -1067,6 +1067,9 @@ requirement is the one the canonical input would store.
   `"file#symbol"` or `"file:symbol"` (a `:42`, `:10-20` or `#L42` line suffix
   is not a symbol); a bare path is read as a file with no symbol, which is
   refused as above.
+- a code entry's `sourceFile` or `path` for `file`. Given beside `file`, or
+  beside each other, with one value they are read once and the copies listed;
+  different values are refused, naming each.
 - `origin.ref` for `quote` and `rationale` for `why`, when the canonical field
   is absent. `origin.kind: "human"` without `saidBy` reads as `saidBy: "user"`
   and `agent` as `agent`; a `firmness` that agrees with `saidBy` is dropped.

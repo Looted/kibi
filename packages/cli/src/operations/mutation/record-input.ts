@@ -1,4 +1,8 @@
+import { isDeepStrictEqual } from "node:util";
+
+import { differingForms } from "../../public/operations/input-forms.js";
 import type {
+  FormConflict,
   InputRecovery,
   NormalizedInput,
 } from "../../public/operations/input-recovery.js";
@@ -8,8 +12,8 @@ import type {
  * that said the right thing in another shape is recorded, not refused. Every
  * rewrite keeps what the stored requirement says: a value only the caller
  * knows (the person's words, the reason, who said it) is never made up, and
- * a field that disagrees with its canonical counterpart is left in place for
- * the schema to refuse.
+ * a field that disagrees with its canonical counterpart is refused, by the
+ * schema or as a conflict that names both.
  */
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -53,30 +57,51 @@ export function codeEntryOfString(text: string): CodeEntry {
   return { file: entry.replace(LINE_SUFFIX, "") };
 }
 
-type Rewrites = string[];
+/** What a rewrite reports: each reading, and each field given two ways. */
+type Rewrites = Readonly<{ applied: string[]; conflicts: FormConflict[] }>;
 
+/**
+ * The file of a code entry, under its own name or as sourceFile (kb_upsert's
+ * name for it) or path. Copies of one path are read once; names that give
+ * different values are refused.
+ */
 function codeEntryOfObject(
   entry: Record<string, unknown>,
   index: number,
-  applied: Rewrites,
+  { applied, conflicts }: Rewrites,
 ): Record<string, unknown> {
   const { file, sourceFile, path, ...rest } = entry;
-  // The file named once, under another name: sourceFile (kb_upsert's name
-  // for it) or path. Named twice, or beside file, it is the caller's to settle.
-  const names = (
+  const given = (
     [
+      ["file", file],
       ["sourceFile", sourceFile],
       ["path", path],
     ] as const
   ).filter(([, value]) => value !== undefined);
-  const [named] = names;
-  if (file !== undefined || names.length !== 1 || !nonEmpty(named?.[1]))
-    return entry;
-  applied.push(`code[${index}]: ${named[0]} read as file`);
-  return { file: named[1], ...rest };
+  const [first, ...copies] = given;
+  if (first === undefined) return entry;
+  const [name, value] = first;
+  const at = (field: string) => `code[${index}].${field}`;
+  const where = (field: string) => ["code", String(index), field];
+  if (copies.some(([, copy]) => !isDeepStrictEqual(copy, value)))
+    conflicts.push(
+      differingForms(
+        where("file"),
+        given.map(([field, sent]) => [where(field), sent]),
+      ),
+    );
+  else {
+    // Nothing to read, or a value the schema refuses as it was written.
+    if (!nonEmpty(value)) return entry;
+    if (name !== "file") applied.push(`code[${index}]: ${name} read as file`);
+    for (const [copy] of copies)
+      applied.push(`${at(copy)} dropped: ${at(name)} says it`);
+  }
+  return { file: value, ...rest };
 }
 
-function normalizeCode(code: unknown, applied: Rewrites): unknown {
+function normalizeCode(code: unknown, rewrites: Rewrites): unknown {
+  const { applied } = rewrites;
   const wrapped = typeof code === "string" || isRecord(code);
   if (wrapped) applied.push("code: one entry read as a list of one");
   const list = wrapped ? [code] : code;
@@ -89,7 +114,7 @@ function normalizeCode(code: unknown, applied: Rewrites): unknown {
       );
       return parsed;
     }
-    return isRecord(entry) ? codeEntryOfObject(entry, index, applied) : entry;
+    return isRecord(entry) ? codeEntryOfObject(entry, index, rewrites) : entry;
   });
 }
 
@@ -102,6 +127,7 @@ function isHuman(saidBy: string): boolean {
 type Draft = {
   input: Record<string, unknown>;
   readonly applied: string[];
+  readonly conflicts: FormConflict[];
   /** Values left out that no line of `applied` shows. */
   readonly discarded: Record<string, unknown>;
 };
@@ -236,7 +262,12 @@ const DERIVED_FIELDS = ["title", "tags"] as const;
 export function normalizeRecordInput(
   raw: Readonly<Record<string, unknown>>,
 ): NormalizedInput {
-  const draft: Draft = { input: { ...raw }, applied: [], discarded: {} };
+  const draft: Draft = {
+    input: { ...raw },
+    applied: [],
+    conflicts: [],
+    discarded: {},
+  };
   const ignored: string[] = [
     ...(draft.input.type === "req" || draft.input.type === "requirement"
       ? ["type"]
@@ -251,15 +282,18 @@ export function normalizeRecordInput(
   normalizeMisplacedReason(draft);
   normalizeWhy(draft);
   if ("code" in draft.input) {
-    const code = normalizeCode(draft.input.code, draft.applied);
+    const code = normalizeCode(draft.input.code, draft);
     revise(draft, [], { code });
   }
   normalizeOrigin(draft);
   normalizeFirmness(draft);
-  const { input, applied, discarded } = draft;
-  return Object.keys(discarded).length > 0
-    ? { input, applied, discarded }
-    : { input, applied };
+  const { input, applied, conflicts, discarded } = draft;
+  return {
+    input,
+    applied,
+    ...(conflicts.length > 0 ? { conflicts } : {}),
+    ...(Object.keys(discarded).length > 0 ? { discarded } : {}),
+  };
 }
 
 /** What a refused kb_record call asks the caller for, by field. */

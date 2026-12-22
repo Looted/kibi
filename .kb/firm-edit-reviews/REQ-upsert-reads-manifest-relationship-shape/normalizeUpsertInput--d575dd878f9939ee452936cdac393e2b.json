@@ -4,10 +4,10 @@
   "sourceFile": "packages/cli/src/operations/mutation/upsert-input.ts",
   "symbol": "normalizeUpsertInput",
   "verdict": "keeps",
-  "note": "{type,target} rows are read as before; the new field readings run beside it.",
+  "note": "A {type, target} row is still recorded from the upserted entity to target when the entity can be its source, and otherwise refused with a {from, to, type} retry. A from or to beside it that says the same is read once; one that says otherwise is refused with a {from, to, type} retry.",
   "statementHash": "sha256:2fcfa0694915ab24421778d310dfa2e70c2770b9ccde60b933e024f54a7bc683",
-  "codeHash": "sha256:8fdc26899f081ef259afa7f7175eb06cdf579d648d4e2390c3a4807c3cb4d79b",
-  "startLine": 207,
-  "endLine": 240,
-  "recordedAt": "2026-12-22T11:16:24.676Z"
+  "codeHash": "sha256:932952a398a63be6cc9abf4a7d77db89c9dd1c26f57c8f5fe898155766d3a200",
+  "startLine": 263,
+  "endLine": 285,
+  "recordedAt": "2026-12-22T22:01:03.841Z"
 }

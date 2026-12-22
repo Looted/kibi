@@ -13,4 +13,4 @@ tags:
 id: SCEN-write-input-other-spellings-equal-copies
 type: scenario
 ---
-A write that gives one value in two forms, its keys in any order, records it once, and its result lists the copy it dropped. kb_record does the same for origin.ref with quote, rationale with why and properties.why with why.
+A write that gives one value in two forms, its keys in any order, records it once, and its result lists the copy it dropped. kb_upsert does the same for a {type, target} relationship row whose from and to say the same. kb_record does the same for origin.ref with quote, rationale with why, properties.why with why, and a code entry file with sourceFile and path.

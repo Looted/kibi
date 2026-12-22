@@ -238,10 +238,16 @@ describe("one value given in two forms", () => {
     const prose = "One window for every session.";
     const origin = { kind: "human", ref: "they said: one window" };
     const reordered = { ref: origin.ref, kind: origin.kind };
+    const link = {
+      type: "relates_to",
+      from: "ADR-idle-window",
+      to: "REQ-key-expiry",
+    };
     const plain = {
       ...base,
       properties: { ...base.properties, origin },
       document: { body: prose },
+      relationships: [link],
     };
     await same(
       "kb_upsert",
@@ -251,11 +257,19 @@ describe("one value given in two forms", () => {
         ...plain,
         origin: reordered,
         properties: { ...plain.properties, body: prose },
+        relationships: [{ ...link, target: "REQ-key-expiry" }],
       },
       [
         "origin dropped: properties.origin says it",
         "properties.body dropped: document says it",
+        "relationships[0].target dropped: relationships[0].to says it",
       ],
+    );
+    await refusedTwice(
+      "kb_upsert",
+      "upsert",
+      { ...plain, relationships: [{ ...link, target: "REQ-session-idle" }] },
+      ["relationships[0].to", "relationships[0].target"],
     );
   }, 600_000);
 
@@ -293,10 +307,20 @@ describe("one value given in two forms", () => {
       origin: { kind: "human", ref: quote },
       rationale: call.why,
       properties: { why: call.why },
+      code: [
+        {
+          file: "src/keys.ts",
+          sourceFile: "src/keys.ts",
+          path: "src/keys.ts",
+          symbol: "expireKey",
+        },
+      ],
     };
     await same("kb_record", "record", call, copied, [
       "properties.why dropped: why says it",
       "rationale dropped: why says it",
+      "code[0].sourceFile dropped: code[0].file says it",
+      "code[0].path dropped: code[0].file says it",
       "origin.kind dropped: saidBy says it",
       "origin.ref dropped: quote says it",
     ]);
@@ -308,6 +332,15 @@ describe("one value given in two forms", () => {
       { origin: { ref: "other words" } },
       { rationale: "Another reason." },
       { properties: { why: "Another reason." } },
+      {
+        code: [
+          {
+            file: "src/keys.ts",
+            sourceFile: "src/other.ts",
+            symbol: "expireKey",
+          },
+        ],
+      },
     ]) {
       const before = [authored(canonical), authored(other)];
       expect(cli(canonical, "record", { ...next, ...differing }).status).toBe(

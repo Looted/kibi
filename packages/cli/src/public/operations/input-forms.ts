@@ -141,6 +141,20 @@ function writable(
 }
 
 /**
+ * The refusal of one field given as `forms` with values that differ, at
+ * `canonical`, naming each form and its value.
+ */
+export function differingForms(
+  canonical: readonly string[],
+  forms: readonly (readonly [readonly string[], unknown])[],
+): FormConflict {
+  return {
+    path: canonical,
+    message: `${forms.map(([path]) => pathName(path)).join(" and ")} name the same field with different values: send ${pathName(canonical)} once. Given: ${forms.map(([path, value]) => `${pathName(path)} = ${JSON.stringify(value)}`).join("; ")}.`,
+  };
+}
+
+/**
  * Read the field at `canonical`, given there or in one of `others`. Forms
  * that all give one value, as the canonical field takes it and whatever the
  * order of its keys, are read once: the canonical field, or else the first of
@@ -166,10 +180,12 @@ export function readForms(
   const [value] = values;
   const names = forms.map((form) => pathName(form.path));
   if (values.some((other) => !isDeepStrictEqual(other, value))) {
-    reading.conflicts.push({
-      path: canonical,
-      message: `${names.join(" and ")} name the same field with different values: send ${pathName(canonical)} once. Given: ${forms.map((form) => `${pathName(form.path)} = ${JSON.stringify(valueAt(input, form.path))}`).join("; ")}.`,
-    });
+    reading.conflicts.push(
+      differingForms(
+        canonical,
+        forms.map((form) => [form.path, valueAt(input, form.path)]),
+      ),
+    );
   } else {
     const [kept, ...copies] = names as [string, ...string[]];
     if (!held) reading.applied.push(`${kept} read as ${pathName(canonical)}`);

@@ -1,6 +1,7 @@
 import { VALID_RELATIONSHIP_DIRECTIONS } from "../../extractors/manifest.js";
 import {
   type Reading,
+  differingForms,
   normalizedOf,
   readForms,
   readingOf,
@@ -208,6 +209,58 @@ function readFieldForms(reading: Reading): void {
 }
 
 /**
+ * One row written as {type, target}, alone or beside from or to, read as
+ * {from, to, type} with the upserted entity as `from`, when it can be the
+ * source of that type. A from or to beside it that says the same is read
+ * once; one that says otherwise is a conflict.
+ */
+function readRelationship(
+  reading: Reading,
+  entity: { type: string; id: string },
+  row: unknown,
+  index: number,
+): unknown {
+  if (!isRecord(row)) return row;
+  const { type, target, from, to, ...rest } = row;
+  if (!text(type) || !text(target) || !canStartFrom(type, entity.type))
+    return row;
+  const where = (field: string) => ["relationships", String(index), field];
+  const read = {
+    ...rest,
+    from: from ?? entity.id,
+    to: to ?? target,
+    type,
+  };
+  const differing = (
+    [
+      ["from", from, entity.id],
+      ["to", to, target],
+    ] as const
+  ).filter(([, given, said]) => given !== undefined && given !== said);
+  for (const [end, given] of differing)
+    reading.conflicts.push(
+      differingForms(where(end), [
+        [where(end), given],
+        [where("target"), target],
+      ]),
+    );
+  if (differing.length > 0) return read;
+  if (from === undefined)
+    reading.applied.push(
+      `relationships[${index}]: {type: ${type}, target: ${target}} read as {from: ${entity.id}, to: ${target}, type: ${type}}`,
+    );
+  if (to !== undefined)
+    reading.applied.push(
+      `relationships[${index}].target dropped: relationships[${index}].to says it`,
+    );
+  else if (from !== undefined)
+    reading.applied.push(
+      `relationships[${index}].target read as relationships[${index}].to`,
+    );
+  return read;
+}
+
+/**
  * The canonical kb_upsert input: fields read from their other places and
  * names (readFieldForms), and `relationships` rows written as {type, target}
  * become {from, to, type}, the upserted entity as `from`, when it can be the
@@ -225,20 +278,9 @@ export function normalizeUpsertInput(
     reading.input.properties = {};
   const { relationships } = reading.input;
   if (entity !== undefined && Array.isArray(relationships))
-    reading.input.relationships = relationships.map((row: unknown, index) => {
-      const shape = manifestShape(row);
-      if (shape === undefined || !canStartFrom(shape.type, entity.type))
-        return row;
-      reading.applied.push(
-        `relationships[${index}]: {type: ${shape.type}, target: ${shape.target}} read as {from: ${entity.id}, to: ${shape.target}, type: ${shape.type}}`,
-      );
-      return {
-        ...shape.rest,
-        from: entity.id,
-        to: shape.target,
-        type: shape.type,
-      };
-    });
+    reading.input.relationships = relationships.map((row: unknown, index) =>
+      readRelationship(reading, entity, row, index),
+    );
   return normalizedOf(reading);
 }
 

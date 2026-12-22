@@ -233,11 +233,57 @@ describe("normalizeRecordInput", () => {
     ]);
   });
 
-  test("a file named twice, or empty, is left for the schema", () => {
+  test("copies of one path are the file, read once", () => {
+    const result = normalize({
+      code: [
+        { file: "a.ts", sourceFile: "a.ts", path: "a.ts", symbol: "x" },
+        { sourceFile: "b.ts", path: "b.ts" },
+        { file: "c.ts", path: "c.ts" },
+      ],
+    });
+    expect(result.input.code).toEqual([
+      { file: "a.ts", symbol: "x" },
+      { file: "b.ts" },
+      { file: "c.ts" },
+    ]);
+    expect(result.applied).toEqual([
+      "code[0].sourceFile dropped: code[0].file says it",
+      "code[0].path dropped: code[0].file says it",
+      "code[1]: sourceFile read as file",
+      "code[1].path dropped: code[1].sourceFile says it",
+      "code[2].path dropped: code[2].file says it",
+    ]);
+    expect(result.conflicts).toBeUndefined();
+  });
+
+  test("names that give different files are refused, naming each", () => {
+    for (const [entry, message] of [
+      [
+        { file: "a.ts", sourceFile: "b.ts" },
+        'code[0].file and code[0].sourceFile name the same field with different values: send code[0].file once. Given: code[0].file = "a.ts"; code[0].sourceFile = "b.ts".',
+      ],
+      [
+        { sourceFile: "a.ts", path: "b.ts" },
+        'code[0].sourceFile and code[0].path name the same field with different values: send code[0].file once. Given: code[0].sourceFile = "a.ts"; code[0].path = "b.ts".',
+      ],
+      [
+        { file: "a.ts", sourceFile: "a.ts", path: 7 },
+        'code[0].file and code[0].sourceFile and code[0].path name the same field with different values: send code[0].file once. Given: code[0].file = "a.ts"; code[0].sourceFile = "a.ts"; code[0].path = 7.',
+      ],
+    ] as const) {
+      const result = normalize({ code: [entry] });
+      expect(result.conflicts).toEqual([
+        { path: ["code", "0", "file"], message },
+      ]);
+      expect(result.applied).toEqual([]);
+    }
+  });
+
+  test("an empty or misshapen file is left for the schema", () => {
     for (const entry of [
-      { file: "a.ts", sourceFile: "b.ts", symbol: "x" },
-      { sourceFile: "a.ts", path: "b.ts", symbol: "x" },
       { sourceFile: "", symbol: "x" },
+      { file: 7, sourceFile: 7 },
+      { file: "a.ts", symbol: "x" },
       { sourceFile: 7, symbol: "x" },
       { symbol: "x" },
     ]) {
