@@ -451,13 +451,6 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-2cc08bb9b40a
-  - type: assumes
-    from: SCEN-search-markdown-body-token-index
-    to: FACT-search-markdown-body-token-index-internal
-    created_at: 2026-12-21T18:17:56.264Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-5bc94bf081f0
   - type: covered_by
     from: SYM-search-ranking-markdown-body-path
     to: TEST-core-cache-framing-and-authored-snapshot

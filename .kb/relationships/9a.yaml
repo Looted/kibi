@@ -559,10 +559,3 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-d26d58e86336
-  - type: assumes
-    from: SCEN-CASE-search-markdown-body-token-index-LEAKED-PROP
-    to: FACT-CASE-search-markdown-body-token-index-LEAKED-PROP
-    created_at: 2026-12-21T18:17:57.758Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-b1cd42eb0790

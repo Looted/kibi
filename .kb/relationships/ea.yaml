@@ -720,24 +720,3 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-b19209c9286a
-  - type: requires_property
-    from: REQ-search-markdown-body-token-index
-    to: FACT-search-markdown-body-token-index-internal
-    created_at: 2026-12-21T18:18:00.069Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-693ddecf1934
-  - type: specified_by
-    from: REQ-search-markdown-body-token-index
-    to: SCEN-search-markdown-body-token-index
-    created_at: 2026-12-21T18:18:00.097Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-e9bcd67de7ad
-  - type: specified_by
-    from: REQ-search-markdown-body-token-index
-    to: SCEN-CASE-search-markdown-body-token-index-LEAKED-PROP
-    created_at: 2026-12-21T18:18:00.112Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-0fde5f233c93
