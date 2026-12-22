@@ -63922,6 +63922,19 @@ symbols:
       ref: 'Phase 3 of the kibi check speed plan (concurrent Prolog engine). Maintainer decision, 2026-12-20, approving the requirement as worded: "REQ-prolog-framed-query-protocol, REQ-engine-read-write-queue, REQ-engine-read-goal-classification, REQ-engine-read-connection-pool".'
       approved_by: maintainer
       recorded_at: 2026-12-20T13:06:57.654Z
+  - id: SYM-cli-register-proof-parsecommandoption
+    title: parseCommandOption
+    sourceFile: packages/cli/src/cli-register-proof.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-21T11:27:47.405Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-telemetry-expected-outcomes-cli
+      - type: implements
+        target: REQ-kibi-telemetry-expected-outcomes
   - id: SYM-ci-check-reuse-develop-push-reuse-input
     sourceFile: scripts/ci-check-reuse.ts
     status: active
