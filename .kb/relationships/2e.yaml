@@ -405,3 +405,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-5c1a47c5b50b
+  - type: implements
+    from: SYM-plugin-local-semantic-wordpiece-tokenizer
+    to: REQ-optional-getkibi-plugin-local-semantic-plugin
+    created_at: 2026-12-21T22:34:47.124Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-320342332fc4
+  - type: covered_by
+    from: SYM-plugin-local-semantic-wordpiece-tokenizer
+    to: TEST-plugin-local-semantic
+    created_at: 2026-12-21T22:36:34.434Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-d503c028aa77
