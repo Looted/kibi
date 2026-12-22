@@ -64669,7 +64669,7 @@ symbols:
     symbol_role: type-shape
     origin:
       kind: agent
-      recorded_at: 2026-12-22T03:33:43.000Z
+      recorded_at: 2026-12-22T03:33:43
   - id: SYM-branded-sha256-hash
     title: Sha256Hash
     sourceFile: packages/cli/src/public/types/branded.ts
