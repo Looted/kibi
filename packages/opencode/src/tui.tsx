@@ -1,4 +1,10 @@
-import { existsSync, readFileSync, statSync } from "node:fs";
+import {
+  type FSWatcher,
+  existsSync,
+  readFileSync,
+  statSync,
+  watch,
+} from "node:fs";
 import path from "node:path";
 import type { TuiPlugin } from "@opencode-ai/plugin/tui";
 import {
@@ -104,8 +110,9 @@ function signoffMtime(root: string): number {
 }
 
 /**
- * Call `onChange` whenever `kibi signoff` writes a new view. Polls the file's
- * mtime (the directory may not exist yet, so fs.watch cannot be armed).
+ * Call `onChange` whenever `kibi signoff` writes a new view. Uses `fs.watch`
+ * once the signoff directory exists, falling back to a disposable timer only
+ * until the directory appears, and cleans up both on dispose.
  */
 export function watchSignoff(
   root: string,
@@ -113,15 +120,58 @@ export function watchSignoff(
   interval = POLL_MS,
 ): () => void {
   let seen = signoffMtime(root);
-  const timer = setInterval(() => {
+  let disposed = false;
+  let watcher: FSWatcher | null = null;
+  let timer: ReturnType<typeof setInterval> | null = null;
+  const dir = path.join(root, SIGNOFF_DIR);
+
+  const checkForUpdate = (): void => {
+    if (disposed) return;
     const mtime = signoffMtime(root);
     if (mtime === 0 || mtime === seen) return;
     seen = mtime;
     const latest = readLatestSignoff(root);
     if (latest) onChange(latest);
-  }, interval);
-  timer.unref?.();
-  return () => clearInterval(timer);
+  };
+
+  const tryArmWatcher = (): boolean => {
+    if (disposed || watcher !== null || !existsSync(dir)) return false;
+    try {
+      watcher = watch(dir, { persistent: false }, () => {
+        checkForUpdate();
+      });
+      watcher.on("error", () => {
+        watcher?.close();
+        watcher = null;
+      });
+      return true;
+    } catch {
+      return false;
+    }
+  };
+
+  if (!tryArmWatcher()) {
+    timer = setInterval(() => {
+      checkForUpdate();
+      if (tryArmWatcher() && timer !== null) {
+        clearInterval(timer);
+        timer = null;
+      }
+    }, interval);
+    timer.unref?.();
+  }
+
+  return () => {
+    disposed = true;
+    if (watcher !== null) {
+      watcher.close();
+      watcher = null;
+    }
+    if (timer !== null) {
+      clearInterval(timer);
+      timer = null;
+    }
+  };
 }
 
 type CodeToken = Readonly<{ text: string; lang?: string }>;

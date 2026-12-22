@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import * as path from "node:path";
+import { parse as parseYaml } from "yaml";
 import { getKbExistenceTargets, loadKbSyncPaths } from "./file-filter.js";
 
 // ── Shared types ────────────────────────────────────────────────────
@@ -15,109 +16,63 @@ export type SymbolsManifestRow = {
   relationships: Array<{ type: string; target: string }>;
 };
 
-// ── Lightweight YAML parser (symbols.yaml subset) ───────────────────
+// ── YAML parser (symbols.yaml via yaml v2) ──────────────────────────
 //
-// Handles:
-//   symbols:
-//     - id: SYM-xxx
-//       sourceFile: path/to/file
-//       links:
-//         - REQ-xxx
-//       relationships:
-//         - type: implements
-//           target: REQ-xxx
-//
-// And bare array format (no wrapping `symbols:` key):
-//     - id: SYM-xxx
-//       ...
-//
-// Values are trimmed after capture, so the patterns need no `\s*` before
-// them. Comment lines never match a pattern: every one starts with
-// whitespace followed by a key or `-`.
+// Parses both block-style and flow-style `.kb/symbols.yaml` manifests
+// (either `{ symbols: [...] }` or bare array `[...]`) without fragile
+// line-regex scraping.
 
-type ParsedEntry = Omit<SymbolsManifestRow, "sourceFile"> & {
-  sourceFile?: string;
-};
+function asRecord(value: unknown): Record<string, unknown> | null {
+  return typeof value === "object" && value !== null && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : null;
+}
 
 export function parseSymbolsYaml(content: string): SymbolsManifestRow[] {
+  let parsed: unknown;
+  try {
+    parsed = parseYaml(content);
+  } catch {
+    return [];
+  }
+  const rawList = Array.isArray(parsed)
+    ? parsed
+    : Array.isArray(asRecord(parsed)?.symbols)
+      ? (asRecord(parsed)?.symbols as unknown[])
+      : [];
+
   const entries: SymbolsManifestRow[] = [];
-  let current: ParsedEntry | undefined;
-  let section: "links" | "relationships" | undefined;
-  // The relationship that a following `target:` line completes. It is added
-  // to the entry at once; incomplete ones are dropped when the entry ends.
-  let rel: { type: string; target: string } | undefined;
+  for (const item of rawList) {
+    const rec = asRecord(item);
+    if (!rec) continue;
+    const id = typeof rec.id === "string" ? rec.id.trim() : "";
+    const sourceFile =
+      typeof rec.sourceFile === "string" ? rec.sourceFile.trim() : "";
+    if (!id || !sourceFile) continue;
 
-  function flushEntry() {
-    if (current?.id && current.sourceFile) {
-      entries.push({
-        id: current.id,
-        sourceFile: current.sourceFile,
-        links: current.links,
-        relationships: current.relationships.filter(
-          (r) => r.type !== "" && r.target !== "",
-        ),
-      });
-    }
-  }
+    const links = Array.isArray(rec.links)
+      ? rec.links
+          .filter((entry): entry is string => typeof entry === "string")
+          .map((entry) => entry.trim())
+          .filter((entry) => /^REQ-[A-Za-z0-9_-]+$/.test(entry))
+      : [];
 
-  for (const raw of content.split(/\r?\n/)) {
-    // New entry: "  - id: ..."
-    const entryMatch = raw.match(/^\s+-\s+id:(.+)/);
-    if (entryMatch) {
-      flushEntry();
-      current = {
-        id: (entryMatch[1] as string).trim(),
-        links: [],
-        relationships: [],
-      };
-      section = undefined;
-      continue;
-    }
-
-    if (!current) continue;
-
-    const srcMatch = raw.match(/^\s+sourceFile:(.+)/);
-    if (srcMatch) {
-      current.sourceFile = (srcMatch[1] as string).trim();
-      section = undefined;
-      continue;
-    }
-
-    if (/^\s+links:\s*$/.test(raw)) {
-      section = "links";
-      continue;
-    }
-
-    if (/^\s+relationships:\s*$/.test(raw)) {
-      section = "relationships";
-      rel = undefined;
-      continue;
-    }
-
-    if (section === "links") {
-      // Link item: "      - REQ-xxx"
-      const linkMatch = raw.match(/^\s+-\s+(REQ-[A-Za-z0-9_-]+)\s*$/);
-      if (linkMatch) current.links.push(linkMatch[1] as string);
-      continue;
-    }
-
-    if (section === "relationships") {
-      // Relationship type: "      - type: implements"
-      const relTypeMatch = raw.match(/^\s+-\s+type:(.+)/);
-      if (relTypeMatch) {
-        rel = { type: (relTypeMatch[1] as string).trim(), target: "" };
-        current.relationships.push(rel);
-        continue;
-      }
-      // Relationship target: "        target: REQ-..."
-      const relTargetMatch = raw.match(/^\s+target:(.+)/);
-      if (relTargetMatch && rel) {
-        rel.target = (relTargetMatch[1] as string).trim();
+    const relationships: Array<{ type: string; target: string }> = [];
+    if (Array.isArray(rec.relationships)) {
+      for (const rel of rec.relationships) {
+        const relRec = asRecord(rel);
+        if (!relRec) continue;
+        const type = typeof relRec.type === "string" ? relRec.type.trim() : "";
+        const target =
+          typeof relRec.target === "string" ? relRec.target.trim() : "";
+        if (type !== "" && target !== "") {
+          relationships.push({ type, target });
+        }
       }
     }
-  }
 
-  flushEntry();
+    entries.push({ id, sourceFile, links, relationships });
+  }
   return entries;
 }
 

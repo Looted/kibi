@@ -1,4 +1,6 @@
 import path from "node:path";
+import { classifyPath } from "@getkibi/agent-core/path-policy";
+import { isOwnedByWorkspace } from "@getkibi/agent-core/workspace-optin";
 
 export type PathKind =
   | "code"
@@ -19,7 +21,6 @@ export interface PathAnalysis {
   isKibiDocRelevant: boolean;
 }
 
-const CODE_EXTENSIONS = [".ts", ".tsx", ".js", ".jsx", ".py"];
 const KB_PREFIX = ".kb";
 
 const KIBI_LANE_KINDS: Array<{ prefix: string; kind: PathKind }> = [
@@ -38,9 +39,13 @@ export function analyzePath(
   filePath: string,
   cwd = process.cwd(),
 ): PathAnalysis {
-  const rel = path.isAbsolute(filePath)
-    ? path.relative(cwd, filePath).split(path.sep).join("/")
-    : filePath.split(path.sep).join("/");
+  const absolute = path.isAbsolute(filePath)
+    ? path.resolve(filePath)
+    : path.resolve(cwd, filePath);
+  if (!isOwnedByWorkspace(cwd, absolute)) {
+    return { kind: "unknown", isUnderKb: false, isKibiDocRelevant: false };
+  }
+  const rel = path.relative(cwd, absolute).split(path.sep).join("/");
 
   let kind: PathKind = "unknown";
   let isUnderKb = false;
@@ -73,10 +78,11 @@ export function analyzePath(
     }
   }
 
-  // Check for code files
   if (kind === "unknown") {
-    const ext = path.extname(rel).toLowerCase();
-    if (CODE_EXTENSIONS.includes(ext)) {
+    const sharedKind = classifyPath(rel);
+    if (sharedKind === "test") {
+      kind = "test";
+    } else if (sharedKind === "source") {
       kind = "code";
     }
   }

@@ -230,10 +230,11 @@ describe("kibi-opencode auto updater", () => {
       expect(fs.existsSync(packagesPackage)).toBe(false);
       expect(fs.existsSync(rootSpecifier)).toBe(false);
       expect(fs.existsSync(packagesSpecifier)).toBe(false);
-      expect(fs.existsSync(path.join(openCodeCache, "bun.lock"))).toBe(false);
+      // Shared OpenCode cache lockfiles must be preserved so sibling plugins stay intact.
+      expect(fs.existsSync(path.join(openCodeCache, "bun.lock"))).toBe(true);
       expect(
         fs.existsSync(path.join(openCodeCache, "packages", "bun.lockb")),
-      ).toBe(false);
+      ).toBe(true);
     } finally {
       fs.rmSync(cacheHome, { recursive: true, force: true });
     }

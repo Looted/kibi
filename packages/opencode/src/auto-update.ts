@@ -438,13 +438,9 @@ export function invalidateKibiOpencodePackage(): boolean {
     cacheRoot,
     packagesCacheDir,
   ]);
-  const removedLock = removeEveryPath([
-    path.join(cacheRoot, "bun.lock"),
-    path.join(cacheRoot, "bun.lockb"),
-    path.join(packagesCacheDir, "bun.lock"),
-    path.join(packagesCacheDir, "bun.lockb"),
-  ]);
-  return removedPackageDirs || removedSpecifierDirs || removedLock;
+  // Do not delete shared global `~/.cache/opencode/bun.lock` or `bun.lockb`,
+  // which are shared across all installed OpenCode plugins.
+  return removedPackageDirs || removedSpecifierDirs;
 }
 
 /** The directory OpenCode installs the plugin into. */
