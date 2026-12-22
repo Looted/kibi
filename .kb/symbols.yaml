@@ -64816,9 +64816,9 @@ symbols:
       recorded_at: 2026-12-22T03:36:10.273Z
     relationships:
       - type: covered_by
-        target: TEST-proof-operation-catalog-names
+        target: TEST-test-journaled-engine-harness
       - type: implements
-        target: REQ-kibi-operation-catalog-names
+        target: REQ-cli-lazy-operation-loading
   - id: SYM-branded-as-iso-timestamp
     title: asIsoTimestamp
     sourceFile: packages/cli/src/public/types/branded.ts
@@ -64829,9 +64829,9 @@ symbols:
       recorded_at: 2026-12-22T03:36:20.162Z
     relationships:
       - type: covered_by
-        target: TEST-proof-operation-catalog-names
+        target: TEST-test-journaled-engine-harness
       - type: implements
-        target: REQ-kibi-operation-catalog-names
+        target: REQ-cli-lazy-operation-loading
   - id: SYM-plugin-sdk-validate-search-hints
     title: validateSearchHints
     sourceFile: packages/plugin-sdk/src/validate-search-hints.ts
