@@ -4,7 +4,9 @@ status: open
 firmness: default
 origin:
   kind: agent
-  recorded_at: '2026-12-22T23:23:39.956Z'
+  ref: 'Maintainer decision, 2026-12-22, approving the requirement that every capability method of a validated plugin runs with the exported capability object as its this value: "Approve the rule".'
+  approved_by: maintainer
+  recorded_at: '2026-12-22T23:41:26.335Z'
 rationale: A plugin may implement a capability as a class instance whose methods read instance state, and a validator that copies the bare method would break it.
 semantic_text: Every capability method of a validated plugin must run with the capability object the plugin exported as its `this` value.
 semantic_inventory_version: kibi.semantic-inventory.v1
@@ -24,6 +26,7 @@ logic_claims:
   - CLAIM-AE93700E158BD712
 id: REQ-every-capability-method-validated-plugin-run
 type: req
+approved_by: maintainer
 ---
 Every capability method of a validated plugin must run with the capability object the plugin exported as its `this` value.
 
