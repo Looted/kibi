@@ -64264,6 +64264,19 @@ symbols:
         target: TEST-prolog-framed-query-protocol
       - type: implements
         target: REQ-prolog-framed-query-protocol
+  - id: SYM-cli-exit-code-from-cli-failure
+    title: exitCodeFromCliFailure
+    status: active
+    sourceFile: packages/cli/src/cli.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-20T21:29:37.945Z
+    relationships:
+      - type: covered_by
+        target: TEST-engine-unresponsive-reported
+      - type: implements
+        target: REQ-kibi-engine-stop-end-engine-stop
   - id: SYM-test-read-write-queue
     title: Read-write queue suite
     status: active
