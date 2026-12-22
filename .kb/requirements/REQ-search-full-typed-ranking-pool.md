@@ -9,7 +9,9 @@ tags:
 semantic_text: kb_search must keep every Markdown-backed entity of the requested type in the candidate pool it weighs query words over, and reuse stat-keyed token cache entries and memoized file hashes instead of rereading unchanged sources.
 origin:
   kind: agent
-  recorded_at: '2026-12-22T21:29:45.080Z'
+  ref: 'Maintainer decision, 2026-12-22, approving the requirement that kb_search ranks over every entity of the requested type, with the Markdown body-token prefilter that caused the typed recall loss removed: "Approve the rule".'
+  approved_by: maintainer
+  recorded_at: '2026-12-22T22:51:33.397Z'
 semantic_inventory_version: kibi.semantic-inventory.v1
 semantic_source_field: semantic_text
 semantic_source_hash: a3e7835e198690a350d77cbf74e2b2bffe587e13442a0495897ec86aa8f03010
@@ -28,6 +30,7 @@ logic_claims:
 id: REQ-search-full-typed-ranking-pool
 type: req
 rationale: Document frequency decides how much each query word counts. Narrowing Markdown candidates to those whose body contains a query word changes those weights, so typed queries that used to match returned fewer results or none. Prolog lexical search previously bypassed the token index for every Markdown entity, and warm intent searches and no-op sync checks repeatedly re-read unchanged Markdown and relationship shard files.
+approved_by: maintainer
 ---
 kb_search must keep every Markdown-backed entity of the requested type in the candidate pool it weighs query words over, and reuse stat-keyed token cache entries and memoized file hashes instead of rereading unchanged sources.
 
