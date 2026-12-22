@@ -75,7 +75,10 @@ import {
   createImpactManifestLookup,
   readImpactManifestResults,
 } from "../impact/manifest.js";
-import { readWorkspaceRequirement } from "../impact/requirement-statements.js";
+import {
+  readWorkspaceRequirement,
+  requirementDocumentPath,
+} from "../impact/requirement-statements.js";
 import {
   type ChangedGateRunner,
   executeChangedCheck,
@@ -515,7 +518,11 @@ async function planReceipt(
     normalizeRepoRelativePath(workspaceRoot, entry.sourceFile) ?? outside();
   const absolute =
     resolveWorkspaceSourceAbsolute(workspaceRoot, sourceFile) ?? outside();
-  const requirementPath = `.kb/requirements/${requirementId}.md`;
+  // The requirement was read, so its document is there, under any file name.
+  const requirementPath = requirementDocumentPath(
+    workspaceRoot,
+    requirementId,
+  ) as string;
   const content = staged
     ? deps.readStaged(workspaceRoot, sourceFile)
     : readWorkspaceText(absolute);

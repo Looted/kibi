@@ -77,13 +77,17 @@ describe("the ci-staged-mutation job", () => {
     );
   });
 
-  test("runs the commit-time check against the merge base with the base branch, never opting out", () => {
+  test("runs the commit-time check against the merge base with the base branch across 8 shards, never opting out", () => {
+    expect(
+      (job as { strategy?: { matrix?: { shard?: number[] } } }).strategy?.matrix
+        ?.shard,
+    ).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
     const run = job.steps.at(-1);
     expect(run?.env?.BASE_REF).toBe("${{ github.base_ref }}");
     const lines = String(run?.run).trim().split("\n");
     expect(lines).toEqual([
       'git fetch --no-tags origin "+refs/heads/${BASE_REF}:refs/remotes/origin/${BASE_REF}"',
-      'bun scripts/staged-mutation.ts --base "origin/${BASE_REF}"',
+      'bun scripts/staged-mutation.ts --base "origin/${BASE_REF}" --shard "${{ matrix.shard }}/8"',
     ]);
     for (const env of [job.env, run?.env]) {
       expect(env).not.toHaveProperty("KIBI_STAGED_MUTATION");

@@ -777,20 +777,92 @@ describe("branch check (--base)", () => {
     expect(h.calls[0]).toBe("merge-base origin/develop HEAD");
   });
 
-  test("reads --base <ref>, or nothing, and rejects anything else", () => {
+  test("reads --base <ref> and --shard <i/n>, or nothing, and rejects anything else", () => {
     expect(parseArgs([])).toEqual({});
     expect(parseArgs(["--base", "origin/develop"])).toEqual({
       base: "origin/develop",
+    });
+    expect(parseArgs(["--shard", "2/4"])).toEqual({
+      shard: { index: 2, total: 4 },
+    });
+    expect(
+      parseArgs(["--base", "origin/develop", "--shard", "1/4"]),
+    ).toEqual({
+      base: "origin/develop",
+      shard: { index: 1, total: 4 },
+    });
+    expect(
+      parseArgs(["--shard", "4/4", "--base", "origin/develop"]),
+    ).toEqual({
+      base: "origin/develop",
+      shard: { index: 4, total: 4 },
     });
     for (const argv of [
       ["--base"],
       ["--base", ""],
       ["--base", "a", "b"],
+      ["--base", "a", "--base", "b"],
+      ["--shard"],
+      ["--shard", "0/4"],
+      ["--shard", "5/4"],
+      ["--shard", "1/0"],
+      ["--shard", "a/b"],
+      ["--shard", "1/4", "--shard", "2/4"],
       ["origin/develop"],
       ["--bass", "a"],
     ]) {
       expect(() => parseArgs(argv)).toThrow("usage: staged-mutation.ts");
     }
+  });
+
+  test("shards scoped modules round-robin (whole files first) and exits 0 on an empty shard", async () => {
+    const files = [
+      "packages/runtime/src/a.ts",
+      "packages/runtime/src/b.ts",
+      "packages/cli/tests/cli-input.test.ts",
+    ];
+    const h1 = branch({ files });
+    const h2 = branch({ files });
+    const h3 = branch({ files });
+    const h4 = branch({ files });
+    expect(
+      await stagedMutation(h1.deps, {
+        base: "origin/develop",
+        shard: { index: 1, total: 4 },
+      }),
+    ).toBe(0);
+    expect(
+      await stagedMutation(h2.deps, {
+        base: "origin/develop",
+        shard: { index: 2, total: 4 },
+      }),
+    ).toBe(0);
+    expect(
+      await stagedMutation(h3.deps, {
+        base: "origin/develop",
+        shard: { index: 3, total: 4 },
+      }),
+    ).toBe(0);
+    expect(
+      await stagedMutation(h4.deps, {
+        base: "origin/develop",
+        shard: { index: 4, total: 4 },
+      }),
+    ).toBe(0);
+    // Whole-file module goes to shard 1; ranged modules go to shards 2 and 3; shard 4 is empty.
+    expect(
+      JSON.parse(h1.runs[0]?.env.KIBI_STAGED_MUTATION_MUTATE as string),
+    ).toEqual(["packages/cli/src/cli-input.ts"]);
+    expect(
+      JSON.parse(h2.runs[0]?.env.KIBI_STAGED_MUTATION_MUTATE as string),
+    ).toEqual(["packages/runtime/src/a.ts:5-6"]);
+    expect(
+      JSON.parse(h3.runs[0]?.env.KIBI_STAGED_MUTATION_MUTATE as string),
+    ).toEqual(["packages/runtime/src/b.ts:5-6"]);
+    expect(h4.runs).toEqual([]);
+    expect(h4.logs).toContain(
+      "staged mutation: shard 4/4 has nothing to mutate",
+    );
   });
 });
 
