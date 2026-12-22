@@ -3,9 +3,11 @@ title: A write reads another of Kibi's spellings as the canonical input
 status: open
 priority: must
 origin:
-  kind: agent
-  recorded_at: '2026-12-22T11:14:18.205Z'
-firmness: default
+  kind: human
+  ref: 'Owner''s approval on 2026-12-22 of the statement, first as worded with the ending "and refuse the input when it gives both forms" ("Approve both as written"), then with the ending changed to "and refuse the input when the two forms give different values" ("Refuse only if they differ"): "When a write operation is given a value under another of Kibi''s own names for its field, or beside the object it belongs in, it must record what the canonical input records and list that reading in its result, and refuse the input when the two forms give different values."'
+  approved_by: maintainer
+  recorded_at: '2026-12-22T23:05:00.000Z'
+firmness: firm
 semantic_clauses:
   - When a write operation is given a value under another of Kibi's own names for its field, or beside the object it belongs in, it must record what the canonical input records
   - and list that reading in its result
