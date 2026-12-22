@@ -853,3 +853,31 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-f1e4d3c9429b
+  - type: specified_by
+    from: REQ-local-semantic-feature-extraction
+    to: SCEN-plugin-local-semantic-offline-parity
+    created_at: 2026-12-21T23:06:14.347Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-6c90837273ae
+  - type: specified_by
+    from: REQ-local-semantic-feature-extraction
+    to: SCEN-NEG-plugin-local-semantic-integrity
+    created_at: 2026-12-21T23:06:14.532Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-fe6e6fa438aa
+  - type: constrains
+    from: REQ-local-semantic-feature-extraction
+    to: FACT-SUBJ-kibi-plugin-local-semantic
+    created_at: 2026-12-21T23:15:22.901Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-70bac8ffc14f
+  - type: requires_property
+    from: REQ-local-semantic-feature-extraction
+    to: FACT-PROP-local-semantic-deterministic-features
+    created_at: 2026-12-21T23:15:22.973Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-dbb91324337c

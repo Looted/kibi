@@ -53420,6 +53420,10 @@ symbols:
     relationships:
       - type: covered_by
         target: TEST-e2e-capability-plugins
+      - type: covered_by
+        target: TEST-property-alignment-capability
+      - type: implements
+        target: REQ-property-alignment-protocol-registration
   - id: SYM-source-analysis-service-source-analysis-service
     title: SourceAnalysisService
     status: active
@@ -64813,3 +64817,554 @@ symbols:
     relationships:
       - type: executable_for
         target: TEST-source-mutation-lock-dead-holder-reclaim
+  - id: SYM-validate-validate-rank-properties-result
+    title: validateRankPropertiesResult
+    sourceFile: packages/plugin-sdk/src/validate.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-21T22:14:23.386Z
+    relationships:
+      - type: covered_by
+        target: TEST-property-alignment-capability
+      - type: implements
+        target: REQ-property-alignment-providers-return-only-supplied
+  - id: SYM-builtin-property-alignment-builtin-property-alignment-rank-properties
+    title: BuiltinPropertyAlignment.rankProperties
+    sourceFile: packages/plugin-builtin/src/vocabulary/builtin-property-alignment.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-21T22:14:26.586Z
+    relationships:
+      - type: covered_by
+        target: TEST-property-alignment-capability
+      - type: implements
+        target: REQ-property-alignment-providers-return-only-supplied
+  - id: SYM-compose-property-alignment-compose-property-ranking
+    title: composePropertyRanking
+    sourceFile: packages/cli/src/plugins/compose-property-alignment.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-21T22:14:30.428Z
+    relationships:
+      - type: covered_by
+        target: TEST-property-alignment-capability
+      - type: implements
+        target: REQ-property-alignment-host-allowlist
+  - id: SYM-index-create-local-semantic-plugin
+    title: createLocalSemanticPlugin
+    sourceFile: packages/plugin-local-semantic/src/index.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-21T22:15:39.161Z
+    relationships:
+      - type: covered_by
+        target: TEST-plugin-local-semantic
+      - type: implements
+        target: REQ-optional-getkibi-plugin-local-semantic-plugin
+  - id: SYM-runtime-load-klsm-bundle
+    title: loadKlsmBundle
+    sourceFile: packages/plugin-local-semantic/src/runtime.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-21T22:15:41.656Z
+    relationships:
+      - type: covered_by
+        target: TEST-plugin-local-semantic
+      - type: implements
+        target: REQ-optional-getkibi-plugin-local-semantic-plugin
+  - id: SYM-vocabulary-alignment-infer-property-value-dimension
+    title: inferPropertyValueDimension
+    sourceFile: packages/cli/src/operations/modeling/vocabulary-alignment.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-21T22:26:35.136Z
+    relationships:
+      - type: covered_by
+        target: TEST-property-alignment-capability
+      - type: implements
+        target: REQ-property-alignment-host-allowlist
+  - id: SYM-vocabulary-alignment-vocabulary-alignment-outcome
+    title: VocabularyAlignmentOutcome
+    sourceFile: packages/cli/src/operations/modeling/vocabulary-alignment.ts
+    status: active
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-21T22:26:44.013Z
+    relationships:
+      - type: covered_by
+        target: TEST-property-alignment-capability
+      - type: implements
+        target: REQ-property-alignment-host-allowlist
+  - id: SYM-external-allowlist-allows-external-property-alignment
+    title: allowsExternalPropertyAlignment
+    sourceFile: packages/cli/src/plugins/external-allowlist.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-21T22:26:57.767Z
+    relationships:
+      - type: covered_by
+        target: TEST-property-alignment-capability
+      - type: implements
+        target: REQ-property-alignment-host-allowlist
+  - id: SYM-external-allowlist-external-property-alignment-operations
+    title: EXTERNAL_PROPERTY_ALIGNMENT_OPERATIONS
+    sourceFile: packages/cli/src/plugins/external-allowlist.ts
+    status: active
+    origin:
+      kind: agent
+      recorded_at: 2026-12-21T22:27:01.839Z
+    relationships:
+      - type: covered_by
+        target: TEST-property-alignment-capability
+      - type: implements
+        target: REQ-property-alignment-host-allowlist
+  - id: SYM-registry-create-stub-builtin-plugin
+    title: createStubBuiltinPlugin
+    sourceFile: packages/cli/src/plugins/registry.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-21T22:27:06.194Z
+    relationships:
+      - type: covered_by
+        target: TEST-property-alignment-capability
+      - type: implements
+        target: REQ-property-alignment-protocol-registration
+  - id: SYM-registry-capability-registry-resolve-property-alignment
+    title: CapabilityRegistry.resolvePropertyAlignment
+    sourceFile: packages/cli/src/plugins/registry.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-21T22:27:10.116Z
+    relationships:
+      - type: covered_by
+        target: TEST-property-alignment-capability
+      - type: implements
+        target: REQ-property-alignment-host-allowlist
+  - id: SYM-registry-no-property-alignment
+    title: NO_PROPERTY_ALIGNMENT
+    sourceFile: packages/cli/src/plugins/registry.ts
+    status: active
+    origin:
+      kind: agent
+      recorded_at: 2026-12-21T22:27:13.519Z
+    relationships:
+      - type: covered_by
+        target: TEST-property-alignment-capability
+      - type: implements
+        target: REQ-property-alignment-host-allowlist
+  - id: SYM-builtin-property-alignment-property-dimensions-compatible
+    title: propertyDimensionsCompatible
+    sourceFile: packages/plugin-builtin/src/vocabulary/builtin-property-alignment.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-21T22:27:16.997Z
+    relationships:
+      - type: covered_by
+        target: TEST-property-alignment-capability
+      - type: implements
+        target: REQ-property-alignment-providers-return-only-supplied
+  - id: SYM-builtin-property-alignment-create-builtin-property-alignment
+    title: createBuiltinPropertyAlignment
+    sourceFile: packages/plugin-builtin/src/vocabulary/builtin-property-alignment.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-21T22:27:22.585Z
+    relationships:
+      - type: covered_by
+        target: TEST-property-alignment-capability
+      - type: implements
+        target: REQ-property-alignment-providers-return-only-supplied
+  - id: SYM-builtin-property-alignment-builtin-property-alignment-id
+    title: BuiltinPropertyAlignment.id
+    sourceFile: packages/plugin-builtin/src/vocabulary/builtin-property-alignment.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-21T22:27:26.930Z
+    relationships:
+      - type: covered_by
+        target: TEST-property-alignment-capability
+      - type: implements
+        target: REQ-property-alignment-providers-return-only-supplied
+  - id: SYM-property-alignment-property-candidate
+    title: PropertyCandidate
+    sourceFile: packages/plugin-sdk/src/capabilities/property-alignment.ts
+    status: active
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-21T22:27:31.402Z
+    relationships:
+      - type: covered_by
+        target: TEST-property-alignment-capability
+      - type: implements
+        target: REQ-property-alignment-sdk-contract
+  - id: SYM-property-alignment-property-ranking-clause
+    title: PropertyRankingClause
+    sourceFile: packages/plugin-sdk/src/capabilities/property-alignment.ts
+    status: active
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-21T22:27:35.242Z
+    relationships:
+      - type: covered_by
+        target: TEST-property-alignment-capability
+      - type: implements
+        target: REQ-property-alignment-sdk-contract
+  - id: SYM-property-alignment-rank-properties-input
+    title: RankPropertiesInput
+    sourceFile: packages/plugin-sdk/src/capabilities/property-alignment.ts
+    status: active
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-21T22:27:39.098Z
+    relationships:
+      - type: covered_by
+        target: TEST-property-alignment-capability
+      - type: implements
+        target: REQ-property-alignment-sdk-contract
+  - id: SYM-property-alignment-property-ranking-decision
+    title: PropertyRankingDecision
+    sourceFile: packages/plugin-sdk/src/capabilities/property-alignment.ts
+    status: active
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-21T22:27:42.511Z
+    relationships:
+      - type: covered_by
+        target: TEST-property-alignment-capability
+      - type: implements
+        target: REQ-property-alignment-sdk-contract
+  - id: SYM-property-alignment-rank-properties-result
+    title: RankPropertiesResult
+    sourceFile: packages/plugin-sdk/src/capabilities/property-alignment.ts
+    status: active
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-21T22:27:46.739Z
+    relationships:
+      - type: covered_by
+        target: TEST-property-alignment-capability
+      - type: implements
+        target: REQ-property-alignment-protocol-registration
+  - id: SYM-property-alignment-property-alignment-v1
+    title: PropertyAlignmentV1
+    sourceFile: packages/plugin-sdk/src/capabilities/property-alignment.ts
+    status: active
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-21T22:27:50.556Z
+    relationships:
+      - type: covered_by
+        target: TEST-property-alignment-capability
+      - type: implements
+        target: REQ-property-alignment-sdk-contract
+  - id: SYM-property-alignment-property-value-dimension
+    title: PropertyValueDimension
+    sourceFile: packages/plugin-sdk/src/capabilities/property-alignment.ts
+    status: active
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-21T22:27:56.057Z
+    relationships:
+      - type: covered_by
+        target: TEST-property-alignment-capability
+      - type: implements
+        target: REQ-property-alignment-sdk-contract
+  - id: SYM-property-alignment-new-property-choice
+    title: NEW_PROPERTY_CHOICE
+    sourceFile: packages/plugin-sdk/src/capabilities/property-alignment.ts
+    status: active
+    origin:
+      kind: agent
+      recorded_at: 2026-12-21T22:28:00.360Z
+    relationships:
+      - type: covered_by
+        target: TEST-property-alignment-capability
+      - type: implements
+        target: REQ-property-alignment-sdk-contract
+  - id: SYM-property-alignment-property-value-dimensions
+    title: PROPERTY_VALUE_DIMENSIONS
+    sourceFile: packages/plugin-sdk/src/capabilities/property-alignment.ts
+    status: active
+    origin:
+      kind: agent
+      recorded_at: 2026-12-21T22:28:04.789Z
+    relationships:
+      - type: covered_by
+        target: TEST-property-alignment-capability
+      - type: implements
+        target: REQ-property-alignment-sdk-contract
+  - id: SYM-protocol-kibi-plugin-capabilities
+    title: KibiPluginCapabilities
+    sourceFile: packages/plugin-sdk/src/protocol.ts
+    status: active
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-21T22:28:09.970Z
+    relationships:
+      - type: covered_by
+        target: TEST-property-alignment-capability
+      - type: implements
+        target: REQ-property-alignment-protocol-registration
+  - id: SYM-protocol-capability-id
+    title: CapabilityId
+    sourceFile: packages/plugin-sdk/src/protocol.ts
+    status: active
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-21T22:28:16.596Z
+    relationships:
+      - type: covered_by
+        target: TEST-property-alignment-capability
+      - type: implements
+        target: REQ-property-alignment-protocol-registration
+  - id: SYM-protocol-property-alignment-capability-id
+    title: PROPERTY_ALIGNMENT_CAPABILITY_ID
+    sourceFile: packages/plugin-sdk/src/protocol.ts
+    status: active
+    origin:
+      kind: agent
+      recorded_at: 2026-12-21T22:28:22.348Z
+    relationships:
+      - type: covered_by
+        target: TEST-property-alignment-capability
+      - type: implements
+        target: REQ-property-alignment-protocol-registration
+  - id: SYM-validate-is-capability-id
+    title: isCapabilityId
+    sourceFile: packages/plugin-sdk/src/validate.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-21T22:28:27.001Z
+    relationships:
+      - type: covered_by
+        target: TEST-property-alignment-capability
+      - type: implements
+        target: REQ-property-alignment-protocol-registration
+  - id: SYM-index-kibi-plugin
+    title: kibiPlugin
+    sourceFile: packages/plugin-local-semantic/src/index.ts
+    status: active
+    origin:
+      kind: agent
+      recorded_at: 2026-12-21T22:28:50.703Z
+    relationships:
+      - type: covered_by
+        target: TEST-plugin-local-semantic
+      - type: implements
+        target: REQ-optional-getkibi-plugin-local-semantic-plugin
+  - id: SYM-runtime-verify-bundle-integrity-and-parity
+    title: verifyBundleIntegrityAndParity
+    sourceFile: packages/plugin-local-semantic/src/runtime.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-21T22:29:04.164Z
+    relationships:
+      - type: covered_by
+        target: TEST-plugin-local-semantic
+      - type: implements
+        target: REQ-optional-getkibi-plugin-local-semantic-plugin
+  - id: SYM-runtime-loaded-klsm-engine
+    title: LoadedKlsmEngine
+    sourceFile: packages/plugin-local-semantic/src/runtime.ts
+    status: active
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-21T22:29:17.779Z
+    relationships:
+      - type: covered_by
+        target: TEST-plugin-local-semantic
+      - type: implements
+        target: REQ-optional-getkibi-plugin-local-semantic-plugin
+  - id: SYM-structural-features-extract-quantities
+    title: extractQuantities
+    sourceFile: packages/plugin-local-semantic/src/structural-features.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-21T22:29:21.070Z
+    relationships:
+      - type: covered_by
+        target: TEST-plugin-local-semantic
+      - type: implements
+        target: REQ-local-semantic-feature-extraction
+  - id: SYM-structural-features-detect-operator-direction
+    title: detectOperatorDirection
+    sourceFile: packages/plugin-local-semantic/src/structural-features.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-21T22:29:24.575Z
+    relationships:
+      - type: covered_by
+        target: TEST-plugin-local-semantic
+      - type: implements
+        target: REQ-local-semantic-feature-extraction
+  - id: SYM-structural-features-extract-single-features
+    title: extractSingleFeatures
+    sourceFile: packages/plugin-local-semantic/src/structural-features.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-21T22:29:34.270Z
+    relationships:
+      - type: covered_by
+        target: TEST-plugin-local-semantic
+      - type: implements
+        target: REQ-local-semantic-feature-extraction
+  - id: SYM-structural-features-extract-pair-features
+    title: extractPairFeatures
+    sourceFile: packages/plugin-local-semantic/src/structural-features.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-21T22:29:39.325Z
+    relationships:
+      - type: covered_by
+        target: TEST-plugin-local-semantic
+      - type: implements
+        target: REQ-local-semantic-feature-extraction
+  - id: SYM-structural-features-single-struct-dim
+    title: SINGLE_STRUCT_DIM
+    sourceFile: packages/plugin-local-semantic/src/structural-features.ts
+    status: active
+    origin:
+      kind: agent
+      recorded_at: 2026-12-21T22:29:46.421Z
+    relationships:
+      - type: covered_by
+        target: TEST-plugin-local-semantic
+      - type: implements
+        target: REQ-local-semantic-feature-extraction
+  - id: SYM-structural-features-pair-struct-dim
+    title: PAIR_STRUCT_DIM
+    sourceFile: packages/plugin-local-semantic/src/structural-features.ts
+    status: active
+    origin:
+      kind: agent
+      recorded_at: 2026-12-21T22:29:49.743Z
+    relationships:
+      - type: covered_by
+        target: TEST-plugin-local-semantic
+      - type: implements
+        target: REQ-local-semantic-feature-extraction
+  - id: SYM-tokenizer-word-piece-tokenizer-encode
+    title: WordPieceTokenizer.encode
+    sourceFile: packages/plugin-local-semantic/src/tokenizer.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-21T22:30:03.142Z
+    relationships:
+      - type: covered_by
+        target: TEST-plugin-local-semantic
+      - type: implements
+        target: REQ-local-semantic-feature-extraction
+  - id: SYM-tokenizer-word-piece-tokenizer-unk-id
+    title: WordPieceTokenizer.unkId
+    sourceFile: packages/plugin-local-semantic/src/tokenizer.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-21T22:30:05.424Z
+    relationships:
+      - type: covered_by
+        target: TEST-plugin-local-semantic
+      - type: implements
+        target: REQ-local-semantic-feature-extraction
+  - id: SYM-plugin-builtin-property-alignment-class
+    title: BuiltinPropertyAlignment
+    status: active
+    sourceFile: packages/plugin-builtin/src/vocabulary/builtin-property-alignment.ts
+    symbol_role: structural
+    granularity_reason: module-level-behavior
+    origin:
+      kind: agent
+      recorded_at: 2026-12-21T22:34:39.495Z
+    relationships:
+      - type: covered_by
+        target: TEST-property-alignment-capability
+      - type: implements
+        target: REQ-property-alignment-providers-return-only-supplied
+  - id: SYM-plugin-local-semantic-wordpiece-tokenizer
+    title: WordPieceTokenizer
+    status: active
+    sourceFile: packages/plugin-local-semantic/src/tokenizer.ts
+    symbol_role: structural
+    granularity_reason: module-level-behavior
+    origin:
+      kind: agent
+      recorded_at: 2026-12-21T22:34:45.198Z
+    relationships:
+      - type: covered_by
+        target: TEST-plugin-local-semantic
+      - type: implements
+        target: REQ-optional-getkibi-plugin-local-semantic-plugin
+  - id: SYM-test-property-alignment-capability
+    title: property-alignment-host.test.ts
+    status: active
+    sourceFile: packages/cli/tests/plugins/property-alignment-host.test.ts
+    symbol_role: module
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-21T22:55:58.152Z
+    relationships:
+      - type: executable_for
+        target: TEST-property-alignment-capability
+  - id: SYM-test-plugin-local-semantic
+    title: local-semantic.test.ts
+    status: active
+    sourceFile: packages/plugin-local-semantic/tests/local-semantic.test.ts
+    symbol_role: module
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-21T22:56:08.974Z
+    relationships:
+      - type: executable_for
+        target: TEST-plugin-local-semantic

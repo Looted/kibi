@@ -5,6 +5,7 @@ export * from "./capabilities/semantic-classifier.js";
 export * from "./capabilities/ontology-pack.js";
 export * from "./capabilities/symbol-extractor.js";
 export * from "./capabilities/vocabulary-alignment.js";
+export * from "./capabilities/property-alignment.js";
 export * from "./capabilities/check-policy.js";
 export * from "./capabilities/search-hints.js";
 export * from "./capabilities/reference-extractor.js";

@@ -38,6 +38,22 @@ export function allowsExternalVocabularyAlignment(
 }
 
 /**
+ * Operations that may call external kibi.property-alignment.v1 providers.
+ * Mirrors vocabulary alignment: modeling-time advice only, never kb_check.
+ */
+export const EXTERNAL_PROPERTY_ALIGNMENT_OPERATIONS = [
+  "kb_model_requirement",
+] as const;
+
+export function allowsExternalPropertyAlignment(
+  operationName: string,
+): boolean {
+  return (EXTERNAL_PROPERTY_ALIGNMENT_OPERATIONS as readonly string[]).includes(
+    operationName,
+  );
+}
+
+/**
  * Operations that may call external kibi.search-hints.v1 providers. Hints are
  * advice next to a search answer; checks, proofs and every write stay
  * builtin-only.
