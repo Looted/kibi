@@ -53,6 +53,7 @@ describe("kb-paths constants", () => {
       manifest: ".kb/manifest.json",
       relationships: ".kb/relationships",
       firmEditReviews: ".kb/firm-edit-reviews",
+      siblingReviews: ".kb/sibling-reviews",
       decisionApprovals: ".kb/decision-approvals",
     });
     expect([...DERIVED_KB_PREFIXES]).toStrictEqual([
@@ -150,6 +151,16 @@ describe("isFirmEditReceiptPath", () => {
         ".kb\\firm-edit-reviews\\REQ-a\\src__a.ts--run.json",
       ),
     ).toBe(true);
+  });
+
+  test("accepts a sibling-rule verdict the same way", () => {
+    expect(
+      isFirmEditReceiptPath(".kb/sibling-reviews/REQ-a/run--abc.json"),
+    ).toBe(true);
+    expect(isFirmEditReceiptPath(".kb/sibling-reviews/REQ-a/run.md")).toBe(
+      false,
+    );
+    expect(isFirmEditReceiptPath(".kb/sibling-reviews-old/a.json")).toBe(false);
   });
 
   test("rejects other files, other folders and a lookalike prefix", () => {

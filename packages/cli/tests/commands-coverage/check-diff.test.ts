@@ -2,6 +2,7 @@ import { afterEach, describe, expect, mock, spyOn, test } from "bun:test";
 import { checkDiffCommand } from "../../src/commands/check-diff.js";
 import * as maintenance from "../../src/plugins/maintenance-source-analysis.js";
 import * as sourceChange from "../../src/plugins/source-change-analysis.js";
+import * as siblingRange from "../../src/public/impact/sibling-rules-range.js";
 import * as snapshotModule from "../../src/traceability/git-change-snapshot.js";
 import * as evaluator from "../../src/traceability/impact-evaluator.js";
 import * as prDiff from "../../src/traceability/impact-pr-diff.js";
@@ -59,6 +60,7 @@ function stubPipeline(inventory: unknown[], passed = true) {
   spyOn(evaluator, "fingerprintImpactEvaluator").mockReturnValue(
     "evaluator" as never,
   );
+  spyOn(siblingRange, "assertRangeSiblingRules").mockResolvedValue(undefined);
   spyOn(evaluator, "evaluateImpactReview").mockReturnValue({
     passed,
     diagnostics: [{ code: "IMPACT_X", message: "needs review" }],
@@ -168,6 +170,17 @@ describe("checkDiffCommand", () => {
     } as never);
     await expect(checkDiffCommand("/ws")).rejects.toThrow(
       "IMPACT_X: needs review\nIMPACT_Y: stale",
+    );
+  });
+
+  test("refuses a passing impact review when the range leaves a sibling rule unreviewed", async () => {
+    stubPipeline([{ path: "src/a.ts" }]);
+    captureLog();
+    spyOn(siblingRange, "assertRangeSiblingRules").mockRejectedValue(
+      new Error("sibling_rule_unreviewed: bulk needs a verdict"),
+    );
+    await expect(checkDiffCommand("/ws")).rejects.toThrow(
+      "sibling_rule_unreviewed",
     );
   });
 });

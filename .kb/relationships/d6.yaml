@@ -703,6 +703,48 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-3c72774a0326
+  - type: depends_on
+    from: REQ-kibi-sibling-verdicts-from-change-tree
+    to: REQ-kibi-commit-gate-sibling-rules
+    created_at: 2026-12-19T06:22:23.694Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-58cbc5b2737d
+  - type: constrains
+    from: REQ-kibi-sibling-verdicts-from-change-tree
+    to: FACT-SUBJ-kibi-sibling-verdicts-from-change-tree
+    created_at: 2026-12-19T06:22:23.751Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-bba111db4c93
+  - type: requires_property
+    from: REQ-kibi-sibling-verdicts-from-change-tree
+    to: FACT-sibling-verdicts-from-change-tree
+    created_at: 2026-12-19T06:22:23.811Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-b990619bbbd9
+  - type: specified_by
+    from: REQ-kibi-sibling-verdicts-from-change-tree
+    to: SCEN-sibling-verdicts-from-change-tree
+    created_at: 2026-12-19T06:22:23.846Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-253e6be51615
+  - type: specified_by
+    from: REQ-kibi-sibling-verdicts-from-change-tree
+    to: SCEN-NEG-sibling-verdicts-from-change-tree
+    created_at: 2026-12-19T06:22:23.882Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-85030d2caea8
+  - type: verified_by
+    from: REQ-kibi-sibling-verdicts-from-change-tree
+    to: TEST-kibi-commit-gate-sibling-rules
+    created_at: 2026-12-19T06:22:23.915Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-e4a005979495
   - type: assumes
     from: SCEN-NEG-write-file-paths
     to: FACT-NEG-write-file-paths-spellings-differ

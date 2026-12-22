@@ -1047,7 +1047,7 @@ decorators and comments before the file's first declaration still count as code.
 kibi review-firm-edit --input <path|->
 ```
 
-**Input:** `{"reviews":[{"requirementId", "sourceFile", "symbol", "verdict": "keeps"|"changes", "note", "requestQuote"?, "conflictQuestion"?}], "dryRun"?, "staged"?}`.
+**Input:** `{"reviews":[{"requirementId", "sourceFile", "symbol", "verdict": "keeps"|"changes"|"sibling_holds"|"sibling_not_applicable", "note", "requestQuote"?, "conflictQuestion"?, "testId"?}], "dryRun"?, "staged"?}`.
 `symbol` is the name `kibi check` gives (`expireKey`, `KeyStore.rotate`, or
 a coarse `.kb/symbols.yaml` title such as `boot module`, bound to its source
 coordinates) and must carry an `implements` link to the requirement; a symbol
@@ -1092,6 +1092,47 @@ the staged gate.
 echo '{"reviews":[{"requirementId":"REQ-key-expiry","sourceFile":"src/keys.ts","symbol":"expireKey","verdict":"keeps","note":"Same ninety days, constant written another way."}]}' \
   | kibi review-firm-edit --input -
 git add .kb/firm-edit-reviews
+```
+
+### Sibling rules of new code
+
+`kibi review-firm-edit` also records the verdicts the commit gate asks for
+when a commit links new code to a requirement. When a commit adds an
+`implements` link (a new symbol, or a new requirement on a symbol whose file
+the commit edits), `kibi check --staged` lists the other current requirements
+on the same subject and blocks the commit (`sibling_rule_unreviewed`) until
+each has a verdict for that symbol:
+
+- `{"verdict": "sibling_holds", "testId": "TEST-...", "note"}`: the rule holds
+  for the new code. The test must exist and the symbol must have a
+  `covered_by` link to it.
+- `{"verdict": "sibling_not_applicable", "note"}`: the rule does not apply.
+  The note gives the reason in at least 6 words.
+
+The entry carries the sibling's id as `requirementId`, with the symbol and its
+file. The finding lists every sibling with its statement and the exact input
+to send. A sibling is a current requirement (not retired or
+superseded), with or without code, that shares a claim subject
+(`semantic_inventory[].subjects`, or the `subject_key` of a fact it
+`constrains`) with a requirement the symbol implements, whatever its
+directory. Each verdict is one file,
+`.kb/sibling-reviews/<REQ-id>/<symbol>--<hash>.json`, bound to the sibling's
+statement and the symbol's code: it goes stale when either changes, so record
+it after the last edit and stage it with the change. A symbol the base commit
+already had is asked again about the siblings it has a verdict for when the
+commit edits its file; if it moved or was renamed, the gate finds the verdict
+where the symbol used to be and asks for it to be recorded again at the new
+place (recording removes the files left behind). A commit that edits a
+requirement's statement, or adds a verdict recorded against an older one, is
+refused until the verdicts on that requirement are recorded again. A merge
+commit is judged on what the merge itself changed. `kibi check-diff` repeats the check over a pull request's
+whole range, judging each verdict by its requirement's current statement and its test. A verdict
+is the agent's judgment, never the person's approval.
+
+```bash
+echo '{"reviews":[{"requirementId":"REQ-write-evidence","sourceFile":"src/bulk.ts","symbol":"bulkWrite","verdict":"sibling_holds","testId":"TEST-bulk-write","note":"bulkWrite records the caller of every record it writes."}]}' \
+  | kibi review-firm-edit --input -
+git add .kb/sibling-reviews
 ```
 
 ## `kibi graph`

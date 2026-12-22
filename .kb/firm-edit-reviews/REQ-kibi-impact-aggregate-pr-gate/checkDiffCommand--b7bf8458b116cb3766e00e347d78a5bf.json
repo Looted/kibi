@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-impact-aggregate-pr-gate",
+  "sourceFile": "packages/cli/src/commands/check-diff.ts",
+  "symbol": "checkDiffCommand",
+  "verdict": "keeps",
+  "note": "The range gate still validates the whole merge-base-to-head inventory from Git objects; the added sibling check reads snapshot blobs only and runs no candidate code.",
+  "statementHash": "sha256:d93a65a4f5b3ee224fa7d1b10056634e33479481891ccb97509d008ad104b391",
+  "codeHash": "sha256:d7119730261a20b1ab24bbd035bfc1e231a0b0045ece160ad01cf806120e9e58",
+  "startLine": 18,
+  "endLine": 104,
+  "recordedAt": "2026-12-18T15:35:51.720Z"
+}
