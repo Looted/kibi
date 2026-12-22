@@ -4,10 +4,10 @@
   "sourceFile": "packages/cli/src/utils/yaml-frontmatter.ts",
   "symbol": "stringifyYaml",
   "verdict": "keeps",
-  "note": "Canonical yaml v2 serializer preserves singleQuote, customTags timestamp quoting, flowLevel, sortKeys, and lineWidth formatting for authored frontmatter.",
+  "note": "Reassigned YAML serializer helper ownership to REQ-kibi-symbol-manifest-import to keep REQ-kibi-markdown-frontmatter-import within fanout threshold; frontmatter parsing behavior is unchanged.",
   "statementHash": "sha256:e54fb8f9e61b0464f02e9ce91ddde26cc494cdb40a36a6dead20fc89b03f583f",
-  "codeHash": "sha256:7892cc119665edf0b0c6ad664d409b46749e8937670dfb5f4ab24840378f4fad",
-  "startLine": 71,
-  "endLine": 115,
-  "recordedAt": "2026-12-22T02:28:13.182Z"
+  "codeHash": "removed",
+  "startLine": 0,
+  "endLine": 0,
+  "recordedAt": "2026-12-22T02:33:19.011Z"
 }

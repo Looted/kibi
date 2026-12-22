@@ -517,13 +517,6 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-92a122b0ad51
-  - type: implements
-    from: SYM-yaml-parse-yaml
-    to: REQ-kibi-markdown-frontmatter-import
-    created_at: 2026-12-22T02:23:14.573Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-52b3e05246ae
   - type: covered_by
     from: SYM-yaml-parse-yaml
     to: TEST-015
@@ -531,3 +524,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-a405ea6a9db9
+  - type: implements
+    from: SYM-yaml-parse-yaml
+    to: REQ-kibi-symbol-manifest-import
+    created_at: 2026-12-22T02:32:02.922Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-891208776d95

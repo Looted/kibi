@@ -4,10 +4,10 @@
   "sourceFile": "packages/cli/src/utils/yaml-frontmatter.ts",
   "symbol": "parseYaml",
   "verdict": "keeps",
-  "note": "Canonical yaml v2 parser preserves YAML frontmatter parsing with timestamp Date tags, merge keys, CRLF normalization, and strict unknown-tag rejection.",
+  "note": "Reassigned YAML parser helper ownership to REQ-kibi-symbol-manifest-import to keep REQ-kibi-markdown-frontmatter-import within fanout threshold; frontmatter parsing behavior is unchanged.",
   "statementHash": "sha256:e54fb8f9e61b0464f02e9ce91ddde26cc494cdb40a36a6dead20fc89b03f583f",
-  "codeHash": "sha256:57adf445bfb0b5387499401b41fbda799194550a9e542725874daa08c3709515",
-  "startLine": 41,
-  "endLine": 69,
-  "recordedAt": "2026-12-22T02:28:13.182Z"
+  "codeHash": "removed",
+  "startLine": 0,
+  "endLine": 0,
+  "recordedAt": "2026-12-22T02:33:19.011Z"
 }

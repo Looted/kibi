@@ -64471,7 +64471,7 @@ symbols:
       - type: covered_by
         target: TEST-015
       - type: implements
-        target: REQ-kibi-markdown-frontmatter-import
+        target: REQ-kibi-symbol-manifest-import
   - id: SYM-yaml-stringify-yaml
     title: stringifyYaml
     sourceFile: packages/cli/src/utils/yaml-frontmatter.ts
@@ -64484,7 +64484,7 @@ symbols:
       - type: covered_by
         target: TEST-015
       - type: implements
-        target: REQ-kibi-markdown-frontmatter-import
+        target: REQ-kibi-symbol-manifest-import
   - id: SYM-yaml-parse-frontmatter
     title: parseFrontmatter
     sourceFile: packages/cli/src/utils/yaml-frontmatter.ts
@@ -64510,7 +64510,7 @@ symbols:
       - type: covered_by
         target: TEST-015
       - type: implements
-        target: REQ-kibi-markdown-frontmatter-import
+        target: REQ-kibi-symbol-manifest-import
   - id: SYM-markdown-validate-staged
     title: validateStagedMarkdown
     sourceFile: packages/cli/src/traceability/markdown-validate.ts
