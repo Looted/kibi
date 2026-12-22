@@ -5,7 +5,9 @@ priority: should
 required_evidence: tested
 origin:
   kind: agent
-  recorded_at: '2026-12-22T22:58:12.358Z'
+  ref: 'Maintainer decision, 2026-12-22, approving the three Prolog RPC transport requirements (allow-listed J-frame methods, relationship properties as target-id lists, entity memo kept until the graph changes) as worded: "Approve all three".'
+  approved_by: maintainer
+  recorded_at: '2026-12-22T23:17:03.431Z'
 semantic_text: An entity returned by the RPC server must list the target ids of each relationship property, however many links the entity has.
 rationale: An entity holds one value per link and a JSON object holds each key once, so an entity with two links of one type could not be returned at all.
 semantic_inventory_version: kibi.semantic-inventory.v1
@@ -23,6 +25,7 @@ logic_claims:
   - CLAIM-47C52FD4FE123E4D
 id: REQ-prolog-rpc-entity-properties
 type: req
+approved_by: maintainer
 ---
 An entity returned by the RPC server must list the target ids of each relationship property, however many links the entity has.
 

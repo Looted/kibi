@@ -5,7 +5,9 @@ priority: should
 required_evidence: tested
 origin:
   kind: agent
-  recorded_at: '2026-12-22T22:58:18.092Z'
+  ref: 'Maintainer decision, 2026-12-22, approving the three Prolog RPC transport requirements (allow-listed J-frame methods, relationship properties as target-id lists, entity memo kept until the graph changes) as worded: "Approve all three".'
+  approved_by: maintainer
+  recorded_at: '2026-12-22T23:17:08.249Z'
 semantic_text: The entity property memo must keep every entity looked up at one graph generation until the graph changes.
 rationale: Check, coverage and proof runs pass over all entities repeatedly, so a memo that evicts in insertion order misses every lookup once the store holds more entities than its bound.
 semantic_inventory_version: kibi.semantic-inventory.v1
@@ -23,6 +25,7 @@ logic_claims:
   - CLAIM-ABE059A7A1ECCFC4
 id: REQ-core-entity-memo-retention
 type: req
+approved_by: maintainer
 ---
 The entity property memo must keep every entity looked up at one graph generation until the graph changes.
 
