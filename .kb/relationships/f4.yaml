@@ -568,8 +568,8 @@ relationships:
     id: rel-ab1cefa79a01
   - type: verified_by
     from: SCEN-CASE-prolog-bounded-query-cache-WIPED-OR-UNBOUNDED
-    to: TEST-slice5-core-cache-framing-and-search-indexing
-    created_at: 2026-12-21T18:16:09.613Z
+    to: TEST-core-cache-framing-and-authored-snapshot
+    created_at: 2026-12-22T21:32:20.545Z
     created_by: kibi/upsert
     source: mcp://kibi/upsert
-    id: rel-40522c9c06d5
+    id: rel-11755d9a4f09

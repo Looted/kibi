@@ -566,3 +566,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-a7374bd5ed61
+  - type: assumes
+    from: SCEN-search-full-typed-ranking-pool
+    to: FACT-search-full-typed-ranking-pool
+    created_at: 2026-12-22T21:30:14.608Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-66a5d9ebc6d0

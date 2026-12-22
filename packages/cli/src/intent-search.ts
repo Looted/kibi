@@ -808,6 +808,11 @@ function entityTokensLazy(
   if (resolved === null) {
     return entityTokens(entity, null, cache);
   }
+  // The stamp stands in for the body, so an unchanged file is not read again.
+  // An edit that keeps size and inode within one mtime tick keeps the old
+  // tokens until the next change; that only affects ranking.
+  // Bodies are read synchronously and one after another: for thousands of
+  // small files that is many times faster than batches of asynchronous reads.
   const stat = statSync(resolved, { throwIfNoEntry: false });
   if (stat === undefined) {
     return entityTokens(entity, null, cache);
@@ -869,25 +874,6 @@ function buildDocumentFrequencyLazy(
 
 /** Markdown bodies already read in this search, keyed by entity source. */
 export type MarkdownBodyCache = Map<string, string | null>;
-
-// Bodies are read one after another: a search reads thousands of small
-// files, and synchronous reads of those finish many times sooner than
-// batches of asynchronous ones.
-export function readBodies(
-  entities: readonly Record<string, unknown>[],
-  workspaceRoot: string,
-  cache: MarkdownBodyCache,
-): Map<Record<string, unknown>, string | null> {
-  return new Map(
-    entities.map((entity) => {
-      const source = entity.source;
-      if (typeof source !== "string") return [entity, null];
-      if (!cache.has(source))
-        cache.set(source, loadMarkdownBodySync(source, workspaceRoot));
-      return [entity, cache.get(source) ?? null];
-    }),
-  );
-}
 
 export async function rankIntentEntities(
   entities: readonly Record<string, unknown>[],

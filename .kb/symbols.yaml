@@ -64064,9 +64064,9 @@ symbols:
       recorded_at: 2026-12-21T17:59:58.098Z
     relationships:
       - type: covered_by
-        target: TEST-slice5-core-cache-framing-and-search-indexing
+        target: TEST-core-cache-framing-and-authored-snapshot
       - type: implements
-        target: REQ-search-markdown-body-token-index
+        target: REQ-search-full-typed-ranking-pool
   - id: SYM-engine-runtime-directory
     title: runtimeDirectory
     status: active
@@ -64077,7 +64077,7 @@ symbols:
       recorded_at: 2026-12-21T18:00:01.313Z
     relationships:
       - type: covered_by
-        target: TEST-slice5-core-cache-framing-and-search-indexing
+        target: TEST-core-cache-framing-and-authored-snapshot
       - type: implements
         target: REQ-engine-chunked-frame-reassembly
   - id: SYM-engine-frame-accumulator
@@ -64091,7 +64091,7 @@ symbols:
       recorded_at: 2026-12-21T18:00:04.163Z
     relationships:
       - type: covered_by
-        target: TEST-slice5-core-cache-framing-and-search-indexing
+        target: TEST-core-cache-framing-and-authored-snapshot
       - type: implements
         target: REQ-engine-chunked-frame-reassembly
   - id: SYM-engine-frame-accumulator-reset
@@ -64104,7 +64104,7 @@ symbols:
       recorded_at: 2026-12-21T18:00:08.872Z
     relationships:
       - type: covered_by
-        target: TEST-slice5-core-cache-framing-and-search-indexing
+        target: TEST-core-cache-framing-and-authored-snapshot
       - type: implements
         target: REQ-engine-chunked-frame-reassembly
   - id: SYM-engine-frame-accumulator-push
@@ -64117,22 +64117,9 @@ symbols:
       recorded_at: 2026-12-21T18:00:12.033Z
     relationships:
       - type: covered_by
-        target: TEST-slice5-core-cache-framing-and-search-indexing
+        target: TEST-core-cache-framing-and-authored-snapshot
       - type: implements
         target: REQ-engine-chunked-frame-reassembly
-  - id: SYM-markdown-extract-search-tokens
-    title: extractMarkdownSearchTokens
-    status: active
-    sourceFile: packages/cli/src/extractors/markdown.ts
-    symbol_role: behavioral
-    origin:
-      kind: agent
-      recorded_at: 2026-12-21T18:00:15.245Z
-    relationships:
-      - type: covered_by
-        target: TEST-slice5-core-cache-framing-and-search-indexing
-      - type: implements
-        target: REQ-search-markdown-body-token-index
   - id: SYM-prolog-estimate-query-entry-bytes
     title: estimateQueryEntryBytes
     status: active
@@ -64143,7 +64130,7 @@ symbols:
       recorded_at: 2026-12-21T18:00:18.439Z
     relationships:
       - type: covered_by
-        target: TEST-slice5-core-cache-framing-and-search-indexing
+        target: TEST-core-cache-framing-and-authored-snapshot
       - type: implements
         target: REQ-prolog-bounded-query-cache
   - id: SYM-prolog-bounded-query-cache
@@ -64157,7 +64144,7 @@ symbols:
       recorded_at: 2026-12-21T18:00:21.547Z
     relationships:
       - type: covered_by
-        target: TEST-slice5-core-cache-framing-and-search-indexing
+        target: TEST-core-cache-framing-and-authored-snapshot
       - type: implements
         target: REQ-prolog-bounded-query-cache
   - id: SYM-prolog-bounded-query-cache-get
@@ -64170,7 +64157,7 @@ symbols:
       recorded_at: 2026-12-21T18:00:24.863Z
     relationships:
       - type: covered_by
-        target: TEST-slice5-core-cache-framing-and-search-indexing
+        target: TEST-core-cache-framing-and-authored-snapshot
       - type: implements
         target: REQ-prolog-bounded-query-cache
   - id: SYM-prolog-bounded-query-cache-set
@@ -64183,7 +64170,7 @@ symbols:
       recorded_at: 2026-12-21T18:00:28.079Z
     relationships:
       - type: covered_by
-        target: TEST-slice5-core-cache-framing-and-search-indexing
+        target: TEST-core-cache-framing-and-authored-snapshot
       - type: implements
         target: REQ-prolog-bounded-query-cache
   - id: SYM-prolog-bounded-query-cache-delete
@@ -64196,7 +64183,7 @@ symbols:
       recorded_at: 2026-12-21T18:00:31.193Z
     relationships:
       - type: covered_by
-        target: TEST-slice5-core-cache-framing-and-search-indexing
+        target: TEST-core-cache-framing-and-authored-snapshot
       - type: implements
         target: REQ-prolog-bounded-query-cache
   - id: SYM-prolog-bounded-query-cache-clear
@@ -64209,7 +64196,7 @@ symbols:
       recorded_at: 2026-12-21T18:00:34.332Z
     relationships:
       - type: covered_by
-        target: TEST-slice5-core-cache-framing-and-search-indexing
+        target: TEST-core-cache-framing-and-authored-snapshot
       - type: implements
         target: REQ-prolog-bounded-query-cache
   - id: SYM-prolog-bounded-query-cache-size
@@ -64222,7 +64209,7 @@ symbols:
       recorded_at: 2026-12-21T18:00:37.500Z
     relationships:
       - type: covered_by
-        target: TEST-slice5-core-cache-framing-and-search-indexing
+        target: TEST-core-cache-framing-and-authored-snapshot
       - type: implements
         target: REQ-prolog-bounded-query-cache
   - id: SYM-prolog-bounded-query-cache-total-bytes
@@ -64235,7 +64222,7 @@ symbols:
       recorded_at: 2026-12-21T18:00:42.017Z
     relationships:
       - type: covered_by
-        target: TEST-slice5-core-cache-framing-and-search-indexing
+        target: TEST-core-cache-framing-and-authored-snapshot
       - type: implements
         target: REQ-prolog-bounded-query-cache
   - id: SYM-check-create-authored-kb-snapshot
@@ -64248,7 +64235,7 @@ symbols:
       recorded_at: 2026-12-21T18:00:45.514Z
     relationships:
       - type: covered_by
-        target: TEST-slice5-core-cache-framing-and-search-indexing
+        target: TEST-core-cache-framing-and-authored-snapshot
       - type: implements
         target: REQ-check-call-scoped-authored-snapshot
   - id: SYM-decision-firmness-authored-supersedes
@@ -64261,7 +64248,7 @@ symbols:
       recorded_at: 2026-12-21T18:00:48.709Z
     relationships:
       - type: covered_by
-        target: TEST-slice5-core-cache-framing-and-search-indexing
+        target: TEST-core-cache-framing-and-authored-snapshot
       - type: implements
         target: REQ-check-call-scoped-authored-snapshot
   - id: SYM-entity-context-collect-violations
@@ -64274,7 +64261,7 @@ symbols:
       recorded_at: 2026-12-21T18:00:51.816Z
     relationships:
       - type: covered_by
-        target: TEST-slice5-core-cache-framing-and-search-indexing
+        target: TEST-core-cache-framing-and-authored-snapshot
       - type: implements
         target: REQ-check-call-scoped-authored-snapshot
   - id: SYM-origin-review-rationale-section-reader
@@ -64313,7 +64300,7 @@ symbols:
       recorded_at: 2026-12-21T18:01:01.511Z
     relationships:
       - type: covered_by
-        target: TEST-slice5-core-cache-framing-and-search-indexing
+        target: TEST-core-cache-framing-and-authored-snapshot
       - type: implements
         target: REQ-check-call-scoped-authored-snapshot
   - id: SYM-search-ranking-markdown-body-path
@@ -64326,25 +64313,9 @@ symbols:
       recorded_at: 2026-12-21T18:01:04.761Z
     relationships:
       - type: covered_by
-        target: TEST-slice5-core-cache-framing-and-search-indexing
+        target: TEST-core-cache-framing-and-authored-snapshot
       - type: implements
-        target: REQ-search-markdown-body-token-index
-  - id: SYM-markdown-extraction-result-type
-    title: ExtractionResult
-    status: active
-    sourceFile: packages/cli/src/extractors/markdown.ts
-    symbol_role: type-shape
-    origin:
-      kind: agent
-      recorded_at: 2026-12-21T18:01:07.955Z
-  - id: SYM-markdown-extraction-options-type
-    title: MarkdownExtractionOptions
-    status: active
-    sourceFile: packages/cli/src/extractors/markdown.ts
-    symbol_role: type-shape
-    origin:
-      kind: agent
-      recorded_at: 2026-12-21T18:01:11.144Z
+        target: REQ-search-full-typed-ranking-pool
   - id: SYM-prolog-bounded-query-cache-options-type
     title: BoundedQueryCacheOptions
     status: active
@@ -64377,18 +64348,6 @@ symbols:
     origin:
       kind: agent
       recorded_at: 2026-12-21T18:01:24.994Z
-  - id: SYM-test-slice5-cache-framing-and-snapshot
-    title: Slice 5 cache, framing, snapshot, and search indexing suite
-    status: active
-    sourceFile: packages/cli/tests/prolog/slice5-cache-framing-and-snapshot.test.ts
-    symbol_role: behavioral
-    granularity_reason: test-suite
-    origin:
-      kind: agent
-      recorded_at: 2026-12-21T18:13:07.171Z
-    relationships:
-      - type: executable_for
-        target: TEST-slice5-core-cache-framing-and-search-indexing
   - id: SYM-engine-engine-frame-accumulator-buffered-bytes
     title: EngineFrameAccumulator.bufferedBytes
     sourceFile: packages/cli/src/engine.ts
@@ -64399,7 +64358,7 @@ symbols:
       recorded_at: 2026-12-21T21:56:37.146Z
     relationships:
       - type: covered_by
-        target: TEST-slice5-core-cache-framing-and-search-indexing
+        target: TEST-core-cache-framing-and-authored-snapshot
       - type: implements
         target: REQ-engine-chunked-frame-reassembly
   - id: SYM-intent-search-entity-tokens
@@ -64412,6 +64371,26 @@ symbols:
       recorded_at: 2026-12-21T21:56:50.374Z
     relationships:
       - type: covered_by
-        target: TEST-slice5-core-cache-framing-and-search-indexing
+        target: TEST-core-cache-framing-and-authored-snapshot
       - type: implements
-        target: REQ-search-markdown-body-token-index
+        target: REQ-search-full-typed-ranking-pool
+  - id: SYM-test-cache-framing-and-snapshot
+    title: Cache, framing, snapshot and ranking pool suite
+    status: active
+    sourceFile: packages/cli/tests/prolog/cache-framing-and-snapshot.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T21:31:09.494Z
+    relationships:
+      - type: executable_for
+        target: TEST-core-cache-framing-and-authored-snapshot
+  - id: SYM-markdown-extraction-result-type
+    title: ExtractionResult
+    status: active
+    sourceFile: packages/cli/src/extractors/markdown.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-21T18:01:07.955Z

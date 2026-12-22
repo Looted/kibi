@@ -309,8 +309,8 @@ relationships:
     id: rel-fae33a0e630e
   - type: covered_by
     from: SYM-prolog-bounded-query-cache-delete
-    to: TEST-slice5-core-cache-framing-and-search-indexing
-    created_at: 2026-12-21T18:16:29.166Z
+    to: TEST-core-cache-framing-and-authored-snapshot
+    created_at: 2026-12-22T21:36:48.563Z
     created_by: kibi/upsert
     source: mcp://kibi/upsert
-    id: rel-915dd9d01f14
+    id: rel-5ebbc2daa185

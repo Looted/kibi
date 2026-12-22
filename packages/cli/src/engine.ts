@@ -412,20 +412,40 @@ function writeSocketFrame(socket: net.Socket, value: unknown): void {
   }
 }
 
+/**
+ * Reassembles length-prefixed frames from socket chunks. Chunks are kept as
+ * they arrive and joined once, when the bytes the next frame needs are all
+ * there, so a large frame is not copied again for every chunk. The
+ * accumulator keeps the chunks it is given; a caller must not reuse them.
+ */
 export class EngineFrameAccumulator {
-  private pending: Buffer = Buffer.alloc(0);
+  private chunks: Buffer[] = [];
+  private buffered = 0;
+  /** Bytes the next frame needs: its header, then header plus payload. */
+  private needed = 4;
 
   get bufferedBytes(): number {
-    return this.pending.byteLength;
+    return this.buffered;
   }
 
   reset(): void {
-    this.pending = Buffer.alloc(0);
+    this.chunks = [];
+    this.buffered = 0;
+    this.needed = 4;
   }
 
   push(chunk: Buffer, onFrame: (value: unknown) => void): void {
-    const input = Buffer.concat([this.pending, chunk]);
-    this.pending = Buffer.from(parseFrames(input, onFrame));
+    this.chunks.push(chunk);
+    this.buffered += chunk.byteLength;
+    if (this.buffered < this.needed) return;
+    const rest = parseFrames(
+      this.chunks.length === 1 ? chunk : Buffer.concat(this.chunks),
+      onFrame,
+    );
+    // An empty rest would still hold the joined frame in memory.
+    this.chunks = rest.byteLength === 0 ? [] : [rest];
+    this.buffered = rest.byteLength;
+    this.needed = rest.byteLength < 4 ? 4 : 4 + rest.readUInt32BE(0);
   }
 }
 
@@ -470,15 +490,24 @@ let cachedRuntimeDirectory: Readonly<{
   readonly euid: number;
 }> | null = null;
 
+/**
+ * The configured path must still be, itself and not through a link, the
+ * private directory that was accepted: one that was deleted, replaced,
+ * opened up or swapped for a symbolic link is checked again in full.
+ */
 function isCachedRuntimeDirectoryValid(
+  configured: string,
   directory: string,
   euid: number,
 ): boolean {
-  const stat = lstatSync(directory, { throwIfNoEntry: false });
+  const named = lstatSync(configured, { throwIfNoEntry: false });
+  const accepted = lstatSync(directory, { throwIfNoEntry: false });
   return (
-    stat?.isDirectory() === true &&
-    stat.uid === euid &&
-    (stat.mode & 0o077) === 0
+    named?.isDirectory() === true &&
+    named.uid === euid &&
+    (named.mode & 0o077) === 0 &&
+    named.dev === accepted?.dev &&
+    named.ino === accepted.ino
   );
 }
 
@@ -517,6 +546,7 @@ export function runtimeDirectory(): string {
     cachedRuntimeDirectory.configured === configured &&
     cachedRuntimeDirectory.euid === euid &&
     isCachedRuntimeDirectoryValid(
+      configured,
       cachedRuntimeDirectory.directory,
       cachedRuntimeDirectory.euid,
     )

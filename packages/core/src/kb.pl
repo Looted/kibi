@@ -140,7 +140,6 @@ kb_uri('urn-kibi:').
 :- dynamic kb_index_tag/2.
 :- dynamic kb_index_source/2.
 :- dynamic kb_index_token/2.
-:- dynamic kb_index_body/1.
 :- dynamic kb_index_entity_count/1.
 :- dynamic kb_index_triple_count/1.
 % Read memo for per-entity property lists, valid only for the recorded
@@ -524,7 +523,6 @@ kb_detach :-
     retractall(kb_index_tag(_, _)),
     retractall(kb_index_source(_, _)),
     retractall(kb_index_token(_, _)),
-    retractall(kb_index_body(_)),
     retractall(kb_index_entity_count(_)),
     retractall(kb_index_triple_count(_)).
 
@@ -703,8 +701,7 @@ drop_entity_index_rows(Id) :-
     retractall(kb_index_type(_, Id)),
     retractall(kb_index_tag(_, Id)),
     retractall(kb_index_source(_, Id)),
-    retractall(kb_index_token(_, Id)),
-    retractall(kb_index_body(Id)).
+    retractall(kb_index_token(_, Id)).
 
 % Only a built index (one with a recorded entity count, which only
 % kb_rebuild_indexes/0 records) is kept up to date.
@@ -1166,14 +1163,11 @@ kb_assert_entity(Type, Props) :-
 % Assert an entity RDF payload without recording audit side effects.
 % Used by write-gated MCP transactions so failed contradiction checks do not
 % leave partial audit residue.
-is_internal_index_prop(search_tokens=_).
-
 kb_assert_entity_no_audit(Type, Props) :-
-    exclude(is_internal_index_prop, Props, PublicProps),
     % Validate entity
-    validate_entity(Type, PublicProps),
+    validate_entity(Type, Props),
     % Extract ID
-    memberchk(id=Id, PublicProps),
+    memberchk(id=Id, Props),
     % Get current graph
     kb_graph(Graph),
     % Execute RDF operations with mutex protection
@@ -1681,15 +1675,14 @@ kb_retract_all_relationships :-
 %% kb_log_entity_upsert(+ChangeKind, +Type, +Properties)
 % Append the audit entry for a successfully committed entity upsert.
 kb_log_entity_upsert(ChangeKind, Type, Props) :-
-    exclude(is_internal_index_prop, Props, PublicProps),
-    memberchk(id=Id, PublicProps),
+    memberchk(id=Id, Props),
     (   kb_storage_mode(journaled)
-    ->  kb_assert_audit_event(upsert, Id, Type-[change_kind=ChangeKind|PublicProps])
+    ->  kb_assert_audit_event(upsert, Id, Type-[change_kind=ChangeKind|Props])
     ;   memberchk(ChangeKind, [created, updated]),
         with_kb_mutex((
             get_time(Timestamp),
             format_time(atom(TS), '%FT%T%:z', Timestamp),
-            assert_changeset(TS, upsert, Id, Type-[change_kind=ChangeKind|PublicProps])
+            assert_changeset(TS, upsert, Id, Type-[change_kind=ChangeKind|Props])
         ))
     ).
 
@@ -1812,14 +1805,13 @@ kb_entity_raw_rdf(Id, Type, Props) :-
     ),
     % Extract type - convert string literal to atom
     literal_to_atom(TypeLiteral, Type),
-    % Collect all properties (exclude kb:type and internal search_tokens index)
+    % Collect all properties (exclude kb:type which expands to full URI)
     findall(Key=Value, (
         rdf(EntityURI, PropURI, ValueLiteral, Graph),
         kb_uri(BaseURI),
         atom_concat(BaseURI, type, TypeURI),
         PropURI \= TypeURI,
         uri_to_key(PropURI, Key),
-        Key \== search_tokens,
         literal_to_value(Key, ValueLiteral, Value)
 ), Props).
 
@@ -1874,7 +1866,6 @@ kb_rebuild_indexes :-
         retractall(kb_index_tag(_, _)),
         retractall(kb_index_source(_, _)),
         retractall(kb_index_token(_, _)),
-        retractall(kb_index_body(_)),
         findall(Id-Type-Props, kb_entity_raw(Id, Type, Props), Rows),
         forall(member(Id-Type-Props, Rows), index_entity_row(Id, Type, Props)),
         length(Rows, EntityCount),
@@ -1929,24 +1920,7 @@ index_entity_row(Id, Type, Props) :-
                  forall(member(Token, TagTokens), assertz(kb_index_token(Token, Id)))
                ))
     ;   true
-    ),
-    (   entity_search_tokens_rdf(Id, BodyTokensText)
-    ->  assertz(kb_index_body(Id)),
-        index_text_tokens(BodyTokensText, BodyTokens),
-        forall(member(BodyToken, BodyTokens), assertz(kb_index_token(BodyToken, Id)))
-    ;   true
     ).
-
-entity_search_tokens_rdf(Id, TokensAtom) :-
-    kb_graph(Graph),
-    entity_id_to_uri(Id, EntityURI),
-    kb_uri(BaseURI),
-    atom_concat(BaseURI, search_tokens, ExpandedURI),
-    rdf(EntityURI, PropURI, Literal, Graph),
-    (PropURI == 'kb:search_tokens' ; PropURI == ExpandedURI),
-    !,
-    structured_literal_value(Literal, RawValue),
-    source_value_atom(RawValue, TokensAtom).
 
 index_text_tokens(Value, Tokens) :-
     normalize_term_atom(Value, Atom),
@@ -2271,81 +2245,16 @@ search_index_ids(TypeFilter, QueryTokens, Ids) :-
     % mutalog-disable-next-line goal_fail: a recomputation gives the same ids; the memo only saves it
     (   kb_search_ids_memo(Key, TypeFilter, QueryTokens, Cached)
     ->  Ids = Cached
-    ;   query_markdown_roots(QueryTokens, MarkdownRoots),
-        findall(Id,
+    ;   findall(Id,
                 ( kb_index_entity(Id, _),
                   (TypeFilter == none -> true ; kb_index_type(TypeFilter, Id)),
-                  search_index_entity_matches(Id, QueryTokens, MarkdownRoots) ),
+                  ( indexed_markdown_source(Id)
+                  ; forall(member(QueryToken, QueryTokens),
+                           indexed_token_match(QueryToken, Id)) ) ),
                 RawIds),
         sort(RawIds, Ids),
         retractall(kb_search_ids_memo(_, _, _, _)),
         assertz(kb_search_ids_memo(Key, TypeFilter, QueryTokens, Ids))
-    ).
-
-search_index_entity_matches(Id, QueryTokens, MarkdownRoots) :-
-    (   indexed_markdown_source(Id)
-    ->  (   \+ kb_index_body(Id)
-        ->  true
-        ;   MarkdownRoots == []
-        ->  true
-        ;   once((member(Root, MarkdownRoots), indexed_token_match(Root, Id)))
-        )
-    ;   forall(member(QueryToken, QueryTokens),
-               indexed_token_match(QueryToken, Id))
-    ).
-
-query_markdown_roots(QueryTokens, Roots) :-
-    findall(Root,
-            ( member(Token, QueryTokens),
-              atom_codes(Token, Codes),
-              alnum_subsequences(Codes, Runs),
-              member(Run, Runs),
-              markdown_stem_prefix_codes(Run, StemCodes),
-              atom_codes(Root, StemCodes)
-            ),
-            RawRoots),
-    sort(RawRoots, Roots).
-
-alnum_subsequences([], []).
-alnum_subsequences([C|Cs], Runs) :-
-    (   is_ascii_alnum(C)
-    ->  take_ascii_alnum(Cs, Tail, Rest),
-        Runs = [[C|Tail]|More],
-        alnum_subsequences(Rest, More)
-    ;   alnum_subsequences(Cs, Runs)
-    ).
-
-take_ascii_alnum([C|Cs], [C|Tail], Rest) :-
-    is_ascii_alnum(C),
-    !,
-    take_ascii_alnum(Cs, Tail, Rest).
-take_ascii_alnum(Rest, [], Rest).
-
-is_ascii_lower(C) :-
-    C >= 0'a,
-    C =< 0'z.
-
-is_ascii_digit(C) :-
-    C >= 0'0,
-    C =< 0'9.
-
-is_ascii_alnum(C) :-
-    (is_ascii_lower(C) -> true ; is_ascii_digit(C)).
-
-% Produce a prefix guaranteed to be a sub_atom of any plural/stem variant
-% matched by search-ranking.ts or intent-search.ts.
-markdown_stem_prefix_codes(Codes, Prefix) :-
-    length(Codes, Len),
-    (   Len >= 6,
-        \+ (member(D, Codes), is_ascii_digit(D)),
-        Take is max(4, Len - 5),
-        length(Prefix, Take),
-        append(Prefix, _, Codes)
-    ->  true
-    ;   Len >= 4,
-        append(Base, [0's], Codes)
-    ->  Prefix = Base
-    ;   Prefix = Codes
     ).
 
 %% kb_list_search_candidates(+Type, +Limit, +Offset, -Rows, -Count)

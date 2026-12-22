@@ -73,8 +73,7 @@ interface ExtractionDependencies {
 }
 
 const DEFAULT_EXTRACTION_DEPENDENCIES: ExtractionDependencies = {
-  extractFromMarkdown: (file) =>
-    extractFromMarkdown(file, { includeSearchTokens: true }),
+  extractFromMarkdown,
   extractFromManifest,
 };
 

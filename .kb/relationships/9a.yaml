@@ -566,10 +566,3 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-b1cd42eb0790
-  - type: verified_by
-    from: SCEN-CASE-search-markdown-body-token-index-LEAKED-PROP
-    to: TEST-slice5-core-cache-framing-and-search-indexing
-    created_at: 2026-12-21T18:17:57.789Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-8c8f932b017f

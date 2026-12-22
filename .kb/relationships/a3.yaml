@@ -603,8 +603,8 @@ relationships:
     id: rel-f57ac7f8f781
   - type: covered_by
     from: SYM-prolog-bounded-query-cache-size
-    to: TEST-slice5-core-cache-framing-and-search-indexing
-    created_at: 2026-12-21T18:16:37.314Z
+    to: TEST-core-cache-framing-and-authored-snapshot
+    created_at: 2026-12-22T21:36:59.969Z
     created_by: kibi/upsert
     source: mcp://kibi/upsert
-    id: rel-b94f4856ebf2
+    id: rel-fda3ca09b82d

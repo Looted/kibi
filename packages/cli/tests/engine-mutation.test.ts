@@ -7812,7 +7812,7 @@ describe("frame accumulator and runtimeDirectory memoization", () => {
     return Buffer.concat([header, body]);
   }
 
-  test("buffers partial frames with defensive copies, resets state, and enforces the 64 MiB frame cap", () => {
+  test("buffers partial frames, joins each frame once, resets state, and enforces the 64 MiB frame cap", () => {
     const acc = new EngineFrameAccumulator();
     expect(acc.bufferedBytes).toBe(0);
     const decoded: unknown[] = [];
@@ -7823,12 +7823,7 @@ describe("frame accumulator and runtimeDirectory memoization", () => {
 
     const f1 = encodeFrame({ id: 1, ok: true });
     const f2 = encodeFrame({ id: 2, ok: false, error: "bad" });
-    const scratch = Buffer.from(f2);
-    acc.push(Buffer.concat([f1, scratch.subarray(0, 5)]), (v) =>
-      decoded.push(v),
-    );
-    // Mutate the source slice after push to verify defensive Buffer.from copy.
-    scratch.fill(0);
+    acc.push(Buffer.concat([f1, f2.subarray(0, 5)]), (v) => decoded.push(v));
     expect(decoded).toStrictEqual([{ id: 1, ok: true }]);
     expect(acc.bufferedBytes).toBe(5);
 
@@ -7861,6 +7856,28 @@ describe("frame accumulator and runtimeDirectory memoization", () => {
     expect(() => acc.push(overMax.subarray(3), (v) => decoded.push(v))).toThrow(
       "Kibi engine frame exceeds 64 MiB limit",
     );
+  });
+
+  test("joins a frame's chunks once, however many there are", () => {
+    const acc = new EngineFrameAccumulator();
+    const big = encodeFrame({ id: 7, blob: "x".repeat(64 * 1024) });
+    const tail = encodeFrame({ id: 8 });
+    const bytes = Buffer.concat([big, tail]);
+    const decoded: unknown[] = [];
+    const concat = spyOn(Buffer, "concat");
+    try {
+      for (let at = 0; at < bytes.byteLength; at += 1024) {
+        acc.push(bytes.subarray(at, at + 1024), (v) => decoded.push(v));
+      }
+      expect(concat.mock.calls).toHaveLength(1);
+    } finally {
+      concat.mockRestore();
+    }
+    expect(decoded).toStrictEqual([
+      { id: 7, blob: "x".repeat(64 * 1024) },
+      { id: 8 },
+    ]);
+    expect(acc.bufferedBytes).toBe(0);
   });
 
   test("memoizes runtimeDirectory without re-probing and invalidates across every identity or filesystem change", () => {
@@ -7951,6 +7968,23 @@ describe("frame accumulator and runtimeDirectory memoization", () => {
     } finally {
       setPlatform(origPlatform);
     }
+  });
+
+  test("notices a configured runtime path that was swapped for a symbolic link", () => {
+    const base = tempDir("kibi-memo-link-");
+    const configured = path.join(base, "rt");
+    const moved = path.join(base, "moved");
+    mkdirSync(configured, { mode: 0o700 });
+    process.env.KIBI_RUNTIME_DIR = configured;
+    const accepted = runtimeDirectory();
+    // The accepted directory is still there, under another name, and the
+    // configured path now only points at it.
+    fs.renameSync(configured, moved);
+    symlinkSync(moved, configured);
+    expect(runtimeDirectory()).not.toBe(accepted);
+    rmSync(configured);
+    mkdirSync(accepted, { mode: 0o700 });
+    expect(runtimeDirectory()).toBe(accepted);
   });
 
   test("resets client frame accumulator across reconnects and destroys sockets on oversized frames", async () => {

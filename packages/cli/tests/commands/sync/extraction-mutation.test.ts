@@ -1,6 +1,4 @@
 import { afterEach, beforeEach, describe, expect, spyOn, test } from "bun:test";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
-import os from "node:os";
 import path from "node:path";
 import {
   normalizeExtractionSources,
@@ -212,20 +210,5 @@ describe("processExtractions", () => {
       path.relative(process.cwd(), missingMd).split(path.sep).join("/"),
       path.relative(process.cwd(), missingManifest).split(path.sep).join("/"),
     ]);
-
-    const tmp = mkdtempSync(path.join(os.tmpdir(), "kibi-extract-mut-"));
-    try {
-      const mdPath = path.join(tmp, "REQ-tok.md");
-      writeFileSync(
-        mdPath,
-        "---\nid: REQ-tok\ntype: req\ntitle: T\n---\n\ncanReconcile\n",
-      );
-      const extracted = await processExtractions([mdPath], [], false, tmp);
-      expect(extracted.results[0]?.searchTokens).toBe(
-        "can canreconcile reconcile",
-      );
-    } finally {
-      rmSync(tmp, { recursive: true, force: true });
-    }
   });
 });

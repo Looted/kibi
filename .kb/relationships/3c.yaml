@@ -393,8 +393,8 @@ relationships:
     id: rel-9968722b624b
   - type: verified_by
     from: SCEN-check-call-scoped-authored-snapshot
-    to: TEST-slice5-core-cache-framing-and-search-indexing
-    created_at: 2026-12-21T18:17:24.994Z
+    to: TEST-core-cache-framing-and-authored-snapshot
+    created_at: 2026-12-22T21:34:47.714Z
     created_by: kibi/upsert
     source: mcp://kibi/upsert
-    id: rel-af5cbd4a0441
+    id: rel-a28741c77ecd

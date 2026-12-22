@@ -566,21 +566,6 @@ describe("entity goals", () => {
     ]);
   });
 
-  test("an extracted markdown entity carries non-empty search_tokens only", async () => {
-    const withTokens = {
-      ...result({ id: "REQ-tok" }),
-      searchTokens: "amaranthine ledger",
-    };
-    const emptyTokens = {
-      ...result({ id: "REQ-empty-tok" }),
-      searchTokens: "",
-    };
-    expect(await goalsFor(withTokens, emptyTokens)).toEqual([
-      'kb_assert_entity(req, [id=\'REQ-tok\', title="Title", status=open, created_at="c", updated_at="u", source="docs/REQ-1.md", search_tokens="amaranthine ledger"])',
-      'kb_assert_entity(req, [id=\'REQ-empty-tok\', title="Title", status=open, created_at="c", updated_at="u", source="docs/REQ-1.md"])',
-    ]);
-  });
-
   test("a symbol carries its role, reason and numeric coordinates", async () => {
     const goals = await goalsFor(
       result({

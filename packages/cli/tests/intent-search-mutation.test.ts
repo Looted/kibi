@@ -25,7 +25,6 @@ import {
   queryGraphEdges,
   questionPaths,
   rankIntentEntities,
-  readBodies,
   relativizeQuestionPaths,
   scoreEntity,
   sourceMatches,
@@ -652,40 +651,6 @@ describe("scoreEntity", () => {
         null,
       ).score,
     ).toBe(1);
-  });
-});
-
-describe("readBodies", () => {
-  test("reads each Markdown source once and skips rows without one", () => {
-    const load = spyOn(ranking, "loadMarkdownBodySync").mockImplementation(
-      (source) => (source === "a.md" ? "body of a" : null),
-    );
-    try {
-      const a = { source: "a.md" };
-      const again = { source: "a.md" };
-      const none = {};
-      const numeric = { source: 5 };
-      const other = { source: "b.md" };
-      const cache = new Map<string, string | null>();
-      const bodies = readBodies([a, again, none, numeric, other], "/ws", cache);
-      expect([...bodies.entries()]).toStrictEqual([
-        [a, "body of a"],
-        [again, "body of a"],
-        [none, null],
-        [numeric, null],
-        [other, null],
-      ]);
-      expect(load.mock.calls).toStrictEqual([
-        ["a.md", "/ws"],
-        ["b.md", "/ws"],
-      ]);
-      expect([...cache.entries()]).toStrictEqual([
-        ["a.md", "body of a"],
-        ["b.md", null],
-      ]);
-    } finally {
-      load.mockRestore();
-    }
   });
 });
 

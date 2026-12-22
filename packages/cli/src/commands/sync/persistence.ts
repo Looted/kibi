@@ -519,7 +519,7 @@ export async function persistEntities(
     entityIds.add(entity.id);
   }
 
-  for (const { entity, sourceFile, searchTokens } of results) {
+  for (const { entity, sourceFile } of results) {
     try {
       if (
         entity.type === "test" &&
@@ -656,9 +656,6 @@ export async function persistEntities(
         props.push(`origin=${toPrologString(JSON.stringify(entity.origin))}`);
       }
       if (sourceFile) props.push(`sourceFile=${toPrologString(sourceFile)}`);
-      if (searchTokens !== undefined && searchTokens.length > 0) {
-        props.push(`search_tokens=${toPrologString(searchTokens)}`);
-      }
 
       if (entity.type === "symbol") {
         if (entity.symbol_role)

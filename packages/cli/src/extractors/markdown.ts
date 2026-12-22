@@ -248,48 +248,10 @@ export interface ExtractionResult {
   relationships: ExtractedRelationship[];
   sourceFile?: string;
   /**
-   * Space-separated normalized Markdown body tokens indexed into Prolog during
-   * sync so lexical and candidate searches can filter `.md` entities in memory.
-   */
-  searchTokens?: string;
-  /**
    * Set when the front matter states created_at. Without it the entity's
    * created_at is the extraction time, which sync must not read as an edit.
    */
   createdAtAuthored?: true;
-}
-
-export interface MarkdownExtractionOptions {
-  readonly includeSearchTokens?: boolean;
-}
-
-/**
- * Extract deduplicated lowercase tokens from a Markdown body using both
- * kb.pl's delimiter set (`\s` and `-_./:#`) and alphanumeric word runs
- * (including camelCase splits) so punctuation-adjacent words remain searchable.
- */
-export function extractMarkdownSearchTokens(body: string): string {
-  const expanded = body.replace(
-    /([a-z0-9])([A-Z])/g,
-    (_whole, left: string, right: string) => `${left} ${right}`,
-  );
-  const lowered = `${body.toLowerCase()} ${expanded.toLowerCase()}`;
-  const tokens = new Set<string>();
-  for (const part of lowered.split(/[\s\-_./:#]/u)) {
-    if (part.length > 0) tokens.add(part);
-  }
-  for (const match of lowered.matchAll(/[a-z0-9]+/g)) {
-    tokens.add(match[0]);
-  }
-  const compact = Array.from(
-    body.toLowerCase().matchAll(/[a-z0-9]+/g),
-    (match) => match[0],
-  );
-  for (let index = 0; index + 1 < compact.length; index += 1) {
-    const pair = `${compact[index]}${compact[index + 1]}`;
-    if (pair.length <= 48) tokens.add(pair);
-  }
-  return [...tokens].sort().join(" ");
 }
 
 type FrontmatterData = Record<string, unknown> &
@@ -662,7 +624,6 @@ export function detectEmbeddedEntities(
 function extractFromMarkdownContent(
   content: string,
   filePath: string,
-  options: MarkdownExtractionOptions = {},
 ): ExtractionResult {
   const split = splitFrontmatter(content);
   try {
@@ -1235,9 +1196,6 @@ function extractFromMarkdownContent(
     return {
       entity,
       relationships,
-      ...(options.includeSearchTokens === true
-        ? { searchTokens: extractMarkdownSearchTokens(body) }
-        : {}),
       ...(authoredCreatedAt ? { createdAtAuthored: true as const } : {}),
     };
   } catch (error) {
@@ -1284,15 +1242,11 @@ function extractFromMarkdownContent(
 export function extractFromMarkdownString(
   content: string,
   filePath: string,
-  options?: MarkdownExtractionOptions,
 ): ExtractionResult {
-  return extractFromMarkdownContent(content, filePath, options);
+  return extractFromMarkdownContent(content, filePath);
 }
 
-export function extractFromMarkdown(
-  filePath: string,
-  options?: MarkdownExtractionOptions,
-): ExtractionResult {
+export function extractFromMarkdown(filePath: string): ExtractionResult {
   let content: string;
   try {
     content = readFileSync(filePath, "utf8");
@@ -1304,7 +1258,7 @@ export function extractFromMarkdown(
     );
   }
 
-  return extractFromMarkdownContent(content, filePath, options);
+  return extractFromMarkdownContent(content, filePath);
 }
 
 export function inferTypeFromPath(filePath: string): string | null {

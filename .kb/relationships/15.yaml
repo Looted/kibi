@@ -552,10 +552,3 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-c3d61030ee2b
-  - type: executable_for
-    from: SYM-test-slice5-cache-framing-and-snapshot
-    to: TEST-slice5-core-cache-framing-and-search-indexing
-    created_at: 2026-12-21T18:15:53.888Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-5c3f70b434f1

@@ -741,13 +741,6 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-680874841ec8
-  - type: covered_by
-    from: SYM-prolog-bounded-query-cache-set
-    to: TEST-slice5-core-cache-framing-and-search-indexing
-    created_at: 2026-12-21T18:16:25.771Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-ad60ec1d73d4
   - type: implements
     from: SYM-decision-firmness-authored-supersedes
     to: REQ-check-call-scoped-authored-snapshot
@@ -756,9 +749,16 @@ relationships:
     source: mcp://kibi/upsert
     id: rel-c2d997442a03
   - type: covered_by
-    from: SYM-decision-firmness-authored-supersedes
-    to: TEST-slice5-core-cache-framing-and-search-indexing
-    created_at: 2026-12-21T18:17:44.087Z
+    from: SYM-prolog-bounded-query-cache-set
+    to: TEST-core-cache-framing-and-authored-snapshot
+    created_at: 2026-12-22T21:36:42.571Z
     created_by: kibi/upsert
     source: mcp://kibi/upsert
-    id: rel-0dfc926b0b49
+    id: rel-b6043021ea3b
+  - type: covered_by
+    from: SYM-decision-firmness-authored-supersedes
+    to: TEST-core-cache-framing-and-authored-snapshot
+    created_at: 2026-12-22T21:37:19.998Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-9a3c6f9561ca

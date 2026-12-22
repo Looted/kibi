@@ -904,8 +904,8 @@ relationships:
     id: rel-78d9b0eaa164
   - type: covered_by
     from: SYM-prolog-bounded-query-cache-total-bytes
-    to: TEST-slice5-core-cache-framing-and-search-indexing
-    created_at: 2026-12-21T18:16:40.687Z
+    to: TEST-core-cache-framing-and-authored-snapshot
+    created_at: 2026-12-22T21:37:05.926Z
     created_by: kibi/upsert
     source: mcp://kibi/upsert
-    id: rel-6ac51a7bb9af
+    id: rel-546cbfc082f2

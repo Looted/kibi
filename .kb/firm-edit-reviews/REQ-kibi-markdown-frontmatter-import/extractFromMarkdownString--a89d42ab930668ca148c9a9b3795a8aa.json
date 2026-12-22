@@ -4,10 +4,10 @@
   "sourceFile": "packages/cli/src/extractors/markdown.ts",
   "symbol": "extractFromMarkdownString",
   "verdict": "keeps",
-  "note": "Opt-in includeSearchTokens defaults off so front matter and plain/typed link extraction return the exact existing result shape.",
+  "note": "The declaration is byte-identical to the branch base: the body token index added on this branch was removed, so nothing the statement covers differs from the code before it.",
   "statementHash": "sha256:e54fb8f9e61b0464f02e9ce91ddde26cc494cdb40a36a6dead20fc89b03f583f",
-  "codeHash": "sha256:e307a261ce7b45414087780417d4df8a599b198786d0b7e5a7951967e9d8779e",
-  "startLine": 1284,
-  "endLine": 1290,
-  "recordedAt": "2026-12-21T18:01:27.294Z"
+  "codeHash": "sha256:123e19df5e0b389f63eeedfb02a709073da6b1e5019684a86ee1f540ec7800cf",
+  "startLine": 1242,
+  "endLine": 1247,
+  "recordedAt": "2026-12-22T21:40:02.155Z"
 }

@@ -4,11 +4,11 @@
   "sourceFile": "packages/core/src/kb.pl",
   "symbol": "kb_migrate_legacy",
   "verdict": "keeps",
-  "note": "Guarded legacy branch migration into a staging generation and canonical digest/count/audit verification before publish remain unchanged.",
+  "note": "The declaration is byte-identical to the branch base: the body token index added on this branch was removed, so nothing the statement covers differs from the code before it.",
   "statementHash": "sha256:ac1fa7af05c52bae4ffbd779f2c38556b2b6e89de0e9d2e0caf52d514feccad7",
-  "codeHash": "sha256:6f92353b056a8571bdfa419a0982ab2d71704f6f1e935f31d46d83e255008567",
+  "codeHash": "sha256:e83487185d05b3733fb53b04419252b4680fec33ae2e2c76862a2b366255189a",
   "startLine": 1,
-  "endLine": 4250,
-  "stripFrom": 4250,
-  "recordedAt": "2026-12-21T21:56:56.322Z"
+  "endLine": 4159,
+  "stripFrom": 4159,
+  "recordedAt": "2026-12-22T21:40:02.155Z"
 }

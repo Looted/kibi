@@ -16,10 +16,6 @@ import {
   EngineFrameAccumulator,
   runtimeDirectory,
 } from "../../src/engine.js";
-import {
-  extractFromMarkdownString,
-  extractMarkdownSearchTokens,
-} from "../../src/extractors/markdown.js";
 import { PrologProcess } from "../../src/prolog.js";
 import {
   BoundedQueryCache,
@@ -157,7 +153,7 @@ describe("PrologProcess readOnly cache preservation", () => {
   });
 });
 
-describe("EngineFrameAccumulator and runtimeDirectory memoization", () => {
+describe("EngineFrameAccumulator and runtimeDirectory", () => {
   test("decodes split headers, coalesced frames, and rejects >64 MiB frames", () => {
     const acc = new EngineFrameAccumulator();
     const decoded: unknown[] = [];
@@ -201,7 +197,7 @@ describe("EngineFrameAccumulator and runtimeDirectory memoization", () => {
     );
   });
 
-  test("revalidates memoized runtimeDirectory when permissions or symlinks change", () => {
+  test("rechecks the runtime directory when its permissions or type change", () => {
     const prevRuntime = process.env.KIBI_RUNTIME_DIR;
     const base = makeTempDir("kibi-rt-memo-");
     const customDir = path.join(base, "rt");
@@ -213,7 +209,7 @@ describe("EngineFrameAccumulator and runtimeDirectory memoization", () => {
       expect(second).toBe(first);
       expect(first).toContain("rt");
 
-      // Widening mode to 0o755 invalidates the cached directory and falls back under /tmp.
+      // Widening the mode to 0o755 makes the next call fall back under /tmp.
       chmodSync(customDir, 0o755);
       const fallback = runtimeDirectory();
       expect(fallback).not.toBe(first);
@@ -232,9 +228,9 @@ describe("EngineFrameAccumulator and runtimeDirectory memoization", () => {
   });
 });
 
-describe("Slice 5 CLI JSON routes and shared authored snapshot", () => {
-  test("indexes Markdown body tokens without leaking search_tokens and matches baseline check findings", async () => {
-    const repoParent = makeTempDir("kibi-slice5-member-");
+describe("CLI JSON routes and shared authored snapshot", () => {
+  test("shares one authored snapshot across collectors without changing their findings", async () => {
+    const repoParent = makeTempDir("kibi-snapshot-member-");
     const repo = path.join(repoParent, "member-pkg");
     mkdirSync(repo, { recursive: true });
     execFileSync("git", ["init", "-b", "main"], { cwd: repo });
@@ -328,20 +324,6 @@ describe("Slice 5 CLI JSON routes and shared authored snapshot", () => {
       subjectDoc,
     );
 
-    // Default extractFromMarkdownString omits searchTokens; opt-in includes them.
-    const plainExtract = extractFromMarkdownString(
-      reqDoc,
-      ".kb/requirements/different-file-stem.md",
-    );
-    expect("searchTokens" in plainExtract).toBe(false);
-    const indexedExtract = extractFromMarkdownString(
-      reqDoc,
-      ".kb/requirements/different-file-stem.md",
-      { includeSearchTokens: true },
-    );
-    expect(indexedExtract.searchTokens).toContain("amaranthine");
-    expect(extractMarkdownSearchTokens("canReconcile")).toContain("reconcile");
-
     execFileSync("git", ["add", ".kb"], { cwd: repo });
     execFileSync("git", ["commit", "-m", "seed kb"], { cwd: repo });
 
@@ -351,16 +333,6 @@ describe("Slice 5 CLI JSON routes and shared authored snapshot", () => {
     // Warm no-op sync reuses memoized hashes cleanly.
     const noopSynced = await syncCommand({ workspaceRoot: repo, quiet: true });
     expect(noopSynced.success).toBe(true);
-
-    // Verify kb_query via CLI JSON route never exposes internal search_tokens.
-    const queried = runCliJson(repo, "query", {
-      id: "REQ-ledger-body-token-target",
-    });
-    expect(queried.status).toBe("success");
-    const entities = (queried.data as { entities: Record<string, unknown>[] })
-      .entities;
-    expect(entities).toHaveLength(1);
-    expect("search_tokens" in (entities[0] as object)).toBe(false);
 
     // Verify kb_search via CLI JSON route matches Markdown body tokens in both lexical and intent modes.
     const lexicalSearch = runCliJson(repo, "search", {
@@ -470,6 +442,75 @@ describe("Slice 5 CLI JSON routes and shared authored snapshot", () => {
         "kb_log_entity_upsert(updated, req, [id='REQ-ledger-body-token-target'])",
       );
       expect(logWrite.success).toBe(true);
+      await client.stop(false);
+    } finally {
+      await client.terminate();
+    }
+  });
+});
+
+describe("typed search ranking pool", () => {
+  test("weighs query words over every entity of the type, not only the bodies that contain them", async () => {
+    const repoParent = makeTempDir("kibi-pool-member-");
+    const repo = path.join(repoParent, "member-pkg");
+    mkdirSync(path.join(repo, ".kb", "tests"), { recursive: true });
+    execFileSync("git", ["init", "-b", "main"], { cwd: repo });
+    execFileSync("git", ["config", "user.email", "test@example.com"], {
+      cwd: repo,
+    });
+    execFileSync("git", ["config", "user.name", "Test User"], { cwd: repo });
+    writeFileSync(
+      path.join(repo, ".kb", "manifest.json"),
+      `${JSON.stringify({ schemaVersion: 21 }, null, 2)}\n`,
+    );
+    // Only one of the nine documents contains a query word. Ranking that one
+    // alone makes "reset" look common, and the misspelled query finds nothing.
+    const documents: [string, string][] = [
+      ["TEST-reset-flow", "Reset flow"],
+      ...["ledger", "palette", "socket", "branch", "cache", "proof", "hook"]
+        .concat("search")
+        .map((topic): [string, string] => [
+          `TEST-${topic}-flow`,
+          `The ${topic} flow`,
+        ]),
+    ];
+    documents.forEach(([id, title], index) => {
+      writeFileSync(
+        path.join(repo, ".kb", "tests", `case-${index}.md`),
+        [
+          "---",
+          `id: ${id}`,
+          "type: test",
+          `title: "${title}"`,
+          "status: active",
+          "created_at: 2026-12-20T00:00:00.000Z",
+          "updated_at: 2026-12-20T00:00:00.000Z",
+          "---",
+          "",
+          `Covers ${title.toLowerCase()}.`,
+          "",
+        ].join("\n"),
+      );
+    });
+    execFileSync("git", ["add", ".kb"], { cwd: repo });
+    execFileSync("git", ["commit", "-m", "seed kb"], { cwd: repo });
+    const synced = await syncCommand({ workspaceRoot: repo, quiet: true });
+    expect(synced.success).toBe(true);
+
+    const data = runCliJson(repo, "search", {
+      query: "pasword reset",
+      type: "test",
+    }).data as {
+      results: { id?: string; entity?: { id: string } }[];
+      queryAnalysis: { candidateCount: number };
+    };
+    expect(data.queryAnalysis.candidateCount).toBe(documents.length);
+    expect(data.results.map((r) => r.entity?.id ?? r.id)).toEqual([
+      "TEST-reset-flow",
+    ]);
+    const client = new EngineClient({ workspaceRoot: repo, branch: "main" });
+    try {
+      await client.start();
       await client.stop(false);
     } finally {
       await client.terminate();

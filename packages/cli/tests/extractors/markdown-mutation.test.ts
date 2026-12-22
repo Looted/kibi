@@ -26,7 +26,6 @@ import {
   detectEmbeddedEntities,
   extractFromMarkdown,
   extractFromMarkdownString,
-  extractMarkdownSearchTokens,
   inferTypeFromPath,
   legacyRequirementSemanticText,
   normalizeDateLike,
@@ -1441,42 +1440,8 @@ describe("reading files", () => {
     const file = path.join(dir, "flags", "f.md");
     const flags = path.join(dir, "flags");
     mkdirSync(flags);
-    writeFileSync(file, md(`id: F\ntitle: Ünïcode\n${STAMPS}`, "canReconcile"));
-    const plain = extractFromMarkdown(file);
-    expect(plain.entity.title).toBe("Ünïcode");
-    expect("searchTokens" in plain).toBe(false);
-    expect(
-      "searchTokens" in
-        extractFromMarkdown(file, { includeSearchTokens: false }),
-    ).toBe(false);
-    expect(
-      extractFromMarkdown(file, { includeSearchTokens: true }).searchTokens,
-    ).toBe("can canreconcile reconcile");
-    expect(
-      extractFromMarkdownString(md(`id: F\ntitle: T\n${STAMPS}`, ""), file, {
-        includeSearchTokens: true,
-      }).searchTokens,
-    ).toBe("");
-  });
-
-  test("extracts normalized markdown search tokens across delimiters, camelCase, and bigram caps", () => {
-    expect(extractMarkdownSearchTokens("")).toBe("");
-    expect(extractMarkdownSearchTokens("  --__..//::##\t\n ")).toBe("");
-    expect(extractMarkdownSearchTokens("canReconcileLedgers v2Beta")).toBe(
-      "beta can canreconcileledgers canreconcileledgersv2beta ledgers reconcile v2 v2beta",
-    );
-    expect(extractMarkdownSearchTokens("a-b c_d e.f g/h i:j k#l (wrap)")).toBe(
-      "(wrap) a ab b bc c cd d de e ef f fg g gh h hi i ij j jk k kl l lwrap wrap",
-    );
-    const fitA = "a".repeat(24);
-    const fitB = "b".repeat(24);
-    expect(extractMarkdownSearchTokens(`${fitA}-${fitB}`)).toBe(
-      `${fitA} ${fitA}${fitB} ${fitB}`,
-    );
-    const overA = "a".repeat(25);
-    expect(extractMarkdownSearchTokens(`${overA}-${fitB}`)).toBe(
-      `${overA} ${fitB}`,
-    );
+    writeFileSync(file, md(`id: F\ntitle: Ünïcode\n${STAMPS}`));
+    expect(extractFromMarkdown(file).entity.title).toBe("Ünïcode");
   });
 
   test("reports a missing file", () => {

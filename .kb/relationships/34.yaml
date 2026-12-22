@@ -692,17 +692,3 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-9e35e08e9fae
-  - type: implements
-    from: SYM-markdown-extract-search-tokens
-    to: REQ-search-markdown-body-token-index
-    created_at: 2026-12-21T18:18:03.877Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-d2727ce99768
-  - type: covered_by
-    from: SYM-markdown-extract-search-tokens
-    to: TEST-slice5-core-cache-framing-and-search-indexing
-    created_at: 2026-12-21T18:18:03.901Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-437cd2a95f43

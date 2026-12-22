@@ -1,6 +1,6 @@
 ---
 title: Sync indexes stemmed Markdown body tokens internally and reuses stat-keyed search and sync file hashes
-status: open
+status: closed
 priority: must
 required_evidence: tested
 tags:

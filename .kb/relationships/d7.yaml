@@ -559,10 +559,94 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-5ea656227831
-  - type: verified_by
-    from: SCEN-CASE-check-call-scoped-authored-snapshot-DRIFT
-    to: TEST-slice5-core-cache-framing-and-search-indexing
-    created_at: 2026-12-21T18:17:26.525Z
+  - type: validates
+    from: TEST-core-cache-framing-and-authored-snapshot
+    to: REQ-prolog-bounded-query-cache
+    created_at: 2026-12-22T21:31:23.289Z
     created_by: kibi/upsert
     source: mcp://kibi/upsert
-    id: rel-b5a0188f2584
+    id: rel-0376f0ea69d5
+  - type: validates
+    from: TEST-core-cache-framing-and-authored-snapshot
+    to: SCEN-prolog-bounded-query-cache
+    created_at: 2026-12-22T21:31:23.359Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-c96693666386
+  - type: validates
+    from: TEST-core-cache-framing-and-authored-snapshot
+    to: SCEN-CASE-prolog-bounded-query-cache-WIPED-OR-UNBOUNDED
+    created_at: 2026-12-22T21:31:23.407Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-0de7fc0b0a29
+  - type: validates
+    from: TEST-core-cache-framing-and-authored-snapshot
+    to: REQ-engine-chunked-frame-reassembly
+    created_at: 2026-12-22T21:31:23.443Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-47841df49670
+  - type: validates
+    from: TEST-core-cache-framing-and-authored-snapshot
+    to: SCEN-engine-chunked-frame-reassembly
+    created_at: 2026-12-22T21:31:23.487Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-5c0c7a2a6939
+  - type: validates
+    from: TEST-core-cache-framing-and-authored-snapshot
+    to: SCEN-CASE-engine-chunked-frame-reassembly-OVERSIZED-FRAME
+    created_at: 2026-12-22T21:31:23.555Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-ce362e4285c7
+  - type: validates
+    from: TEST-core-cache-framing-and-authored-snapshot
+    to: REQ-check-call-scoped-authored-snapshot
+    created_at: 2026-12-22T21:31:23.611Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-53c371ed2822
+  - type: validates
+    from: TEST-core-cache-framing-and-authored-snapshot
+    to: SCEN-check-call-scoped-authored-snapshot
+    created_at: 2026-12-22T21:31:23.700Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-6be2f5c5047a
+  - type: validates
+    from: TEST-core-cache-framing-and-authored-snapshot
+    to: SCEN-CASE-check-call-scoped-authored-snapshot-DRIFT
+    created_at: 2026-12-22T21:31:23.721Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-5bf5fe8f1bb9
+  - type: validates
+    from: TEST-core-cache-framing-and-authored-snapshot
+    to: REQ-search-full-typed-ranking-pool
+    created_at: 2026-12-22T21:31:23.758Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-fc7130c48d19
+  - type: validates
+    from: TEST-core-cache-framing-and-authored-snapshot
+    to: SCEN-search-full-typed-ranking-pool
+    created_at: 2026-12-22T21:31:23.811Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-36c6b32ad8e9
+  - type: validates
+    from: TEST-core-cache-framing-and-authored-snapshot
+    to: SCEN-CASE-search-full-typed-ranking-pool-NARROWED
+    created_at: 2026-12-22T21:31:23.850Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-7c1093cdb8b2
+  - type: verified_by
+    from: SCEN-CASE-check-call-scoped-authored-snapshot-DRIFT
+    to: TEST-core-cache-framing-and-authored-snapshot
+    created_at: 2026-12-22T21:34:03.874Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-39ceae9c7e15
