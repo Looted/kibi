@@ -1,0 +1,6 @@
+{
+  "test_id": "TEST-e2e-capability-method-receiver",
+  "steps": [
+    ["bun", "run", "documentation/tests/e2e/capability-class-instance.e2e.ts"]
+  ]
+}

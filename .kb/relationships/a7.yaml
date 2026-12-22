@@ -367,3 +367,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-8428e5d74001
+  - type: validates
+    from: TEST-e2e-capability-method-receiver
+    to: SCEN-capability-method-receiver
+    created_at: 2026-12-22T23:33:35.347Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-3c785de2ec06
+  - type: validates
+    from: TEST-e2e-capability-method-receiver
+    to: REQ-every-capability-method-validated-plugin-run
+    created_at: 2026-12-22T23:33:35.409Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-8bee5cc9d76a
