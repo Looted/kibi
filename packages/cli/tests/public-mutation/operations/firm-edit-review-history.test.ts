@@ -397,7 +397,7 @@ describe("holds where the history condition does not apply", () => {
     const { root } = workspace("none");
     await recordContradiction(root);
     expect(await refusal(root, holds({ requestQuote: " " }))).toBe(
-      "A holds review of expireKey for REQ-key-expiry needs requestQuote: the person's own words that REQ-key-expiry holds as stated.",
+      'A holds review of expireKey for REQ-key-expiry needs requestQuote: the person\'s own words that REQ-key-expiry holds as stated.\nThe retry does not keep every value you sent. Left out or replaced: reviews[0].requestQuote = " ".',
     );
     await executeReviewFirmEdit(
       { reviews: [holds({ requestQuote: "Ninety days stands." })] },

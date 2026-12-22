@@ -151,7 +151,9 @@ function readPairReviews(reading: Reading): void {
     readForms(
       reading,
       [...at, "with"],
-      [{ path: [...at, "partner"] }, { path: [...at, "requirementId"] }],
+      ["partner", "requirementId", "requirement"].map((name) => ({
+        path: [...at, name],
+      })),
     );
     readForms(
       reading,
@@ -175,7 +177,8 @@ function readFieldForms(reading: Reading): void {
   )
     return;
   const inside = (field: string) => ["properties", field];
-  readForms(reading, inside("origin"), [{ path: ["origin"] }]);
+  for (const field of ["origin", "tags"])
+    readForms(reading, inside(field), [{ path: [field] }]);
   if (type === "req") {
     for (const field of REQUIREMENT_LISTS)
       readForms(reading, inside(field), [{ path: [field] }]);

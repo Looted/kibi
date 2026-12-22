@@ -529,6 +529,38 @@ describe("a value in another of Kibi's forms", () => {
       },
       ["pair_reviews[0].with and properties.pair_reviews[0].requirementId"],
     );
+    await same(
+      "kb_upsert",
+      "upsert",
+      {
+        ...base,
+        properties: {
+          ...properties,
+          tags: ["sessions", "night"],
+          semantic_inventory: inventory,
+          pair_reviews: [
+            { ...review, with: "REQ-session-idle", separated_by: "at night" },
+          ],
+        },
+      },
+      {
+        ...base,
+        properties: { ...properties, semantic_inventory: inventory },
+        tags: ["sessions", "night"],
+        pair_reviews: [
+          {
+            ...review,
+            requirement: "REQ-session-idle",
+            separated_by: "at night",
+          },
+        ],
+      },
+      [
+        "tags read as properties.tags",
+        "pair_reviews read as properties.pair_reviews",
+        "properties.pair_reviews[0].requirement read as properties.pair_reviews[0].with",
+      ],
+    );
   }, 600_000);
 
   test("an empty list beside a filled one is absent from kb_delete", async () => {

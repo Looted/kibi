@@ -11,6 +11,7 @@ import { loadEntitiesPaged } from "../../public/operations/discovery-entities.js
 import {
   leftOutOfRetry,
   settledInput,
+  textsOf,
   withReadings,
 } from "../../public/operations/input-forms.js";
 import {
@@ -780,7 +781,7 @@ export async function withDryRunRetry(
   const leftOut = leftOutOfRetry(
     input as unknown as Record<string, unknown>,
     action,
-    JSON.stringify([result.content, result.structuredContent]),
+    textsOf([result.content, result.structuredContent]),
   );
   return action === undefined
     ? result

@@ -1128,13 +1128,15 @@ describe("code links in languages the built-in extractor does not read", () => {
       }),
     );
     expect(refused.message).toBe(
-      "Upsert of REQ-key-expiry rejected: implementedBy symbol Add resolves to no declaration in src/a.go. Candidates: none. No active symbol-extractor plugin reads this language.",
+      'Upsert of REQ-key-expiry rejected: implementedBy symbol Add resolves to no declaration in src/a.go. Candidates: none. No active symbol-extractor plugin reads this language. The retry does not keep every value you sent. Left out or replaced: implementedBy[0].symbol = "Add".',
     );
     const plain = await refusal(
       req([{ sourceFile: "src/a.go", symbol: "Nope" }]),
       deps({ plugin: goPlugin }),
     );
-    expect(plain.message).toEndWith("Candidates: Add, Server.Run.");
+    expect(plain.message).toEndWith(
+      'Candidates: Add, Server.Run. The retry does not keep every value you sent. Left out or replaced: implementedBy[0].symbol = "Nope".',
+    );
   });
 
   test("the default deps read a file with no plugin as unsupported", async () => {
@@ -2267,10 +2269,12 @@ describe("a retry that replaces a value the caller sent", () => {
       executeUpsertRequest(
         sent("older-words"),
         CONTEXT,
-        refusing("Refused: older-words is not new."),
+        refusing('Refused: properties.origin.ref = "older-words".'),
       ),
     );
-    expect(shown.message).toBe("Refused: older-words is not new.");
+    expect(shown.message).toBe(
+      'Refused: properties.origin.ref = "older-words".',
+    );
   });
 
   test("names it in a dry run's next action, unless the result shows it", async () => {
@@ -2295,7 +2299,9 @@ describe("a retry that replaces a value the caller sent", () => {
       ).nextActions[0]?.reason as string;
     };
     expect(await dry([])).toContain(` ${LINE}`);
-    const quiet = await dry(["older-words is not new."]);
+    const quiet = await dry([
+      'Refused: properties.origin.ref = "older-words".',
+    ]);
     expect(quiet).not.toContain("Left out or replaced");
     expect(quiet).not.toEndWith("undefined");
   });

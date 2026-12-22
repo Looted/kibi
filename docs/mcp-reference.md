@@ -949,10 +949,10 @@ A relationship written the way the `.kb` manifests write it, `{type, target}`, i
 
 **Other spellings `kb_upsert` reads.** These are read as the canonical input, record exactly what it records, and are listed in `aliasesApplied` (`kb_validate_upsert` and `dryRun` read them too):
 
-- top-level `origin`, and on a `req` `semantic_inventory`, `pair_reviews` and `rests_on`, as the same field under `properties`; `restsOn` as `properties.rests_on`;
+- top-level `origin` and `tags`, and on a `req` `semantic_inventory`, `pair_reviews` and `rests_on`, as the same field under `properties`; `restsOn` as `properties.rests_on`;
 - `properties.body` or `properties.document` (a string or `{body}`) as `document.body`;
 - on a `fact`, a field of the fact schema written in camelCase (`subjectKey`) as its snake_case name;
-- in a `pair_reviews` entry, `partner` or `requirementId` as `with`, and `separatedBy` as `separated_by`.
+- in a `pair_reviews` entry, `partner`, `requirementId` or `requirement` as `with`, and `separatedBy` as `separated_by`.
 
 Other operations: `kb_review_firm_edit` reads one review written without the `reviews` list as `reviews: [..]`; `kb_supersede` reads `restsOn` as `rests_on`; `kb_delete` reads an empty `ids` or `relationships` list beside a filled one as absent. When a field is given in several forms with one value (whatever the order of its keys), it is read once and `aliasesApplied` lists each dropped copy (`restsOn dropped: properties.rests_on says it`). Forms whose values differ are refused (rule `input_given_twice`), naming each. The tool schemas keep listing only the canonical names.
 

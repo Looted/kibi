@@ -495,7 +495,7 @@ describe("executeReviewFirmEdit", () => {
       ),
     ).toBe("src/gone.ts cannot be read.");
     expect(await refusal(root, [entry({ symbol: "other" })], coarse({}))).toBe(
-      "other in src/keys.ts does not implement REQ-key-expiry. Symbols there that implement it: expireKey, renderKey, keys module.",
+      'other in src/keys.ts does not implement REQ-key-expiry. Symbols there that implement it: expireKey, renderKey, keys module.\nThe retry does not keep every value you sent. Left out or replaced: reviews[0].symbol = "other".',
     );
   });
 
@@ -912,7 +912,7 @@ describe("executeReviewFirmEdit", () => {
         "A keeps review attests that the code after the edit does everything its requirement's statement says, every part, not only that the edit left the rule's code alone; a contradicted review says which part the code already contradicts. Either carries the version of the statement it judges. Read each statement and compare it with the code:",
         `- REQ-key-expiry [statement version ${VERSION}] (review of expireKey in src/keys.ts has no statementVersion): ${STATEMENT}`,
         `- REQ-other [statement version ${other}] (review of renderKey in src/keys.ts has statementVersion 0000abcd, which is not the current statement's): Rendered keys show only their last four characters.`,
-        'If the code does all of it, send the reviews again with statementVersion set to the version shown beside the statement. If the code before this edit already contradicts part of it, record verdict "contradicted" with that version and ask the person which holds: the record may be stale. If this edit makes part of it false, record verdict "changes" instead and tell the person which part, proposing to supersede the requirement. Nothing was recorded.',
+        'If the code does all of it, send the reviews again with statementVersion set to the version shown beside the statement. If the code before this edit already contradicts part of it, record verdict "contradicted" with that version and ask the person which holds: the record may be stale. If this edit makes part of it false, record verdict "changes" instead and tell the person which part, proposing to supersede the requirement. Nothing was recorded.\nThe retry does not keep every value you sent. Left out or replaced: reviews[2].statementVersion = "0000abcd".',
       ].join("\n"),
     );
     expect(existsSync(path.join(root, ".kb/firm-edit-reviews"))).toBe(false);
@@ -1204,8 +1204,9 @@ describe("executeReviewFirmEdit", () => {
       '\nThe retry does not keep every value you sent. Left out or replaced: reviews[0].requirementId = " REQ-absent "',
     );
     const kept = await refusal(root, [entry({ note: " " })]);
-    expect(kept).not.toContain("Left out or replaced");
-    expect(kept).not.toEndWith("undefined");
+    expect(kept).toEndWith(
+      '\nThe retry does not keep every value you sent. Left out or replaced: reviews[0].note = " ".',
+    );
   });
 
   test("a refusal that no review field explains is a plain refusal, not a field's", async () => {
@@ -1278,7 +1279,10 @@ describe("executeReviewFirmEdit", () => {
     expect(message.split("\n")[1]).toBe(
       `- REQ-key-expiry [statement version ${VERSION}] (review of expireKey in src/keys.ts, renderKey in src/keys.ts has statementVersion 1111aaaa, 2222bbbb, which is not the current statement's): ${STATEMENT}`,
     );
-    expect(message.split("\n")).toHaveLength(3);
+    expect(message.split("\n")).toHaveLength(4);
+    expect(message.split("\n")[3]).toBe(
+      'The retry does not keep every value you sent. Left out or replaced: reviews[0].statementVersion = "1111aaaa"; reviews[1].statementVersion = "2222bbbb".',
+    );
   });
 
   test("unattestedKeepsMessage names a requirement once with every review of it", () => {
@@ -1457,15 +1461,15 @@ describe("executeReviewFirmEdit", () => {
   test("refuses a requirement that is unknown, not firm or not current", async () => {
     const root = workspace();
     expect(await refusal(root, [entry({ requirementId: "REQ-none" })])).toBe(
-      "REQ-none is not a requirement in .kb/requirements.",
+      'REQ-none is not a requirement in .kb/requirements.\nThe retry does not keep every value you sent. Left out or replaced: reviews[0].requirementId = "REQ-none".',
     );
     expect(
       await refusal(root, [entry({ requirementId: "REQ-agent-pick" })]),
     ).toBe(
-      "REQ-agent-pick is not a current firm requirement, so an edit of its code needs no review.",
+      'REQ-agent-pick is not a current firm requirement, so an edit of its code needs no review.\nThe retry does not keep every value you sent. Left out or replaced: reviews[0].requirementId = "REQ-agent-pick".',
     );
     expect(await refusal(root, [entry({ requirementId: "REQ-old" })])).toBe(
-      "REQ-old is not a current firm requirement, so an edit of its code needs no review.",
+      'REQ-old is not a current firm requirement, so an edit of its code needs no review.\nThe retry does not keep every value you sent. Left out or replaced: reviews[0].requirementId = "REQ-old".',
     );
     // A closed requirement a current one supersedes no longer guards.
     write(
@@ -1482,21 +1486,21 @@ describe("executeReviewFirmEdit", () => {
       ),
     );
     expect(await refusal(root, [entry()])).toBe(
-      "REQ-key-expiry is superseded by REQ-key-expiry-v2, so it no longer guards its code; review the edit against REQ-key-expiry-v2 if that one is firm.",
+      'REQ-key-expiry is superseded by REQ-key-expiry-v2, so it no longer guards its code; review the edit against REQ-key-expiry-v2 if that one is firm.\nThe retry does not keep every value you sent. Left out or replaced: reviews[0].requirementId = "REQ-key-expiry".',
     );
   });
 
   test("refuses a file outside the workspace or one it cannot read", async () => {
     const root = workspace();
     expect(await refusal(root, [entry({ sourceFile: "../keys.ts" })])).toBe(
-      "../keys.ts is not a file inside the workspace.",
+      '../keys.ts is not a file inside the workspace.\nThe retry does not keep every value you sent. Left out or replaced: reviews[0].sourceFile = "../keys.ts".',
     );
     const outside = mkdtempSync(path.join(tmpdir(), "kibi-outside-"));
     roots.push(outside);
     write(outside, "keys.ts", SOURCE);
     symlinkSync(path.join(outside, "keys.ts"), path.join(root, "src/link.ts"));
     expect(await refusal(root, [entry({ sourceFile: "src/link.ts" })])).toBe(
-      "src/link.ts is not a file inside the workspace.",
+      'src/link.ts is not a file inside the workspace.\nThe retry does not keep every value you sent. Left out or replaced: reviews[0].sourceFile = "src/link.ts".',
     );
     expect(await refusal(root, [entry({ sourceFile: "src/gone.ts" })])).toBe(
       "src/gone.ts cannot be read.",
@@ -1506,7 +1510,7 @@ describe("executeReviewFirmEdit", () => {
   test("refuses a symbol that does not implement the requirement, naming those that do", async () => {
     const root = workspace();
     expect(await refusal(root, [entry({ symbol: "expire" })])).toBe(
-      "expire in src/keys.ts does not implement REQ-key-expiry. Symbols there that implement it: expireKey, renderKey.",
+      'expire in src/keys.ts does not implement REQ-key-expiry. Symbols there that implement it: expireKey, renderKey.\nThe retry does not keep every value you sent. Left out or replaced: reviews[0].symbol = "expire".',
     );
     write(root, ".kb/requirements/REQ-other.md", requirement("REQ-other"));
     expect(
@@ -1514,11 +1518,11 @@ describe("executeReviewFirmEdit", () => {
         entry({ requirementId: "REQ-other", symbol: "expireKey" }),
       ]),
     ).toBe(
-      "expireKey in src/keys.ts does not implement REQ-other. Symbols there that implement it: renderKey.",
+      'expireKey in src/keys.ts does not implement REQ-other. Symbols there that implement it: renderKey.\nThe retry does not keep every value you sent. Left out or replaced: reviews[0].symbol = "expireKey".',
     );
     write(root, ".kb/requirements/REQ-free.md", requirement("REQ-free"));
     expect(await refusal(root, [entry({ requirementId: "REQ-free" })])).toBe(
-      "expireKey in src/keys.ts does not implement REQ-free. No symbol in src/keys.ts implements REQ-free.",
+      'expireKey in src/keys.ts does not implement REQ-free. No symbol in src/keys.ts implements REQ-free.\nThe retry does not keep every value you sent. Left out or replaced: reviews[0].symbol = "expireKey".',
     );
   });
 
@@ -1530,7 +1534,7 @@ describe("executeReviewFirmEdit", () => {
         entry({ symbol: "renderKey", note: "  " }),
       ]),
     ).toBe(
-      "The review of renderKey for REQ-key-expiry needs a note saying why the change keeps or changes the rule, or what in the code contradicts it.",
+      'The review of renderKey for REQ-key-expiry needs a note saying why the change keeps or changes the rule, or what in the code contradicts it.\nThe retry does not keep every value you sent. Left out or replaced: reviews[1].note = "  ".',
     );
     expect(await refusal(root, [entry(), entry({ verdict: "changes" })])).toBe(
       `Two reviews name the same requirement and symbol (${receiptFile("expireKey")}).`,
@@ -1811,7 +1815,7 @@ describe("executeReviewFirmEdit: contradicted and holds", () => {
       deps,
     );
     expect(await refusal(root, [holds({ requestQuote: "  " })])).toBe(
-      "A holds review of expireKey for REQ-key-expiry needs requestQuote: the person's own words that REQ-key-expiry holds as stated.",
+      'A holds review of expireKey for REQ-key-expiry needs requestQuote: the person\'s own words that REQ-key-expiry holds as stated.\nThe retry does not keep every value you sent. Left out or replaced: reviews[0].requestQuote = "  ".',
     );
     expect(
       await refusal(root, [

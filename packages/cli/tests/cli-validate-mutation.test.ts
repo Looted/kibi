@@ -398,10 +398,12 @@ describe("the parts of a refusal", () => {
     const result = prepareOperationInput(
       { name: "a", extra: "zed" },
       formSchema(),
-      { explain: () => ({ lines: ["Not taken: zed", "Also this."] }) },
+      {
+        explain: () => ({ lines: ['Not taken: extra = "zed"', "Also this."] }),
+      },
     );
     expect(result).toMatchObject({
-      errors: ["Not taken: zed", "Also this.", EXTRA_ERROR],
+      errors: ['Not taken: extra = "zed"', "Also this.", EXTRA_ERROR],
     });
   });
 

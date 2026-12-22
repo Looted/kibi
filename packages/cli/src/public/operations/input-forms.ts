@@ -234,10 +234,13 @@ function leavesOf(
   return into;
 }
 
+const APPROVAL_REF =
+  "not read there: it is for the person's own words approving that change";
+
 /** Where a value the retry cannot carry belongs, when that is known. */
 const BELONGS: Readonly<Record<string, string>> = {
-  approval_ref: "the person's words belong in origin.ref",
-  approvalRef: "the person's words belong in origin.ref",
+  approval_ref: APPROVAL_REF,
+  approvalRef: APPROVAL_REF,
   approved_by: "a person's approval belongs in origin.approved_by",
   approvedBy: "a person's approval belongs in origin.approved_by",
   origin: "origin belongs in properties",
@@ -247,66 +250,85 @@ const BELONGS: Readonly<Record<string, string>> = {
   pair_reviews: "only a requirement takes it, in properties",
 };
 
-/**
- * Whether a longer text of the retry holds the sent text in full, as a reason
- * carried after the one it replaces does.
- */
-function carried(retry: unknown, json: string): boolean {
-  if (!json.startsWith('"')) return false;
-  const text = JSON.parse(json) as string;
-  return (
-    text.length >= 4 &&
-    leavesOf(retry, [], []).some(
-      (leaf) =>
-        leaf.value.startsWith('"') &&
-        (JSON.parse(leaf.value) as string).includes(text),
-    )
-  );
+/** The value `root` holds at `path`, or undefined where it holds none. */
+function heldAt(root: unknown, path: readonly string[]): unknown {
+  let node = root;
+  for (const segment of path) {
+    if (!isRecord(node) && !Array.isArray(node)) return undefined;
+    node = (node as Record<string, unknown>)[segment];
+  }
+  return node;
+}
+
+/** Whether `retry` holds the value `leaf` wrote, at the path it was sent in. */
+function keptInPlace(retry: unknown, { path, value }: Leaf): boolean {
+  const held = heldAt(retry, path);
+  if (value === "[]") return Array.isArray(held);
+  if (value === "{}") return isRecord(held);
+  return JSON.stringify(held) === value;
 }
 
 /**
- * Whether `message` already shows the value `json` writes, as a word of its
- * own. A blank string has nothing to show.
+ * Whether `retry` holds `leaf` in one of the two other places a retry is
+ * known to put a value: a reason at its own path, followed by the earlier
+ * reason it replaces, and a {type, target} row's target as that row's from or
+ * to.
  */
-function shows(message: string, json: string): boolean {
-  if (!json.startsWith('"')) return false;
-  const text = JSON.parse(json) as string;
-  if (text.trim() === "") return true;
-  const escaped = text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  return new RegExp(`(?<![\\w-])${escaped}(?![\\w-])`).test(message);
+function carried(retry: unknown, { path, value }: Leaf): boolean {
+  const field = path.at(-1) as string;
+  if (path.length === 3 && path[0] === "relationships" && field === "target")
+    return ["from", "to"].some((end) =>
+      keptInPlace(retry, { path: [...path.slice(0, -1), end], value }),
+    );
+  if (field !== "why" && field !== "rationale") return false;
+  const sent: unknown = JSON.parse(value);
+  const held = heldAt(retry, path);
+  if (typeof sent !== "string" || typeof held !== "string") return false;
+  const reason = sent.trim();
+  return reason !== "" && (held === reason || held.startsWith(`${reason} `));
+}
+
+/**
+ * Whether `message` already names `leaf` as this line would, as
+ * `<field> = <value>`. A value that only turns up in the message's words, or
+ * beside another field, is not named.
+ */
+function shows(message: string, { path, value }: Leaf): boolean {
+  const named = `${pathName(path)} = ${value}`.replace(
+    /[.*+?^${}()|[\]\\]/g,
+    "\\$&",
+  );
+  return new RegExp(`(?<![\\w.\\]-])${named}(?=$|;|\\n| \\(|\\.(?!\\w))`).test(
+    message,
+  );
+}
+
+/** Every text `value` holds, one to a line, as {@link leftOutLine} reads it. */
+export function textsOf(value: unknown): string {
+  if (typeof value === "string") return value;
+  return Object.values(value ?? {})
+    .map(textsOf)
+    .filter(Boolean)
+    .join("\n");
 }
 
 /**
  * The line a refusal adds when its retry does not carry every value the
  * caller sent: each one left out or replaced that `message` does not already
- * show, with where it belongs when that is known. A value the retry carries
- * elsewhere counts as kept.
+ * name, with where it belongs when that is known. A value counts as kept
+ * where it was sent or where {@link carried} knows it was put; anything less
+ * certain is listed, since saying a value twice costs less than losing it.
  */
 export function leftOutLine(
   sent: Readonly<Record<string, unknown>>,
   retry: Readonly<Record<string, unknown>>,
   message: string,
 ): string | undefined {
-  const kept = leavesOf(retry, [], []);
-  const take = (match: (leaf: Leaf) => boolean): boolean => {
-    const index = kept.findIndex(match);
-    if (index < 0) return false;
-    kept.splice(index, 1);
-    return true;
-  };
-  const moved = leavesOf(sent, [], []).filter(
+  const lost = leavesOf(sent, [], []).filter(
     (leaf) =>
-      !take(
-        (held) =>
-          held.value === leaf.value &&
-          pathName(held.path) === pathName(leaf.path),
-      ),
-  );
-  const lost = moved.filter(
-    (leaf) =>
-      !take((held) => held.value === leaf.value) &&
-      !carried(retry, leaf.value) &&
-      !shows(message, leaf.value),
+      !keptInPlace(retry, leaf) &&
+      !carried(retry, leaf) &&
+      !shows(message, leaf),
   );
   if (lost.length === 0) return undefined;
   return `The retry does not keep every value you sent. Left out or replaced: ${lost

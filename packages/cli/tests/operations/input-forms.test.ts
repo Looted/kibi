@@ -19,6 +19,7 @@ import {
   leftOutOfRetry,
   pathName,
   settledInput,
+  textsOf,
   withReadings,
 } from "../../src/public/operations/input-forms.js";
 import {
@@ -26,6 +27,7 @@ import {
   retryAction,
 } from "../../src/public/operations/input-recovery.js";
 import { normalizeReviewInput } from "../../src/public/operations/review-input.js";
+import { ENTITY_TYPES } from "../../src/public/operations/specs/mutation-schemas.js";
 import type { OperationName } from "../../src/public/operations/types.js";
 
 type Json = Record<string, unknown>;
@@ -456,6 +458,58 @@ describe("no value is lost in a retry", () => {
   }
 });
 
+describe("what counts as the same place or text", () => {
+  const lost = (sent: Json, retry: Json) => leftOutLine(sent, retry, "");
+
+  test("an empty object is not kept by a list, nor a list by an object", () => {
+    expect(lost({ a: {} }, { a: [] })).toContain("a = {}");
+    expect(lost({ a: [] }, { a: {} })).toContain("a = []");
+    expect(lost({ a: {} }, { a: "x" })).toContain("a = {}");
+    expect(lost({ a: {}, b: [] }, { a: { x: 1 }, b: [1] })).toBeUndefined();
+  });
+
+  test("only a relationships row's target moves to from or to", () => {
+    expect(
+      lost({ relationships: { target: "A" } }, { relationships: { to: "A" } }),
+    ).toContain('relationships.target = "A"');
+    expect(
+      lost(
+        { relationships: [{ other: "A" }] },
+        { relationships: [{ to: "A" }] },
+      ),
+    ).toContain('relationships[0].other = "A"');
+  });
+
+  test("a carried reason is the sent one, trimmed and whole", () => {
+    expect(lost({ why: " old " }, { why: "old" })).toBeUndefined();
+    expect(lost({ why: " old " }, { why: "old new" })).toBeUndefined();
+    expect(lost({ why: "old" }, { why: "older" })).toContain('why = "old"');
+    expect(lost({ why: "  " }, { why: " new" })).toContain('why = "  "');
+    expect(lost({ why: 7 }, { why: "7 new" })).toContain("why = 7");
+  });
+
+  test("the texts of a result are its strings, one to a line", () => {
+    expect(textsOf({ a: ["x", 1, { b: "y" }], c: null, d: true })).toBe("x\ny");
+    expect(textsOf("z")).toBe("z");
+    expect(textsOf(3)).toBe("");
+  });
+
+  test("a flat review beside reviews says which fields and what differs", () => {
+    const review = { requirementId: "REQ-a", symbol: "f" };
+    expect(normalizeReviewInput(review).applied).toEqual([
+      "requirementId, symbol read as reviews: [{...}]",
+    ]);
+    expect(
+      normalizeReviewInput({ ...review, reviews: [review] }).applied,
+    ).toEqual(["requirementId, symbol dropped: reviews says it"]);
+    expect(
+      normalizeReviewInput({ ...review, reviews: [] }).conflicts?.[0]?.message,
+    ).toBe(
+      'reviews and a flat review (requirementId, symbol) name the same field with different values: send reviews once. Given: reviews = []; requirementId = "REQ-a"; symbol = "f".',
+    );
+  });
+});
+
 describe("refusals say what to pass", () => {
   async function errorsOf(name: OperationName, input: Json): Promise<string> {
     const { result } = await prepare(name, input);
@@ -532,6 +586,76 @@ describe("refusals say what to pass", () => {
   });
 });
 
+describe("more of Kibi's names for a value", () => {
+  const req = { type: "req", id: "REQ-a" };
+
+  test("a pair review's requirement is its with", () => {
+    const at = (entry: Json) => ({
+      ...req,
+      properties: { pair_reviews: [entry] },
+    });
+    expect(reads(at({ requirement: "REQ-b" })).input).toEqual(
+      at({ with: "REQ-b" }),
+    );
+    expect(
+      conflictsOf(at({ with: "REQ-b", requirement: "REQ-c" })),
+    ).toHaveLength(1);
+    expect(
+      reads(at({ with: "REQ-b", requirement: "REQ-b" })).applied,
+    ).toContain(
+      "properties.pair_reviews[0].requirement dropped: properties.pair_reviews[0].with says it",
+    );
+  });
+
+  test("top-level tags are properties.tags for every entity type", () => {
+    for (const type of ENTITY_TYPES) {
+      const read = reads({ type, id: "X-a", tags: ["a"] });
+      expect(read.input).toEqual({
+        type,
+        id: "X-a",
+        properties: { tags: ["a"] },
+      });
+      expect(read.applied).toEqual(["tags read as properties.tags"]);
+    }
+    expect(
+      conflictsOf({ ...req, tags: ["a"], properties: { tags: ["b"] } }),
+    ).toHaveLength(1);
+  });
+
+  for (const [field, words] of [
+    ["approval_ref", "yes, make it so"],
+    ["originRef", "they said so"],
+  ] as const)
+    test(`a top-level ${field} whose words are also in the body is listed`, async () => {
+      const { result } = await prepare("kb_upsert", {
+        ...req,
+        [field]: words,
+        document: { body: `## Context\n\n${words}` },
+        properties: { title: "t", status: "open" },
+      });
+      if (result.valid) throw new Error("accepted");
+      expect(result.errors.join(" ")).toContain(
+        `Left out or replaced: ${field} = "${words}"`,
+      );
+    });
+
+  test("a top-level approval_ref stays refused, and no retry uses it", async () => {
+    const { result } = await prepare("kb_upsert", {
+      ...req,
+      approval_ref: "yes, make it so",
+      properties: { title: "t", status: "open" },
+    });
+    if (result.valid) throw new Error("accepted");
+    expect(result.errors.join(" ")).toContain(
+      'approval_ref = "yes, make it so" (not read there: it is for the person\'s own words approving that change)',
+    );
+    expect(result.retryInput).toEqual({
+      ...req,
+      properties: { title: "t", status: "open" },
+    });
+  });
+});
+
 describe("the line for what a retry leaves out", () => {
   test("names each value once, with where it belongs when known", () => {
     expect(
@@ -541,21 +665,108 @@ describe("the line for what a retry leaves out", () => {
         "nothing",
       ),
     ).toBe(
-      'The retry does not keep every value you sent. Left out or replaced: approval_ref = "words" (the person\'s words belong in origin.ref); n = 1; a[0].b = "x y z w".',
+      'The retry does not keep every value you sent. Left out or replaced: approval_ref = "words" (not read there: it is for the person\'s own words approving that change); n = 1; pad = " "; a[0].b = "x y z w".',
     );
   });
 
-  test("a value kept elsewhere, carried in a longer one or already shown is not listed", () => {
-    expect(leftOutLine({ a: "v" }, { b: "v" }, "")).toBeUndefined();
+  test("a word of unrelated prose does not name a left-out value", () => {
+    for (const value of ["must", "open", "id", "test", ""])
+      expect(
+        leftOutLine(
+          { status: value },
+          {},
+          `the ${value} file must stay open: id of a test`,
+        ),
+      ).toContain(`status = "${value}"`);
+  });
+
+  test("a value inside a longer text of the retry is not kept by it", () => {
     expect(
-      leftOutLine({ why: "Audit." }, { why: "Audit. And more." }, ""),
-    ).toBeUndefined();
+      leftOutLine(
+        { note: "must" },
+        { statement: "Keys must rotate.", note: "must rotate" },
+        "",
+      ),
+    ).toContain('note = "must"');
+  });
+
+  test("an equal value of another field does not keep a left-out one", () => {
+    expect(leftOutLine({ id: "test" }, { type: "test" }, "")).toContain(
+      'id = "test"',
+    );
     expect(
-      leftOutLine({ a: "Add" }, {}, "symbol Add resolves to nothing"),
-    ).toBeUndefined();
-    expect(leftOutLine({ a: "Add" }, {}, "Added")).toBeDefined();
+      leftOutLine({ rows: [{ a: 1 }] }, { rows: [{ b: 1 }] }, ""),
+    ).toContain("rows[0].a = 1");
+  });
+
+  test("a value is named where the message writes its field with it", () => {
+    const sent = { a: { status: "open" } };
+    for (const message of [
+      'Given: a.status = "open"; b = 1.',
+      'a.status = "open".',
+      'a.status = "open"',
+    ])
+      expect(leftOutLine(sent, {}, message)).toBeUndefined();
+    for (const message of [
+      'x.a.status = "open".',
+      'status = "open".',
+      'a.status = "open ended".',
+      'a.status = "open"er',
+    ])
+      expect(leftOutLine(sent, {}, message)).toBeDefined();
+  });
+
+  test("a reason carried after the one it replaces is kept", () => {
+    for (const field of ["why", "rationale"])
+      expect(
+        leftOutLine(
+          { properties: { [field]: "Audit." } },
+          { properties: { [field]: "Audit. Earlier: leaks." } },
+          "",
+        ),
+      ).toBeUndefined();
+    expect(
+      leftOutLine({ why: "Audit." }, { why: "No Audit. Earlier." }, ""),
+    ).toBeDefined();
+    expect(leftOutLine({ why: 4 }, { why: "4 reasons" }, "")).toBeDefined();
+  });
+
+  test("a relationship target moved to from or to in its row is kept", () => {
+    const sent = { relationships: [{ type: "t", target: "A" }] };
+    for (const end of ["from", "to"])
+      expect(
+        leftOutLine(sent, { relationships: [{ type: "t", [end]: "A" }] }, ""),
+      ).toBeUndefined();
+    expect(
+      leftOutLine(
+        sent,
+        { relationships: [{ type: "t" }, { type: "t", to: "A" }] },
+        "",
+      ),
+    ).toContain('relationships[0].target = "A"');
+    expect(
+      leftOutLine({ x: [{ target: "A" }] }, { x: [{ to: "A" }] }, ""),
+    ).toBeDefined();
+  });
+
+  test("a key without a value, or a container the retry filled, is not lost", () => {
     expect(leftOutLine({ a: undefined }, {}, "")).toBeUndefined();
+    expect(
+      leftOutLine({ a: {}, b: [] }, { a: { title: "t" }, b: ["x"] }, ""),
+    ).toBeUndefined();
     expect(leftOutLine({ a: [] }, {}, "")).toContain("a = []");
+    expect(leftOutLine({ a: {} }, { a: [] }, "")).toContain("a = {}");
+    expect(leftOutLine({ a: [] }, { a: {} }, "")).toContain("a = []");
+  });
+
+  test("a refused kb_record names a short value its own message also uses", async () => {
+    const { result } = await prepare("kb_record", {
+      statement: "Keys must rotate.",
+      surplus: "must",
+    });
+    expect(result.valid).toBe(false);
+    if (!result.valid)
+      expect(result.errors.join(" ")).toContain('surplus = "must"');
   });
 
   test("nothing is said without a retry that can be offered", () => {
