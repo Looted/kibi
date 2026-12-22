@@ -246,7 +246,8 @@ export function reviewedSourceFiles(
   payload: Readonly<Record<string, unknown>>,
 ): string[] {
   if (operation !== "kb_review_firm_edit" || payload.dryRun === true) return [];
-  const reviews = Array.isArray(payload.reviews) ? payload.reviews : [];
+  // One review written flat is read as reviews: [it].
+  const reviews = Array.isArray(payload.reviews) ? payload.reviews : [payload];
   return [
     ...new Set(
       reviews.flatMap((review) =>

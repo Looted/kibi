@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "requirementId": "REQ-upsert-reads-manifest-relationship-shape",
+  "sourceFile": "packages/cli/src/operations/mutation/upsert-input.ts",
+  "symbol": "normalizeUpsertInput",
+  "verdict": "keeps",
+  "note": "{type,target} rows are read as before; the new field readings run beside it.",
+  "statementHash": "sha256:2fcfa0694915ab24421778d310dfa2e70c2770b9ccde60b933e024f54a7bc683",
+  "codeHash": "sha256:8fdc26899f081ef259afa7f7175eb06cdf579d648d4e2390c3a4807c3cb4d79b",
+  "startLine": 207,
+  "endLine": 240,
+  "recordedAt": "2026-12-22T11:16:24.676Z"
+}

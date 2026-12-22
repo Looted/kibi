@@ -14,7 +14,12 @@ import {
   parseAtomList,
 } from "../../prolog/codec.js";
 import type { ChangedCheckContent } from "../../public/operations/changed-check.js";
-import { loadCurrentRequirementTexts } from "../../public/operations/discovery-entities.js";
+import {
+  loadCurrentRequirementTexts,
+  loadEntitiesPaged,
+} from "../../public/operations/discovery-entities.js";
+import { leftOutOfRetry } from "../../public/operations/input-forms.js";
+import type { NormalizedInput } from "../../public/operations/input-recovery.js";
 import {
   RETRY_REASON,
   type RetryAction,
@@ -38,7 +43,7 @@ import {
   symbolChoice,
   writtenRequirementOf,
 } from "./implemented-by.js";
-import { normalizeRecordInput } from "./record-input.js";
+import { codeEntryOfString, normalizeRecordInput } from "./record-input.js";
 import {
   type RecordInput,
   type ResolvedRecordCode,
@@ -139,6 +144,12 @@ export type RecordDeps = Readonly<{
     id: string,
     context: OperationContext,
   ) => Promise<RecordedRequirement>;
+  /** What a test value names; absent, kb_upsert alone judges it. */
+  tests?: (
+    value: string,
+    input: RecordInput,
+    context: OperationContext,
+  ) => Promise<TestLookup>;
   /** The declarations of a file that kb_upsert accepts as implementedBy. */
   declarations: (
     file: string,
@@ -175,6 +186,7 @@ export const RECORD_DEPS: RecordDeps = {
   recorded: (id, context) => recordedRequirement(id, context),
   declarations: (file, requirementId, context) =>
     fileDeclarations(file, requirementId, context),
+  tests: storedTests,
 };
 
 function textOf(value: unknown): string | undefined {
@@ -529,6 +541,83 @@ function quoteProblem(input: RecordInput): Problem | undefined {
   };
 }
 
+/** What a test value names, and the TEST entities of the files it is about. */
+export type TestLookup = Readonly<{
+  exists: boolean;
+  /** The files looked in: the value when it is a path, else the code's. */
+  files: readonly string[];
+  tests: readonly string[];
+}>;
+
+/** A test value that is a file path, not an id. */
+function isPath(value: string): boolean {
+  return /[/\\]|\.[A-Za-z0-9]+$/.test(value);
+}
+
+/**
+ * The TEST entities a file's symbols are executable for or covered by.
+ */
+async function storedTests(
+  value: string,
+  input: RecordInput,
+  context: OperationContext,
+): Promise<TestLookup> {
+  const prolog = context.prolog as PrologPort;
+  const found = await prolog.query(
+    `once(kb_entity('${escapeAtom(value)}', test, _))`,
+  );
+  if (found.success) return { exists: true, files: [], tests: [] };
+  const files = isPath(value)
+    ? [codeEntryOfString(value).file.replace(/^\.\//, "")]
+    : [...new Set(input.code.map((entry) => entry.file))];
+  const symbols = await loadEntitiesPaged(prolog, "symbol");
+  const ids = symbols
+    .filter((symbol) => files.includes(String(symbol.sourceFile)))
+    .map((symbol) => String(symbol.id));
+  const tests = new Set<string>();
+  for (const id of ids) {
+    for (const type of ["executable_for", "covered_by"]) {
+      const linked = await prolog.query(
+        `findall(T, kb_relationship(${type}, '${escapeAtom(id)}', T), Ts)`,
+      );
+      for (const test of parseAtomList(linked.bindings.Ts ?? ""))
+        tests.add(normalizeEntityId(test));
+    }
+  }
+  return { exists: false, files, tests: [...tests].sort() };
+}
+
+/**
+ * A test that names no TEST entity is refused with the ones its file has, or
+ * how to make one. The retry keeps the link: a placeholder, never removed.
+ */
+async function testProblem(
+  input: RecordInput,
+  context: OperationContext,
+  deps: RecordDeps,
+): Promise<Problem | undefined> {
+  const value = input.test;
+  if (value === undefined || deps.tests === undefined) return undefined;
+  const found = await deps.tests(value, input, context);
+  if (found.exists) return undefined;
+  const files = found.files.join(", ");
+  return {
+    message: `kb_record: test takes the id of an existing TEST entity, and ${JSON.stringify(value)} is none. ${
+      found.tests.length > 0
+        ? `TEST entities linked to ${files}: ${listed(found.tests)}; name the one that verifies this rule.`
+        : `No TEST entity is linked to ${files}. Create one first with kb_upsert {type: "test", id: "TEST-<area>-<behavior>", properties: {title, status: "pending"}, document: {body}}, then record with test set to that id.`
+    } Do not leave the test out.`,
+    issue: { rule: "record_test_unknown", field: "test" },
+    fix: (canonical) => ({
+      ...canonical,
+      test:
+        found.tests.length > 0
+          ? placeholder(`one of ${listed(found.tests)}`)
+          : placeholder("the id of the TEST entity you create first"),
+    }),
+  };
+}
+
 /**
  * Every code entry names a declaration. One that names only a file is
  * refused, never linked to a declaration Kibi picked: the retry carries a
@@ -718,6 +807,32 @@ export async function executeRecord(
   const normalizedRaw = normalizeRecordInput(
     raw as unknown as Record<string, unknown>,
   );
+  return recordNormalized(normalizedRaw, context, deps).catch(
+    (error: unknown) => {
+      // A retry that does not carry all that was sent names what it leaves.
+      // Only a KbRejection carries a retry, so only one is ever rewritten.
+      const refused = error as KbRejection;
+      const leftOut = leftOutOfRetry(
+        { ...normalizedRaw.input, ...normalizedRaw.discarded },
+        refused.retry,
+        refused.message,
+      );
+      if (leftOut === undefined) throw error;
+      throw new KbRejection(
+        refused.code,
+        `${refused.message}\n${leftOut}`,
+        refused.issues,
+        refused.retry,
+      );
+    },
+  );
+}
+
+async function recordNormalized(
+  normalizedRaw: NormalizedInput,
+  context: OperationContext,
+  deps: RecordDeps,
+): Promise<OperationResult<RecordPayload>> {
   const canonical = normalizedRaw.input;
   const applied = [...normalizedRaw.applied];
   assertRecordFields(canonical);
@@ -745,9 +860,11 @@ export async function executeRecord(
     return recordId;
   };
   const quote = quoteProblem(input);
+  const test = await testProblem(input, context, deps);
   refuseProblems(
     [
       ...(quote === undefined ? [] : [quote]),
+      ...(test === undefined ? [] : [test]),
       ...(input.code.some((entry) => entry.symbol === undefined)
         ? await codeProblems(input, await ensureId(), context, deps)
         : []),

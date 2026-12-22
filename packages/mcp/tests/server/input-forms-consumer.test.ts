@@ -1,0 +1,616 @@
+import { afterAll, beforeAll, describe, expect, test } from "bun:test";
+import { execFileSync, spawnSync } from "node:child_process";
+import {
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  readdirSync,
+  realpathSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { firmEditStatementVersion } from "@getkibi/agent-core/firm-edit-review";
+import { Client } from "@modelcontextprotocol/sdk/client/index.js";
+import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
+import { loadOperationSpec } from "../../../cli/src/cli-operation-loader.js";
+import { semanticClaimKey } from "../../../cli/src/operations/semantic-advisor/clauses.js";
+import { OPERATION_DATA_SCHEMAS } from "../../../cli/src/public/operations/contracts.js";
+import { isolatedMcpSandboxEnv } from "../helpers/isolated-env.js";
+
+/**
+ * A value given under another of Kibi's names, or beside the object it
+ * belongs in, records what the canonical input records. Two workspaces run the
+ * same writes, one in the canonical form on the CLI JSON route and one in the
+ * other form through kibi-mcp; their authored .kb files stay equal byte for
+ * byte, timestamps aside.
+ */
+
+const REPO_ROOT = path.resolve(import.meta.dir, "../../../..");
+const KIBI_CLI = path.join(REPO_ROOT, "packages/cli/bin/kibi");
+const KIBI_MCP = path.join(REPO_ROOT, "packages/mcp/bin/kibi-mcp");
+
+type Json = Record<string, unknown>;
+
+const STATEMENT = "API keys must expire ninety days after they are created.";
+const SOURCE = `export function expireKey(createdAt: number, now: number): boolean {
+  return now - createdAt > 90 * 86_400_000;
+}
+`;
+
+function sandboxEnv(): Record<string, string> {
+  const env = isolatedMcpSandboxEnv({ KIBI_MCP_TOOLS: "full" });
+  for (const key of Object.keys(env)) {
+    if (
+      key.startsWith("KIBI_PROOF_") ||
+      key === "KIBI_WORKSPACE" ||
+      key === "KIBI_PROJECT_ROOT" ||
+      key === "KIBI_ROOT" ||
+      key === "KIBI_DIAGNOSTIC_MODE"
+    )
+      Reflect.deleteProperty(env, key);
+  }
+  return Object.fromEntries(
+    Object.entries(env).filter(
+      (entry): entry is [string, string] => typeof entry[1] === "string",
+    ),
+  );
+}
+
+function write(root: string, relativePath: string, content: string): void {
+  const target = path.join(root, relativePath);
+  mkdirSync(path.dirname(target), { recursive: true });
+  writeFileSync(target, content);
+}
+
+function workspaceOf(label: string): string {
+  const dir = realpathSync(
+    mkdtempSync(path.join(os.tmpdir(), `kibi-forms-${label}-`)),
+  );
+  const run = (command: string, args: string[]) =>
+    execFileSync(command, args, {
+      cwd: dir,
+      env: sandboxEnv(),
+      stdio: "pipe",
+      timeout: 180_000,
+    });
+  run("git", ["init", "-q", "-b", "main"]);
+  run("node", [KIBI_CLI, "init"]);
+  write(dir, "src/keys.ts", SOURCE);
+  write(
+    dir,
+    ".kb/requirements/REQ-key-expiry.md",
+    `---\nid: REQ-key-expiry\ntitle: API keys expire\nstatus: open\nsemantic_text: ${STATEMENT}\n---\n\n${STATEMENT}\n`,
+  );
+  write(
+    dir,
+    ".kb/symbols.yaml",
+    [
+      "symbols:",
+      "  - id: SYM-expire-key",
+      "    title: expireKey",
+      "    sourceFile: src/keys.ts",
+      "    relationships:",
+      "      - type: implements",
+      "        target: REQ-key-expiry",
+      "",
+    ].join("\n"),
+  );
+  run("git", ["add", "-A"]);
+  run("git", [
+    "-c",
+    "user.name=t",
+    "-c",
+    "user.email=t@example.com",
+    "commit",
+    "--no-verify",
+    "-q",
+    "-m",
+    "base",
+  ]);
+  run("node", [KIBI_CLI, "sync"]);
+  return dir;
+}
+
+/** The CLI JSON route: the envelope, whether it succeeded or refused. */
+function cli(cwd: string, route: string, input: Json): Json {
+  const run = spawnSync("node", [KIBI_CLI, route, "--input", "-"], {
+    cwd,
+    env: sandboxEnv(),
+    encoding: "utf8",
+    input: `${JSON.stringify(input)}\n`,
+    timeout: 180_000,
+  });
+  return JSON.parse(run.stdout) as Json;
+}
+
+/** The authored knowledge of a workspace, timestamps blanked. */
+function authored(root: string): Record<string, string> {
+  const files: Record<string, string> = {};
+  const walk = (relative: string) => {
+    for (const name of readdirSync(path.join(root, relative)).sort()) {
+      const next = path.join(relative, name);
+      // The compiled store, and journals that hash the timestamped bytes.
+      if (["branches", "briefs", "pending-sources"].includes(name)) continue;
+      if (statSync(path.join(root, next)).isDirectory()) walk(next);
+      else if (
+        /\.(md|yaml|yml|json|jsonl)$/.test(name) &&
+        name !== "symbol-coordinates.yaml"
+      )
+        files[next] = readFileSync(path.join(root, next), "utf8").replace(
+          /\d{4}-\d\d-\d\dT[\d:.]+Z/g,
+          "<time>",
+        );
+    }
+  };
+  walk(".kb");
+  return files;
+}
+
+let canonical: string;
+let other: string;
+let client: Client;
+
+beforeAll(async () => {
+  canonical = workspaceOf("canonical");
+  other = workspaceOf("other");
+  client = new Client({ name: "kibi-consumer", version: "1.0.0" });
+  await client.connect(
+    new StdioClientTransport({
+      command: "node",
+      args: [KIBI_MCP],
+      cwd: other,
+      env: sandboxEnv(),
+      stderr: "pipe",
+    }),
+  );
+}, 600_000);
+
+afterAll(async () => {
+  await client.close();
+  for (const dir of [canonical, other]) {
+    spawnSync("node", [KIBI_CLI, "engine", "stop"], {
+      cwd: dir,
+      env: sandboxEnv(),
+      timeout: 60_000,
+    });
+    rmSync(dir, { recursive: true, force: true });
+  }
+}, 180_000);
+
+async function mcp(name: string, args: Json) {
+  const result = await client.callTool({ name, arguments: args });
+  const content = result.content as { type: string; text: string }[];
+  return {
+    failed: result.isError === true,
+    text: content.map((part) => part.text).join("\n"),
+    envelope: result.structuredContent as Json,
+  };
+}
+
+/** Write `plain` in one workspace and `alternative` in the other. */
+async function same(
+  tool: string,
+  route: string,
+  plain: Json,
+  alternative: Json,
+  applied: string[],
+): Promise<void> {
+  const first = cli(canonical, route, plain);
+  expect(first.status, JSON.stringify(first)).not.toBe("error");
+  expect((first.data as Json).aliasesApplied).toBeUndefined();
+  const second = await mcp(tool, alternative);
+  expect(second.failed, second.text).toBe(false);
+  expect((second.envelope.data as Json).aliasesApplied).toEqual(applied);
+  expect(authored(other)).toEqual(authored(canonical));
+}
+
+/** `input` is refused on both routes, names each form and writes nothing. */
+async function refusedTwice(
+  tool: string,
+  route: string,
+  input: Json,
+  named: string[],
+): Promise<void> {
+  const before = [authored(canonical), authored(other)];
+  const first = cli(canonical, route, input);
+  expect(first.status).toBe("error");
+  const second = await mcp(tool, input);
+  expect(second.failed).toBe(true);
+  for (const name of named) {
+    expect(JSON.stringify(first)).toContain(name);
+    expect(second.text).toContain(name);
+  }
+  expect([authored(canonical), authored(other)]).toEqual(before);
+}
+
+const RULE = "Sessions must end after one hour of inactivity.";
+
+describe("a value in another of Kibi's forms", () => {
+  test("prose in properties is the document body", async () => {
+    const base = {
+      type: "adr",
+      id: "ADR-session-store",
+      properties: { title: "Sessions live in one store", status: "accepted" },
+    };
+    const prose = "One store holds sessions so they end together.";
+    await same(
+      "kb_upsert",
+      "upsert",
+      { ...base, document: { body: prose } },
+      { ...base, properties: { ...base.properties, body: prose } },
+      ["properties.body read as document"],
+    );
+    const second = { ...base, id: "ADR-session-cache" };
+    await same(
+      "kb_upsert",
+      "upsert",
+      { ...second, document: { body: prose } },
+      { ...second, properties: { ...second.properties, document: prose } },
+      ["properties.document read as document"],
+    );
+    await refusedTwice(
+      "kb_upsert",
+      "upsert",
+      {
+        ...base,
+        document: { body: prose },
+        properties: { ...base.properties, body: prose },
+      },
+      ["document and properties.body"],
+    );
+  }, 600_000);
+
+  test("requirement fields beside properties are read into it", async () => {
+    const properties = { title: "Sessions end", status: "open" };
+    const base = {
+      type: "req",
+      id: "REQ-session-idle",
+      document: { body: RULE },
+      why: "Unattended screens.",
+    };
+    const origin = { kind: "human", ref: "they said: end idle sessions" };
+    await same(
+      "kb_upsert",
+      "upsert",
+      {
+        ...base,
+        properties: { ...properties, origin, rests_on: ["one user per key"] },
+      },
+      { ...base, properties, origin, restsOn: ["one user per key"] },
+      [
+        "origin read as properties.origin",
+        "restsOn read as properties.rests_on",
+      ],
+    );
+    await refusedTwice(
+      "kb_upsert",
+      "upsert",
+      { ...base, origin, properties: { ...properties, origin } },
+      ["properties.origin and origin"],
+    );
+    await refusedTwice(
+      "kb_upsert",
+      "upsert",
+      {
+        ...base,
+        restsOn: ["a"],
+        properties: { ...properties, rests_on: ["a"] },
+      },
+      ["properties.rests_on and restsOn"],
+    );
+  }, 600_000);
+
+  test("camelCase fact fields are their snake_case fields", async () => {
+    const subject = {
+      type: "fact",
+      id: "FACT-SUBJECT-session",
+      document: { body: "A signed-in session." },
+    };
+    const names = { title: "Session", status: "active" };
+    await same(
+      "kb_upsert",
+      "upsert",
+      {
+        ...subject,
+        properties: {
+          ...names,
+          fact_kind: "subject",
+          subject_key: "auth.session",
+        },
+      },
+      {
+        ...subject,
+        properties: {
+          ...names,
+          factKind: "subject",
+          subjectKey: "auth.session",
+        },
+      },
+      [
+        "properties.factKind read as properties.fact_kind",
+        "properties.subjectKey read as properties.subject_key",
+      ],
+    );
+    await refusedTwice(
+      "kb_upsert",
+      "upsert",
+      {
+        ...subject,
+        properties: {
+          ...names,
+          fact_kind: "subject",
+          factKind: "subject",
+          subject_key: "auth.session",
+        },
+      },
+      ["properties.fact_kind and properties.factKind"],
+    );
+    expect(authored(other)).toEqual(authored(canonical));
+  }, 600_000);
+
+  test("the inventory and pair reviews beside properties, and their other names", async () => {
+    const second = "Sessions must end after two hours of inactivity at night.";
+    const properties = {
+      title: "Sessions end at night",
+      status: "open",
+      origin: { kind: "agent" },
+    };
+    const base = {
+      type: "req",
+      id: "REQ-session-night",
+      document: { body: second },
+      why: "Unattended screens.",
+      relationships: [
+        {
+          type: "relates_to",
+          from: "REQ-session-night",
+          to: "REQ-session-idle",
+        },
+      ],
+    };
+    const inventory = [
+      {
+        claim_key: semanticClaimKey(second.replace(/\.$/, "")),
+        status: "ontology_gap",
+        subjects: ["auth.session"],
+      },
+    ];
+    const review = {
+      verdict: "no_conflict",
+      origin: { kind: "agent" },
+      claims: [semanticClaimKey(second.replace(/\.$/, ""))],
+    };
+    await same(
+      "kb_upsert",
+      "upsert",
+      {
+        ...base,
+        properties: {
+          ...properties,
+          semantic_inventory: inventory,
+          pair_reviews: [
+            {
+              ...review,
+              with: "REQ-session-idle",
+              separated_by: "at night",
+            },
+          ],
+        },
+      },
+      {
+        ...base,
+        properties,
+        semantic_inventory: inventory,
+        pair_reviews: [
+          { ...review, partner: "REQ-session-idle", separatedBy: "at night" },
+        ],
+      },
+      [
+        "semantic_inventory read as properties.semantic_inventory",
+        "pair_reviews read as properties.pair_reviews",
+        "properties.pair_reviews[0].partner read as properties.pair_reviews[0].with",
+        "properties.pair_reviews[0].separatedBy read as properties.pair_reviews[0].separated_by",
+      ],
+    );
+    await refusedTwice(
+      "kb_upsert",
+      "upsert",
+      {
+        ...base,
+        properties: {
+          ...properties,
+          pair_reviews: [
+            {
+              ...review,
+              with: "REQ-session-idle",
+              requirementId: "REQ-session-idle",
+            },
+          ],
+        },
+      },
+      ["pair_reviews[0].with and properties.pair_reviews[0].requirementId"],
+    );
+  }, 600_000);
+
+  test("an empty list beside a filled one is absent from kb_delete", async () => {
+    const relationships = [
+      { type: "relates_to", from: "REQ-session-night", to: "REQ-session-idle" },
+    ];
+    await same(
+      "kb_delete",
+      "delete",
+      { relationships },
+      { relationships, ids: [] },
+      ["empty ids read as absent"],
+    );
+    for (const input of [
+      { id: "ADR-session-cache" },
+      { type: "adr", id: "ADR-session-cache" },
+    ]) {
+      await refusedTwice("kb_delete", "delete", input, ["ids: ["]);
+      const refused = cli(canonical, "delete", input);
+      expect(JSON.stringify(refused)).not.toContain('"retry"');
+    }
+  }, 600_000);
+
+  test("one flat review is reviews: [it]", async () => {
+    const review = {
+      requirementId: "REQ-key-expiry",
+      sourceFile: "src/keys.ts",
+      symbol: "expireKey",
+      verdict: "keeps",
+      note: "Still ninety days.",
+      statementVersion: firmEditStatementVersion(STATEMENT),
+    };
+    await same(
+      "kb_review_firm_edit",
+      "review-firm-edit",
+      { reviews: [review] },
+      review,
+      [
+        "requirementId, sourceFile, symbol, verdict, note, statementVersion read as reviews: [{...}]",
+      ],
+    );
+    await refusedTwice(
+      "kb_review_firm_edit",
+      "review-firm-edit",
+      { reviews: [review], verdict: "keeps" },
+      ["reviews and a flat review (verdict)"],
+    );
+  }, 600_000);
+
+  test("kb_supersede takes restsOn as rests_on", async () => {
+    const call = {
+      from: "REQ-session-idle",
+      to: "REQ-session-idle-short",
+      statement: "Sessions must end after ten minutes of inactivity.",
+      why: "The security review on Monday asked for a much shorter idle window than one hour.",
+      origin: { kind: "human", ref: "they said: ten minutes" },
+    };
+    const restsOn = ["one user per key"];
+    const plan = cli(canonical, "supersede", { ...call, rests_on: restsOn });
+    const planned = await mcp("kb_supersede", { ...call, restsOn });
+    expect(planned.failed, planned.text).toBe(false);
+    const hash = (envelope: Json) => (envelope.data as Json).planHash as string;
+    expect(hash(planned.envelope)).toBeString();
+    await same(
+      "kb_supersede",
+      "supersede",
+      { ...call, rests_on: restsOn, approvedPlanHash: hash(plan) },
+      { ...call, restsOn, approvedPlanHash: hash(planned.envelope) },
+      ["restsOn read as rests_on"],
+    );
+    await refusedTwice(
+      "kb_supersede",
+      "supersede",
+      { ...call, restsOn, rests_on: restsOn },
+      ["rests_on and restsOn"],
+    );
+  }, 600_000);
+
+  test("kb_record names the TEST entities for a file, or how to make one", async () => {
+    const call = {
+      statement: "Keys must be revoked when their owner leaves.",
+      why: "Leavers kept access.",
+      saidBy: "agent",
+      code: [{ file: "src/keys.ts", symbol: "expireKey" }],
+      test: "test/keys.test.ts",
+    };
+    const refused = cli(canonical, "record", call);
+    const first = JSON.stringify(refused);
+    expect(first).toContain("No TEST entity is linked to test/keys.test.ts");
+    expect(first).toContain("<the id of the TEST entity you create first>");
+    // What the refusal says to send is accepted.
+    const created = cli(canonical, "upsert", {
+      type: "test",
+      id: "TEST-keys-revoked",
+      properties: { title: "Leavers lose their keys", status: "pending" },
+      document: { body: "A leaver's key no longer signs in." },
+    });
+    expect(created.status, JSON.stringify(created)).not.toBe("error");
+    const recorded = cli(canonical, "record", {
+      ...call,
+      test: "TEST-keys-revoked",
+    });
+    expect(recorded.status, JSON.stringify(recorded)).not.toBe("error");
+    // Now that a symbol of the file is covered by it, it is named.
+    const again = cli(canonical, "record", {
+      ...call,
+      statement: "Keys must be revoked when their team is deleted.",
+      test: "TEST-nothing",
+    });
+    expect(again.status).toBe("error");
+    expect(JSON.stringify(again)).toContain(
+      "TEST entities linked to src/keys.ts: TEST-keys-revoked",
+    );
+  }, 600_000);
+});
+
+/** Per operation, an input it refuses that carries a value it does not take. */
+const REFUSED: Readonly<Record<string, { route: string; input: Json }>> = {
+  kb_upsert: {
+    route: "upsert",
+    input: {
+      type: "adr",
+      id: "ADR-marker",
+      properties: { title: "A cache", status: "accepted" },
+      approved_by: "zz-marker",
+    },
+  },
+  kb_validate_upsert: {
+    route: "validate-upsert",
+    input: { type: "adr", surplus: "zz-marker" },
+  },
+  kb_record: {
+    route: "record",
+    input: { statement: "Keys must rotate.", surplus: "zz-marker" },
+  },
+  kb_review_firm_edit: {
+    route: "review-firm-edit",
+    input: { reviews: [{ verdict: "keeps", approved_by: "zz-marker" }] },
+  },
+  kb_delete: { route: "delete", input: { id: "zz-marker" } },
+  kb_supersede: {
+    route: "supersede",
+    input: { from: "REQ-a", implementedBy: ["zz-marker"] },
+  },
+  kb_apply_plan: { route: "apply-plan", input: { plan: "zz-marker" } },
+};
+
+describe("a refused write's retry", () => {
+  test("keeps or names each value sent, for each operation that recovers input", async () => {
+    const before = [authored(canonical), authored(other)];
+    const recovering: string[] = [];
+    for (const name of Object.keys(OPERATION_DATA_SCHEMAS)) {
+      const spec = await loadOperationSpec(
+        name as keyof typeof OPERATION_DATA_SCHEMAS,
+      ).catch(() => undefined);
+      if (spec?.inputRecovery !== undefined) recovering.push(name);
+    }
+    expect(Object.keys(REFUSED).sort()).toEqual(recovering.sort());
+    for (const name of recovering) {
+      const { route, input } = REFUSED[name] as { route: string; input: Json };
+      const first = cli(canonical, route, input);
+      expect(first.status, name).toBe("error");
+      // The value is in the retry, in the refusal, or there is no retry.
+      const said = JSON.stringify(first);
+      expect(
+        said.includes("zz-marker") || !said.includes('"retry"'),
+        name,
+      ).toBe(true);
+      // kb_validate_upsert is a CLI route only.
+      if (name === "kb_validate_upsert") continue;
+      const second = await mcp(name, input);
+      expect(second.failed, name).toBe(true);
+      const answered = `${second.text} ${JSON.stringify(second.envelope)}`;
+      expect(
+        answered.includes("zz-marker") || !answered.includes('"retry"'),
+        name,
+      ).toBe(true);
+    }
+    expect([authored(canonical), authored(other)]).toEqual(before);
+  }, 600_000);
+});

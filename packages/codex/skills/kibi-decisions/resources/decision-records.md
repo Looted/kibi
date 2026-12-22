@@ -76,9 +76,9 @@ validation, not the write.
 
 Only when the person said to change that rule (firm), or on evidence (default).
 `kb_supersede` replaces a requirement in two calls and writes everything or
-nothing. Call the MCP tool `kb_supersede` or the project CLI
-(`kibi supersede --input -`). The old rule is `REQ-invitation-daily-cap-25`,
-the new one is `REQ-invitation-daily-cap-50`.
+nothing. Call `kb_supersede`, or, whenever it is not in your tool list (Kibi
+level `remember`, `core` profile), the CLI `kibi supersede --input -`. The old
+rule is `REQ-invitation-daily-cap-25`, the new one is `REQ-invitation-daily-cap-50`.
 
 1. The first call names the old rule, a fresh id for the new one, its
    statement, the reason and the person's words as `origin.ref`. It writes
@@ -86,6 +86,12 @@ the new one is `REQ-invitation-daily-cap-50`.
 
    ```json
    {"from":"REQ-invitation-daily-cap-25","to":"REQ-invitation-daily-cap-50","statement":"The invitation daily cap must be 50 per inviting user.","why":"The person asked to raise the cap from 25 to 50 per inviting user because the launch week showed that 25 was too low for organizers.","origin":{"kind":"human","ref":"raise the daily invite cap to 50, launch week showed 25 is too low"}}
+   ```
+
+   Without the tool, the same first call is:
+
+   ```bash
+   printf '%s\n' '{"from":"REQ-invitation-daily-cap-25","to":"REQ-invitation-daily-cap-50","statement":"The invitation daily cap must be 50 per inviting user.","why":"The person asked to raise the cap from 25 to 50 per inviting user because the launch week showed that 25 was too low for organizers.","origin":{"kind":"human","ref":"raise the daily invite cap to 50, launch week showed 25 is too low"}}' | npx --no-install kibi supersede --input -
    ```
 
    A firm rule needs `origin.kind: "human"` and their words in `ref`; the new
@@ -123,7 +129,7 @@ that exists, and a firm rule without the person's words.
 
 A preference ("this would be cleaner") is not evidence: propose it in the
 report instead of superseding. An authored requirement is never deleted:
-`kb_delete` (core MCP profile: CLI `kibi delete --input -`) returns `outcome: supersession_required`.
+`kb_delete` (not in your tool list: CLI `kibi delete --input -`) returns `outcome: supersession_required`.
 
 ## Batch approvals
 
@@ -170,8 +176,9 @@ title, statement (or an ADR's body) or to lower its firmness.
 
 ## The kb_compile_intent review loop
 
-`kb_compile_intent` (core MCP profile: CLI `kibi compile-intent --input -`) (`mode: "create"` or `"update"`, the complete intent,
-`context` when creating) is read-only and returns a plan.
+`kb_compile_intent` (not in your tool list: CLI
+`kibi compile-intent --input -`) (`mode: "create"` or `"update"`, the complete
+intent, `context` when creating) is read-only and returns a plan.
 
 - `contradictionAnalysis.outcome`:
   - `no_conflict`: the check could decide and found none.

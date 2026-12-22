@@ -9,6 +9,11 @@ import { createMaintenanceSourceAnalysisService } from "../../plugins/maintenanc
 import type { SourceAnalysisService } from "../../plugins/source-analysis-service.js";
 import { loadEntitiesPaged } from "../../public/operations/discovery-entities.js";
 import {
+  leftOutOfRetry,
+  settledInput,
+  withReadings,
+} from "../../public/operations/input-forms.js";
+import {
   RETRY_REASON,
   type RetryAction,
   placeholder,
@@ -734,9 +739,18 @@ async function withUpsertRetry(
   if (!(error instanceof KbRejection) || error.retry !== undefined)
     return error;
   const action = await upsertRetry(error, input, context, deps);
-  return action === undefined
-    ? error
-    : new KbRejection(error.code, error.message, error.issues, action);
+  if (action === undefined) return error;
+  const leftOut = leftOutOfRetry(
+    input as unknown as Record<string, unknown>,
+    action,
+    error.message,
+  );
+  return new KbRejection(
+    error.code,
+    leftOut === undefined ? error.message : `${error.message} ${leftOut}`,
+    error.issues,
+    action,
+  );
 }
 
 /**
@@ -763,6 +777,11 @@ export async function withDryRunRetry(
     context,
     deps,
   );
+  const leftOut = leftOutOfRetry(
+    input as unknown as Record<string, unknown>,
+    action,
+    JSON.stringify([result.content, result.structuredContent]),
+  );
   return action === undefined
     ? result
     : {
@@ -773,7 +792,10 @@ export async function withDryRunRetry(
             {
               operation: action.operation,
               input: action.input,
-              reason: action.reason,
+              reason:
+                leftOut === undefined
+                  ? action.reason
+                  : `${action.reason} ${leftOut}`,
               required: true,
             },
           ],
@@ -795,7 +817,7 @@ export async function executeUpsertRequest(
   const normalized = normalizeUpsertInput(
     given as unknown as Record<string, unknown>,
   );
-  const input = normalized.input as unknown as UpsertInput;
+  const input = settledInput<UpsertInput>(normalized);
   const unreachable = unsourcedRelationships(normalized.input);
   // A reason sent inside properties is a placement error, judged on the input
   // as sent: the corrected input is that input with the field moved.
@@ -812,23 +834,7 @@ export async function executeUpsertRequest(
     throw await withUpsertRetry(refusal, input, context, deps);
   }
   const result = await writeUpsertRequest(input, context, deps);
-  return normalized.applied.length === 0
-    ? result
-    : {
-        ...result,
-        content: [
-          ...result.content,
-          {
-            type: "text" as const,
-            // Spelled out in the text: text-only hosts never show structuredContent.
-            text: `Read as the canonical input: ${normalized.applied.join("; ")}.`,
-          },
-        ],
-        structuredContent: {
-          ...result.structuredContent,
-          aliasesApplied: normalized.applied,
-        } as unknown as UpsertPayload,
-      };
+  return withReadings(result, normalized.applied);
 }
 
 /**

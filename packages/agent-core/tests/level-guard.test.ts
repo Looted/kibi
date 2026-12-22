@@ -1017,3 +1017,28 @@ describe("YAML frontmatter, id lookup, apply_patch, kb_delete/apply_plan, and sh
     });
   });
 });
+
+describe("an origin sent beside properties", () => {
+  const human = () =>
+    workspace({
+      ".kb/requirements/REQ-a.md":
+        "---\nid: REQ-a\ntitle: A\nstatus: open\norigin:\n  kind: human\n  ref: words\n---\nBody.\n",
+    });
+
+  test("counts as properties.origin for the evidence floor", () => {
+    const dir = human();
+    const origin = { kind: "agent" };
+    for (const call of [
+      { type: "req", id: "REQ-a", origin },
+      { type: "req", id: "REQ-a", origin, properties: { title: "B" } },
+      { type: "req", id: "REQ-a", properties: { origin } },
+    ])
+      expect(evidenceLoweringOfKbCall(dir, "kb_upsert", call)).toMatchObject({
+        requirementId: "REQ-a",
+        to: "unverified",
+      });
+    expect(
+      evidenceLoweringOfKbCall(dir, "kb_upsert", { type: "req", id: "REQ-a" }),
+    ).toBeUndefined();
+  });
+});

@@ -71,6 +71,8 @@ describe("kb_record's input contract", () => {
         "/ must have required property 'why': why",
         "/ must have required property 'saidBy': saidBy",
         "/code/0 must NOT have additional properties: line",
+        "Read as the canonical input: type, tags ignored: Kibi derives it.",
+        'The retry does not keep every value you sent. Left out or replaced: code[0].line = 3; type = "req"; tags[0] = "keys".',
       ],
       retryInput: {
         statement: "Keys rotate.",

@@ -1869,7 +1869,7 @@
                 "items": {
                   "type": "string"
                 },
-                "description": "Input read in another shape, one line each (a {type, target} relationship read as {from, to, type})."
+                "description": "Input read in another form, one line each."
               },
               "implementedBy": {
                 "type": "array",

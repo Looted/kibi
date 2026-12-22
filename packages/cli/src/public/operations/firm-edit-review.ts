@@ -81,12 +81,14 @@ import {
   executeChangedCheck,
   runChangedGate,
 } from "./changed-check.js";
+import { leftOutOfRetry, settledInput, withReadings } from "./input-forms.js";
 import {
   type RetryAction,
   placeholder,
   retryAction,
 } from "./input-recovery.js";
 import { otherRulesOf } from "./other-rules.js";
+import { normalizeReviewInput } from "./review-input.js";
 import type { OperationContext, OperationResult } from "./types.js";
 
 /**
@@ -1043,11 +1045,18 @@ function reviewsRefusal(
     ),
     ...(unattested.length > 0 ? [unattestedKeepsMessage(unattested)] : []),
   ];
+  const retry = reviewsRetry(input, results);
+  const said = parts.join("\n");
+  const leftOut = leftOutOfRetry(
+    input as unknown as Record<string, unknown>,
+    retry,
+    said,
+  );
   return new KbRejection(
     "VALIDATION_FAILED",
-    parts.join("\n"),
+    leftOut === undefined ? said : `${said}\n${leftOut}`,
     [REVIEW_ISSUE],
-    reviewsRetry(input, results),
+    retry,
   );
 }
 
@@ -1091,9 +1100,25 @@ export function missingReasonSteps(
 }
 
 export async function executeReviewFirmEdit(
-  input: ReviewFirmEditInput,
+  given: ReviewFirmEditInput,
   context: OperationContext,
   deps: ReviewFirmEditDeps = REVIEW_FIRM_EDIT_DEPS,
+): Promise<OperationResult<Record<string, unknown>>> {
+  const normalized = normalizeReviewInput(
+    given as unknown as Record<string, unknown>,
+  );
+  const result = await reviewFirmEdits(
+    settledInput<ReviewFirmEditInput>(normalized),
+    context,
+    deps,
+  );
+  return withReadings(result, normalized.applied);
+}
+
+async function reviewFirmEdits(
+  input: ReviewFirmEditInput,
+  context: OperationContext,
+  deps: ReviewFirmEditDeps,
 ): Promise<OperationResult<Record<string, unknown>>> {
   const workspaceRoot = context.workspaceRoot;
   const recordedAt = deps.now().toISOString();

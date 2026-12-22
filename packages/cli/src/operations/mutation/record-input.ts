@@ -99,7 +99,12 @@ function isHuman(saidBy: string): boolean {
 }
 
 /** The input being rewritten, and what was rewritten so far. */
-type Draft = { input: Record<string, unknown>; readonly applied: string[] };
+type Draft = {
+  input: Record<string, unknown>;
+  readonly applied: string[];
+  /** Values left out that no line of `applied` shows. */
+  readonly discarded: Record<string, unknown>;
+};
 
 /** The draft's input without `keys`, and with `changes`. */
 function revise(
@@ -159,6 +164,7 @@ function normalizeFirmness(draft: Draft): void {
   if (typeof saidBy !== "string") return;
   if (firmness !== (isHuman(saidBy) ? "firm" : "default")) return;
   revise(draft, ["firmness"]);
+  draft.discarded.firmness = firmness;
   draft.applied.push(
     `firmness ${firmness} dropped: saidBy ${saidBy} records it`,
   );
@@ -230,7 +236,7 @@ const DERIVED_FIELDS = ["title", "tags"] as const;
 export function normalizeRecordInput(
   raw: Readonly<Record<string, unknown>>,
 ): NormalizedInput {
-  const draft: Draft = { input: { ...raw }, applied: [] };
+  const draft: Draft = { input: { ...raw }, applied: [], discarded: {} };
   const ignored: string[] = [
     ...(draft.input.type === "req" || draft.input.type === "requirement"
       ? ["type"]
@@ -238,6 +244,7 @@ export function normalizeRecordInput(
     ...DERIVED_FIELDS.filter((field) => field in draft.input),
   ];
   if (ignored.length > 0) {
+    for (const field of ignored) draft.discarded[field] = draft.input[field];
     revise(draft, ignored);
     draft.applied.push(`${ignored.join(", ")} ignored: Kibi derives it`);
   }
@@ -249,7 +256,10 @@ export function normalizeRecordInput(
   }
   normalizeOrigin(draft);
   normalizeFirmness(draft);
-  return draft;
+  const { input, applied, discarded } = draft;
+  return Object.keys(discarded).length > 0
+    ? { input, applied, discarded }
+    : { input, applied };
 }
 
 /** What a refused kb_record call asks the caller for, by field. */

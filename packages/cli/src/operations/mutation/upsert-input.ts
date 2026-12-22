@@ -1,9 +1,17 @@
 import { VALID_RELATIONSHIP_DIRECTIONS } from "../../extractors/manifest.js";
 import {
+  type Reading,
+  normalizedOf,
+  readForms,
+  readingOf,
+} from "../../public/operations/input-forms.js";
+import {
   type InputRecovery,
   type NormalizedInput,
   placeholder,
 } from "../../public/operations/input-recovery.js";
+import { ENTITY_TYPES } from "../../public/operations/specs/mutation-schemas.js";
+import entitySchema from "../../public/schemas/entity.js";
 
 /**
  * The shapes kb_upsert reads as the canonical input it advertises. The `.kb`
@@ -77,40 +85,158 @@ function entityOf(
     : undefined;
 }
 
+/** The properties only a requirement takes that a caller may send beside them. */
+const REQUIREMENT_LISTS = ["semantic_inventory", "pair_reviews"] as const;
+
+type TypeBranch = {
+  if?: { properties?: { type?: { const?: string; enum?: string[] } } };
+  else?: { not?: Restriction };
+};
+type Restriction = { required?: string[]; anyOf?: Restriction[] };
+
 /**
- * `relationships` rows written as {type, target} become {from, to, type},
- * the upserted entity as `from`, when it can be the source of that type. A
- * row it cannot start is left as written for {@link unsourcedRelationships}.
+ * The camelCase spelling of each snake_case field a fact can carry, read from
+ * the entity schema: its properties less those another type alone may hold.
+ */
+function factSpellings(): ReadonlyMap<string, string> {
+  const { properties, allOf } = entitySchema as unknown as {
+    properties: Record<string, unknown>;
+    allOf: TypeBranch[];
+  };
+  const elsewhere = new Set(
+    allOf.flatMap((branch) => {
+      const type = branch.if?.properties?.type;
+      const types = type?.enum ?? (type?.const ? [type.const] : []);
+      const not = branch.else?.not;
+      if (not === undefined || types.length === 0 || types.includes("fact"))
+        return [];
+      return (not.anyOf ?? [not]).flatMap((entry) => entry.required ?? []);
+    }),
+  );
+  return new Map(
+    Object.keys(properties)
+      .filter((field) => field.includes("_") && !elsewhere.has(field))
+      .map((field) => [
+        field.replace(/_(\w)/g, (_match, letter: string) =>
+          letter.toUpperCase(),
+        ),
+        field,
+      ]),
+  );
+}
+
+export const FACT_FIELD_SPELLINGS = factSpellings();
+
+/** The prose of `properties.document`: a string, or {body}. */
+function documentOf(value: unknown): unknown {
+  return typeof value === "string" ? { body: value } : value;
+}
+
+/** Whether `value` is a document given as properties.document may give it. */
+function isProse(value: unknown): boolean {
+  return (
+    typeof value === "string" ||
+    (isRecord(value) && Object.keys(value).every((key) => key === "body"))
+  );
+}
+
+/** Read `pair_reviews` entries written with another name for a field. */
+function readPairReviews(reading: Reading): void {
+  const { properties } = reading.input;
+  const reviews = isRecord(properties) ? properties.pair_reviews : undefined;
+  if (!Array.isArray(reviews)) return;
+  for (const [index, review] of reviews.entries()) {
+    if (!isRecord(review)) continue;
+    const at = ["properties", "pair_reviews", String(index)];
+    readForms(
+      reading,
+      [...at, "with"],
+      [{ path: [...at, "partner"] }, { path: [...at, "requirementId"] }],
+    );
+    readForms(
+      reading,
+      [...at, "separated_by"],
+      [{ path: [...at, "separatedBy"] }],
+    );
+  }
+}
+
+/**
+ * The fields kb_upsert takes inside `properties` or `document`, read from
+ * where else a caller puts them, and the other names of those fields.
+ */
+function readFieldForms(reading: Reading): void {
+  const { input } = reading;
+  const type = input.type;
+  if (
+    typeof type !== "string" ||
+    !(ENTITY_TYPES as readonly string[]).includes(type) ||
+    (input.properties !== undefined && !isRecord(input.properties))
+  )
+    return;
+  const inside = (field: string) => ["properties", field];
+  readForms(reading, inside("origin"), [{ path: ["origin"] }]);
+  if (type === "req") {
+    for (const field of REQUIREMENT_LISTS)
+      readForms(reading, inside(field), [{ path: [field] }]);
+    readForms(reading, inside("rests_on"), [
+      { path: ["rests_on"] },
+      { path: ["restsOn"] },
+      { path: inside("restsOn") },
+    ]);
+    readPairReviews(reading);
+  }
+  if (type === "fact")
+    for (const [spelling, field] of FACT_FIELD_SPELLINGS)
+      readForms(reading, inside(field), [{ path: inside(spelling) }]);
+  const properties = input.properties as Record<string, unknown> | undefined;
+  readForms(
+    reading,
+    ["document"],
+    [
+      ...(properties !== undefined && Object.hasOwn(properties, "body")
+        ? [{ path: inside("body"), as: (body: unknown) => ({ body }) }]
+        : []),
+      ...(isProse(properties?.document)
+        ? [{ path: inside("document"), as: documentOf }]
+        : []),
+    ],
+  );
+}
+
+/**
+ * The canonical kb_upsert input: fields read from their other places and
+ * names (readFieldForms), and `relationships` rows written as {type, target}
+ * become {from, to, type}, the upserted entity as `from`, when it can be the
+ * source of that type. A row it cannot start is left as written for
+ * {@link unsourcedRelationships}.
  */
 export function normalizeUpsertInput(
   raw: Readonly<Record<string, unknown>>,
 ): NormalizedInput {
-  const entity = entityOf(raw);
+  const reading = readingOf(raw);
+  readFieldForms(reading);
+  const entity = entityOf(reading.input);
   // An update that only adds links sends no properties: the stored ones stay.
-  const base =
-    entity !== undefined && raw.properties === undefined
-      ? { ...raw, properties: {} }
-      : { ...raw };
-  if (entity === undefined || !Array.isArray(raw.relationships))
-    return { input: base, applied: [] };
-  const applied: string[] = [];
-  const relationships = raw.relationships.map((row: unknown, index) => {
-    const shape = manifestShape(row);
-    if (shape === undefined || !canStartFrom(shape.type, entity.type))
-      return row;
-    applied.push(
-      `relationships[${index}]: {type: ${shape.type}, target: ${shape.target}} read as {from: ${entity.id}, to: ${shape.target}, type: ${shape.type}}`,
-    );
-    return {
-      ...shape.rest,
-      from: entity.id,
-      to: shape.target,
-      type: shape.type,
-    };
-  });
-  return applied.length === 0
-    ? { input: base, applied }
-    : { input: { ...base, relationships }, applied };
+  if (entity !== undefined && reading.input.properties === undefined)
+    reading.input.properties = {};
+  const { relationships } = reading.input;
+  if (entity !== undefined && Array.isArray(relationships))
+    reading.input.relationships = relationships.map((row: unknown, index) => {
+      const shape = manifestShape(row);
+      if (shape === undefined || !canStartFrom(shape.type, entity.type))
+        return row;
+      reading.applied.push(
+        `relationships[${index}]: {type: ${shape.type}, target: ${shape.target}} read as {from: ${entity.id}, to: ${shape.target}, type: ${shape.type}}`,
+      );
+      return {
+        ...shape.rest,
+        from: entity.id,
+        to: shape.target,
+        type: shape.type,
+      };
+    });
+  return normalizedOf(reading);
 }
 
 /** Why one {type, target} row cannot start from the upserted entity. */

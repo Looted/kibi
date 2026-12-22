@@ -97,8 +97,11 @@ describe("MCP canonical input validation", () => {
         },
       })) as ToolResult;
       expect(result.structuredContent?.error?.code).toBe("VALIDATION_FAILED");
-      expect(result.structuredContent?.error?.message).toBe(
+      expect(result.structuredContent?.error?.message).toStartWith(
         "/ must have required property 'why': why; / must have required property 'saidBy': saidBy; /code/0 must NOT have additional properties: line",
+      );
+      expect(result.structuredContent?.error?.message).toContain(
+        "Left out or replaced: code[0].line",
       );
       expect(result.structuredContent?.nextActions).toEqual([
         {

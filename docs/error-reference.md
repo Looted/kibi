@@ -4,18 +4,12 @@ Use this reference when an MCP mutation fails. Fix the payload instead of fallin
 
 ## `must NOT have additional properties`
 
-**Likely cause:** The payload used fields not accepted by `kb_upsert.properties`, often camelCase semantic claim names.
+**Likely cause:** The payload used fields not accepted by `kb_upsert.properties`, often an invented name such as a generic `value`. An exact camelCase spelling of a fact field (`subjectKey`) is read as that field.
 
 **Common fixes:**
 
 | Invalid | Valid |
 | --- | --- |
-| `subjectKey` | `subject_key` |
-| `propertyKey` | `property_key` |
-| `predicateName` | `predicate_name` |
-| `predicateArgs` | `predicate_args` |
-| `canonicalKey` | `canonical_key` |
-| `closedWorld` | `closed_world` |
 | `value: true` | `value_type: "bool"` and `value_bool: true` |
 
 If starting from prose, call `kb_model` with `mode: "requirement"` and apply its sequential `applyPlan` instead of guessing field names.
@@ -221,7 +215,7 @@ A tool that rejects its input with a Kibi error code, such as `kb_compile_intent
 
 `error.retryable` says whether the same call, sent again unchanged, may succeed. A refusal is never retryable: a KB rejection (a validation failure, a contradiction, a firm-decision lock, a missing relationship endpoint), which the CLI JSON route reports as `OPERATION_FAILED` (except `IMPACT_POLICY_MISSING`, which keeps its code on the CLI JSON route and MCP: an impact review whose base tree has no `.kibi/impact-policy.json`), and a refusal with its own code such as `SOURCE_PATH_INVALID`, `SOURCE_FORMAT_UNSUPPORTED`, `PROTOCOL_VALIDATION_FAILED` or `PROLOG_UNAVAILABLE`. Fix what the message names before calling again. `retryable: true` is kept for failures the same call may get past, such as `SOURCE_MUTATION_LOCK_TIMEOUT` while another writer holds the lock, or an `OPERATION_FAILED` that is not a rejection.
 
-A rejection of `kb_record`, `kb_upsert` or `kb_review_firm_edit` input lists every failing field at once and carries a retry in `nextActions`: one entry with `operation`, `input`, `reason` and `required: true`, where `input` is the caller's input with every fix Kibi can make itself already applied (the `statementVersion` for `kb_review_firm_edit`, the dropped fields) and a placeholder such as `"<the person's words>"` for each value only the caller can supply, a `symbol` among them (the placeholder lists the file's declarations; Kibi never picks one). Replace the placeholders and send it again. A retry over 2000 characters is left out.
+A rejection of `kb_record`, `kb_upsert` or `kb_review_firm_edit` input lists every failing field at once and carries a retry in `nextActions`: one entry with `operation`, `input`, `reason` and `required: true`, where `input` is the caller's input with every fix Kibi can make itself already applied (the `statementVersion` for `kb_review_firm_edit`, the dropped fields) and a placeholder such as `"<the person's words>"` for each value only the caller can supply, a `symbol` among them (the placeholder lists the file's declarations; Kibi never picks one). Replace the placeholders and send it again. A retry over 2000 characters is left out. A retry never drops a value without saying so: the message names each value the caller sent that the retry leaves out or replaces, and where it belongs when Kibi knows. `kb_delete` and `kb_apply_plan` refusals explain what to pass and offer no retry, and a `kb_supersede` refusal offers none either.
 
 ## Read stopped at its engine limit (`QUERY_LIMIT_EXCEEDED`)
 

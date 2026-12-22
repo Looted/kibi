@@ -25,7 +25,25 @@ export type NormalizedInput = Readonly<{
   input: Record<string, unknown>;
   /** One line per rewrite, empty when the input was canonical. */
   applied: readonly string[];
+  /**
+   * Fields given in more than one form. The input is refused: Kibi never
+   * picks or merges one.
+   */
+  conflicts?: readonly FormConflict[];
+  /** Values the rewrite left out of `input` that no line of `applied` shows. */
+  discarded?: Readonly<Record<string, unknown>>;
 }>;
+
+/** One field given in more than one form. */
+export type FormConflict = Readonly<{
+  /** Where the canonical field sits in `input`. */
+  path: readonly string[];
+  /** Names every form given, with its value. */
+  message: string;
+}>;
+
+/** What a refusal for a field given in more than one form is counted as. */
+export const INPUT_GIVEN_TWICE = "input_given_twice";
 
 export type InputRecovery = Readonly<{
   normalize?: (input: Record<string, unknown>) => NormalizedInput;
@@ -36,6 +54,16 @@ export type InputRecovery = Readonly<{
   refineRetry?: (retry: Record<string, unknown>) => Record<string, unknown>;
   /** Placeholder text by field name, for a required field the caller left out. */
   placeholders?: Readonly<Record<string, string>>;
+  /**
+   * Says in the operation's own words what the schema errors mean. `hidden`
+   * lists the errors its lines replace.
+   */
+  explain?: (
+    input: Readonly<Record<string, unknown>>,
+    errors: readonly ErrorObject[],
+  ) => Readonly<{ lines: readonly string[]; hidden?: readonly ErrorObject[] }>;
+  /** A refusal offers no retry: a guessed one could change the wrong thing. */
+  noRetry?: boolean;
 }>;
 
 /** A retry larger than this is left out: the message already says what to fix. */

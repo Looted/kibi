@@ -247,3 +247,176 @@ describe("prepareOperationInput with a recovery contract", () => {
     );
   });
 });
+
+/** A closed object schema, one per call: validators are cached per object. */
+function formSchema(): Record<string, unknown> {
+  return {
+    type: "object",
+    additionalProperties: false,
+    properties: {
+      name: { type: "string" },
+      size: { type: "integer" },
+      rows: { type: "array", items: { type: "object" } },
+    },
+    required: ["name"],
+  };
+}
+
+const EXTRA_ERROR = "/ must NOT have additional properties: extra";
+
+describe("a refusal of input with a recovery contract", () => {
+  test("offers no retry where the operation says none", () => {
+    expect(
+      prepareOperationInput({ name: "a", extra: "x" }, formSchema(), {
+        noRetry: true,
+      }),
+    ).toStrictEqual({
+      valid: false,
+      errors: [EXTRA_ERROR],
+      issues: [{ field: "other", rule: "additionalProperties" }],
+    });
+  });
+
+  test("names what the retry leaves out", () => {
+    const result = prepareOperationInput(
+      { name: "a", extra: "x" },
+      formSchema(),
+      {},
+    );
+    expect(result).toMatchObject({
+      retryInput: { name: "a" },
+      errors: [
+        EXTRA_ERROR,
+        'The retry does not keep every value you sent. Left out or replaced: extra = "x".',
+      ],
+    });
+  });
+
+  test("offers no retry when nothing can be fixed", () => {
+    const result = prepareOperationInput(
+      { name: "a", size: "big" },
+      formSchema(),
+      {},
+    );
+    expect(result).not.toHaveProperty("retryInput");
+    expect(result).toMatchObject({
+      errors: ["/size must be integer: integer"],
+    });
+  });
+
+  test("shows the operation's lines in place of the errors it hides", () => {
+    const seen: unknown[] = [];
+    const result = prepareOperationInput(
+      { name: "a", extra: "x", size: "big" },
+      formSchema(),
+      {
+        noRetry: true,
+        explain: (input, errors) => {
+          seen.push(input);
+          return {
+            lines: ["Say it this way."],
+            hidden: errors.filter(
+              (error) => error.keyword === "additionalProperties",
+            ),
+          };
+        },
+      },
+    );
+    expect(seen).toStrictEqual([{ name: "a", extra: "x", size: "big" }]);
+    expect(result).toMatchObject({
+      errors: ["Say it this way.", "/size must be integer: integer"],
+    });
+    const unhidden = prepareOperationInput(
+      { name: "a", extra: "x" },
+      formSchema(),
+      { noRetry: true, explain: () => ({ lines: ["Also."] }) },
+    );
+    expect(unhidden).toMatchObject({ errors: ["Also.", EXTRA_ERROR] });
+  });
+
+  test("lists the readings beside a retry, and values the reading dropped", () => {
+    const normalize = (input: Record<string, unknown>) => ({
+      input,
+      applied: ["a read as b", "c read as d"],
+      discarded: { gone: "dropped-value" },
+    });
+    expect(
+      prepareOperationInput({ name: "a", extra: "x" }, formSchema(), {
+        normalize,
+      }),
+    ).toMatchObject({
+      errors: [
+        EXTRA_ERROR,
+        "Read as the canonical input: a read as b; c read as d.",
+        'The retry does not keep every value you sent. Left out or replaced: extra = "x"; gone = "dropped-value".',
+      ],
+    });
+    expect(
+      prepareOperationInput({ name: "a", size: "big" }, formSchema(), {
+        normalize,
+      }),
+    ).toMatchObject({ errors: ["/size must be integer: integer"] });
+  });
+
+  test("leaves a field given twice for the caller to settle", () => {
+    const recovery = {
+      normalize: (input: Record<string, unknown>) => ({
+        input,
+        applied: [],
+        conflicts: [
+          { path: ["rows", "0", "label"], message: "label is given twice." },
+        ],
+      }),
+    };
+    const input = { name: "a", rows: [{ label: "one" }] };
+    expect(prepareOperationInput(input, formSchema(), recovery)).toStrictEqual({
+      valid: false,
+      errors: [
+        "label is given twice.",
+        'The retry does not keep every value you sent. Left out or replaced: rows[0].label = "one".',
+      ],
+      issues: [{ rule: "input_given_twice", field: "rows.label" }],
+      retryInput: {
+        name: "a",
+        rows: [{ label: "<the one rows[0].label you mean>" }],
+      },
+    });
+  });
+
+  test("keeps the operation's own correction of the retry", () => {
+    const result = prepareOperationInput(
+      { name: "a", extra: "x" },
+      formSchema(),
+      { refineRetry: (retry) => ({ ...retry, size: 1 }) },
+    );
+    expect(result).toMatchObject({ retryInput: { name: "a", size: 1 } });
+  });
+});
+
+describe("the parts of a refusal", () => {
+  test("are read one by one when looking for a value already shown", () => {
+    const result = prepareOperationInput(
+      { name: "a", extra: "zed" },
+      formSchema(),
+      { explain: () => ({ lines: ["Not taken: zed", "Also this."] }) },
+    );
+    expect(result).toMatchObject({
+      errors: ["Not taken: zed", "Also this.", EXTRA_ERROR],
+    });
+  });
+
+  test("count a field by its names, leaving out only whole list indices", () => {
+    const result = prepareOperationInput({ name: "a" }, formSchema(), {
+      normalize: (input) => ({
+        input,
+        applied: [],
+        conflicts: [
+          { path: ["rows", "10", "a1", "2b"], message: "given twice" },
+        ],
+      }),
+    });
+    expect(result).toMatchObject({
+      issues: [{ rule: "input_given_twice", field: "rows.a1.2b" }],
+    });
+  });
+});

@@ -449,3 +449,12 @@ describe("CLI and host operations", () => {
     expect(hostKbOperation("Bash", "kibi status")).toBeUndefined();
   });
 });
+
+describe("a flat firm-edit review", () => {
+  test("reports the file it reviewed, as reviews: [it] does", () => {
+    expect(
+      reviewedSourceFiles("kb_review_firm_edit", { sourceFile: "src/a.ts" }),
+    ).toEqual(["src/a.ts"]);
+    expect(reviewedSourceFiles("kb_review_firm_edit", {})).toEqual([]);
+  });
+});

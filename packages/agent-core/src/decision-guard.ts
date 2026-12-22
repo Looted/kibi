@@ -1227,6 +1227,11 @@ function isSymbolLinkOnlyReqUpsert(args: Record<string, unknown>): boolean {
     typeof args.rationale === "string" ||
     typeof args.firmness === "string" ||
     args.origin !== undefined ||
+    // Read by kb_upsert as properties, so they write content too.
+    args.rests_on !== undefined ||
+    args.restsOn !== undefined ||
+    args.semantic_inventory !== undefined ||
+    args.pair_reviews !== undefined ||
     args.relationships !== undefined
   ) {
     return false;
@@ -1242,6 +1247,12 @@ function isSymbolLinkOnlyReqUpsert(args: Record<string, unknown>): boolean {
       "origin",
       "priority",
       "required_evidence",
+      "body",
+      "document",
+      "rests_on",
+      "restsOn",
+      "semantic_inventory",
+      "pair_reviews",
     ];
     if (contentKeys.some((key) => props[key] !== undefined)) return false;
   }

@@ -8941,7 +8941,7 @@ function effectiveKbOperation(operation, payload) {
 function reviewedSourceFiles(operation, payload) {
   if (operation !== "kb_review_firm_edit" || payload.dryRun === true)
     return [];
-  const reviews = Array.isArray(payload.reviews) ? payload.reviews : [];
+  const reviews = Array.isArray(payload.reviews) ? payload.reviews : [payload];
   return [
     ...new Set(reviews.flatMap((review) => isRecord(review) && typeof review.sourceFile === "string" && review.sourceFile.length > 0 ? [review.sourceFile] : []))
   ];
@@ -12285,7 +12285,7 @@ function isSymbolLinkOnlyReqUpsert(args) {
   if (!Array.isArray(args.implementedBy) || args.implementedBy.length === 0) {
     return false;
   }
-  if (typeof args.body === "string" || typeof args.statement === "string" || typeof args.why === "string" || typeof args.rationale === "string" || typeof args.firmness === "string" || args.origin !== undefined || args.relationships !== undefined) {
+  if (typeof args.body === "string" || typeof args.statement === "string" || typeof args.why === "string" || typeof args.rationale === "string" || typeof args.firmness === "string" || args.origin !== undefined || args.rests_on !== undefined || args.restsOn !== undefined || args.semantic_inventory !== undefined || args.pair_reviews !== undefined || args.relationships !== undefined) {
     return false;
   }
   const props = record(args.properties);
@@ -12298,7 +12298,13 @@ function isSymbolLinkOnlyReqUpsert(args) {
       "firmness",
       "origin",
       "priority",
-      "required_evidence"
+      "required_evidence",
+      "body",
+      "document",
+      "rests_on",
+      "restsOn",
+      "semantic_inventory",
+      "pair_reviews"
     ];
     if (contentKeys.some((key) => props[key] !== undefined))
       return false;
@@ -13719,7 +13725,11 @@ function evidenceLoweringOfKbCall(workspaceRoot, operation, toolInput) {
   }
   if (operation !== "kb_upsert")
     return;
-  const { id, properties } = toolInput;
+  const { id } = toolInput;
+  const properties = "origin" in toolInput ? {
+    ...isRecord5(toolInput.properties) ? toolInput.properties : {},
+    origin: toolInput.origin
+  } : toolInput.properties;
   if (typeof id !== "string" || !isRecord5(properties))
     return;
   const type = toolInput.type;

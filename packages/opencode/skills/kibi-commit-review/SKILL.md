@@ -128,7 +128,7 @@ firmness or waiver approval into a separate pull request.
 When the repository's base commit carries `.kibi/impact-policy.json`, the gate
 also demands a content-bound review record at `.kibi/impact-review.json`
 (`Staged impact review failed: impact_review_invalid ...`). Prepare it with
-`kb_prepare_impact_review` (core MCP profile: CLI `kibi prepare-impact-review --input -`) (`scope: {"kind":"staged"}`, or `{"kind":"diff",
+`kb_prepare_impact_review` (not in your tool list: CLI `kibi prepare-impact-review --input -`) (`scope: {"kind":"staged"}`, or `{"kind":"diff",
 "baseCommit":"<40-hex sha>","headCommit":"<40-hex sha>"}` for a pull
 request). It is read-only: it returns a row per changed file with its
 requirement ids and pending obligations, each requirement once with its

@@ -19,6 +19,7 @@ import {
   pluginDeclarations,
   symbolChoice,
   upsertRetry,
+  withDryRunRetry,
   writtenRequirementOf,
 } from "../../../src/operations/mutation/implemented-by.js";
 import { quantityWarnings } from "../../../src/operations/mutation/quantity-warnings.js";
@@ -2238,5 +2239,64 @@ describe("refusals and results of the upsert request", () => {
       followUp.mockRestore();
       related.mockRestore();
     }
+  });
+});
+
+describe("a retry that replaces a value the caller sent", () => {
+  const sent = (ref: string) =>
+    ({
+      type: "req",
+      id: "REQ-a",
+      properties: { origin: { kind: "human", ref } },
+    }) as unknown as UpsertInput;
+  const refusing = (message: string): ImplementedByDeps => ({
+    ...deps(),
+    execute: async () => {
+      throw new KbRejection("VALIDATION_FAILED", message, [FIRM_REF_ISSUE]);
+    },
+  });
+  const LINE =
+    'The retry does not keep every value you sent. Left out or replaced: properties.origin.ref = "older-words"';
+
+  test("names it after the refusal, unless the refusal already shows it", async () => {
+    const lost = await rejection(
+      executeUpsertRequest(sent("older-words"), CONTEXT, refusing("Refused.")),
+    );
+    expect(lost.message).toStartWith(`Refused. ${LINE}`);
+    const shown = await rejection(
+      executeUpsertRequest(
+        sent("older-words"),
+        CONTEXT,
+        refusing("Refused: older-words is not new."),
+      ),
+    );
+    expect(shown.message).toBe("Refused: older-words is not new.");
+  });
+
+  test("names it in a dry run's next action, unless the result shows it", async () => {
+    const dry = async (errors: string[]) => {
+      const result = await withDryRunRetry(
+        {
+          content: [],
+          structuredContent: {
+            valid: false,
+            errors,
+            rejection: { issues: [FIRM_REF_ISSUE] },
+          } as unknown as UpsertPayload,
+        },
+        sent("older-words"),
+        CONTEXT,
+        deps(),
+      );
+      return (
+        result.structuredContent as unknown as {
+          nextActions: { reason: string }[];
+        }
+      ).nextActions[0]?.reason as string;
+    };
+    expect(await dry([])).toContain(` ${LINE}`);
+    const quiet = await dry(["older-words is not new."]);
+    expect(quiet).not.toContain("Left out or replaced");
+    expect(quiet).not.toEndWith("undefined");
   });
 });

@@ -3316,7 +3316,7 @@
                 "additionalProperties": false,
                 "properties": {
                   "aliasesApplied": {
-                    "description": "Input read in another shape, one line each (a {type, target} relationship read as {from, to, type}).",
+                    "description": "Input read in another form, one line each.",
                     "items": {
                       "type": "string"
                     },
@@ -4142,6 +4142,12 @@
           "data": {
             "additionalProperties": false,
             "properties": {
+              "aliasesApplied": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
               "deleted": {
                 "maximum": 9007199254740991,
                 "minimum": -9007199254740991,
@@ -4949,6 +4955,12 @@
           "data": {
             "additionalProperties": false,
             "properties": {
+              "aliasesApplied": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
               "check": {
                 "additionalProperties": {},
                 "description": "The commit gate's verdict on the reviewed files with the new receipts, as kb_check {changed:true, sourceFiles} gives it. Absent on a dry run.",
@@ -7589,6 +7601,12 @@
           "data": {
             "additionalProperties": false,
             "properties": {
+              "aliasesApplied": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
               "applied": {
                 "additionalProperties": {},
                 "properties": {},

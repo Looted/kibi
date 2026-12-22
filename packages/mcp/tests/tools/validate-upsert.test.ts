@@ -112,9 +112,10 @@ describe("kb_validate_upsert", () => {
     });
 
     expect(result.structuredContent.valid).toBe(false);
-    expect(result.structuredContent.errors.join("\n")).toMatch(
-      /subjectKey[\s\S]*subject_key[\s\S]*value_bool/,
-    );
+    // The camelCase names are read as their fields; a generic value is not.
+    const errors = result.structuredContent.errors.join("\n");
+    expect(errors).toMatch(/unknown property 'value'[\s\S]*value_bool/);
+    expect(errors).not.toContain("unknown property 'subjectKey'");
     expect(result.structuredContent.normalizedPreview).toBeNull();
     expect(
       "semanticAdvisor" in result.structuredContent

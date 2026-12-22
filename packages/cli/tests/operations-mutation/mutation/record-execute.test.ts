@@ -24,6 +24,7 @@ import {
 import type { RecordInput } from "../../../src/operations/mutation/record.js";
 import * as supersedeReason from "../../../src/operations/mutation/supersede-reason.js";
 import type { UpsertInput } from "../../../src/operations/mutation/types.js";
+import * as discovery from "../../../src/public/operations/discovery-entities.js";
 import type { OperationContext } from "../../../src/public/operations/runtime-types.js";
 import { checkSpec } from "../../../src/public/operations/specs/check.js";
 import { upsertSpec } from "../../../src/public/operations/specs/upsert.js";
@@ -759,7 +760,9 @@ describe("kb_record runs its one payload through kb_upsert, then kb_check change
       CONTEXT,
       fake,
     ).catch((failure: unknown) => failure)) as KbRejection;
-    expect(error.message).toBe("cannot be read");
+    expect(error.message).toBe(
+      'cannot be read\nThe retry does not keep every value you sent. Left out or replaced: code[0].file = "src/missing.ts".',
+    );
     expect(error.issues).toEqual([
       { rule: "implemented_by_unresolved", field: "implementedBy" },
     ]);
@@ -825,7 +828,9 @@ describe("kb_record runs its one payload through kb_upsert, then kb_check change
       CONTEXT,
       fake,
     ).catch((failure: unknown) => failure)) as KbRejection;
-    expect(error.message).toBe("no such symbol");
+    expect(error.message).toBe(
+      'no such symbol\nThe retry does not keep every value you sent. Left out or replaced: code[0].symbol = "wrong"; code[2].symbol = "gamma".',
+    );
     expect(error.retry?.input.code).toEqual([
       { file: "src/one.ts", symbol: "<one of only>" },
       { file: "src/one.ts", symbol: "only" },
@@ -1714,5 +1719,190 @@ describe("a refusal of a replaced reason", () => {
     );
     expect(error.message).toBe("other");
     expect(spy).not.toHaveBeenCalled();
+  });
+});
+
+describe("a test that names no TEST entity", () => {
+  const refusedFor = (tests: readonly string[]) =>
+    executeRecord(
+      { ...INPUT, test: "test/keys.test.ts" },
+      CONTEXT,
+      deps({
+        tests: async () => ({
+          exists: false,
+          files: ["test/keys.test.ts"],
+          tests,
+        }),
+      }).deps,
+    ).catch((failure: unknown) => failure) as Promise<KbRejection>;
+
+  test("is refused with the file's tests, and the retry keeps the link", async () => {
+    const error = await refusedFor(["TEST-a", "TEST-b"]);
+    expect(error.message).toContain(
+      "TEST entities linked to test/keys.test.ts: TEST-a, TEST-b",
+    );
+    expect(error.message).toContain("Do not leave the test out.");
+    expect(error.retry?.input.test).toBe("<one of TEST-a, TEST-b>");
+  });
+
+  test("says how to make one when the file has none", async () => {
+    const error = await refusedFor([]);
+    expect(error.message).toContain(
+      'No TEST entity is linked to test/keys.test.ts. Create one first with kb_upsert {type: "test"',
+    );
+    expect(error.retry?.input.test).toBe(
+      "<the id of the TEST entity you create first>",
+    );
+  });
+
+  test("an existing one is not refused", async () => {
+    const result = await executeRecord(
+      { ...INPUT, test: "TEST-a", dryRun: true },
+      CONTEXT,
+      deps({ tests: async () => ({ exists: true, files: [], tests: [] }) })
+        .deps,
+    );
+    expect((result.structuredContent as { id: string }).id).toStartWith("REQ-");
+  });
+});
+
+describe("the TEST entities a test value is checked against", () => {
+  const SYMBOLS = [
+    { id: "SYM-t", sourceFile: "keys.test.ts" },
+    { id: "SYM-f", sourceFile: "src/keys.ts" },
+    { id: "SYM-o", sourceFile: "src/other.ts" },
+  ];
+
+  /** RECORD_DEPS.tests over a fake store, with the goals it was asked. */
+  async function lookup(
+    value: string,
+    linked: Record<string, string> = {},
+    exists = false,
+  ) {
+    const goals: string[] = [];
+    const symbols = spyOn(discovery, "loadEntitiesPaged").mockResolvedValue(
+      SYMBOLS,
+    );
+    try {
+      const found = await RECORD_DEPS.tests?.(value, INPUT, {
+        prolog: {
+          query: async (goal: string) => {
+            goals.push(goal);
+            if (goal.startsWith("once(kb_entity"))
+              return { success: exists, bindings: {} };
+            const [, type, id] = /\((\w+), '([\w-]+)'/.exec(goal) ?? [];
+            const tests = linked[`${type} ${id}`];
+            return {
+              success: true,
+              bindings: tests === undefined ? {} : { Ts: tests },
+            };
+          },
+        },
+      } as unknown as OperationContext);
+      return { found, goals, read: symbols.mock.calls.map((call) => call[1]) };
+    } finally {
+      symbols.mockRestore();
+    }
+  }
+
+  test("an existing TEST entity is found without reading symbols", async () => {
+    const { found, goals, read } = await lookup("TEST-a'b", {}, true);
+    expect(found).toStrictEqual({ exists: true, files: [], tests: [] });
+    expect(goals).toStrictEqual(["once(kb_entity('TEST-a''b', test, _))"]);
+    expect(read).toStrictEqual([]);
+  });
+
+  test("an id looks in the files of the code, each once", async () => {
+    const { found, goals, read } = await lookup("TEST-none", {
+      "executable_for SYM-f": "['TEST-b']",
+      "covered_by SYM-f": "['TEST-a','TEST-b']",
+      "covered_by SYM-o": "['TEST-other']",
+    });
+    expect(found).toStrictEqual({
+      exists: false,
+      files: ["src/keys.ts", "src/audit.ts"],
+      tests: ["TEST-a", "TEST-b"],
+    });
+    expect(read).toStrictEqual(["symbol"]);
+    expect(goals.slice(1)).toStrictEqual([
+      "findall(T, kb_relationship(executable_for, 'SYM-f', T), Ts)",
+      "findall(T, kb_relationship(covered_by, 'SYM-f', T), Ts)",
+    ]);
+  });
+
+  test("a value with a slash or an extension is a file path", async () => {
+    for (const [value, file] of [
+      ["./keys.test.ts:12", "keys.test.ts"],
+      ["keys.test.ts", "keys.test.ts"],
+      ["test/keys", "test/keys"],
+      ["test\\keys", "test\\keys"],
+      ["a/./keys", "a/./keys"],
+    ]) {
+      const { found } = await lookup(value as string);
+      expect(found?.files, value).toStrictEqual([file as string]);
+    }
+    const dotted = await lookup("v1.2-final");
+    expect(dotted.found).toStrictEqual({
+      exists: false,
+      files: ["src/keys.ts", "src/audit.ts"],
+      tests: [],
+    });
+  });
+
+  test("a write without a test, or without a lookup, is not refused for one", async () => {
+    let asked = 0;
+    const tests = async () => {
+      asked += 1;
+      return { exists: false, files: [], tests: [] };
+    };
+    await executeRecord(INPUT, CONTEXT, deps({ tests }).deps);
+    expect(asked).toBe(0);
+    const unchecked = deps();
+    await executeRecord({ ...INPUT, test: "TEST-a" }, CONTEXT, unchecked.deps);
+    expect(unchecked.calls.upserts).toHaveLength(1);
+  });
+
+  test("the refusal is the whole instruction, counted by its rule", async () => {
+    const refused = (tests: readonly string[]) =>
+      executeRecord(
+        { ...INPUT, test: "a-test" },
+        CONTEXT,
+        deps({
+          tests: async () => ({
+            exists: false,
+            files: ["src/keys.ts", "src/audit.ts"],
+            tests,
+          }),
+        }).deps,
+      ).catch((failure: unknown) => failure) as Promise<KbRejection>;
+    const none = await refused([]);
+    expect(none.message).toStartWith(
+      'kb_record: test takes the id of an existing TEST entity, and "a-test" is none. No TEST entity is linked to src/keys.ts, src/audit.ts. Create one first with kb_upsert {type: "test", id: "TEST-<area>-<behavior>", properties: {title, status: "pending"}, document: {body}}, then record with test set to that id. Do not leave the test out.',
+    );
+    expect(none.issues).toStrictEqual([
+      { rule: "record_test_unknown", field: "test" },
+    ]);
+    expect(none.retry?.input.test).toBe(
+      "<the id of the TEST entity you create first>",
+    );
+    const some = await refused(["TEST-a"]);
+    expect(some.message).toStartWith(
+      'kb_record: test takes the id of an existing TEST entity, and "a-test" is none. TEST entities linked to src/keys.ts, src/audit.ts: TEST-a; name the one that verifies this rule. Do not leave the test out.',
+    );
+  });
+
+  test("a failure that is no rejection passes through as thrown", async () => {
+    const failure = new Error("disk full");
+    await expect(
+      executeRecord(
+        INPUT,
+        CONTEXT,
+        deps({
+          upsert: async () => {
+            throw failure;
+          },
+        }).deps,
+      ),
+    ).rejects.toBe(failure);
   });
 });

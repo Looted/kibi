@@ -18,9 +18,14 @@
 
 import { InputError } from "../../cli-errors.js";
 import { syncCommand } from "../../commands/sync.js";
+import {
+  settledInput,
+  withReadings,
+} from "../../public/operations/input-forms.js";
 import type { OperationContext } from "../../public/operations/runtime-types.js";
 import type { OperationResult } from "../../public/operations/types.js";
 import { executeApplyPlan } from "../planning/apply-plan.js";
+import { normalizeSupersedeInput } from "./input.js";
 import {
   type SupersedeInput,
   type SupersedePlan,
@@ -75,6 +80,20 @@ export async function compileAfterSymbolRepoint(
  * all-or-nothing journaled commit; a stale or different hash writes nothing.
  */
 export async function executeSupersede(
+  given: SupersedeInput,
+  context: OperationContext,
+): Promise<OperationResult<SupersedePayload>> {
+  const normalized = normalizeSupersedeInput(
+    given as unknown as Record<string, unknown>,
+  );
+  const result = await supersede(
+    settledInput<SupersedeInput>(normalized),
+    context,
+  );
+  return withReadings(result, normalized.applied);
+}
+
+async function supersede(
   input: SupersedeInput,
   context: OperationContext,
 ): Promise<OperationResult<SupersedePayload>> {

@@ -34,7 +34,9 @@ profile, which lists `kb_search`, `kb_query`, `kb_record`, `kb_upsert`,
 same input (`kibi model --input -`, `kibi compile-intent --input -`,
 `kibi delete --input -`, `kibi prepare-impact-review --input -`,
 `kibi author-impact-review --input -`); the server's initialize instructions
-name them. The core profile is chosen with `KIBI_MCP_TOOLS=core`,
+name them. At Kibi level `remember` the list is also shorter, without
+`kb_supersede`, `kb_coverage` or `kb_find_gaps`: run any `kb_*` tool your
+list lacks through the CLI the same way. The core profile is chosen with `KIBI_MCP_TOOLS=core`,
 `kibi-mcp --tools core`, `"kibi": { "mcpTools": "core" }` in package.json or
 `"mcpTools": "core"` in `.kb/setup.json`.
 

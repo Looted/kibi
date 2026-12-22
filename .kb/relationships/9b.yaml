@@ -461,3 +461,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-acea8710d264
+  - type: implements
+    from: SYM-input-forms-left-out-of-retry
+    to: REQ-retry-keeps-or-names-values
+    created_at: 2026-12-22T11:19:40.890Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-5378bdc9df68
+  - type: covered_by
+    from: SYM-input-forms-left-out-of-retry
+    to: TEST-retry-keeps-or-names-values
+    created_at: 2026-12-22T11:19:40.921Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-467f81a02469

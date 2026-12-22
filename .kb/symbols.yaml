@@ -64837,3 +64837,271 @@ symbols:
     relationships:
       - type: executable_for
         target: TEST-plugin-local-semantic
+  - id: SYM-test-write-input-other-spellings
+    title: A write reads another of Kibi's spellings as the canonical input suite
+    status: active
+    sourceFile: packages/mcp/tests/server/input-forms-consumer.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T11:14:38.546Z
+    relationships:
+      - type: executable_for
+        target: TEST-write-input-other-spellings
+  - id: SYM-test-retry-keeps-or-names-values
+    title: A refused write's retry keeps or names every value sent suite
+    status: active
+    sourceFile: packages/cli/tests/operations/input-forms.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T11:15:10.212Z
+    relationships:
+      - type: executable_for
+        target: TEST-retry-keeps-or-names-values
+  - id: SYM-delete-input-normalize-delete-input
+    title: normalizeDeleteInput
+    status: active
+    sourceFile: packages/cli/src/operations/mutation/delete-input.ts
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T11:18:21.031Z
+    symbol_role: behavioral
+    relationships:
+      - type: covered_by
+        target: TEST-write-input-other-spellings
+      - type: implements
+        target: REQ-write-input-other-spellings
+  - id: SYM-delete-input-delete-input-recovery
+    title: deleteInputRecovery
+    status: active
+    sourceFile: packages/cli/src/operations/mutation/delete-input.ts
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T11:18:25.639Z
+    symbol_role: type-shape
+  - id: SYM-record-execute-test-lookup
+    title: TestLookup
+    status: active
+    sourceFile: packages/cli/src/operations/mutation/record-execute.ts
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T11:18:30.365Z
+    symbol_role: type-shape
+  - id: SYM-upsert-input-fact-field-spellings
+    title: FACT_FIELD_SPELLINGS
+    status: active
+    sourceFile: packages/cli/src/operations/mutation/upsert-input.ts
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T11:18:35.219Z
+    symbol_role: type-shape
+  - id: SYM-apply-plan-input-apply-plan-input-recovery
+    title: applyPlanInputRecovery
+    status: active
+    sourceFile: packages/cli/src/operations/planning/apply-plan-input.ts
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T11:18:39.778Z
+    symbol_role: type-shape
+  - id: SYM-input-normalize-supersede-input
+    title: normalizeSupersedeInput
+    status: active
+    sourceFile: packages/cli/src/operations/supersede/input.ts
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T11:18:44.309Z
+    symbol_role: behavioral
+    relationships:
+      - type: covered_by
+        target: TEST-write-input-other-spellings
+      - type: implements
+        target: REQ-write-input-other-spellings
+  - id: SYM-input-supersede-input-recovery
+    title: supersedeInputRecovery
+    status: active
+    sourceFile: packages/cli/src/operations/supersede/input.ts
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T11:18:48.438Z
+    symbol_role: type-shape
+  - id: SYM-input-forms-form
+    title: Form
+    status: active
+    sourceFile: packages/cli/src/public/operations/input-forms.ts
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T11:18:52.792Z
+    symbol_role: type-shape
+  - id: SYM-input-forms-reading
+    title: Reading
+    status: active
+    sourceFile: packages/cli/src/public/operations/input-forms.ts
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T11:18:56.772Z
+    symbol_role: type-shape
+  - id: SYM-input-forms-reading-of
+    title: readingOf
+    status: active
+    sourceFile: packages/cli/src/public/operations/input-forms.ts
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T11:19:01.341Z
+    symbol_role: behavioral
+    relationships:
+      - type: covered_by
+        target: TEST-write-input-other-spellings
+      - type: implements
+        target: REQ-write-input-other-spellings
+  - id: SYM-input-forms-normalized-of
+    title: normalizedOf
+    status: active
+    sourceFile: packages/cli/src/public/operations/input-forms.ts
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T11:19:05.885Z
+    symbol_role: behavioral
+    relationships:
+      - type: covered_by
+        target: TEST-write-input-other-spellings
+      - type: implements
+        target: REQ-write-input-other-spellings
+  - id: SYM-input-forms-path-name
+    title: pathName
+    status: active
+    sourceFile: packages/cli/src/public/operations/input-forms.ts
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T11:19:10.668Z
+    symbol_role: behavioral
+    relationships:
+      - type: covered_by
+        target: TEST-write-input-other-spellings
+      - type: implements
+        target: REQ-write-input-other-spellings
+  - id: SYM-input-forms-set-at
+    title: setAt
+    status: active
+    sourceFile: packages/cli/src/public/operations/input-forms.ts
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T11:19:15.535Z
+    symbol_role: behavioral
+    relationships:
+      - type: covered_by
+        target: TEST-write-input-other-spellings
+      - type: implements
+        target: REQ-write-input-other-spellings
+  - id: SYM-input-forms-read-forms
+    title: readForms
+    status: active
+    sourceFile: packages/cli/src/public/operations/input-forms.ts
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T11:19:20.081Z
+    symbol_role: behavioral
+    relationships:
+      - type: covered_by
+        target: TEST-write-input-other-spellings
+      - type: implements
+        target: REQ-write-input-other-spellings
+  - id: SYM-input-forms-settled-input
+    title: settledInput
+    status: active
+    sourceFile: packages/cli/src/public/operations/input-forms.ts
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T11:19:24.552Z
+    symbol_role: behavioral
+    relationships:
+      - type: covered_by
+        target: TEST-write-input-other-spellings
+      - type: implements
+        target: REQ-write-input-other-spellings
+  - id: SYM-input-forms-with-readings
+    title: withReadings
+    status: active
+    sourceFile: packages/cli/src/public/operations/input-forms.ts
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T11:19:29.274Z
+    symbol_role: behavioral
+    relationships:
+      - type: covered_by
+        target: TEST-write-input-other-spellings
+      - type: implements
+        target: REQ-write-input-other-spellings
+  - id: SYM-input-forms-left-out-line
+    title: leftOutLine
+    status: active
+    sourceFile: packages/cli/src/public/operations/input-forms.ts
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T11:19:34.785Z
+    symbol_role: behavioral
+    relationships:
+      - type: covered_by
+        target: TEST-retry-keeps-or-names-values
+      - type: implements
+        target: REQ-retry-keeps-or-names-values
+  - id: SYM-input-forms-left-out-of-retry
+    title: leftOutOfRetry
+    status: active
+    sourceFile: packages/cli/src/public/operations/input-forms.ts
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T11:19:39.392Z
+    symbol_role: behavioral
+    relationships:
+      - type: covered_by
+        target: TEST-retry-keeps-or-names-values
+      - type: implements
+        target: REQ-retry-keeps-or-names-values
+  - id: SYM-input-recovery-normalized-input
+    title: NormalizedInput
+    status: active
+    sourceFile: packages/cli/src/public/operations/input-recovery.ts
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T11:19:43.506Z
+    symbol_role: type-shape
+  - id: SYM-input-recovery-form-conflict
+    title: FormConflict
+    status: active
+    sourceFile: packages/cli/src/public/operations/input-recovery.ts
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T11:19:48.142Z
+    symbol_role: type-shape
+  - id: SYM-input-recovery-input-given-twice
+    title: INPUT_GIVEN_TWICE
+    status: active
+    sourceFile: packages/cli/src/public/operations/input-recovery.ts
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T11:19:52.868Z
+    symbol_role: type-shape
+  - id: SYM-review-input-normalize-review-input
+    title: normalizeReviewInput
+    status: active
+    sourceFile: packages/cli/src/public/operations/review-input.ts
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T11:19:57.463Z
+    symbol_role: behavioral
+    relationships:
+      - type: covered_by
+        target: TEST-write-input-other-spellings
+      - type: implements
+        target: REQ-write-input-other-spellings
+  - id: SYM-review-input-review-input-recovery
+    title: reviewInputRecovery
+    status: active
+    sourceFile: packages/cli/src/public/operations/review-input.ts
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T11:20:01.951Z
+    symbol_role: type-shape

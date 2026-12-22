@@ -1195,6 +1195,19 @@ describe("executeReviewFirmEdit", () => {
     });
   });
 
+  test("names a value the retry replaces that no line shows", async () => {
+    const root = workspace();
+    const replaced = await refusal(root, [
+      entry({ requirementId: " REQ-absent " }),
+    ]);
+    expect(replaced).toContain(
+      '\nThe retry does not keep every value you sent. Left out or replaced: reviews[0].requirementId = " REQ-absent "',
+    );
+    const kept = await refusal(root, [entry({ note: " " })]);
+    expect(kept).not.toContain("Left out or replaced");
+    expect(kept).not.toEndWith("undefined");
+  });
+
   test("a refusal that no review field explains is a plain refusal, not a field's", async () => {
     const root = workspace();
     const first = entry({ statementVersion: VERSION });

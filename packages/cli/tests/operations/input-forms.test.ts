@@ -1,0 +1,606 @@
+import { afterEach, describe, expect, spyOn, test } from "bun:test";
+import { loadOperationSpec } from "../../src/cli-operation-loader.js";
+import { prepareOperationInput } from "../../src/cli-validate.js";
+import { normalizeDeleteInput } from "../../src/operations/mutation/delete-input.js";
+import { withDryRunRetry } from "../../src/operations/mutation/implemented-by.js";
+import { RECORD_DEPS } from "../../src/operations/mutation/record-execute.js";
+import { normalizeRecordInput } from "../../src/operations/mutation/record-input.js";
+import {
+  FACT_FIELD_SPELLINGS,
+  normalizeUpsertInput,
+} from "../../src/operations/mutation/upsert-input.js";
+import { FIRM_REF_ISSUE } from "../../src/operations/mutation/upsert.js";
+import { validateUpsertInput } from "../../src/operations/mutation/validation.js";
+import { normalizeSupersedeInput } from "../../src/operations/supersede/input.js";
+import { OPERATION_DATA_SCHEMAS } from "../../src/public/operations/contracts.js";
+import * as discovery from "../../src/public/operations/discovery-entities.js";
+import {
+  leftOutLine,
+  leftOutOfRetry,
+  pathName,
+  settledInput,
+  withReadings,
+} from "../../src/public/operations/input-forms.js";
+import {
+  RETRY_MAX_CHARS,
+  retryAction,
+} from "../../src/public/operations/input-recovery.js";
+import { normalizeReviewInput } from "../../src/public/operations/review-input.js";
+import type { OperationName } from "../../src/public/operations/types.js";
+
+type Json = Record<string, unknown>;
+
+const req = { type: "req", id: "REQ-a" };
+
+/** The canonical input and the applied lines of an accepted rewrite. */
+function reads(input: Json) {
+  const result = normalizeUpsertInput(input);
+  expect(result.conflicts).toBeUndefined();
+  return result;
+}
+
+function conflictsOf(input: Json): string[] {
+  return (normalizeUpsertInput(input).conflicts ?? []).map(
+    (conflict) => conflict.message,
+  );
+}
+
+describe("kb_upsert fields in other places", () => {
+  test("origin moves into properties for every entity type", () => {
+    const origin = { kind: "agent" };
+    for (const type of ["req", "adr", "fact", "test"]) {
+      const result = reads({ type, id: "X", origin });
+      expect(result.input).toEqual({ type, id: "X", properties: { origin } });
+      expect(result.applied).toEqual(["origin read as properties.origin"]);
+    }
+  });
+
+  test("requirement lists move into properties, on requirements only", () => {
+    const fields = {
+      semantic_inventory: [{ claim_key: "CLAIM-0000000000000000" }],
+      pair_reviews: [{ with: "REQ-b", verdict: "conflict" }],
+      rests_on: ["one warehouse"],
+    };
+    expect(reads({ ...req, ...fields }).input).toEqual({
+      ...req,
+      properties: fields,
+    });
+    const adr = { type: "adr", id: "ADR-a", ...fields };
+    expect(reads(adr).input).toEqual({ ...adr, properties: {} });
+  });
+
+  test("restsOn is rests_on, beside or inside properties", () => {
+    for (const input of [
+      { ...req, restsOn: ["a"] },
+      { ...req, properties: { restsOn: ["a"] } },
+    ])
+      expect(reads(input).input).toEqual({
+        ...req,
+        properties: { rests_on: ["a"] },
+      });
+  });
+
+  test("two forms of one field are refused, equal or not, naming both", () => {
+    const origin = { kind: "agent" };
+    expect(conflictsOf({ ...req, origin, properties: { origin } })).toEqual([
+      'properties.origin and origin name the same field: send properties.origin once. Given: properties.origin = {"kind":"agent"}; origin = {"kind":"agent"}.',
+    ]);
+    expect(
+      conflictsOf({ ...req, restsOn: ["a"], rests_on: ["b"] })[0],
+    ).toContain("rests_on and restsOn");
+    expect(
+      conflictsOf({ ...req, restsOn: ["a"], rests_on: ["b"] })[0],
+    ).toContain('["a"]');
+  });
+
+  test("a type that is no entity type, or properties that are no object, are left as sent", () => {
+    for (const input of [
+      { type: "nothing", id: "X", origin: {} },
+      { type: "req", id: "REQ-a", properties: "x", origin: {} },
+      { id: "X", origin: {} },
+    ])
+      expect(reads(input).input).toMatchObject(input);
+    expect(reads({ type: "nothing", origin: {} }).applied).toEqual([]);
+  });
+
+  test("prose in properties is the document body", () => {
+    const adr = { type: "adr", id: "ADR-a" };
+    for (const [properties, from] of [
+      [{ body: "Why." }, "properties.body"],
+      [{ document: "Why." }, "properties.document"],
+      [{ document: { body: "Why." } }, "properties.document"],
+    ] as const) {
+      const result = reads({ ...adr, properties });
+      expect(result.input).toEqual({
+        ...adr,
+        properties: {},
+        document: { body: "Why." },
+      });
+      expect(result.applied).toEqual([`${from} read as document`]);
+    }
+    // A document that says more than its body is not guessed at.
+    const other = { ...adr, properties: { document: { path: "a.md" } } };
+    expect(reads(other).input).toEqual(other);
+    for (const input of [
+      { ...adr, document: { body: "A." }, properties: { body: "A." } },
+      { ...adr, document: { path: "a.md" }, properties: { document: "A." } },
+      { ...adr, properties: { body: "A.", document: "A." } },
+    ])
+      expect(conflictsOf(input)).toHaveLength(1);
+  });
+
+  test("camelCase of a fact field is that field, from the entity schema", () => {
+    for (const spelling of [
+      "factKind",
+      "subjectKey",
+      "propertyKey",
+      "valueType",
+      "predicateName",
+      "closedWorld",
+    ])
+      expect(FACT_FIELD_SPELLINGS.has(spelling)).toBe(true);
+    // Fields another type alone holds are not fact fields.
+    for (const spelling of ["semanticInventory", "restsOn", "approvalRef"])
+      expect(FACT_FIELD_SPELLINGS.has(spelling)).toBe(false);
+    const fact = { type: "fact", id: "FACT-a" };
+    expect(reads({ ...fact, properties: { valueInt: 2 } }).input).toEqual({
+      ...fact,
+      properties: { value_int: 2 },
+    });
+    // Exact camelCase only, and facts only.
+    for (const input of [
+      { ...fact, properties: { ValueInt: 2, value_Int: 2 } },
+      { ...req, properties: { valueInt: 2 } },
+    ])
+      expect(reads(input).applied).toEqual([]);
+    expect(
+      conflictsOf({ ...fact, properties: { valueInt: 2, value_int: 2 } }),
+    ).toHaveLength(1);
+  });
+
+  test("pair_reviews entries take partner, requirementId and separatedBy", () => {
+    const properties = {
+      pair_reviews: [
+        { partner: "REQ-b", separatedBy: "night" },
+        { requirementId: "REQ-c" },
+        "text",
+      ],
+    };
+    expect(reads({ ...req, properties }).input).toEqual({
+      ...req,
+      properties: {
+        pair_reviews: [
+          { with: "REQ-b", separated_by: "night" },
+          { with: "REQ-c" },
+          "text",
+        ],
+      },
+    });
+    for (const entry of [
+      { with: "REQ-b", partner: "REQ-b" },
+      { partner: "REQ-b", requirementId: "REQ-b" },
+      { separated_by: "a", separatedBy: "b" },
+    ])
+      expect(
+        conflictsOf({ ...req, properties: { pair_reviews: [entry] } }),
+      ).toHaveLength(1);
+    // Names that say something else are left for the refusal.
+    const left = {
+      ...req,
+      properties: { pair_reviews: [{ relation: "x", approval_ref: "y" }] },
+    };
+    expect(reads(left).input).toEqual(left);
+    expect(
+      reads({ ...req, properties: { pair_reviews: "x" } }).applied,
+    ).toEqual([]);
+  });
+
+  test("the caller's input is not changed", () => {
+    const input = { ...req, origin: { kind: "agent" } };
+    reads(input);
+    expect(input).toEqual({ ...req, origin: { kind: "agent" } });
+  });
+});
+
+describe("the other operations' forms", () => {
+  test("kb_delete: an empty list beside a filled one is absent", () => {
+    const edge = { type: "relates_to", from: "A", to: "B" };
+    expect(
+      normalizeDeleteInput({ ids: [], relationships: [edge] }),
+    ).toMatchObject({
+      input: { relationships: [edge] },
+      applied: ["empty ids read as absent"],
+    });
+    expect(
+      normalizeDeleteInput({ ids: ["A"], relationships: [] }).input,
+    ).toEqual({ ids: ["A"] });
+    for (const input of [
+      { ids: [], relationships: [] },
+      { ids: [] },
+      { id: "A" },
+    ])
+      expect(normalizeDeleteInput(input).input).toEqual(input);
+  });
+
+  test("kb_supersede: restsOn is rests_on", () => {
+    expect(normalizeSupersedeInput({ restsOn: ["a"] }).input).toEqual({
+      rests_on: ["a"],
+    });
+    expect(
+      normalizeSupersedeInput({ restsOn: [], rests_on: [] }).conflicts,
+    ).toHaveLength(1);
+    const kept = { implementedBy: [] };
+    expect(normalizeSupersedeInput(kept).input).toEqual(kept);
+  });
+
+  test("kb_review_firm_edit: one flat review is a list of one", () => {
+    const review = {
+      requirementId: "REQ-a",
+      sourceFile: "a.ts",
+      symbol: "f",
+      verdict: "keeps",
+      note: "n",
+      statementVersion: "v",
+    };
+    expect(normalizeReviewInput({ ...review, dryRun: true }).input).toEqual({
+      reviews: [review],
+      dryRun: true,
+    });
+    expect(
+      normalizeReviewInput({ reviews: [review], verdict: "keeps" })
+        .conflicts?.[0]?.message,
+    ).toContain("reviews and a flat review (verdict)");
+    for (const input of [{ reviews: [review] }, { note: "n" }, {}])
+      expect(normalizeReviewInput(input).input).toEqual(input);
+  });
+
+  test("an operation never picks a form that validation was skipped for", () => {
+    expect(() =>
+      settledInput(normalizeSupersedeInput({ restsOn: [], rests_on: [] })),
+    ).toThrow("rests_on and restsOn name the same field");
+    expect(settledInput(normalizeSupersedeInput({ restsOn: [] }))).toEqual({
+      rests_on: [],
+    });
+  });
+
+  test("a result lists what was read in another form, in its text too", () => {
+    const result = { content: [], structuredContent: { a: 1 } };
+    expect(withReadings(result, [])).toBe(result);
+    expect(withReadings(result, ["x read as y"])).toEqual({
+      content: [
+        { type: "text", text: "Read as the canonical input: x read as y." },
+      ],
+      structuredContent: { a: 1, aliasesApplied: ["x read as y"] },
+    } as never);
+    for (const name of [
+      "kb_delete",
+      "kb_supersede",
+      "kb_review_firm_edit",
+      "kb_validate_upsert",
+    ] as const)
+      expect(JSON.stringify(OPERATION_DATA_SCHEMAS[name])).toContain(
+        "aliasesApplied",
+      );
+  });
+
+  test("kb_record keeps the values it leaves out for the refusal", () => {
+    expect(
+      normalizeRecordInput({ type: "req", saidBy: "agent" }).discarded,
+    ).toEqual({ type: "req" });
+    expect(
+      normalizeRecordInput({ saidBy: "agent", firmness: "default" }).discarded,
+    ).toEqual({ firmness: "default" });
+    expect(normalizeRecordInput({ saidBy: "agent" }).discarded).toBeUndefined();
+  });
+});
+
+function prepare(name: OperationName, input: Json) {
+  return loadOperationSpec(name).then((spec) => ({
+    spec,
+    result: prepareOperationInput(
+      input,
+      spec.businessInputSchema,
+      spec.inputRecovery,
+    ),
+  }));
+}
+
+/** Every value of `input`, as text. */
+function valuesOf(input: unknown, into: string[] = []): string[] {
+  if (input !== null && typeof input === "object") {
+    for (const entry of Object.values(input)) valuesOf(entry, into);
+  } else into.push(String(input));
+  return into;
+}
+
+// Each operation with a recovery contract, given input it refuses that
+// carries values its schema does not take.
+const REFUSED: Readonly<Record<string, readonly Json[]>> = {
+  kb_upsert: [
+    {
+      type: "req",
+      origin: { kind: "human", ref: "their-words" },
+      extraTop: "extra-top",
+      properties: { status: "open" },
+    },
+    { type: "nothing-at-all", origin: { ref: "kept-words" } },
+    {
+      type: "adr",
+      id: 7,
+      rests_on: ["an-assumption"],
+      approval_ref: "their-approval",
+    },
+    {
+      type: "req",
+      origin: { ref: "first-words" },
+      properties: { origin: { ref: "second-words" } },
+    },
+  ],
+  kb_validate_upsert: [{ type: "req", surplus: "surplus-value" }],
+  kb_record: [
+    {
+      statement: "S.",
+      type: "req",
+      title: "a-title",
+      tags: ["a-tag"],
+      surplus: "surplus-value",
+      code: [{ file: "a.ts", symbol: "f", line: 3141 }],
+    },
+    {
+      statement: "S.",
+      saidBy: "somebody-else",
+      why: "",
+      code: "a.ts#f",
+      origin: { kind: "robot" },
+    },
+  ],
+  kb_review_firm_edit: [
+    {
+      reviews: [
+        {
+          requirementId: "bad-id",
+          symbol: "f",
+          verdict: "approved-it",
+          approved_by: "a-person",
+        },
+      ],
+    },
+    {
+      requirementId: "REQ-a",
+      symbol: "f",
+      verdict: "keeps",
+      approval_ref: "their-approval",
+    },
+  ],
+  kb_delete: [{ type: "req", id: "REQ-a" }],
+  kb_supersede: [{ from: "REQ-a", implementedBy: ["some-code"] }],
+  kb_apply_plan: [{ plan: "a-plan-string" }],
+};
+
+describe("no value is lost in a retry", () => {
+  test("every operation with a recovery contract is in the table", async () => {
+    const names: string[] = [];
+    for (const name of Object.keys(OPERATION_DATA_SCHEMAS) as OperationName[]) {
+      const spec = await loadOperationSpec(name).catch(() => undefined);
+      if (spec?.inputRecovery !== undefined) names.push(name);
+    }
+    expect(names.sort()).toEqual(Object.keys(REFUSED).sort());
+  });
+
+  for (const [name, inputs] of Object.entries(REFUSED)) {
+    test(`${name}: each value is in the retry or named in the refusal`, async () => {
+      for (const input of inputs) {
+        const { spec, result } = await prepare(name as OperationName, input);
+        if (result.valid) throw new Error(`${name} accepted the input`);
+        // A refusal without a retry leaves nothing out of one.
+        if (spec.inputRecovery?.noRetry === true) {
+          expect(result.retryInput).toBeUndefined();
+          continue;
+        }
+        const retry = result.retryInput as Json;
+        expect(retry).toBeDefined();
+        expect(retryAction(name, retry, "r")).toBeDefined();
+        const said = `${JSON.stringify(retry)} ${result.errors.join(" ")}`;
+        for (const value of valuesOf(input)) expect(said).toContain(value);
+      }
+    });
+  }
+});
+
+describe("refusals say what to pass", () => {
+  async function errorsOf(name: OperationName, input: Json): Promise<string> {
+    const { result } = await prepare(name, input);
+    if (result.valid) throw new Error("accepted");
+    return result.errors.join(" ");
+  }
+
+  test("kb_delete takes one of its two lists", async () => {
+    for (const input of [{ id: "REQ-a" }, { type: "req", id: "REQ-a" }]) {
+      const errors = await errorsOf("kb_delete", input);
+      expect(errors).toContain('ids: ["..."]');
+      expect(errors).toContain("id is not read");
+      expect(errors).not.toContain("required property");
+    }
+    const neither = await errorsOf("kb_delete", {});
+    expect(neither).toContain("exactly one of ids");
+    expect(neither).not.toContain("id is not read");
+    expect(await errorsOf("kb_delete", { ids: "A" })).not.toContain(
+      "exactly one of ids",
+    );
+  });
+
+  test("kb_apply_plan says which value to pass", async () => {
+    const unhashed = await errorsOf("kb_apply_plan", {});
+    expect(unhashed).toContain("Pass approvedPlanHash: the planHash");
+    expect(unhashed).toContain("required property 'approvedPlanHash'");
+    expect(unhashed).not.toContain("recoveryJournalId': ");
+    const text = await errorsOf("kb_apply_plan", {
+      plan: "p",
+      approvedPlanHash: "a".repeat(64),
+    });
+    expect(text).toContain("plan takes the plan object itself");
+    expect(text).not.toContain("Pass approvedPlanHash:");
+    expect(
+      await errorsOf("kb_apply_plan", { recoveryJournalId: "not ok" }),
+    ).not.toContain("Pass approvedPlanHash:");
+  });
+
+  test("a review takes no approval field and says where words go", async () => {
+    const errors = await errorsOf("kb_review_firm_edit", {
+      reviews: [{ approved_by: "x", approval_ref: "y" }],
+    });
+    expect(errors).toContain(
+      "A review takes no approved_by or approval_ref: a receipt is your judgment",
+    );
+    expect(errors).toContain("requestQuote");
+  });
+
+  test("a pair review's approval field is pointed to origin", () => {
+    const refused = (entry: Json) => () =>
+      validateUpsertInput(
+        {
+          type: "req",
+          id: "REQ-a",
+          properties: {
+            title: "t",
+            status: "open",
+            pair_reviews: [{ with: "REQ-b", verdict: "conflict", ...entry }],
+          },
+        },
+        new Date(0),
+      );
+    expect(refused({ approval_ref: "w" })).toThrow(
+      "The person's words go in that entry's origin.ref.",
+    );
+    expect(refused({ origin: { approval_ref: "w" } })).toThrow(
+      "go in that entry's origin.ref.",
+    );
+    expect(refused({ approved_by: "p" })).toThrow("origin.approved_by");
+    expect(refused({ origin: "they said so" })).toThrow(
+      "the person's words go in ref",
+    );
+    expect(refused({ relation: "x" })).not.toThrow("origin.ref");
+  });
+});
+
+describe("the line for what a retry leaves out", () => {
+  test("names each value once, with where it belongs when known", () => {
+    expect(
+      leftOutLine(
+        { approval_ref: "words", n: 1, pad: " ", a: [{ b: "x y z w" }] },
+        { a: [{ b: "<b>" }] },
+        "nothing",
+      ),
+    ).toBe(
+      'The retry does not keep every value you sent. Left out or replaced: approval_ref = "words" (the person\'s words belong in origin.ref); n = 1; a[0].b = "x y z w".',
+    );
+  });
+
+  test("a value kept elsewhere, carried in a longer one or already shown is not listed", () => {
+    expect(leftOutLine({ a: "v" }, { b: "v" }, "")).toBeUndefined();
+    expect(
+      leftOutLine({ why: "Audit." }, { why: "Audit. And more." }, ""),
+    ).toBeUndefined();
+    expect(
+      leftOutLine({ a: "Add" }, {}, "symbol Add resolves to nothing"),
+    ).toBeUndefined();
+    expect(leftOutLine({ a: "Add" }, {}, "Added")).toBeDefined();
+    expect(leftOutLine({ a: undefined }, {}, "")).toBeUndefined();
+    expect(leftOutLine({ a: [] }, {}, "")).toContain("a = []");
+  });
+
+  test("nothing is said without a retry that can be offered", () => {
+    expect(leftOutOfRetry({ a: "v" }, undefined, "")).toBeUndefined();
+    const large = { b: "x".repeat(RETRY_MAX_CHARS) };
+    expect(leftOutOfRetry({ a: "v" }, large, "")).toBeUndefined();
+    expect(
+      leftOutOfRetry(
+        { a: "v" },
+        { operation: "o", input: {}, reason: "r" },
+        "",
+      ),
+    ).toContain('a = "v"');
+    expect(pathName(["a", "0", "b"])).toBe("a[0].b");
+  });
+});
+
+describe("kb_record's test lookup", () => {
+  afterEach(() => {
+    (
+      discovery.loadEntitiesPaged as { mockRestore?: () => void }
+    ).mockRestore?.();
+  });
+
+  const input = { code: [{ file: "src/a.ts", symbol: "f" }] } as never;
+
+  function contextFor(testExists: boolean, linked: Record<string, string>) {
+    return {
+      prolog: {
+        query: async (goal: string) => {
+          if (goal.startsWith("once(kb_entity"))
+            return { success: testExists, bindings: {} };
+          const type = /kb_relationship\((\w+),/.exec(goal)?.[1] as string;
+          const found = linked[type];
+          return {
+            success: true,
+            bindings: found === undefined ? {} : { Ts: found },
+          };
+        },
+      },
+    } as never;
+  }
+
+  test("an existing TEST entity is found without reading symbols", async () => {
+    await expect(
+      RECORD_DEPS.tests?.("TEST-a", input, contextFor(true, {})),
+    ).resolves.toEqual({ exists: true, files: [], tests: [] });
+  });
+
+  test("lists the tests of the named file, or else of the code's files", async () => {
+    spyOn(discovery, "loadEntitiesPaged").mockResolvedValue([
+      { id: "SYM-t", sourceFile: "test/a.test.ts" },
+      { id: "SYM-f", sourceFile: "src/a.ts" },
+    ]);
+    const context = contextFor(false, {
+      executable_for: "['TEST-b']",
+      covered_by: "['TEST-a','TEST-b']",
+    });
+    await expect(
+      RECORD_DEPS.tests?.("./test/a.test.ts:12", input, context),
+    ).resolves.toEqual({
+      exists: false,
+      files: ["test/a.test.ts"],
+      tests: ["TEST-a", "TEST-b"],
+    });
+    await expect(
+      RECORD_DEPS.tests?.("TEST-none", input, contextFor(false, {})),
+    ).resolves.toEqual({ exists: false, files: ["src/a.ts"], tests: [] });
+  });
+});
+
+describe("a dry run's corrected call", () => {
+  test("names the value it replaces", async () => {
+    const result = await withDryRunRetry(
+      {
+        content: [],
+        structuredContent: {
+          valid: false,
+          rejection: { issues: [FIRM_REF_ISSUE] },
+        } as never,
+      },
+      {
+        type: "req",
+        id: "REQ-a",
+        properties: { origin: { kind: "human", ref: "older-words" } },
+      } as never,
+      {} as never,
+      {} as never,
+    );
+    const [action] = (
+      result.structuredContent as unknown as {
+        nextActions: { reason: string }[];
+      }
+    ).nextActions;
+    expect(action?.reason).toContain('properties.origin.ref = "older-words"');
+  });
+});

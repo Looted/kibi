@@ -208,3 +208,30 @@ describe("signoff reminder timing", () => {
     expect(claimSignoffReminder(s, root)).toBe(true);
   });
 });
+
+describe("fields kb_upsert reads into properties", () => {
+  const link = {
+    type: "req",
+    id: "REQ-a",
+    implementedBy: [{ sourceFile: "a.ts", symbol: "f" }],
+  };
+
+  test("make a symbol-link upsert a requirement write", () => {
+    expect(isRequirementUpsert(link)).toBe(false);
+    for (const field of [
+      "rests_on",
+      "restsOn",
+      "semantic_inventory",
+      "pair_reviews",
+    ]) {
+      expect(isRequirementUpsert({ ...link, [field]: [] })).toBe(true);
+      expect(
+        isRequirementUpsert({ ...link, properties: { [field]: [] } }),
+      ).toBe(true);
+    }
+    for (const field of ["body", "document"])
+      expect(
+        isRequirementUpsert({ ...link, properties: { [field]: "t" } }),
+      ).toBe(true);
+  });
+});

@@ -668,7 +668,15 @@ function evidenceLoweringOfKbCall(
     return loweringFromPlan(targetWorkspace, toolInput.plan);
   }
   if (operation !== "kb_upsert") return undefined;
-  const { id, properties } = toolInput;
+  const { id } = toolInput;
+  // kb_upsert reads an origin sent beside properties as properties.origin.
+  const properties =
+    "origin" in toolInput
+      ? {
+          ...(isRecord(toolInput.properties) ? toolInput.properties : {}),
+          origin: toolInput.origin,
+        }
+      : toolInput.properties;
   if (typeof id !== "string" || !isRecord(properties)) return undefined;
   const type = toolInput.type;
   if (type !== undefined && type !== "req") return undefined;

@@ -668,6 +668,7 @@ const BASE_DATA_SCHEMAS: Readonly<
     ["plan", "diagnostics"],
   ),
   kb_validate_upsert: objectData({
+    aliasesApplied: stringArray,
     valid: booleanValue,
     errors: valueArray,
     warnings: valueArray,
@@ -724,8 +725,7 @@ const BASE_DATA_SCHEMAS: Readonly<
         },
         aliasesApplied: {
           ...stringArray,
-          description:
-            "Input read in another shape, one line each (a {type, target} relationship read as {from, to, type}).",
+          description: "Input read in another form, one line each.",
         },
         implementedBy: {
           ...recordArray,
@@ -791,6 +791,7 @@ const BASE_DATA_SCHEMAS: Readonly<
   ),
   kb_supersede: objectData(
     {
+      aliasesApplied: stringArray,
       outcome: {
         type: "string",
         enum: ["plan_returned", "plan_applied", "dry_run"],
@@ -811,6 +812,7 @@ const BASE_DATA_SCHEMAS: Readonly<
     ["outcome", "from", "to", "planHash", "status", "plan", "written"],
   ),
   kb_delete: objectData({
+    aliasesApplied: stringArray,
     deleted: integerValue,
     relationships_deleted: integerValue,
     skipped: integerValue,
@@ -1006,6 +1008,7 @@ const BASE_DATA_SCHEMAS: Readonly<
     ],
   },
   kb_review_firm_edit: objectData({
+    aliasesApplied: stringArray,
     dryRun: booleanValue,
     receipts: recordArray,
     contradictions: recordArray,

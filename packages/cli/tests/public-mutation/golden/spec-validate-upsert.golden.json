@@ -1,14 +1,10 @@
 {
-  "kbEffect": "read",
   "name": "kb_validate_upsert",
   "cliName": "validate-upsert",
   "description": "Validate a kb_upsert payload without mutating the KB. Use this read-only preflight before kb_upsert, especially for requirements, because it returns schema/modeling errors plus semantic advisor receipts that identify prose likely needing kb_model mode requirement or predicates, ambiguity review, or an ontology-gap observation.",
   "businessInputSchema": {
     "type": "object",
-    "required": [
-      "type",
-      "id"
-    ],
+    "required": ["type", "id"],
     "properties": {
       "type": {
         "type": "string",
@@ -42,11 +38,7 @@
         "x-kibi-advertised-description": "Fact payloads (e.g. kb_model applyPlan entries) written before this one, atomically; dryRun only previews.",
         "items": {
           "type": "object",
-          "required": [
-            "type",
-            "id",
-            "properties"
-          ],
+          "required": ["type", "id", "properties"],
           "properties": {
             "type": {
               "type": "string",
@@ -65,11 +57,7 @@
               "x-kibi-advertised-description": "Relationship rows to create in this call.",
               "items": {
                 "type": "object",
-                "required": [
-                  "type",
-                  "from",
-                  "to"
-                ],
+                "required": ["type", "from", "to"],
                 "properties": {
                   "type": {
                     "type": "string",
@@ -122,11 +110,7 @@
         "items": {
           "type": "object",
           "additionalProperties": false,
-          "required": [
-            "type",
-            "from",
-            "to"
-          ],
+          "required": ["type", "from", "to"],
           "properties": {
             "type": {
               "type": "string"
@@ -158,9 +142,8 @@
     }
   },
   "requiresProlog": true,
-  "effects": [
-    "kb-read"
-  ],
+  "effects": ["kb-read"],
+  "kbEffect": "read",
   "inputRecovery": {
     "normalize": "[function normalizeUpsertInput]",
     "refineRetry": "[function refineRetry]",
@@ -197,16 +180,18 @@
         "const": "kibi.kb_validate_upsert.v1"
       },
       "status": {
-        "enum": [
-          "success",
-          "committed_with_repairs",
-          "error"
-        ]
+        "enum": ["success", "committed_with_repairs", "error"]
       },
       "data": {
         "type": "object",
         "additionalProperties": false,
         "properties": {
+          "aliasesApplied": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
           "valid": {
             "type": "boolean"
           },
@@ -219,17 +204,11 @@
             "items": {}
           },
           "semanticAdvisor": {
-            "type": [
-              "object",
-              "null"
-            ],
+            "type": ["object", "null"],
             "additionalProperties": true
           },
           "normalizedPreview": {
-            "type": [
-              "object",
-              "null"
-            ],
+            "type": ["object", "null"],
             "additionalProperties": true
           },
           "errorCode": {
@@ -292,20 +271,13 @@
         "items": {
           "type": "object",
           "additionalProperties": false,
-          "required": [
-            "kind",
-            "status"
-          ],
+          "required": ["kind", "status"],
           "properties": {
             "kind": {
               "type": "string"
             },
             "status": {
-              "enum": [
-                "completed",
-                "failed",
-                "not_applicable"
-              ]
+              "enum": ["completed", "failed", "not_applicable"]
             },
             "detail": {},
             "errorCode": {
@@ -319,19 +291,13 @@
         "items": {
           "type": "object",
           "additionalProperties": false,
-          "required": [
-            "message"
-          ],
+          "required": ["message"],
           "properties": {
             "code": {
               "type": "string"
             },
             "severity": {
-              "enum": [
-                "info",
-                "warning",
-                "error"
-              ]
+              "enum": ["info", "warning", "error"]
             },
             "message": {
               "type": "string"
@@ -354,11 +320,7 @@
         "items": {
           "type": "object",
           "additionalProperties": false,
-          "required": [
-            "operation",
-            "reason",
-            "required"
-          ],
+          "required": ["operation", "reason", "required"],
           "properties": {
             "operation": {
               "type": "string"
@@ -376,11 +338,7 @@
       "error": {
         "type": "object",
         "additionalProperties": false,
-        "required": [
-          "code",
-          "message",
-          "retryable"
-        ],
+        "required": ["code", "message", "retryable"],
         "properties": {
           "code": {
             "type": "string"

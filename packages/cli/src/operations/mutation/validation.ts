@@ -205,6 +205,21 @@ export function reportedEntityErrors(
   });
 }
 
+const PAIR_REVIEW_ENTRY = /\/pair_reviews\/\d+(\/origin)?$/;
+
+/**
+ * Where an approval field a pair_reviews entry does not take belongs: the
+ * entry's origin, which the pair review rules read.
+ */
+function pairReviewHint(path: string, property: string): string {
+  if (!PAIR_REVIEW_ENTRY.test(path)) return "";
+  if (property === "approval_ref")
+    return " The person's words go in that entry's origin.ref.";
+  if (property === "approved_by")
+    return " A person's approval goes in that entry's origin.approved_by, set only when they confirmed the verdict; never approve it yourself.";
+  return "";
+}
+
 function formatEntityErrors(
   entity: Readonly<Record<string, unknown>>,
   errors: readonly ErrorObject[],
@@ -249,7 +264,12 @@ function formatEntityErrors(
           : "";
         return `${path}: unknown propert${listed.length === 1 ? "y" : "ies"} ${listed.map((key) => `'${key}'`).join(", ")} (${error.message}). Remove ${listed.length === 1 ? "it" : "them"} from kb_upsert.properties or use fields the ${type} schema defines.${proseHint}`;
       }
-      return `${path}: unknown property '${property}' (${error.message}).`;
+      return `${path}: unknown property '${property}' (${error.message}).${pairReviewHint(path, property)}`;
+    }
+    // An unknown field was handled above, so what is left at an entry's origin
+    // is a value of the wrong type.
+    if (PAIR_REVIEW_ENTRY.exec(path)?.[1] !== undefined) {
+      return `${path}: ${error.message}. origin is {kind, ref, approved_by}: the person's words go in ref, and approved_by is set only when a person confirmed the verdict.`;
     }
     if (error.keyword === "enum") {
       const allowedValues = (error.params as { allowedValues: unknown[] })

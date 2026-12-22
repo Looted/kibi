@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "requirementId": "REQ-input-refusal-carries-retry",
+  "sourceFile": "packages/cli/src/operations/mutation/implemented-by.ts",
+  "symbol": "withDryRunRetry",
+  "verdict": "keeps",
+  "note": "The retry is still offered; its reason now also names any value it leaves out.",
+  "statementHash": "sha256:fcb4e7e59e607a64640bed260d2f105074d1c19a0c24bdee8b26429ebbc62cb2",
+  "codeHash": "sha256:81da8fc33a0240599f7f02d31d89704d1915a7be46538f6236c20146b90d2b09",
+  "startLine": 756,
+  "endLine": 804,
+  "recordedAt": "2026-12-22T11:16:24.676Z"
+}

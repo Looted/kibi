@@ -1,5 +1,9 @@
 import { KbRejection, codedErrorOf } from "../../cli-errors.js";
 import { escapeAtom } from "../../prolog/codec.js";
+import {
+  settledInput,
+  withReadings,
+} from "../../public/operations/input-forms.js";
 import type {
   OperationContext,
   PrologPort,
@@ -35,6 +39,7 @@ import type {
   UpsertInput,
   ValidateUpsertPayload,
 } from "./types.js";
+import { normalizeUpsertInput } from "./upsert-input.js";
 import {
   type UpsertSemanticAnalysis,
   analyzeUpsertSemantics,
@@ -279,6 +284,21 @@ function isModuleLoadFailure(error: unknown): boolean {
  * write would accept; without a store it runs the store-independent checks.
  */
 export async function executeValidateUpsert(
+  given: UpsertInput,
+  context: OperationContext,
+): Promise<OperationResult<ValidateUpsertPayload>> {
+  // Previewed as kb_upsert writes it, fields in other places included.
+  const normalized = normalizeUpsertInput(
+    given as unknown as Record<string, unknown>,
+  );
+  const result = await previewUpsert(
+    settledInput<UpsertInput>(normalized),
+    context,
+  );
+  return withReadings(result, normalized.applied);
+}
+
+async function previewUpsert(
   input: UpsertInput,
   context: OperationContext,
 ): Promise<OperationResult<ValidateUpsertPayload>> {
