@@ -395,8 +395,11 @@ describe("documentation site pages", () => {
       BENCHMARKS_SHARE_HEIGHT,
       BENCHMARKS_SHARE_WIDTH,
       BENCHMARKS_SVG_PATH,
+      benchmarksChartSvg,
+      benchmarksOutcomesChartSvg,
       benchmarksOutcomesShareSvg,
       benchmarksShareSvg,
+      writeBenchmarksShareSvg,
     } = (await import(
       path.join(repoRoot, "docs-site/benchmarks-chart.ts")
     )) as {
@@ -406,15 +409,32 @@ describe("documentation site pages", () => {
       BENCHMARKS_SHARE_HEIGHT: number;
       BENCHMARKS_SHARE_WIDTH: number;
       BENCHMARKS_SVG_PATH: string;
+      benchmarksChartSvg: () => string;
+      benchmarksOutcomesChartSvg: () => string;
       benchmarksOutcomesShareSvg: (root?: string) => string;
       benchmarksShareSvg: (root?: string) => string;
+      writeBenchmarksShareSvg: (root?: string) => string;
     };
+    const inlineScatterSvg = benchmarksChartSvg();
+    expect(inlineScatterSvg).toContain("var(--panel)");
+    expect(inlineScatterSvg).toContain("var(--ice)");
+    expect(inlineScatterSvg).toContain("35/44");
+    expect(inlineScatterSvg).toContain("80%");
+
+    const inlineOutcomesSvg = benchmarksOutcomesChartSvg();
+    expect(inlineOutcomesSvg).toContain("var(--panel)");
+    expect(inlineOutcomesSvg).toContain("var(--contradiction)");
+    expect(inlineOutcomesSvg).toContain("35 / 9");
+    expect(inlineOutcomesSvg).toContain("~136k");
+
+    const expectedShareSvg = benchmarksShareSvg(repoRoot);
+    const expectedOutcomesShareSvg = benchmarksOutcomesShareSvg(repoRoot);
     for (const [svgPath, pngPath, expectedSvg] of [
-      [BENCHMARKS_SVG_PATH, BENCHMARKS_PNG_PATH, benchmarksShareSvg(repoRoot)],
+      [BENCHMARKS_SVG_PATH, BENCHMARKS_PNG_PATH, expectedShareSvg],
       [
         BENCHMARKS_OUTCOMES_SVG_PATH,
         BENCHMARKS_OUTCOMES_PNG_PATH,
-        benchmarksOutcomesShareSvg(repoRoot),
+        expectedOutcomesShareSvg,
       ],
     ] as const) {
       const svg = readFileSync(path.join(repoRoot, svgPath), "utf8");
@@ -426,6 +446,30 @@ describe("documentation site pages", () => {
       expect(png.readUInt32BE(20), pngPath).toBe(BENCHMARKS_SHARE_HEIGHT);
     }
 
+    const writeRoot = mkdtempSync(
+      path.join(tmpdir(), "kibi-docs-site-bench-write-"),
+    );
+    try {
+      mkdirSync(path.join(writeRoot, "assets"), { recursive: true });
+      for (const mark of ["assets/logo.svg", "assets/wordmark.svg"]) {
+        symlinkSync(path.join(repoRoot, mark), path.join(writeRoot, mark));
+      }
+      expect(writeBenchmarksShareSvg(writeRoot)).toBe(
+        path.join(writeRoot, BENCHMARKS_SVG_PATH),
+      );
+      expect(
+        readFileSync(path.join(writeRoot, BENCHMARKS_SVG_PATH), "utf8"),
+      ).toBe(expectedShareSvg);
+      expect(
+        readFileSync(
+          path.join(writeRoot, BENCHMARKS_OUTCOMES_SVG_PATH),
+          "utf8",
+        ),
+      ).toBe(expectedOutcomesShareSvg);
+    } finally {
+      rmSync(writeRoot, { recursive: true, force: true });
+    }
+
     const out = mkdtempSync(path.join(tmpdir(), "kibi-docs-site-bench-"));
     try {
       const built = runDocsSite(out);
@@ -435,9 +479,8 @@ describe("documentation site pages", () => {
         index,
       )?.[0];
       expect(section).toBeTruthy();
-      expect(section).toContain("<svg ");
-      expect(section).toContain("35/44");
-      expect(section).toContain("80%");
+      expect(section).toContain(inlineScatterSvg);
+      expect(section).toContain(inlineOutcomesSvg);
       expect(section).toContain('href="guide/benchmarks.html"');
 
       const bench = readFileSync(path.join(out, "guide/benchmarks.html"), "utf8");

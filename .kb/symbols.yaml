@@ -64937,3 +64937,16 @@ symbols:
     origin:
       kind: agent
       recorded_at: 2026-12-22T09:29:08.611Z
+  - id: SYM-benchmarks-chart-write-benchmarks-share-svg
+    title: writeBenchmarksShareSvg
+    status: active
+    sourceFile: docs-site/benchmarks-chart.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T10:39:02.658Z
+    relationships:
+      - type: covered_by
+        target: TEST-docs-site-pages
+      - type: implements
+        target: REQ-documentation-landing-page-readme-display-fencebench

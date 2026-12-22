@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "requirementId": "REQ-documentation-landing-page-readme-display-fencebench",
+  "sourceFile": "docs-site/benchmarks-chart.ts",
+  "symbol": "writeBenchmarksShareSvg",
+  "verdict": "keeps",
+  "note": "Exports writeBenchmarksShareSvg without changing its output so unit tests verify standalone FenceBench SVG writing in-process while keeping both 1200x630 hex-color assets generated from the shared data.",
+  "statementHash": "sha256:56cdcfe8b788503db5574b64d7eeeaf622e194948a80451f8e2768548ccc56c2",
+  "codeHash": "sha256:7d1c275aca6d0f562de17da3b6c8f6d1f15279e1793a7e12f9062c0672ff9bf8",
+  "startLine": 611,
+  "endLine": 622,
+  "recordedAt": "2026-12-22T10:40:20.853Z"
+}

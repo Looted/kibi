@@ -609,7 +609,7 @@ export function benchmarksOutcomesShareSvg(
 }
 
 /** Writes both standalone FenceBench SVGs; `bun docs-site/benchmarks-chart.ts` calls this. */
-function writeBenchmarksShareSvg(
+export function writeBenchmarksShareSvg(
   repoRoot = path.resolve(import.meta.dir, ".."),
 ): string {
   const out = path.join(repoRoot, BENCHMARKS_SVG_PATH);
