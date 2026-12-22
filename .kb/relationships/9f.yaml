@@ -451,3 +451,31 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-2cc08bb9b40a
+  - type: implements
+    from: SYM-index-create-local-semantic-plugin
+    to: REQ-optional-getkibi-plugin-local-semantic-plugin
+    created_at: 2026-12-21T22:15:40.760Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-a558205342f7
+  - type: covered_by
+    from: SYM-index-create-local-semantic-plugin
+    to: TEST-plugin-local-semantic
+    created_at: 2026-12-21T22:22:26.499Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-0e95b036eb5f
+  - type: covered_by
+    from: SYM-structural-features-single-struct-dim
+    to: TEST-plugin-local-semantic
+    created_at: 2026-12-21T22:29:48.652Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-4b3421df5e38
+  - type: implements
+    from: SYM-structural-features-single-struct-dim
+    to: REQ-local-semantic-feature-extraction
+    created_at: 2026-12-21T23:09:07.574Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-5508da8db6bd

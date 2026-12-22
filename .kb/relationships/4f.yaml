@@ -598,3 +598,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-f2112565714e
+  - type: implements
+    from: SYM-runtime-load-klsm-bundle
+    to: REQ-optional-getkibi-plugin-local-semantic-plugin
+    created_at: 2026-12-21T22:15:43.048Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-15754b3258f1
+  - type: covered_by
+    from: SYM-runtime-load-klsm-bundle
+    to: TEST-plugin-local-semantic
+    created_at: 2026-12-21T22:22:29.960Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-821125976904
