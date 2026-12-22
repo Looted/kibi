@@ -204,21 +204,18 @@ const FRONT_MATTER = /^---\r?\n([\s\S]*?)\r?\n---/;
 
 /** The id a document's front matter names, whatever the file is called. */
 function documentId(file: string): string | undefined {
-  let text: string;
   try {
     // rationale: Bun treats the empty encoding as utf8, and RegExp coerces
     // a Buffer identically via toString().
     // Stryker disable next-line StringLiteral
-    text = readFileSync(file, "utf8");
-    // rationale: leaving text unassigned still yields undefined from FRONT_MATTER.
-    // Stryker disable BlockStatement
+    const text = readFileSync(file, "utf8");
+    const match = FRONT_MATTER.exec(text);
+    if (match === null) return undefined;
+    return /^id:\s*["']?([^"'\s]+)["']?\s*$/m.exec(match[1]!)?.[1];
   } catch {
-    return undefined;
+    // An unreadable document names nothing.
   }
-  // Stryker restore BlockStatement
-  const match = FRONT_MATTER.exec(text);
-  if (match === null) return undefined;
-  return /^id:\s*["']?([^"'\s]+)["']?\s*$/m.exec(match[1]!)?.[1];
+  return undefined;
 }
 
 /** Every `.md` under `directory`, sub-folders included, in name order. */
