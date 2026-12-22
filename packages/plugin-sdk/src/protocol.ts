@@ -16,6 +16,9 @@ export const SYMBOL_EXTRACTOR_V2_CAPABILITY_ID =
 export const VOCABULARY_ALIGNMENT_CAPABILITY_ID =
   "kibi.vocabulary-alignment.v1" as const;
 
+export const PROPERTY_ALIGNMENT_CAPABILITY_ID =
+  "kibi.property-alignment.v1" as const;
+
 export const CHECK_POLICY_CAPABILITY_ID = "kibi.check-policy.v1" as const;
 
 export const SEARCH_HINTS_CAPABILITY_ID = "kibi.search-hints.v1" as const;
@@ -29,6 +32,7 @@ export type CapabilityId =
   | typeof SYMBOL_EXTRACTOR_CAPABILITY_ID
   | typeof SYMBOL_EXTRACTOR_V2_CAPABILITY_ID
   | typeof VOCABULARY_ALIGNMENT_CAPABILITY_ID
+  | typeof PROPERTY_ALIGNMENT_CAPABILITY_ID
   | typeof CHECK_POLICY_CAPABILITY_ID
   | typeof SEARCH_HINTS_CAPABILITY_ID
   | typeof REFERENCE_EXTRACTOR_CAPABILITY_ID;
@@ -57,6 +61,7 @@ export interface PluginProviderStamp {
 
 import type { CheckPolicyV1 } from "./capabilities/check-policy.js";
 import type { OntologyPackV1 } from "./capabilities/ontology-pack.js";
+import type { PropertyAlignmentV1 } from "./capabilities/property-alignment.js";
 import type { ReferenceExtractorV1 } from "./capabilities/reference-extractor.js";
 import type { SearchHintsV1 } from "./capabilities/search-hints.js";
 import type { SemanticClassifierV1 } from "./capabilities/semantic-classifier.js";
@@ -73,6 +78,8 @@ export interface KibiPluginCapabilities {
   readonly symbolExtractorV2?: SymbolExtractorV2;
   /** Optional; plugins without it keep working unchanged. */
   readonly vocabularyAlignment?: VocabularyAlignmentV1;
+  /** Optional modeling-time property-key alignment on a resolved subject. */
+  readonly propertyAlignment?: PropertyAlignmentV1;
   /** Declarative check policy; Kibi evaluates it, never runs it. */
   readonly checkPolicy?: CheckPolicyV1;
   /** Advisory hints for a weak search answer; never changes results. */

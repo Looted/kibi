@@ -545,3 +545,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-b763e41ef018
+  - type: verified_by
+    from: SCEN-plugin-local-semantic-offline-parity
+    to: TEST-plugin-local-semantic
+    created_at: 2026-12-21T22:21:38.879Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-43c37415e95c

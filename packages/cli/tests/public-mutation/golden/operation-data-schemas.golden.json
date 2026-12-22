@@ -529,6 +529,10 @@
             "type": "object",
             "additionalProperties": true
           },
+          "property": {
+            "type": "object",
+            "additionalProperties": true
+          },
           "redundancyCandidates": {
             "type": "array",
             "items": {
@@ -3894,6 +3898,10 @@
             ],
             "properties": {
               "subject": {
+                "type": "object",
+                "additionalProperties": true
+              },
+              "property": {
                 "type": "object",
                 "additionalProperties": true
               },
