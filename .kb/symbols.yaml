@@ -64738,9 +64738,9 @@ symbols:
       recorded_at: 2026-12-22T03:35:02.309Z
     relationships:
       - type: covered_by
-        target: TEST-kibi-entity-id-style
+        target: TEST-e2e-plan-compiler-hash
       - type: implements
-        target: REQ-kibi-entity-id-style
+        target: REQ-kibi-plan-document-versions
   - id: SYM-branded-as-entity-id
     title: asEntityId
     sourceFile: packages/cli/src/public/types/branded.ts
@@ -64751,9 +64751,9 @@ symbols:
       recorded_at: 2026-12-22T03:35:13.242Z
     relationships:
       - type: covered_by
-        target: TEST-kibi-entity-id-style
+        target: TEST-e2e-plan-compiler-hash
       - type: implements
-        target: REQ-kibi-entity-id-style
+        target: REQ-kibi-plan-document-versions
   - id: SYM-branded-is-sha256-hash
     title: isSha256Hash
     sourceFile: packages/cli/src/public/types/branded.ts
@@ -64844,4 +64844,4 @@ symbols:
       - type: covered_by
         target: TEST-capability-search-hints-v1
       - type: implements
-        target: REQ-capability-search-hints-v1
+        target: REQ-capability-search-hints-v1-scores
