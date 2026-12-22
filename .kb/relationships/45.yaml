@@ -454,6 +454,20 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-68aa0fe3ee1b
+  - type: assumes
+    from: SCEN-write-file-paths
+    to: FACT-write-file-paths-spellings-differ
+    created_at: 2026-12-20T01:35:12.487Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-5c686c42830d
+  - type: assumes
+    from: SCEN-write-file-paths
+    to: FACT-write-file-paths-outside-written
+    created_at: 2026-12-20T01:35:12.532Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-215ad625822e
   - type: implements
     from: SYM-staged-mutation-commit-change
     to: REQ-staged-mutation-merge-scope

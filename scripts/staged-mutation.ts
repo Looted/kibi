@@ -75,6 +75,13 @@ export interface LaneScope {
   modules: string[];
 }
 
+export interface Shard {
+  /** 1-based shard number. */
+  index: number;
+  /** Total number of shards. */
+  total: number;
+}
+
 export interface Scope {
   lanes: LaneScope[];
   notes: string[];
@@ -183,9 +190,17 @@ export function resolveScope(
   staged: string[],
   lanes: Lane[],
   rangesOf: (file: string) => LineRange[],
+  shard?: Shard,
 ): Scope {
   const notes: string[] = [];
-  const lanesScope: LaneScope[] = [];
+  interface ModuleWork {
+    lane: LaneName;
+    file: string;
+    whole: boolean;
+    specs: string[];
+    runTests: string[];
+  }
+  const work: ModuleWork[] = [];
   for (const lane of lanes) {
     const whole = new Set<string>();
     for (const file of staged) {
@@ -199,27 +214,52 @@ export function resolveScope(
         );
       }
     }
+    const sources = staged.filter((file) => laneMutates(lane, file));
+    for (const file of sorted([...sources, ...whole])) {
+      const isWhole = whole.has(file);
+      const ranges = isWhole ? [] : mergeRanges(rangesOf(file));
+      if (!isWhole && ranges.length === 0) continue;
+      work.push({
+        lane: lane.name,
+        file,
+        whole: isWhole,
+        specs: isWhole ? [file] : mutateSpecs(file, ranges),
+        runTests: lane.modules[file]?.runTests ?? lane.defaultTests,
+      });
+    }
+  }
+  const selected =
+    shard === undefined
+      ? work
+      : [...work]
+          // Spread whole-file modules evenly across shards before line-ranged ones.
+          .sort(
+            (a, b) =>
+              Number(b.whole) - Number(a.whole) ||
+              a.lane.localeCompare(b.lane) ||
+              a.file.localeCompare(b.file),
+          )
+          .filter((_, idx) => idx % shard.total === shard.index - 1);
+  const lanesScope: LaneScope[] = [];
+  for (const lane of lanes) {
+    const laneWork = selected
+      .filter((entry) => entry.lane === lane.name)
+      .sort((a, b) => a.file.localeCompare(b.file));
+    if (laneWork.length === 0) continue;
     const mutate: string[] = [];
     const tests = new Set<string>();
     const modules: string[] = [];
-    const sources = staged.filter((file) => laneMutates(lane, file));
-    for (const file of sorted([...sources, ...whole])) {
-      const ranges = whole.has(file) ? [] : mergeRanges(rangesOf(file));
-      if (!whole.has(file) && ranges.length === 0) continue;
-      mutate.push(...(whole.has(file) ? [file] : mutateSpecs(file, ranges)));
-      modules.push(file);
-      for (const test of lane.modules[file]?.runTests ?? lane.defaultTests) {
-        tests.add(test);
-      }
+    for (const entry of laneWork) {
+      mutate.push(...entry.specs);
+      modules.push(entry.file);
+      for (const test of entry.runTests) tests.add(test);
     }
-    if (modules.length > 0) {
-      lanesScope.push({
-        lane: lane.name,
-        mutate,
-        tests: sorted(tests),
-        modules,
-      });
-    }
+    lanesScope.push({
+      lane: lane.name,
+      mutate,
+      tests: sorted(tests),
+      modules,
+    });
   }
   return { lanes: lanesScope, notes: sorted(notes) };
 }
@@ -580,6 +620,8 @@ export function parseNameStatus(text: string): NameStatus[] {
 export interface CheckOptions {
   /** Check `HEAD` against its merge base with this ref, not the index. */
   base?: string;
+  /** Run only one shard of the scoped modules (for parallel CI runs). */
+  shard?: Shard;
 }
 
 /**
@@ -617,10 +659,19 @@ export async function stagedMutation(
     return 0;
   }
   const lanes = await deps.loadLanes();
-  const scope = resolveScope(change.files, lanes, change.rangesOf);
+  const scope = resolveScope(
+    change.files,
+    lanes,
+    change.rangesOf,
+    options.shard,
+  );
   for (const note of scope.notes) log(`staged mutation: ${note}`);
   if (scope.lanes.length === 0) {
-    if (options.base !== undefined) {
+    if (options.shard !== undefined) {
+      log(
+        `staged mutation: shard ${options.shard.index}/${options.shard.total} has nothing to mutate`,
+      );
+    } else if (options.base !== undefined) {
       log("staged mutation: no changed line in a module a lane gates");
     }
     return 0;
@@ -803,14 +854,31 @@ export function realDeps(root: string): Deps {
   };
 }
 
-/** The options of the command line: `--base <ref>`, or none. */
+/** The options of the command line: `--base <ref>` and/or `--shard <index>/<total>`. */
 export function parseArgs(argv: string[]): CheckOptions {
-  if (argv.length === 0) return {};
-  const [flag, ref, ...rest] = argv;
-  if (flag !== "--base" || ref === undefined || ref === "" || rest.length > 0) {
-    throw new Error("usage: staged-mutation.ts [--base <ref>]");
+  const usage =
+    "usage: staged-mutation.ts [--base <ref>] [--shard <index>/<total>]";
+  const options: CheckOptions = {};
+  for (let i = 0; i < argv.length; i += 2) {
+    const flag = argv[i];
+    const value = argv[i + 1];
+    if (value === undefined || value === "") throw new Error(usage);
+    if (flag === "--base") {
+      if (options.base !== undefined) throw new Error(usage);
+      options.base = value;
+    } else if (flag === "--shard") {
+      if (options.shard !== undefined) throw new Error(usage);
+      const match = /^(\d+)\/(\d+)$/.exec(value);
+      if (match === null) throw new Error(usage);
+      const index = Number(match[1]);
+      const total = Number(match[2]);
+      if (total < 1 || index < 1 || index > total) throw new Error(usage);
+      options.shard = { index, total };
+    } else {
+      throw new Error(usage);
+    }
   }
-  return { base: ref };
+  return options;
 }
 
 export async function main(
