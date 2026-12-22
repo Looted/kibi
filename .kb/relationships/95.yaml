@@ -175,6 +175,20 @@ relationships:
     source: mcp://kibi/upsert
     id: rel-3f2adbba32e0
   - type: implements
+    from: SYM-sibling-rules-sibling-rules-of
+    to: REQ-kibi-commit-gate-sibling-rules
+    created_at: 2026-12-18T15:02:31.357Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-60b7e3897204
+  - type: covered_by
+    from: SYM-sibling-rules-sibling-rules-of
+    to: TEST-kibi-commit-gate-sibling-rules
+    created_at: 2026-12-18T15:35:30.309Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-24889e64bf49
+  - type: implements
     from: SYM-gates-glob-to-reg-exp
     to: REQ-ci-merge-train-size-limit
     created_at: 2026-12-18T14:45:43.427Z
@@ -202,3 +216,38 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-1caaf6e634ed
+  - type: depends_on
+    from: REQ-kibi-sibling-rules-rename-pairing
+    to: REQ-kibi-commit-gate-sibling-rules
+    created_at: 2026-12-22T01:25:55.970Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-5eb114954e06
+  - type: constrains
+    from: REQ-kibi-sibling-rules-rename-pairing
+    to: FACT-SUBJ-kibi-sibling-rules-rename-pairing
+    created_at: 2026-12-22T01:25:56.024Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-484639711900
+  - type: requires_property
+    from: REQ-kibi-sibling-rules-rename-pairing
+    to: FACT-sibling-rules-rename-pairing-confirmed
+    created_at: 2026-12-22T01:25:56.037Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-87f1015dfd22
+  - type: specified_by
+    from: REQ-kibi-sibling-rules-rename-pairing
+    to: SCEN-sibling-rules-rename-pairing-confirmed
+    created_at: 2026-12-22T01:25:56.051Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-ab2f9172b374
+  - type: specified_by
+    from: REQ-kibi-sibling-rules-rename-pairing
+    to: SCEN-NEG-sibling-rules-rename-pairing-unconfirmed
+    created_at: 2026-12-22T01:25:56.060Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-e4ac06f8ee2e
