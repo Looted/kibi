@@ -148,6 +148,23 @@ for the full catalog operation to MCP call to CLI route table.
 
 A failed route writes its JSON result with `status: "error"` and `error.code`, `error.message` on stdout, and one line on stderr naming the code and pointing to that message (`Error [CODE]: see error.message in the JSON result on stdout`), so the message is printed once. An input error found before the route runs (a missing or conflicting `--input`, unreadable or malformed JSON) has no JSON result and is written to stderr as `Error [CODE]: detail`. Failed routes do not write a success JSON object.
 
+## Failure output
+
+Every failing command ends with exit status `1`. When the failure carries a
+Kibi error code, the command writes exactly one line to stderr in the form
+
+```text
+Error [<CODE>]: <message>
+```
+
+so a caller can tell two failures of the same exit status apart without
+reading their prose, and can branch on the code. `kibi engine stop` against an
+engine that never answers, for example, ends with
+`Error [ENGINE_STOP_TIMEOUT]: …` naming the pid to end. A failure that carries
+no Kibi code, such as a Node error from the filesystem, keeps printing its bare
+message, and a command that reports its own failure keeps the wording it
+prints.
+
 ## `kibi init`
 
 Initializes Kibi repository infrastructure in the current directory. It does

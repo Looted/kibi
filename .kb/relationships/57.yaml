@@ -489,3 +489,45 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-51812adb5e39
+  - type: verified_by
+    from: REQ-ci-staged-mutation-backstop
+    to: TEST-ci-staged-mutation-backstop
+    created_at: 2026-12-20T06:49:46.629Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-428f0bb2ce20
+  - type: constrains
+    from: REQ-ci-staged-mutation-backstop
+    to: FACT-ci-staged-mutation-backstop-subject
+    created_at: 2026-12-20T06:50:51.632Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-722834c51708
+  - type: requires_property
+    from: REQ-ci-staged-mutation-backstop
+    to: FACT-ci-staged-mutation-backstop-fails-on-survivor
+    created_at: 2026-12-20T06:50:51.655Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-67ed8bd44e12
+  - type: specified_by
+    from: REQ-ci-staged-mutation-backstop
+    to: SCEN-ci-staged-mutation-backstop
+    created_at: 2026-12-20T06:50:51.675Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-d49237bd43b0
+  - type: specified_by
+    from: REQ-ci-staged-mutation-backstop
+    to: SCEN-NEG-ci-staged-mutation-backstop-SKIPPED-HOOK
+    created_at: 2026-12-20T06:50:51.689Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-092ef64ab745
+  - type: verified_by
+    from: REQ-ci-staged-mutation-backstop
+    to: TEST-e2e-staged-mutation
+    created_at: 2026-12-20T06:50:51.707Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-7bc48e695fda

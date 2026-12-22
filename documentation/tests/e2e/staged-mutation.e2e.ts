@@ -27,6 +27,13 @@
  *      lines to it at its old path: nothing differs from every parent once
  *      the rename is followed, so exit 0 with no Stryker run, whichever side
  *      did the move.
+ *   8. The branch check (`--base <ref>`, the CI backstop): commits the hook
+ *      never saw. A branch that added the untested branch fails (exit 1) and
+ *      lists only its own changed line, also once the base moved on with its
+ *      own untested code and was merged into the branch (the pull request's
+ *      merge commit); a branch that only merged the base, and one that
+ *      changed only a document, pass with nothing to mutate and start no
+ *      Stryker; KIBI_STAGED_MUTATION=0 does not skip it.
  *
  * Run via `bun run documentation/tests/e2e/staged-mutation.e2e.ts`. It takes
  * about half a minute and removes its clone when it finishes.
@@ -83,9 +90,9 @@ try {
   for (const file of SCRIPT_FILES)
     copyFileSync(join(REPO_ROOT, file), join(clone, file));
 
-  const run = (env: Record<string, string> = {}) => {
+  const run = (env: Record<string, string> = {}, args: string[] = []) => {
     const started = Date.now();
-    const result = spawnSync("bun", ["scripts/staged-mutation.ts"], {
+    const result = spawnSync("bun", ["scripts/staged-mutation.ts", ...args], {
       cwd: clone,
       encoding: "utf8",
       env: { ...process.env, KIBI_TELEMETRY: "0", ...env },
@@ -311,6 +318,79 @@ try {
     );
     git(clone, "merge", "--abort");
   }
+
+  // 8. The branch check judges the branch's own changes against its merge base.
+  const mergeBranch = (message: string, into: string) =>
+    git(
+      clone,
+      "-c",
+      "user.name=e2e",
+      "-c",
+      "user.email=e2e@example.invalid",
+      "merge",
+      "-q",
+      "--no-edit",
+      "-m",
+      message,
+      into,
+    );
+  git(clone, "checkout", "-q", "-B", "e2e-pr", base);
+  stage(MODULE, untestedBranch);
+  commit("pull request commit that skipped the hook");
+  git(clone, "checkout", "-q", "-B", "e2e-develop", base);
+  stage(MODULE, (text) =>
+    text.replace(
+      "export function effectiveFirmness(",
+      'export function developOnly(value: unknown): boolean {\n  return value === "__develop";\n}\n\nexport function effectiveFirmness(',
+    ),
+  );
+  commit("develop moves on with its own untested code");
+  git(clone, "checkout", "-q", "-B", "e2e-pr-merge", "e2e-pr");
+  mergeBranch("test merge of the pull request", "e2e-develop");
+  const prLine =
+    readFileSync(join(clone, MODULE), "utf8")
+      .split("\n")
+      .findIndex((l) => l.includes("__untested")) + 1;
+  for (const branch of ["e2e-pr", "e2e-pr-merge"]) {
+    git(clone, "checkout", "-q", branch);
+    rmSync(join(clone, "reports/mutation/staged/mutation.json"), {
+      force: true,
+    });
+    result = run({ KIBI_STAGED_MUTATION: "0" }, ["--base", "e2e-develop"]);
+    const prListed = [
+      ...result.out.matchAll(
+        /packages\/cli\/src\/decision-firmness\.ts:(\d+)\s+(\w+)/g,
+      ),
+    ];
+    assert(
+      result.code === 1 &&
+        /survived in the changed lines/.test(result.out) &&
+        prListed.length > 0 &&
+        prListed.every((m) => Number(m[1]) === prLine),
+      `branch ${branch}: only line ${prLine} may be mutated: exit ${result.code}\n${result.out}`,
+    );
+    assert(sandboxes().length === 0, `sandbox left behind: ${sandboxes()}`);
+  }
+  git(clone, "checkout", "-q", "-B", "e2e-only-merge", base);
+  mergeBranch("merge of the base", "e2e-develop");
+  rmSync(join(clone, "reports/mutation/staged/mutation.json"), { force: true });
+  result = run({}, ["--base", "e2e-develop"]);
+  assert(
+    result.code === 0 && /no changed file to mutate/.test(result.out),
+    `a branch that only merged its base: exit ${result.code}\n${result.out}`,
+  );
+  assert(!strykerRan(), "a branch that only merged its base started Stryker");
+  git(clone, "checkout", "-q", "-B", "e2e-docs", base);
+  stage("README.md", (text) => `${text}\n`);
+  commit("document only");
+  mergeBranch("merge of the base", "e2e-develop");
+  result = run({}, ["--base", "e2e-develop"]);
+  assert(
+    result.code === 0 &&
+      /no changed line in a module a lane gates/.test(result.out) &&
+      !strykerRan(),
+    `a branch that changed only a document: exit ${result.code}\n${result.out}`,
+  );
   console.log("staged-mutation e2e: ok");
 } finally {
   rmSync(clone, { recursive: true, force: true });

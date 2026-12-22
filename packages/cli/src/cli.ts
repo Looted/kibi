@@ -23,6 +23,7 @@ import { pathToFileURL } from "node:url";
 import { recordRoute } from "@getkibi/agent-core/route-trace";
 import { Command } from "commander";
 import { errorWasReported } from "./cli-command.js";
+import { codedErrorOf } from "./cli-errors.js";
 import { registerJsonAliasGuard } from "./cli-json-alias.js";
 import { registerFoundationCommands } from "./cli-register-foundation.js";
 import { registerJsonOnlyCommands } from "./cli-register-json.js";
@@ -64,10 +65,22 @@ export function isCliEntrypoint(
   );
 }
 
+/**
+ * Report a failure no command reported itself, then return the exit code.
+ * A failure that carries a Kibi error code is printed as `Error [CODE]:
+ * message`, the form every coded refusal on the CLI already uses, so a
+ * caller can tell two failures apart without reading their prose; anything
+ * else keeps printing its bare message.
+ */
 export function exitCodeFromCliFailure(error: unknown): number {
   if (!errorWasReported(error)) {
-    const message = error instanceof Error ? error.message : String(error);
-    console.error(message);
+    const refusal = codedErrorOf(error);
+    if (refusal === null) {
+      const message = error instanceof Error ? error.message : String(error);
+      console.error(message);
+    } else {
+      console.error(`Error [${refusal.code}]: ${refusal.message}`);
+    }
   }
   return 1;
 }
