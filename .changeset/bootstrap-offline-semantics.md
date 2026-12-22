@@ -1,5 +1,6 @@
 ---
 "@getkibi/cli": minor
+"@getkibi/plugin-local-semantic": minor
 ---
 
 <!-- release: new, highlight -->

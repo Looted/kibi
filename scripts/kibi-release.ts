@@ -617,10 +617,26 @@ export function checkRelease(repo: RepoIo): string[] {
     return [(error as Error).message];
   }
   if (!manifest) return [`${RELEASE_MANIFEST_PATH} is missing`];
+  let history: ReleaseManifest[] = [];
+  let historyValid = false;
+  try {
+    history = readHistory(repo);
+    historyValid = true;
+  } catch (error) {
+    problems.push((error as Error).message);
+  }
+  const pendingPackages = new Set(
+    pendingChangesets(repo).flatMap((file) =>
+      parseChangesetPackages(repo.read(`.changeset/${file}`) ?? ""),
+    ),
+  );
   const packages = packageVersions(repo);
   for (const [name, version] of Object.entries(packages)) {
     const listed = manifest.packages[name];
     if (listed === undefined) {
+      const everReleased =
+        historyValid && history.some((h) => name in h.packages);
+      if (!everReleased && pendingPackages.has(name)) continue;
       problems.push(
         `${name}@${version} is not listed in Kibi ${manifest.release}`,
       );
@@ -640,12 +656,6 @@ export function checkRelease(repo: RepoIo): string[] {
   problems.push(...changesetNameProblems(repo));
   problems.push(...changesetReleaseProblems(repo));
   problems.push(...checkChangesetClaims(repo).problems);
-  let history: ReleaseManifest[] = [];
-  try {
-    history = readHistory(repo);
-  } catch (error) {
-    problems.push((error as Error).message);
-  }
   const latest = history[0];
   if (!latest || serializeManifest(latest) !== serializeManifest(manifest)) {
     problems.push(

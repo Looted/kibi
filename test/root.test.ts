@@ -152,6 +152,8 @@ const BATCHES: Batch[] = [
       "./packages/plugin-sdk/tests",
       "./packages/plugin-builtin/tests",
       "./packages/plugin-treesitter/tests",
+      "./packages/plugin-local-semantic/tests",
+      "./packages/plugin-onboarding/tests",
     ],
   },
   ...CLI_UNIT_BATCHES,

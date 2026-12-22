@@ -579,6 +579,32 @@ describe("enrichBootstrapWithOfflineSemantics", () => {
         confidence: 0.9,
       },
     );
+    const compatibleTtlCand = makeStrictCandidate(
+      "c-ttl-compat",
+      "Bearer session tokens must have lifetime at most 120 seconds.",
+      {
+        source: "bootstrap",
+        subjectKey: "auth.bearer_session",
+        propertyKey: "lifetime",
+        operator: "lte",
+        value: 120.5,
+        confidence: 0.9,
+        provenance: "docs/auth.md#L12",
+      },
+    );
+    const conflictingTtlCand = makeStrictCandidate(
+      "c-ttl-conflict",
+      "Financial invoices must expire after 365 seconds.",
+      {
+        source: "bootstrap",
+        subjectKey: "billing.invoices",
+        propertyKey: "ttl",
+        operator: "eq",
+        value: 365.5,
+        confidence: 0.9,
+        provenance: "docs/billing.md#L4",
+      },
+    );
     const malformedKeyCand: Candidate = {
       ...strCand,
       candidateId: "c-malformed-key",
@@ -620,6 +646,8 @@ describe("enrichBootstrapWithOfflineSemantics", () => {
       {
         builtCandidates: [
           base,
+          compatibleTtlCand,
+          conflictingTtlCand,
           boolCand,
           polCand,
           setCand,
@@ -647,6 +675,11 @@ describe("enrichBootstrapWithOfflineSemantics", () => {
         e.startsWith("offline_subject_aligned:"),
       ),
     ).toBe(true);
+    expect(
+      res.builtCandidates[2]?.evidence.some((e) =>
+        e.startsWith("offline_subject_aligned:"),
+      ),
+    ).toBe(false);
 
     // Also cover onboardingHarvester when generic markdown is disabled (only testBlocks present)
     const klomOnly = validateKibiPlugin(

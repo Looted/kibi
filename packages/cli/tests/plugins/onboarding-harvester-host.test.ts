@@ -315,5 +315,59 @@ describe("composeOnboardingHarvest", () => {
       "aug1",
       "sh-err",
     ]);
+
+    // Low-confidence builtin config_invariant (0.5) is forwarded to augment and can be upgraded or reclassified
+    const lowConfBuiltin = makeBinding("builtin-low", "builtin", (inp) => ({
+      docDecisions: [],
+      symbolDecisions: (inp.symbols ?? []).map((s) => ({
+        symbolKey: s.symbolKey,
+        role: "config_invariant",
+        matchedRequirementKey: ONBOARDING_NO_MATCH_CHOICE,
+        confidence: 0.5,
+      })),
+      testDecisions: [],
+    }));
+    const reclassifyAug = makeBinding("aug-reclass", "augment", () => ({
+      docDecisions: [],
+      symbolDecisions: [
+        {
+          symbolKey: "s1",
+          role: "wiring",
+          matchedRequirementKey: ONBOARDING_NO_MATCH_CHOICE,
+          confidence: 0.91,
+        },
+        {
+          symbolKey: "s2",
+          role: "config_invariant",
+          matchedRequirementKey: ONBOARDING_NO_MATCH_CHOICE,
+          confidence: 0.94,
+        },
+      ],
+      testDecisions: [],
+    }));
+    const upgraded = await composeOnboardingHarvest(
+      {
+        builtin: lowConfBuiltin,
+        replace: null,
+        augment: [reclassifyAug],
+        shadow: [],
+      },
+      { symbols: SAMPLE_INPUT.symbols },
+      { operationName: "kb_plan_bootstrap" },
+    );
+    expect(upgraded.result.symbolDecisions).toStrictEqual([
+      {
+        symbolKey: "s1",
+        role: "wiring",
+        matchedRequirementKey: ONBOARDING_NO_MATCH_CHOICE,
+        confidence: 0.91,
+      },
+      {
+        symbolKey: "s2",
+        role: "config_invariant",
+        matchedRequirementKey: ONBOARDING_NO_MATCH_CHOICE,
+        confidence: 0.94,
+      },
+    ]);
   });
 });

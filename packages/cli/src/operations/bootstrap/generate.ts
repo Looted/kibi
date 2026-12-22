@@ -461,11 +461,13 @@ export async function executePlanBootstrap(
   const maxCandidates = clamp(Math.trunc(args.maxCandidates ?? 50), 1, 200);
   const entityBindingDiagnostics: string[] = [];
   const discovery = await discoverBootstrap(context);
+  const attached =
+    discovery.activation.activationState === "root_active_thin" ||
+    discovery.activation.activationState === "root_active_seeded";
   const existing = await existingKnowledge(
     context,
-    discovery.activation.activationState === "root_active_thin" ||
-      discovery.activation.activationState === "root_active_seeded",
-    hasClaims,
+    attached,
+    hasClaims || (attached && Boolean(context.ensurePlugins)),
   ).catch((error: Error) => {
     entityBindingDiagnostics.push(error.message);
     return NO_EXISTING_KNOWLEDGE;

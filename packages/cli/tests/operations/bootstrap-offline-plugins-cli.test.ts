@@ -17,6 +17,26 @@ function runGit(cwd: string, args: readonly string[]): void {
   }
 }
 
+function runKibiJson<T>(
+  cwd: string,
+  route: string,
+  payload: Record<string, unknown>,
+): T {
+  const res = spawnSync("bun", [kibiBin, route, "--input", "-"], {
+    cwd,
+    input: JSON.stringify(payload),
+    encoding: "utf8",
+    maxBuffer: 32 * 1024 * 1024,
+    env: { ...process.env, KIBI_TELEMETRY_INTERNAL: "1" },
+  });
+  if (res.status !== 0) {
+    throw new Error(
+      `kibi ${route} failed (status=${res.status}): ${res.stdout}\n${res.stderr}`,
+    );
+  }
+  return JSON.parse(res.stdout) as T;
+}
+
 describe("kb_plan_bootstrap CLI route with offline semantic & onboarding plugins", () => {
   it("offers offline plugins, enriches plans with KLSM v3 and KLOM v1, and excludes networked providers", () => {
     const tmpRoot = fs.mkdtempSync(
@@ -50,7 +70,12 @@ describe("kb_plan_bootstrap CLI route with offline semantic & onboarding plugins
         [
           "# Security & Limits",
           "",
-          "Inbound signed webhook timestamps must fall within a 5 minute replay window.",
+          "Signed webhook delivery timestamps must stay within a 5 minute replay window.",
+          "Temporary session cookies must be retained for 7 days.",
+          "Financial tax invoices must be retained for 365 days.",
+          "Session cookies must be enabled.",
+          "Temporary session cookies must be enabled.",
+          "Guest users must not export billing customer data.",
           "Outbound webhook signatures expire after 300 seconds and return HTTP 401.",
           "",
           "## Notes",
@@ -89,27 +114,51 @@ describe("kb_plan_bootstrap CLI route with offline semantic & onboarding plugins
       runGit(tmpRoot, ["commit", "-m", "initial"]);
 
       // 1. Unconfigured workspace offers both @getkibi/plugin-local-semantic and @getkibi/plugin-onboarding
-      const offerRun = spawnSync(
-        "bun",
-        [kibiBin, "plan-bootstrap", "--input", "-"],
-        {
-          cwd: tmpRoot,
-          input: JSON.stringify({}),
-          encoding: "utf8",
-          env: { ...process.env, KIBI_TELEMETRY_INTERNAL: "1" },
-        },
-      );
-      expect(offerRun.status).toBe(0);
-      const offerJson = JSON.parse(offerRun.stdout) as {
+      const offerJson = runKibiJson<{
         status: string;
-        data: { pluginOffers: Array<{ package: string }> };
-      };
+        data: {
+          pluginOffers: Array<{
+            package: string;
+            capability: string;
+            mode: string;
+            alsoActivate?: Record<string, string>;
+          }>;
+        };
+      }>(tmpRoot, "plan-bootstrap", {});
       expect(offerJson.status).toBe("success");
       const offeredPackages = offerJson.data.pluginOffers.map((o) => o.package);
       expect(offeredPackages).toContain("@getkibi/plugin-local-semantic");
       expect(offeredPackages).toContain("@getkibi/plugin-onboarding");
 
+      // Initialize a thin KB with one existing requirement (without intentClaims on plan-bootstrap)
+      // to verify paraphrase near-restatement detection on discovered Markdown requirements.
+      const initRes = spawnSync("bun", [kibiBin, "init", "--no-hooks"], {
+        cwd: tmpRoot,
+        encoding: "utf8",
+        env: { ...process.env, KIBI_TELEMETRY_INTERNAL: "1" },
+      });
+      expect(initRes.status).toBe(0);
+
+      runKibiJson(tmpRoot, "upsert", {
+        type: "req",
+        id: "REQ-webhook-replay-window",
+        why: "Prevents replay of captured webhook deliveries.",
+        properties: {
+          title: "Webhook replay window",
+          status: "open",
+          semantic_text:
+            "Signed webhook timestamps must stay within a 5 minute replay window.",
+          rationale: "Prevents replay of captured webhook deliveries.",
+          firmness: "default",
+          origin: { kind: "agent", ref: "docs/webhooks.md#L3" },
+        },
+        document: {
+          body: "Signed webhook timestamps must stay within a 5 minute replay window.\n\n## Context\n\nPrevents replay of captured webhook deliveries.\n\n## Source\n\n> docs/webhooks.md#L3\n",
+        },
+      });
+
       // 2. Link local-semantic, onboarding, and a fake networked provider into node_modules
+      // using the EXACT modes recommended by pluginOffers (augment).
       const scopeDir = path.join(tmpRoot, "node_modules", "@getkibi");
       fs.mkdirSync(scopeDir, { recursive: true });
       fs.symlinkSync(
@@ -162,6 +211,36 @@ describe("kb_plan_bootstrap CLI route with offline semantic & onboarding plugins
         ].join("\n"),
       );
 
+      const localSemanticOffer = offerJson.data.pluginOffers.find(
+        (o) => o.package === "@getkibi/plugin-local-semantic",
+      );
+      const onboardingOffer = offerJson.data.pluginOffers.find(
+        (o) => o.package === "@getkibi/plugin-onboarding",
+      );
+      expect(localSemanticOffer?.mode).toBe("replace");
+      expect(localSemanticOffer?.alsoActivate).toEqual({
+        "kibi.vocabulary-alignment.v1": "augment",
+        "kibi.property-alignment.v1": "augment",
+        "kibi.ontology-pack.v1": "augment",
+      });
+      expect(onboardingOffer?.mode).toBe("augment");
+
+      const localSemanticCaps: Record<string, { mode: string }> = {
+        [localSemanticOffer?.capability ?? "kibi.semantic-classifier.v1"]: {
+          mode: localSemanticOffer?.mode ?? "replace",
+        },
+        ...Object.fromEntries(
+          Object.entries(localSemanticOffer?.alsoActivate ?? {}).map(
+            ([cap, mode]) => [cap, { mode }],
+          ),
+        ),
+      };
+      const onboardingCaps: Record<string, { mode: string }> = {
+        [onboardingOffer?.capability ?? "kibi.onboarding-harvester.v1"]: {
+          mode: onboardingOffer?.mode ?? "augment",
+        },
+      };
+
       write(
         "package.json",
         JSON.stringify(
@@ -178,18 +257,11 @@ describe("kb_plan_bootstrap CLI route with offline semantic & onboarding plugins
               plugins: [
                 {
                   package: "@getkibi/plugin-local-semantic",
-                  capabilities: {
-                    "kibi.semantic-classifier.v1": { mode: "replace" },
-                    "kibi.vocabulary-alignment.v1": { mode: "augment" },
-                    "kibi.property-alignment.v1": { mode: "augment" },
-                    "kibi.ontology-pack.v1": { mode: "augment" },
-                  },
+                  capabilities: localSemanticCaps,
                 },
                 {
                   package: "@getkibi/plugin-onboarding",
-                  capabilities: {
-                    "kibi.onboarding-harvester.v1": { mode: "replace" },
-                  },
+                  capabilities: onboardingCaps,
                 },
                 {
                   package: "@getkibi/plugin-jev",
@@ -204,38 +276,74 @@ describe("kb_plan_bootstrap CLI route with offline semantic & onboarding plugins
           2,
         ),
       );
-      runGit(tmpRoot, ["add", "package.json"]);
-      runGit(tmpRoot, ["commit", "-m", "configure offline plugins"]);
+      runGit(tmpRoot, ["add", "."]);
+      runGit(tmpRoot, [
+        "commit",
+        "-m",
+        "configure offline plugins and thin KB",
+      ]);
 
-      const enrichedRun = spawnSync(
-        "bun",
-        [kibiBin, "plan-bootstrap", "--input", "-"],
-        {
-          cwd: tmpRoot,
-          input: JSON.stringify({ minConfidence: 0.7 }),
-          encoding: "utf8",
-          env: { ...process.env, KIBI_TELEMETRY_INTERNAL: "1" },
-        },
-      );
-      expect(enrichedRun.status).toBe(0);
-      expect(fs.existsSync(netMarkerPath)).toBe(false);
-
-      const enrichedJson = JSON.parse(enrichedRun.stdout) as {
+      const enrichedJson = runKibiJson<{
         status: string;
         data: {
+          status: string;
+          planHash: string;
+          plan: Record<string, unknown>;
           candidates: Array<{
+            candidateId: string;
             entityType: string;
+            title: string;
             evidence: string[];
+            applyPlan: Array<Record<string, unknown>>;
           }>;
           diagnostics: string[];
           recommendedActions: Array<{ description: string }>;
         };
-      };
+      }>(tmpRoot, "plan-bootstrap", { minConfidence: 0.7 });
+
       expect(enrichedJson.status).toBe("success");
+      expect(enrichedJson.data.status).toBe("ready");
+      expect(fs.existsSync(netMarkerPath)).toBe(false);
 
       const allCandidateEvidence = enrichedJson.data.candidates.flatMap(
         (c) => c.evidence,
       );
+
+      // Paraphrase near-restatement on thin KB without intentClaims
+      expect(allCandidateEvidence).toContain(
+        "possible_restatement:REQ-webhook-replay-window",
+      );
+
+      // Intra-batch subject convergence (Session cookies -> webhooks.temporary_session_cookies)
+      // while keeping distinct conflicting subjects (7-day cookies vs 365-day invoices) separate!
+      expect(
+        enrichedJson.data.diagnostics.some((d) =>
+          d.startsWith("offline-subject-aligned:"),
+        ),
+      ).toBe(true);
+      const subjectKeysInPlan = new Set(
+        enrichedJson.data.candidates
+          .flatMap((c) => c.applyPlan)
+          .filter(
+            (step) =>
+              step.type === "fact" &&
+              (step.properties as Record<string, unknown> | undefined)
+                ?.fact_kind === "property_value",
+          )
+          .map(
+            (step) =>
+              (step.properties as Record<string, unknown>)
+                .subject_key as string,
+          ),
+      );
+      expect(
+        [...subjectKeysInPlan].some((k) => k.includes("temporary_session")),
+      ).toBe(true);
+      expect(
+        [...subjectKeysInPlan].some((k) => k.includes("financial_tax")),
+      ).toBe(true);
+
+      // KLOM v1 harvesting in offered mode: "augment"
       expect(allCandidateEvidence).toContain(
         "suggested_implements:src/webhooks/policy.ts::verifyWebhookTimestampWindow",
       );
@@ -251,6 +359,7 @@ describe("kb_plan_bootstrap CLI route with offline semantic & onboarding plugins
         ),
       ).toBe(true);
 
+      // Semantic lane + 78-schema ontology predicate hints on sourceOnlySignals
       expect(
         enrichedJson.data.diagnostics.some((d) =>
           d.startsWith("Harvested non-modal intent at docs/webhooks.md#"),
@@ -262,10 +371,26 @@ describe("kb_plan_bootstrap CLI route with offline semantic & onboarding plugins
         ),
       ).toBe(true);
       expect(
+        enrichedJson.data.diagnostics.some((d) =>
+          d.startsWith("Offline predicate schema hint at docs/webhooks.md#"),
+        ),
+      ).toBe(true);
+      expect(
         enrichedJson.data.recommendedActions.some((a) =>
           a.description.includes("docs/webhooks.md#"),
         ),
       ).toBe(true);
+
+      // 3. Apply the enriched bootstrap plan end-to-end via kibi apply-plan --input -
+      // to verify zero subject-collision contradictions and clean KB state!
+      const appliedJson = runKibiJson<{
+        status: string;
+        data: { status: string };
+      }>(tmpRoot, "apply-plan", {
+        plan: enrichedJson.data.plan,
+        approvedPlanHash: enrichedJson.data.planHash,
+      });
+      expect(appliedJson.status).toBe("success");
     } finally {
       fs.rmSync(tmpRoot, { recursive: true, force: true });
     }

@@ -157,7 +157,7 @@ export async function composeOnboardingHarvest(
             .filter(
               (d) =>
                 d.matchedRequirementKey === ONBOARDING_NO_MATCH_CHOICE &&
-                d.role !== "config_invariant",
+                !(d.role === "config_invariant" && d.confidence >= 0.7),
             )
             .map((d) => d.symbolKey),
         );
@@ -195,15 +195,22 @@ export async function composeOnboardingHarvest(
           continue;
         }
         stamps.push(augment.stamp);
+        const prevSym = new Map(
+          current.symbolDecisions.map((d) => [d.symbolKey, d]),
+        );
         const improvements: HarvestOnboardingResult = {
           docDecisions: augmented.result.docDecisions.filter(
             (d) => d.kind !== "ignore",
           ),
-          symbolDecisions: augmented.result.symbolDecisions.filter(
-            (d) =>
+          symbolDecisions: augmented.result.symbolDecisions.filter((d) => {
+            const prev = prevSym.get(d.symbolKey);
+            return (
               d.matchedRequirementKey !== ONBOARDING_NO_MATCH_CHOICE ||
-              d.role === "config_invariant",
-          ),
+              d.role === "config_invariant" ||
+              (prev?.role === "config_invariant" &&
+                d.confidence > prev.confidence)
+            );
+          }),
           testDecisions: augmented.result.testDecisions.filter(
             (d) => d.matchedRequirementKey !== ONBOARDING_NO_MATCH_CHOICE,
           ),

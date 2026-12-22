@@ -65502,3 +65502,19 @@ symbols:
         target: TEST-plugin-onboarding
       - type: implements
         target: REQ-plugin-onboarding-tokenizer-preprocessing
+  - id: SYM-helpers-d-tarballs
+    title: Tarballs
+    status: active
+    sourceFile: documentation/tests/e2e/packed/helpers.d.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T13:33:54.459Z
+  - id: SYM-packed-packages-packages-for-pack
+    title: packagesForPack
+    status: active
+    sourceFile: documentation/tests/e2e/packed/packed-packages.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T13:33:56.443Z

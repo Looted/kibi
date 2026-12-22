@@ -1,5 +1,9 @@
 import { createHash } from "node:crypto";
 import {
+  rankSubjectCandidates,
+  vocabularyTokens,
+} from "@getkibi/plugin-builtin";
+import {
   type ClaimComparisonPair,
   NEW_PROPERTY_CHOICE,
   NEW_SUBJECT_CHOICE,
@@ -46,7 +50,10 @@ import {
   withDocumentBody,
 } from "./candidate-helpers.js";
 import type { ExistingRequirement } from "./claim-restatement.js";
-import { normalizeClaimStatement } from "./requirement-claims.js";
+import {
+  normalizeClaimStatement,
+  shareSubjectFacts,
+} from "./requirement-claims.js";
 import type {
   BootstrapEvidence,
   Candidate,
@@ -153,6 +160,11 @@ function readStrictCandidateMeta(
     return null;
   }
   const doc = reqStep.document as { body?: unknown } | undefined;
+  const relWithSource = candidate.relationships.find(
+    (rel) => typeof (rel as { source?: unknown }).source === "string",
+  ) as { source?: string } | undefined;
+  const textRef =
+    typeof reqProps.text_ref === "string" ? reqProps.text_ref : undefined;
   return {
     index,
     candidate,
@@ -163,9 +175,11 @@ function readStrictCandidateMeta(
     propertyKey,
     operator: resolvedOp,
     value,
-    source: typeof reqProps.source === "string" ? reqProps.source : "bootstrap",
-    textRef:
-      typeof reqProps.text_ref === "string" ? reqProps.text_ref : undefined,
+    source:
+      textRef ??
+      relWithSource?.source ??
+      `${candidate.sourcePath || "bootstrap"}:${candidate.candidateId}`,
+    textRef,
     rationale:
       typeof reqProps.rationale === "string" ? reqProps.rationale : undefined,
     reqBody: typeof doc?.body === "string" ? doc.body : undefined,
@@ -180,7 +194,7 @@ function rebuildAlignedCandidate(
 ): Candidate {
   const rebuilt = buildStrictWriteSet({
     claim: {
-      source: meta.source,
+      source: `${meta.source}:${meta.candidate.candidateId}`,
       subjectKey: newSubjectKey,
       propertyKey: newPropertyKey,
       operator: meta.operator,
@@ -646,11 +660,55 @@ export async function enrichBootstrapWithOfflineSemantics(
 
   // 2. Intra-batch subject & property convergence across strict requirement candidates
   if (hasVocab || hasProp) {
-    const seenSubjects = new Map<string, SubjectCandidate>();
+    const seenVocabulary = new Map<
+      string,
+      {
+        subjectKey: string;
+        title: string;
+        requirements: Array<{ id: string; title: string }>;
+      }
+    >();
     const seenPropertiesBySubject = new Map<
       string,
       Map<string, PropertyCandidate>
     >();
+    type SeenClaimValue = Readonly<{
+      operator: SemanticClaim["operator"];
+      valueType: string;
+      serialized: string;
+    }>;
+    const seenValuesBySlot = new Map<string, SeenClaimValue[]>();
+    let alignedAny = false;
+
+    const claimValueInfo = (meta: StrictCandidateMeta): SeenClaimValue => ({
+      operator: meta.operator,
+      valueType: Array.isArray(meta.value) ? "set" : typeof meta.value,
+      serialized: JSON.stringify(meta.value),
+    });
+    const conflictsWithSeen = (
+      subjectKey: string,
+      propertyKey: string,
+      incoming: SeenClaimValue,
+    ): boolean => {
+      const existingList = seenValuesBySlot.get(
+        `${subjectKey}::${propertyKey}`,
+      );
+      if (!existingList || existingList.length === 0) return false;
+      for (const prev of existingList) {
+        if (prev.valueType !== incoming.valueType) return true;
+        if (
+          (prev.operator === "eq" ||
+            incoming.operator === "eq" ||
+            prev.operator === "bool" ||
+            prev.operator === "polarity") &&
+          prev.operator === incoming.operator &&
+          prev.serialized !== incoming.serialized
+        ) {
+          return true;
+        }
+      }
+      return false;
+    };
 
     for (let idx = 0; idx < nextCandidates.length; idx++) {
       const meta = readStrictCandidateMeta(
@@ -661,11 +719,24 @@ export async function enrichBootstrapWithOfflineSemantics(
 
       let chosenSubject = meta.subjectKey;
       let chosenProperty = meta.propertyKey;
+      const incomingVal = claimValueInfo(meta);
       const extraEvidence: string[] = [];
 
-      const existingSubjCandidates = [...seenSubjects.values()].filter(
-        (s) => s.subjectKey !== chosenSubject,
+      const clauseTokens = new Set(vocabularyTokens(meta.candidate.title));
+      const hasAspectOverlap = (subjectKey: string): boolean => {
+        const aspect = subjectKey.split(".").slice(1).join(" ") || subjectKey;
+        return vocabularyTokens(aspect).some((tok) => clauseTokens.has(tok));
+      };
+      const vocabPool = [...seenVocabulary.values()].filter(
+        (s) => s.subjectKey !== chosenSubject && hasAspectOverlap(s.subjectKey),
       );
+      const existingSubjCandidates: SubjectCandidate[] =
+        vocabPool.length > 0
+          ? rankSubjectCandidates(meta.candidate.title, vocabPool, {
+              limit: 8,
+            })
+          : [];
+
       if (hasVocab && existingSubjCandidates.length > 0) {
         const ranked = await composeSubjectRanking(
           vocabRes,
@@ -682,7 +753,11 @@ export async function enrichBootstrapWithOfflineSemantics(
           { operationName: BOOTSTRAP_OPERATION },
         );
         const decision = ranked.results[0];
-        if (decision && decision.choice !== NEW_SUBJECT_CHOICE) {
+        if (
+          decision &&
+          decision.choice !== NEW_SUBJECT_CHOICE &&
+          !conflictsWithSeen(decision.choice, chosenProperty, incomingVal)
+        ) {
           diagnostics.push(
             `offline-subject-aligned: ${meta.candidate.candidateId} converged subject ${chosenSubject} -> ${decision.choice} (confidence ${decision.confidence.toFixed(2)}).`,
           );
@@ -693,14 +768,19 @@ export async function enrichBootstrapWithOfflineSemantics(
         }
       }
 
-      if (!seenSubjects.has(chosenSubject)) {
-        seenSubjects.set(chosenSubject, {
+      let vocabEntry = seenVocabulary.get(chosenSubject);
+      if (!vocabEntry) {
+        vocabEntry = {
           subjectKey: chosenSubject,
-          score: 1,
           title: chosenSubject,
-          requirementTitles: [meta.candidate.title],
-        });
+          requirements: [],
+        };
+        seenVocabulary.set(chosenSubject, vocabEntry);
       }
+      vocabEntry.requirements.push({
+        id: String(meta.reqStep.id ?? meta.candidate.candidateId),
+        title: meta.candidate.title,
+      });
 
       const propProps = meta.propStep.properties as Record<string, unknown>;
       const dim = inferPropertyValueDimension(
@@ -733,7 +813,14 @@ export async function enrichBootstrapWithOfflineSemantics(
           { operationName: BOOTSTRAP_OPERATION },
         );
         const propDecision = propRanked.results[0];
-        if (propDecision && propDecision.choice !== NEW_PROPERTY_CHOICE) {
+        if (
+          propDecision &&
+          propDecision.choice !== NEW_PROPERTY_CHOICE &&
+          !(
+            chosenSubject !== meta.subjectKey &&
+            conflictsWithSeen(chosenSubject, propDecision.choice, incomingVal)
+          )
+        ) {
           diagnostics.push(
             `offline-property-aligned: ${meta.candidate.candidateId} converged property ${chosenProperty} -> ${propDecision.choice} on ${chosenSubject} (confidence ${propDecision.confidence.toFixed(2)}).`,
           );
@@ -751,6 +838,13 @@ export async function enrichBootstrapWithOfflineSemantics(
           sampleText: meta.candidate.title,
         });
       }
+      const slotKey = `${chosenSubject}::${chosenProperty}`;
+      let slotVals = seenValuesBySlot.get(slotKey);
+      if (!slotVals) {
+        slotVals = [];
+        seenValuesBySlot.set(slotKey, slotVals);
+      }
+      slotVals.push(incomingVal);
 
       if (
         chosenSubject !== meta.subjectKey ||
@@ -762,7 +856,14 @@ export async function enrichBootstrapWithOfflineSemantics(
           chosenProperty,
           extraEvidence,
         );
+        alignedAny = true;
       }
+    }
+
+    if (alignedAny) {
+      const shared = shareSubjectFacts(nextCandidates);
+      nextCandidates.splice(0, nextCandidates.length, ...shared.candidates);
+      diagnostics.push(...shared.diagnostics);
     }
   }
 

@@ -1,6 +1,7 @@
 ---
 "@getkibi/plugin-sdk": minor
 "@getkibi/plugin-builtin": minor
+"@getkibi/plugin-onboarding": minor
 "@getkibi/cli": minor
 ---
 

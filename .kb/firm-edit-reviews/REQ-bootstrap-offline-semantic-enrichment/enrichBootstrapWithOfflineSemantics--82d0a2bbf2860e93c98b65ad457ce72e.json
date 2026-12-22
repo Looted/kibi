@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "requirementId": "REQ-bootstrap-offline-semantic-enrichment",
+  "sourceFile": "packages/cli/src/operations/bootstrap/semantic-enrichment.ts",
+  "symbol": "enrichBootstrapWithOfflineSemantics",
+  "verdict": "keeps",
+  "note": "enrichBootstrapWithOfflineSemantics enriches candidates and signals with offline providers using real rankSubjectCandidates lexical scores, aspect-overlap and value-conflict guards, and shareSubjectFacts while excluding network: true providers.",
+  "statementHash": "sha256:b32175b52cbe2d984634a7a590d47efaf5bc15d4af6204d5107e058e33f7f2df",
+  "codeHash": "sha256:9b711f5c8e9417a3f592473ca3c98813819591b9dc0d65d1dea4439fdabf18c5",
+  "startLine": 534,
+  "endLine": 1090,
+  "codeLines": 554,
+  "recordedAt": "2026-12-22T13:32:55.118Z"
+}
