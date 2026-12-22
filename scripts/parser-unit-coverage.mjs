@@ -81,6 +81,8 @@ export function runParserUnitCoverage(workspacePath, coveragePath) {
           outDir: join(copiedPackage, "dist"),
           sourceMap: true,
           inlineSources: true,
+          composite: false,
+          incremental: false,
           declaration: false,
           declarationMap: false,
         },

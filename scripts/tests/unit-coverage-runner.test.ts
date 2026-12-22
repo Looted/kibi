@@ -101,6 +101,7 @@ describe("unit coverage runner contract", () => {
       "cli.sync-tracked-relationships",
       "cli.report",
       "cli.parity",
+      "cli.property",
       "cli.query",
       "cli.integration",
     ]);

@@ -44,6 +44,11 @@ function fixture() {
     );
   }
   cpSync(join(workspace, "tsconfig.json"), join(root, "tsconfig.json"));
+  cpSync(
+    join(workspace, "tsconfig.base.json"),
+    join(root, "tsconfig.base.json"),
+  );
+  cpSync(join(workspace, "types"), join(root, "types"), { recursive: true });
   writeFileSync(join(root, "package.json"), '{"private":true}\n');
   symlinkSync(
     join(workspace, "node_modules"),

@@ -320,12 +320,19 @@ describe("7-host randomized hook conformance and boundary invariants", () => {
               const stopText = await session.stop();
               if (drives(host, "stop")) {
                 if (sawSourceEdit && !recordedRequirement) {
+                  const expectedCapture =
+                    sawRulePrompt && drives(host, "prompt")
+                      ? "this session changed source files, and nothing was recorded in the knowledge base."
+                      : CAPTURE_HEADER;
                   expect(stopText, `${host} unrecorded edit`).toContain(
-                    CAPTURE_HEADER,
+                    expectedCapture,
                   );
                 } else if (recordedRequirement) {
                   expect(stopText, `${host} recorded edit`).not.toContain(
                     CAPTURE_HEADER,
+                  );
+                  expect(stopText, `${host} recorded edit`).not.toContain(
+                    "nothing was recorded in the knowledge base.",
                   );
                 }
                 if (visiblyWroteRequirement) {
