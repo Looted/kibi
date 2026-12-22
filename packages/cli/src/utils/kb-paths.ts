@@ -74,6 +74,8 @@ export const KB_PATHS = {
   relationships: ".kb/relationships",
   /** One firm-edit review receipt (JSON) per requirement and symbol. */
   firmEditReviews: ".kb/firm-edit-reviews",
+  /** One sibling-rule verdict (JSON) per sibling requirement and symbol. */
+  siblingReviews: ".kb/sibling-reviews",
   /** One approval (JSON) per decision only the person makes. */
   decisionApprovals: ".kb/decision-approvals",
 } as const;
@@ -146,13 +148,15 @@ export function isSymbolsManifestPath(repoRelativePath: string): boolean {
 }
 
 /**
- * True when the path is a firm-edit review receipt: Kibi metadata the staged
- * gate reads, not source code to judge.
+ * True when the path is a firm-edit review receipt or a sibling-rule verdict:
+ * Kibi metadata the staged gate reads, not source code to judge.
  */
 export function isFirmEditReceiptPath(repoRelativePath: string): boolean {
   const posix = toPosixRepoPath(repoRelativePath);
   return (
-    posix.startsWith(`${KB_PATHS.firmEditReviews}/`) && posix.endsWith(".json")
+    [KB_PATHS.firmEditReviews, KB_PATHS.siblingReviews].some((directory) =>
+      posix.startsWith(`${directory}/`),
+    ) && posix.endsWith(".json")
   );
 }
 
