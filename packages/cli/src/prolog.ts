@@ -255,6 +255,8 @@ export class PrologProcess {
     this.timeout = options.timeout || 30000;
     this.saveAfterWrites = options.saveAfterWrites !== false;
     const readConnections = Number(options.readConnections);
+    // rationale: when readConnections is 0, `>= 0 ? 0 : 0` still yields 0.
+    // Stryker disable next-line EqualityOperator
     this.readConnections =
       Number.isInteger(readConnections) && readConnections > 0
         ? readConnections
@@ -397,6 +399,8 @@ export class PrologProcess {
       }
     });
     // A child that ends while queries wait answers each of them at once.
+    // rationale: failPendingQueries checks `kind === "overflow"`, so any non-"overflow" string takes the lost branch.
+    // Stryker disable next-line StringLiteral
     child.once("exit", () => this.failPendingQueries(child, "lost"));
 
     this.attachProcessExitHandler();
@@ -463,6 +467,8 @@ export class PrologProcess {
   async withExclusiveBootstrap<T>(
     setup: (query: (goal: string) => Promise<QueryResult>) => Promise<T>,
   ): Promise<T> {
+    // rationale: ReadWriteQueue.run checks `kind === "read"`, so any non-"read" string runs exclusively as a write.
+    // Stryker disable next-line StringLiteral
     return this.schedule.run("write", async () => {
       this.invalidateCache();
       const bootstrapQuery = (goal: string): Promise<QueryResult> => {
@@ -1073,7 +1079,11 @@ export class PrologProcess {
     const text = this.decodeError(chunk);
     if (text.length === 0) return;
     const combined = this.errorBuffer + text;
+    // rationale: Bun treats the empty encoding as utf8, yielding the same byte length.
+    // Stryker disable next-line StringLiteral
     const combinedBytes = Buffer.byteLength(combined, "utf8");
+    // rationale: fast path only; falling through clamps negative subarray start to 0 and returns the full buffer identically.
+    // Stryker disable next-line BlockStatement,ConditionalExpression,EqualityOperator
     if (combinedBytes <= MAX_ERROR_BUFFER_BYTES) {
       this.errorBuffer = combined;
       this.errorBufferBytes = combinedBytes;
@@ -1081,6 +1091,8 @@ export class PrologProcess {
     }
     const buf = Buffer.from(combined, "utf8");
     let start = buf.byteLength - MAX_ERROR_BUFFER_BYTES;
+    // rationale: at start === buf.byteLength, buf[start] is undefined so `(undefined & 0xc0) === 0x80` is false and the loop terminates.
+    // Stryker disable next-line ConditionalExpression,EqualityOperator
     while (start < buf.byteLength && ((buf[start] as number) & 0xc0) === 0x80) {
       start += 1;
     }

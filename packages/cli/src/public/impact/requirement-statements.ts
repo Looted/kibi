@@ -210,14 +210,14 @@ function documentId(file: string): string | undefined {
     // a Buffer identically via toString().
     // Stryker disable next-line StringLiteral
     text = readFileSync(file, "utf8");
-  } catch {
     // rationale: leaving text unassigned still yields undefined from FRONT_MATTER.
     // Stryker disable next-line BlockStatement
+  } catch {
     return undefined;
   }
   const match = FRONT_MATTER.exec(text);
   if (match === null) return undefined;
-  return /^id:\s*["']?([^"'\s]+)["']?\s*$/m.exec(match[1] ?? "")?.[1];
+  return /^id:\s*["']?([^"'\s]+)["']?\s*$/m.exec(match[1]!)?.[1];
 }
 
 /** Every `.md` under `directory`, sub-folders included, in name order. */

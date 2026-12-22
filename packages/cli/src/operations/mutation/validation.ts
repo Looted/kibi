@@ -437,7 +437,7 @@ export function validateSymbolSourceFile(
       [{ rule: "symbol_source_outside_workspace", field: "sourceFile" }],
     );
   }
-  if (normalized !== sourceFile) entity.sourceFile = normalized;
+  entity.sourceFile = normalized;
 }
 
 /**

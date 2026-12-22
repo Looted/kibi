@@ -796,6 +796,24 @@ describe("validateUpsertForCommit", () => {
       expect(lastCarried?.has("proof_contract")).toBe(true);
       expect(entityLoads).toBe(0);
     });
+
+    test("carries properties omitted from sent payload including when sent.properties is undefined", async () => {
+      stored = {
+        id: "SYM-a",
+        type: "symbol",
+        sourceFile: "/legacy/a.ts",
+      };
+      omittedProps = (input) => ({
+        ...input,
+        properties: { title: "A", status: "active", sourceFile: "/legacy/a.ts" },
+      });
+      await upsertModule.validateUpsertForCommit(
+        payload({ type: "symbol", id: "SYM-a", properties: undefined }),
+        context(),
+      );
+      expect(lastCarried?.has("sourceFile")).toBe(true);
+      expect(lastCarried?.has("title")).toBe(true);
+    });
   });
 });
 
