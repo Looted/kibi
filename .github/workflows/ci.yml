@@ -1001,6 +1001,85 @@ jobs:
           git fetch --no-tags origin "+refs/heads/${BASE_REF}:refs/remotes/origin/${BASE_REF}"
           node packages/cli/bin/kibi check --changed --base "origin/${BASE_REF}" --json
 
+  # The commit-time mutation check (the kibi-staged-mutation pre-commit hook,
+  # scripts/staged-mutation.ts) over the pull request's own changes: it mutates
+  # the lines the pull request changes since its merge base with the base
+  # branch in modules a Stryker lane gates, runs the tests the lane maps to
+  # them, and fails on any mutant that survives or no test covers. A commit
+  # made before the hook existed, or with the hook skipped, is checked here.
+  # What the base branch gained since the pull request left it is not
+  # compared: the merge base, not the base tip, is the left side of the diff.
+  # A merge-train pull request is judged the same way, against develop, so a
+  # train of several members re-checks every member's lines (a train of one
+  # whose tree its member already passed reuses that result, like every job).
+  # A pull request that changes no gated line passes with nothing to mutate.
+  # Only pull requests into develop have a range to judge. Every other event
+  # passes this job without running it, because ci-required counts a skipped
+  # job as a failure; a develop push merges a pull request this job checked.
+  ci-staged-mutation:
+    needs: [reuse, swipl-bundle]
+    runs-on: ubuntu-latest
+    timeout-minutes: 80
+    if: ${{ always() && (needs.reuse.result == 'skipped' || needs.reuse.outputs.execute != 'false') && !inputs.skip_tests && needs.swipl-bundle.result == 'success' }}
+    env:
+      JUDGE_RANGE: ${{ github.event_name == 'pull_request' && github.base_ref == 'develop' && 'true' || 'false' }}
+      # The cap on the Stryker runs, inside the job's own timeout.
+      KIBI_STAGED_MUTATION_TIMEOUT: '3900'
+      # The runner has four cores; the lane configs use four workers too.
+      KIBI_STAGED_MUTATION_CONCURRENCY: '4'
+    steps:
+      - name: Checkout the full history
+        if: ${{ env.JUDGE_RANGE == 'true' }}
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The merge base of the base branch and this checkout needs both
+          # histories.
+          fetch-depth: 0
+
+      - name: Setup Bun
+        if: ${{ env.JUDGE_RANGE == 'true' }}
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with:
+          bun-version: '1.4.4'
+
+      - name: Setup Node.js
+        if: ${{ env.JUDGE_RANGE == 'true' }}
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '24'
+
+      - name: Setup SkillOpt Python environment
+        if: ${{ env.JUDGE_RANGE == 'true' }}
+        env:
+          UV_VERSION: "0.9.26"
+        run: |
+          curl --fail --silent --show-error --location \
+            "https://astral.sh/uv/${UV_VERSION}/install.sh" | sh
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          "$HOME/.local/bin/uv" sync --project tools/skillopt --frozen
+
+      - name: Install JS deps
+        if: ${{ env.JUDGE_RANGE == 'true' }}
+        run: |
+          bun install --frozen-lockfile
+          cd .opencode && bun install --frozen-lockfile
+
+      - name: Use the pipeline-built SWI-Prolog
+        if: ${{ env.JUDGE_RANGE == 'true' }}
+        uses: ./.github/actions/use-bundled-swipl
+
+      - name: Build packages
+        if: ${{ env.JUDGE_RANGE == 'true' }}
+        run: bun run build
+
+      - name: Mutate the lines this pull request changes
+        if: ${{ env.JUDGE_RANGE == 'true' }}
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          git fetch --no-tags origin "+refs/heads/${BASE_REF}:refs/remotes/origin/${BASE_REF}"
+          bun scripts/staged-mutation.ts --base "origin/${BASE_REF}"
+
   # Runs the hunt corpus (test/hunt-corpus) with the last published
   # @getkibi packages and with this checkout, and fails when their output
   # differs for a scenario no pending changeset declares with
@@ -1209,7 +1288,7 @@ jobs:
   ci-required:
     name: ci-required
     if: ${{ always() && github.actor != 'nektos/act' }}
-    needs: [reuse, ci-typecheck-build, swipl-bundle, ci-unit-coverage, ci-unit-coverage-merge, ci-integration, ci-package-contract, packed-e2e-cli-regression, packed-e2e-mcp-regression, packed-e2e-tarball-verify, packed-e2e-branch-workflow, packed-e2e-windows-system-swipl, prolog-unit-coverage, lean-intervals-proof, ci-subprocess-suites, ci-changeset-claims, ci-change-gate, ci-differential, ci-install-matrix, ci-release-dry-run]
+    needs: [reuse, ci-typecheck-build, swipl-bundle, ci-unit-coverage, ci-unit-coverage-merge, ci-integration, ci-package-contract, packed-e2e-cli-regression, packed-e2e-mcp-regression, packed-e2e-tarball-verify, packed-e2e-branch-workflow, packed-e2e-windows-system-swipl, prolog-unit-coverage, lean-intervals-proof, ci-subprocess-suites, ci-changeset-claims, ci-change-gate, ci-staged-mutation, ci-differential, ci-install-matrix, ci-release-dry-run]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     env:
