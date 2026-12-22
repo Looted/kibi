@@ -776,6 +776,36 @@ export class MergeTrain {
     }
   }
 
+  /**
+   * Cancels in-flight or queued workflow runs for a closed train head so a
+   * superseded or split train stops consuming CI runners. Best-effort.
+   */
+  private cancelRuns(sha: string): void {
+    const { repo } = this.settings;
+    try {
+      const response = this.api(
+        `repos/${repo}/actions/runs?head_sha=${sha}&per_page=100`,
+      ) as {
+        workflow_runs?: Array<{ id: number; status: string }>;
+      } | null;
+      for (const run of response?.workflow_runs ?? []) {
+        if (
+          ["queued", "in_progress", "waiting", "pending", "requested"].includes(
+            String(run.status),
+          )
+        ) {
+          try {
+            this.api(`repos/${repo}/actions/runs/${run.id}/cancel`, "POST");
+          } catch {
+            // The run may have completed or been cancelled concurrently.
+          }
+        }
+      }
+    } catch {
+      // Best-effort: closing a train must not fail if run cancellation fails.
+    }
+  }
+
   eject(pull: number, reason: string): void {
     const { repo, label } = this.settings;
     this.comment(
@@ -873,7 +903,10 @@ export class MergeTrain {
           this.api(`repos/${repo}/pulls/${action.train}`, "PATCH", {
             state: "closed",
           });
-          if (train) this.deleteBranch(train.branch);
+          if (train) {
+            this.deleteBranch(train.branch);
+            this.cancelRuns(train.headSha);
+          }
           this.note(`train #${action.train}: closed, ${action.reason}`);
           break;
         case "assemble":

@@ -63889,6 +63889,65 @@ symbols:
         target: TEST-kibi-telemetry-expected-outcomes-cli
       - type: implements
         target: REQ-kibi-telemetry-expected-outcomes
+  - id: SYM-ci-check-reuse-develop-push-reuse-input
+    sourceFile: scripts/ci-check-reuse.ts
+    status: active
+    symbol_role: type-shape
+    title: DevelopPushReuseInput
+    origin:
+      kind: agent
+      recorded_at: 2026-12-21T13:42:10.098Z
+  - id: SYM-ci-check-reuse-assess-develop-push-check-reuse
+    title: assessDevelopPushCheckReuse
+    sourceFile: scripts/ci-check-reuse.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-21T13:42:26.654Z
+    relationships:
+      - type: covered_by
+        target: TEST-develop-push-reuse-passing-pull-request
+      - type: implements
+        target: REQ-develop-push-reuse-passing-pull-request
+  - id: SYM-ci-check-reuse-collect-develop-push-reuse-input
+    title: collectDevelopPushReuseInput
+    sourceFile: scripts/ci-check-reuse.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-21T13:42:28.062Z
+    relationships:
+      - type: covered_by
+        target: TEST-develop-push-reuse-passing-pull-request
+      - type: implements
+        target: REQ-develop-push-reuse-passing-pull-request
+  - id: SYM-ci-check-reuse-main
+    title: main
+    sourceFile: scripts/ci-check-reuse.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-21T13:42:29.479Z
+    relationships:
+      - type: covered_by
+        target: TEST-develop-push-reuse-passing-pull-request
+      - type: implements
+        target: REQ-develop-push-reuse-passing-pull-request
+  - id: SYM-test-develop-push-reuse-passing-pull-request
+    granularity_reason: test-suite
+    sourceFile: scripts/tests/ci-check-reuse.test.ts
+    status: active
+    symbol_role: behavioral
+    title: Develop push CI check reuse suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-21T13:49:30.564Z
+    relationships:
+      - type: executable_for
+        target: TEST-develop-push-reuse-passing-pull-request
   - id: SYM-firm-edit-code-symbol-span
     title: SymbolSpan
     sourceFile: packages/cli/src/public/impact/firm-edit-code.ts
