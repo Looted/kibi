@@ -65368,6 +65368,22 @@ symbols:
     relationships:
       - type: executable_for
         target: TEST-plugin-local-semantic
+  - id: SYM-packed-packages-packages-for-pack
+    title: packagesForPack
+    status: active
+    sourceFile: documentation/tests/e2e/packed/packed-packages.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T09:17:46.528Z
+  - id: SYM-helpers-d-tarballs
+    title: Tarballs
+    status: active
+    sourceFile: documentation/tests/e2e/packed/helpers.d.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T09:21:33.911Z
   - id: SYM-janitor-unowned-source-lock-grace-ms
     title: UNOWNED_SOURCE_LOCK_GRACE_MS
     status: active
