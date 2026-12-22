@@ -232,8 +232,8 @@
         "@opencode-ai/plugin": "^1.19.6",
       },
       "devDependencies": {
-        "@opentui/core": "^0.9.9",
         "@opencode-ai/sdk": "^1.19.6",
+        "@opentui/core": "^0.9.9",
         "@opentui/solid": "^0.9.9",
         "@types/node": "latest",
         "typescript": "^5.0.0",
@@ -269,6 +269,18 @@
       "devDependencies": {
         "@getkibi/plugin-sdk": "^0.10.0",
         "@types/node": "latest",
+        "typescript": "^5.7.0",
+      },
+      "peerDependencies": {
+        "@getkibi/plugin-sdk": "^0.10.0",
+      },
+    },
+    "packages/plugin-local-semantic": {
+      "name": "@getkibi/plugin-local-semantic",
+      "version": "0.1.0",
+      "devDependencies": {
+        "@getkibi/plugin-sdk": "^0.10.0",
+        "@types/node": "25.9.8",
         "typescript": "^5.7.0",
       },
       "peerDependencies": {
@@ -461,6 +473,7 @@
     "diff": "^8.0.3",
     "ip-address": "^10.7.3",
     "markdown-it": "^14.3.3",
+    "parse5": "^8.1.1",
     "qs": "^6.16.0",
     "seroval": "^1.6.8",
     "smol-toml": "^1.9.0",
@@ -705,6 +718,8 @@
     "@getkibi/plugin-builtin": ["@getkibi/plugin-builtin@workspace:packages/plugin-builtin"],
 
     "@getkibi/plugin-jev": ["@getkibi/plugin-jev@workspace:packages/plugin-jev"],
+
+    "@getkibi/plugin-local-semantic": ["@getkibi/plugin-local-semantic@workspace:packages/plugin-local-semantic"],
 
     "@getkibi/plugin-sdk": ["@getkibi/plugin-sdk@workspace:packages/plugin-sdk"],
 
@@ -1494,7 +1509,7 @@
 
     "parse-semver": ["parse-semver@1.1.1", "", { "dependencies": { "semver": "^5.1.0" } }, "sha512-Eg1OuNntBMH0ojvEKSrvDSnwLmvVuUOSdylH/pSCPNMIspLlweJyIWXCE+k/5hm3cj/EBUYwmWkjhBALNP4LXQ=="],
 
-    "parse5": ["parse5@7.3.0", "", { "dependencies": { "entities": "^6.0.0" } }, "sha512-IInvU7fabl34qmi9gY8XOVxhYyMyuH2xUNpb2q8/Y+7552KlejkRvqvD19nMoUW/uQGGbqNpA6Tufu5FL5BZgw=="],
+    "parse5": ["parse5@8.1.1", "", { "dependencies": { "entities": "^9.0.0" } }, "sha512-EcR/6WDcU7b2N3vQSxKALCk9lXGtUMQxXio008OEMBE0kavu/7JLfBEeFPzi43nMqVDSbEn3QCK+BMCc9zO//w=="],
 
     "parse5-htmlparser2-tree-adapter": ["parse5-htmlparser2-tree-adapter@7.1.0", "", { "dependencies": { "domhandler": "^5.0.3", "parse5": "^7.0.0" } }, "sha512-ruw5xyKs6lrpo9x9rCZqZZnIUntICjQAd0Wsmp396Ul9lN/h+ifgVV1x1gZHi8euej6wTfpqX8j+BFQxF0NS/g=="],
 
@@ -1986,7 +2001,7 @@
 
     "parse-semver/semver": ["semver@5.7.3", "", { "bin": { "semver": "bin/semver" } }, "sha512-kM18BPOqTi0+TB68703/GJRpAML5Me+IDQsR1J26YB3EFKKNEyHIVZuWDX7+WKQB3tHwDwgk24BfhdpWUbytvQ=="],
 
-    "parse5/entities": ["entities@6.0.1", "", {}, "sha512-aN97NXWF6AWBTahfVOIrB/NShkzi5H7F9r1s9mD3cDj4Ko5f2qhhVoYMibXF7GlLveb/D2ioWay8lxI97Ven3g=="],
+    "parse5/entities": ["entities@9.0.0", "", {}, "sha512-oJFNDJg3kTPwAD1cNn2+WmUq4wFoo09npc3Ydf1D7ED4smRiWrsKnaLxykrTWgyGEcusc87P5dxlAleol9kpkg=="],
 
     "path-scurry/lru-cache": ["lru-cache@11.2.6", "", {}, "sha512-ESL2CrkS/2wTPfuend7Zhkzo2u0daGJ/A2VucJOgQ/C48S/zB8MMeMHSGKYpXhIjbPxfuezITkaBH1wqv00DDQ=="],
 

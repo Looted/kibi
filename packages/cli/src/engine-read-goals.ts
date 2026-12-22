@@ -47,7 +47,6 @@ const PURE_CALLEES: ReadonlySet<string> = new Set([
   "length",
   "sort",
   "msort",
-  "predsort",
   "nth0",
   "nth1",
   "append",
@@ -170,16 +169,48 @@ function isReadCall(module: string, name: string | undefined): boolean {
 }
 
 /**
+ * Mask comments and double/back-quoted strings to spaces, while replacing
+ * single-quoted atoms with a sentinel (`@`) so quoted functors or module
+ * qualifiers (`'pred'(...)`, `mod:'pred'(...)`, `'mod':pred(...)`) remain
+ * detectable instead of vanishing into whitespace.
+ */
+function maskWithQuotedAtomSentinel(goal: string): string {
+  return goal.replace(PROLOG_DATA, (data) =>
+    data.startsWith("'") ? "@" : data.replace(/[^\n]/g, " "),
+  );
+}
+
+/** Quoted atom adjacent to `:` or followed by `(`. */
+const QUOTED_CALL_OR_QUALIFIER = /(?::\s*@|@\s*[:(])/;
+
+/**
  * True when `goal` may run on a read connection beside other reads: every
  * predicate it calls is a known read. Wrappers such as
  * `checks:with_kb_schema_version/2` pass, and the goals they carry are
  * checked the same way.
  */
 export function isConcurrentReadGoal(goal: string): boolean {
+  if (QUOTED_CALL_OR_QUALIFIER.test(maskWithQuotedAtomSentinel(goal))) {
+    return false;
+  }
   const code = maskPrologData(goal);
+  const allowedColons = new Set<number>();
   for (const match of code.matchAll(CALL)) {
     const [, first, second] = match as unknown as [string, string, string?];
     if (!isReadCall(first, second)) return false;
+    if (second !== undefined && match.index !== undefined) {
+      allowedColons.add(match.index + first.length);
+    }
+  }
+  // Reject any `:` that is not part of an allowlisted `mod:pred(` call
+  // (blocks whitespace-separated `mod : pred(...)` and zero-arity
+  // module-qualified goals such as `derived_chr:clear_chr_facts`).
+  for (
+    let index = code.indexOf(":");
+    index !== -1;
+    index = code.indexOf(":", index + 1)
+  ) {
+    if (!allowedColons.has(index)) return false;
   }
   for (const match of code.matchAll(KB_ATOM)) {
     const atom = (match as unknown as [string, string])[1];

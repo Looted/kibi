@@ -13,7 +13,7 @@
 // inspector protocol. bunfig.toml's `[test] root = "test"` breaks bun's
 // directory-argument discovery, so tests are passed as an explicit
 // "./"-prefixed file list (same form scripts/run-unit-coverage.ts uses).
-import { readdirSync } from "node:fs";
+import { globSync, readdirSync } from "node:fs";
 import { join, posix } from "node:path";
 
 // Whole packages in scope: every src/**/*.ts file is mutated and every
@@ -31,6 +31,14 @@ export const MUTATION_PACKAGES = [
   "packages/plugin-search-hints",
   "packages/plugin-builtin",
 ];
+
+/**
+ * Whole packages whose source files are separate units, so that CI can spread
+ * one package over several jobs: agent-core has about 15,000 mutants, each
+ * run against the tests of all whole packages, which no single job finishes
+ * within the job timeout.
+ */
+export const MUTATION_SPLIT_PACKAGES = ["packages/agent-core"];
 
 /**
  * Test files of a whole package in scope that cannot run in the Stryker
@@ -1555,11 +1563,32 @@ export function packageTestFiles() {
   return files.sort();
 }
 
-// The units the gate mutates: a whole package (every src/**/*.ts file) or a
-// single module of CLI_MUTATION_MODULES or PLUGIN_MUTATION_MODULES.
+// Every src/**/*.ts file of a package, relative to the repo root.
+function packageSourceFiles(pkg) {
+  return globSync("**/*.ts", { cwd: join(pkg, "src") })
+    .map((file) => posix.join(pkg, "src", file.replaceAll("\\", "/")))
+    .sort();
+}
+
+// The whole package a unit belongs to: the package itself, or one source file
+// of a split package. Modules of CLI_MUTATION_MODULES and
+// PLUGIN_MUTATION_MODULES belong to no whole package.
+function wholePackageOf(unit) {
+  return MUTATION_PACKAGES.find(
+    (pkg) =>
+      unit === pkg ||
+      (MUTATION_SPLIT_PACKAGES.includes(pkg) && unit.startsWith(`${pkg}/src/`)),
+  );
+}
+
+// The units the gate mutates: a whole package (every src/**/*.ts file), one
+// source file of a split package, or a single module of CLI_MUTATION_MODULES
+// or PLUGIN_MUTATION_MODULES.
 export function mutationUnits() {
   return [
-    ...MUTATION_PACKAGES,
+    ...MUTATION_PACKAGES.flatMap((pkg) =>
+      MUTATION_SPLIT_PACKAGES.includes(pkg) ? packageSourceFiles(pkg) : [pkg],
+    ),
     ...Object.keys(CLI_MUTATION_MODULES),
     ...Object.keys(PLUGIN_MUTATION_MODULES),
   ];
@@ -1580,7 +1609,7 @@ function unitMutate(unit) {
 // tests of every whole package, since the host packages exercise the shared
 // ones (agent-core, plugin-sdk) through their own entry points.
 function unitTests(unit) {
-  if (MUTATION_PACKAGES.includes(unit)) return packageTestFiles();
+  if (wholePackageOf(unit) !== undefined) return packageTestFiles();
   return CLI_MUTATION_MODULES[unit] ?? PLUGIN_MUTATION_MODULES[unit];
 }
 
@@ -1608,14 +1637,18 @@ export const MUTATION_SHARDS = [
     "packages/cli/src/signoff/collect.ts",
     "packages/cli/src/extractors/manifest.ts",
     "packages/cli/src/prolog/swipl-resolver.ts",
-    "packages/cli/src/commands/hook-managers.ts",
-    "packages/cli/src/commands/branch.ts",
     "packages/cli/src/commands/legacy-storage-migration.ts",
+    "packages/cli/src/public/operations/contracts.ts",
+  ],
+  [
     "packages/cli/src/traceability/temp-kb.ts",
+    "packages/cli/src/commands/branch.ts",
+  ],
+  [
+    "packages/cli/src/commands/hook-managers.ts",
     "packages/cli/src/operations/modeling/predicate-inference-2.ts",
     "packages/cli/src/operations/modeling/predicate-score-1.ts",
     "packages/cli/src/operations/modeling/predicate-score-2.ts",
-    "packages/cli/src/public/operations/contracts.ts",
     "packages/cli/src/operations/bootstrap/presentation.ts",
     "packages/cli/src/operations/mutation/plan-apply-journal.ts",
     "packages/cli/src/public/impact/full-kb-quality.ts",
@@ -1640,18 +1673,20 @@ export const MUTATION_SHARDS = [
     "packages/cli/src/logic/ir.ts",
     "packages/cli/src/report/html-report.ts",
     "packages/cli/src/extractors/markdown.ts",
-    "packages/cli/src/commands/prove.ts",
     "packages/cli/src/traceability/impact-review.ts",
     "packages/cli/src/operations/proof/migrate-legacy-receipts.ts",
     "packages/cli/src/operations/proof/java-package-shadow.ts",
     "packages/cli/src/operations/migration/schema6.ts",
+  ],
+  [
+    "packages/cli/src/commands/prove.ts",
     "packages/cli/src/operations/planning/compile-intent.ts",
     "packages/cli/src/public/proof-protocol.ts",
     "packages/cli/src/public/operations/discovery-executors.ts",
-    "packages/cli/src/commands/doctor.ts",
-    "packages/cli/src/commands/check.ts",
-    "packages/cli/src/commands/sync.ts",
   ],
+  ["packages/cli/src/commands/doctor.ts"],
+  ["packages/cli/src/commands/check.ts"],
+  ["packages/cli/src/commands/sync.ts"],
   [
     "packages/cli/src/update-check.ts",
     "packages/cli/src/prolog/codec.ts",
@@ -1973,10 +2008,44 @@ export const MUTATION_SHARDS = [
     "packages/swipl/index.js",
   ],
   [
-    "packages/agent-core",
-    "packages/plugin-builtin",
-    "packages/cli/src/runtime/cli-runtime.ts",
-    "packages/cli/src/commands/usage-remediation.ts",
+    "packages/agent-core/src/knowledge-index.ts",
+    "packages/agent-core/src/level-guard.ts",
+    "packages/agent-core/src/firm-edit-review.ts",
+    "packages/agent-core/src/kb-mcp-tools.ts",
+  ],
+  [
+    "packages/agent-core/src/bash-command.ts",
+    "packages/agent-core/src/decision-guard.ts",
+    "packages/agent-core/src/code-drift.ts",
+  ],
+  [
+    "packages/agent-core/src/read-context.ts",
+    "packages/agent-core/src/snippets.ts",
+    "packages/agent-core/src/retrieval.ts",
+    "packages/agent-core/src/retrieval-tokens.ts",
+    "packages/agent-core/src/reason-text.ts",
+  ],
+  [
+    "packages/agent-core/src/assumption-text.ts",
+    "packages/agent-core/src/checkout-hooks.ts",
+    "packages/agent-core/src/code-contradictions.ts",
+    "packages/agent-core/src/config-settings.ts",
+    "packages/agent-core/src/declaration-names.ts",
+    "packages/agent-core/src/declaration-text.ts",
+    "packages/agent-core/src/downstream-consumers.ts",
+    "packages/agent-core/src/hook-input.ts",
+    "packages/agent-core/src/hook-usage-log.ts",
+    "packages/agent-core/src/index.ts",
+    "packages/agent-core/src/kb-schema.ts",
+    "packages/agent-core/src/kibi-level.ts",
+    "packages/agent-core/src/operation-registry.generated.ts",
+    "packages/agent-core/src/path-policy.ts",
+    "packages/agent-core/src/requirement-candidates.ts",
+    "packages/agent-core/src/session-brief.ts",
+    "packages/agent-core/src/telemetry-signals.ts",
+    "packages/agent-core/src/usage-telemetry.ts",
+    "packages/agent-core/src/version-control.ts",
+    "packages/agent-core/src/workspace-optin.ts",
   ],
   [
     "packages/runtime",

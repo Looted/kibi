@@ -28,6 +28,7 @@ import {
   createBuiltinTsMorphSymbolExtractor,
   createBuiltinTsMorphSymbolExtractorV2,
 } from "./symbols/ts-morph-extractor.js";
+import { createBuiltinPropertyAlignment } from "./vocabulary/builtin-property-alignment.js";
 import { createBuiltinVocabularyAlignment } from "./vocabulary/builtin-vocabulary-alignment.js";
 
 const packageJson = createRequire(import.meta.url)("../package.json") as {
@@ -85,6 +86,11 @@ export {
 } from "./symbols/ts-morph-shared.js";
 
 export {
+  BuiltinPropertyAlignment,
+  createBuiltinPropertyAlignment,
+  propertyDimensionsCompatible,
+} from "./vocabulary/builtin-property-alignment.js";
+export {
   BUILTIN_CLAIM_SIMILARITY_THRESHOLD,
   BUILTIN_SUBJECT_REUSE_THRESHOLD,
   BuiltinVocabularyAlignment,
@@ -114,6 +120,7 @@ export const kibiPlugin = defineKibiPlugin({
     symbolExtractor: createBuiltinTsMorphSymbolExtractor(),
     symbolExtractorV2: createBuiltinTsMorphSymbolExtractorV2(),
     vocabularyAlignment: createBuiltinVocabularyAlignment(),
+    propertyAlignment: createBuiltinPropertyAlignment(),
     // Kibi's own rules live in core; the builtin adds no check policy.
     checkPolicy: {
       id: "kibi-plugin-builtin.check-policy",

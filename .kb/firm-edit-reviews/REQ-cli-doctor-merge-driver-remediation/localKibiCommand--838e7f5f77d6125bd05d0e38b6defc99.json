@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "requirementId": "REQ-cli-doctor-merge-driver-remediation",
+  "sourceFile": "packages/cli/src/utils/merge-driver-setup.ts",
+  "symbol": "localKibiCommand",
+  "verdict": "keeps",
+  "note": "Using yarn exec -- kibi still returns the project-local merge driver command so doctor remediation names only the git config command when .gitattributes already routes manifests.",
+  "statementHash": "sha256:4694e03f854273d7c89a16432e82d2eb07e4e17fad1aec1f6254e58c59709aa5",
+  "codeHash": "sha256:e9dba0f9b671d6c2516e7e34ea490cea19784a8ce13dad688cd0cbc1ad892da2",
+  "startLine": 23,
+  "endLine": 33,
+  "recordedAt": "2026-12-21T00:06:57.980Z"
+}

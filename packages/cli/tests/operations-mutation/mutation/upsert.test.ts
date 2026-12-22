@@ -2535,6 +2535,12 @@ describe("the notes and advice a write reports", () => {
               reclaimedAt: 1,
               reclaimedByPid: process.pid,
             },
+            {
+              pid: 88888,
+              acquiredAt: 0,
+              reclaimedAt: 1,
+              reclaimedByPid: process.pid,
+            },
           ],
         }) as never,
     );
@@ -2544,7 +2550,7 @@ describe("the notes and advice a write reports", () => {
         context({ fs: nodeFilesystem }),
       );
       expect(result.structuredContent?.warnings).toContain(
-        "Reclaimed stale source-authoring lock from dead pid(s): 99999.",
+        "Reclaimed stale source-authoring lock from dead pid(s): 99999, 88888.",
       );
     } finally {
       spy.mockRestore();

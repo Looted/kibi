@@ -496,6 +496,13 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-7fe3546ac2d0
+  - type: executable_for
+    from: SYM-write-routes-harness
+    to: TEST-write-routes-awkward-points
+    created_at: 2026-12-20T01:18:28.508Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-fd9afe902771
   - type: implements
     from: SYM-concurrent-collectors-derived
     to: REQ-check-collectors-merge-fixed-order
@@ -510,3 +517,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-f62bffa819e3
+  - type: executable_for
+    from: SYM-test-property-alignment-capability
+    to: TEST-property-alignment-capability
+    created_at: 2026-12-21T22:56:01.734Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-bf3851b8e618

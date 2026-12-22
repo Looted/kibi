@@ -412,3 +412,24 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-1d828afda298
+  - type: executable_for
+    from: SYM-write-routes-move-to-odd-stems
+    to: TEST-write-routes-awkward-points
+    created_at: 2026-12-20T01:14:30.093Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-a31231deab80
+  - type: implements
+    from: SYM-firm-edit-code-symbol-spans
+    to: REQ-firm-edit-gate-kb-review-firm
+    created_at: 2026-12-21T00:06:44.717Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-b9fb50c54ddb
+  - type: covered_by
+    from: SYM-firm-edit-code-symbol-spans
+    to: TEST-firm-edit-value-type-pair
+    created_at: 2026-12-21T00:06:44.730Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-a0fbdb40abbb

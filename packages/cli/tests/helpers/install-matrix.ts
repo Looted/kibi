@@ -1,4 +1,13 @@
-import { existsSync, mkdirSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import {
   LAYOUTS,
@@ -56,18 +65,65 @@ export function matrixCellFromEnv(
   };
 }
 
+const KIBI_BIN_NAMES = new Set(["kibi", "kibi.cmd", "kibi.exe", "kibi.ps1"]);
+const TOOLCHAIN_BIN_NAMES = ["node", "npm", "pnpm", "yarn", "bun", "git", "sh"];
+
+const maskedDirs = new Map<string, string>();
+let maskedCleanupRegistered = false;
+
+function maskKibiInSharedDir(folder: string): string {
+  const cached = maskedDirs.get(folder);
+  if (cached !== undefined && existsSync(cached)) return cached;
+  const shimDir = mkdtempSync(path.join(os.tmpdir(), "kibi-nokibi-path-"));
+  for (const entry of readdirSync(folder)) {
+    if (KIBI_BIN_NAMES.has(entry)) continue;
+    try {
+      symlinkSync(path.join(folder, entry), path.join(shimDir, entry));
+    } catch {
+      // Skip entries that cannot be linked.
+    }
+  }
+  maskedDirs.set(folder, shimDir);
+  if (!maskedCleanupRegistered) {
+    maskedCleanupRegistered = true;
+    process.once("exit", () => {
+      for (const dir of maskedDirs.values()) {
+        rmSync(dir, { recursive: true, force: true });
+      }
+    });
+  }
+  return shimDir;
+}
+
 /**
- * `PATH` without any folder that holds a `kibi`: a hook that finds the CLI on
- * `PATH` would hide a failure to find the installed one.
+ * `PATH` without any `kibi` binary: a hook that finds the CLI on `PATH` would
+ * hide a failure to find the installed one. When a directory on `PATH` hosts
+ * both `kibi` and a shared toolchain binary (`node`, `npm`, `pnpm`, `yarn`,
+ * `bun`, `git`, `sh`), a filtered symlink directory without `kibi` stands in
+ * for it so the toolchain remains reachable.
  */
 export function pathWithoutKibi(
   searchPath: string = process.env.PATH ?? "",
   exists: (file: string) => boolean = existsSync,
 ): string {
-  return searchPath
-    .split(path.delimiter)
-    .filter((folder) => folder !== "" && !exists(path.join(folder, "kibi")))
-    .join(path.delimiter);
+  const result: string[] = [];
+  for (const folder of searchPath.split(path.delimiter)) {
+    if (folder === "") continue;
+    const hasKibi = [...KIBI_BIN_NAMES].some((name) =>
+      exists(path.join(folder, name)),
+    );
+    if (!hasKibi) {
+      result.push(folder);
+      continue;
+    }
+    const hostsToolchain =
+      existsSync(folder) &&
+      TOOLCHAIN_BIN_NAMES.some((tool) => exists(path.join(folder, tool)));
+    if (hostsToolchain) {
+      result.push(maskKibiInSharedDir(folder));
+    }
+  }
+  return result.join(path.delimiter);
 }
 
 /** What installing Kibi into a case's folder left there. */
