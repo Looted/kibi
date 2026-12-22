@@ -791,9 +791,38 @@ export const ENTITY_FIELD_CODEC: Readonly<Record<EntityFieldName, DomainFieldMet
     ]),
   ) as Readonly<Record<EntityFieldName, DomainFieldMeta>>;
 
-const FACT_FIELD_ENTRIES: ReadonlyArray<readonly [EntityFieldName, DomainFieldMeta]> =
-  (Object.entries(ENTITY_FIELD_CODEC) as Array<[EntityFieldName, DomainFieldMeta]>).filter(
-    ([, meta]) => meta.factField === true,
+const CODEC_GROUP_ORDER: Readonly<Record<FieldCodecKind, number>> = {
+  id: 0,
+  string: 1,
+  json: 2,
+  atom: 3,
+  integer: 4,
+  number: 4,
+  boolean: 5,
+  string_list: 6,
+};
+
+function factFieldOrder(name: EntityFieldName, meta: DomainFieldMeta): number {
+  if (name === "rule_ir") return 20;
+  if (meta.codec === "json") return 21;
+  if (name === "value_set") return 61;
+  if (name === "part_of" || name === "kind_of" || name === "distinct_from") {
+    return 62;
+  }
+  return CODEC_GROUP_ORDER[meta.codec] * 10;
+}
+
+const FACT_FIELD_ENTRIES: ReadonlyArray<
+  readonly [EntityFieldName, DomainFieldMeta]
+> = (
+  Object.entries(ENTITY_FIELD_CODEC) as Array<
+    [EntityFieldName, DomainFieldMeta]
+  >
+)
+  .filter(([, meta]) => meta.factField === true)
+  .sort(
+    ([nameA, metaA], [nameB, metaB]) =>
+      factFieldOrder(nameA, metaA) - factFieldOrder(nameB, metaB),
   );
 
 /**
