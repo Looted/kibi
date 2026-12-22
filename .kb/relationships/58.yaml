@@ -374,6 +374,20 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-a93ec04b91b3
+  - type: covered_by
+    from: SYM-changeset-claims-classifySentence
+    to: TEST-changeset-claims-ledger
+    created_at: 2026-12-18T14:39:13.939Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-b2aecbb134e6
+  - type: implements
+    from: SYM-changeset-claims-classifySentence
+    to: REQ-changeset-claims-forms
+    created_at: 2026-12-18T14:57:43.701Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-6934f0b80e11
   - type: implements
     from: SYM-tarball-entrypoints-verify-tarballs
     to: REQ-release-dry-run-build-pack-install

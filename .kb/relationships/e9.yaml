@@ -643,6 +643,13 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-e9129fc04bf1
+  - type: validates
+    from: TEST-check-collectors-merge-fixed-order
+    to: REQ-check-collectors-merge-fixed-order
+    created_at: 2026-12-19T18:26:09.136Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-77e3894bc260
   - type: verified_by
     from: SCEN-NEG-codex-cursor-zcode-opencode-guarded-change-warns
     to: TEST-codex-cursor-zcode-opencode-guarded-change-warns

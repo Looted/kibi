@@ -426,3 +426,45 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-0fb85371841b
+  - type: validates
+    from: TEST-engine-concurrent-reads
+    to: REQ-engine-read-write-queue
+    created_at: 2026-12-20T13:07:42.860Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-b5c0ce9ac10a
+  - type: validates
+    from: TEST-engine-concurrent-reads
+    to: REQ-engine-read-goal-classification
+    created_at: 2026-12-20T13:07:42.881Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-bfef96a64d8a
+  - type: validates
+    from: TEST-engine-concurrent-reads
+    to: REQ-engine-read-connection-pool
+    created_at: 2026-12-20T13:07:42.892Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-6d848e3c9611
+  - type: validates
+    from: TEST-engine-concurrent-reads
+    to: SCEN-engine-read-write-queue
+    created_at: 2026-12-20T13:07:42.901Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-a17f94ca9d8b
+  - type: validates
+    from: TEST-engine-concurrent-reads
+    to: SCEN-engine-read-goal-classification
+    created_at: 2026-12-20T13:07:42.908Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-86ee7ac05124
+  - type: validates
+    from: TEST-engine-concurrent-reads
+    to: SCEN-engine-read-connection-pool
+    created_at: 2026-12-20T13:07:42.919Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-bf8e91f72e3c

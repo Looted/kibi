@@ -629,3 +629,31 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-304769a72463
+  - type: implements
+    from: SYM-concurrent-collectors-start-collector
+    to: REQ-check-collectors-merge-fixed-order
+    created_at: 2026-12-19T18:26:40.058Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-b49647098991
+  - type: covered_by
+    from: SYM-concurrent-collectors-start-collector
+    to: TEST-check-collectors-merge-fixed-order
+    created_at: 2026-12-19T18:26:40.076Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-802d70879c38
+  - type: implements
+    from: SYM-engine-engine-session-boot
+    to: REQ-engine-read-connection-pool
+    created_at: 2026-12-20T13:07:30.663Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-967b93aff78e
+  - type: covered_by
+    from: SYM-engine-engine-session-boot
+    to: TEST-engine-concurrent-reads
+    created_at: 2026-12-20T13:07:30.682Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-5b0a80f1109d

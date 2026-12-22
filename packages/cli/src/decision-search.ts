@@ -197,8 +197,16 @@ function prepare(
   const key = path.resolve(workspaceRoot);
   const memo = prepared.get(key);
   if (memo?.signature === signature) return memo;
+  const fileExistsCache = new Map<string, boolean>();
   const index = buildRetrievalIndex(entities, edges, {
-    fileExists: (file) => existsSync(path.join(workspaceRoot, file)),
+    fileExists: (file) => {
+      let exists = fileExistsCache.get(file);
+      if (exists === undefined) {
+        exists = existsSync(path.join(workspaceRoot, file));
+        fileExistsCache.set(file, exists);
+      }
+      return exists;
+    },
   });
   const byId = new Map(entities.map((entity) => [entity.id, entity]));
   const position = new Map(index.cards.map((card, at) => [card.id, at]));

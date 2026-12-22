@@ -131,4 +131,35 @@ describe("kibi check --changed --base", () => {
     expect(run.stderr).toContain('"origin/nope" does not name a commit');
     expect(run.stderr).not.toContain("OPERATION_FAILED");
   }, 300_000);
+
+  test("refuses histories that share no commit, as a shallow clone has, with its code and not as a failed run", () => {
+    const emptyTree = workspace.git("hash-object", "-t", "tree", "/dev/null");
+    const lonely = workspace.git("commit-tree", emptyTree, "-m", "lonely");
+    const run = workspace.kibi([
+      "check",
+      "--changed",
+      "--base",
+      lonely,
+      "--json",
+    ]);
+    expect(run.status).toBe(1);
+    expect(run.stderr).toContain("Error [VALIDATION_FAILED]:");
+    expect(run.stderr).toContain("share no commit");
+    expect(run.stderr).not.toContain("OPERATION_FAILED");
+  }, 300_000);
+
+  test("refuses --base with paths, with its code and not as a failed run", () => {
+    const run = workspace.kibi([
+      "check",
+      "--changed",
+      "src/old.ts",
+      "--base",
+      "main",
+      "--json",
+    ]);
+    expect(run.status).toBe(1);
+    expect(run.stderr).toContain("Error [VALIDATION_FAILED]:");
+    expect(run.stderr).toContain("cannot be limited to paths");
+    expect(run.stderr).not.toContain("OPERATION_FAILED");
+  }, 300_000);
 });

@@ -1,6 +1,6 @@
 ---
 id: REQ-core-prolog-process-management
-title: SWI-Prolog process management and JSON-RPC lifecycle
+title: SWI-Prolog process management and framed-protocol lifecycle
 status: open
 created_at: 2026-05-13T10:00:00.000Z
 updated_at: 2026-08-07T15:00:00.000Z
@@ -15,10 +15,10 @@ links:
     target: REQ-001
   - type: specified_by
     target: SCEN-001
-semantic_text: Prolog process management. The CLI manages the SWI-Prolog child process lifecycle including startup, shutdown, and error recovery. Communication with the Prolog engine uses a framed JSON-RPC bridge ensuring robust serialization of complex entity graphs. MCP refreshes the attached branch KB when the same branch snapshot is replaced externally while remaining attached to the branch. One-shot query execution must preserve read-after-write consistency for compound goals. Compound goals including the status query must bypass the PrologProcess result cache. A same-session status query must observe writes made after a previous call.
+semantic_text: Prolog process management. The CLI manages the SWI-Prolog child process lifecycle including startup, shutdown, and error recovery. Communication with the Prolog engine uses a length-prefixed framed protocol over the child's standard input and output, ensuring robust serialization of complex entity graphs. MCP refreshes the attached branch KB when the same branch snapshot is replaced externally while remaining attached to the branch. One-shot query execution must preserve read-after-write consistency for compound goals. Compound goals including the status query must bypass the PrologProcess result cache. A same-session status query must observe writes made after a previous call.
 semantic_clauses:
   - The CLI manages the SWI-Prolog child process lifecycle including startup, shutdown, and error recovery
-  - Communication with the Prolog engine uses a framed JSON-RPC bridge ensuring robust serialization of complex entity graphs
+  - Communication with the Prolog engine uses a length-prefixed framed protocol over the child's standard input and output, ensuring robust serialization of complex entity graphs
   - MCP refreshes the attached branch KB when the same branch snapshot is replaced externally while remaining attached to the branch
   - One-shot query execution must preserve read-after-write consistency for compound goals
   - Compound goals including the status query must bypass the PrologProcess result cache
@@ -33,13 +33,13 @@ semantic_inventory:
       end: 129
     payload_hash: 37298499048a9dc5968885ac5dfc0d436c9dacd83d5e89092efc46e0683cafe3
     reason: Grounded by FACT-core-prolog-process-management-00ED72 via requires_predicate.
-  - claim_key: CLAIM-90709BED7EE396BE
-    claim_text: Communication with the Prolog engine uses a framed JSON-RPC bridge ensuring robust serialization of complex entity graphs
+  - claim_key: CLAIM-0352047C7E536F0B
+    claim_text: Communication with the Prolog engine uses a length-prefixed framed protocol over the child's standard input and output, ensuring robust serialization of complex entity graphs
     role: descriptive
     status: modeled
     span:
       start: 131
-      end: 252
+      end: 305
     payload_hash: 37298499048a9dc5968885ac5dfc0d436c9dacd83d5e89092efc46e0683cafe3
     reason: Grounded by FACT-core-prolog-process-management-E396BE via requires_predicate.
   - claim_key: CLAIM-AB90C4996C5009E0
@@ -47,8 +47,8 @@ semantic_inventory:
     role: normative
     status: modeled
     span:
-      start: 254
-      end: 382
+      start: 307
+      end: 435
     payload_hash: 37298499048a9dc5968885ac5dfc0d436c9dacd83d5e89092efc46e0683cafe3
     reason: Grounded by FACT-core-prolog-process-management-5009E0 via requires_predicate.
   - claim_key: CLAIM-EB52BC80E753E17A
@@ -56,8 +56,8 @@ semantic_inventory:
     role: normative
     status: modeled
     span:
-      start: 384
-      end: 470
+      start: 437
+      end: 523
     payload_hash: 37298499048a9dc5968885ac5dfc0d436c9dacd83d5e89092efc46e0683cafe3
     reason: Grounded by FACT-core-prolog-process-management-53E17A via requires_predicate.
   - claim_key: CLAIM-61866D483A777C0D
@@ -65,8 +65,8 @@ semantic_inventory:
     role: normative
     status: modeled
     span:
-      start: 472
-      end: 556
+      start: 525
+      end: 609
     payload_hash: 37298499048a9dc5968885ac5dfc0d436c9dacd83d5e89092efc46e0683cafe3
     reason: Grounded by FACT-core-prolog-process-management-777C0D via requires_predicate.
   - claim_key: CLAIM-5A7BDFF1926F473B
@@ -74,29 +74,29 @@ semantic_inventory:
     role: normative
     status: modeled
     span:
-      start: 558
-      end: 632
+      start: 611
+      end: 685
     payload_hash: 37298499048a9dc5968885ac5dfc0d436c9dacd83d5e89092efc46e0683cafe3
     reason: Grounded by FACT-core-prolog-process-management-6F473B via requires_predicate.
 semantic_inventory_version: kibi.semantic-inventory.v1
 semantic_source_field: semantic_text
-semantic_source_hash: 1ce46b0cba8e8c6a95f47924d496776b9ab4911acbf16eab1525203ffaab6444
+semantic_source_hash: 855daaf510948dfaec75066f8ec90a110e17d8503975e079e2dcfa031ac36fe1
 logic_claims:
   - CLAIM-A0765917F200ED72
-  - CLAIM-90709BED7EE396BE
+  - CLAIM-0352047C7E536F0B
   - CLAIM-AB90C4996C5009E0
   - CLAIM-EB52BC80E753E17A
   - CLAIM-61866D483A777C0D
   - CLAIM-5A7BDFF1926F473B
 type: req
 origin:
-  kind: migration
-  ref: 'kibi migrate v5->v6 Maintainer decision, 2026-11-10, approving the supersession reasons recovered from history in the KB gold-standard review (reasons batch 1): "Ok"'
-  recorded_at: '2026-10-04T01:17:15.284Z'
+  kind: human
+  ref: 'Phase 3 of the kibi check speed plan (concurrent Prolog engine). Maintainer decision, 2026-12-20, approving the rewording of REQ-core-prolog-process-management as worded: the communication transport is the length-prefixed framed protocol over the child''s standard input and output, not a framed JSON-RPC bridge; the robust-serialization intent is unchanged.'
+  approved_by: maintainer
+  recorded_at: '2026-12-20T13:14:32.307Z'
 ---
-
 The CLI manages the lifecycle of the SWI-Prolog child process, handling startup, shutdown, and error recovery.
-Communication with the Prolog engine is conducted via a JSON-RPC bridge, ensuring robust serialization of complex entity graphs.
+Communication with the Prolog engine is conducted via a length-prefixed framed protocol over the child's standard input and output, ensuring robust serialization of complex entity graphs.
 
 MCP must refresh the attached branch KB when the same branch snapshot is replaced externally (for example, by `kibi sync --rebuild`) while remaining attached to the branch.
 
@@ -104,3 +104,10 @@ Read-after-write consistency is preserved across one-shot (bun) queries: compoun
 
 ## Why this changed
 REQ-001 was a placeholder titled "Critical Feature" with no statement. The Prolog process lifecycle it stood for got its own requirement in the app-surface split. Source: REQ-001 body; commit "docs(req): split app surface requirements", May 13.
+
+## Why this changed (2026-12-20)
+The transport was reworded from a framed JSON-RPC bridge to the length-prefixed framed protocol over the child's standard input and output that the code actually speaks; the robust-serialization intent is unchanged. Maintainer decision, 2026-12-20 (phase 3 of the kibi check speed plan).
+
+## Source
+
+> Phase 3 of the kibi check speed plan (concurrent Prolog engine). Maintainer decision, 2026-12-20, approving the rewording of REQ-core-prolog-process-management as worded: the communication transport is the length-prefixed framed protocol over the child's standard input and output, not a framed JSON-RPC bridge; the robust-serialization intent is unchanged.

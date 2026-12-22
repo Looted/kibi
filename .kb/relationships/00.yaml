@@ -419,3 +419,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-a31231deab80
+  - type: implements
+    from: SYM-firm-edit-code-symbol-spans
+    to: REQ-firm-edit-gate-kb-review-firm
+    created_at: 2026-12-21T00:06:44.717Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-b9fb50c54ddb
+  - type: covered_by
+    from: SYM-firm-edit-code-symbol-spans
+    to: TEST-firm-edit-value-type-pair
+    created_at: 2026-12-21T00:06:44.730Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-a0fbdb40abbb

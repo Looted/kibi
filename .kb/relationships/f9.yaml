@@ -741,3 +741,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-7b5320c15030
+  - type: executable_for
+    from: SYM-test-host-launchers-real-workspace
+    to: TEST-host-launchers-real-workspace
+    created_at: 2026-12-21T11:36:44.538Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-b9006abdacf0

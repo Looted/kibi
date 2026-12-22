@@ -74,7 +74,23 @@ type FakeChild = EventEmitter & {
   kill: (signal?: NodeJS.Signals) => boolean;
 };
 
-const STDERR_FRAME_END = "__KIBI_QUERY_STDERR_END__\n";
+/** A response frame as the Prolog query server writes it. */
+function frame(
+  id: number,
+  status: "T" | "F",
+  segments: readonly string[],
+): Buffer {
+  return Buffer.from(
+    `R ${id} ${status} ${segments.length}\n${segments
+      .map((segment) => `${Buffer.byteLength(segment)}\n${segment}`)
+      .join("")}`,
+  );
+}
+
+/** The frame id a request written to the child's stdin carries. */
+function requestId(chunk: unknown): number {
+  return Number(/^Q \d+ (\d+) /.exec(String(chunk))?.[1]);
+}
 
 function asSpawn(impl: () => FakeChild | never): typeof childProcess.spawn {
   return impl as unknown as typeof childProcess.spawn;
@@ -94,6 +110,16 @@ function fakeChild(
 ): FakeChild {
   const stdout = options.stdout === false ? null : new EventEmitter();
   const stderr = options.stderr === false ? null : new EventEmitter();
+  if (options.echoTrue && stdout) {
+    // The server announces itself once the process reads its stdout.
+    const on = stdout.on.bind(stdout);
+    stdout.on = ((event: string, listener: (...args: unknown[]) => void) => {
+      on(event, listener);
+      if (event === "data")
+        queueMicrotask(() => stdout.emit("data", frame(0, "T", [""])));
+      return stdout;
+    }) as never;
+  }
   const child = new EventEmitter() as FakeChild;
   child.stdout = stdout;
   child.stderr = stderr;
@@ -106,10 +132,7 @@ function fakeChild(
     options.stdin === false
       ? null
       : Object.assign(new EventEmitter(), {
-          write(chunk: string) {
-            if (options.echoTrue && stdout && String(chunk).includes("true.")) {
-              queueMicrotask(() => stdout.emit("data", Buffer.from("true.\n")));
-            }
+          write() {
             return true;
           },
           end() {
@@ -291,12 +314,11 @@ describe("prolog remaining: interactive start and query errors", () => {
     });
     await prolog.start();
     stdin().write = (chunk: string) => {
-      if (
-        String(chunk).includes("overflow") ||
-        String(chunk).includes("catch")
-      ) {
-        last().stdout?.emit("data", Buffer.alloc(8 * 1024 * 1024 + 64, 0x61));
-      }
+      // A segment longer than the output bound.
+      last().stdout?.emit(
+        "data",
+        Buffer.from(`R ${requestId(chunk)} T 1\n${8 * 1024 * 1024 + 64}\n`),
+      );
       return true;
     };
     const overflowed = await prolog.query("overflow");
@@ -313,6 +335,7 @@ describe("prolog remaining: interactive start and query errors", () => {
     stdin().write = () => {
       last().killed = true;
       last().exitCode = 1;
+      last().emit("exit", 1, null);
       return true;
     };
     const interrupted = await dead.query("dead-child");
@@ -326,10 +349,12 @@ describe("prolog remaining: interactive start and query errors", () => {
       timeout: 500,
     });
     await errored.start();
-    stdin().write = () => {
-      last().stderr?.emit(
+    stdin().write = (chunk: string) => {
+      last().stdout?.emit(
         "data",
-        Buffer.from("__KIBI_STAGE__:commit\nERROR: existence_error\n"),
+        frame(requestId(chunk), "F", [
+          "__KIBI_STAGE__:commit\nERROR: existence_error\n",
+        ]),
       );
       return true;
     };
@@ -513,8 +538,8 @@ describe("prolog remaining: process-tree teardown and translators", () => {
         diagnostics: string,
       ): string;
       lastDiagnosticStage(text: string): string | null;
-      appendErrorChunk(chunk: Buffer): void;
-      appendOutputChunk(chunk: Buffer): void;
+      appendErrorChunk(child: unknown, chunk: Buffer): void;
+      clearQueryBuffers(): void;
     };
 
     proto.signalProcessTree({ pid: undefined } as ChildProcess, "SIGTERM");
@@ -566,12 +591,13 @@ describe("prolog remaining: process-tree teardown and translators", () => {
       proto.addDiagnosticStage("msg", "kb_commit_upsert(x)", "no stage"),
     ).toBe("msg");
     expect(proto.lastDiagnosticStage("")).toBeNull();
+    proto.clearQueryBuffers.call(prolog);
     proto.appendErrorChunk.call(
       prolog,
+      {},
       Buffer.alloc(8 * 1024 * 1024 + 8, 0x63),
     );
-    proto.appendErrorChunk.call(prolog, Buffer.from("ignored"));
-    proto.appendOutputChunk.call(prolog, Buffer.from("x"));
+    proto.appendErrorChunk.call(prolog, {}, Buffer.from("ignored"));
     await prolog.terminate();
     await prolog.terminate();
   });
@@ -642,11 +668,7 @@ describe("prolog remaining: process-tree teardown and translators", () => {
     let queryWrites = 0;
     stdin().write = (chunk: string) => {
       queryWrites += 1;
-      last().stderr?.emit("data", Buffer.from(STDERR_FRAME_END));
-      last().stdout?.emit(
-        "data",
-        Buffer.from("X = 1.\n__KIBI_QUERY_FRAME_END__\ntrue.\n\n"),
-      );
+      last().stdout?.emit("data", frame(requestId(chunk), "T", ["", "X", "1"]));
       return Boolean(chunk);
     };
     const first = await prolog.query("kb_entity('REQ-CACHE', req, Props)");
@@ -688,11 +710,7 @@ describe("prolog remaining: process-tree teardown and translators", () => {
     const writes: string[] = [];
     stdin().write = (chunk: string) => {
       writes.push(String(chunk));
-      last().stderr?.emit("data", Buffer.from(STDERR_FRAME_END));
-      last().stdout?.emit(
-        "data",
-        Buffer.from("__KIBI_QUERY_FRAME_END__\ntrue.\n\n"),
-      );
+      last().stdout?.emit("data", frame(requestId(chunk), "T", [""]));
       return true;
     };
     const result = await prolog.query("kb_assert_entity(req, [])");
@@ -733,11 +751,7 @@ describe("prolog remaining: process-tree teardown and translators", () => {
     const writes: string[] = [];
     stdin().write = (chunk: string) => {
       writes.push(String(chunk));
-      last().stderr?.emit("data", Buffer.from(STDERR_FRAME_END));
-      last().stdout?.emit(
-        "data",
-        Buffer.from("__KIBI_QUERY_FRAME_END__\ntrue.\n\n"),
-      );
+      last().stdout?.emit("data", frame(requestId(chunk), "T", [""]));
       return true;
     };
     const result = await prolog.query("kb_assert_entity(req, [])");
@@ -749,7 +763,7 @@ describe("prolog remaining: process-tree teardown and translators", () => {
     await prolog.terminate();
   });
 
-  test("answers only once the frame goal's own toplevel answer has been read", async () => {
+  test("answers only once the whole frame has been read", async () => {
     const restoreEnvFn = isolateKibiEnv();
     restores.push(restoreEnvFn);
     const children: FakeChild[] = [];
@@ -766,22 +780,17 @@ describe("prolog remaining: process-tree teardown and translators", () => {
       if (child === undefined) throw new Error("spawn was not called");
       return child;
     };
-    const stdin = (): NonNullable<FakeChild["stdin"]> => {
-      const stream = last().stdin;
-      if (!stream) throw new Error("spawned Prolog child has no stdin");
-      return stream;
-    };
     const prolog = new PrologProcess({
       swiplPath: "/usr/bin/env",
       oneShot: false,
       timeout: 2_000,
     });
     await prolog.start();
-    stdin().write = () => {
-      // SWI writes the marker, then answers the writeln/1 goal separately.
-      last().stdout?.emit("data", Buffer.from("X = 1.\n\n"));
-      last().stderr?.emit("data", Buffer.from(STDERR_FRAME_END));
-      last().stdout?.emit("data", Buffer.from("__KIBI_QUERY_FRAME_END__\n"));
+    const whole = frame(1, "T", ["", "X", "1"]);
+    const stdin = last().stdin;
+    if (!stdin) throw new Error("spawned Prolog child has no stdin");
+    stdin.write = () => {
+      last().stdout?.emit("data", whole.subarray(0, whole.length - 1));
       return true;
     };
     let settled = false;
@@ -791,17 +800,14 @@ describe("prolog remaining: process-tree teardown and translators", () => {
     });
     await new Promise((resolve) => setTimeout(resolve, 120));
     expect(settled).toBe(false);
-    last().stdout?.emit("data", Buffer.from("true.\n"));
-    await new Promise((resolve) => setTimeout(resolve, 120));
-    expect(settled).toBe(false);
-    last().stdout?.emit("data", Buffer.from("\n"));
+    last().stdout?.emit("data", whole.subarray(whole.length - 1));
     const result = await pending;
     expect(result.success).toBe(true);
     expect(result.bindings.X).toBe("1");
     await prolog.terminate();
   });
 
-  test("waits for the stderr frame end so late diagnostics still classify the answer", async () => {
+  test("classifies the diagnostics its answer frame carries", async () => {
     const restoreEnvFn = isolateKibiEnv();
     restores.push(restoreEnvFn);
     const children: FakeChild[] = [];
@@ -813,49 +819,30 @@ describe("prolog remaining: process-tree teardown and translators", () => {
       }),
     );
     restores.push(() => spawn.mockRestore());
-    const last = (): FakeChild => {
-      const child = children.at(-1);
-      if (child === undefined) throw new Error("spawn was not called");
-      return child;
-    };
     const prolog = new PrologProcess({
       swiplPath: "/usr/bin/env",
       oneShot: false,
       timeout: 2_000,
     });
     await prolog.start();
-    const stdin = last().stdin;
+    const child = children.at(-1) as FakeChild;
+    const stdin = child.stdin;
     if (!stdin) throw new Error("spawned Prolog child has no stdin");
     let written = "";
     stdin.write = (chunk: string) => {
       written += String(chunk);
-      // The stdout pipe is read before the stderr pipe in this turn.
-      last().stdout?.emit(
+      child.stdout?.emit(
         "data",
-        Buffer.from("false.\n\n__KIBI_QUERY_FRAME_END__\ntrue.\n\n"),
+        frame(requestId(chunk), "F", [
+          "ERROR: Arguments are not sufficiently instantiated\n",
+        ]),
       );
       return true;
     };
-    let settled = false;
-    const pending = prolog.query("atom_length(X, _)").then((result) => {
-      settled = true;
-      return result;
-    });
-    await new Promise((resolve) => setTimeout(resolve, 20));
-    expect(settled).toBe(false);
-    expect(written).toContain(
-      `writeln(user_error, '__KIBI_QUERY_STDERR_END__')`,
-    );
-    last().stderr?.emit(
-      "data",
-      Buffer.from(
-        `ERROR: Arguments are not sufficiently instantiated\n${STDERR_FRAME_END}`,
-      ),
-    );
-    const result = await pending;
+    const result = await prolog.query("atom_length(X, _)");
+    expect(written).toBe("Q 0 1 17\natom_length(X, _)");
     expect(result.success).toBe(false);
-    expect(result.error).not.toContain("__KIBI_QUERY_STDERR_END__");
-    expect(result.error).not.toBe("Query failed");
+    expect(result.error).toBe("Arguments are not sufficiently instantiated");
     await prolog.terminate();
   });
 });

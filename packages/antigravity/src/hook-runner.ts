@@ -4,6 +4,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
+import { recordRoute } from "@getkibi/agent-core/route-trace";
 
 import {
   type ShellRead,
@@ -221,6 +222,18 @@ export function normalizeEditArgs(
 ): Record<string, unknown> {
   const fields = fieldsOf(toolArgs);
   if (toolName === "edit_file") {
+    if (Array.isArray(fields.Edits)) {
+      return {
+        edits: fields.Edits.map((edit) => {
+          const record = fieldsOf(edit);
+          return {
+            old_string: record.Target,
+            new_string: record.Replacement,
+            replace_all: true,
+          };
+        }),
+      };
+    }
     return {
       old_string: fields.Target,
       new_string: fields.Replacement,
@@ -1403,6 +1416,7 @@ function dispatchHook(
 }
 
 export async function main(run: typeof runHook = runHook): Promise<void> {
+  recordRoute("hook", "antigravity");
   const raw = parseStdinJson(await readStdin());
   try {
     const result = await run(raw);
