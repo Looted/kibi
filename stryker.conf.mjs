@@ -13,7 +13,7 @@
 // inspector protocol. bunfig.toml's `[test] root = "test"` breaks bun's
 // directory-argument discovery, so tests are passed as an explicit
 // "./"-prefixed file list (same form scripts/run-unit-coverage.ts uses).
-import { readdirSync } from "node:fs";
+import { globSync, readdirSync } from "node:fs";
 import { join, posix } from "node:path";
 
 // Whole packages in scope: every src/**/*.ts file is mutated and every
@@ -1565,20 +1565,9 @@ export function packageTestFiles() {
 
 // Every src/**/*.ts file of a package, relative to the repo root.
 function packageSourceFiles(pkg) {
-  const files = [];
-  const walk = (rel) => {
-    for (const entry of readdirSync(join(pkg, "src", rel), {
-      withFileTypes: true,
-    })) {
-      if (entry.isDirectory()) {
-        walk(posix.join(rel, entry.name));
-      } else if (entry.name.endsWith(".ts")) {
-        files.push(posix.join(pkg, "src", rel, entry.name));
-      }
-    }
-  };
-  walk("");
-  return files.sort();
+  return globSync("**/*.ts", { cwd: join(pkg, "src") })
+    .map((file) => posix.join(pkg, "src", file.replaceAll("\\", "/")))
+    .sort();
 }
 
 // The whole package a unit belongs to: the package itself, or one source file
