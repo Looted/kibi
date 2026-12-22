@@ -1462,7 +1462,13 @@ export async function addSemanticInventory(
   sandbox: TestSandbox,
   relativePath: string,
 ): Promise<void> {
-  const dist = join(sandbox.npmPrefix, "node_modules", "@getkibi", "cli", "dist");
+  const dist = join(
+    sandbox.npmPrefix,
+    "node_modules",
+    "@getkibi",
+    "cli",
+    "dist",
+  );
   const load = async (path: string) =>
     (await import(pathToFileURL(join(dist, path)).href)) as Record<
       string,
