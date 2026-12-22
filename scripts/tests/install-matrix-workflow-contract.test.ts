@@ -33,7 +33,9 @@ describe("ci-install-matrix", () => {
 
   test("covers every package manager and layout the install helpers know", () => {
     expect(block).toContain(`manager: [${PACKAGE_MANAGERS.join(", ")}]`);
-    expect(block).toContain(`layout: [${LAYOUTS.join(", ")}]`);
+    for (const layout of LAYOUTS) {
+      expect(block).toContain(`KIBI_MATRIX_LAYOUT: ${layout}`);
+    }
     expect(block).toContain("fail-fast: false");
   });
 
@@ -41,7 +43,9 @@ describe("ci-install-matrix", () => {
     expect(block).toContain("needs: [reuse, ci-package-contract]");
     expect(block).toContain("name: kibi-tarballs");
     expect(block).toContain("KIBI_MATRIX_MANAGER: ${{ matrix.manager }}");
-    expect(block).toContain("KIBI_MATRIX_LAYOUT: ${{ matrix.layout }}");
+    for (const layout of LAYOUTS) {
+      expect(block).toContain(`KIBI_MATRIX_LAYOUT: ${layout}`);
+    }
     expect(block).toContain("KIBI_TEST_TARBALLS:");
     expect(block).toContain("tests/consumer/upgrade-corpus.test.ts");
   });

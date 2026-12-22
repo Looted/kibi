@@ -566,3 +566,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-d21449eb2882
+  - type: assumes
+    from: SCEN-NEG-develop-push-reuse-passing-pull-request-VIOLATED
+    to: FACT-NEG-develop-push-reuse-passing-pull-request-VIOLATED
+    created_at: 2026-12-21T14:18:48.534Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-b2cc1f6ca2d0

@@ -31,25 +31,26 @@ on:
 
 jobs:
   # A train of one pull request whose assembled tree is the tree its member
-  # already passed does not run the jobs below. Any other train, and every
-  # other event, runs them. A skipped reuse job (the usual pull request)
-  # starts those jobs immediately.
+  # already passed, or a develop push whose merge commit tree is the tree the
+  # landed train or directly merged pull request already passed, does not run
+  # the jobs below. Any other event runs them. A skipped reuse job (the usual
+  # pull request) starts those jobs immediately.
   reuse:
-    name: Decide whether this train can reuse its member's checks
-    if: ${{ github.event_name == 'pull_request' && startsWith(github.head_ref, 'merge-train/') && github.event.pull_request.head.repo.full_name == github.repository && github.base_ref == 'develop' }}
+    name: Decide whether this run can reuse tested checks
+    if: ${{ (github.event_name == 'pull_request' && startsWith(github.head_ref, 'merge-train/') && github.event.pull_request.head.repo.full_name == github.repository && github.base_ref == 'develop') || (github.event_name == 'push' && github.ref == 'refs/heads/develop') }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     outputs:
-      execute: ${{ steps.decide.outcome == 'success' && steps.decide.outputs.reuse == 'true' && 'false' || 'true' }}
-      member-run-id: ${{ steps.decide.outputs.source_run_id }}
-      member-run-url: ${{ steps.decide.outputs.source_run_url }}
+      execute: ${{ ((steps.decide.outcome == 'success' && steps.decide.outputs.reuse == 'true') || (steps.train.outcome == 'success' && steps.train.outputs.reuse == 'true')) && 'false' || 'true' }}
+      member-run-id: ${{ steps.decide.outputs.source_run_id || steps.train.outputs.source_run_id }}
+      member-run-url: ${{ steps.decide.outputs.source_run_url || steps.train.outputs.source_run_url }}
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.sha }}
-          # Depth 2 keeps the train head, the second parent of this pull
-          # request's merge commit. The member commit is fetched by the script.
+          # Depth 2 keeps both parents of a merge commit (a train PR's merge
+          # commit or a develop push merge commit).
           fetch-depth: 2
 
       - name: Setup Bun
@@ -59,6 +60,7 @@ jobs:
 
       - name: Decide whether the member's checks cover this tree
         id: decide
+        if: ${{ github.event_name == 'pull_request' }}
         continue-on-error: true
         env:
           GH_TOKEN: ${{ github.token }}
@@ -66,6 +68,17 @@ jobs:
           KIBI_REUSE_ARTIFACT: kibi-ci-attestation
           KIBI_REUSE_CHECK: ci-required
         run: bun scripts/ci-check-reuse.ts decide "$RUNNER_TEMP/kibi-check-decision.json"
+
+      - name: Decide whether the landed train's checks cover this develop push
+        id: train
+        if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/develop' }}
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          KIBI_REUSE_WORKFLOW: .github/workflows/ci.yml
+          KIBI_REUSE_ARTIFACT: kibi-ci-attestation
+          KIBI_REUSE_CHECK: ci-required
+        run: bun scripts/ci-check-reuse.ts decide-train "$RUNNER_TEMP/kibi-check-decision.json"
 
   ci-typecheck-build:
     needs: [reuse]
@@ -1137,7 +1150,7 @@ jobs:
   # `git commit` through the installed pre-commit hook, and `kibi doctor`, with
   # no other `kibi` on PATH. Package manager caches are restored between runs.
   ci-install-matrix:
-    name: ci-install-matrix (${{ matrix.manager }}, ${{ matrix.layout }})
+    name: ci-install-matrix (${{ matrix.manager }})
     needs: [reuse, ci-package-contract]
     if: ${{ always() && (needs.reuse.result == 'skipped' || needs.reuse.outputs.execute != 'false') && github.actor != 'nektos/act' && !inputs.skip_tests && needs.ci-package-contract.result == 'success' }}
     runs-on: ubuntu-latest
@@ -1146,7 +1159,6 @@ jobs:
       fail-fast: false
       matrix:
         manager: [npm, pnpm, yarn, bun]
-        layout: [root, member]
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -1190,11 +1202,19 @@ jobs:
           mkdir -p "$RUNNER_TEMP/kibi-tarballs"
           find packages -maxdepth 2 -name '*.tgz' -exec cp {} "$RUNNER_TEMP/kibi-tarballs/" \;
           ls "$RUNNER_TEMP/kibi-tarballs"
-      - name: Run the upgrade corpus against the installed CLI
+      - name: Run the upgrade corpus against the installed CLI (root layout)
         working-directory: packages/cli
         env:
           KIBI_MATRIX_MANAGER: ${{ matrix.manager }}
-          KIBI_MATRIX_LAYOUT: ${{ matrix.layout }}
+          KIBI_MATRIX_LAYOUT: root
+          KIBI_TEST_TARBALLS: ${{ runner.temp }}/kibi-tarballs
+          KIBI_TELEMETRY: "0"
+        run: bun test --timeout 240000 tests/consumer/upgrade-corpus.test.ts
+      - name: Run the upgrade corpus against the installed CLI (member layout)
+        working-directory: packages/cli
+        env:
+          KIBI_MATRIX_MANAGER: ${{ matrix.manager }}
+          KIBI_MATRIX_LAYOUT: member
           KIBI_TEST_TARBALLS: ${{ runner.temp }}/kibi-tarballs
           KIBI_TELEMETRY: "0"
         run: |

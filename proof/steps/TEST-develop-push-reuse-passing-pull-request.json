@@ -1,0 +1,12 @@
+{
+  "test_id": "TEST-develop-push-reuse-passing-pull-request",
+  "steps": [
+    [
+      "bun",
+      "test",
+      "--timeout",
+      "60000",
+      "./scripts/tests/ci-check-reuse.test.ts"
+    ]
+  ]
+}
