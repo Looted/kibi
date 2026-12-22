@@ -1,4 +1,5 @@
 import path from "node:path";
+import { isOwnedByWorkspace } from "./workspace-optin.js";
 
 /**
  * What a workspace path means for Kibi guidance.
@@ -268,7 +269,8 @@ export function canonicalizeWorkspacePath(
     workspaceRelative.length === 0 ||
     workspaceRelative === ".." ||
     workspaceRelative.startsWith("../") ||
-    path.isAbsolute(workspaceRelative)
+    path.isAbsolute(workspaceRelative) ||
+    !isOwnedByWorkspace(workspaceRoot, absolute)
   ) {
     return undefined;
   }
