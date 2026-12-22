@@ -1,9 +1,9 @@
 ---
 "@getkibi/agent-core": minor
-"@getkibi/claude": patch
+"kibi-claude": patch
 "@getkibi/codex": patch
 "@getkibi/cursor": patch
-"@getkibi/zcode": patch
+"kibi-zcode": patch
 ---
 
 <!-- release: new -->
