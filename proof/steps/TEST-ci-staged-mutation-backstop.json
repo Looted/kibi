@@ -1,0 +1,19 @@
+{
+  "test_id": "TEST-ci-staged-mutation-backstop",
+  "steps": [
+    [
+      "bun",
+      "test",
+      "--timeout",
+      "60000",
+      "./scripts/tests/staged-mutation.test.ts",
+      "./scripts/tests/staged-mutation-config.test.ts",
+      "./scripts/tests/ci-staged-mutation-job.test.ts"
+    ],
+    [
+      "bun",
+      "run",
+      "documentation/tests/e2e/staged-mutation.e2e.ts"
+    ]
+  ]
+}

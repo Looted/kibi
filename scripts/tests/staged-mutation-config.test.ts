@@ -4,6 +4,7 @@ import {
   STAGED_IGNORE_PATTERNS,
   STAGED_LANE_CONFIGS,
   STAGED_REPORT_DIR,
+  stagedConcurrency,
   stagedConfig,
 } from "../../stryker.staged.conf.mjs";
 
@@ -55,6 +56,19 @@ describe("stryker.staged.conf.mjs", () => {
     expect(stagedConfig(bare, ENV).ignorePatterns).toEqual(
       STAGED_IGNORE_PATTERNS,
     );
+  });
+
+  test("takes Stryker's worker count from KIBI_STAGED_MUTATION_CONCURRENCY when it is a positive integer", () => {
+    expect(stagedConfig(BASE, ENV)).not.toHaveProperty("concurrency");
+    expect(
+      stagedConfig(BASE, { ...ENV, KIBI_STAGED_MUTATION_CONCURRENCY: "2" })
+        .concurrency,
+    ).toBe(2);
+    for (const bad of ["", "0", "-1", "1.5", "two"]) {
+      expect(
+        stagedConcurrency({ KIBI_STAGED_MUTATION_CONCURRENCY: bad }),
+      ).toEqual({});
+    }
   });
 
   test("refuses a missing or malformed scope", () => {
