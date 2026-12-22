@@ -11,6 +11,7 @@
   "overrides": {
     "cross-spawn": "^7.1.0",
     "diff": "^8.0.3",
+    "domutils": "^4.0.3",
     "ip-address": "^10.7.3",
     "markdown-it": "^14.3.3",
     "parse5": "^8.1.1",
