@@ -4,11 +4,11 @@
   "sourceFile": "packages/cli/src/commands/migrate.ts",
   "symbol": "migrateCommand",
   "verdict": "keeps",
-  "note": "A no-op 22 to 23 step and its note were added, and the refusal of a newer schema now prints the shared upgrade message; the schema 13 gitignore and index handling is untouched.",
+  "note": "After merging develop (#1159), migrateCommand still derives symbol coordinates locally; this branch adds schema-23 domain coverage migration alongside develop error categories.",
   "statementHash": "sha256:201c86e5ee4e66d300d6ecf7402f47dd6a2cf6eda6a2e9b0c36ce755586f792c",
-  "codeHash": "sha256:ce2ea2eeefa8bdb1b137c9e9df88c8725883826634f18b1b22e74ff91a96a8b4",
+  "codeHash": "sha256:22177f1929cb3698d5939b369ab33d9644af10086eb51fe8a0062194ad3ad7cb",
   "startLine": 1046,
-  "endLine": 1810,
-  "codeLines": 738,
-  "recordedAt": "2026-12-18T20:50:14.785Z"
+  "endLine": 1814,
+  "codeLines": 742,
+  "recordedAt": "2026-12-22T03:54:37.698Z"
 }
