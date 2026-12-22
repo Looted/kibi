@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-commit-gate-sibling-rules",
+  "sourceFile": "packages/cli/src/public/impact/sibling-rules-range.ts",
+  "symbol": "listSnapshotReviews",
+  "verdict": "keeps",
+  "note": "The listing of a tree's verdict files is unchanged; it now belongs to the child requirement that reads verdicts from the change's own tree.",
+  "statementHash": "sha256:51fb5a8df8280c6423bbf6a1978a2e300ac7913446f50e5198c62226df8f3c0b",
+  "codeHash": "removed",
+  "startLine": 0,
+  "endLine": 0,
+  "recordedAt": "2026-12-19T07:30:42.714Z"
+}

@@ -25,6 +25,7 @@ export const packagesForPack = [
   "plugin-jev",
   "plugin-ui",
   "plugin-search-hints",
+  "plugin-local-semantic",
   "plugin-treesitter",
   ...languagePackDirs,
   "swipl",

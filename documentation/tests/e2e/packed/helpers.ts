@@ -779,6 +779,7 @@ export interface Tarballs extends Record<LanguagePackDir, string> {
   "plugin-jev": string;
   "plugin-ui": string;
   "plugin-search-hints": string;
+  "plugin-local-semantic": string;
   "plugin-treesitter": string;
   swipl: string;
   /**

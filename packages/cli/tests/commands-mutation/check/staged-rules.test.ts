@@ -2,7 +2,10 @@ import { afterEach, beforeEach, describe, expect, spyOn, test } from "bun:test";
 import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { projectionCacheDirectory } from "../../../src/commands/check.js";
 import * as detached from "../../../src/runtime/detached-snapshot.js";
+import * as signoffCollect from "../../../src/signoff/collect.js";
+import * as decisionApprovals from "../../../src/signoff/decision-approvals.js";
 import { projectionCacheLocation } from "../../../src/traceability/projection-cache.js";
 import * as autoCompile from "../../../src/utils/auto-compile.js";
 import * as resolver from "../../../src/utils/branch-resolver.js";
@@ -664,5 +667,211 @@ describe("impact evidence", () => {
       .collectStagedKibiDiagnostics?.[0] as [{ mode: unknown }, string];
     expect(evidence.mode).toEqual({ kind: "missing" });
     expect(manifestPath).toBe(".kb/symbols.yaml");
+  });
+
+  test("sibling-rule diagnostics receive staged readers, renames, and unstaged check", async () => {
+    const after = side("ok");
+    h.world.analysis = new Map([["src/a.ts", { after }]]);
+    h.world.inventory = [
+      src("src/a.ts"),
+      src("src/new.ts", { oldPath: "src/old.ts" }),
+    ];
+    let diffReply: string | Error = " src/a.ts \n";
+    const diffCalls: (readonly string[])[] = [];
+    h.world.git = (args) => {
+      if (args[0] === "show") {
+        if (args[1]?.includes("missing")) throw new Error("missing");
+        return `blob ${args[1]}`;
+      }
+      if (args[0] === "diff") {
+        diffCalls.push(args);
+        if (diffReply instanceof Error) throw diffReply;
+        return diffReply;
+      }
+      if (args[0] === "ls-tree") return "";
+      throw new Error(`unexpected git ${args.join(" ")}`);
+    };
+    const diag = {
+      id: "sibling_rule_unreviewed",
+      severity: "error",
+      blocking: true,
+      message: "review sibling",
+      files: ["src/a.ts"],
+      docs: [],
+    };
+    h.set("createSiblingRuleDiagnostics", async () => [diag]);
+    expect(await h.run()).toBe(1);
+    expect(h.output()).toMatchObject({ qualityDiagnostics: [diag] });
+
+    const options = h.calls.createSiblingRuleDiagnostics?.[0]?.[0] as {
+      knowledge: unknown;
+      readBaseKnowledge: () => unknown;
+      changedPaths: Set<string>;
+      codeHash: {
+        readFile: (file: string) => string | undefined;
+        declarationsOf: (file: string, content: string) => Promise<unknown>;
+      };
+      readRequirementText: (req: { source: string }) => string | undefined;
+      readReview: (reviewPath: string) => string | undefined;
+      hasUnstagedChanges: (file: string) => boolean;
+    };
+    expect(options.knowledge).toBe(h.world.entities);
+    expect(options.changedPaths).toEqual(
+      new Set(["src/a.ts", "src/new.ts", "src/old.ts"]),
+    );
+    expect(options.readBaseKnowledge()).toBe(h.world.entities);
+    h.set("readSnapshotKnowledge", () => {
+      throw new Error("corrupt base");
+    });
+    expect(options.readBaseKnowledge()).toEqual([]);
+
+    expect(options.codeHash.readFile("src/a.ts")).toBe("blob HEAD:src/a.ts");
+    expect(options.codeHash.readFile("missing.ts")).toBeUndefined();
+    expect(options.readRequirementText({ source: REQ })).toBe(`blob HEAD:${REQ}`);
+    expect(options.readRequirementText({ source: "missing.md" })).toBeUndefined();
+    expect(options.readReview(".kb/sibling-reviews/r.yaml")).toBe(
+      "blob HEAD:.kb/sibling-reviews/r.yaml",
+    );
+    expect(options.readReview("missing.yaml")).toBeUndefined();
+
+    const extractCalls: Array<
+      [
+        { path: string; status: string; content: string; hunkRanges: unknown[] },
+        unknown,
+        { analyzeText: () => Promise<unknown> },
+      ]
+    > = [];
+    h.set(
+      "extractSymbolsFromStagedFileAsync",
+      async (
+        file: { path: string; status: string; content: string; hunkRanges: unknown[] },
+        lookup: unknown,
+        opts: { analyzeText: () => Promise<unknown> },
+      ) => {
+        extractCalls.push([file, lookup, opts]);
+        return [];
+      },
+    );
+    await options.codeHash.declarationsOf("src/a.ts", "export const a = 1;");
+    await options.codeHash.declarationsOf("src/other.ts", "export const b = 2;");
+    expect(extractCalls[0]?.[0]).toStrictEqual({
+      path: "src/a.ts",
+      status: "A",
+      content: "export const a = 1;",
+      hunkRanges: [],
+    });
+    expect(await extractCalls[0]?.[2].analyzeText()).toBe(after);
+    expect(await extractCalls[1]?.[2].analyzeText()).toStrictEqual({
+      analyzed: "src/other.ts",
+      text: "export const b = 2;",
+    });
+
+    expect(options.hasUnstagedChanges("src/a.ts")).toBe(true);
+    expect(diffCalls[0]).toStrictEqual([
+      "diff",
+      "--name-only",
+      "--",
+      ":(literal)src/a.ts",
+    ]);
+    diffReply = "   \n";
+    expect(options.hasUnstagedChanges("src/a.ts")).toBe(false);
+    diffReply = new Error("git failed");
+    expect(options.hasUnstagedChanges("src/a.ts")).toBe(false);
+  });
+
+  test("projectionCacheDirectory handles explicit stores, attachment errors, and read-only snapshots", () => {
+    const spy = spyOn(resolver, "resolveReadBranchAttachment");
+    try {
+      expect(projectionCacheDirectory("/ws", { kbPath: "/kb" })).toBeUndefined();
+      expect(spy).not.toHaveBeenCalled();
+
+      const existingStore = os.tmpdir();
+      spy.mockReturnValueOnce({
+        error: "detached",
+        storePath: existingStore,
+      } as never);
+      expect(projectionCacheDirectory("/ws", { branch: "main" })).toBeUndefined();
+
+      spy.mockReturnValueOnce({
+        storePath: existingStore,
+        readOnly: "detached",
+      } as never);
+      expect(projectionCacheDirectory("/ws", { branch: "main" })).toBeUndefined();
+
+      spy.mockReturnValueOnce({
+        storePath: existingStore,
+        "": "trap",
+      } as never);
+      const located = projectionCacheDirectory("/ws", { branch: "main" });
+      expect(located).toBeString();
+      expect(located).toBe(projectionCacheLocation(existingStore));
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
+  test("decision gate receives staged scope, relocated renames, diff filter, and head approvals reader", async () => {
+    const gitSeen: (readonly string[])[] = [];
+    h.world.inventory = [src("src/a.ts")];
+    h.world.snapshot.renameResolved = [{ from: "src/old.ts", to: "src/moved.ts" }];
+    h.world.git = (args) => {
+      gitSeen.push(args);
+      if (args[0] === "ls-tree") {
+        return ".kb/decision-approvals/a.json\n.kb/decision-approvals/b.json";
+      }
+      if (args[0] === "show") {
+        if (args[1]?.includes("missing")) throw new Error("missing");
+        return `blob ${args[1]}`;
+      }
+      if (args[0] === "diff" || args[0] === "log") {
+        return `git:${args.join(" ")}`;
+      }
+      throw new Error(`unexpected git ${args.join(" ")}`);
+    };
+
+    const collectSpy = spyOn(signoffCollect, "collectDecisions").mockReturnValue(
+      [] as never,
+    );
+    const approvalsSpy = spyOn(
+      decisionApprovals,
+      "readApprovals",
+    ).mockReturnValue([] as never);
+    try {
+      await h.run();
+      const [cwd, scope, opts] = collectSpy.mock.calls[0] as unknown as [
+        string,
+        string,
+        { relocated: string[]; git: (args: string[]) => string },
+      ];
+      expect(cwd).toBe(process.cwd());
+      expect(scope).toBe("staged");
+      expect(opts.relocated).toStrictEqual(["src/moved.ts"]);
+      expect(opts.git(["diff", "--cached", "HEAD", "--", "a"])).toBe(
+        "git:diff --cached -- a",
+      );
+      expect(opts.git(["log", "-1", "HEAD"])).toBe("git:log -1 HEAD");
+
+      const [approvalNames, readApproval] = approvalsSpy.mock.calls[0] as [
+        string[],
+        (name: string) => string | undefined,
+      ];
+      expect(approvalNames).toStrictEqual([
+        ".kb/decision-approvals/a.json",
+        ".kb/decision-approvals/b.json",
+      ]);
+      expect(readApproval(".kb/decision-approvals/a.json")).toBe(
+        "blob HEAD:.kb/decision-approvals/a.json",
+      );
+      expect(readApproval("missing.json")).toBeUndefined();
+
+      // Also verify empty fallback when renameResolved is undefined.
+      delete h.world.snapshot.renameResolved;
+      await h.run();
+      const opts2 = collectSpy.mock.calls[1]?.[2] as { relocated: string[] };
+      expect(opts2.relocated).toStrictEqual([]);
+    } finally {
+      collectSpy.mockRestore();
+      approvalsSpy.mockRestore();
+    }
   });
 });
