@@ -9,9 +9,9 @@ tags:
   - exports
 origin:
   kind: human
-  ref: 'Maintainer decision (2026-12-21): "Yes, but prefer expanding runtime, so there are less published packages." Supersedes ADR-002.'
+  ref: 'Maintainer decision (2026-12-21): "Yes, but prefer expanding runtime, so there are less published packages." Supersedes ADR-002. The current wording was approved by the maintainer decision of 2026-12-23: "Approve all as listed".'
   approved_by: maintainer
-  recorded_at: '2026-12-22T05:34:12.736Z'
+  recorded_at: '2026-12-23T09:19:34.536Z'
 id: ADR-runtime-layered-ownership
 type: adr
 ---
