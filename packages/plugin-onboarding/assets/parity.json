@@ -1,0 +1,103 @@
+{
+  "modelId": "klom-v1-int8",
+  "vocabSize": 8192,
+  "embedDim": 256,
+  "docLabels": [
+    "normative_intent",
+    "rationale",
+    "observation",
+    "open_question",
+    "ignore"
+  ],
+  "symbolRoleLabels": [
+    "behavioral",
+    "type_only",
+    "wiring",
+    "config_invariant"
+  ],
+  "metrics": {
+    "docSpanValAcc": 1.0,
+    "symbolRoleValAcc": 1.0,
+    "codeMatchValAcc": 0.8385,
+    "testMatchValAcc": 0.8333,
+    "origUnseenVal": {
+      "doc_span": 1.0,
+      "symbol_role": 1.0,
+      "code_match": 0.9091,
+      "test_match": 0.8929,
+      "macro_avg": 0.9505
+    },
+    "hardMultilangVal": {
+      "doc_span": 1.0,
+      "symbol_role": 1.0,
+      "code_match": 0.8385,
+      "test_match": 0.8333,
+      "macro_avg": 0.9179
+    },
+    "frozenBaseline": {
+      "orig_unseen_val": {
+        "doc_span": 1.0,
+        "symbol_role": 1.0,
+        "code_match": 0.8864,
+        "test_match": 0.8214,
+        "macro_avg": 0.9269
+      },
+      "hard_multilang_val": {
+        "doc_span": 0.9684,
+        "symbol_role": 1.0,
+        "code_match": 0.7692,
+        "test_match": 0.7111,
+        "macro_avg": 0.8622
+      }
+    }
+  },
+  "cases": {
+    "docSpan": {
+      "input": {
+        "heading": "Security & Limits",
+        "text": "Inbound signed webhook timestamps expire after 300 seconds and return HTTP 401."
+      },
+      "probs": [
+        0.9999999,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "topLabel": "normative_intent"
+    },
+    "symbolRole": {
+      "input": {
+        "name": "MAX_WEBHOOK_TIMESTAMP_SKEW_SEC",
+        "kind": "const",
+        "signature": "export const MAX_WEBHOOK_TIMESTAMP_SKEW_SEC = 300;",
+        "path": "src/webhooks/limits.ts"
+      },
+      "probs": [
+        0.0135914,
+        0.0057546,
+        0.0059229,
+        0.974731
+      ],
+      "topLabel": "config_invariant"
+    },
+    "codeMatch": {
+      "input": {
+        "source": "verifyWebhookTimestampWindow export function verifyWebhookTimestampWindow(ts: number)",
+        "path": "src/webhooks/policy.ts",
+        "req": "Inbound signed webhook timestamps must fall within a 5 minute replay window.",
+        "subjectKey": "webhook_dispatcher.signature_tolerance"
+      },
+      "score": 0.7246158
+    },
+    "testMatch": {
+      "input": {
+        "source": "webhook HMAC replay protection > rejects replayed webhook payloads older than 5 minutes",
+        "path": "tests/webhook_dispatcher.test.ts",
+        "req": "Inbound signed webhook timestamps must fall within a 5 minute replay window.",
+        "subjectKey": "webhook_dispatcher.signature_tolerance"
+      },
+      "score": 0.9875924
+    }
+  }
+}

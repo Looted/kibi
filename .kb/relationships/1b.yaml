@@ -517,6 +517,20 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-92a122b0ad51
+  - type: implements
+    from: SYM-onboarding-harvester-harvest-onboarding-result
+    to: REQ-onboarding-harvester-output-contract
+    created_at: 2026-12-22T11:02:50.816Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-64b1589fdd77
+  - type: covered_by
+    from: SYM-onboarding-harvester-harvest-onboarding-result
+    to: TEST-bootstrap-offline-plugins
+    created_at: 2026-12-22T11:02:50.822Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-acfa01b3b69b
   - type: depends_on
     from: REQ-kibi-check-domain-staged-read
     to: REQ-kibi-check-domain-member-coverage

@@ -1,5 +1,5 @@
 ---
-title: An external semantic classifier shall load only for kb_semantic_advisor or kb_compile_intent, by an exhaustive proof
+title: An external semantic classifier shall load only for kb_semantic_advisor, kb_compile_intent or kb_plan_bootstrap, by an exhaustive proof
 status: passing
 tags:
   - proof
@@ -18,7 +18,7 @@ proof_contract:
   domain_source:
     symbol_id: SYM-cap-plugin-external-semantic-classifier-operations-2fb73e29
   proves:
-    - CLAIM-C22A6481F799BDA3
+    - CLAIM-AC26B2B8712572C7
 origin:
   kind: agent
   recorded_at: '2026-10-29T10:31:22.047Z'
@@ -26,20 +26,20 @@ id: TEST-proof-external-classifier-operations
 type: test
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-029464544af6255acb1dfdbd
+    receipt_id: PR-b2e0eaf07d9df78d14ce4a6c
     test_id: TEST-proof-external-classifier-operations
     scope: unit
     outcome: passed
-    code_snapshot: 3c6f7a067e2ab0504cd50a436afc932996f0113c1d34c22543841216caf9cbb4
-    environment_hash: 8c28bfe97999f50f6b499d06d26c16ce63bd84a450e406e91985a733468b47c7
-    started_at: '2026-12-23T04:45:40.762Z'
-    finished_at: '2026-12-23T05:00:42.571Z'
-    artifact_digest: 5c21ff4846703d63d2865f3a37c6f5b5466a2cf198c28725dcfb2d6e20cdc427
-    contract_hash: ce93b77b40b45c348ebf7f58dc82787bb261e4098c304e213c5d73a8da068376
-    binding_hash: 7da32cb7c0b088d3b9c1416ef613359a7cae0c1fc1b1d65fa5dbb768b8dd9001
-    fingerprint: 74d8590cd141c43d067916d1f9ff3abd4c3cf5c7a5d001eeedac0326063de7ab
+    code_snapshot: 6a153b49ec3cf5c8a7243fe0bb724df12380cbb2e61b6d251f83d2144257476b
+    environment_hash: 114832ed09273138cf1b4fc0e28f03cc356725e7e240bccf0117e45557f6397a
+    started_at: '2026-12-22T13:07:06.365Z'
+    finished_at: '2026-12-22T13:07:06.564Z'
+    artifact_digest: 4d0d7ad52160951ddec83c4008557c6126857881f39a2253fd6de46e287e0c14
+    contract_hash: 1afa91981c1e1e55ac3ae7f3262f1f75dabcba7c58c352d609dcde60f1dce3ef
+    binding_hash: e06c8ac0c6b4097357cf20b859e886964aa09358fb7acb73dddc1d3eb966d48d
+    fingerprint: d09b2814bf04e337762f7d12beacb4aef7988a7fa46b8298d3d71fef1295dc7c
     fingerprint_components:
-      contract: ce93b77b40b45c348ebf7f58dc82787bb261e4098c304e213c5d73a8da068376
+      contract: 1afa91981c1e1e55ac3ae7f3262f1f75dabcba7c58c352d609dcde60f1dce3ef
       integration: 41d3ed0ab7afab1838edccfd3c24450bd77214cd1a41cdc82378e69a99b2e84f
       command: 7c365191a875641a88c83d96feedbb95a8c54007a2602b1eaa2e7742d2ae0e24
       bindings: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
@@ -69,22 +69,26 @@ proof_receipts:
         members:
           - kb_semantic_advisor
           - kb_compile_intent
+          - kb_plan_bootstrap
       results:
         - member: kb_semantic_advisor
           outcome: passed
         - member: kb_compile_intent
           outcome: passed
-    certificate_digest: e9602cf3f8b91fe15ab63cb1be4959915c85131d9eabbd2d199d669b03b17057
+        - member: kb_plan_bootstrap
+          outcome: passed
+    certificate_digest: a133fba861c24a25d6711cef43486a1ca3960db9dce4d790a3d4af45d50bea97
     claim_bindings:
-      - claim_key: CLAIM-C22A6481F799BDA3
-        requirement_id: REQ-capability-plugin-vocabulary
-        fact_id: FACT-external-classifier-operations
+      - claim_key: CLAIM-AC26B2B8712572C7
+        requirement_id: REQ-capability-plugin-vocabulary-v2
+        fact_id: FACT-external-classifier-operations-v2
         binding: derived
         scope: code
         obligation:
           kind: set_equals
           members:
             - kb_compile_intent
+            - kb_plan_bootstrap
             - kb_semantic_advisor
 ---
 Proves that an external semantic classifier shall load only for kb_semantic_advisor or kb_compile_intent, against the code Kibi reads at ingest.

@@ -24,6 +24,7 @@ Every length counts bytes.
 
 ```
 query:    Q <connection> <id> <bytes>\n<goal text, <bytes> bytes>
+check:    C <connection> <id> <bytes>\n<goal text, <bytes> bytes>
 answer:   R <id> <T|F> <segments>\n
           then per segment: <bytes>\n<text, <bytes> bytes>
 ```
@@ -32,6 +33,13 @@ answer:   R <id> <T|F> <segments>\n
   thread, so queries on one connection run in order and queries on different
   connections can run at the same time. Connection 0 serves every query; the
   read pool that follows uses connections 1..N for reads.
+- A check frame runs nothing from its text: it asks whether a client may run
+  it (see [Which goals a client may run](#which-goals-a-client-may-run)).
+- A goal's text is read from the frame as a string, never as a list of its
+  characters, so a goal as large as the socket takes (64 MiB a request) is
+  read. A goal of many terms can still exceed Prolog's stack limit (some tens
+  of millions of list elements); that is reported as
+  `Not enough resources: stack`.
 - Segment 0 holds what the goal wrote to `user_error` (messages, warnings,
   `__KIBI_ERROR__:` terms). On success the other segments are name/value
   pairs of the goal's variables, written quoted. Variables whose name starts
@@ -80,9 +88,10 @@ left or cancelled it.
 
 ## Which goals a client may run
 
-The `query` method takes Prolog text. Before the daemon runs it, it asks
-`kibi_goal_guard` (`packages/core/src/goal_guard.pl`), which reads the text as
-the query server does and walks the term. It is an allow list with one rule:
+The `query` method takes Prolog text. Before the daemon runs it, it sends the
+text in a check frame to `kibi_goal_guard`
+(`packages/core/src/goal_guard.pl`), which reads it as the query server does
+and walks the term. It is an allow list with one rule:
 every position a goal can be run from is walked, every branch of a disjunction
 or if-then-else and every meta-predicate argument and closure included
 (`maplist`, `foldl`, `forall`, `ignore`, `catch`, `findall`, `>>` lambdas and
@@ -96,16 +105,28 @@ what decides what runs, must be written out in the goal:
 - `format` only with a constant format string without `~@` or `~W`;
 - `throw` only of an atom or a standard or Kibi error class.
 
+`kb_attach/1`, `kb_detach/0` and `kb_migrate_legacy/2` are refused although
+`kb` exports them: attaching or migrating a store consults the `.pl` files of
+the directory named, which runs their directives. The daemon attaches the
+store it serves itself, and Kibi's other callers of these run a Prolog process
+of their own.
+
 A client loads a core module with `kb:kb_use_core_module(File)`, which takes
 the file name of one of the modules clients call and loads the copy beside the
 engine's `kb.pl`.
 
 Anything else is refused, and so are a variable in goal or module position,
-dict functional notation and text that does not read as one term. A new
+dict functional notation and text that does not read as exactly one term (a
+closing full stop may be left out; text after it is refused). A goal the guard
+runs out of resources on is reported as that, not as refused. A new
 predicate an operation needs must be added to the guard. The guard limits what
 the socket runs; the socket's directory permissions remain what keeps other
 users out, and an allowed Kibi predicate still does what it says, including
 writing the store or exporting it to a path the client names.
+
+A certificate bundle does not travel as goal text: the typed `certificates`
+command carries it as data, and the daemon puts it in, or reads it from, a
+temporary file of its own.
 
 SWI-Prolog reads some terms as messages and formats them, and a format runs a
 goal. So errors are reported through `kibi_error_report`
