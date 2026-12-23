@@ -363,6 +363,10 @@ For strict claims, `vocabularyAlignment` reports how the clause subject was reso
 The modeling call is read-only. Applying its plan is a separate mutation and must follow the caller's authorization boundary. The write-set is deterministic and idempotent—the same claim produces the same stable entity IDs. Apply authorized writes through sequential `kb_upsert` calls.
 
 
+#### `mode: "test-plan"`
+
+Takes `entityId` (a requirement or ADR) instead of `text`, with optional `language` (`typescript`, `python`, `rust`, `prolog`), `limit` (1 to 200, default 12), `offset` and `uncoveredOnly`. It returns the plan described under [`kibi derive-test-plan`](cli-reference.md#kibi-derive-test-plan-entityid-alias-kibi-testgen): obligations, `upsertSpecs` to apply in order with `kb_upsert`, the symbols tests must not mock and a failing test template. It writes nothing.
+
 #### `mode: "predicates"` (`kb_suggest_predicates`)
 
 Suggest ontology predicate candidates for a prose requirement before an agent writes freeform ontology notes. Agents should spell out the requirement claim, call this mode, then either apply a returned `fact_kind: predicate` plan linked with `requires_predicate`, supply exact `argumentBindings` when a fitting schema still has unbound arguments, or record the returned `review:ontology-gap` observation when no predicate fits. The gap observation is a review note, not a semantic claim: it quotes the claim in `claim_text` without a `claim_key`, carries `review:ontology-gap` and `needs_schema_extension` in `tags` (a tag is not an entity, so no relationship points at it), explains in `document.body` that no predicate schema fits, and stays queryable by tag without entering the contradiction lane. Apply it with `kb_upsert` exactly as returned.

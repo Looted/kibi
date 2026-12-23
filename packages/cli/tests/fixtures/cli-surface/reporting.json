@@ -112,8 +112,8 @@
     "aliases": [
       "testgen"
     ],
-    "description": "Derive a deterministic kibi.test-plan.v1 with uncovered obligations, apply-plan batches, forbidden-mock symbols, and test templates",
-    "summary": "Derive a deterministic kibi.test-plan.v1 for a requirement or ADR.",
+    "description": "Derive a test plan (kibi.test-plan.v1) for a requirement or ADR: its obligations, kb_upsert specs for draft scenarios, the symbols tests must not mock and a failing test template. The JSON and MCP form is kb_model mode test-plan.",
+    "summary": "Derive a test plan for a requirement or ADR.",
     "arguments": [
       {
         "name": "entityId",
@@ -126,13 +126,13 @@
     "options": [
       {
         "flags": "--lang <language>",
-        "description": "Target language: typescript|python|rust|prolog",
+        "description": "Template language: typescript|python|rust|prolog",
         "default": "typescript",
         "mandatory": false
       },
       {
         "flags": "--limit <n>",
-        "description": "Obligation page size (default 12)",
+        "description": "Obligations per page, 1-200",
         "default": "12",
         "mandatory": false
       },
@@ -144,7 +144,7 @@
       },
       {
         "flags": "--uncovered-only",
-        "description": "Include only uncovered obligations",
+        "description": "Page only the uncovered obligations",
         "default": null,
         "mandatory": false
       },

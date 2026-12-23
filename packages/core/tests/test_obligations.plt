@@ -457,4 +457,84 @@ test(negative_literals_and_constant_arguments_must_match, [
     states('REQ', logic_mcdc, States),
     assertion(States == [mcdc_condition_false-uncovered, mcdc_condition_true-covered]).
 
+% A scenario that assumes what an uncovered obligation lists, and expects its
+% prediction, covers it.
+assume_listed(Req, Index, Obligation) :-
+    format(atom(ScenId), 'S-LISTED-~w', [Index]),
+    findall(FactId,
+        (   nth0(Position, Obligation.assumptions, Assumption),
+            format(atom(FactId), 'F-LISTED-~w-~w', [Index, Position]),
+            assumption_fact(FactId, Assumption)
+        ),
+        FactIds),
+    scenario(Req, ScenId, Obligation.predicted, FactIds).
+
+assumption_fact(Id, Assumption) :-
+    Assumption.fact_kind == predicate,
+    !,
+    atom_string(Name, Assumption.predicate_name),
+    atom_string(Name, NameText),
+    predicate_fact(Id, NameText, Assumption.predicate_args, Assumption.polarity).
+assumption_fact(Id, Assumption) :-
+    atom_concat(value_, Assumption.value_type, ValueKey),
+    Value = Assumption.value,
+    format(string(Subject), '~w', [Assumption.subject_key]),
+    format(string(Property), '~w', [Assumption.property_key]),
+    fixture_entity(fact, Id, [
+        fact_kind=property_value,
+        subject_key=Subject,
+        property_key=Property,
+        operator=Assumption.operator,
+        value_type=Assumption.value_type,
+        ValueKey=Value
+    ]).
+
+still_uncovered(Obligation) :-
+    get_dict(coverage, Obligation, uncovered).
+
+listed_assumptions_cover(Req) :-
+    requirement_test_obligations(Req, _{limit: 200}, Before),
+    include(still_uncovered, Before.obligations, Uncovered),
+    assertion(Uncovered \== []),
+    forall(nth0(Index, Uncovered, Obligation),
+           assume_listed(Req, Index, Obligation)),
+    requirement_test_obligations(Req, _{limit: 200, uncoveredOnly: true}, After),
+    assertion(After.obligations == []),
+    assertion(After.matchingObligations == 0),
+    assertion(After.totalObligations == Before.totalObligations).
+
+test(listed_predicate_assumptions_cover_their_obligations, [
+    setup(fixture_kb_open(Dir)), cleanup(fixture_kb_close(Dir))
+]) :-
+    user_atom(authenticated, A),
+    user_atom(active, B),
+    user_atom(suspended, C),
+    format(string(Body), '{"kind":"all","items":[~s,~s]}', [A, B]),
+    format(string(Exceptions), '[~s]', [C]),
+    rule_requirement('REQ', Body, Exceptions),
+    listed_assumptions_cover('REQ').
+
+test(listed_assumptions_cover_disjunctions_and_negations, [
+    setup(fixture_kb_open(Dir)), cleanup(fixture_kb_close(Dir))
+]) :-
+    user_atom(admin, A),
+    user_atom(banned, B),
+    format(string(Body), '{"kind":"any","items":[~s,{"kind":"not","item":~s}]}', [A, B]),
+    rule_requirement('REQ', Body, "[]"),
+    listed_assumptions_cover('REQ').
+
+test(listed_value_assumptions_cover_string_and_order_obligations, [
+    setup(fixture_kb_open(Dir)), cleanup(fixture_kb_close(Dir))
+]) :-
+    fixture_entity(req, 'REQ', []),
+    fixture_entity(fact, 'F-MODE', [fact_kind=property_value, subject_key="job",
+        property_key="mode", operator=eq, value_type=string, value_string="strict",
+        claim_key="CLAIM-MODE", claim_text="mode is strict"]),
+    fixture_entity(fact, 'F-ORDER', [fact_kind=property_value, subject_key="job",
+        property_key="transitions", operator=eq, value_type=set,
+        value_set=["queued -> sent"], claim_key="CLAIM-ORDER", claim_text="order"]),
+    fixture_rel(requires_property, 'REQ', 'F-MODE'),
+    fixture_rel(requires_property, 'REQ', 'F-ORDER'),
+    listed_assumptions_cover('REQ').
+
 :- end_tests(test_obligations).

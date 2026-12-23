@@ -222,6 +222,39 @@ describe("runEngineDaemon in-process", () => {
     await daemon;
   }, 60_000);
 
+  test("forwards only read-only typed RPC methods", async () => {
+    const root = tempRoot();
+    ensureBranchStoreManifest(root, "main");
+    const socketPath = engineSocketPath(root, "main");
+    const daemon = runEngineDaemon({
+      workspaceRoot: root,
+      branch: "main",
+      socketPath,
+    });
+    await waitForSocket(socketPath);
+    const client = new EngineClient({
+      workspaceRoot: root,
+      branch: "main",
+      timeout: 20_000,
+    });
+    try {
+      await client.start(false);
+      expect(await client.rpc("get_entity", { id: "REQ-absent" })).toEqual({
+        ok: true,
+        result: { found: false, entity: null },
+      });
+      for (const method of ["save", "retract_source", "shutdown"]) {
+        await expect(client.rpc(method as "save", {})).rejects.toThrow(
+          `does not forward the RPC method '${method}'`,
+        );
+      }
+      await client.stop(false);
+    } finally {
+      await client.terminate();
+    }
+    await daemon;
+  }, 60_000);
+
   test("serves EngineClient RPCs in-process and reports getPid", async () => {
     const previousIdle = process.env.KIBI_ENGINE_IDLE_TIMEOUT_MS;
     process.env.KIBI_ENGINE_IDLE_TIMEOUT_MS = "60000";

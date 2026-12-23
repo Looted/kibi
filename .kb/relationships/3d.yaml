@@ -454,3 +454,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-2473aa9b11f3
+  - type: implements
+    from: SYM-derive-test-plan-execute
+    to: REQ-kibi-test-plan-derivation
+    created_at: 2026-12-23T04:43:30.425Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-a39c16157826
+  - type: covered_by
+    from: SYM-derive-test-plan-execute
+    to: TEST-kibi-test-plan-derivation
+    created_at: 2026-12-23T04:43:30.462Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-c134ec54e05c

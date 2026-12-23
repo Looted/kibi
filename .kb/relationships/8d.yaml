@@ -895,3 +895,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-a7873a6fcb3c
+  - type: executable_for
+    from: SYM-test-plan-fixtures-obligation
+    to: TEST-kibi-test-plan-derivation
+    created_at: 2026-12-23T05:30:35.648Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-f51afb676647

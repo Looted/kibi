@@ -80,6 +80,8 @@ obligation_coverage_summary(EntityId, Summary) :-
 %   - limit: integer (default 12; capped at 200)
 %   - offset: integer (default 0)
 %   - dimensions: list of dimension atoms/strings to include
+%   - uncoveredOnly: true pages only the uncovered obligations; the counts
+%     keep describing all of them
 requirement_test_obligations(EntityId, Options, Report) :-
     obligation_preview_limit(DefaultLimit),
     option_int(Options, limit, DefaultLimit, Limit0),
@@ -128,6 +130,11 @@ requirement_test_obligations(EntityId, Options, Report) :-
     dedupe_obligations_by_id(Filtered, AllObligations),
 
     length(AllObligations, Total),
+    (   is_dict(Options), get_dict(uncoveredOnly, Options, true)
+    ->  include(uncovered_obligation, AllObligations, Paged)
+    ;   Paged = AllObligations
+    ),
+    length(Paged, Matching),
     count_coverage(AllObligations, covered, CoveredCount),
     count_coverage(AllObligations, uncovered, UncoveredCount),
     count_coverage(AllObligations, waived, WaivedCount),
@@ -141,14 +148,15 @@ requirement_test_obligations(EntityId, Options, Report) :-
 
     (   Total > Limit -> PreviewLimitReached = true ; PreviewLimitReached = false ),
 
-    slice_obligations(AllObligations, Offset, Limit, Page),
+    slice_obligations(Paged, Offset, Limit, Page),
     length(Page, PageLen),
-    (   Offset + PageLen < Total -> HasMore = true ; HasMore = false ),
+    (   Offset + PageLen < Matching -> HasMore = true ; HasMore = false ),
 
     Report = _{
         entityId: EntityId,
         obligations: Page,
         totalObligations: Total,
+        matchingObligations: Matching,
         coveredCount: CoveredCount,
         uncoveredCount: UncoveredCount,
         waivedCount: WaivedCount,
@@ -191,7 +199,8 @@ numeric_boundary_obligation(FactId, ScenIds, Obl) :-
         predicted: Predicted,
         coverage: Coverage,
         scenarios: Covering,
-        assumption: CDict.assumption
+        assumption: CDict.assumption,
+        assumptions: [CDict.assumption]
     }.
 
 % ---------------------------------------------------------------------------
@@ -215,6 +224,7 @@ mcdc_rule_obligations(RuleFactId, ScenIds, Obligations) :-
                 witness_scenarios(ScenIds, Predicted, rule_exercised(Witness), Covering),
                 witness_state(rule_expressible(Witness), Expressible),
                 obligation_coverage_state(Covering, Predicted, Expressible, Waiver, Coverage),
+                rule_assumptions(Witness, Assumptions),
                 Obl = _{
                     obligationId: OblId,
                     dimension: logic_mcdc,
@@ -224,7 +234,8 @@ mcdc_rule_obligations(RuleFactId, ScenIds, Obligations) :-
                     description: Desc,
                     predicted: Predicted,
                     coverage: Coverage,
-                    scenarios: Covering
+                    scenarios: Covering,
+                    assumptions: Assumptions
                 }
             ),
             Obligations)
@@ -346,6 +357,82 @@ expressible(any(Items), false) :-
 
 negated(true, false).
 negated(false, true).
+
+% The predicate facts a scenario assumes to exercise a witness, or [] when no
+% facts can state it.  A rule variable takes one placeholder constant, so the
+% facts share its binding.
+rule_assumptions(witness(Required, Forbidden), Assumptions) :-
+    (   maplist(stated_clause, Required, Lists),
+        append(Lists, Literals),
+        findall(holds(Namespace, Name, Args, Asserted),
+            member(literal(Namespace, Name, Args, Asserted), Literals),
+            Facts),
+        \+ ( member(Exception, Forbidden),
+             assumed(Exception, true, Facts, _)
+           )
+    ->  sort(Literals, Unique),
+        maplist(predicate_assumption, Unique, Assumptions)
+    ;   Assumptions = []
+    ).
+
+stated_clause(Expr-Value, Literals) :-
+    stated(Expr, Value, Literals).
+
+stated(atom(Namespace, Name, Args, Polarity, _), Value,
+       [literal(Namespace, Name, Values, Asserted)]) :-
+    maplist(stated_argument, Args, Values),
+    literal_value(Polarity, Asserted, Value).
+stated(not(Inner), Value, Literals) :-
+    negated(Value, Negated),
+    stated(Inner, Negated, Literals).
+stated(all(Items), true, Literals) :- !,
+    maplist(stated_as(true), Items, Lists),
+    append(Lists, Literals).
+stated(all(Items), false, Literals) :-
+    member(Item, Items),
+    stated(Item, false, Literals).
+stated(any(Items), true, Literals) :-
+    member(Item, Items),
+    stated(Item, true, Literals).
+stated(any(Items), false, Literals) :-
+    maplist(stated_as(false), Items, Lists),
+    append(Lists, Literals).
+
+stated_as(Value, Expr, Literals) :-
+    stated(Expr, Value, Literals).
+
+stated_argument(var(Name, _), Value) :-
+    format(atom(Value), 'some_~w', [Name]).
+stated_argument(const(Value, _), Value).
+stated_argument(number(Number, _), Value) :-
+    format(atom(Value), '~w', [Number]).
+
+predicate_assumption(
+    literal(Namespace, Name, Args, Asserted),
+    _{fact_kind: predicate, predicate_namespace: Namespace,
+      predicate_name: Name, predicate_args: Args, polarity: Asserted}
+).
+
+% The property facts a scenario assumes to exercise a string or order
+% obligation; [] when none can.
+value_assumptions(value(Subject, Property, Spec), Assumptions) :-
+    (   stated_value(Spec, ValueType, Value)
+    ->  value_operator(ValueType, Op),
+        Assumptions = [_{fact_kind: property_value, subject_key: Subject,
+                         property_key: Property, operator: Op,
+                         value_type: ValueType, value: Value}]
+    ;   Assumptions = []
+    ).
+
+stated_value(empty(_, _), string, "").
+stated_value(whitespace(_, _), string, " ").
+stated_value(delimiter(_, _, _), string, "first,second").
+stated_value(Spec, set, [Member]) :-
+    exercised_pair(Spec, From, To),
+    format(string(Member), '~w -> ~w', [From, To]).
+
+value_operator(set, includes).
+value_operator(string, eq).
 
 % The scenario's predicate facts give the witness its values under one
 % binding of the rule's variables.
@@ -526,6 +613,7 @@ string_and_order_obligations_for_fact(FactId, ScenIds, Obligations) :-
                 witness_scenarios(ScenIds, Pred, value_exercised(Witness), Covering),
                 witness_state(value_expressible(Witness), Expressible),
                 obligation_coverage_state(Covering, Pred, Expressible, Waiver, Coverage),
+                value_assumptions(Witness, Assumptions),
                 Obl = _{
                     obligationId: OblId,
                     dimension: Dim,
@@ -537,7 +625,8 @@ string_and_order_obligations_for_fact(FactId, ScenIds, Obligations) :-
                     description: Desc,
                     predicted: Pred,
                     coverage: Coverage,
-                    scenarios: Covering
+                    scenarios: Covering,
+                    assumptions: Assumptions
                 }
             ),
             Obligations)
@@ -722,6 +811,9 @@ dedupe_obligations_acc([H|T], Acc, Out) :-
     ->  dedupe_obligations_acc(T, Acc, Out)
     ;   dedupe_obligations_acc(T, [H|Acc], Out)
     ).
+
+uncovered_obligation(Obligation) :-
+    get_dict(coverage, Obligation, uncovered).
 
 count_coverage(List, State, Count) :-
     findall(1, (member(O, List), get_dict(coverage, O, State)), Ones),

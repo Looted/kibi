@@ -1,0 +1,14 @@
+{
+  "test_id": "TEST-kibi-engine-rpc-forwarding",
+  "steps": [
+    [
+      "bun",
+      "test",
+      "--timeout",
+      "120000",
+      "./packages/cli/tests/engine-daemon-inprocess.test.ts",
+      "-t",
+      "forwards only read-only typed RPC methods"
+    ]
+  ]
+}

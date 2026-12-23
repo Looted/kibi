@@ -65466,9 +65466,9 @@ symbols:
       recorded_at: 2026-12-22T10:14:05.713Z
     relationships:
       - type: covered_by
-        target: TEST-kibi-case-coverage
+        target: TEST-kibi-test-plan-derivation
       - type: implements
-        target: REQ-kibi-case-coverage
+        target: REQ-kibi-test-plan-derivation
   - id: SYM-derive-test-plan-test-plan-version
     title: TEST_PLAN_VERSION
     status: active
@@ -65493,14 +65493,6 @@ symbols:
     origin:
       kind: agent
       recorded_at: 2026-12-22T10:14:35.383Z
-  - id: SYM-derive-test-plan-apply-plan-upsert-entry
-    title: ApplyPlanUpsertEntry
-    status: active
-    sourceFile: packages/cli/src/operations/test-plan/derive-test-plan.ts
-    symbol_role: type-shape
-    origin:
-      kind: agent
-      recorded_at: 2026-12-22T10:14:45.057Z
   - id: SYM-derive-test-plan-test-plan-template
     title: TestPlanTemplate
     status: active
@@ -65535,9 +65527,9 @@ symbols:
       recorded_at: 2026-12-22T10:15:25.038Z
     relationships:
       - type: covered_by
-        target: TEST-kibi-case-coverage
+        target: TEST-kibi-test-plan-derivation
       - type: implements
-        target: REQ-kibi-case-coverage
+        target: REQ-kibi-test-plan-derivation
   - id: SYM-test-prolog-rpc-transport
     title: J-frame RPC live suite
     status: active
@@ -65624,3 +65616,189 @@ symbols:
         target: TEST-core-entity-memo-retention
       - type: implements
         target: REQ-core-entity-memo-retention
+  - id: SYM-derive-test-plan-execute
+    title: executeDeriveTestPlan
+    status: active
+    sourceFile: packages/cli/src/public/operations/specs/test-plan.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T04:43:28.958Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-test-plan-derivation
+      - type: implements
+        target: REQ-kibi-test-plan-derivation
+  - id: SYM-derive-test-plan-route
+    title: testPlanRoute
+    status: active
+    sourceFile: packages/cli/src/public/operations/specs/test-plan.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T04:43:36.469Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-test-plan-derivation
+      - type: implements
+        target: REQ-kibi-test-plan-derivation
+  - id: SYM-derive-test-plan-mcp-tool
+    title: handleKbDeriveTestPlan
+    status: active
+    sourceFile: packages/mcp/src/tools/derive-test-plan.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T04:43:43.932Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-test-plan-derivation
+      - type: implements
+        target: REQ-kibi-test-plan-derivation
+  - id: SYM-derive-test-plan-test-plan-upsert-spec
+    title: TestPlanUpsertSpec
+    status: active
+    sourceFile: packages/cli/src/operations/test-plan/derive-test-plan.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T04:43:51.185Z
+  - id: SYM-derive-test-plan-skipped-obligation
+    title: SkippedObligation
+    status: active
+    sourceFile: packages/cli/src/operations/test-plan/derive-test-plan.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T04:43:58.583Z
+  - id: SYM-derive-test-plan-test-plan-languages
+    title: TEST_PLAN_LANGUAGES
+    status: active
+    sourceFile: packages/cli/src/operations/test-plan/derive-test-plan.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T04:44:05.666Z
+  - id: SYM-derive-test-plan-args
+    title: DeriveTestPlanArgs
+    status: active
+    sourceFile: packages/cli/src/public/operations/specs/test-plan.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T04:44:13.958Z
+  - id: SYM-engine-client-rpc
+    title: EngineClient.rpc
+    status: active
+    sourceFile: packages/cli/src/engine.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T04:44:21.176Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-engine-rpc-forwarding
+      - type: implements
+        target: REQ-kibi-engine-rpc-forwarding
+  - id: SYM-rpc-protocol-forwarded-rpc-methods
+    title: FORWARDED_RPC_METHODS
+    status: active
+    sourceFile: packages/cli/src/prolog/rpc-protocol.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T04:44:28.002Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-engine-rpc-forwarding
+      - type: implements
+        target: REQ-kibi-engine-rpc-forwarding
+  - id: SYM-test-kibi-test-plan-derivation
+    title: Test plan derivation consumer suite
+    status: active
+    sourceFile: packages/cli/tests/consumer/derive-test-plan.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T04:44:34.181Z
+    relationships:
+      - type: executable_for
+        target: TEST-kibi-test-plan-derivation
+  - id: SYM-test-kibi-engine-rpc-forwarding
+    title: forwards only read-only typed RPC methods
+    status: active
+    sourceFile: packages/cli/tests/engine-daemon-inprocess.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T04:44:42.928Z
+    relationships:
+      - type: executable_for
+        target: TEST-kibi-engine-rpc-forwarding
+  - id: SYM-engine-types-engine-command-v1
+    title: EngineCommandV1
+    status: active
+    sourceFile: packages/cli/src/engine-types.d.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T04:47:47.299Z
+  - id: SYM-runtime-types-engine-command-v1
+    title: EngineCommandV1
+    status: active
+    sourceFile: packages/cli/src/public/operations/runtime-types.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T04:47:53.962Z
+  - id: SYM-runtime-types-prolog-port
+    title: PrologPort
+    status: active
+    sourceFile: packages/cli/src/public/operations/runtime-types.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T04:48:01.224Z
+  - id: SYM-specs-composite-model-routes
+    title: MODEL_ROUTES
+    status: active
+    sourceFile: packages/cli/src/public/operations/specs/composite.ts
+    symbol_role: config
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T04:48:08.443Z
+  - id: SYM-test-plan-fixtures-obligation
+    title: obligation
+    status: active
+    sourceFile: packages/cli/tests/operations/test-plan-fixtures.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T05:30:33.949Z
+    relationships:
+      - type: executable_for
+        target: TEST-kibi-test-plan-derivation
+  - id: SYM-test-plan-fixtures-report
+    title: report
+    status: active
+    sourceFile: packages/cli/tests/operations/test-plan-fixtures.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T05:30:42.531Z
+    relationships:
+      - type: executable_for
+        target: TEST-kibi-test-plan-derivation
+  - id: SYM-test-plan-fixtures-rule-report
+    title: ruleReport
+    status: active
+    sourceFile: packages/cli/tests/operations/test-plan-fixtures.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T05:30:50.293Z
+    relationships:
+      - type: executable_for
+        target: TEST-kibi-test-plan-derivation

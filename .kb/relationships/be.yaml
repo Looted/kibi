@@ -811,3 +811,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-ae7629a5a355
+  - type: implements
+    from: SYM-derive-test-plan-route
+    to: REQ-kibi-test-plan-derivation
+    created_at: 2026-12-23T04:43:37.691Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-16dffd7fb9e2
+  - type: covered_by
+    from: SYM-derive-test-plan-route
+    to: TEST-kibi-test-plan-derivation
+    created_at: 2026-12-23T04:43:37.754Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-0b85d03e2773

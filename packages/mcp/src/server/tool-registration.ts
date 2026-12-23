@@ -22,6 +22,7 @@ import { OPTIONAL_TOOL_NAMES, enabledOptionalTools } from "../tools-config.js";
 import type { CheckArgs } from "../tools/check.js";
 import type { CoverageArgs } from "../tools/coverage.js";
 import type { DeleteArgs } from "../tools/delete.js";
+import type { DeriveTestPlanArgs } from "../tools/derive-test-plan.js";
 import type { FindGapsArgs } from "../tools/find-gaps.js";
 import type { GraphArgs } from "../tools/graph.js";
 import type { ModelRequirementArgs } from "../tools/model-requirement.js";
@@ -284,6 +285,14 @@ export function registerConfiguredTools<TProlog>(
                 prologFor(context),
                 input as unknown as ModelRequirementArgs,
                 withSessionProlog(context),
+              ),
+          },
+          "test-plan": {
+            ...MODEL_ROUTES["test-plan"],
+            execute: async (input) =>
+              runtime.handleKbDeriveTestPlan(
+                prologFor(context),
+                input as unknown as DeriveTestPlanArgs,
               ),
           },
           predicates: {

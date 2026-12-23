@@ -2209,7 +2209,7 @@
         "readOnlyHint": true,
         "title": "Model Kibi requirement prose"
       },
-      "description": "Turn requirement prose into checkable structure without writing the KB. Use it for one requirement's prose; to plan a whole change request use kb_compile_intent. mode:analyze returns the semantic advisor receipt: the clause ledger, what is grounded, what is ambiguous and suggested modeling (pass clauses for compound prose and optional typed kibi.logic.v1 interpretations). mode:requirement converts one claim (subjectKey, propertyKey, operator, value, or typed logic) into a strict-lane write set and applyPlan. mode:predicates ranks ontology predicate schemas and returns an applicable predicate-fact plan only for reviewed bindings, otherwise an ontology-gap observation. With requirementId, mode:predicates also returns a hash-bound plan (fact write plus requires_predicate link) for kb_apply_plan, whose contradictionAnalysis is the what-if over the current KB; other returned plans apply with kb_upsert, and kb_upsert dryRun with plannedFacts previews a requirement before its facts exist.",
+      "description": "Turn requirement prose into checkable structure without writing the KB. Use it for one requirement's prose; to plan a whole change request use kb_compile_intent. mode:analyze returns the semantic advisor receipt: the clause ledger, what is grounded, what is ambiguous and suggested modeling (pass clauses for compound prose and optional typed kibi.logic.v1 interpretations). mode:requirement converts one claim (subjectKey, propertyKey, operator, value, or typed logic) into a strict-lane write set and applyPlan. mode:predicates ranks ontology predicate schemas and returns an applicable predicate-fact plan only for reviewed bindings, otherwise an ontology-gap observation. With requirementId, mode:predicates also returns a hash-bound plan (fact write plus requires_predicate link) for kb_apply_plan, whose contradictionAnalysis is the what-if over the current KB; other returned plans apply with kb_upsert, and kb_upsert dryRun with plannedFacts previews a requirement before its facts exist. mode:test-plan (entityId of a req or adr, not prose) returns the obligations of its typed claims, kb_upsert inputs for draft scenarios, the linked symbols tests must not mock and a test template that fails until implemented.",
       "inputSchema": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "additionalProperties": {},
@@ -2281,6 +2281,11 @@
             "minimum": 0,
             "type": "number"
           },
+          "entityId": {
+            "description": "test-plan: id of the requirement or ADR to plan tests for.",
+            "minLength": 1,
+            "type": "string"
+          },
           "existingLogicClaims": {
             "description": "Existing requirement logic_claims values; the update merges the new claim key into them.",
             "items": {
@@ -2331,6 +2336,17 @@
             "maxItems": 3,
             "type": "array"
           },
+          "language": {
+            "description": "test-plan: template language (default typescript).",
+            "enum": ["typescript", "python", "rust", "prolog"],
+            "type": "string"
+          },
+          "limit": {
+            "description": "test-plan: obligations per page (default 12).",
+            "maximum": 200,
+            "minimum": 1,
+            "type": "integer"
+          },
           "logic": {
             "additionalProperties": {},
             "description": "Optional typed kibi.logic.v1 IR. Kibi validates and canonicalizes it into a rule fact; raw Prolog is rejected.",
@@ -2350,9 +2366,15 @@
             "type": "number"
           },
           "mode": {
-            "description": "analyze (advisor receipt), requirement (strict claim write set) or predicates (ontology predicate plan).",
-            "enum": ["analyze", "requirement", "predicates"],
+            "description": "analyze (receipt), requirement (strict write set), predicates (predicate plan) or test-plan (entityId, no text).",
+            "enum": ["analyze", "requirement", "predicates", "test-plan"],
             "type": "string"
+          },
+          "offset": {
+            "description": "test-plan: zero-based obligation offset.",
+            "maximum": 9007199254740991,
+            "minimum": 0,
+            "type": "integer"
           },
           "operator": {
             "description": "Optional claim operator, e.g. eq, gt, lt; sets take eq, includes, subset_of or excludes; matches takes a regex.",
@@ -2439,6 +2461,10 @@
             ],
             "type": "string"
           },
+          "uncoveredOnly": {
+            "description": "test-plan: page only the uncovered obligations.",
+            "type": "boolean"
+          },
           "value": {
             "anyOf": [
               {
@@ -2465,7 +2491,7 @@
             "type": "string"
           }
         },
-        "required": ["mode", "text"],
+        "required": ["mode"],
         "type": "object"
       },
       "name": "kb_model",
@@ -2791,6 +2817,88 @@
                   }
                 },
                 "required": ["mode"],
+                "type": "object"
+              },
+              {
+                "additionalProperties": false,
+                "properties": {
+                  "entityId": {
+                    "type": "string"
+                  },
+                  "entityType": {
+                    "type": "string"
+                  },
+                  "forbiddenMockSymbols": {
+                    "items": {
+                      "additionalProperties": {},
+                      "properties": {},
+                      "type": "object"
+                    },
+                    "type": "array"
+                  },
+                  "language": {
+                    "type": "string"
+                  },
+                  "mode": {
+                    "const": "test-plan",
+                    "type": "string"
+                  },
+                  "nextSteps": {
+                    "items": {
+                      "type": "string"
+                    },
+                    "type": "array"
+                  },
+                  "obligations": {
+                    "items": {
+                      "additionalProperties": {},
+                      "properties": {},
+                      "type": "object"
+                    },
+                    "type": "array"
+                  },
+                  "pagination": {
+                    "additionalProperties": {},
+                    "properties": {},
+                    "type": "object"
+                  },
+                  "skippedObligations": {
+                    "items": {
+                      "additionalProperties": {},
+                      "properties": {},
+                      "type": "object"
+                    },
+                    "type": "array"
+                  },
+                  "summary": {
+                    "additionalProperties": {},
+                    "properties": {},
+                    "type": "object"
+                  },
+                  "template": {
+                    "additionalProperties": {},
+                    "properties": {},
+                    "type": "object"
+                  },
+                  "upsertSpecs": {
+                    "items": {
+                      "additionalProperties": {},
+                      "properties": {},
+                      "type": "object"
+                    },
+                    "type": "array"
+                  },
+                  "version": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "mode",
+                  "version",
+                  "entityId",
+                  "upsertSpecs",
+                  "template"
+                ],
                 "type": "object"
               }
             ]

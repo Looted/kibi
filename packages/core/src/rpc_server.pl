@@ -140,11 +140,13 @@ handle_rpc(list_entities, Params, Result) :-
     optional_int_param(Params, limit, 100, Limit0),
     optional_int_param(Params, offset, 0, Offset0),
     optional_bool_param(Params, includeHeavy, false, IncludeHeavy),
+    optional_ids_param(Params, ids, Ids),
     Limit is max(0, min(Limit0, 1000)),
     Offset is max(0, Offset0),
     findall(
         Id-Type-Props,
-        (   (   IncludeHeavy == true
+        (   requested_id(Ids, Id),
+            (   IncludeHeavy == true
             ->  kb_entity(Id, Type, Props)
             ;   kb_entity_summary(Id, Type, Props)
             ),
@@ -236,9 +238,11 @@ handle_rpc(derive_obligations, Params, Report) :-
     optional_int_param(Params, limit, 12, Limit),
     optional_int_param(Params, offset, 0, Offset),
     optional_dimensions_param(Params, Dims),
+    optional_bool_param(Params, uncoveredOnly, false, UncoveredOnly),
+    Options0 = _{limit: Limit, offset: Offset, uncoveredOnly: UncoveredOnly},
     (   Dims \== none
-    ->  Options = _{limit: Limit, offset: Offset, dimensions: Dims}
-    ;   Options = _{limit: Limit, offset: Offset}
+    ->  put_dict(dimensions, Options0, Dims, Options)
+    ;   Options = Options0
     ),
     requirement_test_obligations(EntityId, Options, Report).
 
@@ -261,6 +265,24 @@ require_string_param(Params, Key, AtomValue) :-
     ;   format(string(Msg), 'Missing or invalid required string parameter: ~w', [Key]),
         throw(error(rpc_invalid_params(Key, Msg), context(kibi_rpc_server, Msg)))
     ).
+
+% The ids of a batch lookup, each once; all when the caller names none.
+optional_ids_param(Params, Key, Ids) :-
+    (   get_dict(Key, Params, Raw),
+        Raw \== null
+    ->  (   is_list(Raw),
+            forall(member(Item, Raw), (atom(Item) ; string(Item)))
+        ->  maplist(atom_string, Atoms, Raw),
+            sort(Atoms, Ids)
+        ;   format(string(Msg), 'Parameter ~w must be a list of strings', [Key]),
+            throw(error(rpc_invalid_params(Key, Msg), context(kibi_rpc_server, Msg)))
+        )
+    ;   Ids = all
+    ).
+
+requested_id(all, _) :- !.
+requested_id(Ids, Id) :-
+    member(Id, Ids).
 
 optional_dimensions_param(Params, Dimensions) :-
     (   get_dict(dimensions, Params, Raw),

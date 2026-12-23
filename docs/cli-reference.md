@@ -1907,18 +1907,34 @@ Quality diagnostics may also appear during full or staged checks. They are desig
 
 ## `kibi derive-test-plan <entityId>` (alias: `kibi testgen`)
 
-Derives a deterministic `kibi.test-plan.v1` test plan from a `REQ-*` or `ADR-*` entity via the Prolog `derive_obligations` RPC:
+Derives a test plan (`kibi.test-plan.v1`) for a requirement or ADR from its typed claims. It reads the knowledge base and writes nothing.
 
 ```bash
 kibi testgen REQ-retry-limit --lang typescript --uncovered-only --json
 ```
 
 **Options:**
-- `--lang <language>` — Target language template (`typescript` / `fast-check`, `python` / `hypothesis`, `rust` / `proptest`, `prolog` / `plunit`)
-- `--limit <n>` — Obligation page size (default `12`)
-- `--offset <n>` — Obligation pagination offset (default `0`)
-- `--uncovered-only` — Include only uncovered obligations
-- `--json` — Emit the full `kibi.test-plan.v1` JSON object (`obligations`, `forbiddenMockSymbols`, `applyPlanBatches`, `template`)
+- `--lang <language>` — template language: `typescript` (`bun:test`), `python` (`pytest`), `rust` (`cargo test`) or `prolog` (`plunit`); default `typescript`
+- `--limit <n>` — obligations per page, 1 to 200 (default `12`)
+- `--offset <n>` — obligation offset (default `0`)
+- `--uncovered-only` — page only the uncovered obligations
+- `--json` — print the whole plan
+
+The plan holds `obligations`, `summary`, `pagination`, `forbiddenMockSymbols` (the symbols linked by `implements`, or `constrained_by` for an ADR, which tests must run rather than mock), `upsertSpecs`, `skippedObligations` and `template`.
+
+To use it:
+
+1. Apply `upsertSpecs` one by one, in order, with `kibi upsert` / `kb_upsert`. They create a draft test, the facts each scenario assumes and draft scenarios, and link the scenarios from the requirement or ADR.
+2. Save `template.content` and replace each failing body with a check that runs the real code.
+3. Once the test passes, set the scenarios and the test to `active`. Drafts do not count as coverage.
+
+Obligations without an expected outcome, or that no fact can state, are listed in `skippedObligations` for a person to decide.
+
+The JSON form, and the MCP tool, is `kb_model` with `mode: "test-plan"`:
+
+```bash
+printf '%s\n' '{"mode":"test-plan","entityId":"REQ-retry-limit"}' | kibi model --input -
+```
 
 ---
 

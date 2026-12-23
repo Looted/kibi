@@ -570,3 +570,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-4058fb80c15d
+  - type: executable_for
+    from: SYM-test-kibi-engine-rpc-forwarding
+    to: TEST-kibi-engine-rpc-forwarding
+    created_at: 2026-12-23T04:44:44.286Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-98ce0514e8b0

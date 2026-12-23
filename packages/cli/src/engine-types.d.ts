@@ -11,6 +11,13 @@ export type EngineCommandV1 =
   | Readonly<{ version: 1; kind: "status" }>
   | Readonly<{
       version: 1;
+      kind: "rpc";
+      /** One of the forwarded read-only RPC methods. */
+      method: string;
+      params: Readonly<Record<string, unknown>>;
+    }>
+  | Readonly<{
+      version: 1;
       kind: "entities";
       type?: string;
       id?: string;

@@ -643,3 +643,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-dca0990c42f7
+  - type: executable_for
+    from: SYM-test-plan-fixtures-rule-report
+    to: TEST-kibi-test-plan-derivation
+    created_at: 2026-12-23T05:30:51.764Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-3a0e33dd23fe

@@ -4,11 +4,11 @@
   "sourceFile": "packages/cli/src/engine.ts",
   "symbol": "runEngineDaemon",
   "verdict": "keeps",
-  "note": "Daemon handshake and package-version rejection are preserved; only engine.check.rule validation and query goal sandboxing changed.",
+  "note": "The new rpc case sits inside the command dispatch after the package-version check, so clients with other versions are still rejected; handshake and stop are unchanged.",
   "statementHash": "sha256:c5f74a923d19597827d14c1d6fe6ea3ba0234a31133a81e4b4561fecf4ed488f",
-  "codeHash": "sha256:b89df5057e1e3e83295625198f84aac4662136a79d4a3430cacf0ebf1287f903",
-  "startLine": 2569,
-  "endLine": 3425,
-  "codeLines": 772,
-  "recordedAt": "2026-12-21T15:30:08.884Z"
+  "codeHash": "sha256:34f49c9479023ecdc6d4147c282df4d8622aae33fa815c005f915b8ce2a04a01",
+  "startLine": 2592,
+  "endLine": 3459,
+  "codeLines": 783,
+  "recordedAt": "2026-12-23T04:59:01.453Z"
 }

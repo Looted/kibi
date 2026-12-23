@@ -391,3 +391,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-3e6bf32dc776
+  - type: verified_by
+    from: SCEN-kibi-test-plan-derivation
+    to: TEST-kibi-test-plan-derivation
+    created_at: 2026-12-23T04:42:24.491Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-f6bf769e935d

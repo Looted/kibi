@@ -65,6 +65,8 @@ export type RpcListEntitiesParams = Readonly<{
   status?: string;
   tag?: string;
   source?: string;
+  /** Only these entities: one batch lookup instead of one call per id. */
+  ids?: readonly string[];
   limit?: number;
   offset?: number;
   /** Include `proof_receipts` and `semantic_inventory`. Default `false`. */
@@ -124,12 +126,16 @@ export type RpcDeriveObligationsParams = Readonly<{
   limit?: number;
   offset?: number;
   dimensions?: readonly ObligationDimension[];
+  /** Page only the uncovered obligations; the counts still describe all. */
+  uncoveredOnly?: boolean;
 }>;
 
 export type RpcDeriveObligationsResult = Readonly<{
   entityId: string;
   obligations: readonly RpcTestObligation[];
   totalObligations: number;
+  /** How many obligations the page is cut from. */
+  matchingObligations: number;
   coveredCount: number;
   uncoveredCount: number;
   waivedCount: number;
@@ -230,6 +236,24 @@ export type EngineRpcResult<M extends EngineRpcMethod> =
 export type EngineRpcResponse<M extends EngineRpcMethod> =
   | Readonly<{ ok: true; result: EngineRpcResult<M> }>
   | Readonly<{ ok: false; error: KibiRpcError }>;
+
+/**
+ * The methods a client of the engine daemon may forward. A method that is not
+ * listed here never reaches Prolog through the daemon, so a new method is
+ * private until someone adds it.
+ */
+export const FORWARDED_RPC_METHODS: ReadonlySet<EngineRpcMethod> =
+  new Set<EngineRpcMethod>([
+    "ping",
+    "list_methods",
+    "get_entity",
+    "list_entities",
+    "list_relationships",
+    "entity_ids",
+    "storage_status",
+    "derive_obligations",
+    "adr_proof_status",
+  ]);
 
 const MUTATING_RPC_METHODS: ReadonlySet<EngineRpcMethod> = new Set([
   "save",

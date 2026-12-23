@@ -748,3 +748,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-8114c7d739a4
+  - type: validates
+    from: TEST-kibi-test-plan-derivation
+    to: REQ-kibi-test-plan-derivation
+    created_at: 2026-12-23T04:42:18.858Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-7411634bd55a

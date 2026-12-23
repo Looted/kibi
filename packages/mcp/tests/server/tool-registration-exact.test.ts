@@ -82,6 +82,7 @@ function setup(
     "handleKbFindGaps",
     "handleKbCoverage",
     "handleKbGraph",
+    "handleKbDeriveTestPlan",
     "handleSparql",
     "handleKbSemanticAdvisor",
     "handleKbCheck",
@@ -315,12 +316,20 @@ describe("registerConfiguredTools, exact", () => {
     await run(registered, "kb_model", { mode: "analyze", ...analyze });
     await run(registered, "kb_model", { mode: "requirement", ...requirement });
     await run(registered, "kb_model", { mode: "predicates", ...predicates });
+    const testPlan = required("test-plan");
+    await run(registered, "kb_model", { mode: "test-plan", ...testPlan });
     expect(calls).toStrictEqual({
+      handleKbDeriveTestPlan: [[SESSION, testPlan]],
       handleKbSemanticAdvisor: [[analyze, context]],
       handleKbModelRequirement: [[SESSION, requirement, withProlog]],
       handleKbSuggestPredicates: [[SESSION, predicates, withProlog]],
     });
-    for (const route of ["analyze", "requirement", "predicates"] as const) {
+    for (const route of [
+      "analyze",
+      "requirement",
+      "predicates",
+      "test-plan",
+    ] as const) {
       const fields = Object.keys(required(route));
       if (fields.length === 0) continue;
       await expect(
