@@ -18,17 +18,17 @@ id: TEST-runtime-package-boundary-packed-mcp
 type: test
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-ccc6640b0e8354bb3491bf23
+    receipt_id: PR-256f56e68f433624ffb25018
     test_id: TEST-runtime-package-boundary-packed-mcp
     scope: end_to_end
     outcome: passed
-    code_snapshot: 61dddcbd06dd19695bf4900faf605f5e7bbae6a6956eb7b996f1797987e62b84
+    code_snapshot: f7bcc952bc48a4262ce3c3ea65aef740d9850d8ebe9fb4b494d7d9c18265fe36
     environment_hash: 6cc12bd2fec15dad69d6dc23d8b4b43c178ccac5c1d2205b2f3d064c00c8d760
-    started_at: '2026-12-23T00:42:13.695Z'
-    finished_at: '2026-12-23T00:42:34.858Z'
-    artifact_digest: 7790d72c9131c508b64222e47b672e637374716128f6c0da6b1df9c879de29db
+    started_at: '2026-12-23T00:49:37.897Z'
+    finished_at: '2026-12-23T00:51:55.364Z'
+    artifact_digest: 3aada05c98cde5d8dea7af2ef2ec1266534a9bb8fb3b6287cab6b0f53668928a
     contract_hash: 00728ebf10795ecaff5b8d4869fddfc4ec634a7c3fd1808e0e740582008b22ad
-    binding_hash: 70d2bff929578c278985eed8ed5f737ebe52cead830f82242c9264d79988f950
+    binding_hash: ecee48237dc21fb983cf653ab30dd3d96d314d594ebd099b400ea63f64920757
     fingerprint: 6501445bb735f80ec0400e9a3b4673bea6862157b74a9cd4f5eee4e8f610a6de
     fingerprint_components:
       contract: 00728ebf10795ecaff5b8d4869fddfc4ec634a7c3fd1808e0e740582008b22ad
