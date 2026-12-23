@@ -288,7 +288,8 @@ function extractHarvestInputs(
         }
         const headingMatch = rawLine.match(/^\s*#+\s*(.+)/);
         if (headingMatch?.[1]) {
-          heading = headingMatch[1].trim();
+          const text = headingMatch[1].trim();
+          heading = looksLikeCredentialText(text) ? undefined : text;
           continue;
         }
         const statement = normalizeClaimStatement(rawLine);
@@ -499,6 +500,8 @@ const CREDENTIAL_NAME_RE =
 const CREDENTIAL_URL_RE = /:\/\/[^/\s:@]+:[^/\s@]+@/;
 const QUOTED_TOKEN_LITERAL_RE = /["'`]([A-Za-z0-9+/=_-]{16,})["'`]/g;
 const BARE_TOKEN_RE = /[A-Za-z0-9+/=_-]{20,}/g;
+const CREDENTIAL_TEXT_WORD_RE =
+  /(?:pass(?:word|wd|phrase)|secret|token|api[\s_-]?key|private[\s_-]?key|access[\s_-]?key|credential)/i;
 const MAX_PARAPHRASE_REQS_PER_CANDIDATE = 16;
 const PARAPHRASE_TOKEN_RE = /[a-z0-9]{3,}/g;
 
@@ -514,12 +517,33 @@ function shannonEntropy(value: string): number {
 }
 
 /**
+ * True when a word looks like a secret value rather than prose: at least six
+ * characters, with a letter and a digit or an inner symbol.
+ */
+function isValueLikeWord(word: string): boolean {
+  const core = word.replace(/^[("'`[]+|[)"'`\].,;:!?]+$/g, "");
+  return (
+    core.length >= 6 &&
+    /[A-Za-z]/.test(core) &&
+    (/\d/.test(core) || /[^A-Za-z0-9]/.test(core))
+  );
+}
+
+/**
  * True when a documentation line carries what looks like a credential: a URL
- * with a user:password part, or a bare token of 20+ characters that mixes
- * letters and digits with high entropy. Such lines never become facts.
+ * with a user:password part, a credential word (password, secret, token, key,
+ * credential) on a line that also holds a value-like word, or a bare token of
+ * 20+ characters that mixes letters and digits with high entropy. Such lines
+ * never become facts.
  */
 function looksLikeCredentialText(text: string): boolean {
   if (CREDENTIAL_URL_RE.test(text)) return true;
+  if (
+    CREDENTIAL_TEXT_WORD_RE.test(text) &&
+    text.split(/\s+/).some(isValueLikeWord)
+  ) {
+    return true;
+  }
   for (const match of text.matchAll(BARE_TOKEN_RE)) {
     const token = match[0];
     if (

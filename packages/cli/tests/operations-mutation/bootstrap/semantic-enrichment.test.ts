@@ -1122,6 +1122,7 @@ describe("enrichBootstrapWithOfflineSemantics", () => {
 
   it("keeps documentation lines that carry credentials out of the harvest", async () => {
     const seenSpans: string[] = [];
+    const seenHeadings: Array<string | undefined> = [];
     const stubPlugin = validateKibiPlugin({
       apiVersion: "kibi.plugin.v1",
       id: "stub-onboarding-docs",
@@ -1132,7 +1133,10 @@ describe("enrichBootstrapWithOfflineSemantics", () => {
           id: "stub-onboarding-docs.harvester",
           model: "klom-v1-int8",
           harvest(input: HarvestOnboardingInput) {
-            for (const span of input.docSpans ?? []) seenSpans.push(span.text);
+            for (const span of input.docSpans ?? []) {
+              seenSpans.push(span.text);
+              seenHeadings.push(span.heading);
+            }
             return {
               docDecisions: (input.docSpans ?? []).map((span) => ({
                 spanKey: span.spanKey,
@@ -1188,7 +1192,14 @@ describe("enrichBootstrapWithOfflineSemantics", () => {
               "",
               `Use the deploy token ${token} for the staging pipeline.`,
               "The mirror lives at https://deploy:hunter2pass@mirror.example.com/repo.",
+              "The production database currently uses the password Winter2024! for the app user.",
+              "Currently the shared staging password is Tr0ub4dor&3, which everyone uses.",
+              "The test API key sk_test_4eC39Hq works against the sandbox only.",
               "Release builds are published from the master branch nightly.",
+              "Rotate the signing secret whenever a maintainer leaves the team.",
+              "## Admin password Zx9vQ2wE",
+              "",
+              "Admin access is limited to the operations rota each week.",
               "",
             ].join("\n"),
             data: {},
@@ -1198,10 +1209,21 @@ describe("enrichBootstrapWithOfflineSemantics", () => {
     );
     expect(seenSpans).toEqual([
       "Release builds are published from the master branch nightly.",
+      "Rotate the signing secret whenever a maintainer leaves the team.",
+      "Admin access is limited to the operations rota each week.",
     ]);
+    expect(seenHeadings).toEqual(["Setup", "Setup", undefined]);
     const plan = JSON.stringify(res);
-    expect(plan).not.toContain(token);
-    expect(plan).not.toContain("hunter2pass");
+    for (const secret of [
+      token,
+      "hunter2pass",
+      "Winter2024!",
+      "Tr0ub4dor&3",
+      "sk_test_4eC39Hq",
+      "Zx9vQ2wE",
+    ]) {
+      expect(plan).not.toContain(secret);
+    }
   });
 
   it("redacts source literals from code-invariant facts and skips credential-like constants", async () => {
