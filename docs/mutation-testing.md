@@ -97,6 +97,13 @@ bun scripts/staged-mutation.ts --base origin/develop
   variables, and the fail-closed time cap. The branch check ignores
   `KIBI_STAGED_MUTATION=0`, which opts a commit out of the commit-time check
   only.
+- CI runs the check in eight shards (`--shard <index>/<total>`), each with
+  the time cap to itself. A whole-file module longer than 900 lines is split
+  into parts of at most 900 lines where the code allows it, cut only between
+  top-level statements and between the members of a top-level class, so each
+  mutant lies inside exactly one part. A single function is never cut. The
+  parts and the other modules go largest first to the shard with the fewest
+  lines, never two parts of one module to the same shard. The commit-time check is not sharded and mutates the module whole.
 - The merge base is the left side of the diff, so what the base branch gained
   since the branch left it is not compared. The job checks out the pull
   request's test merge (the base branch merged into the head), whose merge

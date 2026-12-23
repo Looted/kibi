@@ -368,9 +368,7 @@ describe("engine read pool", () => {
     await seed(client, 6);
     // Load checks.pl (exclusive write) and run parallel check_all_json reads
     // that populate kb_property_fact_index/7 from scratch on first access.
-    const loadChecks = await client.query(
-      "module_property(kb, file(KbFile)), file_directory_name(KbFile, KbDir), directory_file_path(KbDir, 'checks.pl', ChecksFile), use_module(ChecksFile)",
-    );
+    const loadChecks = await client.query("kb:kb_use_core_module('checks.pl')");
     expect(loadChecks.success).toBe(true);
     const results = await Promise.all(
       Array.from({ length: 8 }, () =>

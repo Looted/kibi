@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-engine-stop-end-engine-stop",
+  "sourceFile": "packages/cli/src/engine-legacy-sidecar.ts",
+  "symbol": "legacyWindowsSidecarPath",
+  "verdict": "not_applicable",
+  "note": "Only builds a file name; it computes no deadline, stop error or runtime-directory message.",
+  "statementHash": "sha256:3cf5b0369d5a9f81d854774739f1a0e4f276d8363ba509b192f9148a4158a759",
+  "codeHash": "sha256:7290dbc126e86ece4efb51c351b302082213a637ffa6cde784abe8e80b7d9989",
+  "recordedAt": "2026-12-23T04:04:26.740Z"
+}

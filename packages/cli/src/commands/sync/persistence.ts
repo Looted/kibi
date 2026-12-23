@@ -80,6 +80,9 @@ const STRING_ARRAY_FIELDS = new Set([
   "examples",
   "predicate_args",
   "value_set",
+  "part_of",
+  "kind_of",
+  "distinct_from",
 ]);
 
 function getEntityField(entity: ExtractedEntity, field: string): unknown {
@@ -163,18 +166,52 @@ function parsePrologList(value: unknown): string[] {
   if (typeof value !== "string") return [];
   const text = value.trim();
   if (!text.startsWith("[") || !text.endsWith("]")) return [];
+  const decodeAtom = (raw: string): string | null => {
+    const valuePart = raw.trim();
+    if (/^'(?:[^'\\]|''|\\.)+'$/.test(valuePart)) {
+      return valuePart
+        .slice(1, -1)
+        .replaceAll("''", "'")
+        .replace(/\\(.)/gs, "$1");
+    }
+    if (/^[A-Za-z0-9_.:/@+-]+$/.test(valuePart)) {
+      return valuePart;
+    }
+    return null;
+  };
+  const inner = text.slice(1, -1);
   const values: string[] = [];
-  // IDs are atoms in the Kibi schema. Keep the parser deliberately narrow so
-  // a malformed response cannot turn into a destructive path or goal; an
-  // empty part matches neither form below.
-  for (const part of text.slice(1, -1).split(",")) {
-    const valuePart = part.trim();
-    if (valuePart.startsWith("'") && valuePart.endsWith("'")) {
-      values.push(valuePart.slice(1, -1).replaceAll("''", "'"));
-    } else if (/^[A-Za-z0-9_.:/@+-]+$/.test(valuePart)) {
-      values.push(valuePart);
+  let current = "";
+  let inQuote = false;
+  let escaped = false;
+  for (const ch of inner) {
+    if (inQuote) {
+      current += ch;
+      if (escaped) {
+        escaped = false;
+      } else if (ch === "\\") {
+        escaped = true;
+      } else if (ch === "'") {
+        inQuote = false;
+      }
+      continue;
+    }
+    if (ch === "'") {
+      inQuote = true;
+      current += ch;
+      continue;
+    }
+    if (ch === ",") {
+      const decoded = decodeAtom(current);
+      if (decoded !== null) values.push(decoded);
+      current = "";
+    } else {
+      current += ch;
     }
   }
+  if (inQuote) return [];
+  const last = decodeAtom(current);
+  if (last !== null) values.push(last);
   return values;
 }
 
@@ -473,18 +510,15 @@ export async function persistEntities(
       "findall(Id, kb_entity(Id, _, _), ExistingIds)",
     );
     if (existingIdsResult.success && existingIdsResult.bindings?.ExistingIds) {
-      const raw = existingIdsResult.bindings.ExistingIds as string;
-      const cleaned = raw.trim().replace(/^\[/, "").replace(/\]$/, "");
-      for (const atom of cleaned.split(",")) {
-        const id = atom.trim().replace(/^'|'$/g, "");
-        if (id) {
-          entityIds.add(id);
-          existingEntityIds.add(id);
-        }
+      for (const id of parsePrologList(
+        existingIdsResult.bindings.ExistingIds,
+      )) {
+        entityIds.add(id);
+        existingEntityIds.add(id);
       }
     }
   }
-  for (const { entity, sourceFile } of results) {
+  for (const { entity } of results) {
     entityIds.add(entity.id);
   }
 

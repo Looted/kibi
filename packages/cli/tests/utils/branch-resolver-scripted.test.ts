@@ -265,6 +265,51 @@ describe("resolveActiveBranch", () => {
     });
   });
 
+  test("stays detached during an active git rebase in a .git directory or worktree .git file", () => {
+    for (const markerDir of ["rebase-merge", "rebase-apply"]) {
+      const repo = fresh();
+      mkdirSync(path.join(repo, ".git", markerDir), { recursive: true });
+      script({ [SHOW]: "", [POINTS]: "main\n" });
+      expect(resolveActiveBranch(repo)).toStrictEqual({
+        error: diagnostic("Git is in detached HEAD state"),
+        code: "DETACHED_HEAD",
+      });
+    }
+
+    const worktree = fresh();
+    const realGitDir = fresh();
+    writeFileSync(
+      path.join(worktree, ".git"),
+      `  gitdir:   ${path.relative(worktree, realGitDir)}  \n`,
+    );
+    script({ [SHOW]: "", [POINTS]: "main\n" });
+    expect(resolveActiveBranch(worktree)).toStrictEqual({ branch: "main" });
+
+    mkdirSync(path.join(realGitDir, "rebase-merge"), { recursive: true });
+    script({ [SHOW]: "", [POINTS]: "main\n" });
+    expect(resolveActiveBranch(worktree)).toStrictEqual({
+      error: diagnostic("Git is in detached HEAD state"),
+      code: "DETACHED_HEAD",
+    });
+
+    for (const badGitFile of [
+      "not-a-gitdir-line\n",
+      "notgit: .\n",
+      "prefix gitdir: .\n",
+      "gitdir:   \n",
+    ]) {
+      const malformedWorktree = fresh();
+      mkdirSync(path.join(malformedWorktree, "rebase-merge"), {
+        recursive: true,
+      });
+      writeFileSync(path.join(malformedWorktree, ".git"), badGitFile);
+      script({ [SHOW]: "", [POINTS]: "main\n" });
+      expect(resolveActiveBranch(malformedWorktree)).toStrictEqual({
+        branch: "main",
+      });
+    }
+  });
+
   test("falls back to rev-parse when --show-current fails", () => {
     script({ [SHOW]: fail(new Error("old git")), [ABBREV]: " dev \n" });
     expect(resolveActiveBranch("/w")).toStrictEqual({ branch: "dev" });
@@ -694,6 +739,11 @@ describe("copyCleanSnapshot", () => {
     const drop = [
       "sync-cache.json",
       "source-analysis-cache.json",
+      "freshness-memo.json",
+      "branch.json",
+      ".kibi-lock-owner.json",
+      ".kibi-lock-takeover.json",
+      "plan-apply/j1.json",
       "journal.log",
       "audit.log",
       "lock",

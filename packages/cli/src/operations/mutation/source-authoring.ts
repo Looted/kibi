@@ -335,16 +335,16 @@ export function normalizeAuthoredSourcePath(
 function frontmatterBlock(
   content: string,
 ): { opening: string; raw: string; body: string } | undefined {
-  if (!content.startsWith("---")) return undefined;
-  // Without a line break after the opening fence there is no closing one
-  // either, so the marker search alone decides.
-  const firstEnd = content.indexOf("\n", 3);
-  const marker = content.indexOf("\n---", firstEnd);
-  if (marker === -1) return undefined;
+  const trimmedStart = content.trimStart();
+  const openingMatch = /^---[^\S\r\n]*\r?\n/.exec(trimmedStart);
+  if (!openingMatch) return undefined;
+  const afterOpening = trimmedStart.slice(openingMatch[0].length);
+  const closingMatch = /(?:^|\n)---[^\S\r\n]*(?=\r?\n|$)/.exec(afterOpening);
+  if (!closingMatch) return undefined;
   return {
-    opening: content.slice(0, firstEnd + 1),
-    raw: content.slice(firstEnd + 1, marker),
-    body: content.slice(marker + "\n---".length),
+    opening: openingMatch[0],
+    raw: afterOpening.slice(0, closingMatch.index),
+    body: afterOpening.slice(closingMatch.index + closingMatch[0].length),
   };
 }
 

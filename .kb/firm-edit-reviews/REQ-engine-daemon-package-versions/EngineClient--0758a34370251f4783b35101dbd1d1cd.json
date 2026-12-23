@@ -4,11 +4,11 @@
   "sourceFile": "packages/cli/src/engine.ts",
   "symbol": "EngineClient",
   "verdict": "keeps",
-  "note": "Re-probing the socket before unlinking on a failed stop request only guards shutdown cleanup and preserves daemon handshake version reporting and replacement on mismatch.",
+  "note": "Only the client request bookkeeping was simplified and one stop message; the handshake, version refusal, daemon replacement and doctor report are unchanged.",
   "statementHash": "sha256:c5f74a923d19597827d14c1d6fe6ea3ba0234a31133a81e4b4561fecf4ed488f",
-  "codeHash": "sha256:17d941da20fa5149e06ef540c6c30964ec6539eafbb6fff69fabe9c5533e4b4c",
-  "startLine": 1213,
-  "endLine": 2212,
-  "codeLines": 930,
-  "recordedAt": "2026-12-21T00:06:57.980Z"
+  "codeHash": "sha256:2f05dbbb0ef6c8ae7a29ad4e40e08951a07f709f278ddca2cbed67d448ec00c2",
+  "startLine": 1182,
+  "endLine": 2209,
+  "codeLines": 957,
+  "recordedAt": "2026-12-23T10:04:46.544Z"
 }

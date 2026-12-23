@@ -163,6 +163,11 @@ export function _setBranchResolverDepsForTests(
 const VOLATILE_ARTIFACTS = new Set([
   "sync-cache.json",
   "source-analysis-cache.json",
+  "freshness-memo.json",
+  "branch.json",
+  ".kibi-lock-owner.json",
+  ".kibi-lock-takeover.json",
+  "plan-apply",
   "journal.log",
   "audit.log",
   "lock",
@@ -333,13 +338,42 @@ function explicitWorkspaceWithoutGit(
 }
 
 /**
+ * Resolve the Git administrative directory for a workspace when `.git` exists
+ * on disk (either a `.git/` directory or a linked worktree `.git` file).
+ */
+function resolveLocalGitDir(workspaceRoot: string): string | null {
+  const marker = findRepositoryMarker(workspaceRoot);
+  if (marker === null) return null;
+  if (statSync(marker).isDirectory()) return marker;
+  const text = readFileSync(marker, "utf8").trim();
+  if (!text.startsWith("gitdir:")) return null;
+  const target = text.slice("gitdir:".length).trim();
+  return target ? path.resolve(path.dirname(marker), target) : null;
+}
+
+/**
+ * Whether Git is mid-rebase/am in this checkout. During `git rebase <base>`,
+ * HEAD is temporarily detached at `<base>` before or between replayed commits,
+ * so attributing HEAD to `<base>` would attach and mutate the wrong branch KB.
+ */
+function hasActiveGitRebase(workspaceRoot: string): boolean {
+  const gitDir = resolveLocalGitDir(workspaceRoot);
+  if (gitDir === null) return false;
+  return (
+    existsSync(path.join(gitDir, "rebase-merge")) ||
+    existsSync(path.join(gitDir, "rebase-apply"))
+  );
+}
+
+/**
  * A detached HEAD that exactly one local branch points at is that branch's
  * commit, so its knowledge base is the exact one for this checkout (a
  * `git checkout <sha>` of a branch tip, or a tool that detaches before
- * running). Zero or several candidates stay a DETACHED_HEAD diagnostic: no
- * branch is guessed.
+ * running). Zero or several candidates — or an active `git rebase` — stay a
+ * DETACHED_HEAD diagnostic: no branch is guessed.
  */
 function uniqueBranchAtHead(workspaceRoot: string): string | null {
+  if (hasActiveGitRebase(workspaceRoot)) return null;
   const names = branchesAtHead(workspaceRoot);
   if (names.length !== 1) return null;
   const name = names[0] as string;

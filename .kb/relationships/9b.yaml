@@ -461,3 +461,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-acea8710d264
+  - type: implements
+    from: SYM-cli-write-certificates
+    to: REQ-kibi-kb-certificates
+    created_at: 2026-12-23T07:03:27.564Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-f0220375f662
+  - type: covered_by
+    from: SYM-cli-write-certificates
+    to: TEST-kibi-kb-certificates
+    created_at: 2026-12-23T07:03:27.596Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-cf88375966dd

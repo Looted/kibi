@@ -67,6 +67,12 @@ export const CLI_MUTATION_MODULES = {
   "packages/cli/src/diagnostics.ts": [
     "packages/cli/tests/diagnostics-pure.test.ts",
   ],
+  "packages/cli/src/engine-legacy-sidecar.ts": [
+    "packages/cli/tests/engine-legacy-windows-paths.test.ts",
+  ],
+  "packages/cli/src/engine-query-guard.ts": [
+    "packages/cli/tests/engine-query-guard.test.ts",
+  ],
   "packages/cli/src/engine-limits.ts": [
     "packages/cli/tests/engine-limits.test.ts",
   ],
@@ -493,6 +499,9 @@ export const CLI_MUTATION_MODULES = {
   ],
   "packages/cli/src/commands/sync/extraction.ts": [
     "packages/cli/tests/commands/sync/extraction-mutation.test.ts",
+  ],
+  "packages/cli/src/commands/sync/receipt-history.ts": [
+    "packages/cli/tests/commands/sync/receipt-history.test.ts",
   ],
   "packages/cli/src/commands/sync/errors.ts": [
     "packages/cli/tests/commands/sync-errors-mutation.test.ts",
@@ -1534,7 +1543,10 @@ export const CLI_MUTATION_MODULES = {
     "packages/cli/tests/public-coverage/operations/source-quarantine.test.ts",
     "packages/cli/tests/commands-coverage/sync-command.test.ts",
   ],
-  "packages/cli/src/engine.ts": ["packages/cli/tests/engine-mutation.test.ts"],
+  "packages/cli/src/engine.ts": [
+    "packages/cli/tests/engine-mutation.test.ts",
+    "packages/cli/tests/engine-read-scheduling.test.ts",
+  ],
 };
 
 // Plugin package modules gated the same way: each with the hermetic tests of

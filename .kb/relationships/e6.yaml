@@ -503,6 +503,20 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-75eb1ad25b0e
+  - type: implements
+    from: SYM-engine-engine-pid-path
+    to: REQ-engine-client-reclaim-dead-unix-socket
+    created_at: 2026-12-21T15:28:55.844Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-bd065b58bdb5
+  - type: covered_by
+    from: SYM-engine-engine-pid-path
+    to: TEST-core-journaled-engine-lifecycle
+    created_at: 2026-12-21T15:28:55.861Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-79a07ae1df6c
   - type: constrains
     from: REQ-capability-plugin-vocabulary-v2
     to: FACT-kibi-capability-plugins-vocabulary-component

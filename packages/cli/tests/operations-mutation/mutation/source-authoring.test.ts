@@ -399,10 +399,13 @@ describe("source paths", () => {
 describe("authored front matter", () => {
   test("read only a fenced mapping", () => {
     expect(authoredFrontmatter("---\nid: A\n---\nbody")).toEqual({ id: "A" });
-    expect(authoredFrontmatter("---abc\nid: A\n---\n")).toEqual({ id: "A" });
+    expect(authoredFrontmatter("\uFEFF---  \nid: A\n---  \n")).toEqual({
+      id: "A",
+    });
     for (const content of [
       "no front matter",
       "---",
+      "---abc\nid: A\n---\n",
       "---\nid: A",
       "title\nid: A\n---\n",
       "---\n- a\n---\n",
@@ -626,7 +629,7 @@ describe("requirement statements in existing documents", () => {
       markdown(
         "req",
         req("New."),
-        existing("semantic_text: Old.\n", "Old.\nmore"),
+        existing("semantic_text: Old.\n", "\r\nOld."),
       ),
     ).toBe(rendered("New.", "\n\nNew.\n"));
     expect(
@@ -817,6 +820,30 @@ describe("front matter patches", () => {
     ).toBe(
       `---\nid: S-1\ntype: scenario\ntitle: New\nnote: q\n? ${longKey}\n: 1\n---\n`,
     );
+  });
+
+  test("handles UTF-8 BOM, leading whitespace, trailing fence spaces, and mid-scalar --- lines", () => {
+    const unindentedDashKeyDoc =
+      "\uFEFF  \n---  \r\nid: S-1\r\ntype: scenario\r\ntitle: Old\r\nnote: |\r\n  keep line\r\n---note: not a fence\r\n---   \r\n\r\nBody kept.\r\n";
+    const validBomDoc =
+      "\uFEFF\n---  \nid: S-1\ntype: scenario\ntitle: Old\nnote: |\n  keep line\n  ---note: not a fence\n---   \n\nBody kept.\n";
+    expect(authoredFrontmatter(unindentedDashKeyDoc)).toMatchObject({
+      id: "S-1",
+      "---note": "not a fence",
+    });
+    expect(authoredFrontmatter(validBomDoc)).toMatchObject({
+      id: "S-1",
+      title: "Old",
+      note: "keep line\n---note: not a fence\n",
+    });
+    const renderedBom = markdown(
+      "scenario",
+      scenario({ title: "New" }),
+      validBomDoc,
+    );
+    expect(renderedBom).toContain("title: New");
+    expect(renderedBom).toContain("---note: not a fence");
+    expect(renderedBom).toContain("Body kept.");
   });
 });
 

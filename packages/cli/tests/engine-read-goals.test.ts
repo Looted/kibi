@@ -17,9 +17,11 @@ describe("isConcurrentReadGoal", () => {
       "kb_negative_path_facts(Ids, Rows)",
       "status:kb_status_json(JsonString)",
       "checks:check_all_json(JsonString)",
+      "checks:check_selected_json(['symbol-coverage'], JsonString)",
       "checks:with_kb_schema_version(2, checks:check_all_json(J))",
       "discovery:coverage_report_json(J)",
       "discovery:coverage_evidence_json([], per_contract, _{}, 's', 't', 900, J)",
+      "discovery:evidence_floor_json(per_contract, _{'TEST-001': 'sha1', 'TEST-002': ['a', 'b']}, 's', 't', 900, J)",
       "discovery:evidence_floor_json(per_contract, _{}, 's', 't', 900, J)",
       "discovery:find_gaps_json(none, [], [], [], none, 100, 0, J)",
       "discovery:graph_expand_json([], [], 'outgoing', 1, [], 200, 500, J)",
@@ -98,6 +100,9 @@ describe("isConcurrentReadGoal", () => {
       "derived_chr:clear_chr_facts",
       "checks:check_all_json(J), derived_chr:clear_chr_facts",
       "predsort(my_cmp, L, S)",
+      "kb_entity(X, Y, {kb: derived_chr:clear_chr_facts})",
+      "discovery:coverage_report_json(J), x(_{a: 1}, kb:kb_entity(A, B, C))",
+      "f(_{a: m:kb_entity(A, B, C)})",
     ]) {
       expect([goal, isConcurrentReadGoal(goal)]).toStrictEqual([goal, false]);
     }
@@ -118,4 +123,31 @@ describe("isConcurrentReadGoal", () => {
   test("masks quoted data and comments but keeps offsets", () => {
     expect(maskPrologData("a('b') % c\nd")).toBe("a(   )    \nd");
   });
+});
+
+describe("quoted text that does not close", () => {
+  test("runs to the end of the goal", () => {
+    expect(maskPrologData("a('b, c")).toBe("a(     ");
+    expect(maskPrologData("a('b''c")).toBe("a(     ");
+  });
+
+  test("is left as written when the goal ends in a lone backslash", () => {
+    expect(maskPrologData("a('b\\")).toBe("a('b\\");
+    // What follows the unread quote is still scanned.
+    expect(maskPrologData('a(\'"b"c\\')).toBe("a('   c\\");
+  });
+
+  test("closes at its last doubled quote before a lone backslash", () => {
+    expect(maskPrologData("'a''b\\")).toBe("   'b\\");
+  });
+});
+
+describe("goals of millions of characters", () => {
+  test("are masked and classified without running out of stack", () => {
+    for (const body of ["a", "\\n", '""']) {
+      const goal = `kb_entity("${body.repeat(8_000_000)}", T, P)`;
+      expect(maskPrologData(goal)).toHaveLength(goal.length);
+      expect(isConcurrentReadGoal(goal)).toBe(true);
+    }
+  }, 30_000);
 });

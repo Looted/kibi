@@ -35,8 +35,14 @@ import { spawn, spawnSync } from "node:child_process";
 import { mkdirSync, readFileSync, rmSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import ts from "typescript";
 
 export const DEFAULT_TIMEOUT_SECONDS = 900;
+/**
+ * The most lines of one whole-file module the sharded plan hands to one
+ * shard; a longer module is split into parts (see `splitModule`).
+ */
+export const SPLIT_PART_LINES = 900;
 export const REPORT_PATH = "reports/mutation/staged/mutation.json";
 const DEFAULT_KILL_GRACE_MS = 2000;
 
@@ -178,6 +184,139 @@ export function laneMutates(lane: Lane, file: string): boolean {
   return included;
 }
 
+/**
+ * The lines before which a file may be cut: the first line of each top-level
+ * statement, and of each member of a top-level class, that follows a
+ * statement or member ending on an earlier line. Stryker keeps a mutant only
+ * when its whole node lies inside a `path:start-end` range, and no node it
+ * mutates crosses such a line, so ranges cut there lose no mutant.
+ */
+export function cutLines(file: string, source: string): number[] {
+  const tree = ts.createSourceFile(file, source, ts.ScriptTarget.Latest, true);
+  const lineOf = (position: number) =>
+    tree.getLineAndCharacterOfPosition(position).line + 1;
+  const cuts: number[] = [];
+  const between = (nodes: ts.NodeArray<ts.Node>) => {
+    nodes.forEach((node, at) => {
+      const previous = nodes[at - 1];
+      if (previous === undefined) return;
+      const line = lineOf(previous.end) + 1;
+      if (lineOf(node.getStart(tree)) >= line) cuts.push(line);
+    });
+  };
+  between(tree.statements);
+  for (const statement of tree.statements) {
+    if (ts.isClassDeclaration(statement)) between(statement.members);
+  }
+  return cuts.sort((a, b) => a - b);
+}
+
+/** The number of lines of a text; a final newline starts no new line. */
+export function lineCount(source: string): number {
+  return source.split("\n").length - (source.endsWith("\n") ? 1 : 0);
+}
+
+/**
+ * A file's lines as at most `parts` consecutive ranges, cut only at `cuts`,
+ * with the longest range as short as those cuts allow.
+ */
+export function splitRanges(
+  lines: number,
+  cuts: number[],
+  parts: number,
+): LineRange[] {
+  const ends = [...cuts.map((line) => line - 1), lines];
+  // Fill each range up to `longest` lines; a single stretch between two cuts
+  // that is longer than that stays whole.
+  const fill = (longest: number) => {
+    const ranges: LineRange[] = [];
+    let start = 1;
+    let end = 0;
+    for (const next of ends) {
+      if (end >= start && next - start + 1 > longest) {
+        ranges.push({ start, end });
+        start = end + 1;
+      }
+      end = next;
+    }
+    ranges.push({ start, end });
+    return ranges;
+  };
+  let low = 1;
+  let high = lines;
+  while (low < high) {
+    const middle = Math.floor((low + high) / 2);
+    if (fill(middle).length > parts) low = middle + 1;
+    else high = middle;
+  }
+  return fill(low);
+}
+
+/** The ranges a whole-file module is mutated in, one per part. */
+export function splitModule(
+  file: string,
+  source: string,
+  shards: number,
+): LineRange[] {
+  const lines = lineCount(source);
+  const parts = Math.min(shards, Math.ceil(lines / SPLIT_PART_LINES));
+  return parts < 2
+    ? [{ start: 1, end: lines }]
+    : splitRanges(lines, cutLines(file, source), parts);
+}
+
+interface ModuleWork {
+  lane: LaneName;
+  file: string;
+  specs: string[];
+  runTests: string[];
+  /** Lines to mutate, which the sharded plan balances. */
+  size: number;
+}
+
+/**
+ * The work of one shard: long whole-file modules split into parts, then the
+ * largest work first, each onto the shard with the fewest lines so far among
+ * those that hold no other part of its module. Parts of one module run the
+ * same tests, so they cost about the same per mutant and are spread out.
+ */
+function shardWork(
+  work: (ModuleWork & { whole: boolean })[],
+  shard: Shard,
+  sourceOf: (file: string) => string,
+): ModuleWork[] {
+  const units = work.flatMap((entry): ModuleWork[] => {
+    if (!entry.whole) return [entry];
+    const ranges = splitModule(entry.file, sourceOf(entry.file), shard.total);
+    return ranges.map(({ start, end }) => ({
+      ...entry,
+      specs:
+        ranges.length === 1 ? entry.specs : [`${entry.file}:${start}-${end}`],
+      size: end - start + 1,
+    }));
+  });
+  const loads = Array.from({ length: shard.total }, () => 0);
+  const selected: ModuleWork[] = [];
+  units.sort(
+    (a, b) =>
+      b.size - a.size ||
+      a.lane.localeCompare(b.lane) ||
+      a.file.localeCompare(b.file),
+  );
+  // A module has at most one part per shard, so a shard free of it is left.
+  const holds = loads.map(() => new Set<string>());
+  for (const unit of units) {
+    const open = loads.map((load, shardAt) =>
+      holds[shardAt]?.has(unit.file) ? Number.POSITIVE_INFINITY : load,
+    );
+    const at = open.indexOf(Math.min(...open));
+    holds[at]?.add(unit.file);
+    loads[at] = (loads[at] as number) + unit.size;
+    if (at === shard.index - 1) selected.push(unit);
+  }
+  return selected;
+}
+
 function sorted(values: Iterable<string>): string[] {
   return [...new Set(values)].sort();
 }
@@ -190,17 +329,10 @@ export function resolveScope(
   staged: string[],
   lanes: Lane[],
   rangesOf: (file: string) => LineRange[],
-  shard?: Shard,
+  sharding?: { shard: Shard; sourceOf: (file: string) => string },
 ): Scope {
   const notes: string[] = [];
-  interface ModuleWork {
-    lane: LaneName;
-    file: string;
-    whole: boolean;
-    specs: string[];
-    runTests: string[];
-  }
-  const work: ModuleWork[] = [];
+  const work: (ModuleWork & { whole: boolean })[] = [];
   for (const lane of lanes) {
     const whole = new Set<string>();
     for (const file of staged) {
@@ -225,21 +357,14 @@ export function resolveScope(
         whole: isWhole,
         specs: isWhole ? [file] : mutateSpecs(file, ranges),
         runTests: lane.modules[file]?.runTests ?? lane.defaultTests,
+        size: ranges.reduce((sum, { start, end }) => sum + end - start + 1, 0),
       });
     }
   }
   const selected =
-    shard === undefined
+    sharding === undefined
       ? work
-      : [...work]
-          // Spread whole-file modules evenly across shards before line-ranged ones.
-          .sort(
-            (a, b) =>
-              Number(b.whole) - Number(a.whole) ||
-              a.lane.localeCompare(b.lane) ||
-              a.file.localeCompare(b.file),
-          )
-          .filter((_, idx) => idx % shard.total === shard.index - 1);
+      : shardWork(work, sharding.shard, sharding.sourceOf);
   const lanesScope: LaneScope[] = [];
   for (const lane of lanes) {
     const laneWork = selected
@@ -251,7 +376,7 @@ export function resolveScope(
     const modules: string[] = [];
     for (const entry of laneWork) {
       mutate.push(...entry.specs);
-      modules.push(entry.file);
+      if (!modules.includes(entry.file)) modules.push(entry.file);
       for (const test of entry.runTests) tests.add(test);
     }
     lanesScope.push({
@@ -425,6 +550,8 @@ export interface Deps {
   root: string;
   /** Runs git in the repository and returns stdout. */
   git: (args: string[]) => string;
+  /** The text of a file in the working tree. */
+  readSource: (file: string) => string;
   loadLanes: () => Promise<Lane[]>;
   run: (options: RunOptions) => Promise<RunResult>;
   readReport: () => string | undefined;
@@ -665,7 +792,7 @@ export async function stagedMutation(
     change.files,
     lanes,
     change.rangesOf,
-    options.shard,
+    options.shard && { shard: options.shard, sourceOf: deps.readSource },
   );
   for (const note of scope.notes) log(`staged mutation: ${note}`);
   if (scope.lanes.length === 0) {
@@ -822,6 +949,7 @@ export function realDeps(root: string): Deps {
       return result.stdout;
     },
     loadLanes: () => loadLanes(root),
+    readSource: (file) => readFileSync(join(root, file), "utf8"),
     run: runProcess,
     mergeHeads: () => {
       const result = spawnSync(

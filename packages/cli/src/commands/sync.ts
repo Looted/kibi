@@ -145,6 +145,7 @@ import {
   pendingMissingQuarantine,
   quarantineRecord,
 } from "./sync/quarantine.js";
+import { admitExtractedSources } from "./sync/receipt-history.js";
 import {
   atomicPublish,
   atomicPublishGeneration,
@@ -1377,10 +1378,15 @@ export async function syncCommand(
         ),
       );
     }
-    const extractedResults = extractedAll.filter(
-      (result) =>
-        !inventoryFailures.has(toCacheKey(workspaceRoot, result.entity.source)),
-    );
+    const extractedResults = admitExtractedSources({
+      workspaceRoot,
+      validateOnly,
+      results: extractedAll,
+      inventoryFailures,
+      hashes: nextHashes,
+      failedCacheKeys,
+      quarantined: sourceQuarantine,
+    });
     if (validateOnly && inventoryFailures.size > 0) {
       throw new SyncError(
         inventoryRefusalMessage(inventoryFailures),

@@ -4,11 +4,11 @@
   "sourceFile": "packages/core/src/kb.pl",
   "symbol": "kb_migrate_legacy",
   "verdict": "keeps",
-  "note": "Replacing kb_index_build with recursive with_kb_mutex in kb_ensure_indexes does not alter legacy staging migration or verification.",
+  "note": "The file only gained kb_use_core_module, which loads a named core module; this predicate is unchanged and writes, commits, saves and migrates as before.",
   "statementHash": "sha256:ac1fa7af05c52bae4ffbd779f2c38556b2b6e89de0e9d2e0caf52d514feccad7",
-  "codeHash": "sha256:5a044d473178c69bae719119ab6f35abb3bb2a702f7a20f5701c62648fdc1203",
+  "codeHash": "sha256:f611c3cd6cee30d21e971adfafd1e800d29bb9e984938651d9a471a272790f90",
   "startLine": 1,
-  "endLine": 4160,
-  "stripFrom": 4160,
-  "recordedAt": "2026-12-21T00:12:58.774Z"
+  "endLine": 4186,
+  "stripFrom": 4186,
+  "recordedAt": "2026-12-23T08:07:24.361Z"
 }
