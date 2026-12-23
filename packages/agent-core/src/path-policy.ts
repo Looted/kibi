@@ -89,7 +89,8 @@ function isInTestDirectory(segments: readonly string[]): boolean {
     (segment, index) =>
       testSegments.has(segment) &&
       (sourceRoot === -1 ||
-        // Stryker disable next-line EqualityOperator: the segment at sourceRoot is "src", never a test directory name
+        // rationale: the segment at sourceRoot is "src", never a test directory name
+        // Stryker disable next-line EqualityOperator
         index < sourceRoot ||
         testSegmentsInsideSource.has(segment) ||
         (segment === "test" &&
