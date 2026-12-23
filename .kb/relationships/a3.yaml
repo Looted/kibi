@@ -622,3 +622,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-485470f7efdd
+  - type: implements
+    from: SYM-onboarding-harvester-onboarding-no-match-choice
+    to: REQ-onboarding-harvester-input-contract
+    created_at: 2026-12-22T11:02:07.407Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-551192da60be
+  - type: covered_by
+    from: SYM-onboarding-harvester-onboarding-no-match-choice
+    to: TEST-bootstrap-offline-plugins
+    created_at: 2026-12-22T11:02:07.416Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-1801d3506d00

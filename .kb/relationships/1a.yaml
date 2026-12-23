@@ -483,20 +483,6 @@ relationships:
     source: mcp://kibi/upsert
     id: rel-d083d1d107cf
   - type: implements
-    from: SYM-symbols-write-legacy-coordinate-artifact
-    to: REQ-generated-coordinate-publication
-    created_at: 2026-12-22T22:07:23.795Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-d92187eec697
-  - type: covered_by
-    from: SYM-symbols-write-legacy-coordinate-artifact
-    to: TEST-mcp-coordinate-artifact-fail-closed
-    created_at: 2026-12-22T22:08:54.788Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-472b45e73393
-  - type: implements
     from: SYM-receipt-history-receipt-history-quarantine
     to: REQ-sync-quarantine-test-source-whose-proof
     created_at: 2026-12-22T21:19:53.522Z
@@ -510,3 +496,45 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-dfee6d84f047
+  - type: verified_by
+    from: SCEN-onboarding-harvester-and-bootstrap-enrichment
+    to: TEST-bootstrap-offline-plugins
+    created_at: 2026-12-22T11:01:53.514Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-d5437309276a
+  - type: assumes
+    from: SCEN-onboarding-harvester-and-bootstrap-enrichment
+    to: FACT-PROP-onboarding-harvester-input-vocab
+    created_at: 2026-12-22T11:02:39.203Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-cd499cb8b0be
+  - type: assumes
+    from: SCEN-onboarding-harvester-and-bootstrap-enrichment
+    to: FACT-PROP-onboarding-harvester-output-contract
+    created_at: 2026-12-22T11:03:21.622Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-8d1da4f898d1
+  - type: assumes
+    from: SCEN-onboarding-harvester-and-bootstrap-enrichment
+    to: FACT-PROP-onboarding-harvester-closed-set
+    created_at: 2026-12-22T11:04:47.803Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-e0692821041e
+  - type: assumes
+    from: SCEN-onboarding-harvester-and-bootstrap-enrichment
+    to: FACT-PROP-onboarding-harvester-host-fallback
+    created_at: 2026-12-22T11:05:18.857Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-22235ced904c
+  - type: assumes
+    from: SCEN-onboarding-harvester-and-bootstrap-enrichment
+    to: FACT-PROP-bootstrap-network-providers-excluded
+    created_at: 2026-12-22T11:05:59.922Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-ef551e79694c

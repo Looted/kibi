@@ -36,7 +36,7 @@ export interface SessionStateStoreOptions {
 }
 
 function sha256Hex(value: string): string {
-  return createHash("sha256").update(value, "utf8").digest("hex");
+  return createHash("sha256").update(value).digest("hex");
 }
 
 /** One base per user: a shared temp directory would lock out every other UID. */
@@ -55,26 +55,23 @@ export function ensureSecureStateDirectory(dirPath: string): void {
   const resolved = path.resolve(dirPath);
   fs.mkdirSync(resolved, { recursive: true, mode: 0o700 });
   const stat = fs.lstatSync(resolved);
-  if (stat.isSymbolicLink() || !stat.isDirectory()) {
+  // lstat reports a symlink as such, so a link to a directory fails here too.
+  if (!stat.isDirectory()) {
     throw new Error(
       `Refusing to use insecure session state path (not a real directory): ${resolved}`,
     );
   }
-  if (
-    process.platform !== "win32" &&
-    typeof process.getuid === "function" &&
-    stat.uid !== process.getuid()
-  ) {
+  // Windows has no getuid and no owner to compare.
+  const uid = process.getuid?.();
+  if (uid !== undefined && stat.uid !== uid) {
     throw new Error(
       `Refusing to use session state directory owned by another UID: ${resolved}`,
     );
   }
-  if (process.platform !== "win32") {
-    try {
-      fs.chmodSync(resolved, 0o700);
-    } catch {
-      // Best-effort tightening when already owned by current user.
-    }
+  try {
+    fs.chmodSync(resolved, 0o700);
+  } catch {
+    // Best-effort tightening when already owned by current user.
   }
 }
 
@@ -85,9 +82,7 @@ function boundedAppend(
 ): string[] {
   const filtered = existing.filter((entry) => entry !== item);
   filtered.push(item);
-  return filtered.length > limit
-    ? filtered.slice(filtered.length - limit)
-    : filtered;
+  return filtered.slice(-limit);
 }
 
 function strings(value: unknown): string[] {
@@ -176,11 +171,6 @@ export function createSessionStateStore(
           fs.constants.O_CREAT | fs.constants.O_EXCL | fs.constants.O_WRONLY,
           0o600,
         );
-        fs.writeFileSync(
-          lockFd,
-          JSON.stringify({ pid: process.pid, at: Date.now() }),
-          "utf8",
-        );
       } catch (err) {
         const code = (err as NodeJS.ErrnoException).code;
         if (code !== "EEXIST") throw err;
@@ -212,7 +202,6 @@ export function createSessionStateStore(
   const writeAtomic = (snapshot: SessionStateSnapshot): void => {
     const tmpPath = `${statePath}.${process.pid}.${randomBytes(4).toString("hex")}.tmp`;
     fs.writeFileSync(tmpPath, `${JSON.stringify(snapshot, null, 2)}\n`, {
-      encoding: "utf8",
       mode: 0o600,
     });
     fs.renameSync(tmpPath, statePath);

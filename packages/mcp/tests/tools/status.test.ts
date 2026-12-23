@@ -4,10 +4,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import type { OperationContext } from "@getkibi/runtime";
 import type { PrologProcess } from "@getkibi/runtime";
-import {
-  branchStorePath,
-  ensureBranchStoreManifest,
-} from "@getkibi/runtime";
+import { branchStorePath, ensureBranchStoreManifest } from "@getkibi/runtime";
 import { createMcpRuntime } from "../../src/runtime/mcp-runtime.js";
 import { registerAllTools } from "../../src/server/tools.js";
 import { TOOLS } from "../../src/tools-config.js";

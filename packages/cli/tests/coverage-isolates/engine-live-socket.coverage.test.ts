@@ -151,7 +151,13 @@ function mockPrologForDaemon(
       return { success: true, bindings: { Rows: "[]", Count: "0" } };
     }) as never,
   );
+  // A stubbed session answers the guard's check of a goal as well.
+  const check = spyOn(PrologProcess.prototype, "checkGoal").mockResolvedValue({
+    success: true,
+    bindings: {},
+  });
   return () => {
+    check.mockRestore();
     start.mockRestore();
     terminate.mockRestore();
     query.mockRestore();

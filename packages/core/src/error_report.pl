@@ -13,6 +13,16 @@
 %% kibi_print_error(+Error) is det.
 %  Report Error on the error stream.
 kibi_print_error(Error) :-
+    nonvar(Error),
+    Error = error(Formal, _),
+    nonvar(Formal),
+    Formal = resource_error(Resource),
+    !,
+    % Written here: SWI-Prolog's own translation of a stack overflow raises an
+    % instantiation error without the context it was thrown with.
+    format(user_error, "ERROR: Not enough resources: ~W~n",
+           [Resource, [quoted(true), max_depth(8)]]).
+kibi_print_error(Error) :-
     (   translatable(Error, Safe)
     ->  print_message(error, Safe)
     ;   format(user_error, "ERROR: Unknown exception: ~W~n",

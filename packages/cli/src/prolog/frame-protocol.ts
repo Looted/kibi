@@ -54,9 +54,10 @@ export function encodeQueryFrame(
   connection: number,
   id: number,
   goal: string,
+  kind: "Q" | "C" = "Q",
 ): Buffer {
   return Buffer.from(
-    `Q ${connection} ${id} ${Buffer.byteLength(goal, "utf8")}\n${goal}`,
+    `${kind} ${connection} ${id} ${Buffer.byteLength(goal, "utf8")}\n${goal}`,
     "utf8",
   );
 }

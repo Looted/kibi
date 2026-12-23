@@ -811,3 +811,45 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-6c7ff761539c
+  - type: constrains
+    from: REQ-onboarding-harvester-validation-and-builtin
+    to: FACT-SUBJ-kibi-onboarding-harvester-capability
+    created_at: 2026-12-22T11:04:21.230Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-99b3e9aec897
+  - type: specified_by
+    from: REQ-onboarding-harvester-validation-and-builtin
+    to: SCEN-onboarding-harvester-and-bootstrap-enrichment
+    created_at: 2026-12-22T11:04:21.270Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-2cad9b8b5e46
+  - type: specified_by
+    from: REQ-onboarding-harvester-validation-and-builtin
+    to: SCEN-NEG-bootstrap-offline-enrichment-safety
+    created_at: 2026-12-22T11:04:21.281Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-8c444ec837f1
+  - type: requires_property
+    from: REQ-onboarding-harvester-validation-and-builtin
+    to: FACT-PROP-onboarding-harvester-closed-set
+    created_at: 2026-12-22T11:04:43.287Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-4079214c4476
+  - type: implements
+    from: SYM-registry-no-onboarding-harvester
+    to: REQ-onboarding-harvester-host-composition
+    created_at: 2026-12-22T11:04:53.867Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-dc4fdcccd242
+  - type: covered_by
+    from: SYM-registry-no-onboarding-harvester
+    to: TEST-bootstrap-offline-plugins
+    created_at: 2026-12-22T11:04:53.875Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-014ea1095e94

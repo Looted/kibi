@@ -671,7 +671,7 @@ describe("persistEntities", () => {
       return { success: true, bindings: { ExistingIds: "[]" } };
     });
 
-    expect(
+    await expect(
       persistEntities(
         asPrologProcess(prolog),
         [{ entity, relationships: [], sourceFile }],
@@ -931,7 +931,7 @@ describe("persistEntities", () => {
       return { success: true, bindings: { ExistingIds: "[]" } };
     });
 
-    expect(
+    await expect(
       persistEntities(
         asPrologProcess(prolog),
         [{ entity, relationships: [] }],
@@ -957,7 +957,7 @@ describe("persistEntities", () => {
       return { success: true, bindings: { ExistingIds: "[]" } };
     });
 
-    expect(
+    await expect(
       persistEntities(
         asPrologProcess(prolog),
         [{ entity, relationships: [] }],
@@ -982,7 +982,7 @@ describe("persistEntities", () => {
       return { success: true, bindings: { ExistingIds: "[]" } };
     });
 
-    expect(
+    await expect(
       persistEntities(
         asPrologProcess(prolog),
         [{ entity, relationships: [] }],
@@ -1002,7 +1002,7 @@ describe("persistEntities", () => {
       return { success: true, bindings: { ExistingIds: "[]" } };
     });
 
-    expect(
+    await expect(
       persistEntities(
         asPrologProcess(prolog),
         [{ entity, relationships: [] }],

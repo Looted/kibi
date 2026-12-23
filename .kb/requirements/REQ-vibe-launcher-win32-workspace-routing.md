@@ -61,11 +61,11 @@ logic_claims:
 id: REQ-vibe-launcher-win32-workspace-routing
 type: req
 firmness: firm
+approval_ref: 'Maintainer decision, 2026-12-23, on the listed filename correction: "Approve all as listed".'
 ---
-
 ## Context
 
-PR #818 adds the kibi-vibe plugin. Now that kibi-swipl-win32-x64 bundles a native Windows SWI-Prolog runtime (PR #824), Windows sessions no longer need WSL at all unless the workspace itself is a wsl.localhost UNC path. planRuntime in packages/vibe/bin/kibi-runtime.mjs decides per workspace kind; this requirement pins the routing table and the two escape hatches. Covered by packages/vibe/tests/runtime.test.mjs via TEST-vibe-plugin-contract-v1.
+PR #818 adds the kibi-vibe plugin. Now that kibi-swipl-win32-x64 bundles a native Windows SWI-Prolog runtime (PR #824), Windows sessions no longer need WSL at all unless the workspace itself is a wsl.localhost UNC path. planRuntime in packages/vibe/bin/kibi-runtime.mjs decides per workspace kind; this requirement pins the routing table and the two escape hatches. Covered by packages/vibe/tests/runtime.test.ts via TEST-vibe-plugin-contract-v1.
 
 ## Rationale
 

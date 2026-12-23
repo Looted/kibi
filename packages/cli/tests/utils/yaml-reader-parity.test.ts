@@ -76,4 +76,35 @@ describe("YAML reader and writer parity", () => {
       expect(parseYaml(stringifyYaml(value, { flowLevel: 1 }))).toEqual(value);
     }
   });
+
+  test("the writer quotes text a YAML 1.1 reader would not take as text", () => {
+    const words = ["y", "n", "yes", "no", "on", "off"].flatMap((word) => [
+      word,
+      word.toUpperCase(),
+      word.charAt(0).toUpperCase() + word.slice(1),
+    ]);
+    for (const text of [...words, "12:30", "1:30:45", "-1:30", "1:30.5"]) {
+      const value = { [text]: [text, { a: text }] };
+      for (const written of [
+        stringifyYaml(value),
+        stringifyYaml(value, { flowLevel: 1 }),
+      ]) {
+        expect(written).not.toMatch(
+          new RegExp(
+            `(^|[[{ ])${text.replace(".", "\\.")}($|[\\]}:,\\n])`,
+            "m",
+          ),
+        );
+        expect(parseDocument(written, { version: "1.1" }).toJS()).toEqual(
+          value,
+        );
+      }
+    }
+  });
+
+  test("the writer leaves ordinary words and colons plain", () => {
+    expect(stringifyYaml({ only: "yesterday", at: "a:30" })).toBe(
+      "only: yesterday\nat: a:30\n",
+    );
+  });
 });

@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "requirementId": "REQ-shared-workspace-ownership-check-resolve-symlinks",
+  "sourceFile": "packages/agent-core/src/bash-command.ts",
+  "symbol": "filesChangedSince",
+  "verdict": "holds",
+  "testId": "TEST-e2e-agent-hooks-nested-checkout",
+  "note": "It keeps a listed file only when isOwnedByWorkspace owns it, which resolves symlinks and stops at a nested checkout.",
+  "statementHash": "sha256:7761aee9742ce05a734524496f836f64c3b69d5db883dfb6a9806947aba45f22",
+  "codeHash": "sha256:c7792ea3f69aff12ceb1b0dc40f05e3728843df10b9c714255ca359bac6328b4",
+  "recordedAt": "2026-12-23T17:35:22.512Z"
+}

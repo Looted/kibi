@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "requirementId": "REQ-symbol-sourcefile-workspace-confinement",
+  "sourceFile": "packages/mcp/src/workspace-path.ts",
+  "symbol": "normalizeRepoRelativePath",
+  "verdict": "keeps",
+  "note": "The removed MCP copy had one importer, the removed MCP symbol refresh module, which no tool registered and the package did not export. Coordinate refresh and source reads still run through packages/cli/src/utils/repo-relative-path.ts and packages/plugin-builtin/src/symbols/workspace-path.ts, which refuse absolute paths, .. escapes and symlink targets outside the workspace.",
+  "statementHash": "sha256:99c00acb4c241b56c1c610d7e17d7e8336efee8edbe34f4b92e5b807c1f53430",
+  "codeHash": "removed",
+  "startLine": 0,
+  "endLine": 0,
+  "recordedAt": "2026-12-23T15:54:07.927Z"
+}

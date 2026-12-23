@@ -4,11 +4,11 @@
   "sourceFile": "packages/vibe/bin/hooks/kibi-file-context.mjs",
   "symbol": "Vibe post_tool file-context hook",
   "verdict": "keeps",
-  "note": "Property reads go back from bracket to dot notation, which evaluates identically; paths are matched against the same root and errors still exit 0 silently.",
+  "note": "The workspace still comes from the payload cwd and the file path is matched against that root, now also dropping files the workspace does not own; the whole hook stays inside its fail-open try.",
   "statementHash": "sha256:c339c739b735734199e6c6d88e7b8f066986a385ca514e53252568579c38b9ee",
-  "codeHash": "sha256:95a7e5198577edb5d66e22fd0845090858321bc8e63dea0570cbaf7ea550dfd2",
+  "codeHash": "sha256:d5c367647f5bda294b15b921a53dba7454b67906101cf11289ed0abc89102dcd",
   "startLine": 1,
-  "endLine": 87,
-  "stripFrom": 87,
-  "recordedAt": "2026-12-22T20:23:41.265Z"
+  "endLine": 91,
+  "stripFrom": 91,
+  "recordedAt": "2026-12-23T17:42:17.631Z"
 }

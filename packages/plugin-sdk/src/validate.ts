@@ -51,6 +51,7 @@ import {
   type CapabilityId,
   KIBI_PLUGIN_API_VERSION,
   type KibiPluginV1,
+  ONBOARDING_HARVESTER_CAPABILITY_ID,
   ONTOLOGY_PACK_CAPABILITY_ID,
   PLUGIN_MODES,
   PROPERTY_ALIGNMENT_CAPABILITY_ID,
@@ -66,6 +67,10 @@ import {
   VOCABULARY_ALIGNMENT_CAPABILITY_ID,
 } from "./protocol.js";
 import {
+  validateHarvestOnboardingResult,
+  validateOnboardingHarvester,
+} from "./validate-onboarding-harvester.js";
+import {
   validateReferenceExtractionResult,
   validateReferenceExtractor,
 } from "./validate-reference-extractor.js";
@@ -77,6 +82,8 @@ import { PluginValidationError } from "./validation-error.js";
 
 export {
   PluginValidationError,
+  validateHarvestOnboardingResult,
+  validateOnboardingHarvester,
   validateReferenceExtractionResult,
   validateReferenceExtractor,
   validateSearchHintsResult,
@@ -144,7 +151,8 @@ export function isCapabilityId(value: string): value is CapabilityId {
     value === PROPERTY_ALIGNMENT_CAPABILITY_ID ||
     value === CHECK_POLICY_CAPABILITY_ID ||
     value === SEARCH_HINTS_CAPABILITY_ID ||
-    value === REFERENCE_EXTRACTOR_CAPABILITY_ID
+    value === REFERENCE_EXTRACTOR_CAPABILITY_ID ||
+    value === ONBOARDING_HARVESTER_CAPABILITY_ID
   );
 }
 
@@ -339,6 +347,7 @@ const CAPABILITY_VALIDATORS: CapabilityValidatorMap = {
   checkPolicy: validateCheckPolicy,
   searchHints: validateSearchHints,
   referenceExtractor: validateReferenceExtractor,
+  onboardingHarvester: validateOnboardingHarvester,
 };
 
 const CAPABILITY_KEYS = Object.keys(

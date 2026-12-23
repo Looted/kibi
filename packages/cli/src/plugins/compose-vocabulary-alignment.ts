@@ -33,7 +33,10 @@ import {
   diagnosticFromError,
   withFallback,
 } from "./compose-semantic-classifier.js";
-import { allowsExternalVocabularyAlignment } from "./external-allowlist.js";
+import {
+  allowsExternalVocabularyAlignment,
+  filterResolutionForOperation,
+} from "./external-allowlist.js";
 import type {
   CapabilityModeResolution,
   CapabilityProviderBinding,
@@ -107,12 +110,13 @@ function mergeByKey<I, T>(
  * operations.
  */
 async function compose<I, T>(
-  resolution: CapabilityModeResolution<VocabularyAlignmentV1>,
+  rawResolution: CapabilityModeResolution<VocabularyAlignmentV1>,
   strategy: Strategy<I, T>,
   input: I,
   operationName: string,
 ): Promise<ComposedVocabularyResult<T>> {
   const allowExternal = allowsExternalVocabularyAlignment(operationName);
+  const resolution = filterResolutionForOperation(rawResolution, operationName);
   const stamps: PluginProviderStamp[] = [];
   const diagnostics: VocabularyAlignmentDiagnostic[] = [];
   const shadowComparisons: Array<{

@@ -1,10 +1,7 @@
 import { afterEach, describe, expect, mock, test } from "bun:test";
 import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
-import {
-  branchStorePath,
-  ensureBranchStoreManifest,
-} from "@getkibi/runtime";
+import { branchStorePath, ensureBranchStoreManifest } from "@getkibi/runtime";
 import { EngineClient } from "@getkibi/runtime";
 import {
   createTempDir,

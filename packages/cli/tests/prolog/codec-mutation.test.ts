@@ -493,6 +493,16 @@ describe("typed literals and property edge cases", () => {
     expect(parsePropertyList("[title=true]")).toStrictEqual({ title: "true" });
   });
 
+  test.each([Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY])(
+    "refuses to write the non-finite number %p",
+    (value) => {
+      expect(() => toPrologNumber(value)).toThrow(RangeError);
+      expect(() => toPrologNumber(value)).toThrow(
+        `Cannot store the non-finite number ${String(value)}; use a finite number`,
+      );
+    },
+  );
+
   test("parenthesizes negative numbers and gates bracketed list parsing to list keys", () => {
     expect([
       toPrologNumber(-1),
