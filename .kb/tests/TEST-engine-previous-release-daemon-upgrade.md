@@ -18,15 +18,15 @@ id: TEST-engine-previous-release-daemon-upgrade
 type: test
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-2b8fe085c1470af846c9781e
+    receipt_id: PR-ff789531cc5b84b4e423820c
     test_id: TEST-engine-previous-release-daemon-upgrade
     scope: end_to_end
     outcome: passed
-    code_snapshot: 2acc5f93ed8fd5efbf2ca2ded512e29aca8ad69c07410b1592a65f4751e439aa
+    code_snapshot: 0f59b9587c312210605ad99d6a33da9918b7bcbfbe0568acc9d4ec1eec79168a
     environment_hash: 0cc9b1056827c082ba7fde13e12a6fc34fc4f1aaab90a190610d3107646ae956
-    started_at: '2026-12-23T04:23:16.653Z'
-    finished_at: '2026-12-23T04:23:17.254Z'
-    artifact_digest: 30320bae368b1037213334db505e786869444ba49278811dc7a1ee63798dfb37
+    started_at: '2026-12-23T04:45:44.173Z'
+    finished_at: '2026-12-23T04:45:44.798Z'
+    artifact_digest: 949274cd118361d1addbf00c0f3ab48becbf4bf1a49a8dbdfb9fd6d4dd324747
     contract_hash: 710e47d5ff71e084bbf88fa870082e715e887978fccde0a99d4a3e1c30c17de9
     binding_hash: 8d4eee386e74c8ad2818844eea87e516a846044243a0db68a8d20a60968702be
     fingerprint: 52725db176f16063214cf7421179c1027fd3583d799ba8f2fe0ab62bcb134dd9
