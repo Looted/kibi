@@ -664,3 +664,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-2e1b308ebfb9
+  - type: implements
+    from: SYM-features-extract-doc-span-features
+    to: REQ-plugin-onboarding-structural-features
+    created_at: 2026-12-22T11:07:15.976Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-bcdbd19fbb1a
+  - type: covered_by
+    from: SYM-features-extract-doc-span-features
+    to: TEST-plugin-onboarding
+    created_at: 2026-12-22T11:07:15.995Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-ffbd077858a4

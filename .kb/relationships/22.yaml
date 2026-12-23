@@ -846,3 +846,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-73e69eb9c901
+  - type: assumes
+    from: SCEN-capability-plugin-vocabulary-v2
+    to: FACT-external-classifier-operations-v2
+    created_at: 2026-12-22T11:00:23.039Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-a2e56903ac26
+  - type: verified_by
+    from: SCEN-capability-plugin-vocabulary-v2
+    to: TEST-proof-external-classifier-operations
+    created_at: 2026-12-22T11:00:23.099Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-cadbdbe975ec

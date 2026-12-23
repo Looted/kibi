@@ -7,7 +7,7 @@ tags:
   - v2
   - e2e
   - consumer
-text_ref: documentation/tests/e2e/packed/multilingual-source-analysis.test.ts; packages/plugin-sdk/tests/sdk.test.ts; packages/plugin-builtin/tests/builtin.test.ts; packages/cli/tests/plugins/source-analysis-v2.test.ts; packages/plugin-treesitter/tests/plugin.test.ts
+text_ref: documentation/tests/e2e/packed/multilingual-source-analysis.test.ts; packages/plugin-sdk/tests/sdk.test.ts; packages/plugin-builtin/tests/builtin.test.ts; packages/cli/tests/plugins/source-analysis-v2.test.ts; packages/plugin-treesitter/tests/plugin.test.js
 verification_scope: end_to_end
 verification_perspective: consumer
 id: TEST-source-analysis-v2-contract
@@ -25,17 +25,17 @@ proof_bindings:
     native_id: documentation/tests/e2e/packed/multilingual-source-analysis.test.ts::passes a baseline, rejects an unowned declaration, and accepts its authored owner in Python, Go, and Rust
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-a2f1f297b4a2c0d5a01a2ff7
+    receipt_id: PR-164f505bbf120b7c360cc870
     test_id: TEST-source-analysis-v2-contract
     scope: end_to_end
     outcome: passed
-    code_snapshot: 28114b2eda0cd9b8cb8e9a5daeb8cb4c4ed1cb10c01e05e5fe8afbe0d2c6ffa4
+    code_snapshot: 837a1e104a0f47859fede9d499ace08a5d36d3517b5e35d1137b23f9697633f6
     environment_hash: 0cc9b1056827c082ba7fde13e12a6fc34fc4f1aaab90a190610d3107646ae956
-    started_at: '2026-12-23T10:19:26.246Z'
-    finished_at: '2026-12-23T10:20:21.915Z'
-    artifact_digest: 25ed1b53424b130fb2c97fefe36b9af07a05fa488a1b35d3dffbfff62cb7d958
+    started_at: '2026-12-23T10:06:03.863Z'
+    finished_at: '2026-12-23T10:07:39.972Z'
+    artifact_digest: 34224f4cf70935da12bdf87b4fcd345c1769bdb4b12c0759c465c5b7a9f2759d
     contract_hash: 7cca64eeeb76cb3a50bccbcc856100da4dc5e1f3ed13f169ab3347a0784f6f35
-    binding_hash: 38cc9d42051aac531e743512a59e8d1357678715be6c32662d94d30d5414f021
+    binding_hash: 7a1c41dcc34f7527968fea28ecac2f3af7ff784bf157f5884e7218435532576a
     fingerprint: 1f87cbd90cbf32481869095020e3132c8714995feac55cc2e2221a13c2ed64ae
     fingerprint_components:
       contract: 7cca64eeeb76cb3a50bccbcc856100da4dc5e1f3ed13f169ab3347a0784f6f35
@@ -64,6 +64,7 @@ origin:
   ref: 'kibi migrate v5->v6 Maintainer decision, 2026-11-10, approving the entity context recovered from history in the KB gold-standard review (context batch 3): "Agree with batch 3 as well."'
   recorded_at: '2026-10-04T01:17:15.284Z'
 ---
+
 
 ## Context
 This test spans the SDK, the builtin adapter, the Tree-sitter plugin and a packed end-to-end run. The contract is shared by all of them, and the installed ownership workflow (reject an unowned declaration, accept the same bytes once ownership is fixed) only shows up in a real install. Source: PR 282.

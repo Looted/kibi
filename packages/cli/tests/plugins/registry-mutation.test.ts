@@ -3,9 +3,12 @@ import { createRequire } from "node:module";
 import {
   CHECK_POLICY_CAPABILITY_ID,
   CHECK_POLICY_CONTRACT_VERSION,
+  type HarvestOnboardingResult,
   KIBI_PLUGIN_API_VERSION,
   type KibiPluginV1,
   NEW_PROPERTY_CHOICE,
+  ONBOARDING_HARVESTER_CAPABILITY_ID,
+  ONBOARDING_NO_MATCH_CHOICE,
   ONTOLOGY_PACK_CAPABILITY_ID,
   PROPERTY_ALIGNMENT_CAPABILITY_ID,
   type ProjectKibiConfig,
@@ -23,6 +26,7 @@ import type { LoadedPlugin } from "../../src/plugins/load-plugin.js";
 import {
   CapabilityRegistry,
   CapabilityRegistryCache,
+  NO_ONBOARDING_HARVESTER,
   NO_PROPERTY_ALIGNMENT,
   NO_SEARCH_HINTS,
   createCapabilityRegistry,
@@ -665,6 +669,94 @@ describe("CapabilityRegistry", () => {
     });
     const fallbackResolved = await fallbackRegistry.resolvePropertyAlignment();
     expect(fallbackResolved.builtin.capability).toBe(NO_PROPERTY_ALIGNMENT);
+  });
+
+  test("resolves onboarding harvester and falls back to NO_ONBOARDING_HARVESTER when builtin omits it", async () => {
+    const sampleInput = {
+      docSpans: [{ spanKey: "d1", path: "docs/a.md", line: 1, text: "abc" }],
+      symbols: [
+        {
+          symbolKey: "s1",
+          path: "src/a.ts",
+          name: "fn",
+          kind: "function",
+          signature: "export function fn()",
+        },
+      ],
+      testBlocks: [
+        { testKey: "t1", path: "tests/a.test.ts", line: 1, testTitle: "ok" },
+      ],
+    };
+    const expectedEmpty: HarvestOnboardingResult = {
+      docDecisions: [{ spanKey: "d1", kind: "ignore", confidence: 0 }],
+      symbolDecisions: [
+        {
+          symbolKey: "s1",
+          role: "behavioral",
+          matchedRequirementKey: ONBOARDING_NO_MATCH_CHOICE,
+          confidence: 0,
+        },
+      ],
+      testDecisions: [
+        {
+          testKey: "t1",
+          matchedRequirementKey: ONBOARDING_NO_MATCH_CHOICE,
+          confidence: 0,
+        },
+      ],
+    };
+    expect(NO_ONBOARDING_HARVESTER.id).toBe(
+      "kibi-host.onboarding-harvester.none",
+    );
+    expect(NO_ONBOARDING_HARVESTER.harvest(sampleInput)).toStrictEqual(
+      expectedEmpty,
+    );
+    expect(NO_ONBOARDING_HARVESTER.harvest({})).toStrictEqual({
+      docDecisions: [],
+      symbolDecisions: [],
+      testDecisions: [],
+    });
+
+    const stub = createStubBuiltinPlugin();
+    expect(stub.capabilities.onboardingHarvester?.id).toBe(
+      "kibi-plugin-builtin-stub.onboarding-harvester",
+    );
+    expect(
+      stub.capabilities.onboardingHarvester?.harvest(sampleInput),
+    ).toStrictEqual(expectedEmpty);
+    expect(stub.capabilities.onboardingHarvester?.harvest({})).toStrictEqual({
+      docDecisions: [],
+      symbolDecisions: [],
+      testDecisions: [],
+    });
+
+    const stubRegistry = createCapabilityRegistry({
+      workspaceRoot: ROOT,
+      projectConfig: config(),
+    });
+    const stubResolved = await stubRegistry.resolveOnboardingHarvester();
+    expect(stubResolved.builtin.stamp.capability).toBe(
+      ONBOARDING_HARVESTER_CAPABILITY_ID,
+    );
+    expect(stubResolved.builtin.capability.id).toBe(
+      "kibi-plugin-builtin.onboarding-harvester",
+    );
+
+    const legacyBuiltin = defineKibiPlugin({
+      ...stub,
+      capabilities: {
+        ...stub.capabilities,
+        onboardingHarvester: undefined,
+      },
+    });
+    const fallbackRegistry = createCapabilityRegistry({
+      workspaceRoot: ROOT,
+      projectConfig: config(),
+      builtinFactory: () => legacyBuiltin,
+    });
+    const fallbackResolved =
+      await fallbackRegistry.resolveOnboardingHarvester();
+    expect(fallbackResolved.builtin.capability).toBe(NO_ONBOARDING_HARVESTER);
   });
 });
 

@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-onboarding-harvester-output-contract",
+  "sourceFile": "packages/plugin-sdk/src/validate-onboarding-harvester.ts",
+  "symbol": "validateOnboardingHarvester",
+  "verdict": "not_applicable",
+  "note": "validateOnboardingHarvester belongs to REQ-onboarding-harvester-validation-and-builtin (SDK runtime result/provider validation and the BuiltinOnboardingHarvester baseline) and does not implement REQ-onboarding-harvester-output-contract (SDK test-block inputs, requirement targets, decision records, and OnboardingHarvesterV1 interface definitions), which is owned by a separate layer.",
+  "statementHash": "sha256:d52775c151563ba5e1ad948f642dd7bdddfb6797f6927f0a47988d79e3f4f640",
+  "codeHash": "sha256:98140a3fd597336c795c6e3cfea0198905fa305c6c8af3589764f22f9be7f666",
+  "recordedAt": "2026-12-22T23:38:58.970Z"
+}
