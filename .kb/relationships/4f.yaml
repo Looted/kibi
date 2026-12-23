@@ -633,17 +633,3 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-821125976904
-  - type: implements
-    from: SYM-engine-query-guard-goal-refusal
-    to: REQ-engine-daemon-refuse-goal-sent-query
-    created_at: 2026-12-23T02:15:42.988Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-12ae9c0209ea
-  - type: covered_by
-    from: SYM-engine-query-guard-goal-refusal
-    to: TEST-engine-socket-goal-allow-list
-    created_at: 2026-12-23T02:15:43.202Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-035b09ebb269

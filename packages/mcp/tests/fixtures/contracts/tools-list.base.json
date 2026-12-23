@@ -1950,7 +1950,7 @@
         "readOnlyHint": true,
         "title": "Model Kibi requirement prose"
       },
-      "description": "Turn requirement prose into checkable structure without writing the KB. Use it for one requirement's prose; to plan a whole change request use kb_compile_intent. mode:analyze returns the semantic advisor receipt: the clause ledger, what is grounded, what is ambiguous and suggested modeling (pass clauses for compound prose and optional typed kibi.logic.v1 interpretations). mode:requirement converts one claim (subjectKey, propertyKey, operator, value, or typed logic) into a strict-lane write set and applyPlan. mode:predicates ranks ontology predicate schemas and returns an applicable predicate-fact plan only for reviewed bindings, otherwise an ontology-gap observation. With requirementId, mode:predicates also returns a hash-bound plan (fact write plus requires_predicate link) for kb_apply_plan, whose contradictionAnalysis is the what-if over the current KB; other returned plans apply with kb_upsert, and kb_upsert dryRun with plannedFacts previews a requirement before its facts exist. mode:test-plan (entityId of a req or adr, not prose) returns the obligations of its typed claims, kb_upsert inputs for draft scenarios, the linked symbols tests must not mock and a test template that fails until implemented.",
+      "description": "Turn requirement prose into checkable structure without writing the KB. Use it for one requirement's prose; to plan a whole change request use kb_compile_intent. mode:analyze returns the advisor receipt: the clause ledger, what is grounded, what is ambiguous and suggested modeling. mode:requirement converts one claim (key, operator, value, typed logic) into a strict-lane write set and applyPlan. mode:predicates ranks ontology predicate schemas and returns an applicable predicate-fact plan only for reviewed bindings, otherwise an ontology-gap observation. With requirementId, mode:predicates also returns a hash-bound plan (fact write plus requires_predicate link) for kb_apply_plan, whose contradictionAnalysis is the what-if over the current KB; other returned plans apply with kb_upsert, and kb_upsert dryRun with plannedFacts previews a requirement before its facts exist. mode:test-plan plans tests for a req or adr.",
       "inputSchema": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "additionalProperties": {},
@@ -1986,7 +1986,7 @@
             "type": "number"
           },
           "entityId": {
-            "description": "test-plan: id of the requirement or ADR to plan tests for.",
+            "description": "test-plan: req or adr id.",
             "minLength": 1,
             "type": "string"
           },
@@ -2041,7 +2041,7 @@
             "type": "array"
           },
           "language": {
-            "description": "test-plan: template language (default typescript).",
+            "description": "test-plan: language (default typescript).",
             "enum": ["typescript", "python", "rust", "prolog"],
             "type": "string"
           },
@@ -2075,7 +2075,7 @@
             "type": "string"
           },
           "offset": {
-            "description": "test-plan: zero-based obligation offset.",
+            "description": "test-plan: obligation offset.",
             "maximum": 9007199254740991,
             "minimum": 0,
             "type": "integer"
@@ -2166,7 +2166,7 @@
             "type": "string"
           },
           "uncoveredOnly": {
-            "description": "test-plan: page only the uncovered obligations.",
+            "description": "test-plan: uncovered only.",
             "type": "boolean"
           },
           "value": {

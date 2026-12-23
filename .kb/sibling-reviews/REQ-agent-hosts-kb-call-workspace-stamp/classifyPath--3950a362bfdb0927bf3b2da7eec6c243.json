@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-agent-hosts-kb-call-workspace-stamp",
+  "sourceFile": "packages/agent-core/src/path-policy.ts",
+  "symbol": "classifyPath",
+  "verdict": "not_applicable",
+  "note": "Only names the kind of a path string; it adds nothing to any Kibi MCP call.",
+  "statementHash": "sha256:377a6a1242397e229b5c7281db1a261262404c9af0e67de9d9fbf835e2f4ec78",
+  "codeHash": "sha256:40b3976d9193c1946f2c2f7e15fe46c5d5174dd0bafb69e4b175494090cd24a0",
+  "recordedAt": "2026-12-23T17:49:49.848Z"
+}

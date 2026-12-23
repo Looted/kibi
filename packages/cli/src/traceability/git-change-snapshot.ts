@@ -98,10 +98,7 @@ function readBlobs(
   root: string,
   oids: readonly string[],
 ): ReadonlyMap<string, Buffer> {
-  if (oids.some((oid) => !/^[a-f0-9]{40,64}$/.test(oid)))
-    throw new Error("Invalid snapshot object ID");
   const result = new Map<string, Buffer>();
-  if (oids.length === 0) return result;
   const output = execFileSync("git", ["cat-file", "--batch"], {
     cwd: root,
     input: `${oids.join("\n")}\n`,
@@ -308,6 +305,39 @@ function blobSizes(root: string, oids: readonly string[]): Map<string, number> {
 }
 
 /**
+ * The bytes of the blobs, one `cat-file --batch` call's worth at a time: as
+ * few calls as the output limit allows.
+ */
+function* blobBatches(
+  root: string,
+  oids: readonly string[],
+): Generator<ReadonlyMap<string, Buffer>> {
+  const unique = [...new Set(oids)];
+  const sizes = blobSizes(root, unique);
+  for (const chunk of chunkBy(
+    unique,
+    (oid) => (sizes.get(oid) as number) + 64,
+    BLOB_BYTES_PER_CALL,
+  ))
+    yield readBlobs(root, chunk);
+}
+
+/** The bytes of every blob, read in batches whatever their total size. */
+export function readBlobsInBatches(
+  root: string,
+  oids: readonly string[],
+): ReadonlyMap<string, Buffer> {
+  if (oids.some((oid) => !/^[a-f0-9]{40,64}$/.test(oid)))
+    throw new Error("Invalid snapshot object ID");
+  // One blob is one call: there is nothing to size.
+  if (oids.length === 1) return readBlobs(root, oids);
+  const blobs = new Map<string, Buffer>();
+  for (const batch of blobBatches(root, oids))
+    for (const [oid, bytes] of batch) blobs.set(oid, bytes);
+  return blobs;
+}
+
+/**
  * The decoded text of every blob entry, read in as few `cat-file --batch`
  * calls as the output limit allows and decoded as each call returns, so no
  * more than one call's content is held as bytes.
@@ -316,19 +346,12 @@ function decodeBlobs(
   root: string,
   entries: readonly (TreeEntry | undefined)[],
 ): Map<string, DecodedText> {
-  const oids = [
-    ...new Set(
-      entries.flatMap((entry) => (entry?.type === "blob" ? [entry.oid] : [])),
-    ),
-  ];
-  const sizes = blobSizes(root, oids);
+  const oids = entries.flatMap((entry) =>
+    entry?.type === "blob" ? [entry.oid] : [],
+  );
   const decoded = new Map<string, DecodedText>();
-  for (const chunk of chunkBy(
-    oids,
-    (oid) => (sizes.get(oid) as number) + 64,
-    BLOB_BYTES_PER_CALL,
-  )) {
-    for (const [oid, bytes] of readBlobs(root, chunk)) {
+  for (const batch of blobBatches(root, oids)) {
+    for (const [oid, bytes] of batch) {
       decoded.set(oid, decodeText(bytes));
     }
   }
@@ -715,7 +738,7 @@ function snapshotFromTrees(
     headTree,
     headCommit,
     readGit,
-    readBlobs: (oids) => readBlobs(root, oids),
+    readBlobs: (oids) => readBlobsInBatches(root, oids),
     assertUnchanged,
     inventory: buildInventory(root, baseTree, headTree),
   };

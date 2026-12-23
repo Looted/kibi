@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-env-reader-presence-tests",
+  "sourceFile": "packages/cli/src/operations/proof/source-code-readers.ts",
+  "symbol": "loadTypeScript",
+  "verdict": "not_applicable",
+  "note": "Only locates and loads the workspace's TypeScript parser; what the env reader reads or refuses is decided by the reference extraction.",
+  "statementHash": "sha256:3a5c6973d2d41e432ff53b5fd639e8c108058a213d012608dedc5d2d0411a86e",
+  "codeHash": "sha256:28115b76450809b3017ef2e307df878f637b209aec94160d23843ed0ea5fac9c",
+  "recordedAt": "2026-12-23T17:56:48.037Z"
+}

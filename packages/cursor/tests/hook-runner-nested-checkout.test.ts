@@ -56,6 +56,28 @@ describe("cursor hooks and nested checkouts", () => {
     ).toStrictEqual({});
   });
 
+  test("a nested file is ignored when the root is spelled through a link", async () => {
+    const { cwd, nested, pluginData } = workspaceWithWorktree();
+    const alias = path.join(tempRoot("kibi-cursor-alias-"), "project");
+    fs.symlinkSync(cwd, alias, "dir");
+    await runHook(
+      {
+        hook_event_name: "postToolUse",
+        cwd: alias,
+        conversation_id: "n3",
+        tool_name: "Write",
+        tool_input: { file_path: path.join(nested, "src", "a.ts") },
+      },
+      { pluginData },
+    );
+    expect(
+      await runHook(
+        { hook_event_name: "stop", cwd: alias, conversation_id: "n3" },
+        { pluginData },
+      ),
+    ).toStrictEqual({});
+  });
+
   test("an edit of the workspace's own source still gets the follow-up", async () => {
     const { cwd, pluginData } = workspaceWithWorktree();
     await runHook(

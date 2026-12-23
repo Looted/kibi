@@ -27,6 +27,7 @@ logic_claims:
 id: REQ-yaml-kibi-rewrites-keep-every-timestamp
 type: req
 approved_by: maintainer
+required_evidence: tested
 ---
 YAML that Kibi rewrites must keep every timestamp in UTC with a Z designator.
 

@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-engine-protocol-settings",
+  "sourceFile": "packages/cli/src/engine-query-guard.ts",
+  "symbol": "goalCheckFailure",
+  "verdict": "not_applicable",
+  "note": "Only words the refusal of a goal; it sets no protocol version or idle timeout.",
+  "statementHash": "sha256:2ba50fcbaf593deb79a296223eafe8aef0dad6087c85de52cdf84e5b7e7c524e",
+  "codeHash": "sha256:fe19a8feed715fa6d5ed583aa1a01d7505bf247d31df02b941f8a6e8218fc3a4",
+  "recordedAt": "2026-12-23T11:01:26.250Z"
+}

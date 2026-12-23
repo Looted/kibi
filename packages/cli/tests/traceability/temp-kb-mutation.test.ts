@@ -126,6 +126,18 @@ async function assertionGoal(
 }
 
 describe("entity assertion goals", () => {
+  test("give an ADR its retired reason but no requirement-only field", async () => {
+    const fields = { retired_reason: "gone", rationale: "why" };
+    const adr = await assertionGoal(entity({ type: "adr", ...fields }));
+    expect(adr).toContain('retired_reason="gone"');
+    expect(adr).not.toContain("rationale=");
+    const scenario = await assertionGoal(
+      entity({ type: "scenario", ...fields }),
+    );
+    expect(scenario).not.toContain("retired_reason=");
+    expect(scenario).not.toContain("rationale=");
+  });
+
   test("carry the common fields", async () => {
     expect(await assertionGoal(entity({ type: "adr" }))).toBe(
       `kb_assert_entity_no_audit(adr, [${BASE}])`,

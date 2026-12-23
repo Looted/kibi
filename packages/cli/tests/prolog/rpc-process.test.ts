@@ -9,6 +9,8 @@ type Internals = {
   interactiveStarted: boolean;
   errorBuffer: string;
   errorBufferBytes: number;
+  terminationReason: string | null;
+  cache: Map<string, unknown>;
   pendingQueries: Map<
     number,
     {
@@ -77,15 +79,26 @@ async function answeredWith(segments: readonly string[]) {
 describe("PrologProcess.rpc without a live SWI-Prolog", () => {
   test("is refused on a one-shot process", async () => {
     const reply = await new PrologProcess({ oneShot: true }).rpc("ping", {});
-    expect(reply).toMatchObject({
+    expect(reply).toEqual({
       ok: false,
-      error: { code: "internal_error", details: { method: "ping" } },
+      error: {
+        code: "internal_error",
+        message: "Typed JSON-RPC requires an interactive PrologProcess",
+        details: { method: "ping" },
+      },
     });
   });
 
   test("is refused before start()", async () => {
     const reply = await new PrologProcess({ oneShot: false }).rpc("ping", {});
-    expect(reply).toMatchObject({ ok: false, error: { code: "interrupted" } });
+    expect(reply).toEqual({
+      ok: false,
+      error: {
+        code: "interrupted",
+        message: "PrologProcess is not running; call start() before rpc()",
+        details: { method: "ping" },
+      },
+    });
   });
 
   test("throws once a started process is lost", async () => {
@@ -100,9 +113,10 @@ describe("PrologProcess.rpc without a live SWI-Prolog", () => {
     const second = prolog.rpc("save", {});
     const running = await pending(prolog);
     internals(prolog).process = null;
+    internals(prolog).terminationReason = "gone while queued";
     running.answer({ segments: ["", "json", '{"ok":true,"result":{}}'] });
     await first;
-    await expect(second).rejects.toThrow();
+    await expect(second).rejects.toThrow("gone while queued");
   });
 
   test("writes reads to a read connection and writes to connection 0", async () => {
@@ -125,6 +139,105 @@ describe("PrologProcess.rpc without a live SWI-Prolog", () => {
     ]);
   });
 
+  test("sends a read to connection 0 when there are no read connections", async () => {
+    const { prolog, written } = attached({ readConnections: 0 });
+    const reply = prolog.rpc("ping", {});
+    (await pending(prolog)).fail("lost");
+    await reply;
+    expect(written.map((frame) => frame.split(" ")[1])).toEqual(["0"]);
+  });
+
+  test("runs one write at a time and numbers the frames upwards", async () => {
+    const { prolog, written } = attached();
+    const first = prolog.rpc("save", {});
+    const second = prolog.rpc("save", {});
+    const running = await pending(prolog);
+    await new Promise((resolve) => setTimeout(resolve, 5));
+    expect(written).toHaveLength(1);
+    running.answer({ segments: ["", "json", '{"ok":true,"result":{}}'] });
+    await first;
+    (await pending(prolog)).answer({
+      segments: ["", "json", '{"ok":true,"result":{}}'],
+    });
+    await second;
+    const ids = written.map((frame) => Number(frame.split(" ")[2]));
+    expect(ids).toEqual([1, 2]);
+  });
+
+  test("clears old error output only when no other request is waiting", async () => {
+    const { prolog } = attached({ readConnections: 2 });
+    internals(prolog).errorBuffer = "old";
+    const first = prolog.rpc("ping", {});
+    await pending(prolog);
+    expect(internals(prolog).errorBuffer).toBe("");
+    internals(prolog).errorBuffer = "of the first request";
+    const second = prolog.rpc("ping", {});
+    while (internals(prolog).pendingQueries.size < 2) {
+      await new Promise((resolve) => setTimeout(resolve, 1));
+    }
+    expect(internals(prolog).errorBuffer).toBe("of the first request");
+    for (const entry of internals(prolog).pendingQueries.values()) {
+      entry.fail("lost");
+    }
+    await Promise.all([first, second]);
+  });
+
+  test("returns the result, and only a write drops the query cache", async () => {
+    const { prolog } = attached();
+    for (const [method, cached] of [
+      ["ping", 1],
+      ["save", 0],
+    ] as const) {
+      internals(prolog).cache.set("goal", {});
+      const reply = prolog.rpc(method, {});
+      (await pending(prolog)).answer({
+        segments: ["", "json", '{"ok":true,"result":{"n":1}}'],
+      });
+      expect(await reply).toEqual({ ok: true, result: { n: 1 } } as never);
+      expect(internals(prolog).cache.size).toBe(cached);
+    }
+  });
+
+  test("an answered request leaves no timer behind", async () => {
+    const { prolog, child } = attached({ timeout: 30 });
+    const reply = prolog.rpc("ping", {});
+    (await pending(prolog)).answer({
+      segments: ["", "json", '{"ok":true,"result":{}}'],
+    });
+    await reply;
+    await new Promise((resolve) => setTimeout(resolve, 60));
+    expect(child.killed).toBe(false);
+  });
+
+  test.each([
+    ["a bare number", ["", "json", "5"]],
+    ["null", ["", "json", "null"]],
+  ])("rejects %s as an envelope", async (_name, segments) => {
+    expect(await answeredWith(segments)).toEqual({
+      ok: false,
+      error: {
+        code: "internal_error",
+        message: "Unexpected JSON-RPC envelope for ping",
+        details: { method: "ping" },
+      },
+    });
+  });
+
+  test.each([
+    '{"ok":false}',
+    '{"ok":false,"error":{"details":null}}',
+    '{"ok":false,"error":{"message":7,"details":"text"}}',
+  ])("fills in a whole error for %s", async (json) => {
+    expect(await answeredWith(["", "json", json])).toEqual({
+      ok: false,
+      error: {
+        code: "internal_error",
+        message: "RPC method failed: ping",
+        details: {},
+      },
+    });
+  });
+
   test.each([
     ["unparseable JSON", ["", "json", "{"], "Malformed JSON-RPC response"],
     ["no json segment", [""], "Unexpected JSON-RPC envelope"],
@@ -135,6 +248,7 @@ describe("PrologProcess.rpc without a live SWI-Prolog", () => {
     if (reply.ok) return;
     expect(reply.error.code).toBe("internal_error");
     expect(reply.error.message).toContain(message);
+    expect(reply.error.details).toEqual({ method: "ping" });
   });
 
   test("keeps a structured error and fills in what is missing or unknown", async () => {
@@ -160,17 +274,24 @@ describe("PrologProcess.rpc without a live SWI-Prolog", () => {
     });
   });
 
-  test("answers overflow and lost-process failures with their codes", async () => {
-    for (const [kind, code] of [
-      ["overflow", "overflow"],
-      ["lost", "interrupted"],
-    ] as const) {
+  test.each([
+    ["overflow", "overflow", "output overflow (ENOBUFS): rpc:ping"],
+    ["lost", "interrupted", "process exited during rpc: ping"],
+  ] as const)(
+    "answers %s with its code and remembers why the session ended",
+    async (kind, code, reason) => {
       const { prolog } = attached();
       const reply = prolog.rpc("ping", {});
       (await pending(prolog)).fail(kind);
-      expect(await reply).toMatchObject({ ok: false, error: { code } });
-    }
-  });
+      expect(await reply).toMatchObject({
+        ok: false,
+        error: { code, details: { method: "ping" } },
+      });
+      expect(internals(prolog).pendingQueries.size).toBe(0);
+      internals(prolog).process = null;
+      await expect(prolog.rpc("ping", {})).rejects.toThrow(reason);
+    },
+  );
 
   test("ends the session when a request times out", async () => {
     const { prolog, child } = attached({ timeout: 20 });
@@ -178,5 +299,7 @@ describe("PrologProcess.rpc without a live SWI-Prolog", () => {
       "RPC timeout after 0.02s (method=ping, pid=4242)",
     );
     expect(child.killed).toBe(true);
+    expect(internals(prolog).pendingQueries.size).toBe(0);
+    await expect(prolog.rpc("ping", {})).rejects.toThrow("rpc timeout: ping");
   });
 });

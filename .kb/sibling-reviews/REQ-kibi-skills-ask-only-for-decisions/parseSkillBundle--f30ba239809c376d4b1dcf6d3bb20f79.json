@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-skills-ask-only-for-decisions",
+  "sourceFile": "packages/runtime/src/skill-system/validation.ts",
+  "symbol": "parseSkillBundle",
+  "verdict": "not_applicable",
+  "note": "It parses a skill's manifest and body and does not change what any skill tells the agent.",
+  "statementHash": "sha256:842f8f9cfa9724abb511dd37a0a97a5541b7e8f591977c3379e7d95b7e37abd7",
+  "codeHash": "sha256:fa4824c83d598e99b1cea20bc8579dc2323c2eb660685578ed755e09ba65e14b",
+  "recordedAt": "2026-12-23T20:30:44.379Z"
+}

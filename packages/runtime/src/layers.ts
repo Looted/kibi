@@ -38,9 +38,10 @@ export interface LayerBoundaryViolation {
 }
 
 // Alternatives are tried in order at each position, so comments and string
-// contents are consumed whole and never read as code.
+// contents are consumed whole and never read as code. A number is read digit
+// by digit: all that matters is that it ends a value.
 const TOKEN_RE =
-  /(\/\/[^\n]*|\/\*[\s\S]*?\*\/)|"((?:\\.|[^"\\\n])*)"|'((?:\\.|[^'\\\n])*)'|`((?:\\[\s\S]|[^`\\])*)`|(\/(?![/*])(?:\\.|\[(?:\\.|[^\]\\\n])*\]|[^/\\[\n])+\/[a-z]*)|([A-Za-z_$][\w$]*|\d+)|(\S)/y;
+  /(\/\/[^\n]*|\/\*[\s\S]*?\*\/)|"((?:\\.|[^"\\\n])*)"|'((?:\\.|[^'\\\n])*)'|`((?:\\[\s\S]|[^`\\])*)`|(\/(?![/*])(?:\\.|\[(?:\\.|[^\]\\\n])*\]|[^/\\[\n])+\/[a-z]*)|([A-Za-z_$][\w$]*|\d)|(\S)/y;
 
 interface Token {
   readonly kind: "string" | "word" | "punctuation";
@@ -59,14 +60,21 @@ function endsValue(previous: Token | undefined): boolean {
   if (previous === undefined) return false;
   if (previous.kind === "word")
     return !KEYWORDS_BEFORE_REGEX.has(previous.text);
+  // rationale: the text before a `/` is one character or the word "regex",
+  // which neither anchor lets through.
+  // Stryker disable next-line Regex: /[)\]}<]$/ and /^[)\]}<]/ accept the same texts here
   return previous.kind === "string" || /^[)\]}<]$/.test(previous.text);
 }
 
 function tokenize(source: string): readonly Token[] {
+  // rationale: a leading non-token has no kind or text, so nothing reads it
+  // Stryker disable next-line ArrayDeclaration
   const tokens: Token[] = [];
   const pattern = new RegExp(TOKEN_RE);
   const space = /\s*/y;
   let index = 0;
+  // rationale: at the end nothing matches and the loop breaks
+  // Stryker disable next-line EqualityOperator
   while (index < source.length) {
     space.lastIndex = index;
     space.exec(source);
@@ -82,13 +90,19 @@ function tokenize(source: string): readonly Token[] {
       tokens.push({ kind: "string", text: quoted });
     } else if (template !== undefined) {
       // The static head is what a module specifier is known to start with.
+      // rationale: split always returns a first element
+      // Stryker disable next-line StringLiteral
       tokens.push({ kind: "string", text: template.split("${")[0] ?? "" });
     } else if (regex !== undefined && endsValue(tokens.at(-1))) {
+      // rationale: any token that does not end a value lets the next "/" open a regex
+      // Stryker disable next-line ObjectLiteral,StringLiteral
       tokens.push({ kind: "punctuation", text: "/" });
       index = match.index + 1;
     } else if (word !== undefined) {
       tokens.push({ kind: "word", text: word });
     } else {
+      // rationale: the kind and the stand-in text are only compared as "not a value"
+      // Stryker disable next-line StringLiteral
       tokens.push({ kind: "punctuation", text: other ?? "regex" });
     }
   }
@@ -101,17 +115,15 @@ function tokenize(source: string): readonly Token[] {
  */
 function moduleSpecifiers(source: string): readonly string[] {
   const tokens = tokenize(source);
-  return tokens.flatMap((token, at) => {
-    if (token.kind !== "string") return [];
-    const before = tokens[at - 1];
-    if (before?.text === "from" || before?.text === "import") {
-      return [token.text];
-    }
-    const callee = tokens[at - 2]?.text;
-    return before?.text === "(" && (callee === "import" || callee === "require")
-      ? [token.text]
-      : [];
-  });
+  return tokens
+    .filter((token, at) => {
+      const before = tokens[at - 1]?.text;
+      if (token.kind !== "string") return false;
+      if (before === "from" || before === "import") return true;
+      const callee = tokens[at - 2]?.text;
+      return before === "(" && (callee === "import" || callee === "require");
+    })
+    .map((token) => token.text);
 }
 
 /**
