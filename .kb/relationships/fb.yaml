@@ -818,3 +818,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-51110456c273
+  - type: specified_by
+    from: REQ-runtime-package-boundary
+    to: SCEN-runtime-package-boundary-cli-import-reported
+    created_at: 2026-12-23T00:47:32.956Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-74c7172343fd

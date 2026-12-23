@@ -531,3 +531,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-0b7d505e635c
+  - type: validates
+    from: TEST-runtime-package-boundary-packed-mcp
+    to: SCEN-runtime-package-boundary-cli-import-reported
+    created_at: 2026-12-23T00:47:48.497Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-0f117ca6bbc9

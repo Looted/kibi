@@ -65069,6 +65069,8 @@ symbols:
     relationships:
       - type: covered_by
         target: TEST-runtime-package-boundary
+      - type: covered_by
+        target: TEST-runtime-package-boundary-packed-mcp
       - type: implements
         target: REQ-runtime-package-boundary
   - id: SYM-layers-forbidden-runtime-import-prefixes

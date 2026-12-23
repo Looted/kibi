@@ -53,4 +53,4 @@ proof_receipts:
     kind: e2e
     evidence_level: tested
 ---
-Runs `documentation/tests/e2e/packed/release-package-contract.test.ts`: a consumer installs the packed `@getkibi/mcp` closure without `@getkibi/cli`, starts the launcher over stdio and gets an answer to a `kb_skills` call.
+Runs `documentation/tests/e2e/packed/release-package-contract.test.ts`: a consumer installs the packed `@getkibi/mcp` closure without `@getkibi/cli`, starts the launcher over stdio and gets an answer to a `kb_skills` call. The installed boundary check reports a module that imports `@getkibi/cli` and reports none in the installed server and runtime modules.

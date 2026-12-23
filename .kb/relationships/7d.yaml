@@ -510,3 +510,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-36f971bbb236
+  - type: covered_by
+    from: SYM-layers-find-forbidden-layer-imports
+    to: TEST-runtime-package-boundary-packed-mcp
+    created_at: 2026-12-23T00:47:59.838Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-2628f39a3cd3
