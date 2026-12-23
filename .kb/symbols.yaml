@@ -68140,3 +68140,16 @@ symbols:
         target: TEST-cli-typed-values-read-back
       - type: implements
         target: REQ-kibi-read-back-numeric-entity-property
+  - id: SYM-yaml-written-node
+    title: writtenNode
+    status: active
+    sourceFile: packages/cli/src/utils/yaml-frontmatter.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T23:29:02.207Z
+    relationships:
+      - type: covered_by
+        target: TEST-cli-canonical-runtime
+      - type: implements
+        target: REQ-kibi-canonical-source-authoring
