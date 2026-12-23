@@ -4,11 +4,11 @@
   "sourceFile": "packages/cli/src/engine.ts",
   "symbol": "EngineClient",
   "verdict": "keeps",
-  "note": "Handshake version report, rejection of other versions and replacement are unchanged; the edits add old Windows sidecar waits, the goal guard and check rule selection.",
+  "note": "Only the client request bookkeeping was simplified and one stop message; the handshake, version refusal, daemon replacement and doctor report are unchanged.",
   "statementHash": "sha256:c5f74a923d19597827d14c1d6fe6ea3ba0234a31133a81e4b4561fecf4ed488f",
-  "codeHash": "sha256:491643006e0faec1b38d7e32d1d0c6b9cb11658ff487ab5bb609ef04ede73184",
+  "codeHash": "sha256:2f05dbbb0ef6c8ae7a29ad4e40e08951a07f709f278ddca2cbed67d448ec00c2",
   "startLine": 1182,
-  "endLine": 2214,
-  "codeLines": 962,
-  "recordedAt": "2026-12-23T04:17:30.483Z"
+  "endLine": 2209,
+  "codeLines": 957,
+  "recordedAt": "2026-12-23T10:04:46.544Z"
 }

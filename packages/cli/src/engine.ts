@@ -1552,11 +1552,9 @@ export class EngineClient {
         async (): Promise<T | typeof RETRY> => {
           const socket = this.socket;
           if (socket === null || socket.destroyed) return RETRY;
-          let held: net.Socket | null = null;
+          socket.ref();
+          this.requestsInFlight += 1;
           try {
-            socket.ref();
-            held = socket;
-            this.requestsInFlight += 1;
             const id = ++this.requestId;
             // Undefined limits drop out of the frame's JSON.
             const limits = READ_LIMITED_METHODS.has(request.method)
@@ -1603,15 +1601,12 @@ export class EngineClient {
             assertWithinQueryLimits(value);
             return value;
           } catch (error) {
-            if (error instanceof Error && held !== null)
-              this.failedOn.set(error, held);
+            if (error instanceof Error) this.failedOn.set(error, socket);
             throw error;
           } finally {
-            if (held !== null) {
-              this.requestsInFlight -= 1;
-              // The socket keeps the host alive only while a request waits.
-              if (this.requestsInFlight === 0) held.unref();
-            }
+            this.requestsInFlight -= 1;
+            // The socket keeps the host alive only while a request waits.
+            if (this.requestsInFlight === 0) socket.unref();
           }
         },
       );
@@ -1965,7 +1960,7 @@ export class EngineClient {
             probe.socket.destroy();
             throw new OperationError(
               "ENGINE_STOP_TIMEOUT",
-              `Could not confirm that the Kibi engine stopped: whatever listens on ${socketPath} is still accepting connections${requestError instanceof Error ? ` (${requestError.message})` : ""}. End the process that owns that socket, then retry.`,
+              `Could not confirm that the Kibi engine stopped: whatever listens on ${socketPath} is still accepting connections (${(requestError as Error).message}). End the process that owns that socket, then retry.`,
               true,
             );
           }
