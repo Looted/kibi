@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-onboarding-harvester-host-composition",
+  "sourceFile": "packages/plugin-sdk/src/capabilities/onboarding-harvester.ts",
+  "symbol": "HarvestOnboardingInput",
+  "verdict": "not_applicable",
+  "note": "HarvestOnboardingInput belongs to REQ-onboarding-harvester-output-contract (SDK test-block inputs, requirement targets, decision records, and OnboardingHarvesterV1 interface definitions) and does not implement REQ-onboarding-harvester-host-composition (CLI host registry resolution, allowlist gating, and augment/replace composition fallback), which is owned by a separate layer.",
+  "statementHash": "sha256:ed6e147935fbb5cf51071343d799d013c93aa44ab239aea6f837708d04c6a28f",
+  "codeHash": "sha256:f076dcfffafea497cc6b1be2d4d33e3e1fbe984ca75d155a7fe22b8fe1af015a",
+  "recordedAt": "2026-12-22T23:38:58.970Z"
+}

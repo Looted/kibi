@@ -531,4 +531,30 @@ describe("composeSemanticClassification", () => {
     ]);
     expect(result.diagnostics.map((d) => d.pluginId)).toStrictEqual(["sha1"]);
   });
+
+  test("strips networked external providers on kb_plan_bootstrap while allowing offline ones", async () => {
+    const netReplace = provider("jev", { A: { lane: "predicate" } });
+    const offlineAug = provider("klsm", { B: { lane: "strict_property" } });
+    const raw = resolution(provider("builtin", BUILTIN).capability, {
+      replace: netReplace.capability,
+      augment: [offlineAug.capability],
+    });
+    const withNetFlag: CapabilityModeResolution<SemanticClassifierV1> = {
+      ...raw,
+      replace: {
+        ...(raw.replace as NonNullable<typeof raw.replace>),
+        permissions: { network: true, metered: true, secrets: ["K"] },
+      },
+    };
+    const result = await composeSemanticClassification(withNetFlag, INPUT, {
+      operationName: "kb_plan_bootstrap",
+    });
+    expect(netReplace.calls).toStrictEqual([]);
+    expect(offlineAug.calls).toStrictEqual([["B", "C"]]);
+    expect(lanes(result)).toStrictEqual([
+      "A=rule@0.9",
+      "B=strict_property@0.5",
+      "C=predicate@0.8~true",
+    ]);
+  });
 });

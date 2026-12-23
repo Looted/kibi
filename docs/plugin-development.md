@@ -429,9 +429,17 @@ printf '%s\n' 'TYPESAFE_API_KEY=...' >> ~/.config/kibi/env
 - Explicit `JevSemanticClassifierOptions.model` and `timeoutMs` override those environment defaults. They are a programmatic constructor API, not fields in `package.json`
 - Importing the package, or leaving it installed but inactive, performs no TypeSafe client or network call
 - On failure Kibi falls back to the builtin classifier with an advisory warning
-- Requirement modeling (`kb_model` mode `requirement`) does not invoke the classifier. External semantic classifiers run only from the semantic advisor (`kb_model` mode `analyze`) and `kb_compile_intent`
-- Vocabulary alignment (`rankSubjects` as a `choice` over the builtin top 5 plus `new_subject`; `compareClaims` as a `noul` per pair) runs only from requirement modeling (`kb_model` mode `requirement`), and only when `kibi.vocabulary-alignment.v1` is activated
+- Requirement modeling (`kb_model` mode `requirement`) does not invoke the classifier. External semantic classifiers run from the semantic advisor (`kb_model` mode `analyze`), `kb_compile_intent`, and — for offline (`permissions.network: false`) providers only — `kb_plan_bootstrap`
+- Vocabulary alignment (`rankSubjects` as a `choice` over the builtin top 5 plus `new_subject`; `compareClaims` as a `noul` per pair) runs from requirement modeling (`kb_model` mode `requirement`) and — for offline (`permissions.network: false`) providers only — `kb_plan_bootstrap`, when `kibi.vocabulary-alignment.v1` is activated
 - Live tests require both `KIBI_JEV_LIVE_TEST=1` and `TYPESAFE_API_KEY`
 - `kibi doctor` reports first-party Jev secret source labels and model/timeout without importing the plugin or leaking values
 
 See also [packages/plugin-jev/README.md](../packages/plugin-jev/README.md).
+
+## Optional offline neural providers (`@getkibi/plugin-local-semantic` and `@getkibi/plugin-onboarding`)
+
+- `@getkibi/plugin-local-semantic` (`KLSM v3` quantized `int8` runtime, zero network, zero secrets) implements `kibi.semantic-classifier.v1`, `kibi.vocabulary-alignment.v1`, `kibi.property-alignment.v1`, and `kibi.ontology-pack.v1` across Kibi's 78 predicate schemas. `kb_plan_bootstrap` offers it on documented repositories when neither `@getkibi/plugin-local-semantic` nor `@getkibi/plugin-jev` is configured or declined.
+- `@getkibi/plugin-onboarding` (`KLOM v1` quantized `int8` runtime, zero network, zero secrets) implements `kibi.onboarding-harvester.v1` for `kb_plan_bootstrap`, harvesting non-modal Markdown spans (`normative_intent`, `rationale`, `observation`, `open_question`, `ignore`), surfacing undocumented non-credential policy constants as `bootstrap:code-invariant` observation facts (citing name, path, and line without copying source literals), and attaching cross-modal `suggested_implements` and `suggested_test` traceability hints onto planned requirement candidates.
+- During `kb_plan_bootstrap`, `filterResolutionForOperation` excludes any external provider that declares `permissions.network: true` so bootstrap plans remain offline, read-only, and hash-deterministic.
+
+See [packages/plugin-local-semantic/README.md](../packages/plugin-local-semantic/README.md) and [packages/plugin-onboarding/README.md](../packages/plugin-onboarding/README.md).

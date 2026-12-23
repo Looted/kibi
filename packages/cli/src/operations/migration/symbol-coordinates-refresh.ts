@@ -49,6 +49,9 @@ export function readGeneratedManifestBytes(
 }
 
 function hasSymbols(content: string | null): boolean {
+  // rationale: the YAML reader also reads a missing text as no document, so
+  // this check only narrows the type.
+  // Stryker disable next-line ConditionalExpression
   if (content === null) return false;
   try {
     const parsed = parseYAML(content) as {

@@ -30,7 +30,10 @@ import {
   diagnosticFromError,
   withFallback,
 } from "./compose-semantic-classifier.js";
-import { allowsExternalPropertyAlignment } from "./external-allowlist.js";
+import {
+  allowsExternalPropertyAlignment,
+  filterResolutionForOperation,
+} from "./external-allowlist.js";
 import type {
   CapabilityModeResolution,
   CapabilityProviderBinding,
@@ -85,11 +88,15 @@ function mergePropertyDecisions(
  * semantics and host-side containment + physical-dimension validation.
  */
 export async function composePropertyRanking(
-  resolution: CapabilityModeResolution<PropertyAlignmentV1>,
+  rawResolution: CapabilityModeResolution<PropertyAlignmentV1>,
   input: RankPropertiesInput,
   options: Readonly<{ operationName: string }>,
 ): Promise<ComposedPropertyAlignmentResult> {
   const allowExternal = allowsExternalPropertyAlignment(options.operationName);
+  const resolution = filterResolutionForOperation(
+    rawResolution,
+    options.operationName,
+  );
   const stamps: PluginProviderStamp[] = [];
   const diagnostics: PropertyAlignmentDiagnostic[] = [];
   const shadowComparisons: Array<{

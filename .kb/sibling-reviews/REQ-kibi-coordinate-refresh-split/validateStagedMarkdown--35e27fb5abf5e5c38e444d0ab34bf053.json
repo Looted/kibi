@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-coordinate-refresh-split",
+  "sourceFile": "packages/cli/src/traceability/markdown-validate.ts",
+  "symbol": "validateStagedMarkdown",
+  "verdict": "not_applicable",
+  "note": "It only validates staged Markdown front matter in memory and writes neither symbols.yaml nor symbol-coordinates.yaml.",
+  "statementHash": "sha256:d98ae265151a0ee2df7100cecdb30b8c6b1ae5cd4abc91771576738315ef7c27",
+  "codeHash": "sha256:3706443fad58000c41d8b97acf6d4e7011c346aa793655e245feaf1f640c481e",
+  "recordedAt": "2026-12-23T20:28:27.436Z"
+}

@@ -1,0 +1,12 @@
+{
+  "test_id": "TEST-bootstrap-offline-plugins",
+  "steps": [
+    [
+      "bun",
+      "test",
+      "--timeout",
+      "60000",
+      "./packages/cli/tests/operations/bootstrap-offline-plugins-cli.test.ts"
+    ]
+  ]
+}

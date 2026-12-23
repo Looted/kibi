@@ -443,7 +443,27 @@ describe("sync delta vs full rebuild metamorphic equivalence", () => {
           );
         },
       ),
-      { numRuns: 5 },
+      {
+        numRuns: 6,
+        // Random steps rarely delete an authored file that is already in the
+        // store, so one run always does.
+        examples: [
+          [
+            [
+              {
+                kind: "upsert_fact",
+                slot: 1,
+                claimText: "Subject alpha relates to beta.",
+                partOf: [],
+                kindOf: [],
+                distinctFrom: [],
+                aliases: [],
+              },
+              { kind: "delete_fact", slot: 1 },
+            ],
+          ],
+        ],
+      },
     );
   }, 120_000);
 

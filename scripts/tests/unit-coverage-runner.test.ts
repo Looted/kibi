@@ -1,8 +1,9 @@
 import { describe, expect, test } from "bun:test";
-import { readFileSync, readdirSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import {
   COVERAGE_SHARDS,
+  UNIT_SHARD_EXCLUSIONS,
   activeShardCosts,
   formatCoverageFailure,
   mergeDirFromArgv,
@@ -34,6 +35,17 @@ describe("unit coverage runner contract", () => {
     );
     expect(rootSource).toContain("KIBI_KB_PL_PATH");
     expect(rootSource).toContain("/^KIBI_.+_PATH$/");
+  });
+
+  test("every test file a shard list names exists", () => {
+    const named = [
+      ...COVERAGE_SHARDS.flatMap((shard) => shard.paths),
+      ...Object.entries(UNIT_SHARD_EXCLUSIONS).flatMap(([dir, names]) =>
+        [...names].map((name) => `./${dir}/${name}`),
+      ),
+    ];
+    expect(named).toContain("./packages/vibe/tests/launcher-contract.test.ts");
+    expect(named.filter((path) => !existsSync(path))).toEqual([]);
   });
 
   test("owns SkillOpt and scripts tests in dedicated coverage shards", () => {

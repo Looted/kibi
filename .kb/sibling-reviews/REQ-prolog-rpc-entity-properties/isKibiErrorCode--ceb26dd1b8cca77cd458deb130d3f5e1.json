@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-prolog-rpc-entity-properties",
+  "sourceFile": "packages/cli/src/prolog/rpc-protocol.ts",
+  "symbol": "isKibiErrorCode",
+  "verdict": "not_applicable",
+  "note": "It only tests whether a value is a known error code and touches no entity.",
+  "statementHash": "sha256:547f9e8ee48fec4978da9653bbf8b95caf34b7a68a2e84cf3c8433d493d31356",
+  "codeHash": "sha256:cde465b418658d5da075545e9c14eaa4c856436fd467f7b644f5ac2968d2bd59",
+  "recordedAt": "2026-12-23T17:38:28.396Z"
+}

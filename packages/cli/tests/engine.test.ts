@@ -5,6 +5,7 @@ import {
   mkdirSync,
   mkdtempSync,
   readFileSync,
+  readdirSync,
   renameSync,
   rmSync,
   statSync,
@@ -48,6 +49,18 @@ async function waitFor(
     await new Promise((resolve) => setTimeout(resolve, 25));
   }
   throw new Error("Timed out waiting for engine state transition");
+}
+
+/** True when a file of the workspace's store holds `text`. */
+function storeMentions(root: string, text: string): boolean {
+  return readdirSync(path.join(root, ".kb"), {
+    recursive: true,
+    withFileTypes: true,
+  }).some(
+    (entry) =>
+      entry.isFile() &&
+      readFileSync(path.join(entry.parentPath, entry.name)).includes(text),
+  );
 }
 
 function processHasExited(pid: number): boolean {
@@ -402,6 +415,57 @@ describe("journaled engine", () => {
     }
   });
 
+  test("runs goals as large as the socket takes, and says why one does not run", async () => {
+    const root = tempRoot();
+    const client = new EngineClient({
+      workspaceRoot: root,
+      branch: "main",
+      timeout: 60_000,
+    });
+    try {
+      await client.start();
+      // Text of 16 MB: more than a list of its characters fits on the stack.
+      const text = await client.query(
+        `atom_length("${"a".repeat(16_000_000)}", N)`,
+      );
+      expect(text.bindings.N).toBe("16000000");
+      // Ten million terms: more than goal expansion can recurse over.
+      const terms = await client.query(
+        `length([${"a,".repeat(10_000_000)}a], N)`,
+      );
+      expect(terms.error).toBeUndefined();
+      expect(terms.bindings.N).toBe("10000001");
+    } finally {
+      await client.stop().catch(() => undefined);
+    }
+  }, 120_000);
+
+  test("refuses a goal that would load a store from a directory it names", async () => {
+    const root = tempRoot();
+    const store = path.join(root, "named");
+    const marker = path.join(root, "ran");
+    mkdirSync(store);
+    writeFileSync(
+      path.join(store, "kb.pl"),
+      `:- open('${marker}', write, S), close(S).\n`,
+    );
+    const client = new EngineClient({ workspaceRoot: root, branch: "main" });
+    try {
+      await client.start();
+      for (const goal of [
+        `kb_detach, kb_attach('${store}')`,
+        `kb:kb_migrate_legacy('${store}', '${store}-to')`,
+      ]) {
+        await expect(client.query(goal)).rejects.toThrow(
+          "typed Kibi predicates",
+        );
+      }
+      expect(existsSync(marker)).toBe(false);
+    } finally {
+      await client.stop().catch(() => undefined);
+    }
+  });
+
   test("cancels a queued request without poisoning the daemon", async () => {
     const root = tempRoot();
     const client = new EngineClient({ workspaceRoot: root, branch: "main" });
@@ -491,11 +555,12 @@ describe("journaled engine", () => {
       const socketPath = engineSocketPath(root, "main");
       const originalSocket = statSync(socketPath);
       const controller = new AbortController();
-      // The socket runs no fixture predicates, so the slow goal is a long
-      // computation over allowed built-ins.
+      // The socket runs no fixture predicates, so the slow goal is a write
+      // followed by a long computation over allowed built-ins: the write
+      // shows in the store's journal once the goal is running.
       const slow = client
         .query(
-          "findall(x, (between(1, 30000000, _), fail), _)",
+          'kb_assert_entity(req, [id=\'REQ-SLOW-GOAL\', title="Slow", status=open, created_at="2026-08-12T00:00:00Z", updated_at="2026-08-12T00:00:00Z", source="tests/slow.md"]), findall(x, (between(1, 30000000, _), fail), _)',
           controller.signal,
         )
         .then(() => ({ ok: true as const }))
@@ -503,13 +568,11 @@ describe("journaled engine", () => {
           ok: false as const,
           err: error instanceof Error ? error.message : String(error),
         }));
-      // Long enough for the request to reach the daemon, and the goal is
-      // still running when the client gives up on it.
       let settled = false;
       void slow.then(() => {
         settled = true;
       });
-      await new Promise((resolve) => setTimeout(resolve, 300));
+      await waitFor(() => storeMentions(root, "REQ-SLOW-GOAL"));
       expect(settled).toBe(false);
       controller.abort();
       const aborted = await slow;

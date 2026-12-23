@@ -10,9 +10,12 @@
 
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
-import { toPrologString } from "../prolog/codec.js";
-import { runOperationJsonQuery } from "../public/operations/prolog-json.js";
-import type { OperationContext } from "../public/operations/runtime-types.js";
+import type { EngineCommandV1 } from "../engine-types.js";
+import { decodeJsonBinding } from "../public/operations/prolog-json.js";
+import type {
+  OperationContext,
+  PrologQueryResult,
+} from "../public/operations/runtime-types.js";
 import { createCliRuntime } from "../runtime/cli-runtime.js";
 
 type TheoremReport = Readonly<{
@@ -182,11 +185,15 @@ async function withEngine<T>(
   }
 }
 
-function prologOf(context: OperationContext) {
-  if (context.prolog === undefined) {
+/** Have the engine run a certificate command, which carries its data. */
+async function certificatesCommand(
+  context: OperationContext,
+  command: Extract<EngineCommandV1, { kind: "certificates" }>,
+): Promise<PrologQueryResult & { readonly bundle?: string }> {
+  if (context.engine === undefined) {
     throw new Error("check: the Kibi engine is not available");
   }
-  return context.prolog;
+  return await context.engine.execute(command);
 }
 
 /** Re-check a saved kibi.certificates.v1 bundle against the current KB. */
@@ -194,11 +201,14 @@ export async function recheckCertificates(
   bundlePath: string,
   context: OperationContext,
 ): Promise<VerificationReport> {
-  const bundle = readBundle(bundlePath);
-  return await runOperationJsonQuery<VerificationReport>(
-    prologOf(context),
-    "certificate_check.pl",
-    `certificate_check:kb_verify_certificates_text(${toPrologString(bundle)}, JsonString)`,
+  const result = await certificatesCommand(context, {
+    version: 1,
+    kind: "certificates",
+    action: "verify",
+    bundle: readBundle(bundlePath),
+  });
+  return decodeJsonBinding<VerificationReport>(
+    result,
     "Certificate verification",
   );
 }
@@ -229,14 +239,17 @@ export async function writeCertificates(bundlePath: string): Promise<{
   certificates: number;
 }> {
   const target = path.resolve(bundlePath);
-  const { bundle, certificates } = await withEngine((context) =>
-    runOperationJsonQuery<{ bundle: string; certificates: number }>(
-      prologOf(context),
-      "certificates.pl",
-      "certificates:kb_certificates_json(JsonString)",
-      "Certificate generation",
-    ),
+  const result = await withEngine((context) =>
+    certificatesCommand(context, {
+      version: 1,
+      kind: "certificates",
+      action: "write",
+    }),
   );
-  writeFileSync(target, `${bundle}\n`);
+  const { certificates } = decodeJsonBinding<{ certificates: number }>(
+    result,
+    "Certificate generation",
+  );
+  writeFileSync(target, result.bundle as string);
   return { path: target, certificates };
 }

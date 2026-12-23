@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-onboarding-harvester-output-contract",
+  "sourceFile": "packages/cli/src/plugins/registry.ts",
+  "symbol": "NO_ONBOARDING_HARVESTER",
+  "verdict": "not_applicable",
+  "note": "NO_ONBOARDING_HARVESTER belongs to REQ-onboarding-harvester-host-composition (CLI host registry resolution, allowlist gating, and augment/replace composition fallback) and does not implement REQ-onboarding-harvester-output-contract (SDK test-block inputs, requirement targets, decision records, and OnboardingHarvesterV1 interface definitions), which is owned by a separate layer.",
+  "statementHash": "sha256:d52775c151563ba5e1ad948f642dd7bdddfb6797f6927f0a47988d79e3f4f640",
+  "codeHash": "sha256:73a2c5cbcceaa673a3112dda0b57250eff5758774c3bad8a0d2dc07d57f7cac5",
+  "recordedAt": "2026-12-22T23:38:58.970Z"
+}
