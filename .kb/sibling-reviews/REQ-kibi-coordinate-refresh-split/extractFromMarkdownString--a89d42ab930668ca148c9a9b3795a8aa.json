@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-coordinate-refresh-split",
+  "sourceFile": "packages/cli/src/extractors/markdown.ts",
+  "symbol": "extractFromMarkdownString",
+  "verdict": "not_applicable",
+  "note": "This function parses Markdown documents and never writes symbol manifests or coordinate fields.",
+  "statementHash": "sha256:d98ae265151a0ee2df7100cecdb30b8c6b1ae5cd4abc91771576738315ef7c27",
+  "codeHash": "sha256:123e19df5e0b389f63eeedfb02a709073da6b1e5019684a86ee1f540ec7800cf",
+  "recordedAt": "2026-12-23T02:52:36.758Z"
+}

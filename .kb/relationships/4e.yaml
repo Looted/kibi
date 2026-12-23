@@ -412,3 +412,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-7e0f60b8299d
+  - type: implements
+    from: SYM-markdown-extractFromMarkdownString
+    to: REQ-kibi-read-back-numeric-entity-property
+    created_at: 2026-12-23T01:39:23.175Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-631c6e01d406

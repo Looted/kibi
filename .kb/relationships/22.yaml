@@ -846,3 +846,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-73e69eb9c901
+  - type: specified_by
+    from: REQ-kibi-read-back-text-property-schema
+    to: SCEN-kibi-bracketed-text-read-back
+    created_at: 2026-12-23T01:37:39.736Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-47d7e4a4cf7a
+  - type: verified_by
+    from: REQ-kibi-read-back-text-property-schema
+    to: TEST-cli-typed-values-read-back
+    created_at: 2026-12-23T01:37:40.141Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-ce62a5d5d72b

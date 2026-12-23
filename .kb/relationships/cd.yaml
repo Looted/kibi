@@ -608,3 +608,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-c11d563f8c36
+  - type: executable_for
+    from: SYM-test-cli-typed-values-read-back
+    to: TEST-cli-typed-values-read-back
+    created_at: 2026-12-23T01:39:09.671Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-3f548b0fa0e8

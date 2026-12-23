@@ -59,8 +59,15 @@ export function toPrologString(value: string): string {
  * Format a numeric value for `key=<num>` Prolog property terms.
  * Negative numbers must be parenthesized (`key=(-1)`) because ISO Prolog lexes
  * adjacent `=-` as a single graphic operator token rather than `=` + `-1`.
+ * NaN and the infinities are refused: SWI-Prolog reads `NaN` and `Infinity` as
+ * variables, so they cannot be stored as numbers.
  */
 export function toPrologNumber(value: number): string {
+  if (!Number.isFinite(value)) {
+    throw new RangeError(
+      `Cannot store the non-finite number ${String(value)}; use a finite number`,
+    );
+  }
   return value < 0 ? `(${String(value)})` : String(value);
 }
 
@@ -241,7 +248,7 @@ const BOOLEAN_PROPERTY_KEYS = new Set([
  * Scalar string properties such as `title`, `value_string`, and `semantic_text`
  * must never be split into arrays when their text starts with `[` and ends with `]`.
  */
-const LIST_PROPERTY_KEYS = new Set([
+export const LIST_PROPERTY_KEYS: ReadonlySet<string> = new Set([
   "tags",
   "links",
   "logic_claims",
