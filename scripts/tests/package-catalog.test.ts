@@ -27,6 +27,7 @@ describe("canonical package catalog", () => {
       "plugin-ui",
       "plugin-search-hints",
       "plugin-local-semantic",
+      "plugin-onboarding",
       "swipl-linux-x64-gnu",
       "swipl-linux-arm64-gnu",
       "swipl-darwin-arm64",
@@ -101,6 +102,8 @@ describe("canonical package catalog", () => {
     );
     expect(treeSitter?.optional).toBe(true);
     expect(treeSitter?.includedInDefaultInstall).toBe(false);
+    expect(DEFAULT_INSTALL_DIRS).not.toContain("plugin-local-semantic");
+    expect(DEFAULT_INSTALL_DIRS).not.toContain("plugin-onboarding");
   });
 
   test("packed e2e pack list matches the canonical CI pack slice", () => {
@@ -144,6 +147,14 @@ describe("canonical package catalog", () => {
     expect(mcp.dependencies?.["@getkibi/plugin-jev"]).toBeUndefined();
     expect(cli.dependencies?.["@getkibi/plugin-treesitter"]).toBeUndefined();
     expect(mcp.dependencies?.["@getkibi/plugin-treesitter"]).toBeUndefined();
+    expect(
+      cli.dependencies?.["@getkibi/plugin-local-semantic"],
+    ).toBeUndefined();
+    expect(
+      mcp.dependencies?.["@getkibi/plugin-local-semantic"],
+    ).toBeUndefined();
+    expect(cli.dependencies?.["@getkibi/plugin-onboarding"]).toBeUndefined();
+    expect(mcp.dependencies?.["@getkibi/plugin-onboarding"]).toBeUndefined();
     expect(cli.dependencies?.["@getkibi/plugin-builtin"]).toBeDefined();
     expect(cli.dependencies?.["@getkibi/plugin-sdk"]).toBeDefined();
     expect(runtime.dependencies?.["@getkibi/plugin-sdk"]).toBeDefined();
@@ -156,6 +167,7 @@ describe("canonical package catalog", () => {
       "plugin-ui",
       "plugin-search-hints",
       "plugin-local-semantic",
+      "plugin-onboarding",
       "plugin-treesitter",
     ]) {
       const manifest = JSON.parse(

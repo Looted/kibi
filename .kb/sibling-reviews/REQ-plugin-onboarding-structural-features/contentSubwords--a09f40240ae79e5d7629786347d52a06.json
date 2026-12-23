@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-plugin-onboarding-structural-features",
+  "sourceFile": "packages/plugin-onboarding/src/features.ts",
+  "symbol": "contentSubwords",
+  "verdict": "not_applicable",
+  "note": "contentSubwords belongs to REQ-plugin-onboarding-tokenizer-preprocessing (WordPiece tokenization, code-prose preprocessing, and SI quantity parsing) and does not implement REQ-plugin-onboarding-structural-features (16-dim structural feature extraction for doc spans, symbol roles, and cross-modal matching), which is owned by a separate layer.",
+  "statementHash": "sha256:1524fba4b4f42a8564e0870f9d0530a458f3bfcf148188a583fa5724fc6a6ae2",
+  "codeHash": "sha256:95bed4872af68f713ebcebf27457f14b73bd16c2f11c079e4d589925e6ce390e",
+  "recordedAt": "2026-12-22T23:38:58.970Z"
+}

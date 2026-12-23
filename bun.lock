@@ -287,6 +287,18 @@
         "@getkibi/plugin-sdk": "^0.10.0",
       },
     },
+    "packages/plugin-onboarding": {
+      "name": "@getkibi/plugin-onboarding",
+      "version": "0.1.0",
+      "devDependencies": {
+        "@getkibi/plugin-sdk": "^0.10.0",
+        "@types/node": "25.9.8",
+        "typescript": "^5.7.0",
+      },
+      "peerDependencies": {
+        "@getkibi/plugin-sdk": "^0.10.0",
+      },
+    },
     "packages/plugin-sdk": {
       "name": "@getkibi/plugin-sdk",
       "version": "0.10.1",
@@ -718,6 +730,8 @@
     "@getkibi/plugin-jev": ["@getkibi/plugin-jev@workspace:packages/plugin-jev"],
 
     "@getkibi/plugin-local-semantic": ["@getkibi/plugin-local-semantic@workspace:packages/plugin-local-semantic"],
+
+    "@getkibi/plugin-onboarding": ["@getkibi/plugin-onboarding@workspace:packages/plugin-onboarding"],
 
     "@getkibi/plugin-sdk": ["@getkibi/plugin-sdk@workspace:packages/plugin-sdk"],
 
