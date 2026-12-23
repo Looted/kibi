@@ -117,4 +117,4 @@ proof_receipts:
     kind: e2e
     evidence_level: tested
 ---
-Runs via proof/steps/TEST-vibe-plugin-contract-v1.json: node --test packages/vibe/tests/runtime.test.mjs packages/vibe/tests/launcher-contract.test.mjs. Covers the 16 kb_* tools handshake in a Kibi workspace, the silent zero-tool server outside Kibi workspaces, the WSL-safe spawn argv (no shell string, -d distro, hard fail on unconvertible paths), workspace resolution order, and fail-open hooks.
+Runs via proof/steps/TEST-vibe-plugin-contract-v1.json: node --experimental-strip-types --test packages/vibe/tests/runtime.test.ts packages/vibe/tests/launcher-contract.test.ts. Covers the 16 kb_* tools handshake in a Kibi workspace, the silent zero-tool server outside Kibi workspaces, the WSL-safe spawn argv (no shell string, -d distro, hard fail on unconvertible paths), workspace resolution order, and fail-open hooks.
