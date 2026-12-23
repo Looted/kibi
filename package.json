@@ -123,7 +123,7 @@
     "typecheck:claude": "tsc -p packages/claude/tsconfig.json --noEmit",
     "typecheck:vibe": "tsc -p packages/vibe/tsconfig.json --noEmit",
     "typecheck:antigravity": "tsc -p packages/antigravity/tsconfig.json --noEmit",
-    "typecheck:cli:tests": "bun run build:plugin-sdk && bun run build:plugin-jev && tsc -p packages/cli/tests/tsconfig.json --noEmit",
+    "typecheck:cli:tests": "bun run build:plugin-sdk && bun run build:plugin-jev && bun run build:plugin-treesitter && tsc -p packages/cli/tests/tsconfig.json --noEmit",
     "typecheck:mcp:tests": "tsc -p packages/mcp/tests/tsconfig.json --noEmit",
     "compile:e2e:packed": "node scripts/compile-e2e-packed.mjs",
     "typecheck:e2e:packed": "tsc -p documentation/tests/e2e/packed/tsconfig.e2e.json --noEmit",
