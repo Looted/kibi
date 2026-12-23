@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-engine-guarded-migration",
+  "sourceFile": "packages/cli/src/engine.ts",
+  "symbol": "runtimeDirectory",
+  "verdict": "not_applicable",
+  "note": "Resolves the private directory holding engine sockets; it neither opens nor migrates a legacy branch.",
+  "statementHash": "sha256:ac1fa7af05c52bae4ffbd779f2c38556b2b6e89de0e9d2e0caf52d514feccad7",
+  "codeHash": "sha256:dc198c407bb5188b675f9bcf2c0e5a664b04fac420b50e0a5274c118fbc5b85e",
+  "recordedAt": "2026-12-23T19:47:53.459Z"
+}

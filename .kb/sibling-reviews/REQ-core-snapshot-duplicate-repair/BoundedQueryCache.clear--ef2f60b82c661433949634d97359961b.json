@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-core-snapshot-duplicate-repair",
+  "sourceFile": "packages/cli/src/prolog/query-cache.ts",
+  "symbol": "BoundedQueryCache.clear",
+  "verdict": "not_applicable",
+  "note": "Bounds an in-memory cache of query answers; it attaches no branch store and rewrites no snapshot.",
+  "statementHash": "sha256:6b5da5b652239d2e7a24c0fe858e566b71b4e3d366fe761601c627372823d624",
+  "codeHash": "sha256:b0c1d3bcb18e62a930002e6ec9d8574b2e975ad23042e8e14ce9ae17d9222e1b",
+  "recordedAt": "2026-12-23T19:47:53.459Z"
+}
