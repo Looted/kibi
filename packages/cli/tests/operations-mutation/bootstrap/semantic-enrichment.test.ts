@@ -1183,6 +1183,19 @@ describe("enrichBootstrapWithOfflineSemantics", () => {
         },
       } as unknown as OperationContext),
     ).toBe(false);
+    const emptyRegistry = createCapabilityRegistry({
+      workspaceRoot: "/ws",
+      projectConfig: { plugins: [] },
+      loadPlugin: async () => {
+        throw new Error("no plugins configured");
+      },
+    });
+    expect(
+      await hasActiveOfflineBootstrapPlugins({
+        workspaceRoot: "/ws",
+        ensurePlugins: async () => emptyRegistry,
+      } as unknown as OperationContext),
+    ).toBe(false);
 
     let compareCalls = 0;
     let lastPairCount = 0;
