@@ -4,7 +4,9 @@ status: open
 firmness: default
 origin:
   kind: agent
-  recorded_at: '2026-12-22T21:39:18.302Z'
+  ref: 'Maintainer decision, 2026-12-23, on the listed rule wordings: "Approve all as listed".'
+  approved_by: maintainer
+  recorded_at: '2026-12-23T07:54:09.146Z'
 rationale: The sidecar files are now named after the pipe, so without this an upgrade would not see a daemon of the previous release that is still saving and would start a second writer beside it.
 semantic_text: For one release, the engine client on Windows must also wait for the PID file that a daemon of the previous release wrote under its old name.
 semantic_inventory_version: kibi.semantic-inventory.v1
@@ -24,6 +26,7 @@ id: REQ-one-release-engine-client-windows-also
 type: req
 pair_reviews: []
 required_evidence: tested
+approved_by: maintainer
 ---
 For one release, the engine client on Windows must also wait for the PID file that a daemon of the previous release wrote under its old name.
 

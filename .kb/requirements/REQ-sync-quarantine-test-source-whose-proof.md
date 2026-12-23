@@ -4,7 +4,9 @@ status: open
 firmness: default
 origin:
   kind: agent
-  recorded_at: '2026-12-22T21:19:43.794Z'
+  ref: 'Maintainer decision, 2026-12-23, on the listed rule wordings: "Approve all as listed".'
+  approved_by: maintainer
+  recorded_at: '2026-12-23T07:54:12.345Z'
 rationale: Comparing with the compiled store made every later incremental sync fail once an uncommitted receipt was discarded while status reported fresh, and committed history is what receipts must not rewrite.
 semantic_text: Sync must quarantine a test source whose proof receipts in the last commit were changed, reordered, or removed with no receipt at least as new left in the file.
 semantic_inventory_version: kibi.semantic-inventory.v1
@@ -27,6 +29,7 @@ id: REQ-sync-quarantine-test-source-whose-proof
 type: req
 pair_reviews: []
 required_evidence: tested
+approved_by: maintainer
 ---
 Sync must quarantine a test source whose proof receipts in the last commit were changed, reordered, or removed with no receipt at least as new left in the file.
 
