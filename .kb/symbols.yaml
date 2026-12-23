@@ -65253,6 +65253,8 @@ symbols:
       recorded_at: 2026-12-22T02:24:03.086Z
     relationships:
       - type: covered_by
+        target: TEST-mcp-skills-resource-discoverability
+      - type: covered_by
         target: TEST-skill-cli-load-validate
       - type: implements
         target: REQ-reusable-skill-subsystem

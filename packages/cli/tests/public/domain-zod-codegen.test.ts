@@ -262,4 +262,26 @@ describe("Zod v4 canonical domain schema and Prolog codegen", () => {
     // A quoted "null" is an ordinary key.
     expect(parseYaml('"null": 1')).toEqual({ null: 1 });
   });
+
+  test("writes a value of a type no codec handles as quoted text", () => {
+    expect(serializeEntityFieldValue("owner", 5n)).toBe('"5"');
+  });
+
+  test("stringifyYaml wraps long text only at a positive line width", () => {
+    const value = { note: "one two three four five six seven eight nine ten" };
+    expect(
+      stringifyYaml(value, { lineWidth: 20 }).split("\n").length,
+    ).toBeGreaterThan(2);
+    expect(stringifyYaml(value, { lineWidth: -1 })).toBe(
+      "note: one two three four five six seven eight nine ten\n",
+    );
+  });
+
+  test("parseFrontmatter reads front matter that is not a mapping as no fields", () => {
+    expect(parseFrontmatter("---\n- a\n- b\n---\nBody\n")).toMatchObject({
+      data: {},
+      content: "Body\n",
+      hasFrontmatter: true,
+    });
+  });
 });
