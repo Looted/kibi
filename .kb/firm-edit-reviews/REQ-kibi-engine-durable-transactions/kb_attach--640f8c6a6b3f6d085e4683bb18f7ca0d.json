@@ -4,11 +4,11 @@
   "sourceFile": "packages/core/src/kb.pl",
   "symbol": "kb_attach",
   "verdict": "keeps",
-  "note": "The only change to the file is that literal_to_value parses bracketed text into a list for schema list properties alone. Attach still goes through rdf_persistency and does not read property values this way.",
+  "note": "The only change to the file is that literal_to_value parses bracketed text into a list for schema list properties alone. A journaled attach reads values that way while rebuilding the in-memory index (kb_attach_journaled, kb_rebuild_indexes, kb_entity_raw), so only the index is affected; what rdf_persistency stores and restores is unchanged.",
   "statementHash": "sha256:3abf43ef211d26db65f5890f30418e3bc6de674d9fd89f0c902a9d821b4200e1",
   "codeHash": "sha256:3ad1e83929fa8e43df78ff24c0a1b32bd7d1a010706d5003662159480389700a",
   "startLine": 1,
   "endLine": 4191,
   "stripFrom": 4191,
-  "recordedAt": "2026-12-23T19:53:43.379Z"
+  "recordedAt": "2026-12-23T22:14:28.834Z"
 }
