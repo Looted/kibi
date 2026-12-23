@@ -1394,7 +1394,7 @@ jobs:
   ci-required:
     name: ci-required
     if: ${{ always() && github.actor != 'nektos/act' }}
-    needs: [reuse, ci-typecheck-build, swipl-bundle, ci-unit-coverage, ci-unit-coverage-merge, ci-integration, ci-package-contract, packed-e2e-cli-regression, packed-e2e-mcp-regression, packed-e2e-tarball-verify, packed-e2e-branch-workflow, packed-e2e-windows-system-swipl, prolog-unit-coverage, lean-intervals-proof, ci-subprocess-suites, ci-changeset-claims, ci-change-gate, ci-staged-mutation, ci-differential, ci-install-matrix, ci-release-dry-run]
+    needs: [reuse, ci-typecheck-build, swipl-bundle, ci-unit-coverage, ci-unit-coverage-merge, ci-integration, ci-package-contract, packed-e2e-cli-regression, packed-e2e-mcp-regression, packed-e2e-tarball-verify, packed-e2e-branch-workflow, packed-e2e-windows-system-swipl, ci-node-runtime-matrix, prolog-unit-coverage, lean-intervals-proof, ci-subprocess-suites, ci-changeset-claims, ci-change-gate, ci-staged-mutation, ci-differential, ci-install-matrix, ci-release-dry-run]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     env:

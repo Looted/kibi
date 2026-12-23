@@ -71,8 +71,8 @@
     },
     {
       "path": "dist/index.js",
-      "bytes": 3311,
-      "sha256": "e922764df9c9f501253dfa252ebece76c572f9cbc563800b8d40ac1917663f38"
+      "bytes": 3343,
+      "sha256": "665298a4213f9134502305bb55bfd960540749054894fd3921e69b0473fb2bb1"
     },
     {
       "path": "dist/runtime.d.ts",
@@ -82,12 +82,12 @@
     {
       "path": "dist/runtime.d.ts.map",
       "bytes": 1866,
-      "sha256": "f94497ffc7d2293d78a346bbd2e7b660bf6046f84275a3fc8bc5bdc2461070cc"
+      "sha256": "f1c4e819dc30092924cfd99ebb4ecb5f2bb2ad6ce935706bba5c4abb8cf97cf0"
     },
     {
       "path": "dist/runtime.js",
-      "bytes": 38380,
-      "sha256": "634eef5a51479a8ef0c955e2effe2fa408f1554759b95b7f378ed1cc225879a4"
+      "bytes": 38481,
+      "sha256": "8cdb20f4e5882d297818a61b8ecf48f647803eed9c0d0c0316c16cc72aacd109"
     },
     {
       "path": "dist/structural-features.d.ts",

@@ -4,11 +4,11 @@
   "sourceFile": ".github/workflows/ci.yml",
   "symbol": "ci-required job (.github/workflows/ci.yml)",
   "verdict": "keeps",
-  "note": "Sharding ci-subprocess-suites across 2 parallel matrix jobs keeps ci-required and all host launcher contract tests intact.",
+  "note": "Restores the node runtime matrix job to the aggregate's needs; the launcher contract step and its prerequisites are unchanged.",
   "statementHash": "sha256:7d649f5fa4b50066171f50cf2fa77e6f2071c2207e24bb625dd4bcc49acfd634",
-  "codeHash": "sha256:91586e2c822b58097ba0f61960da437f5d9f8990bda94459e6ae991b7b5cf4dc",
+  "codeHash": "sha256:744ebc868b8da001c0015bb515ce46391caa32ea342db415092b81adc98ba862",
   "startLine": 1,
-  "endLine": 1378,
-  "stripFrom": 1378,
-  "recordedAt": "2026-12-22T16:09:56.616Z"
+  "endLine": 1461,
+  "stripFrom": 1461,
+  "recordedAt": "2026-12-23T03:31:06.660Z"
 }
