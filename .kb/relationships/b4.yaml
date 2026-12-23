@@ -664,13 +664,6 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-80f7870b055a
-  - type: requires_property
-    from: REQ-yaml-kibi-rewrites-keep-every-timestamp
-    to: FACT-kibi-yaml-rewrite-timestamps-utc-z
-    created_at: 2026-12-23T22:28:25.159Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-cfd9652afff7
   - type: specified_by
     from: REQ-yaml-kibi-rewrites-keep-every-timestamp
     to: SCEN-yaml-rewrite-utc-timestamps
@@ -678,3 +671,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-ad7b0ad592b4
+  - type: specified_by
+    from: REQ-yaml-kibi-rewrites-keep-every-timestamp
+    to: SCEN-NEG-yaml-rewrite-utc-timestamps
+    created_at: 2026-12-23T22:32:41.686Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-37713b613bf9
+  - type: requires_property
+    from: REQ-yaml-kibi-rewrites-keep-every-timestamp
+    to: FACT-kibi-yaml-rewrite-timestamps-without-z
+    created_at: 2026-12-23T22:33:42.190Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-e494c321bc51
