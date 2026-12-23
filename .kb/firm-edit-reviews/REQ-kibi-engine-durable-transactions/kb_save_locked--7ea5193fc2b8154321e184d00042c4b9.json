@@ -4,11 +4,11 @@
   "sourceFile": "packages/core/src/kb.pl",
   "symbol": "kb_save_locked",
   "verdict": "keeps",
-  "note": "The file only gained kb_use_core_module, which loads a named core module; this predicate is unchanged and writes, commits, saves and migrates as before.",
+  "note": "The only change to the file is that literal_to_value parses bracketed text into a list for schema list properties alone. The save path writes stored triples and does not decode property values.",
   "statementHash": "sha256:3abf43ef211d26db65f5890f30418e3bc6de674d9fd89f0c902a9d821b4200e1",
-  "codeHash": "sha256:f611c3cd6cee30d21e971adfafd1e800d29bb9e984938651d9a471a272790f90",
+  "codeHash": "sha256:3ad1e83929fa8e43df78ff24c0a1b32bd7d1a010706d5003662159480389700a",
   "startLine": 1,
-  "endLine": 4186,
-  "stripFrom": 4186,
-  "recordedAt": "2026-12-23T08:07:24.361Z"
+  "endLine": 4191,
+  "stripFrom": 4191,
+  "recordedAt": "2026-12-23T19:53:43.379Z"
 }
