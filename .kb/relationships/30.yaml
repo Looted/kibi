@@ -699,3 +699,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-d06f9a147b45
+  - type: implements
+    from: SYM-smoke-esm-probe-script
+    to: REQ-ci-zero-orphan-and-node-matrix
+    created_at: 2026-12-23T09:05:10.948Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-38ded748f067
+  - type: covered_by
+    from: SYM-smoke-esm-probe-script
+    to: TEST-ci-zero-orphan-and-node-matrix
+    created_at: 2026-12-23T09:05:10.987Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-3157f1f70f8e

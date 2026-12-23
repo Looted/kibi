@@ -762,3 +762,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-31e75a525071
+  - type: implements
+    from: SYM-smoke-assert-esm-result
+    to: REQ-ci-zero-orphan-and-node-matrix
+    created_at: 2026-12-23T09:05:16.353Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-c793e005867d
+  - type: covered_by
+    from: SYM-smoke-assert-esm-result
+    to: TEST-ci-zero-orphan-and-node-matrix
+    created_at: 2026-12-23T09:05:16.401Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-a41f447ad111

@@ -5,9 +5,10 @@
  * Ownership is read from the commands CI executes, never from a mention of a
  * path: the `run:` scripts of every workflow triggered by `pull_request`
  * (with their working directories and the package scripts they call) and the
- * argv of every proof step, when such a workflow runs `kibi prove`. A path in
- * a comment, a `working-directory`, or a workflow that pull requests never
- * trigger owns nothing.
+ * proofs `kibi prove --all` selects, when such a workflow runs it. A path in
+ * a comment, a `working-directory`, a workflow that pull requests never
+ * trigger, or a job or step whose `if:` never holds on a pull request owns
+ * nothing.
  */
 
 import {
@@ -18,6 +19,7 @@ import {
   statSync,
 } from "node:fs";
 import path from "node:path";
+import { canHoldOnPullRequest } from "./ci-if-condition";
 
 const IGNORED_DIRECTORIES = new Set([
   ".git",
@@ -49,6 +51,10 @@ const VALUE_FLAGS = new Set([
   "--timeout",
   "-t",
 ]);
+
+/** `kibi prove` options that run nothing or only part of `--all`. */
+const NARROWS_PROVE =
+  /^--(?:list|test|requirement|integration|integration-except|stale|expiring-within)(?:=|$)/;
 
 export type CoverageShard = Readonly<{
   label: string;
@@ -238,7 +244,12 @@ function runCommand(
     words.includes("prove") &&
     words.some((word) => /(?:^|\/|\$)(?:kibi|KIBI_CLI)$/.test(word))
   ) {
-    context.onProve();
+    // `--list` runs nothing and a selector leaves tests out.
+    if (
+      words.includes("--all") &&
+      !words.some((word) => NARROWS_PROVE.test(word))
+    )
+      context.onProve();
     return;
   }
 
@@ -321,17 +332,94 @@ function runCommand(
   }
 }
 
+type Job = {
+  if?: unknown;
+  needs?: string | string[];
+  env?: Record<string, unknown>;
+  strategy?: { matrix?: Record<string, unknown> };
+  defaults?: { run?: { "working-directory"?: string } };
+  steps?: Array<{
+    if?: unknown;
+    env?: Record<string, unknown>;
+    run?: string;
+    "working-directory"?: string;
+  }>;
+};
+
 type Workflow = {
   on?: unknown;
+  env?: Record<string, unknown>;
   defaults?: { run?: { "working-directory"?: string } };
-  jobs?: Record<
-    string,
-    {
-      defaults?: { run?: { "working-directory"?: string } };
-      steps?: Array<{ run?: string; "working-directory"?: string }>;
-    }
-  >;
+  jobs?: Record<string, Job>;
 };
+
+/**
+ * Which jobs of a workflow can run on a pull request. A job is skipped when its
+ * `if:` cannot hold, or, without a status function, when a job it needs is.
+ */
+function runnableJobs(workflow: Workflow): (name: string) => boolean {
+  const known = new Map<string, boolean>();
+  const runs = (name: string): boolean => {
+    const cached = known.get(name);
+    if (cached !== undefined) return cached;
+    known.set(name, false);
+    const job = workflow.jobs?.[name];
+    if (job === undefined) return false;
+    const needs = [job.needs ?? []].flat();
+    const ignoresSkips = /\b(?:always|cancelled)\(\)/.test(String(job.if));
+    const result =
+      (ignoresSkips || needs.every(runs)) &&
+      canHoldOnPullRequest(job.if, {
+        env: [job.env, workflow.env],
+        matrix: job.strategy?.matrix,
+        jobRuns: runs,
+      });
+    known.set(name, result);
+    return result;
+  };
+  return runs;
+}
+
+/**
+ * The integration of every test `kibi prove --all` selects: each test entity
+ * that has a proof contract.
+ */
+function contractedTests(rootDir: string): Map<string, string> {
+  const selected = new Map<string, string>();
+  const testsDir = path.join(rootDir, ".kb", "tests");
+  if (!existsSync(testsDir)) return selected;
+  for (const entry of readdirSync(testsDir)) {
+    if (!entry.endsWith(".md")) continue;
+    const text = readFileSync(path.join(testsDir, entry), "utf8");
+    const frontmatter = /^---\r?\n([\s\S]*?)\r?\n---/.exec(text)?.[1];
+    if (frontmatter === undefined) continue;
+    const test = Bun.YAML.parse(frontmatter) as {
+      id?: string;
+      proof_contract?: { integration?: string } | null;
+    };
+    const contract = test.proof_contract;
+    if (typeof contract !== "object" || contract === null) continue;
+    selected.set(test.id ?? entry.slice(0, -3), contract.integration ?? "");
+  }
+  return selected;
+}
+
+function integrationCommands(rootDir: string): Map<string, string[]> {
+  const file = path.join(rootDir, ".kb", "proof", "integrations.json");
+  if (!existsSync(file)) return new Map();
+  const { integrations } = JSON.parse(readFileSync(file, "utf8")) as {
+    integrations: Array<{ id: string; command: string[] }>;
+  };
+  return new Map(integrations.map(({ id, command }) => [id, command]));
+}
+
+/** True when an integration runs the per-test steps of `proof/steps`. */
+function runsProofSteps(command: readonly string[]): boolean {
+  return (
+    command.some((word) => /(?:^|\/)run-proof-producer\.mjs$/.test(word)) ||
+    command.join(" ").includes("proof run-steps")
+  );
+}
 
 /** True for a `pull_request` trigger that no path filter narrows. */
 function runsOnPullRequests(trigger: unknown): boolean {
@@ -379,10 +467,18 @@ export function collectAutomaticCiOwnedTests(
       readFileSync(path.join(workflowDir, name), "utf8"),
     ) as Workflow;
     if (!runsOnPullRequests(workflow.on)) continue;
+    const runs = runnableJobs(workflow);
     for (const [jobName, job] of Object.entries(workflow.jobs ?? {})) {
+      if (!runs(jobName)) continue;
       const context = contextFor(`${name}:${jobName}`);
       for (const step of job.steps ?? []) {
         if (typeof step.run !== "string") continue;
+        const scope = {
+          env: [step.env, job.env, workflow.env],
+          matrix: job.strategy?.matrix,
+          jobRuns: runs,
+        };
+        if (!canHoldOnPullRequest(step.if, scope)) continue;
         const cwd = posix(
           step["working-directory"] ??
             job.defaults?.run?.["working-directory"] ??
@@ -399,14 +495,21 @@ export function collectAutomaticCiOwnedTests(
     }
   }
 
-  const stepsDir = path.join(rootDir, "proof", "steps");
-  if (!provesAll || !existsSync(stepsDir)) return owners;
-  for (const entry of readdirSync(stepsDir)) {
-    if (!entry.endsWith(".json")) continue;
-    const manifest = JSON.parse(
-      readFileSync(path.join(stepsDir, entry), "utf8"),
-    ) as { steps?: string[][] };
-    const context = contextFor(`proof:${entry.replace(/\.json$/, "")}`);
+  if (!provesAll) return owners;
+  const commands = integrationCommands(rootDir);
+  for (const [testId, integration] of contractedTests(rootDir)) {
+    const command = commands.get(integration);
+    if (command === undefined) continue;
+    const context = contextFor(`proof:${testId}`);
+    if (!runsProofSteps(command)) {
+      runCommand(context, ".", command);
+      continue;
+    }
+    const file = path.join(rootDir, "proof", "steps", `${testId}.json`);
+    if (!existsSync(file)) continue;
+    const manifest = JSON.parse(readFileSync(file, "utf8")) as {
+      steps?: string[][];
+    };
     for (const argv of manifest.steps ?? []) {
       context.seenScripts.clear();
       runCommand(context, ".", argv);

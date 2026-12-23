@@ -832,3 +832,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-61ca83746682
+  - type: implements
+    from: SYM-smoke-swipl-on-path
+    to: REQ-ci-zero-orphan-and-node-matrix
+    created_at: 2026-12-23T09:02:44.869Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-44e375825ff0
+  - type: covered_by
+    from: SYM-smoke-swipl-on-path
+    to: TEST-ci-zero-orphan-and-node-matrix
+    created_at: 2026-12-23T09:02:44.928Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-f1963e45d56c

@@ -314,3 +314,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-cd00a0db1730
+  - type: implements
+    from: SYM-smoke-host-hook-specs
+    to: REQ-ci-zero-orphan-and-node-matrix
+    created_at: 2026-12-23T09:05:26.014Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-9879cfc3a63b
+  - type: covered_by
+    from: SYM-smoke-host-hook-specs
+    to: TEST-ci-zero-orphan-and-node-matrix
+    created_at: 2026-12-23T09:05:26.044Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-327642efaa86

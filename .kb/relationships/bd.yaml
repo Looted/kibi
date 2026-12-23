@@ -412,3 +412,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-83cde594c65b
+  - type: implements
+    from: SYM-smoke-host-state-dir-name
+    to: REQ-ci-zero-orphan-and-node-matrix
+    created_at: 2026-12-23T09:05:30.849Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-86b863226060
+  - type: covered_by
+    from: SYM-smoke-host-state-dir-name
+    to: TEST-ci-zero-orphan-and-node-matrix
+    created_at: 2026-12-23T09:05:30.871Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-cbea79ee83ab

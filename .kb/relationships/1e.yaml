@@ -580,3 +580,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-a7374bd5ed61
+  - type: implements
+    from: SYM-smoke-package-bin-path
+    to: REQ-ci-zero-orphan-and-node-matrix
+    created_at: 2026-12-23T09:03:14.614Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-990c27945475
+  - type: covered_by
+    from: SYM-smoke-package-bin-path
+    to: TEST-ci-zero-orphan-and-node-matrix
+    created_at: 2026-12-23T09:03:14.655Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-f8ce5527a249

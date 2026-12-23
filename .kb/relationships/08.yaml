@@ -566,3 +566,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-b815aec541b8
+  - type: implements
+    from: SYM-smoke-smoke-failure
+    to: REQ-ci-zero-orphan-and-node-matrix
+    created_at: 2026-12-23T09:05:48.458Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-abe1f7eaea11
+  - type: covered_by
+    from: SYM-smoke-smoke-failure
+    to: TEST-ci-zero-orphan-and-node-matrix
+    created_at: 2026-12-23T09:05:48.487Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-680391b76f64
