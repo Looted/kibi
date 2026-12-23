@@ -3,9 +3,13 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 import {
+  type ClaimComparisonPair,
+  type CompareClaimsInput,
+  type HarvestOnboardingInput,
   KIBI_PLUGIN_API_VERSION,
   ONBOARDING_HARVESTER_CAPABILITY_ID,
   ONTOLOGY_PACK_CAPABILITY_ID,
+  type OnboardingSymbolInput,
   PROPERTY_ALIGNMENT_CAPABILITY_ID,
   SEMANTIC_CLASSIFIER_CAPABILITY_ID,
   VOCABULARY_ALIGNMENT_CAPABILITY_ID,
@@ -1067,20 +1071,22 @@ describe("enrichBootstrapWithOfflineSemantics", () => {
         onboardingHarvester: {
           id: "stub-onboarding-harvester.harvester",
           model: "klom-v1-int8",
-          harvest(input) {
+          harvest(input: HarvestOnboardingInput) {
             return {
               docDecisions: [],
-              symbolDecisions: (input.symbols ?? []).map((s) => ({
-                symbolKey: s.symbolKey,
-                role: "config_invariant",
-                matchedRequirementKey: "no_match",
-                confidence:
-                  s.name === "STRIPE_SECRET_KEY"
-                    ? 0.83
-                    : s.name === "DATABASE_URL"
-                      ? 0.73
-                      : 0.85,
-              })),
+              symbolDecisions: (input.symbols ?? []).map(
+                (s: OnboardingSymbolInput) => ({
+                  symbolKey: s.symbolKey,
+                  role: "config_invariant",
+                  matchedRequirementKey: "no_match",
+                  confidence:
+                    s.name === "STRIPE_SECRET_KEY"
+                      ? 0.83
+                      : s.name === "DATABASE_URL"
+                        ? 0.73
+                        : 0.85,
+                }),
+              ),
               testDecisions: [],
             };
           },
@@ -1189,11 +1195,11 @@ describe("enrichBootstrapWithOfflineSemantics", () => {
         vocabularyAlignment: {
           id: "stub-vocab-align.aligner",
           rankSubjects: () => ({ results: [] }),
-          compareClaims(input) {
+          compareClaims(input: CompareClaimsInput) {
             compareCalls += 1;
             lastPairCount = input.pairs.length;
             return {
-              judgments: input.pairs.map((p) => ({
+              judgments: input.pairs.map((p: ClaimComparisonPair) => ({
                 pairKey: p.pairKey,
                 sameObligation: p.sharedKey === "REQ-target",
                 confidence: p.sharedKey === "REQ-target" ? 0.91 : 0.1,
@@ -1249,7 +1255,6 @@ describe("enrichBootstrapWithOfflineSemantics", () => {
         propertyKey: "replay_window",
         operator: "lte",
         value: 300,
-        unit: "seconds",
         confidence: 0.9,
         provenance: "docs/a.md#L1",
       },
