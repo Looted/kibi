@@ -1120,6 +1120,90 @@ describe("enrichBootstrapWithOfflineSemantics", () => {
     ).toBe(true);
   });
 
+  it("keeps documentation lines that carry credentials out of the harvest", async () => {
+    const seenSpans: string[] = [];
+    const stubPlugin = validateKibiPlugin({
+      apiVersion: "kibi.plugin.v1",
+      id: "stub-onboarding-docs",
+      version: "0.1.0",
+      permissions: { network: false, metered: false, secrets: [] },
+      capabilities: {
+        onboardingHarvester: {
+          id: "stub-onboarding-docs.harvester",
+          model: "klom-v1-int8",
+          harvest(input: HarvestOnboardingInput) {
+            for (const span of input.docSpans ?? []) seenSpans.push(span.text);
+            return {
+              docDecisions: (input.docSpans ?? []).map((span) => ({
+                spanKey: span.spanKey,
+                kind: "observation" as const,
+                confidence: 0.9,
+              })),
+              symbolDecisions: [],
+              testDecisions: [],
+            };
+          },
+        },
+      },
+    });
+    const registry = createCapabilityRegistry({
+      workspaceRoot: "/ws",
+      projectConfig: {
+        plugins: [
+          {
+            package: "@getkibi/plugin-onboarding",
+            capabilities: {
+              [ONBOARDING_HARVESTER_CAPABILITY_ID]: { mode: "replace" },
+            },
+          },
+        ],
+      },
+      loadPlugin: async () =>
+        ({
+          packageName: "@getkibi/plugin-onboarding",
+          plugin: stubPlugin,
+        }) as unknown as LoadedPlugin,
+    });
+    const token = "ghp_8fK2mQ9xLr4Tz7Vb1Nc6Hd3Ws5Ja0Ye";
+    const res = await enrichBootstrapWithOfflineSemantics(
+      {
+        workspaceRoot: "/ws",
+        ensurePlugins: async () => registry,
+      } as unknown as OperationContext,
+      {
+        builtCandidates: [],
+        claimedCandidates: [],
+        builtSignals: [],
+        claimedSignals: [],
+        existingRequirements: [],
+        includeGenericMarkdown: true,
+        evidence: [
+          {
+            provider: "generic_repo_docs",
+            kind: "generic_markdown",
+            label: "docs/setup.md",
+            relativePath: "docs/setup.md",
+            content: [
+              "# Setup",
+              "",
+              `Use the deploy token ${token} for the staging pipeline.`,
+              "The mirror lives at https://deploy:hunter2pass@mirror.example.com/repo.",
+              "Release builds are published from the master branch nightly.",
+              "",
+            ].join("\n"),
+            data: {},
+          },
+        ],
+      },
+    );
+    expect(seenSpans).toEqual([
+      "Release builds are published from the master branch nightly.",
+    ]);
+    const plan = JSON.stringify(res);
+    expect(plan).not.toContain(token);
+    expect(plan).not.toContain("hunter2pass");
+  });
+
   it("redacts source literals from code-invariant facts and skips credential-like constants", async () => {
     const stubPlugin = validateKibiPlugin({
       apiVersion: "kibi.plugin.v1",

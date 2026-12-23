@@ -299,7 +299,8 @@ function extractHarvestInputs(
           !statement ||
           statement.length < 18 ||
           /^[-:| ]+$/.test(statement) ||
-          (!isQuestionOrTodo && /\b(must|shall|should)\b/i.test(statement))
+          (!isQuestionOrTodo && /\b(must|shall|should)\b/i.test(statement)) ||
+          looksLikeCredentialText(statement)
         ) {
           continue;
         }
@@ -497,6 +498,7 @@ const CREDENTIAL_NAME_RE =
   /(?:KEY|SECRET|TOKEN|PASSWORD|PASSWD|CREDENTIAL|PRIVATE)/i;
 const CREDENTIAL_URL_RE = /:\/\/[^/\s:@]+:[^/\s@]+@/;
 const QUOTED_TOKEN_LITERAL_RE = /["'`]([A-Za-z0-9+/=_-]{16,})["'`]/g;
+const BARE_TOKEN_RE = /[A-Za-z0-9+/=_-]{20,}/g;
 const MAX_PARAPHRASE_REQS_PER_CANDIDATE = 16;
 const PARAPHRASE_TOKEN_RE = /[a-z0-9]{3,}/g;
 
@@ -509,6 +511,26 @@ function shannonEntropy(value: string): number {
     entropy -= p * Math.log2(p);
   }
   return entropy;
+}
+
+/**
+ * True when a documentation line carries what looks like a credential: a URL
+ * with a user:password part, or a bare token of 20+ characters that mixes
+ * letters and digits with high entropy. Such lines never become facts.
+ */
+function looksLikeCredentialText(text: string): boolean {
+  if (CREDENTIAL_URL_RE.test(text)) return true;
+  for (const match of text.matchAll(BARE_TOKEN_RE)) {
+    const token = match[0];
+    if (
+      /[A-Za-z]/.test(token) &&
+      /\d/.test(token) &&
+      shannonEntropy(token) >= 3.5
+    ) {
+      return true;
+    }
+  }
+  return false;
 }
 
 function looksLikeCredentialSymbol(name: string, signature: string): boolean {
