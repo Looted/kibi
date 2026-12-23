@@ -1488,4 +1488,11 @@ describe("typed fact number fields", () => {
       filePath: file,
     });
   });
+
+  test("leaves a value that is not a number to entity validation", () => {
+    expect(shape(failure(fact("value_number: lots"), file))).toMatchObject({
+      message: "Entity validation failed: /value_number: must be number",
+      classification: "Entity Validation Error",
+    });
+  });
 });
