@@ -168,6 +168,43 @@ describe("parseSymbolsYaml", () => {
     ]);
   });
 
+  test("values of the wrong shape are left out without losing the rest", () => {
+    expect(
+      parseSymbolsYaml(
+        [
+          "symbols:",
+          "  -",
+          "  - just text",
+          "  - sourceFile: src/no-id.ts",
+          "  - id: 5",
+          "    sourceFile: src/number-id.ts",
+          "  - id: SYM-number-source",
+          "    sourceFile: 5",
+          "  - id: SYM-a",
+          "    sourceFile: src/a.ts",
+          "    links: [5, REQ-ok, xREQ-prefixed]",
+          "    relationships:",
+          "      -",
+          "      - target: REQ-no-type-key",
+          "      - type: implements",
+          "      - { type: 7, target: REQ-number-type }",
+          "      - { type: implements, target: 7 }",
+          "      - { type: implements, target: REQ-a }",
+        ].join("\n"),
+      ),
+    ).toStrictEqual([
+      row(
+        "SYM-a",
+        "src/a.ts",
+        ["REQ-ok"],
+        [{ type: "implements", target: "REQ-a" }],
+      ),
+    ]);
+    expect(parseSymbolsYaml("symbols: 3")).toStrictEqual([]);
+    expect(parseSymbolsYaml("other: true")).toStrictEqual([]);
+    expect(parseSymbolsYaml("")).toStrictEqual([]);
+  });
+
   test("entries need a non-blank id and source file, and malformed YAML returns empty", () => {
     expect(
       parseSymbolsYaml(
@@ -188,6 +225,27 @@ describe("parseSymbolsYaml", () => {
 });
 
 describe("getFileLinkedEntityIds", () => {
+  test("the manifest is read again only when its time or size changes", () => {
+    const linked = (req: string) => [
+      "  - id: SYM-a",
+      "    sourceFile: src/a.ts",
+      "    links:",
+      `      - ${req}`,
+    ];
+    const root = workspace(linked("REQ-one"));
+    const manifest = path.join(root, ".kb", "symbols.yaml");
+    const write = (req: string, seconds: number) => {
+      fs.writeFileSync(manifest, linked(req).join("\n"));
+      fs.utimesSync(manifest, seconds, seconds);
+      return getFileLinkedEntityIds(root, "src/a.ts").ids;
+    };
+    expect(write("REQ-one", 1000)).toStrictEqual(["REQ-one"]);
+    // Same time and size: the rows already read are served.
+    expect(write("REQ-two", 1000)).toStrictEqual(["REQ-one"]);
+    expect(write("REQ-two", 2000)).toStrictEqual(["REQ-two"]);
+    expect(write("REQ-three", 2000)).toStrictEqual(["REQ-three"]);
+  });
+
   const lanes = [
     ["requirements", "REQ"],
     ["scenarios", "SCEN"],

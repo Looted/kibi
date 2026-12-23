@@ -22,10 +22,9 @@ export type SymbolsManifestRow = {
 // (either `{ symbols: [...] }` or bare array `[...]`) without fragile
 // line-regex scraping.
 
-function asRecord(value: unknown): Record<string, unknown> | null {
-  return typeof value === "object" && value !== null && !Array.isArray(value)
-    ? (value as Record<string, unknown>)
-    : null;
+/** The keys of a YAML value: anything but a mapping has none of the manifest's. */
+function asRecord(value: unknown): Record<string, unknown> {
+  return (value ?? {}) as Record<string, unknown>;
 }
 
 export function parseSymbolsYaml(content: string): SymbolsManifestRow[] {
@@ -37,16 +36,12 @@ export function parseSymbolsYaml(content: string): SymbolsManifestRow[] {
   } catch {
     return [];
   }
-  const rawList = Array.isArray(parsed)
-    ? parsed
-    : Array.isArray(asRecord(parsed)?.symbols)
-      ? (asRecord(parsed)?.symbols as unknown[])
-      : [];
+  const rawList = Array.isArray(parsed) ? parsed : asRecord(parsed).symbols;
+  if (!Array.isArray(rawList)) return [];
 
   const entries: SymbolsManifestRow[] = [];
   for (const item of rawList) {
     const rec = asRecord(item);
-    if (!rec) continue;
     const id = typeof rec.id === "string" ? rec.id.trim() : "";
     const sourceFile =
       typeof rec.sourceFile === "string" ? rec.sourceFile.trim() : "";
@@ -63,7 +58,6 @@ export function parseSymbolsYaml(content: string): SymbolsManifestRow[] {
     if (Array.isArray(rec.relationships)) {
       for (const rel of rec.relationships) {
         const relRec = asRecord(rel);
-        if (!relRec) continue;
         const type = typeof relRec.type === "string" ? relRec.type.trim() : "";
         const target =
           typeof relRec.target === "string" ? relRec.target.trim() : "";
