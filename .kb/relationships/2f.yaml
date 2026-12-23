@@ -601,17 +601,3 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-15a960d61c70
-  - type: implements
-    from: SYM-agent-core-is-direct-root-kb-path
-    to: REQ-zcode-unowned-workspace-silence
-    created_at: 2026-12-22T06:15:23.024Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-773f26a9ca5a
-  - type: covered_by
-    from: SYM-agent-core-is-direct-root-kb-path
-    to: TEST-zcode-kibi-plugin-v1
-    created_at: 2026-12-22T06:15:23.070Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-ea00fbc63964

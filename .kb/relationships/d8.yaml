@@ -692,3 +692,24 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-c24b04e0e920
+  - type: verified_by
+    from: REQ-stop-shared-hook-engine-remind-agent
+    to: TEST-agent-core-hook-engine
+    created_at: 2026-12-23T00:17:19.715Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-174c104c12b4
+  - type: implements
+    from: SYM-session-state-store-default-state-base-dir
+    to: REQ-shared-session-state-store-keep-state
+    created_at: 2026-12-23T00:18:50.603Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-d9eec14f017a
+  - type: covered_by
+    from: SYM-session-state-store-default-state-base-dir
+    to: TEST-agent-core-hook-engine
+    created_at: 2026-12-23T00:18:50.632Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-65d20e17e4a2

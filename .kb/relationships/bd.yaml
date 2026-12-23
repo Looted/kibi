@@ -405,3 +405,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-83cde594c65b
+  - type: verified_by
+    from: REQ-shared-mcp-launch-plan-run-kibi
+    to: TEST-agent-core-mcp-launch-plan
+    created_at: 2026-12-23T00:21:10.451Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-2a83b202222d

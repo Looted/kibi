@@ -8,168 +8,74 @@
  * (at your option) any later version.
  */
 
+import fs from "node:fs";
 import path from "node:path";
-import { isKibiMcpToolName } from "./kb-mcp-tools.js";
+import {
+  commandEditPaths,
+  shellKibiChecks,
+  shellToolCommand,
+} from "./bash-command.js";
+import {
+  canonicalKbToolName,
+  isKibiMcpToolName,
+  reviewedSourceFiles,
+} from "./kb-mcp-tools.js";
+import { classifyPath, extractPatchFilePaths } from "./path-policy.js";
 import { SESSION_BRIEF } from "./session-brief.js";
 import {
   type SessionStateStore,
-  type SessionStateStoreOptions,
   createSessionStateStore,
 } from "./session-state-store.js";
 import {
-  isOwnedByWorkspace,
+  ownedRelativePath,
+  realPathOf,
   resolveKibiWorkspace,
 } from "./workspace-optin.js";
 
-export type HookDecision =
-  | { readonly action: "allow"; readonly advisory?: string }
-  | { readonly action: "block"; readonly reason: string };
+/**
+ * What a hook tells its host. The engine never blocks, denies or asks: during
+ * work it only advises the agent, and the commit gate is what blocks.
+ */
+export type HookDecision = {
+  readonly action: "allow";
+  readonly advisory?: string;
+};
 
 export interface ReadHookEvent {
   readonly filePath: string;
-  readonly offset?: number;
-  readonly limit?: number;
+  /** The call's working directory; defaults to the session's. */
+  readonly cwd?: string;
 }
 
-export interface PreToolUseHookEvent {
-  readonly toolName: string;
-  readonly filePath?: string;
-  readonly patchText?: string;
-  readonly removedLines?: readonly string[];
-  readonly addedLines?: readonly string[];
-}
-
-export interface PostToolUseHookEvent {
+export interface ToolHookEvent {
   readonly toolName: string;
   readonly filePath?: string;
   readonly patchText?: string;
   readonly commandText?: string;
   readonly toolInput?: Readonly<Record<string, unknown>>;
+  /** The call's working directory; defaults to the session's. */
+  readonly cwd?: string;
+}
+
+export interface PostToolUseHookEvent extends ToolHookEvent {
+  /**
+   * The call's exit status, non-zero when it failed. A host whose post-tool
+   * event fires only for successful calls omits it.
+   */
+  readonly exitCode?: number;
+}
+
+export interface StopHookEvent {
+  /** True when this stop follows a turn the Stop hook itself continued. */
+  readonly stopHookActive?: boolean;
 }
 
 export interface HookEngineOptions {
+  /** The session's working directory. */
   readonly cwd?: string;
   readonly sessionId?: string;
   readonly stateBaseDir?: string;
   readonly env?: NodeJS.ProcessEnv;
-}
-
-const DEAD_IMPLEMENTS_COMMENT_RE = /^\s*(?:\/\/|#|\/\*+|\*)\s*implements\b/i;
-const APPLY_PATCH_PATH_RE =
-  /^\*\*\*\s+(?:Update|Add|Delete)\s+File:\s+(.+?)\s*$/gm;
-const MUTATING_TOOL_NAMES: ReadonlySet<string> = new Set([
-  "write",
-  "edit",
-  "multiedit",
-  "write_file",
-  "edit_file",
-  "replace_file_content",
-  "multi_replace_file_content",
-  "write_to_file",
-  "apply_patch",
-  "notebookedit",
-]);
-
-/**
- * True when an edit only removes dead `// implements ...` traceability
- * comments without adding or removing any functional code lines.
- */
-export function isDeadImplementsCommentOnlyDiff(
-  removedLines: readonly string[],
-  addedLines: readonly string[],
-): boolean {
-  const nonEmptyAdded = addedLines.filter((line) => line.trim() !== "");
-  const nonEmptyRemoved = removedLines.filter((line) => line.trim() !== "");
-  if (nonEmptyAdded.length > 0 || nonEmptyRemoved.length === 0) {
-    return false;
-  }
-  return nonEmptyRemoved.every((line) => DEAD_IMPLEMENTS_COMMENT_RE.test(line));
-}
-
-/**
- * Extract all target file paths from an `apply_patch` unified patch payload.
- */
-export function extractApplyPatchPaths(patchText: string): readonly string[] {
-  const seen = new Set<string>();
-  const paths: string[] = [];
-  for (const match of patchText.matchAll(APPLY_PATCH_PATH_RE)) {
-    const raw = match[1]?.trim();
-    if (raw && !seen.has(raw)) {
-      seen.add(raw);
-      paths.push(raw);
-    }
-  }
-  return paths;
-}
-
-/**
- * Normalize a Read hook's line window. When `offset` is provided without
- * `limit`, default to reading through EOF (`endLine: Number.POSITIVE_INFINITY`)
- * instead of truncating to a single line.
- */
-export function resolveReadLineWindow(
-  offset?: number,
-  limit?: number,
-): { readonly startLine: number; readonly endLine: number } {
-  const startLine =
-    typeof offset === "number" && Number.isFinite(offset) && offset >= 1
-      ? Math.floor(offset)
-      : 1;
-  if (typeof limit === "number" && Number.isFinite(limit) && limit >= 1) {
-    return { startLine, endLine: startLine + Math.floor(limit) - 1 };
-  }
-  return { startLine, endLine: Number.POSITIVE_INFINITY };
-}
-
-/**
- * True only when `filePath` is directly under `<workspaceRoot>/.kb/` (root-only
- * `.kb/` guard — does not trigger on nested worktrees or unrelated `.kb` names).
- */
-export function isDirectRootKbPath(
-  workspaceRoot: string,
-  filePath: string,
-): boolean {
-  if (!isOwnedByWorkspace(workspaceRoot, filePath)) {
-    return false;
-  }
-  const root = path.resolve(workspaceRoot);
-  const resolved = path.isAbsolute(filePath)
-    ? path.resolve(filePath)
-    : path.resolve(root, filePath);
-  const rel = path.relative(root, resolved).replace(/\\/g, "/");
-  return rel === ".kb" || rel.startsWith(".kb/");
-}
-
-/**
- * Non-greedy extractor for `sourceFiles` passed to `kibi check --input -` in
- * a shell command string (e.g. `printf '%s' '{"changed":true,"sourceFiles":["a.ts"]}' | npx --no-install kibi check --input -`).
- */
-export function extractShellKibiCheckPaths(
-  commandText: string,
-): readonly string[] {
-  if (!/\bkibi\s+check\b/.test(commandText)) {
-    return [];
-  }
-  const paths: string[] = [];
-  const jsonObjects = commandText.match(/\{[^{}]*"sourceFiles"\s*:\s*\[[^\]]*\][^{}]*\}/g);
-  if (!jsonObjects) {
-    return paths;
-  }
-  for (const snippet of jsonObjects) {
-    try {
-      const parsed = JSON.parse(snippet) as { sourceFiles?: unknown };
-      if (Array.isArray(parsed.sourceFiles)) {
-        for (const entry of parsed.sourceFiles) {
-          if (typeof entry === "string" && entry.trim() !== "") {
-            paths.push(entry.trim());
-          }
-        }
-      }
-    } catch {
-      // Ignore non-JSON shell fragments.
-    }
-  }
-  return paths;
 }
 
 export interface HookEngine {
@@ -178,49 +84,155 @@ export interface HookEngine {
   readonly stateStore: SessionStateStore;
   onSessionStart(): HookDecision;
   onRead(event: ReadHookEvent): HookDecision;
-  onPreToolUse(event: PreToolUseHookEvent): HookDecision;
+  onPreToolUse(event: ToolHookEvent): HookDecision;
   onPostToolUse(event: PostToolUseHookEvent): HookDecision;
-  onStop(): HookDecision;
+  onStop(event?: StopHookEvent): HookDecision;
+}
+
+/** File-writing tool names across hosts, lower-cased. */
+const EDIT_TOOLS: ReadonlySet<string> = new Set([
+  "apply_patch",
+  "edit",
+  "edit_file",
+  "editnotebook",
+  "multi_replace_file_content",
+  "multiedit",
+  "notebookedit",
+  "patch",
+  "replace_file_content",
+  "search_replace",
+  "strreplace",
+  "write",
+  "write_file",
+  "write_to_file",
+]);
+
+/** Most file names one Stop reminder lists. */
+const MAX_REMINDER_PATHS = 8;
+
+const ALLOW: HookDecision = { action: "allow" };
+
+function advise(advisory: string): HookDecision {
+  return { action: "allow", advisory };
+}
+
+/** Vibe prefixes its file and shell tools with `file_system.`. */
+function bareToolName(toolName: string): string {
+  const name = toolName.trim();
+  return name.startsWith("file_system.")
+    ? name.slice("file_system.".length)
+    : name;
+}
+
+function stopReminder(paths: readonly string[]): string {
+  const shown = paths.slice(0, MAX_REMINDER_PATHS);
+  const more =
+    paths.length > shown.length ? ` +${paths.length - shown.length}` : "";
+  return `Kibi: ${paths.length} source ${paths.length === 1 ? "file" : "files"} changed this session without a Kibi impact check: ${shown.join(", ")}${more}. Run kb_check({changed:true, sourceFiles:${JSON.stringify(shown)}}) before finishing; the commit gate judges the same changes.`;
 }
 
 /**
- * Create a canonical cross-host hook engine shared by Antigravity, Claude Code,
- * Codex, Cursor, OpenCode, Vibe, and ZCode adapters.
+ * One lifecycle engine for the host hook adapters: it tracks the source files
+ * a session edits, warns about direct `.kb/` writes and reminds once about
+ * edits no later impact check covered. It is silent outside a Kibi workspace,
+ * and a failure of its own state never fails the host's hook.
  */
 export function createHookEngine(options: HookEngineOptions = {}): HookEngine {
   const resolved = resolveKibiWorkspace(options.cwd, options.env);
-  const workspaceRoot = resolved.root;
+  const workspaceRoot = realPathOf(resolved.root);
   const optedIn = resolved.optedIn;
-  const storeOptions: SessionStateStoreOptions = {
+  const sessionCwd = options.cwd?.trim() || workspaceRoot;
+  const stateStore = createSessionStateStore({
     workspaceRoot,
-    sessionId: options.sessionId ?? "default",
+    sessionId: options.sessionId ?? "",
     ...(options.stateBaseDir ? { baseDir: options.stateBaseDir } : {}),
-  };
-  const stateStore = createSessionStateStore(storeOptions);
+  });
 
-  const collectTargetPaths = (
-    filePath?: string,
-    patchText?: string,
-  ): readonly string[] => {
-    const out: string[] = [];
-    if (filePath && filePath.trim() !== "") {
-      out.push(filePath.trim());
+  const guarded = (handler: () => HookDecision): HookDecision => {
+    if (!optedIn) return ALLOW;
+    try {
+      return handler();
+    } catch (error) {
+      return advise(
+        `Kibi: this hook could not run, so session tracking may be incomplete (${error instanceof Error ? error.message : String(error)}).`,
+      );
     }
-    if (patchText && patchText.trim() !== "") {
-      out.push(...extractApplyPatchPaths(patchText));
-    }
-    return out;
   };
 
-  const toRepoRelative = (filePath: string): string | null => {
-    const full = path.isAbsolute(filePath)
-      ? path.resolve(filePath)
-      : path.resolve(workspaceRoot, filePath);
-    const rel = path.relative(workspaceRoot, full).replace(/\\/g, "/");
-    if (rel === "" || rel.startsWith("..") || path.isAbsolute(rel)) {
-      return null;
+  const relativeTo = (cwd: string, filePath: string): string | undefined =>
+    ownedRelativePath(workspaceRoot, filePath, cwd);
+
+  const shellCommand = (event: ToolHookEvent): string | undefined =>
+    event.commandText ??
+    shellToolCommand(bareToolName(event.toolName), event.toolInput);
+
+  /** Workspace files a call writes, by edit tool or in-place shell command. */
+  const writtenPaths = (event: ToolHookEvent, cwd: string): string[] => {
+    let raw: string[];
+    if (EDIT_TOOLS.has(bareToolName(event.toolName).toLowerCase())) {
+      // Codex carries the apply_patch envelope as the call's command.
+      // rationale: any text without a patch header names no file.
+      // Stryker disable next-line StringLiteral
+      const patch = event.patchText ?? event.commandText ?? "";
+      raw = [
+        // rationale: a placeholder name is neither source nor .kb.
+        // Stryker disable next-line ArrayDeclaration
+        ...(event.filePath ? [event.filePath] : []),
+        ...extractPatchFilePaths(patch),
+      ];
+    } else {
+      const command = shellCommand(event);
+      // rationale: a placeholder name is neither source nor .kb.
+      // Stryker disable next-line ArrayDeclaration
+      raw = command === undefined ? [] : commandEditPaths(command, cwd);
     }
-    return rel;
+    return raw
+      .map((filePath) => relativeTo(cwd, filePath))
+      .filter((relative): relative is string => relative !== undefined);
+  };
+
+  /**
+   * Record the files an impact check covered; a check that names none covers
+   * every pending edit. A relative name is read from the call's cwd when that
+   * file exists, else from the workspace root.
+   */
+  const acknowledge = (files: readonly string[], cwd: string): void => {
+    const paths =
+      files.length === 0
+        ? stateStore.getUncheckedEdits()
+        : files
+            .map((file) =>
+              relativeTo(
+                fs.existsSync(path.resolve(cwd, file)) ? cwd : workspaceRoot,
+                file,
+              ),
+            )
+            .filter((relative): relative is string => relative !== undefined);
+    if (paths.length > 0) stateStore.recordImpactCheck(paths);
+  };
+
+  const acknowledgeMcpCall = (event: ToolHookEvent, cwd: string): void => {
+    const operation = canonicalKbToolName(event.toolName);
+    const input = event.toolInput ?? {};
+    const payload = (input.arguments ?? input.args ?? input) as Record<
+      string,
+      unknown
+    >;
+    if (operation === "kb_check") {
+      const files = [payload.sourceFiles, payload.sourceFile]
+        .flat()
+        .filter((file): file is string => typeof file === "string");
+      if (
+        files.length > 0 ||
+        payload.changed === true ||
+        payload.includeWorkingTreeDiff === true
+      ) {
+        acknowledge(files, cwd);
+      }
+      return;
+    }
+    const reviewed = reviewedSourceFiles(String(operation), payload);
+    if (reviewed.length > 0) acknowledge(reviewed, cwd);
   };
 
   return {
@@ -228,117 +240,65 @@ export function createHookEngine(options: HookEngineOptions = {}): HookEngine {
     optedIn,
     stateStore,
     onSessionStart(): HookDecision {
-      if (!optedIn) {
-        return { action: "allow" };
-      }
-      return { action: "allow", advisory: SESSION_BRIEF };
+      return guarded(() => advise(SESSION_BRIEF));
     },
     onRead(event: ReadHookEvent): HookDecision {
-      if (!optedIn) {
-        return { action: "allow" };
-      }
-      if (!isOwnedByWorkspace(workspaceRoot, event.filePath)) {
-        return { action: "allow" };
-      }
-      const rel = toRepoRelative(event.filePath);
-      if (rel && !rel.startsWith(".kb/")) {
-        resolveReadLineWindow(event.offset, event.limit);
-        stateStore.recordRead(rel);
-      }
-      return { action: "allow" };
-    },
-    onPreToolUse(event: PreToolUseHookEvent): HookDecision {
-      if (!optedIn) {
-        return { action: "allow" };
-      }
-      const normalizedTool = event.toolName.trim().toLowerCase();
-      if (!MUTATING_TOOL_NAMES.has(normalizedTool)) {
-        return { action: "allow" };
-      }
-      if (
-        event.removedLines &&
-        event.addedLines &&
-        isDeadImplementsCommentOnlyDiff(event.removedLines, event.addedLines)
-      ) {
-        return { action: "allow" };
-      }
-      const targets = collectTargetPaths(event.filePath, event.patchText);
-      for (const target of targets) {
-        if (isDirectRootKbPath(workspaceRoot, target)) {
-          return {
-            action: "block",
-            reason: `Kibi: direct edits to ${toRepoRelative(target) ?? target} are blocked; use Kibi operations (kb_upsert, kb_record, kb_delete) instead.`,
-          };
+      return guarded(() => {
+        const relative = relativeTo(event.cwd ?? sessionCwd, event.filePath);
+        if (relative && classifyPath(relative) !== "kb") {
+          stateStore.recordRead(relative);
         }
-      }
-      return { action: "allow" };
+        return ALLOW;
+      });
+    },
+    onPreToolUse(event: ToolHookEvent): HookDecision {
+      return guarded(() => {
+        const kbPaths = writtenPaths(event, event.cwd ?? sessionCwd).filter(
+          (relative) => classifyPath(relative) === "kb",
+        );
+        return kbPaths.length === 0
+          ? ALLOW
+          : advise(
+              `Kibi: ${kbPaths.join(", ")} is Kibi-managed knowledge. Write it with kb_upsert, kb_record or kb_delete: a direct edit bypasses validation.`,
+            );
+      });
     },
     onPostToolUse(event: PostToolUseHookEvent): HookDecision {
-      if (!optedIn) {
-        return { action: "allow" };
-      }
-      if (
-        isKibiMcpToolName(event.toolName) &&
-        /kb_check$/i.test(event.toolName)
-      ) {
-        const sourceFiles = event.toolInput?.sourceFiles;
-        if (Array.isArray(sourceFiles)) {
-          const checked = sourceFiles
-            .filter((item): item is string => typeof item === "string")
-            .filter((item) => isOwnedByWorkspace(workspaceRoot, item))
-            .map((item) => toRepoRelative(item))
-            .filter((item): item is string => item !== null);
-          if (checked.length > 0) {
-            stateStore.recordImpactCheck(checked);
+      return guarded(() => {
+        const cwd = event.cwd ?? sessionCwd;
+        const failed = event.exitCode !== undefined && event.exitCode !== 0;
+        // OpenCode names Kibi MCP tools `kibi_kb_*`.
+        if (
+          isKibiMcpToolName(event.toolName) ||
+          event.toolName.startsWith("kibi_kb_")
+        ) {
+          if (!failed) acknowledgeMcpCall(event, cwd);
+          return ALLOW;
+        }
+        // A failed command may still have written files before it failed.
+        for (const relative of writtenPaths(event, cwd)) {
+          if (classifyPath(relative) === "source") {
+            stateStore.recordEdit(relative);
           }
         }
-        return { action: "allow" };
-      }
-
-      if (event.commandText) {
-        const checked = extractShellKibiCheckPaths(event.commandText)
-          .filter((item) => isOwnedByWorkspace(workspaceRoot, item))
-          .map((item) => toRepoRelative(item))
-          .filter((item): item is string => item !== null);
-        if (checked.length > 0) {
-          stateStore.recordImpactCheck(checked);
+        const command = shellCommand(event);
+        if (command !== undefined && !failed) {
+          for (const check of shellKibiChecks(command)) {
+            acknowledge(check.sourceFiles, cwd);
+          }
         }
-        return { action: "allow" };
-      }
-
-      const normalizedTool = event.toolName.trim().toLowerCase();
-      if (!MUTATING_TOOL_NAMES.has(normalizedTool)) {
-        return { action: "allow" };
-      }
-      const targets = collectTargetPaths(event.filePath, event.patchText);
-      for (const target of targets) {
-        if (!isOwnedByWorkspace(workspaceRoot, target)) {
-          continue;
-        }
-        if (isDirectRootKbPath(workspaceRoot, target)) {
-          continue;
-        }
-        const rel = toRepoRelative(target);
-        if (rel) {
-          stateStore.recordEdit(rel);
-        }
-      }
-      return { action: "allow" };
+        return ALLOW;
+      });
     },
-    onStop(): HookDecision {
-      if (!optedIn) {
-        return { action: "allow" };
-      }
-      const unchecked = stateStore
-        .getUncheckedEdits()
-        .filter((rel) => isOwnedByWorkspace(workspaceRoot, rel));
-      if (unchecked.length === 0) {
-        return { action: "allow" };
-      }
-      return {
-        action: "block",
-        reason: `Kibi: ${unchecked.length} source file(s) changed this session without a Kibi impact check: ${unchecked.join(", ")}. Run kb_check({changed:true, sourceFiles:${JSON.stringify(unchecked)}}) before finishing.`,
-      };
+    onStop(event: StopHookEvent = {}): HookDecision {
+      return guarded(() => {
+        // One continuation per stop: never remind while a Stop hook already did.
+        if (event.stopHookActive) return ALLOW;
+        const unreminded = stateStore.claimUncheckedReminders();
+        return unreminded.length === 0
+          ? ALLOW
+          : advise(stopReminder(unreminded));
+      });
     },
   };
 }

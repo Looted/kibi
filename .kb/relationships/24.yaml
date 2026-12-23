@@ -552,17 +552,3 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-73ecfeeeb0f1
-  - type: implements
-    from: SYM-agent-core-create-session-state-store
-    to: REQ-zcode-unowned-workspace-silence
-    created_at: 2026-12-22T06:15:13.337Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-d5435420fdfc
-  - type: covered_by
-    from: SYM-agent-core-create-session-state-store
-    to: TEST-zcode-kibi-plugin-v1
-    created_at: 2026-12-22T06:15:13.382Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-5d32d10d9573

@@ -538,3 +538,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-702b1dc6474d
+  - type: implements
+    from: SYM-workspace-optin-real-path-of
+    to: REQ-shared-workspace-ownership-check-resolve-symlinks
+    created_at: 2026-12-23T00:20:12.989Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-fc1bdbe66dc1
+  - type: covered_by
+    from: SYM-workspace-optin-real-path-of
+    to: TEST-agent-core-hook-engine
+    created_at: 2026-12-23T00:20:13.027Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-06fec3ff6d7d

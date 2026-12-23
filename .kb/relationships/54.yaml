@@ -475,3 +475,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-23eebe4317e7
+  - type: implements
+    from: SYM-hook-engine-hook-decision
+    to: REQ-shared-hook-engine-answer-every-hook
+    created_at: 2026-12-23T00:16:05.404Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-240ed6cd2d69
+  - type: covered_by
+    from: SYM-hook-engine-hook-decision
+    to: TEST-agent-core-hook-engine
+    created_at: 2026-12-23T00:16:05.420Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-df331e8b180d

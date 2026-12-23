@@ -79,34 +79,58 @@ export function resolveKibiWorkspace(
 }
 
 /**
- * Return true only when `filePath` is inside `workspaceRoot` AND does not
- * cross a nested `.git` or `.kb/manifest.json` boundary (such as a Git
- * worktree under `.worktrees/<branch>/...`). Prevents an outer checkout's
- * hooks from firing on edits isolated inside a nested worktree or sub-repo.
+ * `target` with every symlink resolved. A path that does not exist yet keeps
+ * its missing tail below the nearest ancestor that does.
  */
+export function realPathOf(target: string): string {
+  const resolved = path.resolve(target);
+  try {
+    return fs.realpathSync(resolved);
+  } catch {
+    const parent = path.dirname(resolved);
+    return parent === resolved
+      ? resolved
+      : path.join(realPathOf(parent), path.basename(resolved));
+  }
+}
+
+/**
+ * `filePath` relative to `workspaceRoot` (forward slashes), or undefined when
+ * the workspace does not own it: it lies outside the root, or below a nested
+ * `.git` or `.kb/manifest.json` boundary (such as a Git worktree under
+ * `.worktrees/<branch>/`). A relative `filePath` resolves against `cwd`.
+ * Symlinks are resolved on both sides first.
+ */
+export function ownedRelativePath(
+  workspaceRoot: string,
+  filePath: string,
+  cwd: string = workspaceRoot,
+): string | undefined {
+  const root = realPathOf(workspaceRoot);
+  const resolved = realPathOf(path.resolve(cwd, filePath));
+  const relative = path.relative(root, resolved);
+  if (
+    relative === "" ||
+    relative === ".." ||
+    relative.startsWith(`..${path.sep}`) ||
+    path.isAbsolute(relative)
+  ) {
+    return undefined;
+  }
+  for (
+    let current = path.dirname(resolved);
+    current !== root;
+    current = path.dirname(current)
+  ) {
+    if (hasGitBoundary(current) || hasKibiManifest(current)) return undefined;
+  }
+  return relative.split(path.sep).join("/");
+}
+
+/** True when the workspace owns `filePath` (see {@link ownedRelativePath}). */
 export function isOwnedByWorkspace(
   workspaceRoot: string,
   filePath: string,
 ): boolean {
-  const root = path.resolve(workspaceRoot);
-  const resolved = path.isAbsolute(filePath)
-    ? path.resolve(filePath)
-    : path.resolve(root, filePath);
-  const rel = path.relative(root, resolved);
-  if (rel.startsWith("..") || path.isAbsolute(rel)) {
-    return false;
-  }
-
-  let current: string | undefined = path.dirname(resolved);
-  while (current !== undefined && current !== root) {
-    if (hasGitBoundary(current) || hasKibiManifest(current)) {
-      return false;
-    }
-    const parent = nextAncestorDirectory(current);
-    if (parent === undefined) {
-      return false;
-    }
-    current = parent;
-  }
-  return current === root;
+  return ownedRelativePath(workspaceRoot, filePath) !== undefined;
 }

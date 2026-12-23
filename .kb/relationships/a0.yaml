@@ -552,3 +552,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-888d958483af
+  - type: implements
+    from: SYM-hook-engine-hook-engine-options
+    to: REQ-shared-hook-engine-answer-every-hook
+    created_at: 2026-12-23T00:26:14.959Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-3d91d8577754
+  - type: covered_by
+    from: SYM-hook-engine-hook-engine-options
+    to: TEST-agent-core-hook-engine
+    created_at: 2026-12-23T00:26:15.013Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-4df20e5c4019

@@ -461,3 +461,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-243a7e5bfdc0
+  - type: executable_for
+    from: SYM-unit-test-agent-core-hook-engine
+    to: TEST-agent-core-hook-engine
+    created_at: 2026-12-23T00:15:18.403Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-9ee41622091f
