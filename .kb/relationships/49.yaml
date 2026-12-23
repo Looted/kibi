@@ -363,3 +363,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-eaec334eb191
+  - type: implements
+    from: SYM-codec-list-property-keys
+    to: REQ-kibi-read-back-text-property-schema
+    created_at: 2026-12-23T01:45:22.432Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-31fe4875fe95
+  - type: covered_by
+    from: SYM-codec-list-property-keys
+    to: TEST-cli-typed-values-read-back
+    created_at: 2026-12-23T01:45:22.524Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-8270ab7773c8

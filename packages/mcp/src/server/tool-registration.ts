@@ -1,4 +1,5 @@
 import {
+  OPERATION_CATALOG,
   type OperationInputOf,
   type OperationName,
   getSpec,
@@ -68,6 +69,10 @@ type ToolRegistration = {
   ) => Promise<unknown>;
 };
 
+const CLI_ROUTE_BY_OPERATION: ReadonlyMap<unknown, string> = new Map(
+  OPERATION_CATALOG.map((spec) => [spec.name, spec.cliName]),
+);
+
 /**
  * A result whose nextActions name an operation this session does not list
  * (under the core profile) gets a text line with that operation's CLI route,
@@ -89,24 +94,21 @@ export function withUnlistedRoutes(
     };
   };
   if (!Array.isArray(content)) return result;
-  const actions = [
+  const routes = new Map<string, string>();
+  const add = (action: unknown): void => {
+    const operation = (action as { operation?: unknown } | null)?.operation;
+    const cli = CLI_ROUTE_BY_OPERATION.get(operation);
+    if (cli !== undefined && !listed.has(operation as string)) {
+      routes.set(operation as string, cli);
+    }
+  };
+  for (const list of [
     structuredContent?.nextActions,
     structuredContent?.data?.nextActions,
-    [structuredContent?.bootstrap?.nextAction],
-  ]
-    .filter(Array.isArray)
-    .flat();
-  const routes = new Map<string, string>();
-  for (const action of actions) {
-    const operation = (action as { operation?: unknown } | null)
-      ?.operation as OperationName;
-    if (listed.has(operation)) continue;
-    try {
-      routes.set(operation, getSpec(operation).cliName);
-    } catch {
-      // Not a Kibi operation (or no operation name at all): nothing to route.
-    }
+  ]) {
+    if (Array.isArray(list)) for (const action of list) add(action);
   }
+  add(structuredContent?.bootstrap?.nextAction);
   if (routes.size === 0) return result;
   return {
     ...result,

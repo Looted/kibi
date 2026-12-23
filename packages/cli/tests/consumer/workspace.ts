@@ -1,9 +1,11 @@
 import {
+  cpSync,
   mkdirSync,
   mkdtempSync,
   readFileSync,
   realpathSync,
   rmSync,
+  symlinkSync,
   writeFileSync,
 } from "node:fs";
 import os from "node:os";
@@ -64,7 +66,31 @@ export type ConsumerWorkspace = Readonly<{
   ): CliRun;
   /** Run git with a fixed identity and without the hooks `kibi init` installs. */
   git(...args: string[]): string;
+  /**
+   * A copy of the whole layout (the repository, and for a member layout its
+   * monorepo parent) under a fresh directory named like the original, with
+   * the same environment: what a replay writes never reaches this one.
+   */
+  copy(): ConsumerWorkspace;
   cleanup(): void;
+}>;
+
+/** How a workspace is laid out and run. */
+export type WorkspaceOptions = Readonly<{
+  /**
+   * Environment overrides for every CLI and Git run of the workspace (for
+   * example `localeEnv("unset")`); a per-call `env` is applied on top.
+   */
+  env?: NodeJS.ProcessEnv;
+  /**
+   * `root` (default): Kibi is run from the repository root. `member`: the
+   * repository is an npm-workspaces monorepo, Kibi is installed in the member
+   * folder `packages/app` (not at the root), and every `kibi` command is run
+   * from that folder. The knowledge base is still the repository's: `kibi
+   * init` anchors `.kb` at the Git worktree root wherever it is run, so
+   * `root` is the repository root and member-relative commands find it.
+   */
+  layout?: "root" | "member";
 }>;
 
 function run(
@@ -84,6 +110,19 @@ function run(
   });
 }
 
+/**
+ * `base` with `extra` on top; undefined when neither is given. A variable set
+ * to `undefined` stays in the result, so it overrides the host value in the
+ * sandbox spread and the child runs without it.
+ */
+function mergeEnv(
+  base: NodeJS.ProcessEnv | undefined,
+  extra: NodeJS.ProcessEnv | undefined,
+): NodeJS.ProcessEnv | undefined {
+  if (base === undefined) return extra;
+  return extra === undefined ? base : { ...base, ...extra };
+}
+
 const GIT_CONFIG = [
   "-c",
   "user.email=consumer@example.com",
@@ -97,40 +136,60 @@ const GIT_CONFIG = [
   "advice.detachedHead=false",
 ] as const;
 
-export function createConsumerWorkspace(prefix: string): ConsumerWorkspace {
+export function createConsumerWorkspace(
+  prefix: string,
+  options: WorkspaceOptions = {},
+): ConsumerWorkspace {
   const root = realpathSync(mkdtempSync(path.join(os.tmpdir(), prefix)));
-  run(root, "git", ["init", "-q", "-b", "main"]);
-  run(root, "node", [KIBI_CLI, "init"]);
-  return consumerWorkspaceAt(root);
+  run(root, "git", ["init", "-q", "-b", "main"], undefined, options.env);
+  let cwd = root;
+  if (options.layout === "member") {
+    cwd = path.join(root, "packages", "app");
+    mkdirSync(path.join(cwd, "node_modules", ".bin"), { recursive: true });
+    writeFileSync(
+      path.join(root, "package.json"),
+      `${JSON.stringify({ name: "monorepo", private: true, workspaces: ["packages/*"] }, null, 2)}\n`,
+    );
+    writeFileSync(path.join(root, ".gitignore"), "node_modules/\n");
+    writeFileSync(
+      path.join(cwd, "package.json"),
+      `${JSON.stringify({ name: "app", private: true, devDependencies: { "@getkibi/cli": "*" } }, null, 2)}\n`,
+    );
+    // Kibi is installed in the member, not in the repository root.
+    symlinkSync(KIBI_CLI, path.join(cwd, "node_modules", ".bin", "kibi"));
+  }
+  run(cwd, "node", [KIBI_CLI, "init"], undefined, options.env);
+  return consumerWorkspaceAt(root, { ...options, cwd });
 }
 
 /**
  * The workspace API over a directory that already holds a repository, such as
  * one restored from the upgrade corpus: nothing is initialised, and cleanup
- * removes the directory.
+ * removes the directory. `cwd` is the directory the `kibi` commands are run
+ * from when it is not the root (a member folder of a monorepo).
  */
 export function consumerWorkspaceAt(
   root: string,
-  options: ConsumerWorkspaceOptions = {},
+  options: WorkspaceOptions &
+    ConsumerWorkspaceOptions &
+    Readonly<{ cwd?: string }> = {},
 ): ConsumerWorkspace {
+  const cwd = options.cwd ?? root;
+  const baseEnv = options.env;
   // The CLI under test: the built source, or an installed `kibi` binary.
   const [cliCommand, ...cliPrefix] =
     options.cli === undefined ? ["node", KIBI_CLI] : [options.cli];
-  const cliEnv = (env?: NodeJS.ProcessEnv): NodeJS.ProcessEnv | undefined =>
-    options.env === undefined && env === undefined
-      ? undefined
-      : { ...process.env, ...options.env, ...env };
   // `kibi sync` reads the Git-tracked source boundary.
   const stage = () => {
-    run(root, "git", ["add", ".kb"]);
+    run(root, "git", ["add", ".kb"], undefined, baseEnv);
   };
   const kibi: ConsumerWorkspace["kibi"] = (args, callOptions = {}) => {
-    const env = cliEnv(callOptions.env);
+    const env = mergeEnv(baseEnv, callOptions.env);
     const result = spawnSync(
       cliCommand as string,
       [...cliPrefix, ...args, ...(callOptions.input ? ["--input", "-"] : [])],
       {
-        cwd: root,
+        cwd,
         encoding: "utf8",
         input: callOptions.input
           ? `${JSON.stringify(callOptions.input)}\n`
@@ -146,7 +205,7 @@ export function consumerWorkspaceAt(
       stderr: result.stderr,
     };
   };
-  return {
+  const self: ConsumerWorkspace = {
     root,
     write(relativePath, content) {
       const target = path.join(root, relativePath);
@@ -160,20 +219,20 @@ export function consumerWorkspaceAt(
     sync() {
       stage();
       run(
-        root,
+        cwd,
         cliCommand as string,
         [...cliPrefix, "sync"],
         undefined,
-        cliEnv(),
+        baseEnv,
       );
     },
     text(args) {
       return run(
-        root,
+        cwd,
         cliCommand as string,
         [...cliPrefix, ...args],
         undefined,
-        cliEnv(),
+        baseEnv,
       );
     },
     json(args, input, env) {
@@ -181,11 +240,11 @@ export function consumerWorkspaceAt(
       // the result.
       try {
         const stdout = run(
-          root,
+          cwd,
           cliCommand as string,
           [...cliPrefix, ...args, ...(input ? ["--input", "-"] : [])],
           input ? `${JSON.stringify(input)}\n` : undefined,
-          cliEnv(env),
+          mergeEnv(baseEnv, env),
         );
         return JSON.parse(stdout) as Json;
       } catch (error) {
@@ -198,7 +257,24 @@ export function consumerWorkspaceAt(
     },
     kibi,
     git(...args) {
-      return run(root, "git", [...GIT_CONFIG, ...args]).trim();
+      return run(
+        root,
+        "git",
+        [...GIT_CONFIG, ...args],
+        undefined,
+        baseEnv,
+      ).trim();
+    },
+    copy() {
+      // The copy keeps the original's directory name (random suffix aside),
+      // so a replay runs under the same awkward spelling of the path.
+      const named = path.basename(root).slice(0, -6);
+      const copied = realpathSync(mkdtempSync(path.join(os.tmpdir(), named)));
+      cpSync(root, copied, { recursive: true, verbatimSymlinks: true });
+      return consumerWorkspaceAt(copied, {
+        ...options,
+        cwd: path.join(copied, path.relative(root, cwd)),
+      });
     },
     cleanup() {
       // Stop this checkout's engine (a no-op when none runs) before its
@@ -211,6 +287,7 @@ export function consumerWorkspaceAt(
       rmSync(root, { recursive: true, force: true });
     },
   };
+  return self;
 }
 
 /** `kibi check --format json` violations for the given rules. */

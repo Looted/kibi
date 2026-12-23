@@ -664,3 +664,31 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-f40d86066911
+  - type: implements
+    from: SYM-domain-zod-generate-domain-tables
+    to: REQ-004
+    created_at: 2026-12-22T21:14:34.400Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-bd8774e09137
+  - type: covered_by
+    from: SYM-domain-zod-generate-domain-tables
+    to: TEST-kibi-entity-relationship-schema-roundtrip
+    created_at: 2026-12-22T21:14:34.461Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-de985d4686c7
+  - type: implements
+    from: SYM-staged-evidence-floor-staged-requirement-ids
+    to: REQ-kibi-check-domain-staged-read
+    created_at: 2026-12-19T17:01:09.799Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-308de0f3d5de
+  - type: covered_by
+    from: SYM-staged-evidence-floor-staged-requirement-ids
+    to: TEST-kibi-domain-staged-read
+    created_at: 2026-12-19T17:01:09.831Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-c14f0abcf5a2

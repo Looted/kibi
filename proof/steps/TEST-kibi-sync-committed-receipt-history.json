@@ -1,0 +1,14 @@
+{
+  "test_id": "TEST-kibi-sync-committed-receipt-history",
+  "steps": [
+    [
+      "bun",
+      "test",
+      "--timeout",
+      "300000",
+      "./packages/cli/tests/consumer/phase1-storage-sandbox-and-rebase.test.ts",
+      "-t",
+      "kibi sync (accepts the committed receipts|quarantines a test whose committed receipt history)"
+    ]
+  ]
+}

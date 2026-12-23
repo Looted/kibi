@@ -510,3 +510,24 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-cd4c08f4a593
+  - type: executable_for
+    from: SYM-write-routes-rewrite-paths
+    to: TEST-write-routes-awkward-points
+    created_at: 2026-12-20T01:14:24.837Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-36e1c72527cc
+  - type: implements
+    from: SYM-staged-mutation-staged-mutation
+    to: REQ-ci-staged-mutation-backstop
+    created_at: 2026-12-20T06:49:53.157Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-2ddd259ec17d
+  - type: covered_by
+    from: SYM-staged-mutation-staged-mutation
+    to: TEST-ci-staged-mutation-backstop
+    created_at: 2026-12-20T06:49:53.172Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-a7189a600910

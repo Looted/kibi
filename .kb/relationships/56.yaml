@@ -650,3 +650,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-a6ddc93a7d56
+  - type: assumes
+    from: SCEN-NEG-kibi-domain-staged-read
+    to: FACT-NEG-kibi-domain-staged-read
+    created_at: 2026-12-19T17:14:23.411Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-d39394c855b3
+  - type: executable_for
+    from: SYM-test-plugin-local-semantic
+    to: TEST-plugin-local-semantic
+    created_at: 2026-12-21T22:56:12.319Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-2e1b308ebfb9

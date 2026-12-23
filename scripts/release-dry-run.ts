@@ -268,7 +268,9 @@ export const realDependencies: DryRunDependencies = {
   log: (line) => console.log(line),
 };
 
-/** Reads `--name value` pairs. */
+const KNOWN_FLAGS = new Set(["source", "ref", "managers", "work"]);
+
+/** Reads `--name value` pairs; rejects unknown flags. */
 export function parseArguments(
   argv: readonly string[],
 ): Record<string, string> {
@@ -276,12 +278,13 @@ export function parseArguments(
   for (let index = 0; index < argv.length; index += 2) {
     const flag = argv[index] as string;
     const value = argv[index + 1];
-    if (!flag.startsWith("--") || value === undefined) {
+    const name = flag.startsWith("--") ? flag.slice(2) : "";
+    if (!KNOWN_FLAGS.has(name) || value === undefined) {
       throw new Error(
         `usage: bun scripts/release-dry-run.ts [--source <repo>] [--ref <sha>] [--managers npm,bun] [--work <dir>]; got ${flag}`,
       );
     }
-    values[flag.slice(2)] = value;
+    values[name] = value;
   }
   return values;
 }
@@ -296,7 +299,7 @@ export function runDryRunIfMain(
   const values = parseArguments(argv);
   const work =
     values.work ?? mkdtempSync(path.join(tmpdir(), "kibi-release-dry-run-"));
-  mkdirSync(work, { recursive: true });
+  dependencies.mkdir(work);
   const problems = dryRun(
     {
       source: path.resolve(values.source ?? "."),

@@ -17,15 +17,15 @@ proof_contract:
   success_policy: all_required_first_attempt
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-d5843d0eee1b2cadf4c98e4a
+    receipt_id: PR-a660bd9b449fb84ae81067b3
     test_id: TEST-ci-unit-coverage-merge-job-fail
     scope: end_to_end
     outcome: passed
-    code_snapshot: de205d1804d4999ae3dcde07c8ea4b9954daaaa45b02b902ef3adc039a30fd48
-    environment_hash: 706cc4b3a09461713e9b5f9322b745f0ff9efde3e1a78b85f7ca1a67475b6988
-    started_at: '2026-12-17T17:15:37.645Z'
-    finished_at: '2026-12-17T17:15:37.940Z'
-    artifact_digest: b51ecc7d82b268bc0033ef3b77f47622f44590b8a9a27206dbf0504ce9b1f5c7
+    code_snapshot: 3c6f7a067e2ab0504cd50a436afc932996f0113c1d34c22543841216caf9cbb4
+    environment_hash: 8c28bfe97999f50f6b499d06d26c16ce63bd84a450e406e91985a733468b47c7
+    started_at: '2026-12-23T04:45:40.762Z'
+    finished_at: '2026-12-23T05:00:42.571Z'
+    artifact_digest: 5c21ff4846703d63d2865f3a37c6f5b5466a2cf198c28725dcfb2d6e20cdc427
     contract_hash: 74dd2e143320afa23528cb713377d91d285a9d454b67edae36080a0ae927474d
     binding_hash: 4427e8f2dcd68a5fc38a7a51a382cc68dc9825c036a3ef83c70af94b56516092
     fingerprint: 6d5440c46ca9ece3e4875d31c4c47887cb28a383034f6832f4b806212ae608d3

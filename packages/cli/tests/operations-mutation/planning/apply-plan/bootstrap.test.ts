@@ -1428,6 +1428,9 @@ describe("the bootstrap workspace lock", () => {
       reclaimDeadHolder: () => boolean;
     };
     expect(acquire.mock.calls[0]?.[0]).toBe(s.root);
+    // Not the source-mutation policy: the recovery's own journal is
+    // unfinished, so that policy would refuse the dead holder's lock.
+    expect(Object.keys(options)).toEqual(["reclaimDeadHolder"]);
     expect(options.reclaimDeadHolder()).toBe(true);
     expect(s.journal().lockReclaims).toEqual([
       { holderPid: 0 },

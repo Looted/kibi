@@ -21,7 +21,7 @@ import { createHash } from "node:crypto";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import * as yamlFrontmatter from "../../src/utils/yaml-frontmatter.js";
+import * as yaml from "js-yaml";
 import type { ManifestSymbolRecord } from "../../src/extractors/manifest.js";
 import {
   CoordinateArtifactError,
@@ -200,7 +200,7 @@ describe("isValidCoordinateSpan", () => {
 
 describe("parseCoordinateArtifact", () => {
   test("reports a thrown value that is not an Error", () => {
-    const spy = spyOn(yamlFrontmatter, "parseYaml").mockImplementation(() => {
+    const spy = spyOn(yaml, "load").mockImplementation(() => {
       throw "not-an-error";
     });
     try {
@@ -217,7 +217,11 @@ describe("parseCoordinateArtifact", () => {
     const result = parseCoordinateArtifact("a: [");
     expect(result.status).toBe("invalid");
     if (result.status !== "invalid") return;
-    expect(result.reason).toContain("Flow sequence");
+    expect(
+      result.reason.startsWith(
+        "unexpected end of the stream within a flow collection",
+      ),
+    ).toBe(true);
   });
 
   test("treats empty documents as empty legacy artifacts", () => {

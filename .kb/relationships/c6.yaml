@@ -379,8 +379,8 @@ relationships:
     id: rel-41f44c538c99
   - type: covered_by
     from: SYM-test-root-batches
-    to: TEST-slice3-zero-orphan-and-node-matrix
-    created_at: 2026-12-21T19:03:20.129Z
+    to: TEST-ci-zero-orphan-and-node-matrix
+    created_at: 2026-12-22T20:20:58.493Z
     created_by: kibi/upsert
     source: mcp://kibi/upsert
-    id: rel-11c1e7304214
+    id: rel-813ccc4263ec

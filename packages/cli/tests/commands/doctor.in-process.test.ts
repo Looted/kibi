@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, spyOn, test } from "bun:test";
+import { afterEach, beforeEach, describe, expect, spyOn, test } from "bun:test";
 import * as childProcess from "node:child_process";
 import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
@@ -9,6 +9,7 @@ import { installFakeSwipl } from "../helpers/fake-swipl.js";
 import {
   captureIo,
   createGitWorkspace,
+  createTempDir,
   isolateKibiEnv,
   makeExecutable,
   removeTempDir,
@@ -19,6 +20,27 @@ import {
 
 const roots: string[] = [];
 const restores: Array<() => void> = [];
+
+beforeEach(() => {
+  const home = createTempDir("kibi-doctor-home-");
+  const saved = {
+    HOME: process.env.HOME,
+    USERPROFILE: process.env.USERPROFILE,
+    XDG_CACHE_HOME: process.env.XDG_CACHE_HOME,
+    CODEX_HOME: process.env.CODEX_HOME,
+  };
+  process.env.HOME = home;
+  process.env.USERPROFILE = home;
+  process.env.XDG_CACHE_HOME = path.join(home, ".cache");
+  process.env.CODEX_HOME = path.join(home, ".codex");
+  restores.push(() => {
+    for (const [key, value] of Object.entries(saved)) {
+      if (value === undefined) Reflect.deleteProperty(process.env, key);
+      else process.env[key] = value;
+    }
+    removeTempDir(home);
+  });
+});
 
 afterEach(async () => {
   for (const restore of restores.splice(0)) restore();

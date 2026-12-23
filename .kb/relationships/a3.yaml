@@ -594,3 +594,31 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-bb2429be74e7
+  - type: assumes
+    from: SCEN-sibling-rule-verdicts-recorded
+    to: FACT-sibling-rule-verdicts-stale-refused
+    created_at: 2026-12-18T16:36:05.416Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-fdbf71532fbe
+  - type: executable_for
+    from: SYM-write-routes-package-names
+    to: TEST-write-routes-awkward-points
+    created_at: 2026-12-20T01:11:29.209Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-d300b877a93b
+  - type: covered_by
+    from: SYM-property-alignment-property-alignment-v1
+    to: TEST-property-alignment-capability
+    created_at: 2026-12-21T22:27:53.178Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-3dd59e419eb3
+  - type: implements
+    from: SYM-property-alignment-property-alignment-v1
+    to: REQ-property-alignment-sdk-contract
+    created_at: 2026-12-21T23:10:09.682Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-485470f7efdd

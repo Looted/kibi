@@ -46,8 +46,9 @@ export function recordRoute(
   env: NodeJS.ProcessEnv = process.env,
   pid: number = process.pid,
 ): void {
-  const directory = env[ROUTE_TRACE_ENV];
-  if (directory === undefined || directory === "") return;
+  const raw = env[ROUTE_TRACE_ENV];
+  if (raw === undefined || raw.trim() === "") return;
+  const directory = path.resolve(raw);
   try {
     let test = "";
     try {
@@ -68,15 +69,16 @@ export function recordRoute(
 
 /** Every entry in a trace directory; a missing directory has none. */
 export function readRouteTrace(directory: string): RouteEntry[] {
+  const resolved = path.resolve(directory);
   let files: string[];
   try {
-    files = readdirSync(directory).filter((file) => file.endsWith(".jsonl"));
+    files = readdirSync(resolved).filter((file) => file.endsWith(".jsonl"));
   } catch {
     return [];
   }
   const entries: RouteEntry[] = [];
   for (const file of files.sort()) {
-    for (const line of readFileSync(path.join(directory, file), "utf8").split(
+    for (const line of readFileSync(path.join(resolved, file), "utf8").split(
       "\n",
     )) {
       if (line === "") continue;

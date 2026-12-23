@@ -622,6 +622,27 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-cfb7c5d7df65
+  - type: implements
+    from: SYM-domain-coverage-judge-domain-coverage
+    to: REQ-kibi-check-domain-member-coverage
+    created_at: 2026-12-18T14:52:25.703Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-822880dcd274
+  - type: covered_by
+    from: SYM-domain-coverage-judge-domain-coverage
+    to: TEST-kibi-domain-member-coverage
+    created_at: 2026-12-18T14:54:35.851Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-20df750f439d
+  - type: assumes
+    from: SCEN-NEG-sibling-rule-verdicts-stale-accepted
+    to: FACT-NEG-sibling-rule-verdicts-stale-refused
+    created_at: 2026-12-18T16:36:07.356Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-ea4ad0ae13fd
   - type: assumes
     from: SCEN-staged-mutation-scope
     to: FACT-staged-mutation-scope-changed-lines-mapped-tests
@@ -629,6 +650,20 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-304769a72463
+  - type: implements
+    from: SYM-stryker-staged-conf-staged-concurrency
+    to: REQ-ci-staged-mutation-backstop
+    created_at: 2026-12-20T06:49:55.806Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-d50b373a0aeb
+  - type: covered_by
+    from: SYM-stryker-staged-conf-staged-concurrency
+    to: TEST-ci-staged-mutation-backstop
+    created_at: 2026-12-20T06:49:55.817Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-f221e4d8ff9c
   - type: implements
     from: SYM-concurrent-collectors-start-collector
     to: REQ-check-collectors-merge-fixed-order

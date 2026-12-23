@@ -21,7 +21,8 @@
     "skills",
     "README.md",
     "CHANGELOG.md",
-    "LICENSE"
+    "LICENSE",
+    "!bin/hooks/*.d.mts"
   ],
   "engines": {
     "node": ">=22"

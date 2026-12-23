@@ -599,7 +599,7 @@ describe("discovery entities and Prolog JSON helpers", () => {
           oneShotMode: false,
           storageStatus: async () => ({ success: true, bindings: {} }),
           query: async (goal: string) =>
-            goal.includes("use_module")
+            goal.includes("kb_use_core_module")
               ? { success: false, error: "load", bindings: {} }
               : { success: true, bindings: { JsonString: "{}" } },
         } as never,
