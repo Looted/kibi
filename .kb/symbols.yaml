@@ -65309,72 +65309,6 @@ symbols:
         target: TEST-cli-typed-values-read-back
       - type: implements
         target: REQ-kibi-read-back-numeric-entity-property
-  - id: SYM-e2e-node-runtime-contract
-    title: 'E2E: packed runtime under plain Node.js'
-    status: active
-    sourceFile: documentation/tests/e2e/packed/node-runtime-contract.test.ts
-    symbol_role: behavioral
-    granularity_reason: test-suite
-    origin:
-      kind: agent
-      recorded_at: 2026-12-22T20:18:55.873Z
-    relationships:
-      - type: executable_for
-        target: TEST-ci-zero-orphan-and-node-matrix
-  - id: SYM-ci-ownership-collect-test-files
-    title: collectRepositoryTestFiles
-    status: active
-    sourceFile: scripts/ci-test-ownership.ts
-    symbol_role: behavioral
-    origin:
-      kind: agent
-      recorded_at: 2026-12-22T20:21:02.933Z
-    relationships:
-      - type: covered_by
-        target: TEST-ci-zero-orphan-and-node-matrix
-      - type: implements
-        target: REQ-ci-zero-orphan-and-node-matrix
-  - id: SYM-ci-ownership-collect-owners
-    title: collectAutomaticCiOwnedTests
-    status: active
-    sourceFile: scripts/ci-test-ownership.ts
-    symbol_role: behavioral
-    origin:
-      kind: agent
-      recorded_at: 2026-12-22T20:21:09.896Z
-    relationships:
-      - type: covered_by
-        target: TEST-ci-zero-orphan-and-node-matrix
-      - type: implements
-        target: REQ-ci-zero-orphan-and-node-matrix
-  - id: SYM-ci-ownership-find-orphans
-    title: findOrphanTests
-    status: active
-    sourceFile: scripts/ci-test-ownership.ts
-    symbol_role: behavioral
-    origin:
-      kind: agent
-      recorded_at: 2026-12-22T20:21:17.749Z
-    relationships:
-      - type: covered_by
-        target: TEST-ci-zero-orphan-and-node-matrix
-      - type: implements
-        target: REQ-ci-zero-orphan-and-node-matrix
-  - id: SYM-test-root-create-isolate-batches
-    title: createIsolateBatches
-    status: active
-    sourceFile: test/root.test.ts
-    symbol_role: behavioral
-    origin:
-      kind: agent
-      recorded_at: 2026-12-22T20:21:24.102Z
-    relationships:
-      - type: covered_by
-        target: TEST-e2e-root-batch-diagnostics
-      - type: covered_by
-        target: TEST-root-suite-batch-diagnostics
-      - type: implements
-        target: REQ-root-suite-batch-diagnostics
   - id: SYM-code-runner-ts-resolve-hooks
     title: TS_RESOLVE_HOOKS
     status: active
@@ -65452,12 +65386,12 @@ symbols:
   - id: SYM-smoke-assert-pure-node-runtime
     title: assertPureNodeRuntime
     status: active
-    sourceFile: scripts/node-runtime-contract-smoke.mjs
+    sourceFile: scripts/node-runtime-contract.mjs
     symbol_role: behavioral
     origin:
       kind: agent
-      approved_by: maintainer
       ref: 'Maintainer approval, 2026-12-21: wire all Prolog .plt suites without retries, add a zero-orphan-test CI check, and add Node 22/24 and Windows CI matrix legs.'
+      approved_by: maintainer
       recorded_at: 2026-12-21T19:02:57.367Z
     relationships:
       - type: covered_by
@@ -65467,12 +65401,12 @@ symbols:
   - id: SYM-smoke-parse-smoke-args
     title: parseSmokeArgs
     status: active
-    sourceFile: scripts/node-runtime-contract-smoke.mjs
+    sourceFile: scripts/node-runtime-contract.mjs
     symbol_role: behavioral
     origin:
       kind: agent
-      approved_by: maintainer
       ref: 'Maintainer approval, 2026-12-21: wire all Prolog .plt suites without retries, add a zero-orphan-test CI check, and add Node 22/24 and Windows CI matrix legs.'
+      approved_by: maintainer
       recorded_at: 2026-12-21T19:03:02.052Z
     relationships:
       - type: covered_by
@@ -65532,9 +65466,9 @@ symbols:
     granularity_reason: test-suite
     origin:
       kind: agent
-      ref: 'Maintainer approval in /grill-me Answer 10 (2026-12-21): unify strict tsconfig.base.json and tsc -b project references.'
+      ref: 'Maintainer approval (2026-12-21): unify strict tsconfig.base.json and tsc -b project references.'
       approved_by: maintainer
-      recorded_at: 2026-12-21T20:11:56.583Z
+      recorded_at: 2026-12-23T10:55:00.818Z
     relationships:
       - type: executable_for
         target: TEST-tsconfig-strict-and-project-references
@@ -65546,9 +65480,9 @@ symbols:
     granularity_reason: config-artifact
     origin:
       kind: agent
-      ref: 'Maintainer approval in /grill-me Answer 10 (2026-12-21): unify strict tsconfig.base.json and tsc -b project references.'
+      ref: 'Maintainer approval (2026-12-21): unify strict tsconfig.base.json and tsc -b project references.'
       approved_by: maintainer
-      recorded_at: 2026-12-21T20:12:06.754Z
+      recorded_at: 2026-12-23T10:55:06.885Z
     relationships:
       - type: covered_by
         target: TEST-tsconfig-strict-and-project-references
@@ -65561,9 +65495,75 @@ symbols:
     symbol_role: type-shape
     origin:
       kind: agent
-      ref: 'Maintainer approval in /grill-me Answer 10 (2026-12-21): unify strict tsconfig.base.json and tsc -b project references.'
+      ref: 'Maintainer approval (2026-12-21): unify strict tsconfig.base.json and tsc -b project references.'
       approved_by: maintainer
-      recorded_at: 2026-12-21T20:15:41.198Z
+      recorded_at: 2026-12-23T10:55:12.433Z
+  - id: SYM-e2e-node-runtime-contract
+    title: 'E2E: packed runtime under plain Node.js'
+    status: active
+    sourceFile: documentation/tests/e2e/packed/node-runtime-contract.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T20:18:55.873Z
+    relationships:
+      - type: executable_for
+        target: TEST-ci-zero-orphan-and-node-matrix
+  - id: SYM-ci-ownership-collect-test-files
+    title: collectRepositoryTestFiles
+    status: active
+    sourceFile: scripts/ci-test-ownership.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T20:21:02.933Z
+    relationships:
+      - type: covered_by
+        target: TEST-ci-zero-orphan-and-node-matrix
+      - type: implements
+        target: REQ-ci-zero-orphan-and-node-matrix
+  - id: SYM-ci-ownership-collect-owners
+    title: collectAutomaticCiOwnedTests
+    status: active
+    sourceFile: scripts/ci-test-ownership.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T20:21:09.896Z
+    relationships:
+      - type: covered_by
+        target: TEST-ci-zero-orphan-and-node-matrix
+      - type: implements
+        target: REQ-ci-zero-orphan-and-node-matrix
+  - id: SYM-ci-ownership-find-orphans
+    title: findOrphanTests
+    status: active
+    sourceFile: scripts/ci-test-ownership.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T20:21:17.749Z
+    relationships:
+      - type: covered_by
+        target: TEST-ci-zero-orphan-and-node-matrix
+      - type: implements
+        target: REQ-ci-zero-orphan-and-node-matrix
+  - id: SYM-test-root-create-isolate-batches
+    title: createIsolateBatches
+    status: active
+    sourceFile: test/root.test.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T20:21:24.102Z
+    relationships:
+      - type: covered_by
+        target: TEST-e2e-root-batch-diagnostics
+      - type: covered_by
+        target: TEST-root-suite-batch-diagnostics
+      - type: implements
+        target: REQ-root-suite-batch-diagnostics
   - id: SYM-test-kibi-commit-gate-sibling-rules
     title: Commit gate sibling rules suite
     status: active

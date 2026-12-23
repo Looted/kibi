@@ -13,6 +13,9 @@
 //   opencode                          installed tarball imported as ESM; it
 //                                     has no hook runner to feed
 //
+// This file is the test program. The checks on its own invocation are in
+// node-runtime-contract.mjs, which the unit tests import.
+//
 import { spawn, spawnSync } from "node:child_process";
 import {
   chmodSync,
@@ -29,6 +32,10 @@ import path from "node:path";
 import { createInterface } from "node:readline";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
+import {
+  assertPureNodeRuntime,
+  parseSmokeArgs,
+} from "./node-runtime-contract.mjs";
 import { packedTarballs } from "./simulate-readme-quickstart.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -50,69 +57,6 @@ function assert(condition, message) {
   if (!condition) {
     throw new Error(message);
   }
-}
-
-/**
- * @param {{
- *   globals?: { Bun?: unknown },
- *   nodeVersion?: string,
- *   expectedMajor?: number,
- * }} [options]
- */
-export function assertPureNodeRuntime({
-  globals = globalThis,
-  nodeVersion = process.versions.node,
-  expectedMajor,
-} = {}) {
-  assert(
-    typeof globals.Bun === "undefined",
-    "node-runtime-contract-smoke must execute under Node.js, not Bun",
-  );
-  const major = Number.parseInt(String(nodeVersion).split(".")[0] ?? "0", 10);
-  assert(
-    Number.isInteger(major) && major >= 22,
-    `Expected Node.js >= 22, got ${nodeVersion}`,
-  );
-  if (expectedMajor !== undefined) {
-    assert(
-      major === expectedMajor,
-      `Expected Node.js major ${expectedMajor}, got ${nodeVersion}`,
-    );
-  }
-  return major;
-}
-
-export function parseSmokeArgs(argv) {
-  let packagesDir;
-  let expectedMajor;
-  let repoRoot = DEFAULT_REPO_ROOT;
-  for (let index = 0; index < argv.length; index += 1) {
-    const arg = argv[index];
-    if (arg === "--tarballs") {
-      packagesDir = argv[++index];
-    } else if (arg === "--expect-node-major") {
-      const raw = argv[++index];
-      const parsed = Number.parseInt(String(raw ?? ""), 10);
-      assert(
-        Number.isInteger(parsed) && parsed >= 22,
-        `Invalid --expect-node-major: ${raw}`,
-      );
-      expectedMajor = parsed;
-    } else if (arg === "--repo-root") {
-      repoRoot = argv[++index];
-    } else {
-      throw new Error(`Unknown argument: ${arg}`);
-    }
-  }
-  assert(
-    typeof packagesDir === "string" && packagesDir.length > 0,
-    "Usage: node-runtime-contract-smoke.mjs --tarballs <packages dir> [--expect-node-major <22|24>]",
-  );
-  return {
-    packagesDir: path.resolve(packagesDir),
-    expectedMajor,
-    repoRoot: path.resolve(repoRoot),
-  };
 }
 
 function show(text) {

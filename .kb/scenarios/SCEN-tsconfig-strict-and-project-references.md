@@ -6,9 +6,9 @@ tags:
   - typescript
 origin:
   kind: agent
-  ref: 'Maintainer approval in /grill-me Answer 10 (2026-12-21): unify strict tsconfig.base.json and tsc -b project references.'
+  ref: 'Maintainer approval (2026-12-21): unify strict tsconfig.base.json and tsc -b project references.'
   approved_by: maintainer
-  recorded_at: '2026-12-21T20:11:46.479Z'
+  recorded_at: '2026-12-23T10:54:50.589Z'
 id: SCEN-tsconfig-strict-and-project-references
 type: scenario
 ---
