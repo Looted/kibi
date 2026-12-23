@@ -9,8 +9,9 @@ graph TD
     end
     D -->|Extract| E[Extractors]
     E -->|Entities/Relationships| KB[Prolog KB (per branch)]
-    CLI[CLI: flags + JSON routes] --> RT[@getkibi/runtime\ndomain -> engine -> operations]
-    MCP[MCP Server] --> RT
+    MCP[MCP Server] --> RT[@getkibi/runtime\nshared runtime surface]
+    RT -.->|bundles at build time| CLI[CLI: flags + JSON routes]
+    CLI -->|Framed local RPC| ENG
     RT -->|Framed local RPC| ENG[Node kibi-engine\n(single writer per workspace/branch)]
     ENG -->|One interactive process| KB[SWI-Prolog KB (per branch)]
     AD[Optional host plugins:\nkibi-antigravity, kibi-claude, @getkibi/cursor,\n@getkibi/codex, @getkibi/opencode, kibi-vibe, kibi-zcode] -->|calls| MCP
@@ -32,9 +33,10 @@ graph TD
 
 ### Shared Runtime (`@getkibi/runtime`)
 - Located at `packages/runtime/`
-- Canonical layered runtime contract (`domain -> engine -> operations`, ADR-runtime-layered-ownership superseding ADR-002)
-- Owned and consumed by `@getkibi/cli` and `@getkibi/mcp` without pulling CLI command modules or `@getkibi/cli` into `@getkibi/mcp`
-- Houses bundled skill assets, operation specs, engine/Prolog adapters, and proof-certificate helpers
+- The shared surface that `@getkibi/mcp` imports (ADR-runtime-layered-ownership, superseding ADR-002)
+- Most of its implementation lives in `@getkibi/cli`: runtime re-exports those modules, lists the CLI as a development dependency only and bundles the code into its build. The CLI does not depend on runtime
+- Its own sources import no CLI command module directly, and `@getkibi/mcp` neither depends on nor imports `@getkibi/cli`
+- Ships the bundled skill assets and the operation, engine, Prolog and proof-certificate exports
 
 ### CLI
 - Located at `packages/cli/`

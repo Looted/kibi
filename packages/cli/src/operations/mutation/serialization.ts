@@ -1,5 +1,5 @@
 import { toPrologNumber, toPrologString } from "../../prolog/codec.js";
-import { serializeEntityFieldValue } from "../../public/schemas/domain-zod.js";
+import { serializeEntityFieldValue } from "../../public/schemas/domain-codec.js";
 import type { RelationshipInput } from "./types.js";
 
 export function buildPropertyList(

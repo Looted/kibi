@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { readFileSync, statSync } from "node:fs";
 import * as path from "node:path";
 import { parse as parseYaml } from "yaml";
 import { getKbExistenceTargets, loadKbSyncPaths } from "./file-filter.js";
@@ -31,7 +31,9 @@ function asRecord(value: unknown): Record<string, unknown> | null {
 export function parseSymbolsYaml(content: string): SymbolsManifestRow[] {
   let parsed: unknown;
   try {
-    parsed = parseYaml(content);
+    // A repeated key (a hand-resolved merge conflict) keeps its last value
+    // instead of discarding the whole manifest.
+    parsed = parseYaml(content, { uniqueKeys: false });
   } catch {
     return [];
   }
@@ -97,11 +99,27 @@ function resolveDocPathIdentity(
 
 // ── Symbols file resolution ─────────────────────────────────────────
 
+// Parsing a large manifest takes hundreds of milliseconds and every edit asks
+// for it, so the rows are kept until the file's mtime or size changes.
+const manifestCache = new Map<
+  string,
+  { mtimeMs: number; size: number; rows: SymbolsManifestRow[] }
+>();
+
+function loadManifestRows(symbolsPath: string): SymbolsManifestRow[] {
+  const { mtimeMs, size } = statSync(symbolsPath);
+  const cached = manifestCache.get(symbolsPath);
+  if (cached?.mtimeMs === mtimeMs && cached.size === size) return cached.rows;
+  const rows = parseSymbolsYaml(readFileSync(symbolsPath, "utf8"));
+  manifestCache.set(symbolsPath, { mtimeMs, size, rows });
+  return rows;
+}
+
 /** Rows of the symbols manifest for one file. A missing manifest throws,
  *  which the callers treat like a file without links. */
 function readSymbolsRows(worktree: string, relPath: string) {
   const symbolsPath = path.join(worktree, loadKbSyncPaths(worktree).symbols);
-  return parseSymbolsYaml(readFileSync(symbolsPath, "utf8")).filter(
+  return loadManifestRows(symbolsPath).filter(
     (row) => row.sourceFile === relPath,
   );
 }

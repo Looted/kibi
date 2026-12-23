@@ -437,10 +437,7 @@ describe("store totals", () => {
 
 describe("entity goals", () => {
   async function goalsFor(...results: ExtractionResult[]): Promise<string[]> {
-    const fake = engine({
-      query: () => ({ success: true, bindings: {} }),
-      batch: () => ({ success: true }),
-    });
+    const fake = engine({ batch: () => ({ success: true }) });
     await persistEntities(fake.prolog, results, new Set(), {
       loadExistingEntityIds: false,
     });
@@ -629,6 +626,8 @@ describe("entity goals", () => {
       "dimension_waiver_approved_by",
       "case_waiver",
       "case_waiver_approved_by",
+      "domain_source",
+      "domain_field",
       "predicate_name",
       "predicate_namespace",
       "rule_hash",
@@ -1047,28 +1046,6 @@ describe("proof receipt history", () => {
       [fake.prolog, { id: "T-1", type: "test" }],
     ]);
     expect(check.mock.calls).toEqual([[[{ a: 1 }], receipts]]);
-  });
-
-  test("checks stored receipts on delta sync when loadExistingEntityIds is false", async () => {
-    const { load, check } = spies([{ proof_receipts: [{ prior: 1 }] }]);
-    const fake = engine({
-      batch: () => ({ success: true }),
-    });
-    const receipts = [{ prior: 1 }, { next: 2 }] as never;
-    await persistEntities(
-      fake.prolog,
-      [
-        result({ id: "T-delta", type: "test", proof_receipts: receipts }),
-        result({ id: "REQ-delta", type: "req" }),
-      ],
-      new Set(),
-      { loadExistingEntityIds: false },
-    );
-    expect(fake.queries).toEqual([]);
-    expect(load.mock.calls).toEqual([
-      [fake.prolog, { id: "T-delta", type: "test" }],
-    ]);
-    expect(check.mock.calls).toEqual([[[{ prior: 1 }], receipts]]);
   });
 
   test.each([

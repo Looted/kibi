@@ -26,6 +26,7 @@ export interface SessionStateSnapshot {
   readonly readFiles: readonly string[];
   readonly editedFiles: readonly string[];
   readonly impactCheckedPaths: readonly string[];
+  readonly remindedPaths: readonly string[];
 }
 
 export interface SessionStateStoreOptions {
@@ -38,8 +39,12 @@ function sha256Hex(value: string): string {
   return createHash("sha256").update(value, "utf8").digest("hex");
 }
 
-function defaultStateBaseDir(): string {
-  return path.join(os.tmpdir(), "kibi-agent-state");
+/** One base per user: a shared temp directory would lock out every other UID. */
+export function defaultStateBaseDir(): string {
+  return path.join(
+    os.tmpdir(),
+    `kibi-agent-state-${process.getuid?.() ?? "user"}`,
+  );
 }
 
 /**
@@ -85,6 +90,12 @@ function boundedAppend(
     : filtered;
 }
 
+function strings(value: unknown): string[] {
+  return Array.isArray(value)
+    ? value.filter((entry): entry is string => typeof entry === "string")
+    : [];
+}
+
 function sleepSync(ms: number): void {
   const shared = new SharedArrayBuffer(4);
   const view = new Int32Array(shared);
@@ -105,6 +116,8 @@ export interface SessionStateStore {
   recordEdit(relativePath: string): SessionStateSnapshot;
   recordImpactCheck(relativePaths: readonly string[]): SessionStateSnapshot;
   getUncheckedEdits(): readonly string[];
+  /** The unchecked edits not yet reminded about, marked as reminded. */
+  claimUncheckedReminders(): readonly string[];
 }
 
 /**
@@ -119,7 +132,8 @@ export function createSessionStateStore(
   const baseDir = path.resolve(options.baseDir ?? defaultStateBaseDir());
   const workspaceHash = sha256Hex(workspaceRoot).slice(0, 24);
   const sessionHash = sha256Hex(sessionId).slice(0, 24);
-  const sessionsDir = path.join(baseDir, workspaceHash, "sessions");
+  const workspaceDir = path.join(baseDir, workspaceHash);
+  const sessionsDir = path.join(workspaceDir, "sessions");
   const statePath = path.join(sessionsDir, `${sessionHash}.json`);
   const lockPath = path.join(sessionsDir, `${sessionHash}.lock`);
 
@@ -131,7 +145,15 @@ export function createSessionStateStore(
     readFiles: [],
     editedFiles: [],
     impactCheckedPaths: [],
+    remindedPaths: [],
   });
+
+  // Every level is checked: whoever owns a parent can swap what is below it.
+  const secureDirectories = (): void => {
+    ensureSecureStateDirectory(baseDir);
+    ensureSecureStateDirectory(workspaceDir);
+    ensureSecureStateDirectory(sessionsDir);
+  };
 
   const tryBreakStaleLock = (): void => {
     try {
@@ -164,7 +186,9 @@ export function createSessionStateStore(
         if (code !== "EEXIST") throw err;
         tryBreakStaleLock();
         if (Date.now() >= deadline) {
-          throw new Error(`Timed out acquiring session state lock: ${lockPath}`);
+          throw new Error(
+            `Timed out acquiring session state lock: ${lockPath}`,
+          );
         }
         sleepSync(LOCK_RETRY_MS);
       }
@@ -198,6 +222,7 @@ export function createSessionStateStore(
     if (!fs.existsSync(statePath)) {
       return emptySnapshot();
     }
+    secureDirectories();
     const stat = fs.lstatSync(statePath);
     if (stat.isSymbolicLink() || !stat.isFile()) {
       throw new Error(
@@ -216,17 +241,10 @@ export function createSessionStateStore(
           typeof parsed.updatedAt === "string"
             ? parsed.updatedAt
             : new Date().toISOString(),
-        readFiles: Array.isArray(parsed.readFiles)
-          ? parsed.readFiles.filter((x): x is string => typeof x === "string")
-          : [],
-        editedFiles: Array.isArray(parsed.editedFiles)
-          ? parsed.editedFiles.filter((x): x is string => typeof x === "string")
-          : [],
-        impactCheckedPaths: Array.isArray(parsed.impactCheckedPaths)
-          ? parsed.impactCheckedPaths.filter(
-              (x): x is string => typeof x === "string",
-            )
-          : [],
+        readFiles: strings(parsed.readFiles),
+        editedFiles: strings(parsed.editedFiles),
+        impactCheckedPaths: strings(parsed.impactCheckedPaths),
+        remindedPaths: strings(parsed.remindedPaths),
       };
     } catch {
       return emptySnapshot();
@@ -236,8 +254,7 @@ export function createSessionStateStore(
   const update = (
     mutator: (current: SessionStateSnapshot) => SessionStateSnapshot,
   ): SessionStateSnapshot => {
-    ensureSecureStateDirectory(path.dirname(sessionsDir));
-    ensureSecureStateDirectory(sessionsDir);
+    secureDirectories();
     return withLock(() => {
       const current = read();
       const next: SessionStateSnapshot = {
@@ -281,11 +298,12 @@ export function createSessionStateStore(
         impactCheckedPaths: current.impactCheckedPaths.filter(
           (checked) => checked !== relativePath,
         ),
+        remindedPaths: current.remindedPaths.filter(
+          (reminded) => reminded !== relativePath,
+        ),
       }));
     },
-    recordImpactCheck(
-      relativePaths: readonly string[],
-    ): SessionStateSnapshot {
+    recordImpactCheck(relativePaths: readonly string[]): SessionStateSnapshot {
       return update((current) => {
         let nextChecked = [...current.impactCheckedPaths];
         for (const rel of relativePaths) {
@@ -301,6 +319,24 @@ export function createSessionStateStore(
       const state = read();
       const checked = new Set(state.impactCheckedPaths);
       return state.editedFiles.filter((file) => !checked.has(file));
+    },
+    claimUncheckedReminders(): readonly string[] {
+      let claimed: string[] = [];
+      // A session that edited nothing needs no write.
+      if (read().editedFiles.length === 0) return claimed;
+      update((current) => {
+        const settled = new Set([
+          ...current.impactCheckedPaths,
+          ...current.remindedPaths,
+        ]);
+        claimed = current.editedFiles.filter((file) => !settled.has(file));
+        let reminded = [...current.remindedPaths];
+        for (const file of claimed) {
+          reminded = boundedAppend(reminded, file, MAX_SESSION_PATHS);
+        }
+        return { ...current, remindedPaths: reminded };
+      });
+      return claimed;
     },
   };
 }

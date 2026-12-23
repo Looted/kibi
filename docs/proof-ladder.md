@@ -84,6 +84,7 @@ also carries a typed `reason` when it does not pass.
 | 5a | [Failure side](#5a-failure-side) | `negativePath` |
 | 5b | [Quantified claims](#5b-quantified-claims) | `dimension` |
 | 5c | [Edge cases](#5c-edge-cases) | `cases` |
+| 5d | [Domain members](#5d-domain-members) | `domainCoverage` |
 | 6 | [Passing E2E tests](#6-passing-e2e-tests) | `passingE2e` |
 | 7 | [Executable test symbols](#7-executable-test-symbols) | `executableSymbols` |
 | 8 | [Production symbols](#8-production-symbols) | `productionSymbols` |
@@ -291,6 +292,36 @@ not predict is listed in the stage's `contradictingWitnesses`. `kibi proof
 explain` and `kibi coverage --cases` print "Tests observed N of M rejection
 cases" and each contradiction. Observations never change a stage status, a gap
 or a decision.
+
+### 5d. Domain members
+
+A set fact with `domain_source` names the members of a domain the code
+defines (see [entity schema](entity-schema.md)). The stage passes only when
+the fact names every member the code holds and a passed, fresh receipt of a
+test of the requirement carries a case witness (`kibi.case-witness.v1`, with
+the fact's `subject` and `property` and the member as `value`, or a list
+holding it) for each. An `error` outcome witnesses nothing. The commands that
+run the ladder read each domain from the code once (the way a certificate's
+`domain_source` is read) and hand the members to it.
+
+- `missing`: one or more of
+  - `unwitnessed` lists, per fact, the members it names without a witness
+    (gap `domain_member_unwitnessed`). A stale receipt that may hold them sets
+    `pendingReproof`, and the gap then counts as freshness-only: `kibi prove`
+    clears it.
+  - `unnamed` lists, per fact, the members the code has and the fact does not
+    name (gap `domain_member_unnamed`).
+  - `unreadable` lists the facts whose domain Kibi could not read (gap
+    `domain_unreadable`).
+
+  The requirement is then not `tested` and holds no `tested` or `proved`
+  evidence level.
+- `passed`: every member is named and witnessed.
+- `not_required`: no fact of the requirement names a domain.
+
+`kibi check` reports the same drift as `domain-member-uncovered`, and also a
+name the code dropped. With `KIBI_PROOF_BINDING_MODE=strict-snapshot` the code
+is not read for the ladder, so only the named members are judged there.
 
 ### 6. Passing E2E tests
 

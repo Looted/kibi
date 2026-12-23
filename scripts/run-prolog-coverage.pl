@@ -22,6 +22,17 @@
 % so suppress only this annotation warning while preserving all other warnings.
 user:message_hook(coverage(unreported_call_sites(_, _)), warning, _Lines).
 
+% load_files/2 succeeds after a syntax error and drops the clause, which may be
+% a test. Remember every error printed while a suite loads; failing keeps the
+% message printed.
+:- dynamic loading_suite/1, suite_load_error/1.
+
+user:message_hook(_Term, error, _Lines) :-
+    loading_suite(TestFile),
+    \+ suite_load_error(TestFile),
+    assertz(suite_load_error(TestFile)),
+    fail.
+
 main(Argv) :-
     catch(run(Argv, ExitCode), Error, handle_fatal_error(Error)),
     halt(ExitCode).
@@ -36,7 +47,12 @@ run(Argv, ExitCode) :-
     ensure_parent_directory(SummaryJson),
     ensure_parent_directory(SummaryText),
     load_tests(Config),
-    coverage(run_tests_result(TestsPassed), [show(false)]),
+    coverage(run_tests_result(SuitesPassed), [show(false)]),
+    suites_loaded(Loaded),
+    (   Loaded == true
+    ->  TestsPassed = SuitesPassed
+    ;   TestsPassed = false
+    ),
     coverage_roots(Config, CoverageRoots),
     with_output_to(
         string(CoverageReport),
@@ -183,7 +199,20 @@ load_tests(Config) :-
     maplist(load_test_file, TestFiles).
 
 load_test_file(TestFile) :-
-    load_files(TestFile, [if(changed)]).
+    setup_call_cleanup(
+        asserta(loading_suite(TestFile), Ref),
+        load_files(TestFile, [if(changed)]),
+        erase(Ref)
+    ).
+
+suites_loaded(Loaded) :-
+    findall(TestFile, suite_load_error(TestFile), Failed),
+    forall(member(TestFile, Failed),
+        format(user_error, "Errors while loading test suite ~w~n", [TestFile])),
+    (   Failed == []
+    ->  Loaded = true
+    ;   Loaded = false
+    ).
 
 run_tests_result(TestsPassed) :-
     (   run_tests

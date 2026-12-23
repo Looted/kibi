@@ -24,7 +24,6 @@ import {
 } from "@getkibi/agent-core/kibi-level";
 import type { SourceAnalysisResult } from "@getkibi/plugin-sdk";
 import { EngineClient } from "../engine.js";
-import { isCliTraceOrDebugEnabled } from "../env.js";
 import { extractFromManifestString } from "../extractors/manifest.js";
 import {
   type ExtractionResult,
@@ -63,14 +62,24 @@ import {
   hasBlockingImpactDiagnostics,
 } from "../public/impact-diagnostics.js";
 import type { QualityDiagnostic } from "../public/impact-diagnostics.js";
+import { createDecisionGateDiagnostics } from "../public/impact/decision-gate.js";
 import {
   createFirmEditGateDiagnostics,
   firmEditReviewPlan,
   treeCodeContradictions,
 } from "../public/impact/firm-edit-gate.js";
-import { createDecisionGateDiagnostics } from "../public/impact/decision-gate.js";
 import { stagedFirmEditGateOptions } from "../public/impact/firm-edit-staged.js";
 import { readImpactManifestResults } from "../public/impact/manifest.js";
+import {
+  mergeInheritsKnowledge,
+  readBaseKnowledgeForSnapshot,
+  siblingReviewListing,
+} from "../public/impact/sibling-rules-range.js";
+import {
+  createSiblingRuleDiagnostics,
+  renamedFilesOf,
+  siblingCodeReader,
+} from "../public/impact/sibling-rules.js";
 import { executeCheck } from "../public/operations/check-executor.js";
 import { EVIDENCE_FLOOR_RULE } from "../public/operations/evidence-floor.js";
 import { tagBlocks } from "../public/operations/finding-blocks.js";
@@ -82,11 +91,11 @@ import {
 } from "../public/operations/source-quarantine.js";
 import type { SymbolDebt } from "../public/operations/symbol-debt.js";
 import { refreshDetachedSnapshot } from "../runtime/detached-snapshot.js";
+import { collectDecisions } from "../signoff/collect.js";
 import {
   DECISION_APPROVALS_DIR,
   readApprovals,
 } from "../signoff/decision-approvals.js";
-import { collectDecisions } from "../signoff/collect.js";
 import { amendsRootCommit } from "../traceability/commit-amend.js";
 import { createEarlyWork } from "../traceability/early-work.js";
 import {
@@ -140,9 +149,11 @@ import {
 import { createStagedEntityIdStyleDiagnostics } from "../traceability/staged-entity-id-style.js";
 import {
   addedRequirementIds,
+  collectStagedDomainCoverageViolations,
   collectStagedEvidenceFloorViolations,
   floorChangedRequirementIds,
   partitionStagedFloorFindings,
+  stagedRequirementIds,
   stagedRequirementProofRules,
 } from "../traceability/staged-evidence-floor.js";
 import {
@@ -927,8 +938,11 @@ export function projectionCacheDirectory(
 ): string | undefined {
   if (!("branch" in store)) return undefined;
   const attachment = resolveReadBranchAttachment(workspaceRoot);
-  if ("error" in attachment || attachment.readOnly !== undefined)
-    return undefined;
+  // rationale: an unresolvable attachment has no store path, so reading it
+  // as resolvable ends in the same undefined from projectionCacheLocation.
+  // Stryker disable next-line ConditionalExpression,StringLiteral
+  if ("error" in attachment) return undefined;
+  if (attachment.readOnly !== undefined) return undefined;
   return projectionCacheLocation(attachment.storePath);
 }
 
@@ -1192,7 +1206,10 @@ export async function checkCommand(
           return { exitCode: options.dryRun ? 0 : 1 };
         }
         const stagedFiles = supportedStagedFiles(stagedInventory);
-        if (stagedInventory.length === 0) {
+        if (
+          stagedInventory.length === 0 &&
+          !mergeInheritsKnowledge(snapshot.mergeInherited)
+        ) {
           printSnapshotResult({
             format: options.format,
             coverage: stagedCoverage,
@@ -1315,6 +1332,33 @@ export async function checkCommand(
                 async () => undefined,
               )
             : undefined;
+        // A requirement that names the members of a code-read domain must
+        // cover every member, and a commit that adds one to the code changes
+        // what it covers without touching the requirement.
+        const takeDomains =
+          "branch" in store
+            ? early.start(
+                () =>
+                  collectStagedDomainCoverageViolations({
+                    workspaceRoot: process.cwd(),
+                    branch: store.branch,
+                    requirementIds: stagedRequirementIds(markdownFiles),
+                    stagedPaths: stagedInventory.flatMap((file) =>
+                      file.oldPath === undefined
+                        ? [file.path]
+                        : [file.path, file.oldPath],
+                    ),
+                    schemaVersion: readTreeManifest(snapshot)?.schemaVersion,
+                    stagedEntities: snapshotEntities,
+                    level,
+                    codeTree: {
+                      tree: snapshot.headTree,
+                      readGit: snapshot.readGit,
+                    },
+                  }),
+                async () => undefined,
+              )
+            : undefined;
         // Only changed source files can bring symbols to validate, and the
         // rules open only those symbols: the store starts with everything
         // else and takes the changed symbols once they are known.
@@ -1431,6 +1475,16 @@ export async function checkCommand(
             coverage: stagedCoverage,
             violations: floor,
             messages: formatConsistencyViolations(floor, "blocking"),
+          });
+          return { exitCode: options.dryRun ? 0 : 1 };
+        }
+        const domainFindings = (await takeDomains?.()) ?? [];
+        if (domainFindings.length > 0) {
+          printSnapshotResult({
+            format: options.format,
+            coverage: stagedCoverage,
+            violations: domainFindings,
+            messages: formatConsistencyViolations(domainFindings, "blocking"),
           });
           return { exitCode: options.dryRun ? 0 : 1 };
         }
@@ -1843,6 +1897,54 @@ export async function checkCommand(
               },
             }),
           ),
+        );
+
+        stagedKibiDiagnostics.push(
+          ...(await createSiblingRuleDiagnostics({
+            knowledge: snapshotEntities,
+            readBaseKnowledge: () => readBaseKnowledgeForSnapshot(snapshot),
+            changedPaths: new Set(
+              snapshot.inventory.flatMap((file) =>
+                file.oldPath === undefined
+                  ? [file.path]
+                  : [file.path, file.oldPath],
+              ),
+            ),
+            renames: renamedFilesOf(snapshot.inventory),
+            codeHash: siblingCodeReader({
+              readFile: (file) =>
+                readTreeFile(snapshot.headTree)(file) ?? undefined,
+              declarationsOf: (file, content) =>
+                extractSymbolsFromStagedFileAsync(
+                  { path: file, status: "A", content, hunkRanges: [] },
+                  manifestLookup,
+                  {
+                    analyzeText: async () =>
+                      sourceAnalysis.has(file)
+                        ? (sourceAnalysis.get(file) as SourceChangeAnalysis)
+                            .after
+                        : sourceService.analyzeTextV2(file, content),
+                  },
+                ),
+            }),
+            readRequirementText: (requirement) =>
+              readTreeFile(snapshot.headTree)(requirement.source) ?? undefined,
+            readReview: (reviewPath) =>
+              readTreeFile(snapshot.headTree)(reviewPath) ?? undefined,
+            ...siblingReviewListing(snapshot),
+            hasUnstagedChanges: (file) => {
+              try {
+                return (
+                  snapshot
+                    .readGit(["diff", "--name-only", "--", `:(literal)${file}`])
+                    .toString("utf8")
+                    .trim() !== ""
+                );
+              } catch {
+                return false;
+              }
+            },
+          })),
         );
 
         // Run the Prolog rules over the staged knowledge: the minLinks

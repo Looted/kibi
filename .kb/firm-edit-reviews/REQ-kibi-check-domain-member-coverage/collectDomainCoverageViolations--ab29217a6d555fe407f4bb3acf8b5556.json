@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-check-domain-member-coverage",
+  "sourceFile": "packages/cli/src/public/operations/domain-coverage.ts",
+  "symbol": "collectDomainCoverageViolations",
+  "verdict": "keeps",
+  "note": "Reads the domain from the code the caller names and the staged manifest; still reports every member the requirement does not cover.",
+  "statementHash": "sha256:786677fe2e24438ffd84e2d347d58e99415148635f3b3fa4747238efe032d3cb",
+  "codeHash": "sha256:5701119b1dd42077c86943f38a4a9564d71b558bacf8c7a9ceb5ab1a5f1b79ec",
+  "startLine": 366,
+  "endLine": 398,
+  "recordedAt": "2026-12-19T14:10:32.316Z"
+}

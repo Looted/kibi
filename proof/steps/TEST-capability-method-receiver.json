@@ -1,0 +1,12 @@
+{
+  "test_id": "TEST-capability-method-receiver",
+  "steps": [
+    [
+      "bun",
+      "test",
+      "--timeout",
+      "15000",
+      "./packages/plugin-sdk/tests/capability-binding.test.ts"
+    ]
+  ]
+}

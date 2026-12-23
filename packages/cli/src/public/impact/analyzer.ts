@@ -37,6 +37,12 @@ import {
   readWorkspaceRequirement,
   workspaceFileChanged,
 } from "./requirement-statements.js";
+import { siblingReviewListing } from "./sibling-rules-range.js";
+import {
+  createSiblingRuleDiagnostics,
+  renamedFilesOf,
+  siblingCodeReader,
+} from "./sibling-rules.js";
 import { normalizeSourceFile } from "./source-changes.js";
 import { collectSourceChanges, uniqueSorted } from "./source-changes.js";
 import {
@@ -222,6 +228,64 @@ export async function analyzeChangedFileImpact(
                 ? currentSuccessor(snapshotKnowledge, id)
                 : supersedingRequirement(workspaceRoot, id),
           }),
+          ...(snapshot
+            ? await createSiblingRuleDiagnostics({
+                knowledge: snapshotKnowledge as NonNullable<
+                  typeof snapshotKnowledge
+                >,
+                readBaseKnowledge: () => {
+                  try {
+                    return readSnapshotKnowledge(
+                      snapshot.readGit,
+                      snapshot.baseTree,
+                      snapshot.readBlobs,
+                    );
+                  } catch {
+                    // Knowledge the base cannot compile names no earlier link.
+                    return [];
+                  }
+                },
+                changedPaths: new Set(
+                  snapshot.inventory.flatMap((file) =>
+                    file.oldPath === undefined
+                      ? [file.path]
+                      : [file.path, file.oldPath],
+                  ),
+                ),
+                renames: renamedFilesOf(snapshot.inventory),
+                codeHash: siblingCodeReader({
+                  readFile: (file) => readTree(snapshot.headTree, file),
+                  declarationsOf: (file, content) =>
+                    extractSymbolsFromStagedFileAsync(
+                      // rationale: only a modified file is cut to its hunks,
+                      // so any other status or placeholder hunk reads every declaration alike
+                      // Stryker disable next-line StringLiteral,ArrayDeclaration
+                      { path: file, status: "A", content, hunkRanges: [] },
+                      manifestLookup,
+                      // rationale: without analyzeText the built-in TypeScript reader is used,
+                      // which reads every language this service reads without a plugin alike
+                      // Stryker disable next-line ObjectLiteral,ArrowFunction
+                      {
+                        analyzeText: async () =>
+                          (analyses as Map<string, SourceChangeAnalysis>).has(
+                            file,
+                          )
+                            ? (
+                                (
+                                  analyses as Map<string, SourceChangeAnalysis>
+                                ).get(file) as SourceChangeAnalysis
+                              ).after
+                            : service.analyzeTextV2(file, content),
+                      },
+                    ),
+                }),
+                readRequirementText: (requirement) =>
+                  readTree(snapshot.headTree, requirement.source),
+                readReview: (reviewPath) =>
+                  readTree(snapshot.headTree, reviewPath),
+                ...siblingReviewListing(snapshot),
+              })
+            : []),
           ...createFirmEditGateDiagnostics(
             snapshot
               ? await stagedFirmEditGateOptions({

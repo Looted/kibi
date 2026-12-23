@@ -4,10 +4,10 @@
   "sourceFile": "packages/vibe/bin/kibi-runtime.mjs",
   "symbol": "probeWslNode",
   "verdict": "keeps",
-  "note": "JSDoc parameter/return annotations and bracket index accesses for strict TypeScript checking; runtime behavior is unchanged.",
+  "note": "Property reads go back from bracket to dot notation, which evaluates identically; no spawn argument changes.",
   "statementHash": "sha256:0d03d2dbf38e0376a711e82ecbae23f065c08f89dc077207b1f3a184d639b119",
-  "codeHash": "sha256:5bad40d0838e3e301f2e7933a03f7420d9309ec91f1f8a2b05958fe9885c089f",
+  "codeHash": "sha256:1d4d46548276a697f607a6e58588264964af407571a192f81661725e6f6d9db5",
   "startLine": 192,
   "endLine": 237,
-  "recordedAt": "2026-12-21T20:15:48.867Z"
+  "recordedAt": "2026-12-22T20:23:41.265Z"
 }

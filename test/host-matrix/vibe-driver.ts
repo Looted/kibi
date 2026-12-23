@@ -1,8 +1,7 @@
-import { spawn } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-
 import {
   FIRM_FILE,
   type HostSession,
@@ -11,46 +10,54 @@ import {
 } from "./drivers";
 
 const repoRoot = path.resolve(import.meta.dir, "../..");
-const vibeRoot = path.join(repoRoot, "packages", "vibe");
-const hooksDir = path.join(vibeRoot, "bin", "hooks");
+const vibeRoot = path.join(repoRoot, "packages/vibe");
+const vibeHooks = path.join(vibeRoot, "bin/hooks");
 
-const FAKE_KIBI_BIN = `import { readFileSync } from "node:fs";
-const args = process.argv.slice(2);
-const route = args[0];
-let input = {};
-if (args.includes("--input")) {
-  try { input = JSON.parse(readFileSync(0, "utf8") || "{}"); } catch {}
+const cliPackage = path.join(repoRoot, "packages/cli");
+const cliBin = path.join(cliPackage, "bin/kibi");
+
+function tempDir(prefix: string): string {
+  return fs.mkdtempSync(path.join(os.tmpdir(), prefix));
 }
-const dataByRoute = {
-  status: { branch: "main", dirty: false, staleReasonCount: 0 },
-  query: {
-    entities: input.sourceFile === "${FIRM_FILE}"
-      ? [{ id: "REQ-checkout-rounding", type: "req", status: "open", title: "Checkout totals round to cents" }]
-      : [],
-  },
-  search: { results: [] },
-};
-const data = dataByRoute[route] ?? {};
-process.stdout.write(JSON.stringify({ data }) + "\\n");
-`;
 
-function installFakeKibiCli(root: string): void {
-  const cliDir = path.join(root, "node_modules", "kibi-cli");
-  fs.mkdirSync(path.join(cliDir, "bin"), { recursive: true });
-  fs.writeFileSync(
-    path.join(cliDir, "package.json"),
-    JSON.stringify({ name: "kibi-cli", bin: { kibi: "bin/kibi.mjs" } }),
-  );
-  fs.writeFileSync(path.join(cliDir, "bin", "kibi.mjs"), FAKE_KIBI_BIN);
+function run(command: string, args: string[], cwd: string): void {
+  const result = spawnSync(command, args, { cwd, encoding: "utf8" });
+  if (result.status !== 0) {
+    throw new Error(
+      `${command} ${args.join(" ")} exited ${result.status}: ${result.stderr}`,
+    );
+  }
+}
+
+/**
+ * Give the workspace what Vibe's hooks need to reach Kibi: the built CLI as a
+ * project-local install and, when the workspace adopted Kibi, a Git repository
+ * whose tracked `.kb` sources `kibi sync` has compiled. A KB from a newer
+ * schema is left alone: the hooks refuse it before they call the CLI.
+ */
+function installCli(root: string): void {
+  const scope = path.join(root, "node_modules", "@getkibi");
+  fs.mkdirSync(scope, { recursive: true });
+  fs.symlinkSync(cliPackage, path.join(scope, "cli"), "dir");
+
+  const manifest = path.join(root, ".kb/manifest.json");
+  if (!fs.existsSync(manifest)) return;
+  const { schemaVersion } = JSON.parse(fs.readFileSync(manifest, "utf8"));
+  if (schemaVersion !== undefined) return;
+  // The fixture's `.git` is an empty marker; the CLI needs a repository.
+  fs.rmdirSync(path.join(root, ".git"));
+  run("git", ["init", "-q", "-b", "main"], root);
+  run("git", ["add", ".kb", "src"], root);
+  run("node", [cliBin, "sync"], root);
 }
 
 function runVibeHook(
-  hookScript: string,
-  env: NodeJS.ProcessEnv,
+  script: string,
   payload: Record<string, unknown>,
+  env: NodeJS.ProcessEnv,
 ): Promise<string> {
   return new Promise((resolve, reject) => {
-    const child = spawn(process.execPath, [path.join(hooksDir, hookScript)], {
+    const child = spawn("node", [path.join(vibeHooks, script)], {
       cwd: vibeRoot,
       env,
       stdio: ["pipe", "pipe", "pipe"],
@@ -66,25 +73,21 @@ function runVibeHook(
     child.on("error", reject);
     child.on("close", (code) => {
       if (code !== 0) {
-        reject(new Error(`${hookScript} exited ${code}: ${stderr}`));
+        reject(new Error(`${script} exited ${code}: ${stderr}`));
         return;
       }
       const trimmed = stdout.trim();
-      if (trimmed === "") {
+      if (!trimmed) {
         resolve("");
         return;
       }
-      let parsed: {
-        reason?: unknown;
-        hook_specific_output?: { additional_context?: unknown };
+      const parsed = JSON.parse(trimmed) as {
+        hook_specific_output?: { additional_context?: string };
+        reason?: string;
+        decision?: string;
       };
-      try {
-        parsed = JSON.parse(trimmed) as typeof parsed;
-      } catch (error) {
-        reject(error);
-        return;
-      }
       const parts: string[] = [];
+      if (typeof parsed.decision === "string") parts.push(parsed.decision);
       if (typeof parsed.reason === "string") parts.push(parsed.reason);
       if (typeof parsed.hook_specific_output?.additional_context === "string") {
         parts.push(parsed.hook_specific_output.additional_context);
@@ -95,17 +98,23 @@ function runVibeHook(
   });
 }
 
-export function openVibeSession(options?: {
+/**
+ * Vibe through its shipped hook scripts under packages/vibe/bin/hooks/, which
+ * run the built Kibi CLI against the workspace's own knowledge base.
+ * Vibe has no stop hook, so `stop()` returns an empty string.
+ */
+export async function openVibeSession(options?: {
   root?: string;
-  installStubCli?: boolean;
-}): HostSession {
-  const root = options?.root ?? createWorkspace();
-  if (options?.installStubCli ?? true) {
-    installFakeKibiCli(root);
+}): Promise<
+  HostSession & {
+    /** The post-tool hook after an edit of the firm source file. */
+    editedFirm(): Promise<string>;
   }
-  const stateDir = fs.mkdtempSync(
-    path.join(os.tmpdir(), "kibi-matrix-vibe-state-"),
-  );
+> {
+  const root = options?.root ?? createWorkspace();
+  installCli(root);
+  const stateDir = tempDir("kibi-matrix-vibe-state-");
+  const sessionId = `matrix-vibe-${path.basename(root)}`;
   const env: NodeJS.ProcessEnv = {
     ...process.env,
     KIBI_VIBE_STATE_DIR: stateDir,
@@ -115,92 +124,77 @@ export function openVibeSession(options?: {
   for (const key of ["KIBI_DIAGNOSTIC_MODE", "KIBI_CLI_DIAGNOSTIC_MODE"]) {
     Reflect.deleteProperty(env, key);
   }
-  const sessionId = `matrix-vibe-${path.basename(root)}`;
-  const abs = (relative: string): string => path.join(root, relative);
+  const send = (script: string, payload: Record<string, unknown>) =>
+    runVibeHook(script, { session_id: sessionId, cwd: root, ...payload }, env);
 
   return {
     root,
     sessionStart: () =>
-      runVibeHook("kibi-session-context.mjs", env, {
+      send("kibi-session-context.mjs", {
         hook_event_name: "session_start",
-        session_id: sessionId,
-        cwd: root,
+        source: "startup",
       }),
     prompt: (text) =>
-      runVibeHook("kibi-prompt-context.mjs", env, {
+      send("kibi-prompt-context.mjs", {
         hook_event_name: "pre_agent",
-        session_id: sessionId,
-        cwd: root,
         prompt: text,
       }),
     read: () =>
-      runVibeHook("kibi-file-context.mjs", env, {
+      send("kibi-file-context.mjs", {
         hook_event_name: "post_tool",
-        session_id: sessionId,
-        cwd: root,
         tool_name: "file_system.read_file",
-        tool_input: { path: abs(FIRM_FILE) },
+        tool_input: { path: FIRM_FILE },
         tool_status: "success",
       }),
     editFirm: () =>
-      runVibeHook("kibi-firm-edit.mjs", env, {
+      send("kibi-firm-edit.mjs", {
         hook_event_name: "pre_tool",
-        session_id: sessionId,
-        cwd: root,
-        tool_name: "edit",
+        tool_name: "file_system.edit",
         tool_input: {
-          file_path: abs(FIRM_FILE),
+          file_path: FIRM_FILE,
           old_string: "Math.round",
           new_string: "Math.floor",
         },
       }),
     changeLevel: () =>
-      runVibeHook("kibi-file-context.mjs", env, {
+      send("kibi-file-context.mjs", {
         hook_event_name: "post_tool",
-        session_id: sessionId,
-        cwd: root,
         tool_name: "bash",
         tool_input: { command: "npx kibi init --level remember" },
         tool_status: "success",
       }),
-    editSource: async () => {
-      const pre = await runVibeHook("kibi-firm-edit.mjs", env, {
-        hook_event_name: "pre_tool",
-        session_id: sessionId,
-        cwd: root,
-        tool_name: "write_file",
-        tool_input: { path: abs(SOURCE_FILE) },
-      });
-      const post = await runVibeHook("kibi-file-context.mjs", env, {
+    editSource: () =>
+      send("kibi-file-context.mjs", {
         hook_event_name: "post_tool",
-        session_id: sessionId,
-        cwd: root,
-        tool_name: "write_file",
-        tool_input: { path: abs(SOURCE_FILE) },
+        tool_name: "file_system.write_file",
+        tool_input: { path: SOURCE_FILE },
         tool_status: "success",
-      });
-      return [pre, post].filter(Boolean).join("\n");
-    },
+      }),
     mcp: (operation, payload) =>
-      runVibeHook("kibi-file-context.mjs", env, {
+      send("kibi-file-context.mjs", {
         hook_event_name: "post_tool",
-        session_id: sessionId,
-        cwd: root,
         tool_name: `mcp_kibi.${operation}`,
         tool_input: payload,
         tool_status: "success",
       }),
     shell: (command) =>
-      runVibeHook("kibi-file-context.mjs", env, {
+      send("kibi-file-context.mjs", {
         hook_event_name: "post_tool",
-        session_id: sessionId,
-        cwd: root,
         tool_name: "bash",
         tool_input: { command },
         tool_status: "success",
       }),
+    editedFirm: () =>
+      send("kibi-file-context.mjs", {
+        hook_event_name: "post_tool",
+        tool_name: "file_system.edit",
+        tool_input: { file_path: FIRM_FILE },
+        tool_status: "success",
+      }),
     stop: async () => "",
     close: () => {
+      // Stops the engine the hooks' CLI calls started; a no-op without one.
+      spawnSync("node", [cliBin, "engine", "stop"], { cwd: root });
       fs.rmSync(stateDir, { recursive: true, force: true });
     },
   };

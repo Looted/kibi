@@ -5,7 +5,7 @@ description: Pass rates, confidence intervals, token usage, and wall-time cost a
 
 Kibi is a requirements framework for AI coding agents. This page reports results from a full multi-session maintenance benchmark comparing ten setups on the same repository, model, and grading rubric: [FenceBench](https://github.com/Looted/FenceBench/blob/main/results/papra-opencode-coder-full-page-2026-12.md) (Papra, 10 arms × 9 multi-step arcs × 5 attempts = 450 runs; 446 valid after excluding 4 incomplete judge runs).
 
-All runs used `km-ai-192/coder` (Qwen coder) via OpenCode 2.4.4 as the coding agent, a two-pass stricter-wins judge, and a scripted user. Kibi ran release `2026.12.3`.
+All runs used `qwen4-35b-a3b` via OpenCode 2.4.4 as the coding agent, a two-pass stricter-wins judge, and a scripted user. Kibi ran release `2026.12.3`.
 
 ## Pass rate versus output tokens
 
@@ -101,7 +101,7 @@ Each point plots an arm's overall pass rate against its median agent output toke
     <text x="598" y="86" fill="var(--snow)" font-size="12" font-weight="600" text-anchor="end">kibi (80%, 35/44)</text>
     <text x="598" y="101" fill="var(--proven)" font-size="10.5" text-anchor="end">108.5k tokens · 95% CI 65–89%</text>
   </svg>
-  <figcaption style="font-size:12.5px;color:var(--mist);margin:0 0 18px;">Source: FenceBench full-page round (Papra, Qwen coder via OpenCode 2.4.4, Kibi 2026.12.3). Kibi uses more tokens per run because it runs checks and writes structured records, and passes substantially more multi-session arcs.</figcaption>
+  <figcaption style="font-size:12.5px;color:var(--mist);margin:0 0 18px;">Source: FenceBench full-page round (Papra, qwen4-35b-a3b via OpenCode 2.4.4, Kibi 2026.12.3). Kibi uses more tokens per run because it runs checks and writes structured records, and passes substantially more multi-session arcs.</figcaption>
 </figure>
 
 ## Accuracy and cost
@@ -150,7 +150,7 @@ What stood out:
 ## Methodology and limits
 
 - **In-sample arcs for Kibi:** Kibi's recent changes were developed against these nine arcs (stated in the pre-registered predictions before the round ran). The other arms ran as their tools ship.
-- **One repository and one model family:** Every run executed on Papra with a single self-hosted model (`km-ai-192/coder` via OpenCode) serving as the coding agent, judge, and scripted user.
+- **One repository and one model family:** Every run executed on Papra with a single self-hosted model (`qwen4-35b-a3b` via OpenCode) serving as the coding agent, judge, and scripted user.
 - **Separate batch and release fix:** Predictions were frozen on `2026.12.2`, whose OpenCode 2.x plugin failed to load; the Kibi arm was rerun in full on `2026.12.3` on the same machine and four lanes.
 - **Judge cap and notes correction:** 312 stale-record steps across all arms were re-judged after fixing judge notes that contradicted earlier steps. Of the 450 runs, 385 used a 32,768-token judge cap and 65 (the Kibi batch and 20 incomplete reruns) used 65,536; a 45-run re-judge sample at a different setting changed zero pass or fail outcomes.
 - **Small per-cell sample:** With 5 attempts per arm × arc, a 1–2 run difference in one cell is noise. Conclusions rest on the 44–45 run arm totals and the 20-run stale-record group.

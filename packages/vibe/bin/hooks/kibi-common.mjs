@@ -40,7 +40,7 @@ export function readStdinJson() {
  * @returns {string}
  */
 export function resolveHookWorkspace(payload) {
-  return resolveWorkspace(payload?.["cwd"] || process.cwd(), process.env).root;
+  return resolveWorkspace(payload?.cwd || process.cwd(), process.env).root;
 }
 
 /**

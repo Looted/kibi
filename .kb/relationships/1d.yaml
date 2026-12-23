@@ -650,3 +650,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-68614bd11b30
+  - type: assumes
+    from: SCEN-NEG-kibi-non-finite-number-refused
+    to: FACT-NEG-kibi-store-numeric-property-altered
+    created_at: 2026-12-23T04:02:58.606Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-c7a507648db0

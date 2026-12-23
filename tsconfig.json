@@ -24,6 +24,9 @@
       "path": "./packages/plugin-search-hints"
     },
     {
+      "path": "./packages/plugin-local-semantic"
+    },
+    {
       "path": "./packages/cli"
     },
     {

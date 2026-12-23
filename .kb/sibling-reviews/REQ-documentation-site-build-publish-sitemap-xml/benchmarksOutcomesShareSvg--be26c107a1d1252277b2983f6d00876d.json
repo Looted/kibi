@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-documentation-site-build-publish-sitemap-xml",
+  "sourceFile": "docs-site/benchmarks-chart.ts",
+  "symbol": "benchmarksOutcomesShareSvg",
+  "verdict": "not_applicable",
+  "note": "benchmarksOutcomesShareSvg only produces the standalone outcomes SVG string, so it emits no sitemap.xml or robots.txt and lists no page URLs.",
+  "statementHash": "sha256:7e33cb311e94e1a173d8ad34af3327b6e3ff959a1702a46e144ea0e5101d67b8",
+  "codeHash": "sha256:a0dfda8eeab3693b830d89a75d12a3ddab9bb285b68ca705fffb8a84d7c7c1ff",
+  "recordedAt": "2026-12-23T00:05:35.692Z"
+}

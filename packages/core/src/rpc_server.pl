@@ -11,18 +11,20 @@
 ]).
 
 :- use_module(library(http/json), [atom_json_dict/3]).
-:- use_module(library(lists), [member/2, append/3]).
-:- use_module(library(semweb/rdf11), [rdf/4]).
+:- use_module(library(apply), [maplist/3]).
+:- use_module(library(lists), [member/2]).
+:- use_module(library(pairs), [group_pairs_by_key/2]).
+:- use_module('../schema/relationships.pl', [relationship_type/1]).
 :- use_module('kb.pl', [
     kb_entity/3,
     kb_entity_summary/3,
     kb_entity_ids/1,
     kb_relationship/3,
     kb_storage_status/1,
-    kb_compact_audit_triples/2,
     kb_save/0,
     kb_entities_in_source/2,
-    kb_retract_entity/1
+    kb_retract_entity/1,
+    kb_uri/1
 ]).
 
 %% registered_rpc_method(?Method)
@@ -34,7 +36,6 @@ registered_rpc_method(list_entities).
 registered_rpc_method(list_relationships).
 registered_rpc_method(entity_ids).
 registered_rpc_method(storage_status).
-registered_rpc_method(compact_audit).
 registered_rpc_method(save).
 registered_rpc_method(retract_source).
 
@@ -106,6 +107,8 @@ handle_rpc(ping, _Params, _{pong: true, protocol: "kibi.rpc.v1", methods: Method
 handle_rpc(list_methods, _Params, _{methods: Methods}) :-
     findall(M, registered_rpc_method(M), Methods).
 
+% get_entity returns one whole record, so includeHeavy defaults to true here.
+% list_entities returns pages, so it omits the heavy blobs unless asked.
 handle_rpc(get_entity, Params, Result) :-
     require_string_param(Params, id, IdAtom),
     optional_bool_param(Params, includeHeavy, true, IncludeHeavy),
@@ -204,13 +207,8 @@ handle_rpc(entity_ids, Params, _{ids: Ids}) :-
     ).
 
 handle_rpc(storage_status, _Params, StatusDict) :-
-    kb_storage_status(StatusList),
-    props_to_json_dict(StatusList, StatusDict).
-
-handle_rpc(compact_audit, Params, _{pruned: Pruned, maxEntries: MaxKeep}) :-
-    optional_int_param(Params, maxEntries, 500, MaxKeep0),
-    MaxKeep is max(0, MaxKeep0),
-    kb_compact_audit_triples(MaxKeep, Pruned).
+    kb_storage_status(Status),
+    prolog_value_to_json(Status, StatusDict).
 
 handle_rpc(save, _Params, _{saved: true}) :-
     kb_save.
@@ -330,9 +328,40 @@ map_rels_to_json([], []).
 map_rels_to_json([rel(Type, From, To)|Rest], [_{type: Type, from: From, to: To}|JsonRest]) :-
     map_rels_to_json(Rest, JsonRest).
 
+%% props_to_json_dict(+Props, -Dict)
+% An entity carries one Key=Value per outgoing link and may repeat other keys,
+% while a JSON object holds each key once. A relationship key is always the
+% sorted list of target ids, also for a single link, so callers read one shape.
+% Any other key keeps its value, or becomes the list of its values in stored
+% order when it repeats.
 props_to_json_dict(Props, Dict) :-
-    collect_prop_pairs(Props, Pairs),
+    collect_prop_pairs(Props, Pairs0),
+    keysort(Pairs0, Sorted),
+    group_pairs_by_key(Sorted, Groups),
+    maplist(prop_json_pair, Groups, Pairs),
     dict_pairs(Dict, _, Pairs).
+
+prop_json_pair(Key-Values, Key-Json) :-
+    (   relationship_type(Key)
+    ->  maplist(link_target_id, Values, Ids),
+        sort(Ids, Json)
+    ;   Values = [Single]
+    ->  Json = Single
+    ;   Json = Values
+    ).
+
+link_target_id(Value, Id) :-
+    (   string(Value),
+        entity_uri_prefix(Prefix),
+        string_concat(Prefix, Id, Value)
+    ->  true
+    ;   Id = Value
+    ).
+
+entity_uri_prefix("kb:entity/").
+entity_uri_prefix(Prefix) :-
+    kb_uri(Base),
+    string_concat(Base, "entity/", Prefix).
 
 collect_prop_pairs([], []).
 collect_prop_pairs([Key=Val|Rest], [KeyAtom-JsonVal|Pairs]) :-
