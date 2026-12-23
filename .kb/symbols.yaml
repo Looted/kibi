@@ -66379,6 +66379,119 @@ symbols:
     relationships:
       - type: executable_for
         target: TEST-plugin-local-semantic
+  - id: SYM-benchmarks-chart-benchmarks-chart-svg
+    title: benchmarksChartSvg
+    sourceFile: docs-site/benchmarks-chart.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T09:27:39.925Z
+    relationships:
+      - type: covered_by
+        target: TEST-docs-site-pages
+      - type: implements
+        target: REQ-documentation-landing-page-readme-display-fencebench
+  - id: SYM-benchmarks-chart-benchmarks-share-svg
+    title: benchmarksShareSvg
+    sourceFile: docs-site/benchmarks-chart.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T09:27:42.101Z
+    relationships:
+      - type: covered_by
+        target: TEST-docs-site-pages
+      - type: implements
+        target: REQ-documentation-landing-page-readme-display-fencebench
+  - id: SYM-benchmarks-chart-benchmarks-outcomes-chart-svg
+    title: benchmarksOutcomesChartSvg
+    sourceFile: docs-site/benchmarks-chart.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T09:27:44.064Z
+    relationships:
+      - type: covered_by
+        target: TEST-docs-site-pages
+      - type: implements
+        target: REQ-documentation-landing-page-readme-display-fencebench
+  - id: SYM-benchmarks-chart-benchmarks-outcomes-share-svg
+    title: benchmarksOutcomesShareSvg
+    sourceFile: docs-site/benchmarks-chart.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T09:27:45.923Z
+    relationships:
+      - type: covered_by
+        target: TEST-docs-site-pages
+      - type: implements
+        target: REQ-documentation-landing-page-readme-display-fencebench
+  - id: SYM-benchmarks-chart-benchmarks-svg-path
+    title: BENCHMARKS_SVG_PATH
+    status: active
+    sourceFile: docs-site/benchmarks-chart.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T09:28:46.884Z
+  - id: SYM-benchmarks-chart-benchmarks-png-path
+    title: BENCHMARKS_PNG_PATH
+    status: active
+    sourceFile: docs-site/benchmarks-chart.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T09:28:51.394Z
+  - id: SYM-benchmarks-chart-benchmarks-outcomes-svg-path
+    title: BENCHMARKS_OUTCOMES_SVG_PATH
+    status: active
+    sourceFile: docs-site/benchmarks-chart.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T09:28:55.654Z
+  - id: SYM-benchmarks-chart-benchmarks-outcomes-png-path
+    title: BENCHMARKS_OUTCOMES_PNG_PATH
+    status: active
+    sourceFile: docs-site/benchmarks-chart.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T09:28:59.855Z
+  - id: SYM-benchmarks-chart-benchmarks-share-width
+    title: BENCHMARKS_SHARE_WIDTH
+    status: active
+    sourceFile: docs-site/benchmarks-chart.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T09:29:04.174Z
+  - id: SYM-benchmarks-chart-benchmarks-share-height
+    title: BENCHMARKS_SHARE_HEIGHT
+    status: active
+    sourceFile: docs-site/benchmarks-chart.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T09:29:08.611Z
+  - id: SYM-benchmarks-chart-write-benchmarks-share-svg
+    title: writeBenchmarksShareSvg
+    status: active
+    sourceFile: docs-site/benchmarks-chart.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T10:39:02.658Z
+    relationships:
+      - type: covered_by
+        target: TEST-docs-site-pages
+      - type: implements
+        target: REQ-documentation-landing-page-readme-display-fencebench
   - id: SYM-persistence-fact-string-fields
     title: FACT_STRING_FIELDS
     status: active
