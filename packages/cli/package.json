@@ -54,6 +54,10 @@
       "types": "./dist/public/prolog/index.d.ts",
       "default": "./dist/public/prolog/index.js"
     },
+    "./yaml": {
+      "types": "./dist/utils/yaml-frontmatter.d.ts",
+      "default": "./dist/utils/yaml-frontmatter.js"
+    },
     "./prolog/codec": {
       "types": "./dist/prolog/codec.d.ts",
       "default": "./dist/prolog/codec.js"

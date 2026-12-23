@@ -65066,25 +65066,9 @@ symbols:
       recorded_at: 2026-12-22T05:35:52.557Z
     relationships:
       - type: covered_by
-        target: TEST-e2e-capability-plugins
+        target: TEST-runtime-package-boundary
       - type: implements
-        target: REQ-capability-plugin-jev-optional-dependency
-  - id: SYM-layers-runtime-layer-order
-    title: RUNTIME_LAYER_ORDER
-    status: active
-    sourceFile: packages/runtime/src/layers.ts
-    symbol_role: type-shape
-    origin:
-      kind: agent
-      recorded_at: 2026-12-22T05:36:03.184Z
-  - id: SYM-layers-runtime-layer
-    title: RuntimeLayer
-    status: active
-    sourceFile: packages/runtime/src/layers.ts
-    symbol_role: type-shape
-    origin:
-      kind: agent
-      recorded_at: 2026-12-22T05:36:14.181Z
+        target: REQ-runtime-package-boundary
   - id: SYM-layers-forbidden-runtime-import-prefixes
     title: FORBIDDEN_RUNTIME_IMPORT_PREFIXES
     status: active
@@ -65109,3 +65093,16 @@ symbols:
     origin:
       kind: agent
       recorded_at: 2026-12-22T05:36:57.482Z
+  - id: SYM-skill-loader-bundled-skills-dir-for
+    title: bundledSkillsDirFor
+    status: active
+    sourceFile: packages/cli/src/public/skill-system/loader.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T23:49:06.165Z
+    relationships:
+      - type: covered_by
+        target: TEST-skill-cli-load-validate
+      - type: implements
+        target: REQ-reusable-skill-subsystem

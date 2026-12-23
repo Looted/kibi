@@ -364,12 +364,12 @@ export {
  * and no kibi-cli install is needed beside the server.
  */
 export { operationTelemetrySignals } from "@getkibi/cli/telemetry-details";
+export { parseYaml, stringifyYaml } from "@getkibi/cli/yaml";
+export type { StringifyYamlOptions } from "@getkibi/cli/yaml";
 export {
-  RUNTIME_LAYER_ORDER,
   FORBIDDEN_RUNTIME_IMPORT_PREFIXES,
   FORBIDDEN_MCP_DEPENDENCIES,
   findForbiddenLayerImports,
-  type RuntimeLayer,
   type LayerBoundaryViolation,
 } from "./layers.js";
 export {

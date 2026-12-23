@@ -21,10 +21,11 @@ import { readFile, rename, unlink, writeFile } from "node:fs/promises";
 import path from "node:path";
 import {
   type ManifestSymbolEntry as CliManifestSymbolEntry,
+  stringifyYaml as dumpYAML,
   enrichSymbolCoordinates,
+  parseYaml as parseYAML,
   withSymbolCompilerLock,
 } from "@getkibi/runtime";
-import { parse as parseYAML, stringify as dumpYAML } from "yaml";
 import { resolveWorkspaceSourceAbsolute } from "../workspace-path.js";
 import { resolveWorkspaceRoot } from "../workspace.js";
 

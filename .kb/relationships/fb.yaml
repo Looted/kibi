@@ -790,3 +790,31 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-aea633083da0
+  - type: verified_by
+    from: REQ-runtime-package-boundary
+    to: TEST-runtime-package-boundary
+    created_at: 2026-12-23T00:05:07.904Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-6f4709204aa8
+  - type: specified_by
+    from: REQ-runtime-package-boundary
+    to: SCEN-runtime-package-boundary
+    created_at: 2026-12-23T00:05:07.940Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-65285354356c
+  - type: constrains
+    from: REQ-runtime-package-boundary
+    to: FACT-runtime-package-boundary
+    created_at: 2026-12-23T00:05:07.965Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-a0c0aa78ffc2
+  - type: requires_property
+    from: REQ-runtime-package-boundary
+    to: FACT-PROP-runtime-package-boundary-forbidden-imports
+    created_at: 2026-12-23T00:05:07.987Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-51110456c273
