@@ -65459,6 +65459,8 @@ symbols:
       recorded_at: 2026-12-22T22:59:37.981Z
     relationships:
       - type: covered_by
+        target: TEST-prolog-rpc-entity-shape
+      - type: covered_by
         target: TEST-prolog-rpc-transport
       - type: implements
         target: REQ-prolog-typed-rpc-allow-list

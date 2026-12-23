@@ -4,11 +4,11 @@
   "sourceFile": "packages/core/src/kb.pl",
   "symbol": "kb_attach",
   "verdict": "keeps",
-  "note": "The file only gained kb_use_core_module, which loads a named core module; this predicate is unchanged and writes, commits, saves and migrates as before.",
+  "note": "kb.pl only gains the read-only kb_entity_summary projection; attach, the one-transaction commit and the journal-durable save are unchanged.",
   "statementHash": "sha256:3abf43ef211d26db65f5890f30418e3bc6de674d9fd89f0c902a9d821b4200e1",
-  "codeHash": "sha256:f611c3cd6cee30d21e971adfafd1e800d29bb9e984938651d9a471a272790f90",
+  "codeHash": "sha256:4d26fc82acde819bd991721d22c1e04830747ba90e309d5c018327a269ad96c2",
   "startLine": 1,
-  "endLine": 4186,
-  "stripFrom": 4186,
-  "recordedAt": "2026-12-23T08:07:24.361Z"
+  "endLine": 4209,
+  "stripFrom": 4209,
+  "recordedAt": "2026-12-23T17:38:41.140Z"
 }
