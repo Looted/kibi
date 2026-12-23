@@ -27,6 +27,13 @@ export type EngineCommandV1 =
   | Readonly<{ version: 1; kind: "compact" }>
   | Readonly<{ version: 1; kind: "save" }>
   | Readonly<{ version: 1; kind: "check"; rule?: string }>
+  | Readonly<{ version: 1; kind: "certificates"; action: "write" }>
+  | Readonly<{
+      version: 1;
+      kind: "certificates";
+      action: "verify";
+      bundle: string;
+    }>
   | Readonly<{
       version: 1;
       kind: "relationship";

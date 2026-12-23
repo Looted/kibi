@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-prolog-typed-rpc-allow-list",
+  "sourceFile": "packages/core/src/rpc_server.pl",
+  "symbol": "props_to_json_dict",
+  "verdict": "not_applicable",
+  "note": "It only shapes stored entity properties into a JSON object and never reads a frame, picks a method or runs a goal.",
+  "statementHash": "sha256:3bd99b44d69a4f38ae183a0fd9011665b80937b58eaddc9d695ff939d09772d5",
+  "codeHash": "sha256:9cc354511c214d529d7a75b1bdc7ffcdd6ef0344e2cbb38b07304a906e4122b6",
+  "recordedAt": "2026-12-23T17:38:28.396Z"
+}

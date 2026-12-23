@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-bundled-skill-catalog",
+  "sourceFile": "packages/runtime/src/skill-system/validation.ts",
+  "symbol": "validateSkillBundle",
+  "verdict": "not_applicable",
+  "note": "It reads one skill directory; which canonical skills exist is decided by the bundled skill files, not by this parser.",
+  "statementHash": "sha256:bb669e1036e156f9c43d3b496f967e6cb50007bbcb92221172928c749a47d6a8",
+  "codeHash": "sha256:5b5716d72b812a4386da62de33a51a4f428140d09e97580a20d0b7cfa183bd31",
+  "recordedAt": "2026-12-23T20:31:14.376Z"
+}

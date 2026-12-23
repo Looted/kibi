@@ -6,8 +6,6 @@ import {
   renderVerification,
   writeCertificates,
 } from "../../src/commands/check-certificates.js";
-import { toPrologString } from "../../src/prolog/codec.js";
-import * as prologJson from "../../src/public/operations/prolog-json.js";
 import * as cliRuntime from "../../src/runtime/cli-runtime.js";
 import {
   createTempDir,
@@ -55,23 +53,37 @@ const report = {
   notCovered: [],
 } as const;
 
+/** A runtime whose engine answers every command with `payload`. */
+function engineRuntime(payload: unknown, extra: object = {}) {
+  const commands: unknown[] = [];
+  const closed = fakeRuntime({
+    engine: {
+      execute: async (command: unknown) => {
+        commands.push(command);
+        return {
+          success: true,
+          bindings: { JsonString: JSON.stringify(JSON.stringify(payload)) },
+          ...extra,
+        };
+      },
+    },
+  });
+  return { commands, closed };
+}
+
+function capture(): string[] {
+  const out: string[] = [];
+  spyOn(process.stdout, "write").mockImplementation((chunk: unknown) => {
+    out.push(String(chunk));
+    return true;
+  });
+  return out;
+}
+
 describe("checkCertificatesCommand", () => {
   test("prints the JSON report and closes the engine successfully", async () => {
-    const closed = fakeRuntime({ prolog: {} });
-    const goals: string[] = [];
-    spyOn(prologJson, "runOperationJsonQuery").mockImplementation((async (
-      _prolog: unknown,
-      _module: string,
-      goal: string,
-    ) => {
-      goals.push(goal);
-      return report;
-    }) as never);
-    const out: string[] = [];
-    spyOn(process.stdout, "write").mockImplementation((chunk: unknown) => {
-      out.push(String(chunk));
-      return true;
-    });
+    const { commands, closed } = engineRuntime(report);
+    const out = capture();
     const file = bundle();
     const result = await checkCertificatesCommand({
       certificates: file,
@@ -80,28 +92,37 @@ describe("checkCertificatesCommand", () => {
     mock.restore();
     expect(result).toStrictEqual({ exitCode: 0 });
     expect(out.join("")).toBe(`${JSON.stringify(report, null, 2)}\n`);
-    expect(goals).toStrictEqual([
-      `certificate_check:kb_verify_certificates_text(${toPrologString(readFileSync(file, "utf8"))}, JsonString)`,
+    expect(commands).toStrictEqual([
+      {
+        version: 1,
+        kind: "certificates",
+        action: "verify",
+        bundle: readFileSync(file, "utf8"),
+      },
     ]);
     expect(closed).toStrictEqual([{ status: "success", result: 0 }]);
   });
 
   test("prints the text report", async () => {
-    fakeRuntime({ prolog: {} });
-    spyOn(prologJson, "runOperationJsonQuery").mockResolvedValue(
-      report as never,
-    );
-    const out: string[] = [];
-    spyOn(process.stdout, "write").mockImplementation((chunk: unknown) => {
-      out.push(String(chunk));
-      return true;
-    });
+    engineRuntime(report);
+    const out = capture();
     await checkCertificatesCommand({ certificates: bundle() });
     mock.restore();
     expect(out.join("")).toBe("Kibi certificates: all 1 re-verified\n\n");
   });
 
-  test("fails and closes with an error when the engine has no Prolog", async () => {
+  test("says why the engine could not verify", async () => {
+    fakeRuntime({
+      engine: {
+        execute: async () => ({ success: false, bindings: {}, error: "boom" }),
+      },
+    });
+    await expect(
+      checkCertificatesCommand({ certificates: bundle() }),
+    ).rejects.toThrow("Certificate verification query failed: boom");
+  });
+
+  test("fails and closes with an error without an engine", async () => {
     const closed = fakeRuntime({});
     await expect(
       checkCertificatesCommand({ certificates: bundle() }),
@@ -112,24 +133,18 @@ describe("checkCertificatesCommand", () => {
 
 describe("writeCertificates", () => {
   test("writes the bundle the engine answers to the resolved path", async () => {
-    fakeRuntime({ prolog: {} });
-    const goals: string[] = [];
-    spyOn(prologJson, "runOperationJsonQuery").mockImplementation((async (
-      _prolog: unknown,
-      _module: string,
-      goal: string,
-    ) => {
-      goals.push(goal);
-      return { bundle: '{"certificates":[]}', certificates: 2 };
-    }) as never);
+    const { commands } = engineRuntime(
+      { certificates: 2 },
+      { bundle: '{"certificates":[]}\n' },
+    );
     const target = path.join(path.dirname(bundle()), "o'k.json");
     expect(await writeCertificates(target)).toStrictEqual({
       path: target,
       certificates: 2,
     });
     expect(readFileSync(target, "utf8")).toBe('{"certificates":[]}\n');
-    expect(goals).toStrictEqual([
-      "certificates:kb_certificates_json(JsonString)",
+    expect(commands).toStrictEqual([
+      { version: 1, kind: "certificates", action: "write" },
     ]);
   });
 });

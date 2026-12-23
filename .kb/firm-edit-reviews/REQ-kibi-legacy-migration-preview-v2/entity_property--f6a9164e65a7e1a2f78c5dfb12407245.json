@@ -4,11 +4,11 @@
   "sourceFile": "packages/core/schema/entities.pl",
   "symbol": "entity_property",
   "verdict": "keeps",
-  "note": "Two optional fact properties were declared; the migration preview planner is unaffected.",
+  "note": "The file is now generated from the Zod schemas. The entity_property clauses are unchanged, so semantic_text stays requirement-only beside an independent text_ref; only comments and the order of optional_property clauses differ.",
   "statementHash": "sha256:9f7fa8b935289de178016ce86f4ebc73a9aba3d47074979fa2e66da45e7ea9e6",
-  "codeHash": "sha256:ecad960fa6bf9ae37789ee5e3c1c5ee2ee85253be570fbb846a3d8b9a1555083",
+  "codeHash": "sha256:c95b4519e93a6c75c8d17ea032e8286848f2804b07ece1d6cc9c9f0b072d0470",
   "startLine": 1,
-  "endLine": 197,
-  "stripFrom": 197,
-  "recordedAt": "2026-12-18T16:32:12.673Z"
+  "endLine": 199,
+  "stripFrom": 199,
+  "recordedAt": "2026-12-23T17:36:58.814Z"
 }

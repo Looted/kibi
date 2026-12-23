@@ -13,6 +13,7 @@ import {
 import * as intentClaims from "../../../src/operations/bootstrap/intent-claims.js";
 import * as presentation from "../../../src/operations/bootstrap/presentation.js";
 import * as requirementClaims from "../../../src/operations/bootstrap/requirement-claims.js";
+import * as semanticEnrichment from "../../../src/operations/bootstrap/semantic-enrichment.js";
 import {
   type ActivationPolicy,
   type BootstrapEvidence,
@@ -1152,6 +1153,92 @@ describe("executePlanBootstrap", () => {
     });
   });
 
+  test("passes built and claimed candidates, signals, evidence, and generic Markdown to offline semantic enrichment", async () => {
+    const plan = stubs();
+    const builtCand = candidate("b1", { confidence: 0.9 });
+    const claimCand = candidate("c1", {
+      sourceKind: "intent_claim",
+      confidence: 0.9,
+    });
+    const builtSig = signal("req", "b-sig");
+    const claimSig = signal("req", "c-sig");
+    plan.built.mockImplementation(() => ({
+      candidates: [builtCand],
+      sourceOnlySignals: [builtSig],
+      suppressed: [],
+      diagnostics: ["built-diag"],
+    }));
+    track(
+      spyOn(intentClaims, "buildIntentClaimCandidates").mockImplementation(
+        () => ({
+          candidates: [claimCand],
+          sourceOnlySignals: [claimSig],
+          suppressed: [],
+          diagnostics: ["claim-diag"],
+        }),
+      ),
+    );
+    const enrichedBuiltCand = candidate("b-enriched", { confidence: 0.92 });
+    const enrichedClaimCand = candidate("c-enriched", {
+      sourceKind: "intent_claim",
+      confidence: 0.92,
+    });
+    const enrichedBuiltSig = signal("req", "b-enriched-sig");
+    const enrichedClaimSig = signal("req", "c-enriched-sig");
+    const enrichSpy = track(
+      spyOn(
+        semanticEnrichment,
+        "enrichBootstrapWithOfflineSemantics",
+      ).mockImplementation(async () => ({
+        builtCandidates: [enrichedBuiltCand],
+        claimedCandidates: [enrichedClaimCand],
+        builtSignals: [enrichedBuiltSig],
+        claimedSignals: [enrichedClaimSig],
+        diagnostics: ["enrich-diag"],
+      })),
+    );
+    const reviewSpy = track(
+      spyOn(conflictReview, "withConflictReviewSignals").mockImplementation(
+        async (cands, _reqs, _root, sigs) => ({
+          candidates: [...cands],
+          signals: [...(sigs ?? [])],
+          diagnostics: ["review-diag"],
+        }),
+      ),
+    );
+    const ctx = context();
+    await executePlanBootstrap({ includeGenericMarkdown: false }, ctx);
+    expect(enrichSpy.mock.calls[0]).toStrictEqual([
+      ctx,
+      {
+        builtCandidates: [builtCand],
+        claimedCandidates: [claimCand],
+        builtSignals: [builtSig],
+        claimedSignals: [claimSig],
+        existingRequirements: [],
+        evidence: discovered().evidence,
+        includeGenericMarkdown: false,
+      },
+    ]);
+    expect(reviewSpy.mock.calls[0]?.[0]).toStrictEqual([enrichedClaimCand]);
+    expect(reviewSpy.mock.calls[0]?.[3]).toStrictEqual([enrichedClaimSig]);
+    const presented = plan.input();
+    expect(presented.candidates.map((c) => c.candidateId)).toStrictEqual([
+      "c-enriched",
+      "b-enriched",
+    ]);
+    expect(presented.sourceOnlySignals).toStrictEqual([
+      enrichedBuiltSig,
+      enrichedClaimSig,
+    ]);
+    expect(presented.contextDiagnostics).toStrictEqual([
+      "claim-diag",
+      "enrich-diag",
+      "review-diag",
+      "built-diag",
+    ]);
+  });
+
   test("shared subject facts are presented", async () => {
     const plan = stubs();
     plan.built.mockImplementation(() => ({
@@ -1328,6 +1415,116 @@ describe("existing KB knowledge", () => {
       sourcePath: "A.md",
       entityType: "req",
     });
+
+    // Unattached root with ensurePlugins still skips requirement texts even when prolog is supplied
+    for (const spy of spies.splice(0)) spy.mockRestore();
+    track(
+      spyOn(entities, "loadEntityIds").mockImplementation(async () => ["A"]),
+    );
+    const unattachedTexts = track(
+      spyOn(entities, "loadCurrentRequirementTexts"),
+    );
+    track(
+      spyOn(planningReview, "loadReviewRequirements").mockImplementation(
+        async () => new Map(),
+      ),
+    );
+    stubs(discovered({}, { activationState: "root_uninitialized" }));
+    await executePlanBootstrap(
+      {},
+      context({
+        prolog: {} as never,
+        ensurePlugins: async () => ({}) as never,
+      }),
+    );
+    expect(unattachedTexts).not.toHaveBeenCalled();
+
+    // Attached root WITHOUT ensurePlugins and without claims also skips requirement texts
+    for (const spy of spies.splice(0)) spy.mockRestore();
+    track(
+      spyOn(entities, "loadEntityIds").mockImplementation(async () => ["A"]),
+    );
+    const attachedNoPluginsTexts = track(
+      spyOn(entities, "loadCurrentRequirementTexts"),
+    );
+    track(
+      spyOn(planningReview, "loadReviewRequirements").mockImplementation(
+        async () => new Map(),
+      ),
+    );
+    stubs(discovered({}, { activationState: "root_active_thin" }));
+    await executePlanBootstrap({}, context({ prolog: {} as never }));
+    expect(attachedNoPluginsTexts).not.toHaveBeenCalled();
+
+    // Attached root WITH ensurePlugins but NO active offline binding also skips requirement texts
+    for (const spy of spies.splice(0)) spy.mockRestore();
+    track(
+      spyOn(entities, "loadEntityIds").mockImplementation(async () => [
+        "REQ-1",
+      ]),
+    );
+    const attachedInactivePluginTexts = track(
+      spyOn(entities, "loadCurrentRequirementTexts"),
+    );
+    track(
+      spyOn(planningReview, "loadReviewRequirements").mockImplementation(
+        async () => new Map(),
+      ),
+    );
+    track(
+      spyOn(
+        semanticEnrichment,
+        "hasActiveOfflineBootstrapPlugins",
+      ).mockImplementation(async () => false),
+    );
+    stubs(discovered({}, { activationState: "root_active_thin" }));
+    await executePlanBootstrap(
+      {},
+      context({
+        prolog: {} as never,
+        ensurePlugins: async () => ({}) as never,
+      }),
+    );
+    expect(attachedInactivePluginTexts).not.toHaveBeenCalled();
+
+    // Attached root WITH active offline bootstrap plugins loads current requirement texts even without claims
+    for (const spy of spies.splice(0)) spy.mockRestore();
+    track(
+      spyOn(entities, "loadEntityIds").mockImplementation(async () => [
+        "REQ-1",
+      ]),
+    );
+    const attachedPluginTexts = track(
+      spyOn(entities, "loadCurrentRequirementTexts").mockImplementation(
+        async () => [{ id: "REQ-1", title: "T1", semanticText: "S1" }],
+      ),
+    );
+    track(
+      spyOn(planningReview, "loadReviewRequirements").mockImplementation(
+        async () => new Map([["REQ-1", { modeled: true } as never]]),
+      ),
+    );
+    track(
+      spyOn(
+        semanticEnrichment,
+        "hasActiveOfflineBootstrapPlugins",
+      ).mockImplementation(async () => true),
+    );
+    const enrichSpy = track(
+      spyOn(semanticEnrichment, "enrichBootstrapWithOfflineSemantics"),
+    );
+    stubs(discovered({}, { activationState: "root_active_thin" }));
+    await executePlanBootstrap(
+      {},
+      context({
+        prolog: {} as never,
+        ensurePlugins: async () => ({}) as never,
+      }),
+    );
+    expect(attachedPluginTexts).toHaveBeenCalledTimes(1);
+    expect(enrichSpy.mock.calls[0]?.[1]?.existingRequirements).toStrictEqual([
+      { id: "REQ-1", title: "T1", semanticText: "S1", modeled: true },
+    ]);
   });
 
   test("a failed read blocks the plan with a binding diagnostic", async () => {

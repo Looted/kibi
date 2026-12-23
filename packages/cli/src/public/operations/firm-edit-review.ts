@@ -51,6 +51,7 @@ import {
 import { KbRejection } from "../../cli-errors.js";
 import type { ExtractionResult } from "../../extractors/markdown.js";
 import { createMaintenanceSourceAnalysisService } from "../../plugins/maintenance-source-analysis.js";
+import { readBlobsInBatches } from "../../traceability/git-change-snapshot.js";
 import { readSnapshotKnowledge } from "../../traceability/snapshot-knowledge.js";
 import {
   type ExtractedSymbol,
@@ -258,7 +259,9 @@ function readHeadFile(
 
 function readHeadKnowledge(workspaceRoot: string): readonly ExtractionResult[] {
   try {
-    return readSnapshotKnowledge(gitIn(workspaceRoot), "HEAD");
+    return readSnapshotKnowledge(gitIn(workspaceRoot), "HEAD", (oids) =>
+      readBlobsInBatches(workspaceRoot, oids),
+    );
   } catch {
     // No HEAD commit, or knowledge HEAD cannot compile: nothing was removed.
   }
@@ -1275,7 +1278,7 @@ async function executeFirmEditReviews(
 async function planSiblingReviews(
   entries: readonly SiblingReviewEntry[],
   workspaceRoot: string,
-  deps: ReviewFirmEditDeps,
+  deps: CallDeps,
   recordedAt: string,
   staged: boolean,
 ): Promise<PlannedSiblingReview[]> {
@@ -1288,7 +1291,7 @@ async function planSiblingReviews(
         {
           symbolsOf: deps.symbolsOf,
           readStaged: deps.readStaged,
-          knowledge: deps.siblingKnowledge ?? readReviewKnowledge,
+          knowledge: deps.siblingKnowledge,
           baseKnowledge: deps.headKnowledge,
           renames: deps.siblingRenames,
         },
@@ -1329,11 +1332,40 @@ async function planSiblingReviews(
   return planned;
 }
 
+/** The read, made once for each distinct set of arguments. */
+function once<Args extends unknown[], Result>(
+  read: (...args: Args) => Result,
+): (...args: Args) => Result {
+  const results = new Map<string, Result>();
+  return (...args) => {
+    const key = JSON.stringify(args);
+    if (!results.has(key)) results.set(key, read(...args));
+    return results.get(key) as Result;
+  };
+}
+
+type CallDeps = ReviewFirmEditDeps & {
+  siblingKnowledge: SiblingReviewDeps["knowledge"];
+};
+
+/**
+ * The deps of one call: each knowledge source is read once however many
+ * reviews the call carries. A later call reads it afresh.
+ */
+function callDeps(deps: ReviewFirmEditDeps): CallDeps {
+  return {
+    ...deps,
+    headKnowledge: once(deps.headKnowledge),
+    siblingKnowledge: once(deps.siblingKnowledge ?? readReviewKnowledge),
+  };
+}
+
 export async function executeReviewFirmEdit(
   input: ReviewFirmEditInput,
   context: OperationContext,
-  deps: ReviewFirmEditDeps = REVIEW_FIRM_EDIT_DEPS,
+  provided: ReviewFirmEditDeps = REVIEW_FIRM_EDIT_DEPS,
 ): Promise<OperationResult<Record<string, unknown>>> {
+  const deps = callDeps(provided);
   const siblingEntries = input.reviews.filter(isSiblingReviewEntry);
   const firmEntries = input.reviews.filter(
     (entry): entry is FirmEditReviewEntry => !isSiblingReviewEntry(entry),

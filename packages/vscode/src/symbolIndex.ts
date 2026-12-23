@@ -212,6 +212,8 @@ function parseSymbolsManifest(content: string): Array<Record<string, unknown>> {
       current = {
         id: unquote(idValue),
         links: [],
+        // rationale: an item that names no target links nothing
+        // Stryker disable next-line ArrayDeclaration
         relationships: [],
       };
       inLinks = false;
@@ -225,7 +227,7 @@ function parseSymbolsManifest(content: string): Array<Record<string, unknown>> {
     if (relationsIndent !== null) {
       // The list ends at the next key of the symbol itself.
       if (indent > relationsIndent || trimmed.startsWith("-")) {
-        const field = trimmed.match(/^(-\s+)?(type|target):\s*(.+)$/);
+        const field = trimmed.match(/^(-\s+)?(type|target):(.+)/);
         if (trimmed.startsWith("-")) {
           relation = {};
           (current.relationships as Array<Record<string, string>>).push(
@@ -243,7 +245,6 @@ function parseSymbolsManifest(content: string): Array<Record<string, unknown>> {
     if (trimmed === "relationships:") {
       relationsIndent = indent;
       relation = null;
-      inLinks = false;
       continue;
     }
 

@@ -39,8 +39,7 @@
     certificate_members_satisfiable/2,
     set_texts/2,
     verify_certificates/2,
-    kb_verify_certificates_file/2,
-    kb_verify_certificates_text/2
+    kb_verify_certificates_file/2
 ]).
 
 :- use_module(library(http/json)).
@@ -64,20 +63,8 @@ verification_version('kibi.verification.v1').
 kb_verify_certificates_file(Path, JsonString) :-
     setup_call_cleanup(
         open(Path, read, Stream, [encoding(utf8)]),
-        verify_bundle_stream(Stream, JsonString),
-        close(Stream)).
-
-%% kb_verify_certificates_text(+Text, -JsonString)
-% kb_verify_certificates_file/2 on the text of a bundle the caller read, so a
-% client of the engine socket never names a path for the engine to read.
-kb_verify_certificates_text(Text, JsonString) :-
-    setup_call_cleanup(
-        open_string(Text, Stream),
-        verify_bundle_stream(Stream, JsonString),
-        close(Stream)).
-
-verify_bundle_stream(Stream, JsonString) :-
-    json_read_dict(Stream, Bundle, [value_string_as(string)]),
+        json_read_dict(Stream, Bundle, [value_string_as(string)]),
+        close(Stream)),
     verify_certificates(Bundle, Report),
     with_output_to(string(JsonString), json_write_dict(current_output, Report, [width(0)])).
 

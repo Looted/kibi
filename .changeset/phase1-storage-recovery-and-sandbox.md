@@ -4,7 +4,7 @@
 "@getkibi/runtime": patch
 ---
 
-<!-- release: fix -->
+<!-- release: behaviour -->
 
 **Preserved subject hierarchies and safer rebase and recovery handling.** `kibi sync` and `kb_upsert` keep authored subject hierarchy links and front matter, and branch attachment and bootstrap recovery no longer write over state they cannot see.
 

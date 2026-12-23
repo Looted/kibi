@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-usage-core-arc",
+  "sourceFile": "packages/runtime/src/skill-system/validation.ts",
+  "symbol": "validateSkillBundle",
+  "verdict": "not_applicable",
+  "note": "The rule limits the authored kibi-usage body; this code reads that body and adds nothing to it.",
+  "statementHash": "sha256:0f6ce42256a2ee07b0002c3043d9b962a95aae043b0fb79b678b00f3ca2a4f5c",
+  "codeHash": "sha256:5b5716d72b812a4386da62de33a51a4f428140d09e97580a20d0b7cfa183bd31",
+  "recordedAt": "2026-12-23T20:31:14.376Z"
+}
