@@ -636,3 +636,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-ed98142f2e11
+  - type: executable_for
+    from: SYM-cli-logged-git-calls
+    to: TEST-source-analysis-v2-contract
+    created_at: 2026-12-23T04:20:46.823Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-3959cde45ae3
+  - type: executable_for
+    from: SYM-cli-logged-git-calls
+    to: TEST-kibi-sibling-rule-verdicts
+    created_at: 2026-12-23T04:20:46.856Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-768752579e6d
