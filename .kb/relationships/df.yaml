@@ -482,3 +482,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-d7a56fddd79c
+  - type: assumes
+    from: SCEN-kibi-test-obligation-unstated-values
+    to: FACT-kibi-test-obligation-unstated-values-accepted
+    created_at: 2026-12-23T09:24:24.465Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-ca5a1a2c233f
+  - type: verified_by
+    from: SCEN-kibi-test-obligation-unstated-values
+    to: TEST-e2e-kibi-test-obligation-coverage
+    created_at: 2026-12-23T09:24:24.585Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-0396f03a02fe
