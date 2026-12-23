@@ -67,12 +67,14 @@ function endsValue(previous: Token | undefined): boolean {
 }
 
 function tokenize(source: string): readonly Token[] {
-  // Stryker disable next-line ArrayDeclaration: a leading non-token has no kind or text, so nothing reads it
+  // rationale: a leading non-token has no kind or text, so nothing reads it
+  // Stryker disable next-line ArrayDeclaration
   const tokens: Token[] = [];
   const pattern = new RegExp(TOKEN_RE);
   const space = /\s*/y;
   let index = 0;
-  // Stryker disable next-line EqualityOperator: at the end nothing matches and the loop breaks
+  // rationale: at the end nothing matches and the loop breaks
+  // Stryker disable next-line EqualityOperator
   while (index < source.length) {
     space.lastIndex = index;
     space.exec(source);
@@ -88,16 +90,19 @@ function tokenize(source: string): readonly Token[] {
       tokens.push({ kind: "string", text: quoted });
     } else if (template !== undefined) {
       // The static head is what a module specifier is known to start with.
-      // Stryker disable next-line StringLiteral: split always returns a first element
+      // rationale: split always returns a first element
+      // Stryker disable next-line StringLiteral
       tokens.push({ kind: "string", text: template.split("${")[0] ?? "" });
     } else if (regex !== undefined && endsValue(tokens.at(-1))) {
-      // Stryker disable next-line ObjectLiteral,StringLiteral: any token that does not end a value lets the next "/" open a regex
+      // rationale: any token that does not end a value lets the next "/" open a regex
+      // Stryker disable next-line ObjectLiteral,StringLiteral
       tokens.push({ kind: "punctuation", text: "/" });
       index = match.index + 1;
     } else if (word !== undefined) {
       tokens.push({ kind: "word", text: word });
     } else {
-      // Stryker disable next-line StringLiteral: the kind and the stand-in text are only compared as "not a value"
+      // rationale: the kind and the stand-in text are only compared as "not a value"
+      // Stryker disable next-line StringLiteral
       tokens.push({ kind: "punctuation", text: other ?? "regex" });
     }
   }
