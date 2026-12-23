@@ -21,16 +21,28 @@
  * one side were checked when that side committed them. See
  * docs/mutation-testing.md.
  *
- * Environment: KIBI_STAGED_MUTATION=0 skips the check;
- * KIBI_STAGED_MUTATION_TIMEOUT sets the time cap in seconds (default 900).
+ * `--base <ref>` runs the same check over a branch instead of the index (the
+ * CI backstop in .github/workflows/ci.yml): the lines `HEAD` changes relative
+ * to its merge base with `<ref>`, so a commit that skipped the hook, or was
+ * made before it existed, is checked when its pull request is.
+ *
+ * Environment: KIBI_STAGED_MUTATION=0 skips the commit-time check (not the
+ * `--base` check); KIBI_STAGED_MUTATION_TIMEOUT sets the time cap in seconds
+ * (default 900); KIBI_STAGED_MUTATION_CONCURRENCY sets Stryker's worker count.
  */
 
 import { spawn, spawnSync } from "node:child_process";
 import { mkdirSync, readFileSync, rmSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import ts from "typescript";
 
 export const DEFAULT_TIMEOUT_SECONDS = 900;
+/**
+ * The most lines of one whole-file module the sharded plan hands to one
+ * shard; a longer module is split into parts (see `splitModule`).
+ */
+export const SPLIT_PART_LINES = 900;
 export const REPORT_PATH = "reports/mutation/staged/mutation.json";
 const DEFAULT_KILL_GRACE_MS = 2000;
 
@@ -67,6 +79,13 @@ export interface LaneScope {
   tests: string[];
   /** The files in scope. */
   modules: string[];
+}
+
+export interface Shard {
+  /** 1-based shard number. */
+  index: number;
+  /** Total number of shards. */
+  total: number;
 }
 
 export interface Scope {
@@ -165,6 +184,139 @@ export function laneMutates(lane: Lane, file: string): boolean {
   return included;
 }
 
+/**
+ * The lines before which a file may be cut: the first line of each top-level
+ * statement, and of each member of a top-level class, that follows a
+ * statement or member ending on an earlier line. Stryker keeps a mutant only
+ * when its whole node lies inside a `path:start-end` range, and no node it
+ * mutates crosses such a line, so ranges cut there lose no mutant.
+ */
+export function cutLines(file: string, source: string): number[] {
+  const tree = ts.createSourceFile(file, source, ts.ScriptTarget.Latest, true);
+  const lineOf = (position: number) =>
+    tree.getLineAndCharacterOfPosition(position).line + 1;
+  const cuts: number[] = [];
+  const between = (nodes: ts.NodeArray<ts.Node>) => {
+    nodes.forEach((node, at) => {
+      const previous = nodes[at - 1];
+      if (previous === undefined) return;
+      const line = lineOf(previous.end) + 1;
+      if (lineOf(node.getStart(tree)) >= line) cuts.push(line);
+    });
+  };
+  between(tree.statements);
+  for (const statement of tree.statements) {
+    if (ts.isClassDeclaration(statement)) between(statement.members);
+  }
+  return cuts.sort((a, b) => a - b);
+}
+
+/** The number of lines of a text; a final newline starts no new line. */
+export function lineCount(source: string): number {
+  return source.split("\n").length - (source.endsWith("\n") ? 1 : 0);
+}
+
+/**
+ * A file's lines as at most `parts` consecutive ranges, cut only at `cuts`,
+ * with the longest range as short as those cuts allow.
+ */
+export function splitRanges(
+  lines: number,
+  cuts: number[],
+  parts: number,
+): LineRange[] {
+  const ends = [...cuts.map((line) => line - 1), lines];
+  // Fill each range up to `longest` lines; a single stretch between two cuts
+  // that is longer than that stays whole.
+  const fill = (longest: number) => {
+    const ranges: LineRange[] = [];
+    let start = 1;
+    let end = 0;
+    for (const next of ends) {
+      if (end >= start && next - start + 1 > longest) {
+        ranges.push({ start, end });
+        start = end + 1;
+      }
+      end = next;
+    }
+    ranges.push({ start, end });
+    return ranges;
+  };
+  let low = 1;
+  let high = lines;
+  while (low < high) {
+    const middle = Math.floor((low + high) / 2);
+    if (fill(middle).length > parts) low = middle + 1;
+    else high = middle;
+  }
+  return fill(low);
+}
+
+/** The ranges a whole-file module is mutated in, one per part. */
+export function splitModule(
+  file: string,
+  source: string,
+  shards: number,
+): LineRange[] {
+  const lines = lineCount(source);
+  const parts = Math.min(shards, Math.ceil(lines / SPLIT_PART_LINES));
+  return parts < 2
+    ? [{ start: 1, end: lines }]
+    : splitRanges(lines, cutLines(file, source), parts);
+}
+
+interface ModuleWork {
+  lane: LaneName;
+  file: string;
+  specs: string[];
+  runTests: string[];
+  /** Lines to mutate, which the sharded plan balances. */
+  size: number;
+}
+
+/**
+ * The work of one shard: long whole-file modules split into parts, then the
+ * largest work first, each onto the shard with the fewest lines so far among
+ * those that hold no other part of its module. Parts of one module run the
+ * same tests, so they cost about the same per mutant and are spread out.
+ */
+function shardWork(
+  work: (ModuleWork & { whole: boolean })[],
+  shard: Shard,
+  sourceOf: (file: string) => string,
+): ModuleWork[] {
+  const units = work.flatMap((entry): ModuleWork[] => {
+    if (!entry.whole) return [entry];
+    const ranges = splitModule(entry.file, sourceOf(entry.file), shard.total);
+    return ranges.map(({ start, end }) => ({
+      ...entry,
+      specs:
+        ranges.length === 1 ? entry.specs : [`${entry.file}:${start}-${end}`],
+      size: end - start + 1,
+    }));
+  });
+  const loads = Array.from({ length: shard.total }, () => 0);
+  const selected: ModuleWork[] = [];
+  units.sort(
+    (a, b) =>
+      b.size - a.size ||
+      a.lane.localeCompare(b.lane) ||
+      a.file.localeCompare(b.file),
+  );
+  // A module has at most one part per shard, so a shard free of it is left.
+  const holds = loads.map(() => new Set<string>());
+  for (const unit of units) {
+    const open = loads.map((load, shardAt) =>
+      holds[shardAt]?.has(unit.file) ? Number.POSITIVE_INFINITY : load,
+    );
+    const at = open.indexOf(Math.min(...open));
+    holds[at]?.add(unit.file);
+    loads[at] = (loads[at] as number) + unit.size;
+    if (at === shard.index - 1) selected.push(unit);
+  }
+  return selected;
+}
+
 function sorted(values: Iterable<string>): string[] {
   return [...new Set(values)].sort();
 }
@@ -177,9 +329,10 @@ export function resolveScope(
   staged: string[],
   lanes: Lane[],
   rangesOf: (file: string) => LineRange[],
+  sharding?: { shard: Shard; sourceOf: (file: string) => string },
 ): Scope {
   const notes: string[] = [];
-  const lanesScope: LaneScope[] = [];
+  const work: (ModuleWork & { whole: boolean })[] = [];
   for (const lane of lanes) {
     const whole = new Set<string>();
     for (const file of staged) {
@@ -193,27 +346,45 @@ export function resolveScope(
         );
       }
     }
+    const sources = staged.filter((file) => laneMutates(lane, file));
+    for (const file of sorted([...sources, ...whole])) {
+      const isWhole = whole.has(file);
+      const ranges = isWhole ? [] : mergeRanges(rangesOf(file));
+      if (!isWhole && ranges.length === 0) continue;
+      work.push({
+        lane: lane.name,
+        file,
+        whole: isWhole,
+        specs: isWhole ? [file] : mutateSpecs(file, ranges),
+        runTests: lane.modules[file]?.runTests ?? lane.defaultTests,
+        size: ranges.reduce((sum, { start, end }) => sum + end - start + 1, 0),
+      });
+    }
+  }
+  const selected =
+    sharding === undefined
+      ? work
+      : shardWork(work, sharding.shard, sharding.sourceOf);
+  const lanesScope: LaneScope[] = [];
+  for (const lane of lanes) {
+    const laneWork = selected
+      .filter((entry) => entry.lane === lane.name)
+      .sort((a, b) => a.file.localeCompare(b.file));
+    if (laneWork.length === 0) continue;
     const mutate: string[] = [];
     const tests = new Set<string>();
     const modules: string[] = [];
-    const sources = staged.filter((file) => laneMutates(lane, file));
-    for (const file of sorted([...sources, ...whole])) {
-      const ranges = whole.has(file) ? [] : mergeRanges(rangesOf(file));
-      if (!whole.has(file) && ranges.length === 0) continue;
-      mutate.push(...(whole.has(file) ? [file] : mutateSpecs(file, ranges)));
-      modules.push(file);
-      for (const test of lane.modules[file]?.runTests ?? lane.defaultTests) {
-        tests.add(test);
-      }
+    for (const entry of laneWork) {
+      mutate.push(...entry.specs);
+      if (!modules.includes(entry.file)) modules.push(entry.file);
+      for (const test of entry.runTests) tests.add(test);
     }
-    if (modules.length > 0) {
-      lanesScope.push({
-        lane: lane.name,
-        mutate,
-        tests: sorted(tests),
-        modules,
-      });
-    }
+    lanesScope.push({
+      lane: lane.name,
+      mutate,
+      tests: sorted(tests),
+      modules,
+    });
   }
   return { lanes: lanesScope, notes: sorted(notes) };
 }
@@ -377,6 +548,8 @@ export interface Deps {
   root: string;
   /** Runs git in the repository and returns stdout. */
   git: (args: string[]) => string;
+  /** The text of a file in the working tree. */
+  readSource: (file: string) => string;
   loadLanes: () => Promise<Lane[]>;
   run: (options: RunOptions) => Promise<RunResult>;
   readReport: () => string | undefined;
@@ -398,6 +571,8 @@ export interface CommitChange {
   rangesOf: (file: string) => LineRange[];
   /** Whether the commit is a merge. */
   merge: boolean;
+  /** The merge base a branch check compared with (set by `rangeChange`). */
+  mergeBase?: string;
 }
 
 /**
@@ -486,6 +661,52 @@ export function commitChange(
   };
 }
 
+/**
+ * What a branch changes against its merge base with `base`: the files `HEAD`
+ * adds or modifies since the merge base and the lines it changes there. The
+ * merge base, not the tip of `base`, keeps what `base` gained since the
+ * branch left it out of the comparison; a merge of `base` into the branch
+ * brings in nothing the merge base lacks. The working tree is the checkout of
+ * `HEAD`, which is what Stryker reads.
+ */
+export function rangeChange(
+  git: (args: string[]) => string,
+  base: string,
+): CommitChange & { mergeBase: string } {
+  const mergeBase = git(["merge-base", base, "HEAD"]).trim();
+  if (mergeBase === "") {
+    throw new Error(`git merge-base ${base} HEAD printed nothing`);
+  }
+  const files = git([
+    "diff",
+    "--name-only",
+    "-z",
+    "--diff-filter=ACMR",
+    mergeBase,
+    "HEAD",
+  ])
+    .split("\0")
+    .filter(Boolean);
+  return {
+    files,
+    merge: false,
+    mergeBase,
+    rangesOf: (file) =>
+      parseDiffHunks(
+        git([
+          "diff",
+          "-U0",
+          "--no-color",
+          "--no-ext-diff",
+          mergeBase,
+          "HEAD",
+          "--",
+          file,
+        ]),
+      ),
+  };
+}
+
 /** A staged path and, for a rename, its path in the commit compared. */
 export interface NameStatus {
   path: string;
@@ -523,24 +744,65 @@ export function parseNameStatus(text: string): NameStatus[] {
   return entries;
 }
 
-/** The check: 0 when it passes or is skipped, 1 when it blocks the commit. */
-export async function stagedMutation(deps: Deps): Promise<number> {
+export interface CheckOptions {
+  /** Check `HEAD` against its merge base with this ref, not the index. */
+  base?: string;
+  /** Run only one shard of the scoped modules (for parallel CI runs). */
+  shard?: Shard;
+}
+
+/**
+ * The check: 0 when it passes or is skipped, 1 when it blocks the commit (or,
+ * with `base`, fails the branch). The branch check ignores KIBI_STAGED_MUTATION=0:
+ * it is the backstop for commits that skipped the hook.
+ */
+export async function stagedMutation(
+  deps: Deps,
+  options: CheckOptions = {},
+): Promise<number> {
   const { env, log } = deps;
-  if (env.KIBI_STAGED_MUTATION === "0") {
+  if (options.base === undefined && env.KIBI_STAGED_MUTATION === "0") {
     log("staged mutation check skipped (KIBI_STAGED_MUTATION=0)");
     return 0;
   }
-  const change = commitChange(deps.git, deps.mergeHeads());
+  const change =
+    options.base === undefined
+      ? commitChange(deps.git, deps.mergeHeads())
+      : rangeChange(deps.git, options.base);
+  if (change.mergeBase !== undefined) {
+    log(
+      `staged mutation: checking the lines changed since ${change.mergeBase.slice(0, 12)}, the merge base with ${options.base} (${change.files.length} file(s))`,
+    );
+  }
   if (change.merge) {
     log(
       `staged mutation: merge commit, checking only what differs from every parent (${change.files.length} file(s))`,
     );
   }
-  if (change.files.length === 0) return 0;
+  if (change.files.length === 0) {
+    if (options.base !== undefined) {
+      log("staged mutation: no changed file to mutate");
+    }
+    return 0;
+  }
   const lanes = await deps.loadLanes();
-  const scope = resolveScope(change.files, lanes, change.rangesOf);
+  const scope = resolveScope(
+    change.files,
+    lanes,
+    change.rangesOf,
+    options.shard && { shard: options.shard, sourceOf: deps.readSource },
+  );
   for (const note of scope.notes) log(`staged mutation: ${note}`);
-  if (scope.lanes.length === 0) return 0;
+  if (scope.lanes.length === 0) {
+    if (options.shard !== undefined) {
+      log(
+        `staged mutation: shard ${options.shard.index}/${options.shard.total} has nothing to mutate`,
+      );
+    } else if (options.base !== undefined) {
+      log("staged mutation: no changed line in a module a lane gates");
+    }
+    return 0;
+  }
 
   const started = deps.now();
   const deadline = started + timeoutSeconds(env) * 1000;
@@ -685,6 +947,7 @@ export function realDeps(root: string): Deps {
       return result.stdout;
     },
     loadLanes: () => loadLanes(root),
+    readSource: (file) => readFileSync(join(root, file), "utf8"),
     run: runProcess,
     mergeHeads: () => {
       const result = spawnSync(
@@ -719,12 +982,40 @@ export function realDeps(root: string): Deps {
   };
 }
 
+/** The options of the command line: `--base <ref>` and/or `--shard <index>/<total>`. */
+export function parseArgs(argv: string[]): CheckOptions {
+  const usage =
+    "usage: staged-mutation.ts [--base <ref>] [--shard <index>/<total>]";
+  const options: CheckOptions = {};
+  for (let i = 0; i < argv.length; i += 2) {
+    const flag = argv[i];
+    const value = argv[i + 1];
+    if (value === undefined || value === "") throw new Error(usage);
+    if (flag === "--base") {
+      if (options.base !== undefined) throw new Error(usage);
+      options.base = value;
+    } else if (flag === "--shard") {
+      if (options.shard !== undefined) throw new Error(usage);
+      const match = /^(\d+)\/(\d+)$/.exec(value);
+      if (match === null) throw new Error(usage);
+      const index = Number(match[1]);
+      const total = Number(match[2]);
+      if (total < 1 || index < 1 || index > total) throw new Error(usage);
+      options.shard = { index, total };
+    } else {
+      throw new Error(usage);
+    }
+  }
+  return options;
+}
+
 export async function main(
   root = resolve(fileURLToPath(new URL("..", import.meta.url))),
   deps: Deps = realDeps(root),
+  argv: string[] = [],
 ): Promise<number> {
   try {
-    return await stagedMutation(deps);
+    return await stagedMutation(deps, parseArgs(argv));
   } catch (error) {
     // Fail closed: a check that cannot run must not wave the commit through.
     deps.log(`staged mutation check failed to run: ${String(error)}`);
@@ -732,4 +1023,5 @@ export async function main(
   }
 }
 
-if (import.meta.main) process.exitCode = await main();
+// biome-ignore format: one line, so the entry point is a covered line.
+if (import.meta.main) process.exitCode = await main(resolve(fileURLToPath(new URL("..", import.meta.url))), undefined, process.argv.slice(2));

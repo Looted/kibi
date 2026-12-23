@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-symbol-manifest-import",
+  "sourceFile": "packages/cli/src/utils/yaml-frontmatter.ts",
+  "symbol": "stringifyYaml",
+  "verdict": "keeps",
+  "note": "stringifyYaml writes YAML and takes no part in importing symbol definitions; its link moved to the rewrite requirement.",
+  "statementHash": "sha256:2108f579a9011d5070089687fcbff213e12e560cfc83493ea9d878f8ef5b46c4",
+  "codeHash": "removed",
+  "startLine": 0,
+  "endLine": 0,
+  "recordedAt": "2026-12-22T22:09:02.137Z"
+}

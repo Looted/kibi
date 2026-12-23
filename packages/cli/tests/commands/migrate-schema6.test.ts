@@ -95,7 +95,7 @@ describe("kibi migrate to schema 6", () => {
     expect(
       JSON.parse(readFileSync(path.join(root, ".kb/manifest.json"), "utf8"))
         .schemaVersion,
-    ).toBe(22);
+    ).toBe(23);
     const result = runKibi(["migrate", "--yes"], root);
     expect(result.status).toBe(0);
     expect(result.stdout).toContain("No migration needed");
@@ -209,7 +209,7 @@ describe("kibi migrate to schema 6", () => {
       expect(
         JSON.parse(readFileSync(path.join(root, ".kb/manifest.json"), "utf8"))
           .schemaVersion,
-      ).toBe(22);
+      ).toBe(23);
       const requirement = frontmatter(
         path.join(root, ".kb/requirements/REQ-upload-resume.md"),
       );
@@ -494,7 +494,7 @@ describe("kibi migrate to schema 6", () => {
       );
       expect(audit).toMatchObject({
         fromVersion: 5,
-        toVersion: 22,
+        toVersion: 23,
         entityOriginBackfill: 4,
         steps: [
           "entity-origin-v6",
@@ -514,6 +514,7 @@ describe("kibi migrate to schema 6", () => {
           "kibi-level-v20",
           "assumptions-v21",
           "case-witnesses-v22",
+          "domain-coverage-v23",
         ],
       });
 

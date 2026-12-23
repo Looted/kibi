@@ -20,6 +20,12 @@ function parseSkillFrontmatter(markdown: string): {
   const normalized = markdown.startsWith("\uFEFF")
     ? markdown.slice(1)
     : markdown;
+  // The empty block is tried first: the lazy body of the general form would
+  // otherwise run past it to a later `---` rule and read the body as YAML.
+  const empty = /^---[ \t]*\r?\n(?:---|\.\.\.)[ \t]*(?:\r?\n|$)/.exec(
+    normalized,
+  );
+  if (empty) return { data: {}, content: normalized.slice(empty[0].length) };
   const match =
     /^---[ \t]*\r?\n([\s\S]*?)\r?\n(?:---|\.\.\.)[ \t]*(?:\r?\n|$)/.exec(
       normalized,

@@ -132,6 +132,7 @@ function makeContext(
   overrides?: {
     fs?: FilesystemPort;
     failStoreAtUpsert?: number;
+    onStoreFault?: () => void;
   },
 ): OperationContext {
   let upsertCall = 0;
@@ -144,6 +145,7 @@ function makeContext(
           overrides?.failStoreAtUpsert !== undefined &&
           upsertCall >= overrides.failStoreAtUpsert
         ) {
+          overrides.onStoreFault?.();
           return {
             success: false,
             bindings: {},
@@ -208,12 +210,10 @@ describe("executeApplyPlan step-wise fault injection and journal preservation", 
       hasSecondaryDoc: fc.boolean(),
       primarySeed: fc.stringMatching(/^[A-Za-z0-9 ,._-]{4,30}$/),
       updatedSeed: fc.stringMatching(/^[A-Za-z0-9 ,._-]{4,30}$/),
-      faultMode: fc.constantFrom(
-        "write_fail_1",
-        "write_fail_2",
-        "rename_fail_1",
-        "store_fail_1",
-      ),
+      faultMode: fc.constantFrom("write", "rename", "store"),
+      // Which write, rename or store upsert fails. An index past the last one
+      // the apply performs injects nothing, and the apply must then succeed.
+      faultAt: fc.integer({ min: 1, max: 8 }),
       faultCode: fc.constantFrom("EIO", "ENOSPC", "EACCES"),
     });
 
@@ -251,23 +251,23 @@ describe("executeApplyPlan step-wise fault injection and journal preservation", 
             extraDocBody: extraBody,
           });
 
+          let injected = false;
           let writeCount = 0;
           let renameCount = 0;
           const faultyFs: FilesystemPort = {
             ...nodeFilesystem,
             writeFile: async (target, content) => {
               writeCount += 1;
-              if (
-                (spec.faultMode === "write_fail_1" && writeCount === 1) ||
-                (spec.faultMode === "write_fail_2" && writeCount === 2)
-              ) {
+              if (spec.faultMode === "write" && writeCount === spec.faultAt) {
+                injected = true;
                 throw errno(spec.faultCode, "injected write fault");
               }
               await nodeFilesystem.writeFile(target, content);
             },
             rename: async (fromPath, toPath) => {
               renameCount += 1;
-              if (spec.faultMode === "rename_fail_1" && renameCount === 1) {
+              if (spec.faultMode === "rename" && renameCount === spec.faultAt) {
+                injected = true;
                 throw errno(spec.faultCode, "injected rename fault");
               }
               if (nodeFilesystem.rename) {
@@ -277,18 +277,29 @@ describe("executeApplyPlan step-wise fault injection and journal preservation", 
           };
 
           const faultyContext = makeContext(cwd, {
-            fs: spec.faultMode === "store_fail_1" ? nodeFilesystem : faultyFs,
-            ...(spec.faultMode === "store_fail_1"
-              ? { failStoreAtUpsert: 1 }
+            fs: spec.faultMode === "store" ? nodeFilesystem : faultyFs,
+            ...(spec.faultMode === "store"
+              ? {
+                  failStoreAtUpsert: spec.faultAt,
+                  onStoreFault: () => {
+                    injected = true;
+                  },
+                }
               : {}),
           });
 
-          await expect(
-            executeApplyPlan(
-              { plan, approvedPlanHash: plan.planHash },
-              faultyContext,
-            ),
-          ).rejects.toThrow();
+          const faulted = await executeApplyPlan(
+            { plan, approvedPlanHash: plan.planHash },
+            faultyContext,
+          ).then(
+            (result) => ({ result, error: undefined }),
+            (error: unknown) => ({ result: undefined, error }),
+          );
+          if (!injected) {
+            expect(faulted.result?.structuredContent.outcome).toBe("applied");
+            return;
+          }
+          expect(faulted.error).toBeDefined();
 
           // Invariant 1: pre-existing files keep exact bytes; created files are absent.
           if (existingBody === null) {
@@ -339,7 +350,7 @@ describe("executeApplyPlan step-wise fault injection and journal preservation", 
           restoreEnv();
         }
       }),
-      { numRuns: 24 },
+      { numRuns: 100 },
     );
 
     const cliDir = createGitWorkspace();
@@ -380,7 +391,7 @@ describe("executeApplyPlan step-wise fault injection and journal preservation", 
     } finally {
       runCli(cliDir, ["engine", "stop"]);
     }
-  }, 90_000);
+  }, 180_000);
 
   test("corrupt or non-ENOENT unreadable plan journals fail closed without clobbering existing journal bytes", async () => {
     await fc.assert(

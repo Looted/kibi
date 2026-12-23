@@ -4,11 +4,11 @@
   "sourceFile": "packages/core/src/kb.pl",
   "symbol": "kb_save_locked",
   "verdict": "keeps",
-  "note": "Saving and journal durability are unchanged; compaction no longer deletes audit resources before saving.",
+  "note": "The file only gained kb_use_core_module, which loads a named core module; this predicate is unchanged and writes, commits, saves and migrates as before.",
   "statementHash": "sha256:3abf43ef211d26db65f5890f30418e3bc6de674d9fd89f0c902a9d821b4200e1",
-  "codeHash": "sha256:fb50044f8f933c54b6fc210dbe3ebb383f014f59184eb4eb6d24641c2ff5f114",
+  "codeHash": "sha256:f611c3cd6cee30d21e971adfafd1e800d29bb9e984938651d9a471a272790f90",
   "startLine": 1,
-  "endLine": 4182,
-  "stripFrom": 4182,
-  "recordedAt": "2026-12-22T23:06:39.997Z"
+  "endLine": 4186,
+  "stripFrom": 4186,
+  "recordedAt": "2026-12-23T08:07:24.361Z"
 }

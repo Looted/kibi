@@ -566,3 +566,66 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-6e19119a4a31
+  - type: verified_by
+    from: REQ-sync-quarantine-test-source-whose-proof
+    to: TEST-kibi-sync-committed-receipt-history
+    created_at: 2026-12-22T21:19:44.052Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-8068aed6b3d3
+  - type: relates_to
+    from: REQ-sync-quarantine-test-source-whose-proof
+    to: REQ-kibi-proof-receipt-compaction
+    created_at: 2026-12-22T21:32:41.530Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-3d646c2d5cb5
+  - type: relates_to
+    from: REQ-sync-quarantine-test-source-whose-proof
+    to: REQ-kibi-proof-receipt-freshness
+    created_at: 2026-12-22T21:32:41.610Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-967fccb0ede4
+  - type: relates_to
+    from: REQ-sync-quarantine-test-source-whose-proof
+    to: REQ-kibi-proof-receipt-max-age
+    created_at: 2026-12-22T21:32:41.687Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-491aa9e4318d
+  - type: relates_to
+    from: REQ-sync-quarantine-test-source-whose-proof
+    to: REQ-kibi-sync-quarantines-failed-sources
+    created_at: 2026-12-22T21:32:41.713Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-87ce834ffc8f
+  - type: constrains
+    from: REQ-sync-quarantine-test-source-whose-proof
+    to: FACT-kibi-sync-quarantine-subject
+    created_at: 2026-12-22T21:36:56.923Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-d6902087a346
+  - type: specified_by
+    from: REQ-sync-quarantine-test-source-whose-proof
+    to: SCEN-sync-committed-receipt-history
+    created_at: 2026-12-23T02:54:49.118Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-18d3047ce299
+  - type: specified_by
+    from: REQ-sync-quarantine-test-source-whose-proof
+    to: SCEN-NEG-sync-committed-receipt-history
+    created_at: 2026-12-23T02:54:58.484Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-c68b1bb8f190
+  - type: requires_property
+    from: REQ-sync-quarantine-test-source-whose-proof
+    to: FACT-sync-receipts-as-new-left
+    created_at: 2026-12-23T04:33:07.562Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-113d386ee7b8

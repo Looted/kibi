@@ -545,6 +545,20 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-6b23ea169e3a
+  - type: covered_by
+    from: SYM-sibling-rules-range-sibling-review-listing
+    to: TEST-kibi-commit-gate-sibling-rules
+    created_at: 2026-12-19T03:17:20.183Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-f92d808cf94d
+  - type: implements
+    from: SYM-sibling-rules-range-sibling-review-listing
+    to: REQ-kibi-sibling-verdicts-from-change-tree
+    created_at: 2026-12-19T06:23:00.806Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-05dba206a5f8
   - type: specified_by
     from: REQ-release-dry-run-build-pack-install
     to: SCEN-release-dry-run-build-pack-install
@@ -601,3 +615,31 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-c9d8ec978eff
+  - type: implements
+    from: SYM-runtime-loaded-klsm-engine
+    to: REQ-optional-getkibi-plugin-local-semantic-plugin
+    created_at: 2026-12-21T22:29:19.847Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-01c2cf8b9c33
+  - type: covered_by
+    from: SYM-runtime-loaded-klsm-engine
+    to: TEST-plugin-local-semantic
+    created_at: 2026-12-21T22:29:19.873Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-236136829747
+  - type: implements
+    from: SYM-error-report-kibi-printable-formal
+    to: REQ-engine-daemon-refuse-goal-sent-query
+    created_at: 2026-12-23T04:32:14.630Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-986ea6959006
+  - type: covered_by
+    from: SYM-error-report-kibi-printable-formal
+    to: TEST-engine-socket-goal-allow-list
+    created_at: 2026-12-23T04:32:14.684Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-3a59367521cc

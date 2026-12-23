@@ -99,12 +99,12 @@ describe("runJsonModuleQuery branch coverage", () => {
   });
 
   test("loads modules interactively for PrologProcess instances when one-shot mode is disabled", async () => {
-    const { modulePath } = createCoreFixture();
+    createCoreFixture();
     const prolog = Object.create(PrologProcess.prototype);
     prolog.invalidateCache = mock(() => {});
     const query = mock(async (goal: string | string[]) => {
       const text = Array.isArray(goal) ? goal.join(",") : goal;
-      if (text.startsWith("use_module(")) {
+      if (text.startsWith("kb:kb_use_core_module(")) {
         return ok();
       }
 
@@ -128,7 +128,7 @@ describe("runJsonModuleQuery branch coverage", () => {
     expect(result).toEqual({ loaded: true });
     expect(query).toHaveBeenCalledTimes(2);
     expect(String(query.mock.calls[0]?.[0] ?? "")).toContain(
-      `use_module('${modulePath.replace(/\\/g, "/")}')`,
+      "kb:kb_use_core_module('discovery.pl')",
     );
     expect(query.mock.calls[1]?.[0]).toBe("demo(JsonString)");
   });
@@ -144,10 +144,7 @@ describe("runJsonModuleQuery branch coverage", () => {
       configurable: true,
     });
     prolog.query = mock(async (goal: string | string[]) => {
-      if (
-        !Array.isArray(goal) &&
-        goal.startsWith("\\+ \\+ (module_property(kb")
-      ) {
+      if (!Array.isArray(goal) && goal.startsWith("kb:kb_use_core_module(")) {
         return fail("load boom");
       }
 

@@ -24,7 +24,6 @@ import { requireKnownSpec } from "../src/public/operations/catalog.js";
 import { failedEffectStatus } from "../src/public/operations/result-envelope.js";
 import { finishedAtPrecedesStartedAt } from "../src/public/proof-receipt.js";
 import { isBehaviorSourceEdit } from "../src/traceability/staged-impact-contract.js";
-import { skipNonIntegerFactNumber } from "../src/traceability/temp-kb.js";
 import { unreadableMigrationJournalError } from "../src/utils/branch-resolver.js";
 
 afterEach(() => {
@@ -40,9 +39,6 @@ describe("cli remasure11 leftover helpers", () => {
     );
     expect(relationshipFailureMessage("single", "batch")).toBe("single");
     expect(relationshipFailureMessage(undefined, "batch")).toBe("batch");
-    expect(skipNonIntegerFactNumber("value_int", 1.5)).toBe(true);
-    expect(skipNonIntegerFactNumber("value_int", 2)).toBe(false);
-    expect(skipNonIntegerFactNumber("value_number", 1.5)).toBe(false);
     expect(
       isBehaviorSourceEdit({
         path: "src/app.ts",

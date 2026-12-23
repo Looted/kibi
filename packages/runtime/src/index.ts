@@ -28,7 +28,10 @@ export type {
   KibiResultStatus,
   OperationContent,
   OperationEffect,
+  OperationInputOf,
   OperationName,
+  OperationOutputOf,
+  OperationRegistry,
   OperationResult,
   OperationSpec,
 } from "@getkibi/cli/operations";
@@ -335,6 +338,9 @@ export type {
   EnvValueSource,
   InspectSecretSourceOptions,
 } from "@getkibi/cli/env-bootstrap";
+
+/** The YAML reader and writer every Kibi file goes through. */
+export { parseYaml, stringifyYaml } from "@getkibi/cli/yaml";
 
 /** Canonical bundled-skill registry used by first-party adapters. */
 export {

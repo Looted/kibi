@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-docs-readme-published-links",
+  "sourceFile": "docs-site/benchmarks-chart.ts",
+  "symbol": "benchmarksShareSvg",
+  "verdict": "not_applicable",
+  "note": "benchmarksShareSvg only produces the standalone scatter SVG string, so it writes no README link, llms.txt index or landing page link to that index.",
+  "statementHash": "sha256:75013844e088a7667df1203a79dbca3f0801083597b173cf360cd42f782b4ff0",
+  "codeHash": "sha256:95eef65bebe15484b046f195399551ec2be82d515a74180de33b3ceec06d677d",
+  "recordedAt": "2026-12-23T00:05:35.692Z"
+}

@@ -6,6 +6,7 @@ import { join } from "node:path";
 import { toPrologString } from "../../../../src/prolog/codec.js";
 import * as entities from "../../../../src/public/operations/discovery-entities.js";
 import * as discovery from "../../../../src/public/operations/discovery-executors.js";
+import * as domainCoverage from "../../../../src/public/operations/domain-coverage.js";
 import * as legacy from "../../../../src/public/operations/legacy-migration-plan.js";
 import { buildMigrationPlan } from "../../../../src/public/operations/migration-plan.js";
 import type {
@@ -80,10 +81,7 @@ function context(extra: Partial<OperationContext> = {}): OperationContext {
 
 /** The goal of an operation JSON query, without the module load. */
 const goalOf = (goal: string) =>
-  goal.replace(
-    /^\(\\\+ \\\+ \(module_property\(kb, file\(KibiKbFile\)\) -> .*? ; use_module\('[^']*'\)\), /,
-    "",
-  );
+  goal.replace(/^\(kb:kb_use_core_module\('[^']*'\), /, "");
 
 describe("withBranchName", () => {
   const attached = { branchAttachment: { kbBranch: "feature/x" } } as never;
@@ -143,7 +141,7 @@ describe("executeFindGaps", () => {
       "discovery:find_gaps_json('req', ['verified_by'], ['specified_by'], ['core'], 'docs/', 5, 2, JsonString))",
     ]);
     expect(prolog.goals[0]).toMatch(
-      /^\(\\\+ \\\+ \(module_property\(kb, file\(KibiKbFile\)\) -> .*? ; use_module\('[^']*\/discovery\.pl'\)\), /,
+      /^\(kb:kb_use_core_module\('discovery\.pl'\), /,
     );
   });
 
@@ -238,6 +236,7 @@ describe("perContractTestBindings", () => {
   ) => {
     const root = workspace(files);
     const prolog = engine((goal): PrologQueryResult | undefined => {
+      if (goal.includes("domain_sources_json")) return json([]);
       if (goal.includes("kb_query_proof_contracts("))
         return { success: true, bindings: { Results: testRows(rows) } };
       if (goal.includes("kb_relationship(covered_by"))
@@ -283,6 +282,20 @@ describe("perContractTestBindings", () => {
       false,
     );
     expect(await perContractTestBindings(noFs)).toBeNull();
+  });
+
+  test("carries the code-read domain members under the reserved key", async () => {
+    Reflect.deleteProperty(process.env, "KIBI_PROOF_BINDING_MODE");
+    const domainSpy = spyOn(
+      domainCoverage,
+      "domainMembersBinding",
+    ).mockResolvedValue('\'SYM-hosts|\': ["claude", "codex"]');
+    spies.push(domainSpy);
+    const { ctx } = setup([]);
+    expect(await perContractTestBindings(ctx)).toBe(
+      "_{'$domain_members': _{'SYM-hosts|': [\"claude\", \"codex\"]}}",
+    );
+    expect(domainSpy).toHaveBeenCalledWith({ ...ctx, prolog: ctx.prolog });
   });
 
   test("carries each test's current fingerprint components under the reserved key", async () => {
@@ -400,7 +413,7 @@ describe("readCoveragePages", () => {
       10,
     );
     expect(pagesOf(small)).toEqual(["page(10, 3)"]);
-    expect(small.goals[0]).toContain("/discovery.pl')), page(10, 3)");
+    expect(small.goals[0]).toContain("('discovery.pl'), page(10, 3)");
     const broken = engine(() => ({
       success: false,
       bindings: {},
@@ -462,6 +475,7 @@ describe("executeCoverage", () => {
   };
   const coverageEngine = (answer: unknown = payload) =>
     engine((goal) => {
+      if (goal.includes("domain_sources_json")) return json([]);
       if (goal.includes("coverage_report_json")) return json(answer);
       if (goal.includes("kb_query_proof_contracts("))
         return { success: true, bindings: { Results: "[]" } };
@@ -523,6 +537,7 @@ describe("executeCoverage", () => {
     ]);
     Reflect.deleteProperty(process.env, "KIBI_PROOF_BINDING_MODE");
     const bound = engine((goal) => {
+      if (goal.includes("domain_sources_json")) return json([]);
       if (goal.includes("coverage_report_json")) return json(payload);
       if (goal.includes("kb_query_proof_contracts("))
         return {
@@ -671,7 +686,7 @@ describe("executeGraph", () => {
       await executeGraph({ seedIds: ["A"], depth }, context({ prolog }));
     expect(prolog.goals).toHaveLength(2);
     expect(prolog.goals[0]).toMatch(
-      /^\(\\\+ \\\+ \(module_property\(kb, file\(KibiKbFile\)\) -> .*? ; use_module\('[^']*\/discovery\.pl'\)\), /,
+      /^\(kb:kb_use_core_module\('discovery\.pl'\), /,
     );
   });
 

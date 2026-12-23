@@ -4,11 +4,11 @@
   "sourceFile": "packages/core/schema/entities.pl",
   "symbol": "entity_property",
   "verdict": "keeps",
-  "note": "Regenerated entities.pl from canonical Zod v4 domain-zod.ts preserving every entity_property/3 clause including semantic_text, semantic_inventory, logic_claims, and requirement metadata; 54/54 schema.plt tests pass.",
+  "note": "Two optional fact properties were declared; the migration preview planner is unaffected.",
   "statementHash": "sha256:9f7fa8b935289de178016ce86f4ebc73a9aba3d47074979fa2e66da45e7ea9e6",
-  "codeHash": "sha256:d8d4933c6815aa9133288f1ab48be6fc0e86218f1d3f141a17a31a0cdbfb8b14",
+  "codeHash": "sha256:ecad960fa6bf9ae37789ee5e3c1c5ee2ee85253be570fbb846a3d8b9a1555083",
   "startLine": 1,
-  "endLine": 152,
-  "stripFrom": 152,
-  "recordedAt": "2026-12-22T02:24:22.601Z"
+  "endLine": 197,
+  "stripFrom": 197,
+  "recordedAt": "2026-12-18T16:32:12.673Z"
 }

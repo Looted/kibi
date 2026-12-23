@@ -230,6 +230,16 @@ export function requireKnownSpec(
   return spec;
 }
 
+/**
+ * The catalog spec for one operation.
+ *
+ * The type follows the argument. A literal name such as `"kb_status"` gives
+ * that operation's spec with its own input and output types. A name typed as
+ * `OperationName` (or a union of all of them) gives
+ * {@link AnyResolvedOperationSpec}, whose `execute` takes `never`: a caller
+ * that dispatches at run time must validate the input against
+ * `businessInputSchema` and cast it.
+ */
 export function getSpec<K extends OperationName>(
   name: K,
 ): [K] extends [never]
@@ -246,6 +256,11 @@ export function getSpec<K extends OperationName>(
       : OperationRegistry[K];
 }
 
+/**
+ * Every catalog spec. The elements are {@link AnyResolvedOperationSpec}, so
+ * `execute` takes `never`; use {@link getSpec} with a literal name for a typed
+ * input.
+ */
 export function listSpecs(): readonly AnyResolvedOperationSpec[] {
   return OPERATION_CATALOG.map(withContractDefaults);
 }

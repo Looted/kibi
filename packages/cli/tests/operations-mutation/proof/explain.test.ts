@@ -1038,7 +1038,7 @@ describe("executeProofExplain", () => {
       ? { success: true }
       : { success: true, bindings: { JsonString: JSON.stringify(payload) } };
   const moduleGoal = (goal: string) =>
-    /^\(\\\+ \\\+ \(module_property\(kb, file\(KibiKbFile\)\) -> .*? ; use_module\('[^']*\/discovery\.pl'\)\), (.*)\)$/.exec(goal)?.[1];
+    /^\(kb:kb_use_core_module\('discovery\.pl'\), (.*)\)$/.exec(goal)?.[1];
 
   test("runs the requirement query with the workspace snapshot", async () => {
     process.env.KIBI_PROOF_BINDING_MODE = "strict-snapshot";

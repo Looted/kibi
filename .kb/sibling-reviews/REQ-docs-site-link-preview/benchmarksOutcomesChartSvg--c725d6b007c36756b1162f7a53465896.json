@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-docs-site-link-preview",
+  "sourceFile": "docs-site/benchmarks-chart.ts",
+  "symbol": "benchmarksOutcomesChartSvg",
+  "verdict": "not_applicable",
+  "note": "benchmarksOutcomesChartSvg only produces the inline passed-versus-failed bar SVG, which declares no canonical URL, Open Graph or Twitter tag and is not the link-preview image.",
+  "statementHash": "sha256:7f5f4fcbc12dd058f2191f5d5b75ac0a7e28badd5dc64e3837c9d105c1e40953",
+  "codeHash": "sha256:69230ca1c224798cbd14fcc11217fe9721fd4324a5d1bbcc4d1e706bf2fb76a5",
+  "recordedAt": "2026-12-23T00:05:35.692Z"
+}

@@ -165,7 +165,6 @@ const VOLATILE_ARTIFACTS = new Set([
   "source-analysis-cache.json",
   "freshness-memo.json",
   "branch.json",
-  "branch-store.json",
   ".kibi-lock-owner.json",
   ".kibi-lock-takeover.json",
   "plan-apply",

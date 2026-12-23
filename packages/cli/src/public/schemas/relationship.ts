@@ -16,16 +16,8 @@
  along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-import { z } from "zod";
-import {
-  type DomainRelationshipType,
-  RELATIONSHIP_TYPES,
-  relationshipZodSchema,
-} from "./domain-zod.js";
-
-const { $schema: _unusedSchema, ...generated } = z.toJSONSchema(
-  relationshipZodSchema,
-) as Record<string, unknown>;
+import type { DomainRelationshipType } from "./domain-zod.js";
+import { RELATIONSHIP_JSON_SCHEMA } from "./domain.generated.js";
 
 export interface RelationshipJsonSchema {
   $id: string;
@@ -44,14 +36,8 @@ export interface RelationshipJsonSchema {
   additionalProperties: boolean;
 }
 
-const relationshipSchema: RelationshipJsonSchema = {
-  ...(generated as Omit<RelationshipJsonSchema, "$id" | "title">),
-  $id: "relationship.schema.json",
-  title: "Relationship",
-  properties: {
-    ...((generated["properties"] as RelationshipJsonSchema["properties"]) ?? {}),
-    type: { type: "string", enum: RELATIONSHIP_TYPES },
-  },
-};
+// Derived from `relationshipZodSchema` at build time.
+const relationshipSchema =
+  RELATIONSHIP_JSON_SCHEMA as unknown as RelationshipJsonSchema;
 
 export default relationshipSchema;

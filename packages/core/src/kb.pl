@@ -11,6 +11,7 @@
     kb_storage_export/1,
     kb_migrate_legacy/2,
     with_kb_mutex/1,
+    kb_use_core_module/1,
     kb_assert_entity/2,
     kb_assert_entity_no_audit/2,
     kb_commit_upsert/5,
@@ -1104,6 +1105,31 @@ ensure_snapshot_current(DataFile) :-
     ;   throw(error(permission_error(save, kb, stale_snapshot), kb_save/0))
     ).
 
+%% kb_use_core_module(+File)
+% Load into user the core module File that sits next to this module, so a
+% client of a shared engine loads the engine's own copy, never its own. File
+% is one of the modules clients call; loading any other file would run it.
+kb_use_core_module(File) :-
+    (   kb_client_module(File)
+    ->  true
+    ;   throw(error(domain_error(kibi_core_module, File), kb_use_core_module/1))
+    ),
+    module_property(kb, file(Own)),
+    file_directory_name(Own, Directory),
+    directory_file_path(Directory, File, Path),
+    user:use_module(Path).
+
+kb_client_module('certificates.pl').
+kb_client_module('certificate_check.pl').
+kb_client_module('checks.pl').
+kb_client_module('status.pl').
+kb_client_module('discovery.pl').
+kb_client_module('requirement_proof.pl').
+kb_client_module('code_certificates.pl').
+kb_client_module('claim_obligations.pl').
+kb_client_module('domain_subjects.pl').
+kb_client_module('semantic_quality.pl').
+
 %% with_kb_mutex(+Goal)
 % Execute Goal with KB mutex protection for thread safety.
 with_kb_mutex(Goal) :-
@@ -1849,11 +1875,12 @@ kb_entity_raw_rdf(Id, Type, Props) :-
 kb_ensure_indexes :-
     (   kb_indexes_current
     ->  true
-    ;   with_mutex(kb_index_build,
-                   (   kb_indexes_current
-                   ->  true
-                   ;   kb_rebuild_indexes
-                   ))
+    ;   with_kb_mutex((
+            (   kb_indexes_current
+            ->  true
+            ;   kb_rebuild_indexes
+            )
+        ))
     ).
 
 kb_indexes_current :-

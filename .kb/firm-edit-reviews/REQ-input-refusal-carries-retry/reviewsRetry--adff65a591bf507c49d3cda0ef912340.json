@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "requirementId": "REQ-input-refusal-carries-retry",
+  "sourceFile": "packages/cli/src/public/operations/firm-edit-review.ts",
+  "symbol": "reviewsRetry",
+  "verdict": "keeps",
+  "note": "Only the input type was narrowed to firm entries; each refusal still lists every failing field and carries a retry input with placeholders.",
+  "statementHash": "sha256:fcb4e7e59e607a64640bed260d2f105074d1c19a0c24bdee8b26429ebbc62cb2",
+  "codeHash": "sha256:e39cfeb10814ad54b6a80198b4088af74849edab4f481108e8da4b82a6aeaa61",
+  "startLine": 994,
+  "endLine": 1032,
+  "recordedAt": "2026-12-18T15:35:51.720Z"
+}

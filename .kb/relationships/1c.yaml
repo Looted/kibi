@@ -265,27 +265,6 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-4026784f377c
-  - type: implements
-    from: SYM-impact-review-authoring-execute-author-impact-review
-    to: REQ-impact-review-author-write
-    created_at: 2026-11-19T19:11:45.566Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-7f2bfd979bf7
-  - type: covered_by
-    from: SYM-impact-review-authoring-execute-author-impact-review
-    to: TEST-impact-review-authoring
-    created_at: 2026-11-19T19:11:45.575Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-2e3942961e27
-  - type: implements
-    from: SYM-impact-review-authoring-execute-author-impact-review
-    to: REQ-impact-review-author-no-generation
-    created_at: 2026-11-19T19:12:56.078Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-68649289c3e1
   - type: covered_by
     from: SYM-hook-input-antigravity-hook-input
     to: TEST-antigravity-plugin
@@ -405,3 +384,31 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-de081694647d
+  - type: covered_by
+    from: SYM-impact-review-authoring-execute-author-impact-review
+    to: TEST-impact-review-authoring
+    created_at: 2026-12-20T01:51:24.151Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-2e3942961e27
+  - type: implements
+    from: SYM-impact-review-authoring-execute-author-impact-review
+    to: REQ-impact-review-author-no-generation
+    created_at: 2026-12-20T01:51:24.178Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-68649289c3e1
+  - type: implements
+    from: SYM-impact-review-authoring-execute-author-impact-review
+    to: REQ-impact-review-author-write
+    created_at: 2026-12-20T01:51:24.205Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-7f2bfd979bf7
+  - type: executable_for
+    from: SYM-test-kibi-sync-committed-receipt-history
+    to: TEST-kibi-sync-committed-receipt-history
+    created_at: 2026-12-22T21:19:25.370Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-2e5dc31c6051

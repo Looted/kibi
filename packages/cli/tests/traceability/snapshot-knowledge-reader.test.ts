@@ -1,5 +1,11 @@
-import { describe, expect, test } from "bun:test";
-import { readSnapshotKnowledge } from "../../src/traceability/snapshot-knowledge.js";
+import { afterEach, describe, expect, test } from "bun:test";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import {
+  readSnapshotKnowledge,
+  readWorkspaceKnowledge,
+} from "../../src/traceability/snapshot-knowledge.js";
 
 type Entry = {
   path: string;
@@ -377,5 +383,38 @@ describe("readSnapshotKnowledge", () => {
         ])}`,
       ),
     );
+  });
+});
+
+describe("readWorkspaceKnowledge", () => {
+  const roots: string[] = [];
+  afterEach(() => {
+    for (const root of roots.splice(0))
+      rmSync(root, { recursive: true, force: true });
+  });
+
+  test("walks .kb recursively, compiles authored knowledge, and ignores other files", () => {
+    const root = mkdtempSync(path.join(tmpdir(), "kibi-workspace-kb-"));
+    roots.push(root);
+    const write = (rel: string, content: string) => {
+      mkdirSync(path.dirname(path.join(root, rel)), { recursive: true });
+      writeFileSync(path.join(root, rel), content, "utf8");
+    };
+    write(".kb/requirements/REQ-a.md", req("REQ-a"));
+    write(".kb/symbols.yaml", SYMBOLS);
+    write(".kb/relationships/aa.yaml", SHARD);
+    write(".kb/notes/ignore.txt", "not authored knowledge\n");
+    write(".kb/requirements/ignored.txt", "wrong extension\n");
+    write("docs/REQ-outside.md", req("REQ-outside"));
+
+    const results = readWorkspaceKnowledge(root);
+    expect(results.map((r) => r.entity.id).sort()).toStrictEqual([
+      "REQ-a",
+      "SYM-a",
+    ]);
+    const sym = results.find((r) => r.entity.id === "SYM-a");
+    expect(sym?.relationships).toStrictEqual([
+      { type: "implements", from: "SYM-a", to: "REQ-a" },
+    ]);
   });
 });
