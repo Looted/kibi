@@ -26,15 +26,15 @@ id: TEST-proof-min-why-changed-words
 type: test
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-07322dcb2cd2d1c2b6e665b0
+    receipt_id: PR-b66a3c0edcaef0b169c47b0f
     test_id: TEST-proof-min-why-changed-words
     scope: unit
     outcome: passed
-    code_snapshot: 4a4002e7344c28f74063d6303c280259f0d020263b9e2060759f781089e51ef2
-    environment_hash: 706cc4b3a09461713e9b5f9322b745f0ff9efde3e1a78b85f7ca1a67475b6988
-    started_at: '2026-12-17T17:44:19.796Z'
-    finished_at: '2026-12-17T17:44:19.891Z'
-    artifact_digest: 930fd071e3a482f2e1526201870cb205b6be4270b3311becfff090bd618eac1d
+    code_snapshot: 3c6f7a067e2ab0504cd50a436afc932996f0113c1d34c22543841216caf9cbb4
+    environment_hash: 8c28bfe97999f50f6b499d06d26c16ce63bd84a450e406e91985a733468b47c7
+    started_at: '2026-12-23T04:45:40.762Z'
+    finished_at: '2026-12-23T05:00:42.571Z'
+    artifact_digest: 5c21ff4846703d63d2865f3a37c6f5b5466a2cf198c28725dcfb2d6e20cdc427
     contract_hash: a3049126037d577d3bdc8cb0c159c0361e044bdc28317ebfbf45298832dcd771
     binding_hash: e1c48a7fb3e90f04973ce16c6d320a88455baed486167ff7bb0c4b81c158e751
     fingerprint: 3816bb25edbcbdcd752783f098e57d9988dd0908bbd95fb909154c3de8110b60

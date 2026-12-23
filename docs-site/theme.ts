@@ -22,6 +22,10 @@ import {
   publishedLlmsIndexHref,
   publishedOgImageHref,
 } from "./catalog.js";
+import {
+  benchmarksChartSvg,
+  benchmarksOutcomesChartSvg,
+} from "./benchmarks-chart.js";
 import { terminalDemoHtml } from "./terminal-demo.js";
 
 export type Section = "guide" | "reference";
@@ -625,6 +629,16 @@ figure.code.hero-copy {
 .vs-kibi { position: relative; }
 .vs-row:not(.vs-head) .vs-kibi { padding-left: 40px; }
 .vs-row:not(.vs-head) .vs-kibi::before { content: ""; position: absolute; left: 20px; top: 24px; width: 8px; height: 8px; border-radius: 50%; background: var(--ice); }
+
+/* Benchmarks charts */
+.prose figure.bench-fig { margin: 0; }
+.bench-stack { display: grid; gap: 18px; }
+.bench-fig svg { display: block; width: 100%; height: auto; }
+.bench-fig figcaption {
+  display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px 24px;
+  margin-top: 12px; font-size: 13.5px; color: var(--mist); line-height: 1.5;
+}
+.bench-fig figcaption a { white-space: nowrap; font-weight: 600; }
 
 /* Flow: the proof rail as a five-stage diagram that draws itself */
 .prose .flow {
@@ -1680,8 +1694,23 @@ export function landingContent(args: {
 <section class="demo">
   ${terminalDemoHtml()}
 </section>
+<section class="benchmarks" id="benchmarks">
+  <p class="eyebrow reveal"><span class="eb-num">03</span>Benchmarks</p>
+  <h2 class="reveal">Measured on multi-session maintenance tasks.</h2>
+  <p class="lede reveal">Across 446 valid <a href="${root}guide/benchmarks.html">FenceBench</a> runs on Papra (<code>qwen4-35b-a3b</code> via OpenCode 2.4.4, Kibi <code>2026.12.3</code>), Kibi passed <strong>80% (35/44)</strong> at 108.5k median output tokens, while the other nine setups passed 2&ndash;24% at 17k&ndash;34k tokens.</p>
+  <figure class="bench-fig reveal">
+    <div class="bench-stack">
+      ${benchmarksChartSvg()}
+      ${benchmarksOutcomesChartSvg()}
+    </div>
+    <figcaption>
+      <span>Estimated tokens per pass = median output tokens &divide; pass rate. These nine arcs were in-sample for Kibi; the other setups ran as shipped.</span>
+      <a href="${root}guide/benchmarks.html" data-umami-event="cta-click" data-umami-event-target="benchmarks">Full results, arcs &amp; limits &rarr;</a>
+    </figcaption>
+  </figure>
+</section>
 <section>
-  <p class="eyebrow reveal"><span class="eb-num">03</span>How it works</p>
+  <p class="eyebrow reveal"><span class="eb-num">04</span>How it works</p>
   <h2 class="reveal">From prompt to proof, on one rail</h2>
   <p class="lede reveal">Kibi keeps intent attached to the work at every stage, and it is conservative about the last one.</p>
   <ol class="flow reveal">
@@ -1693,7 +1722,7 @@ export function landingContent(args: {
   </ol>
 </section>
 <section class="vs" id="levels">
-  <p class="eyebrow reveal"><span class="eb-num">04</span>Two levels</p>
+  <p class="eyebrow reveal"><span class="eb-num">05</span>Two levels</p>
   <h2 class="reveal">Start with <code>remember</code>, or enforce <code>test</code></h2>
   <p class="lede reveal">Not every repository wants scenarios and proofs on day one. During <code>kibi init</code>, you choose a <a href="${root}reference/cli.html#kibi-level">Kibi level</a> stored in <code>package.json</code> (<code>kibi.level</code>) or <code>.kb/setup.json</code>. Changing the level or lowering a requirement&rsquo;s <code>required_evidence</code> is guarded as a person-only decision across every host.</p>
   <div class="vs-table reveal" role="table" aria-label="Kibi levels remember and test compared">
@@ -1705,7 +1734,7 @@ export function landingContent(args: {
   </div>
 </section>
 <section>
-  <p class="eyebrow reveal"><span class="eb-num">05</span>Your part</p>
+  <p class="eyebrow reveal"><span class="eb-num">06</span>Your part</p>
   <h2 class="reveal">What you actually do</h2>
   <p class="lede reveal">Three things, and none of them is filling in a requirements form.</p>
   <ol class="steps">
@@ -1752,7 +1781,7 @@ export function landingContent(args: {
   </ol>
 </section>
 <section class="install" id="install">
-  <p class="eyebrow reveal"><span class="eb-num">06</span>Setup</p>
+  <p class="eyebrow reveal"><span class="eb-num">07</span>Setup</p>
   <h2 class="reveal">Add Kibi to the repository</h2>
   <div class="install-grid">
     <div class="install-copy reveal">
@@ -1770,7 +1799,7 @@ export function landingContent(args: {
   </div>
 </section>
 <section class="paths">
-  <p class="eyebrow reveal"><span class="eb-num">07</span>Docs</p>
+  <p class="eyebrow reveal"><span class="eb-num">08</span>Docs</p>
   <h2 class="reveal">Where to go next</h2>
   <div class="path-grid">
     <a class="path-card reveal" href="${root}guide/welcome.html">
@@ -1813,7 +1842,7 @@ export function landingContent(args: {
 <section>
   <div class="faq-wrap">
     <div class="faq-side">
-      <p class="eyebrow"><span class="eb-num">08</span>FAQ</p>
+      <p class="eyebrow"><span class="eb-num">09</span>FAQ</p>
       <h2>Questions people ask first</h2>
       <p>The short answers. The <a href="${root}guide/welcome.html">guide</a> has the long ones.</p>
     </div>
