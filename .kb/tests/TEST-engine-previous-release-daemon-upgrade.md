@@ -17,3 +17,4 @@ proof_contract:
 id: TEST-engine-previous-release-daemon-upgrade
 type: test
 ---
+Starts an engine client as an upgraded Windows install would, with the previous release's PID file naming a live process. Missing that file would put a second writer beside a daemon that is still saving, so the platform name is stubbed to run this where Windows is not available.

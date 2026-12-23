@@ -42,11 +42,7 @@ import {
   queryLimitsFromEnv,
   settleBoundedRead,
 } from "./engine-limits.js";
-import {
-  checkCommandGoal,
-  goalGuardCheck,
-  goalRefusal,
-} from "./engine-query-guard.js";
+import { goalGuardCheck, goalRefusal } from "./engine-query-guard.js";
 import { isConcurrentReadGoal } from "./engine-read-goals.js";
 import type {
   EngineAttachmentIdentity,
@@ -2989,8 +2985,24 @@ export async function runEngineDaemon(requestedOptions: {
             if (result.success) fsyncJournaledBranchStore(branchPath);
             return result;
           }
-          case "check":
-            return runRead(checkCommandGoal(command.rule));
+          case "check": {
+            if (
+              command.rule !== undefined &&
+              (typeof command.rule !== "string" ||
+                !/^[a-z][a-z0-9_-]*$/.test(command.rule))
+            ) {
+              throw new Error(
+                "engine.check.rule must be a lowercase rule name",
+              );
+            }
+            // Rule selection is intentionally resolved inside the engine. A
+            // caller never supplies a Prolog goal over the command boundary.
+            const checkGoal =
+              command.rule === undefined
+                ? "checks:check_all_json(JsonString)"
+                : `checks:check_selected_json(['${command.rule}'], JsonString)`;
+            return runRead(checkGoal);
+          }
           case "relationship": {
             if (!command.type || !command.from || !command.to) {
               throw new Error(

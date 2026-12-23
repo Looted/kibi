@@ -14,16 +14,3 @@ export function goalRefusal(reason: string | undefined): Error {
     `Kibi engine accepts only typed Kibi predicates; arbitrary Prolog goals are not exposed (${reason})`,
   );
 }
-
-/**
- * The goal behind the engine's `check` command: every rule, or the one rule
- * named. Rule selection is resolved here, inside the engine: a caller never
- * supplies a Prolog goal over the command boundary.
- */
-export function checkCommandGoal(rule: unknown): string {
-  if (rule === undefined) return "checks:check_all_json(JsonString)";
-  if (typeof rule !== "string" || !/^[a-z][a-z0-9_-]*$/.test(rule)) {
-    throw new Error("engine.check.rule must be a lowercase rule name");
-  }
-  return `checks:check_selected_json(['${rule}'], JsonString)`;
-}
