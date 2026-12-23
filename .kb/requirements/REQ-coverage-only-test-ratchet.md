@@ -4,7 +4,9 @@ status: open
 required_evidence: tested
 origin:
   kind: agent
-  recorded_at: '2026-12-23T03:41:56.433Z'
+  ref: 'Maintainer decision, 2026-12-23, on the listed rule wordings: "Approve all as listed".'
+  approved_by: maintainer
+  recorded_at: '2026-12-23T08:16:20.272Z'
 rationale: Tests are meant to assert observable behavior, not lines, and coverage-only test files accumulate beside the tests of the code they cover.
 semantic_text: The pre-commit hook and pull request CI must refuse a change that adds or renames a file to a coverage-only test name outside a coverage-isolates directory.
 semantic_inventory_version: kibi.semantic-inventory.v1
@@ -24,6 +26,7 @@ logic_claims:
   - CLAIM-FFCD31FF0B15BBD6
 id: REQ-coverage-only-test-ratchet
 type: req
+approved_by: maintainer
 ---
 The pre-commit hook and pull request CI must refuse a change that adds or renames a file to a coverage-only test name outside a coverage-isolates directory.
 
