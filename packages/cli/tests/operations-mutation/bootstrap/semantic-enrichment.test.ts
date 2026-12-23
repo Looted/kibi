@@ -181,6 +181,65 @@ describe("enrichBootstrapWithOfflineSemantics", () => {
     );
     expect(netCalled).toBe(false);
     expect(netResult.builtSignals).toBe(baseInput.builtSignals);
+
+    // Offline providers bound only in shadow mode never change canonical results
+    const shadowRegistry = createCapabilityRegistry({
+      workspaceRoot: "/ws",
+      projectConfig: {
+        plugins: [
+          {
+            package: "@getkibi/plugin-local-semantic",
+            capabilities: {
+              [SEMANTIC_CLASSIFIER_CAPABILITY_ID]: { mode: "shadow" },
+              [VOCABULARY_ALIGNMENT_CAPABILITY_ID]: { mode: "shadow" },
+              [PROPERTY_ALIGNMENT_CAPABILITY_ID]: { mode: "shadow" },
+              [ONTOLOGY_PACK_CAPABILITY_ID]: { mode: "shadow" },
+            },
+          },
+          {
+            package: "@getkibi/plugin-onboarding",
+            capabilities: {
+              [ONBOARDING_HARVESTER_CAPABILITY_ID]: { mode: "shadow" },
+            },
+          },
+        ],
+      },
+      loadPlugin: async (_root, packageName) =>
+        ({
+          packageName,
+          plugin:
+            packageName === "@getkibi/plugin-local-semantic"
+              ? validateKibiPlugin(
+                  createLocalSemanticPlugin(localSemanticDir, "0.1.0"),
+                )
+              : validateKibiPlugin(
+                  createOnboardingPlugin(onboardingDir, "0.1.0"),
+                ),
+        }) as unknown as LoadedPlugin,
+    });
+    const shadowCtx = {
+      workspaceRoot: "/ws",
+      ensurePlugins: async () => shadowRegistry,
+    } as unknown as OperationContext;
+    expect(await hasActiveOfflineBootstrapPlugins(shadowCtx)).toBe(false);
+    const shadowResult = await enrichBootstrapWithOfflineSemantics(shadowCtx, {
+      ...baseInput,
+      includeGenericMarkdown: true,
+      evidence: [
+        {
+          provider: "generic_repo_docs",
+          kind: "generic_markdown",
+          label: "docs/todo.md",
+          relativePath: "docs/todo.md",
+          content:
+            "# Webhooks\n\nTODO: should webhook retries back off exponentially?\n",
+          data: {},
+        },
+      ],
+    });
+    expect(shadowResult.builtSignals).toBe(baseInput.builtSignals);
+    expect(shadowResult.builtCandidates).toBe(baseInput.builtCandidates);
+    expect(shadowResult.diagnostics).toEqual([]);
   });
 
   it("enriches bootstrap plans end-to-end using real @getkibi/plugin-local-semantic (KLSM v3) and @getkibi/plugin-onboarding (KLOM v1)", async () => {

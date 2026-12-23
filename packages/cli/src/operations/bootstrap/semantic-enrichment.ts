@@ -78,6 +78,11 @@ function shortHash(...parts: readonly string[]): string {
     .toUpperCase();
 }
 
+/**
+ * True when an offline external provider can change canonical bootstrap
+ * results (`replace` or `augment`). A provider bound only in `shadow` mode
+ * never changes canonical results, so it does not turn enrichment on.
+ */
 function hasOfflineExternalBinding<T>(
   resolution: CapabilityModeResolution<T>,
 ): boolean {
@@ -85,11 +90,7 @@ function hasOfflineExternalBinding<T>(
     resolution,
     BOOTSTRAP_OPERATION,
   );
-  return (
-    filtered.replace !== null ||
-    filtered.augment.length > 0 ||
-    filtered.shadow.length > 0
-  );
+  return filtered.replace !== null || filtered.augment.length > 0;
 }
 
 interface StrictCandidateMeta {
@@ -1075,9 +1076,7 @@ export async function enrichBootstrapWithOfflineSemantics(
       input.evidence,
       input.includeGenericMarkdown ?? true,
     );
-    const existingReqIds = new Set(
-      input.existingRequirements.map((r) => r.id),
-    );
+    const existingReqIds = new Set(input.existingRequirements.map((r) => r.id));
     const candidateIndexByKey = new Map<string, number>();
     const requirementTargets: OnboardingRequirementTarget[] = [];
     for (let idx = 0; idx < nextCandidates.length; idx++) {

@@ -4,11 +4,11 @@
   "sourceFile": "packages/cli/src/operations/bootstrap/semantic-enrichment.ts",
   "symbol": "enrichBootstrapWithOfflineSemantics",
   "verdict": "keeps",
-  "note": "Rule enforced: harvested code-invariant facts never copy source literals and skip credential-like constants; batched/pre-filtered paraphrase checks and lazy existing-requirement loading preserve offline enrichment while excluding providers declaring permissions.network: true.",
+  "note": "Enrichment still runs only for active offline replace or augment providers and still strips networked providers; shadow-only bindings no longer turn it on, since shadow results never change canonical output.",
   "statementHash": "sha256:b32175b52cbe2d984634a7a590d47efaf5bc15d4af6204d5107e058e33f7f2df",
-  "codeHash": "sha256:6a11ed0cf275886eda1e457f8e70b391c9c9b7414e4291268b9e8e720ff3ec53",
-  "startLine": 616,
-  "endLine": 1303,
-  "codeLines": 685,
-  "recordedAt": "2026-12-22T21:00:54.684Z"
+  "codeHash": "sha256:29113e0d5a035e75ce577a52a8cfcbb8a200f2342565229068ff2e502bea81e8",
+  "startLine": 617,
+  "endLine": 1302,
+  "codeLines": 683,
+  "recordedAt": "2026-12-23T09:32:09.679Z"
 }
