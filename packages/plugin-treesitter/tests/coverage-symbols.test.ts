@@ -1,16 +1,20 @@
 // executable_for TEST-source-analysis-v2-contract
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
+import type { SourceAnalysisResultV2 } from "@getkibi/plugin-sdk";
 import { validateSourceAnalysisResultV2 } from "@getkibi/plugin-sdk";
 
-globalThis.fetch = async () => {
+globalThis.fetch = (async () => {
   throw new Error("network access is disabled in this test");
-};
+}) as unknown as typeof fetch;
 
 const { createTreeSitterSymbolExtractor } = await import("../dist/index.js");
 const extractor = createTreeSitterSymbolExtractor();
 
-async function analyze(path, content) {
+async function analyze(
+  path: string,
+  content: string,
+): Promise<SourceAnalysisResultV2> {
   const input = { path, content };
   const result = await extractor.analyze(input);
   assert.deepEqual(validateSourceAnalysisResultV2(result, input), result);
@@ -18,17 +22,21 @@ async function analyze(path, content) {
 }
 
 /** `kind qualifiedName [signature]` per symbol, in source order. */
-const symbolsOf = (result) =>
+const symbolsOf = (result: SourceAnalysisResultV2): string[] =>
   result.symbols.map((symbol) =>
     [symbol.kind, symbol.qualifiedName, symbol.signature]
       .filter((part) => part !== undefined)
       .join(" "),
   );
-const codesOf = (result) => result.diagnostics.map((entry) => entry.code);
-const linesOf = (result, code) =>
+const codesOf = (result: SourceAnalysisResultV2): string[] =>
+  result.diagnostics.map((entry) => entry.code);
+const linesOf = (
+  result: SourceAnalysisResultV2,
+  code: string,
+): Array<number | undefined> =>
   result.diagnostics
     .filter((entry) => entry.code === code)
-    .map((entry) => entry.range.startLine);
+    .map((entry) => entry.range?.startLine);
 
 describe("symbol kinds and scopes", () => {
   it("reads a Python module assignment as a variable", async () => {
@@ -49,7 +57,7 @@ describe("symbol kinds and scopes", () => {
       "type T",
       "type U",
     ]);
-    assert.equal(result.symbols[0].containerName, "m");
+    assert.equal(result.symbols[0]?.containerName, "m");
   });
 
   it("scopes C++ out-of-line definitions inside and across namespaces", async () => {
@@ -305,7 +313,7 @@ describe("HCL and Terraform omissions", () => {
     assert.equal(result.status, "partial");
     assert.deepEqual(symbolsOf(result), ['unknown terraform:variable["v"]']);
     assert.deepEqual(
-      result.diagnostics.map((entry) => [entry.code, entry.range.startLine]),
+      result.diagnostics.map((entry) => [entry.code, entry.range?.startLine]),
       [
         ["TREESITTER_TERRAFORM_BLOCK_UNCLASSIFIED", 1],
         ["TREESITTER_TERRAFORM_LABEL_COUNT_UNSUPPORTED", 2],
@@ -410,7 +418,7 @@ describe("SWI-Prolog clause heads and test units", () => {
       "method u:bar",
     ]);
     assert.deepEqual(
-      result.diagnostics.map((entry) => [entry.code, entry.range.startLine]),
+      result.diagnostics.map((entry) => [entry.code, entry.range?.startLine]),
       [
         ["TREESITTER_PROLOG_TEST_UNIT_UNMATCHED", 3],
         ["TREESITTER_PROLOG_TEST_UNIT_NESTED", 5],
@@ -442,10 +450,12 @@ describe("output bounds", () => {
     // Seven adjacent one-line gaps merge into one range; the rest stay as
     // their own findings.
     const [first, second] = result.diagnostics;
+    assert(first?.range);
+    assert(second?.range);
     assert.equal(first.code, "TREESITTER_LOCAL_GAPS_SUMMARIZED");
     assert.deepEqual([first.range.startLine, first.range.endLine], [1, 7]);
     assert.equal(
-      result.uncoveredRanges[0].reason,
+      result.uncoveredRanges[0]?.reason,
       "local-gaps-summarized-past-cap",
     );
     assert.equal(second.code, "TREESITTER_DYNAMIC_DECLARATIONS_UNAVAILABLE");
@@ -464,6 +474,7 @@ describe("output bounds", () => {
     const result = await analyze("exec.py", content);
     assert.equal(result.diagnostics.length, 64);
     const kept = result.symbols.find((entry) => entry.name === "kept");
+    assert(kept);
     assert.equal(kept.startLine, 67);
     assert(
       result.uncoveredRanges.every(
@@ -484,10 +495,11 @@ describe("output bounds", () => {
     ).join("; ")}\n`;
     const result = await analyze("exec.py", content);
     const last = result.diagnostics.at(-1);
+    assert(last?.range);
     assert.equal(last.code, "TREESITTER_DIAGNOSTIC_LIMIT");
     assert.equal(last.range.startLine, 1);
     assert.equal(
-      result.uncoveredRanges.at(-1).reason,
+      result.uncoveredRanges.at(-1)?.reason,
       "diagnostic-limit-may-hide-analysis-gaps",
     );
   });
@@ -510,6 +522,7 @@ describe("output bounds", () => {
     );
     // The outer class ends where its last method ends: line 2 + 2 * 70 + 2.
     const last = result.diagnostics.at(-1);
+    assert(last?.range);
     assert.equal(last.range.endLine, 144);
     assert.match(
       last.message,

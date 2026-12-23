@@ -12,10 +12,26 @@ import { fileURLToPath } from "node:url";
 const nodeOnly =
   process.versions.bun !== undefined && "needs Node live builtin bindings";
 
+interface CatalogEntry {
+  readonly id: string;
+  readonly asset: string;
+  readonly assetBytes: number;
+  readonly assetSha256: string;
+  readonly pack?: string;
+  readonly packVersion?: string;
+}
+
+interface CatalogJson {
+  readonly pluginVersion: string;
+  readonly languages: readonly CatalogEntry[];
+}
+
 describe("a catalog entry without a pack", { skip: nodeOnly }, () => {
   it("is read from the grammar shipped in the plugin's own assets", async () => {
     const catalogUrl = new URL("../catalog.json", import.meta.url);
-    const catalog = JSON.parse(fs.readFileSync(catalogUrl, "utf8"));
+    const catalog = JSON.parse(
+      fs.readFileSync(catalogUrl, "utf8"),
+    ) as CatalogJson;
     const builtIn = JSON.stringify({
       ...catalog,
       languages: catalog.languages.map(({ pack, packVersion, ...rest }) =>
@@ -23,14 +39,19 @@ describe("a catalog entry without a pack", { skip: nodeOnly }, () => {
       ),
     });
     const original = fs.readFileSync;
-    mock.method(fs, "readFileSync", (path, ...rest) =>
+    mock.method(fs, "readFileSync", ((
+      path: fs.PathOrFileDescriptor,
+      ...rest: unknown[]
+    ) =>
       String(path) === fileURLToPath(catalogUrl) ||
       String(path) === catalogUrl.href
         ? builtIn
-        : original.call(fs, path, ...rest),
-    );
+        : Reflect.apply(original, fs, [
+            path,
+            ...rest,
+          ])) as typeof fs.readFileSync);
     syncBuiltinESMExports();
-    let packs;
+    let packs: typeof import("../dist/language-packs.js");
     try {
       packs = await import("../dist/language-packs.js");
       packs.languagePacks();
@@ -45,6 +66,7 @@ describe("a catalog entry without a pack", { skip: nodeOnly }, () => {
       false,
     );
     const go = catalog.languages.find((item) => item.id === "go");
+    assert(go);
     assert.deepEqual(packs.languagePackOf("go"), {
       package: go.pack,
       version: go.packVersion,

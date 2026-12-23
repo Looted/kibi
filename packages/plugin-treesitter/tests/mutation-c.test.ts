@@ -1,20 +1,35 @@
 // executable_for TEST-kibi-tree-sitter-script-references
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
+import type { ReferenceExtract } from "@getkibi/plugin-sdk";
 import { validateReferenceExtractionResult } from "@getkibi/plugin-sdk";
 
-globalThis.fetch = async () => {
+globalThis.fetch = (async () => {
   throw new Error("network access is disabled in this test");
-};
+}) as unknown as typeof fetch;
 
 const { createTreeSitterReferenceExtractor } = await import("../dist/index.js");
 const extractor = createTreeSitterReferenceExtractor();
+
+interface ReadOptions {
+  readonly callee?: string;
+  readonly key?: string;
+}
+
+interface ExpectedRead {
+  readonly members: readonly string[];
+  readonly rows: readonly string[];
+}
 
 /**
  * Every member in order and every unresolved row (`line: text`) of one read,
  * so that a reader that adds, drops or reorders anything fails.
  */
-async function read(source, extract, options) {
+async function read(
+  source: readonly string[],
+  extract: ReferenceExtract,
+  options: ReadOptions,
+): Promise<ExpectedRead> {
   const result = await extractor.extract({
     path: "src/a.c",
     content: `${source.join("\n")}\n`,
@@ -29,7 +44,13 @@ async function read(source, extract, options) {
   };
 }
 
-function check(name, extract, options, source, expected) {
+function check(
+  name: string,
+  extract: ReferenceExtract,
+  options: ReadOptions,
+  source: readonly string[],
+  expected: ExpectedRead,
+): void {
   it(name, async () => {
     assert.deepEqual(await read(source, extract, options), expected);
   });

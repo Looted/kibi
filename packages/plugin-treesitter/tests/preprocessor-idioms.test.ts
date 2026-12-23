@@ -1,19 +1,25 @@
 // executable_for TEST-kibi-tree-sitter-language-packs
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
+import type { SourceAnalysisResultV2 } from "@getkibi/plugin-sdk";
 import { validateSourceAnalysisResultV2 } from "@getkibi/plugin-sdk";
 
 const { createTreeSitterSymbolExtractor } = await import("../dist/index.js");
 const { blankHeaderIdioms } = await import("../dist/preprocessor-idioms.js");
 const extractor = createTreeSitterSymbolExtractor();
 
-async function analyze(path, content, language) {
+async function analyze(
+  path: string,
+  content: string,
+  language?: string,
+): Promise<SourceAnalysisResultV2> {
   const input = { path, content, ...(language ? { language } : {}) };
   const result = await extractor.analyze(input);
   assert.deepEqual(validateSourceAnalysisResultV2(result, input), result);
   return result;
 }
-const codesOf = (result) => result.diagnostics.map((entry) => entry.code);
+const codesOf = (result: SourceAnalysisResultV2): string[] =>
+  result.diagnostics.map((entry) => entry.code);
 
 const HEADER = `/* match.h: scoring */
 #ifndef MATCH_H
@@ -40,11 +46,12 @@ int retired(void);
 
 describe("C and C++ header idioms", () => {
   it("reads a guarded header as the code the compiler sees", async () => {
-    for (const [path, language] of [
+    const cases: ReadonlyArray<readonly [string, string | undefined]> = [
       ["src/match.h", "c"],
       ["src/match.h", "cpp"],
       ["src/match.hpp", undefined],
-    ]) {
+    ];
+    for (const [path, language] of cases) {
       const result = await analyze(path, HEADER, language);
       assert.equal(result.status, "ok", JSON.stringify(result.diagnostics));
       assert.deepEqual(
@@ -65,7 +72,7 @@ describe("C and C++ header idioms", () => {
       HEADER.split("\n").map((line) => line.length),
     );
     assert.equal(blanked.split("\n")[8], "typedef double score_t;");
-    assert.equal(blanked.split("\n")[1].trim(), "");
+    assert.equal(blanked.split("\n")[1]?.trim(), "");
     assert.equal(
       blankHeaderIdioms("a\r\n#if 0\r\nb\r\n#endif\r\n"),
       "a\r\n     \r\n \r\n      \r\n",
@@ -79,7 +86,7 @@ describe("C and C++ header idioms", () => {
       assert.equal(
         blankHeaderIdioms(`#ifndef G\n${guard}\nint f(void);\n#endif\n`)
           .split("\n")[1]
-          .trim(),
+          ?.trim(),
         "",
       );
     // `%:endif` closes `#if 0`; a `//` comment ending in `\` goes on.
@@ -95,7 +102,7 @@ describe("C and C++ header idioms", () => {
     for (const open of ["#if !defined(G)", "#if !defined G", "# ifndef G"]) {
       const text = `${open}\n#define G\nint f(void);\n#endif\n`;
       assert.equal(blankHeaderIdioms(text).split("\n")[2], "int f(void);");
-      assert.equal(blankHeaderIdioms(text).split("\n")[0].trim(), "");
+      assert.equal(blankHeaderIdioms(text).split("\n")[0]?.trim(), "");
     }
     for (const open of [
       "#if defined(__cplusplus)",
@@ -245,7 +252,7 @@ describe("Terraform blocks without an address", () => {
     ).join("\n");
     const python = await analyze("exec.py", sameLine);
     assert.equal(python.diagnostics.length, 64);
-    assert.equal(python.diagnostics[0].range.startColumn, 0);
+    assert.equal(python.diagnostics[0]?.range?.startColumn, 0);
   });
 
   it("keeps whole-file findings before the cap as they are when coalescing", async () => {
@@ -268,7 +275,7 @@ describe("Terraform blocks without an address", () => {
 });
 
 /** Asserts that exactly the lines at `indices` are blanked. */
-function blanks(text, ...indices) {
+function blanks(text: string, ...indices: number[]): void {
   const want = text
     .split("\n")
     .map((line, index) =>

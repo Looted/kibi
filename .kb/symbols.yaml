@@ -47090,7 +47090,7 @@ symbols:
   - id: SYM-vibe-runtime-test
     title: Vibe launcher runtime unit tests
     status: active
-    sourceFile: packages/vibe/tests/runtime.test.mjs
+    sourceFile: packages/vibe/tests/runtime.test.ts
     symbol_role: behavioral
     granularity_reason: test-suite
     origin:
@@ -47102,7 +47102,7 @@ symbols:
   - id: SYM-vibe-launcher-contract-test
     title: Vibe launcher MCP contract tests
     status: active
-    sourceFile: packages/vibe/tests/launcher-contract.test.mjs
+    sourceFile: packages/vibe/tests/launcher-contract.test.ts
     symbol_role: behavioral
     granularity_reason: test-suite
     origin:
@@ -48539,7 +48539,7 @@ symbols:
   - id: SYM-test-vibe-hooks-decision-guard
     title: kibi-vibe decision guard suite
     status: active
-    sourceFile: packages/vibe/tests/guard.test.mjs
+    sourceFile: packages/vibe/tests/guard.test.ts
     symbol_role: behavioral
     granularity_reason: test-suite
     origin:
@@ -48879,7 +48879,7 @@ symbols:
   - id: SYM-vibe-hooks-test
     title: Vibe shipped hook scripts tests
     status: active
-    sourceFile: packages/vibe/tests/hooks.test.mjs
+    sourceFile: packages/vibe/tests/hooks.test.ts
     symbol_role: behavioral
     granularity_reason: test-suite
     origin:
@@ -48893,7 +48893,7 @@ symbols:
   - id: SYM-vibe-common-test
     title: Vibe hooks shared plumbing tests
     status: active
-    sourceFile: packages/vibe/tests/common.test.mjs
+    sourceFile: packages/vibe/tests/common.test.ts
     symbol_role: behavioral
     granularity_reason: test-suite
     origin:
@@ -53136,7 +53136,7 @@ symbols:
   - id: SYM-test-vibe-firm-edit-held-before
     title: Vibe pre-edit firm hold suite
     status: active
-    sourceFile: packages/vibe/tests/guard.test.mjs
+    sourceFile: packages/vibe/tests/guard.test.ts
     symbol_role: behavioral
     granularity_reason: test-suite
     origin:
@@ -62783,7 +62783,7 @@ symbols:
   - id: SYM-test-vibe-guarded-change-warns
     title: Vibe guarded change warning suite
     status: active
-    sourceFile: packages/vibe/tests/guard.test.mjs
+    sourceFile: packages/vibe/tests/guard.test.ts
     symbol_role: behavioral
     granularity_reason: test-suite
     origin:

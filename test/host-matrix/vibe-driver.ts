@@ -14,7 +14,7 @@ const vibeRoot = path.join(repoRoot, "packages/vibe");
 const vibeHooks = path.join(vibeRoot, "bin/hooks");
 
 // Minimal project-local kibi CLI stub so Vibe's hooks can run status/query
-// without spawning SWI-Prolog (same pattern as packages/vibe/tests/hooks.test.mjs).
+// without spawning SWI-Prolog (same pattern as packages/vibe/tests/hooks.test.ts).
 const FAKE_KIBI = `
 import { readFileSync } from "node:fs";
 const route = process.argv[2];

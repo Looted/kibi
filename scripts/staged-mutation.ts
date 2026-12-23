@@ -257,7 +257,9 @@ export function resolveScope(
     lanesScope.push({
       lane: lane.name,
       mutate,
-      tests: sorted(tests),
+      // A lane's own order is kept: its first test file decides when a module's
+      // constants are built, and so whether their mutants can be killed.
+      tests: [...tests],
       modules,
     });
   }
@@ -759,9 +761,9 @@ export async function loadLanes(root: string): Promise<Lane[]> {
     const name = /references-(\w+)\.ts$/.exec(module)?.[1];
     return treesitterTests.filter((test) =>
       name
-        ? test.endsWith(`/mutation-${name}.test.js`)
+        ? test.endsWith(`/mutation-${name}.test.ts`)
         : test.endsWith(
-            `/${module.split("/").pop()?.replace(/\.ts$/, "")}.test.js`,
+            `/${module.split("/").pop()?.replace(/\.ts$/, "")}.test.ts`,
           ),
     );
   };
