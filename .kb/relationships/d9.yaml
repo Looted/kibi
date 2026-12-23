@@ -370,3 +370,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-d68a95b2efe1
+  - type: covered_by
+    from: SYM-session-state-store-ensure-secure-state-directory
+    to: TEST-shared-session-state-private-end-to-end
+    created_at: 2026-12-23T22:55:40.806Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-56b2a2976108

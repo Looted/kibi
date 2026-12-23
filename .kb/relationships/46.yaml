@@ -762,3 +762,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-d85b2167d038
+  - type: covered_by
+    from: SYM-workspace-optin-is-owned-by-workspace
+    to: TEST-shared-workspace-ownership-end-to-end
+    created_at: 2026-12-23T22:55:55.862Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-e0c9ba30660e

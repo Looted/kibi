@@ -1,0 +1,12 @@
+{
+  "test_id": "TEST-shared-stop-reminder-end-to-end",
+  "steps": [
+    [
+      "bun",
+      "test",
+      "--timeout",
+      "60000",
+      "./packages/agent-core/tests/stop-reminder.end-to-end.test.ts"
+    ]
+  ]
+}

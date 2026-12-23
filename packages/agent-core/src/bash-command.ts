@@ -1218,12 +1218,31 @@ export function kibiInitLevelTarget(command: string): string | undefined {
 /** A `kibi check` a command line runs; no source files means the whole workspace. */
 export type ShellKibiCheck = { sourceFiles: string[] };
 
+/** The first JSON object in `text`; throws when there is none. */
+function jsonRequest(text: string): Record<string, unknown> {
+  return JSON.parse(
+    text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1),
+  ) as Record<string, unknown>;
+}
+
+/** Whether a JSON request only probes named rules, judging no change. */
+function isRuleProbe(text: string): boolean {
+  try {
+    const request = jsonRequest(text);
+    return (
+      request.rules !== undefined &&
+      request.changed !== true &&
+      request.sourceFiles === undefined
+    );
+  } catch {
+    return false;
+  }
+}
+
 /** The `sourceFiles` of the first JSON object in `text`, or none. */
 function jsonSourceFiles(text: string): string[] {
   try {
-    const { sourceFiles } = JSON.parse(
-      text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1),
-    ) as { sourceFiles?: unknown };
+    const { sourceFiles } = jsonRequest(text);
     return Array.isArray(sourceFiles)
       ? sourceFiles.filter((file): file is string => typeof file === "string")
       : [];
@@ -1281,6 +1300,9 @@ export function shellKibiChecks(command: string): ShellKibiCheck[] {
     if (args && !args.some((arg) => inert.includes(arg))) {
       const sourceFiles: string[] = [];
       const changed = args.indexOf("--changed");
+      // A run of named rules alone judges no change, as over MCP.
+      let probe =
+        changed === -1 && args.some((arg) => /^--rules(?:=|$)/.test(arg));
       if (changed !== -1) {
         for (const arg of args.slice(changed + 1)) {
           if (arg.startsWith("-") || /[<>]/.test(arg)) break;
@@ -1300,8 +1322,9 @@ export function shellKibiChecks(command: string): ShellKibiCheck[] {
             ? previous
             : simple.text;
         sourceFiles.push(...jsonSourceFiles(input));
+        probe ||= isRuleProbe(input);
       }
-      checks.push({ sourceFiles });
+      if (!probe) checks.push({ sourceFiles });
     }
     previous = simple.text;
   }

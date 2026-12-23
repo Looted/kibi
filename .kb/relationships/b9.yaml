@@ -412,3 +412,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-e738060436dd
+  - type: covered_by
+    from: SYM-session-state-store-session-state-store
+    to: TEST-shared-session-state-private-end-to-end
+    created_at: 2026-12-23T22:55:44.598Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-5becce10a141

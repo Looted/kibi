@@ -1,0 +1,12 @@
+{
+  "test_id": "TEST-shared-mcp-launch-plan-end-to-end",
+  "steps": [
+    [
+      "bun",
+      "test",
+      "--timeout",
+      "60000",
+      "./packages/agent-core/tests/mcp-launch-plan.end-to-end.test.ts"
+    ]
+  ]
+}

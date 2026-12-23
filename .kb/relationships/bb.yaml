@@ -727,3 +727,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-e7b96b09f070
+  - type: covered_by
+    from: SYM-hook-engine-read-hook-event
+    to: TEST-shared-hook-engine-advisory-end-to-end
+    created_at: 2026-12-23T22:55:11.023Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-36461d9d236d
