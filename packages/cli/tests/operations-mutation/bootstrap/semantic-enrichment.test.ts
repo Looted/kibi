@@ -1195,6 +1195,8 @@ describe("enrichBootstrapWithOfflineSemantics", () => {
               "The production database currently uses the password Winter2024! for the app user.",
               "Currently the shared staging password is Tr0ub4dor&3, which everyone uses.",
               "The test API key sk_test_4eC39Hq works against the sandbox only.",
+              "Nightly builds call example.com/T0AB12CD/B9xY7zQ3kLm2Pq8RsT4v after tagging.",
+              "The archive bucket keeps files under ReleaseArchiveStorageFolder forever.",
               "Currently the staging admin password is letmein.",
               "Currently we set DB_PASS=Tr0ub4dor on the staging hosts.",
               "Release builds are published from the master branch nightly.",
@@ -1210,11 +1212,12 @@ describe("enrichBootstrapWithOfflineSemantics", () => {
       },
     );
     expect(seenSpans).toEqual([
+      "The archive bucket keeps files under ReleaseArchiveStorageFolder forever.",
       "Release builds are published from the master branch nightly.",
       "Rotate the signing secret whenever a maintainer leaves the team.",
       "Admin access is limited to the operations rota each week.",
     ]);
-    expect(seenHeadings).toEqual(["Setup", "Setup", undefined]);
+    expect(seenHeadings).toEqual(["Setup", "Setup", "Setup", undefined]);
     const plan = JSON.stringify(res);
     for (const secret of [
       token,
@@ -1224,6 +1227,7 @@ describe("enrichBootstrapWithOfflineSemantics", () => {
       "sk_test_4eC39Hq",
       "Zx9vQ2wE",
       "letmein",
+      "B9xY7zQ3kLm2Pq8RsT4v",
       "DB_PASS=",
     ]) {
       expect(plan).not.toContain(secret);
