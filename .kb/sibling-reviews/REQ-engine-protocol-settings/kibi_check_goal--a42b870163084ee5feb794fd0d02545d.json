@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-engine-protocol-settings",
+  "sourceFile": "packages/core/src/goal_guard.pl",
+  "symbol": "kibi_check_goal",
+  "verdict": "not_applicable",
+  "note": "Only checks or refuses a query goal; it sets neither the protocol version nor the idle timeout.",
+  "statementHash": "sha256:2ba50fcbaf593deb79a296223eafe8aef0dad6087c85de52cdf84e5b7e7c524e",
+  "codeHash": "sha256:55c69312a6d3a1a2a6553927ad47bf8638fc2b9e3854bfdb66ba6e7a30684297",
+  "recordedAt": "2026-12-23T04:04:26.740Z"
+}

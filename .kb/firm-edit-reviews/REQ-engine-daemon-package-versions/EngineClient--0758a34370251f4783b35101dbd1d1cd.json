@@ -4,11 +4,11 @@
   "sourceFile": "packages/cli/src/engine.ts",
   "symbol": "EngineClient",
   "verdict": "keeps",
-  "note": "The client changes only add a wait on the Windows lock and pid file of the previous release before it starts or replaces a daemon; a daemon with other package versions is still replaced, not reused.",
+  "note": "Handshake version report, rejection of other versions and replacement are unchanged; the edits add old Windows sidecar waits, the goal guard and check rule selection.",
   "statementHash": "sha256:c5f74a923d19597827d14c1d6fe6ea3ba0234a31133a81e4b4561fecf4ed488f",
-  "codeHash": "sha256:003a0a6ecaf1f6807b59ae64c2b5f00d0d4130a0a0d04e8f1307309c287c8c2c",
-  "startLine": 1210,
-  "endLine": 2239,
-  "codeLines": 959,
-  "recordedAt": "2026-12-22T21:42:42.907Z"
+  "codeHash": "sha256:491643006e0faec1b38d7e32d1d0c6b9cb11658ff487ab5bb609ef04ede73184",
+  "startLine": 1182,
+  "endLine": 2214,
+  "codeLines": 962,
+  "recordedAt": "2026-12-23T04:17:30.483Z"
 }

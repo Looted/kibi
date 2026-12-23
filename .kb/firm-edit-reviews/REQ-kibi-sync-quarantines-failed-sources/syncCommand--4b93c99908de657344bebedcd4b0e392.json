@@ -4,11 +4,11 @@
   "sourceFile": "packages/cli/src/commands/sync.ts",
   "symbol": "syncCommand",
   "verdict": "keeps",
-  "note": "A rewritten receipt history quarantines only that source through the same failed-source path; every other source still compiles and publishes.",
+  "note": "Failed sources are still left out and others compiled; a test with rewritten committed receipts is one more quarantined source.",
   "statementHash": "sha256:41ec3b5033df82b15aec8a8060076d5cf3b114b5c8f959d6f70af215c10476df",
-  "codeHash": "sha256:27c0846203996ee73aaff508a5954c3166b05735b68de7509a64545ada6179e5",
+  "codeHash": "sha256:3633491a3abcd580003e52ab3235251ed7c8588a8874d9162c4f670f0626e84e",
   "startLine": 652,
-  "endLine": 2001,
-  "codeLines": 1246,
-  "recordedAt": "2026-12-22T21:42:42.907Z"
+  "endLine": 1988,
+  "codeLines": 1236,
+  "recordedAt": "2026-12-23T04:17:30.483Z"
 }
