@@ -19287,6 +19287,8 @@ symbols:
       - type: covered_by
         target: TEST-cursor-kibi-plugin-v1
       - type: covered_by
+        target: TEST-kibi-hook-src-directory-names
+      - type: covered_by
         target: TEST-zcode-kibi-plugin-v1
       - type: implements
         target: REQ-agent-core-shared-hook-inputs
