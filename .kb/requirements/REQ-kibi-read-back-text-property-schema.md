@@ -14,7 +14,7 @@ semantic_inventory:
   - claim_key: CLAIM-33C4DE7C5D450C8F
     claim_text: Kibi must read back the text of a property that its schema does not declare as a list as the same string, including text that starts with [ and ends with ]
     role: normative
-    status: missing
+    status: modeled
     span:
       start: 0
       end: 155
@@ -24,6 +24,7 @@ logic_claims:
   - CLAIM-33C4DE7C5D450C8F
 id: REQ-kibi-read-back-text-property-schema
 type: req
+required_evidence: tested
 ---
 Kibi must read back the text of a property that its schema does not declare as a list as the same string, including text that starts with [ and ends with ].
 

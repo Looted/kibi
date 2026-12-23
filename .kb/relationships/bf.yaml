@@ -451,3 +451,24 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-e62b7112ec15
+  - type: constrains
+    from: REQ-kibi-read-back-numeric-entity-property
+    to: FACT-SUBJ-kibi-store-numeric-property
+    created_at: 2026-12-23T03:51:08.336Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-82d08b184e18
+  - type: requires_property
+    from: REQ-kibi-read-back-numeric-entity-property
+    to: FACT-kibi-store-numeric-property-read-as-written
+    created_at: 2026-12-23T03:51:08.435Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-5f8c030bddf7
+  - type: specified_by
+    from: REQ-kibi-read-back-numeric-entity-property
+    to: SCEN-NEG-kibi-non-finite-number-refused
+    created_at: 2026-12-23T04:02:14.905Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-22be09f54897

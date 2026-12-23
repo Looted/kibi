@@ -14,7 +14,7 @@ semantic_inventory:
   - claim_key: CLAIM-D81B2765074B7A08
     claim_text: Kibi must read back a numeric entity property as the number that was written, including a negative one, and must refuse NaN and the infinities with an error that names the value
     role: normative
-    status: missing
+    status: modeled
     span:
       start: 0
       end: 177
@@ -24,6 +24,7 @@ logic_claims:
   - CLAIM-D81B2765074B7A08
 id: REQ-kibi-read-back-numeric-entity-property
 type: req
+required_evidence: tested
 ---
 Kibi must read back a numeric entity property as the number that was written, including a negative one, and must refuse NaN and the infinities with an error that names the value.
 

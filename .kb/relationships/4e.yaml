@@ -419,3 +419,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-631c6e01d406
+  - type: covered_by
+    from: SYM-markdown-extractFromMarkdownString
+    to: TEST-cli-typed-values-read-back
+    created_at: 2026-12-23T03:51:33.119Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-ce4dc255eb61

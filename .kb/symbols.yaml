@@ -4943,6 +4943,8 @@ symbols:
       - type: covered_by
         target: TEST-cli-sync-discovery-readme-ignore
       - type: covered_by
+        target: TEST-cli-typed-values-read-back
+      - type: covered_by
         target: TEST-kibi-change-to-proof-plan-compiler
       - type: covered_by
         target: TEST-kibi-logical-requirement-coverage
