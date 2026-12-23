@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "requirementId": "REQ-optional-getkibi-plugin-local-semantic-plugin",
+  "sourceFile": "packages/plugin-local-semantic/src/runtime.ts",
+  "symbol": "LoadedKlsmEngine",
+  "verdict": "keeps",
+  "note": "Only property access notation changed to bracket form for the strict compiler options; no value, branch or network behaviour differs.",
+  "statementHash": "sha256:28b2d49fc16216b0b273233457a8cfd86a566e9230b79ed5d2f97829b76a5a0c",
+  "codeHash": "sha256:fb18cae63b1e6b6e6edcf9138d25c8850df96b15c4f587cd70f6d5eeaf5c3c0a",
+  "startLine": 428,
+  "endLine": 446,
+  "recordedAt": "2026-12-23T00:52:28.754Z"
+}

@@ -1,0 +1,13 @@
+{
+  "test_id": "TEST-prolog-rpc-transport",
+  "steps": [
+    [
+      "bun",
+      "test",
+      "--timeout",
+      "120000",
+      "./packages/cli/tests/prolog/rpc-transport.test.ts",
+      "./packages/cli/tests/prolog/rpc-process.test.ts"
+    ]
+  ]
+}

@@ -17,14 +17,9 @@
  */
 
 import { z } from "zod";
-import {
-  escapeAtom,
-  toPrologAtom,
-  toPrologNumber,
-  toPrologString,
-} from "../../prolog/codec.js";
 import { EVIDENCE_LEVELS } from "../evidence-levels.js";
 import { SYMBOL_ROLES } from "../symbol-granularity.js";
+import type { DomainFieldMeta } from "./domain-codec.js";
 
 export const ENTITY_TYPES = [
   "req",
@@ -114,6 +109,33 @@ export const RELATIONSHIP_TYPES = [
   "exempts",
 ] as const;
 export type DomainRelationshipType = (typeof RELATIONSHIP_TYPES)[number];
+
+/**
+ * The order `relationship.schema.json` publishes; `relationships.pl` keeps the
+ * order above.
+ */
+const PUBLISHED_RELATIONSHIP_TYPES = [
+  "depends_on",
+  "specified_by",
+  "verified_by",
+  "validates",
+  "implements",
+  "covered_by",
+  "executable_for",
+  "constrained_by",
+  "constrains",
+  "requires_property",
+  "requires_predicate",
+  "requires_rule",
+  "guards",
+  "publishes",
+  "consumes",
+  "supersedes",
+  "restates",
+  "assumes",
+  "exempts",
+  "relates_to",
+] as const satisfies readonly DomainRelationshipType[];
 const relationshipTypeSchema = z.enum(RELATIONSHIP_TYPES);
 
 const RELATIONSHIP_METADATA_FIELDS = [
@@ -126,7 +148,13 @@ const RELATIONSHIP_METADATA_FIELDS = [
 type RelationshipEndpoint = DomainEntityType | "_";
 
 const VALID_RELATIONSHIP_RULES: ReadonlyArray<
-  readonly [DomainRelationshipType, RelationshipEndpoint, RelationshipEndpoint]
+  readonly [
+    DomainRelationshipType,
+    RelationshipEndpoint,
+    RelationshipEndpoint,
+    /** Lines written above the rule in `relationships.pl`. */
+    comment?: readonly string[],
+  ]
 > = [
   ["depends_on", "req", "req"],
   ["executable_for", "symbol", "test"],
@@ -138,7 +166,7 @@ const VALID_RELATIONSHIP_RULES: ReadonlyArray<
   ["implements", "symbol", "req"],
   ["covered_by", "symbol", "test"],
   ["constrained_by", "symbol", "adr"],
-  ["guards", "flag", "symbol"],
+  ["guards", "flag", "symbol", ["% guards can target symbol, event, or req"]],
   ["guards", "flag", "event"],
   ["guards", "flag", "req"],
   ["publishes", "symbol", "event"],
@@ -147,12 +175,54 @@ const VALID_RELATIONSHIP_RULES: ReadonlyArray<
   ["requires_property", "req", "fact"],
   ["requires_predicate", "req", "fact"],
   ["requires_rule", "req", "fact"],
-  ["assumes", "scenario", "fact"],
-  ["exempts", "req", "req"],
-  ["supersedes", "adr", "adr"],
+  [
+    "assumes",
+    "scenario",
+    "fact",
+    [
+      "",
+      "%% assumes(+ScenarioId, +FactId)",
+      "%% The scenario's outcome depends on the property_value fact holding (for",
+      '%% example "the order total is 0"). Checked against current requirements by',
+      "%% the scenario-feasibility rule.",
+    ],
+  ],
+  [
+    "exempts",
+    "req",
+    "req",
+    [
+      "",
+      "%% exempts(+ExceptionReqId, +BaseReqId)",
+      "%% An approved exception requirement exempts the scenarios it specifies from",
+      "%% BaseReqId's property constraints. BaseReqId stays current and unchanged.",
+    ],
+  ],
+  [
+    "supersedes",
+    "adr",
+    "adr",
+    [
+      "",
+      "%% supersedes(+NewAdrId, +OldAdrId)",
+      "%% NewAdrId is the decision that replaces OldAdrId.",
+      "%% OldAdrId's status should be archived or deprecated as a consequence.",
+    ],
+  ],
   ["supersedes", "req", "req"],
-  ["restates", "req", "req"],
-  ["relates_to", "_", "_"],
+  [
+    "restates",
+    "req",
+    "req",
+    [
+      "",
+      "%% restates(+ReqId, +OtherReqId)",
+      "%% ReqId intentionally restates OtherReqId (for example a product requirement",
+      "%% echoed in a platform requirement). Both stay current; the pair is exempt",
+      "%% from domain-redundancy. Use supersedes when one replaces the other.",
+    ],
+  ],
+  ["relates_to", "_", "_", ["% escape hatch - allow any to any"]],
 ];
 
 export const relationshipZodSchema = z
@@ -167,41 +237,14 @@ export const relationshipZodSchema = z
   })
   .strict();
 
-type PrologPropertyType =
-  | "atom"
-  | "string"
-  | "datetime"
-  | "uri"
-  | "list"
-  | "workspace_relpath"
-  | "list_or_json"
-  | "boolean"
-  | "integer"
-  | "number"
-  | "atom_or_string";
-
-type FieldCodecKind =
-  | "id"
-  | "atom"
-  | "string"
-  | "integer"
-  | "number"
-  | "boolean"
-  | "string_list"
-  | "json";
-
-interface DomainFieldMeta {
-  readonly prologType: PrologPropertyType;
-  readonly codec: FieldCodecKind;
-  readonly scope: "all" | readonly DomainEntityType[];
-  readonly required?: boolean;
-  readonly prologOptional?: boolean;
-  readonly factField?: boolean;
+/** Field metadata plus the comment written above it in `entities.pl`. */
+interface DomainFieldDeclaration extends DomainFieldMeta {
+  readonly comment?: readonly string[];
 }
 
 function field<T extends z.ZodType>(
   schema: T,
-  meta: DomainFieldMeta,
+  meta: DomainFieldDeclaration,
 ): T {
   return schema.meta(meta as unknown as Record<string, unknown>);
 }
@@ -212,10 +255,12 @@ const jsonRecord = (): z.ZodType => z.unknown();
 /**
  * Canonical Zod v4 registry of every entity property in Kibi.
  *
- * Drives:
- * 1. `ENTITY_FIELD_CODEC` (shared by `serialization.ts`, `persistence.ts`, `temp-kb.ts`)
- * 2. `packages/core/schema/entities.pl` (via `scripts/generate-entity-schema.mjs`)
- * 3. `packages/cli/src/public/schemas/entity.ts` & `entity.schema.json`
+ * `scripts/generate-entity-schema.mjs` writes from it:
+ * 1. `domain.generated.ts`, the field table that `domain-codec.ts` serializes with
+ * 2. `packages/core/schema/entities.pl`
+ *
+ * The entity JSON Schema (`entity.ts`) is written by hand; a test holds its
+ * property names and types to this registry.
  */
 export const ENTITY_FIELD_SCHEMAS = {
   // Base required properties (all entity types)
@@ -258,6 +303,7 @@ export const ENTITY_FIELD_SCHEMAS = {
 
   // Base optional properties (all entity types)
   tags: field(stringList(), {
+    comment: ["", "% Optional properties"],
     prologType: "list",
     codec: "string_list",
     scope: "all",
@@ -294,11 +340,18 @@ export const ENTITY_FIELD_SCHEMAS = {
     prologOptional: true,
   }),
   sourceFile: field(z.string(), {
+    comment: [
+      "% Workspace-relative source paths only (no absolute / .. escapes).",
+    ],
     prologType: "workspace_relpath",
     codec: "string",
     scope: "all",
   }),
   origin: field(jsonRecord(), {
+    comment: [
+      "% Provenance of any authored entity: a JSON object (kind, ref, approved_by,",
+      "% recorded_at) naming who authored it and on what authority.",
+    ],
     prologType: "list_or_json",
     codec: "json",
     scope: "all",
@@ -349,6 +402,11 @@ export const ENTITY_FIELD_SCHEMAS = {
     prologOptional: true,
   }),
   pair_reviews: field(jsonRecord(), {
+    comment: [
+      "% Verdicts on stored pairs whose unmodeled claims cannot be modeled",
+      "% (related-requirement-unmodeled): with, verdict, separated_by or",
+      "% resolved_by, claims and origin.",
+    ],
     prologType: "list_or_json",
     codec: "json",
     scope: ["req"],
@@ -367,12 +425,19 @@ export const ENTITY_FIELD_SCHEMAS = {
     prologOptional: true,
   }),
   retired_reason: field(z.string(), {
+    comment: [
+      "% Why a retired requirement no longer governs (required with status retired).",
+    ],
     prologType: "string",
     codec: "string",
     scope: ["req"],
     prologOptional: true,
   }),
   approved_by: field(z.string(), {
+    comment: [
+      "% Human approval of an exception requirement (one that `exempts` another).",
+      "% Only an approved exception makes a success scenario feasible.",
+    ],
     prologType: "string",
     codec: "string",
     scope: ["req"],
@@ -385,6 +450,10 @@ export const ENTITY_FIELD_SCHEMAS = {
     prologOptional: true,
   }),
   failure_side_waiver: field(z.string(), {
+    comment: [
+      "% Why a requirement has no failure side to test (its claims state a",
+      "% capability or output shape), and the human who accepted that.",
+    ],
     prologType: "string",
     codec: "string",
     scope: ["req"],
@@ -397,36 +466,57 @@ export const ENTITY_FIELD_SCHEMAS = {
     prologOptional: true,
   }),
   rationale: field(z.string(), {
+    comment: [
+      "% Why the requirement exists, in the words of whoever stated the intent.",
+      "% Explanation only: it is never part of the checked meaning.",
+    ],
     prologType: "string",
     codec: "string",
     scope: ["req"],
     prologOptional: true,
   }),
   rests_on: field(stringList(), {
+    comment: [
+      "% What the decision rests on, in the words of whoever stated it (a stopgap",
+      '% such as "only one warehouse ships orders for now"). Explanation',
+      "% only, like rationale; carried to a requirement that supersedes it.",
+    ],
     prologType: "list",
     codec: "string_list",
     scope: ["req"],
     prologOptional: true,
   }),
   exempts_claims: field(stringList(), {
+    comment: [
+      "% Claim keys of the exempted requirement an exception waives (all when absent).",
+    ],
     prologType: "list",
     codec: "string_list",
     scope: ["req"],
     prologOptional: true,
   }),
   firmness: field(firmnessSchema, {
+    comment: [
+      "% How firmly a requirement or ADR was decided: firm, default or exploratory.",
+      "% Absent reads as default when an agent wrote the entity, otherwise as firm.",
+    ],
     prologType: "atom",
     codec: "atom",
     scope: ["req", "adr"],
     prologOptional: true,
   }),
   required_evidence: field(z.enum(EVIDENCE_LEVELS), {
+    comment: [
+      "% The weakest evidence level a current requirement accepts: proved, tested,",
+      "% asserted or unverified. Absent: tested when firm, otherwise unverified.",
+    ],
     prologType: "atom",
     codec: "atom",
     scope: ["req"],
     prologOptional: true,
   }),
   expects: field(scenarioExpectsSchema, {
+    comment: ["% Intended outcome of a scenario: success, rejection or error."],
     prologType: "atom",
     codec: "atom",
     scope: ["scenario"],
@@ -434,6 +524,7 @@ export const ENTITY_FIELD_SCHEMAS = {
 
   // Typed fact fields
   fact_kind: field(factKindSchema, {
+    comment: ["", "% Typed fact fields - only valid for fact entities"],
     prologType: "atom",
     codec: "atom",
     scope: ["fact"],
@@ -488,6 +579,7 @@ export const ENTITY_FIELD_SCHEMAS = {
     factField: true,
   }),
   value_set: field(stringList(), {
+    comment: ["% The exact members of a set fact (value_type set)."],
     prologType: "list",
     codec: "string_list",
     scope: ["fact"],
@@ -548,6 +640,10 @@ export const ENTITY_FIELD_SCHEMAS = {
     factField: true,
   }),
   dimension_waiver: field(z.string(), {
+    comment: [
+      "% Why a quantifier word in claim_text ranges over nothing, so the claim",
+      "% needs no dimension, and the human who accepted that.",
+    ],
     prologType: "string",
     codec: "string",
     scope: ["fact"],
@@ -566,6 +662,22 @@ export const ENTITY_FIELD_SCHEMAS = {
     factField: true,
   }),
   case_waiver_approved_by: field(z.string(), {
+    prologType: "string",
+    codec: "string",
+    scope: ["fact"],
+    factField: true,
+  }),
+  domain_source: field(z.string(), {
+    comment: [
+      "% The code-read domain (a symbol's export, optionally a field of its records)",
+      "% whose members the fact's value_set names.",
+    ],
+    prologType: "string",
+    codec: "string",
+    scope: ["fact"],
+    factField: true,
+  }),
+  domain_field: field(z.string(), {
     prologType: "string",
     codec: "string",
     scope: ["fact"],
@@ -608,12 +720,19 @@ export const ENTITY_FIELD_SCHEMAS = {
     factField: true,
   }),
   key_arguments: field(stringList(), {
+    comment: [
+      "% Predicate-schema functional dependency: the named arguments determine the",
+      "% remaining ones, so two atoms with equal keys describe the same fact.",
+    ],
     prologType: "list",
     codec: "string_list",
     scope: ["fact"],
     factField: true,
   }),
   argument_constants: field(jsonRecord(), {
+    comment: [
+      "% Predicate-schema vocabularies are JSON objects serialized as strings.",
+    ],
     prologType: "string",
     codec: "json",
     scope: ["fact"],
@@ -644,6 +763,10 @@ export const ENTITY_FIELD_SCHEMAS = {
     factField: true,
   }),
   part_of: field(stringList(), {
+    comment: [
+      "% Subject facts: broader subjects (part_of, kind_of) and similar subjects",
+      "% checked to differ (distinct_from), each a list of subject keys.",
+    ],
     prologType: "list",
     codec: "string_list",
     scope: ["fact"],
@@ -674,6 +797,11 @@ export const ENTITY_FIELD_SCHEMAS = {
     factField: true,
   }),
   rule_schema_id: field(z.string(), {
+    comment: [
+      "% Rule schema references are JSON strings at the public boundary, but the",
+      "% Prolog peer represents entity identifiers as atoms.  Accept both forms so",
+      "% decoded rule facts validate without losing the typed reference.",
+    ],
     prologType: "atom_or_string",
     codec: "string",
     scope: ["fact"],
@@ -706,6 +834,10 @@ export const ENTITY_FIELD_SCHEMAS = {
 
   // Typed symbol metadata fields
   symbol_role: field(z.enum(SYMBOL_ROLES), {
+    comment: [
+      "",
+      "% Typed symbol metadata fields - only valid for symbol entities",
+    ],
     prologType: "atom",
     codec: "atom",
     scope: ["symbol"],
@@ -738,6 +870,10 @@ export const ENTITY_FIELD_SCHEMAS = {
 
   // Typed test verification fields
   verification_scope: field(verificationScopeSchema, {
+    comment: [
+      "",
+      "% Typed test verification fields - only valid for test entities",
+    ],
     prologType: "atom",
     codec: "atom",
     scope: ["test"],
@@ -771,153 +907,107 @@ export const ENTITY_FIELD_SCHEMAS = {
 
 export type EntityFieldName = keyof typeof ENTITY_FIELD_SCHEMAS;
 
-function readFieldMeta(schema: z.ZodType): DomainFieldMeta {
-  const meta = z.globalRegistry.get(schema) as DomainFieldMeta | undefined;
+function readDeclaration(schema: z.ZodType): DomainFieldDeclaration {
+  const meta = z.globalRegistry.get(schema) as
+    | DomainFieldDeclaration
+    | undefined;
   if (!meta) {
     throw new Error("Entity field schema is missing DomainFieldMeta");
   }
   return meta;
 }
 
+const FIELD_DECLARATIONS = Object.entries(ENTITY_FIELD_SCHEMAS).map(
+  ([name, schema]) => [name, readDeclaration(schema)] as const,
+);
+
 /**
- * Exhaustive, schema-derived field metadata table.
- * Single source of truth for Prolog serialization across mutation, sync, and temp-kb.
+ * The field table derived from the schemas. Runtime code reads the copy of it
+ * in `domain.generated.ts`.
  */
-export const ENTITY_FIELD_CODEC: Readonly<Record<EntityFieldName, DomainFieldMeta>> =
-  Object.fromEntries(
-    Object.entries(ENTITY_FIELD_SCHEMAS).map(([name, schema]) => [
+export function deriveEntityFieldCodec(): Record<
+  EntityFieldName,
+  DomainFieldMeta
+> {
+  return Object.fromEntries(
+    FIELD_DECLARATIONS.map(([name, { comment: _comment, ...meta }]) => [
       name,
-      readFieldMeta(schema),
+      meta,
     ]),
-  ) as Readonly<Record<EntityFieldName, DomainFieldMeta>>;
-
-const CODEC_GROUP_ORDER: Readonly<Record<FieldCodecKind, number>> = {
-  id: 0,
-  string: 1,
-  json: 2,
-  atom: 3,
-  integer: 4,
-  number: 4,
-  boolean: 5,
-  string_list: 6,
-};
-
-function factFieldOrder(name: EntityFieldName, meta: DomainFieldMeta): number {
-  if (name === "rule_ir") return 20;
-  if (meta.codec === "json") return 21;
-  if (name === "value_set") return 61;
-  if (name === "part_of" || name === "kind_of" || name === "distinct_from") {
-    return 62;
-  }
-  return CODEC_GROUP_ORDER[meta.codec] * 10;
+  ) as Record<EntityFieldName, DomainFieldMeta>;
 }
 
-const FACT_FIELD_ENTRIES: ReadonlyArray<
-  readonly [EntityFieldName, DomainFieldMeta]
-> = (
-  Object.entries(ENTITY_FIELD_CODEC) as Array<
-    [EntityFieldName, DomainFieldMeta]
-  >
-)
-  .filter(([, meta]) => meta.factField === true)
-  .sort(
-    ([nameA, metaA], [nameB, metaB]) =>
-      factFieldOrder(nameA, metaA) - factFieldOrder(nameB, metaB),
-  );
+/** The JSON Schema of a relationship, derived from `relationshipZodSchema`. */
+export function deriveRelationshipJsonSchema(): Record<string, unknown> {
+  const { $schema: _schema, ...generated } = z.toJSONSchema(
+    relationshipZodSchema,
+  ) as Record<string, unknown>;
+  return {
+    ...generated,
+    $id: "relationship.schema.json",
+    title: "Relationship",
+    properties: {
+      ...(generated["properties"] as Record<string, unknown>),
+      type: { type: "string", enum: [...PUBLISHED_RELATIONSHIP_TYPES] },
+    },
+  };
+}
 
-/**
- * Serializes a single entity property value to a Prolog term using the
- * schema-derived `ENTITY_FIELD_CODEC`.
- */
-export function serializeEntityFieldValue(
-  key: string,
-  value: unknown,
-): string {
-  const meta = (ENTITY_FIELD_CODEC as Record<string, DomainFieldMeta | undefined>)[
-    key
-  ];
-  if (meta?.codec === "id" && typeof value === "string") {
-    return `'${escapeAtom(value)}'`;
-  }
-  if (meta?.codec === "json") {
-    return toPrologString(JSON.stringify(value));
-  }
+/** A value as the TypeScript literal Biome would format it. */
+function literal(value: unknown, indent: string, used: number): string {
   if (Array.isArray(value)) {
-    return `[${value.map((item) => toPrologString(String(item))).join(",")}]`;
+    const items = value.map((item) => JSON.stringify(item));
+    const flat = `[${items.join(", ")}]`;
+    if (used + flat.length + 1 <= 80) return flat;
+    return `[\n${items.map((item) => `${indent}  ${item},`).join("\n")}\n${indent}]`;
   }
-  if (typeof value === "string") {
-    return meta?.codec === "atom" ? toPrologAtom(value) : toPrologString(value);
+  if (value !== null && typeof value === "object") {
+    const lines = Object.entries(value).map(([key, item]) => {
+      const name = /^[A-Za-z_$][\w$]*$/.test(key) ? key : JSON.stringify(key);
+      const prefix = `${indent}  ${name}: `;
+      return `${prefix}${literal(item, `${indent}  `, prefix.length)},`;
+    });
+    return `{\n${lines.join("\n")}\n${indent}}`;
   }
-  if (typeof value === "number") {
-    return toPrologNumber(value);
-  }
-  if (typeof value === "boolean") {
-    return value ? "true" : "false";
-  }
-  return toPrologString(String(value));
+  return JSON.stringify(value);
 }
 
-/**
- * Serializes all typed fact fields present on an extracted entity into
- * `key=PrologTerm` entries for sync persistence and scratch KB projection.
- */
-export function serializeTypedFactFields(
-  entity: Readonly<Record<string, unknown>>,
-): string[] {
-  const pairs: string[] = [];
-  for (const [fieldName, meta] of FACT_FIELD_ENTRIES) {
-    const value = entity[fieldName];
-    if (value === undefined || value === null) {
-      continue;
-    }
-    switch (meta.codec) {
-      case "string":
-        pairs.push(`${fieldName}=${toPrologString(String(value))}`);
-        break;
-      case "json":
-        pairs.push(`${fieldName}=${toPrologString(JSON.stringify(value))}`);
-        break;
-      case "atom":
-        pairs.push(`${fieldName}=${toPrologAtom(String(value))}`);
-        break;
-      case "integer":
-        if (typeof value === "number" && Number.isInteger(value)) {
-          pairs.push(`${fieldName}=${toPrologNumber(value)}`);
-        }
-        break;
-      case "number":
-        if (typeof value === "number") {
-          pairs.push(`${fieldName}=${toPrologNumber(value)}`);
-        }
-        break;
-      case "boolean":
-        if (typeof value === "boolean") {
-          pairs.push(`${fieldName}=${value ? "true" : "false"}`);
-        }
-        break;
-      case "string_list":
-        if (Array.isArray(value)) {
-          pairs.push(
-            `${fieldName}=[${value.map((item) => toPrologString(String(item))).join(",")}]`,
-          );
-        }
-        break;
-      default:
-        break;
-    }
-  }
-  return pairs;
+/** Generates `domain.generated.ts`, the Zod-free form of this module. */
+export function generateDomainTables(): string {
+  const declare = (name: string, type: string, value: unknown): string => {
+    const prefix = `export const ${name}: ${type} =`;
+    return `${prefix} ${literal(value, "", prefix.length + 1)};`;
+  };
+  return [
+    "// GENERATED FROM domain-zod.ts — DO NOT EDIT.",
+    "// Run `bun --filter @getkibi/cli run schema:generate` to regenerate.",
+    'import type { DomainFieldMeta } from "./domain-codec.js";',
+    "",
+    declare(
+      "ENTITY_FIELD_CODEC",
+      "Readonly<Record<string, DomainFieldMeta>>",
+      deriveEntityFieldCodec(),
+    ),
+    "",
+    declare(
+      "RELATIONSHIP_JSON_SCHEMA",
+      "Readonly<Record<string, unknown>>",
+      deriveRelationshipJsonSchema(),
+    ),
+    "",
+  ].join("\n");
 }
 
 /**
  * Generates `packages/core/schema/entities.pl` from `ENTITY_TYPES` and
- * `ENTITY_FIELD_CODEC`.
+ * `ENTITY_FIELD_SCHEMAS`.
  */
 export function generateEntitiesProlog(): string {
   const lines: string[] = [
-    "% GENERATED FROM packages/cli/src/public/schemas/domain-zod.ts — DO NOT EDIT.",
+    "% GENERATED FROM packages/cli/src/public/schemas/domain-zod.ts - DO NOT EDIT.",
     "% Run `bun --filter @getkibi/cli run schema:generate` to regenerate.",
     "% Module: kibi_entities",
+    "% Entity type and property definitions for Kibi knowledge base",
     ":- module(kibi_entities, [entity_type/1, entity_property/3, required_property/2, optional_property/2]).",
     "",
     "% Entity types",
@@ -925,24 +1015,31 @@ export function generateEntitiesProlog(): string {
   for (const entityType of ENTITY_TYPES) {
     lines.push(`entity_type(${entityType}).`);
   }
-  lines.push("", "% entity_property(EntityType, Property, Type).");
-  for (const [name, meta] of Object.entries(ENTITY_FIELD_CODEC)) {
+  lines.push(
+    "",
+    "% entity_property(EntityType, Property, Type).",
+    "% Basic typing hints (atom, string, datetime, list, uri)",
+  );
+  for (const [name, meta] of FIELD_DECLARATIONS) {
+    lines.push(...(meta.comment ?? []));
     if (meta.scope === "all") {
       lines.push(`entity_property(_, ${name}, ${meta.prologType}).`);
     } else {
       for (const entityType of meta.scope) {
-        lines.push(`entity_property(${entityType}, ${name}, ${meta.prologType}).`);
+        lines.push(
+          `entity_property(${entityType}, ${name}, ${meta.prologType}).`,
+        );
       }
     }
   }
   lines.push("", "% Required properties for all entity types");
-  for (const [name, meta] of Object.entries(ENTITY_FIELD_CODEC)) {
+  for (const [name, meta] of FIELD_DECLARATIONS) {
     if (meta.required) {
       lines.push(`required_property(Type, ${name}) :- entity_type(Type).`);
     }
   }
-  lines.push("", "% Optional properties");
-  for (const [name, meta] of Object.entries(ENTITY_FIELD_CODEC)) {
+  lines.push("", "% Optional properties for all entity types");
+  for (const [name, meta] of FIELD_DECLARATIONS) {
     if (!meta.prologOptional) continue;
     if (meta.scope === "all") {
       lines.push(`optional_property(Type, ${name}) :- entity_type(Type).`);
@@ -961,9 +1058,10 @@ export function generateEntitiesProlog(): string {
  */
 export function generateRelationshipsProlog(): string {
   const lines: string[] = [
-    "% GENERATED FROM packages/cli/src/public/schemas/domain-zod.ts — DO NOT EDIT.",
+    "% GENERATED FROM packages/cli/src/public/schemas/domain-zod.ts - DO NOT EDIT.",
     "% Run `bun --filter @getkibi/cli run schema:generate` to regenerate.",
     "% Module: kibi_relationships",
+    "% Relationship type definitions and valid entity combinations",
     ":- module(kibi_relationships, [relationship_type/1, valid_relationship/3, relationship_metadata/1]).",
     "",
     "% Relationship types",
@@ -972,7 +1070,8 @@ export function generateRelationshipsProlog(): string {
     lines.push(`relationship_type(${relType}).`);
   }
   lines.push("", "% valid_relationship(RelType, FromType, ToType).");
-  for (const [relType, fromType, toType] of VALID_RELATIONSHIP_RULES) {
+  for (const [relType, fromType, toType, comment] of VALID_RELATIONSHIP_RULES) {
+    lines.push(...(comment ?? []));
     lines.push(`valid_relationship(${relType}, ${fromType}, ${toType}).`);
   }
   lines.push(

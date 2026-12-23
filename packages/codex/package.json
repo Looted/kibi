@@ -32,7 +32,8 @@
     "dist",
     "CHANGELOG.md",
     "LICENSE",
-    "SECURITY.md"
+    "SECURITY.md",
+    "!dist/**/*.tsbuildinfo"
   ],
   "engines": {
     "node": ">=18"

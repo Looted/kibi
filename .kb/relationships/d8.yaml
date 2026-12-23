@@ -664,6 +664,20 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-9e681c1c02e6
+  - type: implements
+    from: SYM-domain-coverage-domain-coverage-violations
+    to: REQ-kibi-check-domain-member-coverage
+    created_at: 2026-12-18T14:53:32.614Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-37c7d0ce72ba
+  - type: covered_by
+    from: SYM-domain-coverage-domain-coverage-violations
+    to: TEST-kibi-domain-member-coverage
+    created_at: 2026-12-18T14:55:46.071Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-47acdfc931f4
   - type: validates
     from: TEST-engine-unresponsive-reported
     to: SCEN-engine-unresponsive-reported
@@ -692,3 +706,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-c24b04e0e920
+  - type: validates
+    from: TEST-engine-unresponsive-reported
+    to: SCEN-engine-stop-bounded
+    created_at: 2026-12-20T22:11:42.553Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-7eae4b25801c

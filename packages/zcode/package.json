@@ -20,7 +20,8 @@
     "commands",
     "dist",
     "CHANGELOG.md",
-    "LICENSE"
+    "LICENSE",
+    "!dist/**/*.tsbuildinfo"
   ],
   "engines": {
     "node": ">=18"

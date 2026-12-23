@@ -22,17 +22,17 @@ proof_contract:
   success_policy: all_required_first_attempt
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-a64674124c254c05ab2c42f1
+    receipt_id: PR-04018a5797e81045b2a8146c
     test_id: TEST-cli-doctor-merge-driver-remediation
     scope: end_to_end
     outcome: passed
-    code_snapshot: c313ff7b89e7c90c22eaee92c39eb1b049296c787ab844a1d077a6dc4e3864cf
+    code_snapshot: 41118348bf719e2c58d2da73be68ba8611fbcf2e1f632c96f3e11406c76f7c82
     environment_hash: 114832ed09273138cf1b4fc0e28f03cc356725e7e240bccf0117e45557f6397a
-    started_at: '2026-12-20T21:56:40.973Z'
-    finished_at: '2026-12-20T21:56:43.034Z'
-    artifact_digest: 71148c05b858f4ad2d71773c0c698b43b8058b960b92a3194e78aaaf914572f8
+    started_at: '2026-12-21T16:03:43.019Z'
+    finished_at: '2026-12-21T16:03:45.203Z'
+    artifact_digest: 2b38a3252f5bff53d8d4b9c2faabae2d485b8174a58257979133ce8652998a9d
     contract_hash: 590e42e2a7d6f8d225609aacd4c0e56510110b623ed13986f9036ad8ea9faf53
-    binding_hash: f2c4cba5b4e0ad5e65b5d307778066f6f2c072e7877c85dec8a953bc9d4c1186
+    binding_hash: 9252c6c847c57816d80f783bdf03d1eac4c04fe6ac5fc362a0614818bb7bb2f1
     fingerprint: 2c6d5706ca90776ccf38b68d8acf1ef20e8d3f321642eb2fadceda3667346fbd
     fingerprint_components:
       contract: 590e42e2a7d6f8d225609aacd4c0e56510110b623ed13986f9036ad8ea9faf53

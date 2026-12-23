@@ -681,7 +681,9 @@ reports the same file as a blocking `source-quarantined` violation,
 and the `migrationPlan` lists it as a review action. Editing the file and
 running `kibi sync` clears it. A requirement quarantined for its proposition
 inventory (`INVENTORY_INGESTION_FAILED`) and a pending source that drifted or
-is missing (`PENDING_SOURCE_HASH_DRIFT`, `PENDING_SOURCE_MISSING`) are the same
+is missing (`PENDING_SOURCE_HASH_DRIFT`, `PENDING_SOURCE_MISSING`), and a test
+whose committed proof receipt history was rewritten
+(`PROOF_RECEIPT_HISTORY_REWRITTEN`), are the same
 kind of blocking stale reason, `source_quarantined` (`path`, `errorCode`,
 `detail`, `remediation`); `kibi sync` quarantines each of them and compiles
 every other source.
@@ -1101,9 +1103,13 @@ current `keeps` receipt, and the finding names this tool with the exact input
 to send. Listed in every tool profile. CLI: `kibi review-firm-edit --input -`.
 
 **Parameters:**
-- `reviews`: `[{ requirementId, sourceFile, symbol, verdict, note, requestQuote?, conflictQuestion? }]`.
+- `reviews`: `[{ requirementId, sourceFile, symbol, verdict, note, requestQuote?, conflictQuestion?, testId? }]`.
   `verdict` is `keeps` (the change still does what the rule says) or `changes`
-  (it does not); `note` says why in one line.
+  (it does not); `note` says why in one line. `sibling_holds` (with `testId`,
+  a test the symbol is `covered_by`) and `sibling_not_applicable` (a `note` of
+  at least 6 words) answer the commit gate's `sibling_rule_unreviewed`
+  finding for new code: `requirementId` is a sibling requirement on the same
+  subject, and each verdict is written to `.kb/sibling-reviews/<REQ-id>/`.
 - `dryRun` (optional): validate every entry and write nothing.
 - `staged` (optional): read the code and the requirement from the Git index,
   as the commit gate does.

@@ -454,3 +454,52 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-5250074e774f
+  - type: assumes
+    from: SCEN-sibling-rules-commit-needs-verdicts
+    to: FACT-sibling-rules-unreviewed-commits-refused
+    created_at: 2026-12-18T15:01:43.574Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-292253f781a4
+  - type: implements
+    from: SYM-kb-paths-is-firm-edit-receipt-path
+    to: REQ-cli-canonical-kb-lanes
+    created_at: 2026-12-18T16:38:16.174Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-bc8e8db7243e
+  - type: covered_by
+    from: SYM-kb-paths-is-firm-edit-receipt-path
+    to: TEST-cli-canonical-init
+    created_at: 2026-12-18T16:46:27.513Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-2f8a096ccb7e
+  - type: covered_by
+    from: SYM-kb-paths-is-firm-edit-receipt-path
+    to: TEST-cli-canonical-runtime
+    created_at: 2026-12-18T16:46:27.580Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-d32a6372d06c
+  - type: covered_by
+    from: SYM-kb-paths-is-firm-edit-receipt-path
+    to: TEST-cli-migrate-entity-type-backfill-exhaustive
+    created_at: 2026-12-18T16:46:27.611Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-63d98dab1d6e
+  - type: covered_by
+    from: SYM-kb-paths-is-firm-edit-receipt-path
+    to: TEST-proof-canonical-kb-lanes
+    created_at: 2026-12-18T16:46:27.648Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-2bb96ab8d239
+  - type: executable_for
+    from: SYM-write-routes-harness-paths-spelled
+    to: TEST-write-routes-awkward-points
+    created_at: 2026-12-20T01:12:43.792Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-38ffd435e11b

@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-schema-23-domain-coverage",
+  "sourceFile": "packages/cli/src/public/operations/domain-coverage.ts",
+  "symbol": "collectDomainCoverageViolations",
+  "verdict": "not_applicable",
+  "note": "This function checks domain member coverage during kibi check and does not format or emit the schema 23 migration upgrade note.",
+  "statementHash": "sha256:68b0c9ee282bd28e5c687fe8c1f60502a3a18935ce5a85698058b8591143f1d1",
+  "codeHash": "sha256:5701119b1dd42077c86943f38a4a9564d71b558bacf8c7a9ceb5ab1a5f1b79ec",
+  "recordedAt": "2026-12-23T00:09:59.407Z"
+}

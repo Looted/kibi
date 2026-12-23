@@ -11,7 +11,6 @@ import { parseYaml as parseYaml } from "../../utils/yaml-frontmatter.js";
 import {
   CoordinateArtifactError,
   type SymbolCoordinateWriteEntry,
-  type SymbolCoordinatesRecord,
   coarseCoordinateSpan,
   coordinateIdentityHash,
   coordinateSourceHash,

@@ -5,25 +5,14 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { isCliTraceOrDebugEnabled } from "../env.js";
 
-export function skipNonIntegerFactNumber(
-  field: string,
-  value: number,
-): boolean {
-  return field === "value_int" && !Number.isInteger(value);
-}
 import type {
   ExtractedEntity,
   ExtractedRelationship,
   ExtractionResult,
 } from "../extractors/markdown.js";
 import { PrologProcess } from "../prolog.js";
-import {
-  escapeAtom,
-  toPrologAtom,
-  toPrologNumber,
-  toPrologString,
-} from "../prolog/codec.js";
-import { serializeTypedFactFields as serializeTypedFactFieldsFromCodec } from "../public/schemas/domain-zod.js";
+import { escapeAtom, toPrologAtom, toPrologString } from "../prolog/codec.js";
+import { serializeTypedFactFields as serializeTypedFactFieldsFromCodec } from "../public/schemas/domain-codec.js";
 import {
   PROJECTION_CACHE_SNAPSHOT_FILE,
   type ProjectedEntity,
@@ -466,8 +455,8 @@ export function symbolProjection(entities: readonly ExtractionResult[]): {
 const EXTRACTION_STAMP = "extraction-time";
 const PROCESS_STARTED_AT = Date.now() - process.uptime() * 1000;
 
-function hashableStamp(stamp: string): string {
-  return Date.parse(stamp) >= PROCESS_STARTED_AT ? EXTRACTION_STAMP : stamp;
+function hashableStamp(stamp: string, processStartedMs: number): string {
+  return Date.parse(stamp) >= processStartedMs ? EXTRACTION_STAMP : stamp;
 }
 
 /**
@@ -477,6 +466,7 @@ function hashableStamp(stamp: string): string {
  */
 export function projectionEntities(
   results: readonly ExtractionResult[],
+  processStartedMs: number = PROCESS_STARTED_AT,
 ): Map<string, ProjectedEntity> {
   const open = new Map<
     string,
@@ -495,8 +485,8 @@ export function projectionEntities(
       buildEntityAssertionGoal(
         {
           ...entity,
-          created_at: hashableStamp(entity.created_at),
-          updated_at: hashableStamp(entity.updated_at),
+          created_at: hashableStamp(entity.created_at, processStartedMs),
+          updated_at: hashableStamp(entity.updated_at, processStartedMs),
         },
         sourceFile,
       ),

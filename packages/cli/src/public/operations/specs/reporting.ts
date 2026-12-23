@@ -381,6 +381,17 @@ export async function perContractTestBindings(
     entries.push(
       `${toPrologAtom(FINGERPRINT_COMPONENTS_BINDING_KEY)}: _{${fingerprintEntries.join(", ")}}`,
     );
+  // The members the code holds for each domain a set fact names, read once,
+  // so the ladder holds a requirement to every one of them.
+  const { domainMembersBinding, DOMAIN_MEMBERS_BINDING_KEY } = await import(
+    "../domain-coverage.js"
+  );
+  const domains = await domainMembersBinding({
+    ...context,
+    prolog: requireProlog(context),
+  });
+  if (domains !== null)
+    entries.push(`${toPrologAtom(DOMAIN_MEMBERS_BINDING_KEY)}: _{${domains}}`);
   if (entries.length === 0) return null;
   return `_{${entries.join(", ")}}`;
 }

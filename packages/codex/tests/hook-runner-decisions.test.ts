@@ -306,7 +306,7 @@ describe("Codex level and evidence notices by tool", () => {
   });
 
   test("a KB written by a newer Kibi gets no notice, guard or row from any tool", async () => {
-    const workspace = linkedWorkspace(23);
+    const workspace = linkedWorkspace(24);
     const { event } = session(workspace);
     for (const payload of [
       { tool_name: "apply_patch", tool_input: { command: LEVEL_PATCH } },

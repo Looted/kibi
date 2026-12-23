@@ -741,7 +741,6 @@ describe("copyCleanSnapshot", () => {
       "source-analysis-cache.json",
       "freshness-memo.json",
       "branch.json",
-      "branch-store.json",
       ".kibi-lock-owner.json",
       ".kibi-lock-takeover.json",
       "plan-apply/j1.json",
