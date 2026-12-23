@@ -4,10 +4,11 @@
   "sourceFile": "packages/cli/src/utils/auto-compile.ts",
   "symbol": "ensureBranchStoreCompiled",
   "verdict": "keeps",
-  "note": "A never-compiled store is still compiled on first use for every caller; syncDrift false only skips the drift resync.",
+  "note": "Routes sync progress to stderr via explicit log sink option without mutating global console methods or writing tracked files.",
   "statementHash": "sha256:71d220bade6b9c4caea538b2dc084c78c816e55557be0d73da528be5cd2e82ef",
-  "codeHash": "sha256:a2e350a9bf881dafbd630808c8a42256774a26bb85fa6a2cf24b070cb9d85308",
-  "startLine": 319,
-  "endLine": 422,
-  "recordedAt": "2026-11-24T05:01:12.100Z"
+  "codeHash": "sha256:174b1143863e64094e693d4ce2a582667a8970e8adc0551897b1360640727b39",
+  "startLine": 313,
+  "endLine": 424,
+  "codeLines": 107,
+  "recordedAt": "2026-12-21T16:05:35.625Z"
 }

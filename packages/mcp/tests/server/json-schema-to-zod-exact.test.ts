@@ -175,6 +175,44 @@ describe("jsonSchemaToZod, exact", () => {
     expect(ok(jsonSchemaToZod({ anyOf: [], type: "string" }), 1)).toBe(false);
   });
 
+  test("typeless oneOf enforces exact single-branch match and preserves description", () => {
+    const exclusive = jsonSchemaToZod({
+      oneOf: [
+        { type: "string", minLength: 2 },
+        { type: "string", maxLength: 3 },
+      ],
+      description: "exact-one",
+    });
+    expect(exclusive.description).toBe("exact-one");
+    expect(ok(exclusive, "a")).toBe(true);
+    expect(ok(exclusive, "abcd")).toBe(true);
+    expect(ok(exclusive, 42)).toBe(false);
+    expect(exclusive.safeParse("ab").error?.issues[0]?.code).toBe("custom");
+    expect(issues(exclusive, "ab")).toStrictEqual([
+      {
+        path: [],
+        message: "Input must match exactly one oneOf schema (matched 2).",
+      },
+    ]);
+
+    const single = jsonSchemaToZod({
+      oneOf: [{ type: "integer", minimum: 1 }],
+      description: "single-oneof",
+    });
+    expect(single.description).toBe("single-oneof");
+    expect(ok(single, 3)).toBe(true);
+    expect(ok(single, 0)).toBe(false);
+
+    expect(
+      jsonSchemaToZod({
+        oneOf: [{ type: "string" }, { type: "number" }],
+      }).description,
+    ).toBeUndefined();
+    expect(ok(jsonSchemaToZod({ oneOf: [] }), "anything")).toBe(true);
+    expect(ok(jsonSchemaToZod({ oneOf: "not-array" }), "anything")).toBe(true);
+    expect(ok(jsonSchemaToZod({ oneOf: [], type: "string" }), 1)).toBe(false);
+  });
+
   test("a type list becomes a union of each type", () => {
     const nullable = jsonSchemaToZod({ type: ["string", "null", 5] });
     expect(ok(nullable, "a")).toBe(true);
@@ -208,6 +246,25 @@ describe("jsonSchemaToZod, exact", () => {
     expect(strict.description).toBeUndefined();
     // Without additional properties, unknown keys are dropped.
     expect(strict.parse({ a: "x", extra: 1 })).toStrictEqual({ a: "x" });
+
+    const typedAdditional = jsonSchemaToZod({
+      type: "object",
+      properties: { label: { type: "string" } },
+      required: ["label"],
+      additionalProperties: { type: "integer", minimum: 0 },
+    });
+    expect(
+      typedAdditional.parse({ label: "counts", hits: 3, misses: 0 }),
+    ).toStrictEqual({ label: "counts", hits: 3, misses: 0 });
+    expect(ok(typedAdditional, { label: "counts", hits: -1 })).toBe(false);
+    expect(ok(typedAdditional, { label: "counts", hits: "three" })).toBe(false);
+    expect(ok(typedAdditional, { hits: 1 })).toBe(false);
+
+    const arrayAdditional = jsonSchemaToZod({
+      type: "object",
+      additionalProperties: ["not-a-schema"],
+    });
+    expect(ok(arrayAdditional, { anyKey: "accepted" })).toBe(true);
 
     const bare = jsonSchemaToZod({
       type: "object",

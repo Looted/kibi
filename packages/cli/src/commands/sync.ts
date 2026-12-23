@@ -673,13 +673,17 @@ export async function syncCommand(
     compileOnly?: boolean;
     /** Optional compiler-lock wait timeout (ms); omitted uses the default lock wait. */
     lockTimeoutMs?: number;
+    /** Optional output sink used instead of process-global console.log. */
+    log?: (...args: unknown[]) => void;
   } = {},
   runtime: SyncCommandRuntime = {},
 ): Promise<SyncResult> {
   const validateOnly = options.validateOnly ?? false;
+  const out: (...args: unknown[]) => void =
+    options.log ?? ((...args) => console.log(...args));
   const info: (...args: unknown[]) => void = options.quiet
     ? () => undefined
-    : (...args) => console.log(...args);
+    : out;
   const rebuild = options.rebuild ?? false;
   const recoveryBackupPath = options.recoveryBackupPath;
   const workspaceRoot = path.resolve(options.workspaceRoot ?? process.cwd());
@@ -893,8 +897,7 @@ export async function syncCommand(
     }
 
     if (isCliDebugEnabled()) {
-      // eslint-disable-next-line no-console
-      console.log("[kibi-debug] currentBranch:", currentBranch);
+      out("[kibi-debug] currentBranch:", currentBranch);
     }
 
     const {
@@ -910,10 +913,8 @@ export async function syncCommand(
     });
 
     if (isCliDebugEnabled()) {
-      // eslint-disable-next-line no-console
-      console.log("[kibi-debug] markdownFiles:", markdownFiles.length);
-      // eslint-disable-next-line no-console
-      console.log("[kibi-debug] manifestFiles:", manifestFiles.length);
+      out("[kibi-debug] markdownFiles:", markdownFiles.length);
+      out("[kibi-debug] manifestFiles:", manifestFiles.length);
     }
 
     const sourceFiles = [...markdownFiles, ...manifestFiles].sort();
@@ -965,7 +966,7 @@ export async function syncCommand(
       for (const file of manifestFiles) {
         const normalized = normalizeManifestLayout(file);
         if (normalized !== null) {
-          console.log(
+          info(
             `\u2713 Rewrote ${path.relative(workspaceRoot, file)} in block layout (${normalized} symbol${normalized === 1 ? "" : "s"})`,
           );
         }
@@ -985,6 +986,7 @@ export async function syncCommand(
             incremental: true,
             // A read-only snapshot compile keeps the reader's stdout clean.
             ...(options.quiet === true ? { quiet: true } : {}),
+            ...(options.log !== undefined ? { log: options.log } : {}),
           });
         } catch (error) {
           const message =
@@ -1051,6 +1053,7 @@ export async function syncCommand(
       for (const file of manifestFiles) {
         await refreshManifestCoordinates(file, workspaceRoot, {
           refreshSymbolCoordinates: options.refreshSymbolCoordinates,
+          ...(options.log !== undefined ? { log: options.log } : {}),
         });
         refreshedManifestKeys.add(toCacheKey(workspaceRoot, file));
       }

@@ -65290,6 +65290,52 @@ symbols:
         target: TEST-core-journaled-engine-lifecycle
       - type: implements
         target: REQ-engine-client-reclaim-dead-unix-socket
+  - id: SYM-code-runner-ts-resolve-hooks
+    title: TS_RESOLVE_HOOKS
+    status: active
+    sourceFile: packages/cli/src/operations/proof/code-runner.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-21T16:05:02.488Z
+  - id: SYM-proof-proofCompactCommand
+    title: proofCompactCommand
+    status: active
+    sourceFile: packages/cli/src/commands/proof-compact.ts
+    origin:
+      kind: agent
+      recorded_at: 2026-12-21T16:05:05.592Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-proof-receipt-compaction-cli
+      - type: implements
+        target: REQ-kibi-proof-receipt-compaction
+  - id: SYM-treesitter-worker-pool
+    title: TreeSitterWorkerPool
+    status: active
+    sourceFile: packages/plugin-treesitter/src/extractor.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-21T16:05:30.240Z
+    granularity_reason: module-level-behavior
+    relationships:
+      - type: covered_by
+        target: TEST-source-analysis-v2-contract
+      - type: implements
+        target: REQ-source-analysis-v2
+  - id: SYM-treesitter-worker-pool-dispose
+    title: TreeSitterWorkerPool.dispose
+    status: active
+    sourceFile: packages/plugin-treesitter/src/extractor.ts
+    origin:
+      kind: agent
+      recorded_at: 2026-12-21T16:05:33.415Z
+    relationships:
+      - type: covered_by
+        target: TEST-source-analysis-v2-contract
+      - type: implements
+        target: REQ-source-analysis-v2
   - id: SYM-test-kibi-commit-gate-sibling-rules
     title: Commit gate sibling rules suite
     status: active
