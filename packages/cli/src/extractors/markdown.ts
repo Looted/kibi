@@ -46,7 +46,7 @@ import {
   type ProofReceipt,
   proofReceiptHistoryErrors,
 } from "../public/proof-receipt.js";
-import { VALID_RELATIONSHIP_RULES } from "../public/schemas/domain-zod.js";
+import { VALID_RELATIONSHIP_RULES } from "../public/schemas/domain.generated.js";
 import entitySchema from "../schemas/entity.schema.json" with { type: "json" };
 import { loadYamlMemo as yamlLoad } from "../utils/yaml-memo.js";
 

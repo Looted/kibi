@@ -69222,3 +69222,11 @@ symbols:
         target: TEST-kibi-schema6-migration-cli
       - type: implements
         target: REQ-kibi-schema6-migration-v2
+  - id: SYM-domain-generated-valid-relationship-rules
+    title: VALID_RELATIONSHIP_RULES
+    status: active
+    sourceFile: packages/cli/src/public/schemas/domain.generated.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T23:55:39.617Z
