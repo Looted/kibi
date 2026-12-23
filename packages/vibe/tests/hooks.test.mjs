@@ -9,8 +9,8 @@ import { spawn } from "node:child_process";
 import {
   mkdirSync,
   mkdtempSync,
-  readdirSync,
   readFileSync,
+  readdirSync,
   rmSync,
   writeFileSync,
 } from "node:fs";
@@ -91,6 +91,7 @@ function workspace() {
 }
 
 /** Run a shipped hook like Vibe: plugin root as cwd, payload on stdin. */
+/** @param {string} name @param {unknown} payload */
 function runHook(name, payload, env = {}) {
   return new Promise((resolvePromise, rejectPromise) => {
     const child = spawn(process.execPath, [join(HOOKS, name)], {
@@ -127,6 +128,7 @@ function runHook(name, payload, env = {}) {
   });
 }
 
+/** @param {string} root @param {string} toolName @param {Record<string, unknown>} toolInput */
 function postTool(root, toolName, toolInput, cwd = root) {
   return {
     hook_event_name: "post_tool",
@@ -397,17 +399,17 @@ test("the prompt hook gives the rule note and runs no KB search, as on the other
   }
 });
 
-// A KB written by a newer Kibi (schema 23 against this build's 22) is one
+// A KB written by a newer Kibi (schema 24 against this build's 23) is one
 // this build would misread: the session start and the first prompt of a
 // session carry the upgrade notice, and no other hook builds anything from it.
 const NEWER_SCHEMA_NOTICE =
-  "This knowledge base uses Kibi schema 23, but this Kibi supports schema 22 at most. Upgrade Kibi (the @getkibi/cli package and your agent's Kibi plugin) before using it: an older Kibi would misread or drop records it does not know.";
+  "This knowledge base uses Kibi schema 24, but this Kibi supports schema 23 at most. Upgrade Kibi (the @getkibi/cli package and your agent's Kibi plugin) before using it: an older Kibi would misread or drop records it does not know.";
 
 function newerWorkspace() {
   const ws = workspace();
   writeFileSync(
     join(ws.root, ".kb", "manifest.json"),
-    JSON.stringify({ manifestVersion: 1, schemaVersion: 23 }),
+    JSON.stringify({ manifestVersion: 1, schemaVersion: 24 }),
   );
   return ws;
 }
@@ -476,10 +478,12 @@ test("tool hooks stay silent on a KB from a newer Kibi", async () => {
   const log = join(ws.root, "cli-calls.log");
   try {
     const env = { ...ws.env, FAKE_KIBI_LOG: log };
-    for (const [tool, input] of [
+    /** @type {[string, Record<string, unknown>][]} */
+    const reads = [
       ["file_system.read_file", { path: "src/invoices.ts" }],
       ["search_replace", { file_path: "src/invoices.ts", content: "x" }],
-    ]) {
+    ];
+    for (const [tool, input] of reads) {
       const result = await runHook(
         "kibi-file-context.mjs",
         postTool(ws.root, tool, input),
@@ -520,7 +524,7 @@ test("every hook entry of hooks.toml records the hook route when KIBI_ROUTE_TRAC
     for (const [, script] of entries) {
       const before = readdirSync(trace).length;
       await runHook(
-        script,
+        String(script),
         { hook_event_name: "pre_agent", prompt: "hi", cwd: ws.root },
         { ...ws.env, KIBI_ROUTE_TRACE: trace },
       );
@@ -534,7 +538,7 @@ test("every hook entry of hooks.toml records the hook route when KIBI_ROUTE_TRAC
         `${script} wrote no trace file`,
       );
       assert.ok(
-        names.includes(`vibe:${script.replace(/^kibi-|\.mjs$/g, "")}`),
+        names.includes(`vibe:${String(script).replace(/^kibi-|\.mjs$/g, "")}`),
         `${script} recorded ${names.join(",")}`,
       );
     }

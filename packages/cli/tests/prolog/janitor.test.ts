@@ -23,13 +23,16 @@ import {
   mkdirSync,
   mkdtempSync,
   rmSync,
+  statSync,
   symlinkSync,
+  utimesSync,
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
 import { engineSocketPath } from "../../src/engine.js";
 import {
+  UNOWNED_SOURCE_LOCK_GRACE_MS,
   runJanitor,
   sweepRuntimeSockets,
   sweepSourceMutationLock,
@@ -505,13 +508,18 @@ describe("sweepRuntimeSockets", () => {
 describe("sweepSourceMutationLock", () => {
   const dirs: string[] = [];
   afterEach(() => {
-    for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true });
+    for (const dir of dirs.splice(0))
+      rmSync(dir, { recursive: true, force: true });
   });
   const makeDir = (prefix: string): string => {
     const dir = mkdtempSync(join(tmpdir(), prefix));
     dirs.push(dir);
     return dir;
   };
+
+  // A moment past the grace an unowned lock must outlive to count as stale.
+  const pastGrace = (): Date =>
+    new Date(Date.now() + UNOWNED_SOURCE_LOCK_GRACE_MS + 1_000);
 
   test("reports and cleans dead, missing-owner, corrupt, and tombstone source locks on apply", () => {
     const workspace = makeDir("kibi-janitor-sourcelock-");
@@ -556,6 +564,7 @@ describe("sweepSourceMutationLock", () => {
       workspaceRoot: workspace,
       runtimeDirectory: workspace,
       apply: true,
+      now: pastGrace(),
     });
     expect(corrupt[0]).toMatchObject({
       holderState: "corrupt",
@@ -570,6 +579,7 @@ describe("sweepSourceMutationLock", () => {
       workspaceRoot: workspace,
       runtimeDirectory: workspace,
       apply: true,
+      now: pastGrace(),
     });
     expect(badSchema[0]).toMatchObject({
       holderState: "corrupt",
@@ -583,12 +593,162 @@ describe("sweepSourceMutationLock", () => {
       workspaceRoot: workspace,
       runtimeDirectory: workspace,
       apply: true,
+      now: pastGrace(),
     });
     expect(missingOwner[0]).toMatchObject({
       holderState: "missing-owner",
       action: "clean",
     });
     expect(existsSync(lockPath)).toBe(false);
+  });
+
+  test("keeps a missing-owner or corrupt lock younger than the grace, which a writer may still be publishing", () => {
+    const workspace = makeDir("kibi-janitor-sourcelock-young-");
+    const lockPath = join(
+      workspace,
+      ".kb",
+      "recovery",
+      "source-authoring.lock",
+    );
+    mkdirSync(lockPath, { recursive: true });
+    const sweep = (now?: Date) =>
+      sweepSourceMutationLock({
+        workspaceRoot: workspace,
+        runtimeDirectory: workspace,
+        apply: true,
+        ...(now === undefined ? {} : { now }),
+      });
+
+    expect(sweep()[0]).toMatchObject({
+      holderState: "missing-owner",
+      action: "keep",
+    });
+    expect(existsSync(lockPath)).toBe(true);
+    const justUnder = new Date(
+      Math.floor(statSync(lockPath).mtimeMs) + UNOWNED_SOURCE_LOCK_GRACE_MS - 1,
+    );
+    expect(sweep(justUnder)[0]).toMatchObject({ action: "keep" });
+    expect(existsSync(lockPath)).toBe(true);
+
+    // A half-written owner record restarts the grace from its own write time.
+    writeFileSync(join(lockPath, "owner.json"), '{"pid":');
+    const ownerWritten = Math.ceil(
+      Math.max(
+        statSync(lockPath).mtimeMs,
+        statSync(join(lockPath, "owner.json")).mtimeMs,
+      ),
+    );
+    expect(
+      sweep(new Date(ownerWritten + UNOWNED_SOURCE_LOCK_GRACE_MS - 2))[0],
+    ).toMatchObject({ holderState: "corrupt", action: "keep" });
+    expect(existsSync(lockPath)).toBe(true);
+    expect(
+      sweep(new Date(ownerWritten + UNOWNED_SOURCE_LOCK_GRACE_MS))[0],
+    ).toMatchObject({ holderState: "corrupt", action: "clean" });
+    expect(existsSync(lockPath)).toBe(false);
+  });
+
+  test("cleans an unowned lock from exactly the grace on, and names the holder pid only when it has one", () => {
+    const workspace = makeDir("kibi-janitor-sourcelock-edge-");
+    const lockPath = join(
+      workspace,
+      ".kb",
+      "recovery",
+      "source-authoring.lock",
+    );
+    mkdirSync(lockPath, { recursive: true });
+    // Whole seconds, so the directory's time is exact to the millisecond.
+    const createdSeconds = 1_700_000_000;
+    utimesSync(lockPath, createdSeconds, createdSeconds);
+    const at = (ms: number) =>
+      sweepSourceMutationLock({
+        workspaceRoot: workspace,
+        runtimeDirectory: workspace,
+        apply: false,
+        now: new Date(createdSeconds * 1000 + ms),
+      });
+    expect(at(UNOWNED_SOURCE_LOCK_GRACE_MS - 1)).toStrictEqual([
+      {
+        kind: "source-mutation-lock",
+        lockPath,
+        holderState: "missing-owner",
+        unfinishedJournals: [],
+        action: "keep",
+      },
+    ]);
+    expect(at(UNOWNED_SOURCE_LOCK_GRACE_MS)).toEqual([
+      {
+        kind: "source-mutation-lock",
+        lockPath,
+        holderState: "missing-owner",
+        unfinishedJournals: [],
+        action: "clean",
+      },
+    ]);
+
+    // An owner record with a number pid but a missing field is corrupt, not
+    // a dead holder, and names no pid.
+    for (const owner of [
+      { pid: 2_147_000_000, token: "t" },
+      { pid: 2_147_000_000, acquiredAt: 1 },
+      { token: "t", acquiredAt: 1 },
+    ]) {
+      writeFileSync(join(lockPath, "owner.json"), JSON.stringify(owner));
+      const [finding] = sweepSourceMutationLock({
+        workspaceRoot: workspace,
+        runtimeDirectory: workspace,
+        apply: false,
+      });
+      expect(finding).toStrictEqual({
+        kind: "source-mutation-lock",
+        lockPath,
+        holderState: "corrupt",
+        unfinishedJournals: [],
+        action: "keep",
+      });
+    }
+    writeFileSync(
+      join(lockPath, "owner.json"),
+      JSON.stringify({ pid: 2_147_000_000, token: "t", acquiredAt: 1 }),
+    );
+    expect(
+      sweepSourceMutationLock({
+        workspaceRoot: workspace,
+        runtimeDirectory: workspace,
+        apply: false,
+      }),
+    ).toEqual([
+      {
+        kind: "source-mutation-lock",
+        lockPath,
+        pid: 2_147_000_000,
+        holderState: "dead",
+        unfinishedJournals: [],
+        action: "clean",
+      },
+    ]);
+  });
+
+  test("reports a tombstone alone when no lock is held", () => {
+    const workspace = makeDir("kibi-janitor-sourcelock-tomb-");
+    const recoveryDir = join(workspace, ".kb", "recovery");
+    const tombstone = join(recoveryDir, "source-authoring.lock.reclaimed-x");
+    mkdirSync(tombstone, { recursive: true });
+    expect(
+      sweepSourceMutationLock({
+        workspaceRoot: workspace,
+        runtimeDirectory: workspace,
+        apply: false,
+      }),
+    ).toEqual([
+      {
+        kind: "source-mutation-lock",
+        lockPath: tombstone,
+        holderState: "tombstone",
+        unfinishedJournals: [],
+        action: "clean",
+      },
+    ]);
   });
 
   test("keeps live source locks and dead locks with unfinished recovery journals", () => {

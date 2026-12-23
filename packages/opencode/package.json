@@ -48,7 +48,14 @@
       "default": "./dist/tui.js"
     }
   },
-  "files": ["dist", "skills", "index.js", "tui.js", "LICENSE"],
+  "files": [
+    "dist",
+    "skills",
+    "index.js",
+    "tui.js",
+    "LICENSE",
+    "!dist/**/*.tsbuildinfo"
+  ],
   "engines": {
     "node": ">=22"
   },

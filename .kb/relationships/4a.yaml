@@ -202,6 +202,20 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-cc3361416ac9
+  - type: validates
+    from: TEST-kibi-sibling-rule-verdicts
+    to: SCEN-sibling-rule-verdicts-recorded
+    created_at: 2026-12-18T16:36:44.129Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-df3e55049bae
+  - type: validates
+    from: TEST-kibi-sibling-rule-verdicts
+    to: SCEN-NEG-sibling-rule-verdicts-stale-accepted
+    created_at: 2026-12-18T16:36:44.143Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-d539a91ced93
   - type: covered_by
     from: SYM-changeset-claims-linkProblems
     to: TEST-changeset-claims-ledger
@@ -279,3 +293,31 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-315ab549a465
+  - type: executable_for
+    from: SYM-write-routes-spell
+    to: TEST-write-routes-awkward-points
+    created_at: 2026-12-20T01:14:10.497Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-05f6d3e87207
+  - type: implements
+    from: SYM-staged-mutation-main
+    to: REQ-ci-staged-mutation-backstop
+    created_at: 2026-12-20T06:49:54.586Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-326333fd32ed
+  - type: covered_by
+    from: SYM-staged-mutation-main
+    to: TEST-ci-staged-mutation-backstop
+    created_at: 2026-12-20T06:49:54.590Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-6ee83cd5a584
+  - type: executable_for
+    from: SYM-test-engine-legacy-windows-sidecars
+    to: TEST-engine-legacy-windows-sidecars
+    created_at: 2026-12-22T21:39:12.495Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-875e04be0fc7

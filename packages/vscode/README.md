@@ -7,7 +7,7 @@ VS Code extension for Kibi, the requirements framework for AI coding agents, pro
 - **TreeView Explorer**: Visualize your Kibi knowledge base entities in the VS Code sidebar
 - **Entity Types**: Browse Requirements, Scenarios, Tests, ADRs, Flags, Events, and Symbols
 - **MCP Integration**: Built-in Model Context Protocol server for AI assistant integration
-- **Workspace Detection**: Auto-activates when `.kb` folder is detected
+- **Workspace Detection**: Auto-activates when a workspace folder contains `.kb/manifest.json`
 - **Requirements signoff**: When an agent runs `kibi signoff`, a notification offers the view, and **Kibi: Show Requirements Signoff** opens the requirements summary or the decisions waiting for you in a panel that refreshes as the agent updates it
 
 ## Installation
@@ -62,7 +62,17 @@ Absolute path to the kibi-mcp executable. Examples:
 - `/path/to/kibi/packages/mcp/bin/kibi-mcp` (local clone)
 - `/usr/local/bin/kibi-mcp` (global installation)
 
-If left empty, the extension will attempt to auto-detect `@getkibi/mcp` in your system PATH.
+If left empty, the extension looks for the server in this order:
+
+1. `node_modules/.bin/kibi-mcp` in the workspace.
+2. `packages/mcp/bin/kibi-mcp` in the workspace, run with `node`, only when the workspace has `.kb/manifest.json`. This is for a Kibi source checkout.
+3. `kibi-mcp` on your PATH or in a common install location.
+
+The first two run code from the workspace. VS Code keeps the extension disabled in Restricted Mode, so that happens only in a workspace you trust.
+
+### Activation and `KIBI_WORKSPACE_ROOT`
+
+The extension activates on startup only when a workspace folder has `.kb/manifest.json` at its root. With no folder open, `KIBI_WORKSPACE_ROOT` can still name a Kibi project, but nothing activates the extension until you open the Kibi view or run one of its commands.
 
 #### Finding the correct path
 
@@ -155,7 +165,7 @@ bun run --cwd packages/vscode build
 3. Reload VS Code.
 4. Verify these conditions:
    - `editor.codeLens` is enabled.
-   - Active file language is `TypeScript` or `JavaScript`.
+   - Active file language is one listed under CodeLens Scope.
    - Workspace root contains `.kb/manifest.json` and `.kb/symbols.yaml`.
    - The file path is listed in `symbols.yaml` under `sourceFile`.
 5. Check `Developer: Show Running Extensions` and confirm `kibi-vscode` is active.
@@ -165,7 +175,7 @@ bun run --cwd packages/vscode build
 
 ### CodeLens Scope
 
-- CodeLens is currently registered only for `typescript` and `javascript`.
+- CodeLens, hovers and code actions are registered for TypeScript, JavaScript (with TSX and JSX), Python, Go, Rust, Java, C#, PHP, C, C++, shell scripts, Ruby, Terraform, HCL and Prolog.
 - CodeLens appears only for symbols whose `sourceFile` in `symbols.yaml` resolves to the currently opened file path.
 
 ## Contributing

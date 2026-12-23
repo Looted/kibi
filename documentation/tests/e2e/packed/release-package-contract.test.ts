@@ -12,6 +12,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, describe, it } from "node:test";
 import { isolatedPackedSandboxEnv, packAll } from "./helpers.js";
+import { mcpToolPayload, startMcpStdioServer } from "./mcp-stdio-client.js";
 import {
   createIsolatedPnpmEnvironment,
   resolvePnpm,
@@ -118,6 +119,22 @@ function installConsumer(
     },
   );
   return pnpmEnv;
+}
+
+/** A consumer that installs the MCP server and never the CLI package. */
+async function installMcpOnlyConsumer(
+  tempDirs: string[],
+): Promise<{ dir: string; env: NodeJS.ProcessEnv }> {
+  const tarballs = await resolveReleaseTarballs();
+  const dir = mkdtempSync(join(tmpdir(), "kibi-release-mcp-only-"));
+  tempDirs.push(dir);
+  writeConsumerManifest(dir, tarballs, mcpOnlyPackageNames);
+  const env = installConsumer(dir, "npm");
+  assert.ok(
+    !existsSync(join(dir, "node_modules", "@getkibi", "cli")),
+    "the MCP-only consumer must not install @getkibi/cli",
+  );
+  return { dir, env };
 }
 
 function verifyConsumer(dir: string, packageManager: "npm" | "pnpm"): void {
@@ -249,53 +266,74 @@ describe("release package contracts", { concurrency: false }, () => {
     "starts the packed MCP server without kibi-cli installed beside it",
     { timeout: 300_000 },
     async () => {
-      const tarballs = await resolveReleaseTarballs();
-      const dir = mkdtempSync(join(tmpdir(), "kibi-release-mcp-only-"));
-      tempDirs.push(dir);
-      writeConsumerManifest(dir, tarballs, mcpOnlyPackageNames);
-      const env = installConsumer(dir, "npm");
-      assert.ok(
-        !existsSync(join(dir, "node_modules", "@getkibi", "cli")),
-        "the MCP-only consumer must not install @getkibi/cli",
-      );
+      const { dir, env } = await installMcpOnlyConsumer(tempDirs);
       const probe = execFileSync(
         "node",
         ["--input-type=module", "-e", "import '@getkibi/mcp';"],
         { cwd: dir, encoding: "utf8", env, stdio: "pipe" },
       );
       assert.equal(probe, "");
-      // The launcher itself, as a host starts it: answer initialize over
-      // stdio and exit when stdin closes.
-      const reply = execFileSync(
-        "node",
-        [join(dir, "node_modules", "@getkibi", "mcp", "bin", "kibi-mcp")],
-        {
+      // The launcher itself, as a host starts it: initialize over stdio, then
+      // one tool call answered by the installed packages alone.
+      const server = await startMcpStdioServer({
+        command: "node",
+        args: [join(dir, "node_modules", "@getkibi", "mcp", "bin", "kibi-mcp")],
+        cwd: dir,
+        env: { ...env, KIBI_TELEMETRY: "0" },
+      });
+      try {
+        const listed = mcpToolPayload(
+          await server.call("kb_skills", { action: "list" }),
+        ) as { skills?: ReadonlyArray<{ id?: unknown }> };
+        assert.ok(
+          listed.skills?.some((skill) => skill.id === "kibi-usage"),
+          `kb_skills did not list the bundled skills: ${JSON.stringify(listed)}`,
+        );
+      } finally {
+        await server.close();
+      }
+    },
+  );
+
+  it(
+    "reports a module that loads the CLI package, and none in the installed server",
+    { timeout: 300_000 },
+    async () => {
+      const { dir, env } = await installMcpOnlyConsumer(tempDirs);
+      // The installed runtime's own boundary check, run over the installed
+      // modules and over one that breaks the boundary.
+      const script = `
+        import { readFileSync, readdirSync } from "node:fs";
+        import { findForbiddenLayerImports } from "@getkibi/runtime";
+        const check = (file, source) =>
+          findForbiddenLayerImports(file, source, ["@getkibi/cli"]).map(
+            (violation) => violation.specifier,
+          );
+        const modules = ["runtime", "mcp"].flatMap((name) => {
+          const dist = "node_modules/@getkibi/" + name + "/dist";
+          return readdirSync(dist, { recursive: true })
+            .filter((file) => file.endsWith(".js"))
+            .map((file) => dist + "/" + file);
+        });
+        console.log(JSON.stringify({
+          scanned: modules.length,
+          installed: modules.flatMap((file) =>
+            check(file, readFileSync(file, "utf8")),
+          ),
+          planted: check("planted.js", 'import "@getkibi/cli/engine";'),
+        }));
+      `;
+      const report = JSON.parse(
+        execFileSync("node", ["--input-type=module", "-e", script], {
           cwd: dir,
           encoding: "utf8",
-          env: { ...env, KIBI_TELEMETRY: "0" },
-          input: `${JSON.stringify({
-            jsonrpc: "2.0",
-            id: 1,
-            method: "initialize",
-            params: {
-              protocolVersion: "2025-06-18",
-              capabilities: {},
-              clientInfo: { name: "release-contract", version: "0.0.0" },
-            },
-          })}\n`,
+          env,
           stdio: "pipe",
-          timeout: 60_000,
-        },
-      );
-      const initialized = reply
-        .split("\n")
-        .filter((line) => line.trim().startsWith("{"))
-        .map((line) => JSON.parse(line) as { id?: unknown; result?: unknown })
-        .find((message) => message.id === 1);
-      assert.ok(
-        initialized?.result !== undefined,
-        `kibi-mcp did not answer initialize: ${reply}`,
-      );
+        }),
+      ) as { scanned: number; installed: string[]; planted: string[] };
+      assert.ok(report.scanned > 1, "no installed modules were scanned");
+      assert.deepEqual(report.installed, []);
+      assert.deepEqual(report.planted, ["@getkibi/cli/engine"]);
     },
   );
 

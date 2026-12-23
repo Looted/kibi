@@ -4,11 +4,11 @@
   "sourceFile": "packages/mcp/src/server/workspace-router.ts",
   "symbol": "WorkspaceRouter",
   "verdict": "keeps",
-  "note": "startChild now takes its two arguments without defaults (its one caller always passes both) and the package-name check drops a redundant typeof; routing rules are unchanged",
+  "note": "Short-circuiting evictIfFull when excess <= 0 avoids unnecessary allocation below capacity and preserves all workspace routing, allowlist, pinning, fallback, and argument-stripping behavior of REQ-mcp-workspace-routing.",
   "statementHash": "sha256:de057c7cb4236dced57dee853fcf8ea2c40f515cc44bf6556eca9ae189a30f92",
-  "codeHash": "sha256:ab513b8e0ae4883c1152443f4e687d7a717da281f9ad69cbdc3a2f1cb6da8f5f",
-  "startLine": 360,
-  "endLine": 888,
-  "codeLines": 509,
-  "recordedAt": "2026-12-20T04:38:50.358Z"
+  "codeHash": "sha256:a42ef47b44f060bad0dcfa37275598d8c52115e5696b35757ba7be85625bbf69",
+  "startLine": 361,
+  "endLine": 890,
+  "codeLines": 510,
+  "recordedAt": "2026-12-21T00:03:38.868Z"
 }

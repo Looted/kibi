@@ -8,36 +8,21 @@
  * (at your option) any later version.
  */
 
-/**
- * Canonical internal layering order owned by `@getkibi/runtime`
- * (superseding ADR-002 via ADR-runtime-layered-ownership):
- *   domain -> engine -> operations
- *
- * Adapters (`@getkibi/cli`, `@getkibi/mcp`, editor/host plugins) depend on
- * `@getkibi/runtime` rather than reaching across CLI command modules.
- */
-export const RUNTIME_LAYER_ORDER = [
-  "domain",
-  "engine",
-  "operations",
-] as const;
-
-export type RuntimeLayer = (typeof RUNTIME_LAYER_ORDER)[number];
+import { posix } from "node:path";
 
 /**
- * Import path prefixes forbidden inside `@getkibi/runtime` source modules so
- * CLI presentation/command code never leaks back into the shared runtime.
+ * Import targets forbidden in `@getkibi/runtime` source modules, so CLI
+ * command code never leaks into the shared runtime. A target is a package
+ * specifier or a repository-relative directory that relative imports resolve
+ * into (ADR-runtime-layered-ownership).
  */
 export const FORBIDDEN_RUNTIME_IMPORT_PREFIXES = [
   "@getkibi/cli/commands",
-  "../cli/src/commands",
-  "../../cli/src/commands",
+  "packages/cli/src/commands",
+  "packages/cli/dist/commands",
 ] as const;
 
-/**
- * Packages that `@getkibi/mcp` must not declare as runtime dependencies once
- * decoupled onto `@getkibi/runtime` and `yaml` v2.
- */
+/** Packages that `@getkibi/mcp` must not declare as dependencies. */
 export const FORBIDDEN_MCP_DEPENDENCIES = [
   "@getkibi/cli",
   "js-yaml",
@@ -52,30 +37,104 @@ export interface LayerBoundaryViolation {
   readonly reason: string;
 }
 
-const IMPORT_SPECIFIER_RE =
-  /(?:import|export)\s+(?:type\s+)?(?:[\s\S]*?\s+from\s+)?["']([^"']+)["']|import\(\s*["']([^"']+)["']\s*\)/g;
+// Alternatives are tried in order at each position, so comments and string
+// contents are consumed whole and never read as code.
+const TOKEN_RE =
+  /(\/\/[^\n]*|\/\*[\s\S]*?\*\/)|"((?:\\.|[^"\\\n])*)"|'((?:\\.|[^'\\\n])*)'|`((?:\\[\s\S]|[^`\\])*)`|(\/(?![/*])(?:\\.|\[(?:\\.|[^\]\\\n])*\]|[^/\\[\n])+\/[a-z]*)|([A-Za-z_$][\w$]*|\d+)|(\S)/y;
+
+interface Token {
+  readonly kind: "string" | "word" | "punctuation";
+  readonly text: string;
+}
+
+const KEYWORDS_BEFORE_REGEX: ReadonlySet<string> = new Set([
+  "case",
+  "return",
+  "typeof",
+  "yield",
+]);
+
+/** Whether a `/` after `previous` divides rather than opens a regex. */
+function endsValue(previous: Token | undefined): boolean {
+  if (previous === undefined) return false;
+  if (previous.kind === "word")
+    return !KEYWORDS_BEFORE_REGEX.has(previous.text);
+  return previous.kind === "string" || /^[)\]}<]$/.test(previous.text);
+}
+
+function tokenize(source: string): readonly Token[] {
+  const tokens: Token[] = [];
+  const pattern = new RegExp(TOKEN_RE);
+  const space = /\s*/y;
+  let index = 0;
+  while (index < source.length) {
+    space.lastIndex = index;
+    space.exec(source);
+    index = space.lastIndex;
+    pattern.lastIndex = index;
+    const match = pattern.exec(source);
+    if (match === null) break;
+    index = pattern.lastIndex;
+    const [, comment, double, single, template, regex, word, other] = match;
+    if (comment !== undefined) continue;
+    const quoted = double ?? single;
+    if (quoted !== undefined) {
+      tokens.push({ kind: "string", text: quoted });
+    } else if (template !== undefined) {
+      // The static head is what a module specifier is known to start with.
+      tokens.push({ kind: "string", text: template.split("${")[0] ?? "" });
+    } else if (regex !== undefined && endsValue(tokens.at(-1))) {
+      tokens.push({ kind: "punctuation", text: "/" });
+      index = match.index + 1;
+    } else if (word !== undefined) {
+      tokens.push({ kind: "word", text: word });
+    } else {
+      tokens.push({ kind: "punctuation", text: other ?? "regex" });
+    }
+  }
+  return tokens;
+}
+
+/**
+ * The module specifiers of `source`: static imports and re-exports,
+ * side-effect imports, `import()` and `require()`.
+ */
+function moduleSpecifiers(source: string): readonly string[] {
+  const tokens = tokenize(source);
+  return tokens.flatMap((token, at) => {
+    if (token.kind !== "string") return [];
+    const before = tokens[at - 1];
+    if (before?.text === "from" || before?.text === "import") {
+      return [token.text];
+    }
+    const callee = tokens[at - 2]?.text;
+    return before?.text === "(" && (callee === "import" || callee === "require")
+      ? [token.text]
+      : [];
+  });
+}
 
 /**
  * Inspect TypeScript source text for forbidden cross-layer import specifiers.
+ * `file` is the repository-relative path of the source, which relative
+ * specifiers are resolved against.
  */
 export function findForbiddenLayerImports(
   file: string,
   source: string,
   forbiddenPrefixes: readonly string[],
 ): readonly LayerBoundaryViolation[] {
-  const violations: LayerBoundaryViolation[] = [];
-  for (const match of source.matchAll(IMPORT_SPECIFIER_RE)) {
-    const specifier = match[1] ?? match[2];
-    if (specifier === undefined) continue;
-    for (const prefix of forbiddenPrefixes) {
-      if (specifier === prefix || specifier.startsWith(`${prefix}/`)) {
-        violations.push({
-          file,
-          specifier,
-          reason: `Forbidden import '${specifier}' violates layer boundary prefix '${prefix}'`,
-        });
-      }
-    }
-  }
-  return violations;
+  const directory = posix.dirname(file.replaceAll("\\", "/"));
+  return moduleSpecifiers(source).flatMap((specifier) => {
+    const target = specifier.startsWith(".")
+      ? posix.join(directory, specifier)
+      : specifier;
+    return forbiddenPrefixes
+      .filter((prefix) => target === prefix || target.startsWith(`${prefix}/`))
+      .map((prefix) => ({
+        file,
+        specifier,
+        reason: `Forbidden import '${specifier}' violates layer boundary prefix '${prefix}'`,
+      }));
+  });
 }

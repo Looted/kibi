@@ -22,9 +22,10 @@ import path from "node:path";
 import {
   type ManifestSymbolEntry as CliManifestSymbolEntry,
   enrichSymbolCoordinates,
+  parseYaml,
+  stringifyYaml,
   withSymbolCompilerLock,
 } from "@getkibi/runtime";
-import { parse as parseYAML, stringify as dumpYAML } from "yaml";
 import { resolveWorkspaceSourceAbsolute } from "../workspace-path.js";
 import { resolveWorkspaceRoot } from "../workspace.js";
 
@@ -132,7 +133,7 @@ async function handleKbSymbolsRefreshUnlocked(
   readCoordinateArtifact(currentCoordinates);
 
   const rawContent = (await readFile(manifestPath)).toString();
-  const parsed = parseYAML(rawContent);
+  const parsed = parseYaml(rawContent);
 
   if (!isRecord(parsed) || !Array.isArray(parsed.symbols)) {
     throw new Error(`Invalid symbols manifest at ${manifestPath}`);
@@ -229,7 +230,7 @@ async function refreshCoordinatesForSymbolIdUnlocked(
   const { coordinatesPath, manifestPath } =
     await resolveManifestPaths(workspaceRoot);
   const rawContent = (await readFile(manifestPath)).toString();
-  const parsed = parseYAML(rawContent);
+  const parsed = parseYaml(rawContent);
 
   if (!isRecord(parsed) || !Array.isArray(parsed.symbols)) {
     return { refreshed: false, found: false };
@@ -645,7 +646,7 @@ export function readCoordinateArtifact(
 ): SymbolCoordinatesArtifact {
   let parsed: unknown;
   try {
-    parsed = parseYAML(String(content)) as unknown;
+    parsed = parseYaml(String(content)) as unknown;
   } catch (error) {
     throw new Error(
       `Failed to parse coordinate artifact: ${error instanceof Error ? error.message : String(error)}`,
@@ -699,13 +700,10 @@ export function readCoordinateArtifact(
 export function writeCoordinateArtifact(
   coordinates: Record<string, BoundSymbolCoordinatesRecord>,
 ): string {
-  return `${SYMBOL_COORDINATES_COMMENT_BLOCK}${dumpYAML(
-    {
-      version: SYMBOL_COORDINATES_FORMAT_VERSION,
-      coordinates: sortCoordinates(coordinates),
-    },
-    { lineWidth: -1 },
-  )}`;
+  return `${SYMBOL_COORDINATES_COMMENT_BLOCK}${stringifyYaml({
+    version: SYMBOL_COORDINATES_FORMAT_VERSION,
+    coordinates: sortCoordinates(coordinates),
+  })}`;
 }
 
 export function writeLegacyCoordinateArtifact(
@@ -723,10 +721,9 @@ export function writeLegacyCoordinateArtifact(
     }
     sortedCoordinates[symbolId] = record;
   }
-  return `${SYMBOL_COORDINATES_COMMENT_BLOCK}${dumpYAML(
-    { coordinates: sortedCoordinates },
-    { lineWidth: -1 },
-  )}`;
+  return `${SYMBOL_COORDINATES_COMMENT_BLOCK}${stringifyYaml({
+    coordinates: sortedCoordinates,
+  })}`;
 }
 
 function toCoordinateRecord(

@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "requirementId": "REQ-property-alignment-providers-return-only-supplied",
+  "sourceFile": "packages/plugin-sdk/src/validate.ts",
+  "symbol": "validateRankPropertiesResult",
+  "verdict": "keeps",
+  "note": "The result check still rejects foreign claim keys, unsupplied choices and incompatible dimensions, and external providers still run only for kb_model_requirement.",
+  "statementHash": "sha256:e6ecbee8f85a1e61b13520997f5d7550d408f2a8021f5c99e711a87ec5cabccc",
+  "codeHash": "sha256:1f1015d77779c2983a06841b101593646f627042ab7a6f3bd138a266e58a3ce6",
+  "startLine": 1232,
+  "endLine": 1330,
+  "recordedAt": "2026-12-23T11:00:26.998Z"
+}

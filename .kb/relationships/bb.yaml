@@ -699,3 +699,31 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-32cf08ce837e
+  - type: implements
+    from: SYM-hook-engine-read-hook-event
+    to: REQ-shared-hook-engine-answer-every-hook
+    created_at: 2026-12-23T00:16:16.336Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-7e5215dc23f2
+  - type: covered_by
+    from: SYM-hook-engine-read-hook-event
+    to: TEST-agent-core-hook-engine
+    created_at: 2026-12-23T00:16:16.360Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-fdd9d015b961
+  - type: covered_by
+    from: SYM-sibling-rules-previous-symbol-record
+    to: TEST-kibi-commit-gate-sibling-rules
+    created_at: 2026-12-19T20:03:33.684Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-894a114ec2d0
+  - type: implements
+    from: SYM-sibling-rules-previous-symbol-record
+    to: REQ-kibi-sibling-rules-rename-pairing
+    created_at: 2026-12-22T01:27:02.511Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-e7b96b09f070

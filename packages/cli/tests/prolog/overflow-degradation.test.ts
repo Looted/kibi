@@ -142,7 +142,7 @@ describe("runOperationJsonQuery against isolated one-shot ports", () => {
     );
     expect(Array.isArray(payload.rows)).toBe(true);
     expect(goals).toHaveLength(1);
-    expect(goals[0]).toContain("use_module(");
+    expect(goals[0]).toContain("kb_use_core_module(");
   }, 60_000);
 
   test("preserves an explicit interactive mode under the Bun test environment", async () => {
@@ -168,9 +168,9 @@ describe("runOperationJsonQuery against isolated one-shot ports", () => {
 
     expect(Array.isArray(payload.rows)).toBe(true);
     expect(goals).toHaveLength(2);
-    expect(goals[0]).toContain("use_module(");
+    expect(goals[0]).toContain("kb_use_core_module(");
     expect(goals[1]).toContain("discovery:coverage_report_json");
-    expect(goals[1]).not.toContain("use_module(");
+    expect(goals[1]).not.toContain("kb_use_core_module(");
   }, 60_000);
 
   test("retains the Bun test heuristic when one-shot mode is unspecified", async () => {
@@ -193,7 +193,7 @@ describe("runOperationJsonQuery against isolated one-shot ports", () => {
 
     expect(payload.rows).toEqual([]);
     expect(goals).toHaveLength(1);
-    expect(goals[0]).toContain("use_module(");
+    expect(goals[0]).toContain("kb_use_core_module(");
   });
 
   test("an unstarted non-engine port is treated as one-shot", async () => {
@@ -246,11 +246,20 @@ describe("perContractTestBindings", () => {
     const prolog = {
       query: async (goal: string) => {
         goals.push(goal);
-        return { success: true, bindings: { Results: "[]" } };
+        const bindings: Record<string, string> = goal.includes(
+          "domain_sources_json",
+        )
+          ? { JsonString: "[]" }
+          : { Results: "[]" };
+        return { success: true, bindings };
       },
     };
     expect(await perContractTestBindings(contextWith(prolog))).toBeNull();
-    expect(goals).toEqual(["kb_query_proof_contracts(none,100,0,Results)"]);
+    // The bounded projection, then the list of code-read domains: nothing
+    // reads a receipt history.
+    expect(goals).toHaveLength(2);
+    expect(goals[0]).toBe("kb_query_proof_contracts(none,100,0,Results)");
+    expect(goals[1]).toContain("discovery:domain_sources_json(JsonString)");
   });
 
   test("returns null only when per-contract binding is not applicable", async () => {

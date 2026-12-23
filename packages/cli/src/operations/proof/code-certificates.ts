@@ -45,7 +45,6 @@ import {
   readSource,
 } from "../../public/proof-sources.js";
 import {
-  pythonDomainInterpreters,
   runCodeEvaluator,
   spawnSyncThroughFiles,
   TS_RESOLVE_HOOKS,
@@ -57,6 +56,12 @@ import {
   stripPrologExtension,
   unsupportedLanguageReason,
 } from "./code-languages.js";
+import {
+  JS_TRACE_PRELUDE,
+  PYTHON_TRACE_PRELUDE,
+  type RawCodeTrace,
+  readTrace,
+} from "./code-trace.js";
 import { PROLOG_EVALUATOR } from "./prolog-evaluator.js";
 import { evaluateSourceCode } from "./source-code-readers.js";
 import {
@@ -111,7 +116,7 @@ export function readWorkspaceFile(workspaceRoot: string, relative: string) {
   return existsSync(absolute) ? readFileSync(absolute, "utf8") : null;
 }
 
-const IMPORT_SPECIFIER =
+export const IMPORT_SPECIFIER =
   /(?:\bfrom\s*|\bimport\s*\(\s*|\bimport\s+|\brequire\s*\(\s*)["']([^"']+)["']/g;
 
 /**
@@ -303,7 +308,7 @@ function escapeRegExp(value: string): string {
   return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
-const DOMAIN_EVALUATOR = `
+const DOMAIN_EVALUATOR = `${JS_TRACE_PRELUDE}
 const [file, name, projected] = process.argv.slice(-3);
 const { pathToFileURL } = await import("node:url");
 if (typeof globalThis.Bun === "undefined") {
@@ -325,17 +330,18 @@ if (projected !== "" && items !== null)
 const primitive = (item) => ["string", "number", "boolean", "bigint"].includes(typeof item);
 const unprojected = projected !== "" && items !== null && items.some((item) => item === undefined);
 const scalar = typeof value === "number" || typeof value === "bigint" ? Number(value) : null;
-console.log(JSON.stringify(unprojected
+const result = unprojected
   ? { error: \`a member of \${name} has no field \${projected}\` }
   : scalar !== null
   ? { scalar }
   : items === null
   ? { error: \`\${name} is not an array, set, map or object\` }
-  : { count: items.length, members: items.every(primitive) ? items.map(String) : null }));
+  : { count: items.length, members: items.every(primitive) ? items.map(String) : null };
+console.log(JSON.stringify({ ...result, trace: __kibiTraceFinish() }));
 `;
 
 // A Python domain: a list, tuple, set, frozenset, dict or Enum class.
-const PYTHON_DOMAIN_EVALUATOR = `
+const PYTHON_DOMAIN_EVALUATOR = `${PYTHON_TRACE_PRELUDE}
 import enum, importlib, json, os, sys
 file, name, projected = sys.argv[-3], sys.argv[-2], sys.argv[-1]
 # Import the module under its package name, from the directory above its
@@ -370,13 +376,14 @@ def text(item):
         return "true" if item else "false"
     return str(item)
 if projected and items is not None and any(item is None for item in items):
-    print(json.dumps({"error": f"a member of {name} has no field {projected}"}))
+    result = {"error": f"a member of {name} has no field {projected}"}
 elif isinstance(value, (int, float)) and not isinstance(value, bool):
-    print(json.dumps({"scalar": value}))
+    result = {"scalar": value}
 elif items is None:
-    print(json.dumps({"error": f"{name} is not a list, tuple, set, dict or Enum"}))
+    result = {"error": f"{name} is not a list, tuple, set, dict or Enum"}
 else:
-    print(json.dumps({"count": len(items), "members": [text(i) for i in items] if all(primitive(i) for i in items) else None}))
+    result = {"count": len(items), "members": [text(i) for i in items] if all(primitive(i) for i in items) else None}
+print(json.dumps({**result, "trace": _kibi_trace_finish()}))
 `;
 
 /**
@@ -399,6 +406,8 @@ export function evaluateDomain(
     field?: string;
     /** A Prolog predicate's argument that names each member. */
     arg?: number;
+    /** Told what the read loaded, as observed while the code ran. */
+    onTrace?: (trace: RawCodeTrace) => void;
   }> = {},
 ):
   | { ok: true; count: number; members: readonly string[] | null }
@@ -440,6 +449,7 @@ function evaluateExport(
     runners?: readonly ("bun" | "tsx" | "node")[];
     field?: string;
     arg?: number;
+    onTrace?: (trace: RawCodeTrace) => void;
   }> = {},
 ):
   | {
@@ -500,8 +510,11 @@ function evaluateExport(
     count?: number;
     members?: string[] | null;
     scalar?: number;
+    trace?: unknown;
   };
   if (parsed.error !== undefined) return { ok: false, reason: parsed.error };
+  const trace = readTrace(parsed.trace, run.language, workspaceRoot);
+  if (trace !== undefined) options.onTrace?.(trace);
   if (typeof parsed.scalar === "number")
     return { ok: true, count: 0, members: null, scalar: parsed.scalar };
   return {

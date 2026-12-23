@@ -496,3 +496,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-0396f03a02fe
+  - type: verified_by
+    from: SCEN-kibi-bracketed-text-read-back
+    to: TEST-cli-typed-values-read-back
+    created_at: 2026-12-23T01:37:18.795Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-e664da0e6ec3

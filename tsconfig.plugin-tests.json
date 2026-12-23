@@ -6,7 +6,6 @@
     "noPropertyAccessFromIndexSignature": false,
     "types": ["bun-types", "node", "kibi-env"],
     "declaration": false,
-    "declarationMap": false,
     "noEmit": true,
     "incremental": true
   },

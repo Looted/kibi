@@ -155,14 +155,14 @@
       "default": "./dist/mcp-launcher.js"
     }
   },
-  "files": ["dist", "CHANGELOG.md"],
+  "files": ["dist", "CHANGELOG.md", "!dist/**/*.tsbuildinfo"],
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "prepack": "npm run build && node ../../scripts/verify-package-contract.mjs @getkibi/agent-core"
   },
   "engines": {
-    "node": ">=22"
+    "node": ">=18"
   },
   "license": "AGPL-3.0-or-later",
   "author": "Piotr Franczyk",

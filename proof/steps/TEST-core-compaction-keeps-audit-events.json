@@ -1,0 +1,14 @@
+{
+  "test_id": "TEST-core-compaction-keeps-audit-events",
+  "steps": [
+    [
+      "swipl",
+      "-q",
+      "-g",
+      "load_test_files([]),run_tests(audit_retention)",
+      "-t",
+      "halt",
+      "packages/core/tests/audit_retention.plt"
+    ]
+  ]
+}

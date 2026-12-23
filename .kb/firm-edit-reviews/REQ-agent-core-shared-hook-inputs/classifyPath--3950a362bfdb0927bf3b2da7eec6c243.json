@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "requirementId": "REQ-agent-core-shared-hook-inputs",
+  "sourceFile": "packages/agent-core/src/path-policy.ts",
+  "symbol": "classifyPath",
+  "verdict": "keeps",
+  "note": "classifyPath stays the one shared path classification every host imports; only which directory names mark test code below src changed, identically for all hosts.",
+  "statementHash": "sha256:b6d4d773e69fafba601c4fefa1564e60e3986bf74252353ece45f5ef20d8545e",
+  "codeHash": "sha256:40b3976d9193c1946f2c2f7e15fe46c5d5174dd0bafb69e4b175494090cd24a0",
+  "startLine": 321,
+  "endLine": 340,
+  "codeLines": 18,
+  "recordedAt": "2026-12-23T03:49:30.835Z"
+}

@@ -1,0 +1,10 @@
+{
+  "test_id": "TEST-agent-core-hook-engine",
+  "steps": [
+    [
+      "bun",
+      "test",
+      "./packages/agent-core/tests/hook-engine-and-state-store.test.ts"
+    ]
+  ]
+}

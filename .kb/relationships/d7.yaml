@@ -552,3 +552,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-3351ed4517fd
+  - type: executable_for
+    from: SYM-e2e-node-runtime-contract
+    to: TEST-ci-zero-orphan-and-node-matrix
+    created_at: 2026-12-22T20:19:10.705Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-0c704fc31c3e

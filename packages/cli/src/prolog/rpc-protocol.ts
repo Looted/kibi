@@ -8,8 +8,6 @@
  * (at your option) any later version.
  */
 
-import type { PrologErrorCode } from "./error-terms.js";
-
 /**
  * Exhaustive structured error codes returned by the SWI-Prolog JSON-RPC
  * server and transport layer, eliminating English prose regex scraping.
@@ -39,16 +37,17 @@ export function isKibiErrorCode(value: unknown): value is KibiErrorCode {
   return typeof value === "string" && KIBI_ERROR_CODE_SET.has(value);
 }
 
-/** Ensures every `PrologErrorCode` is assignable to `KibiErrorCode`. */
-export type AssertPrologErrorCodeSubset =
-  PrologErrorCode extends KibiErrorCode ? true : never;
-
 export type KibiRpcError = Readonly<{
   code: KibiErrorCode;
   message: string;
   details: Readonly<Record<string, unknown>>;
 }>;
 
+/**
+ * One entity as the RPC server writes it. In `props`, a relationship key
+ * (`implements`, `specified_by`, ...) is always the sorted list of target ids;
+ * any other key is a single value unless the entity repeats it, then a list.
+ */
 export type RpcEntityRecord = Readonly<{
   id: string;
   type: string;
@@ -68,6 +67,7 @@ export type RpcListEntitiesParams = Readonly<{
   source?: string;
   limit?: number;
   offset?: number;
+  /** Include `proof_receipts` and `semantic_inventory`. Default `false`. */
   includeHeavy?: boolean;
 }>;
 
@@ -163,11 +163,11 @@ export interface EngineRpcMethodMap {
   get_entity: {
     params: Readonly<{
       id: string;
+      /** Include `proof_receipts` and `semantic_inventory`. Default `true`. */
       includeHeavy?: boolean;
     }>;
     result: Readonly<
-      | { found: true; entity: RpcEntityRecord }
-      | { found: false; entity: null }
+      { found: true; entity: RpcEntityRecord } | { found: false; entity: null }
     >;
   };
   list_entities: {
@@ -185,10 +185,6 @@ export interface EngineRpcMethodMap {
   storage_status: {
     params: Readonly<Record<string, never>>;
     result: Readonly<Record<string, unknown>>;
-  };
-  compact_audit: {
-    params: Readonly<{ maxEntries?: number }>;
-    result: Readonly<{ pruned: number; maxEntries: number }>;
   };
   save: {
     params: Readonly<Record<string, never>>;
@@ -215,7 +211,6 @@ export type EngineRpcResponse<M extends EngineRpcMethod> =
   | Readonly<{ ok: false; error: KibiRpcError }>;
 
 const MUTATING_RPC_METHODS: ReadonlySet<EngineRpcMethod> = new Set([
-  "compact_audit",
   "save",
   "retract_source",
 ]);

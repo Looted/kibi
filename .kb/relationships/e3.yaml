@@ -678,3 +678,38 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-7c42e78444ff
+  - type: verified_by
+    from: REQ-prolog-typed-rpc-allow-list
+    to: TEST-prolog-rpc-transport
+    created_at: 2026-12-22T22:58:06.751Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-94abfabf7f22
+  - type: constrains
+    from: REQ-prolog-typed-rpc-allow-list
+    to: FACT-SUBJECT-kibi-prolog-rpc
+    created_at: 2026-12-22T23:02:46.811Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-ce1838973f91
+  - type: requires_property
+    from: REQ-prolog-typed-rpc-allow-list
+    to: FACT-prolog-typed-rpc-allow-list
+    created_at: 2026-12-22T23:02:46.859Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-b7fe557a16da
+  - type: specified_by
+    from: REQ-prolog-typed-rpc-allow-list
+    to: SCEN-prolog-typed-rpc-allow-list
+    created_at: 2026-12-22T23:02:46.893Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-52c6efc7e6c9
+  - type: specified_by
+    from: REQ-prolog-typed-rpc-allow-list
+    to: SCEN-NEG-prolog-typed-rpc-allow-list
+    created_at: 2026-12-22T23:02:46.924Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-6902c4d99dbf

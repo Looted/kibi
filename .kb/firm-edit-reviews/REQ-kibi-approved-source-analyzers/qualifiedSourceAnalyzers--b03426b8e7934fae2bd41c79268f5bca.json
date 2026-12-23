@@ -4,10 +4,10 @@
   "sourceFile": "packages/cli/src/plugins/approved-source-analyzers.generated.ts",
   "symbol": "qualifiedSourceAnalyzers",
   "verdict": "keeps",
-  "note": "Re-qualifying @getkibi/plugin-treesitter digest after extractor contract fix preserves release-qualified source analyzer verification and host deadline enforcement.",
+  "note": "Only the approved digests change, regenerated from a clean build; the closure is still checked against them.",
   "statementHash": "sha256:0e292e9e37e185c701bafe608c6aacea467e0f894951a88b429bd879e18b2c33",
-  "codeHash": "sha256:5eff54fb9292cd8e425b4c15813abafb4b44b6608521b175ab3a4d0a8c97b8ad",
+  "codeHash": "sha256:a18fdcfcdec7a68151a3d0d31c3ce1a49152f1f3ea72faebe0c3edaa430e226b",
   "startLine": 3,
   "endLine": 106,
-  "recordedAt": "2026-12-21T17:21:07.524Z"
+  "recordedAt": "2026-12-23T07:26:59.130Z"
 }

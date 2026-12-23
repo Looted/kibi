@@ -20,10 +20,11 @@
     "commands",
     "dist",
     "CHANGELOG.md",
-    "LICENSE"
+    "LICENSE",
+    "!dist/**/*.tsbuildinfo"
   ],
   "engines": {
-    "node": ">=22"
+    "node": ">=18"
   },
   "license": "AGPL-3.0-or-later",
   "homepage": "https://getkibi.dev/",

@@ -6,7 +6,7 @@ required_evidence: tested
 origin:
   kind: agent
   approved_by: maintainer
-  ref: 'Maintainer approval in /grill-me Answer 10 (2026-12-21): Wire all 26 Prolog .plt suites without retries + zero-orphan-test CI check + Node 22/24 & Windows CI matrix legs.'
+  ref: 'Maintainer approval, 2026-12-21: wire all Prolog .plt suites without retries, add a zero-orphan-test CI check, and add Node 22/24 and Windows CI matrix legs.'
   recorded_at: '2026-12-21T19:02:30.386Z'
 semantic_text: CI must schedule every repository unit, end-to-end, and Prolog test suite without retry loops and verify the packed runtime, daemon, MCP server, and host bundles under Node.js 22 and 24 on Linux and Windows.
 semantic_inventory_version: kibi.semantic-inventory.v1
@@ -30,3 +30,7 @@ CI must schedule every repository unit, end-to-end, and Prolog test suite withou
 ## Context
 
 Twenty-four of twenty-six Prolog .plt suites and twelve end-to-end suites previously lacked automatic pull-request CI owners, allowing stale schema and runner regressions to accumulate unnoticed while packed Node 22 and Windows execution paths went untested against the persistent engine daemon.
+
+## Source
+
+> Maintainer approval, 2026-12-21: wire all Prolog .plt suites without retries, add a zero-orphan-test CI check, and add Node 22/24 and Windows CI matrix legs.
