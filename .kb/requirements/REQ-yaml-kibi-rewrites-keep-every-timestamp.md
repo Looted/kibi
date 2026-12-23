@@ -4,7 +4,9 @@ status: open
 firmness: default
 origin:
   kind: agent
-  recorded_at: '2026-12-22T21:09:57.732Z'
+  ref: 'Maintainer decision, 2026-12-23, on the listed rule wordings: "Approve all as listed".'
+  approved_by: maintainer
+  recorded_at: '2026-12-23T07:53:03.836Z'
 rationale: Other readers of the file take a timestamp without a zone as local time.
 semantic_text: YAML that Kibi rewrites must keep every timestamp in UTC with a Z designator.
 semantic_inventory_version: kibi.semantic-inventory.v1
@@ -24,6 +26,7 @@ logic_claims:
   - CLAIM-25AA9D9860458669
 id: REQ-yaml-kibi-rewrites-keep-every-timestamp
 type: req
+approved_by: maintainer
 ---
 YAML that Kibi rewrites must keep every timestamp in UTC with a Z designator.
 
