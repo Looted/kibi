@@ -7,6 +7,7 @@
 export const EXTERNAL_SEMANTIC_CLASSIFIER_OPERATIONS = [
   "kb_semantic_advisor",
   "kb_compile_intent",
+  "kb_plan_bootstrap",
 ] as const;
 
 export type ExternalSemanticClassifierOperation =
@@ -27,6 +28,7 @@ export function allowsExternalSemanticClassifier(
  */
 export const EXTERNAL_VOCABULARY_ALIGNMENT_OPERATIONS = [
   "kb_model_requirement",
+  "kb_plan_bootstrap",
 ] as const;
 
 export function allowsExternalVocabularyAlignment(
@@ -43,6 +45,7 @@ export function allowsExternalVocabularyAlignment(
  */
 export const EXTERNAL_PROPERTY_ALIGNMENT_OPERATIONS = [
   "kb_model_requirement",
+  "kb_plan_bootstrap",
 ] as const;
 
 export function allowsExternalPropertyAlignment(
@@ -51,6 +54,69 @@ export function allowsExternalPropertyAlignment(
   return (EXTERNAL_PROPERTY_ALIGNMENT_OPERATIONS as readonly string[]).includes(
     operationName,
   );
+}
+
+/**
+ * Operations that may call external kibi.onboarding-harvester.v1 providers.
+ * Onboarding harvesting runs only during read-only bootstrap planning.
+ */
+export const EXTERNAL_ONBOARDING_HARVESTER_OPERATIONS = [
+  "kb_plan_bootstrap",
+] as const;
+
+export function allowsExternalOnboardingHarvester(
+  operationName: string,
+): boolean {
+  return (
+    EXTERNAL_ONBOARDING_HARVESTER_OPERATIONS as readonly string[]
+  ).includes(operationName);
+}
+
+/**
+ * Read-only planning operations where external providers are permitted ONLY
+ * when they declare `permissions.network === false`, keeping plans offline,
+ * deterministic, and hash-stable.
+ */
+export const EXTERNAL_OFFLINE_ONLY_OPERATIONS = ["kb_plan_bootstrap"] as const;
+
+export function requiresOfflineExternalProvider(
+  operationName: string,
+): boolean {
+  return (EXTERNAL_OFFLINE_ONLY_OPERATIONS as readonly string[]).includes(
+    operationName,
+  );
+}
+
+export function filterResolutionForOperation<
+  TBinding extends Readonly<{ permissions: Readonly<{ network: boolean }> }>,
+>(
+  resolution: Readonly<{
+    builtin: TBinding;
+    replace: TBinding | null;
+    augment: readonly TBinding[];
+    shadow: readonly TBinding[];
+  }>,
+  operationName: string,
+): Readonly<{
+  builtin: TBinding;
+  replace: TBinding | null;
+  augment: readonly TBinding[];
+  shadow: readonly TBinding[];
+}> {
+  if (!requiresOfflineExternalProvider(operationName)) return resolution;
+  return {
+    builtin: resolution.builtin,
+    replace:
+      resolution.replace?.permissions.network === false
+        ? resolution.replace
+        : null,
+    augment: resolution.augment.filter(
+      (binding) => binding.permissions.network === false,
+    ),
+    shadow: resolution.shadow.filter(
+      (binding) => binding.permissions.network === false,
+    ),
+  };
 }
 
 /**

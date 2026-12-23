@@ -27,6 +27,9 @@
       "path": "./packages/plugin-local-semantic"
     },
     {
+      "path": "./packages/plugin-onboarding"
+    },
+    {
       "path": "./packages/cli"
     },
     {

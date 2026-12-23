@@ -166,6 +166,8 @@ nativeTest(
     const harness = `
     import { writeFile } from "node:fs/promises";
     import { withExclusiveAdoptionLock } from ${JSON.stringify(lockModule)};
+    // A pending await alone does not keep the process alive.
+    setInterval(() => {}, 60_000);
     await withExclusiveAdoptionLock(${JSON.stringify(repoRoot)}, async () => {
       await writeFile(${JSON.stringify(marker)}, "locked");
       await new Promise(() => {});

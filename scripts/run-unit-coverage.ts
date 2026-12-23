@@ -110,7 +110,7 @@ const ZCODE_UNIT_TESTS = readdirSync("./packages/zcode/tests")
 // The Vibe MCP handshake contract runs as a proof step
 // (proof/steps/TEST-vibe-plugin-contract-v1.json) because it spawns the real
 // kibi-mcp server; only the fast runtime unit tests join coverage shards.
-const VIBE_PROOF_TESTS = new Set(["launcher-contract.test.mjs"]);
+const VIBE_PROOF_TESTS = new Set(["launcher-contract.test.ts"]);
 const VIBE_UNIT_TESTS = readdirSync("./packages/vibe/tests")
   .filter(
     (entry) =>
@@ -118,6 +118,17 @@ const VIBE_UNIT_TESTS = readdirSync("./packages/vibe/tests")
       !VIBE_PROOF_TESTS.has(entry),
   )
   .map((entry) => `./packages/vibe/tests/${entry}`);
+
+/**
+ * The files each shard list above leaves out by name. A name that no file
+ * carries leaves nothing out, so the runner test checks that each one exists.
+ */
+export const UNIT_SHARD_EXCLUSIONS: Readonly<
+  Record<string, ReadonlySet<string>>
+> = {
+  "packages/vibe/tests": VIBE_PROOF_TESTS,
+  "packages/zcode/tests": ZCODE_ARTIFACT_TESTS,
+};
 
 const SCRIPT_TESTS = readdirSync("./scripts/tests", {
   recursive: true,
@@ -356,6 +367,7 @@ export const COVERAGE_SHARDS: readonly {
       "./packages/plugin-ui",
       "./packages/plugin-search-hints",
       "./packages/plugin-local-semantic",
+      "./packages/plugin-onboarding",
       "./packages/cli/tests/plugins",
     ],
     timeoutMs: CLI_ENGINE_SHARD_TIMEOUT_MS,

@@ -21,11 +21,6 @@
       "path": "../mcp"
     }
   ],
-  "include": [
-    "bin/**/*.mjs",
-    "bin/**/*.d.mts",
-    "src/**/*.ts",
-    "tests/**/*.mjs"
-  ],
+  "include": ["bin/**/*.mjs", "bin/**/*.d.mts", "src/**/*.ts", "tests/**/*.ts"],
   "exclude": ["bin/hooks/kibi-guard.mjs"]
 }

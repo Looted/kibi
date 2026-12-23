@@ -1543,7 +1543,10 @@ export const CLI_MUTATION_MODULES = {
     "packages/cli/tests/public-coverage/operations/source-quarantine.test.ts",
     "packages/cli/tests/commands-coverage/sync-command.test.ts",
   ],
-  "packages/cli/src/engine.ts": ["packages/cli/tests/engine-mutation.test.ts"],
+  "packages/cli/src/engine.ts": [
+    "packages/cli/tests/engine-mutation.test.ts",
+    "packages/cli/tests/engine-read-scheduling.test.ts",
+  ],
 };
 
 // Plugin package modules gated the same way: each with the hermetic tests of

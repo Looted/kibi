@@ -153,7 +153,7 @@ function goalOf(request: string): string {
 
 function interactive(script: (goal: string) => Reply = () => ({})) {
   const respond = (child: FakeChild, chunk: string) => {
-    const header = /^Q (\d+) (\d+) (\d+)\n/.exec(chunk);
+    const header = /^[QC] (\d+) (\d+) (\d+)\n/.exec(chunk);
     if (header === null) return;
     const id = Number(header[2]);
     const reply = script(goalOf(chunk));
@@ -296,7 +296,11 @@ type Privates = {
   bootstrapBypass: boolean;
   pendingQueries: Map<
     number,
-    { child: unknown; answer: (frame: unknown) => void; fail: (kind: string) => void }
+    {
+      child: unknown;
+      answer: (frame: unknown) => void;
+      fail: (kind: string) => void;
+    }
   >;
   cache: Map<string, { success: boolean; bindings: Record<string, string> }>;
   frameReader: { push: (chunk: Buffer) => unknown[]; overflowed: boolean };
@@ -1638,7 +1642,10 @@ describe("terminate", () => {
         setTimeout(() => child.close(0, null), 5);
       },
     }) as FakeChild["stdin"];
-    await prolog.terminate({ graceMs: 1000 });
+    const haltedAt = Date.now();
+    await prolog.terminate({ graceMs: 2000 });
+    // The close ends the wait; the grace period does not run out.
+    expect(Date.now() - haltedAt).toBeLessThan(1000);
     expect(groupKills).toStrictEqual([]);
     const slow = await started();
     const startedAt = Date.now();
@@ -2565,9 +2572,87 @@ describe("read pool, bootstrap, framing and stderr tail", () => {
     inner(prolog).errorBuffer = "";
     inner(prolog).errorBufferBytes = 0;
     const prefix = "a".repeat(64 * 1024 - 1);
-    inner(prolog).appendErrorChunk(child, Buffer.from(`${prefix}€tail`, "utf8"));
+    inner(prolog).appendErrorChunk(
+      child,
+      Buffer.from(`${prefix}€tail`, "utf8"),
+    );
     expect(inner(prolog).errorBuffer.includes("\uFFFD")).toBe(false);
     expect(inner(prolog).errorBuffer.endsWith("tail")).toBe(true);
     expect(inner(prolog).errorBufferBytes).toBeLessThanOrEqual(64 * 1024);
+  });
+});
+
+describe("goal checks", () => {
+  test("send the text as it is in a check frame, beside reads when it only reads", async () => {
+    const { prolog, child } = await started(() => ({}), {
+      readConnections: 2,
+    });
+    expect(await prolog.checkGoal(" atom(a).. ", true)).toStrictEqual({
+      success: true,
+      bindings: {},
+    });
+    await prolog.checkGoal("atom(b)", false);
+    expect(child.written).toStrictEqual([
+      "C 1 1 11\n atom(a).. ",
+      "C 0 2 7\natom(b)",
+    ]);
+    const single = await started();
+    await single.prolog.checkGoal("atom(a)", true);
+    expect(single.child.written).toStrictEqual(["C 0 1 7\natom(a)"]);
+  });
+
+  test("leave no cached answer for the goal they checked", async () => {
+    const { prolog, child } = await started(() => ({ bindings: { X: "1" } }));
+    await prolog.checkGoal("kb_entity(X)", true);
+    expect((await prolog.query("kb_entity(X)")).bindings).toStrictEqual({
+      X: "1",
+    });
+    expect(child.written).toHaveLength(2);
+  });
+
+  test("wait their turn as a write when the goal writes", async () => {
+    for (const [readOnly, alongside] of [
+      [true, 2],
+      [false, 1],
+    ] as const) {
+      const { prolog, child } = await started(() => ({ silent: true }), {
+        readConnections: 2,
+      });
+      const running = prolog.queryRead("kb_r(X)");
+      const checked = prolog.checkGoal("atom(a)", readOnly);
+      await new Promise((resolve) => setTimeout(resolve, 5));
+      expect(child.written).toHaveLength(alongside);
+      child.out(frame(1, "T", [""]));
+      await running;
+      await new Promise((resolve) => setTimeout(resolve, 5));
+      child.out(frame(2, "T", [""]));
+      await checked;
+    }
+  });
+
+  test("answer a lost process as lost", async () => {
+    const unstarted = make({ oneShot: false });
+    await expect(unstarted.checkGoal("atom(a)", true)).rejects.toThrow(
+      "Kibi Prolog process is no longer running",
+    );
+  });
+
+  test("trace their round trip when timings are on", async () => {
+    const events: { kind: string; durationMs: number }[] = [];
+    spyOn(perf, "writePerformanceTraceEvent").mockImplementation((event) => {
+      events.push(event as { kind: string; durationMs: number });
+    });
+    const { prolog } = await started();
+    await prolog.checkGoal("atom(a)", true);
+    expect(events).toStrictEqual([]);
+    process.env.KIBI_PERF_TIMINGS = "1";
+    const before = performance.now();
+    await prolog.checkGoal("atom(a)", true);
+    const elapsed = performance.now() - before;
+    expect(events.map((event) => event.kind)).toStrictEqual([
+      "prolog-round-trip",
+    ]);
+    expect(events[0]?.durationMs).toBeGreaterThanOrEqual(0);
+    expect(events[0]?.durationMs).toBeLessThanOrEqual(elapsed);
   });
 });

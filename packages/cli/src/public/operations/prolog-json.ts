@@ -2,7 +2,7 @@ import path from "node:path";
 
 import { resolveKbPlPath } from "../../prolog.js";
 import { escapeAtom, useCoreModuleGoal } from "../../prolog/codec.js";
-import type { PrologPort } from "./runtime-types.js";
+import type { PrologPort, PrologQueryResult } from "./runtime-types.js";
 
 export type JsonBindingDecodeStage = "outer" | "inner";
 
@@ -86,6 +86,14 @@ export async function runOperationJsonQuery<T>(
             errorLabel,
             signal,
           );
+  return decodeJsonBinding<T>(result, errorLabel);
+}
+
+/** The JSON value a successful query bound to `JsonString`. */
+export function decodeJsonBinding<T>(
+  result: PrologQueryResult,
+  errorLabel: string,
+): T {
   if (!result.success) {
     throw new Error(
       `${errorLabel} query failed: ${result.error ?? "Unknown error"}`,

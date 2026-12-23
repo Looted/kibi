@@ -51,15 +51,6 @@ function queried(id: string): Record<string, unknown> | undefined {
   return data.entities.find((entity) => entity.id === id);
 }
 
-function upsertNegativeNumberFact(): void {
-  upsertFact("FACT-negative-number", {
-    title: "Lowest balance",
-    property_key: "cart.balance.min",
-    value_type: "number",
-    value_number: -2.5,
-  });
-}
-
 describe("typed values written through the CLI", () => {
   beforeAll(async () => {
     workspace = await createParityWorkspace();
@@ -76,7 +67,12 @@ describe("typed values written through the CLI", () => {
       value_type: "int",
       value_int: -1,
     });
-    upsertNegativeNumberFact();
+    upsertFact("FACT-negative-number", {
+      title: "Lowest balance",
+      property_key: "cart.balance.min",
+      value_type: "number",
+      value_number: -2.5,
+    });
     upsertFact("FACT-bracketed-string", {
       title: "Label",
       property_key: "cart.label.value",
@@ -95,11 +91,15 @@ describe("typed values written through the CLI", () => {
   }, 120_000);
 
   test("sync quarantines a source holding NaN or an infinity and compiles the rest", () => {
-    // The changeset claims check runs this test alone, so it writes the fact
-    // it copies itself.
-    upsertNegativeNumberFact();
+    // Its own source, so that the test also passes when it runs alone.
+    upsertFact("FACT-finite-number", {
+      title: "Highest balance",
+      property_key: "cart.balance.max",
+      value_type: "number",
+      value_number: -3.5,
+    });
     const template = readFileSync(
-      path.join(workspace.root, ".kb/facts/FACT-negative-number.md"),
+      path.join(workspace.root, ".kb/facts/FACT-finite-number.md"),
       "utf8",
     );
     for (const [id, literal] of [
@@ -109,8 +109,8 @@ describe("typed values written through the CLI", () => {
       writeFileSync(
         path.join(workspace.root, `.kb/facts/${id}.md`),
         template
-          .replace("id: FACT-negative-number", `id: ${id}`)
-          .replace("value_number: -2.5", `value_number: ${literal}`),
+          .replace("id: FACT-finite-number", `id: ${id}`)
+          .replace("value_number: -3.5", `value_number: ${literal}`),
       );
     }
     const added = spawnSync("git", ["add", ".kb"], { cwd: workspace.root });
@@ -126,6 +126,6 @@ describe("typed values written through the CLI", () => {
     );
     expect(queried("FACT-not-a-number")).toBeUndefined();
     expect(queried("FACT-infinite")).toBeUndefined();
-    expect(queried("FACT-negative-number")?.value_number).toBe(-2.5);
+    expect(queried("FACT-finite-number")?.value_number).toBe(-3.5);
   }, 120_000);
 });

@@ -6,6 +6,6 @@
   "verdict": "not_applicable",
   "note": "Compacts and ingests nothing; it only leaves quarantined or failed sources out.",
   "statementHash": "sha256:388ffebcf29ff2ddb7c61c87d1753292b676984c3e189a14b2e005e1c3b61750",
-  "codeHash": "sha256:0058ab54eebf7bcffaa074220e7cdad6bae4cbe75d2af1d7210c811897d79c8d",
-  "recordedAt": "2026-12-23T04:04:26.740Z"
+  "codeHash": "sha256:b134df2ff817f751d52ef9839c90fac1ae15a2bedc820d288961d9a19260acf8",
+  "recordedAt": "2026-12-23T17:36:03.554Z"
 }

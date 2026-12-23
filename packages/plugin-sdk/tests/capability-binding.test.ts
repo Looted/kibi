@@ -112,6 +112,20 @@ class ClassSearchHints {
   }
 }
 
+class ClassOnboardingHarvester {
+  readonly id = "class-harvester";
+  private readonly spanKey = "SPAN-1";
+  async harvest() {
+    return {
+      docDecisions: [
+        { spanKey: this.spanKey, kind: "requirement" as const, confidence: 1 },
+      ],
+      symbolDecisions: [],
+      testDecisions: [],
+    };
+  }
+}
+
 describe("validateKibiPlugin class-instance capability this-binding", () => {
   test("preserves `this` across every method-bearing capability class instance", async () => {
     const plugin = validateKibiPlugin({
@@ -127,6 +141,7 @@ describe("validateKibiPlugin class-instance capability this-binding", () => {
         vocabularyAlignment: new ClassVocabularyAlignment(),
         propertyAlignment: new ClassPropertyAlignment(),
         searchHints: new ClassSearchHints(),
+        onboardingHarvester: new ClassOnboardingHarvester(),
       },
     });
 
@@ -177,5 +192,10 @@ describe("validateKibiPlugin class-instance capability this-binding", () => {
 
     const hints = await capabilities.searchHints.hint({} as never);
     expect(hints.hints[0]?.id).toBe("REQ-1");
+
+    const harvested = await capabilities.onboardingHarvester.harvest(
+      {} as never,
+    );
+    expect(harvested.docDecisions[0]?.spanKey).toBe("SPAN-1");
   });
 });
