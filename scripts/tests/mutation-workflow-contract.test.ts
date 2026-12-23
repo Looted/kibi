@@ -369,9 +369,9 @@ describe("tree-sitter reader mutation contract", () => {
     );
   });
 
-  test("every mutation-*.test.js of the plugin is registered", () => {
+  test("every mutation-*.test.ts of the plugin is registered", () => {
     const onDisk = readdirSync(join(ROOT, "packages/plugin-treesitter/tests"))
-      .filter((name) => /^mutation-.+\.test\.js$/.test(name))
+      .filter((name) => /^mutation-.+\.test\.ts$/.test(name))
       .map((name) => `packages/plugin-treesitter/tests/${name}`);
     expect(onDisk.length).toBeGreaterThan(0);
     for (const test of onDisk)

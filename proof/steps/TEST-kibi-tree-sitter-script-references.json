@@ -14,8 +14,10 @@
     ],
     [
       "node",
+      "--experimental-strip-types",
+      "--disable-warning=ExperimentalWarning",
       "--test",
-      "packages/plugin-treesitter/tests/references-more-languages.test.js"
+      "packages/plugin-treesitter/tests/references-more-languages.test.ts"
     ]
   ]
 }

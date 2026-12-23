@@ -50,7 +50,7 @@ Scope rules:
   checked as an ordinary commit.
 - A staged change to a test file that a lane names for specific modules (the
   tests listed under `CLI_MUTATION_MODULES` and `PLUGIN_MUTATION_MODULES`, and
-  the tree-sitter `mutation-<language>.test.js` and `preprocessor-idioms.test.js`
+  the tree-sitter `mutation-<language>.test.ts` and `preprocessor-idioms.test.ts`
   tests) mutates those whole modules, so a weakened test is caught.
   A test of a whole package (`MUTATION_PACKAGES`, kibi-mcp, the editor hosts)
   runs against every module of the package; the check does not expand such a
@@ -202,7 +202,7 @@ Two things differ from the main gate:
   every reader mutant reads as `NoCoverage` or `Survived`.
 
 New tests that pin reader results go in
-`packages/plugin-treesitter/tests/mutation-<language>.test.js` and must be
+`packages/plugin-treesitter/tests/mutation-<language>.test.ts` and must be
 listed in `TREESITTER_MUTATION_TESTS`; the contract test checks both.
 `references.ts` (the older readers) is not in this gate.
 

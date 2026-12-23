@@ -64,6 +64,20 @@ const ids = (entries: Entry[]) =>
     .sort();
 
 describe("readSnapshotKnowledge", () => {
+  test("asks the batch reader only for blobs and refuses the rest by name", () => {
+    const f = fake(
+      [
+        { path: ".kb/requirements/REQ-a.md", content: req("REQ-a") },
+        { path: ".kb/requirements/REQ-b.md", mode: "160000", type: "commit" },
+      ],
+      { batch: true },
+    );
+    expect(() => readSnapshotKnowledge(f.readGit, "TREE", f.readBlobs)).toThrow(
+      "Snapshot knowledge must be a regular file: .kb/requirements/REQ-b.md",
+    );
+    expect(f.batches).toStrictEqual([["0".repeat(40)]]);
+  });
+
   test("lists the tree's .kb and compiles every authored kind", () => {
     const f = fake([
       { path: ".kb/requirements/REQ-a.md", content: req("REQ-a") },

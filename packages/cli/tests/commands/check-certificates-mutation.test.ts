@@ -8,7 +8,6 @@ import {
   renderVerification,
   writeCertificates,
 } from "../../src/commands/check-certificates.js";
-import * as prologJson from "../../src/public/operations/prolog-json.js";
 import type { OperationContext } from "../../src/public/operations/runtime-types.js";
 import * as cliRuntime from "../../src/runtime/cli-runtime.js";
 import {
@@ -18,25 +17,30 @@ import {
 
 const restores: Array<() => void> = [];
 let root: string;
-let queries: unknown[][] = [];
+let queries: unknown[] = [];
 let events: unknown[][] = [];
 let out: string[] = [];
-const prolog = { query: async () => ({ success: true, bindings: {} }) };
+let extra: object = {};
+const engine = {
+  execute: async (command: unknown) => {
+    queries.push(command);
+    return {
+      success: true,
+      bindings: { JsonString: JSON.stringify(JSON.stringify(reply)) },
+      ...extra,
+    };
+  },
+};
+let reply: unknown;
 
 function track<T extends { mockRestore(): void }>(spy: T): T {
   restores.push(() => spy.mockRestore());
   return spy;
 }
 
-function answer(value: unknown) {
-  track(
-    spyOn(prologJson, "runOperationJsonQuery").mockImplementation((async (
-      ...args: unknown[]
-    ) => {
-      queries.push(args);
-      return value;
-    }) as never),
-  );
+function answer(value: unknown, more: object = {}) {
+  reply = value;
+  extra = more;
 }
 
 beforeEach(() => {
@@ -58,7 +62,7 @@ beforeEach(() => {
       ) => {
         expect(await spec.execute()).toBeUndefined();
         events.push(["open", { ...spec, execute: "fn" }, opts]);
-        return { prolog };
+        return { engine };
       },
       close: async (_context: unknown, outcome: unknown) => {
         events.push(["close", outcome]);
@@ -205,16 +209,11 @@ describe("recheckCertificates", () => {
     answer(base);
     expect(
       await recheckCertificates(file, {
-        prolog,
+        engine,
       } as unknown as OperationContext),
-    ).toBe(base);
+    ).toStrictEqual(base);
     expect(queries).toStrictEqual([
-      [
-        prolog,
-        "certificate_check.pl",
-        `certificate_check:kb_verify_certificates_text("{}", JsonString)`,
-        "Certificate verification",
-      ],
+      { version: 1, kind: "certificates", action: "verify", bundle: "{}" },
     ]);
   });
 
@@ -222,12 +221,12 @@ describe("recheckCertificates", () => {
     answer(base);
     const missing = path.join(root, "missing.json");
     await expect(
-      recheckCertificates(missing, { prolog } as unknown as OperationContext),
+      recheckCertificates(missing, { engine } as unknown as OperationContext),
     ).rejects.toThrow(new Error(`check: no certificate bundle at ${missing}`));
     const invalid = path.join(root, "invalid.json");
     writeFileSync(invalid, "{");
     await expect(
-      recheckCertificates(invalid, { prolog } as unknown as OperationContext),
+      recheckCertificates(invalid, { engine } as unknown as OperationContext),
     ).rejects.toThrow(new Error(`check: ${invalid} is not valid JSON`));
     await expect(
       recheckCertificates(invalid, {} as OperationContext),
@@ -273,7 +272,7 @@ describe("checkCertificatesCommand", () => {
 
 describe("writeCertificates", () => {
   test("writes the bundle the engine answers to the resolved path", async () => {
-    answer({ bundle: '{"certificates":[]}', certificates: 4 });
+    answer({ certificates: 4 }, { bundle: '{"certificates":[]}\n' });
     const target = path.join(root, "out\\c.json");
     expect(await writeCertificates(target)).toStrictEqual({
       path: target,
@@ -281,16 +280,18 @@ describe("writeCertificates", () => {
     });
     expect(readFileSync(target, "utf8")).toBe('{"certificates":[]}\n');
     expect(queries).toStrictEqual([
-      [
-        prolog,
-        "certificates.pl",
-        "certificates:kb_certificates_json(JsonString)",
-        "Certificate generation",
-      ],
+      { version: 1, kind: "certificates", action: "write" },
     ]);
     expect(events).toStrictEqual([
       opened,
       ["close", { status: "success", result: 0 }],
     ]);
+  });
+
+  test("says why the engine could not write the bundle", async () => {
+    answer({}, { success: false, error: "boom" });
+    await expect(
+      writeCertificates(path.join(root, "never.json")),
+    ).rejects.toThrow("Certificate generation query failed: boom");
   });
 });

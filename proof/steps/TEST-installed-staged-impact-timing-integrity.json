@@ -25,7 +25,7 @@
       "test",
       "--test-name-pattern",
       "marks bounded parser timing output as truncated instead of dropping it silently|keeps opt-in parser timings off the result and out of source metadata",
-      "./packages/plugin-treesitter/tests/plugin.test.js"
+      "./packages/plugin-treesitter/tests/plugin.test.ts"
     ],
     [
       "node",

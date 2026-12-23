@@ -434,6 +434,42 @@ describe("checkRelease", () => {
       "@getkibi/mcp@1.0.0 is not listed in Kibi 2026.11.0",
       "Kibi 2026.11.0 lists kibi-gone, which is not a publishable package",
     ]);
+
+    // A brand-new publishable package absent from every prior release in history
+    // passes checkRelease while a pending changeset names it, and fails if it
+    // appeared in an earlier release in history.
+    const withPendingNew = memoryRepo(
+      {},
+      {
+        ...released(manifest({ packages: listed })),
+        ".changeset/new-mcp.md": changeset(
+          "new",
+          "New.",
+          "Added.",
+          "@getkibi/mcp",
+        ),
+      },
+    );
+    expect(checkRelease(withPendingNew)).toStrictEqual([]);
+
+    const previouslyReleased = memoryRepo(
+      {},
+      {
+        ...released(manifest({ release: "2026.11.1", packages: listed }), [
+          manifest({ release: "2026.11.1", packages: listed }),
+          manifest({ release: "2026.11.0" }),
+        ]),
+        ".changeset/new-mcp.md": changeset(
+          "new",
+          "New.",
+          "Added.",
+          "@getkibi/mcp",
+        ),
+      },
+    );
+    expect(checkRelease(previouslyReleased)).toStrictEqual([
+      "@getkibi/mcp@1.0.0 is not listed in Kibi 2026.11.1",
+    ]);
   });
 
   test("lets a package no release has named yet wait for the next release", () => {

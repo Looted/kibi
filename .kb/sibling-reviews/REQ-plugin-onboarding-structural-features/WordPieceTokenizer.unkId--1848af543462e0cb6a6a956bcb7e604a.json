@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-plugin-onboarding-structural-features",
+  "sourceFile": "packages/plugin-onboarding/src/tokenizer.ts",
+  "symbol": "WordPieceTokenizer.unkId",
+  "verdict": "not_applicable",
+  "note": "WordPieceTokenizer.unkId belongs to REQ-plugin-onboarding-tokenizer-preprocessing (WordPiece tokenization, code-prose preprocessing, and SI quantity parsing) and does not implement REQ-plugin-onboarding-structural-features (16-dim structural feature extraction for doc spans, symbol roles, and cross-modal matching), which is owned by a separate layer.",
+  "statementHash": "sha256:1524fba4b4f42a8564e0870f9d0530a458f3bfcf148188a583fa5724fc6a6ae2",
+  "codeHash": "sha256:1ff80acdb4d49c01d38ea8321f87e768a127bdcffe42f2f21a4482278ce9ce41",
+  "recordedAt": "2026-12-22T23:38:58.970Z"
+}
