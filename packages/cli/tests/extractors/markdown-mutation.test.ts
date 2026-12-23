@@ -1463,3 +1463,29 @@ describe("reading files", () => {
     });
   });
 });
+
+describe("typed fact number fields", () => {
+  const fact = (line: string) =>
+    md(`${STAMPS}type: fact\nid: FACT-n\ntitle: n\nstatus: active\n${line}`);
+  const file = "/kb/facts/n.md";
+
+  test("keeps a finite number", () => {
+    const result = extractFromMarkdownString(fact("value_number: -2.5"), file);
+    expect(
+      (result.entity as unknown as Record<string, unknown>).value_number,
+    ).toBe(-2.5);
+  });
+
+  test.each([
+    ["value_number", ".nan", "NaN"],
+    ["value_number", "-.inf", "-Infinity"],
+    ["value_int", ".inf", "Infinity"],
+  ])("refuses %s: %s by field and value", (field, literal, shown) => {
+    expect(shape(failure(fact(`${field}: ${literal}`), file))).toStrictEqual({
+      message: `${field} must be a finite number, not ${shown}`,
+      classification: "Non-finite Number",
+      hint: `Write a finite number for ${field}, or remove the field.`,
+      filePath: file,
+    });
+  });
+});
