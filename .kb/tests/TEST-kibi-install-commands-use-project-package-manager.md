@@ -22,15 +22,15 @@ id: TEST-kibi-install-commands-use-project-package-manager
 type: test
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-f1f70df287b3e32b5cdf19cb
+    receipt_id: PR-6fa30e5c8cc560ba6276ea09
     test_id: TEST-kibi-install-commands-use-project-package-manager
     scope: end_to_end
     outcome: passed
-    code_snapshot: 56cbdbc029050cbe192b379b3bfb2799c8bcd54042c79879aecada5ee9e59002
-    environment_hash: 706cc4b3a09461713e9b5f9322b745f0ff9efde3e1a78b85f7ca1a67475b6988
-    started_at: '2026-12-20T06:58:12.456Z'
-    finished_at: '2026-12-20T06:58:13.184Z'
-    artifact_digest: 03403e4e790fe4e5aafbc615a765d00c5a1b2fc744c9e48c0bac0da20ecd4908
+    code_snapshot: f0c79d269a9185e8f4012adf136fcd0ac09fbb4b808694333a84c9a3bf8d2893
+    environment_hash: 0cc9b1056827c082ba7fde13e12a6fc34fc4f1aaab90a190610d3107646ae956
+    started_at: '2026-12-23T07:56:21.330Z'
+    finished_at: '2026-12-23T07:56:21.975Z'
+    artifact_digest: 93ea9bc065d6b734537239c1857467c9a49877c9db1927a26754483d4be62c5e
     contract_hash: 2c895349b3e7c4592e0a05e797701221671902c936fbd823a306031ca25f3328
     binding_hash: ce8cb2058f206d69b81bc3d7960ef9d802cb6b77e5f89ee4ecbdb2c3eb6b18b7
     fingerprint: a0739588c2ebb80bc76c23d765ca575a078a8c7464ec4b0001ecdf0e547f8239
