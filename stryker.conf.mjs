@@ -1476,7 +1476,10 @@ export const CLI_MUTATION_MODULES = {
   "packages/cli/src/engine-daemon.ts": [
     "packages/cli/tests/engine-daemon-mutation.test.ts",
   ],
-  "packages/cli/src/prolog.ts": ["packages/cli/tests/prolog-mutation.test.ts"],
+  "packages/cli/src/prolog.ts": [
+    "packages/cli/tests/prolog-mutation.test.ts",
+    "packages/cli/tests/prolog/rpc-process.test.ts",
+  ],
   "packages/cli/src/public/operations/check-executor.ts": [
     "packages/cli/tests/public-mutation/operations/check-executor.mutation.test.ts",
   ],
