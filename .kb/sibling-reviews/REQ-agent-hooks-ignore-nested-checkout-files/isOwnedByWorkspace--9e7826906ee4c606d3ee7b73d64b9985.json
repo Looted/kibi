@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "requirementId": "REQ-agent-hooks-ignore-nested-checkout-files",
+  "sourceFile": "packages/agent-core/src/workspace-optin.ts",
+  "symbol": "isOwnedByWorkspace",
+  "verdict": "holds",
+  "testId": "TEST-agent-core-hook-engine",
+  "note": "Answers true only when ownedRelativePath returns a path, so a file below a nested .git or .kb/manifest.json boundary is never counted as the workspace's.",
+  "statementHash": "sha256:18755b54e9b5eb75c7a0ae08338050bf101c138d42cd363de4600f27d97d436e",
+  "codeHash": "sha256:ad693297e3e4e15a7c5beb21a069e4c98b207513bbcf8597fca63ff23ac4b55f",
+  "recordedAt": "2026-12-23T23:25:27.074Z"
+}
