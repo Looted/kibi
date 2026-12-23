@@ -608,3 +608,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-5a1b138ca8c9
+  - type: executable_for
+    from: SYM-test-node-runtime-contract-smoke
+    to: TEST-ci-zero-orphan-and-node-matrix
+    created_at: 2026-12-22T20:19:58.907Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-d164ab0b8a93

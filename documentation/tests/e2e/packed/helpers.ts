@@ -1042,7 +1042,10 @@ export function createSandbox(options: SandboxOptions = {}): TestSandbox {
   mkdirSync(runtimeDir, { recursive: true });
 
   // Build isolated environment
-  // Include npm directory in PATH for E2E tests
+  // Include node and npm directories in PATH for E2E tests; nodeDir precedes
+  // npmDir because npm_execpath points into lib/node_modules/npm/bin, whose
+  // `npm` file is a Windows Git-Bash wrapper rather than the Unix bin symlink.
+  const nodeDir = dirname(process.execPath);
   const npmBinary = resolveNpmBinary();
   const npmDir = dirname(npmBinary);
   const buildEnv = (prefix: string): NodeJS.ProcessEnv =>
@@ -1052,7 +1055,7 @@ export function createSandbox(options: SandboxOptions = {}): TestSandbox {
       npm_config_prefix: prefix,
       npm_config_cache: npmCache,
       npm_config_userconfig: join(baseDir, "npmrc"), // Empty config
-      PATH: `${join(prefix, "node_modules", ".bin")}:${gitDir}:${npmDir}:/usr/bin:${process.env.PATH ?? ""}`,
+      PATH: `${join(prefix, "node_modules", ".bin")}:${gitDir}:${nodeDir}:${npmDir}:/usr/bin:${process.env.PATH ?? ""}`,
       // Prevent git from using global config
       GIT_CONFIG_GLOBAL: join(baseDir, "gitconfig"),
       GIT_CONFIG_SYSTEM: "/dev/null",

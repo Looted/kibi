@@ -221,6 +221,7 @@ function fallbackResult(
   status: "failed" | "unsupported",
   code: string,
   message: string,
+  includeUncoveredRange = true,
 ): SourceAnalysisResultV2 {
   return {
     contractVersion: "kibi.symbol-extractor.v2",
@@ -235,7 +236,9 @@ function fallbackResult(
     },
     symbols: [],
     diagnostics: [{ code, message }],
-    uncoveredRanges: [fullSourceRange(input.content)],
+    uncoveredRanges: includeUncoveredRange
+      ? [fullSourceRange(input.content)]
+      : [],
   };
 }
 
@@ -272,12 +275,27 @@ function workerPoolSize(): number {
  */
 export class TreeSitterWorkerPool {
   private readonly idle: PooledWorker[] = [];
+  private readonly busy = new Set<PooledWorker>();
+  private readonly activeCancels = new Set<() => void>();
   private readonly waiters: Array<(worker: PooledWorker | undefined) => void> =
     [];
   private live = 0;
   private nextId = 1;
+  private disposed = false;
 
   constructor(private readonly size: number) {}
+
+  async dispose(): Promise<void> {
+    this.disposed = true;
+    while (this.waiters.length > 0) this.waiters.shift()?.(undefined);
+    for (const cancel of [...this.activeCancels]) cancel();
+    const workers = [...this.idle.splice(0), ...this.busy];
+    this.busy.clear();
+    this.live = 0;
+    await Promise.allSettled(
+      workers.map((pooled) => pooled.worker.terminate()),
+    );
+  }
 
   analyze(
     language: TreeSitterLanguage,
@@ -311,23 +329,38 @@ export class TreeSitterWorkerPool {
     payload: Readonly<Record<string, unknown>>,
     deadline: number,
   ): Promise<WorkerResult | ReferenceRead> {
-    const pooled = await this.acquire();
+    let pooled: PooledWorker | "timeout" | undefined;
+    try {
+      pooled = await this.acquire(deadline);
+    } catch (error) {
+      // A refused acquire stays a structured analysis failure for callers.
+      return workerErrorResult((error as Error).message);
+    }
+    if (pooled === "timeout") return timeoutResult();
     if (pooled === undefined) {
-      return {
-        ok: false,
-        code: "TREESITTER_WORKER_ERROR",
-        message: "Could not start Tree-sitter worker.",
-      };
+      // Disposal also wakes queued requests without a worker.
+      return workerErrorResult(
+        this.disposed
+          ? DISPOSED_MESSAGE
+          : "Could not start Tree-sitter worker.",
+      );
+    }
+    if (this.disposed) {
+      this.release(pooled, false);
+      return workerErrorResult(DISPOSED_MESSAGE);
     }
     const remaining = deadline - Date.now();
     if (remaining <= 0) {
       this.release(pooled, true);
       return timeoutResult();
     }
+    this.busy.add(pooled);
     return new Promise((resolve) => {
       const { worker } = pooled;
       const id = this.nextId++;
       let settled = false;
+      const cancel = (): void =>
+        finish(workerErrorResult(DISPOSED_MESSAGE), false);
       const finish = (
         result: WorkerResult | ReferenceRead,
         healthy: boolean,
@@ -337,6 +370,8 @@ export class TreeSitterWorkerPool {
         /* node:coverage enable */
         settled = true;
         clearTimeout(timer);
+        this.activeCancels.delete(cancel);
+        this.busy.delete(pooled);
         worker.off("message", onMessage);
         worker.off("error", onError);
         worker.off("exit", onExit);
@@ -365,6 +400,7 @@ export class TreeSitterWorkerPool {
           false,
         );
       const timer = setTimeout(() => finish(timeoutResult(), false), remaining);
+      this.activeCancels.add(cancel);
       worker.on("message", onMessage);
       worker.on("error", onError);
       worker.on("exit", onExit);
@@ -373,11 +409,28 @@ export class TreeSitterWorkerPool {
     });
   }
 
-  private async acquire(): Promise<PooledWorker | undefined> {
+  private async acquire(
+    deadline: number,
+  ): Promise<PooledWorker | "timeout" | undefined> {
+    if (this.disposed) throw new Error(DISPOSED_MESSAGE);
     const idle = this.idle.pop();
     if (idle !== undefined) return idle;
     if (this.live < this.size) return this.spawn();
-    return new Promise((resolve) => this.waiters.push(resolve));
+    const waitMs = deadline - Date.now();
+    if (waitMs <= 0) return "timeout";
+    return new Promise((resolve) => {
+      const onAcquire = (worker: PooledWorker | undefined): void => {
+        clearTimeout(timer);
+        resolve(worker);
+      };
+      const timer = setTimeout(() => {
+        const index = this.waiters.indexOf(onAcquire);
+        if (index >= 0) this.waiters.splice(index, 1);
+        resolve("timeout");
+      }, waitMs);
+      timer.unref?.();
+      this.waiters.push(onAcquire);
+    });
   }
 
   private spawn(): PooledWorker | undefined {
@@ -413,11 +466,21 @@ export class TreeSitterWorkerPool {
 
   private release(pooled: PooledWorker, healthy: boolean): void {
     pooled.uses += 1;
-    if (!healthy || pooled.uses >= MAX_ANALYSES_PER_WORKER) {
-      this.live -= 1;
+    if (this.disposed || !healthy || pooled.uses >= MAX_ANALYSES_PER_WORKER) {
+      if (this.live > 0) this.live -= 1;
       void pooled.worker.terminate().catch(() => {});
+      if (this.disposed) {
+        while (this.waiters.length > 0) this.waiters.shift()?.(undefined);
+        return;
+      }
       const waiter = this.waiters.shift();
-      if (waiter !== undefined) waiter(this.spawn());
+      if (waiter !== undefined) {
+        const replacement = this.spawn();
+        waiter(replacement);
+        if (replacement === undefined && this.live === 0) {
+          while (this.waiters.length > 0) this.waiters.shift()?.(undefined);
+        }
+      }
       return;
     }
     const waiter = this.waiters.shift();
@@ -428,6 +491,12 @@ export class TreeSitterWorkerPool {
     pooled.worker.unref();
     this.idle.push(pooled);
   }
+}
+
+const DISPOSED_MESSAGE = "Tree-sitter worker pool was disposed.";
+
+function workerErrorResult(message: string) {
+  return { ok: false, code: "TREESITTER_WORKER_ERROR", message } as const;
 }
 
 function timeoutResult(): WorkerFailure {
@@ -506,6 +575,7 @@ export function createTreeSitterSymbolExtractor(
           "failed",
           "TREESITTER_INPUT_LIMIT",
           `Tree-sitter input exceeds ${MAX_INPUT_CODE_UNITS} UTF-16 code units or ${MAX_INPUT_BYTES} UTF-8 bytes.`,
+          false,
         );
       }
 

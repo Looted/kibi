@@ -130,6 +130,107 @@ describe("Tree-sitter worker pool", () => {
     });
   });
 
+  it("times out queued requests when the pool is saturated", async () => {
+    let releaseFirst;
+    const pool = new FakePool(1, (message, worker) => {
+      releaseFirst = () =>
+        worker.emit("message", {
+          id: message.id,
+          result: { ok: true, members: [] },
+        });
+    });
+    const first = pool.references(
+      "go",
+      "package a",
+      { extract: "calls" },
+      later(),
+    );
+    const alreadyExpired = await pool.references(
+      "go",
+      "package expired",
+      { extract: "calls" },
+      Date.now() - 5,
+    );
+    assert.equal(alreadyExpired.code, "TREESITTER_ANALYSIS_TIMEOUT");
+    const timedOutWaiter = await pool.references(
+      "go",
+      "package b",
+      { extract: "calls" },
+      Date.now() + 25,
+    );
+    assert.equal(timedOutWaiter.code, "TREESITTER_ANALYSIS_TIMEOUT");
+    assert.equal(pool.waiters.length, 0);
+    releaseFirst();
+    assert.deepEqual(await first, { ok: true, members: [] });
+  });
+
+  it("drains all queued waiters when the last worker fails and respawn returns undefined", async () => {
+    let firstWorker;
+    let markStarted;
+    const started = new Promise((resolve) => {
+      markStarted = resolve;
+    });
+    const pool = new FakePool(1, (_message, worker) => {
+      firstWorker = worker;
+      markStarted();
+    });
+    const first = pool.analyze("python", "x = 1\n", later());
+    await started;
+    pool.behaviour = "no-worker";
+    const second = pool.analyze("python", "y = 2\n", later());
+    const third = pool.analyze("python", "z = 3\n", later());
+    firstWorker.emit("error", new Error("fatal crash"));
+    const [r1, r2, r3] = await Promise.all([first, second, third]);
+    assert.equal(r1.code, "TREESITTER_WORKER_ERROR");
+    assert.equal(r2.code, "TREESITTER_WORKER_ERROR");
+    assert.equal(r3.code, "TREESITTER_WORKER_ERROR");
+    assert.equal(pool.waiters.length, 0);
+    assert.equal(pool.live, 0);
+  });
+
+  it("disposes idle and busy workers, drains waiters, and refuses new calls", async () => {
+    const idlePool = new FakePool(1, answer({ ok: true, members: [] }));
+    await idlePool.references("go", "package a", { extract: "calls" }, later());
+    assert.equal(idlePool.idle.length, 1);
+    await idlePool.dispose();
+    assert.equal(idlePool.idle.length, 0);
+    assert.equal(idlePool.live, 0);
+    assert.equal(idlePool.workers[0].terminated, 1);
+
+    let markBusy;
+    const busyStarted = new Promise((resolve) => {
+      markBusy = resolve;
+    });
+    const busyPool = new FakePool(1, () => {
+      markBusy();
+    });
+    const inFlight = busyPool.analyze("python", "x = 1\n", later());
+    await busyStarted;
+    const queued = busyPool.analyze("python", "y = 2\n", later());
+    await busyPool.dispose();
+    const [inFlightResult, queuedResult, afterDispose] = await Promise.all([
+      inFlight,
+      queued,
+      busyPool.analyze("python", "z = 3\n", later()),
+    ]);
+    assert.equal(inFlightResult.code, "TREESITTER_WORKER_ERROR");
+    assert.equal(queuedResult.code, "TREESITTER_WORKER_ERROR");
+    assert.equal(afterDispose.code, "TREESITTER_WORKER_ERROR");
+    for (const result of [inFlightResult, queuedResult, afterDispose])
+      assert.equal(result.message, "Tree-sitter worker pool was disposed.");
+    await assert.rejects(busyPool.acquire(later()), {
+      message: "Tree-sitter worker pool was disposed.",
+    });
+    assert.equal(busyPool.workers.length, 1);
+    assert.equal(busyPool.live, 0);
+
+    // Also covers dispose racing between acquire() and postMessage().
+    const racePool = new FakePool(1, () => {});
+    const raced = racePool.analyze("python", "w = 4\n", later());
+    await racePool.dispose();
+    assert.equal((await raced).code, "TREESITTER_WORKER_ERROR");
+  });
+
   it("times out without sending once the budget is already spent", async () => {
     const pool = new FakePool(1, answer({ ok: true }));
     const result = await pool.analyze("python", "", Date.now() - 1);
@@ -269,19 +370,21 @@ describe("symbol extractor dispatch", () => {
     assert.equal(blank.language, "python");
   });
 
-  it("refuses input over the UTF-8 byte bound", async () => {
+  it("refuses input over the UTF-8 byte bound and UTF-16 code unit bound without uncovered ranges", async () => {
     const extractor = createTreeSitterSymbolExtractor(fixedPool({ ok: true }));
-    const content = "€".repeat(700_000);
-    const result = await extractor.analyze({ path: "a.py", content });
-    assert.equal(result.status, "failed");
-    assert.equal(result.diagnostics[0].code, "TREESITTER_INPUT_LIMIT");
-    assert.deepEqual(
-      validateSourceAnalysisResultV2(result, {
-        path: "a.py",
-        content,
-      }),
-      result,
-    );
+    for (const content of ["€".repeat(700_000), "x".repeat(1_048_577)]) {
+      const result = await extractor.analyze({ path: "a.py", content });
+      assert.equal(result.status, "failed");
+      assert.equal(result.diagnostics[0].code, "TREESITTER_INPUT_LIMIT");
+      assert.deepEqual(result.uncoveredRanges, []);
+      assert.deepEqual(
+        validateSourceAnalysisResultV2(result, {
+          path: "a.py",
+          content,
+        }),
+        result,
+      );
+    }
   });
 
   it("emits finite parser timings and drops malformed ones", async () => {

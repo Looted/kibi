@@ -11,32 +11,32 @@
 :- dynamic mutants_kb_dir/1.
 
 % Facts the current schema would refuse, as an older KB can still hold them.
-legacy_facts([
-    legacy_fact('F-L-SET', [operator=eq, value_type=set, value_set=foo]),
-    legacy_fact('F-L-INT-ATOM', [operator=lte, value_type=int, value_int=abc]),
-    legacy_fact('F-L-INT-OP', [operator=includes, value_type=int, value_int=5]),
-    legacy_fact('F-L-SET-OP', [operator=gt, value_type=set, value_set=[a]]),
-    legacy_fact('F-L-BOOL', [operator=lte, value_type=bool, value_bool=5]),
-    legacy_fact('F-L-STR-NUM', [operator=lte, value_type=string, value_string=5]),
-    legacy_fact('A-L-BOOL', [operator=eq, value_type=bool, value_bool=5]),
-    legacy_fact('A-L-INT-ATOM', [operator=eq, value_type=int, value_int=five]),
-    legacy_fact('A-L-INT-OP', [operator=includes, value_type=int, value_int=5]),
-    legacy_fact('A-L-SET', [operator=includes, value_type=set, value_set=a])
+cm_legacy_facts([
+    cm_legacy_fact('F-L-SET', [operator=eq, value_type=set, value_set=foo]),
+    cm_legacy_fact('F-L-INT-ATOM', [operator=lte, value_type=int, value_int=abc]),
+    cm_legacy_fact('F-L-INT-OP', [operator=includes, value_type=int, value_int=5]),
+    cm_legacy_fact('F-L-SET-OP', [operator=gt, value_type=set, value_set=[a]]),
+    cm_legacy_fact('F-L-BOOL', [operator=lte, value_type=bool, value_bool=5]),
+    cm_legacy_fact('F-L-STR-NUM', [operator=lte, value_type=string, value_string=5]),
+    cm_legacy_fact('A-L-BOOL', [operator=eq, value_type=bool, value_bool=5]),
+    cm_legacy_fact('A-L-INT-ATOM', [operator=eq, value_type=int, value_int=five]),
+    cm_legacy_fact('A-L-INT-OP', [operator=includes, value_type=int, value_int=5]),
+    cm_legacy_fact('A-L-SET', [operator=includes, value_type=set, value_set=a])
 ]).
 
-legacy_fact(Id, Fields, entity(fact, Id, "Legacy fixture",
-                               [fact_kind=property_value, subject_key='svc.api', property_key=limit|Fields])).
+cm_legacy_fact(Id, Fields, entity(fact, Id, "Legacy fixture",
+                                  [fact_kind=property_value, subject_key='svc.api', property_key=limit|Fields])).
 
-legacy_facts_entities(Entities) :-
-    legacy_facts(Facts),
-    maplist(legacy_entity, Facts, Entities).
+cm_legacy_facts_entities(Entities) :-
+    cm_legacy_facts(Facts),
+    maplist(cm_legacy_entity, Facts, Entities).
 
-legacy_entity(legacy_fact(Id, Fields), Entity) :-
-    legacy_fact(Id, Fields, Entity).
+cm_legacy_entity(cm_legacy_fact(Id, Fields), Entity) :-
+    cm_legacy_fact(Id, Fields, Entity).
 
 mutants_kb_open :-
     retractall(mutants_kb_dir(_)),
-    legacy_facts_entities(Legacy),
+    cm_legacy_facts_entities(Legacy),
     fixture_kb_open(Legacy, Dir),
     assertz(mutants_kb_dir(Dir)),
     catch(mutants_fixture, Error, (mutants_kb_close, throw(Error))).
@@ -45,76 +45,76 @@ mutants_kb_close :-
     retract(mutants_kb_dir(Dir)),
     fixture_kb_close(Dir).
 
-property_fact(Id, Extra) :-
-    property_fact(Id, "svc.api", Extra).
+cm_property_fact(Id, Extra) :-
+    cm_property_fact(Id, "svc.api", Extra).
 
-property_fact(Id, Subject, Extra) :-
+cm_property_fact(Id, Subject, Extra) :-
     fixture_entity(fact, Id, [fact_kind=property_value, subject_key=Subject, property_key="limit"|Extra]).
 
-int_fact(Id, Op, Value) :-
-    property_fact(Id, [operator=Op, value_type=int, value_int=Value]).
+cm_int_fact(Id, Op, Value) :-
+    cm_property_fact(Id, [operator=Op, value_type=int, value_int=Value]).
 
-set_fact(Id, Op, Members) :-
-    property_fact(Id, [operator=Op, value_type=set, value_set=Members]).
+cm_set_fact(Id, Op, Members) :-
+    cm_property_fact(Id, [operator=Op, value_type=set, value_set=Members]).
 
-scenario(Id, Extra, Assumes) :-
+cm_scenario(Id, Extra, Assumes) :-
     fixture_entity(scenario, Id, Extra),
     forall(member(Fact, Assumes), fixture_rel(assumes, Id, Fact)).
 
 mutants_fixture :-
-    property_fact('F-LTE5', [operator=lte, value_type=int, value_int=5,
-                             claim_key="CLAIM-A", claim_text="limit at most 5"]),
-    int_fact('F-EQ0', eq, 0),
-    property_fact('F-NUM', [operator=lte, value_type=number, value_number=2.5]),
-    property_fact('F-NUMGTE', [operator=gte, value_type=number, value_number=2.5]),
-    int_fact('F-NEG', gt, -2),
-    int_fact('F-NEGLTE', lte, -3),
-    int_fact('F-LT5', lt, 5),
-    int_fact('F-GT5', gt, 5),
-    property_fact('F-NUMLT', [operator=lt, value_type=number, value_number=2.5]),
-    property_fact('F-NUMGT', [operator=gt, value_type=number, value_number=2.5]),
-    property_fact('F-NUMEQ', [operator=eq, value_type=number, value_number=2.5]),
-    set_fact('F-SETEQ3', eq, ["a", "b", "c"]),
-    set_fact('F-SETEXC3', excludes, ["x", "y", "z"]),
-    property_fact('F-FORBID', [operator=lt, value_type=int, value_int=5, polarity=forbid]),
-    set_fact('F-SETEQ', eq, ["b", "a"]),
-    set_fact('F-SETINC', includes, ["a"]),
-    set_fact('F-SETEXC', excludes, ["x"]),
-    property_fact('F-RANGE-GTE', "svc.range", [operator=gte, value_type=int, value_int=1]),
-    property_fact('F-RANGE-LTE', "svc.range", [operator=lte, value_type=int, value_int=120000]),
-    property_fact('F-STR', [operator=eq, value_type=string, value_string="x"]),
-    property_fact('F-BOOL', [operator=eq, value_type=bool, value_bool=true]),
+    cm_property_fact('F-LTE5', [operator=lte, value_type=int, value_int=5,
+                                claim_key="CLAIM-A", claim_text="limit at most 5"]),
+    cm_int_fact('F-EQ0', eq, 0),
+    cm_property_fact('F-NUM', [operator=lte, value_type=number, value_number=2.5]),
+    cm_property_fact('F-NUMGTE', [operator=gte, value_type=number, value_number=2.5]),
+    cm_int_fact('F-NEG', gt, -2),
+    cm_int_fact('F-NEGLTE', lte, -3),
+    cm_int_fact('F-LT5', lt, 5),
+    cm_int_fact('F-GT5', gt, 5),
+    cm_property_fact('F-NUMLT', [operator=lt, value_type=number, value_number=2.5]),
+    cm_property_fact('F-NUMGT', [operator=gt, value_type=number, value_number=2.5]),
+    cm_property_fact('F-NUMEQ', [operator=eq, value_type=number, value_number=2.5]),
+    cm_set_fact('F-SETEQ3', eq, ["a", "b", "c"]),
+    cm_set_fact('F-SETEXC3', excludes, ["x", "y", "z"]),
+    cm_property_fact('F-FORBID', [operator=lt, value_type=int, value_int=5, polarity=forbid]),
+    cm_set_fact('F-SETEQ', eq, ["b", "a"]),
+    cm_set_fact('F-SETINC', includes, ["a"]),
+    cm_set_fact('F-SETEXC', excludes, ["x"]),
+    cm_property_fact('F-RANGE-GTE', "svc.range", [operator=gte, value_type=int, value_int=1]),
+    cm_property_fact('F-RANGE-LTE', "svc.range", [operator=lte, value_type=int, value_int=120000]),
+    cm_property_fact('F-STR', [operator=eq, value_type=string, value_string="x"]),
+    cm_property_fact('F-BOOL', [operator=eq, value_type=bool, value_bool=true]),
     fixture_entity(fact, 'F-PLAIN', []),
     % Assumptions a scenario can state.
-    int_fact('A-EQ5', eq, 5),
-    int_fact('A-EQ6', eq, 6),
-    int_fact('A-GT9', gt, 9),
-    int_fact('A-GTE3', gte, 3),
-    property_fact('A-OTHER-EQ5', "svc.other", [operator=eq, value_type=int, value_int=5]),
-    property_fact('A-STR', [operator=eq, value_type=string, value_string="5"]),
-    property_fact('A-FORBID-GT5', [operator=gt, value_type=int, value_int=5, polarity=forbid]),
-    set_fact('A-SET-EQ-AB', eq, ["a", "b"]),
-    set_fact('A-SET-INC-A', includes, ["a"]),
-    set_fact('A-SET-INC-X', includes, ["x"]),
-    set_fact('A-SET-SUB-A', subset_of, ["a"]),
-    scenario('S-SUC5', [expects=success], ['A-EQ5']),
-    scenario('S-DEFAULT5', [], ['A-EQ5']),
-    scenario('S-DRAFT5', [status=draft, expects=success], ['A-EQ5']),
-    scenario('S-REJ6', [expects=rejection], ['A-EQ6']),
-    scenario('S-ERR9', [expects=error], ['A-GT9']),
-    scenario('S-WRONG6', [expects=success], ['A-EQ6']),
-    scenario('S-UNDECIDED', [expects=success], ['A-GTE3']),
-    scenario('S-OTHER', [expects=success], ['A-OTHER-EQ5']),
-    scenario('S-STR', [expects=success], ['A-STR']),
-    scenario('S-FORBID', [expects=success], ['A-FORBID-GT5']),
-    scenario('S-SET-AB', [expects=success], ['A-SET-EQ-AB']),
-    scenario('S-SET-INC-A', [expects=success], ['A-SET-INC-A']),
-    scenario('S-SET-INC-X', [expects=rejection], ['A-SET-INC-X']),
-    scenario('S-SET-SUB-A', [expects=success], ['A-SET-SUB-A']),
-    scenario('S-L-BOOL', [expects=success], ['A-L-BOOL']),
-    scenario('S-L-INT-ATOM', [expects=success], ['A-L-INT-ATOM']),
-    scenario('S-L-INT-OP', [expects=success], ['A-L-INT-OP']),
-    scenario('S-L-SET', [expects=success], ['A-L-SET']).
+    cm_int_fact('A-EQ5', eq, 5),
+    cm_int_fact('A-EQ6', eq, 6),
+    cm_int_fact('A-GT9', gt, 9),
+    cm_int_fact('A-GTE3', gte, 3),
+    cm_property_fact('A-OTHER-EQ5', "svc.other", [operator=eq, value_type=int, value_int=5]),
+    cm_property_fact('A-STR', [operator=eq, value_type=string, value_string="5"]),
+    cm_property_fact('A-FORBID-GT5', [operator=gt, value_type=int, value_int=5, polarity=forbid]),
+    cm_set_fact('A-SET-EQ-AB', eq, ["a", "b"]),
+    cm_set_fact('A-SET-INC-A', includes, ["a"]),
+    cm_set_fact('A-SET-INC-X', includes, ["x"]),
+    cm_set_fact('A-SET-SUB-A', subset_of, ["a"]),
+    cm_scenario('S-SUC5', [expects=success], ['A-EQ5']),
+    cm_scenario('S-DEFAULT5', [], ['A-EQ5']),
+    cm_scenario('S-DRAFT5', [status=draft, expects=success], ['A-EQ5']),
+    cm_scenario('S-REJ6', [expects=rejection], ['A-EQ6']),
+    cm_scenario('S-ERR9', [expects=error], ['A-GT9']),
+    cm_scenario('S-WRONG6', [expects=success], ['A-EQ6']),
+    cm_scenario('S-UNDECIDED', [expects=success], ['A-GTE3']),
+    cm_scenario('S-OTHER', [expects=success], ['A-OTHER-EQ5']),
+    cm_scenario('S-STR', [expects=success], ['A-STR']),
+    cm_scenario('S-FORBID', [expects=success], ['A-FORBID-GT5']),
+    cm_scenario('S-SET-AB', [expects=success], ['A-SET-EQ-AB']),
+    cm_scenario('S-SET-INC-A', [expects=success], ['A-SET-INC-A']),
+    cm_scenario('S-SET-INC-X', [expects=rejection], ['A-SET-INC-X']),
+    cm_scenario('S-SET-SUB-A', [expects=success], ['A-SET-SUB-A']),
+    cm_scenario('S-L-BOOL', [expects=success], ['A-L-BOOL']),
+    cm_scenario('S-L-INT-ATOM', [expects=success], ['A-L-INT-ATOM']),
+    cm_scenario('S-L-INT-OP', [expects=success], ['A-L-INT-OP']),
+    cm_scenario('S-L-SET', [expects=success], ['A-L-SET']).
 
 % Each mutant as Generator-Mutated-Status-Witness-Predicted-KilledBy.
 mutant_rows(FactId, ScenarioIds, Rows) :-

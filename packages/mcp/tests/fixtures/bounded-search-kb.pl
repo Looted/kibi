@@ -24,6 +24,15 @@ maybe_stderr(1) :-
     atom_number(BytesAtom, Bytes),
     Bytes > 0,
     !,
-    format(user_error, '~*c', [Bytes, 120]),
+    write_x_bytes(user_error, Bytes),
     flush_output(user_error).
 maybe_stderr(_).
+
+write_x_bytes(Stream, Bytes) :-
+    (   Bytes =< 0
+    ->  true
+    ;   Chunk is min(Bytes, 524288),
+        format(Stream, '~*c', [Chunk, 120]),
+        Rest is Bytes - Chunk,
+        write_x_bytes(Stream, Rest)
+    ).
