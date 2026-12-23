@@ -738,7 +738,7 @@ describe("shared discovery operation executors", () => {
 
     // When
     const result = await prolog.query(
-      "format(user_error, '~*c', [9437184, 120]), flush_output(user_error), Results=[]",
+      "forall(between(1, 16, _), format(user_error, '~*c', [589824, 120])), flush_output(user_error), Results=[]",
     );
 
     // Then

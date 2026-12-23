@@ -19,6 +19,7 @@ import { checkSpec } from "@getkibi/runtime";
 import type { OperationContext, PrologProcess } from "@getkibi/runtime";
 import { resolveWorkspaceRoot } from "../workspace.js";
 import type { CheckArgs, CheckResult } from "./check-types.js";
+import { createDiscoveryContext } from "./discovery-adapter.js";
 
 export type { CheckArgs, CheckResult } from "./check-types.js";
 
@@ -40,17 +41,9 @@ export async function handleKbCheck(
     args.workspaceRoot ?? context?.workspaceRoot ?? resolveWorkspaceRoot();
   return checkSpec.execute(
     { ...args },
-    {
+    createDiscoveryContext(prolog, {
       ...(context ?? {}),
       workspaceRoot,
-      signal: context?.signal ?? new AbortController().signal,
-      clock: context?.clock ?? (() => new Date()),
-      prolog: {
-        query: (goal) => prolog.query(goal),
-        nextSolution: async () => null,
-        invalidateCache: () => prolog.invalidateCache(),
-        save: () => prolog.query("kb_save"),
-      },
-    },
+    }),
   );
 }

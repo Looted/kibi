@@ -52,6 +52,8 @@ export const querySpec = {
         enum: ENTITY_TYPES,
         description:
           "Optional entity type filter. Allowed: req, scenario, test, adr, flag, event, symbol, fact. Example: 'req'.",
+        [ADVERTISED_DESCRIPTION]:
+          "Optional entity type filter. Example: 'req'.",
       },
       id: {
         type: "string",

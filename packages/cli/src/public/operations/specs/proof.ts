@@ -4,6 +4,7 @@ import {
   executeIngestProof,
 } from "../../../operations/proof/ingest-proof.js";
 import { PROOF_RUN_ARTIFACT_SCHEMA } from "../../proof-protocol.js";
+import { ADVERTISED_SUMMARY } from "../advertised-schema.js";
 import type { OperationSpec } from "../types.js";
 
 export type {
@@ -26,7 +27,11 @@ export const ingestProofSpec = {
         pattern: "^[a-f0-9]{64}$",
         description: "Workspace snapshot captured immediately before the run.",
       },
-      artifact: PROOF_RUN_ARTIFACT_SCHEMA,
+      artifact: {
+        ...PROOF_RUN_ARTIFACT_SCHEMA,
+        [ADVERTISED_SUMMARY]:
+          "Producer-emitted kibi.proof-run.v1 proof artifact (prefer running kibi prove).",
+      },
       testIds: {
         type: "array",
         minItems: 1,

@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-proof-receipt-maintenance",
+  "sourceFile": "packages/cli/src/commands/proof-prune.ts",
+  "symbol": "proofPruneCommand",
+  "verdict": "keeps",
+  "note": "Fixes runtime effect name from kb-mutate to kb-write while keeping newest-receipt pruning behavior unchanged.",
+  "statementHash": "sha256:54fc07d527364faa053d9d65912198e72561bf0ccd34c036de04d9ed11ebcd1f",
+  "codeHash": "sha256:6e7b7bd0781b225a4cfa5a53ef49336f3b93fd576a4ea77db7b45f5018c840f3",
+  "startLine": 27,
+  "endLine": 69,
+  "recordedAt": "2026-12-21T16:05:35.625Z"
+}
