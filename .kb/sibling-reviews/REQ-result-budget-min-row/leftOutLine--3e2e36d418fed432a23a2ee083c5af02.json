@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-result-budget-min-row",
+  "sourceFile": "packages/cli/src/public/operations/input-forms.ts",
+  "symbol": "leftOutLine",
+  "verdict": "not_applicable",
+  "note": "leftOutLine writes the refusal sentence naming values the retry does not carry: it serves write inputs and write results, which are never paged or cut to rows",
+  "statementHash": "sha256:ea05a4519a5dcf1aeaeafd0b4ce005b2fa0bdb85580c9833d22e29b9f199357d",
+  "codeHash": "sha256:3955315303735cd5f6f507a3e4d50f99005b8723ca2f181001eb5c067d851c2e",
+  "recordedAt": "2026-12-23T08:04:47.856Z"
+}

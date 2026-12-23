@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "requirementId": "REQ-result-route-parity",
+  "sourceFile": "packages/cli/src/public/operations/input-forms.ts",
+  "symbol": "setConflictPlaceholders",
+  "verdict": "holds",
+  "testId": "TEST-retry-keeps-or-names-values",
+  "note": "setConflictPlaceholders puts typed placeholders into a refused write's retry: it works from the call's values alone in code both MCP and the CLI JSON route run, with nothing route specific",
+  "statementHash": "sha256:f8e66108d0681320d27a3d2cf1a874027035fc439c35f1f375245b7f975be065",
+  "codeHash": "sha256:4cd27bc41a163626f0de3fda6b4607f4c7b06096d50b4671421a24d851075658",
+  "recordedAt": "2026-12-23T08:04:47.856Z"
+}

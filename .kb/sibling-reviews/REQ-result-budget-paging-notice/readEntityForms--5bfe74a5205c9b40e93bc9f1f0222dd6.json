@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-result-budget-paging-notice",
+  "sourceFile": "packages/cli/src/operations/mutation/upsert-input.ts",
+  "symbol": "readEntityForms",
+  "verdict": "not_applicable",
+  "note": "readEntityForms moves an entity's fields into properties and document before validation: it serves write inputs and write results, which are never paged or cut to rows",
+  "statementHash": "sha256:0cf992a9782cb3761bf799cde74c95d7d94768de099ac3a300986dde2589381c",
+  "codeHash": "sha256:3a0fedd94778af74318201157af04854dd97a2f38335e8370d550e522f7f1887",
+  "recordedAt": "2026-12-23T08:04:47.856Z"
+}

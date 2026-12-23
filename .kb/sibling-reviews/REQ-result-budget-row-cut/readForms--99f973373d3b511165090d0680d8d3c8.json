@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-result-budget-row-cut",
+  "sourceFile": "packages/cli/src/public/operations/input-forms.ts",
+  "symbol": "readForms",
+  "verdict": "not_applicable",
+  "note": "readForms moves one field from its other spellings to the canonical path and records any conflict: it serves write inputs and write results, which are never paged or cut to rows",
+  "statementHash": "sha256:90030182847392bae6aae4fd1fd77aae332dff54b08154281053f0e49879e4e4",
+  "codeHash": "sha256:f0adf6f2b66ef6628de5807feec79fd6e09477cfb13eb3ea5b13565432bd0785",
+  "recordedAt": "2026-12-23T08:04:47.856Z"
+}

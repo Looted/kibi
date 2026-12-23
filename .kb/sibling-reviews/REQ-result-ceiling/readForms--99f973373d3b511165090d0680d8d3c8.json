@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-result-ceiling",
+  "sourceFile": "packages/cli/src/public/operations/input-forms.ts",
+  "symbol": "readForms",
+  "verdict": "not_applicable",
+  "note": "readForms moves one field from its other spellings to the canonical path and records any conflict: the rule covers list and report reads, and this code only serves write operations and their previews",
+  "statementHash": "sha256:a55637e8e4e9963adce06216236ccbb663e28fcd1263211e929e574af4a3bc0f",
+  "codeHash": "sha256:f0adf6f2b66ef6628de5807feec79fd6e09477cfb13eb3ea5b13565432bd0785",
+  "recordedAt": "2026-12-23T08:04:47.856Z"
+}

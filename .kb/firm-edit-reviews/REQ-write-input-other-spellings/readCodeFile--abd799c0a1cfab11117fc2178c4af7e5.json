@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "requirementId": "REQ-write-input-other-spellings",
+  "sourceFile": "packages/cli/src/public/operations/input-forms.ts",
+  "symbol": "readCodeFile",
+  "verdict": "keeps",
+  "note": "Reads file, sourceFile or path as the operation's own name through readForms, which lists the reading and refuses differing files",
+  "statementHash": "sha256:13440c47ee63ac0be8d7fd9f1426bb1bf1656f5bc0a2584f260203e0637e9e76",
+  "codeHash": "sha256:3e889a7fed4c2dc030dd576dd4d8bb2b5b3905a9d6a4ed22c3985095daf37023",
+  "startLine": 73,
+  "endLine": 86,
+  "recordedAt": "2026-12-23T08:06:40.708Z"
+}

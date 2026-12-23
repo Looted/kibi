@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-result-budget-paging-notice",
+  "sourceFile": "packages/cli/src/public/operations/review-input.ts",
+  "symbol": "normalizeReviewInput",
+  "verdict": "not_applicable",
+  "note": "normalizeReviewInput rewrites a flat review and its file spellings before kb_review_firm_edit validates: it serves write inputs and write results, which are never paged or cut to rows",
+  "statementHash": "sha256:0cf992a9782cb3761bf799cde74c95d7d94768de099ac3a300986dde2589381c",
+  "codeHash": "sha256:630af4341d80067729b1ab3e5280d2dd8cce6da1df18603238ccac215ec370bb",
+  "recordedAt": "2026-12-23T08:04:47.856Z"
+}

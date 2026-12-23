@@ -8,6 +8,9 @@ import { normalizeRecordInput } from "../../src/operations/mutation/record-input
 import {
   FACT_FIELD_SPELLINGS,
   normalizeUpsertInput,
+  unsourcedRelationships,
+  upsertInputRecovery,
+  withRetryRelationships,
 } from "../../src/operations/mutation/upsert-input.js";
 import { FIRM_REF_ISSUE } from "../../src/operations/mutation/upsert.js";
 import { validateUpsertInput } from "../../src/operations/mutation/validation.js";
@@ -15,6 +18,7 @@ import { normalizeSupersedeInput } from "../../src/operations/supersede/input.js
 import { OPERATION_DATA_SCHEMAS } from "../../src/public/operations/contracts.js";
 import * as discovery from "../../src/public/operations/discovery-entities.js";
 import {
+  differingForms,
   leftOutLine,
   leftOutOfRetry,
   pathName,
@@ -27,7 +31,9 @@ import {
   retryAction,
 } from "../../src/public/operations/input-recovery.js";
 import { normalizeReviewInput } from "../../src/public/operations/review-input.js";
+import { ENTITY_PROPERTIES_SCHEMA } from "../../src/public/operations/specs/mutation-schemas.js";
 import { ENTITY_TYPES } from "../../src/public/operations/specs/mutation-schemas.js";
+import { upsertSpec } from "../../src/public/operations/specs/upsert.js";
 import type { OperationName } from "../../src/public/operations/types.js";
 
 type Json = Record<string, unknown>;
@@ -57,18 +63,17 @@ describe("kb_upsert fields in other places", () => {
     }
   });
 
-  test("requirement lists move into properties, on requirements only", () => {
+  test("requirement lists move into properties, where each type is judged", () => {
     const fields = {
       semantic_inventory: [{ claim_key: "CLAIM-0000000000000000" }],
       pair_reviews: [{ with: "REQ-b", verdict: "conflict" }],
       rests_on: ["one warehouse"],
     };
-    expect(reads({ ...req, ...fields }).input).toEqual({
-      ...req,
-      properties: fields,
-    });
-    const adr = { type: "adr", id: "ADR-a", ...fields };
-    expect(reads(adr).input).toEqual({ ...adr, properties: {} });
+    for (const entity of [req, { type: "adr", id: "ADR-a" }])
+      expect(reads({ ...entity, ...fields }).input).toEqual({
+        ...entity,
+        properties: fields,
+      });
   });
 
   test("restsOn is rests_on, beside or inside properties", () => {
@@ -380,6 +385,7 @@ const REFUSED: Readonly<Record<string, readonly Json[]>> = {
       id: 7,
       rests_on: ["an-assumption"],
       approval_ref: "their-approval",
+      surplus: "kept-surplus",
     },
     {
       type: "req",
@@ -456,6 +462,572 @@ describe("no value is lost in a retry", () => {
       }
     });
   }
+});
+
+type Node = {
+  type?: string;
+  enum?: unknown[];
+  properties?: Record<string, Node>;
+  items?: Node;
+};
+
+/** The shapes an input schema takes that go by more than one of Kibi's names. */
+function shapesOf(node: Node | undefined, at = ""): string[] {
+  const fields = Object.keys(node?.properties ?? {});
+  const has = (...names: string[]) => names.every((n) => fields.includes(n));
+  const found = [
+    ...(has("symbol", "file") || has("symbol", "sourceFile")
+      ? [`${at}: code location`]
+      : []),
+    ...(has("type", "from", "to") ? [`${at}: relationship row`] : []),
+    ...(has("type", "id", "properties") ? [`${at}: entity`] : []),
+    ...fields
+      .filter((n) => ["restsOn", "rests_on", "plannedFacts"].includes(n))
+      .map((n) => `${at}: ${n}`),
+  ];
+  for (const [name, child] of Object.entries(node?.properties ?? {}))
+    found.push(...shapesOf(child, at === "" ? name : `${at}.${name}`));
+  if (node?.items !== undefined) found.push(...shapesOf(node.items, `${at}[]`));
+  return found;
+}
+
+const fact = { type: "fact", id: "FACT-a" };
+const typed = { type: "constrains", from: "REQ-a", target: "FACT-a" };
+const row = { type: "constrains", from: "REQ-a", to: "FACT-a" };
+const bare = { type: "constrains", target: "FACT-a" };
+
+/**
+ * Every shape a writing operation takes, with how an input using another name
+ * is read; a string says why that shape has no other name to read.
+ */
+const READINGS: Record<string, Record<string, [Json, Json] | string> | string> =
+  {
+    kb_upsert: {
+      ": entity": [
+        { ...req, title: "t" },
+        { ...req, properties: { title: "t" } },
+      ],
+      ": plannedFacts": [
+        { ...req, plannedFacts: [{ ...fact, factKind: "subject" }] },
+        {
+          ...req,
+          properties: {},
+          plannedFacts: [{ ...fact, properties: { fact_kind: "subject" } }],
+        },
+      ],
+      "plannedFacts[]: entity": [
+        {
+          ...req,
+          plannedFacts: [{ ...fact, properties: { subjectKey: "a.b" } }],
+        },
+        {
+          ...req,
+          properties: {},
+          plannedFacts: [{ ...fact, properties: { subject_key: "a.b" } }],
+        },
+      ],
+      "plannedFacts[].relationships[]: relationship row": [
+        {
+          ...req,
+          plannedFacts: [
+            {
+              ...fact,
+              relationships: [{ type: "relates_to", target: "REQ-a" }],
+            },
+          ],
+        },
+        {
+          ...req,
+          properties: {},
+          plannedFacts: [
+            {
+              ...fact,
+              relationships: [
+                { type: "relates_to", from: "FACT-a", to: "REQ-a" },
+              ],
+            },
+          ],
+        },
+      ],
+      "relationships[]: relationship row": [
+        { ...req, relationships: [bare] },
+        { ...req, properties: {}, relationships: [row] },
+      ],
+      "properties: rests_on": [
+        { ...req, properties: { restsOn: ["a"] } },
+        { ...req, properties: { rests_on: ["a"] } },
+      ],
+      "removeRelationships[]: relationship row": [
+        { ...req, removeRelationships: [bare] },
+        { ...req, properties: {}, removeRelationships: [row] },
+      ],
+      "implementedBy[]: code location": [
+        { ...req, implementedBy: [{ file: "a.ts", symbol: "f" }] },
+        {
+          ...req,
+          properties: {},
+          implementedBy: [{ sourceFile: "a.ts", symbol: "f" }],
+        },
+      ],
+    },
+    kb_record: {
+      "code[]: code location": [
+        { code: [{ sourceFile: "a.ts", symbol: "f" }] },
+        { code: [{ file: "a.ts", symbol: "f" }] },
+      ],
+      ": restsOn": [{ rests_on: ["a"] }, { restsOn: ["a"] }],
+    },
+    kb_supersede: {
+      ": rests_on": [{ restsOn: ["a"] }, { rests_on: ["a"] }],
+      ": plannedFacts": [
+        { plannedFacts: [{ ...fact, factKind: "subject" }] },
+        { plannedFacts: [{ ...fact, properties: { fact_kind: "subject" } }] },
+      ],
+      "plannedFacts[]: entity": [
+        { plannedFacts: [{ ...fact, title: "t" }] },
+        { plannedFacts: [{ ...fact, properties: { title: "t" } }] },
+      ],
+      "plannedFacts[].relationships[]: relationship row": [
+        {
+          plannedFacts: [
+            {
+              ...fact,
+              relationships: [{ type: "relates_to", target: "REQ-a" }],
+            },
+          ],
+        },
+        {
+          plannedFacts: [
+            {
+              ...fact,
+              relationships: [
+                { type: "relates_to", from: "FACT-a", to: "REQ-a" },
+              ],
+            },
+          ],
+        },
+      ],
+      "keep[]: relationship row": [{ keep: [typed] }, { keep: [row] }],
+    },
+    kb_delete: {
+      "relationships[]: relationship row": [
+        { relationships: [typed] },
+        { relationships: [row] },
+      ],
+    },
+    kb_review_firm_edit: {
+      "reviews[]: code location": [
+        { reviews: [{ file: "a.ts", symbol: "f" }] },
+        { reviews: [{ sourceFile: "a.ts", symbol: "f" }] },
+      ],
+    },
+    kb_apply_plan: "applies a hash-bound plan exactly as approved",
+    kb_ingest_proof: "takes a runner's artifact exactly as produced",
+    kb_author_impact_review: "no other Kibi call takes these decisions",
+  };
+
+/** Each writing operation, and the dry run that previews one. */
+async function writers(): Promise<[OperationName, Node][]> {
+  const found: [OperationName, Node][] = [];
+  for (const name of Object.keys(OPERATION_DATA_SCHEMAS) as OperationName[]) {
+    const spec = await loadOperationSpec(name).catch(() => undefined);
+    if (spec === undefined || name === "kb_validate_upsert") continue;
+    if (spec.effects.some((e) => e === "kb-write" || e === "workspace-write"))
+      found.push([name, spec.businessInputSchema as Node]);
+  }
+  return found;
+}
+
+describe("a planned fact's row the fact cannot start", () => {
+  const input = {
+    type: "req",
+    id: "REQ-a",
+    plannedFacts: [
+      {
+        type: "fact",
+        id: "FACT-a",
+        relationships: [{ type: "verified_by", target: "TEST-a" }],
+      },
+    ],
+  };
+  const retried = {
+    type: "verified_by",
+    from: "<the source entity id, a req or scenario>",
+    to: "TEST-a",
+  };
+
+  test("its target, moved in the retry, is not said to be left out", () => {
+    const refused = prepareOperationInput(
+      input,
+      upsertSpec.businessInputSchema,
+      upsertSpec.inputRecovery,
+    );
+    expect(refused.valid).toBe(false);
+    if (refused.valid) return;
+    expect(refused.errors.join("\n")).not.toContain(
+      "relationships[0].target =",
+    );
+  });
+
+  test("is named, and retried as {from, to, type}", () => {
+    const { input: read } = normalizeUpsertInput(input);
+    expect(unsourcedRelationships(read)[0]).toStartWith(
+      "plannedFacts[0].relationships[0] {type: verified_by, target: TEST-a}",
+    );
+    for (const retry of [
+      withRetryRelationships(read),
+      upsertInputRecovery.refineRetry?.(read) ?? {},
+    ])
+      expect(retry.plannedFacts).toEqual([
+        {
+          ...input.plannedFacts[0],
+          properties: undefined,
+          relationships: [retried],
+        },
+      ]);
+  });
+});
+
+describe("a row of a delete or a keep list", () => {
+  const rows = [
+    [normalizeDeleteInput, "relationships"],
+    [normalizeSupersedeInput, "keep"],
+  ] as const;
+
+  test("that names no source is left as written: none is inferred", () => {
+    for (const [normalize, key] of rows) {
+      const read = normalize({ [key]: [bare, null] });
+      expect(read.input[key]).toEqual([bare, null]);
+      expect(read.applied).toEqual([]);
+    }
+  });
+
+  test("with a to and a target that differ is refused, naming both", () => {
+    for (const [normalize, key] of rows) {
+      const read = normalize({ [key]: [{ ...row, target: "FACT-b" }] });
+      expect(read.conflicts?.[0]?.message).toContain("FACT-b");
+      expect(read.conflicts?.[0]?.message).toContain("FACT-a");
+    }
+  });
+});
+
+describe("every field and operation has a reading", () => {
+  const sample: Record<string, unknown> = { boolean: true, array: ["x"] };
+
+  test("each entity field is read from beside properties", () => {
+    for (const [field, schema] of Object.entries(
+      ENTITY_PROPERTIES_SCHEMA.properties as unknown as Record<string, Node>,
+    )) {
+      const value = sample[schema.type ?? ""] ?? "x";
+      const entity = { type: "req", id: "REQ-a", [field]: value };
+      const read = normalizeUpsertInput(entity).input;
+      expect(read).toEqual({ ...req, properties: { [field]: value } });
+      const planned = normalizeUpsertInput({
+        ...req,
+        plannedFacts: [{ ...fact, [field]: value }],
+      }).input.plannedFacts;
+      expect(planned).toEqual([{ ...fact, properties: { [field]: value } }]);
+    }
+  });
+
+  test("each shape of each writing operation is read or says why not", async () => {
+    const operations = await writers();
+    expect(operations.map(([name]) => String(name)).sort()).toEqual(
+      Object.keys(READINGS).sort(),
+    );
+    for (const [name, schema] of operations) {
+      const readings = READINGS[name] as Exclude<
+        (typeof READINGS)[string],
+        void
+      >;
+      if (typeof readings === "string") continue;
+      expect([name, shapesOf(schema).sort()]).toEqual([
+        name,
+        Object.keys(readings).sort(),
+      ]);
+      const spec = await loadOperationSpec(name);
+      for (const reading of Object.values(readings)) {
+        if (typeof reading === "string") continue;
+        const [given, canonical] = reading;
+        const read = spec.inputRecovery?.normalize?.({ ...given });
+        expect(read?.input).toEqual(canonical);
+        expect(read?.conflicts).toBeUndefined();
+      }
+    }
+  });
+});
+
+const upsert = {
+  type: "req",
+  id: "REQ-b",
+  properties: { title: "B", status: "open" },
+};
+
+/** Refused inputs that offer a retry, by operation. */
+const RETRIED: Partial<Record<OperationName, Json[]>> = {
+  kb_upsert: [
+    { id: "REQ-b" },
+    { ...upsert, surplus: 1 },
+    {
+      ...upsert,
+      properties: { title: "B", status: "open", body: "two" },
+      document: { body: "one" },
+    },
+    { ...upsert, title: "other" },
+    { ...upsert, tags: ["a"], properties: { tags: ["b"] } },
+    {
+      ...upsert,
+      origin: { kind: "human" },
+      properties: { origin: { kind: "agent" } },
+    },
+    {
+      ...upsert,
+      relationships: [
+        { type: "relates_to", from: "REQ-a", to: "REQ-b", target: "REQ-c" },
+      ],
+    },
+    { ...upsert, relationships: [{ type: "covered_by", target: "TEST-a" }] },
+    { ...upsert, relationships: [{ type: "implements", target: "REQ-a" }] },
+    { ...upsert, implementedBy: [{ symbol: "f" }] },
+    {
+      ...upsert,
+      implementedBy: [{ symbol: "f", file: "a.ts", sourceFile: "b.ts" }],
+    },
+  ],
+  kb_validate_upsert: [{ type: "req" }],
+  kb_record: [
+    {},
+    { statement: "S.", saidBy: "nobody", why: "", code: "a.ts#f" },
+    {
+      statement: "S.",
+      saidBy: "agent",
+      why: "w",
+      code: [{ file: "a.ts", sourceFile: "b.ts" }],
+    },
+    {
+      statement: "S.",
+      saidBy: "agent",
+      why: "w",
+      code: ["a.ts"],
+      restsOn: ["a"],
+      rests_on: ["b"],
+    },
+  ],
+  kb_review_firm_edit: [
+    { reviews: [{ requirementId: "REQ-a" }] },
+    { requirementId: "REQ-a", symbol: "f", verdict: "nope" },
+    {
+      reviews: [
+        {
+          requirementId: "REQ-a",
+          sourceFile: "a.ts",
+          symbol: "f",
+          verdict: "keeps",
+          note: "n",
+        },
+      ],
+      note: "other",
+    },
+    {
+      reviews: [],
+      requirementId: "REQ-a",
+      sourceFile: "a.ts",
+      symbol: "f",
+      verdict: "keeps",
+      note: "n",
+    },
+  ],
+};
+
+/** `retry` with each placeholder filled by a value of the schema's type. */
+function filled(value: unknown, node: Node | undefined): unknown {
+  if (Array.isArray(value)) return value.map((v) => filled(v, node?.items));
+  if (value !== null && typeof value === "object")
+    return Object.fromEntries(
+      Object.entries(value).map(([k, v]) => [
+        k,
+        filled(v, node?.properties?.[k]),
+      ]),
+    );
+  if (typeof value !== "string" || !/^<.*>$/s.test(value)) return value;
+  if (node?.enum !== undefined) return node.enum[0];
+  if (node?.type === "integer" || node?.type === "number") return 1;
+  if (node?.type === "boolean") return true;
+  return /^<one of ([^,>]+)/.exec(value)?.[1] ?? "REQ-filled";
+}
+
+describe("a retry can be sent once its placeholders are filled", () => {
+  for (const [name, inputs] of Object.entries(RETRIED)) {
+    test(`${name}: it passes the schema and writes no self-link`, async () => {
+      for (const input of inputs as Json[]) {
+        const { spec, result } = await prepare(name as OperationName, input);
+        if (result.valid) throw new Error(`accepted ${JSON.stringify(input)}`);
+        const retry = result.retryInput as Json;
+        expect(retry).toBeDefined();
+        for (const link of (retry.relationships ?? []) as Json[]) {
+          // An end still to fill, beside the upserted entity as target,
+          // could only be filled with the entity itself.
+          if (link.to === retry.id)
+            expect(String(link.from)).not.toStartWith("<");
+          expect(link.from).not.toEqual(link.to);
+        }
+        const again = await prepare(
+          name as OperationName,
+          filled(retry, spec.businessInputSchema as Node) as Json,
+        );
+        expect([input, again.result.valid ? [] : again.result.errors]).toEqual([
+          input,
+          [],
+        ]);
+      }
+    });
+  }
+});
+
+describe("what a review of the change found", () => {
+  test("another from beside a target stays the row's source", () => {
+    for (const to of [undefined, "REQ-b"]) {
+      const read = reads({
+        ...upsert,
+        relationships: [
+          {
+            type: "relates_to",
+            from: "REQ-a",
+            target: "REQ-b",
+            ...(to ? { to } : {}),
+          },
+        ],
+      });
+      expect(read.conflicts).toBeUndefined();
+      expect(read.input.relationships).toEqual([
+        { type: "relates_to", from: "REQ-a", to: "REQ-b" },
+      ]);
+    }
+  });
+
+  test("a conflict's retry keeps the shape of the value", async () => {
+    const { result } = await prepare("kb_upsert", {
+      ...upsert,
+      properties: { title: "B", status: "open", body: "two" },
+      document: { body: "one" },
+    });
+    if (result.valid) throw new Error("accepted");
+    expect(result.retryInput?.document).toEqual({
+      body: "<the one document.body you mean>",
+    });
+  });
+
+  test("a flat value that differs keeps the reviews in the retry", async () => {
+    const review = {
+      requirementId: "REQ-a",
+      sourceFile: "a.ts",
+      symbol: "f",
+      verdict: "keeps",
+      note: "n",
+    };
+    const { result } = await prepare("kb_review_firm_edit", {
+      reviews: [review],
+      note: "other",
+      dryRun: true,
+    });
+    if (result.valid) throw new Error("accepted");
+    expect(result.retryInput).toEqual({ reviews: [review], dryRun: true });
+    expect(result.errors.join(" ")).toContain(
+      "The retry keeps reviews and leaves out the flat note.",
+    );
+  });
+
+  test("a why the retry moved is not said to be left out", async () => {
+    expect(
+      leftOutLine({ properties: { why: "w" } }, { why: "w" }, ""),
+    ).toBeUndefined();
+  });
+});
+
+describe("a very large input", () => {
+  const long = "x".repeat(100_000);
+
+  test("a long code string is listed by its start and length", () => {
+    const code = `src/${"a".repeat(100_000)}.ts#limit`;
+    const result = withReadings(
+      { content: [], structuredContent: { ok: true } },
+      normalizeRecordInput({ code: [code] }).applied,
+    );
+    expect(JSON.stringify(result.structuredContent).length).toBeLessThanOrEqual(
+      24_000,
+    );
+    expect(JSON.stringify(result.structuredContent)).toContain(
+      "characters of JSON) read as {file, symbol}",
+    );
+  });
+
+  test("a long value left out of the retry is named by its start and length", () => {
+    const line = leftOutLine({ notes: long }, {}, "") as string;
+    expect(line.length).toBeLessThan(600);
+    expect(line).toContain(
+      `notes = "${"x".repeat(199)}... (100002 characters of JSON)`,
+    );
+    // A message that already names it that way does not name it again.
+    expect(leftOutLine({ notes: long }, {}, line)).toBeUndefined();
+  });
+
+  test("a long value in two forms is named by its start and length", () => {
+    const { message } = differingForms(
+      ["document"],
+      [
+        [["document"], { body: long }],
+        [["properties", "body"], { body: `${long}y` }],
+      ],
+    );
+    expect(message.length).toBeLessThan(900);
+    expect(message).toContain("(100011 characters of JSON)");
+    const review = { requirementId: "REQ-a", note: long };
+    const flat = normalizeReviewInput({ reviews: [review], note: `${long}y` });
+    expect(flat.conflicts?.[0]?.message.length).toBeLessThan(900);
+  });
+
+  test("many values left out are named by their places, without the values", () => {
+    const sent = {
+      rows: Array.from({ length: 2000 }, (_, i) => ({ extra: `value ${i}` })),
+    };
+    const line = leftOutLine(sent, {}, "") as string;
+    expect(line).toBe(
+      "The retry does not keep every value you sent. Left out or replaced: rows[*].extra (2000 values, at 0-1999).",
+    );
+  });
+
+  test("many readings are listed by kind and row once they pass the result budget", () => {
+    const applied = [
+      "tags read as properties.tags",
+      ...Array.from(
+        { length: 600 },
+        (_, i) =>
+          `relationships[${i}]: {type: relates_to, target: REQ-${i}} read as {from: REQ-a, to: REQ-${i}, type: relates_to}`,
+      ),
+      "relationships[601].target read as relationships[601].to",
+      "relationships[603].target read as relationships[603].to",
+    ];
+    const result = { content: [], structuredContent: { a: 1 } };
+    const listed = (
+      withReadings(result, applied).structuredContent as unknown as {
+        aliasesApplied: string[];
+      }
+    ).aliasesApplied;
+    expect(listed).toEqual([
+      "tags read as properties.tags",
+      "relationships[*]: {type, target} read as {from, to, type} (600 rows: 0-599)",
+      "relationships[*].target read as relationships[601].to (1 row: 601)",
+      "relationships[*].target read as relationships[603].to (1 row: 603)",
+    ]);
+    const few = applied.slice(0, 3);
+    expect(
+      (
+        withReadings(result, few).structuredContent as unknown as {
+          aliasesApplied: string[];
+        }
+      ).aliasesApplied,
+    ).toEqual(few);
+  });
 });
 
 describe("what counts as the same place or text", () => {
@@ -678,37 +1250,33 @@ describe("more of Kibi's names for a value", () => {
     ).toHaveLength(1);
   });
 
-  for (const [field, words] of [
-    ["approval_ref", "yes, make it so"],
-    ["originRef", "they said so"],
-  ] as const)
-    test(`a top-level ${field} whose words are also in the body is listed`, async () => {
-      const { result } = await prepare("kb_upsert", {
-        ...req,
-        [field]: words,
-        document: { body: `## Context\n\n${words}` },
-        properties: { title: "t", status: "open" },
-      });
-      if (result.valid) throw new Error("accepted");
-      expect(result.errors.join(" ")).toContain(
-        `Left out or replaced: ${field} = "${words}"`,
-      );
-    });
-
-  test("a top-level approval_ref stays refused, and no retry uses it", async () => {
+  test("a top-level originRef whose words are also in the body is listed", async () => {
     const { result } = await prepare("kb_upsert", {
       ...req,
-      approval_ref: "yes, make it so",
+      originRef: "they said so",
+      document: { body: "## Context\n\nthey said so" },
       properties: { title: "t", status: "open" },
     });
     if (result.valid) throw new Error("accepted");
     expect(result.errors.join(" ")).toContain(
-      'approval_ref = "yes, make it so" (not read there: it is for the person\'s own words approving that change)',
+      'Left out or replaced: originRef = "they said so"',
     );
-    expect(result.retryInput).toEqual({
+  });
+
+  test("a top-level approval_ref is read into properties, where it is judged", () => {
+    const read = reads({
       ...req,
+      approval_ref: "yes, make it so",
       properties: { title: "t", status: "open" },
     });
+    expect(read.input.properties).toEqual({
+      title: "t",
+      status: "open",
+      approval_ref: "yes, make it so",
+    });
+    expect(read.applied).toEqual([
+      "approval_ref read as properties.approval_ref",
+    ]);
   });
 });
 

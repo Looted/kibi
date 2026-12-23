@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kb-search-result-text-once",
+  "sourceFile": "packages/cli/src/operations/mutation/upsert-input.ts",
+  "symbol": "readEntityForms",
+  "verdict": "not_applicable",
+  "note": "readEntityForms moves an entity's fields into properties and document before validation: it writes no kb_search row and adds no next action, so nothing it produces can be listed twice",
+  "statementHash": "sha256:70a91fc58aa794130bc173de5054af72d679560989168ed6200a16d06a3e2b9e",
+  "codeHash": "sha256:3a0fedd94778af74318201157af04854dd97a2f38335e8370d550e522f7f1887",
+  "recordedAt": "2026-12-23T08:04:47.856Z"
+}

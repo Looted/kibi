@@ -66450,8 +66450,6 @@ symbols:
     relationships:
       - type: covered_by
         target: TEST-write-input-other-spellings
-      - type: implements
-        target: REQ-write-input-other-spellings
   - id: SYM-input-forms-normalized-of
     title: normalizedOf
     status: active
@@ -66463,8 +66461,6 @@ symbols:
     relationships:
       - type: covered_by
         target: TEST-write-input-other-spellings
-      - type: implements
-        target: REQ-write-input-other-spellings
   - id: SYM-input-forms-path-name
     title: pathName
     status: active
@@ -66476,21 +66472,6 @@ symbols:
     relationships:
       - type: covered_by
         target: TEST-write-input-other-spellings
-      - type: implements
-        target: REQ-write-input-other-spellings
-  - id: SYM-input-forms-set-at
-    title: setAt
-    status: active
-    sourceFile: packages/cli/src/public/operations/input-forms.ts
-    origin:
-      kind: agent
-      recorded_at: 2026-12-22T11:19:15.535Z
-    symbol_role: behavioral
-    relationships:
-      - type: covered_by
-        target: TEST-write-input-other-spellings
-      - type: implements
-        target: REQ-write-input-other-spellings
   - id: SYM-input-forms-read-forms
     title: readForms
     status: active
@@ -66612,8 +66593,6 @@ symbols:
     relationships:
       - type: covered_by
         target: TEST-retry-keeps-or-names-values
-      - type: implements
-        target: REQ-retry-keeps-or-names-values
   - id: SYM-input-forms-differing-forms
     title: differingForms
     sourceFile: packages/cli/src/public/operations/input-forms.ts
@@ -66624,9 +66603,11 @@ symbols:
       recorded_at: 2026-12-22T22:01:01.358Z
     relationships:
       - type: covered_by
+        target: TEST-retry-keeps-or-names-values
+      - type: covered_by
         target: TEST-write-input-other-spellings
       - type: implements
-        target: REQ-write-input-other-spellings
+        target: REQ-retry-keeps-or-names-values
   - id: SYM-benchmarks-chart-benchmarks-chart-svg
     title: benchmarksChartSvg
     sourceFile: docs-site/benchmarks-chart.ts
@@ -66808,3 +66789,80 @@ symbols:
         target: TEST-source-analysis-v2-contract
       - type: implements
         target: REQ-kibi-change-snapshots
+  - id: SYM-input-forms-read-code-file
+    title: readCodeFile
+    status: active
+    sourceFile: packages/cli/src/public/operations/input-forms.ts
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T05:37:25.496Z
+    relationships:
+      - type: covered_by
+        target: TEST-write-input-other-spellings
+      - type: implements
+        target: REQ-write-input-other-spellings
+  - id: SYM-input-forms-set-conflict-placeholders
+    title: setConflictPlaceholders
+    status: active
+    sourceFile: packages/cli/src/public/operations/input-forms.ts
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T05:37:30.556Z
+    relationships:
+      - type: covered_by
+        target: TEST-retry-keeps-or-names-values
+      - type: covered_by
+        target: TEST-write-input-other-spellings
+      - type: implements
+        target: REQ-retry-keeps-or-names-values
+  - id: SYM-input-forms-shown-value
+    title: shownValue
+    status: active
+    sourceFile: packages/cli/src/public/operations/input-forms.ts
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T05:37:35.935Z
+    relationships:
+      - type: covered_by
+        target: TEST-retry-keeps-or-names-values
+      - type: covered_by
+        target: TEST-write-input-other-spellings
+      - type: implements
+        target: REQ-retry-keeps-or-names-values
+  - id: SYM-upsert-input-beside-properties
+    title: BESIDE_PROPERTIES
+    status: active
+    sourceFile: packages/cli/src/operations/mutation/upsert-input.ts
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T05:37:40.118Z
+    symbol_role: type-shape
+    relationships:
+      - type: covered_by
+        target: TEST-write-input-other-spellings
+  - id: SYM-upsert-input-read-planned-facts
+    title: readPlannedFacts
+    status: active
+    sourceFile: packages/cli/src/operations/mutation/upsert-input.ts
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T05:37:44.918Z
+    relationships:
+      - type: covered_by
+        target: TEST-upsert-reads-manifest-relationship-shape
+      - type: covered_by
+        target: TEST-write-input-other-spellings
+      - type: implements
+        target: REQ-upsert-reads-manifest-relationship-shape
+  - id: SYM-upsert-input-read-entity-forms
+    title: readEntityForms
+    status: active
+    sourceFile: packages/cli/src/operations/mutation/upsert-input.ts
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T05:37:50.143Z
+    relationships:
+      - type: covered_by
+        target: TEST-write-input-other-spellings
+      - type: implements
+        target: REQ-write-input-other-spellings

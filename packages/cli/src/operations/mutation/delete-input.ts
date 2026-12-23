@@ -2,6 +2,7 @@ import type { ErrorObject } from "ajv";
 
 import {
   normalizedOf,
+  readForms,
   readingOf,
 } from "../../public/operations/input-forms.js";
 import type {
@@ -36,6 +37,14 @@ export function normalizeDeleteInput(
       reading.applied.push(`empty ${empty} read as absent`);
     }
   }
+  const rows = reading.input.relationships;
+  if (Array.isArray(rows))
+    // A row that names its source: target is the manifests' name for to.
+    for (const [index, row] of rows.entries())
+      if (typeof (row as { from?: unknown } | null)?.from === "string") {
+        const at = ["relationships", String(index)];
+        readForms(reading, [...at, "to"], [{ path: [...at, "target"] }]);
+      }
   return normalizedOf(reading);
 }
 

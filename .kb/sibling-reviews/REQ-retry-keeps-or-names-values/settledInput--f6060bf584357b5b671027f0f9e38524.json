@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-retry-keeps-or-names-values",
+  "sourceFile": "packages/cli/src/public/operations/input-forms.ts",
+  "symbol": "settledInput",
+  "verdict": "not_applicable",
+  "note": "settledInput returns the normalized input to execution and throws if a conflict reached it: it builds no retry input and takes nothing out of one",
+  "statementHash": "sha256:ed0ccb107810320ce0129b7ae70c73873cab918c86e1d35cdb986cfee207655a",
+  "codeHash": "sha256:95b6db351749568150dc27922e119a01b03899eb6fa5d3b88a55650ba4fb521b",
+  "recordedAt": "2026-12-23T08:04:47.856Z"
+}

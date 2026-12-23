@@ -40,6 +40,10 @@ export type FormConflict = Readonly<{
   path: readonly string[];
   /** Names every form given, with its value. */
   message: string;
+  /** The retry keeps the canonical value as it is. */
+  keep?: boolean;
+  /** The value whose shape the retry's placeholder takes, when not the held one. */
+  shape?: unknown;
 }>;
 
 /** What a refusal for a field given in more than one form is counted as. */

@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kb-search-result-text-once",
+  "sourceFile": "packages/cli/src/public/operations/input-forms.ts",
+  "symbol": "shownValue",
+  "verdict": "not_applicable",
+  "note": "shownValue shortens one value's JSON for a refusal message: it writes no kb_search row and adds no next action, so nothing it produces can be listed twice",
+  "statementHash": "sha256:70a91fc58aa794130bc173de5054af72d679560989168ed6200a16d06a3e2b9e",
+  "codeHash": "sha256:61d0b122f58a070815a34848256630f98be222f311ad8f75c884b82f58e264f6",
+  "recordedAt": "2026-12-23T08:04:47.856Z"
+}

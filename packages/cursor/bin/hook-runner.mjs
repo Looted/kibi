@@ -13767,11 +13767,11 @@ function evidenceLoweringOfKbCall(workspaceRoot, operation, toolInput) {
   if (operation !== "kb_upsert")
     return;
   const { id } = toolInput;
-  const properties = "origin" in toolInput ? {
-    ...isRecord5(toolInput.properties) ? toolInput.properties : {},
-    origin: toolInput.origin
-  } : toolInput.properties;
-  if (typeof id !== "string" || !isRecord5(properties))
+  const properties = {
+    ...toolInput,
+    ...isRecord5(toolInput.properties) ? toolInput.properties : {}
+  };
+  if (typeof id !== "string")
     return;
   const type = toolInput.type;
   if (type !== undefined && type !== "req")

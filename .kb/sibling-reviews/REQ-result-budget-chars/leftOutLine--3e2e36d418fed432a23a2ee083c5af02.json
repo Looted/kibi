@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "requirementId": "REQ-result-budget-chars",
+  "sourceFile": "packages/cli/src/public/operations/input-forms.ts",
+  "symbol": "leftOutLine",
+  "verdict": "holds",
+  "testId": "TEST-retry-keeps-or-names-values",
+  "note": "leftOutLine writes the refusal sentence naming values the retry does not carry: long values are shortened and a long list is grouped by place with row numbers, so a huge input stays bounded",
+  "statementHash": "sha256:0ebcde24816cec05f2f100334327186caa84f0bfec1727b5cac8a0c6b332d5f2",
+  "codeHash": "sha256:3955315303735cd5f6f507a3e4d50f99005b8723ca2f181001eb5c067d851c2e",
+  "recordedAt": "2026-12-23T08:04:47.856Z"
+}

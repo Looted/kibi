@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "requirementId": "REQ-input-refusal-carries-retry",
+  "sourceFile": "packages/cli/src/public/operations/input-forms.ts",
+  "symbol": "setConflictPlaceholders",
+  "verdict": "holds",
+  "testId": "TEST-retry-keeps-or-names-values",
+  "note": "setConflictPlaceholders puts typed placeholders into a refused write's retry: each value only the caller can choose becomes a named placeholder of the field's type in the retry",
+  "statementHash": "sha256:fcb4e7e59e607a64640bed260d2f105074d1c19a0c24bdee8b26429ebbc62cb2",
+  "codeHash": "sha256:4cd27bc41a163626f0de3fda6b4607f4c7b06096d50b4671421a24d851075658",
+  "recordedAt": "2026-12-23T08:04:47.856Z"
+}

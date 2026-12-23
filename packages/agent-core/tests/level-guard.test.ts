@@ -432,6 +432,31 @@ describe("evidenceLoweringOfKbCall", () => {
     ).toMatchObject({ from: "tested", to: "unverified" });
   });
 
+  test("a floor sent beside properties is judged as inside them", () => {
+    const approved = workspace({
+      ".kb/requirements/REQ-a.md":
+        "---\nid: REQ-a\ntitle: A\nstatus: open\norigin:\n  kind: agent\n  approved_by: maintainer\n---\nBody.\n",
+    });
+    const properties = { title: "A", status: "open" };
+    for (const [dir, field] of [
+      [root(), { required_evidence: "asserted" }],
+      [approved, { firmness: "exploratory" }],
+    ] as const) {
+      const inside = evidenceLoweringOfKbCall(dir, "kb_upsert", {
+        id: "REQ-a",
+        properties: { ...properties, ...field },
+      });
+      expect(inside).toMatchObject({ from: "tested" });
+      for (const call of [
+        { id: "REQ-a", properties, ...field },
+        { id: "REQ-a", ...field },
+      ])
+        expect(evidenceLoweringOfKbCall(dir, "kb_upsert", call)).toEqual(
+          inside,
+        );
+    }
+  });
+
   test("a call that names another workspace is judged there", () => {
     const other = root();
     const here = workspace({});

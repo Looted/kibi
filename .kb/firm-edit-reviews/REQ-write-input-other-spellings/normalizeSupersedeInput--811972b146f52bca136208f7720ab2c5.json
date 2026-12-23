@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "requirementId": "REQ-write-input-other-spellings",
+  "sourceFile": "packages/cli/src/operations/supersede/input.ts",
+  "symbol": "normalizeSupersedeInput",
+  "verdict": "keeps",
+  "note": "Planned facts are read as kb_upsert reads them and a keep row's target as its to, each listed, with differing values refused",
+  "statementHash": "sha256:13440c47ee63ac0be8d7fd9f1426bb1bf1656f5bc0a2584f260203e0637e9e76",
+  "codeHash": "sha256:9b22a9b765c28e851b04ef63ec67226e8a8579b017d35a3d146c8f40439bbb55",
+  "startLine": 12,
+  "endLine": 31,
+  "recordedAt": "2026-12-23T08:06:40.708Z"
+}

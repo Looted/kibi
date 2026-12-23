@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-result-budget-chars",
+  "sourceFile": "packages/cli/src/public/operations/input-forms.ts",
+  "symbol": "differingForms",
+  "verdict": "not_applicable",
+  "note": "differingForms builds the conflict message and placeholder path for values that differ: it shapes a refusal's message or retry, which are not the result's data",
+  "statementHash": "sha256:0ebcde24816cec05f2f100334327186caa84f0bfec1727b5cac8a0c6b332d5f2",
+  "codeHash": "sha256:2cd23f44cae50ebad23f71aec1dd26ec842066fdaa1daeb45317b310687dfbfe",
+  "recordedAt": "2026-12-23T08:04:47.856Z"
+}

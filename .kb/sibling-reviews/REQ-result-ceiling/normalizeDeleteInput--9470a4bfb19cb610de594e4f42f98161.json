@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-result-ceiling",
+  "sourceFile": "packages/cli/src/operations/mutation/delete-input.ts",
+  "symbol": "normalizeDeleteInput",
+  "verdict": "not_applicable",
+  "note": "normalizeDeleteInput rewrites kb_delete's ids and relationship rows before the delete runs: the rule covers list and report reads, and this code only serves write operations and their previews",
+  "statementHash": "sha256:a55637e8e4e9963adce06216236ccbb663e28fcd1263211e929e574af4a3bc0f",
+  "codeHash": "sha256:796614056b16c7e5b6609e80b048f15fccd8b0d5b5988fed9ce3d1e22d78447f",
+  "recordedAt": "2026-12-23T08:04:47.856Z"
+}

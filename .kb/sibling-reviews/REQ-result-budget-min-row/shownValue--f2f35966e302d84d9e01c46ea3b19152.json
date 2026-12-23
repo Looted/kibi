@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-result-budget-min-row",
+  "sourceFile": "packages/cli/src/public/operations/input-forms.ts",
+  "symbol": "shownValue",
+  "verdict": "not_applicable",
+  "note": "shownValue shortens one value's JSON for a refusal message: it serves write inputs and write results, which are never paged or cut to rows",
+  "statementHash": "sha256:ea05a4519a5dcf1aeaeafd0b4ce005b2fa0bdb85580c9833d22e29b9f199357d",
+  "codeHash": "sha256:61d0b122f58a070815a34848256630f98be222f311ad8f75c884b82f58e264f6",
+  "recordedAt": "2026-12-23T08:04:47.856Z"
+}

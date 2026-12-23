@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-result-budget-chars",
+  "sourceFile": "packages/cli/src/public/operations/input-forms.ts",
+  "symbol": "readForms",
+  "verdict": "not_applicable",
+  "note": "readForms moves one field from its other spellings to the canonical path and records any conflict: it changes the input only and puts no data into a result; listed readings are bounded in withReadings",
+  "statementHash": "sha256:0ebcde24816cec05f2f100334327186caa84f0bfec1727b5cac8a0c6b332d5f2",
+  "codeHash": "sha256:f0adf6f2b66ef6628de5807feec79fd6e09477cfb13eb3ea5b13565432bd0785",
+  "recordedAt": "2026-12-23T08:04:47.856Z"
+}

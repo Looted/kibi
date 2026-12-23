@@ -3,6 +3,8 @@ import {
   type Reading,
   differingForms,
   normalizedOf,
+  pathName,
+  readCodeFile,
   readForms,
   readingOf,
 } from "../../public/operations/input-forms.js";
@@ -11,7 +13,10 @@ import {
   type NormalizedInput,
   placeholder,
 } from "../../public/operations/input-recovery.js";
-import { ENTITY_TYPES } from "../../public/operations/specs/mutation-schemas.js";
+import {
+  ENTITY_PROPERTIES_SCHEMA,
+  ENTITY_TYPES,
+} from "../../public/operations/specs/mutation-schemas.js";
 import entitySchema from "../../public/schemas/entity.js";
 
 /**
@@ -86,9 +91,6 @@ function entityOf(
     : undefined;
 }
 
-/** The properties only a requirement takes that a caller may send beside them. */
-const REQUIREMENT_LISTS = ["semantic_inventory", "pair_reviews"] as const;
-
 type TypeBranch = {
   if?: { properties?: { type?: { const?: string; enum?: string[] } } };
   else?: { not?: Restriction };
@@ -142,145 +144,197 @@ function isProse(value: unknown): boolean {
 }
 
 /** Read `pair_reviews` entries written with another name for a field. */
-function readPairReviews(reading: Reading): void {
-  const { properties } = reading.input;
-  const reviews = isRecord(properties) ? properties.pair_reviews : undefined;
+function readPairReviews(reading: Reading, at: readonly string[]): void {
+  const reviews = (entityAt(reading, at)?.properties as Entity | undefined)
+    ?.pair_reviews;
   if (!Array.isArray(reviews)) return;
   for (const [index, review] of reviews.entries()) {
     if (!isRecord(review)) continue;
-    const at = ["properties", "pair_reviews", String(index)];
+    const entry = [...at, "properties", "pair_reviews", String(index)];
     readForms(
       reading,
-      [...at, "with"],
+      [...entry, "with"],
       ["partner", "requirementId", "requirement"].map((name) => ({
-        path: [...at, name],
+        path: [...entry, name],
       })),
     );
     readForms(
       reading,
-      [...at, "separated_by"],
-      [{ path: [...at, "separatedBy"] }],
+      [...entry, "separated_by"],
+      [{ path: [...entry, "separatedBy"] }],
     );
   }
 }
 
+/** The fields a write keeps for the call itself, never read into properties. */
+const CALL_FIELDS = ["type", "id", "why"];
+
 /**
- * The fields kb_upsert takes inside `properties` or `document`, read from
- * where else a caller puts them, and the other names of those fields.
+ * Every entity field a caller may put beside `properties`: each field of the
+ * properties schema, and the two requirement lists it leaves open.
  */
-function readFieldForms(reading: Reading): void {
-  const { input } = reading;
-  const type = input.type;
-  if (
-    typeof type !== "string" ||
-    !(ENTITY_TYPES as readonly string[]).includes(type) ||
-    (input.properties !== undefined && !isRecord(input.properties))
-  )
-    return;
-  const inside = (field: string) => ["properties", field];
-  for (const field of ["origin", "tags"])
-    readForms(reading, inside(field), [{ path: [field] }]);
-  if (type === "req") {
-    for (const field of REQUIREMENT_LISTS)
-      readForms(reading, inside(field), [{ path: [field] }]);
-    readForms(reading, inside("rests_on"), [
-      { path: ["rests_on"] },
-      { path: ["restsOn"] },
-      { path: inside("restsOn") },
-    ]);
-    readPairReviews(reading);
-  }
-  if (type === "fact")
-    for (const [spelling, field] of FACT_FIELD_SPELLINGS)
-      readForms(reading, inside(field), [{ path: inside(spelling) }]);
-  const properties = input.properties as Record<string, unknown> | undefined;
-  readForms(
-    reading,
-    ["document"],
-    [
-      ...(properties !== undefined && Object.hasOwn(properties, "body")
-        ? [{ path: inside("body"), as: (body: unknown) => ({ body }) }]
-        : []),
-      ...(isProse(properties?.document)
-        ? [{ path: inside("document"), as: documentOf }]
-        : []),
-    ],
-  );
+export const BESIDE_PROPERTIES: readonly string[] = [
+  // The schema leaves pair_reviews open, so it is named beside its keys.
+  ...new Set([
+    ...Object.keys(ENTITY_PROPERTIES_SCHEMA.properties),
+    "pair_reviews",
+  ]),
+].filter((field) => !CALL_FIELDS.includes(field));
+
+type Entity = Record<string, unknown>;
+
+/** The entity payload at `at`: the input itself or one of its plannedFacts. */
+function entityAt(reading: Reading, at: readonly string[]): Entity | undefined {
+  let node: unknown = reading.input;
+  for (const segment of at) node = (node as Entity | undefined)?.[segment];
+  return isRecord(node) ? node : undefined;
+}
+
+/** The other names of an entity field, by the field. */
+function spellingsOf(type: string, field: string): string[] {
+  if (field === "rests_on") return ["restsOn"];
+  if (type !== "fact") return [];
+  return [...FACT_FIELD_SPELLINGS]
+    .filter(([, canonical]) => canonical === field)
+    .map(([spelling]) => spelling);
 }
 
 /**
- * One row written as {type, target}, alone or beside from or to, read as
- * {from, to, type} with the upserted entity as `from`, when it can be the
- * source of that type. A from or to beside it that says the same is read
- * once; one that says otherwise is a conflict.
+ * The fields an entity payload takes inside `properties` or `document`, read
+ * from beside them and from their other names.
+ */
+export function readEntityForms(
+  reading: Reading,
+  at: readonly string[] = [],
+): void {
+  const entity = entityAt(reading, at);
+  const type = entity?.type;
+  if (
+    entity === undefined ||
+    typeof type !== "string" ||
+    !(ENTITY_TYPES as readonly string[]).includes(type) ||
+    (entity.properties !== undefined && !isRecord(entity.properties))
+  )
+    return;
+  const beside = (field: string) => [...at, field];
+  const inside = (field: string) => [...at, "properties", field];
+  for (const field of BESIDE_PROPERTIES) {
+    const spellings = spellingsOf(type, field);
+    readForms(reading, inside(field), [
+      { path: beside(field) },
+      ...spellings.map((name) => ({ path: beside(name) })),
+      ...spellings.map((name) => ({ path: inside(name) })),
+    ]);
+  }
+  readPairReviews(reading, at);
+  const properties = entityAt(reading, at)?.properties as Entity | undefined;
+  const has = (field: string) => Object.hasOwn(properties ?? {}, field);
+  readForms(reading, beside("document"), [
+    { path: beside("body"), as: (body: unknown) => ({ body }) },
+    ...(has("body")
+      ? [{ path: inside("body"), as: (body: unknown) => ({ body }) }]
+      : []),
+    ...(isProse(properties?.document)
+      ? [{ path: inside("document"), as: documentOf }]
+      : []),
+  ]);
+}
+
+/**
+ * One row written as {type, target} read as {from, to, type}. Without a from
+ * of its own the upserted entity is the source, when it can start that type.
+ * A from that names another entity is kept as written, so the write is
+ * refused for it as a canonical row would be. A to beside the target that
+ * says the same is read once; one that says otherwise is a conflict.
  */
 function readRelationship(
   reading: Reading,
   entity: { type: string; id: string },
   row: unknown,
-  index: number,
+  where: (field?: string) => string[],
 ): unknown {
   if (!isRecord(row)) return row;
   const { type, target, from, to, ...rest } = row;
-  if (!text(type) || !text(target) || !canStartFrom(type, entity.type))
+  const own = from === undefined || from === entity.id;
+  if (!text(type) || !text(target) || (own && !canStartFrom(type, entity.type)))
     return row;
-  const where = (field: string) => ["relationships", String(index), field];
-  const read = {
-    ...rest,
-    from: from ?? entity.id,
-    to: to ?? target,
-    type,
-  };
-  const differing = (
-    [
-      ["from", from, entity.id],
-      ["to", to, target],
-    ] as const
-  ).filter(([, given, said]) => given !== undefined && given !== said);
-  for (const [end, given] of differing)
+  const read = { ...rest, from: from ?? entity.id, to: to ?? target, type };
+  const name = pathName(where());
+  if (to !== undefined && to !== target)
     reading.conflicts.push(
-      differingForms(where(end), [
-        [where(end), given],
+      differingForms(where("to"), [
+        [where("to"), to],
         [where("target"), target],
       ]),
     );
-  if (differing.length > 0) return read;
-  if (from === undefined)
-    reading.applied.push(
-      `relationships[${index}]: {type: ${type}, target: ${target}} read as {from: ${entity.id}, to: ${target}, type: ${type}}`,
-    );
-  if (to !== undefined)
-    reading.applied.push(
-      `relationships[${index}].target dropped: relationships[${index}].to says it`,
-    );
-  else if (from !== undefined)
-    reading.applied.push(
-      `relationships[${index}].target read as relationships[${index}].to`,
-    );
+  else {
+    if (from === undefined)
+      reading.applied.push(
+        `${name}: {type: ${type}, target: ${target}} read as {from: ${entity.id}, to: ${target}, type: ${type}}`,
+      );
+    if (to !== undefined)
+      reading.applied.push(`${name}.target dropped: ${name}.to says it`);
+    else if (from !== undefined)
+      reading.applied.push(`${name}.target read as ${name}.to`);
+  }
   return read;
 }
 
+/** Read the {type, target} rows of the list `key` of the payload at `at`. */
+function readRelationshipRows(
+  reading: Reading,
+  at: readonly string[],
+  key: "relationships" | "removeRelationships",
+): void {
+  const payload = entityAt(reading, at);
+  const rows = payload?.[key];
+  const entity = payload === undefined ? undefined : entityOf(payload);
+  if (payload === undefined || entity === undefined || !Array.isArray(rows))
+    return;
+  payload[key] = rows.map((row: unknown, index) =>
+    readRelationship(reading, entity, row, (field) => [
+      ...at,
+      key,
+      String(index),
+      ...(field === undefined ? [] : [field]),
+    ]),
+  );
+}
+
+/** Read each plannedFacts payload as the entity payload it is. */
+export function readPlannedFacts(reading: Reading): void {
+  const facts = reading.input.plannedFacts;
+  if (!Array.isArray(facts)) return;
+  for (const index of facts.keys()) {
+    const at = ["plannedFacts", String(index)];
+    readEntityForms(reading, at);
+    readRelationshipRows(reading, at, "relationships");
+  }
+}
+
 /**
- * The canonical kb_upsert input: fields read from their other places and
- * names (readFieldForms), and `relationships` rows written as {type, target}
- * become {from, to, type}, the upserted entity as `from`, when it can be the
- * source of that type. A row it cannot start is left as written for
+ * The canonical kb_upsert input: entity fields read from their other places
+ * and names, `plannedFacts` likewise, `implementedBy` files by any of their
+ * names, and rows written as {type, target} as {from, to, type}. A row the
+ * upserted entity cannot start is left as written for
  * {@link unsourcedRelationships}.
  */
 export function normalizeUpsertInput(
   raw: Readonly<Record<string, unknown>>,
 ): NormalizedInput {
   const reading = readingOf(raw);
-  readFieldForms(reading);
+  readEntityForms(reading);
   const entity = entityOf(reading.input);
   // An update that only adds links sends no properties: the stored ones stay.
   if (entity !== undefined && reading.input.properties === undefined)
     reading.input.properties = {};
-  const { relationships } = reading.input;
-  if (entity !== undefined && Array.isArray(relationships))
-    reading.input.relationships = relationships.map((row: unknown, index) =>
-      readRelationship(reading, entity, row, index),
-    );
+  readRelationshipRows(reading, [], "relationships");
+  readRelationshipRows(reading, [], "removeRelationships");
+  readPlannedFacts(reading);
+  const { implementedBy } = reading.input;
+  if (Array.isArray(implementedBy))
+    for (const index of implementedBy.keys())
+      readCodeFile(reading, ["implementedBy", String(index)], "sourceFile");
   return normalizedOf(reading);
 }
 
@@ -323,13 +377,46 @@ export function unsourcedRelationships(
   input: Readonly<Record<string, unknown>>,
 ): string[] {
   const entity = entityOf(input);
-  if (entity === undefined || !Array.isArray(input.relationships)) return [];
-  return input.relationships.flatMap((row: unknown, index) => {
-    const shape = manifestShape(row);
-    return shape === undefined
-      ? []
-      : [`relationships[${index}] ${reasonFor(entity.type, shape)}`];
-  });
+  const rows = Array.isArray(input.relationships) ? input.relationships : [];
+  return [
+    ...rows.flatMap((row: unknown, index) => {
+      const shape = manifestShape(row);
+      return entity === undefined || shape === undefined
+        ? []
+        : [`relationships[${index}] ${reasonFor(entity.type, shape)}`];
+    }),
+    ...plannedOf(input).flatMap((fact, index) =>
+      unsourcedRelationships(fact).map(
+        (reason) => `plannedFacts[${index}].${reason}`,
+      ),
+    ),
+  ];
+}
+
+/** The plannedFacts payloads, each an entity with rows of its own. */
+function plannedOf(
+  input: Readonly<Record<string, unknown>>,
+): Record<string, unknown>[] {
+  const facts = input.plannedFacts;
+  return Array.isArray(facts)
+    ? facts.map((fact: unknown) => (isRecord(fact) ? fact : {}))
+    : [];
+}
+
+/** `input` with each plannedFacts payload passed through `rewrite`. */
+function withPlanned(
+  input: Readonly<Record<string, unknown>>,
+  rewrite: (fact: Readonly<Record<string, unknown>>) => Record<string, unknown>,
+): Record<string, unknown> {
+  const facts = input.plannedFacts;
+  return Array.isArray(facts)
+    ? {
+        ...input,
+        plannedFacts: facts.map((fact: unknown) =>
+          isRecord(fact) ? rewrite(fact) : fact,
+        ),
+      }
+    : { ...input };
 }
 
 /**
@@ -340,10 +427,11 @@ export function withRetryRelationships(
   input: Readonly<Record<string, unknown>>,
 ): Record<string, unknown> {
   const entity = entityOf(input);
+  const planned = withPlanned(input, withRetryRelationships);
   if (entity === undefined || !Array.isArray(input.relationships))
-    return { ...input };
+    return planned;
   return {
-    ...input,
+    ...planned,
     relationships: input.relationships.map((row: unknown) => {
       const shape = manifestShape(row);
       return shape === undefined ? row : retryRow(entity, shape);
@@ -360,15 +448,16 @@ function refineRetry(
   retry: Readonly<Record<string, unknown>>,
 ): Record<string, unknown> {
   const entity = entityOf(retry);
+  const planned = withPlanned(retry, refineRetry);
   if (entity === undefined || !Array.isArray(retry.relationships))
-    return { ...retry };
+    return planned;
   // The schema's plain placeholders for a from and to the row lacked.
   const unset = (value: unknown) =>
     value === undefined ||
     value === placeholder("from") ||
     value === placeholder("to");
   return {
-    ...retry,
+    ...planned,
     relationships: retry.relationships.map((row: unknown) => {
       const shape = manifestShape(row, unset);
       return shape === undefined ? row : retryRow(entity, shape);

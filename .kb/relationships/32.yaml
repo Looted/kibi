@@ -615,3 +615,24 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-5cc184afc434
+  - type: covered_by
+    from: SYM-input-forms-shown-value
+    to: TEST-write-input-other-spellings
+    created_at: 2026-12-23T05:37:37.556Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-653344c8857f
+  - type: implements
+    from: SYM-input-forms-shown-value
+    to: REQ-retry-keeps-or-names-values
+    created_at: 2026-12-23T05:41:42.544Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-b2e0241d9adb
+  - type: covered_by
+    from: SYM-input-forms-shown-value
+    to: TEST-retry-keeps-or-names-values
+    created_at: 2026-12-23T05:41:42.599Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-317b43fb8222

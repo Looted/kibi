@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-write-input-other-spellings",
+  "sourceFile": "packages/cli/src/public/operations/input-forms.ts",
+  "symbol": "setConflictPlaceholders",
+  "verdict": "not_applicable",
+  "note": "setConflictPlaceholders puts typed placeholders into a refused write's retry: it reads no spelling; it only words or fills a refusal after the input was judged",
+  "statementHash": "sha256:13440c47ee63ac0be8d7fd9f1426bb1bf1656f5bc0a2584f260203e0637e9e76",
+  "codeHash": "sha256:4cd27bc41a163626f0de3fda6b4607f4c7b06096d50b4671421a24d851075658",
+  "recordedAt": "2026-12-23T08:04:47.856Z"
+}

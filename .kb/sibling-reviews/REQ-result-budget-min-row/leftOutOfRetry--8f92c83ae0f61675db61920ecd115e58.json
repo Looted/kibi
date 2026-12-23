@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-result-budget-min-row",
+  "sourceFile": "packages/cli/src/public/operations/input-forms.ts",
+  "symbol": "leftOutOfRetry",
+  "verdict": "not_applicable",
+  "note": "leftOutOfRetry compares what was sent with the retry and picks the values to name: it serves write inputs and write results, which are never paged or cut to rows",
+  "statementHash": "sha256:ea05a4519a5dcf1aeaeafd0b4ce005b2fa0bdb85580c9833d22e29b9f199357d",
+  "codeHash": "sha256:f4e42f2a40d466bc76e4eb8e1d92c97ea9bfe7c4e3e6eda042febc40b8a88075",
+  "recordedAt": "2026-12-23T08:04:47.856Z"
+}

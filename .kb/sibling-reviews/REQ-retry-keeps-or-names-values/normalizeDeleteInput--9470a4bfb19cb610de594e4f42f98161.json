@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-retry-keeps-or-names-values",
+  "sourceFile": "packages/cli/src/operations/mutation/delete-input.ts",
+  "symbol": "normalizeDeleteInput",
+  "verdict": "not_applicable",
+  "note": "normalizeDeleteInput rewrites kb_delete's ids and relationship rows before the delete runs: this operation's refusals carry no retry input, and the rule is about what a retry keeps",
+  "statementHash": "sha256:ed0ccb107810320ce0129b7ae70c73873cab918c86e1d35cdb986cfee207655a",
+  "codeHash": "sha256:796614056b16c7e5b6609e80b048f15fccd8b0d5b5988fed9ce3d1e22d78447f",
+  "recordedAt": "2026-12-23T08:04:47.856Z"
+}

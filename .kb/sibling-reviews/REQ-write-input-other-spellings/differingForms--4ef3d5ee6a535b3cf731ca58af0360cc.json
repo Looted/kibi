@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "requirementId": "REQ-write-input-other-spellings",
+  "sourceFile": "packages/cli/src/public/operations/input-forms.ts",
+  "symbol": "differingForms",
+  "verdict": "holds",
+  "testId": "TEST-retry-keeps-or-names-values",
+  "note": "differingForms builds the conflict message and placeholder path for values that differ: it is the refusal of two forms with different values, naming each form and value",
+  "statementHash": "sha256:13440c47ee63ac0be8d7fd9f1426bb1bf1656f5bc0a2584f260203e0637e9e76",
+  "codeHash": "sha256:2cd23f44cae50ebad23f71aec1dd26ec842066fdaa1daeb45317b310687dfbfe",
+  "recordedAt": "2026-12-23T08:04:47.856Z"
+}

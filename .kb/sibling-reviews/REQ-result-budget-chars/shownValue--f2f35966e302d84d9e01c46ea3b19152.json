@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "requirementId": "REQ-result-budget-chars",
+  "sourceFile": "packages/cli/src/public/operations/input-forms.ts",
+  "symbol": "shownValue",
+  "verdict": "holds",
+  "testId": "TEST-retry-keeps-or-names-values",
+  "note": "shownValue shortens one value's JSON for a refusal message: a value over 300 characters of JSON is shown by its start and length",
+  "statementHash": "sha256:0ebcde24816cec05f2f100334327186caa84f0bfec1727b5cac8a0c6b332d5f2",
+  "codeHash": "sha256:61d0b122f58a070815a34848256630f98be222f311ad8f75c884b82f58e264f6",
+  "recordedAt": "2026-12-23T08:04:47.856Z"
+}

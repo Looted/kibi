@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "requirementId": "REQ-input-refusal-carries-retry",
+  "sourceFile": "packages/cli/src/public/operations/input-forms.ts",
+  "symbol": "leftOutLine",
+  "verdict": "holds",
+  "testId": "TEST-retry-keeps-or-names-values",
+  "note": "leftOutLine writes the refusal sentence naming values the retry does not carry: it only adds a sentence to the list of failures and leaves the retry as built",
+  "statementHash": "sha256:fcb4e7e59e607a64640bed260d2f105074d1c19a0c24bdee8b26429ebbc62cb2",
+  "codeHash": "sha256:3955315303735cd5f6f507a3e4d50f99005b8723ca2f181001eb5c067d851c2e",
+  "recordedAt": "2026-12-23T08:04:47.856Z"
+}

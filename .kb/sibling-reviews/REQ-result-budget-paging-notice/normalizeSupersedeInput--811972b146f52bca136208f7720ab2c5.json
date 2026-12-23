@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-result-budget-paging-notice",
+  "sourceFile": "packages/cli/src/operations/supersede/input.ts",
+  "symbol": "normalizeSupersedeInput",
+  "verdict": "not_applicable",
+  "note": "normalizeSupersedeInput rewrites kb_supersede's rests_on, planned facts and keep rows before planning: it serves write inputs and write results, which are never paged or cut to rows",
+  "statementHash": "sha256:0cf992a9782cb3761bf799cde74c95d7d94768de099ac3a300986dde2589381c",
+  "codeHash": "sha256:9b22a9b765c28e851b04ef63ec67226e8a8579b017d35a3d146c8f40439bbb55",
+  "recordedAt": "2026-12-23T08:04:47.856Z"
+}

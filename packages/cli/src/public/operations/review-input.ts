@@ -1,7 +1,12 @@
 import { isDeepStrictEqual } from "node:util";
 import type { ErrorObject } from "ajv";
 
-import { normalizedOf, readingOf } from "./input-forms.js";
+import {
+  normalizedOf,
+  readCodeFile,
+  readingOf,
+  shownValue,
+} from "./input-forms.js";
 import type { InputRecovery, NormalizedInput } from "./input-recovery.js";
 
 /** The fields of one entry of `reviews`. */
@@ -45,6 +50,11 @@ export function normalizeReviewInput(
 ): NormalizedInput {
   const reading = readingOf(raw);
   const { input } = reading;
+  // A code location's file goes by the same names here as in the writes.
+  readCodeFile(reading, [], "sourceFile");
+  if (Array.isArray(input.reviews))
+    for (const index of input.reviews.keys())
+      readCodeFile(reading, ["reviews", String(index)], "sourceFile");
   const flat = REVIEW_FIELDS.filter((field) => Object.hasOwn(input, field));
   const beside = Object.hasOwn(input, "reviews");
   const read = beside
@@ -59,9 +69,12 @@ export function normalizeReviewInput(
   } else if (saidByTheOneReview(input.reviews, review)) {
     reading.applied.push(`${flat.join(", ")} dropped: reviews says it`);
   } else {
+    // The retry keeps the reviews sent; with none to keep it asks for one.
+    const kept = Array.isArray(input.reviews) && input.reviews.length > 0;
     reading.conflicts.push({
       path: ["reviews"],
-      message: `reviews and a flat review (${flat.join(", ")}) do not say the same: send reviews once. Given: reviews = ${JSON.stringify(input.reviews)}; ${flat.map((field) => `${field} = ${JSON.stringify(review[field])}`).join("; ")}.`,
+      ...(kept ? { keep: true } : { shape: [review] }),
+      message: `reviews and a flat review (${flat.join(", ")}) do not say the same: send reviews once. Given: reviews = ${shownValue(JSON.stringify(input.reviews))}; ${flat.map((field) => `${field} = ${shownValue(JSON.stringify(review[field]))}`).join("; ")}.${kept ? ` The retry keeps reviews and leaves out the flat ${flat.join(", ")}.` : ""}`,
     });
   }
   return normalizedOf(reading);

@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-write-input-other-spellings",
+  "sourceFile": "packages/cli/src/public/operations/input-forms.ts",
+  "symbol": "leftOutLine",
+  "verdict": "not_applicable",
+  "note": "leftOutLine writes the refusal sentence naming values the retry does not carry: it reads no spelling; it only words or fills a refusal after the input was judged",
+  "statementHash": "sha256:13440c47ee63ac0be8d7fd9f1426bb1bf1656f5bc0a2584f260203e0637e9e76",
+  "codeHash": "sha256:3955315303735cd5f6f507a3e4d50f99005b8723ca2f181001eb5c067d851c2e",
+  "recordedAt": "2026-12-23T08:04:47.856Z"
+}

@@ -580,3 +580,24 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-1c37db0258fb
+  - type: covered_by
+    from: SYM-input-forms-set-conflict-placeholders
+    to: TEST-write-input-other-spellings
+    created_at: 2026-12-23T05:37:32.416Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-f19588fa7587
+  - type: implements
+    from: SYM-input-forms-set-conflict-placeholders
+    to: REQ-retry-keeps-or-names-values
+    created_at: 2026-12-23T05:41:37.288Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-694ac909fa2f
+  - type: covered_by
+    from: SYM-input-forms-set-conflict-placeholders
+    to: TEST-retry-keeps-or-names-values
+    created_at: 2026-12-23T05:41:37.341Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-70b0558a8757

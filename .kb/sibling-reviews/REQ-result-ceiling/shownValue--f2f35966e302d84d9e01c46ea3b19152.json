@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-result-ceiling",
+  "sourceFile": "packages/cli/src/public/operations/input-forms.ts",
+  "symbol": "shownValue",
+  "verdict": "not_applicable",
+  "note": "shownValue shortens one value's JSON for a refusal message: the rule covers list and report reads, and this code only serves write operations and their previews",
+  "statementHash": "sha256:a55637e8e4e9963adce06216236ccbb663e28fcd1263211e929e574af4a3bc0f",
+  "codeHash": "sha256:61d0b122f58a070815a34848256630f98be222f311ad8f75c884b82f58e264f6",
+  "recordedAt": "2026-12-23T08:04:47.856Z"
+}

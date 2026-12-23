@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "requirementId": "REQ-input-refusal-carries-retry",
+  "sourceFile": "packages/cli/src/public/operations/input-forms.ts",
+  "symbol": "readForms",
+  "verdict": "holds",
+  "testId": "TEST-write-input-other-spellings",
+  "note": "readForms moves one field from its other spellings to the canonical path and records any conflict: a conflict it records is listed with every other failing field and gets a placeholder in the retry",
+  "statementHash": "sha256:fcb4e7e59e607a64640bed260d2f105074d1c19a0c24bdee8b26429ebbc62cb2",
+  "codeHash": "sha256:f0adf6f2b66ef6628de5807feec79fd6e09477cfb13eb3ea5b13565432bd0785",
+  "recordedAt": "2026-12-23T08:04:47.856Z"
+}

@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-result-budget-row-cut",
+  "sourceFile": "packages/cli/src/public/operations/input-forms.ts",
+  "symbol": "withReadings",
+  "verdict": "not_applicable",
+  "note": "withReadings appends the readings to a finished result's data and text: it serves write inputs and write results, which are never paged or cut to rows",
+  "statementHash": "sha256:90030182847392bae6aae4fd1fd77aae332dff54b08154281053f0e49879e4e4",
+  "codeHash": "sha256:29b7498a13349c9f92e1a39961f32420322698adb245e9dce0ee4d5e4cf28645",
+  "recordedAt": "2026-12-23T08:04:47.856Z"
+}

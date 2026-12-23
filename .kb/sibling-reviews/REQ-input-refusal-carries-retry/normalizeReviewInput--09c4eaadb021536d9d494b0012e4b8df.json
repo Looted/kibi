@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "requirementId": "REQ-input-refusal-carries-retry",
+  "sourceFile": "packages/cli/src/public/operations/review-input.ts",
+  "symbol": "normalizeReviewInput",
+  "verdict": "holds",
+  "testId": "TEST-write-input-other-spellings",
+  "note": "normalizeReviewInput rewrites a flat review and its file spellings before kb_review_firm_edit validates: its conflicts join every other failing field in one rejection, and the retry keeps the reviews list",
+  "statementHash": "sha256:fcb4e7e59e607a64640bed260d2f105074d1c19a0c24bdee8b26429ebbc62cb2",
+  "codeHash": "sha256:630af4341d80067729b1ab3e5280d2dd8cce6da1df18603238ccac215ec370bb",
+  "recordedAt": "2026-12-23T08:04:47.856Z"
+}

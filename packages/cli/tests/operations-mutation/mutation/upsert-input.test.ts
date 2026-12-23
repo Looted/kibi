@@ -115,7 +115,7 @@ describe("normalizeUpsertInput", () => {
     expect(result.conflicts).toBeUndefined();
   });
 
-  test("a from or to that says otherwise is refused, naming both forms", () => {
+  test("a to that says otherwise is refused, naming both forms; another from is kept", () => {
     const row = { type: "implements", target: "REQ-x" };
     const result = normalizeUpsertInput(
       symbol([
@@ -124,15 +124,21 @@ describe("normalizeUpsertInput", () => {
         { ...row, from: "REQ-x", to: "SYM-a" },
       ]),
     );
-    expect(result.applied).toEqual([]);
+    expect(result.applied).toEqual([
+      "relationships[0].target read as relationships[0].to",
+    ]);
+    // The write is refused for that source, as the canonical row would be.
+    expect(result.input.relationships).toMatchObject([
+      { from: "SYM-b", to: "REQ-x" },
+      {},
+      {},
+    ]);
     expect(result.conflicts?.map((conflict) => conflict.path)).toEqual([
-      ["relationships", "0", "from"],
       ["relationships", "1", "to"],
-      ["relationships", "2", "from"],
       ["relationships", "2", "to"],
     ]);
     expect(result.conflicts?.[0]?.message).toBe(
-      'relationships[0].from and relationships[0].target name the same field with different values: send relationships[0].from once. Given: relationships[0].from = "SYM-b"; relationships[0].target = "REQ-x".',
+      'relationships[1].to and relationships[1].target name the same field with different values: send relationships[1].to once. Given: relationships[1].to = "REQ-y"; relationships[1].target = "REQ-x".',
     );
     expect(result.input.relationships).toEqual([
       { type: "implements", from: "SYM-b", to: "REQ-x" },
@@ -345,22 +351,12 @@ describe("the schema refusal's retry", () => {
     });
   });
 
-  test("a row that gives another source is retried as {from, to, type}", () => {
-    const result = prepare(
-      symbol([{ type: "implements", target: "REQ-x", from: "SYM-b" }]),
-    );
-    expect(result).toMatchObject({
-      valid: false,
-      retryInput: {
-        relationships: [
-          {
-            from: "<the one relationships[0].from you mean>",
-            to: "REQ-x",
-            type: "implements",
-          },
-        ],
-      },
-    });
+  test("a row that gives another source passes the schema, to be refused for that source", () => {
+    const row = { type: "implements", target: "REQ-x", from: "SYM-b" };
+    expect(prepare(symbol([row]))).toMatchObject({ valid: true });
+    expect(normalizeUpsertInput(symbol([row])).input.relationships).toEqual([
+      { type: "implements", from: "SYM-b", to: "REQ-x" },
+    ]);
   });
 
   test("leaves the retry as it is without an entity", () => {

@@ -517,13 +517,6 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-b2cb4338564e
-  - type: implements
-    from: SYM-input-forms-normalized-of
-    to: REQ-write-input-other-spellings
-    created_at: 2026-12-22T11:19:07.611Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-bf4470e949bf
   - type: covered_by
     from: SYM-input-forms-normalized-of
     to: TEST-write-input-other-spellings

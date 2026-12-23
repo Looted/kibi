@@ -6,13 +6,12 @@ import { withInputAliases } from "./public/operations/input-aliases.js";
 import {
   leftOutOfRetry,
   pathName,
-  setAt,
+  setConflictPlaceholders,
 } from "./public/operations/input-forms.js";
 import {
   INPUT_GIVEN_TWICE,
   type InputRecovery,
   type NormalizedInput,
-  placeholder,
   retryFromSchemaErrors,
 } from "./public/operations/input-recovery.js";
 import { schemaIssues } from "./telemetry-details.js";
@@ -94,12 +93,7 @@ function retryFor(
   );
   if (schemaRetry === undefined && conflicts.length === 0) return undefined;
   const retry = structuredClone(schemaRetry ?? normalized.input);
-  for (const conflict of conflicts)
-    setAt(
-      retry,
-      conflict.path,
-      placeholder(`the one ${pathName(conflict.path)} you mean`),
-    );
+  setConflictPlaceholders(retry, conflicts);
   return recovery.refineRetry?.(retry) ?? retry;
 }
 

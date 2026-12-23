@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-result-ceiling",
+  "sourceFile": "packages/cli/src/public/operations/review-input.ts",
+  "symbol": "normalizeReviewInput",
+  "verdict": "not_applicable",
+  "note": "normalizeReviewInput rewrites a flat review and its file spellings before kb_review_firm_edit validates: the rule covers list and report reads, and this code only serves write operations and their previews",
+  "statementHash": "sha256:a55637e8e4e9963adce06216236ccbb663e28fcd1263211e929e574af4a3bc0f",
+  "codeHash": "sha256:630af4341d80067729b1ab3e5280d2dd8cce6da1df18603238ccac215ec370bb",
+  "recordedAt": "2026-12-23T08:04:47.856Z"
+}

@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kb-search-result-text-once",
+  "sourceFile": "packages/cli/src/operations/supersede/input.ts",
+  "symbol": "normalizeSupersedeInput",
+  "verdict": "not_applicable",
+  "note": "normalizeSupersedeInput rewrites kb_supersede's rests_on, planned facts and keep rows before planning: it writes no kb_search row and adds no next action, so nothing it produces can be listed twice",
+  "statementHash": "sha256:70a91fc58aa794130bc173de5054af72d679560989168ed6200a16d06a3e2b9e",
+  "codeHash": "sha256:9b22a9b765c28e851b04ef63ec67226e8a8579b017d35a3d146c8f40439bbb55",
+  "recordedAt": "2026-12-23T08:04:47.856Z"
+}

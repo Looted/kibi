@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "requirementId": "REQ-retry-keeps-or-names-values",
+  "sourceFile": "packages/cli/src/public/operations/input-forms.ts",
+  "symbol": "shownValue",
+  "verdict": "keeps",
+  "note": "Shortens a long value to its start and length beside its field name, so the value left out is still named",
+  "statementHash": "sha256:ed0ccb107810320ce0129b7ae70c73873cab918c86e1d35cdb986cfee207655a",
+  "codeHash": "sha256:61d0b122f58a070815a34848256630f98be222f311ad8f75c884b82f58e264f6",
+  "startLine": 199,
+  "endLine": 204,
+  "recordedAt": "2026-12-23T08:06:40.708Z"
+}

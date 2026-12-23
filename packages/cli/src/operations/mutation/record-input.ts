@@ -1,6 +1,9 @@
 import { isDeepStrictEqual } from "node:util";
 
-import { differingForms } from "../../public/operations/input-forms.js";
+import {
+  differingForms,
+  readForms,
+} from "../../public/operations/input-forms.js";
 import type {
   FormConflict,
   InputRecovery,
@@ -285,6 +288,8 @@ export function normalizeRecordInput(
     const code = normalizeCode(draft.input.code, draft);
     revise(draft, [], { code });
   }
+  // rests_on is kb_supersede's name for restsOn.
+  readForms(draft, ["restsOn"], [{ path: ["rests_on"] }]);
   normalizeOrigin(draft);
   normalizeFirmness(draft);
   const { input, applied, conflicts, discarded } = draft;

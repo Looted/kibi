@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "requirementId": "REQ-result-budget-chars",
+  "sourceFile": "packages/cli/src/public/operations/input-forms.ts",
+  "symbol": "withReadings",
+  "verdict": "holds",
+  "testId": "TEST-write-input-other-spellings",
+  "note": "withReadings appends the readings to a finished result's data and text: past 24,000 characters the readings are grouped by kind with row numbers and long quoted values shortened",
+  "statementHash": "sha256:0ebcde24816cec05f2f100334327186caa84f0bfec1727b5cac8a0c6b332d5f2",
+  "codeHash": "sha256:29b7498a13349c9f92e1a39961f32420322698adb245e9dce0ee4d5e4cf28645",
+  "recordedAt": "2026-12-23T08:04:47.856Z"
+}

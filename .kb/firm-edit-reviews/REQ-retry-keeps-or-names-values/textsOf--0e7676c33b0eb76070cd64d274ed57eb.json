@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "requirementId": "REQ-retry-keeps-or-names-values",
+  "sourceFile": "packages/cli/src/public/operations/input-forms.ts",
+  "symbol": "textsOf",
+  "verdict": "keeps",
+  "note": "Only its requirement link is removed: the helper behaves as before and the readers that call it still do what the statement says",
+  "statementHash": "sha256:ed0ccb107810320ce0129b7ae70c73873cab918c86e1d35cdb986cfee207655a",
+  "codeHash": "removed",
+  "startLine": 0,
+  "endLine": 0,
+  "recordedAt": "2026-12-23T08:06:40.708Z"
+}

@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-summary-rows-default",
+  "sourceFile": "packages/cli/src/public/operations/input-forms.ts",
+  "symbol": "setConflictPlaceholders",
+  "verdict": "not_applicable",
+  "note": "setConflictPlaceholders puts typed placeholders into a refused write's retry: it is not part of kb_coverage or kb_query and lists no rows",
+  "statementHash": "sha256:f281b04afd32085ef8cb99cb2634eafcbb2abf0737dd5242eac02e213d3af43f",
+  "codeHash": "sha256:4cd27bc41a163626f0de3fda6b4607f4c7b06096d50b4671421a24d851075658",
+  "recordedAt": "2026-12-23T08:04:47.856Z"
+}

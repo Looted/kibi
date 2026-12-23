@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "requirementId": "REQ-retry-keeps-or-names-values",
+  "sourceFile": "packages/cli/src/public/operations/input-forms.ts",
+  "symbol": "setConflictPlaceholders",
+  "verdict": "keeps",
+  "note": "Puts a placeholder of the field's type only where the message names both values, and keeps the list a flat review conflicts with",
+  "statementHash": "sha256:ed0ccb107810320ce0129b7ae70c73873cab918c86e1d35cdb986cfee207655a",
+  "codeHash": "sha256:4cd27bc41a163626f0de3fda6b4607f4c7b06096d50b4671421a24d851075658",
+  "startLine": 107,
+  "endLine": 119,
+  "recordedAt": "2026-12-23T08:06:40.708Z"
+}

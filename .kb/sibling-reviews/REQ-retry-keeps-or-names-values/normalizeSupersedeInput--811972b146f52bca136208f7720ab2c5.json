@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-retry-keeps-or-names-values",
+  "sourceFile": "packages/cli/src/operations/supersede/input.ts",
+  "symbol": "normalizeSupersedeInput",
+  "verdict": "not_applicable",
+  "note": "normalizeSupersedeInput rewrites kb_supersede's rests_on, planned facts and keep rows before planning: this operation's refusals carry no retry input, and the rule is about what a retry keeps",
+  "statementHash": "sha256:ed0ccb107810320ce0129b7ae70c73873cab918c86e1d35cdb986cfee207655a",
+  "codeHash": "sha256:9b22a9b765c28e851b04ef63ec67226e8a8579b017d35a3d146c8f40439bbb55",
+  "recordedAt": "2026-12-23T08:04:47.856Z"
+}

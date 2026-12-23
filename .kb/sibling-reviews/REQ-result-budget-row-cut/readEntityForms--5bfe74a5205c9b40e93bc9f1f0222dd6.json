@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-result-budget-row-cut",
+  "sourceFile": "packages/cli/src/operations/mutation/upsert-input.ts",
+  "symbol": "readEntityForms",
+  "verdict": "not_applicable",
+  "note": "readEntityForms moves an entity's fields into properties and document before validation: it serves write inputs and write results, which are never paged or cut to rows",
+  "statementHash": "sha256:90030182847392bae6aae4fd1fd77aae332dff54b08154281053f0e49879e4e4",
+  "codeHash": "sha256:3a0fedd94778af74318201157af04854dd97a2f38335e8370d550e522f7f1887",
+  "recordedAt": "2026-12-23T08:04:47.856Z"
+}

@@ -32,7 +32,8 @@ import type {
   NormalizedInput,
   RetryAction,
 } from "./input-recovery.js";
-import { RETRY_MAX_CHARS } from "./input-recovery.js";
+import { RETRY_MAX_CHARS, placeholder } from "./input-recovery.js";
+import { RESULT_BUDGET_CHARS } from "./result-budget.js";
 import type { OperationResult } from "./types.js";
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -64,6 +65,57 @@ export function normalizedOf(reading: Reading): NormalizedInput {
     applied: reading.applied,
     ...(reading.conflicts.length > 0 ? { conflicts: reading.conflicts } : {}),
   };
+}
+
+/** The names a code location's file goes by: kb_record's, kb_upsert's, path. */
+const CODE_FILE_NAMES = ["file", "sourceFile", "path"] as const;
+
+/** Read the file of the code location at `at` from any of its names. */
+export function readCodeFile(
+  reading: Reading,
+  at: readonly string[],
+  canonical: (typeof CODE_FILE_NAMES)[number],
+): void {
+  readForms(
+    reading,
+    [...at, canonical],
+    CODE_FILE_NAMES.filter((name) => name !== canonical).map((name) => ({
+      path: [...at, name],
+    })),
+  );
+}
+
+/**
+ * What a retry holds where `value` was given in forms that differ: its shape,
+ * with a placeholder for each value only the caller can choose.
+ */
+function placeholderLike(value: unknown, name: string): unknown {
+  if (Array.isArray(value))
+    return value
+      .slice(0, 1)
+      .map((entry) => placeholderLike(entry, `${name}[0]`));
+  if (isRecord(value))
+    return Object.fromEntries(
+      Object.entries(value).map(([key, entry]) => [
+        key,
+        placeholderLike(entry, `${name}.${key}`),
+      ]),
+    );
+  return placeholder(`the one ${name} you mean`);
+}
+
+/** Leave each field given twice for the caller to settle, in `retry`. */
+export function setConflictPlaceholders(
+  retry: Record<string, unknown>,
+  conflicts: readonly FormConflict[],
+): void {
+  for (const { path, keep, shape } of conflicts)
+    if (keep !== true)
+      setAt(
+        retry,
+        path,
+        placeholderLike(shape ?? heldAt(retry, path), pathName(path)),
+      );
 }
 
 /** A path as a caller writes it: properties.pair_reviews[0].with. */
@@ -106,7 +158,7 @@ function valueAt(
 }
 
 /** Put `value` at `path`, creating the objects on the way. */
-export function setAt(
+function setAt(
   root: Record<string, unknown>,
   path: readonly string[],
   value: unknown,
@@ -140,6 +192,59 @@ function writable(
   return true;
 }
 
+/** A value's JSON past this is named by its start and its length. */
+const SHOWN_CHARS = 300;
+const SHOWN_START = 200;
+
+/** A value's JSON as a message names it, however long it is. */
+export function shownValue(json: string): string {
+  return json.length <= SHOWN_CHARS
+    ? json
+    : `${json.slice(0, SHOWN_START)}... (${json.length} characters of JSON)`;
+}
+
+/** Numbers as runs: 0-2, 5. */
+function runs(numbers: readonly number[]): string {
+  const spans: [number, number][] = [];
+  for (const number of numbers) {
+    const last = spans.at(-1);
+    if (last !== undefined && number === last[1] + 1) last[1] = number;
+    else spans.push([number, number]);
+  }
+  return spans
+    .map(([from, to]) => (from === to ? `${from}` : `${from}-${to}`))
+    .join(", ");
+}
+
+const ROW = /\[(\d+)\]/;
+
+/**
+ * `lines` that differ only in their first list index said once each, with
+ * every index, so a list as long as the input stays small and names them all.
+ */
+function byRow(
+  lines: readonly string[],
+  said: (kind: string, count: number, rows: string) => string,
+): string[] {
+  const kinds = new Map<string, number[]>();
+  const whole: string[] = [];
+  for (const line of lines) {
+    const row = ROW.exec(line)?.[1];
+    if (row === undefined) {
+      whole.push(line);
+      continue;
+    }
+    const kind = line.replace(ROW, "[*]");
+    const rows = kinds.get(kind) ?? [];
+    rows.push(Number(row));
+    kinds.set(kind, rows);
+  }
+  return [
+    ...whole,
+    ...[...kinds].map(([kind, rows]) => said(kind, rows.length, runs(rows))),
+  ];
+}
+
 /**
  * The refusal of one field given as `forms` with values that differ, at
  * `canonical`, naming each form and its value.
@@ -150,7 +255,7 @@ export function differingForms(
 ): FormConflict {
   return {
     path: canonical,
-    message: `${forms.map(([path]) => pathName(path)).join(" and ")} name the same field with different values: send ${pathName(canonical)} once. Given: ${forms.map(([path, value]) => `${pathName(path)} = ${JSON.stringify(value)}`).join("; ")}.`,
+    message: `${forms.map(([path]) => pathName(path)).join(" and ")} name the same field with different values: send ${pathName(canonical)} once. Given: ${forms.map(([path, value]) => `${pathName(path)} = ${shownValue(JSON.stringify(value))}`).join("; ")}.`,
   };
 }
 
@@ -210,12 +315,39 @@ export function settledInput<T>(normalized: NormalizedInput): T {
   return normalized.input as T;
 }
 
+/**
+ * The readings `data` lists: each one, unless that takes the data past the
+ * result budget. Then the readings of rows are listed once per kind, with
+ * the rows, a {type, target} value written as its field names alone.
+ */
+function listedReadings(
+  data: Readonly<Record<string, unknown>>,
+  applied: readonly string[],
+): readonly string[] {
+  if (
+    JSON.stringify({ ...data, aliasesApplied: applied }).length <=
+    RESULT_BUDGET_CHARS
+  )
+    return applied;
+  return byRow(
+    applied.map((line) =>
+      line
+        .replace(/".*"/s, (quoted) => shownValue(quoted))
+        .replace(/\{[^}]*\}/g, (value) => value.replace(/: [^,}]*/g, "")),
+    ),
+    (kind, count, rows) =>
+      `${kind} (${count} ${count === 1 ? "row" : "rows"}: ${rows})`,
+  );
+}
+
 /** `result` listing what was read in another form, in its text too. */
 export function withReadings<T>(
   result: OperationResult<T>,
   applied: readonly string[],
 ): OperationResult<T> {
   if (applied.length === 0) return result;
+  const data = result.structuredContent as Record<string, unknown>;
+  const listed = listedReadings(data, applied);
   return {
     ...result,
     content: [
@@ -223,13 +355,10 @@ export function withReadings<T>(
       {
         type: "text" as const,
         // Spelled out in the text: text-only hosts never show structuredContent.
-        text: `Read as the canonical input: ${applied.join("; ")}.`,
+        text: `Read as the canonical input: ${listed.join("; ")}.`,
       },
     ],
-    structuredContent: {
-      ...(result.structuredContent as Record<string, unknown>),
-      aliasesApplied: applied,
-    } as unknown as T,
+    structuredContent: { ...data, aliasesApplied: listed } as unknown as T,
   };
 }
 
@@ -276,6 +405,13 @@ function heldAt(root: unknown, path: readonly string[]): unknown {
   return node;
 }
 
+/** The call fields a caller may send inside properties, by where they go. */
+const MOVED_TO_CALL: Readonly<Record<string, string>> = {
+  why: "why",
+  dropsReason: "dropsReason",
+  drops_reason: "dropsReason",
+};
+
 /** Whether `retry` holds the value `leaf` wrote, at the path it was sent in. */
 function keptInPlace(retry: unknown, { path, value }: Leaf): boolean {
   const held = heldAt(retry, path);
@@ -292,7 +428,17 @@ function keptInPlace(retry: unknown, { path, value }: Leaf): boolean {
  */
 function carried(retry: unknown, { path, value }: Leaf): boolean {
   const field = path.at(-1) as string;
-  if (path.length === 3 && path[0] === "relationships" && field === "target")
+  // why and dropsReason sent inside properties are moved to the call.
+  const moved = MOVED_TO_CALL[field];
+  if (
+    moved !== undefined &&
+    path.length === 2 &&
+    path[0] === "properties" &&
+    keptInPlace(retry, { path: [moved], value })
+  )
+    return true;
+  // The rows of the input and of each planned fact.
+  if (path.at(-3) === "relationships" && field === "target")
     return ["from", "to"].some((end) =>
       keptInPlace(retry, { path: [...path.slice(0, -1), end], value }),
     );
@@ -310,13 +456,21 @@ function carried(retry: unknown, { path, value }: Leaf): boolean {
  * beside another field, is not named.
  */
 function shows(message: string, { path, value }: Leaf): boolean {
-  const named = `${pathName(path)} = ${value}`.replace(
-    /[.*+?^${}()|[\]\\]/g,
-    "\\$&",
-  );
-  return new RegExp(`(?<![\\w.\\]-])${named}(?=$|;|\\n| \\(|\\.(?!\\w))`).test(
-    message,
-  );
+  // A string search: a pattern made of a very long value does not compile.
+  const named = `${pathName(path)} = ${shownValue(value)}`;
+  for (
+    let at = message.indexOf(named);
+    at !== -1;
+    at = message.indexOf(named, at + 1)
+  ) {
+    const next = message.slice(at + named.length, at + named.length + 2);
+    if (
+      !/[\w.\]-]/.test(message.charAt(at - 1)) &&
+      /^($|;|\n| \(|\.(?!\w))/.test(next)
+    )
+      return true;
+  }
+  return false;
 }
 
 /** Every text `value` holds, one to a line, as {@link leftOutLine} reads it. */
@@ -347,12 +501,24 @@ export function leftOutLine(
       !shows(message, leaf),
   );
   if (lost.length === 0) return undefined;
-  return `The retry does not keep every value you sent. Left out or replaced: ${lost
-    .map((leaf) => {
-      const field = [...leaf.path].reverse().find((part) => part in BELONGS);
-      return `${pathName(leaf.path)} = ${leaf.value}${field === undefined ? "" : ` (${BELONGS[field]})`}`;
-    })
-    .join("; ")}.`;
+  const belongs = (leaf: Leaf) => {
+    const field = [...leaf.path].reverse().find((part) => part in BELONGS);
+    return field === undefined ? "" : ` (${BELONGS[field]})`;
+  };
+  let listed = lost
+    .map(
+      (leaf) =>
+        `${pathName(leaf.path)} = ${shownValue(leaf.value)}${belongs(leaf)}`,
+    )
+    .join("; ");
+  // Past a quarter of the result budget the places are named without values.
+  if (listed.length > RESULT_BUDGET_CHARS / 4)
+    listed = byRow(
+      lost.map((leaf) => `${pathName(leaf.path)}${belongs(leaf)}`),
+      (kind, count, rows) =>
+        `${kind} (${count} ${count === 1 ? "value" : "values"}, at ${rows})`,
+    ).join("; ");
+  return `The retry does not keep every value you sent. Left out or replaced: ${listed}.`;
 }
 
 /**

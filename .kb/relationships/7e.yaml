@@ -503,3 +503,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-e53347f918fb
+  - type: covered_by
+    from: SYM-input-forms-read-code-file
+    to: TEST-write-input-other-spellings
+    created_at: 2026-12-23T05:37:27.232Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-ccc4234ab30a
+  - type: implements
+    from: SYM-input-forms-read-code-file
+    to: REQ-write-input-other-spellings
+    created_at: 2026-12-23T05:41:31.520Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-b51ca8e616b6

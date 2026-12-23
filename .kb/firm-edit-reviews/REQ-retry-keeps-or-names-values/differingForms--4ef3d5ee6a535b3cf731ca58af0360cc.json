@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "requirementId": "REQ-retry-keeps-or-names-values",
+  "sourceFile": "packages/cli/src/public/operations/input-forms.ts",
+  "symbol": "differingForms",
+  "verdict": "keeps",
+  "note": "Builds the refusal that names every form and its value, long ones by start and length, so no value is left out unnamed",
+  "statementHash": "sha256:ed0ccb107810320ce0129b7ae70c73873cab918c86e1d35cdb986cfee207655a",
+  "codeHash": "sha256:2cd23f44cae50ebad23f71aec1dd26ec842066fdaa1daeb45317b310687dfbfe",
+  "startLine": 248,
+  "endLine": 260,
+  "recordedAt": "2026-12-23T08:06:40.708Z"
+}
