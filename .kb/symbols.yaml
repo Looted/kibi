@@ -66545,22 +66545,6 @@ symbols:
     relationships:
       - type: executable_for
         target: TEST-kibi-engine-rpc-forwarding
-  - id: SYM-engine-types-engine-command-v1
-    title: EngineCommandV1
-    status: active
-    sourceFile: packages/cli/src/engine-types.d.ts
-    symbol_role: type-shape
-    origin:
-      kind: agent
-      recorded_at: 2026-12-23T04:47:47.299Z
-  - id: SYM-runtime-types-engine-command-v1
-    title: EngineCommandV1
-    status: active
-    sourceFile: packages/cli/src/public/operations/runtime-types.ts
-    symbol_role: type-shape
-    origin:
-      kind: agent
-      recorded_at: 2026-12-23T04:47:53.962Z
   - id: SYM-runtime-types-prolog-port
     title: PrologPort
     status: active
