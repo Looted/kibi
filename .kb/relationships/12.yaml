@@ -531,3 +531,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-900144b8b6b8
+  - type: implements
+    from: SYM-agent-core-files-changed-since
+    to: REQ-agent-hooks-ignore-nested-checkout-files
+    created_at: 2026-12-23T08:58:11.546Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-409eeaac8e2d
+  - type: covered_by
+    from: SYM-agent-core-files-changed-since
+    to: TEST-e2e-agent-hooks-nested-checkout
+    created_at: 2026-12-23T08:58:11.602Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-45ac3c9e64f4

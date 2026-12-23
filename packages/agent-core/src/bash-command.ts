@@ -1,6 +1,7 @@
 import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
+import { isOwnedByWorkspace } from "./workspace-optin.js";
 
 /**
  * What a Bash call touches in the workspace.
@@ -82,8 +83,9 @@ export function isSearchCommand(command: string): boolean {
 /**
  * Workspace-relative files git reports as modified or new (untracked, not
  * ignored) whose modification time is not older than `sinceMs`, so files left
- * dirty before the command are not attributed to it. Empty outside a git work
- * tree or when git fails.
+ * dirty before the command are not attributed to it, and neither are the files
+ * of a checkout nested in the workspace. Empty outside a git work tree or when
+ * git fails.
  */
 export function filesChangedSince(root: string, sinceMs: number): string[] {
   // ls-files prints paths relative to its cwd, so a workspace below the
@@ -99,8 +101,16 @@ export function filesChangedSince(root: string, sinceMs: number): string[] {
   for (const relative of listed.stdout.split("\0")) {
     if (relative.length === 0) continue;
     try {
-      const { mtimeMs } = fs.statSync(path.join(root, relative));
-      if (mtimeMs >= sinceMs - MTIME_TOLERANCE_MS) changed.add(relative);
+      const absolute = path.join(root, relative);
+      // git lists a nested repository as its directory, and the files of a
+      // nested Kibi workspace one by one: neither is this workspace's file.
+      const stat = fs.statSync(absolute);
+      if (
+        stat.isFile() &&
+        stat.mtimeMs >= sinceMs - MTIME_TOLERANCE_MS &&
+        isOwnedByWorkspace(root, absolute)
+      )
+        changed.add(relative);
     } catch {
       // Deleted, or removed since git looked.
     }

@@ -218,7 +218,7 @@ export function promptNote(
  * Workspace-relative path of `absolute`, or undefined when the workspace does
  * not own it: outside the root, or in a nested checkout.
  */
-function workspaceRelative(
+export function workspaceRelative(
   workspaceRoot: string,
   absolute: string,
 ): string | undefined {

@@ -643,3 +643,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-5b4ed1553dc0
+  - type: implements
+    from: SYM-vibe-file-context-edit-context
+    to: REQ-agent-hooks-ignore-nested-checkout-files
+    created_at: 2026-12-23T08:58:24.391Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-4f844be637b9
+  - type: covered_by
+    from: SYM-vibe-file-context-edit-context
+    to: TEST-e2e-agent-hooks-nested-checkout
+    created_at: 2026-12-23T08:58:24.451Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-9ea025a9c86e

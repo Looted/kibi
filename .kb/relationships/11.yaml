@@ -573,3 +573,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-49151fc2256f
+  - type: verified_by
+    from: SCEN-agent-hooks-nested-checkout-edit-not-counted
+    to: TEST-e2e-agent-hooks-nested-checkout
+    created_at: 2026-12-23T08:57:33.754Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-f18daf8ea9cc
