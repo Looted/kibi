@@ -100,12 +100,45 @@ describe("Phase 1 Slice 2 consumer contracts", () => {
       "src/extra.ts",
       'export const EXTRA_ROLE: string = "viewer";\n',
     );
+    // A file and a directory of the same name: the file wins without a slash,
+    // the directory with one, as TypeScript resolves them.
+    workspace.write("src/limits.ts", "export const LIMIT: number = 5;\n");
+    workspace.write(
+      "src/limits/index.ts",
+      "export const LIMIT: number = 50;\n",
+    );
+    workspace.write(
+      "src/limits/self.ts",
+      [
+        'import { LIMIT as dot } from ".";',
+        'import { LIMIT as dotSlash } from "./";',
+        "export const SELF: readonly number[] = [dot, dotSlash];",
+      ].join("\n"),
+    );
+    workspace.write(
+      "src/limits/nested/parent.ts",
+      [
+        'import { LIMIT as dots } from "..";',
+        'import { LIMIT as dotsSlash } from "../";',
+        "export const PARENT: readonly number[] = [dots, dotsSlash];",
+      ].join("\n"),
+    );
     workspace.write(
       "src/policy.ts",
       [
         'import { BASE_ROLES } from "./roles";',
         'import { BASE_ROLES as TRAILING_ROLES } from "./roles/";',
         'import { EXTRA_ROLE } from "./extra.js";',
+        'import { LIMIT as FILE_LIMIT } from "./limits";',
+        'import { LIMIT as DIRECTORY_LIMIT } from "./limits/";',
+        'import { SELF } from "./limits/self";',
+        'import { PARENT } from "./limits/nested/parent";',
+        "export const LIMITS: readonly number[] = [",
+        "  FILE_LIMIT,",
+        "  DIRECTORY_LIMIT,",
+        "  ...SELF,",
+        "  ...PARENT,",
+        "];",
         "export const ROLES: readonly string[] = [",
         "  ...BASE_ROLES,",
         "  ...(TRAILING_ROLES.length === 1 ? [EXTRA_ROLE] : []),",
@@ -121,7 +154,7 @@ describe("Phase 1 Slice 2 consumer contracts", () => {
       'const { register } = await import("node:module");',
       `register("data:text/javascript," + encodeURIComponent(${JSON.stringify(TS_RESOLVE_HOOKS)}));`,
       "const mod = await import(pathToFileURL(file).href);",
-      "console.log(JSON.stringify({ roles: mod.ROLES, bun: process.versions.bun ?? null }));",
+      "console.log(JSON.stringify({ roles: mod.ROLES, limits: mod.LIMITS, bun: process.versions.bun ?? null }));",
     ].join("\n");
 
     // The runner's "node" choice is its own executable, so the runner itself
@@ -142,7 +175,11 @@ describe("Phase 1 Slice 2 consumer contracts", () => {
     expect(JSON.parse(String(run.stdout).trim())).toEqual({
       ok: true,
       language: "js",
-      value: { roles: ["admin", "viewer"], bun: null },
+      value: {
+        roles: ["admin", "viewer"],
+        limits: [5, 50, 50, 50, 50, 50],
+        bun: null,
+      },
     });
 
     const status = workspace.json(["status", "--input", "-"], {}, UNSET_LOCALE);
