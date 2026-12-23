@@ -531,3 +531,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-891208776d95
+  - type: executable_for
+    from: SYM-e2e-test-kibi-test-obligation-coverage
+    to: TEST-e2e-kibi-test-obligation-coverage
+    created_at: 2026-12-23T09:23:31.212Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-72b9d8947ec2

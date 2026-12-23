@@ -65416,6 +65416,20 @@ symbols:
       recorded_at: 2026-12-22T09:21:18.004Z
     relationships:
       - type: covered_by
+        target: TEST-e2e-kibi-test-obligation-coverage
+      - type: covered_by
         target: TEST-kibi-test-obligation-coverage
       - type: implements
         target: REQ-kibi-test-obligation-coverage
+  - id: SYM-e2e-test-kibi-test-obligation-coverage
+    title: test-obligation-coverage.test
+    status: active
+    sourceFile: documentation/tests/e2e/packed/test-obligation-coverage.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T09:23:29.838Z
+    relationships:
+      - type: executable_for
+        target: TEST-e2e-kibi-test-obligation-coverage
