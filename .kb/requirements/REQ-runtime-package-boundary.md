@@ -9,8 +9,9 @@ tags:
   - publishing
 origin:
   kind: agent
-  ref: ADR-runtime-layered-ownership
-  recorded_at: '2026-12-23T00:38:30.623Z'
+  ref: 'ADR-runtime-layered-ownership. Maintainer decision, 2026-12-23, on the listed rule wordings: "Approve all as listed".'
+  approved_by: maintainer
+  recorded_at: '2026-12-23T07:55:19.247Z'
 rationale: The MCP server must install without the CLI package, and CLI command code must not spread into the shared runtime (ADR-runtime-layered-ownership).
 semantic_text: Source files of @getkibi/runtime must not import CLI command modules, and @getkibi/mcp must not declare or import @getkibi/cli.
 semantic_inventory_version: kibi.semantic-inventory.v1
@@ -30,6 +31,7 @@ logic_claims:
   - CLAIM-77D8BB159D60BF49
 id: REQ-runtime-package-boundary
 type: req
+approved_by: maintainer
 ---
 Source files of @getkibi/runtime must not import CLI command modules, and @getkibi/mcp must not declare or import @getkibi/cli.
 
@@ -39,4 +41,4 @@ The MCP server must install without the CLI package, and CLI command code must n
 
 ## Source
 
-> ADR-runtime-layered-ownership
+> ADR-runtime-layered-ownership. Maintainer decision, 2026-12-23, on the listed rule wordings: "Approve all as listed".
