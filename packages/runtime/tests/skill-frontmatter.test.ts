@@ -45,3 +45,73 @@ test("skill front matter is read after a byte order mark, and only from a mappin
     rmSync(dir, { recursive: true, force: true });
   }
 });
+
+const FIELDS =
+  "id: s\nname: S\ndescription: S\nversion: 1.0.0\nkibiCompatibility: '*'";
+
+function withSkill(run: (write: (text: string) => string) => void): void {
+  const dir = mkdtempSync(path.join(tmpdir(), "kibi-skill-fm-"));
+  try {
+    run((text) => {
+      writeFileSync(path.join(dir, "SKILL.md"), text);
+      return dir;
+    });
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+test.each([
+  [
+    "trailing spaces after both lines",
+    `---  \n${FIELDS}\n---  \nBody\n`,
+    "Body\n",
+  ],
+  [
+    "CRLF line ends",
+    `---\r\n${FIELDS.replaceAll("\n", "\r\n")}\r\n---\r\nBody\r\n`,
+    "Body\r\n",
+  ],
+  ["a closing line at the end of the file", `---\n${FIELDS}\n---`, ""],
+  ["a `...` closing line", `---\n${FIELDS}\n...\nBody\n`, "Body\n"],
+  [
+    "a key that starts with dashes",
+    `---\n---x: 1\n${FIELDS}\n---\nBody\n`,
+    "Body\n",
+  ],
+  [
+    "an empty rule pair in the body",
+    `---\n${FIELDS}\n---\n---\n---\n`,
+    "---\n---\n",
+  ],
+])("skill front matter is read with %s", (_name, text, body) => {
+  withSkill((write) => {
+    expect(parseSkillBundle(write(text))).toMatchObject({
+      manifest: { id: "s", description: "S" },
+      body,
+    });
+  });
+});
+
+test.each([
+  ["text before the block", `intro\n---\n${FIELDS}\n---\n`],
+  ["a longer opening rule", `----\n${FIELDS}\n---\n`],
+  ["an empty block with trailing spaces", `---  \n---  \n${FIELDS}\n---\n`],
+])("skill front matter is not read from %s", (_name, text) => {
+  withSkill((write) => {
+    expect(() => parseSkillBundle(write(text))).toThrow(
+      "Missing required skill field",
+    );
+  });
+});
+
+test("a bare date in skill front matter is a date, not text", () => {
+  withSkill((write) => {
+    const dir = write(
+      `---\n${FIELDS.replace("description: S", "description: 2026-10-07")}\n---\n`,
+    );
+    expect(() => parseSkillBundle(dir)).toThrow(
+      "Missing required skill field: description",
+    );
+  });
+});

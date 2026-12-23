@@ -733,7 +733,7 @@ function renderEntityDocument(
     { ...existing.frontmatter, ...updates },
     removals,
   );
-  return `---\n${dumpYaml(frontmatter, { noRefs: true, lineWidth: -1, sortKeys: false })}---${bodySuffix}`;
+  return `---\n${dumpYaml(frontmatter)}---${bodySuffix}`;
 }
 
 /** Generated coordinate fields belong exclusively to `.kb/symbol-coordinates.yaml`. */
