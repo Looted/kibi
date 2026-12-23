@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-symbol-manifest-import",
+  "sourceFile": "packages/cli/src/extractors/markdown.ts",
+  "symbol": "extractFromMarkdownString",
+  "verdict": "not_applicable",
+  "note": "Code symbols are imported from symbols.yaml by the symbol extractor, not by this Markdown parser.",
+  "statementHash": "sha256:2108f579a9011d5070089687fcbff213e12e560cfc83493ea9d878f8ef5b46c4",
+  "codeHash": "sha256:123e19df5e0b389f63eeedfb02a709073da6b1e5019684a86ee1f540ec7800cf",
+  "recordedAt": "2026-12-23T02:52:36.758Z"
+}

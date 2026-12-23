@@ -26,11 +26,12 @@ import {
   type SymbolIndex,
   buildIndex,
   queryRelationshipsViaCli,
+  symbolRelationships,
 } from "./symbolIndex";
 
 interface CodeLensMetadata {
   symbolId: string;
-  staticLinks: string[];
+  staticLinks: Array<{ type: string; from: string; to: string }>;
   sourceFile?: string | undefined;
   sourceLine?: number | undefined;
 }
@@ -79,8 +80,7 @@ export class KibiCodeLensProvider implements vscode.CodeLensProvider {
       // Store metadata in WeakMap
       codeLensMetadata.set(lens, {
         symbolId: entry.id,
-        // buildIndex gives every entry a links list.
-        staticLinks: entry.links as string[],
+        staticLinks: symbolRelationships(entry),
         sourceFile: entry.sourceFile,
         sourceLine: entry.sourceLine,
       });
@@ -109,7 +109,6 @@ export class KibiCodeLensProvider implements vscode.CodeLensProvider {
 
     if (cached && now - cached.timestamp < this.sharedCache.getTTL()) {
       relationships = this.mergeStaticLinks(
-        symbolId,
         staticLinks,
         cached.data as Array<{ type: string; from: string; to: string }>,
       );
@@ -156,26 +155,19 @@ export class KibiCodeLensProvider implements vscode.CodeLensProvider {
 
   private async fetchRelationships(
     symbolId: string,
-    staticLinksFromMetadata: string[],
+    staticLinksFromMetadata: Array<{ type: string; from: string; to: string }>,
   ): Promise<Array<{ type: string; from: string; to: string }>> {
     const rels = queryRelationshipsViaCli(symbolId, this.workspaceRoot);
 
-    return this.mergeStaticLinks(symbolId, staticLinksFromMetadata, rels);
+    return this.mergeStaticLinks(staticLinksFromMetadata, rels);
   }
 
   private mergeStaticLinks(
-    symbolId: string,
-    staticLinks: string[],
+    staticLinks: Array<{ type: string; from: string; to: string }>,
     relationships: Array<{ type: string; from: string; to: string }>,
   ): Array<{ type: string; from: string; to: string }> {
-    const staticRels = staticLinks.map((linkId) => ({
-      type: "relates_to",
-      from: symbolId,
-      to: linkId,
-    }));
-
-    // Keep static links first for backward compatibility and dedupe exact tuples.
-    const merged = [...staticRels, ...relationships];
+    // Manifest links first; exact tuples are listed once.
+    const merged = [...staticLinks, ...relationships];
     const seen = new Set<string>();
     const deduped: Array<{ type: string; from: string; to: string }> = [];
     for (const rel of merged) {
@@ -201,11 +193,11 @@ export class KibiCodeLensProvider implements vscode.CodeLensProvider {
     manifestWatcher.onDidCreate(onManifestChange);
     manifestWatcher.onDidDelete(onManifestChange);
 
-    // Watch journaled branch heads and legacy RDF files
+    // Watch the head pointer of every branch store
     const kbWatcher = vscode.workspace.createFileSystemWatcher(
       new vscode.RelativePattern(
         vscode.Uri.file(this.workspaceRoot),
-        ".kb/{branches/*/CURRENT,branches/**/kb.rdf}",
+        ".kb/branches/*/CURRENT",
       ),
     );
 

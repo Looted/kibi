@@ -9,26 +9,31 @@ import kibiOpencodePlugin from "../src/plugin.js";
 test("each hook of the plugin made by the real entry records the hook route when KIBI_ROUTE_TRACE is set", async () => {
   const workspace = mkdtempSync(join(tmpdir(), "kibi-opencode-trace-ws-"));
   const directory = mkdtempSync(join(tmpdir(), "kibi-opencode-trace-"));
-  const hooks = await kibiOpencodePlugin({
-    directory: workspace,
-    worktree: workspace,
-  });
-  expect(
-    Object.values(hooks).every((hook) => typeof hook === "function"),
-  ).toBe(true);
-  process.env.KIBI_ROUTE_TRACE = directory;
+  const previousTrace = process.env.KIBI_ROUTE_TRACE;
   try {
+    const hooks = await kibiOpencodePlugin({
+      directory: workspace,
+      worktree: workspace,
+    });
+    expect(
+      Object.values(hooks).every((hook) => typeof hook === "function"),
+    ).toBe(true);
+    process.env.KIBI_ROUTE_TRACE = directory;
     await hooks.event?.({ event: { type: "session.start", properties: {} } });
+    const entries = readRouteTrace(directory);
+    const names = entries.map(({ name }) => name);
+    expect(entries.every(({ route }) => route === "hook")).toBe(true);
+    expect(names).toContain("opencode:event");
+    expect(names.every((name) => name.startsWith("opencode:"))).toBe(true);
   } finally {
-    Reflect.deleteProperty(process.env, "KIBI_ROUTE_TRACE");
+    if (previousTrace === undefined) {
+      Reflect.deleteProperty(process.env, "KIBI_ROUTE_TRACE");
+    } else {
+      process.env.KIBI_ROUTE_TRACE = previousTrace;
+    }
+    rmSync(directory, { recursive: true, force: true });
+    rmSync(workspace, { recursive: true, force: true });
   }
-  const entries = readRouteTrace(directory);
-  const names = entries.map(({ name }) => name);
-  expect(entries.every(({ route }) => route === "hook")).toBe(true);
-  rmSync(directory, { recursive: true, force: true });
-  rmSync(workspace, { recursive: true, force: true });
-  expect(names).toContain("opencode:event");
-  expect(names.every((name) => name.startsWith("opencode:"))).toBe(true);
 });
 
 test("the plugin module offers no seam that records a route for hooks it did not make", () => {

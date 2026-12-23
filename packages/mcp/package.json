@@ -5,7 +5,6 @@
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.2",
     "fast-glob": "^3.2.12",
-    "yaml": "^2.9.1",
     "@getkibi/runtime": "^2.36.0",
     "@getkibi/core": "^0.37.0",
     "zod": "^4.6.7",
@@ -35,12 +34,12 @@
   "scripts": {
     "test": "bun test",
     "dev": "bun run bin/kibi-mcp",
-    "clean": "rm -rf dist ../../.cache/tsc/mcp.tsbuildinfo",
+    "clean": "rm -rf dist",
     "build": "npm run clean && tsc -p tsconfig.json",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "prepack": "npm run build && node ../../scripts/verify-package-contract.mjs @getkibi/mcp"
   },
-  "files": ["dist", "bin"],
+  "files": ["dist", "bin", "!dist/**/*.tsbuildinfo"],
   "engines": {
     "node": ">=22"
   },

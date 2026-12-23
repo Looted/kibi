@@ -630,16 +630,16 @@ relationships:
     source: mcp://kibi/upsert
     id: rel-c527b9fb436d
   - type: implements
-    from: SYM-cli-classify-kibi-error-code
-    to: REQ-prolog-permission-error-names-refusal
-    created_at: 2026-12-22T04:53:21.072Z
+    from: SYM-vibe-file-context-edit-context
+    to: REQ-agent-hooks-ignore-nested-checkout-files
+    created_at: 2026-12-23T08:58:24.391Z
     created_by: kibi/upsert
     source: mcp://kibi/upsert
-    id: rel-fb8ad64b4b8e
+    id: rel-4f844be637b9
   - type: covered_by
-    from: SYM-cli-classify-kibi-error-code
-    to: TEST-prolog-permission-error-names-refusal
-    created_at: 2026-12-22T04:53:21.136Z
+    from: SYM-vibe-file-context-edit-context
+    to: TEST-e2e-agent-hooks-nested-checkout
+    created_at: 2026-12-23T08:58:24.451Z
     created_by: kibi/upsert
     source: mcp://kibi/upsert
-    id: rel-5b4ed1553dc0
+    id: rel-9ea025a9c86e

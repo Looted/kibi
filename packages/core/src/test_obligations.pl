@@ -1,14 +1,17 @@
-% Multi-dimensional test obligation solver for Kibi requirements and ADRs.
+% Multi-dimensional test obligation solver for Kibi requirements.
 %
 % Composes cases.pl (numeric/set boundaries and cardinality), logic_ir.pl
 % (kibi.logic.v1 MC/DC clause-flip and unless-exception witnesses), intervals.pl
 % (exact numeric satisfiability pruning for 2-wise cross-fact interactions),
-% and string/regex + state_machine/precedes negative classes into deterministic
-% OBL-<12HEX> test obligations.
+% and string and state-order (precedes/transitions) negative classes into
+% deterministic OBL-<12HEX> test obligations.
 %
-% Inline previews respect the advisor preview limit (<= 12) while always
-% reporting totalObligations and supporting deterministic pagination via
-% offset/limit for kb_derive_test_plan and derive_obligations RPC callers.
+% An obligation is covered only by a scenario that exercises it: one of its
+% assumed facts states the values the obligation is about.  An obligation no
+% scenario fact can state is unspecified, never covered.
+%
+% A page holds at most 12 obligations unless the caller asks for more (up to
+% 200), and always reports totalObligations.
 
 :- module(test_obligations, [
     obligation_preview_limit/1,
@@ -20,7 +23,7 @@
     string_and_order_obligations/2
 ]).
 
-:- use_module(library(apply), [include/3, exclude/3, maplist/3]).
+:- use_module(library(apply), [include/3, maplist/2, maplist/3]).
 :- use_module(library(crypto), [crypto_data_hash/3]).
 :- use_module(library(lists), [member/2, append/3, nth0/3, reverse/2]).
 :- use_module('kb.pl', [
@@ -39,11 +42,12 @@
     scenario_expects/2,
     outcome_matches/2
 ]).
+:- use_module('claim_obligations.pl', [edge_member/2]).
 :- use_module('logic_ir.pl', [logic_rule_from_props/2]).
 :- use_module('intervals.pl', [numeric_constraints_satisfiable/2]).
 
 %% obligation_preview_limit(-Limit)
-% Inline preview cap aligned with REQ-advisor-case-preview-limit (<= 12).
+% Page size when the caller asks for none.
 obligation_preview_limit(12).
 
 %% obligation_id(+Dimension, +ClaimKey, +Generator, +Spec, -Id)
@@ -65,18 +69,20 @@ obligation_coverage_summary(EntityId, Summary) :-
         covered: Report.coveredCount,
         uncovered: Report.uncoveredCount,
         waived: Report.waivedCount,
+        unspecified: Report.unspecifiedCount,
         previewLimitReached: Report.previewLimitReached,
         byDimension: Report.byDimension
     }.
 
 %% requirement_test_obligations(+EntityId, +Options, -Report)
-% Derive all multi-dimensional test obligations for a requirement or ADR.
+% Derive all multi-dimensional test obligations for a requirement.
 % Options is a dict supporting optional keys:
-%   - limit: integer (default 12; capped at 200 for paginated queries)
+%   - limit: integer (default 12; capped at 200)
 %   - offset: integer (default 0)
 %   - dimensions: list of dimension atoms/strings to include
 requirement_test_obligations(EntityId, Options, Report) :-
-    option_int(Options, limit, 12, Limit0),
+    obligation_preview_limit(DefaultLimit),
+    option_int(Options, limit, DefaultLimit, Limit0),
     option_int(Options, offset, 0, Offset0),
     Limit is max(0, min(Limit0, 200)),
     Offset is max(0, Offset0),
@@ -125,6 +131,7 @@ requirement_test_obligations(EntityId, Options, Report) :-
     count_coverage(AllObligations, covered, CoveredCount),
     count_coverage(AllObligations, uncovered, UncoveredCount),
     count_coverage(AllObligations, waived, WaivedCount),
+    count_coverage(AllObligations, unspecified, UnspecifiedCount),
 
     count_dimension(AllObligations, numeric_boundary, NumCount),
     count_dimension(AllObligations, logic_mcdc, McdcCount),
@@ -132,8 +139,7 @@ requirement_test_obligations(EntityId, Options, Report) :-
     count_dimension(AllObligations, string_regex, StrCount),
     count_dimension(AllObligations, state_order, OrderCount),
 
-    obligation_preview_limit(PreviewLimit),
-    (   Total > PreviewLimit -> PreviewLimitReached = true ; PreviewLimitReached = false ),
+    (   Total > Limit -> PreviewLimitReached = true ; PreviewLimitReached = false ),
 
     slice_obligations(AllObligations, Offset, Limit, Page),
     length(Page, PageLen),
@@ -146,6 +152,7 @@ requirement_test_obligations(EntityId, Options, Report) :-
         coveredCount: CoveredCount,
         uncoveredCount: UncoveredCount,
         waivedCount: WaivedCount,
+        unspecifiedCount: UnspecifiedCount,
         offset: Offset,
         limit: Limit,
         hasMore: HasMore,
@@ -169,7 +176,7 @@ numeric_boundary_obligation(FactId, ScenIds, Obl) :-
     Case = case(CaseId, ClaimKey, FactId, Subject-Property, Generator, Constraint, Predicted),
     case_dict(Case, CDict),
     case_covering_scenarios(ScenIds, Case, Covering),
-    obligation_coverage_state(Covering, Predicted, Waiver, Coverage),
+    obligation_coverage_state(Covering, Predicted, expressible, Waiver, Coverage),
     obligation_id(numeric_boundary, ClaimKey, Generator, Constraint, OblId),
     Obl = _{
         obligationId: OblId,
@@ -204,8 +211,10 @@ mcdc_rule_obligations(RuleFactId, ScenIds, Obligations) :-
         findall(Obl,
             (   member(spec(Generator, Desc, Predicted, KeyTerm), AllSpecs),
                 obligation_id(logic_mcdc, ClaimKey, Generator, KeyTerm, OblId),
-                rule_obligation_covering(ScenIds, RuleFactId, Predicted, Covering),
-                obligation_coverage_state(Covering, Predicted, Waiver, Coverage),
+                rule_witness(KeyTerm, Body, Exceptions, Witness),
+                witness_scenarios(ScenIds, Predicted, rule_exercised(Witness), Covering),
+                witness_state(rule_expressible(Witness), Expressible),
+                obligation_coverage_state(Covering, Predicted, Expressible, Waiver, Coverage),
                 Obl = _{
                     obligationId: OblId,
                     dimension: logic_mcdc,
@@ -286,16 +295,107 @@ expr_label(any(Items), Label) :- !,
 expr_label(Other, Label) :-
     format(atom(Label), '~q', [Other]).
 
-rule_obligation_covering(ScenIds, RuleFactId, Predicted, Covering) :-
-    findall(ScenId,
-        (   member(ScenId, ScenIds),
-            \+ draft_scenario(ScenId),
-            scenario_expects(ScenId, Expects),
-            outcome_matches(Predicted, Expects),
-            kb_relationship(assumes, ScenId, RuleFactId)
+% A witness names the value each body clause must take and the exception (if
+% any) that must hold; no other exception may hold.
+rule_witness(all_true(_), all(Items), Exceptions, witness(Required, Exceptions)) :-
+    findall(Item-true, member(Item, Items), Required).
+rule_witness(flip_conjunct(Index, _), all(Items), Exceptions, witness(Required, Exceptions)) :-
+    flipped(Items, Index, false, true, Required).
+rule_witness(flip_disjunct(Index, _), any(Items), Exceptions, witness(Required, Exceptions)) :-
+    flipped(Items, Index, true, false, Required).
+rule_witness(all_false(_), any(Items), Exceptions, witness(Required, Exceptions)) :-
+    findall(Item-false, member(Item, Items), Required).
+rule_witness(cond_true(_), Body, Exceptions, witness([Body-true], Exceptions)).
+rule_witness(cond_false(_), Body, Exceptions, witness([Body-false], Exceptions)).
+rule_witness(exception_override(Index, _), Body, Exceptions, witness(Required, Others)) :-
+    nth0(Index, Exceptions, Exception, Others),
+    (   Body == none
+    ->  Required = [Exception-true]
+    ;   Required = [Body-true, Exception-true]
+    ).
+
+flipped(Items, Index, Flipped, Other, Required) :-
+    findall(Item-Value,
+        (   nth0(Position, Items, Item),
+            (   Position =:= Index -> Value = Flipped ; Value = Other )
         ),
-        Covering0),
-    sort(Covering0, Covering).
+        Required).
+
+% Predicate facts can state the value of an atom and of not/all/any over
+% atoms.  They state nothing about compare, count or temporal expressions.
+rule_expressible(witness(Required, _)) :-
+    maplist(expressible_value, Required).
+
+expressible_value(Expr-Value) :- expressible(Expr, Value).
+
+expressible(atom(_, _, Args, _, _), _) :-
+    maplist(rule_argument(_), Args, _).
+expressible(not(Inner), Value) :-
+    negated(Value, Negated),
+    expressible(Inner, Negated).
+expressible(all(Items), true) :- !,
+    forall(member(Item, Items), expressible(Item, true)).
+expressible(all(Items), false) :-
+    member(Item, Items),
+    expressible(Item, false).
+expressible(any(Items), true) :-
+    member(Item, Items),
+    expressible(Item, true).
+expressible(any(Items), false) :-
+    forall(member(Item, Items), expressible(Item, false)).
+
+negated(true, false).
+negated(false, true).
+
+% The scenario's predicate facts give the witness its values under one
+% binding of the rule's variables.
+rule_exercised(witness(Required, Forbidden), ScenId) :-
+    findall(holds(Namespace, Name, Args, Polarity),
+        (   kb_relationship(assumes, ScenId, FactId),
+            kb:predicate_fact(FactId, Namespace, Name, Args, Polarity)
+        ),
+        Facts),
+    maplist(assumed_clause(Facts, Bindings), Required),
+    \+ ( member(Exception, Forbidden),
+         assumed(Exception, true, Facts, Bindings)
+       ),
+    !.
+
+assumed_clause(Facts, Bindings, Expr-Value) :-
+    assumed(Expr, Value, Facts, Bindings).
+
+% Bindings is an open list of VariableName-Value pairs.
+assumed(atom(Namespace, Name, Args, Polarity, _), Value, Facts, Bindings) :-
+    maplist(rule_argument(Bindings), Args, Values),
+    member(holds(Namespace, Name, Values, Asserted), Facts),
+    literal_value(Polarity, Asserted, Value).
+assumed(not(Inner), Value, Facts, Bindings) :-
+    negated(Value, Negated),
+    assumed(Inner, Negated, Facts, Bindings).
+assumed(all(Items), true, Facts, Bindings) :- !,
+    maplist(assumed_as(true, Facts, Bindings), Items).
+assumed(all(Items), false, Facts, Bindings) :-
+    member(Item, Items),
+    assumed(Item, false, Facts, Bindings).
+assumed(any(Items), true, Facts, Bindings) :-
+    member(Item, Items),
+    assumed(Item, true, Facts, Bindings).
+assumed(any(Items), false, Facts, Bindings) :-
+    maplist(assumed_as(false, Facts, Bindings), Items).
+
+assumed_as(Value, Facts, Bindings, Expr) :-
+    assumed(Expr, Value, Facts, Bindings).
+
+rule_argument(Bindings, var(Name, _), Value) :-
+    memberchk(Name-Value, Bindings).
+rule_argument(_, const(Value, _), Value).
+rule_argument(_, number(Number, _), Value) :-
+    format(atom(Value), '~w', [Number]).
+
+literal_value(positive, assert, true).
+literal_value(positive, deny, false).
+literal_value(negative, assert, false).
+literal_value(negative, deny, true).
 
 % ---------------------------------------------------------------------------
 % Dimension 3: Feasible 2-wise cross-fact interactions (intervals.pl pruned)
@@ -354,10 +454,14 @@ build_pairwise_obligation(C1, C2, ScenIds, Obl) :-
            [Subj1, Prop1, D1.constraint, Subj2, Prop2, D2.constraint]),
     format(atom(JointKey), '~w+~w', [Key1, Key2]),
     obligation_id(pairwise, JointKey, pairwise_2wise, pair(Gen1, Con1, Gen2, Con2), OblId),
-    case_covering_scenarios(ScenIds, C1, Cov1),
-    case_covering_scenarios(ScenIds, C2, Cov2),
+    % A scenario exercises the pair when it lands in both classes and expects
+    % the outcome of the combination, not of each class on its own.
+    with_prediction(C1, Predicted, Joint1),
+    with_prediction(C2, Predicted, Joint2),
+    case_covering_scenarios(ScenIds, Joint1, Cov1),
+    case_covering_scenarios(ScenIds, Joint2, Cov2),
     intersection_sorted(Cov1, Cov2, Covering),
-    (   Covering \== [] -> Coverage = covered ; Coverage = uncovered ),
+    obligation_coverage_state(Covering, Predicted, expressible, _{}, Coverage),
     Obl = _{
         obligationId: OblId,
         dimension: pairwise,
@@ -370,6 +474,12 @@ build_pairwise_obligation(C1, C2, ScenIds, Obl) :-
         scenarios: Covering,
         assumptions: [D1.assumption, D2.assumption]
     }.
+
+with_prediction(
+    case(Id, ClaimKey, FactId, Key, Generator, Constraint, _),
+    Predicted,
+    case(Id, ClaimKey, FactId, Key, Generator, Constraint, Predicted)
+).
 
 combine_predictions(rejection, _, rejection) :- !.
 combine_predictions(_, rejection, rejection) :- !.
@@ -412,8 +522,10 @@ string_and_order_obligations_for_fact(FactId, ScenIds, Obligations) :-
                 ;   order_obligation_spec(Subject, Property, Op, ValueType, Value, Dim, Gen, Desc, Pred, SpecTerm)
                 ),
                 obligation_id(Dim, ClaimKey, Gen, SpecTerm, OblId),
-                rule_obligation_covering(ScenIds, FactId, Pred, Covering),
-                obligation_coverage_state(Covering, Pred, Waiver, Coverage),
+                Witness = value(Subject, Property, SpecTerm),
+                witness_scenarios(ScenIds, Pred, value_exercised(Witness), Covering),
+                witness_state(value_expressible(Witness), Expressible),
+                obligation_coverage_state(Covering, Pred, Expressible, Waiver, Coverage),
                 Obl = _{
                     obligationId: OblId,
                     dimension: Dim,
@@ -432,15 +544,43 @@ string_and_order_obligations_for_fact(FactId, ScenIds, Obligations) :-
     ;   Obligations = []
     ).
 
-% String / regex boundary and delimiter negatives
+% String boundary and delimiter classes
 string_obligation_spec(Subject, Property, Op, string, Value, string_regex, string_empty, Desc, Pred, empty(Subject, Property)) :-
-    (   Value == '' -> Pred = success ; Pred = rejection ),
+    string_prediction(Op, Value, empty, Pred),
     format(string(Desc), 'Empty string boundary for ~w.~w (~w ~w)', [Subject, Property, Op, Value]).
-string_obligation_spec(Subject, Property, Op, string, Value, string_regex, string_whitespace, Desc, rejection, whitespace(Subject, Property)) :-
-    Value \== '',
+string_obligation_spec(Subject, Property, Op, string, Value, string_regex, string_whitespace, Desc, Pred, whitespace(Subject, Property)) :-
+    text_string(Value, Text),
+    Text \== "",
+    string_prediction(Op, Value, whitespace, Pred),
     format(string(Desc), 'Whitespace-only boundary for ~w.~w (~w ~w)', [Subject, Property, Op, Value]).
-string_obligation_spec(Subject, Property, Op, string, Value, string_regex, string_delimiter_negative, Desc, rejection, delimiter(Subject, Property, Value)) :-
+string_obligation_spec(Subject, Property, Op, string, Value, string_regex, string_delimiter_negative, Desc, Pred, delimiter(Subject, Property, Value)) :-
+    string_prediction(Op, Value, delimiter, Pred),
     format(string(Desc), 'Delimiter/newline negative for ~w.~w (~w ~w)', [Subject, Property, Op, Value]).
+
+% Only eq decides a class: it refuses every other string.  A class that holds
+% the value itself among others is left open, as is any neq or matches claim.
+string_prediction(Op, Value, Class, Predicted) :-
+    text_string(Value, Text),
+    (   Op \== eq
+    ->  Predicted = unspecified
+    ;   \+ in_string_class(Class, Text)
+    ->  Predicted = rejection
+    ;   Class == empty
+    ->  Predicted = success
+    ;   Predicted = unspecified
+    ).
+
+in_string_class(empty, "").
+in_string_class(whitespace, Text) :-
+    Text \== "",
+    normalize_space(string(""), Text).
+in_string_class(delimiter, Text) :-
+    member(Delimiter, ["\n", "\r", "\t", ",", ";", "|"]),
+    sub_string(Text, _, _, _, Delimiter),
+    !.
+
+text_string(Value, Text) :-
+    format(string(Text), '~w', [Value]).
 
 % Precedes & state_machine transitions order negatives
 order_obligation_spec(Subject, precedes, includes, set, Members, state_order, precedes_valid_order, Desc, success, precedes_ok(First, Second)) :-
@@ -471,35 +611,87 @@ order_obligation_spec(Subject, transitions, Op, set, Members, state_order, state
     member(Pair, Members),
     split_arrow_pair(Pair, From, To),
     From \== To,
-    format(atom(ReversePair), '~w -> ~w', [To, From]),
-    \+ member_arrow_match(ReversePair, Members),
+    \+ ( member(Other, Members),
+         split_arrow_pair(Other, To, From)
+       ),
     format(string(Desc), 'Forbidden reverse transition negative on ~w: ~w -> ~w not in transition set', [Subject, To, From]).
 
+% The two ends of an "a -> b" (or U+2192) member; hyphens and '>' inside a
+% name belong to the name.
 split_arrow_pair(Raw, First, Second) :-
-    (   atom(Raw) -> atom_string(Raw, Str)
-    ;   string(Raw) -> Str = Raw
-    ),
-    split_string(Str, "->", " \t\n\r", Parts),
-    exclude(=(""), Parts, [FStr, SStr]),
-    atom_string(First, FStr),
-    atom_string(Second, SStr).
+    edge_member(Raw, Spelled),
+    once(sub_string(Spelled, Before, _, After, "->")),
+    sub_string(Spelled, 0, Before, _, FirstText),
+    sub_string(Spelled, _, After, 0, SecondText),
+    FirstText \== "",
+    SecondText \== "",
+    atom_string(First, FirstText),
+    atom_string(Second, SecondText).
 
-member_arrow_match(TargetAtom, Members) :-
-    split_arrow_pair(TargetAtom, TF, TS),
-    member(M, Members),
-    split_arrow_pair(M, TF, TS),
+% ---------------------------------------------------------------------------
+% String and order witnesses
+% ---------------------------------------------------------------------------
+% The pair a scenario states to exercise an order obligation.  A missing
+% predecessor is the absence of a pair, which no fact states.
+exercised_pair(precedes_ok(First, Second), First, Second).
+exercised_pair(precedes_inverted(Second, First), Second, First).
+exercised_pair(transition_ok(From, To), From, To).
+exercised_pair(transition_forbidden(To, From), To, From).
+
+value_expressible(value(_, _, Spec)) :-
+    Spec \= precedes_missing(_, _).
+
+value_exercised(value(Subject, Property, Spec), ScenId) :-
+    kb_relationship(assumes, ScenId, FactId),
+    kb:fact_property_tuple(FactId, Subject, Property, AuthoredOp, ValueType, Value, _, _, Polarity),
+    effective_operator(Polarity, AuthoredOp, Op),
+    assumed_states(Spec, ValueType, Op, Value),
     !.
+
+% An order scenario states exactly the one pair it exercises, so a scenario
+% that assumes a whole transition set covers none of them.
+assumed_states(Spec, set, Op, [Member]) :-
+    exercised_pair(Spec, From, To),
+    memberchk(Op, [eq, includes]),
+    split_arrow_pair(Member, From, To).
+assumed_states(empty(_, _), string, eq, Value) :-
+    text_string(Value, Text),
+    in_string_class(empty, Text).
+assumed_states(whitespace(_, _), string, eq, Value) :-
+    text_string(Value, Text),
+    in_string_class(whitespace, Text).
+assumed_states(delimiter(_, _, _), string, eq, Value) :-
+    text_string(Value, Text),
+    in_string_class(delimiter, Text).
 
 % ---------------------------------------------------------------------------
 % Helpers
 % ---------------------------------------------------------------------------
-obligation_coverage_state(Covering, Predicted, Waiver, Coverage) :-
+% The non-draft scenarios that expect the predicted outcome and exercise the
+% obligation.
+witness_scenarios(ScenIds, Predicted, Exercised, Covering) :-
+    findall(ScenId,
+        (   member(ScenId, ScenIds),
+            \+ draft_scenario(ScenId),
+            scenario_expects(ScenId, Expects),
+            outcome_matches(Predicted, Expects),
+            call(Exercised, ScenId)
+        ),
+        Covering0),
+    sort(Covering0, Covering).
+
+witness_state(Goal, State) :-
+    (   \+ \+ call(Goal) -> State = expressible ; State = inexpressible ).
+
+obligation_coverage_state(Covering, Predicted, Expressible, Waiver, Coverage) :-
     (   Covering \== []
     ->  Coverage = covered
     ;   Predicted == unspecified
     ->  Coverage = unspecified
     ;   get_dict(approvedBy, Waiver, _)
     ->  Coverage = waived
+    ;   Expressible == inexpressible
+    ->  Coverage = unspecified
     ;   Coverage = uncovered
     ).
 

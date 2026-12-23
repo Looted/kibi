@@ -11,7 +11,7 @@
       "default": "./dist/index.js"
     }
   },
-  "files": ["dist", "CHANGELOG.md", "README.md"],
+  "files": ["dist", "CHANGELOG.md", "README.md", "!dist/**/*.tsbuildinfo"],
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "typecheck": "tsc -p tsconfig.json --noEmit",

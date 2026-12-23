@@ -384,6 +384,20 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-abbdc06f2268
+  - type: validates
+    from: TEST-kibi-domain-member-coverage
+    to: SCEN-kibi-domain-member-coverage
+    created_at: 2026-12-18T14:52:06.522Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-acba9a03fdf6
+  - type: validates
+    from: TEST-kibi-domain-member-coverage
+    to: SCEN-NEG-kibi-domain-member-coverage
+    created_at: 2026-12-18T14:52:06.595Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-72398c07fe23
   - type: assumes
     from: SCEN-claude-antigravity-guarded-change-warns-agent
     to: FACT-claude-antigravity-guarded-change-warns
@@ -398,3 +412,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-bec8b8088fe9
+  - type: implements
+    from: SYM-session-state-store-max-session-paths
+    to: REQ-shared-session-state-store-keep-state
+    created_at: 2026-12-23T00:30:23.588Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-c455a8c1dce7
+  - type: covered_by
+    from: SYM-session-state-store-max-session-paths
+    to: TEST-agent-core-hook-engine
+    created_at: 2026-12-23T00:30:23.613Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-9fd2b1ab922b

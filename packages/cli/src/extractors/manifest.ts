@@ -398,7 +398,7 @@ function cloneManifestSymbols(
 
 /**
  * Parse a manifest document and run `extract` on it. Every failure surfaces
- * as a ManifestError; js-yaml and the extractors only throw Error instances.
+ * as a ManifestError; the YAML parser and the extractors only throw Error instances.
  */
 function withParsedManifest<T>(
   content: string,

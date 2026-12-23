@@ -27,8 +27,7 @@ const bare = {
 };
 const RELS =
   "[rel(relates_to, 'it''s', 'o''k', []), rel(depends_on, 'REQ-1', 'B', [])]";
-const ENSURE =
-  "(current_predicate(checks:what_if_analysis_json/2) -> true ; module_property(kb, file(KbFile)), file_directory_name(KbFile, KbDir), directory_file_path(KbDir, 'checks.pl', ChecksFile), use_module(ChecksFile))";
+const ENSURE = "kb:kb_use_core_module('checks.pl')";
 
 describe("store goals", () => {
   test("commit one entity with its relationships", () => {

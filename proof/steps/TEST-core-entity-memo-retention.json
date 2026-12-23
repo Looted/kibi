@@ -1,0 +1,14 @@
+{
+  "test_id": "TEST-core-entity-memo-retention",
+  "steps": [
+    [
+      "swipl",
+      "-q",
+      "-g",
+      "load_test_files([]),run_tests(entity_memo)",
+      "-t",
+      "halt",
+      "packages/core/tests/entity_memo.plt"
+    ]
+  ]
+}

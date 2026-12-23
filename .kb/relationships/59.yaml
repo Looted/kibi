@@ -560,16 +560,72 @@ relationships:
     source: mcp://kibi/upsert
     id: rel-f025261174c5
   - type: implements
-    from: SYM-agent-core-find-local-kibi-mcp-bin
-    to: REQ-claude-unowned-project-silence
-    created_at: 2026-12-22T06:14:30.194Z
+    from: SYM-staged-code-resolver-link-target
+    to: REQ-kibi-check-domain-staged-read
+    created_at: 2026-12-19T17:50:27.598Z
     created_by: kibi/upsert
     source: mcp://kibi/upsert
-    id: rel-69757ad81e9a
+    id: rel-444b2c1faf50
   - type: covered_by
-    from: SYM-agent-core-find-local-kibi-mcp-bin
-    to: TEST-claude-code-kibi-plugin-v1
-    created_at: 2026-12-22T06:14:30.232Z
+    from: SYM-staged-code-resolver-link-target
+    to: TEST-kibi-domain-staged-read
+    created_at: 2026-12-19T17:50:27.627Z
     created_by: kibi/upsert
     source: mcp://kibi/upsert
-    id: rel-26b50c7ca62c
+    id: rel-8a979983b51c
+  - type: specified_by
+    from: REQ-property-alignment-sdk-contract
+    to: SCEN-property-alignment-capability
+    created_at: 2026-12-21T23:06:41.249Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-e64da133d1a1
+  - type: specified_by
+    from: REQ-property-alignment-sdk-contract
+    to: SCEN-NEG-property-alignment-cross-dimension
+    created_at: 2026-12-21T23:06:41.343Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-b49866c3aea8
+  - type: specified_by
+    from: REQ-property-alignment-protocol-registration
+    to: SCEN-property-alignment-capability
+    created_at: 2026-12-21T23:06:48.646Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-85f7fcdff4d2
+  - type: specified_by
+    from: REQ-property-alignment-protocol-registration
+    to: SCEN-NEG-property-alignment-cross-dimension
+    created_at: 2026-12-21T23:06:48.744Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-c1ab51b5792c
+  - type: constrains
+    from: REQ-property-alignment-sdk-contract
+    to: FACT-SUBJ-kibi-property-alignment-capability
+    created_at: 2026-12-21T23:16:36.135Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-8522cdba9335
+  - type: requires_property
+    from: REQ-property-alignment-sdk-contract
+    to: FACT-PROP-property-alignment-sdk-additive
+    created_at: 2026-12-21T23:16:36.325Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-99a2fb963445
+  - type: constrains
+    from: REQ-property-alignment-protocol-registration
+    to: FACT-SUBJ-kibi-property-alignment-capability
+    created_at: 2026-12-21T23:17:24.314Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-4ac9a64575bd
+  - type: requires_property
+    from: REQ-property-alignment-protocol-registration
+    to: FACT-PROP-property-alignment-protocol-registered
+    created_at: 2026-12-21T23:17:24.385Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-f7037e6a6ed2

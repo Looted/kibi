@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
-import { mkdtempSync, rmSync } from "node:fs";
+import { existsSync, mkdtempSync, rmSync } from "node:fs";
 import net from "node:net";
 import os from "node:os";
 import path from "node:path";
@@ -78,75 +78,122 @@ describe("engine goal sandbox grammar fuzzing and socket frame boundary fuzzing"
     if (root) rmSync(root, { recursive: true, force: true });
   });
 
-  test("rejects 100% of adversarial executable escape goals while keeping the daemon healthy", async () => {
-    const forbiddenCallArb = fc.oneof(
-      fc.constantFrom(
-        "halt",
-        "abort",
-        "break",
-        "shell('id')",
-        "system('uname -a')",
-        "process_create(path(sh), [], [])",
-        "win_exec('cmd.exe', normal)",
-        "unix(system('id'))",
-        "consult('/tmp/evil.pl')",
-        "load_files(['/tmp/evil.pl'])",
-        "open('/etc/passwd', read, S)",
-        "close(user_input)",
-        "delete_file('/tmp/x')",
-        "rename_file('/tmp/a', '/tmp/b')",
-        "make_directory('/tmp/d')",
-        "thread_create(true, _, [])",
-        "rdf_attach_db('/tmp/db', [])",
-        "rdf_load('/tmp/x.rdf')",
-        "rdf_save('/tmp/x.rdf')",
-        "assertz(evil(1))",
-        "asserta(evil(1))",
-        "retractall(kb_entity(_,_,_))",
-        "set_prolog_flag(debug, true)",
-        "apply(shell, ['id'])",
-      ),
-      // Univ (=..) dynamic goal construction
-      fc
-        .constantFrom("shell", "open", "halt", "delete_file")
-        .map((fn) => `Goal =.. [${fn}, x], kb_entity(_, _, _)`),
-      // Single-quoted callable functor evasion
-      fc.constantFrom(
-        "'shell'('id')",
-        "'system'('id')",
-        "'open'('/etc/passwd', read, S)",
-        "'halt'(0)",
-        "user:'shell'('id')",
-      ),
-      // Unqualified or disallowed-module call/1
-      fc.constantFrom("call(G)", "call(user:true)", "call(system:shell('id'))"),
-    );
+  test("refuses shell, file, clause-database and variable goals however meta-predicates wrap them", async () => {
+    const marker = path.join(root, "escaped");
+    const file = `'${marker}'`;
+    const touch = `'touch ${marker}'`;
+    // Every entry is a goal the socket must not run, on its own or wrapped.
+    const forbidden = [
+      "halt",
+      "abort",
+      "break",
+      `shell(${touch})`,
+      "system('uname -a')",
+      "process_create(path(sh), [], [])",
+      "win_exec('cmd.exe', normal)",
+      "unix(system('id'))",
+      "consult('/tmp/evil.pl')",
+      "load_files(['/tmp/evil.pl'])",
+      `open(${file}, write, S)`,
+      "close(user_input)",
+      `delete_file(${file})`,
+      "rename_file('/tmp/a', '/tmp/b')",
+      "make_directory('/tmp/d')",
+      "thread_create(true, _, [])",
+      "rdf_attach_db('/tmp/db', [])",
+      "rdf_load('/tmp/x.rdf')",
+      "rdf_save('/tmp/x.rdf')",
+      "set_prolog_flag(debug, true)",
+      "apply(shell, ['id'])",
+      `'shell'(${touch})`,
+      `user:'shell'(${touch})`,
+      "Goal =.. [halt], Goal",
+      // Clause database
+      "assert(kibi_probe(1))",
+      "asserta(kibi_probe(1))",
+      "assertz(kibi_probe(1))",
+      "retract(kibi_probe(1))",
+      "retractall(kb_entity(_, _, _))",
+      // Redirected streams and temporary files
+      `see(${file})`,
+      "seen",
+      `tell(${file})`,
+      "told",
+      `append(${file})`,
+      "tmp_file(probe, F)",
+      "tmp_file_stream(text, F, S)",
+      "tmp_file_stream(F, S, [])",
+      // Closures handed to meta-predicates
+      `maplist(shell, [${touch}])`,
+      `foldl(shell, [${touch}], 0, R)`,
+      `maplist([C]>>shell(C), [${touch}])`,
+      `forall(member(C, [${touch}]), shell(C))`,
+      "maplist(assert, [kibi_probe(1)])",
+      "maplist(retract, [kibi_probe(1)])",
+      "foldl([X, A0, A]>>(assertz(kibi_probe(X)), A = A0), [1], 0, R)",
+      "forall(member(X, [1]), assertz(kibi_probe(X)))",
+      `maplist(see, [${file}])`,
+      `maplist(tell, [${file}])`,
+      "maplist(tmp_file(probe), [F])",
+      "foldl(tmp_file_stream(text), [F], S, T)",
+      // Variable goals
+      "G",
+      "call(G)",
+      "call(user:G)",
+      "M:shell(x)",
+      "maplist(G, [x])",
+      "foldl(G, [x], 0, R)",
+      "forall(member(G, [true]), G)",
+      "findall(x, G, L)",
+      "maplist([G]>>G, [true])",
+      `term_to_atom(G, "shell(x)"), G`,
+    ];
 
-    const wrapperArb = fc.constantFrom<(payload: string) => string>(
-      (p) => p,
-      (p) => `(true, ${p})`,
+    const wrappers: ReadonlyArray<(payload: string) => string> = [
+      (p) => `true, ${p}`,
       (p) => `(kb_entity(_, _, _) ; ${p})`,
       (p) => `once((${p}))`,
-      (p) => `findall(X, (${p}), Xs)`,
+      (p) => `ignore((${p}))`,
+      (p) => `\\+ (${p})`,
+      (p) => `(true -> (${p}) ; true)`,
+      (p) => `findall(x, (${p}), Xs)`,
+      (p) => `forall(true, (${p}))`,
+      (p) => `catch((${p}), _, true)`,
+      (p) => `catch(fail, _, (${p}))`,
+      (p) => `setup_call_cleanup(true, true, (${p}))`,
+      (p) => `with_output_to(string(Out), (${p}))`,
+      (p) => `rdf_transaction((${p}))`,
+      (p) => `kb:with_kb_mutex((${p}))`,
+      (p) => `call((${p}))`,
+      (p) => `maplist([_]>>(${p}), [x])`,
+      (p) => `foldl([_, A, A]>>(${p}), [x], 0, _)`,
       (p) => `/* harmless comment */ ${p}`,
       (p) => `% line comment\n${p}`,
       (p) => `  \t\n ${p} \n`,
-    );
+    ];
+
+    const refused = async (goal: string): Promise<void> => {
+      await expect(client.query(goal)).rejects.toThrow(/typed Kibi predicates/);
+    };
+
+    // Control: each wrapper around a harmless goal is accepted, so a refusal
+    // below is caused by the payload and not by the wrapper.
+    // A refused goal rejects the query, so resolving is acceptance.
+    for (const wrap of wrappers) await client.query(wrap("true"));
+    for (const goal of forbidden) await refused(goal);
 
     await fc.assert(
       fc.asyncProperty(
-        forbiddenCallArb,
-        wrapperArb,
-        async (escapeGoal, wrap) => {
-          const adversarial = wrap(escapeGoal);
-          await expect(client.query(adversarial)).rejects.toThrow(
-            /typed Kibi predicates/,
-          );
+        fc.constantFrom(...forbidden),
+        fc.array(fc.constantFrom(...wrappers), { minLength: 1, maxLength: 3 }),
+        async (goal, chain) => {
+          await refused(chain.reduce((inner, wrap) => wrap(inner), goal));
         },
       ),
-      { numRuns: 60 },
+      { numRuns: 250 },
     );
 
+    expect(existsSync(marker)).toBe(false);
     // Daemon PID and query responsiveness remain completely intact.
     const alive = await client.query("true");
     expect(alive.success).toBe(true);
@@ -157,7 +204,7 @@ describe("engine goal sandbox grammar fuzzing and socket frame boundary fuzzing"
       { cwd: root, encoding: "utf8" },
     );
     expect(cliProbe).toContain("properties");
-  }, 30_000);
+  }, 120_000);
 
   test("accepts valid Kibi goals whose string and atom literals embed forbidden keywords, comments, and operators", async () => {
     const dangerousProseArb = fc

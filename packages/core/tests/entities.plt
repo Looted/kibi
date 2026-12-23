@@ -117,6 +117,8 @@ expected_entity_properties([
     fact-dimension_waiver_approved_by-string,
     fact-case_waiver-string,
     fact-case_waiver_approved_by-string,
+    fact-domain_source-string,
+    fact-domain_field-string,
     fact-predicate_name-string,
     fact-predicate_namespace-string,
     fact-predicate_arity-integer,

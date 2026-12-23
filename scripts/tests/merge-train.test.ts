@@ -563,7 +563,10 @@ class World {
       conclusion: string | null;
     }>
   >();
-  runs = new Map<string, Array<{ id: number; conclusion: string | null }>>();
+  runs = new Map<
+    string,
+    Array<{ id: number; status?: string; conclusion: string | null }>
+  >();
   calls: string[] = [];
   /** Calls made with the checks token. */
   checksCalls: string[] = [];
@@ -605,7 +608,11 @@ class World {
     git(cwd, "config", "user.name", "Dev");
   }
 
-  commit(branch: string, files: Record<string, string>): string {
+  commit(
+    branch: string,
+    files: Record<string, string>,
+    message = `change ${branch}`,
+  ): string {
     git(this.seed, "fetch", "-q", "origin");
     const exists =
       spawnSync(
@@ -624,7 +631,7 @@ class World {
     for (const [file, content] of Object.entries(files))
       write(path.join(this.seed, file), content);
     git(this.seed, "add", "-A");
-    git(this.seed, "commit", "-q", "-m", `change ${branch}`);
+    git(this.seed, "commit", "-q", "-m", message);
     git(this.seed, "push", "-q", "origin", `HEAD:refs/heads/${branch}`);
     return git(this.seed, "rev-parse", "HEAD");
   }
@@ -849,6 +856,7 @@ class World {
         /^repos\/o\/r\/actions\/runs\/\d+\/rerun-failed-jobs$/,
         () => undefined,
       ],
+      ["POST", /^repos\/o\/r\/actions\/runs\/\d+\/cancel$/, () => undefined],
     ];
   }
 
@@ -2285,5 +2293,65 @@ describe("merge train workflow and action", () => {
     expect(example.jobs.train.steps.at(-1).uses).toBe(
       "Looted/kibi/actions/merge-train@master",
     );
+  });
+
+  test("closing a superseded train cancels its in-flight and queued workflow runs", () => {
+    const w = new World();
+    w.open(1, { "one.txt": "1\n" });
+    w.open(2, { "two.txt": "2\n" });
+    w.step();
+    const train = w.trainPull();
+    w.runs.set(train.head.sha, [
+      { id: 101, status: "in_progress", conclusion: null },
+      { id: 102, status: "queued", conclusion: null },
+      { id: 103, status: "completed", conclusion: "success" },
+    ]);
+    // Base moves while the train is running, so the train must close and re-assemble.
+    w.commit("develop", { "base-move.txt": "moved\n" }, "move develop");
+    const result = w.step();
+    expect(kinds(result.actions)).toEqual(["close", "assemble 1,2"]);
+    expect(train.state).toBe("closed");
+    expect(w.calls).toContain("POST repos/o/r/actions/runs/101/cancel");
+    expect(w.calls).toContain("POST repos/o/r/actions/runs/102/cancel");
+    expect(w.calls).not.toContain("POST repos/o/r/actions/runs/103/cancel");
+  });
+
+  test("closing a train ignores errors from run listing or per-run cancel", () => {
+    const w = new World();
+    w.open(1, { "one.txt": "1\n" });
+    w.step();
+    const train = w.trainPull();
+    w.runs.set(train.head.sha, [
+      { id: 201, status: "in_progress", conclusion: null },
+    ]);
+    w.commit("develop", { "move1.txt": "1\n" }, "move develop 1");
+    // Per-run cancel error is swallowed.
+    const baseRunner = w.runner();
+    const failingCancelRunner: Runner = {
+      ...baseRunner,
+      gh(args, input, as) {
+        if (args.some((a) => a.endsWith("/cancel")))
+          throw new Error("cancel already completed");
+        return baseRunner.gh(args, input, as);
+      },
+    };
+    const t1 = new MergeTrain(w.settings(), failingCancelRunner);
+    expect(kinds(t1.step())).toEqual(["close", "assemble 1"]);
+    expect(train.state).toBe("closed");
+
+    // Listing error is also swallowed.
+    const train2 = w.trainPull();
+    w.commit("develop", { "move2.txt": "2\n" }, "move develop 2");
+    const failingListRunner: Runner = {
+      ...baseRunner,
+      gh(args, input, as) {
+        if (args.some((a) => a.includes("/actions/runs?head_sha=")))
+          throw new Error("actions api unavailable");
+        return baseRunner.gh(args, input, as);
+      },
+    };
+    const t2 = new MergeTrain(w.settings(), failingListRunner);
+    expect(kinds(t2.step())).toEqual(["close", "assemble 1"]);
+    expect(train2.state).toBe("closed");
   });
 });

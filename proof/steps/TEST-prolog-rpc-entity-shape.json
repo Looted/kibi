@@ -1,0 +1,14 @@
+{
+  "test_id": "TEST-prolog-rpc-entity-shape",
+  "steps": [
+    [
+      "swipl",
+      "-q",
+      "-g",
+      "load_test_files([]),run_tests(rpc_server)",
+      "-t",
+      "halt",
+      "packages/core/tests/rpc_server.plt"
+    ]
+  ]
+}

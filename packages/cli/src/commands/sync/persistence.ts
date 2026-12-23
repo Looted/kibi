@@ -23,14 +23,10 @@ import type {
   ExtractionResult,
 } from "../../extractors/markdown.js";
 import type { PrologProcess } from "../../prolog.js";
-import {
-  toPrologAtom,
-  toPrologNumber,
-  toPrologString,
-} from "../../prolog/codec.js";
+import { toPrologAtom, toPrologString } from "../../prolog/codec.js";
 import { loadEntities } from "../../public/operations/discovery-entities.js";
 import { appendOnlyProofReceiptHistoryErrors } from "../../public/proof-receipt.js";
-import { serializeTypedFactFields as serializeTypedFactFieldsFromCodec } from "../../public/schemas/domain-zod.js";
+import { serializeTypedFactFields as serializeTypedFactFieldsFromCodec } from "../../public/schemas/domain-codec.js";
 import { findUntrackedDocumentMatches } from "./untracked-targets.js";
 
 /** A requirement or an ADR: the types with semantic and evidence fields. */
@@ -416,11 +412,7 @@ export async function persistEntities(
 
   for (const { entity, sourceFile } of results) {
     try {
-      if (
-        entity.type === "test" &&
-        (options.loadExistingEntityIds === false ||
-          existingEntityIds.has(entity.id))
-      ) {
+      if (entity.type === "test" && existingEntityIds.has(entity.id)) {
         const existing = await loadEntities(prolog, {
           id: entity.id,
           type: "test",

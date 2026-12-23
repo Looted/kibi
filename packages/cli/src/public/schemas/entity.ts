@@ -722,6 +722,20 @@ const entitySchema: Record<string, unknown> = {
       description:
         "Fact-only. The person who accepted case_waiver. Without it the waiver is reported as awaiting approval and the gap stays open.",
     },
+    domain_source: {
+      type: "string",
+      minLength: 1,
+      pattern: "^SYM-\\S+$",
+      description:
+        "Fact-only, on a set fact (value_type set). The symbol (SYM-...) whose export is the domain the value_set names the members of, as the code defines it (hosts, operations, routes, statuses). kb_check reports domain-member-uncovered while a member of that export is missing from value_set or no passing test of the requirement records a case witness for it. The export is the symbol's title.",
+    },
+    domain_field: {
+      type: "string",
+      minLength: 1,
+      pattern: "\\S",
+      description:
+        "Fact-only. With domain_source, the field of each record of a catalog export that names its member.",
+    },
     predicate_name: { type: "string" },
     predicate_namespace: { type: "string" },
     predicate_arity: { type: "integer", minimum: 1 },
@@ -828,6 +842,8 @@ const entitySchema: Record<string, unknown> = {
             { required: ["dimension_waiver_approved_by"] },
             { required: ["case_waiver"] },
             { required: ["case_waiver_approved_by"] },
+            { required: ["domain_source"] },
+            { required: ["domain_field"] },
             { required: ["predicate_name"] },
             { required: ["predicate_namespace"] },
             { required: ["predicate_arity"] },

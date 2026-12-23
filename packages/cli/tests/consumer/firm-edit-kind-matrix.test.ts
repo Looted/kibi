@@ -498,4 +498,89 @@ describe("the staged firm-edit gate over every edit kind of a declaration", () =
       }),
     ).toBe("firm edit");
   }, 120_000);
+
+  test("deleting a paired type in a replacement hunk flags the pair, while deleting an unrelated intervening function does not", () => {
+    const workspace = workspaceFor("src/retention.ts", "Retention");
+    const base = workspace.git("rev-parse", "HEAD");
+    const file = "src/retention.ts";
+
+    // Deleting `export type Retention` in the same hunk as editing `other`
+    // must be caught as a firm edit and cleared by a review.
+    expect(
+      runCell(workspace, base, file, {
+        name: "paired type deleted in replacement hunk with adjacent edit",
+        before: [
+          "export const Retention = { days: 90 };",
+          "export type Retention = typeof Retention;",
+          "export const other = 1;",
+          "",
+        ].join("\n"),
+        after: [
+          "export const Retention = { days: 90 };",
+          "export const other = 2;",
+          "",
+        ].join("\n"),
+        verdict: "firm edit",
+        clears: true,
+      }),
+    ).toBe("firm edit");
+
+    // Editing `other` without touching `Retention` must produce no firm-edit finding.
+    workspace.git("reset", "-q", "--hard", base);
+    workspace.git("clean", "-fdq");
+    workspace.write(
+      file,
+      [
+        "export const Retention = { days: 90 };",
+        "export type Retention = typeof Retention;",
+        "export const other = 1;",
+        "",
+      ].join("\n"),
+    );
+    workspace.git("add", file);
+    workspace.git("commit", "-q", "-m", "before-other-only");
+    workspace.write(
+      file,
+      [
+        "export const Retention = { days: 90 };",
+        "export type Retention = typeof Retention;",
+        "export const other = 2;",
+        "",
+      ].join("\n"),
+    );
+    workspace.git("add", file);
+    expect(stagedFindings(workspace)).toEqual([]);
+
+    // Deleting an unrelated function between `const Retention` and `type Retention`
+    // must produce no firm-edit finding.
+    workspace.git("reset", "-q", "--hard", base);
+    workspace.git("clean", "-fdq");
+    workspace.write(
+      file,
+      [
+        "export const Retention = { days: 90 };",
+        "",
+        "export function unrelated(): number {",
+        "  return 1;",
+        "}",
+        "",
+        "export type Retention = typeof Retention;",
+        "",
+      ].join("\n"),
+    );
+    workspace.git("add", file);
+    workspace.git("commit", "-q", "-m", "before-delete-unrelated");
+    workspace.write(
+      file,
+      [
+        "export const Retention = { days: 90 };",
+        "",
+        "",
+        "export type Retention = typeof Retention;",
+        "",
+      ].join("\n"),
+    );
+    workspace.git("add", file);
+    expect(stagedFindings(workspace)).toEqual([]);
+  }, 180_000);
 });

@@ -18,7 +18,8 @@
 
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
-import Ajv, { type ErrorObject, type ValidateFunction } from "ajv";
+import type { ErrorObject, ValidateFunction } from "ajv";
+import Ajv from "ajv";
 import {
   FIRMNESS_VALUES,
   type Firmness,
@@ -69,6 +70,8 @@ const FACT_STRING_FIELDS = [
   "dimension_waiver_approved_by",
   "case_waiver",
   "case_waiver_approved_by",
+  "domain_source",
+  "domain_field",
   "predicate_name",
   "predicate_namespace",
   "rule_ir",
@@ -212,6 +215,8 @@ export interface ExtractedEntity {
   dimension_waiver_approved_by?: string;
   case_waiver?: string;
   case_waiver_approved_by?: string;
+  domain_source?: string;
+  domain_field?: string;
   predicate_name?: string;
   predicate_namespace?: string;
   predicate_arity?: number;
@@ -943,6 +948,19 @@ function extractFromMarkdownContent(
       // Number fields
       for (const field of FACT_NUMBER_FIELDS) {
         if (data[field] !== undefined) {
+          if (
+            typeof data[field] === "number" &&
+            !Number.isFinite(data[field])
+          ) {
+            throw new FrontmatterError(
+              `${field} must be a finite number, not ${String(data[field])}`,
+              filePath,
+              {
+                classification: "Non-finite Number",
+                hint: `Write a finite number for ${field}, or remove the field.`,
+              },
+            );
+          }
           (entity as unknown as Record<string, unknown>)[field] = data[field];
         }
       }
@@ -1161,8 +1179,8 @@ function extractFromMarkdownContent(
       throw error;
     }
 
-    // Only the YAML parser throws anything else, so a closed front matter block
-    // was being parsed: an unclosed one was rejected above, and without one
+    // Only js-yaml throws anything else, so a closed front matter block was
+    // being parsed: an unclosed one was rejected above, and without one
     // nothing is parsed.
     const message = (error as Error).message;
     let classification = "Frontmatter YAML syntax error";
@@ -1170,7 +1188,6 @@ function extractFromMarkdownContent(
 
     if (
       message.includes("incomplete explicit mapping pair") ||
-      message.includes("Nested mappings are not allowed") ||
       hasLikelyUnquotedColonInTitle(
         (split as { frontmatter: string }).frontmatter,
       )
@@ -1180,11 +1197,7 @@ function extractFromMarkdownContent(
         'Wrap values containing colons in quotes (e.g., title: "Foo: Bar").';
     } else if (
       message.includes("flow collection") ||
-      message.includes("end of the stream") ||
-      message.includes("Flow ") ||
-      message.includes("Missing closing") ||
-      message.includes("Unclosed") ||
-      message.includes("Unexpected ")
+      message.includes("end of the stream")
     ) {
       classification = "Generic YAML mapping error";
       hint = "Check for unclosed brackets, braces, or quotes in your YAML.";

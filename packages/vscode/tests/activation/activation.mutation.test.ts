@@ -491,6 +491,7 @@ describe("registerTraceability", () => {
     { language: "shellscript" },
     { language: "ruby" },
     { language: "hcl" },
+    { language: "terraform" },
     { language: "prolog" },
   ];
 
@@ -507,7 +508,7 @@ describe("registerTraceability", () => {
     return { showWarningMessage, showQuickPick, showInformationMessage };
   }
 
-  test("registers the providers for TypeScript and JavaScript", () => {
+  test("registers the providers for every supported language", () => {
     setup();
     const root = tempRoot();
     const output = outputChannel();
@@ -664,7 +665,7 @@ describe("registerContextOnOpen", () => {
 });
 
 describe("registerTreeView", () => {
-  test("creates the view with collapse-all and watches branch RDF files", () => {
+  test("creates the view with collapse-all and watches what the tree reads", () => {
     resetVscodeMock();
     const root = tempRoot();
     const output = outputChannel();
@@ -689,7 +690,7 @@ describe("registerTreeView", () => {
       .pattern as DefaultRelativePattern;
     expect([pattern.base, pattern.pattern]).toEqual([
       uri,
-      ".kb/{branches/*/CURRENT,branches/**/kb.rdf,symbols.yaml,symbol-coordinates.yaml}",
+      ".kb/{branches/*/CURRENT,symbols.yaml,symbol-coordinates.yaml,requirements/*.md,scenarios/*.md,tests/*.md,adr/*.md,flags/*.md,events/*.md,facts/*.md}",
     ]);
   });
 });

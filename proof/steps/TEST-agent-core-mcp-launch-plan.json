@@ -1,0 +1,10 @@
+{
+  "test_id": "TEST-agent-core-mcp-launch-plan",
+  "steps": [
+    [
+      "bun",
+      "test",
+      "./packages/agent-core/tests/mcp-launch-plan.test.ts"
+    ]
+  ]
+}

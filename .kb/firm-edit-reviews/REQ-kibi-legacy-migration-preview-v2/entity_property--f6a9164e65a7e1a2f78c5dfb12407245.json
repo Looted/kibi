@@ -4,11 +4,11 @@
   "sourceFile": "packages/core/schema/entities.pl",
   "symbol": "entity_property",
   "verdict": "keeps",
-  "note": "entities.pl only extends optional semantic_text, logic_claims, semantic_inventory, proof_exempt, retired_reason, and required_evidence properties to adr entities while preserving all req entity_property definitions, requirement-only legacy migration preview selection, SHA-256 source hash/span binding, predicate rankings, pagination, and read-only CLI/MCP parity unchanged.",
+  "note": "Two optional fact properties were declared; the migration preview planner is unaffected.",
   "statementHash": "sha256:9f7fa8b935289de178016ce86f4ebc73a9aba3d47074979fa2e66da45e7ea9e6",
-  "codeHash": "sha256:40b4717e7908136094d50c82e2bec04b72dba26e1e304a60249d53ed9278a7df",
+  "codeHash": "sha256:ecad960fa6bf9ae37789ee5e3c1c5ee2ee85253be570fbb846a3d8b9a1555083",
   "startLine": 1,
-  "endLine": 174,
-  "stripFrom": 174,
-  "recordedAt": "2026-12-22T09:44:47.697Z"
+  "endLine": 197,
+  "stripFrom": 197,
+  "recordedAt": "2026-12-18T16:32:12.673Z"
 }

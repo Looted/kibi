@@ -4,7 +4,7 @@
     "composite": true,
     "emitDeclarationOnly": true,
     "outDir": "../../.cache/tsc/vibe",
-    "tsBuildInfoFile": "../../.cache/tsc/vibe.tsbuildinfo",
+    "tsBuildInfoFile": "../../.cache/tsc/vibe/tsconfig.tsbuildinfo",
     "allowImportingTsExtensions": true,
     "allowJs": true,
     "checkJs": true,
@@ -21,6 +21,11 @@
       "path": "../mcp"
     }
   ],
-  "include": ["bin/**/*.mjs", "bin/**/*.d.mts", "src/**/*.ts"],
+  "include": [
+    "bin/**/*.mjs",
+    "bin/**/*.d.mts",
+    "src/**/*.ts",
+    "tests/**/*.mjs"
+  ],
   "exclude": ["bin/hooks/kibi-guard.mjs"]
 }

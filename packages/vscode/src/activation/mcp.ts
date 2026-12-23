@@ -68,7 +68,10 @@ function toServerCommand(resolvedPath: string): ResolvedMcpServerCommand {
  * Resolves the Kibi MCP server command for a workspace:
  * 1. Explicit `kibi.mcp.serverPath` setting (if set and exists)
  * 2. Project-local `node_modules/.bin/kibi-mcp` (`.cmd` on Windows)
- * 3. `kibi-mcp` found on PATH or common install locations
+ * 3. Project-local `packages/mcp/bin/kibi-mcp`, run with node, only when the
+ *    workspace has `.kb/manifest.json` (a Kibi source checkout, whose own
+ *    packages are not linked into `node_modules/.bin`)
+ * 4. `kibi-mcp` found on PATH or common install locations
  */
 export function resolveKibiMcpServerCommand(
   workspaceRoot: string,
@@ -97,7 +100,8 @@ export function resolveKibiMcpServerCommand(
     "bin",
     "kibi-mcp",
   );
-  if (d.existsSync(monorepoBin)) {
+  const manifestPath = path.join(workspaceRoot, ".kb", "manifest.json");
+  if (d.existsSync(manifestPath) && d.existsSync(monorepoBin)) {
     return { command: "node", args: [monorepoBin] };
   }
 

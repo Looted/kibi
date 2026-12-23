@@ -1,13 +1,18 @@
 import { afterAll, describe, expect, test } from "bun:test";
 import path from "node:path";
-import type {
-  CompareClaimsInput,
-  PluginProviderStamp,
-  RankSubjectsInput,
-  VocabularyAlignmentV1,
+import {
+  NEW_PROPERTY_CHOICE,
+  PROPERTY_ALIGNMENT_CAPABILITY_ID,
+  type CompareClaimsInput,
+  type PluginProviderStamp,
+  type PropertyAlignmentV1,
+  type RankPropertiesInput,
+  type RankSubjectsInput,
+  type VocabularyAlignmentV1,
 } from "@getkibi/plugin-sdk";
 import {
   alignRequirementVocabulary,
+  inferPropertyValueDimension,
   readSubjectClaims,
   readSubjectVocabulary,
 } from "../../../src/operations/modeling/vocabulary-alignment.js";
@@ -520,5 +525,430 @@ describe("alignRequirementVocabulary", () => {
     expect(outcome?.subject.decision).toBe("reuse_existing");
     expect(outcome?.stamps.length).toBeGreaterThan(0);
     expect(outcome?.fallbackUsed).toBe(false);
+  });
+
+  test("infers physical dimensions from units, Prolog signatures, and value types", () => {
+    for (const u of [
+      "ms",
+      "millisecond",
+      "milliseconds",
+      "s",
+      "sec",
+      "secs",
+      "second",
+      "seconds",
+      "m",
+      "min",
+      "mins",
+      "minute",
+      "minutes",
+      "h",
+      "hr",
+      "hrs",
+      "hour",
+      "hours",
+      "d",
+      "day",
+      "days",
+    ]) {
+      expect(inferPropertyValueDimension(`  ${u.toUpperCase()}  `)).toBe(
+        "seconds",
+      );
+    }
+    for (const u of [
+      "b",
+      "byte",
+      "bytes",
+      "kb",
+      "kib",
+      "mb",
+      "mib",
+      "gb",
+      "gib",
+    ]) {
+      expect(inferPropertyValueDimension(u)).toBe("bytes");
+    }
+    for (const u of ["%", "percent", "percentage"]) {
+      expect(inferPropertyValueDimension(u)).toBe("percent");
+    }
+    for (const u of [
+      "rpm",
+      "rps",
+      "req/s",
+      "req/min",
+      "requests/min",
+      "requests/minute",
+    ]) {
+      expect(inferPropertyValueDimension(u)).toBe("rate");
+    }
+    // 8-arg and 6-arg Prolog property(...) signatures including commas & escaped quotes
+    expect(
+      inferPropertyValueDimension(
+        undefined,
+        undefined,
+        "property('cache,entry','t\\'tl',lte,int,30,'seconds',global,positive)",
+      ),
+    ).toBe("seconds");
+    expect(
+      inferPropertyValueDimension(
+        undefined,
+        undefined,
+        "  property('cache.entry','ttl',lte,int,30, 'ms')  ",
+      ),
+    ).toBe("seconds");
+    // Non-property(...) or unclosed signature does not parse as Prolog property(...)
+    expect(
+      inferPropertyValueDimension(
+        undefined,
+        undefined,
+        "other('a','b',lte,int,30,ms,global,positive)",
+      ),
+    ).toBe("unknown");
+    expect(
+      inferPropertyValueDimension(
+        undefined,
+        undefined,
+        "property('a','b',lte,int,30,ms,global,positive",
+      ),
+    ).toBe("unknown");
+    expect(
+      inferPropertyValueDimension(
+        undefined,
+        undefined,
+        "property('cache.entry', 'size', lte, int, 10, none, global, positive)",
+      ),
+    ).toBe("scalar");
+    expect(
+      inferPropertyValueDimension(undefined, undefined, "p(a,SECONDS)"),
+    ).toBe("seconds");
+    expect(
+      inferPropertyValueDimension(undefined, undefined, "p(a,'seconds')"),
+    ).toBe("seconds");
+    expect(inferPropertyValueDimension(undefined, undefined, "p(a,bytes)")).toBe(
+      "bytes",
+    );
+    expect(
+      inferPropertyValueDimension(undefined, undefined, "p(a,'bytes')"),
+    ).toBe("bytes");
+    expect(
+      inferPropertyValueDimension(undefined, undefined, "p(a,percent)"),
+    ).toBe("percent");
+    expect(
+      inferPropertyValueDimension(undefined, undefined, "p(a,'percent')"),
+    ).toBe("percent");
+    expect(inferPropertyValueDimension(undefined, "  STRING  ")).toBe("string");
+    expect(inferPropertyValueDimension(undefined, "bool")).toBe("bool");
+    expect(inferPropertyValueDimension(undefined, "boolean")).toBe("bool");
+    expect(inferPropertyValueDimension(undefined, "int")).toBe("scalar");
+    expect(inferPropertyValueDimension(undefined, "number")).toBe("scalar");
+    expect(inferPropertyValueDimension(undefined, "object")).toBe("unknown");
+    expect(inferPropertyValueDimension(undefined, undefined, undefined)).toBe(
+      "unknown",
+    );
+  });
+
+  test("aligns property keys when reusing an existing subject and handles reuse, new_property, and empty decisions", async () => {
+    const claims = [
+      {
+        factId: "FACT-P1",
+        subjectKey: "session.timeout",
+        propertyKey: "idle_ttl",
+        signature:
+          "property('session.timeout','idle_ttl',lte,int,30,seconds,global,positive)",
+        claimText: "Idle sessions expire after 30 seconds.",
+      },
+      {
+        factId: "FACT-P2",
+        subjectKey: "session.timeout",
+        propertyKey: "label",
+        signature: "untyped_sig",
+        title: "Session label",
+      },
+    ];
+    const { capability } = provider("builtin", {
+      choice: "session.timeout",
+      confidence: 0.9,
+    });
+    const propStamp = {
+      pluginId: "builtin",
+      pluginVersion: "1.0.0",
+      capability: PROPERTY_ALIGNMENT_CAPABILITY_ID,
+      mode: "builtin",
+      external: false,
+      network: false,
+      metered: false,
+    } as unknown as PluginProviderStamp;
+    const runWithPropChoice = async (
+      choice: string | null,
+      confidence: number,
+      valueDimension?: "seconds",
+    ) => {
+      const propInputs: RankPropertiesInput[] = [];
+      const propCapability: PropertyAlignmentV1 = {
+        id: "builtin.prop",
+        rankProperties: (input) => {
+          propInputs.push(input);
+          return {
+            decisions:
+              choice === null
+                ? []
+                : [{ claimKey: input.clauses[0]!.claimKey, choice, confidence }],
+          };
+        },
+      };
+      const baseCtx = context(kb(claims).prolog, capability);
+      const baseRegistry = await baseCtx.ensurePlugins!();
+      const propResolution: CapabilityModeResolution<PropertyAlignmentV1> = {
+        builtin: {
+          pluginId: "builtin",
+          pluginVersion: "1.0.0",
+          packageName: null,
+          mode: "builtin",
+          permissions: { network: false, metered: false, secrets: [] },
+          external: false,
+          capability: propCapability,
+          stamp: propStamp,
+        },
+        replace: null,
+        augment: [],
+        shadow: [],
+      };
+      const ctx: OperationContext = {
+        ...baseCtx,
+        ensurePlugins: async () =>
+          ({
+            resolveVocabularyAlignment: () =>
+              baseRegistry.resolveVocabularyAlignment(),
+            resolvePropertyAlignment: async () => propResolution,
+          }) as unknown as CapabilityRegistry,
+      };
+      const outcome = await alignRequirementVocabulary(ctx, {
+        ...CLAUSE,
+        proposedPropertyKey: "timeout_duration",
+        ...(valueDimension ? { valueDimension } : {}),
+      });
+      return { outcome, propInputs };
+    };
+
+    // 1. Reuse existing property
+    const reused = await runWithPropChoice("idle_ttl", 0.93, "seconds");
+    expect(reused.propInputs[0]?.clauses[0]).toMatchObject({
+      claimKey: CLAUSE.claimKey,
+      text: CLAUSE.statement,
+      subjectKey: "session.timeout",
+      proposedPropertyKey: "timeout_duration",
+      valueDimension: "seconds",
+    });
+    expect(reused.outcome?.property).toStrictEqual({
+      decision: "reuse_existing",
+      propertyKey: "idle_ttl",
+      confidence: 0.93,
+      candidates: [
+        {
+          propertyKey: "idle_ttl",
+          valueDimension: "seconds",
+          sampleText: "Idle sessions expire after 30 seconds.",
+        },
+        {
+          propertyKey: "label",
+          sampleText: "Session label",
+        },
+      ],
+    });
+
+    // 2. Declare new property when provider returns NEW_PROPERTY_CHOICE
+    const declared = await runWithPropChoice(NEW_PROPERTY_CHOICE, 0.42);
+    expect(declared.outcome?.property).toMatchObject({
+      decision: "declare_new",
+      propertyKey: "timeout_duration",
+      confidence: 0.42,
+    });
+    expect("valueDimension" in (declared.propInputs[0]?.clauses[0] ?? {})).toBe(
+      false,
+    );
+
+    // 3. Empty decisions falls back to declare_new with confidence 1
+    const empty = await runWithPropChoice(null, 0);
+    expect(empty.outcome?.property).toMatchObject({
+      decision: "declare_new",
+      propertyKey: "timeout_duration",
+      confidence: 1,
+    });
+
+    // 4. No property alignment when no proposedPropertyKey is supplied
+    const noProp = await alignRequirementVocabulary(
+      context(kb(claims).prolog, capability),
+      CLAUSE,
+    );
+    expect("property" in (noProp ?? {})).toBe(false);
+
+    // 5. Skips property alignment when existing claims have no propertyKey
+    let resolvedPropCalls = 0;
+    const noPropKeyClaims = [
+      {
+        factId: "FACT-NOPROP",
+        subjectKey: "session.timeout",
+        signature: "untyped_sig",
+        claimText: "No property key",
+      },
+    ];
+    const baseNoPropCtx = context(kb(noPropKeyClaims).prolog, capability);
+    const baseNoPropReg = await baseNoPropCtx.ensurePlugins!();
+    const skipped = await alignRequirementVocabulary(
+      {
+        ...baseNoPropCtx,
+        ensurePlugins: async () =>
+          ({
+            resolveVocabularyAlignment: () =>
+              baseNoPropReg.resolveVocabularyAlignment(),
+            resolvePropertyAlignment: async () => {
+              resolvedPropCalls++;
+              throw new Error("should not resolve property alignment");
+            },
+          }) as unknown as CapabilityRegistry,
+      },
+      { ...CLAUSE, proposedPropertyKey: "timeout_duration" },
+    );
+    expect(resolvedPropCalls).toBe(0);
+    expect("property" in (skipped ?? {})).toBe(false);
+
+    // 6. Passes operationName so external replace property-alignment provider is allowed
+    const baseExtCtx = context(kb(claims).prolog, capability);
+    const baseExtReg = await baseExtCtx.ensurePlugins!();
+    const extPropStamp: PluginProviderStamp = {
+      pluginId: "ext-prop",
+      pluginVersion: "1.0.0",
+      capability: PROPERTY_ALIGNMENT_CAPABILITY_ID,
+      mode: "replace",
+      external: true,
+      network: false,
+      metered: false,
+    };
+    const extOutcome = await alignRequirementVocabulary(
+      {
+        ...baseExtCtx,
+        ensurePlugins: async () =>
+          ({
+            resolveVocabularyAlignment: () =>
+              baseExtReg.resolveVocabularyAlignment(),
+            resolvePropertyAlignment: async () => ({
+              builtin: {
+                pluginId: "builtin",
+                pluginVersion: "1.0.0",
+                packageName: null,
+                mode: "builtin" as const,
+                permissions: { network: false, metered: false, secrets: [] },
+                external: false,
+                capability: {
+                  id: "builtin.prop",
+                  rankProperties: (input: RankPropertiesInput) => ({
+                    decisions: [
+                      {
+                        claimKey: input.clauses[0]!.claimKey,
+                        choice: NEW_PROPERTY_CHOICE,
+                        confidence: 0.1,
+                      },
+                    ],
+                  }),
+                },
+                stamp: propStamp,
+              },
+              replace: {
+                pluginId: "ext-prop",
+                pluginVersion: "1.0.0",
+                packageName: "ext-prop-pkg",
+                mode: "replace" as const,
+                permissions: { network: false, metered: false, secrets: [] },
+                external: true,
+                capability: {
+                  id: "ext.prop",
+                  rankProperties: (input: RankPropertiesInput) => ({
+                    decisions: [
+                      {
+                        claimKey: input.clauses[0]!.claimKey,
+                        choice: "idle_ttl",
+                        confidence: 0.97,
+                      },
+                    ],
+                  }),
+                },
+                stamp: extPropStamp,
+              },
+              augment: [],
+              shadow: [],
+            }),
+          }) as unknown as CapabilityRegistry,
+      },
+      {
+        ...CLAUSE,
+        proposedPropertyKey: "timeout_duration",
+        valueDimension: "seconds",
+      },
+    );
+    expect(extOutcome?.property?.decision).toBe("reuse_existing");
+    expect(extOutcome?.property?.propertyKey).toBe("idle_ttl");
+    expect(extOutcome?.property?.confidence).toBe(0.97);
+    expect(extOutcome?.fallbackUsed).toBe(false);
+
+    // 7. Reports fallbackUsed=true when external replace property-alignment provider fails
+    const baseFailCtx = context(kb(claims).prolog, capability);
+    const baseFailReg = await baseFailCtx.ensurePlugins!();
+    const failOutcome = await alignRequirementVocabulary(
+      {
+        ...baseFailCtx,
+        ensurePlugins: async () =>
+          ({
+            resolveVocabularyAlignment: () =>
+              baseFailReg.resolveVocabularyAlignment(),
+            resolvePropertyAlignment: async () => ({
+              builtin: {
+                pluginId: "builtin",
+                pluginVersion: "1.0.0",
+                packageName: null,
+                mode: "builtin" as const,
+                permissions: { network: false, metered: false, secrets: [] },
+                external: false,
+                capability: {
+                  id: "builtin.prop",
+                  rankProperties: (input: RankPropertiesInput) => ({
+                    decisions: [
+                      {
+                        claimKey: input.clauses[0]!.claimKey,
+                        choice: NEW_PROPERTY_CHOICE,
+                        confidence: 0.5,
+                      },
+                    ],
+                  }),
+                },
+                stamp: propStamp,
+              },
+              replace: {
+                pluginId: "ext-prop",
+                pluginVersion: "1.0.0",
+                packageName: "ext-prop-pkg",
+                mode: "replace" as const,
+                permissions: { network: false, metered: false, secrets: [] },
+                external: true,
+                capability: {
+                  id: "ext.prop",
+                  rankProperties: () => {
+                    throw new Error("prop provider down");
+                  },
+                },
+                stamp: extPropStamp,
+              },
+              augment: [],
+              shadow: [],
+            }),
+          }) as unknown as CapabilityRegistry,
+      },
+      {
+        ...CLAUSE,
+        proposedPropertyKey: "timeout_duration",
+        valueDimension: "seconds",
+      },
+    );
+    expect(failOutcome?.fallbackUsed).toBe(true);
+    expect(failOutcome?.diagnostics.length).toBeGreaterThan(0);
   });
 });

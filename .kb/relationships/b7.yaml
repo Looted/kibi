@@ -687,8 +687,15 @@ relationships:
     id: rel-4248d304c110
   - type: verified_by
     from: REQ-ci-zero-orphan-and-node-matrix
-    to: TEST-slice3-zero-orphan-and-node-matrix
-    created_at: 2026-12-21T19:02:31.788Z
+    to: TEST-ci-zero-orphan-and-node-matrix
+    created_at: 2026-12-22T20:19:35.471Z
     created_by: kibi/upsert
     source: mcp://kibi/upsert
-    id: rel-c5bf4d411c2a
+    id: rel-66620ac69b1c
+  - type: executable_for
+    from: SYM-test-engine-previous-release-daemon
+    to: TEST-engine-previous-release-daemon-upgrade
+    created_at: 2026-12-23T02:54:07.771Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-e378bf80de46

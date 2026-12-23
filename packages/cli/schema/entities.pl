@@ -1,3 +1,5 @@
+% GENERATED FROM packages/cli/src/public/schemas/domain-zod.ts - DO NOT EDIT.
+% Run `bun --filter @getkibi/cli run schema:generate` to regenerate.
 % Module: kibi_entities
 % Entity type and property definitions for Kibi knowledge base
 :- module(kibi_entities, [entity_type/1, entity_property/3, required_property/2, optional_property/2]).
@@ -76,7 +78,7 @@ entity_property(req, rests_on, list).
 % Claim keys of the exempted requirement an exception waives (all when absent).
 entity_property(req, exempts_claims, list).
 % How firmly a requirement or ADR was decided: firm, default or exploratory.
-% Absent reads as default.
+% Absent reads as default when an agent wrote the entity, otherwise as firm.
 entity_property(req, firmness, atom).
 entity_property(adr, firmness, atom).
 % The weakest evidence level a current requirement accepts: proved, tested,
@@ -113,6 +115,10 @@ entity_property(fact, dimension_waiver, string).
 entity_property(fact, dimension_waiver_approved_by, string).
 entity_property(fact, case_waiver, string).
 entity_property(fact, case_waiver_approved_by, string).
+% The code-read domain (a symbol's export, optionally a field of its records)
+% whose members the fact's value_set names.
+entity_property(fact, domain_source, string).
+entity_property(fact, domain_field, string).
 entity_property(fact, predicate_name, string).
 entity_property(fact, predicate_namespace, string).
 entity_property(fact, predicate_arity, integer).
@@ -196,10 +202,10 @@ optional_property(req, proof_exempt_reason).
 optional_property(adr, proof_exempt_reason).
 optional_property(req, retired_reason).
 optional_property(adr, retired_reason).
-optional_property(req, failure_side_waiver).
-optional_property(req, failure_side_waiver_approved_by).
 optional_property(req, approved_by).
 optional_property(req, approval_ref).
+optional_property(req, failure_side_waiver).
+optional_property(req, failure_side_waiver_approved_by).
 optional_property(req, rationale).
 optional_property(req, rests_on).
 optional_property(req, exempts_claims).

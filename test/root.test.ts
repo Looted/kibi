@@ -142,6 +142,21 @@ export function createCliUnitBatches(
 // covered_by TEST-root-suite-batch-diagnostics
 export const CLI_UNIT_BATCHES: readonly Batch[] = createCliUnitBatches();
 
+// covered_by TEST-root-suite-batch-diagnostics
+export function createIsolateBatches(
+  directory = "./scripts/skillopt-eval/coverage-isolates",
+): readonly Batch[] {
+  // These files replace process-wide state, so two of them in one Bun process
+  // fail each other: every file gets a process of its own.
+  return readdirSync(directory)
+    .filter((name) => name.endsWith(".test.ts"))
+    .sort()
+    .map((name) => ({
+      label: `isolate ${name}`,
+      args: [...CLI_BATCH_ARGS, `./${join(directory, name)}`],
+    }));
+}
+
 const BATCHES: readonly Batch[] = [
   {
     label: "source-analysis plugins",
@@ -154,6 +169,7 @@ const BATCHES: readonly Batch[] = [
       "./packages/plugin-treesitter/tests",
       "./packages/plugin-jev/tests",
       "./packages/plugin-search-hints/tests",
+      "./packages/plugin-local-semantic/tests",
       "./packages/plugin-ui/tests",
     ],
   },
@@ -165,9 +181,9 @@ const BATCHES: readonly Batch[] = [
       "--timeout",
       String(CLI_ENGINE_BATCH_TIMEOUT_MS),
       "./scripts/skillopt-eval/tests",
-      "./scripts/skillopt-eval/coverage-isolates",
     ],
   },
+  ...createIsolateBatches(),
   {
     label: "scripts",
     args: [
@@ -176,7 +192,6 @@ const BATCHES: readonly Batch[] = [
       "15000",
       "./scripts/tests",
       "./scripts/benchmark-installed-staged-impact.test.mjs",
-      "./test/root-summary.test.ts",
     ],
   },
   {
@@ -302,6 +317,7 @@ const BATCHES: readonly Batch[] = [
       "./packages/vscode/tests/relationshipCache.test.ts",
       "./packages/vscode/tests/symbolIndex.test.ts",
       "./packages/vscode/tests/traceability.test.ts",
+      "./packages/vscode/tests/editor-traceability.test.ts",
       "./packages/vscode/tests/treeProvider.test.ts",
       "./packages/vscode/tests/vscodeMock.test.ts",
       "./packages/vscode/tests/signoff.test.ts",

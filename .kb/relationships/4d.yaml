@@ -462,20 +462,6 @@ relationships:
     source: mcp://kibi/upsert
     id: rel-399096d0410f
   - type: implements
-    from: SYM-agent-core-ensure-secure-state-dir
-    to: REQ-zcode-unowned-workspace-silence
-    created_at: 2026-12-22T06:15:01.371Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-de5bd2504f4b
-  - type: covered_by
-    from: SYM-agent-core-ensure-secure-state-dir
-    to: TEST-zcode-kibi-plugin-v1
-    created_at: 2026-12-22T06:15:01.413Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-82b2a7c990bd
-  - type: implements
     from: SYM-core-receipt-ladder
     to: REQ-kibi-adr-evidence-ladder
     created_at: 2026-12-23T03:59:44.161Z
@@ -489,3 +475,45 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-b130212cca06
+  - type: verified_by
+    from: REQ-documentation-landing-page-readme-display-fencebench
+    to: TEST-docs-site-pages
+    created_at: 2026-12-22T09:27:37.647Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-9464b39bb774
+  - type: constrains
+    from: REQ-documentation-landing-page-readme-display-fencebench
+    to: FACT-docs-site-subject
+    created_at: 2026-12-22T09:28:42.129Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-3edc25df0b9e
+  - type: requires_property
+    from: REQ-documentation-landing-page-readme-display-fencebench
+    to: FACT-docs-site-benchmarks-chart
+    created_at: 2026-12-22T09:28:42.186Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-2dddf17690cf
+  - type: relates_to
+    from: REQ-documentation-landing-page-readme-display-fencebench
+    to: REQ-docs-site-root-pages
+    created_at: 2026-12-22T09:28:42.204Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-8b4f0a8e3f80
+  - type: specified_by
+    from: REQ-documentation-landing-page-readme-display-fencebench
+    to: SCEN-docs-site-benchmarks-chart
+    created_at: 2026-12-22T09:44:48.693Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-1c95bb820d29
+  - type: specified_by
+    from: REQ-documentation-landing-page-readme-display-fencebench
+    to: SCEN-NEG-docs-site-benchmarks-chart-DRIFT
+    created_at: 2026-12-22T09:44:48.731Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-53447f9d4e6e

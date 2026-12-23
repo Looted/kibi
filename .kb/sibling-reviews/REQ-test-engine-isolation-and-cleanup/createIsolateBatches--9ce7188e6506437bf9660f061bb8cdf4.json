@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-test-engine-isolation-and-cleanup",
+  "sourceFile": "test/root.test.ts",
+  "symbol": "createIsolateBatches",
+  "verdict": "not_applicable",
+  "note": "It spawns no engine or process and creates no fixture state to delete.",
+  "statementHash": "sha256:97057c25660232dbad77e595113cf650f4d5b98aaa284945c2180fcca6dd4d77",
+  "codeHash": "sha256:175b12ee6aa5e09d164d6be84c5fd5c6ec868f32d05619642938abf2849fb0ea",
+  "recordedAt": "2026-12-23T05:14:32.772Z"
+}
