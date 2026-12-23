@@ -15,6 +15,7 @@ import {
   fsyncSync,
   lstatSync,
   mkdirSync,
+  mkdtempSync,
   openSync,
   readFileSync,
   readdirSync,
@@ -42,7 +43,7 @@ import {
   queryLimitsFromEnv,
   settleBoundedRead,
 } from "./engine-limits.js";
-import { goalGuardCheck, goalRefusal } from "./engine-query-guard.js";
+import { goalCheckFailure } from "./engine-query-guard.js";
 import { isConcurrentReadGoal } from "./engine-read-goals.js";
 import type {
   EngineAttachmentIdentity,
@@ -1552,11 +1553,9 @@ export class EngineClient {
         async (): Promise<T | typeof RETRY> => {
           const socket = this.socket;
           if (socket === null || socket.destroyed) return RETRY;
-          let held: net.Socket | null = null;
+          socket.ref();
+          this.requestsInFlight += 1;
           try {
-            socket.ref();
-            held = socket;
-            this.requestsInFlight += 1;
             const id = ++this.requestId;
             // Undefined limits drop out of the frame's JSON.
             const limits = READ_LIMITED_METHODS.has(request.method)
@@ -1603,15 +1602,12 @@ export class EngineClient {
             assertWithinQueryLimits(value);
             return value;
           } catch (error) {
-            if (error instanceof Error && held !== null)
-              this.failedOn.set(error, held);
+            if (error instanceof Error) this.failedOn.set(error, socket);
             throw error;
           } finally {
-            if (held !== null) {
-              this.requestsInFlight -= 1;
-              // The socket keeps the host alive only while a request waits.
-              if (this.requestsInFlight === 0) held.unref();
-            }
+            this.requestsInFlight -= 1;
+            // The socket keeps the host alive only while a request waits.
+            if (this.requestsInFlight === 0) socket.unref();
           }
         },
       );
@@ -1965,7 +1961,7 @@ export class EngineClient {
             probe.socket.destroy();
             throw new OperationError(
               "ENGINE_STOP_TIMEOUT",
-              `Could not confirm that the Kibi engine stopped: whatever listens on ${socketPath} is still accepting connections${requestError instanceof Error ? ` (${requestError.message})` : ""}. End the process that owns that socket, then retry.`,
+              `Could not confirm that the Kibi engine stopped: whatever listens on ${socketPath} is still accepting connections (${(requestError as Error).message}). End the process that owns that socket, then retry.`,
               true,
             );
           }
@@ -2864,14 +2860,10 @@ export async function runEngineDaemon(requestedOptions: {
     // A session lost while other reads ran ends them all. A read that was
     // not the cause (its answer says only that the process ended) runs again
     // once, on the recycled session, unless nobody waits for it.
-    const runRead = async (
-      goal: string,
-      pooled = true,
-      bounded = true,
+    const retryingRead = async (
+      read: () => Promise<PrologQueryResult>,
     ): Promise<PrologQueryResult> => {
-      const first = await runReadOnce(goal, pooled, bounded).catch(
-        (error: unknown) => error as Error,
-      );
+      const first = await read().catch((error: unknown) => error as Error);
       const interrupted =
         first instanceof Error
           ? first instanceof PrologProcessTerminatedError
@@ -2885,8 +2877,14 @@ export async function runEngineDaemon(requestedOptions: {
         freshnessCache = null;
         attachedIdentity = readEngineAttachmentIdentity(branchPath);
       }
-      return runReadOnce(goal, pooled, bounded);
+      return read();
     };
+    const runRead = (
+      goal: string,
+      pooled = true,
+      bounded = true,
+    ): Promise<PrologQueryResult> =>
+      retryingRead(() => runReadOnce(goal, pooled, bounded));
     switch (request.method) {
       case "entities": {
         const limit = request.limit ?? 100;
@@ -3002,6 +3000,35 @@ export async function runEngineDaemon(requestedOptions: {
                 ? "checks:check_all_json(JsonString)"
                 : `checks:check_selected_json(['${command.rule}'], JsonString)`;
             return runRead(checkGoal);
+          }
+          case "certificates": {
+            // The bundle travels as data: the engine puts it in, or reads it
+            // from, a file of its own, so no goal carries it and no client
+            // names a path for the engine to read or write.
+            const directory = mkdtempSync(
+              path.join(os.tmpdir(), "kibi-certificates-"),
+            );
+            try {
+              const file = path.join(directory, "bundle.json");
+              const verify = command.action === "verify";
+              if (verify) writeFileSync(file, command.bundle);
+              const module = verify ? "certificate_check" : "certificates";
+              const loaded = await prolog.query(
+                `kb:kb_use_core_module('${module}.pl')`,
+              );
+              if (!loaded.success) return loaded;
+              const predicate = verify
+                ? "kb_verify_certificates_file"
+                : "kb_write_certificates";
+              const answer = await prolog.query(
+                `${module}:${predicate}('${quoteProlog(file)}', JsonString)`,
+              );
+              return !verify && answer.success
+                ? { ...answer, bundle: readFileSync(file, "utf8") }
+                : answer;
+            } finally {
+              rmSync(directory, { recursive: true });
+            }
           }
           case "relationship": {
             if (!command.type || !command.from || !command.to) {
@@ -3155,12 +3182,11 @@ export async function runEngineDaemon(requestedOptions: {
           });
           return cached;
         }
-        const guarded = await runRead(
-          goalGuardCheck(request.goal),
-          engineRequestKind(request) === "read",
-          false,
+        const goal = request.goal;
+        const guarded = await retryingRead(() =>
+          prolog.checkGoal(goal, engineRequestKind(request) === "read"),
         );
-        if (!guarded.success) throw goalRefusal(guarded.error);
+        if (!guarded.success) throw goalCheckFailure(guarded.error);
         // Writes and module loads always run to completion; a limit may
         // only stop a read. The dry-run contradiction preview stages a
         // write in a rolled-back transaction, so it runs to completion too:
@@ -3430,11 +3456,7 @@ export async function runEngineDaemon(requestedOptions: {
     });
     socket.on("close", () => {
       // Nobody reads the answer of a request whose client went away.
-      const lost = runningOf(socket);
-      if (lost !== undefined) {
-        for (const entry of [...running]) {
-          if (entry.socket === socket) running.delete(entry);
-        }
+      if (runningOf(socket) !== undefined) {
         interruptRunning("lost its client");
       }
       clients.delete(socket);

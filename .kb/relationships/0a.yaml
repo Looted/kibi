@@ -615,3 +615,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-6de449a692df
+  - type: implements
+    from: SYM-pending-source-branch-committed-blobs
+    to: REQ-kibi-pending-receipt-committed-elsewhere
+    created_at: 2026-12-23T17:35:59.518Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-47b1448e6468
+  - type: covered_by
+    from: SYM-pending-source-branch-committed-blobs
+    to: TEST-kibi-pending-receipt-committed-elsewhere
+    created_at: 2026-12-23T17:35:59.554Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-1b3e68f6d36c

@@ -11,6 +11,7 @@ import { firmEditStatementHash } from "@getkibi/agent-core/firm-edit-review";
 import { isRetiredStatus } from "@getkibi/agent-core/snippets";
 import { KbRejection } from "../../cli-errors.js";
 import type { ExtractionResult } from "../../extractors/markdown.js";
+import { readBlobsInBatches } from "../../traceability/git-change-snapshot.js";
 import {
   readSnapshotKnowledge,
   readWorkspaceKnowledge,
@@ -144,6 +145,7 @@ function readIndexKnowledge(workspaceRoot: string): ExtractionResult[] {
   return readSnapshotKnowledge(
     git,
     git(["write-tree"]).toString("utf8").trim(),
+    (oids) => readBlobsInBatches(workspaceRoot, oids),
   );
 }
 

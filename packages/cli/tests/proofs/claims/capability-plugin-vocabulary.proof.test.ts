@@ -121,10 +121,11 @@ describe("Capability plugin modes, polarities and lanes", () => {
     ]);
   });
 
-  test("An external semantic classifier shall load only for kb_semantic_advisor or kb_compile_intent", async () => {
+  test("An external semantic classifier shall load only for kb_semantic_advisor, kb_compile_intent, or offline kb_plan_bootstrap", async () => {
     writeCodeCertificate(await externalClassifierOperationsCertificate());
     expect([...EXTERNAL_SEMANTIC_CLASSIFIER_OPERATIONS].sort()).toEqual([
       "kb_compile_intent",
+      "kb_plan_bootstrap",
       "kb_semantic_advisor",
     ]);
   });

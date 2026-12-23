@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-skills-write-without-ritual",
+  "sourceFile": "packages/cli/src/public/skill-system/loader.ts",
+  "symbol": "bundledSkillsDirFor",
+  "verdict": "not_applicable",
+  "note": "This function only picks the bundled skills directory; the skill text the rule is about is not read or written here.",
+  "statementHash": "sha256:3a9fb49ec1d8956697a8c7223811be2b8f89ac20bcf1ebafcbe3584938c7acf4",
+  "codeHash": "sha256:05db11069867d4346c9ce104dfdc3bec0450c458d0fdf81d90ed932e90331bbb",
+  "recordedAt": "2026-12-23T17:46:48.061Z"
+}

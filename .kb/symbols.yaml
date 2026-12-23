@@ -4229,21 +4229,6 @@ symbols:
         target: TEST-mcp-suggest-predicates
       - type: implements
         target: REQ-mcp-suggest-predicates
-  - id: SYM-handleKbSymbolsRefresh
-    title: handleKbSymbolsRefresh
-    status: active
-    sourceFile: packages/mcp/src/tools/symbols.ts
-    granularity_reason: legacy-link
-    symbol_role: behavioral
-    relationships:
-      - type: covered_by
-        target: TEST-005
-      - type: covered_by
-        target: TEST-agent-kibi-interface-selection
-      - type: covered_by
-        target: TEST-kibi-change-to-proof-plan-compiler
-      - type: implements
-        target: REQ-002
   - id: SYM-handleKbUpsert
     title: handleKbUpsert
     status: active
@@ -7546,21 +7531,6 @@ symbols:
         target: TEST-test-journaled-engine-harness
       - type: implements
         target: REQ-opencode-kibi-plugin-v1
-  - id: SYM-refreshCoordinatesForSymbolId
-    title: refreshCoordinatesForSymbolId
-    status: active
-    sourceFile: packages/mcp/src/tools/symbols.ts
-    granularity_reason: legacy-link
-    symbol_role: behavioral
-    relationships:
-      - type: covered_by
-        target: TEST-005
-      - type: covered_by
-        target: TEST-agent-kibi-interface-selection
-      - type: covered_by
-        target: TEST-kibi-change-to-proof-plan-compiler
-      - type: implements
-        target: REQ-002
   - id: SYM-refreshManifestCoordinates
     title: refreshManifestCoordinates
     sourceFile: packages/cli/src/commands/sync/manifest.ts
@@ -7733,21 +7703,6 @@ symbols:
         target: TEST-kibi-fresh-verification-receipts
       - type: covered_by
         target: TEST-kibi-verification-receipts-v2
-  - id: SYM-resolveManifestPath
-    title: resolveManifestPath
-    status: active
-    sourceFile: packages/mcp/src/tools/symbols.ts
-    granularity_reason: legacy-link
-    symbol_role: behavioral
-    relationships:
-      - type: covered_by
-        target: TEST-005
-      - type: covered_by
-        target: TEST-agent-kibi-interface-selection
-      - type: covered_by
-        target: TEST-kibi-change-to-proof-plan-compiler
-      - type: implements
-        target: REQ-002
   - id: SYM-resolveSkillFilePath
     title: resolveSkillFilePath
     sourceFile: packages/cli/src/public/skill-system/paths.ts
@@ -17157,7 +17112,7 @@ symbols:
       - type: covered_by
         target: TEST-e2e-capability-plugins
       - type: implements
-        target: REQ-capability-plugin-observable-behavior-v1
+        target: REQ-capability-plugin-observable-behavior-v2
   - id: SYM-cap-plugin-composesemanticclassificationforoperation-f3a02379
     title: composeSemanticClassificationForOperation
     sourceFile: packages/cli/src/operations/semantic-advisor/plugin-orchestration.ts
@@ -17167,7 +17122,7 @@ symbols:
       - type: covered_by
         target: TEST-e2e-capability-plugins
       - type: implements
-        target: REQ-capability-plugin-observable-behavior-v1
+        target: REQ-capability-plugin-observable-behavior-v2
   - id: SYM-cap-plugin-composeontologycatalogforoperation-905f7a11
     title: composeOntologyCatalogForOperation
     sourceFile: packages/cli/src/operations/semantic-advisor/plugin-orchestration.ts
@@ -17177,7 +17132,7 @@ symbols:
       - type: covered_by
         target: TEST-e2e-capability-plugins
       - type: implements
-        target: REQ-capability-plugin-observable-behavior-v1
+        target: REQ-capability-plugin-observable-behavior-v2
   - id: SYM-cap-plugin-composeontologymatches-67448599
     title: composeOntologyMatches
     sourceFile: packages/cli/src/plugins/compose-ontology-packs.ts
@@ -17207,7 +17162,7 @@ symbols:
       - type: covered_by
         target: TEST-e2e-capability-plugins
       - type: implements
-        target: REQ-capability-plugin-observable-behavior-v1
+        target: REQ-capability-plugin-observable-behavior-v2
   - id: SYM-cap-plugin-external-semantic-classifier-operations-2fb73e29
     title: EXTERNAL_SEMANTIC_CLASSIFIER_OPERATIONS
     sourceFile: packages/cli/src/plugins/external-allowlist.ts
@@ -17220,7 +17175,7 @@ symbols:
       - type: covered_by
         target: TEST-proof-external-classifier-operations
       - type: implements
-        target: REQ-capability-plugin-vocabulary
+        target: REQ-capability-plugin-vocabulary-v2
   - id: SYM-cap-plugin-loadpluginpackage-007aa5b1
     title: loadPluginPackage
     sourceFile: packages/cli/src/plugins/load-plugin.ts
@@ -17230,7 +17185,7 @@ symbols:
       - type: covered_by
         target: TEST-e2e-capability-plugins
       - type: implements
-        target: REQ-capability-plugin-observable-behavior-v1
+        target: REQ-capability-plugin-observable-behavior-v2
   - id: SYM-cap-plugin-readprojectkibiconfig-a3a4195c
     title: readProjectKibiConfig
     sourceFile: packages/cli/src/plugins/project-config.ts
@@ -17320,7 +17275,7 @@ symbols:
       - type: covered_by
         target: TEST-e2e-capability-plugins
       - type: implements
-        target: REQ-capability-plugin-observable-behavior-v1
+        target: REQ-capability-plugin-observable-behavior-v2
   - id: SYM-cap-plugin-hasdeclaredprojectdependency-2d6978f8
     title: hasDeclaredProjectDependency
     sourceFile: packages/cli/src/plugins/resolve-package.ts
@@ -17330,7 +17285,7 @@ symbols:
       - type: covered_by
         target: TEST-e2e-capability-plugins
       - type: implements
-        target: REQ-capability-plugin-observable-behavior-v1
+        target: REQ-capability-plugin-observable-behavior-v2
   - id: SYM-cap-plugin-hasconsumernodemoduleslink-dbcab9ae
     title: hasConsumerNodeModulesLink
     sourceFile: packages/cli/src/plugins/resolve-package.ts
@@ -17350,7 +17305,7 @@ symbols:
       - type: covered_by
         target: TEST-e2e-capability-plugins
       - type: implements
-        target: REQ-capability-plugin-observable-behavior-v1
+        target: REQ-capability-plugin-observable-behavior-v2
   - id: SYM-cap-plugin-resolveprojectlocalpackage-03c57c42
     title: resolveProjectLocalPackage
     sourceFile: packages/cli/src/plugins/resolve-package.ts
@@ -17674,7 +17629,7 @@ symbols:
       - type: covered_by
         target: TEST-proof-ontology-polarities
       - type: implements
-        target: REQ-capability-plugin-vocabulary
+        target: REQ-capability-plugin-vocabulary-v2
   - id: SYM-cap-plugin-semantic-lanes-163e7bc6
     title: SEMANTIC_LANES
     sourceFile: packages/plugin-sdk/src/capabilities/semantic-classifier.ts
@@ -17688,7 +17643,7 @@ symbols:
       - type: covered_by
         target: TEST-proof-semantic-lanes
       - type: implements
-        target: REQ-capability-plugin-vocabulary
+        target: REQ-capability-plugin-vocabulary-v2
   - id: SYM-cap-plugin-semantic-signal-kinds-eb004334
     title: SEMANTIC_SIGNAL_KINDS
     sourceFile: packages/plugin-sdk/src/capabilities/semantic-classifier.ts
@@ -17702,7 +17657,7 @@ symbols:
       - type: covered_by
         target: TEST-proof-semantic-signal-kinds
       - type: implements
-        target: REQ-capability-plugin-vocabulary
+        target: REQ-capability-plugin-vocabulary-v2
   - id: SYM-cap-plugin-definekibiplugin-b63fe229
     title: defineKibiPlugin
     sourceFile: packages/plugin-sdk/src/define-plugin.ts
@@ -17752,7 +17707,7 @@ symbols:
       - type: covered_by
         target: TEST-proof-plugin-modes
       - type: implements
-        target: REQ-capability-plugin-vocabulary
+        target: REQ-capability-plugin-vocabulary-v2
   - id: SYM-cap-plugin-validatekibiplugin-ca84fa32
     title: validateKibiPlugin
     sourceFile: packages/plugin-sdk/src/validate.ts
@@ -27408,40 +27363,6 @@ symbols:
         target: TEST-symbol-sourcefile-workspace-confinement
       - type: implements
         target: REQ-symbol-sourcefile-workspace-confinement
-  - id: SYM-mcp-resolveWorkspaceSourceAbsolute
-    title: resolveWorkspaceSourceAbsolute
-    status: active
-    tags:
-      - security
-      - symbols
-      - mcp
-    sourceFile: packages/mcp/src/workspace-path.ts
-    symbol_role: behavioral
-    origin:
-      kind: agent
-      recorded_at: 2026-10-19T12:23:50.261Z
-    relationships:
-      - type: covered_by
-        target: TEST-symbol-sourcefile-workspace-confinement
-      - type: implements
-        target: REQ-symbol-sourcefile-workspace-confinement
-  - id: SYM-mcp-normalizeRepoRelativePath
-    title: normalizeRepoRelativePath
-    status: active
-    tags:
-      - security
-      - symbols
-      - mcp
-    sourceFile: packages/mcp/src/workspace-path.ts
-    symbol_role: behavioral
-    origin:
-      kind: agent
-      recorded_at: 2026-10-19T12:28:31.780Z
-    relationships:
-      - type: covered_by
-        target: TEST-symbol-sourcefile-workspace-confinement
-      - type: implements
-        target: REQ-symbol-sourcefile-workspace-confinement
   - id: SYM-plugin-resolveWorkspaceSourceAbsolute
     title: resolveWorkspaceSourceAbsolute
     status: active
@@ -31011,7 +30932,7 @@ symbols:
       - type: covered_by
         target: TEST-proof-builtin-claim-similarity-threshold
       - type: implements
-        target: REQ-kibi-vocabulary-alignment-settings
+        target: REQ-kibi-vocabulary-alignment-settings-v2
   - id: SYM-proof-builtin-claim-similarity-threshold
     title: builtinClaimSimilarityThresholdCertificate
     status: active
@@ -31040,7 +30961,7 @@ symbols:
       - type: covered_by
         target: TEST-proof-external-vocabulary-alignment-operations
       - type: implements
-        target: REQ-kibi-vocabulary-alignment-settings
+        target: REQ-kibi-vocabulary-alignment-settings-v2
   - id: SYM-proof-external-vocabulary-alignment-operations
     title: externalVocabularyAlignmentOperationsCertificate
     status: active
@@ -47088,7 +47009,7 @@ symbols:
   - id: SYM-vibe-runtime-test
     title: Vibe launcher runtime unit tests
     status: active
-    sourceFile: packages/vibe/tests/runtime.test.mjs
+    sourceFile: packages/vibe/tests/runtime.test.ts
     symbol_role: behavioral
     granularity_reason: test-suite
     origin:
@@ -47100,7 +47021,7 @@ symbols:
   - id: SYM-vibe-launcher-contract-test
     title: Vibe launcher MCP contract tests
     status: active
-    sourceFile: packages/vibe/tests/launcher-contract.test.mjs
+    sourceFile: packages/vibe/tests/launcher-contract.test.ts
     symbol_role: behavioral
     granularity_reason: test-suite
     origin:
@@ -48537,7 +48458,7 @@ symbols:
   - id: SYM-test-vibe-hooks-decision-guard
     title: kibi-vibe decision guard suite
     status: active
-    sourceFile: packages/vibe/tests/guard.test.mjs
+    sourceFile: packages/vibe/tests/guard.test.ts
     symbol_role: behavioral
     granularity_reason: test-suite
     origin:
@@ -48877,7 +48798,7 @@ symbols:
   - id: SYM-vibe-hooks-test
     title: Vibe shipped hook scripts tests
     status: active
-    sourceFile: packages/vibe/tests/hooks.test.mjs
+    sourceFile: packages/vibe/tests/hooks.test.ts
     symbol_role: behavioral
     granularity_reason: test-suite
     origin:
@@ -48891,7 +48812,7 @@ symbols:
   - id: SYM-vibe-common-test
     title: Vibe hooks shared plumbing tests
     status: active
-    sourceFile: packages/vibe/tests/common.test.mjs
+    sourceFile: packages/vibe/tests/common.test.ts
     symbol_role: behavioral
     granularity_reason: test-suite
     origin:
@@ -53134,7 +53055,7 @@ symbols:
   - id: SYM-test-vibe-firm-edit-held-before
     title: Vibe pre-edit firm hold suite
     status: active
-    sourceFile: packages/vibe/tests/guard.test.mjs
+    sourceFile: packages/vibe/tests/guard.test.ts
     symbol_role: behavioral
     granularity_reason: test-suite
     origin:
@@ -62781,7 +62702,7 @@ symbols:
   - id: SYM-test-vibe-guarded-change-warns
     title: Vibe guarded change warning suite
     status: active
-    sourceFile: packages/vibe/tests/guard.test.mjs
+    sourceFile: packages/vibe/tests/guard.test.ts
     symbol_role: behavioral
     granularity_reason: test-suite
     origin:
@@ -65209,9 +65130,11 @@ symbols:
       recorded_at: 2026-12-22T02:22:29.129Z
     relationships:
       - type: covered_by
+        target: TEST-cli-typed-values-read-back
+      - type: covered_by
         target: TEST-kibi-entity-relationship-schema-roundtrip
       - type: implements
-        target: REQ-004
+        target: REQ-kibi-read-back-numeric-entity-property
   - id: SYM-domain-zod-serialize-typed-fact-fields
     title: serializeTypedFactFields
     sourceFile: packages/cli/src/public/schemas/domain-codec.ts
@@ -65222,9 +65145,11 @@ symbols:
       recorded_at: 2026-12-22T02:22:40.992Z
     relationships:
       - type: covered_by
+        target: TEST-cli-typed-values-read-back
+      - type: covered_by
         target: TEST-kibi-entity-relationship-schema-roundtrip
       - type: implements
-        target: REQ-004
+        target: REQ-kibi-read-back-numeric-entity-property
   - id: SYM-domain-zod-generate-entities-prolog
     title: generateEntitiesProlog
     sourceFile: packages/cli/src/public/schemas/domain-zod.ts
@@ -65250,7 +65175,7 @@ symbols:
       - type: covered_by
         target: TEST-kibi-entity-relationship-schema-roundtrip
       - type: implements
-        target: REQ-004
+        target: REQ-005
   - id: SYM-yaml-parse-yaml
     title: parseYaml
     sourceFile: packages/cli/src/utils/yaml-frontmatter.ts
@@ -65325,6 +65250,8 @@ symbols:
       kind: agent
       recorded_at: 2026-12-22T02:24:03.086Z
     relationships:
+      - type: covered_by
+        target: TEST-mcp-skills-resource-discoverability
       - type: covered_by
         target: TEST-skill-cli-load-validate
       - type: implements
@@ -65448,6 +65375,8 @@ symbols:
       kind: agent
       recorded_at: 2026-12-22T22:59:37.981Z
     relationships:
+      - type: covered_by
+        target: TEST-prolog-rpc-entity-shape
       - type: covered_by
         target: TEST-prolog-rpc-transport
       - type: implements
@@ -66198,6 +66127,8 @@ symbols:
       recorded_at: 2026-12-23T08:58:37.239Z
     relationships:
       - type: covered_by
+        target: TEST-agent-hooks-nested-checkout
+      - type: covered_by
         target: TEST-e2e-agent-hooks-nested-checkout
       - type: implements
         target: REQ-agent-hooks-ignore-nested-checkout-files
@@ -66381,7 +66312,7 @@ symbols:
       - type: covered_by
         target: TEST-kibi-entity-relationship-schema-roundtrip
       - type: implements
-        target: REQ-004
+        target: REQ-005
   - id: SYM-domain-zod-generate-domain-tables
     title: generateDomainTables
     sourceFile: packages/cli/src/public/schemas/domain-zod.ts
@@ -66395,45 +66326,6 @@ symbols:
         target: TEST-kibi-entity-relationship-schema-roundtrip
       - type: implements
         target: REQ-004
-  - id: SYM-symbols-read-coordinate-artifact
-    title: readCoordinateArtifact
-    sourceFile: packages/mcp/src/tools/symbols.ts
-    status: active
-    symbol_role: behavioral
-    origin:
-      kind: agent
-      recorded_at: 2026-12-22T22:07:06.416Z
-    relationships:
-      - type: covered_by
-        target: TEST-mcp-coordinate-artifact-fail-closed
-      - type: implements
-        target: REQ-generated-coordinate-publication
-  - id: SYM-symbols-write-coordinate-artifact
-    title: writeCoordinateArtifact
-    sourceFile: packages/mcp/src/tools/symbols.ts
-    status: active
-    symbol_role: behavioral
-    origin:
-      kind: agent
-      recorded_at: 2026-12-22T22:07:14.481Z
-    relationships:
-      - type: covered_by
-        target: TEST-mcp-coordinate-artifact-fail-closed
-      - type: implements
-        target: REQ-generated-coordinate-publication
-  - id: SYM-symbols-write-legacy-coordinate-artifact
-    title: writeLegacyCoordinateArtifact
-    sourceFile: packages/mcp/src/tools/symbols.ts
-    status: active
-    symbol_role: behavioral
-    origin:
-      kind: agent
-      recorded_at: 2026-12-22T22:07:22.054Z
-    relationships:
-      - type: covered_by
-        target: TEST-mcp-coordinate-artifact-fail-closed
-      - type: implements
-        target: REQ-generated-coordinate-publication
   - id: SYM-firm-edit-code-symbol-span
     title: SymbolSpan
     sourceFile: packages/cli/src/public/impact/firm-edit-code.ts
@@ -67998,6 +67890,671 @@ symbols:
     relationships:
       - type: executable_for
         target: TEST-plugin-local-semantic
+  - id: SYM-test-bootstrap-offline-plugins
+    title: bootstrap-offline-plugins-cli.test.ts
+    status: active
+    sourceFile: packages/cli/tests/operations/bootstrap-offline-plugins-cli.test.ts
+    symbol_role: module
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T11:00:27.704Z
+    relationships:
+      - type: executable_for
+        target: TEST-bootstrap-offline-plugins
+  - id: SYM-test-plugin-onboarding
+    title: plugin-onboarding.test.ts
+    status: active
+    sourceFile: packages/plugin-onboarding/tests/plugin-onboarding.test.ts
+    symbol_role: module
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T11:00:31.435Z
+    relationships:
+      - type: executable_for
+        target: TEST-plugin-onboarding
+  - id: SYM-protocol-onboarding-harvester-capability-id
+    title: ONBOARDING_HARVESTER_CAPABILITY_ID
+    sourceFile: packages/plugin-sdk/src/protocol.ts
+    status: active
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T11:02:05.395Z
+    relationships:
+      - type: covered_by
+        target: TEST-bootstrap-offline-plugins
+      - type: implements
+        target: REQ-onboarding-harvester-input-contract
+  - id: SYM-onboarding-harvester-onboarding-no-match-choice
+    title: ONBOARDING_NO_MATCH_CHOICE
+    sourceFile: packages/plugin-sdk/src/capabilities/onboarding-harvester.ts
+    status: active
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T11:02:06.769Z
+    relationships:
+      - type: covered_by
+        target: TEST-bootstrap-offline-plugins
+      - type: implements
+        target: REQ-onboarding-harvester-input-contract
+  - id: SYM-onboarding-harvester-harvested-doc-span-kinds
+    title: HARVESTED_DOC_SPAN_KINDS
+    sourceFile: packages/plugin-sdk/src/capabilities/onboarding-harvester.ts
+    status: active
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T11:02:07.811Z
+    relationships:
+      - type: covered_by
+        target: TEST-bootstrap-offline-plugins
+      - type: implements
+        target: REQ-onboarding-harvester-input-contract
+  - id: SYM-onboarding-harvester-harvested-doc-span-kind
+    title: HarvestedDocSpanKind
+    sourceFile: packages/plugin-sdk/src/capabilities/onboarding-harvester.ts
+    status: active
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T11:02:08.826Z
+    relationships:
+      - type: covered_by
+        target: TEST-bootstrap-offline-plugins
+      - type: implements
+        target: REQ-onboarding-harvester-input-contract
+  - id: SYM-onboarding-harvester-harvested-symbol-roles
+    title: HARVESTED_SYMBOL_ROLES
+    sourceFile: packages/plugin-sdk/src/capabilities/onboarding-harvester.ts
+    status: active
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T11:02:09.882Z
+    relationships:
+      - type: covered_by
+        target: TEST-bootstrap-offline-plugins
+      - type: implements
+        target: REQ-onboarding-harvester-input-contract
+  - id: SYM-onboarding-harvester-harvested-symbol-role
+    title: HarvestedSymbolRole
+    sourceFile: packages/plugin-sdk/src/capabilities/onboarding-harvester.ts
+    status: active
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T11:02:10.834Z
+    relationships:
+      - type: covered_by
+        target: TEST-bootstrap-offline-plugins
+      - type: implements
+        target: REQ-onboarding-harvester-input-contract
+  - id: SYM-onboarding-harvester-onboarding-doc-span-input
+    title: OnboardingDocSpanInput
+    sourceFile: packages/plugin-sdk/src/capabilities/onboarding-harvester.ts
+    status: active
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T11:02:11.835Z
+    relationships:
+      - type: covered_by
+        target: TEST-bootstrap-offline-plugins
+      - type: implements
+        target: REQ-onboarding-harvester-input-contract
+  - id: SYM-onboarding-harvester-onboarding-symbol-input
+    title: OnboardingSymbolInput
+    sourceFile: packages/plugin-sdk/src/capabilities/onboarding-harvester.ts
+    status: active
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T11:02:12.808Z
+    relationships:
+      - type: covered_by
+        target: TEST-bootstrap-offline-plugins
+      - type: implements
+        target: REQ-onboarding-harvester-input-contract
+  - id: SYM-onboarding-harvester-onboarding-test-block-input
+    title: OnboardingTestBlockInput
+    sourceFile: packages/plugin-sdk/src/capabilities/onboarding-harvester.ts
+    status: active
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T11:02:43.094Z
+    relationships:
+      - type: covered_by
+        target: TEST-bootstrap-offline-plugins
+      - type: implements
+        target: REQ-onboarding-harvester-output-contract
+  - id: SYM-onboarding-harvester-onboarding-requirement-target
+    title: OnboardingRequirementTarget
+    sourceFile: packages/plugin-sdk/src/capabilities/onboarding-harvester.ts
+    status: active
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T11:02:44.206Z
+    relationships:
+      - type: covered_by
+        target: TEST-bootstrap-offline-plugins
+      - type: implements
+        target: REQ-onboarding-harvester-output-contract
+  - id: SYM-onboarding-harvester-harvest-onboarding-input
+    title: HarvestOnboardingInput
+    sourceFile: packages/plugin-sdk/src/capabilities/onboarding-harvester.ts
+    status: active
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T11:02:45.279Z
+    relationships:
+      - type: covered_by
+        target: TEST-bootstrap-offline-plugins
+      - type: implements
+        target: REQ-onboarding-harvester-output-contract
+  - id: SYM-onboarding-harvester-onboarding-doc-decision
+    title: OnboardingDocDecision
+    sourceFile: packages/plugin-sdk/src/capabilities/onboarding-harvester.ts
+    status: active
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T11:02:46.364Z
+    relationships:
+      - type: covered_by
+        target: TEST-bootstrap-offline-plugins
+      - type: implements
+        target: REQ-onboarding-harvester-output-contract
+  - id: SYM-onboarding-harvester-onboarding-symbol-decision
+    title: OnboardingSymbolDecision
+    sourceFile: packages/plugin-sdk/src/capabilities/onboarding-harvester.ts
+    status: active
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T11:02:47.630Z
+    relationships:
+      - type: covered_by
+        target: TEST-bootstrap-offline-plugins
+      - type: implements
+        target: REQ-onboarding-harvester-output-contract
+  - id: SYM-onboarding-harvester-onboarding-test-decision
+    title: OnboardingTestDecision
+    sourceFile: packages/plugin-sdk/src/capabilities/onboarding-harvester.ts
+    status: active
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T11:02:48.822Z
+    relationships:
+      - type: covered_by
+        target: TEST-bootstrap-offline-plugins
+      - type: implements
+        target: REQ-onboarding-harvester-output-contract
+  - id: SYM-onboarding-harvester-harvest-onboarding-result
+    title: HarvestOnboardingResult
+    sourceFile: packages/plugin-sdk/src/capabilities/onboarding-harvester.ts
+    status: active
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T11:02:50.064Z
+    relationships:
+      - type: covered_by
+        target: TEST-bootstrap-offline-plugins
+      - type: implements
+        target: REQ-onboarding-harvester-output-contract
+  - id: SYM-onboarding-harvester-onboarding-harvester-v1
+    title: OnboardingHarvesterV1
+    sourceFile: packages/plugin-sdk/src/capabilities/onboarding-harvester.ts
+    status: active
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T11:02:51.297Z
+    relationships:
+      - type: covered_by
+        target: TEST-bootstrap-offline-plugins
+      - type: implements
+        target: REQ-onboarding-harvester-output-contract
+  - id: SYM-validate-onboarding-harvester-validate-onboarding-harvester
+    title: validateOnboardingHarvester
+    sourceFile: packages/plugin-sdk/src/validate-onboarding-harvester.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T11:04:22.636Z
+    relationships:
+      - type: covered_by
+        target: TEST-bootstrap-offline-plugins
+      - type: implements
+        target: REQ-onboarding-harvester-validation-and-builtin
+  - id: SYM-validate-onboarding-harvester-validate-harvest-onboarding-result
+    title: validateHarvestOnboardingResult
+    sourceFile: packages/plugin-sdk/src/validate-onboarding-harvester.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T11:04:23.647Z
+    relationships:
+      - type: covered_by
+        target: TEST-bootstrap-offline-plugins
+      - type: implements
+        target: REQ-onboarding-harvester-validation-and-builtin
+  - id: SYM-builtin-onboarding-harvester-builtin-onboarding-harvester-id
+    title: BuiltinOnboardingHarvester.id
+    sourceFile: packages/plugin-builtin/src/onboarding/builtin-onboarding-harvester.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T11:04:24.506Z
+    relationships:
+      - type: covered_by
+        target: TEST-bootstrap-offline-plugins
+      - type: implements
+        target: REQ-onboarding-harvester-validation-and-builtin
+  - id: SYM-builtin-onboarding-harvester-builtin-onboarding-harvester-harvest
+    title: BuiltinOnboardingHarvester.harvest
+    sourceFile: packages/plugin-builtin/src/onboarding/builtin-onboarding-harvester.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T11:04:25.316Z
+    relationships:
+      - type: covered_by
+        target: TEST-bootstrap-offline-plugins
+      - type: implements
+        target: REQ-onboarding-harvester-validation-and-builtin
+  - id: SYM-builtin-onboarding-harvester-create-builtin-onboarding-harvester
+    title: createBuiltinOnboardingHarvester
+    sourceFile: packages/plugin-builtin/src/onboarding/builtin-onboarding-harvester.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T11:04:26.173Z
+    relationships:
+      - type: covered_by
+        target: TEST-bootstrap-offline-plugins
+      - type: implements
+        target: REQ-onboarding-harvester-validation-and-builtin
+  - id: SYM-external-allowlist-external-onboarding-harvester-operations
+    title: EXTERNAL_ONBOARDING_HARVESTER_OPERATIONS
+    sourceFile: packages/cli/src/plugins/external-allowlist.ts
+    status: active
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T11:04:51.381Z
+    relationships:
+      - type: covered_by
+        target: TEST-bootstrap-offline-plugins
+      - type: implements
+        target: REQ-onboarding-harvester-host-composition
+  - id: SYM-external-allowlist-allows-external-onboarding-harvester
+    title: allowsExternalOnboardingHarvester
+    sourceFile: packages/cli/src/plugins/external-allowlist.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T11:04:52.412Z
+    relationships:
+      - type: covered_by
+        target: TEST-bootstrap-offline-plugins
+      - type: implements
+        target: REQ-onboarding-harvester-host-composition
+  - id: SYM-registry-no-onboarding-harvester
+    title: NO_ONBOARDING_HARVESTER
+    sourceFile: packages/cli/src/plugins/registry.ts
+    status: active
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T11:04:53.324Z
+    relationships:
+      - type: covered_by
+        target: TEST-bootstrap-offline-plugins
+      - type: implements
+        target: REQ-onboarding-harvester-host-composition
+  - id: SYM-registry-capability-registry-resolve-onboarding-harvester
+    title: CapabilityRegistry.resolveOnboardingHarvester
+    sourceFile: packages/cli/src/plugins/registry.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T11:04:54.246Z
+    relationships:
+      - type: covered_by
+        target: TEST-bootstrap-offline-plugins
+      - type: implements
+        target: REQ-onboarding-harvester-host-composition
+  - id: SYM-compose-onboarding-harvester-onboarding-harvester-diagnostic
+    title: OnboardingHarvesterDiagnostic
+    sourceFile: packages/cli/src/plugins/compose-onboarding-harvester.ts
+    status: active
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T11:04:55.083Z
+    relationships:
+      - type: covered_by
+        target: TEST-bootstrap-offline-plugins
+      - type: implements
+        target: REQ-onboarding-harvester-host-composition
+  - id: SYM-compose-onboarding-harvester-composed-onboarding-harvest-result
+    title: ComposedOnboardingHarvestResult
+    sourceFile: packages/cli/src/plugins/compose-onboarding-harvester.ts
+    status: active
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T11:04:55.978Z
+    relationships:
+      - type: covered_by
+        target: TEST-bootstrap-offline-plugins
+      - type: implements
+        target: REQ-onboarding-harvester-host-composition
+  - id: SYM-compose-onboarding-harvester-compose-onboarding-harvest
+    title: composeOnboardingHarvest
+    sourceFile: packages/cli/src/plugins/compose-onboarding-harvester.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T11:04:56.831Z
+    relationships:
+      - type: covered_by
+        target: TEST-bootstrap-offline-plugins
+      - type: implements
+        target: REQ-onboarding-harvester-host-composition
+  - id: SYM-external-allowlist-external-offline-only-operations
+    title: EXTERNAL_OFFLINE_ONLY_OPERATIONS
+    sourceFile: packages/cli/src/plugins/external-allowlist.ts
+    status: active
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T11:05:25.528Z
+    relationships:
+      - type: covered_by
+        target: TEST-bootstrap-offline-plugins
+      - type: implements
+        target: REQ-bootstrap-offline-semantic-enrichment
+  - id: SYM-external-allowlist-requires-offline-external-provider
+    title: requiresOfflineExternalProvider
+    sourceFile: packages/cli/src/plugins/external-allowlist.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T11:05:27.069Z
+    relationships:
+      - type: covered_by
+        target: TEST-bootstrap-offline-plugins
+      - type: implements
+        target: REQ-bootstrap-offline-semantic-enrichment
+  - id: SYM-external-allowlist-filter-resolution-for-operation
+    title: filterResolutionForOperation
+    sourceFile: packages/cli/src/plugins/external-allowlist.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T11:05:28.397Z
+    relationships:
+      - type: covered_by
+        target: TEST-bootstrap-offline-plugins
+      - type: implements
+        target: REQ-bootstrap-offline-semantic-enrichment
+  - id: SYM-semantic-enrichment-enrich-bootstrap-with-offline-semantics
+    title: enrichBootstrapWithOfflineSemantics
+    sourceFile: packages/cli/src/operations/bootstrap/semantic-enrichment.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T11:05:29.629Z
+    relationships:
+      - type: covered_by
+        target: TEST-bootstrap-offline-plugins
+      - type: implements
+        target: REQ-bootstrap-offline-semantic-enrichment
+  - id: SYM-index-create-onboarding-plugin
+    title: createOnboardingPlugin
+    sourceFile: packages/plugin-onboarding/src/index.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T11:06:05.769Z
+    relationships:
+      - type: covered_by
+        target: TEST-plugin-onboarding
+      - type: implements
+        target: REQ-optional-getkibi-plugin-onboarding-plugin
+  - id: SYM-src-index-kibi-plugin
+    title: kibiPlugin
+    sourceFile: packages/plugin-onboarding/src/index.ts
+    status: active
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T11:06:07.461Z
+    relationships:
+      - type: covered_by
+        target: TEST-plugin-onboarding
+      - type: implements
+        target: REQ-optional-getkibi-plugin-onboarding-plugin
+  - id: SYM-runtime-loaded-klom-engine
+    title: LoadedKlomEngine
+    sourceFile: packages/plugin-onboarding/src/runtime.ts
+    status: active
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T11:06:10.521Z
+    relationships:
+      - type: covered_by
+        target: TEST-plugin-onboarding
+      - type: implements
+        target: REQ-optional-getkibi-plugin-onboarding-plugin
+  - id: SYM-runtime-load-klom-bundle
+    title: loadKlomBundle
+    sourceFile: packages/plugin-onboarding/src/runtime.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T11:06:12.089Z
+    relationships:
+      - type: covered_by
+        target: TEST-plugin-onboarding
+      - type: implements
+        target: REQ-optional-getkibi-plugin-onboarding-plugin
+  - id: SYM-src-runtime-verify-bundle-integrity-and-parity
+    title: verifyBundleIntegrityAndParity
+    sourceFile: packages/plugin-onboarding/src/runtime.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T11:06:13.681Z
+    relationships:
+      - type: covered_by
+        target: TEST-plugin-onboarding
+      - type: implements
+        target: REQ-optional-getkibi-plugin-onboarding-plugin
+  - id: SYM-src-tokenizer-word-piece-tokenizer-unk-id
+    title: WordPieceTokenizer.unkId
+    sourceFile: packages/plugin-onboarding/src/tokenizer.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T11:06:41.124Z
+    relationships:
+      - type: covered_by
+        target: TEST-plugin-onboarding
+      - type: implements
+        target: REQ-plugin-onboarding-tokenizer-preprocessing
+  - id: SYM-src-tokenizer-word-piece-tokenizer-encode
+    title: WordPieceTokenizer.encode
+    sourceFile: packages/plugin-onboarding/src/tokenizer.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T11:06:42.298Z
+    relationships:
+      - type: covered_by
+        target: TEST-plugin-onboarding
+      - type: implements
+        target: REQ-plugin-onboarding-tokenizer-preprocessing
+  - id: SYM-features-klom-preprocess-code-prose
+    title: klomPreprocessCodeProse
+    sourceFile: packages/plugin-onboarding/src/features.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T11:06:43.294Z
+    relationships:
+      - type: covered_by
+        target: TEST-plugin-onboarding
+      - type: implements
+        target: REQ-plugin-onboarding-tokenizer-preprocessing
+  - id: SYM-features-content-subwords
+    title: contentSubwords
+    sourceFile: packages/plugin-onboarding/src/features.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T11:06:45.192Z
+    relationships:
+      - type: covered_by
+        target: TEST-plugin-onboarding
+      - type: implements
+        target: REQ-plugin-onboarding-tokenizer-preprocessing
+  - id: SYM-features-extract-quantities
+    title: extractQuantities
+    sourceFile: packages/plugin-onboarding/src/features.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T11:06:46.161Z
+    relationships:
+      - type: covered_by
+        target: TEST-plugin-onboarding
+      - type: implements
+        target: REQ-plugin-onboarding-tokenizer-preprocessing
+  - id: SYM-features-doc-struct-dim
+    title: DOC_STRUCT_DIM
+    sourceFile: packages/plugin-onboarding/src/features.ts
+    status: active
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T11:07:10.726Z
+    relationships:
+      - type: covered_by
+        target: TEST-plugin-onboarding
+      - type: implements
+        target: REQ-plugin-onboarding-structural-features
+  - id: SYM-features-sym-struct-dim
+    title: SYM_STRUCT_DIM
+    sourceFile: packages/plugin-onboarding/src/features.ts
+    status: active
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T11:07:12.305Z
+    relationships:
+      - type: covered_by
+        target: TEST-plugin-onboarding
+      - type: implements
+        target: REQ-plugin-onboarding-structural-features
+  - id: SYM-features-match-struct-dim
+    title: MATCH_STRUCT_DIM
+    sourceFile: packages/plugin-onboarding/src/features.ts
+    status: active
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T11:07:13.797Z
+    relationships:
+      - type: covered_by
+        target: TEST-plugin-onboarding
+      - type: implements
+        target: REQ-plugin-onboarding-structural-features
+  - id: SYM-features-extract-doc-span-features
+    title: extractDocSpanFeatures
+    sourceFile: packages/plugin-onboarding/src/features.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T11:07:15.127Z
+    relationships:
+      - type: covered_by
+        target: TEST-plugin-onboarding
+      - type: implements
+        target: REQ-plugin-onboarding-structural-features
+  - id: SYM-features-extract-symbol-features
+    title: extractSymbolFeatures
+    sourceFile: packages/plugin-onboarding/src/features.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T11:07:16.448Z
+    relationships:
+      - type: covered_by
+        target: TEST-plugin-onboarding
+      - type: implements
+        target: REQ-plugin-onboarding-structural-features
+  - id: SYM-features-extract-cross-modal-features
+    title: extractCrossModalFeatures
+    sourceFile: packages/plugin-onboarding/src/features.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T11:07:18.373Z
+    relationships:
+      - type: covered_by
+        target: TEST-plugin-onboarding
+      - type: implements
+        target: REQ-plugin-onboarding-structural-features
+  - id: SYM-builtin-onboarding-harvester-class
+    title: BuiltinOnboardingHarvester
+    status: active
+    sourceFile: packages/plugin-builtin/src/onboarding/builtin-onboarding-harvester.ts
+    symbol_role: structural
+    granularity_reason: module-level-behavior
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T11:30:29.864Z
+    relationships:
+      - type: covered_by
+        target: TEST-bootstrap-offline-plugins
+      - type: implements
+        target: REQ-onboarding-harvester-validation-and-builtin
+  - id: SYM-plugin-onboarding-wordpiece-tokenizer
+    title: WordPieceTokenizer
+    status: active
+    sourceFile: packages/plugin-onboarding/src/tokenizer.ts
+    symbol_role: structural
+    granularity_reason: module-level-behavior
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T11:30:32.837Z
+    relationships:
+      - type: covered_by
+        target: TEST-plugin-onboarding
+      - type: implements
+        target: REQ-plugin-onboarding-tokenizer-preprocessing
   - id: SYM-benchmarks-chart-benchmarks-chart-svg
     title: benchmarksChartSvg
     sourceFile: docs-site/benchmarks-chart.ts
@@ -68118,7 +68675,7 @@ symbols:
     symbol_role: type-shape
     origin:
       kind: agent
-      recorded_at: 2026-12-22T09:17:46.528Z
+      recorded_at: 2026-12-22T13:33:56.443Z
   - id: SYM-helpers-d-tarballs
     title: Tarballs
     status: active
@@ -68126,7 +68683,7 @@ symbols:
     symbol_role: type-shape
     origin:
       kind: agent
-      recorded_at: 2026-12-22T09:21:33.911Z
+      recorded_at: 2026-12-22T13:33:54.459Z
   - id: SYM-janitor-unowned-source-lock-grace-ms
     title: UNOWNED_SOURCE_LOCK_GRACE_MS
     status: active
@@ -68186,13 +68743,13 @@ symbols:
       - type: implements
         target: REQ-sync-quarantine-test-source-whose-proof
   - id: SYM-engine-goal-guard-check
-    title: goalGuardCheck
+    title: goalCheckFailure
     sourceFile: packages/cli/src/engine-query-guard.ts
     status: active
     symbol_role: behavioral
     origin:
       kind: agent
-      recorded_at: 2026-12-22T21:22:15.224Z
+      recorded_at: 2026-12-23T10:44:32.621Z
     relationships:
       - type: covered_by
         target: TEST-engine-socket-goal-allow-list
@@ -68247,6 +68804,19 @@ symbols:
         target: TEST-engine-previous-release-daemon-upgrade
       - type: implements
         target: REQ-one-release-engine-client-windows-also
+  - id: SYM-has-active-offline-bootstrap-plugins
+    title: hasActiveOfflineBootstrapPlugins
+    status: active
+    sourceFile: packages/cli/src/operations/bootstrap/semantic-enrichment.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T20:54:07.812Z
+    relationships:
+      - type: covered_by
+        target: TEST-bootstrap-offline-plugins
+      - type: implements
+        target: REQ-bootstrap-offline-semantic-enrichment
   - id: SYM-sibling-rules-range-read-base-knowledge-for-snapshot
     title: readBaseKnowledgeForSnapshot
     sourceFile: packages/cli/src/public/impact/sibling-rules-range.ts
@@ -68320,19 +68890,6 @@ symbols:
         target: TEST-cli-typed-values-read-back
       - type: implements
         target: REQ-kibi-read-back-text-property-schema
-  - id: SYM-engine-query-guard-goal-refusal
-    title: goalRefusal
-    status: active
-    sourceFile: packages/cli/src/engine-query-guard.ts
-    symbol_role: behavioral
-    origin:
-      kind: agent
-      recorded_at: 2026-12-23T02:15:38.923Z
-    relationships:
-      - type: covered_by
-        target: TEST-engine-socket-goal-allow-list
-      - type: implements
-        target: REQ-engine-daemon-refuse-goal-sent-query
   - id: SYM-receipt-history-admit-extracted-sources
     title: admitExtractedSources
     status: active
@@ -68425,3 +68982,132 @@ symbols:
         target: TEST-engine-socket-goal-allow-list
       - type: implements
         target: REQ-engine-client-core-modules-from-engine
+  - id: SYM-vibe-guard-workspace-relative
+    title: workspaceRelative
+    status: active
+    sourceFile: packages/vibe/src/guard.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T16:23:47.867Z
+    relationships:
+      - type: covered_by
+        target: TEST-agent-hooks-nested-checkout
+      - type: covered_by
+        target: TEST-e2e-agent-hooks-nested-checkout
+      - type: implements
+        target: REQ-agent-hooks-ignore-nested-checkout-files
+  - id: SYM-stryker-mcp-conf-mcp-mutation-shards
+    title: MCP_MUTATION_SHARDS
+    status: active
+    sourceFile: stryker.mcp.conf.mjs
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T15:53:59.888Z
+  - id: SYM-prolog-check-goal
+    title: PrologProcess.checkGoal
+    status: active
+    sourceFile: packages/cli/src/prolog.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T10:44:38.087Z
+    relationships:
+      - type: covered_by
+        target: TEST-engine-socket-goal-allow-list
+      - type: implements
+        target: REQ-engine-daemon-refuse-goal-sent-query
+  - id: SYM-prolog-json-decode-json-binding
+    title: decodeJsonBinding
+    status: active
+    sourceFile: packages/cli/src/public/operations/prolog-json.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T10:44:41.376Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-operation-interface-parity
+      - type: implements
+        target: REQ-kibi-operation-interface-parity
+  - id: SYM-engine-types-engine-command
+    title: EngineCommandV1
+    status: active
+    sourceFile: packages/cli/src/engine-types.d.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T10:44:44.547Z
+  - id: SYM-runtime-types-engine-command
+    title: EngineCommandV1
+    status: active
+    sourceFile: packages/cli/src/public/operations/runtime-types.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T10:44:47.412Z
+  - id: SYM-runtime-engine-command
+    title: EngineCommandV1
+    status: active
+    sourceFile: packages/runtime/src/engine.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T10:44:50.706Z
+  - id: SYM-git-change-snapshot-read-blobs-in-batches
+    title: readBlobsInBatches
+    status: active
+    sourceFile: packages/cli/src/traceability/git-change-snapshot.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T04:20:41.550Z
+    relationships:
+      - type: covered_by
+        target: TEST-impact-policy-stage-e-installed-e2e
+      - type: covered_by
+        target: TEST-source-analysis-v2-contract
+      - type: implements
+        target: REQ-kibi-change-snapshots
+  - id: SYM-cli-logged-git-calls
+    title: loggedGitCalls
+    status: active
+    sourceFile: packages/cli/tests/helpers/logged-git.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T04:20:45.465Z
+    relationships:
+      - type: executable_for
+        target: TEST-kibi-sibling-rule-verdicts
+      - type: executable_for
+        target: TEST-source-analysis-v2-contract
+  - id: SYM-pending-source-branch-committed-blobs
+    title: committedBlobs
+    sourceFile: packages/cli/src/utils/pending-source-branch.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T17:35:55.823Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-pending-receipt-committed-elsewhere
+      - type: implements
+        target: REQ-kibi-pending-receipt-committed-elsewhere
+  - id: SYM-origin-backfill-with-backfilled-origin
+    title: withBackfilledOrigin
+    sourceFile: packages/cli/src/operations/migration/origin-backfill.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T20:50:51.871Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-schema6-migration
+      - type: covered_by
+        target: TEST-kibi-schema6-migration-cli
+      - type: implements
+        target: REQ-kibi-schema6-migration-v2

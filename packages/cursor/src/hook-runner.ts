@@ -77,6 +77,7 @@ import {
 } from "@getkibi/agent-core/snippets";
 import {
   isOwnedByWorkspace,
+  realPathOf,
   resolveKibiWorkspace,
 } from "@getkibi/agent-core/workspace-optin";
 import { preEditGuidance, readGuidance, writeGuidance } from "./guidance.js";
@@ -411,10 +412,15 @@ function inNestedCheckout(
   candidate: string,
 ): boolean {
   const absolute = path.resolve(base, candidate);
-  return (
-    absolute.startsWith(`${path.resolve(workspaceRoot)}${path.sep}`) &&
-    !isOwnedByWorkspace(workspaceRoot, absolute)
-  );
+  // Below the root as written, or once symlinks are resolved: the root and the
+  // file may be spelled through different aliases.
+  const below = (
+    [
+      [path.resolve(workspaceRoot), absolute],
+      [realPathOf(workspaceRoot), realPathOf(absolute)],
+    ] as const
+  ).some(([root, file]) => !path.relative(root, file).startsWith(".."));
+  return below && !isOwnedByWorkspace(workspaceRoot, absolute);
 }
 
 /** The workspace-relative paths among `paths` whose edits are tracked. */
