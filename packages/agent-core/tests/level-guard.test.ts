@@ -457,6 +457,19 @@ describe("evidenceLoweringOfKbCall", () => {
     }
   });
 
+  test("an id that is no text names no requirement", () => {
+    const dir = workspace({
+      ".kb/requirements/5.md":
+        "---\ntitle: A\nstatus: open\nrequired_evidence: tested\n---\nBody.\n",
+    });
+    expect(
+      evidenceLoweringOfKbCall(dir, "kb_upsert", {
+        id: 5,
+        properties: { required_evidence: "asserted" },
+      }),
+    ).toBeUndefined();
+  });
+
   test("a call that names another workspace is judged there", () => {
     const other = root();
     const here = workspace({});

@@ -166,37 +166,29 @@ function readPairReviews(reading: Reading, at: readonly string[]): void {
   }
 }
 
-/** The fields a write keeps for the call itself, never read into properties. */
-const CALL_FIELDS = ["type", "id", "why"];
-
 /**
  * Every entity field a caller may put beside `properties`: each field of the
- * properties schema, and the two requirement lists it leaves open.
+ * properties schema, which holds none of the call's own type, id and why.
  */
-export const BESIDE_PROPERTIES: readonly string[] = [
-  // The schema leaves pair_reviews open, so it is named beside its keys.
-  ...new Set([
-    ...Object.keys(ENTITY_PROPERTIES_SCHEMA.properties),
-    "pair_reviews",
-  ]),
-].filter((field) => !CALL_FIELDS.includes(field));
+export const BESIDE_PROPERTIES: readonly string[] = Object.keys(
+  ENTITY_PROPERTIES_SCHEMA.properties,
+);
 
 type Entity = Record<string, unknown>;
 
 /** The entity payload at `at`: the input itself or one of its plannedFacts. */
 function entityAt(reading: Reading, at: readonly string[]): Entity | undefined {
   let node: unknown = reading.input;
-  for (const segment of at) node = (node as Entity | undefined)?.[segment];
+  for (const segment of at) node = (node as Entity)[segment];
   return isRecord(node) ? node : undefined;
 }
 
 /** The other names of an entity field, by the field. */
 function spellingsOf(type: string, field: string): string[] {
-  if (field === "rests_on") return ["restsOn"];
-  if (type !== "fact") return [];
-  return [...FACT_FIELD_SPELLINGS]
+  const facts = type === "fact" ? FACT_FIELD_SPELLINGS : new Map();
+  return [["restsOn", "rests_on"], ...facts]
     .filter(([, canonical]) => canonical === field)
-    .map(([spelling]) => spelling);
+    .map(([spelling]) => spelling as string);
 }
 
 /**
@@ -208,12 +200,11 @@ export function readEntityForms(
   at: readonly string[] = [],
 ): void {
   const entity = entityAt(reading, at);
-  const type = entity?.type;
+  if (entity === undefined) return;
+  const { type } = entity;
   if (
-    entity === undefined ||
     typeof type !== "string" ||
-    !(ENTITY_TYPES as readonly string[]).includes(type) ||
-    (entity.properties !== undefined && !isRecord(entity.properties))
+    !(ENTITY_TYPES as readonly string[]).includes(type)
   )
     return;
   const beside = (field: string) => [...at, field];
@@ -287,10 +278,10 @@ function readRelationshipRows(
   key: "relationships" | "removeRelationships",
 ): void {
   const payload = entityAt(reading, at);
-  const rows = payload?.[key];
-  const entity = payload === undefined ? undefined : entityOf(payload);
-  if (payload === undefined || entity === undefined || !Array.isArray(rows))
-    return;
+  if (payload === undefined) return;
+  const rows = payload[key];
+  const entity = entityOf(payload);
+  if (entity === undefined || !Array.isArray(rows)) return;
   payload[key] = rows.map((row: unknown, index) =>
     readRelationship(reading, entity, row, (field) => [
       ...at,
@@ -377,20 +368,19 @@ export function unsourcedRelationships(
   input: Readonly<Record<string, unknown>>,
 ): string[] {
   const entity = entityOf(input);
-  const rows = Array.isArray(input.relationships) ? input.relationships : [];
-  return [
-    ...rows.flatMap((row: unknown, index) => {
+  const reasons: string[] = [];
+  if (entity !== undefined && Array.isArray(input.relationships))
+    for (const [index, row] of input.relationships.entries()) {
       const shape = manifestShape(row);
-      return entity === undefined || shape === undefined
-        ? []
-        : [`relationships[${index}] ${reasonFor(entity.type, shape)}`];
-    }),
-    ...plannedOf(input).flatMap((fact, index) =>
-      unsourcedRelationships(fact).map(
-        (reason) => `plannedFacts[${index}].${reason}`,
-      ),
-    ),
-  ];
+      if (shape !== undefined)
+        reasons.push(
+          `relationships[${index}] ${reasonFor(entity.type, shape)}`,
+        );
+    }
+  for (const [index, fact] of plannedOf(input).entries())
+    for (const reason of unsourcedRelationships(fact))
+      reasons.push(`plannedFacts[${index}].${reason}`);
+  return reasons;
 }
 
 /** The plannedFacts payloads, each an entity with rows of its own. */

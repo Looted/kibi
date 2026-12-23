@@ -13959,12 +13959,12 @@ function evidenceLoweringOfKbCall(workspaceRoot, operation, toolInput) {
   if (operation !== "kb_upsert")
     return;
   const { id } = toolInput;
+  if (typeof id !== "string")
+    return;
   const properties = {
     ...toolInput,
     ...isRecord6(toolInput.properties) ? toolInput.properties : {}
   };
-  if (typeof id !== "string")
-    return;
   const type = toolInput.type;
   if (type !== undefined && type !== "req")
     return;

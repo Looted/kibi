@@ -6,6 +6,6 @@
   "verdict": "not_applicable",
   "note": "readEntityForms moves an entity's fields into properties and document before validation: the rule covers list and report reads, and this code only serves write operations and their previews",
   "statementHash": "sha256:a55637e8e4e9963adce06216236ccbb663e28fcd1263211e929e574af4a3bc0f",
-  "codeHash": "sha256:3a0fedd94778af74318201157af04854dd97a2f38335e8370d550e522f7f1887",
-  "recordedAt": "2026-12-23T08:04:47.856Z"
+  "codeHash": "sha256:8fc4cb06296f77d67a93d9105ccd35935fd8d123294083e7682c166046c3e603",
+  "recordedAt": "2026-12-23T10:15:30.164Z"
 }

@@ -6,8 +6,8 @@
   "verdict": "keeps",
   "note": "Still names every row the entity cannot start, now including those of planned facts",
   "statementHash": "sha256:2fcfa0694915ab24421778d310dfa2e70c2770b9ccde60b933e024f54a7bc683",
-  "codeHash": "sha256:07c16aa210fe418667eb788ef2de9764f9fe2870f79cae25ac5e299cfcb11762",
-  "startLine": 375,
-  "endLine": 394,
-  "recordedAt": "2026-12-23T08:06:40.708Z"
+  "codeHash": "sha256:31f002f951ae3e26de9461d6f119bb1cc0338c445d57e4f0f52c49c9a9785c9b",
+  "startLine": 366,
+  "endLine": 384,
+  "recordedAt": "2026-12-23T10:15:41.430Z"
 }

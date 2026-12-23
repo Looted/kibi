@@ -669,12 +669,12 @@ function evidenceLoweringOfKbCall(
   }
   if (operation !== "kb_upsert") return undefined;
   const { id } = toolInput;
+  if (typeof id !== "string") return undefined;
   // kb_upsert reads an entity field sent beside properties into them.
   const properties = {
     ...toolInput,
     ...(isRecord(toolInput.properties) ? toolInput.properties : {}),
   };
-  if (typeof id !== "string") return undefined;
   const type = toolInput.type;
   if (type !== undefined && type !== "req") return undefined;
   return loweringFromUpsertFields(targetWorkspace, id, properties);

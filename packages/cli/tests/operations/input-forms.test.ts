@@ -22,7 +22,9 @@ import {
   leftOutLine,
   leftOutOfRetry,
   pathName,
+  setConflictPlaceholders,
   settledInput,
+  shownValue,
   textsOf,
   withReadings,
 } from "../../src/public/operations/input-forms.js";
@@ -1486,5 +1488,168 @@ describe("a dry run's corrected call", () => {
       }
     ).nextActions;
     expect(action?.reason).toContain('properties.origin.ref = "older-words"');
+  });
+});
+
+describe("the edges of each reading", () => {
+  const listed = (data: Json, applied: string[]) =>
+    withReadings({ content: [], structuredContent: data }, applied);
+  const aliases = (result: { structuredContent?: unknown }) =>
+    (result.structuredContent as Json).aliasesApplied;
+
+  test("pair reviews and prose beside or inside the wrong object are read", () => {
+    const pair_reviews = [{ with: "REQ-b" }];
+    expect(reads({ ...req, pair_reviews }).input.properties).toEqual({
+      pair_reviews,
+    });
+    for (const input of [
+      { ...req, body: "text" },
+      { ...req, properties: { body: "text" } },
+    ])
+      expect(reads(input).input.document).toEqual({ body: "text" });
+  });
+
+  test("a payload that is no entity is left as sent", () => {
+    for (const input of [
+      { ...req, plannedFacts: [null], properties: {} },
+      { ...req, properties: "text", title: "t" },
+    ])
+      expect(reads(input).input).toEqual(input);
+  });
+
+  test("a row from another entity is read though it cannot start the type", () => {
+    const rows = [{ type: "verified_by", from: "REQ-a", target: "TEST-a" }];
+    expect(
+      reads({ type: "symbol", id: "SYM-a", relationships: rows }).input
+        .relationships,
+    ).toEqual([{ type: "verified_by", from: "REQ-a", to: "TEST-a" }]);
+  });
+
+  test("an input without planned facts names no planned row", () => {
+    expect(unsourcedRelationships({ ...req, relationships: [] })).toEqual([]);
+  });
+
+  test("a value of 300 characters of JSON is shown whole", () => {
+    const whole = JSON.stringify("a".repeat(298));
+    expect(shownValue(whole)).toBe(whole);
+    expect(shownValue(`${whole} `)).toEndWith("(301 characters of JSON)");
+  });
+
+  test("a conflicting list gets one typed placeholder", () => {
+    const retry: Json = { list: [{ name: "a" }, { name: "b" }] };
+    setConflictPlaceholders(retry, [{ path: ["list"], message: "m" }]);
+    expect(retry.list).toEqual([{ name: "<the one list[0].name you mean>" }]);
+  });
+
+  test("readings are grouped only past the budget, rows told apart", () => {
+    const applied = [0, 1, 3].map((row) => `rows[${row}].a read as b`);
+    const size = (pad: string) =>
+      JSON.stringify({ pad, aliasesApplied: applied }).length;
+    const pad = "p".repeat(24_000 - size(""));
+    const exact = listed({ pad }, applied);
+    expect(aliases(exact)).toEqual(applied);
+    expect(exact.content.at(-1)).toEqual({
+      type: "text",
+      text: `Read as the canonical input: ${applied.join("; ")}.`,
+    });
+    expect(aliases(listed({ pad: `${pad}p` }, applied))).toEqual([
+      "rows[*].a read as b (3 rows: 0-1, 3)",
+    ]);
+    expect(
+      aliases(listed({ pad: `${pad}p` }, ["rows[4].a read as b"])),
+    ).toEqual(["rows[4].a read as b"]);
+  });
+
+  test("a reason or a drop reason moved to the call is kept", () => {
+    for (const [field, moved] of [
+      ["why", "why"],
+      ["dropsReason", "dropsReason"],
+      ["drops_reason", "dropsReason"],
+    ] as const)
+      expect(
+        leftOutLine({ properties: { [field]: "r" } }, { [moved]: "r" }, ""),
+      ).toBeUndefined();
+  });
+
+  test("only a reason directly inside properties counts as moved", () => {
+    for (const [sent, retry, named] of [
+      [{ properties: { title: "r" } }, { undefined: "r" }, "properties.title"],
+      [{ properties: { a: { why: "s" } } }, { why: "s" }, "properties.a.why"],
+      [{ other: { why: "s" } }, { why: "s" }, "other.why"],
+    ] as const)
+      expect(leftOutLine(sent, retry, "")).toContain(`${named} = `);
+  });
+
+  test("a value the message only starts to give is not named", () => {
+    expect(leftOutLine({ a: 1 }, {}, "a = 1.5")).toContain("a = 1.");
+    expect(leftOutLine({ a: 1 }, {}, "a = 1.")).toBeUndefined();
+  });
+
+  test("a left-out approval says where it belongs, at any depth", () => {
+    expect(leftOutLine({ approval_ref: { by: "x" } }, {}, "")).toContain(
+      'approval_ref.by = "x" (not read there',
+    );
+  });
+
+  test("places are named without values only past 6,000 characters", () => {
+    const line = (length: number) =>
+      leftOutLine({ a: "x".repeat(200), ...many(length) }, {}, "") as string;
+    function many(length: number) {
+      const sent: Json = {};
+      const head = `a = ${JSON.stringify("x".repeat(200))}`.length;
+      let used = head;
+      let index = 0;
+      while (length - used > 300) {
+        sent[`k${index}`] = "y".repeat(200);
+        used += `; k${index} = ${JSON.stringify(sent[`k${index}`])}`.length;
+        index += 1;
+      }
+      // One last entry of exactly what is left: `; z = "..."`.
+      sent.z = "y".repeat(length - used - '; z = ""'.length);
+      return sent;
+    }
+    expect(line(6_000)).toContain("k0 = ");
+    expect(line(6_001)).not.toContain("k0 = ");
+    expect(line(6_001)).toContain("a; k0; k1; ");
+  });
+
+  test("flat review fields beside several reviews are all named", () => {
+    const review = { requirementId: "REQ-a", verdict: "keeps" };
+    const [conflict] =
+      normalizeReviewInput({
+        reviews: [review, review],
+        note: "n",
+        verdict: "keeps",
+      }).conflicts ?? [];
+    expect(conflict?.message).toContain("a flat review (verdict, note)");
+    expect(conflict?.message).toContain("leaves out the flat verdict, note.");
+  });
+});
+
+describe("the last edges of each reading", () => {
+  test("a flat review's file is read as its sourceFile", () => {
+    const review = {
+      requirementId: "REQ-a",
+      file: "a.ts",
+      symbol: "f",
+      verdict: "keeps",
+    };
+    const reviews = normalizeReviewInput(review).input.reviews as Json[];
+    expect(reviews[0]?.sourceFile).toBe("a.ts");
+  });
+
+  test("one grouped row value is one value", () => {
+    const sent = Object.fromEntries(
+      Array.from({ length: 40 }, (_, index) => [`k${index}`, "y".repeat(200)]),
+    );
+    expect(leftOutLine({ ...sent, rows: [{ a: 1 }] }, {}, "")).toContain(
+      "rows[*].a (1 value, at 0)",
+    );
+  });
+
+  test("the innermost known field says where a value belongs", () => {
+    expect(
+      leftOutLine({ approval_ref: { approved_by: "x" } }, {}, ""),
+    ).toContain("a person's approval belongs in origin.approved_by");
   });
 });
