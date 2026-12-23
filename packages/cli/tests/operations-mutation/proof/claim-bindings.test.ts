@@ -272,7 +272,7 @@ describe("typecheck set claims", () => {
   });
 
   test("a witness that cannot be written fails the judgement", async () => {
-    expect(
+    await expect(
       judge([set], { kind: "typecheck", domain_source: { symbol_id: "SYM-gone" } }, {
         coveredBy: ["SYM-gone"],
       }),
@@ -374,7 +374,7 @@ describe("typecheck required-field claims", () => {
   });
 
   test("a witness that cannot be written fails the judgement", async () => {
-    expect(
+    await expect(
       judge([fields], { kind: "typecheck", domain_source: { symbol_id: "SYM-gone" } }, {
         coveredBy: ["SYM-gone"],
       }),
@@ -446,7 +446,7 @@ describe("non-numeric claims", () => {
           ? { success: false, bindings: {}, error: "boom" }
           : (query as NonNullable<typeof query>)(goal),
     };
-    expect(
+    await expect(
       judgeClaimBindings({ ...ctx, prolog } as typeof ctx, {
         testId: "TEST-1",
         contract: { proves: ["c1"], kind: "rule" } as unknown as ProofContract,
@@ -669,10 +669,10 @@ describe("source reads by reference", () => {
   });
 
   test("an implements query that fails stops the judgement", async () => {
-    expect(
+    await expect(
       judge([ruleHolds()], references(), { implementsFails: "boom" }),
     ).rejects.toThrow("implements relationship query failed: boom");
-    expect(
+    await expect(
       judge([ruleHolds()], references(), { implementsFails: null }),
     ).rejects.toThrow("implements relationship query failed: Unknown error");
     expect(await reasonOf([ruleHolds()], references(), { rels: null })).toStrictEqual([
@@ -812,7 +812,7 @@ describe("judgeClaimBindings", () => {
   });
 
   test("labels a failed obligations query", async () => {
-    expect(judge([], { kind: "rule" }, { obligationsFail: true })).rejects.toThrow(
+    await expect(judge([], { kind: "rule" }, { obligationsFail: true })).rejects.toThrow(
       "Claim obligations query failed: down",
     );
   });
