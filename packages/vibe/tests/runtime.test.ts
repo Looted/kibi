@@ -2,7 +2,8 @@
 // runtime.test.ts — fast unit tests for the launcher runtime planner.
 // Pure/injected fakes only: no wsl.exe, no real spawns, no network.
 import assert from "node:assert/strict";
-import { spawnSync } from "node:child_process";
+import { type spawn, spawnSync } from "node:child_process";
+import { EventEmitter } from "node:events";
 import {
   existsSync,
   mkdirSync,
@@ -16,7 +17,7 @@ import {
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import test from "node:test";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 
 // Keep the launcher's per-user cache/log files inside a throwaway dir.
 const SANDBOX_TMP = mkdtempSync(join(tmpdir(), "kibi-vibe-test-tmp-"));
@@ -36,6 +37,8 @@ import {
   resolveMcpHost,
   resolvePackageBin,
   resolveWorkspace,
+  serveDeferredMcpServer,
+  spawnKibiCli,
   toWslPath,
 } from "../bin/kibi-runtime.mjs";
 
@@ -776,4 +779,167 @@ test("packageVersion falls back to plugin.json, then to 0.0.0", () => {
   } finally {
     rmSync(tmp, { recursive: true, force: true });
   }
+});
+
+type RpcMessage = {
+  jsonrpc?: string;
+  id?: unknown;
+  method?: string;
+  params?: unknown;
+  result?: unknown;
+};
+
+/** A Kibi workspace whose node_modules declares one bin. */
+function makeKibiWorkspace(packageName: string, binName: string) {
+  const root = makeTmp();
+  mkdirSync(join(root, ".kb"));
+  writeFileSync(join(root, ".kb", "manifest.json"), "{}");
+  const pkgDir = join(root, "node_modules", packageName);
+  mkdirSync(pkgDir, { recursive: true });
+  writeFileSync(
+    join(pkgDir, "package.json"),
+    JSON.stringify({ bin: { [binName]: `bin/${binName}` } }),
+  );
+  return { root, bin: join(pkgDir, "bin", binName) };
+}
+
+test("spawnKibiCli runs the project-local kibi bin directly with the caller's route", () => {
+  const { root, bin } = makeKibiWorkspace("@getkibi/cli", "kibi");
+  try {
+    const calls: unknown[][] = [];
+    const child = {};
+    const env = { PATH: "/nowhere" };
+    const spawned = spawnKibiCli(
+      { mode: "direct", workspace: root },
+      ["status", "--input", "-"],
+      {
+        env,
+        spawnImpl: ((...args: unknown[]) => {
+          calls.push(args);
+          return child;
+        }) as unknown as typeof spawn,
+      },
+    );
+    assert.equal(spawned, child);
+    assert.deepEqual(calls, [
+      [
+        process.execPath,
+        [bin, "status", "--input", "-"],
+        { cwd: root, stdio: ["pipe", "inherit", "inherit"], env },
+      ],
+    ]);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("the deferred launcher answers for a root without Kibi, then hands the session to kibi-mcp once a Kibi root appears", async () => {
+  const { root, bin } = makeKibiWorkspace("@getkibi/mcp", "kibi-mcp");
+  const plain = makeTmp();
+  const signals = ["SIGINT", "SIGTERM", "SIGHUP"] as const;
+  const signalListeners = signals.map((name) => process.listeners(name));
+  const stdinEvents = ["data", "end", "error"];
+  const stdinListeners = stdinEvents.map((name) =>
+    process.stdin.listeners(name),
+  );
+  const realWrite = process.stdout.write;
+  const toClient: RpcMessage[] = [];
+  const toChild: RpcMessage[] = [];
+  const spawns: unknown[][] = [];
+  const child = Object.assign(new EventEmitter(), {
+    stdout: Object.assign(new EventEmitter(), { setEncoding() {} }),
+    stdin: {
+      destroyed: false,
+      write(text: string) {
+        toChild.push(JSON.parse(text));
+      },
+    },
+  });
+  const fromClient = (msg: unknown) =>
+    process.stdin.emit("data", `${JSON.stringify(msg)}\n`);
+  const fromChild = (msg: unknown) =>
+    child.stdout.emit("data", `${JSON.stringify(msg)}\n`);
+  const answerRoots = (dir: string) =>
+    fromClient({
+      id: toClient.at(-1)?.id,
+      result: { roots: [{ uri: pathToFileURL(dir).href }] },
+    });
+  let served: Promise<number>;
+  try {
+    process.stdout.write = ((text: string) => {
+      toClient.push(JSON.parse(text));
+      return true;
+    }) as typeof process.stdout.write;
+    served = serveDeferredMcpServer({
+      env: { KIBI_FORCE_DIRECT: "1" },
+      spawnImpl: ((...args: unknown[]) => {
+        spawns.push(args);
+        return child;
+      }) as unknown as typeof spawn,
+    });
+    fromClient({
+      id: 1,
+      method: "initialize",
+      params: { capabilities: { roots: {} } },
+    });
+    fromClient({ method: "notifications/initialized" });
+    assert.equal(toClient.at(-1)?.method, "roots/list");
+
+    // Held until the roots are known, then answered with no tools.
+    const rootsRequest = toClient.length;
+    const rootsId = toClient.at(-1)?.id;
+    fromClient({ method: "notifications/cancelled" });
+    fromClient({ id: 2, method: "tools/list" });
+    assert.equal(toClient.length, rootsRequest);
+    answerRoots(plain);
+    // The notification held with it has no id, so it gets no answer.
+    assert.deepEqual(toClient.slice(rootsRequest), [
+      { jsonrpc: "2.0", id: 2, result: { tools: [] } },
+    ]);
+    assert.deepEqual(spawns, [] as unknown[][]);
+
+    fromClient({ method: "notifications/roots/list_changed" });
+    assert.equal(toClient.at(-1)?.id, rootsId);
+    answerRoots(root);
+    assert.equal(spawns.length, 1);
+    assert.deepEqual(spawns[0]?.slice(0, 2), [process.execPath, [bin]]);
+    assert.deepEqual(
+      toChild.map((msg) => msg.method),
+      ["initialize"],
+    );
+    assert.deepEqual(toChild[0]?.params, { capabilities: { roots: {} } });
+
+    // A request made during the child's handshake reaches it afterwards.
+    fromClient({ id: 3, method: "tools/list" });
+    assert.equal(toChild.length, 1);
+    fromChild({ jsonrpc: "2.0", id: toChild[0]?.id, result: {} });
+    assert.deepEqual(toChild.slice(1), [
+      { jsonrpc: "2.0", method: "notifications/initialized" },
+      { id: 3, method: "tools/list" },
+    ]);
+    assert.equal(toClient.at(-1)?.method, "notifications/tools/list_changed");
+    const reply = { jsonrpc: "2.0", id: 3, result: { tools: ["kb_search"] } };
+    fromChild(reply);
+    assert.deepEqual(toClient.at(-1), reply);
+  } finally {
+    process.stdout.write = realWrite;
+    child.emit("close", 0, null);
+    signals.forEach((name, index) => {
+      for (const listener of process.listeners(name))
+        if (!signalListeners[index]?.includes(listener))
+          process.removeListener(name, listener);
+    });
+    stdinEvents.forEach((name, index) => {
+      for (const listener of process.stdin.listeners(name))
+        if (!stdinListeners[index]?.includes(listener))
+          process.stdin.removeListener(
+            name,
+            listener as (...args: unknown[]) => void,
+          );
+    });
+    process.stdin.pause();
+    rmSync(root, { recursive: true, force: true });
+    rmSync(plain, { recursive: true, force: true });
+  }
+  assert.equal(await served, 0);
 });

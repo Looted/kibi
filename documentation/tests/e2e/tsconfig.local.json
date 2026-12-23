@@ -1,13 +1,12 @@
 {
   "extends": "../../../tsconfig.base.json",
   "compilerOptions": {
-    "composite": false,
+    "composite": true,
     "noEmitOnError": true,
-    "tsBuildInfoFile": "../../../.cache/tsc/e2e-local.tsbuildinfo",
-    "noPropertyAccessFromIndexSignature": false,
-    "declaration": false,
-    "noEmit": true,
-    "incremental": true
+    "sourceMap": true,
+    "outDir": "./.compiled",
+    "rootDir": ".",
+    "noPropertyAccessFromIndexSignature": false
   },
   "references": [
     {

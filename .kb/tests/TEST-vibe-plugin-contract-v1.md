@@ -34,17 +34,17 @@ id: TEST-vibe-plugin-contract-v1
 type: test
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-65f3808a8e310e494ff5854c
+    receipt_id: PR-bf73aecc52689c96b6a48886
     test_id: TEST-vibe-plugin-contract-v1
     scope: end_to_end
     outcome: passed
-    code_snapshot: 28114b2eda0cd9b8cb8e9a5daeb8cb4c4ed1cb10c01e05e5fe8afbe0d2c6ffa4
+    code_snapshot: e119d39d5725c8a7649f0e11d965185956c63c37b4f1384e9cc2431343d8df5b
     environment_hash: 0cc9b1056827c082ba7fde13e12a6fc34fc4f1aaab90a190610d3107646ae956
-    started_at: '2026-12-23T10:22:34.802Z'
-    finished_at: '2026-12-23T10:22:41.077Z'
-    artifact_digest: 843a7702bcec0766b0635b692fc20955ad66571b071fe10dffe22b72ee8f6a6f
+    started_at: '2026-12-23T12:06:17.096Z'
+    finished_at: '2026-12-23T12:06:23.208Z'
+    artifact_digest: c885000198bc04dc0872cbb448ea7d52a6982f1c292863c4281387ea288cdfd6
     contract_hash: d66ebf1e83c402ba89ac3a88ac6045a2a8c452821ba7cf85b865cda31151dcdd
-    binding_hash: 07b9a7d230dd719a7e3c56b47bffc9700f753680bc81b821cc9a0f152b183767
+    binding_hash: db4236b8262c51ef777a3fedba6b0e4566fef24765f0554589fa2f7ac48656c6
     fingerprint: e9ad321199c3400c2220dcacebb4377c0e1158b0503e00222aefaddbb9c35a76
     fingerprint_components:
       contract: d66ebf1e83c402ba89ac3a88ac6045a2a8c452821ba7cf85b865cda31151dcdd
@@ -117,4 +117,4 @@ proof_receipts:
     kind: e2e
     evidence_level: tested
 ---
-Runs via proof/steps/TEST-vibe-plugin-contract-v1.json: node --experimental-strip-types --test packages/vibe/tests/runtime.test.ts packages/vibe/tests/launcher-contract.test.ts. Covers the 16 kb_* tools handshake in a Kibi workspace, the silent zero-tool server outside Kibi workspaces, the WSL-safe spawn argv (no shell string, -d distro, hard fail on unconvertible paths), workspace resolution order, and fail-open hooks.
+Runs via proof/steps/TEST-vibe-plugin-contract-v1.json: node --test packages/vibe/tests/runtime.test.mjs packages/vibe/tests/launcher-contract.test.mjs. Covers the 16 kb_* tools handshake in a Kibi workspace, the silent zero-tool server outside Kibi workspaces, the WSL-safe spawn argv (no shell string, -d distro, hard fail on unconvertible paths), workspace resolution order, and fail-open hooks.
