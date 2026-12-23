@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-agent-hosts-shell-edits-count",
+  "sourceFile": "packages/agent-core/src/path-policy.ts",
+  "symbol": "classifyPath",
+  "verdict": "not_applicable",
+  "note": "Only names the kind of a path already found; which files a shell command writes is decided elsewhere.",
+  "statementHash": "sha256:210c73ab04c6179bd51dcf176a355707402e06f8cc6bca46d5a80a4d42a57b00",
+  "codeHash": "sha256:40b3976d9193c1946f2c2f7e15fe46c5d5174dd0bafb69e4b175494090cd24a0",
+  "recordedAt": "2026-12-23T17:49:49.848Z"
+}
