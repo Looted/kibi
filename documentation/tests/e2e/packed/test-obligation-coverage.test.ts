@@ -99,11 +99,18 @@ if (RUN_NODE_TEST_SUITE) {
       });
     }
 
-    /** The forbidden-transition obligation as the installed engine sees it. */
-    async function forbiddenTransition(): Promise<{
+    type Obligation = {
+      generator: string;
+      description: string;
       coverage: string;
       scenarios: string[];
-    }> {
+    };
+
+    /** The obligations the installed engine derives for one requirement. */
+    async function derive(
+      entityId: string,
+      dimension: string,
+    ): Promise<Obligation[]> {
       // The CLI's own engine holds the branch store; let go of it first.
       const stopped = await kibi(sandbox, ["engine", "stop"]);
       assert.strictEqual(stopped.exitCode, 0, stopped.stderr);
@@ -122,19 +129,26 @@ if (RUN_NODE_TEST_SUITE) {
         const attached = await prolog.query(`kb_attach('${store}')`);
         assert.ok(attached.success, JSON.stringify(attached));
         const response = await prolog.rpc("derive_obligations", {
-          entityId: "REQ-JOB",
-          dimensions: ["state_order"],
+          entityId,
+          dimensions: [dimension],
         });
         assert.ok(response.ok, JSON.stringify(response));
-        const found = response.result.obligations.find(
-          (o: { generator: string }) =>
-            o.generator === "state_forbidden_transition",
-        );
-        assert.ok(found, JSON.stringify(response.result));
-        return { coverage: found.coverage, scenarios: found.scenarios };
+        return response.result.obligations;
       } finally {
         await prolog.terminate();
       }
+    }
+
+    /** The forbidden-transition obligation of the job requirement. */
+    async function forbiddenTransition(): Promise<{
+      coverage: string;
+      scenarios: string[];
+    }> {
+      const found = (await derive("REQ-JOB", "state_order")).find(
+        (o) => o.generator === "state_forbidden_transition",
+      );
+      assert.ok(found);
+      return { coverage: found.coverage, scenarios: found.scenarios };
     }
 
     before(
@@ -214,6 +228,97 @@ if (RUN_NODE_TEST_SUITE) {
         coverage: "covered",
         scenarios: ["SCEN-REOPEN"],
       });
+    });
+
+    it("counts a scenario that exercises one MC/DC flip for that flip only", async () => {
+      const user = (name: string) => ({
+        kind: "atom",
+        name,
+        args: [{ kind: "var", name: "U", type: "user" }],
+      });
+      const input = join(sandbox.baseDir, "access-model.json");
+      writeFileSync(
+        input,
+        JSON.stringify({
+          mode: "requirement",
+          requirementId: "REQ-ACCESS",
+          text: "An authenticated and active user may access the page.",
+          logic: {
+            version: "kibi.logic.v1",
+            kind: "rule",
+            modality: "permit",
+            head: user("access"),
+            body: {
+              kind: "all",
+              items: [user("authenticated"), user("active")],
+            },
+            exceptions: [user("suspended")],
+            variables: [{ name: "U", type: "user" }],
+          },
+        }),
+      );
+      const modeled = await kibi(sandbox, ["model", "--input", input]);
+      assert.strictEqual(modeled.exitCode, 0, modeled.stderr);
+      for (const step of JSON.parse(modeled.stdout).data.applyPlan) {
+        const { source: _source, ...properties } = step.properties;
+        await upsert({
+          ...step,
+          properties,
+          ...(step.type === "req" ? { why: "Reason not stated" } : {}),
+        });
+      }
+      for (const [id, name, polarity] of [
+        ["FACT-NOT-AUTHENTICATED", "authenticated", "deny"],
+        ["FACT-ACTIVE", "active", "assert"],
+      ]) {
+        await upsert({
+          type: "fact",
+          id,
+          properties: {
+            title: `${name} ${polarity}`,
+            status: "active",
+            fact_kind: "predicate",
+            predicate_name: name,
+            predicate_args: ["ann"],
+            polarity,
+            canonical_key: `${name}(ann)#${polarity}`,
+          },
+          document: { body: "A state of one user." },
+        });
+      }
+      await upsert({
+        type: "scenario",
+        id: "SCEN-ANONYMOUS",
+        properties: {
+          title: "An anonymous active user is refused",
+          status: "active",
+          expects: "rejection",
+        },
+        document: { body: "An active user who is not authenticated." },
+        relationships: [
+          {
+            type: "assumes",
+            from: "SCEN-ANONYMOUS",
+            to: "FACT-NOT-AUTHENTICATED",
+          },
+          { type: "assumes", from: "SCEN-ANONYMOUS", to: "FACT-ACTIVE" },
+        ],
+      });
+      await upsert({
+        type: "req",
+        id: "REQ-ACCESS",
+        properties: {},
+        relationships: [
+          { type: "specified_by", from: "REQ-ACCESS", to: "SCEN-ANONYMOUS" },
+        ],
+      });
+
+      const obligations = await derive("REQ-ACCESS", "logic_mcdc");
+      const covered = obligations.filter((o) => o.coverage === "covered");
+      assert.strictEqual(obligations.length, 4, JSON.stringify(obligations));
+      assert.strictEqual(covered.length, 1, JSON.stringify(obligations));
+      assert.strictEqual(covered[0]?.generator, "mcdc_clause_flip");
+      assert.match(covered[0]?.description ?? "", /authenticated\/1 = /);
     });
   });
 }
