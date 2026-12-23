@@ -33,3 +33,30 @@ test.each([
   expect(run.status).not.toBe(0);
   expect(JSON.parse(run.stdout).error).toMatchObject({ retryable: false });
 });
+
+test("sync quarantines a source holding an unsafe integer and compiles the rest", () => {
+  const ws = createConsumerWorkspace("kibi-unstorable-sync-");
+  workspace = ws;
+  for (const [id, value] of [
+    ["FACT-huge", "1e21"],
+    ["FACT-safe", "9007199254740991"],
+  ]) {
+    ws.write(
+      `.kb/facts/${id}.md`,
+      doc(
+        `id: ${id}\ntitle: ${id}\nstatus: active\nfact_kind: property_value\nsubject_key: a.b\nproperty_key: ${id}\noperator: eq\nvalue_type: int\nvalue_int: ${value}`,
+      ),
+    );
+  }
+  ws.stage();
+
+  const sync = ws.kibi(["sync"]);
+
+  expect(sync.status).toBe(0);
+  expect(sync.stdout + sync.stderr).toContain(
+    "value_int must be a safe integer",
+  );
+  const found = ws.json(["query", "fact", "--format", "json"]);
+  expect(JSON.stringify(found)).toContain("FACT-safe");
+  expect(JSON.stringify(found)).not.toContain("FACT-huge");
+});
