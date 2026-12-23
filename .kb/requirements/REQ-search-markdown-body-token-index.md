@@ -15,7 +15,7 @@ semantic_inventory:
   - claim_key: CLAIM-5ABFEF92B429ACDC
     claim_text: kibi sync must index stemmed Markdown body tokens without exposing internal search_tokens properties in entity reads or audits while search and no-op sync checks reuse stat-keyed token caches and memoized file hashes
     role: normative
-    status: modeled
+    status: missing
     span:
       start: 0
       end: 216
