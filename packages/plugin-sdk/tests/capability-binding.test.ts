@@ -130,46 +130,52 @@ describe("validateKibiPlugin class-instance capability this-binding", () => {
       },
     });
 
-    const classified = await plugin.capabilities.semanticClassifier!.classify({
+    // The plugin declares every one of these, so each is present.
+    const capabilities = plugin.capabilities as Required<
+      typeof plugin.capabilities
+    >;
+
+    const classified = await capabilities.semanticClassifier.classify({
       clauses: ["x"],
     } as never);
     expect(classified.decisions[0]?.claimKey).toBe("CLAIM-1");
 
-    expect(plugin.capabilities.ontologyPack!.schemas()[0]?.predicateName).toBe(
+    expect(capabilities.ontologyPack.schemas()[0]?.predicateName).toBe(
       "custom_pred",
     );
-    expect(
-      plugin.capabilities.ontologyPack!.match({} as never)[0]?.predicateName,
-    ).toBe("custom_pred");
+    expect(capabilities.ontologyPack.match({} as never)[0]?.predicateName).toBe(
+      "custom_pred",
+    );
 
     expect(
-      plugin.capabilities.symbolExtractor!.supports({
+      capabilities.symbolExtractor.supports({
         filePath: "foo.ts",
       } as never),
     ).toBe(true);
     expect(
-      plugin.capabilities.symbolExtractorV2!.supports({
+      capabilities.symbolExtractorV2.supports({
         filePath: "foo.ts",
       } as never),
     ).toBe(true);
     expect(
-      (await plugin.capabilities.symbolExtractorV2!.analyze({} as never))
-        .sourceFile,
+      (await capabilities.symbolExtractorV2.analyze({} as never)).sourceFile,
     ).toBe("a.ts");
 
-    const ranked = await plugin.capabilities.vocabularyAlignment!.rankSubjects(
+    const ranked = await capabilities.vocabularyAlignment.rankSubjects(
       {} as never,
     );
     expect(ranked.decisions[0]?.choice).toBe("SUBJ-1");
-    const compared =
-      await plugin.capabilities.vocabularyAlignment!.compareClaims({} as never);
+    const compared = await capabilities.vocabularyAlignment.compareClaims(
+      {} as never,
+    );
     expect(compared.judgments[0]?.pairKey).toBe("SUBJ-1");
 
-    const properties =
-      await plugin.capabilities.propertyAlignment!.rankProperties({} as never);
+    const properties = await capabilities.propertyAlignment.rankProperties(
+      {} as never,
+    );
     expect(properties.decisions[0]?.choice).toBe("PROP-1");
 
-    const hints = await plugin.capabilities.searchHints!.hint({} as never);
+    const hints = await capabilities.searchHints.hint({} as never);
     expect(hints.hints[0]?.id).toBe("REQ-1");
   });
 });
