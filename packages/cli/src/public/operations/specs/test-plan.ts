@@ -180,12 +180,12 @@ export const testPlanRoute = {
         type: "string",
         minLength: 1,
         description:
-          "test-plan: id of the requirement or ADR to plan tests for.",
+          "test-plan: req or adr id.",
       },
       language: {
         type: "string",
         enum: TEST_PLAN_LANGUAGES,
-        description: "test-plan: template language (default typescript).",
+        description: "test-plan: language (default typescript).",
       },
       limit: {
         type: "integer",
@@ -196,11 +196,11 @@ export const testPlanRoute = {
       offset: {
         type: "integer",
         minimum: 0,
-        description: "test-plan: zero-based obligation offset.",
+        description: "test-plan: obligation offset.",
       },
       uncoveredOnly: {
         type: "boolean",
-        description: "test-plan: page only the uncovered obligations.",
+        description: "test-plan: uncovered only.",
       },
     },
   },
