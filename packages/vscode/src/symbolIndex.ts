@@ -212,7 +212,8 @@ function parseSymbolsManifest(content: string): Array<Record<string, unknown>> {
       current = {
         id: unquote(idValue),
         links: [],
-        // Stryker disable next-line ArrayDeclaration: an item that names no target links nothing
+        // rationale: an item that names no target links nothing
+        // Stryker disable next-line ArrayDeclaration
         relationships: [],
       };
       inLinks = false;
