@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-mcp-skills-resource-discoverability",
+  "sourceFile": "packages/runtime/src/skill-system/validation.ts",
+  "symbol": "validateSkillBundle",
+  "verdict": "not_applicable",
+  "note": "It backs the CLI skill validation command; the MCP resource handlers do not call it to discover or serve resources.",
+  "statementHash": "sha256:3cc5a375f890fd7c494768b7ff9fba86af173b32b6cd7ca14e7fc37f61d3eb64",
+  "codeHash": "sha256:5b5716d72b812a4386da62de33a51a4f428140d09e97580a20d0b7cfa183bd31",
+  "recordedAt": "2026-12-23T20:31:14.376Z"
+}

@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-coordinate-refresh-split",
+  "sourceFile": "packages/cli/src/utils/yaml-frontmatter.ts",
+  "symbol": "parseFrontmatter",
+  "verdict": "not_applicable",
+  "note": "It splits and parses a Markdown document's front matter and writes neither symbols.yaml nor symbol-coordinates.yaml.",
+  "statementHash": "sha256:d98ae265151a0ee2df7100cecdb30b8c6b1ae5cd4abc91771576738315ef7c27",
+  "codeHash": "sha256:77c5d6d9e90aa9132fd5a5916541229dd46420c98f22d2314e7d8ffb76bc5e1b",
+  "recordedAt": "2026-12-23T20:29:28.489Z"
+}

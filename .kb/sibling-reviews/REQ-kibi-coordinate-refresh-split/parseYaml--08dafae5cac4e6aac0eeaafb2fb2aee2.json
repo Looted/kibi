@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-coordinate-refresh-split",
+  "sourceFile": "packages/cli/src/utils/yaml-frontmatter.ts",
+  "symbol": "parseYaml",
+  "verdict": "not_applicable",
+  "note": "It is a reader that writes no file; which fields go to symbols.yaml and which to symbol-coordinates.yaml is decided by the coordinate refresh code.",
+  "statementHash": "sha256:d98ae265151a0ee2df7100cecdb30b8c6b1ae5cd4abc91771576738315ef7c27",
+  "codeHash": "sha256:8a0c772619c42bd0e6c7d035e4685fcced6c563b5156c19ad945976f99d0c072",
+  "recordedAt": "2026-12-23T20:30:03.867Z"
+}

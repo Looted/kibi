@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-symbol-manifest-import",
+  "sourceFile": "packages/cli/src/traceability/markdown-validate.ts",
+  "symbol": "validateStagedMarkdown",
+  "verdict": "not_applicable",
+  "note": "It validates Markdown entity documents and never reads symbols.yaml or imports symbol definitions.",
+  "statementHash": "sha256:2108f579a9011d5070089687fcbff213e12e560cfc83493ea9d878f8ef5b46c4",
+  "codeHash": "sha256:3706443fad58000c41d8b97acf6d4e7011c346aa793655e245feaf1f640c481e",
+  "recordedAt": "2026-12-23T20:28:27.436Z"
+}
