@@ -92,7 +92,8 @@ async function executeSkillsLoad(
     readonly sourceType: "bundled";
   }>
 > {
-  const id = typeof input.id === "string" ? input.id : "";
+  const rawId = input["id"];
+  const id = typeof rawId === "string" ? rawId : "";
   assertNonEmptyString(id, "id");
   const bundle = loadBundledSkill(id);
   const resources = bundle.manifest.resources ?? [];
@@ -121,8 +122,10 @@ async function executeSkillsRead(
   input: Readonly<Record<string, unknown>>,
   _context: OperationContext,
 ): Promise<OperationResult<{ readonly content: string }>> {
-  const id = typeof input.id === "string" ? input.id : "";
-  const resource = typeof input.resource === "string" ? input.resource : "";
+  const rawId = input["id"];
+  const rawResource = input["resource"];
+  const id = typeof rawId === "string" ? rawId : "";
+  const resource = typeof rawResource === "string" ? rawResource : "";
   assertNonEmptyString(id, "id");
   assertNonEmptyString(resource, "resource");
   return {

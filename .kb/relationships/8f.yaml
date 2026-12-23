@@ -321,6 +321,13 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-86da07526ebe
+  - type: assumes
+    from: SCEN-NEG-tsconfig-strict-and-project-references
+    to: FACT-NEG-tsconfig-base-strict-flags
+    created_at: 2026-12-21T20:11:48.491Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-45986ca6add3
   - type: implements
     from: SYM-cap-plugin-external-semantic-classifier-operations-2fb73e29
     to: REQ-capability-plugin-vocabulary-v2

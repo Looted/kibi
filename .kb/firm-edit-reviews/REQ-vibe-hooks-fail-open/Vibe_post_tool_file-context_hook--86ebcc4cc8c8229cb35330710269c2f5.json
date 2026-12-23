@@ -4,11 +4,11 @@
   "sourceFile": "packages/vibe/bin/hooks/kibi-file-context.mjs",
   "symbol": "Vibe post_tool file-context hook",
   "verdict": "keeps",
-  "note": "The added route-trace call sits inside the existing try, writes nothing unless KIBI_ROUTE_TRACE is set, swallows its own errors and prints nothing, so workspace resolution and the exit-0-with-no-output rule are unchanged.",
+  "note": "Property reads go back from bracket to dot notation, which evaluates identically; paths are matched against the same root and errors still exit 0 silently.",
   "statementHash": "sha256:c339c739b735734199e6c6d88e7b8f066986a385ca514e53252568579c38b9ee",
-  "codeHash": "sha256:e4cb9bb07be3f89778f3a7f12d28e1e568ec1352dbfe14ad7560075a75b567a3",
+  "codeHash": "sha256:95a7e5198577edb5d66e22fd0845090858321bc8e63dea0570cbaf7ea550dfd2",
   "startLine": 1,
-  "endLine": 80,
-  "stripFrom": 80,
-  "recordedAt": "2026-12-19T16:04:31.669Z"
+  "endLine": 87,
+  "stripFrom": 87,
+  "recordedAt": "2026-12-22T20:23:41.265Z"
 }

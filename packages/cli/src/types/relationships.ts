@@ -46,4 +46,4 @@ export interface BaseRelationship {
   confidence?: number;
 }
 
-export default BaseRelationship;
+export type { BaseRelationship as default };

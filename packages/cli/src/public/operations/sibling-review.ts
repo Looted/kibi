@@ -24,7 +24,6 @@ import {
 import { requirementStatement } from "../impact/firm-edit-gate.js";
 import {
   SIBLING_REASON_MIN_WORDS,
-  SIBLING_REVIEWS_DIR,
   SIBLING_REVIEW_VERSION,
   type SiblingReview,
   type SiblingVerdict,

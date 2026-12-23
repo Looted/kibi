@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-engine-protocol-settings",
+  "sourceFile": "packages/core/src/error_report.pl",
+  "symbol": "kibi_print_error",
+  "verdict": "not_applicable",
+  "note": "Only prints a thrown term; it sets neither the protocol version nor the idle timeout.",
+  "statementHash": "sha256:2ba50fcbaf593deb79a296223eafe8aef0dad6087c85de52cdf84e5b7e7c524e",
+  "codeHash": "sha256:1227d14a06c469842f3fe9ce1abd7ea31633cb1bf8bbcdcd4abb36e98ec47e99",
+  "recordedAt": "2026-12-23T11:01:26.250Z"
+}

@@ -41,4 +41,4 @@ export interface Changeset {
   };
 }
 
-export default Changeset;
+export type { Changeset as default };

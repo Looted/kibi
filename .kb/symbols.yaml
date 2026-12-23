@@ -47090,7 +47090,7 @@ symbols:
   - id: SYM-vibe-runtime-test
     title: Vibe launcher runtime unit tests
     status: active
-    sourceFile: packages/vibe/tests/runtime.test.mjs
+    sourceFile: packages/vibe/tests/runtime.test.ts
     symbol_role: behavioral
     granularity_reason: test-suite
     origin:
@@ -47102,7 +47102,7 @@ symbols:
   - id: SYM-vibe-launcher-contract-test
     title: Vibe launcher MCP contract tests
     status: active
-    sourceFile: packages/vibe/tests/launcher-contract.test.mjs
+    sourceFile: packages/vibe/tests/launcher-contract.test.ts
     symbol_role: behavioral
     granularity_reason: test-suite
     origin:
@@ -48539,7 +48539,7 @@ symbols:
   - id: SYM-test-vibe-hooks-decision-guard
     title: kibi-vibe decision guard suite
     status: active
-    sourceFile: packages/vibe/tests/guard.test.mjs
+    sourceFile: packages/vibe/tests/guard.test.ts
     symbol_role: behavioral
     granularity_reason: test-suite
     origin:
@@ -48879,7 +48879,7 @@ symbols:
   - id: SYM-vibe-hooks-test
     title: Vibe shipped hook scripts tests
     status: active
-    sourceFile: packages/vibe/tests/hooks.test.mjs
+    sourceFile: packages/vibe/tests/hooks.test.ts
     symbol_role: behavioral
     granularity_reason: test-suite
     origin:
@@ -48893,7 +48893,7 @@ symbols:
   - id: SYM-vibe-common-test
     title: Vibe hooks shared plumbing tests
     status: active
-    sourceFile: packages/vibe/tests/common.test.mjs
+    sourceFile: packages/vibe/tests/common.test.ts
     symbol_role: behavioral
     granularity_reason: test-suite
     origin:
@@ -53136,7 +53136,7 @@ symbols:
   - id: SYM-test-vibe-firm-edit-held-before
     title: Vibe pre-edit firm hold suite
     status: active
-    sourceFile: packages/vibe/tests/guard.test.mjs
+    sourceFile: packages/vibe/tests/guard.test.ts
     symbol_role: behavioral
     granularity_reason: test-suite
     origin:
@@ -62783,7 +62783,7 @@ symbols:
   - id: SYM-test-vibe-guarded-change-warns
     title: Vibe guarded change warning suite
     status: active
-    sourceFile: packages/vibe/tests/guard.test.mjs
+    sourceFile: packages/vibe/tests/guard.test.ts
     symbol_role: behavioral
     granularity_reason: test-suite
     origin:
@@ -65264,6 +65264,32 @@ symbols:
     relationships:
       - type: executable_for
         target: TEST-source-mutation-lock-dead-holder-reclaim
+  - id: SYM-engine-engine-pid-path
+    title: enginePidPath
+    sourceFile: packages/cli/src/engine.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-21T15:28:54.938Z
+    relationships:
+      - type: covered_by
+        target: TEST-core-journaled-engine-lifecycle
+      - type: implements
+        target: REQ-engine-client-reclaim-dead-unix-socket
+  - id: SYM-engine-engine-start-lock-path
+    title: engineStartLockPath
+    sourceFile: packages/cli/src/engine.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-21T15:28:56.409Z
+    relationships:
+      - type: covered_by
+        target: TEST-core-journaled-engine-lifecycle
+      - type: implements
+        target: REQ-engine-client-reclaim-dead-unix-socket
   - id: SYM-code-runner-ts-resolve-hooks
     title: TS_RESOLVE_HOOKS
     status: active
@@ -65413,6 +65439,46 @@ symbols:
         target: TEST-ci-zero-orphan-and-node-matrix
       - type: implements
         target: REQ-ci-zero-orphan-and-node-matrix
+  - id: SYM-test-tsconfig-contract
+    title: scripts/tests/tsconfig-contract.test.ts
+    status: active
+    sourceFile: scripts/tests/tsconfig-contract.test.ts
+    symbol_role: module
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      ref: 'Maintainer approval (2026-12-21): unify strict tsconfig.base.json and tsc -b project references.'
+      approved_by: maintainer
+      recorded_at: 2026-12-23T10:55:00.818Z
+    relationships:
+      - type: executable_for
+        target: TEST-tsconfig-strict-and-project-references
+  - id: SYM-tsconfig-base
+    title: tsconfig.base.json
+    status: active
+    sourceFile: tsconfig.base.json
+    symbol_role: config
+    granularity_reason: config-artifact
+    origin:
+      kind: agent
+      ref: 'Maintainer approval (2026-12-21): unify strict tsconfig.base.json and tsc -b project references.'
+      approved_by: maintainer
+      recorded_at: 2026-12-23T10:55:06.885Z
+    relationships:
+      - type: covered_by
+        target: TEST-tsconfig-strict-and-project-references
+      - type: implements
+        target: REQ-tsconfig-strict-and-project-references
+  - id: SYM-symbols-fixtures-malformed-v2
+    title: MALFORMED_V2
+    status: active
+    sourceFile: packages/plugin-builtin/tests/symbols-fixtures.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      ref: 'Maintainer approval (2026-12-21): unify strict tsconfig.base.json and tsc -b project references.'
+      approved_by: maintainer
+      recorded_at: 2026-12-23T10:55:12.433Z
   - id: SYM-e2e-node-runtime-contract
     title: 'E2E: packed runtime under plain Node.js'
     status: active
@@ -67647,6 +67713,118 @@ symbols:
     origin:
       kind: agent
       recorded_at: 2026-12-22T09:01:42.458Z
+  - id: SYM-test-engine-socket-goal-allow-list
+    title: Engine socket goal allow list consumer test
+    status: active
+    sourceFile: packages/cli/tests/consumer/phase1-storage-sandbox-and-rebase.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T21:19:09.711Z
+    relationships:
+      - type: executable_for
+        target: TEST-engine-socket-goal-allow-list
+  - id: SYM-test-kibi-sync-committed-receipt-history
+    title: Committed receipt history consumer tests
+    status: active
+    sourceFile: packages/cli/tests/consumer/phase1-storage-sandbox-and-rebase.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T21:19:22.118Z
+    relationships:
+      - type: executable_for
+        target: TEST-kibi-sync-committed-receipt-history
+  - id: SYM-receipt-history-receipt-history-violation
+    title: receiptHistoryViolation
+    sourceFile: packages/cli/src/commands/sync/receipt-history.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T21:19:47.265Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-sync-committed-receipt-history
+      - type: implements
+        target: REQ-sync-quarantine-test-source-whose-proof
+  - id: SYM-receipt-history-receipt-history-quarantine
+    title: receiptHistoryQuarantine
+    sourceFile: packages/cli/src/commands/sync/receipt-history.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T21:19:51.469Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-sync-committed-receipt-history
+      - type: implements
+        target: REQ-sync-quarantine-test-source-whose-proof
+  - id: SYM-engine-goal-guard-check
+    title: goalCheckFailure
+    sourceFile: packages/cli/src/engine-query-guard.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T10:44:32.621Z
+    relationships:
+      - type: covered_by
+        target: TEST-engine-socket-goal-allow-list
+      - type: implements
+        target: REQ-engine-daemon-refuse-goal-sent-query
+  - id: SYM-goal-guard-kibi-check-goal
+    title: kibi_check_goal
+    status: active
+    sourceFile: packages/core/src/goal_guard.pl
+    symbol_role: behavioral
+    granularity_reason: extractor-miss
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T21:24:07.462Z
+    relationships:
+      - type: covered_by
+        target: TEST-engine-socket-goal-allow-list
+      - type: implements
+        target: REQ-engine-daemon-refuse-goal-sent-query
+  - id: SYM-quarantine-quarantine-code
+    title: QuarantineCode
+    status: active
+    sourceFile: packages/cli/src/commands/sync/quarantine.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T21:38:59.404Z
+  - id: SYM-test-engine-legacy-windows-sidecars
+    title: Windows legacy sidecar suite
+    status: active
+    sourceFile: packages/cli/tests/engine-legacy-windows-paths.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T21:39:10.090Z
+    relationships:
+      - type: executable_for
+        target: TEST-engine-legacy-windows-sidecars
+  - id: SYM-engine-legacy-windows-sidecar-path
+    title: legacyWindowsSidecarPath
+    sourceFile: packages/cli/src/engine-legacy-sidecar.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T21:39:21.089Z
+    relationships:
+      - type: covered_by
+        target: TEST-engine-legacy-windows-sidecars
+      - type: covered_by
+        target: TEST-engine-previous-release-daemon-upgrade
+      - type: implements
+        target: REQ-one-release-engine-client-windows-also
   - id: SYM-has-active-offline-bootstrap-plugins
     title: hasActiveOfflineBootstrapPlugins
     status: active
@@ -67785,6 +67963,148 @@ symbols:
     relationships:
       - type: executable_for
         target: TEST-write-input-leaves-caller-input-unchanged
+  - id: SYM-receipt-history-admit-extracted-sources
+    title: admitExtractedSources
+    status: active
+    sourceFile: packages/cli/src/commands/sync/receipt-history.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T02:48:52.341Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-sync-committed-receipt-history
+      - type: implements
+        target: REQ-sync-quarantine-test-source-whose-proof
+  - id: SYM-test-engine-previous-release-daemon
+    title: Previous release daemon upgrade suite
+    status: active
+    sourceFile: packages/cli/tests/engine-previous-release-daemon.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T02:54:06.191Z
+    relationships:
+      - type: executable_for
+        target: TEST-engine-previous-release-daemon-upgrade
+  - id: SYM-error-report-kibi-print-error
+    title: kibi_print_error
+    status: active
+    sourceFile: packages/core/src/error_report.pl
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T04:32:07.530Z
+    relationships:
+      - type: covered_by
+        target: TEST-engine-socket-goal-allow-list
+      - type: implements
+        target: REQ-engine-daemon-refuse-goal-sent-query
+  - id: SYM-error-report-kibi-printable-formal
+    title: kibi_printable_formal
+    status: active
+    sourceFile: packages/core/src/error_report.pl
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T04:32:12.850Z
+    relationships:
+      - type: covered_by
+        target: TEST-engine-socket-goal-allow-list
+      - type: implements
+        target: REQ-engine-daemon-refuse-goal-sent-query
+  - id: SYM-cli-recheck-certificates
+    title: recheckCertificates
+    status: active
+    sourceFile: packages/cli/src/commands/check-certificates.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T07:03:16.069Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-kb-certificates
+      - type: implements
+        target: REQ-kibi-kb-certificates
+  - id: SYM-cli-write-certificates
+    title: writeCertificates
+    status: active
+    sourceFile: packages/cli/src/commands/check-certificates.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T07:03:26.166Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-kb-certificates
+      - type: implements
+        target: REQ-kibi-kb-certificates
+  - id: SYM-core-kb-use-core-module
+    title: kb_use_core_module
+    status: active
+    sourceFile: packages/core/src/kb.pl
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T07:03:31.230Z
+    relationships:
+      - type: covered_by
+        target: TEST-engine-client-core-modules-from-engine
+      - type: covered_by
+        target: TEST-engine-socket-goal-allow-list
+      - type: implements
+        target: REQ-engine-client-core-modules-from-engine
+  - id: SYM-prolog-check-goal
+    title: PrologProcess.checkGoal
+    status: active
+    sourceFile: packages/cli/src/prolog.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T10:44:38.087Z
+    relationships:
+      - type: covered_by
+        target: TEST-engine-socket-goal-allow-list
+      - type: implements
+        target: REQ-engine-daemon-refuse-goal-sent-query
+  - id: SYM-prolog-json-decode-json-binding
+    title: decodeJsonBinding
+    status: active
+    sourceFile: packages/cli/src/public/operations/prolog-json.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T10:44:41.376Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-operation-interface-parity
+      - type: implements
+        target: REQ-kibi-operation-interface-parity
+  - id: SYM-engine-types-engine-command
+    title: EngineCommandV1
+    status: active
+    sourceFile: packages/cli/src/engine-types.d.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T10:44:44.547Z
+  - id: SYM-runtime-types-engine-command
+    title: EngineCommandV1
+    status: active
+    sourceFile: packages/cli/src/public/operations/runtime-types.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T10:44:47.412Z
+  - id: SYM-runtime-engine-command
+    title: EngineCommandV1
+    status: active
+    sourceFile: packages/runtime/src/engine.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T10:44:50.706Z
   - id: SYM-git-change-snapshot-read-blobs-in-batches
     title: readBlobsInBatches
     status: active
@@ -67813,3 +68133,16 @@ symbols:
         target: TEST-kibi-sibling-rule-verdicts
       - type: executable_for
         target: TEST-source-analysis-v2-contract
+  - id: SYM-pending-source-branch-committed-blobs
+    title: committedBlobs
+    sourceFile: packages/cli/src/utils/pending-source-branch.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T17:35:55.823Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-pending-receipt-committed-elsewhere
+      - type: implements
+        target: REQ-kibi-pending-receipt-committed-elsewhere

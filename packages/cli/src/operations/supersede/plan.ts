@@ -60,10 +60,7 @@ import {
   parseWhatIfAnalysis,
   planWhatIfGoal,
 } from "../planning/compile-intent.js";
-import {
-  extractSemanticClauses,
-  semanticClaimKey,
-} from "../semantic-advisor/clauses.js";
+import { extractSemanticClauses } from "../semantic-advisor/clauses.js";
 import {
   type InventoryEdge,
   type ReferenceInventory,

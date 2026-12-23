@@ -11660,7 +11660,7 @@ test(boolean_fields_type_only_boolean_values) :-
 
 test(structured_fields_decode_once) :-
     String = 'http://www.w3.org/2001/XMLSchema#string',
-    forall(member(Key, [semantic_inventory, pair_reviews, proof_receipts, proof_contract, proof_bindings]),
+    forall(member(Key, [semantic_inventory, pair_reviews, proof_receipts, proof_contract, proof_bindings, rule_ir, argument_constants, argument_aliases, origin]),
            ( deterministic(kb:literal_to_value(Key, "[1]"^^String, Value)),
              assertion(Value == "[1]") )),
     deterministic(kb:literal_to_value(title, "[1]"^^String, Parsed)),

@@ -608,7 +608,11 @@ class World {
     git(cwd, "config", "user.name", "Dev");
   }
 
-  commit(branch: string, files: Record<string, string>): string {
+  commit(
+    branch: string,
+    files: Record<string, string>,
+    message = `change ${branch}`,
+  ): string {
     git(this.seed, "fetch", "-q", "origin");
     const exists =
       spawnSync(
@@ -627,7 +631,7 @@ class World {
     for (const [file, content] of Object.entries(files))
       write(path.join(this.seed, file), content);
     git(this.seed, "add", "-A");
-    git(this.seed, "commit", "-q", "-m", `change ${branch}`);
+    git(this.seed, "commit", "-q", "-m", message);
     git(this.seed, "push", "-q", "origin", `HEAD:refs/heads/${branch}`);
     return git(this.seed, "rev-parse", "HEAD");
   }

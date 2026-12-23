@@ -29,14 +29,12 @@ import {
 import type { CommentAnalysisResult } from "./comment-analysis.js";
 import { analyzeCodeFile } from "./comment-analysis.js";
 import { getFileLinkedTargetsByType } from "./file-entity-links.js";
-import * as fileFilter from "./file-filter.js";
 import type {
   FileLifecycle,
   FileOperationState,
 } from "./file-operation-state.js";
 import type { CacheKey } from "./guidance-cache.js";
 import type { KbFreshnessScope } from "./kb-freshness-state.js";
-import * as logger from "./logger.js";
 import type { PathAnalysis, PathKind } from "./path-kind.js";
 import { analyzePath } from "./path-kind.js";
 import type { RuntimeDegradedOverlay } from "./plugin-startup.js";

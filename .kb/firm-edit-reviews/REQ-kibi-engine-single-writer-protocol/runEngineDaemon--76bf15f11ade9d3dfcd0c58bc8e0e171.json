@@ -4,11 +4,11 @@
   "sourceFile": "packages/cli/src/engine.ts",
   "symbol": "runEngineDaemon",
   "verdict": "keeps",
-  "note": "Only added bounded=false option for status/kbStatus/storageStatus in runRead; single-writer per-workspace/branch daemon and framed local protocol are unchanged.",
+  "note": "Certificates and goal checks run on the daemon's one Prolog session over the framed protocol; no one-shot process is started.",
   "statementHash": "sha256:48d405325ca5f561ae5a94b499059dbf6ec52185b7aac5f46476523a3875aab0",
-  "codeHash": "sha256:efd9f02b58dfd79c41d744e95923742b2b5604c4b52ba0b73680abefba37daf1",
-  "startLine": 2593,
-  "endLine": 3442,
-  "codeLines": 763,
-  "recordedAt": "2026-12-21T08:10:23.580Z"
+  "codeHash": "sha256:16e3d7d291ab1d37f59f789eac01dc6c42a2ba144d779a25eab34731f71198cf",
+  "startLine": 2607,
+  "endLine": 3490,
+  "codeLines": 796,
+  "recordedAt": "2026-12-23T11:11:04.223Z"
 }

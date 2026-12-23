@@ -50,7 +50,7 @@ Scope rules:
   checked as an ordinary commit.
 - A staged change to a test file that a lane names for specific modules (the
   tests listed under `CLI_MUTATION_MODULES` and `PLUGIN_MUTATION_MODULES`, and
-  the tree-sitter `mutation-<language>.test.js` and `preprocessor-idioms.test.js`
+  the tree-sitter `mutation-<language>.test.ts` and `preprocessor-idioms.test.ts`
   tests) mutates those whole modules, so a weakened test is caught.
   A test of a whole package (`MUTATION_PACKAGES`, kibi-mcp, the editor hosts)
   runs against every module of the package; the check does not expand such a
@@ -97,6 +97,13 @@ bun scripts/staged-mutation.ts --base origin/develop
   variables, and the fail-closed time cap. The branch check ignores
   `KIBI_STAGED_MUTATION=0`, which opts a commit out of the commit-time check
   only.
+- CI runs the check in eight shards (`--shard <index>/<total>`), each with
+  the time cap to itself. A whole-file module longer than 900 lines is split
+  into parts of at most 900 lines where the code allows it, cut only between
+  top-level statements and between the members of a top-level class, so each
+  mutant lies inside exactly one part. A single function is never cut. The
+  parts and the other modules go largest first to the shard with the fewest
+  lines, never two parts of one module to the same shard. The commit-time check is not sharded and mutates the module whole.
 - The merge base is the left side of the diff, so what the base branch gained
   since the branch left it is not compared. The job checks out the pull
   request's test merge (the base branch merged into the head), whose merge
@@ -195,7 +202,7 @@ Two things differ from the main gate:
   every reader mutant reads as `NoCoverage` or `Survived`.
 
 New tests that pin reader results go in
-`packages/plugin-treesitter/tests/mutation-<language>.test.js` and must be
+`packages/plugin-treesitter/tests/mutation-<language>.test.ts` and must be
 listed in `TREESITTER_MUTATION_TESTS`; the contract test checks both.
 `references.ts` (the older readers) is not in this gate.
 

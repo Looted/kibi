@@ -4,11 +4,11 @@
   "sourceFile": "packages/vibe/bin/hooks/kibi-session-context.mjs",
   "symbol": "Vibe session_start hook",
   "verdict": "keeps",
-  "note": "The added route-trace call sits inside the existing try, writes nothing unless KIBI_ROUTE_TRACE is set, swallows its own errors and prints nothing, so workspace resolution and the exit-0-with-no-output rule are unchanged.",
+  "note": "JSDoc parameter/return annotations and bracket index accesses for strict TypeScript checking; runtime behavior is unchanged.",
   "statementHash": "sha256:c339c739b735734199e6c6d88e7b8f066986a385ca514e53252568579c38b9ee",
-  "codeHash": "sha256:7368c0a20e6aab0443da311aac7e29a11f5f9f986ed3e4b738f9610051460e5d",
+  "codeHash": "sha256:4e945941036d4be0ae44ce9b612e36dd994455f0d2a20badf37e0d414cbedb79",
   "startLine": 1,
   "endLine": 55,
   "stripFrom": 55,
-  "recordedAt": "2026-12-19T16:04:31.669Z"
+  "recordedAt": "2026-12-21T20:15:48.867Z"
 }

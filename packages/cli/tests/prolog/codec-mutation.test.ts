@@ -390,32 +390,27 @@ describe("parseViolationRows", () => {
 });
 
 describe("useCoreModuleGoal", () => {
-  const goalFor = (fileName: string, loaded: string) =>
-    `\\+ \\+ (module_property(kb, file(KibiKbFile)) -> file_directory_name(KibiKbFile, KibiCoreDir), directory_file_path(KibiCoreDir, '${fileName}', KibiCoreModule), use_module(KibiCoreModule) ; use_module('${loaded}'))`;
+  const goalFor = (fileName: string) => `kb:kb_use_core_module('${fileName}')`;
 
-  test("loads the module of the same file name next to the running kb", () => {
+  test("names the file of the module and no path", () => {
     expect(useCoreModuleGoal("/opt/kibi/core/audit.pl")).toBe(
-      goalFor("audit.pl", "/opt/kibi/core/audit.pl"),
+      goalFor("audit.pl"),
     );
   });
 
-  test("takes the leaf of a Windows path and loads it with slashes", () => {
+  test("takes the leaf of a Windows path", () => {
     expect(useCoreModuleGoal("D:\\kibi\\core\\audit.pl")).toBe(
-      goalFor("audit.pl", "D:/kibi/core/audit.pl"),
+      goalFor("audit.pl"),
     );
-    expect(useCoreModuleGoal("D:audit.pl")).toBe(
-      goalFor("D:audit.pl", "D:audit.pl"),
-    );
+    expect(useCoreModuleGoal("D:audit.pl")).toBe(goalFor("D:audit.pl"));
   });
 
   test("uses a path without a directory as its own leaf", () => {
-    expect(useCoreModuleGoal("audit.pl")).toBe(goalFor("audit.pl", "audit.pl"));
+    expect(useCoreModuleGoal("audit.pl")).toBe(goalFor("audit.pl"));
   });
 
-  test("doubles atom quotes in the file name and the loaded path", () => {
-    expect(useCoreModuleGoal("/x/it's.pl")).toBe(
-      goalFor("it''s.pl", "/x/it''s.pl"),
-    );
+  test("doubles atom quotes in the file name", () => {
+    expect(useCoreModuleGoal("/x/it's.pl")).toBe(goalFor("it''s.pl"));
   });
 });
 
@@ -441,34 +436,14 @@ describe("isCoreModuleGoal", () => {
     expect(isCoreModuleGoal("use_module('/opt/kibi/core/audit.pl')")).toBe(
       false,
     );
-    expect(isCoreModuleGoal(goal.replace("\\+ \\+", "\\+"))).toBe(false);
-    expect(isCoreModuleGoal(goal.replace("KibiCoreDir", "OtherDir"))).toBe(
-      false,
-    );
-    expect(isCoreModuleGoal(goal.replace(" ; ", " , "))).toBe(false);
+    expect(isCoreModuleGoal(goal.replace("kb:", ""))).toBe(false);
   });
 
-  test("keeps the atom arguments to quoted text", () => {
-    const goal = useCoreModuleGoal("/opt/kibi/core/audit.pl");
-    // A lone quote cannot sit inside either atom; a doubled one can.
-    expect(
-      isCoreModuleGoal(
-        goal.replace("'audit.pl', KibiCoreModule", "'a'b', KibiCoreModule"),
-      ),
-    ).toBe(false);
-    expect(
-      isCoreModuleGoal(goal.replace("use_module('/opt", "use_module('/o'pt")),
-    ).toBe(false);
-    expect(
-      isCoreModuleGoal(
-        goal.replace("'audit.pl', KibiCoreModule", "'a''b', KibiCoreModule"),
-      ),
-    ).toBe(true);
-    expect(
-      isCoreModuleGoal(
-        goal.replace("'audit.pl', KibiCoreModule", "'', KibiCoreModule"),
-      ),
-    ).toBe(true);
+  test("keeps the argument to one quoted atom", () => {
+    // A lone quote cannot sit inside the atom; a doubled one can.
+    expect(isCoreModuleGoal("kb:kb_use_core_module('a'b')")).toBe(false);
+    expect(isCoreModuleGoal("kb:kb_use_core_module('a''b')")).toBe(true);
+    expect(isCoreModuleGoal("kb:kb_use_core_module('')")).toBe(true);
   });
 });
 

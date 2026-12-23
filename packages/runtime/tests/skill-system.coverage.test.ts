@@ -171,6 +171,8 @@ describe("skill-system loader and validation", () => {
     expect(listed[0]?.id).toBe("valid-skill");
     expect(listed[0]?.tags).toEqual(["test"]);
     expect(bundle.manifest.name).toBe("Valid Skill");
+    expect(bundle.manifest.description).toBe("Loads a valid skill bundle");
+    expect(bundle.manifest.kibiCompatibility).toBe(">=0.11.0");
     expect(bundle.body).toContain("Use it well.");
     expect(bundle.rootDir).toBe(resolve(bundledSkillsDir, "valid-skill"));
     expect(listFromSkillsFacade()[0]?.id).toBe("valid-skill");
@@ -401,9 +403,9 @@ describe("skill-system loader and validation", () => {
       version: "1.0.0",
       kibiCompatibility: ">=0.11.0",
     });
-    const realpath = spyOn(fs, "realpathSync").mockImplementation(() => {
+    const realpath = spyOn(fs, "realpathSync").mockImplementation((() => {
       throw new Error("broken realpath");
-    });
+    }) as unknown as typeof fs.realpathSync);
     try {
       const result = validateSkillBundle(rootDir);
       expect(result.valid).toBe(false);

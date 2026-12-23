@@ -4,10 +4,11 @@
   "sourceFile": "packages/vibe/bin/kibi-runtime.mjs",
   "symbol": "planRuntime",
   "verdict": "keeps",
-  "note": "The launcher still serves the full tool list inside a Kibi workspace, a silent zero-tool server outside, and kibi.mjs still exits 3 before spawning; changes are the WSL planning error, the version in serverInfo and the debug-log name (launcher-contract.test.mjs, runtime.test.mjs).",
+  "note": "JSDoc parameter/return annotations and bracket index accesses for strict TypeScript checking; runtime behavior is unchanged.",
   "statementHash": "sha256:01862ae15164c38e94e9ae3d66e7c364df9d831c991c1e7683669a3b0bcd2bcf",
-  "codeHash": "sha256:d3349ec3287341b44cef993bc11869fca0d1987fa7f09f7050e2f77d9274e95d",
-  "startLine": 379,
-  "endLine": 417,
-  "recordedAt": "2026-11-24T10:07:01.482Z"
+  "codeHash": "sha256:9288c09114690c79fe8b242d6cb479a027621c1968924791cad83306021f6b13",
+  "startLine": 399,
+  "endLine": 459,
+  "codeLines": 59,
+  "recordedAt": "2026-12-21T20:15:48.867Z"
 }

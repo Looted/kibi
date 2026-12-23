@@ -52,7 +52,6 @@ import { codeEntryOfString, normalizeRecordInput } from "./record-input.js";
 import {
   type RecordInput,
   type ResolvedRecordCode,
-  type ResolvedRecordInput,
   assertRecordFields,
   freeRecordId,
   recordUpsertPayload,

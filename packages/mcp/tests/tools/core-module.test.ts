@@ -81,7 +81,7 @@ describe("resolveCorePlPath", () => {
 });
 
 describe("runJsonModuleQuery", () => {
-  test("emits use_module with derived sibling path for discovery.pl", async () => {
+  test("asks the engine for its own discovery.pl", async () => {
     const coreDir = makeTempDir();
     mkdirSync(path.join(coreDir, "src"), { recursive: true });
 
@@ -115,8 +115,7 @@ describe("runJsonModuleQuery", () => {
     );
 
     expect(capturedQuery).toBeDefined();
-    // The path in the query should use the derived sibling path (forward slashes for Prolog)
-    const expectedModulePath = discoveryPath.replace(/\\/g, "/");
-    expect(capturedQuery).toContain(`use_module('${expectedModulePath}')`);
+    // The goal names the file only: the engine loads its own copy of it.
+    expect(capturedQuery).toContain("kb:kb_use_core_module('discovery.pl')");
   });
 });

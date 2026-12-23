@@ -405,3 +405,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-7f2bfd979bf7
+  - type: executable_for
+    from: SYM-test-kibi-sync-committed-receipt-history
+    to: TEST-kibi-sync-committed-receipt-history
+    created_at: 2026-12-22T21:19:25.370Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-2e5dc31c6051

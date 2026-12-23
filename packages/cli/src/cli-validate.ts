@@ -1,5 +1,6 @@
 import type { RejectionIssue } from "@getkibi/agent-core/usage-telemetry";
-import Ajv, { type ErrorObject } from "ajv";
+import type { ErrorObject } from "ajv";
+import Ajv from "ajv";
 
 import { advertisedFieldSchemaHints } from "./public/operations/advertised-schema.js";
 import { withInputAliases } from "./public/operations/input-aliases.js";

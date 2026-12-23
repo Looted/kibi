@@ -17,7 +17,6 @@ import {
   normalizeSubjectKey,
 } from "../../utils/strict-modeling.js";
 import {
-  extractSemanticClauses,
   modeledClaimRole,
   normalizeSemanticClause,
   semanticClaimKey,

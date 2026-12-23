@@ -229,6 +229,27 @@ describe("lane scope", () => {
     expect(scope).toEqual({ lanes: [], notes: [] });
   });
 
+  test("keeps the parts of one module on different shards", () => {
+    // 1000 one-line statements make two parts of 500 lines, and another module
+    // has 600 changed lines: by lines alone both parts would share a shard.
+    const sourceOf = () => "const a = 1;\n".repeat(1000);
+    const shards = [1, 2].map((index) =>
+      resolveScope(
+        ["packages/runtime/src/a.ts", "packages/cli/tests/cli-input.test.ts"],
+        [MAIN],
+        () => [{ start: 1, end: 600 }],
+        { shard: { index, total: 2 }, sourceOf },
+      ).lanes.flatMap((lane) => lane.mutate),
+    );
+    expect(shards).toEqual([
+      [
+        "packages/cli/src/cli-input.ts:501-1000",
+        "packages/runtime/src/a.ts:1-600",
+      ],
+      ["packages/cli/src/cli-input.ts:1-500"],
+    ]);
+  });
+
   test("a changed test of an explicit module mutates the whole module", () => {
     const scope = resolveScope(
       ["packages/cli/tests/cli-input.test.ts", "packages/cli/src/cli-input.ts"],
@@ -262,6 +283,22 @@ describe("lane scope", () => {
         modules: ["packages/ts/src/references-c.ts"],
       },
     ]);
+  });
+
+  test("keeps the lane's own test order, which decides when modules load", () => {
+    const order = ["packages/ts/tests/z-first.test.js", TREE.defaultTests[0]];
+    const module = "packages/ts/src/references-c.ts";
+    const lane: Lane = {
+      ...TREE,
+      modules: {
+        [module]: {
+          ownerTests: ["packages/ts/tests/mutation-c.test.js"],
+          runTests: order as string[],
+        },
+      },
+    };
+    const scope = resolveScope([module], [lane], () => [{ start: 1, end: 1 }]);
+    expect(scope.lanes[0]?.tests).toEqual(order as string[]);
   });
 
   test("a changed test of a whole package is not expanded, and says so", () => {
@@ -647,6 +684,7 @@ describe("branch check (--base)", () => {
       hunks?: string;
       report?: string;
       code?: number;
+      lines?: Record<string, number>;
     } = {},
   ) {
     const logs: string[] = [];
@@ -664,6 +702,7 @@ describe("branch check (--base)", () => {
         }
         return options.hunks ?? "@@ -4,0 +5,2 @@\n";
       },
+      readSource: (file) => "line\n".repeat(options.lines?.[file] ?? 10),
       loadLanes: async () => {
         loaded += 1;
         return [MAIN, TREE];
@@ -785,15 +824,11 @@ describe("branch check (--base)", () => {
     expect(parseArgs(["--shard", "2/4"])).toEqual({
       shard: { index: 2, total: 4 },
     });
-    expect(
-      parseArgs(["--base", "origin/develop", "--shard", "1/4"]),
-    ).toEqual({
+    expect(parseArgs(["--base", "origin/develop", "--shard", "1/4"])).toEqual({
       base: "origin/develop",
       shard: { index: 1, total: 4 },
     });
-    expect(
-      parseArgs(["--shard", "4/4", "--base", "origin/develop"]),
-    ).toEqual({
+    expect(parseArgs(["--shard", "4/4", "--base", "origin/develop"])).toEqual({
       base: "origin/develop",
       shard: { index: 4, total: 4 },
     });
@@ -815,7 +850,50 @@ describe("branch check (--base)", () => {
     }
   });
 
-  test("shards scoped modules round-robin (whole files first) and exits 0 on an empty shard", async () => {
+  test("splits a long whole-file module over the shards, only in a sharded run", async () => {
+    const files = [
+      "packages/runtime/src/a.ts",
+      "packages/cli/tests/cli-input.test.ts",
+    ];
+    const lines = { "packages/cli/src/cli-input.ts": 2000 };
+    const mutated = async (shard?: { index: number; total: number }) => {
+      const h = branch({ files, lines });
+      await stagedMutation(h.deps, { base: "origin/develop", shard });
+      return JSON.parse(
+        h.runs[0]?.env.KIBI_STAGED_MUTATION_MUTATE as string,
+      ) as string[];
+    };
+    // Without a shard the module is mutated as one file.
+    expect(await mutated()).toEqual([
+      "packages/cli/src/cli-input.ts",
+      "packages/runtime/src/a.ts:5-6",
+    ]);
+    // 2000 one-line statements make three parts.
+    const split = branch({ files, lines });
+    const scopes: string[][] = [];
+    for (const index of [1, 2, 3]) {
+      split.runs.length = 0;
+      await stagedMutation(split.deps, {
+        base: "origin/develop",
+        shard: { index, total: 3 },
+      });
+      scopes.push(
+        JSON.parse(
+          split.runs[0]?.env.KIBI_STAGED_MUTATION_MUTATE as string,
+        ) as string[],
+      );
+    }
+    expect(scopes.flat().sort()).toEqual([
+      "packages/cli/src/cli-input.ts:1-667",
+      "packages/cli/src/cli-input.ts:1335-2000",
+      "packages/cli/src/cli-input.ts:668-1334",
+      "packages/runtime/src/a.ts:5-6",
+    ]);
+    // The small ranged module joins the shard with the fewest lines.
+    expect(scopes.map((scope) => scope.length).sort()).toEqual([1, 1, 2]);
+  });
+
+  test("shards scoped modules, the largest first, and exits 0 on an empty shard", async () => {
     const files = [
       "packages/runtime/src/a.ts",
       "packages/runtime/src/b.ts",
@@ -849,7 +927,7 @@ describe("branch check (--base)", () => {
         shard: { index: 4, total: 4 },
       }),
     ).toBe(0);
-    // Whole-file module goes to shard 1; ranged modules go to shards 2 and 3; shard 4 is empty.
+    // The whole-file module is the largest and goes to shard 1; the ranged modules go to shards 2 and 3; shard 4 is empty.
     expect(
       JSON.parse(h1.runs[0]?.env.KIBI_STAGED_MUTATION_MUTATE as string),
     ).toEqual(["packages/cli/src/cli-input.ts"]);
@@ -915,6 +993,7 @@ describe("stagedMutation", () => {
         const base = args[args.indexOf("--") - 1] as string;
         return options.hunksAgainst?.[base] ?? "@@ -4,0 +5,2 @@\n";
       },
+      readSource: () => "",
       loadLanes: async () => options.lanes ?? [MAIN, TREE],
       mergeHeads: () => options.mergeHeads ?? [],
       run: async (run) => {
@@ -1186,6 +1265,7 @@ describe("entry points", () => {
       git: () => {
         throw new Error("no git");
       },
+      readSource: () => "",
       loadLanes: async () => [],
       mergeHeads: () => [],
       run: async () => ({ code: 0, timedOut: false, output: "" }),
@@ -1205,6 +1285,7 @@ describe("entry points", () => {
       env: { KIBI_STAGED_MUTATION: "0" },
       root: ROOT,
       git: () => "",
+      readSource: () => "",
       loadLanes: async () => [],
       mergeHeads: () => [],
       run: async () => ({ code: 0, timedOut: false, output: "" }),
@@ -1254,21 +1335,21 @@ describe("entry points", () => {
     const php =
       treesitter.modules["packages/plugin-treesitter/src/references-php.ts"];
     expect(php?.ownerTests).toEqual([
-      "packages/plugin-treesitter/tests/mutation-php.test.js",
+      "packages/plugin-treesitter/tests/mutation-php.test.ts",
     ]);
     expect(php?.runTests).toEqual(treesitter.defaultTests);
     expect(
       treesitter.modules[
         "packages/plugin-treesitter/src/preprocessor-idioms.ts"
       ]?.ownerTests,
-    ).toEqual(["packages/plugin-treesitter/tests/preprocessor-idioms.test.js"]);
+    ).toEqual(["packages/plugin-treesitter/tests/preprocessor-idioms.test.ts"]);
     expect(
       treesitter.modules["packages/plugin-treesitter/src/reference-nodes.ts"]
         ?.ownerTests,
     ).toEqual([]);
   });
 
-  test("realDeps reads git and reports from the repository", () => {
+  test("realDeps reads git and reports from the repository", async () => {
     const deps = realDeps(ROOT);
     expect(deps.root).toBe(ROOT);
     expect(deps.git(["rev-parse", "--is-inside-work-tree"]).trim()).toBe(
@@ -1277,6 +1358,8 @@ describe("entry points", () => {
     expect(() => deps.git(["no-such-subcommand"])).toThrow("failed");
     expect(deps.now()).toBeGreaterThan(0);
     expect(typeof deps.run).toBe("function");
+    expect(deps.readSource("package.json")).toContain('"workspaces"');
+    expect((await deps.loadLanes()).map((lane) => lane.name)).toContain("main");
   });
 
   test("realDeps reads the merge heads of a merge in progress", () => {

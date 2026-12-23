@@ -44,6 +44,7 @@ describe("kibi-cursor package contract", () => {
       "dist",
       "CHANGELOG.md",
       "LICENSE",
+      "!dist/**/*.tsbuildinfo",
     ]);
     expect(packageJson.publishConfig?.access).toBe("public");
     expect(packageJson.peerDependencies).toMatchObject({

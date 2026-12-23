@@ -15,6 +15,7 @@ import {
   fsyncSync,
   lstatSync,
   mkdirSync,
+  mkdtempSync,
   openSync,
   readFileSync,
   readdirSync,
@@ -32,6 +33,7 @@ import * as path from "node:path";
 import { performance } from "node:perf_hooks";
 import { fileURLToPath } from "node:url";
 import { OperationError } from "./cli-errors.js";
+import { legacyWindowsSidecarPath } from "./engine-legacy-sidecar.js";
 import {
   BOUNDED_READ_HELPER_DEFINITION,
   type EngineQueryLimits,
@@ -41,7 +43,8 @@ import {
   queryLimitsFromEnv,
   settleBoundedRead,
 } from "./engine-limits.js";
-import { isConcurrentReadGoal, maskPrologData } from "./engine-read-goals.js";
+import { goalCheckFailure } from "./engine-query-guard.js";
+import { isConcurrentReadGoal } from "./engine-read-goals.js";
 import type {
   EngineAttachmentIdentity,
   EngineCommandV1,
@@ -297,24 +300,6 @@ function mutatingEngineGoal(goal: string): boolean {
   );
 }
 
-function safeEngineGoal(goal: string): boolean {
-  // The socket is a local capability boundary, not a general-purpose SWI
-  // console. Public clients may compose the typed Kibi predicates needed by
-  // the typed operation contracts, but process/filesystem/network escape hatches
-  // are rejected before they reach Prolog.
-  const executable = maskPrologData(goal);
-  if (
-    /\b(?:halt|abort|shell|system|process_create|consult|load_files|open|close|delete_file|rename_file|make_directory|thread_create|rdf_attach_db|rdf_load|rdf_save|assertz|asserta|retractall|set_prolog_flag)\s*\(/.test(
-      executable,
-    )
-  ) {
-    return false;
-  }
-  return /(?:^|[(:,\s])(?:kb_|checks:|status:|discovery:|requirement_proof:|code_certificates:|claim_obligations:|domain_subjects:|findall\(|aggregate_all\(|rdf_transaction\(|use_module\(|atom_json_dict\(|member\(|once\(|true\b|fail\b)/.test(
-    goal,
-  );
-}
-
 /** Read connections the engine opens when KIBI_ENGINE_READ_CONNECTIONS is unset. */
 export const ENGINE_DEFAULT_READ_CONNECTIONS = 4;
 
@@ -365,7 +350,6 @@ export function engineRequestKind(
     case "query": {
       const goal = request.goal;
       return typeof goal === "string" &&
-        safeEngineGoal(goal) &&
         !mutatingEngineGoal(goal) &&
         isConcurrentReadGoal(goal)
         ? "read"
@@ -656,31 +640,17 @@ export function engineSidecarPath(socketPath: string, suffix: string): string {
 }
 
 export function enginePidPath(workspaceRoot: string, branch: string): string {
-  const socket = engineSocketPath(workspaceRoot, branch);
-  if (process.platform === "win32") {
-    return path.join(
-      runtimeDirectory(),
-      `kibi-${createHash("sha256")
-        .update(`${path.resolve(workspaceRoot)}\0${branch}`)
-        .digest("hex")}.pid`,
-    );
-  }
-  return `${socket}.pid`;
+  return engineSidecarPath(engineSocketPath(workspaceRoot, branch), ".pid");
 }
 
 export function engineStartLockPath(
   workspaceRoot: string,
   branch: string,
 ): string {
-  if (process.platform === "win32") {
-    return path.join(
-      runtimeDirectory(),
-      `kibi-${createHash("sha256")
-        .update(`${path.resolve(workspaceRoot)}\0${branch}`)
-        .digest("hex")}.start.lock`,
-    );
-  }
-  return `${engineSocketPath(workspaceRoot, branch)}.start.lock`;
+  return engineSidecarPath(
+    engineSocketPath(workspaceRoot, branch),
+    ".start.lock",
+  );
 }
 
 /**
@@ -1362,6 +1332,17 @@ export class EngineClient {
         );
         if (socket !== null) return socket;
       }
+      // A starter of the previous release holds the old lock name.
+      const legacyLock = legacyWindowsSidecarPath(
+        runtimeDirectory,
+        this.workspaceRoot,
+        this.branch,
+        ".start.lock",
+      );
+      if (publicationLockIsActive(legacyLock)) {
+        await new Promise((resolve) => setTimeout(resolve, 25));
+        continue;
+      }
       // Hold startLockPath before reclaiming any dead socket so a concurrent
       // daemon between bind() and listen() is never disrupted.
       const lock = tryAcquireStartLock(lockPath);
@@ -1572,11 +1553,9 @@ export class EngineClient {
         async (): Promise<T | typeof RETRY> => {
           const socket = this.socket;
           if (socket === null || socket.destroyed) return RETRY;
-          let held: net.Socket | null = null;
+          socket.ref();
+          this.requestsInFlight += 1;
           try {
-            socket.ref();
-            held = socket;
-            this.requestsInFlight += 1;
             const id = ++this.requestId;
             // Undefined limits drop out of the frame's JSON.
             const limits = READ_LIMITED_METHODS.has(request.method)
@@ -1623,15 +1602,12 @@ export class EngineClient {
             assertWithinQueryLimits(value);
             return value;
           } catch (error) {
-            if (error instanceof Error && held !== null)
-              this.failedOn.set(error, held);
+            if (error instanceof Error) this.failedOn.set(error, socket);
             throw error;
           } finally {
-            if (held !== null) {
-              this.requestsInFlight -= 1;
-              // The socket keeps the host alive only while a request waits.
-              if (this.requestsInFlight === 0) held.unref();
-            }
+            this.requestsInFlight -= 1;
+            // The socket keeps the host alive only while a request waits.
+            if (this.requestsInFlight === 0) socket.unref();
           }
         },
       );
@@ -1985,7 +1961,7 @@ export class EngineClient {
             probe.socket.destroy();
             throw new OperationError(
               "ENGINE_STOP_TIMEOUT",
-              `Could not confirm that the Kibi engine stopped: whatever listens on ${socketPath} is still accepting connections${requestError instanceof Error ? ` (${requestError.message})` : ""}. End the process that owns that socket, then retry.`,
+              `Could not confirm that the Kibi engine stopped: whatever listens on ${socketPath} is still accepting connections (${(requestError as Error).message}). End the process that owns that socket, then retry.`,
               true,
             );
           }
@@ -2025,7 +2001,29 @@ export class EngineClient {
     /** A starter's own deadline: past it, give up instead of waiting on. */
     readonly giveUpAt?: number;
   }): Promise<boolean> {
-    const pidPath = enginePidPath(this.workspaceRoot, this.branch);
+    const waitedForLegacy = await this.waitForPidFile(
+      legacyWindowsSidecarPath(
+        runtimeDirectory,
+        this.workspaceRoot,
+        this.branch,
+        ".pid",
+      ),
+      options,
+    );
+    const waited = await this.waitForPidFile(
+      enginePidPath(this.workspaceRoot, this.branch),
+      options,
+    );
+    return waitedForLegacy || waited;
+  }
+
+  private async waitForPidFile(
+    pidPath: string,
+    options: {
+      readonly holdsPublicationLease: boolean;
+      readonly giveUpAt?: number;
+    },
+  ): Promise<boolean> {
     if (!existsSync(pidPath)) return false;
     const deadline = Date.now() + ENGINE_STOP_WAIT_MS;
     let waited = false;
@@ -2465,6 +2463,7 @@ function isEngineLifecycleRequest(request: EngineRequest): boolean {
 const ENGINE_PRELOADED_MODULES = [
   ["status.pl", "status"],
   ["discovery.pl", "discovery"],
+  ["goal_guard.pl", "goal guard"],
 ] as const;
 
 const USE_MODULE_GOAL = /^use_module\('(?:[^']|'')*'\)$/u;
@@ -2861,14 +2860,10 @@ export async function runEngineDaemon(requestedOptions: {
     // A session lost while other reads ran ends them all. A read that was
     // not the cause (its answer says only that the process ended) runs again
     // once, on the recycled session, unless nobody waits for it.
-    const runRead = async (
-      goal: string,
-      pooled = true,
-      bounded = true,
+    const retryingRead = async (
+      read: () => Promise<PrologQueryResult>,
     ): Promise<PrologQueryResult> => {
-      const first = await runReadOnce(goal, pooled, bounded).catch(
-        (error: unknown) => error as Error,
-      );
+      const first = await read().catch((error: unknown) => error as Error);
       const interrupted =
         first instanceof Error
           ? first instanceof PrologProcessTerminatedError
@@ -2882,8 +2877,14 @@ export async function runEngineDaemon(requestedOptions: {
         freshnessCache = null;
         attachedIdentity = readEngineAttachmentIdentity(branchPath);
       }
-      return runReadOnce(goal, pooled, bounded);
+      return read();
     };
+    const runRead = (
+      goal: string,
+      pooled = true,
+      bounded = true,
+    ): Promise<PrologQueryResult> =>
+      retryingRead(() => runReadOnce(goal, pooled, bounded));
     switch (request.method) {
       case "entities": {
         const limit = request.limit ?? 100;
@@ -2983,15 +2984,51 @@ export async function runEngineDaemon(requestedOptions: {
             return result;
           }
           case "check": {
-            // An absent rule reads as "undefined", a valid name.
-            if (!/^[a-z][a-z0-9_]*$/.test(String(command.rule))) {
+            if (
+              command.rule !== undefined &&
+              (typeof command.rule !== "string" ||
+                !/^[a-z][a-z0-9_-]*$/.test(command.rule))
+            ) {
               throw new Error(
                 "engine.check.rule must be a lowercase rule name",
               );
             }
             // Rule selection is intentionally resolved inside the engine. A
             // caller never supplies a Prolog goal over the command boundary.
-            return runRead("checks:check_all_json(JsonString)");
+            const checkGoal =
+              command.rule === undefined
+                ? "checks:check_all_json(JsonString)"
+                : `checks:check_selected_json(['${command.rule}'], JsonString)`;
+            return runRead(checkGoal);
+          }
+          case "certificates": {
+            // The bundle travels as data: the engine puts it in, or reads it
+            // from, a file of its own, so no goal carries it and no client
+            // names a path for the engine to read or write.
+            const directory = mkdtempSync(
+              path.join(os.tmpdir(), "kibi-certificates-"),
+            );
+            try {
+              const file = path.join(directory, "bundle.json");
+              const verify = command.action === "verify";
+              if (verify) writeFileSync(file, command.bundle);
+              const module = verify ? "certificate_check" : "certificates";
+              const loaded = await prolog.query(
+                `kb:kb_use_core_module('${module}.pl')`,
+              );
+              if (!loaded.success) return loaded;
+              const predicate = verify
+                ? "kb_verify_certificates_file"
+                : "kb_write_certificates";
+              const answer = await prolog.query(
+                `${module}:${predicate}('${quoteProlog(file)}', JsonString)`,
+              );
+              return !verify && answer.success
+                ? { ...answer, bundle: readFileSync(file, "utf8") }
+                : answer;
+            } finally {
+              rmSync(directory, { recursive: true });
+            }
           }
           case "relationship": {
             if (!command.type || !command.from || !command.to) {
@@ -3131,11 +3168,6 @@ export async function runEngineDaemon(requestedOptions: {
       case "query": {
         if (typeof request.goal !== "string")
           throw new Error("query.goal must be a string");
-        if (!safeEngineGoal(request.goal)) {
-          throw new Error(
-            "Kibi engine accepts only typed Kibi predicates; arbitrary Prolog goals are not exposed",
-          );
-        }
         if (mutatingEngineGoal(request.goal)) {
           queryCache.clear();
           freshnessCache = null;
@@ -3150,6 +3182,11 @@ export async function runEngineDaemon(requestedOptions: {
           });
           return cached;
         }
+        const goal = request.goal;
+        const guarded = await retryingRead(() =>
+          prolog.checkGoal(goal, engineRequestKind(request) === "read"),
+        );
+        if (!guarded.success) throw goalCheckFailure(guarded.error);
         // Writes and module loads always run to completion; a limit may
         // only stop a read. The dry-run contradiction preview stages a
         // write in a rolled-back transaction, so it runs to completion too:
@@ -3157,7 +3194,7 @@ export async function runEngineDaemon(requestedOptions: {
         // commit never gives.
         const boundable =
           !mutatingEngineGoal(request.goal) &&
-          !/\b(?:use_module|consult|load_files|ensure_loaded|kb_preview_upsert_contradiction)\s*\(/.test(
+          !/\b(?:use_module|kb_use_core_module|consult|load_files|ensure_loaded|kb_preview_upsert_contradiction)\s*\(/.test(
             request.goal,
           );
         const result = boundable
@@ -3419,11 +3456,7 @@ export async function runEngineDaemon(requestedOptions: {
     });
     socket.on("close", () => {
       // Nobody reads the answer of a request whose client went away.
-      const lost = runningOf(socket);
-      if (lost !== undefined) {
-        for (const entry of [...running]) {
-          if (entry.socket === socket) running.delete(entry);
-        }
+      if (runningOf(socket) !== undefined) {
         interruptRunning("lost its client");
       }
       clients.delete(socket);

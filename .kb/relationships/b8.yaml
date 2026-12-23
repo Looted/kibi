@@ -644,6 +644,34 @@ relationships:
     source: mcp://kibi/upsert
     id: rel-aad1c13f411f
   - type: implements
+    from: SYM-engine-engine-start-lock-path
+    to: REQ-engine-client-reclaim-dead-unix-socket
+    created_at: 2026-12-21T15:28:58.415Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-255c31d352d3
+  - type: covered_by
+    from: SYM-engine-engine-start-lock-path
+    to: TEST-core-journaled-engine-lifecycle
+    created_at: 2026-12-21T15:28:58.425Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-6acbd0ac856d
+  - type: assumes
+    from: SCEN-NEG-engine-legacy-windows-pid-file-wait
+    to: FACT-NEG-engine-legacy-windows-pid-file-wait
+    created_at: 2026-12-23T02:55:19.242Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-901417ae2968
+  - type: verified_by
+    from: SCEN-NEG-engine-legacy-windows-pid-file-wait
+    to: TEST-engine-previous-release-daemon-upgrade
+    created_at: 2026-12-23T02:55:19.313Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-8ee3fedc3e12
+  - type: implements
     from: SYM-external-allowlist-allows-external-onboarding-harvester
     to: REQ-onboarding-harvester-host-composition
     created_at: 2026-12-22T11:04:52.970Z

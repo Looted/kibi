@@ -46,7 +46,12 @@ try {
 }
 process.exitCode = 0;
 
+/**
+ * @param {Record<string, any> | null} payload
+ * @param {string} workspace
+ */
 async function editContext(payload, workspace) {
+  /** @type {Record<string, any>} */
   const input = payload?.tool_input ?? {};
   const file =
     input.file_path ?? input.path ?? input.new_path ?? input.newFilePath;
@@ -56,6 +61,7 @@ async function editContext(payload, workspace) {
   const guard = guardNote(postEditNote, workspace, payload);
   // A relative tool path is relative to the folder the tool ran in.
   const rel = toRepoRelative(file, workspace, payload?.cwd);
+  /** @type {string[]} */
   let lines = [];
   if (rel) {
     const res = await runKibi(workspace, ["query", "--input", "-"], {
@@ -63,6 +69,7 @@ async function editContext(payload, workspace) {
       limit: 10,
     });
     const data = res.code === 0 ? parseKibiData(res.stdout) : null;
+    /** @type {Array<{ id: string, type: string, status: string, title: string }>} */
     const entities = Array.isArray(data?.entities) ? data.entities : [];
     lines = entities
       .slice(0, 8)

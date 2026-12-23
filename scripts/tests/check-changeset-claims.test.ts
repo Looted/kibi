@@ -108,7 +108,7 @@ describe("check-changeset-claims", () => {
     expect(worktreeRepo(root).list("nope")).toEqual([]);
     put("untracked.txt", "x");
     expect(indexRepo(root).read("untracked.txt")).toBeUndefined();
-    expect(indexRepo(root).list(".changeset").sort()).toEqual([
+    expect([...indexRepo(root).list(".changeset")].sort()).toEqual([
       "README.md",
       "a.md",
     ]);
@@ -359,7 +359,7 @@ describe("running the links", () => {
       /scripts\/route-trace-node-preload\.mjs$/,
     );
     expect(first).toMatchObject({ ran: true, passed: true, matched: 1 });
-    expect(first.routes).toEqual([
+    expect(first.routes as readonly Record<string, unknown>[]).toEqual([
       { route: "hook", name: "claude", pid: 9, test: "a (x)" },
     ]);
     expect(second.routes).toEqual([]);
@@ -540,6 +540,37 @@ test("node test runs CLI", () => {
     expect(result.ran).toBe(true);
     expect(result.passed).toBe(true);
     expect(result.matched).toBe(1);
+    expect(result.routes.map((entry) => entry.route)).toContain("cli");
+  });
+
+  test("a node:test .ts suite its package runs on Node enters the cli route when run alone", () => {
+    const tests = join(dir, "packages/typed/tests");
+    mkdirSync(tests, { recursive: true });
+    writeFileSync(
+      join(dir, "packages/typed/package.json"),
+      JSON.stringify({
+        scripts: {
+          test: "node --experimental-strip-types --test tests/*.test.ts",
+        },
+      }),
+    );
+    writeFileSync(
+      join(tests, "typed.test.ts"),
+      `import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import test from "node:test";
+
+test("typed node test runs CLI", () => {
+  const args: string[] = [${JSON.stringify(kibiBin)}, "--version"];
+  assert.equal(spawnSync(process.execPath, args).status, 0);
+});
+`,
+    );
+    const result = testRouteRunner(dir)({
+      path: "packages/typed/tests/typed.test.ts",
+      name: "typed node test runs CLI",
+    });
+    expect(result).toMatchObject({ ran: true, passed: true, matched: 1 });
     expect(result.routes.map((entry) => entry.route)).toContain("cli");
   });
 });

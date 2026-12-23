@@ -102,7 +102,9 @@ describe("packed tarball discovery", () => {
 describe("command line", () => {
   test("requires a tarballs directory", () => {
     expect(() => parseArgs([])).toThrow("usage: simulate-readme-quickstart");
-    expect(parseArgs(["--tarballs", "p"]).packagesDir).toBe("p");
+    expect(
+      (parseArgs(["--tarballs", "p"]) as { packagesDir?: string }).packagesDir,
+    ).toBe("p");
     expect(() => parseArgs(["--bogus"])).toThrow("unknown argument");
   });
 

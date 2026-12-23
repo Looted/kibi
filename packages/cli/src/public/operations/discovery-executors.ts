@@ -38,7 +38,6 @@ import {
   type IntentSearchAnalysis,
   type IntentSearchFacets,
   type IntentSearchMatch,
-  type MarkdownBodyCache,
   type SourceLocation,
   executeIntentSearch,
   questionPaths,
@@ -101,7 +100,6 @@ import {
 } from "../../vcs/advisory.js";
 import { workspaceRelativePath } from "../../workspace-path.js";
 import {
-  loadEntities,
   loadSearchCandidates,
   paginateResults,
   queryEntitiesViaQuery,
@@ -122,11 +120,7 @@ import {
   toPrologAtom,
 } from "./prolog-json.js";
 import { distinctActions } from "./result-envelope.js";
-import type {
-  CapabilityRegistry,
-  OperationContext,
-  PrologPort,
-} from "./runtime-types.js";
+import type { OperationContext, PrologPort } from "./runtime-types.js";
 import {
   type SubjectDomain,
   definitionQuote,

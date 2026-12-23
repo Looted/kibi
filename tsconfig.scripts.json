@@ -1,19 +1,49 @@
 {
+  "extends": "./tsconfig.base.json",
   "compilerOptions": {
-    "target": "ESNext",
-    "moduleResolution": "bundler",
-    "module": "ESNext",
-    "strict": true,
-    "esModuleInterop": true,
-    "forceConsistentCasingInFileNames": true,
-    "skipLibCheck": true,
-    "types": ["node", "bun-types"],
-    "typeRoots": ["./types", "./node_modules/@types", "./node_modules"]
+    "composite": false,
+    "allowJs": true,
+    "allowImportingTsExtensions": true,
+    "tsBuildInfoFile": "./.cache/tsc/scripts.tsbuildinfo",
+    "noPropertyAccessFromIndexSignature": false,
+    "noImplicitOverride": false,
+    "types": ["node", "bun-types", "kibi-env"],
+    "declaration": false,
+    "noEmit": true,
+    "incremental": true,
+    "exactOptionalPropertyTypes": false,
+    "noUncheckedIndexedAccess": false
   },
+  "references": [
+    {
+      "path": "./packages/plugin-sdk"
+    },
+    {
+      "path": "./packages/agent-core"
+    },
+    {
+      "path": "./packages/plugin-builtin"
+    },
+    {
+      "path": "./packages/plugin-jev"
+    },
+    {
+      "path": "./packages/plugin-search-hints"
+    },
+    {
+      "path": "./packages/cli"
+    },
+    {
+      "path": "./packages/runtime"
+    },
+    {
+      "path": "./packages/mcp"
+    }
+  ],
   "include": [
     "scripts/*.ts",
     "scripts/differential/*.ts",
-    "scripts/tests/differential-*.test.ts",
+    "scripts/tests/*.ts",
     "test/hunt-corpus/**/*.ts",
     "docs-site/*.ts",
     "scripts/skillopt-eval/**/*.ts",

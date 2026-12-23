@@ -316,19 +316,45 @@ describe("bootstrap application", () => {
     );
   });
 
-  test("an unreadable journal path is a first attempt", async () => {
+  test("a missing journal path (ENOENT) is a first attempt, while non-ENOENT read errors fail closed", async () => {
     statusSequence(live());
     upserts({});
-    const fs = {
+    const missingFs = {
       ...nodeFilesystem,
       readFile: async (file: string) => {
-        if (file.endsWith(".json") && file.includes("bootstrap-"))
-          throw "unreadable";
+        if (file.endsWith(".json") && file.includes("bootstrap-")) {
+          throw Object.assign(new Error("ENOENT: no such file"), {
+            code: "ENOENT",
+          });
+        }
         return nodeFilesystem.readFile(file);
       },
     };
-    const s = setup(bootstrapPlan(), { fs: fs as never });
-    await expect(s.run()).resolves.toBeDefined();
+    const first = setup(bootstrapPlan(), { fs: missingFs as never });
+    await expect(first.run()).resolves.toBeDefined();
+
+    const deniedError = Object.assign(new Error("EACCES: permission denied"), {
+      code: "EACCES",
+    });
+    let wroteJournal = false;
+    const deniedFs = {
+      ...nodeFilesystem,
+      readFile: async (file: string) => {
+        if (file.endsWith(".json") && file.includes("bootstrap-")) {
+          throw deniedError;
+        }
+        return nodeFilesystem.readFile(file);
+      },
+      writeFile: async (file: string, content: string) => {
+        if (file.endsWith(".json") && file.includes("bootstrap-")) {
+          wroteJournal = true;
+        }
+        return nodeFilesystem.writeFile(file, content);
+      },
+    };
+    const denied = setup(bootstrapPlan(), { fs: deniedFs as never });
+    await expect(denied.run()).rejects.toThrow("EACCES: permission denied");
+    expect(wroteJournal).toBe(false);
   });
 
   test("checkpoints bind a missing KB to its empty source state", async () => {
@@ -1402,6 +1428,9 @@ describe("the bootstrap workspace lock", () => {
       reclaimDeadHolder: () => boolean;
     };
     expect(acquire.mock.calls[0]?.[0]).toBe(s.root);
+    // Not the source-mutation policy: the recovery's own journal is
+    // unfinished, so that policy would refuse the dead holder's lock.
+    expect(Object.keys(options)).toEqual(["reclaimDeadHolder"]);
     expect(options.reclaimDeadHolder()).toBe(true);
     expect(s.journal().lockReclaims).toEqual([
       { holderPid: 0 },
@@ -1546,14 +1575,14 @@ describe("the bootstrap workspace lock", () => {
         h.context,
       ).catch(() => undefined);
       const options = acquire.mock.calls[0]?.[1] as {
-      reclaimDeadHolder: () => boolean;
-      deadHolderRefusalDetail?: unknown;
-    };
-    expect(options).toEqual({
-      reclaimDeadHolder: expect.any(Function),
-      deadHolderRefusalDetail: expect.any(Function),
-    });
-    expect(options.reclaimDeadHolder()).toBe(false);
+        reclaimDeadHolder: () => boolean;
+        deadHolderRefusalDetail?: unknown;
+      };
+      expect(options).toEqual({
+        reclaimDeadHolder: expect.any(Function),
+        deadHolderRefusalDetail: expect.any(Function),
+      });
+      expect(options.reclaimDeadHolder()).toBe(false);
     },
   );
 
