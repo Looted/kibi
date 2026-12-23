@@ -524,3 +524,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-d40b15ab1b58
+  - type: verified_by
+    from: REQ-011
+    to: TEST-core-compaction-keeps-audit-events
+    created_at: 2026-12-22T22:58:23.796Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-7fe2c8c02318

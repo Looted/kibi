@@ -369,15 +369,15 @@ relationships:
     id: rel-8428e5d74001
   - type: implements
     from: SYM-frame-protocol-decode-json-rpc-segment
-    to: REQ-prolog-permission-error-names-refusal
-    created_at: 2026-12-22T04:53:44.169Z
+    to: REQ-prolog-typed-rpc-allow-list
+    created_at: 2026-12-22T23:00:03.160Z
     created_by: kibi/upsert
     source: mcp://kibi/upsert
-    id: rel-aee1551e2ddb
+    id: rel-6b57cc20d6ae
   - type: covered_by
     from: SYM-frame-protocol-decode-json-rpc-segment
-    to: TEST-prolog-permission-error-names-refusal
-    created_at: 2026-12-22T04:53:44.198Z
+    to: TEST-prolog-rpc-transport
+    created_at: 2026-12-22T23:00:03.200Z
     created_by: kibi/upsert
     source: mcp://kibi/upsert
-    id: rel-e841229a0978
+    id: rel-aa48b922dc0d

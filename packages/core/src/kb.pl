@@ -8,7 +8,6 @@
     kb_storage_status/1,
     kb_storage_compact/0,
     kb_storage_compact_if_needed/0,
-    kb_compact_audit_triples/2,
     kb_storage_export/1,
     kb_migrate_legacy/2,
     with_kb_mutex/1,
@@ -38,8 +37,6 @@
     kb_rebuild_indexes/0,
     kb_entity/3,
     kb_entity_summary/3,
-    kb_entity_props_memo_limit/1,
-    kb_entity_props_memo_size/1,
     kb_entities_by_source/2,
     kb_entities_in_source/2,
     kb_assert_relationship/4,
@@ -152,12 +149,6 @@ kb_uri('urn-kibi:').
 % the memo never serves a property list the store no longer holds.
 :- dynamic kb_entity_props_memo/2.
 :- dynamic kb_entity_props_memo_key/1.
-:- dynamic kb_entity_props_memo_count/1.
-
-kb_entity_props_memo_limit(4096).
-
-kb_entity_props_memo_size(Count) :-
-    (   kb_entity_props_memo_count(C) -> Count = C ; Count = 0 ).
 :- dynamic kb_decision_signature_memo/2.
 :- dynamic kb_req_predicate_memo/2.
 :- dynamic kb_req_subject_memo/2.
@@ -514,7 +505,6 @@ kb_detach :-
     retractall(kb_index_verified_key(_)),
     retractall(kb_entity_props_memo(_, _)),
     retractall(kb_entity_props_memo_key(_)),
-    retractall(kb_entity_props_memo_count(_)),
     retractall(kb_decision_signature_memo(_, _)),
     retractall(kb_req_predicate_memo(_, _)),
     retractall(kb_req_subject_memo(_, _)),
@@ -864,50 +854,12 @@ kb_storage_compact_locked(Directory) :-
     % A caller may explicitly compact immediately after a low-level mutation
     % that has not gone through kb_save/0. Publish that dirty transaction
     % first so CURRENT never points at an older commit sequence.
-    kb_compact_audit_triples(5000, _),
     kb_save_journaled_locked(Directory),
     % mutalog-disable-next-line literal: an unbound option names no option, so [_] flushes every journal too
     kb_flush_journals([]),
     (   kb_generation(Generation) -> true ; Generation = 'generation-1' ),
     (   kb_commit_sequence(Sequence) -> true ; Sequence = 0 ),
     write_journal_head(Directory, Generation, Sequence).
-
-%% kb_compact_audit_triples(+MaxKeep, -PrunedCount)
-% Prune older urn:kibi:audit/* triples from the active graph, keeping at most
-% MaxKeep most-recent audit entries (ordered by timestamp descending).
-kb_compact_audit_triples(MaxKeep, PrunedCount) :-
-    (   kb_graph(Graph),
-        MaxKeep >= 0
-    ->  findall(
-            TS-AuditURI,
-            (   rdf(AuditURI, 'urn:kibi:audit/operation', _, Graph),
-                (   rdf(AuditURI, 'urn:kibi:audit/timestamp', TSLit, Graph)
-                ->  literal_to_atom(TSLit, TS)
-                ;   TS = ''
-                )
-            ),
-            AuditPairs
-        ),
-        length(AuditPairs, Total),
-        (   Total > MaxKeep
-        ->  sort(1, @>=, AuditPairs, SortedNewestFirst),
-            audit_drop_kept(MaxKeep, SortedNewestFirst, ToPrune),
-            length(ToPrune, PrunedCount),
-            rdf_transaction((
-                forall(member(_-AuditURI, ToPrune),
-                       rdf_retractall(AuditURI, _, _, Graph))
-            ))
-        ;   PrunedCount = 0
-        )
-    ;   PrunedCount = 0
-    ).
-
-audit_drop_kept(N, List, List) :-
-    N =< 0, !.
-audit_drop_kept(_, [], []) :- !.
-audit_drop_kept(N, [_|Rest], Out) :-
-    N1 is N - 1,
-    audit_drop_kept(N1, Rest, Out).
 
 %% kb_storage_export(+TargetDirectory)
 % Export a journaled branch to the legacy RDF/XML shape without changing the
@@ -1833,31 +1785,15 @@ rdf_entity_solutions(Id, Solutions) :-
         ->  true
         ;   retractall(kb_entity_props_memo(_, _)),
             retractall(kb_entity_props_memo_key(_)),
-            retractall(kb_entity_props_memo_count(_)),
-            assertz(kb_entity_props_memo_key(Key)),
-            assertz(kb_entity_props_memo_count(0))
+            assertz(kb_entity_props_memo_key(Key))
         ),
         (   kb_entity_props_memo(Id, Cached)
         ->  Solutions = Cached
         ;   findall(Type-Props, kb_entity_raw_rdf(Id, Type, Props), Solutions),
-            memo_store_entity_solutions(Id, Solutions)
+            assertz(kb_entity_props_memo(Id, Solutions))
         )
     ;   Solutions = []
     ).
-
-memo_store_entity_solutions(Id, Solutions) :-
-    kb_entity_props_memo_limit(Limit),
-    (   retract(kb_entity_props_memo_count(Count0))
-    ->  true
-    ;   Count0 = 0
-    ),
-    (   Count0 >= Limit,
-        once(retract(kb_entity_props_memo(_, _)))
-    ->  Count1 = Count0
-    ;   Count1 is Count0 + 1
-    ),
-    assertz(kb_entity_props_memo(Id, Solutions)),
-    assertz(kb_entity_props_memo_count(Count1)).
 
 %% kb_entity_summary(?Id, ?Type, -Props)
 % Projected entity lookup that omits heavy JSON blob properties

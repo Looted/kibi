@@ -546,34 +546,6 @@ relationships:
     source: mcp://kibi/upsert
     id: rel-f8f45e2c6b71
   - type: implements
-    from: SYM-core-rpc-server
-    to: REQ-prolog-framed-query-protocol
-    created_at: 2026-12-22T04:52:59.360Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-373cd4785457
-  - type: covered_by
-    from: SYM-core-rpc-server
-    to: TEST-prolog-framed-query-protocol
-    created_at: 2026-12-22T04:52:59.403Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-9ad042a13acd
-  - type: implements
-    from: SYM-rpc-protocol-is-kibi-error-code
-    to: REQ-prolog-permission-error-names-refusal
-    created_at: 2026-12-22T04:53:53.999Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-d40085ced867
-  - type: covered_by
-    from: SYM-rpc-protocol-is-kibi-error-code
-    to: TEST-prolog-permission-error-names-refusal
-    created_at: 2026-12-22T04:53:54.038Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-49151fc2256f
-  - type: implements
     from: SYM-derive-test-plan-derive-test-plan-command
     to: REQ-kibi-case-coverage
     created_at: 2026-12-22T10:14:07.163Z
@@ -587,3 +559,31 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-483d9ef76e34
+  - type: implements
+    from: SYM-core-rpc-server
+    to: REQ-prolog-typed-rpc-allow-list
+    created_at: 2026-12-22T22:59:39.436Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-b4845a95716a
+  - type: covered_by
+    from: SYM-core-rpc-server
+    to: TEST-prolog-rpc-transport
+    created_at: 2026-12-22T22:59:39.471Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-73b79ff471d8
+  - type: implements
+    from: SYM-rpc-protocol-is-kibi-error-code
+    to: REQ-prolog-typed-rpc-allow-list
+    created_at: 2026-12-22T23:00:10.966Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-72d23893b0c1
+  - type: covered_by
+    from: SYM-rpc-protocol-is-kibi-error-code
+    to: TEST-prolog-rpc-transport
+    created_at: 2026-12-22T23:00:11.017Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-9a42dca34070

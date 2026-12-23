@@ -4,11 +4,11 @@
   "sourceFile": "packages/core/src/kb.pl",
   "symbol": "kb_commit_upsert",
   "verdict": "keeps",
-  "note": "Verified against statement 3abf43ef: kb_commit_upsert still commits domain triples, audit resources, and commit metadata atomically in one RDF transaction acknowledged after durable journal write.",
+  "note": "The commit transaction is unchanged; only unrelated memo and audit pruning code around it was removed.",
   "statementHash": "sha256:3abf43ef211d26db65f5890f30418e3bc6de674d9fd89f0c902a9d821b4200e1",
-  "codeHash": "sha256:0c9a0560b9f8462e385f4880408551d81e85bd941705fa57724c44b970847cd0",
+  "codeHash": "sha256:fb50044f8f933c54b6fc210dbe3ebb383f014f59184eb4eb6d24641c2ff5f114",
   "startLine": 1,
-  "endLine": 4246,
-  "stripFrom": 4246,
-  "recordedAt": "2026-12-22T04:58:11.266Z"
+  "endLine": 4182,
+  "stripFrom": 4182,
+  "recordedAt": "2026-12-22T23:06:39.997Z"
 }
