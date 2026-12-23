@@ -142,7 +142,17 @@ describe("session state store", () => {
 
   test("starts empty and writes nothing to remind about", () => {
     const state = store();
-    expect(state.read().remindedPaths).toEqual([]);
+    expect(state.sessionId).toBe("sess-1");
+    expect(state.read()).toEqual({
+      version: 1,
+      workspaceRoot: state.workspaceRoot,
+      sessionId: "sess-1",
+      updatedAt: "1970-01-01T00:00:00.000Z",
+      readFiles: [],
+      editedFiles: [],
+      impactCheckedPaths: [],
+      remindedPaths: [],
+    });
     expect(state.claimUncheckedReminders()).toEqual([]);
     expect(fs.existsSync(state.statePath)).toBe(false);
     state.recordEdit("src/a.ts");
@@ -159,7 +169,10 @@ describe("session state store", () => {
     );
     const state = store();
     state.recordEdit("src/a.ts");
+    expect(path.basename(path.dirname(state.sessionsDir))).toHaveLength(24);
+    expect(path.basename(state.statePath, ".json")).toHaveLength(24);
     if (process.platform === "win32") return;
+    expect(fs.lstatSync(state.statePath).mode & 0o777).toBe(0o600);
     let dir = state.sessionsDir;
     for (let level = 0; level < 3; level += 1) {
       expect(fs.lstatSync(dir).mode & 0o777).toBe(0o700);
@@ -171,10 +184,16 @@ describe("session state store", () => {
     const state = store();
     expect(state.claimUncheckedReminders()).toEqual([]);
     state.recordEdit("src/a.ts");
-    state.recordImpactCheck(["src/a.ts"]);
+    state.recordEdit("src/b.ts");
+    state.recordImpactCheck(["src/a.ts", "src/b.ts"]);
     expect(state.getUncheckedEdits()).toEqual([]);
     state.recordEdit("src/a.ts");
-    expect(state.claimUncheckedReminders()).toEqual(["src/a.ts"]);
+    // Only the re-edited file needs its check again.
+    expect(state.getUncheckedEdits()).toEqual(["src/a.ts"]);
+    state.recordImpactCheck(["src/a.ts"]);
+    state.recordEdit("src/a.ts");
+    state.recordEdit("src/b.ts");
+    expect(state.claimUncheckedReminders()).toEqual(["src/a.ts", "src/b.ts"]);
     expect(state.claimUncheckedReminders()).toEqual([]);
     state.recordEdit("src/a.ts");
     expect(state.claimUncheckedReminders()).toEqual(["src/a.ts"]);
@@ -189,6 +208,46 @@ describe("session state store", () => {
     const next = state.recordRead("last.ts");
     expect(next.readFiles).toHaveLength(MAX_SESSION_PATHS);
     expect(next.readFiles[0]).toBe("f1");
+  });
+
+  test("keeps a stored update time and replaces one that is no string", () => {
+    const state = store();
+    state.recordEdit("src/a.ts");
+    const stored = "2000-01-01T00:00:00.000Z";
+    fs.writeFileSync(state.statePath, JSON.stringify({ updatedAt: stored }));
+    expect(state.read().updatedAt).toBe(stored);
+    fs.writeFileSync(state.statePath, '{"updatedAt":false}');
+    expect(Date.parse(state.read().updatedAt)).toBeGreaterThan(
+      Date.parse(stored),
+    );
+  });
+
+  test("uses a directory where the platform has no user ids", () => {
+    const dir = makeTempDir("kibi-nouid-");
+    const getuid = process.getuid;
+    try {
+      process.getuid = undefined;
+      expect(() => ensureSecureStateDirectory(dir)).not.toThrow();
+    } finally {
+      process.getuid = getuid;
+    }
+  });
+
+  test("a lock exactly as old as the limit is kept, and the wait ends on time", () => {
+    const state = store();
+    state.recordEdit("src/a.ts");
+    fs.writeFileSync(state.lockPath, "");
+    const writtenAt = 1_000_000_000;
+    fs.utimesSync(state.lockPath, writtenAt / 1000, writtenAt / 1000);
+    // Deadline, the lock's age, then the deadline to the millisecond.
+    const times = [10_000, 10_000, 12_000].map((ms) => writtenAt + ms);
+    spies.push(
+      spyOn(Date, "now").mockImplementation(
+        () => times.shift() ?? writtenAt + 60_000,
+      ),
+    );
+    expect(() => state.recordEdit("src/b.ts")).toThrow(/Timed out/);
+    expect(fs.existsSync(state.lockPath)).toBe(true);
   });
 
   test("refuses a symlinked, non-directory or foreign-owned state path", () => {
@@ -260,12 +319,11 @@ describe("session state store", () => {
       }) as typeof fs.openSync),
     );
     const closeSync = fs.closeSync;
-    spies.push(
-      spyOn(fs, "closeSync").mockImplementation((fd) => {
-        closeSync(fd);
-        throw new Error("close");
-      }),
-    );
+    const closed = spyOn(fs, "closeSync").mockImplementation((fd) => {
+      closeSync(fd);
+      throw new Error("close");
+    });
+    spies.push(closed);
     const unlinkSync = fs.unlinkSync;
     spies.push(
       spyOn(fs, "unlinkSync").mockImplementation((target) => {
@@ -274,6 +332,7 @@ describe("session state store", () => {
       }),
     );
     expect(state.recordEdit("src/b.ts").editedFiles).toContain("src/b.ts");
+    expect(closed).toHaveBeenCalledTimes(1);
   });
 
   test("propagates a lock that cannot be created", () => {
