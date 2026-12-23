@@ -261,8 +261,9 @@ in `casesPreview`, so the scenario debt shows before the fact is written.
 
 The `derive_obligations` method of the engine's typed JSON-RPC transport
 (`packages/core/src/test_obligations.pl`) lists a requirement's `OBL-` test
-obligations. It is an engine interface only: no `kibi` command or MCP tool
-calls it, and it changes no proof status.
+obligations. [`kibi derive-test-plan`](cli-reference.md#kibi-derive-test-plan-entityid-alias-kibi-testgen),
+and `kb_model` with `mode: "test-plan"`, draft a test plan from them. The method
+changes no proof status.
 
 - `numeric_boundary`: the boundary, cardinality and set cases above.
 - `logic_mcdc`: the MC/DC clause flips and `unless` exception overrides of a
