@@ -65421,7 +65421,7 @@ symbols:
     granularity_reason: test-suite
     origin:
       kind: agent
-      ref: "Maintainer approval (2026-12-21): unify strict tsconfig.base.json and tsc -b project references."
+      ref: 'Maintainer approval (2026-12-21): unify strict tsconfig.base.json and tsc -b project references.'
       approved_by: maintainer
       recorded_at: 2026-12-23T10:55:00.818Z
     relationships:
@@ -65435,7 +65435,7 @@ symbols:
     granularity_reason: config-artifact
     origin:
       kind: agent
-      ref: "Maintainer approval (2026-12-21): unify strict tsconfig.base.json and tsc -b project references."
+      ref: 'Maintainer approval (2026-12-21): unify strict tsconfig.base.json and tsc -b project references.'
       approved_by: maintainer
       recorded_at: 2026-12-23T10:55:06.885Z
     relationships:
@@ -65450,7 +65450,7 @@ symbols:
     symbol_role: type-shape
     origin:
       kind: agent
-      ref: "Maintainer approval (2026-12-21): unify strict tsconfig.base.json and tsc -b project references."
+      ref: 'Maintainer approval (2026-12-21): unify strict tsconfig.base.json and tsc -b project references.'
       approved_by: maintainer
       recorded_at: 2026-12-23T10:55:12.433Z
   - id: SYM-e2e-node-runtime-contract
