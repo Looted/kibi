@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-proof-receipt-freshness",
+  "sourceFile": "packages/cli/src/commands/proof-compact.ts",
+  "symbol": "proofCompactCommand",
+  "verdict": "not_applicable",
+  "note": "The command only runs the explicit, user-requested compaction. The freshness rule says what a receipt binds and when it proves, and forbids shortening by kb_upsert or incremental sync, neither of which this command changes.",
+  "statementHash": "sha256:99230e4a1dd9f05751cbaa54c7e82b0bcf1aa7cbe6e52f4d1eb07074ab867893",
+  "codeHash": "sha256:794baff6e51992a1d758cdf22635e3c6c03fa298abeb6c627e3378e3b5c62b32",
+  "recordedAt": "2026-12-22T23:16:11.809Z"
+}

@@ -33,15 +33,13 @@ export async function proofPruneCommand(options: ProofPruneOptions): Promise<{
     throw new Error("proof prune: --keep must be an integer between 1 and 50");
   }
   const runtime = createCliRuntime();
-  const context = await runtime.open(
-    {
-      name: "kibi_proof_prune" as never,
-      effects: ["kb-mutate", "workspace-write"] as never,
-      requiresProlog: true,
-      execute: async () => undefined,
-    },
-    {},
-  );
+  const spec = {
+    name: "kibi_proof_prune" as never,
+    effects: ["kb-write", "workspace-write"] as const,
+    requiresProlog: true,
+    execute: async () => undefined,
+  };
+  const context = await runtime.open(spec, {});
   let completed = false;
   try {
     const result = await executePruneReceipts(
@@ -58,7 +56,7 @@ export async function proofPruneCommand(options: ProofPruneOptions): Promise<{
       );
     }
     completed = true;
-    await runtime.afterSuccess({ name: "kibi_proof_prune" } as never, context);
+    await runtime.afterSuccess(spec, context);
     return { exitCode: 0 };
   } finally {
     await runtime.close(
