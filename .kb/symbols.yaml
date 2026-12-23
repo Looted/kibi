@@ -68127,3 +68127,16 @@ symbols:
     relationships:
       - type: executable_for
         target: TEST-yaml-rewrite-utc-timestamps
+  - id: SYM-codec-unstorable-number
+    title: unstorableNumber
+    status: active
+    sourceFile: packages/cli/src/prolog/codec.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T22:48:26.249Z
+    relationships:
+      - type: covered_by
+        target: TEST-cli-typed-values-read-back
+      - type: implements
+        target: REQ-kibi-read-back-numeric-entity-property

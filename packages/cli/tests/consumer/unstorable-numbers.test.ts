@@ -31,7 +31,9 @@ test.each([
   const run = ws.kibi(["upsert", "--input", "payload.json"]);
 
   expect(run.status).not.toBe(0);
-  expect(JSON.parse(run.stdout).error).toMatchObject({ retryable: false });
+  const { error } = JSON.parse(run.stdout);
+  expect(error).toMatchObject({ retryable: false });
+  expect(error.message).toContain(`${field} must be a`);
 });
 
 test("sync quarantines a source holding an unsafe integer and compiles the rest", () => {
