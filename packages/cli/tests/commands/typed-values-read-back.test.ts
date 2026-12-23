@@ -51,6 +51,15 @@ function queried(id: string): Record<string, unknown> | undefined {
   return data.entities.find((entity) => entity.id === id);
 }
 
+function upsertNegativeNumberFact(): void {
+  upsertFact("FACT-negative-number", {
+    title: "Lowest balance",
+    property_key: "cart.balance.min",
+    value_type: "number",
+    value_number: -2.5,
+  });
+}
+
 describe("typed values written through the CLI", () => {
   beforeAll(async () => {
     workspace = await createParityWorkspace();
@@ -67,12 +76,7 @@ describe("typed values written through the CLI", () => {
       value_type: "int",
       value_int: -1,
     });
-    upsertFact("FACT-negative-number", {
-      title: "Lowest balance",
-      property_key: "cart.balance.min",
-      value_type: "number",
-      value_number: -2.5,
-    });
+    upsertNegativeNumberFact();
     upsertFact("FACT-bracketed-string", {
       title: "Label",
       property_key: "cart.label.value",
@@ -91,6 +95,9 @@ describe("typed values written through the CLI", () => {
   }, 120_000);
 
   test("sync quarantines a source holding NaN or an infinity and compiles the rest", () => {
+    // The changeset claims check runs this test alone, so it writes the fact
+    // it copies itself.
+    upsertNegativeNumberFact();
     const template = readFileSync(
       path.join(workspace.root, ".kb/facts/FACT-negative-number.md"),
       "utf8",
