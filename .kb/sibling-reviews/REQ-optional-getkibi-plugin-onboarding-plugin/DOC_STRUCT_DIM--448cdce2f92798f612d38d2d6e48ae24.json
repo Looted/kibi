@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-optional-getkibi-plugin-onboarding-plugin",
+  "sourceFile": "packages/plugin-onboarding/src/features.ts",
+  "symbol": "DOC_STRUCT_DIM",
+  "verdict": "not_applicable",
+  "note": "DOC_STRUCT_DIM belongs to REQ-plugin-onboarding-structural-features (16-dim structural feature extraction for doc spans, symbol roles, and cross-modal matching) and does not implement REQ-optional-getkibi-plugin-onboarding-plugin (KLOM bundle loading, SHA-256 integrity/parity verification, and kibi.plugin.v1 export wiring), which is owned by a separate layer.",
+  "statementHash": "sha256:df57ed77667b69e94397ca821e618431d4453a7e299253e834ad6847eee9c845",
+  "codeHash": "sha256:1c9ba56f29b3eb314989310f1929058e22b0656956849ecc761d9ec7fdc15a23",
+  "recordedAt": "2026-12-22T23:38:58.970Z"
+}

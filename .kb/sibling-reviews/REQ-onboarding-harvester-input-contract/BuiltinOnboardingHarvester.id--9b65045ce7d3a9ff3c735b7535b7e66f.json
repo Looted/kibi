@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-onboarding-harvester-input-contract",
+  "sourceFile": "packages/plugin-builtin/src/onboarding/builtin-onboarding-harvester.ts",
+  "symbol": "BuiltinOnboardingHarvester.id",
+  "verdict": "not_applicable",
+  "note": "BuiltinOnboardingHarvester.id belongs to REQ-onboarding-harvester-validation-and-builtin (SDK runtime result/provider validation and the BuiltinOnboardingHarvester baseline) and does not implement REQ-onboarding-harvester-input-contract (SDK capability ID, closed enums, and doc/symbol input type definitions), which is owned by a separate layer.",
+  "statementHash": "sha256:a9fd5ab0bec929c046bebeffd984819d5d57674430c701a037954602a7344a98",
+  "codeHash": "sha256:6bb1f0643f8a4951401e019bc842b653590afcce342a0c8dcfa057e5360713d9",
+  "recordedAt": "2026-12-22T23:38:58.970Z"
+}

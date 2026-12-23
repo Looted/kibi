@@ -179,6 +179,8 @@ jobs:
           bun test ./packages/plugin-sdk/tests ./packages/plugin-builtin/tests
           bun run --cwd packages/plugin-treesitter test
           bun run --cwd packages/plugin-search-hints test
+          bun run --cwd packages/plugin-local-semantic test
+          bun run --cwd packages/plugin-onboarding test
 
   # Builds (or restores from cache) the linux-x64-gnu SWI-Prolog archive that
   # ships in kibi-swipl-linux-x64-gnu; every Prolog job except ci-integration
@@ -1071,6 +1073,8 @@ jobs:
           bun run build:plugin-jev
           bun run build:plugin-ui
           bun run build:plugin-search-hints
+          bun run build:plugin-local-semantic
+          bun run build:plugin-onboarding
           bun run build:cli
 
       - name: Judge the pull request's commits as one commit

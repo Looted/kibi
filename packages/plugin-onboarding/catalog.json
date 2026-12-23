@@ -1,0 +1,35 @@
+{
+  "plugin": "@getkibi/plugin-onboarding",
+  "pluginVersion": "0.1.0",
+  "generatedAt": "2026-12-22T19:08:22Z",
+  "model": {
+    "id": "klom-v1-int8",
+    "revision": "v1.1.0-a100-qat",
+    "license": "MIT AND Apache-2.0",
+    "source": "local-colab-distillation",
+    "teachers": [
+      {
+        "id": "minishlab/potion-retrieval-32M",
+        "license": "MIT",
+        "source": "https://huggingface.co/minishlab/potion-retrieval-32M"
+      },
+      {
+        "id": "Qwen/Qwen3-Embedding-0.6B",
+        "license": "Apache-2.0",
+        "source": "https://huggingface.co/Qwen/Qwen3-Embedding-0.6B"
+      },
+      {
+        "id": "BAAI/bge-reranker-v2-m3",
+        "license": "Apache-2.0",
+        "source": "https://huggingface.co/BAAI/bge-reranker-v2-m3"
+      },
+      {
+        "id": "Qwen/Qwen2.5-Coder-7B-Instruct",
+        "license": "Apache-2.0",
+        "source": "https://huggingface.co/Qwen/Qwen2.5-Coder-7B-Instruct"
+      }
+    ],
+    "vocabularyOrigin": "8,192-token WordPiece subset fused from minishlab/potion-retrieval-32M (MIT) + Qwen/Qwen3-Embedding-0.6B (Apache-2.0)",
+    "quantization": "Two-stage decoupled STE row-wise symmetric int8 QAT (float32 scales + int8 weights)"
+  }
+}

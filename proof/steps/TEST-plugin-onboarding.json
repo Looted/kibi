@@ -1,0 +1,12 @@
+{
+  "test_id": "TEST-plugin-onboarding",
+  "steps": [
+    [
+      "bun",
+      "test",
+      "--timeout",
+      "60000",
+      "./packages/plugin-onboarding/tests/plugin-onboarding.test.ts"
+    ]
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-onboarding-harvester-output-contract",
+  "sourceFile": "packages/plugin-sdk/src/capabilities/onboarding-harvester.ts",
+  "symbol": "HARVESTED_DOC_SPAN_KINDS",
+  "verdict": "not_applicable",
+  "note": "HARVESTED_DOC_SPAN_KINDS belongs to REQ-onboarding-harvester-input-contract (SDK capability ID, closed enums, and doc/symbol input type definitions) and does not implement REQ-onboarding-harvester-output-contract (SDK test-block inputs, requirement targets, decision records, and OnboardingHarvesterV1 interface definitions), which is owned by a separate layer.",
+  "statementHash": "sha256:d52775c151563ba5e1ad948f642dd7bdddfb6797f6927f0a47988d79e3f4f640",
+  "codeHash": "sha256:cbb600251b37586eb516a2b41d5fbae68937d6b72fef3eaab6920425e47f4452",
+  "recordedAt": "2026-12-22T23:38:58.970Z"
+}
