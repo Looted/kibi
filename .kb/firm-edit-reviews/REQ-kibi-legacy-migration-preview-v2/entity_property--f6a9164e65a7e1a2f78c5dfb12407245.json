@@ -4,11 +4,11 @@
   "sourceFile": "packages/core/schema/entities.pl",
   "symbol": "entity_property",
   "verdict": "keeps",
-  "note": "Only comments and a generated header were added to the property declarations; no property, type or scope differs, so the migration preview reads the same schema.",
+  "note": "Two optional fact properties were declared; the migration preview planner is unaffected.",
   "statementHash": "sha256:9f7fa8b935289de178016ce86f4ebc73a9aba3d47074979fa2e66da45e7ea9e6",
-  "codeHash": "sha256:100c1299dbaf05431c7bdac7ad667fe3713152921590dfa6268db7ad1b30bb35",
+  "codeHash": "sha256:ecad960fa6bf9ae37789ee5e3c1c5ee2ee85253be570fbb846a3d8b9a1555083",
   "startLine": 1,
-  "endLine": 195,
-  "stripFrom": 195,
-  "recordedAt": "2026-12-22T22:09:02.137Z"
+  "endLine": 197,
+  "stripFrom": 197,
+  "recordedAt": "2026-12-18T16:32:12.673Z"
 }

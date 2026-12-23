@@ -4,6 +4,7 @@ import {
   decodeGoalFromEnvGoal,
   encodeGoalForEnv,
   utf8ChunkDecoder,
+  utf8LocaleEnv,
 } from "../../src/prolog/utf8-transport.js";
 
 describe("utf8 transport helpers", () => {
@@ -47,5 +48,50 @@ describe("the locale step of the streams goal", () => {
       step.indexOf("'en_US.UTF-8'"),
     );
     expect(step.indexOf("'en_US.UTF-8'")).toBeLessThan(step.indexOf("'UTF-8'"));
+  });
+});
+
+describe("the locale a SWI-Prolog child starts under", () => {
+  test.each([
+    ["no locale variable", {}],
+    ["an empty LC_ALL and LANG", { LC_ALL: "", LANG: "" }],
+    ["LANG=C", { LANG: "C" }],
+    ["LANG=POSIX", { LANG: "POSIX" }],
+    ["LC_CTYPE=C over a UTF-8 LANG", { LC_CTYPE: "C", LANG: "en_US.UTF-8" }],
+  ])("%s gets a UTF-8 character type, LC_ALL left alone", (_label, env) => {
+    expect(utf8LocaleEnv(env, "linux")).toEqual({ LC_CTYPE: "C.UTF-8" });
+  });
+
+  test("an LC_ALL that is not UTF-8 is replaced, as it overrides every other variable", () => {
+    expect(
+      utf8LocaleEnv({ LC_ALL: "C", LC_CTYPE: "C.UTF-8" }, "linux"),
+    ).toEqual({ LC_ALL: "C.UTF-8", LC_CTYPE: "C.UTF-8" });
+  });
+
+  test.each([
+    [{ LC_ALL: "C.UTF-8" }],
+    [{ LC_ALL: "", LC_CTYPE: "C.UTF-8" }],
+    [{ LC_CTYPE: "en_US.utf8" }],
+    [{ LANG: "pl_PL.UTF-8" }],
+    [{ LANG: "C", LC_ALL: "UTF-8" }],
+  ])("%j already selects UTF-8 and is left alone", (env) => {
+    expect(utf8LocaleEnv(env, "linux")).toEqual({});
+  });
+
+  test("macOS, which has no C.UTF-8, gets en_US.UTF-8; Windows is left alone", () => {
+    expect(utf8LocaleEnv({}, "darwin")).toEqual({
+      LC_CTYPE: "en_US.UTF-8",
+    });
+    expect(utf8LocaleEnv({ LC_ALL: "C" }, "darwin")).toEqual({
+      LC_ALL: "en_US.UTF-8",
+      LC_CTYPE: "en_US.UTF-8",
+    });
+    expect(utf8LocaleEnv({}, "win32")).toEqual({});
+  });
+
+  test("defaults to the environment and platform of this process", () => {
+    expect(utf8LocaleEnv()).toEqual(
+      utf8LocaleEnv(process.env, process.platform),
+    );
   });
 });

@@ -1,4 +1,4 @@
-% GENERATED FROM packages/cli/src/public/schemas/domain-zod.ts — DO NOT EDIT.
+% GENERATED FROM packages/cli/src/public/schemas/domain-zod.ts - DO NOT EDIT.
 % Run `bun --filter @getkibi/cli run schema:generate` to regenerate.
 % Module: kibi_relationships
 % Relationship type definitions and valid entity combinations

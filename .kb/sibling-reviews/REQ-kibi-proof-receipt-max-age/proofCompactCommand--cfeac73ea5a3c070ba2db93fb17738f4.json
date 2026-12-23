@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-proof-receipt-max-age",
+  "sourceFile": "packages/cli/src/commands/proof-compact.ts",
+  "symbol": "proofCompactCommand",
+  "verdict": "not_applicable",
+  "note": "The command never judges whether a receipt is still fresh. The compaction policy keeps receipts by recency, binding hash and snapshot, not by the 604800 second age limit.",
+  "statementHash": "sha256:c4048b2c41d9e12bd0e7e87dfa79c651aae133d1bc1979a5988510ce048631c8",
+  "codeHash": "sha256:794baff6e51992a1d758cdf22635e3c6c03fa298abeb6c627e3378e3b5c62b32",
+  "recordedAt": "2026-12-22T23:16:11.809Z"
+}

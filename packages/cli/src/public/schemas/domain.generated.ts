@@ -349,6 +349,18 @@ export const ENTITY_FIELD_CODEC: Readonly<Record<string, DomainFieldMeta>> = {
     scope: ["fact"],
     factField: true,
   },
+  domain_source: {
+    prologType: "string",
+    codec: "string",
+    scope: ["fact"],
+    factField: true,
+  },
+  domain_field: {
+    prologType: "string",
+    codec: "string",
+    scope: ["fact"],
+    factField: true,
+  },
   predicate_name: {
     prologType: "string",
     codec: "string",

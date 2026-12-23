@@ -7,41 +7,46 @@ import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { addTool } from "../../src/server/tools.js";
 import type { ToolsRuntime } from "../../src/server/tools.js";
 
-const directory = mkdtempSync(join(tmpdir(), "kibi-mcp-trace-"));
+let previousTrace: string | undefined;
 afterEach(() => {
-  Reflect.deleteProperty(process.env, "KIBI_ROUTE_TRACE");
+  if (previousTrace === undefined) {
+    Reflect.deleteProperty(process.env, "KIBI_ROUTE_TRACE");
+  } else {
+    process.env.KIBI_ROUTE_TRACE = previousTrace;
+  }
 });
 
 test("a tool call records the mcp route with the tool name", async () => {
-  let call: ((args: Record<string, unknown>) => Promise<unknown>) | undefined;
-  const server = {
-    registerTool: (_name: string, _config: unknown, handler: typeof call) => {
-      call = handler;
-    },
-  } as unknown as McpServer;
-  const runtime = {
-    diagnosticModeEnabled: () => false,
-    isShuttingDown: () => true,
-    inFlightRequests: () => new Map(),
-    tools: [],
-  } as unknown as ToolsRuntime<unknown>;
-  addTool(
-    server,
-    "kb_traced",
-    "d",
-    { type: "object" },
-    async () => ({}) as never,
-    runtime,
-  );
-  process.env.KIBI_ROUTE_TRACE = directory;
+  previousTrace = process.env.KIBI_ROUTE_TRACE;
+  const directory = mkdtempSync(join(tmpdir(), "kibi-mcp-trace-"));
   try {
+    let call: ((args: Record<string, unknown>) => Promise<unknown>) | undefined;
+    const server = {
+      registerTool: (_name: string, _config: unknown, handler: typeof call) => {
+        call = handler;
+      },
+    } as unknown as McpServer;
+    const runtime = {
+      diagnosticModeEnabled: () => false,
+      isShuttingDown: () => true,
+      inFlightRequests: () => new Map(),
+      tools: [],
+    } as unknown as ToolsRuntime<unknown>;
+    addTool(
+      server,
+      "kb_traced",
+      "d",
+      { type: "object" },
+      async () => ({}) as never,
+      runtime,
+    );
+    process.env.KIBI_ROUTE_TRACE = directory;
     await call?.({}).catch(() => undefined);
+    const routes = readRouteTrace(directory).map(
+      ({ route, name }) => `${route}:${name}`,
+    );
+    expect(routes).toEqual(["mcp:kb_traced"]);
   } finally {
-    Reflect.deleteProperty(process.env, "KIBI_ROUTE_TRACE");
+    rmSync(directory, { recursive: true, force: true });
   }
-  const routes = readRouteTrace(directory).map(
-    ({ route, name }) => `${route}:${name}`,
-  );
-  rmSync(directory, { recursive: true, force: true });
-  expect(routes).toEqual(["mcp:kb_traced"]);
 });

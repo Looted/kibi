@@ -411,11 +411,7 @@ export async function persistEntities(
 
   for (const { entity, sourceFile } of results) {
     try {
-      if (
-        entity.type === "test" &&
-        (options.loadExistingEntityIds === false ||
-          existingEntityIds.has(entity.id))
-      ) {
+      if (entity.type === "test" && existingEntityIds.has(entity.id)) {
         const existing = await loadEntities(prolog, {
           id: entity.id,
           type: "test",

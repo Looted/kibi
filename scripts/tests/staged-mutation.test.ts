@@ -23,10 +23,12 @@ import {
   main,
   mergeRanges,
   mutateSpecs,
+  parseArgs,
   parseDiffHunks,
   parseMergeHeads,
   parseNameStatus,
   parseReport,
+  rangeChange,
   realDeps,
   resolveScope,
   runProcess,
@@ -225,6 +227,27 @@ describe("lane scope", () => {
   test("a file with no changed lines is not in scope", () => {
     const scope = resolveScope(["packages/runtime/src/a.ts"], [MAIN], () => []);
     expect(scope).toEqual({ lanes: [], notes: [] });
+  });
+
+  test("keeps the parts of one module on different shards", () => {
+    // 1000 one-line statements make two parts of 500 lines, and another module
+    // has 600 changed lines: by lines alone both parts would share a shard.
+    const sourceOf = () => "const a = 1;\n".repeat(1000);
+    const shards = [1, 2].map((index) =>
+      resolveScope(
+        ["packages/runtime/src/a.ts", "packages/cli/tests/cli-input.test.ts"],
+        [MAIN],
+        () => [{ start: 1, end: 600 }],
+        { shard: { index, total: 2 }, sourceOf },
+      ).lanes.flatMap((lane) => lane.mutate),
+    );
+    expect(shards).toEqual([
+      [
+        "packages/cli/src/cli-input.ts:501-1000",
+        "packages/runtime/src/a.ts:1-600",
+      ],
+      ["packages/cli/src/cli-input.ts:1-500"],
+    ]);
   });
 
   test("a changed test of an explicit module mutates the whole module", () => {
@@ -579,6 +602,332 @@ describe("commitChange", () => {
   });
 });
 
+describe("rangeChange", () => {
+  const MERGE_BASE = "0123456789abcdef0123456789abcdef01234567";
+
+  test("reads the files and lines changed since the merge base, not since the base tip", () => {
+    const calls: string[] = [];
+    const change = rangeChange((args) => {
+      calls.push(args.join(" "));
+      if (args[0] === "merge-base") return `${MERGE_BASE}\n`;
+      return args.includes("--name-only")
+        ? "a.ts\0b.ts\0"
+        : "@@ -1,0 +2,3 @@\n@@ -9 +11 @@\n";
+    }, "origin/develop");
+    expect(change.merge).toBe(false);
+    expect(change.mergeBase).toBe(MERGE_BASE);
+    expect(change.files).toEqual(["a.ts", "b.ts"]);
+    expect(change.rangesOf("a.ts")).toEqual([
+      { start: 2, end: 4 },
+      { start: 11, end: 11 },
+    ]);
+    expect(calls).toEqual([
+      "merge-base origin/develop HEAD",
+      `diff --name-only -z --diff-filter=ACMR ${MERGE_BASE} HEAD`,
+      `diff -U0 --no-color --no-ext-diff ${MERGE_BASE} HEAD -- a.ts`,
+    ]);
+  });
+
+  test("a branch that only merged its base has no changed file", () => {
+    const change = rangeChange(
+      (args) => (args[0] === "merge-base" ? MERGE_BASE : ""),
+      "origin/develop",
+    );
+    expect(change.files).toEqual([]);
+  });
+
+  test("refuses an empty merge base", () => {
+    expect(() => rangeChange(() => "\n", "origin/develop")).toThrow(
+      "git merge-base origin/develop HEAD printed nothing",
+    );
+  });
+});
+
+describe("branch check (--base)", () => {
+  const MERGE_BASE = "fedcba9876543210fedcba9876543210fedcba98";
+  const REPORT = (status: string) =>
+    JSON.stringify({
+      files: {
+        "packages/runtime/src/a.ts": {
+          mutants: [
+            {
+              status,
+              mutatorName: "EqualityOperator",
+              replacement: "a >= b",
+              location: { start: { line: 5 } },
+            },
+          ],
+        },
+      },
+    });
+
+  function branch(
+    options: {
+      env?: Record<string, string | undefined>;
+      files?: string[];
+      hunks?: string;
+      report?: string;
+      code?: number;
+      lines?: Record<string, number>;
+    } = {},
+  ) {
+    const logs: string[] = [];
+    const calls: string[] = [];
+    const runs: RunOptions[] = [];
+    let loaded = 0;
+    const deps: Deps = {
+      env: options.env ?? {},
+      root: "/repo",
+      git: (args) => {
+        calls.push(args.join(" "));
+        if (args[0] === "merge-base") return `${MERGE_BASE}\n`;
+        if (args.includes("--name-only")) {
+          return `${(options.files ?? []).join("\0")}\0`;
+        }
+        return options.hunks ?? "@@ -4,0 +5,2 @@\n";
+      },
+      readSource: (file) => "line\n".repeat(options.lines?.[file] ?? 10),
+      loadLanes: async () => {
+        loaded += 1;
+        return [MAIN, TREE];
+      },
+      mergeHeads: () => {
+        throw new Error("a branch check does not read MERGE_HEAD");
+      },
+      run: async (run) => {
+        runs.push(run);
+        return { code: options.code ?? 0, timedOut: false, output: "" };
+      },
+      readReport: () => options.report ?? REPORT("Killed"),
+      clean: () => {},
+      removeSandbox: () => {},
+      now: () => 1_000,
+      log: (line) => logs.push(line),
+    };
+    return { deps, logs, calls, runs, loaded: () => loaded };
+  }
+
+  test("a branch that changes no file passes without loading the lanes", async () => {
+    const h = branch({ files: [] });
+    expect(await stagedMutation(h.deps, { base: "origin/develop" })).toBe(0);
+    expect(h.logs).toEqual([
+      `staged mutation: checking the lines changed since ${MERGE_BASE.slice(0, 12)}, the merge base with origin/develop (0 file(s))`,
+      "staged mutation: no changed file to mutate",
+    ]);
+    expect(h.loaded()).toBe(0);
+    expect(h.runs).toEqual([]);
+  });
+
+  test("a branch that changes no gated module passes without starting Stryker", async () => {
+    const h = branch({ files: ["README.md", "docs/x.md"] });
+    expect(await stagedMutation(h.deps, { base: "origin/develop" })).toBe(0);
+    expect(h.logs.at(-1)).toBe(
+      "staged mutation: no changed line in a module a lane gates",
+    );
+    expect(h.runs).toEqual([]);
+  });
+
+  test("mutates the branch's changed lines of a gated module and passes when all are killed", async () => {
+    const h = branch({ files: ["packages/runtime/src/a.ts", "README.md"] });
+    expect(await stagedMutation(h.deps, { base: "origin/develop" })).toBe(0);
+    expect(h.runs).toHaveLength(1);
+    expect(h.runs[0]?.env.KIBI_STAGED_MUTATION_MUTATE).toBe(
+      '["packages/runtime/src/a.ts:5-6"]',
+    );
+    expect(h.runs[0]?.env.KIBI_STAGED_MUTATION_TESTS).toBe(
+      '["packages/runtime/tests/a.test.ts"]',
+    );
+    expect(h.calls.some((call) => call.includes("--cached"))).toBe(false);
+    expect(h.logs.at(-1)).toMatch(
+      /^staged mutation: 1 module\(s\), 1 mutant\(s\), all killed/,
+    );
+  });
+
+  test("a changed test of an explicit module mutates the whole module", async () => {
+    const h = branch({ files: ["packages/cli/tests/cli-input.test.ts"] });
+    expect(await stagedMutation(h.deps, { base: "origin/develop" })).toBe(0);
+    expect(h.runs[0]?.env.KIBI_STAGED_MUTATION_MUTATE).toBe(
+      '["packages/cli/src/cli-input.ts"]',
+    );
+  });
+
+  for (const status of ["Survived", "NoCoverage"]) {
+    test(`fails on a ${status} mutant and names it`, async () => {
+      const h = branch({
+        files: ["packages/runtime/src/a.ts"],
+        report: REPORT(status),
+        code: 1,
+      });
+      expect(await stagedMutation(h.deps, { base: "origin/develop" })).toBe(1);
+      const text = h.logs.join("\n");
+      expect(text).toContain("1 mutant(s) survived in the changed lines");
+      expect(text).toContain("packages/runtime/src/a.ts:5  EqualityOperator");
+    });
+  }
+
+  test("is not skipped by KIBI_STAGED_MUTATION=0, which opts out of the commit-time check only", async () => {
+    const h = branch({
+      env: { KIBI_STAGED_MUTATION: "0" },
+      files: ["packages/runtime/src/a.ts"],
+      report: REPORT("Survived"),
+      code: 1,
+    });
+    expect(await stagedMutation(h.deps, { base: "origin/develop" })).toBe(1);
+    expect(h.runs).toHaveLength(1);
+  });
+
+  test("main fails closed when the merge base cannot be found", async () => {
+    const h = branch();
+    const logs: string[] = [];
+    const code = await main(
+      "/repo",
+      {
+        ...h.deps,
+        git: () => {
+          throw new Error("no merge base");
+        },
+        log: (line) => logs.push(line),
+      },
+      ["--base", "origin/develop"],
+    );
+    expect(code).toBe(1);
+    expect(logs[0]).toContain("no merge base");
+  });
+
+  test("main passes the base ref from the command line", async () => {
+    const h = branch({ files: [] });
+    expect(await main("/repo", h.deps, ["--base", "origin/develop"])).toBe(0);
+    expect(h.calls[0]).toBe("merge-base origin/develop HEAD");
+  });
+
+  test("reads --base <ref> and --shard <i/n>, or nothing, and rejects anything else", () => {
+    expect(parseArgs([])).toEqual({});
+    expect(parseArgs(["--base", "origin/develop"])).toEqual({
+      base: "origin/develop",
+    });
+    expect(parseArgs(["--shard", "2/4"])).toEqual({
+      shard: { index: 2, total: 4 },
+    });
+    expect(parseArgs(["--base", "origin/develop", "--shard", "1/4"])).toEqual({
+      base: "origin/develop",
+      shard: { index: 1, total: 4 },
+    });
+    expect(parseArgs(["--shard", "4/4", "--base", "origin/develop"])).toEqual({
+      base: "origin/develop",
+      shard: { index: 4, total: 4 },
+    });
+    for (const argv of [
+      ["--base"],
+      ["--base", ""],
+      ["--base", "a", "b"],
+      ["--base", "a", "--base", "b"],
+      ["--shard"],
+      ["--shard", "0/4"],
+      ["--shard", "5/4"],
+      ["--shard", "1/0"],
+      ["--shard", "a/b"],
+      ["--shard", "1/4", "--shard", "2/4"],
+      ["origin/develop"],
+      ["--bass", "a"],
+    ]) {
+      expect(() => parseArgs(argv)).toThrow("usage: staged-mutation.ts");
+    }
+  });
+
+  test("splits a long whole-file module over the shards, only in a sharded run", async () => {
+    const files = [
+      "packages/runtime/src/a.ts",
+      "packages/cli/tests/cli-input.test.ts",
+    ];
+    const lines = { "packages/cli/src/cli-input.ts": 2000 };
+    const mutated = async (shard?: { index: number; total: number }) => {
+      const h = branch({ files, lines });
+      await stagedMutation(h.deps, { base: "origin/develop", shard });
+      return JSON.parse(
+        h.runs[0]?.env.KIBI_STAGED_MUTATION_MUTATE as string,
+      ) as string[];
+    };
+    // Without a shard the module is mutated as one file.
+    expect(await mutated()).toEqual([
+      "packages/cli/src/cli-input.ts",
+      "packages/runtime/src/a.ts:5-6",
+    ]);
+    // 2000 one-line statements make three parts.
+    const split = branch({ files, lines });
+    const scopes: string[][] = [];
+    for (const index of [1, 2, 3]) {
+      split.runs.length = 0;
+      await stagedMutation(split.deps, {
+        base: "origin/develop",
+        shard: { index, total: 3 },
+      });
+      scopes.push(
+        JSON.parse(
+          split.runs[0]?.env.KIBI_STAGED_MUTATION_MUTATE as string,
+        ) as string[],
+      );
+    }
+    expect(scopes.flat().sort()).toEqual([
+      "packages/cli/src/cli-input.ts:1-667",
+      "packages/cli/src/cli-input.ts:1335-2000",
+      "packages/cli/src/cli-input.ts:668-1334",
+      "packages/runtime/src/a.ts:5-6",
+    ]);
+    // The small ranged module joins the shard with the fewest lines.
+    expect(scopes.map((scope) => scope.length).sort()).toEqual([1, 1, 2]);
+  });
+
+  test("shards scoped modules, the largest first, and exits 0 on an empty shard", async () => {
+    const files = [
+      "packages/runtime/src/a.ts",
+      "packages/runtime/src/b.ts",
+      "packages/cli/tests/cli-input.test.ts",
+    ];
+    const h1 = branch({ files });
+    const h2 = branch({ files });
+    const h3 = branch({ files });
+    const h4 = branch({ files });
+    expect(
+      await stagedMutation(h1.deps, {
+        base: "origin/develop",
+        shard: { index: 1, total: 4 },
+      }),
+    ).toBe(0);
+    expect(
+      await stagedMutation(h2.deps, {
+        base: "origin/develop",
+        shard: { index: 2, total: 4 },
+      }),
+    ).toBe(0);
+    expect(
+      await stagedMutation(h3.deps, {
+        base: "origin/develop",
+        shard: { index: 3, total: 4 },
+      }),
+    ).toBe(0);
+    expect(
+      await stagedMutation(h4.deps, {
+        base: "origin/develop",
+        shard: { index: 4, total: 4 },
+      }),
+    ).toBe(0);
+    // The whole-file module is the largest and goes to shard 1; the ranged modules go to shards 2 and 3; shard 4 is empty.
+    expect(
+      JSON.parse(h1.runs[0]?.env.KIBI_STAGED_MUTATION_MUTATE as string),
+    ).toEqual(["packages/cli/src/cli-input.ts"]);
+    expect(
+      JSON.parse(h2.runs[0]?.env.KIBI_STAGED_MUTATION_MUTATE as string),
+    ).toEqual(["packages/runtime/src/a.ts:5-6"]);
+    expect(
+      JSON.parse(h3.runs[0]?.env.KIBI_STAGED_MUTATION_MUTATE as string),
+    ).toEqual(["packages/runtime/src/b.ts:5-6"]);
+    expect(h4.runs).toEqual([]);
+    expect(h4.logs).toContain(
+      "staged mutation: shard 4/4 has nothing to mutate",
+    );
+  });
+});
+
 describe("stagedMutation", () => {
   const REPORT = JSON.stringify({
     files: {
@@ -628,6 +977,7 @@ describe("stagedMutation", () => {
         const base = args[args.indexOf("--") - 1] as string;
         return options.hunksAgainst?.[base] ?? "@@ -4,0 +5,2 @@\n";
       },
+      readSource: () => "",
       loadLanes: async () => options.lanes ?? [MAIN, TREE],
       mergeHeads: () => options.mergeHeads ?? [],
       run: async (run) => {
@@ -899,6 +1249,7 @@ describe("entry points", () => {
       git: () => {
         throw new Error("no git");
       },
+      readSource: () => "",
       loadLanes: async () => [],
       mergeHeads: () => [],
       run: async () => ({ code: 0, timedOut: false, output: "" }),
@@ -918,6 +1269,7 @@ describe("entry points", () => {
       env: { KIBI_STAGED_MUTATION: "0" },
       root: ROOT,
       git: () => "",
+      readSource: () => "",
       loadLanes: async () => [],
       mergeHeads: () => [],
       run: async () => ({ code: 0, timedOut: false, output: "" }),
@@ -981,7 +1333,7 @@ describe("entry points", () => {
     ).toEqual([]);
   });
 
-  test("realDeps reads git and reports from the repository", () => {
+  test("realDeps reads git and reports from the repository", async () => {
     const deps = realDeps(ROOT);
     expect(deps.root).toBe(ROOT);
     expect(deps.git(["rev-parse", "--is-inside-work-tree"]).trim()).toBe(
@@ -990,6 +1342,8 @@ describe("entry points", () => {
     expect(() => deps.git(["no-such-subcommand"])).toThrow("failed");
     expect(deps.now()).toBeGreaterThan(0);
     expect(typeof deps.run).toBe("function");
+    expect(deps.readSource("package.json")).toContain('"workspaces"');
+    expect((await deps.loadLanes()).map((lane) => lane.name)).toContain("main");
   });
 
   test("realDeps reads the merge heads of a merge in progress", () => {

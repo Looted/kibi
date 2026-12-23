@@ -4,11 +4,11 @@
   "sourceFile": ".github/workflows/ci.yml",
   "symbol": "ci-required job (.github/workflows/ci.yml)",
   "verdict": "keeps",
-  "note": "Only bumps setup-bun from 1.4.4 to 1.5.0; real-workspace host MCP launcher contract test and ci-required job gate are unchanged.",
+  "note": "ci-required still needs ci-typecheck-build, which builds and then runs host-launchers-real-workspace.test.ts; that test fails in CI when the MCP server is not built. This merge only moves Bun pins to 1.5.0.",
   "statementHash": "sha256:7d649f5fa4b50066171f50cf2fa77e6f2071c2207e24bb625dd4bcc49acfd634",
-  "codeHash": "sha256:849216af9b204a378e2c2d271607020f82820f10c67b16fd1ce8b576bfa694a7",
+  "codeHash": "sha256:a0dd20904df2bfd9bd7a0387f3356ae38abeb148962388fe0f1a843a4a19499e",
   "startLine": 1,
-  "endLine": 1338,
-  "stripFrom": 1338,
-  "recordedAt": "2026-12-22T01:14:38.591Z"
+  "endLine": 1440,
+  "stripFrom": 1440,
+  "recordedAt": "2026-12-23T10:27:43.178Z"
 }

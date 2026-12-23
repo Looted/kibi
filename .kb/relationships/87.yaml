@@ -447,3 +447,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-89f4a120ad37
+  - type: assumes
+    from: SCEN-engine-query-goal-allow-list
+    to: FACT-engine-query-goal-allow-list
+    created_at: 2026-12-23T02:54:20.599Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-b684adaa90e5
+  - type: verified_by
+    from: SCEN-engine-query-goal-allow-list
+    to: TEST-engine-socket-goal-allow-list
+    created_at: 2026-12-23T02:54:20.673Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-83aa96edc8e1

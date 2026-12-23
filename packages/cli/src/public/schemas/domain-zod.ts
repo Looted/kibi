@@ -667,6 +667,22 @@ export const ENTITY_FIELD_SCHEMAS = {
     scope: ["fact"],
     factField: true,
   }),
+  domain_source: field(z.string(), {
+    comment: [
+      "% The code-read domain (a symbol's export, optionally a field of its records)",
+      "% whose members the fact's value_set names.",
+    ],
+    prologType: "string",
+    codec: "string",
+    scope: ["fact"],
+    factField: true,
+  }),
+  domain_field: field(z.string(), {
+    prologType: "string",
+    codec: "string",
+    scope: ["fact"],
+    factField: true,
+  }),
   predicate_name: field(z.string(), {
     prologType: "string",
     codec: "string",
@@ -988,7 +1004,7 @@ export function generateDomainTables(): string {
  */
 export function generateEntitiesProlog(): string {
   const lines: string[] = [
-    "% GENERATED FROM packages/cli/src/public/schemas/domain-zod.ts — DO NOT EDIT.",
+    "% GENERATED FROM packages/cli/src/public/schemas/domain-zod.ts - DO NOT EDIT.",
     "% Run `bun --filter @getkibi/cli run schema:generate` to regenerate.",
     "% Module: kibi_entities",
     "% Entity type and property definitions for Kibi knowledge base",
@@ -1042,7 +1058,7 @@ export function generateEntitiesProlog(): string {
  */
 export function generateRelationshipsProlog(): string {
   const lines: string[] = [
-    "% GENERATED FROM packages/cli/src/public/schemas/domain-zod.ts — DO NOT EDIT.",
+    "% GENERATED FROM packages/cli/src/public/schemas/domain-zod.ts - DO NOT EDIT.",
     "% Run `bun --filter @getkibi/cli run schema:generate` to regenerate.",
     "% Module: kibi_relationships",
     "% Relationship type definitions and valid entity combinations",

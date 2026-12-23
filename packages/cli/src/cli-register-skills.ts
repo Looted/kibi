@@ -2,12 +2,7 @@ import type { Command } from "commander";
 import { withExitCode } from "./cli-command.js";
 import { resolveJsonFormat } from "./cli-json-alias.js";
 import type { JsonInvocation } from "./cli-json-command.js";
-import type {
-  skillsListCommand,
-  skillsLoadCommand,
-  skillsReadCommand,
-  skillsValidateCommand,
-} from "./commands/skills.js";
+import type { skillsValidateCommand } from "./commands/skills.js";
 
 async function runJsonInvocation(invocation: JsonInvocation): Promise<void> {
   const executor = await import("./cli-json-command.js");

@@ -59,8 +59,15 @@ export function toPrologString(value: string): string {
  * Format a numeric value for `key=<num>` Prolog property terms.
  * Negative numbers must be parenthesized (`key=(-1)`) because ISO Prolog lexes
  * adjacent `=-` as a single graphic operator token rather than `=` + `-1`.
+ * NaN and the infinities are refused: SWI-Prolog reads `NaN` and `Infinity` as
+ * variables, so they cannot be stored as numbers.
  */
 export function toPrologNumber(value: number): string {
+  if (!Number.isFinite(value)) {
+    throw new RangeError(
+      `Cannot store the non-finite number ${String(value)}; use a finite number`,
+    );
+  }
   return value < 0 ? `(${String(value)})` : String(value);
 }
 
@@ -81,21 +88,18 @@ export function escapeAtomContent(value: string): string {
  * versions and core-source digest, so one engine daemon serves both. Loading
  * the caller's copy of a module there would load a second `kb` module from a
  * different file, which SWI-Prolog refuses with a permission error. The goal
- * therefore loads the module of the same file name next to the engine's own
- * kb.pl, and falls back to `modulePath` only in a process with no kb module.
- * The double negation keeps its helper variables out of the query bindings.
+ * therefore names only the file, and kb.pl loads the module of that name next
+ * to itself.
  */
 export function useCoreModuleGoal(modulePath: string): string {
   const normalized = modulePath.replaceAll("\\", "/");
   const fileName = normalized.slice(normalized.lastIndexOf("/") + 1);
-  return `\\+ \\+ (module_property(kb, file(KibiKbFile)) -> file_directory_name(KibiKbFile, KibiCoreDir), directory_file_path(KibiCoreDir, '${escapeAtom(fileName)}', KibiCoreModule), use_module(KibiCoreModule) ; use_module('${escapeAtom(normalized)}'))`;
+  return `kb:kb_use_core_module('${escapeAtom(fileName)}')`;
 }
 
 /** True for a goal {@link useCoreModuleGoal} returned. */
 export function isCoreModuleGoal(goal: string): boolean {
-  return /^\\\+ \\\+ \(module_property\(kb, file\(KibiKbFile\)\) -> file_directory_name\(KibiKbFile, KibiCoreDir\), directory_file_path\(KibiCoreDir, '(?:[^']|'')*', KibiCoreModule\), use_module\(KibiCoreModule\) ; use_module\('(?:[^']|'')*'\)\)$/u.test(
-    goal,
-  );
+  return /^kb:kb_use_core_module\('(?:[^']|'')*'\)$/u.test(goal);
 }
 
 /**
@@ -241,7 +245,7 @@ const BOOLEAN_PROPERTY_KEYS = new Set([
  * Scalar string properties such as `title`, `value_string`, and `semantic_text`
  * must never be split into arrays when their text starts with `[` and ends with `]`.
  */
-const LIST_PROPERTY_KEYS = new Set([
+export const LIST_PROPERTY_KEYS: ReadonlySet<string> = new Set([
   "tags",
   "links",
   "logic_claims",

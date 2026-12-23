@@ -101,20 +101,29 @@ describe("kibi prove", () => {
 
   test("refuses two selectors or an exception without a selector", async () => {
     const spy = stub(prove, "proveCommand");
-    const twoSelectors = new Error(
-      "prove: choose exactly one selector: --test, --requirement, --integration, or --all",
-    );
+    const expectValidation = async (args: string[], message: string) => {
+      try {
+        await run("prove", ...args);
+        throw new Error(`expected OperationError for ${args.join(" ")}`);
+      } catch (error) {
+        expect(error).toBeInstanceOf(OperationError);
+        expect((error as OperationError).code).toBe("VALIDATION_FAILED");
+        expect((error as OperationError).retryable).toBe(false);
+        expect((error as OperationError).message).toBe(message);
+      }
+    };
+    const twoSelectors =
+      "prove: choose exactly one selector: --test, --requirement, --integration, or --all";
     for (const args of [
       ["--test", "T", "--all"],
       ["--requirement", "R", "--integration", "I"],
       ["--test", "T", "--requirement", "R"],
       ["--integration", "I", "--all"],
     ])
-      await expect(run("prove", ...args)).rejects.toThrow(twoSelectors);
-    await expect(run("prove", "--integration-except", "e2e")).rejects.toThrow(
-      new Error(
-        "prove: --integration-except requires a selector such as --all",
-      ),
+      await expectValidation(args, twoSelectors);
+    await expectValidation(
+      ["--integration-except", "e2e"],
+      "prove: --integration-except requires a selector such as --all",
     );
     expect(spy.mock.calls.length).toBe(0);
   });
@@ -447,18 +456,26 @@ describe("parseCommandOption", () => {
   });
 
   test("refuses empty input and malformed or empty arrays", () => {
-    expect(() => parseCommandOption("   ")).toThrow(
-      new Error("--command must not be empty."),
-    );
-    expect(() => parseCommandOption("[nope")).toThrow(
-      new Error(
-        "--command must be a JSON array of argv strings or space-separated words.",
-      ),
-    );
-    const nonEmpty = new Error(
-      "--command must be a JSON array of non-empty argv strings.",
+    const expectValidation = (value: string, message: string) => {
+      try {
+        parseCommandOption(value);
+        throw new Error(`expected OperationError for ${value}`);
+      } catch (error) {
+        expect(error).toBeInstanceOf(OperationError);
+        expect((error as OperationError).code).toBe("VALIDATION_FAILED");
+        expect((error as OperationError).retryable).toBe(false);
+        expect((error as OperationError).message).toBe(message);
+      }
+    };
+    expectValidation("   ", "--command must not be empty.");
+    expectValidation(
+      "[nope",
+      "--command must be a JSON array of argv strings or space-separated words.",
     );
     for (const value of ["[]", '["a", 1]', '["a", ""]', "[1]"])
-      expect(() => parseCommandOption(value)).toThrow(nonEmpty);
+      expectValidation(
+        value,
+        "--command must be a JSON array of non-empty argv strings.",
+      );
   });
 });

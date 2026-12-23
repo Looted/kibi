@@ -49,6 +49,7 @@ import {
   decodeGoalFromEnvGoal,
   encodeGoalForEnv,
   utf8ChunkDecoder,
+  utf8LocaleEnv,
 } from "./prolog/utf8-transport.js";
 import { ReadWriteQueue } from "./read-write-queue.js";
 
@@ -60,6 +61,8 @@ export const PROLOG_INTERRUPTED_ERROR =
   "Query interrupted because the Prolog process terminated";
 
 const DEFAULT_PROLOG_OUTPUT_MAX_BUFFER_BYTES = 8 * 1024 * 1024;
+/** Bounded tail kept for live child stderr (startup diagnostics and stage markers). */
+const MAX_ERROR_BUFFER_BYTES = 64 * 1024;
 const PROLOG_OUTPUT_OVERFLOW_ERROR =
   "Query exceeded bounded Prolog output capacity (ENOBUFS); narrow the operation or reduce stored entity size";
 const require = createRequire(import.meta.url);
@@ -231,6 +234,7 @@ export class PrologProcess {
   private cache: Map<string, QueryResult> = new Map();
   private readonly schedule: ReadWriteQueue;
   private readonly readConnections: number;
+  private bootstrapBypass = false;
   private terminationPromise: Promise<void> | null = null;
   private oneShotProcesses = new Set<ChildProcess>();
   private useOneShotMode: boolean;
@@ -252,6 +256,8 @@ export class PrologProcess {
     this.saveAfterWrites = options.saveAfterWrites !== false;
     const readConnections = Number(options.readConnections);
     this.readConnections =
+      // rationale: when readConnections is 0, `>= 0 ? 0 : 0` still yields 0.
+      // Stryker disable next-line EqualityOperator
       Number.isInteger(readConnections) && readConnections > 0
         ? readConnections
         : 0;
@@ -312,9 +318,12 @@ export class PrologProcess {
    */
   private launchTarget(): { bin: string; env: Record<string, string> } {
     const explicit = this.explicitSwiplPath;
-    if (explicit !== undefined) return { bin: explicit, env: {} };
+    if (explicit !== undefined) return { bin: explicit, env: utf8LocaleEnv() };
     const resolved = this.swiplResolver();
-    return { bin: resolved.bin, env: swiplChildEnv(resolved) };
+    return {
+      bin: resolved.bin,
+      env: { ...utf8LocaleEnv(), ...swiplChildEnv(resolved) },
+    };
   }
 
   async start(): Promise<void> {
@@ -390,6 +399,8 @@ export class PrologProcess {
       }
     });
     // A child that ends while queries wait answers each of them at once.
+    // rationale: failPendingQueries checks `kind === "overflow"`, so any non-"overflow" string takes the lost branch.
+    // Stryker disable next-line StringLiteral
     child.once("exit", () => this.failPendingQueries(child, "lost"));
 
     this.attachProcessExitHandler();
@@ -448,10 +459,35 @@ export class PrologProcess {
     return this.runQuery(goal, true);
   }
 
+  /**
+   * Run a multi-step session bootstrap (start, attach, load modules) under
+   * the exclusive write lock so no concurrent read or write can observe a
+   * half-booted child process.
+   */
+  async withExclusiveBootstrap<T>(
+    setup: (query: (goal: string) => Promise<QueryResult>) => Promise<T>,
+  ): Promise<T> {
+    // rationale: ReadWriteQueue.run checks `kind === "read"`, so any non-"read" string runs exclusively as a write.
+    // Stryker disable next-line StringLiteral
+    return this.schedule.run("write", async () => {
+      this.invalidateCache();
+      const bootstrapQuery = (goal: string): Promise<QueryResult> => {
+        this.bootstrapBypass = true;
+        try {
+          return this.query(goal);
+        } finally {
+          this.bootstrapBypass = false;
+        }
+      };
+      return setup(bootstrapQuery);
+    });
+  }
+
   private async runQuery(
     goal: string | string[],
     readOnly: boolean,
   ): Promise<QueryResult> {
+    const bypassSchedule = this.bootstrapBypass;
     // A lost interactive session must fail before any cached answer is served.
     if (!this.useOneShotMode && this.needsRestart()) {
       throw this.lostProcessError();
@@ -461,21 +497,26 @@ export class PrologProcess {
     const goalKey = isSingleGoal ? goal : null;
     const cacheable = goalKey !== null && this.isCacheableGoal(goalKey);
 
-    // Only cacheable goals are ever stored, and a goal list is never a key.
-    const cacheLookupStartedAt =
-      process.env.KIBI_PERF_TIMINGS === "1" ? performance.now() : null;
-    const cachedResult = this.cache.get(goal as string);
-    if (cachedResult) {
-      if (cacheLookupStartedAt !== null) {
+    const lookupCachedResult = (): QueryResult | undefined => {
+      // rationale: goalKey === null only narrows the type for Map<string, QueryResult>.get;
+      // cache never stores a null key, so cache.get(null) is always undefined.
+      // Stryker disable next-line ConditionalExpression
+      if (goalKey === null) return undefined;
+      const cacheLookupStartedAt =
+        process.env.KIBI_PERF_TIMINGS === "1" ? performance.now() : null;
+      const cachedResult = this.cache.get(goalKey);
+      if (cachedResult && cacheLookupStartedAt !== null) {
         writePerformanceTraceEvent({
           kind: "prolog-process-cache-hit",
           durationMs: performance.now() - cacheLookupStartedAt,
         });
       }
       return cachedResult;
-    }
+    };
 
     if (this.useOneShotMode) {
+      const cachedResult = lookupCachedResult();
+      if (cachedResult) return cachedResult;
       const oneShotResult = await this.queryOneShot(goal);
       // Compound goals are read-after-write sensitive, so keep them out of the
       // cache to mirror the interactive path and let later reads observe
@@ -501,6 +542,8 @@ export class PrologProcess {
     }
 
     if (!this.isProcessUsable()) {
+      const cachedResult = lookupCachedResult();
+      if (cachedResult) return cachedResult;
       // Keep the low-level PrologPort useful for isolated callers that only
       // need a single read (and for legacy unit fixtures).  Normal CLI/MCP
       // runtimes provide an EngineClient, while explicitly attached callers
@@ -510,142 +553,21 @@ export class PrologProcess {
       return this.execOneShot(goal as string, this.attachedKbPath);
     }
 
-    const runInteractiveQuery = async (
-      connection: number,
-    ): Promise<QueryResult> => {
-      if (this.pendingQueries.size === 0) this.clearQueryBuffers();
+    // Treat any batch/compound goal as non-cacheable to preserve
+    // read-after-write consistency. A batch goal is produced when
+    // query(string[]) rewrites its inputs into "(goal1, goal2, ...)"
+    // which isCacheableGoal() would otherwise mis-classify as cacheable.
+    const isBatchGoal = /^\s*\(/.test(this.normalizeGoal(goal));
+    const shouldCache = cacheable && !isBatchGoal;
 
-      const debug = isPrologDebugEnabled();
-      const normalizedGoal = this.normalizeGoal(goal as string);
-      const goalLabel = this.goalLabel(normalizedGoal);
-      const shouldPersist =
-        this.saveAfterWrites &&
-        this.isMutatingGoal(normalizedGoal) &&
-        !normalizedGoal.includes("kb_save") &&
-        !normalizedGoal.includes("kb_commit_upsert");
-      const goalWithPersistence = shouldPersist
-        ? `(${normalizedGoal}, kb_save)`
-        : normalizedGoal;
-      const start = Date.now();
-      const child = this.process as ChildProcess;
-      const frameId = ++this.nextFrameId;
-
-      if (debug) {
-        console.error(`[prolog debug] start query: ${goalLabel}`);
-      }
-
-      return new Promise((resolve, reject) => {
-        const settle = (): void => {
-          clearTimeout(timeoutId);
-          this.pendingQueries.delete(frameId);
-        };
-        const timeoutId = setTimeout(() => {
-          const stage = this.lastDiagnosticStage(this.errorBuffer) ?? "unknown";
-          const msg = `Query timeout after ${this.timeout / 1000}s (stage=${stage}, pid=${child.pid ?? 0}, killed=${child.killed ? "yes" : "no"}, exitCode=${child.exitCode}, signal=${child.signalCode}, goal=${goalLabel}). Kibi stopped that Prolog session and the next command starts a fresh one, so a goal that times out again is too slow for this knowledge base, not stuck: narrow it (for example kibi check --rules <rule>). Run 'kibi engine stop' only when fresh commands hang before their first goal.`;
-          if (debug) {
-            console.error(`[prolog debug] timeout: ${msg}`);
-            const runtime = this.errorBuffer
-              .split("\n")
-              .find((line) => line.includes("__KIBI_RUNTIME__"));
-            console.error(
-              `[prolog debug] runtime=${runtime ?? "unknown"} packages=${kibiPackageVersions()}`,
-            );
-          }
-          settle();
-          this.terminationReason = `query timeout: ${goalLabel}`;
-          void this.terminate().finally(() => {
-            reject(new Error(msg));
-          });
-        }, this.timeout);
-
-        const answer = (frame: ResponseFrame): void => {
-          settle();
-          // The server captured everything the goal wrote to stderr; the
-          // live stderr only carries startup output and stage markers.
-          const diagnostics = frame.segments[0] as string;
-          if (diagnostics.includes("ERROR")) {
-            if (debug) {
-              console.error(
-                `[prolog debug] query error: ${goalLabel} error=${diagnostics.split("\n")[0]}`,
-              );
-            }
-            const classified = this.classifyErrorOutput(diagnostics);
-            resolve({
-              success: false,
-              bindings: {},
-              error: this.addDiagnosticStage(
-                classified.message,
-                normalizedGoal,
-                diagnostics,
-              ),
-              ...(classified.record ? { errorRecord: classified.record } : {}),
-            });
-            return;
-          }
-          if (frame.status === "F") {
-            resolve({
-              success: false,
-              bindings: {},
-              error: QUERY_NO_SOLUTION_MESSAGE,
-            });
-            return;
-          }
-          const result = {
-            success: true,
-            bindings: bindingsOf(frame.segments),
-          };
-          // Treat any batch/compound goal as non-cacheable to preserve
-          // read-after-write consistency. A batch goal is produced when
-          // query(string[]) rewrites its inputs into "(goal1, goal2, ...)"
-          // which isCacheableGoal() would otherwise mis-classify as cacheable.
-          const isBatchGoal = /^\s*\(/.test(normalizedGoal);
-          const shouldCache = cacheable && !isBatchGoal;
-          if (!shouldCache) {
-            this.invalidateCache();
-          }
-          if (shouldCache) {
-            this.cache.set(goalKey as string, result);
-          }
-          if (debug) {
-            console.error(
-              `[prolog debug] query success: ${goalLabel} elapsed=${(Date.now() - start) / 1000}s`,
-            );
-          }
-          resolve(result);
-        };
-
-        this.pendingQueries.set(frameId, {
-          child,
-          answer,
-          fail: (kind) => {
-            settle();
-            if (kind === "overflow") {
-              this.terminationReason = `output overflow (ENOBUFS): ${goalLabel}`;
-              void this.terminate().finally(() => {
-                resolve({
-                  success: false,
-                  bindings: {},
-                  error: PROLOG_OUTPUT_OVERFLOW_ERROR,
-                });
-              });
-              return;
-            }
-            this.terminationReason ??= `process exited during query: ${goalLabel}`;
-            resolve({
-              success: false,
-              bindings: {},
-              error: PROLOG_INTERRUPTED_ERROR,
-            });
-          },
-        });
-        (child.stdin as NodeJS.WritableStream).write(
-          encodeQueryFrame(connection, frameId, goalWithPersistence),
-        );
-      });
-    };
+    if (bypassSchedule) {
+      return this.runInteractiveQuery(goal, 0, false);
+    }
 
     // A read runs on one of the read connections beside other reads; every
     // other query runs alone on connection 0, after the reads before it.
+    // Cache lookup happens inside the queue so a read queued behind a write
+    // never returns stale pre-write data.
     const kind = readOnly && this.readConnections > 0 ? "read" : "write";
     return this.schedule.run(kind, async (slot) => {
       const tracingEnabled = process.env.KIBI_PERF_TIMINGS === "1";
@@ -654,8 +576,19 @@ export class PrologProcess {
         if (!this.isProcessUsable()) {
           throw this.lostProcessError();
         }
+        const cachedResult = lookupCachedResult();
+        if (cachedResult) {
+          return cachedResult;
+        }
+        if (!shouldCache) {
+          this.invalidateCache();
+        }
         if (tracingEnabled) roundTripStartedAt = performance.now();
-        return await runInteractiveQuery(kind === "read" ? slot + 1 : 0);
+        return await this.runInteractiveQuery(
+          goal,
+          kind === "read" ? slot + 1 : 0,
+          shouldCache,
+        );
       } finally {
         if (roundTripStartedAt !== null) {
           writePerformanceTraceEvent({
@@ -664,6 +597,139 @@ export class PrologProcess {
           });
         }
       }
+    });
+  }
+
+  private async runInteractiveQuery(
+    goal: string,
+    connection: number,
+    shouldCache: boolean,
+  ): Promise<QueryResult> {
+    if (this.pendingQueries.size === 0) this.clearQueryBuffers();
+
+    const debug = isPrologDebugEnabled();
+    const normalizedGoal = this.normalizeGoal(goal);
+    const goalLabel = this.goalLabel(normalizedGoal);
+    const shouldPersist =
+      this.saveAfterWrites &&
+      this.isMutatingGoal(normalizedGoal) &&
+      !normalizedGoal.includes("kb_save") &&
+      !normalizedGoal.includes("kb_commit_upsert");
+    const goalWithPersistence = shouldPersist
+      ? `(${normalizedGoal}, kb_save)`
+      : normalizedGoal;
+    const start = Date.now();
+    const child = this.process as ChildProcess;
+    const frameId = ++this.nextFrameId;
+
+    if (debug) {
+      console.error(`[prolog debug] start query: ${goalLabel}`);
+    }
+
+    return new Promise((resolve, reject) => {
+      const settle = (): void => {
+        clearTimeout(timeoutId);
+        this.pendingQueries.delete(frameId);
+      };
+      const timeoutId = setTimeout(() => {
+        const stage = this.lastDiagnosticStage(this.errorBuffer) ?? "unknown";
+        const msg = `Query timeout after ${this.timeout / 1000}s (stage=${stage}, pid=${child.pid ?? 0}, killed=${child.killed ? "yes" : "no"}, exitCode=${child.exitCode}, signal=${child.signalCode}, goal=${goalLabel}). Kibi stopped that Prolog session and the next command starts a fresh one, so a goal that times out again is too slow for this knowledge base, not stuck: narrow it (for example kibi check --rules <rule>). Run 'kibi engine stop' only when fresh commands hang before their first goal.`;
+        if (debug) {
+          console.error(`[prolog debug] timeout: ${msg}`);
+          const runtime = this.errorBuffer
+            .split("\n")
+            .find((line) => line.includes("__KIBI_RUNTIME__"));
+          console.error(
+            `[prolog debug] runtime=${runtime ?? "unknown"} packages=${kibiPackageVersions()}`,
+          );
+        }
+        settle();
+        this.terminationReason = `query timeout: ${goalLabel}`;
+        void this.terminate().finally(() => {
+          reject(new Error(msg));
+        });
+      }, this.timeout);
+
+      const answer = (frame: ResponseFrame): void => {
+        settle();
+        // The server captured everything the goal wrote to stderr; the
+        // live stderr only carries startup output and stage markers.
+        // rationale: diagnostics is only checked for "ERROR"; any non-"ERROR"
+        // fallback string behaves identically when segments[0] is absent.
+        // Stryker disable next-line StringLiteral
+        const diagnostics = frame.segments[0] ?? "";
+        if (diagnostics.includes("ERROR")) {
+          if (debug) {
+            console.error(
+              `[prolog debug] query error: ${goalLabel} error=${diagnostics.split("\n")[0]}`,
+            );
+          }
+          const classified = this.classifyErrorOutput(diagnostics);
+          resolve({
+            success: false,
+            bindings: {},
+            error: this.addDiagnosticStage(
+              classified.message,
+              normalizedGoal,
+              diagnostics,
+            ),
+            ...(classified.record ? { errorRecord: classified.record } : {}),
+          });
+          return;
+        }
+        if (frame.status === "F") {
+          resolve({
+            success: false,
+            bindings: {},
+            error: QUERY_NO_SOLUTION_MESSAGE,
+          });
+          return;
+        }
+        const result = {
+          success: true,
+          bindings: bindingsOf(frame.segments),
+        };
+        if (!shouldCache) {
+          this.invalidateCache();
+        }
+        if (shouldCache) {
+          this.cache.set(goal, result);
+        }
+        if (debug) {
+          console.error(
+            `[prolog debug] query success: ${goalLabel} elapsed=${(Date.now() - start) / 1000}s`,
+          );
+        }
+        resolve(result);
+      };
+
+      this.pendingQueries.set(frameId, {
+        child,
+        answer,
+        fail: (kind) => {
+          settle();
+          if (kind === "overflow") {
+            this.terminationReason = `output overflow (ENOBUFS): ${goalLabel}`;
+            void this.terminate().finally(() => {
+              resolve({
+                success: false,
+                bindings: {},
+                error: PROLOG_OUTPUT_OVERFLOW_ERROR,
+              });
+            });
+            return;
+          }
+          this.terminationReason ??= `process exited during query: ${goalLabel}`;
+          resolve({
+            success: false,
+            bindings: {},
+            error: PROLOG_INTERRUPTED_ERROR,
+          });
+        },
+      });
+      (child.stdin as NodeJS.WritableStream).write(
+        encodeQueryFrame(connection, frameId, goalWithPersistence),
+      );
     });
   }
 
@@ -1005,15 +1071,34 @@ export class PrologProcess {
     }
   }
 
-  // After an overflow the query fails and the process is stopped, so
-  // nothing more is read: the remaining bytes are never kept.
-  private appendErrorChunk(child: ChildProcess, chunk: Buffer): void {
-    if (this.errorBufferBytes + chunk.byteLength > this.maxOutputBytes) {
-      this.failPendingQueries(child, "overflow");
+  // Live stderr carries only startup output and diagnostic stage markers
+  // (per-query stderr arrives inside each response frame). Keep a bounded
+  // tail so overlapping concurrent reads never accumulate stderr until
+  // ENOBUFS terminates a healthy session.
+  private appendErrorChunk(_child: ChildProcess, chunk: Buffer): void {
+    const text = this.decodeError(chunk);
+    if (text.length === 0) return;
+    const combined = this.errorBuffer + text;
+    // rationale: Bun treats the empty encoding as utf8, yielding the same byte length.
+    // Stryker disable next-line StringLiteral
+    const combinedBytes = Buffer.byteLength(combined, "utf8");
+    // rationale: fast path only; falling through clamps negative subarray start to 0 and returns the full buffer identically.
+    // Stryker disable next-line BlockStatement,ConditionalExpression,EqualityOperator
+    if (combinedBytes <= MAX_ERROR_BUFFER_BYTES) {
+      this.errorBuffer = combined;
+      this.errorBufferBytes = combinedBytes;
       return;
     }
-    this.errorBuffer += this.decodeError(chunk);
-    this.errorBufferBytes += chunk.byteLength;
+    const buf = Buffer.from(combined, "utf8");
+    let start = buf.byteLength - MAX_ERROR_BUFFER_BYTES;
+    // rationale: at start === buf.byteLength, buf[start] is undefined so `(undefined & 0xc0) === 0x80` is false and the loop terminates.
+    // Stryker disable next-line ConditionalExpression,EqualityOperator
+    while (start < buf.byteLength && ((buf[start] as number) & 0xc0) === 0x80) {
+      start += 1;
+    }
+    const tail = buf.subarray(start);
+    this.errorBuffer = tail.toString("utf8");
+    this.errorBufferBytes = tail.byteLength;
   }
 
   private goalLabel(goal: string): string {

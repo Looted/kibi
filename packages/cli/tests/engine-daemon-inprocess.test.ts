@@ -428,6 +428,8 @@ describe("runEngineDaemon in-process", () => {
         .split("\n")
         .map((line) => JSON.parse(line));
       expect(events.map(({ kind }) => kind)).toEqual([
+        // The guard's check of the goal, then the goal itself.
+        "prolog-round-trip",
         "prolog-round-trip",
         "engine-query-cache-hit",
       ]);

@@ -770,7 +770,7 @@ describe("collectFullKbQualityDiagnostics", () => {
       goal.includes("coverage_evidence_json"),
     ) as string;
     expect(coverageGoal).toMatch(
-      /^\(\\\+ \\\+ \(module_property\(kb, file\(KibiKbFile\)\) -> .*? ; use_module\('[^']*\/discovery\.pl'\)\), /,
+      /^\(kb:kb_use_core_module\('discovery\.pl'\), /,
     );
     expect(coverageGoal).toContain(
       "discovery:coverage_evidence_json([], strict_snapshot, _{}, 'snap-1', '2026-02-01T00:00:00Z', ",

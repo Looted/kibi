@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-proof-receipt-freshness",
+  "sourceFile": "packages/cli/src/commands/sync/receipt-history.ts",
+  "symbol": "admitExtractedSources",
+  "verdict": "holds",
+  "testId": "TEST-kibi-sync-committed-receipt-history",
+  "note": "Writes no receipts and keeps a test with rewritten committed history out of what sync compiles.",
+  "statementHash": "sha256:99230e4a1dd9f05751cbaa54c7e82b0bcf1aa7cbe6e52f4d1eb07074ab867893",
+  "codeHash": "sha256:0058ab54eebf7bcffaa074220e7cdad6bae4cbe75d2af1d7210c811897d79c8d",
+  "recordedAt": "2026-12-23T04:04:26.740Z"
+}

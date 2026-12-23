@@ -591,6 +591,13 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-07649f677af1
+  - type: assumes
+    from: SCEN-kibi-domain-member-coverage
+    to: FACT-PROP-kibi-domain-coverage
+    created_at: 2026-12-18T14:51:55.062Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-0d10a04b3db8
   - type: executable_for
     from: SYM-awkward-awkward-workspace-path-forms
     to: TEST-ci-differential-job-fail-pull-request
@@ -598,3 +605,31 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-f2112565714e
+  - type: implements
+    from: SYM-runtime-load-klsm-bundle
+    to: REQ-optional-getkibi-plugin-local-semantic-plugin
+    created_at: 2026-12-21T22:15:43.048Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-15754b3258f1
+  - type: covered_by
+    from: SYM-runtime-load-klsm-bundle
+    to: TEST-plugin-local-semantic
+    created_at: 2026-12-21T22:22:29.960Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-821125976904
+  - type: implements
+    from: SYM-engine-query-guard-goal-refusal
+    to: REQ-engine-daemon-refuse-goal-sent-query
+    created_at: 2026-12-23T02:15:42.988Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-12ae9c0209ea
+  - type: covered_by
+    from: SYM-engine-query-guard-goal-refusal
+    to: TEST-engine-socket-goal-allow-list
+    created_at: 2026-12-23T02:15:43.202Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-035b09ebb269
