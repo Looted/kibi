@@ -219,6 +219,7 @@ describe("receiptHistoryQuarantine", () => {
       `${document([]).replace("TEST-x", "TEST-b")}id: TEST-x\n`,
     );
     write("zz-note.md", "---\nid: TEST-x\n---\n");
+    write("zz-only-note.md", "---\nid: TEST-note\n---\n");
     write("a-broken.md", "---\nid: TEST-x\n: [\n---\n");
     // The id may be quoted.
     write(
@@ -259,6 +260,8 @@ describe("receiptHistoryQuarantine", () => {
     calls.mockRestore();
     expect(judged("TEST-x", [first, second])).toBeNull();
     expect(judged("TEST-y", [])).toBeNull();
+    // The commit names this id, but no test there has it.
+    expect(judged("TEST-note", [])).toBeNull();
   });
 
   test("searches each commit once for the tests that moved", () => {
