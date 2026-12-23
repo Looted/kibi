@@ -19,19 +19,94 @@
  * write predicate is safe before anyone lists it here.
  */
 
+/** Where a comment or a quoted text can begin. */
+const DATA_OPENER = /%|\/\*|['"`]/g;
+
+/** What can end a quoted text, or escape the character after it. */
+const QUOTE_STOPS: Readonly<Record<string, RegExp>> = {
+  "'": /['\\]/g,
+  '"': /["\\]/g,
+  "`": /[`\\]/g,
+};
+
 /**
- * Comments and quoted text in Prolog source: a `%` line comment, a block
- * comment, or a quoted atom, string or back-quoted text, where a backslash
- * escapes the next character and a doubled quote stands for itself. An
- * unterminated comment or quote runs to the end of the goal, unless it ends
- * in a lone backslash: that text stays visible to the checks.
+ * The end of the quoted text that opens at `start`, where a backslash escapes
+ * the next character and a doubled quote stands for itself. An unterminated
+ * quote runs to the end of the goal, unless it ends in a lone backslash: then
+ * it closes at its last doubled quote, or is no quoted text at all.
  */
-const PROLOG_DATA =
-  /%[^\n]*|\/\*[\s\S]*?(?:\*\/|$)|'(?:[^'\\]|\\[\s\S]|'')*(?:'|$)|"(?:[^"\\]|\\[\s\S]|"")*(?:"|$)|`(?:[^`\\]|\\[\s\S]|``)*(?:`|$)/g;
+function quoteEnd(goal: string, start: number): number | undefined {
+  const quote = goal[start] as string;
+  const stops = QUOTE_STOPS[quote] as RegExp;
+  let pair: number | undefined;
+  stops.lastIndex = start + 1;
+  for (let stop = stops.exec(goal); stop !== null; stop = stops.exec(goal)) {
+    const at = stop.index;
+    if (stop[0] === "\\") {
+      if (at + 1 === goal.length) {
+        return pair === undefined ? undefined : pair + 1;
+      }
+    } else if (goal[at + 1] === quote) {
+      pair = at;
+    } else {
+      return at + 1;
+    }
+    stops.lastIndex = at + 2;
+  }
+  return goal.length;
+}
+
+/**
+ * `goal` with every comment and quoted text replaced. The goal is scanned by
+ * hand: a regular expression for a quoted text runs out of stack on one of a
+ * few million characters.
+ */
+function replacePrologData(
+  goal: string,
+  replacement: (data: string) => string,
+): string {
+  const parts: string[] = [];
+  let copied = 0;
+  DATA_OPENER.lastIndex = 0;
+  for (
+    let opener = DATA_OPENER.exec(goal);
+    opener !== null;
+    opener = DATA_OPENER.exec(goal)
+  ) {
+    const start = opener.index;
+    let end: number | undefined;
+    if (opener[0] === "%") {
+      const newline = goal.indexOf("\n", start);
+      end = newline < 0 ? goal.length : newline;
+    } else if (opener[0] === "/*") {
+      const close = goal.indexOf("*/", start + 2);
+      end = close < 0 ? goal.length : close + 2;
+    } else {
+      end = quoteEnd(goal, start);
+    }
+    if (end === undefined) {
+      DATA_OPENER.lastIndex = start + 1;
+      continue;
+    }
+    parts.push(goal.slice(copied, start), replacement(goal.slice(start, end)));
+    copied = end;
+    DATA_OPENER.lastIndex = end;
+  }
+  parts.push(goal.slice(copied));
+  return parts.join("");
+}
+
+/** As many spaces as `data` has characters, keeping its line breaks. */
+function blank(data: string): string {
+  return data
+    .split("\n")
+    .map((line) => " ".repeat(line.length))
+    .join("\n");
+}
 
 /** Blank out comments and quoted data, keeping line breaks and offsets. */
 export function maskPrologData(goal: string): string {
-  return goal.replace(PROLOG_DATA, (data) => data.replace(/[^\n]/g, " "));
+  return replacePrologData(goal, blank);
 }
 
 /** Control constructs and pure built-ins a read goal may use. */
@@ -176,10 +251,30 @@ function isReadCall(module: string, name: string | undefined): boolean {
  * `'mod':pred(...)`) remain detectable instead of vanishing into whitespace.
  */
 function maskWithQuotedAtomSentinel(goal: string): string {
-  return goal.replace(PROLOG_DATA, (data) => {
-    const blank = data.replace(/[^\n]/g, " ");
-    return data.startsWith("'") ? `@${blank.slice(1)}` : blank;
-  });
+  return replacePrologData(goal, (data) =>
+    data.startsWith("'") ? `@${blank(data).slice(1)}` : blank(data),
+  );
+}
+
+/**
+ * True when what precedes `colon` is `{` or `,` and then a key: a quoted atom
+ * or a word. Read backwards: matching from the goal's start for every colon
+ * takes time quadratic in the goal.
+ */
+function followsKey(masked: string, colon: number): boolean {
+  let at = colon - 1;
+  const skip = (pattern: RegExp) => {
+    while (at >= 0 && pattern.test(masked[at] as string)) at -= 1;
+  };
+  skip(/\s/);
+  if (masked[at] === "@") at -= 1;
+  else {
+    const end = at;
+    skip(/\w/);
+    if (at === end) return false;
+  }
+  skip(/\s/);
+  return masked[at] === "{" || masked[at] === ",";
 }
 
 /**
@@ -197,7 +292,7 @@ function dictKeyColons(masked: string): ReadonlySet<number> {
     else if (
       char === ":" &&
       open.at(-1) === true &&
-      /[{,]\s*(?:@|\w+)\s*$/.test(masked.slice(0, index))
+      followsKey(masked, index)
     ) {
       colons.add(index);
     }

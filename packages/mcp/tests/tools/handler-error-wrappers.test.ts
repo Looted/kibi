@@ -4,10 +4,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import type { OperationContext } from "@getkibi/runtime";
 import type { PrologProcess } from "@getkibi/runtime";
-import {
-  branchStorePath,
-  ensureBranchStoreManifest,
-} from "@getkibi/runtime";
+import { branchStorePath, ensureBranchStoreManifest } from "@getkibi/runtime";
 import { handleKbCoverage } from "../../src/tools/coverage.js";
 import { handleKbFindGaps } from "../../src/tools/find-gaps.js";
 import { handleKbGraph } from "../../src/tools/graph.js";

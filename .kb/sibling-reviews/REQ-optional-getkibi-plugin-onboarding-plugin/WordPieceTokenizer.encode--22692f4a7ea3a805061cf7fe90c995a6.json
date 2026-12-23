@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-optional-getkibi-plugin-onboarding-plugin",
+  "sourceFile": "packages/plugin-onboarding/src/tokenizer.ts",
+  "symbol": "WordPieceTokenizer.encode",
+  "verdict": "not_applicable",
+  "note": "WordPieceTokenizer.encode belongs to REQ-plugin-onboarding-tokenizer-preprocessing (WordPiece tokenization, code-prose preprocessing, and SI quantity parsing) and does not implement REQ-optional-getkibi-plugin-onboarding-plugin (KLOM bundle loading, SHA-256 integrity/parity verification, and kibi.plugin.v1 export wiring), which is owned by a separate layer.",
+  "statementHash": "sha256:df57ed77667b69e94397ca821e618431d4453a7e299253e834ad6847eee9c845",
+  "codeHash": "sha256:1dedeb9497bc9fb68147655dc354764a5d17b9e8b3864db1682bba4651f7ef2f",
+  "recordedAt": "2026-12-22T23:38:58.970Z"
+}

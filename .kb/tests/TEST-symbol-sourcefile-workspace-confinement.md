@@ -62,4 +62,4 @@ proof_receipts:
 ---
 Drives a fresh workspace through the built `kibi` binary (`packages/cli/tests/consumer/symbol-sourcefile-workspace-confinement.test.ts`). It asks the public write surface to accept a symbol whose `sourceFile` is absolute or uses a `..` escape, and asserts the payload is refused with a workspace-relative path error so coordinate refresh cannot probe outside the repository.
 
-Unit regressions remain in `packages/cli/tests/utils/repo-relative-path.test.ts`, `packages/cli/tests/operations/mutation-validation.test.ts`, `packages/cli/tests/operations/symbol-refresh.test.ts`, `packages/mcp/tests/tools/symbols.test.ts`, and `packages/mcp/tests/workspace-path.test.ts`.
+Unit regressions remain in `packages/cli/tests/utils/repo-relative-path.test.ts`, `packages/cli/tests/operations/mutation-validation.test.ts`, and `packages/cli/tests/operations/symbol-refresh.test.ts`.

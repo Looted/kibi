@@ -1,6 +1,6 @@
 ---
 title: Capability plugin modes, polarities and lanes
-status: open
+status: closed
 priority: must
 firmness: default
 semantic_text: A capability plugin mode shall be replace, augment or shadow. An ontology pack polarity shall be assert or deny. A semantic lane shall be strict_property, predicate, rule, observation_review or none. A semantic signal kind shall be normative_modal, numeric_cardinality, numeric_threshold, conditional, permission or state_or_default. An external semantic classifier shall load only for kb_semantic_advisor or kb_compile_intent.
@@ -11,6 +11,7 @@ semantic_clauses:
   - A semantic signal kind shall be normative_modal, numeric_cardinality, numeric_threshold, conditional, permission or state_or_default.
   - An external semantic classifier shall load only for kb_semantic_advisor or kb_compile_intent.
 tags:
+  - historical-status:superseded
   - proof
 origin:
   kind: agent

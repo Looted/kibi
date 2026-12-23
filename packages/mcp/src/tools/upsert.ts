@@ -9,7 +9,6 @@ import { validateUpsertInput } from "@getkibi/runtime";
 import type { PrologProcess } from "@getkibi/runtime";
 import { isMcpDebugEnabled } from "../env.js";
 import { createMutationContext } from "./mutation-context.js";
-import type { refreshCoordinatesForSymbolId } from "./symbols.js";
 
 export interface UpsertArgs extends UpsertInput {}
 export type UpsertResult = Awaited<ReturnType<typeof upsertSpec.execute>>;
@@ -28,7 +27,9 @@ export function validateKbUpsertArgs(args: UpsertArgs): ValidatedUpsertArgs {
 
 export const __test__ = {
   setRefreshCoordinatesForSymbolIdForTests(
-    refresh: typeof refreshCoordinatesForSymbolId | undefined,
+    refresh:
+      | ((symbolId: string) => Promise<{ refreshed: boolean; found: boolean }>)
+      | undefined,
   ): void {
     setSymbolRefreshForTests(
       refresh === undefined

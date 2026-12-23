@@ -87,30 +87,51 @@ export function committedOnLocalBranch(
   return (relative, afterHash) => {
     refs ??= localBranchRefs(workspaceRoot);
     if (refs.length === 0) return false;
-    let output: Buffer;
-    try {
-      output = execFileSync("git", ["cat-file", "--batch"], {
-        cwd: workspaceRoot,
-        input: refs.map((ref) => `${ref}:${relative}\n`).join(""),
-        stdio: ["pipe", "pipe", "ignore"],
-        maxBuffer: 1024 * 1024 * 1024,
-      });
-    } catch {
-      return false;
-    }
-    return batchBlobs(output).some(
-      (bytes) => createHash("sha256").update(bytes).digest("hex") === afterHash,
+    return committedBlobs(
+      workspaceRoot,
+      refs.map((ref) => `${ref}:${relative}`),
+    ).some(
+      (bytes) =>
+        bytes !== undefined &&
+        createHash("sha256").update(bytes).digest("hex") === afterHash,
     );
   };
 }
 
 /**
- * The blob contents in `git cat-file --batch` output. Each object is a
- * `<oid> <type> <size>` header line, its bytes and a newline; a name Git
- * cannot resolve is one `<name> missing` line.
+ * The bytes of the blob each `<revision>:<path>` names, read by one Git
+ * process; undefined for a name that is no blob, and for all of them when Git
+ * cannot answer.
  */
-function batchBlobs(output: Buffer): Buffer[] {
-  const blobs: Buffer[] = [];
+export function committedBlobs(
+  workspaceRoot: string,
+  names: readonly string[],
+): (Buffer | undefined)[] {
+  let output: Buffer;
+  try {
+    output = execFileSync("git", ["cat-file", "--batch"], {
+      cwd: workspaceRoot,
+      // Git reads one name a line, so a name that holds a line break names
+      // nothing here.
+      input: names
+        .map((name) => `${name.includes("\n") ? "" : name}\n`)
+        .join(""),
+      stdio: ["pipe", "pipe", "ignore"],
+      maxBuffer: 1024 * 1024 * 1024,
+    });
+  } catch {
+    return names.map(() => undefined);
+  }
+  return batchBlobs(output);
+}
+
+/**
+ * The blob contents in `git cat-file --batch` output, one entry per object
+ * asked for. Each object is a `<oid> <type> <size>` header line, its bytes and
+ * a newline; a name Git cannot resolve is one `<name> missing` line.
+ */
+function batchBlobs(output: Buffer): (Buffer | undefined)[] {
+  const blobs: (Buffer | undefined)[] = [];
   let offset = 0;
   while (offset < output.length) {
     const lineEnd = output.indexOf(0x0a, offset);
@@ -118,9 +139,14 @@ function batchBlobs(output: Buffer): Buffer[] {
     const header = output.subarray(offset, lineEnd).toString("utf8");
     offset = lineEnd + 1;
     const match = / (blob|tree|commit|tag) (\d+)$/.exec(header);
-    if (match === null) continue;
+    if (match === null) {
+      blobs.push(undefined);
+      continue;
+    }
     const size = Number(match[2]);
-    if (match[1] === "blob") blobs.push(output.subarray(offset, offset + size));
+    blobs.push(
+      match[1] === "blob" ? output.subarray(offset, offset + size) : undefined,
+    );
     offset += size + 1;
   }
   return blobs;

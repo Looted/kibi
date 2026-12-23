@@ -55,27 +55,6 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-fabe82bf60e3
-  - type: implements
-    from: SYM-refreshCoordinatesForSymbolId
-    to: REQ-002
-    created_at: 2026-08-22T20:08:58.193Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-b21751682c34
-  - type: covered_by
-    from: SYM-refreshCoordinatesForSymbolId
-    to: TEST-005
-    created_at: 2026-08-22T20:08:58.208Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-97286847c6ac
-  - type: covered_by
-    from: SYM-refreshCoordinatesForSymbolId
-    to: TEST-kibi-change-to-proof-plan-compiler
-    created_at: 2026-08-22T20:08:58.217Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-5eaa15175bf1
   - type: covered_by
     from: SYM-kibi-bootstrap-cli-src-operations-bootstrap-types-bootstrapemptykbsnapshotid
     to: TEST-kibi-change-to-proof-plan-compiler
@@ -153,13 +132,6 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-1fb79b76d76c
-  - type: covered_by
-    from: SYM-refreshCoordinatesForSymbolId
-    to: TEST-agent-kibi-interface-selection
-    created_at: 2026-09-18T15:22:51.408Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-c3bc7b1ae7b8
   - type: implements
     from: SYM-parseHeldOutReservation
     to: REQ-skillopt-paid-matrix-infrastructure

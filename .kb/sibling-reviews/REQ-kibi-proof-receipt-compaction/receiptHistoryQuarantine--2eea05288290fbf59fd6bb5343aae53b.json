@@ -5,8 +5,8 @@
   "symbol": "receiptHistoryQuarantine",
   "verdict": "holds",
   "testId": "TEST-kibi-sync-committed-receipt-history",
-  "note": "Quarantines only what receiptHistoryViolation refuses, so a compacted history against the committed one compiles.",
+  "note": "Quarantines only what receiptHistoryViolation refuses, also for a moved document, so a compacted history compiles.",
   "statementHash": "sha256:388ffebcf29ff2ddb7c61c87d1753292b676984c3e189a14b2e005e1c3b61750",
-  "codeHash": "sha256:20688485052e280363dce2807aeac71c15344a5796f61d0913c7b4986359a260",
-  "recordedAt": "2026-12-23T04:04:26.740Z"
+  "codeHash": "sha256:8881c9e6f06c4fe15c93553ad98925b21ed4b2f1e30080db365ed723c17cebc7",
+  "recordedAt": "2026-12-23T17:36:03.554Z"
 }

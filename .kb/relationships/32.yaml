@@ -657,3 +657,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-5e011ffd6e81
+  - type: covered_by
+    from: SYM-runtime-parse-skill-bundle
+    to: TEST-mcp-skills-resource-discoverability
+    created_at: 2026-12-23T16:20:12.500Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-880dfc784b74

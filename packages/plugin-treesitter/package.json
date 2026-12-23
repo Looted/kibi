@@ -28,7 +28,7 @@
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "test": "bun run build && bun test tests && node --test tests/*.test.js",
+    "test": "bun run build && bun test tests && node --experimental-strip-types --disable-warning=ExperimentalWarning --test tests/*.test.ts",
     "prepack": "bun run build && node scripts/verify-assets.mjs"
   },
   "engines": {

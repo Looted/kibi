@@ -3,11 +3,13 @@
   "steps": [
     [
       "node",
+      "--experimental-strip-types",
+      "--disable-warning=ExperimentalWarning",
       "--test",
-      "packages/vibe/tests/runtime.test.mjs",
-      "packages/vibe/tests/common.test.mjs",
-      "packages/vibe/tests/hooks.test.mjs",
-      "packages/vibe/tests/launcher-contract.test.mjs"
+      "packages/vibe/tests/runtime.test.ts",
+      "packages/vibe/tests/common.test.ts",
+      "packages/vibe/tests/hooks.test.ts",
+      "packages/vibe/tests/launcher-contract.test.ts"
     ]
   ]
 }

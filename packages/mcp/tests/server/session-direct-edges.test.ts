@@ -154,7 +154,7 @@ describe.serial("direct session edge coverage", () => {
   test("covers unstable same-branch stamps and branch attach failures", async () => {
     process.env.KIBI_BRANCH = "missing-rdf";
     await session.ensureProlog();
-    expect(session.ensureProlog()).rejects.toThrow(
+    await expect(session.ensureProlog()).rejects.toThrow(
       "branch KB snapshot is unstable",
     );
 
@@ -168,7 +168,9 @@ describe.serial("direct session edge coverage", () => {
       return { success: true };
     });
     process.env.KIBI_BRANCH = "next";
-    expect(session.ensureProlog()).rejects.toThrow("switch attach failed");
+    await expect(session.ensureProlog()).rejects.toThrow(
+      "switch attach failed",
+    );
   });
 
   test("covers the runtime boundary debug marker", async () => {
@@ -236,7 +238,9 @@ describe.serial("direct session edge coverage", () => {
         ? { success: false, error: "refresh attach failed" }
         : { success: true };
     });
-    expect(session.ensureProlog()).rejects.toThrow("refresh attach failed");
+    await expect(session.ensureProlog()).rejects.toThrow(
+      "refresh attach failed",
+    );
 
     session.resetSessionStateForTests();
     const unstableRoot = workspace();
@@ -257,7 +261,7 @@ describe.serial("direct session edge coverage", () => {
       branchPath(unstableRoot, "develop"),
     );
     session.updateAttachedBranchStamp({ ...unstableCurrent, rdfSize: -1 });
-    expect(session.ensureProlog()).rejects.toThrow(
+    await expect(session.ensureProlog()).rejects.toThrow(
       "stamp changed during attach",
     );
 
@@ -308,7 +312,7 @@ describe.serial("direct session edge coverage", () => {
     });
 
     try {
-      expect(session.ensureProlog()).rejects.toThrow(
+      await expect(session.ensureProlog()).rejects.toThrow(
         "reset while initialization",
       );
     } finally {

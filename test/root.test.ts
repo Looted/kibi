@@ -171,6 +171,7 @@ const BATCHES: readonly Batch[] = [
       "./packages/plugin-search-hints/tests",
       "./packages/plugin-local-semantic/tests",
       "./packages/plugin-ui/tests",
+      "./packages/plugin-onboarding/tests",
     ],
   },
   ...CLI_UNIT_BATCHES,
@@ -248,7 +249,7 @@ const BATCHES: readonly Batch[] = [
   },
   {
     // The long-running MCP handshake contract lives in
-    // packages/vibe/tests/launcher-contract.test.mjs and runs via the proof
+    // packages/vibe/tests/launcher-contract.test.ts and runs via the proof
     // steps (proof/steps/TEST-vibe-plugin-contract-v1.json); only the fast
     // runtime unit tests join this batch so the 15s timeout stays honest.
     label: "vibe",
@@ -256,10 +257,10 @@ const BATCHES: readonly Batch[] = [
       "test",
       "--timeout",
       "15000",
-      "./packages/vibe/tests/common.test.mjs",
-      "./packages/vibe/tests/guard.test.mjs",
-      "./packages/vibe/tests/hooks.test.mjs",
-      "./packages/vibe/tests/runtime.test.mjs",
+      "./packages/vibe/tests/common.test.ts",
+      "./packages/vibe/tests/guard.test.ts",
+      "./packages/vibe/tests/hooks.test.ts",
+      "./packages/vibe/tests/runtime.test.ts",
     ],
   },
   {

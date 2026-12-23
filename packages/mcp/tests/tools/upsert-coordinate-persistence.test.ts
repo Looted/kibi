@@ -10,10 +10,7 @@ import {
 import { tmpdir } from "node:os";
 import path from "node:path";
 
-import {
-  coordinateIdentityHash,
-  coordinateSourceHash,
-} from "@getkibi/runtime";
+import { coordinateIdentityHash, coordinateSourceHash } from "@getkibi/runtime";
 import { setSymbolRefreshForTests } from "@getkibi/runtime";
 // The MCP server registers kibi-cli's production executeUpsert for kb_upsert.
 // This suite exercises that exact function with filesystem ports enabled so

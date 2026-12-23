@@ -13,6 +13,7 @@ import { trackedRelationshipFiles } from "../../src/commands/sync.js";
 import { discoverSourceFiles } from "../../src/commands/sync/discovery.js";
 import { writePendingSourceReceipt } from "../../src/operations/mutation/source-authoring.js";
 import {
+  committedBlobs,
   committedOnLocalBranch,
   pendingReceiptBinding,
   pendingReceiptBranch,
@@ -135,6 +136,24 @@ describe("pending-source receipts name their branch", () => {
     const committed = committedOnLocalBranch(cwd);
     expect(committed("docs/kept.md", sha("kept\n"))).toBe(false);
     expect(committed("docs/kept.md", sha("other\n"))).toBe(true);
+  });
+
+  test("committed copies come back in the order asked, one per name", () => {
+    const root = track(createGitWorkspace("main"));
+    mkdirSync(path.join(root, "docs"));
+    writeFileSync(path.join(root, "docs/a.md"), "a\n");
+    writeFileSync(path.join(root, "b.md"), "b");
+    git(root, "add -A");
+    git(root, "commit -q --no-verify -m files");
+    expect(
+      committedBlobs(root, [
+        "HEAD:./b.md",
+        "HEAD:./missing.md",
+        "HEAD:./docs",
+        "HEAD:./line\nbreak.md",
+        "HEAD:./docs/a.md",
+      ]).map((blob) => blob?.toString("utf8")),
+    ).toEqual(["b", undefined, undefined, undefined, "a\n"]);
   });
 
   test("outside Git, or when Git cannot answer, nothing is committed anywhere", () => {

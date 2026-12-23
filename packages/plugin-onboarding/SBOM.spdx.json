@@ -1,0 +1,30 @@
+{
+  "spdxVersion": "SPDX-2.3",
+  "dataLicense": "CC0-1.0",
+  "SPDXID": "SPDXRef-DOCUMENT",
+  "name": "@getkibi/plugin-onboarding-0.1.0",
+  "documentNamespace": "https://getkibi.dev/spdx/@getkibi/plugin-onboarding/0.1.0",
+  "creationInfo": {
+    "created": "2026-12-22T10:30:00Z",
+    "creators": ["Tool: kibi-colab-ml"]
+  },
+  "packages": [
+    {
+      "SPDXID": "SPDXRef-KibiPluginOnboarding",
+      "name": "@getkibi/plugin-onboarding",
+      "versionInfo": "0.1.0",
+      "downloadLocation": "https://github.com/Looted/kibi/tree/develop/packages/plugin-onboarding",
+      "filesAnalyzed": false,
+      "licenseConcluded": "AGPL-3.0-or-later",
+      "licenseDeclared": "AGPL-3.0-or-later",
+      "copyrightText": "Copyright (C) 2026 Piotr Franczyk",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:npm/@getkibi/plugin-onboarding@0.1.0"
+        }
+      ]
+    }
+  ]
+}

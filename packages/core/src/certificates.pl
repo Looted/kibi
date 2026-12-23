@@ -9,8 +9,7 @@
 
 :- module(certificates, [
     kb_certificates/1,
-    kb_write_certificates/2,
-    kb_certificates_json/1
+    kb_write_certificates/2
 ]).
 
 :- use_module(library(http/json)).
@@ -33,32 +32,19 @@
 % Write the certificate bundle for the current KB to Path and return a
 % summary (certificate count per kind) as a JSON string.
 kb_write_certificates(Path, JsonString) :-
-    bundle_text(Text, Total, ByKind),
+    kb_certificates(Bundle),
     setup_call_cleanup(
         open(Path, write, Stream, [encoding(utf8)]),
-        format(Stream, "~s~n", [Text]),
+        ( json_write_dict(Stream, Bundle, [width(0)]), nl(Stream) ),
         close(Stream)),
-    with_output_to(string(JsonString),
-        json_write_dict(current_output, _{path: Path, certificates: Total, byKind: ByKind}, [width(0)])).
-
-%% kb_certificates_json(-JsonString)
-% The certificate bundle for the current KB as text, with its certificate
-% count per kind, for a caller that writes the bundle file itself: a client
-% of the engine socket never names a path for the engine to write.
-kb_certificates_json(JsonString) :-
-    bundle_text(Text, Total, ByKind),
-    with_output_to(string(JsonString),
-        json_write_dict(current_output, _{bundle: Text, certificates: Total, byKind: ByKind}, [width(0)])).
-
-bundle_text(Text, Total, ByKind) :-
-    kb_certificates(Bundle),
-    with_output_to(string(Text), json_write_dict(current_output, Bundle, [width(0)])),
     findall(Kind, (member(Certificate, Bundle.certificates), get_dict(kind, Certificate, Kind)), Kinds0),
     msort(Kinds0, Kinds),
     clumped(Kinds, Counts),
     findall(Kind-Count, member(Kind-Count, Counts), Pairs),
     dict_pairs(ByKind, _, Pairs),
-    length(Bundle.certificates, Total).
+    length(Bundle.certificates, Total),
+    with_output_to(string(JsonString),
+        json_write_dict(current_output, _{path: Path, certificates: Total, byKind: ByKind}, [width(0)])).
 
 %% kb_certificates(-Bundle)
 kb_certificates(_{version: 'kibi.certificates.v1', certificates: Certificates}) :-

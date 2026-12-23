@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-prolog-rpc-entity-properties",
+  "sourceFile": "packages/cli/src/prolog/rpc-protocol.ts",
+  "symbol": "isMutatingRpcMethod",
+  "verdict": "not_applicable",
+  "note": "It only classifies a method name as mutating or not and touches no entity.",
+  "statementHash": "sha256:547f9e8ee48fec4978da9653bbf8b95caf34b7a68a2e84cf3c8433d493d31356",
+  "codeHash": "sha256:99bf040639052764fc78a70265bf05390173f3ad363c5ec1e77cb146b80e40c2",
+  "recordedAt": "2026-12-23T17:38:28.396Z"
+}
