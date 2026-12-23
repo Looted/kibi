@@ -23,9 +23,7 @@
   },
   {
     "name": "find-gaps",
-    "aliases": [
-      "gaps"
-    ],
+    "aliases": ["gaps"],
     "description": "List KB entities by the relationships they lack or have. Use for questions like which requirements lack scenarios or tests; all filters must match, and a relationship counts in either direction. Use kb_coverage instead for proof status and repair plans, and kb_check for rule violations. No mutation side effects.",
     "summary": "List KB entities by the relationships they lack or have.",
     "arguments": [
@@ -109,9 +107,7 @@
   },
   {
     "name": "derive-test-plan",
-    "aliases": [
-      "testgen"
-    ],
+    "aliases": ["testgen"],
     "description": "Derive a test plan (kibi.test-plan.v1) for a requirement or ADR: its obligations, kb_upsert specs for draft scenarios, the symbols tests must not mock and a failing test template. The JSON and MCP form is kb_model mode test-plan.",
     "summary": "Derive a test plan for a requirement or ADR.",
     "arguments": [
