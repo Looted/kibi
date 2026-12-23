@@ -4,10 +4,10 @@
   "sourceFile": "docs-site/theme.ts",
   "symbol": "landingContent",
   "verdict": "keeps",
-  "note": "Adds the benchmarks guide link to the landing page Use cases nav; publishing at the Pages root from master, the /kibi-report/ path, rendering from docs/ sources, and failing on broken internal links are untouched.",
+  "note": "Adds a Benchmarks section with scatter and passed/failed charts linking to guide/benchmarks.html and renumbers later eyebrows; pages.yml still deploys only from master with /kibi-report/, renders docs/ at build time, and fails on broken links.",
   "statementHash": "sha256:bbb72da0341ce2d0d55f3550a2328be8eb13b67264e7eb399fd382270840d469",
-  "codeHash": "sha256:be93324f1f537d6907f9138043c1bb1036b7f02616310cb7869f6c7c4dbc157e",
-  "startLine": 1473,
-  "endLine": 1889,
-  "recordedAt": "2026-12-20T23:38:12.901Z"
+  "codeHash": "sha256:6c4f0d0c2f0686ba9057ee566cc2f85303adf954c71226ecd5146f254e91fab3",
+  "startLine": 1487,
+  "endLine": 1918,
+  "recordedAt": "2026-12-22T09:29:13.751Z"
 }

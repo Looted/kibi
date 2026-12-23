@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-documentation-site-build-publish-json-ld",
+  "sourceFile": "docs-site/benchmarks-chart.ts",
+  "symbol": "benchmarksShareSvg",
+  "verdict": "not_applicable",
+  "note": "benchmarksShareSvg only produces the standalone scatter SVG string, so it emits no JSON-LD, llms-full.txt, llms-reference.txt or 404 page.",
+  "statementHash": "sha256:264d7e06e122a8483a120fc68327a500641a025f9201a427b789758aa985ab3d",
+  "codeHash": "sha256:95eef65bebe15484b046f195399551ec2be82d515a74180de33b3ceec06d677d",
+  "recordedAt": "2026-12-23T00:05:35.692Z"
+}
