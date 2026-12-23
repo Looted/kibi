@@ -82,17 +82,23 @@ left or cancelled it.
 
 The `query` method takes Prolog text. Before the daemon runs it, it asks
 `kibi_goal_guard` (`packages/core/src/goal_guard.pl`), which reads the text as
-the query server does and walks the term. It is an allow list, and it covers
-every goal position, the arguments of meta-predicates and their closures
-included (`maplist`, `foldl`, `forall`, `ignore`, `catch`, `findall`, `>>`
-lambdas and the rest):
+the query server does and walks the term. It is an allow list with one rule:
+every position a goal can be run from is walked, every branch of a disjunction
+or if-then-else and every meta-predicate argument and closure included
+(`maplist`, `foldl`, `forall`, `ignore`, `catch`, `findall`, `>>` lambdas and
+the rest). The walk tracks no bindings, so what stands in such a position, and
+what decides what runs, must be written out in the goal:
 
 - the control constructs, a fixed set of built-ins and list predicates, and
   the Kibi predicates the typed operations call;
-- `use_module/1` only for a short list of libraries and Kibi's own modules;
+- `use_module/1` only of a short list of libraries and Kibi's own modules,
+  never of a variable;
 - `format` only with a constant format string without `~@` or `~W`;
-- `throw` only of an atom or a standard or Kibi error class, and
-  `message_to_string` only of what an enclosing `catch` recovery caught.
+- `throw` only of an atom or a standard or Kibi error class.
+
+A client loads a core module with `kb:kb_use_core_module(File)`, which takes
+the file name of one of the modules clients call and loads the copy beside the
+engine's `kb.pl`.
 
 Anything else is refused, and so are a variable in goal or module position,
 dict functional notation and text that does not read as one term. A new

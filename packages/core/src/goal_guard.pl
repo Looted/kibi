@@ -2,17 +2,18 @@
 % Which goals a client of the engine socket may run.
 %
 % The guard reads the goal text the way the query server reads it and walks
-% the term before anything runs. It is an allow list: every goal position,
-% including the closures handed to meta-predicates, must name a predicate
-% listed here or a Kibi predicate, so a predicate nobody listed is refused
-% however it is wrapped. A variable in goal position is refused, because
-% what it will call is not known before the goal runs.
+% the term before anything runs. It is an allow list with one rule: every
+% position a goal can be run from is walked, every branch included, and what
+% stands there must be written out as a listed predicate. The walk tracks no
+% bindings, so it never has to guess what a variable will hold: a variable in
+% goal position, in the module of a goal, in a format string, in a thrown
+% term or in what use_module/1 loads is refused, whatever might bind it first
+% (an enclosing closure, a lambda, a template or a later unification).
 :- module(kibi_goal_guard, [
     kibi_check_goal/1,
     kibi_check_goal_base64/1
 ]).
 
-:- use_module(library(apply), [maplist/3, foldl/4]).
 :- use_module(library(base64), [base64/2]).
 :- use_module(library(lists), [member/2, memberchk/2, append/3]).
 :- use_module(error_report, [kibi_printable_formal/1]).
@@ -46,7 +47,7 @@ kibi_check_goal(Text) :-
     ->  refuse(dict_functional_notation)
     ;   true
     ),
-    walk(Goal, state([], []), _).
+    walk(Goal).
 
 refuse(Culprit) :-
     throw(error(permission_error(call, kibi_engine_goal, Culprit), _)).
@@ -66,99 +67,39 @@ sub_term_dot(Term) :-
     ),
     !.
 
-% walk(+Goal, +State0, -State)
-% State is state(Seen, Trusted): the variables met so far; and those bound to
-% a path inside Kibi's own core directory, with caught(Ball) for the ball of
-% each recovery being walked.
-walk(Goal, _, _) :-
+% walk(+Goal): Goal, and every goal it can run, is on the allow list.
+walk(Goal) :-
     var(Goal),
     !,
     refuse(variable_goal).
-walk(Goal, _, _) :-
+walk(Goal) :-
     \+ callable(Goal),
     !,
     refuse(not_callable).
-walk((A, B), S0, S) :-
+walk(Module:Goal) :-
     !,
-    walk(A, S0, S1),
-    walk(B, S1, S).
-% The one fallback the core-module loader writes: the else branch of a test
-% that cannot fail while kb.pl is loaded, on a variable nothing bound before.
-walk((Condition -> Then ; _Fallback), S0, S) :-
-    nonvar(Condition),
-    Condition = module_property(Module, file(File)),
-    Module == kb,
-    var(File),
-    S0 = state(Seen, _),
-    \+ var_member(File, Seen),
-    !,
-    walk((Condition, Then), S0, S1),
-    branch_state(S0, S1, S).
-walk((Either ; Or), S0, S) :-
-    !,
-    walk(Either, S0, S1),
-    walk(Or, S0, S2),
-    branch_state(S0, S1, S3),
-    branch_state(S3, S2, S).
-walk((If -> Then), S0, S) :-
-    !,
-    walk((If, Then), S0, S).
-walk((If *-> Then), S0, S) :-
-    !,
-    walk((If, Then), S0, S).
-% Only the recovery sees what was caught, in a catcher nothing bound before;
-% that is the one term message_to_string/2 may translate.
-walk(catch(Goal, Catcher, Recovery), S0, S) :-
-    !,
-    S0 = state(Seen0, Trusted),
-    (   var(Catcher),
-        \+ var_member(Catcher, Seen0)
-    ->  Caught = [caught(Catcher)|Trusted]
-    ;   Caught = Trusted
-    ),
-    walk_inner([Goal-0], S0, state(Seen1, _)),
-    walk_inner([Recovery-0], state(Seen1, Caught), state(Seen2, _)),
-    note_seen(Catcher, state(Seen2, Trusted), S).
-walk(message_to_string(Ball, Text), S0, S) :-
-    !,
-    (   S0 = state(_, Trusted),
-        var(Ball),
-        var_member(caught(Ball), Trusted)
-    ->  note_seen(Ball-Text, S0, S)
-    ;   refuse(message_to_string/2)
-    ).
-walk(Module:Goal, S0, S) :-
-    !,
-    walk_qualified(Module, Goal, S0, S).
-walk(Goal, S0, S) :-
+    walk_qualified(Module, Goal).
+walk(Goal) :-
     meta_goal(Goal, Inner),
     !,
-    walk_inner(Inner, S0, S1),
-    note_seen(Goal, S1, S).
-walk(Goal, S0, S) :-
+    walk_inner(Inner).
+walk(Goal) :-
     functor(Goal, Name, Arity),
-    (   allowed_goal(Goal, Name, Arity, S0)
+    (   allowed_goal(Goal, Name, Arity)
     ->  true
     ;   refuse(Name/Arity)
-    ),
-    path_step(Goal, S0, S1),
-    note_seen(Goal, S1, S).
+    ).
 
-% What a disjunction or an inner goal leaves behind: its variables count as
-% seen, and nothing it bound is trusted.
-branch_state(state(_, Trusted), state(Seen, _), state(Seen, Trusted)).
-
-walk_inner([], S, S).
-walk_inner([Goal-Extra|Goals], S0, S) :-
+walk_inner([]).
+walk_inner([Goal-Extra|Goals]) :-
     (   var(Goal)
     ->  refuse(variable_goal)
     ;   extend_goal(Goal, Extra, Extended)
     ->  true
     ;   refuse(not_callable)
     ),
-    walk(Extended, S0, S1),
-    branch_state(S0, S1, S2),
-    walk_inner(Goals, S2, S).
+    walk(Extended),
+    walk_inner(Goals).
 
 % A closure with the arguments the meta-predicate adds to it. A lambda takes
 % them as its parameters and hands any left over to its body.
@@ -201,6 +142,11 @@ control(\+ _).
 
 % meta_goal(+Goal, -InnerGoals): the goals Goal runs, each with the number of
 % arguments Goal adds to it.
+meta_goal((A, B), [A-0, B-0]).
+meta_goal((A ; B), [A-0, B-0]).
+meta_goal((A -> B), [A-0, B-0]).
+meta_goal((A *-> B), [A-0, B-0]).
+meta_goal(catch(G, _, Recovery), [G-0, Recovery-0]).
 meta_goal(\+ G, [G-0]).
 meta_goal(not(G), [G-0]).
 meta_goal(once(G), [G-0]).
@@ -250,41 +196,42 @@ strip_existential(Goal, Stripped) :-
     ;   Stripped = Goal
     ).
 
-walk_qualified(Module, _, _, _) :-
+walk_qualified(Module, _) :-
     \+ atom(Module),
     !,
     refuse(variable_module).
-walk_qualified(_, Goal, _, _) :-
+walk_qualified(_, Goal) :-
     var(Goal),
     !,
     refuse(variable_goal).
-walk_qualified(Module, Goal, S0, S) :-
+walk_qualified(Module, Goal) :-
     kibi_meta(Module, Goal, Inner),
     !,
-    walk_inner(Inner, S0, S1),
-    note_seen(Goal, S1, S).
-walk_qualified(Module, Goal, S0, S) :-
+    walk_inner(Inner).
+walk_qualified(Module, Goal) :-
     (   callable(Goal),
         functor(Goal, Name, Arity),
-        qualified_allowed(Module, Name, Arity, Goal)
-    ->  note_seen(Goal, S0, S)
+        qualified_allowed(Module, Name, Arity)
+    ->  true
     ;   ( callable(Goal) -> functor(Goal, Name, Arity) ; Name = Goal, Arity = 0 ),
         refuse(Module:Name/Arity)
     ).
 
-qualified_allowed(Module, Name, Arity, _) :-
+qualified_allowed(Module, Name, Arity) :-
     kibi_module(Module),
     (   kibi_export(Module, Name/Arity)
     ->  true
     ;   kibi_private(Module, Name/Arity)
     ).
-qualified_allowed(json, json_write, Arity, _) :- json_write_arity(Arity).
-qualified_allowed(json, json_write_dict, Arity, _) :- json_write_arity(Arity).
-qualified_allowed(json, atom_json_term, 3, _).
-qualified_allowed(json, atom_json_dict, 3, _).
-qualified_allowed(sha, sha_hash, 3, _).
-qualified_allowed(sha, hash_atom, 2, _).
-qualified_allowed(kibi_relationships, relationship_type, 1, _).
+qualified_allowed(json, json_write, Arity) :- json_write_arity(Arity).
+qualified_allowed(json, json_write_dict, Arity) :- json_write_arity(Arity).
+qualified_allowed(json, atom_json_term, 3).
+qualified_allowed(json, atom_json_dict, 3).
+qualified_allowed(certificates, kb_certificates_json, 1).
+qualified_allowed(certificate_check, kb_verify_certificates_text, 2).
+qualified_allowed(sha, sha_hash, 3).
+qualified_allowed(sha, hash_atom, 2).
+qualified_allowed(kibi_relationships, relationship_type, 1).
 
 json_write_arity(2).
 json_write_arity(3).
@@ -347,29 +294,25 @@ core_file(Module, File) :-
     exists_file(File).
 
 % Unqualified predicates.
-allowed_goal(Goal, Name, Arity, _) :-
+allowed_goal(Goal, Name, Arity) :-
     builtin(Name/Arity),
     !,
     safe_arguments(Goal).
-allowed_goal(use_module(Spec), _, _, state(_, Trusted)) :-
+allowed_goal(use_module(Spec), _, _) :-
     !,
-    loadable(Spec, Trusted).
-allowed_goal(_, Name, Arity, _) :-
+    loadable(Spec).
+allowed_goal(_, Name, Arity) :-
     kibi_module(Module),
     kibi_export(Module, Name/Arity),
     !.
 
-% use_module/1 loads only listed libraries and Kibi's own core modules:
-% loading a file runs its directives.
-loadable(Spec, Trusted) :-
-    var(Spec),
-    !,
-    var_member(Spec, Trusted).
-loadable(library(Library), _) :-
+% use_module/1 loads only listed libraries and Kibi's own core modules, each
+% written out: loading a file runs its directives.
+loadable(library(Library)) :-
     !,
     ground(Library),
     memberchk(Library, [http/json, semweb/rdf_db, apply, lists, sha]).
-loadable(Path, _) :-
+loadable(Path) :-
     atom(Path),
     core_directory(Directory),
     file_base_name(Path, Base),
@@ -378,37 +321,6 @@ loadable(Path, _) :-
     absolute_file_name(Path, Absolute),
     atomic_list_concat([Directory, '/', Base], Own),
     absolute_file_name(Own, Absolute).
-
-% The steps that lead from the loaded kb module to a file next to it.
-path_step(module_property(Module, file(File)), state(Seen, Trusted), state(Seen, [File|Trusted])) :-
-    Module == kb,
-    var(File),
-    \+ var_member(File, Seen),
-    !.
-path_step(file_directory_name(Path, Directory), state(Seen, Trusted), state(Seen, [Directory|Trusted])) :-
-    var(Path),
-    var_member(Path, Trusted),
-    var(Directory),
-    \+ var_member(Directory, Seen),
-    !.
-path_step(directory_file_path(Directory, Name, Path), state(Seen, Trusted), state(Seen, [Path|Trusted])) :-
-    var(Directory),
-    var_member(Directory, Trusted),
-    atom(Name),
-    file_name_extension(Module, pl, Name),
-    kibi_module(Module),
-    var(Path),
-    \+ var_member(Path, Seen),
-    !.
-path_step(_, State, State).
-
-note_seen(Term, state(Seen0, Trusted), state(Seen, Trusted)) :-
-    term_variables(Seen0-Term, Seen).
-
-var_member(Var, List) :-
-    member(Item, List),
-    Item == Var,
-    !.
 
 % Arguments through which an otherwise harmless predicate would call a goal:
 % the ~@ format directive runs its argument, ~W and the write options take a

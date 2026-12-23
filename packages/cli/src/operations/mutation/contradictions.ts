@@ -56,10 +56,9 @@ function upsertBatchEntry(input: TransactionInput): string {
 }
 
 // Engines that only loaded kb.pl (one-shot processes, embedders) have not
-// loaded checks.pl yet; load it from kb.pl's directory on first use. The
+// loaded checks.pl yet; kb.pl loads the copy next to it on first use. The
 // call/1 defers resolving the checks procedure until after the load.
-const ENSURE_CHECKS_LOADED =
-  "(current_predicate(checks:what_if_analysis_json/2) -> true ; module_property(kb, file(KbFile)), file_directory_name(KbFile, KbDir), directory_file_path(KbDir, 'checks.pl', ChecksFile), use_module(ChecksFile))";
+const ENSURE_CHECKS_LOADED = "kb:kb_use_core_module('checks.pl')";
 
 type WhatIfInput = TransactionInput & {
   readonly relationshipsOnly?: boolean;

@@ -3,6 +3,14 @@
 :- use_module(library(base64), [base64/2]).
 :- use_module('../src/kb.pl', []).
 :- use_module('../src/checks.pl', []).
+:- use_module('../src/discovery.pl', []).
+:- use_module('../src/status.pl', []).
+:- use_module('../src/requirement_proof.pl', []).
+:- use_module('../src/code_certificates.pl', []).
+:- use_module('../src/claim_obligations.pl', []).
+:- use_module('../src/domain_subjects.pl', []).
+:- use_module('../src/semantic_quality.pl', []).
+:- use_module(library(random), [random_between/3, random_member/2]).
 :- use_module('../src/goal_guard.pl').
 :- use_module('../src/error_report.pl').
 
@@ -27,12 +35,12 @@ test(accepts_the_shapes_the_operations_send, forall(member(Goal, [
     "rdf_transaction((kb_retract_entity('A'), kb_save))",
     "(use_module(library(http/json)), kb:current_req(R))",
     "call(checks:with_kb_schema_version(2, checks:check_all_json(J)))",
-    "\\+ \\+ (module_property(kb, file(F)) -> file_directory_name(F, D), directory_file_path(D, 'checks.pl', M), use_module(M) ; use_module('/x/checks.pl'))",
+    "kb:kb_use_core_module('checks.pl')",
     "with_output_to(string(J), json:json_write_dict(current_output, _{a: 1}, [width(0)]))",
     "format(atom(A), '~q ~a', [x, y])",
-    "catch((true -> true ; throw(staged_goal_failed)), E, (message_to_string(E, D), format(atom(M), '~s: ~s', [\"a\", D]), throw(error(validation_error(M), context(projectStagedEntities, \"a\")))))",
-    "catch(atom_concat(a, B, C), E, message_to_string(E, D))",
-    "catch(true, error(permission_error(A, B, C), D), throw(error(permission_error(A, B, C), D)))"
+    "catch(atom_concat(a, B, C), E, true)",
+    "catch(true, error(permission_error(A, B, C), D), throw(error(permission_error(A, B, C), D)))",
+    "use_module(library(http/json))"
 ]))) :-
     verdict(Goal, Verdict),
     assertion(Verdict == accepted).
@@ -61,6 +69,11 @@ test(refuses_escapes_however_they_are_wrapped, forall(member(Goal-Culprit, [
     "maplist(G, [x])"-variable_goal,
     "use_module('/tmp/evil.pl')"-use_module/1,
     "F = '/tmp/evil.pl', \\+ \\+ (module_property(kb, file(F)) -> true ; use_module('/tmp/evil.pl'))"-use_module/1,
+    "maplist([File]>>(module_property(kb, file(File)) -> true ; shell(x)), [nope])"-shell/1,
+    "module_property(kb, file(F)), use_module(F)"-use_module/1,
+    "maplist(use_module, ['/tmp/evil.pl'])"-use_module/1,
+    "once((true ; true -> true ; shell(x)))"-shell/1,
+    "[]>>shell(x)"-('>>'/2),
     "use_module(library(process))"-use_module/1,
     "format('~@', [halt])"-format/2,
     "format(F, [x])"-format/2,
@@ -83,7 +96,7 @@ test(refuses_escapes_however_they_are_wrapped, forall(member(Goal-Culprit, [
     "F = format(\"~@\", [shell(x)]), throw(error(F, _))"-(throw/1),
     "maplist(throw, [format(\"~@\", [shell(x)])])"-(throw/1),
     "call(throw, format(\"~@\", [shell(x)]))"-(throw/1),
-    "catch(throw(format(\"~@\", [shell(x)])), E, message_to_string(E, S))"-(throw/1),
+    "catch(throw(format(\"~@\", [shell(x)])), E, true)"-(throw/1),
     "format(\"~@\", [shell(x)])"-(format/2),
     "format(atom(A), \"~W\", [a, [portray_goal(shell)]])"-(format/3),
     "F = \"~@\", format(F, [shell(x)])"-(format/2),
@@ -100,6 +113,144 @@ test(refuses_escapes_however_they_are_wrapped, forall(member(Goal-Culprit, [
 ]))) :-
     verdict(Goal, Verdict),
     assertion(Verdict == refused(Culprit)).
+
+% Random nestings of every construct that runs a goal, with one goal at one
+% leaf. A forbidden leaf must be refused wherever it lands, and the same
+% nesting around a harmless leaf must be accepted, so the refusal is not the
+% wrapper's doing.
+wrapper(G, (G, true)).
+wrapper(G, (true, G)).
+wrapper(G, (G ; true)).
+wrapper(G, (fail ; G)).
+wrapper(G, (G -> true ; true)).
+wrapper(G, (true -> G ; true)).
+wrapper(G, (true -> true ; G)).
+wrapper(G, (G *-> true ; true)).
+wrapper(G, (true -> G)).
+wrapper(G, (module_property(kb, file(F)) -> true ; G, atom(F))).
+wrapper(G, (\+ G)).
+wrapper(G, not(G)).
+wrapper(G, once(G)).
+wrapper(G, ignore(G)).
+wrapper(G, forall(true, G)).
+wrapper(G, forall(G, true)).
+wrapper(G, findall(x, G, _)).
+wrapper(G, findall(x, G, _, [])).
+wrapper(G, aggregate_all(count, G, _)).
+wrapper(G, bagof(X, X^G, _)).
+wrapper(G, setof(x, G, _)).
+wrapper(G, setup_call_cleanup(G, true, true)).
+wrapper(G, setup_call_cleanup(true, G, true)).
+wrapper(G, setup_call_cleanup(true, true, G)).
+wrapper(G, call_cleanup(true, G)).
+wrapper(G, catch(G, _, true)).
+wrapper(G, catch(true, _, G)).
+wrapper(G, limit(1, G)).
+wrapper(G, offset(0, G)).
+wrapper(G, distinct(G)).
+wrapper(G, distinct(x, G)).
+wrapper(G, order_by([asc(x)], G)).
+wrapper(G, with_output_to(string(_), G)).
+wrapper(G, with_mutex(m, G)).
+wrapper(G, kb:with_kb_mutex(G)).
+wrapper(G, with_kb_mutex(G)).
+wrapper(G, checks:with_kb_schema_version(1, G)).
+wrapper(G, rdf_transaction(G)).
+wrapper(G, snapshot(G)).
+wrapper(G, call(G)).
+wrapper(G, call([X]>>(atom(X), G), a)).
+wrapper(G, maplist([_]>>G, [a])).
+wrapper(G, maplist([_, _]>>G, [a], [b])).
+wrapper(G, maplist(Free/[_]>>(atom(Free), G), [a])).
+wrapper(G, foldl([_, A, A]>>G, [a], 0, _)).
+wrapper(G, include([_]>>G, [a], _)).
+wrapper(G, exclude([_]>>G, [a], _)).
+wrapper(G, partition([_]>>G, [a], _, _)).
+wrapper(G, predsort([O, _, _]>>(O = (<), G), [b, a], _)).
+
+% Forbidden goals, plain and as they look when the walker could be tempted to
+% trust something bound later: by a lambda, a list, a template, a unification.
+forbidden(shell(x)).
+forbidden(halt).
+forbidden(assertz(x)).
+forbidden(user:shell(x)).
+forbidden(maplist(shell, [x])).
+forbidden(call(shell, x)).
+forbidden(maplist([G]>>G, [shell(x)])).
+forbidden(maplist([M]>>(M:true), [user])).
+forbidden((G = shell(x), G)).
+forbidden((M = user, M:shell(x))).
+forbidden((findall(shell(x), true, [G]), call(G))).
+forbidden((F = '/tmp/evil.pl', use_module(F))).
+forbidden(maplist(use_module, ['/tmp/evil.pl'])).
+forbidden(maplist([F]>>(module_property(kb, file(F)) -> true ; use_module(F)), ['/tmp/evil.pl'])).
+forbidden(maplist([F]>>(module_property(kb, file(F)) -> true ; shell(F)), [nope])).
+forbidden(maplist([F]>>format(F, [x]), ["~@"])).
+forbidden((F = "~@", format(F, [shell(x)]))).
+forbidden(maplist([B]>>throw(B), [format("~@", [shell(x)])])).
+forbidden(maplist([E]>>catch(true, E, message_to_string(E, _)), [x])).
+forbidden(use_module(library(process))).
+
+nested(0, Goal, Goal) :- !.
+nested(Depth, Leaf, Nested) :-
+    findall(G-W, wrapper(G, W), Wrappers),
+    random_member(Template, Wrappers),
+    copy_term(Template, Inner-Nested),
+    Less is Depth - 1,
+    nested(Less, Leaf, Inner).
+
+goal_text(Goal, Text) :-
+    with_output_to(string(Text),
+                   ( \+ \+ ( numbervars(Goal, 0, _, [singletons(true)]),
+                             write_term(Goal, [quoted(true), numbervars(true)]) ) )).
+
+test(a_forbidden_goal_is_refused_however_deeply_it_is_nested) :-
+    set_random(seed(1192)),
+    findall(F, forbidden(F), Forbidden),
+    forall(
+        ( between(1, 3000, _),
+          random_between(1, 5, Depth),
+          random_member(Leaf0, Forbidden),
+          copy_term(Leaf0, Leaf) ),
+        ( nested(Depth, Leaf, Goal),
+          goal_text(Goal, Text),
+          verdict(Text, Verdict),
+          assertion(Text-Verdict \= Text-accepted) )).
+
+test(the_same_nestings_around_a_harmless_goal_are_accepted) :-
+    set_random(seed(1192)),
+    forall(
+        ( between(1, 1000, _), random_between(1, 5, Depth) ),
+        ( nested(Depth, true, Goal),
+          goal_text(Goal, Text),
+          verdict(Text, Verdict),
+          assertion(Text-Verdict == Text-accepted) )).
+
+test(every_wrapper_hides_a_forbidden_goal_from_no_one,
+     forall((wrapper(G, W), forbidden(F)))) :-
+    copy_term(G-W, F-Goal),
+    goal_text(Goal, Text),
+    verdict(Text, Verdict),
+    assertion(Verdict \== accepted).
+
+% An export that takes a goal must be walked as a meta-predicate.
+test(no_allowed_export_takes_a_goal_unwalked) :-
+    forall(
+        ( kibi_goal_guard:kibi_module(Module),
+          kibi_goal_guard:kibi_export(Module, Name/Arity),
+          functor(Head, Name, Arity),
+          predicate_property(Module:Head, meta_predicate(Spec)),
+          arg(_, Spec, Mode),
+          ( integer(Mode) ; Mode == (^) ; Mode == (//) ) ),
+        assertion(kibi_goal_guard:kibi_meta(Module, Head, _))).
+
+test(loads_only_the_core_modules_clients_call, [
+    error(domain_error(kibi_core_module, '../../evil.pl'), _)
+]) :-
+    kb:kb_use_core_module('../../evil.pl').
+
+test(loads_a_core_module_from_beside_kb) :-
+    kb:kb_use_core_module('checks.pl').
 
 test(every_unexported_predicate_on_the_list_exists,
      forall(kibi_goal_guard:kibi_private(Module, Name/Arity))) :-
