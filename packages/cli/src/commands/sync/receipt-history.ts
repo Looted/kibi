@@ -76,13 +76,12 @@ function filesById(
   for (const match of found.split("\n")) {
     const [named, line] = match.split("\0");
     if (line === undefined) continue;
-    const id = line
-      .slice(3)
-      .trim()
-      .replace(/^(["'])(.*)\1$/, "$2");
-    const list = files.get(id) ?? [];
-    list.push((named as string).slice(revision.length + 1));
-    files.set(id, list);
+    // An id holds no quote, so any around it are YAML's.
+    const id = line.slice(3).replace(/["']/g, "").trim();
+    const file = (named as string).slice(revision.length + 1);
+    const list = files.get(id);
+    if (list === undefined) files.set(id, [file]);
+    else list.push(file);
   }
   return files;
 }
@@ -114,7 +113,9 @@ function committedReceipts(
     files = filesById(workspaceRoot, revision);
     index.set(revision, files);
   }
-  for (const moved of files.get(testId) ?? []) {
+  const candidates = files.get(testId);
+  if (candidates === undefined) return undefined;
+  for (const moved of candidates) {
     const entity = committedEntity(workspaceRoot, moved, revision);
     if (entity?.type === "test" && entity.id === testId) {
       return { source: moved, receipts: receiptList(entity.proof_receipts) };

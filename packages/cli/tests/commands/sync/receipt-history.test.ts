@@ -1,4 +1,5 @@
-import { afterEach, describe, expect, test } from "bun:test";
+import { afterEach, describe, expect, spyOn, test } from "bun:test";
+import * as childProcess from "node:child_process";
 import { execFileSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -205,10 +206,23 @@ describe("receiptHistoryQuarantine", () => {
 
   test("holds a moved test to the history of the file it came from", () => {
     const { workspace, git } = repository();
-    // The id may be quoted, and other files may name the same id.
-    writeFileSync(path.join(workspace, "notes.md"), "---\nid: TEST-x\n---\n");
-    writeFileSync(
-      path.join(workspace, source),
+    const write = (file: string, text: string) =>
+      writeFileSync(path.join(workspace, file), text);
+    // Other files name the same id: a requirement, another test that quotes it
+    // in its body, and a note. None of them is the test.
+    write(
+      "a-req.md",
+      "---\nid: TEST-x\ntitle: r\ntype: req\nstatus: open\n---\nbody\n",
+    );
+    write(
+      "b-other.md",
+      `${document([]).replace("TEST-x", "TEST-b")}id: TEST-x\n`,
+    );
+    write("zz-note.md", "---\nid: TEST-x\n---\n");
+    write("a-broken.md", "---\nid: TEST-x\n: [\n---\n");
+    // The id may be quoted.
+    write(
+      source,
       document([first, second]).replace("id: TEST-x", 'id: "TEST-x"'),
     );
     git("add", "-A");
@@ -218,6 +232,7 @@ describe("receiptHistoryQuarantine", () => {
     git("mv", source, moved);
     const judged = (testId: string, receipts: object[]) =>
       receiptHistoryQuarantine(workspace, moved, testId, receipts, "h");
+    const calls = spyOn(childProcess, "spawnSync");
     // Most of the document is its receipts, so Git itself sees no rename.
     expect(judged("TEST-x", [])).toEqual(
       expect.objectContaining({
@@ -226,8 +241,58 @@ describe("receiptHistoryQuarantine", () => {
         fix: `Restore the committed receipts (they are in ${source}: git show HEAD:./${source}), then record new evidence with kibi prove and drop superseded receipts with kibi proof compact, not by hand. Then run kibi sync.`,
       }),
     );
+    // One search of the id lines finds every candidate.
+    expect(
+      calls.mock.calls
+        .map((call) => call[1] as string[])
+        .filter(([command]) => command === "grep"),
+    ).toContainEqual([
+      "grep",
+      "-z",
+      "-E",
+      "^id:[[:space:]]",
+      "HEAD",
+      "--",
+      "*.md",
+      "*.mdx",
+    ]);
+    calls.mockRestore();
     expect(judged("TEST-x", [first, second])).toBeNull();
     expect(judged("TEST-y", [])).toBeNull();
+  });
+
+  test("searches each commit once for the tests that moved", () => {
+    const { workspace, commit } = repository();
+    commit([first]);
+    const judged = (index: Map<string, Map<string, string[]>>) =>
+      receiptHistoryQuarantine(
+        workspace,
+        "tests/TEST-moved.md",
+        "TEST-x",
+        [],
+        "h",
+        index,
+      );
+    const index = new Map<string, Map<string, string[]>>();
+    expect(judged(index)).not.toBeNull();
+    expect([...(index.get("HEAD")?.keys() ?? [])]).toEqual(["TEST-x"]);
+    // What was listed before is not listed again.
+    expect(
+      judged(
+        new Map([
+          ["HEAD", new Map()],
+          ["MERGE_HEAD", new Map()],
+        ]),
+      ),
+    ).toBeNull();
+  });
+
+  test("holds a committed document whose id changed to its own history", () => {
+    const { workspace, commit } = repository();
+    commit([first]);
+    expect(
+      receiptHistoryQuarantine(workspace, source, "TEST-renamed", [], "h"),
+    ).not.toBeNull();
   });
 
   test("admits every source but those that failed ingestion or rewrote receipts", () => {

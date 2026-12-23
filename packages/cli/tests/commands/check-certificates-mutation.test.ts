@@ -287,4 +287,11 @@ describe("writeCertificates", () => {
       ["close", { status: "success", result: 0 }],
     ]);
   });
+
+  test("says why the engine could not write the bundle", async () => {
+    answer({}, { success: false, error: "boom" });
+    await expect(
+      writeCertificates(path.join(root, "never.json")),
+    ).rejects.toThrow("Certificate generation query failed: boom");
+  });
 });
