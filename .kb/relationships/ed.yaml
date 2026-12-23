@@ -475,3 +475,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-c3f2dfb8ec8c
+  - type: covered_by
+    from: SYM-vscode-symbol-relationships
+    to: TEST-e2e-vscode-extension-lifecycle
+    created_at: 2026-12-23T13:24:21.283Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-f23494c3fa1b

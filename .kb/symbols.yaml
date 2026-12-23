@@ -65691,6 +65691,8 @@ symbols:
       recorded_at: 2026-12-23T02:24:35.527Z
     relationships:
       - type: covered_by
+        target: TEST-e2e-vscode-extension-lifecycle
+      - type: covered_by
         target: TEST-vscode-traceability
       - type: implements
         target: REQ-vscode-source-to-kb
