@@ -83,6 +83,52 @@ describe("signoff views in the OpenCode TUI", () => {
     });
   });
 
+  test("polls again after a watcher fails to arm or reports an error", async () => {
+    const root = workspace();
+    writeView(root, { kind: "summary", requirements: [{}] }, "");
+    let attempts = 0;
+    let closed = 0;
+    let fail: (() => void) | undefined;
+    let changed: (() => void) | undefined;
+    const watchDirectory = ((
+      _dir: string,
+      _options: unknown,
+      listener: () => void,
+    ) => {
+      changed = listener;
+      attempts += 1;
+      if (attempts === 1) throw new Error("no watch handles left");
+      return {
+        on: (_event: string, listener: () => void) => {
+          fail = listener;
+        },
+        close: () => {
+          closed += 1;
+        },
+      };
+    }) as unknown as typeof watch;
+    const seen: number[] = [];
+    const stop = watchSignoff(
+      root,
+      (latest) => seen.push(latest.count),
+      5,
+      watchDirectory,
+    );
+    const until = async (done: () => boolean): Promise<void> => {
+      for (let turn = 0; turn < 400 && !done(); turn += 1) await Bun.sleep(5);
+    };
+    await until(() => attempts === 2);
+    // Nothing was written since the watch started, so an event reports nothing.
+    changed?.();
+    fail?.();
+    expect(closed).toBe(1);
+    await until(() => attempts === 3);
+    stop();
+    expect(attempts).toBe(3);
+    expect(closed).toBe(2);
+    expect(seen).toEqual([]);
+  });
+
   test("calls back when kibi signoff writes a new view", async () => {
     const root = workspace();
     const seen: number[] = [];

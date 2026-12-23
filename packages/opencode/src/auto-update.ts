@@ -390,7 +390,9 @@ function removeSpecifierCacheDirs(cacheDir: string): boolean {
   for (const packageName of PACKAGE_NAMES) {
     const slash = packageName.lastIndexOf("/");
     const dir =
-      slash === -1 ? cacheDir : path.join(cacheDir, packageName.slice(0, slash));
+      slash === -1
+        ? cacheDir
+        : path.join(cacheDir, packageName.slice(0, slash));
     const prefix = `${packageName.slice(slash + 1)}@`;
     if (!fs.existsSync(dir)) continue;
     for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
@@ -452,7 +454,9 @@ export function activeInstallWorkspace(): string {
   const packagesCacheDir = getOpenCodePackagesCacheDir();
   for (const dir of [getOpenCodeConfigDir(), getOpenCodeCacheRoot()]) {
     const installed = PACKAGE_NAMES.some((packageName) =>
-      fs.existsSync(path.join(dir, "node_modules", packageName, "package.json")),
+      fs.existsSync(
+        path.join(dir, "node_modules", packageName, "package.json"),
+      ),
     );
     if (installed) return dir;
   }
