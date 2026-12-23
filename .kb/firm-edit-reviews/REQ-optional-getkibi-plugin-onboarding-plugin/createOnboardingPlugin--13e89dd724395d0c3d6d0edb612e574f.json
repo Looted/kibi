@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "requirementId": "REQ-optional-getkibi-plugin-onboarding-plugin",
+  "sourceFile": "packages/plugin-onboarding/src/index.ts",
+  "symbol": "createOnboardingPlugin",
+  "verdict": "keeps",
+  "note": "Only an unused import name is dropped; the function is unchanged, asks for no network or secrets, and loads the local bundle, whose hashes and parity are verified at packaging and by the plugin's tests.",
+  "statementHash": "sha256:df57ed77667b69e94397ca821e618431d4453a7e299253e834ad6847eee9c845",
+  "codeHash": "sha256:ca9a4ac75017db96a8be3e2341617a70f52dd4ca91e686aa427629a9120cd9a2",
+  "startLine": 46,
+  "endLine": 81,
+  "recordedAt": "2026-12-23T13:47:14.851Z"
+}

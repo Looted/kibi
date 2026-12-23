@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-prolog-rpc-entity-properties",
+  "sourceFile": "packages/cli/src/prolog.ts",
+  "symbol": "PrologProcess.rpc",
+  "verdict": "not_applicable",
+  "note": "Client transport that hands the server result back unchanged and builds no entity properties of its own.",
+  "statementHash": "sha256:547f9e8ee48fec4978da9653bbf8b95caf34b7a68a2e84cf3c8433d493d31356",
+  "codeHash": "sha256:f0fc13c903c304e7c676bbcab58ffa5269521b37b717b9d45c14ec73d203e54d",
+  "recordedAt": "2026-12-23T17:38:28.396Z"
+}

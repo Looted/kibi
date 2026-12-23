@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-prolog-rpc-entity-properties",
+  "sourceFile": "packages/cli/src/prolog/frame-protocol.ts",
+  "symbol": "decodeJsonRpcSegment",
+  "verdict": "not_applicable",
+  "note": "Client side decoder that returns the server's JSON exactly as parsed and builds no entity properties.",
+  "statementHash": "sha256:547f9e8ee48fec4978da9653bbf8b95caf34b7a68a2e84cf3c8433d493d31356",
+  "codeHash": "sha256:a9b122cf8458c1bbbdfc3f51a1f04f93b4355486f051e3f93fb9c6a055e97e10",
+  "recordedAt": "2026-12-23T17:38:28.396Z"
+}

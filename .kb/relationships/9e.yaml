@@ -734,3 +734,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-eb57c14c6e11
+  - type: implements
+    from: SYM-external-allowlist-external-offline-only-operations
+    to: REQ-bootstrap-offline-semantic-enrichment
+    created_at: 2026-12-22T11:05:26.481Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-d81f8ace72e6
+  - type: covered_by
+    from: SYM-external-allowlist-external-offline-only-operations
+    to: TEST-bootstrap-offline-plugins
+    created_at: 2026-12-22T11:05:26.494Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-8c753768275c

@@ -65,6 +65,7 @@ export function writePackedInstallManifest(
           "@getkibi/plugin-jev": `file:${tarballs["plugin-jev"]}`,
           "@getkibi/plugin-ui": `file:${tarballs["plugin-ui"]}`,
           "@getkibi/plugin-local-semantic": `file:${tarballs["plugin-local-semantic"]}`,
+          "@getkibi/plugin-onboarding": `file:${tarballs["plugin-onboarding"]}`,
           "@getkibi/plugin-treesitter": `file:${tarballs["plugin-treesitter"]}`,
           ...Object.fromEntries(
             languagePackDirs.map((pack) => [

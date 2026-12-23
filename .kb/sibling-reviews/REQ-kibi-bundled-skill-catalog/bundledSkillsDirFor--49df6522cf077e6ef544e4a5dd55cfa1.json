@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-bundled-skill-catalog",
+  "sourceFile": "packages/cli/src/public/skill-system/loader.ts",
+  "symbol": "bundledSkillsDirFor",
+  "verdict": "not_applicable",
+  "note": "This function only picks the bundled skills directory; which skills the directory holds is not decided here.",
+  "statementHash": "sha256:bb669e1036e156f9c43d3b496f967e6cb50007bbcb92221172928c749a47d6a8",
+  "codeHash": "sha256:05db11069867d4346c9ce104dfdc3bec0450c458d0fdf81d90ed932e90331bbb",
+  "recordedAt": "2026-12-23T17:46:48.061Z"
+}

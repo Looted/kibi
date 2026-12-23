@@ -594,3 +594,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-fddabaa557d4
+  - type: implements
+    from: SYM-external-allowlist-external-onboarding-harvester-operations
+    to: REQ-onboarding-harvester-host-composition
+    created_at: 2026-12-22T11:04:52.020Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-6629848577e8
+  - type: covered_by
+    from: SYM-external-allowlist-external-onboarding-harvester-operations
+    to: TEST-bootstrap-offline-plugins
+    created_at: 2026-12-22T11:04:52.026Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-b78e4047db34

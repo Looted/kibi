@@ -6,7 +6,7 @@ All agent policy lives in [AGENTS.md](../AGENTS.md); follow it. Development setu
 
 ## Stack
 
-- Bun 1.4 (package manager and runtime), Node.js 24 for npm publishing
+- Bun 1.5 (package manager and runtime), Node.js 24 for npm publishing
 - SWI-Prolog 9.0+ on `PATH` (or `KIBI_SWIPL`) in a source checkout; published packages bundle it
 - Bun workspaces under `packages/*`; the core engine is `packages/core`, the CLI `packages/cli`, the MCP server `packages/mcp`, and agent-host integrations `packages/{claude,codex,cursor,opencode,zcode,vscode}`
 

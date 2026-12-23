@@ -667,6 +667,11 @@ describe("runEngineDaemon in-process", () => {
       return this.query(goal);
     });
     restores.push(() => readQuery.mockRestore());
+    const checked = spyOn(
+      PrologProcess.prototype,
+      "checkGoal",
+    ).mockResolvedValue({ success: true, bindings: {} });
+    restores.push(() => checked.mockRestore());
     const query = spyOn(PrologProcess.prototype, "query").mockImplementation(
       async (goal) => {
         if (goal === "kb_save") {
@@ -770,6 +775,11 @@ describe("runEngineDaemon in-process", () => {
       return this.query(goal);
     });
     restores.push(() => readQuery.mockRestore());
+    const checked = spyOn(
+      PrologProcess.prototype,
+      "checkGoal",
+    ).mockResolvedValue({ success: true, bindings: {} });
+    restores.push(() => checked.mockRestore());
     const query = spyOn(PrologProcess.prototype, "query").mockImplementation(
       async (goal) => {
         if (goal === "kb_save") {
@@ -869,6 +879,11 @@ describe("runEngineDaemon in-process", () => {
       return this.query(goal);
     });
     restores.push(() => readQuery.mockRestore());
+    const checked = spyOn(
+      PrologProcess.prototype,
+      "checkGoal",
+    ).mockResolvedValue({ success: true, bindings: {} });
+    restores.push(() => checked.mockRestore());
     const query = spyOn(PrologProcess.prototype, "query").mockImplementation(
       async (goal) => {
         const text = Array.isArray(goal) ? goal.join(", ") : goal;
@@ -1051,6 +1066,11 @@ describe("runEngineDaemon in-process", () => {
       return this.query(goal);
     });
     restores.push(() => readQuery.mockRestore());
+    const checked = spyOn(
+      PrologProcess.prototype,
+      "checkGoal",
+    ).mockResolvedValue({ success: true, bindings: {} });
+    restores.push(() => checked.mockRestore());
     const query = spyOn(PrologProcess.prototype, "query").mockImplementation(
       async (goal) => {
         if (goal === "kb_test_active_query") {

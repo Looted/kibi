@@ -17,6 +17,7 @@ import {
   captureDiffSnapshot,
   captureStagedSnapshot,
   mergeResolutionBase,
+  readBlobsInBatches,
   renameResolutionBase,
 } from "../../src/traceability/git-change-snapshot.js";
 
@@ -648,7 +649,7 @@ describe("readBlobs response checks", () => {
     const fake = path.join(fakeDir, "git");
     writeFileSync(
       fake,
-      `#!/bin/sh\nif [ "$1" = cat-file ] && [ "$2" = --batch ]; then cat "${fakeDir}/out"; exit 0; fi\nexec /usr/bin/git "$@"\n`,
+      `#!/bin/sh\nif [ "$1" = cat-file ] && [ "$2" = --batch ]; then cat "${fakeDir}/out"; exit 0; fi\nif [ "$1" = cat-file ] && [ "$2" = --batch-check ]; then while read -r id; do echo "$id blob 2"; done; exit 0; fi\nexec /usr/bin/git "$@"\n`,
     );
     chmodSync(fake, 0o755);
   });
@@ -1341,5 +1342,24 @@ describe("snapshot Git calls", () => {
         "b",
       ]);
     });
+  });
+});
+
+describe("readBlobsInBatches", () => {
+  test("returns each blob's own bytes, once per object", () => {
+    const root = repo();
+    commit(root, { a: "first\n", b: Buffer.from([0, 255, 10]) });
+    const [a, b] = [blob(root, "a"), blob(root, "b")];
+    const blobs = readBlobsInBatches(root, [a, b, a]);
+    expect([...blobs]).toStrictEqual([
+      [a, Buffer.from("first\n")],
+      [b, Buffer.from([0, 255, 10])],
+    ]);
+    expect(readBlobsInBatches(root, []).size).toBe(0);
+    const single = gitCalls(() => readBlobsInBatches(root, [a]));
+    expect([...single.result]).toStrictEqual([[a, Buffer.from("first\n")]]);
+    expect(
+      callsOf(single.calls, "cat-file").map((call) => call[1]),
+    ).toStrictEqual(["--batch"]);
   });
 });

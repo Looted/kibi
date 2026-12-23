@@ -254,12 +254,36 @@ describe("Zod v4 canonical domain schema and Prolog codegen", () => {
     });
   });
 
-  test("parseYaml refuses a mapping entry with an empty or null key", () => {
-    for (const text of ["a: 1\n: b", '"": 1', "~: 1", "o:\n  null: 2"]) {
+  test("parseYaml refuses a mapping entry with a lost or null key", () => {
+    for (const text of ["a: 1\n: b", "~: 1", "o:\n  null: 2", "- {: b}"]) {
       expect(() => parseYaml(text)).toThrow("incomplete explicit mapping pair");
     }
     expect(parseYaml("a: null\nb: ''")).toEqual({ a: null, b: "" });
-    // A quoted "null" is an ordinary key.
+    // A quoted empty key or "null" is an ordinary key.
+    expect(parseYaml('"": 1')).toEqual({ "": 1 });
+    expect(parseYaml("o:\n  '': none")).toEqual({ o: { "": "none" } });
     expect(parseYaml('"null": 1')).toEqual({ null: 1 });
+  });
+
+  test("writes a value of a type no codec handles as quoted text", () => {
+    expect(serializeEntityFieldValue("owner", 5n)).toBe('"5"');
+  });
+
+  test("stringifyYaml wraps long text only at a positive line width", () => {
+    const value = { note: "one two three four five six seven eight nine ten" };
+    expect(
+      stringifyYaml(value, { lineWidth: 20 }).split("\n").length,
+    ).toBeGreaterThan(2);
+    expect(stringifyYaml(value, { lineWidth: -1 })).toBe(
+      "note: one two three four five six seven eight nine ten\n",
+    );
+  });
+
+  test("parseFrontmatter reads front matter that is not a mapping as no fields", () => {
+    expect(parseFrontmatter("---\n- a\n- b\n---\nBody\n")).toMatchObject({
+      data: {},
+      content: "Body\n",
+      hasFrontmatter: true,
+    });
   });
 });

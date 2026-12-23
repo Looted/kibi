@@ -659,6 +659,66 @@ describe("Phase 1 storage, frontmatter, recovery, sandbox, and rebase invariants
     }
     expect(existsSync(marker)).toBe(false);
 
+    // A store named by the client would run the directives of its .pl files.
+    const store = path.join(ws.root, "named-store");
+    mkdirSync(store);
+    writeFileSync(
+      path.join(store, "kb.pl"),
+      `:- open('${marker}', write, S), close(S).\n`,
+    );
+    for (const goal of [
+      `kb_detach, kb_attach('${store}')`,
+      `kb:kb_migrate_legacy('${store}', '${store}-to')`,
+      // Text after the first term would not run; it is refused, not dropped.
+      "kb_entity(X, Y, Z). kb_entity(A, B, C).",
+    ]) {
+      const res = await sendRawEngineFrame(socket, {
+        id: id++,
+        protocolVersion: 1,
+        workspaceRoot: ws.root,
+        branch: "main",
+        packageVersions,
+        prologIdentity,
+        method: "query",
+        goal,
+      });
+      expect(res.ok).toBe(false);
+      expect(String(res.error ?? "")).toContain(
+        "Kibi engine accepts only typed Kibi predicates",
+      );
+    }
+    expect(existsSync(marker)).toBe(false);
+
+    const large = await sendRawEngineFrame(socket, {
+      id: id++,
+      protocolVersion: 1,
+      workspaceRoot: ws.root,
+      branch: "main",
+      packageVersions,
+      prologIdentity,
+      method: "query",
+      goal: `atom_length("${"a".repeat(16_000_000)}", N)`,
+    });
+    expect((large.result as { bindings: { N: string } }).bindings.N).toBe(
+      "16000000",
+    );
+    // More terms than Prolog's stack holds.
+    const tooLarge = await sendRawEngineFrame(socket, {
+      id: id++,
+      protocolVersion: 1,
+      workspaceRoot: ws.root,
+      branch: "main",
+      packageVersions,
+      prologIdentity,
+      method: "query",
+      goal: `length([${"a,".repeat(30_000_000)}a], N)`,
+    });
+    expect(tooLarge.ok).toBe(false);
+    expect(String(tooLarge.error ?? "")).toContain(
+      "Not enough resources: stack",
+    );
+    expect(String(tooLarge.error ?? "")).not.toContain("typed Kibi predicates");
+
     const valid = await sendRawEngineFrame(socket, {
       id: id++,
       protocolVersion: 1,

@@ -4,10 +4,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import {
-  branchStorePath,
-  ensureBranchStoreManifest,
-} from "@getkibi/runtime";
+import { branchStorePath, ensureBranchStoreManifest } from "@getkibi/runtime";
 import { MCP_TOOL_ORDER } from "../src/tools-config.js";
 import {
   execSync,
