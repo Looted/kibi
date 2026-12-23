@@ -552,6 +552,20 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-197ce9a3243e
+  - type: implements
+    from: SYM-code-trace-trace-touches
+    to: REQ-kibi-check-domain-staged-read
+    created_at: 2026-12-19T19:32:07.968Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-7f595e237f06
+  - type: covered_by
+    from: SYM-code-trace-trace-touches
+    to: TEST-kibi-domain-staged-read
+    created_at: 2026-12-19T19:32:07.991Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-5f506e3f3d8c
   - type: constrains
     from: REQ-property-alignment-providers-return-only-supplied
     to: FACT-SUBJ-kibi-property-alignment-capability

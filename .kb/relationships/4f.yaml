@@ -591,6 +591,13 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-07649f677af1
+  - type: assumes
+    from: SCEN-kibi-domain-member-coverage
+    to: FACT-PROP-kibi-domain-coverage
+    created_at: 2026-12-18T14:51:55.062Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-0d10a04b3db8
   - type: executable_for
     from: SYM-awkward-awkward-workspace-path-forms
     to: TEST-ci-differential-job-fail-pull-request

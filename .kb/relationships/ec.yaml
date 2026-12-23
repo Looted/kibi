@@ -321,6 +321,13 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-c00f07526564
+  - type: assumes
+    from: SCEN-kibi-domain-staged-read
+    to: FACT-PROP-kibi-domain-staged-read
+    created_at: 2026-12-19T17:14:21.860Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-16ab3261e375
   - type: validates
     from: TEST-property-alignment-capability
     to: SCEN-property-alignment-capability

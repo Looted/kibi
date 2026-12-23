@@ -75,6 +75,7 @@ import {
 } from "./concurrent-collectors.js";
 import { collectDecisionFirmnessViolations } from "./decision-firmness.js";
 import { executeStatus } from "./discovery-executors.js";
+import { collectDomainCoverageViolations } from "./domain-coverage.js";
 import { collectEntityContextViolations } from "./entity-context.js";
 import { collectEvidenceFloorViolations } from "./evidence-floor.js";
 import { tagBlocks } from "./finding-blocks.js";
@@ -570,6 +571,13 @@ export async function executeCheck(
     const proofContractClaims = startCollector(() =>
       collectProofContractClaimViolations(engineContext, rulesAllowlist),
     );
+    const domainCoverage = startCollector(() =>
+      collectDomainCoverageViolations(engineContext, rulesAllowlist, {
+        freshEvidence: args.freshEvidence === true,
+        checkedAt,
+        snapshotEvidence,
+      }),
+    );
     const positiveScenario = startCollector(() =>
       collectPositiveScenarioViolations(engineContext, rulesAllowlist),
     );
@@ -695,6 +703,7 @@ export async function executeCheck(
       checkPolicy,
       evidenceFloor,
       proofContractClaims,
+      domainCoverage,
       positiveScenario,
     ] as const;
     const merged = derived(
@@ -729,8 +738,12 @@ export async function executeCheck(
       analysisCache,
       evaluation,
       scope,
+      // rationale: Promise.allSettled resolves undefined or placeholder entries as fulfilled immediately
+      // Stryker disable next-line ConditionalExpression,ArrayDeclaration
       ...(fullQuality !== undefined ? [fullQuality] : []),
       statusPlan,
+      // rationale: Promise.allSettled resolves undefined or placeholder entries as fulfilled immediately
+      // Stryker disable next-line ConditionalExpression,ArrayDeclaration
       ...(symbolDebt !== undefined ? [symbolDebt] : []),
     ]);
 

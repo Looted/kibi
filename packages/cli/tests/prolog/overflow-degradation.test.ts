@@ -246,11 +246,20 @@ describe("perContractTestBindings", () => {
     const prolog = {
       query: async (goal: string) => {
         goals.push(goal);
-        return { success: true, bindings: { Results: "[]" } };
+        const bindings: Record<string, string> = goal.includes(
+          "domain_sources_json",
+        )
+          ? { JsonString: "[]" }
+          : { Results: "[]" };
+        return { success: true, bindings };
       },
     };
     expect(await perContractTestBindings(contextWith(prolog))).toBeNull();
-    expect(goals).toEqual(["kb_query_proof_contracts(none,100,0,Results)"]);
+    // The bounded projection, then the list of code-read domains: nothing
+    // reads a receipt history.
+    expect(goals).toHaveLength(2);
+    expect(goals[0]).toBe("kb_query_proof_contracts(none,100,0,Results)");
+    expect(goals[1]).toContain("discovery:domain_sources_json(JsonString)");
   });
 
   test("returns null only when per-contract binding is not applicable", async () => {

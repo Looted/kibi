@@ -454,6 +454,13 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-6b2a40be22bd
+  - type: assumes
+    from: SCEN-kibi-schema-23-domain-coverage
+    to: FACT-PROP-kibi-schema-23-domain-coverage
+    created_at: 2026-12-18T15:03:46.552Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-6459cc0cb2be
   - type: executable_for
     from: SYM-test-vibe-guarded-change-warns
     to: TEST-vibe-guarded-change-warns
