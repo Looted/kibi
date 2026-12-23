@@ -321,7 +321,7 @@ describe("composite specs", () => {
     await expect(
       modelSpec.execute({ mode: "x" } as never, context),
     ).rejects.toThrow(
-      /^mode must be one of: analyze, requirement, predicates$/,
+      /^mode must be one of: analyze, requirement, predicates, test-plan$/,
     );
   });
 });

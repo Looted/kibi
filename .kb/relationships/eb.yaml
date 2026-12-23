@@ -552,3 +552,45 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-9f4a126646cd
+  - type: constrains
+    from: REQ-plugin-onboarding-tokenizer-preprocessing
+    to: FACT-SUBJ-kibi-plugin-onboarding
+    created_at: 2026-12-22T11:06:39.787Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-def8810bddc3
+  - type: specified_by
+    from: REQ-plugin-onboarding-tokenizer-preprocessing
+    to: SCEN-plugin-onboarding-offline-parity
+    created_at: 2026-12-22T11:06:39.830Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-bf3eef16b63f
+  - type: specified_by
+    from: REQ-plugin-onboarding-tokenizer-preprocessing
+    to: SCEN-NEG-plugin-onboarding-integrity
+    created_at: 2026-12-22T11:06:39.840Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-90db17d76d72
+  - type: requires_property
+    from: REQ-plugin-onboarding-tokenizer-preprocessing
+    to: FACT-PROP-plugin-onboarding-deterministic-tokenizer
+    created_at: 2026-12-22T11:07:03.602Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-a720b177d91b
+  - type: implements
+    from: SYM-plugin-onboarding-wordpiece-tokenizer
+    to: REQ-plugin-onboarding-tokenizer-preprocessing
+    created_at: 2026-12-22T11:30:33.787Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-af1c42cb7ad0
+  - type: covered_by
+    from: SYM-plugin-onboarding-wordpiece-tokenizer
+    to: TEST-plugin-onboarding
+    created_at: 2026-12-22T11:30:33.805Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-18a58777717d

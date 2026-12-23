@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-onboarding-harvester-host-composition",
+  "sourceFile": "packages/plugin-sdk/src/capabilities/onboarding-harvester.ts",
+  "symbol": "HARVESTED_DOC_SPAN_KINDS",
+  "verdict": "not_applicable",
+  "note": "HARVESTED_DOC_SPAN_KINDS belongs to REQ-onboarding-harvester-input-contract (SDK capability ID, closed enums, and doc/symbol input type definitions) and does not implement REQ-onboarding-harvester-host-composition (CLI host registry resolution, allowlist gating, and augment/replace composition fallback), which is owned by a separate layer.",
+  "statementHash": "sha256:ed6e147935fbb5cf51071343d799d013c93aa44ab239aea6f837708d04c6a28f",
+  "codeHash": "sha256:cbb600251b37586eb516a2b41d5fbae68937d6b72fef3eaab6920425e47f4452",
+  "recordedAt": "2026-12-22T23:38:58.970Z"
+}

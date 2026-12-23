@@ -859,6 +859,42 @@ describe("executeReviewFirmEdit", () => {
       ).toEqual([["helper", FIRM_EDIT_REMOVED_CODE_HASH, 0, 0]]);
     });
 
+    test("reads HEAD's knowledge once per call, however many reviews need it", async () => {
+      const root = workspace();
+      manifest(root, "src/utils.ts");
+      let reads = 0;
+      const counting: ReviewFirmEditDeps = {
+        ...withHead("extractor-limitation"),
+        headKnowledge: () => {
+          reads += 1;
+          return [
+            record("helper", "src/keys.ts", "extractor-limitation"),
+            record("other", "src/keys.ts", "extractor-limitation"),
+          ];
+        },
+      };
+      const call = () =>
+        executeReviewFirmEdit(
+          {
+            reviews: [entry({ symbol: "helper" }), entry({ symbol: "other" })],
+            dryRun: true,
+          },
+          context(root),
+          counting,
+        );
+      const result = await call();
+      expect(result.structuredContent).toMatchObject({
+        receipts: [
+          { symbol: "helper", codeHash: FIRM_EDIT_REMOVED_CODE_HASH },
+          { symbol: "other", codeHash: FIRM_EDIT_REMOVED_CODE_HASH },
+        ],
+      });
+      expect(reads).toBe(1);
+      // A later call reads it afresh.
+      await call();
+      expect(reads).toBe(2);
+    });
+
     test("is refused without a reason, for another file, or while a record still links it", async () => {
       const root = workspace();
       manifest(root, "src/utils.ts");

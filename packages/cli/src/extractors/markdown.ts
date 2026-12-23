@@ -961,6 +961,20 @@ function extractFromMarkdownContent(
               },
             );
           }
+          if (
+            field !== "value_number" &&
+            Number.isInteger(data[field]) &&
+            !Number.isSafeInteger(data[field])
+          ) {
+            throw new FrontmatterError(
+              `${field} must be a safe integer, not ${String(data[field])}`,
+              filePath,
+              {
+                classification: "Unsafe Integer",
+                hint: `Write ${field} between -(2^53-1) and 2^53-1, or remove the field.`,
+              },
+            );
+          }
           (entity as unknown as Record<string, unknown>)[field] = data[field];
         }
       }

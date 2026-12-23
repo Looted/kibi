@@ -248,7 +248,7 @@ describe("evaluator-owned Kibi MCP evidence", () => {
 writeFileSync(${JSON.stringify(pidPath)}, String(process.pid));
 console.error("ready");
 process.on("SIGTERM", () => {});
-await new Promise(() => {});
+setInterval(() => {}, 60_000);
 `,
       { mode: 0o700 },
     );
@@ -363,7 +363,7 @@ for await (const line of createInterface({ input: process.stdin })) {
 writeFileSync(${JSON.stringify(pidPath)}, String(process.pid));
 console.error("ready");
 process.on("SIGTERM", () => {});
-await new Promise(() => {});
+setInterval(() => {}, 60_000);
 `,
       { mode: 0o700 },
     );

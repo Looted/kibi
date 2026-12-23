@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-vscode-traceability",
+  "sourceFile": "packages/vscode/src/activation/treeView.ts",
+  "symbol": "registerTreeView",
+  "verdict": "not_applicable",
+  "note": "Registers and refreshes the tree view only; it reads and builds no link between knowledge and code.",
+  "statementHash": "sha256:3ba7e2e652c8dba837b1bb4a2d52abefb1b46b251d750da884ad933746a3b09d",
+  "codeHash": "sha256:a3884365eff44b8400986b7c91e0a03f2950b6dbf273ec27c17d42ea1f11af68",
+  "recordedAt": "2026-12-23T17:53:11.545Z"
+}

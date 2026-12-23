@@ -22,6 +22,7 @@ import {
   KIBI_PLUGIN_API_VERSION,
   defineKibiPlugin,
 } from "@getkibi/plugin-sdk";
+import { createBuiltinOnboardingHarvester } from "./onboarding/builtin-onboarding-harvester.js";
 import { createBuiltinOntologyPack } from "./ontology/builtin-ontology-pack.js";
 import { createBuiltinSemanticClassifier } from "./semantic/builtin-classifier.js";
 import {
@@ -86,6 +87,10 @@ export {
 } from "./symbols/ts-morph-shared.js";
 
 export {
+  BuiltinOnboardingHarvester,
+  createBuiltinOnboardingHarvester,
+} from "./onboarding/builtin-onboarding-harvester.js";
+export {
   BuiltinPropertyAlignment,
   createBuiltinPropertyAlignment,
   propertyDimensionsCompatible,
@@ -121,6 +126,7 @@ export const kibiPlugin = defineKibiPlugin({
     symbolExtractorV2: createBuiltinTsMorphSymbolExtractorV2(),
     vocabularyAlignment: createBuiltinVocabularyAlignment(),
     propertyAlignment: createBuiltinPropertyAlignment(),
+    onboardingHarvester: createBuiltinOnboardingHarvester(),
     // Kibi's own rules live in core; the builtin adds no check policy.
     checkPolicy: {
       id: "kibi-plugin-builtin.check-policy",

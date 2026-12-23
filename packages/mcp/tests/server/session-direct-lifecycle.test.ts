@@ -150,7 +150,7 @@ describe.serial("direct session lifecycle coverage", () => {
     await session.resetProlog("unit reset");
     process.env.KIBI_BRANCH = "bad/branch";
 
-    expect(session.ensureProlog()).rejects.toThrow(
+    await expect(session.ensureProlog()).rejects.toThrow(
       "Invalid branch name from KIBI_BRANCH",
     );
     expect(second).toBe(first);
@@ -196,7 +196,7 @@ describe.serial("direct session lifecycle coverage", () => {
       return { success: true };
     });
     process.env.KIBI_BRANCH = "save-fail";
-    expect(session.ensureProlog()).rejects.toThrow("save denied");
+    await expect(session.ensureProlog()).rejects.toThrow("save denied");
 
     await session.resetProlog("after save failure");
     process.env.KIBI_BRANCH = "develop";
@@ -206,7 +206,7 @@ describe.serial("direct session lifecycle coverage", () => {
         ? { success: false, error: "attach denied" }
         : { success: true };
     });
-    expect(session.ensureProlog()).rejects.toThrow("attach denied");
+    await expect(session.ensureProlog()).rejects.toThrow("attach denied");
 
     fakeProlog.start.mockImplementation(async () => {
       await session.resetProlog("during initialization");
@@ -215,7 +215,7 @@ describe.serial("direct session lifecycle coverage", () => {
       calls.push(goal);
       return { success: true };
     });
-    expect(session.ensureProlog()).rejects.toThrow(
+    await expect(session.ensureProlog()).rejects.toThrow(
       "reset while initialization was in progress",
     );
   });
@@ -304,7 +304,7 @@ describe.serial("direct session lifecycle coverage", () => {
         ? { success: false, error: "detach denied" }
         : { success: true };
     });
-    expect(session.ensureProlog()).rejects.toThrow("detach denied");
+    await expect(session.ensureProlog()).rejects.toThrow("detach denied");
 
     session.resetSessionStateForTests();
     const workspace = createWorkspace();
@@ -336,7 +336,7 @@ describe.serial("direct session lifecycle coverage", () => {
       return { success: true };
     });
 
-    expect(session.ensureProlog()).rejects.toThrow(
+    await expect(session.ensureProlog()).rejects.toThrow(
       "stamp changed during attach",
     );
   });
@@ -353,7 +353,7 @@ describe.serial("direct session lifecycle coverage", () => {
     const originalConsoleError = console.error;
     const consoleErrorMock = mock((..._args: unknown[]) => {});
     console.error = consoleErrorMock as typeof console.error;
-    expect(session.ensureProlog()).rejects.toThrow("detached");
+    await expect(session.ensureProlog()).rejects.toThrow("detached");
     expect(consoleErrorMock).toHaveBeenCalledWith(
       "[KIBI-MCP] diagnostic detached",
     );

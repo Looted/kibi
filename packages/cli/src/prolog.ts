@@ -469,6 +469,34 @@ export class PrologProcess {
   }
 
   /**
+   * Ask the query server whether a client may run `goal`; nothing in it runs.
+   * The answer succeeds when it may. The text travels as it is, so it is
+   * neither normalized, cached nor taken for a write.
+   */
+  checkGoal(goal: string, readOnly: boolean): Promise<QueryResult> {
+    const kind = readOnly && this.readConnections > 0 ? "read" : "write";
+    return this.schedule.run(kind, async (slot) => {
+      if (!this.isProcessUsable()) throw this.lostProcessError();
+      const startedAt = performance.now();
+      try {
+        return await this.runInteractiveQuery(
+          goal,
+          kind === "read" ? slot + 1 : 0,
+          false,
+          "C",
+        );
+      } finally {
+        if (process.env.KIBI_PERF_TIMINGS === "1") {
+          writePerformanceTraceEvent({
+            kind: "prolog-round-trip",
+            durationMs: performance.now() - startedAt,
+          });
+        }
+      }
+    });
+  }
+
+  /**
    * Run a multi-step session bootstrap (start, attach, load modules) under
    * the exclusive write lock so no concurrent read or write can observe a
    * half-booted child process.
@@ -613,13 +641,16 @@ export class PrologProcess {
     goal: string,
     connection: number,
     shouldCache: boolean,
+    frameKind: "Q" | "C" = "Q",
   ): Promise<QueryResult> {
     if (this.pendingQueries.size === 0) this.clearQueryBuffers();
 
     const debug = isPrologDebugEnabled();
-    const normalizedGoal = this.normalizeGoal(goal);
+    const checking = frameKind === "C";
+    const normalizedGoal = checking ? goal : this.normalizeGoal(goal);
     const goalLabel = this.goalLabel(normalizedGoal);
     const shouldPersist =
+      !checking &&
       this.saveAfterWrites &&
       this.isMutatingGoal(normalizedGoal) &&
       !normalizedGoal.includes("kb_save") &&
@@ -698,7 +729,8 @@ export class PrologProcess {
           success: true,
           bindings: bindingsOf(frame.segments),
         };
-        if (!shouldCache) {
+        // A check changes nothing, so what is cached still holds.
+        if (!shouldCache && !checking) {
           this.invalidateCache();
         }
         if (shouldCache) {
@@ -737,7 +769,7 @@ export class PrologProcess {
         },
       });
       (child.stdin as NodeJS.WritableStream).write(
-        encodeQueryFrame(connection, frameId, goalWithPersistence),
+        encodeQueryFrame(connection, frameId, goalWithPersistence, frameKind),
       );
     });
   }

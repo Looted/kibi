@@ -12,8 +12,10 @@
     ],
     [
       "node",
+      "--experimental-strip-types",
+      "--disable-warning=ExperimentalWarning",
       "--test",
-      "packages/plugin-treesitter/tests/plugin.test.js"
+      "packages/plugin-treesitter/tests/plugin.test.ts"
     ],
     [
       "node",

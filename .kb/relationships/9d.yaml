@@ -143,13 +143,6 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-78737614a9de
-  - type: validates
-    from: TEST-e2e-capability-plugins
-    to: REQ-capability-plugin-observable-behavior-v1
-    created_at: 2026-09-22T08:45:54.330Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-2ce2505f0705
   - type: covered_by
     from: SYM-cap-plugin-assert-resolved-entry
     to: TEST-e2e-capability-plugins
@@ -500,3 +493,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-f4142554b4d1
+  - type: validates
+    from: TEST-e2e-capability-plugins
+    to: REQ-capability-plugin-observable-behavior-v2
+    created_at: 2026-12-22T10:50:02.223Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-ce2c0e494e6e

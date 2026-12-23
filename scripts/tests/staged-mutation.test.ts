@@ -285,6 +285,22 @@ describe("lane scope", () => {
     ]);
   });
 
+  test("keeps the lane's own test order, which decides when modules load", () => {
+    const order = ["packages/ts/tests/z-first.test.js", TREE.defaultTests[0]];
+    const module = "packages/ts/src/references-c.ts";
+    const lane: Lane = {
+      ...TREE,
+      modules: {
+        [module]: {
+          ownerTests: ["packages/ts/tests/mutation-c.test.js"],
+          runTests: order as string[],
+        },
+      },
+    };
+    const scope = resolveScope([module], [lane], () => [{ start: 1, end: 1 }]);
+    expect(scope.lanes[0]?.tests).toEqual(order as string[]);
+  });
+
   test("a changed test of a whole package is not expanded, and says so", () => {
     const scope = resolveScope(
       ["packages/runtime/tests/a.test.ts", "packages/ts/tests/x.test.js"],
@@ -1319,14 +1335,14 @@ describe("entry points", () => {
     const php =
       treesitter.modules["packages/plugin-treesitter/src/references-php.ts"];
     expect(php?.ownerTests).toEqual([
-      "packages/plugin-treesitter/tests/mutation-php.test.js",
+      "packages/plugin-treesitter/tests/mutation-php.test.ts",
     ]);
     expect(php?.runTests).toEqual(treesitter.defaultTests);
     expect(
       treesitter.modules[
         "packages/plugin-treesitter/src/preprocessor-idioms.ts"
       ]?.ownerTests,
-    ).toEqual(["packages/plugin-treesitter/tests/preprocessor-idioms.test.js"]);
+    ).toEqual(["packages/plugin-treesitter/tests/preprocessor-idioms.test.ts"]);
     expect(
       treesitter.modules["packages/plugin-treesitter/src/reference-nodes.ts"]
         ?.ownerTests,

@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "requirementId": "REQ-optional-getkibi-plugin-onboarding-plugin",
+  "sourceFile": "packages/plugin-onboarding/src/index.ts",
+  "symbol": "kibiPlugin",
+  "verdict": "keeps",
+  "note": "Only an unused import name is dropped; the default plugin object is unchanged and verifyBundleIntegrityAndParity is still exported for the packaging check and tests.",
+  "statementHash": "sha256:df57ed77667b69e94397ca821e618431d4453a7e299253e834ad6847eee9c845",
+  "codeHash": "sha256:ccf5dea45033133ead335d760f52b51ce29c20cb23839864848df3186c308be2",
+  "startLine": 83,
+  "endLine": 83,
+  "recordedAt": "2026-12-23T13:47:14.851Z"
+}

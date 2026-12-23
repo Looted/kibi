@@ -33,13 +33,21 @@ export type DeriveTestPlanArgs = {
   readonly uncoveredOnly?: boolean;
 };
 
+/** The one engine method planning needs. */
+type TestPlanProlog = Pick<PrologPort, "rpc">;
+
+export type TestPlanContext = Readonly<{
+  prolog?: TestPlanProlog;
+  ensureProlog?: () => Promise<TestPlanProlog | undefined>;
+}>;
+
 /** Page sizes of the RPC server: links per call, and entities per batch. */
 const RELATIONSHIP_PAGE = 5000;
 const ENTITY_BATCH = 1000;
 
 /** One typed RPC call; a failure is an error, never an empty answer. */
 async function call<M extends EngineRpcMethod>(
-  prolog: PrologPort,
+  prolog: TestPlanProlog,
   method: M,
   params: EngineRpcParams<M>,
 ): Promise<EngineRpcResult<M>> {
@@ -61,7 +69,7 @@ async function call<M extends EngineRpcMethod>(
 
 /** Every production symbol linked to the entity, fetched in batches. */
 async function forbiddenMockSymbols(
-  prolog: PrologPort,
+  prolog: TestPlanProlog,
   entityId: string,
   relationship: ForbiddenMockSymbol["relationship"],
 ): Promise<readonly ForbiddenMockSymbol[]> {
@@ -105,7 +113,7 @@ async function forbiddenMockSymbols(
 
 export async function executeDeriveTestPlan(
   input: DeriveTestPlanArgs,
-  context: OperationContext,
+  context: TestPlanContext,
 ): Promise<OperationResult<TestPlanResult>> {
   const prolog = context.prolog ?? (await context.ensureProlog?.());
   if (prolog === undefined) {
@@ -179,13 +187,12 @@ export const testPlanRoute = {
       entityId: {
         type: "string",
         minLength: 1,
-        description:
-          "test-plan: id of the requirement or ADR to plan tests for.",
+        description: "test-plan: req or adr id.",
       },
       language: {
         type: "string",
         enum: TEST_PLAN_LANGUAGES,
-        description: "test-plan: template language (default typescript).",
+        description: "test-plan: language (default typescript).",
       },
       limit: {
         type: "integer",
@@ -196,11 +203,11 @@ export const testPlanRoute = {
       offset: {
         type: "integer",
         minimum: 0,
-        description: "test-plan: zero-based obligation offset.",
+        description: "test-plan: obligation offset.",
       },
       uncoveredOnly: {
         type: "boolean",
-        description: "test-plan: page only the uncovered obligations.",
+        description: "test-plan: uncovered only.",
       },
     },
   },

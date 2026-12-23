@@ -19,17 +19,17 @@ proof_bindings:
     source_file: documentation/tests/e2e/packed/runtime-symbol-analysis.test.ts
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-1c79f3a7b3cb786494f3e41e
+    receipt_id: PR-f729e102fd4944a6864cd8a6
     test_id: TEST-e2e-runtime-symbol-portability
     scope: end_to_end
     outcome: passed
-    code_snapshot: 3c6f7a067e2ab0504cd50a436afc932996f0113c1d34c22543841216caf9cbb4
-    environment_hash: 8c28bfe97999f50f6b499d06d26c16ce63bd84a450e406e91985a733468b47c7
-    started_at: '2026-12-23T04:45:40.762Z'
-    finished_at: '2026-12-23T05:00:42.571Z'
-    artifact_digest: 5c21ff4846703d63d2865f3a37c6f5b5466a2cf198c28725dcfb2d6e20cdc427
+    code_snapshot: a623457d745ee7db02e2b10a0bf4c98d97f1fecda0990d02b6a280d28f748f29
+    environment_hash: 6cc12bd2fec15dad69d6dc23d8b4b43c178ccac5c1d2205b2f3d064c00c8d760
+    started_at: '2026-12-22T11:27:19.122Z'
+    finished_at: '2026-12-22T11:28:23.415Z'
+    artifact_digest: 9106b0d6a50614aa6124b1305a5fccea74bfd196527c36752bde7a6b7cc0c877
     contract_hash: c2633824048151cca929554e20f0350577bc55f3489610a26bce9ed4ac7035ac
-    binding_hash: 41167d20935d9cbf47c6fea0eea09cb59ecb0c77f8479b21f8d14ea9f289d065
+    binding_hash: 9656287d0c28a1f6c6ffb0b1852aecebf5e8b51a198db8dcb2dbb02ac41218af
     fingerprint: e3accf6ed1fd9253aa856876bd13d13572f6ae9a71672699ccefdff6da8624a5
     fingerprint_components:
       contract: c2633824048151cca929554e20f0350577bc55f3489610a26bce9ed4ac7035ac
