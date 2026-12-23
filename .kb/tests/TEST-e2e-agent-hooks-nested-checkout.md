@@ -20,17 +20,17 @@ id: TEST-e2e-agent-hooks-nested-checkout
 type: test
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-c23da0bac6559cd1f493d3c8
+    receipt_id: PR-9edc815c156e9fec86aee460
     test_id: TEST-e2e-agent-hooks-nested-checkout
     scope: end_to_end
     outcome: passed
-    code_snapshot: bd51d7326183e3ebb3143eac6feea5421ab66efee9b469911440efcba3f26973
+    code_snapshot: 917f4ea2fb87627af51ec35e62e05cd72040c0777019c93819f01cafba2117d9
     environment_hash: 6cc12bd2fec15dad69d6dc23d8b4b43c178ccac5c1d2205b2f3d064c00c8d760
-    started_at: '2026-12-23T09:01:28.352Z'
-    finished_at: '2026-12-23T09:03:22.246Z'
-    artifact_digest: 229d65589b52b4d4fdc54aa21088a43a0f0e99a4647ad56370c5bbd761190d7e
+    started_at: '2026-12-23T09:54:41.437Z'
+    finished_at: '2026-12-23T09:56:19.423Z'
+    artifact_digest: f60bde841d213a0caef13cb7d59394e537b722bc36683eefa8e5aa4e0677db66
     contract_hash: ce34fb37478149631689c6598edddde337a3d18603b4d6e051b0f313d3a39584
-    binding_hash: 28e4f04c94a9e99bb693abdd734cf3433d7e3c0f5213f2870cad2d1caef2d82a
+    binding_hash: d51e8ae0f2b257fb7ea21f4fdead3c76bdef0d72204712292d4c42f498101270
     fingerprint: 45c17f6e64a0a080fda4711c2a5f910ab5004d18675e0db1acc7f6cc224bd1e5
     fingerprint_components:
       contract: ce34fb37478149631689c6598edddde337a3d18603b4d6e051b0f313d3a39584
