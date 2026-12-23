@@ -66690,3 +66690,29 @@ symbols:
     relationships:
       - type: executable_for
         target: TEST-engine-previous-release-daemon-upgrade
+  - id: SYM-error-report-kibi-print-error
+    title: kibi_print_error
+    status: active
+    sourceFile: packages/core/src/error_report.pl
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T04:32:07.530Z
+    relationships:
+      - type: covered_by
+        target: TEST-engine-socket-goal-allow-list
+      - type: implements
+        target: REQ-engine-daemon-refuse-goal-sent-query
+  - id: SYM-error-report-kibi-printable-formal
+    title: kibi_printable_formal
+    status: active
+    sourceFile: packages/core/src/error_report.pl
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T04:32:12.850Z
+    relationships:
+      - type: covered_by
+        target: TEST-engine-socket-goal-allow-list
+      - type: implements
+        target: REQ-engine-daemon-refuse-goal-sent-query

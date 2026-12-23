@@ -24,6 +24,7 @@
 :- module(kibi_query_server, [kibi_serve/0]).
 
 :- use_module(library(readutil), [read_line_to_string/2]).
+:- use_module(error_report, [kibi_print_error/1]).
 
 % The stream the frames go to, taken before any goal can rebind user_output.
 :- dynamic frame_out/1.
@@ -168,7 +169,7 @@ report_error(Error) :-
     write(user_error, '__KIBI_ERROR__:'),
     write_term(user_error, Error, [quoted(true), max_depth(8)]),
     nl(user_error),
-    print_message(error, Error).
+    kibi_print_error(Error).
 
 % A value goes straight into a UTF-8 memory file, so a large answer is
 % written once and its size is known without another pass over it.

@@ -625,6 +625,22 @@ describe("Phase 1 storage, frontmatter, recovery, sandbox, and rebase invariants
       "kb_entity(X, Y, Z), G =.. [shell, id]",
       "kb_entity(X, Y, Z), call(G)",
       "write(' kb_entity(X)')",
+      // Terms that message translation would run as a format: handed to
+      // message_to_string, or thrown for the daemon to report.
+      `message_to_string(format("~@", [${touch}]), S)`,
+      `throw(format("~@", [${touch}]))`,
+      `throw(error(format("~@", [${touch}]), _))`,
+      `T = format("~@", [${touch}]), throw(T)`,
+      `F = format("~@", [${touch}]), throw(error(F, _))`,
+      `maplist(throw, [format("~@", [${touch}])])`,
+      `catch(throw(format("~@", [${touch}])), E, message_to_string(E, S))`,
+      `E = format("~@", [${touch}]), message_to_string(E, S)`,
+      `maplist(message_to_string, [format("~@", [${touch}])], S)`,
+      `F = "~@", format(F, [${touch}])`,
+      `print_message(error, format("~@", [${touch}]))`,
+      `print_message_lines(user_error, '', ["~@"-[${touch}]])`,
+      `debug(x, "~@", [${touch}])`,
+      `assertion(${touch})`,
     ]) {
       const res = await sendRawEngineFrame(socket, {
         id: id++,

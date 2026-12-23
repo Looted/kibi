@@ -482,13 +482,6 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-ce0ad0e080c7
-  - type: assumes
-    from: SCEN-NEG-sync-committed-receipt-history
-    to: FACT-NEG-sync-committed-receipt-history
-    created_at: 2026-12-23T02:54:53.457Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-70ec7429c210
   - type: verified_by
     from: SCEN-NEG-sync-committed-receipt-history
     to: TEST-kibi-sync-committed-receipt-history
@@ -496,3 +489,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-2f2ad2ca3086
+  - type: assumes
+    from: SCEN-NEG-sync-committed-receipt-history
+    to: FACT-NEG-sync-receipts-as-new-left
+    created_at: 2026-12-23T04:33:47.642Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-899752172184

@@ -594,3 +594,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-c47fb6d09e46
+  - type: implements
+    from: SYM-error-report-kibi-print-error
+    to: REQ-engine-daemon-refuse-goal-sent-query
+    created_at: 2026-12-23T04:32:09.102Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-f06057c835bc
+  - type: covered_by
+    from: SYM-error-report-kibi-print-error
+    to: TEST-engine-socket-goal-allow-list
+    created_at: 2026-12-23T04:32:09.165Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-1bea852cb128

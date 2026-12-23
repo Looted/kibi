@@ -90,7 +90,9 @@ lambdas and the rest):
 - the control constructs, a fixed set of built-ins and list predicates, and
   the Kibi predicates the typed operations call;
 - `use_module/1` only for a short list of libraries and Kibi's own modules;
-- `format` only with a constant format string without `~@` or `~W`.
+- `format` only with a constant format string without `~@` or `~W`;
+- `throw` only of an atom or a standard or Kibi error class, and
+  `message_to_string` only of what an enclosing `catch` recovery caught.
 
 Anything else is refused, and so are a variable in goal or module position,
 dict functional notation and text that does not read as one term. A new
@@ -98,6 +100,11 @@ predicate an operation needs must be added to the guard. The guard limits what
 the socket runs; the socket's directory permissions remain what keeps other
 users out, and an allowed Kibi predicate still does what it says, including
 writing the store or exporting it to a path the client names.
+
+SWI-Prolog reads some terms as messages and formats them, and a format runs a
+goal. So errors are reported through `kibi_error_report`
+(`packages/core/src/error_report.pl`), which translates only known error
+classes and writes every other thrown term out as data.
 
 ## Audit of the dynamic predicates
 

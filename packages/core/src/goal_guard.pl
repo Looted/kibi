@@ -15,6 +15,7 @@
 :- use_module(library(apply), [maplist/3, foldl/4]).
 :- use_module(library(base64), [base64/2]).
 :- use_module(library(lists), [member/2, memberchk/2, append/3]).
+:- use_module(error_report, [kibi_printable_formal/1]).
 
 %% kibi_check_goal_base64(+Base64) is det.
 %  kibi_check_goal/1 on the UTF-8 goal text Base64 encodes. The encoding
@@ -66,8 +67,9 @@ sub_term_dot(Term) :-
     !.
 
 % walk(+Goal, +State0, -State)
-% State is state(Seen, Trusted): the variables met so far, and those bound to
-% a path inside Kibi's own core directory.
+% State is state(Seen, Trusted): the variables met so far; and those bound to
+% a path inside Kibi's own core directory, with caught(Ball) for the ball of
+% each recovery being walked.
 walk(Goal, _, _) :-
     var(Goal),
     !,
@@ -104,6 +106,27 @@ walk((If -> Then), S0, S) :-
 walk((If *-> Then), S0, S) :-
     !,
     walk((If, Then), S0, S).
+% Only the recovery sees what was caught, in a catcher nothing bound before;
+% that is the one term message_to_string/2 may translate.
+walk(catch(Goal, Catcher, Recovery), S0, S) :-
+    !,
+    S0 = state(Seen0, Trusted),
+    (   var(Catcher),
+        \+ var_member(Catcher, Seen0)
+    ->  Caught = [caught(Catcher)|Trusted]
+    ;   Caught = Trusted
+    ),
+    walk_inner([Goal-0], S0, state(Seen1, _)),
+    walk_inner([Recovery-0], state(Seen1, Caught), state(Seen2, _)),
+    note_seen(Catcher, state(Seen2, Trusted), S).
+walk(message_to_string(Ball, Text), S0, S) :-
+    !,
+    (   S0 = state(_, Trusted),
+        var(Ball),
+        var_member(caught(Ball), Trusted)
+    ->  note_seen(Ball-Text, S0, S)
+    ;   refuse(message_to_string/2)
+    ).
 walk(Module:Goal, S0, S) :-
     !,
     walk_qualified(Module, Goal, S0, S).
@@ -189,7 +212,6 @@ meta_goal(aggregate_all(_, G, _), [G-0]).
 meta_goal(aggregate_all(_, G, _, _), [G-0]).
 meta_goal(bagof(_, G0, _), [G-0]) :- strip_existential(G0, G).
 meta_goal(setof(_, G0, _), [G-0]) :- strip_existential(G0, G).
-meta_goal(catch(G, _, Recovery), [G-0, Recovery-0]).
 meta_goal(setup_call_cleanup(Setup, G, Cleanup), [Setup-0, G-0, Cleanup-0]).
 meta_goal(call_cleanup(G, Cleanup), [G-0, Cleanup-0]).
 meta_goal(limit(_, G), [G-0]).
@@ -390,11 +412,22 @@ var_member(Var, List) :-
 
 % Arguments through which an otherwise harmless predicate would call a goal:
 % the ~@ format directive runs its argument, ~W and the write options take a
-% portray_goal.
+% portray_goal, and a thrown term is translated as a message by whatever
+% reports it, so a goal throws only an atom or a known error class.
+safe_arguments(throw(Ball)) :- !, safe_ball(Ball).
 safe_arguments(format(Format)) :- !, safe_format(Format).
 safe_arguments(format(Format, _)) :- !, safe_format(Format).
 safe_arguments(format(_, Format, _)) :- !, safe_format(Format).
 safe_arguments(_).
+
+safe_ball(Ball) :-
+    atom(Ball),
+    !.
+safe_ball(Ball) :-
+    nonvar(Ball),
+    Ball = error(Formal, _),
+    nonvar(Formal),
+    kibi_printable_formal(Formal).
 
 safe_format(Format) :-
     nonvar(Format),
@@ -460,7 +493,6 @@ builtin(is_list/1).
 builtin(is_dict/1).
 builtin(is_dict/2).
 builtin(throw/1).
-builtin(message_to_string/2).
 builtin(atom_codes/2).
 builtin(atom_length/2).
 builtin(atom_concat/3).
