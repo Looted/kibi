@@ -345,7 +345,7 @@ describe("readEvidenceFloorRows", () => {
     ).toStrictEqual([base]);
     const [goal] = prolog.goals;
     expect(goal).toEndWith(
-      `discovery.pl')), ${goalFor("strict_snapshot, _{}", "abc", "2026-01-02T03:04:05.000Z")})`,
+      `discovery.pl'), ${goalFor("strict_snapshot, _{}", "abc", "2026-01-02T03:04:05.000Z")})`,
     );
     expect(goal).toStartWith(
       `(${useCoreModuleGoal(path.join(path.dirname(resolveKbPlPath()), "discovery.pl"))}, `,
@@ -364,7 +364,7 @@ describe("readEvidenceFloorRows", () => {
       ),
     ).toStrictEqual([]);
     expect(prolog.goals[0]).toEndWith(
-      `discovery.pl')), ${goalFor("per_contract, _{t: h}", "unknown", "then")})`,
+      `discovery.pl'), ${goalFor("per_contract, _{t: h}", "unknown", "then")})`,
     );
     const [[seen]] = (
       reporting.perContractTestBindings as unknown as {

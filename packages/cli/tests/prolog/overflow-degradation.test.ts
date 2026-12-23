@@ -142,7 +142,7 @@ describe("runOperationJsonQuery against isolated one-shot ports", () => {
     );
     expect(Array.isArray(payload.rows)).toBe(true);
     expect(goals).toHaveLength(1);
-    expect(goals[0]).toContain("use_module(");
+    expect(goals[0]).toContain("kb_use_core_module(");
   }, 60_000);
 
   test("preserves an explicit interactive mode under the Bun test environment", async () => {
@@ -168,9 +168,9 @@ describe("runOperationJsonQuery against isolated one-shot ports", () => {
 
     expect(Array.isArray(payload.rows)).toBe(true);
     expect(goals).toHaveLength(2);
-    expect(goals[0]).toContain("use_module(");
+    expect(goals[0]).toContain("kb_use_core_module(");
     expect(goals[1]).toContain("discovery:coverage_report_json");
-    expect(goals[1]).not.toContain("use_module(");
+    expect(goals[1]).not.toContain("kb_use_core_module(");
   }, 60_000);
 
   test("retains the Bun test heuristic when one-shot mode is unspecified", async () => {
@@ -193,7 +193,7 @@ describe("runOperationJsonQuery against isolated one-shot ports", () => {
 
     expect(payload.rows).toEqual([]);
     expect(goals).toHaveLength(1);
-    expect(goals[0]).toContain("use_module(");
+    expect(goals[0]).toContain("kb_use_core_module(");
   });
 
   test("an unstarted non-engine port is treated as one-shot", async () => {

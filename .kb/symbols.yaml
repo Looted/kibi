@@ -65268,6 +65268,113 @@ symbols:
     relationships:
       - type: executable_for
         target: TEST-source-mutation-lock-dead-holder-reclaim
+  - id: SYM-engine-engine-pid-path
+    title: enginePidPath
+    sourceFile: packages/cli/src/engine.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-21T15:28:54.938Z
+    relationships:
+      - type: covered_by
+        target: TEST-core-journaled-engine-lifecycle
+      - type: implements
+        target: REQ-engine-client-reclaim-dead-unix-socket
+  - id: SYM-engine-engine-start-lock-path
+    title: engineStartLockPath
+    sourceFile: packages/cli/src/engine.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-21T15:28:56.409Z
+    relationships:
+      - type: covered_by
+        target: TEST-core-journaled-engine-lifecycle
+      - type: implements
+        target: REQ-engine-client-reclaim-dead-unix-socket
+  - id: SYM-codec-to-prolog-number
+    title: toPrologNumber
+    sourceFile: packages/cli/src/prolog/codec.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-21T22:44:16.020Z
+    relationships:
+      - type: covered_by
+        target: TEST-cli-prolog-codec
+      - type: covered_by
+        target: TEST-cli-typed-values-read-back
+      - type: implements
+        target: REQ-kibi-read-back-numeric-entity-property
+  - id: SYM-e2e-node-runtime-contract
+    title: 'E2E: packed runtime under plain Node.js'
+    status: active
+    sourceFile: documentation/tests/e2e/packed/node-runtime-contract.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T20:18:55.873Z
+    relationships:
+      - type: executable_for
+        target: TEST-ci-zero-orphan-and-node-matrix
+  - id: SYM-ci-ownership-collect-test-files
+    title: collectRepositoryTestFiles
+    status: active
+    sourceFile: scripts/ci-test-ownership.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T20:21:02.933Z
+    relationships:
+      - type: covered_by
+        target: TEST-ci-zero-orphan-and-node-matrix
+      - type: implements
+        target: REQ-ci-zero-orphan-and-node-matrix
+  - id: SYM-ci-ownership-collect-owners
+    title: collectAutomaticCiOwnedTests
+    status: active
+    sourceFile: scripts/ci-test-ownership.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T20:21:09.896Z
+    relationships:
+      - type: covered_by
+        target: TEST-ci-zero-orphan-and-node-matrix
+      - type: implements
+        target: REQ-ci-zero-orphan-and-node-matrix
+  - id: SYM-ci-ownership-find-orphans
+    title: findOrphanTests
+    status: active
+    sourceFile: scripts/ci-test-ownership.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T20:21:17.749Z
+    relationships:
+      - type: covered_by
+        target: TEST-ci-zero-orphan-and-node-matrix
+      - type: implements
+        target: REQ-ci-zero-orphan-and-node-matrix
+  - id: SYM-test-root-create-isolate-batches
+    title: createIsolateBatches
+    status: active
+    sourceFile: test/root.test.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T20:21:24.102Z
+    relationships:
+      - type: covered_by
+        target: TEST-e2e-root-batch-diagnostics
+      - type: covered_by
+        target: TEST-root-suite-batch-diagnostics
+      - type: implements
+        target: REQ-root-suite-batch-diagnostics
   - id: SYM-code-runner-ts-resolve-hooks
     title: TS_RESOLVE_HOOKS
     status: active
@@ -65457,113 +65564,6 @@ symbols:
       ref: 'Maintainer approval in /grill-me Answer 10 (2026-12-21): unify strict tsconfig.base.json and tsc -b project references.'
       approved_by: maintainer
       recorded_at: 2026-12-21T20:15:41.198Z
-  - id: SYM-engine-engine-pid-path
-    title: enginePidPath
-    sourceFile: packages/cli/src/engine.ts
-    status: active
-    symbol_role: behavioral
-    origin:
-      kind: agent
-      recorded_at: 2026-12-21T15:28:54.938Z
-    relationships:
-      - type: covered_by
-        target: TEST-core-journaled-engine-lifecycle
-      - type: implements
-        target: REQ-engine-client-reclaim-dead-unix-socket
-  - id: SYM-engine-engine-start-lock-path
-    title: engineStartLockPath
-    sourceFile: packages/cli/src/engine.ts
-    status: active
-    symbol_role: behavioral
-    origin:
-      kind: agent
-      recorded_at: 2026-12-21T15:28:56.409Z
-    relationships:
-      - type: covered_by
-        target: TEST-core-journaled-engine-lifecycle
-      - type: implements
-        target: REQ-engine-client-reclaim-dead-unix-socket
-  - id: SYM-codec-to-prolog-number
-    title: toPrologNumber
-    sourceFile: packages/cli/src/prolog/codec.ts
-    status: active
-    symbol_role: behavioral
-    origin:
-      kind: agent
-      recorded_at: 2026-12-21T22:44:16.020Z
-    relationships:
-      - type: covered_by
-        target: TEST-cli-prolog-codec
-      - type: covered_by
-        target: TEST-cli-typed-values-read-back
-      - type: implements
-        target: REQ-kibi-read-back-numeric-entity-property
-  - id: SYM-e2e-node-runtime-contract
-    title: 'E2E: packed runtime under plain Node.js'
-    status: active
-    sourceFile: documentation/tests/e2e/packed/node-runtime-contract.test.ts
-    symbol_role: behavioral
-    granularity_reason: test-suite
-    origin:
-      kind: agent
-      recorded_at: 2026-12-22T20:18:55.873Z
-    relationships:
-      - type: executable_for
-        target: TEST-ci-zero-orphan-and-node-matrix
-  - id: SYM-ci-ownership-collect-test-files
-    title: collectRepositoryTestFiles
-    status: active
-    sourceFile: scripts/ci-test-ownership.ts
-    symbol_role: behavioral
-    origin:
-      kind: agent
-      recorded_at: 2026-12-22T20:21:02.933Z
-    relationships:
-      - type: covered_by
-        target: TEST-ci-zero-orphan-and-node-matrix
-      - type: implements
-        target: REQ-ci-zero-orphan-and-node-matrix
-  - id: SYM-ci-ownership-collect-owners
-    title: collectAutomaticCiOwnedTests
-    status: active
-    sourceFile: scripts/ci-test-ownership.ts
-    symbol_role: behavioral
-    origin:
-      kind: agent
-      recorded_at: 2026-12-22T20:21:09.896Z
-    relationships:
-      - type: covered_by
-        target: TEST-ci-zero-orphan-and-node-matrix
-      - type: implements
-        target: REQ-ci-zero-orphan-and-node-matrix
-  - id: SYM-ci-ownership-find-orphans
-    title: findOrphanTests
-    status: active
-    sourceFile: scripts/ci-test-ownership.ts
-    symbol_role: behavioral
-    origin:
-      kind: agent
-      recorded_at: 2026-12-22T20:21:17.749Z
-    relationships:
-      - type: covered_by
-        target: TEST-ci-zero-orphan-and-node-matrix
-      - type: implements
-        target: REQ-ci-zero-orphan-and-node-matrix
-  - id: SYM-test-root-create-isolate-batches
-    title: createIsolateBatches
-    status: active
-    sourceFile: test/root.test.ts
-    symbol_role: behavioral
-    origin:
-      kind: agent
-      recorded_at: 2026-12-22T20:21:24.102Z
-    relationships:
-      - type: covered_by
-        target: TEST-e2e-root-batch-diagnostics
-      - type: covered_by
-        target: TEST-root-suite-batch-diagnostics
-      - type: implements
-        target: REQ-root-suite-batch-diagnostics
   - id: SYM-test-kibi-commit-gate-sibling-rules
     title: Commit gate sibling rules suite
     status: active
@@ -66830,7 +66830,7 @@ symbols:
         target: REQ-sync-quarantine-test-source-whose-proof
   - id: SYM-engine-goal-guard-check
     title: goalGuardCheck
-    sourceFile: packages/cli/src/engine.ts
+    sourceFile: packages/cli/src/engine-query-guard.ts
     status: active
     symbol_role: behavioral
     origin:
@@ -66877,7 +66877,7 @@ symbols:
         target: TEST-engine-legacy-windows-sidecars
   - id: SYM-engine-legacy-windows-sidecar-path
     title: legacyWindowsSidecarPath
-    sourceFile: packages/cli/src/engine.ts
+    sourceFile: packages/cli/src/engine-legacy-sidecar.ts
     status: active
     symbol_role: behavioral
     origin:
@@ -66886,6 +66886,8 @@ symbols:
     relationships:
       - type: covered_by
         target: TEST-engine-legacy-windows-sidecars
+      - type: covered_by
+        target: TEST-engine-previous-release-daemon-upgrade
       - type: implements
         target: REQ-one-release-engine-client-windows-also
   - id: SYM-sibling-rules-range-read-base-knowledge-for-snapshot
@@ -66961,3 +66963,108 @@ symbols:
         target: TEST-cli-typed-values-read-back
       - type: implements
         target: REQ-kibi-read-back-text-property-schema
+  - id: SYM-engine-query-guard-goal-refusal
+    title: goalRefusal
+    status: active
+    sourceFile: packages/cli/src/engine-query-guard.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T02:15:38.923Z
+    relationships:
+      - type: covered_by
+        target: TEST-engine-socket-goal-allow-list
+      - type: implements
+        target: REQ-engine-daemon-refuse-goal-sent-query
+  - id: SYM-receipt-history-admit-extracted-sources
+    title: admitExtractedSources
+    status: active
+    sourceFile: packages/cli/src/commands/sync/receipt-history.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T02:48:52.341Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-sync-committed-receipt-history
+      - type: implements
+        target: REQ-sync-quarantine-test-source-whose-proof
+  - id: SYM-test-engine-previous-release-daemon
+    title: Previous release daemon upgrade suite
+    status: active
+    sourceFile: packages/cli/tests/engine-previous-release-daemon.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T02:54:06.191Z
+    relationships:
+      - type: executable_for
+        target: TEST-engine-previous-release-daemon-upgrade
+  - id: SYM-error-report-kibi-print-error
+    title: kibi_print_error
+    status: active
+    sourceFile: packages/core/src/error_report.pl
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T04:32:07.530Z
+    relationships:
+      - type: covered_by
+        target: TEST-engine-socket-goal-allow-list
+      - type: implements
+        target: REQ-engine-daemon-refuse-goal-sent-query
+  - id: SYM-error-report-kibi-printable-formal
+    title: kibi_printable_formal
+    status: active
+    sourceFile: packages/core/src/error_report.pl
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T04:32:12.850Z
+    relationships:
+      - type: covered_by
+        target: TEST-engine-socket-goal-allow-list
+      - type: implements
+        target: REQ-engine-daemon-refuse-goal-sent-query
+  - id: SYM-cli-recheck-certificates
+    title: recheckCertificates
+    status: active
+    sourceFile: packages/cli/src/commands/check-certificates.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T07:03:16.069Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-kb-certificates
+      - type: implements
+        target: REQ-kibi-kb-certificates
+  - id: SYM-cli-write-certificates
+    title: writeCertificates
+    status: active
+    sourceFile: packages/cli/src/commands/check-certificates.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T07:03:26.166Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-kb-certificates
+      - type: implements
+        target: REQ-kibi-kb-certificates
+  - id: SYM-core-kb-use-core-module
+    title: kb_use_core_module
+    status: active
+    sourceFile: packages/core/src/kb.pl
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T07:03:31.230Z
+    relationships:
+      - type: covered_by
+        target: TEST-engine-client-core-modules-from-engine
+      - type: covered_by
+        target: TEST-engine-socket-goal-allow-list
+      - type: implements
+        target: REQ-engine-client-core-modules-from-engine

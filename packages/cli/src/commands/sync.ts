@@ -127,7 +127,7 @@ import {
   pendingMissingQuarantine,
   quarantineRecord,
 } from "./sync/quarantine.js";
-import { receiptHistoryQuarantine } from "./sync/receipt-history.js";
+import { admitExtractedSources } from "./sync/receipt-history.js";
 import {
   atomicPublish,
   atomicPublishGeneration,
@@ -1360,27 +1360,14 @@ export async function syncCommand(
         ),
       );
     }
-    // A test whose committed receipt history was rewritten is quarantined the
-    // same way. The baseline is Git, not the compiled store, which may hold
-    // receipts that were never committed and have since been discarded.
-    const rewrittenHistories = new Set<string>();
-    for (const result of validateOnly ? [] : extractedAll) {
-      if (result.entity.type !== "test") continue;
-      const key = toCacheKey(workspaceRoot, result.entity.source);
-      const quarantine = receiptHistoryQuarantine(
-        workspaceRoot,
-        key,
-        result.entity.proof_receipts,
-        nextHashes[key] as string,
-      );
-      if (quarantine === null) continue;
-      rewrittenHistories.add(key);
-      failedCacheKeys.add(key);
-      sourceQuarantine.push(quarantine);
-    }
-    const extractedResults = extractedAll.filter((result) => {
-      const key = toCacheKey(workspaceRoot, result.entity.source);
-      return !inventoryFailures.has(key) && !rewrittenHistories.has(key);
+    const extractedResults = admitExtractedSources({
+      workspaceRoot,
+      validateOnly,
+      results: extractedAll,
+      inventoryFailures,
+      hashes: nextHashes,
+      failedCacheKeys,
+      quarantined: sourceQuarantine,
     });
     if (validateOnly && inventoryFailures.size > 0) {
       throw new SyncError(

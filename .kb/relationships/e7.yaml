@@ -685,3 +685,31 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-ad566332f545
+  - type: validates
+    from: TEST-engine-socket-goal-allow-list
+    to: SCEN-engine-query-goal-allow-list
+    created_at: 2026-12-23T02:54:23.163Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-8d9bcb8269c7
+  - type: specified_by
+    from: REQ-engine-daemon-refuse-goal-sent-query
+    to: SCEN-engine-query-goal-allow-list
+    created_at: 2026-12-23T02:54:25.460Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-ce728e3f35f3
+  - type: validates
+    from: TEST-engine-socket-goal-allow-list
+    to: SCEN-NEG-engine-query-goal-allow-list
+    created_at: 2026-12-23T02:54:33.247Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-c292651f0320
+  - type: specified_by
+    from: REQ-engine-daemon-refuse-goal-sent-query
+    to: SCEN-NEG-engine-query-goal-allow-list
+    created_at: 2026-12-23T02:54:35.355Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-14a3faeda1f6

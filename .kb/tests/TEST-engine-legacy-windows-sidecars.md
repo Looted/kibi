@@ -17,17 +17,17 @@ id: TEST-engine-legacy-windows-sidecars
 type: test
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-776a067ff33a04d27efc412c
+    receipt_id: PR-d5d9f7b1389112bd37682bc7
     test_id: TEST-engine-legacy-windows-sidecars
     scope: unit
     outcome: passed
-    code_snapshot: 96235116309eb7c63c46463534f94862bca3503a22b5f8a3e1d8bd580690fe3a
-    environment_hash: 8c28bfe97999f50f6b499d06d26c16ce63bd84a450e406e91985a733468b47c7
-    started_at: '2026-12-23T00:19:04.728Z'
-    finished_at: '2026-12-23T00:19:04.953Z'
-    artifact_digest: 805d16ccbadf813b730f2474240a72abbcaacdf7c8073439180552e44490d8d8
+    code_snapshot: 9866db977c32f53f00494263bc8d65f1ea037cf2de406fc1c3caa48c69cf4278
+    environment_hash: 0cc9b1056827c082ba7fde13e12a6fc34fc4f1aaab90a190610d3107646ae956
+    started_at: '2026-12-23T08:09:30.243Z'
+    finished_at: '2026-12-23T08:09:30.448Z'
+    artifact_digest: d02a7c33a0f3b5c9943e77dca7b3321c12611a1a9973e7cd0753b08b82735f63
     contract_hash: 80c692a838ea58e386f5671f0fb3e2f800b27abb8bceb1db2d353f14b569c0c8
-    binding_hash: da551254370679ff5639772eef7d6c053e40f508ab24ca317369aedf603bebc9
+    binding_hash: ef05dea47e86bcba609e22a3388e693048a98cce73460c2cf4a565e3b1dac8f1
     fingerprint: cbe45db43bb0e1a98eb1c36a209001d2b0e4b64c57f154b6c03e1405600334b2
     fingerprint_components:
       contract: 80c692a838ea58e386f5671f0fb3e2f800b27abb8bceb1db2d353f14b569c0c8

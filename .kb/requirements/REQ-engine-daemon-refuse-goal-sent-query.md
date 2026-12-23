@@ -4,7 +4,9 @@ status: open
 firmness: default
 origin:
   kind: agent
-  recorded_at: '2026-12-22T21:22:11.885Z'
+  ref: 'Maintainer decision, 2026-12-23, on the listed rule wordings: "Approve all as listed".'
+  approved_by: maintainer
+  recorded_at: '2026-12-23T07:54:05.194Z'
 rationale: The query method takes Prolog text, so without a structural check a socket client can run shell, database, file stream and temporary file predicates by wrapping them.
 semantic_text: The engine daemon must refuse a goal sent to its query method when the goal, or a meta-predicate argument or closure in it, calls a predicate that is not on the allow list or calls an unbound variable.
 semantic_inventory_version: kibi.semantic-inventory.v1
@@ -25,6 +27,8 @@ logic_claims:
 id: REQ-engine-daemon-refuse-goal-sent-query
 type: req
 pair_reviews: []
+required_evidence: tested
+approved_by: maintainer
 ---
 The engine daemon must refuse a goal sent to its query method when the goal, or a meta-predicate argument or closure in it, calls a predicate that is not on the allow list or calls an unbound variable.
 

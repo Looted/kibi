@@ -377,3 +377,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-0fa904286202
+  - type: validates
+    from: TEST-kibi-sync-committed-receipt-history
+    to: SCEN-sync-committed-receipt-history
+    created_at: 2026-12-23T02:54:46.869Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-d46786cc2f66
+  - type: validates
+    from: TEST-kibi-sync-committed-receipt-history
+    to: SCEN-NEG-sync-committed-receipt-history
+    created_at: 2026-12-23T02:54:55.754Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-47d224ff20e0

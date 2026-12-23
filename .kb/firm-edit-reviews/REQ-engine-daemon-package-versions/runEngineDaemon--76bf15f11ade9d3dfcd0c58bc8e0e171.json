@@ -4,11 +4,11 @@
   "sourceFile": "packages/cli/src/engine.ts",
   "symbol": "runEngineDaemon",
   "verdict": "keeps",
-  "note": "The daemon changes add the goal guard to query and pass the check rule through; the handshake report and the refusal of other package versions are untouched.",
+  "note": "The only change adds the core-module loader to the goals that run without the client's read limits; version handshake, client replacement, doctor reporting and the single-writer protocol are untouched.",
   "statementHash": "sha256:c5f74a923d19597827d14c1d6fe6ea3ba0234a31133a81e4b4561fecf4ed488f",
-  "codeHash": "sha256:272a1da1332f442c2717f93b18781a143dc99f504c17ffed55b9c17b2803aef6",
-  "startLine": 2636,
-  "endLine": 3497,
-  "codeLines": 776,
-  "recordedAt": "2026-12-22T21:42:42.907Z"
+  "codeHash": "sha256:9e13b16661eb4d60ea1e35f47b0b976216eaad1494a71ddcc4814d69a6a8bec0",
+  "startLine": 2611,
+  "endLine": 3468,
+  "codeLines": 772,
+  "recordedAt": "2026-12-23T07:52:02.591Z"
 }

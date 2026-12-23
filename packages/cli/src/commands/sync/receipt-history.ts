@@ -8,9 +8,13 @@
  (at your option) any later version.
  */
 
-import { execFileSync } from "node:child_process";
-import { extractFromMarkdownString } from "../../extractors/markdown.js";
+import { spawnSync } from "node:child_process";
+import {
+  type ExtractionResult,
+  extractFromMarkdownString,
+} from "../../extractors/markdown.js";
 import { canonicalJson } from "../../public/proof-fingerprint.js";
+import { toCacheKey } from "./cache.js";
 import type { SourceQuarantine } from "./quarantine.js";
 
 type Receipt = Readonly<Record<string, unknown>>;
@@ -25,33 +29,29 @@ function receiptList(value: unknown): Receipt[] {
   return Array.isArray(value) ? (value as Receipt[]) : [];
 }
 
-/** The receipts `source` holds at `revision`; none when it has no such copy. */
+/**
+ * The receipts `source` holds at `revision`; none when it has no such copy: not
+ * a Git workspace, not committed there, or not readable as an entity.
+ */
 function committedReceipts(
   workspaceRoot: string,
   source: string,
   revision: string,
 ): Receipt[] | undefined {
+  let receipts: Receipt[] | undefined;
   try {
-    const content = execFileSync(
-      "git",
-      // `./` makes the path relative to the workspace, which may be a member
-      // folder of the repository.
-      ["show", `${revision}:./${source}`],
-      {
-        cwd: workspaceRoot,
-        encoding: "utf8",
-        maxBuffer: 64 * 1024 * 1024,
-        stdio: ["ignore", "pipe", "ignore"],
-      },
+    // `./` makes the path relative to the workspace, which may be a member
+    // folder of the repository. A failed `git show` prints no document.
+    const shown = spawnSync("git", ["show", `${revision}:./${source}`], {
+      cwd: workspaceRoot,
+      encoding: "utf8",
+      maxBuffer: 64 * 1024 * 1024,
+    });
+    receipts = receiptList(
+      extractFromMarkdownString(shown.stdout, source).entity.proof_receipts,
     );
-    return receiptList(
-      extractFromMarkdownString(content, source).entity.proof_receipts,
-    );
-  } catch {
-    // Not a Git workspace, not committed there, or not readable as an entity:
-    // there is no committed history to hold the file to.
-    return undefined;
-  }
+  } catch {}
+  return receipts;
 }
 
 /**
@@ -114,4 +114,42 @@ export function receiptHistoryQuarantine(
     hash,
     blockedRelationships: 0,
   };
+}
+
+/**
+ * The extracted entities a sync may compile: those of no source that failed
+ * ingestion, and of no test whose committed receipt history was rewritten. Such
+ * a test is quarantined here, into `failedCacheKeys` and `quarantined`. The
+ * baseline is Git, not the compiled store, which may hold receipts that were
+ * never committed and have since been discarded. Only a test carries receipts,
+ * so no other source is looked up in Git.
+ */
+export function admitExtractedSources(options: {
+  readonly workspaceRoot: string;
+  readonly validateOnly: boolean;
+  readonly results: readonly ExtractionResult[];
+  readonly inventoryFailures: ReadonlyMap<string, unknown>;
+  readonly hashes: Readonly<Record<string, string | undefined>>;
+  readonly failedCacheKeys: Set<string>;
+  readonly quarantined: SourceQuarantine[];
+}): ExtractionResult[] {
+  const rewritten = new Set<string>();
+  for (const { entity } of options.validateOnly ? [] : options.results) {
+    if (entity.type !== "test") continue;
+    const key = toCacheKey(options.workspaceRoot, entity.source);
+    const quarantine = receiptHistoryQuarantine(
+      options.workspaceRoot,
+      key,
+      entity.proof_receipts,
+      options.hashes[key] as string,
+    );
+    if (quarantine === null) continue;
+    rewritten.add(key);
+    options.failedCacheKeys.add(key);
+    options.quarantined.push(quarantine);
+  }
+  return options.results.filter(({ entity }) => {
+    const key = toCacheKey(options.workspaceRoot, entity.source);
+    return !options.inventoryFailures.has(key) && !rewritten.has(key);
+  });
 }
