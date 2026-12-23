@@ -4,11 +4,11 @@
   "sourceFile": "packages/cli/src/engine.ts",
   "symbol": "runEngineDaemon",
   "verdict": "keeps",
-  "note": "Handshake version report, rejection of other versions and replacement are unchanged; the edits add old Windows sidecar waits, the goal guard and check rule selection.",
+  "note": "The only change adds the core-module loader to the goals that run without the client's read limits; version handshake, client replacement, doctor reporting and the single-writer protocol are untouched.",
   "statementHash": "sha256:c5f74a923d19597827d14c1d6fe6ea3ba0234a31133a81e4b4561fecf4ed488f",
-  "codeHash": "sha256:4fdd11480bdde128a42cf3aa4845efcad1fa9034e4fd8f0c34163c0f2d1f0eb2",
+  "codeHash": "sha256:9e13b16661eb4d60ea1e35f47b0b976216eaad1494a71ddcc4814d69a6a8bec0",
   "startLine": 2611,
   "endLine": 3468,
   "codeLines": 772,
-  "recordedAt": "2026-12-23T04:17:30.483Z"
+  "recordedAt": "2026-12-23T07:52:02.591Z"
 }

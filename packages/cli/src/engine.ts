@@ -3168,7 +3168,7 @@ export async function runEngineDaemon(requestedOptions: {
         // commit never gives.
         const boundable =
           !mutatingEngineGoal(request.goal) &&
-          !/\b(?:use_module|consult|load_files|ensure_loaded|kb_preview_upsert_contradiction)\s*\(/.test(
+          !/\b(?:use_module|kb_use_core_module|consult|load_files|ensure_loaded|kb_preview_upsert_contradiction)\s*\(/.test(
             request.goal,
           );
         const result = boundable

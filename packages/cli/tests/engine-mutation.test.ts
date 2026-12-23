@@ -1945,6 +1945,7 @@ describe("engine queries", () => {
     });
     for (const goal of [
       "use_module('m')",
+      "kb:kb_use_core_module('m.pl')",
       "kb_note('consult(x)')",
       "kb_note('load_files(x)')",
       "ensure_loaded(x)",
@@ -1963,6 +1964,7 @@ describe("engine queries", () => {
       "(kibi_engine_bounded_read((kb_entity(Y))",
       "kb_assert_x(a)",
       "kb_a, use_module('m')",
+      "kb_a, kb:kb_use_core_module('m.pl')",
       "kb_a, kb_note('consult(x)')",
       "kb_a, kb_note('load_files(x)')",
       "kb_a, ensure_loaded(x)",
