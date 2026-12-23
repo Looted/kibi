@@ -1,6 +1,6 @@
 import * as fs from "node:fs";
 import { dirname, resolve } from "node:path";
-import { parse as parseYaml } from "yaml";
+import { parseYaml } from "@getkibi/cli/yaml";
 import { SkillOversizeError, SkillValidationError } from "./errors.js";
 import {
   SKILL_FILE_NAME,
@@ -31,7 +31,7 @@ function parseSkillFrontmatter(markdown: string): {
   // not a mapping reads as no fields, like the empty text.
   // Stryker disable next-line StringLiteral
   const source = match[1] ?? "";
-  const parsed = parseYaml(source, { customTags: ["timestamp"] });
+  const parsed = parseYaml(source);
   // Front matter that is not a mapping has none of the required fields.
   return {
     data: (parsed ?? {}) as Record<string, unknown>,

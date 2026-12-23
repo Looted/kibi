@@ -76,7 +76,7 @@ test.each([
   ["a `...` closing line", `---\n${FIELDS}\n...\nBody\n`, "Body\n"],
   [
     "a key that starts with dashes",
-    `---\n---x: 1\n${FIELDS}\n---\nBody\n`,
+    `---\n${FIELDS}\n---x: 1\n---\nBody\n`,
     "Body\n",
   ],
   [
@@ -115,3 +115,18 @@ test("a bare date in skill front matter is a date, not text", () => {
     );
   });
 });
+
+test.each([
+  ["a line that lost its key", ": stray"],
+  ["a null key", "~: stray"],
+])(
+  "skill front matter with %s is refused, as the CLI refuses it",
+  (_n, line) => {
+    withSkill((write) => {
+      const dir = write(`---\n${FIELDS}\n${line}\n---\nBody\n`);
+      expect(() => parseSkillBundle(dir)).toThrow(
+        "incomplete explicit mapping pair",
+      );
+    });
+  },
+);

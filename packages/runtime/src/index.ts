@@ -336,9 +336,6 @@ export type {
   InspectSecretSourceOptions,
 } from "@getkibi/cli/env-bootstrap";
 
-/** The YAML reader and writer every Kibi file goes through. */
-export { parseYaml, stringifyYaml } from "@getkibi/cli/yaml";
-
 /** Canonical bundled-skill registry used by first-party adapters. */
 export {
   listBundledSkills,
