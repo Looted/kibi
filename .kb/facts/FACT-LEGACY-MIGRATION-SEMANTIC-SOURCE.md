@@ -18,10 +18,10 @@ predicate_args:
   - preserve_independent_text_ref
 canonical_key: logical_requirement_rule(kibi.migration.legacy_plan,persisted_in_semantic_text,preserve_independent_text_ref)
 polarity: assert
-claim_key: CLAIM-82F2F30D20875802
-claim_text: Authored requirement prose must be persisted in requirement-only semantic_text while an independent text_ref remains unchanged
+claim_key: CLAIM-20FD2AE2E1716917
+claim_text: Authored requirement prose must be persisted in semantic_text while an independent text_ref remains unchanged
 claim_span_start: 382
-claim_span_end: 508
+claim_span_end: 491
 type: fact
 origin:
   kind: migration
