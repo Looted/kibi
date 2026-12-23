@@ -99,12 +99,27 @@ describe("explicit coordinate refresh", () => {
     expect(h.calls.refreshManifestCoordinates).toEqual([
       [h.path(M), h.world.root, { refreshSymbolCoordinates: true }],
     ]);
+    expect(
+      "log" in
+        ((h.calls.refreshManifestCoordinates?.[0]?.[2] as Record<
+          string,
+          unknown
+        >) ?? {}),
+    ).toBe(false);
     expect(changedFiles()).toEqual({
       markdown: [],
       manifests: [M],
       validateOnly: false,
     });
     expect(h.calls.persistEntities?.[0]?.[1]).toEqual([symbol]);
+
+    const log = () => {};
+    await h.run({ refreshSymbolCoordinates: true, log });
+    expect(h.calls.refreshManifestCoordinates?.[1]).toEqual([
+      h.path(M),
+      h.world.root,
+      { refreshSymbolCoordinates: true, log },
+    ]);
   });
 
   test("a validation refreshes nothing", async () => {

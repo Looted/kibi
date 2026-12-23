@@ -2561,4 +2561,93 @@ describe("kb_check resolveCorePlPath integration", () => {
       rmSync(coreDir, { recursive: true, force: true });
     }
   });
+
+  test("handleKbCheck forwards AbortSignal and indexed PrologPort capabilities through createDiscoveryContext", async () => {
+    const runtime = await import("@getkibi/runtime");
+    const originalExecute = runtime.checkSpec.execute;
+    let capturedContext: unknown;
+    (
+      runtime.checkSpec as unknown as {
+        execute: typeof runtime.checkSpec.execute;
+      }
+    ).execute = (async (_input, ctx) => {
+      capturedContext = ctx;
+      const prolog = ctx.prolog;
+      if (!prolog) throw new Error("kb_check ran without a PrologPort");
+      await prolog.query("true");
+      await prolog.queryEntities?.({ limit: 1, offset: 0 });
+      await prolog.searchEntities?.({ query: "x", limit: 1, offset: 0 });
+      await prolog.storageStatus?.();
+      await prolog.queryStatusJson?.();
+      prolog.invalidateCache?.();
+      return {
+        content: [{ type: "text", text: "ok" }],
+        structuredContent: {
+          violations: [],
+          count: 0,
+          qualityDiagnostics: [],
+        },
+      } as unknown as CheckResult;
+    }) as typeof runtime.checkSpec.execute;
+
+    const controller = new AbortController();
+    const seenSignals: Array<AbortSignal | undefined> = [];
+    let invalidated = 0;
+    let storageChecked = 0;
+    const fakeProlog = {
+      query: async (_goal: string, signal?: AbortSignal) => {
+        seenSignals.push(signal);
+        return { success: true, bindings: {} };
+      },
+      queryEntities: async (_input: unknown, signal?: AbortSignal) => {
+        seenSignals.push(signal);
+        return { entities: [], count: 0 };
+      },
+      searchEntities: async (_input: unknown, signal?: AbortSignal) => {
+        seenSignals.push(signal);
+        return { entities: [], count: 0 };
+      },
+      storageStatus: async () => {
+        storageChecked += 1;
+        return { success: true, bindings: {} };
+      },
+      queryStatusJson: async (signal?: AbortSignal) => {
+        seenSignals.push(signal);
+        return { success: true, bindings: {} };
+      },
+      invalidateCache: () => {
+        invalidated += 1;
+      },
+    } as unknown as PrologProcess;
+
+    try {
+      await handleKbCheck(
+        fakeProlog,
+        {},
+        {
+          workspaceRoot: "/tmp/ws",
+          signal: controller.signal,
+          clock: () => new Date(0),
+          prolog: {} as never,
+        },
+      );
+      expect((capturedContext as { signal: AbortSignal }).signal).toBe(
+        controller.signal,
+      );
+      expect(seenSignals).toEqual([
+        controller.signal,
+        controller.signal,
+        controller.signal,
+        controller.signal,
+      ]);
+      expect(storageChecked).toBe(1);
+      expect(invalidated).toBe(1);
+    } finally {
+      (
+        runtime.checkSpec as unknown as {
+          execute: typeof runtime.checkSpec.execute;
+        }
+      ).execute = originalExecute;
+    }
+  });
 });

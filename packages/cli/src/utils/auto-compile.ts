@@ -386,12 +386,10 @@ export async function ensureBranchStoreCompiled(
 
   const promise = (async (): Promise<AutoCompileOutcome> => {
     console.error(notice);
-    // Sync prints progress with console.log; a JSON route's or MCP server's
-    // stdout must carry only its own output.
-    const { log, info } = console;
+    // Sync prints progress via its output sink; a JSON route's or MCP
+    // server's stdout must carry only its own output, without mutating
+    // process-global console methods across awaits.
     const toStderr = (...args: unknown[]) => console.error(...args);
-    console.log = toStderr;
-    console.info = toStderr;
     try {
       const { syncCommand } = await import("../commands/sync.js");
       const result = await syncCommand({
@@ -399,6 +397,7 @@ export async function ensureBranchStoreCompiled(
         quiet: true,
         compileOnly: true,
         lockTimeoutMs: AUTO_COMPILE_LOCK_TIMEOUT_MS,
+        log: toStderr,
       });
       if (result.success) {
         recentFailures.delete(flightKey);
@@ -416,8 +415,6 @@ export async function ensureBranchStoreCompiled(
       );
       return "failed";
     } finally {
-      console.log = log;
-      console.info = info;
       inFlightCompiles.delete(flightKey);
     }
   })();

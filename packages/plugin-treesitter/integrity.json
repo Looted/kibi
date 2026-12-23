@@ -156,18 +156,18 @@
     },
     {
       "path": "dist/extractor.d.ts",
-      "bytes": 2784,
-      "sha256": "abc2a14623b7d730714ed84f8949b5e8317df444f8f2d33e0438badcde0d7dc2"
+      "bytes": 2899,
+      "sha256": "47da82560a72077fc9342cef69b92a4cd8e3799d74bd9090431e757d608aeaa3"
     },
     {
       "path": "dist/extractor.d.ts.map",
-      "bytes": 1689,
-      "sha256": "76d3b8b07e2795b7c55790d1a5a5c3db3ebc54a8d6224fc2513646765f8c6763"
+      "bytes": 1826,
+      "sha256": "80caa30324a92f710d0a689c9656648b4cb36740b0efc7ee1de2f304122623cc"
     },
     {
       "path": "dist/extractor.js",
-      "bytes": 19298,
-      "sha256": "53c3d0366035c930f01143903350ebf1cf84714b253625027507aea5fcb316d1"
+      "bytes": 21880,
+      "sha256": "3976c49d6dce332efa0c9dd0d0260c1234397fe5b76fa9bb3f91be48b47f275d"
     },
     {
       "path": "dist/index.d.ts",
