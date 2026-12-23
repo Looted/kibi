@@ -144,6 +144,7 @@ if (fixtureChild) {
       "plugin-jev": archive("plugin-jev"),
       "plugin-ui": archive("plugin-ui"),
       "plugin-search-hints": archive("plugin-search-hints"),
+      "plugin-local-semantic": archive("plugin-local-semantic"),
       "plugin-treesitter": archive("plugin-treesitter"),
       "lang-go": archive("lang-go"),
       "lang-rust": archive("lang-rust"),

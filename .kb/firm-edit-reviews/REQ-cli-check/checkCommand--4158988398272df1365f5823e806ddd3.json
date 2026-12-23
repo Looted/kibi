@@ -4,11 +4,11 @@
   "sourceFile": "packages/cli/src/commands/check.ts",
   "symbol": "checkCommand",
   "verdict": "keeps",
-  "note": "After merging develop the staged check still validates, exits non-zero on a violation and prints it; this branch only adds the blocking decision_unapproved finding next to develop gates.",
+  "note": "Delegates sibling-rule base knowledge reading to readBaseKnowledgeForSnapshot so merge commits read real parent trees while preserving all staged check rules and exit behavior.",
   "statementHash": "sha256:06953d78300eac2bed021a23f2a7178c7973af4ce47e6afdbe500f844e8b114a",
-  "codeHash": "sha256:fb17a2e5ff05a4ad39d1c8c3aa55d66ca00ac345fb80144f5ad9ff2f9622ee74",
-  "startLine": 980,
-  "endLine": 2193,
-  "codeLines": 1132,
-  "recordedAt": "2026-12-19T16:48:57.353Z"
+  "codeHash": "sha256:8b73e3ecb773df85f349754b04599210b7ba5932ea7bc51b06070141e0b36736",
+  "startLine": 990,
+  "endLine": 2254,
+  "codeLines": 1183,
+  "recordedAt": "2026-12-22T21:05:28.844Z"
 }

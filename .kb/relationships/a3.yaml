@@ -594,6 +594,13 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-bb2429be74e7
+  - type: assumes
+    from: SCEN-sibling-rule-verdicts-recorded
+    to: FACT-sibling-rule-verdicts-stale-refused
+    created_at: 2026-12-18T16:36:05.416Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-fdbf71532fbe
   - type: executable_for
     from: SYM-write-routes-package-names
     to: TEST-write-routes-awkward-points
