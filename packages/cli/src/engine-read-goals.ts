@@ -166,7 +166,7 @@ function isReadCall(module: string, name: string | undefined): boolean {
     return PURE_CALLEES.has(module) || KB_READ_CALLEES.has(module);
   }
   const reads = REPORT_READ_CALLEES.get(module);
-  return reads !== undefined && reads.has(name);
+  return reads?.has(name) === true;
 }
 
 /**

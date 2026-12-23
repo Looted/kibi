@@ -26,6 +26,7 @@ logic_claims:
 id: REQ-sync-quarantine-test-source-whose-proof
 type: req
 pair_reviews: []
+required_evidence: tested
 ---
 Sync must quarantine a test source whose proof receipts in the last commit were changed, reordered, or removed with no receipt at least as new left in the file.
 

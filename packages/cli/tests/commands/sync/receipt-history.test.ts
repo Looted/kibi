@@ -4,9 +4,11 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import {
+  admitExtractedSources,
   receiptHistoryQuarantine,
   receiptHistoryViolation,
 } from "../../../src/commands/sync/receipt-history.js";
+import type { ExtractionResult } from "../../../src/extractors/markdown.js";
 
 const hex = "a".repeat(64);
 const receipt = (id: string, day: number, outcome = "passed") => ({
@@ -64,6 +66,18 @@ describe("receiptHistoryViolation", () => {
   });
 });
 
+describe("receiptHistoryViolation boundaries", () => {
+  test("a receipt recorded twice in the committed history is not a reorder", () => {
+    expect(receiptHistoryViolation([first, first], [first])).toBeNull();
+  });
+
+  test("a receipt that finished at the same time replaces a removed one", () => {
+    expect(
+      receiptHistoryViolation([first], [receipt("PR-aaaaaaaa9", 1)]),
+    ).toBeNull();
+  });
+});
+
 describe("receiptHistoryQuarantine", () => {
   let root: string | undefined;
   afterEach(() => {
@@ -111,11 +125,34 @@ describe("receiptHistoryQuarantine", () => {
     );
   });
 
+  test("names the violation and how to repair it", () => {
+    const { workspace, commit } = repository();
+    commit([first]);
+    expect(receiptHistoryQuarantine(workspace, source, [], "h")).toEqual({
+      source,
+      code: "PROOF_RECEIPT_HISTORY_REWRITTEN",
+      message: `Proof receipt history of ${source} was rewritten: committed receipt PR-aaaaaaaa1 was removed and no receipt as new replaces it.`,
+      fix: `Restore the committed receipts (git checkout HEAD -- ${source}), then record new evidence with kibi prove and drop superseded receipts with kibi proof compact, not by hand. Then run kibi sync.`,
+      hash: "h",
+      blockedRelationships: 0,
+    });
+  });
+
+  test("a committed test without receipts accepts its first ones", () => {
+    const { workspace, commit } = repository();
+    commit([]);
+    expect(
+      receiptHistoryQuarantine(workspace, source, [first], "h"),
+    ).toBeNull();
+  });
+
   test("accepts either side of a merge", () => {
     const { workspace, git, commit } = repository();
+    const rewritten = { ...second, outcome: "passed" };
+    const theirs = [rewritten, receipt("PR-aaaaaaaa4", 4)];
     commit([first]);
     git("checkout", "-q", "-b", "other");
-    commit([receipt("PR-aaaaaaaa4", 4)]);
+    commit(theirs);
     git("checkout", "-q", "main");
     commit([first, second]);
     try {
@@ -123,16 +160,82 @@ describe("receiptHistoryQuarantine", () => {
     } catch {
       // The receipts conflict; MERGE_HEAD is set either way.
     }
-    expect(
-      receiptHistoryQuarantine(
-        workspace,
-        source,
-        [receipt("PR-aaaaaaaa4", 4)],
-        "h",
-      ),
-    ).toBeNull();
+    // Each side is a rewrite of the other, and each may be taken.
+    for (const side of [theirs, [first, second]])
+      expect(receiptHistoryQuarantine(workspace, source, side, "h")).toBeNull();
     expect(
       receiptHistoryQuarantine(workspace, source, [], "h")?.message,
     ).toContain("PR-aaaaaaaa1 was removed");
+  });
+
+  test("a committed test with no receipt field holds nothing to keep", () => {
+    const { workspace, git } = repository();
+    writeFileSync(
+      path.join(workspace, source),
+      "---\nid: TEST-x\ntitle: x\ntype: test\nstatus: active\n---\nbody\n",
+    );
+    git("add", "-A");
+    git("commit", "-q", "-m", "c");
+    expect(receiptHistoryQuarantine(workspace, source, [], "h")).toBeNull();
+  });
+
+  test("reads a committed copy of several megabytes whole", () => {
+    const { workspace, git } = repository();
+    writeFileSync(
+      path.join(workspace, source),
+      document([first]).replace("title: x", `title: ${"x".repeat(3_000_000)}`),
+    );
+    git("add", "-A");
+    git("commit", "-q", "-m", "c");
+    expect(
+      receiptHistoryQuarantine(workspace, source, [], "h")?.message,
+    ).toContain("PR-aaaaaaaa1 was removed");
+  });
+
+  test("admits every source but those that failed ingestion or rewrote receipts", () => {
+    const { workspace, commit } = repository();
+    // A committed history that only a test is held to.
+    writeFileSync(path.join(workspace, "kept.md"), document([first]));
+    commit([first]);
+    const result = (type: string, file: string, receipts?: object[]) =>
+      ({
+        entity: {
+          type,
+          source: path.join(workspace, file),
+          proof_receipts: receipts,
+        },
+        relationships: [],
+      }) as unknown as ExtractionResult;
+    const results = [
+      result("test", source),
+      result("req", "failed.md"),
+      result("req", "kept.md"),
+      result("test", "tests/TEST-new.md"),
+    ];
+    const run = (validateOnly: boolean) => {
+      const failedCacheKeys = new Set<string>();
+      const quarantined: SourceQuarantine[] = [];
+      const admitted = admitExtractedSources({
+        workspaceRoot: workspace,
+        validateOnly,
+        results,
+        inventoryFailures: new Map([["failed.md", {}]]),
+        hashes: { [source]: "h" },
+        failedCacheKeys,
+        quarantined,
+      });
+      return { admitted, failedCacheKeys: [...failedCacheKeys], quarantined };
+    };
+    expect(run(false)).toEqual({
+      admitted: [results[2], results[3]] as ExtractionResult[],
+      failedCacheKeys: [source],
+      quarantined: [expect.objectContaining({ source, hash: "h" })],
+    });
+    // Validation judges what is written, not what history it replaces.
+    expect(run(true)).toEqual({
+      admitted: [results[0], results[2], results[3]] as ExtractionResult[],
+      failedCacheKeys: [],
+      quarantined: [],
+    });
   });
 });

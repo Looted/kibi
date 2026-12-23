@@ -32,6 +32,7 @@ import * as path from "node:path";
 import { performance } from "node:perf_hooks";
 import { fileURLToPath } from "node:url";
 import { OperationError } from "./cli-errors.js";
+import { legacyWindowsSidecarPath } from "./engine-legacy-sidecar.js";
 import {
   BOUNDED_READ_HELPER_DEFINITION,
   type EngineQueryLimits,
@@ -41,6 +42,11 @@ import {
   queryLimitsFromEnv,
   settleBoundedRead,
 } from "./engine-limits.js";
+import {
+  checkCommandGoal,
+  goalGuardCheck,
+  goalRefusal,
+} from "./engine-query-guard.js";
 import { isConcurrentReadGoal } from "./engine-read-goals.js";
 import type {
   EngineAttachmentIdentity,
@@ -295,16 +301,6 @@ function mutatingEngineGoal(goal: string): boolean {
   return /(?:kb_(?:assert|retract|commit|save|delete)|rdf_transaction|rdf_assert|rdf_retract)/.test(
     goal,
   );
-}
-
-/**
- * The check the engine runs before a client's goal: kibi_goal_guard walks the
- * term and refuses any predicate that is not on its allow list, also inside
- * meta-predicate arguments, and any variable goal. The goal travels encoded,
- * so its text does not decide how the check itself is cached or persisted.
- */
-export function goalGuardCheck(goal: string): string {
-  return `kibi_goal_guard:kibi_check_goal_base64('${Buffer.from(goal, "utf8").toString("base64")}')`;
 }
 
 /** Read connections the engine opens when KIBI_ENGINE_READ_CONNECTIONS is unset. */
@@ -658,26 +654,6 @@ export function engineStartLockPath(
     engineSocketPath(workspaceRoot, branch),
     ".start.lock",
   );
-}
-
-/**
- * Where a Windows daemon of the previous release kept its pid file or start
- * lock: a name hashed from the workspace and branch, not from the pipe. The
- * client still reads both for one release, so an upgrade waits for such a
- * daemon to finish saving instead of starting a second writer beside it.
- * Null on other platforms, whose names did not change.
- */
-export function legacyWindowsSidecarPath(
-  workspaceRoot: string,
-  branch: string,
-  suffix: ".pid" | ".start.lock",
-  platform: NodeJS.Platform = process.platform,
-): string | null {
-  if (platform !== "win32") return null;
-  const key = createHash("sha256")
-    .update(`${path.resolve(workspaceRoot)}\0${branch}`)
-    .digest("hex");
-  return path.join(runtimeDirectory(), `kibi-${key}${suffix}`);
 }
 
 /**
@@ -1361,11 +1337,12 @@ export class EngineClient {
       }
       // A starter of the previous release holds the old lock name.
       const legacyLock = legacyWindowsSidecarPath(
+        runtimeDirectory,
         this.workspaceRoot,
         this.branch,
         ".start.lock",
       );
-      if (legacyLock !== null && publicationLockIsActive(legacyLock)) {
+      if (publicationLockIsActive(legacyLock)) {
         await new Promise((resolve) => setTimeout(resolve, 25));
         continue;
       }
@@ -2032,13 +2009,15 @@ export class EngineClient {
     /** A starter's own deadline: past it, give up instead of waiting on. */
     readonly giveUpAt?: number;
   }): Promise<boolean> {
-    const legacy = legacyWindowsSidecarPath(
-      this.workspaceRoot,
-      this.branch,
-      ".pid",
+    const waitedForLegacy = await this.waitForPidFile(
+      legacyWindowsSidecarPath(
+        runtimeDirectory,
+        this.workspaceRoot,
+        this.branch,
+        ".pid",
+      ),
+      options,
     );
-    const waitedForLegacy =
-      legacy !== null && (await this.waitForPidFile(legacy, options));
     const waited = await this.waitForPidFile(
       enginePidPath(this.workspaceRoot, this.branch),
       options,
@@ -3010,24 +2989,8 @@ export async function runEngineDaemon(requestedOptions: {
             if (result.success) fsyncJournaledBranchStore(branchPath);
             return result;
           }
-          case "check": {
-            if (
-              command.rule !== undefined &&
-              (typeof command.rule !== "string" ||
-                !/^[a-z][a-z0-9_-]*$/.test(command.rule))
-            ) {
-              throw new Error(
-                "engine.check.rule must be a lowercase rule name",
-              );
-            }
-            // Rule selection is intentionally resolved inside the engine. A
-            // caller never supplies a Prolog goal over the command boundary.
-            const checkGoal =
-              command.rule === undefined
-                ? "checks:check_all_json(JsonString)"
-                : `checks:check_selected_json(['${command.rule}'], JsonString)`;
-            return runRead(checkGoal);
-          }
+          case "check":
+            return runRead(checkCommandGoal(command.rule));
           case "relationship": {
             if (!command.type || !command.from || !command.to) {
               throw new Error(
@@ -3185,11 +3148,7 @@ export async function runEngineDaemon(requestedOptions: {
           engineRequestKind(request) === "read",
           false,
         );
-        if (!guarded.success) {
-          throw new Error(
-            `Kibi engine accepts only typed Kibi predicates; arbitrary Prolog goals are not exposed (${guarded.error})`,
-          );
-        }
+        if (!guarded.success) throw goalRefusal(guarded.error);
         // Writes and module loads always run to completion; a limit may
         // only stop a read. The dry-run contradiction preview stages a
         // write in a rolled-back transaction, so it runs to completion too:

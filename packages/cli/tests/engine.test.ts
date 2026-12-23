@@ -503,8 +503,14 @@ describe("journaled engine", () => {
           ok: false as const,
           err: error instanceof Error ? error.message : String(error),
         }));
-      // Long enough for the request to reach the daemon.
+      // Long enough for the request to reach the daemon, and the goal is
+      // still running when the client gives up on it.
+      let settled = false;
+      void slow.then(() => {
+        settled = true;
+      });
       await new Promise((resolve) => setTimeout(resolve, 300));
+      expect(settled).toBe(false);
       controller.abort();
       const aborted = await slow;
       expect(aborted.ok).toBe(false);

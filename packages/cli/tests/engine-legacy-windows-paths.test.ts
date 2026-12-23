@@ -9,10 +9,11 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
+import { legacyWindowsSidecarPath } from "../src/engine-legacy-sidecar.js";
 import {
   EngineClient,
   enginePidPath,
-  legacyWindowsSidecarPath,
+  runtimeDirectory,
 } from "../src/engine.js";
 
 const platform = process.platform;
@@ -50,17 +51,25 @@ describe("Windows sidecar files of the previous release", () => {
     const key = createHash("sha256")
       .update(`${path.resolve(workspace)}\0main`)
       .digest("hex");
-    expect(legacyWindowsSidecarPath(workspace, "main", ".pid")).toBe(
-      path.join(String(process.env.KIBI_RUNTIME_DIR), `kibi-${key}.pid`),
-    );
     expect(
-      legacyWindowsSidecarPath(workspace, "main", ".start.lock", "linux"),
-    ).toBeNull();
+      legacyWindowsSidecarPath(runtimeDirectory, workspace, "main", ".pid"),
+    ).toBe(path.join(String(process.env.KIBI_RUNTIME_DIR), `kibi-${key}.pid`));
+    expect(
+      legacyWindowsSidecarPath(
+        runtimeDirectory,
+        workspace,
+        "main",
+        ".start.lock",
+        "linux",
+      ),
+    ).toBe("");
   });
 
   test("are waited for like the current pid file", async () => {
     const { workspace, waitForDrain } = windowsClient();
-    const legacy = legacyWindowsSidecarPath(workspace, "main", ".pid") ?? "";
+    const legacy =
+      legacyWindowsSidecarPath(runtimeDirectory, workspace, "main", ".pid") ??
+      "";
     expect(legacy).not.toBe(enginePidPath(workspace, "main"));
     // A live "old daemon" that removes its pid file once it has saved.
     writeFileSync(legacy, `${process.pid}\n`);
@@ -75,7 +84,9 @@ describe("Windows sidecar files of the previous release", () => {
 
   test("are removed when their process is gone", async () => {
     const { workspace, waitForDrain } = windowsClient();
-    const legacy = legacyWindowsSidecarPath(workspace, "main", ".pid") ?? "";
+    const legacy =
+      legacyWindowsSidecarPath(runtimeDirectory, workspace, "main", ".pid") ??
+      "";
     writeFileSync(legacy, "999999999\n");
     expect(await waitForDrain()).toBe(false);
     expect(existsSync(legacy)).toBe(false);

@@ -66443,7 +66443,7 @@ symbols:
         target: REQ-sync-quarantine-test-source-whose-proof
   - id: SYM-engine-goal-guard-check
     title: goalGuardCheck
-    sourceFile: packages/cli/src/engine.ts
+    sourceFile: packages/cli/src/engine-query-guard.ts
     status: active
     symbol_role: behavioral
     origin:
@@ -66490,7 +66490,7 @@ symbols:
         target: TEST-engine-legacy-windows-sidecars
   - id: SYM-engine-legacy-windows-sidecar-path
     title: legacyWindowsSidecarPath
-    sourceFile: packages/cli/src/engine.ts
+    sourceFile: packages/cli/src/engine-legacy-sidecar.ts
     status: active
     symbol_role: behavioral
     origin:
@@ -66499,6 +66499,8 @@ symbols:
     relationships:
       - type: covered_by
         target: TEST-engine-legacy-windows-sidecars
+      - type: covered_by
+        target: TEST-engine-previous-release-daemon-upgrade
       - type: implements
         target: REQ-one-release-engine-client-windows-also
   - id: SYM-sibling-rules-range-read-base-knowledge-for-snapshot
@@ -66537,3 +66539,41 @@ symbols:
         target: TEST-source-analysis-v2-contract
       - type: implements
         target: REQ-kibi-change-snapshots
+  - id: SYM-engine-query-guard-goal-refusal
+    title: goalRefusal
+    status: active
+    sourceFile: packages/cli/src/engine-query-guard.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T02:15:38.923Z
+    relationships:
+      - type: covered_by
+        target: TEST-engine-socket-goal-allow-list
+      - type: implements
+        target: REQ-engine-daemon-refuse-goal-sent-query
+  - id: SYM-receipt-history-admit-extracted-sources
+    title: admitExtractedSources
+    status: active
+    sourceFile: packages/cli/src/commands/sync/receipt-history.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T02:48:52.341Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-sync-committed-receipt-history
+      - type: implements
+        target: REQ-sync-quarantine-test-source-whose-proof
+  - id: SYM-test-engine-previous-release-daemon
+    title: Previous release daemon upgrade suite
+    status: active
+    sourceFile: packages/cli/tests/engine-previous-release-daemon.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T02:54:06.191Z
+    relationships:
+      - type: executable_for
+        target: TEST-engine-previous-release-daemon-upgrade

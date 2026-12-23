@@ -25,6 +25,7 @@ logic_claims:
 id: REQ-engine-daemon-refuse-goal-sent-query
 type: req
 pair_reviews: []
+required_evidence: tested
 ---
 The engine daemon must refuse a goal sent to its query method when the goal, or a meta-predicate argument or closure in it, calls a predicate that is not on the allow list or calls an unbound variable.
 

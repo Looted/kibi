@@ -4,11 +4,11 @@
   "sourceFile": "packages/core/src/kb.pl",
   "symbol": "kb_attach",
   "verdict": "keeps",
-  "note": "Replacing kb_index_build with recursive with_kb_mutex in kb_ensure_indexes eliminates lock-order inversion without changing rdf_persistency attach or durable transaction commits.",
+  "note": "The only kb.pl change makes literal_to_value keep rule_ir, argument_constants, argument_aliases and origin as raw JSON text when reading stored triples; attaching with rdf_persistency is unchanged.",
   "statementHash": "sha256:3abf43ef211d26db65f5890f30418e3bc6de674d9fd89f0c902a9d821b4200e1",
-  "codeHash": "sha256:5a044d473178c69bae719119ab6f35abb3bb2a702f7a20f5701c62648fdc1203",
+  "codeHash": "sha256:bbaf268e1120b6f62ba94987a688d62a78f10c1b5f53d96701794bc0d694f35e",
   "startLine": 1,
   "endLine": 4160,
   "stripFrom": 4160,
-  "recordedAt": "2026-12-21T00:12:58.774Z"
+  "recordedAt": "2026-12-23T01:39:58.454Z"
 }

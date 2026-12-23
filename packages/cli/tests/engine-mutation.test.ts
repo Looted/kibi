@@ -1801,6 +1801,24 @@ describe("engine queries", () => {
     expect(daemon.stub.guardChecks).toStrictEqual(["kb_x, shell(ls)", goal]);
   });
 
+  test("guard a goal on the connection that will run it", async () => {
+    const daemon = await startDaemon();
+    await settled(daemon);
+    const guardedOn: string[] = [];
+    for (const method of ["query", "queryRead"] as const) {
+      spyOn(PrologProcess.prototype, method).mockImplementation((async (
+        goal: string,
+      ) => {
+        if (guardedGoal(goal) !== null) guardedOn.push(method);
+        return { success: true, bindings: {} };
+      }) as never);
+    }
+    for (const goal of ["kb_entity(X, Y, Z)", "kb_assert_entity(req, [])"]) {
+      expect((await daemon.request({ method: "query", goal })).ok).toBe(true);
+    }
+    expect(guardedOn).toStrictEqual(["queryRead", "query"]);
+  });
+
   test("cache deterministic reads until a write", async () => {
     let n = 0;
     const daemon = await startDaemon((goal) => ({
@@ -5335,12 +5353,14 @@ describe("engine edge paths", () => {
     const workspace = tempDir();
     prepareStore(workspace);
     // The daemon stops listening as it drops the connection.
-    let engine: Awaited<ReturnType<typeof fakeEngine>> | undefined;
-    engine = await fakeEngine(workspace, (request) => {
-      if (request.goal !== "kb_drop") return undefined;
-      engine?.server.close();
-      return "close";
-    });
+    const engine: Awaited<ReturnType<typeof fakeEngine>> = await fakeEngine(
+      workspace,
+      (request) => {
+        if (request.goal !== "kb_drop") return undefined;
+        engine?.server.close();
+        return "close";
+      },
+    );
     const c = client(workspace);
     await c.start();
     const started: boolean[] = [];
@@ -5595,6 +5615,43 @@ describe("other platforms", () => {
     expect(message).not.toBe(
       `Unable to connect to Kibi engine at ${socketPath}: undefined`,
     );
+  });
+
+  /** A sidecar file under the name a previous release gave it on Windows. */
+  function legacySidecar(workspace: string, suffix: string): string {
+    // The old name hashed the whole digest, not the pipe's shorter key.
+    const key = createHash("sha256")
+      .update(`${fs.realpathSync(workspace)}\0main`)
+      .digest("hex");
+    return path.join(fs.realpathSync(runtime), `kibi-${key}${suffix}`);
+  }
+
+  test("start no daemon while a previous release holds its start lock", async () => {
+    const workspace = tempDir();
+    onPlatform("win32");
+    writeFileSync(legacySidecar(workspace, ".start.lock"), `${process.pid}\n`);
+    onlyEntry(path.join(SRC_DIR, "engine-daemon.js"));
+    const spawned = fakeSpawn();
+    await expect(client(workspace, { timeout: 300 }).start()).rejects.toThrow(
+      "while another starter owns",
+    );
+    expect(spawned).toStrictEqual([]);
+  });
+
+  test("wait for the pid file of a previous release on Windows", async () => {
+    const workspace = tempDir();
+    onPlatform("win32");
+    const pidFile = legacySidecar(workspace, ".pid");
+    const waitForDrain = () =>
+      (
+        client(workspace) as unknown as {
+          waitForDrainOrCleanStalePid(options: object): Promise<boolean>;
+        }
+      ).waitForDrainOrCleanStalePid({ holdsPublicationLease: false });
+    writeFileSync(pidFile, `${process.pid}\n`);
+    setTimeout(() => rmSync(pidFile), 100);
+    expect(await waitForDrain()).toBe(true);
+    expect(existsSync(pidFile)).toBe(false);
   });
 
   test("leave the socket mode alone on Windows", async () => {

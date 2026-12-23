@@ -23,6 +23,7 @@ logic_claims:
 id: REQ-one-release-engine-client-windows-also
 type: req
 pair_reviews: []
+required_evidence: tested
 ---
 For one release, the engine client on Windows must also wait for the PID file that a daemon of the previous release wrote under its old name.
 

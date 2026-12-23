@@ -559,3 +559,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-91412802f7b2
+  - type: covered_by
+    from: SYM-engine-legacy-windows-sidecar-path
+    to: TEST-engine-previous-release-daemon-upgrade
+    created_at: 2026-12-23T02:54:13.362Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-b969574212c9
