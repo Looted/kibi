@@ -4,11 +4,11 @@
   "sourceFile": "packages/cli/src/public/operations/input-forms.ts",
   "symbol": "leftOutLine",
   "verdict": "keeps",
-  "note": "Names each value left out by its field path; a long value by start and length and a long list by row runs, so none goes unnamed",
+  "note": "Still lists every sent value the retry lacks unless the message names it; only hints about where a value belongs were removed and inherited names no longer match a hint.",
   "statementHash": "sha256:ed0ccb107810320ce0129b7ae70c73873cab918c86e1d35cdb986cfee207655a",
-  "codeHash": "sha256:3955315303735cd5f6f507a3e4d50f99005b8723ca2f181001eb5c067d851c2e",
-  "startLine": 485,
-  "endLine": 522,
-  "codeLines": 37,
-  "recordedAt": "2026-12-23T08:06:40.708Z"
+  "codeHash": "sha256:009485601d1871b1bfaba7a4bada5878dfdd17df461446ad012d5b11bd38133c",
+  "startLine": 499,
+  "endLine": 538,
+  "codeLines": 39,
+  "recordedAt": "2026-12-23T11:43:37.906Z"
 }

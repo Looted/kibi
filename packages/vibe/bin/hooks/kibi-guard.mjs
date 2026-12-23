@@ -11956,6 +11956,16 @@ function claimRuleCaptureTemplate(session, editingSource = false) {
   return ruleCaptureTemplate(phrase, sessionRuleReason(session));
 }
 var SIGNOFF_LATEST_JSON = path12.join(".kb", "briefs", "signoff", "latest.json");
+var LINK_ENTITY_FIELDS = ["title", "status"];
+var LINK_CALL_FIELDS = [
+  "type",
+  "id",
+  "implementedBy",
+  "properties",
+  "dryRun",
+  "workspaceRoot",
+  ...LINK_ENTITY_FIELDS
+];
 function readSettled(session) {
   try {
     return stringList(readMarker(session, "firm-settled.json"));

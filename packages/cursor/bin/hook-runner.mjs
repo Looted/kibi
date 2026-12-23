@@ -8939,12 +8939,18 @@ function isAppliedSupersede(payload) {
 function effectiveKbOperation(operation, payload) {
   return (operation === "kb_upsert" || operation === "kb_record") && payload.dryRun === true ? "kb_validate_upsert" : operation;
 }
+var REVIEW_FILE_NAMES = ["sourceFile", "file", "path"];
 function reviewedSourceFiles(operation, payload) {
   if (operation !== "kb_review_firm_edit" || payload.dryRun === true)
     return [];
   const reviews = Array.isArray(payload.reviews) ? payload.reviews : [payload];
   return [
-    ...new Set(reviews.flatMap((review) => isRecord(review) && typeof review.sourceFile === "string" && review.sourceFile.length > 0 ? [review.sourceFile] : []))
+    ...new Set(reviews.flatMap((review) => {
+      if (!isRecord(review))
+        return [];
+      const file = REVIEW_FILE_NAMES.map((name) => review[name]).find((value) => typeof value === "string" && value.length > 0);
+      return file === undefined ? [] : [file];
+    }))
   ];
 }
 function ranCommitGate(toolName, impactCheckRun) {
@@ -12251,35 +12257,21 @@ var SIGNOFF_LATEST_JSON = path13.join(".kb", "briefs", "signoff", "latest.json")
 function record(value) {
   return typeof value === "object" && !Array.isArray(value) ? value : undefined;
 }
+var LINK_ENTITY_FIELDS = ["title", "status"];
+var LINK_CALL_FIELDS = [
+  "type",
+  "id",
+  "implementedBy",
+  "properties",
+  "dryRun",
+  "workspaceRoot",
+  ...LINK_ENTITY_FIELDS
+];
 function isSymbolLinkOnlyReqUpsert(args) {
   if (!Array.isArray(args.implementedBy) || args.implementedBy.length === 0) {
     return false;
   }
-  if (typeof args.body === "string" || typeof args.statement === "string" || typeof args.why === "string" || typeof args.rationale === "string" || typeof args.firmness === "string" || args.origin !== undefined || args.rests_on !== undefined || args.restsOn !== undefined || args.semantic_inventory !== undefined || args.pair_reviews !== undefined || args.relationships !== undefined) {
-    return false;
-  }
-  const props = record(args.properties);
-  if (props) {
-    const contentKeys = [
-      "statement",
-      "semantic_text",
-      "why",
-      "rationale",
-      "firmness",
-      "origin",
-      "priority",
-      "required_evidence",
-      "body",
-      "document",
-      "rests_on",
-      "restsOn",
-      "semantic_inventory",
-      "pair_reviews"
-    ];
-    if (contentKeys.some((key) => props[key] !== undefined))
-      return false;
-  }
-  return true;
+  return Object.keys(args).every((key) => LINK_CALL_FIELDS.includes(key)) && Object.keys(record(args.properties) ?? {}).every((key) => LINK_ENTITY_FIELDS.includes(key));
 }
 function isRequirementUpsert(toolInput) {
   const input = record(toolInput);
@@ -12305,7 +12297,7 @@ function isRequirementUpsert(toolInput) {
     return true;
   }
   const args = record(input?.arguments) ?? record(input?.args) ?? input;
-  const recorded = typeof args?.statement === "string" && typeof args.saidBy === "string";
+  const recorded = typeof args?.statement === "string" && args.from === undefined && typeof (args.saidBy ?? record(args.origin)?.kind) === "string";
   const superseded = typeof args?.from === "string" && typeof args.to === "string" && typeof args.statement === "string" && isAppliedSupersede(args);
   if (!args || args.type !== "req" && !recorded && !superseded)
     return false;

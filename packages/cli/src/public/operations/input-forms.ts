@@ -260,6 +260,24 @@ export function differingForms(
 }
 
 /**
+ * The shape that holds every part either value holds, so a retry asks for a
+ * part only one form gave.
+ */
+function shapeOfBoth(first: unknown, other: unknown): unknown {
+  if (Array.isArray(first) && Array.isArray(other)) {
+    const entries = [...first, ...other];
+    return entries.length === 0 ? [] : [entries.reduce(shapeOfBoth)];
+  }
+  if (!isRecord(first) || !isRecord(other)) return first;
+  const shape: Record<string, unknown> = { ...first };
+  for (const [key, value] of Object.entries(other))
+    shape[key] = Object.hasOwn(shape, key)
+      ? shapeOfBoth(shape[key], value)
+      : value;
+  return shape;
+}
+
+/**
  * Read the field at `canonical`, given there or in one of `others`. Forms
  * that all give one value, as the canonical field takes it and whatever the
  * order of its keys, are read once: the canonical field, or else the first of
@@ -285,12 +303,13 @@ export function readForms(
   const [value] = values;
   const names = forms.map((form) => pathName(form.path));
   if (values.some((other) => !isDeepStrictEqual(other, value))) {
-    reading.conflicts.push(
-      differingForms(
+    reading.conflicts.push({
+      ...differingForms(
         canonical,
         forms.map((form) => [form.path, valueAt(input, form.path)]),
       ),
-    );
+      shape: values.reduce(shapeOfBoth),
+    });
   } else {
     const [kept, ...copies] = names as [string, ...string[]];
     if (!held) reading.applied.push(`${kept} read as ${pathName(canonical)}`);
@@ -388,11 +407,6 @@ const BELONGS: Readonly<Record<string, string>> = {
   approvalRef: APPROVAL_REF,
   approved_by: "a person's approval belongs in origin.approved_by",
   approvedBy: "a person's approval belongs in origin.approved_by",
-  origin: "origin belongs in properties",
-  rests_on: "only a requirement takes rests_on, in properties",
-  restsOn: "only a requirement takes rests_on, in properties",
-  semantic_inventory: "only a requirement takes it, in properties",
-  pair_reviews: "only a requirement takes it, in properties",
 };
 
 /** The value `root` holds at `path`, or undefined where it holds none. */
@@ -502,7 +516,9 @@ export function leftOutLine(
   );
   if (lost.length === 0) return undefined;
   const belongs = (leaf: Leaf) => {
-    const field = [...leaf.path].reverse().find((part) => part in BELONGS);
+    const field = [...leaf.path]
+      .reverse()
+      .find((part) => Object.hasOwn(BELONGS, part));
     return field === undefined ? "" : ` (${BELONGS[field]})`;
   };
   let listed = lost

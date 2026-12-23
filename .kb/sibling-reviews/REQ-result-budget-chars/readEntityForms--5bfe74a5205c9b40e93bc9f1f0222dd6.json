@@ -6,6 +6,6 @@
   "verdict": "not_applicable",
   "note": "readEntityForms moves an entity's fields into properties and document before validation: it changes the input only and puts no data into a result; listed readings are bounded in withReadings",
   "statementHash": "sha256:0ebcde24816cec05f2f100334327186caa84f0bfec1727b5cac8a0c6b332d5f2",
-  "codeHash": "sha256:8fc4cb06296f77d67a93d9105ccd35935fd8d123294083e7682c166046c3e603",
-  "recordedAt": "2026-12-23T10:15:30.164Z"
+  "codeHash": "sha256:824a879f5c2879a2ac114b8c60b3173fd7a8b0c97846abe01d9a4668f7fe8090",
+  "recordedAt": "2026-12-23T11:42:57.304Z"
 }

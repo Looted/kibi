@@ -1216,47 +1216,34 @@ function record(value: unknown): Record<string, unknown> | null | undefined {
     : undefined;
 }
 
+/** The entity fields a symbol-link call may name the requirement with. */
+const LINK_ENTITY_FIELDS = ["title", "status"];
+
+/**
+ * The fields of a kb_upsert call that only attaches symbols. kb_upsert reads
+ * an entity field beside `properties` as inside them, so the same ones are
+ * allowed in both places; anything else writes content.
+ */
+const LINK_CALL_FIELDS = [
+  "type",
+  "id",
+  "implementedBy",
+  "properties",
+  "dryRun",
+  "workspaceRoot",
+  ...LINK_ENTITY_FIELDS,
+];
+
 function isSymbolLinkOnlyReqUpsert(args: Record<string, unknown>): boolean {
   if (!Array.isArray(args.implementedBy) || args.implementedBy.length === 0) {
     return false;
   }
-  if (
-    typeof args.body === "string" ||
-    typeof args.statement === "string" ||
-    typeof args.why === "string" ||
-    typeof args.rationale === "string" ||
-    typeof args.firmness === "string" ||
-    args.origin !== undefined ||
-    // Read by kb_upsert as properties, so they write content too.
-    args.rests_on !== undefined ||
-    args.restsOn !== undefined ||
-    args.semantic_inventory !== undefined ||
-    args.pair_reviews !== undefined ||
-    args.relationships !== undefined
-  ) {
-    return false;
-  }
-  const props = record(args.properties);
-  if (props) {
-    const contentKeys = [
-      "statement",
-      "semantic_text",
-      "why",
-      "rationale",
-      "firmness",
-      "origin",
-      "priority",
-      "required_evidence",
-      "body",
-      "document",
-      "rests_on",
-      "restsOn",
-      "semantic_inventory",
-      "pair_reviews",
-    ];
-    if (contentKeys.some((key) => props[key] !== undefined)) return false;
-  }
-  return true;
+  return (
+    Object.keys(args).every((key) => LINK_CALL_FIELDS.includes(key)) &&
+    Object.keys(record(args.properties) ?? {}).every((key) =>
+      LINK_ENTITY_FIELDS.includes(key),
+    )
+  );
 }
 
 /**
@@ -1292,8 +1279,11 @@ export function isRequirementUpsert(toolInput: unknown): boolean {
     return true;
   }
   const args = record(input?.arguments) ?? record(input?.args) ?? input;
+  // kb_record takes origin.kind for saidBy; a from names a replacement.
   const recorded =
-    typeof args?.statement === "string" && typeof args.saidBy === "string";
+    typeof args?.statement === "string" &&
+    args.from === undefined &&
+    typeof (args.saidBy ?? record(args.origin)?.kind) === "string";
   const superseded =
     typeof args?.from === "string" &&
     typeof args.to === "string" &&

@@ -144,6 +144,28 @@ describe("firm-edit reviews run the commit gate", () => {
     ).toEqual([]);
   });
 
+  test("a review's file goes by sourceFile, file or path, flat or listed", () => {
+    for (const name of ["sourceFile", "file", "path"]) {
+      for (const payload of [
+        { [name]: "src/a.ts" },
+        { reviews: [{ [name]: "src/a.ts" }] },
+      ])
+        expect(reviewedSourceFiles("kb_review_firm_edit", payload)).toEqual([
+          "src/a.ts",
+        ]);
+    }
+    expect(
+      reviewedSourceFiles("kb_review_firm_edit", {
+        reviews: [{ sourceFile: "", file: "src/b.ts" }],
+      }),
+    ).toEqual(["src/b.ts"]);
+    expect(
+      reviewedSourceFiles("kb_review_firm_edit", {
+        reviews: [{ symbol: "f" }],
+      }),
+    ).toHaveLength(0);
+  });
+
   test("ranCommitGate is kb_check, or a review that reported checked files", () => {
     expect(ranCommitGate("kb_check", undefined)).toBe(true);
     expect(ranCommitGate("kb_review_firm_edit", true)).toBe(true);

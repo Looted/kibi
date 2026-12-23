@@ -130,16 +130,16 @@ function factSpellings(): ReadonlyMap<string, string> {
 
 export const FACT_FIELD_SPELLINGS = factSpellings();
 
-/** The prose of `properties.document`: a string, or {body}. */
-function documentOf(value: unknown): unknown {
-  return typeof value === "string" ? { body: value } : value;
+/** The text of a `properties.document` that holds only prose: it, or its body. */
+function proseOf(value: unknown): unknown {
+  return isRecord(value) ? value.body : value;
 }
 
 /** Whether `value` is a document given as properties.document may give it. */
 function isProse(value: unknown): boolean {
   return (
     typeof value === "string" ||
-    (isRecord(value) && Object.keys(value).every((key) => key === "body"))
+    (isRecord(value) && Object.keys(value).join() === "body")
   );
 }
 
@@ -183,10 +183,21 @@ function entityAt(reading: Reading, at: readonly string[]): Entity | undefined {
   return isRecord(node) ? node : undefined;
 }
 
+/**
+ * The names only one type's fields also go by. A requirement's `statement`, as
+ * kb_record and kb_supersede take it and Kibi's results list it, is its
+ * semantic_text.
+ */
+const TYPE_SPELLINGS: Readonly<
+  Record<string, Iterable<readonly [string, string]>>
+> = {
+  fact: FACT_FIELD_SPELLINGS,
+  req: [["statement", "semantic_text"]],
+};
+
 /** The other names of an entity field, by the field. */
 function spellingsOf(type: string, field: string): string[] {
-  const facts = type === "fact" ? FACT_FIELD_SPELLINGS : new Map();
-  return [["restsOn", "rests_on"], ...facts]
+  return [["restsOn", "rests_on"], ...new Map(TYPE_SPELLINGS[type])]
     .filter(([, canonical]) => canonical === field)
     .map(([spelling]) => spelling as string);
 }
@@ -219,16 +230,18 @@ export function readEntityForms(
   }
   readPairReviews(reading, at);
   const properties = entityAt(reading, at)?.properties as Entity | undefined;
-  const has = (field: string) => Object.hasOwn(properties ?? {}, field);
-  readForms(reading, beside("document"), [
-    { path: beside("body"), as: (body: unknown) => ({ body }) },
-    ...(has("body")
-      ? [{ path: inside("body"), as: (body: unknown) => ({ body }) }]
-      : []),
-    ...(isProse(properties?.document)
-      ? [{ path: inside("document"), as: documentOf }]
-      : []),
-  ]);
+  const asBody = [beside("body"), inside("body")].map((path) => ({ path }));
+  // Prose is read into document.body only: document keeps its path.
+  readForms(
+    reading,
+    [...beside("document"), "body"],
+    [
+      ...asBody,
+      ...(isProse(properties?.document)
+        ? [{ path: inside("document"), as: proseOf }]
+        : []),
+    ],
+  );
 }
 
 /**
@@ -319,6 +332,8 @@ export function normalizeUpsertInput(
   // An update that only adds links sends no properties: the stored ones stay.
   if (entity !== undefined && reading.input.properties === undefined)
     reading.input.properties = {};
+  // kb_record reads this spelling of the call's dropsReason too.
+  readForms(reading, ["dropsReason"], [{ path: ["drops_reason"] }]);
   readRelationshipRows(reading, [], "relationships");
   readRelationshipRows(reading, [], "removeRelationships");
   readPlannedFacts(reading);

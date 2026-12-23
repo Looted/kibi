@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "requirementId": "REQ-write-input-other-spellings",
+  "sourceFile": "packages/cli/src/public/operations/input-forms.ts",
+  "symbol": "readForms",
+  "verdict": "keeps",
+  "note": "Equal forms are read once and listed, differing forms are refused naming each; the conflict now also carries every part any form gave for the retry.",
+  "statementHash": "sha256:13440c47ee63ac0be8d7fd9f1426bb1bf1656f5bc0a2584f260203e0637e9e76",
+  "codeHash": "sha256:c6e5c4090056ac6aa707b94ecdf45e0fd852a77083e7e4b807549511c333e78a",
+  "startLine": 280,
+  "endLine": 321,
+  "recordedAt": "2026-12-23T11:43:37.906Z"
+}

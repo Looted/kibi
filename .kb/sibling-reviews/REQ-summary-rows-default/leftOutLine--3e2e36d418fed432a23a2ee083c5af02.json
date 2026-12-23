@@ -6,6 +6,6 @@
   "verdict": "not_applicable",
   "note": "leftOutLine writes the refusal sentence naming values the retry does not carry: it is not part of kb_coverage or kb_query and lists no rows",
   "statementHash": "sha256:f281b04afd32085ef8cb99cb2634eafcbb2abf0737dd5242eac02e213d3af43f",
-  "codeHash": "sha256:3955315303735cd5f6f507a3e4d50f99005b8723ca2f181001eb5c067d851c2e",
-  "recordedAt": "2026-12-23T08:04:47.856Z"
+  "codeHash": "sha256:009485601d1871b1bfaba7a4bada5878dfdd17df461446ad012d5b11bd38133c",
+  "recordedAt": "2026-12-23T11:42:57.304Z"
 }

@@ -261,7 +261,7 @@ describe("one value given in two forms", () => {
       },
       [
         "origin dropped: properties.origin says it",
-        "properties.body dropped: document says it",
+        "properties.body dropped: document.body says it",
         "relationships[0].target dropped: relationships[0].to says it",
       ],
     );
@@ -287,9 +287,9 @@ describe("one value given in two forms", () => {
       "review-firm-edit",
       { reviews: [review] },
       { reviews: [review], ...review },
-      [
-        "requirementId, sourceFile, symbol, verdict, note, statementVersion dropped: reviews says it",
-      ],
+      Object.keys(review).map(
+        (name) => `${name} dropped: reviews[0].${name} says it`,
+      ),
     );
   }, 600_000);
 
@@ -366,7 +366,7 @@ describe("a value in another of Kibi's forms", () => {
       "upsert",
       { ...base, document: { body: prose } },
       { ...base, properties: { ...base.properties, body: prose } },
-      ["properties.body read as document"],
+      ["properties.body read as document.body"],
     );
     const second = { ...base, id: "ADR-session-cache" };
     await same(
@@ -374,7 +374,7 @@ describe("a value in another of Kibi's forms", () => {
       "upsert",
       { ...second, document: { body: prose } },
       { ...second, properties: { ...second.properties, document: prose } },
-      ["properties.document read as document"],
+      ["properties.document read as document.body"],
     );
     await refusedTwice(
       "kb_upsert",
@@ -384,7 +384,7 @@ describe("a value in another of Kibi's forms", () => {
         document: { body: prose },
         properties: { ...base.properties, body: "Other prose." },
       },
-      ["document and properties.body"],
+      ["document.body and properties.body"],
     );
   }, 600_000);
 
@@ -639,7 +639,7 @@ describe("a value in another of Kibi's forms", () => {
       "kb_review_firm_edit",
       "review-firm-edit",
       { reviews: [review], verdict: "changes" },
-      ["reviews and a flat review (verdict)"],
+      ["reviews[0].verdict and verdict name the same field"],
     );
   }, 600_000);
 

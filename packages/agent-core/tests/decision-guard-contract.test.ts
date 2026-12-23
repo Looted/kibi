@@ -234,4 +234,50 @@ describe("fields kb_upsert reads into properties", () => {
         isRequirementUpsert({ ...link, properties: { [field]: "t" } }),
       ).toBe(true);
   });
+
+  test("only the link fields make a call a link: any other writes content", () => {
+    for (const field of [
+      "semantic_text",
+      "statement",
+      "priority",
+      "required_evidence",
+      "semantic_clauses",
+      "document",
+      "tags",
+      "dropsReason",
+      "drops_reason",
+      "relationships",
+      "somethingNew",
+    ]) {
+      expect([field, isRequirementUpsert({ ...link, [field]: "x" })]).toEqual([
+        field,
+        true,
+      ]);
+      expect(
+        isRequirementUpsert({ ...link, properties: { [field]: "x" } }),
+      ).toBe(true);
+    }
+    // title and status name the requirement, beside properties or inside.
+    for (const call of [
+      { ...link, title: "t", status: "open", workspaceRoot: "/w" },
+      { ...link, properties: { title: "t", status: "open" } },
+      { ...link, dryRun: false },
+    ])
+      expect(isRequirementUpsert(call)).toBe(false);
+  });
+
+  test("kb_record's origin.kind says who stated the rule, as saidBy does", () => {
+    const statement = "Keys rotate.";
+    expect(isRequirementUpsert({ statement, origin: { kind: "human" } })).toBe(
+      true,
+    );
+    expect(isRequirementUpsert({ statement, origin: { ref: "w" } })).toBe(
+      false,
+    );
+    // A kb_supersede plan names what it replaces: it writes nothing yet.
+    for (const who of [{ saidBy: "user" }, { origin: { kind: "human" } }])
+      expect(
+        isRequirementUpsert({ from: "REQ-a", to: "REQ-b", statement, ...who }),
+      ).toBe(false);
+  });
 });

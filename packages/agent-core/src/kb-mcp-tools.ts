@@ -235,6 +235,9 @@ export function effectiveKbOperation(
     : operation;
 }
 
+/** The names a review's file goes by, as kb_review_firm_edit reads them. */
+const REVIEW_FILE_NAMES = ["sourceFile", "file", "path"] as const;
+
 /**
  * The files a kb_review_firm_edit call reviewed. Its result carries the commit
  * gate's verdict on them with the new receipts, which is the kb_check
@@ -250,13 +253,13 @@ export function reviewedSourceFiles(
   const reviews = Array.isArray(payload.reviews) ? payload.reviews : [payload];
   return [
     ...new Set(
-      reviews.flatMap((review) =>
-        isRecord(review) &&
-        typeof review.sourceFile === "string" &&
-        review.sourceFile.length > 0
-          ? [review.sourceFile]
-          : [],
-      ),
+      reviews.flatMap((review) => {
+        if (!isRecord(review)) return [];
+        const file = REVIEW_FILE_NAMES.map((name) => review[name]).find(
+          (value) => typeof value === "string" && value.length > 0,
+        );
+        return file === undefined ? [] : [file as string];
+      }),
     ),
   ];
 }

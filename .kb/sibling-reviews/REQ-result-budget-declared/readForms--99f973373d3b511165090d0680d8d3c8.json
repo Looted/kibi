@@ -6,6 +6,6 @@
   "verdict": "not_applicable",
   "note": "readForms moves one field from its other spellings to the canonical path and records any conflict: it is a helper inside operations that already declare their budget, and it adds no operation to the catalog",
   "statementHash": "sha256:d8d7ae1636def8d5954d2f3fc262868512675cb90c4d43166516068913497ea9",
-  "codeHash": "sha256:f0adf6f2b66ef6628de5807feec79fd6e09477cfb13eb3ea5b13565432bd0785",
-  "recordedAt": "2026-12-23T08:04:47.856Z"
+  "codeHash": "sha256:c6e5c4090056ac6aa707b94ecdf45e0fd852a77083e7e4b807549511c333e78a",
+  "recordedAt": "2026-12-23T11:42:57.304Z"
 }

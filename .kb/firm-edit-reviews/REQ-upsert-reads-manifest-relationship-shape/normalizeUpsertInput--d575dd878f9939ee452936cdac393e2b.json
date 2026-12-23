@@ -4,10 +4,11 @@
   "sourceFile": "packages/cli/src/operations/mutation/upsert-input.ts",
   "symbol": "normalizeUpsertInput",
   "verdict": "keeps",
-  "note": "A {type, target} row is still recorded from the entity when it can start the type and refused otherwise, now for planned facts too; a row naming another source keeps it and is refused for that source",
+  "note": "The {type, target} row reading is unchanged; the added line only reads drops_reason as dropsReason before the rows are read.",
   "statementHash": "sha256:2fcfa0694915ab24421778d310dfa2e70c2770b9ccde60b933e024f54a7bc683",
-  "codeHash": "sha256:f61ca284e8a8d81d7231923ac7527a75971e6ea2366e4b4456c688450d3948e9",
-  "startLine": 315,
-  "endLine": 339,
-  "recordedAt": "2026-12-23T08:06:40.708Z"
+  "codeHash": "sha256:ccc64e10be80a8d41e8c9eb1869e2598f343251ae668941bb8be82002e0a3280",
+  "startLine": 319,
+  "endLine": 345,
+  "codeLines": 26,
+  "recordedAt": "2026-12-23T11:43:37.906Z"
 }

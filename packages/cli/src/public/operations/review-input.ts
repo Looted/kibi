@@ -1,9 +1,9 @@
-import { isDeepStrictEqual } from "node:util";
 import type { ErrorObject } from "ajv";
 
 import {
   normalizedOf,
   readCodeFile,
+  readForms,
   readingOf,
   shownValue,
 } from "./input-forms.js";
@@ -25,25 +25,19 @@ const REVIEW_FIELDS = [
 /** A call that holds one of these beside no `reviews` is one flat review. */
 const NAMES_A_REVIEW = ["requirementId", "sourceFile", "symbol", "verdict"];
 
-/** `reviews` is one review that holds each of these fields with this value. */
-function saidByTheOneReview(
-  reviews: unknown,
-  flat: Readonly<Record<string, unknown>>,
-): boolean {
+/** `reviews` holds one review, so a flat field has one place to be read. */
+function isOneReview(reviews: unknown): boolean {
   if (!Array.isArray(reviews) || reviews.length !== 1) return false;
-  // Anything that is no object holds none of the fields, null included.
-  const only = Object(reviews[0]) as Record<string, unknown>;
-  return Object.entries(flat).every(
-    ([field, value]) =>
-      Object.hasOwn(only, field) && isDeepStrictEqual(only[field], value),
-  );
+  const only: unknown = reviews[0];
+  return only !== null && typeof only === "object" && !Array.isArray(only);
 }
 
 /**
  * One review written flat, its fields beside `dryRun` and `staged`, read as
  * `reviews: [that]`. The entry is validated as any other. Beside a `reviews`
- * of one review, flat fields that repeat some of its fields with equal values
- * are dropped; beside any other `reviews` they are refused, naming both.
+ * of one review, each flat field is that review's field: a value the review
+ * lacks is read into it, an equal one is dropped and a differing one is
+ * refused. Beside any other `reviews` flat fields are refused, naming both.
  */
 export function normalizeReviewInput(
   raw: Readonly<Record<string, unknown>>,
@@ -61,13 +55,16 @@ export function normalizeReviewInput(
     ? flat.length > 0
     : flat.some((field) => NAMES_A_REVIEW.includes(field));
   if (!read) return normalizedOf(reading);
+  if (isOneReview(input.reviews)) {
+    for (const field of flat)
+      readForms(reading, ["reviews", "0", field], [{ path: [field] }]);
+    return normalizedOf(reading);
+  }
   const review = Object.fromEntries(flat.map((field) => [field, input[field]]));
   for (const field of flat) delete input[field];
   if (!beside) {
     input.reviews = [review];
     reading.applied.push(`${flat.join(", ")} read as reviews: [{...}]`);
-  } else if (saidByTheOneReview(input.reviews, review)) {
-    reading.applied.push(`${flat.join(", ")} dropped: reviews says it`);
   } else {
     // The retry keeps the reviews sent; with none to keep it asks for one.
     const kept = Array.isArray(input.reviews) && input.reviews.length > 0;

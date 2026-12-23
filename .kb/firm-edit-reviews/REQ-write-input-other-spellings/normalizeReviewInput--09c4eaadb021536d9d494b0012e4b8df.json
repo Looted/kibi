@@ -4,11 +4,11 @@
   "sourceFile": "packages/cli/src/public/operations/review-input.ts",
   "symbol": "normalizeReviewInput",
   "verdict": "keeps",
-  "note": "Reads a flat review and file spellings as before, lists each reading and refuses differing values; the retry keeps the reviews list",
+  "note": "A flat field beside one review is that review field: read into it, dropped when equal, refused when different, and each reading is listed.",
   "statementHash": "sha256:13440c47ee63ac0be8d7fd9f1426bb1bf1656f5bc0a2584f260203e0637e9e76",
-  "codeHash": "sha256:630af4341d80067729b1ab3e5280d2dd8cce6da1df18603238ccac215ec370bb",
-  "startLine": 42,
-  "endLine": 81,
-  "codeLines": 38,
-  "recordedAt": "2026-12-23T08:06:40.708Z"
+  "codeHash": "sha256:812ce43ed33a18866ef7b2df4fbd922a11ce294eab03ce7a83f083d67e9de418",
+  "startLine": 35,
+  "endLine": 78,
+  "codeLines": 42,
+  "recordedAt": "2026-12-23T11:43:37.906Z"
 }
