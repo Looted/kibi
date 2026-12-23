@@ -249,4 +249,98 @@ test(beta_done) :-
       "Coverage threshold met",
     );
   });
+
+  test("discovers and runs every .plt suite under --test-dir", () => {
+    const fixture = createFixture(
+      "sample_dir",
+      ":- module(sample_dir, [first_clause/0, second_clause/0]).\nfirst_clause.\nsecond_clause.\n",
+      ":- use_module('../src/sample_dir.pl').\n:- use_module(library(plunit)).\n:- begin_tests(first_suite).\ntest(one) :- first_clause.\n:- end_tests(first_suite).\n",
+    );
+    const secondFile = path.join(fixture.testsDir, "second_suite.plt");
+    writeFileSync(
+      secondFile,
+      ":- use_module('../src/sample_dir.pl').\n:- use_module(library(plunit)).\n:- begin_tests(second_suite).\ntest(two) :- second_clause.\n:- end_tests(second_suite).\n",
+      "utf8",
+    );
+    const outputDir = path.join(fixture.rootDir, "coverage");
+    const summaryJson = path.join(outputDir, "summary.json");
+    const summaryText = path.join(outputDir, "summary.txt");
+
+    const result = runCoverage([
+      "--source-root",
+      fixture.srcDir,
+      "--test-dir",
+      fixture.testsDir,
+      "--output-dir",
+      outputDir,
+      "--summary-json",
+      summaryJson,
+      "--summary-text",
+      summaryText,
+      "--fail-under",
+      "100",
+    ]);
+
+    expect(result.status, `${result.stdout}\n${result.stderr}`).toBe(0);
+    const summary = readSummary(summaryJson);
+    expect(summary.tests.passed).toBe(true);
+    expect(summary.coverage.percent).toBe(100);
+    expect(
+      summary.artifacts.annotatedFiles.some((file) =>
+        file.includes("second_suite.plt"),
+      ),
+    ).toBe(true);
+  });
+
+  for (const selection of ["--test", "--test-dir"] as const) {
+    test(`fails a ${selection} suite that loads with an error, naming the file`, () => {
+      const fixture = createFixture(
+        "sample_syntax",
+        ":- module(sample_syntax, [ready/0]).\nready.\n",
+        // The second test does not parse, so plunit never sees it.
+        ":- use_module('../src/sample_syntax.pl').\n:- use_module(library(plunit)).\n:- begin_tests(syntax).\ntest(ready) :- ready.\ntest(broken) :- ready((.\n:- end_tests(syntax).\n",
+      );
+      const { result, summary } = runSuite(fixture, selection);
+
+      expect(result.status, `${result.stdout}\n${result.stderr}`).toBe(2);
+      expect(summary.tests.passed).toBe(false);
+      expect(result.stderr).toContain(
+        `Errors while loading test suite ${fixture.testFile}`,
+      );
+    });
+  }
+
+  test("a warning while loading a suite does not fail the run", () => {
+    const fixture = createFixture(
+      "sample_warning",
+      ":- module(sample_warning, [ready/0]).\nready.\n",
+      // Unused is a singleton variable, which warns.
+      ":- use_module('../src/sample_warning.pl').\n:- use_module(library(plunit)).\n:- begin_tests(warning).\ntest(ready) :- ready, Unused = 1.\n:- end_tests(warning).\n",
+    );
+    const { result, summary } = runSuite(fixture, "--test");
+
+    expect(result.stderr).toContain("Singleton");
+    expect(result.status, `${result.stdout}\n${result.stderr}`).toBe(0);
+    expect(summary.tests.passed).toBe(true);
+  });
 });
+
+function runSuite(fixture: Fixture, selection: "--test" | "--test-dir") {
+  const outputDir = path.join(fixture.rootDir, "coverage");
+  const summaryJson = path.join(outputDir, "summary.json");
+  const result = runCoverage([
+    "--source-root",
+    fixture.srcDir,
+    selection,
+    selection === "--test" ? fixture.testFile : fixture.testsDir,
+    "--output-dir",
+    outputDir,
+    "--summary-json",
+    summaryJson,
+    "--summary-text",
+    path.join(outputDir, "summary.txt"),
+    "--fail-under",
+    "0",
+  ]);
+  return { result, summary: readSummary(summaryJson) };
+}

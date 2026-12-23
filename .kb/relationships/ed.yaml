@@ -447,3 +447,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-d2a57609c9e6
+  - type: implements
+    from: SYM-ci-ownership-find-orphans
+    to: REQ-ci-zero-orphan-and-node-matrix
+    created_at: 2026-12-22T20:21:19.871Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-bb2b39c5c31c
+  - type: covered_by
+    from: SYM-ci-ownership-find-orphans
+    to: TEST-ci-zero-orphan-and-node-matrix
+    created_at: 2026-12-22T20:21:19.909Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-c3f2dfb8ec8c

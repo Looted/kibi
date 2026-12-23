@@ -472,6 +472,7 @@ export const COVERAGE_SHARDS: readonly {
   { label: "codex", paths: ["./packages/codex"] },
   { label: "cursor", paths: ["./packages/cursor"] },
   { label: "runtime", paths: ["./packages/runtime"] },
+  { label: "swipl", paths: ["./packages/swipl"] },
   {
     label: "zcode",
     paths: ZCODE_UNIT_TESTS,
@@ -521,6 +522,24 @@ export const COVERAGE_SHARDS: readonly {
     label: "skillopt.cursor-suite-remaining",
     paths: [
       "./scripts/skillopt-eval/coverage-isolates/cursor-suite-remaining.coverage.test.ts",
+    ],
+  },
+  {
+    label: "skillopt.cli-workflow",
+    paths: [
+      "./scripts/skillopt-eval/coverage-isolates/cli-workflow.coverage.test.ts",
+    ],
+  },
+  {
+    label: "skillopt.cursor-suite",
+    paths: [
+      "./scripts/skillopt-eval/coverage-isolates/cursor-suite.coverage.test.ts",
+    ],
+  },
+  {
+    label: "skillopt.operator",
+    paths: [
+      "./scripts/skillopt-eval/coverage-isolates/operator.coverage.test.ts",
     ],
   },
   {

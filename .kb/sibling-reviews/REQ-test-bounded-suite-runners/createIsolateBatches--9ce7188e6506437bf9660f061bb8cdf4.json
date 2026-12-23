@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-test-bounded-suite-runners",
+  "sourceFile": "test/root.test.ts",
+  "symbol": "createIsolateBatches",
+  "verdict": "not_applicable",
+  "note": "It only builds a sorted batch list; concurrency, awaiting workers and engine cleanup belong to the batch runner.",
+  "statementHash": "sha256:565e6b08893db03553be4b1dd1245edb05aa671fcc3fc371db88dc4713c85e58",
+  "codeHash": "sha256:175b12ee6aa5e09d164d6be84c5fd5c6ec868f32d05619642938abf2849fb0ea",
+  "recordedAt": "2026-12-23T05:14:32.772Z"
+}
