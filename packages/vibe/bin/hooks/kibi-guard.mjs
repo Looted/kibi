@@ -10566,6 +10566,12 @@ var testSegments = new Set([
   "__mocks__",
   "fixtures"
 ]);
+var testSegmentsInsideSource = new Set(["__tests__", "__mocks__"]);
+var jvmTestLanguages = new Set(["java", "kotlin", "scala", "groovy"]);
+function isInTestDirectory(segments) {
+  const sourceRoot = segments.indexOf("src");
+  return segments.some((segment, index) => testSegments.has(segment) && (sourceRoot === -1 || index < sourceRoot || testSegmentsInsideSource.has(segment) || segment === "test" && index === sourceRoot + 1 && jvmTestLanguages.has(segments[index + 1])));
+}
 var testBasename = /(\.|_)(test|spec|e2e)\.[^.]+$|^test_[^/]+\.py$/;
 var documentationExtensions = new Set([".md", ".mdx", ".rst", ".txt"]);
 var documentationSegments = new Set(["docs", "documentation"]);
@@ -10703,7 +10709,7 @@ function classifyPath(relativePath) {
   const extension = path9.extname(basename).toLowerCase();
   if (!codeExtensions.has(extension))
     return "other";
-  if (testBasename.test(basename) || segments.some((segment) => testSegments.has(segment))) {
+  if (testBasename.test(basename) || isInTestDirectory(segments)) {
     return "test";
   }
   return "source";

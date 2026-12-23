@@ -111,8 +111,9 @@ function signoffMtime(root: string): number {
 
 /**
  * Call `onChange` whenever `kibi signoff` writes a new view. Uses `fs.watch`
- * once the signoff directory exists, falling back to a disposable timer only
- * until the directory appears, and cleans up both on dispose.
+ * once the signoff directory exists. A timer polls until the directory
+ * appears, and again after a watcher error until a new watcher is armed.
+ * Dispose stops both.
  */
 export function watchSignoff(
   root: string,
@@ -143,6 +144,7 @@ export function watchSignoff(
       watcher.on("error", () => {
         watcher?.close();
         watcher = null;
+        poll();
       });
       return true;
     } catch {
@@ -150,16 +152,20 @@ export function watchSignoff(
     }
   };
 
-  if (!tryArmWatcher()) {
+  const poll = (): void => {
+    if (disposed || timer !== null) return;
     timer = setInterval(() => {
-      checkForUpdate();
+      // Arm first, so a view written in between is seen by one of the two.
       if (tryArmWatcher() && timer !== null) {
         clearInterval(timer);
         timer = null;
       }
+      checkForUpdate();
     }, interval);
     timer.unref?.();
-  }
+  };
+
+  if (!tryArmWatcher()) poll();
 
   return () => {
     disposed = true;

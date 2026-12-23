@@ -1,5 +1,11 @@
-import { afterEach, describe, expect, test } from "bun:test";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { afterEach, describe, expect, spyOn, test } from "bun:test";
+import fs, {
+  type FSWatcher,
+  mkdirSync,
+  mkdtempSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { SyntaxStyle } from "@opentui/core";
@@ -84,6 +90,34 @@ describe("signoff views in the OpenCode TUI", () => {
     await new Promise((resolve) => setTimeout(resolve, 60));
     stop();
     expect(seen).toEqual([2]);
+  });
+
+  test("keeps announcing views after the file watcher fails", async () => {
+    const root = workspace();
+    mkdirSync(path.join(root, SIGNOFF_DIR), { recursive: true });
+    const realWatch = fs.watch;
+    const watchers: FSWatcher[] = [];
+    const spy = spyOn(fs, "watch").mockImplementation(((
+      ...args: Parameters<typeof realWatch>
+    ) => {
+      const watcher = realWatch(...args);
+      watchers.push(watcher);
+      return watcher;
+    }) as typeof realWatch);
+    const seen: number[] = [];
+    let stop = () => {};
+    try {
+      stop = watchSignoff(root, (latest) => seen.push(latest.count), 10);
+      expect(watchers).toHaveLength(1);
+      watchers[0]?.emit("error", new Error("watch failed"));
+      writeView(root, { kind: "summary", requirements: [{}, {}, {}] }, "");
+      await new Promise((resolve) => setTimeout(resolve, 80));
+      expect(seen).toEqual([3]);
+      expect(watchers).toHaveLength(2);
+    } finally {
+      stop();
+      spy.mockRestore();
+    }
   });
 
   test("v2 setup registers both fences and the /kibi-signoff command", async () => {

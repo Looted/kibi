@@ -127,7 +127,7 @@ describe("classifyPath", () => {
 
   test("test directories and test file names", () => {
     for (const segment of TEST_SEGMENTS) {
-      expect([segment, classifyPath(`pkg/src/${segment}/deep/a.ts`)]).toEqual([
+      expect([segment, classifyPath(`pkg/${segment}/deep/a.ts`)]).toEqual([
         segment,
         "test",
       ]);
@@ -151,6 +151,24 @@ describe("classifyPath", () => {
     ]) {
       expect([name, classifyPath(`src/${name}`)]).toEqual([name, "source"]);
     }
+  });
+
+  test("a directory name below src does not make production code a test", () => {
+    for (const segment of TEST_SEGMENTS) {
+      const unambiguous = segment === "__tests__" || segment === "__mocks__";
+      expect([segment, classifyPath(`pkg/src/${segment}/deep/a.ts`)]).toEqual([
+        segment,
+        unambiguous ? "test" : "source",
+      ]);
+      // The same name above src still marks a test tree.
+      expect(classifyPath(`${segment}/src/a.ts`)).toBe("test");
+    }
+    for (const language of ["java", "kotlin", "scala", "groovy"]) {
+      expect(classifyPath(`app/src/test/${language}/x/A.java`)).toBe("test");
+    }
+    expect(classifyPath("app/src/test/helpers/a.ts")).toBe("source");
+    expect(classifyPath("app/src/x/test/java/A.java")).toBe("source");
+    expect(classifyPath("app/src/specs/java/A.java")).toBe("source");
   });
 });
 

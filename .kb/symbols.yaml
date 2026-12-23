@@ -19316,8 +19316,6 @@ symbols:
     relationships:
       - type: covered_by
         target: TEST-agent-core-shared-hook-inputs
-      - type: implements
-        target: REQ-agent-core-shared-hook-inputs
       - type: covered_by
         target: TEST-claude-code-kibi-plugin-v1
       - type: covered_by
@@ -19326,6 +19324,10 @@ symbols:
         target: TEST-cursor-kibi-plugin-v1
       - type: covered_by
         target: TEST-zcode-kibi-plugin-v1
+      - type: implements
+        target: REQ-agent-core-shared-hook-inputs
+      - type: implements
+        target: REQ-kibi-hook-treat-code-file-below
   - id: SYM-agent-core-extractKbMcpToolCall
     title: extractKbMcpToolCall
     status: active
@@ -65361,3 +65363,15 @@ symbols:
         target: TEST-vibe-firm-edit-held-before
       - type: implements
         target: REQ-vibe-firm-edit-held-before
+  - id: SYM-test-kibi-hook-src-directory-names
+    title: Source directory names hook suite
+    status: active
+    sourceFile: packages/codex/tests/source-directory-names.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T03:33:00.963Z
+    relationships:
+      - type: executable_for
+        target: TEST-kibi-hook-src-directory-names

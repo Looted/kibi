@@ -74,6 +74,29 @@ const testSegments = new Set([
   "fixtures",
 ]);
 
+/** Test directories that mean test code even inside a `src` tree. */
+const testSegmentsInsideSource = new Set(["__tests__", "__mocks__"]);
+/** `src/test/<language>` is the Maven and Gradle test root. */
+const jvmTestLanguages = new Set(["java", "kotlin", "scala", "groovy"]);
+
+/**
+ * Below a `src` directory a name such as `specs`, `test` or `fixtures` is
+ * usually a production module, so it does not make a file a test by itself.
+ */
+function isInTestDirectory(segments: readonly string[]): boolean {
+  const sourceRoot = segments.indexOf("src");
+  return segments.some(
+    (segment, index) =>
+      testSegments.has(segment) &&
+      (sourceRoot === -1 ||
+        index < sourceRoot ||
+        testSegmentsInsideSource.has(segment) ||
+        (segment === "test" &&
+          index === sourceRoot + 1 &&
+          jvmTestLanguages.has(segments[index + 1] as string))),
+  );
+}
+
 const testBasename = /(\.|_)(test|spec|e2e)\.[^.]+$|^test_[^/]+\.py$/;
 
 const documentationExtensions = new Set([".md", ".mdx", ".rst", ".txt"]);
@@ -310,10 +333,7 @@ export function classifyPath(relativePath: string): PathKind {
 
   // A code file's own name never equals a test directory name, so the
   // basename may take part in the segment check.
-  if (
-    testBasename.test(basename) ||
-    segments.some((segment) => testSegments.has(segment))
-  ) {
+  if (testBasename.test(basename) || isInTestDirectory(segments)) {
     return "test";
   }
   return "source";
