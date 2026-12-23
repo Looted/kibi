@@ -66601,13 +66601,13 @@ symbols:
       - type: implements
         target: REQ-sync-quarantine-test-source-whose-proof
   - id: SYM-engine-goal-guard-check
-    title: goalGuardCheck
+    title: goalCheckFailure
     sourceFile: packages/cli/src/engine-query-guard.ts
     status: active
     symbol_role: behavioral
     origin:
       kind: agent
-      recorded_at: 2026-12-22T21:22:15.224Z
+      recorded_at: 2026-12-23T10:44:32.621Z
     relationships:
       - type: covered_by
         target: TEST-engine-socket-goal-allow-list
@@ -66698,19 +66698,6 @@ symbols:
         target: TEST-source-analysis-v2-contract
       - type: implements
         target: REQ-kibi-change-snapshots
-  - id: SYM-engine-query-guard-goal-refusal
-    title: goalRefusal
-    status: active
-    sourceFile: packages/cli/src/engine-query-guard.ts
-    symbol_role: behavioral
-    origin:
-      kind: agent
-      recorded_at: 2026-12-23T02:15:38.923Z
-    relationships:
-      - type: covered_by
-        target: TEST-engine-socket-goal-allow-list
-      - type: implements
-        target: REQ-engine-daemon-refuse-goal-sent-query
   - id: SYM-receipt-history-admit-extracted-sources
     title: admitExtractedSources
     status: active
@@ -66803,3 +66790,53 @@ symbols:
         target: TEST-engine-socket-goal-allow-list
       - type: implements
         target: REQ-engine-client-core-modules-from-engine
+  - id: SYM-prolog-check-goal
+    title: PrologProcess.checkGoal
+    status: active
+    sourceFile: packages/cli/src/prolog.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T10:44:38.087Z
+    relationships:
+      - type: covered_by
+        target: TEST-engine-socket-goal-allow-list
+      - type: implements
+        target: REQ-engine-daemon-refuse-goal-sent-query
+  - id: SYM-prolog-json-decode-json-binding
+    title: decodeJsonBinding
+    status: active
+    sourceFile: packages/cli/src/public/operations/prolog-json.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T10:44:41.376Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-operation-interface-parity
+      - type: implements
+        target: REQ-kibi-operation-interface-parity
+  - id: SYM-engine-types-engine-command
+    title: EngineCommandV1
+    status: active
+    sourceFile: packages/cli/src/engine-types.d.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T10:44:44.547Z
+  - id: SYM-runtime-types-engine-command
+    title: EngineCommandV1
+    status: active
+    sourceFile: packages/cli/src/public/operations/runtime-types.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T10:44:47.412Z
+  - id: SYM-runtime-engine-command
+    title: EngineCommandV1
+    status: active
+    sourceFile: packages/runtime/src/engine.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T10:44:50.706Z

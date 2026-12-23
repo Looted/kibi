@@ -4,8 +4,8 @@
   "sourceFile": "packages/cli/src/commands/sync/receipt-history.ts",
   "symbol": "receiptHistoryQuarantine",
   "verdict": "not_applicable",
-  "note": "Judges no receipt age; it only compares a test file's history with Git.",
+  "note": "Judges no receipt age; it only compares a test document's history with Git.",
   "statementHash": "sha256:c4048b2c41d9e12bd0e7e87dfa79c651aae133d1bc1979a5988510ce048631c8",
-  "codeHash": "sha256:20688485052e280363dce2807aeac71c15344a5796f61d0913c7b4986359a260",
-  "recordedAt": "2026-12-23T04:04:26.740Z"
+  "codeHash": "sha256:b37ff21412dd521879247bc6d0955f8919a9578f6a0e3c3272ea44645399485f",
+  "recordedAt": "2026-12-23T11:01:26.250Z"
 }

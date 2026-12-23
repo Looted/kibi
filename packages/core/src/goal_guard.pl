@@ -10,34 +10,20 @@
 % term or in what use_module/1 loads is refused, whatever might bind it first
 % (an enclosing closure, a lambda, a template or a later unification).
 :- module(kibi_goal_guard, [
-    kibi_check_goal/1,
-    kibi_check_goal_base64/1
+    kibi_check_goal/1
 ]).
 
-:- use_module(library(base64), [base64/2]).
 :- use_module(library(lists), [member/2, memberchk/2, append/3]).
 :- use_module(error_report, [kibi_printable_formal/1]).
-
-%% kibi_check_goal_base64(+Base64) is det.
-%  kibi_check_goal/1 on the UTF-8 goal text Base64 encodes. The encoding
-%  keeps the text of the goal out of the text of the check, which the engine
-%  classifies and caches like any other goal.
-kibi_check_goal_base64(Base64) :-
-    base64(Octets, Base64),
-    atom_codes(Octets, Bytes),
-    utf8_text(Bytes, Text),
-    kibi_check_goal(Text).
-
-utf8_text(Bytes, Text) :-
-    string_bytes(String, Bytes, utf8),
-    atom_string(Text, String).
 
 %% kibi_check_goal(+Text) is det.
 %  Succeeds when the goal in Text may run. Raises
 %  `error(permission_error(call, kibi_engine_goal, Culprit), _)` otherwise,
-%  also for text that does not read as one term.
+%  also for text that does not read as exactly one term. A resource error
+%  while reading or walking the goal is raised as it is: it says nothing
+%  about whether the goal is allowed.
 kibi_check_goal(Text) :-
-    (   catch(read_term_from_atom(Text, Goal, []), _, fail),
+    (   catch(one_term(Text, Goal), error(syntax_error(_), _), fail),
         nonvar(Goal)
     ->  true
     ;   refuse(unreadable_goal)
@@ -49,23 +35,54 @@ kibi_check_goal(Text) :-
     ),
     walk(Goal).
 
+% The one term of the text: the query server runs the first term and nothing
+% after it, so text holding more than one is not what will run. A client may
+% leave out the closing full stop, so the text is read with one added first,
+% and as it is when that does not read: a failed read costs several times a
+% good one, and most goals have no full stop.
+one_term(Text, Term) :-
+    (   string_concat(Text, "\n.", Ended),
+        catch(only_term(Ended, Read), error(syntax_error(_), _), fail)
+    ->  Term = Read
+    ;   only_term(Text, Term)
+    ).
+
+only_term(Text, Term) :-
+    setup_call_cleanup(
+        open_string(Text, Stream),
+        (   read_term(Stream, Term, []),
+            read_term(Stream, End, [])
+        ),
+        close(Stream)),
+    End == end_of_file.
+
 refuse(Culprit) :-
     throw(error(permission_error(call, kibi_engine_goal, Culprit), _)).
 
+% A list is walked on its tail by last call, so its length costs no stack.
 sub_term_dot(Term) :-
     compound(Term),
-    (   compound_name_arity(Term, Name, _),
-        ( Name == '.' ; Name == '$dot' )
+    compound_name_arity(Term, Name, Arity),
+    (   ( Name == '.' ; Name == '$dot' )
     ->  true
     ;   is_dict(Term)
     ->  dict_pairs(Term, _, Pairs),
-        member(_-Value, Pairs),
-        sub_term_dot(Value)
-    ;   compound_name_arguments(Term, _, Arguments),
-        member(Argument, Arguments),
-        sub_term_dot(Argument)
-    ),
-    !.
+        once(( member(_-Value, Pairs), sub_term_dot(Value) ))
+    ;   Arity > 0,
+        argument_dot(1, Arity, Term)
+    ).
+
+argument_dot(Arity, Arity, Term) :-
+    !,
+    arg(Arity, Term, Argument),
+    sub_term_dot(Argument).
+argument_dot(Index, Arity, Term) :-
+    arg(Index, Term, Argument),
+    (   sub_term_dot(Argument)
+    ->  true
+    ;   Next is Index + 1,
+        argument_dot(Next, Arity, Term)
+    ).
 
 % walk(+Goal): Goal, and every goal it can run, is on the allow list.
 walk(Goal) :-
@@ -219,6 +236,7 @@ walk_qualified(Module, Goal) :-
 
 qualified_allowed(Module, Name, Arity) :-
     kibi_module(Module),
+    \+ engine_only(Module, Name/Arity),
     (   kibi_export(Module, Name/Arity)
     ->  true
     ;   kibi_private(Module, Name/Arity)
@@ -227,8 +245,6 @@ qualified_allowed(json, json_write, Arity) :- json_write_arity(Arity).
 qualified_allowed(json, json_write_dict, Arity) :- json_write_arity(Arity).
 qualified_allowed(json, atom_json_term, 3).
 qualified_allowed(json, atom_json_dict, 3).
-qualified_allowed(certificates, kb_certificates_json, 1).
-qualified_allowed(certificate_check, kb_verify_certificates_text, 2).
 qualified_allowed(sha, sha_hash, 3).
 qualified_allowed(sha, hash_atom, 2).
 qualified_allowed(kibi_relationships, relationship_type, 1).
@@ -247,6 +263,14 @@ kibi_module(code_certificates).
 kibi_module(claim_obligations).
 kibi_module(domain_subjects).
 kibi_module(semantic_quality).
+
+% Exports only the engine itself calls. Attaching or migrating a store consults
+% the .pl files of the directory named, which runs their directives, and a
+% client has no store of its own to attach: the daemon serves the one it
+% attached.
+engine_only(kb, kb_attach/1).
+engine_only(kb, kb_detach/0).
+engine_only(kb, kb_migrate_legacy/2).
 
 % Predicates the operations call that their module does not export. None of
 % them calls an argument.
@@ -304,6 +328,7 @@ allowed_goal(use_module(Spec), _, _) :-
 allowed_goal(_, Name, Arity) :-
     kibi_module(Module),
     kibi_export(Module, Name/Arity),
+    \+ engine_only(Module, Name/Arity),
     !.
 
 % use_module/1 loads only listed libraries and Kibi's own core modules, each

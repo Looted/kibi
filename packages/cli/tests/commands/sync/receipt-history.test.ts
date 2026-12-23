@@ -112,12 +112,16 @@ describe("receiptHistoryQuarantine", () => {
 
   test("holds the file to the committed history, not to later receipts", () => {
     const { workspace, commit } = repository();
-    expect(receiptHistoryQuarantine(workspace, source, [], "h")).toBeNull();
+    expect(
+      receiptHistoryQuarantine(workspace, source, "TEST-x", [], "h"),
+    ).toBeNull();
     commit([first]);
     expect(
-      receiptHistoryQuarantine(workspace, source, [first], "h"),
+      receiptHistoryQuarantine(workspace, source, "TEST-x", [first], "h"),
     ).toBeNull();
-    expect(receiptHistoryQuarantine(workspace, source, undefined, "h")).toEqual(
+    expect(
+      receiptHistoryQuarantine(workspace, source, "TEST-x", undefined, "h"),
+    ).toEqual(
       expect.objectContaining({
         source,
         hash: "h",
@@ -129,7 +133,9 @@ describe("receiptHistoryQuarantine", () => {
   test("names the violation and how to repair it", () => {
     const { workspace, commit } = repository();
     commit([first]);
-    expect(receiptHistoryQuarantine(workspace, source, [], "h")).toEqual({
+    expect(
+      receiptHistoryQuarantine(workspace, source, "TEST-x", [], "h"),
+    ).toEqual({
       source,
       code: "PROOF_RECEIPT_HISTORY_REWRITTEN",
       message: `Proof receipt history of ${source} was rewritten: committed receipt PR-aaaaaaaa1 was removed and no receipt as new replaces it.`,
@@ -143,7 +149,7 @@ describe("receiptHistoryQuarantine", () => {
     const { workspace, commit } = repository();
     commit([]);
     expect(
-      receiptHistoryQuarantine(workspace, source, [first], "h"),
+      receiptHistoryQuarantine(workspace, source, "TEST-x", [first], "h"),
     ).toBeNull();
   });
 
@@ -163,9 +169,11 @@ describe("receiptHistoryQuarantine", () => {
     }
     // Each side is a rewrite of the other, and each may be taken.
     for (const side of [theirs, [first, second]])
-      expect(receiptHistoryQuarantine(workspace, source, side, "h")).toBeNull();
+      expect(
+        receiptHistoryQuarantine(workspace, source, "TEST-x", side, "h"),
+      ).toBeNull();
     expect(
-      receiptHistoryQuarantine(workspace, source, [], "h")?.message,
+      receiptHistoryQuarantine(workspace, source, "TEST-x", [], "h")?.message,
     ).toContain("PR-aaaaaaaa1 was removed");
   });
 
@@ -177,7 +185,9 @@ describe("receiptHistoryQuarantine", () => {
     );
     git("add", "-A");
     git("commit", "-q", "-m", "c");
-    expect(receiptHistoryQuarantine(workspace, source, [], "h")).toBeNull();
+    expect(
+      receiptHistoryQuarantine(workspace, source, "TEST-x", [], "h"),
+    ).toBeNull();
   });
 
   test("reads a committed copy of several megabytes whole", () => {
@@ -189,8 +199,35 @@ describe("receiptHistoryQuarantine", () => {
     git("add", "-A");
     git("commit", "-q", "-m", "c");
     expect(
-      receiptHistoryQuarantine(workspace, source, [], "h")?.message,
+      receiptHistoryQuarantine(workspace, source, "TEST-x", [], "h")?.message,
     ).toContain("PR-aaaaaaaa1 was removed");
+  });
+
+  test("holds a moved test to the history of the file it came from", () => {
+    const { workspace, git } = repository();
+    // The id may be quoted, and other files may name the same id.
+    writeFileSync(path.join(workspace, "notes.md"), "---\nid: TEST-x\n---\n");
+    writeFileSync(
+      path.join(workspace, source),
+      document([first, second]).replace("id: TEST-x", 'id: "TEST-x"'),
+    );
+    git("add", "-A");
+    git("commit", "-q", "-m", "c");
+    const moved = "tests/proofs/renamed.md";
+    mkdirSync(path.join(workspace, "tests/proofs"));
+    git("mv", source, moved);
+    const judged = (testId: string, receipts: object[]) =>
+      receiptHistoryQuarantine(workspace, moved, testId, receipts, "h");
+    // Most of the document is its receipts, so Git itself sees no rename.
+    expect(judged("TEST-x", [])).toEqual(
+      expect.objectContaining({
+        source: moved,
+        message: `Proof receipt history of ${moved} was rewritten: committed receipt PR-aaaaaaaa1 was removed and no receipt as new replaces it.`,
+        fix: `Restore the committed receipts (they are in ${source}: git show HEAD:./${source}), then record new evidence with kibi prove and drop superseded receipts with kibi proof compact, not by hand. Then run kibi sync.`,
+      }),
+    );
+    expect(judged("TEST-x", [first, second])).toBeNull();
+    expect(judged("TEST-y", [])).toBeNull();
   });
 
   test("admits every source but those that failed ingestion or rewrote receipts", () => {
@@ -198,9 +235,15 @@ describe("receiptHistoryQuarantine", () => {
     // A committed history that only a test is held to.
     writeFileSync(path.join(workspace, "kept.md"), document([first]));
     commit([first]);
-    const result = (type: string, file: string, receipts?: object[]) =>
+    const result = (
+      type: string,
+      file: string,
+      receipts?: object[],
+      id = "TEST-x",
+    ) =>
       ({
         entity: {
+          id,
           type,
           source: path.join(workspace, file),
           proof_receipts: receipts,
@@ -211,7 +254,7 @@ describe("receiptHistoryQuarantine", () => {
       result("test", source),
       result("req", "failed.md"),
       result("req", "kept.md"),
-      result("test", "tests/TEST-new.md"),
+      result("test", "tests/TEST-new.md", undefined, "TEST-new"),
     ];
     const run = (validateOnly: boolean) => {
       const failedCacheKeys = new Set<string>();

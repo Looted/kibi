@@ -29,29 +29,98 @@ function receiptList(value: unknown): Receipt[] {
   return Array.isArray(value) ? (value as Receipt[]) : [];
 }
 
+function git(workspaceRoot: string, args: readonly string[]): string {
+  // A command that fails prints no document and no match.
+  return spawnSync("git", [...args], {
+    cwd: workspaceRoot,
+    encoding: "utf8",
+    maxBuffer: 64 * 1024 * 1024,
+  }).stdout;
+}
+
+/** The entity `source` holds at `revision`, when it reads as one. */
+function committedEntity(
+  workspaceRoot: string,
+  source: string,
+  revision: string,
+): ExtractionResult["entity"] | undefined {
+  let entity: ExtractionResult["entity"] | undefined;
+  try {
+    // `./` makes the path relative to the workspace, which may be a member
+    // folder of the repository.
+    const shown = git(workspaceRoot, ["show", `${revision}:./${source}`]);
+    entity = extractFromMarkdownString(shown, source).entity;
+  } catch {}
+  return entity;
+}
+
 /**
- * The receipts `source` holds at `revision`; none when it has no such copy: not
- * a Git workspace, not committed there, or not readable as an entity.
+ * The files of `revision` that name each id in their front matter, read with
+ * one search of the whole tree.
+ */
+function filesById(
+  workspaceRoot: string,
+  revision: string,
+): ReadonlyMap<string, readonly string[]> {
+  const found = git(workspaceRoot, [
+    "grep",
+    "-z",
+    "-E",
+    "^id:[[:space:]]",
+    revision,
+    "--",
+    "*.md",
+    "*.mdx",
+  ]);
+  const files = new Map<string, string[]>();
+  for (const match of found.split("\n")) {
+    const [named, line] = match.split("\0");
+    if (line === undefined) continue;
+    const id = line
+      .slice(3)
+      .trim()
+      .replace(/^(["'])(.*)\1$/, "$2");
+    const list = files.get(id) ?? [];
+    list.push((named as string).slice(revision.length + 1));
+    files.set(id, list);
+  }
+  return files;
+}
+
+/** A test's receipts in a commit, and the file that held them there. */
+type Committed = {
+  readonly source: string;
+  readonly receipts: Receipt[];
+};
+
+/**
+ * The receipts the test `testId` of `source` had at `revision`; none when the
+ * commit holds no such test: not a Git workspace, not committed there, or not
+ * readable as an entity. A test whose document moved is found by its id.
  */
 function committedReceipts(
   workspaceRoot: string,
   source: string,
+  testId: string,
   revision: string,
-): Receipt[] | undefined {
-  let receipts: Receipt[] | undefined;
-  try {
-    // `./` makes the path relative to the workspace, which may be a member
-    // folder of the repository. A failed `git show` prints no document.
-    const shown = spawnSync("git", ["show", `${revision}:./${source}`], {
-      cwd: workspaceRoot,
-      encoding: "utf8",
-      maxBuffer: 64 * 1024 * 1024,
-    });
-    receipts = receiptList(
-      extractFromMarkdownString(shown.stdout, source).entity.proof_receipts,
-    );
-  } catch {}
-  return receipts;
+  index: Map<string, ReturnType<typeof filesById>>,
+): Committed | undefined {
+  const here = committedEntity(workspaceRoot, source, revision);
+  if (here !== undefined) {
+    return { source, receipts: receiptList(here.proof_receipts) };
+  }
+  let files = index.get(revision);
+  if (files === undefined) {
+    files = filesById(workspaceRoot, revision);
+    index.set(revision, files);
+  }
+  for (const moved of files.get(testId) ?? []) {
+    const entity = committedEntity(workspaceRoot, moved, revision);
+    if (entity?.type === "test" && entity.id === testId) {
+      return { source: moved, receipts: receiptList(entity.proof_receipts) };
+    }
+  }
+  return undefined;
 }
 
 /**
@@ -93,24 +162,39 @@ export function receiptHistoryViolation(
 export function receiptHistoryQuarantine(
   workspaceRoot: string,
   source: string,
+  testId: string,
   receipts: unknown,
   hash: string,
+  index: Map<string, ReturnType<typeof filesById>> = new Map(),
 ): SourceQuarantine | null {
-  let violation: string | null = null;
+  let violation: { found: string; in: string } | null = null;
   for (const revision of COMMITTED_REVISIONS) {
-    const committed = committedReceipts(workspaceRoot, source, revision);
+    const committed = committedReceipts(
+      workspaceRoot,
+      source,
+      testId,
+      revision,
+      index,
+    );
     if (committed === undefined) continue;
-    const found = receiptHistoryViolation(committed, receiptList(receipts));
+    const found = receiptHistoryViolation(
+      committed.receipts,
+      receiptList(receipts),
+    );
     // Matching either side of a merge is enough.
     if (found === null) return null;
-    violation ??= found;
+    violation ??= { found, in: committed.source };
   }
   if (violation === null) return null;
+  const restore =
+    violation.in === source
+      ? `git checkout HEAD -- ${source}`
+      : `they are in ${violation.in}: git show HEAD:./${violation.in}`;
   return {
     source,
     code: "PROOF_RECEIPT_HISTORY_REWRITTEN",
-    message: `Proof receipt history of ${source} was rewritten: ${violation}.`,
-    fix: `Restore the committed receipts (git checkout HEAD -- ${source}), then record new evidence with kibi prove and drop superseded receipts with kibi proof compact, not by hand. Then run kibi sync.`,
+    message: `Proof receipt history of ${source} was rewritten: ${violation.found}.`,
+    fix: `Restore the committed receipts (${restore}), then record new evidence with kibi prove and drop superseded receipts with kibi proof compact, not by hand. Then run kibi sync.`,
     hash,
     blockedRelationships: 0,
   };
@@ -134,14 +218,17 @@ export function admitExtractedSources(options: {
   readonly quarantined: SourceQuarantine[];
 }): ExtractionResult[] {
   const rewritten = new Set<string>();
+  const index = new Map<string, ReturnType<typeof filesById>>();
   for (const { entity } of options.validateOnly ? [] : options.results) {
     if (entity.type !== "test") continue;
     const key = toCacheKey(options.workspaceRoot, entity.source);
     const quarantine = receiptHistoryQuarantine(
       options.workspaceRoot,
       key,
+      entity.id,
       entity.proof_receipts,
       options.hashes[key] as string,
+      index,
     );
     if (quarantine === null) continue;
     rewritten.add(key);

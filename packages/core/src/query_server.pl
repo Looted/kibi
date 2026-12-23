@@ -7,6 +7,7 @@
 % carriage return inside a goal or an answer is just a byte:
 %
 %   request   Q <connection> <id> <bytes>\n<goal text of <bytes> bytes>
+%   check     C <connection> <id> <bytes>\n<goal text of <bytes> bytes>
 %   response  R <id> <status> <segments>\n  then <segments> times  <bytes>\n<text>
 %
 % <connection> picks the Prolog thread that runs the goal: requests of one
@@ -18,6 +19,10 @@
 % Whatever the goal writes to user_output is discarded, and user_input is
 % empty while a goal runs, so a goal cannot disturb the frames.
 %
+% A check frame runs nothing from its text: kibi_goal_guard judges it, and the
+% answer says whether a client may run it. The text travels as it is, never
+% inside a goal, so checking a large goal costs one parse and one walk.
+%
 % Id 0 is the ready frame the server sends once it listens. The process ends
 % when stdin does.
 
@@ -25,6 +30,7 @@
 
 :- use_module(library(readutil), [read_line_to_string/2]).
 :- use_module(error_report, [kibi_print_error/1]).
+:- use_module(goal_guard, []).
 
 % The stream the frames go to, taken before any goal can rebind user_output.
 :- dynamic frame_out/1.
@@ -59,14 +65,32 @@ serve(In) :-
             number_string(Conn, ConnText),
             number_string(Id, IdText),
             number_string(Bytes, BytesText)
-        ->  read_string(In, Bytes, Raw),
-            string_codes(Raw, Codes),
-            string_bytes(Goal, Codes, utf8),
-            dispatch(Conn, Id, Goal)
+        ->  read_text(In, Bytes, Goal),
+            dispatch(Conn, Id, run(Goal))
+        ;   split_string(Line, " ", "", ["C", ConnText, IdText, BytesText]),
+            number_string(Conn, ConnText),
+            number_string(Id, IdText),
+            number_string(Bytes, BytesText)
+        ->  read_text(In, Bytes, Goal),
+            dispatch(Conn, Id, check(Goal))
         ;   true
         ),
         serve(In)
     ).
+
+% The next Bytes bytes of In as UTF-8 text. They go through a memory file, so
+% no list of the text is ever built: a list takes some 24 bytes a character,
+% which the stack limit does not hold for the largest goals.
+read_text(In, Bytes, Text) :-
+    setup_call_cleanup(
+        new_memory_file(Memory),
+        (   setup_call_cleanup(
+                open_memory_file(Memory, write, Write, [encoding(octet)]),
+                copy_stream_data(In, Write, Bytes),
+                close(Write)),
+            memory_file_to_string(Memory, Text, utf8)
+        ),
+        free_memory_file(Memory)).
 
 dispatch(Conn, Id, Goal) :-
     with_mutex(kibi_connection_threads,
@@ -151,17 +175,30 @@ answer(Text, Status, [Diagnostics|Bindings]) :-
             )),
         ( close(Null), close(Empty) )).
 
-execute(Text, Status, Bindings) :-
-    (   catch(run_goal(Text, Variables), Error, (report_error(Error), fail))
+execute(Request, Status, Bindings) :-
+    (   catch(perform(Request, Variables), Error, (report_error(Error), fail))
     ->  Status = 'T',
         binding_segments(Variables, Bindings)
     ;   Status = 'F',
         Bindings = []
     ).
 
+perform(run(Text), Variables) :-
+    run_goal(Text, Variables).
+perform(check(Text), []) :-
+    kibi_goal_guard:kibi_check_goal(Text).
+
 run_goal(Text, Variables) :-
-    read_term_from_atom(Text, Goal0, [variable_names(Variables)]),
-    expand_goal(user:Goal0, Goal),
+    % Not read_term_from_atom/3: on text of some millions of characters it
+    % raises an instantiation error in place of reading it.
+    term_string(Goal0, Text, [variable_names(Variables)]),
+    % Only dict functional notation needs expanding. Expanding any other goal
+    % recurses through its lists, and one of some millions of elements runs
+    % out of stack there.
+    (   kibi_goal_guard:sub_term_dot(Goal0)
+    ->  expand_goal(user:Goal0, Goal)
+    ;   Goal = Goal0
+    ),
     once(Goal).
 
 % The structured term first, then SWI's own report; PrologProcess reads both.

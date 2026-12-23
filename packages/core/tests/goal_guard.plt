@@ -1,6 +1,5 @@
 :- encoding(utf8).
 :- use_module(library(plunit)).
-:- use_module(library(base64), [base64/2]).
 :- use_module('../src/kb.pl', []).
 :- use_module('../src/checks.pl', []).
 :- use_module('../src/discovery.pl', []).
@@ -257,11 +256,51 @@ test(every_unexported_predicate_on_the_list_exists,
     functor(Head, Name, Arity),
     assertion(predicate_property(Module:Head, defined)).
 
-test(reads_a_base64_encoded_utf8_goal) :-
-    string_bytes("kb_entity('é', T, P)", Bytes, utf8),
-    atom_codes(Octets, Bytes),
-    base64(Octets, Encoded),
-    kibi_check_goal_base64(Encoded).
+% The query server runs only the first term of a text, so more than one is
+% refused; a full stop or a comment after the one term is not more text.
+test(one_term_may_end_in_a_full_stop_or_a_comment,
+     forall(member(Text, [
+         "kb_entity(X, T, P).",
+         "kb_entity(X, T, P). % done",
+         "kb_entity(X, T, P) /* done */"
+     ]))) :-
+    kibi_check_goal(Text).
+
+test(text_after_the_first_term_is_refused, [
+    forall(member(Text, [
+        "kb_entity(X, T, P). halt.",
+        "kb_entity(X, T, P). kb_entity(Y, U, Q)",
+        "kb_entity(X, T, P). )"
+    ])),
+    error(permission_error(call, kibi_engine_goal, unreadable_goal))
+]) :-
+    kibi_check_goal(Text).
+
+% A goal too large to check says so; it is not reported as a refused goal.
+test(running_out_of_memory_is_not_a_refusal) :-
+    length(Zeros, 200000),
+    maplist(=(0), Zeros),
+    format(string(Text), "member(X, ~w)", [Zeros]),
+    thread_create(kibi_check_goal(Text), Thread, [stack_limit(2 000 000)]),
+    thread_join(Thread, Status),
+    assertion(subsumes_term(exception(error(resource_error(_), _)), Status)).
+
+% A client has no store of its own to attach, and attaching one consults the
+% .pl files of the directory, so only the engine does it.
+test(attaching_and_migrating_stores_is_the_engines_alone, [
+    forall(member(Text, [
+        "kb_attach('/tmp/store')",
+        "kb:kb_attach('/tmp/store')",
+        "kb_detach",
+        "kb:kb_detach",
+        "kb_migrate_legacy('/tmp/a', '/tmp/b')",
+        "kb:kb_migrate_legacy('/tmp/a', '/tmp/b')",
+        "maplist(kb_attach, ['/tmp/store'])",
+        "kb_detach, kb_attach('/tmp/store')"
+    ])),
+    error(permission_error(call, kibi_engine_goal, _))
+]) :-
+    kibi_check_goal(Text).
 
 % The report is the second line of defence: a term a goal threw is never read
 % as a format, so nothing in it runs.
@@ -295,5 +334,19 @@ test(a_known_error_class_keeps_its_message) :-
 test(an_atom_keeps_its_message) :-
     report(time_limit_exceeded, Text),
     assertion(sub_string(Text, _, _, _, "ERROR")).
+
+% SWI-Prolog's own translation of a stack overflow raises an instantiation
+% error without the context it was thrown with.
+test(a_stack_overflow_is_reported_as_one) :-
+    with_output_to(string(Text),
+                   ( current_output(Out),
+                     stream_property(Err, alias(user_error)),
+                     setup_call_cleanup(
+                         set_stream(Out, alias(user_error)),
+                         kibi_error_report:kibi_print_error(
+                             error(resource_error(stack), _)),
+                         set_stream(Err, alias(user_error)))
+                   )),
+    assertion(Text == "ERROR: Not enough resources: stack\n").
 
 :- end_tests(goal_guard).

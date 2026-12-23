@@ -124,3 +124,13 @@ describe("isConcurrentReadGoal", () => {
     expect(maskPrologData("a('b') % c\nd")).toBe("a(   )    \nd");
   });
 });
+
+describe("goals of millions of characters", () => {
+  test("are masked and classified without running out of stack", () => {
+    for (const body of ["a", "\\n", '""']) {
+      const goal = `kb_entity("${body.repeat(8_000_000)}", T, P)`;
+      expect(maskPrologData(goal)).toHaveLength(goal.length);
+      expect(isConcurrentReadGoal(goal)).toBe(true);
+    }
+  }, 30_000);
+});
