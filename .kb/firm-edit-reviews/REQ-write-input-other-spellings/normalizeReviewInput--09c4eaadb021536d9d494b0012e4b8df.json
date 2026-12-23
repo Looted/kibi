@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "requirementId": "REQ-write-input-other-spellings",
+  "sourceFile": "packages/cli/src/public/operations/review-input.ts",
+  "symbol": "normalizeReviewInput",
+  "verdict": "keeps",
+  "note": "Flat fields that repeat values of the single review are read once and listed as dropped. A different value, a field that review lacks, or flat fields beside several reviews are refused, naming both.",
+  "statementHash": "sha256:13440c47ee63ac0be8d7fd9f1426bb1bf1656f5bc0a2584f260203e0637e9e76",
+  "codeHash": "sha256:3c6f0f03014ad32abc6f031ab4fdc731881f71f0830fe244222ae80dc744e1f0",
+  "startLine": 37,
+  "endLine": 68,
+  "recordedAt": "2026-12-23T02:11:52.466Z"
+}

@@ -292,7 +292,7 @@ describe("the other operations' forms", () => {
       dryRun: true,
     });
     expect(
-      normalizeReviewInput({ reviews: [review], verdict: "keeps" })
+      normalizeReviewInput({ reviews: [review], verdict: "breaks" })
         .conflicts?.[0]?.message,
     ).toContain("reviews and a flat review (verdict)");
     const copy = normalizeReviewInput({ reviews: [review], ...review });
@@ -505,8 +505,64 @@ describe("what counts as the same place or text", () => {
     expect(
       normalizeReviewInput({ ...review, reviews: [] }).conflicts?.[0]?.message,
     ).toBe(
-      'reviews and a flat review (requirementId, symbol) name the same field with different values: send reviews once. Given: reviews = []; requirementId = "REQ-a"; symbol = "f".',
+      'reviews and a flat review (requirementId, symbol) do not say the same: send reviews once. Given: reviews = []; requirementId = "REQ-a"; symbol = "f".',
     );
+  });
+
+  test("any one field that names a review makes a call one flat review", () => {
+    for (const field of ["requirementId", "sourceFile", "symbol", "verdict"])
+      expect(normalizeReviewInput({ [field]: "x" }).input).toEqual({
+        reviews: [{ [field]: "x" }],
+      });
+    // reviews with nothing flat beside it is read as written.
+    for (const reviews of [[], [{ symbol: "f" }]]) {
+      const read = normalizeReviewInput({ reviews });
+      expect(read.applied).toEqual([]);
+      expect(read.conflicts).toBeUndefined();
+    }
+    expect(
+      normalizeReviewInput({ reviews: [], symbol: "f" }).conflicts?.[0]?.path,
+    ).toEqual(["reviews"]);
+  });
+
+  test("flat fields that repeat part of the one review are read once", () => {
+    const review = { requirementId: "REQ-a", symbol: "f", note: "n" };
+    for (const [part, names] of [
+      [{ requirementId: "REQ-a", symbol: "f" }, "requirementId, symbol"],
+      [{ symbol: "f" }, "symbol"],
+      [{ note: "n" }, "note"],
+    ] as const) {
+      const read = normalizeReviewInput({ reviews: [review], ...part });
+      expect(read.conflicts).toBeUndefined();
+      expect(read.input).toEqual({ reviews: [review] });
+      expect(read.applied).toEqual([`${names} dropped: reviews says it`]);
+    }
+  });
+
+  test("a flat field that is not the one review's own is refused, naming both", () => {
+    const review = { requirementId: "REQ-a", symbol: "f" };
+    const refused = (input: Json) =>
+      normalizeReviewInput(input).conflicts?.[0]?.message;
+    // Another value, a field the review lacks, one of several reviews, and
+    // reviews that hold no review at all.
+    for (const [reviews, flat] of [
+      [[review], { symbol: "g" }],
+      [[review], { symbol: "f", note: "n" }],
+      [[review], { note: "n" }],
+      [[review, review], { symbol: "f" }],
+      [[review, { requirementId: "REQ-b" }], review],
+      [[null], { symbol: "f" }],
+      [["f"], { symbol: "f" }],
+      [review, { symbol: "f" }],
+    ] as const) {
+      const message = refused({ reviews, ...flat });
+      expect(message).toContain(
+        `reviews and a flat review (${Object.keys(flat).join(", ")}) do not say the same`,
+      );
+      expect(message).toContain(`reviews = ${JSON.stringify(reviews)}`);
+      for (const [field, value] of Object.entries(flat))
+        expect(message).toContain(`${field} = ${JSON.stringify(value)}`);
+    }
   });
 });
 
