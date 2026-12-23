@@ -4,10 +4,10 @@
   "sourceFile": "packages/cli/src/public/operations/input-forms.ts",
   "symbol": "textsOf",
   "verdict": "keeps",
-  "note": "Only its requirement link is removed: the helper behaves as before and the readers that call it still do what the statement says",
+  "note": "Unchanged code; it gathers what the refusal already says so only values not named there are added",
   "statementHash": "sha256:ed0ccb107810320ce0129b7ae70c73873cab918c86e1d35cdb986cfee207655a",
-  "codeHash": "removed",
-  "startLine": 0,
-  "endLine": 0,
-  "recordedAt": "2026-12-23T08:06:40.708Z"
+  "codeHash": "sha256:b3934650889ca9070071f3fbebbd4ac0779b4df1096b97d19415ccd62c0596dc",
+  "startLine": 476,
+  "endLine": 483,
+  "recordedAt": "2026-12-23T08:20:40.211Z"
 }

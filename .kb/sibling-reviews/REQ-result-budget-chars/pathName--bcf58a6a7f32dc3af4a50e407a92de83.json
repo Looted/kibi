@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-result-budget-chars",
+  "sourceFile": "packages/cli/src/public/operations/input-forms.ts",
+  "symbol": "pathName",
+  "verdict": "not_applicable",
+  "note": "pathName writes a field path the way a caller would, for refusal messages: it only words or reads a refusal and puts no data into a result",
+  "statementHash": "sha256:0ebcde24816cec05f2f100334327186caa84f0bfec1727b5cac8a0c6b332d5f2",
+  "codeHash": "sha256:2c3d2f25a0b0d5c0bc8f87ec59e788887df6505cc3563e014d0913f604c2010a",
+  "recordedAt": "2026-12-23T08:20:20.495Z"
+}

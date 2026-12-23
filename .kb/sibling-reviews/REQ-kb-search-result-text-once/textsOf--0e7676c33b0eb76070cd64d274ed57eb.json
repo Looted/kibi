@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kb-search-result-text-once",
+  "sourceFile": "packages/cli/src/public/operations/input-forms.ts",
+  "symbol": "textsOf",
+  "verdict": "not_applicable",
+  "note": "textsOf collects a result's strings so the left-out line can tell what is already named: it writes no kb_search row and adds no next action, so nothing it produces can be listed twice",
+  "statementHash": "sha256:70a91fc58aa794130bc173de5054af72d679560989168ed6200a16d06a3e2b9e",
+  "codeHash": "sha256:b3934650889ca9070071f3fbebbd4ac0779b4df1096b97d19415ccd62c0596dc",
+  "recordedAt": "2026-12-23T08:20:20.495Z"
+}

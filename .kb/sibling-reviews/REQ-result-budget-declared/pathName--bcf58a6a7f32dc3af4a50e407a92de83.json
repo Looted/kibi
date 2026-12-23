@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-result-budget-declared",
+  "sourceFile": "packages/cli/src/public/operations/input-forms.ts",
+  "symbol": "pathName",
+  "verdict": "not_applicable",
+  "note": "pathName writes a field path the way a caller would, for refusal messages: it is a helper inside operations that already declare their budget, and it adds no operation to the catalog",
+  "statementHash": "sha256:d8d7ae1636def8d5954d2f3fc262868512675cb90c4d43166516068913497ea9",
+  "codeHash": "sha256:2c3d2f25a0b0d5c0bc8f87ec59e788887df6505cc3563e014d0913f604c2010a",
+  "recordedAt": "2026-12-23T08:20:20.495Z"
+}
