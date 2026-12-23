@@ -65341,12 +65341,12 @@ symbols:
   - id: SYM-smoke-assert-pure-node-runtime
     title: assertPureNodeRuntime
     status: active
-    sourceFile: scripts/node-runtime-contract-smoke.mjs
+    sourceFile: scripts/node-runtime-contract.mjs
     symbol_role: behavioral
     origin:
       kind: agent
-      approved_by: maintainer
       ref: 'Maintainer approval, 2026-12-21: wire all Prolog .plt suites without retries, add a zero-orphan-test CI check, and add Node 22/24 and Windows CI matrix legs.'
+      approved_by: maintainer
       recorded_at: 2026-12-21T19:02:57.367Z
     relationships:
       - type: covered_by
@@ -65356,12 +65356,12 @@ symbols:
   - id: SYM-smoke-parse-smoke-args
     title: parseSmokeArgs
     status: active
-    sourceFile: scripts/node-runtime-contract-smoke.mjs
+    sourceFile: scripts/node-runtime-contract.mjs
     symbol_role: behavioral
     origin:
       kind: agent
-      approved_by: maintainer
       ref: 'Maintainer approval, 2026-12-21: wire all Prolog .plt suites without retries, add a zero-orphan-test CI check, and add Node 22/24 and Windows CI matrix legs.'
+      approved_by: maintainer
       recorded_at: 2026-12-21T19:03:02.052Z
     relationships:
       - type: covered_by
