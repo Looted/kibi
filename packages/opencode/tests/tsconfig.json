@@ -12,7 +12,6 @@
     "jsxFactory": "h",
     "jsxFragmentFactory": "Fragment",
     "declaration": false,
-    "declarationMap": false,
     "noEmit": true,
     "incremental": true,
     "rootDir": "../../.."

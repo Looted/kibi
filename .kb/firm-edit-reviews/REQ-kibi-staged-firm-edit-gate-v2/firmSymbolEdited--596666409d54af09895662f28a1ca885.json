@@ -4,10 +4,10 @@
   "sourceFile": "packages/cli/src/public/impact/firm-edit-gate.ts",
   "symbol": "firmSymbolEdited",
   "verdict": "keeps",
-  "note": "Refactor only: same gate decisions; codeHash undefined is treated as code-changed just like the empty string, deletedAfter undefined means no deleted lines, skipped symbols never needed a hash.",
+  "note": "Checking disjoint spans for non-adjacent value+type pairs still blocks every staged edit inside firm symbols while keeping plain-comment skipping and kept-only pass rules intact.",
   "statementHash": "sha256:2b24cdd35cd04e52f910d4bd4a3b42954c60033862cb29a25dfa331f919ce3a5",
-  "codeHash": "sha256:e4e26184c685ee524005e37cd81b176cc3d23eb31fcbf543b1dc88393810ea17",
-  "startLine": 158,
-  "endLine": 185,
-  "recordedAt": "2026-12-18T18:56:38.189Z"
+  "codeHash": "sha256:4e376f6eb1c500cbd01f34fe9b5dfa3072b8e761adcc56ce8f7891ec78e45e9b",
+  "startLine": 162,
+  "endLine": 199,
+  "recordedAt": "2026-12-21T00:06:57.980Z"
 }

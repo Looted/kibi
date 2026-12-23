@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-check-domain-member-coverage",
+  "sourceFile": "packages/cli/src/public/operations/domain-coverage.ts",
+  "symbol": "domainCoverageViolations",
+  "verdict": "keeps",
+  "note": "Adds a missing-file suggestion; coverage findings are unchanged.",
+  "statementHash": "sha256:786677fe2e24438ffd84e2d347d58e99415148635f3b3fa4747238efe032d3cb",
+  "codeHash": "sha256:c1c78d525bafad057e068138503eb96ccdd6a82fa2da04c39aef17fbccac5e12",
+  "startLine": 256,
+  "endLine": 315,
+  "recordedAt": "2026-12-19T14:10:32.316Z"
+}

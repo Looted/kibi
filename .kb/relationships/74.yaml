@@ -482,6 +482,41 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-a48259941af0
+  - type: constrains
+    from: REQ-kibi-commit-gate-sibling-rules
+    to: FACT-SUBJ-kibi-commit-gate-sibling-rules
+    created_at: 2026-12-18T15:02:26.102Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-c7a2ef472eda
+  - type: requires_property
+    from: REQ-kibi-commit-gate-sibling-rules
+    to: FACT-sibling-rules-unreviewed-commits-refused
+    created_at: 2026-12-18T15:02:26.170Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-7456884b0a7e
+  - type: specified_by
+    from: REQ-kibi-commit-gate-sibling-rules
+    to: SCEN-sibling-rules-commit-needs-verdicts
+    created_at: 2026-12-18T15:02:26.238Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-9d9b678d70f2
+  - type: specified_by
+    from: REQ-kibi-commit-gate-sibling-rules
+    to: SCEN-NEG-sibling-rules-commit-passes-unreviewed
+    created_at: 2026-12-18T15:02:26.287Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-3c94fd000eb9
+  - type: verified_by
+    from: REQ-kibi-commit-gate-sibling-rules
+    to: TEST-kibi-commit-gate-sibling-rules
+    created_at: 2026-12-18T15:02:26.304Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-0df7e2de64b8
   - type: implements
     from: SYM-install-layouts-install-directory
     to: REQ-install-layouts-write-project-installs-kibi

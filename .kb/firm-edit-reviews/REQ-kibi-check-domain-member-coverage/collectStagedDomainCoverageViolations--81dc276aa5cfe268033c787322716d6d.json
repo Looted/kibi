@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-check-domain-member-coverage",
+  "sourceFile": "packages/cli/src/traceability/staged-evidence-floor.ts",
+  "symbol": "collectStagedDomainCoverageViolations",
+  "verdict": "keeps",
+  "note": "Still judges the staged domain-bound requirements and reports a member the code gained that the requirement does not cover; only the files a domain loads that it also scopes on changed.",
+  "statementHash": "sha256:786677fe2e24438ffd84e2d347d58e99415148635f3b3fa4747238efe032d3cb",
+  "codeHash": "removed",
+  "startLine": 0,
+  "endLine": 0,
+  "recordedAt": "2026-12-19T17:32:36.850Z"
+}

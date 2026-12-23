@@ -31,25 +31,26 @@ on:
 
 jobs:
   # A train of one pull request whose assembled tree is the tree its member
-  # already passed does not run the jobs below. Any other train, and every
-  # other event, runs them. A skipped reuse job (the usual pull request)
-  # starts those jobs immediately.
+  # already passed, or a develop push whose merge commit tree is the tree the
+  # landed train or directly merged pull request already passed, does not run
+  # the jobs below. Any other event runs them. A skipped reuse job (the usual
+  # pull request) starts those jobs immediately.
   reuse:
-    name: Decide whether this train can reuse its member's checks
-    if: ${{ github.event_name == 'pull_request' && startsWith(github.head_ref, 'merge-train/') && github.event.pull_request.head.repo.full_name == github.repository && github.base_ref == 'develop' }}
+    name: Decide whether this run can reuse tested checks
+    if: ${{ (github.event_name == 'pull_request' && startsWith(github.head_ref, 'merge-train/') && github.event.pull_request.head.repo.full_name == github.repository && github.base_ref == 'develop') || (github.event_name == 'push' && github.ref == 'refs/heads/develop') }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     outputs:
-      execute: ${{ steps.decide.outcome == 'success' && steps.decide.outputs.reuse == 'true' && 'false' || 'true' }}
-      member-run-id: ${{ steps.decide.outputs.source_run_id }}
-      member-run-url: ${{ steps.decide.outputs.source_run_url }}
+      execute: ${{ ((steps.decide.outcome == 'success' && steps.decide.outputs.reuse == 'true') || (steps.train.outcome == 'success' && steps.train.outputs.reuse == 'true')) && 'false' || 'true' }}
+      member-run-id: ${{ steps.decide.outputs.source_run_id || steps.train.outputs.source_run_id }}
+      member-run-url: ${{ steps.decide.outputs.source_run_url || steps.train.outputs.source_run_url }}
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.sha }}
-          # Depth 2 keeps the train head, the second parent of this pull
-          # request's merge commit. The member commit is fetched by the script.
+          # Depth 2 keeps both parents of a merge commit (a train PR's merge
+          # commit or a develop push merge commit).
           fetch-depth: 2
 
       - name: Setup Bun
@@ -59,6 +60,7 @@ jobs:
 
       - name: Decide whether the member's checks cover this tree
         id: decide
+        if: ${{ github.event_name == 'pull_request' }}
         continue-on-error: true
         env:
           GH_TOKEN: ${{ github.token }}
@@ -66,6 +68,17 @@ jobs:
           KIBI_REUSE_ARTIFACT: kibi-ci-attestation
           KIBI_REUSE_CHECK: ci-required
         run: bun scripts/ci-check-reuse.ts decide "$RUNNER_TEMP/kibi-check-decision.json"
+
+      - name: Decide whether the landed train's checks cover this develop push
+        id: train
+        if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/develop' }}
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          KIBI_REUSE_WORKFLOW: .github/workflows/ci.yml
+          KIBI_REUSE_ARTIFACT: kibi-ci-attestation
+          KIBI_REUSE_CHECK: ci-required
+        run: bun scripts/ci-check-reuse.ts decide-train "$RUNNER_TEMP/kibi-check-decision.json"
 
   ci-typecheck-build:
     needs: [reuse]
@@ -727,16 +740,7 @@ jobs:
         with:
           node-version: '24'
       - name: Install SWI-Prolog with the Windows installer package
-        run: |
-          choco install swi-prolog --yes --no-progress
-          for dir in "/c/Program Files/swipl/bin" "/c/Program Files/SWI-Prolog/bin"; do
-            if [ -x "$dir/swipl.exe" ]; then
-              cygpath -w "$dir" >> "$GITHUB_PATH"
-              exit 0
-            fi
-          done
-          echo "swipl.exe not found after install"
-          exit 1
+        run: bash scripts/ci-choco-install-swipl.sh
       - name: Show SWI-Prolog
         run: swipl --version
       - name: Download tarball artifacts
@@ -749,8 +753,11 @@ jobs:
         timeout-minutes: 20
 
   # Executes Kibi's published CLI, persistent kibi-engine daemon, kibi-mcp
-  # stdio server, @getkibi/runtime ESM exports, and all 7 host hook bundles
-  # purely under Node.js 22 LTS and Node 24 across Linux and native Windows.
+  # stdio server, @getkibi/runtime ESM exports and host integrations purely
+  # under Node.js 22 LTS and Node 24 across Linux and native Windows. The
+  # smoke script says which host runners come from the tarballs and which from
+  # the checkout. Windows legs use the Chocolatey system SWI-Prolog, not the
+  # bundled platform package.
   ci-node-runtime-matrix:
     name: ci-node-runtime-matrix (${{ matrix.os }}, node ${{ matrix.node }})
     runs-on: ${{ matrix.os }}
@@ -791,16 +798,7 @@ jobs:
         uses: ./.github/actions/use-bundled-swipl
       - name: Install SWI-Prolog on Windows
         if: ${{ runner.os == 'Windows' }}
-        run: |
-          choco install swi-prolog --yes --no-progress
-          for dir in "/c/Program Files/swipl/bin" "/c/Program Files/SWI-Prolog/bin"; do
-            if [ -x "$dir/swipl.exe" ]; then
-              cygpath -w "$dir" >> "$GITHUB_PATH"
-              exit 0
-            fi
-          done
-          echo "swipl.exe not found after install"
-          exit 1
+        run: bash scripts/ci-choco-install-swipl.sh
       - name: Download tarball artifacts
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
@@ -908,10 +906,15 @@ jobs:
   # Some proof steps run single files from consumer/ and env/; this job runs
   # every file, so a regression in a route no proof names still fails CI.
   ci-subprocess-suites:
+    name: ci-subprocess-suites (${{ matrix.shard }}/2)
     needs: [reuse, swipl-bundle]
     runs-on: ubuntu-latest
     timeout-minutes: 40
     if: ${{ always() && (needs.reuse.result == 'skipped' || needs.reuse.outputs.execute != 'false') && !inputs.skip_tests && needs.swipl-bundle.result == 'success' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -939,11 +942,16 @@ jobs:
       - name: Build all packages
         run: bun run build
 
-      - name: Run the consumer, convergence and env suites
+      - name: Run the consumer, convergence and env suites (shard ${{ matrix.shard }}/2)
         working-directory: packages/cli
-        run: bun test --timeout 120000 tests/consumer tests/convergence tests/env
+        env:
+          SHARD_INDEX: ${{ matrix.shard }}
+          SHARD_TOTAL: '2'
+        run: |
+          bun test --timeout 120000 --shard="${SHARD_INDEX}/${SHARD_TOTAL}" ./tests/consumer ./tests/convergence ./tests/env
 
       - name: Run host matrix, Prolog runner contracts, and ZCode artifact suites
+        if: ${{ matrix.shard == 1 }}
         run: |
           bun test --timeout 120000 \
             ./test/host-matrix \
@@ -955,6 +963,7 @@ jobs:
             ./test/root-summary.test.ts
 
       - name: Run VS Code editor mutation contract suites
+        if: ${{ matrix.shard == 1 }}
         run: |
           bun test --timeout 30000 --config=bunfig.mutation-editors.toml \
             ./packages/vscode/tests/activation/activation.mutation.test.ts \
@@ -964,6 +973,7 @@ jobs:
             ./packages/vscode/tests/tree-provider.mutation.test.ts
 
       - name: Run local and packed OpenCode Node E2E suites
+        if: ${{ matrix.shard == 1 }}
         run: |
           node node_modules/typescript/bin/tsc -p documentation/tests/e2e/tsconfig.local.json --outDir "$RUNNER_TEMP/kibi-e2e-local-compiled"
           NODE_OPTIONS='--enable-source-maps' node --test --test-concurrency=1 \
@@ -1071,6 +1081,90 @@ jobs:
           git fetch --no-tags origin "+refs/heads/${BASE_REF}:refs/remotes/origin/${BASE_REF}"
           node packages/cli/bin/kibi check --changed --base "origin/${BASE_REF}" --json
 
+  # The commit-time mutation check (the kibi-staged-mutation pre-commit hook,
+  # scripts/staged-mutation.ts) over the pull request's own changes: it mutates
+  # the lines the pull request changes since its merge base with the base
+  # branch in modules a Stryker lane gates, runs the tests the lane maps to
+  # them, and fails on any mutant that survives or no test covers. A commit
+  # made before the hook existed, or with the hook skipped, is checked here.
+  # What the base branch gained since the pull request left it is not
+  # compared: the merge base, not the base tip, is the left side of the diff.
+  # A merge-train pull request is judged the same way, against develop, so a
+  # train of several members re-checks every member's lines (a train of one
+  # whose tree its member already passed reuses that result, like every job).
+  # A pull request that changes no gated line passes with nothing to mutate.
+  # Only pull requests into develop have a range to judge. Every other event
+  # passes this job without running it, because ci-required counts a skipped
+  # job as a failure; a develop push merges a pull request this job checked.
+  ci-staged-mutation:
+    name: ci-staged-mutation (${{ matrix.shard }}/8)
+    needs: [reuse, swipl-bundle]
+    runs-on: ubuntu-latest
+    timeout-minutes: 80
+    if: ${{ always() && (needs.reuse.result == 'skipped' || needs.reuse.outputs.execute != 'false') && !inputs.skip_tests && needs.swipl-bundle.result == 'success' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4, 5, 6, 7, 8]
+    env:
+      JUDGE_RANGE: ${{ github.event_name == 'pull_request' && github.base_ref == 'develop' && 'true' || 'false' }}
+      # The cap on the Stryker runs, inside the job's own timeout.
+      KIBI_STAGED_MUTATION_TIMEOUT: '3900'
+      # The runner has four cores; the lane configs use four workers too.
+      KIBI_STAGED_MUTATION_CONCURRENCY: '4'
+    steps:
+      - name: Checkout the full history
+        if: ${{ env.JUDGE_RANGE == 'true' }}
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The merge base of the base branch and this checkout needs both
+          # histories.
+          fetch-depth: 0
+
+      - name: Setup Bun
+        if: ${{ env.JUDGE_RANGE == 'true' }}
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with:
+          bun-version: '1.4.4'
+
+      - name: Setup Node.js
+        if: ${{ env.JUDGE_RANGE == 'true' }}
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '24'
+
+      - name: Setup SkillOpt Python environment
+        if: ${{ env.JUDGE_RANGE == 'true' }}
+        env:
+          UV_VERSION: "0.9.26"
+        run: |
+          curl --fail --silent --show-error --location \
+            "https://astral.sh/uv/${UV_VERSION}/install.sh" | sh
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          "$HOME/.local/bin/uv" sync --project tools/skillopt --frozen
+
+      - name: Install JS deps
+        if: ${{ env.JUDGE_RANGE == 'true' }}
+        run: |
+          bun install --frozen-lockfile
+          cd .opencode && bun install --frozen-lockfile
+
+      - name: Use the pipeline-built SWI-Prolog
+        if: ${{ env.JUDGE_RANGE == 'true' }}
+        uses: ./.github/actions/use-bundled-swipl
+
+      - name: Build packages
+        if: ${{ env.JUDGE_RANGE == 'true' }}
+        run: bun run build
+
+      - name: Mutate the lines this pull request changes
+        if: ${{ env.JUDGE_RANGE == 'true' }}
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          git fetch --no-tags origin "+refs/heads/${BASE_REF}:refs/remotes/origin/${BASE_REF}"
+          bun scripts/staged-mutation.ts --base "origin/${BASE_REF}" --shard "${{ matrix.shard }}/8"
+
   # Runs the hunt corpus (test/hunt-corpus) with the last published
   # @getkibi packages and with this checkout, and fails when their output
   # differs for a scenario no pending changeset declares with
@@ -1141,7 +1235,7 @@ jobs:
   # `git commit` through the installed pre-commit hook, and `kibi doctor`, with
   # no other `kibi` on PATH. Package manager caches are restored between runs.
   ci-install-matrix:
-    name: ci-install-matrix (${{ matrix.manager }}, ${{ matrix.layout }})
+    name: ci-install-matrix (${{ matrix.manager }})
     needs: [reuse, ci-package-contract]
     if: ${{ always() && (needs.reuse.result == 'skipped' || needs.reuse.outputs.execute != 'false') && github.actor != 'nektos/act' && !inputs.skip_tests && needs.ci-package-contract.result == 'success' }}
     runs-on: ubuntu-latest
@@ -1150,7 +1244,6 @@ jobs:
       fail-fast: false
       matrix:
         manager: [npm, pnpm, yarn, bun]
-        layout: [root, member]
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -1194,14 +1287,23 @@ jobs:
           mkdir -p "$RUNNER_TEMP/kibi-tarballs"
           find packages -maxdepth 2 -name '*.tgz' -exec cp {} "$RUNNER_TEMP/kibi-tarballs/" \;
           ls "$RUNNER_TEMP/kibi-tarballs"
-      - name: Run the upgrade corpus against the installed CLI
+      - name: Run the upgrade corpus against the installed CLI (root layout)
         working-directory: packages/cli
         env:
           KIBI_MATRIX_MANAGER: ${{ matrix.manager }}
-          KIBI_MATRIX_LAYOUT: ${{ matrix.layout }}
+          KIBI_MATRIX_LAYOUT: root
           KIBI_TEST_TARBALLS: ${{ runner.temp }}/kibi-tarballs
           KIBI_TELEMETRY: "0"
         run: bun test --timeout 240000 tests/consumer/upgrade-corpus.test.ts
+      - name: Run the upgrade corpus against the installed CLI (member layout)
+        working-directory: packages/cli
+        env:
+          KIBI_MATRIX_MANAGER: ${{ matrix.manager }}
+          KIBI_MATRIX_LAYOUT: member
+          KIBI_TEST_TARBALLS: ${{ runner.temp }}/kibi-tarballs
+          KIBI_TELEMETRY: "0"
+        run: |
+          YARN_CACHE_FOLDER="$HOME/.cache/yarn" bun test --timeout 240000 tests/consumer/upgrade-corpus.test.ts
 
   # The release as the release pull request and the publish workflow make it,
   # from a full clone of the pull request head that has no dist/ and no
@@ -1257,7 +1359,7 @@ jobs:
         env:
           KIBI_TELEMETRY: "0"
         run: |
-          bun scripts/release-dry-run.ts \
+          YARN_CACHE_FOLDER="$HOME/.cache/yarn" bun scripts/release-dry-run.ts \
             --source "$GITHUB_WORKSPACE" \
             --ref "$(git rev-parse HEAD)" \
             --managers npm,pnpm,yarn,bun \
@@ -1271,7 +1373,7 @@ jobs:
   ci-required:
     name: ci-required
     if: ${{ always() && github.actor != 'nektos/act' }}
-    needs: [reuse, ci-typecheck-build, swipl-bundle, ci-unit-coverage, ci-unit-coverage-merge, ci-integration, ci-package-contract, packed-e2e-cli-regression, packed-e2e-mcp-regression, packed-e2e-tarball-verify, packed-e2e-branch-workflow, packed-e2e-windows-system-swipl, ci-node-runtime-matrix, prolog-unit-coverage, lean-intervals-proof, ci-subprocess-suites, ci-changeset-claims, ci-change-gate, ci-differential, ci-install-matrix, ci-release-dry-run]
+    needs: [reuse, ci-typecheck-build, swipl-bundle, ci-unit-coverage, ci-unit-coverage-merge, ci-integration, ci-package-contract, packed-e2e-cli-regression, packed-e2e-mcp-regression, packed-e2e-tarball-verify, packed-e2e-branch-workflow, packed-e2e-windows-system-swipl, ci-node-runtime-matrix, prolog-unit-coverage, lean-intervals-proof, ci-subprocess-suites, ci-changeset-claims, ci-change-gate, ci-staged-mutation, ci-differential, ci-install-matrix, ci-release-dry-run]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     env:

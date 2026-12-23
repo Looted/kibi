@@ -260,7 +260,7 @@ jobs:
 
       # Reworded questions the lexical ranker misses: with the bundled
       # search-hints plugin active by default, the expected requirement must be in the
-      # top three or among the hints.
+      # top three, on a shown result card, or among the hints.
       - name: Gate kb_search hints on reworded questions
         if: ${{ env.KIBI_PROOF_EXECUTE == 'true' }}
         run: >-
@@ -527,7 +527,7 @@ jobs:
         run: bun install --frozen-lockfile
 
       - name: Bootstrap Ubuntu packages
-        if: ${{ env.KIBI_PROOF_EXECUTE == 'true' }}
+        if: ${{ env.KIBI_PROOF_EXECUTE == 'true' && needs.prove.result != 'success' }}
         run: bash scripts/ci-apt-bootstrap.sh bubblewrap z3 swi-prolog-nox
 
       # The pipeline-built bundle (kibi-swipl-linux-x64-gnu's archive), so the
@@ -540,7 +540,7 @@ jobs:
           verify-resolver: 'true'
 
       - name: Provision strict-proof host prerequisites
-        if: ${{ env.KIBI_PROOF_EXECUTE == 'true' }}
+        if: ${{ env.KIBI_PROOF_EXECUTE == 'true' && needs.prove.result != 'success' }}
         env:
           UV_VERSION: "0.9.26"
           CODEX_CLI_VERSION: "0.144.6"
@@ -577,7 +577,7 @@ jobs:
           uv run --project tools/skillopt python tools/skillopt/verify_pin.py
 
       - name: Install proof-only dependencies
-        if: ${{ env.KIBI_PROOF_EXECUTE == 'true' }}
+        if: ${{ env.KIBI_PROOF_EXECUTE == 'true' && needs.prove.result != 'success' }}
         run: cd .opencode && bun install --frozen-lockfile
 
       - name: Build packages used by packed proof contracts
@@ -589,7 +589,7 @@ jobs:
         run: bun packages/cli/bin/kibi check-generated --staged
 
       - name: Compile packed proof tests
-        if: ${{ env.KIBI_PROOF_EXECUTE == 'true' }}
+        if: ${{ env.KIBI_PROOF_EXECUTE == 'true' && needs.prove.result != 'success' }}
         run: bun run compile:e2e:packed
 
       - name: Sync and validate integrity of the proof snapshot

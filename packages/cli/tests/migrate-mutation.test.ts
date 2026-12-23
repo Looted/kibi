@@ -20,6 +20,7 @@ import {
   applyPlanCommand,
   assumptionsNote,
   caseWitnessesNote,
+  domainCoverageNote,
   describeMigrationRun,
   formatSchemaVersion,
   isBacklogAction,
@@ -410,22 +411,28 @@ describe("branch and lifecycle preconditions", () => {
       code: "GIT_NOT_AVAILABLE",
     } as never);
     errors = [];
+    s.category.mockClear();
     expect(await yes()).toStrictEqual({ exitCode: 1 });
     expect(errors).toStrictEqual(["Failed to resolve active branch: x"]);
+    expect(s.category).toHaveBeenCalledWith("migrate:branch_unresolved");
     s.attach.mockReturnValue({ error: "boom", code: "OTHER" } as never);
     errors = [];
+    s.category.mockClear();
     expect(await yes()).toStrictEqual({ exitCode: 1 });
     expect(errors).toStrictEqual(["Failed to resolve active branch: boom"]);
+    expect(s.category).toHaveBeenCalledWith("migrate:branch_unresolved");
     s.attach.mockReturnValue({
       kbBranch: "old",
       gitBranch: "new",
       migrationRequired: true,
     } as never);
     errors = [];
+    s.category.mockClear();
     expect(await yes()).toStrictEqual({ exitCode: 1 });
     expect(errors).toStrictEqual([
       "Legacy branch attachment for 'new' needs its branch store moved before schema migration. Run 'kibi branch migrate --from old --to new' to preview the move and read its approval hash, then 'kibi branch migrate --from old --to new --apply --approval-hash <hash>'. Or run 'kibi migrate' and apply its plan with 'kibi migrate --apply-safe <hash>'.",
     ]);
+    expect(s.category).toHaveBeenCalledWith("migrate:branch_unresolved");
     expect(s.attach).toHaveBeenCalledWith(cwd);
   });
 
@@ -438,10 +445,12 @@ describe("branch and lifecycle preconditions", () => {
 
   test("refuse a workspace without lifecycle state", async () => {
     s.status.mockReturnValue({ state: "missing" } as never);
+    s.category.mockClear();
     expect(await yes()).toStrictEqual({ exitCode: 1 });
     expect(errors).toStrictEqual([
       "Missing .kb/ lifecycle state. Run 'kibi init' to create the canonical layout before migrating.",
     ]);
+    expect(s.category).toHaveBeenCalledWith("migrate:missing_kb_lifecycle");
     expect(s.write).not.toHaveBeenCalled();
   });
 
@@ -498,16 +507,20 @@ describe("branch and lifecycle preconditions", () => {
     s.plan.mockReturnValue(
       storagePlan({ blockers: ["a exists", "b exists"] }) as never,
     );
+    s.category.mockClear();
     expect(await yes()).toStrictEqual({ exitCode: 1 });
     expect(errors).toStrictEqual(["Blocked: a exists", "Blocked: b exists"]);
+    expect(s.category).toHaveBeenCalledWith("migrate:storage_blocked");
   });
 
   test("refuse a schema from a newer Kibi", async () => {
     atVersion(LATEST + 1);
+    s.category.mockClear();
     expect(await yes()).toStrictEqual({ exitCode: 1 });
     expect(errors).toStrictEqual([
       `Error [KB_SCHEMA_NEWER]: This knowledge base uses Kibi schema ${LATEST + 1}, but this Kibi supports schema ${LATEST} at most. Upgrade Kibi (the @getkibi/cli package and your agent's Kibi plugin) before using it: an older Kibi would misread or drop records it does not know.`,
     ]);
+    expect(s.category).toHaveBeenCalledWith("migrate:kb_schema_newer");
     expect(logs).toContain(
       `Warning: ${(await import("../src/utils/schema-version.js")).getSchemaVersionStatus({ schemaVersion: LATEST + 1 }).warning}`,
     );
@@ -1107,6 +1120,7 @@ describe("schema upgrade dry run", () => {
       levelNote(true),
       assumptionsNote(true),
       caseWitnessesNote(true),
+      domainCoverageNote(true),
       "dry run: would record required_evidence: asserted on 1 current firm or approved requirement(s) whose evidence is below tested (front matter only).",
       "dry run: 2 firm or approved requirement(s) keep the tested floor (R1, R2); the evidence ladder on the synced store accepts each, or needs only kibi prove re-run.",
       "Warning: Cannot edit f.md: locked.",
@@ -1153,6 +1167,7 @@ describe("schema upgrade dry run", () => {
       levelNote(true),
       assumptionsNote(true),
       caseWitnessesNote(true),
+      domainCoverageNote(true),
       "dry run: 1 firm or approved requirement(s) keep the tested floor (R1) because their latest end-to-end receipt passed; no synced store could be read, so other proof gaps were not judged. Run kibi sync and rerun the dry run for the ladder's verdict.",
       "dry run: no synced store could be read, so no proof_contract.proves was pinned; run kibi sync and rerun kibi migrate, or add proves by hand where kibi check --rules proof-contract-claims reports a contract.",
       `dry run: would set schemaVersion from 0 to ${LATEST} in .kb/manifest.json.`,
@@ -1187,6 +1202,7 @@ describe("schema upgrade dry run", () => {
       levelNote(true),
       assumptionsNote(true),
       caseWitnessesNote(true),
+      domainCoverageNote(true),
       "dry run: would record required_evidence: asserted on 1 current firm or approved requirement(s) whose evidence is below tested (front matter only).",
       "dry run: 1 must requirement(s) an agent wrote have no person's approval (origin.approved_by) and waited longer than 14 days or record no date: REQ-a (no origin.recorded_at or created_at). From schema 15 kibi check fails on each one production code implements (agent-requirement-unapproved-implemented): have a person review them and record origin.approved_by, or lower their priority.",
       `dry run: would set schemaVersion from ${APPROVAL_FLOOR_FROM} to ${LATEST} in .kb/manifest.json.`,
@@ -1270,16 +1286,27 @@ describe("schema upgrade dry run", () => {
           name,
           at,
           // The step's own preview, then the schema 20 level note, the
-          // schema 21 assumptions note and the schema 22 case witnesses note.
-          at === version ? 7 : 6,
+          // schema 21 assumptions note, the schema 22 case witnesses note and the
+          // schema 23 domain coverage note.
+          at === version ? 8 : 7,
         ]);
       }
     }
   });
 
-  test("the upgrade from schema 21 prints only the case witnesses note, and from schema 20 adds the assumptions note", async () => {
+  test("the upgrade from schema 22 prints only the domain coverage note, from schema 21 adds the case witnesses note, and from schema 20 the assumptions note", async () => {
+    atVersion(22);
+    await dry();
+    expect(logs).toContain(domainCoverageNote(true));
+    expect(logs).not.toContain(caseWitnessesNote(true));
+    expect(logs).toContain(
+      `dry run: would set schemaVersion from 22 to ${LATEST} in .kb/manifest.json.`,
+    );
+
+    logs = [];
     atVersion(21);
     await dry();
+    expect(logs).toContain(domainCoverageNote(true));
     expect(logs).toContain(caseWitnessesNote(true));
     expect(logs).not.toContain(assumptionsNote(true));
     expect(logs).not.toContain(levelNote(true));
@@ -1302,7 +1329,7 @@ describe("schema upgrade dry run", () => {
     );
     await dry();
     await yes();
-    for (const note of [levelNote, assumptionsNote, caseWitnessesNote]) {
+    for (const note of [levelNote, assumptionsNote, caseWitnessesNote, domainCoverageNote]) {
       expect(logs).not.toContain(note(true));
       expect(logs).not.toContain(note(false));
     }
@@ -1460,6 +1487,7 @@ describe("schema 16-18 review work", () => {
       levelNote(false),
       assumptionsNote(false),
       caseWitnessesNote(false),
+      domainCoverageNote(false),
       `Migrated the KB to schemaVersion ${LATEST} on the canonical .kb/ layout (was 15).`,
       `Wrote migration audit metadata to ${path.join(".kb", "migrations", "main.json")}.`,
       "Recompiled the branch store from the migrated sources (kibi sync).",
@@ -1603,6 +1631,7 @@ describe("schema upgrade", () => {
       levelNote(false),
       assumptionsNote(false),
       caseWitnessesNote(false),
+      domainCoverageNote(false),
       "Recorded required_evidence: asserted on 2 current firm or approved requirement(s) whose evidence is below tested; raise it to tested once the requirement has an end-to-end proof.",
       "1 firm or approved requirement(s) keep the tested floor; the evidence ladder accepts each, or needs only kibi prove re-run (kibi check --fresh-evidence lists those).",
       "Warning: Cannot record required_evidence on e.md: nope.",
@@ -1658,6 +1687,7 @@ describe("schema upgrade", () => {
         "kibi-level-v20",
         "assumptions-v21",
         "case-witnesses-v22",
+        "domain-coverage-v23",
       ],
     };
     expect(result).toStrictEqual({
@@ -1842,6 +1872,7 @@ describe("schema upgrade", () => {
       levelNote(false),
       assumptionsNote(false),
       caseWitnessesNote(false),
+      domainCoverageNote(false),
       `Migrated the KB to schemaVersion ${LATEST} on the canonical .kb/ layout (was ${APPROVAL_FLOOR_FROM}).`,
       `Wrote migration audit metadata to ${path.join(".kb", "migrations", "main.json")}.`,
       "Warning: Could not remove .kb/symbol-coordinates.yaml from the Git index (locked); run git rm --cached .kb/symbol-coordinates.yaml before the next commit.",
@@ -1857,6 +1888,7 @@ describe("schema upgrade", () => {
       "kibi-level-v20",
       "assumptions-v21",
       "case-witnesses-v22",
+      "domain-coverage-v23",
     ]);
     expect(result.summary?.audit.semanticAdvisorBackfill).toBe(
       "not_applicable",
@@ -1968,6 +2000,7 @@ describe("schema upgrade", () => {
       levelNote(false),
       assumptionsNote(false),
       caseWitnessesNote(false),
+      domainCoverageNote(false),
       "no synced store could be read, so no proof_contract.proves was pinned; run kibi sync and rerun kibi migrate, or add proves by hand where kibi check --rules proof-contract-claims reports a contract.",
       `Migrated the KB to schemaVersion ${LATEST} on the canonical .kb/ layout (was 0).`,
       "Marked semantic advisor backfill as pending in .kb/manifest.json.",
@@ -2020,6 +2053,7 @@ describe("schema upgrade", () => {
       levelNote(false),
       assumptionsNote(false),
       caseWitnessesNote(false),
+      domainCoverageNote(false),
       "1 firm or approved requirement(s) keep the tested floor because their latest end-to-end receipt passed; no synced store could be read, so run kibi sync and kibi check --rules evidence-floor to list any whose proof has other gaps (kibi proof explain <id> names them).",
       "no synced store could be read, so no proof_contract.proves was pinned; run kibi sync and rerun kibi migrate, or add proves by hand where kibi check --rules proof-contract-claims reports a contract.",
       `Migrated the KB to schemaVersion ${LATEST} on the canonical .kb/ layout (was 0).`,

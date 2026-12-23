@@ -4,11 +4,11 @@
   "sourceFile": ".github/workflows/ci.yml",
   "symbol": "ci-required job (.github/workflows/ci.yml)",
   "verdict": "keeps",
-  "note": "ci-typecheck-build still executes host-launchers-real-workspace.test.ts without silent skips and ci-required still requires ci-typecheck-build alongside the newly added ci-node-runtime-matrix job.",
+  "note": "ci-required still needs every job, including ci-typecheck-build, whose step running host-launchers-real-workspace.test.ts is unchanged.",
   "statementHash": "sha256:7d649f5fa4b50066171f50cf2fa77e6f2071c2207e24bb625dd4bcc49acfd634",
-  "codeHash": "sha256:7736f5aa3900f53ab5c51a1d2773b9ccba39745c5de144a529b18cd37091a0c5",
+  "codeHash": "sha256:7216fc9a949ff742d970f0d2989e87d8cf30333e2a9a9040ce9ac7e6db7a1b3a",
   "startLine": 1,
-  "endLine": 1338,
-  "stripFrom": 1338,
-  "recordedAt": "2026-12-21T19:05:24.808Z"
+  "endLine": 1440,
+  "stripFrom": 1440,
+  "recordedAt": "2026-12-23T05:52:48.555Z"
 }

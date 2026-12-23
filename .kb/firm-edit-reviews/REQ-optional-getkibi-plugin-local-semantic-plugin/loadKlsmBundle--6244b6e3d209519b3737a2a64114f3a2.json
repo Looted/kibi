@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "requirementId": "REQ-optional-getkibi-plugin-local-semantic-plugin",
+  "sourceFile": "packages/plugin-local-semantic/src/runtime.ts",
+  "symbol": "loadKlsmBundle",
+  "verdict": "keeps",
+  "note": "Removed unreachable v1/v2 branches and dead loop; KLSM v3 parity and offline behavior preserved.",
+  "statementHash": "sha256:28b2d49fc16216b0b273233457a8cfd86a566e9230b79ed5d2f97829b76a5a0c",
+  "codeHash": "sha256:0c8b8be1496f85247c1543f937a1a2faa9d4330bf74c5cfa9dedfecb2283b5fe",
+  "startLine": 448,
+  "endLine": 1133,
+  "recordedAt": "2026-12-22T02:21:35.528Z"
+}

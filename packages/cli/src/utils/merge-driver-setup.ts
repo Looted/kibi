@@ -27,7 +27,7 @@ import path from "node:path";
 export function localKibiCommand(cwd: string): string {
   const has = (file: string) => existsSync(path.join(cwd, file));
   if (has("pnpm-lock.yaml")) return "pnpm exec kibi";
-  if (has("yarn.lock")) return "yarn exec kibi";
+  if (has("yarn.lock")) return "yarn exec -- kibi";
   if (has("bun.lock") || has("bun.lockb")) return "bunx --no-install kibi";
   return "npm exec --no -- kibi";
 }
@@ -39,7 +39,18 @@ const PROBE_TIMEOUT_MS = 30_000;
 const DRIVER_ARGUMENTS = " merge-driver %O %A %B";
 
 /** A runner command that ends in the `kibi` binary. */
-const KIBI_RUNNER = /(?:^|[\s/"])kibi"?$/;
+const KIBI_RUNNER = /(?:^|[\s/"'])kibi(?:\.(?:cmd|exe))?["']?$/;
+
+/** Quotes a path for a POSIX shell (Git runs merge drivers through sh). */
+function shellQuote(value: string): string {
+  return `'${value.replaceAll("'", "'\\''")}'`;
+}
+
+/** Unquotes a single-quoted POSIX path produced by {@link shellQuote}. */
+function unquotePosixPath(command: string): string | null {
+  if (!/^'(?:[^']|'\\'')*'$/.test(command)) return null;
+  return command.slice(1, -1).replaceAll("'\\''", "'");
+}
 
 /** The line `kibi --version` prints, which no other tool's version matches. */
 const KIBI_VERSION_LINE = /^Kibi \d/m;
@@ -49,8 +60,21 @@ const KIBI_VERSION_LINE = /^Kibi \d/m;
  * Kibi's own version line. Exit status alone is not enough: `yarn exec kibi
  * --version` prints Yarn's version and exits 0 when no kibi is installed.
  */
-function commandRuns(cwd: string, command: string): boolean {
-  const probe = spawnSync(`${command} --version`, {
+function commandRuns(
+  cwd: string,
+  command: string,
+  platform: NodeJS.Platform = process.platform,
+): boolean {
+  // On win32, `spawnSync(..., { shell: true })` runs through `cmd.exe`, where
+  // single quotes are literal characters (while Git runs merge drivers through
+  // POSIX sh). Unquote POSIX-single-quoted paths and double-quote them for
+  // cmd.exe when probing on Windows.
+  const unquoted = platform === "win32" ? unquotePosixPath(command) : null;
+  const cmdLine =
+    unquoted === null
+      ? `${command} --version`
+      : `"${path.normalize(unquoted).replaceAll('"', '""')}" --version`;
+  const probe = spawnSync(cmdLine, {
     cwd,
     shell: true,
     // rationale: without an encoding stdout is a Buffer, which the pattern
@@ -85,16 +109,24 @@ function memberFolders(cwd: string): string[] {
  * answers `--version` with Kibi's version line, so no driver is set that
  * would fail every merge.
  */
-export function resolveKibiDriverCommand(cwd: string): string | null {
+export function resolveKibiDriverCommand(
+  cwd: string,
+  platform: NodeJS.Platform = process.platform,
+): string | null {
   const local = localKibiCommand(cwd);
-  if (commandRuns(cwd, local)) return local;
+  if (commandRuns(cwd, local, platform)) return local;
+  const binNames =
+    platform === "win32" ? ["kibi.cmd", "kibi.exe", "kibi"] : ["kibi"];
   for (const folder of memberFolders(cwd)) {
-    const bin = `${folder}/node_modules/.bin/kibi`;
-    if (!existsSync(path.join(cwd, bin))) continue;
-    // Quoted: Git runs the driver through the shell, and a folder name may
-    // hold a space.
-    const command = `"${bin}"`;
-    if (commandRuns(cwd, command)) return command;
+    for (const name of binNames) {
+      if (!existsSync(path.join(cwd, folder, "node_modules", ".bin", name)))
+        continue;
+      const bin = `${folder}/node_modules/.bin/${name}`;
+      // Single-quoted: Git runs the driver through POSIX sh, and a folder name
+      // may hold spaces or shell metacharacters like `$`, `` ` ``, or `"`.
+      const command = shellQuote(bin);
+      if (commandRuns(cwd, command, platform)) return command;
+    }
   }
   return null;
 }

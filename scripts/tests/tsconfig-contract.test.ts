@@ -1,8 +1,20 @@
 import { describe, expect, test } from "bun:test";
-import { readFileSync, readdirSync } from "node:fs";
+import { spawnSync } from "node:child_process";
+import {
+  cpSync,
+  existsSync,
+  mkdtempSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+  symlinkSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
 import path from "node:path";
+import ts from "typescript";
 
 const ROOT = path.resolve(import.meta.dir, "..", "..");
+const TSC = path.join(ROOT, "node_modules", "typescript", "bin", "tsc");
 
 interface TsConfigJson {
   extends?: string;
@@ -47,6 +59,58 @@ function resolveTsConfigPath(fromDir: string, refPath: string): string {
     .replaceAll("\\", "/");
 }
 
+function parseTsConfig(relConfig: string): ts.ParsedCommandLine {
+  const parsed = ts.getParsedCommandLineOfConfigFile(
+    path.join(ROOT, relConfig),
+    {},
+    { ...ts.sys, onUnRecoverableConfigFileDiagnostic: () => {} },
+  );
+  if (!parsed) throw new Error(`cannot parse ${relConfig}`);
+  return parsed;
+}
+
+/** Type packages a config or its root files name that TypeScript cannot find. */
+function unresolvedTypeReferences(relConfig: string): string[] {
+  const { options, fileNames } = parseTsConfig(relConfig);
+  const inferred = path.join(
+    ROOT,
+    path.dirname(relConfig),
+    "__inferred type names__.ts",
+  );
+  const wanted: Array<[string, string]> = (options.types ?? []).map((name) => [
+    name,
+    inferred,
+  ]);
+  for (const file of fileNames) {
+    if (!/\.[cm]?[jt]sx?$/.test(file)) continue;
+    const info = ts.preProcessFile(readFileSync(file, "utf8"), true, true);
+    for (const ref of info.typeReferenceDirectives) {
+      wanted.push([ref.fileName, file]);
+    }
+  }
+  return wanted
+    .filter(
+      ([name, from]) =>
+        !ts.resolveTypeReferenceDirective(name, from, options, ts.sys)
+          .resolvedTypeReferenceDirective,
+    )
+    .map(
+      ([name, from]) =>
+        `${relConfig}: ${name} from ${path.relative(ROOT, from)}`,
+    );
+}
+
+function listSources(dir: string, acc: string[] = []): string[] {
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) listSources(full, acc);
+    else if (/\.tsx?$/.test(entry.name) && !entry.name.endsWith(".d.ts")) {
+      acc.push(full);
+    }
+  }
+  return acc;
+}
+
 function extendsBase(relConfig: string, seen = new Set<string>()): boolean {
   if (relConfig === "tsconfig.base.json") return true;
   if (seen.has(relConfig)) return false;
@@ -75,11 +139,12 @@ describe("repository tsconfig strictness and project-references contract", () =>
       "noPropertyAccessFromIndexSignature",
       "verbatimModuleSyntax",
       "declaration",
-      "declarationMap",
       "forceConsistentCasingInFileNames",
     ]) {
       expect(opts[flag], `tsconfig.base.json#${flag}`).toBe(true);
     }
+    // Published tarballs carry no src/, so declaration maps would dangle.
+    expect(opts.declarationMap).toBe(false);
   });
 
   test("every tsconfig extends tsconfig.base.json and avoids over-broad test excludes or noImplicitAny:false", () => {
@@ -110,20 +175,20 @@ describe("repository tsconfig strictness and project-references contract", () =>
       path.join(ROOT, "packages/vibe/tsconfig.json"),
     );
     const opts = vibe.compilerOptions ?? {};
-    expect(opts["noImplicitAny"]).toBeUndefined();
-    expect(opts["noUncheckedIndexedAccess"]).toBeUndefined();
-    expect(opts["exactOptionalPropertyTypes"]).toBeUndefined();
-    expect(opts["composite"]).toBe(true);
+    expect(opts.noImplicitAny).toBeUndefined();
+    expect(opts.noUncheckedIndexedAccess).toBeUndefined();
+    expect(opts.exactOptionalPropertyTypes).toBeUndefined();
+    expect(opts.composite).toBe(true);
   });
 
   test("workspace package tsconfigs are composite and root tsconfig.json#references reaches all project configs for tsc -b", () => {
     const pkgConfigs = allConfigs.filter((rel) =>
       /^packages\/[^/]+\/tsconfig(\.[^/]+)?\.json$/.test(rel),
     );
-    expect(pkgConfigs.length).toBe(19);
+    expect(pkgConfigs.length).toBe(20);
     for (const rel of pkgConfigs) {
       const cfg = readJson<TsConfigJson>(path.join(ROOT, rel));
-      expect(cfg.compilerOptions?.["composite"], `${rel}#composite`).toBe(true);
+      expect(cfg.compilerOptions?.composite, `${rel}#composite`).toBe(true);
     }
 
     const rootTsConfig = readJson<TsConfigJson>(
@@ -148,7 +213,7 @@ describe("repository tsconfig strictness and project-references contract", () =>
     const rootPkg = readJson<{ scripts: Record<string, string> }>(
       path.join(ROOT, "package.json"),
     );
-    expect(rootPkg.scripts["typecheck"]).toBe("tsc -b");
+    expect(rootPkg.scripts.typecheck).toBe("tsc -b");
 
     const scriptsCfg = readJson<TsConfigJson>(
       path.join(ROOT, "tsconfig.scripts.json"),
@@ -188,5 +253,126 @@ describe("repository tsconfig strictness and project-references contract", () =>
         ).toBe(true);
       }
     }
+  });
+
+  test("a clean install resolves every type package and tsc -b accepts the project graph", () => {
+    expect(allConfigs.flatMap(unresolvedTypeReferences)).toEqual([]);
+    // --dry reads the whole reference graph (missing or circular references
+    // fail here) but type-checks nothing; the resolution above covers that.
+    const dry = spawnSync(process.execPath, [TSC, "-b", "--dry"], {
+      cwd: ROOT,
+      encoding: "utf8",
+    });
+    expect(`${dry.status} ${dry.stdout}${dry.stderr}`).toStartWith("0 ");
+  }, 60_000);
+
+  test("emitting projects keep their build info with their output and out of tarballs", () => {
+    const emitting = allConfigs.filter((rel) => {
+      const { options } = parseTsConfig(rel);
+      return rel !== "tsconfig.base.json" && options.outDir && !options.noEmit;
+    });
+    expect(emitting.length).toBeGreaterThanOrEqual(19);
+    for (const rel of emitting) {
+      const { options } = parseTsConfig(rel);
+      const outDir = options.outDir as string;
+      // Unset, tsc puts it at outDir + the config's path relative to rootDir,
+      // which is inside outDir only when rootDir is the config's own folder.
+      // That default also follows an --outDir given on the command line.
+      if (options.tsBuildInfoFile === undefined) {
+        expect(path.resolve(options.rootDir as string), `${rel} rootDir`).toBe(
+          path.join(ROOT, path.dirname(rel)),
+        );
+      } else {
+        const buildInfo = path.relative(outDir, options.tsBuildInfoFile);
+        expect(buildInfo.startsWith(".."), `${rel} build info`).toBe(false);
+      }
+
+      const pkgPath = path.join(ROOT, path.dirname(rel), "package.json");
+      if (!existsSync(pkgPath)) continue;
+      const files = readJson<{ files?: string[] }>(pkgPath).files ?? [];
+      if (files.includes("dist")) {
+        expect(files, `${rel} tarball`).toContain("!dist/**/*.tsbuildinfo");
+      }
+    }
+  });
+
+  test("tsc -b emits again after dist/ is removed", () => {
+    const sandbox = mkdtempSync(path.join(tmpdir(), "kibi-tsc-clean-"));
+    try {
+      for (const rel of [
+        "tsconfig.base.json",
+        "types",
+        "packages/plugin-sdk/tsconfig.json",
+        "packages/plugin-sdk/package.json",
+        "packages/plugin-sdk/src",
+      ]) {
+        cpSync(path.join(ROOT, rel), path.join(sandbox, rel), {
+          recursive: true,
+        });
+      }
+      symlinkSync(
+        path.join(ROOT, "node_modules"),
+        path.join(sandbox, "node_modules"),
+        "junction",
+      );
+      const project = path.join(sandbox, "packages/plugin-sdk");
+      const dist = path.join(project, "dist");
+      const build = () => {
+        const run = spawnSync(process.execPath, [TSC, "-b", project], {
+          encoding: "utf8",
+        });
+        expect(`${run.status} ${run.stdout}${run.stderr}`).toBe("0 ");
+      };
+      build();
+      rmSync(dist, { recursive: true });
+      build();
+      expect(existsSync(path.join(dist, "index.js"))).toBe(true);
+    } finally {
+      rmSync(sandbox, { recursive: true, force: true });
+    }
+  }, 60_000);
+
+  test("package sources emit the same JavaScript without verbatimModuleSyntax", () => {
+    const changed: string[] = [];
+    for (const pkg of readdirSync(path.join(ROOT, "packages"))) {
+      const src = path.join(ROOT, "packages", pkg, "src");
+      if (!existsSync(src)) continue;
+      for (const file of listSources(src)) {
+        const source = readFileSync(file, "utf8");
+        const emit = (verbatimModuleSyntax: boolean) =>
+          ts.transpileModule(source, {
+            fileName: file,
+            compilerOptions: {
+              target: ts.ScriptTarget.ESNext,
+              module: ts.ModuleKind.ESNext,
+              jsx: ts.JsxEmit.Preserve,
+              verbatimModuleSyntax,
+            },
+          }).outputText;
+        // An import the source never uses as a value survives only the
+        // verbatim emit, and loads a module nothing asked for.
+        if (emit(true) !== emit(false)) {
+          changed.push(path.relative(ROOT, file));
+        }
+      }
+    }
+    expect(changed).toEqual([]);
+  }, 60_000);
+
+  test("Biome allows bracket access exactly where the compiler requires it", () => {
+    const strict = allConfigs
+      .filter((rel) => /^packages\/[^/]+\/tsconfig\.json$/.test(rel))
+      .filter(
+        (rel) => parseTsConfig(rel).options.noPropertyAccessFromIndexSignature,
+      )
+      .map((rel) => `**/${path.dirname(rel)}/src/**`);
+    const biome = readJson<{
+      linter: { rules?: unknown };
+      overrides: Array<{ include: string[] }>;
+    }>(path.join(ROOT, "biome.json"));
+    expect(biome.linter.rules).toBeUndefined();
+    expect(biome.overrides.flatMap((o) => o.include).sort()).toEqual(
+      strict.sort(),
+    );
   });
 });
