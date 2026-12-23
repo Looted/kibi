@@ -16,6 +16,7 @@
  along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+import { load } from "js-yaml";
 import {
   Document,
   type Tags,
@@ -47,34 +48,41 @@ export interface FrontmatterParseResult {
 }
 
 /**
- * Canonical YAML parser for Kibi.
+ * Canonical YAML reader for Kibi.
  *
- * Uses `yaml` v2 (YAML 1.2) with the `timestamp` tag enabled so unquoted ISO
- * timestamps continue to parse as `Date` instances and normalize cleanly to
- * ISO-8601 strings where callers expect them, while YAML 1.2 scalars (`yes`,
- * `no`, `on`, `off`) stay strings. A mapping entry with an empty or null key
- * is refused: it is what a line that lost its key (`: value`) parses to.
+ * Uses `js-yaml`: every command reads the symbol manifest and the
+ * relationship shards, and it parses them several times faster than `yaml` v2.
+ * `yaml` v2 writes files and edits the ones whose comments and layout must
+ * survive. Unquoted ISO timestamps read as `Date`, and `yes`, `no`, `on` and
+ * `off` stay strings. A mapping entry with an empty or null key is refused.
  */
 export function parseYaml(text: string): unknown {
   if (!text || !text.trim()) {
     return undefined;
   }
-  const normalized = text.replace(/\r\n?/g, "\n");
-  const doc = parseDocument(normalized, {
-    customTags: ["timestamp"],
-    merge: true,
-    strict: false,
-  });
-  if (doc.errors.length > 0) {
-    throw doc.errors[0];
+  const value = load(text);
+  if (mayHaveBlankKey(value, new Set())) refuseBlankKeys(text);
+  return value;
+}
+
+/** `js-yaml` reads a null key as the key "null". */
+function mayHaveBlankKey(value: unknown, seen: Set<object>): boolean {
+  if (value === null || typeof value !== "object" || seen.has(value)) {
+    return false;
   }
-  const tagWarning = doc.warnings.find(
-    (warning) => warning.code === "TAG_RESOLVE_FAILED",
+  seen.add(value);
+  if (Array.isArray(value)) {
+    return value.some((item) => mayHaveBlankKey(item, seen));
+  }
+  return Object.entries(value).some(
+    ([key, item]) =>
+      key === "" || key === "null" || mayHaveBlankKey(item, seen),
   );
-  if (tagWarning) {
-    throw tagWarning;
-  }
-  visit(doc, {
+}
+
+/** Tells a blank key from a quoted "null", which only the syntax tree can. */
+function refuseBlankKeys(text: string): void {
+  visit(parseDocument(text, { strict: false }), {
     Pair(_, pair) {
       const key: unknown = isScalar(pair.key) ? pair.key.value : pair.key;
       if (key === null || key === "") {
@@ -84,8 +92,19 @@ export function parseYaml(text: string): unknown {
       }
     },
   });
-  return doc.toJS();
 }
+
+/**
+ * Text that `js-yaml` reads as something else than a string when left plain,
+ * though `yaml` v2 reads it as one.
+ */
+const QUOTED_FOR_READER = {
+  tag: "tag:kibi,2026:quoted-for-js-yaml",
+  default: true,
+  test: /^(?:[-+]?0b[01_]+|[-+]0[ox][0-9a-fA-F_]+|<<|\uFEFF[\s\S]*)$/,
+  identify: () => false,
+  resolve: (text: string) => text,
+};
 
 const TIMESTAMP_TAG = "tag:yaml.org,2002:timestamp";
 
@@ -126,12 +145,14 @@ export function stringifyYaml(
     flowCollectionPadding: false,
     singleQuote: true,
     customTags: utcTimestampTags,
+    compat: [QUOTED_FOR_READER],
   };
   if (options.flowLevel !== undefined && options.flowLevel >= 0) {
     const doc = new Document(value, {
       sortMapEntries: stringifyOpts.sortMapEntries,
       aliasDuplicateObjects: stringifyOpts.aliasDuplicateObjects,
       customTags: utcTimestampTags,
+      compat: [QUOTED_FOR_READER],
     });
     const maxBlockDepth = options.flowLevel;
     const markFlow = (node: unknown, depth: number): void => {

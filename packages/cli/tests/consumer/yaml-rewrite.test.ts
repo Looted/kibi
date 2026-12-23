@@ -65,6 +65,6 @@ test("sync refuses a front matter line that lost its key", () => {
 
   const output = `${sync.stdout}${sync.stderr}`;
   expect(output).toContain("SOURCE_EXTRACTION_FAILED");
-  expect(output).toContain("empty or null key");
+  expect(output).toContain("incomplete explicit mapping pair");
   expect(ws.kibi(["check"]).status).not.toBe(0);
 });

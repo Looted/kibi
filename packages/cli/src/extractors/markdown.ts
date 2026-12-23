@@ -1203,8 +1203,8 @@ function extractFromMarkdownContent(
       throw error;
     }
 
-    // Only the YAML parser throws anything else, so a closed front matter block
-    // was being parsed: an unclosed one was rejected above, and without one
+    // Only js-yaml throws anything else, so a closed front matter block was
+    // being parsed: an unclosed one was rejected above, and without one
     // nothing is parsed.
     const message = (error as Error).message;
     let classification = "Frontmatter YAML syntax error";
@@ -1220,10 +1220,8 @@ function extractFromMarkdownContent(
       hint =
         'Wrap values containing colons in quotes (e.g., title: "Foo: Bar").';
     } else if (
-      message.includes("Flow ") ||
-      message.includes("Missing closing") ||
-      message.includes("Unclosed") ||
-      message.includes("Unexpected ")
+      message.includes("flow collection") ||
+      message.includes("end of the stream")
     ) {
       classification = "Generic YAML mapping error";
       hint = "Check for unclosed brackets, braces, or quotes in your YAML.";

@@ -91,6 +91,7 @@ const RUNTIME_REQUIRED_PACKAGES = [
   { name: "ajv", from: "packages/cli" },
   { name: "cli-table3", from: "packages/cli" },
   { name: "fast-glob", from: "packages/cli" },
+  { name: "js-yaml", from: "packages/cli" },
   { name: "saxes", from: "packages/cli" },
   { name: "ignore", from: "packages/cli" },
   { name: "yaml", from: "packages/cli" },

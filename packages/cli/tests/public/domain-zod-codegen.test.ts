@@ -256,8 +256,10 @@ describe("Zod v4 canonical domain schema and Prolog codegen", () => {
 
   test("parseYaml refuses a mapping entry with an empty or null key", () => {
     for (const text of ["a: 1\n: b", '"": 1', "~: 1", "o:\n  null: 2"]) {
-      expect(() => parseYaml(text)).toThrow("empty or null key");
+      expect(() => parseYaml(text)).toThrow("incomplete explicit mapping pair");
     }
     expect(parseYaml("a: null\nb: ''")).toEqual({ a: null, b: "" });
+    // A quoted "null" is an ordinary key.
+    expect(parseYaml('"null": 1')).toEqual({ null: 1 });
   });
 });

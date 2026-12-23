@@ -4,10 +4,10 @@
   "sourceFile": "packages/cli/src/utils/yaml-frontmatter.ts",
   "symbol": "parseYaml",
   "verdict": "keeps",
-  "note": "Symbol definitions in symbols.yaml parse and import as before; a mapping entry with an empty or null key is now refused.",
+  "note": "parseYaml reads the manifest with js-yaml into the same values and refuses empty or null keys, so symbol definitions from symbols.yaml are imported as before.",
   "statementHash": "sha256:2108f579a9011d5070089687fcbff213e12e560cfc83493ea9d878f8ef5b46c4",
-  "codeHash": "sha256:e3341e3477370d1c1470268ac060f6d39d3957a1c35d3d3b5285b0658b82ea7c",
-  "startLine": 49,
-  "endLine": 88,
-  "recordedAt": "2026-12-22T22:09:02.137Z"
+  "codeHash": "sha256:8a0c772619c42bd0e6c7d035e4685fcced6c563b5156c19ad945976f99d0c072",
+  "startLine": 50,
+  "endLine": 66,
+  "recordedAt": "2026-12-23T02:14:31.179Z"
 }
