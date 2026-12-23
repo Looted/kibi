@@ -389,7 +389,7 @@ User logs in with OAuth2 provider.
         },
       );
 
-      expect(
+      await expect(
         runHarnessedSync({}, { createProlog: () => prolog }),
       ).rejects.toThrow("Failed to attach to staging KB: attach denied");
     });
@@ -410,7 +410,7 @@ User logs in with OAuth2 provider.
         },
       );
 
-      expect(
+      await expect(
         runHarnessedSync({}, { createProlog: () => prolog }),
       ).rejects.toThrow("Failed to save staging KB: disk full");
     });
