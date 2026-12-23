@@ -245,6 +245,29 @@ describe("ci.yml CI workflow contract", () => {
     expect(workflowContent).not.toContain("windows-latest");
   });
 
+  test("prolog-unit-coverage runs all suites deterministically without retry loops", () => {
+    const block = extractJobBlock(workflowContent, "prolog-unit-coverage");
+    expect(block).toContain("run: bun run test:coverage:prolog");
+    expect(block).not.toContain("for attempt in");
+    expect(block).not.toContain("Retrying in");
+  });
+
+  test("ci-node-runtime-matrix exercises Node 22 and Node 24 on Linux and Windows", () => {
+    const block = extractJobBlock(workflowContent, "ci-node-runtime-matrix");
+    expect(block).toContain(
+      "needs: [reuse, ci-package-contract, prolog-unit-coverage]",
+    );
+    expect(block).toContain("os: ubuntu-latest");
+    expect(block).toContain("os: windows-2025");
+    expect(block).toContain("node: '22'");
+    expect(block).toContain("node: '24'");
+    expect(block).toContain("uses: ./.github/actions/use-bundled-swipl");
+    expect(block).toContain("run: bash scripts/ci-choco-install-swipl.sh");
+    expect(block).toContain(
+      "node scripts/node-runtime-contract-smoke.mjs --tarballs packages --expect-node-major ${{ matrix.node }}",
+    );
+  });
+
   test("jobs that compile CLI also build plugin-sdk and plugin-builtin first", () => {
     const jobs = [
       "ci-typecheck-build",
@@ -365,7 +388,7 @@ describe("Kibi's own CI runs the Prolog that ships", () => {
   test("native Windows runs the packed CLI and MCP server on a system SWI-Prolog", () => {
     const block = extractJobBlock(ci, "packed-e2e-windows-system-swipl");
     expect(block).toContain("runs-on: windows-2025");
-    expect(block).toContain("choco install swi-prolog");
+    expect(block).toContain("run: bash scripts/ci-choco-install-swipl.sh");
     expect(block).not.toContain(ACTION_REF);
     expect(block).toContain("kibi-tarballs");
     expect(block).toContain(
