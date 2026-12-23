@@ -65136,9 +65136,11 @@ symbols:
       recorded_at: 2026-12-22T02:22:29.129Z
     relationships:
       - type: covered_by
+        target: TEST-cli-typed-values-read-back
+      - type: covered_by
         target: TEST-kibi-entity-relationship-schema-roundtrip
       - type: implements
-        target: REQ-004
+        target: REQ-kibi-read-back-numeric-entity-property
   - id: SYM-domain-zod-serialize-typed-fact-fields
     title: serializeTypedFactFields
     sourceFile: packages/cli/src/public/schemas/domain-codec.ts
@@ -65149,9 +65151,11 @@ symbols:
       recorded_at: 2026-12-22T02:22:40.992Z
     relationships:
       - type: covered_by
+        target: TEST-cli-typed-values-read-back
+      - type: covered_by
         target: TEST-kibi-entity-relationship-schema-roundtrip
       - type: implements
-        target: REQ-004
+        target: REQ-kibi-read-back-numeric-entity-property
   - id: SYM-domain-zod-generate-entities-prolog
     title: generateEntitiesProlog
     sourceFile: packages/cli/src/public/schemas/domain-zod.ts
@@ -65177,7 +65181,7 @@ symbols:
       - type: covered_by
         target: TEST-kibi-entity-relationship-schema-roundtrip
       - type: implements
-        target: REQ-004
+        target: REQ-005
   - id: SYM-yaml-parse-yaml
     title: parseYaml
     sourceFile: packages/cli/src/utils/yaml-frontmatter.ts
@@ -65328,7 +65332,7 @@ symbols:
       - type: covered_by
         target: TEST-kibi-entity-relationship-schema-roundtrip
       - type: implements
-        target: REQ-004
+        target: REQ-005
   - id: SYM-domain-zod-generate-domain-tables
     title: generateDomainTables
     sourceFile: packages/cli/src/public/schemas/domain-zod.ts
