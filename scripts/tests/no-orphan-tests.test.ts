@@ -126,6 +126,28 @@ function fixtureTree(files: Readonly<Record<string, string>>): string {
   return root;
 }
 
+/** A test entity that `kibi prove --all` selects, and its proof steps. */
+function contracted(
+  id: string,
+  steps: readonly (readonly string[])[],
+  integration = "steps",
+): Record<string, string> {
+  return {
+    [`.kb/tests/${id}.md`]: `---\nid: ${id}\nproof_contract:\n  integration: ${integration}\n---\n`,
+    [`proof/steps/${id}.json`]: JSON.stringify({ test_id: id, steps }),
+  };
+}
+
+const INTEGRATIONS = {
+  ".kb/proof/integrations.json": JSON.stringify({
+    integrations: [
+      { id: "steps", command: ["node", "scripts/run-proof-producer.mjs"] },
+      { id: "cli-steps", command: ["kibi", "proof", "run-steps"] },
+      { id: "zcode", command: ["node", "scripts/run-zcode-proof.mjs"] },
+    ],
+  }),
+};
+
 function ownedFiles(root: string): string[] {
   const files = collectRepositoryTestFiles(root);
   const owners = collectAutomaticCiOwnedTests(root, files, {
@@ -133,6 +155,155 @@ function ownedFiles(root: string): string[] {
   });
   return files.filter((file) => owners.has(file));
 }
+
+/**
+ * Whether the step behind `condition` owns its test, in a job that has an env,
+ * a matrix, a job that runs and one that never does.
+ */
+function holds(condition: unknown): boolean {
+  const workflow = {
+    on: "pull_request",
+    env: {
+      EXECUTE: "${{ needs.reuse.outputs.execute }}",
+      MIXED: "${{ github.ref }}",
+    },
+    jobs: {
+      build: { steps: [] },
+      off: { if: false, steps: [] },
+      a: {
+        strategy: {
+          matrix: {
+            shard: [1, 2],
+            node: ["22"],
+            include: [{ os: "ubuntu-latest" }, { os: "windows-2025" }],
+          },
+        },
+        steps: [
+          {
+            run: "bun test ./t/a.test.ts",
+            env: { STEP: "true" },
+            if: condition,
+          },
+        ],
+      },
+    },
+  };
+  const root = fixtureTree({
+    "package.json": "{}",
+    "t/a.test.ts": "",
+    // JSON is YAML.
+    ".github/workflows/ci.yml": JSON.stringify(workflow),
+  });
+  return ownedFiles(root).length === 1;
+}
+
+describe("a step owns its tests only when its `if:` can hold on a pull request", () => {
+  test.each([
+    null,
+    true,
+    "always()",
+    "success()",
+    "!cancelled()",
+    "!failure()",
+    "!inputs.skip_tests",
+    "${{ always() && (needs.reuse.result == 'skipped' || needs.reuse.outputs.execute != 'false') && github.actor != 'nektos/act' && !inputs.skip_tests && needs.build.result == 'success' }}",
+    "github.event_name == 'pull_request'",
+    "github.event_name != 'push'",
+    "github.ref != 'refs/heads/develop'",
+    "github.base_ref == 'master'",
+    "startsWith(github.head_ref, 'merge-train/')",
+    "github.event.pull_request.head.repo.full_name == github.repository",
+    "runner.os != 'Windows'",
+    "matrix.shard == 1",
+    "matrix.shard != 1",
+    "matrix.os == 'windows-2025'",
+    "matrix.node == 22",
+    "env.STEP == 'true'",
+    "env.EXECUTE == 'true'",
+    "env.EXECUTE != 'false'",
+    "needs.off.result != 'success'",
+    // Holds whatever the undecided half says.
+    "github.event_name == 'pull_request' || steps.probe.outcome == 'success'",
+    "github.base_ref == 'it''s' || false",
+  ])("%p can hold", (condition) => {
+    expect(holds(condition)).toBe(true);
+  });
+
+  test.each([
+    false,
+    "false",
+    "null",
+    "0",
+    "''",
+    "!always()",
+    "cancelled()",
+    "failure()",
+    "always() && false",
+    "inputs.skip_tests",
+    "github.event_name == 'push'",
+    "github.event_name != 'pull_request'",
+    "github.ref == 'refs/heads/develop'",
+    "github.actor == 'nektos/act'",
+    "runner.os == 'Solaris'",
+    "matrix.shard == 3",
+    "matrix.node != 22",
+    "env.STEP != 'true'",
+    "needs.off.result == 'success'",
+    "needs.build.result == 'failure'",
+    "needs.build.result == 'cancelled'",
+    "github.event_name == 'push' && steps.probe.outcome == 'success'",
+  ])("%p never holds", (condition) => {
+    expect(holds(condition)).toBe(false);
+  });
+
+  // An undecided term stays undecided under negation.
+  test.each([
+    "steps.probe.outcome == 'success'",
+    "steps.probe.outcome != 'success'",
+    "!steps.probe.outputs.skip",
+    "hashFiles('a.json') != ''",
+    "contains(github.event.pull_request.labels.*.name, 'train')",
+    "startsWith(github.ref_name, 'v')",
+    "github.ref == 'main'",
+    "github.actor == 'someone'",
+    "github.repository == github.event.repository.full_name",
+    "'a' == 'a'",
+    "!env.STEP == 'true'",
+    "(env.STEP == 'true') == true",
+    "env.ABSENT == 'true'",
+    "env.MIXED == 'x'",
+    "matrix.arch == 'x64'",
+    "always() && steps.probe.outputs.run",
+    "true && ${{ true }}",
+    "always(",
+    "(true",
+    "true true",
+    "&& true",
+    "",
+  ])("%p is not decided, so it owns nothing", (condition) => {
+    expect(holds(condition)).toBe(false);
+  });
+
+  test("a matrix comparison needs the job to declare that matrix", () => {
+    const root = fixtureTree({
+      "package.json": "{}",
+      "t/a.test.ts": "",
+      ".github/workflows/ci.yml": [
+        "on: pull_request",
+        "jobs:",
+        "  a:",
+        "    needs: absent",
+        "    steps:",
+        "      - run: bun test ./t/a.test.ts",
+        "  b:",
+        "    steps:",
+        "      - run: bun test ./t/a.test.ts",
+        "        if: matrix.shard == 1",
+      ].join("\n"),
+    });
+    expect(ownedFiles(root)).toEqual([]);
+  });
+});
 
 describe("test ownership is read from what pull-request CI runs", () => {
   test("a comment, a working directory, an unrelated mention or a release workflow owns nothing", () => {
@@ -145,9 +316,10 @@ describe("test ownership is read from what pull-request CI runs", () => {
       "packages/cli/tests/released.test.ts": "",
       "packages/cli/tests/filtered.test.ts": "",
       "packages/core/tests/orphan.plt": "",
-      "proof/steps/TEST-a.json": JSON.stringify({
-        steps: [["bun", "test", "./packages/core/tests/orphan.plt"]],
-      }),
+      ...INTEGRATIONS,
+      ...contracted("TEST-a", [
+        ["bun", "test", "./packages/core/tests/orphan.plt"],
+      ]),
       ".github/workflows/ci.yml": [
         "on:",
         "  pull_request:",
@@ -205,6 +377,7 @@ describe("test ownership is read from what pull-request CI runs", () => {
         },
       }),
       "packages/pack/src/a.test.ts": "",
+      "packages/equals/f.test.ts": "",
       "packages/pack/src/a.e2e.ts": "",
       "packages/pack/t/b.test.mjs": "",
       "packages/core/tests/kb.plt": "",
@@ -216,26 +389,26 @@ describe("test ownership is read from what pull-request CI runs", () => {
       "test/engine.test.ts": "",
       "test/direct.e2e.ts": "",
       "packages/zcode/tests/z.test.ts": "",
-      "proof/steps/TEST-a.json": JSON.stringify({
-        steps: [
-          [
-            "node",
-            "scripts/run-proof-packed-e2e.mjs",
-            "documentation/tests/e2e/packed/proved.test.ts",
-          ],
-          [
-            "node",
-            "scripts/run-owned-engine-tests.mjs",
-            "--",
-            "bun",
-            "test",
-            "test/engine.test.ts",
-          ],
-          ["bun", "run", "test/direct.e2e.ts"],
-          ["node", "scripts/run-zcode-proof.mjs"],
-          ["swipl", "-q", "-s", "packages/core/tests/single.plt"],
+      ...INTEGRATIONS,
+      ...contracted("TEST-a", [
+        [
+          "node",
+          "scripts/run-proof-packed-e2e.mjs",
+          "documentation/tests/e2e/packed/proved.test.ts",
         ],
-      }),
+        [
+          "node",
+          "scripts/run-owned-engine-tests.mjs",
+          "--",
+          "bun",
+          "test",
+          "test/engine.test.ts",
+        ],
+        ["bun", "run", "test/direct.e2e.ts"],
+        ["swipl", "-q", "-s", "packages/core/tests/single.plt"],
+      ]),
+      // Its integration runs its own suite, not the steps.
+      ...contracted("TEST-z", [], "zcode"),
       ".github/workflows/ci.yml": [
         "on: [push, pull_request]",
         "jobs:",
@@ -247,6 +420,7 @@ describe("test ownership is read from what pull-request CI runs", () => {
         "      - run: bun run test:unit-coverage --partition=1/4",
         "      - run: bun run prolog && bun run loop",
         "      - run: bun run --cwd packages/pack test",
+        "      - run: bun test --cwd=packages/equals",
         "      - run: |",
         '          node scripts/run-packed-e2e.mjs "$T/kibi-e2e-packed-compiled" \\',
         '            "$T/kibi-e2e-packed-compiled/d.test.js"',
@@ -277,6 +451,142 @@ describe("test ownership is read from what pull-request CI runs", () => {
       ].join("\n"),
     });
     expect(ownedFiles(root)).toEqual([]);
+  });
+
+  test("only the proofs `kibi prove --all` selects own their files", () => {
+    const tree = (prove: string): string[] =>
+      ownedFiles(
+        fixtureTree({
+          "package.json": "{}",
+          "packages/a.test.ts": "",
+          "packages/b.test.ts": "",
+          "packages/c.test.ts": "",
+          "packages/d.test.ts": "",
+          "packages/e.test.ts": "",
+          "packages/zcode/tests/z.test.ts": "",
+          ...INTEGRATIONS,
+          ...contracted("TEST-selected", [
+            ["bun", "test", "./packages/a.test.ts"],
+          ]),
+          ...contracted(
+            "TEST-cli",
+            [["bun", "test", "./packages/e.test.ts"]],
+            "cli-steps",
+          ),
+          // No test entity at all.
+          "proof/steps/TEST-absent.json": JSON.stringify({
+            steps: [["bun", "test", "./packages/b.test.ts"]],
+          }),
+          // An entity without a contract, and one naming no integration.
+          ".kb/tests/TEST-plain.md": "---\nid: TEST-plain\n---\n",
+          ".kb/tests/notes.md": "no frontmatter",
+          "proof/steps/TEST-plain.json": JSON.stringify({
+            steps: [["bun", "test", "./packages/c.test.ts"]],
+          }),
+          ...contracted(
+            "TEST-undeclared",
+            [["bun", "test", "./packages/d.test.ts"]],
+            "gone",
+          ),
+          ".github/workflows/proof.yml": [
+            "on: pull_request",
+            "jobs:",
+            "  proof:",
+            "    steps:",
+            `      - run: ${prove}`,
+          ].join("\n"),
+        }),
+      );
+    // No selected contract uses the zcode integration, so its suite is unowned.
+    for (const prove of [
+      "kibi prove --all",
+      'bun packages/cli/bin/kibi prove --all --shard "$SHARD" | tee log',
+    ]) {
+      expect(tree(prove)).toEqual(["packages/a.test.ts", "packages/e.test.ts"]);
+    }
+    for (const prove of [
+      "kibi prove",
+      "kibi prove --all --list",
+      "kibi prove --all --expiring-within 48",
+      "kibi prove --all --integration=zcode",
+      "kibi prove --test TEST-selected",
+    ]) {
+      expect(tree(prove)).toEqual([]);
+    }
+  });
+
+  test("a job or step whose `if:` never holds on a pull request owns nothing", () => {
+    const names = [
+      "always",
+      "after-never",
+      "after-never-always",
+      "dead-job",
+      "dead-step",
+      "first-shard",
+      "fourth-shard",
+      "push-only",
+      "needs-ok",
+      "needs-dead-success",
+      "reuse-or",
+      "undecided",
+    ];
+    const run = (name: string): string =>
+      `      - run: bun test ./t/${name}.test.ts`;
+    const step = (name: string, condition: string): string[] => [
+      run(name),
+      `        if: ${condition}`,
+    ];
+    const root = fixtureTree({
+      "package.json": "{}",
+      ...Object.fromEntries(names.map((name) => [`t/${name}.test.ts`, ""])),
+      ".github/workflows/ci.yml": [
+        "on: pull_request",
+        "jobs:",
+        "  never:",
+        "    if: false",
+        "    steps:",
+        run("dead-job"),
+        "  skipped:",
+        "    needs: never",
+        "    steps:",
+        run("after-never"),
+        "  reported:",
+        "    needs: [never]",
+        "    if: ${{ always() }}",
+        "    steps:",
+        run("after-never-always"),
+        ...step("needs-dead-success", "needs.never.result == 'success'"),
+        "  shards:",
+        "    strategy:",
+        "      matrix:",
+        "        shard: [1, 2]",
+        "    steps:",
+        ...step("always", "always()"),
+        ...step("first-shard", "${{ matrix.shard == 1 }}"),
+        ...step("fourth-shard", "matrix.shard == 4"),
+        ...step("dead-step", "false"),
+        ...step("push-only", "github.event_name == 'push'"),
+        ...step("undecided", "steps.probe.outputs.run == 'true'"),
+        "  later:",
+        "    needs: shards",
+        "    if: ${{ needs.shards.result == 'success' }}",
+        "    steps:",
+        run("needs-ok"),
+        ...step(
+          "reuse-or",
+          "needs.shards.result == 'skipped' || needs.shards.outputs.execute != 'false'",
+        ),
+      ].join("\n"),
+    });
+    expect(ownedFiles(root)).toEqual(
+      [
+        "after-never-always",
+        "always",
+        "first-shard",
+        "needs-ok",
+        "reuse-or",
+      ].map((name) => `t/${name}.test.ts`),
+    );
   });
 
   test("trigger forms and shell quoting are read the way CI reads them", () => {

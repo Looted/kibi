@@ -3,7 +3,7 @@ import path from "node:path";
 import {
   assertPureNodeRuntime,
   parseSmokeArgs,
-} from "../node-runtime-contract-smoke.mjs";
+} from "../node-runtime-contract.mjs";
 
 describe("node-runtime-contract-smoke helpers", () => {
   test("assertPureNodeRuntime rejects Bun globals, Node < 22, and mismatched expected major", () => {
@@ -13,6 +13,8 @@ describe("node-runtime-contract-smoke helpers", () => {
         nodeVersion: "24.21.0",
       }),
     ).toThrow(/Node\.js, not Bun/);
+    // With no arguments it judges the running process, which here is Bun.
+    expect(() => assertPureNodeRuntime()).toThrow(/Node\.js, not Bun/);
 
     expect(() =>
       assertPureNodeRuntime({
