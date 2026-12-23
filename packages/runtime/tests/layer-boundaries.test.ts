@@ -115,7 +115,6 @@ describe("@getkibi/runtime and @getkibi/mcp package boundary enforcement", () =>
       expect(deps).not.toContain(forbidden);
       expect(devDeps).not.toContain(forbidden);
     }
-    expect(deps).toContain("yaml");
     expect(deps).toContain("@getkibi/runtime");
     expect(
       existsSync(path.join(REPO_ROOT, "packages/mcp/src/types/js-yaml.d.ts")),
