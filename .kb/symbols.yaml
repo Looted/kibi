@@ -65109,242 +65109,340 @@ symbols:
     origin:
       kind: agent
       recorded_at: 2026-12-22T05:36:57.482Z
-  - id: SYM-agent-core-is-owned-by-workspace
-    title: isOwnedByWorkspace
+  - id: SYM-unit-test-agent-core-hook-engine
+    title: hook-engine-and-state-store.test
     status: active
-    sourceFile: packages/agent-core/src/workspace-optin.ts
+    sourceFile: packages/agent-core/tests/hook-engine-and-state-store.test.ts
     symbol_role: behavioral
+    granularity_reason: test-suite
     origin:
       kind: agent
-      recorded_at: 2026-12-22T06:14:17.880Z
+      recorded_at: 2026-12-23T00:15:17.018Z
     relationships:
-      - type: covered_by
-        target: TEST-claude-code-kibi-plugin-v1
-      - type: implements
-        target: REQ-claude-unowned-project-silence
-  - id: SYM-agent-core-find-local-kibi-mcp-bin
-    title: findLocalKibiMcpBin
+      - type: executable_for
+        target: TEST-agent-core-hook-engine
+  - id: SYM-unit-test-agent-core-mcp-launch-plan
+    title: mcp-launch-plan.test
     status: active
-    sourceFile: packages/agent-core/src/mcp-launcher.ts
+    sourceFile: packages/agent-core/tests/mcp-launch-plan.test.ts
     symbol_role: behavioral
+    granularity_reason: test-suite
     origin:
       kind: agent
-      recorded_at: 2026-12-22T06:14:28.663Z
+      recorded_at: 2026-12-23T00:15:27.109Z
     relationships:
-      - type: covered_by
-        target: TEST-claude-code-kibi-plugin-v1
-      - type: implements
-        target: REQ-claude-unowned-project-silence
-  - id: SYM-agent-core-resolve-mcp-launch-plan
-    title: resolveMcpLaunchPlan
-    status: active
-    sourceFile: packages/agent-core/src/mcp-launcher.ts
-    symbol_role: behavioral
-    origin:
-      kind: agent
-      recorded_at: 2026-12-22T06:14:40.407Z
-    relationships:
-      - type: covered_by
-        target: TEST-claude-code-kibi-plugin-v1
-      - type: implements
-        target: REQ-claude-unowned-project-silence
-  - id: SYM-agent-core-create-hook-engine
+      - type: executable_for
+        target: TEST-agent-core-mcp-launch-plan
+  - id: SYM-hook-engine-create-hook-engine
     title: createHookEngine
-    status: active
     sourceFile: packages/agent-core/src/hook-engine.ts
+    status: active
     symbol_role: behavioral
     origin:
       kind: agent
-      recorded_at: 2026-12-22T06:14:50.171Z
+      recorded_at: 2026-12-23T00:15:58.512Z
     relationships:
       - type: covered_by
-        target: TEST-claude-code-kibi-plugin-v1
+        target: TEST-agent-core-hook-engine
       - type: implements
-        target: REQ-claude-unowned-project-silence
-  - id: SYM-agent-core-ensure-secure-state-dir
-    title: ensureSecureStateDirectory
-    status: active
-    sourceFile: packages/agent-core/src/session-state-store.ts
-    symbol_role: behavioral
-    origin:
-      kind: agent
-      recorded_at: 2026-12-22T06:14:59.854Z
-    relationships:
-      - type: covered_by
-        target: TEST-zcode-kibi-plugin-v1
+        target: REQ-shared-hook-engine-answer-every-hook
       - type: implements
-        target: REQ-zcode-unowned-workspace-silence
-  - id: SYM-agent-core-create-session-state-store
-    title: createSessionStateStore
-    status: active
-    sourceFile: packages/agent-core/src/session-state-store.ts
-    symbol_role: behavioral
-    origin:
-      kind: agent
-      recorded_at: 2026-12-22T06:15:11.710Z
-    relationships:
-      - type: covered_by
-        target: TEST-zcode-kibi-plugin-v1
-      - type: implements
-        target: REQ-zcode-unowned-workspace-silence
-  - id: SYM-agent-core-is-direct-root-kb-path
-    title: isDirectRootKbPath
-    status: active
-    sourceFile: packages/agent-core/src/hook-engine.ts
-    symbol_role: behavioral
-    origin:
-      kind: agent
-      recorded_at: 2026-12-22T06:15:21.597Z
-    relationships:
-      - type: covered_by
-        target: TEST-zcode-kibi-plugin-v1
-      - type: implements
-        target: REQ-zcode-unowned-workspace-silence
-  - id: SYM-agent-core-is-dead-implements-diff
-    title: isDeadImplementsCommentOnlyDiff
-    status: active
-    sourceFile: packages/agent-core/src/hook-engine.ts
-    symbol_role: behavioral
-    origin:
-      kind: agent
-      recorded_at: 2026-12-22T06:15:31.798Z
-    relationships:
-      - type: covered_by
-        target: TEST-agent-hosts-shell-edits-count
-      - type: implements
-        target: REQ-agent-hosts-shell-edits-count
-  - id: SYM-agent-core-extract-apply-patch-paths
-    title: extractApplyPatchPaths
-    status: active
-    sourceFile: packages/agent-core/src/hook-engine.ts
-    symbol_role: behavioral
-    origin:
-      kind: agent
-      recorded_at: 2026-12-22T06:15:44.258Z
-    relationships:
-      - type: covered_by
-        target: TEST-agent-hosts-shell-edits-count
-      - type: implements
-        target: REQ-agent-hosts-shell-edits-count
-  - id: SYM-agent-core-resolve-read-line-window
-    title: resolveReadLineWindow
-    status: active
-    sourceFile: packages/agent-core/src/hook-engine.ts
-    symbol_role: behavioral
-    origin:
-      kind: agent
-      recorded_at: 2026-12-22T06:15:53.936Z
-    relationships:
-      - type: covered_by
-        target: TEST-agent-hosts-shell-edits-count
-      - type: implements
-        target: REQ-agent-hosts-shell-edits-count
-  - id: SYM-agent-core-extract-shell-check-paths
-    title: extractShellKibiCheckPaths
-    status: active
-    sourceFile: packages/agent-core/src/hook-engine.ts
-    symbol_role: behavioral
-    origin:
-      kind: agent
-      recorded_at: 2026-12-22T06:16:03.296Z
-    relationships:
-      - type: covered_by
-        target: TEST-agent-hosts-shell-edits-count
-      - type: implements
-        target: REQ-agent-hosts-shell-edits-count
-  - id: SYM-agent-core-max-session-paths
-    title: MAX_SESSION_PATHS
-    status: active
-    sourceFile: packages/agent-core/src/session-state-store.ts
-    symbol_role: type-shape
-    origin:
-      kind: agent
-      recorded_at: 2026-12-22T06:16:13.161Z
-  - id: SYM-agent-core-session-state-snapshot
-    title: SessionStateSnapshot
-    status: active
-    sourceFile: packages/agent-core/src/session-state-store.ts
-    symbol_role: type-shape
-    origin:
-      kind: agent
-      recorded_at: 2026-12-22T06:16:25.042Z
-  - id: SYM-agent-core-session-state-store-options
-    title: SessionStateStoreOptions
-    status: active
-    sourceFile: packages/agent-core/src/session-state-store.ts
-    symbol_role: type-shape
-    origin:
-      kind: agent
-      recorded_at: 2026-12-22T06:16:34.872Z
-  - id: SYM-agent-core-session-state-store
-    title: SessionStateStore
-    status: active
-    sourceFile: packages/agent-core/src/session-state-store.ts
-    symbol_role: type-shape
-    origin:
-      kind: agent
-      recorded_at: 2026-12-22T06:16:44.728Z
-  - id: SYM-agent-core-hook-decision
+        target: REQ-stop-shared-hook-engine-remind-agent
+  - id: SYM-hook-engine-hook-decision
     title: HookDecision
-    status: active
     sourceFile: packages/agent-core/src/hook-engine.ts
+    status: active
     symbol_role: type-shape
     origin:
       kind: agent
-      recorded_at: 2026-12-22T06:16:57.155Z
-  - id: SYM-agent-core-read-hook-event
-    title: ReadHookEvent
-    status: active
-    sourceFile: packages/agent-core/src/hook-engine.ts
-    symbol_role: type-shape
-    origin:
-      kind: agent
-      recorded_at: 2026-12-22T06:17:06.754Z
-  - id: SYM-agent-core-pre-tool-use-hook-event
-    title: PreToolUseHookEvent
-    status: active
-    sourceFile: packages/agent-core/src/hook-engine.ts
-    symbol_role: type-shape
-    origin:
-      kind: agent
-      recorded_at: 2026-12-22T06:17:16.564Z
-  - id: SYM-agent-core-post-tool-use-hook-event
-    title: PostToolUseHookEvent
-    status: active
-    sourceFile: packages/agent-core/src/hook-engine.ts
-    symbol_role: type-shape
-    origin:
-      kind: agent
-      recorded_at: 2026-12-22T06:17:27.982Z
-  - id: SYM-agent-core-hook-engine-options
-    title: HookEngineOptions
-    status: active
-    sourceFile: packages/agent-core/src/hook-engine.ts
-    symbol_role: type-shape
-    origin:
-      kind: agent
-      recorded_at: 2026-12-22T06:17:37.122Z
-  - id: SYM-agent-core-hook-engine
+      recorded_at: 2026-12-23T00:16:04.184Z
+    relationships:
+      - type: covered_by
+        target: TEST-agent-core-hook-engine
+      - type: implements
+        target: REQ-shared-hook-engine-answer-every-hook
+  - id: SYM-hook-engine-hook-engine
     title: HookEngine
-    status: active
     sourceFile: packages/agent-core/src/hook-engine.ts
-    symbol_role: type-shape
-    origin:
-      kind: agent
-      recorded_at: 2026-12-22T06:17:46.676Z
-  - id: SYM-agent-core-mcp-binary-source
-    title: McpBinarySource
     status: active
-    sourceFile: packages/agent-core/src/mcp-launcher.ts
     symbol_role: type-shape
     origin:
       kind: agent
-      recorded_at: 2026-12-22T06:18:00.566Z
-  - id: SYM-agent-core-mcp-launch-plan
+      recorded_at: 2026-12-23T00:16:09.699Z
+    relationships:
+      - type: covered_by
+        target: TEST-agent-core-hook-engine
+      - type: implements
+        target: REQ-shared-hook-engine-answer-every-hook
+  - id: SYM-hook-engine-read-hook-event
+    title: ReadHookEvent
+    sourceFile: packages/agent-core/src/hook-engine.ts
+    status: active
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T00:16:15.120Z
+    relationships:
+      - type: covered_by
+        target: TEST-agent-core-hook-engine
+      - type: implements
+        target: REQ-shared-hook-engine-answer-every-hook
+  - id: SYM-hook-engine-tool-hook-event
+    title: ToolHookEvent
+    sourceFile: packages/agent-core/src/hook-engine.ts
+    status: active
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T00:16:20.733Z
+    relationships:
+      - type: covered_by
+        target: TEST-agent-core-hook-engine
+      - type: implements
+        target: REQ-shared-hook-engine-answer-every-hook
+  - id: SYM-hook-engine-stop-hook-event
+    title: StopHookEvent
+    sourceFile: packages/agent-core/src/hook-engine.ts
+    status: active
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T00:17:28.653Z
+    relationships:
+      - type: covered_by
+        target: TEST-agent-core-hook-engine
+      - type: implements
+        target: REQ-stop-shared-hook-engine-remind-agent
+  - id: SYM-hook-engine-post-tool-use-hook-event
+    title: PostToolUseHookEvent
+    sourceFile: packages/agent-core/src/hook-engine.ts
+    status: active
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T00:17:34.913Z
+    relationships:
+      - type: covered_by
+        target: TEST-agent-core-hook-engine
+      - type: implements
+        target: REQ-stop-shared-hook-engine-remind-agent
+  - id: SYM-bash-command-shell-kibi-checks
+    title: shellKibiChecks
+    sourceFile: packages/agent-core/src/bash-command.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T00:17:41.657Z
+    relationships:
+      - type: covered_by
+        target: TEST-agent-core-hook-engine
+      - type: implements
+        target: REQ-stop-shared-hook-engine-remind-agent
+  - id: SYM-bash-command-shell-kibi-check
+    title: ShellKibiCheck
+    sourceFile: packages/agent-core/src/bash-command.ts
+    status: active
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T00:17:49.039Z
+    relationships:
+      - type: covered_by
+        target: TEST-agent-core-hook-engine
+      - type: implements
+        target: REQ-stop-shared-hook-engine-remind-agent
+  - id: SYM-session-state-store-create-session-state-store
+    title: createSessionStateStore
+    sourceFile: packages/agent-core/src/session-state-store.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T00:18:42.663Z
+    relationships:
+      - type: covered_by
+        target: TEST-agent-core-hook-engine
+      - type: implements
+        target: REQ-shared-session-state-store-keep-state
+  - id: SYM-session-state-store-default-state-base-dir
+    title: defaultStateBaseDir
+    sourceFile: packages/agent-core/src/session-state-store.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T00:18:49.347Z
+    relationships:
+      - type: covered_by
+        target: TEST-agent-core-hook-engine
+      - type: implements
+        target: REQ-shared-session-state-store-keep-state
+  - id: SYM-session-state-store-ensure-secure-state-directory
+    title: ensureSecureStateDirectory
+    sourceFile: packages/agent-core/src/session-state-store.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T00:18:54.889Z
+    relationships:
+      - type: covered_by
+        target: TEST-agent-core-hook-engine
+      - type: implements
+        target: REQ-shared-session-state-store-keep-state
+  - id: SYM-session-state-store-session-state-store
+    title: SessionStateStore
+    sourceFile: packages/agent-core/src/session-state-store.ts
+    status: active
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T00:19:00.496Z
+    relationships:
+      - type: covered_by
+        target: TEST-agent-core-hook-engine
+      - type: implements
+        target: REQ-shared-session-state-store-keep-state
+  - id: SYM-session-state-store-session-state-snapshot
+    title: SessionStateSnapshot
+    sourceFile: packages/agent-core/src/session-state-store.ts
+    status: active
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T00:19:06.300Z
+    relationships:
+      - type: covered_by
+        target: TEST-agent-core-hook-engine
+      - type: implements
+        target: REQ-shared-session-state-store-keep-state
+  - id: SYM-workspace-optin-owned-relative-path
+    title: ownedRelativePath
+    sourceFile: packages/agent-core/src/workspace-optin.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T00:19:58.642Z
+    relationships:
+      - type: covered_by
+        target: TEST-agent-core-hook-engine
+      - type: implements
+        target: REQ-shared-workspace-ownership-check-resolve-symlinks
+  - id: SYM-workspace-optin-is-owned-by-workspace
+    title: isOwnedByWorkspace
+    sourceFile: packages/agent-core/src/workspace-optin.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T00:20:04.786Z
+    relationships:
+      - type: covered_by
+        target: TEST-agent-core-hook-engine
+      - type: implements
+        target: REQ-shared-workspace-ownership-check-resolve-symlinks
+  - id: SYM-workspace-optin-real-path-of
+    title: realPathOf
+    sourceFile: packages/agent-core/src/workspace-optin.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T00:20:11.421Z
+    relationships:
+      - type: covered_by
+        target: TEST-agent-core-hook-engine
+      - type: implements
+        target: REQ-shared-workspace-ownership-check-resolve-symlinks
+  - id: SYM-mcp-launcher-resolve-mcp-launch-plan
+    title: resolveMcpLaunchPlan
+    sourceFile: packages/agent-core/src/mcp-launcher.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T00:21:12.869Z
+    relationships:
+      - type: covered_by
+        target: TEST-agent-core-mcp-launch-plan
+      - type: implements
+        target: REQ-shared-mcp-launch-plan-run-kibi
+  - id: SYM-mcp-launcher-find-local-kibi-mcp-bin
+    title: findLocalKibiMcpBin
+    sourceFile: packages/agent-core/src/mcp-launcher.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T00:21:20.340Z
+    relationships:
+      - type: covered_by
+        target: TEST-agent-core-mcp-launch-plan
+      - type: implements
+        target: REQ-shared-mcp-launch-plan-run-kibi
+  - id: SYM-mcp-launcher-mcp-launch-plan
     title: McpLaunchPlan
-    status: active
     sourceFile: packages/agent-core/src/mcp-launcher.ts
+    status: active
     symbol_role: type-shape
     origin:
       kind: agent
-      recorded_at: 2026-12-22T06:18:12.588Z
+      recorded_at: 2026-12-23T00:21:26.250Z
+    relationships:
+      - type: covered_by
+        target: TEST-agent-core-mcp-launch-plan
+      - type: implements
+        target: REQ-shared-mcp-launch-plan-run-kibi
+  - id: SYM-mcp-launcher-mcp-binary-source
+    title: McpBinarySource
+    sourceFile: packages/agent-core/src/mcp-launcher.ts
+    status: active
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T00:21:33.033Z
+    relationships:
+      - type: covered_by
+        target: TEST-agent-core-mcp-launch-plan
+      - type: implements
+        target: REQ-shared-mcp-launch-plan-run-kibi
+  - id: SYM-hook-engine-hook-engine-options
+    title: HookEngineOptions
+    sourceFile: packages/agent-core/src/hook-engine.ts
+    status: active
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T00:26:13.131Z
+    relationships:
+      - type: covered_by
+        target: TEST-agent-core-hook-engine
+      - type: implements
+        target: REQ-shared-hook-engine-answer-every-hook
+  - id: SYM-session-state-store-max-session-paths
+    title: MAX_SESSION_PATHS
+    sourceFile: packages/agent-core/src/session-state-store.ts
+    status: active
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T00:30:22.003Z
+    relationships:
+      - type: covered_by
+        target: TEST-agent-core-hook-engine
+      - type: implements
+        target: REQ-shared-session-state-store-keep-state
+  - id: SYM-session-state-store-session-state-store-options
+    title: SessionStateStoreOptions
+    sourceFile: packages/agent-core/src/session-state-store.ts
+    status: active
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T00:30:28.427Z
+    relationships:
+      - type: covered_by
+        target: TEST-agent-core-hook-engine
+      - type: implements
+        target: REQ-shared-session-state-store-keep-state

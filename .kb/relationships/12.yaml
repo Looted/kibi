@@ -517,3 +517,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-b2cb4338564e
+  - type: implements
+    from: SYM-session-state-store-create-session-state-store
+    to: REQ-shared-session-state-store-keep-state
+    created_at: 2026-12-23T00:18:44.748Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-e468727b3f1c
+  - type: covered_by
+    from: SYM-session-state-store-create-session-state-store
+    to: TEST-agent-core-hook-engine
+    created_at: 2026-12-23T00:18:44.788Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-900144b8b6b8
