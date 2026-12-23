@@ -68804,3 +68804,11 @@ symbols:
         target: TEST-engine-socket-goal-allow-list
       - type: implements
         target: REQ-engine-client-core-modules-from-engine
+  - id: SYM-test-plan-test-plan-context
+    title: TestPlanContext
+    status: active
+    sourceFile: packages/cli/src/public/operations/specs/test-plan.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T22:10:00.181Z
