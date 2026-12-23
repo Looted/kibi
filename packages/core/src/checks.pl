@@ -1610,13 +1610,17 @@ property_constraints(ScenarioId, Keys, Window, Constraints) :-
 current_property_fact(Subject, Property, ReqId, FactId, From, To) :-
     (   \+ rdf_db:rdf_active_transaction(_),
         kb:index_verification_key(property_fact_index, Key)
-    ->  (   kb:kb_property_fact_index(Key, _, _, _, _, _, _)
+    ->  (   kb:kb_property_fact_index(Key, -, -, -, -, -, -)
         ->  true
-        ;   retractall(kb:kb_property_fact_index(_, _, _, _, _, _, _)),
-            forall(live_property_fact(S, P, R, F, Fr, T),
-                   assertz(kb:kb_property_fact_index(Key, S, P, R, F, Fr, T))),
-            % The marker row keeps an empty listing from being rebuilt.
-            assertz(kb:kb_property_fact_index(Key, -, -, -, -, -, -))
+        ;   with_mutex(kibi_property_fact_index,
+                       (   kb:kb_property_fact_index(Key, -, -, -, -, -, -)
+                       ->  true
+                       ;   retractall(kb:kb_property_fact_index(_, _, _, _, _, _, _)),
+                           forall(live_property_fact(S, P, R, F, Fr, T),
+                                  assertz(kb:kb_property_fact_index(Key, S, P, R, F, Fr, T))),
+                           % The marker row signals completion and keeps an empty listing from being rebuilt.
+                           assertz(kb:kb_property_fact_index(Key, -, -, -, -, -, -))
+                       ))
         ),
         kb:kb_property_fact_index(Key, Subject, Property, ReqId, FactId, From, To),
         ReqId \== (-)

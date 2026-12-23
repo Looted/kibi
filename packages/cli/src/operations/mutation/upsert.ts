@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync, unlinkSync, writeFileSync } from "node:fs";
 import path from "node:path";
+import { isDeepStrictEqual } from "node:util";
 import { readKibiLevel } from "@getkibi/agent-core/kibi-level";
 import {
   InputError,
@@ -486,11 +487,49 @@ function validateSent(
   input: UpsertInput,
   now: Date,
   partialInventory: boolean,
+  sent: UpsertInput = input,
+  stored?: Readonly<Record<string, unknown>> | null,
 ): ValidatedUpsert {
-  if (!partialInventory) return validateUpsertInput(input, now);
+  const carried = carriedProperties(input, sent, stored);
+  if (!partialInventory) return validateUpsertInput(input, now, carried);
   const { semantic_inventory: _entries, ...properties } =
     input.properties ?? {};
-  return validateUpsertInput({ ...input, properties }, now);
+  return validateUpsertInput({ ...input, properties }, now, carried);
+}
+
+/** The properties that name files and are judged only when they change. */
+const PATH_PROPERTIES = ["sourceFile", "proof_contract", "proof_bindings"];
+
+/** Whether the payload sends a path the validation judges: a symbol's file, a test's proof files. */
+function namesPaths(payload: UpsertInput): boolean {
+  const properties = payload.properties ?? {};
+  return payload.type === "symbol"
+    ? properties.sourceFile !== undefined
+    : properties.proof_contract !== undefined ||
+        properties.proof_bindings !== undefined;
+}
+
+/**
+ * The properties `input` has that the call as `sent` did not send, and the
+ * path properties it sent with the value the entity already stores: a write
+ * that projects the stored entity (a proof receipt, a prune) sends its stored
+ * paths back as they are, and they are carried, not judged.
+ */
+function carriedProperties(
+  input: UpsertInput,
+  sent: UpsertInput,
+  stored?: Readonly<Record<string, unknown>> | null,
+): ReadonlySet<string> {
+  const unchanged = (key: string) =>
+    PATH_PROPERTIES.includes(key) &&
+    stored !== undefined &&
+    stored !== null &&
+    isDeepStrictEqual(sent.properties![key], stored[key]);
+  return new Set(
+    Object.keys(input.properties ?? {}).filter(
+      (key) => sent.properties?.[key] === undefined || unchanged(key),
+    ),
+  );
 }
 
 /**
@@ -523,7 +562,18 @@ export async function validateUpsertForCommit(
   const payload = inherited.input;
   // The payload must be valid on its own before the store is read.
   const partialInventory = sendsPartialInventory(payload);
-  const checked = validateSent(payload, context.clock(), partialInventory);
+  // A path the payload sends as the entity stores it is not judged again, so
+  // the store is read first when the payload names one.
+  const storedPaths = namesPaths(payload)
+    ? (staged?.entities.get(payload.id) ?? (await lookup.entity()))
+    : undefined;
+  const checked = validateSent(
+    payload,
+    context.clock(),
+    partialInventory,
+    payload,
+    storedPaths,
+  );
   validateRelationshipSources(payload.id, checked.relationships);
   // A payload that names its source file is judged on the payload and that
   // file alone, before the store is read. The stored symbol can only add a
@@ -584,7 +634,13 @@ export async function validateUpsertForCommit(
   let validated =
     input === payload
       ? checked
-      : validateSent(input, context.clock(), partialInventory);
+      : validateSent(
+          input,
+          context.clock(),
+          partialInventory,
+          payload,
+          storedPaths,
+        );
   if (uncompiledSource !== null)
     lookup = {
       ...lookup,
@@ -605,7 +661,13 @@ export async function validateUpsertForCommit(
         ...input,
         properties: { ...input.properties, ...kept },
       };
-      validated = validateSent(input, context.clock(), partialInventory);
+      validated = validateSent(
+        input,
+        context.clock(),
+        partialInventory,
+        payload,
+        storedPaths,
+      );
     }
   }
   const relationships = await effectiveRelationships(
@@ -682,7 +744,11 @@ export async function validateUpsertForCommit(
     );
     if (server.applied !== undefined) {
       input = server.input;
-      validated = validateUpsertInput(input, context.clock());
+      validated = validateUpsertInput(
+        input,
+        context.clock(),
+        carriedProperties(input, payload, storedPaths),
+      );
       semantic = await boundary(input);
       inventoryApplied = server.applied;
     } else if (refusal !== undefined) {
@@ -692,7 +758,11 @@ export async function validateUpsertForCommit(
   }
   // Partial entries Kibi did not complete are judged as the entity they are.
   if (partialInventory && inventoryApplied === undefined)
-    validated = validateUpsertInput(input, context.clock());
+    validated = validateUpsertInput(
+      input,
+      context.clock(),
+      carriedProperties(input, payload, storedPaths),
+    );
   await assertLogicalGroundingClaimKeys(
     prolog,
     { ...input, relationships },
@@ -727,7 +797,11 @@ export async function validateUpsertForCommit(
     validated:
       decided === input
         ? validated
-        : validateUpsertInput(decided, context.clock()),
+        : validateUpsertInput(
+            decided,
+            context.clock(),
+            carriedProperties(decided, payload, storedPaths),
+          ),
     relationships,
     semantic,
     ...(inventoryApplied !== undefined ? { inventoryApplied } : {}),

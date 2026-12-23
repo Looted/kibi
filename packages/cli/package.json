@@ -290,7 +290,7 @@
   "license": "AGPL-3.0-or-later",
   "author": "Piotr Franczyk",
   "kibi": {
-    "kbSchema": 22
+    "kbSchema": 23
   },
   "homepage": "https://getkibi.dev/",
   "repository": {

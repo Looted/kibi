@@ -29,6 +29,7 @@ import type {
 import { checkSpec } from "../../public/operations/specs/check.js";
 import { upsertSpec } from "../../public/operations/specs/upsert.js";
 import type { OperationResult } from "../../public/operations/types.js";
+import { normalizeRepoRelativePath } from "../../utils/repo-relative-path.js";
 import { prologCaptureReads } from "./capture.js";
 import {
   type FileDeclarations,
@@ -699,6 +700,24 @@ export async function closeReplaced(
 }
 
 /**
+ * The files kb_check is asked about: each once, in the order the code names
+ * them, as workspace-relative paths whatever spelling the call used.
+ */
+export function checkedFiles(
+  workspaceRoot: string,
+  code: readonly { file: string }[],
+): string[] {
+  return [
+    ...new Set(
+      code.map(
+        (entry) =>
+          normalizeRepoRelativePath(workspaceRoot, entry.file) ?? entry.file,
+      ),
+    ),
+  ];
+}
+
+/**
  * kb_record: translate the input into one kb_upsert payload and run it
  * through kb_upsert; a committed write is then judged by kb_check
  * changed:true over the recorded code. dryRun:true returns the payload and
@@ -812,7 +831,7 @@ export async function executeRecord(
     };
   }
   const closing = await closeReplaced(input, context, deps);
-  const files = [...new Set(code.map((entry) => entry.file))];
+  const files = checkedFiles(context.workspaceRoot, code);
   // The write's own next steps and approvals are the result's, once.
   const { nextActions, approvalsNeeded, ...record } = written;
   const steps = {

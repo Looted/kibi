@@ -779,6 +779,7 @@ export interface Tarballs extends Record<LanguagePackDir, string> {
   "plugin-jev": string;
   "plugin-ui": string;
   "plugin-search-hints": string;
+  "plugin-local-semantic": string;
   "plugin-treesitter": string;
   swipl: string;
   /**
@@ -1461,7 +1462,13 @@ export async function addSemanticInventory(
   sandbox: TestSandbox,
   relativePath: string,
 ): Promise<void> {
-  const dist = join(sandbox.npmPrefix, "node_modules", "@getkibi", "cli", "dist");
+  const dist = join(
+    sandbox.npmPrefix,
+    "node_modules",
+    "@getkibi",
+    "cli",
+    "dist",
+  );
   const load = async (path: string) =>
     (await import(pathToFileURL(join(dist, path)).href)) as Record<
       string,

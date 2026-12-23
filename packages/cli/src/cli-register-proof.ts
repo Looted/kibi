@@ -1,6 +1,6 @@
 import type { Command } from "commander";
 import { withExitCode } from "./cli-command.js";
-import { codedErrorOf } from "./cli-errors.js";
+import { OperationError, codedErrorOf } from "./cli-errors.js";
 import { noteCliErrorCategory } from "./usage-telemetry.js";
 
 export function registerProofCommand(program: Command): void {
@@ -64,12 +64,16 @@ export function registerProofCommand(program: Command): void {
             options.all ? "all" : undefined,
           ].filter(Boolean).length;
           if (mode > 1)
-            throw new Error(
+            throw new OperationError(
+              "VALIDATION_FAILED",
               "prove: choose exactly one selector: --test, --requirement, --integration, or --all",
+              false,
             );
           if (options.integrationExcept && mode === 0)
-            throw new Error(
+            throw new OperationError(
+              "VALIDATION_FAILED",
               "prove: --integration-except requires a selector such as --all",
+              false,
             );
           const { proveCommand, parseProveExpiringWithin, parseProveShard } =
             await import("./commands/prove.js");
@@ -342,8 +346,10 @@ export function parseCommandOption(value: string): readonly string[] {
     try {
       parsed = JSON.parse(trimmed);
     } catch {
-      throw new Error(
+      throw new OperationError(
+        "VALIDATION_FAILED",
         "--command must be a JSON array of argv strings or space-separated words.",
+        false,
       );
     }
     if (
@@ -351,13 +357,20 @@ export function parseCommandOption(value: string): readonly string[] {
       parsed.length === 0 ||
       !parsed.every((entry) => typeof entry === "string" && entry !== "")
     )
-      throw new Error(
+      throw new OperationError(
+        "VALIDATION_FAILED",
         "--command must be a JSON array of non-empty argv strings.",
+        false,
       );
     return parsed as string[];
   }
   const words = trimmed.split(/\s+/).filter((word) => word !== "");
-  if (words.length === 0) throw new Error("--command must not be empty.");
+  if (words.length === 0)
+    throw new OperationError(
+      "VALIDATION_FAILED",
+      "--command must not be empty.",
+      false,
+    );
   return words;
 }
 

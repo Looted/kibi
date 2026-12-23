@@ -629,6 +629,20 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-8bbd2b0b75f1
+  - type: implements
+    from: SYM-sibling-review-read-review-knowledge
+    to: REQ-kibi-sibling-rule-verdicts
+    created_at: 2026-12-18T16:37:58.013Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-21ee71de36e4
+  - type: covered_by
+    from: SYM-sibling-review-read-review-knowledge
+    to: TEST-kibi-sibling-rule-verdicts
+    created_at: 2026-12-18T16:45:48.021Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-56a6839b2b15
   - type: covered_by
     from: SYM-check-changeset-claims-worktreeRepo
     to: TEST-changeset-claims-ledger
@@ -664,3 +678,31 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-bd62387443f1
+  - type: validates
+    from: TEST-ci-zero-orphan-and-node-matrix
+    to: SCEN-ci-zero-orphan-and-node-matrix
+    created_at: 2026-12-22T20:19:05.582Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-fb882e6443c5
+  - type: validates
+    from: TEST-ci-zero-orphan-and-node-matrix
+    to: SCEN-NEG-ci-zero-orphan-and-node-matrix
+    created_at: 2026-12-22T20:19:05.677Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-b6cb139eeca7
+  - type: implements
+    from: SYM-index-kibi-plugin
+    to: REQ-optional-getkibi-plugin-local-semantic-plugin
+    created_at: 2026-12-21T22:28:53.470Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-35cfd52f6426
+  - type: covered_by
+    from: SYM-index-kibi-plugin
+    to: TEST-plugin-local-semantic
+    created_at: 2026-12-21T22:28:53.519Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-43edca8f7ec8

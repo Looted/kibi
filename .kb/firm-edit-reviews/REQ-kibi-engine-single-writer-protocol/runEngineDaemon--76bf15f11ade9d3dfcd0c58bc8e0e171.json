@@ -4,11 +4,11 @@
   "sourceFile": "packages/cli/src/engine.ts",
   "symbol": "runEngineDaemon",
   "verdict": "keeps",
-  "note": "Still exactly one engine daemon per canonical workspace and branch serving the framed local protocol; the new read/write schedule keeps every write exclusive (a write runs alone) while reads share read connections, so the single-writer rule holds.",
+  "note": "Only added bounded=false option for status/kbStatus/storageStatus in runRead; single-writer per-workspace/branch daemon and framed local protocol are unchanged.",
   "statementHash": "sha256:48d405325ca5f561ae5a94b499059dbf6ec52185b7aac5f46476523a3875aab0",
-  "codeHash": "sha256:0a3ffc817540194cf4243bac5c83da8b370e7332d0dc9e21dd3ad7e91e927805",
-  "startLine": 2531,
-  "endLine": 3380,
-  "codeLines": 764,
-  "recordedAt": "2026-12-20T13:18:39.865Z"
+  "codeHash": "sha256:efd9f02b58dfd79c41d744e95923742b2b5604c4b52ba0b73680abefba37daf1",
+  "startLine": 2593,
+  "endLine": 3442,
+  "codeLines": 763,
+  "recordedAt": "2026-12-21T08:10:23.580Z"
 }

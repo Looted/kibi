@@ -12,7 +12,7 @@ claim_text: CI must schedule every repository unit, end-to-end, and Prolog test 
 origin:
   kind: agent
   approved_by: maintainer
-  ref: 'Maintainer approval in /grill-me Answer 10 (2026-12-21): Wire all 26 Prolog .plt suites without retries + zero-orphan-test CI check + Node 22/24 & Windows CI matrix legs.'
+  ref: 'Maintainer approval, 2026-12-21: wire all Prolog .plt suites without retries, add a zero-orphan-test CI check, and add Node 22/24 and Windows CI matrix legs.'
   recorded_at: '2026-12-21T18:59:38.094Z'
 id: FACT-PROP-ci-suite-wiring-zero-orphans
 type: fact
