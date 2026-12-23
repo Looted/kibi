@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-proof-receipt-compaction",
+  "sourceFile": "packages/cli/src/commands/sync/receipt-history.ts",
+  "symbol": "receiptHistoryViolation",
+  "verdict": "holds",
+  "testId": "TEST-kibi-sync-committed-receipt-history",
+  "note": "Accepts what compaction produces, dropped receipts with a newer one kept in the original order, and refuses a reorder.",
+  "statementHash": "sha256:388ffebcf29ff2ddb7c61c87d1753292b676984c3e189a14b2e005e1c3b61750",
+  "codeHash": "sha256:2a600a1a382d45f77e9a9de3519c9a0776b8bd99bc87b0624ef88f45b1c565a5",
+  "recordedAt": "2026-12-23T04:04:26.740Z"
+}

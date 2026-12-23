@@ -12,6 +12,7 @@ export interface Tarballs {
   "plugin-jev": string;
   "plugin-ui": string;
   "plugin-search-hints": string;
+  "plugin-local-semantic": string;
   swipl: string;
   swiplPlatform?: string | undefined;
 }

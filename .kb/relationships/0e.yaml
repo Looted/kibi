@@ -699,3 +699,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-7e6c1a645999
+  - type: assumes
+    from: SCEN-kibi-test-strength-declaration-line
+    to: FACT-test-strength-forbidden-declaration-line
+    created_at: 2026-12-23T09:31:20.403Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-e3328cf4f9f9
+  - type: verified_by
+    from: SCEN-kibi-test-strength-declaration-line
+    to: TEST-kibi-test-strength-primitives
+    created_at: 2026-12-23T09:31:20.582Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-97091400850f

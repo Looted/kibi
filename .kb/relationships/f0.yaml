@@ -566,3 +566,45 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-028cd3ec923c
+  - type: verified_by
+    from: SCEN-kibi-adr-evidence-ladder
+    to: TEST-kibi-adr-evidence-ladder
+    created_at: 2026-12-23T03:57:39.086Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-88805790d68f
+  - type: constrains
+    from: REQ-kibi-schema-23-domain-coverage
+    to: FACT-SUBJ-kibi-domain-coverage
+    created_at: 2026-12-18T15:03:55.244Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-8efe6d56d807
+  - type: requires_property
+    from: REQ-kibi-schema-23-domain-coverage
+    to: FACT-PROP-kibi-schema-23-domain-coverage
+    created_at: 2026-12-18T15:03:55.299Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-db98dfa1ee51
+  - type: specified_by
+    from: REQ-kibi-schema-23-domain-coverage
+    to: SCEN-kibi-schema-23-domain-coverage
+    created_at: 2026-12-18T15:03:55.365Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-374ec366dc3b
+  - type: specified_by
+    from: REQ-kibi-schema-23-domain-coverage
+    to: SCEN-NEG-kibi-schema-23-domain-coverage
+    created_at: 2026-12-18T15:03:55.406Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-04135e9d923a
+  - type: executable_for
+    from: SYM-write-routes-harness-operations-called
+    to: TEST-write-routes-awkward-points
+    created_at: 2026-12-20T01:12:24.174Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-f2f3328474cc

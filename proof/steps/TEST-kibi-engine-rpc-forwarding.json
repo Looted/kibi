@@ -1,0 +1,12 @@
+{
+  "test_id": "TEST-kibi-engine-rpc-forwarding",
+  "steps": [
+    [
+      "bun",
+      "test",
+      "--timeout",
+      "180000",
+      "./packages/cli/tests/consumer/engine-rpc-forwarding.test.ts"
+    ]
+  ]
+}

@@ -1,116 +1,174 @@
 import { describe, expect, test } from "bun:test";
 import {
+  type DeriveTestPlanInput,
   TEST_PLAN_VERSION,
   deriveTestPlan,
 } from "../../src/operations/test-plan/derive-test-plan.js";
-import type { RpcDeriveObligationsResult } from "../../src/prolog/rpc-protocol.js";
+import { obligation, report, ruleReport } from "./test-plan-fixtures.js";
 
-const SAMPLE_REPORT: RpcDeriveObligationsResult = {
-  entityId: "REQ-retry-limit",
-  obligations: [
-    {
-      obligationId: "OBL-AABBCCDDEEFF",
-      dimension: "numeric_boundary",
-      claimKey: "CLAIM-RETRY",
-      factIds: ["FACT-retry-max"],
-      subjectKey: "retry.policy",
-      propertyKey: "max_attempts",
-      generator: "boundary",
-      description: "gt 3",
-      predicted: "rejection",
-      coverage: "uncovered",
-      scenarios: [],
-    },
-    {
-      obligationId: "OBL-112233445566",
-      dimension: "logic_mcdc",
-      claimKey: "CLAIM-ACCESS",
-      factIds: ["FACT-access-rule"],
-      generator: "mcdc_clause_flip",
-      description: "MC/DC flip conjunct #0",
-      predicted: "rejection",
-      coverage: "covered",
-      scenarios: ["SCEN-access-0"],
-    },
-  ],
-  totalObligations: 2,
-  coveredCount: 1,
-  uncoveredCount: 1,
-  waivedCount: 0,
-  offset: 0,
-  limit: 12,
-  hasMore: false,
-  previewLimitReached: false,
-  byDimension: {
-    numeric_boundary: 1,
-    logic_mcdc: 1,
-    pairwise: 0,
-    string_regex: 0,
-    state_order: 0,
-  },
-};
+function plan(overrides: Partial<DeriveTestPlanInput> = {}) {
+  return deriveTestPlan({
+    entityId: "REQ-upload-batch-limit",
+    entityType: "req",
+    entityTitle: "Upload batch limit",
+    entityStatus: "open",
+    obligationsReport: report([obligation("OBL-000000000001")]),
+    forbiddenMockSymbols: [
+      {
+        symbolId: "SYM-accept",
+        name: 'accept"""Batch',
+        sourceFile: "src/upload.ts",
+        relationship: "implements",
+      },
+    ],
+    ...overrides,
+  });
+}
 
-describe("deriveTestPlan (kibi.test-plan.v1)", () => {
-  test("emits deterministic kibi.test-plan.v1 with applyPlanBatches and forbiddenMockSymbols", () => {
-    const plan = deriveTestPlan({
-      entityId: "REQ-retry-limit",
-      entityType: "req",
-      language: "typescript",
-      uncoveredOnly: true,
-      obligationsReport: SAMPLE_REPORT,
-      forbiddenMockSymbols: [
-        {
-          symbolId: "SYM-retry-execute",
-          name: "executeWithRetry",
-          sourceFile: "src/retry.ts",
-          relationship: "implements",
-        },
-      ],
+describe("deriveTestPlan", () => {
+  test("orders the specs so every link target exists first", () => {
+    const result = plan();
+
+    expect(result.version).toBe(TEST_PLAN_VERSION);
+    expect(result.upsertSpecs.map((s) => s.type)).toEqual([
+      "test",
+      "fact",
+      "scenario",
+      "req",
+    ]);
+    const [testSpec, fact, scenario, entity] = result.upsertSpecs;
+    expect(testSpec?.properties.status).toBe("draft");
+    expect(fact?.properties.value_int).toBe(6);
+    expect(scenario?.properties).toMatchObject({
+      status: "draft",
+      expects: "rejection",
     });
-
-    expect(plan.version).toBe(TEST_PLAN_VERSION);
-    expect(plan.obligations).toHaveLength(1);
-    expect(plan.obligations[0]?.obligationId).toBe("OBL-AABBCCDDEEFF");
-    expect(plan.forbiddenMockSymbols).toHaveLength(1);
-    expect(plan.forbiddenMockSymbols[0]?.symbolId).toBe("SYM-retry-execute");
-    // 1 draft scenario + 1 test entity
-    expect(plan.applyPlanBatches).toHaveLength(2);
-    expect(plan.applyPlanBatches[0]?.type).toBe("scenario");
-    expect(plan.applyPlanBatches[0]?.properties.expects).toBe("rejection");
-    expect(plan.applyPlanBatches[1]?.type).toBe("test");
-    expect(plan.template.framework).toBe("fast-check");
-    expect(plan.template.content).toContain("executeWithRetry (src/retry.ts)");
+    expect(scenario?.relationships.map((r) => r.type)).toEqual([
+      "assumes",
+      "verified_by",
+    ]);
+    expect(entity?.properties).toEqual({
+      title: "Upload batch limit",
+      status: "open",
+    });
+    expect(entity?.relationships).toEqual([
+      {
+        type: "specified_by",
+        from: "REQ-upload-batch-limit",
+        to: scenario?.id as string,
+      },
+    ]);
   });
 
-  test("renders language-aware templates for python, rust, and prolog", () => {
-    const py = deriveTestPlan({
-      entityId: "ADR-layer-dag",
-      entityType: "adr",
-      language: "python",
-      obligationsReport: SAMPLE_REPORT,
-      forbiddenMockSymbols: [],
+  test("shares one fact between scenarios that assume the same thing", () => {
+    const result = plan({
+      obligationsReport: report([
+        obligation("OBL-000000000001"),
+        obligation("OBL-000000000002"),
+      ]),
     });
-    expect(py.template.framework).toBe("hypothesis");
-    expect(py.template.filename).toEndWith(".py");
 
-    const rs = deriveTestPlan({
-      entityId: "ADR-layer-dag",
-      entityType: "adr",
-      language: "rust",
-      obligationsReport: SAMPLE_REPORT,
-      forbiddenMockSymbols: [],
-    });
-    expect(rs.template.framework).toBe("proptest");
-    expect(rs.template.filename).toEndWith(".rs");
-
-    const pl = deriveTestPlan({
-      entityId: "ADR-layer-dag",
-      entityType: "adr",
-      language: "prolog",
-      obligationsReport: SAMPLE_REPORT,
-      forbiddenMockSymbols: [],
-    });
-    expect(pl.template.framework).toBe("plunit");
-    expect(pl.template.filename).toEndWith(".plt");
+    expect(result.upsertSpecs.filter((s) => s.type === "fact")).toHaveLength(1);
+    expect(
+      result.upsertSpecs.filter((s) => s.type === "scenario"),
+    ).toHaveLength(2);
   });
+
+  test("drafts nothing for covered or waived obligations", () => {
+    const result = plan({
+      obligationsReport: report([
+        obligation("OBL-000000000001", { coverage: "covered" }),
+        obligation("OBL-000000000002", { coverage: "waived" }),
+      ]),
+    });
+
+    expect(result.upsertSpecs).toEqual([]);
+    expect(result.skippedObligations).toEqual([]);
+    expect(result.template.content).toContain("No open obligations");
+  });
+
+  test("leaves an obligation without an outcome or facts to a person", () => {
+    const result = plan({
+      obligationsReport: report([
+        obligation("OBL-000000000001", {
+          coverage: "unspecified",
+          predicted: "unspecified",
+        }),
+        obligation("OBL-000000000002", { assumptions: [] }),
+        obligation("OBL-000000000003", { assumptions: undefined }),
+      ]),
+    });
+
+    expect(result.upsertSpecs).toEqual([]);
+    expect(result.skippedObligations.map((s) => s.obligationId)).toEqual([
+      "OBL-000000000001",
+      "OBL-000000000002",
+      "OBL-000000000003",
+    ]);
+  });
+
+  test("drafts predicate facts with their canonical key", () => {
+    const [, fact] = plan({ obligationsReport: ruleReport() }).upsertSpecs;
+
+    expect(fact?.properties).toMatchObject({
+      fact_kind: "predicate",
+      predicate_namespace: "auth",
+      canonical_key: "authenticated(some_U)",
+      polarity: "assert",
+    });
+  });
+
+  test("omits the default predicate namespace and links an ADR as an adr", () => {
+    const rule = ruleReport();
+    const [first] = rule.obligations;
+    const result = plan({
+      entityId: "ADR-queue",
+      entityType: "adr",
+      obligationsReport: report([
+        obligation("OBL-000000000004", {
+          assumptions: (first?.assumptions ?? []).map((a) => ({
+            ...a,
+            predicate_namespace: "default",
+          })),
+        }),
+      ]),
+    });
+
+    expect(result.upsertSpecs[1]?.properties).not.toHaveProperty(
+      "predicate_namespace",
+    );
+    expect(result.upsertSpecs.at(-1)?.type).toBe("adr");
+  });
+
+  test.each([
+    ["typescript", "bun:test", "req-upload-batch-limit.test.ts", "throw new"],
+    ["python", "pytest", "test_req_upload_batch_limit.py", "pytest.fail("],
+    ["rust", "cargo-test", "req_upload_batch_limit_test.rs", "todo!("],
+    ["prolog", "plunit", "req_upload_batch_limit.plt", "throw(not_impl"],
+  ] as const)(
+    "writes a failing %s template that names the symbols",
+    (language, framework, filename, failure) => {
+      const { template } = plan({ language });
+
+      expect(template.framework).toBe(framework);
+      expect(template.filename).toBe(filename);
+      expect(template.content).toContain(failure);
+      expect(template.content).toContain("(src/upload.ts)");
+      expect(template.content).not.toContain('accept"""Batch');
+    },
+  );
+
+  test.each(["python", "rust", "prolog"] as const)(
+    "says so when a %s template has nothing to test",
+    (language) => {
+      const { template } = plan({
+        language,
+        forbiddenMockSymbols: [],
+        obligationsReport: report([]),
+      });
+
+      expect(template.content).toContain("No open obligations");
+      expect(template.content).toContain(": none");
+    },
+  );
 });

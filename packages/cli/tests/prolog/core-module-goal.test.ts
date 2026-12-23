@@ -16,21 +16,21 @@ const CORE_SRC = path.resolve(
 );
 
 describe("useCoreModuleGoal", () => {
-  test("loads the module of the same name next to the engine's kb.pl", () => {
+  test("asks the engine's kb.pl for the module of the same name", () => {
     expect(useCoreModuleGoal("/opt/a/kibi-core/src/checks.pl")).toBe(
-      "\\+ \\+ (module_property(kb, file(KibiKbFile)) -> file_directory_name(KibiKbFile, KibiCoreDir), directory_file_path(KibiCoreDir, 'checks.pl', KibiCoreModule), use_module(KibiCoreModule) ; use_module('/opt/a/kibi-core/src/checks.pl'))",
+      "kb:kb_use_core_module('checks.pl')",
     );
   });
 
-  test("normalizes Windows separators and quotes atoms", () => {
-    const goal = useCoreModuleGoal("C:\\Users\\O'Hara\\core\\src\\it's.pl");
-    expect(goal).toContain("directory_file_path(KibiCoreDir, 'it''s.pl',");
-    expect(goal).toContain("use_module('C:/Users/O''Hara/core/src/it''s.pl')");
+  test("normalizes Windows separators and quotes the file name", () => {
+    expect(useCoreModuleGoal("C:\\Users\\O'Hara\\core\\src\\it's.pl")).toBe(
+      "kb:kb_use_core_module('it''s.pl')",
+    );
   });
 
   test("a path with no directory names the file itself", () => {
-    expect(useCoreModuleGoal("checks.pl")).toContain(
-      "directory_file_path(KibiCoreDir, 'checks.pl', KibiCoreModule)",
+    expect(useCoreModuleGoal("checks.pl")).toBe(
+      "kb:kb_use_core_module('checks.pl')",
     );
   });
 });

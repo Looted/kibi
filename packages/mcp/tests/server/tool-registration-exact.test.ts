@@ -82,6 +82,7 @@ function setup(
     "handleKbFindGaps",
     "handleKbCoverage",
     "handleKbGraph",
+    "handleKbDeriveTestPlan",
     "handleSparql",
     "handleKbSemanticAdvisor",
     "handleKbCheck",
@@ -315,12 +316,20 @@ describe("registerConfiguredTools, exact", () => {
     await run(registered, "kb_model", { mode: "analyze", ...analyze });
     await run(registered, "kb_model", { mode: "requirement", ...requirement });
     await run(registered, "kb_model", { mode: "predicates", ...predicates });
+    const testPlan = required("test-plan");
+    await run(registered, "kb_model", { mode: "test-plan", ...testPlan });
     expect(calls).toStrictEqual({
+      handleKbDeriveTestPlan: [[SESSION, testPlan]],
       handleKbSemanticAdvisor: [[analyze, context]],
       handleKbModelRequirement: [[SESSION, requirement, withProlog]],
       handleKbSuggestPredicates: [[SESSION, predicates, withProlog]],
     });
-    for (const route of ["analyze", "requirement", "predicates"] as const) {
+    for (const route of [
+      "analyze",
+      "requirement",
+      "predicates",
+      "test-plan",
+    ] as const) {
       const fields = Object.keys(required(route));
       if (fields.length === 0) continue;
       await expect(
@@ -556,6 +565,18 @@ describe("withUnlistedRoutes", () => {
     expect(withUnlistedRoutes(plain, new Set())).toBe(plain);
     const bare = { content: [{ type: "text", text: "done" }] };
     expect(withUnlistedRoutes(bare, new Set())).toBe(bare);
+  });
+
+  test("does not call getSpec or throw when bootstrap.nextAction is absent", () => {
+    const specSpy = spyOn(runtimeModule, "getSpec");
+    restores.push(() => specSpy.mockRestore());
+    const plain = result({ nextActions: [{ operation: "kb_status" }] });
+    expect(withUnlistedRoutes(plain, new Set(["kb_status"]))).toBe(plain);
+    const unknown = result({
+      nextActions: [{ operation: "not_a_tool" }, { operation: 5 }, null],
+    });
+    expect(withUnlistedRoutes(unknown, new Set(["kb_status"]))).toBe(unknown);
+    expect(specSpy).not.toHaveBeenCalled();
   });
 
   test("a result whose content is not a list is left alone", () => {

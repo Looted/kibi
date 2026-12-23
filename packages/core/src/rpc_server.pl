@@ -11,24 +11,29 @@
 ]).
 
 :- use_module(library(http/json), [atom_json_dict/3]).
-:- use_module(library(lists), [member/2, append/3]).
-:- use_module(library(semweb/rdf11), [rdf/4]).
+:- use_module(library(apply), [maplist/3]).
+:- use_module(library(lists), [member/2]).
+:- use_module(library(pairs), [group_pairs_by_key/2]).
+:- use_module('../schema/relationships.pl', [relationship_type/1]).
 :- use_module('kb.pl', [
     kb_entity/3,
     kb_entity_summary/3,
     kb_entity_ids/1,
     kb_relationship/3,
     kb_storage_status/1,
-    kb_compact_audit_triples/2,
     kb_save/0,
     kb_entities_in_source/2,
-    kb_retract_entity/1
+    kb_retract_entity/1,
+    kb_uri/1
 ]).
 :- use_module('test_obligations.pl', [
     requirement_test_obligations/3
 ]).
 :- use_module('adr_proof.pl', [
-    adr_proof_status/2
+    adr_proof_status/3
+]).
+:- use_module('requirement_proof.pl', [
+    requirement_proof_context/6
 ]).
 
 %% registered_rpc_method(?Method)
@@ -40,7 +45,6 @@ registered_rpc_method(list_entities).
 registered_rpc_method(list_relationships).
 registered_rpc_method(entity_ids).
 registered_rpc_method(storage_status).
-registered_rpc_method(compact_audit).
 registered_rpc_method(save).
 registered_rpc_method(retract_source).
 registered_rpc_method(derive_obligations).
@@ -114,6 +118,8 @@ handle_rpc(ping, _Params, _{pong: true, protocol: "kibi.rpc.v1", methods: Method
 handle_rpc(list_methods, _Params, _{methods: Methods}) :-
     findall(M, registered_rpc_method(M), Methods).
 
+% get_entity returns one whole record, so includeHeavy defaults to true here.
+% list_entities returns pages, so it omits the heavy blobs unless asked.
 handle_rpc(get_entity, Params, Result) :-
     require_string_param(Params, id, IdAtom),
     optional_bool_param(Params, includeHeavy, true, IncludeHeavy),
@@ -137,11 +143,13 @@ handle_rpc(list_entities, Params, Result) :-
     optional_int_param(Params, limit, 100, Limit0),
     optional_int_param(Params, offset, 0, Offset0),
     optional_bool_param(Params, includeHeavy, false, IncludeHeavy),
+    optional_ids_param(Params, ids, Ids),
     Limit is max(0, min(Limit0, 1000)),
     Offset is max(0, Offset0),
     findall(
         Id-Type-Props,
-        (   (   IncludeHeavy == true
+        (   requested_id(Ids, Id),
+            (   IncludeHeavy == true
             ->  kb_entity(Id, Type, Props)
             ;   kb_entity_summary(Id, Type, Props)
             ),
@@ -212,13 +220,8 @@ handle_rpc(entity_ids, Params, _{ids: Ids}) :-
     ).
 
 handle_rpc(storage_status, _Params, StatusDict) :-
-    kb_storage_status(StatusList),
-    props_to_json_dict(StatusList, StatusDict).
-
-handle_rpc(compact_audit, Params, _{pruned: Pruned, maxEntries: MaxKeep}) :-
-    optional_int_param(Params, maxEntries, 500, MaxKeep0),
-    MaxKeep is max(0, MaxKeep0),
-    kb_compact_audit_triples(MaxKeep, Pruned).
+    kb_storage_status(Status),
+    prolog_value_to_json(Status, StatusDict).
 
 handle_rpc(save, _Params, _{saved: true}) :-
     kb_save.
@@ -231,18 +234,35 @@ handle_rpc(retract_source, Params, _{retracted: Count, source: SourceAtom}) :-
 
 handle_rpc(derive_obligations, Params, Report) :-
     require_string_param(Params, entityId, EntityId),
+    (   once(kb_entity(EntityId, _, _))
+    ->  true
+    ;   throw(error(existence_error(entity, EntityId), context(kibi_rpc_server, _)))
+    ),
     optional_int_param(Params, limit, 12, Limit),
     optional_int_param(Params, offset, 0, Offset),
-    (   get_dict(dimensions, Params, Dims),
-        is_list(Dims)
-    ->  Options = _{limit: Limit, offset: Offset, dimensions: Dims}
-    ;   Options = _{limit: Limit, offset: Offset}
+    optional_dimensions_param(Params, Dims),
+    optional_bool_param(Params, uncoveredOnly, false, UncoveredOnly),
+    Options0 = _{limit: Limit, offset: Offset, uncoveredOnly: UncoveredOnly},
+    (   Dims \== none
+    ->  put_dict(dimensions, Options0, Dims, Options)
+    ;   Options = Options0
     ),
     requirement_test_obligations(EntityId, Options, Report).
 
 handle_rpc(adr_proof_status, Params, Report) :-
     require_string_param(Params, adrId, AdrId),
-    (   adr_proof_status(AdrId, Report)
+    % The receipt parameters are those of a coverage report; without a
+    % verificationSnapshot no receipt counts.
+    optional_atom_param_or(Params, verificationSnapshot, unknown, Snapshot),
+    optional_atom_param_or(Params, checkedAt, '1970-01-01T00:00:00Z', CheckedAt),
+    optional_int_param(Params, maxAgeSeconds, 604800, MaxAge),
+    optional_atom_param_or(Params, bindingMode, strict_snapshot, BindingMode),
+    (   get_dict(testBindings, Params, TestBindings), is_dict(TestBindings)
+    ->  true
+    ;   TestBindings = _{}
+    ),
+    requirement_proof_context(Snapshot, CheckedAt, MaxAge, BindingMode, TestBindings, Context),
+    (   adr_proof_status(AdrId, Context, Report)
     ->  true
     ;   format(string(Msg), 'ADR entity not found: ~w', [AdrId]),
         throw(error(existence_error(entity, AdrId), context(kibi_rpc_server, Msg)))
@@ -259,6 +279,48 @@ require_string_param(Params, Key, AtomValue) :-
     ;   format(string(Msg), 'Missing or invalid required string parameter: ~w', [Key]),
         throw(error(rpc_invalid_params(Key, Msg), context(kibi_rpc_server, Msg)))
     ).
+
+% The ids of a batch lookup, each once; all when the caller names none.
+optional_ids_param(Params, Key, Ids) :-
+    (   get_dict(Key, Params, Raw),
+        Raw \== null
+    ->  (   is_list(Raw),
+            forall(member(Item, Raw), (atom(Item) ; string(Item)))
+        ->  maplist(atom_string, Atoms, Raw),
+            sort(Atoms, Ids)
+        ;   format(string(Msg), 'Parameter ~w must be a list of strings', [Key]),
+            throw(error(rpc_invalid_params(Key, Msg), context(kibi_rpc_server, Msg)))
+        )
+    ;   Ids = all
+    ).
+
+requested_id(all, _) :- !.
+requested_id(Ids, Id) :-
+    member(Id, Ids).
+
+optional_atom_param_or(Params, Key, Default, Value) :-
+    optional_atom_param(Params, Key, Value0),
+    (   memberchk(Value0, [none, ''])
+    ->  Value = Default
+    ;   Value = Value0
+    ).
+
+optional_dimensions_param(Params, Dimensions) :-
+    (   get_dict(dimensions, Params, Raw),
+        Raw \== null
+    ->  (   is_list(Raw),
+            forall(member(Item, Raw), obligation_dimension_name(Item))
+        ->  Dimensions = Raw
+        ;   Msg = 'Parameter dimensions must be a list of: numeric_boundary, logic_mcdc, pairwise, string_regex, state_order',
+            throw(error(rpc_invalid_params(dimensions, Msg), context(kibi_rpc_server, Msg)))
+        )
+    ;   Dimensions = none
+    ).
+
+obligation_dimension_name(Raw) :-
+    (   string(Raw) ; atom(Raw) ),
+    atom_string(Name, Raw),
+    memberchk(Name, [numeric_boundary, logic_mcdc, pairwise, string_regex, state_order]).
 
 optional_atom_param(Params, Key, Value) :-
     (   get_dict(Key, Params, Raw),
@@ -357,9 +419,40 @@ map_rels_to_json([], []).
 map_rels_to_json([rel(Type, From, To)|Rest], [_{type: Type, from: From, to: To}|JsonRest]) :-
     map_rels_to_json(Rest, JsonRest).
 
+%% props_to_json_dict(+Props, -Dict)
+% An entity carries one Key=Value per outgoing link and may repeat other keys,
+% while a JSON object holds each key once. A relationship key is always the
+% sorted list of target ids, also for a single link, so callers read one shape.
+% Any other key keeps its value, or becomes the list of its values in stored
+% order when it repeats.
 props_to_json_dict(Props, Dict) :-
-    collect_prop_pairs(Props, Pairs),
+    collect_prop_pairs(Props, Pairs0),
+    keysort(Pairs0, Sorted),
+    group_pairs_by_key(Sorted, Groups),
+    maplist(prop_json_pair, Groups, Pairs),
     dict_pairs(Dict, _, Pairs).
+
+prop_json_pair(Key-Values, Key-Json) :-
+    (   relationship_type(Key)
+    ->  maplist(link_target_id, Values, Ids),
+        sort(Ids, Json)
+    ;   Values = [Single]
+    ->  Json = Single
+    ;   Json = Values
+    ).
+
+link_target_id(Value, Id) :-
+    (   string(Value),
+        entity_uri_prefix(Prefix),
+        string_concat(Prefix, Id, Value)
+    ->  true
+    ;   Id = Value
+    ).
+
+entity_uri_prefix("kb:entity/").
+entity_uri_prefix(Prefix) :-
+    kb_uri(Base),
+    string_concat(Base, "entity/", Prefix).
 
 collect_prop_pairs([], []).
 collect_prop_pairs([Key=Val|Rest], [KeyAtom-JsonVal|Pairs]) :-

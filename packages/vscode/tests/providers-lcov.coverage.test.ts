@@ -15,7 +15,6 @@ import * as childProcess from "node:child_process";
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
-import { parseRdfRelationships } from "../src/shared/rdf-parser";
 import { buildIndex, queryRelationshipsViaCli } from "../src/symbolIndex";
 import { getVscodeMockModule, resetVscodeMock } from "./shared/vscode-mock";
 
@@ -285,18 +284,5 @@ describe("coverage gaps: symbolIndex CLI query and RDF parser", () => {
     );
     execSpy.mockRestore();
     expect(Array.isArray(result)).toBe(true);
-  });
-
-  test("parseRdfRelationships skips incomplete blocks and missing to-ids", () => {
-    const rdf = `
-<rdf:RDF>
-  <rdf:Description rdf:about="kb:entity/SYM-1">
-    <kb:implements rdf:resource="kb:entity/REQ-1"/>
-    <kb:implements rdf:resource=""/>
-  </rdf:Description>
-</rdf:RDF>`;
-    expect(parseRdfRelationships(rdf)).toEqual([
-      { relType: "implements", fromId: "SYM-1", toId: "REQ-1" },
-    ]);
   });
 });

@@ -1,5 +1,11 @@
 import { afterEach, describe, expect, test } from "bun:test";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import {
+  existsSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import {
@@ -78,6 +84,18 @@ describe("pathWithoutKibi", () => {
     expect(pathWithoutKibi()).not.toContain(
       path.join(import.meta.dir, "../../bin"),
     );
+  });
+
+  test("preserves shared toolchain binaries when kibi is installed in the same directory", () => {
+    const shared = mkdtempSync(path.join(os.tmpdir(), "kibi-shared-bin-"));
+    roots.push(shared);
+    writeFileSync(path.join(shared, "node"), "#!/bin/sh\n");
+    writeFileSync(path.join(shared, "kibi"), "#!/bin/sh\n");
+    const filtered = pathWithoutKibi(shared);
+    expect(filtered).not.toBe("");
+    expect(filtered).not.toBe(shared);
+    expect(existsSync(path.join(filtered, "node"))).toBe(true);
+    expect(existsSync(path.join(filtered, "kibi"))).toBe(false);
   });
 });
 

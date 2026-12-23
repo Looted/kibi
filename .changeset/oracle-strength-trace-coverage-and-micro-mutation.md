@@ -1,14 +1,14 @@
 ---
-"@getkibi/cli": minor
-"@getkibi/runtime": minor
+"@getkibi/cli": patch
+"@getkibi/runtime": patch
 ---
 
-<!-- release: new, highlight -->
+<!-- release: internal -->
 
-**Test-oracle strength analysis, trace-verified `covered_by`, and symbol-span micro-mutation planning.** Kibi now inspects test suites for zero-assertion tests, tautologies, unguarded conditional assertions, and forbidden mocking of target `implements`/`constrained_by` symbols, verifies LCOV/V8 line-trace execution across `covered_by` symbol spans (with explicit `coverageTrace: "uninstrumented"` fallback), and plans coordinate-scoped micro-mutations strictly inside `[sourceLine, sourceEndLine]`.
+**Library primitives for judging test oracles and symbol execution.** `@getkibi/cli/operations` and `@getkibi/runtime` export `analyzeTestOracleStrength`, `parseLcovExecutedLines`, `verifyTraceCoverage` and `planSymbolSpanMicroMutations`. No Kibi command, check, hook or proof step calls them.
 
 ### Technical summary
 
-- Added `packages/cli/src/operations/proof/test-oracle-strength.ts` (`analyzeTestOracleStrength`) rejecting zero-assertion tests, tautologies, unguarded conditional assertions, and forbidden target mocks. <!-- test: packages/cli/tests/operations/oracle-strength-and-trace.test.ts::rejects zero-assertion, tautological, unguarded conditional, and forbidden-mock tests -->
-- Added `packages/cli/src/operations/proof/trace-coverage.ts` (`parseLcovExecutedLines`, `verifyTraceCoverage`, `planSymbolSpanMicroMutations`) verifying dynamic line execution across `covered_by` spans and planning `[sourceLine, sourceEndLine]` micro-mutations. <!-- test: packages/cli/tests/operations/oracle-strength-and-trace.test.ts::verifies executed lines inside production symbol spans and reports uninstrumented explicitly -->
-- Re-exported oracle-strength, trace-coverage, and micro-mutation APIs from `@getkibi/runtime`. <!-- test: packages/cli/tests/operations/oracle-strength-and-trace.test.ts::plans micro-mutations strictly within [sourceLine, sourceEndLine] -->
+- The oracle analyzer reads the test file's syntax tree and reports tests with no assertion. <!-- test: packages/cli/tests/operations/oracle-strength-and-trace.test.ts::reports tests that assert nothing -->
+- A never-called arrow function whose declaration line ran on import is not counted as executed, and LCOV paths are resolved against an explicit coverage root. <!-- test: packages/cli/tests/operations/oracle-strength-and-trace.test.ts::does not count an import as a call, and resolves package-relative paths -->
+- The micro-mutation planner lists every operator site of a symbol span with its column, and none inside strings or comments. <!-- test: packages/cli/tests/operations/oracle-strength-and-trace.test.ts::plans every operator on each line, with columns, from code only -->

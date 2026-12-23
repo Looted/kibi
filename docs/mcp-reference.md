@@ -363,6 +363,10 @@ For strict claims, `vocabularyAlignment` reports how the clause subject was reso
 The modeling call is read-only. Applying its plan is a separate mutation and must follow the caller's authorization boundary. The write-set is deterministic and idempotent—the same claim produces the same stable entity IDs. Apply authorized writes through sequential `kb_upsert` calls.
 
 
+#### `mode: "test-plan"`
+
+Takes `entityId` (a requirement or ADR) instead of `text`, with optional `language` (`typescript`, `python`, `rust`, `prolog`), `limit` (1 to 200, default 12), `offset` and `uncoveredOnly`. It returns the plan described under [`kibi derive-test-plan`](cli-reference.md#kibi-derive-test-plan-entityid-alias-kibi-testgen): obligations, `upsertSpecs` to apply in order with `kb_upsert`, the symbols tests must not mock and a failing test template. It writes nothing.
+
 #### `mode: "predicates"` (`kb_suggest_predicates`)
 
 Suggest ontology predicate candidates for a prose requirement before an agent writes freeform ontology notes. Agents should spell out the requirement claim, call this mode, then either apply a returned `fact_kind: predicate` plan linked with `requires_predicate`, supply exact `argumentBindings` when a fitting schema still has unbound arguments, or record the returned `review:ontology-gap` observation when no predicate fits. The gap observation is a review note, not a semantic claim: it quotes the claim in `claim_text` without a `claim_key`, carries `review:ontology-gap` and `needs_schema_extension` in `tags` (a tag is not an entity, so no relationship points at it), explains in `document.body` that no predicate schema fits, and stays queryable by tag without entering the contradiction lane. Apply it with `kb_upsert` exactly as returned.
@@ -681,7 +685,9 @@ reports the same file as a blocking `source-quarantined` violation,
 and the `migrationPlan` lists it as a review action. Editing the file and
 running `kibi sync` clears it. A requirement quarantined for its proposition
 inventory (`INVENTORY_INGESTION_FAILED`) and a pending source that drifted or
-is missing (`PENDING_SOURCE_HASH_DRIFT`, `PENDING_SOURCE_MISSING`) are the same
+is missing (`PENDING_SOURCE_HASH_DRIFT`, `PENDING_SOURCE_MISSING`), and a test
+whose committed proof receipt history was rewritten
+(`PROOF_RECEIPT_HISTORY_REWRITTEN`), are the same
 kind of blocking stale reason, `source_quarantined` (`path`, `errorCode`,
 `detail`, `remediation`); `kibi sync` quarantines each of them and compiles
 every other source.
@@ -1101,9 +1107,13 @@ current `keeps` receipt, and the finding names this tool with the exact input
 to send. Listed in every tool profile. CLI: `kibi review-firm-edit --input -`.
 
 **Parameters:**
-- `reviews`: `[{ requirementId, sourceFile, symbol, verdict, note, requestQuote?, conflictQuestion? }]`.
+- `reviews`: `[{ requirementId, sourceFile, symbol, verdict, note, requestQuote?, conflictQuestion?, testId? }]`.
   `verdict` is `keeps` (the change still does what the rule says) or `changes`
-  (it does not); `note` says why in one line.
+  (it does not); `note` says why in one line. `sibling_holds` (with `testId`,
+  a test the symbol is `covered_by`) and `sibling_not_applicable` (a `note` of
+  at least 6 words) answer the commit gate's `sibling_rule_unreviewed`
+  finding for new code: `requirementId` is a sibling requirement on the same
+  subject, and each verdict is written to `.kb/sibling-reviews/<REQ-id>/`.
 - `dryRun` (optional): validate every entry and write nothing.
 - `staged` (optional): read the code and the requirement from the Git index,
   as the commit gate does.

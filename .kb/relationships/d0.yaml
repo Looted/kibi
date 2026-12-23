@@ -594,10 +594,66 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-d7f67282ff17
-  - type: covered_by
-    from: SYM-smoke-assert-pure-node-runtime
-    to: TEST-slice3-zero-orphan-and-node-matrix
-    created_at: 2026-12-21T19:02:58.948Z
+  - type: constrains
+    from: REQ-kibi-test-plan-derivation
+    to: FACT-SUBJECT-kibi-test-plan
+    created_at: 2026-12-23T04:41:46.197Z
     created_by: kibi/upsert
     source: mcp://kibi/upsert
-    id: rel-a52d0adf835d
+    id: rel-a23ecec2ddd8
+  - type: requires_property
+    from: REQ-kibi-test-plan-derivation
+    to: FACT-test-plan-writes-accepted
+    created_at: 2026-12-23T04:41:46.216Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-1f594bdbd26c
+  - type: requires_property
+    from: REQ-kibi-test-plan-derivation
+    to: FACT-test-plan-template-fails
+    created_at: 2026-12-23T04:41:46.234Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-8cf24ac83b51
+  - type: specified_by
+    from: REQ-kibi-test-plan-derivation
+    to: SCEN-kibi-test-plan-derivation
+    created_at: 2026-12-23T04:42:33.676Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-4ab82da568a3
+  - type: specified_by
+    from: REQ-kibi-test-plan-derivation
+    to: SCEN-NEG-kibi-test-plan-derivation
+    created_at: 2026-12-23T04:42:33.741Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-d16077cf0a81
+  - type: verified_by
+    from: REQ-kibi-test-plan-derivation
+    to: TEST-kibi-test-plan-derivation
+    created_at: 2026-12-23T04:42:33.798Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-3a6244e30668
+  - type: specified_by
+    from: REQ-kibi-test-plan-derivation
+    to: SCEN-kibi-test-plan-lists-every-symbol
+    created_at: 2026-12-23T09:00:44.782Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-ce52a14d4e99
+  - type: requires_property
+    from: REQ-kibi-test-plan-derivation
+    to: FACT-test-plan-lists-every-symbol
+    created_at: 2026-12-23T09:00:44.852Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-2668c62ba7e4
+  - type: covered_by
+    from: SYM-smoke-assert-pure-node-runtime
+    to: TEST-ci-zero-orphan-and-node-matrix
+    created_at: 2026-12-22T20:20:09.637Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-6e67eba89784

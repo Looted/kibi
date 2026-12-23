@@ -170,6 +170,7 @@ describe("registerConfiguredTools", () => {
         handleKbFindGaps: async () => ({ ok: true }),
         handleKbCoverage: async () => ({ ok: true }),
         handleKbGraph: async () => ({ ok: true }),
+        handleKbDeriveTestPlan: async () => ({ ok: true }),
         handleSparql: async () => ({ ok: true }),
         handleKbSemanticAdvisor: async () => ({ ok: true }),
         handleKbCheck: async () => ({ ok: true }),

@@ -1,19 +1,19 @@
-% First-class ADR proof ladder and architectural invariant verification.
+% Evidence ladder for architecture decision records.
 %
-% Evaluates ADR-* entities against the same evidence ladder as REQ-*:
-% - Historical rationale ADRs with proof_exempt=true and an approved
-%   proof_exempt_reason evaluate to status=exempt.
-% - Superseded/deprecated ADRs evaluate to status=retired.
-% - Active firm ADRs default required_evidence to `tested` (unless explicitly
-%   overridden) and check grounded claims, scenarios, tests, constrained
-%   symbols, and architectural certificates (dependency_boundary,
-%   conformance_matrix, metamorphic, fault_recovery).
+% An ADR that states an invariant is graded from the same records a
+% requirement is: its linked scenarios, their proof receipts and the claim
+% certificates those receipts carry (requirement_proof:receipt_ladder/4).
+% A link alone earns nothing.
+% - A retired or superseded ADR reports proofStatus retired.
+% - proof_exempt=true with a non-empty proof_exempt_reason reports exempt.
+% - Otherwise the ADR is satisfied when its evidence level reaches its floor:
+%   required_evidence, else tested for a firm ADR, else unverified.
 
 :- module(adr_proof, [
     adr_proof_status/2,
+    adr_proof_status/3,
     adr_proof_summary/2,
-    adr_required_evidence/2,
-    architectural_certificate_kind/1
+    adr_required_evidence/2
 ]).
 
 :- use_module(library(lists), [member/2]).
@@ -22,82 +22,107 @@
     kb_relationship/3,
     normalize_term_atom/2
 ]).
+:- use_module('requirement_proof.pl', [
+    requirement_proof_context/1,
+    receipt_ladder/4,
+    required_evidence_level/3,
+    evidence_level_reaches/2,
+    effective_firmness/2,
+    proof_exempt/2
+]).
 :- use_module('test_obligations.pl', [
     obligation_coverage_summary/2
 ]).
 
-%% architectural_certificate_kind(?Kind)
-% The 4 architectural proof certificate kinds supporting ADR invariants.
-architectural_certificate_kind(dependency_boundary).
-architectural_certificate_kind(conformance_matrix).
-architectural_certificate_kind(metamorphic).
-architectural_certificate_kind(fault_recovery).
-
 %% adr_required_evidence(+AdrId, -Level)
-% Current firm ADRs default to `tested`; non-firm ADRs default to `specified`.
+% The weakest evidence level the ADR accepts.
 adr_required_evidence(AdrId, Level) :-
-    kb_entity(AdrId, adr, Props),
-    (   memberchk(required_evidence=Raw, Props),
-        normalize_term_atom(Raw, Level0),
-        Level0 \== ''
-    ->  Level = Level0
-    ;   memberchk(firmness=RawFirm, Props),
-        normalize_term_atom(RawFirm, firm)
-    ->  Level = tested
-    ;   Level = specified
+    once(kb_entity(AdrId, adr, Props)),
+    adr_floor(Props, Level, _).
+
+% A requirement's floor also rises to tested when a person approved it; an
+% ADR's follows its required_evidence or its firmness only.
+adr_floor(Props, Level, Source) :-
+    required_evidence_level(Props, Level0, Source0),
+    (   Source0 == approval
+    ->  Level = unverified,
+        Source = firmness
+    ;   Level = Level0,
+        Source = Source0
     ).
 
 %% adr_proof_status(+AdrId, -Report)
-% Compute the structured proof ladder report for an ADR entity.
+% Without a proof context no code snapshot is known, so no receipt counts.
 adr_proof_status(AdrId, Report) :-
-    kb_entity(AdrId, adr, Props),
-    prop_atom_or(Props, status, active, Status),
-    prop_atom_or(Props, firmness, default, Firmness),
-    adr_required_evidence(AdrId, RequiredEvidence),
-    findall(F, kb_relationship(requires_property, AdrId, F), PropFacts0), sort(PropFacts0, PropFacts),
-    findall(F, kb_relationship(requires_predicate, AdrId, F), PredFacts0), sort(PredFacts0, PredFacts),
-    findall(F, kb_relationship(requires_rule, AdrId, F), RuleFacts0), sort(RuleFacts0, RuleFacts),
-    findall(S, kb_relationship(specified_by, AdrId, S), Scenarios0), sort(Scenarios0, Scenarios),
-    findall(T, (kb_relationship(verified_by, AdrId, T) ; kb_relationship(validates, T, AdrId)), DirectTests0),
-    findall(T, (member(Scen, Scenarios), (kb_relationship(verified_by, Scen, T) ; kb_relationship(validates, T, Scen))), ScenTests0),
-    append(DirectTests0, ScenTests0, AllTests0), sort(AllTests0, Tests),
-    findall(Sym, kb_relationship(constrained_by, Sym, AdrId), ConstrainedSyms0), sort(ConstrainedSyms0, ConstrainedSyms),
-    obligation_coverage_summary(AdrId, OblSummary),
+    requirement_proof_context(Context),
+    adr_proof_status(AdrId, Context, Report).
 
-    (   memberchk(Status, [superseded, deprecated, retired])
-    ->  ProofStatus = retired,
-        Gaps = []
-    ;   adr_is_proof_exempt(Props, ExemptReason)
-    ->  ProofStatus = exempt,
-        Gaps = []
-    ;   ExemptReason = "",
-        adr_compute_gaps(RequiredEvidence, Scenarios, Tests, Gaps),
-        (   Gaps == []
-        ->  ProofStatus = satisfied
-        ;   ProofStatus = incomplete
-        )
-    ),
-    Report = _{
+%% adr_proof_status(+AdrId, +Context, -Report)
+% Context is built by requirement_proof_context/4 or /6.
+adr_proof_status(AdrId, Context, Report) :-
+    once(kb_entity(AdrId, adr, Props)),
+    prop_atom_or(Props, status, active, Status),
+    effective_firmness(Props, Firmness),
+    adr_floor(Props, Required, Source),
+    once(receipt_ladder(AdrId, Props, Context, Ladder)),
+    related(requires_property, AdrId, PropertyFacts),
+    related(requires_predicate, AdrId, PredicateFacts),
+    related(requires_rule, AdrId, RuleFacts),
+    findall(T,
+        (   kb_relationship(verified_by, AdrId, T)
+        ;   kb_relationship(validates, T, AdrId)
+        ),
+        Direct0),
+    sort(Direct0, DirectTests),
+    findall(Sym, kb_relationship(constrained_by, Sym, AdrId), Symbols0),
+    sort(Symbols0, ConstrainedSymbols),
+    obligation_coverage_summary(AdrId, Obligations),
+    proof_outcome(AdrId, Status, Props, Required, Ladder, ProofStatus, ExemptReason, Gaps),
+    length(PropertyFacts, PropertyCount),
+    length(PredicateFacts, PredicateCount),
+    length(RuleFacts, RuleCount),
+    Report = Ladder.put(_{
         adrId: AdrId,
         status: Status,
         firmness: Firmness,
-        requiredEvidence: RequiredEvidence,
+        requiredEvidence: Required,
+        requiredEvidenceSource: Source,
         proofStatus: ProofStatus,
         exemptReason: ExemptReason,
-        propertyFactCount: PropFactCount,
-        predicateFactCount: PredFactCount,
-        ruleFactCount: RuleFactCount,
-        scenarios: Scenarios,
-        tests: Tests,
-        constrainedSymbols: ConstrainedSyms,
-        obligations: OblSummary,
+        propertyFactCount: PropertyCount,
+        predicateFactCount: PredicateCount,
+        ruleFactCount: RuleCount,
+        directTests: DirectTests,
+        constrainedSymbols: ConstrainedSymbols,
+        obligations: Obligations,
         gaps: Gaps
-    },
-    length(PropFacts, PropFactCount),
-    length(PredFacts, PredFactCount),
-    length(RuleFacts, RuleFactCount).
+    }).
 
-%% adr_proof_summary(-Summary) / adr_proof_summary(+AdrIds, -Summary)
+related(Relation, AdrId, Targets) :-
+    findall(T, kb_relationship(Relation, AdrId, T), Targets0),
+    sort(Targets0, Targets).
+
+proof_outcome(AdrId, Status, _Props, _Required, _Ladder, retired, "", []) :-
+    (   memberchk(Status, [superseded, deprecated, retired, rejected, archived, removed, deleted])
+    ;   kb_relationship(supersedes, _, AdrId)
+    ),
+    !.
+proof_outcome(_AdrId, _Status, Props, _Required, _Ladder, exempt, Reason, []) :-
+    proof_exempt(Props, Atom),
+    !,
+    atom_string(Atom, Reason).
+proof_outcome(_AdrId, _Status, _Props, Required, Ladder, ProofStatus, "", Gaps) :-
+    (   evidence_level_reaches(Ladder.evidenceLevel, Required)
+    ->  ProofStatus = satisfied,
+        Gaps = []
+    ;   ProofStatus = incomplete,
+        (   Required == proved, Ladder.gaps == []
+        ->  Gaps = [unproved_claims]
+        ;   Gaps = Ladder.gaps
+        )
+    ).
+
+%% adr_proof_summary(+AdrIds, -Summary)
 adr_proof_summary(AdrIds, Summary) :-
     findall(R, (member(Id, AdrIds), adr_proof_status(Id, R)), Reports),
     length(Reports, Total),
@@ -112,30 +137,6 @@ adr_proof_summary(AdrIds, Summary) :-
         retired: Retired,
         incomplete: Incomplete
     }.
-
-adr_is_proof_exempt(Props, ReasonStr) :-
-    memberchk(proof_exempt=RawExempt, Props),
-    normalize_bool_true(RawExempt),
-    memberchk(proof_exempt_reason=RawReason, Props),
-    normalize_term_atom(RawReason, ReasonAtom),
-    ReasonAtom \== '',
-    atom_string(ReasonAtom, ReasonStr).
-
-normalize_bool_true(true) :- !.
-normalize_bool_true('true') :- !.
-normalize_bool_true("true") :- !.
-normalize_bool_true(Term) :-
-    compound(Term),
-    Term =.. ['^^', Inner, _],
-    normalize_bool_true(Inner).
-
-adr_compute_gaps(tested, Scenarios, Tests, Gaps) :- !,
-    (   Scenarios == [] -> G1 = [missing_scenario] ; G1 = [] ),
-    (   Tests == [] -> G2 = [missing_test] ; G2 = [] ),
-    append(G1, G2, Gaps).
-adr_compute_gaps(proved, Scenarios, Tests, Gaps) :- !,
-    adr_compute_gaps(tested, Scenarios, Tests, Gaps).
-adr_compute_gaps(_, _, _, []).
 
 prop_atom_or(Props, Key, Default, Value) :-
     (   memberchk(Key=Raw, Props),

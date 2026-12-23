@@ -26,17 +26,17 @@ proof_contract:
 type: test
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-55c7f5fb237953f0a469985c
+    receipt_id: PR-4180dae018154a621123cd62
     test_id: TEST-vscode-traceability
     scope: integration
     outcome: passed
-    code_snapshot: 3282c14ab2ac69bc2d7a0ff51b1fd782b60c352dad77ff34775dfa9c73e6495f
-    environment_hash: 114832ed09273138cf1b4fc0e28f03cc356725e7e240bccf0117e45557f6397a
-    started_at: '2026-12-22T08:37:45.687Z'
-    finished_at: '2026-12-22T08:42:36.076Z'
-    artifact_digest: 1b3fa2ab7d91feb76f63ec475bd9c81115efea0e8fed0cd24f7f352f714d00de
+    code_snapshot: 5823a59b7e9931166abc1bfd946084dc997fcaf2a4c758beca807f1123235e68
+    environment_hash: 6cc12bd2fec15dad69d6dc23d8b4b43c178ccac5c1d2205b2f3d064c00c8d760
+    started_at: '2026-12-23T03:13:42.870Z'
+    finished_at: '2026-12-23T03:19:18.137Z'
+    artifact_digest: fa58e57e2a59cccd57074a48cca2c373ed6c4ee8ebf8641ef6f4746f36858c3d
     contract_hash: 4aec9506817a436c165d45b6f98b89f91f5981d26ccd4c93f30012638a228261
-    binding_hash: 7f463eb0197b23c3004f1177d4f4b3ba54ee85216c6a56761c5de23692b60810
+    binding_hash: 114f4ce624f412351085196b700ca4b2543805336bb251771588a8fdf52afbfe
     fingerprint: 4a1e8f59e1dbcd9cd5d560644a3aec18a1a78539d29fb04c8637454ab433c0f7
     fingerprint_components:
       contract: 4aec9506817a436c165d45b6f98b89f91f5981d26ccd4c93f30012638a228261
@@ -65,14 +65,15 @@ origin:
   ref: kibi migrate v5->v6
   recorded_at: '2026-10-04T01:17:15.284Z'
 ---
-6 unit tests in `packages/vscode/tests/traceability.test.ts`:
-- `isLocalPath` correctly identifies file paths vs HTTP URLs
-- `resolveLocalPath` resolves `file://` URIs to absolute paths
-- `parseRdfRelationships` extracts relationship triples from RDF/XML blocks
-- Symbol YAML content is valid against the symbols schema
-- `links` field serialisation round-trips correctly
-- Source path resolution handles both absolute and workspace-relative paths
+Unit tests in `packages/vscode/tests/traceability.test.ts` and
+`packages/vscode/tests/editor-traceability.test.ts` check that:
+
+- the typed `relationships` of `.kb/symbols.yaml` reach the Browse linked entities
+  Quick Pick, the Code Lens counts and the tree
+- every relationship in this repository's own manifest is read
+- traceability providers are registered for every language Kibi extracts symbols from
+- source paths resolve from absolute and workspace-relative values
 
 Additional tree view coverage in `packages/vscode/tests/extension.test.ts` verifies
 that symbol nodes in the Kibi sidebar open the real code location from
-`documentation/symbols.yaml` while remaining expandable for linked entities.
+`.kb/symbols.yaml` while remaining expandable for linked entities.

@@ -580,6 +580,13 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-a911e90a195d
+  - type: assumes
+    from: SCEN-NEG-kibi-domain-proof-ladder
+    to: FACT-NEG-kibi-domain-proof-ladder
+    created_at: 2026-12-18T18:17:08.372Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-5cab3bb4dd09
   - type: implements
     from: SYM-kb-schema-newer-cli-refusal-for
     to: REQ-kibi-refuse-newer-kb-schema
@@ -657,17 +664,66 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-9a1e53e51eb0
+  - type: constrains
+    from: REQ-kibi-engine-rpc-forwarding
+    to: FACT-SUBJECT-kibi-engine-daemon
+    created_at: 2026-12-23T04:42:13.482Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-9ff419d738e8
+  - type: requires_property
+    from: REQ-kibi-engine-rpc-forwarding
+    to: FACT-engine-daemon-read-only-rpc
+    created_at: 2026-12-23T04:42:13.507Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-f2d988bbf2fd
+  - type: specified_by
+    from: REQ-kibi-engine-rpc-forwarding
+    to: SCEN-kibi-engine-rpc-forwarding
+    created_at: 2026-12-23T04:42:39.885Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-0fb67d06cd99
+  - type: specified_by
+    from: REQ-kibi-engine-rpc-forwarding
+    to: SCEN-NEG-kibi-engine-rpc-forwarding
+    created_at: 2026-12-23T04:42:39.954Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-9e32b3df89e8
+  - type: verified_by
+    from: REQ-kibi-engine-rpc-forwarding
+    to: TEST-kibi-engine-rpc-forwarding
+    created_at: 2026-12-23T04:42:40.010Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-f75bb5304d80
   - type: implements
     from: SYM-derive-test-plan-derive-test-plan
-    to: REQ-kibi-case-coverage
-    created_at: 2026-12-22T10:15:26.387Z
+    to: REQ-kibi-test-plan-derivation
+    created_at: 2026-12-23T04:43:23.344Z
     created_by: kibi/upsert
     source: mcp://kibi/upsert
-    id: rel-9ef5888db870
+    id: rel-0e1d32ff377b
   - type: covered_by
     from: SYM-derive-test-plan-derive-test-plan
-    to: TEST-kibi-case-coverage
-    created_at: 2026-12-22T10:15:26.427Z
+    to: TEST-kibi-test-plan-derivation
+    created_at: 2026-12-23T04:43:23.373Z
     created_by: kibi/upsert
     source: mcp://kibi/upsert
-    id: rel-a294dd0371c0
+    id: rel-b366206f7e0b
+  - type: implements
+    from: SYM-domain-zod-derive-entity-field-codec
+    to: REQ-004
+    created_at: 2026-12-22T21:13:58.760Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-2d91a491bdef
+  - type: covered_by
+    from: SYM-domain-zod-derive-entity-field-codec
+    to: TEST-kibi-entity-relationship-schema-roundtrip
+    created_at: 2026-12-22T21:13:58.863Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-ebdeb0b78222

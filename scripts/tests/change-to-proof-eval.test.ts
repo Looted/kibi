@@ -483,6 +483,32 @@ describe("repository KB search evaluation", () => {
     ).toEqual(["recall with hints 0.667 is below 0.9"]);
   });
 
+  test("a requirement shown as any result card counts toward recall with hints", () => {
+    const evaluation = scoreRepoSearch(
+      REPO_GOLD,
+      new Map([
+        ["governing", observed(["REQ-A"], [], 1)],
+        [
+          "result",
+          observed([], ["REQ-1", "REQ-2", "REQ-3", "REQ-4", "REQ-B"], 1),
+        ],
+        [
+          "deep",
+          observed(
+            [],
+            ["REQ-1", "REQ-2", "REQ-3", "REQ-4", "REQ-5", "REQ-C"],
+            1,
+          ),
+        ],
+        ["abstain", observed([], [], 1)],
+      ]),
+      0,
+    );
+    // The fifth card is shown; a sixth result is not.
+    expect(evaluation.recallAt3).toBe(1 / 3);
+    expect(evaluation.recallWithHints).toBe(2 / 3);
+  });
+
   test("thresholds name every metric that misses its bound", () => {
     const evaluation = scoreRepoSearch(
       REPO_GOLD.slice(0, 1),

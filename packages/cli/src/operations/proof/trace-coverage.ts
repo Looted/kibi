@@ -8,6 +8,10 @@
  * (at your option) any later version.
  */
 
+import path from "node:path";
+import type * as TS from "typescript";
+import { requireTypeScript } from "./typescript-parser.js";
+
 export type SymbolLineSpan = Readonly<{
   symbolId: string;
   sourceFile: string;
@@ -20,6 +24,25 @@ export type SymbolTraceVerification = Readonly<{
   sourceFile: string;
   executed: boolean;
   hitLines: readonly number[];
+  /**
+   * The trace cannot tell a run from an import: the span has no function
+   * record and no instrumented line besides its declaration.
+   */
+  declarationOnly?: true;
+}>;
+
+export type LcovFileCoverage = Readonly<{
+  /** Every `DA:` line, with its hit count. */
+  lines: ReadonlyMap<number, number>;
+  /** `FN:`/`FNDA:` records. Empty for tools that write none, such as Bun. */
+  functions: readonly Readonly<{ line: number; hits: number }>[];
+}>;
+
+export type TraceRoots = Readonly<{
+  /** Directory the spans' `sourceFile` paths are relative to. */
+  repoRoot: string;
+  /** Directory the coverage run used for relative `SF:` paths. */
+  coverageRoot: string;
 }>;
 
 export type TraceCoverageResult = Readonly<{
@@ -30,138 +53,193 @@ export type TraceCoverageResult = Readonly<{
 
 export type MicroMutationSite = Readonly<{
   line: number;
+  /** 1-based column of `original` in the line. */
+  column: number;
   original: string;
   replacement: string;
   operator: "equality" | "boundary" | "logical" | "boolean";
 }>;
 
 /**
- * Parse LCOV text into a map of normalized file paths -> executed line numbers (hits > 0).
+ * Parse LCOV text into per-file line and function records, keyed by the `SF:`
+ * path as written (with forward slashes).
  */
 export function parseLcovExecutedLines(
   lcovText: string,
-): ReadonlyMap<string, ReadonlySet<number>> {
-  const result = new Map<string, Set<number>>();
-  let currentFile: string | null = null;
+): ReadonlyMap<string, LcovFileCoverage> {
+  const result = new Map<
+    string,
+    {
+      lines: Map<number, number>;
+      functions: Map<string, { line: number; hits: number }>;
+    }
+  >();
+  let current: ReturnType<typeof result.get>;
 
   for (const rawLine of lcovText.split(/\r?\n/)) {
     const line = rawLine.trim();
     if (line.startsWith("SF:")) {
-      currentFile = line.slice(3).replace(/\\/g, "/");
-      if (!result.has(currentFile)) {
-        result.set(currentFile, new Set<number>());
-      }
-    } else if (line.startsWith("DA:") && currentFile !== null) {
-      const [lineNumRaw, hitsRaw] = line.slice(3).split(",");
-      const lineNum = Number.parseInt(lineNumRaw ?? "", 10);
-      const hits = Number.parseInt(hitsRaw ?? "", 10);
-      if (Number.isFinite(lineNum) && Number.isFinite(hits) && hits > 0) {
-        result.get(currentFile)?.add(lineNum);
-      }
+      const file = line.slice(3).replace(/\\/g, "/");
+      current = result.get(file) ?? { lines: new Map(), functions: new Map() };
+      result.set(file, current);
     } else if (line === "end_of_record") {
-      currentFile = null;
+      current = undefined;
+    } else if (current && line.startsWith("DA:")) {
+      const [number, hits] = line.slice(3).split(",").map(Number);
+      if (number !== undefined && hits !== undefined && Number.isFinite(hits)) {
+        current.lines.set(number, (current.lines.get(number) ?? 0) + hits);
+      }
+    } else if (current && line.startsWith("FN:")) {
+      // `FN:<line>,<name>`, or `FN:<line>,<end line>,<name>` from LCOV 2.
+      const [start, ...rest] = line.slice(3).split(",");
+      if (rest.length > 1 && /^\d+$/.test(rest[0] ?? "")) rest.shift();
+      const name = rest.join(",");
+      current.functions.set(name, {
+        line: Number(start),
+        hits: current.functions.get(name)?.hits ?? 0,
+      });
+    } else if (current && line.startsWith("FNDA:")) {
+      const [hits, ...rest] = line.slice(5).split(",");
+      const record = current.functions.get(rest.join(","));
+      if (record) record.hits += Number(hits);
     }
   }
-  return result;
+  return new Map(
+    [...result].map(([file, record]) => [
+      file,
+      { lines: record.lines, functions: [...record.functions.values()] },
+    ]),
+  );
 }
 
 /**
- * Verify that a test run executed at least one line inside each `covered_by`
- * production symbol span `[sourceLine, sourceEndLine]`. When `executedLinesByFile`
- * is null/undefined (e.g. an uninstrumented shell command), explicitly returns
+ * Verify that a test run executed each `covered_by` production symbol span
+ * `[sourceLine, sourceEndLine]`.
+ *
+ * Where the trace has function records inside the span, one of those functions
+ * must have been called. Otherwise a line other than the span's first
+ * instrumented line must have run: a runtime executes a declaration such as
+ * `export const f = () => {` when the module is merely imported. A span with no
+ * such line is reported `declarationOnly` and not executed.
+ *
+ * When `coverage` is null or undefined (an uninstrumented run), returns
  * `coverageTrace: "uninstrumented"`.
  */
 export function verifyTraceCoverage(
   spans: readonly SymbolLineSpan[],
-  executedLinesByFile: ReadonlyMap<string, ReadonlySet<number>> | null | undefined,
+  coverage: ReadonlyMap<string, LcovFileCoverage> | null | undefined,
+  roots: TraceRoots,
 ): TraceCoverageResult {
-  if (!executedLinesByFile) {
-    return {
-      coverageTrace: "uninstrumented",
-      symbols: spans.map((s) => ({
-        symbolId: s.symbolId,
-        sourceFile: s.sourceFile,
-        executed: false,
-        hitLines: [],
-      })),
-      uncoveredSymbolIds: spans.map((s) => s.symbolId),
-    };
+  if (spans.length === 0) {
+    throw new Error("verifyTraceCoverage needs at least one symbol span.");
   }
-
-  const symbols: SymbolTraceVerification[] = [];
-  const uncoveredSymbolIds: string[] = [];
-
-  for (const span of spans) {
-    const norm = span.sourceFile.replace(/\\/g, "/");
-    let fileHits: ReadonlySet<number> | undefined = executedLinesByFile.get(norm);
-    if (!fileHits) {
-      for (const [k, v] of executedLinesByFile.entries()) {
-        if (k.endsWith(`/${norm}`) || k === norm) {
-          fileHits = v;
-          break;
-        }
-      }
-    }
-
-    const hitLines: number[] = [];
-    if (fileHits) {
-      for (let line = span.sourceLine; line <= span.sourceEndLine; line++) {
-        if (fileHits.has(line)) hitLines.push(line);
-      }
-    }
-    const executed = hitLines.length > 0;
-    if (!executed) uncoveredSymbolIds.push(span.symbolId);
-    symbols.push({
+  const byPath = new Map(
+    [...(coverage ?? [])].map(([file, record]) => [
+      path.resolve(roots.repoRoot, roots.coverageRoot, file),
+      record,
+    ]),
+  );
+  const symbols = spans.map((span): SymbolTraceVerification => {
+    const record = byPath.get(path.resolve(roots.repoRoot, span.sourceFile));
+    const inSpan = (line: number) =>
+      line >= span.sourceLine && line <= span.sourceEndLine;
+    const instrumented = [...(record?.lines ?? [])]
+      .filter(([line]) => inSpan(line))
+      .sort(([a], [b]) => a - b);
+    const functions = (record?.functions ?? []).filter((f) => inSpan(f.line));
+    const hitLines = instrumented
+      .slice(1)
+      .filter(([, hits]) => hits > 0)
+      .map(([line]) => line);
+    const executed =
+      functions.length > 0
+        ? functions.some((f) => f.hits > 0)
+        : hitLines.length > 0;
+    return {
       symbolId: span.symbolId,
       sourceFile: span.sourceFile,
       executed,
       hitLines,
-    });
-  }
+      ...(functions.length === 0 && instrumented.length === 1
+        ? { declarationOnly: true as const }
+        : {}),
+    };
+  });
+  const uncoveredSymbolIds = symbols
+    .filter((symbol) => !symbol.executed)
+    .map((symbol) => symbol.symbolId);
 
   return {
-    coverageTrace: uncoveredSymbolIds.length === 0 ? "verified" : "missing_hits",
+    coverageTrace: !coverage
+      ? "uninstrumented"
+      : uncoveredSymbolIds.length === 0
+        ? "verified"
+        : "missing_hits",
     symbols,
     uncoveredSymbolIds,
   };
 }
 
-const MICRO_MUTATION_RULES: ReadonlyArray<
-  readonly [RegExp, string, string, MicroMutationSite["operator"]]
-> = [
-  [/===/, "===", "!==", "equality"],
-  [/!==/, "!==", "===", "equality"],
-  [/<=/, "<=", "<", "boundary"],
-  [/>=/, ">=", ">", "boundary"],
-  [/&&/, "&&", "||", "logical"],
-  [/\|\|/, "||", "&&", "logical"],
-  [/\btrue\b/, "true", "false", "boolean"],
-  [/\bfalse\b/, "false", "true", "boolean"],
-];
-
 /**
- * Plan deterministic symbol-coordinate-scoped micro-mutations strictly within
- * `[sourceLine, sourceEndLine]` for `kibi prove --mutate`.
+ * Plan deterministic micro-mutations of TypeScript/JavaScript operators and
+ * boolean literals within `[sourceLine, sourceEndLine]`. Sites come from the
+ * syntax tree, so text in strings, templates and comments is never mutated.
  */
 export function planSymbolSpanMicroMutations(
   source: string,
   span: Readonly<{ sourceLine: number; sourceEndLine: number }>,
+  options: Readonly<{ fileName?: string; workspaceRoot?: string }> = {},
 ): readonly MicroMutationSite[] {
-  const lines = source.split(/\r?\n/);
+  const ts = requireTypeScript(options.workspaceRoot ?? process.cwd());
+  const file = ts.createSourceFile(
+    options.fileName ?? "source.ts",
+    source,
+    ts.ScriptTarget.Latest,
+    true,
+  );
+  const replacements: Readonly<
+    Record<string, readonly [string, MicroMutationSite["operator"]]>
+  > = {
+    "===": ["!==", "equality"],
+    "!==": ["===", "equality"],
+    "<": ["<=", "boundary"],
+    "<=": ["<", "boundary"],
+    ">": [">=", "boundary"],
+    ">=": [">", "boundary"],
+    "&&": ["||", "logical"],
+    "||": ["&&", "logical"],
+    true: ["false", "boolean"],
+    false: ["true", "boolean"],
+  };
   const sites: MicroMutationSite[] = [];
-  const start = Math.max(1, span.sourceLine);
-  const end = Math.min(lines.length, span.sourceEndLine);
 
-  for (let lineNum = start; lineNum <= end; lineNum++) {
-    const text = lines[lineNum - 1] ?? "";
-    const trimmed = text.trim();
-    if (trimmed.startsWith("//") || trimmed.startsWith("*")) continue;
-    for (const [re, original, replacement, operator] of MICRO_MUTATION_RULES) {
-      if (re.test(text)) {
-        sites.push({ line: lineNum, original, replacement, operator });
-        break;
+  const visit = (node: TS.Node): void => {
+    // Types have no runtime behaviour to mutate.
+    if (ts.isTypeNode(node)) return;
+    const token = ts.isBinaryExpression(node)
+      ? node.operatorToken
+      : node.kind === ts.SyntaxKind.TrueKeyword ||
+          node.kind === ts.SyntaxKind.FalseKeyword
+        ? node
+        : undefined;
+    if (token) {
+      const original = token.getText(file);
+      const rule = replacements[original];
+      const at = file.getLineAndCharacterOfPosition(token.getStart(file));
+      const line = at.line + 1;
+      if (rule && line >= span.sourceLine && line <= span.sourceEndLine) {
+        const [replacement, operator] = rule;
+        sites.push({
+          line,
+          column: at.character + 1,
+          original,
+          replacement,
+          operator,
+        });
       }
     }
-  }
-  return sites;
+    ts.forEachChild(node, visit);
+  };
+  visit(file);
+  return sites.sort((a, b) => a.line - b.line || a.column - b.column);
 }

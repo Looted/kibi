@@ -517,3 +517,45 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-b2cb4338564e
+  - type: implements
+    from: SYM-session-state-store-create-session-state-store
+    to: REQ-shared-session-state-store-keep-state
+    created_at: 2026-12-23T00:18:44.748Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-e468727b3f1c
+  - type: covered_by
+    from: SYM-session-state-store-create-session-state-store
+    to: TEST-agent-core-hook-engine
+    created_at: 2026-12-23T00:18:44.788Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-900144b8b6b8
+  - type: implements
+    from: SYM-agent-core-files-changed-since
+    to: REQ-agent-hooks-ignore-nested-checkout-files
+    created_at: 2026-12-23T08:58:11.546Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-409eeaac8e2d
+  - type: covered_by
+    from: SYM-agent-core-files-changed-since
+    to: TEST-e2e-agent-hooks-nested-checkout
+    created_at: 2026-12-23T08:58:11.602Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-45ac3c9e64f4
+  - type: covered_by
+    from: SYM-sibling-review-read-review-renames
+    to: TEST-kibi-sibling-rule-verdicts
+    created_at: 2026-12-19T21:24:40.040Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-71b5469c0dcf
+  - type: implements
+    from: SYM-sibling-review-read-review-renames
+    to: REQ-kibi-sibling-rules-rename-pairing
+    created_at: 2026-12-22T01:27:26.507Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-c139d982a7ae

@@ -11,6 +11,7 @@ import type {
 import type { CheckArgs } from "../tools/check.js";
 import type { CoverageArgs } from "../tools/coverage.js";
 import type { DeleteArgs } from "../tools/delete.js";
+import type { DeriveTestPlanArgs } from "../tools/derive-test-plan.js";
 import type { FindGapsArgs } from "../tools/find-gaps.js";
 import type { GraphArgs } from "../tools/graph.js";
 import type { ModelRequirementArgs } from "../tools/model-requirement.js";
@@ -70,6 +71,10 @@ export interface ToolsRuntime<TProlog = DefaultRuntimeProlog> {
   handleKbDelete: (prolog: TProlog, args: DeleteArgs) => Promise<unknown>;
   handleKbFindGaps: (prolog: TProlog, args: FindGapsArgs) => Promise<unknown>;
   handleKbGraph: (prolog: TProlog, args: GraphArgs) => Promise<unknown>;
+  handleKbDeriveTestPlan: (
+    prolog: TProlog,
+    args: DeriveTestPlanArgs,
+  ) => Promise<unknown>;
   handleSparql: (
     args: SparqlArgs,
     context: OperationContext,

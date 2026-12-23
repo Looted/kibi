@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-docs-readme-published-links",
+  "sourceFile": "docs-site/benchmarks-chart.ts",
+  "symbol": "benchmarksOutcomesChartSvg",
+  "verdict": "not_applicable",
+  "note": "benchmarksOutcomesChartSvg only produces the inline passed-versus-failed bar SVG, so it writes no README link, llms.txt index or landing page link to that index.",
+  "statementHash": "sha256:75013844e088a7667df1203a79dbca3f0801083597b173cf360cd42f782b4ff0",
+  "codeHash": "sha256:69230ca1c224798cbd14fcc11217fe9721fd4324a5d1bbcc4d1e706bf2fb76a5",
+  "recordedAt": "2026-12-23T00:05:35.692Z"
+}

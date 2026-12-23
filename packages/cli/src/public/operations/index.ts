@@ -35,3 +35,8 @@ export * from "../../logic/ir.js";
 export * from "../../operations/test-plan/derive-test-plan.js";
 export * from "../../operations/proof/test-oracle-strength.js";
 export * from "../../operations/proof/trace-coverage.js";
+export {
+  type DeriveTestPlanArgs,
+  executeDeriveTestPlan,
+  testPlanRoute,
+} from "./specs/test-plan.js";

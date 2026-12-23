@@ -8,6 +8,7 @@
  * (at your option) any later version.
  */
 
+import { createHash } from "node:crypto";
 import type {
   ObligationDimension,
   RpcDeriveObligationsResult,
@@ -16,7 +17,14 @@ import type {
 
 export const TEST_PLAN_VERSION = "kibi.test-plan.v1" as const;
 
-export type TestPlanLanguage = "typescript" | "python" | "rust" | "prolog";
+export const TEST_PLAN_LANGUAGES = [
+  "typescript",
+  "python",
+  "rust",
+  "prolog",
+] as const;
+
+export type TestPlanLanguage = (typeof TEST_PLAN_LANGUAGES)[number];
 
 export type ForbiddenMockSymbol = Readonly<{
   symbolId: string;
@@ -25,8 +33,9 @@ export type ForbiddenMockSymbol = Readonly<{
   relationship: "implements" | "constrained_by";
 }>;
 
-export type ApplyPlanUpsertEntry = Readonly<{
-  type: "scenario" | "test";
+/** One `kb_upsert` input. */
+export type TestPlanUpsertSpec = Readonly<{
+  type: "fact" | "scenario" | "test" | "req" | "adr";
   id: string;
   properties: Readonly<Record<string, unknown>>;
   relationships: readonly Readonly<{
@@ -36,9 +45,14 @@ export type ApplyPlanUpsertEntry = Readonly<{
   }>[];
 }>;
 
+export type SkippedObligation = Readonly<{
+  obligationId: string;
+  reason: string;
+}>;
+
 export type TestPlanTemplate = Readonly<{
   language: TestPlanLanguage;
-  framework: "fast-check" | "hypothesis" | "proptest" | "plunit";
+  framework: "bun:test" | "pytest" | "cargo-test" | "plunit";
   filename: string;
   content: string;
 }>;
@@ -53,25 +67,34 @@ export type TestPlanResult = Readonly<{
     coveredCount: number;
     uncoveredCount: number;
     waivedCount: number;
+    unspecifiedCount: number;
     previewLimitReached: boolean;
     byDimension: Readonly<Record<ObligationDimension, number>>;
   }>;
   pagination: Readonly<{
     offset: number;
     limit: number;
+    /** How many obligations the pages are cut from. */
+    total: number;
     hasMore: boolean;
   }>;
   obligations: readonly RpcTestObligation[];
   forbiddenMockSymbols: readonly ForbiddenMockSymbol[];
-  applyPlanBatches: readonly ApplyPlanUpsertEntry[];
+  /** Inputs for `kb_upsert`, to apply in this order. */
+  upsertSpecs: readonly TestPlanUpsertSpec[];
+  /** Uncovered or unspecified obligations of this page with no drafted spec. */
+  skippedObligations: readonly SkippedObligation[];
+  nextSteps: readonly string[];
   template: TestPlanTemplate;
 }>;
 
 export type DeriveTestPlanInput = Readonly<{
   entityId: string;
   entityType: "req" | "adr";
+  /** The entity's stored title and status, restated when it is linked. */
+  entityTitle: string;
+  entityStatus: string;
   language?: TestPlanLanguage;
-  uncoveredOnly?: boolean;
   obligationsReport: RpcDeriveObligationsResult;
   forbiddenMockSymbols: readonly ForbiddenMockSymbol[];
 }>;
@@ -84,47 +107,164 @@ function slugifyId(raw: string): string {
     .slice(0, 48);
 }
 
-function buildApplyPlanBatches(
-  entityId: string,
-  obligations: readonly RpcTestObligation[],
-): readonly ApplyPlanUpsertEntry[] {
-  const entries: ApplyPlanUpsertEntry[] = [];
-  const baseSlug = slugifyId(entityId.replace(/^(REQ|ADR)-/i, ""));
-  const testId = `TEST-${baseSlug}-obligations`;
+function shortHash(value: unknown): string {
+  return createHash("sha256")
+    .update(JSON.stringify(value))
+    .digest("hex")
+    .slice(0, 12);
+}
 
-  for (const obl of obligations) {
+/** Text safe inside a one-line comment or quoted title. */
+function oneLine(value: string): string {
+  return value.replace(/\s+/g, " ").trim();
+}
+
+function factSpec(
+  baseSlug: string,
+  assumption: Readonly<Record<string, unknown>>,
+): TestPlanUpsertSpec {
+  const id = `FACT-${baseSlug}-${shortHash(assumption)}`;
+  if (assumption.fact_kind === "predicate") {
+    const args = assumption.predicate_args as readonly string[];
+    const canonical = `${assumption.predicate_name}(${args.join(",")})`;
+    return {
+      type: "fact",
+      id,
+      properties: {
+        title: `Assumed: ${canonical}`,
+        status: "active",
+        fact_kind: "predicate",
+        ...(assumption.predicate_namespace === "default"
+          ? {}
+          : { predicate_namespace: assumption.predicate_namespace }),
+        predicate_name: assumption.predicate_name,
+        predicate_args: args,
+        canonical_key: canonical,
+        polarity: assumption.polarity,
+      },
+      relationships: [],
+    };
+  }
+  const { value, value_type, ...rest } = assumption;
+  return {
+    type: "fact",
+    id,
+    properties: {
+      title: oneLine(
+        `Assumed: ${assumption.subject_key}.${assumption.property_key} ${assumption.operator} ${JSON.stringify(value)}`,
+      ),
+      status: "active",
+      ...rest,
+      value_type,
+      [`value_${String(value_type)}`]: value,
+    },
+    relationships: [],
+  };
+}
+
+/**
+ * The `kb_upsert` inputs for the page's uncovered obligations: a draft test,
+ * the facts each scenario assumes, the draft scenarios, and last the planned
+ * entity with its links to them (a link is written with its source). Ids
+ * depend on what they hold, so planning again never rewrites an applied
+ * record with other content.
+ */
+function buildUpsertSpecs(input: DeriveTestPlanInput): {
+  upsertSpecs: readonly TestPlanUpsertSpec[];
+  skippedObligations: readonly SkippedObligation[];
+} {
+  const { entityId, entityType } = input;
+  const skipped: SkippedObligation[] = [];
+  const drafted: RpcTestObligation[] = [];
+  for (const obl of input.obligationsReport.obligations) {
     if (obl.coverage === "covered" || obl.coverage === "waived") continue;
-    const oblSuffix = obl.obligationId.replace(/^OBL-/i, "").toLowerCase();
-    const scenId = `SCEN-${baseSlug}-${oblSuffix}`;
-    entries.push({
+    if (obl.coverage === "unspecified" || obl.predicted === "unspecified") {
+      skipped.push({
+        obligationId: obl.obligationId,
+        reason:
+          "no expected outcome, or no fact can state this case; a person decides it",
+      });
+    } else if ((obl.assumptions ?? []).length === 0) {
+      skipped.push({
+        obligationId: obl.obligationId,
+        reason: "no facts can state this case",
+      });
+    } else {
+      drafted.push(obl);
+    }
+  }
+
+  if (drafted.length === 0)
+    return { upsertSpecs: [], skippedObligations: skipped };
+
+  const baseSlug = slugifyId(entityId.replace(/^(REQ|ADR)-/i, ""));
+  const testId = `TEST-${baseSlug}-obligations-${shortHash(
+    drafted.map((obl) => obl.obligationId),
+  )}`;
+  const facts = new Map<string, TestPlanUpsertSpec>();
+  const scenarios: TestPlanUpsertSpec[] = drafted.map((obl) => {
+    const scenId = `SCEN-${baseSlug}-${obl.obligationId.replace(/^OBL-/i, "").toLowerCase()}`;
+    const assumed = new Set<string>();
+    for (const assumption of obl.assumptions ?? []) {
+      const fact = factSpec(baseSlug, assumption);
+      facts.set(fact.id, fact);
+      assumed.add(fact.id);
+    }
+    return {
       type: "scenario",
       id: scenId,
       properties: {
-        title: `${obl.dimension}: ${obl.description}`,
+        title: oneLine(`${obl.dimension}: ${obl.description}`),
         status: "draft",
-        expects: obl.predicted === "rejection" ? "rejection" : "success",
+        expects: obl.predicted,
       },
       relationships: [
-        { type: "specified_by", from: entityId, to: scenId },
+        ...[...assumed].map((factId) => ({
+          type: "assumes",
+          from: scenId,
+          to: factId,
+        })),
         { type: "verified_by", from: scenId, to: testId },
       ],
-    });
-  }
+    };
+  });
 
-  if (entries.length > 0) {
-    entries.push({
-      type: "test",
-      id: testId,
-      properties: {
-        title: `Derived obligation tests for ${entityId}`,
-        status: "active",
+  return {
+    upsertSpecs: [
+      {
+        type: "test",
+        id: testId,
+        properties: {
+          title: `Derived obligation tests for ${entityId}`,
+          status: "draft",
+        },
+        relationships: [{ type: "validates", from: testId, to: entityId }],
       },
-      relationships: [{ type: "validates", from: testId, to: entityId }],
-    });
-  }
-
-  return entries;
+      ...facts.values(),
+      ...scenarios,
+      {
+        type: entityType,
+        id: entityId,
+        properties: {
+          title: input.entityTitle,
+          status: input.entityStatus,
+        },
+        relationships: scenarios.map((scenario) => ({
+          type: "specified_by",
+          from: entityId,
+          to: scenario.id,
+        })),
+      },
+    ],
+    skippedObligations: skipped,
+  };
 }
+
+const NEXT_STEPS = [
+  "Apply upsertSpecs one by one, in order, with kb_upsert.",
+  "Save the template and replace each failing body with a check that runs the real code; do not mock a listed symbol.",
+  "Draft scenarios do not count as coverage: once its test passes, set the scenario and the test to status active.",
+] as const;
 
 function renderTemplate(
   entityId: string,
@@ -134,122 +274,110 @@ function renderTemplate(
   forbiddenMocks: readonly ForbiddenMockSymbol[],
 ): TestPlanTemplate {
   const slug = slugifyId(entityId);
-  const forbiddenComment =
+  const ident = slug.replace(/-/g, "_");
+  const forbidden =
     forbiddenMocks.length > 0
-      ? forbiddenMocks.map((s) => `${s.name} (${s.sourceFile})`).join(", ")
+      ? oneLine(
+          forbiddenMocks.map((s) => `${s.name} (${s.sourceFile})`).join(", "),
+        ).replaceAll('"""', "'''")
       : "none";
+  // Covered and waived obligations need no new test.
+  const cases = obligations
+    .filter((o) => o.coverage !== "covered" && o.coverage !== "waived")
+    .map((o) => ({
+      name: o.obligationId.replace(/^OBL-/i, "obl_").toLowerCase(),
+      label: oneLine(
+        `${o.obligationId} [${o.dimension}] (${o.predicted}): ${o.description}`,
+      ),
+    }));
+  const none = `No open obligations for ${entityId}`;
 
   if (language === "python") {
-    const cases = obligations
-      .map(
-        (o) =>
-          `# ${o.obligationId} [${o.dimension}] (${o.predicted}): ${o.description}`,
-      )
-      .join("\n");
     return {
       language,
-      framework: "hypothesis",
-      filename: `test_${slug.replace(/-/g, "_")}.py`,
+      framework: "pytest",
+      filename: `test_${ident}.py`,
       content: [
         `"""Derived test plan for ${entityId} (${entityType}).`,
-        `Forbidden mocks (must execute real code): ${forbiddenComment}`,
+        `Forbidden mocks (must execute real code): ${forbidden}`,
         `"""`,
-        `from hypothesis import given, strategies as st`,
-        ``,
-        cases || `# No uncovered obligations for ${entityId}`,
-        ``,
-        `@given(st.integers())`,
-        `def test_${slug.replace(/-/g, "_")}_obligations(value: int) -> None:`,
-        `    assert value == value  # Replace with real assertion against ${entityId}`,
-        ``,
+        "import pytest",
+        "",
+        ...(cases.length === 0 ? [`# ${none}`] : []),
+        ...cases.flatMap((c) => [
+          "",
+          `def test_${c.name}() -> None:`,
+          `    pytest.fail(${JSON.stringify(`Not implemented: ${c.label}`)})`,
+        ]),
+        "",
       ].join("\n"),
     };
   }
 
   if (language === "rust") {
-    const cases = obligations
-      .map(
-        (o) =>
-          `// ${o.obligationId} [${o.dimension}] (${o.predicted}): ${o.description}`,
-      )
-      .join("\n");
     return {
       language,
-      framework: "proptest",
-      filename: `${slug.replace(/-/g, "_")}_test.rs`,
+      framework: "cargo-test",
+      filename: `${ident}_test.rs`,
       content: [
         `// Derived test plan for ${entityId} (${entityType})`,
-        `// Forbidden mocks (must execute real code): ${forbiddenComment}`,
-        `use proptest::prelude::*;`,
-        ``,
-        cases || `// No uncovered obligations for ${entityId}`,
-        ``,
-        `proptest! {`,
-        `    #[test]`,
-        `    fn ${slug.replace(/-/g, "_")}_obligations(input in any::<i64>()) {`,
-        `        prop_assert_eq!(input, input); // Replace with real assertion against ${entityId}`,
-        `    }`,
-        `}`,
-        ``,
+        `// Forbidden mocks (must execute real code): ${forbidden}`,
+        ...(cases.length === 0 ? [`// ${none}`] : []),
+        ...cases.flatMap((c) => [
+          "",
+          `// ${c.label}`,
+          "#[test]",
+          `fn ${c.name}() {`,
+          `    todo!("Not implemented: ${c.name}");`,
+          "}",
+        ]),
+        "",
       ].join("\n"),
     };
   }
 
   if (language === "prolog") {
-    const cases = obligations
-      .map(
-        (o) =>
-          `% ${o.obligationId} [${o.dimension}] (${o.predicted}): ${o.description}`,
-      )
-      .join("\n");
     return {
       language,
       framework: "plunit",
-      filename: `${slug.replace(/-/g, "_")}.plt`,
+      filename: `${ident}.plt`,
       content: [
         `% Derived test plan for ${entityId} (${entityType})`,
-        `% Forbidden mocks (must execute real code): ${forbiddenComment}`,
-        `:- begin_tests(${slug.replace(/-/g, "_")}).`,
-        ``,
-        cases || `% No uncovered obligations for ${entityId}`,
-        ``,
-        `test(obligations_hold) :-`,
-        `    assertion(true). % Replace with real predicate check for ${entityId}`,
-        ``,
-        `:- end_tests(${slug.replace(/-/g, "_")}).`,
-        ``,
+        `% Forbidden mocks (must execute real code): ${forbidden}`,
+        `:- begin_tests(${ident}).`,
+        ...(cases.length === 0 ? [`% ${none}`] : []),
+        ...cases.flatMap((c) => [
+          "",
+          `% ${c.label}`,
+          `test(${c.name}) :-`,
+          `    throw(not_implemented(${c.name})).`,
+        ]),
+        "",
+        `:- end_tests(${ident}).`,
+        "",
       ].join("\n"),
     };
   }
 
-  // Default: TypeScript with fast-check + Kibi case witness / architectural certificate hook
-  const cases = obligations
-    .map(
-      (o) =>
-        `  // ${o.obligationId} [${o.dimension}] (${o.predicted}): ${o.description}`,
-    )
-    .join("\n");
   return {
     language: "typescript",
-    framework: "fast-check",
+    framework: "bun:test",
     filename: `${slug}.test.ts`,
     content: [
       `// Derived test plan for ${entityId} (${entityType})`,
-      `// Forbidden mocks (must execute real code): ${forbiddenComment}`,
-      ["import { describe, expect, test } ", "from ", '"bun:test";'].join(""),
-      ["import fc ", "from ", '"fast-check";'].join(""),
-      ``,
-      `describe("${entityId} derived obligations", () => {`,
-      cases || `  // No uncovered obligations for ${entityId}`,
-      `  test("covers derived obligations without mocking target symbols", () => {`,
-      `    fc.assert(`,
-      `      fc.property(fc.integer(), (value) => {`,
-      `        expect(typeof value).toBe("number");`,
-      `      }),`,
-      `    );`,
-      `  });`,
-      `});`,
-      ``,
+      `// Forbidden mocks (must execute real code): ${forbidden}`,
+      // Split so that import scanners do not read it as this module's import.
+      ["import { describe, test } ", "from ", '"bun:test";'].join(""),
+      "",
+      `describe(${JSON.stringify(`${entityId} derived obligations`)}, () => {`,
+      ...(cases.length === 0 ? [`  // ${none}`] : []),
+      ...cases.flatMap((c) => [
+        `  test(${JSON.stringify(c.label)}, () => {`,
+        `    throw new Error(${JSON.stringify(`Not implemented: ${c.name}`)});`,
+        "  });",
+      ]),
+      "});",
+      "",
     ].join("\n"),
   };
 }
@@ -261,12 +389,6 @@ function renderTemplate(
 export function deriveTestPlan(input: DeriveTestPlanInput): TestPlanResult {
   const language: TestPlanLanguage = input.language ?? "typescript";
   const report = input.obligationsReport;
-  const obligations = input.uncoveredOnly
-    ? report.obligations.filter(
-        (o) => o.coverage !== "covered" && o.coverage !== "waived",
-      )
-    : report.obligations;
-
   return {
     version: TEST_PLAN_VERSION,
     entityId: input.entityId,
@@ -277,22 +399,25 @@ export function deriveTestPlan(input: DeriveTestPlanInput): TestPlanResult {
       coveredCount: report.coveredCount,
       uncoveredCount: report.uncoveredCount,
       waivedCount: report.waivedCount,
+      unspecifiedCount: report.unspecifiedCount,
       previewLimitReached: report.previewLimitReached,
       byDimension: report.byDimension,
     },
     pagination: {
       offset: report.offset,
       limit: report.limit,
+      total: report.matchingObligations,
       hasMore: report.hasMore,
     },
-    obligations,
+    obligations: report.obligations,
     forbiddenMockSymbols: input.forbiddenMockSymbols,
-    applyPlanBatches: buildApplyPlanBatches(input.entityId, obligations),
+    ...buildUpsertSpecs(input),
+    nextSteps: NEXT_STEPS,
     template: renderTemplate(
       input.entityId,
       input.entityType,
       language,
-      obligations,
+      report.obligations,
       input.forbiddenMockSymbols,
     ),
   };

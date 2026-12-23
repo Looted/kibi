@@ -490,6 +490,13 @@ relationships:
     source: mcp://kibi/upsert
     id: rel-21dcbc8a66fa
   - type: executable_for
+    from: SYM-write-routes-harness-replay-count
+    to: TEST-write-routes-awkward-points
+    created_at: 2026-12-20T01:12:28.953Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-a0247889724b
+  - type: executable_for
     from: SYM-test-firm-edit-review-mutation
     to: TEST-firm-edit-value-type-pair
     created_at: 2026-12-18T14:02:17.647Z
@@ -533,15 +540,15 @@ relationships:
     id: rel-d3ebf976d426
   - type: implements
     from: SYM-trace-coverage-plan-symbol-span-micro-mutations
-    to: REQ-kibi-proof-e2e-evidence-chain
-    created_at: 2026-12-22T10:46:31.180Z
+    to: REQ-kibi-test-strength-primitives
+    created_at: 2026-12-23T04:14:06.710Z
     created_by: kibi/upsert
     source: mcp://kibi/upsert
-    id: rel-5b00c384ad71
+    id: rel-a32a832f85db
   - type: covered_by
     from: SYM-trace-coverage-plan-symbol-span-micro-mutations
-    to: TEST-e2e-coverage-proof-status
-    created_at: 2026-12-22T10:46:31.201Z
+    to: TEST-kibi-test-strength-primitives
+    created_at: 2026-12-23T04:14:06.752Z
     created_by: kibi/upsert
     source: mcp://kibi/upsert
-    id: rel-e6c65f64c229
+    id: rel-26c681bc43f1

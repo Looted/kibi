@@ -156,17 +156,17 @@ export function registerReportingCommands(program: Command): void {
     .command("derive-test-plan <entityId>")
     .alias("testgen")
     .description(
-      "Derive a deterministic kibi.test-plan.v1 with uncovered obligations, apply-plan batches, forbidden-mock symbols, and test templates",
+      "Derive a test plan (kibi.test-plan.v1) for a requirement or ADR: its obligations, kb_upsert specs for draft scenarios, the symbols tests must not mock and a failing test template. The JSON and MCP form is kb_model mode test-plan.",
     )
-    .summary("Derive a deterministic kibi.test-plan.v1 for a requirement or ADR.")
+    .summary("Derive a test plan for a requirement or ADR.")
     .option(
       "--lang <language>",
-      "Target language: typescript|python|rust|prolog",
+      "Template language: typescript|python|rust|prolog",
       "typescript",
     )
-    .option("--limit <n>", "Obligation page size (default 12)", "12")
+    .option("--limit <n>", "Obligations per page, 1-200", "12")
     .option("--offset <n>", "Obligation offset", "0")
-    .option("--uncovered-only", "Include only uncovered obligations")
+    .option("--uncovered-only", "Page only the uncovered obligations")
     .option("--json", "Output kibi.test-plan.v1 as JSON")
     .option("--kb <name>", KB_OPTION_DESCRIPTION)
     .action(

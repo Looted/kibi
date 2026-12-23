@@ -1,4 +1,9 @@
-import { getSpec, nodeFilesystem, nodeGit } from "@getkibi/runtime";
+import {
+  type OperationInputOf,
+  getSpec,
+  nodeFilesystem,
+  nodeGit,
+} from "@getkibi/runtime";
 import type { PrologPort, PrologQueryResult } from "@getkibi/runtime";
 import type { PrologProcess } from "@getkibi/runtime";
 import {
@@ -14,6 +19,7 @@ import { TOOLS } from "../tools-config.js";
 import { handleKbCheck } from "../tools/check.js";
 import { handleKbCoverage } from "../tools/coverage.js";
 import { handleKbDelete } from "../tools/delete.js";
+import { handleKbDeriveTestPlan } from "../tools/derive-test-plan.js";
 import { handleKbFindGaps } from "../tools/find-gaps.js";
 import { handleKbGraph } from "../tools/graph.js";
 import { handleKbModelRequirement } from "../tools/model-requirement.js";
@@ -192,8 +198,12 @@ export const DEFAULT_TOOLS_RUNTIME: ToolsRuntime<DefaultRuntimeProlog> = {
   handleKbDelete,
   handleKbFindGaps,
   handleKbGraph,
+  handleKbDeriveTestPlan,
   handleSparql: (args, context) =>
-    getSpec("kb_sparql_remote").execute(args as never, context),
+    getSpec("kb_sparql_remote").execute(
+      args as OperationInputOf<"kb_sparql_remote">,
+      context,
+    ),
   handleKbQuery,
   handleKbSearch,
   handleKbStatus,

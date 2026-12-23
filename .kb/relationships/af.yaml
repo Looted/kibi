@@ -482,3 +482,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-cefb3ad77beb
+  - type: verified_by
+    from: SCEN-kibi-numbers-read-back
+    to: TEST-cli-typed-values-read-back
+    created_at: 2026-12-23T01:37:11.483Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-1a8ebc4131e2

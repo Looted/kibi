@@ -1,6 +1,11 @@
 import type { EngineLimitExceeded } from "../../engine-limits.js";
 import type { CapabilityRegistry } from "../../plugins/registry.js";
 import type { PrologErrorRecord } from "../../prolog/error-terms.js";
+import type {
+  EngineRpcMethod,
+  EngineRpcParams,
+  EngineRpcResponse,
+} from "../../prolog/rpc-protocol.js";
 import type { BranchAttachment } from "../../utils/branch-resolver.js";
 import type { OperationEffect } from "./types.js";
 
@@ -58,6 +63,13 @@ export type PrologSearchQueryResult = Readonly<{
 /** Goal-free, versioned commands accepted by the journaled engine. */
 export type EngineCommandV1 =
   | Readonly<{ version: 1; kind: "status" }>
+  | Readonly<{
+      version: 1;
+      kind: "rpc";
+      /** One of the forwarded read-only RPC methods. */
+      method: string;
+      params: Readonly<Record<string, unknown>>;
+    }>
   | Readonly<{
       version: 1;
       kind: "entities";
@@ -131,6 +143,11 @@ export interface PrologPort {
   storageStatus?(): Promise<PrologQueryResult>;
   /** Typed public freshness query; avoids exposing module loading over RPC. */
   queryStatusJson?(signal?: AbortSignal): Promise<PrologQueryResult>;
+  /** Typed JSON-RPC call; the journaled engine forwards read-only methods. */
+  rpc?<M extends EngineRpcMethod>(
+    method: M,
+    params: EngineRpcParams<M>,
+  ): Promise<EngineRpcResponse<M>>;
 }
 
 export type FilesystemStat = {

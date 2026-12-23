@@ -503,3 +503,31 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-a5a1a4591032
+  - type: verified_by
+    from: SCEN-kibi-adr-one-undecided-claim
+    to: TEST-kibi-adr-evidence-ladder
+    created_at: 2026-12-23T08:24:39.391Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-79c7dd2e5f27
+  - type: assumes
+    from: SCEN-kibi-adr-one-undecided-claim
+    to: FACT-NEG-kibi-adr-one-undecided-claim
+    created_at: 2026-12-23T08:24:39.464Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-d21273280564
+  - type: implements
+    from: SYM-hook-engine-post-tool-use-hook-event
+    to: REQ-stop-shared-hook-engine-remind-agent
+    created_at: 2026-12-23T00:17:36.419Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-a5153d4607e5
+  - type: covered_by
+    from: SYM-hook-engine-post-tool-use-hook-event
+    to: TEST-agent-core-hook-engine
+    created_at: 2026-12-23T00:17:36.448Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-991ab28aeb22

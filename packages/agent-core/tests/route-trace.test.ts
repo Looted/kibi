@@ -7,7 +7,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import path, { join } from "node:path";
 import {
   DONE_FILE,
   INVERTED_FILE,
@@ -84,14 +84,28 @@ describe("the route trace", () => {
 
   test("uses the environment and pid of this process by default", () => {
     const directory = temp();
+    const previous = process.env.KIBI_ROUTE_TRACE;
     process.env.KIBI_ROUTE_TRACE = directory;
     try {
       recordRoute("cli", "status");
     } finally {
-      Reflect.deleteProperty(process.env, "KIBI_ROUTE_TRACE");
+      if (previous === undefined) {
+        Reflect.deleteProperty(process.env, "KIBI_ROUTE_TRACE");
+      } else {
+        process.env.KIBI_ROUTE_TRACE = previous;
+      }
     }
     expect(readRouteTrace(directory)).toEqual([
       { route: "cli", name: "status", pid: process.pid },
+    ]);
+  });
+
+  test("resolves a relative KIBI_ROUTE_TRACE path against the working directory", () => {
+    const directory = temp();
+    const relative = path.relative(process.cwd(), directory);
+    recordRoute("cli", "status", { KIBI_ROUTE_TRACE: relative }, 21);
+    expect(readRouteTrace(relative)).toEqual([
+      { route: "cli", name: "status", pid: 21 },
     ]);
   });
 

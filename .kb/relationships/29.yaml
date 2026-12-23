@@ -370,3 +370,101 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-d1bed6e339df
+  - type: specified_by
+    from: REQ-kibi-test-strength-primitives
+    to: SCEN-kibi-test-strength-primitives
+    created_at: 2026-12-23T04:13:24.287Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-a4b34c283316
+  - type: constrains
+    from: REQ-kibi-test-strength-primitives
+    to: FACT-SUBJECT-test-strength-analysis
+    created_at: 2026-12-23T04:18:43.093Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-44e275627bac
+  - type: requires_property
+    from: REQ-kibi-test-strength-primitives
+    to: FACT-PROP-test-strength-unasserted-test-reported
+    created_at: 2026-12-23T04:23:54.078Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-ce41b387216f
+  - type: requires_property
+    from: REQ-kibi-test-strength-primitives
+    to: FACT-PROP-test-strength-declaration-line-execution
+    created_at: 2026-12-23T04:23:54.100Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-1e15e264174c
+  - type: requires_property
+    from: REQ-kibi-test-strength-primitives
+    to: FACT-PROP-test-strength-text-mutation
+    created_at: 2026-12-23T04:23:54.115Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-a717fdf20ca8
+  - type: specified_by
+    from: REQ-kibi-test-strength-primitives
+    to: SCEN-kibi-test-strength-text-assertion
+    created_at: 2026-12-23T09:31:29.422Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-45f6050ac423
+  - type: specified_by
+    from: REQ-kibi-test-strength-primitives
+    to: SCEN-kibi-test-strength-declaration-line
+    created_at: 2026-12-23T09:31:29.514Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-ca21f842e623
+  - type: specified_by
+    from: REQ-kibi-test-strength-primitives
+    to: SCEN-kibi-test-strength-text-mutation
+    created_at: 2026-12-23T09:31:29.634Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-4322f7c3916c
+  - type: constrains
+    from: REQ-kibi-sibling-rule-verdicts
+    to: FACT-SUBJ-kibi-sibling-rule-verdicts
+    created_at: 2026-12-18T16:36:33.631Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-7cad9a0d487d
+  - type: requires_property
+    from: REQ-kibi-sibling-rule-verdicts
+    to: FACT-sibling-rule-verdicts-stale-refused
+    created_at: 2026-12-18T16:36:33.652Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-aa13fdc94838
+  - type: specified_by
+    from: REQ-kibi-sibling-rule-verdicts
+    to: SCEN-sibling-rule-verdicts-recorded
+    created_at: 2026-12-18T16:36:33.685Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-cee9495a12c7
+  - type: specified_by
+    from: REQ-kibi-sibling-rule-verdicts
+    to: SCEN-NEG-sibling-rule-verdicts-stale-accepted
+    created_at: 2026-12-18T16:36:33.715Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-177ac4787fe6
+  - type: verified_by
+    from: REQ-kibi-sibling-rule-verdicts
+    to: TEST-kibi-sibling-rule-verdicts
+    created_at: 2026-12-18T16:36:33.754Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-96ab5f7b4d8d
+  - type: depends_on
+    from: REQ-kibi-sibling-rule-verdicts
+    to: REQ-kibi-commit-gate-sibling-rules
+    created_at: 2026-12-18T16:36:33.774Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-d2154937f924

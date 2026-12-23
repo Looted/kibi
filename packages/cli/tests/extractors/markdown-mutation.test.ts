@@ -357,17 +357,24 @@ describe("links", () => {
     ["depends_on", "req", "req"],
     ["executable_for", "symbol", "test"],
     ["specified_by", "req", "scenario"],
+    ["specified_by", "adr", "scenario"],
     ["verified_by", "req", "test"],
+    ["verified_by", "adr", "test"],
     ["verified_by", "scenario", "test"],
     ["validates", "test", "req"],
+    ["validates", "test", "adr"],
     ["validates", "test", "scenario"],
     ["implements", "symbol", "req"],
     ["covered_by", "symbol", "test"],
     ["constrained_by", "symbol", "adr"],
     ["constrains", "req", "fact"],
+    ["constrains", "adr", "fact"],
     ["requires_property", "req", "fact"],
+    ["requires_property", "adr", "fact"],
     ["requires_predicate", "req", "fact"],
+    ["requires_predicate", "adr", "fact"],
     ["requires_rule", "req", "fact"],
+    ["requires_rule", "adr", "fact"],
     ["guards", "flag", "symbol"],
     ["guards", "flag", "event"],
     ["guards", "flag", "req"],
@@ -849,7 +856,7 @@ describe("decision fields", () => {
     });
   });
 
-  test("accepts required evidence on requirements only", () => {
+  test("accepts required evidence on requirements and ADRs only", () => {
     expect(
       extract("id: R\ntitle: T\nrequired_evidence: asserted").entity
         .required_evidence,
@@ -864,10 +871,24 @@ describe("decision fields", () => {
       filePath: "/kb/requirements/r.md",
     });
     expect(shape(flagFails("required_evidence: proved"))).toStrictEqual({
-      message: "required_evidence is only allowed on type: req",
+      message: "required_evidence is only allowed on type: req or adr",
       classification: "Invalid Required Evidence",
       hint: EVIDENCE_HINT,
       filePath: FLAG,
+    });
+    expect(
+      extractFromMarkdownString(
+        md(
+          `id: A\ntitle: T\n${STAMPS}required_evidence: proved\nsemantic_text: The store appends only.\nproof_exempt: true\nproof_exempt_reason: context`,
+        ),
+        "/kb/adr/a.md",
+      ).entity,
+    ).toMatchObject({
+      type: "adr",
+      required_evidence: "proved",
+      semantic_text: "The store appends only.",
+      proof_exempt: true,
+      proof_exempt_reason: "context",
     });
   });
 

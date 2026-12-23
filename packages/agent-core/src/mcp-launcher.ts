@@ -12,74 +12,93 @@ import fs from "node:fs";
 import path from "node:path";
 import { resolveKibiWorkspace } from "./workspace-optin.js";
 
-export type McpBinarySource =
-  | "node_modules_bin"
-  | "monorepo_bin"
-  | "npx_no_install";
+export type McpBinarySource = "project_package" | "monorepo_package";
 
 export interface McpLaunchPlan {
   readonly workspaceRoot: string;
-  readonly optedIn: boolean;
+  /** Always the running Node executable, so no shell or `.cmd` shim is needed. */
   readonly command: string;
   readonly args: readonly string[];
+  readonly cwd: string;
   readonly source: McpBinarySource;
-  readonly env: Readonly<Record<string, string>>;
+  /** Variables to merge over the host's environment, not to replace it with. */
+  readonly extraEnv: Readonly<Record<string, string>>;
+}
+
+// `kibi-mcp` is the package's name from before the move to the @getkibi scope.
+const MCP_PACKAGES = ["@getkibi/mcp", "kibi-mcp"];
+
+type Manifest = { name?: unknown; bin?: unknown };
+
+function readManifest(packageDir: string): Manifest | undefined {
+  let manifest: Manifest | undefined;
+  try {
+    manifest = JSON.parse(
+      fs.readFileSync(path.join(packageDir, "package.json"), "utf8"),
+    ) as Manifest;
+  } catch {
+    // No readable manifest: not an installed package.
+  }
+  return manifest;
+}
+
+/** The script a package declares as its `kibi-mcp` bin, when it exists. */
+function declaredBin(packageDir: string, manifest: Manifest): string | null {
+  const bin =
+    typeof manifest.bin === "string"
+      ? manifest.bin
+      : (manifest.bin as Record<string, unknown> | undefined)?.["kibi-mcp"];
+  if (typeof bin !== "string") return null;
+  const script = path.resolve(packageDir, bin);
+  return fs.existsSync(script) ? script : null;
 }
 
 /**
- * Locate the project-local `kibi-mcp` binary without invoking global installs.
+ * The `kibi-mcp` script of the project's own installation: the nearest
+ * `node_modules` package at or above the workspace, else Kibi's own
+ * `packages/mcp` in a checkout of Kibi. Global installations are never used.
  */
 export function findLocalKibiMcpBin(
   workspaceRoot: string,
-): { readonly binPath: string; readonly source: Exclude<McpBinarySource, "npx_no_install"> } | null {
+): { readonly binPath: string; readonly source: McpBinarySource } | null {
   const root = path.resolve(workspaceRoot);
-  const binName = process.platform === "win32" ? "kibi-mcp.cmd" : "kibi-mcp";
-  const nodeModulesBin = path.join(root, "node_modules", ".bin", binName);
-  if (fs.existsSync(nodeModulesBin)) {
-    return { binPath: nodeModulesBin, source: "node_modules_bin" };
+  for (let current = root; ; current = path.dirname(current)) {
+    for (const name of MCP_PACKAGES) {
+      const packageDir = path.join(current, "node_modules", name);
+      const manifest = readManifest(packageDir);
+      if (manifest) {
+        const binPath = declaredBin(packageDir, manifest);
+        return binPath ? { binPath, source: "project_package" } : null;
+      }
+    }
+    if (current === path.dirname(current)) break;
   }
-  const monorepoBin = path.join(root, "packages", "mcp", "bin", "kibi-mcp");
-  if (fs.existsSync(monorepoBin)) {
-    return { binPath: monorepoBin, source: "monorepo_bin" };
-  }
-  return null;
+  const packageDir = path.join(root, "packages", "mcp");
+  const manifest = readManifest(packageDir);
+  if (manifest?.name !== "@getkibi/mcp") return null;
+  const binPath = declaredBin(packageDir, manifest);
+  return binPath ? { binPath, source: "monorepo_package" } : null;
 }
 
 /**
- * Build a typed, deterministic launch plan for starting the project-local
- * `@getkibi/mcp` stdio server from any host adapter or editor extension.
+ * How to start the project-local `@getkibi/mcp` stdio server, or null when the
+ * workspace has not adopted Kibi or holds no installation of it.
  */
 export function resolveMcpLaunchPlan(
   startDir?: string,
   env: NodeJS.ProcessEnv = process.env,
-): McpLaunchPlan {
+): McpLaunchPlan | null {
   const { root, optedIn } = resolveKibiWorkspace(startDir, env);
-  const local = findLocalKibiMcpBin(root);
-  const launchEnv: Record<string, string> = {
-    KIBI_WORKSPACE: root,
-  };
-  if (env.KIBI_TELEMETRY_INTERNAL) {
-    launchEnv.KIBI_TELEMETRY_INTERNAL = env.KIBI_TELEMETRY_INTERNAL;
-  }
-
-  if (local !== null) {
-    const isJsEntry = local.source === "monorepo_bin";
-    return {
-      workspaceRoot: root,
-      optedIn,
-      command: isJsEntry ? process.execPath : local.binPath,
-      args: isJsEntry ? [local.binPath] : [],
-      source: local.source,
-      env: launchEnv,
-    };
-  }
-
+  const local = optedIn ? findLocalKibiMcpBin(root) : null;
+  if (local === null) return null;
   return {
     workspaceRoot: root,
-    optedIn,
-    command: process.platform === "win32" ? "npx.cmd" : "npx",
-    args: ["--no-install", "kibi-mcp"],
-    source: "npx_no_install",
-    env: launchEnv,
+    command: process.execPath,
+    args: [local.binPath],
+    cwd: root,
+    source: local.source,
+    // Attach without pinning: KIBI_WORKSPACE would turn off per-call
+    // workspace routing and answer worktree calls from this checkout.
+    extraEnv: { KIBI_MCP_ATTACH_ROOT: root },
   };
 }

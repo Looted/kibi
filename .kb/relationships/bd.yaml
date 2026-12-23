@@ -391,6 +391,13 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-922acd28a8ae
+  - type: executable_for
+    from: SYM-test-mutation-workflow-contract
+    to: TEST-mutation-lane-job-partition
+    created_at: 2026-12-20T06:31:51.932Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-4f2900c3f004
   - type: implements
     from: SYM-concurrent-collectors-yield-to-engine
     to: REQ-check-collectors-merge-fixed-order
@@ -412,3 +419,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-ce9c06ead2f8
+  - type: verified_by
+    from: REQ-shared-mcp-launch-plan-run-kibi
+    to: TEST-agent-core-mcp-launch-plan
+    created_at: 2026-12-23T00:21:10.451Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-2a83b202222d

@@ -274,7 +274,8 @@ function readDeclaredBin(packageJsonPath: string): string | null {
       name?: unknown;
       bin?: unknown;
     };
-    if (!KIBI_MCP_PACKAGES.includes(manifest.name as string)) return null;
+    if (!(KIBI_MCP_PACKAGES as readonly unknown[]).includes(manifest.name))
+      return null;
     // A missing or non-text bin fails to resolve below and reads as none.
     const bin =
       typeof manifest.bin === "string"
@@ -857,13 +858,14 @@ export class WorkspaceRouter {
 
   private evictIfFull(): void {
     const max = this.options.maxChildren ?? DEFAULT_MAX_CHILDREN;
+    const excess = this.children.size - max + 1;
+    if (excess <= 0) return;
     // Room for one more child: retire the least recently used idle ones. The
     // candidates are fixed up front, so the work is bounded by the pool size.
     const idle = [...this.children.values()]
       .filter((child) => child.inFlight === 0)
       .sort((a, b) => a.lastUsed - b.lastUsed);
-    const excess = this.children.size - max + 1;
-    for (const child of idle.slice(0, Math.max(0, excess))) {
+    for (const child of idle.slice(0, excess)) {
       // retire leaves the pool before its first await.
       void this.retire(child);
     }

@@ -4,11 +4,11 @@
   "sourceFile": "packages/cli/src/engine.ts",
   "symbol": "runEngineDaemon",
   "verdict": "keeps",
-  "note": "Single-writer framed daemon protocol is preserved while tightening raw goal sandbox checks and check.rule validation.",
+  "note": "The rpc case answers read-only methods from the daemon's one Prolog process over the framed protocol; it starts no other process and adds no writer.",
   "statementHash": "sha256:48d405325ca5f561ae5a94b499059dbf6ec52185b7aac5f46476523a3875aab0",
-  "codeHash": "sha256:b89df5057e1e3e83295625198f84aac4662136a79d4a3430cacf0ebf1287f903",
-  "startLine": 2569,
-  "endLine": 3425,
-  "codeLines": 772,
-  "recordedAt": "2026-12-21T15:30:08.884Z"
+  "codeHash": "sha256:cd4c571fed387c1ec96aeee16a234d9bbaa026d3e1885c477a8b21939cf7676c",
+  "startLine": 2634,
+  "endLine": 3502,
+  "codeLines": 783,
+  "recordedAt": "2026-12-23T14:02:19.437Z"
 }

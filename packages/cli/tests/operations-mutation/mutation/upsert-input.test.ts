@@ -159,7 +159,7 @@ describe("unsourcedRelationships", () => {
         ]),
       ),
     ).toEqual([
-      "relationships[0] {type: verified_by, target: TEST-t} cannot start from a symbol: verified_by runs req/scenario -> test",
+      "relationships[0] {type: verified_by, target: TEST-t} cannot start from a symbol: verified_by runs req/adr/scenario -> test",
       "relationships[2] {type: nonsense, target: REQ-x} cannot start from a symbol: nonsense is not a relationship type",
     ]);
   });
@@ -197,7 +197,7 @@ describe("withRetryRelationships", () => {
     );
     expect(retry.relationships).toEqual([
       {
-        from: "<the source entity id, a req or scenario>",
+        from: "<the source entity id, a req or adr or scenario>",
         to: "TEST-t",
         type: "verified_by",
       },
@@ -275,7 +275,7 @@ describe("the schema refusal's retry", () => {
       retryInput: {
         relationships: [
           {
-            from: "<the source entity id, a req or scenario>",
+            from: "<the source entity id, a req or adr or scenario>",
             to: "TEST-t",
             type: "verified_by",
           },
@@ -396,7 +396,7 @@ describe("executeUpsertRequest with a {type, target} relationship", () => {
     expect(error.code).toBe("VALIDATION_FAILED");
     expect(error.issues).toEqual([RELATIONSHIP_SHAPE_ISSUE]);
     expect(error.message).toContain(
-      "relationships[0] {type: verified_by, target: REQ-x} cannot start from a test: verified_by runs req/scenario -> test",
+      "relationships[0] {type: verified_by, target: REQ-x} cannot start from a test: verified_by runs req/adr/scenario -> test",
     );
     expect(error.retry).toMatchObject({
       operation: "kb_upsert",
@@ -431,7 +431,7 @@ describe("executeUpsertRequest with a {type, target} relationship", () => {
           input: {
             relationships: [
               {
-                from: "<the source entity id, a req or scenario>",
+                from: "<the source entity id, a req or adr or scenario>",
                 to: "TEST-t",
                 type: "verified_by",
               },

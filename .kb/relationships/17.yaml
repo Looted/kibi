@@ -486,3 +486,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-297e899d3793
+  - type: implements
+    from: SYM-write-validate-proof-file-paths
+    to: REQ-write-takes-file-path-treat-src
+    created_at: 2026-12-20T01:24:02.264Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-c941f019a69f
+  - type: covered_by
+    from: SYM-write-validate-proof-file-paths
+    to: TEST-write-routes-awkward-points
+    created_at: 2026-12-20T01:24:02.293Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-3cc3e5fb1416

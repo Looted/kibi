@@ -545,3 +545,24 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-b763e41ef018
+  - type: implements
+    from: SYM-core-claim-owner-current
+    to: REQ-kibi-adr-evidence-ladder
+    created_at: 2026-12-23T03:59:53.414Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-2bb4beba2170
+  - type: covered_by
+    from: SYM-core-claim-owner-current
+    to: TEST-kibi-adr-evidence-ladder
+    created_at: 2026-12-23T03:59:53.498Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-5e7169787a5a
+  - type: verified_by
+    from: SCEN-plugin-local-semantic-offline-parity
+    to: TEST-plugin-local-semantic
+    created_at: 2026-12-21T22:21:38.879Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-43c37415e95c

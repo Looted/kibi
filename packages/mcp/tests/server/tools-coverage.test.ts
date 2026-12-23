@@ -1,9 +1,6 @@
 import { afterEach, beforeEach, describe, expect, mock, test } from "bun:test";
 import process from "node:process";
-import type {
-  OperationContext,
-  PrologPort,
-} from "@getkibi/runtime";
+import type { OperationContext, PrologPort } from "@getkibi/runtime";
 import { KbRejection, getSpec } from "@getkibi/runtime";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 
@@ -161,11 +158,13 @@ test("kb_model schema accepts prose without mutation fields", () => {
   const inputSchema = objectRecord(model?.inputSchema);
   const rootProperties = objectRecord(inputSchema.properties);
 
-  expect(inputSchema.required).toEqual(["mode", "text"]);
+  // test-plan takes entityId, so each mode names its own required fields.
+  expect(inputSchema.required).toEqual(["mode"]);
   expect(objectRecord(rootProperties.mode).enum).toEqual([
     "analyze",
     "requirement",
     "predicates",
+    "test-plan",
   ]);
   expect(rootProperties.text).toBeDefined();
   expect(rootProperties.type).toBeDefined();
@@ -483,6 +482,13 @@ function createRuntime() {
       args,
     }),
   );
+  const handleKbDeriveTestPlan: ToolsRuntime<MockProlog>["handleKbDeriveTestPlan"] =
+    mock(
+      async (_prolog, args): Promise<unknown> => ({
+        tool: "kb_model",
+        args,
+      }),
+    );
   const handleSparql: ToolsRuntime<MockProlog>["handleSparql"] = mock(
     async (_args: SparqlArgs, context: OperationContext): Promise<unknown> => ({
       tool: "kb_sparql_remote",
@@ -621,6 +627,7 @@ function createRuntime() {
     handleKbDelete,
     handleKbFindGaps,
     handleKbGraph,
+    handleKbDeriveTestPlan,
     handleSparql,
     handleKbQuery,
     handleKbSearch,
@@ -661,6 +668,7 @@ function createRuntime() {
       handleKbDelete,
       handleKbFindGaps,
       handleKbGraph,
+      handleKbDeriveTestPlan,
       handleSparql,
       handleKbQuery,
       handleKbSearch,

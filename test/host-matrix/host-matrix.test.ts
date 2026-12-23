@@ -228,6 +228,16 @@ describe("the capability table", () => {
   });
 });
 
+describe("Vibe's hooks run the built CLI", () => {
+  test("an edit of firm code lists what the compiled knowledge base links to the file", async () => {
+    const session = await openVibeSession();
+    // `formatTotal` owns no notice of its own: only `kibi query` over the
+    // synced store names its symbol.
+    expect(await session.editedFirm()).toContain("SYM-formatTotal");
+    session.close();
+  }, 120000);
+});
+
 /** The post-tool matcher of Vibe's guard, read from its shipped hooks.toml. */
 function vibeMatcher(): RegExp {
   const toml = readFileSync(

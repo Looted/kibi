@@ -553,6 +553,20 @@ relationships:
     source: mcp://kibi/upsert
     id: rel-70bf1a67a71b
   - type: implements
+    from: SYM-sibling-rules-range-merge-inherits-knowledge
+    to: REQ-kibi-sibling-verdicts-from-change-tree
+    created_at: 2026-12-19T11:14:13.014Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-13eb61ce3a0c
+  - type: covered_by
+    from: SYM-sibling-rules-range-merge-inherits-knowledge
+    to: TEST-kibi-commit-gate-sibling-rules
+    created_at: 2026-12-19T11:14:13.067Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-d307457a2fdf
+  - type: implements
     from: SYM-check-changeset-claims-unstaged-files
     to: REQ-changeset-claims-run-linked-tests
     created_at: 2026-12-19T04:51:14.771Z
@@ -566,3 +580,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-a7374bd5ed61
+  - type: specified_by
+    from: REQ-kibi-hook-treat-code-file-below
+    to: SCEN-kibi-hook-src-directory-names
+    created_at: 2026-12-23T03:32:54.118Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-8006464fdd90
+  - type: verified_by
+    from: REQ-kibi-hook-treat-code-file-below
+    to: TEST-kibi-hook-src-directory-names
+    created_at: 2026-12-23T03:32:54.224Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-02c30a43e58e

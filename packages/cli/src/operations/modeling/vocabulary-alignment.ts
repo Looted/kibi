@@ -23,9 +23,13 @@ import {
 } from "@getkibi/plugin-builtin";
 import {
   type ClaimComparisonPair,
+  NEW_PROPERTY_CHOICE,
   NEW_SUBJECT_CHOICE,
+  type PropertyCandidate,
+  type PropertyValueDimension,
   type SubjectCandidate,
 } from "@getkibi/plugin-sdk";
+import { composePropertyRanking } from "../../plugins/compose-property-alignment.js";
 import { publicCapabilityStamp } from "../../plugins/compose-semantic-classifier.js";
 import {
   type VocabularyAlignmentDiagnostic,
@@ -65,8 +69,17 @@ export type RedundancyCandidate = Readonly<{
   confidence: number;
 }>;
 
+type PropertyResolution = Readonly<{
+  /** reuse_existing: aligns the proposed property key onto an existing key. */
+  decision: "reuse_existing" | "declare_new";
+  propertyKey: string;
+  confidence: number;
+  candidates: readonly PropertyCandidate[];
+}>;
+
 export type VocabularyAlignmentOutcome = Readonly<{
   subject: SubjectResolution;
+  property?: PropertyResolution;
   redundancyCandidates: readonly RedundancyCandidate[];
   stamps: readonly ReturnType<typeof publicCapabilityStamp>[];
   fallbackUsed: boolean;
@@ -76,6 +89,7 @@ export type VocabularyAlignmentOutcome = Readonly<{
 type SubjectClaim = Readonly<{
   factId: string;
   subjectKey: string;
+  propertyKey?: string;
   signature: string;
   claimText?: string;
   title?: string;
@@ -182,12 +196,113 @@ async function resolveRegistry(
  * modeling advice: exact duplicate detection stays with the deterministic
  * Prolog `domain-redundancy` check.
  */
+function parsePrologPropertySignature(signature?: string): {
+  readonly unit?: string | undefined;
+  readonly valueType?: string | undefined;
+} {
+  if (!signature) return {};
+  const trimmed = signature.trim();
+  if (!trimmed.startsWith("property(") || !trimmed.endsWith(")")) return {};
+  const args: string[] = [];
+  let start = 0;
+  let inQuote = false;
+  for (const [i, ch] of [...trimmed].entries()) {
+    if (ch === "'" && trimmed[i - 1] !== "\\") {
+      inQuote = !inQuote;
+    } else if (ch === "," && !inQuote) {
+      args.push(trimmed.slice(start, i).replaceAll("'", ""));
+      start = i + 1;
+    }
+  }
+  args.push(trimmed.slice(start, -1).replaceAll("'", ""));
+  return {
+    valueType: args[3],
+    unit: args[5],
+  };
+}
+
+/** Infer coarse physical dimension from a unit, value type, or canonical signature. */
+export function inferPropertyValueDimension(
+  unit?: string,
+  valueType?: string,
+  signature?: string,
+): PropertyValueDimension {
+  const fromSig = parsePrologPropertySignature(signature);
+  const rawUnit = unit ?? fromSig.unit;
+  if (rawUnit) {
+    const u = rawUnit.trim().toLowerCase();
+    if (
+      [
+        "ms",
+        "millisecond",
+        "milliseconds",
+        "s",
+        "sec",
+        "secs",
+        "second",
+        "seconds",
+        "m",
+        "min",
+        "mins",
+        "minute",
+        "minutes",
+        "h",
+        "hr",
+        "hrs",
+        "hour",
+        "hours",
+        "d",
+        "day",
+        "days",
+      ].includes(u)
+    ) {
+      return "seconds";
+    }
+    if (
+      ["b", "byte", "bytes", "kb", "kib", "mb", "mib", "gb", "gib"].includes(u)
+    ) {
+      return "bytes";
+    }
+    if (["%", "percent", "percentage"].includes(u)) return "percent";
+    if (
+      [
+        "rpm",
+        "rps",
+        "req/s",
+        "req/min",
+        "requests/min",
+        "requests/minute",
+      ].includes(u)
+    ) {
+      return "rate";
+    }
+  }
+  if (signature) {
+    const sig = signature.toLowerCase();
+    if (sig.includes(",seconds)") || sig.includes(",'seconds')"))
+      return "seconds";
+    if (sig.includes(",bytes)") || sig.includes(",'bytes')")) return "bytes";
+    if (sig.includes(",percent)") || sig.includes(",'percent')"))
+      return "percent";
+  }
+  const rawVt = valueType ?? fromSig.valueType;
+  if (rawVt) {
+    const vt = rawVt.trim().toLowerCase();
+    if (vt === "string") return "string";
+    if (vt === "bool" || vt === "boolean") return "bool";
+    if (vt === "int" || vt === "number") return "scalar";
+  }
+  return "unknown";
+}
+
 export async function alignRequirementVocabulary(
   context: OperationContext,
   clause: Readonly<{
     claimKey: string;
     statement: string;
     proposedSubjectKey: string;
+    proposedPropertyKey?: string;
+    valueDimension?: PropertyValueDimension;
   }>,
 ): Promise<VocabularyAlignmentOutcome | null> {
   const prolog = context.prolog;
@@ -243,8 +358,70 @@ export async function alignRequirementVocabulary(
   let redundancyCandidates: RedundancyCandidate[] = [];
   let comparison: Awaited<ReturnType<typeof composeClaimComparison>> | null =
     null;
+  let property: PropertyResolution | undefined;
+  let propertyRanking: Awaited<
+    ReturnType<typeof composePropertyRanking>
+  > | null = null;
   if (subject.decision === "reuse_existing") {
     const claims = await readSubjectClaims(prolog, [subject.subjectKey]);
+    if (clause.proposedPropertyKey) {
+      const seenProps = new Map<string, PropertyCandidate>();
+      for (const claim of claims) {
+        if (!claim.propertyKey || seenProps.has(claim.propertyKey)) continue;
+        const dim = inferPropertyValueDimension(
+          undefined,
+          undefined,
+          claim.signature,
+        );
+        const sample = claim.claimText || claim.title;
+        seenProps.set(claim.propertyKey, {
+          propertyKey: claim.propertyKey,
+          ...(dim !== "unknown" ? { valueDimension: dim } : {}),
+          ...(sample ? { sampleText: sample } : {}),
+        });
+      }
+      const propCandidates = [...seenProps.values()];
+      if (propCandidates.length > 0) {
+        const propResolution = await registry.resolvePropertyAlignment();
+        propertyRanking = await composePropertyRanking(
+          propResolution,
+          {
+            clauses: [
+              {
+                claimKey: clause.claimKey,
+                text: clause.statement,
+                subjectKey: subject.subjectKey,
+                proposedPropertyKey: clause.proposedPropertyKey,
+                ...(clause.valueDimension
+                  ? { valueDimension: clause.valueDimension }
+                  : {}),
+                candidates: propCandidates,
+              },
+            ],
+          },
+          { operationName: OPERATION_NAME },
+        );
+        const propDecision = propertyRanking.results[0];
+        if (
+          propDecision !== undefined &&
+          propDecision.choice !== NEW_PROPERTY_CHOICE
+        ) {
+          property = {
+            decision: "reuse_existing",
+            propertyKey: propDecision.choice,
+            confidence: propDecision.confidence,
+            candidates: propCandidates,
+          };
+        } else {
+          property = {
+            decision: "declare_new",
+            propertyKey: clause.proposedPropertyKey,
+            confidence: propDecision?.confidence ?? 1,
+            candidates: propCandidates,
+          };
+        }
+      }
+    }
     const pairs: ClaimComparisonPair[] = claims.map((claim) => ({
       pairKey: claim.factId,
       sharedKey: subject.subjectKey,
@@ -280,11 +457,21 @@ export async function alignRequirementVocabulary(
 
   return {
     subject,
+    ...(property !== undefined ? { property } : {}),
     redundancyCandidates,
-    stamps: [...ranking.stamps, ...(comparison?.stamps ?? [])].map(
-      publicCapabilityStamp,
-    ),
-    fallbackUsed: ranking.fallbackUsed || comparison?.fallbackUsed === true,
-    diagnostics: [...ranking.diagnostics, ...(comparison?.diagnostics ?? [])],
+    stamps: [
+      ...ranking.stamps,
+      ...(propertyRanking?.stamps ?? []),
+      ...(comparison?.stamps ?? []),
+    ].map(publicCapabilityStamp),
+    fallbackUsed:
+      ranking.fallbackUsed ||
+      propertyRanking?.fallbackUsed === true ||
+      comparison?.fallbackUsed === true,
+    diagnostics: [
+      ...ranking.diagnostics,
+      ...(propertyRanking?.diagnostics ?? []),
+      ...(comparison?.diagnostics ?? []),
+    ],
   };
 }

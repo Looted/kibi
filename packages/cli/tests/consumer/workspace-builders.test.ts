@@ -1,7 +1,9 @@
 import { describe, expect, test } from "bun:test";
+import { chmodSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { spawnSync } from "../helpers/isolated-env.js";
-import { localeEnv, stemPath } from "./workspace.js";
+import { consumerWorkspaceAt, localeEnv, stemPath } from "./workspace.js";
 
 describe("consumer workspace dimension builders", () => {
   test("stemPath names a document by id, lowercase, slug or in a sub-folder", () => {
@@ -60,5 +62,30 @@ describe("consumer workspace dimension builders", () => {
     expect(cliOf({ KIBI_CONSUMER_CLI: undefined })).toBe(
       path.resolve(import.meta.dir, "../../bin/kibi"),
     );
+  });
+
+  test("a workspace env of localeEnv('unset') reaches every CLI run with no locale variable, whatever the host sets", () => {
+    const root = mkdtempSync(path.join(os.tmpdir(), "kibi-locale-env-"));
+    const cli = path.join(root, "print-locale.js");
+    writeFileSync(
+      cli,
+      `#!/usr/bin/env node\nconsole.log(JSON.stringify(Object.keys(process.env).filter((k) => /^(LANG|LANGUAGE|LC_)/.test(k)).sort().join(",")));\n`,
+    );
+    chmodSync(cli, 0o755);
+    const saved = { LANG: process.env.LANG, LC_ALL: process.env.LC_ALL };
+    process.env.LANG = "en_US.UTF-8";
+    process.env.LC_ALL = "C.UTF-8";
+    try {
+      const ws = consumerWorkspaceAt(root, { cli, env: localeEnv("unset") });
+      expect(ws.kibi(["x"]).stdout.trim()).toBe('""');
+      expect(ws.text(["x"]).trim()).toBe('""');
+      expect(ws.json(["x"]) as unknown).toBe("");
+    } finally {
+      for (const [key, value] of Object.entries(saved)) {
+        if (value === undefined) delete process.env[key];
+        else process.env[key] = value;
+      }
+      rmSync(root, { recursive: true, force: true });
+    }
   });
 });

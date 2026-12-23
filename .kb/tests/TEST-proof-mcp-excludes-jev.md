@@ -29,17 +29,17 @@ id: TEST-proof-mcp-excludes-jev
 type: test
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-6ace6440accda65b86a588b6
+    receipt_id: PR-13123e35414d624add7a1985
     test_id: TEST-proof-mcp-excludes-jev
     scope: unit
     outcome: passed
-    code_snapshot: be8188411accc6c926e88e11e5dbcefb091640e9e5a191c0686b971a0fa91847
-    environment_hash: 114832ed09273138cf1b4fc0e28f03cc356725e7e240bccf0117e45557f6397a
-    started_at: '2026-12-22T05:43:23.162Z'
-    finished_at: '2026-12-22T05:50:05.754Z'
-    artifact_digest: 25d3378f1b39e6d0b8f5c111887988da47e567a42907abce23e338eacc2adee2
+    code_snapshot: be208b2c01d29bb593c4d2f43c4c7d4871bfaf219c397b0e29bd1ecca0195699
+    environment_hash: 0cc9b1056827c082ba7fde13e12a6fc34fc4f1aaab90a190610d3107646ae956
+    started_at: '2026-12-23T08:30:26.447Z'
+    finished_at: '2026-12-23T08:30:26.635Z'
+    artifact_digest: d038a85085d3d5eb1ab4fe21f1f5a1475a38df948f3c0e6a6b1967422afa240e
     contract_hash: 84a69251a2864fa36767c8e41e88b218fc04feee3f75d3db2f1fbf9d211af59c
-    binding_hash: 550505bc327c1c922466a2a773a9d6772494306f44ddc38a37084056c80dcf15
+    binding_hash: 3ea601a35b1288663a79c391bec1b33e22f3890fcf609e30b4268480d4ea9f00
     fingerprint: 157dbef579103748f71ca565a37c1e2d47b3691e3eef75d99149c803e0b4deb1
     fingerprint_components:
       contract: 84a69251a2864fa36767c8e41e88b218fc04feee3f75d3db2f1fbf9d211af59c
@@ -78,10 +78,14 @@ proof_receipts:
           - '@getkibi/core'
           - '@getkibi/runtime'
           - '@modelcontextprotocol/sdk'
+          - ajv
+          - cli-table3
+          - commander
           - fast-glob
-          - yaml
+          - gray-matter
+          - js-yaml
           - zod
-    certificate_digest: 166c71ba8d310490c5fdeb97ef023d70e878626755c9282d82ed9c188c778037
+    certificate_digest: cfac86d7be3ca60337ac6ed24cfbff2ca8cebcb8cc2490d5be12354bbfdf1f08
     claim_bindings:
       - claim_key: CLAIM-5CC41EBE6E61B65D
         requirement_id: REQ-capability-plugin-jev-optional-dependency

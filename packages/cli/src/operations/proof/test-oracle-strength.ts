@@ -9,7 +9,9 @@
  */
 
 import path from "node:path";
+import type * as TS from "typescript";
 import type { ForbiddenMockSymbol } from "../test-plan/derive-test-plan.js";
+import { requireTypeScript } from "./typescript-parser.js";
 
 export type OracleFindingKind =
   | "zero_assertions"
@@ -27,6 +29,10 @@ export type OracleStrengthFinding = Readonly<{
 export type OracleStrengthOptions = Readonly<{
   testFile: string;
   forbiddenMockSymbols?: readonly ForbiddenMockSymbol[];
+  /** Names of assertion helpers that neither start with `expect` nor `assert`. */
+  assertionHelpers?: readonly string[];
+  /** Workspace whose TypeScript install is preferred. Default: the current directory. */
+  workspaceRoot?: string;
 }>;
 
 export type OracleStrengthReport = Readonly<{
@@ -36,151 +42,416 @@ export type OracleStrengthReport = Readonly<{
   findings: readonly OracleStrengthFinding[];
 }>;
 
-interface ExtractedTestBlock {
-  title: string;
-  startLine: number;
-  body: string;
-}
-
-function lineNumberAt(source: string, index: number): number {
-  let line = 1;
-  for (let i = 0; i < index && i < source.length; i++) {
-    if (source.charCodeAt(i) === 10) line++;
-  }
-  return line;
-}
-
-function extractTestBlocks(source: string): ExtractedTestBlock[] {
-  const blocks: ExtractedTestBlock[] = [];
-  const headerRe = /\b(?:test|it)\s*\(\s*(["'`])((?:\\.|(?!\1).)*)\1\s*,/g;
-  let match: RegExpExecArray | null = headerRe.exec(source);
-  while (match !== null) {
-    const title = match[2] ?? "";
-    const startLine = lineNumberAt(source, match.index);
-    const openBrace = source.indexOf("{", match.index + match[0].length);
-    if (openBrace !== -1) {
-      let depth = 0;
-      let endBrace = -1;
-      for (let i = openBrace; i < source.length; i++) {
-        const ch = source[i];
-        if (ch === "{") depth++;
-        else if (ch === "}") {
-          depth--;
-          if (depth === 0) {
-            endBrace = i;
-            break;
-          }
-        }
-      }
-      if (endBrace !== -1) {
-        blocks.push({
-          title,
-          startLine,
-          body: source.slice(openBrace + 1, endBrace),
-        });
-      }
-    }
-    match = headerRe.exec(source);
-  }
-  return blocks;
-}
-
-const ASSERTION_CALL_RE = /\b(?:expect|assert|assertEquals|assertStrictEquals|prop_assert)\s*\(/g;
-const TAUTOLOGY_RE =
-  /\.length\s*(?:>=|>)\s*0|\.toBeGreaterThanOrEqual\s*\(\s*0\s*\)|expect\s*\(\s*\[[^\]]*\]\s*\)\s*\.toContain\s*\(/;
-const LONE_TO_BE_DEFINED_RE = /expect\s*\([^)]+\)\s*\.toBeDefined\s*\(\s*\)/;
-const IF_WITH_ASSERT_RE = /\bif\s*\([^)]*\)\s*\{[^}]*\b(?:expect|assert)\s*\(/;
-
-function normalizeModuleStem(filePath: string): string {
-  const base = path.basename(filePath).replace(/\.(ts|tsx|js|jsx|mts|cts|mjs|cjs)$/, "");
-  return base.toLowerCase();
-}
+// Modifiers that keep a test/it call a test declaration. `describe`, hooks,
+// `step` and the like are not listed, so they are not read as tests.
+const TEST_MODIFIERS = new Set([
+  "concurrent",
+  "each",
+  "failing",
+  "failingIf",
+  "fails",
+  "fixme",
+  "for",
+  "if",
+  "only",
+  "runIf",
+  "sequential",
+  "serial",
+  "skip",
+  "skipIf",
+  "slow",
+  "todo",
+  "todoIf",
+]);
+const ASSERT_MODULES = new Set([
+  "assert",
+  "assert/strict",
+  "node:assert",
+  "node:assert/strict",
+  "chai",
+]);
+const ASSERTION_NAME_RE = /^(?:expect|assert)(?:$|[A-Z_])|^prop_assert$/;
+const MODULE_MOCKS = new Set([
+  "mock.module",
+  "vi.mock",
+  "vi.doMock",
+  "jest.mock",
+  "jest.doMock",
+]);
+const EQUALITY_MATCHERS = new Set(["toBe", "toEqual", "toStrictEqual"]);
+const ASSERT_EQUALITIES = new Set([
+  "equal",
+  "strictEqual",
+  "deepEqual",
+  "deepStrictEqual",
+]);
 
 /**
- * Inspect a TypeScript/JavaScript test file for weak-oracle anti-patterns:
- * zero-assertion tests, tautologies, unguarded conditional assertions, and
- * mocking of forbidden target symbols (`implements` / `constrained_by`).
+ * Inspect a TypeScript/JavaScript test file, through its syntax tree, for
+ * weak-oracle patterns: tests with no assertion, assertions that cannot fail,
+ * tests whose assertions all sit under an `if`, and mocks of forbidden target
+ * symbols (`implements` / `constrained_by`).
+ *
+ * `testFile` and each forbidden symbol's `sourceFile` are relative to the same
+ * root, so that relative mock specifiers can be resolved.
  */
 export function analyzeTestOracleStrength(
   source: string,
   options: OracleStrengthOptions,
 ): OracleStrengthReport {
+  const ts = requireTypeScript(options.workspaceRoot ?? process.cwd());
+  const file = ts.createSourceFile(
+    options.testFile,
+    source,
+    ts.ScriptTarget.Latest,
+    true,
+  );
   const findings: OracleStrengthFinding[] = [];
-  const blocks = extractTestBlocks(source);
+  const lineOf = (node: TS.Node) =>
+    file.getLineAndCharacterOfPosition(node.getStart(file)).line + 1;
 
-  for (const block of blocks) {
-    const assertions = block.body.match(ASSERTION_CALL_RE) ?? [];
-    if (assertions.length === 0) {
+  // Names the file declares: helpers, test aliases and assert imports.
+  const functions = new Map<string, TS.FunctionLikeDeclaration>();
+  const variables = new Map<string, TS.Expression>();
+  const assertImports = new Set<string>();
+  const collect = (node: TS.Node): void => {
+    if (ts.isFunctionDeclaration(node) && node.name) {
+      functions.set(node.name.text, node);
+    } else if (
+      ts.isVariableDeclaration(node) &&
+      ts.isIdentifier(node.name) &&
+      node.initializer
+    ) {
+      const value = node.initializer;
+      if (ts.isArrowFunction(value) || ts.isFunctionExpression(value)) {
+        functions.set(node.name.text, value);
+      } else {
+        variables.set(node.name.text, value);
+      }
+    } else if (
+      ts.isImportDeclaration(node) &&
+      ts.isStringLiteral(node.moduleSpecifier) &&
+      ASSERT_MODULES.has(node.moduleSpecifier.text)
+    ) {
+      const clause = node.importClause;
+      if (clause?.name) assertImports.add(clause.name.text);
+      const named = clause?.namedBindings;
+      if (named && ts.isNamespaceImport(named)) {
+        assertImports.add(named.name.text);
+      } else if (named) {
+        for (const element of named.elements) {
+          assertImports.add(element.name.text);
+        }
+      }
+    }
+    ts.forEachChild(node, collect);
+  };
+  collect(file);
+
+  // The dotted names of a callee: `test.skipIf(x)` is ["test", "skipIf"] and
+  // `expect(a).not.toBe` is ["expect", "not", "toBe"].
+  const chain = (node: TS.Expression): string[] => {
+    if (ts.isIdentifier(node)) return [node.text];
+    if (ts.isPropertyAccessExpression(node)) {
+      return [...chain(node.expression), node.name.text];
+    }
+    if (
+      ts.isCallExpression(node) ||
+      ts.isNonNullExpression(node) ||
+      ts.isParenthesizedExpression(node)
+    ) {
+      return chain(node.expression);
+    }
+    if (ts.isTaggedTemplateExpression(node)) return chain(node.tag);
+    return [];
+  };
+
+  const isTestReference = (
+    node: TS.Expression,
+    seen: ReadonlySet<string> = new Set(),
+  ): boolean => {
+    if (ts.isConditionalExpression(node)) {
+      return (
+        isTestReference(node.whenTrue, seen) ||
+        isTestReference(node.whenFalse, seen)
+      );
+    }
+    const [root, ...modifiers] = chain(node);
+    if (root === undefined) return false;
+    if (!modifiers.every((name) => TEST_MODIFIERS.has(name))) return false;
+    if (root === "test" || root === "it") return !functions.has(root);
+    const alias = variables.get(root);
+    return (
+      alias !== undefined &&
+      !seen.has(root) &&
+      isTestReference(alias, new Set([...seen, root]))
+    );
+  };
+
+  // Whether each local helper asserts. A helper is entered as false before its
+  // body is read, which ends recursion between helpers.
+  const helperAsserts = new Map<string, boolean>();
+
+  const isAssertionCall = (call: TS.CallExpression): boolean => {
+    const names = chain(call.expression);
+    const root = names[0];
+    const last = names.at(-1);
+    if (root === undefined || last === undefined) return false;
+    if (
+      assertImports.has(root) ||
+      names.includes("assert") ||
+      names.includes("expect") ||
+      ASSERTION_NAME_RE.test(last) ||
+      (options.assertionHelpers ?? []).includes(last)
+    ) {
+      return true;
+    }
+    const helper = functions.get(root);
+    if (names.length !== 1 || helper === undefined) return false;
+    const known = helperAsserts.get(root);
+    if (known !== undefined) return known;
+    helperAsserts.set(root, false);
+    const asserts = hasAssertion(helper);
+    helperAsserts.set(root, asserts);
+    return asserts;
+  };
+
+  const hasAssertion = (node: TS.Node): boolean => {
+    if (ts.isThrowStatement(node)) return true;
+    if (ts.isCallExpression(node) && isAssertionCall(node)) return true;
+    return (
+      ts.forEachChild(node, (child) => hasAssertion(child) || undefined) ??
+      false
+    );
+  };
+
+  // Whether some assertion runs whatever the `if` conditions turn out to be.
+  const assertsOnEveryPath = (node: TS.Node): boolean => {
+    if (ts.isThrowStatement(node)) return true;
+    if (ts.isCallExpression(node) && isAssertionCall(node)) {
+      return true;
+    }
+    if (ts.isIfStatement(node)) {
+      if (assertsOnEveryPath(node.expression)) return true;
+      // `if (bad) throw ...` and `if (bad) assert.fail()` are the assertion.
+      if (failsOutright(node.thenStatement)) return true;
+      const otherwise = node.elseStatement;
+      if (!otherwise) return false;
+      if (failsOutright(otherwise)) return true;
+      return (
+        assertsOnEveryPath(node.thenStatement) && assertsOnEveryPath(otherwise)
+      );
+    }
+    return (
+      ts.forEachChild(
+        node,
+        (child) => assertsOnEveryPath(child) || undefined,
+      ) ?? false
+    );
+  };
+
+  const failsOutright = (node: TS.Statement): boolean => {
+    if (ts.isBlock(node)) return node.statements.some(failsOutright);
+    if (ts.isThrowStatement(node)) return true;
+    return (
+      ts.isExpressionStatement(node) &&
+      ts.isCallExpression(node.expression) &&
+      chain(node.expression.expression).at(-1) === "fail"
+    );
+  };
+
+  const isLiteral = (node: TS.Expression): boolean =>
+    ts.isNumericLiteral(node) ||
+    ts.isStringLiteral(node) ||
+    node.kind === ts.SyntaxKind.TrueKeyword ||
+    node.kind === ts.SyntaxKind.FalseKeyword ||
+    node.kind === ts.SyntaxKind.NullKeyword;
+
+  const sameLiteral = (a?: TS.Expression, b?: TS.Expression): boolean =>
+    a !== undefined &&
+    b !== undefined &&
+    isLiteral(a) &&
+    isLiteral(b) &&
+    a.getText(file) === b.getText(file);
+
+  const isSize = (node: TS.Expression): boolean =>
+    ts.isPropertyAccessExpression(node) &&
+    (node.name.text === "length" || node.name.text === "size");
+
+  const alwaysTrue = (node?: TS.Expression): boolean =>
+    node !== undefined &&
+    (node.kind === ts.SyntaxKind.TrueKeyword ||
+      (ts.isBinaryExpression(node) &&
+        node.operatorToken.kind === ts.SyntaxKind.GreaterThanEqualsToken &&
+        isSize(node.left) &&
+        node.right.getText(file) === "0"));
+
+  // `expect(actual)[.not|.resolves|.rejects].matcher(expected)`
+  const expectation = (call: TS.CallExpression) => {
+    if (!ts.isPropertyAccessExpression(call.expression)) return null;
+    const matcher = call.expression.name.text;
+    let target: TS.Expression = call.expression.expression;
+    let negated = false;
+    while (ts.isPropertyAccessExpression(target)) {
+      if (target.name.text === "not") negated = true;
+      target = target.expression;
+    }
+    if (!ts.isCallExpression(target)) return null;
+    if (chain(target.expression)[0] !== "expect") return null;
+    const actual = target.arguments[0];
+    return { actual, matcher, negated, expected: call.arguments[0] };
+  };
+
+  const isTautology = (call: TS.CallExpression): boolean => {
+    const found = expectation(call);
+    if (found) {
+      const { actual, matcher, negated, expected } = found;
+      if (negated || actual === undefined) return false;
+      if (matcher === "toBeGreaterThanOrEqual") {
+        return isSize(actual) && expected?.getText(file) === "0";
+      }
+      if (matcher === "toBeTruthy") return alwaysTrue(actual);
+      if (!EQUALITY_MATCHERS.has(matcher)) return false;
+      return (
+        sameLiteral(actual, expected) ||
+        (expected?.kind === ts.SyntaxKind.TrueKeyword && alwaysTrue(actual))
+      );
+    }
+    const names = chain(call.expression);
+    const root = names[0] ?? "";
+    if (root !== "assert" && !assertImports.has(root)) return false;
+    const last = names.at(-1) ?? "";
+    const [first, second] = call.arguments;
+    if (ASSERT_EQUALITIES.has(last)) return sameLiteral(first, second);
+    return (last === "ok" || last === root) && alwaysTrue(first);
+  };
+
+  const judge = (title: string, line: number, body: TS.Node): void => {
+    if (!hasAssertion(body)) {
       findings.push({
         kind: "zero_assertions",
-        line: block.startLine,
-        testTitle: block.title,
-        message: `Test "${block.title}" has zero assertions.`,
+        line,
+        testTitle: title,
+        message: `Test "${title}" has zero assertions.`,
       });
-      continue;
+      return;
     }
 
-    if (
-      TAUTOLOGY_RE.test(block.body) ||
-      (assertions.length === 1 && LONE_TO_BE_DEFINED_RE.test(block.body))
-    ) {
-      findings.push({
-        kind: "tautological_assertion",
-        line: block.startLine,
-        testTitle: block.title,
-        message: `Test "${block.title}" relies on a tautological or lone .toBeDefined() assertion.`,
-      });
-    }
+    const assertions: TS.CallExpression[] = [];
+    const gather = (node: TS.Node): void => {
+      if (ts.isCallExpression(node) && isAssertionCall(node)) {
+        // The outermost call of `expect(x).toBe(y)` stands for the assertion.
+        assertions.push(node);
+        for (const argument of node.arguments) gather(argument);
+        return;
+      }
+      ts.forEachChild(node, gather);
+    };
+    gather(body);
 
-    // Check unguarded conditional assertions: an assertion inside `if (...) { expect(...) }`
-    // when the test has only assertions inside conditionals (no top-level assertion).
-    if (IF_WITH_ASSERT_RE.test(block.body)) {
-      const strippedIfs = block.body.replace(
-        /\bif\s*\([^)]*\)\s*\{[^}]*\}/g,
-        "",
-      );
-      const topLevelAssertions = strippedIfs.match(ASSERTION_CALL_RE) ?? [];
-      if (topLevelAssertions.length === 0) {
+    for (const assertion of assertions) {
+      const found = expectation(assertion);
+      const loneDefined =
+        assertions.length === 1 &&
+        found?.matcher === "toBeDefined" &&
+        !found.negated;
+      if (loneDefined || isTautology(assertion)) {
         findings.push({
-          kind: "unguarded_conditional_assertion",
-          line: block.startLine,
-          testTitle: block.title,
-          message: `Test "${block.title}" places its assertions only inside an unguarded conditional branch.`,
+          kind: "tautological_assertion",
+          line: lineOf(assertion),
+          testTitle: title,
+          message: loneDefined
+            ? `Test "${title}" asserts only .toBeDefined().`
+            : `Test "${title}" has an assertion that cannot fail.`,
         });
       }
     }
-  }
+
+    if (!assertsOnEveryPath(body)) {
+      findings.push({
+        kind: "unguarded_conditional_assertion",
+        line,
+        testTitle: title,
+        message: `Test "${title}" places its assertions only inside an unguarded conditional branch.`,
+      });
+    }
+  };
 
   const forbidden = options.forbiddenMockSymbols ?? [];
-  if (forbidden.length > 0) {
-    const mockRe =
-      /\b(?:mock\.module|vi\.mock|jest\.mock|spyOn)\s*\(\s*([^,)]+)/g;
-    let m: RegExpExecArray | null = mockRe.exec(source);
-    while (m !== null) {
-      const targetArg = (m[1] ?? "").trim();
-      const line = lineNumberAt(source, m.index);
+  const moduleStem = (filePath: string): string =>
+    path.posix
+      .normalize(filePath.replace(/\\/g, "/"))
+      .replace(/\.(?:[cm]?[jt]s|[jt]sx)$/, "")
+      .replace(/\/index$/, "");
+
+  const reportMock = (call: TS.CallExpression, sym: ForbiddenMockSymbol) => {
+    findings.push({
+      kind: "forbidden_target_mock",
+      line: lineOf(call),
+      message: `Test mocks forbidden target ${sym.name} (${sym.sourceFile}, ${sym.relationship}).`,
+    });
+  };
+
+  const checkMock = (call: TS.CallExpression): void => {
+    const names = chain(call.expression);
+    const [first, second] = call.arguments;
+    if (names.at(-1) === "spyOn") {
+      if (!second || !ts.isStringLiteralLike(second)) return;
       for (const sym of forbidden) {
-        const stem = normalizeModuleStem(sym.sourceFile);
-        const matchesModule =
-          stem.length > 0 && targetArg.toLowerCase().includes(stem);
-        const matchesSymbol =
-          sym.name.length > 0 && targetArg.includes(sym.name);
-        if (matchesModule || matchesSymbol) {
-          findings.push({
-            kind: "forbidden_target_mock",
-            line,
-            message: `Test mocks forbidden target ${sym.name} (${sym.sourceFile}, ${sym.relationship}).`,
-          });
-        }
+        if (sym.name === second.text) reportMock(call, sym);
       }
-      m = mockRe.exec(source);
+      return;
     }
-  }
+    if (!MODULE_MOCKS.has(names.join("."))) return;
+    if (!first || !ts.isStringLiteralLike(first)) return;
+    if (!first.text.startsWith(".")) return;
+    const mocked = moduleStem(
+      path.posix.join(path.posix.dirname(options.testFile), first.text),
+    );
+    const targets = forbidden.filter(
+      (sym) => moduleStem(sym.sourceFile) === mocked,
+    );
+    const [target] = targets;
+    if (target) {
+      reportMock(call, {
+        ...target,
+        name: targets.map((sym) => sym.name).join(", "),
+      });
+    }
+  };
+
+  let testCount = 0;
+  const visit = (node: TS.Node): void => {
+    if (ts.isCallExpression(node)) {
+      if (forbidden.length > 0) checkMock(node);
+      const [titleNode, ...rest] = node.arguments;
+      // `test.each(table)` and `test.skipIf(x)` only build the test function;
+      // the call that names the test takes the title and the callback.
+      const callback =
+        rest.find(
+          (arg) => ts.isArrowFunction(arg) || ts.isFunctionExpression(arg),
+        ) ??
+        rest.find((arg) => ts.isIdentifier(arg) || ts.isCallExpression(arg));
+      if (titleNode && callback && isTestReference(node.expression)) {
+        testCount++;
+        const title = ts.isStringLiteralLike(titleNode)
+          ? titleNode.text
+          : titleNode.getText(file);
+        // A callback imported from another file cannot be read here.
+        const body = ts.isIdentifier(callback)
+          ? functions.get(callback.text)
+          : callback;
+        if (body) judge(title, lineOf(node), body);
+      }
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(file);
 
   return {
     testFile: options.testFile,
     passed: findings.length === 0,
-    testCount: blocks.length,
+    testCount,
     findings,
   };
 }

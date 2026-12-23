@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-commit-gate-sibling-rules",
+  "sourceFile": "packages/cli/src/public/impact/sibling-rules.ts",
+  "symbol": "newImplementsLinks",
+  "verdict": "keeps",
+  "note": "A same-id retitle that is not a confirmed rename knows none of its links, so they are new and every sibling is listed and judged.",
+  "statementHash": "sha256:51fb5a8df8280c6423bbf6a1978a2e300ac7913446f50e5198c62226df8f3c0b",
+  "codeHash": "sha256:7377a4742a99bdbce15fc35780ad6769686eea3810fcf5f292889bfb815b7444",
+  "startLine": 420,
+  "endLine": 478,
+  "codeLines": 56,
+  "recordedAt": "2026-12-19T22:32:31.043Z"
+}

@@ -1,11 +1,14 @@
 ---
+"@getkibi/cli": patch
 "@getkibi/runtime": minor
 "@getkibi/mcp": patch
 ---
 
 <!-- release: internal -->
 
-**Decoupled `@getkibi/mcp` onto `@getkibi/runtime` and enforced layered runtime boundaries.** Superseded `ADR-002` with `ADR-runtime-layered-ownership`, removed `@getkibi/cli`, `js-yaml`, `gray-matter`, `cli-table3`, and `commander` from `@getkibi/mcp`, migrated all MCP tests and YAML parsing onto `@getkibi/runtime` and `yaml` v2, and updated `docs/architecture.md`.
+**`@getkibi/mcp` imports the shared runtime instead of the CLI.** `@getkibi/mcp` no longer declares `@getkibi/cli`, `js-yaml`, `gray-matter`, `cli-table3` or `commander`; `@getkibi/runtime` bundles the CLI code it re-exports.
 
-- Enforced `packages/runtime/src` layer boundaries (`domain -> engine -> operations`, zero CLI command imports) and verified `@getkibi/mcp` has zero imports or dependencies on `@getkibi/cli`, `js-yaml`, `gray-matter`, `cli-table3`, or `commander`. <!-- test: packages/runtime/tests/layer-boundaries.test.ts::packages/mcp/src and packages/mcp/tests have zero @getkibi/cli imports -->
-- Removed shadow declaration `packages/mcp/src/types/js-yaml.d.ts` and updated `docs/architecture.md` with `@getkibi/runtime`, `packages/antigravity`, `packages/vibe`, and the 28-operation catalog.
+- No source file under `packages/runtime/src` imports a CLI command module directly, and the MCP sources and tests import nothing from `@getkibi/cli`. <!-- test: packages/runtime/tests/layer-boundaries.test.ts::packages/mcp/src and packages/mcp/tests have zero @getkibi/cli imports -->
+- `@getkibi/runtime` exports the CLI's `parseYaml` and `stringifyYaml`, and the MCP symbol refresh writes YAML through them.
+- The bundled skills are found beside the runtime bundle, so `getSpec("kb_skills_list")` from `@getkibi/runtime` lists them.
+- `ADR-runtime-layered-ownership` supersedes `ADR-002`.

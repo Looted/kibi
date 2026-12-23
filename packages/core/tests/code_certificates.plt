@@ -57,7 +57,7 @@ test(test_id_required) :-
     rejects(C3, "the certificate names no test_id").
 
 test(unknown_kind) :-
-    Reason = "the certificate kind is not exhaustive, typecheck, arithmetic, smt, rule, state_machine, regex, source, dependency_boundary, conformance_matrix, metamorphic or fault_recovery",
+    Reason = "the certificate kind is not exhaustive, typecheck, arithmetic, smt, rule, state_machine, regex or source",
     cert("proof", _{}, C1),
     rejects(C1, Reason),
     cert(exhaustive, _{}, C2),
