@@ -69,13 +69,6 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-e52083ea60de
-  - type: implements
-    from: SYM-const-builtin-claim-similarity-threshold
-    to: REQ-kibi-vocabulary-alignment-settings
-    created_at: 2026-10-28T10:45:18.509Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-59682c971950
   - type: covered_by
     from: SYM-const-builtin-claim-similarity-threshold
     to: TEST-proof-builtin-claim-similarity-threshold
@@ -615,3 +608,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-e5c5438ad366
+  - type: implements
+    from: SYM-const-builtin-claim-similarity-threshold
+    to: REQ-kibi-vocabulary-alignment-settings-v2
+    created_at: 2026-12-22T10:47:23.585Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-9bc6a228450c

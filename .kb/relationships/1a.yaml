@@ -468,3 +468,45 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-90d6a612cc2a
+  - type: verified_by
+    from: SCEN-onboarding-harvester-and-bootstrap-enrichment
+    to: TEST-bootstrap-offline-plugins
+    created_at: 2026-12-22T11:01:53.514Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-d5437309276a
+  - type: assumes
+    from: SCEN-onboarding-harvester-and-bootstrap-enrichment
+    to: FACT-PROP-onboarding-harvester-input-vocab
+    created_at: 2026-12-22T11:02:39.203Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-cd499cb8b0be
+  - type: assumes
+    from: SCEN-onboarding-harvester-and-bootstrap-enrichment
+    to: FACT-PROP-onboarding-harvester-output-contract
+    created_at: 2026-12-22T11:03:21.622Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-8d1da4f898d1
+  - type: assumes
+    from: SCEN-onboarding-harvester-and-bootstrap-enrichment
+    to: FACT-PROP-onboarding-harvester-closed-set
+    created_at: 2026-12-22T11:04:47.803Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-e0692821041e
+  - type: assumes
+    from: SCEN-onboarding-harvester-and-bootstrap-enrichment
+    to: FACT-PROP-onboarding-harvester-host-fallback
+    created_at: 2026-12-22T11:05:18.857Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-22235ced904c
+  - type: assumes
+    from: SCEN-onboarding-harvester-and-bootstrap-enrichment
+    to: FACT-PROP-bootstrap-network-providers-excluded
+    created_at: 2026-12-22T11:05:59.922Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-ef551e79694c

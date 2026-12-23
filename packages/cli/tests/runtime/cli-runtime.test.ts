@@ -1,4 +1,4 @@
-/// <reference types="bun" />
+/// <reference types="bun-types" />
 
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 
@@ -6,10 +6,10 @@ import type {
   PrologPort,
   PrologQueryResult,
   RuntimeOperationSpec,
-} from "../public/operations/runtime-types.js";
-import { _setBranchResolverDepsForTests } from "../utils/branch-resolver.js";
-import { branchStorePath } from "../utils/branch-store-locator.js";
-import { createCliRuntime } from "./cli-runtime.js";
+} from "../../src/public/operations/runtime-types.js";
+import { createCliRuntime } from "../../src/runtime/cli-runtime.js";
+import { _setBranchResolverDepsForTests } from "../../src/utils/branch-resolver.js";
+import { branchStorePath } from "../../src/utils/branch-store-locator.js";
 
 const readSpec: RuntimeOperationSpec<Record<string, never>, void> = {
   name: "kb_query",
@@ -83,18 +83,15 @@ describe("CLI operation runtime", () => {
   });
 
   test("creates and closes one Prolog lifecycle per invocation", async () => {
-    // Given
     const events: string[] = [];
     const runtime = createCliRuntime({
       workspaceRoot: "/workspace",
       prolog: createManagedProlog(events),
     });
 
-    // When
     const context = await runtime.open(readSpec);
     await runtime.close(context, { status: "success", result: undefined });
 
-    // Then
     expect(context.workspaceRoot).toBe("/workspace");
     expect(context.prolog).toBeDefined();
     expect(events).toEqual([
@@ -105,7 +102,6 @@ describe("CLI operation runtime", () => {
   });
 
   test("afterSuccess is a no-op for writes", async () => {
-    // Given
     const events: string[] = [];
     const runtime = createCliRuntime({
       workspaceRoot: "/workspace",
@@ -113,10 +109,8 @@ describe("CLI operation runtime", () => {
     });
     const context = await runtime.open(writeSpec);
 
-    // When
     await runtime.afterSuccess(writeSpec, context);
 
-    // Then
     expect(events).toEqual([
       "start",
       attachEvent("/workspace", "feature/runtime"),
@@ -125,7 +119,6 @@ describe("CLI operation runtime", () => {
   });
 
   test("terminates Prolog after an error outcome", async () => {
-    // Given
     const events: string[] = [];
     const runtime = createCliRuntime({
       workspaceRoot: "/workspace",
@@ -133,13 +126,11 @@ describe("CLI operation runtime", () => {
     });
     const context = await runtime.open(readSpec);
 
-    // When
     await runtime.close(context, {
       status: "error",
       error: new TypeError("failed"),
     });
 
-    // Then
     expect(events).toEqual([
       "start",
       attachEvent("/workspace", "feature/runtime"),
@@ -148,7 +139,6 @@ describe("CLI operation runtime", () => {
   });
 
   test("terminates Prolog when branch attachment fails", async () => {
-    // Given
     const events: string[] = [];
     const prolog = createManagedProlog(events);
     prolog.query = async (goal): Promise<PrologQueryResult> => {
@@ -160,10 +150,8 @@ describe("CLI operation runtime", () => {
       prolog,
     });
 
-    // When
     const opening = runtime.open(readSpec);
 
-    // Then
     const rejection = await opening.then(
       () => new Error("Expected branch attachment to fail"),
       (error) => error,
@@ -176,14 +164,6 @@ describe("CLI operation runtime", () => {
   });
 
   test("resolves current branch on an unborn git repo (no commits yet)", async () => {
-    // Regression: kibi sync writes to .kb/branches/<actual-branch> via
-    // resolveActiveBranch (git branch --show-current), but the operation runtime
-    // previously used `git rev-parse --abbrev-ref HEAD` which fails on an
-    // unborn branch (no HEAD commit) and silently fell back to "main",
-    // causing every read-side operation (query, search, status, gaps, ...)
-    // to attach to .kb/branches/main while the data lived under the real
-    // branch. Pin the fix: resolveActiveBranch must accept the unborn-branch
-    // output from `git branch --show-current`.
     const events: string[] = [];
     _setBranchResolverDepsForTests({ execSync: fakeBranchExecSync("develop") });
     try {
@@ -230,11 +210,6 @@ describe("CLI operation runtime", () => {
   });
 
   test("propagates branch resolution errors for real git failures", async () => {
-    // When a genuine git context cannot determine the branch (detached HEAD,
-    // invalid branch name, etc.), the runtime must propagate the error rather
-    // than silently attaching to .kb/branches/main. A silent main fallback
-    // causes read-side operations to return empty results when the real branch
-    // KB exists at a different path.
     const events: string[] = [];
     const detachedExecSync = (() => {
       return "";
@@ -254,7 +229,6 @@ describe("CLI operation runtime", () => {
       if (rejection instanceof Error) {
         expect(rejection.message).toMatch(/branch/i);
       }
-      // Prolog must still be terminated on the error path.
       expect(events).toContain("terminate");
       expect(events).not.toContain(
         "query:kb_attach('/detached/.kb/branches/main')",

@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-onboarding-harvester-input-contract",
+  "sourceFile": "packages/cli/src/plugins/compose-onboarding-harvester.ts",
+  "symbol": "composeOnboardingHarvest",
+  "verdict": "not_applicable",
+  "note": "composeOnboardingHarvest belongs to REQ-onboarding-harvester-host-composition (CLI host registry resolution, allowlist gating, and augment/replace composition fallback) and does not implement REQ-onboarding-harvester-input-contract (SDK capability ID, closed enums, and doc/symbol input type definitions), which is owned by a separate layer.",
+  "statementHash": "sha256:a9fd5ab0bec929c046bebeffd984819d5d57674430c701a037954602a7344a98",
+  "codeHash": "sha256:22c989cf6d90ef9aabc9061fe30c568c5dcf9499db0b9fe66d6e6c63b36b3662",
+  "recordedAt": "2026-12-22T23:38:58.970Z"
+}

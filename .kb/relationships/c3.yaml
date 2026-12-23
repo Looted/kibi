@@ -748,3 +748,94 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-6e84521e01e4
+  - type: requires_predicate
+    from: REQ-capability-plugin-observable-behavior-v2
+    to: FACT-PRED-2F7304AB2972-29e865bd
+    created_at: 2026-12-22T10:50:02.223Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-566a8f886007
+  - type: requires_predicate
+    from: REQ-capability-plugin-observable-behavior-v2
+    to: FACT-PRED-9FDC0C2BE3F2-c8db765f
+    created_at: 2026-12-22T10:50:02.223Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-91cd1da0e78b
+  - type: requires_predicate
+    from: REQ-capability-plugin-observable-behavior-v2
+    to: FACT-PRED-CDD183905E83-cc8af445
+    created_at: 2026-12-22T10:50:02.223Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-0b9fb3c0c768
+  - type: requires_predicate
+    from: REQ-capability-plugin-observable-behavior-v2
+    to: FACT-PRED-DE18E7347C21-afcfbd0e
+    created_at: 2026-12-22T10:50:02.223Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-b4dc2043ff52
+  - type: requires_predicate
+    from: REQ-capability-plugin-observable-behavior-v2
+    to: FACT-PRED-F0C5009A90C2-dc1817da
+    created_at: 2026-12-22T10:50:02.223Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-9afcdd582310
+  - type: specified_by
+    from: REQ-capability-plugin-observable-behavior-v2
+    to: SCEN-capability-plugin-observable-behavior-v1
+    created_at: 2026-12-22T10:50:02.223Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-82471453c6ca
+  - type: specified_by
+    from: REQ-capability-plugin-observable-behavior-v2
+    to: SCEN-NEG-capability-plugin-observable-behavior-v1-MAINTENANCE-CLASSIFIER
+    created_at: 2026-12-22T10:50:02.223Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-91cbef74fd28
+  - type: supersedes
+    from: REQ-capability-plugin-observable-behavior-v2
+    to: REQ-capability-plugin-observable-behavior-v1
+    created_at: 2026-12-22T10:50:02.223Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-a26ae435be67
+  - type: requires_predicate
+    from: REQ-capability-plugin-observable-behavior-v2
+    to: FACT-PRED-56FE3C439E84
+    created_at: 2026-12-22T10:55:38.134Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-42fd82e11ff3
+  - type: relates_to
+    from: REQ-capability-plugin-observable-behavior-v2
+    to: FACT-PRED-820A58EABBF6
+    created_at: 2026-12-22T10:55:38.227Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-8b901e8b3402
+  - type: relates_to
+    from: REQ-capability-plugin-observable-behavior-v2
+    to: FACT-PRED-classifier-allow-bootstrap
+    created_at: 2026-12-22T10:55:38.262Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-200362e8fc84
+  - type: implements
+    from: SYM-ci-ownership-collect-owners
+    to: REQ-ci-zero-orphan-and-node-matrix
+    created_at: 2026-12-22T20:21:12.388Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-2c4c81fc1d16
+  - type: covered_by
+    from: SYM-ci-ownership-collect-owners
+    to: TEST-ci-zero-orphan-and-node-matrix
+    created_at: 2026-12-22T20:21:12.465Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-31e75a525071

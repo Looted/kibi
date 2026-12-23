@@ -35,7 +35,9 @@ import {
   readReviewRenames,
 } from "../../../src/public/operations/sibling-review.js";
 import type { OperationContext } from "../../../src/public/operations/types.js";
+import { readSnapshotKnowledge } from "../../../src/traceability/snapshot-knowledge.js";
 import type { ExtractedSymbol } from "../../../src/traceability/symbol-extract.js";
+import { loggedGitCalls } from "../../helpers/logged-git.js";
 
 const roots: string[] = [];
 afterEach(() => {
@@ -555,6 +557,35 @@ describe("sibling-rule verdicts", () => {
     expect(duplicate).toContain("Two sibling-rule verdicts name the same");
   });
 
+  test("reads each knowledge source once per call, however many verdicts it records", async () => {
+    const root = workspace();
+    known = knowledge();
+    let siblingReads = 0;
+    let headReads = 0;
+    const counting: ReviewFirmEditDeps = {
+      ...deps,
+      siblingKnowledge: () => {
+        siblingReads += 1;
+        return known;
+      },
+      headKnowledge: () => {
+        headReads += 1;
+        return [];
+      },
+    };
+    const call = () =>
+      executeReviewFirmEdit(
+        { reviews: [holds(), holds()], dryRun: true },
+        context(root),
+        counting,
+      );
+    await expect(call()).rejects.toThrow("Two sibling-rule verdicts name");
+    expect([siblingReads, headReads]).toEqual([1, 1]);
+    // A later call reads the knowledge afresh.
+    await expect(call()).rejects.toThrow("Two sibling-rule verdicts name");
+    expect([siblingReads, headReads]).toEqual([2, 2]);
+  });
+
   test("an unexpected failure while planning is not turned into a refusal", async () => {
     const root = workspace();
     known = knowledge();
@@ -864,6 +895,50 @@ describe("readReviewKnowledge", () => {
       "SYM-bulk",
     ]);
   });
+});
+
+describe("the knowledge reads of a review", () => {
+  test.skipIf(process.platform === "win32")(
+    "take HEAD's and the index's knowledge in one batch each",
+    () => {
+      const root = workspace();
+      const git = (args: readonly string[]) =>
+        execFileSync("git", args, { cwd: root });
+      git(["init", "-q"]);
+      git(["add", "-A"]);
+      git([
+        "-c",
+        "user.name=t",
+        "-c",
+        "user.email=t@example.test",
+        "commit",
+        "-qm",
+        "k",
+      ]);
+      const stamped = (results: readonly ExtractionResult[]) =>
+        results.map(({ entity, relationships }) => [
+          entity.id,
+          entity.title,
+          entity.status,
+          relationships,
+        ]);
+      const oneByOne = stamped(readSnapshotKnowledge(git, "HEAD"));
+      expect(oneByOne).toHaveLength(3);
+      for (const read of [
+        () => REVIEW_FIRM_EDIT_DEPS.headKnowledge(root),
+        () => readReviewKnowledge(root, true),
+      ]) {
+        let results: readonly ExtractionResult[] = [];
+        const calls = loggedGitCalls(() => {
+          results = read();
+        });
+        expect(stamped(results)).toEqual(oneByOne);
+        expect(
+          calls.filter((call) => call[0] === "cat-file").map((call) => call[1]),
+        ).toEqual(["--batch-check", "--batch"]);
+      }
+    },
+  );
 });
 
 describe("readReviewRenames", () => {

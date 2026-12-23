@@ -552,3 +552,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-324fe56aee50
+  - type: assumes
+    from: SCEN-NEG-ci-zero-orphan-and-node-matrix
+    to: FACT-NEG-ci-suite-wiring-zero-orphans
+    created_at: 2026-12-21T19:01:28.149Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-e794614695ee

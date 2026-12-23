@@ -18,17 +18,17 @@ id: TEST-prolog-coverage-test-selection
 type: test
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-b32062ecd49d9963da3b19d1
+    receipt_id: PR-bf08e905d716719df57d1072
     test_id: TEST-prolog-coverage-test-selection
     scope: end_to_end
     outcome: passed
-    code_snapshot: 0f118eb22ae607d264534c30fa29c7c1ee01c0cb95dd6f16c01f9dfd67f81f21
+    code_snapshot: fb2f1d7925fb6dbf3074bfd5b9a33efef9833d658d9e848d948f5513d2ef57b8
     environment_hash: 8c28bfe97999f50f6b499d06d26c16ce63bd84a450e406e91985a733468b47c7
-    started_at: '2026-12-22T04:46:10.664Z'
-    finished_at: '2026-12-22T05:01:19.636Z'
-    artifact_digest: bac2d98bdfad91cc8297780e809697d4812632ec1ab4d987d5cd7062e5139058
+    started_at: '2026-12-23T09:30:32.935Z'
+    finished_at: '2026-12-23T09:30:34.677Z'
+    artifact_digest: 63a2748f49d5b96dd1c90a2869d0e797470fefbf981b55ff52c647cd7af02c7b
     contract_hash: 5a99f6adc5e51ba4028f5746fddfe2424201f098701e05bcaf13350df58c2b45
-    binding_hash: 8e4c204900b1d498c9acdb7bdffb8534008def7b3f1829c6e6ffd00fc651c95c
+    binding_hash: b5c675246ac45497fd8f5c31faad138eb75e399411b51730dc60cc53d3f8385a
     fingerprint: 25cdec471c980186f23e9a502d3446e14c2263b22b3b9bd786efd12bb3484f26
     fingerprint_components:
       contract: 5a99f6adc5e51ba4028f5746fddfe2424201f098701e05bcaf13350df58c2b45

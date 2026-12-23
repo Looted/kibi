@@ -51,6 +51,7 @@ import {
   type CapabilityId,
   KIBI_PLUGIN_API_VERSION,
   type KibiPluginV1,
+  ONBOARDING_HARVESTER_CAPABILITY_ID,
   ONTOLOGY_PACK_CAPABILITY_ID,
   PLUGIN_MODES,
   PROPERTY_ALIGNMENT_CAPABILITY_ID,
@@ -66,6 +67,10 @@ import {
   VOCABULARY_ALIGNMENT_CAPABILITY_ID,
 } from "./protocol.js";
 import {
+  validateHarvestOnboardingResult,
+  validateOnboardingHarvester,
+} from "./validate-onboarding-harvester.js";
+import {
   validateReferenceExtractionResult,
   validateReferenceExtractor,
 } from "./validate-reference-extractor.js";
@@ -77,6 +82,8 @@ import { PluginValidationError } from "./validation-error.js";
 
 export {
   PluginValidationError,
+  validateHarvestOnboardingResult,
+  validateOnboardingHarvester,
   validateReferenceExtractionResult,
   validateReferenceExtractor,
   validateSearchHintsResult,
@@ -144,7 +151,8 @@ export function isCapabilityId(value: string): value is CapabilityId {
     value === PROPERTY_ALIGNMENT_CAPABILITY_ID ||
     value === CHECK_POLICY_CAPABILITY_ID ||
     value === SEARCH_HINTS_CAPABILITY_ID ||
-    value === REFERENCE_EXTRACTOR_CAPABILITY_ID
+    value === REFERENCE_EXTRACTOR_CAPABILITY_ID ||
+    value === ONBOARDING_HARVESTER_CAPABILITY_ID
   );
 }
 
@@ -406,6 +414,14 @@ export function validateKibiPlugin(value: unknown): KibiPluginV1 {
     });
   }
 
+  if (value.capabilities.onboardingHarvester !== undefined) {
+    Object.assign(capabilities, {
+      onboardingHarvester: validateOnboardingHarvester(
+        value.capabilities.onboardingHarvester,
+      ),
+    });
+  }
+
   if (
     capabilities.semanticClassifier === undefined &&
     capabilities.ontologyPack === undefined &&
@@ -415,7 +431,8 @@ export function validateKibiPlugin(value: unknown): KibiPluginV1 {
     capabilities.propertyAlignment === undefined &&
     capabilities.checkPolicy === undefined &&
     capabilities.searchHints === undefined &&
-    capabilities.referenceExtractor === undefined
+    capabilities.referenceExtractor === undefined &&
+    capabilities.onboardingHarvester === undefined
   ) {
     throw new PluginValidationError(
       "INVALID_CAPABILITY",
@@ -433,6 +450,7 @@ export function validateKibiPlugin(value: unknown): KibiPluginV1 {
     capabilities.checkPolicy?.id,
     capabilities.searchHints?.id,
     capabilities.referenceExtractor?.id,
+    capabilities.onboardingHarvester?.id,
   ].filter((entry): entry is string => typeof entry === "string");
   if (new Set(capabilityIds).size !== capabilityIds.length) {
     throw new PluginValidationError(
