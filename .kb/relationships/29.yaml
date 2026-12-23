@@ -405,3 +405,24 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-a717fdf20ca8
+  - type: specified_by
+    from: REQ-kibi-test-strength-primitives
+    to: SCEN-kibi-test-strength-text-assertion
+    created_at: 2026-12-23T09:31:29.422Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-45f6050ac423
+  - type: specified_by
+    from: REQ-kibi-test-strength-primitives
+    to: SCEN-kibi-test-strength-declaration-line
+    created_at: 2026-12-23T09:31:29.514Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-ca21f842e623
+  - type: specified_by
+    from: REQ-kibi-test-strength-primitives
+    to: SCEN-kibi-test-strength-text-mutation
+    created_at: 2026-12-23T09:31:29.634Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-4322f7c3916c
