@@ -1,6 +1,6 @@
 import * as fs from "node:fs";
 import { dirname, resolve } from "node:path";
-import { parseFrontmatter } from "@getkibi/cli/yaml";
+import { parse as parseYaml } from "yaml";
 import { SkillOversizeError, SkillValidationError } from "./errors.js";
 import {
   SKILL_FILE_NAME,
@@ -13,6 +13,33 @@ import type { SkillBundle, SkillManifest } from "./types.js";
 const SKILL_MARKDOWN_MAX_BYTES = 256 * 1024;
 export const RESOURCE_MAX_BYTES = 128 * 1024;
 
+function parseSkillFrontmatter(markdown: string): {
+  data: Record<string, unknown>;
+  content: string;
+} {
+  const normalized = markdown.startsWith("\uFEFF")
+    ? markdown.slice(1)
+    : markdown;
+  // The empty block is tried first: the lazy body of the general form would
+  // otherwise run past it to a later `---` rule and read the body as YAML.
+  const empty = /^---[ \t]*\r?\n(?:---|\.\.\.)[ \t]*(?:\r?\n|$)/.exec(
+    normalized,
+  );
+  if (empty) return { data: {}, content: normalized.slice(empty[0].length) };
+  const match =
+    /^---[ \t]*\r?\n([\s\S]*?)\r?\n(?:---|\.\.\.)[ \t]*(?:\r?\n|$)/.exec(
+      normalized,
+    );
+  if (!match) {
+    return { data: {}, content: normalized };
+  }
+  const parsed = parseYaml(match[1] ?? "", { customTags: ["timestamp"] });
+  const data =
+    parsed !== null && typeof parsed === "object" && !Array.isArray(parsed)
+      ? (parsed as Record<string, unknown>)
+      : {};
+  return { data, content: normalized.slice(match[0].length) };
+}
 export function assertMaxBytes(pathLike: string, maxBytes: number): void {
   const size = fs.statSync(pathLike).size;
   if (size > maxBytes) throw new SkillOversizeError(pathLike, maxBytes, size);
@@ -20,7 +47,7 @@ export function assertMaxBytes(pathLike: string, maxBytes: number): void {
 export function parseSkillBundle(rootDir: string): SkillBundle {
   const path = resolve(rootDir, SKILL_FILE_NAME);
   assertMaxBytes(path, SKILL_MARKDOWN_MAX_BYTES);
-  const parsed = parseFrontmatter(fs.readFileSync(path, "utf8"));
+  const parsed = parseSkillFrontmatter(fs.readFileSync(path, "utf8"));
   const [error] = validateManifestData(parsed.data);
   if (error) throw error;
   return {
@@ -42,7 +69,7 @@ export function validateSkillBundle(pathLike: string): {
         new SkillValidationError("SKILL.md", `Missing ${SKILL_FILE_NAME}`),
       ],
     };
-  const parsed = parseFrontmatter(fs.readFileSync(path, "utf8"));
+  const parsed = parseSkillFrontmatter(fs.readFileSync(path, "utf8"));
   errors.push(...validateManifestData(parsed.data));
   if (errors.length === 0)
     validateBundleContents(path, coerceManifest(parsed.data), errors);
