@@ -412,6 +412,20 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-1d828afda298
+  - type: implements
+    from: SYM-staged-evidence-floor-collect-staged-domain-coverage-violations
+    to: REQ-kibi-check-domain-staged-read
+    created_at: 2026-12-19T17:01:05.767Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-92c4be1626c3
+  - type: covered_by
+    from: SYM-staged-evidence-floor-collect-staged-domain-coverage-violations
+    to: TEST-kibi-domain-staged-read
+    created_at: 2026-12-19T17:01:05.799Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-7c08ad8526b5
   - type: executable_for
     from: SYM-write-routes-move-to-odd-stems
     to: TEST-write-routes-awkward-points

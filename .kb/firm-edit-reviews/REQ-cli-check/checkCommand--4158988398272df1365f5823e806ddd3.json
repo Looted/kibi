@@ -4,11 +4,11 @@
   "sourceFile": "packages/cli/src/commands/check.ts",
   "symbol": "checkCommand",
   "verdict": "keeps",
-  "note": "After merging develop, checkCommand still validates, exits non-zero on a violation and prints it; this branch adds sibling-rule staged checks alongside develop gates.",
+  "note": "Merging develop brings in sibling-rule checks and merge-parent base knowledge reading alongside domain-member-uncovered without altering kibi check rule filtering, staged mode, or non-zero exit behavior.",
   "statementHash": "sha256:06953d78300eac2bed021a23f2a7178c7973af4ce47e6afdbe500f844e8b114a",
-  "codeHash": "sha256:e8557c40a44ae4466aac193509f90ee2a40032e9f095da4d8a0c58551a953340",
-  "startLine": 989,
-  "endLine": 2264,
-  "codeLines": 1193,
-  "recordedAt": "2026-12-22T00:52:27.749Z"
+  "codeHash": "sha256:f7a2cb1afc695c5197737aec1055fe296ff6abcbd85f055843feb0d2e76e4ce2",
+  "startLine": 995,
+  "endLine": 2296,
+  "codeLines": 1217,
+  "recordedAt": "2026-12-22T23:27:39.552Z"
 }

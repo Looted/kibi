@@ -68,6 +68,8 @@ const FACT_STRING_FIELDS = [
   "dimension_waiver_approved_by",
   "case_waiver",
   "case_waiver_approved_by",
+  "domain_source",
+  "domain_field",
   "predicate_name",
   "predicate_namespace",
   "rule_ir",
@@ -211,6 +213,8 @@ export interface ExtractedEntity {
   dimension_waiver_approved_by?: string;
   case_waiver?: string;
   case_waiver_approved_by?: string;
+  domain_source?: string;
+  domain_field?: string;
   predicate_name?: string;
   predicate_namespace?: string;
   predicate_arity?: number;

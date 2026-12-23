@@ -622,3 +622,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-31a60513f37c
+  - type: executable_for
+    from: SYM-e2e-packed-evidence-floor-migration
+    to: TEST-kibi-evidence-floors
+    created_at: 2026-12-18T16:34:41.157Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-a74a86da50e1

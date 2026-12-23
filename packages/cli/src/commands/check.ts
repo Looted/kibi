@@ -73,6 +73,7 @@ import { stagedFirmEditGateOptions } from "../public/impact/firm-edit-staged.js"
 import { readImpactManifestResults } from "../public/impact/manifest.js";
 import {
   mergeInheritsKnowledge,
+  readBaseKnowledgeForSnapshot,
   siblingReviewListing,
 } from "../public/impact/sibling-rules-range.js";
 import {
@@ -149,9 +150,11 @@ import {
 import { createStagedEntityIdStyleDiagnostics } from "../traceability/staged-entity-id-style.js";
 import {
   addedRequirementIds,
+  collectStagedDomainCoverageViolations,
   collectStagedEvidenceFloorViolations,
   floorChangedRequirementIds,
   partitionStagedFloorFindings,
+  stagedRequirementIds,
   stagedRequirementProofRules,
 } from "../traceability/staged-evidence-floor.js";
 import {
@@ -936,8 +939,11 @@ export function projectionCacheDirectory(
 ): string | undefined {
   if (!("branch" in store)) return undefined;
   const attachment = resolveReadBranchAttachment(workspaceRoot);
-  if ("error" in attachment || attachment.readOnly !== undefined)
-    return undefined;
+  // rationale: an unresolvable attachment has no store path, so reading it
+  // as resolvable ends in the same undefined from projectionCacheLocation.
+  // Stryker disable next-line ConditionalExpression,StringLiteral
+  if ("error" in attachment) return undefined;
+  if (attachment.readOnly !== undefined) return undefined;
   return projectionCacheLocation(attachment.storePath);
 }
 
@@ -1327,6 +1333,33 @@ export async function checkCommand(
                 async () => undefined,
               )
             : undefined;
+        // A requirement that names the members of a code-read domain must
+        // cover every member, and a commit that adds one to the code changes
+        // what it covers without touching the requirement.
+        const takeDomains =
+          "branch" in store
+            ? early.start(
+                () =>
+                  collectStagedDomainCoverageViolations({
+                    workspaceRoot: process.cwd(),
+                    branch: store.branch,
+                    requirementIds: stagedRequirementIds(markdownFiles),
+                    stagedPaths: stagedInventory.flatMap((file) =>
+                      file.oldPath === undefined
+                        ? [file.path]
+                        : [file.path, file.oldPath],
+                    ),
+                    schemaVersion: readTreeManifest(snapshot)?.schemaVersion,
+                    stagedEntities: snapshotEntities,
+                    level,
+                    codeTree: {
+                      tree: snapshot.headTree,
+                      readGit: snapshot.readGit,
+                    },
+                  }),
+                async () => undefined,
+              )
+            : undefined;
         // Only changed source files can bring symbols to validate, and the
         // rules open only those symbols: the store starts with everything
         // else and takes the changed symbols once they are known.
@@ -1443,6 +1476,16 @@ export async function checkCommand(
             coverage: stagedCoverage,
             violations: floor,
             messages: formatConsistencyViolations(floor, "blocking"),
+          });
+          return { exitCode: options.dryRun ? 0 : 1 };
+        }
+        const domainFindings = (await takeDomains?.()) ?? [];
+        if (domainFindings.length > 0) {
+          printSnapshotResult({
+            format: options.format,
+            coverage: stagedCoverage,
+            violations: domainFindings,
+            messages: formatConsistencyViolations(domainFindings, "blocking"),
           });
           return { exitCode: options.dryRun ? 0 : 1 };
         }
@@ -1860,18 +1903,7 @@ export async function checkCommand(
         stagedKibiDiagnostics.push(
           ...(await createSiblingRuleDiagnostics({
             knowledge: snapshotEntities,
-            readBaseKnowledge: () => {
-              try {
-                return readSnapshotKnowledge(
-                  snapshot.readGit,
-                  snapshot.baseTree,
-                  snapshot.readBlobs,
-                );
-              } catch {
-                // Knowledge the base cannot compile names no earlier link.
-                return [];
-              }
-            },
+            readBaseKnowledge: () => readBaseKnowledgeForSnapshot(snapshot),
             changedPaths: new Set(
               snapshot.inventory.flatMap((file) =>
                 file.oldPath === undefined

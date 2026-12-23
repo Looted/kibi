@@ -559,6 +559,13 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-8a1ee81e1cd1
+  - type: assumes
+    from: SCEN-kibi-domain-proof-ladder
+    to: FACT-PROP-kibi-domain-proof-ladder
+    created_at: 2026-12-18T18:17:07.031Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-88162d3ac804
   - type: executable_for
     from: SYM-awkward-awkward-workspace-install-kibi
     to: TEST-ci-differential-job-fail-pull-request

@@ -679,6 +679,13 @@ relationships:
     source: mcp://kibi/upsert
     id: rel-b65dcda8783e
   - type: assumes
+    from: SCEN-NEG-kibi-domain-member-coverage
+    to: FACT-NEG-kibi-domain-coverage
+    created_at: 2026-12-18T14:52:00.520Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-253f4a513c41
+  - type: assumes
     from: SCEN-NEG-kb-query-input-refusal
     to: FACT-NEG-kb-query-input-refusal
     created_at: 2026-12-18T14:18:25.001Z
