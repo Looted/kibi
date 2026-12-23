@@ -8,11 +8,12 @@ This document defines how Kibi evaluates, improves, and promotes its offline loc
 
 All shipped Kibi models run 100% locally in zero-dependency TypeScript with `permissions: { network: false, metered: false, secrets: [] }`, distilled exclusively from permissively licensed upstream teachers (`MIT` or `Apache-2.0`).
 
-| Model Family | Package | Capability Contract(s) | Binary Format | Primary Tasks |
+| Track / Model Bundle | Package | Runtime Operations | Capability Contract(s) | Format & Components |
 | :--- | :--- | :--- | :--- | :--- |
-| **`KSHM`** | `@getkibi/plugin-search-hints` | `kibi.search-hints.v1` | `KSHM v1` (`int8` static WordPiece table) | Semantic meaning ranking for `kb_search` (English & multilingual) |
-| **`KLSM`** | `@getkibi/plugin-local-semantic` | `kibi.semantic-classifier.v1`, `kibi.vocabulary-alignment.v1`, `kibi.property-alignment.v1`, `kibi.ontology-pack.v1` | `KSHM v1` backbone + `KLSM v3` (`int8` MLP heads) | Semantic lane classification, subject/property convergence, paraphrase restatement detection, 78-schema ontology matching |
-| **`KLOM`** | `@getkibi/plugin-onboarding` | `kibi.onboarding-harvester.v1` | `KLOM v2` (embedded UTF-8 WordPiece vocab + `int8` backbone + 4 `int8` MLP heads) | Non-modal Markdown doc-span harvesting, symbol-role classification, undocumented code-invariant surfacing, cross-modal code/test traceability |
+| **Track 1A — `kibi-potion-se-en`** (`KSHM`) | `@getkibi/plugin-search-hints` | `kb_search` | `kibi.search-hints.v1` | `KSHM v1` English SE-domain `int8` static WordPiece table |
+| **Track 1B — `kibi-potion-se-multi`** (`KSHM`) | `@getkibi/plugin-search-hints` | `kb_search` | `kibi.search-hints.v1` | `KSHM v1` multilingual (EN/PL/DE/ES/FR/JA/ZH) `int8` static WordPiece table |
+| **Track 2 & 3 — `KLSM v3`** (`kibi-local-semantic`) | `@getkibi/plugin-local-semantic` | `kb_semantic_advisor`, `kb_compile_intent`, `kb_model`, `kb_plan_bootstrap` | `kibi.semantic-classifier.v1`, `kibi.vocabulary-alignment.v1`, `kibi.property-alignment.v1`, `kibi.ontology-pack.v1` | `KSHM v1` backbone + 4 `KLSM v3` `int8` MLP heads (semantic lane, subject alignment + paraphrase comparison, property alignment, 78-schema ontology pack) |
+| **Track 4 — `KLOM v1`** (`kibi-onboarding`) | `@getkibi/plugin-onboarding` | `kb_plan_bootstrap` | `kibi.onboarding-harvester.v1` | `KLOM v2` fused `int8` WordPiece backbone + 4 `int8` MLP heads (doc-span harvesting, symbol-role classification, code-match, test-match) |
 
 Training scripts, raw corpora, teacher caches, and historical experiment artifacts live **outside the Git repository** (e.g., an external ML workspace drive) so Git history stays lean and only verified quantized `.bin` bundles and metadata ship in `packages/plugin-*/`.
 
