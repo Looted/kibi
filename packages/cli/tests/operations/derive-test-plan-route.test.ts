@@ -123,6 +123,22 @@ describe("executeDeriveTestPlan", () => {
     await expect(run(prolog)).rejects.toThrow("SYM-gone has a implements link");
   });
 
+  test("refuses an entity it cannot plan tests for", async () => {
+    const missing = engine({
+      ...answers,
+      get_entity: () => ({ found: false, entity: null }),
+    });
+    await expect(run(missing.prolog)).rejects.toThrow(
+      "Entity not found: REQ-a",
+    );
+    const fact = engine({ ...answers, get_entity: entity("fact") });
+    await expect(run(fact.prolog)).rejects.toThrow(
+      "A test plan is derived for a req or an adr; REQ-a is a fact",
+    );
+    expect(missing.calls.map(([method]) => method)).toEqual(["get_entity"]);
+    expect(fact.calls.map(([method]) => method)).toEqual(["get_entity"]);
+  });
+
   test("needs an engine that answers typed calls", async () => {
     await expect(run({} as PrologPort)).rejects.toThrow("typed engine calls");
     await expect(
