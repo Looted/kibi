@@ -411,6 +411,17 @@ line; TypeScript tests call `recordCaseWitness` from
 - Receipts with `case_witnesses` need KB schema 22 (`kibi migrate`). A Kibi release
   before schema 22 does not read such a receipt: it asks for an upgrade rather
   than quarantining the test.
+- A test that witnesses every member of a domain the code defines proves a
+  requirement that names those members: a set fact with `domain_source`
+  (and `domain_field` for a list of records) makes `domain-member-uncovered`
+  require a witness whose `subject` and `property` are the fact's and whose
+  `value` is, or lists, each member the code's export holds (outcome other than
+  `error`). A witness on a receipt older than the code waits for the next
+  `kibi prove`. The proof ladder holds the requirement to the same witnesses:
+  while a member the fact names has none, or the code has a member the fact
+  does not name, it reports `domain_member_unwitnessed` or
+  `domain_member_unnamed`, and the requirement is neither `tested` nor
+  `proved`.
 - Name `fact` when a test checks one bound of a range on purpose; without it,
   Kibi judges the value against all of the property's facts together (a value
   that `timeout_ms lte 120000` accepts but `timeout_ms gte 1` refuses is

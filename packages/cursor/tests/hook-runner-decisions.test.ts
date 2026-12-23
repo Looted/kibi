@@ -217,7 +217,7 @@ describe("Cursor level and evidence notices by tool", () => {
   });
 
   test("a KB written by a newer Kibi gets no notice, guard or row from any tool", async () => {
-    const workspace = linkedWorkspace(23);
+    const workspace = linkedWorkspace(24);
     const { event } = session(workspace);
     for (const payload of [
       { tool_name: "Write", tool_input: LEVEL_WRITE },

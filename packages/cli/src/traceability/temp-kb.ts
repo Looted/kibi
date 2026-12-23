@@ -3,6 +3,7 @@ import { existsSync } from "node:fs";
 import { cp, mkdir, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
+import { FACT_STRING_FIELDS } from "../commands/sync/persistence.js";
 import { isCliTraceOrDebugEnabled } from "../env.js";
 
 export function skipNonIntegerFactNumber(
@@ -87,28 +88,6 @@ const FACT_ATOM_FIELDS = new Set([
   "operator",
   "value_type",
   "polarity",
-]);
-const FACT_STRING_FIELDS = new Set([
-  "subject_key",
-  "property_key",
-  "value_string",
-  "unit",
-  "scope",
-  "valid_from",
-  "valid_to",
-  "canonical_key",
-  "claim_key",
-  "claim_text",
-  "dimension_waiver",
-  "dimension_waiver_approved_by",
-  "case_waiver",
-  "case_waiver_approved_by",
-  "predicate_name",
-  "predicate_namespace",
-  "rule_hash",
-  "rule_schema_id",
-  "rule_name",
-  "semantic_key",
 ]);
 const FACT_NUMBER_FIELDS = new Set([
   "value_int",
