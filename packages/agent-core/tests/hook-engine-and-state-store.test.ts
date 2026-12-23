@@ -13,6 +13,7 @@ import {
 import {
   isOwnedByWorkspace,
   ownedRelativePath,
+  realPathOf,
 } from "../src/workspace-optin.js";
 
 const tempDirs: string[] = [];
@@ -74,6 +75,17 @@ describe("workspace ownership", () => {
     expect(isOwnedByWorkspace(outer, outer)).toBe(false);
     expect(ownedRelativePath(outer, "a.ts", path.join(outer, "src"))).toBe(
       "src/a.ts",
+    );
+  });
+
+  test("keeps a path whose drive or root does not resolve", () => {
+    spies.push(
+      spyOn(fs, "realpathSync").mockImplementation((() => {
+        throw new Error("ENOENT");
+      }) as unknown as typeof fs.realpathSync),
+    );
+    expect(realPathOf("/no/such/file.ts")).toBe(
+      path.resolve("/no/such/file.ts"),
     );
   });
 

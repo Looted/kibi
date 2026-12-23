@@ -88,8 +88,6 @@ export function realPathOf(target: string): string {
     return fs.realpathSync(resolved);
   } catch {
     const parent = path.dirname(resolved);
-    // rationale: the filesystem root always resolves, so no walk reaches it.
-    // Stryker disable next-line ConditionalExpression
     return parent === resolved
       ? resolved
       : path.join(realPathOf(parent), path.basename(resolved));
