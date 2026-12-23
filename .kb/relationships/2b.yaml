@@ -562,7 +562,7 @@ relationships:
   - type: assumes
     from: SCEN-kibi-test-plan-lists-every-symbol
     to: FACT-test-plan-lists-every-symbol
-    created_at: 2026-12-23T23:41:45.714Z
+    created_at: 2026-12-23T23:51:37.248Z
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-eac0dacd6a42
