@@ -36,15 +36,15 @@ proof_contract:
 type: test
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-8c026ed1e989927c0592ea5d
+    receipt_id: PR-86ab6ca3c5a66151173205f1
     test_id: TEST-test-journaled-engine-harness
     scope: end_to_end
     outcome: passed
-    code_snapshot: 86b96a108fb9e4102e3f3728bcde9f3d9e32f2678f671a639147051bf5526b99
+    code_snapshot: 2407100d861f6ba40c1cf3d062104e7f8acdfb621d06801d764e3b7606c19cb5
     environment_hash: 0cc9b1056827c082ba7fde13e12a6fc34fc4f1aaab90a190610d3107646ae956
-    started_at: '2026-12-23T05:15:46.661Z'
-    finished_at: '2026-12-23T05:19:52.551Z'
-    artifact_digest: 65b6ab7d43a9295481e15d6f5286b9b306a3eb91f9a7b10ff04a1e53e59e4c2f
+    started_at: '2026-12-23T08:21:09.583Z'
+    finished_at: '2026-12-23T08:23:38.127Z'
+    artifact_digest: e46fbf7a647be002b5e3ecb699d3dc90d25934f248cfbcbb6a18ac27e1321ae4
     contract_hash: a46bd884888ed8949797118c73a6610974e0bc0df4c2d3dc96d9ab8482fa3955
     binding_hash: 2ef5cc2af3b391bdfe12793c3ea25e36717636f039372faad52d179425645a3c
     fingerprint: 7837b7ec554b629ea625bd57c38ffd5b172e06c6274ef23903ae46df864462a6

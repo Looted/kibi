@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-docs-site-root-pages",
+  "sourceFile": "docs-site/benchmarks-chart.ts",
+  "symbol": "benchmarksChartSvg",
+  "verdict": "not_applicable",
+  "note": "benchmarksChartSvg only produces the inline pass-rate scatter SVG, so it controls no Pages deployment, report path, docs/ page rendering or broken-link check.",
+  "statementHash": "sha256:bbb72da0341ce2d0d55f3550a2328be8eb13b67264e7eb399fd382270840d469",
+  "codeHash": "sha256:fdb3bb0343109d724e7ac1cc859d11ae385cf876690dac9a4128767e2a0c049c",
+  "recordedAt": "2026-12-23T00:05:35.692Z"
+}
