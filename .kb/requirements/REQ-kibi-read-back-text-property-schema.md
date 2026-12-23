@@ -4,7 +4,9 @@ status: open
 firmness: default
 origin:
   kind: agent
-  recorded_at: '2026-12-23T01:34:48.709Z'
+  ref: 'Maintainer decision, 2026-12-23, on the listed rule wordings: "Approve all as listed".'
+  approved_by: maintainer
+  recorded_at: '2026-12-23T07:49:33.410Z'
 rationale: A title or string value written in square brackets came back split into a list, so the next update wrote a different value than the person had stored.
 semantic_text: Kibi must read back the text of a property that its schema does not declare as a list as the same string, including text that starts with [ and ends with ].
 semantic_inventory_version: kibi.semantic-inventory.v1
@@ -25,6 +27,7 @@ logic_claims:
 id: REQ-kibi-read-back-text-property-schema
 type: req
 required_evidence: tested
+approved_by: maintainer
 ---
 Kibi must read back the text of a property that its schema does not declare as a list as the same string, including text that starts with [ and ends with ].
 

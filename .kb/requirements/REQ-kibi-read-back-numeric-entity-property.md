@@ -4,7 +4,9 @@ status: open
 firmness: default
 origin:
   kind: agent
-  recorded_at: '2026-12-23T01:32:17.630Z'
+  ref: 'Maintainer decision, 2026-12-23, on the listed rule wordings: "Approve all as listed".'
+  approved_by: maintainer
+  recorded_at: '2026-12-23T07:49:29.593Z'
 rationale: SWI-Prolog lexes =- as one operator and reads NaN and Infinity as variables, so a number written without this either fails to store or is not the number that was sent.
 semantic_text: Kibi must read back a numeric entity property as the number that was written, including a negative one, and must refuse NaN and the infinities with an error that names the value.
 semantic_inventory_version: kibi.semantic-inventory.v1
@@ -25,6 +27,7 @@ logic_claims:
 id: REQ-kibi-read-back-numeric-entity-property
 type: req
 required_evidence: tested
+approved_by: maintainer
 ---
 Kibi must read back a numeric entity property as the number that was written, including a negative one, and must refuse NaN and the infinities with an error that names the value.
 
