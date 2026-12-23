@@ -1501,18 +1501,20 @@ describe("typed fact number fields", () => {
     });
   });
 
-  test.each([
+  for (const [field, literal, value] of [
     ["value_number", "1e21", 1e21],
     ["value_int", "9007199254740991", 9007199254740991],
-  ])("keeps %s: %s", (field, literal, value) => {
-    const result = extractFromMarkdownString(
-      fact(`${field}: ${literal}`),
-      file,
-    );
-    expect((result.entity as unknown as Record<string, unknown>)[field]).toBe(
-      value,
-    );
-  });
+  ] as const) {
+    test(`keeps ${field}: ${literal}`, () => {
+      const result = extractFromMarkdownString(
+        fact(`${field}: ${literal}`),
+        file,
+      );
+      expect((result.entity as unknown as Record<string, unknown>)[field]).toBe(
+        value,
+      );
+    });
+  }
 
   test("leaves a value that is not a number to entity validation", () => {
     expect(shape(failure(fact("value_number: lots"), file))).toMatchObject({
