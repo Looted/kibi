@@ -17731,6 +17731,8 @@ symbols:
       - type: covered_by
         target: TEST-capability-method-receiver
       - type: covered_by
+        target: TEST-e2e-capability-method-receiver
+      - type: covered_by
         target: TEST-e2e-capability-plugins
       - type: implements
         target: REQ-capability-plugin-protocol-v1
@@ -65374,6 +65376,8 @@ symbols:
         target: TEST-capability-method-receiver
       - type: covered_by
         target: TEST-capability-search-hints-v1
+      - type: covered_by
+        target: TEST-e2e-capability-method-receiver
       - type: implements
         target: REQ-every-capability-method-validated-plugin-run
   - id: SYM-test-plugin-capability-binding
