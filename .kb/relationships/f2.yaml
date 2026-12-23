@@ -349,3 +349,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-3712763d87ae
+  - type: covered_by
+    from: SYM-core-kb-use-core-module
+    to: TEST-engine-client-core-modules-from-engine
+    created_at: 2026-12-23T08:18:41.285Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-ddf2aa7e3bae

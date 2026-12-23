@@ -66752,6 +66752,8 @@ symbols:
       recorded_at: 2026-12-23T07:03:31.230Z
     relationships:
       - type: covered_by
+        target: TEST-engine-client-core-modules-from-engine
+      - type: covered_by
         target: TEST-engine-socket-goal-allow-list
       - type: implements
         target: REQ-engine-client-core-modules-from-engine
