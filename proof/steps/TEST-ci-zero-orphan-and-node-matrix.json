@@ -9,7 +9,6 @@
       "--isolate",
       "--max-concurrency=1",
       "./scripts/tests/no-orphan-tests.test.ts",
-      "./scripts/tests/ci-if-condition.test.ts",
       "./scripts/tests/node-runtime-contract-smoke.test.ts",
       "./scripts/tests/ci-workflow-contract.test.ts",
       "./packages/core/tests/prolog-coverage-runner.test.ts"

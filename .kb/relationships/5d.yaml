@@ -727,17 +727,3 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-fcf3880854a1
-  - type: implements
-    from: SYM-smoke-smoke-summary
-    to: REQ-ci-zero-orphan-and-node-matrix
-    created_at: 2026-12-23T09:05:44.108Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-f2a48a661c74
-  - type: covered_by
-    from: SYM-smoke-smoke-summary
-    to: TEST-ci-zero-orphan-and-node-matrix
-    created_at: 2026-12-23T09:05:44.137Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-609218baec5f

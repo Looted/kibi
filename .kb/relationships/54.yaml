@@ -503,17 +503,3 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-6ed63b24b8cf
-  - type: implements
-    from: SYM-smoke-mcp-calls
-    to: REQ-ci-zero-orphan-and-node-matrix
-    created_at: 2026-12-23T09:05:00.806Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-9b6009b152db
-  - type: covered_by
-    from: SYM-smoke-mcp-calls
-    to: TEST-ci-zero-orphan-and-node-matrix
-    created_at: 2026-12-23T09:05:00.862Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-524098c040e4

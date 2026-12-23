@@ -503,17 +503,3 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-f3f7d89ffcce
-  - type: implements
-    from: SYM-ci-ownership-can-hold-on-pull-request
-    to: REQ-ci-zero-orphan-and-node-matrix
-    created_at: 2026-12-23T09:05:54.352Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-bc4c4c26f539
-  - type: covered_by
-    from: SYM-ci-ownership-can-hold-on-pull-request
-    to: TEST-ci-zero-orphan-and-node-matrix
-    created_at: 2026-12-23T09:05:54.386Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-94c069f6b0f3

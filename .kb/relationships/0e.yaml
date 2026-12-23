@@ -699,17 +699,3 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-7e6c1a645999
-  - type: implements
-    from: SYM-smoke-collect-json-strings
-    to: REQ-ci-zero-orphan-and-node-matrix
-    created_at: 2026-12-23T09:05:21.247Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-1355cfb78b84
-  - type: covered_by
-    from: SYM-smoke-collect-json-strings
-    to: TEST-ci-zero-orphan-and-node-matrix
-    created_at: 2026-12-23T09:05:21.274Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-9fab3d2e207c
