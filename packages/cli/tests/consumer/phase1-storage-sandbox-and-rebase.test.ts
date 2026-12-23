@@ -611,8 +611,8 @@ describe("Phase 1 storage, frontmatter, recovery, sandbox, and rebase invariants
       "retract(kb:kb_graph(G))",
       `tell('${marker}'), told`,
       `see('${marker}'), seen`,
-      `tmp_file_stream(text, F, S)`,
-      `tmp_file(escape, F)`,
+      "tmp_file_stream(text, F, S)",
+      "tmp_file(escape, F)",
       // Code loading, format directives and syntax the toplevel would expand.
       "use_module('/tmp/outside.pl')",
       `format('~@', [${touch}])`,
