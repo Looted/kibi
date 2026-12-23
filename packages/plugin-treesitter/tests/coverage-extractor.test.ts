@@ -2,14 +2,18 @@
 import assert from "node:assert/strict";
 import { EventEmitter, once } from "node:events";
 import { describe, it } from "node:test";
+import type { Worker } from "node:worker_threads";
 import {
   validateReferenceExtractionResult,
   validateSourceAnalysisResultV2,
 } from "@getkibi/plugin-sdk";
+import type { TreeSitterLanguage } from "../dist/catalog.js";
+import type { SourceAnalysisTimingEvent } from "../dist/performance-timing.js";
+import type { ReferenceRead, ReferenceRequest } from "../dist/references.js";
 
-globalThis.fetch = async () => {
+globalThis.fetch = (async () => {
   throw new Error("network access is disabled in this test");
-};
+}) as unknown as typeof fetch;
 
 const {
   TreeSitterWorkerPool,
@@ -23,37 +27,84 @@ const { createBoundedSourceAnalysisTimingEmitter } = await import(
   "../dist/performance-timing.js"
 );
 
+type PoolInstance = InstanceType<typeof TreeSitterWorkerPool>;
+type WorkerAnalyzeResult = Awaited<ReturnType<PoolInstance["analyze"]>>;
+
+interface WorkerMessage {
+  readonly id: number;
+  readonly content?: string;
+}
+
+type FakeWorkerHandler = (message: WorkerMessage, worker: FakeWorker) => void;
+type FakePoolBehaviour = FakeWorkerHandler | "no-worker";
+
 /**
  * A stand-in for a parser worker: it records what it is sent and lets a test
  * decide how it answers, errors or exits.
  */
 class FakeWorker extends EventEmitter {
-  sent = [];
+  sent: WorkerMessage[] = [];
   terminated = 0;
-  constructor(onMessage) {
+  onMessage: FakeWorkerHandler | undefined;
+  constructor(onMessage?: FakeWorkerHandler) {
     super();
     this.onMessage = onMessage;
   }
-  postMessage(message) {
+  postMessage(message: WorkerMessage): void {
     this.sent.push(message);
     this.onMessage?.(message, this);
   }
-  ref() {}
-  unref() {}
-  terminate() {
+  ref(): void {}
+  unref(): void {}
+  terminate(): Promise<number> {
     this.terminated += 1;
     // A worker that is already gone rejects; the pool must not care.
     return Promise.reject(new Error("already stopped"));
   }
 }
 
-class FakePool extends TreeSitterWorkerPool {
-  workers = [];
-  constructor(size, behaviour) {
+interface PooledFakeWorker {
+  readonly worker: FakeWorker;
+  uses: number;
+}
+
+interface WhiteboxFakePoolBase {
+  idle: PooledFakeWorker[];
+  waiters: Array<(worker: PooledFakeWorker | undefined) => void>;
+  live: number;
+  dispose(): Promise<void>;
+  analyze(
+    language: TreeSitterLanguage,
+    content: string,
+    deadline: number,
+  ): Promise<WorkerAnalyzeResult>;
+  references(
+    language: TreeSitterLanguage,
+    content: string,
+    request: ReferenceRequest,
+    deadline: number,
+  ): Promise<ReferenceRead>;
+  spawn(): PooledFakeWorker | undefined;
+  acquire(deadline: number): Promise<PooledFakeWorker | undefined>;
+}
+
+interface WhiteboxRealPool {
+  readonly idle: ReadonlyArray<{ readonly worker: Worker; uses: number }>;
+  readonly live: number;
+}
+
+const FakePoolBase = TreeSitterWorkerPool as unknown as {
+  new (size: number): WhiteboxFakePoolBase;
+};
+
+class FakePool extends FakePoolBase {
+  workers: FakeWorker[] = [];
+  behaviour: FakePoolBehaviour;
+  constructor(size: number, behaviour: FakePoolBehaviour) {
     super(size);
     this.behaviour = behaviour;
   }
-  spawn() {
+  override spawn(): PooledFakeWorker | undefined {
     if (this.behaviour === "no-worker") return undefined;
     const worker = new FakeWorker(this.behaviour);
     this.workers.push(worker);
@@ -62,24 +113,29 @@ class FakePool extends TreeSitterWorkerPool {
   }
 }
 
-const answer = (result) => (message, worker) =>
-  queueMicrotask(() => {
-    worker.emit("message", { id: -1, result: { ok: false } });
-    worker.emit("message", { id: message.id, result });
-  });
-const later = () => Date.now() + 5_000;
+const CALLS_REQUEST = { extract: "calls" } as ReferenceRequest;
+
+const answer =
+  (result: unknown): FakeWorkerHandler =>
+  (message, worker) =>
+    queueMicrotask(() => {
+      worker.emit("message", { id: -1, result: { ok: false } });
+      worker.emit("message", { id: message.id, result });
+    });
+const later = (): number => Date.now() + 5_000;
 
 describe("Tree-sitter worker pool", () => {
   it("answers each request with its own reply and reuses a healthy worker", async () => {
     const pool = new FakePool(1, answer({ ok: true, members: [] }));
     const [first, second] = await Promise.all([
-      pool.references("go", "package a", { extract: "calls" }, later()),
-      pool.references("go", "package b", { extract: "calls" }, later()),
+      pool.references("go", "package a", CALLS_REQUEST, later()),
+      pool.references("go", "package b", CALLS_REQUEST, later()),
     ]);
     assert.deepEqual(first, { ok: true, members: [] });
     assert.deepEqual(second, { ok: true, members: [] });
     // The second request waited for the only worker instead of starting one.
     assert.equal(pool.workers.length, 1);
+    assert(pool.workers[0]);
     assert.deepEqual(
       pool.workers[0].sent.map((message) => message.content),
       ["package a", "package b"],
@@ -96,8 +152,8 @@ describe("Tree-sitter worker pool", () => {
         answer({ ok: true, members: ["x"], unresolved: [] })(message, worker);
     });
     const [failed, served] = await Promise.all([
-      pool.references("go", "a", { extract: "calls" }, later()),
-      pool.references("go", "b", { extract: "calls" }, later()),
+      pool.references("go", "a", CALLS_REQUEST, later()),
+      pool.references("go", "b", CALLS_REQUEST, later()),
     ]);
     assert.deepEqual(failed, {
       ok: false,
@@ -106,7 +162,7 @@ describe("Tree-sitter worker pool", () => {
     });
     assert.equal(served.ok, true);
     assert.equal(pool.workers.length, 2);
-    assert.equal(pool.workers[0].terminated, 1);
+    assert.equal(pool.workers[0]?.terminated, 1);
   });
 
   it("reports a worker that exits before answering", async () => {
@@ -131,56 +187,59 @@ describe("Tree-sitter worker pool", () => {
   });
 
   it("times out queued requests when the pool is saturated", async () => {
-    let releaseFirst;
+    let releaseFirst: (() => void) | undefined;
     const pool = new FakePool(1, (message, worker) => {
-      releaseFirst = () =>
+      releaseFirst = () => {
         worker.emit("message", {
           id: message.id,
           result: { ok: true, members: [] },
         });
+      };
     });
-    const first = pool.references(
-      "go",
-      "package a",
-      { extract: "calls" },
-      later(),
-    );
+    const first = pool.references("go", "package a", CALLS_REQUEST, later());
     const alreadyExpired = await pool.references(
       "go",
       "package expired",
-      { extract: "calls" },
+      CALLS_REQUEST,
       Date.now() - 5,
     );
+    assert.equal(alreadyExpired.ok, false);
     assert.equal(alreadyExpired.code, "TREESITTER_ANALYSIS_TIMEOUT");
     const timedOutWaiter = await pool.references(
       "go",
       "package b",
-      { extract: "calls" },
+      CALLS_REQUEST,
       Date.now() + 25,
     );
+    assert.equal(timedOutWaiter.ok, false);
     assert.equal(timedOutWaiter.code, "TREESITTER_ANALYSIS_TIMEOUT");
     assert.equal(pool.waiters.length, 0);
+    assert(releaseFirst);
     releaseFirst();
     assert.deepEqual(await first, { ok: true, members: [] });
   });
 
   it("drains all queued waiters when the last worker fails and respawn returns undefined", async () => {
-    let firstWorker;
-    let markStarted;
-    const started = new Promise((resolve) => {
+    let firstWorker: FakeWorker | undefined;
+    let markStarted: (() => void) | undefined;
+    const started = new Promise<void>((resolve) => {
       markStarted = resolve;
     });
     const pool = new FakePool(1, (_message, worker) => {
       firstWorker = worker;
-      markStarted();
+      markStarted?.();
     });
     const first = pool.analyze("python", "x = 1\n", later());
     await started;
     pool.behaviour = "no-worker";
     const second = pool.analyze("python", "y = 2\n", later());
     const third = pool.analyze("python", "z = 3\n", later());
+    assert(firstWorker);
     firstWorker.emit("error", new Error("fatal crash"));
     const [r1, r2, r3] = await Promise.all([first, second, third]);
+    assert.equal(r1.ok, false);
+    assert.equal(r2.ok, false);
+    assert.equal(r3.ok, false);
     assert.equal(r1.code, "TREESITTER_WORKER_ERROR");
     assert.equal(r2.code, "TREESITTER_WORKER_ERROR");
     assert.equal(r3.code, "TREESITTER_WORKER_ERROR");
@@ -190,19 +249,19 @@ describe("Tree-sitter worker pool", () => {
 
   it("disposes idle and busy workers, drains waiters, and refuses new calls", async () => {
     const idlePool = new FakePool(1, answer({ ok: true, members: [] }));
-    await idlePool.references("go", "package a", { extract: "calls" }, later());
+    await idlePool.references("go", "package a", CALLS_REQUEST, later());
     assert.equal(idlePool.idle.length, 1);
     await idlePool.dispose();
     assert.equal(idlePool.idle.length, 0);
     assert.equal(idlePool.live, 0);
-    assert.equal(idlePool.workers[0].terminated, 1);
+    assert.equal(idlePool.workers[0]?.terminated, 1);
 
-    let markBusy;
-    const busyStarted = new Promise((resolve) => {
+    let markBusy: (() => void) | undefined;
+    const busyStarted = new Promise<void>((resolve) => {
       markBusy = resolve;
     });
     const busyPool = new FakePool(1, () => {
-      markBusy();
+      markBusy?.();
     });
     const inFlight = busyPool.analyze("python", "x = 1\n", later());
     await busyStarted;
@@ -213,6 +272,9 @@ describe("Tree-sitter worker pool", () => {
       queued,
       busyPool.analyze("python", "z = 3\n", later()),
     ]);
+    assert.equal(inFlightResult.ok, false);
+    assert.equal(queuedResult.ok, false);
+    assert.equal(afterDispose.ok, false);
     assert.equal(inFlightResult.code, "TREESITTER_WORKER_ERROR");
     assert.equal(queuedResult.code, "TREESITTER_WORKER_ERROR");
     assert.equal(afterDispose.code, "TREESITTER_WORKER_ERROR");
@@ -228,16 +290,19 @@ describe("Tree-sitter worker pool", () => {
     const racePool = new FakePool(1, () => {});
     const raced = racePool.analyze("python", "w = 4\n", later());
     await racePool.dispose();
-    assert.equal((await raced).code, "TREESITTER_WORKER_ERROR");
+    const racedResult = await raced;
+    assert.equal(racedResult.ok, false);
+    assert.equal(racedResult.code, "TREESITTER_WORKER_ERROR");
   });
 
   it("times out without sending once the budget is already spent", async () => {
     const pool = new FakePool(1, answer({ ok: true }));
     const result = await pool.analyze("python", "", Date.now() - 1);
+    assert.equal(result.ok, false);
     assert.equal(result.code, "TREESITTER_ANALYSIS_TIMEOUT");
     // The unused worker stays healthy and idle for the next request.
-    assert.equal(pool.workers[0].sent.length, 0);
-    assert.equal(pool.workers[0].terminated, 0);
+    assert.equal(pool.workers[0]?.sent.length, 0);
+    assert.equal(pool.workers[0]?.terminated, 0);
     assert.deepEqual(
       pool.idle.map((pooled) => pooled.worker),
       pool.workers,
@@ -247,25 +312,28 @@ describe("Tree-sitter worker pool", () => {
   it("recycles a worker after 256 analyses", async () => {
     const pool = new FakePool(1, answer({ ok: true, members: [] }));
     for (let index = 0; index < 257; index += 1)
-      await pool.references("go", "", { extract: "calls" }, later());
+      await pool.references("go", "", CALLS_REQUEST, later());
     assert.equal(pool.workers.length, 2);
-    assert.equal(pool.workers[0].terminated, 1);
-    assert.equal(pool.workers[0].sent.length, 256);
-    assert.equal(pool.workers[1].sent.length, 1);
+    assert.equal(pool.workers[0]?.terminated, 1);
+    assert.equal(pool.workers[0]?.sent.length, 256);
+    assert.equal(pool.workers[1]?.sent.length, 1);
   });
 
   it("drops an idle worker that crashes and serves the next file from a new one", async () => {
     const pool = new TreeSitterWorkerPool(1);
+    const whitebox = pool as unknown as WhiteboxRealPool;
     const input = "def f():\n    pass\n";
     assert.equal((await pool.analyze("python", input, later())).ok, true);
-    const [{ worker }] = pool.idle;
+    const firstIdle = whitebox.idle[0];
+    assert(firstIdle);
+    const { worker } = firstIdle;
     // A message the worker cannot read crashes it while it sits idle.
     worker.ref();
     const exited = new Promise((resolve) => worker.once("exit", resolve));
     worker.postMessage(null);
     await exited;
-    assert.equal(pool.idle.length, 0);
-    assert.equal(pool.live, 0);
+    assert.equal(whitebox.idle.length, 0);
+    assert.equal(whitebox.live, 0);
     const next = await pool.analyze("python", input, later());
     assert.equal(next.ok, true);
     assert.deepEqual(
@@ -276,32 +344,37 @@ describe("Tree-sitter worker pool", () => {
 
   it("discards a busy worker that times out", async () => {
     const pool = new TreeSitterWorkerPool(1);
+    const whitebox = pool as unknown as WhiteboxRealPool;
     assert.equal((await pool.analyze("python", "x = 1\n", later())).ok, true);
-    const [{ worker }] = pool.idle;
+    const firstIdle = whitebox.idle[0];
+    assert(firstIdle);
+    const { worker } = firstIdle;
     const content = "def f(a, b):\n    return a + b\n".repeat(20_000);
     const exited = once(worker, "exit");
     // Long enough to be sent, far too short to parse 40k lines.
     const result = await pool.analyze("python", content, Date.now() + 25);
+    assert.equal(result.ok, false);
     assert.equal(result.code, "TREESITTER_ANALYSIS_TIMEOUT");
     await exited;
-    assert.equal(pool.idle.length, 0);
-    assert.equal(pool.live, 0);
+    assert.equal(whitebox.idle.length, 0);
+    assert.equal(whitebox.live, 0);
   });
 
   it("reports a language without a grammar and one without a reference reader", async () => {
     const pool = new TreeSitterWorkerPool(1);
-    const missing = await pool.analyze("cobol", "", later());
+    const cobol = "cobol" as TreeSitterLanguage;
+    const missing = await pool.analyze(cobol, "", later());
     assert.deepEqual(missing, {
       ok: false,
       code: "TREESITTER_RUNTIME_ERROR",
       message: "catalog.json has no entry for cobol",
     });
     // A failed grammar load is not cached: the same request fails the same way.
-    assert.deepEqual(await pool.analyze("cobol", "", later()), missing);
+    assert.deepEqual(await pool.analyze(cobol, "", later()), missing);
     const noReader = await pool.references(
       "python",
       "",
-      { extract: "calls" },
+      CALLS_REQUEST,
       later(),
     );
     assert.deepEqual(noReader, {
@@ -320,7 +393,7 @@ describe("Tree-sitter worker pool", () => {
       const original = threads.default.Worker;
       threads.default.Worker = function Refused() {
         throw new Error("no threads here");
-      };
+      } as unknown as typeof threads.default.Worker;
       syncBuiltinESMExports();
       try {
         const result = await new TreeSitterWorkerPool(1).analyze(
@@ -342,10 +415,11 @@ describe("Tree-sitter worker pool", () => {
 });
 
 /** A pool that answers every request with a fixed result. */
-const fixedPool = (result) => ({
-  analyze: async () => result,
-  references: async () => result,
-});
+const fixedPool = (result: unknown): PoolInstance =>
+  ({
+    analyze: async () => result,
+    references: async () => result,
+  }) as unknown as PoolInstance;
 
 describe("symbol extractor dispatch", () => {
   it("names the requested language, or the extension, when it is unsupported", async () => {
@@ -356,7 +430,7 @@ describe("symbol extractor dispatch", () => {
       language: "COBOL",
     });
     assert.equal(explicit.language, "cobol");
-    assert.match(explicit.diagnostics[0].message, /for 'COBOL'/);
+    assert.match(explicit.diagnostics[0]?.message ?? "", /for 'COBOL'/);
     const bare = await extractor.analyze({ path: "Makefile", content: "x" });
     assert.equal(bare.language, "unknown");
     assert.equal(bare.module.title, "Makefile");
@@ -375,7 +449,7 @@ describe("symbol extractor dispatch", () => {
     for (const content of ["€".repeat(700_000), "x".repeat(1_048_577)]) {
       const result = await extractor.analyze({ path: "a.py", content });
       assert.equal(result.status, "failed");
-      assert.equal(result.diagnostics[0].code, "TREESITTER_INPUT_LIMIT");
+      assert.equal(result.diagnostics[0]?.code, "TREESITTER_INPUT_LIMIT");
       assert.deepEqual(result.uncoveredRanges, []);
       assert.deepEqual(
         validateSourceAnalysisResultV2(result, {
@@ -388,7 +462,7 @@ describe("symbol extractor dispatch", () => {
   });
 
   it("emits finite parser timings and drops malformed ones", async () => {
-    const timings = (value) => ({
+    const timings = (value: number) => ({
       ok: true,
       status: "ok",
       symbols: [],
@@ -401,12 +475,12 @@ describe("symbol extractor dispatch", () => {
         totalAnalysisWallMs: value,
       },
     });
-    const written = [];
+    const written: string[] = [];
     const write = process.stderr.write;
-    process.stderr.write = (chunk) => {
+    process.stderr.write = ((chunk: string | Uint8Array) => {
       written.push(String(chunk));
       return true;
-    };
+    }) as typeof process.stderr.write;
     try {
       for (const value of [6, Number.NaN, -1]) {
         const result = await createTreeSitterSymbolExtractor(
@@ -444,17 +518,16 @@ describe("Bash shebang dialects", () => {
       uncoveredRanges: [],
     }),
   );
-  const dialectOf = async (shebang) => {
+  const dialectOf = async (shebang: string): Promise<string> => {
     const result = await extractor.analyze({
       path: "run.sh",
       content: `${shebang}\necho hi\n`,
     });
     if (result.status === "ok") return "bash";
-    assert.equal(
-      result.diagnostics[0].code,
-      "TREESITTER_SHELL_DIALECT_UNSUPPORTED",
-    );
-    return result.diagnostics[0].message.replace(
+    const diagnostic = result.diagnostics[0];
+    assert(diagnostic);
+    assert.equal(diagnostic.code, "TREESITTER_SHELL_DIALECT_UNSUPPORTED");
+    return diagnostic.message.replace(
       /^The installed shell catalog covers Bash syntax, not (.*)\.$/,
       "$1",
     );
@@ -477,7 +550,7 @@ describe("Bash shebang dialects", () => {
   });
 
   it("names other interpreters and refuses shebangs it cannot read", async () => {
-    const cases = [
+    const cases: ReadonlyArray<readonly [string, string]> = [
       // Inside single quotes a backslash stays, and then separates a path.
       ["#!/usr/bin/env 'ba\\sh'", "sh"],
       ["#!/usr/bin/env", "unknown interpreter"],
@@ -508,12 +581,15 @@ describe("Bash shebang dialects", () => {
       path: "run.sh",
       content: "#!/bin/zsh",
     });
-    assert.match(whole.diagnostics[0].message, /not zsh\.$/);
+    assert.match(whole.diagnostics[0]?.message ?? "", /not zsh\.$/);
     const long = await extractor.analyze({
       path: "run.sh",
       content: `#!/bin/${"y".repeat(2_100)}`,
     });
-    assert.match(long.diagnostics[0].message, /not unrecognized interpreter/);
+    assert.match(
+      long.diagnostics[0]?.message ?? "",
+      /not unrecognized interpreter/,
+    );
   });
 });
 
@@ -536,9 +612,19 @@ describe("reference extractor dispatch", () => {
   });
 
   it("passes the host budget and the request on to the worker", async () => {
-    const seen = [];
+    const seen: Array<{
+      language: TreeSitterLanguage;
+      content: string;
+      request: ReferenceRequest;
+      budget: number;
+    }> = [];
     const extractor = createTreeSitterReferenceExtractor({
-      references: async (language, content, request, deadline) => {
+      references: async (
+        language: TreeSitterLanguage,
+        content: string,
+        request: ReferenceRequest,
+        deadline: number,
+      ): Promise<ReferenceRead> => {
         seen.push({
           language,
           content,
@@ -547,7 +633,7 @@ describe("reference extractor dispatch", () => {
         });
         return { ok: true, members: ["m"], unresolved: [] };
       },
-    });
+    } as unknown as PoolInstance);
     const result = await extractor.extract({
       path: "a.rs",
       content: "fn f() {}",
@@ -558,6 +644,7 @@ describe("reference extractor dispatch", () => {
     });
     assert.equal(result.status, "ok");
     assert.deepEqual(result.members, ["m"]);
+    assert(seen[0]);
     assert.deepEqual(seen[0].request, {
       extract: "string_args",
       callee: "println",
@@ -574,10 +661,13 @@ describe("catalog and timing helpers", () => {
     assert.equal(normalizeTreeSitterLanguage(" GoLang "), "go");
   });
 
-  const event = { kind: "source-analysis", language: "go" };
+  const event = {
+    kind: "source-analysis",
+    language: "go",
+  } as unknown as SourceAnalysisTimingEvent;
 
   it("writes no truncation marker that would itself break the byte bound", () => {
-    const lines = [];
+    const lines: string[] = [];
     const emit = createBoundedSourceAnalysisTimingEmitter(
       (line) => lines.push(line),
       { maxEvents: 10, maxBytes: 10 },
@@ -588,7 +678,7 @@ describe("catalog and timing helpers", () => {
   });
 
   it("stops quietly when the writer fails on an event or on the marker", () => {
-    const attempts = [];
+    const attempts: string[] = [];
     const failing = createBoundedSourceAnalysisTimingEmitter((line) => {
       attempts.push(line);
       throw new Error("closed");
@@ -598,7 +688,7 @@ describe("catalog and timing helpers", () => {
     // The first failure disables the stream: nothing is attempted again.
     assert.equal(attempts.length, 1);
 
-    const written = [];
+    const written: string[] = [];
     const markerFails = createBoundedSourceAnalysisTimingEmitter(
       (line) => {
         if (line.includes("source-analysis-truncated"))

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// launcher-contract.test.mjs — executable proof for TEST-vibe-plugin-contract-v1.
+// launcher-contract.test.ts — executable proof for TEST-vibe-plugin-contract-v1.
 //
 // Cases:
 // 1. outside Kibi workspaces the stdio launcher serves a silent zero-tool MCP
@@ -46,12 +46,38 @@ const MCP_TOOLS_FIXTURE = join(
   "contracts",
   "tools-list.base.json",
 );
-const EXPECTED_KB_TOOLS = JSON.parse(
-  readFileSync(MCP_TOOLS_FIXTURE, "utf8"),
-).tools.map((/** @type {{ name: string }} */ tool) => tool.name);
+interface McpToolSummary {
+  name: string;
+}
 
-/** @param {string[]} args @param {string} cwd */
-function rpcSpawn(args, cwd) {
+interface HandshakeResult {
+  tools?: McpToolSummary[];
+}
+
+interface JsonRpcMessage {
+  id?: number;
+  result?: HandshakeResult;
+}
+
+interface HookProcessResult {
+  code: number | null;
+  stdout: string;
+  stderr: string;
+}
+
+interface VibeHookOutput {
+  hook_specific_output?: {
+    additional_context?: string;
+  };
+}
+
+const EXPECTED_KB_TOOLS: string[] = (
+  JSON.parse(readFileSync(MCP_TOOLS_FIXTURE, "utf8")) as {
+    tools: McpToolSummary[];
+  }
+).tools.map((tool) => tool.name);
+
+function rpcSpawn(args: readonly string[], cwd: string) {
   return spawn(process.execPath, args, {
     cwd,
     stdio: ["pipe", "pipe", "pipe"],
@@ -59,9 +85,12 @@ function rpcSpawn(args, cwd) {
 }
 
 /** Run an MCP initialize + tools/list round trip against the launcher. */
-/** @param {string} launcher @param {string} cwd */
-function handshake(launcher, cwd, timeoutMs = 120_000) {
-  return new Promise((resolvePromise, rejectPromise) => {
+function handshake(
+  launcher: string,
+  cwd: string,
+  timeoutMs = 120_000,
+): Promise<HandshakeResult> {
+  return new Promise<HandshakeResult>((resolvePromise, rejectPromise) => {
     const child = rpcSpawn([launcher], cwd);
     let buf = "";
     const timer = setTimeout(() => {
@@ -76,9 +105,9 @@ function handshake(launcher, cwd, timeoutMs = 120_000) {
         const line = buf.slice(0, idx);
         buf = buf.slice(idx + 1);
         if (!line.trim()) continue;
-        let msg;
+        let msg: JsonRpcMessage;
         try {
-          msg = JSON.parse(line);
+          msg = JSON.parse(line) as JsonRpcMessage;
         } catch {
           continue;
         }
@@ -135,9 +164,13 @@ function handshake(launcher, cwd, timeoutMs = 120_000) {
  * Run a hook script with a JSON payload on stdin; return {code, stdout, stderr}.
  * Like Vibe, the process runs in the plugin root, not the session folder.
  */
-/** @param {string} script @param {unknown} payload */
-function runHook(script, payload, cwd = PLUGIN_ROOT, timeoutMs = 180_000) {
-  return new Promise((resolvePromise, rejectPromise) => {
+function runHook(
+  script: string,
+  payload: Record<string, unknown>,
+  cwd: string = PLUGIN_ROOT,
+  timeoutMs = 180_000,
+): Promise<HookProcessResult> {
+  return new Promise<HookProcessResult>((resolvePromise, rejectPromise) => {
     const child = rpcSpawn([script], cwd);
     let stdout = "";
     let stderr = "";
@@ -200,9 +233,7 @@ test(
   },
   async () => {
     const result = await handshake(LAUNCHER, REPO_ROOT);
-    const tools = (result.tools ?? [])
-      .map((/** @type {{ name: string }} */ t) => t.name)
-      .sort();
+    const tools = (result.tools ?? []).map((t) => t.name).sort();
     assert.deepEqual(tools, [...EXPECTED_KB_TOOLS].sort());
   },
 );
@@ -245,7 +276,8 @@ test(
       !/at .+\(.+:\d+:\d+\)/.test(stderr),
       `hook printed a stack trace: ${stderr}`,
     );
-    const parsed = JSON.parse(stdout.trim().split("\n").pop());
+    const lastLine = stdout.trim().split("\n").pop() ?? "";
+    const parsed = JSON.parse(lastLine) as VibeHookOutput;
     const ctx = parsed?.hook_specific_output?.additional_context ?? "";
     assert.match(ctx, /Kibi KB attached at this workspace/);
   },
@@ -271,7 +303,8 @@ test(
       payload,
     );
     assert.equal(code, 0, `hook exited ${code}`);
-    const parsed = JSON.parse(stdout.trim().split("\n").pop());
+    const lastLine = stdout.trim().split("\n").pop() ?? "";
+    const parsed = JSON.parse(lastLine) as VibeHookOutput;
     assert.ok(
       typeof parsed?.hook_specific_output?.additional_context === "string",
       "pre_agent hook must emit additional_context",
@@ -340,7 +373,8 @@ test(
     );
     assert.equal(code, 0, `hook exited ${code}`);
     assert.equal(stderr, "", "a hook never prints to stderr");
-    const parsed = JSON.parse(stdout.trim().split("\n").pop());
+    const lastLine = stdout.trim().split("\n").pop() ?? "";
+    const parsed = JSON.parse(lastLine) as VibeHookOutput;
     const ctx = parsed?.hook_specific_output?.additional_context ?? "";
     assert.match(
       ctx,

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// common.test.mjs — unit tests for the hooks' shared plumbing
+// common.test.ts — unit tests for the hooks' shared plumbing
 // (bin/hooks/kibi-common.mjs): path anchoring, stdin/stdout framing and the
 // kibi CLI runner.
 import assert from "node:assert/strict";
@@ -93,11 +93,12 @@ test("resolveHookWorkspace anchors a subdirectory payload cwd at the repo root",
 });
 
 /** Run `fn` with process.stdin replaced by `stream`. */
-/** @param {object} stream @param {() => Promise<unknown>} fn */
-async function withStdin(stream, fn) {
-  const original = /** @type {PropertyDescriptor} */ (
-    Object.getOwnPropertyDescriptor(process, "stdin")
-  );
+async function withStdin<T>(
+  stream: Readable,
+  fn: () => T | Promise<T>,
+): Promise<T> {
+  const original = Object.getOwnPropertyDescriptor(process, "stdin");
+  assert.ok(original);
   Object.defineProperty(process, "stdin", {
     value: stream,
     configurable: true,
@@ -127,14 +128,11 @@ test("readStdinJson parses the payload and reads bad input as null", async () =>
 
 test("emitAdditionalContext prints one Vibe structured response and skips empty text", () => {
   const original = process.stdout.write;
-  /** @type {unknown[]} */
-  const written = [];
-  process.stdout.write = /** @type {any} */ (
-    (/** @type {unknown} */ chunk) => {
-      written.push(String(chunk));
-      return true;
-    }
-  );
+  const written: string[] = [];
+  process.stdout.write = ((chunk: string | Uint8Array): boolean => {
+    written.push(String(chunk));
+    return true;
+  }) as typeof process.stdout.write;
   try {
     emitAdditionalContext("");
     emitAdditionalContext(undefined);
@@ -161,8 +159,7 @@ test("clip collapses whitespace and shortens with an ellipsis", () => {
 });
 
 /** A workspace whose project-local kibi CLI is a stub echoing its stdin. */
-/** @param {string} script */
-function stubWorkspace(script) {
+function stubWorkspace(script: string): string {
   const root = makeTmp();
   mkdirSync(join(root, ".kb"), { recursive: true });
   writeFileSync(join(root, ".kb", "manifest.json"), "{}");

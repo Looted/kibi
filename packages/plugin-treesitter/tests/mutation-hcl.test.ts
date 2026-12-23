@@ -1,16 +1,21 @@
 // executable_for TEST-kibi-tree-sitter-script-references
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
+import type { ReferenceExtractionResultV1 } from "@getkibi/plugin-sdk";
 import { validateReferenceExtractionResult } from "@getkibi/plugin-sdk";
 
-globalThis.fetch = async () => {
+globalThis.fetch = (async () => {
   throw new Error("network access is disabled in this test");
-};
+}) as unknown as typeof fetch;
 
 const { createTreeSitterReferenceExtractor } = await import("../dist/index.js");
 const extractor = createTreeSitterReferenceExtractor();
 
-async function extract(content, key, path) {
+async function extract(
+  content: string,
+  key: string,
+  path: string,
+): Promise<ReferenceExtractionResultV1> {
   const result = await extractor.extract({
     path,
     content,
@@ -21,38 +26,59 @@ async function extract(content, key, path) {
   return result;
 }
 
+interface PropertyRead {
+  readonly members: readonly string[];
+  readonly rows: ReadonlyArray<readonly [number, string]>;
+}
+
 /** The members and the unresolved rows (line, text) of a read of `key`. */
-async function read(content, key, path = "main.tf") {
+async function read(
+  content: string,
+  key: string,
+  path = "main.tf",
+): Promise<PropertyRead> {
   const result = await extract(content, key, path);
   assert.equal(result.status, "ok", JSON.stringify(result));
   return {
     members: result.members,
-    rows: result.unresolved.map((row) => [row.line, row.text]),
+    rows: result.unresolved.map((row): readonly [number, string] => [
+      row.line,
+      row.text,
+    ]),
   };
 }
 
 /** Only the members, when the read leaves nothing unresolved. */
-async function members(content, key, path = "main.tf") {
+async function members(
+  content: string,
+  key: string,
+  path = "main.tf",
+): Promise<readonly string[]> {
   const result = await read(content, key, path);
   assert.deepEqual(result.rows, [], JSON.stringify(result));
   return result.members;
 }
 
 /** Only the lines of the unresolved rows, when the read finds no member. */
-async function rows(content, key, path = "main.tf") {
+async function rows(
+  content: string,
+  key: string,
+  path = "main.tf",
+): Promise<number[]> {
   const result = await read(content, key, path);
   assert.deepEqual(result.members, [], JSON.stringify(result));
   return result.rows.map(([line]) => line);
 }
 
-const lines = (...text) => `${text.join("\n")}\n`;
+const lines = (...text: string[]): string => `${text.join("\n")}\n`;
 
 describe("syntax errors and unresolved row text", () => {
   it("names the line of the first error, an ERROR or a missing node", async () => {
-    for (const [content, line] of [
+    const cases: ReadonlyArray<readonly [string, number]> = [
       [lines("x = 1", "y = [1,", "z = 2"), 2],
       [lines("x = 1", "y = (1"), 3],
-    ]) {
+    ];
+    for (const [content, line] of cases) {
       const result = await extract(content, "a", "main.tf");
       assert.equal(result.status, "failed");
       assert.equal(result.message, `line ${line} is not valid Terraform`);
@@ -117,7 +143,7 @@ describe("Terraform property reader: literal values", () => {
   });
 
   it("writes numbers as Terraform holds them", async () => {
-    for (const [text, value] of [
+    const cases: ReadonlyArray<readonly [string, string]> = [
       ["0.0", "0"],
       ["0.0e5", "0"],
       ["000", "0"],
@@ -137,7 +163,8 @@ describe("Terraform property reader: literal values", () => {
       ["-2.50", "-2.5"],
       ["- 3", "-3"],
       ["-(1)", "-1"],
-    ])
+    ];
+    for (const [text, value] of cases)
       assert.deepEqual(await members(`acl = ${text}\n`, "acl"), [value], text);
   });
 
@@ -265,13 +292,13 @@ describe("Terraform property reader: object keys", () => {
 });
 
 describe("Terraform property reader: computed keys", () => {
-  const computed = async (key, template) =>
+  const computed = async (key: string, template: string): Promise<boolean> =>
     (await rows(lines("x = {", `  ${template} = 1`, "}"), key)).length === 1;
 
   it("rules a key out by a template's literal start or end", async () => {
     // The character next to an interpolation may compose with what it
     // yields, so it is left out.
-    for (const [key, template, may] of [
+    const cases: ReadonlyArray<readonly [string, string, boolean]> = [
       ["acl", '"${x}cl"', true],
       ["abc", '"${x}cl"', false],
       ["acl", '"ac${x}"', true],
@@ -288,7 +315,8 @@ describe("Terraform property reader: computed keys", () => {
       ["zzz", '"${x}\\uD800"', true],
       ["zzz", '"a${~ x}"', true],
       ["zzz", '"%{ if x }a%{ endif }"', true],
-    ])
+    ];
+    for (const [key, template, may] of cases)
       assert.equal(await computed(key, template), may, `${key} ${template}`);
   });
 
@@ -300,7 +328,7 @@ describe("Terraform property reader: computed keys", () => {
   });
 
   it("compares a for expression's literal key", async () => {
-    for (const [key, expression, may] of [
+    const cases: ReadonlyArray<readonly [string, string, boolean]> = [
       ["acl", '"acl"', true],
       ["other", '"acl"', false],
       ["other", '("acl")', false],
@@ -308,7 +336,8 @@ describe("Terraform property reader: computed keys", () => {
       ["other", "k", true],
       ["other", "k.x", true],
       ["other", '"ab${k}"', false],
-    ])
+    ];
+    for (const [key, expression, may] of cases)
       assert.equal(
         (await rows(`x = { for k in y : ${expression} => 1 }\n`, key)).length,
         may ? 1 : 0,
@@ -340,7 +369,7 @@ describe("Terraform property reader: functions that keep their arguments", () =>
 });
 
 /** A variable with a type and a default. */
-const variable = (type, value) =>
+const variable = (type: string, value: string): string =>
   lines('variable "v" {', `  type = ${type}`, `  default = ${value}`, "}");
 
 const COMPOSED = `caf${String.fromCharCode(0xe9)}`;
@@ -349,7 +378,7 @@ const NBSP = String.fromCharCode(0xa0);
 
 describe("Terraform property reader: typed variable defaults", () => {
   it("reads a default its type keeps as written", async () => {
-    for (const [type, value, want] of [
+    const cases: ReadonlyArray<readonly [string, string, readonly string[]]> = [
       ["any", '"x"', ["x"]],
       ["string", '"x"', ["x"]],
       ["string", "null", ["null"]],
@@ -360,7 +389,8 @@ describe("Terraform property reader: typed variable defaults", () => {
       ["list(string)", '["a", "b"]', ["a", "b"]],
       ["set(string)", '["a"]', ["a"]],
       ["list(any)", "[]", []],
-    ])
+    ];
+    for (const [type, value, want] of cases)
       assert.deepEqual(
         await members(variable(type, value), "default"),
         want,
@@ -369,7 +399,7 @@ describe("Terraform property reader: typed variable defaults", () => {
   });
 
   it("refuses a default its type converts", async () => {
-    for (const [type, value] of [
+    const cases: ReadonlyArray<readonly [string, string]> = [
       ["string", "1"],
       ["number", '"1"'],
       ["bool", '"true"'],
@@ -383,7 +413,8 @@ describe("Terraform property reader: typed variable defaults", () => {
       ["list ? x : y", "[null]"],
       ["tomap(string)", '"a"'],
       ['"string"', '"a"'],
-    ])
+    ];
+    for (const [type, value] of cases)
       assert.deepEqual(
         await rows(variable(type, value), "default"),
         [3],
@@ -392,7 +423,7 @@ describe("Terraform property reader: typed variable defaults", () => {
   });
 
   it("reads an object default's key when its type keeps every element", async () => {
-    for (const [type, value, key, kept] of [
+    const cases: ReadonlyArray<readonly [string, string, string, boolean]> = [
       ["map(string)", '{ acl = "a", b = "c" }', "acl", true],
       ["map(string)", '{ acl = "a", b = "${x}" }', "acl", true],
       ["map(string)", '{ acl = "a", b = 1 }', "acl", false],
@@ -415,7 +446,8 @@ describe("Terraform property reader: typed variable defaults", () => {
         COMPOSED,
         true,
       ],
-    ]) {
+    ];
+    for (const [type, value, key, kept] of cases) {
       const result = await read(variable(type, value), key);
       assert.deepEqual(
         result,
@@ -447,11 +479,12 @@ describe("Terraform property reader: typed variable defaults", () => {
   });
 
   it("checks a number default", async () => {
-    for (const [value, kept] of [
+    const cases: ReadonlyArray<readonly [string, boolean]> = [
       ["{ acl = 1, b = -2 }", true],
       ["{ acl = 1, b = 1 + 2 }", false],
       ["{ acl = 1, b = !2 }", false],
-    ]) {
+    ];
+    for (const [value, kept] of cases) {
       const result = await read(variable("map(number)", value), "acl");
       assert.deepEqual(
         result,
@@ -514,11 +547,11 @@ describe("Terraform property reader: typed variable defaults", () => {
 });
 
 describe("Terraform property reader: variable type constraints", () => {
-  const type = (constraint) =>
+  const type = (constraint: string): string =>
     lines('variable "v" {', `  type = ${constraint}`, "}");
 
   it("reads an optional attribute's default", async () => {
-    for (const [constraint, want] of [
+    const cases: ReadonlyArray<readonly [string, PropertyRead]> = [
       ['object({ acl = optional(string, "x") })', { members: ["x"], rows: [] }],
       [
         'optional(object({ acl = optional(string, "x") }))',
@@ -550,7 +583,8 @@ describe("Terraform property reader: variable type constraints", () => {
       ["object({ acl = a.b })", { members: [], rows: [] }],
       ['map(string, { acl = "x" })', { members: [], rows: [] }],
       ['object({ b = optional(string, "x") })', { members: [], rows: [] }],
-    ])
+    ];
+    for (const [constraint, want] of cases)
       assert.deepEqual(await read(type(constraint), "acl"), want, constraint);
   });
 
@@ -613,7 +647,7 @@ describe("Terraform property reader: values evaluation may drop", () => {
   });
 
   it("refuses an element a later key may replace", async () => {
-    for (const [object, want] of [
+    const cases: ReadonlyArray<readonly [string, PropertyRead]> = [
       [
         '{ a = { acl = "x" }, a = 1 }',
         { members: [], rows: [[1, 'acl = "x"']] },
@@ -651,7 +685,8 @@ describe("Terraform property reader: values evaluation may drop", () => {
           ],
         },
       ],
-    ])
+    ];
+    for (const [object, want] of cases)
       assert.deepEqual(await read(`x = ${object}\n`, "acl"), want, object);
   });
 });
@@ -703,7 +738,7 @@ describe("Terraform property reader: blocks and keys made at evaluation", () => 
       ),
       [],
     );
-    for (const [content, path] of [
+    const forEachCases: ReadonlyArray<readonly [string, string]> = [
       [lines("locals {", `  ${forEach}`, "}"), "main.tf"],
       [lines("x = 1", forEach), "main.tf"],
       [
@@ -720,13 +755,19 @@ describe("Terraform property reader: blocks and keys made at evaluation", () => 
       ],
       [lines('resource "r" "n" {', `  x = { ${forEach} }`, "}"), "main.tf"],
       [lines('resource "r" "n" {', `  ${forEach}`, "}"), "terragrunt.hcl"],
-    ])
+    ];
+    for (const [content, path] of forEachCases)
       assert.deepEqual(await rows(content, "acl", path), [2], content);
   });
 });
 
 describe("Terraform property reader: merge", () => {
-  for (const [call, want] of [
+  const mergeCases: ReadonlyArray<
+    readonly [
+      string,
+      { readonly members: readonly string[]; readonly rows: readonly number[] },
+    ]
+  > = [
     ['merge({ acl = "a" }, { b = 1 })', { members: ["a"], rows: [] }],
     ['merge({ acl = "a", b = 1 }, { b = 2 })', { members: ["a"], rows: [] }],
     ['merge({ acl = "a" }, { acl = "b" })', { members: ["a", "b"], rows: [1] }],
@@ -754,7 +795,8 @@ describe("Terraform property reader: merge", () => {
     ['merge([{ acl = "a" }]...)', { members: ["a"], rows: [1] }],
     ['merge([{ b = "a" }]...)', { members: [], rows: [] }],
     ['merge([{ acl = "a" }])', { members: ["a"], rows: [] }],
-  ])
+  ];
+  for (const [call, want] of mergeCases)
     it(`reads ${call}`, async () => {
       const result = await read(`x = ${call}\n`, "acl");
       assert.deepEqual(

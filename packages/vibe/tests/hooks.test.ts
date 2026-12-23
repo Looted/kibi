@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// hooks.test.mjs — the shipped hook scripts (bin/hooks/*.mjs, with the built
+// hooks.test.ts — the shipped hook scripts (bin/hooks/*.mjs, with the built
 // bin/hooks/kibi-guard.mjs bundle) run as Vibe runs them: a child process
 // whose cwd is the plugin root, a JSON payload on stdin, the session folder
 // in the payload's `cwd`. The kibi CLI behind them is a stub installed in the
@@ -90,10 +90,20 @@ function workspace() {
   };
 }
 
+interface HookRunResult {
+  code: number | null;
+  stdout: string;
+  stderr: string;
+  context: string;
+}
+
 /** Run a shipped hook like Vibe: plugin root as cwd, payload on stdin. */
-/** @param {string} name @param {unknown} payload */
-function runHook(name, payload, env = {}) {
-  return new Promise((resolvePromise, rejectPromise) => {
+function runHook(
+  name: string,
+  payload: Record<string, unknown>,
+  env: NodeJS.ProcessEnv = {},
+): Promise<HookRunResult> {
+  return new Promise<HookRunResult>((resolvePromise, rejectPromise) => {
     const child = spawn(process.execPath, [join(HOOKS, name)], {
       cwd: PLUGIN_ROOT,
       env: { ...process.env, KIBI_AUTO_SYNC: "0", ...env },
@@ -115,21 +125,28 @@ function runHook(name, payload, env = {}) {
     child.on("close", (code) => {
       clearTimeout(timer);
       const text = stdout.trim();
+      const parsed = text
+        ? (JSON.parse(text) as {
+            hook_specific_output?: { additional_context?: string };
+          })
+        : undefined;
       resolvePromise({
         code,
         stdout,
         stderr,
-        context: text
-          ? (JSON.parse(text).hook_specific_output?.additional_context ?? "")
-          : "",
+        context: parsed?.hook_specific_output?.additional_context ?? "",
       });
     });
     child.stdin.end(`${JSON.stringify(payload)}\n`);
   });
 }
 
-/** @param {string} root @param {string} toolName @param {Record<string, unknown>} toolInput */
-function postTool(root, toolName, toolInput, cwd = root) {
+function postTool(
+  root: string,
+  toolName: string,
+  toolInput: Record<string, unknown>,
+  cwd: string = root,
+): Record<string, unknown> {
   return {
     hook_event_name: "post_tool",
     session_id: "hooks-test",
@@ -324,8 +341,7 @@ test("hooks print nothing to stderr when kibi fails, unless debugging is on", as
   const ws = workspace();
   try {
     const env = { ...ws.env, FAKE_KIBI_FAIL: "1" };
-    /** @type {[string, Record<string, unknown>][]} */
-    const payloads = [
+    const payloads: [string, Record<string, unknown>][] = [
       [
         "kibi-session-context.mjs",
         {
@@ -478,12 +494,11 @@ test("tool hooks stay silent on a KB from a newer Kibi", async () => {
   const log = join(ws.root, "cli-calls.log");
   try {
     const env = { ...ws.env, FAKE_KIBI_LOG: log };
-    /** @type {[string, Record<string, unknown>][]} */
-    const reads = [
+    const toolCalls: [string, Record<string, unknown>][] = [
       ["file_system.read_file", { path: "src/invoices.ts" }],
       ["search_replace", { file_path: "src/invoices.ts", content: "x" }],
     ];
-    for (const [tool, input] of reads) {
+    for (const [tool, input] of toolCalls) {
       const result = await runHook(
         "kibi-file-context.mjs",
         postTool(ws.root, tool, input),
@@ -522,9 +537,10 @@ test("every hook entry of hooks.toml records the hook route when KIBI_ROUTE_TRAC
   const trace = mkdtempSync(join(tmpdir(), "kibi-vibe-route-trace-"));
   try {
     for (const [, script] of entries) {
+      assert.ok(script);
       const before = readdirSync(trace).length;
       await runHook(
-        String(script),
+        script,
         { hook_event_name: "pre_agent", prompt: "hi", cwd: ws.root },
         { ...ws.env, KIBI_ROUTE_TRACE: trace },
       );
@@ -532,13 +548,13 @@ test("every hook entry of hooks.toml records the hook route when KIBI_ROUTE_TRAC
         .flatMap((file) =>
           readFileSync(join(trace, file), "utf8").trim().split("\n"),
         )
-        .map((line) => JSON.parse(line).name);
+        .map((line) => (JSON.parse(line) as { name: string }).name);
       assert.ok(
         readdirSync(trace).length > before,
         `${script} wrote no trace file`,
       );
       assert.ok(
-        names.includes(`vibe:${String(script).replace(/^kibi-|\.mjs$/g, "")}`),
+        names.includes(`vibe:${script.replace(/^kibi-|\.mjs$/g, "")}`),
         `${script} recorded ${names.join(",")}`,
       );
     }

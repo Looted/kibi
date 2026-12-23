@@ -14,6 +14,10 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { after, describe, it } from "node:test";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import type {
+  ReferenceExtractorV1,
+  SymbolExtractorV2,
+} from "@getkibi/plugin-sdk";
 
 // The plugin is copied outside the workspace so only the packs placed next
 // to it can resolve: a missing pack, another version, changed bytes, and a
@@ -28,14 +32,32 @@ const webTreeSitter = join(pluginRoot, "node_modules", "web-tree-sitter");
 const scratch = mkdtempSync(join(tmpdir(), "kibi-lang-packs-"));
 after(() => rmSync(scratch, { recursive: true, force: true }));
 
+interface CatalogJson {
+  readonly languages: ReadonlyArray<{
+    readonly pack?: string;
+    readonly packVersion?: string;
+  }>;
+}
+
 const catalog = JSON.parse(
   readFileSync(join(pluginRoot, "catalog.json"), "utf8"),
-);
-const pinnedPackVersion = (pack) =>
-  catalog.languages.find((language) => language.pack === pack).packVersion;
+) as CatalogJson;
+const pinnedPackVersion = (pack: string): string => {
+  const version = catalog.languages.find(
+    (language) => language.pack === pack,
+  )?.packVersion;
+  assert(version);
+  return version;
+};
 
 let copies = 0;
-async function pluginWith(goPack) {
+async function pluginWith(
+  goPack: ((goRoot: string) => void) | undefined,
+): Promise<{
+  goRoot: string;
+  extractor: ReferenceExtractorV1;
+  symbols: SymbolExtractorV2;
+}> {
   const root = join(scratch, `plugin-${copies++}`);
   for (const entry of ["dist", "assets", "catalog.json", "package.json"])
     cpSync(join(pluginRoot, entry), join(root, entry), { recursive: true });
@@ -51,9 +73,9 @@ async function pluginWith(goPack) {
     cpSync(workspaceGo, goRoot, { recursive: true, dereference: true });
     goPack(goRoot);
   }
-  const module = await import(
+  const module = (await import(
     pathToFileURL(join(root, "dist", "index.js")).href
-  );
+  )) as typeof import("../dist/index.js");
   return {
     goRoot,
     extractor: module.createTreeSitterReferenceExtractor(),
@@ -62,7 +84,7 @@ async function pluginWith(goPack) {
 }
 
 const source = 'package a\nimport "os"\nfunc f() { _ = os.Getenv("PORT") }\n';
-const read = (extractor) =>
+const read = (extractor: ReferenceExtractorV1) =>
   extractor.extract({ path: "a.go", content: source, extract: "env" });
 
 describe("Tree-sitter language packs", () => {
@@ -106,7 +128,8 @@ describe("Tree-sitter language packs", () => {
     const { extractor } = await pluginWith((goRoot) => {
       const wasm = join(goRoot, "tree-sitter-go.wasm");
       const bytes = readFileSync(wasm);
-      bytes[bytes.length - 1] ^= 1;
+      const last = bytes.length - 1;
+      bytes[last] = (bytes[last] ?? 0) ^ 1;
       writeFileSync(wasm, bytes);
     });
     const result = await read(extractor);
@@ -130,10 +153,11 @@ describe("Tree-sitter language packs", () => {
 
   it("treats Python and SWI-Prolog like every other language", async () => {
     const { symbols } = await pluginWith(undefined);
-    for (const [path, content, pack] of [
+    const cases: ReadonlyArray<readonly [string, string, string]> = [
       ["a.py", "def f():\n    return 1\n", "@getkibi/lang-python"],
       ["a.plt", "f(1).\n", "@getkibi/lang-prolog"],
-    ]) {
+    ];
+    for (const [path, content, pack] of cases) {
       const result = await symbols.analyze({ path, content });
       assert.equal(result.status, "unsupported", path);
       assert.ok(

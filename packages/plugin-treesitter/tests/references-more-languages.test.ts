@@ -1,11 +1,12 @@
 // executable_for TEST-kibi-tree-sitter-script-references
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
+import type { ReferenceExtract } from "@getkibi/plugin-sdk";
 import { validateReferenceExtractionResult } from "@getkibi/plugin-sdk";
 
-globalThis.fetch = async () => {
+globalThis.fetch = (async () => {
   throw new Error("network access is disabled in this test");
-};
+}) as unknown as typeof fetch;
 
 const { createTreeSitterReferenceExtractor } = await import("../dist/index.js");
 const extractor = createTreeSitterReferenceExtractor();
@@ -14,7 +15,18 @@ const extractor = createTreeSitterReferenceExtractor();
 const HOST_ROW =
   /^(?:\w+ may be a function of namespace [\w\\]+|.+? may define macros(?:, function pointers or unions| or function pointers) this file uses|.+? may be Illuminate\\Support\\Env or a class that extends it|.+? may be sourced by another script, whose folder \$0 names): /;
 
-async function raw(path, content, extract, options = {}) {
+interface ReadOptions {
+  readonly path?: string;
+  readonly callee?: string;
+  readonly key?: string;
+}
+
+async function raw(
+  path: string,
+  content: string,
+  extract: ReferenceExtract,
+  options: ReadOptions = {},
+) {
   const result = await extractor.extract({
     path,
     content,
@@ -26,7 +38,12 @@ async function raw(path, content, extract, options = {}) {
 }
 
 /** Members (sorted, unique) and the lines of the rows that refuse the read. */
-async function read(path, content, extract, options = {}) {
+async function read(
+  path: string,
+  content: string,
+  extract: ReferenceExtract,
+  options: ReadOptions = {},
+) {
   const result = await raw(path, content, extract, options);
   assert.equal(result.status, "ok", JSON.stringify(result));
   return {
@@ -42,7 +59,7 @@ async function read(path, content, extract, options = {}) {
   };
 }
 
-const lines = (...rows) => `${rows.join("\n")}\n`;
+const lines = (...rows: string[]): string => `${rows.join("\n")}\n`;
 
 describe("Terraform and HCL property reader", () => {
   const terraform = lines(
@@ -76,7 +93,7 @@ describe("Terraform and HCL property reader", () => {
       (await read("main.tf", terraform, "property", { key: "cidr" })).members,
       ["0.0.0.0/0", "10.0.0.0/8"],
     );
-    for (const [key, value] of [
+    const pairs: ReadonlyArray<readonly [string, string]> = [
       ["count", "2"],
       ["enabled", "true"],
       ["absent", "null"],
@@ -84,7 +101,8 @@ describe("Terraform and HCL property reader", () => {
       ["policy", "hello\n"],
       ["Environment", "prod"],
       ["quoted", 'a"b é 😀 ${lit} %{x}\n'],
-    ])
+    ];
+    for (const [key, value] of pairs)
       assert.deepEqual(
         (await read("main.tf", terraform, "property", { key })).members,
         [value],
@@ -135,12 +153,13 @@ describe("Terraform and HCL property reader", () => {
       "calls",
       "string_args",
       "thrown",
-    ]) {
+    ] as const) {
       const result = await raw("main.tf", terraform, extract);
       assert.equal(result.status, "unsupported");
       assert.match(result.message, /Terraform configuration has no/);
     }
     const hcl = await raw("x.hcl", 'a = "b"\n', "calls");
+    assert.equal(hcl.status, "unsupported");
     assert.match(hcl.message, /^HCL configuration has no calls/);
   });
 
@@ -470,7 +489,7 @@ describe("Bash reference reader", () => {
   });
 
   it("has no errors or properties to read", async () => {
-    for (const extract of ["thrown", "property"]) {
+    for (const extract of ["thrown", "property"] as const) {
       const result = await raw("s.sh", "echo\n", extract, { key: "k" });
       assert.equal(result.status, "unsupported");
       assert.match(result.message, /^Bash has no/);
@@ -479,16 +498,21 @@ describe("Bash reference reader", () => {
 });
 
 describe("Bash constructs Kibi must not misread", () => {
-  const sh = (content, extract = "env", callee = undefined) =>
-    read("s.sh", content, extract, callee === undefined ? {} : { callee });
+  const sh = (
+    content: string,
+    extract: ReferenceExtract = "env",
+    callee?: string,
+  ) => read("s.sh", content, extract, callee === undefined ? {} : { callee });
 
   it("follows wrapper options and namespaces of the second round", async () => {
-    for (const [extract, content] of [
+    const wrapperCases: ReadonlyArray<readonly [ReferenceExtract, string]> = [
       ["calls", 'ip "$o" netns exec ns rm y\n'],
       ["env", "env -i0\n"],
       ["env", "env --version\n"],
-    ]) {
+    ];
+    for (const [extract, content] of wrapperCases) {
       const result = await raw("s.sh", content, extract);
+      assert.equal(result.status, "ok");
       assert.ok(result.unresolved.length > 0, content);
     }
     assert.deepEqual((await sh("sudo --user=root rm y\n", "calls")).members, [
@@ -499,7 +523,7 @@ describe("Bash constructs Kibi must not misread", () => {
   });
 
   it("reads the second round of Bash constructs exactly or refuses them", async () => {
-    for (const [extract, content] of [
+    const refusedCases: ReadonlyArray<readonly [ReferenceExtract, string]> = [
       ["calls", 'args=(-exec rm -rf {} +); find /tmp/c "${args[@]}"\n'],
       ["calls", "bash /dev/stdin <<'EOF'\nrm -rf x\nEOF\n"],
       ["calls", "BASH_ALIASES[c]='rm -rf x'\nc\n"],
@@ -531,15 +555,19 @@ describe("Bash constructs Kibi must not misread", () => {
         "f(){ declare -A m; m[k]=1; }\ng(){ local m=(); echo ${m[KEY]}; }\n",
       ],
       ["calls", "cat <<EOF\n$[1+2]\nEOF\n"],
-    ]) {
+    ];
+    for (const [extract, content] of refusedCases) {
       const result = await raw("s.sh", content, extract);
       assert.ok(
         result.status === "failed" ||
-          result.unresolved.some((row) => !HOST_ROW.test(row.text)),
+          (result.status === "ok" &&
+            result.unresolved.some((row) => !HOST_ROW.test(row.text))),
         content,
       );
     }
-    for (const [extract, content, callee, members] of [
+    const exactCases: ReadonlyArray<
+      readonly [ReferenceExtract, string, string | null, readonly string[]]
+    > = [
       ["calls", "sudo <<EOF rm -rf /tmp/x\ny\nEOF\n", null, ["rm", "sudo"]],
       [
         "string_args",
@@ -563,7 +591,8 @@ describe("Bash constructs Kibi must not misread", () => {
         [],
       ],
       ["env", 'echo "${X:-~/x}"\n', null, ["X"]],
-    ])
+    ];
+    for (const [extract, content, callee, members] of exactCases)
       assert.deepEqual(
         await sh(content, extract, callee ?? undefined),
         { members, lines: [], rows: [] },
@@ -628,13 +657,14 @@ describe("Bash constructs Kibi must not misread", () => {
   });
 
   it("evaluates [[ -lt ]] operands and array indexes as arithmetic", async () => {
-    for (const [content, name] of [
+    const arithCases: ReadonlyArray<readonly [string, string]> = [
       [lines("n=1", "[[ $n -gt 0 && $n -lt MAX_RETRIES ]]"), "MAX_RETRIES"],
       [lines("f() { local arr[SLOT]=1; }"), "SLOT"],
       [lines("arr=([SLOT]=v [3]=w x)"), "SLOT"],
       [lines("unset a[IDX]"), "IDX"],
       [lines("unset 'a[IDX]'"), "IDX"],
-    ]) {
+    ];
+    for (const [content, name] of arithCases) {
       const env = await sh(content);
       assert.deepEqual(env.members, [name], content);
       assert.ok(env.lines.length > 0, content);
@@ -738,7 +768,7 @@ describe("Bash constructs Kibi must not misread", () => {
   });
 
   it("follows the commands wrappers run", async () => {
-    for (const [content, expected] of [
+    const wrapperRuns: ReadonlyArray<readonly [string, readonly string[]]> = [
       [
         lines("find . -exec chmod {} \\; -exec rm -f {} \\;"),
         ["chmod", "find", "rm"],
@@ -749,7 +779,8 @@ describe("Bash constructs Kibi must not misread", () => {
       [lines("ip netns exec ns rm x"), ["ip", "rm"]],
       [lines("trap -- cleanup EXIT"), ["cleanup", "trap"]],
       [lines("sudo -nE rm x"), ["rm", "sudo"]],
-    ])
+    ];
+    for (const [content, expected] of wrapperRuns)
       assert.deepEqual(
         await sh(content, "calls"),
         { members: expected, lines: [], rows: [] },
@@ -998,7 +1029,7 @@ describe("PHP reference reader", () => {
       "app\\other\\fn",
     ])
       assert.ok(calls.members.includes(name), name);
-    for (const [key, value] of [
+    const propPairs: ReadonlyArray<readonly [string, string]> = [
       ["i", "1000"],
       ["f", "1.5"],
       ["b", "true"],
@@ -1007,7 +1038,8 @@ describe("PHP reference reader", () => {
       ["m", "-1.5"],
       ["mode", "x"],
       ["MODE", "y"],
-    ])
+    ];
+    for (const [key, value] of propPairs)
       assert.deepEqual(
         (await read("a.php", more, "property", { key })).members,
         [value],
@@ -1062,12 +1094,19 @@ describe("PHP reference reader", () => {
 });
 
 describe("PHP constructs Kibi must not misread", () => {
-  const php = (body, extract, options = {}) =>
-    read(options.path ?? "src/a.php", `<?php\n${body}\n`, extract, options);
-  const ok = (members) => ({ members, lines: [], rows: [] });
+  const php = (
+    body: string,
+    extract: ReferenceExtract,
+    options: ReadOptions = {},
+  ) => read(options.path ?? "src/a.php", `<?php\n${body}\n`, extract, options);
+  const ok = (members: readonly string[]) => ({
+    members,
+    lines: [] as number[],
+    rows: [] as string[],
+  });
 
   it("reads constants, writes after initialisation and promoted defaults", async () => {
-    for (const [body, key, expected] of [
+    const cases: ReadonlyArray<readonly [string, string, readonly string[]]> = [
       ["define('DB_HOST', '127.0.0.1');", "DB_HOST", ["127.0.0.1"]],
       [
         "$o = ['acl' => 'private'];\n$o['acl'] = 'public-read';",
@@ -1094,7 +1133,8 @@ describe("PHP constructs Kibi must not misread", () => {
         "db",
         [],
       ],
-    ])
+    ];
+    for (const [body, key, expected] of cases)
       assert.deepEqual(
         await php(body, "property", { key }),
         ok(expected),
@@ -1105,7 +1145,7 @@ describe("PHP constructs Kibi must not misread", () => {
   it("compares numbers by value", async () => {
     const body =
       "$c = ['a' => 0x1F90, 'b' => 0755, 'c' => 1.50, 'd' => 1e3, 'e' => 0o17, 'f' => 0b11, 'g' => -0x10, 'h' => -0.0, 'i' => 1_000];";
-    for (const [key, value] of [
+    const numberCases: ReadonlyArray<readonly [string, string]> = [
       ["a", "8080"],
       ["b", "493"],
       ["c", "1.5"],
@@ -1115,7 +1155,8 @@ describe("PHP constructs Kibi must not misread", () => {
       ["g", "-16"],
       ["h", "0"],
       ["i", "1000"],
-    ])
+    ];
+    for (const [key, value] of numberCases)
       assert.deepEqual(
         (await php(body, "property", { key })).members,
         [value],
@@ -1143,7 +1184,7 @@ describe("PHP constructs Kibi must not misread", () => {
   });
 
   it("refuses property values it cannot vouch for", async () => {
-    for (const [body, key] of [
+    const cases: ReadonlyArray<readonly [string, string]> = [
       ["$a = array_merge(['acl' => 'private'], $x);", "acl"],
       ["$a = ['acl' => 'x'] + $defaults;", "acl"],
       ["$a = ['acl' => 'private', 'acl' => 'public-read'];", "acl"],
@@ -1154,7 +1195,8 @@ describe("PHP constructs Kibi must not misread", () => {
       ["$o->$k = 'y';", "acl"],
       ["$a[] = 'x';", "0"],
       ["define($name, 'x');", "acl"],
-    ])
+    ];
+    for (const [body, key] of cases)
       assert.deepEqual((await php(body, "property", { key })).lines, [2], body);
     assert.deepEqual(
       await php("$a = array_merge(['other' => 1], $x);", "property", {
@@ -1228,13 +1270,14 @@ describe("PHP constructs Kibi must not misread", () => {
   });
 
   it("reads first arguments only where the call is certainly the callee", async () => {
-    for (const [body, callee] of [
+    const cases: ReadonlyArray<readonly [string, string]> = [
       ["exec(command: 'rm -rf /tmp/cache');", "exec"],
       ["exec(...$args);", "exec"],
       ["$this->db->prepare('DELETE FROM song');", "PDO::prepare"],
       ["$this->db->prepare('DELETE FROM song');", "prepare"],
       ["array_map('exec', $commands);", "exec"],
-    ])
+    ];
+    for (const [body, callee] of cases)
       assert.deepEqual(
         (await php(body, "string_args", { callee })).lines,
         [2],
@@ -1278,7 +1321,9 @@ describe("PHP constructs Kibi must not misread", () => {
       ).members,
       ["public-read"],
     );
-    for (const [body, extract, options] of [
+    const secondRoundRefused: ReadonlyArray<
+      readonly [string, ReferenceExtract, ReadOptions?]
+    > = [
       // A class computed at run time may be Reflection.
       ["$f = new $cls('system'); $f->invoke();", "calls"],
       ["$f = new ('Reflection' . 'Function')('passthru');", "calls"],
@@ -1332,7 +1377,8 @@ describe("PHP constructs Kibi must not misread", () => {
       ["$o = array_merge(['acl' => 'a'], $more);", "property", { key: "acl" }],
       ["$o = array_fill_keys(['acl'], 'x');", "property", { key: "acl" }],
       ["$o = [-5 => 'a', 'b'];", "property", { key: "-4" }],
-    ])
+    ];
+    for (const [body, extract, options] of secondRoundRefused)
       assert.ok((await php(body, extract, options)).lines.length > 0, body);
     // Callbacks of builtin classes.
     for (const body of [
@@ -1373,7 +1419,9 @@ describe("PHP constructs Kibi must not misread", () => {
       ["DB_HOST"],
     );
     // Env getters on objects the code names, and on objects it does not.
-    for (const [body, members, refused] of [
+    const envGetterCases: ReadonlyArray<
+      readonly [string, readonly string[], boolean]
+    > = [
       ["(new \\Illuminate\\Support\\Env)->get('A');", ["A"], false],
       [
         "class C extends \\Illuminate\\Support\\Env { function f() { return (new self)->get('B'); } }",
@@ -1388,7 +1436,8 @@ describe("PHP constructs Kibi must not misread", () => {
       ["trait T { function f() { return $this->get('C'); } }", [], true],
       ["(new $cls)->get('D');", [], true],
       ["$repo->get('E');", [], false],
-    ]) {
+    ];
+    for (const [body, members, refused] of envGetterCases) {
       const result = await php(body, "env");
       assert.deepEqual(
         [result.members, result.lines.length > 0],
@@ -1692,7 +1741,7 @@ describe("C reference reader", () => {
     // After `#define getenv my_getenv`, GE("A") and getenv(name) call my_getenv.
     assert.deepEqual(env.lines, [9, 11, 12, 13, 16, 20, 21, 25]);
     assert.match(
-      env.rows[0],
+      env.rows[0] ?? "",
       /^local\.h may define macros or function pointers this file uses: /,
     );
     const calls = await read("src/a.c", tricky, "calls");
@@ -1731,13 +1780,14 @@ describe("C reference reader", () => {
       assert.ok(calls.members.includes(name), name);
     assert.ok(!calls.members.includes("FAST"));
     assert.ok(!calls.members.includes("old_fn"));
-    for (const [key, values] of [
+    const propExpected: ReadonlyArray<readonly [string, readonly string[]]> = [
       ["k", ["ab", "s"]],
       ["n", ["-3", "4"]],
       // A character constant is a number Kibi does not spell: refused.
       ["c", []],
       ["v", ["NULL"]],
-    ])
+    ];
+    for (const [key, values] of propExpected)
       assert.deepEqual(
         (await read("a.c", more, "property", { key })).members,
         values,
@@ -1804,13 +1854,22 @@ describe("C reference reader", () => {
 });
 
 describe("C constructs Kibi must not misread", () => {
-  const c = (content, extract, options = {}) =>
-    read("a.c", `${content}\n`, extract, options);
-  const ok = (members) => ({ members, lines: [], rows: [] });
+  const c = (
+    content: string,
+    extract: ReferenceExtract,
+    options: ReadOptions = {},
+  ) => read("a.c", `${content}\n`, extract, options);
+  const ok = (members: readonly string[]) => ({
+    members,
+    lines: [] as number[],
+    rows: [] as string[],
+  });
 
   it("reads a macro's own name in its body as the function", async () => {
     // `#define getenv(n) (log(n), getenv(n))` still reads the variable.
-    for (const [content, extract, options] of [
+    const selfMacroCases: ReadonlyArray<
+      readonly [string, ReferenceExtract, ReadOptions?]
+    > = [
       [
         '#define getenv(n) (log_access(n), getenv(n))\nvoid f(void) { getenv("A"); }',
         "env",
@@ -1835,7 +1894,8 @@ describe("C constructs Kibi must not misread", () => {
         "#define getenv(n) cfg(n)\n#define LOOKUP getenv\nvoid f(void) { reg(LOOKUP); }",
         "env",
       ],
-    ])
+    ];
+    for (const [content, extract, options] of selfMacroCases)
       assert.deepEqual(
         (await c(content, extract, options)).lines.length > 0,
         true,
@@ -1859,7 +1919,7 @@ describe("C constructs Kibi must not misread", () => {
   });
 
   it("refuses aliases, pragmas and environment entry points", async () => {
-    for (const [content, extract] of [
+    const aliasCases: ReadonlyArray<readonly [string, ReferenceExtract]> = [
       [
         '#define log_line(m) system(m)\n_Pragma("push_macro(\\"log_line\\")")\nvoid f(void) { log_line("x"); }',
         "calls",
@@ -1884,11 +1944,13 @@ describe("C constructs Kibi must not misread", () => {
       ["void f(void) { int n; sys\\\ntem(n); }", "calls"],
       ['// C:\\old\\ \nvoid f(void) { system("x"); }', "calls"],
       ['// what??/\nvoid f(void) { system("x"); }', "calls"],
-    ]) {
+    ];
+    for (const [content, extract] of aliasCases) {
       const result = await raw("a.c", `${content}\n`, extract);
       assert.ok(
         result.status === "failed" ||
-          result.unresolved.some((row) => !HOST_ROW.test(row.text)),
+          (result.status === "ok" &&
+            result.unresolved.some((row) => !HOST_ROW.test(row.text))),
         content,
       );
     }
@@ -1924,9 +1986,9 @@ describe("C constructs Kibi must not misread", () => {
   });
 
   it("reads numbers by value and refuses overridden fields", async () => {
-    const value = async (text) =>
+    const value = async (text: string) =>
       c(`struct s v = { .n = ${text} };`, "property", { key: "n" });
-    for (const [text, members] of [
+    const numberCases: ReadonlyArray<readonly [string, readonly string[]]> = [
       ["0x1F90", ["8080"]],
       ["017", ["15"]],
       ["0b101", ["5"]],
@@ -1938,7 +2000,8 @@ describe("C constructs Kibi must not misread", () => {
       ["-0x10", ["-16"]],
       ["-0", ["0"]],
       ["- 0", ["0"]],
-    ])
+    ];
+    for (const [text, members] of numberCases)
       assert.deepEqual((await value(text)).members, members, text);
     for (const text of [
       "'x'",
@@ -1970,7 +2033,9 @@ describe("C constructs Kibi must not misread", () => {
   });
 
   it("refuses what macros may decide", async () => {
-    for (const [content, extract] of [
+    const macroDecisionCases: ReadonlyArray<
+      readonly [string, ReferenceExtract]
+    > = [
       [
         '#ifndef run_task\n#define run_task system\nint main(void) { return run_task("rm"); }\n#endif',
         "calls",
@@ -1995,7 +2060,8 @@ describe("C constructs Kibi must not misread", () => {
         "#define getenv(n) cfg_get(n)\nvoid f(void) { register_lookup(getenv); }",
         "env",
       ],
-    ])
+    ];
+    for (const [content, extract] of macroDecisionCases)
       assert.ok((await c(content, extract)).lines.length > 0, content);
     assert.deepEqual(
       await c(
@@ -2007,44 +2073,46 @@ describe("C constructs Kibi must not misread", () => {
   });
 
   it("lists every function a macro body may call or hand on", async () => {
-    for (const [content, expected] of [
+    const macroBodyCases: ReadonlyArray<readonly [string, readonly string[]]> =
       [
-        '#define RUN (system)\nint main(void) { return RUN("x"); }',
-        ["RUN", "system"],
-      ],
-      [
-        '#define RUN ((int (*)(const char *))system)\nvoid f(void) { RUN("x"); }',
-        ["RUN", "system"],
-      ],
-      [
-        '#define RUN(c) system \\\n(c)\nvoid f(void) { RUN("x"); }',
-        ["RUN", "system"],
-      ],
-      [
-        '#define SPAWN(cmd) run_cb(system, cmd)\nvoid f(void) { SPAWN("x"); }',
-        ["SPAWN", "run_cb", "system"],
-      ],
-      [
-        '#define RUN(x) _Generic((x), char*: system, default: puts)(x)\nvoid f(void) { RUN("x"); }',
-        ["RUN", "puts", "system"],
-      ],
-      [
-        "#define system(c) safe_system(c)\nvoid f(void) { on_command(system); }",
-        ["on_command", "system"],
-      ],
-      [
-        "void f(void) { on_command((system)); on_command(*system); }",
-        ["on_command", "system"],
-      ],
-      [
-        "#define MAX(a, b) ((a) > (b) ? (a) : (b))\nvoid f(size_t n) { n = MAX(n, 2); }",
-        ["MAX"],
-      ],
-      [
-        "void set_allocator(void *(*malloc)(size_t), void (*free)(void *));\nvoid f(void *p) { free(p); }",
-        ["free"],
-      ],
-    ])
+        [
+          '#define RUN (system)\nint main(void) { return RUN("x"); }',
+          ["RUN", "system"],
+        ],
+        [
+          '#define RUN ((int (*)(const char *))system)\nvoid f(void) { RUN("x"); }',
+          ["RUN", "system"],
+        ],
+        [
+          '#define RUN(c) system \\\n(c)\nvoid f(void) { RUN("x"); }',
+          ["RUN", "system"],
+        ],
+        [
+          '#define SPAWN(cmd) run_cb(system, cmd)\nvoid f(void) { SPAWN("x"); }',
+          ["SPAWN", "run_cb", "system"],
+        ],
+        [
+          '#define RUN(x) _Generic((x), char*: system, default: puts)(x)\nvoid f(void) { RUN("x"); }',
+          ["RUN", "puts", "system"],
+        ],
+        [
+          "#define system(c) safe_system(c)\nvoid f(void) { on_command(system); }",
+          ["on_command", "system"],
+        ],
+        [
+          "void f(void) { on_command((system)); on_command(*system); }",
+          ["on_command", "system"],
+        ],
+        [
+          "#define MAX(a, b) ((a) > (b) ? (a) : (b))\nvoid f(size_t n) { n = MAX(n, 2); }",
+          ["MAX"],
+        ],
+        [
+          "void set_allocator(void *(*malloc)(size_t), void (*free)(void *));\nvoid f(void *p) { free(p); }",
+          ["free"],
+        ],
+      ];
+    for (const [content, expected] of macroBodyCases)
       assert.deepEqual(await c(content, "calls"), ok(expected), content);
   });
 
@@ -2226,7 +2294,7 @@ describe("reader edge cases", () => {
       ["dir/a.h", "stdio.h"],
     );
     // An escape C does not define: the header's name is unknown.
-    for (const extract of ["imports", "calls"])
+    for (const extract of ["imports", "calls"] as const)
       assert.deepEqual(
         (await read("a.c", lines('#include "a\\q.h"'), extract)).lines,
         [1],
@@ -2276,11 +2344,11 @@ describe("reader edge cases", () => {
 });
 
 describe("Terraform and HCL values Kibi must not misread", () => {
-  const property = (content, key = "acl", path = "main.tf") =>
+  const property = (content: string, key = "acl", path = "main.tf") =>
     read(path, content, "property", { key });
 
   it("reads strings, numbers and heredocs as Terraform holds them", async () => {
-    for (const [content, key, members] of [
+    const cases: ReadonlyArray<readonly [string, string, readonly string[]]> = [
       ['locals {\n  d = " "\n}', "d", [" "]],
       ['locals {\n  acl = "private "\n}', "acl", ["private "]],
       ['locals {\n  x = { " acl " = "public-read" }\n}', "acl", []],
@@ -2298,7 +2366,8 @@ describe("Terraform and HCL values Kibi must not misread", () => {
         "acl",
         [],
       ],
-    ])
+    ];
+    for (const [content, key, members] of cases)
       assert.deepEqual(
         (await property(`${content}\n`, key)).members,
         members,
@@ -2489,7 +2558,7 @@ describe("Terraform and HCL values Kibi must not misread", () => {
   });
 
   it("reads round-three values exactly: NFC identifier keys, typed defaults, blanks", async () => {
-    for (const [content, key, members] of [
+    const cases: ReadonlyArray<readonly [string, string, readonly string[]]> = [
       ['locals {\n  x = { café = "public-read" }\n}', "café", ["public-read"]],
       ["locals {\n  p = <<EOT\nhello\n\u000bEOT\n}", "p", ["hello\n"]],
       [
@@ -2533,7 +2602,8 @@ describe("Terraform and HCL values Kibi must not misread", () => {
         ["null"],
       ],
       [`locals {\n  n = 1${"0".repeat(149)}\n}`, "n", [`1${"0".repeat(149)}`]],
-    ])
+    ];
+    for (const [content, key, members] of cases)
       assert.deepEqual(
         (await property(`${content}\n`, key)).members,
         members,
@@ -2542,7 +2612,7 @@ describe("Terraform and HCL values Kibi must not misread", () => {
   });
 
   it("refuses values evaluation may drop, convert or recompose", async () => {
-    for (const [content, key] of [
+    const cases: ReadonlyArray<readonly [string, string]> = [
       ['locals {\n  x = { "ac\\n${~ local.e}l" = "public-read" }\n}', "acl"],
       ['locals {\n  x = { "a${local.e~}\\r\\ncl" = "public-read" }\n}', "acl"],
       [
@@ -2603,7 +2673,8 @@ describe("Terraform and HCL values Kibi must not misread", () => {
         'variable "b" {\n  type = object({\n    s = optional(object({ m = string }), { acl = "x" })\n  })\n}',
         "acl",
       ],
-    ]) {
+    ];
+    for (const [content, key] of cases) {
       const result = await property(`${content}\n`, key);
       assert.ok(result.lines.length > 0, content);
     }
@@ -2611,10 +2682,16 @@ describe("Terraform and HCL values Kibi must not misread", () => {
 });
 
 describe("PHP and C forms of the fourth round", () => {
-  const php = (body, extract, options = {}) =>
-    read("src/a.php", `<?php\n${body}\n`, extract, options);
-  const refused = async (body, extract, options = {}) =>
-    (await php(body, extract, options)).lines.length > 0;
+  const php = (
+    body: string,
+    extract: ReferenceExtract,
+    options: ReadOptions = {},
+  ) => read("src/a.php", `<?php\n${body}\n`, extract, options);
+  const refused = async (
+    body: string,
+    extract: ReferenceExtract,
+    options: ReadOptions = {},
+  ) => (await php(body, extract, options)).lines.length > 0;
 
   it("refuses PHP values set through constructors, references and runtime APIs", async () => {
     for (const body of [
@@ -2763,7 +2840,7 @@ describe("PHP and C forms of the fourth round", () => {
 });
 
 describe("Terraform values of the fourth round", () => {
-  const property = (content, key = "acl", path = "main.tf") =>
+  const property = (content: string, key = "acl", path = "main.tf") =>
     read(path, content, "property", { key });
 
   it("refuses values a later key, an operator or a directive drops", async () => {
@@ -2823,15 +2900,21 @@ describe("Terraform values of the fourth round", () => {
 });
 
 describe("script-language constructs of the third round", () => {
-  const sh = (content, extract = "env") =>
+  const sh = (content: string, extract: ReferenceExtract = "env") =>
     read("dir/a.sh", `#!/bin/bash\n${content}\n`, extract);
-  const php = (body, extract, options = {}) =>
-    read("src/a.php", `<?php\n${body}\n`, extract, options);
-  const c = (content, extract, options = {}) =>
-    read("src/a.c", `${content}\n`, extract, options);
+  const php = (
+    body: string,
+    extract: ReferenceExtract,
+    options: ReadOptions = {},
+  ) => read("src/a.php", `<?php\n${body}\n`, extract, options);
+  const c = (
+    content: string,
+    extract: ReferenceExtract,
+    options: ReadOptions = {},
+  ) => read("src/a.c", `${content}\n`, extract, options);
 
   it("refuses Bash code that rebinds commands, evaluates data or hides environment reads", async () => {
-    for (const [content, extract] of [
+    const cases: ReadonlyArray<readonly [string, ReferenceExtract]> = [
       ["cat <<EOT\n`rm -rf /tmp/x`\nEOT", "calls"],
       ["printf -v 'BASH_CMDS[ls]' '%s' /bin/rm; ls -rf x", "calls"],
       ["PS4=$'+\\x24(rm -rf x)'; set -x; echo", "calls"],
@@ -2854,7 +2937,8 @@ describe("script-language constructs of the third round", () => {
       ["cd /proc/self && cat environ", "env"],
       ['echo "${m[KEY]}"; declare -A m=([KEY]=1)', "env"],
       ['cd /tmp\nsource "$(dirname "$0")/lib.sh"', "imports"],
-    ]) {
+    ];
+    for (const [content, extract] of cases) {
       const result = await sh(content, extract);
       assert.ok(result.lines.length > 0, content);
     }
@@ -2890,7 +2974,7 @@ describe("script-language constructs of the third round", () => {
     );
     assert.deepEqual(zero.members, ["dir/lib.sh"]);
     assert.deepEqual(zero.lines, []);
-    assert.match(zero.rows[0], /^a\.sh may be sourced by another script/);
+    assert.match(zero.rows[0] ?? "", /^a\.sh may be sourced by another script/);
     assert.deepEqual(
       await sh(
         'x="$(cd /tmp && pwd)"\nsource "$(dirname "$0")/lib.sh"',
@@ -2909,7 +2993,9 @@ describe("script-language constructs of the third round", () => {
   });
 
   it("refuses PHP callables, rebinding and writes it cannot follow", async () => {
-    for (const [body, extract, options] of [
+    const cases: ReadonlyArray<
+      readonly [string, ReferenceExtract, ReadOptions?]
+    > = [
       [
         "array_map(exec(...), ['rm -rf /tmp/cache']);",
         "string_args",
@@ -2951,7 +3037,8 @@ describe("script-language constructs of the third round", () => {
         "function g() { try { x(); } catch (\\Throwable $e) { wrap($e); throw $e; } }",
         "thrown",
       ],
-    ]) {
+    ];
+    for (const [body, extract, options] of cases) {
       const result = await php(body, extract, options);
       assert.ok(result.lines.length > 0, body);
     }
@@ -2993,7 +3080,9 @@ describe("script-language constructs of the third round", () => {
   });
 
   it("refuses C macros, pointers and initializers the preprocessor or a union decides", async () => {
-    for (const [content, extract, options] of [
+    const cases: ReadonlyArray<
+      readonly [string, ReferenceExtract, ReadOptions]
+    > = [
       ['void f(void) { host->getenv("API_TOKEN"); }', "env", {}],
       ['void f(void) { ops->exec("rm"); }', "calls", {}],
       [
@@ -3037,7 +3126,8 @@ describe("script-language constructs of the third round", () => {
         "env",
         {},
       ],
-    ]) {
+    ];
+    for (const [content, extract, options] of cases) {
       const result = await c(content, extract, options);
       assert.ok(
         result.lines.length > 0 || result.members.includes("A"),
@@ -3067,7 +3157,9 @@ describe("script-language constructs of the third round", () => {
   });
 
   it("refuses the last C reads round three found", async () => {
-    for (const [content, extract, options] of [
+    const cases: ReadonlyArray<
+      readonly [string, ReferenceExtract, ReadOptions]
+    > = [
       [
         '#include <stdio.h>\n#define PROC_SELF "/proc/self/"\nvoid f(void) { fopen(PROC_SELF "environ", "r"); }',
         "env",
@@ -3078,7 +3170,8 @@ describe("script-language constructs of the third round", () => {
         "calls",
         {},
       ],
-    ]) {
+    ];
+    for (const [content, extract, options] of cases) {
       const result = await c(content, extract, options);
       assert.ok(result.lines.length > 0, content);
     }
@@ -3133,7 +3226,7 @@ describe("script-language constructs of the third round", () => {
       ).lines.length > 0,
     );
     // A data:// include runs code the file does not show.
-    for (const extract of ["calls", "env"])
+    for (const extract of ["calls", "env"] as const)
       assert.ok(
         (
           await php(

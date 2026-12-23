@@ -227,6 +227,32 @@ describe("repository tsconfig strictness and project-references contract", () =>
     expect(pluginTestsCfg.include).toContain(
       "packages/plugin-sdk/tests/**/*.ts",
     );
+    expect(pluginTestsCfg.include).toContain(
+      "packages/plugin-treesitter/tests/**/*.ts",
+    );
+
+    const vibeCfg = readJson<TsConfigJson>(
+      path.join(ROOT, "packages/vibe/tsconfig.json"),
+    );
+    expect(vibeCfg.include).toContain("tests/**/*.ts");
+  });
+
+  test("vibe and plugin-treesitter test suites are authored as strict .test.ts files with zero untyped .test.js or .test.mjs leftovers", () => {
+    for (const relDir of [
+      "packages/vibe/tests",
+      "packages/plugin-treesitter/tests",
+    ]) {
+      const files = readdirSync(path.join(ROOT, relDir)).filter((name) =>
+        /\.test\./.test(name),
+      );
+      expect(files.length, `${relDir} test count`).toBeGreaterThan(0);
+      for (const file of files) {
+        expect(
+          file.endsWith(".test.ts"),
+          `${relDir}/${file} must use .test.ts`,
+        ).toBe(true);
+      }
+    }
   });
 
   test("a clean install resolves every type package and tsc -b accepts the project graph", () => {

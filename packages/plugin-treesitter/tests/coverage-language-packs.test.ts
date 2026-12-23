@@ -4,6 +4,7 @@ import fs from "node:fs";
 import Module, { syncBuiltinESMExports } from "node:module";
 import { describe, it, mock } from "node:test";
 import { Worker } from "node:worker_threads";
+import type { TreeSitterLanguage } from "../dist/catalog.js";
 
 // These tests change what the installed packs look like to this process (or
 // to one parser worker) without touching the packs on disk: Node's live
@@ -12,22 +13,72 @@ import { Worker } from "node:worker_threads";
 const nodeOnly =
   process.versions.bun !== undefined && "needs Node live builtin bindings";
 
+interface CatalogEntry {
+  readonly id: string;
+  readonly asset: string;
+  readonly assetBytes: number;
+  readonly assetSha256: string;
+  readonly pack: string;
+  readonly packVersion: string;
+}
+
+interface CatalogJson {
+  readonly pluginVersion: string;
+  readonly languages: readonly CatalogEntry[];
+}
+
+interface FsOverrides {
+  readonly existsSync?: (path: string, real: () => boolean) => boolean;
+  readonly readFileSync?: (
+    path: string,
+    real: () => string | Buffer,
+  ) => string | Buffer;
+}
+
+type ResolveFilename = (
+  this: unknown,
+  request: string,
+  ...rest: unknown[]
+) => string;
+
+const internalModule = Module as unknown as {
+  _resolveFilename: ResolveFilename;
+};
+
 const packs = await import("../dist/language-packs.js");
 const catalog = JSON.parse(
   fs.readFileSync(new URL("../catalog.json", import.meta.url), "utf8"),
-);
-const entry = (id) => catalog.languages.find((item) => item.id === id);
+) as CatalogJson;
+const entry = (id: string): CatalogEntry => {
+  const found = catalog.languages.find((item) => item.id === id);
+  assert(found);
+  return found;
+};
 
 /** Run `body` with fs functions answering differently for matching paths. */
-async function withFs(overrides, body) {
-  for (const [name, replace] of Object.entries(overrides)) {
-    const original = fs[name];
-    mock.method(fs, name, (path, ...rest) => {
-      const answer = replace(String(path), () =>
-        original.call(fs, path, ...rest),
-      );
-      return answer;
-    });
+async function withFs<T>(
+  overrides: FsOverrides,
+  body: () => T | Promise<T>,
+): Promise<T> {
+  if (overrides.existsSync !== undefined) {
+    const replace = overrides.existsSync;
+    const original = fs.existsSync;
+    mock.method(fs, "existsSync", ((path: fs.PathLike) =>
+      replace(String(path), () =>
+        original.call(fs, path),
+      )) as typeof fs.existsSync);
+  }
+  if (overrides.readFileSync !== undefined) {
+    const replace = overrides.readFileSync;
+    const original = fs.readFileSync;
+    mock.method(fs, "readFileSync", ((
+      path: fs.PathOrFileDescriptor,
+      ...rest: unknown[]
+    ) =>
+      replace(
+        String(path),
+        () => Reflect.apply(original, fs, [path, ...rest]) as string | Buffer,
+      )) as typeof fs.readFileSync);
   }
   syncBuiltinESMExports();
   try {
@@ -64,13 +115,14 @@ describe("language pack resolution in the host", { skip: nodeOnly }, () => {
         packs.devInstallLine(member, "x@1"),
         "npm install --save-dev x@1",
       );
-      for (const [lockfile, command] of [
+      const lockfiles: ReadonlyArray<readonly [string, string]> = [
         ["package-lock.json", "npm install --save-dev x@1"],
         ["bun.lockb", "bun add -d x@1"],
         ["bun.lock", "bun add -d x@1"],
         ["yarn.lock", "yarn add -D x@1"],
         ["pnpm-lock.yaml", "pnpm add -D x@1"],
-      ]) {
+      ];
+      for (const [lockfile, command] of lockfiles) {
         fs.writeFileSync(path.join(root, lockfile), "");
         assert.equal(packs.devInstallLine(member, "x@1"), command);
       }
@@ -80,7 +132,7 @@ describe("language pack resolution in the host", { skip: nodeOnly }, () => {
   });
 
   it("refuses a language the catalog does not know", () => {
-    assert.throws(() => packs.languagePackOf("cobol"), {
+    assert.throws(() => packs.languagePackOf("cobol" as TreeSitterLanguage), {
       message: "catalog.json has no entry for cobol",
     });
   });
@@ -103,10 +155,15 @@ describe("language pack resolution in the host", { skip: nodeOnly }, () => {
   });
 
   it("reports a pack Node cannot resolve", async () => {
-    const original = Module._resolveFilename;
-    Module._resolveFilename = function (request, ...rest) {
+    const original = internalModule._resolveFilename;
+    internalModule._resolveFilename = function (
+      request: string,
+      ...rest: unknown[]
+    ) {
       if (request === "@getkibi/lang-ruby/package.json") {
-        const error = new Error(`Cannot find module '${request}'`);
+        const error: NodeJS.ErrnoException = new Error(
+          `Cannot find module '${request}'`,
+        );
         error.code = "MODULE_NOT_FOUND";
         throw error;
       }
@@ -114,19 +171,20 @@ describe("language pack resolution in the host", { skip: nodeOnly }, () => {
     };
     try {
       const problem = packs.languagePackProblem("ruby");
-      assert.equal(problem?.code, packs.LANGUAGE_PACK_MISSING);
+      assert(problem);
+      assert.equal(problem.code, packs.LANGUAGE_PACK_MISSING);
       assert.ok(
         problem.message.startsWith(
           `Ruby files need @getkibi/lang-ruby ${entry("ruby").packVersion}`,
         ),
       );
     } finally {
-      Module._resolveFilename = original;
+      internalModule._resolveFilename = original;
     }
   });
 
   it("reports another installed version and lets other manifest errors through", async () => {
-    const manifest = (text) => ({
+    const manifest = (text: string): FsOverrides => ({
       readFileSync: (path, real) =>
         path.endsWith("lang-java/package.json") ? text : real(),
     });
@@ -136,7 +194,8 @@ describe("language pack resolution in the host", { skip: nodeOnly }, () => {
       ),
       () => packs.languagePackProblem("java"),
     );
-    assert.equal(other?.code, packs.LANGUAGE_PACK_VERSION);
+    assert(other);
+    assert.equal(other.code, packs.LANGUAGE_PACK_VERSION);
     assert.match(other.message, /but 99\.0\.0 is installed/);
     await withFs(manifest("{ not json"), () =>
       assert.throws(() => packs.languagePackProblem("java"), SyntaxError),
@@ -152,16 +211,25 @@ describe("language pack resolution in the host", { skip: nodeOnly }, () => {
    * Run `body` while only the unscoped name of `id`'s pack resolves, to the
    * real pack directory, with its manifest renamed to the unscoped name.
    */
-  async function withLegacyPack(id, flipGrammar, body) {
+  async function withLegacyPack<T>(
+    id: TreeSitterLanguage,
+    flipGrammar: boolean | "missing",
+    body: () => T | Promise<T>,
+  ): Promise<T> {
     const scoped = entry(id).pack;
     const legacy = packs.legacyPackName(scoped);
     const realManifest = Module.createRequire(import.meta.url).resolve(
       `${scoped}/package.json`,
     );
-    const original = Module._resolveFilename;
-    Module._resolveFilename = function (request, ...rest) {
+    const original = internalModule._resolveFilename;
+    internalModule._resolveFilename = function (
+      request: string,
+      ...rest: unknown[]
+    ) {
       if (request === `${scoped}/package.json`) {
-        const error = new Error(`Cannot find module '${request}'`);
+        const error: NodeJS.ErrnoException = new Error(
+          `Cannot find module '${request}'`,
+        );
         error.code = "MODULE_NOT_FOUND";
         throw error;
       }
@@ -182,14 +250,14 @@ describe("language pack resolution in the host", { skip: nodeOnly }, () => {
             if (flipGrammar !== true || !path.endsWith(entry(id).asset))
               return value;
             const copy = Buffer.from(value);
-            copy[0] ^= 1;
+            copy[0] = (copy[0] ?? 0) ^ 1;
             return copy;
           },
         },
         body,
       );
     } finally {
-      Module._resolveFilename = original;
+      internalModule._resolveFilename = original;
     }
   }
 
@@ -204,7 +272,8 @@ describe("language pack resolution in the host", { skip: nodeOnly }, () => {
     const problem = await withLegacyPack("csharp", true, () =>
       packs.languagePackProblem("csharp"),
     );
-    assert.equal(problem?.code, packs.LANGUAGE_PACK_VERSION);
+    assert(problem);
+    assert.equal(problem.code, packs.LANGUAGE_PACK_VERSION);
     assert.ok(
       problem.message.includes(
         `the installed kibi-lang-csharp 1.0.0 does not carry that grammar. Run: ${packs.devInstallLine(process.cwd(), `@getkibi/lang-csharp@${entry("csharp").packVersion}`)}`,
@@ -221,17 +290,17 @@ describe("language pack resolution in the host", { skip: nodeOnly }, () => {
     const bytes = packs.grammarSource("rust");
     assert.ok(bytes instanceof Uint8Array);
     assert.equal(bytes.byteLength, entry("rust").assetBytes);
-    const flipped = (path, real) => {
+    const flipped: NonNullable<FsOverrides["readFileSync"]> = (path, real) => {
       const value = real();
       if (!path.endsWith("tree-sitter-rust.wasm")) return value;
       const copy = Buffer.from(value);
-      copy[0] ^= 1;
+      copy[0] = (copy[0] ?? 0) ^ 1;
       return copy;
     };
     await withFs({ readFileSync: flipped }, () =>
       assert.throws(
         () => packs.grammarSource("rust"),
-        (error) => {
+        (error: unknown) => {
           assert.ok(error instanceof packs.LanguagePackError);
           assert.equal(error.name, "LanguagePackError");
           assert.equal(error.code, packs.LANGUAGE_PACK_MISMATCH);
@@ -255,7 +324,7 @@ describe(
         createTreeSitterReferenceExtractor,
         createTreeSitterSymbolExtractor,
       } = await import("../dist/index.js");
-      const gone = {
+      const gone: FsOverrides = {
         existsSync: (path, real) =>
           /lang-(?:python|go)\/package\.json$/.test(path) ? false : real(),
       };
@@ -273,7 +342,8 @@ describe(
         ]),
       );
       assert.equal(symbols.status, "unsupported");
-      assert.equal(symbols.diagnostics[0].code, packs.LANGUAGE_PACK_MISSING);
+      assert.equal(symbols.diagnostics[0]?.code, packs.LANGUAGE_PACK_MISSING);
+      assert(symbols.module.fallbackReason);
       assert.ok(
         symbols.module.fallbackReason.includes(
           packs.devInstallLine(
@@ -294,11 +364,34 @@ describe(
   },
 );
 
+interface WorkerFailureReply {
+  readonly ok: false;
+  readonly code: string;
+  readonly message: string;
+}
+
+interface WorkerSuccessReply {
+  readonly ok: true;
+}
+
+type FaultyWorkerResult = WorkerFailureReply | WorkerSuccessReply;
+
+interface FaultyWorkerMessage {
+  readonly id?: number;
+  readonly ready?: boolean;
+  readonly probe?: string;
+  readonly result?: FaultyWorkerResult;
+}
+
 /**
  * Start the real parser worker with its grammar reads failing in one way,
  * and ask it for one symbol analysis and one reference read.
  */
-async function faultyWorker(fault) {
+async function faultyWorker(fault: "bytes" | "error" | "value"): Promise<{
+  analysis: FaultyWorkerResult;
+  references: FaultyWorkerResult;
+  fetched: string | undefined;
+}> {
   const worker = new Worker(
     `
     const fs = require("node:fs");
@@ -338,22 +431,25 @@ async function faultyWorker(fault) {
       },
     },
   );
-  const replies = new Map();
-  const waiting = new Map();
-  worker.on("message", (message) => {
-    const key = message.ready
-      ? "ready"
-      : message.probe !== undefined
-        ? "probe"
-        : message.id;
+  type ReplyKey = number | "ready" | "probe";
+  const replies = new Map<ReplyKey, FaultyWorkerMessage>();
+  const waiting = new Map<ReplyKey, (message: FaultyWorkerMessage) => void>();
+  worker.on("message", (message: FaultyWorkerMessage) => {
+    let key: ReplyKey | undefined;
+    if (message.ready) key = "ready";
+    else if (message.probe !== undefined) key = "probe";
+    else key = message.id;
     if (key === undefined) return;
     replies.set(key, message);
     waiting.get(key)?.(message);
   });
-  const reply = (key) =>
-    replies.has(key)
-      ? Promise.resolve(replies.get(key))
-      : new Promise((resolve) => waiting.set(key, resolve));
+  const reply = (key: ReplyKey): Promise<FaultyWorkerMessage> => {
+    const existing = replies.get(key);
+    if (existing !== undefined) return Promise.resolve(existing);
+    return new Promise((resolve) => {
+      waiting.set(key, resolve);
+    });
+  };
   await reply("ready");
   worker.postMessage({ id: 1, language: "go", content: "package a\n" });
   worker.postMessage({
@@ -369,6 +465,8 @@ async function faultyWorker(fault) {
     reply("probe"),
   ]);
   await worker.terminate();
+  assert(analysis.result);
+  assert(references.result);
   return {
     analysis: analysis.result,
     references: references.result,

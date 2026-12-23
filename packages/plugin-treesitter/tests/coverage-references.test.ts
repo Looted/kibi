@@ -1,11 +1,12 @@
 // executable_for TEST-kibi-tree-sitter-references
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
+import type { ReferenceExtract } from "@getkibi/plugin-sdk";
 import { validateReferenceExtractionResult } from "@getkibi/plugin-sdk";
 
-globalThis.fetch = async () => {
+globalThis.fetch = (async () => {
   throw new Error("network access is disabled in this test");
-};
+}) as unknown as typeof fetch;
 
 const { createTreeSitterReferenceExtractor } = await import("../dist/index.js");
 const extractor = createTreeSitterReferenceExtractor();
@@ -13,13 +14,18 @@ const extractor = createTreeSitterReferenceExtractor();
 /**
  * A Go env row about a name another file of the package may declare, or an
  * import the project may provide: the host drops it once it has checked
- * those files (references.test.js covers these rows).
+ * those files (references.test.ts covers these rows).
  */
 const PACKAGE_ROW =
   /^(?:\w+ may be declared in another file of the package|\S+ may be a package of the project): /;
 
 /** Read one extract of an inline file; members are sorted, lines unique. */
-async function read(path, content, extract, options = {}) {
+async function read(
+  path: string,
+  content: string,
+  extract: ReferenceExtract,
+  options: { readonly callee?: string; readonly key?: string } = {},
+) {
   const result = await extractor.extract({
     path,
     content,
@@ -40,7 +46,7 @@ async function read(path, content, extract, options = {}) {
   };
 }
 
-const go = (body) => `package a\n${body}\n`;
+const go = (body: string): string => `package a\n${body}\n`;
 
 describe("Go reference reader edge cases", () => {
   it("reads raw, escaped and missing environment names", async () => {

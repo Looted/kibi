@@ -2,23 +2,39 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { describe, it } from "node:test";
+import type {
+  ReferenceExtract,
+  ReferenceExtractionResultV1,
+  UnresolvedReferenceV1,
+} from "@getkibi/plugin-sdk";
 import {
   validateKibiPlugin,
   validateReferenceExtractionResult,
 } from "@getkibi/plugin-sdk";
 
-globalThis.fetch = async () => {
+globalThis.fetch = (async () => {
   throw new Error("network access is disabled in this test");
-};
+}) as unknown as typeof fetch;
 
 const { createTreeSitterReferenceExtractor, default: plugin } = await import(
   "../dist/index.js"
 );
 const extractor = createTreeSitterReferenceExtractor();
-const fixture = (relativePath) =>
+const fixture = (relativePath: string): Promise<string> =>
   readFile(new URL(`./fixtures/${relativePath}`, import.meta.url), "utf8");
 
-async function read(path, extract, options = {}) {
+interface ReadOptions {
+  readonly callee?: string;
+  readonly key?: string;
+}
+
+type OkReferenceResult = Extract<ReferenceExtractionResultV1, { status: "ok" }>;
+
+async function read(
+  path: string,
+  extract: ReferenceExtract,
+  options: ReadOptions = {},
+): Promise<ReferenceExtractionResultV1> {
   const result = await extractor.extract({
     path,
     content: await fixture(path),
@@ -42,19 +58,27 @@ const SHADOW_ROW =
  * it; elsewhere it is neither a read row nor a shadow.
  */
 const PROJECT_PACKAGE_ROW = /^\S+ may be a package of the project: /;
-const readRows = (result) =>
+const readRows = (result: OkReferenceResult): UnresolvedReferenceV1[] =>
   result.unresolved.filter(
     (row) => !SHADOW_ROW.test(row.text) && !PROJECT_PACKAGE_ROW.test(row.text),
   );
 
-async function members(path, extract, options) {
+async function members(
+  path: string,
+  extract: ReferenceExtract,
+  options?: ReadOptions,
+): Promise<string[]> {
   const result = await read(path, extract, options);
   assert.equal(result.status, "ok", JSON.stringify(result));
   assert.deepEqual(readRows(result), [], JSON.stringify(result.unresolved));
   return [...new Set(result.members)].sort();
 }
 
-async function unresolvedLines(path, extract, options) {
+async function unresolvedLines(
+  path: string,
+  extract: ReferenceExtract,
+  options?: ReadOptions,
+): Promise<number[]> {
   const result = await read(path, extract, options);
   assert.equal(result.status, "ok", JSON.stringify(result));
   return [...new Set(readRows(result).map((row) => row.line))].sort(
@@ -207,7 +231,12 @@ describe("offline Tree-sitter reference extractor", () => {
   });
 });
 
-async function inline(path, content, extract, options = {}) {
+async function inline(
+  path: string,
+  content: string,
+  extract: ReferenceExtract,
+  options: ReadOptions = {},
+): Promise<{ members: string[]; lines: number[]; shadows?: number[] }> {
   const result = await extractor.extract({
     path,
     content,
@@ -216,7 +245,7 @@ async function inline(path, content, extract, options = {}) {
   });
   assert.deepEqual(validateReferenceExtractionResult(result), result);
   assert.equal(result.status, "ok", JSON.stringify(result));
-  const lines = (rows) =>
+  const lines = (rows: readonly UnresolvedReferenceV1[]): number[] =>
     [...new Set(rows.map((row) => row.line))].sort((a, b) => a - b);
   const shadows = result.unresolved.filter((row) => SHADOW_ROW.test(row.text));
   return {
@@ -444,7 +473,8 @@ describe("agent-test regressions: no false proof", () => {
 });
 
 describe("round-2 agent-test regressions: exact or refuse", () => {
-  const go = (lines) => `package a\n${lines.join("\n")}\n`;
+  const go = (lines: readonly string[]): string =>
+    `package a\n${lines.join("\n")}\n`;
 
   it("does not take a Go local os in a block, parameter, closure, range or type switch for the package", async () => {
     const source = go([
@@ -984,7 +1014,8 @@ describe("round-2 agent-test regressions: exact or refuse", () => {
 });
 
 describe("round-3 agent-test regressions: exact or refuse", () => {
-  const go = (lines) => `package a\n${lines.join("\n")}\n`;
+  const go = (lines: readonly string[]): string =>
+    `package a\n${lines.join("\n")}\n`;
 
   it("reads Go x/sys/unix and x/sys/windows environment getters by import path", async () => {
     const source = go([
@@ -1084,7 +1115,7 @@ describe("round-3 agent-test regressions: exact or refuse", () => {
       '    let _ = std::env::var("SHOWN");',
       "}",
     ].join("\n");
-    for (const extract of ["env", "imports"])
+    for (const extract of ["env", "imports"] as const)
       assert.deepEqual(await inline("a.rs", source, extract), {
         members: extract === "env" ? ["SHOWN"] : [],
         lines: [],
@@ -1124,6 +1155,7 @@ describe("round-3 agent-test regressions: exact or refuse", () => {
       extract: "string_args",
       callee: "Command::new",
     });
+    assert.equal(rows.status, "ok");
     assert.deepEqual(
       rows.unresolved.map((row) => row.text.slice(0, 12)),
       ['G::new("hidd', "<std::proces", "<S as T>::ne"],
@@ -1237,6 +1269,7 @@ describe("round-3 agent-test regressions: exact or refuse", () => {
       content: source,
       extract: "env",
     });
+    assert.equal(rows.status, "ok");
     // The read is as usual; the row is dropped by the host once it has
     // found no System class in the package.
     assert.deepEqual(rows.members, ["L_SAMEPKG"]);
@@ -1579,7 +1612,7 @@ describe("round-4 agent-test regressions: exact or refuse", () => {
   });
 
   it("does not read a C# Environment bound by a pattern, out var, deconstruction, query or primary constructor as System.Environment", async () => {
-    const bindings = [
+    const bindings: ReadonlyArray<readonly [string, string]> = [
       ["void M(object o) { if (o is Fake Environment) ", " }"],
       ["void M(object o) { if (o is var Environment) ", " }"],
       ["void M(object o) { if (o is Fake { } Environment) ", " }"],
@@ -1683,9 +1716,13 @@ describe("round-4 agent-test regressions: exact or refuse", () => {
     assert.deepEqual(env.shadows, [5]);
     const calls = await inline("A.cs", source, "calls");
     assert.deepEqual(calls.shadows, [4, 5, 6]);
-    const rows = (
-      await extractor.extract({ path: "A.cs", content: source, extract: "env" })
-    ).unresolved;
+    const extracted = await extractor.extract({
+      path: "A.cs",
+      content: source,
+      extract: "env",
+    });
+    assert.equal(extracted.status, "ok");
+    const rows = extracted.unresolved;
     assert.deepEqual(rows, [
       {
         line: 5,
@@ -1704,17 +1741,14 @@ describe("round-4 agent-test regressions: exact or refuse", () => {
       await inline("A.cs", started, "string_args", { callee: "Process.Start" }),
       { members: ["rm"], lines: [], shadows: [2] },
     );
-    assert.equal(
-      (
-        await extractor.extract({
-          path: "A.cs",
-          content: started,
-          extract: "string_args",
-          callee: "Process.Start",
-        })
-      ).unresolved.length,
-      1,
-    );
+    const startedArgs = await extractor.extract({
+      path: "A.cs",
+      content: started,
+      extract: "string_args",
+      callee: "Process.Start",
+    });
+    assert.equal(startedArgs.status, "ok");
+    assert.equal(startedArgs.unresolved.length, 1);
     // A name the file binds or qualifies with global:: is not marked.
     const bound = [
       "using System;",
@@ -1850,13 +1884,14 @@ describe("round-4 agent-test regressions: exact or refuse", () => {
     });
   });
 
-  const go = (lines) => `package a\n${lines.join("\n")}\n`;
+  const go = (lines: readonly string[]): string =>
+    `package a\n${lines.join("\n")}\n`;
 
   it("refuses a call through a Go package used under a name another package is known by", async () => {
     // The code reads as the known package's call (exec.Command, log.Fatal),
     // but the package imported under that name is not followed, so what the
     // call runs is not known: the row is refused, never listed as absent.
-    const refused = [
+    const refused: ReadonlyArray<readonly [string, string]> = [
       [
         'import logrus "github.com/other/notlogrus"',
         'func f() { logrus.Error("x") }',
@@ -1980,7 +2015,9 @@ describe("round-4 agent-test regressions: exact or refuse", () => {
   });
 
   it("lists a Go package used under its own or a known name", async () => {
-    const cases = [
+    const cases: ReadonlyArray<
+      readonly [string, string, readonly string[], readonly string[]]
+    > = [
       [
         'import log "github.com/sirupsen/logrus"',
         "func f(err error) { log.Error(err) }",
@@ -2037,9 +2074,13 @@ describe("round-4 agent-test regressions: exact or refuse", () => {
     assert.deepEqual(env.members, ["A"]);
     assert.deepEqual(env.lines, []);
     assert.deepEqual(env.shadows, [9, 10, 12, 14]);
-    const rows = (
-      await extractor.extract({ path: "a.go", content: source, extract: "env" })
-    ).unresolved;
+    const extracted = await extractor.extract({
+      path: "a.go",
+      content: source,
+      extract: "env",
+    });
+    assert.equal(extracted.status, "ok");
+    const rows = extracted.unresolved;
     assert.deepEqual(
       rows.map((row) => row.text),
       [
@@ -2066,9 +2107,13 @@ describe("round-4 agent-test regressions: exact or refuse", () => {
       ")",
       'func main() { _ = os.Getenv("A"); _ = config.Get("ADMIN_TOKEN"); fmt.Println(cfg.X) }',
     ].join("\n");
-    const rows = (
-      await extractor.extract({ path: "a.go", content: source, extract: "env" })
-    ).unresolved;
+    const extracted = await extractor.extract({
+      path: "a.go",
+      content: source,
+      extract: "env",
+    });
+    assert.equal(extracted.status, "ok");
+    const rows = extracted.unresolved;
     // os is read here; every other import is marked, for the host to check.
     assert.deepEqual(
       rows.map((row) => [row.line, row.text]),
@@ -2085,12 +2130,19 @@ describe("round-4 agent-test regressions: exact or refuse", () => {
     );
     assert.deepEqual((await inline("a.go", source, "env")).members, ["A"]);
     // Only env reads follow other packages of the project.
-    for (const extract of ["calls", "imports"])
+    for (const extract of ["calls", "imports"] as const) {
+      const checked = await extractor.extract({
+        path: "a.go",
+        content: source,
+        extract,
+      });
+      assert.equal(checked.status, "ok");
       assert.ok(
-        !(
-          await extractor.extract({ path: "a.go", content: source, extract })
-        ).unresolved.some((row) => row.text.includes("package of the project")),
+        !checked.unresolved.some((row) =>
+          row.text.includes("package of the project"),
+        ),
       );
+    }
   });
 });
 
@@ -2138,7 +2190,10 @@ describe("reads foreign, escaped and inherited environments and calls", () => {
       "fn exit(_c: i32) {}\nfn main() { exit(1); app::exit(); }\n",
       "calls",
     );
-    assert.ok(!plain.members.includes("std::process::exit"), plain.members);
+    assert.ok(
+      !plain.members.includes("std::process::exit"),
+      plain.members.join(", "),
+    );
   });
 
   it("decodes C# Unicode escapes and verbatim identifiers in calls, env and usings", async () => {
@@ -2161,9 +2216,12 @@ describe("reads foreign, escaped and inherited environments and calls", () => {
     assert.ok(
       calls.members.includes("Environment.Exit") &&
         calls.members.includes("System.Environment.Exit"),
-      calls.members,
+      calls.members.join(", "),
     );
-    assert.ok(!calls.members.some((name) => name.includes(bs)), calls.members);
+    assert.ok(
+      !calls.members.some((name) => name.includes(bs)),
+      calls.members.join(", "),
+    );
     const env = await inline("A.cs", source, "env");
     assert.deepEqual(env.members, ["SECRET"]);
     assert.deepEqual(env.lines, []);
@@ -2238,6 +2296,7 @@ describe("reads foreign, escaped and inherited environments and calls", () => {
       extract: "string_args",
       callee: "exec.Command",
     });
+    assert.equal(args.status, "ok");
     assert.deepEqual(
       args.unresolved.map((row) => row.line),
       [8, 15],
@@ -2365,7 +2424,7 @@ describe("reads every #[cfg] branch of a Rust file", () => {
   it("reads the attributes a cfg_attr applies as applied", async () => {
     const derive =
       '#[cfg_attr(feature = "x", derive(Debug, Clone))]\nstruct S;\nfn f() { g(); }\n';
-    for (const extract of ["calls", "env", "thrown"])
+    for (const extract of ["calls", "env", "thrown"] as const)
       assert.deepEqual((await inline("a.rs", derive, extract)).lines, []);
     const macro =
       '#[cfg_attr(feature = "x", allow(dead_code), tokio::main)]\nfn main() { g(); }\n';
