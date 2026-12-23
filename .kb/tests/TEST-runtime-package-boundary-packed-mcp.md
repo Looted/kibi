@@ -18,15 +18,15 @@ id: TEST-runtime-package-boundary-packed-mcp
 type: test
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-256f56e68f433624ffb25018
+    receipt_id: PR-dcac8246f3025d4c88a9af60
     test_id: TEST-runtime-package-boundary-packed-mcp
     scope: end_to_end
     outcome: passed
-    code_snapshot: f7bcc952bc48a4262ce3c3ea65aef740d9850d8ebe9fb4b494d7d9c18265fe36
+    code_snapshot: b03dda4c74c6d3f2dc7ace293f12cf5f2c087cee8c326e4f675a2886c36e79f8
     environment_hash: 6cc12bd2fec15dad69d6dc23d8b4b43c178ccac5c1d2205b2f3d064c00c8d760
-    started_at: '2026-12-23T00:49:37.897Z'
-    finished_at: '2026-12-23T00:51:55.364Z'
-    artifact_digest: 3aada05c98cde5d8dea7af2ef2ec1266534a9bb8fb3b6287cab6b0f53668928a
+    started_at: '2026-12-23T07:55:55.592Z'
+    finished_at: '2026-12-23T07:57:23.796Z'
+    artifact_digest: 1d3011b6af93ec293e4e4b60c503fcfe399af44d693f93028557efdc25af99a0
     contract_hash: 00728ebf10795ecaff5b8d4869fddfc4ec634a7c3fd1808e0e740582008b22ad
     binding_hash: ecee48237dc21fb983cf653ab30dd3d96d314d594ebd099b400ea63f64920757
     fingerprint: 6501445bb735f80ec0400e9a3b4673bea6862157b74a9cd4f5eee4e8f610a6de
