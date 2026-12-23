@@ -152,7 +152,7 @@ describe("reportCommand options", () => {
         new Error("Report limit must be an integer between 1 and 100000"),
       );
     }
-    expect(
+    await expect(
       reportCommand({ limit: "99999999999999999999" }, value),
     ).rejects.toThrow("Report limit must be an integer between 1 and 100000");
     expect(calls).toStrictEqual([]);

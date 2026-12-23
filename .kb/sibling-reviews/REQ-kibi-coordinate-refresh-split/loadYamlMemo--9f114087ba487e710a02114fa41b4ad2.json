@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-coordinate-refresh-split",
+  "sourceFile": "packages/cli/src/utils/yaml-memo.ts",
+  "symbol": "loadYamlMemo",
+  "verdict": "not_applicable",
+  "note": "It parses text and returns a copy; it writes no file, so where coordinates are stored and how a refresh rewrites the manifest are decided elsewhere.",
+  "statementHash": "sha256:d98ae265151a0ee2df7100cecdb30b8c6b1ae5cd4abc91771576738315ef7c27",
+  "codeHash": "sha256:c9ef1ce6a8ba8877e16ec4fdb97f96d09175c7601ccfa2fc51ad8df6e09f827f",
+  "recordedAt": "2026-12-23T20:28:53.521Z"
+}

@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-mcp-skills-resource-discoverability",
+  "sourceFile": "packages/cli/src/public/skill-system/loader.ts",
+  "symbol": "bundledSkillsDirFor",
+  "verdict": "not_applicable",
+  "note": "This function only selects the directory; listing declared resources and rejecting undeclared ones happens in the bundle reader.",
+  "statementHash": "sha256:3cc5a375f890fd7c494768b7ff9fba86af173b32b6cd7ca14e7fc37f61d3eb64",
+  "codeHash": "sha256:05db11069867d4346c9ce104dfdc3bec0450c458d0fdf81d90ed932e90331bbb",
+  "recordedAt": "2026-12-23T17:46:48.061Z"
+}

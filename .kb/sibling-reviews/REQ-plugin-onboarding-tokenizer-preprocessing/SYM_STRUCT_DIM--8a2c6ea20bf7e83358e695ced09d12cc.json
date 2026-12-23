@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-plugin-onboarding-tokenizer-preprocessing",
+  "sourceFile": "packages/plugin-onboarding/src/features.ts",
+  "symbol": "SYM_STRUCT_DIM",
+  "verdict": "not_applicable",
+  "note": "SYM_STRUCT_DIM belongs to REQ-plugin-onboarding-structural-features (16-dim structural feature extraction for doc spans, symbol roles, and cross-modal matching) and does not implement REQ-plugin-onboarding-tokenizer-preprocessing (WordPiece tokenization, code-prose preprocessing, and SI quantity parsing), which is owned by a separate layer.",
+  "statementHash": "sha256:28957c12356431dff16bf1cec4badfa1978974744780190427bfd4bb8c65b7c7",
+  "codeHash": "sha256:4bd817e8fe231b131d86f3f1a79caa2b3d8ed2a308d44d88cf25b5e1768e6577",
+  "recordedAt": "2026-12-22T23:38:58.970Z"
+}
