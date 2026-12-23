@@ -1195,6 +1195,8 @@ describe("enrichBootstrapWithOfflineSemantics", () => {
               "The production database currently uses the password Winter2024! for the app user.",
               "Currently the shared staging password is Tr0ub4dor&3, which everyone uses.",
               "The test API key sk_test_4eC39Hq works against the sandbox only.",
+              "Currently the staging admin password is letmein.",
+              "Currently we set DB_PASS=Tr0ub4dor on the staging hosts.",
               "Release builds are published from the master branch nightly.",
               "Rotate the signing secret whenever a maintainer leaves the team.",
               "## Admin password Zx9vQ2wE",
@@ -1221,6 +1223,8 @@ describe("enrichBootstrapWithOfflineSemantics", () => {
       "Tr0ub4dor&3",
       "sk_test_4eC39Hq",
       "Zx9vQ2wE",
+      "letmein",
+      "DB_PASS=",
     ]) {
       expect(plan).not.toContain(secret);
     }
@@ -1299,6 +1303,7 @@ describe("enrichBootstrapWithOfflineSemantics", () => {
               'export const DATABASE_URL = "postgres://admin:hunter2@db:5432/app";',
               'export const VENDOR_PAYLOAD = "aB3dE9fG2hJ5kL8mN1pQ4rS7tU0vW6xY";',
               "export const MAX_BILLING_RETRIES = 5;",
+              "export const ADMIN_PASS = process.env.ADMIN_PASS;",
               'export const REPEATED_PADDING = "aaaaaaaaaaaaaaaaaaaa";',
               "",
             ].join("\n"),
@@ -1314,6 +1319,7 @@ describe("enrichBootstrapWithOfflineSemantics", () => {
     expect(serialized).not.toContain("aB3dE9fG");
     expect(serialized).not.toContain("STRIPE_SECRET_KEY");
     expect(serialized).not.toContain("DATABASE_URL");
+    expect(serialized).not.toContain("ADMIN_PASS");
     expect(serialized).not.toContain("VENDOR_PAYLOAD");
     expect(serialized).not.toContain("= 5");
     expect(serialized).not.toContain("aaaaaaaaaaaaaaaaaaaa");

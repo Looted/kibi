@@ -496,10 +496,12 @@ function buildHarvestedDocFactCandidate(
 }
 
 const CREDENTIAL_NAME_RE =
-  /(?:KEY|SECRET|TOKEN|PASSWORD|PASSWD|CREDENTIAL|PRIVATE)/i;
+  /(?:KEY|SECRET|TOKEN|PASS|PWD|CREDENTIAL|PRIVATE|AUTH)/i;
 const CREDENTIAL_URL_RE = /:\/\/[^/\s:@]+:[^/\s@]+@/;
 const QUOTED_TOKEN_LITERAL_RE = /["'`]([A-Za-z0-9+/=_-]{16,})["'`]/g;
 const BARE_TOKEN_RE = /[A-Za-z0-9+/=_-]{20,}/g;
+const CREDENTIAL_ASSIGNMENT_RE =
+  /\w*(?:pass(?:word|wd|phrase)?|pwd|secret|token|key)\s*(?:is|was|=|:)\s*\S/i;
 const CREDENTIAL_TEXT_WORD_RE =
   /(?:pass(?:word|wd|phrase)|secret|token|api[\s_-]?key|private[\s_-]?key|access[\s_-]?key|credential)/i;
 const MAX_PARAPHRASE_REQS_PER_CANDIDATE = 16;
@@ -531,13 +533,15 @@ function isValueLikeWord(word: string): boolean {
 
 /**
  * True when a documentation line carries what looks like a credential: a URL
- * with a user:password part, a credential word (password, secret, token, key,
- * credential) on a line that also holds a value-like word, or a bare token of
+ * with a user:password part, a credential word followed by is, =, or : and a
+ * value (whatever the value looks like), a credential word (password, secret,
+ * token, key, credential) on a line that also holds a value-like word, or a bare token of
  * 20+ characters that mixes letters and digits with high entropy. Such lines
  * never become facts.
  */
 function looksLikeCredentialText(text: string): boolean {
   if (CREDENTIAL_URL_RE.test(text)) return true;
+  if (CREDENTIAL_ASSIGNMENT_RE.test(text)) return true;
   if (
     CREDENTIAL_TEXT_WORD_RE.test(text) &&
     text.split(/\s+/).some(isValueLikeWord)
