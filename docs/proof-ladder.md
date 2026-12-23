@@ -248,29 +248,6 @@ block; the requirement's success scenarios already exercise them.
 - `waived`: the uncovered rejection cases all belong to facts with an
   approved waiver. When the cases are covered another way (a unit suite that
   walks every value, a class the system cannot produce), the grounding fact
-
-#### Multi-dimensional test obligations (`test_obligations.pl` & `derive_obligations` RPC)
-
-Beyond single-fact boundary cases, Kibi's Prolog obligation solver
-(`packages/core/src/test_obligations.pl`, exposed over the typed JSON-RPC
-transport as `derive_obligations`) derives deterministic `OBL-<12HEX>` test
-obligations across four dimensions for requirements and ADRs:
-
-1. **`numeric_boundary`**: exact numeric bounds (`eq V`, `eq V-1`/`V+1`),
-   past-bound classes, zero/one/many cardinality, and finite set membership
-   (composing `cases.pl`).
-2. **`logic_mcdc`**: `kibi.logic.v1` MC/DC independent clause-flip witnesses
-   for `all`/`any` rule bodies plus `unless` exception-override witnesses.
-3. **`pairwise`**: feasible 2-wise cross-fact interaction tuples across
-   `requires_property` facts on the same entity, with infeasible same-property
-   combinations pruned via `intervals:numeric_constraints_satisfiable/2`.
-4. **`string_regex` & `state_order`**: empty/whitespace/delimiter negative
-   classes for string properties, plus inverted-order, missing-predecessor, and
-   forbidden-transition negatives for `precedes` and `transitions` claims.
-
-Inline previews cap output at `<= 12` obligations (`previewLimitReached: true`)
-while always reporting `totalObligations`, `byDimension`, and deterministic
-`offset`/`limit` pagination.
   records why in `case_waiver` and who accepted it in
   `case_waiver_approved_by`. A reason without an approver keeps the gap.
 
@@ -278,6 +255,32 @@ while always reporting `totalObligations`, `byDimension`, and deterministic
 and `kibi proof explain` prints the assumption each uncovered case needs.
 `kb_semantic_advisor` previews the cases of each strict-property suggestion
 in `casesPreview`, so the scenario debt shows before the fact is written.
+
+#### Multi-dimensional test obligations
+
+The `derive_obligations` method of the engine's typed JSON-RPC transport
+(`packages/core/src/test_obligations.pl`) lists a requirement's `OBL-` test
+obligations. It is an engine interface only: no `kibi` command or MCP tool
+calls it, and it changes no proof status.
+
+- `numeric_boundary`: the boundary, cardinality and set cases above.
+- `logic_mcdc`: the MC/DC clause flips and `unless` exception overrides of a
+  `kibi.logic.v1` rule fact. A scenario covers one when its assumed predicate
+  facts assert or deny each clause as the obligation needs, with no other
+  exception asserted. `compare`, `count` and `temporal` clauses cannot be
+  stated that way, so obligations that need them are `unspecified`.
+- `pairwise`: feasible pairs of boundary cases from two property facts.
+- `string_regex`: empty, whitespace-only and delimiter values. An `eq` claim
+  refuses them; `neq` and `matches` claims leave them `unspecified`. A scenario
+  covers one by assuming a string value of that class.
+- `state_order`: `precedes` and `transitions` pairs, written `a -> b` or
+  `a → b`. A scenario covers one by assuming exactly that pair (the reversed
+  pair for a negative). A missing predecessor is `unspecified`.
+
+A scenario also has to be active and expect the predicted outcome. A call
+returns 12 obligations unless `limit` asks for more (at most 200);
+`previewLimitReached` says there are more than `limit`, and `offset` pages
+through them. An unknown `entityId` or dimension is an error.
 
 The stage also reports the claim's mutants in `mutants`, without changing its
 status. A mutant is the claim as a slightly wrong requirement would read it:

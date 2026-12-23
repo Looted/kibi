@@ -59,7 +59,8 @@
     proof_contract_claim_candidates_json/1,
     proof_contract_claim_issues_json/1,
     test_claim_obligations_json/4,
-    claim_model_check_json/4
+    claim_model_check_json/4,
+    edge_member/2
 ]).
 
 :- use_module(library(http/json)).
