@@ -221,6 +221,11 @@ describe("receiptHistoryQuarantine", () => {
     write("zz-note.md", "---\nid: TEST-x\n---\n");
     write("zz-only-note.md", "---\nid: TEST-note\n---\n");
     write("a-broken.md", "---\nid: TEST-x\n: [\n---\n");
+    // Enough ids before it that the search prints more than a pipe holds.
+    write(
+      "a-many.md",
+      Array.from({ length: 20_000 }, (_, id) => `id: N-${id}\n`).join(""),
+    );
     // The id may be quoted.
     write(
       source,
