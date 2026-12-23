@@ -30,6 +30,7 @@
       "include": [
         "**/packages/plugin-jev/src/**",
         "**/packages/plugin-local-semantic/src/**",
+        "**/packages/plugin-onboarding/src/**",
         "**/packages/plugin-search-hints/src/**",
         "**/packages/plugin-treesitter/src/**",
         "**/packages/plugin-ui/src/**",

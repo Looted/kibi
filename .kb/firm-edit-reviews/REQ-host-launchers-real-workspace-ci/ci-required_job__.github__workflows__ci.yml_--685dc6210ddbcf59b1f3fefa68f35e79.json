@@ -4,11 +4,11 @@
   "sourceFile": ".github/workflows/ci.yml",
   "symbol": "ci-required job (.github/workflows/ci.yml)",
   "verdict": "keeps",
-  "note": "ci-required still needs every job, including ci-typecheck-build, whose step running host-launchers-real-workspace.test.ts is unchanged.",
+  "note": "Merged ci.yml only adds plugin-local-semantic and plugin-onboarding test and build steps; ci-required still needs every job, including ci-typecheck-build, whose step running host-launchers-real-workspace.test.ts is unchanged.",
   "statementHash": "sha256:7d649f5fa4b50066171f50cf2fa77e6f2071c2207e24bb625dd4bcc49acfd634",
-  "codeHash": "sha256:7216fc9a949ff742d970f0d2989e87d8cf30333e2a9a9040ce9ac7e6db7a1b3a",
+  "codeHash": "sha256:44249f8a6b9cf415e018d9b7f1ac44be067c1d518370d193ec6f0658cb054f1a",
   "startLine": 1,
-  "endLine": 1440,
-  "stripFrom": 1440,
-  "recordedAt": "2026-12-23T05:52:48.555Z"
+  "endLine": 1444,
+  "stripFrom": 1444,
+  "recordedAt": "2026-12-23T11:23:37.244Z"
 }

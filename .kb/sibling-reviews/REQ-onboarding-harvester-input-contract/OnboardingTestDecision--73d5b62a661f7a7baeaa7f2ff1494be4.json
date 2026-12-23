@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-onboarding-harvester-input-contract",
+  "sourceFile": "packages/plugin-sdk/src/capabilities/onboarding-harvester.ts",
+  "symbol": "OnboardingTestDecision",
+  "verdict": "not_applicable",
+  "note": "OnboardingTestDecision belongs to REQ-onboarding-harvester-output-contract (SDK test-block inputs, requirement targets, decision records, and OnboardingHarvesterV1 interface definitions) and does not implement REQ-onboarding-harvester-input-contract (SDK capability ID, closed enums, and doc/symbol input type definitions), which is owned by a separate layer.",
+  "statementHash": "sha256:a9fd5ab0bec929c046bebeffd984819d5d57674430c701a037954602a7344a98",
+  "codeHash": "sha256:f26f73398bda730fd666b81277e2b48084142e80b56c4fe6471c10646d90ce66",
+  "recordedAt": "2026-12-22T23:38:58.970Z"
+}

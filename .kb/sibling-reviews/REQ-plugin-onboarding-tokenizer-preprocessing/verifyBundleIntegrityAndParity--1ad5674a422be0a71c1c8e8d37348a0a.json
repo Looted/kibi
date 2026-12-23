@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-plugin-onboarding-tokenizer-preprocessing",
+  "sourceFile": "packages/plugin-onboarding/src/runtime.ts",
+  "symbol": "verifyBundleIntegrityAndParity",
+  "verdict": "not_applicable",
+  "note": "verifyBundleIntegrityAndParity belongs to REQ-optional-getkibi-plugin-onboarding-plugin (KLOM bundle loading, SHA-256 integrity/parity verification, and kibi.plugin.v1 export wiring) and does not implement REQ-plugin-onboarding-tokenizer-preprocessing (WordPiece tokenization, code-prose preprocessing, and SI quantity parsing), which is owned by a separate layer.",
+  "statementHash": "sha256:28957c12356431dff16bf1cec4badfa1978974744780190427bfd4bb8c65b7c7",
+  "codeHash": "sha256:b7785fea551bde90e6d1dc038b656598c74716246f5099fcccff5961e17e870a",
+  "recordedAt": "2026-12-22T23:38:58.970Z"
+}

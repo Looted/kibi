@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "requirementId": "REQ-bootstrap-offline-semantic-enrichment",
+  "sourceFile": "packages/cli/src/operations/bootstrap/semantic-enrichment.ts",
+  "symbol": "hasActiveOfflineBootstrapPlugins",
+  "verdict": "keeps",
+  "note": "Checks whether an offline external vocabulary-alignment or onboarding-harvester binding is active so generate.ts only loads existing requirement texts when needed.",
+  "statementHash": "sha256:b32175b52cbe2d984634a7a590d47efaf5bc15d4af6204d5107e058e33f7f2df",
+  "codeHash": "sha256:b9ef302f3008edaca32ab0118103afdc3bd40c586405b4a9295a38be5aa51857",
+  "startLine": 593,
+  "endLine": 614,
+  "recordedAt": "2026-12-22T21:00:54.684Z"
+}
