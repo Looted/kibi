@@ -4,7 +4,10 @@ import { randomUUID } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { isDeepStrictEqual } from "node:util";
-import { stringifyYaml as dumpYaml, parseYaml as loadYaml } from "../../utils/yaml-frontmatter.js";
+import {
+  stringifyYaml as dumpYaml,
+  parseYaml as loadYaml,
+} from "../../utils/yaml-frontmatter.js";
 import {
   type Node,
   type Range,
