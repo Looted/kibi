@@ -4,7 +4,9 @@ status: open
 priority: should
 origin:
   kind: agent
-  recorded_at: '2026-12-23T04:13:24.191Z'
+  ref: 'Maintainer decision, 2026-12-23, on the listed rule wordings: "Approve all as listed".'
+  approved_by: maintainer
+  recorded_at: '2026-12-23T09:33:22.451Z'
 rationale: 'A passing run does not show that a test asserted anything, or that the code a symbol names was called: a runtime executes the declaration line of an arrow function when its module is imported.'
 semantic_text: Kibi's test oracle analyzer must report a test that has no assertion. Kibi trace verification must not count a symbol as executed when only its declaration line ran. Kibi micro-mutation planning must not plan a mutation inside a string or a comment.
 semantic_inventory_version: kibi.semantic-inventory.v1
@@ -44,6 +46,7 @@ logic_claims:
   - CLAIM-AAEBE675C8B6B411
 id: REQ-kibi-test-strength-primitives
 type: req
+approved_by: maintainer
 ---
 Kibi's test oracle analyzer must report a test that has no assertion. Kibi trace verification must not count a symbol as executed when only its declaration line ran. Kibi micro-mutation planning must not plan a mutation inside a string or a comment.
 
