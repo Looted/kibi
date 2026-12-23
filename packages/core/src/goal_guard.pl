@@ -51,7 +51,9 @@ only_term(Text, Term) :-
     setup_call_cleanup(
         open_string(Text, Stream),
         (   read_term(Stream, Term, []),
-            read_term(Stream, End, [])
+            read_term(Stream, End, []),
+            % The atom end_of_file reads like the end; more text may follow.
+            peek_char(Stream, end_of_file)
         ),
         close(Stream)),
     End == end_of_file.

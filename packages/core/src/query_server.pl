@@ -199,7 +199,7 @@ run_goal(Text, Variables) :-
     ->  expand_goal(user:Goal0, Goal)
     ;   Goal = Goal0
     ),
-    once(Goal).
+    once(user:Goal).
 
 % The structured term first, then SWI's own report; PrologProcess reads both.
 report_error(Error) :-

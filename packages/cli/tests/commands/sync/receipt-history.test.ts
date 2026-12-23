@@ -228,6 +228,10 @@ describe("receiptHistoryQuarantine", () => {
     );
     git("add", "-A");
     git("commit", "-q", "-m", "c");
+    // A person's Git settings do not change what a search is read as.
+    for (const setting of ["grep.lineNumber", "grep.column"])
+      git("config", setting, "true");
+    git("config", "color.ui", "always");
     const moved = "tests/proofs/renamed.md";
     mkdirSync(path.join(workspace, "tests/proofs"));
     git("mv", source, moved);
@@ -249,6 +253,9 @@ describe("receiptHistoryQuarantine", () => {
         .filter(([command]) => command === "grep"),
     ).toContainEqual([
       "grep",
+      "--no-line-number",
+      "--no-column",
+      "--color=never",
       "-z",
       "-E",
       "^id:[[:space:]]",
@@ -267,14 +274,14 @@ describe("receiptHistoryQuarantine", () => {
   test("searches each commit once for the tests that moved", () => {
     const { workspace, commit } = repository();
     commit([first]);
-    const judged = (index: Map<string, Map<string, string[]>>) =>
+    const judged = (files: Map<string, Map<string, string[]>>) =>
       receiptHistoryQuarantine(
         workspace,
         "tests/TEST-moved.md",
         "TEST-x",
         [],
         "h",
-        index,
+        { blobs: new Map(), files },
       );
     const index = new Map<string, Map<string, string[]>>();
     expect(judged(index)).not.toBeNull();
@@ -288,6 +295,27 @@ describe("receiptHistoryQuarantine", () => {
         ]),
       ),
     ).toBeNull();
+  });
+
+  test("holds a test moved onto another's path to its own history", () => {
+    const { workspace, git, commit } = repository();
+    const other = "tests/TEST-other.md";
+    writeFileSync(
+      path.join(workspace, other),
+      document([receipt("PR-ccccccccc", 3)]).replace("TEST-x", "TEST-other"),
+    );
+    commit([first]);
+    git("rm", "-q", other);
+    git("mv", source, other);
+    const judged = (receipts: object[]) =>
+      receiptHistoryQuarantine(workspace, other, "TEST-x", receipts, "h");
+    expect(judged([first])).toBeNull();
+    expect(judged([{ ...first, outcome: "failed" }])).toEqual(
+      expect.objectContaining({
+        message: `Proof receipt history of ${other} was rewritten: committed receipt PR-aaaaaaaa1 was changed.`,
+        fix: expect.stringContaining(`they are in ${source}:`),
+      }),
+    );
   });
 
   test("holds a committed document whose id changed to its own history", () => {
@@ -338,7 +366,14 @@ describe("receiptHistoryQuarantine", () => {
       });
       return { admitted, failedCacheKeys: [...failedCacheKeys], quarantined };
     };
-    expect(run(false)).toEqual({
+    // One Git process reads the committed copy of every test.
+    const reads = spyOn(childProcess, "execFileSync");
+    const shown = run(false);
+    expect(
+      reads.mock.calls.filter((call) => call[1]?.includes("cat-file")),
+    ).toHaveLength(1);
+    reads.mockRestore();
+    expect(shown).toEqual({
       admitted: [results[2], results[3]] as ExtractionResult[],
       failedCacheKeys: [source],
       quarantined: [expect.objectContaining({ source, hash: "h" })],

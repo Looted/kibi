@@ -7,6 +7,6 @@
   "testId": "TEST-kibi-sync-committed-receipt-history",
   "note": "Leaves out only failed or rewritten sources, one by one; every other source is compiled.",
   "statementHash": "sha256:41ec3b5033df82b15aec8a8060076d5cf3b114b5c8f959d6f70af215c10476df",
-  "codeHash": "sha256:b37ff21412dd521879247bc6d0955f8919a9578f6a0e3c3272ea44645399485f",
-  "recordedAt": "2026-12-23T11:01:26.250Z"
+  "codeHash": "sha256:8881c9e6f06c4fe15c93553ad98925b21ed4b2f1e30080db365ed723c17cebc7",
+  "recordedAt": "2026-12-23T17:36:03.554Z"
 }

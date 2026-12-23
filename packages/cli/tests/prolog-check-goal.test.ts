@@ -29,4 +29,9 @@ describe("PrologProcess.checkGoal", () => {
     const before = await prolog.checkGoal("atom_length(abc, N)", true);
     expect(before).toStrictEqual({ success: true, bindings: {} });
   });
+
+  test("a goal that runs does so in module user", async () => {
+    const answer = await prolog.query("context_module(M)");
+    expect(answer.bindings).toEqual({ M: "user" });
+  });
 });

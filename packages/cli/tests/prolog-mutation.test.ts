@@ -1642,7 +1642,10 @@ describe("terminate", () => {
         setTimeout(() => child.close(0, null), 5);
       },
     }) as FakeChild["stdin"];
-    await prolog.terminate({ graceMs: 1000 });
+    const haltedAt = Date.now();
+    await prolog.terminate({ graceMs: 2000 });
+    // The close ends the wait; the grace period does not run out.
+    expect(Date.now() - haltedAt).toBeLessThan(1000);
     expect(groupKills).toStrictEqual([]);
     const slow = await started();
     const startedAt = Date.now();

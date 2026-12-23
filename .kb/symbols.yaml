@@ -67755,3 +67755,16 @@ symbols:
         target: TEST-kibi-sibling-rule-verdicts
       - type: executable_for
         target: TEST-source-analysis-v2-contract
+  - id: SYM-pending-source-branch-committed-blobs
+    title: committedBlobs
+    sourceFile: packages/cli/src/utils/pending-source-branch.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T17:35:55.823Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-pending-receipt-committed-elsewhere
+      - type: implements
+        target: REQ-kibi-pending-receipt-committed-elsewhere

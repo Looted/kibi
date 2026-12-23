@@ -14,6 +14,7 @@ import {
   extractFromMarkdownString,
 } from "../../extractors/markdown.js";
 import { canonicalJson } from "../../public/proof-fingerprint.js";
+import { committedBlobs } from "../../utils/pending-source-branch.js";
 import { toCacheKey } from "./cache.js";
 import type { SourceQuarantine } from "./quarantine.js";
 
@@ -38,18 +39,32 @@ function git(workspaceRoot: string, args: readonly string[]): string {
   }).stdout;
 }
 
+/** What a sync has already read of the committed revisions. */
+type CommittedIndex = {
+  /** The bytes of each `<revision>:./<path>` read; undefined for no file. */
+  readonly blobs: Map<string, Buffer | undefined>;
+  /** The files that name each id, per revision. */
+  readonly files: Map<string, ReturnType<typeof filesById>>;
+};
+
+/** `./` makes a path relative to the workspace, which may be a member folder. */
+const blobName = (revision: string, source: string) =>
+  `${revision}:./${source}`;
+
 /** The entity `source` holds at `revision`, when it reads as one. */
 function committedEntity(
   workspaceRoot: string,
   source: string,
   revision: string,
+  index: CommittedIndex,
 ): ExtractionResult["entity"] | undefined {
+  const name = blobName(revision, source);
+  const blob = index.blobs.has(name)
+    ? index.blobs.get(name)
+    : committedBlobs(workspaceRoot, [name])[0];
   let entity: ExtractionResult["entity"] | undefined;
   try {
-    // `./` makes the path relative to the workspace, which may be a member
-    // folder of the repository.
-    const shown = git(workspaceRoot, ["show", `${revision}:./${source}`]);
-    entity = extractFromMarkdownString(shown, source).entity;
+    entity = extractFromMarkdownString(String(blob), source).entity;
   } catch {}
   return entity;
 }
@@ -64,6 +79,10 @@ function filesById(
 ): ReadonlyMap<string, readonly string[]> {
   const found = git(workspaceRoot, [
     "grep",
+    // A person's Git configuration may add columns or colour to a match.
+    "--no-line-number",
+    "--no-column",
+    "--color=never",
     "-z",
     "-E",
     "^id:[[:space:]]",
@@ -95,33 +114,34 @@ type Committed = {
 /**
  * The receipts the test `testId` of `source` had at `revision`; none when the
  * commit holds no such test: not a Git workspace, not committed there, or not
- * readable as an entity. A test whose document moved is found by its id.
+ * readable as an entity. A test whose document moved, also onto the path of
+ * another, is found by its id. A document whose id the commit does not hold
+ * answers for what the commit holds at its path.
  */
 function committedReceipts(
   workspaceRoot: string,
   source: string,
   testId: string,
   revision: string,
-  index: Map<string, ReturnType<typeof filesById>>,
+  index: CommittedIndex,
 ): Committed | undefined {
-  const here = committedEntity(workspaceRoot, source, revision);
-  if (here !== undefined) {
-    return { source, receipts: receiptList(here.proof_receipts) };
-  }
-  let files = index.get(revision);
-  if (files === undefined) {
-    files = filesById(workspaceRoot, revision);
-    index.set(revision, files);
-  }
-  const candidates = files.get(testId);
-  if (candidates === undefined) return undefined;
-  for (const moved of candidates) {
-    const entity = committedEntity(workspaceRoot, moved, revision);
-    if (entity?.type === "test" && entity.id === testId) {
-      return { source: moved, receipts: receiptList(entity.proof_receipts) };
+  const at = (file: string) =>
+    committedEntity(workspaceRoot, file, revision, index);
+  const here = at(source);
+  if (here?.id !== testId) {
+    let files = index.files.get(revision);
+    if (files === undefined) {
+      files = filesById(workspaceRoot, revision);
+      index.files.set(revision, files);
+    }
+    for (const moved of files.get(testId) ?? []) {
+      const entity = at(moved);
+      if (entity?.type === "test" && entity.id === testId) {
+        return { source: moved, receipts: receiptList(entity.proof_receipts) };
+      }
     }
   }
-  return undefined;
+  return here && { source, receipts: receiptList(here.proof_receipts) };
 }
 
 /**
@@ -166,7 +186,7 @@ export function receiptHistoryQuarantine(
   testId: string,
   receipts: unknown,
   hash: string,
-  index: Map<string, ReturnType<typeof filesById>> = new Map(),
+  index: CommittedIndex = { blobs: new Map(), files: new Map() },
 ): SourceQuarantine | null {
   let violation: { found: string; in: string } | null = null;
   for (const revision of COMMITTED_REVISIONS) {
@@ -219,10 +239,22 @@ export function admitExtractedSources(options: {
   readonly quarantined: SourceQuarantine[];
 }): ExtractionResult[] {
   const rewritten = new Set<string>();
-  const index = new Map<string, ReturnType<typeof filesById>>();
-  for (const { entity } of options.validateOnly ? [] : options.results) {
-    if (entity.type !== "test") continue;
-    const key = toCacheKey(options.workspaceRoot, entity.source);
+  const tests = (options.validateOnly ? [] : options.results)
+    .filter(({ entity }) => entity.type === "test")
+    .map(({ entity }) => ({
+      entity,
+      key: toCacheKey(options.workspaceRoot, entity.source),
+    }));
+  // One Git process reads every committed copy.
+  const names = COMMITTED_REVISIONS.flatMap((revision) =>
+    tests.map(({ key }) => blobName(revision, key)),
+  );
+  const blobs = committedBlobs(options.workspaceRoot, names);
+  const index: CommittedIndex = {
+    blobs: new Map(names.map((name, position) => [name, blobs[position]])),
+    files: new Map(),
+  };
+  for (const { entity, key } of tests) {
     const quarantine = receiptHistoryQuarantine(
       options.workspaceRoot,
       key,

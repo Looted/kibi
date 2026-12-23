@@ -108,6 +108,7 @@ test(refuses_escapes_however_they_are_wrapped, forall(member(Goal-Culprit, [
     "assertion(shell(x))"-(assertion/1),
     "debug(x, \"~@\", [shell(x)])"-(debug/3),
     "true), halt, (true"-unreadable_goal,
+    "true. end_of_file. shell(x)"-unreadable_goal,
     "X"-unreadable_goal
 ]))) :-
     verdict(Goal, Verdict),
