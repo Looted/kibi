@@ -231,10 +231,14 @@ handle_rpc(retract_source, Params, _{retracted: Count, source: SourceAtom}) :-
 
 handle_rpc(derive_obligations, Params, Report) :-
     require_string_param(Params, entityId, EntityId),
+    (   once(kb_entity(EntityId, _, _))
+    ->  true
+    ;   throw(error(existence_error(entity, EntityId), context(kibi_rpc_server, _)))
+    ),
     optional_int_param(Params, limit, 12, Limit),
     optional_int_param(Params, offset, 0, Offset),
-    (   get_dict(dimensions, Params, Dims),
-        is_list(Dims)
+    optional_dimensions_param(Params, Dims),
+    (   Dims \== none
     ->  Options = _{limit: Limit, offset: Offset, dimensions: Dims}
     ;   Options = _{limit: Limit, offset: Offset}
     ),
@@ -259,6 +263,23 @@ require_string_param(Params, Key, AtomValue) :-
     ;   format(string(Msg), 'Missing or invalid required string parameter: ~w', [Key]),
         throw(error(rpc_invalid_params(Key, Msg), context(kibi_rpc_server, Msg)))
     ).
+
+optional_dimensions_param(Params, Dimensions) :-
+    (   get_dict(dimensions, Params, Raw),
+        Raw \== null
+    ->  (   is_list(Raw),
+            forall(member(Item, Raw), obligation_dimension_name(Item))
+        ->  Dimensions = Raw
+        ;   Msg = 'Parameter dimensions must be a list of: numeric_boundary, logic_mcdc, pairwise, string_regex, state_order',
+            throw(error(rpc_invalid_params(dimensions, Msg), context(kibi_rpc_server, Msg)))
+        )
+    ;   Dimensions = none
+    ).
+
+obligation_dimension_name(Raw) :-
+    (   string(Raw) ; atom(Raw) ),
+    atom_string(Name, Raw),
+    memberchk(Name, [numeric_boundary, logic_mcdc, pairwise, string_regex, state_order]).
 
 optional_atom_param(Params, Key, Value) :-
     (   get_dict(Key, Params, Raw),

@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-case-coverage",
+  "sourceFile": "packages/core/src/test_obligations.pl",
+  "symbol": "test_obligations",
+  "verdict": "keeps",
+  "note": "test_obligations was linked to this requirement by mistake and only reads the case code. The code that keeps requirements from tested, counts approved waivers and previews advisor cases (cases.pl, requirement_proof.pl, the semantic advisor) is not changed.",
+  "statementHash": "sha256:1664443e585b621b59cc97b9163ba3a93f7cacb92592aac40824991d8c7e8f8f",
+  "codeHash": "removed",
+  "startLine": 0,
+  "endLine": 0,
+  "recordedAt": "2026-12-23T03:22:40.912Z"
+}

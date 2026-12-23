@@ -133,6 +133,7 @@ export type RpcDeriveObligationsResult = Readonly<{
   coveredCount: number;
   uncoveredCount: number;
   waivedCount: number;
+  unspecifiedCount: number;
   offset: number;
   limit: number;
   hasMore: boolean;

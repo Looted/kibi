@@ -65416,9 +65416,9 @@ symbols:
       recorded_at: 2026-12-22T09:21:18.004Z
     relationships:
       - type: covered_by
-        target: TEST-kibi-case-coverage
+        target: TEST-kibi-test-obligation-coverage
       - type: implements
-        target: REQ-kibi-case-coverage
+        target: REQ-kibi-test-obligation-coverage
   - id: SYM-rpc-protocol-rpc-adr-proof-status-result
     title: RpcAdrProofStatusResult
     status: active
