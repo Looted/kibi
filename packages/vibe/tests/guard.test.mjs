@@ -73,6 +73,7 @@ function workspace() {
   };
 }
 
+/** @param {string} root @param {string} file */
 function edit(root, file, extra = {}) {
   return {
     hook_event_name: "post_tool",
@@ -232,7 +233,7 @@ test("firmEditBeforeReason also names the firm requirements of code that imports
     join(ws.root, ".kb", "symbols.yaml"),
     `${readFileSync(join(ws.root, ".kb", "symbols.yaml"), "utf8")}  - id: SYM-bill\n    title: bill\n    sourceFile: src/billing.ts\n    status: active\n    relationships:\n      - type: implements\n        target: REQ-bill-ledger\n`,
   );
-  const pre = (sessionId) => ({
+  const pre = (/** @type {string} */ sessionId) => ({
     hook_event_name: "pre_tool",
     session_id: sessionId,
     cwd: ws.root,
@@ -260,7 +261,7 @@ test("firmEditBeforeReason also names the firm requirements of code that imports
 
 test("firmEditBeforeReason holds an edit of a firm requirement's code before it lands", () => {
   const ws = workspace();
-  const pre = (input) => ({
+  const pre = (/** @type {Record<string, unknown>} */ input) => ({
     hook_event_name: "pre_tool",
     session_id: "s1",
     cwd: ws.root,
@@ -467,7 +468,7 @@ test("searchReplaceEdits reads SEARCH/REPLACE blocks as replacements", () => {
 test("postEditNote tells the agent once that a level change is the person's decision the commit gate holds", () => {
   const ws = workspace();
   try {
-    const pkg = (level) =>
+    const pkg = (/** @type {string} */ level) =>
       `${JSON.stringify({ name: "app", kibi: { level } }, null, 2)}\n`;
     writeFileSync(join(ws.root, "package.json"), pkg("remember"));
     const change = edit(ws.root, "package.json", {
@@ -503,7 +504,7 @@ test("postEditNote tells the agent once that a level change is the person's deci
 test("postEditNote notices a settings file the last commit did not have", () => {
   const ws = workspace();
   try {
-    const git = (...args) =>
+    const git = (/** @type {string[]} */ ...args) =>
       execFileSync("git", args, { cwd: ws.root, stdio: "ignore" });
     git("init", "-q");
     git("add", ".");
@@ -539,10 +540,10 @@ test("postEditNote compares a whole-file write with the last commit", () => {
   const ws = workspace();
   try {
     const file = join(ws.root, ".kb", "requirements", "REQ-floor.md");
-    const doc = (evidence) =>
+    const doc = (/** @type {string} */ evidence) =>
       `---\nid: REQ-floor\ntitle: Floor\nstatus: open\nrequired_evidence: ${evidence}\n---\n`;
     writeFileSync(file, doc("tested"));
-    const git = (...args) =>
+    const git = (/** @type {string[]} */ ...args) =>
       execFileSync("git", args, { cwd: ws.root, stdio: "ignore" });
     git("init", "-q");
     git("add", ".");
@@ -571,7 +572,7 @@ test("postEditNote compares a whole-file write with the last commit", () => {
       /lowers the evidence REQ-floor must reach from tested to asserted/,
     );
     // A kb_upsert that lowered the floor is compared with the commit too.
-    const upsert = (input) => ({
+    const upsert = (/** @type {Record<string, unknown>} */ input) => ({
       ...edit(ws.root, "x"),
       session_id: "s3",
       tool_name: "kibi_kb_upsert",
@@ -691,6 +692,7 @@ test("guardNote runs a note only in a Kibi workspace and fails open", async () =
   }
 });
 
+/** @param {string} root @param {string} toolName @param {Record<string, unknown>} toolInput */
 function read(root, toolName, toolInput, sessionId = "r1") {
   return {
     hook_event_name: "post_tool",

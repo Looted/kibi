@@ -12,9 +12,9 @@ tags:
   - typescript
 origin:
   kind: agent
-  ref: 'Maintainer approval in /grill-me Answer 10 (2026-12-21): unify strict tsconfig.base.json and tsc -b project references.'
+  ref: 'Maintainer approval (2026-12-21): unify strict tsconfig.base.json and tsc -b project references.'
   approved_by: maintainer
-  recorded_at: '2026-12-21T20:11:41.389Z'
+  recorded_at: '2026-12-23T10:54:24.136Z'
 id: FACT-NEG-tsconfig-base-strict-flags
 type: fact
 ---
