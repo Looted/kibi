@@ -25,15 +25,15 @@ proof_bindings:
     native_id: documentation/tests/e2e/packed/multilingual-source-analysis.test.ts::passes a baseline, rejects an unowned declaration, and accepts its authored owner in Python, Go, and Rust
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-18da36542f5a742be582ecca
+    receipt_id: PR-a2f1f297b4a2c0d5a01a2ff7
     test_id: TEST-source-analysis-v2-contract
     scope: end_to_end
     outcome: passed
-    code_snapshot: 6a48dd0912e346c27d2f77dbee7b71e09a92f7122ac0a1e39b3df2842f0aa841
+    code_snapshot: 28114b2eda0cd9b8cb8e9a5daeb8cb4c4ed1cb10c01e05e5fe8afbe0d2c6ffa4
     environment_hash: 0cc9b1056827c082ba7fde13e12a6fc34fc4f1aaab90a190610d3107646ae956
-    started_at: '2026-12-23T09:00:11.237Z'
-    finished_at: '2026-12-23T09:01:32.793Z'
-    artifact_digest: ac8dc18613784b7fde87db0acac3b33012ae48dbcaefad2779f2567edcfdb54c
+    started_at: '2026-12-23T10:19:26.246Z'
+    finished_at: '2026-12-23T10:20:21.915Z'
+    artifact_digest: 25ed1b53424b130fb2c97fefe36b9af07a05fa488a1b35d3dffbfff62cb7d958
     contract_hash: 7cca64eeeb76cb3a50bccbcc856100da4dc5e1f3ed13f169ab3347a0784f6f35
     binding_hash: 38cc9d42051aac531e743512a59e8d1357678715be6c32662d94d30d5414f021
     fingerprint: 1f87cbd90cbf32481869095020e3132c8714995feac55cc2e2221a13c2ed64ae

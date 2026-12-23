@@ -21,15 +21,15 @@ id: TEST-firm-edit-doubt-leads
 type: test
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-4ff438314d9d85a48498c9fc
+    receipt_id: PR-6d198f0a7d4a3f77274d0124
     test_id: TEST-firm-edit-doubt-leads
     scope: end_to_end
     outcome: passed
-    code_snapshot: f0c79d269a9185e8f4012adf136fcd0ac09fbb4b808694333a84c9a3bf8d2893
+    code_snapshot: 28114b2eda0cd9b8cb8e9a5daeb8cb4c4ed1cb10c01e05e5fe8afbe0d2c6ffa4
     environment_hash: 0cc9b1056827c082ba7fde13e12a6fc34fc4f1aaab90a190610d3107646ae956
-    started_at: '2026-12-23T07:43:46.848Z'
-    finished_at: '2026-12-23T07:44:21.920Z'
-    artifact_digest: 1af2e574625096517f99315a5306fad067563a9ae66abad22e0713584802b853
+    started_at: '2026-12-23T10:07:55.706Z'
+    finished_at: '2026-12-23T10:08:28.641Z'
+    artifact_digest: 355c7ace42ea891259b07dc9b1f71aa3a0d2385fa7c44db48e22a69b57c94c19
     contract_hash: 12f065ee088fe163eeb07ec50aef96d870788df0f9993c7e2752dd61dc229584
     binding_hash: 701a489540a135b81a5f7bdb8781e3727b88ad34715d23b022aba2543b9d6d40
     fingerprint: 9e46cddfbd5b922342eb873d9b694f5b9c7099d334c14d4edb2fae5ffda19d82
