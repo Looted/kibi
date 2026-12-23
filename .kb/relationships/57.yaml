@@ -538,3 +538,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-7bc48e695fda
+  - type: implements
+    from: SYM-benchmarks-chart-benchmarks-outcomes-share-svg
+    to: REQ-documentation-landing-page-readme-display-fencebench
+    created_at: 2026-12-22T09:27:47.043Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-9e3a9ab53b47
+  - type: covered_by
+    from: SYM-benchmarks-chart-benchmarks-outcomes-share-svg
+    to: TEST-docs-site-pages
+    created_at: 2026-12-22T09:27:47.060Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-c2cabd3d4a7b

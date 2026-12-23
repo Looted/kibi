@@ -29,15 +29,15 @@ id: TEST-proof-mcp-excludes-jev
 type: test
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-4e0d90b394b36d025f8c00c9
+    receipt_id: PR-13123e35414d624add7a1985
     test_id: TEST-proof-mcp-excludes-jev
     scope: unit
     outcome: passed
-    code_snapshot: 0064cfe39827977a756076c6845afa5c7e62681b9243c5775ac3794ea6fb8522
+    code_snapshot: be208b2c01d29bb593c4d2f43c4c7d4871bfaf219c397b0e29bd1ecca0195699
     environment_hash: 0cc9b1056827c082ba7fde13e12a6fc34fc4f1aaab90a190610d3107646ae956
-    started_at: '2026-12-23T07:01:41.344Z'
-    finished_at: '2026-12-23T07:01:41.488Z'
-    artifact_digest: 451aa86690b4d579d59f4ab04715194e61379a9e20b168276cfd1edc01487520
+    started_at: '2026-12-23T08:30:26.447Z'
+    finished_at: '2026-12-23T08:30:26.635Z'
+    artifact_digest: d038a85085d3d5eb1ab4fe21f1f5a1475a38df948f3c0e6a6b1967422afa240e
     contract_hash: 84a69251a2864fa36767c8e41e88b218fc04feee3f75d3db2f1fbf9d211af59c
     binding_hash: 3ea601a35b1288663a79c391bec1b33e22f3890fcf609e30b4268480d4ea9f00
     fingerprint: 157dbef579103748f71ca565a37c1e2d47b3691e3eef75d99149c803e0b4deb1
