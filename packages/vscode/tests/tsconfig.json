@@ -1,10 +1,22 @@
 {
   "extends": "../tsconfig.json",
   "compilerOptions": {
+    "composite": false,
+    "emitDeclarationOnly": false,
+    "tsBuildInfoFile": "../../../.cache/tsc/vscode-tests.tsbuildinfo",
+    "noPropertyAccessFromIndexSignature": false,
+    "types": ["bun-types", "node", "vscode", "kibi-env"],
     "exactOptionalPropertyTypes": false,
     "noUncheckedIndexedAccess": false,
-    "rootDir": "..",
-    "types": ["bun-types", "node", "vscode"]
+    "declaration": false,
+    "noEmit": true,
+    "incremental": true,
+    "rootDir": "../../.."
   },
-  "include": ["**/*.test.ts", "../src/types/**/*.d.ts"]
+  "references": [
+    {
+      "path": ".."
+    }
+  ],
+  "include": ["**/*.ts", "../src/types/**/*.d.ts"]
 }

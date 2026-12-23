@@ -333,7 +333,7 @@ function extractCandidateSpans(
         spans.push([cleaned, prevCue]);
       }
     }
-    const cueGrp = m.groups?.cue;
+    const cueGrp = m.groups?.["cue"];
     prevCue = cueGrp
       ? cueGrp.toLowerCase().trim().split(/\s+/).join(" ")
       : "clause";
@@ -520,7 +520,7 @@ export function loadKlsmBundle(bundleDir: string): LoadedKlsmEngine {
   ) as BundledOntologyCatalog;
 
   const cal = header.calibration;
-  const featVer = Math.round(cal.feature_version ?? 1);
+  const featVer = Math.round(cal["feature_version"] ?? 1);
   const klsmHash = createHash("sha256").update(buf).digest("hex").slice(0, 12);
   const modelLabel = `kibi-local-semantic@${klsmHash}/int8`;
 
@@ -584,11 +584,11 @@ export function loadKlsmBundle(bundleDir: string): LoadedKlsmEngine {
     const inp = concat64(u, v, diffU, prodU, du, dv, diffD, prodD, pFeats);
     const h = geluTanhInPlace(linearForward(inp, claimFc1));
     const logit = linearForward(h, claimFc2)[0] as number;
-    let prob = sigmoid(logit / Math.max(cal.claim_temp ?? 1.0, 1e-3));
-    if (hardConflict && (cal.enforce_structural_veto ?? 1.0) > 0.5) {
+    let prob = sigmoid(logit / Math.max(cal["claim_temp"] ?? 1.0, 1e-3));
+    if (hardConflict && (cal["enforce_structural_veto"] ?? 1.0) > 0.5) {
       prob = Math.min(prob, 0.02);
     }
-    const threshold = cal.claim_threshold ?? 0.5;
+    const threshold = cal["claim_threshold"] ?? 0.5;
     const sameObligation = prob >= threshold;
     const confidence = sameObligation ? prob : 1.0 - prob;
     return {
@@ -614,7 +614,7 @@ export function loadKlsmBundle(bundleDir: string): LoadedKlsmEngine {
           const inp = concat64(emb, sFeats);
           const h = geluTanhInPlace(linearForward(inp, laneFc1));
           const out = linearForward(h, laneFc2);
-          const laneTemp = Math.max(cal.lane_temp ?? 1.0, 1e-3);
+          const laneTemp = Math.max(cal["lane_temp"] ?? 1.0, 1e-3);
           const laneLogits = Float64Array.from(
             { length: 5 },
             (_, idx) => (out[idx] as number) / laneTemp,
@@ -626,14 +626,14 @@ export function loadKlsmBundle(bundleDir: string): LoadedKlsmEngine {
               bestIdx = idx;
           }
           const ambProb = sigmoid(
-            (out[5] as number) / Math.max(cal.ambiguity_temp ?? 1.0, 1e-3),
+            (out[5] as number) / Math.max(cal["ambiguity_temp"] ?? 1.0, 1e-3),
           );
           return {
             claimKey: prop.claimKey,
             lane: SEMANTIC_LANES[bestIdx] as (typeof SEMANTIC_LANES)[number],
             confidence: probs[bestIdx] as number,
             ambiguity: {
-              ambiguous: ambProb >= (cal.ambiguity_threshold ?? 0.5),
+              ambiguous: ambProb >= (cal["ambiguity_threshold"] ?? 0.5),
               confidence: ambProb,
             },
             ...(prop.signals
@@ -683,7 +683,9 @@ export function loadKlsmBundle(bundleDir: string): LoadedKlsmEngine {
           const inp = pairInteraction(u, v, pFeats);
           const h = geluTanhInPlace(linearForward(inp, subjectFc1));
           const logit = linearForward(h, subjectFc2)[0] as number;
-          const prob = sigmoid(logit / Math.max(cal.subject_temp ?? 1.0, 1e-3));
+          const prob = sigmoid(
+            logit / Math.max(cal["subject_temp"] ?? 1.0, 1e-3),
+          );
           scores.push(prob);
         }
         let bestIdx = 0;
@@ -696,9 +698,9 @@ export function loadKlsmBundle(bundleDir: string): LoadedKlsmEngine {
           if (i !== bestIdx && (scores[i] as number) > secondProb)
             secondProb = scores[i] as number;
         }
-        const minProb = cal.subject_reuse_threshold ?? 0.5;
-        const marginFloor = cal.subject_margin_floor ?? 1.0;
-        const marginDelta = cal.subject_margin_delta ?? 1.0;
+        const minProb = cal["subject_reuse_threshold"] ?? 0.5;
+        const marginFloor = cal["subject_margin_floor"] ?? 1.0;
+        const marginDelta = cal["subject_margin_delta"] ?? 1.0;
         const reuse =
           bestProb >= minProb ||
           (bestProb >= marginFloor && bestProb - secondProb >= marginDelta);
@@ -783,7 +785,7 @@ export function loadKlsmBundle(bundleDir: string): LoadedKlsmEngine {
               const h = geluTanhInPlace(linearForward(inp, pFc1));
               const logit = linearForward(h, pFc2)[0] as number;
               const prob = sigmoid(
-                logit / Math.max(cal.property_temp ?? 1.0, 1e-3),
+                logit / Math.max(cal["property_temp"] ?? 1.0, 1e-3),
               );
               scores.push(prob);
             }
@@ -799,9 +801,9 @@ export function loadKlsmBundle(bundleDir: string): LoadedKlsmEngine {
               if (i !== bestIdx && (scores[i] as number) > secondProb)
                 secondProb = scores[i] as number;
             }
-            const minProb = cal.property_reuse_threshold ?? 0.5;
-            const marginFloor = cal.property_margin_floor ?? 1.0;
-            const marginDelta = cal.property_margin_delta ?? 1.0;
+            const minProb = cal["property_reuse_threshold"] ?? 0.5;
+            const marginFloor = cal["property_margin_floor"] ?? 1.0;
+            const marginDelta = cal["property_margin_delta"] ?? 1.0;
             const reuse =
               bestProb >= minProb ||
               (bestProb >= marginFloor && bestProb - secondProb >= marginDelta);
@@ -879,7 +881,7 @@ export function loadKlsmBundle(bundleDir: string): LoadedKlsmEngine {
         const ontH = geluTanhInPlace(linearForward(ontIn, oFc1));
         const ontOut = linearForward(ontH, oFc2);
 
-        const ontTemp = Math.max(cal.ontology_temp ?? 1.0, 1e-3);
+        const ontTemp = Math.max(cal["ontology_temp"] ?? 1.0, 1e-3);
         const classLogits = Float64Array.from(
           { length: nSchemas + 1 },
           (_, i) => (ontOut[i] as number) / ontTemp,
@@ -893,15 +895,17 @@ export function loadKlsmBundle(bundleDir: string): LoadedKlsmEngine {
         }
         const bestProb = classProbs[bestIdx] as number;
         const noneProb = classProbs[nSchemas] as number;
-        const ontThresh = cal.ontology_threshold ?? 0.45;
+        const ontThresh = cal["ontology_threshold"] ?? 0.45;
         if (noneProb >= bestProb || bestProb < ontThresh) {
           return [];
         }
 
-        const polTemp = Math.max(cal.polarity_temp ?? 1.0, 1e-3);
+        const polTemp = Math.max(cal["polarity_temp"] ?? 1.0, 1e-3);
         const denyProb = sigmoid((ontOut[nSchemas + 1] as number) / polTemp);
         const polarity =
-          denyProb >= (cal.polarity_deny_threshold ?? 0.5) ? "deny" : "assert";
+          denyProb >= (cal["polarity_deny_threshold"] ?? 0.5)
+            ? "deny"
+            : "assert";
 
         const schema = catalogSchemas[bestIdx] as OntologySchemaCatalogEntry;
         const arity = schema.argumentNames.length;

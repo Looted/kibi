@@ -255,15 +255,23 @@ describe("mutation testing workflow contract", () => {
       expect(mutateFor(shard)).toEqual(expectedMutate);
       const expectedTests = new Set<string>();
       for (const unit of units) {
+        const cliModules = CLI_MUTATION_MODULES as Record<
+          string,
+          string[] | undefined
+        >;
+        const pluginModules = PLUGIN_MUTATION_MODULES as Record<
+          string,
+          string[] | undefined
+        >;
         const tests = wholePackageUnit(unit)
           ? packageTestFiles()
-          : (CLI_MUTATION_MODULES[unit] ?? PLUGIN_MUTATION_MODULES[unit]);
+          : (cliModules[unit] ?? pluginModules[unit] ?? []);
         for (const test of tests) expectedTests.add(`./${test}`);
       }
       expect(testFilesFor(shard)).toEqual([...expectedTests].sort());
     }
-    expect(mutateFor(undefined)).toEqual(config.mutate);
-    expect(testFilesFor(undefined)).toEqual(config.bun?.testFiles);
+    expect(mutateFor(undefined)).toEqual(config.mutate ?? []);
+    expect(testFilesFor(undefined)).toEqual(config.bun?.testFiles ?? []);
   });
 
   test("the workflow runs one job per shard with its own report", () => {
@@ -361,9 +369,9 @@ describe("tree-sitter reader mutation contract", () => {
     );
   });
 
-  test("every mutation-*.test.js of the plugin is registered", () => {
+  test("every mutation-*.test.ts of the plugin is registered", () => {
     const onDisk = readdirSync(join(ROOT, "packages/plugin-treesitter/tests"))
-      .filter((name) => /^mutation-.+\.test\.js$/.test(name))
+      .filter((name) => /^mutation-.+\.test\.ts$/.test(name))
       .map((name) => `packages/plugin-treesitter/tests/${name}`);
     expect(onDisk.length).toBeGreaterThan(0);
     for (const test of onDisk)
@@ -483,8 +491,8 @@ describe("kibi-mcp mutation contract", () => {
       ...(mcp.mutate ?? []),
       ...listed.map((file) => `!${file}`),
     ]);
-    expect(mcpMutateFor(undefined)).toEqual(mcp.mutate);
-    expect(mcpMutateFor("")).toEqual(mcp.mutate);
+    expect(mcpMutateFor(undefined)).toEqual(mcp.mutate ?? []);
+    expect(mcpMutateFor("")).toEqual(mcp.mutate ?? []);
     for (const bad of [
       "0",
       String(MCP_MUTATION_SHARDS.length + 2),

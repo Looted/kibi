@@ -81,6 +81,10 @@ export function runParserUnitCoverage(workspacePath, coveragePath) {
           outDir: join(copiedPackage, "dist"),
           sourceMap: true,
           inlineSources: true,
+          // The package is a composite project; this is a one-off emit of an
+          // instrumented copy with no declarations and no build info.
+          composite: false,
+          incremental: false,
           declaration: false,
           declarationMap: false,
         },
@@ -92,14 +96,21 @@ export function runParserUnitCoverage(workspacePath, coveragePath) {
       deadline,
     });
     const tests = readdirSync(join(copiedPackage, "tests"))
-      .filter((file) => file.endsWith(".test.js"))
+      .filter((file) => /\.test\.[jt]s$/.test(file))
       .sort()
       .map((file) => join(copiedPackage, "tests", file));
     if (tests.length === 0)
       throw new Error("Parser conformance test inventory is empty");
     const v8Directory = join(scratch, "v8");
     const output = runNode(
-      ["--test", "--test-reporter=tap", "--test-timeout=120000", ...tests],
+      [
+        "--experimental-strip-types",
+        "--disable-warning=ExperimentalWarning",
+        "--test",
+        "--test-reporter=tap",
+        "--test-timeout=120000",
+        ...tests,
+      ],
       {
         deadline,
         cwd: scratch,

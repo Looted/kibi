@@ -53,7 +53,11 @@ describe("run-packed-e2e remaining helper-missing and main-guard branches", () =
         }),
         cleanupSharedPackedInstallation: () => undefined,
       }),
-      spawnProcess: (_command, _argv, _options) => {
+      spawnProcess: (
+        _command: string,
+        _argv: readonly string[],
+        _options: unknown,
+      ) => {
         const child = new EventEmitter() as EventEmitter & {
           kill: (signal: string) => boolean;
         };

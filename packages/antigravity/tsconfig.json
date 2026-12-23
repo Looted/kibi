@@ -1,19 +1,26 @@
 {
+  "extends": "../../tsconfig.base.json",
   "compilerOptions": {
-    "target": "ES2022",
+    "composite": true,
+    "rootDir": "src",
+    "outDir": "dist",
+    "tsBuildInfoFile": "dist/tsconfig.tsbuildinfo",
     "module": "NodeNext",
     "moduleResolution": "NodeNext",
-    "outDir": "./dist",
-    "rootDir": "./src",
-    "strict": true,
-    "esModuleInterop": true,
-    "skipLibCheck": true,
-    "forceConsistentCasingInFileNames": true,
-    "declaration": true,
-    "declarationMap": true,
     "sourceMap": true,
-    "types": ["node"]
+    "noPropertyAccessFromIndexSignature": false
   },
+  "references": [
+    {
+      "path": "../agent-core"
+    },
+    {
+      "path": "../cli"
+    },
+    {
+      "path": "../mcp"
+    }
+  ],
   "include": ["src/**/*.ts"],
   "exclude": ["node_modules", "dist", "tests"]
 }

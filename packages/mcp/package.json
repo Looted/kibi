@@ -44,7 +44,7 @@
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "prepack": "npm run build && node ../../scripts/verify-package-contract.mjs @getkibi/mcp"
   },
-  "files": ["dist", "bin"],
+  "files": ["dist", "bin", "!dist/**/*.tsbuildinfo"],
   "engines": {
     "node": ">=22"
   },

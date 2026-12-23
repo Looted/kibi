@@ -3,9 +3,11 @@
   "steps": [
     [
       "node",
+      "--experimental-strip-types",
+      "--disable-warning=ExperimentalWarning",
       "--test",
-      "packages/vibe/tests/guard.test.mjs",
-      "packages/vibe/tests/hooks.test.mjs"
+      "packages/vibe/tests/guard.test.ts",
+      "packages/vibe/tests/hooks.test.ts"
     ]
   ]
 }

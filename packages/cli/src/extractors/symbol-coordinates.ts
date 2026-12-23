@@ -1,6 +1,5 @@
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
-import * as path from "node:path";
 import { dump as dumpYAML, load as parseYAML } from "js-yaml";
 import { resolveWorkspaceSourceAbsolute } from "../utils/repo-relative-path.js";
 import type { ManifestSymbolRecord } from "./manifest.js";

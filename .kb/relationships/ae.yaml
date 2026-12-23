@@ -678,3 +678,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-dba38f42c40c
+  - type: implements
+    from: SYM-onboarding-harvester-onboarding-symbol-input
+    to: REQ-onboarding-harvester-input-contract
+    created_at: 2026-12-22T11:02:13.409Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-94191e4d2d43
+  - type: covered_by
+    from: SYM-onboarding-harvester-onboarding-symbol-input
+    to: TEST-bootstrap-offline-plugins
+    created_at: 2026-12-22T11:02:13.417Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-6ed739557a77

@@ -1,0 +1,47 @@
+{
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "composite": false,
+    "tsBuildInfoFile": "./.cache/tsc/plugin-tests.tsbuildinfo",
+    "noPropertyAccessFromIndexSignature": false,
+    "types": ["bun-types", "node", "kibi-env"],
+    "declaration": false,
+    "noEmit": true,
+    "incremental": true
+  },
+  "references": [
+    {
+      "path": "./packages/plugin-sdk"
+    },
+    {
+      "path": "./packages/plugin-builtin"
+    },
+    {
+      "path": "./packages/plugin-treesitter"
+    },
+    {
+      "path": "./packages/plugin-jev"
+    },
+    {
+      "path": "./packages/plugin-ui"
+    },
+    {
+      "path": "./packages/plugin-search-hints"
+    },
+    {
+      "path": "./packages/cli"
+    },
+    {
+      "path": "./packages/runtime"
+    }
+  ],
+  "include": [
+    "packages/plugin-sdk/tests/**/*.ts",
+    "packages/plugin-builtin/tests/**/*.ts",
+    "packages/plugin-treesitter/tests/**/*.ts",
+    "packages/plugin-jev/tests/**/*.ts",
+    "packages/plugin-ui/tests/**/*.ts",
+    "packages/plugin-search-hints/tests/**/*.ts",
+    "packages/runtime/tests/**/*.ts"
+  ]
+}

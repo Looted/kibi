@@ -179,6 +179,8 @@ jobs:
           bun test ./packages/plugin-sdk/tests ./packages/plugin-builtin/tests
           bun run --cwd packages/plugin-treesitter test
           bun run --cwd packages/plugin-search-hints test
+          bun run --cwd packages/plugin-local-semantic test
+          bun run --cwd packages/plugin-onboarding test
 
   # Builds (or restores from cache) the linux-x64-gnu SWI-Prolog archive that
   # ships in kibi-swipl-linux-x64-gnu; every Prolog job except ci-integration
@@ -577,11 +579,17 @@ jobs:
           NODE_OPTIONS='--enable-source-maps' node scripts/run-packed-e2e.mjs \
             "$RUNNER_TEMP/kibi-e2e-packed-compiled" \
             "$RUNNER_TEMP/kibi-e2e-packed-compiled/cli-workflows.test.js" \
-            "$RUNNER_TEMP/kibi-e2e-packed-compiled/cli-query-regression.test.js"
+            "$RUNNER_TEMP/kibi-e2e-packed-compiled/cli-query-regression.test.js" \
+            "$RUNNER_TEMP/kibi-e2e-packed-compiled/hooks.test.js" \
+            "$RUNNER_TEMP/kibi-e2e-packed-compiled/issue-53-regression.test.js" \
+            "$RUNNER_TEMP/kibi-e2e-packed-compiled/proof-fingerprint-drift.test.js" \
+            "$RUNNER_TEMP/kibi-e2e-packed-compiled/receipt-code-scope.test.js" \
+            "$RUNNER_TEMP/kibi-e2e-packed-compiled/semantic-source-separation.test.js" \
+            "$RUNNER_TEMP/kibi-e2e-packed-compiled/shared-cache-resolution.test.js"
         env:
           KIBI_E2E_ALLOW_PATCHED_INSTALL: "0"
           KIBI_TEST_TARBALLS: ${{ github.workspace }}/packages
-        timeout-minutes: 10
+        timeout-minutes: 20
 
   packed-e2e-mcp-regression:
     runs-on: ubuntu-latest
@@ -621,11 +629,14 @@ jobs:
           NODE_OPTIONS='--enable-source-maps' node scripts/run-packed-e2e.mjs \
             "$RUNNER_TEMP/kibi-e2e-packed-compiled" \
             "$RUNNER_TEMP/kibi-e2e-packed-compiled/mcp-protocol-regression.test.js" \
-            "$RUNNER_TEMP/kibi-e2e-packed-compiled/mcp-pnpm-upgrade-stale-path.test.js"
+            "$RUNNER_TEMP/kibi-e2e-packed-compiled/mcp-pnpm-upgrade-stale-path.test.js" \
+            "$RUNNER_TEMP/kibi-e2e-packed-compiled/ci-artifact-only-smoke.test.js" \
+            "$RUNNER_TEMP/kibi-e2e-packed-compiled/opencode-install.test.js" \
+            "$RUNNER_TEMP/kibi-e2e-packed-compiled/opencode-packed-utils.test.js"
         env:
           KIBI_E2E_ALLOW_PATCHED_INSTALL: "0"
           KIBI_TEST_TARBALLS: ${{ github.workspace }}/packages
-        timeout-minutes: 10
+        timeout-minutes: 20
 
   packed-e2e-tarball-verify:
     runs-on: ubuntu-latest
@@ -731,16 +742,7 @@ jobs:
         with:
           node-version: '24'
       - name: Install SWI-Prolog with the Windows installer package
-        run: |
-          choco install swi-prolog --yes --no-progress
-          for dir in "/c/Program Files/swipl/bin" "/c/Program Files/SWI-Prolog/bin"; do
-            if [ -x "$dir/swipl.exe" ]; then
-              cygpath -w "$dir" >> "$GITHUB_PATH"
-              exit 0
-            fi
-          done
-          echo "swipl.exe not found after install"
-          exit 1
+        run: bash scripts/ci-choco-install-swipl.sh
       - name: Show SWI-Prolog
         run: swipl --version
       - name: Download tarball artifacts
@@ -750,6 +752,62 @@ jobs:
           path: packages
       - name: Run Kibi on the system SWI-Prolog
         run: node scripts/system-swipl-smoke.mjs --tarballs packages
+        timeout-minutes: 20
+
+  # Executes Kibi's published CLI, persistent kibi-engine daemon, kibi-mcp
+  # stdio server, @getkibi/runtime ESM exports and host integrations purely
+  # under Node.js 22 LTS and Node 24 across Linux and native Windows. The
+  # smoke script says which host runners come from the tarballs and which from
+  # the checkout. Windows legs use the Chocolatey system SWI-Prolog, not the
+  # bundled platform package.
+  ci-node-runtime-matrix:
+    name: ci-node-runtime-matrix (${{ matrix.os }}, node ${{ matrix.node }})
+    runs-on: ${{ matrix.os }}
+    needs: [reuse, ci-package-contract, prolog-unit-coverage]
+    if: ${{ always() && (needs.reuse.result == 'skipped' || needs.reuse.outputs.execute != 'false') && github.actor != 'nektos/act' && !inputs.skip_tests && needs.ci-package-contract.result == 'success' && needs.prolog-unit-coverage.result == 'success' }}
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            node: '22'
+          - os: ubuntu-latest
+            node: '24'
+          - os: windows-2025
+            node: '22'
+          - os: windows-2025
+            node: '24'
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 1
+      - name: Setup Bun on Linux for bundled SWI-Prolog unpack
+        if: ${{ runner.os != 'Windows' }}
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with:
+          bun-version: '1.4.4'
+      - name: Setup Node.js ${{ matrix.node }}
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: ${{ matrix.node }}
+      - name: Use the pipeline-built SWI-Prolog on Linux
+        if: ${{ runner.os != 'Windows' }}
+        uses: ./.github/actions/use-bundled-swipl
+      - name: Install SWI-Prolog on Windows
+        if: ${{ runner.os == 'Windows' }}
+        run: bash scripts/ci-choco-install-swipl.sh
+      - name: Download tarball artifacts
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: kibi-tarballs
+          path: packages
+      - name: Run Node.js runtime, persistent daemon, MCP, and host contract smoke
+        run: node scripts/node-runtime-contract-smoke.mjs --tarballs packages --expect-node-major ${{ matrix.node }}
         timeout-minutes: 20
 
   prolog-unit-coverage:
@@ -772,22 +830,7 @@ jobs:
         uses: ./.github/actions/use-bundled-swipl
 
       - name: Run Prolog unit coverage
-        run: |
-          for attempt in 1 2 3; do
-            echo "Prolog coverage attempt $attempt/3..."
-            rm -rf coverage/prolog
-            if bun run test:coverage:prolog; then
-              echo "Prolog coverage passed on attempt $attempt"
-              exit 0
-            fi
-            echo "Prolog coverage failed on attempt $attempt"
-            if [ "$attempt" -lt 3 ]; then
-              echo "Retrying in 10 seconds..."
-              sleep 10
-            fi
-          done
-          echo "Prolog coverage failed after 3 attempts"
-          exit 1
+        run: bun run test:coverage:prolog
 
       - name: Upload Prolog coverage artifact
         if: ${{ always() && github.actor != 'nektos/act' }}
@@ -907,16 +950,37 @@ jobs:
           SHARD_INDEX: ${{ matrix.shard }}
           SHARD_TOTAL: '2'
         run: |
-          mapfile -t ALL_TESTS < <(find tests/consumer tests/convergence tests/env -type f -name '*.test.ts' | LC_ALL=C sort)
-          SHARD_TESTS=()
-          for i in "${!ALL_TESTS[@]}"; do
-            if (( i % SHARD_TOTAL == SHARD_INDEX - 1 )); then
-              SHARD_TESTS+=("./${ALL_TESTS[$i]}")
-            fi
-          done
-          echo "Running ${#SHARD_TESTS[@]} of ${#ALL_TESTS[@]} subprocess test files (shard ${SHARD_INDEX}/${SHARD_TOTAL})"
-          test "${#SHARD_TESTS[@]}" -gt 0
-          bun test --timeout 120000 "${SHARD_TESTS[@]}"
+          bun test --timeout 120000 --shard="${SHARD_INDEX}/${SHARD_TOTAL}" ./tests/consumer ./tests/convergence ./tests/env
+
+      - name: Run host matrix, Prolog runner contracts, and ZCode artifact suites
+        if: ${{ matrix.shard == 1 }}
+        run: |
+          bun test --timeout 120000 \
+            ./test/host-matrix \
+            ./packages/core/tests/prolog-coverage-runner.test.ts \
+            ./packages/core/tests/prolog-mutation-runner.test.ts \
+            ./packages/zcode/tests/install-artifact.test.ts \
+            ./packages/zcode/tests/mcp-launcher.subprocess.test.ts \
+            ./packages/zcode/tests/packed-consumer-smoke.test.ts \
+            ./test/root-summary.test.ts
+
+      - name: Run VS Code editor mutation contract suites
+        if: ${{ matrix.shard == 1 }}
+        run: |
+          bun test --timeout 30000 --config=bunfig.mutation-editors.toml \
+            ./packages/vscode/tests/activation/activation.mutation.test.ts \
+            ./packages/vscode/tests/activation/extension.mutation.test.ts \
+            ./packages/vscode/tests/code-lens.mutation.test.ts \
+            ./packages/vscode/tests/symbol-index.mutation.test.ts \
+            ./packages/vscode/tests/tree-provider.mutation.test.ts
+
+      - name: Run local and packed OpenCode Node E2E suites
+        if: ${{ matrix.shard == 1 }}
+        run: |
+          node node_modules/typescript/bin/tsc -p documentation/tests/e2e/tsconfig.local.json --outDir "$RUNNER_TEMP/kibi-e2e-local-compiled"
+          NODE_OPTIONS='--enable-source-maps' node --test --test-concurrency=1 \
+            "$RUNNER_TEMP/kibi-e2e-local-compiled/opencode-plugin-local.test.js" \
+            "$RUNNER_TEMP/kibi-e2e-local-compiled/opencode-plugin-packed.test.js"
 
   # Runs every test a pending changeset links, alone, with the route trace on
   # (scripts/check-changeset-claims.ts). The linked tests are consumer, parity
@@ -1009,6 +1073,8 @@ jobs:
           bun run build:plugin-jev
           bun run build:plugin-ui
           bun run build:plugin-search-hints
+          bun run build:plugin-local-semantic
+          bun run build:plugin-onboarding
           bun run build:cli
 
       - name: Judge the pull request's commits as one commit
@@ -1311,7 +1377,7 @@ jobs:
   ci-required:
     name: ci-required
     if: ${{ always() && github.actor != 'nektos/act' }}
-    needs: [reuse, ci-typecheck-build, swipl-bundle, ci-unit-coverage, ci-unit-coverage-merge, ci-integration, ci-package-contract, packed-e2e-cli-regression, packed-e2e-mcp-regression, packed-e2e-tarball-verify, packed-e2e-branch-workflow, packed-e2e-windows-system-swipl, prolog-unit-coverage, lean-intervals-proof, ci-subprocess-suites, ci-changeset-claims, ci-change-gate, ci-staged-mutation, ci-differential, ci-install-matrix, ci-release-dry-run]
+    needs: [reuse, ci-typecheck-build, swipl-bundle, ci-unit-coverage, ci-unit-coverage-merge, ci-integration, ci-package-contract, packed-e2e-cli-regression, packed-e2e-mcp-regression, packed-e2e-tarball-verify, packed-e2e-branch-workflow, packed-e2e-windows-system-swipl, ci-node-runtime-matrix, prolog-unit-coverage, lean-intervals-proof, ci-subprocess-suites, ci-changeset-claims, ci-change-gate, ci-staged-mutation, ci-differential, ci-install-matrix, ci-release-dry-run]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     env:

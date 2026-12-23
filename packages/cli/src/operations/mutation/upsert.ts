@@ -17,7 +17,6 @@ import {
 } from "../../decision-firmness.js";
 import { readManifestWithCoordinateOverlay } from "../../extractors/manifest.js";
 import { extractManifestSymbolRecords } from "../../extractors/manifest.js";
-import { escapeAtom } from "../../prolog/codec.js";
 import { loadEntities } from "../../public/operations/discovery-entities.js";
 import type { OperationContext } from "../../public/operations/runtime-types.js";
 import type { OperationResult } from "../../public/operations/types.js";
@@ -29,7 +28,6 @@ import {
 import { resolveBranchAttachment } from "../../utils/branch-resolver.js";
 import { canonicalFilesystemPath } from "../../utils/canonical-path.js";
 import { entityIdStyleWarnings } from "../../utils/entity-id-style.js";
-import { CANONICAL_ENTITY_PATHS } from "../../utils/kb-paths.js";
 import { analyzeSemanticAdvisorInput } from "../semantic-advisor/analyze-prose.js";
 import {
   assertLogicalGroundingClaimKeys,

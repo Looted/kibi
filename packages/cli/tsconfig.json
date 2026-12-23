@@ -1,23 +1,27 @@
 {
+  "extends": "../../tsconfig.base.json",
   "compilerOptions": {
-    "target": "ESNext",
-    "module": "ESNext",
-    "moduleResolution": "bundler",
-    "strict": true,
-    "esModuleInterop": true,
-    "forceConsistentCasingInFileNames": true,
-    "skipLibCheck": true,
-    "resolveJsonModule": true,
-    "declaration": true,
-    "declarationMap": true,
-    "outDir": "dist",
+    "composite": true,
     "rootDir": "src",
-    "types": ["node"],
-    "noImplicitReturns": true,
-    "noFallthroughCasesInSwitch": true,
-    "noUncheckedIndexedAccess": true,
-    "exactOptionalPropertyTypes": true
+    "outDir": "dist",
+    "tsBuildInfoFile": "dist/tsconfig.tsbuildinfo",
+    "target": "ESNext",
+    "noPropertyAccessFromIndexSignature": false
   },
-  "include": ["src/**/*"],
-  "exclude": ["src/**/*test*"]
+  "references": [
+    {
+      "path": "../plugin-sdk"
+    },
+    {
+      "path": "../agent-core"
+    },
+    {
+      "path": "../plugin-builtin"
+    },
+    {
+      "path": "../plugin-search-hints"
+    }
+  ],
+  "include": ["src/**/*", "src/**/*.json"],
+  "exclude": ["src/**/*.test.ts", "src/public/skills"]
 }

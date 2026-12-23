@@ -664,3 +664,38 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-e378bf80de46
+  - type: constrains
+    from: REQ-ci-zero-orphan-and-node-matrix
+    to: FACT-SUBJ-ci-suite-wiring
+    created_at: 2026-12-21T19:02:31.706Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-aaa21b4f0b1c
+  - type: requires_property
+    from: REQ-ci-zero-orphan-and-node-matrix
+    to: FACT-PROP-ci-suite-wiring-zero-orphans
+    created_at: 2026-12-21T19:02:31.741Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-d4b015b7af37
+  - type: specified_by
+    from: REQ-ci-zero-orphan-and-node-matrix
+    to: SCEN-ci-zero-orphan-and-node-matrix
+    created_at: 2026-12-21T19:02:31.756Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-cf62c82be8bf
+  - type: specified_by
+    from: REQ-ci-zero-orphan-and-node-matrix
+    to: SCEN-NEG-ci-zero-orphan-and-node-matrix
+    created_at: 2026-12-21T19:02:31.769Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-4248d304c110
+  - type: verified_by
+    from: REQ-ci-zero-orphan-and-node-matrix
+    to: TEST-ci-zero-orphan-and-node-matrix
+    created_at: 2026-12-22T20:19:35.471Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-66620ac69b1c

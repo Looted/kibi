@@ -2,7 +2,6 @@
 import { afterEach, describe, expect, it } from "bun:test";
 import { execFileSync } from "node:child_process";
 import {
-  chmodSync,
   mkdirSync,
   mkdtempSync,
   readFileSync,
@@ -10,13 +9,14 @@ import {
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
-import { delimiter, join } from "node:path";
+import { join } from "node:path";
 import {
   BLOB_BYTES_PER_CALL,
   PATHSPEC_CHARS_PER_CALL,
   captureDiffSnapshot,
   captureStagedSnapshot,
 } from "../../src/traceability/git-change-snapshot.js";
+import { loggedGitCalls } from "../helpers/logged-git.js";
 
 const roots: string[] = [];
 afterEach(() => {
@@ -45,35 +45,6 @@ function createRepo(): string {
 function commitAll(root: string): void {
   git(root, ["add", "-A"]);
   git(root, ["commit", "-m", "change"]);
-}
-
-/**
- * Runs `work` with a `git` first on PATH that logs each call's arguments
- * before running the real one; returns the logged calls.
- */
-function loggedGitCalls(work: () => void): string[][] {
-  const bin = mkdtempSync(join(tmpdir(), "kibi-git-spy-"));
-  roots.push(bin);
-  const realGit = execFileSync("which", ["git"], { encoding: "utf8" }).trim();
-  const log = join(bin, "calls.log");
-  const script = join(bin, "git");
-  writeFileSync(
-    script,
-    `#!/bin/sh\nprintf '%s\\037' "$@" >> '${log}'\nprintf '\\n' >> '${log}'\nexec '${realGit}' "$@"\n`,
-  );
-  chmodSync(script, 0o755);
-  writeFileSync(log, "");
-  const previous = process.env.PATH;
-  process.env.PATH = `${bin}${delimiter}${previous ?? ""}`;
-  try {
-    work();
-  } finally {
-    process.env.PATH = previous;
-  }
-  return readFileSync(log, "utf8")
-    .split("\n")
-    .filter(Boolean)
-    .map((line) => line.split("\u001f").filter(Boolean));
 }
 
 const spy = it.skipIf(process.platform === "win32");

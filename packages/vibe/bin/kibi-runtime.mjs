@@ -61,6 +61,7 @@ export function resolveMcpHost(env = process.env) {
   return value || DEFAULT_MCP_HOST;
 }
 
+/** @param {unknown} text */
 function parseMajor(text) {
   const match = /(\d+)\.\d+\.\d+/.exec(String(text));
   return match ? Number(match[1]) : 0;
@@ -92,6 +93,10 @@ function privateVibeTempDir(env = process.env) {
   }
 }
 
+/**
+ * @param {string} name
+ * @param {NodeJS.ProcessEnv} [env]
+ */
 function perUserTmpFile(name, env = process.env) {
   const dir = privateVibeTempDir(env);
   return dir ? join(dir, name) : null;
@@ -104,6 +109,7 @@ function perUserTmpFile(name, env = process.env) {
 
 const CACHE_TTL_MS = 120_000;
 
+/** @returns {Record<string, any>} */
 function readRuntimeCache() {
   try {
     const file = perUserTmpFile("runtime.json");
@@ -115,6 +121,7 @@ function readRuntimeCache() {
   }
 }
 
+/** @param {Record<string, unknown>} patch */
 function writeRuntimeCache(patch) {
   try {
     const file = perUserTmpFile("runtime.json");
@@ -176,7 +183,10 @@ export function parseWslNodeProbe(stdout) {
     : null;
 }
 
-/** In-process probe cache keyed by distro (or "default"). */
+/**
+ * In-process probe cache keyed by distro (or "default").
+ * @type {Map<string, WslNodeProbe | null>}
+ */
 const probeCache = new Map();
 
 /**
@@ -200,7 +210,7 @@ export function probeWslNode(
 ) {
   if (platform !== "win32") return null;
   const key = distro ?? "default";
-  if (probeCache.has(key)) return probeCache.get(key);
+  if (probeCache.has(key)) return probeCache.get(key) ?? null;
   const cached = readRuntimeCache().wslNode?.[key];
   if (cached && Date.now() - cached.at < CACHE_TTL_MS) {
     probeCache.set(key, cached.value);
@@ -230,11 +240,13 @@ export function probeWslNode(
  * Parse a \\wsl.localhost\<distro>\... or \\wsl$\<distro>\... UNC path into
  * the WSL-side path and the distribution name. Pure; returns null when the
  * input is not a WSL UNC path.
+ * @param {unknown} winPath
+ * @returns {{ distro: string, wslPath: string } | null}
  */
 export function parseWslUnc(winPath) {
   const normalized = String(winPath).replace(/\//g, "\\");
   const unc = /^\\+wsl(?:\.localhost|\$)\\+([^\\]+)\\+(.+)$/i.exec(normalized);
-  if (!unc) return null;
+  if (!unc || !unc[1] || !unc[2]) return null;
   return { distro: unc[1], wslPath: `/${unc[2].replace(/\\/g, "/")}` };
 }
 
@@ -276,11 +288,18 @@ export function toWslPath(
   return converted;
 }
 
-/** A workspace is opted in only when its Kibi project root owns .kb/manifest.json. */
+/**
+ * A workspace is opted in only when its Kibi project root owns .kb/manifest.json.
+ * @param {string} root
+ */
 export function isKibiWorkspace(root) {
   return existsSync(join(resolve(root), ".kb", "manifest.json"));
 }
 
+/**
+ * @param {string} root
+ * @param {string} target
+ */
 function isWithin(root, target) {
   const rel = relative(root, target);
   return rel === "" || (!rel.startsWith("..") && !isAbsolute(rel));
@@ -354,6 +373,8 @@ export function resolveWorkspace(
  * Append one JSON line to the per-user launcher debug log — ONLY when
  * KIBI_VIBE_LAUNCHER_DEBUG=1 is set (opt-in; the file is created 0600 and
  * lives in the per-user temp dir). Never throws.
+ * @param {Record<string, unknown>} event
+ * @param {NodeJS.ProcessEnv} [env]
  */
 export function debugLaunch(event, env = process.env) {
   if (String(env.KIBI_VIBE_LAUNCHER_DEBUG ?? "") !== "1") return;
@@ -377,9 +398,9 @@ export function debugLaunch(event, env = process.env) {
 
 /**
  * @typedef {object} PlanDeps
- * @property {string} [deps.platform]
- * @property {(distro: string | null) => WslNodeProbe | null} [deps.probe]
- * @property {(winPath: string) => string | null} [deps.toWslPath]
+ * @property {string} [platform]
+ * @property {(distro: string | null) => WslNodeProbe | null} [probe]
+ * @property {(winPath: string) => string | null} [toWslPath]
  */
 
 /**
@@ -443,6 +464,11 @@ export function planRuntime(workspace, env = process.env, deps = {}) {
  * node_modules/.bin directory put on PATH), as the other hosts' launchers do.
  * A project-local package that is present but declares no such bin is an
  * error, never masked by the PATH copy.
+ * @param {string} workspace
+ * @param {string | readonly string[]} packageName
+ * @param {string} binName
+ * @param {NodeJS.ProcessEnv} [env]
+ * @returns {string}
  */
 export function resolvePackageBin(
   workspace,
@@ -460,7 +486,8 @@ export function resolvePackageBin(
     // `npx --no-install` resolves, and a package's "exports" map may not
     // expose ./package.json to require.resolve (kibi-cli does not).
     const localPkgJson = join(root, "node_modules", name, "package.json");
-    if (existsSync(localPkgJson)) return declaredBin(localPkgJson, name, binName);
+    if (existsSync(localPkgJson))
+      return declaredBin(localPkgJson, name, binName);
     try {
       const pkgJsonPath = createRequire(join(root, "package.json")).resolve(
         `${name}/package.json`,
@@ -483,6 +510,12 @@ export function resolvePackageBin(
 export const KIBI_MCP_PACKAGES = Object.freeze(["@getkibi/mcp", "kibi-mcp"]);
 export const KIBI_CLI_PACKAGES = Object.freeze(["@getkibi/cli", "kibi-cli"]);
 
+/**
+ * @param {string} pkgJsonPath
+ * @param {string} packageName
+ * @param {string} binName
+ * @returns {string}
+ */
 function declaredBin(pkgJsonPath, packageName, binName) {
   const pkg = JSON.parse(readFileSync(pkgJsonPath, "utf8"));
   const bin = typeof pkg.bin === "string" ? pkg.bin : pkg.bin?.[binName];
@@ -500,6 +533,10 @@ function declaredBin(pkgJsonPath, packageName, binName) {
  * `node_modules/<name>` beside the shim). A symlinked bin also resolves
  * through its target. The bin is run with the current Node, never through a
  * shell, so only a package that declares `binName` is accepted.
+ * @param {string} packageName
+ * @param {string} binName
+ * @param {NodeJS.ProcessEnv} [env]
+ * @returns {string | null}
  */
 export function findPackageJsonOnPath(packageName, binName, env = process.env) {
   const delimiter = process.platform === "win32" ? ";" : ":";
@@ -544,7 +581,12 @@ export function findPackageJsonOnPath(packageName, binName, env = process.env) {
   return null;
 }
 
-/** Merge extra variable names into a WSLENV colon-separated list. */
+/**
+ * Merge extra variable names into a WSLENV colon-separated list.
+ * @param {string | null | undefined} existing
+ * @param {readonly string[]} names
+ * @returns {string}
+ */
 export function mergeWslEnv(existing, names) {
   const parts = String(existing ?? "")
     .split(":")
@@ -560,6 +602,10 @@ export function mergeWslEnv(existing, names) {
  * Build the literal argv for a WSL spawn: `wsl.exe [-d distro] --cd <wslCwd>
  * --exec <node> <binWsl> [args...]`. No shell string is built, so no path or
  * argument can be shell-injected.
+ * @param {{ distro?: string | null, wslCwd: string, wslNode: string }} plan
+ * @param {string} binWsl
+ * @param {readonly unknown[]} [extraArgs]
+ * @returns {string[]}
  */
 export function buildWslArgs(plan, binWsl, extraArgs = []) {
   const args = [];
@@ -575,6 +621,12 @@ export function buildWslArgs(plan, binWsl, extraArgs = []) {
   return args;
 }
 
+/**
+ * @param {NodeJS.ProcessEnv} env
+ * @param {{ workspace: string }} plan
+ * @param {string} host
+ * @returns {NodeJS.ProcessEnv}
+ */
 function wslEnv(env, plan, host) {
   return {
     ...env,
@@ -637,6 +689,9 @@ export function spawnKibiMcp(
  * Spawn a kibi CLI route (`node kibi.mjs <route...>` forwards argv) under the
  * right runtime. The caller's JSON payload is written to the child's stdin
  * when the route args contain `--input -`.
+ * @param {any} plan
+ * @param {readonly unknown[]} routeArgs
+ * @param {{ env?: NodeJS.ProcessEnv, spawnImpl?: typeof spawn }} [options]
  */
 export function spawnKibiCli(
   plan,
@@ -658,7 +713,12 @@ export function spawnKibiCli(
       env: wslEnv(env, plan, resolveMcpHost(env)),
     });
   }
-  const binPath = resolvePackageBin(plan.workspace, KIBI_CLI_PACKAGES, "kibi", env);
+  const binPath = resolvePackageBin(
+    plan.workspace,
+    KIBI_CLI_PACKAGES,
+    "kibi",
+    env,
+  );
   return spawnImpl(process.execPath, [binPath, ...args], {
     cwd: plan.workspace,
     stdio: ["pipe", "inherit", "inherit"],
@@ -687,10 +747,20 @@ export function serveEmptyMcpServer({
   return new Promise((resolvePromise) => {
     const serverInfo = { name: serverName, version: packageVersion() };
     let buf = "";
+    /** @param {unknown} msg */
     const send = (msg) => {
       process.stdout.write(`${JSON.stringify(msg)}\n`);
     };
+    /**
+     * @param {unknown} id
+     * @param {unknown} result
+     */
     const respond = (id, result) => send({ jsonrpc: "2.0", id, result });
+    /**
+     * @param {unknown} id
+     * @param {number} code
+     * @param {string} message
+     */
     const respondError = (id, code, message) =>
       send({ jsonrpc: "2.0", id, error: { code, message } });
     process.stdin.setEncoding("utf8");
@@ -745,6 +815,7 @@ export function serveEmptyMcpServer({
   });
 }
 
+/** @param {unknown} uri */
 function rootUriToPath(uri) {
   if (typeof uri !== "string" || uri.trim() === "") return null;
   if (uri.startsWith("file://")) {
@@ -789,15 +860,20 @@ export function serveDeferredMcpServer({
     const serverInfo = { name: serverName, version: packageVersion() };
     let buf = "";
     let childBuf = "";
+    /** @type {Record<string, any> | null} */
     let initParams = null;
     let clientSupportsRoots = false;
     let awaitingRoots = false;
+    /** @type {ReturnType<typeof setTimeout> | null} */
     let rootsTimer = null;
+    /** @type {import("node:child_process").ChildProcess | null} */
     let child = null;
     let childReady = false;
     let attaching = false;
+    /** @type {string | null} */
     let attachError = null;
     let done = false;
+    /** @type {Array<Record<string, any>>} */
     const queued = [];
 
     const finish = (code = 0) => {
@@ -806,6 +882,7 @@ export function serveDeferredMcpServer({
       if (rootsTimer) clearTimeout(rootsTimer);
       resolvePromise(code);
     };
+    /** @param {unknown} msg */
     const send = (msg) => {
       try {
         process.stdout.write(`${JSON.stringify(msg)}\n`);
@@ -813,12 +890,22 @@ export function serveDeferredMcpServer({
         finish(0);
       }
     };
+    /**
+     * @param {unknown} id
+     * @param {unknown} result
+     */
     const respond = (id, result) => send({ jsonrpc: "2.0", id, result });
+    /**
+     * @param {unknown} id
+     * @param {number} code
+     * @param {string} message
+     */
     const respondError = (id, code, message) =>
       send({ jsonrpc: "2.0", id, error: { code, message } });
 
+    /** @param {Record<string, any> | undefined} msg */
     const answerSilent = (msg) => {
-      if (msg.id === undefined || msg.id === null) return;
+      if (!msg || msg.id === undefined || msg.id === null) return;
       switch (msg.method) {
         case "tools/list":
           respond(msg.id, { tools: [] });
@@ -865,6 +952,7 @@ export function serveDeferredMcpServer({
       }
     };
 
+    /** @param {string} workspaceRoot */
     const attachWorkspace = (workspaceRoot) => {
       if (attaching || childReady) return;
       attaching = true;
@@ -926,7 +1014,7 @@ export function serveDeferredMcpServer({
             childReady = true;
             attaching = false;
             try {
-              child.stdin?.write(
+              child?.stdin?.write(
                 `${JSON.stringify({ jsonrpc: "2.0", method: "notifications/initialized" })}\n`,
               );
             } catch {
@@ -1002,6 +1090,7 @@ export function serveDeferredMcpServer({
       send({ jsonrpc: "2.0", id: ROOTS_ID, method: "roots/list" });
     };
 
+    /** @param {unknown} roots */
     const pickKibiRoot = (roots) => {
       if (!Array.isArray(roots)) return null;
       for (const entry of roots) {

@@ -4,10 +4,10 @@
   "sourceFile": "packages/cli/src/plugins/approved-source-analyzers.generated.ts",
   "symbol": "qualifiedSourceAnalyzers",
   "verdict": "keeps",
-  "note": "Only the approved digest of the rebuilt Tree-sitter plugin changed, and qualification --check confirms the installed files match it; which analyzers run and the host deadline handling are unchanged.",
+  "note": "Only the approved digests of package.json and integrity.json change, following the new test script; installed files are still checked against the approval.",
   "statementHash": "sha256:0e292e9e37e185c701bafe608c6aacea467e0f894951a88b429bd879e18b2c33",
-  "codeHash": "sha256:79ed594c4b52278b6dd7e10c738cee8536e656ccba5b60fa7866a1b0c54d6cf0",
+  "codeHash": "sha256:d01461af305ba7fb60cb3131f20ae14018a9d9dd4dd472a408cf47b23f8fe2bc",
   "startLine": 3,
   "endLine": 106,
-  "recordedAt": "2026-12-22T20:03:43.567Z"
+  "recordedAt": "2026-12-23T07:41:54.868Z"
 }

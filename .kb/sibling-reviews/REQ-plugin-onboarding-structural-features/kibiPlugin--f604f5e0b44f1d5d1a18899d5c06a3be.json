@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-plugin-onboarding-structural-features",
+  "sourceFile": "packages/plugin-onboarding/src/index.ts",
+  "symbol": "kibiPlugin",
+  "verdict": "not_applicable",
+  "note": "kibiPlugin belongs to REQ-optional-getkibi-plugin-onboarding-plugin (KLOM bundle loading, SHA-256 integrity/parity verification, and kibi.plugin.v1 export wiring) and does not implement REQ-plugin-onboarding-structural-features (16-dim structural feature extraction for doc spans, symbol roles, and cross-modal matching), which is owned by a separate layer.",
+  "statementHash": "sha256:1524fba4b4f42a8564e0870f9d0530a458f3bfcf148188a583fa5724fc6a6ae2",
+  "codeHash": "sha256:ccf5dea45033133ead335d760f52b51ce29c20cb23839864848df3186c308be2",
+  "recordedAt": "2026-12-22T23:38:58.970Z"
+}

@@ -11,6 +11,7 @@ import { firmEditStatementHash } from "@getkibi/agent-core/firm-edit-review";
 import { isRetiredStatus } from "@getkibi/agent-core/snippets";
 import { KbRejection } from "../../cli-errors.js";
 import type { ExtractionResult } from "../../extractors/markdown.js";
+import { readBlobsInBatches } from "../../traceability/git-change-snapshot.js";
 import {
   readSnapshotKnowledge,
   readWorkspaceKnowledge,
@@ -23,7 +24,6 @@ import {
 import { requirementStatement } from "../impact/firm-edit-gate.js";
 import {
   SIBLING_REASON_MIN_WORDS,
-  SIBLING_REVIEWS_DIR,
   SIBLING_REVIEW_VERSION,
   type SiblingReview,
   type SiblingVerdict,
@@ -145,6 +145,7 @@ function readIndexKnowledge(workspaceRoot: string): ExtractionResult[] {
   return readSnapshotKnowledge(
     git,
     git(["write-tree"]).toString("utf8").trim(),
+    (oids) => readBlobsInBatches(workspaceRoot, oids),
   );
 }
 

@@ -30,7 +30,7 @@ import {
   defineKibiPlugin,
 } from "@getkibi/plugin-sdk";
 
-import { loadKlsmBundle, verifyBundleIntegrityAndParity } from "./runtime.js";
+import { loadKlsmBundle } from "./runtime.js";
 
 export {
   loadKlsmBundle,

@@ -18,7 +18,8 @@
 
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
-import Ajv, { type ErrorObject, type ValidateFunction } from "ajv";
+import type { ErrorObject, ValidateFunction } from "ajv";
+import Ajv from "ajv";
 import {
   FIRMNESS_VALUES,
   type Firmness,

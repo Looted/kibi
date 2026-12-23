@@ -4,10 +4,10 @@
   "sourceFile": "packages/vibe/bin/kibi-runtime.mjs",
   "symbol": "spawnKibiCli",
   "verdict": "keeps",
-  "note": "WSL calls still use --exec with literal argv and -d; the change only adds package names to resolve the bins from.",
+  "note": "JSDoc parameter/return annotations and bracket index accesses for strict TypeScript checking; runtime behavior is unchanged.",
   "statementHash": "sha256:0d03d2dbf38e0376a711e82ecbae23f065c08f89dc077207b1f3a184d639b119",
-  "codeHash": "sha256:c237889f4fabf1e93256cf564b7205c6acfb27e2474a95463536fc1d91abdfe6",
-  "startLine": 640,
-  "endLine": 666,
-  "recordedAt": "2026-12-08T09:08:10.431Z"
+  "codeHash": "sha256:f6a090b5772ce74b03a1ce13b03a075084e7dc3848da759cd2a59f0914148a52",
+  "startLine": 688,
+  "endLine": 727,
+  "recordedAt": "2026-12-21T20:15:48.867Z"
 }
