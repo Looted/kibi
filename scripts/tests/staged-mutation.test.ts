@@ -785,15 +785,11 @@ describe("branch check (--base)", () => {
     expect(parseArgs(["--shard", "2/4"])).toEqual({
       shard: { index: 2, total: 4 },
     });
-    expect(
-      parseArgs(["--base", "origin/develop", "--shard", "1/4"]),
-    ).toEqual({
+    expect(parseArgs(["--base", "origin/develop", "--shard", "1/4"])).toEqual({
       base: "origin/develop",
       shard: { index: 1, total: 4 },
     });
-    expect(
-      parseArgs(["--shard", "4/4", "--base", "origin/develop"]),
-    ).toEqual({
+    expect(parseArgs(["--shard", "4/4", "--base", "origin/develop"])).toEqual({
       base: "origin/develop",
       shard: { index: 4, total: 4 },
     });
