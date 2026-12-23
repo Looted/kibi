@@ -148,6 +148,23 @@ for the full catalog operation to MCP call to CLI route table.
 
 A failed route writes its JSON result with `status: "error"` and `error.code`, `error.message` on stdout, and one line on stderr naming the code and pointing to that message (`Error [CODE]: see error.message in the JSON result on stdout`), so the message is printed once. An input error found before the route runs (a missing or conflicting `--input`, unreadable or malformed JSON) has no JSON result and is written to stderr as `Error [CODE]: detail`. Failed routes do not write a success JSON object.
 
+## Failure output
+
+Every failing command ends with exit status `1`. When the failure carries a
+Kibi error code, the command writes exactly one line to stderr in the form
+
+```text
+Error [<CODE>]: <message>
+```
+
+so a caller can tell two failures of the same exit status apart without
+reading their prose, and can branch on the code. `kibi engine stop` against an
+engine that never answers, for example, ends with
+`Error [ENGINE_STOP_TIMEOUT]: …` naming the pid to end. A failure that carries
+no Kibi code, such as a Node error from the filesystem, keeps printing its bare
+message, and a command that reports its own failure keeps the wording it
+prints.
+
 ## `kibi init`
 
 Initializes Kibi repository infrastructure in the current directory. It does
@@ -281,7 +298,7 @@ Extracts entities and relationships from project documents and updates the knowl
 
 **Quarantine:**
 
-One source that cannot compile never stops the rest. `kibi sync` quarantines a source that fails extraction (`SOURCE_EXTRACTION_FAILED`), a requirement that fails proposition-complete ingestion (`INVENTORY_INGESTION_FAILED`), and a pending source (an untracked file `kb_upsert` wrote) that was edited outside Kibi (`PENDING_SOURCE_HASH_DRIFT`) or is missing (`PENDING_SOURCE_MISSING`). A quarantined source is left out of the compiled store: a source that compiled before keeps the entities it last compiled, and a fresh clone gets nothing from it. Every other source compiles and publishes, and no other source is refused because of it.
+One source that cannot compile never stops the rest. `kibi sync` quarantines a source that fails extraction (`SOURCE_EXTRACTION_FAILED`), a requirement that fails proposition-complete ingestion (`INVENTORY_INGESTION_FAILED`), and a pending source (an untracked file `kb_upsert` wrote) that was edited outside Kibi (`PENDING_SOURCE_HASH_DRIFT`) or is missing (`PENDING_SOURCE_MISSING`), and a test whose committed proof receipt history was rewritten (`PROOF_RECEIPT_HISTORY_REWRITTEN`). A quarantined source is left out of the compiled store: a source that compiled before keeps the entities it last compiled, and a fresh clone gets nothing from it. Every other source compiles and publishes, and no other source is refused because of it.
 
 - Sync prints each quarantined source on stderr with its error code, its message and the command or edit that fixes it, and carries `quarantined` (and `quarantineCount`) in its result. It exits 0: a post-checkout or post-merge hook runs `kibi sync` last, and a non-zero exit would make a checkout look failed. There is no flag that changes this.
 - `kibi check`, `kb_check`, the staged gate and CI report each quarantined source as a blocking `source-quarantined` violation that names the source, its error code and the fix. The pre-commit gate blocks every commit while any source is quarantined, whether or not the commit touches it. `kb_status` reports `syncState: "stale"` with a blocking stale reason (`source_extraction_failed`, or `source_quarantined` with the `errorCode`), and `kibi doctor` lists the sources under "Source quarantine". Quarantine never hides a problem: it only stops one source from blocking the rest.
@@ -315,7 +332,13 @@ crashed engines or removed worktrees. It only reports by default; `--apply`
 performs the cleanup, `--all` also sweeps daemon sockets from other workspaces,
 and `--format json|table` selects the output. It also reports stale-lock
 takeover records (`.kibi-lock-takeover.json`, kind `takeover-record`) older than
-the 24 hours `kb_status` shows them for, and `--apply` deletes them.
+the 24 hours `kb_status` shows them for, and `--apply` deletes them. It also
+reports the source-authoring lock (`.kb/recovery/source-authoring.lock`, kind
+`source-mutation-lock`) and leftover `.reclaimed-*` copies of it. `--apply`
+removes a lock whose holder is dead, or whose owner record is missing or
+unreadable once the lock is a minute old (younger, it may belong to a writer
+still publishing its owner record). A live holder, a `recovery-required.json`
+marker or an unfinished recovery journal keeps the lock.
 
 ## `kibi storage status|compact|export`
 
@@ -1024,7 +1047,7 @@ decorators and comments before the file's first declaration still count as code.
 kibi review-firm-edit --input <path|->
 ```
 
-**Input:** `{"reviews":[{"requirementId", "sourceFile", "symbol", "verdict": "keeps"|"changes", "note", "requestQuote"?, "conflictQuestion"?}], "dryRun"?, "staged"?}`.
+**Input:** `{"reviews":[{"requirementId", "sourceFile", "symbol", "verdict": "keeps"|"changes"|"sibling_holds"|"sibling_not_applicable", "note", "requestQuote"?, "conflictQuestion"?, "testId"?}], "dryRun"?, "staged"?}`.
 `symbol` is the name `kibi check` gives (`expireKey`, `KeyStore.rotate`, or
 a coarse `.kb/symbols.yaml` title such as `boot module`, bound to its source
 coordinates) and must carry an `implements` link to the requirement; a symbol
@@ -1069,6 +1092,47 @@ the staged gate.
 echo '{"reviews":[{"requirementId":"REQ-key-expiry","sourceFile":"src/keys.ts","symbol":"expireKey","verdict":"keeps","note":"Same ninety days, constant written another way."}]}' \
   | kibi review-firm-edit --input -
 git add .kb/firm-edit-reviews
+```
+
+### Sibling rules of new code
+
+`kibi review-firm-edit` also records the verdicts the commit gate asks for
+when a commit links new code to a requirement. When a commit adds an
+`implements` link (a new symbol, or a new requirement on a symbol whose file
+the commit edits), `kibi check --staged` lists the other current requirements
+on the same subject and blocks the commit (`sibling_rule_unreviewed`) until
+each has a verdict for that symbol:
+
+- `{"verdict": "sibling_holds", "testId": "TEST-...", "note"}`: the rule holds
+  for the new code. The test must exist and the symbol must have a
+  `covered_by` link to it.
+- `{"verdict": "sibling_not_applicable", "note"}`: the rule does not apply.
+  The note gives the reason in at least 6 words.
+
+The entry carries the sibling's id as `requirementId`, with the symbol and its
+file. The finding lists every sibling with its statement and the exact input
+to send. A sibling is a current requirement (not retired or
+superseded), with or without code, that shares a claim subject
+(`semantic_inventory[].subjects`, or the `subject_key` of a fact it
+`constrains`) with a requirement the symbol implements, whatever its
+directory. Each verdict is one file,
+`.kb/sibling-reviews/<REQ-id>/<symbol>--<hash>.json`, bound to the sibling's
+statement and the symbol's code: it goes stale when either changes, so record
+it after the last edit and stage it with the change. A symbol the base commit
+already had is asked again about the siblings it has a verdict for when the
+commit edits its file; if it moved or was renamed, the gate finds the verdict
+where the symbol used to be and asks for it to be recorded again at the new
+place (recording removes the files left behind). A commit that edits a
+requirement's statement, or adds a verdict recorded against an older one, is
+refused until the verdicts on that requirement are recorded again. A merge
+commit is judged on what the merge itself changed. `kibi check-diff` repeats the check over a pull request's
+whole range, judging each verdict by its requirement's current statement and its test. A verdict
+is the agent's judgment, never the person's approval.
+
+```bash
+echo '{"reviews":[{"requirementId":"REQ-write-evidence","sourceFile":"src/bulk.ts","symbol":"bulkWrite","verdict":"sibling_holds","testId":"TEST-bulk-write","note":"bulkWrite records the caller of every record it writes."}]}' \
+  | kibi review-firm-edit --input -
+git add .kb/sibling-reviews
 ```
 
 ## `kibi graph`

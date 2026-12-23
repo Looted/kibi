@@ -4,11 +4,11 @@
   "sourceFile": "packages/cli/src/engine.ts",
   "symbol": "runEngineDaemon",
   "verdict": "keeps",
-  "note": "Single-writer framed daemon protocol is preserved while tightening raw goal sandbox checks and check.rule validation.",
+  "note": "It is still one daemon per workspace and branch answering framed requests; the guard runs inside that engine and starts no one-shot SWI-Prolog.",
   "statementHash": "sha256:48d405325ca5f561ae5a94b499059dbf6ec52185b7aac5f46476523a3875aab0",
-  "codeHash": "sha256:b89df5057e1e3e83295625198f84aac4662136a79d4a3430cacf0ebf1287f903",
-  "startLine": 2569,
-  "endLine": 3425,
-  "codeLines": 772,
-  "recordedAt": "2026-12-21T15:30:08.884Z"
+  "codeHash": "sha256:272a1da1332f442c2717f93b18781a143dc99f504c17ffed55b9c17b2803aef6",
+  "startLine": 2636,
+  "endLine": 3497,
+  "codeLines": 776,
+  "recordedAt": "2026-12-22T21:42:42.907Z"
 }

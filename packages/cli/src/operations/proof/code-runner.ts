@@ -29,6 +29,7 @@ import {
 import os from "node:os";
 import path from "node:path";
 import { resolveSwipl, swiplChildEnv } from "../../prolog/swipl-resolver.js";
+import { utf8LocaleEnv } from "../../prolog/utf8-transport.js";
 import {
   type CodeLanguage,
   codeLanguage,
@@ -238,7 +239,11 @@ export function runCodeEvaluator(
       {
         command: swipl.bin,
         argv: [scriptFile, "--"],
-        env: { ...process.env, ...swiplChildEnv(swipl) },
+        env: {
+          ...process.env,
+          ...utf8LocaleEnv(),
+          ...swiplChildEnv(swipl),
+        },
       },
     ];
   } else if (language === "python")

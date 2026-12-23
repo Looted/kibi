@@ -576,8 +576,8 @@ export function symbolProjection(entities: readonly ExtractionResult[]): {
 const EXTRACTION_STAMP = "extraction-time";
 const PROCESS_STARTED_AT = Date.now() - process.uptime() * 1000;
 
-function hashableStamp(stamp: string): string {
-  return Date.parse(stamp) >= PROCESS_STARTED_AT ? EXTRACTION_STAMP : stamp;
+function hashableStamp(stamp: string, processStartedMs: number): string {
+  return Date.parse(stamp) >= processStartedMs ? EXTRACTION_STAMP : stamp;
 }
 
 /**
@@ -587,6 +587,7 @@ function hashableStamp(stamp: string): string {
  */
 export function projectionEntities(
   results: readonly ExtractionResult[],
+  processStartedMs: number = PROCESS_STARTED_AT,
 ): Map<string, ProjectedEntity> {
   const open = new Map<
     string,
@@ -605,8 +606,8 @@ export function projectionEntities(
       buildEntityAssertionGoal(
         {
           ...entity,
-          created_at: hashableStamp(entity.created_at),
-          updated_at: hashableStamp(entity.updated_at),
+          created_at: hashableStamp(entity.created_at, processStartedMs),
+          updated_at: hashableStamp(entity.updated_at, processStartedMs),
         },
         sourceFile,
       ),

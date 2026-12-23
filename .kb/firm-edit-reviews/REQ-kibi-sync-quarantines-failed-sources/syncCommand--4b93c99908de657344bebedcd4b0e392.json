@@ -4,11 +4,11 @@
   "sourceFile": "packages/cli/src/commands/sync.ts",
   "symbol": "syncCommand",
   "verdict": "keeps",
-  "note": "Forwarding optional log sink into refreshManifestCoordinates preserves all source compilation and quarantine semantics.",
+  "note": "The merge combines the receipt-history quarantine, which leaves out only the failing test source and refuses no other, with an optional log sink that changes where messages are written.",
   "statementHash": "sha256:41ec3b5033df82b15aec8a8060076d5cf3b114b5c8f959d6f70af215c10476df",
-  "codeHash": "sha256:c803fd6a97e31358a4d1790e313fc390d07b317c61903f96312822f81a112209",
-  "startLine": 651,
-  "endLine": 1985,
-  "codeLines": 1234,
-  "recordedAt": "2026-12-21T16:36:14.480Z"
+  "codeHash": "sha256:a422b5362ed8464f4092d7c6dd89c4b2fb9a1b0b9bef0486c18e6c659cd93d04",
+  "startLine": 652,
+  "endLine": 2004,
+  "codeLines": 1249,
+  "recordedAt": "2026-12-23T00:52:28.754Z"
 }

@@ -33,6 +33,7 @@ import {
   swiplChildEnv,
   swiplIdentity,
 } from "../../src/prolog/swipl-resolver.js";
+import { utf8LocaleEnv } from "../../src/prolog/utf8-transport.js";
 
 const temps: string[] = [];
 
@@ -808,7 +809,7 @@ describe("probeRequiredLibraries", () => {
           "-t",
           "halt",
         ],
-        { PATH: "/p", SWI_HOME_DIR: "/h" },
+        { PATH: "/p", ...utf8LocaleEnv({ PATH: "/p" }), SWI_HOME_DIR: "/h" },
       ],
     ]);
     expect(REQUIRED_SWIPL_LIBRARIES[0]).toBe("semweb/rdf_db");
@@ -823,7 +824,7 @@ describe("probeRequiredLibraries", () => {
         return { status: 0, stdout: "", stderr: "" };
       },
     );
-    expect(seen).toStrictEqual({ ...process.env });
+    expect(seen).toStrictEqual({ ...process.env, ...utf8LocaleEnv() });
   });
 
   test("lists the libraries that failed to load", () => {

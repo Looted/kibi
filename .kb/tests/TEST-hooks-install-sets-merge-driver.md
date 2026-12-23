@@ -21,17 +21,17 @@ id: TEST-hooks-install-sets-merge-driver
 type: test
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-89cc111687bffa1de0a64db1
+    receipt_id: PR-9c96486b5f0c50b25a2042c9
     test_id: TEST-hooks-install-sets-merge-driver
     scope: end_to_end
     outcome: passed
-    code_snapshot: 455b1dcd387ff3943cd54a773015ed15bd089b6f172615cfcc35be0ebec15eff
-    environment_hash: 706cc4b3a09461713e9b5f9322b745f0ff9efde3e1a78b85f7ca1a67475b6988
-    started_at: '2026-12-19T18:07:28.761Z'
-    finished_at: '2026-12-19T18:07:37.521Z'
-    artifact_digest: 1ab32e9e49e17ae97e3c9aef145a7d6b3bf71efdef9d06957b469a7f246f474e
+    code_snapshot: 41118348bf719e2c58d2da73be68ba8611fbcf2e1f632c96f3e11406c76f7c82
+    environment_hash: 114832ed09273138cf1b4fc0e28f03cc356725e7e240bccf0117e45557f6397a
+    started_at: '2026-12-21T15:58:08.732Z'
+    finished_at: '2026-12-21T16:01:53.227Z'
+    artifact_digest: ae7218bd84b5137183930516d4fdee10f5c2c70b9e3b96d0ad32bb1c8572a790
     contract_hash: a75bf82043e6370b21e7bf17c83fd5121c22b7ad469660e7aba710cdc6aa89bd
-    binding_hash: e2b7fd5f90fbbdec68dedf555aed9ff62ae93ff0189b26264cb7bec3d68e3915
+    binding_hash: 2708df0361ae0d04e98d16930c4e24b36d5450743580c2ca1fd85d04263b72d1
     fingerprint: 99e71f6a37f1bf5046ef99f182a43bc39f4da9cf4d57b2492f0ee24d1fda1fb6
     fingerprint_components:
       contract: a75bf82043e6370b21e7bf17c83fd5121c22b7ad469660e7aba710cdc6aa89bd

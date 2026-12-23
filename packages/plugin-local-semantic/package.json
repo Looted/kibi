@@ -1,0 +1,56 @@
+{
+  "name": "@getkibi/plugin-local-semantic",
+  "version": "0.1.0",
+  "description": "Optional offline zero-API-key neural plugin for Kibi semantic classification, vocabulary/property alignment, and 78-schema ontology matching",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "assets",
+    "integrity.json",
+    "catalog.json",
+    "SBOM.spdx.json",
+    "THIRD_PARTY_NOTICES.md",
+    "README.md",
+    "CHANGELOG.md",
+    "LICENSE.md"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "bun test --timeout 30000 tests",
+    "prepack": "bun run build && node scripts/verify-assets.mjs"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "license": "AGPL-3.0-or-later",
+  "author": "Piotr Franczyk",
+  "homepage": "https://getkibi.dev/",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Looted/kibi.git",
+    "directory": "packages/plugin-local-semantic"
+  },
+  "bugs": {
+    "url": "https://github.com/Looted/kibi/issues"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "devDependencies": {
+    "@getkibi/plugin-sdk": "^0.10.0",
+    "@types/node": "25.9.8",
+    "typescript": "^5.7.0"
+  },
+  "peerDependencies": {
+    "@getkibi/plugin-sdk": "^0.10.0"
+  }
+}

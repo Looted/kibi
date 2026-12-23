@@ -410,22 +410,28 @@ describe("branch and lifecycle preconditions", () => {
       code: "GIT_NOT_AVAILABLE",
     } as never);
     errors = [];
+    s.category.mockClear();
     expect(await yes()).toStrictEqual({ exitCode: 1 });
     expect(errors).toStrictEqual(["Failed to resolve active branch: x"]);
+    expect(s.category).toHaveBeenCalledWith("migrate:branch_unresolved");
     s.attach.mockReturnValue({ error: "boom", code: "OTHER" } as never);
     errors = [];
+    s.category.mockClear();
     expect(await yes()).toStrictEqual({ exitCode: 1 });
     expect(errors).toStrictEqual(["Failed to resolve active branch: boom"]);
+    expect(s.category).toHaveBeenCalledWith("migrate:branch_unresolved");
     s.attach.mockReturnValue({
       kbBranch: "old",
       gitBranch: "new",
       migrationRequired: true,
     } as never);
     errors = [];
+    s.category.mockClear();
     expect(await yes()).toStrictEqual({ exitCode: 1 });
     expect(errors).toStrictEqual([
       "Legacy branch attachment for 'new' needs its branch store moved before schema migration. Run 'kibi branch migrate --from old --to new' to preview the move and read its approval hash, then 'kibi branch migrate --from old --to new --apply --approval-hash <hash>'. Or run 'kibi migrate' and apply its plan with 'kibi migrate --apply-safe <hash>'.",
     ]);
+    expect(s.category).toHaveBeenCalledWith("migrate:branch_unresolved");
     expect(s.attach).toHaveBeenCalledWith(cwd);
   });
 
@@ -438,10 +444,12 @@ describe("branch and lifecycle preconditions", () => {
 
   test("refuse a workspace without lifecycle state", async () => {
     s.status.mockReturnValue({ state: "missing" } as never);
+    s.category.mockClear();
     expect(await yes()).toStrictEqual({ exitCode: 1 });
     expect(errors).toStrictEqual([
       "Missing .kb/ lifecycle state. Run 'kibi init' to create the canonical layout before migrating.",
     ]);
+    expect(s.category).toHaveBeenCalledWith("migrate:missing_kb_lifecycle");
     expect(s.write).not.toHaveBeenCalled();
   });
 
@@ -498,16 +506,20 @@ describe("branch and lifecycle preconditions", () => {
     s.plan.mockReturnValue(
       storagePlan({ blockers: ["a exists", "b exists"] }) as never,
     );
+    s.category.mockClear();
     expect(await yes()).toStrictEqual({ exitCode: 1 });
     expect(errors).toStrictEqual(["Blocked: a exists", "Blocked: b exists"]);
+    expect(s.category).toHaveBeenCalledWith("migrate:storage_blocked");
   });
 
   test("refuse a schema from a newer Kibi", async () => {
     atVersion(LATEST + 1);
+    s.category.mockClear();
     expect(await yes()).toStrictEqual({ exitCode: 1 });
     expect(errors).toStrictEqual([
       `Error [KB_SCHEMA_NEWER]: This knowledge base uses Kibi schema ${LATEST + 1}, but this Kibi supports schema ${LATEST} at most. Upgrade Kibi (the @getkibi/cli package and your agent's Kibi plugin) before using it: an older Kibi would misread or drop records it does not know.`,
     ]);
+    expect(s.category).toHaveBeenCalledWith("migrate:kb_schema_newer");
     expect(logs).toContain(
       `Warning: ${(await import("../src/utils/schema-version.js")).getSchemaVersionStatus({ schemaVersion: LATEST + 1 }).warning}`,
     );

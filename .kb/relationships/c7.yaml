@@ -573,6 +573,13 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-1f5e69be5e99
+  - type: executable_for
+    from: SYM-test-kibi-sibling-rule-verdicts
+    to: TEST-kibi-sibling-rule-verdicts
+    created_at: 2026-12-18T16:36:29.817Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-bb99bc8ddec6
   - type: implements
     from: SYM-frame-protocol-frame-protocol-error
     to: REQ-prolog-framed-query-protocol

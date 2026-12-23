@@ -19,6 +19,7 @@ import {
 } from "../../../src/operations/proof/code-runner.js";
 import { unsupportedLanguageReason } from "../../../src/operations/proof/code-languages.js";
 import * as swipl from "../../../src/prolog/swipl-resolver.js";
+import { utf8LocaleEnv } from "../../../src/prolog/utf8-transport.js";
 
 const BUN = process.execPath;
 const saved = {
@@ -411,6 +412,7 @@ console.log(JSON.stringify({
   rest,
   probe: process.env.KIBI_RUNNER_PROBE ?? null,
   home: process.env.SWI_HOME_DIR ?? null,
+  locale: process.env.LC_CTYPE ?? null,
 }));`,
     );
     const resolve = spyOn(swipl, "resolveSwipl").mockImplementation(
@@ -429,6 +431,9 @@ console.log(JSON.stringify({
         rest: ["--", "plan"],
         probe: "kept",
         home: "/opt/swipl-home",
+        // Under a locale that is not UTF-8 the script still starts in a
+        // folder whose name has non-ASCII letters.
+        locale: utf8LocaleEnv().LC_CTYPE ?? process.env.LC_CTYPE ?? null,
       },
       language: "prolog",
     });

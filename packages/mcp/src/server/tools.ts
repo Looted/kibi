@@ -1,8 +1,3 @@
-import process from "node:process";
-import {
-  KB_SCHEMA_NEWER_CODE,
-  newerKbSchemaRefusal,
-} from "@getkibi/agent-core/kb-schema";
 /*
  Kibi — repo-local, per-branch, queryable long-term memory for software projects
  Copyright (C) 2026 Piotr Franczyk
@@ -20,6 +15,11 @@ import {
  You should have received a copy of the GNU Affero General Public License
  along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
+import process from "node:process";
+import {
+  KB_SCHEMA_NEWER_CODE,
+  newerKbSchemaRefusal,
+} from "@getkibi/agent-core/kb-schema";
 import { recordRoute } from "@getkibi/agent-core/route-trace";
 import {
   type DetachedReadOnlyDiagnostic,
