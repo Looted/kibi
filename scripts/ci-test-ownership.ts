@@ -5,9 +5,10 @@
  * Ownership is read from the commands CI executes, never from a mention of a
  * path: the `run:` scripts of every workflow triggered by `pull_request`
  * (with their working directories and the package scripts they call) and the
- * argv of every proof step, when such a workflow runs `kibi prove`. A path in
- * a comment, a `working-directory`, or a workflow that pull requests never
- * trigger owns nothing.
+ * proofs `kibi prove --all` selects, when such a workflow runs it. A path in
+ * a comment, a `working-directory`, a workflow that pull requests never
+ * trigger, or a job or step whose `if:` never holds on a pull request owns
+ * nothing.
  */
 
 import {
@@ -49,6 +50,10 @@ const VALUE_FLAGS = new Set([
   "--timeout",
   "-t",
 ]);
+
+/** `kibi prove` options that run nothing or only part of `--all`. */
+const NARROWS_PROVE =
+  /^--(?:list|test|requirement|integration|integration-except|stale|expiring-within)(?:=|$)/;
 
 export type CoverageShard = Readonly<{
   label: string;
@@ -238,7 +243,12 @@ function runCommand(
     words.includes("prove") &&
     words.some((word) => /(?:^|\/|\$)(?:kibi|KIBI_CLI)$/.test(word))
   ) {
-    context.onProve();
+    // `--list` runs nothing and a selector leaves tests out.
+    if (
+      words.includes("--all") &&
+      !words.some((word) => NARROWS_PROVE.test(word))
+    )
+      context.onProve();
     return;
   }
 
@@ -321,17 +331,320 @@ function runCommand(
   }
 }
 
+/*
+ * Can a workflow `if:` hold on a pull request? Only the forms handled here are
+ * decided. A condition that depends on anything else is treated as never
+ * holding, so a step behind it owns no test until the form is added.
+ */
+
+/** `maybe` differs between pull requests; `unknown` cannot be decided. */
+type Truth = "yes" | "no" | "maybe" | "unknown";
+
+type ConditionScope = Readonly<{
+  /** `env:` blocks, the closest first. */
+  env?: ReadonlyArray<Readonly<Record<string, unknown>> | undefined>;
+  matrix?: Readonly<Record<string, unknown>> | undefined;
+  /** Whether a job this one needs can run on a pull request. */
+  jobRuns?: (job: string) => boolean;
+}>;
+
+type Operand =
+  | Readonly<{ kind: "literal"; value: string | number | boolean | null }>
+  | Readonly<{ kind: "context"; name: string }>;
+
+const TOKEN_RE =
+  /\s*(?:(&&|\|\||==|!=|!|\(|\)|,)|'((?:[^']|'')*)'|(-?\d+(?:\.\d+)?)|([A-Za-z_][\w.*-]*))/y;
+
+type Token = Readonly<{
+  kind: "operator" | "string" | "number" | "name";
+  text: string;
+}>;
+
+function tokenize(source: string): Token[] | undefined {
+  const tokens: Token[] = [];
+  const text = source.trim();
+  TOKEN_RE.lastIndex = 0;
+  while (TOKEN_RE.lastIndex < text.length) {
+    const match = TOKEN_RE.exec(text);
+    if (match === null) return undefined;
+    const [, operator, string, number, name] = match;
+    if (operator !== undefined)
+      tokens.push({ kind: "operator", text: operator });
+    else if (string !== undefined)
+      tokens.push({ kind: "string", text: string.replaceAll("''", "'") });
+    else if (number !== undefined)
+      tokens.push({ kind: "number", text: number });
+    else tokens.push({ kind: "name", text: name ?? "" });
+  }
+  return tokens;
+}
+
+function not(value: Truth): Truth {
+  if (value === "yes") return "no";
+  return value === "no" ? "yes" : value;
+}
+
+function and(left: Truth, right: Truth): Truth {
+  if (left === "no" || right === "no") return "no";
+  if (left === "unknown" || right === "unknown") return "unknown";
+  return left === "yes" && right === "yes" ? "yes" : "maybe";
+}
+
+function or(left: Truth, right: Truth): Truth {
+  return not(and(not(left), not(right)));
+}
+
+const STATUS_FUNCTIONS: Readonly<Record<string, Truth>> = {
+  always: "yes",
+  success: "yes",
+  cancelled: "no",
+  failure: "no",
+};
+
+function known(value: boolean): Truth {
+  return value ? "yes" : "no";
+}
+
+/** `context == literal` on a pull request. */
+function equals(scope: ConditionScope, name: string, literal: string): Truth {
+  if (name === "github.event_name") return known(literal === "pull_request");
+  if (name === "github.ref")
+    return literal.startsWith("refs/heads/") ? "no" : "unknown";
+  if (name === "github.actor")
+    return literal === "nektos/act" ? "no" : "unknown";
+  if (name === "github.base_ref" || name === "github.head_ref") return "maybe";
+  if (name === "runner.os")
+    return ["Linux", "Windows", "macOS"].includes(literal) ? "maybe" : "no";
+
+  const need = /^needs\.([\w-]+)\.(result|outputs\.[\w-]+)$/.exec(name);
+  if (need) {
+    if (need[2] !== "result") return "maybe";
+    if (literal === "failure" || literal === "cancelled") return "no";
+    if (literal === "success" && scope.jobRuns?.(need[1] ?? "") === false)
+      return "no";
+    return "maybe";
+  }
+
+  if (name.startsWith("matrix.")) {
+    const key = name.slice("matrix.".length);
+    const include = scope.matrix?.include;
+    const values = [
+      ...[scope.matrix?.[key] ?? []].flat(),
+      ...(Array.isArray(include) ? include : []).flatMap((row) =>
+        row?.[key] === undefined ? [] : [row[key]],
+      ),
+    ].map(String);
+    if (values.length === 0) return "unknown";
+    if (!values.includes(literal)) return "no";
+    return values.every((value) => value === literal) ? "yes" : "maybe";
+  }
+
+  if (name.startsWith("env.")) {
+    const key = name.slice("env.".length);
+    const value = scope.env?.find((block) => block?.[key] !== undefined)?.[key];
+    if (value === undefined) return "unknown";
+    const text = String(value);
+    if (!text.includes("${{")) return known(text === literal);
+    return /^\$\{\{\s*needs\.[\w-]+\.outputs\.[\w-]+\s*\}\}$/.test(text)
+      ? "maybe"
+      : "unknown";
+  }
+  return "unknown";
+}
+
+function compare(scope: ConditionScope, left: Operand, right: Operand): Truth {
+  if (left.kind === "context" && right.kind === "literal")
+    return equals(scope, left.name, String(right.value));
+  // A branch of this repository and a fork differ only in the head repository.
+  if (
+    left.kind === "context" &&
+    right.kind === "context" &&
+    left.name === "github.event.pull_request.head.repo.full_name" &&
+    right.name === "github.repository"
+  )
+    return "maybe";
+  return "unknown";
+}
+
+function truthOf(operand: Operand): Truth {
+  if (operand.kind === "literal") return known(Boolean(operand.value));
+  // A pull_request event passes no inputs.
+  return operand.name.startsWith("inputs.") ? "no" : "unknown";
+}
+
+function evaluate(tokens: readonly Token[], scope: ConditionScope): Truth {
+  let at = 0;
+  let broken = false;
+  const eat = (operator: string): boolean => {
+    const token = tokens[at];
+    if (token?.kind !== "operator" || token.text !== operator) return false;
+    at += 1;
+    return true;
+  };
+  const asTruth = (value: Operand | Truth): Truth =>
+    typeof value === "string" ? value : truthOf(value);
+  const call = (name: string): Truth => {
+    const start = at;
+    while (!broken && !eat(")")) {
+      disjunction();
+      eat(",");
+      if (at > tokens.length) broken = true;
+    }
+    const status = STATUS_FUNCTIONS[name];
+    if (status !== undefined) return status;
+    // A pull request may or may not come from a given head branch.
+    return name === "startsWith" && tokens[start]?.text === "github.head_ref"
+      ? "maybe"
+      : "unknown";
+  };
+  const unary = (): Operand | Truth => {
+    if (eat("!")) return not(asTruth(unary()));
+    if (eat("(")) {
+      const inner = disjunction();
+      if (!eat(")")) broken = true;
+      return inner;
+    }
+    const token = tokens[at];
+    at += 1;
+    if (token?.kind === "string") return { kind: "literal", value: token.text };
+    if (token?.kind === "number")
+      return { kind: "literal", value: Number(token.text) };
+    if (token?.kind !== "name") {
+      broken = true;
+      return "unknown";
+    }
+    if (eat("(")) return call(token.text);
+    if (token.text === "true" || token.text === "false")
+      return { kind: "literal", value: token.text === "true" };
+    if (token.text === "null") return { kind: "literal", value: null };
+    return { kind: "context", name: token.text };
+  };
+  const comparison = (): Truth => {
+    const left = unary();
+    const equal = eat("==");
+    if (!equal && !eat("!=")) return asTruth(left);
+    const right = unary();
+    // `!a == b` negates `a` first, which this does not decide.
+    if (typeof left === "string" || typeof right === "string") return "unknown";
+    const result = compare(scope, left, right);
+    return equal ? result : not(result);
+  };
+  const conjunction = (): Truth => {
+    let value = comparison();
+    while (eat("&&")) value = and(value, comparison());
+    return value;
+  };
+  const disjunction = (): Truth => {
+    let value = conjunction();
+    while (eat("||")) value = or(value, conjunction());
+    return value;
+  };
+  const result = disjunction();
+  return broken || at !== tokens.length ? "unknown" : result;
+}
+
+/** True when a job or step with this `if:` can run on some pull request. */
+function canHoldOnPullRequest(
+  condition: unknown,
+  scope: ConditionScope = {},
+): boolean {
+  if (condition === undefined || condition === null) return true;
+  const text = String(condition).trim();
+  const wrapped = /^\$\{\{([\s\S]*)\}\}$/.exec(text)?.[1] ?? text;
+  const tokens = tokenize(wrapped);
+  if (tokens === undefined) return false;
+  const result = evaluate(tokens, scope);
+  return result === "yes" || result === "maybe";
+}
+
+type Job = {
+  if?: unknown;
+  needs?: string | string[];
+  env?: Record<string, unknown>;
+  strategy?: { matrix?: Record<string, unknown> };
+  defaults?: { run?: { "working-directory"?: string } };
+  steps?: Array<{
+    if?: unknown;
+    env?: Record<string, unknown>;
+    run?: string;
+    "working-directory"?: string;
+  }>;
+};
+
 type Workflow = {
   on?: unknown;
+  env?: Record<string, unknown>;
   defaults?: { run?: { "working-directory"?: string } };
-  jobs?: Record<
-    string,
-    {
-      defaults?: { run?: { "working-directory"?: string } };
-      steps?: Array<{ run?: string; "working-directory"?: string }>;
-    }
-  >;
+  jobs?: Record<string, Job>;
 };
+
+/**
+ * Which jobs of a workflow can run on a pull request. A job is skipped when its
+ * `if:` cannot hold, or, without a status function, when a job it needs is.
+ */
+function runnableJobs(workflow: Workflow): (name: string) => boolean {
+  const known = new Map<string, boolean>();
+  const runs = (name: string): boolean => {
+    const cached = known.get(name);
+    if (cached !== undefined) return cached;
+    known.set(name, false);
+    const job = workflow.jobs?.[name];
+    if (job === undefined) return false;
+    const needs = [job.needs ?? []].flat();
+    const ignoresSkips = /\b(?:always|cancelled)\(\)/.test(String(job.if));
+    const result =
+      (ignoresSkips || needs.every(runs)) &&
+      canHoldOnPullRequest(job.if, {
+        env: [job.env, workflow.env],
+        matrix: job.strategy?.matrix,
+        jobRuns: runs,
+      });
+    known.set(name, result);
+    return result;
+  };
+  return runs;
+}
+
+/**
+ * The integration of every test `kibi prove --all` selects: each test entity
+ * that has a proof contract.
+ */
+function contractedTests(rootDir: string): Map<string, string> {
+  const selected = new Map<string, string>();
+  const testsDir = path.join(rootDir, ".kb", "tests");
+  if (!existsSync(testsDir)) return selected;
+  for (const entry of readdirSync(testsDir)) {
+    if (!entry.endsWith(".md")) continue;
+    const text = readFileSync(path.join(testsDir, entry), "utf8");
+    const frontmatter = /^---\r?\n([\s\S]*?)\r?\n---/.exec(text)?.[1];
+    if (frontmatter === undefined) continue;
+    const test = Bun.YAML.parse(frontmatter) as {
+      id?: string;
+      proof_contract?: { integration?: string } | null;
+    };
+    const contract = test.proof_contract;
+    if (typeof contract !== "object" || contract === null) continue;
+    selected.set(test.id ?? entry.slice(0, -3), contract.integration ?? "");
+  }
+  return selected;
+}
+
+function integrationCommands(rootDir: string): Map<string, string[]> {
+  const file = path.join(rootDir, ".kb", "proof", "integrations.json");
+  if (!existsSync(file)) return new Map();
+  const { integrations } = JSON.parse(readFileSync(file, "utf8")) as {
+    integrations: Array<{ id: string; command: string[] }>;
+  };
+  return new Map(integrations.map(({ id, command }) => [id, command]));
+}
+
+/** True when an integration runs the per-test steps of `proof/steps`. */
+function runsProofSteps(command: readonly string[]): boolean {
+  return (
+    command.some((word) => /(?:^|\/)run-proof-producer\.mjs$/.test(word)) ||
+    command.join(" ").includes("proof run-steps")
+  );
+}
 
 /** True for a `pull_request` trigger that no path filter narrows. */
 function runsOnPullRequests(trigger: unknown): boolean {
@@ -379,10 +692,18 @@ export function collectAutomaticCiOwnedTests(
       readFileSync(path.join(workflowDir, name), "utf8"),
     ) as Workflow;
     if (!runsOnPullRequests(workflow.on)) continue;
+    const runs = runnableJobs(workflow);
     for (const [jobName, job] of Object.entries(workflow.jobs ?? {})) {
+      if (!runs(jobName)) continue;
       const context = contextFor(`${name}:${jobName}`);
       for (const step of job.steps ?? []) {
         if (typeof step.run !== "string") continue;
+        const scope = {
+          env: [step.env, job.env, workflow.env],
+          matrix: job.strategy?.matrix,
+          jobRuns: runs,
+        };
+        if (!canHoldOnPullRequest(step.if, scope)) continue;
         const cwd = posix(
           step["working-directory"] ??
             job.defaults?.run?.["working-directory"] ??
@@ -399,14 +720,21 @@ export function collectAutomaticCiOwnedTests(
     }
   }
 
-  const stepsDir = path.join(rootDir, "proof", "steps");
-  if (!provesAll || !existsSync(stepsDir)) return owners;
-  for (const entry of readdirSync(stepsDir)) {
-    if (!entry.endsWith(".json")) continue;
-    const manifest = JSON.parse(
-      readFileSync(path.join(stepsDir, entry), "utf8"),
-    ) as { steps?: string[][] };
-    const context = contextFor(`proof:${entry.replace(/\.json$/, "")}`);
+  if (!provesAll) return owners;
+  const commands = integrationCommands(rootDir);
+  for (const [testId, integration] of contractedTests(rootDir)) {
+    const command = commands.get(integration);
+    if (command === undefined) continue;
+    const context = contextFor(`proof:${testId}`);
+    if (!runsProofSteps(command)) {
+      runCommand(context, ".", command);
+      continue;
+    }
+    const file = path.join(rootDir, "proof", "steps", `${testId}.json`);
+    if (!existsSync(file)) continue;
+    const manifest = JSON.parse(readFileSync(file, "utf8")) as {
+      steps?: string[][];
+    };
     for (const argv of manifest.steps ?? []) {
       context.seenScripts.clear();
       runCommand(context, ".", argv);

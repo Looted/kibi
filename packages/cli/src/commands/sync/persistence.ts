@@ -23,11 +23,7 @@ import type {
   ExtractionResult,
 } from "../../extractors/markdown.js";
 import type { PrologProcess } from "../../prolog.js";
-import {
-  toPrologAtom,
-  toPrologNumber,
-  toPrologString,
-} from "../../prolog/codec.js";
+import { toPrologAtom, toPrologString } from "../../prolog/codec.js";
 import { loadEntities } from "../../public/operations/discovery-entities.js";
 import { appendOnlyProofReceiptHistoryErrors } from "../../public/proof-receipt.js";
 import { serializeTypedFactFields as serializeTypedFactFieldsFromCodec } from "../../public/schemas/domain-codec.js";
