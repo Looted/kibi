@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-onboarding-harvester-host-composition",
+  "sourceFile": "packages/plugin-sdk/src/protocol.ts",
+  "symbol": "ONBOARDING_HARVESTER_CAPABILITY_ID",
+  "verdict": "not_applicable",
+  "note": "ONBOARDING_HARVESTER_CAPABILITY_ID belongs to REQ-onboarding-harvester-input-contract (SDK capability ID, closed enums, and doc/symbol input type definitions) and does not implement REQ-onboarding-harvester-host-composition (CLI host registry resolution, allowlist gating, and augment/replace composition fallback), which is owned by a separate layer.",
+  "statementHash": "sha256:ed6e147935fbb5cf51071343d799d013c93aa44ab239aea6f837708d04c6a28f",
+  "codeHash": "sha256:63c40e3ea82e2c8d7088416466e1186db16c062567d59a07724136e52e5d203a",
+  "recordedAt": "2026-12-22T23:38:58.970Z"
+}
