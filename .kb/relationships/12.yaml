@@ -538,3 +538,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-c139d982a7ae
+  - type: implements
+    from: SYM-input-forms-normalized-of
+    to: REQ-write-input-leaves-caller-input-unchanged
+    created_at: 2026-12-23T11:00:55.691Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-b177c267fe1f
+  - type: covered_by
+    from: SYM-input-forms-normalized-of
+    to: TEST-write-input-leaves-caller-input-unchanged
+    created_at: 2026-12-23T11:00:55.727Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-91c1bd1cf038

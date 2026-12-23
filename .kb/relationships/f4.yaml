@@ -629,3 +629,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-8f4a3dc2fa1b
+  - type: implements
+    from: SYM-input-forms-reading-of
+    to: REQ-write-input-leaves-caller-input-unchanged
+    created_at: 2026-12-23T11:00:51.773Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-995cd01f7a7c
+  - type: covered_by
+    from: SYM-input-forms-reading-of
+    to: TEST-write-input-leaves-caller-input-unchanged
+    created_at: 2026-12-23T11:00:51.805Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-a41667ffbfb3

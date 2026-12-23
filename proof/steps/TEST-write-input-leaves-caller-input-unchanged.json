@@ -1,0 +1,14 @@
+{
+  "test_id": "TEST-write-input-leaves-caller-input-unchanged",
+  "steps": [
+    [
+      "bun",
+      "test",
+      "--timeout",
+      "300000",
+      "--isolate",
+      "--max-concurrency=1",
+      "./packages/cli/tests/operations/input-unchanged.test.ts"
+    ]
+  ]
+}

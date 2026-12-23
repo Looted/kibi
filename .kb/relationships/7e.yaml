@@ -517,3 +517,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-b51ca8e616b6
+  - type: executable_for
+    from: SYM-test-write-input-leaves-caller-input-unchanged
+    to: TEST-write-input-leaves-caller-input-unchanged
+    created_at: 2026-12-23T11:00:47.845Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-3b808eaebfdd
