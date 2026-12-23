@@ -25,7 +25,10 @@ import { createAuthoredKbSnapshot } from "../../src/public/operations/authored-k
 import { collectDecisionFirmnessViolations } from "../../src/public/operations/decision-firmness.js";
 import { collectEntityContextViolations } from "../../src/public/operations/entity-context.js";
 import { collectRequiredEvidenceAboveLevelViolations } from "../../src/public/operations/level-evidence.js";
-import { collectQuantityDuplicateViolations } from "../../src/public/operations/quantity-layer.js";
+import {
+  collectQuantityDuplicateViolations,
+  readQuantityInputs,
+} from "../../src/public/operations/quantity-layer.js";
 import { collectSubjectLayerViolations } from "../../src/public/operations/subject-layer.js";
 
 const tempDirs: string[] = [];
@@ -515,5 +518,61 @@ describe("typed search ranking pool", () => {
     } finally {
       await client.terminate();
     }
+  });
+});
+
+describe("call-scoped authored KB snapshot reads", () => {
+  function authored(files: Record<string, string>): string {
+    const root = makeTempDir("kibi-authored-snapshot-");
+    for (const [name, text] of Object.entries(files)) {
+      mkdirSync(path.dirname(path.join(root, name)), { recursive: true });
+      writeFileSync(path.join(root, name), text);
+    }
+    return root;
+  }
+
+  const requirement = (id: string, more = "") =>
+    `---\nid: ${id}\ntype: req\ntitle: ${id}\nstatus: open\n${more}---\n`;
+
+  test("gives the quantity check what reading the files gives, once", () => {
+    const root = authored({
+      ".kb/requirements/REQ-a.md": requirement(
+        "REQ-a",
+        "links:\n  - type: supersedes\n    target: REQ-old\n",
+      ),
+      ".kb/relationships/aa.yaml":
+        "relationships:\n  - id: rel-1\n    type: supersedes\n    from: REQ-a\n    to: REQ-older\n    created_at: 2026-11-16T00:00:00.000Z\n    created_by: test\n    source: test\n",
+      ".kb/symbols.yaml":
+        "symbols:\n  - id: SYM-a\n    title: a\n    sourceFile: src/a.ts\n    relationships:\n      - type: implements\n        target: REQ-a\n",
+    });
+    const snapshot = createAuthoredKbSnapshot(root);
+    const shared = readQuantityInputs(root, snapshot);
+    expect(shared).toEqual(readQuantityInputs(root));
+    expect(shared.code.fileBySymbol.get("SYM-a")).toBe("src/a.ts");
+    expect([
+      ...snapshot.supersededIdsFor(snapshot.quantityLaneEntities()),
+    ]).toEqual(["REQ-old", "REQ-older"]);
+
+    // Read once for the whole call: later edits are not picked up.
+    const text = snapshot.readMarkdownText(".kb/requirements/REQ-a.md");
+    expect(text).toContain("id: REQ-a");
+    writeFileSync(path.join(root, ".kb/requirements/REQ-a.md"), "edited");
+    rmSync(path.join(root, ".kb/symbols.yaml"));
+    expect(snapshot.readMarkdownText(".kb/requirements/REQ-a.md")).toBe(text);
+    expect(snapshot.manifestSymbolExtractions()).toHaveLength(1);
+  });
+
+  test("reads an unlisted document on demand and nothing from a broken manifest", () => {
+    const root = authored({
+      "docs/note.md": "note",
+      ".kb/symbols.yaml": "symbols: [: broken",
+    });
+    const snapshot = createAuthoredKbSnapshot(root);
+    expect(snapshot.readMarkdownText("docs/note.md")).toBe("note");
+    expect(snapshot.readMarkdownText("docs/absent.md")).toBeNull();
+    expect(snapshot.manifestSymbolExtractions()).toEqual([]);
+    expect(
+      createAuthoredKbSnapshot(authored({})).manifestSymbolExtractions(),
+    ).toEqual([]);
   });
 });
