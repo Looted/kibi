@@ -52,4 +52,4 @@ proof_receipts:
     kind: e2e
     evidence_level: tested
 ---
-Runs the installed packed CLI on a sandbox repository with ADRs proved by the dependency boundary, conformance matrix, fault recovery and metamorphic recipes, and checks the level adr_proof_status reports for each, with a sampled-only ADR, a links-only ADR, an exempt ADR and a broken dependency boundary. The PL-Unit file packages/core/tests/adr_proof.plt covers the floors, gaps and retired ADRs.
+Runs the installed packed CLI on sandbox repositories. The ladder case proves ADRs with the dependency boundary, conformance matrix, fault recovery and metamorphic recipes and checks the level adr_proof_status reports for each, with a sampled-only ADR, a links-only ADR, an exempt ADR and a broken dependency boundary. The boundary cases check one scenario without a receipt, one claim without a certificate, a certificate without an end-to-end receipt, the default floor of firm, default and approved ADRs, and the fields an upsert that names only the title must keep through sync. The PL-Unit file packages/core/tests/adr_proof.plt covers the floors, gaps and retired ADRs.

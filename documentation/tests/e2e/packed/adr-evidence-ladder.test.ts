@@ -568,6 +568,7 @@ type AdrStatus = Readonly<{
   requiredEvidence: string;
   exemptReason: string;
   gaps: readonly string[];
+  unprovedClaims: readonly string[];
   claimBindingRejections: readonly unknown[];
   certificateRejections: readonly unknown[];
 }>;
@@ -576,9 +577,10 @@ type AdrStatus = Readonly<{
 async function adrStatuses(
   sandbox: TestSandbox,
   ids: readonly string[],
+  provedTest = "TEST-adr-scenarios",
 ): Promise<Record<string, AdrStatus>> {
   const receipt = readFileSync(
-    join(sandbox.repoDir, ".kb/tests/TEST-adr-scenarios.md"),
+    join(sandbox.repoDir, `.kb/tests/${provedTest}.md`),
     "utf8",
   );
   const snapshot = [...receipt.matchAll(/code_snapshot: ([0-9a-f]{64})/g)].at(
@@ -673,6 +675,439 @@ export async function checkAdrEvidenceLadder(
   assert.strictEqual(after.proofStatus, "incomplete");
 }
 
+type Boundary =
+  | "every-scenario"
+  | "every-claim"
+  | "default-floor"
+  | "kept-fields";
+
+/** A receipt-producing command and one end-to-end test that it runs. */
+async function provisionRunner(sandbox: TestSandbox): Promise<void> {
+  write(sandbox, "run-proofs.mjs", SOURCES["run-proofs.mjs"] as string);
+  for (const file of Object.keys(SOURCES))
+    if (file !== "run-proofs.mjs")
+      write(sandbox, file, SOURCES[file] as string);
+  write(
+    sandbox,
+    ".kb/proof/integrations.json",
+    JSON.stringify({
+      version: "kibi.proof-integration.v1",
+      integrations: [
+        {
+          id: "command",
+          producer: "command",
+          command: ["node", "run-proofs.mjs"],
+          artifact: ".kb/proof/runs/command.json",
+          targets: ["default"],
+          description: "Runs the invariant proofs.",
+        },
+      ],
+    }),
+  );
+  write(
+    sandbox,
+    ".kb/tests/TEST-adr-run.md",
+    testDocument("TEST-adr-run", "end_to_end", ""),
+  );
+  write(
+    sandbox,
+    ".kb/tests/TEST-adr-never-run.md",
+    "---\nid: TEST-adr-never-run\ntitle: Never run\ntype: test\nstatus: pending\nverification_scope: end_to_end\n---\n\nNo contract.\n",
+  );
+}
+
+async function proofSymbol(
+  sandbox: TestSandbox,
+  tests: readonly string[],
+): Promise<void> {
+  await json(sandbox, ["upsert"], {
+    type: "symbol",
+    id: "SYM-PROOF",
+    properties: {
+      title: "invariant proofs",
+      status: "active",
+      sourceFile: "run-proofs.mjs",
+      symbol_role: "behavioral",
+    },
+    relationships: tests.map((to) => ({
+      type: "executable_for",
+      from: "SYM-PROOF",
+      to,
+    })),
+  });
+}
+
+function scenarioDocument(
+  sandbox: TestSandbox,
+  id: string,
+  tests: readonly string[],
+): void {
+  write(
+    sandbox,
+    `.kb/scenarios/${id}.md`,
+    `---\nid: ${id}\ntitle: ${id}\ntype: scenario\nstatus: active\nlinks:\n${tests.map((test) => `  - type: verified_by\n    target: ${test}`).join("\n")}\n---\n\nThe invariant holds.\n`,
+  );
+}
+
+/** An ADR that states no required_evidence; `extra` is its front matter. */
+function plainAdr(
+  sandbox: TestSandbox,
+  id: string,
+  extra: string,
+  scenarios: readonly string[],
+): void {
+  write(
+    sandbox,
+    `.kb/adr/${id}.md`,
+    `---\nid: ${id}\ntitle: ${id}\ntype: adr\nstatus: accepted\n${extra}links:\n${scenarios.map((s) => `  - type: specified_by\n    target: ${s}`).join("\n")}\n---\n\nA decision.\n`,
+  );
+}
+
+/** One scenario without a receipt keeps the ADR from reading tested. */
+async function checkEveryScenario(sandbox: TestSandbox): Promise<void> {
+  await provisionRunner(sandbox);
+  scenarioDocument(sandbox, "SCEN-adr-ran", ["TEST-adr-run"]);
+  scenarioDocument(sandbox, "SCEN-adr-unrun", ["TEST-adr-never-run"]);
+  plainAdr(sandbox, "ADR-one-scenario", "firmness: firm\n", ["SCEN-adr-ran"]);
+  plainAdr(sandbox, "ADR-two-scenarios", "firmness: firm\n", [
+    "SCEN-adr-ran",
+    "SCEN-adr-unrun",
+  ]);
+  await ok(sandbox, ["sync"]);
+  await proofSymbol(sandbox, ["TEST-adr-run"]);
+  await ok(sandbox, ["sync", "--refresh-symbol-coordinates"]);
+  await ok(sandbox, ["prove", "--all"]);
+  const statuses = await adrStatuses(
+    sandbox,
+    ["ADR-one-scenario", "ADR-two-scenarios"],
+    "TEST-adr-run",
+  );
+  const one = statuses["ADR-one-scenario"] as AdrStatus;
+  assert.strictEqual(one.evidenceLevel, "tested", JSON.stringify(one));
+  assert.strictEqual(one.proofStatus, "satisfied");
+  const two = statuses["ADR-two-scenarios"] as AdrStatus;
+  assert.notStrictEqual(two.evidenceLevel, "tested", JSON.stringify(two));
+  assert.notStrictEqual(two.evidenceLevel, "proved", JSON.stringify(two));
+  assert.strictEqual(two.proofStatus, "incomplete", JSON.stringify(two));
+}
+
+/**
+ * Proved needs both halves: a certificate for every claim, and the tested
+ * level underneath it.
+ */
+async function checkEveryClaim(sandbox: TestSandbox): Promise<void> {
+  await provisionRunner(sandbox);
+  const boundary = CLAIMS[0] as Claim;
+  const unproved = CLAIMS[4] as Claim;
+  const certified: string[] = [];
+  const subject = (name: string, property: string) =>
+    write(
+      sandbox,
+      `.kb/facts/FACT-adr-${name}-subject.md`,
+      `---\nid: FACT-adr-${name}-subject\ntitle: ${name}\ntype: fact\nstatus: active\nfact_kind: subject\nsubject_key: sandbox.${property}\n---\n\nThe subject.\n`,
+    );
+  const fact = (name: string, claim: Claim, analysis: Analysis) =>
+    write(
+      sandbox,
+      `.kb/facts/FACT-adr-${name}.md`,
+      `---\nid: FACT-adr-${name}\ntitle: ${name} set\ntype: fact\nstatus: active\nfact_kind: property_value\nsubject_key: sandbox.${claim.property}\nproperty_key: ${claim.property}\nvalue_type: set\noperator: ${claim.operator}\nvalue_set: ${JSON.stringify(claim.members)}\nclaim_key: ${analysis.claimKey}\nclaim_text: ${JSON.stringify(analysis.claimText)}\n---\n\nThe members.\n`,
+    );
+  subject("boundary", boundary.property);
+  subject("edits", unproved.property);
+  // Each ADR states the dependency boundary; one also states a second rule
+  // that no certificate test proves.
+  for (const [id, scenario, tests] of [
+    ["ADR-certified", "SCEN-adr-certified", ["TEST-adr-run"]],
+    ["ADR-half-certified", "SCEN-adr-half", ["TEST-adr-run"]],
+    ["ADR-certified-unrun", "SCEN-adr-untested", ["TEST-adr-never-run"]],
+  ] as const) {
+    const first = await analyze(sandbox, id, boundary.statement);
+    certified.push(first.claimKey);
+    fact(`${id}-boundary`, boundary, first);
+    scenarioDocument(sandbox, scenario, [...tests, "TEST-adr-certificate"]);
+    let document = adrDocument(id, boundary.statement, first, [
+      ["specified_by", scenario],
+      ["constrains", "FACT-adr-boundary-subject"],
+      ["requires_property", `FACT-adr-${id}-boundary`],
+    ]);
+    if (id === "ADR-half-certified") {
+      const statement = `${boundary.statement} ${unproved.statement}`;
+      const receipt = (
+        (await json(sandbox, ["model"], {
+          mode: "analyze",
+          id,
+          text: statement,
+        })) as { data: { receipt: Record<string, unknown> } }
+      ).data.receipt;
+      const claims = receipt.propositions as {
+        claim_key: string;
+        claim_text: string;
+        role: string;
+        span: { start: number; end: number };
+      }[];
+      assert.strictEqual(claims.length, 2, JSON.stringify(claims));
+      const [a, b] = claims as [(typeof claims)[0], (typeof claims)[0]];
+      certified[certified.length - 1] = a.claim_key;
+      const sourceHash = (receipt.inventory_contract as { source_hash: string })
+        .source_hash;
+      fact(`${id}-boundary`, boundary, {
+        ...first,
+        claimKey: a.claim_key,
+        claimText: a.claim_text,
+      });
+      fact(`${id}-edits`, unproved, {
+        ...first,
+        claimKey: b.claim_key,
+        claimText: b.claim_text,
+      });
+      const ledger = claims
+        .map(
+          (c) =>
+            `  - claim_key: ${c.claim_key}\n    claim_text: ${JSON.stringify(c.claim_text)}\n    role: ${c.role}\n    status: modeled\n    span:\n      start: ${c.span.start}\n      end: ${c.span.end}\n`,
+        )
+        .join("");
+      document = `---
+id: ${id}
+title: ${statement}
+type: adr
+status: accepted
+firmness: firm
+required_evidence: proved
+semantic_text: ${JSON.stringify(statement)}
+logic_claims:
+  - ${a.claim_key}
+  - ${b.claim_key}
+semantic_inventory_version: kibi.semantic-inventory.v1
+semantic_source_field: semantic_text
+semantic_source_hash: ${sourceHash}
+semantic_inventory:
+${ledger}links:
+  - type: specified_by
+    target: ${scenario}
+  - type: constrains
+    target: FACT-adr-boundary-subject
+  - type: constrains
+    target: FACT-adr-edits-subject
+  - type: requires_property
+    target: FACT-adr-${id}-boundary
+  - type: requires_property
+    target: FACT-adr-${id}-edits
+---
+
+${statement}
+`;
+    }
+    write(sandbox, `.kb/adr/${id}.md`, document);
+  }
+  write(
+    sandbox,
+    ".kb/tests/TEST-adr-certificate.md",
+    testDocument(
+      "TEST-adr-certificate",
+      "unit",
+      `${boundary.contract}  proves:\n${[...new Set(certified)].map((key) => `    - ${key}`).join("\n")}\n`,
+    ),
+  );
+  await ok(sandbox, ["sync"]);
+  await proofSymbol(sandbox, ["TEST-adr-run", "TEST-adr-certificate"]);
+  await ok(sandbox, ["sync", "--refresh-symbol-coordinates"]);
+  await ok(sandbox, ["prove", "--all"]);
+  const statuses = await adrStatuses(
+    sandbox,
+    ["ADR-certified", "ADR-half-certified", "ADR-certified-unrun"],
+    "TEST-adr-run",
+  );
+  const full = statuses["ADR-certified"] as AdrStatus;
+  assert.strictEqual(full.evidenceLevel, "proved", JSON.stringify(full));
+  const half = statuses["ADR-half-certified"] as AdrStatus;
+  assert.strictEqual(half.evidenceLevel, "tested", JSON.stringify(half));
+  assert.strictEqual(half.proofStatus, "incomplete");
+  assert.strictEqual(half.unprovedClaims.length, 1, JSON.stringify(half));
+  const unrun = statuses["ADR-certified-unrun"] as AdrStatus;
+  assert.notStrictEqual(unrun.evidenceLevel, "proved", JSON.stringify(unrun));
+  assert.notStrictEqual(unrun.evidenceLevel, "tested", JSON.stringify(unrun));
+  assert.strictEqual(unrun.proofStatus, "incomplete");
+}
+
+/** Without required_evidence the floor follows firmness, and nothing else. */
+async function checkDefaultFloor(sandbox: TestSandbox): Promise<void> {
+  await provisionRunner(sandbox);
+  scenarioDocument(sandbox, "SCEN-adr-ran", ["TEST-adr-run"]);
+  scenarioDocument(sandbox, "SCEN-adr-unrun", ["TEST-adr-never-run"]);
+  const floors = [
+    ["ADR-floor-stated-firm", "firmness: firm\n", "tested"],
+    ["ADR-floor-by-origin", "", "tested"],
+    ["ADR-floor-stated-default", "firmness: default\n", "unverified"],
+    ["ADR-floor-agent", "origin:\n  kind: agent\n", "unverified"],
+    [
+      "ADR-floor-approved",
+      "origin:\n  kind: agent\n  approved_by: maintainer\n",
+      "unverified",
+    ],
+  ] as const;
+  for (const [id, extra] of floors)
+    plainAdr(sandbox, id, extra, ["SCEN-adr-unrun"]);
+  // Gives the branch a receipt, so the statuses have a proved snapshot.
+  plainAdr(sandbox, "ADR-floor-ran", "firmness: firm\n", ["SCEN-adr-ran"]);
+  await ok(sandbox, ["sync"]);
+  await proofSymbol(sandbox, ["TEST-adr-run"]);
+  await ok(sandbox, ["sync", "--refresh-symbol-coordinates"]);
+  await ok(sandbox, ["prove", "--all"]);
+  const statuses = await adrStatuses(
+    sandbox,
+    floors.map(([id]) => id),
+    "TEST-adr-run",
+  );
+  for (const [id, , floor] of floors) {
+    const status = statuses[id] as AdrStatus;
+    assert.strictEqual(
+      status.requiredEvidence,
+      floor,
+      `${id}: ${JSON.stringify(status)}`,
+    );
+    assert.strictEqual(
+      status.proofStatus,
+      floor === "tested" ? "incomplete" : "satisfied",
+      `${id}: ${JSON.stringify(status)}`,
+    );
+  }
+}
+
+const KEPT_FIELDS = [
+  "semantic_text",
+  "semantic_inventory",
+  "semantic_inventory_version",
+  "semantic_source_field",
+  "semantic_source_hash",
+  "logic_claims",
+  "proof_exempt",
+  "proof_exempt_reason",
+  "required_evidence",
+] as const;
+
+async function compiled(
+  sandbox: TestSandbox,
+  id: string,
+): Promise<{ fields: Record<string, unknown>; links: string[] }> {
+  const entity = await kibi(sandbox, ["query", "adr", "--id", id]);
+  assert.strictEqual(entity.exitCode, 0, entity.stdout + entity.stderr);
+  const [row] = JSON.parse(entity.stdout) as Record<string, unknown>[];
+  assert.ok(row, entity.stdout);
+  const related = await kibi(sandbox, ["query", "--relationships", id]);
+  assert.strictEqual(related.exitCode, 0, related.stdout + related.stderr);
+  const links = (JSON.parse(related.stdout) as { type: string; to: string }[])
+    .map((link) => `${link.type} ${link.to}`)
+    .sort();
+  return {
+    fields: Object.fromEntries(KEPT_FIELDS.map((key) => [key, row[key]])),
+    links,
+  };
+}
+
+/** An upsert that names only the title keeps everything else the ADR had. */
+async function checkKeptFields(sandbox: TestSandbox): Promise<void> {
+  const statement = "Random edits must match a full rebuild.";
+  const reason = "Checked by the release rehearsal";
+  write(
+    sandbox,
+    ".kb/facts/FACT-adr-kept-subject.md",
+    "---\nid: FACT-adr-kept-subject\ntitle: kept\ntype: fact\nstatus: active\nfact_kind: subject\nsubject_key: sandbox.kept\n---\n\nThe subject.\n",
+  );
+  scenarioDocument(sandbox, "SCEN-adr-kept", []);
+  const authored = await analyze(sandbox, "ADR-kept-authored", statement);
+  write(
+    sandbox,
+    ".kb/adr/ADR-kept-authored.md",
+    adrDocument("ADR-kept-authored", statement, authored, [
+      ["specified_by", "SCEN-adr-kept"],
+      ["constrains", "FACT-adr-kept-subject"],
+    ])
+      .replace("firmness: firm\n", "firmness: default\n")
+      .replace(
+        "required_evidence: proved\n",
+        `required_evidence: proved\nproof_exempt: true\nproof_exempt_reason: ${reason}\n`,
+      ),
+  );
+  await ok(sandbox, ["sync"]);
+  const written = await analyze(sandbox, "ADR-kept-upserted", statement);
+  await json(sandbox, ["upsert"], {
+    type: "adr",
+    id: "ADR-kept-upserted",
+    properties: {
+      title: statement,
+      status: "accepted",
+      required_evidence: "proved",
+      proof_exempt: true,
+      proof_exempt_reason: reason,
+      semantic_text: statement,
+      logic_claims: [written.claimKey],
+      semantic_inventory_version: "kibi.semantic-inventory.v1",
+      semantic_source_field: "semantic_text",
+      semantic_source_hash: written.sourceHash,
+      semantic_inventory: [
+        {
+          claim_key: written.claimKey,
+          claim_text: written.claimText,
+          role: written.role,
+          status: "modeled",
+          span: { start: 0, end: written.end },
+        },
+      ],
+    },
+    relationships: [
+      {
+        type: "specified_by",
+        from: "ADR-kept-upserted",
+        to: "SCEN-adr-kept",
+      },
+      {
+        type: "constrains",
+        from: "ADR-kept-upserted",
+        to: "FACT-adr-kept-subject",
+      },
+    ],
+    document: { body: "A decision recorded through upsert." },
+  });
+  for (const [id, claim] of [
+    ["ADR-kept-authored", authored],
+    ["ADR-kept-upserted", written],
+  ] as const) {
+    await ok(sandbox, ["sync"]);
+    const before = await compiled(sandbox, id);
+    for (const key of KEPT_FIELDS)
+      assert.ok(before.fields[key] !== undefined, `${id} lost ${key} in sync`);
+    assert.match(
+      JSON.stringify(before.fields.logic_claims),
+      RegExp(claim.claimKey),
+    );
+    assert.deepStrictEqual(before.links, [
+      "constrains FACT-adr-kept-subject",
+      "specified_by SCEN-adr-kept",
+    ]);
+    await json(sandbox, ["upsert"], {
+      type: "adr",
+      id,
+      properties: { title: statement, status: "accepted" },
+    });
+    assert.deepStrictEqual(await compiled(sandbox, id), before, `${id} upsert`);
+    await ok(sandbox, ["sync", "--rebuild"]);
+    assert.deepStrictEqual(await compiled(sandbox, id), before, `${id} sync`);
+  }
+}
+
+/** Provisions one boundary of the ladder and checks what the ADRs earn. */
+export async function checkAdrEvidenceBoundary(
+  sandbox: TestSandbox,
+  boundary: Boundary,
+): Promise<void> {
+  await {
+    "every-scenario": checkEveryScenario,
+    "every-claim": checkEveryClaim,
+    "default-floor": checkDefaultFloor,
+    "kept-fields": checkKeptFields,
+  }[boundary](sandbox);
+}
+
 if (RUN_NODE_TEST_SUITE) {
   describe("E2E: ADR evidence ladder", () => {
     let tarballs: Tarballs;
@@ -709,5 +1144,44 @@ if (RUN_NODE_TEST_SUITE) {
         await checkAdrEvidenceLadder(sandbox);
       },
     );
+  });
+
+  describe("E2E: ADR evidence ladder boundaries", () => {
+    let tarballs: Tarballs;
+    const sandboxes: TestSandbox[] = [];
+
+    before(
+      async () => {
+        tarballs = await packAll();
+      },
+      { timeout: 240000 },
+    );
+
+    after(
+      async () => {
+        for (const sandbox of sandboxes) await sandbox.cleanup();
+      },
+      { timeout: 120000 },
+    );
+
+    for (const [boundary, title] of [
+      ["every-scenario", "one scenario without a receipt is not tested"],
+      ["every-claim", "one claim without a certificate is not proved"],
+      ["default-floor", "the floor without required_evidence is firmness"],
+      ["kept-fields", "sync and upsert keep the fields an ADR is graded from"],
+    ] as const) {
+      it(title, { timeout: 600000 }, async (testContext) => {
+        if (!checkPrologAvailable()) {
+          testContext.skip("SWI-Prolog is unavailable");
+          return;
+        }
+        const sandbox = createSandbox();
+        sandboxes.push(sandbox);
+        await sandbox.install(tarballs);
+        await sandbox.initGitRepo();
+        await kibi(sandbox, ["init", "--no-hooks"]);
+        await checkAdrEvidenceBoundary(sandbox, boundary);
+      });
+    }
   });
 }

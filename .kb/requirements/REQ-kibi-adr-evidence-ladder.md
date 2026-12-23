@@ -4,7 +4,9 @@ status: open
 priority: should
 origin:
   kind: agent
-  recorded_at: '2026-12-23T03:56:52.736Z'
+  ref: 'Maintainer decision, 2026-12-23, on the listed rule wordings: "Approve all as listed".'
+  approved_by: maintainer
+  recorded_at: '2026-12-23T08:24:44.686Z'
 rationale: A decision that states an invariant is only worth trusting when something re-checks it, so a link to a scenario or a test must not count as evidence.
 semantic_text: Kibi must grade an ADR as tested only when every scenario that specifies it has fresh passing end-to-end receipts. Kibi must grade an ADR as proved only when it is tested and a derived certificate binding decides every applicable claim. An ADR without required_evidence must default to tested when it is firm and to unverified otherwise. Kibi must keep the claim fields, the exemption fields, required_evidence and the traceability links of an ADR through sync and upsert.
 semantic_inventory_version: kibi.semantic-inventory.v1
@@ -14,7 +16,7 @@ semantic_inventory:
   - claim_key: CLAIM-08C162A70F5685AF
     claim_text: Kibi must grade an ADR as tested only when every scenario that specifies it has fresh passing end-to-end receipts
     role: normative
-    status: missing
+    status: modeled
     span:
       start: 0
       end: 113
@@ -23,7 +25,7 @@ semantic_inventory:
   - claim_key: CLAIM-EA5C0FDFC1B91835
     claim_text: Kibi must grade an ADR as proved only when it is tested and a derived certificate binding decides every applicable claim
     role: normative
-    status: missing
+    status: modeled
     span:
       start: 115
       end: 235
@@ -32,7 +34,7 @@ semantic_inventory:
   - claim_key: CLAIM-D7956FEA59DD097D
     claim_text: An ADR without required_evidence must default to tested when it is firm and to unverified otherwise
     role: normative
-    status: missing
+    status: modeled
     span:
       start: 237
       end: 336
@@ -41,7 +43,7 @@ semantic_inventory:
   - claim_key: CLAIM-8DB6586A9EFBC908
     claim_text: Kibi must keep the claim fields, the exemption fields, required_evidence and the traceability links of an ADR through sync and upsert
     role: normative
-    status: missing
+    status: modeled
     span:
       start: 338
       end: 471
@@ -54,6 +56,7 @@ logic_claims:
   - CLAIM-8DB6586A9EFBC908
 id: REQ-kibi-adr-evidence-ladder
 type: req
+approved_by: maintainer
 ---
 Kibi must grade an ADR as tested only when every scenario that specifies it has fresh passing end-to-end receipts. Kibi must grade an ADR as proved only when it is tested and a derived certificate binding decides every applicable claim. An ADR without required_evidence must default to tested when it is firm and to unverified otherwise. Kibi must keep the claim fields, the exemption fields, required_evidence and the traceability links of an ADR through sync and upsert.
 

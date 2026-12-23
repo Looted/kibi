@@ -65517,3 +65517,16 @@ symbols:
         target: TEST-kibi-adr-evidence-ladder
       - type: implements
         target: REQ-kibi-adr-evidence-ladder
+  - id: SYM-e2e-packed-adr-evidence-boundary
+    title: checkAdrEvidenceBoundary
+    status: active
+    sourceFile: documentation/tests/e2e/packed/adr-evidence-ladder.test.ts
+    symbol_role: behavioral
+    tags:
+      - e2e
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T08:44:33.622Z
+    relationships:
+      - type: executable_for
+        target: TEST-kibi-adr-evidence-ladder

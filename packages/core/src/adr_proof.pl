@@ -38,7 +38,18 @@
 % The weakest evidence level the ADR accepts.
 adr_required_evidence(AdrId, Level) :-
     once(kb_entity(AdrId, adr, Props)),
-    required_evidence_level(Props, Level, _).
+    adr_floor(Props, Level, _).
+
+% A requirement's floor also rises to tested when a person approved it; an
+% ADR's follows its required_evidence or its firmness only.
+adr_floor(Props, Level, Source) :-
+    required_evidence_level(Props, Level0, Source0),
+    (   Source0 == approval
+    ->  Level = unverified,
+        Source = firmness
+    ;   Level = Level0,
+        Source = Source0
+    ).
 
 %% adr_proof_status(+AdrId, -Report)
 % Without a proof context no code snapshot is known, so no receipt counts.
@@ -52,7 +63,7 @@ adr_proof_status(AdrId, Context, Report) :-
     once(kb_entity(AdrId, adr, Props)),
     prop_atom_or(Props, status, active, Status),
     effective_firmness(Props, Firmness),
-    required_evidence_level(Props, Required, Source),
+    adr_floor(Props, Required, Source),
     once(receipt_ladder(AdrId, Props, Context, Ladder)),
     related(requires_property, AdrId, PropertyFacts),
     related(requires_predicate, AdrId, PredicateFacts),

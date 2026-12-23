@@ -81,13 +81,16 @@ test(floor_defaults_follow_firmness) :-
     pf_entity(adr, 'ADR-exploratory', [firmness=exploratory]),
     pf_entity(adr, 'ADR-agent', [origin="{\"kind\":\"agent\"}"]),
     pf_entity(adr, 'ADR-person', []),
+    pf_entity(adr, 'ADR-approved', [origin="{\"kind\":\"agent\",\"approved_by\":\"maintainer\"}"]),
     findall(Id-Level,
-        (   member(Id, ['ADR-default', 'ADR-exploratory', 'ADR-agent', 'ADR-person']),
+        (   member(Id, ['ADR-default', 'ADR-exploratory', 'ADR-agent', 'ADR-person',
+                       'ADR-approved']),
             adr_required_evidence(Id, Level)
         ),
         Levels),
     assertion(Levels == ['ADR-default'-unverified, 'ADR-exploratory'-unverified,
-                         'ADR-agent'-unverified, 'ADR-person'-tested]).
+                         'ADR-agent'-unverified, 'ADR-person'-tested,
+                         'ADR-approved'-unverified]).
 
 test(exempt_needs_a_reason) :-
     pf_entity(adr, 'ADR-exempt', [firmness=firm, proof_exempt=true,
