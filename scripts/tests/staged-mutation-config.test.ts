@@ -4,6 +4,7 @@ import {
   STAGED_IGNORE_PATTERNS,
   STAGED_LANE_CONFIGS,
   STAGED_REPORT_DIR,
+  stagedConcurrency,
   stagedConfig,
 } from "../../stryker.staged.conf.mjs";
 
@@ -57,6 +58,19 @@ describe("stryker.staged.conf.mjs", () => {
     );
   });
 
+  test("takes Stryker's worker count from KIBI_STAGED_MUTATION_CONCURRENCY when it is a positive integer", () => {
+    expect(stagedConfig(BASE, ENV)).not.toHaveProperty("concurrency");
+    expect(
+      stagedConfig(BASE, { ...ENV, KIBI_STAGED_MUTATION_CONCURRENCY: "2" })
+        .concurrency,
+    ).toBe(2);
+    for (const bad of ["", "0", "-1", "1.5", "two"]) {
+      expect(
+        stagedConcurrency({ KIBI_STAGED_MUTATION_CONCURRENCY: bad }),
+      ).toEqual({});
+    }
+  });
+
   test("refuses a missing or malformed scope", () => {
     expect(() =>
       stagedConfig(BASE, { ...ENV, KIBI_STAGED_MUTATION_TEMP_DIR: "" }),
@@ -93,9 +107,8 @@ describe("stryker.staged.conf.mjs", () => {
         expect(loaded.bun.testFiles).toEqual(["./t/a.test.ts"]);
       }
       process.env.KIBI_STAGED_MUTATION_LANE = "none";
-      expect(
-        (await import("../../stryker.staged.conf.mjs?lane=none")).default,
-      ).toEqual({});
+      const noneConfigUrl = "../../stryker.staged.conf.mjs?lane=none";
+      expect((await import(noneConfigUrl)).default).toEqual({});
     } finally {
       for (const key of Object.keys(process.env)) delete process.env[key];
       Object.assign(process.env, saved);

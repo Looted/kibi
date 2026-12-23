@@ -19,122 +19,94 @@
  * write predicate is safe before anyone lists it here.
  */
 
-/**
- * Comments and quoted text in Prolog source: a `%` line comment, a block
- * comment, or a quoted atom, string or back-quoted text, where a backslash
- * escapes the next character and a doubled quote stands for itself. An
- * unterminated comment or quote runs to the end of the goal, unless it ends
- * in a lone backslash: that text stays visible to the checks.
- */
-const PROLOG_DATA =
-  /%[^\n]*|\/\*[\s\S]*?(?:\*\/|$)|'(?:[^'\\]|\\[\s\S]|'')*(?:'|$)|"(?:[^"\\]|\\[\s\S]|"")*(?:"|$)|`(?:[^`\\]|\\[\s\S]|``)*(?:`|$)/g;
+/** Where a comment or a quoted text can begin. */
+const DATA_OPENER = /%|\/\*|['"`]/g;
 
-/** Whether a matched single-quoted token has a real unescaped closing quote. */
-function isClosedSingleQuotedAtom(token: string): boolean {
-  if (token.length < 2 || !token.startsWith("'") || !token.endsWith("'")) {
-    return false;
+/** What can end a quoted text, or escape the character after it. */
+const QUOTE_STOPS: Readonly<Record<string, RegExp>> = {
+  "'": /['\\]/g,
+  '"': /["\\]/g,
+  "`": /[`\\]/g,
+};
+
+/**
+ * The end of the quoted text that opens at `start`, where a backslash escapes
+ * the next character and a doubled quote stands for itself. An unterminated
+ * quote runs to the end of the goal, unless it ends in a lone backslash: then
+ * it closes at its last doubled quote, or is no quoted text at all.
+ */
+function quoteEnd(goal: string, start: number): number | undefined {
+  const quote = goal[start] as string;
+  const stops = QUOTE_STOPS[quote] as RegExp;
+  let pair: number | undefined;
+  stops.lastIndex = start + 1;
+  for (let stop = stops.exec(goal); stop !== null; stop = stops.exec(goal)) {
+    const at = stop.index;
+    if (stop[0] === "\\") {
+      if (at + 1 === goal.length) {
+        return pair === undefined ? undefined : pair + 1;
+      }
+    } else if (goal[at + 1] === quote) {
+      pair = at;
+    } else {
+      return at + 1;
+    }
+    stops.lastIndex = at + 2;
   }
-  let backslashes = 0;
-  for (let i = token.length - 2; i >= 1 && token[i] === "\\"; i -= 1) {
-    backslashes += 1;
-  }
-  return backslashes % 2 === 0;
+  return goal.length;
 }
 
 /**
- * True when `goal` places a single-quoted atom in a callable functor
- * (`'shell'(...)`) or 0-arity goal (`true, 'halt'`, `once('kb_save')`,
- * `findall(X, 'halt', Xs)`, `user:'halt'`) position. Single-quoted atoms inside
- * normal predicate argument lists (`kb_assert_entity('REQ-1', ...)`) or `[...]`
- * lists are data terms, not goals.
+ * `goal` with every comment and quoted text replaced. The goal is scanned by
+ * hand: a regular expression for a quoted text runs out of stack on one of a
+ * few million characters.
  */
-export function hasQuotedCallableGoal(goal: string): boolean {
-  type Frame =
-    | { readonly kind: "list" | "dict" | "group" | "args" | "meta_all" }
-    | { readonly kind: "meta_second"; argIndex: number };
-
-  const spans: Array<{ start: number; end: number; closedSingle: boolean }> =
-    [];
-  goal.replace(PROLOG_DATA, (data, offset: number) => {
-    spans.push({
-      start: offset,
-      end: offset + data.length,
-      closedSingle: isClosedSingleQuotedAtom(data),
-    });
-    return data;
-  });
-
-  const masked = maskPrologData(goal);
-  const stack: Frame[] = [];
-  let spanIdx = 0;
-
-  const isGoalContext = (): boolean => {
-    const top = stack[stack.length - 1];
-    if (top === undefined) return true;
-    if (top.kind === "group" || top.kind === "meta_all") return true;
-    if (top.kind === "meta_second" && top.argIndex === 1) return true;
-    return false;
-  };
-
-  for (let i = 0; i < masked.length; i += 1) {
-    const active = spans[spanIdx];
-    if (active !== undefined && i === active.start) {
-      if (active.closedSingle) {
-        const after = masked.slice(active.end);
-        const before = masked.slice(0, active.start);
-        if (/^\s*\(/.test(after)) {
-          return true;
-        }
-        if (
-          isGoalContext() &&
-          /^\s*(?:$|[,;)]|->|\*->)/.test(after) &&
-          /(?:^|[,;(:]|->|\*->|\\\+)\s*$/.test(before)
-        ) {
-          return true;
-        }
-      }
-      i = active.end - 1;
-      spanIdx += 1;
+function replacePrologData(
+  goal: string,
+  replacement: (data: string) => string,
+): string {
+  const parts: string[] = [];
+  let copied = 0;
+  DATA_OPENER.lastIndex = 0;
+  for (
+    let opener = DATA_OPENER.exec(goal);
+    opener !== null;
+    opener = DATA_OPENER.exec(goal)
+  ) {
+    const start = opener.index;
+    let end: number | undefined;
+    if (opener[0] === "%") {
+      const newline = goal.indexOf("\n", start);
+      end = newline < 0 ? goal.length : newline;
+    } else if (opener[0] === "/*") {
+      const close = goal.indexOf("*/", start + 2);
+      end = close < 0 ? goal.length : close + 2;
+    } else {
+      end = quoteEnd(goal, start);
+    }
+    if (end === undefined) {
+      DATA_OPENER.lastIndex = start + 1;
       continue;
     }
-
-    const ch = masked[i];
-    if (ch === "[") {
-      stack.push({ kind: "list" });
-    } else if (ch === "{") {
-      stack.push({ kind: "dict" });
-    } else if (ch === "(") {
-      const before = masked.slice(0, i);
-      const functor = /([A-Za-z_][A-Za-z0-9_]*)\s*$/.exec(before)?.[1];
-      if (functor === undefined) {
-        stack.push({ kind: "group" });
-      } else if (
-        functor === "once" ||
-        functor === "rdf_transaction" ||
-        functor === "forall" ||
-        functor === "call"
-      ) {
-        stack.push({ kind: "meta_all" });
-      } else if (functor === "findall" || functor === "aggregate_all") {
-        stack.push({ kind: "meta_second", argIndex: 0 });
-      } else {
-        stack.push({ kind: "args" });
-      }
-    } else if (ch === ")" || ch === "]" || ch === "}") {
-      stack.pop();
-    } else if (ch === ",") {
-      const top = stack[stack.length - 1];
-      if (top?.kind === "meta_second") {
-        top.argIndex += 1;
-      }
-    }
+    parts.push(goal.slice(copied, start), replacement(goal.slice(start, end)));
+    copied = end;
+    DATA_OPENER.lastIndex = end;
   }
-  return false;
+  parts.push(goal.slice(copied));
+  return parts.join("");
+}
+
+/** As many spaces as `data` has characters, keeping its line breaks. */
+function blank(data: string): string {
+  return data
+    .split("\n")
+    .map((line) => " ".repeat(line.length))
+    .join("\n");
 }
 
 /** Blank out comments and quoted data, keeping line breaks and offsets. */
 export function maskPrologData(goal: string): string {
-  return goal.replace(PROLOG_DATA, (data) => data.replace(/[^\n]/g, " "));
+  return replacePrologData(goal, blank);
 }
 
 /** Control constructs and pure built-ins a read goal may use. */
@@ -150,7 +122,6 @@ const PURE_CALLEES: ReadonlySet<string> = new Set([
   "length",
   "sort",
   "msort",
-  "predsort",
   "nth0",
   "nth1",
   "append",
@@ -270,8 +241,70 @@ function isReadCall(module: string, name: string | undefined): boolean {
     return PURE_CALLEES.has(module) || KB_READ_CALLEES.has(module);
   }
   const reads = REPORT_READ_CALLEES.get(module);
-  return reads !== undefined && reads.has(name);
+  return reads?.has(name) === true;
 }
+
+/**
+ * Mask comments and double/back-quoted strings to spaces, while replacing
+ * single-quoted atoms with a sentinel (`@`, padded to keep offsets) so quoted
+ * functors or module qualifiers (`'pred'(...)`, `mod:'pred'(...)`,
+ * `'mod':pred(...)`) remain detectable instead of vanishing into whitespace.
+ */
+function maskWithQuotedAtomSentinel(goal: string): string {
+  return replacePrologData(goal, (data) =>
+    data.startsWith("'") ? `@${blank(data).slice(1)}` : blank(data),
+  );
+}
+
+/**
+ * True when what precedes `colon` is `{` or `,` and then a key: a quoted atom
+ * or a word. Read backwards: matching from the goal's start for every colon
+ * takes time quadratic in the goal.
+ */
+function followsKey(masked: string, colon: number): boolean {
+  let at = colon - 1;
+  const skip = (pattern: RegExp) => {
+    while (at >= 0 && pattern.test(masked[at] as string)) at -= 1;
+  };
+  skip(/\s/);
+  if (masked[at] === "@") at -= 1;
+  else {
+    const end = at;
+    skip(/\w/);
+    if (at === end) return false;
+  }
+  skip(/\s/);
+  return masked[at] === "{" || masked[at] === ",";
+}
+
+/**
+ * The offsets of the colons that separate a key from its value in a dict
+ * (`_{'TEST-001': Sha}`): data, not a module qualification.
+ */
+function dictKeyColons(masked: string): ReadonlySet<number> {
+  const colons = new Set<number>();
+  const open: boolean[] = [];
+  for (let index = 0; index < masked.length; index += 1) {
+    const char = masked[index] as string;
+    if (char === "{") open.push(/\w/.test(masked[index - 1] ?? ""));
+    else if (char === "(" || char === "[") open.push(false);
+    else if (char === ")" || char === "]" || char === "}") open.pop();
+    else if (
+      char === ":" &&
+      open.at(-1) === true &&
+      followsKey(masked, index)
+    ) {
+      colons.add(index);
+    }
+  }
+  return colons;
+}
+
+/** A quoted atom followed by `(`. */
+const QUOTED_CALL = /@\s*\(/;
+
+/** A quoted atom on either side of a `:`; the group is what precedes it. */
+const QUOTED_QUALIFIER = /(@\s*):|:(?=\s*@)/g;
 
 /**
  * True when `goal` may run on a read connection beside other reads: every
@@ -280,12 +313,30 @@ function isReadCall(module: string, name: string | undefined): boolean {
  * checked the same way.
  */
 export function isConcurrentReadGoal(goal: string): boolean {
-  if (hasQuotedCallableGoal(goal)) return false;
+  const sentinel = maskWithQuotedAtomSentinel(goal);
+  const keys = dictKeyColons(sentinel);
+  if (QUOTED_CALL.test(sentinel)) return false;
+  for (const match of sentinel.matchAll(QUOTED_QUALIFIER)) {
+    if (!keys.has(match.index + (match[1]?.length ?? 0))) return false;
+  }
   const code = maskPrologData(goal);
-  if (/=\.\.|\b(?:halt|abort|break)\b/.test(code)) return false;
+  const allowedColons = new Set<number>(keys);
   for (const match of code.matchAll(CALL)) {
     const [, first, second] = match as unknown as [string, string, string?];
     if (!isReadCall(first, second)) return false;
+    if (second !== undefined && match.index !== undefined) {
+      allowedColons.add(match.index + first.length);
+    }
+  }
+  // Reject any `:` that is not part of an allowlisted `mod:pred(` call
+  // (blocks whitespace-separated `mod : pred(...)` and zero-arity
+  // module-qualified goals such as `derived_chr:clear_chr_facts`).
+  for (
+    let index = code.indexOf(":");
+    index !== -1;
+    index = code.indexOf(":", index + 1)
+  ) {
+    if (!allowedColons.has(index)) return false;
   }
   for (const match of code.matchAll(KB_ATOM)) {
     const atom = (match as unknown as [string, string])[1];

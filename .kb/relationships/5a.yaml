@@ -531,3 +531,31 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-49686e2fcbc7
+  - type: implements
+    from: SYM-ci-check-reuse-assess-develop-push-check-reuse
+    to: REQ-develop-push-reuse-passing-pull-request
+    created_at: 2026-12-21T13:42:27.488Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-91c74d38b049
+  - type: covered_by
+    from: SYM-ci-check-reuse-assess-develop-push-check-reuse
+    to: TEST-develop-push-reuse-passing-pull-request
+    created_at: 2026-12-21T13:43:53.088Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-e02daf6ceace
+  - type: implements
+    from: SYM-prolog-check-goal
+    to: REQ-engine-daemon-refuse-goal-sent-query
+    created_at: 2026-12-23T10:44:39.144Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-0b4f3c75841f
+  - type: covered_by
+    from: SYM-prolog-check-goal
+    to: TEST-engine-socket-goal-allow-list
+    created_at: 2026-12-23T10:44:39.171Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-70c2a1f74243

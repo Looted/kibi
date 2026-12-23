@@ -130,9 +130,9 @@ describe("kibi-plugin-jev vocabulary alignment", () => {
       clientFactory: () => recordingClient({ answers: {} }).client,
       model: "jev-test",
     });
-    const error = await malformed
-      .rankSubjects({ clauses: [clause] })
-      .catch((caught: unknown) => caught);
+    const error = await Promise.resolve(
+      malformed.rankSubjects({ clauses: [clause] }),
+    ).catch((caught: unknown) => caught);
     expect(error).toBeInstanceOf(JevProviderError);
     expect((error as JevProviderError).code).toBe("malformed");
     expect((error as JevProviderError).model).toBe("jev-test");
@@ -146,8 +146,8 @@ describe("kibi-plugin-jev vocabulary alignment", () => {
         },
       }),
     });
-    const quota = await failing
-      .compareClaims({
+    const quota = await Promise.resolve(
+      failing.compareClaims({
         pairs: [
           {
             pairKey: "P1",
@@ -156,8 +156,8 @@ describe("kibi-plugin-jev vocabulary alignment", () => {
             right: { claimText: "b" },
           },
         ],
-      })
-      .catch((caught: unknown) => caught);
+      }),
+    ).catch((caught: unknown) => caught);
     expect((quota as JevProviderError).code).toBe("quota");
   });
 

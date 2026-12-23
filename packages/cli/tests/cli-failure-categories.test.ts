@@ -390,4 +390,47 @@ describe("CLI failure categories", () => {
     expect(stderr).not.toContain("EPIPE");
     expect(exitCode).toBe(0);
   });
+
+  test("kibi migrate --yes and proof CLI flag validations record rejected telemetry categories", async () => {
+    const env = telemetryEnv();
+    const cwd = fs.mkdtempSync(path.join(os.tmpdir(), "kibi-cli-cat-"));
+    temporaryRoots.push(cwd);
+    const childEnv: NodeJS.ProcessEnv = {
+      ...process.env,
+      ...env,
+      KIBI_TELEMETRY_HOST: "http://127.0.0.1:1",
+      GIT_CEILING_DIRECTORIES: path.dirname(cwd),
+    };
+    for (const key of [
+      "KIBI_BRANCH",
+      "KIBI_WORKSPACE",
+      "KIBI_PROJECT_ROOT",
+      "KIBI_ROOT",
+      "KB_PATH",
+    ]) {
+      Reflect.deleteProperty(childEnv, key);
+    }
+    const cliBin = path.resolve(import.meta.dir, "../bin/kibi");
+    const invocations = [
+      ["migrate", "--yes"],
+      ["prove", "--all", "--test", "TEST-x"],
+      ["proof", "inspect", "--command", ""],
+    ];
+    for (const args of invocations) {
+      const child = spawn("node", [cliBin, ...args], {
+        cwd,
+        env: childEnv,
+        stdio: ["ignore", "pipe", "pipe"],
+      });
+      const exitCode = await new Promise<number | null>((resolve) =>
+        child.on("close", (code) => resolve(code)),
+      );
+      expect(exitCode).toBe(1);
+    }
+    expect(queuedOutcomes(env)).toEqual([
+      ["rejected", "migrate:missing_kb_lifecycle", null],
+      ["rejected", "validation_failed", null],
+      ["rejected", "validation_failed", null],
+    ]);
+  });
 });

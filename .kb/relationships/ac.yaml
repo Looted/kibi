@@ -475,6 +475,27 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-a8bb4d969357
+  - type: executable_for
+    from: SYM-write-routes-harness-write
+    to: TEST-write-routes-awkward-points
+    created_at: 2026-12-20T01:12:59.112Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-345aeacab72b
+  - type: implements
+    from: SYM-cli-exit-code-from-cli-failure
+    to: REQ-kibi-engine-stop-end-engine-stop
+    created_at: 2026-12-20T21:29:38.795Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-f525f99f0f59
+  - type: covered_by
+    from: SYM-cli-exit-code-from-cli-failure
+    to: TEST-engine-unresponsive-reported
+    created_at: 2026-12-20T21:29:38.819Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-169a3eddcc77
   - type: verified_by
     from: REQ-host-launchers-real-workspace-ci
     to: TEST-host-launchers-real-workspace
@@ -510,3 +531,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-7ed52a518146
+  - type: implements
+    from: SYM-validate-onboarding-harvester-validate-onboarding-harvester
+    to: REQ-onboarding-harvester-validation-and-builtin
+    created_at: 2026-12-22T11:04:23.255Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-3ea93065ab6d
+  - type: covered_by
+    from: SYM-validate-onboarding-harvester-validate-onboarding-harvester
+    to: TEST-bootstrap-offline-plugins
+    created_at: 2026-12-22T11:04:23.262Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-56db6bf3e4bc

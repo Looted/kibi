@@ -1,19 +1,13 @@
 {
-  "extends": "../../tsconfig.json",
+  "extends": "../../tsconfig.base.json",
   "compilerOptions": {
-    "target": "ESNext",
-    "module": "ESNext",
-    "moduleResolution": "bundler",
-    "resolveJsonModule": true,
-    "skipLibCheck": true,
-    "outDir": "./dist",
+    "composite": true,
     "rootDir": "src",
+    "outDir": "dist",
+    "tsBuildInfoFile": "dist/tsconfig.tsbuildinfo",
+    "target": "ESNext",
     "baseUrl": ".",
-    "types": ["node"],
-    "noImplicitReturns": true,
-    "noFallthroughCasesInSwitch": true,
-    "noUncheckedIndexedAccess": true,
-    "exactOptionalPropertyTypes": true,
+    "noPropertyAccessFromIndexSignature": false,
     "paths": {
       "kibi-cli/prolog": ["../cli/dist/public/prolog"],
       "kibi-cli/prolog/codec": ["../cli/dist/prolog/codec"],
@@ -40,6 +34,26 @@
       "kibi-cli/public/branch-resolver": ["../cli/dist/public/branch-resolver"]
     }
   },
+  "references": [
+    {
+      "path": "../plugin-sdk"
+    },
+    {
+      "path": "../agent-core"
+    },
+    {
+      "path": "../plugin-builtin"
+    },
+    {
+      "path": "../plugin-search-hints"
+    },
+    {
+      "path": "../cli"
+    },
+    {
+      "path": "../runtime"
+    }
+  ],
   "include": ["src/**/*"],
-  "exclude": ["src/**/*test*", "node_modules", "dist"]
+  "exclude": ["src/**/*.test.ts", "node_modules", "dist"]
 }

@@ -105,7 +105,7 @@
             "type": "array"
           },
           "type": {
-            "description": "Optional entity type filter. Allowed: req, scenario, test, adr, flag, event, symbol, fact. Example: 'req'.",
+            "description": "Optional entity type filter. Example: 'req'.",
             "enum": [
               "req",
               "scenario",
@@ -119,7 +119,9 @@
             "type": "string"
           },
           "where": {
-            "additionalProperties": {},
+            "additionalProperties": {
+              "type": "string"
+            },
             "description": "Named argument values for predicate, using the names from its schema.",
             "properties": {},
             "type": "object"
@@ -1954,7 +1956,10 @@
         "additionalProperties": {},
         "properties": {
           "argumentBindings": {
-            "additionalProperties": {},
+            "additionalProperties": {
+              "minLength": 1,
+              "type": "string"
+            },
             "description": "Optional exact predicate argument values keyed by argument name; required when binding_status is incomplete.",
             "properties": {},
             "type": "object"
@@ -2278,6 +2283,11 @@
                       },
                       "fallbackUsed": {
                         "type": "boolean"
+                      },
+                      "property": {
+                        "additionalProperties": {},
+                        "properties": {},
+                        "type": "object"
                       },
                       "redundancyCandidates": {
                         "items": {
@@ -4390,7 +4400,7 @@
         "readOnlyHint": false,
         "title": "Record a firm-edit review"
       },
-      "description": "Firm-requirement edit verdict. keeps: code after does all it says; changes; contradicted: code before said otherwise, blocks until the person decides; holds: requestQuote: their words, or after a code-history conflict their reply to conflictQuestion (question naming the commit). keeps, contradicted need statementVersion. staged:true: Git index. dryRun:true writes nothing.",
+      "description": "Firm: keeps, changes, contradicted (person decides), holds (requestQuote: their words, or reply to conflictQuestion naming the commit); keeps, contradicted need statementVersion. Sibling: sibling_holds (testId) or sibling_not_applicable (note). staged:true: Git index. dryRun:true: no writes.",
       "inputSchema": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "additionalProperties": false,
@@ -4427,8 +4437,18 @@
                   "minLength": 1,
                   "type": "string"
                 },
+                "testId": {
+                  "type": "string"
+                },
                 "verdict": {
-                  "enum": ["keeps", "changes", "contradicted", "holds"],
+                  "enum": [
+                    "keeps",
+                    "changes",
+                    "contradicted",
+                    "holds",
+                    "sibling_holds",
+                    "sibling_not_applicable"
+                  ],
                   "type": "string"
                 }
               },
@@ -4643,6 +4663,38 @@
             "type": "array"
           },
           "scope": {
+            "anyOf": [
+              {
+                "additionalProperties": false,
+                "properties": {
+                  "kind": {
+                    "const": "staged",
+                    "type": "string"
+                  }
+                },
+                "required": ["kind"],
+                "type": "object"
+              },
+              {
+                "additionalProperties": false,
+                "properties": {
+                  "baseCommit": {
+                    "pattern": "^(?:[a-f0-9]{40}|[a-f0-9]{64})$",
+                    "type": "string"
+                  },
+                  "headCommit": {
+                    "pattern": "^(?:[a-f0-9]{40}|[a-f0-9]{64})$",
+                    "type": "string"
+                  },
+                  "kind": {
+                    "const": "diff",
+                    "type": "string"
+                  }
+                },
+                "required": ["kind", "baseCommit", "headCommit"],
+                "type": "object"
+              }
+            ],
             "description": "{\"kind\":\"staged\"} for the staged snapshot, or {\"kind\":\"diff\",\"baseCommit\",\"headCommit\"} with full hashes."
           },
           "workspaceRoot": {
@@ -4897,8 +4949,100 @@
                 "items": {
                   "additionalProperties": false,
                   "properties": {
-                    "after": {},
-                    "before": {},
+                    "after": {
+                      "anyOf": [
+                        {
+                          "additionalProperties": false,
+                          "properties": {
+                            "artifactPath": {
+                              "type": "string"
+                            },
+                            "entityFingerprint": {
+                              "pattern": "^sha256:[0-9a-f]{64}$",
+                              "type": "string"
+                            },
+                            "state": {
+                              "const": "present",
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "state",
+                            "entityFingerprint",
+                            "artifactPath"
+                          ],
+                          "type": "object"
+                        },
+                        {
+                          "additionalProperties": false,
+                          "properties": {
+                            "artifactPath": {
+                              "type": "null"
+                            },
+                            "entityFingerprint": {
+                              "type": "null"
+                            },
+                            "state": {
+                              "const": "absent",
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "state",
+                            "entityFingerprint",
+                            "artifactPath"
+                          ],
+                          "type": "object"
+                        }
+                      ]
+                    },
+                    "before": {
+                      "anyOf": [
+                        {
+                          "additionalProperties": false,
+                          "properties": {
+                            "artifactPath": {
+                              "type": "string"
+                            },
+                            "entityFingerprint": {
+                              "pattern": "^sha256:[0-9a-f]{64}$",
+                              "type": "string"
+                            },
+                            "state": {
+                              "const": "present",
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "state",
+                            "entityFingerprint",
+                            "artifactPath"
+                          ],
+                          "type": "object"
+                        },
+                        {
+                          "additionalProperties": false,
+                          "properties": {
+                            "artifactPath": {
+                              "type": "null"
+                            },
+                            "entityFingerprint": {
+                              "type": "null"
+                            },
+                            "state": {
+                              "const": "absent",
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "state",
+                            "entityFingerprint",
+                            "artifactPath"
+                          ],
+                          "type": "object"
+                        }
+                      ]
+                    },
                     "id": {
                       "type": "string"
                     }
@@ -4909,18 +5053,168 @@
                 "type": "array"
               },
               "residualReviewObligations": {
-                "items": {},
+                "items": {
+                  "anyOf": [
+                    {
+                      "additionalProperties": false,
+                      "properties": {
+                        "diagnosticCodes": {
+                          "items": {
+                            "type": "string"
+                          },
+                          "type": "array"
+                        },
+                        "kind": {
+                          "const": "unsupported_review",
+                          "type": "string"
+                        },
+                        "path": {
+                          "type": "string"
+                        },
+                        "pending": {
+                          "const": true,
+                          "type": "boolean"
+                        },
+                        "side": {
+                          "enum": ["before", "after"],
+                          "type": "string"
+                        },
+                        "status": {
+                          "const": "unsupported",
+                          "type": "string"
+                        },
+                        "wholeFile": {
+                          "const": true,
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "path",
+                        "side",
+                        "status",
+                        "diagnosticCodes",
+                        "kind",
+                        "wholeFile",
+                        "pending"
+                      ],
+                      "type": "object"
+                    },
+                    {
+                      "additionalProperties": false,
+                      "properties": {
+                        "diagnosticCodes": {
+                          "items": {
+                            "type": "string"
+                          },
+                          "type": "array"
+                        },
+                        "kind": {
+                          "const": "partial_review",
+                          "type": "string"
+                        },
+                        "limitationClass": {
+                          "type": "string"
+                        },
+                        "path": {
+                          "type": "string"
+                        },
+                        "pending": {
+                          "const": true,
+                          "type": "boolean"
+                        },
+                        "ranges": {
+                          "items": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "endColumn": {
+                                "maximum": 9007199254740991,
+                                "minimum": -9007199254740991,
+                                "type": "integer"
+                              },
+                              "endLine": {
+                                "maximum": 9007199254740991,
+                                "minimum": -9007199254740991,
+                                "type": "integer"
+                              },
+                              "reason": {
+                                "type": "string"
+                              },
+                              "startColumn": {
+                                "maximum": 9007199254740991,
+                                "minimum": -9007199254740991,
+                                "type": "integer"
+                              },
+                              "startLine": {
+                                "maximum": 9007199254740991,
+                                "minimum": -9007199254740991,
+                                "type": "integer"
+                              }
+                            },
+                            "required": [
+                              "startLine",
+                              "startColumn",
+                              "endLine",
+                              "endColumn",
+                              "reason"
+                            ],
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
+                        "side": {
+                          "enum": ["before", "after"],
+                          "type": "string"
+                        },
+                        "status": {
+                          "const": "partial",
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "path",
+                        "side",
+                        "status",
+                        "diagnosticCodes",
+                        "kind",
+                        "limitationClass",
+                        "ranges",
+                        "pending"
+                      ],
+                      "type": "object"
+                    }
+                  ]
+                },
                 "type": "array"
               },
               "snapshot": {
                 "additionalProperties": false,
                 "properties": {
-                  "baseCommit": {},
+                  "baseCommit": {
+                    "anyOf": [
+                      {
+                        "pattern": "^(?:[0-9a-f]{40}|[0-9a-f]{64})$",
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
                   "baseTree": {
                     "pattern": "^(?:[0-9a-f]{40}|[0-9a-f]{64})$",
                     "type": "string"
                   },
-                  "headCommit": {},
+                  "headCommit": {
+                    "anyOf": [
+                      {
+                        "pattern": "^(?:[0-9a-f]{40}|[0-9a-f]{64})$",
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
                   "headTree": {
                     "pattern": "^(?:[0-9a-f]{40}|[0-9a-f]{64})$",
                     "type": "string"
@@ -7077,203 +7371,9 @@
         "additionalProperties": {},
         "properties": {
           "artifact": {
-            "additionalProperties": false,
-            "description": "Producer-emitted kibi.proof-run.v1 artifact, from kibi prove or a direct call; Kibi evaluates the obligations.",
-            "properties": {
-              "case_witnesses": {
-                "description": "kibi.case-witness.v1 observations the tests recorded; stored on the receipt.",
-                "items": {
-                  "additionalProperties": {},
-                  "properties": {},
-                  "type": "object"
-                },
-                "type": "array"
-              },
-              "certificates": {
-                "description": "kibi.code-certificate.v1 objects for certificate-kind contracts, one per test; Kibi re-checks each.",
-                "items": {
-                  "additionalProperties": {},
-                  "properties": {},
-                  "type": "object"
-                },
-                "maxItems": 1000,
-                "type": "array"
-              },
-              "code_snapshot": {
-                "pattern": "^[a-f0-9]{64}$",
-                "type": "string"
-              },
-              "command_argv": {
-                "items": {
-                  "minLength": 1,
-                  "type": "string"
-                },
-                "minItems": 1,
-                "type": "array"
-              },
-              "diagnostics": {
-                "items": {
-                  "minLength": 1,
-                  "type": "string"
-                },
-                "type": "array"
-              },
-              "environment": {
-                "additionalProperties": {},
-                "properties": {},
-                "type": "object"
-              },
-              "executor": {
-                "additionalProperties": false,
-                "properties": {
-                  "name": {
-                    "minLength": 1,
-                    "type": "string"
-                  },
-                  "version": {
-                    "minLength": 1,
-                    "type": "string"
-                  }
-                },
-                "required": ["name"],
-                "type": "object"
-              },
-              "integration": {
-                "minLength": 1,
-                "type": "string"
-              },
-              "producer": {
-                "additionalProperties": false,
-                "properties": {
-                  "name": {
-                    "minLength": 1,
-                    "type": "string"
-                  },
-                  "version": {
-                    "minLength": 1,
-                    "type": "string"
-                  }
-                },
-                "required": ["name"],
-                "type": "object"
-              },
-              "proof_results": {
-                "items": {
-                  "additionalProperties": false,
-                  "description": "One observed proof result; attempts report facts only.",
-                  "properties": {
-                    "attempts": {},
-                    "binding": {
-                      "enum": ["native_case", "aggregate_run"],
-                      "type": "string"
-                    },
-                    "diagnostics": {
-                      "items": {
-                        "minLength": 1,
-                        "type": "string"
-                      },
-                      "type": "array"
-                    },
-                    "native_id": {
-                      "minLength": 1,
-                      "type": "string"
-                    },
-                    "outcome": {
-                      "enum": [
-                        "passed",
-                        "failed",
-                        "timed_out",
-                        "skipped",
-                        "interrupted",
-                        "errored"
-                      ],
-                      "type": "string"
-                    },
-                    "symbol_id": {
-                      "description": "Stable proof symbol ID (SYM-*).",
-                      "minLength": 1,
-                      "type": "string"
-                    },
-                    "target": {
-                      "description": "Ecosystem-neutral execution target (browser, runtime, database, device, deployment, or default).",
-                      "minLength": 1,
-                      "type": "string"
-                    }
-                  },
-                  "required": [
-                    "symbol_id",
-                    "target",
-                    "outcome",
-                    "binding",
-                    "attempts"
-                  ],
-                  "type": "object"
-                },
-                "maxItems": 100000,
-                "minItems": 1,
-                "type": "array"
-              },
-              "run": {
-                "additionalProperties": false,
-                "properties": {
-                  "exit_code": {
-                    "maximum": 9007199254740991,
-                    "minimum": -9007199254740991,
-                    "type": "integer"
-                  },
-                  "failure_phase": {
-                    "enum": [
-                      "setup",
-                      "collection",
-                      "execution",
-                      "teardown",
-                      "infrastructure"
-                    ],
-                    "type": "string"
-                  },
-                  "finished_at": {
-                    "minLength": 1,
-                    "type": "string"
-                  },
-                  "outcome": {
-                    "enum": [
-                      "passed",
-                      "failed",
-                      "errored",
-                      "cancelled",
-                      "timed_out",
-                      "interrupted",
-                      "no_results"
-                    ],
-                    "type": "string"
-                  },
-                  "started_at": {
-                    "minLength": 1,
-                    "type": "string"
-                  }
-                },
-                "required": [
-                  "outcome",
-                  "exit_code",
-                  "started_at",
-                  "finished_at"
-                ],
-                "type": "object"
-              },
-              "version": {
-                "const": "kibi.proof-run.v1",
-                "type": "string"
-              }
-            },
-            "required": [
-              "version",
-              "producer",
-              "command_argv",
-              "code_snapshot",
-              "environment",
-              "run",
-              "proof_results"
-            ],
+            "additionalProperties": {},
+            "description": "Producer-emitted kibi.proof-run.v1 proof artifact (prefer running kibi prove).",
+            "properties": {},
             "type": "object"
           },
           "snapshot": {

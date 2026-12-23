@@ -26,17 +26,17 @@ id: TEST-proof-semantic-lanes
 type: test
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-5ac43787cd8ba3ae76b342eb
+    receipt_id: PR-71df66c55ad7f8e7977f873b
     test_id: TEST-proof-semantic-lanes
     scope: unit
     outcome: passed
-    code_snapshot: 3b48ec20b546353a08268ef73d8f23655891bb0daeb5d73ea01858404caaca01
-    environment_hash: 8c28bfe97999f50f6b499d06d26c16ce63bd84a450e406e91985a733468b47c7
-    started_at: '2026-12-16T04:46:35.329Z'
-    finished_at: '2026-12-16T05:04:32.961Z'
-    artifact_digest: e923f3ca80424ee20f79674b243b77f2d7f1a91f534220a26934ff2fded6becd
+    code_snapshot: d04dbf803e80dcd0bea7bbe08537e831e17196c444c56431ecaa9219eae11788
+    environment_hash: 6cc12bd2fec15dad69d6dc23d8b4b43c178ccac5c1d2205b2f3d064c00c8d760
+    started_at: '2026-12-22T11:16:57.457Z'
+    finished_at: '2026-12-22T11:16:57.669Z'
+    artifact_digest: eb3089e442a2489d3e5e3d97133ab945a07dc49ba2d492d8a3c513dbe5963902
     contract_hash: bf7b5d9d53b92fb9070cc090d5183ea009bf094354cb1104b8f074d9bed82d3f
-    binding_hash: ff42fea6be5acf2f1adc57e7a2a267ce06d3e38f78b6a241150c5bc059d052c6
+    binding_hash: eb8f1dab1c0fcdf209822c5caace0b4b0262726ab42e9a504cf9ecd27c23b680
     fingerprint: c60af9ad681d926580485c7da886372f59142a63f1df1915a2f2264b0f77d339
     fingerprint_components:
       contract: bf7b5d9d53b92fb9070cc090d5183ea009bf094354cb1104b8f074d9bed82d3f
@@ -86,8 +86,8 @@ proof_receipts:
     certificate_digest: 580c1b1ac664679dcd0b0768ce383c7163c38db289f6d994e618361c7607a8a6
     claim_bindings:
       - claim_key: CLAIM-B15674FBA5592F7B
-        requirement_id: REQ-capability-plugin-vocabulary
-        fact_id: FACT-semantic-lanes
+        requirement_id: REQ-capability-plugin-vocabulary-v2
+        fact_id: FACT-semantic-lanes-b7472b43
         binding: derived
         scope: code
         obligation:

@@ -559,6 +559,34 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-83f743148708
+  - type: validates
+    from: TEST-kibi-commit-gate-sibling-rules
+    to: SCEN-sibling-rules-commit-needs-verdicts
+    created_at: 2026-12-18T15:01:57.046Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-0b167f6b7b9a
+  - type: validates
+    from: TEST-kibi-commit-gate-sibling-rules
+    to: SCEN-NEG-sibling-rules-commit-passes-unreviewed
+    created_at: 2026-12-18T15:01:57.194Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-221bf9037078
+  - type: validates
+    from: TEST-kibi-commit-gate-sibling-rules
+    to: SCEN-sibling-verdicts-from-change-tree
+    created_at: 2026-12-19T07:25:37.865Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-ba23ba5e2c38
+  - type: validates
+    from: TEST-kibi-commit-gate-sibling-rules
+    to: SCEN-NEG-sibling-verdicts-from-change-tree
+    created_at: 2026-12-19T07:25:37.907Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-359e4b498080
   - type: executable_for
     from: SYM-test-firm-edit-comment-only-unit
     to: TEST-firm-edit-value-type-pair
@@ -623,6 +651,20 @@ relationships:
     source: mcp://kibi/upsert
     id: rel-38a4aed7b5a7
   - type: implements
+    from: SYM-firm-edit-code-paired-symbol
+    to: REQ-firm-edit-gate-kb-review-firm
+    created_at: 2026-12-21T00:06:42.376Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-8040640e1596
+  - type: covered_by
+    from: SYM-firm-edit-code-paired-symbol
+    to: TEST-firm-edit-value-type-pair
+    created_at: 2026-12-21T00:06:42.393Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-6aa2011913fb
+  - type: implements
     from: SYM-workspace-mutation-lock-reclaim-dead-source-lock-policy
     to: REQ-source-mutation-lock-dead-holder-reclaim
     created_at: 2026-12-21T09:19:17.503Z
@@ -636,3 +678,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-dba38f42c40c
+  - type: implements
+    from: SYM-onboarding-harvester-onboarding-symbol-input
+    to: REQ-onboarding-harvester-input-contract
+    created_at: 2026-12-22T11:02:13.409Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-94191e4d2d43
+  - type: covered_by
+    from: SYM-onboarding-harvester-onboarding-symbol-input
+    to: TEST-bootstrap-offline-plugins
+    created_at: 2026-12-22T11:02:13.417Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-6ed739557a77

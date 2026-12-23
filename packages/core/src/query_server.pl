@@ -7,6 +7,7 @@
 % carriage return inside a goal or an answer is just a byte:
 %
 %   request   Q <connection> <id> <bytes>\n<goal text of <bytes> bytes>
+%   check     C <connection> <id> <bytes>\n<goal text of <bytes> bytes>
 %   response  R <id> <status> <segments>\n  then <segments> times  <bytes>\n<text>
 %
 % <connection> picks the Prolog thread that runs the goal: requests of one
@@ -18,12 +19,18 @@
 % Whatever the goal writes to user_output is discarded, and user_input is
 % empty while a goal runs, so a goal cannot disturb the frames.
 %
+% A check frame runs nothing from its text: kibi_goal_guard judges it, and the
+% answer says whether a client may run it. The text travels as it is, never
+% inside a goal, so checking a large goal costs one parse and one walk.
+%
 % Id 0 is the ready frame the server sends once it listens. The process ends
 % when stdin does.
 
 :- module(kibi_query_server, [kibi_serve/0]).
 
 :- use_module(library(readutil), [read_line_to_string/2]).
+:- use_module(error_report, [kibi_print_error/1]).
+:- use_module(goal_guard, []).
 
 % The stream the frames go to, taken before any goal can rebind user_output.
 :- dynamic frame_out/1.
@@ -32,6 +39,9 @@
 % The request a connection thread is answering, so a dying thread still
 % answers it.
 :- thread_local inflight/1.
+% Memory files allocated by the current connection thread while building an
+% answer, so an exception or thread exit mid-serialization frees every handle.
+:- thread_local owned_memory_file/1.
 
 kibi_serve :-
     set_stream(user_input, type(binary)),
@@ -55,53 +65,89 @@ serve(In) :-
             number_string(Conn, ConnText),
             number_string(Id, IdText),
             number_string(Bytes, BytesText)
-        ->  read_string(In, Bytes, Raw),
-            string_codes(Raw, Codes),
-            string_bytes(Goal, Codes, utf8),
-            dispatch(Conn, Id, Goal)
+        ->  read_text(In, Bytes, Goal),
+            dispatch(Conn, Id, run(Goal))
+        ;   split_string(Line, " ", "", ["C", ConnText, IdText, BytesText]),
+            number_string(Conn, ConnText),
+            number_string(Id, IdText),
+            number_string(Bytes, BytesText)
+        ->  read_text(In, Bytes, Goal),
+            dispatch(Conn, Id, check(Goal))
         ;   true
         ),
         serve(In)
     ).
 
+% The next Bytes bytes of In as UTF-8 text. They go through a memory file, so
+% no list of the text is ever built: a list takes some 24 bytes a character,
+% which the stack limit does not hold for the largest goals.
+read_text(In, Bytes, Text) :-
+    setup_call_cleanup(
+        new_memory_file(Memory),
+        (   setup_call_cleanup(
+                open_memory_file(Memory, write, Write, [encoding(octet)]),
+                copy_stream_data(In, Write, Bytes),
+                close(Write)),
+            memory_file_to_string(Memory, Text, utf8)
+        ),
+        free_memory_file(Memory)).
+
 dispatch(Conn, Id, Goal) :-
-    connection_thread(Conn, Thread),
-    !,
-    thread_send_message(Thread, query(Id, Goal)).
-dispatch(Conn, Id, Goal) :-
-    format(atom(Alias), 'kibi_conn_~d', [Conn]),
-    thread_create(connection_loop, _,
-                  [ alias(Alias),
-                    detached(true),
+    with_mutex(kibi_connection_threads,
+               (   connection_thread(Conn, Thread)
+               ->  Found = yes(Thread)
+               ;   Found = no
+               )),
+    (   Found = yes(Thread),
+        catch(thread_send_message(Thread, query(Id, Goal)),
+              error(existence_error(thread, _), _),
+              fail)
+    ->  true
+    ;   spawn_connection(Conn, Id, Goal)
+    ).
+
+spawn_connection(Conn, Id, Goal) :-
+    thread_create(connection_loop, ThreadId,
+                  [ detached(true),
                     at_exit(connection_exit)
                   ]),
-    assertz(connection_thread(Conn, Alias)),
-    thread_send_message(Alias, query(Id, Goal)).
+    with_mutex(kibi_connection_threads,
+               (   retractall(connection_thread(Conn, _)),
+                   assertz(connection_thread(Conn, ThreadId))
+               )),
+    thread_send_message(ThreadId, query(Id, Goal)).
 
 connection_loop :-
     thread_get_message(query(Id, Goal)),
     asserta(inflight(Id)),
-    (   catch(answer(Goal, Status, Segments), Error,
-              error_answer(Error, Status, Segments))
-    ->  true
-    ;   Status = 'F',
-        Segments = [""]
-    ),
-    retractall(inflight(_)),
-    send_frame(Id, Status, Segments),
+    call_cleanup(
+        (   (   catch(answer(Goal, Status, Segments), Error,
+                      error_answer(Error, Status, Segments))
+            ->  true
+            ;   Status = 'F',
+                Segments = [""]
+            ),
+            retractall(inflight(_)),
+            send_frame(Id, Status, Segments)
+        ),
+        free_owned_memory_files),
     trim_stacks,
     connection_loop.
 
 % A thread that stops with a request in flight still answers it.
+% Retract connection_thread/2 before answering so a client that immediately
+% sends the next request spawns a fresh thread instead of racing the exit.
 connection_exit :-
+    thread_self(Me),
+    with_mutex(kibi_connection_threads,
+               retractall(connection_thread(_, Me))),
+    free_owned_memory_files,
     (   inflight(Id)
     ->  retractall(inflight(_)),
         send_frame(Id, 'F',
                    ["ERROR: the query thread stopped before it answered\n"])
     ;   true
-    ),
-    thread_self(Me),
-    retractall(connection_thread(_, Me)).
+    ).
 
 error_answer(Error, 'F', [Text]) :-
     with_output_to(string(Text),
@@ -129,25 +175,38 @@ answer(Text, Status, [Diagnostics|Bindings]) :-
             )),
         ( close(Null), close(Empty) )).
 
-execute(Text, Status, Bindings) :-
-    (   catch(run_goal(Text, Variables), Error, (report_error(Error), fail))
+execute(Request, Status, Bindings) :-
+    (   catch(perform(Request, Variables), Error, (report_error(Error), fail))
     ->  Status = 'T',
         binding_segments(Variables, Bindings)
     ;   Status = 'F',
         Bindings = []
     ).
 
+perform(run(Text), Variables) :-
+    run_goal(Text, Variables).
+perform(check(Text), []) :-
+    kibi_goal_guard:kibi_check_goal(Text).
+
 run_goal(Text, Variables) :-
-    read_term_from_atom(Text, Goal0, [variable_names(Variables)]),
-    expand_goal(user:Goal0, Goal),
-    once(Goal).
+    % Not read_term_from_atom/3: on text of some millions of characters it
+    % raises an instantiation error in place of reading it.
+    term_string(Goal0, Text, [variable_names(Variables)]),
+    % Only dict functional notation needs expanding. Expanding any other goal
+    % recurses through its lists, and one of some millions of elements runs
+    % out of stack there.
+    (   kibi_goal_guard:sub_term_dot(Goal0)
+    ->  expand_goal(user:Goal0, Goal)
+    ;   Goal = Goal0
+    ),
+    once(user:Goal).
 
 % The structured term first, then SWI's own report; PrologProcess reads both.
 report_error(Error) :-
     write(user_error, '__KIBI_ERROR__:'),
     write_term(user_error, Error, [quoted(true), max_depth(8)]),
     nl(user_error),
-    print_message(error, Error).
+    kibi_print_error(Error).
 
 % A value goes straight into a UTF-8 memory file, so a large answer is
 % written once and its size is known without another pass over it.
@@ -164,15 +223,25 @@ binding_segments([Name=Value|Rest], Segments) :-
     binding_segments(Rest, Tail).
 
 value_segment(Value, value(MemoryFile, Bytes)) :-
-    new_memory_file(MemoryFile),
     setup_call_cleanup(
-        open_memory_file(MemoryFile, write, Stream, [encoding(utf8)]),
+        ( new_memory_file(MemoryFile),
+          assertz(owned_memory_file(MemoryFile)),
+          open_memory_file(MemoryFile, write, Stream, [encoding(utf8)])
+        ),
         ( set_stream(Stream, newline(posix)),
           write_term(Stream, Value,
                      [quoted(true), max_depth(0), priority(699)])
         ),
         close(Stream)),
     size_memory_file(MemoryFile, Bytes, octet).
+
+free_owned_memory_files :-
+    forall(retract(owned_memory_file(MemoryFile)),
+           catch(free_memory_file(MemoryFile), _, true)).
+
+free_value_memory_file(MemoryFile) :-
+    retractall(owned_memory_file(MemoryFile)),
+    catch(free_memory_file(MemoryFile), _, true).
 
 %% send_frame(+Id, +Status, +Segments)
 % A segment is text or value(MemoryFile, Bytes). The frame is written to a
@@ -188,7 +257,7 @@ send_frame(Id, Status, Segments) :-
                      flush_output(Out)
                    )),
         forall(member(value(MemoryFile, _), Segments),
-               free_memory_file(MemoryFile))).
+               free_value_memory_file(MemoryFile))).
 
 send_segment(Out, value(MemoryFile, Bytes)) :-
     !,

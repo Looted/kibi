@@ -1,15 +1,27 @@
 {
-  "extends": "../../../tsconfig.json",
+  "extends": "../../../tsconfig.base.json",
   "compilerOptions": {
-    "resolveJsonModule": true,
-    "noEmit": true,
+    "composite": false,
+    "tsBuildInfoFile": "../../../.cache/tsc/claude-tests.tsbuildinfo",
+    "noPropertyAccessFromIndexSignature": false,
+    "types": ["bun-types", "node", "kibi-env"],
     "exactOptionalPropertyTypes": false,
     "noUncheckedIndexedAccess": false,
-    "types": ["bun-types"],
     "jsx": "react",
     "jsxImportSource": "",
     "jsxFactory": "h",
-    "jsxFragmentFactory": "Fragment"
+    "jsxFragmentFactory": "Fragment",
+    "declaration": false,
+    "noEmit": true,
+    "incremental": true
   },
+  "references": [
+    {
+      "path": ".."
+    },
+    {
+      "path": "../../agent-core"
+    }
+  ],
   "include": ["./**/*.ts", "../src/**/*.ts", "../package.json"]
 }

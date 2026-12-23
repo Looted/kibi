@@ -23,13 +23,19 @@ import {
   type CheckPolicyV1,
   KIBI_PLUGIN_API_VERSION,
   type KibiPluginV1,
+  NEW_PROPERTY_CHOICE,
+  ONBOARDING_HARVESTER_CAPABILITY_ID,
+  ONBOARDING_NO_MATCH_CHOICE,
   ONTOLOGY_PACK_CAPABILITY_ID,
+  type OnboardingHarvesterV1,
   type OntologyPackV1,
+  PROPERTY_ALIGNMENT_CAPABILITY_ID,
   type PluginMode,
   type PluginPermissions,
   type PluginProviderStamp,
   type ProjectKibiConfig,
   type ProjectPluginEntry,
+  type PropertyAlignmentV1,
   REFERENCE_EXTRACTOR_CAPABILITY_ID,
   type ReferenceExtractorV1,
   SEARCH_HINTS_CAPABILITY_ID,
@@ -99,6 +105,8 @@ type CapabilitySlot =
   | "symbolExtractor"
   | "symbolExtractorV2"
   | "vocabularyAlignment"
+  | "propertyAlignment"
+  | "onboardingHarvester"
   | "checkPolicy"
   | "searchHints"
   | "referenceExtractor";
@@ -109,6 +117,8 @@ const CAPABILITY_SLOT: Record<CapabilityId, CapabilitySlot> = {
   [SYMBOL_EXTRACTOR_CAPABILITY_ID]: "symbolExtractor",
   [SYMBOL_EXTRACTOR_V2_CAPABILITY_ID]: "symbolExtractorV2",
   [VOCABULARY_ALIGNMENT_CAPABILITY_ID]: "vocabularyAlignment",
+  [PROPERTY_ALIGNMENT_CAPABILITY_ID]: "propertyAlignment",
+  [ONBOARDING_HARVESTER_CAPABILITY_ID]: "onboardingHarvester",
   [CHECK_POLICY_CAPABILITY_ID]: "checkPolicy",
   [SEARCH_HINTS_CAPABILITY_ID]: "searchHints",
   // Read only by source proofs, through the qualified loader.
@@ -128,6 +138,47 @@ export const NO_SEARCH_HINTS: SearchHintsV1 = {
   id: "kibi-host.search-hints.none",
   model: "none",
   hint: () => ({ hints: [] }),
+};
+
+/**
+ * Fallback property-alignment provider when a custom builtin stub predates
+ * kibi.property-alignment.v1.
+ */
+export const NO_PROPERTY_ALIGNMENT: PropertyAlignmentV1 = {
+  id: "kibi-host.property-alignment.none",
+  rankProperties: (input) => ({
+    decisions: input.clauses.map((clause) => ({
+      claimKey: clause.claimKey,
+      choice: NEW_PROPERTY_CHOICE,
+      confidence: 0,
+    })),
+  }),
+};
+
+/**
+ * Fallback onboarding-harvester provider when a custom builtin stub predates
+ * kibi.onboarding-harvester.v1.
+ */
+export const NO_ONBOARDING_HARVESTER: OnboardingHarvesterV1 = {
+  id: "kibi-host.onboarding-harvester.none",
+  harvest: (input) => ({
+    docDecisions: (input.docSpans ?? []).map((span) => ({
+      spanKey: span.spanKey,
+      kind: "ignore",
+      confidence: 0,
+    })),
+    symbolDecisions: (input.symbols ?? []).map((sym) => ({
+      symbolKey: sym.symbolKey,
+      role: "behavioral",
+      matchedRequirementKey: ONBOARDING_NO_MATCH_CHOICE,
+      confidence: 0,
+    })),
+    testDecisions: (input.testBlocks ?? []).map((test) => ({
+      testKey: test.testKey,
+      matchedRequirementKey: ONBOARDING_NO_MATCH_CHOICE,
+      confidence: 0,
+    })),
+  }),
 };
 
 /**
@@ -183,6 +234,37 @@ export function createStubBuiltinPlugin(): KibiPluginV1 {
             judgments: input.pairs.map((pair) => ({
               pairKey: pair.pairKey,
               sameObligation: false,
+              confidence: 0,
+            })),
+          }),
+        },
+        propertyAlignment: {
+          id: "kibi-plugin-builtin-stub.property-alignment",
+          rankProperties: (input) => ({
+            decisions: input.clauses.map((clause) => ({
+              claimKey: clause.claimKey,
+              choice: NEW_PROPERTY_CHOICE,
+              confidence: 0,
+            })),
+          }),
+        },
+        onboardingHarvester: {
+          id: "kibi-plugin-builtin-stub.onboarding-harvester",
+          harvest: (input) => ({
+            docDecisions: (input.docSpans ?? []).map((span) => ({
+              spanKey: span.spanKey,
+              kind: "ignore",
+              confidence: 0,
+            })),
+            symbolDecisions: (input.symbols ?? []).map((sym) => ({
+              symbolKey: sym.symbolKey,
+              role: "behavioral",
+              matchedRequirementKey: ONBOARDING_NO_MATCH_CHOICE,
+              confidence: 0,
+            })),
+            testDecisions: (input.testBlocks ?? []).map((test) => ({
+              testKey: test.testKey,
+              matchedRequirementKey: ONBOARDING_NO_MATCH_CHOICE,
               confidence: 0,
             })),
           }),
@@ -306,6 +388,8 @@ function capabilityFromPlugin(
   | SymbolExtractorV1
   | SymbolExtractorV2
   | VocabularyAlignmentV1
+  | PropertyAlignmentV1
+  | OnboardingHarvesterV1
   | CheckPolicyV1
   | SearchHintsV1
   | ReferenceExtractorV1
@@ -407,6 +491,22 @@ export class CapabilityRegistry {
     ) as Promise<CapabilityModeResolution<VocabularyAlignmentV1>>;
   }
 
+  async resolvePropertyAlignment(): Promise<
+    CapabilityModeResolution<PropertyAlignmentV1>
+  > {
+    return this.resolveCapability(PROPERTY_ALIGNMENT_CAPABILITY_ID) as Promise<
+      CapabilityModeResolution<PropertyAlignmentV1>
+    >;
+  }
+
+  async resolveOnboardingHarvester(): Promise<
+    CapabilityModeResolution<OnboardingHarvesterV1>
+  > {
+    return this.resolveCapability(
+      ONBOARDING_HARVESTER_CAPABILITY_ID,
+    ) as Promise<CapabilityModeResolution<OnboardingHarvesterV1>>;
+  }
+
   async resolveSearchHints(): Promise<CapabilityModeResolution<SearchHintsV1>> {
     return this.resolveCapability(SEARCH_HINTS_CAPABILITY_ID) as Promise<
       CapabilityModeResolution<SearchHintsV1>
@@ -450,7 +550,11 @@ export class CapabilityRegistry {
       capabilityFromPlugin(builtinPlugin, capabilityId) ??
       (capabilityId === SEARCH_HINTS_CAPABILITY_ID
         ? NO_SEARCH_HINTS
-        : undefined);
+        : capabilityId === PROPERTY_ALIGNMENT_CAPABILITY_ID
+          ? NO_PROPERTY_ALIGNMENT
+          : capabilityId === ONBOARDING_HARVESTER_CAPABILITY_ID
+            ? NO_ONBOARDING_HARVESTER
+            : undefined);
     if (!builtinCapability) {
       throw new PluginResolutionError(
         "BUILTIN_MISSING_CAPABILITY",

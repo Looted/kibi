@@ -1,14 +1,114 @@
 {
-  "compilerOptions": {
-    "target": "ESNext",
-    "moduleResolution": "bundler",
-    "module": "ESNext",
-    "strict": true,
-    "esModuleInterop": true,
-    "forceConsistentCasingInFileNames": true,
-    "skipLibCheck": true,
-    "jsx": "preserve",
-    "outDir": "dist"
-  },
-  "include": ["packages/**/*"]
+  "extends": "./tsconfig.base.json",
+  "files": [],
+  "references": [
+    {
+      "path": "./packages/plugin-sdk"
+    },
+    {
+      "path": "./packages/agent-core"
+    },
+    {
+      "path": "./packages/plugin-builtin"
+    },
+    {
+      "path": "./packages/plugin-treesitter"
+    },
+    {
+      "path": "./packages/plugin-jev"
+    },
+    {
+      "path": "./packages/plugin-ui"
+    },
+    {
+      "path": "./packages/plugin-search-hints"
+    },
+    {
+      "path": "./packages/plugin-local-semantic"
+    },
+    {
+      "path": "./packages/plugin-onboarding"
+    },
+    {
+      "path": "./packages/cli"
+    },
+    {
+      "path": "./packages/runtime"
+    },
+    {
+      "path": "./packages/mcp"
+    },
+    {
+      "path": "./packages/opencode"
+    },
+    {
+      "path": "./packages/opencode/tsconfig.tui-types.json"
+    },
+    {
+      "path": "./packages/codex"
+    },
+    {
+      "path": "./packages/cursor"
+    },
+    {
+      "path": "./packages/zcode"
+    },
+    {
+      "path": "./packages/claude"
+    },
+    {
+      "path": "./packages/vibe"
+    },
+    {
+      "path": "./packages/antigravity"
+    },
+    {
+      "path": "./packages/vscode"
+    },
+    {
+      "path": "./tsconfig.plugin-tests.json"
+    },
+    {
+      "path": "./packages/agent-core/tests"
+    },
+    {
+      "path": "./packages/antigravity/tests"
+    },
+    {
+      "path": "./packages/claude/tests"
+    },
+    {
+      "path": "./packages/cli/tests"
+    },
+    {
+      "path": "./packages/codex/tests"
+    },
+    {
+      "path": "./packages/cursor/tests"
+    },
+    {
+      "path": "./packages/mcp/tests"
+    },
+    {
+      "path": "./packages/opencode/tests"
+    },
+    {
+      "path": "./packages/vscode/tests"
+    },
+    {
+      "path": "./packages/zcode/tests"
+    },
+    {
+      "path": "./tsconfig.scripts.json"
+    },
+    {
+      "path": "./scripts/skillopt-eval"
+    },
+    {
+      "path": "./documentation/tests/e2e/packed/tsconfig.e2e.json"
+    },
+    {
+      "path": "./documentation/tests/e2e/tsconfig.local.json"
+    }
+  ]
 }

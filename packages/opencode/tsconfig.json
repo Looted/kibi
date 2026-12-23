@@ -1,21 +1,21 @@
 {
-  "extends": "../../tsconfig.json",
+  "extends": "../../tsconfig.base.json",
   "compilerOptions": {
-    "outDir": "dist",
+    "composite": true,
     "rootDir": "src",
-    "declaration": true,
-    "module": "esnext",
-    "moduleResolution": "bundler",
-    "target": "es2022",
-    "esModuleInterop": true,
-    "skipLibCheck": true,
-    "types": ["node"],
-    "noImplicitReturns": true,
-    "noFallthroughCasesInSwitch": true,
-    "noUncheckedIndexedAccess": true,
-    "exactOptionalPropertyTypes": true,
+    "outDir": "dist",
+    "tsBuildInfoFile": "dist/tsconfig.tsbuildinfo",
+    "noPropertyAccessFromIndexSignature": false,
     "jsx": "preserve",
     "jsxImportSource": "@opentui/solid"
   },
+  "references": [
+    {
+      "path": "../agent-core"
+    },
+    {
+      "path": "../runtime"
+    }
+  ],
   "include": ["src/**/*"]
 }

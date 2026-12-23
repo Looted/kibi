@@ -475,3 +475,45 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-6c77520ef6d4
+  - type: covered_by
+    from: SYM-property-alignment-property-value-dimensions
+    to: TEST-property-alignment-capability
+    created_at: 2026-12-21T22:28:08.074Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-f2e8172a6301
+  - type: implements
+    from: SYM-property-alignment-property-value-dimensions
+    to: REQ-property-alignment-sdk-contract
+    created_at: 2026-12-21T23:10:36.100Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-8a83eba692a1
+  - type: validates
+    from: TEST-ci-staged-mutation-backstop
+    to: SCEN-ci-staged-mutation-backstop
+    created_at: 2026-12-20T06:50:54.681Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-ef32bc5000b2
+  - type: validates
+    from: TEST-ci-staged-mutation-backstop
+    to: SCEN-NEG-ci-staged-mutation-backstop-SKIPPED-HOOK
+    created_at: 2026-12-20T06:50:54.711Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-25ff7d1b7945
+  - type: implements
+    from: SYM-onboarding-harvester-harvest-onboarding-input
+    to: REQ-onboarding-harvester-output-contract
+    created_at: 2026-12-22T11:02:45.950Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-33065c7f094f
+  - type: covered_by
+    from: SYM-onboarding-harvester-harvest-onboarding-input
+    to: TEST-bootstrap-offline-plugins
+    created_at: 2026-12-22T11:02:45.955Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-f684400f88f0

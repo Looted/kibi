@@ -608,3 +608,24 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-c11d563f8c36
+  - type: implements
+    from: SYM-onboarding-harvester-onboarding-test-block-input
+    to: REQ-onboarding-harvester-output-contract
+    created_at: 2026-12-22T11:02:43.773Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-e463fe64f70e
+  - type: covered_by
+    from: SYM-onboarding-harvester-onboarding-test-block-input
+    to: TEST-bootstrap-offline-plugins
+    created_at: 2026-12-22T11:02:43.782Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-31a60513f37c
+  - type: executable_for
+    from: SYM-e2e-packed-evidence-floor-migration
+    to: TEST-kibi-evidence-floors
+    created_at: 2026-12-18T16:34:41.157Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-a74a86da50e1

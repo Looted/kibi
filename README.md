@@ -49,6 +49,16 @@ Most project knowledge is scattered across prompts, tickets, code, and conversat
 
 The [comparison page](https://getkibi.dev/guide/compare.html) has the details and says when Kibi is more than you need; the [benchmarks page](https://getkibi.dev/guide/benchmarks.html) reports pass rates and token cost on multi-session maintenance tasks.
 
+## Benchmarks
+
+Across 446 valid [FenceBench](https://github.com/Looted/FenceBench/blob/main/results/papra-opencode-coder-full-page-2026-12.md) runs on Papra (`qwen4-35b-a3b` via OpenCode 2.4.4, Kibi `2026.12.3`), Kibi passed **80% (35/44)** at 108.5k median output tokens, while the other nine setups passed 2–24% at 17k–34k tokens.
+
+<img src="assets/benchmarks-fencebench.png" width="820" alt="Scatter plot of FenceBench pass rate versus median agent output tokens across ten setups: Kibi 80% (35/44) at 108.5k tokens; Hindsight 24%, Code Comments 23%, Docs 16%, Tortoise 13%, AGENTS.md 11%, Beads 11%, Basic Memory 11%, Mem0 11%, and None 2% at 17k–34k tokens.">
+
+<img src="assets/benchmarks-fencebench-outcomes.png" width="820" alt="Stacked bar chart of passed versus failed FenceBench runs and estimated output tokens per passing run: Kibi 35/9 (~136k tok/pass) versus 1–11 passed and 34–43 failed for the other nine setups (~82k–749k tok/pass).">
+
+<sub>These nine arcs were in-sample for Kibi; the other setups ran as shipped. Estimated tokens per pass = median output tokens ÷ pass rate. Full per-arc tables, methodology, and limits are on the [benchmarks page](https://getkibi.dev/guide/benchmarks.html).</sub>
+
 ## Quick start
 
 Kibi is meant to be set up and driven by your coding agent, so the recommended install is a prompt rather than a list of commands. Kibi requires **Node.js 22+**. SWI-Prolog is bundled: on Linux (x64 or arm64, glibc 2.28+), macOS (Apple silicon or Intel) and native Windows (x64) there is nothing else to install. On other platforms, such as Alpine/musl or Windows arm64 (use WSL), install SWI-Prolog 9.0+ and put `swipl` on your `PATH` ([details](https://getkibi.dev/guide/install.html)).
@@ -416,6 +426,8 @@ Install `@getkibi/core`, `@getkibi/cli`, and `@getkibi/mcp` in the project. Ever
 | `@getkibi/lang-*` | Data-only grammar packs for `@getkibi/plugin-treesitter`: `python`, `go`, `rust`, `java`, `csharp`, `php`, `c`, `cpp`, `bash`, `ruby`, `hcl`, `prolog` |
 | `@getkibi/plugin-ui` | Experimental check policy keeping UI components on their agreed design patterns |
 | `@getkibi/plugin-search-hints` | Default offline meaning ranking for every `kb_search` (opt out with `kibi.declinedPlugins`) |
+| `@getkibi/plugin-local-semantic` | Optional offline zero-API-key neural classifier, subject/property alignment, and 78-schema ontology pack (`KLSM v3`) for requirement modeling and `kb_plan_bootstrap` |
+| `@getkibi/plugin-onboarding` | Optional offline zero-API-key neural onboarding harvester (`KLOM v1`) for `kb_plan_bootstrap` (non-modal Markdown spans, undocumented code invariants without source literals, and cross-modal symbol/test traceability) |
 | `@getkibi/swipl` | Bundled SWI-Prolog runtime; the matching platform build installs automatically |
 
 ## Documentation

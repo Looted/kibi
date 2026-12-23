@@ -17,6 +17,7 @@ import * as policy from "../../../src/public/operations/check-policy-rules.js";
 import { failAfterConnectionLoss } from "../../../src/public/operations/concurrent-collectors.js";
 import * as firmness from "../../../src/public/operations/decision-firmness.js";
 import * as discovery from "../../../src/public/operations/discovery-executors.js";
+import * as domainCoverage from "../../../src/public/operations/domain-coverage.js";
 import * as entityContext from "../../../src/public/operations/entity-context.js";
 import * as evidenceFloor from "../../../src/public/operations/evidence-floor.js";
 import * as plans from "../../../src/public/operations/migration-plan.js";
@@ -1692,6 +1693,39 @@ describe("collectors that run together", () => {
     await tick();
     expect(unhandled).toEqual([]);
   });
+
+  test("fullQuality settles before statusPlan, and symbolDebt finishes before rejection", async () => {
+    process.on("unhandledRejection", record);
+    const calls = harness({ rules: ALL_RULES });
+    const statusPlanSpy = spy(discovery, "executeStatus");
+    const debtSpy = spy(debt, "collectSymbolDebt");
+    calls.full.mockImplementation(() =>
+      Promise.reject(new Error("full scan failed")),
+    );
+    statusPlanSpy.mockImplementation(() =>
+      Promise.reject(new Error("status plan failed")),
+    );
+    await expect(run({})).rejects.toThrow(
+      "Check execution failed: full scan failed",
+    );
+
+    calls.full.mockResolvedValue([]);
+    const slowDebt = deferred<unknown>();
+    debtSpy.mockReturnValue(slowDebt.promise as never);
+    let debtSettled = false;
+    const outcome = run({}).then(
+      () => "resolved",
+      (error: Error) => `${error.message} / debt settled: ${debtSettled}`,
+    );
+    await tick();
+    debtSettled = true;
+    slowDebt.resolve(undefined);
+    expect(await outcome).toBe(
+      "Check execution failed: status plan failed / debt settled: true",
+    );
+    await tick();
+    expect(unhandled).toEqual([]);
+  });
 });
 
 describe("a check's engine port after the connection is lost", () => {
@@ -1749,5 +1783,26 @@ describe("a check's engine port after the connection is lost", () => {
       "Check execution failed: write EPIPE",
     );
     expect(prolog.queries).toEqual(["first"]);
+  });
+
+  test("passes freshEvidence, checkedAt, and snapshotEvidence to collectDomainCoverageViolations", async () => {
+    harness({ rules: ALL_RULES });
+    const domainSpy = spy(
+      domainCoverage,
+      "collectDomainCoverageViolations",
+    ).mockResolvedValue([]);
+    await run({});
+    await run({ freshEvidence: true });
+    expect(domainSpy).toHaveBeenCalledTimes(2);
+    expect(domainSpy.mock.calls[0]?.[2]).toMatchObject({
+      freshEvidence: false,
+      checkedAt: expect.any(String),
+    });
+    expect(domainSpy.mock.calls[0]?.[2]).toHaveProperty("snapshotEvidence");
+    expect(domainSpy.mock.calls[1]?.[2]).toMatchObject({
+      freshEvidence: true,
+      checkedAt: expect.any(String),
+    });
+    expect(domainSpy.mock.calls[1]?.[2]).toHaveProperty("snapshotEvidence");
   });
 });

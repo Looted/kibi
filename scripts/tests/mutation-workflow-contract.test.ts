@@ -12,6 +12,7 @@ import strykerConfig, {
   CLI_MUTATION_MODULES,
   MUTATION_PACKAGES,
   MUTATION_SHARDS,
+  MUTATION_SPLIT_PACKAGES,
   MUTATION_TEST_EXCLUDES,
   PLUGIN_MUTATION_MODULES,
   mutateFor,
@@ -48,6 +49,14 @@ type StrykerConfig = {
 };
 
 const config = strykerConfig as StrykerConfig;
+
+// A whole package, or one source file of a split package.
+function wholePackageUnit(unit: string): boolean {
+  return (
+    MUTATION_PACKAGES.includes(unit) ||
+    MUTATION_SPLIT_PACKAGES.some((pkg) => unit.startsWith(`${pkg}/src/`))
+  );
+}
 
 function walkTsFiles(
   packageRoot: string,
@@ -115,7 +124,24 @@ describe("mutation testing workflow contract", () => {
   test("every whole package in scope is mutated", () => {
     expect(MUTATION_PACKAGES).toContain("packages/runtime");
     for (const pkg of MUTATION_PACKAGES) {
-      expect(config.mutate).toContain(`${pkg}/src/**/*.ts`);
+      if (MUTATION_SPLIT_PACKAGES.includes(pkg)) {
+        for (const file of walkTsFiles(pkg, "src", ".ts")) {
+          expect(config.mutate).toContain(file);
+        }
+      } else {
+        expect(config.mutate).toContain(`${pkg}/src/**/*.ts`);
+      }
+    }
+  });
+
+  test("a split package is mutated file by file and loses no source file", () => {
+    expect(MUTATION_SPLIT_PACKAGES.length).toBeGreaterThan(0);
+    for (const pkg of MUTATION_SPLIT_PACKAGES) {
+      expect(MUTATION_PACKAGES).toContain(pkg);
+      expect(mutationUnits()).not.toContain(pkg);
+      for (const file of walkTsFiles(pkg, "src", ".ts")) {
+        expect(mutationUnits()).toContain(file);
+      }
     }
   });
 
@@ -182,7 +208,11 @@ describe("mutation testing workflow contract", () => {
   test("the CI shards mutate every unit exactly once", () => {
     const units = mutationUnits();
     expect(units).toEqual([
-      ...MUTATION_PACKAGES,
+      ...MUTATION_PACKAGES.flatMap((pkg) =>
+        MUTATION_SPLIT_PACKAGES.includes(pkg)
+          ? walkTsFiles(pkg, "src", ".ts")
+          : [pkg],
+      ),
       ...Object.keys(CLI_MUTATION_MODULES),
       ...Object.keys(PLUGIN_MUTATION_MODULES),
     ]);
@@ -225,15 +255,23 @@ describe("mutation testing workflow contract", () => {
       expect(mutateFor(shard)).toEqual(expectedMutate);
       const expectedTests = new Set<string>();
       for (const unit of units) {
-        const tests = MUTATION_PACKAGES.includes(unit)
+        const cliModules = CLI_MUTATION_MODULES as Record<
+          string,
+          string[] | undefined
+        >;
+        const pluginModules = PLUGIN_MUTATION_MODULES as Record<
+          string,
+          string[] | undefined
+        >;
+        const tests = wholePackageUnit(unit)
           ? packageTestFiles()
-          : (CLI_MUTATION_MODULES[unit] ?? PLUGIN_MUTATION_MODULES[unit]);
+          : (cliModules[unit] ?? pluginModules[unit] ?? []);
         for (const test of tests) expectedTests.add(`./${test}`);
       }
       expect(testFilesFor(shard)).toEqual([...expectedTests].sort());
     }
-    expect(mutateFor(undefined)).toEqual(config.mutate);
-    expect(testFilesFor(undefined)).toEqual(config.bun?.testFiles);
+    expect(mutateFor(undefined)).toEqual(config.mutate ?? []);
+    expect(testFilesFor(undefined)).toEqual(config.bun?.testFiles ?? []);
   });
 
   test("the workflow runs one job per shard with its own report", () => {
@@ -243,6 +281,9 @@ describe("mutation testing workflow contract", () => {
       (_, index) => index + 1,
     );
     expect(workflow).toContain(`shard: [${shards.join(", ")}]`);
+    expect(workflow).toContain(
+      `name: mutation (\${{ matrix.shard }}/${shards.length})`,
+    );
     expect(workflow).toContain("MUTATION_SHARD: ${{ matrix.shard }}");
     expect(workflow).toContain(
       "path: reports/mutation/shard-${{ matrix.shard }}/",
@@ -328,9 +369,9 @@ describe("tree-sitter reader mutation contract", () => {
     );
   });
 
-  test("every mutation-*.test.js of the plugin is registered", () => {
+  test("every mutation-*.test.ts of the plugin is registered", () => {
     const onDisk = readdirSync(join(ROOT, "packages/plugin-treesitter/tests"))
-      .filter((name) => /^mutation-.+\.test\.js$/.test(name))
+      .filter((name) => /^mutation-.+\.test\.ts$/.test(name))
       .map((name) => `packages/plugin-treesitter/tests/${name}`);
     expect(onDisk.length).toBeGreaterThan(0);
     for (const test of onDisk)
@@ -450,8 +491,8 @@ describe("kibi-mcp mutation contract", () => {
       ...(mcp.mutate ?? []),
       ...listed.map((file) => `!${file}`),
     ]);
-    expect(mcpMutateFor(undefined)).toEqual(mcp.mutate);
-    expect(mcpMutateFor("")).toEqual(mcp.mutate);
+    expect(mcpMutateFor(undefined)).toEqual(mcp.mutate ?? []);
+    expect(mcpMutateFor("")).toEqual(mcp.mutate ?? []);
     for (const bad of [
       "0",
       String(MCP_MUTATION_SHARDS.length + 2),

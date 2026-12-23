@@ -21,17 +21,17 @@ id: TEST-e2e-staged-mutation
 type: test
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-121378dedd0ea64f067efb9e
+    receipt_id: PR-55c766d7a2986aeebbb0c785
     test_id: TEST-e2e-staged-mutation
     scope: end_to_end
     outcome: passed
-    code_snapshot: da8b5692d5bae5cc55e3e608530753f5add156f0bfca3464239ba614317fb297
-    environment_hash: 706cc4b3a09461713e9b5f9322b745f0ff9efde3e1a78b85f7ca1a67475b6988
-    started_at: '2026-12-19T15:32:09.258Z'
-    finished_at: '2026-12-19T15:32:34.417Z'
-    artifact_digest: a3e3b9e78c2674f8b176d3ff71bd1f8422ba9787839b3e2d2e28b225dca06212
+    code_snapshot: 28114b2eda0cd9b8cb8e9a5daeb8cb4c4ed1cb10c01e05e5fe8afbe0d2c6ffa4
+    environment_hash: 0cc9b1056827c082ba7fde13e12a6fc34fc4f1aaab90a190610d3107646ae956
+    started_at: '2026-12-23T10:07:05.239Z'
+    finished_at: '2026-12-23T10:07:50.312Z'
+    artifact_digest: 3ed806af0baee361691942ea5b34696fd6d6e4538cac8eda2fb4a7701f857035
     contract_hash: 77b9c17ce1606ad334da5c1ea079e732ba652955acb0e4d84fec2c5fe7fe1e5e
-    binding_hash: e87b11d634586dec1dcca3dcaa9d78e928093ad70e489d71a1a9251cec9fb228
+    binding_hash: 8d1ebf82ea840434d310cd70bdce2ae4bdcfc3f85e8068d813b052d23d7894a5
     fingerprint: 1a21273081cbd45f807aebc265454ab227321215ccdd262e1d1800863280e88d
     fingerprint_components:
       contract: 77b9c17ce1606ad334da5c1ea079e732ba652955acb0e4d84fec2c5fe7fe1e5e
@@ -58,4 +58,4 @@ proof_receipts:
 ---
 # Test: staged mutation check, end to end
 
-documentation/tests/e2e/staged-mutation.e2e.ts clones this repository to a temporary directory, links the installed dependencies, copies in this checkout's scripts/staged-mutation.ts and stryker.staged.conf.mjs, and runs the script as a process with real Stryker. It asserts: nothing staged and a document alone exit 0 in under two seconds with no Stryker report or sandbox; a new untested branch in packages/cli/src/decision-firmness.ts exits 1, lists survivors only on the changed line and leaves no sandbox; the same change with a 1 second limit exits 1 with a timeout message naming the module and leaves no process; KIBI_STAGED_MUTATION=0 exits 0 with a skip notice; a change to the module's own test file mutates the whole module and every mutant is killed; in a merge in progress whose merged branch added the untested branch, the check reports a merge commit, exits 0 and starts no Stryker, and a new untested line written while merging is the only line whose survivors are listed (exit 1). It takes about 30 seconds and removes the clone. A false pass would need the script to exit with the right code while mutating the wrong lines, which the changed-line assertions on the survivors guard against.
+documentation/tests/e2e/staged-mutation.e2e.ts clones this repository to a temporary directory, links the installed dependencies, copies in this checkout's scripts/staged-mutation.ts and stryker.staged.conf.mjs, and runs the script as a process with real Stryker. It asserts: nothing staged and a document alone exit 0 in under two seconds with no Stryker report or sandbox; a new untested branch in packages/cli/src/decision-firmness.ts exits 1, lists survivors only on the changed line and leaves no sandbox; the same change with a 1 second limit exits 1 with a timeout message naming the module and leaves no process; KIBI_STAGED_MUTATION=0 exits 0 with a skip notice; a change to the module's own test file mutates the whole module and every mutant is killed; in a merge in progress whose merged branch added the untested branch, the check reports a merge commit, exits 0 and starts no Stryker, and a new untested line written while merging is the only line whose survivors are listed (exit 1). It then runs the branch check (`--base <ref>`, the CI backstop) on branches of the clone: a branch that added the untested branch exits 1 and lists only its own line, also after the base moved on with its own untested code and was merged into the branch (the pull request's test merge) and with KIBI_STAGED_MUTATION=0 set; a branch that only merged its base and a document-only branch exit 0 with nothing to mutate and no Stryker run. It takes about a minute and removes the clone. A false pass would need the script to exit with the right code while mutating the wrong lines, which the changed-line assertions on the survivors guard against.

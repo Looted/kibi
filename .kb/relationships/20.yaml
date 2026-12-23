@@ -727,3 +727,31 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-94b1385b0be7
+  - type: covered_by
+    from: SYM-compose-property-alignment-compose-property-ranking
+    to: TEST-property-alignment-capability
+    created_at: 2026-12-21T22:22:08.012Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-a8ffb79d7ada
+  - type: implements
+    from: SYM-compose-property-alignment-compose-property-ranking
+    to: REQ-property-alignment-host-allowlist
+    created_at: 2026-12-21T23:09:22.216Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-3fc1344a80dc
+  - type: implements
+    from: SYM-onboarding-harvester-onboarding-doc-decision
+    to: REQ-onboarding-harvester-output-contract
+    created_at: 2026-12-22T11:02:47.093Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-b0384855e658
+  - type: covered_by
+    from: SYM-onboarding-harvester-onboarding-doc-decision
+    to: TEST-bootstrap-offline-plugins
+    created_at: 2026-12-22T11:02:47.105Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-f05eb75d0f16

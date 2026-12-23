@@ -664,6 +664,20 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-8fe7704ba6a0
+  - type: implements
+    from: SYM-domain-coverage-read-domain-coverage-rows
+    to: REQ-kibi-check-domain-member-coverage
+    created_at: 2026-12-18T14:53:20.698Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-50f6f6cb8883
+  - type: covered_by
+    from: SYM-domain-coverage-read-domain-coverage-rows
+    to: TEST-kibi-domain-member-coverage
+    created_at: 2026-12-18T14:55:35.081Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-cda71696b085
   - type: covered_by
     from: SYM-projection-cache-reset-projection-cache-key-for-tests
     to: TEST-staged-projection-cache
@@ -692,3 +706,31 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-9e35e08e9fae
+  - type: implements
+    from: SYM-onboarding-harvester-harvested-doc-span-kind
+    to: REQ-onboarding-harvester-input-contract
+    created_at: 2026-12-22T11:02:09.466Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-879467d36211
+  - type: covered_by
+    from: SYM-onboarding-harvester-harvested-doc-span-kind
+    to: TEST-bootstrap-offline-plugins
+    created_at: 2026-12-22T11:02:09.474Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-764753eafc09
+  - type: implements
+    from: SYM-features-content-subwords
+    to: REQ-plugin-onboarding-tokenizer-preprocessing
+    created_at: 2026-12-22T11:06:45.780Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-6cd582446ab8
+  - type: covered_by
+    from: SYM-features-content-subwords
+    to: TEST-plugin-onboarding
+    created_at: 2026-12-22T11:06:45.786Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-484adb960564

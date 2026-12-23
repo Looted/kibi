@@ -182,6 +182,8 @@ jobs:
             packages/plugin-jev/*.tgz
             packages/plugin-ui/*.tgz
             packages/plugin-search-hints/*.tgz
+            packages/plugin-local-semantic/*.tgz
+            packages/plugin-onboarding/*.tgz
             packages/swipl-linux-x64-gnu/*.tgz
             packages/swipl-linux-arm64-gnu/*.tgz
             packages/swipl-darwin-arm64/*.tgz
@@ -295,10 +297,13 @@ jobs:
           npm install ${{ github.workspace }}/packages/mcp/getkibi-mcp-*.tgz
           npm install ${{ github.workspace }}/packages/opencode/getkibi-opencode-*.tgz
           npm install ${{ github.workspace }}/packages/codex/getkibi-codex-*.tgz
-          # Assert optional Jev/TypeSafe stay out of the default tree and the
-          # bundled search hints plugin is in it.
+          # Assert optional Jev/TypeSafe, UI, local-semantic, and onboarding
+          # plugins stay out of the default tree and the bundled search hints
+          # plugin is in it.
           test ! -d ./node_modules/@getkibi/plugin-jev
           test ! -d ./node_modules/@getkibi/plugin-ui
+          test ! -d ./node_modules/@getkibi/plugin-local-semantic
+          test ! -d ./node_modules/@getkibi/plugin-onboarding
           test -d ./node_modules/@getkibi/plugin-search-hints
           test ! -d ./node_modules/@typesafe-ai
           # /tmp/kibi-smoke-test is intentionally not a git repository;

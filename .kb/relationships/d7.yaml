@@ -650,3 +650,38 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-39ceae9c7e15
+  - type: implements
+    from: SYM-builtin-onboarding-harvester-builtin-onboarding-harvester-id
+    to: REQ-onboarding-harvester-validation-and-builtin
+    created_at: 2026-12-22T11:04:24.998Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-dedf49ab58a7
+  - type: covered_by
+    from: SYM-builtin-onboarding-harvester-builtin-onboarding-harvester-id
+    to: TEST-bootstrap-offline-plugins
+    created_at: 2026-12-22T11:04:25.002Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-997e4d8829b2
+  - type: implements
+    from: SYM-compose-onboarding-harvester-onboarding-harvester-diagnostic
+    to: REQ-onboarding-harvester-host-composition
+    created_at: 2026-12-22T11:04:55.573Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-fea57df05a37
+  - type: covered_by
+    from: SYM-compose-onboarding-harvester-onboarding-harvester-diagnostic
+    to: TEST-bootstrap-offline-plugins
+    created_at: 2026-12-22T11:04:55.579Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-53407b1e7375
+  - type: executable_for
+    from: SYM-e2e-node-runtime-contract
+    to: TEST-ci-zero-orphan-and-node-matrix
+    created_at: 2026-12-22T20:19:10.705Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-0c704fc31c3e

@@ -17,7 +17,8 @@ import { prepack, verifySwiplPayload } from "../verify-swipl-payload.mjs";
 const ROOT = path.join(import.meta.dir, "..", "..");
 const PLATFORMS = Object.entries(PLATFORM_PACKAGES);
 
-function readJson(relative: string): Record<string, unknown> {
+// biome-ignore lint/suspicious/noExplicitAny: test reads untyped JSON manifests.
+function readJson(relative: string): Record<string, any> {
   return JSON.parse(readFileSync(path.join(ROOT, relative), "utf8"));
 }
 

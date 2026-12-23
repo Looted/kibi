@@ -1,18 +1,27 @@
 {
-  "extends": "../../tsconfig.json",
+  "extends": "../../tsconfig.base.json",
   "compilerOptions": {
-    "outDir": "dist",
+    "composite": true,
+    "emitDeclarationOnly": true,
     "rootDir": "src",
-    "module": "esnext",
-    "moduleResolution": "bundler",
-    "target": "es2022",
-    "esModuleInterop": true,
-    "skipLibCheck": true,
-    "types": ["node", "vscode"],
-    "noImplicitReturns": true,
-    "noFallthroughCasesInSwitch": true,
-    "noUncheckedIndexedAccess": true,
-    "exactOptionalPropertyTypes": true
+    "outDir": "dist",
+    "tsBuildInfoFile": "dist/tsconfig.tsbuildinfo",
+    "types": ["node", "vscode", "kibi-env"],
+    "noPropertyAccessFromIndexSignature": false,
+    "typeRoots": [
+      "./node_modules/@types",
+      "../../types",
+      "../../node_modules/@types",
+      "../../node_modules"
+    ]
   },
+  "references": [
+    {
+      "path": "../agent-core"
+    },
+    {
+      "path": "../cli"
+    }
+  ],
   "include": ["src/**/*"]
 }

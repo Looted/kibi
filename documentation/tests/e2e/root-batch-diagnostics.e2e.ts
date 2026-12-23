@@ -20,6 +20,7 @@ import { COVERAGE_SHARDS } from "../../../scripts/run-unit-coverage.ts";
 import {
   BATCH_TIMEOUT_MINUTES,
   createCliUnitBatches,
+  createIsolateBatches,
   getBatchFailureMessage,
   isCuratedSuiteEntryPoint,
   parseSuiteSummaries,
@@ -222,6 +223,31 @@ test("discovered file receives an isolated runtime", () => {
     new Set(records.map((record) => record.runtime)).size === 2,
     "discovered files must use distinct runtime directories",
   );
+
+  // Two isolate files that replace the same process global: each must get a
+  // process of its own, so both pass.
+  const isolateRoot = join(fixtureDir, "isolates");
+  mkdirSync(isolateRoot);
+  for (const name of ["a.coverage.test.ts", "b.coverage.test.ts"]) {
+    writeFileSync(
+      join(isolateRoot, name),
+      `import {expect, test} from "bun:test";
+test("owns the process global", () => {
+  expect(Reflect.get(globalThis, "owner")).toBeUndefined();
+  Reflect.set(globalThis, "owner", ${JSON.stringify(name)});
+});
+`,
+    );
+  }
+  const isolates = createIsolateBatches(relative(process.cwd(), isolateRoot));
+  assert(isolates.length === 2, "each isolate file must get its own batch");
+  for (const batch of isolates) {
+    const summary = await runBatch(batch);
+    assert(
+      summary.pass === 1 && summary.fail === 0,
+      "each isolate file must pass in its own process",
+    );
+  }
   console.log(
     "root-batch-diagnostics e2e: passed (discovery and process isolation)",
   );

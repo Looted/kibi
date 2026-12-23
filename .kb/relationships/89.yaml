@@ -594,3 +594,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-0da71e80c646
+  - type: implements
+    from: SYM-treesitter-worker-pool-dispose
+    to: REQ-source-analysis-v2
+    created_at: 2026-12-21T16:05:34.286Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-42950baf10e8
+  - type: covered_by
+    from: SYM-treesitter-worker-pool-dispose
+    to: TEST-source-analysis-v2-contract
+    created_at: 2026-12-21T16:05:34.307Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-4da227b6a7d9

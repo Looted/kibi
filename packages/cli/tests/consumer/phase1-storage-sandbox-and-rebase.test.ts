@@ -217,7 +217,8 @@ describe("Phase 1 storage, frontmatter, recovery, sandbox, and rebase invariants
     );
   }, 120_000);
 
-  test("incremental kibi sync refuses shortened proof receipt history on an existing test", () => {
+  /** A test whose first receipt is committed and whose second is only on disk. */
+  function twoReceiptFixture(): { ws: ConsumerWorkspace; testPath: string } {
     const ws = createConsumerWorkspace("kibi-delta-sync-receipts-");
     workspace = ws;
 
@@ -283,43 +284,66 @@ describe("Phase 1 storage, frontmatter, recovery, sandbox, and rebase invariants
       env: { ...UNSET_LOCALE, FAIL_PROOF: "1" },
     });
     ws.sync();
+    expect(storedReceipts(ws)).toHaveLength(2);
+    return { ws, testPath };
+  }
 
-    const storedWithTwo = (
+  function storedReceipts(ws: ConsumerWorkspace): unknown[] | undefined {
+    return (
       ws.json(["query"], { id: "TEST-refund-receipt-history" }, UNSET_LOCALE)
         .data as { entities: Array<{ proof_receipts?: unknown[] }> }
     ).entities[0]?.proof_receipts;
-    expect(storedWithTwo?.length).toBe(2);
+  }
 
-    // Tamper with the authored test file by dropping the older receipt, then
-    // run incremental kibi sync (not --rebuild).
-    const twoReceiptsMarkdown = ws.read(testPath);
-    const closeFence = twoReceiptsMarkdown.indexOf("\n---\n", 4);
-    const parsedFrontmatter = YAML.parse(
-      twoReceiptsMarkdown.slice(4, closeFence),
-    ) as Record<string, unknown>;
-    const receipts = parsedFrontmatter.proof_receipts as unknown[];
-    expect(receipts.length).toBe(2);
-    parsedFrontmatter.proof_receipts = [receipts[1]];
-    const shortenedMarkdown = `---\n${YAML.stringify(parsedFrontmatter).trim()}\n---\n${twoReceiptsMarkdown.slice(closeFence + 5)}`;
-    ws.write(testPath, shortenedMarkdown);
+  test("kibi sync accepts the committed receipts after an uncommitted one is discarded", () => {
+    const { ws, testPath } = twoReceiptFixture();
+
+    ws.git("checkout", "HEAD", "--", testPath);
+    const syncRun = ws.kibi(["sync"], { env: UNSET_LOCALE });
+
+    expect(syncRun.status).toBe(0);
+    expect(storedReceipts(ws)).toHaveLength(1);
+  }, 120_000);
+
+  test("kibi sync quarantines a test whose committed receipt history was rewritten", () => {
+    const { ws, testPath } = twoReceiptFixture();
+    ws.git("add", "-A");
+    ws.git("commit", "-q", "-m", "second proof receipt");
+
+    // Drop the newest committed receipt, the failed run, by hand.
+    const markdown = ws.read(testPath);
+    const closeFence = markdown.indexOf("\n---\n", 4);
+    const frontmatter = YAML.parse(markdown.slice(4, closeFence)) as Record<
+      string,
+      unknown
+    >;
+    frontmatter.proof_receipts = [(frontmatter.proof_receipts as unknown[])[0]];
+    ws.write(
+      testPath,
+      `---\n${YAML.stringify(frontmatter).trim()}\n---\n${markdown.slice(closeFence + 5)}`,
+    );
     ws.stage();
 
     const syncRun = ws.kibi(["sync"], { env: UNSET_LOCALE });
-    const checkAfterTamper = ws.json(
+    expect(syncRun.status).toBe(0);
+    expect(syncRun.stderr).toContain("PROOF_RECEIPT_HISTORY_REWRITTEN");
+    expect(syncRun.stderr).toContain("git checkout HEAD --");
+    expect(storedReceipts(ws)).toHaveLength(2);
+    const status = JSON.stringify(ws.json(["status"], {}, UNSET_LOCALE).data);
+    expect(status).toContain("PROOF_RECEIPT_HISTORY_REWRITTEN");
+    expect(status).not.toContain('"syncState":"fresh"');
+    const check = ws.json(
       ["check"],
       { rules: ["source-quarantined"] },
       UNSET_LOCALE,
     );
-    const storedAfterTamper = (
-      ws.json(["query"], { id: "TEST-refund-receipt-history" }, UNSET_LOCALE)
-        .data as { entities: Array<{ proof_receipts?: unknown[] }> }
-    ).entities[0]?.proof_receipts;
+    expect(JSON.stringify(check)).toContain("source-quarantined");
 
-    expect(
-      syncRun.status !== 0 ||
-        JSON.stringify(checkAfterTamper).includes("source-quarantined"),
-    ).toBe(true);
-    expect(storedAfterTamper?.length).toBe(2);
+    ws.git("checkout", "HEAD", "--", ".kb/tests");
+    ws.stage();
+    expect(ws.kibi(["sync"], { env: UNSET_LOCALE }).stderr).not.toContain(
+      "PROOF_RECEIPT_HISTORY_REWRITTEN",
+    );
   }, 120_000);
 
   test("kb_upsert preserves frontmatter and body on UTF-8 BOM documents and values containing newline-dashes", () => {
@@ -543,7 +567,7 @@ describe("Phase 1 storage, frontmatter, recovery, sandbox, and rebase invariants
     expect((applied.data as Json).outcome).toBe("applied");
   }, 120_000);
 
-  test("the branch engine socket refuses quoted functor, zero-arity, and data-masked escape goals", async () => {
+  test("the branch engine socket refuses goals outside its allow list, however they are wrapped", async () => {
     const ws = createConsumerWorkspace("kibi-engine-goal-sandbox-");
     workspace = ws;
     ws.sync();
@@ -568,7 +592,31 @@ describe("Phase 1 storage, frontmatter, recovery, sandbox, and rebase invariants
     expect(typeof packageVersions).toBe("string");
     expect(typeof prologIdentity).toBe("string");
 
+    const marker = path.join(ws.root, "escaped-marker");
+    const touch = `shell('touch ${marker}')`;
+    const quoted = `shell(''touch ${marker}'')`;
     for (const goal of [
+      // Wrapped in meta-predicates and closures.
+      `true, ignore(${touch})`,
+      `true, forall(true, ${touch})`,
+      `maplist(shell, ['touch ${marker}'])`,
+      `foldl(shell, ['touch ${marker}'], 0, _)`,
+      `findall(x, maplist([C]>>shell(C), ['touch ${marker}']), L)`,
+      `kb:with_kb_mutex(${touch})`,
+      // Variable goals.
+      `true, term_to_atom(G, '${quoted}'), G`,
+      `G = ${touch}, once(G)`,
+      // Database changes, file streams and temporary files.
+      "assert(escaped(x))",
+      "retract(kb:kb_graph(G))",
+      `tell('${marker}'), told`,
+      `see('${marker}'), seen`,
+      "tmp_file_stream(text, F, S)",
+      "tmp_file(escape, F)",
+      // Code loading, format directives and syntax the toplevel would expand.
+      "use_module('/tmp/outside.pl')",
+      `format('~@', [${touch}])`,
+      `true), ${touch}, (true`,
       "true, 'shell'('id')",
       "true, halt",
       "kb_entity(X, Y, Z), abort",
@@ -577,6 +625,22 @@ describe("Phase 1 storage, frontmatter, recovery, sandbox, and rebase invariants
       "kb_entity(X, Y, Z), G =.. [shell, id]",
       "kb_entity(X, Y, Z), call(G)",
       "write(' kb_entity(X)')",
+      // Terms that message translation would run as a format: handed to
+      // message_to_string, or thrown for the daemon to report.
+      `message_to_string(format("~@", [${touch}]), S)`,
+      `throw(format("~@", [${touch}]))`,
+      `throw(error(format("~@", [${touch}]), _))`,
+      `T = format("~@", [${touch}]), throw(T)`,
+      `F = format("~@", [${touch}]), throw(error(F, _))`,
+      `maplist(throw, [format("~@", [${touch}])])`,
+      `catch(throw(format("~@", [${touch}])), E, message_to_string(E, S))`,
+      `E = format("~@", [${touch}]), message_to_string(E, S)`,
+      `maplist(message_to_string, [format("~@", [${touch}])], S)`,
+      `F = "~@", format(F, [${touch}])`,
+      `print_message(error, format("~@", [${touch}]))`,
+      `print_message_lines(user_error, '', ["~@"-[${touch}]])`,
+      `debug(x, "~@", [${touch}])`,
+      `assertion(${touch})`,
     ]) {
       const res = await sendRawEngineFrame(socket, {
         id: id++,
@@ -593,6 +657,67 @@ describe("Phase 1 storage, frontmatter, recovery, sandbox, and rebase invariants
         "Kibi engine accepts only typed Kibi predicates",
       );
     }
+    expect(existsSync(marker)).toBe(false);
+
+    // A store named by the client would run the directives of its .pl files.
+    const store = path.join(ws.root, "named-store");
+    mkdirSync(store);
+    writeFileSync(
+      path.join(store, "kb.pl"),
+      `:- open('${marker}', write, S), close(S).\n`,
+    );
+    for (const goal of [
+      `kb_detach, kb_attach('${store}')`,
+      `kb:kb_migrate_legacy('${store}', '${store}-to')`,
+      // Text after the first term would not run; it is refused, not dropped.
+      "kb_entity(X, Y, Z). kb_entity(A, B, C).",
+    ]) {
+      const res = await sendRawEngineFrame(socket, {
+        id: id++,
+        protocolVersion: 1,
+        workspaceRoot: ws.root,
+        branch: "main",
+        packageVersions,
+        prologIdentity,
+        method: "query",
+        goal,
+      });
+      expect(res.ok).toBe(false);
+      expect(String(res.error ?? "")).toContain(
+        "Kibi engine accepts only typed Kibi predicates",
+      );
+    }
+    expect(existsSync(marker)).toBe(false);
+
+    const large = await sendRawEngineFrame(socket, {
+      id: id++,
+      protocolVersion: 1,
+      workspaceRoot: ws.root,
+      branch: "main",
+      packageVersions,
+      prologIdentity,
+      method: "query",
+      goal: `atom_length("${"a".repeat(16_000_000)}", N)`,
+    });
+    expect((large.result as { bindings: { N: string } }).bindings.N).toBe(
+      "16000000",
+    );
+    // More terms than Prolog's stack holds.
+    const tooLarge = await sendRawEngineFrame(socket, {
+      id: id++,
+      protocolVersion: 1,
+      workspaceRoot: ws.root,
+      branch: "main",
+      packageVersions,
+      prologIdentity,
+      method: "query",
+      goal: `length([${"a,".repeat(30_000_000)}a], N)`,
+    });
+    expect(tooLarge.ok).toBe(false);
+    expect(String(tooLarge.error ?? "")).toContain(
+      "Not enough resources: stack",
+    );
+    expect(String(tooLarge.error ?? "")).not.toContain("typed Kibi predicates");
 
     const valid = await sendRawEngineFrame(socket, {
       id: id++,

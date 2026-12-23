@@ -12033,7 +12033,7 @@ function parseHookInput(input) {
 // ../agent-core/dist/kb-schema.js
 import fs11 from "node:fs";
 import path13 from "node:path";
-var SUPPORTED_KB_SCHEMA_VERSION = 22;
+var SUPPORTED_KB_SCHEMA_VERSION = 23;
 var SUPPORTED_KB_MANIFEST_VERSION = 1;
 var UPGRADE_ADVICE = "Upgrade Kibi (the @getkibi/cli package and your agent's Kibi plugin) before using it: an older Kibi would misread or drop records it does not know.";
 function newerKbSchemaMessage(schemaVersion, supported = SUPPORTED_KB_SCHEMA_VERSION) {
@@ -13204,9 +13204,10 @@ import path17 from "node:path";
 var ROUTE_TRACE_ENV = "KIBI_ROUTE_TRACE";
 var CURRENT_TEST_FILE = "current-test";
 function recordRoute(route, name, env = process.env, pid = process.pid) {
-  const directory = env[ROUTE_TRACE_ENV];
-  if (directory === undefined || directory === "")
+  const raw = env[ROUTE_TRACE_ENV];
+  if (raw === undefined || raw.trim() === "")
     return;
+  const directory = path17.resolve(raw);
   try {
     let test = "";
     try {

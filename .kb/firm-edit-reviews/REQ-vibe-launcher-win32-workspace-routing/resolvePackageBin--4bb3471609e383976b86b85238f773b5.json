@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "requirementId": "REQ-vibe-launcher-win32-workspace-routing",
+  "sourceFile": "packages/vibe/bin/kibi-runtime.mjs",
+  "symbol": "resolvePackageBin",
+  "verdict": "keeps",
+  "note": "JSDoc parameter/return annotations and bracket index accesses for strict TypeScript checking; runtime behavior is unchanged.",
+  "statementHash": "sha256:30313b675da3c49cbb60f99a2227468cbaf584fe83287fa1fbfbc787286a9388",
+  "codeHash": "sha256:de834aada4f7972ab9489295ce655727e548f500a3e97acdfcc5125927624667",
+  "startLine": 461,
+  "endLine": 507,
+  "codeLines": 44,
+  "recordedAt": "2026-12-21T20:15:48.867Z"
+}

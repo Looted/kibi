@@ -433,6 +433,20 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-79aff9b80734
+  - type: implements
+    from: SYM-sibling-review-is-sibling-review-entry
+    to: REQ-kibi-sibling-rule-verdicts
+    created_at: 2026-12-18T16:37:54.407Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-0bcbf2bc3e3d
+  - type: covered_by
+    from: SYM-sibling-review-is-sibling-review-entry
+    to: TEST-kibi-sibling-rule-verdicts
+    created_at: 2026-12-18T16:45:41.382Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-729512a6a47a
   - type: assumes
     from: SCEN-NEG-changeset-claims-no-contradiction
     to: FACT-NEG-kibi-release-notes-changesets-do-not-contradict
@@ -468,3 +482,45 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-57aef887485a
+  - type: constrains
+    from: REQ-onboarding-harvester-output-contract
+    to: FACT-SUBJ-kibi-onboarding-harvester-capability
+    created_at: 2026-12-22T11:02:41.482Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-6d3f8b5a959f
+  - type: specified_by
+    from: REQ-onboarding-harvester-output-contract
+    to: SCEN-onboarding-harvester-and-bootstrap-enrichment
+    created_at: 2026-12-22T11:02:41.537Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-17e1da110589
+  - type: specified_by
+    from: REQ-onboarding-harvester-output-contract
+    to: SCEN-NEG-bootstrap-offline-enrichment-safety
+    created_at: 2026-12-22T11:02:41.562Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-88e271bbc5b0
+  - type: requires_property
+    from: REQ-onboarding-harvester-output-contract
+    to: FACT-PROP-onboarding-harvester-output-contract
+    created_at: 2026-12-22T11:03:17.367Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-f0ad25246076
+  - type: implements
+    from: SYM-semantic-enrichment-enrich-bootstrap-with-offline-semantics
+    to: REQ-bootstrap-offline-semantic-enrichment
+    created_at: 2026-12-22T11:05:30.394Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-341c33073e3a
+  - type: covered_by
+    from: SYM-semantic-enrichment-enrich-bootstrap-with-offline-semantics
+    to: TEST-bootstrap-offline-plugins
+    created_at: 2026-12-22T11:05:30.405Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-b6f8fdb46585

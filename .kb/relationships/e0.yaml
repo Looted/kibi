@@ -546,9 +546,86 @@ relationships:
     source: mcp://kibi/upsert
     id: rel-e0773d635f2f
   - type: executable_for
+    from: SYM-write-routes-define-write-scenarios
+    to: TEST-write-routes-awkward-points
+    created_at: 2026-12-20T01:13:55.413Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-9829f0f12fc0
+  - type: executable_for
     from: SYM-test-workspace-mutation-lock-reclaim
     to: TEST-source-mutation-lock-dead-holder-reclaim
     created_at: 2026-12-21T11:24:34.520Z
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-007ebaafeb25
+  - type: constrains
+    from: REQ-kibi-vocabulary-alignment-settings-v2
+    to: FACT-kibi-vocabulary-alignment-settings-component
+    created_at: 2026-12-22T10:47:23.585Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-207255a65661
+  - type: requires_property
+    from: REQ-kibi-vocabulary-alignment-settings-v2
+    to: FACT-builtin-claim-similarity-threshold-673f162d
+    created_at: 2026-12-22T10:47:23.585Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-1fabb12185ce
+  - type: specified_by
+    from: REQ-kibi-vocabulary-alignment-settings-v2
+    to: SCEN-kibi-vocabulary-alignment-capability
+    created_at: 2026-12-22T10:47:23.585Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-a82cb20f9f2b
+  - type: supersedes
+    from: REQ-kibi-vocabulary-alignment-settings-v2
+    to: REQ-kibi-vocabulary-alignment-settings
+    created_at: 2026-12-22T10:47:23.585Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-0c844f249919
+  - type: requires_property
+    from: REQ-kibi-vocabulary-alignment-settings-v2
+    to: FACT-external-vocabulary-alignment-operations-v2
+    created_at: 2026-12-22T10:53:34.318Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-170502733886
+  - type: specified_by
+    from: REQ-kibi-vocabulary-alignment-settings-v2
+    to: SCEN-kibi-vocabulary-alignment-settings-v2
+    created_at: 2026-12-22T11:00:20.203Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-1db7c6f7a073
+  - type: implements
+    from: SYM-onboarding-harvester-harvested-symbol-roles
+    to: REQ-onboarding-harvester-input-contract
+    created_at: 2026-12-22T11:02:10.450Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-aa4fa4721164
+  - type: covered_by
+    from: SYM-onboarding-harvester-harvested-symbol-roles
+    to: TEST-bootstrap-offline-plugins
+    created_at: 2026-12-22T11:02:10.456Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-6421092ce814
+  - type: implements
+    from: SYM-src-tokenizer-word-piece-tokenizer-unk-id
+    to: REQ-plugin-onboarding-tokenizer-preprocessing
+    created_at: 2026-12-22T11:06:41.799Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-0f6842675f5d
+  - type: covered_by
+    from: SYM-src-tokenizer-word-piece-tokenizer-unk-id
+    to: TEST-plugin-onboarding
+    created_at: 2026-12-22T11:06:41.811Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-8bec8e188a2b

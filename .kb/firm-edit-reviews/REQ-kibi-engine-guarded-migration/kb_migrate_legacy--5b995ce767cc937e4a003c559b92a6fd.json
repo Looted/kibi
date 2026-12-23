@@ -4,11 +4,11 @@
   "sourceFile": "packages/core/src/kb.pl",
   "symbol": "kb_migrate_legacy",
   "verdict": "keeps",
-  "note": "The declaration is byte-identical to the branch base: the body token index added on this branch was removed, so nothing the statement covers differs from the code before it.",
+  "note": "The file only gained kb_use_core_module, which loads a named core module; this predicate is unchanged and writes, commits, saves and migrates as before.",
   "statementHash": "sha256:ac1fa7af05c52bae4ffbd779f2c38556b2b6e89de0e9d2e0caf52d514feccad7",
-  "codeHash": "sha256:e83487185d05b3733fb53b04419252b4680fec33ae2e2c76862a2b366255189a",
+  "codeHash": "sha256:f611c3cd6cee30d21e971adfafd1e800d29bb9e984938651d9a471a272790f90",
   "startLine": 1,
-  "endLine": 4159,
-  "stripFrom": 4159,
-  "recordedAt": "2026-12-22T21:40:02.155Z"
+  "endLine": 4186,
+  "stripFrom": 4186,
+  "recordedAt": "2026-12-23T08:07:24.361Z"
 }

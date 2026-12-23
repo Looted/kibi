@@ -580,3 +580,31 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-613b0a63cde4
+  - type: constrains
+    from: REQ-onboarding-harvester-input-contract
+    to: FACT-SUBJ-kibi-onboarding-harvester-capability
+    created_at: 2026-12-22T11:02:03.554Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-70d29b425f1c
+  - type: specified_by
+    from: REQ-onboarding-harvester-input-contract
+    to: SCEN-onboarding-harvester-and-bootstrap-enrichment
+    created_at: 2026-12-22T11:02:03.611Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-bf1be3b52760
+  - type: specified_by
+    from: REQ-onboarding-harvester-input-contract
+    to: SCEN-NEG-bootstrap-offline-enrichment-safety
+    created_at: 2026-12-22T11:02:03.623Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-7113ca613ad1
+  - type: requires_property
+    from: REQ-onboarding-harvester-input-contract
+    to: FACT-PROP-onboarding-harvester-input-vocab
+    created_at: 2026-12-22T11:02:35.570Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-fc9b882517f8

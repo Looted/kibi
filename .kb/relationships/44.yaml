@@ -734,3 +734,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-3d0d57b8391a
+  - type: verified_by
+    from: SCEN-sync-committed-receipt-history
+    to: TEST-kibi-sync-committed-receipt-history
+    created_at: 2026-12-23T02:54:44.701Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-4c0791b74464
+  - type: assumes
+    from: SCEN-sync-committed-receipt-history
+    to: FACT-sync-receipts-as-new-left
+    created_at: 2026-12-23T04:33:31.219Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-0ac807a7debb

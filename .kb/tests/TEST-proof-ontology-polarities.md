@@ -26,17 +26,17 @@ id: TEST-proof-ontology-polarities
 type: test
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-22db918771ef4d89b146549f
+    receipt_id: PR-4e1e1cb62162f0f8ac1e1efd
     test_id: TEST-proof-ontology-polarities
     scope: unit
     outcome: passed
-    code_snapshot: 3b48ec20b546353a08268ef73d8f23655891bb0daeb5d73ea01858404caaca01
-    environment_hash: 8c28bfe97999f50f6b499d06d26c16ce63bd84a450e406e91985a733468b47c7
-    started_at: '2026-12-16T04:46:35.329Z'
-    finished_at: '2026-12-16T05:04:32.961Z'
-    artifact_digest: e923f3ca80424ee20f79674b243b77f2d7f1a91f534220a26934ff2fded6becd
+    code_snapshot: d04dbf803e80dcd0bea7bbe08537e831e17196c444c56431ecaa9219eae11788
+    environment_hash: 6cc12bd2fec15dad69d6dc23d8b4b43c178ccac5c1d2205b2f3d064c00c8d760
+    started_at: '2026-12-22T11:16:51.119Z'
+    finished_at: '2026-12-22T11:16:51.399Z'
+    artifact_digest: cb2ff4eb1cf2183214f1f2c81be6ee67d3073c450052488b3024035b88ad0864
     contract_hash: cec33b25f955f43f804ab6ad7c04ef00ed19f95f0283933830d214f5302ed3e0
-    binding_hash: 6835437064167aae245d88880a22a74e6aa8d577268a362b92f89f8f004ef135
+    binding_hash: b6435bf69732c7156a25a57f3f7c0327df8acbd3b75f7879aabbe87b624aaa10
     fingerprint: a7371013ad80ea4eadd077a893308b864904d3aa60ea4f7313464d35d1ed3466
     fingerprint_components:
       contract: cec33b25f955f43f804ab6ad7c04ef00ed19f95f0283933830d214f5302ed3e0
@@ -77,8 +77,8 @@ proof_receipts:
     certificate_digest: e41e3a5af4d165a1eaf6f96fef4da8b8ba34981a8758aad6fad754789625efcc
     claim_bindings:
       - claim_key: CLAIM-29C261A1A9DA5FDB
-        requirement_id: REQ-capability-plugin-vocabulary
-        fact_id: FACT-ontology-polarities
+        requirement_id: REQ-capability-plugin-vocabulary-v2
+        fact_id: FACT-ontology-polarities-29ceb1ca
         binding: derived
         scope: code
         obligation:

@@ -4,11 +4,11 @@
   "sourceFile": "packages/cli/src/engine.ts",
   "symbol": "runEngineDaemon",
   "verdict": "keeps",
-  "note": "Single-writer daemon per canonical workspace and branch and framed local engine protocol remain unchanged.",
+  "note": "One daemon per workspace and branch and the framed protocol are unchanged; only its query cache is now size bounded and frames are joined once, with no new SWI-Prolog process.",
   "statementHash": "sha256:48d405325ca5f561ae5a94b499059dbf6ec52185b7aac5f46476523a3875aab0",
-  "codeHash": "sha256:4304c0f2b63abdc2e3a19e42450d2da6dd8214c6d91eafdbda020b041723d207",
-  "startLine": 2627,
-  "endLine": 3475,
-  "codeLines": 765,
-  "recordedAt": "2026-12-21T21:56:56.322Z"
+  "codeHash": "sha256:3e699605edbdaad94770c89f2ad12870adec580e09ce443e090b0e0ad8542087",
+  "startLine": 2695,
+  "endLine": 3570,
+  "codeLines": 789,
+  "recordedAt": "2026-12-23T19:29:23.607Z"
 }

@@ -4,11 +4,11 @@
   "sourceFile": "packages/cli/src/commands/sync.ts",
   "symbol": "syncCommand",
   "verdict": "keeps",
-  "note": "Failed sources continue to be quarantined independently while all compilable authored sources compile and publish.",
+  "note": "Only source hashes are computed once and membership uses sets; an explicit coordinate refresh skips the no-op path so no hash is reused across it, and quarantine is unchanged.",
   "statementHash": "sha256:41ec3b5033df82b15aec8a8060076d5cf3b114b5c8f959d6f70af215c10476df",
-  "codeHash": "sha256:8d3c3bfdc4999fc43abe8ae0b4afa7c28a3dca4ab5d1d512c9755e2f7c2d95e2",
-  "startLine": 651,
-  "endLine": 1996,
-  "codeLines": 1245,
-  "recordedAt": "2026-12-21T21:56:56.322Z"
+  "codeHash": "sha256:f670f2c6c3c3c141df0ce717626cd5ffec4bfcc5e68a0be1d5a7558ee162b192",
+  "startLine": 648,
+  "endLine": 2001,
+  "codeLines": 1253,
+  "recordedAt": "2026-12-23T19:29:23.607Z"
 }

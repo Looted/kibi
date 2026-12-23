@@ -33,24 +33,18 @@ function serializedPayloadChars(
   decisionCount: number,
   fused: boolean,
 ): number {
-  const governing = result.weak
-    ? []
-    : result.cards
-        .filter((card) => card.type === "req")
-        .map((card: DecisionCard) => ({
-          id: card.id,
-          title: card.title,
-          ...(card.status && card.status !== "open"
-            ? { status: card.status }
-            : {}),
-          ...(card.firm ? { firmness: "firm" } : {}),
-          score: Math.round(card.score * 10_000) / 10_000,
-          via: "matched",
-          ...(card.statement
-            ? { statement: card.statement.slice(0, 300) }
-            : {}),
-          why: { recorded: false },
-        }));
+  const governing = result.cards
+    .filter((card) => card.type === "req")
+    .map((card: DecisionCard) => ({
+      id: card.id,
+      title: card.title,
+      ...(card.status && card.status !== "open" ? { status: card.status } : {}),
+      ...(card.firm ? { firmness: "firm" } : {}),
+      score: Math.round(card.score * 10_000) / 10_000,
+      via: "matched",
+      ...(card.statement ? { statement: card.statement.slice(0, 300) } : {}),
+      why: { recorded: false },
+    }));
   const quoted = new Set(
     governing.filter((req) => req.statement !== undefined).map((req) => req.id),
   );
@@ -87,7 +81,6 @@ function serializedPayloadChars(
       unit: "decision",
       decisionCount,
       fused,
-      ...(result.weak ? { weak: true } : {}),
       coverage: Math.round(result.coverage * 1000) / 1000,
       ...(result.uncoveredTerms.length > 0
         ? { uncoveredTerms: result.uncoveredTerms }

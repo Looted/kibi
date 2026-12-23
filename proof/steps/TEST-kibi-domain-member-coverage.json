@@ -1,0 +1,14 @@
+{
+  "test_id": "TEST-kibi-domain-member-coverage",
+  "steps": [
+    [
+      "bun",
+      "test",
+      "--timeout",
+      "600000",
+      "./packages/cli/tests/consumer/domain-coverage.test.ts",
+      "./packages/cli/tests/public-coverage/operations/domain-coverage.coverage.test.ts",
+      "./packages/cli/tests/traceability/staged-domain-coverage.test.ts"
+    ]
+  ]
+}

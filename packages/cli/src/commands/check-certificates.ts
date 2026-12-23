@@ -8,11 +8,14 @@
  (at your option) any later version.
  */
 
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
-import { escapeAtom } from "../prolog/codec.js";
-import { runOperationJsonQuery } from "../public/operations/prolog-json.js";
-import type { OperationContext } from "../public/operations/runtime-types.js";
+import type { EngineCommandV1 } from "../engine-types.js";
+import { decodeJsonBinding } from "../public/operations/prolog-json.js";
+import type {
+  OperationContext,
+  PrologQueryResult,
+} from "../public/operations/runtime-types.js";
 import { createCliRuntime } from "../runtime/cli-runtime.js";
 
 type TheoremReport = Readonly<{
@@ -56,20 +59,19 @@ const NOT_COVERED_LABELS: Record<string, string> = {
     "scenario feasibility (kibi check scenario-feasibility)",
 };
 
-function assertReadableBundle(filePath: string): void {
+/** The text of a saved bundle that reads as JSON. */
+function readBundle(filePath: string): string {
   if (!existsSync(filePath)) {
     throw new Error(`check: no certificate bundle at ${filePath}`);
   }
   try {
     // Buffer#toString decodes UTF-8.
-    JSON.parse(readFileSync(filePath).toString());
+    const text = readFileSync(filePath).toString();
+    JSON.parse(text);
+    return text;
   } catch {
     throw new Error(`check: ${filePath} is not valid JSON`);
   }
-}
-
-function prologPath(filePath: string): string {
-  return escapeAtom(path.resolve(filePath).replaceAll("\\", "/"));
 }
 
 /**
@@ -183,11 +185,15 @@ async function withEngine<T>(
   }
 }
 
-function prologOf(context: OperationContext) {
-  if (context.prolog === undefined) {
+/** Have the engine run a certificate command, which carries its data. */
+async function certificatesCommand(
+  context: OperationContext,
+  command: Extract<EngineCommandV1, { kind: "certificates" }>,
+): Promise<PrologQueryResult & { readonly bundle?: string }> {
+  if (context.engine === undefined) {
     throw new Error("check: the Kibi engine is not available");
   }
-  return context.prolog;
+  return await context.engine.execute(command);
 }
 
 /** Re-check a saved kibi.certificates.v1 bundle against the current KB. */
@@ -195,11 +201,14 @@ export async function recheckCertificates(
   bundlePath: string,
   context: OperationContext,
 ): Promise<VerificationReport> {
-  assertReadableBundle(bundlePath);
-  return await runOperationJsonQuery<VerificationReport>(
-    prologOf(context),
-    "certificate_check.pl",
-    `certificate_check:kb_verify_certificates_file('${prologPath(bundlePath)}', JsonString)`,
+  const result = await certificatesCommand(context, {
+    version: 1,
+    kind: "certificates",
+    action: "verify",
+    bundle: readBundle(bundlePath),
+  });
+  return decodeJsonBinding<VerificationReport>(
+    result,
     "Certificate verification",
   );
 }
@@ -222,19 +231,25 @@ export async function checkCertificatesCommand(options: {
 
 /**
  * `kibi check --write-certificates <file>`: save the bundle the
- * kb-consistency rule re-checked, so another checker can re-check it.
+ * kb-consistency rule re-checked, so another checker can re-check it. The
+ * engine answers the bundle and this process writes the file.
  */
 export async function writeCertificates(bundlePath: string): Promise<{
   path: string;
   certificates: number;
 }> {
   const target = path.resolve(bundlePath);
-  return await withEngine((context) =>
-    runOperationJsonQuery<{ path: string; certificates: number }>(
-      prologOf(context),
-      "certificates.pl",
-      `certificates:kb_write_certificates('${prologPath(target)}', JsonString)`,
-      "Certificate generation",
-    ),
+  const result = await withEngine((context) =>
+    certificatesCommand(context, {
+      version: 1,
+      kind: "certificates",
+      action: "write",
+    }),
   );
+  const { certificates } = decodeJsonBinding<{ certificates: number }>(
+    result,
+    "Certificate generation",
+  );
+  writeFileSync(target, result.bundle as string);
+  return { path: target, certificates };
 }

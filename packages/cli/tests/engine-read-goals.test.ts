@@ -1,6 +1,5 @@
 import { describe, expect, test } from "bun:test";
 import {
-  hasQuotedCallableGoal,
   isConcurrentReadGoal,
   maskPrologData,
 } from "../src/engine-read-goals.js";
@@ -88,6 +87,27 @@ describe("isConcurrentReadGoal", () => {
     }
   });
 
+  test("blocks allowlist bypass attempts (whitespace colons, quoted functors, zero-arity qualified goals, predsort)", () => {
+    for (const goal of [
+      "kb : kb_entity(a, b, c)",
+      "evil : findall(X, true, L)",
+      "checks : check_all_json(J)",
+      "semantic_quality:'set_ontology_quality_overrides'(0.5, 3)",
+      "semantic_quality : 'set_ontology_quality_overrides'(0.5, 3)",
+      "'semantic_quality':set_ontology_quality_overrides(0.5, 3)",
+      "'kb_assert_entity'(req, [])",
+      "'kb_assert_entity' (req, [])",
+      "derived_chr:clear_chr_facts",
+      "checks:check_all_json(J), derived_chr:clear_chr_facts",
+      "predsort(my_cmp, L, S)",
+      "kb_entity(X, Y, {kb: derived_chr:clear_chr_facts})",
+      "discovery:coverage_report_json(J), x(_{a: 1}, kb:kb_entity(A, B, C))",
+      "f(_{a: m:kb_entity(A, B, C)})",
+    ]) {
+      expect([goal, isConcurrentReadGoal(goal)]).toStrictEqual([goal, false]);
+    }
+  });
+
   test("ignores names inside quoted text and comments", () => {
     expect(
       isConcurrentReadGoal("kb_entity('kb_save(x)', req, _) % kb_save(y)"),
@@ -103,39 +123,31 @@ describe("isConcurrentReadGoal", () => {
   test("masks quoted data and comments but keeps offsets", () => {
     expect(maskPrologData("a('b') % c\nd")).toBe("a(   )    \nd");
   });
+});
 
-  test("rejects quoted callable goals, univ, and zero-arity control predicates", () => {
-    for (const goal of [
-      "'kb_entity'(a, b, c)",
-      "true, 'halt'",
-      "('halt')",
-      "once('kb_entity')",
-      "forall(true, 'halt')",
-      "findall(X, 'halt', Xs)",
-      "aggregate_all(count, 'halt', N)",
-      "discovery:'coverage_report_json'(J)",
-      "user:'halt'",
-      "true, 'user':'halt'",
-      "true, halt",
-      "true, abort",
-      "true, break",
-      "kb_entity(X, Y, Z), G =.. [halt]",
-    ]) {
-      expect([goal, isConcurrentReadGoal(goal)]).toStrictEqual([goal, false]);
-    }
-    expect(
-      hasQuotedCallableGoal("findall('halt', kb_entity(X, req, _), Xs)"),
-    ).toBe(false);
-    expect(
-      hasQuotedCallableGoal(
-        "kb_assert_entity(req, [id='REQ-1', tags=['a', 'b']])",
-      ),
-    ).toBe(false);
-    expect(hasQuotedCallableGoal("kb_x('unclosed\\")).toBe(false);
-    expect(hasQuotedCallableGoal("kb_x('escaped\\\\'), 'halt'")).toBe(true);
-    expect(hasQuotedCallableGoal("rdf_transaction('kb_save')")).toBe(true);
-    expect(hasQuotedCallableGoal("call('halt')")).toBe(true);
-    expect(hasQuotedCallableGoal("\\+ 'halt'")).toBe(true);
-    expect(hasQuotedCallableGoal("(true -> 'halt' ; 'abort')")).toBe(true);
+describe("quoted text that does not close", () => {
+  test("runs to the end of the goal", () => {
+    expect(maskPrologData("a('b, c")).toBe("a(     ");
+    expect(maskPrologData("a('b''c")).toBe("a(     ");
   });
+
+  test("is left as written when the goal ends in a lone backslash", () => {
+    expect(maskPrologData("a('b\\")).toBe("a('b\\");
+    // What follows the unread quote is still scanned.
+    expect(maskPrologData('a(\'"b"c\\')).toBe("a('   c\\");
+  });
+
+  test("closes at its last doubled quote before a lone backslash", () => {
+    expect(maskPrologData("'a''b\\")).toBe("   'b\\");
+  });
+});
+
+describe("goals of millions of characters", () => {
+  test("are masked and classified without running out of stack", () => {
+    for (const body of ["a", "\\n", '""']) {
+      const goal = `kb_entity("${body.repeat(8_000_000)}", T, P)`;
+      expect(maskPrologData(goal)).toHaveLength(goal.length);
+      expect(isConcurrentReadGoal(goal)).toBe(true);
+    }
+  }, 30_000);
 });

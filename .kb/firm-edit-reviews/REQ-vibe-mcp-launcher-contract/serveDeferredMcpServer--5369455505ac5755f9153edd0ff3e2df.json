@@ -4,10 +4,10 @@
   "sourceFile": "packages/vibe/bin/kibi-runtime.mjs",
   "symbol": "serveDeferredMcpServer",
   "verdict": "keeps",
-  "note": "Preserves workspace-gated full MCP tools and zero-tool silent fallback outside Kibi workspaces while guarding queued request flushes against racing an in-flight attach.",
+  "note": "Property reads go back from bracket to dot notation, which evaluates identically; the silent server answers the same requests.",
   "statementHash": "sha256:01862ae15164c38e94e9ae3d66e7c364df9d831c991c1e7683669a3b0bcd2bcf",
-  "codeHash": "sha256:2c232abd0ba2dd40988954b70d7ae9d19ce4eb8abeb9358ebe5e04a4012b33a1",
-  "startLine": 685,
-  "endLine": 1015,
-  "recordedAt": "2026-11-26T19:03:15.131Z"
+  "codeHash": "sha256:bbf576ff1f890c6a143b5bdf3207b79dd2b89df39a70bfab45e37356940126c4",
+  "startLine": 831,
+  "endLine": 1197,
+  "recordedAt": "2026-12-22T20:23:41.265Z"
 }

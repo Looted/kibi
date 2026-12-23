@@ -1,20 +1,26 @@
 {
-  "extends": "../../tsconfig.json",
+  "extends": "../../tsconfig.base.json",
   "compilerOptions": {
-    "noEmit": true,
+    "composite": true,
+    "emitDeclarationOnly": true,
+    "outDir": "../../.cache/tsc/vibe",
+    "tsBuildInfoFile": "../../.cache/tsc/vibe/tsconfig.tsbuildinfo",
     "allowImportingTsExtensions": true,
     "allowJs": true,
     "checkJs": true,
-    "module": "esnext",
-    "moduleResolution": "bundler",
-    "target": "es2022",
-    "esModuleInterop": true,
-    "skipLibCheck": true,
-    "types": ["node"],
-    "noImplicitAny": false,
-    "noUncheckedIndexedAccess": false,
-    "exactOptionalPropertyTypes": false
+    "noPropertyAccessFromIndexSignature": false
   },
-  "include": ["bin/**/*.mjs", "src/**/*.ts", "tests/**/*.mjs"],
+  "references": [
+    {
+      "path": "../agent-core"
+    },
+    {
+      "path": "../cli"
+    },
+    {
+      "path": "../mcp"
+    }
+  ],
+  "include": ["bin/**/*.mjs", "bin/**/*.d.mts", "src/**/*.ts", "tests/**/*.ts"],
   "exclude": ["bin/hooks/kibi-guard.mjs"]
 }

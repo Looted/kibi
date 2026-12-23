@@ -941,6 +941,9 @@ type Answer = {
 };
 type Stub = {
   goals: string[];
+  /** The client goals the engine asked its guard about. */
+  guardChecks: string[];
+  refuse: (goal: string) => boolean;
   starts: number;
   terminations: Array<{ graceMs?: number } | undefined>;
   instances: PrologProcess[];
@@ -965,6 +968,8 @@ function stubProlog(
 ): Stub {
   const stub: Stub = {
     goals: [],
+    guardChecks: [],
+    refuse: () => false,
     starts: 0,
     terminations: [],
     instances: [],
@@ -981,6 +986,19 @@ function stubProlog(
     stub.starts += 1;
     stub.lost = false;
   });
+  // The engine's check of a client goal is recorded apart from the goals.
+  spyOn(PrologProcess.prototype, "checkGoal").mockImplementation(
+    async (goal: string) => {
+      stub.guardChecks.push(goal);
+      return stub.refuse(goal)
+        ? {
+            success: false,
+            bindings: {},
+            error: "permission_error(call, kibi_engine_goal, stub)",
+          }
+        : { success: true, bindings: {} };
+    },
+  );
   spyQueries(async function (this: PrologProcess, goal: string | string[]) {
     seen(this);
     stub.goals.push(String(goal));
@@ -1587,11 +1605,12 @@ describe("engine daemon", () => {
       (await import("../src/prolog.js")).resolveKbPlPath(),
     );
     expect(daemon.stub.starts).toBe(1);
-    await until(() => daemon.stub.goals.length === 5);
+    await until(() => daemon.stub.goals.length === 6);
     expect(daemon.stub.goals).toStrictEqual([
       `kb_attach('${daemon.branchPath}')`,
       `use_module('${path.join(kbDir, "status.pl")}')`,
       `use_module('${path.join(kbDir, "discovery.pl")}')`,
+      `use_module('${path.join(kbDir, "goal_guard.pl")}')`,
       BOUNDED_READ_HELPER_DEFINITION,
       "kb_storage_compact_if_needed",
     ]);
@@ -1758,95 +1777,39 @@ describe("engine request identity", () => {
 });
 
 describe("engine queries", () => {
-  test("accept only typed Kibi goals", async () => {
+  test("run a client goal only after the guard accepts its exact text", async () => {
     const daemon = await startDaemon();
-    const refused =
-      "Kibi engine accepts only typed Kibi predicates; arbitrary Prolog goals are not exposed";
+    daemon.stub.refuse = (goal) => goal.includes("shell");
     expect(err(await daemon.request({ method: "query", goal: 1 }))).toBe(
       "query.goal must be a string",
     );
     const mark = await settled(daemon);
-    for (const goal of [
-      "halt",
-      "kb_x, halt",
-      "kb_x, abort",
-      "kb_x, break",
-      "kb_x, halt()",
-      "kb_x, shell ('ls')",
-      "kb_x, 'shell'('ls')",
-      "true, 'halt'",
-      "once('halt')",
-      "kb_x, G =.. [shell, ls]",
-      "kb_x, call(G)",
-      "kb_x, call(user:shell('ls'))",
-      "kb_x, call(kb_BAD:run(x))",
-      "kb_x, call(kb_:run(x))",
-      "kb_x, apply(shell, ['ls'])",
-      "kb_x, win_exec('cmd', 0)",
-      "kb_x, unix(shell)",
-      "write(' kb_entity(X)')",
-      "kb_x, open(f, write, S)",
-      "kb_x, set_prolog_flag(a, b)",
-      "assertz(x)",
-      "write(hello)",
-      "xkb_entity(X)",
-      "",
-    ]) {
-      expect(err(await daemon.request({ method: "query", goal }))).toBe(
-        refused,
-      );
-    }
-    for (const goal of [
-      "kb_entity(X)",
-      " kb_entity(X)",
-      "(kb_a)",
-      "x:kb_a",
-      "a,kb_b",
-      "a kb_b",
-      "checks:x",
-      "status:x",
-      "discovery:x",
-      "requirement_proof:x",
-      "code_certificates:x",
-      "claim_obligations:x",
-      "domain_subjects:x",
-      "call(domain_subjects:subject_domain_json('k', J))",
-      "call(semantic_quality:subject_vocabulary_json(J))",
-      "kb_x, call(kb:kb_entity(Id, T, P))",
-      "kb_x, call(kb_fixture_1:run(x))",
-      "findall(X, a, L)",
-      "aggregate_all(count, a, N)",
-      "rdf_transaction(a)",
-      "use_module('x')",
-      "atom_json_dict(a, b, [])",
-      "member(X, [1])",
-      "once(a)",
-      "true",
-      "fail",
-      "kb_note('halt(now)')",
-      'kb_note("shell(x)")',
-      "kb_note(`open(x)`)",
-      "kb_note('it''s halt(x)')",
-      "kb_note('a\\'halt(1)')",
-      "kb_a % halt(1)\n",
-      "kb_a /* halt(1) */",
-      "kb_a /* \n halt(1) \n */",
-    ]) {
+    expect(
+      err(await daemon.request({ method: "query", goal: "kb_x, shell(ls)" })),
+    ).toBe(
+      "Kibi engine accepts only typed Kibi predicates; arbitrary Prolog goals are not exposed (permission_error(call, kibi_engine_goal, stub))",
+    );
+    expect(goalsSince(daemon, mark)).toStrictEqual([]);
+    const goal = "kb_entity(X, 'é_kb_save', _)";
+    expect((await daemon.request({ method: "query", goal })).ok).toBe(true);
+    expect(goalsSince(daemon, mark)).toStrictEqual([goal]);
+    expect(daemon.stub.guardChecks).toStrictEqual(["kb_x, shell(ls)", goal]);
+  });
+
+  test("guard a goal on the connection that will run it", async () => {
+    const daemon = await startDaemon();
+    await settled(daemon);
+    const guardedOn: string[] = [];
+    spyOn(PrologProcess.prototype, "checkGoal").mockImplementation(
+      async (_goal: string, readOnly: boolean) => {
+        guardedOn.push(readOnly ? "read connection" : "writer");
+        return { success: true, bindings: {} };
+      },
+    );
+    for (const goal of ["kb_entity(X, Y, Z)", "kb_assert_entity(req, [])"]) {
       expect((await daemon.request({ method: "query", goal })).ok).toBe(true);
     }
-    expect(goalsSince(daemon, mark)).toHaveLength(34);
-    for (const goal of [
-      "kb_a % c\nhalt(1)",
-      "kb_a /* c */ halt(1)",
-      "kb_note('x') , halt(1)",
-      'kb_note("a""b"), halt(1)',
-      "kb_note('a\\\\'), halt(1)",
-      "kb_note('\\",
-    ]) {
-      expect((await daemon.request({ method: "query", goal })).ok).toBe(
-        goal === "kb_note('\\",
-      );
-    }
+    expect(guardedOn).toStrictEqual(["read connection", "writer"]);
   });
 
   test("cache deterministic reads until a write", async () => {
@@ -1975,6 +1938,7 @@ describe("engine queries", () => {
     });
     for (const goal of [
       "use_module('m')",
+      "kb:kb_use_core_module('m.pl')",
       "kb_note('consult(x)')",
       "kb_note('load_files(x)')",
       "ensure_loaded(x)",
@@ -1993,6 +1957,7 @@ describe("engine queries", () => {
       "(kibi_engine_bounded_read((kb_entity(Y))",
       "kb_assert_x(a)",
       "kb_a, use_module('m')",
+      "kb_a, kb:kb_use_core_module('m.pl')",
       "kb_a, kb_note('consult(x)')",
       "kb_a, kb_note('load_files(x)')",
       "kb_a, ensure_loaded(x)",
@@ -2049,9 +2014,10 @@ describe("engine queries", () => {
       "use_module('",
       "use_module('",
       "use_module('",
+      "use_module('",
       "(current_pre",
     ]);
-    expect(goalsSince(daemon, mark).slice(3, 5)).toStrictEqual([
+    expect(goalsSince(daemon, mark).slice(4, 6)).toStrictEqual([
       "use_module('m.pl')",
       "use_module('a''b')",
     ]);
@@ -2085,6 +2051,66 @@ describe("engine read retries", () => {
     });
     expect(calls).toBe(2);
     expect(daemon.stub.starts).toBe(starts + 1);
+  });
+
+  test("retry status, kbStatus, and command status once on a recycled session", async () => {
+    for (const req of [
+      { method: "status" },
+      { method: "kbStatus" },
+      { method: "command", command: { version: 1, kind: "status" } },
+    ] as const) {
+      const daemon = await startDaemon();
+      await settled(daemon);
+      let calls = 0;
+      spyOn(PrologProcess.prototype, "queryRead").mockImplementation(
+        async (goal: string) => {
+          if (goal.startsWith("kb_storage_status(") || goal === STATUS_GOAL) {
+            calls += 1;
+            if (calls === 1) {
+              daemon.stub.lost = true;
+              return {
+                success: false,
+                bindings: {},
+                error: PROLOG_INTERRUPTED_ERROR,
+              };
+            }
+            return {
+              success: true,
+              bindings: {
+                Json: '{"ok":true}',
+                JsonString: JSON.stringify(JSON.stringify({ ok: true })),
+              },
+            };
+          }
+          return OK;
+        },
+      );
+      spyOn(console, "error").mockImplementation(() => undefined);
+      const starts = daemon.stub.starts;
+      const response = await daemon.request(req);
+      expect((result(response) as { success: boolean }).success).toBe(true);
+      expect(calls).toBe(2);
+      expect(daemon.stub.starts).toBe(starts + 1);
+      await daemon.stop();
+    }
+  });
+
+  test("read the storage status outside the client's query limits", async () => {
+    const reads: string[] = [];
+    const daemon = await startDaemon();
+    await settled(daemon);
+    spyOn(PrologProcess.prototype, "queryRead").mockImplementation(
+      async (goal: string) => {
+        reads.push(goal);
+        return { success: true, bindings: { Json: "{}" } };
+      },
+    );
+    await daemon.request({
+      method: "status",
+      limits: { timeMs: 100 },
+    });
+    expect(reads).toEqual([expect.stringMatching(/^kb_storage_status\(/)]);
+    await daemon.stop();
   });
 
   test("run a read again when its Prolog process ended under it", async () => {
@@ -2175,6 +2201,148 @@ describe("engine read retries", () => {
       "kb_unknown_thing(X)",
       "(kibi_engine_bounded_read((kb_other_thin",
     ]);
+  });
+});
+
+describe("engine request scheduling", () => {
+  /** Send `goal` on a connection of its own, without waiting for the answer. */
+  async function sent(daemon: Daemon, goal: string): Promise<Peer> {
+    const peer = await Peer.open(daemon.socketPath);
+    cleanups.push(() => peer.close());
+    peer.send(daemon.base({ method: "query", goal }));
+    return peer;
+  }
+  const pause = () => new Promise((resolve) => setTimeout(resolve, 30));
+
+  test("answer a read while another read still runs", async () => {
+    process.env.KIBI_ENGINE_READ_CONNECTIONS = "2";
+    const hold = gate();
+    const daemon = await startDaemon((goal) =>
+      goal === "kb_entity(slow)" ? hold.wait.then(() => OK) : OK,
+    );
+    await settled(daemon);
+    const slow = await sent(daemon, "kb_entity(slow)");
+    const quick = await sent(daemon, "kb_entity(quick)");
+    const first = await Promise.race([
+      quick.next().then(() => "quick"),
+      pause().then(() => "neither"),
+    ]);
+    hold.open();
+    await slow.next();
+    process.env.KIBI_ENGINE_READ_CONNECTIONS = undefined;
+    expect(first).toBe("quick");
+  });
+
+  test("hold a read back while idle compaction runs", async () => {
+    const hold = gate();
+    let compactions = 0;
+    const daemon = await startDaemon((goal) => {
+      if (goal !== "kb_storage_compact_if_needed") return OK;
+      compactions += 1;
+      return compactions === 1 ? OK : hold.wait.then(() => OK);
+    });
+    await settled(daemon);
+    await daemon.request({ method: "handshake" });
+    await until(() => compactions === 2);
+    const read = await sent(daemon, "kb_entity(after)");
+    await pause();
+    const during = daemon.stub.goals.includes("kb_entity(after)");
+    hold.open();
+    expect((await read.next()).ok).toBe(true);
+    expect(during).toBe(false);
+  });
+
+  test("save on shutdown only after the reads that run", async () => {
+    const hold = gate();
+    const daemon = await startDaemon((goal) =>
+      goal === "kb_entity(slow)" ? hold.wait.then(() => OK) : OK,
+    );
+    await settled(daemon);
+    await sent(daemon, "kb_entity(slow)");
+    await until(() => daemon.stub.goals.includes("kb_entity(slow)"));
+    process.emit("SIGTERM" as never);
+    await pause();
+    const during = daemon.stub.goals.includes("kb_save");
+    hold.open();
+    await daemon.run;
+    expect(during).toBe(false);
+    expect(daemon.stub.goals).toContain("kb_save");
+  });
+
+  test("answer indexed reads on the read connections", async () => {
+    const daemon = await startDaemon();
+    await settled(daemon);
+    const pooled: string[] = [];
+    spyOn(PrologProcess.prototype, "queryRead").mockImplementation((async (
+      goal: string,
+    ) => {
+      pooled.push(goal);
+      return OK;
+    }) as never);
+    expect((await daemon.request({ method: "entities" })).ok).toBe(true);
+    expect(pooled).toStrictEqual([
+      expect.stringMatching(/^kb_query_entities\(/),
+    ]);
+  });
+
+  test("answer a read that failed with its own error", async () => {
+    let calls = 0;
+    const daemon = await startDaemon((goal) => {
+      if (goal !== "kb_entity(fails)") return OK;
+      calls += 1;
+      throw new Error("boom");
+    });
+    await settled(daemon);
+    expect(
+      err(await daemon.request({ method: "query", goal: "kb_entity(fails)" })),
+    ).toBe("boom");
+    expect(calls).toBe(1);
+  });
+
+  test("read again from the store after a session was lost under another read", async () => {
+    let cached = 0;
+    let interrupted = 0;
+    let lose: () => void = () => undefined;
+    const daemon = await startDaemon((goal) => {
+      if (goal === "kb_entity(cached)") cached += 1;
+      if (goal !== "kb_entity(interrupted)") return OK;
+      interrupted += 1;
+      if (interrupted > 1) return OK;
+      lose();
+      return { success: false, bindings: {}, error: PROLOG_INTERRUPTED_ERROR };
+    });
+    lose = () => {
+      daemon.stub.lost = true;
+    };
+    await settled(daemon);
+    spyOn(console, "error").mockImplementation(() => undefined);
+    const ask = (goal: string) => daemon.request({ method: "query", goal });
+    await ask("kb_entity(cached)");
+    await ask("kb_entity(cached)");
+    expect(cached).toBe(1);
+    await ask("kb_entity(interrupted)");
+    await ask("kb_entity(cached)");
+    expect([interrupted, cached]).toStrictEqual([2, 2]);
+  });
+
+  test("read the freshness status outside the client's query limits", async () => {
+    for (const req of [
+      { method: "kbStatus" },
+      { method: "command", command: { version: 1, kind: "status" } },
+    ]) {
+      const daemon = await startDaemon();
+      await settled(daemon);
+      const reads: string[] = [];
+      spyOn(PrologProcess.prototype, "queryRead").mockImplementation(
+        async (goal: string) => {
+          reads.push(goal);
+          return statusAnswer();
+        },
+      );
+      await daemon.request({ ...req, limits: { timeMs: 100 } });
+      expect(reads).toStrictEqual([STATUS_GOAL]);
+      await daemon.stop();
+    }
   });
 });
 
@@ -2670,6 +2838,80 @@ describe("engine commands", () => {
     await other.run;
   });
 
+  test("verify and write certificates through files of its own", async () => {
+    const seen: string[] = [];
+    let written = "";
+    const daemon = await startDaemon((goal): Answer => {
+      const file = /\('([^']*bundle\.json)', JsonString\)$/.exec(goal)?.[1];
+      if (file === undefined) return { success: true, bindings: {} };
+      seen.push(path.dirname(file));
+      if (goal.startsWith("certificates:"))
+        writeFileSync(file, '{"certificates":[]}\n');
+      else written = readFileSync(file, "utf8");
+      return { success: true, bindings: { JsonString: '"{}"' } };
+    });
+    const mark = await settled(daemon);
+    const verified = await daemon.request({
+      method: "command",
+      command: {
+        version: 1,
+        kind: "certificates",
+        action: "verify",
+        bundle: '{"é":1}',
+      },
+    });
+    expect(result(verified)).toStrictEqual({
+      success: true,
+      bindings: { JsonString: '"{}"' },
+    });
+    expect(written).toBe('{"é":1}');
+    const saved = await daemon.request({
+      method: "command",
+      command: { version: 1, kind: "certificates", action: "write" },
+    });
+    expect(result(saved)).toStrictEqual({
+      success: true,
+      bindings: { JsonString: '"{}"' },
+      bundle: '{"certificates":[]}\n',
+    });
+    const goals = goalsSince(daemon, mark).map((goal) =>
+      goal.replace(/'[^']*bundle\.json'/, "FILE"),
+    );
+    expect(goals).toStrictEqual([
+      "kb:kb_use_core_module('certificate_check.pl')",
+      "certificate_check:kb_verify_certificates_file(FILE, JsonString)",
+      "kb:kb_use_core_module('certificates.pl')",
+      "certificates:kb_write_certificates(FILE, JsonString)",
+    ]);
+    expect(seen.map((directory) => path.basename(directory))).toStrictEqual([
+      expect.stringMatching(/^kibi-certificates-/),
+      expect.stringMatching(/^kibi-certificates-/),
+    ]);
+    // Each command's files are gone once it is answered.
+    expect(seen.map((directory) => existsSync(directory))).toStrictEqual([
+      false,
+      false,
+    ]);
+  });
+
+  test("leave no certificate files when the module does not load", async () => {
+    const daemon = await startDaemon((goal) =>
+      goal.includes("certificates.pl")
+        ? { success: false, bindings: {}, error: "no module" }
+        : { success: true, bindings: {} },
+    );
+    const mark = await settled(daemon);
+    expect(
+      result(
+        await daemon.request({
+          method: "command",
+          command: { version: 1, kind: "certificates", action: "write" },
+        }),
+      ),
+    ).toStrictEqual({ success: false, bindings: {}, error: "no module" });
+    expect(goalsSince(daemon, mark)).toHaveLength(1);
+  });
+
   test("report storage status and export", async () => {
     const daemon = await startDaemon();
     const mark = await settled(daemon);
@@ -2718,8 +2960,66 @@ describe("engine session", () => {
       `kb_attach('${quoted.replaceAll("'", "''")}')`,
       "use_module('/core/dir/src/status.pl')",
       "use_module('/core/dir/src/discovery.pl')",
+      "use_module('/core/dir/src/goal_guard.pl')",
       BOUNDED_READ_HELPER_DEFINITION,
     ]);
+  });
+
+  test("boot falls back to direct query when prolog lacks withExclusiveBootstrap", async () => {
+    process.env.KIBI_KB_PL_PATH = "/core/dir/src/kb.pl";
+    const store = journalStore();
+    let starts = 0;
+    const goals: string[] = [];
+    const minimalProlog = {
+      start: async () => {
+        starts += 1;
+      },
+      query: async (goal: string) => {
+        goals.push(goal);
+        return OK;
+      },
+      terminate: async () => {},
+      needsRestart: () => false,
+    } as unknown as PrologProcess;
+    const s = new EngineSession(minimalProlog, store);
+    await s.boot();
+    expect(starts).toBe(1);
+    expect(goals).toStrictEqual([
+      `kb_attach('${store.replaceAll("'", "''")}')`,
+      "use_module('/core/dir/src/status.pl')",
+      "use_module('/core/dir/src/discovery.pl')",
+      "use_module('/core/dir/src/goal_guard.pl')",
+      BOUNDED_READ_HELPER_DEFINITION,
+    ]);
+  });
+
+  test("boot inside the exclusive bootstrap when prolog offers one", async () => {
+    process.env.KIBI_KB_PL_PATH = "/core/dir/src/kb.pl";
+    const store = journalStore();
+    const exclusive: string[] = [];
+    const shared: string[] = [];
+    const gated = {
+      start: async () => {},
+      query: async (goal: string) => {
+        shared.push(goal);
+        return OK;
+      },
+      withExclusiveBootstrap: async (
+        steps: (query: (goal: string) => Promise<typeof OK>) => Promise<void>,
+      ) => {
+        await steps(async (goal) => {
+          exclusive.push(goal);
+          return OK;
+        });
+      },
+      terminate: async () => {},
+      needsRestart: () => false,
+    } as unknown as PrologProcess;
+    await new EngineSession(gated, store).boot();
+    // Queued reads wait behind the gate, so no step may go around it.
+    expect(shared).toStrictEqual([]);
+    expect(exclusive[0]).toBe(`kb_attach('${store.replaceAll("'", "''")}')`);
+    expect(exclusive.at(-1)).toBe(BOUNDED_READ_HELPER_DEFINITION);
   });
 
   test("fail the boot when the bounded-read helper cannot be defined", async () => {
@@ -2789,7 +3089,7 @@ describe("engine session", () => {
     }, store);
     await s.boot();
     expect(attaches).toBe(2);
-    expect(stub.goals.slice(2)).toHaveLength(3);
+    expect(stub.goals.slice(2)).toHaveLength(4);
     const failing = session(() => ({ success: false, bindings: {} }));
     await expect(failing.session.boot()).rejects.toThrow(
       "Failed to attach branch KB",
@@ -2800,6 +3100,7 @@ describe("engine session", () => {
     for (const [module, label] of [
       ["status.pl", "status"],
       ["discovery.pl", "discovery"],
+      ["goal_guard.pl", "goal guard"],
     ]) {
       const { session: s } = session((goal) =>
         goal.includes(module) ? { success: false, bindings: {} } : OK,
@@ -2834,7 +3135,7 @@ describe("engine session", () => {
     expect(s.needsRecycle()).toBe(true);
     spyOn(console, "error").mockImplementation(() => undefined);
     expect(await s.ensureLive()).toBe(true);
-    expect(stub.goals.slice(3)).toStrictEqual([
+    expect(stub.goals.slice(4)).toStrictEqual([
       "use_module('a')",
       "use_module('f')",
       "use_module('g')",
@@ -5230,7 +5531,7 @@ describe("engine edge paths", () => {
     await expect(c.query("kb_next")).rejects.toThrow(
       "Kibi engine is not connected",
     );
-    expect(starts).toBeGreaterThan(1);
+    expect(starts).toBe(4);
   });
 
   test("a reconnection whose status handshake a draining daemon refuses is retried", async () => {
@@ -5310,14 +5611,14 @@ describe("engine edge paths", () => {
     const workspace = tempDir();
     prepareStore(workspace);
     // The daemon stops listening as it drops the connection.
-    const engineRef: {
-      current?: Awaited<ReturnType<typeof fakeEngine>>;
-    } = {};
-    engineRef.current = await fakeEngine(workspace, (request) => {
-      if (request.goal !== "kb_drop") return undefined;
-      engineRef.current?.server.close();
-      return "close";
-    });
+    const engine: Awaited<ReturnType<typeof fakeEngine>> = await fakeEngine(
+      workspace,
+      (request) => {
+        if (request.goal !== "kb_drop") return undefined;
+        engine?.server.close();
+        return "close";
+      },
+    );
     const c = client(workspace);
     await c.start();
     const started: boolean[] = [];
@@ -5574,6 +5875,43 @@ describe("other platforms", () => {
     );
   });
 
+  /** A sidecar file under the name a previous release gave it on Windows. */
+  function legacySidecar(workspace: string, suffix: string): string {
+    // The old name hashed the whole digest, not the pipe's shorter key.
+    const key = createHash("sha256")
+      .update(`${fs.realpathSync(workspace)}\0main`)
+      .digest("hex");
+    return path.join(fs.realpathSync(runtime), `kibi-${key}${suffix}`);
+  }
+
+  test("start no daemon while a previous release holds its start lock", async () => {
+    const workspace = tempDir();
+    onPlatform("win32");
+    writeFileSync(legacySidecar(workspace, ".start.lock"), `${process.pid}\n`);
+    onlyEntry(path.join(SRC_DIR, "engine-daemon.js"));
+    const spawned = fakeSpawn();
+    await expect(client(workspace, { timeout: 300 }).start()).rejects.toThrow(
+      "while another starter owns",
+    );
+    expect(spawned).toStrictEqual([]);
+  });
+
+  test("wait for the pid file of a previous release on Windows", async () => {
+    const workspace = tempDir();
+    onPlatform("win32");
+    const pidFile = legacySidecar(workspace, ".pid");
+    const waitForDrain = () =>
+      (
+        client(workspace) as unknown as {
+          waitForDrainOrCleanStalePid(options: object): Promise<boolean>;
+        }
+      ).waitForDrainOrCleanStalePid({ holdsPublicationLease: false });
+    writeFileSync(pidFile, `${process.pid}\n`);
+    setTimeout(() => rmSync(pidFile), 100);
+    expect(await waitForDrain()).toBe(true);
+    expect(existsSync(pidFile)).toBe(false);
+  });
+
   test("leave the socket mode alone on Windows", async () => {
     const chmods: string[] = [];
     const chmod = fs.chmodSync;
@@ -5609,61 +5947,7 @@ describe("other platforms", () => {
   });
 });
 
-describe("engine goal safety", () => {
-  test("mask comments and quoted data before the safety check", async () => {
-    const daemon = await startDaemon();
-    const refused =
-      "Kibi engine accepts only typed Kibi predicates; arbitrary Prolog goals are not exposed";
-    const verdicts: Array<[string, string]> = [];
-    for (const goal of [
-      "kb_x, 'shell(",
-      'kb_x, "shell(',
-      "kb_x, `shell(",
-      "kb_x, /* shell(",
-      "kb_x, % shell(",
-      "kb_x('a\\ shell(x)')",
-      "kb_x('a\\'shell(x)')",
-      'kb_x("a\\ shell(x)")',
-      'kb_x("a\\"shell(x)")',
-      "kb_x(`a\\ shell(x)`)",
-      "kb_x(`a\\`shell(x)`)",
-      "kb_x('a''shell(x)')",
-      "kb_x, sys'q'tem(1)",
-      "kb_x, 'a'halt(1)",
-      "kb_x('it\\",
-      'kb_x("\\a"), shell(1)',
-      "kb_x(`\\a`), shell(1)",
-      "kb_x, shell(1)",
-    ]) {
-      const response = await daemon.request({ method: "query", goal });
-      verdicts.push([
-        goal,
-        response.ok ? "accepted" : (response.error as string),
-      ]);
-    }
-    const accepted = (goal: string): [string, string] => [goal, "accepted"];
-    expect(verdicts).toStrictEqual([
-      accepted("kb_x, 'shell("),
-      accepted('kb_x, "shell('),
-      accepted("kb_x, `shell("),
-      accepted("kb_x, /* shell("),
-      accepted("kb_x, % shell("),
-      accepted("kb_x('a\\ shell(x)')"),
-      accepted("kb_x('a\\'shell(x)')"),
-      accepted('kb_x("a\\ shell(x)")'),
-      accepted('kb_x("a\\"shell(x)")'),
-      accepted("kb_x(`a\\ shell(x)`)"),
-      accepted("kb_x(`a\\`shell(x)`)"),
-      accepted("kb_x('a''shell(x)')"),
-      accepted("kb_x, sys'q'tem(1)"),
-      ["kb_x, 'a'halt(1)", refused],
-      accepted("kb_x('it\\"),
-      ['kb_x("\\a"), shell(1)', refused],
-      ["kb_x(`\\a`), shell(1)", refused],
-      ["kb_x, shell(1)", refused],
-    ]);
-  });
-
+describe("engine query cache", () => {
   test("cache only goals that start with a cacheable read", async () => {
     const daemon = await startDaemon();
     const mark = await settled(daemon);
@@ -6147,6 +6431,15 @@ describe("client stop guards", () => {
     );
     // Nothing is cleaned up for a peer that was never confirmed gone.
     expect(existsSync(socketPath)).toBe(true);
+
+    // A pid file naming pid 1 names no process of the engine's either.
+    writeFileSync(pidPath, "1\n");
+    const again = client(workspace);
+    await again.start();
+    const one = (await again.stop().catch((error: unknown) => error)) as Error;
+    expect(one.message).toContain(
+      "and it left no pid file to name its process",
+    );
   });
 
   test("report an engine that accepts the connection but never answers the handshake", async () => {
@@ -7750,6 +8043,90 @@ describe("engine client stop and reclaim", () => {
         mock.restore();
       }
     });
+
+    test("does not unlink a live socket when a stop request fails with a stale pidfile", async () => {
+      const workspace = tempDir();
+      const socketPath = engineSocketPath(workspace, "main");
+      pidFile(workspace, `${DEAD_PID}\n`);
+      const openSockets = new Set<net.Socket>();
+      const server = net.createServer((socket) => {
+        openSockets.add(socket);
+        socket.on("close", () => openSockets.delete(socket));
+        socket.once("data", () => socket.destroy());
+      });
+      await new Promise<void>((resolve) =>
+        server.listen(socketPath, () => resolve()),
+      );
+      try {
+        await expect(client(workspace).stopOrReclaim()).rejects.toMatchObject({
+          code: "ENGINE_STOP_TIMEOUT",
+        });
+        expect(existsSync(socketPath)).toBe(true);
+      } finally {
+        for (const socket of openSockets) socket.destroy();
+        await new Promise<void>((resolve) => server.close(() => resolve()));
+      }
+    });
+
+    test("does not unlink a live socket when an immediate-close peer has no pidfile", async () => {
+      const workspace = tempDir();
+      const socketPath = engineSocketPath(workspace, "main");
+      const openSockets = new Set<net.Socket>();
+      const server = net.createServer((socket) => {
+        openSockets.add(socket);
+        socket.on("close", () => openSockets.delete(socket));
+        socket.once("data", () => socket.destroy());
+      });
+      await new Promise<void>((resolve) =>
+        server.listen(socketPath, () => resolve()),
+      );
+      fakePolls(1_000_000, false);
+      try {
+        await expect(client(workspace).stopOrReclaim()).rejects.toMatchObject({
+          code: "ENGINE_STOP_TIMEOUT",
+        });
+        expect(existsSync(socketPath)).toBe(true);
+      } finally {
+        mock.restore();
+        for (const socket of openSockets) socket.destroy();
+        await new Promise<void>((resolve) => server.close(() => resolve()));
+      }
+    });
+
+    test("unlinks a dead socket after a failed stop request when re-probing confirms the peer is gone", async () => {
+      const workspace = tempDir();
+      const socketPath = engineSocketPath(workspace, "main");
+      const pidPath = pidFile(workspace, `${DEAD_PID}\n`);
+      const openSockets = new Set<net.Socket>();
+      const server = net.createServer((socket) => {
+        openSockets.add(socket);
+        socket.on("close", () => openSockets.delete(socket));
+        socket.once("data", () => {
+          rmSync(socketPath, { force: true });
+          childProcess.spawnSync(
+            process.execPath,
+            [
+              "-e",
+              "const net=require('node:net');net.createServer().listen(process.argv[1],()=>process.exit(0));",
+              socketPath,
+            ],
+            { encoding: "utf8" },
+          );
+          socket.destroy();
+        });
+      });
+      await new Promise<void>((resolve) =>
+        server.listen(socketPath, () => resolve()),
+      );
+      try {
+        await client(workspace).stopOrReclaim();
+        expect(existsSync(socketPath)).toBe(false);
+        expect(existsSync(pidPath)).toBe(false);
+      } finally {
+        for (const socket of openSockets) socket.destroy();
+        await new Promise<void>((resolve) => server.close(() => resolve()));
+      }
+    });
   });
 });
 
@@ -8016,5 +8393,207 @@ describe("frame accumulator and runtimeDirectory memoization", () => {
       bindings: { X: "ok" },
     });
     await expect(c.query("kb_other(Y)")).rejects.toThrow();
+  });
+});
+
+describe("client stop after a failed stop request", () => {
+  /**
+   * A connected client whose daemon fails the stop request and left the pid
+   * file of a process that is gone. `left` changes what the daemon leaves at
+   * the socket path before it answers.
+   */
+  async function failingStop(left: (socketPath: string) => void) {
+    const workspace = tempDir();
+    prepareStore(workspace);
+    const socketPath = engineSocketPath(workspace, "main");
+    const pidPath = enginePidPath(workspace, "main");
+    writeFileSync(pidPath, `${DEAD_PID}\n`);
+    const engine = await fakeEngine(workspace, (request) => {
+      if (request.method !== "stop") return undefined;
+      left(socketPath);
+      return { ok: false, error: "boom" };
+    });
+    const c = client(workspace);
+    await c.start();
+    return { c, engine, socketPath, pidPath };
+  }
+
+  test("refuse to confirm while the socket still accepts connections", async () => {
+    const { c, engine, socketPath, pidPath } = await failingStop(() => {});
+    const failure = (await c.stop().catch((error: unknown) => error)) as Error;
+    expect(failure.message).toBe(
+      `Could not confirm that the Kibi engine stopped: whatever listens on ${socketPath} is still accepting connections (boom). End the process that owns that socket, then retry.`,
+    );
+    expect(failure).toMatchObject({
+      code: "ENGINE_STOP_TIMEOUT",
+      retryable: true,
+    });
+    expect([existsSync(socketPath), existsSync(pidPath)]).toStrictEqual([
+      true,
+      true,
+    ]);
+    // The probe's own connection is closed, like the client's.
+    await Bun.sleep(20);
+    expect(engine.sockets).toHaveLength(2);
+    expect(engine.sockets.every((socket) => socket.destroyed)).toBe(true);
+  });
+
+  test("clean up after a daemon that left a dead socket", async () => {
+    const { c, socketPath, pidPath } = await failingStop(unixSocketFile);
+    fakePolls();
+    expect(await c.stop()).toBe(true);
+    expect([existsSync(socketPath), existsSync(pidPath)]).toStrictEqual([
+      false,
+      false,
+    ]);
+  });
+
+  test("clean up when the socket goes away just before the probe", async () => {
+    let answered = false;
+    const { c, socketPath, pidPath } = await failingStop(() => {
+      answered = true;
+    });
+    const lstat = fs.lstatSync;
+    spyOn(fs, "lstatSync").mockImplementation(((
+      file: string,
+      ...rest: unknown[]
+    ) => {
+      if (answered && file === socketPath) rmSync(file, { force: true });
+      return (lstat as (...a: unknown[]) => unknown)(file, ...rest);
+    }) as never);
+    fakePolls();
+    expect(await c.stop()).toBe(true);
+    expect(existsSync(pidPath)).toBe(false);
+  });
+
+  test("leave the files when something else holds the socket path", async () => {
+    const { c, socketPath, pidPath } = await failingStop((file) => {
+      rmSync(file);
+      writeFileSync(file, "");
+    });
+    fakePolls();
+    const failure = (await c.stop().catch((error: unknown) => error)) as Error;
+    expect(failure.message).toStartWith(
+      "Kibi engine did not stop within 5 seconds: boom.",
+    );
+    expect([existsSync(socketPath), existsSync(pidPath)]).toStrictEqual([
+      true,
+      true,
+    ]);
+  });
+});
+
+describe("client connection bookkeeping", () => {
+  test("fail the requests waiting on a connection the client drops", async () => {
+    const workspace = tempDir();
+    prepareStore(workspace);
+    const engine = await fakeEngine(workspace, (request) =>
+      request.goal === "kb_slow" ? "silent" : undefined,
+    );
+    const c = client(workspace);
+    await c.query("kb_ok");
+    const waiting = settledWithin(c.query("kb_slow"));
+    await until(() => engine.requests.some((r) => r.goal === "kb_slow"));
+    // The socket's close event no longer matches, so only this can fail it.
+    (c as unknown as { dropSocket(): void }).dropSocket();
+    expect(await waiting).toBe("rejected: Kibi engine connection closed");
+    expect((clientPrivates(c).pending as Map<number, unknown>).size).toBe(0);
+  });
+
+  /** A client whose connection attempts are recorded and end on demand. */
+  function gatedConnects() {
+    const c = client(tempDir());
+    const attempts: boolean[] = [];
+    const held = gate();
+    clientPrivates(c).connectOnce = async (allowSpawn: boolean) => {
+      attempts.push(allowSpawn);
+      await held.wait;
+      throw new Error("no daemon");
+    };
+    const connect = (allowSpawn: boolean): Promise<unknown> =>
+      (c as unknown as { connect(spawn: boolean): Promise<void> })
+        .connect(allowSpawn)
+        .catch((error: Error) => error.message);
+    return { attempts, held, connect };
+  }
+
+  test("share one connection attempt among callers with the same spawn rights", async () => {
+    const { attempts, held, connect } = gatedConnects();
+    const both = Promise.all([connect(false), connect(false)]);
+    held.open();
+    expect(await both).toStrictEqual(["no daemon", "no daemon"]);
+    expect(attempts).toStrictEqual([false]);
+  });
+
+  test("make a new attempt for a caller with other spawn rights", async () => {
+    const { attempts, held, connect } = gatedConnects();
+    const both = Promise.all([connect(false), connect(true)]);
+    held.open();
+    await both;
+    expect(attempts).toStrictEqual([false, true]);
+  });
+
+  test("keep a newer connection when an older one's refusal arrives", async () => {
+    const workspace = tempDir();
+    prepareStore(workspace);
+    await fakeEngine(workspace);
+    const c = client(workspace);
+    await c.query("kb_a");
+    const current = clientPrivates(c).socket as net.Socket;
+    const refusal = new Error(
+      "Kibi engine is shutting down; request was not executed",
+    );
+    (clientPrivates(c).failedOn as WeakMap<Error, net.Socket>).set(
+      refusal,
+      new net.Socket(),
+    );
+    let sent = 0;
+    clientPrivates(c).requestOnce = async () => {
+      sent += 1;
+      if (sent === 1) throw refusal;
+      return { success: true, bindings: {} };
+    };
+    await c.query("kb_b");
+    expect(sent).toBe(2);
+    expect(clientPrivates(c).socket).toBe(current);
+    expect(current.destroyed).toBe(false);
+  });
+
+  test("let the connection go only when no request waits on it", async () => {
+    const workspace = tempDir();
+    prepareStore(workspace);
+    let answerSecond = (): void => undefined;
+    const engine = await fakeEngine(workspace, (request, socket) => {
+      if (request.goal !== "kb_entity(second)") return undefined;
+      answerSecond = () =>
+        void socket.write(
+          encodeFrame({
+            id: request.id,
+            ok: true,
+            result: { success: true, bindings: {} },
+          }),
+        );
+      return "silent";
+    });
+    const c = client(workspace);
+    await c.query("kb_a");
+    let unrefs = 0;
+    const socket = clientPrivates(c).socket as net.Socket;
+    const unref = socket.unref.bind(socket);
+    spyOn(socket, "unref").mockImplementation(() => {
+      unrefs += 1;
+      return unref();
+    });
+    // Both are reads, so they share the socket at once.
+    const first = c.query("kb_entity(first)");
+    const second = c.query("kb_entity(second)");
+    await first;
+    await until(() =>
+      engine.requests.some((r) => r.goal === "kb_entity(second)"),
+    );
+    expect(unrefs).toBe(0);
+    answerSecond();
+    await second;
+    expect(unrefs).toBe(1);
   });
 });

@@ -510,6 +510,20 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-f6dda7e8ba25
+  - type: implements
+    from: SYM-replay-base-worktree-link-ignored-entries
+    to: REQ-kibi-proof-replay-base-report
+    created_at: 2026-12-19T00:38:09.308Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-9e4ceb4e1ac7
+  - type: covered_by
+    from: SYM-replay-base-worktree-link-ignored-entries
+    to: TEST-kibi-proof-replay-base-report
+    created_at: 2026-12-19T00:38:09.334Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-2e716a1e41ef
   - type: assumes
     from: SCEN-NEG-engine-unresponsive-reported
     to: FACT-NEG-engine-unresponsive-reported
@@ -538,3 +552,31 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-1c9015f34906
+  - type: covered_by
+    from: SYM-structural-features-extract-quantities
+    to: TEST-plugin-local-semantic
+    created_at: 2026-12-21T22:29:23.299Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-6904080a3d0a
+  - type: implements
+    from: SYM-structural-features-extract-quantities
+    to: REQ-local-semantic-feature-extraction
+    created_at: 2026-12-21T23:08:45.342Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-fddabaa557d4
+  - type: implements
+    from: SYM-external-allowlist-external-onboarding-harvester-operations
+    to: REQ-onboarding-harvester-host-composition
+    created_at: 2026-12-22T11:04:52.020Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-6629848577e8
+  - type: covered_by
+    from: SYM-external-allowlist-external-onboarding-harvester-operations
+    to: TEST-bootstrap-offline-plugins
+    created_at: 2026-12-22T11:04:52.026Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-b78e4047db34

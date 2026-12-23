@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-documentation-site-build-publish-json-ld",
+  "sourceFile": "docs-site/benchmarks-chart.ts",
+  "symbol": "benchmarksChartSvg",
+  "verdict": "not_applicable",
+  "note": "benchmarksChartSvg only produces the inline pass-rate scatter SVG, so it emits no JSON-LD, llms-full.txt, llms-reference.txt or 404 page.",
+  "statementHash": "sha256:264d7e06e122a8483a120fc68327a500641a025f9201a427b789758aa985ab3d",
+  "codeHash": "sha256:fdb3bb0343109d724e7ac1cc859d11ae385cf876690dac9a4128767e2a0c049c",
+  "recordedAt": "2026-12-23T00:05:35.692Z"
+}

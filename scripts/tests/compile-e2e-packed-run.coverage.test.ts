@@ -168,7 +168,7 @@ describe("packed test compilation", () => {
     const area = packedCompileCacheArea(root, env, hashPackedSources(root));
     const result = await preparePackedCompilation({ repoRoot: root, env });
     expect(result).toStrictEqual({
-      directory: area,
+      directory: area ?? "",
       ownsDirectory: false,
       reused: false,
     });

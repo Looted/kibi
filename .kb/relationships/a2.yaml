@@ -153,13 +153,6 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-2de4c2a6c0ba
-  - type: implements
-    from: SYM-cap-plugin-plugin-modes-52a9d01a
-    to: REQ-capability-plugin-vocabulary
-    created_at: 2026-10-29T10:29:15.919Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-d45b56b1d7ab
   - type: covered_by
     from: SYM-cap-plugin-plugin-modes-52a9d01a
     to: TEST-proof-plugin-modes
@@ -454,3 +447,45 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-2441a5211b0b
+  - type: verified_by
+    from: SCEN-NEG-plugin-local-semantic-integrity
+    to: TEST-plugin-local-semantic
+    created_at: 2026-12-21T22:21:41.558Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-c61b35c96f1f
+  - type: covered_by
+    from: SYM-property-alignment-property-ranking-clause
+    to: TEST-property-alignment-capability
+    created_at: 2026-12-21T22:27:37.785Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-94d6f2b6fe20
+  - type: assumes
+    from: SCEN-NEG-plugin-local-semantic-integrity
+    to: FACT-NEG-local-semantic-network-true
+    created_at: 2026-12-21T23:01:03.786Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-7f782764987e
+  - type: implements
+    from: SYM-property-alignment-property-ranking-clause
+    to: REQ-property-alignment-sdk-contract
+    created_at: 2026-12-21T23:10:20.854Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-c794af576d82
+  - type: assumes
+    from: SCEN-NEG-plugin-local-semantic-integrity
+    to: FACT-NEG-local-semantic-nondeterministic-features
+    created_at: 2026-12-21T23:15:19.590Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-8739e051c72d
+  - type: implements
+    from: SYM-cap-plugin-plugin-modes-52a9d01a
+    to: REQ-capability-plugin-vocabulary-v2
+    created_at: 2026-12-22T10:48:33.742Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-a76d3d1262fc

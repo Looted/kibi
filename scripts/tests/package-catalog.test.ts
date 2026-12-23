@@ -26,6 +26,8 @@ describe("canonical package catalog", () => {
       "plugin-jev",
       "plugin-ui",
       "plugin-search-hints",
+      "plugin-local-semantic",
+      "plugin-onboarding",
       "swipl-linux-x64-gnu",
       "swipl-linux-arm64-gnu",
       "swipl-darwin-arm64",
@@ -100,10 +102,14 @@ describe("canonical package catalog", () => {
     );
     expect(treeSitter?.optional).toBe(true);
     expect(treeSitter?.includedInDefaultInstall).toBe(false);
+    expect(DEFAULT_INSTALL_DIRS).not.toContain("plugin-local-semantic");
+    expect(DEFAULT_INSTALL_DIRS).not.toContain("plugin-onboarding");
   });
 
   test("packed e2e pack list matches the canonical CI pack slice", () => {
-    expect([...packagesForPack].sort()).toEqual([...PACKED_E2E_DIRS].sort());
+    expect([...packagesForPack].sort() as string[]).toEqual(
+      [...PACKED_E2E_DIRS].sort() as string[],
+    );
     expect(dirsForSlice("packed-e2e")).toEqual([...PACKED_E2E_DIRS]);
   });
 
@@ -143,6 +149,14 @@ describe("canonical package catalog", () => {
     expect(mcp.dependencies?.["@getkibi/plugin-jev"]).toBeUndefined();
     expect(cli.dependencies?.["@getkibi/plugin-treesitter"]).toBeUndefined();
     expect(mcp.dependencies?.["@getkibi/plugin-treesitter"]).toBeUndefined();
+    expect(
+      cli.dependencies?.["@getkibi/plugin-local-semantic"],
+    ).toBeUndefined();
+    expect(
+      mcp.dependencies?.["@getkibi/plugin-local-semantic"],
+    ).toBeUndefined();
+    expect(cli.dependencies?.["@getkibi/plugin-onboarding"]).toBeUndefined();
+    expect(mcp.dependencies?.["@getkibi/plugin-onboarding"]).toBeUndefined();
     expect(cli.dependencies?.["@getkibi/plugin-builtin"]).toBeDefined();
     expect(cli.dependencies?.["@getkibi/plugin-sdk"]).toBeDefined();
     expect(runtime.dependencies?.["@getkibi/plugin-sdk"]).toBeDefined();
@@ -154,6 +168,8 @@ describe("canonical package catalog", () => {
       "plugin-jev",
       "plugin-ui",
       "plugin-search-hints",
+      "plugin-local-semantic",
+      "plugin-onboarding",
       "plugin-treesitter",
     ]) {
       const manifest = JSON.parse(
@@ -192,7 +208,7 @@ describe("canonical package catalog", () => {
       const expectedPackages = DEFAULT_INSTALL_DIRS.map((dir) => {
         const entry = PACKAGE_CATALOG.find((item) => item.dir === dir);
         expect(entry).toBeDefined();
-        return entry?.npmName;
+        return entry?.npmName ?? "";
       }).sort();
 
       expect(Object.keys(manifest.dependencies).sort()).toEqual(
@@ -237,8 +253,9 @@ describe("tree-sitter language packs", () => {
     expect(packLanguages.length).toBeGreaterThan(0);
     for (const language of packLanguages) {
       const dir = (language.pack as string).replace(/^@getkibi\//, "");
-      expect(PUBLISHABLE_DIRS).toContain(dir);
-      expect(PUBLISHABLE_DIRS.indexOf(dir)).toBeLessThan(
+      const publishableDirs: readonly string[] = PUBLISHABLE_DIRS;
+      expect(publishableDirs).toContain(dir);
+      expect(publishableDirs.indexOf(dir)).toBeLessThan(
         PUBLISHABLE_DIRS.indexOf("plugin-treesitter"),
       );
       const pack = JSON.parse(

@@ -1,3 +1,5 @@
+import { readFileSync, readdirSync } from "node:fs";
+import path from "node:path";
 import { extractFromManifestString } from "../extractors/manifest.js";
 import {
   type ExtractionResult,
@@ -19,6 +21,9 @@ function knowledgeKind(file: string): KnowledgeKind | null {
   return null;
 }
 
+/** One authored knowledge file, with its text. */
+type KnowledgeFile = { file: string; kind: KnowledgeKind; content: string };
+
 /** Compile authored knowledge from regular blobs of one immutable Git tree. */
 export function readSnapshotKnowledge(
   readGit: (args: readonly string[]) => Buffer,
@@ -37,7 +42,62 @@ export function readSnapshotKnowledge(
         ? []
         : [{ metadata: entry.slice(0, tab).split(" "), file, kind }];
     });
-  const blobs = readBlobs?.(authored.map(({ metadata }) => metadata[2] ?? ""));
+  // An entry that is not a blob is refused below, by its file name.
+  const blobs = readBlobs?.(
+    authored.flatMap(({ metadata }) =>
+      metadata[1] === "blob" ? [metadata[2] ?? ""] : [],
+    ),
+  );
+  const files: KnowledgeFile[] = [];
+  for (const { metadata, file, kind } of authored) {
+    if (
+      metadata[1] !== "blob" ||
+      // includes(undefined) is false, like any other mode.
+      !["100644", "100755"].includes(metadata[0] as string)
+    )
+      throw new Error(`Snapshot knowledge must be a regular file: ${file}`);
+    const oid = metadata[2];
+    if (!oid) throw new Error(`Missing snapshot object ID: ${file}`);
+    const content = new TextDecoder("utf-8", { fatal: true }).decode(
+      blobs?.get(oid) ?? readGit(["cat-file", "blob", oid]),
+    );
+    files.push({ file, kind, content });
+  }
+  return compileKnowledge(files);
+}
+
+/**
+ * The authored knowledge of a working tree, compiled as a snapshot of the
+ * same files would be: the files on disk, whatever Git holds of them.
+ */
+export function readWorkspaceKnowledge(
+  workspaceRoot: string,
+): ExtractionResult[] {
+  const files: KnowledgeFile[] = [];
+  const walk = (directory: string) => {
+    for (const entry of readdirSync(path.join(workspaceRoot, directory), {
+      withFileTypes: true,
+    })) {
+      const relative = `${directory}/${entry.name}`;
+      if (entry.isDirectory()) walk(relative);
+      else {
+        const kind = knowledgeKind(relative);
+        if (kind !== null)
+          files.push({
+            file: relative,
+            kind,
+            content: readFileSync(path.join(workspaceRoot, relative), "utf8"),
+          });
+      }
+    }
+  };
+  walk(".kb");
+  return compileKnowledge(files);
+}
+
+function compileKnowledge(
+  authored: readonly KnowledgeFile[],
+): ExtractionResult[] {
   const results: ExtractionResult[] = [];
   const relationships: RelationshipRecord[] = [];
   const compile: Record<
@@ -70,20 +130,7 @@ export function readSnapshotKnowledge(
       }
     },
   };
-  for (const { metadata, file, kind } of authored) {
-    if (
-      metadata[1] !== "blob" ||
-      // includes(undefined) is false, like any other mode.
-      !["100644", "100755"].includes(metadata[0] as string)
-    )
-      throw new Error(`Snapshot knowledge must be a regular file: ${file}`);
-    const oid = metadata[2];
-    if (!oid) throw new Error(`Missing snapshot object ID: ${file}`);
-    const content = new TextDecoder("utf-8", { fatal: true }).decode(
-      blobs?.get(oid) ?? readGit(["cat-file", "blob", oid]),
-    );
-    compile[kind](content, file);
-  }
+  for (const { file, kind, content } of authored) compile[kind](content, file);
   const byId = new Map<string, ExtractionResult>();
   const duplicates = new Map<string, ExtractionResult[]>();
   for (const result of results) {

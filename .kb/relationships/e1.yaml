@@ -195,13 +195,6 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-0e0d30041379
-  - type: implements
-    from: SYM-const-external-vocabulary-alignment-operations
-    to: REQ-kibi-vocabulary-alignment-settings
-    created_at: 2026-10-28T10:46:25.806Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-cff585ee2592
   - type: covered_by
     from: SYM-const-external-vocabulary-alignment-operations
     to: TEST-proof-external-vocabulary-alignment-operations
@@ -574,6 +567,20 @@ relationships:
     source: mcp://kibi/upsert
     id: rel-b4c450f96342
   - type: implements
+    from: SYM-snapshot-knowledge-read-workspace-knowledge
+    to: REQ-kibi-commit-gate-sibling-rules
+    created_at: 2026-12-18T16:26:55.861Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-1d2344063bb7
+  - type: covered_by
+    from: SYM-snapshot-knowledge-read-workspace-knowledge
+    to: TEST-kibi-commit-gate-sibling-rules
+    created_at: 2026-12-18T16:26:55.896Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-b911a83db7c8
+  - type: implements
     from: SYM-check-changeset-claims-route-runner-env
     to: REQ-changeset-claims-run-linked-tests
     created_at: 2026-12-19T04:28:41.713Z
@@ -601,3 +608,38 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-d72c04b42122
+  - type: implements
+    from: SYM-const-external-vocabulary-alignment-operations
+    to: REQ-kibi-vocabulary-alignment-settings-v2
+    created_at: 2026-12-22T10:47:23.585Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-9277aee0682e
+  - type: implements
+    from: SYM-features-sym-struct-dim
+    to: REQ-plugin-onboarding-structural-features
+    created_at: 2026-12-22T11:07:13.148Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-29f48ae86dfe
+  - type: covered_by
+    from: SYM-features-sym-struct-dim
+    to: TEST-plugin-onboarding
+    created_at: 2026-12-22T11:07:13.162Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-d9e6f37b402d
+  - type: implements
+    from: SYM-benchmarks-chart-benchmarks-chart-svg
+    to: REQ-documentation-landing-page-readme-display-fencebench
+    created_at: 2026-12-22T09:27:41.320Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-666d9f23f91c
+  - type: covered_by
+    from: SYM-benchmarks-chart-benchmarks-chart-svg
+    to: TEST-docs-site-pages
+    created_at: 2026-12-22T09:27:41.341Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-4ea203bf3d4f

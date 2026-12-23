@@ -1,22 +1,21 @@
 {
+  "extends": "../../../tsconfig.base.json",
   "compilerOptions": {
-    "target": "ES2022",
-    "module": "NodeNext",
-    "moduleResolution": "NodeNext",
-    "lib": ["ES2022"],
-    "types": ["node"],
-    "strict": true,
-    "noEmitOnError": false,
+    "composite": true,
+    "noEmitOnError": true,
     "sourceMap": true,
-    "declaration": false,
     "outDir": "./.compiled",
     "rootDir": ".",
-    "esModuleInterop": true,
-    "skipLibCheck": true,
-    "forceConsistentCasingInFileNames": true,
-    "noUncheckedIndexedAccess": true,
-    "exactOptionalPropertyTypes": true
+    "noPropertyAccessFromIndexSignature": false
   },
-  "include": ["opencode-plugin-local.test.ts"],
+  "references": [
+    {
+      "path": "../../../packages/agent-core"
+    },
+    {
+      "path": "../../../packages/opencode"
+    }
+  ],
+  "include": ["*.test.ts"],
   "exclude": ["packed", "dist", ".compiled", "node_modules"]
 }

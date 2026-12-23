@@ -19,6 +19,7 @@ import {
 } from "../../../src/operations/proof/code-runner.js";
 import { unsupportedLanguageReason } from "../../../src/operations/proof/code-languages.js";
 import * as swipl from "../../../src/prolog/swipl-resolver.js";
+import { utf8LocaleEnv } from "../../../src/prolog/utf8-transport.js";
 
 const BUN = process.execPath;
 const saved = {
@@ -87,15 +88,72 @@ function standIn(binDir: string, name: string, body: string): string {
 
 describe("TS_RESOLVE_HOOKS", () => {
   test("retries relative specifiers as TypeScript files", () => {
-    expect(TS_RESOLVE_HOOKS).toContain(
-      'const SUFFIXES = [".ts", ".tsx", ".mts", ".cts", ".js", ".mjs", "/index.ts", "/index.tsx", "/index.js"];',
+    for (const line of [
+      'const FILE_SUFFIXES = [".ts", ".tsx", ".mts", ".cts", ".js", ".mjs"];',
+      'const INDEX_SUFFIXES = ["/index.ts", "/index.tsx", "/index.js"];',
+      'if ((error?.code !== "ERR_MODULE_NOT_FOUND" && error?.code !== "ERR_UNSUPPORTED_DIR_IMPORT") || !/^\\.\\.?(\\/|$)/.test(specifier)) throw error;',
+      "const directory = /(\\/|(^|\\/)\\.\\.?)$/.test(specifier);",
+      'const base = directory ? specifier.replace(/\\/+$/, "") : specifier.replace(/\\.[cm]?js$/, "");',
+      "for (const suffix of directory ? INDEX_SUFFIXES : [...FILE_SUFFIXES, ...INDEX_SUFFIXES]) {",
+    ]) {
+      expect(TS_RESOLVE_HOOKS).toContain(line);
+    }
+  });
+
+  test("resolves directory barrel, trailing-slash, and .js-to-.ts imports in a real Node child process", () => {
+    const root = dir("node-ts-loader");
+    touch(path.join(root, "package.json"), '{"type":"module"}\n');
+    touch(
+      path.join(root, "barrel", "index.ts"),
+      "export const BARREL_VALUE: number = 41;\n",
     );
-    expect(TS_RESOLVE_HOOKS).toContain(
-      'if (error?.code !== "ERR_MODULE_NOT_FOUND" || !/^\\.\\.?\\//.test(specifier)) throw error;',
+    touch(
+      path.join(root, "helper.ts"),
+      "export const HELPER_VALUE: number = 1;\n",
     );
-    expect(TS_RESOLVE_HOOKS).toContain(
-      'const base = specifier.replace(/\\.[cm]?js$/, "");',
+    touch(
+      path.join(root, "plain.ts"),
+      'export const PLAIN_VALUE: string = "ok";\n',
     );
+    const entry = [
+      'import { register } from "node:module";',
+      `register("data:text/javascript," + encodeURIComponent(${JSON.stringify(TS_RESOLVE_HOOKS)}));`,
+      'const barrel = await import("./barrel");',
+      'const trailing = await import("./barrel/");',
+      'const helper = await import("./helper.js");',
+      'const plain = await import("./plain");',
+      "let nonRelativeCode = null;",
+      "try {",
+      '  await import("kibi-nonexistent-bare-package-9f2a");',
+      "} catch (err) {",
+      "  nonRelativeCode = err?.code ?? null;",
+      "}",
+      "console.log(JSON.stringify({",
+      "  sum: barrel.BARREL_VALUE + helper.HELPER_VALUE,",
+      "  trailing: trailing.BARREL_VALUE,",
+      "  plain: plain.PLAIN_VALUE,",
+      "  nonRelativeCode,",
+      "}));",
+    ].join("\n");
+    const run = spawnSyncThroughFiles(
+      "node",
+      [
+        "--experimental-strip-types",
+        "--no-warnings",
+        "--input-type=module",
+        "-e",
+        entry,
+      ],
+      { cwd: root, timeout: 30_000 },
+    );
+    expect(run.error).toBeUndefined();
+    expect(run.status).toBe(0);
+    expect(JSON.parse(run.stdout.trim())).toStrictEqual({
+      sum: 42,
+      trailing: 41,
+      plain: "ok",
+      nonRelativeCode: "ERR_MODULE_NOT_FOUND",
+    });
   });
 });
 
@@ -355,6 +413,7 @@ console.log(JSON.stringify({
   rest,
   probe: process.env.KIBI_RUNNER_PROBE ?? null,
   home: process.env.SWI_HOME_DIR ?? null,
+  locale: process.env.LC_CTYPE ?? null,
 }));`,
     );
     const resolve = spyOn(swipl, "resolveSwipl").mockImplementation(
@@ -373,6 +432,9 @@ console.log(JSON.stringify({
         rest: ["--", "plan"],
         probe: "kept",
         home: "/opt/swipl-home",
+        // Under a locale that is not UTF-8 the script still starts in a
+        // folder whose name has non-ASCII letters.
+        locale: utf8LocaleEnv().LC_CTYPE ?? process.env.LC_CTYPE ?? null,
       },
       language: "prolog",
     });

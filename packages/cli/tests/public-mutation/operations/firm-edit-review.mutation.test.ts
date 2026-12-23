@@ -431,6 +431,93 @@ describe("executeReviewFirmEdit", () => {
     expect(existsSync(path.join(root, written))).toBe(true);
   });
 
+  test("a receipt says how many lines its hash covers when plain comments were left out", async () => {
+    const root = workspace();
+    const commented = [
+      "export function expireKey(at: number, now: number): boolean {",
+      "  // keys live ninety days",
+      "  return now - at > 90;",
+      "}",
+      "",
+    ].join("\n");
+    write(root, "src/keys.ts", commented);
+    const withComments: ReviewFirmEditDeps = {
+      ...deps,
+      symbolsOf: async () => [symbol("expireKey", 1, 4, ["REQ-key-expiry"])],
+    };
+    const result = await executeReviewFirmEdit(
+      { reviews: [entry()] },
+      context(root),
+      withComments,
+    );
+    const [receipt] = (
+      result.structuredContent as { receipts: Record<string, unknown>[] }
+    ).receipts;
+    // Four lines in the span, three in the hash, and the rule began at its top.
+    expect(receipt).toMatchObject({
+      startLine: 1,
+      endLine: 4,
+      codeLines: 3,
+      codeHash: firmEditCodeHash(commented, 1, 4, { path: "src/keys.ts" }),
+    });
+    expect(receipt).not.toHaveProperty("stripFrom");
+    expect(
+      parseFirmEditReceipt(
+        readFileSync(path.join(root, receiptFile("expireKey")), "utf8"),
+      ),
+    ).toMatchObject({ codeLines: 3 });
+
+    // A span with no plain comment records no line count.
+    write(root, "src/keys.ts", SOURCE);
+    const plain = await executeReviewFirmEdit(
+      { reviews: [entry()] },
+      context(root),
+      deps,
+    );
+    expect(
+      (plain.structuredContent as { receipts: Record<string, unknown>[] })
+        .receipts[0],
+    ).not.toHaveProperty("codeLines");
+  });
+
+  test("a whole-file receipt records where plain comments began to be left out", async () => {
+    const root = workspace();
+    const file = `// header stays part of the code\n${[
+      "export function expireKey(at: number, now: number): boolean {",
+      "  // keys live ninety days",
+      "  return now - at > 90;",
+      "}",
+      "",
+    ].join("\n")}`;
+    write(root, "src/keys.ts", file);
+    const result = await executeReviewFirmEdit(
+      { reviews: [entry({ symbol: "keys module" })] },
+      context(root),
+      {
+        ...deps,
+        symbolsOf: async () => [symbol("expireKey", 2, 5, [])],
+        indexedSymbols: () => [
+          {
+            id: "SYM-keys-module",
+            title: "keys module",
+            implements: ["REQ-key-expiry"],
+            coveredBy: [],
+            executableFor: [],
+          },
+        ],
+      },
+    );
+    const [receipt] = (
+      result.structuredContent as { receipts: Record<string, unknown>[] }
+    ).receipts;
+    expect(receipt).toMatchObject({
+      startLine: 1,
+      endLine: 6,
+      codeLines: 5,
+      stripFrom: 1,
+    });
+  });
+
   test("a coarse symbol is bound to its whole file, as the commit gate judges it", async () => {
     const root = workspace();
     const coarse = (extra: Partial<IndexedSymbol>): ReviewFirmEditDeps => ({
@@ -770,6 +857,42 @@ describe("executeReviewFirmEdit", () => {
           receipt.endLine,
         ]),
       ).toEqual([["helper", FIRM_EDIT_REMOVED_CODE_HASH, 0, 0]]);
+    });
+
+    test("reads HEAD's knowledge once per call, however many reviews need it", async () => {
+      const root = workspace();
+      manifest(root, "src/utils.ts");
+      let reads = 0;
+      const counting: ReviewFirmEditDeps = {
+        ...withHead("extractor-limitation"),
+        headKnowledge: () => {
+          reads += 1;
+          return [
+            record("helper", "src/keys.ts", "extractor-limitation"),
+            record("other", "src/keys.ts", "extractor-limitation"),
+          ];
+        },
+      };
+      const call = () =>
+        executeReviewFirmEdit(
+          {
+            reviews: [entry({ symbol: "helper" }), entry({ symbol: "other" })],
+            dryRun: true,
+          },
+          context(root),
+          counting,
+        );
+      const result = await call();
+      expect(result.structuredContent).toMatchObject({
+        receipts: [
+          { symbol: "helper", codeHash: FIRM_EDIT_REMOVED_CODE_HASH },
+          { symbol: "other", codeHash: FIRM_EDIT_REMOVED_CODE_HASH },
+        ],
+      });
+      expect(reads).toBe(1);
+      // A later call reads it afresh.
+      await call();
+      expect(reads).toBe(2);
     });
 
     test("is refused without a reason, for another file, or while a record still links it", async () => {

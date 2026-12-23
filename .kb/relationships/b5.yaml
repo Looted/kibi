@@ -580,3 +580,66 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-a108c94cf2fd
+  - type: assumes
+    from: SCEN-NEG-plugin-onboarding-integrity
+    to: FACT-NEG-plugin-onboarding-network-or-drift
+    created_at: 2026-12-22T11:01:59.756Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-2b0cf90fb4c2
+  - type: verified_by
+    from: SCEN-NEG-plugin-onboarding-integrity
+    to: TEST-plugin-onboarding
+    created_at: 2026-12-22T11:01:59.811Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-47d06bc34217
+  - type: assumes
+    from: SCEN-NEG-plugin-onboarding-integrity
+    to: FACT-NEG-plugin-onboarding-deterministic-tokenizer
+    created_at: 2026-12-22T11:25:21.035Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-4ba36774029e
+  - type: assumes
+    from: SCEN-NEG-plugin-onboarding-integrity
+    to: FACT-NEG-plugin-onboarding-structural-dim-16
+    created_at: 2026-12-22T11:25:24.737Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-9784a01d3194
+  - type: verified_by
+    from: REQ-kibi-start-swi-prolog-engine-workspace
+    to: TEST-write-routes-awkward-points
+    created_at: 2026-12-20T00:19:21.595Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-dd7defa41bab
+  - type: constrains
+    from: REQ-kibi-start-swi-prolog-engine-workspace
+    to: FACT-kibi-prolog-engine-subject
+    created_at: 2026-12-20T00:25:30.496Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-2f0f3ab6d667
+  - type: requires_property
+    from: REQ-kibi-start-swi-prolog-engine-workspace
+    to: FACT-kibi-prolog-engine-starts-in-non-ascii-workspace
+    created_at: 2026-12-20T00:25:30.533Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-c9f0e1690e1c
+  - type: specified_by
+    from: REQ-kibi-start-swi-prolog-engine-workspace
+    to: SCEN-start-engine-non-ascii
+    created_at: 2026-12-20T01:34:45.156Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-e286dc0a62f9
+  - type: specified_by
+    from: REQ-kibi-start-swi-prolog-engine-workspace
+    to: SCEN-NEG-start-engine-non-ascii
+    created_at: 2026-12-20T01:34:45.214Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-4562a434d177

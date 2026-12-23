@@ -608,3 +608,31 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-b9d73346cf68
+  - type: implements
+    from: SYM-error-report-kibi-print-error
+    to: REQ-engine-daemon-refuse-goal-sent-query
+    created_at: 2026-12-23T04:32:09.102Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-f06057c835bc
+  - type: covered_by
+    from: SYM-error-report-kibi-print-error
+    to: TEST-engine-socket-goal-allow-list
+    created_at: 2026-12-23T04:32:09.165Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-1bea852cb128
+  - type: implements
+    from: SYM-proof-proofCompactCommand
+    to: REQ-kibi-proof-receipt-compaction
+    created_at: 2026-12-21T16:05:06.474Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-8290d45008b9
+  - type: covered_by
+    from: SYM-proof-proofCompactCommand
+    to: TEST-kibi-proof-receipt-compaction-cli
+    created_at: 2026-12-21T16:05:06.497Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-50b0ada301ec

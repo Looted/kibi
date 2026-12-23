@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-onboarding-harvester-validation-and-builtin",
+  "sourceFile": "packages/plugin-sdk/src/protocol.ts",
+  "symbol": "ONBOARDING_HARVESTER_CAPABILITY_ID",
+  "verdict": "not_applicable",
+  "note": "ONBOARDING_HARVESTER_CAPABILITY_ID belongs to REQ-onboarding-harvester-input-contract (SDK capability ID, closed enums, and doc/symbol input type definitions) and does not implement REQ-onboarding-harvester-validation-and-builtin (SDK runtime result/provider validation and the BuiltinOnboardingHarvester baseline), which is owned by a separate layer.",
+  "statementHash": "sha256:b77d2700e54e3eea9038ee8b1663314391d27cb6cc5cb3aad9d5ee50b07f4c51",
+  "codeHash": "sha256:63c40e3ea82e2c8d7088416466e1186db16c062567d59a07724136e52e5d203a",
+  "recordedAt": "2026-12-22T23:38:58.970Z"
+}

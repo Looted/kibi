@@ -29,6 +29,7 @@ import {
 import os from "node:os";
 import path from "node:path";
 import { resolveSwipl, swiplChildEnv } from "../../prolog/swipl-resolver.js";
+import { utf8LocaleEnv } from "../../prolog/utf8-transport.js";
 import {
   type CodeLanguage,
   codeLanguage,
@@ -47,15 +48,20 @@ import {
 // Node's type stripping resolves only exact specifiers. TypeScript apps
 // import relative modules without an extension, or with `.js` for a `.ts`
 // file; this resolve hook retries those as the TypeScript files they name.
+// As in TypeScript, a file comes before a directory of the same name, and a
+// specifier that can only name a directory (`.`, `..`, or a trailing slash)
+// resolves to its index, never to a file beside the directory.
 export const TS_RESOLVE_HOOKS = `
-const SUFFIXES = [".ts", ".tsx", ".mts", ".cts", ".js", ".mjs", "/index.ts", "/index.tsx", "/index.js"];
+const FILE_SUFFIXES = [".ts", ".tsx", ".mts", ".cts", ".js", ".mjs"];
+const INDEX_SUFFIXES = ["/index.ts", "/index.tsx", "/index.js"];
 export async function resolve(specifier, context, next) {
   try {
     return await next(specifier, context);
   } catch (error) {
-    if (error?.code !== "ERR_MODULE_NOT_FOUND" || !/^\\.\\.?\\//.test(specifier)) throw error;
-    const base = specifier.replace(/\\.[cm]?js$/, "");
-    for (const suffix of SUFFIXES) {
+    if ((error?.code !== "ERR_MODULE_NOT_FOUND" && error?.code !== "ERR_UNSUPPORTED_DIR_IMPORT") || !/^\\.\\.?(\\/|$)/.test(specifier)) throw error;
+    const directory = /(\\/|(^|\\/)\\.\\.?)$/.test(specifier);
+    const base = directory ? specifier.replace(/\\/+$/, "") : specifier.replace(/\\.[cm]?js$/, "");
+    for (const suffix of directory ? INDEX_SUFFIXES : [...FILE_SUFFIXES, ...INDEX_SUFFIXES]) {
       try {
         return await next(base + suffix, context);
       } catch {}
@@ -238,7 +244,11 @@ export function runCodeEvaluator(
       {
         command: swipl.bin,
         argv: [scriptFile, "--"],
-        env: { ...process.env, ...swiplChildEnv(swipl) },
+        env: {
+          ...process.env,
+          ...utf8LocaleEnv(),
+          ...swiplChildEnv(swipl),
+        },
       },
     ];
   } else if (language === "python")

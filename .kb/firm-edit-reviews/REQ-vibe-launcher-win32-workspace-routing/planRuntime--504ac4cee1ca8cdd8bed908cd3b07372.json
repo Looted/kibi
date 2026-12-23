@@ -4,10 +4,11 @@
   "sourceFile": "packages/vibe/bin/kibi-runtime.mjs",
   "symbol": "planRuntime",
   "verdict": "keeps",
-  "note": "Drive-letter workspaces still run natively, UNC workspaces still wrap through the named distro, the force flags behave as before and an unconvertible forced path is still a hard error; a WSL workspace with no usable Node.js 22+ is now an error too instead of a silent native spawn (runtime.test.mjs).",
+  "note": "JSDoc parameter/return annotations and bracket index accesses for strict TypeScript checking; runtime behavior is unchanged.",
   "statementHash": "sha256:30313b675da3c49cbb60f99a2227468cbaf584fe83287fa1fbfbc787286a9388",
-  "codeHash": "sha256:d3349ec3287341b44cef993bc11869fca0d1987fa7f09f7050e2f77d9274e95d",
-  "startLine": 379,
-  "endLine": 417,
-  "recordedAt": "2026-11-24T10:07:00.249Z"
+  "codeHash": "sha256:9288c09114690c79fe8b242d6cb479a027621c1968924791cad83306021f6b13",
+  "startLine": 399,
+  "endLine": 459,
+  "codeLines": 59,
+  "recordedAt": "2026-12-21T20:15:48.867Z"
 }

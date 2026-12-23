@@ -54,9 +54,10 @@ export function encodeQueryFrame(
   connection: number,
   id: number,
   goal: string,
+  kind: "Q" | "C" = "Q",
 ): Buffer {
   return Buffer.from(
-    `Q ${connection} ${id} ${Buffer.byteLength(goal, "utf8")}\n${goal}`,
+    `${kind} ${connection} ${id} ${Buffer.byteLength(goal, "utf8")}\n${goal}`,
     "utf8",
   );
 }
@@ -100,6 +101,7 @@ export class FrameReader {
         state.remaining -= take;
         this.countBytes(take);
         rest = rest.subarray(take);
+        if (this.overflowed) break;
         if (state.remaining === 0) {
           this.finishSegment(state, frames);
         }
@@ -111,9 +113,9 @@ export class FrameReader {
         break;
       }
       this.appendLine(rest.subarray(0, newline));
-      this.countBytes(newline + 1);
+      const lineLength = this.lineBytes + 1;
       rest = rest.subarray(newline + 1);
-      this.finishLine(frames);
+      this.finishLine(lineLength, frames);
     }
     return frames;
   }
@@ -145,7 +147,7 @@ export class FrameReader {
     return text;
   }
 
-  private finishLine(frames: ResponseFrame[]): void {
+  private finishLine(lineLength: number, frames: ResponseFrame[]): void {
     const text = this.takeLine();
     const state = this.state;
     if (state.kind === "header") {
@@ -159,6 +161,8 @@ export class FrameReader {
         return;
       }
       this.seenFrame = true;
+      this.countBytes(lineLength);
+      if (this.overflowed) return;
       const frame: PartialFrame = {
         id: Number(match[1]),
         status: match[2] as "T" | "F",
@@ -169,6 +173,8 @@ export class FrameReader {
       return;
     }
     // A length line.
+    this.countBytes(lineLength);
+    if (this.overflowed) return;
     const bytes = /^\d+$/.test(text) ? Number(text) : Number.NaN;
     if (Number.isNaN(bytes)) {
       throw new FrameProtocolError(`bad segment length "${text}"`);

@@ -12,6 +12,12 @@ import {
   type PredicateSchemaDefinition,
 } from "./capabilities/ontology-pack.js";
 import {
+  NEW_PROPERTY_CHOICE,
+  type PropertyAlignmentV1,
+  type PropertyValueDimension,
+  type RankPropertiesResult,
+} from "./capabilities/property-alignment.js";
+import {
   SEMANTIC_LANES,
   SEMANTIC_SIGNAL_KINDS,
   type SemanticClassificationDecision,
@@ -45,8 +51,10 @@ import {
   type CapabilityId,
   KIBI_PLUGIN_API_VERSION,
   type KibiPluginV1,
+  ONBOARDING_HARVESTER_CAPABILITY_ID,
   ONTOLOGY_PACK_CAPABILITY_ID,
   PLUGIN_MODES,
+  PROPERTY_ALIGNMENT_CAPABILITY_ID,
   type PluginMode,
   type PluginPermissions,
   type ProjectKibiConfig,
@@ -59,6 +67,10 @@ import {
   VOCABULARY_ALIGNMENT_CAPABILITY_ID,
 } from "./protocol.js";
 import {
+  validateHarvestOnboardingResult,
+  validateOnboardingHarvester,
+} from "./validate-onboarding-harvester.js";
+import {
   validateReferenceExtractionResult,
   validateReferenceExtractor,
 } from "./validate-reference-extractor.js";
@@ -70,6 +82,8 @@ import { PluginValidationError } from "./validation-error.js";
 
 export {
   PluginValidationError,
+  validateHarvestOnboardingResult,
+  validateOnboardingHarvester,
   validateReferenceExtractionResult,
   validateReferenceExtractor,
   validateSearchHintsResult,
@@ -134,9 +148,11 @@ export function isCapabilityId(value: string): value is CapabilityId {
     value === SYMBOL_EXTRACTOR_CAPABILITY_ID ||
     value === SYMBOL_EXTRACTOR_V2_CAPABILITY_ID ||
     value === VOCABULARY_ALIGNMENT_CAPABILITY_ID ||
+    value === PROPERTY_ALIGNMENT_CAPABILITY_ID ||
     value === CHECK_POLICY_CAPABILITY_ID ||
     value === SEARCH_HINTS_CAPABILITY_ID ||
-    value === REFERENCE_EXTRACTOR_CAPABILITY_ID
+    value === REFERENCE_EXTRACTOR_CAPABILITY_ID ||
+    value === ONBOARDING_HARVESTER_CAPABILITY_ID
   );
 }
 
@@ -267,6 +283,31 @@ function validateVocabularyAlignment(value: unknown): VocabularyAlignmentV1 {
   };
 }
 
+function validatePropertyAlignment(value: unknown): PropertyAlignmentV1 {
+  if (!isRecord(value) || typeof value.rankProperties !== "function") {
+    throw new PluginValidationError(
+      "INVALID_CAPABILITY",
+      "propertyAlignment must expose rankProperties()",
+    );
+  }
+  let model: string | undefined;
+  if (value.model !== undefined) {
+    if (typeof value.model !== "string" || value.model.trim() === "") {
+      throw new PluginValidationError(
+        "INVALID_CAPABILITY",
+        "propertyAlignment.model must be a non-empty string when provided",
+      );
+    }
+    model = value.model.trim();
+  }
+  return {
+    id: requireString(value.id, "propertyAlignment.id", "INVALID_CAPABILITY"),
+    rankProperties:
+      value.rankProperties as PropertyAlignmentV1["rankProperties"],
+    ...(model !== undefined ? { model } : {}),
+  };
+}
+
 function validateSymbolExtractorV2(value: unknown): SymbolExtractorV2 {
   if (
     !isRecord(value) ||
@@ -345,6 +386,14 @@ export function validateKibiPlugin(value: unknown): KibiPluginV1 {
     });
   }
 
+  if (value.capabilities.propertyAlignment !== undefined) {
+    Object.assign(capabilities, {
+      propertyAlignment: validatePropertyAlignment(
+        value.capabilities.propertyAlignment,
+      ),
+    });
+  }
+
   if (value.capabilities.checkPolicy !== undefined) {
     Object.assign(capabilities, {
       checkPolicy: validateCheckPolicy(value.capabilities.checkPolicy),
@@ -365,15 +414,25 @@ export function validateKibiPlugin(value: unknown): KibiPluginV1 {
     });
   }
 
+  if (value.capabilities.onboardingHarvester !== undefined) {
+    Object.assign(capabilities, {
+      onboardingHarvester: validateOnboardingHarvester(
+        value.capabilities.onboardingHarvester,
+      ),
+    });
+  }
+
   if (
     capabilities.semanticClassifier === undefined &&
     capabilities.ontologyPack === undefined &&
     capabilities.symbolExtractor === undefined &&
     capabilities.symbolExtractorV2 === undefined &&
     capabilities.vocabularyAlignment === undefined &&
+    capabilities.propertyAlignment === undefined &&
     capabilities.checkPolicy === undefined &&
     capabilities.searchHints === undefined &&
-    capabilities.referenceExtractor === undefined
+    capabilities.referenceExtractor === undefined &&
+    capabilities.onboardingHarvester === undefined
   ) {
     throw new PluginValidationError(
       "INVALID_CAPABILITY",
@@ -387,9 +446,11 @@ export function validateKibiPlugin(value: unknown): KibiPluginV1 {
     capabilities.symbolExtractor?.id,
     capabilities.symbolExtractorV2?.id,
     capabilities.vocabularyAlignment?.id,
+    capabilities.propertyAlignment?.id,
     capabilities.checkPolicy?.id,
     capabilities.searchHints?.id,
     capabilities.referenceExtractor?.id,
+    capabilities.onboardingHarvester?.id,
   ].filter((entry): entry is string => typeof entry === "string");
   if (new Set(capabilityIds).size !== capabilityIds.length) {
     throw new PluginValidationError(
@@ -1222,6 +1283,116 @@ export function validateCompareClaimsResult(
     };
   });
   return { judgments };
+}
+
+function propertyDimensionsIncompatible(
+  left: PropertyValueDimension | undefined,
+  right: PropertyValueDimension | undefined,
+): boolean {
+  if (!left || !right || left === "unknown" || right === "unknown") {
+    return false;
+  }
+  return left !== right;
+}
+
+/**
+ * Validate a rankProperties result against the clauses and candidates that
+ * were sent, enforcing both candidate-set containment and physical-dimension
+ * compatibility.
+ */
+export function validateRankPropertiesResult(
+  value: unknown,
+  clauses: readonly {
+    readonly claimKey: string;
+    readonly valueDimension?: PropertyValueDimension;
+    readonly candidates: readonly {
+      readonly propertyKey: string;
+      readonly valueDimension?: PropertyValueDimension;
+    }[];
+  }[],
+): RankPropertiesResult {
+  if (!isRecord(value) || !Array.isArray(value.decisions)) {
+    throw new PluginValidationError(
+      "INVALID_CAPABILITY_RESULT",
+      "rankProperties result must include decisions[]",
+    );
+  }
+  const byClause = new Map(
+    clauses.map((clause) => [
+      clause.claimKey,
+      {
+        valueDimension: clause.valueDimension,
+        candidates: new Map(
+          clause.candidates.map((candidate) => [
+            candidate.propertyKey,
+            candidate,
+          ]),
+        ),
+      },
+    ]),
+  );
+  const seen = new Set<string>();
+  const decisions = value.decisions.map((decision, index) => {
+    if (!isRecord(decision)) {
+      throw new PluginValidationError(
+        "INVALID_CAPABILITY_RESULT",
+        `decisions[${index}] must be an object`,
+      );
+    }
+    const claimKey = requireString(
+      decision.claimKey,
+      `decisions[${index}].claimKey`,
+      "INVALID_CAPABILITY_RESULT",
+    );
+    const clauseMeta = byClause.get(claimKey);
+    if (clauseMeta === undefined) {
+      throw new PluginValidationError(
+        "INVALID_CAPABILITY_RESULT",
+        `foreign claimKey '${claimKey}' is not in the supplied rankProperties input`,
+      );
+    }
+    if (seen.has(claimKey)) {
+      throw new PluginValidationError(
+        "INVALID_CAPABILITY_RESULT",
+        `duplicate decision for claimKey '${claimKey}'`,
+      );
+    }
+    seen.add(claimKey);
+    const choice = requireString(
+      decision.choice,
+      `decisions[${index}].choice`,
+      "INVALID_CAPABILITY_RESULT",
+    );
+    if (choice !== NEW_PROPERTY_CHOICE) {
+      const matched = clauseMeta.candidates.get(choice);
+      if (matched === undefined) {
+        throw new PluginValidationError(
+          "INVALID_CAPABILITY_RESULT",
+          `decisions[${index}].choice '${choice}' is neither a supplied candidate nor ${NEW_PROPERTY_CHOICE}`,
+        );
+      }
+      if (
+        propertyDimensionsIncompatible(
+          clauseMeta.valueDimension,
+          matched.valueDimension,
+        )
+      ) {
+        throw new PluginValidationError(
+          "INVALID_CAPABILITY_RESULT",
+          `decisions[${index}].choice '${choice}' has incompatible dimension '${matched.valueDimension}' for clause dimension '${clauseMeta.valueDimension}'`,
+        );
+      }
+    }
+    return {
+      claimKey,
+      choice,
+      confidence: requireUnitInterval(
+        decision.confidence,
+        `decisions[${index}].confidence`,
+      ),
+    };
+  });
+  return { decisions };
 }
 
 const V2_FORBIDDEN_PROVENANCE_FIELDS = [

@@ -699,3 +699,52 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-4b3ebd8e8240
+  - type: implements
+    from: SYM-requirement-statements-requirement-document-path
+    to: REQ-kb-review-firm-edit-find-requirement
+    created_at: 2026-12-20T00:17:24.059Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-af6734c47fe4
+  - type: covered_by
+    from: SYM-requirement-statements-requirement-document-path
+    to: TEST-write-routes-awkward-points
+    created_at: 2026-12-20T00:28:08.960Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-857ee41342a4
+  - type: validates
+    from: TEST-plugin-local-semantic
+    to: SCEN-plugin-local-semantic-offline-parity
+    created_at: 2026-12-21T22:21:08.577Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-60d8756aec50
+  - type: validates
+    from: TEST-plugin-local-semantic
+    to: SCEN-NEG-plugin-local-semantic-integrity
+    created_at: 2026-12-21T22:21:08.687Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-29d793c9ce9d
+  - type: assumes
+    from: SCEN-sibling-rules-rename-pairing-confirmed
+    to: FACT-sibling-rules-rename-pairing-confirmed
+    created_at: 2026-12-22T01:25:09.146Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-b53befffc945
+  - type: verified_by
+    from: SCEN-sibling-rules-rename-pairing-confirmed
+    to: TEST-kibi-commit-gate-sibling-rules
+    created_at: 2026-12-22T01:25:09.205Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-c29af5028eab
+  - type: verified_by
+    from: SCEN-sibling-rules-rename-pairing-confirmed
+    to: TEST-kibi-sibling-rule-verdicts
+    created_at: 2026-12-22T01:25:09.243Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-d8d00a4c774f
