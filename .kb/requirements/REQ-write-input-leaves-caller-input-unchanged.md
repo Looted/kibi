@@ -5,6 +5,8 @@ priority: must
 origin:
   kind: agent
   recorded_at: '2026-12-23T10:59:57.809Z'
+  ref: 'Approved as written on 2026-12-23: "A write operation must read other spellings from a copy of the caller''s input and leave the caller''s input unchanged."'
+  approved_by: maintainer
 rationale: A refused write and its retry name the values the caller sent, so reading them must not change that input.
 semantic_text: A write operation must read other spellings from a copy of the caller's input and leave the caller's input unchanged.
 semantic_inventory_version: kibi.semantic-inventory.v1
