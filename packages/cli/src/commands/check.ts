@@ -24,7 +24,6 @@ import {
 } from "@getkibi/agent-core/kibi-level";
 import type { SourceAnalysisResult } from "@getkibi/plugin-sdk";
 import { EngineClient } from "../engine.js";
-import { isCliTraceOrDebugEnabled } from "../env.js";
 import { extractFromManifestString } from "../extractors/manifest.js";
 import {
   type ExtractionResult,
@@ -63,12 +62,12 @@ import {
   hasBlockingImpactDiagnostics,
 } from "../public/impact-diagnostics.js";
 import type { QualityDiagnostic } from "../public/impact-diagnostics.js";
+import { createDecisionGateDiagnostics } from "../public/impact/decision-gate.js";
 import {
   createFirmEditGateDiagnostics,
   firmEditReviewPlan,
   treeCodeContradictions,
 } from "../public/impact/firm-edit-gate.js";
-import { createDecisionGateDiagnostics } from "../public/impact/decision-gate.js";
 import { stagedFirmEditGateOptions } from "../public/impact/firm-edit-staged.js";
 import { readImpactManifestResults } from "../public/impact/manifest.js";
 import {
@@ -92,11 +91,11 @@ import {
 } from "../public/operations/source-quarantine.js";
 import type { SymbolDebt } from "../public/operations/symbol-debt.js";
 import { refreshDetachedSnapshot } from "../runtime/detached-snapshot.js";
+import { collectDecisions } from "../signoff/collect.js";
 import {
   DECISION_APPROVALS_DIR,
   readApprovals,
 } from "../signoff/decision-approvals.js";
-import { collectDecisions } from "../signoff/collect.js";
 import { amendsRootCommit } from "../traceability/commit-amend.js";
 import { createEarlyWork } from "../traceability/early-work.js";
 import {

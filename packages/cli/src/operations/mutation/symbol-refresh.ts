@@ -11,7 +11,6 @@ import { load as parseYaml } from "js-yaml";
 import {
   CoordinateArtifactError,
   type SymbolCoordinateWriteEntry,
-  type SymbolCoordinatesRecord,
   coarseCoordinateSpan,
   coordinateIdentityHash,
   coordinateSourceHash,

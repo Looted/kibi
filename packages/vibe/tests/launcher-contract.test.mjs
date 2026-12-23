@@ -48,8 +48,9 @@ const MCP_TOOLS_FIXTURE = join(
 );
 const EXPECTED_KB_TOOLS = JSON.parse(
   readFileSync(MCP_TOOLS_FIXTURE, "utf8"),
-).tools.map((tool) => tool.name);
+).tools.map((/** @type {{ name: string }} */ tool) => tool.name);
 
+/** @param {string[]} args @param {string} cwd */
 function rpcSpawn(args, cwd) {
   return spawn(process.execPath, args, {
     cwd,
@@ -58,6 +59,7 @@ function rpcSpawn(args, cwd) {
 }
 
 /** Run an MCP initialize + tools/list round trip against the launcher. */
+/** @param {string} launcher @param {string} cwd */
 function handshake(launcher, cwd, timeoutMs = 120_000) {
   return new Promise((resolvePromise, rejectPromise) => {
     const child = rpcSpawn([launcher], cwd);
@@ -133,6 +135,7 @@ function handshake(launcher, cwd, timeoutMs = 120_000) {
  * Run a hook script with a JSON payload on stdin; return {code, stdout, stderr}.
  * Like Vibe, the process runs in the plugin root, not the session folder.
  */
+/** @param {string} script @param {unknown} payload */
 function runHook(script, payload, cwd = PLUGIN_ROOT, timeoutMs = 180_000) {
   return new Promise((resolvePromise, rejectPromise) => {
     const child = rpcSpawn([script], cwd);
@@ -197,7 +200,9 @@ test(
   },
   async () => {
     const result = await handshake(LAUNCHER, REPO_ROOT);
-    const tools = (result.tools ?? []).map((t) => t.name).sort();
+    const tools = (result.tools ?? [])
+      .map((/** @type {{ name: string }} */ t) => t.name)
+      .sort();
     assert.deepEqual(tools, [...EXPECTED_KB_TOOLS].sort());
   },
 );

@@ -107,7 +107,9 @@ describe("canonical package catalog", () => {
   });
 
   test("packed e2e pack list matches the canonical CI pack slice", () => {
-    expect([...packagesForPack].sort()).toEqual([...PACKED_E2E_DIRS].sort());
+    expect([...packagesForPack].sort() as string[]).toEqual(
+      [...PACKED_E2E_DIRS].sort() as string[],
+    );
     expect(dirsForSlice("packed-e2e")).toEqual([...PACKED_E2E_DIRS]);
   });
 
@@ -206,7 +208,7 @@ describe("canonical package catalog", () => {
       const expectedPackages = DEFAULT_INSTALL_DIRS.map((dir) => {
         const entry = PACKAGE_CATALOG.find((item) => item.dir === dir);
         expect(entry).toBeDefined();
-        return entry?.npmName;
+        return entry?.npmName ?? "";
       }).sort();
 
       expect(Object.keys(manifest.dependencies).sort()).toEqual(
@@ -251,8 +253,9 @@ describe("tree-sitter language packs", () => {
     expect(packLanguages.length).toBeGreaterThan(0);
     for (const language of packLanguages) {
       const dir = (language.pack as string).replace(/^@getkibi\//, "");
-      expect(PUBLISHABLE_DIRS).toContain(dir);
-      expect(PUBLISHABLE_DIRS.indexOf(dir)).toBeLessThan(
+      const publishableDirs: readonly string[] = PUBLISHABLE_DIRS;
+      expect(publishableDirs).toContain(dir);
+      expect(publishableDirs.indexOf(dir)).toBeLessThan(
         PUBLISHABLE_DIRS.indexOf("plugin-treesitter"),
       );
       const pack = JSON.parse(

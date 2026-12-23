@@ -3,6 +3,7 @@
 // Pure/injected fakes only: no wsl.exe, no real spawns, no network.
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
+import { EventEmitter } from "node:events";
 import {
   existsSync,
   mkdirSync,
@@ -16,12 +17,13 @@ import {
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import test from "node:test";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 
 // Keep the launcher's per-user cache/log files inside a throwaway dir.
 const SANDBOX_TMP = mkdtempSync(join(tmpdir(), "kibi-vibe-test-tmp-"));
 process.env.TMPDIR = SANDBOX_TMP;
 import {
+  KIBI_MCP_PACKAGES,
   WSL_NODE_PROBE_SCRIPT,
   buildWslArgs,
   debugLaunch,
@@ -34,8 +36,9 @@ import {
   probeWslNode,
   resolveMcpHost,
   resolvePackageBin,
-  KIBI_MCP_PACKAGES,
   resolveWorkspace,
+  serveDeferredMcpServer,
+  spawnKibiCli,
   toWslPath,
 } from "../bin/kibi-runtime.mjs";
 
@@ -66,9 +69,10 @@ test("toWslPath converts UNC paths purely and drive paths via wslpath", () => {
     toWslPath("\\\\wsl.localhost\\Ubuntu-22.04\\home\\x"),
     "/home/x",
   );
+  /** @type {[string, string[]][]} */
   const calls = [];
   const fake = /** @type {any} */ (
-    (cmd, args) => {
+    (/** @type {string} */ cmd, /** @type {string[]} */ args) => {
       calls.push([cmd, args]);
       return { status: 0, stdout: "/mnt/c/Users/pfran\n" };
     }
@@ -89,9 +93,10 @@ test("toWslPath converts UNC paths purely and drive paths via wslpath", () => {
 });
 
 test("toWslPath hands a hostile drive path to wslpath as one literal argv entry", () => {
+  /** @type {[string, string[]][]} */
   const calls = [];
   const fake = /** @type {any} */ (
-    (cmd, args) => {
+    (/** @type {string} */ cmd, /** @type {string[]} */ args) => {
       calls.push([cmd, args]);
       return { status: 0, stdout: "/mnt/c/work/x\n" };
     }
@@ -105,14 +110,15 @@ test("toWslPath hands a hostile drive path to wslpath as one literal argv entry"
     ],
   ]);
   // No shell is involved: the program is wslpath, never bash/sh/-c.
-  const argv = /** @type {string[]} */ (calls[0][1]);
+  const argv = /** @type {string[]} */ (calls[0]?.[1]);
   assert.ok(!argv.some((a) => /^(?:bash|sh|-l?c)$/.test(a)));
 });
 
 test("toWslPath names the distro with -d when one is given", () => {
+  /** @type {string[][]} */
   const calls = [];
   const fake = /** @type {any} */ (
-    (cmd, args) => {
+    (/** @type {string} */ cmd, /** @type {string[]} */ args) => {
       calls.push(args);
       return { status: 0, stdout: "/mnt/d/proj\n" };
     }
@@ -331,7 +337,10 @@ test("planRuntime wraps in WSL on Windows with the UNC distro and never builds a
       toWslPath: () => "/mnt/c/work/$(calc)",
     },
   );
-  const evilArgs = buildWslArgs(evil, "/mnt/c/bin/kibi-mcp.mjs");
+  const evilArgs = buildWslArgs(
+    /** @type {Parameters<typeof buildWslArgs>[0]} */ (evil),
+    "/mnt/c/bin/kibi-mcp.mjs",
+  );
   assert.ok(evilArgs.includes("/mnt/c/work/$(calc)"));
   assert.ok(!evilArgs.some((a) => a.includes("calc)") && a.includes(" ")));
 });
@@ -479,9 +488,10 @@ test("parseWslNodeProbe reads sentinel lines and ignores login-profile noise", (
 });
 
 test("probeWslNode makes one wsl.exe call with the constant probe script and rejects old Node", () => {
+  /** @type {string[][]} */
   const calls = [];
   const fake = /** @type {any} */ (
-    (cmd, args) => {
+    (/** @type {string} */ cmd, /** @type {string[]} */ args) => {
       calls.push(args);
       return {
         status: 0,
@@ -626,7 +636,7 @@ test("resolvePackageBin prefers the workspace node_modules over require.resolve"
 test("resolvePackageBin takes @getkibi/mcp first and still finds the unscoped kibi-mcp", () => {
   const tmp = makeTmp();
   try {
-    const install = (name) => {
+    const install = (/** @type {string} */ name) => {
       const pkgDir = join(tmp, "node_modules", ...name.split("/"));
       mkdirSync(pkgDir, { recursive: true });
       writeFileSync(
@@ -709,7 +719,7 @@ test("debugLaunch is opt-in and writes a per-user 0600 log line inside a 0700 di
     debugLaunch({ kind: "on", workspace: "/x" });
     const dirs = readdirSync(tmp).filter((n) => n.startsWith("kibi-vibe-"));
     assert.equal(dirs.length, 1);
-    const dirPath = join(tmp, dirs[0]);
+    const dirPath = join(tmp, String(dirs[0]));
     assert.equal(
       statSync(dirPath).mode & 0o777,
       0o700,
@@ -765,4 +775,180 @@ test("packageVersion falls back to plugin.json, then to 0.0.0", () => {
   } finally {
     rmSync(tmp, { recursive: true, force: true });
   }
+});
+
+/**
+ * A Kibi workspace whose node_modules declares one bin.
+ * @param {string} packageName
+ * @param {string} binName
+ */
+function makeKibiWorkspace(packageName, binName) {
+  const root = makeTmp();
+  mkdirSync(join(root, ".kb"));
+  writeFileSync(join(root, ".kb", "manifest.json"), "{}");
+  const pkgDir = join(root, "node_modules", packageName);
+  mkdirSync(pkgDir, { recursive: true });
+  writeFileSync(
+    join(pkgDir, "package.json"),
+    JSON.stringify({ bin: { [binName]: `bin/${binName}` } }),
+  );
+  return { root, bin: join(pkgDir, "bin", binName) };
+}
+
+test("spawnKibiCli runs the project-local kibi bin directly with the caller's route", () => {
+  const { root, bin } = makeKibiWorkspace("@getkibi/cli", "kibi");
+  try {
+    /** @type {unknown[][]} */
+    const calls = [];
+    const child = {};
+    const env = { PATH: "/nowhere" };
+    const spawned = spawnKibiCli(
+      { mode: "direct", workspace: root },
+      ["status", "--input", "-"],
+      {
+        env,
+        spawnImpl: /** @type {any} */ (
+          (/** @type {unknown[]} */ ...args) => {
+            calls.push(args);
+            return child;
+          }
+        ),
+      },
+    );
+    assert.equal(spawned, child);
+    assert.deepEqual(calls, [
+      [
+        process.execPath,
+        [bin, "status", "--input", "-"],
+        { cwd: root, stdio: ["pipe", "inherit", "inherit"], env },
+      ],
+    ]);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("the deferred launcher answers for a root without Kibi, then hands the session to kibi-mcp once a Kibi root appears", async () => {
+  const { root, bin } = makeKibiWorkspace("@getkibi/mcp", "kibi-mcp");
+  const plain = makeTmp();
+  const signals = /** @type {const} */ (["SIGINT", "SIGTERM", "SIGHUP"]);
+  const signalListeners = signals.map((name) => process.listeners(name));
+  const stdinEvents = ["data", "end", "error"];
+  const stdinListeners = stdinEvents.map((name) =>
+    process.stdin.listeners(name),
+  );
+  const realWrite = process.stdout.write;
+  /** @type {any[]} */
+  const toClient = [];
+  /** @type {any[]} */
+  const toChild = [];
+  /** @type {unknown[][]} */
+  const spawns = [];
+  const child = Object.assign(new EventEmitter(), {
+    stdout: Object.assign(new EventEmitter(), { setEncoding() {} }),
+    stdin: {
+      destroyed: false,
+      /** @param {string} text */
+      write(text) {
+        toChild.push(JSON.parse(text));
+      },
+    },
+  });
+  /** @param {unknown} msg */
+  const fromClient = (msg) =>
+    process.stdin.emit("data", `${JSON.stringify(msg)}\n`);
+  /** @param {unknown} msg */
+  const fromChild = (msg) =>
+    child.stdout.emit("data", `${JSON.stringify(msg)}\n`);
+  /** @param {string} dir */
+  const answerRoots = (dir) =>
+    fromClient({
+      id: toClient.at(-1).id,
+      result: { roots: [{ uri: pathToFileURL(dir).href }] },
+    });
+  /** @type {Promise<number>} */
+  let served;
+  try {
+    process.stdout.write = /** @type {any} */ (
+      (/** @type {string} */ text) => {
+        toClient.push(JSON.parse(text));
+        return true;
+      }
+    );
+    served = /** @type {Promise<number>} */ (
+      serveDeferredMcpServer({
+        env: { KIBI_FORCE_DIRECT: "1" },
+        spawnImpl: /** @type {any} */ (
+          (/** @type {unknown[]} */ ...args) => {
+            spawns.push(args);
+            return child;
+          }
+        ),
+      })
+    );
+    fromClient({
+      id: 1,
+      method: "initialize",
+      params: { capabilities: { roots: {} } },
+    });
+    fromClient({ method: "notifications/initialized" });
+    assert.equal(toClient.at(-1).method, "roots/list");
+
+    // Held until the roots are known, then answered with no tools.
+    const rootsRequest = toClient.length;
+    const rootsId = toClient.at(-1).id;
+    fromClient({ id: 2, method: "tools/list" });
+    assert.equal(toClient.length, rootsRequest);
+    answerRoots(plain);
+    assert.deepEqual(toClient.at(-1), {
+      jsonrpc: "2.0",
+      id: 2,
+      result: { tools: [] },
+    });
+    assert.deepEqual(spawns, /** @type {unknown[][]} */ ([]));
+
+    fromClient({ method: "notifications/roots/list_changed" });
+    assert.equal(toClient.at(-1).id, rootsId);
+    answerRoots(root);
+    assert.equal(spawns.length, 1);
+    assert.deepEqual(spawns[0]?.slice(0, 2), [process.execPath, [bin]]);
+    assert.deepEqual(
+      toChild.map((msg) => msg.method),
+      ["initialize"],
+    );
+    assert.deepEqual(toChild[0].params, { capabilities: { roots: {} } });
+
+    // A request made during the child's handshake reaches it afterwards.
+    fromClient({ id: 3, method: "tools/list" });
+    assert.equal(toChild.length, 1);
+    fromChild({ jsonrpc: "2.0", id: toChild[0].id, result: {} });
+    assert.deepEqual(toChild.slice(1), [
+      { jsonrpc: "2.0", method: "notifications/initialized" },
+      { id: 3, method: "tools/list" },
+    ]);
+    assert.equal(toClient.at(-1).method, "notifications/tools/list_changed");
+    const reply = { jsonrpc: "2.0", id: 3, result: { tools: ["kb_search"] } };
+    fromChild(reply);
+    assert.deepEqual(toClient.at(-1), reply);
+  } finally {
+    process.stdout.write = realWrite;
+    child.emit("close", 0, null);
+    signals.forEach((name, index) => {
+      for (const listener of process.listeners(name))
+        if (!signalListeners[index]?.includes(listener))
+          process.removeListener(name, listener);
+    });
+    stdinEvents.forEach((name, index) => {
+      for (const listener of process.stdin.listeners(name))
+        if (!stdinListeners[index]?.includes(listener))
+          process.stdin.removeListener(
+            name,
+            /** @type {(...args: any[]) => void} */ (listener),
+          );
+    });
+    process.stdin.pause();
+    rmSync(root, { recursive: true, force: true });
+    rmSync(plain, { recursive: true, force: true });
+  }
+  assert.equal(await served, 0);
 });

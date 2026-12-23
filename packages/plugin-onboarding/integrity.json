@@ -51,13 +51,8 @@
     },
     {
       "path": "dist/features.d.ts",
-      "bytes": 1005,
-      "sha256": "8dc1876c7a0b43fa8d4a8d43a4b3caa72721cca7108845a2d4d2737216ff15bd"
-    },
-    {
-      "path": "dist/features.d.ts.map",
-      "bytes": 834,
-      "sha256": "ffe25b8375cb518e19d094b474998d8ac28c015870b5dc7ca5358e340ebdbcc6"
+      "bytes": 967,
+      "sha256": "b4a2c0747c3cc3b3cf0cb2fa4b8d07a237828044b64418e320b5e95f715af48d"
     },
     {
       "path": "dist/features.js",
@@ -66,28 +61,18 @@
     },
     {
       "path": "dist/index.d.ts",
-      "bytes": 578,
-      "sha256": "ddeda45390393346a4cd5069bc22227172ab098c7150a1873d306dc476c09efd"
-    },
-    {
-      "path": "dist/index.d.ts.map",
-      "bytes": 419,
-      "sha256": "d2424e318bca6b41e2661ad7279196c544e6f5084c2af770a8225d4ade47b818"
+      "bytes": 543,
+      "sha256": "d3fea872b69f0b51591b00bf8e8a47eb770635b573b44b067f97607507764285"
     },
     {
       "path": "dist/index.js",
-      "bytes": 2308,
-      "sha256": "412041ab23d23a7087fb0e9a83b5a26e9a84a1e528af2d3a1b2c1560fb2846de"
+      "bytes": 2307,
+      "sha256": "ea3b5b7e51b89034565375bbda96428d95f82152c930d6b5fae72d3c0b50c61a"
     },
     {
       "path": "dist/runtime.d.ts",
-      "bytes": 1111,
-      "sha256": "6b15444de63f30258f27e6a131c16c7e3499b6ccab2cba76b71c62f9382f5ad4"
-    },
-    {
-      "path": "dist/runtime.d.ts.map",
-      "bytes": 982,
-      "sha256": "ae948e9988ac54c9566d454b8c9f52b6e7e1d77e263bee75f585196ff010f39b"
+      "bytes": 1074,
+      "sha256": "458f67301554c83b16516ecd29ca53007263520411632583dcb097962dda140e"
     },
     {
       "path": "dist/runtime.js",
@@ -96,13 +81,8 @@
     },
     {
       "path": "dist/tokenizer.d.ts",
-      "bytes": 544,
-      "sha256": "13efc1e22d4a280fe860600426a9e168f5ea7decc3ef7680af6a3a0a2abd3889"
-    },
-    {
-      "path": "dist/tokenizer.d.ts.map",
-      "bytes": 333,
-      "sha256": "e86e0f5f75092ca878eae709f4266a87a1165543926557942d30f468d653288a"
+      "bytes": 505,
+      "sha256": "10b08b029c26205327f2c597436ef3b7e23fc28814898c4ea05f155d7f48c38b"
     },
     {
       "path": "dist/tokenizer.js",
@@ -111,8 +91,8 @@
     },
     {
       "path": "package.json",
-      "bytes": 1461,
-      "sha256": "e903ea242ca9f0c592841c8aff93fa259e4de7c8cebb6a11999f7af1c631150b"
+      "bytes": 1491,
+      "sha256": "23e14a637fd9c537494c8be9030038eba080c32f4c8fa50de217141813b2655b"
     }
   ]
 }

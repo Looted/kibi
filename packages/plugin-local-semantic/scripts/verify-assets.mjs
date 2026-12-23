@@ -111,7 +111,9 @@ const includedPaths = [
     )
   )
     .flat()
-    .map((filePath) => relative(packageRoot, filePath).split(sep).join("/")),
+    .map((filePath) => relative(packageRoot, filePath).split(sep).join("/"))
+    // Build info is left out of the tarball (package.json#files).
+    .filter((filePath) => !filePath.endsWith(".tsbuildinfo")),
 ].sort();
 
 const files = await Promise.all(

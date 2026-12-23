@@ -302,9 +302,9 @@ describe("skill manifest validation contracts", () => {
 
   test("a failing realpath on the bundle reports the SKILL.md field", () => {
     const rootDir = writeSkill("valid-skill", validFrontmatter());
-    const realpath = spyOn(fs, "realpathSync").mockImplementation(() => {
+    const realpath = spyOn(fs, "realpathSync").mockImplementation((() => {
       throw new Error("broken realpath");
-    });
+    }) as unknown as typeof fs.realpathSync);
     try {
       const result = validateSkillBundle(rootDir);
       expect(result.errors[0]?.field).toBe("SKILL.md");
@@ -516,7 +516,9 @@ describe("bundled skill operations", () => {
       const originalUpdate = hash.update.bind(hash);
       hash.update = ((data: string | Buffer, encoding?: BufferEncoding) => {
         updates.push([data, encoding as BufferEncoding]);
-        return originalUpdate(data, encoding);
+        return typeof data === "string" && encoding !== undefined
+          ? originalUpdate(data, encoding)
+          : originalUpdate(data);
       }) as typeof hash.update;
       return hash;
     }) as typeof crypto.createHash);

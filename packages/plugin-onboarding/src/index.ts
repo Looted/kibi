@@ -27,11 +27,7 @@ import {
   defineKibiPlugin,
 } from "@getkibi/plugin-sdk";
 
-import {
-  type LoadedKlomEngine,
-  loadKlomBundle,
-  verifyBundleIntegrityAndParity,
-} from "./runtime.js";
+import { type LoadedKlomEngine, loadKlomBundle } from "./runtime.js";
 
 export {
   type LoadedKlomEngine,

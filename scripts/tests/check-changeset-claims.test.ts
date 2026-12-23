@@ -108,7 +108,7 @@ describe("check-changeset-claims", () => {
     expect(worktreeRepo(root).list("nope")).toEqual([]);
     put("untracked.txt", "x");
     expect(indexRepo(root).read("untracked.txt")).toBeUndefined();
-    expect(indexRepo(root).list(".changeset").sort()).toEqual([
+    expect([...indexRepo(root).list(".changeset")].sort()).toEqual([
       "README.md",
       "a.md",
     ]);
@@ -359,7 +359,7 @@ describe("running the links", () => {
       /scripts\/route-trace-node-preload\.mjs$/,
     );
     expect(first).toMatchObject({ ran: true, passed: true, matched: 1 });
-    expect(first.routes).toEqual([
+    expect(first.routes as readonly Record<string, unknown>[]).toEqual([
       { route: "hook", name: "claude", pid: 9, test: "a (x)" },
     ]);
     expect(second.routes).toEqual([]);

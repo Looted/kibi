@@ -11,11 +11,7 @@ import {
   resolveHookWorkspace,
   runKibi,
 } from "./kibi-common.mjs";
-import {
-  kbSchemaGate,
-  recordRoute,
-  sessionStartNote,
-} from "./kibi-guard.mjs";
+import { kbSchemaGate, recordRoute, sessionStartNote } from "./kibi-guard.mjs";
 
 try {
   recordRoute("hook", "vibe:session-context");
@@ -38,6 +34,10 @@ try {
 }
 process.exitCode = 0;
 
+/**
+ * @param {string} workspace
+ * @param {Record<string, any> | null} payload
+ */
 async function summarize(workspace, payload) {
   const guard = guardNote(sessionStartNote, workspace, payload);
   const res = await runKibi(workspace, ["status", "--format", "json"]);

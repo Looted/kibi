@@ -1,4 +1,36 @@
 {
   "extends": "../../tsconfig.scripts.json",
-  "include": ["**/*.ts"]
+  "compilerOptions": {
+    "composite": false,
+    "tsBuildInfoFile": "../../.cache/tsc/skillopt-eval.tsbuildinfo",
+    "noEmit": true,
+    "incremental": true
+  },
+  "include": ["**/*.ts"],
+  "references": [
+    {
+      "path": "../../packages/plugin-sdk"
+    },
+    {
+      "path": "../../packages/agent-core"
+    },
+    {
+      "path": "../../packages/plugin-builtin"
+    },
+    {
+      "path": "../../packages/plugin-jev"
+    },
+    {
+      "path": "../../packages/plugin-search-hints"
+    },
+    {
+      "path": "../../packages/cli"
+    },
+    {
+      "path": "../../packages/runtime"
+    },
+    {
+      "path": "../../packages/mcp"
+    }
+  ]
 }

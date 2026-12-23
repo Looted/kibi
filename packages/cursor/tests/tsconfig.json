@@ -1,9 +1,22 @@
 {
   "extends": "../tsconfig.json",
   "compilerOptions": {
+    "composite": false,
+    "tsBuildInfoFile": "../../../.cache/tsc/cursor-tests.tsbuildinfo",
+    "noPropertyAccessFromIndexSignature": false,
+    "types": ["bun-types", "node", "kibi-env"],
+    "declaration": false,
     "noEmit": true,
-    "rootDir": "..",
-    "types": ["bun-types"]
+    "incremental": true,
+    "rootDir": "../../.."
   },
-  "include": ["./**/*", "../src/**/*"]
+  "references": [
+    {
+      "path": ".."
+    },
+    {
+      "path": "../../agent-core"
+    }
+  ],
+  "include": ["./**/*", "../src/**/*", "../scripts/**/*.ts"]
 }

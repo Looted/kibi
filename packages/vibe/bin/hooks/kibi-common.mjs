@@ -12,6 +12,7 @@ import { isKibiWorkspace, resolveWorkspace } from "../kibi-runtime.mjs";
 const HERE = dirname(fileURLToPath(import.meta.url));
 const KIBI_RUNNER = join(HERE, "..", "kibi.mjs");
 
+/** @returns {Promise<Record<string, any> | null>} */
 export function readStdinJson() {
   return new Promise((resolvePromise) => {
     let raw = "";
@@ -35,6 +36,8 @@ export function readStdinJson() {
  * to the repo root (bounded by .git), or the env/pointer fallbacks in
  * resolveWorkspace. Hooks must anchor at the workspace root, not the raw
  * payload cwd, so sessions started in a subdirectory still match files.
+ * @param {Record<string, any> | null | undefined} payload
+ * @returns {string}
  */
 export function resolveHookWorkspace(payload) {
   return resolveWorkspace(payload?.cwd || process.cwd(), process.env).root;
@@ -46,8 +49,13 @@ export function resolveHookWorkspace(payload) {
  * folder the tool ran in), not against this hook process's own cwd, which is
  * the plugin directory. Returns null when the file lives outside the
  * workspace.
+ * @param {unknown} filePath
+ * @param {string} workspaceRoot
+ * @param {string | null | undefined} [baseDir]
+ * @returns {string | null}
  */
 export function toRepoRelative(filePath, workspaceRoot, baseDir) {
+  /** @param {unknown} p */
   const norm = (p) => String(p ?? "").replace(/\\/g, "/");
   const root = norm(workspaceRoot).replace(/\/+$/, "");
   let file = norm(filePath);
@@ -75,6 +83,10 @@ export function toRepoRelative(filePath, workspaceRoot, baseDir) {
  * The child's stderr is dropped, so a failing kibi (no SWI-Prolog, a broken
  * install) never prints into the session; set KIBI_VIBE_LAUNCHER_DEBUG=1 to
  * pass it through.
+ * @param {string} workspace
+ * @param {readonly string[]} routeArgs
+ * @param {Record<string, unknown>} [payload]
+ * @returns {Promise<{ code: number, stdout: string }>}
  */
 export function runKibi(workspace, routeArgs, payload) {
   return new Promise((resolvePromise) => {
@@ -114,7 +126,10 @@ export function runKibi(workspace, routeArgs, payload) {
   });
 }
 
-/** Emit a Vibe structured response adding context for the model. */
+/**
+ * Emit a Vibe structured response adding context for the model.
+ * @param {string | null | undefined} text
+ */
 export function emitAdditionalContext(text) {
   if (!text) return;
   process.stdout.write(
@@ -122,7 +137,11 @@ export function emitAdditionalContext(text) {
   );
 }
 
-/** Parse a kibi CLI JSON envelope (or raw JSON) into its data payload. */
+/**
+ * Parse a kibi CLI JSON envelope (or raw JSON) into its data payload.
+ * @param {string} stdout
+ * @returns {any}
+ */
 export function parseKibiData(stdout) {
   const parsed = JSON.parse(stdout);
   if (parsed && typeof parsed === "object" && "data" in parsed)
@@ -130,6 +149,11 @@ export function parseKibiData(stdout) {
   return parsed;
 }
 
+/**
+ * @param {unknown} text
+ * @param {number} max
+ * @returns {string}
+ */
 export function clip(text, max) {
   const one = String(text ?? "")
     .replace(/\s+/g, " ")
@@ -140,6 +164,10 @@ export function clip(text, max) {
 /**
  * Run one of the kibi-guard.mjs notes for a Kibi workspace. The guard is
  * advisory: outside a KB, or on any error, it adds nothing.
+ * @param {(workspace: string, payload: unknown, env: NodeJS.ProcessEnv) => string | null | undefined} note
+ * @param {string} workspace
+ * @param {unknown} payload
+ * @returns {string | undefined}
  */
 export function guardNote(note, workspace, payload) {
   try {
@@ -150,7 +178,11 @@ export function guardNote(note, workspace, payload) {
   }
 }
 
-/** Join the context parts that are set; empty when none is. */
+/**
+ * Join the context parts that are set; empty when none is.
+ * @param {readonly (string | null | undefined)[]} parts
+ * @returns {string}
+ */
 export function joinParts(parts) {
   return parts.filter((part) => typeof part === "string" && part).join("\n\n");
 }
@@ -159,6 +191,10 @@ export function joinParts(parts) {
  * Whether the workspace's KB was written by a newer Kibi, which this build
  * would misread: the hooks then build nothing from it. `gate` is the bundled
  * kbSchemaGate the hook script imports from kibi-guard.mjs.
+ * @param {string} workspace
+ * @param {unknown} payload
+ * @param {(workspace: string, event: "other", payload: unknown, env: NodeJS.ProcessEnv) => { refused: boolean, notice?: string | null }} gate
+ * @returns {boolean}
  */
 export function kbRefused(workspace, payload, gate) {
   try {
@@ -171,6 +207,11 @@ export function kbRefused(workspace, payload, gate) {
 /**
  * The upgrade notice a refused workspace's session_start or pre_agent hook
  * hands the agent: { refused, notice }, the notice undefined when none is due.
+ * @param {"session-start" | "prompt" | "other"} event
+ * @param {string} workspace
+ * @param {unknown} payload
+ * @param {(workspace: string, event: "session-start" | "prompt" | "other", payload: unknown, env: NodeJS.ProcessEnv) => { refused: boolean, notice?: string | null }} gate
+ * @returns {{ refused: boolean, notice: string | undefined }}
  */
 export function kbSchemaNotice(event, workspace, payload, gate) {
   try {

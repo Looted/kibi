@@ -1,6 +1,5 @@
 import { TypeSafeClient, choice, noul } from "@typesafe-ai/sdk";
 import {
-  type JevClient,
   type JevClientFactory,
   JevProviderError,
   type JevSystemOneResult,

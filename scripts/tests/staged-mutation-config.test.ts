@@ -107,9 +107,8 @@ describe("stryker.staged.conf.mjs", () => {
         expect(loaded.bun.testFiles).toEqual(["./t/a.test.ts"]);
       }
       process.env.KIBI_STAGED_MUTATION_LANE = "none";
-      expect(
-        (await import("../../stryker.staged.conf.mjs?lane=none")).default,
-      ).toEqual({});
+      const noneConfigUrl = "../../stryker.staged.conf.mjs?lane=none";
+      expect((await import(noneConfigUrl)).default).toEqual({});
     } finally {
       for (const key of Object.keys(process.env)) delete process.env[key];
       Object.assign(process.env, saved);

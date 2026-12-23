@@ -4,10 +4,10 @@
   "sourceFile": "packages/vibe/bin/kibi-runtime.mjs",
   "symbol": "toWslPath",
   "verdict": "keeps",
-  "note": "Maintainer-approved reword (2026-11-24) of the first claim: every wsl.exe call, including wslpath and the distribution probe, uses --exec with literal argv and never a shell string. This code already does: buildWslArgs, toWslPath (wslpath -a) and probeWslNode (bash -lc with a constant script) all pass --exec. No code change.",
+  "note": "Property reads go back from bracket to dot notation, which evaluates identically; wslpath is still called with --exec, -d and literal argv, and failure still returns null.",
   "statementHash": "sha256:0d03d2dbf38e0376a711e82ecbae23f065c08f89dc077207b1f3a184d639b119",
-  "codeHash": "sha256:06031b1137fd17148d64ee983380f6c8bc1658f2743f5f14122e6dbc3ab7f9af",
-  "startLine": 229,
-  "endLine": 253,
-  "recordedAt": "2026-11-24T15:41:43.829Z"
+  "codeHash": "sha256:a00749da91d5ab45bc640748d166d0d9e04d92e818f10d4329c45425e4b06dd1",
+  "startLine": 253,
+  "endLine": 289,
+  "recordedAt": "2026-12-22T20:23:41.265Z"
 }

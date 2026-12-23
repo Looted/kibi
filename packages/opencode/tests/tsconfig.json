@@ -1,19 +1,31 @@
 {
   "extends": "../tsconfig.json",
   "compilerOptions": {
+    "composite": false,
+    "tsBuildInfoFile": "../../../.cache/tsc/opencode-tests.tsbuildinfo",
+    "noPropertyAccessFromIndexSignature": false,
+    "types": ["bun-types", "node", "kibi-env"],
     "exactOptionalPropertyTypes": false,
     "noUncheckedIndexedAccess": false,
-    "rootDir": "..",
-    "types": ["bun-types"],
     "jsx": "react",
     "jsxImportSource": "",
     "jsxFactory": "h",
-    "jsxFragmentFactory": "Fragment"
+    "jsxFragmentFactory": "Fragment",
+    "declaration": false,
+    "noEmit": true,
+    "incremental": true,
+    "rootDir": "../../.."
   },
-  "include": [
-    "**/*.test.ts",
-    "**/*.test.tsx",
-    "globals.d.ts",
-    "../src/**/*.d.ts"
-  ]
+  "references": [
+    {
+      "path": ".."
+    },
+    {
+      "path": "../../agent-core"
+    },
+    {
+      "path": "../../runtime"
+    }
+  ],
+  "include": ["**/*.ts", "**/*.tsx", "../src/**/*.d.ts"]
 }

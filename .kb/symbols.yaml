@@ -65413,6 +65413,46 @@ symbols:
         target: TEST-ci-zero-orphan-and-node-matrix
       - type: implements
         target: REQ-ci-zero-orphan-and-node-matrix
+  - id: SYM-test-tsconfig-contract
+    title: scripts/tests/tsconfig-contract.test.ts
+    status: active
+    sourceFile: scripts/tests/tsconfig-contract.test.ts
+    symbol_role: module
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      ref: 'Maintainer approval (2026-12-21): unify strict tsconfig.base.json and tsc -b project references.'
+      approved_by: maintainer
+      recorded_at: 2026-12-23T10:55:00.818Z
+    relationships:
+      - type: executable_for
+        target: TEST-tsconfig-strict-and-project-references
+  - id: SYM-tsconfig-base
+    title: tsconfig.base.json
+    status: active
+    sourceFile: tsconfig.base.json
+    symbol_role: config
+    granularity_reason: config-artifact
+    origin:
+      kind: agent
+      ref: 'Maintainer approval (2026-12-21): unify strict tsconfig.base.json and tsc -b project references.'
+      approved_by: maintainer
+      recorded_at: 2026-12-23T10:55:06.885Z
+    relationships:
+      - type: covered_by
+        target: TEST-tsconfig-strict-and-project-references
+      - type: implements
+        target: REQ-tsconfig-strict-and-project-references
+  - id: SYM-symbols-fixtures-malformed-v2
+    title: MALFORMED_V2
+    status: active
+    sourceFile: packages/plugin-builtin/tests/symbols-fixtures.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      ref: 'Maintainer approval (2026-12-21): unify strict tsconfig.base.json and tsc -b project references.'
+      approved_by: maintainer
+      recorded_at: 2026-12-23T10:55:12.433Z
   - id: SYM-e2e-node-runtime-contract
     title: 'E2E: packed runtime under plain Node.js'
     status: active

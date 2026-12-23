@@ -1,0 +1,12 @@
+{
+  "test_id": "TEST-tsconfig-strict-and-project-references",
+  "steps": [
+    [
+      "bun",
+      "test",
+      "--timeout",
+      "60000",
+      "./scripts/tests/tsconfig-contract.test.ts"
+    ]
+  ]
+}

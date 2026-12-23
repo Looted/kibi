@@ -45,7 +45,6 @@ import {
   readSource,
 } from "../../public/proof-sources.js";
 import {
-  pythonDomainInterpreters,
   runCodeEvaluator,
   spawnSyncThroughFiles,
   TS_RESOLVE_HOOKS,

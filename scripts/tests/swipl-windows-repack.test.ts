@@ -427,7 +427,7 @@ describe("trim and archive", () => {
         { encoding: "utf8", env: { ...process.env, GITHUB_ACTIONS: "false" } },
       );
       expect(run.status).toBe(0);
-      const result = JSON.parse(run.stdout.trim().split("\n").pop());
+      const result = JSON.parse(run.stdout.trim().split("\n").pop() ?? "");
       expect(
         existsSync(
           path.join(result.prefix, "lib", "swipl", "bin", "swipl.exe"),

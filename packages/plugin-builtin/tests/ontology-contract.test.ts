@@ -659,7 +659,10 @@ describe("BuiltinOntologyPack", () => {
 
   test("matches trimmed statements against the first rule set with a hit", () => {
     expect(
-      pack.match({ statement: "  Unresolved placeholders are invalid.  " }),
+      pack.match({
+        claimKey: "CLAIM-1",
+        statement: "  Unresolved placeholders are invalid.  ",
+      }),
     ).toStrictEqual([
       {
         schemaId: "builtin.resolution_failure_policy.3",
@@ -673,19 +676,26 @@ describe("BuiltinOntologyPack", () => {
       },
     ]);
     const [deny] = pack.match({
+      claimKey: "CLAIM-2",
       statement: "Guest users must not delete shared folders.",
     });
     expect(deny?.predicateName).toBe("permission_rule");
     expect(deny?.polarity).toBe("deny");
     expect(
-      pack.match({ statement: "Components must use signal inputs." })[0]
-        ?.predicateName,
+      pack.match({
+        claimKey: "CLAIM-3",
+        statement: "Components must use signal inputs.",
+      })[0]?.predicateName,
     ).toBe("coding_standard_rule");
   });
 
   test("returns nothing for blank or unmatched statements", () => {
-    expect(pack.match({ statement: "   " })).toStrictEqual([]);
-    expect(pack.match({ statement: "Teams must use tabs." })).toStrictEqual([]);
+    expect(pack.match({ claimKey: "CLAIM-4", statement: "   " })).toStrictEqual(
+      [],
+    );
+    expect(
+      pack.match({ claimKey: "CLAIM-5", statement: "Teams must use tabs." }),
+    ).toStrictEqual([]);
   });
 });
 
