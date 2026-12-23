@@ -13,6 +13,7 @@ export interface Tarballs {
   "plugin-ui": string;
   "plugin-search-hints": string;
   "plugin-local-semantic": string;
+  "plugin-onboarding": string;
   swipl: string;
   swiplPlatform?: string | undefined;
 }

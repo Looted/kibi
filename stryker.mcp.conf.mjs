@@ -18,7 +18,6 @@ export const MCP_MUTATION_PACKAGE = "packages/mcp";
 // unset, one run mutates the whole package.
 export const MCP_MUTATION_SHARDS = [
   ["packages/mcp/src/server/tools.ts"],
-  ["packages/mcp/src/tools/symbols.ts"],
   [
     "packages/mcp/src/server/workspace-router.ts",
     "packages/mcp/src/server/session.ts",

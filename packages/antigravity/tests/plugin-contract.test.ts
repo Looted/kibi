@@ -171,7 +171,12 @@ describe("kibi-antigravity plugin contract", () => {
       "skills",
     ];
     // A part outside this set (src, tests, tsconfig) or a missing one fails.
-    expect([...pkg.files].sort()).toEqual(shippedParts);
+    const parts = pkg.files.filter((entry) => !entry.startsWith("!"));
+    expect(parts.sort()).toEqual(shippedParts);
+    // The only exclusion keeps the TypeScript build info out of the package.
+    expect(pkg.files.filter((entry) => entry.startsWith("!"))).toEqual([
+      "!dist/**/*.tsbuildinfo",
+    ]);
     expect(new Set(pkg.files).size).toBe(pkg.files.length);
     // Every part except the build output and the changelog (written by the
     // first release) is committed to the package.

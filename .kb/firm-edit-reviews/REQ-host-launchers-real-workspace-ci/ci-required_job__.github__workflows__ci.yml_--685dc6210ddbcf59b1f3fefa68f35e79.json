@@ -4,11 +4,11 @@
   "sourceFile": ".github/workflows/ci.yml",
   "symbol": "ci-required job (.github/workflows/ci.yml)",
   "verdict": "keeps",
-  "note": "ci-required still needs ci-typecheck-build, which builds and then runs host-launchers-real-workspace.test.ts; that test fails in CI when the MCP server is not built. This merge only moves Bun pins to 1.5.0.",
+  "note": "ci-typecheck-build builds and then runs host-launchers-real-workspace.test.ts, and ci-required needs that job along with every other CI job; the merged file joins the Bun 1.5.0 pins with the added plugin test and build steps.",
   "statementHash": "sha256:7d649f5fa4b50066171f50cf2fa77e6f2071c2207e24bb625dd4bcc49acfd634",
-  "codeHash": "sha256:a0dd20904df2bfd9bd7a0387f3356ae38abeb148962388fe0f1a843a4a19499e",
+  "codeHash": "sha256:5166bc116e8fed85ec7d9ffc70e91dd3326e8366d9d76a71724facc9deea3872",
   "startLine": 1,
-  "endLine": 1440,
-  "stripFrom": 1440,
-  "recordedAt": "2026-12-23T10:27:43.178Z"
+  "endLine": 1444,
+  "stripFrom": 1444,
+  "recordedAt": "2026-12-23T20:16:12.653Z"
 }

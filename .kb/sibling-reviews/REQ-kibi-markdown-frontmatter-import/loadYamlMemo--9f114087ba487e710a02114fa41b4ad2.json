@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-markdown-frontmatter-import",
+  "sourceFile": "packages/cli/src/utils/yaml-memo.ts",
+  "symbol": "loadYamlMemo",
+  "verdict": "holds",
+  "testId": "TEST-015",
+  "note": "The Markdown extractor parses front matter through loadYamlMemo, which returns the parsed YAML mapping unchanged, so link and relationship lists reach the extractor as written.",
+  "statementHash": "sha256:e54fb8f9e61b0464f02e9ce91ddde26cc494cdb40a36a6dead20fc89b03f583f",
+  "codeHash": "sha256:c9ef1ce6a8ba8877e16ec4fdb97f96d09175c7601ccfa2fc51ad8df6e09f827f",
+  "recordedAt": "2026-12-23T20:28:53.521Z"
+}

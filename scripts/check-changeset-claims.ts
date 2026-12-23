@@ -119,14 +119,40 @@ export function routeRunnerEnv(
 const PACKED_E2E = "documentation/tests/e2e/packed/";
 
 /**
- * Whether a non-packed linked test file runs on `node:test` instead of
- * `bun:test`. Only JS test modules (`*.test.mjs` / `*.test.cjs`) run directly
- * under `node --test`; `.ts` files run under `bun test` (except packed E2E
- * suites under `PACKED_E2E`, which run via `run-proof-packed-e2e.mjs`).
+ * Whether a TypeScript suite runs on `node:test`: it imports `node:test`, and
+ * the `test` script of its package starts `node --test`. A `node:test` import
+ * alone is not enough, since `bun test` runs such a file too.
  */
-function isNodeTestFile(relativePath: string): boolean {
+function isNodeTypeScriptTest(cwd: string, relativePath: string): boolean {
+  if (!relativePath.endsWith(".test.ts")) return false;
+  const root = /^packages\/[^/]+\//.exec(relativePath)?.[0];
+  if (root === undefined) return false;
+  const manifest = join(cwd, root, "package.json");
+  const file = join(cwd, relativePath);
+  if (!existsSync(manifest) || !existsSync(file)) return false;
+  const script = (
+    JSON.parse(readFileSync(manifest, "utf8")) as {
+      scripts?: { test?: string };
+    }
+  ).scripts?.test;
   return (
-    relativePath.endsWith(".test.mjs") || relativePath.endsWith(".test.cjs")
+    /\bnode\b[^&|;]*\s--test\s/.test(script ?? "") &&
+    /^import\b[^;]*?from\s*["']node:test["']/m.test(readFileSync(file, "utf8"))
+  );
+}
+
+/**
+ * Whether a non-packed linked test file runs on `node:test` instead of
+ * `bun:test`. JS test modules (`*.test.mjs` / `*.test.cjs`) run directly under
+ * `node --test`, TypeScript suites as `isNodeTypeScriptTest` says; other `.ts`
+ * files run under `bun test` (except packed E2E suites under `PACKED_E2E`,
+ * which run via `run-proof-packed-e2e.mjs`).
+ */
+function isNodeTestFile(cwd: string, relativePath: string): boolean {
+  return (
+    relativePath.endsWith(".test.mjs") ||
+    relativePath.endsWith(".test.cjs") ||
+    isNodeTypeScriptTest(cwd, relativePath)
   );
 }
 
@@ -165,7 +191,7 @@ export function testRouteRunner(
 ): RouteRunner {
   return (link) => {
     const packed = link.path.startsWith(PACKED_E2E);
-    const nodeTest = !packed && isNodeTestFile(link.path);
+    const nodeTest = !packed && isNodeTestFile(cwd, link.path);
     const trace = mkdtempSync(join(tmpdir(), "kibi-route-trace-"));
     try {
       // The full name is "<describe> <test>": match the test's own title at
@@ -177,6 +203,12 @@ export function testRouteRunner(
           ? [
               "node",
               [
+                ...(link.path.endsWith(".ts")
+                  ? [
+                      "--experimental-strip-types",
+                      "--disable-warning=ExperimentalWarning",
+                    ]
+                  : []),
                 "--import",
                 NODE_PRELOAD,
                 "--test",

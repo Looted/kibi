@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-bootstrap-read-only-planner",
+  "sourceFile": "packages/cli/src/operations/bootstrap/generate.ts",
+  "symbol": "executePlanBootstrap",
+  "verdict": "keeps",
+  "note": "Loading existing requirement texts lazily via hasActiveOfflineBootstrapPlugins preserves canonical plan-bootstrap/kb_plan_bootstrap names, deterministic read-only hash-bound plans, exact bindings, and activation state classification.",
+  "statementHash": "sha256:337cec64cd999b17341039c8f0ccc05d6ce1d5b7025eecfd8a34e5fe220d7f62",
+  "codeHash": "sha256:9f2b3e969738f65cf8c542c0b254d068d5ee37d592a53dd4b654b8fc18952aaa",
+  "startLine": 450,
+  "endLine": 617,
+  "codeLines": 153,
+  "recordedAt": "2026-12-22T21:01:44.050Z"
+}

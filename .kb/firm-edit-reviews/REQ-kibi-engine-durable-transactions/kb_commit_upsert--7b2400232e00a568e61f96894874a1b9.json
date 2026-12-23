@@ -4,11 +4,11 @@
   "sourceFile": "packages/core/src/kb.pl",
   "symbol": "kb_commit_upsert",
   "verdict": "keeps",
-  "note": "kb.pl only gains the read-only kb_entity_summary projection; attach, the one-transaction commit and the journal-durable save are unchanged.",
+  "note": "The only change to the file is that literal_to_value parses bracketed text into a list for schema list properties alone. Triples, audits and commit metadata are still committed in one transaction and acknowledged after the journal save.",
   "statementHash": "sha256:3abf43ef211d26db65f5890f30418e3bc6de674d9fd89f0c902a9d821b4200e1",
-  "codeHash": "sha256:4d26fc82acde819bd991721d22c1e04830747ba90e309d5c018327a269ad96c2",
+  "codeHash": "sha256:3ad1e83929fa8e43df78ff24c0a1b32bd7d1a010706d5003662159480389700a",
   "startLine": 1,
-  "endLine": 4209,
-  "stripFrom": 4209,
-  "recordedAt": "2026-12-23T17:38:41.140Z"
+  "endLine": 4191,
+  "stripFrom": 4191,
+  "recordedAt": "2026-12-23T19:53:43.379Z"
 }

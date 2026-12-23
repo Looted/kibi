@@ -50,7 +50,7 @@ Scope rules:
   checked as an ordinary commit.
 - A staged change to a test file that a lane names for specific modules (the
   tests listed under `CLI_MUTATION_MODULES` and `PLUGIN_MUTATION_MODULES`, and
-  the tree-sitter `mutation-<language>.test.js` and `preprocessor-idioms.test.js`
+  the tree-sitter `mutation-<language>.test.ts` and `preprocessor-idioms.test.ts`
   tests) mutates those whole modules, so a weakened test is caught.
   A test of a whole package (`MUTATION_PACKAGES`, kibi-mcp, the editor hosts)
   runs against every module of the package; the check does not expand such a
@@ -202,7 +202,7 @@ Two things differ from the main gate:
   every reader mutant reads as `NoCoverage` or `Survived`.
 
 New tests that pin reader results go in
-`packages/plugin-treesitter/tests/mutation-<language>.test.js` and must be
+`packages/plugin-treesitter/tests/mutation-<language>.test.ts` and must be
 listed in `TREESITTER_MUTATION_TESTS`; the contract test checks both.
 `references.ts` (the older readers) is not in this gate.
 
@@ -231,11 +231,11 @@ by every `*.test.ts` under `packages/mcp/tests`. The suite starts real Kibi
 engines, so `.github/workflows/mutation-mcp.yml` installs the pipeline-built
 SWI-Prolog, and one `bun test` run may take up to five minutes (the whole
 suite takes about two and a half). A whole run takes about two and a half
-hours on one runner, so CI splits it into five parallel jobs:
-`MCP_MUTATION_SHARDS` lists four groups of costly modules, and the fifth job
+hours on one runner, so CI splits it into four parallel jobs:
+`MCP_MUTATION_SHARDS` lists three groups of costly modules, and the fourth job
 takes every other file. `MCP_MUTATION_SHARD=<n>` selects a job's files
 locally; without it one run mutates the whole package. A new source file
-lands in the fifth job. Tests that change `process.env` must set
+lands in the fourth job. Tests that change `process.env` must set
 and delete keys in place and restore them (`tests/helpers/process-env.ts`):
 replacing the object detaches `os.tmpdir()` from `TMPDIR` for the rest of the
 run.

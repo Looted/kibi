@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-onboarding-harvester-validation-and-builtin",
+  "sourceFile": "packages/cli/src/plugins/external-allowlist.ts",
+  "symbol": "EXTERNAL_ONBOARDING_HARVESTER_OPERATIONS",
+  "verdict": "not_applicable",
+  "note": "EXTERNAL_ONBOARDING_HARVESTER_OPERATIONS belongs to REQ-onboarding-harvester-host-composition (CLI host registry resolution, allowlist gating, and augment/replace composition fallback) and does not implement REQ-onboarding-harvester-validation-and-builtin (SDK runtime result/provider validation and the BuiltinOnboardingHarvester baseline), which is owned by a separate layer.",
+  "statementHash": "sha256:b77d2700e54e3eea9038ee8b1663314391d27cb6cc5cb3aad9d5ee50b07f4c51",
+  "codeHash": "sha256:0b4046e58f78c895b2232cf9a48cb6b46a211094179bf20043c45541e6d33cc5",
+  "recordedAt": "2026-12-22T23:38:58.970Z"
+}

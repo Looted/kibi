@@ -1,0 +1,98 @@
+{
+  "schemaVersion": "kibi.package-integrity.v1",
+  "package": "@getkibi/plugin-onboarding",
+  "version": "0.1.0",
+  "algorithm": "sha256",
+  "selfHash": {
+    "path": "integrity.json",
+    "excluded": true,
+    "reason": "A manifest cannot contain its own digest; the host approval digest covers this file."
+  },
+  "files": [
+    {
+      "path": "CHANGELOG.md",
+      "bytes": 193,
+      "sha256": "3f38076531d50bfc0d343a721a243ddc593ab74b2f10688d905d82bea0b9aaf5"
+    },
+    {
+      "path": "LICENSE.md",
+      "bytes": 34519,
+      "sha256": "068de0a1cda6e78feb18db2150be2f023dca2b157062257b0fb8de50a359b22c"
+    },
+    {
+      "path": "README.md",
+      "bytes": 1287,
+      "sha256": "1f2f723e2b546f901ee01c3cef51064e26765891f2854d7acd30c90155e7647b"
+    },
+    {
+      "path": "SBOM.spdx.json",
+      "bytes": 974,
+      "sha256": "578d290a669b8bb23f4c0ab7f8cb1d79ddda01ac037cbf736ee64a5b31f8ed46"
+    },
+    {
+      "path": "THIRD_PARTY_NOTICES.md",
+      "bytes": 942,
+      "sha256": "975597cd5e393270c8aedac0907982016c29e5d0de38aa1aafe3318e7367663c"
+    },
+    {
+      "path": "assets/klom-v1.int8.bin",
+      "bytes": 2620356,
+      "sha256": "69a60cf938fd39e823216d2813382e315d82e75c3c8705eb16696a82360815ee"
+    },
+    {
+      "path": "assets/parity.json",
+      "bytes": 2639,
+      "sha256": "519435cdb173b113f1f5ea680538a903b867d39791d78d3e7e612ad1578f8b9f"
+    },
+    {
+      "path": "catalog.json",
+      "bytes": 1204,
+      "sha256": "0da76ce939d471d55417ae902dcbea8cb325a19a5359539d81df8e51d04ba0fb"
+    },
+    {
+      "path": "dist/features.d.ts",
+      "bytes": 967,
+      "sha256": "b4a2c0747c3cc3b3cf0cb2fa4b8d07a237828044b64418e320b5e95f715af48d"
+    },
+    {
+      "path": "dist/features.js",
+      "bytes": 16519,
+      "sha256": "6f13206a7fc6fabb419a98d9b9e79f7ab0f9c4bee772d1bf2d0a0fab8a01385b"
+    },
+    {
+      "path": "dist/index.d.ts",
+      "bytes": 543,
+      "sha256": "d3fea872b69f0b51591b00bf8e8a47eb770635b573b44b067f97607507764285"
+    },
+    {
+      "path": "dist/index.js",
+      "bytes": 2307,
+      "sha256": "ea3b5b7e51b89034565375bbda96428d95f82152c930d6b5fae72d3c0b50c61a"
+    },
+    {
+      "path": "dist/runtime.d.ts",
+      "bytes": 1074,
+      "sha256": "458f67301554c83b16516ecd29ca53007263520411632583dcb097962dda140e"
+    },
+    {
+      "path": "dist/runtime.js",
+      "bytes": 16478,
+      "sha256": "466909d6d483b1a7329e2170cea3646b297c8053c35acacdc06dc1f383e2ad7f"
+    },
+    {
+      "path": "dist/tokenizer.d.ts",
+      "bytes": 505,
+      "sha256": "10b08b029c26205327f2c597436ef3b7e23fc28814898c4ea05f155d7f48c38b"
+    },
+    {
+      "path": "dist/tokenizer.js",
+      "bytes": 4584,
+      "sha256": "30a93bae12675be3c38bcc15c1247e8fb380f69e00695e8679567cf249a852e7"
+    },
+    {
+      "path": "package.json",
+      "bytes": 1491,
+      "sha256": "23e14a637fd9c537494c8be9030038eba080c32f4c8fa50de217141813b2655b"
+    }
+  ]
+}

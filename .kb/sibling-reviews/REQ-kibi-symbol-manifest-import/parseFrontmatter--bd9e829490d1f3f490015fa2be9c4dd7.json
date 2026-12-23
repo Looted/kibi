@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-symbol-manifest-import",
+  "sourceFile": "packages/cli/src/utils/yaml-frontmatter.ts",
+  "symbol": "parseFrontmatter",
+  "verdict": "not_applicable",
+  "note": "It reads Markdown front matter only and is not on the path that imports symbol definitions from symbols.yaml.",
+  "statementHash": "sha256:2108f579a9011d5070089687fcbff213e12e560cfc83493ea9d878f8ef5b46c4",
+  "codeHash": "sha256:77c5d6d9e90aa9132fd5a5916541229dd46420c98f22d2314e7d8ffb76bc5e1b",
+  "recordedAt": "2026-12-23T20:29:28.489Z"
+}
