@@ -257,7 +257,9 @@ export function resolveScope(
     lanesScope.push({
       lane: lane.name,
       mutate,
-      tests: sorted(tests),
+      // A lane's own order is kept: its first test file decides when a module's
+      // constants are built, and so whether their mutants can be killed.
+      tests: [...tests],
       modules,
     });
   }
