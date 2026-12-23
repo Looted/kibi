@@ -148,6 +148,23 @@ for the full catalog operation to MCP call to CLI route table.
 
 A failed route writes its JSON result with `status: "error"` and `error.code`, `error.message` on stdout, and one line on stderr naming the code and pointing to that message (`Error [CODE]: see error.message in the JSON result on stdout`), so the message is printed once. An input error found before the route runs (a missing or conflicting `--input`, unreadable or malformed JSON) has no JSON result and is written to stderr as `Error [CODE]: detail`. Failed routes do not write a success JSON object.
 
+## Failure output
+
+Every failing command ends with exit status `1`. When the failure carries a
+Kibi error code, the command writes exactly one line to stderr in the form
+
+```text
+Error [<CODE>]: <message>
+```
+
+so a caller can tell two failures of the same exit status apart without
+reading their prose, and can branch on the code. `kibi engine stop` against an
+engine that never answers, for example, ends with
+`Error [ENGINE_STOP_TIMEOUT]: …` naming the pid to end. A failure that carries
+no Kibi code, such as a Node error from the filesystem, keeps printing its bare
+message, and a command that reports its own failure keeps the wording it
+prints.
+
 ## `kibi init`
 
 Initializes Kibi repository infrastructure in the current directory. It does
@@ -204,7 +221,7 @@ The Kibi level says how hard Kibi holds the coding agent to the requirements it 
 
 | Level | What Kibi asks for |
 | --- | --- |
-| `test` (default) | Everything `remember` does, plus the scenarios and linked tests that show each requirement holds: `kibi check` and the commit gate run the verification rules (`evidence-floor`, `symbol-coverage`, `must-priority-coverage`, `must-positive-scenario`, `proof-contract-claims`, `proof-contract-symbols`). |
+| `test` (default) | Everything `remember` does, plus the scenarios and linked tests that show each requirement holds: `kibi check` and the commit gate run the verification rules (`evidence-floor`, `symbol-coverage`, `must-priority-coverage`, `must-positive-scenario`, `proof-contract-claims`, `domain-member-uncovered`, `proof-contract-symbols`). |
 | `remember` | Requirements, code links, capture, hooks, the firm-edit guard, the commit gate and the contradiction checks. No scenario, test or proof is asked for. |
 
 A project that sets no level is at `test`, which is what Kibi ran before levels existed. A value that is neither is read as `test`, and `kibi check` reports it as a `CONFIG_WARNING` diagnostic. At `remember`:
@@ -281,7 +298,7 @@ Extracts entities and relationships from project documents and updates the knowl
 
 **Quarantine:**
 
-One source that cannot compile never stops the rest. `kibi sync` quarantines a source that fails extraction (`SOURCE_EXTRACTION_FAILED`), a requirement that fails proposition-complete ingestion (`INVENTORY_INGESTION_FAILED`), and a pending source (an untracked file `kb_upsert` wrote) that was edited outside Kibi (`PENDING_SOURCE_HASH_DRIFT`) or is missing (`PENDING_SOURCE_MISSING`). A quarantined source is left out of the compiled store: a source that compiled before keeps the entities it last compiled, and a fresh clone gets nothing from it. Every other source compiles and publishes, and no other source is refused because of it.
+One source that cannot compile never stops the rest. `kibi sync` quarantines a source that fails extraction (`SOURCE_EXTRACTION_FAILED`), a requirement that fails proposition-complete ingestion (`INVENTORY_INGESTION_FAILED`), and a pending source (an untracked file `kb_upsert` wrote) that was edited outside Kibi (`PENDING_SOURCE_HASH_DRIFT`) or is missing (`PENDING_SOURCE_MISSING`), and a test whose committed proof receipt history was rewritten (`PROOF_RECEIPT_HISTORY_REWRITTEN`). A quarantined source is left out of the compiled store: a source that compiled before keeps the entities it last compiled, and a fresh clone gets nothing from it. Every other source compiles and publishes, and no other source is refused because of it.
 
 - Sync prints each quarantined source on stderr with its error code, its message and the command or edit that fixes it, and carries `quarantined` (and `quarantineCount`) in its result. It exits 0: a post-checkout or post-merge hook runs `kibi sync` last, and a non-zero exit would make a checkout look failed. There is no flag that changes this.
 - `kibi check`, `kb_check`, the staged gate and CI report each quarantined source as a blocking `source-quarantined` violation that names the source, its error code and the fix. The pre-commit gate blocks every commit while any source is quarantined, whether or not the commit touches it. `kb_status` reports `syncState: "stale"` with a blocking stale reason (`source_extraction_failed`, or `source_quarantined` with the `errorCode`), and `kibi doctor` lists the sources under "Source quarantine". Quarantine never hides a problem: it only stops one source from blocking the rest.
@@ -315,7 +332,13 @@ crashed engines or removed worktrees. It only reports by default; `--apply`
 performs the cleanup, `--all` also sweeps daemon sockets from other workspaces,
 and `--format json|table` selects the output. It also reports stale-lock
 takeover records (`.kibi-lock-takeover.json`, kind `takeover-record`) older than
-the 24 hours `kb_status` shows them for, and `--apply` deletes them.
+the 24 hours `kb_status` shows them for, and `--apply` deletes them. It also
+reports the source-authoring lock (`.kb/recovery/source-authoring.lock`, kind
+`source-mutation-lock`) and leftover `.reclaimed-*` copies of it. `--apply`
+removes a lock whose holder is dead, or whose owner record is missing or
+unreadable once the lock is a minute old (younger, it may belong to a writer
+still publishing its owner record). A live holder, a `recovery-required.json`
+marker or an unfinished recovery journal keeps the lock.
 
 ## `kibi storage status|compact|export`
 
@@ -1024,7 +1047,7 @@ decorators and comments before the file's first declaration still count as code.
 kibi review-firm-edit --input <path|->
 ```
 
-**Input:** `{"reviews":[{"requirementId", "sourceFile", "symbol", "verdict": "keeps"|"changes", "note", "requestQuote"?, "conflictQuestion"?}], "dryRun"?, "staged"?}`.
+**Input:** `{"reviews":[{"requirementId", "sourceFile", "symbol", "verdict": "keeps"|"changes"|"sibling_holds"|"sibling_not_applicable", "note", "requestQuote"?, "conflictQuestion"?, "testId"?}], "dryRun"?, "staged"?}`.
 `symbol` is the name `kibi check` gives (`expireKey`, `KeyStore.rotate`, or
 a coarse `.kb/symbols.yaml` title such as `boot module`, bound to its source
 coordinates) and must carry an `implements` link to the requirement; a symbol
@@ -1071,6 +1094,47 @@ echo '{"reviews":[{"requirementId":"REQ-key-expiry","sourceFile":"src/keys.ts","
 git add .kb/firm-edit-reviews
 ```
 
+### Sibling rules of new code
+
+`kibi review-firm-edit` also records the verdicts the commit gate asks for
+when a commit links new code to a requirement. When a commit adds an
+`implements` link (a new symbol, or a new requirement on a symbol whose file
+the commit edits), `kibi check --staged` lists the other current requirements
+on the same subject and blocks the commit (`sibling_rule_unreviewed`) until
+each has a verdict for that symbol:
+
+- `{"verdict": "sibling_holds", "testId": "TEST-...", "note"}`: the rule holds
+  for the new code. The test must exist and the symbol must have a
+  `covered_by` link to it.
+- `{"verdict": "sibling_not_applicable", "note"}`: the rule does not apply.
+  The note gives the reason in at least 6 words.
+
+The entry carries the sibling's id as `requirementId`, with the symbol and its
+file. The finding lists every sibling with its statement and the exact input
+to send. A sibling is a current requirement (not retired or
+superseded), with or without code, that shares a claim subject
+(`semantic_inventory[].subjects`, or the `subject_key` of a fact it
+`constrains`) with a requirement the symbol implements, whatever its
+directory. Each verdict is one file,
+`.kb/sibling-reviews/<REQ-id>/<symbol>--<hash>.json`, bound to the sibling's
+statement and the symbol's code: it goes stale when either changes, so record
+it after the last edit and stage it with the change. A symbol the base commit
+already had is asked again about the siblings it has a verdict for when the
+commit edits its file; if it moved or was renamed, the gate finds the verdict
+where the symbol used to be and asks for it to be recorded again at the new
+place (recording removes the files left behind). A commit that edits a
+requirement's statement, or adds a verdict recorded against an older one, is
+refused until the verdicts on that requirement are recorded again. A merge
+commit is judged on what the merge itself changed. `kibi check-diff` repeats the check over a pull request's
+whole range, judging each verdict by its requirement's current statement and its test. A verdict
+is the agent's judgment, never the person's approval.
+
+```bash
+echo '{"reviews":[{"requirementId":"REQ-write-evidence","sourceFile":"src/bulk.ts","symbol":"bulkWrite","verdict":"sibling_holds","testId":"TEST-bulk-write","note":"bulkWrite records the caller of every record it writes."}]}' \
+  | kibi review-firm-edit --input -
+git add .kb/sibling-reviews
+```
+
 ## `kibi graph`
 
 Runs bounded graph traversal from one or more seed IDs.
@@ -1094,7 +1158,7 @@ kibi graph --from REQ-mcp-search-discovery,TEST-mcp-search-discovery --direction
 Validates knowledge base integrity and runs inference rules.
 
 **Behavior:**
-- Runs the canonical and advisory rules of the knowledge layer at every [Kibi level](#kibi-level), and those of the verification layer (`evidence-floor`, `symbol-coverage`, `must-priority-coverage`, `must-positive-scenario`, `proof-contract-claims`, `proof-contract-symbols`) only at level `test`. Each rule's layer is in `packages/core/schema/rule-registry.json`. `--rules` runs the rules it names at any level.
+- Runs the canonical and advisory rules of the knowledge layer at every [Kibi level](#kibi-level), and those of the verification layer (`evidence-floor`, `symbol-coverage`, `must-priority-coverage`, `must-positive-scenario`, `proof-contract-claims`, `domain-member-uncovered`, `proof-contract-symbols`) only at level `test`. Each rule's layer is in `packages/core/schema/rule-registry.json`. `--rules` runs the rules it names at any level.
 - Validates required fields are present
 - Checks requirement coverage (must-priority rules)
 - Detects dangling references (entities that reference non-existent IDs)
@@ -1108,6 +1172,7 @@ Validates knowledge base integrity and runs inference rules.
 - Runs four canonical decision-firmness checks on authored requirements and ADRs (KB schema 9): `decision-firm-unreferenced` (a current decision marked `firmness: firm` must name the human words it rests on in `origin.ref`, or `approval_ref` on a requirement), `decision-firm-superseded` (a decision that supersedes a firm one, retired or not, must itself be firm; from KB schema 10 a decision without `firmness` is firm unless an agent wrote it, and the supersedes of such decisions recorded before schema 10 are acknowledged in `firmSupersedeAcknowledged`), `decision-firm-edited` (a decision that was firm at `HEAD` must not have its title, stated meaning, recorded reason, `## Source` section, an ADR's body or its firmness changed, or be retired or reopened, in the working tree unless the edit cites new human words in `origin.ref` or `approval_ref`; `kb_upsert` refuses such a write up front) and `supersedes-reason-missing` (a current decision that supersedes another needs a `## Why this changed` section of at least 12 words naming the evidence). Supersede edges the schema 9 migration acknowledged (`supersedesReasonAcknowledged` in `.kb/manifest.json`) are counted by the info diagnostic `supersedes-reason-acknowledged` instead. See [Decision firmness](entity-schema.md#decision-firmness).
 - Runs the canonical `kb-consistency` check: the facts current requirements name must hold together, jointly and not only pairwise. Each run produces a `kibi.certificates.v1` bundle (a model or an irreducible contradiction core per property context, a truth value per predicate atom, a decision per decision key, a stratum assignment or a negation cycle for the stored rules) and re-checks it with the independent checker. A re-verified contradiction is a blocking violation that names the core facts, the requirements behind them and one model per dropped fact, with the certificate under `evidence.certificate`; a certificate the checker rejects also blocks. The advisory `kb-consistency-unresolved` check reports each context the checker cannot compare (mixed value types or units, an unsupported operator or polarity, a contradiction whose validity windows never overlap) as a non-blocking diagnostic; it never counts as consistent. See [Knowledge-base certificates](./proof-ladder.md#knowledge-base-certificates).
 - Runs the canonical `evidence-floor` check (KB schema 11): every current requirement's evidence level (`proved`, `tested`, `asserted`, `unverified`) must reach its floor, which is `required_evidence` when set, otherwise `tested` for a firm requirement or (from KB schema 15) one a person approved (`origin.approved_by`) that states no `firmness`, and no floor for any other. A requirement whose receipts are only older than the code counts as pending re-proof and passes unless `--fresh-evidence` is given. Each finding names the level, the floor and where the floor came from, and its suggestion says what would raise the level. See [Evidence floors](./proof-ladder.md#evidence-floors).
+- Runs the canonical `domain-member-uncovered` check (KB schema 23): a set fact a current requirement grounds a claim on can name a domain Kibi reads from the code (`domain_source`: the symbol whose export is the domain, with `domain_field` for a list of records). The fact must name every member of the export as the code defines it, and a passing test of the requirement must record a case witness for each member, so a new host, operation, route or status the code gains is reported until the requirement covers it. A receipt older than the code defers the witness part until the next `kibi prove`; `--fresh-evidence` does not defer it. At `test` level the pre-commit hook also blocks a commit that changes the file a domain lives in, or a requirement that names one, while it does not cover its domain.
 - Runs the canonical `agent-requirement-unapproved-implemented` check (KB schema 15): a current `priority: must` requirement with `origin.kind: agent` that production symbols implement must have `origin.approved_by` once it is more than 14 days old by `origin.recorded_at`, else by a `created_at` its front matter states (a requirement with neither counts as older, as does one whose date is not ISO 8601 or lies more than a day in the future; the `created_at` sync fills in is not read). `kibi upsert` refuses such a `created_at` or `origin.recorded_at` on a requirement. See [Evidence floors](./proof-ladder.md#evidence-floors).
 - Runs five canonical domain-subject checks (KB schema 16): `claim-subject-missing` (a current requirement's unmodeled claim, an inventory entry with status `ambiguous`, `ontology_gap` or `missing`, whose role is `normative`, `condition`, `exception` or `definition`, must name the subjects it is about under the entry's `subjects`), `claim-subject-undefined` (every subject key a claim names, and every `part_of`, `kind_of` or `distinct_from` key of an active subject fact, must be defined by an active `fact_kind: subject` fact), `subject-definition-missing` (a subject fact's body is its definition: at least 8 words, each Chinese or Japanese character counting as a word, that do not restate the title or `subject_key` and add at least 3 words of their own beyond them and function words; a definition that 3 or more subjects repeat with only the key or title changed is a template, not a definition; a body that opens with `Definition not stated:` and says where the subject is named records the gap instead, and so does the older bootstrap body `Subject <key>, shared by the requirements bootstrap planned from ...`), `subject-duplicate` (two facts with the same `subject_key`, keys with the same words up to simple plurals such as `report.export` and `report.exports`, or keys and titles whose words mostly coincide, token Jaccard at least 0.7; an ancestor and its descendant such as `report_export` and `report.export.pdf`, siblings under different parents such as `web.drawing.view` and `mobile.drawing.view`, and a pair either fact relates through `distinct_from`, `part_of` or `kind_of` are exempt) and `subject-hierarchy-invalid` (no subject lists its own key under `part_of`, `kind_of` or `distinct_from`, and following `part_of`, `kind_of` and the nearest defined dotted prefix upward never comes back to where it started). A KB whose `.kb/manifest.json` records an older schema skips them until `kibi migrate` upgrades it. See [Subject facts](entity-schema.md#subject-facts).
 - Runs the canonical `must-positive-scenario` check (KB schema 17): a current must requirement needs an active scenario with `expects: success` that it links through `specified_by` and that `assumes` a `property_value`, predicate or rule fact (the subject fact itself does not count) on one of its subjects or a narrower one, so `scenario-feasibility` can refuse the behaviour it promises when another current requirement forbids it. Must requirements that `kibi migrate` recorded under `positiveScenarioAcknowledged` in `.kb/manifest.json` during the schema 17 upgrade are exempt. A requirement that names a subject no active subject fact defines is told to define the subject first.
@@ -1415,6 +1480,7 @@ flags, it is a read-only preview; `--format json` returns the complete
 - Schema 20: [Kibi levels](#kibi-level). No file is rewritten: the upgrade leaves the level as it is, so a project that sets none stays at `test`, and its note says how a person chooses `remember` (set `kibi.level` in `package.json`, or `level` in `.kb/setup.json`, to `remember`, or run `kibi init --level remember`).
 - Schema 21: a requirement can record what it rests on (`rests_on`, see [entity schema](entity-schema.md)). No file is rewritten. Kibi releases before schema 21 drop the field when they rewrite a requirement, so everyone on the project needs this release or later.
 - Schema 22: a proof receipt can record the inputs its test observed (`case_witnesses`, see [proving requirements](proving-requirements.md)). No file is rewritten. A Kibi release before schema 22 rejects a receipt that carries the field and quarantines its test, so everyone on the project needs this release or later; an older Kibi that meets a schema 22 knowledge base asks to be upgraded instead.
+- Schema 23: a set fact can name the code-read domain its members belong to (`domain_source`, see [entity schema](entity-schema.md)), and `domain-member-uncovered` then requires the requirement to cover every member. No file is rewritten, and no earlier knowledge base carries the field. Kibi releases before schema 23 ignore `domain_source` and check nothing, so everyone on the project needs this release or later.
 - Treats malformed `.kb/config.json` as a blocker instead of guessing `documentation/` paths
 - Classifies a legacy file whose `.kb/` destination already exists, with or without a legacy `.kb/config.json`: a byte-identical copy is removed (the dry run lists it as `would remove`), and anything else blocks the move with a resolution. A legacy symbols manifest whose symbol ids are all in `.kb/symbols.yaml` is reported as a stale subset to remove with `git rm`, a `symbol-coordinates.yaml` copy as generated (keep `.kb/`, `kibi sync --refresh-symbol-coordinates` regenerates it), and other content as a conflict to compare. Kibi only deletes the identical copy itself.
 - Without `paths.symbols` in a legacy config whose lanes sit under another folder (for example `kibi-docs/requirements`), takes the symbols manifest beside those lanes (`kibi-docs/symbols.yaml`) instead of the `documentation/symbols.yaml` default. When a `documentation/symbols.yaml` exists too, or is the only candidate, the move is blocked as ambiguous until `paths.symbols` names the current manifest or the stale one is removed.
@@ -1907,18 +1973,34 @@ Quality diagnostics may also appear during full or staged checks. They are desig
 
 ## `kibi derive-test-plan <entityId>` (alias: `kibi testgen`)
 
-Derives a deterministic `kibi.test-plan.v1` test plan from a `REQ-*` or `ADR-*` entity via the Prolog `derive_obligations` RPC:
+Derives a test plan (`kibi.test-plan.v1`) for a requirement or ADR from its typed claims. It reads the knowledge base and writes nothing.
 
 ```bash
 kibi testgen REQ-retry-limit --lang typescript --uncovered-only --json
 ```
 
 **Options:**
-- `--lang <language>` — Target language template (`typescript` / `fast-check`, `python` / `hypothesis`, `rust` / `proptest`, `prolog` / `plunit`)
-- `--limit <n>` — Obligation page size (default `12`)
-- `--offset <n>` — Obligation pagination offset (default `0`)
-- `--uncovered-only` — Include only uncovered obligations
-- `--json` — Emit the full `kibi.test-plan.v1` JSON object (`obligations`, `forbiddenMockSymbols`, `applyPlanBatches`, `template`)
+- `--lang <language>` — template language: `typescript` (`bun:test`), `python` (`pytest`), `rust` (`cargo test`) or `prolog` (`plunit`); default `typescript`
+- `--limit <n>` — obligations per page, 1 to 200 (default `12`)
+- `--offset <n>` — obligation offset (default `0`)
+- `--uncovered-only` — page only the uncovered obligations
+- `--json` — print the whole plan
+
+The plan holds `obligations`, `summary`, `pagination`, `forbiddenMockSymbols` (the symbols linked by `implements`, or `constrained_by` for an ADR, which tests must run rather than mock), `upsertSpecs`, `skippedObligations` and `template`.
+
+To use it:
+
+1. Apply `upsertSpecs` one by one, in order, with `kibi upsert` / `kb_upsert`. They create a draft test, the facts each scenario assumes and draft scenarios, and link the scenarios from the requirement or ADR.
+2. Save `template.content` and replace each failing body with a check that runs the real code.
+3. Once the test passes, set the scenarios and the test to `active`. Drafts do not count as coverage.
+
+Obligations without an expected outcome, or that no fact can state, are listed in `skippedObligations` for a person to decide.
+
+The JSON form, and the MCP tool, is `kb_model` with `mode: "test-plan"`:
+
+```bash
+printf '%s\n' '{"mode":"test-plan","entityId":"REQ-retry-limit"}' | kibi model --input -
+```
 
 ---
 

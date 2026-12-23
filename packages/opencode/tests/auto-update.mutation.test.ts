@@ -425,6 +425,22 @@ describe("invalidateKibiOpencodePackage", () => {
       (d: ReturnType<typeof dirs>) =>
         path.join(d.packages, "@getkibi", "opencode@latest", "x"),
     ],
+    [
+      "cache bun.lock",
+      (d: ReturnType<typeof dirs>) => path.join(d.cache, "bun.lock"),
+    ],
+    [
+      "cache bun.lockb",
+      (d: ReturnType<typeof dirs>) => path.join(d.cache, "bun.lockb"),
+    ],
+    [
+      "packages bun.lock",
+      (d: ReturnType<typeof dirs>) => path.join(d.packages, "bun.lock"),
+    ],
+    [
+      "packages bun.lockb",
+      (d: ReturnType<typeof dirs>) => path.join(d.packages, "bun.lockb"),
+    ],
   ])("a %s alone is removed", (_name, where) => {
     const d = dirs();
     const file = where(d);
@@ -442,17 +458,16 @@ describe("invalidateKibiOpencodePackage", () => {
     expect(invalidateKibiOpencodePackage()).toBe(false);
   });
 
-  test("everything is removed in one pass while preserving shared bun.lock files", () => {
+  test("everything is removed in one pass", () => {
     const d = dirs();
-    const removedFiles = [
+    const files = [
       put(path.join(d.config, "node_modules", "kibi-opencode", "x"), ""),
       put(path.join(d.cache, "kibi-opencode@1", "x"), ""),
       put(path.join(d.cache, "kibi-opencode@2", "x"), ""),
+      put(path.join(d.packages, "bun.lock"), ""),
     ];
-    const preservedLock = put(path.join(d.packages, "bun.lock"), "");
     expect(invalidateKibiOpencodePackage()).toBe(true);
-    for (const file of removedFiles) expect(fs.existsSync(file)).toBe(false);
-    expect(fs.existsSync(preservedLock)).toBe(true);
+    for (const file of files) expect(fs.existsSync(file)).toBe(false);
   });
 });
 

@@ -39,6 +39,7 @@ import {
   validateBuildManifest,
 } from "@getkibi/swipl";
 import { devInstallCommand } from "../utils/package-manager.js";
+import { utf8LocaleEnv } from "./utf8-transport.js";
 
 export type SwiplSource = "env" | "bundled" | "path";
 
@@ -687,6 +688,7 @@ export function probeRequiredLibraries(
   const goal = `forall(member(L, [${REQUIRED_SWIPL_LIBRARIES.join(", ")}]), (catch(use_module(library(L)), _, fail) -> true ; format("${MISSING_LIBRARY_MARKER}~w~n", [L])))`;
   const result = run(resolved.bin, ["-q", "-g", goal, "-t", "halt"], {
     ...env,
+    ...utf8LocaleEnv(env),
     ...swiplChildEnv(resolved),
   });
   if (result.error !== undefined) {

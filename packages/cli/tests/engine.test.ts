@@ -480,24 +480,6 @@ describe("journaled engine", () => {
     // connection closed"). Cancel marks are per-connection so a sibling
     // EngineClient reusing the same first query ID is not poisoned by cancelOf.
     const root = tempRoot();
-    const startedPath = path.join(root, "goal-started");
-    const releasePath = path.join(root, "goal-release");
-    const modulePath = path.join(root, "abort-fixture.pl");
-    writeFileSync(
-      modulePath,
-      `:- module(kb_abort_fixture, [wait_for_release/2]).
-wait_for_release(Started, Release) :-
-    setup_call_cleanup(open(Started, write, Stream),
-                       write(Stream, started), close(Stream)),
-    repeat,
-    ( exists_file(Release) -> ! ; sleep(0.01), fail ).
-`,
-    );
-    const [moduleAtom, startedAtom, releaseAtom] = [
-      modulePath,
-      startedPath,
-      releasePath,
-    ].map((file) => file.replaceAll("\\", "/").replaceAll("'", "''"));
     const client = new EngineClient({
       workspaceRoot: root,
       branch: "main",
@@ -509,11 +491,11 @@ wait_for_release(Started, Release) :-
       const socketPath = engineSocketPath(root, "main");
       const originalSocket = statSync(socketPath);
       const controller = new AbortController();
+      // The socket runs no fixture predicates, so the slow goal is a long
+      // computation over allowed built-ins.
       const slow = client
-        // call/1 resolves the fixture predicate after use_module has loaded it,
-        // keeping load and execution in the same first query on this client.
         .query(
-          `use_module('${moduleAtom}'), call(kb_abort_fixture:wait_for_release('${startedAtom}', '${releaseAtom}'))`,
+          "findall(x, (between(1, 30000000, _), fail), _)",
           controller.signal,
         )
         .then(() => ({ ok: true as const }))
@@ -521,8 +503,14 @@ wait_for_release(Started, Release) :-
           ok: false as const,
           err: error instanceof Error ? error.message : String(error),
         }));
-      await waitFor(() => existsSync(startedPath));
-      expect(existsSync(startedPath)).toBe(true);
+      // Long enough for the request to reach the daemon, and the goal is
+      // still running when the client gives up on it.
+      let settled = false;
+      void slow.then(() => {
+        settled = true;
+      });
+      await new Promise((resolve) => setTimeout(resolve, 300));
+      expect(settled).toBe(false);
       controller.abort();
       const aborted = await slow;
       expect(aborted.ok).toBe(false);
@@ -530,7 +518,6 @@ wait_for_release(Started, Release) :-
       expect(String((aborted as { err?: string }).err)).not.toMatch(
         /connection closed/i,
       );
-      writeFileSync(releasePath, "release\n");
       const after = await client.query("true");
       expect(after.success).toBe(true);
       expect(client.getPid()).toBe(originalPid);
@@ -549,8 +536,6 @@ wait_for_release(Started, Release) :-
         await sibling.terminate().catch(() => undefined);
       }
     } finally {
-      // Release the running Prolog goal even if a cancellation assertion fails.
-      writeFileSync(releasePath, "release\n");
       await client.stop().catch(() => undefined);
     }
   }, 20_000);

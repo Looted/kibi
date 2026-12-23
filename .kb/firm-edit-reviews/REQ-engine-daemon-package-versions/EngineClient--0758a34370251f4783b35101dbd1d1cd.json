@@ -4,11 +4,11 @@
   "sourceFile": "packages/cli/src/engine.ts",
   "symbol": "EngineClient",
   "verdict": "keeps",
-  "note": "The merged client still carries protocolVersion and packageVersions from enginePackageVersions() on every frame and answers the handshake with them within the usual wait (ENGINE_UNRESPONSIVE on silence, with the connection dropped so an abandoned handshake cannot hold the queue); the daemon still refuses every request except handshake and stop from a client with other package versions or Prolog identity, the client still replaces a mismatched daemon, doctor still reads the live daemon through the same handshake, and requestOnce still routes every request through the read/write schedule.",
+  "note": "The rpc method goes through the ordinary command request path, so the handshake, rejection of other package versions, daemon replacement and doctor report apply to it unchanged.",
   "statementHash": "sha256:c5f74a923d19597827d14c1d6fe6ea3ba0234a31133a81e4b4561fecf4ed488f",
-  "codeHash": "sha256:54d4ea97ed19e1c9e4ad01dd2790ecc41a9a552cfbb5d8fbaf72902fcdf90c11",
-  "startLine": 1213,
-  "endLine": 2197,
-  "codeLines": 918,
-  "recordedAt": "2026-12-20T21:50:20.983Z"
+  "codeHash": "sha256:adf29446412412731e2d213db471163c4eb01862c8f678661b0942a2fb5b6230",
+  "startLine": 1189,
+  "endLine": 2237,
+  "codeLines": 978,
+  "recordedAt": "2026-12-23T14:02:19.437Z"
 }

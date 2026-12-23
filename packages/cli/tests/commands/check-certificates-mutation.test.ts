@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, spyOn, test } from "bun:test";
-import { writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import {
   type VerificationReport,
@@ -212,7 +212,7 @@ describe("recheckCertificates", () => {
       [
         prolog,
         "certificate_check.pl",
-        `certificate_check:kb_verify_certificates_file('${path.resolve(file).replaceAll("\\", "/").replaceAll("'", "''")}', JsonString)`,
+        `certificate_check:kb_verify_certificates_text("{}", JsonString)`,
         "Certificate verification",
       ],
     ]);
@@ -272,17 +272,19 @@ describe("checkCertificatesCommand", () => {
 });
 
 describe("writeCertificates", () => {
-  test("asks the engine to write the bundle at the resolved path", async () => {
-    answer({ path: "/x", certificates: 4 });
-    expect(await writeCertificates("out\\c.json")).toStrictEqual({
-      path: "/x",
+  test("writes the bundle the engine answers to the resolved path", async () => {
+    answer({ bundle: '{"certificates":[]}', certificates: 4 });
+    const target = path.join(root, "out\\c.json");
+    expect(await writeCertificates(target)).toStrictEqual({
+      path: target,
       certificates: 4,
     });
+    expect(readFileSync(target, "utf8")).toBe('{"certificates":[]}\n');
     expect(queries).toStrictEqual([
       [
         prolog,
         "certificates.pl",
-        `certificates:kb_write_certificates('${path.resolve("out\\c.json").replaceAll("\\", "/")}', JsonString)`,
+        "certificates:kb_certificates_json(JsonString)",
         "Certificate generation",
       ],
     ]);

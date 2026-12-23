@@ -525,6 +525,20 @@ relationships:
     source: mcp://kibi/upsert
     id: rel-698fc871dde9
   - type: implements
+    from: SYM-code-trace-read-trace
+    to: REQ-kibi-check-domain-staged-read
+    created_at: 2026-12-19T19:32:02.160Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-ac0c80e85a7e
+  - type: covered_by
+    from: SYM-code-trace-read-trace
+    to: TEST-kibi-domain-staged-read
+    created_at: 2026-12-19T19:32:02.183Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-9d98aecefe71
+  - type: implements
     from: SYM-snippets-search-tip
     to: REQ-antigravity-hook-lifecycle-warns-firm-edits
     created_at: 2026-12-18T16:33:21.907Z

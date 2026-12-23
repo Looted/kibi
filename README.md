@@ -49,6 +49,16 @@ Most project knowledge is scattered across prompts, tickets, code, and conversat
 
 The [comparison page](https://getkibi.dev/guide/compare.html) has the details and says when Kibi is more than you need; the [benchmarks page](https://getkibi.dev/guide/benchmarks.html) reports pass rates and token cost on multi-session maintenance tasks.
 
+## Benchmarks
+
+Across 446 valid [FenceBench](https://github.com/Looted/FenceBench/blob/main/results/papra-opencode-coder-full-page-2026-12.md) runs on Papra (`qwen4-35b-a3b` via OpenCode 2.4.4, Kibi `2026.12.3`), Kibi passed **80% (35/44)** at 108.5k median output tokens, while the other nine setups passed 2–24% at 17k–34k tokens.
+
+<img src="assets/benchmarks-fencebench.png" width="820" alt="Scatter plot of FenceBench pass rate versus median agent output tokens across ten setups: Kibi 80% (35/44) at 108.5k tokens; Hindsight 24%, Code Comments 23%, Docs 16%, Tortoise 13%, AGENTS.md 11%, Beads 11%, Basic Memory 11%, Mem0 11%, and None 2% at 17k–34k tokens.">
+
+<img src="assets/benchmarks-fencebench-outcomes.png" width="820" alt="Stacked bar chart of passed versus failed FenceBench runs and estimated output tokens per passing run: Kibi 35/9 (~136k tok/pass) versus 1–11 passed and 34–43 failed for the other nine setups (~82k–749k tok/pass).">
+
+<sub>These nine arcs were in-sample for Kibi; the other setups ran as shipped. Estimated tokens per pass = median output tokens ÷ pass rate. Full per-arc tables, methodology, and limits are on the [benchmarks page](https://getkibi.dev/guide/benchmarks.html).</sub>
+
 ## Quick start
 
 Kibi is meant to be set up and driven by your coding agent, so the recommended install is a prompt rather than a list of commands. Kibi requires **Node.js 22+**. SWI-Prolog is bundled: on Linux (x64 or arm64, glibc 2.28+), macOS (Apple silicon or Intel) and native Windows (x64) there is nothing else to install. On other platforms, such as Alpine/musl or Windows arm64 (use WSL), install SWI-Prolog 9.0+ and put `swipl` on your `PATH` ([details](https://getkibi.dev/guide/install.html)).
@@ -276,7 +286,7 @@ Before you sign off on a change, `kibi signoff` shows the requirements it adds, 
 
 To publish the report and a clickable badge on GitHub Pages, run `npm exec -- kibi init --github`, then enable **Settings → Pages → Source → GitHub Actions**. The [GitHub integration guide](https://getkibi.dev/guide/github-integration.html) covers the [report workflow](docs/examples/github/kibi-report.yml), badge-only publishing, and a [CI action](docs/examples/github/kibi-kb-merge.yml) that keeps pull requests mergeable when only Kibi's own files conflict, which GitHub's own merge check cannot resolve. Symbol line positions are never committed: every `kibi sync` derives them into a gitignored cache, so two branches that edit the same source file do not conflict over them. `kibi sync` also follows a rename: when a commit renames a linked function, class, method or constant without otherwise changing it, the symbol record takes the new name and keeps its links, and the sync output lists what moved. When one source cannot compile (invalid front matter, a requirement without a proposition inventory, an untracked file edited outside Kibi), `kibi sync` quarantines that source instead of refusing the whole sync: every other source compiles, the sync exits 0 and lists the source with its fix, and `kibi check` and the pre-commit gate block on it until it is fixed. A requirement that `kb_record` or `kb_upsert` leaves linked only to configuration files comes back with the functions that read those settings, so the one that applies the rule can be linked too.
 
-For day-to-day inspection and test generation, `kibi status`, `kibi search`, `kibi gaps`, `kibi coverage`, `kibi derive-test-plan` (`kibi testgen`, emitting `kibi.test-plan.v1` obligations, `kb_apply_plan` batches, forbidden-mock symbols, and language templates for requirements and ADRs), and `kibi check` are in the [CLI reference](https://getkibi.dev/reference/cli.html).
+For day-to-day inspection and test generation, `kibi status`, `kibi search`, `kibi gaps`, `kibi coverage`, `kibi derive-test-plan` (`kibi testgen`, a test plan for a requirement or ADR: its obligations, `kb_upsert` drafts, the symbols tests must not mock and a failing test template), and `kibi check` are in the [CLI reference](https://getkibi.dev/reference/cli.html).
 
 ## How it works
 
@@ -416,6 +426,7 @@ Install `@getkibi/core`, `@getkibi/cli`, and `@getkibi/mcp` in the project. Ever
 | `@getkibi/lang-*` | Data-only grammar packs for `@getkibi/plugin-treesitter`: `python`, `go`, `rust`, `java`, `csharp`, `php`, `c`, `cpp`, `bash`, `ruby`, `hcl`, `prolog` |
 | `@getkibi/plugin-ui` | Experimental check policy keeping UI components on their agreed design patterns |
 | `@getkibi/plugin-search-hints` | Default offline meaning ranking for every `kb_search` (opt out with `kibi.declinedPlugins`) |
+| `@getkibi/plugin-local-semantic` | Optional offline zero-API-key neural classifier, subject/property alignment, and 78-schema ontology pack (`KLSM v3`) |
 | `@getkibi/swipl` | Bundled SWI-Prolog runtime; the matching platform build installs automatically |
 
 ## Documentation

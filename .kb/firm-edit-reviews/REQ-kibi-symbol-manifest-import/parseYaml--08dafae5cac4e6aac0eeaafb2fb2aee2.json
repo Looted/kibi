@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-symbol-manifest-import",
+  "sourceFile": "packages/cli/src/utils/yaml-frontmatter.ts",
+  "symbol": "parseYaml",
+  "verdict": "keeps",
+  "note": "parseYaml reads the manifest with js-yaml into the same values and refuses empty or null keys, so symbol definitions from symbols.yaml are imported as before.",
+  "statementHash": "sha256:2108f579a9011d5070089687fcbff213e12e560cfc83493ea9d878f8ef5b46c4",
+  "codeHash": "sha256:8a0c772619c42bd0e6c7d035e4685fcced6c563b5156c19ad945976f99d0c072",
+  "startLine": 50,
+  "endLine": 66,
+  "recordedAt": "2026-12-23T02:14:31.179Z"
+}

@@ -55,11 +55,13 @@
 :- module(claim_obligations, [
     claim_obligation/3,
     fact_obligation/3,
+    fact_set/3,
     obligation_equal/2,
     proof_contract_claim_candidates_json/1,
     proof_contract_claim_issues_json/1,
     test_claim_obligations_json/4,
-    claim_model_check_json/4
+    claim_model_check_json/4,
+    edge_member/2
 ]).
 
 :- use_module(library(http/json)).
@@ -500,7 +502,7 @@ first_per_key([Key-S|Rest], Acc, Unique) :-
     ).
 
 inventory_claim_status(ReqId, ClaimKey, Status) :-
-    kb_entity(ReqId, req, Props),
+    claim_owner_props(ReqId, Props),
     memberchk(semantic_inventory=Raw, Props),
     inventory_list(Raw, Entries),
     member(Entry, Entries),
@@ -537,13 +539,27 @@ claim_fact(ReqId, ClaimKey, FactId) :-
     prop_atom(Props, claim_key, ClaimKey),
     !.
 
-% Current requirements a test reaches through the scenarios it verifies.
+% Current requirements and ADRs a test reaches through the scenarios it verifies.
 test_requirement(TestId, ReqId) :-
     (   kb_relationship(validates, TestId, ScenarioId)
     ;   kb_relationship(verified_by, ScenarioId, TestId)
     ),
     kb_relationship(specified_by, ReqId, ScenarioId),
-    kb:current_req(ReqId).
+    claim_owner_current(ReqId).
+
+% The entities whose claims a certificate can decide: a current requirement,
+% or an ADR that is not retired or superseded.
+claim_owner_current(Id) :-
+    kb:current_req(Id).
+claim_owner_current(Id) :-
+    kb_entity(Id, adr, Props),
+    \+ kb_relationship(supersedes, _, Id),
+    \+ ( memberchk(status=Raw, Props),
+         kb:normalize_term_atom(Raw, Status),
+         memberchk(Status, [superseded, deprecated, retired, rejected, archived, removed, deleted]) ).
+
+claim_owner_props(Id, Props) :-
+    (   kb_entity(Id, req, Props) -> true ; kb_entity(Id, adr, Props) ).
 
 %% test_claim_obligations_json(+TestId, +ClaimKeysJson, +ProofKind, -Json)
 % For `kibi prove`: one row per claim key and requirement the test reaches,
@@ -616,10 +632,6 @@ certificate_kind(rule).
 certificate_kind(state_machine).
 certificate_kind(regex).
 certificate_kind(source).
-certificate_kind(dependency_boundary).
-certificate_kind(conformance_matrix).
-certificate_kind(metamorphic).
-certificate_kind(fault_recovery).
 
 test_certificate_contract(TestId, Kind, Contract) :-
     kb_entity(TestId, test, Props),

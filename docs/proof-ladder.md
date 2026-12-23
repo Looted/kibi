@@ -84,6 +84,7 @@ also carries a typed `reason` when it does not pass.
 | 5a | [Failure side](#5a-failure-side) | `negativePath` |
 | 5b | [Quantified claims](#5b-quantified-claims) | `dimension` |
 | 5c | [Edge cases](#5c-edge-cases) | `cases` |
+| 5d | [Domain members](#5d-domain-members) | `domainCoverage` |
 | 6 | [Passing E2E tests](#6-passing-e2e-tests) | `passingE2e` |
 | 7 | [Executable test symbols](#7-executable-test-symbols) | `executableSymbols` |
 | 8 | [Production symbols](#8-production-symbols) | `productionSymbols` |
@@ -256,6 +257,33 @@ and `kibi proof explain` prints the assumption each uncovered case needs.
 `kb_semantic_advisor` previews the cases of each strict-property suggestion
 in `casesPreview`, so the scenario debt shows before the fact is written.
 
+#### Multi-dimensional test obligations
+
+The `derive_obligations` method of the engine's typed JSON-RPC transport
+(`packages/core/src/test_obligations.pl`) lists a requirement's `OBL-` test
+obligations. [`kibi derive-test-plan`](cli-reference.md#kibi-derive-test-plan-entityid-alias-kibi-testgen),
+and `kb_model` with `mode: "test-plan"`, draft a test plan from them. The method
+changes no proof status.
+
+- `numeric_boundary`: the boundary, cardinality and set cases above.
+- `logic_mcdc`: the MC/DC clause flips and `unless` exception overrides of a
+  `kibi.logic.v1` rule fact. A scenario covers one when its assumed predicate
+  facts assert or deny each clause as the obligation needs, with no other
+  exception asserted. `compare`, `count` and `temporal` clauses cannot be
+  stated that way, so obligations that need them are `unspecified`.
+- `pairwise`: feasible pairs of boundary cases from two property facts.
+- `string_regex`: empty, whitespace-only and delimiter values. An `eq` claim
+  refuses them; `neq` and `matches` claims leave them `unspecified`. A scenario
+  covers one by assuming a string value of that class.
+- `state_order`: `precedes` and `transitions` pairs, written `a -> b` or
+  `a → b`. A scenario covers one by assuming exactly that pair (the reversed
+  pair for a negative). A missing predecessor is `unspecified`.
+
+A scenario also has to be active and expect the predicted outcome. A call
+returns 12 obligations unless `limit` asks for more (at most 200);
+`previewLimitReached` says there are more than `limit`, and `offset` pages
+through them. An unknown `entityId` or dimension is an error.
+
 The stage also reports the claim's mutants in `mutants`, without changing its
 status. A mutant is the claim as a slightly wrong requirement would read it:
 another comparison operator on the same bound, the bound moved down or up by
@@ -292,28 +320,35 @@ explain` and `kibi coverage --cases` print "Tests observed N of M rejection
 cases" and each contradiction. Observations never change a stage status, a gap
 or a decision.
 
-#### Multi-dimensional test obligations (`test_obligations.pl` & `derive_obligations` RPC)
+### 5d. Domain members
 
-Beyond single-fact boundary cases, Kibi's Prolog obligation solver
-(`packages/core/src/test_obligations.pl`, exposed over the typed JSON-RPC
-transport as `derive_obligations`) derives deterministic `OBL-<12HEX>` test
-obligations across four dimensions for requirements and ADRs:
+A set fact with `domain_source` names the members of a domain the code
+defines (see [entity schema](entity-schema.md)). The stage passes only when
+the fact names every member the code holds and a passed, fresh receipt of a
+test of the requirement carries a case witness (`kibi.case-witness.v1`, with
+the fact's `subject` and `property` and the member as `value`, or a list
+holding it) for each. An `error` outcome witnesses nothing. The commands that
+run the ladder read each domain from the code once (the way a certificate's
+`domain_source` is read) and hand the members to it.
 
-1. **`numeric_boundary`**: exact numeric bounds (`eq V`, `eq V-1`/`V+1`),
-   past-bound classes, zero/one/many cardinality, and finite set membership
-   (composing `cases.pl`).
-2. **`logic_mcdc`**: `kibi.logic.v1` MC/DC independent clause-flip witnesses
-   for `all`/`any` rule bodies plus `unless` exception-override witnesses.
-3. **`pairwise`**: feasible 2-wise cross-fact interaction tuples across
-   `requires_property` facts on the same entity, with infeasible same-property
-   combinations pruned via `intervals:numeric_constraints_satisfiable/2`.
-4. **`string_regex` & `state_order`**: empty/whitespace/delimiter negative
-   classes for string properties, plus inverted-order, missing-predecessor, and
-   forbidden-transition negatives for `precedes` and `transitions` claims.
+- `missing`: one or more of
+  - `unwitnessed` lists, per fact, the members it names without a witness
+    (gap `domain_member_unwitnessed`). A stale receipt that may hold them sets
+    `pendingReproof`, and the gap then counts as freshness-only: `kibi prove`
+    clears it.
+  - `unnamed` lists, per fact, the members the code has and the fact does not
+    name (gap `domain_member_unnamed`).
+  - `unreadable` lists the facts whose domain Kibi could not read (gap
+    `domain_unreadable`).
 
-Inline previews cap output at `<= 12` obligations (`previewLimitReached: true`)
-while always reporting `totalObligations`, `byDimension`, and deterministic
-`offset`/`limit` pagination.
+  The requirement is then not `tested` and holds no `tested` or `proved`
+  evidence level.
+- `passed`: every member is named and witnessed.
+- `not_required`: no fact of the requirement names a domain.
+
+`kibi check` reports the same drift as `domain-member-uncovered`, and also a
+name the code dropped. With `KIBI_PROOF_BINDING_MODE=strict-snapshot` the code
+is not read for the ladder, so only the named members are judged there.
 
 ### 6. Passing E2E tests
 

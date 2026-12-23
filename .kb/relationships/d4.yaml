@@ -510,6 +510,20 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-f6dda7e8ba25
+  - type: implements
+    from: SYM-replay-base-worktree-link-ignored-entries
+    to: REQ-kibi-proof-replay-base-report
+    created_at: 2026-12-19T00:38:09.308Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-9e4ceb4e1ac7
+  - type: covered_by
+    from: SYM-replay-base-worktree-link-ignored-entries
+    to: TEST-kibi-proof-replay-base-report
+    created_at: 2026-12-19T00:38:09.334Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-2e716a1e41ef
   - type: assumes
     from: SCEN-NEG-engine-unresponsive-reported
     to: FACT-NEG-engine-unresponsive-reported
@@ -540,15 +554,43 @@ relationships:
     id: rel-1c9015f34906
   - type: implements
     from: SYM-rpc-protocol-is-mutating-rpc-method
-    to: REQ-prolog-permission-error-names-refusal
-    created_at: 2026-12-22T04:54:05.371Z
+    to: REQ-prolog-typed-rpc-allow-list
+    created_at: 2026-12-22T23:00:19.054Z
     created_by: kibi/upsert
     source: mcp://kibi/upsert
-    id: rel-3010ae12472a
+    id: rel-1a362fdce5e5
   - type: covered_by
     from: SYM-rpc-protocol-is-mutating-rpc-method
-    to: TEST-prolog-permission-error-names-refusal
-    created_at: 2026-12-22T04:54:05.413Z
+    to: TEST-prolog-rpc-transport
+    created_at: 2026-12-22T23:00:19.091Z
     created_by: kibi/upsert
     source: mcp://kibi/upsert
-    id: rel-73e076868fb6
+    id: rel-5c359c26a591
+  - type: implements
+    from: SYM-core-rdf-entity-solutions
+    to: REQ-core-entity-memo-retention
+    created_at: 2026-12-22T23:00:35.618Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-a91e623695b6
+  - type: covered_by
+    from: SYM-core-rdf-entity-solutions
+    to: TEST-core-entity-memo-retention
+    created_at: 2026-12-22T23:00:35.653Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-ca6c387f8490
+  - type: covered_by
+    from: SYM-structural-features-extract-quantities
+    to: TEST-plugin-local-semantic
+    created_at: 2026-12-21T22:29:23.299Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-6904080a3d0a
+  - type: implements
+    from: SYM-structural-features-extract-quantities
+    to: REQ-local-semantic-feature-extraction
+    created_at: 2026-12-21T23:08:45.342Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-fddabaa557d4

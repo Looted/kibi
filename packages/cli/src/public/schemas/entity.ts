@@ -363,7 +363,7 @@ const entitySchema: Record<string, unknown> = {
       type: "string",
       enum: [...EVIDENCE_LEVELS],
       description:
-        "Requirement-only. The weakest evidence level this current requirement accepts; the evidence-floor check rule fails while its computed evidence level is lower. proved: a re-checkable certificate covers every case. tested: fresh passing E2E receipts cover every linked scenario. asserted: a person stands behind it. unverified: no floor. When absent, it is tested for a firm requirement and unverified otherwise.",
+        "Requirement and ADR only. The weakest evidence level it accepts. For a current requirement the evidence-floor check rule fails while its computed evidence level is lower; for an ADR no check reads it, and adr_proof_status reports whether the ADR reaches it. proved: a re-checkable certificate covers every case. tested: fresh passing E2E receipts cover every linked scenario. asserted: a person stands behind it. unverified: no floor. When absent, it is tested for a firm requirement and unverified otherwise.",
     },
     expects: {
       type: "string",
@@ -374,20 +374,20 @@ const entitySchema: Record<string, unknown> = {
     proof_exempt: {
       type: "boolean",
       description:
-        "Requirement-only. Marks a current requirement as intentionally outside E2E-proof scope; requires proof_exempt_reason.",
+        "Requirement and ADR only. Marks a current requirement or ADR as intentionally outside E2E-proof scope; requires proof_exempt_reason.",
     },
     proof_exempt_reason: {
       type: "string",
       minLength: 1,
       description:
-        "Requirement-only. Required when proof_exempt is true; surfaces as the applicability reason in coverage rows.",
+        "Requirement and ADR only. Required when proof_exempt is true; surfaces as the applicability reason in coverage rows.",
     },
     retired_reason: {
       type: "string",
       minLength: 1,
       pattern: "\\S",
       description:
-        "Requirement-only. Required when status is retired: why the behavior no longer exists, with the date or change that retired it. A retired requirement no longer governs, and nothing current may be owned only by it.",
+        "Requirement and ADR only. Required when a requirement's status is retired: why the behavior no longer exists, with the date or change that retired it. A retired requirement no longer governs, and nothing current may be owned only by it.",
     },
     approved_by: {
       type: "string",
@@ -441,7 +441,7 @@ const entitySchema: Record<string, unknown> = {
     semantic_text: {
       type: "string",
       description:
-        "Requirement-only authored prose whose exact UTF-8 bytes anchor the semantic inventory without replacing text_ref evidence.",
+        "Requirement and ADR only. Authored prose whose exact UTF-8 bytes anchor the semantic inventory without replacing text_ref evidence.",
     },
     logic_claims: {
       type: "array",
@@ -722,6 +722,20 @@ const entitySchema: Record<string, unknown> = {
       description:
         "Fact-only. The person who accepted case_waiver. Without it the waiver is reported as awaiting approval and the gap stays open.",
     },
+    domain_source: {
+      type: "string",
+      minLength: 1,
+      pattern: "^SYM-\\S+$",
+      description:
+        "Fact-only, on a set fact (value_type set). The symbol (SYM-...) whose export is the domain the value_set names the members of, as the code defines it (hosts, operations, routes, statuses). kb_check reports domain-member-uncovered while a member of that export is missing from value_set or no passing test of the requirement records a case witness for it. The export is the symbol's title.",
+    },
+    domain_field: {
+      type: "string",
+      minLength: 1,
+      pattern: "\\S",
+      description:
+        "Fact-only. With domain_source, the field of each record of a catalog export that names its member.",
+    },
     predicate_name: { type: "string" },
     predicate_namespace: { type: "string" },
     predicate_arity: { type: "integer", minimum: 1 },
@@ -795,14 +809,6 @@ const entitySchema: Record<string, unknown> = {
     "type",
   ],
   allOf: [
-    {
-      if: {
-        properties: { type: { const: "req" } },
-      },
-      else: {
-        not: { required: ["logic_claims"] },
-      },
-    },
     // Forbid fact-only fields on non-fact entities
     {
       if: {
@@ -836,6 +842,8 @@ const entitySchema: Record<string, unknown> = {
             { required: ["dimension_waiver_approved_by"] },
             { required: ["case_waiver"] },
             { required: ["case_waiver_approved_by"] },
+            { required: ["domain_source"] },
+            { required: ["domain_field"] },
             { required: ["predicate_name"] },
             { required: ["predicate_namespace"] },
             { required: ["predicate_arity"] },
@@ -890,16 +898,7 @@ const entitySchema: Record<string, unknown> = {
       else: {
         not: {
           anyOf: [
-            { required: ["semantic_inventory"] },
             { required: ["pair_reviews"] },
-            { required: ["semantic_clauses"] },
-            { required: ["semantic_text"] },
-            { required: ["semantic_inventory_version"] },
-            { required: ["semantic_source_field"] },
-            { required: ["semantic_source_hash"] },
-            { required: ["proof_exempt"] },
-            { required: ["proof_exempt_reason"] },
-            { required: ["retired_reason"] },
             { required: ["approved_by"] },
             { required: ["approval_ref"] },
             { required: ["failure_side_waiver"] },
@@ -907,7 +906,6 @@ const entitySchema: Record<string, unknown> = {
             { required: ["rationale"] },
             { required: ["rests_on"] },
             { required: ["exempts_claims"] },
-            { required: ["required_evidence"] },
           ],
         },
       },
@@ -916,7 +914,24 @@ const entitySchema: Record<string, unknown> = {
       if: {
         properties: { type: { enum: ["req", "adr"] } },
       },
-      else: { not: { required: ["firmness"] } },
+      else: {
+        not: {
+          anyOf: [
+            { required: ["firmness"] },
+            { required: ["logic_claims"] },
+            { required: ["semantic_inventory"] },
+            { required: ["semantic_clauses"] },
+            { required: ["semantic_text"] },
+            { required: ["semantic_inventory_version"] },
+            { required: ["semantic_source_field"] },
+            { required: ["semantic_source_hash"] },
+            { required: ["proof_exempt"] },
+            { required: ["proof_exempt_reason"] },
+            { required: ["retired_reason"] },
+            { required: ["required_evidence"] },
+          ],
+        },
+      },
     },
     {
       if: {

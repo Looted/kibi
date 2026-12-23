@@ -1,7 +1,7 @@
 import { appendFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import * as real from "node:test";
-import { markTests } from "./route-trace-marker.ts";
+import { markTests } from "./route-trace-marker.mjs";
 
 const directory = process.env.KIBI_ROUTE_TRACE;
 const file = directory ? join(directory, "current-test") : undefined;

@@ -4,11 +4,11 @@
   "sourceFile": "packages/core/src/kb.pl",
   "symbol": "kb_attach",
   "verdict": "keeps",
-  "note": "Verified against statement 3abf43ef: kb_attach still attaches via SWI-Prolog rdf_persistency and preserves durable RDF transaction commits; Slice 8 only adds bounded memo eviction, kb_entity_summary/3, and kb_compact_audit_triples/2.",
+  "note": "The file only gained kb_use_core_module, which loads a named core module; this predicate is unchanged and writes, commits, saves and migrates as before.",
   "statementHash": "sha256:3abf43ef211d26db65f5890f30418e3bc6de674d9fd89f0c902a9d821b4200e1",
-  "codeHash": "sha256:0c9a0560b9f8462e385f4880408551d81e85bd941705fa57724c44b970847cd0",
+  "codeHash": "sha256:f611c3cd6cee30d21e971adfafd1e800d29bb9e984938651d9a471a272790f90",
   "startLine": 1,
-  "endLine": 4246,
-  "stripFrom": 4246,
-  "recordedAt": "2026-12-22T04:58:11.266Z"
+  "endLine": 4186,
+  "stripFrom": 4186,
+  "recordedAt": "2026-12-23T08:07:24.361Z"
 }

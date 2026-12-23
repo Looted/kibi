@@ -657,3 +657,73 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-ea2e5ca59630
+  - type: implements
+    from: SYM-runtime-verify-bundle-integrity-and-parity
+    to: REQ-optional-getkibi-plugin-local-semantic-plugin
+    created_at: 2026-12-21T22:29:06.403Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-09224c996383
+  - type: covered_by
+    from: SYM-runtime-verify-bundle-integrity-and-parity
+    to: TEST-plugin-local-semantic
+    created_at: 2026-12-21T22:29:06.437Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-16d613d32435
+  - type: verified_by
+    from: REQ-engine-daemon-refuse-goal-sent-query
+    to: TEST-engine-socket-goal-allow-list
+    created_at: 2026-12-22T21:22:12.029Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-50f5c6940fb7
+  - type: relates_to
+    from: REQ-engine-daemon-refuse-goal-sent-query
+    to: REQ-engine-protocol-settings
+    created_at: 2026-12-22T21:31:07.951Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-064ca63fa9fe
+  - type: constrains
+    from: REQ-engine-daemon-refuse-goal-sent-query
+    to: FACT-kibi-engine-protocol-component
+    created_at: 2026-12-22T21:36:46.935Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-ead0077e77dd
+  - type: requires_property
+    from: REQ-engine-daemon-refuse-goal-sent-query
+    to: FACT-engine-query-goal-allow-list
+    created_at: 2026-12-22T21:36:47.023Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-ad566332f545
+  - type: validates
+    from: TEST-engine-socket-goal-allow-list
+    to: SCEN-engine-query-goal-allow-list
+    created_at: 2026-12-23T02:54:23.163Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-8d9bcb8269c7
+  - type: specified_by
+    from: REQ-engine-daemon-refuse-goal-sent-query
+    to: SCEN-engine-query-goal-allow-list
+    created_at: 2026-12-23T02:54:25.460Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-ce728e3f35f3
+  - type: validates
+    from: TEST-engine-socket-goal-allow-list
+    to: SCEN-NEG-engine-query-goal-allow-list
+    created_at: 2026-12-23T02:54:33.247Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-c292651f0320
+  - type: specified_by
+    from: REQ-engine-daemon-refuse-goal-sent-query
+    to: SCEN-NEG-engine-query-goal-allow-list
+    created_at: 2026-12-23T02:54:35.355Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-14a3faeda1f6

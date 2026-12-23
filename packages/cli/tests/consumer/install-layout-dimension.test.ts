@@ -13,6 +13,7 @@ import {
 } from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { pathWithoutKibi } from "../helpers/install-matrix.js";
 import { KIBI_CLI } from "./workspace.js";
 
 /**
@@ -44,6 +45,12 @@ type Layout = Readonly<{
 
 const LAYOUTS: readonly Layout[] = [
   { name: "root install, npm", installAt: ".", rootPackage: true },
+  {
+    name: "root install, yarn lockfile",
+    installAt: ".",
+    rootPackage: true,
+    lockfile: "yarn.lock",
+  },
   {
     name: "root install, bun lockfile",
     installAt: ".",
@@ -85,16 +92,15 @@ const LAYOUTS: readonly Layout[] = [
 ];
 
 const roots: string[] = [];
+const stopDaemons: Array<() => void> = [];
 afterAll(() => {
+  for (const stop of stopDaemons.splice(0)) stop();
   for (const root of roots) rmSync(root, { recursive: true, force: true });
 });
 
-/** PATH without any directory that already provides a `kibi`. */
-function pathWithoutKibi(extra: readonly string[] = []): string {
-  const kept = (process.env.PATH ?? "")
-    .split(path.delimiter)
-    .filter((dir) => dir !== "" && !existsSync(path.join(dir, "kibi")));
-  return [...extra, ...kept].join(path.delimiter);
+function fixturePath(extra: readonly string[] = []): string {
+  const base = pathWithoutKibi();
+  return [...extra, ...(base ? [base] : [])].join(path.delimiter);
 }
 
 type Fixture = Readonly<{
@@ -141,12 +147,20 @@ function buildFixture(layout: Layout): Fixture {
   if (layout.lockfile) writeFileSync(path.join(root, layout.lockfile), "");
   const env: NodeJS.ProcessEnv = {
     ...process.env,
-    PATH: pathWithoutKibi(layout.onPath ? [path.dirname(shim)] : []),
+    PATH: fixturePath(layout.onPath ? [path.dirname(shim)] : []),
     KIBI_RUNTIME_DIR: realpathSync(mkdtempSync(path.join(os.tmpdir(), "kr-"))),
   };
   Reflect.deleteProperty(env, "CI");
   for (const key of ["KIBI_BRANCH", "KIBI_WORKSPACE", "KIBI_PROJECT_ROOT"])
     Reflect.deleteProperty(env, key);
+  stopDaemons.push(() => {
+    spawnSync("node", [KIBI_CLI, "engine", "stop"], {
+      cwd: root,
+      env,
+      stdio: "ignore",
+      timeout: 30_000,
+    });
+  });
   roots.push(env.KIBI_RUNTIME_DIR as string);
   const identity = [
     "-c",

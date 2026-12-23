@@ -5,25 +5,14 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { isCliTraceOrDebugEnabled } from "../env.js";
 
-export function skipNonIntegerFactNumber(
-  field: string,
-  value: number,
-): boolean {
-  return field === "value_int" && !Number.isInteger(value);
-}
 import type {
   ExtractedEntity,
   ExtractedRelationship,
   ExtractionResult,
 } from "../extractors/markdown.js";
 import { PrologProcess } from "../prolog.js";
-import {
-  escapeAtom,
-  toPrologAtom,
-  toPrologNumber,
-  toPrologString,
-} from "../prolog/codec.js";
-import { serializeTypedFactFields as serializeTypedFactFieldsFromCodec } from "../public/schemas/domain-zod.js";
+import { escapeAtom, toPrologAtom, toPrologString } from "../prolog/codec.js";
+import { serializeTypedFactFields as serializeTypedFactFieldsFromCodec } from "../public/schemas/domain-codec.js";
 import {
   PROJECTION_CACHE_SNAPSHOT_FILE,
   type ProjectedEntity,
@@ -38,6 +27,11 @@ import {
   writeProjectionCache,
 } from "./projection-cache.js";
 import type { ExtractedSymbol } from "./symbol-extract";
+
+/** A requirement or an ADR: the types with semantic and evidence fields. */
+function statesClaims(entity: { type: string }): boolean {
+  return entity.type === "req" || entity.type === "adr";
+}
 
 export interface TempKbContext {
   tempDir: string;
@@ -131,10 +125,10 @@ function buildEntityAssertionGoal(
   if (entity.severity) props.push(`severity=${toPrologAtom(entity.severity)}`);
   if (entity.text_ref)
     props.push(`text_ref=${toPrologString(entity.text_ref)}`);
-  if (entity.type === "req" && entity.semantic_text) {
+  if (statesClaims(entity) && entity.semantic_text) {
     props.push(`semantic_text=${toPrologString(entity.semantic_text)}`);
   }
-  if (entity.type === "req" && entity.logic_claims) {
+  if (statesClaims(entity) && entity.logic_claims) {
     props.push(
       `logic_claims=[${entity.logic_claims.map(toPrologAtom).join(",")}]`,
     );
@@ -142,27 +136,27 @@ function buildEntityAssertionGoal(
   if (entity.type === "req" && entity.rests_on) {
     props.push(`rests_on=[${entity.rests_on.map(toPrologString).join(",")}]`);
   }
-  if (entity.type === "req" && entity.semantic_clauses) {
+  if (statesClaims(entity) && entity.semantic_clauses) {
     props.push(
       `semantic_clauses=[${entity.semantic_clauses.map(toPrologString).join(",")}]`,
     );
   }
-  if (entity.type === "req" && entity.semantic_inventory_version) {
+  if (statesClaims(entity) && entity.semantic_inventory_version) {
     props.push(
       `semantic_inventory_version=${toPrologString(entity.semantic_inventory_version)}`,
     );
   }
-  if (entity.type === "req" && entity.semantic_source_field) {
+  if (statesClaims(entity) && entity.semantic_source_field) {
     props.push(
       `semantic_source_field=${toPrologString(entity.semantic_source_field)}`,
     );
   }
-  if (entity.type === "req" && entity.semantic_source_hash) {
+  if (statesClaims(entity) && entity.semantic_source_hash) {
     props.push(
       `semantic_source_hash=${toPrologString(entity.semantic_source_hash)}`,
     );
   }
-  if (entity.type === "req" && entity.semantic_inventory) {
+  if (statesClaims(entity) && entity.semantic_inventory) {
     props.push(
       `semantic_inventory=${toPrologString(JSON.stringify(entity.semantic_inventory))}`,
     );
@@ -174,7 +168,7 @@ function buildEntityAssertionGoal(
   }
   // The floor fields, as sync stores them: the staged evidence floor reads
   // them from a projected requirement.
-  if (entity.type === "req" && entity.proof_exempt !== undefined) {
+  if (statesClaims(entity) && entity.proof_exempt !== undefined) {
     props.push(`proof_exempt=${entity.proof_exempt}`);
   }
   if (
@@ -183,10 +177,10 @@ function buildEntityAssertionGoal(
   ) {
     props.push(`firmness=${toPrologAtom(entity.firmness)}`);
   }
-  if (entity.type === "req" && entity.required_evidence !== undefined) {
+  if (statesClaims(entity) && entity.required_evidence !== undefined) {
     props.push(`required_evidence=${toPrologAtom(entity.required_evidence)}`);
   }
-  if (entity.type === "req" && entity.proof_exempt_reason !== undefined) {
+  if (statesClaims(entity) && entity.proof_exempt_reason !== undefined) {
     props.push(
       `proof_exempt_reason=${toPrologString(entity.proof_exempt_reason)}`,
     );
@@ -199,7 +193,11 @@ function buildEntityAssertionGoal(
     "rationale",
     "retired_reason",
   ] as const) {
-    const value = entity.type === "req" ? entity[field] : undefined;
+    const value =
+      entity.type === "req" ||
+      (field === "retired_reason" && entity.type === "adr")
+        ? entity[field]
+        : undefined;
     if (value !== undefined) props.push(`${field}=${toPrologString(value)}`);
   }
   if (entity.type === "req" && entity.exempts_claims) {
@@ -466,8 +464,8 @@ export function symbolProjection(entities: readonly ExtractionResult[]): {
 const EXTRACTION_STAMP = "extraction-time";
 const PROCESS_STARTED_AT = Date.now() - process.uptime() * 1000;
 
-function hashableStamp(stamp: string): string {
-  return Date.parse(stamp) >= PROCESS_STARTED_AT ? EXTRACTION_STAMP : stamp;
+function hashableStamp(stamp: string, processStartedMs: number): string {
+  return Date.parse(stamp) >= processStartedMs ? EXTRACTION_STAMP : stamp;
 }
 
 /**
@@ -477,6 +475,7 @@ function hashableStamp(stamp: string): string {
  */
 export function projectionEntities(
   results: readonly ExtractionResult[],
+  processStartedMs: number = PROCESS_STARTED_AT,
 ): Map<string, ProjectedEntity> {
   const open = new Map<
     string,
@@ -495,8 +494,8 @@ export function projectionEntities(
       buildEntityAssertionGoal(
         {
           ...entity,
-          created_at: hashableStamp(entity.created_at),
-          updated_at: hashableStamp(entity.updated_at),
+          created_at: hashableStamp(entity.created_at, processStartedMs),
+          updated_at: hashableStamp(entity.updated_at, processStartedMs),
         },
         sourceFile,
       ),

@@ -276,7 +276,8 @@ export const RESULT_BUDGETS: Readonly<
   },
   kb_model: {
     kind: "bounded",
-    reason: "Routes to one of the bounded modeling operations.",
+    reason:
+      "Routes to bounded modeling operations; a test plan page holds at most 200 obligations.",
   },
   kb_plan_bootstrap: {
     kind: "bounded",

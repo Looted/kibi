@@ -748,3 +748,66 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-8114c7d739a4
+  - type: validates
+    from: TEST-kibi-test-plan-derivation
+    to: REQ-kibi-test-plan-derivation
+    created_at: 2026-12-23T04:42:18.858Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-7411634bd55a
+  - type: validates
+    from: TEST-write-routes-awkward-points
+    to: SCEN-start-engine-non-ascii
+    created_at: 2026-12-20T01:35:35.902Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-662e5a289313
+  - type: validates
+    from: TEST-write-routes-awkward-points
+    to: SCEN-NEG-start-engine-non-ascii
+    created_at: 2026-12-20T01:35:35.950Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-c11b078e5235
+  - type: validates
+    from: TEST-write-routes-awkward-points
+    to: SCEN-firm-edit-find-requirement
+    created_at: 2026-12-20T01:35:35.989Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-a6b672ac1dc4
+  - type: validates
+    from: TEST-write-routes-awkward-points
+    to: SCEN-NEG-firm-edit-find-requirement
+    created_at: 2026-12-20T01:35:36.015Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-486fc88ae89c
+  - type: validates
+    from: TEST-write-routes-awkward-points
+    to: SCEN-write-file-paths
+    created_at: 2026-12-20T01:35:36.040Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-9aacbcd4609d
+  - type: validates
+    from: TEST-write-routes-awkward-points
+    to: SCEN-NEG-write-file-paths
+    created_at: 2026-12-20T01:35:36.062Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-0e88a85796c7
+  - type: validates
+    from: TEST-cli-typed-values-read-back
+    to: SCEN-NEG-kibi-non-finite-number-refused
+    created_at: 2026-12-23T04:02:12.519Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-b9e11aedaf76
+  - type: validates
+    from: TEST-cli-typed-values-read-back
+    to: SCEN-NEG-kibi-bracketed-text-not-split
+    created_at: 2026-12-23T04:02:12.604Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-00b17f482d1b

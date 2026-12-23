@@ -8,7 +8,7 @@
  * (at your option) any later version.
  */
 
-import type { PrologErrorCode } from "./error-terms.js";
+import type { EvidenceLevel } from "../public/evidence-levels.js";
 
 /**
  * Exhaustive structured error codes returned by the SWI-Prolog JSON-RPC
@@ -39,16 +39,17 @@ export function isKibiErrorCode(value: unknown): value is KibiErrorCode {
   return typeof value === "string" && KIBI_ERROR_CODE_SET.has(value);
 }
 
-/** Ensures every `PrologErrorCode` is assignable to `KibiErrorCode`. */
-export type AssertPrologErrorCodeSubset =
-  PrologErrorCode extends KibiErrorCode ? true : never;
-
 export type KibiRpcError = Readonly<{
   code: KibiErrorCode;
   message: string;
   details: Readonly<Record<string, unknown>>;
 }>;
 
+/**
+ * One entity as the RPC server writes it. In `props`, a relationship key
+ * (`implements`, `specified_by`, ...) is always the sorted list of target ids;
+ * any other key is a single value unless the entity repeats it, then a list.
+ */
 export type RpcEntityRecord = Readonly<{
   id: string;
   type: string;
@@ -66,8 +67,11 @@ export type RpcListEntitiesParams = Readonly<{
   status?: string;
   tag?: string;
   source?: string;
+  /** Only these entities: one batch lookup instead of one call per id. */
+  ids?: readonly string[];
   limit?: number;
   offset?: number;
+  /** Include `proof_receipts` and `semantic_inventory`. Default `false`. */
   includeHeavy?: boolean;
 }>;
 
@@ -124,15 +128,20 @@ export type RpcDeriveObligationsParams = Readonly<{
   limit?: number;
   offset?: number;
   dimensions?: readonly ObligationDimension[];
+  /** Page only the uncovered obligations; the counts still describe all. */
+  uncoveredOnly?: boolean;
 }>;
 
 export type RpcDeriveObligationsResult = Readonly<{
   entityId: string;
   obligations: readonly RpcTestObligation[];
   totalObligations: number;
+  /** How many obligations the page is cut from. */
+  matchingObligations: number;
   coveredCount: number;
   uncoveredCount: number;
   waivedCount: number;
+  unspecifiedCount: number;
   offset: number;
   limit: number;
   hasMore: boolean;
@@ -140,11 +149,23 @@ export type RpcDeriveObligationsResult = Readonly<{
   byDimension: Readonly<Record<ObligationDimension, number>>;
 }>;
 
+/** Receipt parameters of `adr_proof_status`; without a snapshot none counts. */
+export type RpcAdrProofStatusParams = Readonly<{
+  adrId: string;
+  verificationSnapshot?: string;
+  checkedAt?: string;
+  maxAgeSeconds?: number;
+  bindingMode?: "strict_snapshot" | "per_contract";
+  testBindings?: Readonly<Record<string, unknown>>;
+}>;
+
 export type RpcAdrProofStatusResult = Readonly<{
   adrId: string;
   status: string;
   firmness: string;
-  requiredEvidence: string;
+  requiredEvidence: EvidenceLevel;
+  requiredEvidenceSource: "explicit" | "firmness" | "approval";
+  evidenceLevel: EvidenceLevel;
   proofStatus: "satisfied" | "exempt" | "retired" | "incomplete";
   exemptReason: string;
   propertyFactCount: number;
@@ -152,6 +173,14 @@ export type RpcAdrProofStatusResult = Readonly<{
   ruleFactCount: number;
   scenarios: readonly string[];
   tests: readonly string[];
+  directTests: readonly string[];
+  passingE2eTests: readonly string[];
+  evidence: readonly Readonly<Record<string, unknown>>[];
+  claimEvidence: readonly Readonly<Record<string, unknown>>[];
+  claimSummary: Readonly<Record<string, number>>;
+  unprovedClaims: readonly string[];
+  certificateRejections: readonly Readonly<Record<string, unknown>>[];
+  claimBindingRejections: readonly Readonly<Record<string, unknown>>[];
   constrainedSymbols: readonly string[];
   obligations: Readonly<Record<string, unknown>>;
   gaps: readonly string[];
@@ -179,11 +208,11 @@ export interface EngineRpcMethodMap {
   get_entity: {
     params: Readonly<{
       id: string;
+      /** Include `proof_receipts` and `semantic_inventory`. Default `true`. */
       includeHeavy?: boolean;
     }>;
     result: Readonly<
-      | { found: true; entity: RpcEntityRecord }
-      | { found: false; entity: null }
+      { found: true; entity: RpcEntityRecord } | { found: false; entity: null }
     >;
   };
   list_entities: {
@@ -202,10 +231,6 @@ export interface EngineRpcMethodMap {
     params: Readonly<Record<string, never>>;
     result: Readonly<Record<string, unknown>>;
   };
-  compact_audit: {
-    params: Readonly<{ maxEntries?: number }>;
-    result: Readonly<{ pruned: number; maxEntries: number }>;
-  };
   save: {
     params: Readonly<Record<string, never>>;
     result: Readonly<{ saved: true }>;
@@ -219,7 +244,7 @@ export interface EngineRpcMethodMap {
     result: RpcDeriveObligationsResult;
   };
   adr_proof_status: {
-    params: Readonly<{ adrId: string }>;
+    params: RpcAdrProofStatusParams;
     result: RpcAdrProofStatusResult;
   };
 }
@@ -234,8 +259,25 @@ export type EngineRpcResponse<M extends EngineRpcMethod> =
   | Readonly<{ ok: true; result: EngineRpcResult<M> }>
   | Readonly<{ ok: false; error: KibiRpcError }>;
 
+/**
+ * The methods a client of the engine daemon may forward. A method that is not
+ * listed here never reaches Prolog through the daemon, so a new method is
+ * private until someone adds it.
+ */
+export const FORWARDED_RPC_METHODS: ReadonlySet<EngineRpcMethod> =
+  new Set<EngineRpcMethod>([
+    "ping",
+    "list_methods",
+    "get_entity",
+    "list_entities",
+    "list_relationships",
+    "entity_ids",
+    "storage_status",
+    "derive_obligations",
+    "adr_proof_status",
+  ]);
+
 const MUTATING_RPC_METHODS: ReadonlySet<EngineRpcMethod> = new Set([
-  "compact_audit",
   "save",
   "retract_source",
 ]);

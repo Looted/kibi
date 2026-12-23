@@ -3,7 +3,6 @@ import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
 import { formatLensTitle } from "../../src/helpers";
-import { parseRdfRelationships } from "../../src/shared/rdf-parser";
 import {
   type VscodeMockOverrides,
   getVscodeMockModule,
@@ -124,7 +123,7 @@ describe("activate", () => {
     const root = workspaceRoot();
     fs.writeFileSync(
       path.join(root, ".kb", "manifest.json"),
-      JSON.stringify({ manifestVersion: 1, schemaVersion: 23 }),
+      JSON.stringify({ manifestVersion: 1, schemaVersion: 24 }),
     );
     const warnings: string[] = [];
     const { lines } = taggedMock({ root, warnings });
@@ -133,7 +132,7 @@ describe("activate", () => {
     activate(context as never);
 
     const message =
-      "This knowledge base uses Kibi schema 23, but this Kibi supports schema 22 at most. Upgrade Kibi (the @getkibi/cli package and your agent's Kibi plugin) before using it: an older Kibi would misread or drop records it does not know.";
+      "This knowledge base uses Kibi schema 24, but this Kibi supports schema 23 at most. Upgrade Kibi (the @getkibi/cli package and your agent's Kibi plugin) before using it: an older Kibi would misread or drop records it does not know.";
     expect(warnings).toEqual([message]);
     expect(lines).toContain(message);
     expect(lines).not.toContain("Kibi extension activation complete.");
@@ -157,11 +156,11 @@ describe("activate", () => {
       "output",
       "watch:.kb/{symbols.yaml,symbol-coordinates.yaml}",
       "watch:.kb/{symbols.yaml,symbol-coordinates.yaml}",
-      "watch:.kb/{branches/*/CURRENT,branches/**/kb.rdf}",
+      "watch:.kb/branches/*/CURRENT",
       "onOpen",
       "kibi.showSignoff",
       "watch:.kb/briefs/signoff/latest.json",
-      "watch:.kb/{branches/*/CURRENT,branches/**/kb.rdf,symbols.yaml,symbol-coordinates.yaml}",
+      "watch:.kb/{branches/*/CURRENT,symbols.yaml,symbol-coordinates.yaml,requirements/*.md,scenarios/*.md,tests/*.md,adr/*.md,flags/*.md,events/*.md,facts/*.md}",
       "treeView",
       "kibi.refreshTree",
       "kibi.openEntity",
@@ -234,24 +233,5 @@ describe("formatLensTitle labels", () => {
   test("the other category and unknown ones get plain labels", () => {
     expect(formatLensTitle({ other: ["X-1"] }, [])).toBe(" 1 other");
     expect(formatLensTitle({ widgets: ["W-1"] }, [])).toBe(" 1 widget");
-  });
-});
-
-describe("parseRdfRelationships", () => {
-  test("reads every predicate of every description block", () => {
-    const rdf = [
-      '<rdf:Description rdf:about="urn:kibi:entity/SYM-1">',
-      '  <kb:implements rdf:resource="http://kibi.dev/kb/entity/REQ-1"/>',
-      '  <kb:implements rdf:resource="kb:entity/REQ-2"/>',
-      "</rdf:Description>",
-      '<rdf:Description rdf:about="kb:entity/TEST-1">',
-      '  <kb:covered_by rdf:resource="kb:entity/REQ-3"/>',
-      "</rdf:Description>",
-    ].join("\n");
-    expect(parseRdfRelationships(rdf)).toEqual([
-      { relType: "implements", fromId: "SYM-1", toId: "REQ-1" },
-      { relType: "implements", fromId: "SYM-1", toId: "REQ-2" },
-      { relType: "covered_by", fromId: "TEST-1", toId: "REQ-3" },
-    ]);
   });
 });

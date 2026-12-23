@@ -1,4 +1,10 @@
-import { type OperationName, getSpec, statusSpec } from "@getkibi/runtime";
+import {
+  OPERATION_CATALOG,
+  type OperationInputOf,
+  type OperationName,
+  getSpec,
+  statusSpec,
+} from "@getkibi/runtime";
 import {
   MODEL_ROUTES,
   SKILL_ROUTES,
@@ -22,6 +28,7 @@ import { OPTIONAL_TOOL_NAMES, enabledOptionalTools } from "../tools-config.js";
 import type { CheckArgs } from "../tools/check.js";
 import type { CoverageArgs } from "../tools/coverage.js";
 import type { DeleteArgs } from "../tools/delete.js";
+import type { DeriveTestPlanArgs } from "../tools/derive-test-plan.js";
 import type { FindGapsArgs } from "../tools/find-gaps.js";
 import type { GraphArgs } from "../tools/graph.js";
 import type { ModelRequirementArgs } from "../tools/model-requirement.js";
@@ -63,6 +70,10 @@ type ToolRegistration = {
   ) => Promise<unknown>;
 };
 
+const CLI_ROUTE_BY_OPERATION: ReadonlyMap<unknown, string> = new Map(
+  OPERATION_CATALOG.map((spec) => [spec.name, spec.cliName]),
+);
+
 /**
  * A result whose nextActions name an operation this session does not list
  * (under the core profile) gets a text line with that operation's CLI route,
@@ -84,24 +95,21 @@ export function withUnlistedRoutes(
     };
   };
   if (!Array.isArray(content)) return result;
-  const actions = [
+  const routes = new Map<string, string>();
+  const add = (action: unknown): void => {
+    const operation = (action as { operation?: unknown } | null)?.operation;
+    const cli = CLI_ROUTE_BY_OPERATION.get(operation);
+    if (cli !== undefined && !listed.has(operation as string)) {
+      routes.set(operation as string, cli);
+    }
+  };
+  for (const list of [
     structuredContent?.nextActions,
     structuredContent?.data?.nextActions,
-    [structuredContent?.bootstrap?.nextAction],
-  ]
-    .filter(Array.isArray)
-    .flat();
-  const routes = new Map<string, string>();
-  for (const action of actions) {
-    const operation = (action as { operation?: unknown } | null)
-      ?.operation as OperationName;
-    if (listed.has(operation)) continue;
-    try {
-      routes.set(operation, getSpec(operation).cliName);
-    } catch {
-      // Not a Kibi operation (or no operation name at all): nothing to route.
-    }
+  ]) {
+    if (Array.isArray(list)) for (const action of list) add(action);
   }
+  add(structuredContent?.bootstrap?.nextAction);
   if (routes.size === 0) return result;
   return {
     ...result,
@@ -286,6 +294,14 @@ export function registerConfiguredTools<TProlog>(
                 withSessionProlog(context),
               ),
           },
+          "test-plan": {
+            ...MODEL_ROUTES["test-plan"],
+            execute: async (input) =>
+              runtime.handleKbDeriveTestPlan(
+                prologFor(context),
+                input as unknown as DeriveTestPlanArgs,
+              ),
+          },
           predicates: {
             ...MODEL_ROUTES.predicates,
             execute: async (input) =>
@@ -313,7 +329,10 @@ export function registerConfiguredTools<TProlog>(
     name: "kb_record",
     // One kb_upsert payload, run through kb_upsert, then kb_check changed.
     execute: async (context, args) =>
-      getSpec("kb_record").execute(args as never, withSessionProlog(context)),
+      getSpec("kb_record").execute(
+        args as OperationInputOf<"kb_record">,
+        withSessionProlog(context),
+      ),
   });
   register({
     name: "kb_delete",
@@ -352,17 +371,26 @@ export function registerConfiguredTools<TProlog>(
   register({
     name: "kb_review_firm_edit",
     execute: async (context, args) =>
-      getSpec("kb_review_firm_edit").execute(args as never, context),
+      getSpec("kb_review_firm_edit").execute(
+        args as OperationInputOf<"kb_review_firm_edit">,
+        context,
+      ),
   });
   register({
     name: "kb_prepare_impact_review",
     execute: async (context, args) =>
-      getSpec("kb_prepare_impact_review").execute(args as never, context),
+      getSpec("kb_prepare_impact_review").execute(
+        args as OperationInputOf<"kb_prepare_impact_review">,
+        context,
+      ),
   });
   register({
     name: "kb_author_impact_review",
     execute: async (context, args) =>
-      getSpec("kb_author_impact_review").execute(args as never, context),
+      getSpec("kb_author_impact_review").execute(
+        args as OperationInputOf<"kb_author_impact_review">,
+        context,
+      ),
   });
   register({
     name: "kb_plan_bootstrap",
@@ -426,7 +454,10 @@ export function registerConfiguredTools<TProlog>(
   register({
     name: "kb_supersede",
     execute: async (context, args) =>
-      getSpec("kb_supersede").execute(args as never, context),
+      getSpec("kb_supersede").execute(
+        args as OperationInputOf<"kb_supersede">,
+        context,
+      ),
   });
   register({
     name: "kb_ingest_proof",

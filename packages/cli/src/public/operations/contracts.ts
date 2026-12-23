@@ -562,6 +562,7 @@ const BASE_DATA_SCHEMAS: Readonly<
     vocabularyAlignment: objectData(
       {
         subject: recordValue,
+        property: recordValue,
         redundancyCandidates: recordArray,
         reviewPlan: recordArray,
         stamps: recordArray,
@@ -1064,6 +1065,23 @@ export const OPERATION_DATA_SCHEMAS: Readonly<
     analyze: BASE_DATA_SCHEMAS.kb_semantic_advisor,
     requirement: BASE_DATA_SCHEMAS.kb_model_requirement,
     predicates: BASE_DATA_SCHEMAS.kb_suggest_predicates,
+    "test-plan": objectData(
+      {
+        version: stringValue,
+        entityId: stringValue,
+        entityType: stringValue,
+        language: stringValue,
+        summary: recordValue,
+        pagination: recordValue,
+        obligations: recordArray,
+        forbiddenMockSymbols: recordArray,
+        upsertSpecs: recordArray,
+        skippedObligations: recordArray,
+        nextSteps: stringArray,
+        template: recordValue,
+      },
+      ["version", "entityId", "upsertSpecs", "template"],
+    ),
   }),
 };
 

@@ -26,7 +26,11 @@ import type {
 } from "../../extractors/markdown.js";
 import type { KibiImpactDiagnostic } from "../../traceability/staged-diagnostics.js";
 import type { ExtractedSymbol } from "../../traceability/symbol-extract.js";
-import { symbolCode } from "./firm-edit-code.js";
+import {
+  type PairedSymbol,
+  symbolCode,
+  symbolSpans,
+} from "./firm-edit-code.js";
 
 /**
  * A change to code that implements a firm requirement, a rule the person
@@ -161,25 +165,35 @@ function symbolCodeHash(
  * `deletedAfter` lists the new-file lines after which lines were removed.
  */
 export function firmSymbolEdited(
-  symbol: ExtractedSymbol,
-  fileSymbols: readonly ExtractedSymbol[],
+  symbol: PairedSymbol,
+  fileSymbols: readonly PairedSymbol[],
   deletedAfter: readonly number[] | undefined,
 ): boolean {
   if (symbol.hunkRanges.length > 0) return true;
+  const spans = symbolSpans(symbol);
   const inside = (span: ExtractedSymbol["location"], line: number) =>
     span.startLine <= line && line < span.endLine;
-  const nested = (other: ExtractedSymbol) =>
-    symbol.location.startLine <= other.location.startLine &&
-    other.location.endLine <= symbol.location.endLine &&
-    (other.location.startLine !== symbol.location.startLine ||
-      other.location.endLine !== symbol.location.endLine);
+  const nestedIn = (
+    outer: ExtractedSymbol["location"],
+    inner: ExtractedSymbol["location"],
+  ) =>
+    outer.startLine <= inner.startLine &&
+    inner.endLine <= outer.endLine &&
+    (inner.startLine !== outer.startLine || inner.endLine !== outer.endLine);
   return (
-    deletedAfter?.some(
-      (line) =>
-        inside(symbol.location, line) &&
-        !fileSymbols.some(
-          (other) => nested(other) && inside(other.location, line),
-        ),
+    deletedAfter?.some((line) =>
+      spans.some(
+        (span) =>
+          inside(span, line) &&
+          !fileSymbols.some(
+            (other) =>
+              other !== symbol &&
+              symbolSpans(other).some(
+                (otherSpan) =>
+                  nestedIn(span, otherSpan) && inside(otherSpan, line),
+              ),
+          ),
+      ),
     ) ?? false
   );
 }

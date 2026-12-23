@@ -28,7 +28,10 @@ export type {
   KibiResultStatus,
   OperationContent,
   OperationEffect,
+  OperationInputOf,
   OperationName,
+  OperationOutputOf,
+  OperationRegistry,
   OperationResult,
   OperationSpec,
 } from "@getkibi/cli/operations";
@@ -88,17 +91,21 @@ export {
   validateEntityType,
   validateUpsertSpec,
   withContractDefaults,
+  TEST_PLAN_LANGUAGES,
   TEST_PLAN_VERSION,
   deriveTestPlan,
   analyzeTestOracleStrength,
   parseLcovExecutedLines,
   verifyTraceCoverage,
   planSymbolSpanMicroMutations,
+  executeDeriveTestPlan,
+  testPlanRoute,
 } from "@getkibi/cli/operations";
 export type {
-  ApplyPlanUpsertEntry,
+  DeriveTestPlanArgs,
   DeriveTestPlanInput,
   ForbiddenMockSymbol,
+  SkippedObligation,
   TestPlanLanguage,
   TestPlanResult,
   TestPlanTemplate,
@@ -112,6 +119,7 @@ export type {
   LcovFileCoverage,
   TraceRoots,
   MicroMutationSite,
+  TestPlanUpsertSpec,
 } from "@getkibi/cli/operations";
 export type {
   ImpactReviewPreparationScope,
@@ -388,12 +396,13 @@ export {
  * and no kibi-cli install is needed beside the server.
  */
 export { operationTelemetrySignals } from "@getkibi/cli/telemetry-details";
+/** The YAML reader and writer every Kibi file goes through. */
+export { parseYaml, stringifyYaml } from "@getkibi/cli/yaml";
+export type { StringifyYamlOptions } from "@getkibi/cli/yaml";
 export {
-  RUNTIME_LAYER_ORDER,
   FORBIDDEN_RUNTIME_IMPORT_PREFIXES,
   FORBIDDEN_MCP_DEPENDENCIES,
   findForbiddenLayerImports,
-  type RuntimeLayer,
   type LayerBoundaryViolation,
 } from "./layers.js";
 export {

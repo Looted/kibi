@@ -1,0 +1,4 @@
+{
+  "test_id": "TEST-cli-typed-values-read-back",
+  "steps": [["bun", "test", "--timeout", "600000", "./packages/cli/tests/commands/typed-values-read-back.test.ts"]]
+}

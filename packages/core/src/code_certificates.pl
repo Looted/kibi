@@ -110,73 +110,8 @@ certificate_problem(Certificate, Reason) :-
     ),
     (   kind_problem(Kind, Certificate, Reason0)
     ->  Reason = Reason0
-    ;   \+ memberchk(Kind, [exhaustive, typecheck, arithmetic, smt, rule, state_machine, regex, source,
-                            dependency_boundary, conformance_matrix, metamorphic, fault_recovery])
-    ->  Reason = "the certificate kind is not exhaustive, typecheck, arithmetic, smt, rule, state_machine, regex, source, dependency_boundary, conformance_matrix, metamorphic or fault_recovery"
-    ).
-
-kind_problem(dependency_boundary, Certificate, Reason) :-
-    (   \+ (get_dict(layers, Certificate, Layers), is_list(Layers), Layers \== [], maplist(nonempty_string, Layers))
-    ->  Reason = "dependency_boundary certificate must list non-empty layers"
-    ;   \+ (get_dict(allowed_edges, Certificate, Allowed), is_list(Allowed), maplist(edge_pair_ok, Allowed))
-    ->  Reason = "dependency_boundary certificate allowed_edges must be a list of [from, to] pairs"
-    ;   \+ (get_dict(observed_edges, Certificate, Observed), is_list(Observed), maplist(edge_pair_ok, Observed))
-    ->  Reason = "dependency_boundary certificate observed_edges must be a list of [from, to] pairs"
-    ;   get_dict(violations, Certificate, Violations),
-        is_list(Violations),
-        Violations \== []
-    ->  Reason = "dependency_boundary certificate recorded layer violations"
-    ;   get_dict(observed_edges, Certificate, Observed),
-        get_dict(allowed_edges, Certificate, Allowed),
-        member([From, To], Observed),
-        From \== To,
-        \+ memberchk([From, To], Allowed)
-    ->  format(string(Reason), "dependency_boundary observed disallowed edge ~s -> ~s", [From, To])
-    ;   fail
-    ).
-
-kind_problem(conformance_matrix, Certificate, Reason) :-
-    (   \+ (get_dict(implementations, Certificate, Impls), is_list(Impls), Impls \== [], maplist(nonempty_string, Impls))
-    ->  Reason = "conformance_matrix certificate must list non-empty implementations"
-    ;   \+ (get_dict(cases, Certificate, Cases), is_list(Cases), Cases \== [], maplist(nonempty_string, Cases))
-    ->  Reason = "conformance_matrix certificate must list non-empty cases"
-    ;   \+ (get_dict(results, Certificate, Results), is_list(Results))
-    ->  Reason = "conformance_matrix certificate must list results"
-    ;   get_dict(implementations, Certificate, Impls),
-        get_dict(cases, Certificate, Cases),
-        get_dict(results, Certificate, Results),
-        member(Impl, Impls),
-        member(Case, Cases),
-        \+ (member(Row, Results), is_dict(Row),
-            get_dict(implementation, Row, Impl),
-            get_dict(case, Row, Case),
-            get_dict(passed, Row, true))
-    ->  format(string(Reason), "conformance_matrix missing passing result for ~s x ~s", [Impl, Case])
-    ;   fail
-    ).
-
-kind_problem(metamorphic, Certificate, Reason) :-
-    (   \+ (get_dict(relation, Certificate, Rel), nonempty_string(Rel))
-    ->  Reason = "metamorphic certificate must name a relation"
-    ;   \+ (get_dict(trials, Certificate, Trials), integer(Trials), Trials >= 1)
-    ->  Reason = "metamorphic certificate must record trials >= 1"
-    ;   \+ (get_dict(seed, Certificate, Seed), integer(Seed))
-    ->  Reason = "metamorphic certificate must record an integer seed"
-    ;   \+ (get_dict(counterexamples, Certificate, CEs), is_list(CEs), CEs == [])
-    ->  Reason = "metamorphic certificate recorded counterexamples"
-    ;   fail
-    ).
-
-kind_problem(fault_recovery, Certificate, Reason) :-
-    (   \+ (get_dict(fault_kind, Certificate, FK), nonempty_string(FK))
-    ->  Reason = "fault_recovery certificate must name fault_kind"
-    ;   \+ (get_dict(injected_at, Certificate, At), nonempty_string(At))
-    ->  Reason = "fault_recovery certificate must name injected_at"
-    ;   \+ get_dict(recovered, Certificate, true)
-    ->  Reason = "fault_recovery certificate did not recover"
-    ;   \+ get_dict(invariant_preserved, Certificate, true)
-    ->  Reason = "fault_recovery certificate did not preserve invariant"
-    ;   fail
+    ;   \+ memberchk(Kind, [exhaustive, typecheck, arithmetic, smt, rule, state_machine, regex, source])
+    ->  Reason = "the certificate kind is not exhaustive, typecheck, arithmetic, smt, rule, state_machine, regex or source"
     ).
 
 kind_problem(exhaustive, Certificate, Reason) :-
@@ -531,10 +466,6 @@ integer_variables("real", _, []).
 nonempty_string(Value) :-
     string(Value),
     Value \== "".
-
-edge_pair_ok([From, To]) :-
-    nonempty_string(From),
-    nonempty_string(To).
 
 sha256_string(Value) :-
     string(Value),

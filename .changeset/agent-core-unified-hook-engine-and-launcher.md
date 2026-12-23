@@ -1,14 +1,12 @@
 ---
 "@getkibi/agent-core": minor
-"kibi-claude": patch
-"@getkibi/codex": patch
-"@getkibi/cursor": patch
-"kibi-zcode": patch
 ---
 
-<!-- release: new -->
+<!-- release: internal -->
 
-**Unified `@getkibi/agent-core` `HookEngine`, secure `0o700` session state store, nested-worktree boundary guard, and typed `McpLauncher`.** Host adapters now share one canonical lifecycle engine and Node `>=22` baseline, and edits inside nested `.worktrees/` checkouts no longer trigger an enclosing workspace's Kibi hooks.
+**A shared hook engine and MCP launch plan for host adapters.** `@getkibi/agent-core` adds one lifecycle engine that only advises, a private per-user session store and a launch plan for the project's own Kibi MCP server; no host adapter uses them yet, so there is nothing to do.
 
-- Added `HookEngine`, `SessionStateStore` (`0o700` directory with symlink/UID validation, atomic writes, and re-edit invalidation of `impactCheckedPaths`), `isOwnedByWorkspace` (nested `.git`/`.kb/manifest.json` boundary isolation), and `resolveMcpLaunchPlan` in `@getkibi/agent-core`. <!-- test: packages/agent-core/tests/hook-engine-and-state-store.test.ts::handles Read EOF window, PreToolUse .kb guard, apply_patch, re-edit Stop gate, and nested worktree isolation -->
-- Standardized `engines.node` to `>=22` across `@getkibi/agent-core`, `@getkibi/claude`, `@getkibi/codex`, `@getkibi/cursor`, and `@getkibi/zcode`.
+- `createHookEngine` counts edits made through edit tools and in-place shell commands, warns about direct `.kb/` writes, and reminds once about each changed source file no later impact check covered. It never blocks, denies or asks. <!-- test: packages/agent-core/tests/hook-engine-and-state-store.test.ts::warns about a direct .kb write and never blocks it -->
+- Session state lives under a per-user temporary directory with owner-only permissions, and a failure to read or write it becomes a warning. <!-- test: packages/agent-core/tests/hook-engine-and-state-store.test.ts::warns and lets the call go on when its state cannot be stored -->
+- `resolveMcpLaunchPlan` runs the installed package's declared bin with Node, and plans nothing in a workspace without `.kb/manifest.json`. <!-- test: packages/agent-core/tests/mcp-launch-plan.test.ts::plans nothing for a workspace that has not adopted Kibi -->
+- `isOwnedByWorkspace` excludes files of nested checkouts and resolves symlinks. <!-- test: packages/agent-core/tests/hook-engine-and-state-store.test.ts::excludes nested checkouts, other trees and the root itself -->

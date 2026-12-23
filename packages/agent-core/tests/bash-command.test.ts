@@ -321,6 +321,17 @@ describe("files a command changed", () => {
     }
   });
 
+  test("files of a nested checkout are not the workspace's", () => {
+    const root = workspace([]);
+    git(root, "init", "-q");
+    write(root, "own.ts", "a\n");
+    write(root, "worktree/a.ts", "a\n");
+    git(path.join(root, "worktree"), "init", "-q");
+    write(root, "lib/.kb/manifest.json", "{}\n");
+    write(root, "lib/b.ts", "b\n");
+    expect(filesChangedSince(root, 0)).toStrictEqual(["own.ts"]);
+  });
+
   test("nothing outside a git work tree", () => {
     const root = workspace(["a.ts"]);
     expect(filesChangedSince(root, 0)).toStrictEqual([]);

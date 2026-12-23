@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-proof-receipt-max-age",
+  "sourceFile": "packages/cli/src/commands/sync/receipt-history.ts",
+  "symbol": "receiptHistoryViolation",
+  "verdict": "not_applicable",
+  "note": "Judges no receipt age; it only compares a test file's history with Git.",
+  "statementHash": "sha256:c4048b2c41d9e12bd0e7e87dfa79c651aae133d1bc1979a5988510ce048631c8",
+  "codeHash": "sha256:2a600a1a382d45f77e9a9de3519c9a0776b8bd99bc87b0624ef88f45b1c565a5",
+  "recordedAt": "2026-12-23T04:04:26.740Z"
+}

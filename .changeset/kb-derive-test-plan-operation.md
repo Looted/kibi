@@ -1,14 +1,16 @@
 ---
 "@getkibi/cli": minor
+"@getkibi/core": minor
+"@getkibi/mcp": minor
 "@getkibi/runtime": minor
 ---
 
-<!-- release: new, highlight -->
+<!-- release: new -->
 
-**Deterministic test-plan derivation (`kibi derive-test-plan` / `kibi testgen`).** Kibi now emits versioned `kibi.test-plan.v1` plans from any `REQ-*` or `ADR-*` entity, bundling paginated uncovered obligations, `kb_apply_plan`-ready `SCEN-*`/`TEST-*` batches, a forbidden-mock `SYM-*` manifest, and language-aware templates (`fast-check`, `hypothesis`, `proptest`, `plunit`).
+**Derive a test plan from a requirement (`kibi derive-test-plan` / `kibi testgen`).** For a requirement or ADR, Kibi returns a versioned `kibi.test-plan.v1` plan from its typed claims: a page of obligations with their coverage, `kb_upsert` inputs for the uncovered ones, the linked production symbols that tests must not mock, and a test template that fails until implemented. The plan writes nothing. The same plan is `kb_model` with `mode: "test-plan"` over MCP and the `kibi model` JSON route.
 
-### Technical summary
-
-- Added `packages/cli/src/operations/test-plan/derive-test-plan.ts` exporting `deriveTestPlan` and `TEST_PLAN_VERSION` (`kibi.test-plan.v1`), re-exported through `@getkibi/runtime`. <!-- test: packages/cli/tests/operations/derive-test-plan.test.ts::emits deterministic kibi.test-plan.v1 with applyPlanBatches and forbiddenMockSymbols -->
-- Added language-aware test templates for TypeScript (`fast-check`), Python (`hypothesis`), Rust (`proptest`), and Prolog (`plunit`). <!-- test: packages/cli/tests/operations/derive-test-plan.test.ts::renders language-aware templates for python, rust, and prolog -->
-- Added CLI command `kibi derive-test-plan <entityId>` (alias `kibi testgen`) in `packages/cli/src/commands/derive-test-plan.ts` and `packages/cli/src/cli-register-reporting.ts`.
+- Applying the specs in order gives draft scenarios, the facts they assume and a draft test; once the scenarios are active, their obligations count as covered. <!-- test: packages/cli/tests/consumer/derive-test-plan.test.ts::drafts specs kb_upsert accepts, which cover their obligations once active -->
+- The templates for TypeScript, Python, Rust and Prolog hold one failing test per open obligation. <!-- test: packages/cli/tests/consumer/derive-test-plan.test.ts::writes a template that fails until implemented -->
+- `--uncovered-only` filters before paging, and the JSON route answers with the same plan as the command. <!-- test: packages/cli/tests/consumer/derive-test-plan.test.ts::pages only uncovered obligations and answers the JSON route alike -->
+- A `--limit` outside 1-200, a negative `--offset`, an entity that is not a requirement or ADR and an unknown id are refused. <!-- test: packages/cli/tests/consumer/derive-test-plan.test.ts::refuses bad paging, other entity types and unknown ids -->
+- The engine forwards only read-only typed RPC methods to its clients. <!-- test: packages/cli/tests/engine-daemon-inprocess.test.ts::forwards only read-only typed RPC methods -->

@@ -81,6 +81,8 @@ export function runParserUnitCoverage(workspacePath, coveragePath) {
           outDir: join(copiedPackage, "dist"),
           sourceMap: true,
           inlineSources: true,
+          // The package is a composite project; this is a one-off emit of an
+          // instrumented copy with no declarations and no build info.
           composite: false,
           incremental: false,
           declaration: false,

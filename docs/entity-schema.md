@@ -74,7 +74,7 @@ This section provides guidance on selecting the appropriate entity type for your
 | text_ref     | No       | string         | Pointer to Markdown/doc blob; a value shaped like one file path must name an existing file (`source-path-dangling`) |
 | origin       | No       | object         | Provenance: who authored the entity and on what authority (see [Entity origin](#entity-origin)). Valid on every type; optional on symbols |
 | firmness     | No       | string         | Requirements and ADRs only: `firm`, `default` or `exploratory`; when absent, `default` if an agent wrote the entity and `firm` otherwise (see [Decision firmness](#decision-firmness)) |
-| required_evidence | No  | string         | Requirements only: the weakest evidence level it accepts, `proved`, `tested`, `asserted` or `unverified`; when absent, `tested` for a firm requirement or one a person approved (`origin.approved_by`) that states no `firmness`, and `unverified` (no floor) otherwise. The `evidence-floor` check fails while the requirement's evidence level is lower (see [Evidence floors](./proof-ladder.md#evidence-floors)) |
+| required_evidence | No  | string         | Requirements and ADRs: the weakest evidence level it accepts, `proved`, `tested`, `asserted` or `unverified`; when absent, `tested` for a firm requirement or ADR, or a requirement a person approved (`origin.approved_by`) that states no `firmness`, and `unverified` (no floor) otherwise. The `evidence-floor` check fails while the requirement's evidence level is lower (see [Evidence floors](./proof-ladder.md#evidence-floors)). No check enforces an ADR's floor (see [Architecture decision records](./proving-requirements.md#architecture-decision-records)) |
 
 ### Entity origin
 
@@ -138,6 +138,8 @@ Kibi checks that a firm decision names a reference; it cannot check that the ref
 
 Code that implements a current firm requirement is guarded as well. `kibi check --staged` blocks a staged change inside such a symbol, whatever kind of declaration it is, including lines only removed from it and a symbol removed with its record (`firm_edit_unreviewed`) until the agent records its verdict with `kb_review_firm_edit` (CLI `kibi review-firm-edit`): a `keeps` receipt under `.kb/firm-edit-reviews/`, bound to the requirement's statement and the symbol's code, clears it; a `changes` receipt (`firm_edit_breaks_rule`) keeps the change blocked until the requirement is superseded with the person's words. A requirement the same commit restates (a new statement, or a superseding requirement) is left to the checks above; a note, link or status added to its document is not a restatement, and a firm requirement that is `closed` or `in_progress` still guards its code. Receipts are the agent's judgment, not approvals, and `kibi signoff` lists them as such (see `docs/cli-reference.md`).
 
+Code newly linked to a requirement is checked against its sibling rules. When a commit adds an `implements` link, `kibi check --staged` lists the other current requirements on the same claim subject (`semantic_inventory[].subjects`, or the subject of a fact the requirement `constrains`) and blocks the commit (`sibling_rule_unreviewed`) until `kb_review_firm_edit` has recorded, for each, `sibling_holds` with a test the symbol is `covered_by`, or `sibling_not_applicable` with a reason of at least 6 words, under `.kb/sibling-reviews/`. A verdict is bound to the sibling's statement and the symbol's code and goes stale when either changes. Links the base commit already had are not judged.
+
 A change of the Kibi level, or a change that lowers a requirement's evidence floor (`required_evidence`, or the firmness that sets it), is the person's decision. The agent hooks only warn the agent about it and ask nobody; `kibi signoff` lists it at the end, and `kibi check --staged` blocks the commit (`decision_unapproved`) until an approval record under `.kb/decision-approvals/` matches it. `kibi signoff --approve` writes the record from the person's name and their own words, quoted (see `docs/cli-reference.md`).
 
 ---
@@ -178,7 +180,7 @@ From KB schema 14, `kibi migrate` lists every `closed` requirement that nothing 
 | severity     | No       | string         | Severity level                                   |
 | links[]      | No       | array[string]  | URLs or entity IDs (for relationships)           |
 | text_ref     | No       | string         | Independent code/doc evidence pointer; a value shaped like one file path must name an existing file (`source-path-dangling`) |
-| proof_exempt | No       | boolean        | Marks a current requirement as intentionally outside E2E-proof scope. Requires `proof_exempt_reason`; coverage reports the requirement `not_applicable` with that reason |
+| proof_exempt | No       | boolean        | Requirements and ADRs: marks a current one as intentionally outside E2E-proof scope. Requires `proof_exempt_reason`; coverage reports the requirement `not_applicable` with that reason |
 | proof_exempt_reason | No | string        | Required when `proof_exempt` is true — the reviewable justification surfaced in coverage rows |
 | retired_reason | No | string        | Required when `status` is `retired`: why the behavior no longer exists, with the date or change that retired it. `kb_upsert` refuses `status: retired` without it, and `kibi check` blocks a hand-edited one under `retired-reason-missing` |
 | approved_by  | No       | string         | Exception requirements only: the human who approved the exception. An exception that `exempts` a requirement makes its specified success scenarios feasible only when `approved_by` is non-empty; without it the advisory `exception-unapproved` check reports the exception |
@@ -186,8 +188,8 @@ From KB schema 14, `kibi migrate` lists every `closed` requirement that nothing 
 | rationale    | No       | string         | Why the requirement exists, in one or two sentences from whoever stated the intent. Explanation only, never part of the checked meaning. The advisory `requirement-rationale-missing` check asks human- and agent-authored requirements for it unless the body has a `## Rationale` or `## Why` section or an ADR is linked. A requirement write that adds a `supersedes` link must carry the reason of each requirement it supersedes in its own (or drop it on the person's words, `dropsReason`), and `kb_search` and `kb_query` show the earlier reasons beside the requirement that replaced them, saying "reason not recorded" for one without |
 | rests_on[]   | No       | array[string]  | What the decision rests on, one entry per assumption in the words of whoever stated it, such as a stopgap ("only one warehouse ships orders for now"). Explanation only, never part of the checked meaning. `kb_search` cards, its answer (`restsOn`) and the hooks' requirement rows show it beside a current requirement. A requirement that `supersedes` others keeps what they rested on, their `rests_on` and the stopgap sentences of their recorded reasons, unless its write sets `rests_on`; a write that sets `rests_on` and leaves one out gets it back in the written list, with a note naming it, unless `origin.ref` quotes the person saying it no longer holds (a sentence with an ending cue such as "no longer" or "deleted" that shares two meaningful terms with the item). The carried or left-out items are also in the write's `nextActions`. A current requirement that supersedes a closed one also shows, in `kb_query`, `kb_search` and the hooks, each item the closed one rested on that its own `rests_on` does not hold. When `rests_on` is empty and the reason has a sentence that reads like a stopgap ("for now", "until", "temporary"), `kb_upsert` warns that it belongs here. KB schema 21 |
 | exempts_claims[] | No   | array[string]  | Exception requirements only: claim keys (`CLAIM-...`) of the exempted requirement's clauses this exception waives. Absent, it waives the whole requirement; present, only constraints grounded by facts carrying a listed `claim_key`. The canonical `exception-claim-keys` check requires every key to be a claim of a requirement it `exempts` |
-| semantic_text | No      | string         | Requirement-only normalized authored prose that anchors semantic byte spans |
-| logic_claims | No       | array[string]  | Requirement-only manifest of stable atomic claim keys |
+| semantic_text | No      | string         | Requirements and ADRs: normalized authored prose that anchors semantic byte spans |
+| logic_claims | No       | array[string]  | Requirements and ADRs: manifest of stable atomic claim keys |
 | semantic_clauses | No | array[string] | Reviewed atomic decomposition override used against the exact semantic source |
 | semantic_inventory_version | No | string | `kibi.semantic-inventory.v1` for source-bound ledgers |
 | semantic_source_field | No | string | `semantic_text`, `text_ref`, or `title`, identifying the field that owns ledger byte spans; new authored requirements prefer `semantic_text` |
@@ -387,6 +389,8 @@ A scenario that sets `expects: success` and links the values its outcome depends
 To allow an intended exception without weakening the rule, record a human-approved exception requirement that `exempts` the base requirement, is `specified_by` the scenario, and sets `approved_by` (optionally `approval_ref`). The base requirement stays current and unchanged, and the exception covers only the scenarios it specifies. An exception without `approved_by` does not exempt anything; the violation then says the exception is not approved. To waive one clause of a multi-clause requirement, list that clause's claim key in `exempts_claims`: the other clauses still govern the scenario.
 
 A claim that quantifies over a collection (`each`, `every`, `all`) or bounds a cardinality (`exactly`, `at least`, `at most`, `no more than`) must be grounded on what varies: an integer count or bound, a set fact, a rule over a variable, or a state machine. While every fact grounding it is a boolean `property_value` or a ground `predicate`, the requirement gets the `dimension_unrepresented` proof gap. When the quantifier word ranges over nothing, the grounding fact can record `dimension_waiver` (why) and `dimension_waiver_approved_by` (the person who accepted it); only an approved waiver closes the gap. See [proof-ladder.md](proof-ladder.md#5b-quantified-claims).
+
+A set fact that lists the members of a domain the code defines (hosts, operations, routes, statuses) can name it with `domain_source` (the `SYM-` symbol whose export holds the domain; the export is the symbol's title) and, for an export that is a list of records, `domain_field` (the field that names each member). From KB schema 23 the blocking `domain-member-uncovered` rule requires the fact to name every member of the export and a passing test of the requirement to record a case witness for each one (see [proving requirements](proving-requirements.md)); the commit gate runs it when a commit stages the file the export lives in. Without `domain_source` the fact is a plain set and nothing compares it with the code.
 
 A typed property claim also yields edge cases: the bound and the class past it, zero, one and many for an integer count, each set member and the value outside the set. Each case the claim predicts is refused needs a scenario that assumes a value in that class and expects rejection; otherwise the requirement gets the `uncovered_case` proof gap. When the cases are covered another way, the grounding fact can record `case_waiver` (why) and `case_waiver_approved_by` (the person who accepted it); only an approved waiver closes the gap. See [proof-ladder.md](proof-ladder.md#5c-edge-cases).
 
@@ -751,17 +755,17 @@ Kibi supports relationship types listed below. Each relationship has metadata:
 | Relationship         | Source Entity         | Target Entity         | Description                                      |
 |---------------------|----------------------|----------------------|--------------------------------------------------|
 | depends_on          | req                  | req                  | Requirement depends on another requirement        |
-| specified_by        | req                  | scenario             | Requirement is specified by a scenario            |
-| verified_by         | req/scenario         | test                 | Requirement or scenario is verified by a test     |
-| validates           | test                 | req/scenario         | Test validates a requirement or scenario          |
+| specified_by        | req/adr              | scenario             | Requirement or ADR is specified by a scenario     |
+| verified_by         | req/adr/scenario     | test                 | Requirement, ADR or scenario is verified by a test |
+| validates           | test                 | req/adr/scenario     | Test validates a requirement, ADR or scenario     |
 | implements          | symbol               | req                  | Symbol owns or implements requirement behavior    |
 | covered_by          | symbol               | test                 | Production symbol has coverage evidence from a test |
 | executable_for      | symbol               | test                 | Symbol is executable test code for a test entity  |
 | constrained_by      | symbol               | adr                  | Symbol constrained by ADR                         |
-| constrains          | req                  | fact                 | Requirement constrains a specific domain fact     |
-| requires_property   | req                  | fact                 | Requirement requires a property fact/value        |
-| requires_predicate  | req                  | fact                 | Requirement requires a ground ontology predicate fact |
-| requires_rule       | req                  | fact                 | Requirement requires a schema-validated kibi.logic.v1 rule fact |
+| constrains          | req/adr              | fact                 | Requirement or ADR constrains a specific domain fact |
+| requires_property   | req/adr              | fact                 | Requirement or ADR requires a property fact/value |
+| requires_predicate  | req/adr              | fact                 | Requirement or ADR requires a ground ontology predicate fact |
+| requires_rule       | req/adr              | fact                 | Requirement or ADR requires a schema-validated kibi.logic.v1 rule fact |
 | guards              | flag                 | symbol/event/req     | Flag guards symbol, event, or requirement         |
 | publishes           | symbol               | event                | Symbol publishes event                            |
 | consumes            | symbol               | event                | Symbol consumes event                             |
@@ -812,7 +816,7 @@ relationship:
   source: https://example.com/fixtures/tests/TEST-auth-login-success
 ```
 
-`verified_by` has one frozen meaning: a requirement or scenario is verified by a test. Direct `req -> test` is fallback only when no scenario exists. Prefer `req -> scenario -> test`.
+`verified_by` has one frozen meaning: a requirement, ADR or scenario is verified by a test. Direct `req -> test` is fallback only when no scenario exists. Prefer `req -> scenario -> test`. An ADR's evidence level reads only the tests of its scenarios.
 
 Facts are not directly verified by tests. Model the behavior through a requirement: link the requirement to strict or observation facts with `constrains`, `requires_property`, or `requires_predicate`, then link the requirement or scenario to the test with `verified_by` / `validates`.
 

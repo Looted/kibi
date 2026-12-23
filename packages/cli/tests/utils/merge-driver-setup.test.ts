@@ -99,7 +99,7 @@ describe("merge driver setup details", () => {
       for (const [file, command] of [
         ["bun.lockb", "bunx --no-install kibi"],
         ["bun.lock", "bunx --no-install kibi"],
-        ["yarn.lock", "yarn exec kibi"],
+        ["yarn.lock", "yarn exec -- kibi"],
         ["pnpm-lock.yaml", "pnpm exec kibi"],
       ] as const) {
         writeFileSync(join(root, file), "");
@@ -342,7 +342,7 @@ describe("setMergeDriver", () => {
     git(root, ["add", "tools/package.json"]);
     expect(setMergeDriver(root)).toEqual({
       status: "set",
-      command: '"packages/app/node_modules/.bin/kibi" merge-driver %O %A %B',
+      command: "'packages/app/node_modules/.bin/kibi' merge-driver %O %A %B",
     });
     expect(manifestMergeDriverGaps(root)).toBeNull();
   });
@@ -425,7 +425,7 @@ describe("setMergeDriver", () => {
   test("a member kibi that prints a lot is still seen to run", () => {
     const root = repo(ROUTED);
     member(root, "app", "head -c 3000000 /dev/zero\nexit 0");
-    expect(resolveKibiDriverCommand(root)).toBe('"app/node_modules/.bin/kibi"');
+    expect(resolveKibiDriverCommand(root)).toBe("'app/node_modules/.bin/kibi'");
   });
 
   test("the shallowest member with a kibi that runs is used", () => {
@@ -435,7 +435,7 @@ describe("setMergeDriver", () => {
     member(root, "shallowfolder", "exit 0");
     member(root, "c/d", "exit 0");
     expect(resolveKibiDriverCommand(root)).toBe(
-      '"shallowfolder/node_modules/.bin/kibi"',
+      "'shallowfolder/node_modules/.bin/kibi'",
     );
   });
 
@@ -448,7 +448,7 @@ describe("setMergeDriver", () => {
     }
     member(root, "c/d", "exit 0");
     member(root, "dd/eeeeeeeeeeeee", "exit 0");
-    expect(resolveKibiDriverCommand(root)).toBe('"c/d/node_modules/.bin/kibi"');
+    expect(resolveKibiDriverCommand(root)).toBe("'c/d/node_modules/.bin/kibi'");
   });
 
   test("a root without tracked members does not probe its own node_modules", () => {
@@ -470,6 +470,82 @@ describe("setMergeDriver", () => {
     expect(existsSync(join(root, "injected"))).toBe(false);
   });
 
+  test("a member folder with shell metacharacters is single-quoted without expansion", () => {
+    const root = repo(ROUTED);
+    const folder = "a'b$(touch injected)";
+    member(root, folder, "exit 0");
+    expect(resolveKibiDriverCommand(root)).toBe(
+      "'a'\\''b$(touch injected)/node_modules/.bin/kibi'",
+    );
+    expect(existsSync(join(root, "injected"))).toBe(false);
+  });
+
+  test("root Yarn 1 passes -- so Yarn does not intercept --version", () => {
+    const yarnDir = mkdtempSync(join(tmpdir(), "kibi-fake-yarn1-"));
+    roots.push(yarnDir);
+    writeFileSync(
+      join(yarnDir, "yarn"),
+      [
+        "#!/bin/sh",
+        'if [ "$1" = "exec" ] && [ "$2" = "--" ] && [ "$3" = "kibi" ] && [ "$4" = "--version" ]; then',
+        '  echo "Kibi 2026.1.1 (@getkibi/cli 1.0.0)"',
+        "  exit 0",
+        "fi",
+        'echo "1.22.22"',
+        "exit 0",
+      ].join("\n"),
+    );
+    chmodSync(join(yarnDir, "yarn"), 0o755);
+    process.env.PATH = [yarnDir, process.env.PATH].join(delimiter);
+    const root = repo(ROUTED);
+    writeFileSync(join(root, "yarn.lock"), "");
+    expect(resolveKibiDriverCommand(root)).toBe("yarn exec -- kibi");
+  });
+
+  test("resolves kibi.cmd on win32 when no bare kibi shim exists", () => {
+    const root = repo(ROUTED);
+    const bin = join(root, "packages", "app", "node_modules", ".bin");
+    mkdirSync(bin, { recursive: true });
+    writeFileSync(
+      join(bin, "kibi.cmd"),
+      "#!/bin/sh\necho 'Kibi 2026.1.1 (@getkibi/cli 1.0.0)'\n",
+    );
+    chmodSync(join(bin, "kibi.cmd"), 0o755);
+    writeFileSync(join(root, "packages", "app", "package.json"), "{}\n");
+    git(root, ["add", "packages/app/package.json"]);
+    expect(resolveKibiDriverCommand(root, "win32")).toBe(
+      "'packages/app/node_modules/.bin/kibi.cmd'",
+    );
+  });
+
+  test("prefers kibi.cmd over a POSIX kibi shim on win32 and falls back when a candidate fails", () => {
+    const root = repo(ROUTED);
+    const bin = join(root, "packages", "app", "node_modules", ".bin");
+    mkdirSync(bin, { recursive: true });
+    writeFileSync(
+      join(bin, "kibi"),
+      "#!/bin/sh\necho 'Kibi 2026.1.1 (@getkibi/cli 1.0.0)'\n",
+    );
+    chmodSync(join(bin, "kibi"), 0o755);
+    writeFileSync(
+      join(bin, "kibi.cmd"),
+      "#!/bin/sh\necho 'Kibi 2026.1.1 (@getkibi/cli 1.0.0)'\n",
+    );
+    chmodSync(join(bin, "kibi.cmd"), 0o755);
+    writeFileSync(join(root, "packages", "app", "package.json"), "{}\n");
+    git(root, ["add", "packages/app/package.json"]);
+    expect(resolveKibiDriverCommand(root, "win32")).toBe(
+      "'packages/app/node_modules/.bin/kibi.cmd'",
+    );
+
+    // When kibi.cmd exists but fails to run, fall back to the next candidate.
+    writeFileSync(join(bin, "kibi.cmd"), "#!/bin/sh\nexit 1\n");
+    chmodSync(join(bin, "kibi.cmd"), 0o755);
+    expect(resolveKibiDriverCommand(root, "win32")).toBe(
+      "'packages/app/node_modules/.bin/kibi'",
+    );
+  });
+
   test("a member folder listed with backslashes is found", () => {
     const root = repo(ROUTED);
     const bin = join(root, "packages", "app", "node_modules", ".bin");
@@ -489,7 +565,7 @@ describe("setMergeDriver", () => {
     chmodSync(join(fake, "git"), 0o755);
     process.env.PATH = [fake, process.env.PATH].join(delimiter);
     expect(resolveKibiDriverCommand(root)).toBe(
-      '"packages/app/node_modules/.bin/kibi"',
+      "'packages/app/node_modules/.bin/kibi'",
     );
   });
 

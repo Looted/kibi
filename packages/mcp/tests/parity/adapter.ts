@@ -159,6 +159,8 @@ export async function runMcpOperation(
     handleKbDelete: (_prolog, args) => executeNamed("kb_delete", args),
     handleKbFindGaps: (_prolog, args) => executeNamed("kb_find_gaps", args),
     handleKbGraph: (_prolog, args) => executeNamed("kb_graph", args),
+    handleKbDeriveTestPlan: (_prolog, args) =>
+      executeNamed("kb_model", { mode: "test-plan", ...args }),
     handleSparql: (args, context) =>
       getSpec("kb_sparql_remote").execute(args, context),
     handleKbQuery: (_prolog, args) => executeNamed("kb_query", args),

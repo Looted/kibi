@@ -5,9 +5,9 @@ fact_kind: subject
 subject_key: build.tsconfig_graph
 origin:
   kind: agent
-  ref: 'Maintainer approval in /grill-me Answer 10 (2026-12-21): unify strict tsconfig.base.json and tsc -b project references.'
+  ref: 'Maintainer approval (2026-12-21): unify strict tsconfig.base.json and tsc -b project references.'
   approved_by: maintainer
-  recorded_at: '2026-12-21T20:11:33.777Z'
+  recorded_at: '2026-12-23T10:54:38.100Z'
 id: FACT-SUBJ-tsconfig-project-graph
 type: fact
 ---
