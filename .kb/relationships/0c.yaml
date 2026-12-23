@@ -622,6 +622,20 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-cfb7c5d7df65
+  - type: implements
+    from: SYM-domain-coverage-judge-domain-coverage
+    to: REQ-kibi-check-domain-member-coverage
+    created_at: 2026-12-18T14:52:25.703Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-822880dcd274
+  - type: covered_by
+    from: SYM-domain-coverage-judge-domain-coverage
+    to: TEST-kibi-domain-member-coverage
+    created_at: 2026-12-18T14:54:35.851Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-20df750f439d
   - type: assumes
     from: SCEN-NEG-sibling-rule-verdicts-stale-accepted
     to: FACT-NEG-sibling-rule-verdicts-stale-refused

@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-schema-23-domain-coverage",
+  "sourceFile": "packages/cli/src/public/operations/domain-coverage.ts",
+  "symbol": "domainGaps",
+  "verdict": "not_applicable",
+  "note": "This function reports domain coverage gaps during discovery and check and does not format or emit the schema 23 migration upgrade note.",
+  "statementHash": "sha256:68b0c9ee282bd28e5c687fe8c1f60502a3a18935ce5a85698058b8591143f1d1",
+  "codeHash": "sha256:cee710fc251fd91dd8a871ac5a82a1b1e96679136d7bc8d5246e973409f5e1a4",
+  "recordedAt": "2026-12-23T00:09:59.407Z"
+}

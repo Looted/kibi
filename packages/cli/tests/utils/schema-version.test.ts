@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 import {
   assumptionsNote,
   caseWitnessesNote,
+  domainCoverageNote,
 } from "../../src/commands/migrate.js";
 import {
   LATEST_KB_SCHEMA_VERSION,
@@ -25,8 +26,8 @@ const INVALID = {
 };
 
 describe("schema version status", () => {
-  test("the latest schema is 22", () => {
-    expect(LATEST_KB_SCHEMA_VERSION).toBe(22);
+  test("the latest schema is 23", () => {
+    expect(LATEST_KB_SCHEMA_VERSION).toBe(23);
   });
 
   test("the schema 21 upgrade writes nothing and says what rests_on is for", () => {
@@ -45,6 +46,17 @@ describe("schema version status", () => {
     expect(caseWitnessesNote(false)).toEndWith("Nothing is written.");
     expect(caseWitnessesNote(true)).toBe(
       `dry run: ${caseWitnessesNote(false)}`,
+    );
+  });
+
+  test("the schema 23 upgrade writes nothing and says what domain_source is for", () => {
+    expect(domainCoverageNote(false)).toStartWith(
+      "Schema 23: a set fact can name the code-read domain its members belong to (domain_source",
+    );
+    expect(domainCoverageNote(false)).toContain("domain-member-uncovered");
+    expect(domainCoverageNote(false)).toEndWith("Nothing is written.");
+    expect(domainCoverageNote(true)).toBe(
+      `dry run: ${domainCoverageNote(false)}`,
     );
   });
 

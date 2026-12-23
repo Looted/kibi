@@ -6,6 +6,8 @@
     requirement_proof_context/4,
     requirement_proof_context/6,
     requirement_proof/4,
+    requirement_domain_rows/4,
+    domain_sources/1,
     unapproved_implemented_row/3,
     test_receipt_evidence/4
 ]).
@@ -29,11 +31,11 @@
 ]).
 :- use_module('logic_ir.pl', [logic_rule_safety/2]).
 :- use_module('code_certificates.pl', [code_certificate_check/2, code_certificate_digest/2]).
-:- use_module('claim_obligations.pl', [claim_obligation/3, obligation_equal/2]).
+:- use_module('claim_obligations.pl', [claim_obligation/3, obligation_equal/2, fact_set/3]).
 :- use_module('model_check.pl', [model_check_obligation/4]).
 :- use_module('cases.pl', [fact_cases/3, case_covering_scenarios/3, case_dict/2, fact_case_waiver/2,
                            observation_witnesses_case/2, observation_contradicts_case/2,
-                           observation_outcome/2]).
+                           observation_outcome/2, observation_targets/3]).
 :- use_module('claim_mutants.pl', [fact_mutants/3, mutant_dict/2, mutant_witnessed_by/3,
                                  resolve_observation/3]).
 
@@ -169,6 +171,7 @@ compute_requirement_proof(ReqId, ReqProps, Context, Proof) :-
     negative_path_stage(ReqId, ScenarioStage, ScenarioTestStage, Context, NegativePathStage),
     dimension_stage(ReqId, ScenarioTestStage, Context, DimensionStage),
     cases_stage(ReqId, ScenarioStage, ScenarioTestStage, Context, CasesStage),
+    domain_stage(ReqId, ScenarioTestStage, Context, DomainStage),
     Stages0 = _{
         semanticInventory: SemanticStage,
         logicGrounding: LogicStage,
@@ -178,6 +181,7 @@ compute_requirement_proof(ReqId, ReqProps, Context, Proof) :-
         negativePath: NegativePathStage,
         dimension: DimensionStage,
         cases: CasesStage,
+        domainCoverage: DomainStage,
         passingE2e: PassingE2eStage,
         executableSymbols: ExecutableStage,
         productionSymbols: ProductionStage,
@@ -1013,6 +1017,215 @@ case_summary(Rows, _{generated: Generated, covered: Covered, uncovered: Uncovere
 
 resolve_observation_in(Facts, Observation, Resolved) :-
     resolve_observation(Observation, Facts, Resolved).
+
+%% requirement_domain_rows(+ReqId, +ReqProps, +Context, -Rows)
+% One row per set fact the requirement grounds a claim on with
+% requires_property that names a domain read from the code (domain_source):
+% the members the fact names and the members its tests witnessed.  A test
+% witnesses a member with a case observation of the fact's subject and
+% property whose value is, or lists, the member; each witness carries the
+% test and the state of its receipt (passed, stale, failed, missing, ...) so
+% the caller decides which receipts count.  Only a passed receipt carries
+% observations.  Reading the domain from the code is the caller's: the
+% members it lists are not in the KB.
+requirement_domain_rows(ReqId, ReqProps, Context, Rows) :-
+    kb:current_req(ReqId),
+    \+ proof_exempt(ReqProps, _),
+    domain_bound_facts(ReqId, [_|_]),
+    !,
+    receipt_independent_stages(ReqId, ReqProps, Context,
+        ladder(_, _, _, _, _, ScenarioTestStage, _, _)),
+    domain_rows_from(ReqId, ScenarioTestStage, Context, Rows).
+requirement_domain_rows(_, _, _, []).
+
+%% domain_sources(-Sources)
+% The distinct Source-Field pairs the set facts of current requirements name
+% as their code-read domain, for the caller to read once per run.
+domain_sources(Sources) :-
+    findall(Source-Field,
+        (   kb:current_req(ReqId),
+            domain_bound_facts(ReqId, Bound),
+            member(_-Source-Field, Bound)
+        ),
+        Pairs),
+    sort(Pairs, Sources).
+
+domain_bound_facts(ReqId, Bound) :-
+    findall(FactId-Source-Field,
+        (   kb_relationship(requires_property, ReqId, FactId),
+            domain_bound_fact(FactId, Source, Field)
+        ),
+        Bound0),
+    sort(Bound0, Bound).
+
+domain_rows_from(ReqId, ScenarioTestStage, Context, Rows) :-
+    domain_bound_facts(ReqId, Bound),
+    get_dict(tests, ScenarioTestStage, Tests),
+    findall(_{testId: TestId, state: State, observations: Observations},
+        (   member(TestId, Tests),
+            domain_test_receipt(Context, TestId, State, Observations)
+        ),
+        TestStates),
+    findall(Row,
+        (   member(FactId-Source-Field, Bound),
+            domain_row(FactId, Source, Field, TestStates, Row)
+        ),
+        Rows).
+
+%% domain_stage(+ReqId, +ScenarioTestStage, +Context, -Stage)
+% A set fact that names a code-read domain (domain_source) is proved only
+% when it names every member the code holds and a passed, fresh receipt of a
+% test of the requirement carries a case witness (an error outcome does not
+% count) for each of them.  The caller reads the code once per run and hands
+% the members over in the bindings under '$domain_members' (key Source|Field,
+% a list of members or the atom unreadable); without them only the members
+% the fact names are judged.  Status is not_required (no bound fact), passed
+% or missing.  unwitnessed, unnamed and unreadable list the facts that fail;
+% pendingReproof is true when a stale receipt may hold the missing witnesses,
+% so kibi prove clears that gap.
+domain_stage(ReqId, ScenarioTestStage, Context, Stage) :-
+    domain_rows_from(ReqId, ScenarioTestStage, Context, Rows),
+    Rows \== [],
+    !,
+    findall(_{factId: FactId, members: Missing},
+        (   member(Row, Rows),
+            get_dict(factId, Row, FactId),
+            domain_unwitnessed(Row, Missing),
+            Missing \== []
+        ),
+        Open),
+    findall(_{factId: FactId, members: Unnamed},
+        (   member(Row, Rows),
+            get_dict(factId, Row, FactId),
+            domain_code_members(Context, Row, Code),
+            is_list(Code),
+            domain_unnamed(Row, Code, Unnamed),
+            Unnamed \== []
+        ),
+        NotNamed),
+    findall(_{factId: FactId, source: Source},
+        (   member(Row, Rows),
+            get_dict(factId, Row, FactId),
+            get_dict(source, Row, Source),
+            domain_code_members(Context, Row, unreadable)
+        ),
+        Unreadable),
+    (   Open == [], NotNamed == [], Unreadable == []
+    ->  Status = passed
+    ;   Status = missing
+    ),
+    (   Open \== [],
+        member(Row, Rows),
+        member(Test, Row.tests),
+        Test.state == stale
+    ->  Pending = true
+    ;   Pending = false
+    ),
+    Stage = _{status: Status, unwitnessed: Open, unnamed: NotNamed,
+              unreadable: Unreadable, pendingReproof: Pending}.
+domain_stage(_, _, _, _{status: not_required, unwitnessed: [], unnamed: [],
+                         unreadable: [], pendingReproof: false}).
+
+% The members the code holds for a row's domain: a list, or unreadable; fails
+% when the caller did not read the code.
+domain_code_members(Context, Row, Members) :-
+    get_dict(proofTestBindings, Context, Bindings),
+    is_dict(Bindings),
+    get_dict('$domain_members', Bindings, All),
+    get_dict(source, Row, Source),
+    get_dict(field, Row, Field),
+    atomic_list_concat([Source, '|', Field], Key),
+    get_dict(Key, All, Raw),
+    (   Raw == unreadable
+    ->  Members = unreadable
+    ;   is_list(Raw),
+        findall(Name, (member(Member, Raw), format(string(Name), '~w', [Member])), Names),
+        sort(Names, Members)
+    ).
+
+% The members the code holds that the fact does not name.
+domain_unnamed(Row, Code, Unnamed) :-
+    findall(Name,
+        (   member(Named, Row.named),
+            format(string(Name), '~w', [Named])
+        ),
+        Names),
+    subtract(Code, Names, Unnamed).
+
+% The members a fact names that no passed receipt witnesses.
+domain_unwitnessed(Row, Missing) :-
+    findall(Name,
+        (   member(Named, Row.named),
+            format(string(Name), '~w', [Named]),
+            \+ (   member(Witness, Row.witnessed),
+                    Witness.state == passed,
+                    Witness.outcome \== error,
+                    Witness.member == Name
+                )
+        ),
+        Names),
+    sort(Names, Missing).
+
+% A list of the domain stage, [] when the stage lacks it.
+domain_stage_list(Stages, Key, List) :-
+    get_dict(domainCoverage, Stages, Stage),
+    (   get_dict(Key, Stage, List0) -> List = List0 ; List = [] ).
+
+domain_bound_fact(FactId, Source, Field) :-
+    kb_entity(FactId, fact, Props),
+    memberchk(domain_source=RawSource, Props),
+    normalize_atom(RawSource, Source),
+    Source \== '',
+    (   memberchk(domain_field=RawField, Props),
+        normalize_atom(RawField, Field0),
+        Field0 \== ''
+    ->  Field = Field0
+    ;   Field = ''
+    ).
+
+domain_test_receipt(Context, TestId, State, Observations) :-
+    test_receipt_evidence(Context, [unit, integration, end_to_end], TestId, Evidence),
+    get_dict(state, Evidence, State),
+    (   get_dict(case_witnesses, Evidence, Observations0)
+    ->  Observations = Observations0
+    ;   Observations = []
+    ).
+
+domain_row(FactId, Source, Field, TestStates,
+           _{factId: FactId, subject: Subject, property: Property,
+             source: Source, field: Field, named: Named,
+             tests: Tests, witnessed: Witnessed}) :-
+    kb_entity(FactId, fact, Props),
+    memberchk(subject_key=RawSubject, Props),
+    normalize_atom(RawSubject, Subject),
+    memberchk(property_key=RawProperty, Props),
+    normalize_atom(RawProperty, Property),
+    (   fact_set(FactId, Named0, _)
+    ->  Named = Named0
+    ;   Named = []
+    ),
+    findall(_{testId: TestId, state: State},
+        member(_{testId: TestId, state: State, observations: _}, TestStates),
+        Tests),
+    findall(_{member: Member, outcome: Outcome, testId: TestId, state: State},
+        (   member(_{testId: TestId, state: State, observations: Observations}, TestStates),
+            member(Observation, Observations),
+            is_dict(Observation),
+            observation_targets(Observation, ObsFact, Subject-Property),
+            (   var(ObsFact) ; ObsFact == FactId ),
+            get_dict(value, Observation, Value),
+            domain_observed_member(Value, Member),
+            observation_outcome(Observation, Outcome)
+        ),
+        Witnessed0),
+    sort(Witnessed0, Witnessed).
+
+domain_observed_member(Value, Member) :-
+    (   is_list(Value)
+    ->  member(Item, Value)
+    ;   Item = Value
+    ),
+    format(string(Member), '~w', [Item]).
 
 %% case_witness_observations(+ScenarioTestStage, +Context, -Observations)
 % What the requirement's tests observed: each case witness of a fresh, passed
@@ -2919,6 +3132,7 @@ freshness_only_gaps(Gaps, Stages) :-
     ;   negative_path_freshness_only(Stages)
     ;   dimension_freshness_only(Stages)
     ;   cases_freshness_only(Stages)
+    ;   domain_freshness_only(Stages)
     ),
     exclude(freshness_gap, Gaps, Rest0),
     (   negative_path_freshness_only(Stages)
@@ -2930,8 +3144,12 @@ freshness_only_gaps(Gaps, Stages) :-
     ;   Rest2 = Rest1
     ),
     (   cases_freshness_only(Stages)
-    ->  exclude(==(uncovered_case), Rest2, Rest)
-    ;   Rest = Rest2
+    ->  exclude(==(uncovered_case), Rest2, Rest3)
+    ;   Rest3 = Rest2
+    ),
+    (   domain_freshness_only(Stages)
+    ->  exclude(==(domain_member_unwitnessed), Rest3, Rest)
+    ;   Rest = Rest3
     ),
     (   Rest == []
     ->  true
@@ -2963,6 +3181,14 @@ cases_freshness_only(Stages) :-
     sort(Keys0, Keys),
     Keys \== [],
     subtract(Keys, Stage.pendingReproofClaims, []).
+
+% The unwitnessed members wait only on a stale receipt.
+domain_freshness_only(Stages) :-
+    get_dict(domainCoverage, Stages, Stage),
+    Stage.status == missing,
+    Stage.pendingReproof == true,
+    domain_stage_list(Stages, unnamed, []),
+    domain_stage_list(Stages, unreadable, []).
 
 production_coverage_freshness_only(Stages) :-
     Stage = Stages.productionSymbols,
@@ -3127,6 +3353,9 @@ proof_gap_present(unknown_scenario_feasibility, Stages) :-
 proof_gap_present(happy_path_only, Stages) :- Stages.negativePath.status == missing.
 proof_gap_present(dimension_unrepresented, Stages) :- Stages.dimension.status == missing.
 proof_gap_present(uncovered_case, Stages) :- Stages.cases.status == missing.
+proof_gap_present(domain_member_unwitnessed, Stages) :- domain_stage_list(Stages, unwitnessed, [_|_]).
+proof_gap_present(domain_member_unnamed, Stages) :- domain_stage_list(Stages, unnamed, [_|_]).
+proof_gap_present(domain_unreadable, Stages) :- domain_stage_list(Stages, unreadable, [_|_]).
 proof_gap_present(missing_scenario_test, Stages) :- memberchk(Stages.scenarios.status, [passed, blocked]), Stages.scenarioTests.status == missing.
 proof_gap_present(missing_passing_e2e, Stages) :- Stages.passingE2e.status == missing.
 proof_gap_present(missing_proof_receipt, Stages) :- Stages.passingE2e.missingReceiptTests \= [].
@@ -3161,6 +3390,9 @@ gap_definition(missing_scenario, 50, scenarios, "Add a specified_by scenario for
 gap_definition(infeasible_scenario, 49, scenarios, "Set expects: rejection on the scenario, correct its assumes fact, or record a human-approved exception requirement that exempts the forbidding requirement.").
 gap_definition(dimension_unrepresented, 47, dimension, "Ground the quantified claim on what varies: an integer count or bound, a set of members, a rule over a variable, or a state machine. If the quantifier word ranges over nothing, record a dimension_waiver on the grounding fact for a person to approve, and record their approval in the same pull request.").
 gap_definition(uncovered_case, 46, cases, "Cover each rejection case: add a scenario that assumes a value in the case's class (the case's assumption), expects rejection or error, is linked with specified_by and is verified by a passing end-to-end test. If a person accepts the cases as covered another way, record a case_waiver on the grounding fact for them to approve, and record their approval in the same pull request.").
+gap_definition(domain_member_unwitnessed, 45, domain_coverage, "Record a case witness (kibi.case-witness.v1 with the fact's subject and property and the member as value) from a passing test of the requirement for each member the fact names, then run kibi prove. A member the code has and the fact does not name is reported by kibi check.").
+gap_definition(domain_member_unnamed, 44, domain_coverage, "Name every member the code holds in the domain-bound set fact's value_set, and witness each from a passing test of the requirement.").
+gap_definition(domain_unreadable, 43, domain_coverage, "Make the domain_source symbol's export a plain list Kibi can read (name the member field with domain_field for a list of records), or drop domain_source from the fact.").
 gap_definition(happy_path_only, 48, negative_path, "Add a scenario that expects rejection or error and assumes a value this requirement forbids, link it with specified_by, and verify it with a passing end-to-end test.").
 gap_definition(missing_scenario_test, 51, scenario_tests, "Link the scenario to a test with verified_by or validates.").
 gap_definition(missing_passing_e2e, 52, passing_e2e, "Record fresh passing end-to-end evidence on a scenario-backed test.").
