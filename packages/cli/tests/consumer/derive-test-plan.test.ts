@@ -26,6 +26,7 @@ afterEach(() => {
 const PROSE =
   "An upload batch must hold at most 5 files. The upload batch mode must be strict. An upload batch must move from queued to sent.";
 const REQ = "REQ-upload-batch-limit";
+const ADR = "ADR-upload-batch-limit";
 
 type Spec = Json & {
   type: string;
@@ -67,7 +68,15 @@ property_key: ${key}
 ${body}`);
 }
 
-function author(): ConsumerWorkspace {
+/**
+ * A requirement with typed claims (or an ADR with the same ones) over two
+ * symbols, plus one more symbol for every name in `extra`.
+ */
+function author(
+  extra: readonly string[] = [],
+  entity: string = REQ,
+): ConsumerWorkspace {
+  const isAdr = entity === ADR;
   const ws = createConsumerWorkspace("kibi-test-plan-");
   workspace = ws;
   const { contract, propositions } = adviseProse(ws, PROSE);
@@ -122,19 +131,22 @@ ${claimed(steps)}`,
     ),
   );
   ws.write(
-    `.kb/requirements/${REQ}.md`,
+    `.kb/${isAdr ? "adr" : "requirements"}/${entity}.md`,
     doc(
       `
-id: ${REQ}
+id: ${entity}
 title: An upload batch holds at most 5 files
-type: req
-status: open
-priority: must
-${semanticFrontMatter(
-  PROSE,
-  contract,
-  propositions.map((claim) => ({ ...claim, status: "modeled" })),
-)}
+type: ${isAdr ? "adr" : "req"}
+status: ${isAdr ? "accepted" : "open"}
+${isAdr ? "firmness: default" : "priority: must"}
+${
+  isAdr
+    ? ""
+    : `${semanticFrontMatter(
+        PROSE,
+        contract,
+        propositions.map((claim) => ({ ...claim, status: "modeled" })),
+      )}
 links:
   - type: constrains
     target: FACT-upload-batch
@@ -143,7 +155,8 @@ links:
   - type: requires_property
     target: FACT-batch-mode
   - type: requires_property
-    target: FACT-batch-steps`,
+    target: FACT-batch-steps`
+}`,
       PROSE,
     ),
   );
@@ -151,17 +164,23 @@ links:
     "src/upload.ts",
     "export function acceptBatch(files: number): boolean {\n  return files <= 5;\n}\n\nexport function countFiles(names: string[]): number {\n  return names.length;\n}\n",
   );
+  if (extra.length > 0) {
+    ws.write(
+      "src/parts.ts",
+      extra.map((name) => `export function ${name}(): void {}\n`).join(""),
+    );
+  }
   ws.write(
     ".kb/symbols.yaml",
     [
       "symbols:",
-      ...["acceptBatch", "countFiles"].flatMap((name) => [
+      ...["acceptBatch", "countFiles", ...extra].flatMap((name) => [
         `  - id: SYM-${name}`,
         `    title: ${name}`,
-        "    sourceFile: src/upload.ts",
+        `    sourceFile: src/${extra.includes(name) ? "parts" : "upload"}.ts`,
         "    relationships:",
-        "      - type: implements",
-        `        target: ${REQ}`,
+        `      - type: ${isAdr ? "constrained_by" : "implements"}`,
+        `        target: ${entity}`,
       ]),
       "",
     ].join("\n"),
@@ -173,7 +192,15 @@ links:
 }
 
 function testgen(ws: ConsumerWorkspace, ...flags: string[]): Plan {
-  const run = ws.kibi(["testgen", REQ, "--json", "--limit", "200", ...flags]);
+  const entity = flags[0] === ADR ? (flags.shift() as string) : REQ;
+  const run = ws.kibi([
+    "testgen",
+    entity,
+    "--json",
+    "--limit",
+    "200",
+    ...flags,
+  ]);
   if (run.status !== 0) throw new Error(run.stderr);
   return JSON.parse(run.stdout) as Plan;
 }
@@ -251,6 +278,72 @@ describe("kibi derive-test-plan", () => {
     expect(run.status).not.toBe(0);
     expect(run.stderr).toContain("Not implemented");
   }, 120_000);
+
+  test("a template keeps failing while one test is unimplemented", () => {
+    const ws = author();
+    const { template } = testgen(ws);
+    const stub = /throw new Error\("Not implemented: [^"]+"\);/g;
+    const stubs = template.content.match(stub) ?? [];
+    expect(stubs.length).toBeGreaterThan(1);
+    const runWith = (implemented: number) => {
+      let left = implemented;
+      ws.write(
+        `plan/${template.filename}`,
+        template.content.replace(stub, (body) => (left-- > 0 ? "" : body)),
+      );
+      return spawnSync("bun", ["test", `./plan/${template.filename}`], {
+        cwd: ws.root,
+        encoding: "utf8",
+      });
+    };
+
+    const oneLeft = runWith(stubs.length - 1);
+    expect(oneLeft.status).not.toBe(0);
+    expect(oneLeft.stderr).toContain("Not implemented");
+    // The failures come from the stubs alone: with none left it passes.
+    expect(runWith(stubs.length).status).toBe(0);
+  }, 180_000);
+
+  test("writes a PlUnit template that fails until implemented", () => {
+    const ws = author();
+    const { template } = testgen(ws, "--lang", "prolog");
+    ws.write(`plan/${template.filename}`, template.content);
+    const run = spawnSync(
+      "swipl",
+      ["-q", "-g", "run_tests", "-t", "halt", `./plan/${template.filename}`],
+      { cwd: ws.root, encoding: "utf8" },
+    );
+
+    expect(run.status).not.toBe(0);
+    expect(`${run.stdout}${run.stderr}`).toContain("not_implemented");
+  }, 120_000);
+
+  test("lists every linked symbol past one engine page", () => {
+    // The engine returns at most 1000 entities a call.
+    const names = Array.from({ length: 1001 }, (_, index) => `part${index}`);
+    const ws = author(names);
+    const plan = testgen(ws);
+
+    expect(plan.forbiddenMockSymbols.map((s) => s.name).sort()).toEqual(
+      ["acceptBatch", "countFiles", ...names].sort(),
+    );
+    for (const name of ["acceptBatch", "part1000"]) {
+      expect(plan.template.content).toContain(`${name} (src/`);
+    }
+  }, 300_000);
+
+  test("lists every symbol an ADR constrains", () => {
+    const ws = author([], ADR);
+    const plan = testgen(ws, ADR);
+
+    expect(plan.entityType).toBe("adr");
+    expect(
+      plan.forbiddenMockSymbols.map((s) => [s.name, s.sourceFile]).sort(),
+    ).toEqual([
+      ["acceptBatch", "src/upload.ts"],
+      ["countFiles", "src/upload.ts"],
+    ]);
+  }, 300_000);
 
   test("pages only uncovered obligations and answers the JSON route alike", () => {
     const ws = author();

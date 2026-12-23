@@ -3,7 +3,7 @@ title: Engine RPC forwarding test
 status: active
 priority: should
 verification_scope: end_to_end
-verification_perspective: internal
+verification_perspective: consumer
 proof_contract:
   version: kibi.proof-contract.v1
   integration: self-proof
@@ -53,4 +53,4 @@ proof_receipts:
     kind: e2e
     evidence_level: tested
 ---
-Starts the engine daemon and asks it for a read method and for write and unknown methods.
+Starts the engine daemon with the built CLI, asks it for a typed read, then calls every method it lists that is not a read, plus shutdown and an unknown method, and checks each is refused and nothing was written.

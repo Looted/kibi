@@ -35,9 +35,12 @@ logic_claims:
   - CLAIM-1E08EEF9F2723B14
 origin:
   kind: agent
-  recorded_at: '2026-12-23T04:41:39.691Z'
+  ref: 'Maintainer decision, 2026-12-23, on the listed rule wordings: "Approve all as listed".'
+  approved_by: maintainer
+  recorded_at: '2026-12-23T08:51:45.562Z'
 id: REQ-kibi-test-plan-derivation
 type: req
+approved_by: maintainer
 ---
 A derived test plan must draft writes that kb_upsert accepts unchanged. A derived test template must fail until its tests are implemented. A derived test plan must list every production symbol linked to its requirement or ADR.
 

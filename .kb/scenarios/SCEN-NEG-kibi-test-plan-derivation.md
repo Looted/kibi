@@ -10,4 +10,4 @@ origin:
 id: SCEN-NEG-kibi-test-plan-derivation
 type: scenario
 ---
-Given a derived template saved as written, when it runs, then it fails.
+Given a derived template saved as written, or with every test but one implemented, when it runs, then it fails; with every test implemented it passes.

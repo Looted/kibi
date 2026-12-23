@@ -65726,9 +65726,9 @@ symbols:
       - type: executable_for
         target: TEST-kibi-test-plan-derivation
   - id: SYM-test-kibi-engine-rpc-forwarding
-    title: forwards only read-only typed RPC methods
+    title: engine daemon typed RPC
     status: active
-    sourceFile: packages/cli/tests/engine-daemon-inprocess.test.ts
+    sourceFile: packages/cli/tests/consumer/engine-rpc-forwarding.test.ts
     symbol_role: behavioral
     granularity_reason: test-suite
     origin:

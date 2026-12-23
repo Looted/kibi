@@ -10,4 +10,4 @@ origin:
 id: SCEN-NEG-kibi-engine-rpc-forwarding
 type: scenario
 ---
-Given a running engine daemon, when a client calls save, retract_source or an unknown method, then the call is refused.
+Given a running engine daemon, when a client calls save, retract_source, any other method that is not a typed read, or an unknown method, then the call is refused and nothing is written.

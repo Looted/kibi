@@ -19,9 +19,12 @@ logic_claims:
   - CLAIM-73990D91E10B2D34
 origin:
   kind: agent
-  recorded_at: '2026-12-23T04:42:05.917Z'
+  ref: 'Maintainer decision, 2026-12-23, on the listed rule wordings: "Approve all as listed".'
+  approved_by: maintainer
+  recorded_at: '2026-12-23T08:51:50.087Z'
 id: REQ-kibi-engine-rpc-forwarding
 type: req
+approved_by: maintainer
 ---
 The engine daemon must forward only read-only typed RPC methods to its clients.
 
