@@ -14,6 +14,7 @@ import * as checkDiff from "../src/commands/check-diff.js";
 import * as checkGenerated from "../src/commands/check-generated.js";
 import * as check from "../src/commands/check.js";
 import * as coverage from "../src/commands/coverage.js";
+import * as deriveTestPlan from "../src/commands/derive-test-plan.js";
 import * as gaps from "../src/commands/gaps.js";
 import * as graph from "../src/commands/graph.js";
 import * as report from "../src/commands/report.js";
@@ -70,6 +71,27 @@ describe("registerReportingCommands", () => {
     await run("check-diff");
     expect(diff.mock.calls.length).toBe(1);
     expect(process.exitCode).toBe(4);
+  });
+
+  test("derive-test-plan passes its options, unless the --kb scope is refused", async () => {
+    const derive = stub(deriveTestPlan, "deriveTestPlanCommand", {
+      exitCode: 5,
+    });
+    await run("derive-test-plan", "REQ-1", "--uncovered-only");
+    expect(plainCalls(derive)).toStrictEqual([
+      [
+        "REQ-1",
+        { lang: "typescript", limit: "12", offset: "0", uncoveredOnly: true },
+      ],
+    ]);
+    expect(process.exitCode).toBe(5);
+    const scope = spyOn(kbDependency, "applyKbOption").mockImplementation(
+      () => false,
+    );
+    restores.push(() => scope.mockRestore());
+    await run("derive-test-plan", "REQ-1", "--kb", "dep");
+    expect(derive.mock.calls).toHaveLength(1);
+    expect(process.exitCode).toBe(1);
   });
 
   test("report and signoff pass their options", async () => {
