@@ -566,6 +566,9 @@ describe("@getkibi/plugin-local-semantic", () => {
           origHeads.toString("utf8", 12, 12 + origHdrLen).trim(),
         );
         hdrObj.calibration.ontology_threshold = 0.0;
+        // Any score reaches a zero threshold, so each match is a denial.
+        hdrObj.calibration.polarity_deny_threshold = 0.0;
+        const polarities: string[] = [];
         const newHdrBytes = Buffer.from(JSON.stringify(hdrObj), "utf8");
         const paddedLen = Math.ceil(newHdrBytes.length / 4) * 4;
         const paddedHdr = Buffer.alloc(paddedLen, 0x20);
@@ -589,12 +592,16 @@ describe("@getkibi/plugin-local-semantic", () => {
           "The document has no unsaved changes and is clean.",
           "Unless legal_hold is active, the retention_job must execute purge_archive.",
         ]) {
-          lowThreshEngine.ontologyPack?.match({
-            claimKey: "slot-test",
-            statement: stmt,
-            normative: true,
-          });
+          const matches =
+            lowThreshEngine.ontologyPack?.match({
+              claimKey: "slot-test",
+              statement: stmt,
+              normative: true,
+            }) ?? [];
+          polarities.push(...matches.map((match) => match.polarity));
         }
+        expect(polarities.length).toBeGreaterThan(0);
+        expect(new Set(polarities)).toEqual(new Set(["deny"]));
       } finally {
         rmSync(slotTmp, { recursive: true, force: true });
       }
