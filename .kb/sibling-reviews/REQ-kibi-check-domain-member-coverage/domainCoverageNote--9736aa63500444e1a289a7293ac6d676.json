@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-check-domain-member-coverage",
+  "sourceFile": "packages/cli/src/commands/migrate.ts",
+  "symbol": "domainCoverageNote",
+  "verdict": "not_applicable",
+  "note": "This function only formats the schema 23 migration upgrade note text during kibi migrate and does not evaluate domain coverage or proofs.",
+  "statementHash": "sha256:786677fe2e24438ffd84e2d347d58e99415148635f3b3fa4747238efe032d3cb",
+  "codeHash": "sha256:0d393ea7e250d92cb2bb42b1bb1a34962127db5d0795965f1e525ce2625f70fb",
+  "recordedAt": "2026-12-23T00:09:59.407Z"
+}

@@ -475,6 +475,20 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-b8c6cc7611dc
+  - type: validates
+    from: TEST-kibi-domain-staged-read
+    to: SCEN-kibi-domain-staged-read
+    created_at: 2026-12-19T17:00:15.408Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-ca7e4f8354bc
+  - type: validates
+    from: TEST-kibi-domain-staged-read
+    to: SCEN-NEG-kibi-domain-staged-read
+    created_at: 2026-12-19T17:00:15.453Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-a320a3d066f9
   - type: implements
     from: SYM-concurrent-collectors-fail-after-connection-loss
     to: REQ-check-collectors-merge-fixed-order

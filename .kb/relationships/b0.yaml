@@ -405,6 +405,13 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-03171596fac1
+  - type: executable_for
+    from: SYM-test-kibi-proof-ladder-domain-members
+    to: TEST-kibi-proof-ladder-domain-members
+    created_at: 2026-12-18T18:17:12.742Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-b3029f5944d9
   - type: implements
     from: SYM-install-layouts-kibi-binary-candidates
     to: REQ-install-layouts-write-project-installs-kibi

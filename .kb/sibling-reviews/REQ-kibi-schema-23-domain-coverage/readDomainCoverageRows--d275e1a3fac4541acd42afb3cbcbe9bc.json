@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-schema-23-domain-coverage",
+  "sourceFile": "packages/cli/src/public/operations/domain-coverage.ts",
+  "symbol": "readDomainCoverageRows",
+  "verdict": "not_applicable",
+  "note": "This function queries domain source rows from the KB during check and does not format or emit the schema 23 migration upgrade note.",
+  "statementHash": "sha256:68b0c9ee282bd28e5c687fe8c1f60502a3a18935ce5a85698058b8591143f1d1",
+  "codeHash": "sha256:e3c792d990db80b379920b4e334e80bc6520f343e5221e109d3a9b61da46ad77",
+  "recordedAt": "2026-12-23T00:09:59.407Z"
+}

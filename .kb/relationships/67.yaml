@@ -958,6 +958,20 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-82707ac0cc60
+  - type: implements
+    from: SYM-code-certificates-evaluate-domain
+    to: REQ-kibi-multilingual-code-proofs
+    created_at: 2026-12-19T19:59:47.792Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-0ddcc4690f22
+  - type: covered_by
+    from: SYM-code-certificates-evaluate-domain
+    to: TEST-kibi-multilingual-code-proofs
+    created_at: 2026-12-19T19:59:47.826Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-ec8173879a3a
   - type: relates_to
     from: REQ-kb-query-operation-keep-error-underneath
     to: REQ-kb-query-operation-refuse-input-cannot

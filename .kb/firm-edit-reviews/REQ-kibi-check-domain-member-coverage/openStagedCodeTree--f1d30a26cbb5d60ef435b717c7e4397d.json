@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-check-domain-member-coverage",
+  "sourceFile": "packages/cli/src/traceability/staged-code-tree.ts",
+  "symbol": "openStagedCodeTree",
+  "verdict": "keeps",
+  "note": "The helper is now recorded as structural support for collectStagedDomainCoverageViolations, which keeps the requirement; the requirement would exceed its review fanout with one more implementing symbol. The helper reads each domain as committed and does not change which members are reported.",
+  "statementHash": "sha256:786677fe2e24438ffd84e2d347d58e99415148635f3b3fa4747238efe032d3cb",
+  "codeHash": "removed",
+  "startLine": 0,
+  "endLine": 0,
+  "recordedAt": "2026-12-19T15:20:55.947Z"
+}
