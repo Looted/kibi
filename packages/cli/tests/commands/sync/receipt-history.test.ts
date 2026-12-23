@@ -3,6 +3,7 @@ import { execFileSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
+import type { SourceQuarantine } from "../../../src/commands/sync/quarantine.js";
 import {
   admitExtractedSources,
   receiptHistoryQuarantine,
