@@ -65675,3 +65675,93 @@ symbols:
         target: TEST-e2e-coverage-proof-status
       - type: implements
         target: REQ-kibi-proof-e2e-evidence-chain
+  - id: SYM-check-no-new-coverage-tests-is-coverage-only-test
+    symbol_role: behavioral
+    sourceFile: scripts/check-no-new-coverage-tests.ts
+    title: isCoverageOnlyTest
+    status: active
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T03:27:27.584Z
+    relationships:
+      - type: covered_by
+        target: TEST-coverage-only-test-ratchet
+      - type: implements
+        target: REQ-coverage-only-test-ratchet
+  - id: SYM-check-no-new-coverage-tests-find-forbidden-coverage-tests
+    symbol_role: behavioral
+    sourceFile: scripts/check-no-new-coverage-tests.ts
+    title: findForbiddenCoverageTests
+    status: active
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T03:27:36.062Z
+    relationships:
+      - type: covered_by
+        target: TEST-coverage-only-test-ratchet
+      - type: implements
+        target: REQ-coverage-only-test-ratchet
+  - id: SYM-check-no-new-coverage-tests-parse-name-status
+    symbol_role: behavioral
+    sourceFile: scripts/check-no-new-coverage-tests.ts
+    title: parseNameStatus
+    status: active
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T03:27:44.042Z
+    relationships:
+      - type: covered_by
+        target: TEST-coverage-only-test-ratchet
+      - type: implements
+        target: REQ-coverage-only-test-ratchet
+  - id: SYM-check-no-new-coverage-tests-list-added-files
+    symbol_role: behavioral
+    sourceFile: scripts/check-no-new-coverage-tests.ts
+    title: listAddedFiles
+    status: active
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T03:27:50.649Z
+    relationships:
+      - type: covered_by
+        target: TEST-coverage-only-test-ratchet
+      - type: implements
+        target: REQ-coverage-only-test-ratchet
+  - id: SYM-check-no-new-coverage-tests-parse-arguments
+    symbol_role: behavioral
+    sourceFile: scripts/check-no-new-coverage-tests.ts
+    title: parseArguments
+    status: active
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T03:27:58.178Z
+    relationships:
+      - type: covered_by
+        target: TEST-coverage-only-test-ratchet
+      - type: implements
+        target: REQ-coverage-only-test-ratchet
+  - id: SYM-check-no-new-coverage-tests-main
+    symbol_role: behavioral
+    sourceFile: scripts/check-no-new-coverage-tests.ts
+    title: main
+    status: active
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T03:28:06.584Z
+    relationships:
+      - type: covered_by
+        target: TEST-coverage-only-test-ratchet
+      - type: implements
+        target: REQ-coverage-only-test-ratchet
+  - id: SYM-test-coverage-only-test-ratchet
+    title: Coverage-only test ratchet test suite
+    status: active
+    sourceFile: scripts/tests/coverage-test-ratchet.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T03:30:11.530Z
+    relationships:
+      - type: executable_for
+        target: TEST-coverage-only-test-ratchet

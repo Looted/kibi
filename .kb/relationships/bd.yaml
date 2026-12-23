@@ -405,3 +405,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-83cde594c65b
+  - type: executable_for
+    from: SYM-test-coverage-only-test-ratchet
+    to: TEST-coverage-only-test-ratchet
+    created_at: 2026-12-23T03:43:19.192Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-ce9c06ead2f8

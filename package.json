@@ -41,7 +41,6 @@
     "test:mutation:editors": "stryker run stryker.editors.conf.mjs",
     "test:mutation:mcp": "stryker run stryker.mcp.conf.mjs",
     "test:mutation:staged": "bun scripts/staged-mutation.ts",
-    "test:mutation:diff": "bun run scripts/run-diff-mutation.ts",
     "lint:no-coverage-tests": "bun run scripts/check-no-new-coverage-tests.ts",
     "test:coverage:unit": "bun run scripts/run-unit-coverage.ts",
     "proof:run": "bun packages/cli/bin/kibi prove --all",

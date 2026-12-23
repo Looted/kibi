@@ -517,3 +517,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-c3ebea1644d1
+  - type: assumes
+    from: SCEN-NEG-coverage-only-test-ratchet-ADDED
+    to: FACT-coverage-only-test-new-file-accepted
+    created_at: 2026-12-23T03:43:00.974Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-fa92fdab3a09

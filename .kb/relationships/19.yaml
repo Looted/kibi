@@ -391,3 +391,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-3e6bf32dc776
+  - type: implements
+    from: SYM-check-no-new-coverage-tests-list-added-files
+    to: REQ-coverage-only-test-ratchet
+    created_at: 2026-12-23T03:42:33.563Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-244c81d49252
+  - type: covered_by
+    from: SYM-check-no-new-coverage-tests-list-added-files
+    to: TEST-coverage-only-test-ratchet
+    created_at: 2026-12-23T03:44:06.699Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-8c37c7a7ca4a
