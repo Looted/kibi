@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from "bun:test";
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
-import { parse as parseYAML } from "yaml";
+import { parseYaml as parseYAML } from "@getkibi/runtime";
 import {
   refreshCoordinatesForSymbolId,
   resolveManifestPath,

@@ -22,6 +22,7 @@ import { fileURLToPath } from "node:url";
 const SANDBOX_TMP = mkdtempSync(join(tmpdir(), "kibi-vibe-test-tmp-"));
 process.env.TMPDIR = SANDBOX_TMP;
 import {
+  KIBI_MCP_PACKAGES,
   WSL_NODE_PROBE_SCRIPT,
   buildWslArgs,
   debugLaunch,
@@ -34,7 +35,6 @@ import {
   probeWslNode,
   resolveMcpHost,
   resolvePackageBin,
-  KIBI_MCP_PACKAGES,
   resolveWorkspace,
   toWslPath,
 } from "../bin/kibi-runtime.mjs";
@@ -66,9 +66,10 @@ test("toWslPath converts UNC paths purely and drive paths via wslpath", () => {
     toWslPath("\\\\wsl.localhost\\Ubuntu-22.04\\home\\x"),
     "/home/x",
   );
+  /** @type {[string, string[]][]} */
   const calls = [];
   const fake = /** @type {any} */ (
-    (cmd, args) => {
+    (/** @type {string} */ cmd, /** @type {string[]} */ args) => {
       calls.push([cmd, args]);
       return { status: 0, stdout: "/mnt/c/Users/pfran\n" };
     }
@@ -89,9 +90,10 @@ test("toWslPath converts UNC paths purely and drive paths via wslpath", () => {
 });
 
 test("toWslPath hands a hostile drive path to wslpath as one literal argv entry", () => {
+  /** @type {[string, string[]][]} */
   const calls = [];
   const fake = /** @type {any} */ (
-    (cmd, args) => {
+    (/** @type {string} */ cmd, /** @type {string[]} */ args) => {
       calls.push([cmd, args]);
       return { status: 0, stdout: "/mnt/c/work/x\n" };
     }
@@ -105,14 +107,15 @@ test("toWslPath hands a hostile drive path to wslpath as one literal argv entry"
     ],
   ]);
   // No shell is involved: the program is wslpath, never bash/sh/-c.
-  const argv = /** @type {string[]} */ (calls[0][1]);
+  const argv = /** @type {string[]} */ (calls[0]?.[1]);
   assert.ok(!argv.some((a) => /^(?:bash|sh|-l?c)$/.test(a)));
 });
 
 test("toWslPath names the distro with -d when one is given", () => {
+  /** @type {string[][]} */
   const calls = [];
   const fake = /** @type {any} */ (
-    (cmd, args) => {
+    (/** @type {string} */ cmd, /** @type {string[]} */ args) => {
       calls.push(args);
       return { status: 0, stdout: "/mnt/d/proj\n" };
     }
@@ -331,7 +334,10 @@ test("planRuntime wraps in WSL on Windows with the UNC distro and never builds a
       toWslPath: () => "/mnt/c/work/$(calc)",
     },
   );
-  const evilArgs = buildWslArgs(evil, "/mnt/c/bin/kibi-mcp.mjs");
+  const evilArgs = buildWslArgs(
+    /** @type {Parameters<typeof buildWslArgs>[0]} */ (evil),
+    "/mnt/c/bin/kibi-mcp.mjs",
+  );
   assert.ok(evilArgs.includes("/mnt/c/work/$(calc)"));
   assert.ok(!evilArgs.some((a) => a.includes("calc)") && a.includes(" ")));
 });
@@ -479,9 +485,10 @@ test("parseWslNodeProbe reads sentinel lines and ignores login-profile noise", (
 });
 
 test("probeWslNode makes one wsl.exe call with the constant probe script and rejects old Node", () => {
+  /** @type {string[][]} */
   const calls = [];
   const fake = /** @type {any} */ (
-    (cmd, args) => {
+    (/** @type {string} */ cmd, /** @type {string[]} */ args) => {
       calls.push(args);
       return {
         status: 0,
@@ -626,7 +633,7 @@ test("resolvePackageBin prefers the workspace node_modules over require.resolve"
 test("resolvePackageBin takes @getkibi/mcp first and still finds the unscoped kibi-mcp", () => {
   const tmp = makeTmp();
   try {
-    const install = (name) => {
+    const install = (/** @type {string} */ name) => {
       const pkgDir = join(tmp, "node_modules", ...name.split("/"));
       mkdirSync(pkgDir, { recursive: true });
       writeFileSync(
@@ -709,7 +716,7 @@ test("debugLaunch is opt-in and writes a per-user 0600 log line inside a 0700 di
     debugLaunch({ kind: "on", workspace: "/x" });
     const dirs = readdirSync(tmp).filter((n) => n.startsWith("kibi-vibe-"));
     assert.equal(dirs.length, 1);
-    const dirPath = join(tmp, dirs[0]);
+    const dirPath = join(tmp, String(dirs[0]));
     assert.equal(
       statSync(dirPath).mode & 0o777,
       0o700,

@@ -433,6 +433,20 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-79aff9b80734
+  - type: implements
+    from: SYM-sibling-review-is-sibling-review-entry
+    to: REQ-kibi-sibling-rule-verdicts
+    created_at: 2026-12-18T16:37:54.407Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-0bcbf2bc3e3d
+  - type: covered_by
+    from: SYM-sibling-review-is-sibling-review-entry
+    to: TEST-kibi-sibling-rule-verdicts
+    created_at: 2026-12-18T16:45:41.382Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-729512a6a47a
   - type: assumes
     from: SCEN-NEG-changeset-claims-no-contradiction
     to: FACT-NEG-kibi-release-notes-changesets-do-not-contradict
@@ -468,3 +482,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-57aef887485a
+  - type: implements
+    from: SYM-symbols-write-coordinate-artifact
+    to: REQ-generated-coordinate-publication
+    created_at: 2026-12-22T22:07:16.048Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-bf14cd626b2a
+  - type: covered_by
+    from: SYM-symbols-write-coordinate-artifact
+    to: TEST-mcp-coordinate-artifact-fail-closed
+    created_at: 2026-12-22T22:08:47.328Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-efcba64de13d

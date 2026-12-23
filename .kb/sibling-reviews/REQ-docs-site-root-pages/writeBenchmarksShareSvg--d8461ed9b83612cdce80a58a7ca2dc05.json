@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-docs-site-root-pages",
+  "sourceFile": "docs-site/benchmarks-chart.ts",
+  "symbol": "writeBenchmarksShareSvg",
+  "verdict": "not_applicable",
+  "note": "writeBenchmarksShareSvg only produces the two standalone SVG files under assets/, so it controls no Pages deployment, report path, docs/ page rendering or broken-link check.",
+  "statementHash": "sha256:bbb72da0341ce2d0d55f3550a2328be8eb13b67264e7eb399fd382270840d469",
+  "codeHash": "sha256:7d1c275aca6d0f562de17da3b6c8f6d1f15279e1793a7e12f9062c0672ff9bf8",
+  "recordedAt": "2026-12-23T00:05:35.692Z"
+}

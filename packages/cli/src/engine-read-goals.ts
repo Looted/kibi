@@ -29,109 +29,6 @@
 const PROLOG_DATA =
   /%[^\n]*|\/\*[\s\S]*?(?:\*\/|$)|'(?:[^'\\]|\\[\s\S]|'')*(?:'|$)|"(?:[^"\\]|\\[\s\S]|"")*(?:"|$)|`(?:[^`\\]|\\[\s\S]|``)*(?:`|$)/g;
 
-/** Whether a matched single-quoted token has a real unescaped closing quote. */
-function isClosedSingleQuotedAtom(token: string): boolean {
-  if (token.length < 2 || !token.startsWith("'") || !token.endsWith("'")) {
-    return false;
-  }
-  let backslashes = 0;
-  for (let i = token.length - 2; i >= 1 && token[i] === "\\"; i -= 1) {
-    backslashes += 1;
-  }
-  return backslashes % 2 === 0;
-}
-
-/**
- * True when `goal` places a single-quoted atom in a callable functor
- * (`'shell'(...)`) or 0-arity goal (`true, 'halt'`, `once('kb_save')`,
- * `findall(X, 'halt', Xs)`, `user:'halt'`) position. Single-quoted atoms inside
- * normal predicate argument lists (`kb_assert_entity('REQ-1', ...)`) or `[...]`
- * lists are data terms, not goals.
- */
-export function hasQuotedCallableGoal(goal: string): boolean {
-  type Frame =
-    | { readonly kind: "list" | "dict" | "group" | "args" | "meta_all" }
-    | { readonly kind: "meta_second"; argIndex: number };
-
-  const spans: Array<{ start: number; end: number; closedSingle: boolean }> =
-    [];
-  goal.replace(PROLOG_DATA, (data, offset: number) => {
-    spans.push({
-      start: offset,
-      end: offset + data.length,
-      closedSingle: isClosedSingleQuotedAtom(data),
-    });
-    return data;
-  });
-
-  const masked = maskPrologData(goal);
-  const stack: Frame[] = [];
-  let spanIdx = 0;
-
-  const isGoalContext = (): boolean => {
-    const top = stack[stack.length - 1];
-    if (top === undefined) return true;
-    if (top.kind === "group" || top.kind === "meta_all") return true;
-    if (top.kind === "meta_second" && top.argIndex === 1) return true;
-    return false;
-  };
-
-  for (let i = 0; i < masked.length; i += 1) {
-    const active = spans[spanIdx];
-    if (active !== undefined && i === active.start) {
-      if (active.closedSingle) {
-        const after = masked.slice(active.end);
-        const before = masked.slice(0, active.start);
-        if (/^\s*\(/.test(after)) {
-          return true;
-        }
-        if (
-          isGoalContext() &&
-          /^\s*(?:$|[,;)]|->|\*->)/.test(after) &&
-          /(?:^|[,;(:]|->|\*->|\\\+)\s*$/.test(before)
-        ) {
-          return true;
-        }
-      }
-      i = active.end - 1;
-      spanIdx += 1;
-      continue;
-    }
-
-    const ch = masked[i];
-    if (ch === "[") {
-      stack.push({ kind: "list" });
-    } else if (ch === "{") {
-      stack.push({ kind: "dict" });
-    } else if (ch === "(") {
-      const before = masked.slice(0, i);
-      const functor = /([A-Za-z_][A-Za-z0-9_]*)\s*$/.exec(before)?.[1];
-      if (functor === undefined) {
-        stack.push({ kind: "group" });
-      } else if (
-        functor === "once" ||
-        functor === "rdf_transaction" ||
-        functor === "forall" ||
-        functor === "call"
-      ) {
-        stack.push({ kind: "meta_all" });
-      } else if (functor === "findall" || functor === "aggregate_all") {
-        stack.push({ kind: "meta_second", argIndex: 0 });
-      } else {
-        stack.push({ kind: "args" });
-      }
-    } else if (ch === ")" || ch === "]" || ch === "}") {
-      stack.pop();
-    } else if (ch === ",") {
-      const top = stack[stack.length - 1];
-      if (top?.kind === "meta_second") {
-        top.argIndex += 1;
-      }
-    }
-  }
-  return false;
-}
-
 /** Blank out comments and quoted data, keeping line breaks and offsets. */
 export function maskPrologData(goal: string): string {
   return goal.replace(PROLOG_DATA, (data) => data.replace(/[^\n]/g, " "));
@@ -150,7 +47,6 @@ const PURE_CALLEES: ReadonlySet<string> = new Set([
   "length",
   "sort",
   "msort",
-  "predsort",
   "nth0",
   "nth1",
   "append",
@@ -270,8 +166,50 @@ function isReadCall(module: string, name: string | undefined): boolean {
     return PURE_CALLEES.has(module) || KB_READ_CALLEES.has(module);
   }
   const reads = REPORT_READ_CALLEES.get(module);
-  return reads !== undefined && reads.has(name);
+  return reads?.has(name) === true;
 }
+
+/**
+ * Mask comments and double/back-quoted strings to spaces, while replacing
+ * single-quoted atoms with a sentinel (`@`, padded to keep offsets) so quoted
+ * functors or module qualifiers (`'pred'(...)`, `mod:'pred'(...)`,
+ * `'mod':pred(...)`) remain detectable instead of vanishing into whitespace.
+ */
+function maskWithQuotedAtomSentinel(goal: string): string {
+  return goal.replace(PROLOG_DATA, (data) => {
+    const blank = data.replace(/[^\n]/g, " ");
+    return data.startsWith("'") ? `@${blank.slice(1)}` : blank;
+  });
+}
+
+/**
+ * The offsets of the colons that separate a key from its value in a dict
+ * (`_{'TEST-001': Sha}`): data, not a module qualification.
+ */
+function dictKeyColons(masked: string): ReadonlySet<number> {
+  const colons = new Set<number>();
+  const open: boolean[] = [];
+  for (let index = 0; index < masked.length; index += 1) {
+    const char = masked[index] as string;
+    if (char === "{") open.push(/\w/.test(masked[index - 1] ?? ""));
+    else if (char === "(" || char === "[") open.push(false);
+    else if (char === ")" || char === "]" || char === "}") open.pop();
+    else if (
+      char === ":" &&
+      open.at(-1) === true &&
+      /[{,]\s*(?:@|\w+)\s*$/.test(masked.slice(0, index))
+    ) {
+      colons.add(index);
+    }
+  }
+  return colons;
+}
+
+/** A quoted atom followed by `(`. */
+const QUOTED_CALL = /@\s*\(/;
+
+/** A quoted atom on either side of a `:`; the group is what precedes it. */
+const QUOTED_QUALIFIER = /(@\s*):|:(?=\s*@)/g;
 
 /**
  * True when `goal` may run on a read connection beside other reads: every
@@ -280,12 +218,30 @@ function isReadCall(module: string, name: string | undefined): boolean {
  * checked the same way.
  */
 export function isConcurrentReadGoal(goal: string): boolean {
-  if (hasQuotedCallableGoal(goal)) return false;
+  const sentinel = maskWithQuotedAtomSentinel(goal);
+  const keys = dictKeyColons(sentinel);
+  if (QUOTED_CALL.test(sentinel)) return false;
+  for (const match of sentinel.matchAll(QUOTED_QUALIFIER)) {
+    if (!keys.has(match.index + (match[1]?.length ?? 0))) return false;
+  }
   const code = maskPrologData(goal);
-  if (/=\.\.|\b(?:halt|abort|break)\b/.test(code)) return false;
+  const allowedColons = new Set<number>(keys);
   for (const match of code.matchAll(CALL)) {
     const [, first, second] = match as unknown as [string, string, string?];
     if (!isReadCall(first, second)) return false;
+    if (second !== undefined && match.index !== undefined) {
+      allowedColons.add(match.index + first.length);
+    }
+  }
+  // Reject any `:` that is not part of an allowlisted `mod:pred(` call
+  // (blocks whitespace-separated `mod : pred(...)` and zero-arity
+  // module-qualified goals such as `derived_chr:clear_chr_facts`).
+  for (
+    let index = code.indexOf(":");
+    index !== -1;
+    index = code.indexOf(":", index + 1)
+  ) {
+    if (!allowedColons.has(index)) return false;
   }
   for (const match of code.matchAll(KB_ATOM)) {
     const atom = (match as unknown as [string, string])[1];

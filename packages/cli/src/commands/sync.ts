@@ -16,7 +16,6 @@
  along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-import { execSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import {
   existsSync,
@@ -76,7 +75,6 @@ import {
 import {
   branchStoreManifestPath,
   branchStorePath,
-  branchStoresRoot,
   ensureBranchStoreManifest,
   expectedBranchStoreManifest,
 } from "../utils/branch-store-locator.js";
@@ -105,7 +103,6 @@ import type { SyncCache } from "./sync/cache.js";
 import {
   clearRecoveredPendingSourceReceipts,
   discoverSourceFiles,
-  normalizeMarkdownPath,
 } from "./sync/discovery.js";
 import type { PendingSourceReceiptSnapshot } from "./sync/discovery.js";
 import {
@@ -146,9 +143,9 @@ import {
   inventoryRefusalMessage,
   pendingDriftQuarantine,
   pendingMissingQuarantine,
-  quarantineCategory,
   quarantineRecord,
 } from "./sync/quarantine.js";
+import { admitExtractedSources } from "./sync/receipt-history.js";
 import {
   atomicPublish,
   atomicPublishGeneration,
@@ -1381,10 +1378,15 @@ export async function syncCommand(
         ),
       );
     }
-    const extractedResults = extractedAll.filter(
-      (result) =>
-        !inventoryFailures.has(toCacheKey(workspaceRoot, result.entity.source)),
-    );
+    const extractedResults = admitExtractedSources({
+      workspaceRoot,
+      validateOnly,
+      results: extractedAll,
+      inventoryFailures,
+      hashes: nextHashes,
+      failedCacheKeys,
+      quarantined: sourceQuarantine,
+    });
     if (validateOnly && inventoryFailures.size > 0) {
       throw new SyncError(
         inventoryRefusalMessage(inventoryFailures),

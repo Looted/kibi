@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-proof-receipt-freshness",
+  "sourceFile": "packages/cli/src/commands/sync/receipt-history.ts",
+  "symbol": "receiptHistoryViolation",
+  "verdict": "holds",
+  "testId": "TEST-kibi-sync-committed-receipt-history",
+  "note": "Refuses a changed or reordered committed receipt and a removal that no receipt at least as new replaces.",
+  "statementHash": "sha256:99230e4a1dd9f05751cbaa54c7e82b0bcf1aa7cbe6e52f4d1eb07074ab867893",
+  "codeHash": "sha256:2a600a1a382d45f77e9a9de3519c9a0776b8bd99bc87b0624ef88f45b1c565a5",
+  "recordedAt": "2026-12-23T04:04:26.740Z"
+}

@@ -824,22 +824,22 @@ relationships:
     id: rel-41e15a91f0ad
   - type: covered_by
     from: SYM-smoke-run-node-runtime-contract-smoke
-    to: TEST-slice3-zero-orphan-and-node-matrix
-    created_at: 2026-12-21T19:03:08.870Z
+    to: TEST-ci-zero-orphan-and-node-matrix
+    created_at: 2026-12-22T20:20:32.787Z
     created_by: kibi/upsert
     source: mcp://kibi/upsert
-    id: rel-79a51e1e4b60
+    id: rel-35aea3cc5511
   - type: implements
-    from: SYM-guard-vibe-hook-engine-decision
-    to: REQ-vibe-firm-edit-held-before
-    created_at: 2026-12-22T07:34:38.485Z
+    from: SYM-cli-register-proof-parsecommandoption
+    to: REQ-kibi-telemetry-expected-outcomes
+    created_at: 2026-12-21T11:27:48.546Z
     created_by: kibi/upsert
     source: mcp://kibi/upsert
-    id: rel-5543c91c9a14
+    id: rel-9a372c697132
   - type: covered_by
-    from: SYM-guard-vibe-hook-engine-decision
-    to: TEST-vibe-firm-edit-held-before
-    created_at: 2026-12-22T07:34:38.533Z
+    from: SYM-cli-register-proof-parsecommandoption
+    to: TEST-kibi-telemetry-expected-outcomes-cli
+    created_at: 2026-12-21T11:27:48.571Z
     created_by: kibi/upsert
     source: mcp://kibi/upsert
-    id: rel-809cb0e667fe
+    id: rel-0e5f5247ba04

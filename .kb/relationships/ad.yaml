@@ -472,3 +472,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-d035bdd87cc9
+  - type: covered_by
+    from: SYM-registry-no-property-alignment
+    to: TEST-property-alignment-capability
+    created_at: 2026-12-21T22:27:15.575Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-aba06a0ec338
+  - type: implements
+    from: SYM-registry-no-property-alignment
+    to: REQ-property-alignment-host-allowlist
+    created_at: 2026-12-21T23:09:46.157Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-3dd93519bf8e

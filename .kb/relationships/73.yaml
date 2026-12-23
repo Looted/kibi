@@ -573,6 +573,13 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-2c6aa9d2cc72
+  - type: executable_for
+    from: SYM-write-routes-harness-commit-if-changed
+    to: TEST-write-routes-awkward-points
+    created_at: 2026-12-20T01:13:20.129Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-a5e5e8c0e1d2
   - type: requires_predicate
     from: REQ-engine-read-connection-pool
     to: FACT-PRED-engine-read-connection-pool-reads-answered

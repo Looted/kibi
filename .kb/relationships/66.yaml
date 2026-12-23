@@ -342,3 +342,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-a1967b95a7ce
+  - type: executable_for
+    from: SYM-write-routes-harness-spelling-checks
+    to: TEST-write-routes-awkward-points
+    created_at: 2026-12-20T01:12:48.589Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-b6866313bfe4
+  - type: assumes
+    from: SCEN-mutation-lane-job-partition
+    to: FACT-PROP-5C653972CBADC59B
+    created_at: 2026-12-20T06:31:46.564Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-03b3a8a8038d

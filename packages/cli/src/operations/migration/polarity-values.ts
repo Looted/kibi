@@ -23,7 +23,7 @@ export function planPolarityValueBackfill(
     try {
       data = loadYaml(slice.text) as Record<string, unknown> | null;
     } catch (error) {
-      // js-yaml throws YAMLException, an Error.
+      // The YAML parser throws Error instances.
       throw new Error(
         `Cannot migrate fact ${file.relativePath}: ${(error as Error).message}`,
       );

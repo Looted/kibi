@@ -262,7 +262,7 @@ describe("ci.yml CI workflow contract", () => {
     expect(block).toContain("node: '22'");
     expect(block).toContain("node: '24'");
     expect(block).toContain("uses: ./.github/actions/use-bundled-swipl");
-    expect(block).toContain("choco install swi-prolog");
+    expect(block).toContain("run: bash scripts/ci-choco-install-swipl.sh");
     expect(block).toContain(
       "node scripts/node-runtime-contract-smoke.mjs --tarballs packages --expect-node-major ${{ matrix.node }}",
     );
@@ -388,7 +388,7 @@ describe("Kibi's own CI runs the Prolog that ships", () => {
   test("native Windows runs the packed CLI and MCP server on a system SWI-Prolog", () => {
     const block = extractJobBlock(ci, "packed-e2e-windows-system-swipl");
     expect(block).toContain("runs-on: windows-2025");
-    expect(block).toContain("choco install swi-prolog");
+    expect(block).toContain("run: bash scripts/ci-choco-install-swipl.sh");
     expect(block).not.toContain(ACTION_REF);
     expect(block).toContain("kibi-tarballs");
     expect(block).toContain(

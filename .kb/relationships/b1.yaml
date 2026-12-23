@@ -566,6 +566,20 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-bfa9d1998af8
+  - type: validates
+    from: TEST-kibi-proof-ladder-domain-members
+    to: SCEN-kibi-domain-proof-ladder
+    created_at: 2026-12-18T18:17:09.807Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-23e78194ed21
+  - type: validates
+    from: TEST-kibi-proof-ladder-domain-members
+    to: SCEN-NEG-kibi-domain-proof-ladder
+    created_at: 2026-12-18T18:17:09.847Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-bb2b6a1c2ba8
   - type: implements
     from: SYM-kb-schema-newer-mcp-exempt-tool
     to: REQ-kibi-refuse-newer-kb-schema

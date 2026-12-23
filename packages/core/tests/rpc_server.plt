@@ -29,7 +29,7 @@ test(ping_and_list_methods) :-
     dispatch_rpc_json('{"method":"list_methods"}', Status2, Resp2),
     assertion(Status2 == 'T'),
     assertion(Resp2.ok == true),
-    assertion(memberchk(compact_audit, Resp2.result.methods)).
+    assertion(\+ memberchk(compact_audit, Resp2.result.methods)).
 
 test(refuses_unknown_method_and_goal_injection) :-
     dispatch_rpc_json('{"method":"halt(1)","params":{}}', Status, Resp),
@@ -122,12 +122,6 @@ test(entity_pagination_summary_and_heavy_projection, [
     assertion(S5 == 'T'),
     assertion(R5.result.ids == ['REQ-rpc-alpha', 'REQ-rpc-beta']),
 
-    % Compact audit triples
-    dispatch_rpc_json('{"method":"compact_audit","params":{"maxEntries":1}}', S6, R6),
-    assertion(S6 == 'T'),
-    assertion(R6.ok == true),
-    assertion(R6.result.pruned >= 2),
-
     % Retract source
     dispatch_rpc_json('{"method":"retract_source","params":{"source":".kb/requirements/REQ-rpc-beta.md"}}', S7, R7),
     assertion(S7 == 'T'),
@@ -136,9 +130,56 @@ test(entity_pagination_summary_and_heavy_projection, [
     assertion(S8 == 'T'),
     assertion(R8.result.found == false).
 
-test(memo_limit_is_positive_integer) :-
-    kb_entity_props_memo_limit(Limit),
-    assertion(integer(Limit)),
-    assertion(Limit > 0).
+% A requirement with several links of one type carries one Key=Value per link.
+test(repeated_properties_become_lists, [
+    setup(setup_temp_kb(Dir)),
+    cleanup(cleanup_temp_kb(Dir))
+]) :-
+    forall(member(Id-Type, ['REQ-links'-req, 'SCEN-links-a'-scenario,
+                            'SCEN-links-b'-scenario, 'TEST-links'-test]),
+           seed_linked_entity(Id, Type)),
+    kb_assert_relationship(specified_by, 'REQ-links', 'SCEN-links-b', []),
+    kb_assert_relationship(specified_by, 'REQ-links', 'SCEN-links-a', []),
+    kb_assert_relationship(verified_by, 'REQ-links', 'TEST-links', []),
+    dispatch_rpc_json('{"method":"get_entity","params":{"id":"REQ-links"}}', S1, R1),
+    assertion(S1 == 'T'),
+    Props = R1.result.entity.props,
+    assertion(Props.specified_by == ["SCEN-links-a", "SCEN-links-b"]),
+    % One link of a type is still a list, so the shape does not vary.
+    assertion(Props.verified_by == ["TEST-links"]),
+    assertion(Props.title == "Linked req"),
+    assertion(Props.tags == ["rpc"]),
+    dispatch_rpc_json('{"method":"list_entities","params":{"type":"req","status":"open","tag":"rpc"}}', S2, R2),
+    assertion(S2 == 'T'),
+    R2.result.entities = [Listed],
+    assertion(Listed.props.specified_by == ["SCEN-links-a", "SCEN-links-b"]).
+
+test(repeated_plain_property_keeps_every_value) :-
+    rpc_server_props([note=first, title="One", note=second], Dict),
+    assertion(Dict.note == ["first", "second"]),
+    assertion(Dict.title == "One").
+
+test(storage_status_is_reported, [
+    setup(setup_temp_kb(Dir)),
+    cleanup(cleanup_temp_kb(Dir))
+]) :-
+    dispatch_rpc_json('{"method":"storage_status"}', Status, Response),
+    assertion(Status == 'T'),
+    assertion(Response.result.mode == "journaled").
+
+seed_linked_entity(Id, Type) :-
+    (   Type == req -> State = open, Title = "Linked req" ; State = active, Title = "Linked" ),
+    kb_assert_entity(Type, [
+        id=Id,
+        title=Title,
+        status=State,
+        created_at="2026-12-22T00:00:00Z",
+        updated_at="2026-12-22T00:00:00Z",
+        source="test://rpc_server.plt",
+        tags=[rpc]
+    ]).
+
+rpc_server_props(Props, Dict) :-
+    kibi_rpc_server:props_to_json_dict(Props, Dict).
 
 :- end_tests(rpc_server).

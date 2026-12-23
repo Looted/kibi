@@ -12,6 +12,7 @@
 //   KIBI_STAGED_MUTATION_MUTATE    JSON array of Stryker mutate specs
 //   KIBI_STAGED_MUTATION_TESTS     JSON array of test files, repo-relative
 //   KIBI_STAGED_MUTATION_TEMP_DIR  sandbox directory name, unique per run
+//   KIBI_STAGED_MUTATION_CONCURRENCY  optional; Stryker's worker count in place of the lane's
 
 export const STAGED_LANE_CONFIGS = {
   main: "./stryker.conf.mjs",
@@ -44,6 +45,12 @@ function readList(env, name) {
   return list;
 }
 
+/** Stryker's worker count from KIBI_STAGED_MUTATION_CONCURRENCY, if valid. */
+export function stagedConcurrency(env) {
+  const value = Number(env.KIBI_STAGED_MUTATION_CONCURRENCY);
+  return Number.isInteger(value) && value > 0 ? { concurrency: value } : {};
+}
+
 /** The lane's config narrowed to the scope in `env`. */
 export function stagedConfig(base, env) {
   const tempDirName = env.KIBI_STAGED_MUTATION_TEMP_DIR;
@@ -63,6 +70,7 @@ export function stagedConfig(base, env) {
     },
     ignorePatterns: [...(base.ignorePatterns ?? []), ...STAGED_IGNORE_PATTERNS],
     tempDirName,
+    ...stagedConcurrency(env),
     thresholds: { high: 100, low: 100, break: 100 },
     reporters: ["clear-text", "json"],
     jsonReporter: { fileName: `${STAGED_REPORT_DIR}/mutation.json` },

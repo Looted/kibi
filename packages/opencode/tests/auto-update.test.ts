@@ -41,7 +41,12 @@ function fakeRegistry(root: string) {
     fetch(request) {
       const url = new URL(request.url);
       const tarball = url.pathname.match(/^\/tarball\/(.+)$/)?.[1];
-      if (tarball) return new Response(versions.get(tarball));
+      if (tarball) {
+        const bytes = versions.get(tarball);
+        return bytes === undefined
+          ? new Response(null, { status: 404 })
+          : new Response(new Uint8Array(bytes));
+      }
       return Response.json({
         name: "@getkibi/opencode",
         "dist-tags": { latest },

@@ -1,0 +1,24 @@
+{
+  "test_id": "TEST-kibi-domain-staged-read",
+  "steps": [
+    [
+      "bun",
+      "test",
+      "--timeout",
+      "900000",
+      "./packages/cli/tests/consumer/domain-coverage.test.ts",
+      "-t",
+      "the commit gate reads what a domain loads|the commit gate does not list the whole tree|the commit gate reads the directories and paths a domain looks at"
+    ],
+    [
+      "bun",
+      "test",
+      "--timeout",
+      "900000",
+      "./packages/cli/tests/traceability/staged-code-tree.test.ts",
+      "./packages/cli/tests/traceability/staged-domain-coverage.test.ts",
+      "./packages/cli/tests/proofs/domain-trace.test.ts",
+      "./packages/cli/tests/public-coverage/operations/domain-coverage.coverage.test.ts"
+    ]
+  ]
+}
