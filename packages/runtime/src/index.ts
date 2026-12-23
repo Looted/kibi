@@ -109,6 +109,8 @@ export type {
   SymbolLineSpan,
   SymbolTraceVerification,
   TraceCoverageResult,
+  LcovFileCoverage,
+  TraceRoots,
   MicroMutationSite,
 } from "@getkibi/cli/operations";
 export type {

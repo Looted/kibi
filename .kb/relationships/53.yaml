@@ -449,15 +449,15 @@ relationships:
     id: rel-d502bdc8f438
   - type: implements
     from: SYM-trace-coverage-parse-lcov-executed-lines
-    to: REQ-kibi-proof-e2e-evidence-chain
-    created_at: 2026-12-22T10:46:17.307Z
+    to: REQ-kibi-test-strength-primitives
+    created_at: 2026-12-23T04:13:48.554Z
     created_by: kibi/upsert
     source: mcp://kibi/upsert
-    id: rel-1ae7e9c24c90
+    id: rel-b9757cbbafed
   - type: covered_by
     from: SYM-trace-coverage-parse-lcov-executed-lines
-    to: TEST-e2e-coverage-proof-status
-    created_at: 2026-12-22T10:46:17.328Z
+    to: TEST-kibi-test-strength-primitives
+    created_at: 2026-12-23T04:13:48.620Z
     created_by: kibi/upsert
     source: mcp://kibi/upsert
-    id: rel-6d3ac2a9d68c
+    id: rel-e7f79ee9515b

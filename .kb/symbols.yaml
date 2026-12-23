@@ -65559,38 +65559,18 @@ symbols:
         target: TEST-kibi-case-coverage
       - type: implements
         target: REQ-kibi-case-coverage
-  - id: SYM-test-oracle-strength-oracle-finding-kind
-    title: OracleFindingKind
+  - id: SYM-kibi-test-strength-primitives-verifier
+    title: Test-strength primitives verifier
     status: active
-    sourceFile: packages/cli/src/operations/proof/test-oracle-strength.ts
-    symbol_role: type-shape
+    sourceFile: packages/cli/tests/consumer/test-strength-primitives.test.ts
+    symbol_role: behavioral
     origin:
       kind: agent
-      recorded_at: 2026-12-22T10:42:47.305Z
-  - id: SYM-test-oracle-strength-oracle-strength-finding
-    title: OracleStrengthFinding
-    status: active
-    sourceFile: packages/cli/src/operations/proof/test-oracle-strength.ts
-    symbol_role: type-shape
-    origin:
-      kind: agent
-      recorded_at: 2026-12-22T10:42:53.487Z
-  - id: SYM-test-oracle-strength-oracle-strength-options
-    title: OracleStrengthOptions
-    status: active
-    sourceFile: packages/cli/src/operations/proof/test-oracle-strength.ts
-    symbol_role: type-shape
-    origin:
-      kind: agent
-      recorded_at: 2026-12-22T10:43:01.043Z
-  - id: SYM-test-oracle-strength-oracle-strength-report
-    title: OracleStrengthReport
-    status: active
-    sourceFile: packages/cli/src/operations/proof/test-oracle-strength.ts
-    symbol_role: type-shape
-    origin:
-      kind: agent
-      recorded_at: 2026-12-22T10:43:06.879Z
+      recorded_at: 2026-12-23T04:13:29.883Z
+    granularity_reason: test-suite
+    relationships:
+      - type: executable_for
+        target: TEST-kibi-test-strength-primitives
   - id: SYM-test-oracle-strength-analyze-test-oracle-strength
     title: analyzeTestOracleStrength
     status: active
@@ -65598,44 +65578,12 @@ symbols:
     symbol_role: behavioral
     origin:
       kind: agent
-      recorded_at: 2026-12-22T10:43:13.409Z
+      recorded_at: 2026-12-23T04:13:39.023Z
     relationships:
       - type: covered_by
-        target: TEST-kibi-case-witness-report
+        target: TEST-kibi-test-strength-primitives
       - type: implements
-        target: REQ-kibi-case-witness-report
-  - id: SYM-trace-coverage-symbol-line-span
-    title: SymbolLineSpan
-    status: active
-    sourceFile: packages/cli/src/operations/proof/trace-coverage.ts
-    symbol_role: type-shape
-    origin:
-      kind: agent
-      recorded_at: 2026-12-22T10:43:20.060Z
-  - id: SYM-trace-coverage-symbol-trace-verification
-    title: SymbolTraceVerification
-    status: active
-    sourceFile: packages/cli/src/operations/proof/trace-coverage.ts
-    symbol_role: type-shape
-    origin:
-      kind: agent
-      recorded_at: 2026-12-22T10:43:26.958Z
-  - id: SYM-trace-coverage-trace-coverage-result
-    title: TraceCoverageResult
-    status: active
-    sourceFile: packages/cli/src/operations/proof/trace-coverage.ts
-    symbol_role: type-shape
-    origin:
-      kind: agent
-      recorded_at: 2026-12-22T10:43:34.357Z
-  - id: SYM-trace-coverage-micro-mutation-site
-    title: MicroMutationSite
-    status: active
-    sourceFile: packages/cli/src/operations/proof/trace-coverage.ts
-    symbol_role: type-shape
-    origin:
-      kind: agent
-      recorded_at: 2026-12-22T10:43:40.250Z
+        target: REQ-kibi-test-strength-primitives
   - id: SYM-trace-coverage-parse-lcov-executed-lines
     title: parseLcovExecutedLines
     status: active
@@ -65643,12 +65591,12 @@ symbols:
     symbol_role: behavioral
     origin:
       kind: agent
-      recorded_at: 2026-12-22T10:43:46.598Z
+      recorded_at: 2026-12-23T04:13:46.850Z
     relationships:
       - type: covered_by
-        target: TEST-e2e-coverage-proof-status
+        target: TEST-kibi-test-strength-primitives
       - type: implements
-        target: REQ-kibi-proof-e2e-evidence-chain
+        target: REQ-kibi-test-strength-primitives
   - id: SYM-trace-coverage-verify-trace-coverage
     title: verifyTraceCoverage
     status: active
@@ -65656,12 +65604,12 @@ symbols:
     symbol_role: behavioral
     origin:
       kind: agent
-      recorded_at: 2026-12-22T10:43:53.837Z
+      recorded_at: 2026-12-23T04:13:55.125Z
     relationships:
       - type: covered_by
-        target: TEST-e2e-coverage-proof-status
+        target: TEST-kibi-test-strength-primitives
       - type: implements
-        target: REQ-kibi-proof-e2e-evidence-chain
+        target: REQ-kibi-test-strength-primitives
   - id: SYM-trace-coverage-plan-symbol-span-micro-mutations
     title: planSymbolSpanMicroMutations
     status: active
@@ -65669,9 +65617,115 @@ symbols:
     symbol_role: behavioral
     origin:
       kind: agent
-      recorded_at: 2026-12-22T10:44:01.622Z
+      recorded_at: 2026-12-23T04:14:05.023Z
     relationships:
       - type: covered_by
-        target: TEST-e2e-coverage-proof-status
+        target: TEST-kibi-test-strength-primitives
       - type: implements
-        target: REQ-kibi-proof-e2e-evidence-chain
+        target: REQ-kibi-test-strength-primitives
+  - id: SYM-typescript-parser-require-type-script
+    title: requireTypeScript
+    status: active
+    sourceFile: packages/cli/src/operations/proof/typescript-parser.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T04:14:14.534Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-test-strength-primitives
+      - type: implements
+        target: REQ-kibi-test-strength-primitives
+  - id: SYM-test-oracle-strength-oracle-finding-kind
+    title: OracleFindingKind
+    status: active
+    sourceFile: packages/cli/src/operations/proof/test-oracle-strength.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T04:14:22.966Z
+  - id: SYM-test-oracle-strength-oracle-strength-finding
+    title: OracleStrengthFinding
+    status: active
+    sourceFile: packages/cli/src/operations/proof/test-oracle-strength.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T04:14:33.501Z
+  - id: SYM-test-oracle-strength-oracle-strength-options
+    title: OracleStrengthOptions
+    status: active
+    sourceFile: packages/cli/src/operations/proof/test-oracle-strength.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T04:14:43.827Z
+  - id: SYM-test-oracle-strength-oracle-strength-report
+    title: OracleStrengthReport
+    status: active
+    sourceFile: packages/cli/src/operations/proof/test-oracle-strength.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T04:14:53.400Z
+  - id: SYM-trace-coverage-symbol-line-span
+    title: SymbolLineSpan
+    status: active
+    sourceFile: packages/cli/src/operations/proof/trace-coverage.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T04:15:05.096Z
+  - id: SYM-trace-coverage-symbol-trace-verification
+    title: SymbolTraceVerification
+    status: active
+    sourceFile: packages/cli/src/operations/proof/trace-coverage.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T04:15:14.152Z
+  - id: SYM-trace-coverage-lcov-file-coverage
+    title: LcovFileCoverage
+    status: active
+    sourceFile: packages/cli/src/operations/proof/trace-coverage.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T04:15:21.728Z
+  - id: SYM-trace-coverage-trace-roots
+    title: TraceRoots
+    status: active
+    sourceFile: packages/cli/src/operations/proof/trace-coverage.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T04:15:28.425Z
+  - id: SYM-trace-coverage-trace-coverage-result
+    title: TraceCoverageResult
+    status: active
+    sourceFile: packages/cli/src/operations/proof/trace-coverage.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T04:15:36.120Z
+  - id: SYM-trace-coverage-micro-mutation-site
+    title: MicroMutationSite
+    status: active
+    sourceFile: packages/cli/src/operations/proof/trace-coverage.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T04:15:43.666Z
+  - id: SYM-source-code-readers-load-type-script
+    title: loadTypeScript
+    status: active
+    sourceFile: packages/cli/src/operations/proof/source-code-readers.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T04:21:19.972Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-source-proof-kinds
+      - type: implements
+        target: REQ-kibi-source-proof-kinds

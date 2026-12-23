@@ -92,7 +92,7 @@ export const typeScriptInstalls = {
   },
 };
 
-function loadTypeScript(workspaceRoot: string): TypeScriptApi | null {
+export function loadTypeScript(workspaceRoot: string): TypeScriptApi | null {
   for (const attempt of typeScriptInstalls.attempts(workspaceRoot)) {
     try {
       const ts = attempt();

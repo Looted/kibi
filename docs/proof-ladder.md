@@ -248,44 +248,6 @@ block; the requirement's success scenarios already exercise them.
 - `waived`: the uncovered rejection cases all belong to facts with an
   approved waiver. When the cases are covered another way (a unit suite that
   walks every value, a class the system cannot produce), the grounding fact
-
-#### Multi-dimensional test obligations (`test_obligations.pl` & `derive_obligations` RPC)
-
-Beyond single-fact boundary cases, Kibi's Prolog obligation solver
-(`packages/core/src/test_obligations.pl`, exposed over the typed JSON-RPC
-transport as `derive_obligations`) derives deterministic `OBL-<12HEX>` test
-obligations across four dimensions for requirements and ADRs:
-
-1. **`numeric_boundary`**: exact numeric bounds (`eq V`, `eq V-1`/`V+1`),
-   past-bound classes, zero/one/many cardinality, and finite set membership
-   (composing `cases.pl`).
-2. **`logic_mcdc`**: `kibi.logic.v1` MC/DC independent clause-flip witnesses
-   for `all`/`any` rule bodies plus `unless` exception-override witnesses.
-3. **`pairwise`**: feasible 2-wise cross-fact interaction tuples across
-   `requires_property` facts on the same entity, with infeasible same-property
-   combinations pruned via `intervals:numeric_constraints_satisfiable/2`.
-4. **`string_regex` & `state_order`**: empty/whitespace/delimiter negative
-   classes for string properties, plus inverted-order, missing-predecessor, and
-   forbidden-transition negatives for `precedes` and `transitions` claims.
-
-Inline previews cap output at `<= 12` obligations (`previewLimitReached: true`)
-while always reporting `totalObligations`, `byDimension`, and deterministic
-`offset`/`limit` pagination.
-
-#### Oracle strength, trace-verified `covered_by`, and symbol-span micro-mutation
-
-- **Oracle strength (`analyzeTestOracleStrength`)**: inspects test files for
-  zero-assertion tests, tautologies (`.length >= 0`, lone `.toBeDefined()`),
-  unguarded conditional assertions, and mocking (`mock.module`, `vi.mock`,
-  `jest.mock`, `spyOn`) of target symbols in the entity's forbidden-mock
-  manifest (`implements` / `constrained_by`).
-- **Trace-verified `covered_by` (`verifyTraceCoverage`)**: matches LCOV/V8
-  executed line sets against each `covered_by` production symbol's
-  `[sourceLine, sourceEndLine]` span, reporting `"verified"`, `"missing_hits"`,
-  or explicit `"uninstrumented"` when no coverage trace was collected.
-- **Coordinate-scoped micro-mutation (`planSymbolSpanMicroMutations`)**: plans
-  equality, boundary, logical, and boolean mutations strictly within each
-  linked symbol's `[sourceLine, sourceEndLine]` span.
   records why in `case_waiver` and who accepted it in
   `case_waiver_approved_by`. A reason without an approver keeps the gap.
 
@@ -329,6 +291,29 @@ not predict is listed in the stage's `contradictingWitnesses`. `kibi proof
 explain` and `kibi coverage --cases` print "Tests observed N of M rejection
 cases" and each contradiction. Observations never change a stage status, a gap
 or a decision.
+
+#### Multi-dimensional test obligations (`test_obligations.pl` & `derive_obligations` RPC)
+
+Beyond single-fact boundary cases, Kibi's Prolog obligation solver
+(`packages/core/src/test_obligations.pl`, exposed over the typed JSON-RPC
+transport as `derive_obligations`) derives deterministic `OBL-<12HEX>` test
+obligations across four dimensions for requirements and ADRs:
+
+1. **`numeric_boundary`**: exact numeric bounds (`eq V`, `eq V-1`/`V+1`),
+   past-bound classes, zero/one/many cardinality, and finite set membership
+   (composing `cases.pl`).
+2. **`logic_mcdc`**: `kibi.logic.v1` MC/DC independent clause-flip witnesses
+   for `all`/`any` rule bodies plus `unless` exception-override witnesses.
+3. **`pairwise`**: feasible 2-wise cross-fact interaction tuples across
+   `requires_property` facts on the same entity, with infeasible same-property
+   combinations pruned via `intervals:numeric_constraints_satisfiable/2`.
+4. **`string_regex` & `state_order`**: empty/whitespace/delimiter negative
+   classes for string properties, plus inverted-order, missing-predecessor, and
+   forbidden-transition negatives for `precedes` and `transitions` claims.
+
+Inline previews cap output at `<= 12` obligations (`previewLimitReached: true`)
+while always reporting `totalObligations`, `byDimension`, and deterministic
+`offset`/`limit` pagination.
 
 ### 6. Passing E2E tests
 

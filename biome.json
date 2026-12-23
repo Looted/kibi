@@ -15,7 +15,8 @@
       "packages/vibe/bin/hooks/kibi-guard.mjs",
       "packages/antigravity/bin/hook-runner.mjs",
       "packages/zcode/bin/hook-runner.mjs",
-      "proof/**"
+      "proof/lean/**",
+      "proof/steps/**"
     ]
   },
   "formatter": {

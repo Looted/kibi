@@ -467,15 +467,15 @@ relationships:
     id: rel-c7175b9b1d3d
   - type: implements
     from: SYM-test-oracle-strength-analyze-test-oracle-strength
-    to: REQ-kibi-case-witness-report
-    created_at: 2026-12-22T10:43:14.421Z
+    to: REQ-kibi-test-strength-primitives
+    created_at: 2026-12-23T04:13:41.131Z
     created_by: kibi/upsert
     source: mcp://kibi/upsert
-    id: rel-81ba0c52fd36
+    id: rel-91052e8f660b
   - type: covered_by
     from: SYM-test-oracle-strength-analyze-test-oracle-strength
-    to: TEST-kibi-case-witness-report
-    created_at: 2026-12-22T10:43:14.443Z
+    to: TEST-kibi-test-strength-primitives
+    created_at: 2026-12-23T04:13:41.242Z
     created_by: kibi/upsert
     source: mcp://kibi/upsert
-    id: rel-8c34a24320ca
+    id: rel-e6dc575bdf3e

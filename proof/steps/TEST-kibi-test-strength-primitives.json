@@ -1,0 +1,12 @@
+{
+  "test_id": "TEST-kibi-test-strength-primitives",
+  "steps": [
+    [
+      "bun",
+      "test",
+      "--timeout",
+      "300000",
+      "./packages/cli/tests/consumer/test-strength-primitives.test.ts"
+    ]
+  ]
+}
