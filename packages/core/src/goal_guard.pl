@@ -420,9 +420,11 @@ safe_arguments(format(Format, _)) :- !, safe_format(Format).
 safe_arguments(format(_, Format, _)) :- !, safe_format(Format).
 safe_arguments(_).
 
+% A '$' atom is one of SWI's own control balls, '$aborted' among them.
 safe_ball(Ball) :-
     atom(Ball),
-    !.
+    !,
+    \+ sub_atom(Ball, 0, _, _, '$').
 safe_ball(Ball) :-
     nonvar(Ball),
     Ball = error(Formal, _),

@@ -74,6 +74,7 @@ test(refuses_escapes_however_they_are_wrapped, forall(member(Goal-Culprit, [
     "catch(message_to_string(E, S), E, true)"-(message_to_string/2),
     "maplist(message_to_string, [format(\"~@\", [shell(x)])], S)"-(message_to_string/2),
     "maplist([E]>>message_to_string(E, _), [format(\"~@\", [shell(x)])])"-(message_to_string/2),
+    "throw('$aborted')"-(throw/1),
     "throw(format(\"~@\", [shell(x)]))"-(throw/1),
     "throw(error(format(\"~@\", [shell(x)]), _))"-(throw/1),
     "throw(error(format(\"~@\"), _))"-(throw/1),
