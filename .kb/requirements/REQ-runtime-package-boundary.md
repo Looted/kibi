@@ -10,7 +10,7 @@ tags:
 origin:
   kind: agent
   ref: ADR-runtime-layered-ownership
-  recorded_at: '2026-12-22T23:47:50.155Z'
+  recorded_at: '2026-12-23T00:38:30.623Z'
 rationale: The MCP server must install without the CLI package, and CLI command code must not spread into the shared runtime (ADR-runtime-layered-ownership).
 semantic_text: Source files of @getkibi/runtime must not import CLI command modules, and @getkibi/mcp must not declare or import @getkibi/cli.
 semantic_inventory_version: kibi.semantic-inventory.v1
@@ -30,7 +30,6 @@ logic_claims:
   - CLAIM-77D8BB159D60BF49
 id: REQ-runtime-package-boundary
 type: req
-required_evidence: unverified
 ---
 Source files of @getkibi/runtime must not import CLI command modules, and @getkibi/mcp must not declare or import @getkibi/cli.
 

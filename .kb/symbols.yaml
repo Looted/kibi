@@ -38614,6 +38614,8 @@ symbols:
         target: TEST-014
       - type: executable_for
         target: TEST-cli-doctor-packed-provenance
+      - type: executable_for
+        target: TEST-runtime-package-boundary-packed-mcp
   - id: SYM-e2e-mcp-cli-operation-parity
     title: mcp-cli-operation-parity.test
     status: active

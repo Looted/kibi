@@ -1,5 +1,5 @@
 ---
-title: The runtime and MCP sources stay inside the package boundary
+title: A project that installs only the MCP server gets no CLI package
 status: active
 expects: success
 origin:
@@ -10,6 +10,6 @@ type: scenario
 ---
 Steps:
 
-1. Read every source file under `packages/runtime/src`: none imports a CLI command module, by package specifier or relative path.
-2. Read `packages/mcp/package.json`: it declares no `@getkibi/cli` dependency.
-3. Read every source and test file under `packages/mcp`: none imports from `@getkibi/cli`.
+1. In an empty project, install the packed `@getkibi/mcp` tarball with its runtime dependencies and nothing else: `@getkibi/cli` is not installed.
+2. Start the installed `kibi-mcp` launcher over stdio and initialize it: it answers.
+3. Call `kb_skills` with action `list`: the installed packages alone answer with the bundled skills.

@@ -12,6 +12,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, describe, it } from "node:test";
 import { isolatedPackedSandboxEnv, packAll } from "./helpers.js";
+import { mcpToolPayload, startMcpStdioServer } from "./mcp-stdio-client.js";
 import {
   createIsolatedPnpmEnvironment,
   resolvePnpm,
@@ -264,38 +265,25 @@ describe("release package contracts", { concurrency: false }, () => {
         { cwd: dir, encoding: "utf8", env, stdio: "pipe" },
       );
       assert.equal(probe, "");
-      // The launcher itself, as a host starts it: answer initialize over
-      // stdio and exit when stdin closes.
-      const reply = execFileSync(
-        "node",
-        [join(dir, "node_modules", "@getkibi", "mcp", "bin", "kibi-mcp")],
-        {
-          cwd: dir,
-          encoding: "utf8",
-          env: { ...env, KIBI_TELEMETRY: "0" },
-          input: `${JSON.stringify({
-            jsonrpc: "2.0",
-            id: 1,
-            method: "initialize",
-            params: {
-              protocolVersion: "2025-06-18",
-              capabilities: {},
-              clientInfo: { name: "release-contract", version: "0.0.0" },
-            },
-          })}\n`,
-          stdio: "pipe",
-          timeout: 60_000,
-        },
-      );
-      const initialized = reply
-        .split("\n")
-        .filter((line) => line.trim().startsWith("{"))
-        .map((line) => JSON.parse(line) as { id?: unknown; result?: unknown })
-        .find((message) => message.id === 1);
-      assert.ok(
-        initialized?.result !== undefined,
-        `kibi-mcp did not answer initialize: ${reply}`,
-      );
+      // The launcher itself, as a host starts it: initialize over stdio, then
+      // one tool call answered by the installed packages alone.
+      const server = await startMcpStdioServer({
+        command: "node",
+        args: [join(dir, "node_modules", "@getkibi", "mcp", "bin", "kibi-mcp")],
+        cwd: dir,
+        env: { ...env, KIBI_TELEMETRY: "0" },
+      });
+      try {
+        const listed = mcpToolPayload(
+          await server.call("kb_skills", { action: "list" }),
+        ) as { skills?: ReadonlyArray<{ id?: unknown }> };
+        assert.ok(
+          listed.skills?.some((skill) => skill.id === "kibi-usage"),
+          `kb_skills did not list the bundled skills: ${JSON.stringify(listed)}`,
+        );
+      } finally {
+        await server.close();
+      }
     },
   );
 
