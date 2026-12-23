@@ -2100,6 +2100,24 @@ describe("engine read retries", () => {
     }
   });
 
+  test("read the storage status outside the client's query limits", async () => {
+    const reads: string[] = [];
+    const daemon = await startDaemon();
+    await settled(daemon);
+    spyOn(PrologProcess.prototype, "queryRead").mockImplementation(
+      async (goal: string) => {
+        reads.push(goal);
+        return { success: true, bindings: { Json: "{}" } };
+      },
+    );
+    await daemon.request({
+      method: "status",
+      limits: { timeMs: 100 },
+    });
+    expect(reads).toEqual([expect.stringMatching(/^kb_storage_status\(/)]);
+    await daemon.stop();
+  });
+
   test("run a read again when its Prolog process ended under it", async () => {
     let calls = 0;
     const daemon = await startDaemon((goal) => {
