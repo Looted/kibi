@@ -426,7 +426,8 @@ Install `@getkibi/core`, `@getkibi/cli`, and `@getkibi/mcp` in the project. Ever
 | `@getkibi/lang-*` | Data-only grammar packs for `@getkibi/plugin-treesitter`: `python`, `go`, `rust`, `java`, `csharp`, `php`, `c`, `cpp`, `bash`, `ruby`, `hcl`, `prolog` |
 | `@getkibi/plugin-ui` | Experimental check policy keeping UI components on their agreed design patterns |
 | `@getkibi/plugin-search-hints` | Default offline meaning ranking for every `kb_search` (opt out with `kibi.declinedPlugins`) |
-| `@getkibi/plugin-local-semantic` | Optional offline zero-API-key neural classifier, subject/property alignment, and 78-schema ontology pack (`KLSM v3`) |
+| `@getkibi/plugin-local-semantic` | Optional offline zero-API-key neural classifier, subject/property alignment, and 78-schema ontology pack (`KLSM v3`) for requirement modeling and `kb_plan_bootstrap` |
+| `@getkibi/plugin-onboarding` | Optional offline zero-API-key neural onboarding harvester (`KLOM v1`) for `kb_plan_bootstrap` (non-modal Markdown spans, undocumented code invariants without source literals, and cross-modal symbol/test traceability) |
 | `@getkibi/swipl` | Bundled SWI-Prolog runtime; the matching platform build installs automatically |
 
 ## Documentation

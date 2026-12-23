@@ -1,6 +1,6 @@
 ---
 title: Vocabulary alignment threshold and scope
-status: open
+status: closed
 priority: must
 firmness: firm
 semantic_text: The built-in claim similarity threshold shall be 0.75. An external vocabulary alignment provider shall run only for kb_model_requirement.
@@ -8,6 +8,7 @@ semantic_clauses:
   - The built-in claim similarity threshold shall be 0.75.
   - An external vocabulary alignment provider shall run only for kb_model_requirement.
 tags:
+  - historical-status:superseded
   - proof
 origin:
   kind: agent
