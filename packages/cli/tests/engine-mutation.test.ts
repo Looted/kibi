@@ -8364,6 +8364,106 @@ describe("frame accumulator and runtimeDirectory memoization", () => {
     expect(runtimeDirectory()).toBe(accepted);
   });
 
+  test("copies nothing for a frame that arrives whole and waits for the declared length", () => {
+    const acc = new EngineFrameAccumulator();
+    const frame = encodeFrame({ id: 9, blob: "x".repeat(32) });
+    const decoded: unknown[] = [];
+    const concat = spyOn(Buffer, "concat");
+    try {
+      acc.push(frame, (v) => decoded.push(v));
+      expect(concat.mock.calls).toHaveLength(0);
+      // The header alone already says how much to wait for.
+      acc.push(frame.subarray(0, 4), (v) => decoded.push(v));
+      for (let at = 4; at < frame.byteLength; at += 1) {
+        acc.push(frame.subarray(at, at + 1), (v) => decoded.push(v));
+      }
+      expect(concat.mock.calls).toHaveLength(1);
+    } finally {
+      concat.mockRestore();
+    }
+    expect(decoded).toHaveLength(2);
+  });
+
+  test("checks a remembered runtime directory against what the configured path names now", () => {
+    const base = fs.realpathSync(tempDir("kibi-memo-parent-"));
+    for (const side of ["a", "b"]) {
+      mkdirSync(path.join(base, side, "rt"), {
+        recursive: true,
+        mode: 0o700,
+      });
+    }
+    const link = path.join(base, "link");
+    const retarget = (side: string) => {
+      rmSync(link, { force: true });
+      symlinkSync(path.join(base, side), link);
+    };
+    retarget("a");
+    process.env.KIBI_RUNTIME_DIR = path.join(link, "rt");
+    expect(runtimeDirectory()).toBe(path.join(base, "a", "rt"));
+    // Only a parent link moved: the path is still a private directory.
+    retarget("b");
+    expect(runtimeDirectory()).toBe(path.join(base, "b", "rt"));
+    // The remembered directory is gone as well.
+    retarget("a");
+    rmSync(path.join(base, "b"), { recursive: true, force: true });
+    expect(runtimeDirectory()).toBe(path.join(base, "a", "rt"));
+
+    // The same inode number on another device is another directory.
+    const open = fs.openSync;
+    const lstat = fs.lstatSync;
+    let probes = 0;
+    const openSpy = spyOn(fs, "openSync").mockImplementation(((
+      file: string,
+      ...rest: unknown[]
+    ) => {
+      if (String(file).includes(".kibi-write-")) probes += 1;
+      return (open as (...args: unknown[]) => number)(file, ...rest);
+    }) as never);
+    const lstatSpy = spyOn(fs, "lstatSync").mockImplementation(((
+      file: string,
+      ...rest: unknown[]
+    ) => {
+      const found = (lstat as (...args: unknown[]) => fs.Stats)(file, ...rest);
+      return file === process.env.KIBI_RUNTIME_DIR
+        ? Object.assign(Object.create(found), { dev: found.dev + 1 })
+        : found;
+    }) as never);
+    try {
+      runtimeDirectory();
+      expect(probes).toBeGreaterThan(0);
+    } finally {
+      lstatSpy.mockRestore();
+      openSpy.mockRestore();
+    }
+  });
+
+  test("keeps the remembered directory when another configured path is refused", () => {
+    const accepted = fs.realpathSync(tempDir("kibi-memo-kept-"));
+    const refused = tempDir("kibi-memo-refused-");
+    chmodSync(accepted, 0o700);
+    chmodSync(refused, 0o755);
+    process.env.KIBI_RUNTIME_DIR = accepted;
+    expect(runtimeDirectory()).toBe(accepted);
+    process.env.KIBI_RUNTIME_DIR = refused;
+    expect(runtimeDirectory()).not.toBe(refused);
+    const open = fs.openSync;
+    let probes = 0;
+    const openSpy = spyOn(fs, "openSync").mockImplementation(((
+      file: string,
+      ...rest: unknown[]
+    ) => {
+      if (String(file).includes(".kibi-write-")) probes += 1;
+      return (open as (...args: unknown[]) => number)(file, ...rest);
+    }) as never);
+    try {
+      process.env.KIBI_RUNTIME_DIR = accepted;
+      expect(runtimeDirectory()).toBe(accepted);
+      expect(probes).toBe(0);
+    } finally {
+      openSpy.mockRestore();
+    }
+  });
+
   test("resets client frame accumulator across reconnects and destroys sockets on oversized frames", async () => {
     const ws = tempDir("kibi-frame-reset-");
     prepareStore(ws);
