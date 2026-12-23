@@ -191,6 +191,8 @@ describe("vocabulary alignment", () => {
           claimKey: content.claimKey,
           statement: STATEMENT,
           proposedSubjectKey: "order.retention",
+          proposedPropertyKey: "max_days",
+          valueDimension: "scalar",
         },
       ],
     ]);
@@ -225,6 +227,32 @@ describe("vocabulary alignment", () => {
       (step) => step.properties.fact_kind === "property_value",
     );
     expect(property?.properties.subject_key).toBe("order.retention");
+  });
+
+  test("rewrites propertyKey when vocabulary alignment reuses an existing property and infers unit dimension", async () => {
+    manifestState();
+    const outcome = {
+      ...aligned({
+        decision: "reuse_existing",
+        subjectKey: "order.retention",
+        existingFactId: "FACT-SUBJ-CART",
+      }),
+      property: {
+        decision: "reuse_existing" as const,
+        propertyKey: "ttl",
+        confidence: 0.94,
+        candidates: [],
+      },
+    };
+    const calls = alignment(outcome);
+    const { content } = await model({});
+    expect(
+      (calls.mock.calls[0]?.[1] as Row | undefined)?.proposedPropertyKey,
+    ).toBeDefined();
+    const prop = content.applyPlan.find(
+      (step) => step.properties.fact_kind === "property_value",
+    );
+    expect(prop?.properties.property_key).toBe("ttl");
   });
 
   test("keeps a different provided key and asks to review it", async () => {

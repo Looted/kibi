@@ -3,6 +3,7 @@ import { existsSync } from "node:fs";
 import { cp, mkdir, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
+import { FACT_STRING_FIELDS } from "../commands/sync/persistence.js";
 import { isCliTraceOrDebugEnabled } from "../env.js";
 
 export function skipNonIntegerFactNumber(
@@ -92,28 +93,6 @@ const FACT_ATOM_FIELDS = new Set([
   "operator",
   "value_type",
   "polarity",
-]);
-const FACT_STRING_FIELDS = new Set([
-  "subject_key",
-  "property_key",
-  "value_string",
-  "unit",
-  "scope",
-  "valid_from",
-  "valid_to",
-  "canonical_key",
-  "claim_key",
-  "claim_text",
-  "dimension_waiver",
-  "dimension_waiver_approved_by",
-  "case_waiver",
-  "case_waiver_approved_by",
-  "predicate_name",
-  "predicate_namespace",
-  "rule_hash",
-  "rule_schema_id",
-  "rule_name",
-  "semantic_key",
 ]);
 const FACT_NUMBER_FIELDS = new Set([
   "value_int",
@@ -576,8 +555,8 @@ export function symbolProjection(entities: readonly ExtractionResult[]): {
 const EXTRACTION_STAMP = "extraction-time";
 const PROCESS_STARTED_AT = Date.now() - process.uptime() * 1000;
 
-function hashableStamp(stamp: string): string {
-  return Date.parse(stamp) >= PROCESS_STARTED_AT ? EXTRACTION_STAMP : stamp;
+function hashableStamp(stamp: string, processStartedMs: number): string {
+  return Date.parse(stamp) >= processStartedMs ? EXTRACTION_STAMP : stamp;
 }
 
 /**
@@ -587,6 +566,7 @@ function hashableStamp(stamp: string): string {
  */
 export function projectionEntities(
   results: readonly ExtractionResult[],
+  processStartedMs: number = PROCESS_STARTED_AT,
 ): Map<string, ProjectedEntity> {
   const open = new Map<
     string,
@@ -605,8 +585,8 @@ export function projectionEntities(
       buildEntityAssertionGoal(
         {
           ...entity,
-          created_at: hashableStamp(entity.created_at),
-          updated_at: hashableStamp(entity.updated_at),
+          created_at: hashableStamp(entity.created_at, processStartedMs),
+          updated_at: hashableStamp(entity.updated_at, processStartedMs),
         },
         sourceFile,
       ),

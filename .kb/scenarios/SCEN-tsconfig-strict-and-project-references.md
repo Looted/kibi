@@ -12,4 +12,4 @@ origin:
 id: SCEN-tsconfig-strict-and-project-references
 type: scenario
 ---
-Given tsconfig.base.json and all workspace, test, script, and E2E tsconfig*.json files, when the tsconfig contract suite runs, then every config extends tsconfig.base.json, workspace packages set composite and declarationMap, packages/vibe enforces strict noImplicitAny/noUncheckedIndexedAccess/exactOptionalPropertyTypes, and root tsconfig.json#references reaches every config.
+Given tsconfig.base.json and all workspace, test, script, and E2E tsconfig*.json files, when the tsconfig contract suite runs, then every config extends tsconfig.base.json, workspace packages set composite, published packages emit no declaration maps, packages/vibe enforces strict noImplicitAny/noUncheckedIndexedAccess/exactOptionalPropertyTypes, and root tsconfig.json#references reaches every config.

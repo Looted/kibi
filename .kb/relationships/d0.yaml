@@ -596,8 +596,8 @@ relationships:
     id: rel-d7f67282ff17
   - type: covered_by
     from: SYM-smoke-assert-pure-node-runtime
-    to: TEST-slice3-zero-orphan-and-node-matrix
-    created_at: 2026-12-21T19:02:58.948Z
+    to: TEST-ci-zero-orphan-and-node-matrix
+    created_at: 2026-12-22T20:20:09.637Z
     created_by: kibi/upsert
     source: mcp://kibi/upsert
-    id: rel-a52d0adf835d
+    id: rel-6e67eba89784

@@ -72,11 +72,59 @@ the line; if the mutant is equivalent, suppress it as described under
 | Variable | Effect |
 | --- | --- |
 | `KIBI_STAGED_MUTATION_TIMEOUT` | Time cap in seconds for the whole check (default 900). When it passes, Stryker's process group is killed, the check names the modules in scope and fails the commit (it fails closed). |
-| `KIBI_STAGED_MUTATION=0` | Skips the check, with a one-line notice. Use it for a commit you will test later, or to get past a timeout. |
+| `KIBI_STAGED_MUTATION=0` | Skips the commit-time check, with a one-line notice. Use it for a commit you will test later, or to get past a timeout. The pull request check still runs. |
+| `KIBI_STAGED_MUTATION_CONCURRENCY` | Stryker's worker count, in place of the lane's (four). |
 
 A run needs a dry run of the lane's mapped tests, so it takes from several
 seconds (one module with its own tests) to many minutes (the mcp lane, whose
 tests start real engines).
+
+### Pull request backstop
+
+A commit made on a branch cut before the hook existed, or with the hook
+skipped (`--no-verify`, `KIBI_STAGED_MUTATION=0`), never ran the commit-time
+check. The `ci-staged-mutation` job in `.github/workflows/ci.yml` runs the
+same check over the pull request's own changes, and `ci-required` needs it:
+
+```sh
+bun scripts/staged-mutation.ts --base origin/develop
+```
+
+- With `--base <ref>` the check reads the files and lines `HEAD` changes
+  since `git merge-base <ref> HEAD`, not the index. Everything else is the
+  commit-time check: the same lane globs, the mapped tests, the expansion of
+  a changed mapped test to its whole module, the `KIBI_STAGED_MUTATION_*`
+  variables, and the fail-closed time cap. The branch check ignores
+  `KIBI_STAGED_MUTATION=0`, which opts a commit out of the commit-time check
+  only.
+- CI runs the check in eight shards (`--shard <index>/<total>`), each with
+  the time cap to itself. A whole-file module longer than 900 lines is split
+  into parts of at most 900 lines where the code allows it, cut only between
+  top-level statements and between the members of a top-level class, so each
+  mutant lies inside exactly one part. A single function is never cut. The
+  parts and the other modules go largest first to the shard with the fewest
+  lines, never two parts of one module to the same shard. The commit-time check is not sharded and mutates the module whole.
+- The merge base is the left side of the diff, so what the base branch gained
+  since the branch left it is not compared. The job checks out the pull
+  request's test merge (the base branch merged into the head), whose merge
+  base with the base is the base tip it was merged onto: a pull request that
+  only merges `develop` into its branch has no changed file ("nothing to
+  mutate"), and one that changes no line of a gated module passes without
+  starting Stryker. The job succeeds in both cases rather than being skipped,
+  because `ci-required` counts a skipped job as a failure.
+- A merge-train pull request (`merge-train/<id>`, a merge of several pull
+  requests into `develop`) is judged the same way against `develop`, so a
+  train of several members re-mutates every member's lines. A train of one
+  whose tree its member already passed reuses that result, like every CI job.
+  A push to `develop` and a manual run pass the job without running it: the
+  pull request that was merged ran the check.
+- The job builds the packages and uses the pipeline-built SWI-Prolog like
+  the dispatch-only lanes, runs Stryker with four workers
+  (`KIBI_STAGED_MUTATION_CONCURRENCY`) and caps the Stryker runs at 65
+  minutes (`KIBI_STAGED_MUTATION_TIMEOUT`) inside the job's 80.
+
+To reproduce a failure locally, run the command above with `develop` fetched;
+`KIBI_STAGED_MUTATION_CONCURRENCY=2` lowers the worker count.
 
 ## Quick start
 
@@ -203,7 +251,9 @@ single @getkibi/cli modules and `PLUGIN_MUTATION_MODULES` single files outside a
 
 The gate holds about 120,000 mutants, far more than one runner can test
 within GitHub's job limit, so `.github/workflows/mutation.yml` splits it into
-parallel jobs. A unit is a whole package or one module of
+parallel jobs. A unit is a whole package, one source file of a package listed
+in `MUTATION_SPLIT_PACKAGES` (`agent-core`, about 15,000 mutants, each run
+against the tests of every whole package), or one module of
 `CLI_MUTATION_MODULES` or `PLUGIN_MUTATION_MODULES`. `MUTATION_SHARDS` lists
 groups of units, balanced by the measured cost of their mutants, one job each;
 the last job takes every unit no group lists, so a new module lands there.
@@ -219,7 +269,13 @@ few or quick. `MUTATION_SHARD=<n> bun run test:mutation` runs one
 job locally and writes its report to `reports/mutation/shard-<n>/`; without
 it one run mutates every unit against every scoped test. A job that grows
 near the job timeout gets split by moving units into a new group, and the
-workflow matrix lists every job (the contract test checks it).
+workflow matrix lists every job (the contract test checks it). A job that is
+cancelled at the timeout writes no report, so its survivors stay unknown:
+keep every job well under it (about two hours on a CI runner). The cost of a
+group is its mutants times how long their tests take, plus every survivor,
+which runs all the tests covering it: the `commands/check.ts`,
+`commands/sync.ts` and `commands/doctor.ts` suites take one to two minutes
+each, so each of those modules has a job of its own.
 
 `MUTATION_TEST_EXCLUDES` lists test files of those packages that cannot run
 in the sandbox because they read source text, which the sandbox instruments:
@@ -298,3 +354,4 @@ production runtime; the remaining excluded mutants fall into these groups:
 | `packages/cli/src/public/impact/analyzer.ts` | The empty hunk list of the whole-file symbol read: a placeholder hunk keeps every declaration as well, and no reader of `sourceSymbolsByFile` looks at a symbol's hunks. |
 | `packages/mcp/src/server/tools.ts` | The guard around the SDK's `validateToolInput` hook: the pinned SDK always has it, so wrapping it unconditionally changes nothing a test can reach. |
 | `packages/opencode/src` (`plugin.ts`, `hook-telemetry.ts`, `file-operation-reminders.ts`, `guidance-cache.ts`, `kibi-checkpoint-runner.ts`, `scheduler.ts`, `plugin-startup.ts`, `smart-enforcement-events.ts`, `kibi-bootstrap-capability.ts`) | Literals only used as opaque cache keys or log event names, an `?? "advisory"` default the caller always fills, git's stderr setting (stdout is the same), an SDK lookup by name that cannot succeed in this repository, a read fallback replaced on the next refresh, a catch that returns what an emptied block returns, a suggestion precompute and a manifest-link lookup that only non-code files would skip, a checkpoint runner looked up outside hard mode (only hard mode reads its evidence), and a scheduler dispose that only releases a waiter nothing reads after a timed-out run. |
+| `packages/cli/src/commands/check.ts` (`projectionCacheDirectory`) | An unresolvable attachment has no store path, so reading it as resolvable ends in the same undefined from `projectionCacheLocation`; the read-only check on the next line stays mutated. |

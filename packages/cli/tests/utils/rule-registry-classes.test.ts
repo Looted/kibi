@@ -74,6 +74,7 @@ describe("rule registry by enforcement class", () => {
 
 describe("rule registry by layer", () => {
   const verification = [
+    "domain-member-uncovered",
     "evidence-floor",
     "must-positive-scenario",
     "must-priority-coverage",

@@ -1,9 +1,17 @@
 #!/usr/bin/env node
 // Verifies Kibi's published runtime, CLI, persistent kibi-engine daemon,
-// kibi-mcp stdio server, and all 7 agent-host bundles under pure Node.js
-// (Node 22 LTS and Node 24 on Linux and Windows, never Bun):
+// kibi-mcp stdio server and host integrations under pure Node.js (Node 22 LTS
+// and Node 24 on Linux and Windows, never Bun):
 //
 //   node scripts/node-runtime-contract-smoke.mjs --tarballs <packages dir> [--expect-node-major <22|24>]
+//
+// Host coverage differs by host:
+//   codex, cursor                     hook runner from the installed tarball,
+//                                     fed a hook payload
+//   claude, zcode, antigravity, vibe  hook runner committed in this checkout
+//                                     (--repo-root), fed a hook payload
+//   opencode                          installed tarball imported as ESM; it
+//                                     has no hook runner to feed
 //
 import { spawn, spawnSync } from "node:child_process";
 import {
@@ -627,18 +635,10 @@ export async function runNodeRuntimeContractSmoke({
         title: "Summing positive line items returns the exact total",
         status: "active",
       },
-      relationships: [
-        {
-          type: "specified_by",
-          from: "SCEN-node-matrix-smoke",
-          to: "REQ-node-matrix-smoke",
-        },
-      ],
       document: {
         body: "Given integer line items 20 and 22, when calcTotal runs, then 42 is returned and formatted for display.",
       },
     };
-    // Note: specified_by is req -> scenario; scenario -> test is verified_by or test -> scenario validates.
     const testPayload = {
       type: "test",
       id: "TEST-node-matrix-smoke",
@@ -658,10 +658,7 @@ export async function runNodeRuntimeContractSmoke({
       },
     };
     runKibi("kibi upsert scenario", ["upsert", "--input", "-"], {
-      input: `${JSON.stringify({
-        ...scenPayload,
-        relationships: undefined,
-      })}\n`,
+      input: `${JSON.stringify(scenPayload)}\n`,
     });
     runKibi("kibi upsert req->scenario link", ["upsert", "--input", "-"], {
       input: `${JSON.stringify({

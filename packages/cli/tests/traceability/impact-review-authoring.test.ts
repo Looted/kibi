@@ -144,6 +144,41 @@ function stageChange(f: ReturnType<typeof repo>, value = 2) {
 }
 
 describe("executeAuthorImpactReview", () => {
+  test.each([
+    ["./src/service.ts", "a leading ./"],
+    ["src\\service.ts", "backslashes"],
+    ["ROOT/src/service.ts", "an absolute path inside the workspace"],
+  ])(
+    "decides the file %j (%s) as the plain path does",
+    async (spelled, _label) => {
+      const f = repo();
+      stageChange(f);
+      const { data } = await author(f.root, [
+        {
+          path: spelled.replace("ROOT", f.root),
+          decision: STILL_CURRENT,
+        },
+        NOTES,
+      ]);
+      expect(data.decided).toEqual(["notes.txt", "src/service.ts"]);
+      const files = record(f.root).files as Row[];
+      expect(files.map((file) => file.path)).toEqual([
+        "notes.txt",
+        "src/service.ts",
+      ]);
+    },
+  );
+
+  test("refuses an absolute path outside the workspace as it was sent, writing nothing", async () => {
+    const f = repo();
+    stageChange(f);
+    const outside = join(dirname(f.root), "outside", "service.ts");
+    await expect(
+      author(f.root, [{ path: outside, decision: STILL_CURRENT }, NOTES]),
+    ).rejects.toThrow(`Not in the captured review inventory: ${outside}`);
+    expect(() => record(f.root)).toThrow();
+  });
+
   test("writes a strictly valid record from the decisions and captured evidence, unstaged", async () => {
     const f = repo();
     stageChange(f);

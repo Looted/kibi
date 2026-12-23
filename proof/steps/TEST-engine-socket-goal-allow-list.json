@@ -1,0 +1,14 @@
+{
+  "test_id": "TEST-engine-socket-goal-allow-list",
+  "steps": [
+    [
+      "bun",
+      "test",
+      "--timeout",
+      "300000",
+      "./packages/cli/tests/consumer/phase1-storage-sandbox-and-rebase.test.ts",
+      "-t",
+      "the branch engine socket refuses goals outside its allow list"
+    ]
+  ]
+}

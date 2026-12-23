@@ -1,0 +1,10 @@
+{
+  "test_id": "TEST-mutation-lane-job-partition",
+  "steps": [
+    [
+      "bun",
+      "test",
+      "./scripts/tests/mutation-workflow-contract.test.ts"
+    ]
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-one-host-event-script-run-against",
+  "sourceFile": "test/root.test.ts",
+  "symbol": "createIsolateBatches",
+  "verdict": "not_applicable",
+  "note": "It only lists the isolated skillopt test files as batches and runs no host event script.",
+  "statementHash": "sha256:dddab3946b2c45970bd11f9e27884971c09a9fbc27ae7a7c716915b1b9eb6ef1",
+  "codeHash": "sha256:175b12ee6aa5e09d164d6be84c5fd5c6ec868f32d05619642938abf2849fb0ea",
+  "recordedAt": "2026-12-23T05:14:32.772Z"
+}

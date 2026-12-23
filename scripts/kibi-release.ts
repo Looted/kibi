@@ -618,12 +618,22 @@ export function checkRelease(repo: RepoIo): string[] {
   }
   if (!manifest) return [`${RELEASE_MANIFEST_PATH} is missing`];
   const packages = packageVersions(repo);
+  let history: ReleaseManifest[] = [];
+  try {
+    history = readHistory(repo);
+  } catch (error) {
+    problems.push((error as Error).message);
+  }
   for (const [name, version] of Object.entries(packages)) {
     const listed = manifest.packages[name];
     if (listed === undefined) {
-      problems.push(
-        `${name}@${version} is not listed in Kibi ${manifest.release}`,
-      );
+      // A package no release has named yet enters the next one: the next
+      // 'version-packages' lists it, because the package set then differs.
+      if (history.some((entry) => name in entry.packages)) {
+        problems.push(
+          `${name}@${version} is not listed in Kibi ${manifest.release}`,
+        );
+      }
     } else if (listed !== version) {
       problems.push(
         `${name} is ${version} but Kibi ${manifest.release} lists ${listed}`,
@@ -640,12 +650,6 @@ export function checkRelease(repo: RepoIo): string[] {
   problems.push(...changesetNameProblems(repo));
   problems.push(...changesetReleaseProblems(repo));
   problems.push(...checkChangesetClaims(repo).problems);
-  let history: ReleaseManifest[] = [];
-  try {
-    history = readHistory(repo);
-  } catch (error) {
-    problems.push((error as Error).message);
-  }
   const latest = history[0];
   if (!latest || serializeManifest(latest) !== serializeManifest(manifest)) {
     problems.push(

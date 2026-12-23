@@ -211,7 +211,7 @@ export function probeWslNode(
   if (platform !== "win32") return null;
   const key = distro ?? "default";
   if (probeCache.has(key)) return probeCache.get(key) ?? null;
-  const cached = readRuntimeCache()["wslNode"]?.[key];
+  const cached = readRuntimeCache().wslNode?.[key];
   if (cached && Date.now() - cached.at < CACHE_TTL_MS) {
     probeCache.set(key, cached.value);
     return cached.value;
@@ -229,7 +229,7 @@ export function probeWslNode(
   probeCache.set(key, result);
   writeRuntimeCache({
     wslNode: {
-      ...readRuntimeCache()["wslNode"],
+      ...readRuntimeCache().wslNode,
       [key]: { at: Date.now(), value: result },
     },
   });
@@ -271,7 +271,7 @@ export function toWslPath(
   const normalized = String(winPath).replace(/\//g, "\\");
   if (!/^[a-zA-Z]:[\\/]/.test(normalized)) return null;
   const cacheKey = `${distro ?? ""}|${normalized.toLowerCase()}`;
-  const cached = readRuntimeCache()["wslpath"]?.[cacheKey];
+  const cached = readRuntimeCache().wslpath?.[cacheKey];
   if (cached && Date.now() - cached.at < CACHE_TTL_MS) return cached.value;
   const args = distro ? ["-d", distro] : [];
   args.push("--exec", "wslpath", "-a", normalized.replace(/\\/g, "/"));
@@ -281,7 +281,7 @@ export function toWslPath(
   if (!converted) return null;
   writeRuntimeCache({
     wslpath: {
-      ...readRuntimeCache()["wslpath"],
+      ...readRuntimeCache().wslpath,
       [cacheKey]: { at: Date.now(), value: converted },
     },
   });
@@ -635,7 +635,7 @@ function wslEnv(env, plan, host) {
     KIBI_WORKSPACE: plan.workspace,
     // Let the host/attach vars cross into WSL; /p translates the Windows
     // paths to WSL paths inside the distribution.
-    WSLENV: mergeWslEnv(env["WSLENV"], [
+    WSLENV: mergeWslEnv(env.WSLENV, [
       "KIBI_MCP_HOST",
       "KIBI_MCP_ATTACH_ROOT/p",
       "KIBI_WORKSPACE/p",
@@ -905,7 +905,7 @@ export function serveDeferredMcpServer({
 
     /** @param {Record<string, any> | undefined} msg */
     const answerSilent = (msg) => {
-      if (!msg || msg["id"] === undefined || msg["id"] === null) return;
+      if (!msg || msg.id === undefined || msg.id === null) return;
       switch (msg.method) {
         case "tools/list":
           respond(msg.id, { tools: [] });
