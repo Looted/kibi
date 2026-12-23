@@ -123,15 +123,6 @@ type RefreshInternals = {
   _onDidChangeTreeData: EventEmitter<undefined>;
 };
 
-type ParseRdfInternals = {
-  parseRdf: (content: string) => Array<{ id: string; localPath?: string }>;
-  parseRdfRelationships: (content: string) => Array<{
-    relType: string;
-    fromId: string;
-    toId: string;
-  }>;
-};
-
 type DocumentationDirsInternals = {
   documentationEntityDirs: Record<string, string> | null;
   getDocumentationEntityDirs: () => Record<string, string>;
@@ -140,10 +131,7 @@ type DocumentationDirsInternals = {
 
 type TypeInferenceInternals = {
   inferEntityTypeFromId: (id: string) => string | undefined;
-  getDocumentationPathForEntity: (
-    id: string,
-    type?: string,
-  ) => string | undefined;
+  getDocumentationPathForEntity: (id: string) => string | undefined;
 };
 
 type NavigationInternals = {
@@ -296,112 +284,6 @@ test("getChildren returns nested children directly and handles missing workspace
       children: [child],
     }),
   ).toEqual([child]);
-});
-
-test("parseRdf resolves absolute, file URI, relative, windows, and invalid local sources", () => {
-  const provider = makeProvider();
-  const internals = provider as unknown as ParseRdfInternals;
-  const absoluteFile = path.join(tmpDir, "absolute.md");
-  const relativeFile = path.join(tmpDir, ".kb", "requirements", "REQ-REL.md");
-  writeFile(absoluteFile, "absolute");
-  writeFile(relativeFile, "relative");
-
-  const rdf = `
-    <rdf:Description rdf:about="urn:kibi:entity/REQ-ABS">
-      <kb:type>req</kb:type>
-      <kb:title>Absolute</kb:title>
-      <kb:status rdf:resource="http://kibi.dev/kb/status/open"/>
-      <kb:tags></kb:tags>
-      <kb:source>${absoluteFile}</kb:source>
-    </rdf:Description>
-    <rdf:Description rdf:about="urn:kibi:entity/REQ-FILE">
-      <kb:type>req</kb:type>
-      <kb:title>File Uri</kb:title>
-      <kb:status rdf:resource="http://kibi.dev/kb/status/open"/>
-      <kb:tags></kb:tags>
-      <kb:source>${new URL(`file://${absoluteFile}`).toString()}</kb:source>
-    </rdf:Description>
-    <rdf:Description rdf:about="urn:kibi:entity/REQ-BAD-URI">
-      <kb:type>req</kb:type>
-      <kb:title>Bad Uri</kb:title>
-      <kb:status rdf:resource="http://kibi.dev/kb/status/open"/>
-      <kb:tags></kb:tags>
-      <kb:source>file://%</kb:source>
-    </rdf:Description>
-    <rdf:Description rdf:about="urn:kibi:entity/REQ-REL">
-      <kb:type>req</kb:type>
-      <kb:title>Relative</kb:title>
-      <kb:status rdf:resource="http://kibi.dev/kb/status/open"/>
-      <kb:tags></kb:tags>
-      <kb:source>.kb/requirements/REQ-REL.md</kb:source>
-    </rdf:Description>
-    <rdf:Description rdf:about="urn:kibi:entity/REQ-WIN">
-      <kb:type>req</kb:type>
-      <kb:title>Windows</kb:title>
-      <kb:status rdf:resource="http://kibi.dev/kb/status/open"/>
-      <kb:tags></kb:tags>
-      <kb:source>C:\\missing\\REQ-WIN.md</kb:source>
-    </rdf:Description>
-    <rdf:Description rdf:about="urn:kibi:entity/REQ-URL">
-      <kb:type>req</kb:type>
-      <kb:title>Remote</kb:title>
-      <kb:status rdf:resource="http://kibi.dev/kb/status/open"/>
-      <kb:tags></kb:tags>
-      <kb:source>https://example.com/REQ-URL</kb:source>
-    </rdf:Description>
-  `;
-
-  const entities = internals.parseRdf(rdf);
-  const byId = new Map<string, { id: string; localPath?: string }>(
-    entities.map((entity: { id: string; localPath?: string }) => [
-      entity.id,
-      entity,
-    ]),
-  );
-
-  expect(byId.get("REQ-ABS")?.localPath).toBe(absoluteFile);
-  expect(byId.get("REQ-FILE")?.localPath).toBe(absoluteFile);
-  expect(byId.get("REQ-BAD-URI")?.localPath).toBeUndefined();
-  expect(byId.get("REQ-REL")?.localPath).toBe(relativeFile);
-  expect(byId.get("REQ-WIN")?.localPath).toBeUndefined();
-  expect(byId.get("REQ-URL")?.localPath).toBeUndefined();
-});
-
-test("parseRdfRelationships extracts outgoing relationships from RDF blocks", () => {
-  const provider = makeProvider();
-  const internals = provider as unknown as ParseRdfInternals;
-
-  const rdf = `
-    <rdf:Description rdf:about="urn:kibi:entity/REQ-001">
-      <kb:depends_on rdf:resource="http://kibi.dev/kb/entity/REQ-002"/>
-      <kb:specified_by rdf:resource="kb:entity/SCEN-001"/>
-      <kb:verified_by rdf:resource="http://kibi.dev/kb/entity/TEST-001"/>
-      <kb:validates rdf:resource="kb:entity/SCEN-002"/>
-      <kb:implements rdf:resource="kb:entity/REQ-010"/>
-      <kb:covered_by rdf:resource="http://kibi.dev/kb/entity/TEST-002"/>
-      <kb:executable_for rdf:resource="kb:entity/TEST-003"/>
-      <kb:constrained_by rdf:resource="kb:entity/ADR-001"/>
-      <kb:guards rdf:resource="http://kibi.dev/kb/entity/FLAG-001"/>
-      <kb:publishes rdf:resource="kb:entity/EVT-001"/>
-      <kb:consumes rdf:resource="http://kibi.dev/kb/entity/EVT-002"/>
-      <kb:relates_to rdf:resource="kb:entity/FACT-001"/>
-    </rdf:Description>
-  `;
-
-  expect(internals.parseRdfRelationships(rdf)).toEqual([
-    { relType: "depends_on", fromId: "REQ-001", toId: "REQ-002" },
-    { relType: "specified_by", fromId: "REQ-001", toId: "SCEN-001" },
-    { relType: "verified_by", fromId: "REQ-001", toId: "TEST-001" },
-    { relType: "validates", fromId: "REQ-001", toId: "SCEN-002" },
-    { relType: "implements", fromId: "REQ-001", toId: "REQ-010" },
-    { relType: "covered_by", fromId: "REQ-001", toId: "TEST-002" },
-    { relType: "executable_for", fromId: "REQ-001", toId: "TEST-003" },
-    { relType: "constrained_by", fromId: "REQ-001", toId: "ADR-001" },
-    { relType: "guards", fromId: "REQ-001", toId: "FLAG-001" },
-    { relType: "publishes", fromId: "REQ-001", toId: "EVT-001" },
-    { relType: "consumes", fromId: "REQ-001", toId: "EVT-002" },
-    { relType: "relates_to", fromId: "REQ-001", toId: "FACT-001" },
-  ]);
 });
 
 test("relationship children use executable_for label", () => {
@@ -617,12 +499,8 @@ test("type inference and documentation path lookup cover prefixes and symbol exc
   expect(internals.getDocumentationPathForEntity("REQ-777")).toBe(
     requirementPath,
   );
-  expect(
-    internals.getDocumentationPathForEntity("REQ-777", "symbol"),
-  ).toBeUndefined();
-  expect(
-    internals.getDocumentationPathForEntity("REQ-404", "req"),
-  ).toBeUndefined();
+  expect(internals.getDocumentationPathForEntity("SYM-001")).toBeUndefined();
+  expect(internals.getDocumentationPathForEntity("REQ-404")).toBeUndefined();
 });
 
 test("navigation helpers prefer entity paths, then symbol sources, then documentation files", () => {

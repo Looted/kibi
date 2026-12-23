@@ -27,9 +27,11 @@ export interface SymbolEntry {
   sourceFile?: string | undefined;
   /** 1-based line number of the symbol declaration within sourceFile. */
   sourceLine?: number | undefined;
+  /** Typed links from the manifest's `relationships:` list. */
+  relationships?: Array<{ type: string; target: string }>;
   /**
    * Optional array of entity IDs this symbol is linked to.
-   * @deprecated Use relationships from canonical shard storage instead.
+   * @deprecated Older manifests only; current ones write `relationships`.
    */
   links?: string[];
 }
@@ -94,8 +96,22 @@ export function buildIndex(
     // Parsed items always carry a links list.
     const rawLinks = Array.isArray(overlay?.links) ? overlay.links : sym.links;
     const links = (rawLinks as unknown[]).map((l) => String(l));
+    // Parsed items always carry a relationships list; an item of it that
+    // names no target links nothing.
+    const relationships = (
+      sym.relationships as Array<{ type?: string; target?: string }>
+    ).flatMap(({ type, target }) =>
+      target ? [{ type: type ?? "relates_to", target }] : [],
+    );
 
-    const entry: SymbolEntry = { id, title, sourceFile, sourceLine, links };
+    const entry: SymbolEntry = {
+      id,
+      title,
+      sourceFile,
+      sourceLine,
+      relationships,
+      links,
+    };
     byId.set(id, entry);
 
     const titleKey = title.toLowerCase();
@@ -111,6 +127,25 @@ export function buildIndex(
   }
 
   return { byTitle, byFile, byId };
+}
+
+/**
+ * Every link the manifest records for a symbol: its typed relationships,
+ * then legacy `links` to entities no relationship already names.
+ */
+export function symbolRelationships(
+  symbol: SymbolEntry,
+): Array<{ type: string; from: string; to: string }> {
+  const typed = (symbol.relationships ?? []).map(({ type, target }) => ({
+    type,
+    from: symbol.id,
+    to: target,
+  }));
+  const named = new Set(typed.map((rel) => rel.to));
+  const legacy = (symbol.links ?? [])
+    .filter((target) => !named.has(target))
+    .map((target) => ({ type: "relates_to", from: symbol.id, to: target }));
+  return [...typed, ...legacy];
 }
 
 /**
@@ -139,6 +174,9 @@ function parseSymbolsManifest(content: string): Array<Record<string, unknown>> {
   let inSymbols = false;
   let current: Record<string, unknown> | null = null;
   let inLinks = false;
+  // Indentation of the open `relationships:` key, and its item being read.
+  let relationsIndent: number | null = null;
+  let relation: Record<string, string> | null = null;
 
   const pushCurrent = () => {
     if (current) symbols.push(current);
@@ -174,12 +212,40 @@ function parseSymbolsManifest(content: string): Array<Record<string, unknown>> {
       current = {
         id: unquote(idValue),
         links: [],
+        relationships: [],
       };
       inLinks = false;
+      relationsIndent = null;
       continue;
     }
 
     if (!current) continue;
+
+    const indent = line.length - trimmed.length;
+    if (relationsIndent !== null) {
+      // The list ends at the next key of the symbol itself.
+      if (indent > relationsIndent || trimmed.startsWith("-")) {
+        const field = trimmed.match(/^(-\s+)?(type|target):\s*(.+)$/);
+        if (trimmed.startsWith("-")) {
+          relation = {};
+          (current.relationships as Array<Record<string, string>>).push(
+            relation,
+          );
+        }
+        if (field && relation) {
+          relation[field[2] as string] = unquote(field[3] as string);
+        }
+        continue;
+      }
+      relationsIndent = null;
+    }
+
+    if (trimmed === "relationships:") {
+      relationsIndent = indent;
+      relation = null;
+      inLinks = false;
+      continue;
+    }
 
     if (trimmed === "links:") {
       inLinks = true;

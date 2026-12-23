@@ -7048,20 +7048,6 @@ symbols:
         target: TEST-skillopt-external-adoption-verdict
       - type: implements
         target: REQ-skillopt-paid-matrix-infrastructure
-  - id: SYM-parseRdfRelationships
-    title: parseRdfRelationships
-    sourceFile: packages/vscode/src/shared/rdf-parser.ts
-    links:
-      - REQ-vscode-source-to-kb
-    status: active
-    granularity_reason: legacy-link
-    relationships:
-      - type: covered_by
-        target: TEST-e2e-vscode-extension-lifecycle
-      - type: covered_by
-        target: TEST-vscode-traceability
-      - type: implements
-        target: REQ-vscode-source-to-kb
   - id: SYM-parseSkillBundle
     title: parseSkillBundle
     sourceFile: packages/cli/src/public/skill-system/validation.ts
@@ -65373,4 +65359,33 @@ symbols:
       - type: covered_by
         target: TEST-e2e-vscode-extension-lifecycle
       - type: implements
-        target: REQ-vscode-kb-to-source
+        target: REQ-vscode-sidebar-kb-tree
+  - id: SYM-vscode-symbol-relationships
+    title: symbolRelationships
+    status: active
+    sourceFile: packages/vscode/src/symbolIndex.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T02:24:35.527Z
+    relationships:
+      - type: covered_by
+        target: TEST-vscode-traceability
+      - type: implements
+        target: REQ-vscode-source-to-kb
+  - id: SYM-vscode-symbol-entry
+    title: SymbolEntry
+    status: active
+    sourceFile: packages/vscode/src/symbolIndex.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T02:29:20.541Z
+  - id: SYM-vscode-canonical-entity-paths
+    title: CANONICAL_ENTITY_PATHS
+    status: active
+    sourceFile: packages/vscode/src/treeProvider.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T02:29:37.226Z
