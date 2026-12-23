@@ -23,15 +23,15 @@ origin:
   recorded_at: '2026-11-10T14:00:00.000Z'
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-613be4760384e8503a2b6c57
+    receipt_id: PR-bf6699d767b42aaff8c6ea4f
     test_id: TEST-cli-impact-policy-opt-in-unit
     scope: unit
     outcome: passed
-    code_snapshot: 4a4002e7344c28f74063d6303c280259f0d020263b9e2060759f781089e51ef2
-    environment_hash: 706cc4b3a09461713e9b5f9322b745f0ff9efde3e1a78b85f7ca1a67475b6988
-    started_at: '2026-12-17T17:44:42.749Z'
-    finished_at: '2026-12-17T17:44:42.804Z'
-    artifact_digest: cd11fa7e10f6a4a4a288cea24be650db0f5c899a41846ecf14ab54f777f9e782
+    code_snapshot: 3c6f7a067e2ab0504cd50a436afc932996f0113c1d34c22543841216caf9cbb4
+    environment_hash: 8c28bfe97999f50f6b499d06d26c16ce63bd84a450e406e91985a733468b47c7
+    started_at: '2026-12-23T04:45:40.762Z'
+    finished_at: '2026-12-23T05:00:42.571Z'
+    artifact_digest: 5c21ff4846703d63d2865f3a37c6f5b5466a2cf198c28725dcfb2d6e20cdc427
     contract_hash: c8abb0bc961870fd62cec0869269502a9b24f445fb6c82661e5276e2df46af19
     binding_hash: f39a70ed20ebccdea3aa507ae92a0e381b31bd8418d01e7dcea01023b9dee67e
     fingerprint: 6ae26da2e49926d8343f9cedfde9437d475a7a8f3bc11838129beb2fdb54fbd9
