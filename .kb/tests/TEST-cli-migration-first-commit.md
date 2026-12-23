@@ -28,17 +28,17 @@ proof_bindings:
     source_file: packages/cli/tests/commands/migrate-first-commit.test.ts
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-43508469984859c260f16a68
+    receipt_id: PR-4cbbc34a6fe202578bd2a5bf
     test_id: TEST-cli-migration-first-commit
     scope: end_to_end
     outcome: passed
-    code_snapshot: 097ab429350dc25f0baf7d4cdcf6739cc0aab278e38b547cc338ee83567900be
-    environment_hash: 114832ed09273138cf1b4fc0e28f03cc356725e7e240bccf0117e45557f6397a
-    started_at: '2026-12-22T02:39:33.271Z'
-    finished_at: '2026-12-22T03:03:52.272Z'
-    artifact_digest: e1b72645ab52e645117e5da9f70da1b6176e49021c7918c3f345bd76f0c010b0
+    code_snapshot: 3c6f7a067e2ab0504cd50a436afc932996f0113c1d34c22543841216caf9cbb4
+    environment_hash: 8c28bfe97999f50f6b499d06d26c16ce63bd84a450e406e91985a733468b47c7
+    started_at: '2026-12-23T04:45:40.762Z'
+    finished_at: '2026-12-23T05:00:42.571Z'
+    artifact_digest: 5c21ff4846703d63d2865f3a37c6f5b5466a2cf198c28725dcfb2d6e20cdc427
     contract_hash: 5eda75c2f8fc058098b9e899240055e60d6ddf847784ca2498e5aac154a6cdf0
-    binding_hash: e9766ecb340b069ba86ac543d7bd49591930ea6152b5a8cb91b8f41b65282cca
+    binding_hash: 40991f3aa0837338f83be27c84d227595217618cd06a229bc241814e6855608d
     fingerprint: d3c95c66be5fee6ba5a7edce1702e53a91d4f2400f10adfc2ae811439aae130b
     fingerprint_components:
       contract: 5eda75c2f8fc058098b9e899240055e60d6ddf847784ca2498e5aac154a6cdf0

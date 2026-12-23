@@ -5,8 +5,7 @@
 
 <!-- release: internal -->
 
-**Typed SWI-Prolog JSON-RPC framing and bounded KB memoization.** Added `J` JSON-RPC command frames (`rpc_server.pl`, `PrologProcess.rpc`) with an allow-listed method dispatch, paginated summary entity projection, bounded `kb_entity_props_memo` eviction, and `urn:kibi:audit/*` compaction.
+**A typed `J`-frame RPC transport to SWI-Prolog, alongside the goal-string one.** The query server now also answers `J` frames that name a method on a fixed allow-list, and `PrologProcess.rpc()` sends them. No Kibi command, MCP tool or engine daemon request uses the transport yet: they all still send Prolog goals in `Q` frames.
 
-- Added `packages/core/src/rpc_server.pl` and `J <conn> <id> <bytes>\n<json>` command framing in `packages/core/src/query_server.pl`, dispatching only registered typed RPC methods and refusing unregistered methods or Prolog-goal injection payloads with structured `KibiErrorCode` responses. <!-- test: packages/cli/tests/prolog/rpc-transport.test.ts::round-trips typed RPCs, paginates summary entities, compacts audits, and refuses goal injection -->
-- Added mapped `EngineRpcMethodMap`, `KibiErrorCode`, `encodeJsonRpcFrame`, `decodeJsonRpcSegment`, `classifyKibiErrorCode`, and `PrologProcess.rpc<M>(method, params)` across `packages/cli/src/prolog/`.
-- Added `kb_entity_summary/3` (omitting `proof_receipts` and `semantic_inventory` blobs on summary reads), bounded `kb_entity_props_memo/2` (`kb_entity_props_memo_limit(4096)`), and `kb_compact_audit_triples/2` invoked during `kb_storage_compact/0`.
+- A `J` frame carries a method name and JSON parameters. Its text is never run as a Prolog goal, and an unknown method is refused with a structured error code. <!-- test: packages/cli/tests/prolog/rpc-transport.test.ts::round-trips typed RPCs, paginates summary entities, lists repeated links, and refuses goal injection -->
+- In a returned entity, each relationship property is the list of its target ids, so an entity with several links of one type can be read. `list_entities` leaves out `proof_receipts` and `semantic_inventory` unless `includeHeavy` is true; `get_entity` includes them unless it is false. <!-- test: packages/core/tests/rpc_server.plt::repeated_properties_become_lists -->

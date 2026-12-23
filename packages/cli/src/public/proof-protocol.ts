@@ -131,14 +131,7 @@ export type {
 } from "./proof-protocol-types.js";
 
 import { ADVERTISED_DESCRIPTION } from "./operations/advertised-schema.js";
-import type {
-  ProducerProvenance,
-  ProofAttempts,
-  ProofBinding,
-  ProofContract,
-  ProofResult,
-  ProofRunArtifact,
-} from "./proof-protocol-types.js";
+import type { ProofContract } from "./proof-protocol-types.js";
 import {
   SOURCE_READERS,
   type SourceSpec,

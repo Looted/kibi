@@ -713,3 +713,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-31844f797963
+  - type: implements
+    from: SYM-write-validate-symbol-source-file
+    to: REQ-write-takes-file-path-treat-src
+    created_at: 2026-12-20T01:23:58.372Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-d5e4a1fe465c
+  - type: covered_by
+    from: SYM-write-validate-symbol-source-file
+    to: TEST-write-routes-awkward-points
+    created_at: 2026-12-20T01:23:58.412Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-609825a0e5b3

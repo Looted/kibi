@@ -8,7 +8,7 @@
  * (at your option) any later version.
  */
 
-import { afterEach, describe, expect, test } from "bun:test";
+import { afterEach, describe, expect, spyOn, test } from "bun:test";
 import { spawnSync } from "node:child_process";
 import {
   chmodSync,
@@ -291,6 +291,51 @@ describe("yarnCacheFolder", () => {
       "kibi-yarn-cache-",
     );
   });
+
+  test("uses YARN_CACHE_FOLDER when set and purges overridden entries first", () => {
+    const cache = scratch();
+    const kibiEntry = join(cache, "v6", "npm-@getkibi-cli-1.0.0-abc123");
+    const otherEntry = join(cache, "v6", "npm-zod-3.23.0-def456");
+    mkdirSync(kibiEntry, { recursive: true });
+    mkdirSync(otherEntry, { recursive: true });
+    writeFileSync(join(cache, ".tmp"), "");
+    const calls: string[] = [];
+    installKibi(
+      {
+        manager: "yarn",
+        layout: "root",
+        projectDir: scratch(),
+        overrides: OVERRIDES,
+        env: { YARN_CACHE_FOLDER: cache },
+      },
+      {
+        run: (command, args) => {
+          calls.push([command, ...args].join(" "));
+          return { status: 0, stdout: "", stderr: "", error: undefined };
+        },
+        exists: () => true,
+      },
+    );
+    expect(calls).toEqual([
+      `yarn install --non-interactive --cache-folder ${cache}`,
+    ]);
+    expect(existsSync(kibiEntry)).toBe(false);
+    expect(existsSync(otherEntry)).toBe(true);
+    // Missing cache folder is also tolerated without error.
+    installKibi(
+      {
+        manager: "yarn",
+        layout: "root",
+        projectDir: scratch(),
+        overrides: OVERRIDES,
+        env: { YARN_CACHE_FOLDER: join(cache, "does-not-exist") },
+      },
+      {
+        run: () => ({ status: 0, stdout: "", stderr: "", error: undefined }),
+        exists: () => true,
+      },
+    );
+  });
 });
 
 describe("installKibi", () => {
@@ -376,7 +421,7 @@ describe("installKibi", () => {
       {
         run: (command, args) => {
           calls.push([command, ...args].join(" "));
-          return ok();
+          return { status: 0, stdout: "", stderr: "", error: undefined };
         },
         exists: () => true,
         yarnCacheFolder: () => "/cache/abc",
@@ -460,5 +505,47 @@ describe("installKibi", () => {
     });
     expect(result.kibi).toBe(join(projectDir, "node_modules/.bin/kibi"));
     expect(result.problems).toEqual([]);
+  });
+
+  test("creates a temporary Yarn cache folder when none is configured and cleans it up", () => {
+    const tarball = join(scratch(), "getkibi-cli-1.0.0.tgz");
+    writeFileSync(tarball, "tgz-bytes");
+    let onExit: (() => void) | undefined;
+    const onceSpy = spyOn(process, "once").mockImplementation(((
+      event: string,
+      listener: () => void,
+    ) => {
+      if (event === "exit") onExit = listener;
+      return process;
+    }) as never);
+    let seenArgs: readonly string[] = [];
+    try {
+      installKibi(
+        {
+          manager: "yarn",
+          layout: "root",
+          projectDir: scratch(),
+          overrides: { "@getkibi/cli": `file:${tarball}` },
+          env: { YARN_CACHE_FOLDER: undefined },
+        },
+        {
+          run: (_command, args) => {
+            seenArgs = args;
+            return ok();
+          },
+          exists: () => true,
+        },
+      );
+    } finally {
+      onceSpy.mockRestore();
+    }
+    const flagIndex = seenArgs.indexOf("--cache-folder");
+    expect(flagIndex).toBeGreaterThanOrEqual(0);
+    const cacheDir = seenArgs[flagIndex + 1] as string;
+    mkdirSync(cacheDir, { recursive: true });
+    expect(existsSync(cacheDir)).toBe(true);
+    expect(onExit).toBeDefined();
+    onExit?.();
+    expect(existsSync(cacheDir)).toBe(false);
   });
 });

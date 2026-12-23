@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-engine-protocol-settings",
+  "sourceFile": "packages/core/src/goal_guard.pl",
+  "symbol": "kibi_check_goal",
+  "verdict": "not_applicable",
+  "note": "The goal guard decides which goals run and sets no protocol version or idle timeout.",
+  "statementHash": "sha256:2ba50fcbaf593deb79a296223eafe8aef0dad6087c85de52cdf84e5b7e7c524e",
+  "codeHash": "sha256:284f9d775e536bce32e6132deef461f4d0d393b5dea703c43867376153777ea3",
+  "recordedAt": "2026-12-23T07:59:08.924Z"
+}

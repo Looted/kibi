@@ -21,15 +21,15 @@ id: TEST-agent-core-mcp-launch-plan
 type: test
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-cf0dec0959f1bc75dab9dfae
+    receipt_id: PR-89fa76aa7d356fdd5ff325cc
     test_id: TEST-agent-core-mcp-launch-plan
     scope: integration
     outcome: passed
-    code_snapshot: 838d6642f69a48e491b9ab4cdd2b85c3928b25b090ff3cefec40fb9388f2212d
-    environment_hash: 0cc9b1056827c082ba7fde13e12a6fc34fc4f1aaab90a190610d3107646ae956
-    started_at: '2026-12-23T02:51:37.454Z'
-    finished_at: '2026-12-23T02:51:37.596Z'
-    artifact_digest: 14a3e0d3d89e1195b3e65625a45f20423bf40c9f7e56089a88222adf5c866d13
+    code_snapshot: a826f51243fb5fa2d3224ae543376c9c7ccf8a549b66ec190d86478c5384575c
+    environment_hash: 6cc12bd2fec15dad69d6dc23d8b4b43c178ccac5c1d2205b2f3d064c00c8d760
+    started_at: '2026-12-23T08:00:30.755Z'
+    finished_at: '2026-12-23T08:00:30.832Z'
+    artifact_digest: 1ed0e79c9c610fdbdadc2b8d245f82bbe482f704612baf721b154c6fdebcbe53
     contract_hash: 691d27957d6b6b3836c94d6ecd963b2e271c62403a3b2679dcb95a24cf911c71
     binding_hash: e4520b65fbcb8f9e2a4c4d386c7cf9988b5c0363683709cd4f5d6f9c0728ef1a
     fingerprint: be1bb1685cbce355cc01bf3212ea64507bc048c0fff41bfbe1be0fd5f787b1a2

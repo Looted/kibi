@@ -412,3 +412,38 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-1d2b7d3fa910
+  - type: assumes
+    from: SCEN-prolog-typed-rpc-allow-list
+    to: FACT-prolog-typed-rpc-allow-list
+    created_at: 2026-12-22T23:02:35.509Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-fe4284c53a00
+  - type: verified_by
+    from: SCEN-prolog-typed-rpc-allow-list
+    to: TEST-prolog-rpc-transport
+    created_at: 2026-12-22T23:02:35.572Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-ce12caa6a9b8
+  - type: covered_by
+    from: SYM-structural-features-extract-single-features
+    to: TEST-plugin-local-semantic
+    created_at: 2026-12-21T22:29:37.978Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-73ddec87615e
+  - type: implements
+    from: SYM-structural-features-extract-single-features
+    to: REQ-local-semantic-feature-extraction
+    created_at: 2026-12-21T23:08:31.612Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-62cb9eb7d593
+  - type: executable_for
+    from: SYM-test-engine-socket-goal-allow-list
+    to: TEST-engine-socket-goal-allow-list
+    created_at: 2026-12-22T21:19:13.279Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-9dd28e163be4

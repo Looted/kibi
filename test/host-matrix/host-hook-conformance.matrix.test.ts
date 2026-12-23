@@ -252,7 +252,6 @@ describe("7-host randomized hook conformance and boundary invariants", () => {
               let surfacedCheckoutReq = false;
               let sawFirmEdit = false;
               let sawRulePrompt = false;
-              let sawReadAfterRule = false;
               let sawSourceEdit = false;
               let recordedRequirement = false;
               let visiblyWroteRequirement = false;
@@ -279,7 +278,6 @@ describe("7-host randomized hook conformance and boundary invariants", () => {
                     );
                   }
                   surfacedCheckoutReq = true;
-                  if (sawRulePrompt) sawReadAfterRule = true;
                 } else if (action.kind === "edit_firm") {
                   const out = await session.editFirm();
                   transcript.push(out);
@@ -335,11 +333,13 @@ describe("7-host randomized hook conformance and boundary invariants", () => {
                 }
               }
 
-              if (
-                drives(host, "prompt") &&
-                sawRulePrompt &&
-                (host === "vibe" || (sawReadAfterRule && sawSourceEdit))
-              ) {
+              if (drives(host, "prompt") && sawRulePrompt) {
+                // Some hosts hold the rule note until the agent's next tool
+                // call, so every trace ends with a read and an edit before
+                // the transcript is judged.
+                transcript.push(await session.read());
+                transcript.push(await session.editSource());
+                sawSourceEdit = true;
                 expect(
                   transcript.join("\n"),
                   `${host} rule prompt note`,

@@ -21,15 +21,15 @@ proof_contract:
     - CLAIM-318577AE3ADA2EF5
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-0915b00d381dc4f0689eb753
+    receipt_id: PR-1be3b875d6342db99c5f2a0d
     test_id: TEST-proof-kb-upsert-related-requirements-cap
     scope: unit
     outcome: passed
-    code_snapshot: 1b11738faf66d04c35b8a763373c671a46bed24a482653593e47f37da4d875ce
-    environment_hash: 706cc4b3a09461713e9b5f9322b745f0ff9efde3e1a78b85f7ca1a67475b6988
-    started_at: '2026-12-17T18:07:43.943Z'
-    finished_at: '2026-12-17T18:07:44.097Z'
-    artifact_digest: a9274d236f70722cb3073c7e371a9394c13c01885a452bf73b793412db6e4150
+    code_snapshot: 3c6f7a067e2ab0504cd50a436afc932996f0113c1d34c22543841216caf9cbb4
+    environment_hash: 8c28bfe97999f50f6b499d06d26c16ce63bd84a450e406e91985a733468b47c7
+    started_at: '2026-12-23T04:45:40.762Z'
+    finished_at: '2026-12-23T05:00:42.571Z'
+    artifact_digest: 5c21ff4846703d63d2865f3a37c6f5b5466a2cf198c28725dcfb2d6e20cdc427
     contract_hash: ede966f9af824d942e2f529e4ccce20c71371f3a9e5fd2e8a57d802339bafc75
     binding_hash: bb074d4ebcdc513ba6dd5028d86d8377a94348407049e40f802a427f3ac16468
     fingerprint: 329ec2b039529bf53e78141493c178140ce21d15f213493f69328967c04379c5

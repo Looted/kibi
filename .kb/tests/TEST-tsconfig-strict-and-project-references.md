@@ -5,9 +5,9 @@ verification_scope: end_to_end
 verification_perspective: internal
 origin:
   kind: agent
-  ref: 'Maintainer approval in /grill-me Answer 10 (2026-12-21): unify strict tsconfig.base.json and tsc -b project references.'
+  ref: 'Maintainer approval (2026-12-21): unify strict tsconfig.base.json and tsc -b project references.'
   approved_by: maintainer
-  recorded_at: '2026-12-21T20:11:54.625Z'
+  recorded_at: '2026-12-23T10:54:57.602Z'
 proof_contract:
   version: kibi.proof-contract.v1
   integration: self-proof
@@ -19,17 +19,17 @@ id: TEST-tsconfig-strict-and-project-references
 type: test
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-4209506c5eb8daa31c49a00c
+    receipt_id: PR-ec59f5e0b92c1b06336b369d
     test_id: TEST-tsconfig-strict-and-project-references
     scope: end_to_end
     outcome: passed
-    code_snapshot: cd62a4dd1ba266f7773c45c88a3c5be21daca85acbc8ef62056a5961bf636736
-    environment_hash: 114832ed09273138cf1b4fc0e28f03cc356725e7e240bccf0117e45557f6397a
-    started_at: '2026-12-21T20:18:35.505Z'
-    finished_at: '2026-12-21T20:25:31.099Z'
-    artifact_digest: 5389c1aadf3a10a2e162154180506fd4675e33b45fd4634ae35b872bc0ed2920
+    code_snapshot: 25cd00898c3aa8c9eace27567adf8450d4dd1f0763d7de4e0625c6904f85d3ca
+    environment_hash: 0cc9b1056827c082ba7fde13e12a6fc34fc4f1aaab90a190610d3107646ae956
+    started_at: '2026-12-23T09:58:18.717Z'
+    finished_at: '2026-12-23T09:58:32.765Z'
+    artifact_digest: 2e958fec729acecad0215a20c6cdee62234532d3ee27a7324b8b7a3106146480
     contract_hash: 84828b073c49f8f3c6719a2e623e56c43ee0c5b1ce0ba05c0e400861ddd85308
-    binding_hash: 6be58ef36be79f77e7dae29751854a7bc2f5e3bf5f281a892def951bc3ecac87
+    binding_hash: 8a485ea8c35505f7e9c51bd94ddcdaa08e64c784b7fda694d0fb8e62caab53d3
     fingerprint: b693a8908d69767709b18239316f40bb538eea2835655de30b38135a8e29cb46
     fingerprint_components:
       contract: 84828b073c49f8f3c6719a2e623e56c43ee0c5b1ce0ba05c0e400861ddd85308

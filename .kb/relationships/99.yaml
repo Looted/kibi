@@ -227,3 +227,31 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-8f050504bf90
+  - type: constrains
+    from: REQ-optional-getkibi-plugin-local-semantic-plugin
+    to: FACT-SUBJ-kibi-plugin-local-semantic
+    created_at: 2026-12-21T22:22:17.203Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-2672de0c141f
+  - type: specified_by
+    from: REQ-optional-getkibi-plugin-local-semantic-plugin
+    to: SCEN-plugin-local-semantic-offline-parity
+    created_at: 2026-12-21T22:22:17.268Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-e50bf32750c2
+  - type: specified_by
+    from: REQ-optional-getkibi-plugin-local-semantic-plugin
+    to: SCEN-NEG-plugin-local-semantic-integrity
+    created_at: 2026-12-21T22:22:17.292Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-fbe0b0ceb87f
+  - type: requires_property
+    from: REQ-optional-getkibi-plugin-local-semantic-plugin
+    to: FACT-PROP-local-semantic-network-permission
+    created_at: 2026-12-21T22:55:47.395Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-8281feccb854

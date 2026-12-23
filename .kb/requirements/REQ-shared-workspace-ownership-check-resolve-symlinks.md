@@ -4,7 +4,9 @@ status: open
 firmness: default
 origin:
   kind: agent
-  recorded_at: '2026-12-23T00:19:56.323Z'
+  ref: 'Maintainer decision, 2026-12-23, on the listed rule wordings: "Approve all as listed".'
+  approved_by: maintainer
+  recorded_at: '2026-12-23T07:59:44.763Z'
 rationale: A hook of an outer checkout must not count edits made in a worktree or sub-repository, and a symlinked path names the same file.
 semantic_text: The shared workspace ownership check must resolve symlinks and must not own a file below a nested Git checkout or Kibi workspace.
 semantic_inventory_version: kibi.semantic-inventory.v1
@@ -24,6 +26,7 @@ logic_claims:
   - CLAIM-10533CD7B347B423
 id: REQ-shared-workspace-ownership-check-resolve-symlinks
 type: req
+approved_by: maintainer
 ---
 The shared workspace ownership check must resolve symlinks and must not own a file below a nested Git checkout or Kibi workspace.
 

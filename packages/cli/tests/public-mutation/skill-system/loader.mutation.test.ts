@@ -17,6 +17,7 @@ import {
   SkillResourceOutOfBoundsError,
 } from "../../../src/public/skill-system/errors.js";
 import {
+  bundledSkillsDirFor,
   listBundledSkills,
   loadBundledSkill,
   loadBundledSkillFrom,
@@ -245,6 +246,22 @@ describe("readBundledSkillResourceFrom", () => {
     ).toThrow(SkillOversizeError);
     expect(readFileSync(join(dir, "b-folder", "big.md")).length).toBe(
       128 * 1024 + 1,
+    );
+  });
+});
+
+describe("bundled skills directory resolution", () => {
+  test("prefers the skills directory beside an inlined bundle", () => {
+    const dist = tempDir();
+    mkdirSync(join(dist, "skills"));
+    expect(bundledSkillsDirFor(dist)).toBe(join(dist, "skills"));
+  });
+
+  test("uses the parent's skills directory for the unbundled loader", () => {
+    const root = tempDir();
+    mkdirSync(join(root, "skill-system"));
+    expect(bundledSkillsDirFor(join(root, "skill-system"))).toBe(
+      join(root, "skills"),
     );
   });
 });
