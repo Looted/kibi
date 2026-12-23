@@ -54,7 +54,7 @@ test(layers_follow_the_schema) :-
 test(verification_layer_holds_the_proof_rules) :-
     findall(Name, rule_layer(Name, verification), Names0),
     msort(Names0, Names),
-    Names == ['evidence-floor', 'must-positive-scenario', 'must-priority-coverage',
+    Names == ['domain-member-uncovered', 'evidence-floor', 'must-positive-scenario', 'must-priority-coverage',
               'proof-contract-claims', 'proof-contract-symbols', 'symbol-coverage'].
 
 test(prolog_predicates_follow_the_schema) :-
