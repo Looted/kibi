@@ -25,6 +25,15 @@ logic_claims:
   - CLAIM-B59E9334B41F9F90
 id: REQ-agent-hooks-ignore-nested-checkout-files
 type: req
+pair_reviews:
+  - with: REQ-shared-workspace-ownership-check-resolve-symlinks
+    verdict: no_conflict
+    separated_by: the host hooks (what they count), as against the shared ownership check (which files it owns); both exclude the same nested files
+    claims:
+      - CLAIM-B59E9334B41F9F90
+      - CLAIM-10533CD7B347B423
+    origin:
+      kind: agent
 ---
 Agent host hooks must not count a file below a nested Git checkout or Kibi workspace as a file of the enclosing workspace.
 

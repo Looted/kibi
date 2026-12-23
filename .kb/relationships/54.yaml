@@ -496,3 +496,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-6f2410b5fa2f
+  - type: relates_to
+    from: REQ-agent-hooks-ignore-nested-checkout-files
+    to: REQ-shared-workspace-ownership-check-resolve-symlinks
+    created_at: 2026-12-23T03:20:25.900Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-633e82a4d5a0
