@@ -4,10 +4,11 @@
   "sourceFile": "packages/cli/src/operations/mutation/upsert-input.ts",
   "symbol": "readEntityForms",
   "verdict": "keeps",
-  "note": "Prose is read into document.body and statement into semantic_text, each reading listed, differing values refused, and document.path stays as sent.",
+  "note": "A document given as text is read into document.body and listed, a lone file name stays refused, other prose and names read as before, and differing values are refused.",
   "statementHash": "sha256:13440c47ee63ac0be8d7fd9f1426bb1bf1656f5bc0a2584f260203e0637e9e76",
-  "codeHash": "sha256:824a879f5c2879a2ac114b8c60b3173fd7a8b0c97846abe01d9a4668f7fe8090",
-  "startLine": 205,
-  "endLine": 245,
-  "recordedAt": "2026-12-23T11:43:37.906Z"
+  "codeHash": "sha256:83cd0fb6ab784dd93cc40eb64b7525bfa87ede363d72a4c8c5399584c5c28fb3",
+  "startLine": 212,
+  "endLine": 259,
+  "codeLines": 47,
+  "recordedAt": "2026-12-23T18:04:21.938Z"
 }

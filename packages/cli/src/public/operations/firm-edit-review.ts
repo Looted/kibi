@@ -1382,6 +1382,42 @@ function callDeps(deps: ReviewFirmEditDeps): CallDeps {
   };
 }
 
+/** The fields of a review that some verdict neither records nor checks. */
+const VERDICT_FIELDS = [
+  "note",
+  "requestQuote",
+  "conflictQuestion",
+  "statementVersion",
+  "testId",
+] as const;
+
+/** Which of those each verdict records or checks. */
+const READ_BY_VERDICT: Readonly<Record<string, readonly string[]>> = {
+  keeps: ["note", "requestQuote", "statementVersion"],
+  changes: ["note", "requestQuote"],
+  contradicted: ["note", "statementVersion"],
+  // Confirms the recorded contradiction, whose note stays.
+  holds: ["requestQuote", "conflictQuestion"],
+  sibling_holds: ["note", "testId"],
+  sibling_not_applicable: ["note"],
+};
+
+/** A line for each value a recorded review does not keep. */
+function ignoredFields(
+  reviews: readonly Readonly<Record<string, unknown>>[],
+): string[] {
+  return reviews.flatMap((review, index) => {
+    const verdict = review.verdict as string;
+    const read = READ_BY_VERDICT[verdict] as readonly string[];
+    return VERDICT_FIELDS.filter(
+      (field) => review[field] !== undefined && !read.includes(field),
+    ).map(
+      (field) =>
+        `reviews[${index}].${field} ignored: a ${verdict} review does not record it`,
+    );
+  });
+}
+
 export async function executeReviewFirmEdit(
   given: ReviewFirmEditInput,
   context: OperationContext,
@@ -1390,12 +1426,12 @@ export async function executeReviewFirmEdit(
   const normalized = normalizeReviewInput(
     given as unknown as Record<string, unknown>,
   );
-  const result = await recordReviews(
-    settledInput<ReviewFirmEditInput>(normalized),
-    context,
-    callDeps(provided),
-  );
-  return withReadings(result, normalized.applied);
+  const input = settledInput<ReviewFirmEditInput>(normalized);
+  const result = await recordReviews(input, context, callDeps(provided));
+  return withReadings(result, [
+    ...normalized.applied,
+    ...ignoredFields(input.reviews),
+  ]);
 }
 
 /** The firm-edit reviews and the sibling-rule verdicts of one call. */

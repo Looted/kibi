@@ -213,6 +213,60 @@ describe("kb_supersede in process", () => {
     );
   }, 120_000);
 
+  test("plans one document path in any spelling as one plan, and refuses one outside the workspace", async () => {
+    const { cwd, oldId } = await fixture();
+    const relative = ".kb/facts/FACT-invite-seen.md";
+    const planFor = (documentPath: string) =>
+      operation(
+        cwd,
+        "kb_supersede",
+        "supersede",
+        replacement(oldId, {
+          dropsReason: "the hourly limit worry is gone",
+          plannedFacts: [
+            {
+              type: "fact",
+              id: "FACT-invite-seen",
+              properties: {
+                title: "Invitations were seen",
+                status: "active",
+                fact_kind: "observation",
+              },
+              document: {
+                path: documentPath,
+                body: "Owners saw the invitations.\n",
+              },
+            },
+            {
+              type: "fact",
+              id: "FACT-invite-counted",
+              properties: {
+                title: "Invitations were counted",
+                status: "active",
+                fact_kind: "observation",
+              },
+            },
+          ],
+        }),
+      );
+    const plain = await planFor(relative);
+    expect(plain.status, plain.message).not.toBe("error");
+    for (const spelling of [
+      `./${relative}`,
+      relative.replaceAll("/", "\\"),
+      path.join(cwd, relative),
+    ]) {
+      const spelled = await planFor(spelling);
+      expect(spelled.data.planHash).toBe(plain.data.planHash);
+      expect(stepOf(spelled, "FACT-invite-seen").document).toMatchObject({
+        path: relative,
+      });
+    }
+    const outside = await planFor(path.join(path.dirname(cwd), "FACT.md"));
+    expect(outside.status).toBe("error");
+    expect(outside.message).toContain("document.path must be");
+  }, 120_000);
+
   test("previews as a dry run, and refuses a dry run that names a plan hash", async () => {
     const { cwd, oldId } = await fixture();
     const dry = await operation(

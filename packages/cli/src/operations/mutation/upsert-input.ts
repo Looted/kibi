@@ -135,11 +135,18 @@ function proseOf(value: unknown): unknown {
   return isRecord(value) ? value.body : value;
 }
 
+/** A lone file name, which as a document may mean the file, not its text. */
+const LONE_FILE = /^\S+\.mdx?$/i;
+
+/** Whether `value` is a document given as text rather than as an object. */
+function isText(value: unknown): value is string {
+  return typeof value === "string" && !LONE_FILE.test(value.trim());
+}
+
 /** Whether `value` is a document given as properties.document may give it. */
 function isProse(value: unknown): boolean {
   return (
-    typeof value === "string" ||
-    (isRecord(value) && Object.keys(value).join() === "body")
+    isText(value) || (isRecord(value) && Object.keys(value).join() === "body")
   );
 }
 
@@ -230,6 +237,13 @@ export function readEntityForms(
   }
   readPairReviews(reading, at);
   const properties = entityAt(reading, at)?.properties as Entity | undefined;
+  // A document given as its text is that document's body.
+  const holder = entityAt(reading, at) as Entity;
+  if (isText(holder.document)) {
+    holder.document = { body: holder.document };
+    const name = pathName(beside("document"));
+    reading.applied.push(`${name} read as ${name}.body`);
+  }
   const asBody = [beside("body"), inside("body")].map((path) => ({ path }));
   // Prose is read into document.body only: document keeps its path.
   readForms(
@@ -262,7 +276,13 @@ function readRelationship(
   const own = from === undefined || from === entity.id;
   if (!text(type) || !text(target) || (own && !canStartFrom(type, entity.type)))
     return row;
-  const read = { ...rest, from: from ?? entity.id, to: to ?? target, type };
+  // A null from or to is a value sent: it stays, and the row is refused for it.
+  const read = {
+    ...rest,
+    from: from === undefined ? entity.id : from,
+    to: to === undefined ? target : to,
+    type,
+  };
   const name = pathName(where());
   if (to !== undefined && to !== target)
     reading.conflicts.push(

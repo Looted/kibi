@@ -5,8 +5,8 @@
   "symbol": "withReadings",
   "verdict": "holds",
   "testId": "TEST-write-input-other-spellings",
-  "note": "withReadings appends the readings to a finished result's data and text: past 24,000 characters the readings are grouped by kind with row numbers and long quoted values shortened",
+  "note": "withReadings lists the readings in a successful result, and a sent dropsReason the write made no use of: every listed line, the ignored one too, is grouped by row past the budget by listedReadings",
   "statementHash": "sha256:0ebcde24816cec05f2f100334327186caa84f0bfec1727b5cac8a0c6b332d5f2",
-  "codeHash": "sha256:29b7498a13349c9f92e1a39961f32420322698adb245e9dce0ee4d5e4cf28645",
-  "recordedAt": "2026-12-23T08:04:47.856Z"
+  "codeHash": "sha256:c7dba30f11a922cd055bb94013d524ee9e464c37f1216b2d4c8357e7fdc4ac9a",
+  "recordedAt": "2026-12-23T18:04:01.046Z"
 }

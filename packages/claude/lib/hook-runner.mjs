@@ -9321,14 +9321,18 @@ function reviewedSourceFiles(operation, payload) {
   if (operation !== "kb_review_firm_edit" || payload.dryRun === true)
     return [];
   const reviews = Array.isArray(payload.reviews) ? payload.reviews : [payload];
+  const flat = reviews.length === 1 ? reviewFile(payload) : undefined;
   return [
     ...new Set(reviews.flatMap((review) => {
       if (!isRecord(review))
         return [];
-      const file = REVIEW_FILE_NAMES.map((name) => review[name]).find((value) => typeof value === "string" && value.length > 0);
+      const file = reviewFile(review) ?? flat;
       return file === undefined ? [] : [file];
     }))
   ];
+}
+function reviewFile(review) {
+  return REVIEW_FILE_NAMES.map((name) => review[name]).find((value) => typeof value === "string" && value.length > 0);
 }
 var KIBI_CLI_ROUTES = new Map([
   ...OPERATION_REGISTRY.map((entry) => [

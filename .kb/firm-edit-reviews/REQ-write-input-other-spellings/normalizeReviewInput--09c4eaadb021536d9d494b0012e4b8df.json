@@ -4,11 +4,11 @@
   "sourceFile": "packages/cli/src/public/operations/review-input.ts",
   "symbol": "normalizeReviewInput",
   "verdict": "keeps",
-  "note": "A flat field beside one review is that review field: read into it, dropped when equal, refused when different, and each reading is listed.",
+  "note": "Flat fields still read into one review and are listed; a differing flat file is now refused where the review is written, naming both forms.",
   "statementHash": "sha256:13440c47ee63ac0be8d7fd9f1426bb1bf1656f5bc0a2584f260203e0637e9e76",
-  "codeHash": "sha256:812ce43ed33a18866ef7b2df4fbd922a11ce294eab03ce7a83f083d67e9de418",
+  "codeHash": "sha256:6218822b6bdd46f5c1b4c6b34b115b53ec67e471246e5270fe223c4be61d1e17",
   "startLine": 35,
-  "endLine": 78,
-  "codeLines": 42,
-  "recordedAt": "2026-12-23T11:43:37.906Z"
+  "endLine": 89,
+  "codeLines": 51,
+  "recordedAt": "2026-12-23T18:04:21.938Z"
 }

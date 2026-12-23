@@ -235,6 +235,9 @@ describe("executeReviewFirmEdit", () => {
       ).sort(),
     ).toEqual([receiptName("expireKey"), receiptName("renderKey")].sort());
     expect(result.structuredContent).toEqual({
+      aliasesApplied: [
+        "reviews[1].statementVersion ignored: a changes review does not record it",
+      ],
       dryRun: false,
       receipts: [
         { path: expirePath, ...expire },
@@ -259,6 +262,10 @@ describe("executeReviewFirmEdit", () => {
           'A "changes" verdict keeps kibi check --staged blocked until the requirement is superseded with the person\'s words: ask them about REQ-key-expiry.',
           "kb_check {changed:true} on the reviewed files, with these receipts: ✓ A commit of these changes passes the commit gate.",
         ].join("\n"),
+      },
+      {
+        type: "text",
+        text: "Read as the canonical input: reviews[1].statementVersion ignored: a changes review does not record it.",
       },
     ]);
   });
@@ -2004,5 +2011,53 @@ describe("executeReviewFirmEdit: contradicted and holds", () => {
         }),
       ]),
     ).toContain("No open contradiction");
+  });
+});
+
+describe("what a review's verdict does not record", () => {
+  const extras = {
+    requestQuote: "ninety days stands",
+    conflictQuestion: "Should ninety days still hold?",
+    statementVersion: VERSION,
+    testId: "TEST-none",
+  } as Partial<FirmEditReviewEntry>;
+
+  async function ignoredBy(
+    root: string,
+    verdict: FirmEditReviewEntry["verdict"],
+  ): Promise<string[]> {
+    const result = await executeReviewFirmEdit(
+      { reviews: [{ ...entry({ verdict }), ...extras }] },
+      context(root),
+      deps,
+    );
+    return (
+      (result.structuredContent?.aliasesApplied as string[] | undefined) ?? []
+    ).map((line) => line.replace("reviews[0].", ""));
+  }
+
+  test("each verdict lists the values it neither records nor checks", async () => {
+    const root = workspace();
+    const line = (field: string, verdict: string) =>
+      `${field} ignored: a ${verdict} review does not record it`;
+    expect(await ignoredBy(root, "keeps")).toEqual([
+      line("conflictQuestion", "keeps"),
+      line("testId", "keeps"),
+    ]);
+    expect(await ignoredBy(root, "changes")).toEqual([
+      line("conflictQuestion", "changes"),
+      line("statementVersion", "changes"),
+      line("testId", "changes"),
+    ]);
+    expect(await ignoredBy(root, "contradicted")).toEqual([
+      line("requestQuote", "contradicted"),
+      line("conflictQuestion", "contradicted"),
+      line("testId", "contradicted"),
+    ]);
+    expect(await ignoredBy(root, "holds")).toEqual([
+      line("note", "holds"),
+      line("statementVersion", "holds"),
+      line("testId", "holds"),
+    ]);
   });
 });

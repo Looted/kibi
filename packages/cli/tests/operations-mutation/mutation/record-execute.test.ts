@@ -1929,3 +1929,54 @@ describe("the TEST entities a test value is checked against", () => {
     ).rejects.toBe(failure);
   });
 });
+
+describe("kb_record with a dropsReason", () => {
+  const line = "dropsReason ignored: the write drops no earlier reason";
+  const dropsReason = "the person dropped it";
+  const sent = { ...INPUT, rationale: INPUT.why, why: undefined, dropsReason };
+
+  test("lists it as ignored after the readings when nothing says it", async () => {
+    const result = await executeRecord(
+      JSON.parse(JSON.stringify(sent)) as RecordInput,
+      CONTEXT,
+      deps().deps,
+    );
+    expect(result.structuredContent?.aliasesApplied).toEqual([
+      "rationale read as why",
+      line,
+    ]);
+    const plain = await executeRecord(
+      { ...INPUT, dropsReason },
+      CONTEXT,
+      deps().deps,
+    );
+    expect(plain.structuredContent?.aliasesApplied).toEqual([line]);
+  });
+
+  test("lists nothing when the write says the words it dropped on", async () => {
+    const result = await executeRecord(
+      { ...INPUT, dropsReason },
+      CONTEXT,
+      deps(
+        {},
+        { created: 1, warnings: [`on the words it cites: "${dropsReason}"`] },
+      ).deps,
+    );
+    expect(result.structuredContent?.aliasesApplied).toBeUndefined();
+  });
+
+  test("leaves the answer as it is when the words are used", async () => {
+    const result = await executeRecord(
+      JSON.parse(JSON.stringify(sent)) as RecordInput,
+      CONTEXT,
+      deps(
+        {},
+        { created: 1, warnings: [`on the words it cites: "${dropsReason}"`] },
+      ).deps,
+    );
+    expect(result.structuredContent?.aliasesApplied).toEqual([
+      "rationale read as why",
+    ]);
+    expect(JSON.stringify(result.content)).not.toContain("Read as");
+  });
+});

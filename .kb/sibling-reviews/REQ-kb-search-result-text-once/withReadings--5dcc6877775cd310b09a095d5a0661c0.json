@@ -4,8 +4,8 @@
   "sourceFile": "packages/cli/src/public/operations/input-forms.ts",
   "symbol": "withReadings",
   "verdict": "not_applicable",
-  "note": "withReadings appends the readings to a finished result's data and text: it writes no kb_search row and adds no next action, so nothing it produces can be listed twice",
+  "note": "withReadings lists the readings in a successful result, and a sent dropsReason the write made no use of: it adds no kb_search row and no next action, so nothing is listed twice",
   "statementHash": "sha256:70a91fc58aa794130bc173de5054af72d679560989168ed6200a16d06a3e2b9e",
-  "codeHash": "sha256:29b7498a13349c9f92e1a39961f32420322698adb245e9dce0ee4d5e4cf28645",
-  "recordedAt": "2026-12-23T08:04:47.856Z"
+  "codeHash": "sha256:c7dba30f11a922cd055bb94013d524ee9e464c37f1216b2d4c8357e7fdc4ac9a",
+  "recordedAt": "2026-12-23T18:04:01.046Z"
 }

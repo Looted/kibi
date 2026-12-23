@@ -42,6 +42,7 @@ import { carrySupersededAssumptions } from "../mutation/assumptions.js";
 import { withRequirementCapture } from "../mutation/capture.js";
 import { preflightRelationshipRemovals } from "../mutation/delete.js";
 import { recordTitle } from "../mutation/record.js";
+import { resolveContainedSourcePath } from "../mutation/source-authoring.js";
 import {
   carriedReason,
   droppedReasonNote,
@@ -462,7 +463,11 @@ export async function buildSupersedePlan(
       id: planned.id,
       properties: planned.properties,
       relationships: planned.relationships ?? [],
-      ...(planned.document === undefined ? {} : { document: planned.document }),
+      ...(planned.document === undefined
+        ? {}
+        : {
+            document: inWorkspace(context.workspaceRoot, planned.document),
+          }),
     });
     const linkType = factLinkType(planned.properties as Entity);
     if (linkType !== undefined)
@@ -866,6 +871,31 @@ export async function buildSupersedePlan(
     ...body,
     planHash: compilePlanHash(body as unknown as Record<string, unknown>),
   } as unknown as SupersedePlan;
+}
+
+/**
+ * The planned document with its path as the workspace names it. The plan hash
+ * covers the path, so one file written with backslashes, `./` or as an absolute
+ * path must give one plan, and a path outside the workspace is refused before a
+ * plan offers to write it.
+ */
+function inWorkspace(
+  workspaceRoot: string,
+  document: NonNullable<UpsertInput["document"]>,
+): NonNullable<UpsertInput["document"]> {
+  if (document.path === undefined) return document;
+  const root = path.resolve(workspaceRoot);
+  const sent = path.isAbsolute(document.path)
+    ? document.path
+    : document.path.replaceAll("\\", "/");
+  // An absolute path outside the workspace stays one that climbs out of it.
+  const inside = path.isAbsolute(sent) ? path.relative(root, sent) : sent;
+  return {
+    ...document,
+    path: path
+      .relative(root, resolveContainedSourcePath(root, inside))
+      .replaceAll(path.sep, "/"),
+  };
 }
 
 function dedupe(edges: readonly Readonly<Record<string, unknown>>[]): Edge[] {

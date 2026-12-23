@@ -178,16 +178,21 @@ function removeAt(
   delete containerAt(root, path)?.[path.at(-1) as string];
 }
 
-/** Whether `path`'s objects can hold a value: each one present is an object. */
+/**
+ * Whether `path`'s containers can hold a value: each one present is an object,
+ * or a list where the path names an entry. A named key set on a list is lost
+ * when the input is sent as JSON.
+ */
 function writable(
   root: Record<string, unknown>,
   path: readonly string[],
 ): boolean {
   let node: unknown = root;
-  for (const segment of path.slice(0, -1)) {
+  for (const [index, segment] of path.slice(0, -1).entries()) {
     node = (node as Record<string, unknown>)[segment];
     if (node === undefined) return true;
-    if (!isRecord(node) && !Array.isArray(node)) return false;
+    const entry = /^\d+$/.test(path[index + 1] as string);
+    if (!isRecord(node) && !(entry && Array.isArray(node))) return false;
   }
   return true;
 }
@@ -359,14 +364,45 @@ function listedReadings(
   );
 }
 
-/** `result` listing what was read in another form, in its text too. */
+/**
+ * The line for a dropsReason the write made no use of: nothing the result's
+ * `data` reports says those words, so it dropped no earlier reason with them.
+ */
+function unusedDropsReason(
+  input: object,
+  data: Readonly<Record<string, unknown>>,
+): string[] {
+  const { dropsReason: words, dryRun } = input as {
+    dropsReason?: unknown;
+    dryRun?: boolean;
+  };
+  // A dry run records nothing, and does not report what a write would note.
+  if (typeof words !== "string" || dryRun === true) return [];
+  // Only the note for a dropped reason uses it (see droppedReasonNote); the
+  // input a result echoes back does not.
+  return textsOf(data).includes(`words it cites: "${words.trim()}"`)
+    ? []
+    : ["dropsReason ignored: the write drops no earlier reason"];
+}
+
+/**
+ * `result` listing what was read in another form, in its text too, after any
+ * readings it already lists. With the input as `sent`, a value of it that the
+ * write made no use of is listed as ignored.
+ */
 export function withReadings<T>(
   result: OperationResult<T>,
   applied: readonly string[],
+  sent?: object,
 ): OperationResult<T> {
-  if (applied.length === 0) return result;
   const data = result.structuredContent as Record<string, unknown>;
-  const listed = listedReadings(data, applied);
+  const added = [
+    ...applied,
+    ...(sent === undefined ? [] : unusedDropsReason(sent, data)),
+  ];
+  if (added.length === 0) return result;
+  const read = (data.aliasesApplied ?? []) as readonly string[];
+  const listed = listedReadings(data, [...read, ...added]);
   return {
     ...result,
     content: [
@@ -374,7 +410,7 @@ export function withReadings<T>(
       {
         type: "text" as const,
         // Spelled out in the text: text-only hosts never show structuredContent.
-        text: `Read as the canonical input: ${listed.join("; ")}.`,
+        text: `Read as the canonical input: ${(read.length === 0 ? listed : added).join("; ")}.`,
       },
     ],
     structuredContent: { ...data, aliasesApplied: listed } as unknown as T,
@@ -456,6 +492,12 @@ function carried(retry: unknown, { path, value }: Leaf): boolean {
     return ["from", "to"].some((end) =>
       keptInPlace(retry, { path: [...path.slice(0, -1), end], value }),
     );
+  // A string document is read as that document's body.
+  if (
+    field === "document" &&
+    keptInPlace(retry, { path: [...path, "body"], value })
+  )
+    return true;
   if (field !== "why" && field !== "rationale") return false;
   const sent: unknown = JSON.parse(value);
   const held = heldAt(retry, path);

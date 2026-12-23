@@ -286,6 +286,19 @@ describe("sibling-rule verdicts", () => {
     staged.clear();
   });
 
+  test("lists each value its verdict does not record as ignored", async () => {
+    const root = workspace();
+    known = knowledge();
+    const result = await executeReviewFirmEdit(
+      { dryRun: true, reviews: [notApplicable()] },
+      context(root),
+      deps,
+    );
+    expect(result.structuredContent?.aliasesApplied).toEqual([
+      "reviews[0].testId ignored: a sibling_not_applicable review does not record it",
+    ]);
+  });
+
   test("a dry run writes nothing and a missing file hashes as removed", async () => {
     const root = workspace();
     known = knowledge();

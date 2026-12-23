@@ -2306,3 +2306,49 @@ describe("a retry that replaces a value the caller sent", () => {
     expect(quiet).not.toEndWith("undefined");
   });
 });
+
+describe("prose a symbol write puts nowhere", () => {
+  const line = "document.body ignored: a symbol record holds no prose";
+  const symbol = {
+    type: "symbol",
+    id: "SYM-x",
+    properties: { title: "x", sourceFile: "src/keys.ts" },
+    document: { body: "Why." },
+  } as UpsertInput;
+
+  /** The readings listed for `input`, written to `paths`. */
+  async function listedFor(input: UpsertInput, paths?: string[]) {
+    const using = deps();
+    const written = paths?.map((path) => ({ path }));
+    const result = await executeUpsertRequest(input, CONTEXT, {
+      ...using,
+      execute: async () => ({
+        content: [],
+        structuredContent: payload(
+          written === undefined ? {} : { sourceWrites: written as never },
+        ),
+      }),
+    });
+    return result.structuredContent?.aliasesApplied;
+  }
+
+  test("is listed unless a Markdown file took it", async () => {
+    expect(await listedFor(symbol, [".kb/symbols.yaml"])).toEqual([line]);
+    expect(await listedFor(symbol)).toEqual([line]);
+    expect(
+      await listedFor(symbol, [".kb/symbols.yaml", "docs/x.md"]),
+    ).toBeUndefined();
+    expect(await listedFor(symbol, ["docs/x.MDX"])).toBeUndefined();
+    expect(await listedFor(symbol, ["docs/x.md.yaml"])).toEqual([line]);
+  });
+
+  test("is not listed for another type, a dry run or no prose", async () => {
+    for (const input of [
+      { ...symbol, type: "fact" },
+      { ...symbol, dryRun: true },
+      { ...symbol, document: { path: "x.yaml" } },
+      { type: "symbol", id: "SYM-x", properties: symbol.properties },
+    ] as UpsertInput[])
+      expect(await listedFor(input, [])).toBeUndefined();
+  });
+});

@@ -4,8 +4,8 @@
   "sourceFile": "packages/cli/src/public/operations/input-forms.ts",
   "symbol": "withReadings",
   "verdict": "not_applicable",
-  "note": "withReadings appends the readings to a finished result's data and text: it is not part of kb_coverage or kb_query and lists no rows",
+  "note": "withReadings lists the readings in a successful result, and a sent dropsReason the write made no use of: it is not kb_coverage or kb_query and returns no summary or full rows",
   "statementHash": "sha256:f281b04afd32085ef8cb99cb2634eafcbb2abf0737dd5242eac02e213d3af43f",
-  "codeHash": "sha256:29b7498a13349c9f92e1a39961f32420322698adb245e9dce0ee4d5e4cf28645",
-  "recordedAt": "2026-12-23T08:04:47.856Z"
+  "codeHash": "sha256:c7dba30f11a922cd055bb94013d524ee9e464c37f1216b2d4c8357e7fdc4ac9a",
+  "recordedAt": "2026-12-23T18:04:01.046Z"
 }

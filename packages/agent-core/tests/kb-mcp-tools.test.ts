@@ -121,6 +121,18 @@ describe("stampKibiWorkspace", () => {
 });
 
 describe("firm-edit reviews run the commit gate", () => {
+  test("reviewedSourceFiles gives a flat file to the one review without one", () => {
+    const files = (reviews: unknown[]) =>
+      reviewedSourceFiles("kb_review_firm_edit", {
+        reviews,
+        file: "src/flat.ts",
+      });
+    expect(files([{ symbol: "a" }])).toEqual(["src/flat.ts"]);
+    expect(files([{ path: "src/own.ts" }])).toEqual(["src/own.ts"]);
+    expect(files([{ symbol: "a" }, { symbol: "b" }])).toEqual([]);
+    expect(files([])).toEqual([]);
+  });
+
   test("reviewedSourceFiles names each reviewed file once", () => {
     const reviews = [
       { sourceFile: "src/a.ts" },

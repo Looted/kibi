@@ -21,15 +21,24 @@ export const PLANNED_FACTS_SCHEMA = {
   description:
     "Fact upsert payloads (type, id, properties, optional relationships and document) written before this payload as one batch, typically the applyPlan entries kb_model returned. They are validated in order and staged with the payload, so a requires_predicate or requires_property target that does not exist yet resolves, its claim_key is read from the plan, and one contradiction preview runs against the KB as it would be after the whole batch (result: stagedFacts, whatIf). A conflict the batch would introduce, such as an allow and a deny permission_rule on the same key, is refused as the commit would refuse it. Without dryRun the batch is atomic: every fact and the payload are written together, or a refusal writes nothing (no files, no store change, no pending-source receipt).",
   [ADVERTISED_DESCRIPTION]:
-    "Fact payloads (e.g. kb_model applyPlan entries) written before this one, atomically; dryRun only previews.",
+    "Facts (e.g. from kb_model applyPlan) written first, atomically; dryRun previews.",
   items: {
     type: "object",
+    additionalProperties: false,
     required: ["type", "id", "properties"],
     properties: {
       type: { type: "string", const: "fact" },
       id: { type: "string", minLength: 1 },
       properties: { type: "object" },
       relationships: RELATIONSHIPS_SCHEMA,
+      document: {
+        type: "object",
+        additionalProperties: false,
+        properties: {
+          path: { type: "string", minLength: 1 },
+          body: { type: "string" },
+        },
+      },
     },
   },
 } as const;

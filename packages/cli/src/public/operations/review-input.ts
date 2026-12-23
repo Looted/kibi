@@ -46,6 +46,8 @@ export function normalizeReviewInput(
   const { input } = reading;
   // A code location's file goes by the same names here as in the writes.
   readCodeFile(reading, [], "sourceFile");
+  // A flat file given under two names that differ, to be placed in its review.
+  const flatConflicts = reading.conflicts.length;
   if (Array.isArray(input.reviews))
     for (const index of input.reviews.keys())
       readCodeFile(reading, ["reviews", String(index)], "sourceFile");
@@ -55,6 +57,15 @@ export function normalizeReviewInput(
     ? flat.length > 0
     : flat.some((field) => NAMES_A_REVIEW.includes(field));
   if (!read) return normalizedOf(reading);
+  // The retry asks for it where the review is written: in the one review, or
+  // nowhere beside several, which leaves the flat fields out.
+  const oneReview = isOneReview(input.reviews) || !beside;
+  for (const [index, conflict] of reading.conflicts
+    .slice(0, flatConflicts)
+    .entries())
+    reading.conflicts[index] = oneReview
+      ? { ...conflict, path: ["reviews", "0", ...conflict.path] }
+      : { ...conflict, keep: true };
   if (isOneReview(input.reviews)) {
     for (const field of flat)
       readForms(reading, ["reviews", "0", field], [{ path: [field] }]);

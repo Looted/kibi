@@ -75,9 +75,23 @@
           "type": "array"
         },
         "plannedFacts": {
-          "description": "Fact payloads (e.g. kb_model applyPlan entries) written before this one, atomically; dryRun only previews.",
+          "description": "Facts (e.g. from kb_model applyPlan) written first, atomically; dryRun previews.",
           "items": {
+            "additionalProperties": false,
             "properties": {
+              "document": {
+                "additionalProperties": false,
+                "properties": {
+                  "body": {
+                    "type": "string"
+                  },
+                  "path": {
+                    "minLength": 1,
+                    "type": "string"
+                  }
+                },
+                "type": "object"
+              },
               "id": {
                 "minLength": 1,
                 "type": "string"

@@ -21,6 +21,7 @@ import {
 import {
   leftOutOfRetry,
   settledInput,
+  withReadings,
 } from "../../public/operations/input-forms.js";
 import type { NormalizedInput } from "../../public/operations/input-recovery.js";
 import {
@@ -829,7 +830,8 @@ export async function executeRecord(
   const normalizedRaw = normalizeRecordInput(
     raw as unknown as Record<string, unknown>,
   );
-  return recordNormalized(normalizedRaw, context, deps).catch(
+  return recordNormalized(normalizedRaw, context, deps).then(
+    (result) => withReadings(result, [], normalizedRaw.input),
     (error: unknown) => {
       // A retry that does not carry all that was sent names what it leaves.
       // Only a KbRejection carries a retry, so only one is ever rewritten.

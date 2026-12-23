@@ -2070,3 +2070,138 @@ describe("what the second review of the change found", () => {
     );
   });
 });
+
+describe("values a write would not record", () => {
+  test("a flat review's differing file is asked for where the review is", () => {
+    const review = {
+      requirementId: "REQ-a",
+      symbol: "limit",
+      verdict: "keeps",
+      note: "kept",
+    };
+    const file = { sourceFile: "src/a.ts", file: "src/b.ts" };
+    for (const input of [
+      { ...review, ...file },
+      { reviews: [review], ...file },
+    ])
+      expect(
+        normalizeReviewInput(input).conflicts?.map((conflict) => conflict.path),
+      ).toEqual([["reviews", "0", "sourceFile"]]);
+    // Beside several reviews the flat fields are left out, so nothing is asked.
+    const several = normalizeReviewInput({
+      reviews: [review, review],
+      ...file,
+    });
+    expect(
+      several.conflicts?.map((conflict) => [conflict.path, conflict.keep]),
+    ).toEqual([
+      [["sourceFile"], true],
+      [["reviews"], true],
+    ]);
+  });
+
+  test("a string document is the document body, unless it names a file", () => {
+    expect(reads({ ...req, document: "Why." }).input.document).toEqual({
+      body: "Why.",
+    });
+    for (const document of ["docs/a.md", " notes.MDX "]) {
+      const result = reads({ ...req, document });
+      expect(result.input.document).toBe(document);
+      expect(result.applied).toEqual([]);
+    }
+    const retry = { document: { body: "Why." } };
+    expect(leftOutLine({ document: "Why." }, retry, "")).toBeUndefined();
+    expect(leftOutLine({ document: "Other." }, retry, "")).toContain("Other.");
+  });
+
+  test("only a lone file name is left as written", () => {
+    for (const document of ["See docs/a.md", "a.md.bak", "a.mdx is stale"]) {
+      const result = reads({ ...req, document });
+      expect(result.input.document).toEqual({ body: document });
+      expect(result.applied).toEqual(["document read as document.body"]);
+    }
+    const other = leftOutLine({ other: "x" }, { other: { body: "x" } }, "");
+    expect(other).toContain('other = "x"');
+  });
+
+  test("an entry past the ninth of a list is read like the first", () => {
+    const fact = { type: "fact", id: "FACT-a", title: "T" };
+    const result = reads({
+      ...req,
+      plannedFacts: Array.from({ length: 11 }, () => ({ ...fact })),
+    });
+    expect((result.input.plannedFacts as Json[])[10]?.properties).toEqual({
+      title: "T",
+    });
+  });
+
+  test("a dropsReason is listed unless a note says it or nothing is written", () => {
+    const listed = (sent: Json, text: string) =>
+      (
+        withReadings(
+          { content: [], structuredContent: { warnings: [text] } },
+          [],
+          sent,
+        ).structuredContent as Json
+      ).aliasesApplied;
+    const line = "dropsReason ignored: the write drops no earlier reason";
+    const sent = { dropsReason: " it ended " };
+    expect(listed(sent, "it ended")).toEqual([line]);
+    expect(listed(sent, 'on the words it cites: "it ended"')).toBeUndefined();
+    expect(listed({ ...sent, dryRun: true }, "")).toBeUndefined();
+    expect(listed({}, "")).toBeUndefined();
+  });
+
+  test("the text says the new readings, grouped when the list is too long", () => {
+    const said = (data: Json, applied: string[]) =>
+      withReadings({ content: [], structuredContent: data }, applied);
+    const added = said({ aliasesApplied: ["a read as b"] }, ["c read as d"]);
+    expect(added.content).toEqual([
+      { type: "text", text: "Read as the canonical input: c read as d." },
+    ]);
+    expect(added.structuredContent).toEqual({
+      aliasesApplied: ["a read as b", "c read as d"],
+    });
+    const many = Array.from(
+      { length: 900 },
+      (_, row) =>
+        `rows[${row}].title read as the title of that row in properties`,
+    );
+    const grouped = said({}, many);
+    expect(grouped.content[0]).toEqual({
+      type: "text",
+      text: "Read as the canonical input: rows[*].title read as the title of that row in properties (900 rows: 0-899).",
+    });
+  });
+
+  test("an entry's own conflict stays in its entry beside a flat field", () => {
+    const review = { requirementId: "REQ-a", verdict: "keeps", note: "kept" };
+    const result = normalizeReviewInput({
+      reviews: [{ ...review, sourceFile: "a.ts", file: "b.ts" }],
+      symbol: "limit",
+    });
+    expect(result.conflicts?.map((conflict) => conflict.path)).toEqual([
+      ["reviews", "0", "sourceFile"],
+    ]);
+  });
+
+  test("a null end of a row is kept, so the row is refused for it", () => {
+    for (const [end, row] of [
+      ["from", { type: "relates_to", from: null, target: "REQ-b" }],
+      ["to", { type: "relates_to", to: null, target: "REQ-b" }],
+    ] as const) {
+      const result = normalizeUpsertInput({ ...req, relationships: [row] });
+      expect((result.input.relationships as Json[])[0]?.[end]).toBeNull();
+    }
+  });
+
+  test("a named key is never put on a list", () => {
+    for (const container of ["properties", "document"]) {
+      const result = reads({ ...req, [container]: [], title: "T", body: "B" });
+      expect(result.input[container]).toEqual([]);
+      expect(JSON.stringify(result.input)).toContain(
+        container === "properties" ? '"title":"T"' : '"body":"B"',
+      );
+    }
+  });
+});

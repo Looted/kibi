@@ -86,11 +86,9 @@ export async function executeSupersede(
   const normalized = normalizeSupersedeInput(
     given as unknown as Record<string, unknown>,
   );
-  const result = await supersede(
-    settledInput<SupersedeInput>(normalized),
-    context,
-  );
-  return withReadings(result, normalized.applied);
+  const input = settledInput<SupersedeInput>(normalized);
+  const result = await supersede(input, context);
+  return withReadings(result, normalized.applied, input);
 }
 
 async function supersede(

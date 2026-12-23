@@ -749,7 +749,7 @@ export class Harness {
       text
         // Hashes of documents and payloads carry the time they were written.
         .replace(
-          /"(payload_hash|beforeHash|afterHash|hash)":"[a-f0-9]{16,}"/g,
+          /"(payload_hash|beforeHash|afterHash|hash|workspaceSnapshot)":"[a-f0-9]{16,}"/g,
           '"$1":"<hash>"',
         )
         .replace(/"(\w*[Tt]ree)":"[a-f0-9]{40}"/g, '"$1":"<tree>"')

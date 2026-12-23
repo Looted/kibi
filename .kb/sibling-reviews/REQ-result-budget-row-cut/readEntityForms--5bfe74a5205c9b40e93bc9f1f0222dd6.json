@@ -6,6 +6,6 @@
   "verdict": "not_applicable",
   "note": "readEntityForms moves an entity's fields into properties and document before validation: it serves write inputs and write results, which are never paged or cut to rows",
   "statementHash": "sha256:90030182847392bae6aae4fd1fd77aae332dff54b08154281053f0e49879e4e4",
-  "codeHash": "sha256:824a879f5c2879a2ac114b8c60b3173fd7a8b0c97846abe01d9a4668f7fe8090",
-  "recordedAt": "2026-12-23T11:42:57.304Z"
+  "codeHash": "sha256:83cd0fb6ab784dd93cc40eb64b7525bfa87ede363d72a4c8c5399584c5c28fb3",
+  "recordedAt": "2026-12-23T18:04:01.046Z"
 }

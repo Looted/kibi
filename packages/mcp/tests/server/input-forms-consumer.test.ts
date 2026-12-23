@@ -228,6 +228,114 @@ async function refusedTwice(
 
 const RULE = "Sessions must end after one hour of inactivity.";
 
+describe("a planned fact", () => {
+  const fact = {
+    type: "fact",
+    id: "FACT-planned-seen",
+    title: "Keys were seen to expire",
+    status: "active",
+    fact_kind: "observation",
+  };
+  const requirement = {
+    type: "req",
+    id: "REQ-planned-keys",
+    properties: { title: "Planned keys", status: "open" },
+    document: {
+      body: "Keys of a planned kind must be listed for their owner.",
+    },
+    why: "Owners asked to see them.",
+  };
+
+  test("is refused for a key or a differing copy that would not be recorded", async () => {
+    const withKey = { ...fact, statement: "zed", why: "asked for" };
+    const refused = cli(canonical, "upsert", {
+      ...requirement,
+      plannedFacts: [withKey],
+    });
+    expect(refused.status).toBe("error");
+    await refusedTwice(
+      "kb_upsert",
+      "upsert",
+      { ...requirement, plannedFacts: [withKey] },
+      ["must NOT have additional properties: statement", "zed"],
+    );
+    await refusedTwice(
+      "kb_supersede",
+      "supersede",
+      {
+        from: "REQ-key-expiry",
+        to: "REQ-key-expiry-planned",
+        statement: "API keys must expire ten days after they are created.",
+        why: "The security review on Monday asked for a much shorter lifetime.",
+        origin: { kind: "human", ref: "ten days" },
+        plannedFacts: [withKey],
+      },
+      ["must NOT have additional properties: statement"],
+    );
+    await refusedTwice(
+      "kb_upsert",
+      "upsert",
+      {
+        ...requirement,
+        plannedFacts: [{ ...fact, properties: { title: "Another title" } }],
+      },
+      ["plannedFacts[0].properties.title and plannedFacts[0].title"],
+    );
+  }, 600_000);
+
+  test("is planned as one document however its path is written, and refused outside the workspace", () => {
+    const { title, status, fact_kind, ...rest } = fact;
+    const planFor = (documentPath: string) =>
+      cli(canonical, "supersede", {
+        from: "REQ-key-expiry",
+        to: "REQ-key-expiry-planned",
+        statement: "API keys must expire ten days after they are created.",
+        why: "The security review on Monday asked for a much shorter key lifetime after an incident.",
+        origin: { kind: "human", ref: "ten days" },
+        plannedFacts: [
+          {
+            ...rest,
+            properties: { title, status, fact_kind },
+            document: { path: documentPath, body: "Seen on Monday." },
+          },
+        ],
+      });
+    const relative = ".kb/facts/FACT-planned-seen.md";
+    const hashOf = (answer: Json) => (answer.data as Json)?.planHash;
+    const plain = planFor(relative);
+    expect(hashOf(plain), JSON.stringify(plain)).toBeString();
+    for (const spelling of [
+      `./${relative}`,
+      relative.replaceAll("/", "\\"),
+      path.join(canonical, relative),
+    ])
+      expect(hashOf(planFor(spelling))).toBe(hashOf(plain));
+    const outside = planFor(path.join(path.dirname(canonical), "FACT.md"));
+    expect(outside.status).toBe("error");
+    expect(JSON.stringify(outside.error)).toContain("document.path must be");
+  }, 600_000);
+
+  test("takes a document given as text as its body", async () => {
+    const { title, status, fact_kind, ...rest } = fact;
+    const properties = { title, status, fact_kind };
+    await same(
+      "kb_upsert",
+      "upsert",
+      {
+        ...requirement,
+        plannedFacts: [
+          { ...rest, properties, document: { body: "Seen on Monday." } },
+        ],
+      },
+      {
+        ...requirement,
+        plannedFacts: [{ ...rest, properties, document: "Seen on Monday." }],
+      },
+      ["plannedFacts[0].document read as plannedFacts[0].document.body"],
+    );
+  }, 600_000);
+});
+
 describe("one value given in two forms", () => {
   test("is recorded once by kb_upsert, and the copy is listed", async () => {
     const base = {
@@ -740,6 +848,61 @@ const REFUSED: Readonly<Record<string, { route: string; input: Json }>> = {
   },
   kb_apply_plan: { route: "apply-plan", input: { plan: "zz-marker" } },
 };
+
+describe("a value a write records nowhere", () => {
+  test("is listed as ignored by kb_upsert for a symbol's prose", async () => {
+    for (const given of [{ body: "Why." }, { document: "Why." }]) {
+      const symbol = await mcp("kb_upsert", {
+        type: "symbol",
+        id: "SYM-prose-nowhere",
+        title: "expireKey",
+        status: "active",
+        sourceFile: "src/keys.ts",
+        ...given,
+      });
+      expect(symbol.failed, symbol.text).toBe(false);
+      expect((symbol.envelope.data as Json).aliasesApplied).toContain(
+        "document.body ignored: a symbol record holds no prose",
+      );
+    }
+  }, 600_000);
+
+  test("is listed as ignored by kb_upsert and kb_review_firm_edit", async () => {
+    const dropsReason = "the person dropped it";
+    const upsert = await mcp("kb_upsert", {
+      type: "fact",
+      id: "FACT-unused-reason",
+      properties: {
+        title: "Unused",
+        status: "active",
+        fact_kind: "observation",
+      },
+      dropsReason,
+    });
+    expect(upsert.failed, upsert.text).toBe(false);
+    expect((upsert.envelope.data as Json).aliasesApplied).toEqual([
+      "dropsReason ignored: the write drops no earlier reason",
+    ]);
+    const review = cli(canonical, "review-firm-edit", {
+      dryRun: true,
+      reviews: [
+        {
+          requirementId: "REQ-key-expiry",
+          sourceFile: "src/keys.ts",
+          symbol: "expireKey",
+          verdict: "keeps",
+          note: "Still ninety days.",
+          statementVersion: firmEditStatementVersion(STATEMENT),
+          testId: "TEST-none",
+        },
+      ],
+    });
+    expect(
+      (review.data as Json).aliasesApplied,
+      JSON.stringify(review),
+    ).toEqual(["reviews[0].testId ignored: a keeps review does not record it"]);
+  }, 600_000);
+});
 
 describe("a refused write's retry", () => {
   test("keeps or names each value sent, for each operation that recovers input", async () => {

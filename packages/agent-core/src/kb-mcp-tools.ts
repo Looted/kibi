@@ -251,17 +251,25 @@ export function reviewedSourceFiles(
   if (operation !== "kb_review_firm_edit" || payload.dryRun === true) return [];
   // One review written flat is read as reviews: [it].
   const reviews = Array.isArray(payload.reviews) ? payload.reviews : [payload];
+  // A flat file beside one review is that review's file.
+  const flat = reviews.length === 1 ? reviewFile(payload) : undefined;
   return [
     ...new Set(
       reviews.flatMap((review) => {
         if (!isRecord(review)) return [];
-        const file = REVIEW_FILE_NAMES.map((name) => review[name]).find(
-          (value) => typeof value === "string" && value.length > 0,
-        );
-        return file === undefined ? [] : [file as string];
+        const file = reviewFile(review) ?? flat;
+        return file === undefined ? [] : [file];
       }),
     ),
   ];
+}
+
+function reviewFile(
+  review: Readonly<Record<string, unknown>>,
+): string | undefined {
+  return REVIEW_FILE_NAMES.map((name) => review[name]).find(
+    (value): value is string => typeof value === "string" && value.length > 0,
+  );
 }
 
 /**

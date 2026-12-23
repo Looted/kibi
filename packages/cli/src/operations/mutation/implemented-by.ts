@@ -805,6 +805,22 @@ export async function withDryRunRetry(
 }
 
 /**
+ * The line for prose sent with a symbol that the write put nowhere: a symbol is
+ * recorded in .kb/symbols.yaml, which holds no document body.
+ */
+function unwrittenProse(
+  input: UpsertInput,
+  result: OperationResult<UpsertPayload>,
+): string[] {
+  if (input.type !== "symbol" || input.dryRun === true) return [];
+  const written = result.structuredContent?.sourceWrites ?? [];
+  return input.document?.body === undefined ||
+    written.some((write) => /\.mdx?$/i.test(write.path))
+    ? []
+    : ["document.body ignored: a symbol record holds no prose"];
+}
+
+/**
  * kb_upsert as requested, with a relationship written as {type, target} (the
  * `.kb` manifests' shape) read as {from, to, type} when the entity can start
  * it, and refused with the {from, to, type} retry when it cannot. The result
@@ -835,7 +851,11 @@ export async function executeUpsertRequest(
     throw await withUpsertRetry(refusal, input, context, deps);
   }
   const result = await writeUpsertRequest(input, context, deps);
-  return withReadings(result, normalized.applied);
+  return withReadings(
+    result,
+    [...normalized.applied, ...unwrittenProse(input, result)],
+    input,
+  );
 }
 
 /**
