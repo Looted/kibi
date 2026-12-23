@@ -4,11 +4,11 @@
   "sourceFile": "packages/core/src/kb.pl",
   "symbol": "kb_attach",
   "verdict": "keeps",
-  "note": "The only kb.pl change makes literal_to_value keep rule_ir, argument_constants, argument_aliases and origin as raw JSON text when reading stored triples; attaching with rdf_persistency is unchanged.",
+  "note": "The file only gained kb_use_core_module, which loads a named core module; this predicate is unchanged and writes, commits, saves and migrates as before.",
   "statementHash": "sha256:3abf43ef211d26db65f5890f30418e3bc6de674d9fd89f0c902a9d821b4200e1",
-  "codeHash": "sha256:bbaf268e1120b6f62ba94987a688d62a78f10c1b5f53d96701794bc0d694f35e",
+  "codeHash": "sha256:f611c3cd6cee30d21e971adfafd1e800d29bb9e984938651d9a471a272790f90",
   "startLine": 1,
-  "endLine": 4160,
-  "stripFrom": 4160,
-  "recordedAt": "2026-12-23T01:39:58.454Z"
+  "endLine": 4186,
+  "stripFrom": 4186,
+  "recordedAt": "2026-12-23T08:07:24.361Z"
 }
