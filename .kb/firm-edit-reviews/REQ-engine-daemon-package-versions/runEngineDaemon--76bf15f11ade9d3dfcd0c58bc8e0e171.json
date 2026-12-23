@@ -4,11 +4,11 @@
   "sourceFile": "packages/cli/src/engine.ts",
   "symbol": "runEngineDaemon",
   "verdict": "keeps",
-  "note": "The only change adds the core-module loader to the goals that run without the client's read limits; version handshake, client replacement, doctor reporting and the single-writer protocol are untouched.",
+  "note": "The new certificates command and the check frame run behind the same version refusal as every other request; handshake, stop and client replacement are unchanged.",
   "statementHash": "sha256:c5f74a923d19597827d14c1d6fe6ea3ba0234a31133a81e4b4561fecf4ed488f",
-  "codeHash": "sha256:9e13b16661eb4d60ea1e35f47b0b976216eaad1494a71ddcc4814d69a6a8bec0",
-  "startLine": 2611,
-  "endLine": 3468,
-  "codeLines": 772,
-  "recordedAt": "2026-12-23T07:52:02.591Z"
+  "codeHash": "sha256:16e3d7d291ab1d37f59f789eac01dc6c42a2ba144d779a25eab34731f71198cf",
+  "startLine": 2607,
+  "endLine": 3490,
+  "codeLines": 796,
+  "recordedAt": "2026-12-23T11:11:04.223Z"
 }

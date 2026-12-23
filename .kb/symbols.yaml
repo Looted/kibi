@@ -67494,13 +67494,13 @@ symbols:
       - type: implements
         target: REQ-sync-quarantine-test-source-whose-proof
   - id: SYM-engine-goal-guard-check
-    title: goalGuardCheck
+    title: goalCheckFailure
     sourceFile: packages/cli/src/engine-query-guard.ts
     status: active
     symbol_role: behavioral
     origin:
       kind: agent
-      recorded_at: 2026-12-22T21:22:15.224Z
+      recorded_at: 2026-12-23T10:44:32.621Z
     relationships:
       - type: covered_by
         target: TEST-engine-socket-goal-allow-list
@@ -67641,19 +67641,6 @@ symbols:
         target: TEST-cli-typed-values-read-back
       - type: implements
         target: REQ-kibi-read-back-text-property-schema
-  - id: SYM-engine-query-guard-goal-refusal
-    title: goalRefusal
-    status: active
-    sourceFile: packages/cli/src/engine-query-guard.ts
-    symbol_role: behavioral
-    origin:
-      kind: agent
-      recorded_at: 2026-12-23T02:15:38.923Z
-    relationships:
-      - type: covered_by
-        target: TEST-engine-socket-goal-allow-list
-      - type: implements
-        target: REQ-engine-daemon-refuse-goal-sent-query
   - id: SYM-receipt-history-admit-extracted-sources
     title: admitExtractedSources
     status: active
@@ -67746,6 +67733,56 @@ symbols:
         target: TEST-engine-socket-goal-allow-list
       - type: implements
         target: REQ-engine-client-core-modules-from-engine
+  - id: SYM-prolog-check-goal
+    title: PrologProcess.checkGoal
+    status: active
+    sourceFile: packages/cli/src/prolog.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T10:44:38.087Z
+    relationships:
+      - type: covered_by
+        target: TEST-engine-socket-goal-allow-list
+      - type: implements
+        target: REQ-engine-daemon-refuse-goal-sent-query
+  - id: SYM-prolog-json-decode-json-binding
+    title: decodeJsonBinding
+    status: active
+    sourceFile: packages/cli/src/public/operations/prolog-json.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T10:44:41.376Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-operation-interface-parity
+      - type: implements
+        target: REQ-kibi-operation-interface-parity
+  - id: SYM-engine-types-engine-command
+    title: EngineCommandV1
+    status: active
+    sourceFile: packages/cli/src/engine-types.d.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T10:44:44.547Z
+  - id: SYM-runtime-types-engine-command
+    title: EngineCommandV1
+    status: active
+    sourceFile: packages/cli/src/public/operations/runtime-types.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T10:44:47.412Z
+  - id: SYM-runtime-engine-command
+    title: EngineCommandV1
+    status: active
+    sourceFile: packages/runtime/src/engine.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T10:44:50.706Z
   - id: SYM-git-change-snapshot-read-blobs-in-batches
     title: readBlobsInBatches
     status: active
@@ -67774,3 +67811,16 @@ symbols:
         target: TEST-kibi-sibling-rule-verdicts
       - type: executable_for
         target: TEST-source-analysis-v2-contract
+  - id: SYM-pending-source-branch-committed-blobs
+    title: committedBlobs
+    sourceFile: packages/cli/src/utils/pending-source-branch.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T17:35:55.823Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-pending-receipt-committed-elsewhere
+      - type: implements
+        target: REQ-kibi-pending-receipt-committed-elsewhere
