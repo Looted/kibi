@@ -68,3 +68,32 @@ test("sync refuses a front matter line that lost its key", () => {
   expect(output).toContain("incomplete explicit mapping pair");
   expect(ws.kibi(["check"]).status).not.toBe(0);
 });
+
+test("sync reads the empty key that an upsert wrote", () => {
+  const ws = createConsumerWorkspace("kibi-yaml-quoted-empty-key-");
+  workspace = ws;
+  const upsert = ws.kibi(["upsert"], {
+    input: {
+      type: "fact",
+      id: "FACT-ps",
+      properties: {
+        title: "ps",
+        status: "active",
+        fact_kind: "predicate_schema",
+        predicate_name: "p",
+        predicate_namespace: "app",
+        predicate_arity: 1,
+        argument_names: ["unit"],
+        argument_types: ["string"],
+        argument_constants: { unit: ["none"] },
+        argument_aliases: { unit: { "": "none" } },
+      },
+    },
+  });
+  expect(upsert.stderr).toBe("");
+  expect(upsert.status).toBe(0);
+
+  const sync = ws.kibi(["sync"]);
+  expect(sync.stderr).toBe("");
+  expect(sync.status).toBe(0);
+});

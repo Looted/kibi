@@ -19,6 +19,7 @@
 import { load } from "js-yaml";
 import {
   Document,
+  Scalar,
   type Tags,
   isCollection,
   isScalar,
@@ -54,7 +55,8 @@ export interface FrontmatterParseResult {
  * relationship shards, and it parses them several times faster than `yaml` v2.
  * `yaml` v2 writes files and edits the ones whose comments and layout must
  * survive. Unquoted ISO timestamps read as `Date`, and `yes`, `no`, `on` and
- * `off` stay strings. A mapping entry with an empty or null key is refused.
+ * `off` stay strings. A mapping entry whose key was left out or reads as null is
+ * refused; a quoted `''` or "null" is a key like any other.
  */
 export function parseYaml(text: string): unknown {
   if (!text || !text.trim()) {
@@ -80,12 +82,16 @@ function mayHaveBlankKey(value: unknown, seen: Set<object>): boolean {
   );
 }
 
-/** Tells a blank key from a quoted "null", which only the syntax tree can. */
+/** Tells a lost key from a quoted one, which only the syntax tree can. */
 function refuseBlankKeys(text: string): void {
   visit(parseDocument(text, { strict: false }), {
     Pair(_, pair) {
-      const key: unknown = isScalar(pair.key) ? pair.key.value : pair.key;
-      if (key === null || key === "") {
+      const { key } = pair;
+      const quoted =
+        isScalar(key) &&
+        (key.type === Scalar.QUOTE_SINGLE || key.type === Scalar.QUOTE_DOUBLE);
+      const value: unknown = isScalar(key) ? key.value : key;
+      if (value === null || (value === "" && !quoted)) {
         throw new Error(
           "incomplete explicit mapping pair: a mapping entry has an empty or null key",
         );
@@ -95,13 +101,15 @@ function refuseBlankKeys(text: string): void {
 }
 
 /**
- * Text that `js-yaml` reads as something else than a string when left plain,
- * though `yaml` v2 reads it as one.
+ * Text that is quoted on writing because some reader would take it for
+ * something else than a string when left plain, though `yaml` v2 reads it as
+ * one: what `js-yaml` resolves, and the booleans and base-60 numbers that
+ * YAML 1.1 readers resolve.
  */
 const QUOTED_FOR_READER = {
-  tag: "tag:kibi,2026:quoted-for-js-yaml",
+  tag: "tag:kibi,2026:quoted-for-other-readers",
   default: true,
-  test: /^(?:[-+]?0b[01_]+|[-+]0[ox][0-9a-fA-F_]+|<<|\uFEFF[\s\S]*)$/,
+  test: /^(?:[-+]?0b[01_]+|[-+]0[ox][0-9a-fA-F_]+|<<|\uFEFF[\s\S]*|y|Y|yes|Yes|YES|n|N|no|No|NO|on|On|ON|off|Off|OFF|[-+]?[0-9][0-9_]*(?::[0-9_]+)+(?:\.[0-9_]*)?)$/,
   identify: () => false,
   resolve: (text: string) => text,
 };

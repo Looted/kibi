@@ -4229,21 +4229,6 @@ symbols:
         target: TEST-mcp-suggest-predicates
       - type: implements
         target: REQ-mcp-suggest-predicates
-  - id: SYM-handleKbSymbolsRefresh
-    title: handleKbSymbolsRefresh
-    status: active
-    sourceFile: packages/mcp/src/tools/symbols.ts
-    granularity_reason: legacy-link
-    symbol_role: behavioral
-    relationships:
-      - type: covered_by
-        target: TEST-005
-      - type: covered_by
-        target: TEST-agent-kibi-interface-selection
-      - type: covered_by
-        target: TEST-kibi-change-to-proof-plan-compiler
-      - type: implements
-        target: REQ-002
   - id: SYM-handleKbUpsert
     title: handleKbUpsert
     status: active
@@ -7560,21 +7545,6 @@ symbols:
         target: TEST-test-journaled-engine-harness
       - type: implements
         target: REQ-opencode-kibi-plugin-v1
-  - id: SYM-refreshCoordinatesForSymbolId
-    title: refreshCoordinatesForSymbolId
-    status: active
-    sourceFile: packages/mcp/src/tools/symbols.ts
-    granularity_reason: legacy-link
-    symbol_role: behavioral
-    relationships:
-      - type: covered_by
-        target: TEST-005
-      - type: covered_by
-        target: TEST-agent-kibi-interface-selection
-      - type: covered_by
-        target: TEST-kibi-change-to-proof-plan-compiler
-      - type: implements
-        target: REQ-002
   - id: SYM-refreshManifestCoordinates
     title: refreshManifestCoordinates
     sourceFile: packages/cli/src/commands/sync/manifest.ts
@@ -7747,21 +7717,6 @@ symbols:
         target: TEST-kibi-fresh-verification-receipts
       - type: covered_by
         target: TEST-kibi-verification-receipts-v2
-  - id: SYM-resolveManifestPath
-    title: resolveManifestPath
-    status: active
-    sourceFile: packages/mcp/src/tools/symbols.ts
-    granularity_reason: legacy-link
-    symbol_role: behavioral
-    relationships:
-      - type: covered_by
-        target: TEST-005
-      - type: covered_by
-        target: TEST-agent-kibi-interface-selection
-      - type: covered_by
-        target: TEST-kibi-change-to-proof-plan-compiler
-      - type: implements
-        target: REQ-002
   - id: SYM-resolveSkillFilePath
     title: resolveSkillFilePath
     sourceFile: packages/cli/src/public/skill-system/paths.ts
@@ -27415,40 +27370,6 @@ symbols:
     origin:
       kind: agent
       recorded_at: 2026-10-19T12:23:47.690Z
-    relationships:
-      - type: covered_by
-        target: TEST-symbol-sourcefile-workspace-confinement
-      - type: implements
-        target: REQ-symbol-sourcefile-workspace-confinement
-  - id: SYM-mcp-resolveWorkspaceSourceAbsolute
-    title: resolveWorkspaceSourceAbsolute
-    status: active
-    tags:
-      - security
-      - symbols
-      - mcp
-    sourceFile: packages/mcp/src/workspace-path.ts
-    symbol_role: behavioral
-    origin:
-      kind: agent
-      recorded_at: 2026-10-19T12:23:50.261Z
-    relationships:
-      - type: covered_by
-        target: TEST-symbol-sourcefile-workspace-confinement
-      - type: implements
-        target: REQ-symbol-sourcefile-workspace-confinement
-  - id: SYM-mcp-normalizeRepoRelativePath
-    title: normalizeRepoRelativePath
-    status: active
-    tags:
-      - security
-      - symbols
-      - mcp
-    sourceFile: packages/mcp/src/workspace-path.ts
-    symbol_role: behavioral
-    origin:
-      kind: agent
-      recorded_at: 2026-10-19T12:28:31.780Z
     relationships:
       - type: covered_by
         target: TEST-symbol-sourcefile-workspace-confinement
@@ -65219,9 +65140,11 @@ symbols:
       recorded_at: 2026-12-22T02:22:29.129Z
     relationships:
       - type: covered_by
+        target: TEST-cli-typed-values-read-back
+      - type: covered_by
         target: TEST-kibi-entity-relationship-schema-roundtrip
       - type: implements
-        target: REQ-004
+        target: REQ-kibi-read-back-numeric-entity-property
   - id: SYM-domain-zod-serialize-typed-fact-fields
     title: serializeTypedFactFields
     sourceFile: packages/cli/src/public/schemas/domain-codec.ts
@@ -65232,9 +65155,11 @@ symbols:
       recorded_at: 2026-12-22T02:22:40.992Z
     relationships:
       - type: covered_by
+        target: TEST-cli-typed-values-read-back
+      - type: covered_by
         target: TEST-kibi-entity-relationship-schema-roundtrip
       - type: implements
-        target: REQ-004
+        target: REQ-kibi-read-back-numeric-entity-property
   - id: SYM-domain-zod-generate-entities-prolog
     title: generateEntitiesProlog
     sourceFile: packages/cli/src/public/schemas/domain-zod.ts
@@ -65260,7 +65185,7 @@ symbols:
       - type: covered_by
         target: TEST-kibi-entity-relationship-schema-roundtrip
       - type: implements
-        target: REQ-004
+        target: REQ-005
   - id: SYM-yaml-parse-yaml
     title: parseYaml
     sourceFile: packages/cli/src/utils/yaml-frontmatter.ts
@@ -65335,6 +65260,8 @@ symbols:
       kind: agent
       recorded_at: 2026-12-22T02:24:03.086Z
     relationships:
+      - type: covered_by
+        target: TEST-mcp-skills-resource-discoverability
       - type: covered_by
         target: TEST-skill-cli-load-validate
       - type: implements
@@ -65530,7 +65457,7 @@ symbols:
       - type: covered_by
         target: TEST-kibi-entity-relationship-schema-roundtrip
       - type: implements
-        target: REQ-004
+        target: REQ-005
   - id: SYM-domain-zod-generate-domain-tables
     title: generateDomainTables
     sourceFile: packages/cli/src/public/schemas/domain-zod.ts
@@ -65544,45 +65471,6 @@ symbols:
         target: TEST-kibi-entity-relationship-schema-roundtrip
       - type: implements
         target: REQ-004
-  - id: SYM-symbols-read-coordinate-artifact
-    title: readCoordinateArtifact
-    sourceFile: packages/mcp/src/tools/symbols.ts
-    status: active
-    symbol_role: behavioral
-    origin:
-      kind: agent
-      recorded_at: 2026-12-22T22:07:06.416Z
-    relationships:
-      - type: covered_by
-        target: TEST-mcp-coordinate-artifact-fail-closed
-      - type: implements
-        target: REQ-generated-coordinate-publication
-  - id: SYM-symbols-write-coordinate-artifact
-    title: writeCoordinateArtifact
-    sourceFile: packages/mcp/src/tools/symbols.ts
-    status: active
-    symbol_role: behavioral
-    origin:
-      kind: agent
-      recorded_at: 2026-12-22T22:07:14.481Z
-    relationships:
-      - type: covered_by
-        target: TEST-mcp-coordinate-artifact-fail-closed
-      - type: implements
-        target: REQ-generated-coordinate-publication
-  - id: SYM-symbols-write-legacy-coordinate-artifact
-    title: writeLegacyCoordinateArtifact
-    sourceFile: packages/mcp/src/tools/symbols.ts
-    status: active
-    symbol_role: behavioral
-    origin:
-      kind: agent
-      recorded_at: 2026-12-22T22:07:22.054Z
-    relationships:
-      - type: covered_by
-        target: TEST-mcp-coordinate-artifact-fail-closed
-      - type: implements
-        target: REQ-generated-coordinate-publication
   - id: SYM-firm-edit-code-symbol-span
     title: SymbolSpan
     sourceFile: packages/cli/src/public/impact/firm-edit-code.ts
@@ -68239,6 +68127,14 @@ symbols:
         target: TEST-engine-socket-goal-allow-list
       - type: implements
         target: REQ-engine-client-core-modules-from-engine
+  - id: SYM-stryker-mcp-conf-mcp-mutation-shards
+    title: MCP_MUTATION_SHARDS
+    status: active
+    sourceFile: stryker.mcp.conf.mjs
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T15:53:59.888Z
   - id: SYM-prolog-check-goal
     title: PrologProcess.checkGoal
     status: active
@@ -68330,3 +68226,18 @@ symbols:
         target: TEST-kibi-pending-receipt-committed-elsewhere
       - type: implements
         target: REQ-kibi-pending-receipt-committed-elsewhere
+  - id: SYM-origin-backfill-with-backfilled-origin
+    title: withBackfilledOrigin
+    sourceFile: packages/cli/src/operations/migration/origin-backfill.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T20:50:51.871Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-schema6-migration
+      - type: covered_by
+        target: TEST-kibi-schema6-migration-cli
+      - type: implements
+        target: REQ-kibi-schema6-migration-v2

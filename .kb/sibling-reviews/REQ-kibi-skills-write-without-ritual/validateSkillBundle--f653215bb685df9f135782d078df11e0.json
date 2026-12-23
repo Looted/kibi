@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-skills-write-without-ritual",
+  "sourceFile": "packages/runtime/src/skill-system/validation.ts",
+  "symbol": "validateSkillBundle",
+  "verdict": "not_applicable",
+  "note": "It parses a skill's manifest and body and does not change how any skill presents a write.",
+  "statementHash": "sha256:3a9fb49ec1d8956697a8c7223811be2b8f89ac20bcf1ebafcbe3584938c7acf4",
+  "codeHash": "sha256:5b5716d72b812a4386da62de33a51a4f428140d09e97580a20d0b7cfa183bd31",
+  "recordedAt": "2026-12-23T20:31:14.376Z"
+}
