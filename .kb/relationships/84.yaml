@@ -573,3 +573,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-ed6ddd2be76e
+  - type: assumes
+    from: SCEN-agent-hooks-nested-checkout-own-source-counted
+    to: FACT-PROP-2C5B9EDC475DBF49
+    created_at: 2026-12-23T09:18:20.528Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-861c0d06e4ac
