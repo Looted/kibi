@@ -93,6 +93,16 @@ class ClassVocabularyAlignment {
   }
 }
 
+class ClassPropertyAlignment {
+  readonly id = "class-property";
+  private readonly choice = "PROP-1";
+  async rankProperties() {
+    return {
+      decisions: [{ claimKey: "CLAIM-1", choice: this.choice, confidence: 1 }],
+    };
+  }
+}
+
 class ClassSearchHints {
   readonly id = "class-hints";
   readonly model = "test-model";
@@ -115,6 +125,7 @@ describe("validateKibiPlugin class-instance capability this-binding", () => {
         symbolExtractor: new ClassSymbolExtractor(),
         symbolExtractorV2: new ClassSymbolExtractorV2(),
         vocabularyAlignment: new ClassVocabularyAlignment(),
+        propertyAlignment: new ClassPropertyAlignment(),
         searchHints: new ClassSearchHints(),
       },
     });
@@ -153,6 +164,10 @@ describe("validateKibiPlugin class-instance capability this-binding", () => {
     const compared =
       await plugin.capabilities.vocabularyAlignment!.compareClaims({} as never);
     expect(compared.judgments[0]?.pairKey).toBe("SUBJ-1");
+
+    const properties =
+      await plugin.capabilities.propertyAlignment!.rankProperties({} as never);
+    expect(properties.decisions[0]?.choice).toBe("PROP-1");
 
     const hints = await plugin.capabilities.searchHints!.hint({} as never);
     expect(hints.hints[0]?.id).toBe("REQ-1");

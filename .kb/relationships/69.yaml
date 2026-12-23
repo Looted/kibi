@@ -573,10 +573,45 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-fe621ddd1a73
-  - type: covered_by
-    from: SYM-smoke-parse-smoke-args
-    to: TEST-slice3-zero-orphan-and-node-matrix
-    created_at: 2026-12-21T19:03:03.698Z
+  - type: assumes
+    from: SCEN-NEG-core-entity-memo-retention
+    to: FACT-NEG-core-entity-memo-retention
+    created_at: 2026-12-22T23:04:03.070Z
     created_by: kibi/upsert
     source: mcp://kibi/upsert
-    id: rel-3afbe11caee9
+    id: rel-ad32612fece2
+  - type: verified_by
+    from: SCEN-NEG-core-entity-memo-retention
+    to: TEST-core-entity-memo-retention
+    created_at: 2026-12-22T23:04:03.155Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-e2c179a64c3f
+  - type: covered_by
+    from: SYM-smoke-parse-smoke-args
+    to: TEST-ci-zero-orphan-and-node-matrix
+    created_at: 2026-12-22T20:20:20.300Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-08fd1bd86d47
+  - type: covered_by
+    from: SYM-tokenizer-word-piece-tokenizer-unk-id
+    to: TEST-plugin-local-semantic
+    created_at: 2026-12-21T22:30:07.039Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-12d4750f875a
+  - type: implements
+    from: SYM-tokenizer-word-piece-tokenizer-unk-id
+    to: REQ-local-semantic-feature-extraction
+    created_at: 2026-12-21T23:08:26.127Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-3b5d49756200
+  - type: assumes
+    from: SCEN-NEG-develop-push-reuse-passing-pull-request-VIOLATED
+    to: FACT-NEG-develop-push-reuse-passing-pull-request-VIOLATED
+    created_at: 2026-12-21T14:18:48.534Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-b2cc1f6ca2d0

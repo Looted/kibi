@@ -4,11 +4,11 @@
   "sourceFile": "packages/cli/src/engine.ts",
   "symbol": "runEngineDaemon",
   "verdict": "keeps",
-  "note": "Daemon handshake and package-version rejection are preserved; only engine.check.rule validation and query goal sandboxing changed.",
+  "note": "The only change adds the core-module loader to the goals that run without the client's read limits; version handshake, client replacement, doctor reporting and the single-writer protocol are untouched.",
   "statementHash": "sha256:c5f74a923d19597827d14c1d6fe6ea3ba0234a31133a81e4b4561fecf4ed488f",
-  "codeHash": "sha256:b89df5057e1e3e83295625198f84aac4662136a79d4a3430cacf0ebf1287f903",
-  "startLine": 2569,
-  "endLine": 3425,
+  "codeHash": "sha256:9e13b16661eb4d60ea1e35f47b0b976216eaad1494a71ddcc4814d69a6a8bec0",
+  "startLine": 2611,
+  "endLine": 3468,
   "codeLines": 772,
-  "recordedAt": "2026-12-21T15:30:08.884Z"
+  "recordedAt": "2026-12-23T07:52:02.591Z"
 }

@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-docs-site-analytics",
+  "sourceFile": "docs-site/benchmarks-chart.ts",
+  "symbol": "benchmarksShareSvg",
+  "verdict": "not_applicable",
+  "note": "benchmarksShareSvg only produces the standalone scatter SVG string, which carries no script, analytics loader or website ID, so analytics loading is unaffected.",
+  "statementHash": "sha256:20198ce504791c319ba77b6c9e88c1c808988b84b5d92d9fb2194afb40c36234",
+  "codeHash": "sha256:95eef65bebe15484b046f195399551ec2be82d515a74180de33b3ceec06d677d",
+  "recordedAt": "2026-12-23T00:05:35.692Z"
+}

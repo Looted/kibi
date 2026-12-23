@@ -447,6 +447,13 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-22bec4f0aafc
+  - type: assumes
+    from: SCEN-firm-edit-find-requirement
+    to: FACT-firm-edit-review-finds-requirement-under-any-file-name
+    created_at: 2026-12-20T01:34:48.848Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-3f4c22dd895f
   - type: implements
     from: SYM-check-changeset-claims-parse-bun-counts
     to: REQ-changeset-claims-run-linked-tests
@@ -476,16 +483,16 @@ relationships:
     source: mcp://kibi/upsert
     id: rel-d902475fb71e
   - type: implements
-    from: SYM-engine-read-goals-has-quoted-callable-goal
-    to: REQ-engine-read-goal-classification
-    created_at: 2026-12-21T15:28:50.464Z
+    from: SYM-domain-zod-derive-relationship-json-schema
+    to: REQ-004
+    created_at: 2026-12-22T21:14:15.820Z
     created_by: kibi/upsert
     source: mcp://kibi/upsert
-    id: rel-935904f65fa5
+    id: rel-92f0d51d77c2
   - type: covered_by
-    from: SYM-engine-read-goals-has-quoted-callable-goal
-    to: TEST-engine-concurrent-reads
-    created_at: 2026-12-21T15:28:50.482Z
+    from: SYM-domain-zod-derive-relationship-json-schema
+    to: TEST-kibi-entity-relationship-schema-roundtrip
+    created_at: 2026-12-22T21:14:15.912Z
     created_by: kibi/upsert
     source: mcp://kibi/upsert
-    id: rel-60caf81bd0fb
+    id: rel-91a82cabfadc

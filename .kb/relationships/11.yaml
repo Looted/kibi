@@ -547,29 +547,50 @@ relationships:
     id: rel-f8f45e2c6b71
   - type: implements
     from: SYM-core-rpc-server
-    to: REQ-prolog-framed-query-protocol
-    created_at: 2026-12-22T04:52:59.360Z
+    to: REQ-prolog-typed-rpc-allow-list
+    created_at: 2026-12-22T22:59:39.436Z
     created_by: kibi/upsert
     source: mcp://kibi/upsert
-    id: rel-373cd4785457
+    id: rel-b4845a95716a
   - type: covered_by
     from: SYM-core-rpc-server
-    to: TEST-prolog-framed-query-protocol
-    created_at: 2026-12-22T04:52:59.403Z
+    to: TEST-prolog-rpc-transport
+    created_at: 2026-12-22T22:59:39.471Z
     created_by: kibi/upsert
     source: mcp://kibi/upsert
-    id: rel-9ad042a13acd
+    id: rel-73b79ff471d8
   - type: implements
     from: SYM-rpc-protocol-is-kibi-error-code
-    to: REQ-prolog-permission-error-names-refusal
-    created_at: 2026-12-22T04:53:53.999Z
+    to: REQ-prolog-typed-rpc-allow-list
+    created_at: 2026-12-22T23:00:10.966Z
     created_by: kibi/upsert
     source: mcp://kibi/upsert
-    id: rel-d40085ced867
+    id: rel-72d23893b0c1
   - type: covered_by
     from: SYM-rpc-protocol-is-kibi-error-code
-    to: TEST-prolog-permission-error-names-refusal
-    created_at: 2026-12-22T04:53:54.038Z
+    to: TEST-prolog-rpc-transport
+    created_at: 2026-12-22T23:00:11.017Z
     created_by: kibi/upsert
     source: mcp://kibi/upsert
-    id: rel-49151fc2256f
+    id: rel-9a42dca34070
+  - type: implements
+    from: SYM-engine-legacy-windows-sidecar-path
+    to: REQ-one-release-engine-client-windows-also
+    created_at: 2026-12-22T21:39:23.036Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-0b303c2d62d3
+  - type: covered_by
+    from: SYM-engine-legacy-windows-sidecar-path
+    to: TEST-engine-legacy-windows-sidecars
+    created_at: 2026-12-22T21:39:23.062Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-91412802f7b2
+  - type: covered_by
+    from: SYM-engine-legacy-windows-sidecar-path
+    to: TEST-engine-previous-release-daemon-upgrade
+    created_at: 2026-12-23T02:54:13.362Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-b969574212c9

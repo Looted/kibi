@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-sync-quarantines-failed-sources",
+  "sourceFile": "packages/cli/src/commands/sync/receipt-history.ts",
+  "symbol": "receiptHistoryViolation",
+  "verdict": "not_applicable",
+  "note": "A pure comparison of two receipt lists that quarantines and publishes nothing itself.",
+  "statementHash": "sha256:41ec3b5033df82b15aec8a8060076d5cf3b114b5c8f959d6f70af215c10476df",
+  "codeHash": "sha256:2a600a1a382d45f77e9a9de3519c9a0776b8bd99bc87b0624ef88f45b1c565a5",
+  "recordedAt": "2026-12-23T04:04:26.740Z"
+}

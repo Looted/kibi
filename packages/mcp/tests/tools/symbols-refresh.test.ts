@@ -11,7 +11,7 @@ import {
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { acquireSymbolCompilerLock } from "@getkibi/runtime";
-import { parse as parseYAML } from "yaml";
+import { parseYaml as parseYAML } from "@getkibi/runtime";
 import { handleKbSymbolsRefresh } from "../../src/tools/symbols.js";
 
 function writeWorkspaceFile(

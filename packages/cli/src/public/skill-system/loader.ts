@@ -18,9 +18,18 @@ import {
   assertMaxBytes,
   parseSkillBundle,
 } from "./validation.js";
-const defaultBundledSkillsDir = resolve(
+/**
+ * The bundled skills of the package that holds the module in `moduleDir`.
+ * The CLI keeps them one level above this loader. A package that inlines the
+ * loader into a single bundle, as @getkibi/runtime does, keeps them beside
+ * the bundle.
+ */
+export function bundledSkillsDirFor(moduleDir: string): string {
+  const beside = resolve(moduleDir, "skills");
+  return existsSync(beside) ? beside : resolve(moduleDir, "../skills");
+}
+const defaultBundledSkillsDir = bundledSkillsDirFor(
   dirname(fileURLToPath(import.meta.url)),
-  "../skills",
 );
 let bundledSkillsDir = defaultBundledSkillsDir;
 export function setBundledSkillsDir(dir: string): void {

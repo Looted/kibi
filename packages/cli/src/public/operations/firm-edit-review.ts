@@ -75,7 +75,10 @@ import {
   createImpactManifestLookup,
   readImpactManifestResults,
 } from "../impact/manifest.js";
-import { readWorkspaceRequirement } from "../impact/requirement-statements.js";
+import {
+  readWorkspaceRequirement,
+  requirementDocumentPath,
+} from "../impact/requirement-statements.js";
 import {
   type ChangedGateRunner,
   executeChangedCheck,
@@ -87,6 +90,17 @@ import {
   retryAction,
 } from "./input-recovery.js";
 import { otherRulesOf } from "./other-rules.js";
+import {
+  type PlannedSiblingReview,
+  SIBLING_REVIEW_ISSUE,
+  type SiblingReviewDeps,
+  type SiblingReviewEntry,
+  isSiblingReviewEntry,
+  planSiblingReview,
+  readReviewKnowledge,
+  readReviewRenames,
+  writeSiblingReview,
+} from "./sibling-review.js";
 import type { OperationContext, OperationResult } from "./types.js";
 
 /**
@@ -135,8 +149,19 @@ export type FirmEditReviewEntry = {
   statementVersion?: string;
 };
 
-export type ReviewFirmEditInput = {
+/** The reviews of a firm requirement's code, which this route always recorded. */
+export type FirmEditReviewInput = {
   reviews: readonly FirmEditReviewEntry[];
+  dryRun?: boolean;
+  staged?: boolean;
+};
+
+/**
+ * What the route takes: reviews of firm code, and sibling-rule verdicts for
+ * new code (see `SiblingReviewEntry`), in one list.
+ */
+export type ReviewFirmEditInput = {
+  reviews: readonly (FirmEditReviewEntry | SiblingReviewEntry)[];
   dryRun?: boolean;
   staged?: boolean;
 };
@@ -164,6 +189,13 @@ export type ReviewFirmEditDeps = {
   readHead: (workspaceRoot: string, relativePath: string) => string | undefined;
   /** The commit gate's verdict on files, as kb_check {changed:true} runs it. */
   changedGate: ChangedGateRunner;
+  /**
+   * The authored knowledge a sibling-rule verdict is judged against; the
+   * Git index's or the working tree's (see `readReviewKnowledge`).
+   */
+  siblingKnowledge?: SiblingReviewDeps["knowledge"];
+  /** The files the change renames (see `readReviewRenames`). */
+  siblingRenames?: NonNullable<SiblingReviewDeps["renames"]>;
   now: () => Date;
 };
 
@@ -241,6 +273,8 @@ export const REVIEW_FIRM_EDIT_DEPS: ReviewFirmEditDeps = {
   headKnowledge: readHeadKnowledge,
   readHead: readHeadFile,
   changedGate: runChangedGate,
+  siblingKnowledge: readReviewKnowledge,
+  siblingRenames: readReviewRenames,
   now: () => new Date(),
 };
 
@@ -515,7 +549,11 @@ async function planReceipt(
     normalizeRepoRelativePath(workspaceRoot, entry.sourceFile) ?? outside();
   const absolute =
     resolveWorkspaceSourceAbsolute(workspaceRoot, sourceFile) ?? outside();
-  const requirementPath = `.kb/requirements/${requirementId}.md`;
+  // The requirement was read, so its document is there, under any file name.
+  const requirementPath = requirementDocumentPath(
+    workspaceRoot,
+    requirementId,
+  ) as string;
   const content = staged
     ? deps.readStaged(workspaceRoot, sourceFile)
     : readWorkspaceText(absolute);
@@ -957,14 +995,14 @@ function writeReceipt(workspaceRoot: string, planned: Planned): void {
  * gate that cannot run is reported as such; the receipts stay written.
  */
 async function reviewedFilesCheck(
-  planned: readonly Planned[],
+  files: readonly string[],
   workspaceRoot: string,
   deps: ReviewFirmEditDeps,
 ): Promise<{ text: string; fields: Record<string, unknown> }> {
   try {
     const check = await executeChangedCheck(
       workspaceRoot,
-      [...new Set(planned.map((entry) => entry.receipt.sourceFile))],
+      [...new Set(files)],
       deps.changedGate,
     );
     return {
@@ -992,7 +1030,7 @@ const REVIEWS_RETRY_REASON =
  * symbol to choose among those that implement the requirement.
  */
 export function reviewsRetry(
-  input: ReviewFirmEditInput,
+  input: FirmEditReviewInput,
   results: readonly (Planned | KbRejection)[],
 ): RetryAction | undefined {
   let changed = false;
@@ -1028,7 +1066,7 @@ export function reviewsRetry(
  * the caller fixes them all in one call instead of one per call.
  */
 function reviewsRefusal(
-  input: ReviewFirmEditInput,
+  input: FirmEditReviewInput,
   results: readonly (Planned | KbRejection)[],
   unattested: readonly Planned[],
 ): KbRejection {
@@ -1090,10 +1128,10 @@ export function missingReasonSteps(
   };
 }
 
-export async function executeReviewFirmEdit(
-  input: ReviewFirmEditInput,
+async function executeFirmEditReviews(
+  input: FirmEditReviewInput,
   context: OperationContext,
-  deps: ReviewFirmEditDeps = REVIEW_FIRM_EDIT_DEPS,
+  deps: ReviewFirmEditDeps,
 ): Promise<OperationResult<Record<string, unknown>>> {
   const workspaceRoot = context.workspaceRoot;
   const recordedAt = deps.now().toISOString();
@@ -1157,7 +1195,11 @@ export async function executeReviewFirmEdit(
   );
   const check = dryRun
     ? undefined
-    : await reviewedFilesCheck(planned, workspaceRoot, deps);
+    : await reviewedFilesCheck(
+        planned.map((entry) => entry.receipt.sourceFile),
+        workspaceRoot,
+        deps,
+      );
   // The other current requirements on the reviewed code path, so the question
   // to the person can name every one the change touches.
   const others = otherRulesOf(workspaceRoot, [
@@ -1222,6 +1264,140 @@ export async function executeReviewFirmEdit(
               ...(others === undefined ? [] : [others.nextAction]),
             ],
           }),
+    },
+  };
+}
+
+/**
+ * The sibling-rule verdicts of a call: each planned, and one refusal naming
+ * every one that fails so the caller fixes them all at once.
+ */
+async function planSiblingReviews(
+  entries: readonly SiblingReviewEntry[],
+  workspaceRoot: string,
+  deps: ReviewFirmEditDeps,
+  recordedAt: string,
+  staged: boolean,
+): Promise<PlannedSiblingReview[]> {
+  const results: (PlannedSiblingReview | KbRejection)[] = [];
+  for (const entry of entries)
+    results.push(
+      await planSiblingReview(
+        entry,
+        workspaceRoot,
+        {
+          symbolsOf: deps.symbolsOf,
+          readStaged: deps.readStaged,
+          knowledge: deps.siblingKnowledge ?? readReviewKnowledge,
+          baseKnowledge: deps.headKnowledge,
+          renames: deps.siblingRenames,
+        },
+        recordedAt,
+        staged,
+      ).catch((error: unknown) => {
+        if (error instanceof KbRejection) return error;
+        throw error;
+      }),
+    );
+  const refused = results.flatMap((result, index) =>
+    result instanceof KbRejection ? [{ index, rejection: result }] : [],
+  );
+  if (refused.length > 0)
+    throw new KbRejection(
+      "VALIDATION_FAILED",
+      refused
+        .map(({ index, rejection }) =>
+          refused.length === 1
+            ? rejection.message
+            : `Sibling review ${index + 1}: ${rejection.message}`,
+        )
+        .concat("Nothing was recorded.")
+        .join("\n"),
+      [SIBLING_REVIEW_ISSUE],
+    );
+  const planned = results as PlannedSiblingReview[];
+  const paths = planned.map((entry) => entry.path);
+  const duplicate = paths.find(
+    (entry, index) => paths.indexOf(entry) !== index,
+  );
+  if (duplicate !== undefined)
+    throw new KbRejection(
+      "VALIDATION_FAILED",
+      `Two sibling-rule verdicts name the same requirement and symbol (${duplicate}).`,
+      [SIBLING_REVIEW_ISSUE],
+    );
+  return planned;
+}
+
+export async function executeReviewFirmEdit(
+  input: ReviewFirmEditInput,
+  context: OperationContext,
+  deps: ReviewFirmEditDeps = REVIEW_FIRM_EDIT_DEPS,
+): Promise<OperationResult<Record<string, unknown>>> {
+  const siblingEntries = input.reviews.filter(isSiblingReviewEntry);
+  const firmEntries = input.reviews.filter(
+    (entry): entry is FirmEditReviewEntry => !isSiblingReviewEntry(entry),
+  );
+  const firmInput: FirmEditReviewInput = { ...input, reviews: firmEntries };
+  if (siblingEntries.length === 0)
+    return executeFirmEditReviews(firmInput, context, deps);
+  const workspaceRoot = context.workspaceRoot;
+  const dryRun = input.dryRun === true;
+  const siblings = await planSiblingReviews(
+    siblingEntries,
+    workspaceRoot,
+    deps,
+    deps.now().toISOString(),
+    input.staged === true,
+  );
+  // A refused firm-edit review stops the call before any verdict is written.
+  const firm =
+    firmEntries.length === 0
+      ? undefined
+      : await executeFirmEditReviews(firmInput, context, deps);
+  if (!dryRun)
+    for (const entry of siblings) writeSiblingReview(workspaceRoot, entry);
+  const lines = siblings.map(
+    ({ review }) =>
+      `${review.requirementId} ${review.verdict === "holds" ? "sibling_holds" : "sibling_not_applicable"} (${review.symbol} in ${review.sourceFile})`,
+  );
+  const check =
+    dryRun || firm !== undefined
+      ? undefined
+      : await reviewedFilesCheck(
+          siblings.map(({ review }) => review.sourceFile),
+          workspaceRoot,
+          deps,
+        );
+  const text = [
+    `${dryRun ? "Would record" : "Recorded"} ${siblings.length} sibling-rule verdict${siblings.length === 1 ? "" : "s"}: ${lines.join("; ")}.`,
+    "A verdict is the agent's judgment, not the person's approval; it stops matching when the requirement or the code changes. Stage the files it writes under .kb/sibling-reviews.",
+    ...(check === undefined ? [] : [check.text]),
+  ].join("\n");
+  const written = siblings.map(({ path: file, review }) => ({
+    path: file,
+    ...review,
+  }));
+  const fields = check === undefined ? {} : check.fields;
+  if (firm === undefined)
+    return {
+      content: [{ type: "text", text }],
+      structuredContent: { dryRun, receipts: written, ...fields },
+    };
+  return {
+    content: [
+      {
+        type: "text",
+        text: [(firm.content[0] as { text: string }).text, text].join("\n"),
+      },
+    ],
+    structuredContent: {
+      ...firm.structuredContent,
+      receipts: [
+        ...(firm.structuredContent as { receipts: unknown[] }).receipts,
+        ...written,
+      ],
+      ...fields,
     },
   };
 }

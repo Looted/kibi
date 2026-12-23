@@ -1,0 +1,79 @@
+import { describe, expect, test } from "bun:test";
+import { readFileSync, readdirSync } from "node:fs";
+import path from "node:path";
+import { parseDocument } from "yaml";
+import { parseYaml, stringifyYaml } from "../../src/utils/yaml-frontmatter.js";
+
+// Kibi reads with js-yaml and writes and edits with yaml v2, so the two must
+// agree on what a file says.
+
+const KB = path.resolve(import.meta.dir, "../../../../.kb");
+
+function readByEditor(text: string): unknown {
+  const doc = parseDocument(text, { customTags: ["timestamp"], merge: true });
+  if (doc.errors[0]) throw doc.errors[0];
+  return doc.toJS();
+}
+
+/** Every `step`th file of a `.kb` folder, so the sample stays quick. */
+function sample(folder: string, step: number): string[] {
+  return readdirSync(path.join(KB, folder))
+    .sort()
+    .filter((_, index) => index % step === 0)
+    .map((name) => readFileSync(path.join(KB, folder, name), "utf8"));
+}
+
+describe("YAML reader and writer parity", () => {
+  test("reads this repository's knowledge base as the editor does", () => {
+    const manifest = readFileSync(path.join(KB, "symbols.yaml"), "utf8");
+    const frontMatter = ["requirements", "tests", "facts", "scenarios", "adr"]
+      .flatMap((folder) => sample(folder, 60))
+      .map((text) => /^---\r?\n([\s\S]*?)\r?\n---/.exec(text)?.[1] ?? "");
+    const texts = [
+      manifest.slice(0, manifest.indexOf("\n  - id:", 100_000)),
+      ...sample("relationships", 16),
+      ...frontMatter,
+    ];
+
+    expect(texts.length).toBeGreaterThan(50);
+    for (const text of texts) {
+      expect(parseYaml(text)).toEqual(readByEditor(text));
+    }
+  });
+
+  test("agrees on booleans, numbers, timestamps and merge keys", () => {
+    for (const text of [
+      "a: [yes, no, on, off, y, n, true, False, NULL, ~]",
+      "a: [010, 0o17, 0x1F, 1_000, +12, 1e3, .inf, 1:30]",
+      "a: 2026-10-07T13:40:00.000Z\nb: 2026-10-07\nc: '2026-10-07'",
+      "base: &b {x: 1}\nuse: {<<: *b, y: 2}",
+    ]) {
+      expect(parseYaml(text)).toEqual(readByEditor(text));
+    }
+  });
+
+  test("both refuse a duplicated key", () => {
+    expect(() => parseYaml("a: 1\na: 2")).toThrow("duplicated mapping key");
+    expect(() => readByEditor("a: 1\na: 2")).toThrow("Map keys must be unique");
+  });
+
+  test("the writer quotes text the reader would take for something else", () => {
+    for (const text of [
+      "0b1",
+      "-0x1A",
+      "+0x1A",
+      "-0o7",
+      "-0b1",
+      "<<",
+      "\uFEFF",
+      "yes",
+      "010",
+      "1_000",
+      "2026-10-07",
+    ]) {
+      const value = { [text]: [text, { a: text }] };
+      expect(parseYaml(stringifyYaml(value))).toEqual(value);
+      expect(parseYaml(stringifyYaml(value, { flowLevel: 1 }))).toEqual(value);
+    }
+  });
+});

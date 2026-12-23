@@ -26,6 +26,7 @@ describe("canonical package catalog", () => {
       "plugin-jev",
       "plugin-ui",
       "plugin-search-hints",
+      "plugin-local-semantic",
       "swipl-linux-x64-gnu",
       "swipl-linux-arm64-gnu",
       "swipl-darwin-arm64",
@@ -156,6 +157,7 @@ describe("canonical package catalog", () => {
       "plugin-jev",
       "plugin-ui",
       "plugin-search-hints",
+      "plugin-local-semantic",
       "plugin-treesitter",
     ]) {
       const manifest = JSON.parse(

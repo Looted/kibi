@@ -538,3 +538,31 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-51c8f59bb80a
+  - type: implements
+    from: SYM-write-checked-files
+    to: REQ-write-takes-file-path-treat-src
+    created_at: 2026-12-20T01:24:09.804Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-50364be38772
+  - type: covered_by
+    from: SYM-write-checked-files
+    to: TEST-write-routes-awkward-points
+    created_at: 2026-12-20T01:24:09.833Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-e0380e1ab031
+  - type: implements
+    from: SYM-builtin-property-alignment-builtin-property-alignment-rank-properties
+    to: REQ-property-alignment-providers-return-only-supplied
+    created_at: 2026-12-21T22:14:29.468Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-6b22a55842de
+  - type: covered_by
+    from: SYM-builtin-property-alignment-builtin-property-alignment-rank-properties
+    to: TEST-property-alignment-capability
+    created_at: 2026-12-21T22:22:04.497Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-eb54b96e126f

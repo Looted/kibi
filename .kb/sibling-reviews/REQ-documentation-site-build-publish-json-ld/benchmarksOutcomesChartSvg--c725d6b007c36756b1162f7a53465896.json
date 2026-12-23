@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-documentation-site-build-publish-json-ld",
+  "sourceFile": "docs-site/benchmarks-chart.ts",
+  "symbol": "benchmarksOutcomesChartSvg",
+  "verdict": "not_applicable",
+  "note": "benchmarksOutcomesChartSvg only produces the inline passed-versus-failed bar SVG, so it emits no JSON-LD, llms-full.txt, llms-reference.txt or 404 page.",
+  "statementHash": "sha256:264d7e06e122a8483a120fc68327a500641a025f9201a427b789758aa985ab3d",
+  "codeHash": "sha256:69230ca1c224798cbd14fcc11217fe9721fd4324a5d1bbcc4d1e706bf2fb76a5",
+  "recordedAt": "2026-12-23T00:05:35.692Z"
+}

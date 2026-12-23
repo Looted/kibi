@@ -4,10 +4,11 @@
   "sourceFile": "packages/cli/src/prolog/janitor.ts",
   "symbol": "sweepSourceMutationLock",
   "verdict": "keeps",
-  "note": "Keeps locks marked with recovery-required.json intact on engine janitor --apply.",
+  "note": "Janitor still cleans dead, stale missing-owner and corrupt locks and keeps live and journal-blocked ones; a missing-owner or corrupt lock younger than a minute now counts as possibly live and is kept, which narrows cleanup to stale locks as the statement says.",
   "statementHash": "sha256:925cf004ea36ad4351c993fac778324f5311b52cfcf88f5885e79763da2de714",
-  "codeHash": "sha256:205a04ef08039fdb7a87634f8fd6c1b3a325dcd519ec205837dee535d7951652",
-  "startLine": 348,
-  "endLine": 437,
-  "recordedAt": "2026-12-21T12:08:10.565Z"
+  "codeHash": "sha256:3f075b5f7b1fed96d71a8be46c98a14ba68273b3d18837b2d94db52cde6c382d",
+  "startLine": 373,
+  "endLine": 474,
+  "codeLines": 100,
+  "recordedAt": "2026-12-22T09:10:00.756Z"
 }

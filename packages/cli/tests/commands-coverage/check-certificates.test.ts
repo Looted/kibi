@@ -1,11 +1,12 @@
 import { afterEach, describe, expect, mock, spyOn, test } from "bun:test";
-import { writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import {
   checkCertificatesCommand,
   renderVerification,
   writeCertificates,
 } from "../../src/commands/check-certificates.js";
+import { toPrologString } from "../../src/prolog/codec.js";
 import * as prologJson from "../../src/public/operations/prolog-json.js";
 import * as cliRuntime from "../../src/runtime/cli-runtime.js";
 import {
@@ -80,7 +81,7 @@ describe("checkCertificatesCommand", () => {
     expect(result).toStrictEqual({ exitCode: 0 });
     expect(out.join("")).toBe(`${JSON.stringify(report, null, 2)}\n`);
     expect(goals).toStrictEqual([
-      `certificate_check:kb_verify_certificates_file('${file}', JsonString)`,
+      `certificate_check:kb_verify_certificates_text(${toPrologString(readFileSync(file, "utf8"))}, JsonString)`,
     ]);
     expect(closed).toStrictEqual([{ status: "success", result: 0 }]);
   });
@@ -110,7 +111,7 @@ describe("checkCertificatesCommand", () => {
 });
 
 describe("writeCertificates", () => {
-  test("asks the engine to write the bundle at the resolved path", async () => {
+  test("writes the bundle the engine answers to the resolved path", async () => {
     fakeRuntime({ prolog: {} });
     const goals: string[] = [];
     spyOn(prologJson, "runOperationJsonQuery").mockImplementation((async (
@@ -119,14 +120,16 @@ describe("writeCertificates", () => {
       goal: string,
     ) => {
       goals.push(goal);
-      return { path: "/x/o'k.json", certificates: 2 };
+      return { bundle: '{"certificates":[]}', certificates: 2 };
     }) as never);
-    expect(await writeCertificates("/x/o'k.json")).toStrictEqual({
-      path: "/x/o'k.json",
+    const target = path.join(path.dirname(bundle()), "o'k.json");
+    expect(await writeCertificates(target)).toStrictEqual({
+      path: target,
       certificates: 2,
     });
+    expect(readFileSync(target, "utf8")).toBe('{"certificates":[]}\n');
     expect(goals).toStrictEqual([
-      "certificates:kb_write_certificates('/x/o''k.json', JsonString)",
+      "certificates:kb_certificates_json(JsonString)",
     ]);
   });
 });
