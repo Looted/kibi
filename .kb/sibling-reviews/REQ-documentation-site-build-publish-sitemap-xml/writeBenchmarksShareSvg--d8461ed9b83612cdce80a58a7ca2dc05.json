@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-documentation-site-build-publish-sitemap-xml",
+  "sourceFile": "docs-site/benchmarks-chart.ts",
+  "symbol": "writeBenchmarksShareSvg",
+  "verdict": "not_applicable",
+  "note": "writeBenchmarksShareSvg only produces the two standalone SVG files under assets/, so it emits no sitemap.xml or robots.txt and lists no page URLs.",
+  "statementHash": "sha256:7e33cb311e94e1a173d8ad34af3327b6e3ff959a1702a46e144ea0e5101d67b8",
+  "codeHash": "sha256:7d1c275aca6d0f562de17da3b6c8f6d1f15279e1793a7e12f9062c0672ff9bf8",
+  "recordedAt": "2026-12-23T00:05:35.692Z"
+}
