@@ -22,17 +22,17 @@ id: TEST-ci-zero-orphan-and-node-matrix
 type: test
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-cf5df037c68d4a085a472d73
+    receipt_id: PR-5dcb1c8941eb0bcbfca0a21b
     test_id: TEST-ci-zero-orphan-and-node-matrix
     scope: end_to_end
     outcome: passed
-    code_snapshot: 86b96a108fb9e4102e3f3728bcde9f3d9e32f2678f671a639147051bf5526b99
-    environment_hash: 0cc9b1056827c082ba7fde13e12a6fc34fc4f1aaab90a190610d3107646ae956
-    started_at: '2026-12-23T05:25:01.403Z'
-    finished_at: '2026-12-23T05:25:36.114Z'
-    artifact_digest: f2eca603798f2eb2c688a7325c44e9618b15ed664672ea3571b13559eb5e8d9d
+    code_snapshot: fb2f1d7925fb6dbf3074bfd5b9a33efef9833d658d9e848d948f5513d2ef57b8
+    environment_hash: 8c28bfe97999f50f6b499d06d26c16ce63bd84a450e406e91985a733468b47c7
+    started_at: '2026-12-23T09:28:33.776Z'
+    finished_at: '2026-12-23T09:30:27.382Z'
+    artifact_digest: e93087e07a13b9f1a95c8423b6ae82eb18fb91d1b965604f4237658a1d8045c1
     contract_hash: eddf934e89f4dc46eaad234811d38ae995afd5155b180128ba69d690575f2d84
-    binding_hash: babbc1b0e730054b1b4a918102d955630a07ff50c2d539cf735e4a484c07e80e
+    binding_hash: 3cbbbe796eaffba4ff77f9d4096223b39842c38c3761ce9262d4e6e426649ae6
     fingerprint: 4563102247474f82de3a174b6f986b3cbed2ff66fb94b0601be2387c38d41e22
     fingerprint_components:
       contract: eddf934e89f4dc46eaad234811d38ae995afd5155b180128ba69d690575f2d84

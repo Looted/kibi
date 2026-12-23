@@ -93,6 +93,7 @@ test("resolveHookWorkspace anchors a subdirectory payload cwd at the repo root",
 });
 
 /** Run `fn` with process.stdin replaced by `stream`. */
+/** @param {object} stream @param {() => Promise<unknown>} fn */
 async function withStdin(stream, fn) {
   const original = /** @type {PropertyDescriptor} */ (
     Object.getOwnPropertyDescriptor(process, "stdin")
@@ -126,9 +127,10 @@ test("readStdinJson parses the payload and reads bad input as null", async () =>
 
 test("emitAdditionalContext prints one Vibe structured response and skips empty text", () => {
   const original = process.stdout.write;
+  /** @type {unknown[]} */
   const written = [];
   process.stdout.write = /** @type {any} */ (
-    (chunk) => {
+    (/** @type {unknown} */ chunk) => {
       written.push(String(chunk));
       return true;
     }
@@ -159,6 +161,7 @@ test("clip collapses whitespace and shortens with an ellipsis", () => {
 });
 
 /** A workspace whose project-local kibi CLI is a stub echoing its stdin. */
+/** @param {string} script */
 function stubWorkspace(script) {
   const root = makeTmp();
   mkdirSync(join(root, ".kb"), { recursive: true });

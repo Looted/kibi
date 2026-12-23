@@ -11,12 +11,7 @@ import type {
   ExtractionResult,
 } from "../extractors/markdown.js";
 import { PrologProcess } from "../prolog.js";
-import {
-  escapeAtom,
-  toPrologAtom,
-  toPrologNumber,
-  toPrologString,
-} from "../prolog/codec.js";
+import { escapeAtom, toPrologAtom, toPrologString } from "../prolog/codec.js";
 import { serializeTypedFactFields as serializeTypedFactFieldsFromCodec } from "../public/schemas/domain-codec.js";
 import {
   PROJECTION_CACHE_SNAPSHOT_FILE,

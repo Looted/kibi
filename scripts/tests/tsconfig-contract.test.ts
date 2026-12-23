@@ -270,6 +270,69 @@ describe("repository tsconfig strictness and project-references contract", () =>
     }
   });
 
+  // `bun run typecheck` is `tsc -b`, which emits. TypeScript refuses --noEmit
+  // on referenced projects, so no file a build script writes over may also be
+  // one of tsc's outputs, or a type check would replace the built file.
+  test("type checking emits nothing that a build step writes over", () => {
+    const relative = (file: string) =>
+      path.relative(ROOT, file).replaceAll("\\", "/");
+    const emitted = allConfigs.flatMap((rel) => {
+      if (rel === "tsconfig.base.json") return [];
+      const parsed = parseTsConfig(rel);
+      if (parsed.options.noEmit) return [];
+      return parsed.fileNames
+        .filter((file) => !file.endsWith(".d.mts") && !file.endsWith(".d.ts"))
+        .flatMap((file) => ts.getOutputFileNames(parsed, file, false))
+        .map(relative);
+    });
+    expect(emitted).toContain("packages/runtime/dist/index.d.ts");
+
+    const overwritten: string[] = [];
+    for (const name of readdirSync(path.join(ROOT, "packages"))) {
+      const dir = path.join(ROOT, "packages", name);
+      const manifest = path.join(dir, "package.json");
+      if (!existsSync(manifest)) continue;
+      const build =
+        readJson<{ scripts?: Record<string, string> }>(manifest).scripts
+          ?.build ?? "";
+      for (const match of build.matchAll(
+        /(?:--outfile |(?:cpSync|copyFileSync)\('[^']+',')(dist\/[^\s']+)/g,
+      )) {
+        overwritten.push(relative(path.join(dir, match[1] as string)));
+      }
+    }
+    // Written by opencode's build scripts rather than named in package.json.
+    overwritten.push(
+      "packages/opencode/dist/tui.js",
+      "packages/opencode/dist/version-metadata.json",
+    );
+    expect(overwritten).toContain("packages/runtime/dist/index.js");
+    expect(overwritten).toContain("packages/cli/dist/public/skills");
+
+    expect(
+      emitted.filter((file) =>
+        overwritten.some((to) => file === to || file.startsWith(`${to}/`)),
+      ),
+    ).toEqual([]);
+  }, 60_000);
+
+  test("the Vibe plugin's test suites are part of the type check", () => {
+    const dir = path.join(ROOT, "packages/vibe/tests");
+    const checked = new Set(
+      allConfigs
+        .filter((rel) => rel !== "tsconfig.base.json")
+        .flatMap((rel) => parseTsConfig(rel).fileNames)
+        .map((file) => path.resolve(file)),
+    );
+    const suites = readdirSync(dir).filter((name) =>
+      /\.test\.[cm]?[jt]s$/.test(name),
+    );
+    expect(suites.length).toBeGreaterThanOrEqual(5);
+    expect(suites.filter((name) => !checked.has(path.join(dir, name)))).toEqual(
+      [],
+    );
+  });
+
   test("tsc -b emits again after dist/ is removed", () => {
     const sandbox = mkdtempSync(path.join(tmpdir(), "kibi-tsc-clean-"));
     try {
