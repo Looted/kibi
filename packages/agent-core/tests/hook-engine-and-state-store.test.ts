@@ -11,8 +11,8 @@ import {
   ensureSecureStateDirectory,
 } from "../src/session-state-store.js";
 import {
-  isOwnedByWorkspace,
   hasNestedBoundary,
+  isOwnedByWorkspace,
   ownedRelativePath,
   realPathOf,
 } from "../src/workspace-optin.js";
@@ -107,17 +107,12 @@ describe("workspace ownership", () => {
 describe("nested boundaries on Windows", () => {
   const visited = (root: string, filePath: string, boundary?: string) => {
     const seen: string[] = [];
-    const found = hasNestedBoundary(
-      root,
-      filePath,
-      path.win32,
-      (directory) => {
-        // A walk that misses the root would never leave the drive.
-        if (seen.length > 5) throw new Error("walked past the root");
-        seen.push(directory);
-        return directory === boundary;
-      },
-    );
+    const found = hasNestedBoundary(root, filePath, path.win32, (directory) => {
+      // A walk that misses the root would never leave the drive.
+      if (seen.length > 5) throw new Error("walked past the root");
+      seen.push(directory);
+      return directory === boundary;
+    });
     return { found, seen };
   };
 
