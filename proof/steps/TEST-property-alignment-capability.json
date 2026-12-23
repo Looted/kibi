@@ -1,0 +1,13 @@
+{
+  "test_id": "TEST-property-alignment-capability",
+  "steps": [
+    [
+      "bun",
+      "test",
+      "--timeout",
+      "60000",
+      "./packages/plugin-sdk/tests/property-alignment.test.ts",
+      "./packages/cli/tests/plugins/property-alignment-host.test.ts"
+    ]
+  ]
+}

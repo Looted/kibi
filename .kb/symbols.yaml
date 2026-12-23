@@ -10708,10 +10708,11 @@ symbols:
   - id: SYM-validateUpsertInput
     title: validateUpsertInput
     status: active
-    text_ref: packages/cli/src/operations/mutation/validation.ts#validateUpsertInput
     sourceFile: packages/cli/src/operations/mutation/validation.ts
     symbol_role: behavioral
-    granularity_reason: legacy-link
+    origin:
+      kind: agent
+      recorded_at: 2026-12-20T01:51:05.196Z
     relationships:
       - type: covered_by
         target: TEST-cli-symbol-link-guidance
@@ -45950,12 +45951,12 @@ symbols:
         target: REQ-kb-record-capture
   - id: SYM-record-execute-execute-record
     title: executeRecord
-    sourceFile: packages/cli/src/operations/mutation/record-execute.ts
     status: active
+    sourceFile: packages/cli/src/operations/mutation/record-execute.ts
     symbol_role: behavioral
     origin:
       kind: agent
-      recorded_at: 2026-11-17T06:44:42.397Z
+      recorded_at: 2026-12-20T01:51:14.358Z
     relationships:
       - type: covered_by
         target: TEST-kb-record
@@ -47348,12 +47349,12 @@ symbols:
         target: REQ-impact-review-schema-resource
   - id: SYM-impact-review-authoring-execute-author-impact-review
     title: executeAuthorImpactReview
-    sourceFile: packages/cli/src/public/operations/impact-review-authoring.ts
     status: active
+    sourceFile: packages/cli/src/public/operations/impact-review-authoring.ts
     symbol_role: behavioral
     origin:
       kind: agent
-      recorded_at: 2026-11-19T19:11:44.721Z
+      recorded_at: 2026-12-20T01:51:22.736Z
     relationships:
       - type: covered_by
         target: TEST-impact-review-authoring
@@ -53419,6 +53420,10 @@ symbols:
     relationships:
       - type: covered_by
         target: TEST-e2e-capability-plugins
+      - type: covered_by
+        target: TEST-property-alignment-capability
+      - type: implements
+        target: REQ-property-alignment-protocol-registration
   - id: SYM-source-analysis-service-source-analysis-service
     title: SourceAnalysisService
     status: active
@@ -59607,6 +59612,257 @@ symbols:
         target: TEST-kibi-read-back-typed-string-literal
       - type: implements
         target: REQ-kibi-read-back-typed-string-literal
+  - id: SYM-domain-coverage-judge-domain-coverage
+    symbol_role: behavioral
+    sourceFile: packages/cli/src/public/operations/domain-coverage.ts
+    title: judgeDomainCoverage
+    status: active
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T14:49:32.791Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-domain-member-coverage
+      - type: implements
+        target: REQ-kibi-check-domain-member-coverage
+  - id: SYM-domain-coverage-domain-gaps
+    symbol_role: behavioral
+    sourceFile: packages/cli/src/public/operations/domain-coverage.ts
+    title: domainGaps
+    status: active
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T14:49:34.867Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-domain-member-coverage
+      - type: implements
+        target: REQ-kibi-check-domain-member-coverage
+  - id: SYM-domain-coverage-collect-domain-coverage-violations
+    symbol_role: behavioral
+    sourceFile: packages/cli/src/public/operations/domain-coverage.ts
+    title: collectDomainCoverageViolations
+    status: active
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T14:49:36.403Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-domain-member-coverage
+      - type: implements
+        target: REQ-kibi-check-domain-member-coverage
+  - id: SYM-staged-evidence-floor-collect-staged-domain-coverage-violations
+    symbol_role: behavioral
+    sourceFile: packages/cli/src/traceability/staged-evidence-floor.ts
+    title: collectStagedDomainCoverageViolations
+    status: active
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T14:49:37.930Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-domain-staged-read
+      - type: implements
+        target: REQ-kibi-check-domain-staged-read
+  - id: SYM-test-kibi-domain-member-coverage
+    title: Domain member coverage suite
+    status: active
+    sourceFile: packages/cli/tests/consumer/domain-coverage.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T14:52:57.203Z
+    relationships:
+      - type: executable_for
+        target: TEST-kibi-domain-member-coverage
+  - id: SYM-domain-coverage-read-domain-members
+    title: readDomainMembers
+    status: active
+    sourceFile: packages/cli/src/public/operations/domain-coverage.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T14:53:08.178Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-domain-member-coverage
+      - type: implements
+        target: REQ-kibi-check-domain-member-coverage
+  - id: SYM-domain-coverage-read-domain-coverage-rows
+    title: readDomainCoverageRows
+    status: active
+    sourceFile: packages/cli/src/public/operations/domain-coverage.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T14:53:18.568Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-domain-member-coverage
+      - type: implements
+        target: REQ-kibi-check-domain-member-coverage
+  - id: SYM-domain-coverage-domain-coverage-violations
+    title: domainCoverageViolations
+    status: active
+    sourceFile: packages/cli/src/public/operations/domain-coverage.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T14:53:28.349Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-domain-member-coverage
+      - type: implements
+        target: REQ-kibi-check-domain-member-coverage
+  - id: SYM-staged-evidence-floor-staged-requirement-ids
+    title: stagedRequirementIds
+    status: active
+    sourceFile: packages/cli/src/traceability/staged-evidence-floor.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T14:53:58.265Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-domain-staged-read
+      - type: implements
+        target: REQ-kibi-check-domain-staged-read
+  - id: SYM-migrate-domain-coverage-note
+    title: domainCoverageNote
+    status: active
+    sourceFile: packages/cli/src/commands/migrate.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T14:54:14.622Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-domain-member-coverage
+      - type: covered_by
+        target: TEST-kibi-schema-23-domain-coverage
+      - type: implements
+        target: REQ-kibi-schema-23-domain-coverage
+  - id: SYM-test-kibi-schema-23-domain-coverage
+    title: Schema 23 upgrade note suite
+    status: active
+    sourceFile: packages/cli/tests/utils/schema-version.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T15:04:00.381Z
+    relationships:
+      - type: executable_for
+        target: TEST-kibi-schema-23-domain-coverage
+  - id: SYM-domain-coverage-domain-coverage-schema-version
+    title: DOMAIN_COVERAGE_SCHEMA_VERSION
+    status: active
+    sourceFile: packages/cli/src/public/operations/domain-coverage.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T16:34:16.447Z
+  - id: SYM-domain-coverage-domain-member-uncovered-rule
+    title: DOMAIN_MEMBER_UNCOVERED_RULE
+    status: active
+    sourceFile: packages/cli/src/public/operations/domain-coverage.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T16:34:19.685Z
+  - id: SYM-domain-coverage-domain-read
+    title: DomainRead
+    status: active
+    sourceFile: packages/cli/src/public/operations/domain-coverage.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T16:34:22.430Z
+  - id: SYM-domain-coverage-domain-fact-row
+    title: DomainFactRow
+    status: active
+    sourceFile: packages/cli/src/public/operations/domain-coverage.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T16:34:25.306Z
+  - id: SYM-domain-coverage-domain-requirement-row
+    title: DomainRequirementRow
+    status: active
+    sourceFile: packages/cli/src/public/operations/domain-coverage.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T16:34:28.272Z
+  - id: SYM-domain-coverage-domain-coverage-options
+    title: DomainCoverageOptions
+    status: active
+    sourceFile: packages/cli/src/public/operations/domain-coverage.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T16:34:31.121Z
+  - id: SYM-domain-coverage-domain-readers
+    title: DomainReaders
+    status: active
+    sourceFile: packages/cli/src/public/operations/domain-coverage.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T16:34:34.059Z
+  - id: SYM-entities-fact-fields
+    title: FactFields
+    status: active
+    sourceFile: packages/cli/src/types/entities.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T16:34:36.975Z
+  - id: SYM-e2e-packed-evidence-floor-migration
+    title: checkEvidenceFloorMigration
+    status: active
+    sourceFile: documentation/tests/e2e/packed/evidence-floors.test.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T16:34:40.177Z
+    relationships:
+      - type: executable_for
+        target: TEST-kibi-evidence-floors
+  - id: SYM-domain-coverage-domain-members-binding-key
+    title: DOMAIN_MEMBERS_BINDING_KEY
+    status: active
+    sourceFile: packages/cli/src/public/operations/domain-coverage.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T18:12:03.335Z
+  - id: SYM-domain-coverage-domain-members-binding
+    title: domainMembersBinding
+    status: active
+    sourceFile: packages/cli/src/public/operations/domain-coverage.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T18:12:06.438Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-proof-ladder-domain-members
+      - type: implements
+        target: REQ-kibi-proof-ladder-domain-members
+  - id: SYM-test-kibi-proof-ladder-domain-members
+    title: Domain proof ladder suite
+    status: active
+    sourceFile: packages/cli/tests/consumer/domain-coverage.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T18:17:11.751Z
+    relationships:
+      - type: executable_for
+        target: TEST-kibi-proof-ladder-domain-members
   - id: SYM-firm-edit-code-merge-value-type-pairs
     title: mergeValueTypePairs
     sourceFile: packages/cli/src/public/impact/firm-edit-code.ts
@@ -62633,7 +62889,11 @@ symbols:
       - type: covered_by
         target: TEST-ci-staged-mutation
       - type: covered_by
+        target: TEST-ci-staged-mutation-backstop
+      - type: covered_by
         target: TEST-e2e-staged-mutation
+      - type: implements
+        target: REQ-ci-staged-mutation-backstop
       - type: implements
         target: REQ-staged-mutation-blocks
   - id: SYM-staged-mutation-resolve-scope
@@ -62828,7 +63088,11 @@ symbols:
       - type: covered_by
         target: TEST-ci-staged-mutation
       - type: covered_by
+        target: TEST-ci-staged-mutation-backstop
+      - type: covered_by
         target: TEST-e2e-staged-mutation
+      - type: implements
+        target: REQ-ci-staged-mutation-backstop
       - type: implements
         target: REQ-staged-mutation-blocks
   - id: SYM-staged-mutation-staged-config
@@ -62906,6 +63170,48 @@ symbols:
     relationships:
       - type: executable_for
         target: TEST-e2e-staged-mutation
+  - id: SYM-replay-base-worktree-link-ignored-entries
+    title: linkIgnoredEntries
+    status: active
+    sourceFile: packages/cli/src/operations/proof/replay-base-worktree.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T23:20:39.977Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-proof-replay-base-report
+      - type: implements
+        target: REQ-kibi-proof-replay-base-report
+  - id: SYM-code-certificates-import-specifier
+    title: IMPORT_SPECIFIER
+    status: active
+    sourceFile: packages/cli/src/operations/proof/code-certificates.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-19T14:11:11.492Z
+  - id: SYM-staged-code-tree-staged-code-tree
+    title: StagedCodeTree
+    status: active
+    sourceFile: packages/cli/src/traceability/staged-code-tree.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-19T14:11:15.991Z
+  - id: SYM-staged-code-tree-open
+    title: openStagedCodeTree
+    status: active
+    sourceFile: packages/cli/src/traceability/staged-code-tree.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-19T14:11:30.575Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-domain-staged-read
+      - type: implements
+        target: REQ-kibi-check-domain-staged-read
   - id: SYM-changeset-claims-generic-error-codes
     title: GENERIC_ERROR_CODES
     status: active
@@ -63073,14 +63379,6 @@ symbols:
     origin:
       kind: agent
       recorded_at: 2026-12-19T04:28:28.920Z
-  - id: SYM-route-trace-marker-marker-files
-    title: MarkerFiles
-    status: active
-    sourceFile: scripts/route-trace-marker.ts
-    symbol_role: type-shape
-    origin:
-      kind: agent
-      recorded_at: 2026-12-19T04:28:32.611Z
   - id: SYM-check-changeset-claims-route-runner-env
     title: routeRunnerEnv
     sourceFile: scripts/check-changeset-claims.ts
@@ -63096,7 +63394,7 @@ symbols:
         target: REQ-changeset-claims-run-linked-tests
   - id: SYM-route-trace-marker-mark-tests
     title: markTests
-    sourceFile: scripts/route-trace-marker.ts
+    sourceFile: scripts/route-trace-marker.mjs
     status: active
     symbol_role: behavioral
     origin:
@@ -63283,6 +63581,160 @@ symbols:
     relationships:
       - type: executable_for
         target: TEST-cli-migrate-folds-pending-receipts
+  - id: SYM-test-kibi-domain-staged-read
+    title: Domain staged read suite
+    status: active
+    sourceFile: packages/cli/tests/consumer/domain-coverage.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-19T17:00:17.128Z
+    relationships:
+      - type: executable_for
+        target: TEST-kibi-domain-staged-read
+  - id: SYM-staged-code-resolver-resolve-staged-loads
+    title: resolveStagedLoads
+    status: active
+    sourceFile: packages/cli/src/traceability/staged-code-resolver.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-19T17:00:40.799Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-domain-staged-read
+      - type: implements
+        target: REQ-kibi-check-domain-staged-read
+  - id: SYM-staged-code-resolver-link-target
+    title: linkTarget
+    status: active
+    sourceFile: packages/cli/src/traceability/staged-code-resolver.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-19T17:50:26.399Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-domain-staged-read
+      - type: implements
+        target: REQ-kibi-check-domain-staged-read
+  - id: SYM-staged-code-resolver-tree-entry
+    title: TreeEntry
+    status: active
+    sourceFile: packages/cli/src/traceability/staged-code-resolver.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-19T17:50:29.732Z
+  - id: SYM-staged-code-resolver-tree-index
+    title: TreeIndex
+    status: active
+    sourceFile: packages/cli/src/traceability/staged-code-resolver.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-19T17:50:33.093Z
+  - id: SYM-staged-code-resolver-staged-loads
+    title: StagedLoads
+    status: active
+    sourceFile: packages/cli/src/traceability/staged-code-resolver.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-19T17:50:36.405Z
+  - id: SYM-staged-code-resolver-symlink-mode
+    title: SYMLINK_MODE
+    status: active
+    sourceFile: packages/cli/src/traceability/staged-code-resolver.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-19T17:50:39.867Z
+  - id: SYM-code-trace-read-trace
+    title: readTrace
+    status: active
+    sourceFile: packages/cli/src/operations/proof/code-trace.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-19T19:32:01.242Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-domain-staged-read
+      - type: implements
+        target: REQ-kibi-check-domain-staged-read
+  - id: SYM-code-trace-relative-trace
+    title: relativeTrace
+    status: active
+    sourceFile: packages/cli/src/operations/proof/code-trace.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-19T19:32:04.348Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-domain-staged-read
+      - type: implements
+        target: REQ-kibi-check-domain-staged-read
+  - id: SYM-code-trace-trace-touches
+    title: traceTouches
+    status: active
+    sourceFile: packages/cli/src/operations/proof/code-trace.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-19T19:32:07.125Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-domain-staged-read
+      - type: implements
+        target: REQ-kibi-check-domain-staged-read
+  - id: SYM-code-trace-code-trace
+    title: CodeTrace
+    status: active
+    sourceFile: packages/cli/src/operations/proof/code-trace.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-19T19:32:09.777Z
+  - id: SYM-code-trace-raw-code-trace
+    title: RawCodeTrace
+    status: active
+    sourceFile: packages/cli/src/operations/proof/code-trace.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-19T19:32:12.507Z
+  - id: SYM-code-trace-js-prelude
+    title: JS_TRACE_PRELUDE
+    status: active
+    sourceFile: packages/cli/src/operations/proof/code-trace.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-19T19:32:15.154Z
+  - id: SYM-code-trace-python-prelude
+    title: PYTHON_TRACE_PRELUDE
+    status: active
+    sourceFile: packages/cli/src/operations/proof/code-trace.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-19T19:32:17.861Z
+  - id: SYM-code-certificates-evaluate-domain
+    title: evaluateDomain
+    status: active
+    sourceFile: packages/cli/src/operations/proof/code-certificates.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-19T19:32:57.830Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-multilingual-code-proofs
+      - type: implements
+        target: REQ-kibi-multilingual-code-proofs
   - id: SYM-route-trace-runners-file
     title: RUNNERS_FILE
     status: active
@@ -63393,6 +63845,637 @@ symbols:
         target: TEST-kibi-operation-interface-parity
       - type: implements
         target: REQ-kibi-operation-interface-parity
+  - id: SYM-utf8-transport-utf8-locale-env
+    title: utf8LocaleEnv
+    sourceFile: packages/cli/src/prolog/utf8-transport.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-20T00:16:26.221Z
+    relationships:
+      - type: covered_by
+        target: TEST-write-routes-awkward-points
+      - type: implements
+        target: REQ-kibi-start-swi-prolog-engine-workspace
+  - id: SYM-requirement-statements-requirement-document-path
+    title: requirementDocumentPath
+    sourceFile: packages/cli/src/public/impact/requirement-statements.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-20T00:17:22.596Z
+    relationships:
+      - type: covered_by
+        target: TEST-write-routes-awkward-points
+      - type: implements
+        target: REQ-kb-review-firm-edit-find-requirement
+  - id: SYM-test-write-routes-awkward-points
+    title: The write routes at an awkward layout, path spelling, locale and install layout suite
+    status: active
+    sourceFile: packages/cli/tests/consumer/self-consistency-variations.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-20T00:29:09.462Z
+    relationships:
+      - type: executable_for
+        target: TEST-write-routes-awkward-points
+  - id: SYM-write-routes-repo-root
+    title: REPO_ROOT
+    status: active
+    sourceFile: packages/cli/tests/consumer/self-consistency-harness.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-20T01:11:22.340Z
+  - id: SYM-write-routes-package-names
+    title: packageNames
+    status: active
+    sourceFile: packages/cli/tests/consumer/self-consistency-harness.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-20T01:11:27.740Z
+    relationships:
+      - type: executable_for
+        target: TEST-write-routes-awkward-points
+  - id: SYM-write-routes-printed-packages
+    title: printedPackages
+    status: active
+    sourceFile: packages/cli/tests/consumer/self-consistency-harness.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-20T01:11:32.710Z
+    relationships:
+      - type: executable_for
+        target: TEST-write-routes-awkward-points
+  - id: SYM-write-routes-catalog-entry
+    title: CatalogEntry
+    status: active
+    sourceFile: packages/cli/tests/consumer/self-consistency-harness.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-20T01:11:37.293Z
+  - id: SYM-write-routes-catalog
+    title: catalog
+    status: active
+    sourceFile: packages/cli/tests/consumer/self-consistency-harness.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-20T01:11:42.325Z
+  - id: SYM-write-routes-variation
+    title: Variation
+    status: active
+    sourceFile: packages/cli/tests/consumer/self-consistency-harness.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-20T01:11:47.246Z
+  - id: SYM-write-routes-absolute-path-refused
+    title: ABSOLUTE_PATH_REFUSED
+    status: active
+    sourceFile: packages/cli/tests/consumer/self-consistency-harness.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-20T01:11:51.399Z
+  - id: SYM-write-routes-harness-options
+    title: HarnessOptions
+    status: active
+    sourceFile: packages/cli/tests/consumer/self-consistency-harness.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-20T01:11:55.784Z
+  - id: SYM-write-routes-write-options
+    title: WriteOptions
+    status: active
+    sourceFile: packages/cli/tests/consumer/self-consistency-harness.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-20T01:12:00.661Z
+  - id: SYM-write-routes-harness-failures
+    title: Harness.failures
+    status: active
+    sourceFile: packages/cli/tests/consumer/self-consistency-harness.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-20T01:12:08.180Z
+    relationships:
+      - type: executable_for
+        target: TEST-write-routes-awkward-points
+  - id: SYM-write-routes-harness-tolerated
+    title: Harness.tolerated
+    status: active
+    sourceFile: packages/cli/tests/consumer/self-consistency-harness.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-20T01:12:12.772Z
+    relationships:
+      - type: executable_for
+        target: TEST-write-routes-awkward-points
+  - id: SYM-write-routes-harness-replayed
+    title: Harness.replayed
+    status: active
+    sourceFile: packages/cli/tests/consumer/self-consistency-harness.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-20T01:12:17.907Z
+    relationships:
+      - type: executable_for
+        target: TEST-write-routes-awkward-points
+  - id: SYM-write-routes-harness-operations-called
+    title: Harness.operationsCalled
+    status: active
+    sourceFile: packages/cli/tests/consumer/self-consistency-harness.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-20T01:12:22.366Z
+    relationships:
+      - type: executable_for
+        target: TEST-write-routes-awkward-points
+  - id: SYM-write-routes-harness-replay-count
+    title: Harness.replayCount
+    status: active
+    sourceFile: packages/cli/tests/consumer/self-consistency-harness.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-20T01:12:27.393Z
+    relationships:
+      - type: executable_for
+        target: TEST-write-routes-awkward-points
+  - id: SYM-write-routes-harness-counts
+    title: Harness.counts
+    status: active
+    sourceFile: packages/cli/tests/consumer/self-consistency-harness.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-20T01:12:32.093Z
+    relationships:
+      - type: executable_for
+        target: TEST-write-routes-awkward-points
+  - id: SYM-write-routes-harness-spent
+    title: Harness.spent
+    status: active
+    sourceFile: packages/cli/tests/consumer/self-consistency-harness.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-20T01:12:37.276Z
+    relationships:
+      - type: executable_for
+        target: TEST-write-routes-awkward-points
+  - id: SYM-write-routes-harness-paths-spelled
+    title: Harness.pathsSpelled
+    status: active
+    sourceFile: packages/cli/tests/consumer/self-consistency-harness.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-20T01:12:42.390Z
+    relationships:
+      - type: executable_for
+        target: TEST-write-routes-awkward-points
+  - id: SYM-write-routes-harness-spelling-checks
+    title: Harness.spellingChecks
+    status: active
+    sourceFile: packages/cli/tests/consumer/self-consistency-harness.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-20T01:12:46.867Z
+    relationships:
+      - type: executable_for
+        target: TEST-write-routes-awkward-points
+  - id: SYM-write-routes-harness-call
+    title: Harness.call
+    status: active
+    sourceFile: packages/cli/tests/consumer/self-consistency-harness.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-20T01:12:51.714Z
+    relationships:
+      - type: executable_for
+        target: TEST-write-routes-awkward-points
+  - id: SYM-write-routes-harness-write
+    title: Harness.write
+    status: active
+    sourceFile: packages/cli/tests/consumer/self-consistency-harness.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-20T01:12:57.387Z
+    relationships:
+      - type: executable_for
+        target: TEST-write-routes-awkward-points
+  - id: SYM-write-routes-harness-adopt
+    title: Harness.adopt
+    status: active
+    sourceFile: packages/cli/tests/consumer/self-consistency-harness.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-20T01:13:02.717Z
+    relationships:
+      - type: executable_for
+        target: TEST-write-routes-awkward-points
+  - id: SYM-write-routes-harness-reset
+    title: Harness.reset
+    status: active
+    sourceFile: packages/cli/tests/consumer/self-consistency-harness.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-20T01:13:07.809Z
+    relationships:
+      - type: executable_for
+        target: TEST-write-routes-awkward-points
+  - id: SYM-write-routes-harness-inspect-text
+    title: Harness.inspectText
+    status: active
+    sourceFile: packages/cli/tests/consumer/self-consistency-harness.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-20T01:13:13.001Z
+    relationships:
+      - type: executable_for
+        target: TEST-write-routes-awkward-points
+  - id: SYM-write-routes-harness-commit-if-changed
+    title: Harness.commitIfChanged
+    status: active
+    sourceFile: packages/cli/tests/consumer/self-consistency-harness.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-20T01:13:18.403Z
+    relationships:
+      - type: executable_for
+        target: TEST-write-routes-awkward-points
+  - id: SYM-write-routes-harness-full-findings
+    title: Harness.fullFindings
+    status: active
+    sourceFile: packages/cli/tests/consumer/self-consistency-harness.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-20T01:13:23.859Z
+    relationships:
+      - type: executable_for
+        target: TEST-write-routes-awkward-points
+  - id: SYM-write-routes-harness-inspect
+    title: Harness.inspect
+    status: active
+    sourceFile: packages/cli/tests/consumer/self-consistency-harness.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-20T01:13:28.805Z
+    relationships:
+      - type: executable_for
+        target: TEST-write-routes-awkward-points
+  - id: SYM-write-routes-intake
+    title: INTAKE
+    status: active
+    sourceFile: packages/cli/tests/consumer/self-consistency-scenarios.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-20T01:13:33.339Z
+  - id: SYM-write-routes-tier
+    title: Tier
+    status: active
+    sourceFile: packages/cli/tests/consumer/self-consistency-scenarios.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-20T01:13:38.234Z
+  - id: SYM-write-routes-scenario-point
+    title: ScenarioPoint
+    status: active
+    sourceFile: packages/cli/tests/consumer/self-consistency-scenarios.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-20T01:13:43.257Z
+  - id: SYM-write-routes-scenario-run
+    title: ScenarioRun
+    status: active
+    sourceFile: packages/cli/tests/consumer/self-consistency-scenarios.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-20T01:13:48.217Z
+  - id: SYM-write-routes-define-write-scenarios
+    title: defineWriteScenarios
+    status: active
+    sourceFile: packages/cli/tests/consumer/self-consistency-scenarios.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-20T01:13:53.685Z
+    relationships:
+      - type: executable_for
+        target: TEST-write-routes-awkward-points
+  - id: SYM-write-routes-path-form
+    title: PathForm
+    status: active
+    sourceFile: packages/cli/tests/consumer/self-consistency-variations.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-20T01:13:58.418Z
+  - id: SYM-write-routes-path-forms
+    title: PATH_FORMS
+    status: active
+    sourceFile: packages/cli/tests/consumer/self-consistency-variations.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-20T01:14:03.766Z
+  - id: SYM-write-routes-spell
+    title: spell
+    status: active
+    sourceFile: packages/cli/tests/consumer/self-consistency-variations.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-20T01:14:09.142Z
+    relationships:
+      - type: executable_for
+        target: TEST-write-routes-awkward-points
+  - id: SYM-write-routes-outside-of
+    title: outsideOf
+    status: active
+    sourceFile: packages/cli/tests/consumer/self-consistency-variations.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-20T01:14:13.549Z
+    relationships:
+      - type: executable_for
+        target: TEST-write-routes-awkward-points
+  - id: SYM-write-routes-path-properties-of
+    title: pathPropertiesOf
+    status: active
+    sourceFile: packages/cli/tests/consumer/self-consistency-variations.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-20T01:14:18.242Z
+    relationships:
+      - type: executable_for
+        target: TEST-write-routes-awkward-points
+  - id: SYM-write-routes-rewrite-paths
+    title: rewritePaths
+    status: active
+    sourceFile: packages/cli/tests/consumer/self-consistency-variations.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-20T01:14:23.008Z
+    relationships:
+      - type: executable_for
+        target: TEST-write-routes-awkward-points
+  - id: SYM-write-routes-move-to-odd-stems
+    title: moveToOddStems
+    status: active
+    sourceFile: packages/cli/tests/consumer/self-consistency-variations.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-20T01:14:28.293Z
+    relationships:
+      - type: executable_for
+        target: TEST-write-routes-awkward-points
+  - id: SYM-write-routes-records-of
+    title: recordsOf
+    status: active
+    sourceFile: packages/cli/tests/consumer/self-consistency-variations.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-20T01:14:33.432Z
+    relationships:
+      - type: executable_for
+        target: TEST-write-routes-awkward-points
+  - id: SYM-write-routes-record-differences
+    title: recordDifferences
+    status: active
+    sourceFile: packages/cli/tests/consumer/self-consistency-variations.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-20T01:14:38.218Z
+    relationships:
+      - type: executable_for
+        target: TEST-write-routes-awkward-points
+  - id: SYM-consumer-workspace-consumer-workspace
+    title: ConsumerWorkspace
+    status: active
+    sourceFile: packages/cli/tests/consumer/workspace.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-20T01:14:42.741Z
+  - id: SYM-consumer-workspace-workspace-options
+    title: WorkspaceOptions
+    status: active
+    sourceFile: packages/cli/tests/consumer/workspace.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-20T01:14:47.590Z
+  - id: SYM-consumer-workspace-create-consumer-workspace
+    title: createConsumerWorkspace
+    status: active
+    sourceFile: packages/cli/tests/consumer/workspace.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-20T01:14:52.708Z
+    relationships:
+      - type: executable_for
+        target: TEST-write-routes-awkward-points
+  - id: SYM-write-routes-harness
+    title: Harness
+    status: active
+    sourceFile: packages/cli/tests/consumer/self-consistency-harness.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-20T01:18:27.166Z
+    relationships:
+      - type: executable_for
+        target: TEST-write-routes-awkward-points
+  - id: SYM-write-validate-symbol-source-file
+    title: validateSymbolSourceFile
+    status: active
+    sourceFile: packages/cli/src/operations/mutation/validation.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-20T01:23:57.065Z
+    relationships:
+      - type: covered_by
+        target: TEST-write-routes-awkward-points
+      - type: implements
+        target: REQ-write-takes-file-path-treat-src
+  - id: SYM-write-validate-proof-file-paths
+    title: validateProofFilePaths
+    status: active
+    sourceFile: packages/cli/src/operations/mutation/validation.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-20T01:24:00.992Z
+    relationships:
+      - type: covered_by
+        target: TEST-write-routes-awkward-points
+      - type: implements
+        target: REQ-write-takes-file-path-treat-src
+  - id: SYM-write-review-files-in-plain-paths
+    title: reviewFilesInPlainPaths
+    status: active
+    sourceFile: packages/cli/src/public/operations/impact-review-authoring.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-20T01:24:04.724Z
+    relationships:
+      - type: covered_by
+        target: TEST-write-routes-awkward-points
+      - type: implements
+        target: REQ-write-takes-file-path-treat-src
+  - id: SYM-write-checked-files
+    title: checkedFiles
+    status: active
+    sourceFile: packages/cli/src/operations/mutation/record-execute.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-20T01:24:08.535Z
+    relationships:
+      - type: covered_by
+        target: TEST-write-routes-awkward-points
+      - type: implements
+        target: REQ-write-takes-file-path-treat-src
+  - id: SYM-test-ci-staged-mutation-job
+    title: ci-staged-mutation job contract suite
+    status: active
+    sourceFile: scripts/tests/ci-staged-mutation-job.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-20T06:49:29.809Z
+    relationships:
+      - type: executable_for
+        target: TEST-ci-staged-mutation-backstop
+  - id: SYM-staged-mutation-range-change
+    title: rangeChange
+    sourceFile: scripts/staged-mutation.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-20T06:49:48.768Z
+    relationships:
+      - type: covered_by
+        target: TEST-ci-staged-mutation-backstop
+      - type: implements
+        target: REQ-ci-staged-mutation-backstop
+  - id: SYM-staged-mutation-parse-args
+    title: parseArgs
+    sourceFile: scripts/staged-mutation.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-20T06:49:50.614Z
+    relationships:
+      - type: covered_by
+        target: TEST-ci-staged-mutation-backstop
+      - type: implements
+        target: REQ-ci-staged-mutation-backstop
+  - id: SYM-stryker-staged-conf-staged-concurrency
+    title: stagedConcurrency
+    sourceFile: stryker.staged.conf.mjs
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-20T06:49:55.051Z
+    relationships:
+      - type: covered_by
+        target: TEST-ci-staged-mutation-backstop
+      - type: implements
+        target: REQ-ci-staged-mutation-backstop
+  - id: SYM-ci-staged-mutation-job
+    title: ci-staged-mutation job (.github/workflows/ci.yml)
+    status: active
+    sourceFile: .github/workflows/ci.yml
+    symbol_role: config
+    granularity_reason: config-artifact
+    tags:
+      - ci
+      - mutation
+    origin:
+      kind: agent
+      recorded_at: 2026-12-20T06:50:35.255Z
+    relationships:
+      - type: covered_by
+        target: TEST-ci-staged-mutation-backstop
+      - type: implements
+        target: REQ-ci-staged-mutation-backstop
+  - id: SYM-test-mutation-workflow-contract
+    title: mutation-workflow-contract.test.ts
+    status: active
+    sourceFile: scripts/tests/mutation-workflow-contract.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-20T06:31:50.881Z
+    relationships:
+      - type: executable_for
+        target: TEST-mutation-lane-job-partition
+  - id: SYM-stryker-mutationUnits
+    title: mutationUnits
+    status: active
+    sourceFile: stryker.conf.mjs
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-20T06:31:54.324Z
+    relationships:
+      - type: covered_by
+        target: TEST-mutation-lane-job-partition
+      - type: implements
+        target: REQ-mutation-lane-job-partition
+  - id: SYM-stryker-conf-mutation-split-packages
+    title: MUTATION_SPLIT_PACKAGES
+    status: active
+    sourceFile: stryker.conf.mjs
+    symbol_role: config
+    origin:
+      kind: agent
+      recorded_at: 2026-12-20T06:31:57.396Z
   - id: SYM-test-check-collectors-merge-fixed-order
     title: concurrent collectors suite
     status: active
@@ -63632,6 +64715,19 @@ symbols:
         target: TEST-prolog-framed-query-protocol
       - type: implements
         target: REQ-prolog-framed-query-protocol
+  - id: SYM-cli-exit-code-from-cli-failure
+    title: exitCodeFromCliFailure
+    status: active
+    sourceFile: packages/cli/src/cli.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-20T21:29:37.945Z
+    relationships:
+      - type: covered_by
+        target: TEST-engine-unresponsive-reported
+      - type: implements
+        target: REQ-kibi-engine-stop-end-engine-stop
   - id: SYM-test-read-write-queue
     title: Read-write queue suite
     status: active
@@ -63884,6 +64980,159 @@ symbols:
       ref: 'Phase 3 of the kibi check speed plan (concurrent Prolog engine). Maintainer decision, 2026-12-20, approving the requirement as worded: "REQ-prolog-framed-query-protocol, REQ-engine-read-write-queue, REQ-engine-read-goal-classification, REQ-engine-read-connection-pool".'
       approved_by: maintainer
       recorded_at: 2026-12-20T13:06:57.654Z
+  - id: SYM-cli-register-proof-parsecommandoption
+    title: parseCommandOption
+    sourceFile: packages/cli/src/cli-register-proof.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-21T11:27:47.405Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-telemetry-expected-outcomes-cli
+      - type: implements
+        target: REQ-kibi-telemetry-expected-outcomes
+  - id: SYM-ci-check-reuse-develop-push-reuse-input
+    sourceFile: scripts/ci-check-reuse.ts
+    status: active
+    symbol_role: type-shape
+    title: DevelopPushReuseInput
+    origin:
+      kind: agent
+      recorded_at: 2026-12-21T13:42:10.098Z
+  - id: SYM-ci-check-reuse-assess-develop-push-check-reuse
+    title: assessDevelopPushCheckReuse
+    sourceFile: scripts/ci-check-reuse.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-21T13:42:26.654Z
+    relationships:
+      - type: covered_by
+        target: TEST-develop-push-reuse-passing-pull-request
+      - type: implements
+        target: REQ-develop-push-reuse-passing-pull-request
+  - id: SYM-ci-check-reuse-collect-develop-push-reuse-input
+    title: collectDevelopPushReuseInput
+    sourceFile: scripts/ci-check-reuse.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-21T13:42:28.062Z
+    relationships:
+      - type: covered_by
+        target: TEST-develop-push-reuse-passing-pull-request
+      - type: implements
+        target: REQ-develop-push-reuse-passing-pull-request
+  - id: SYM-ci-check-reuse-main
+    title: main
+    sourceFile: scripts/ci-check-reuse.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-21T13:42:29.479Z
+    relationships:
+      - type: covered_by
+        target: TEST-develop-push-reuse-passing-pull-request
+      - type: implements
+        target: REQ-develop-push-reuse-passing-pull-request
+  - id: SYM-test-develop-push-reuse-passing-pull-request
+    granularity_reason: test-suite
+    sourceFile: scripts/tests/ci-check-reuse.test.ts
+    status: active
+    symbol_role: behavioral
+    title: Develop push CI check reuse suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-21T13:49:30.564Z
+    relationships:
+      - type: executable_for
+        target: TEST-develop-push-reuse-passing-pull-request
+  - id: SYM-vibe-driver-open-vibe-session
+    title: openVibeSession
+    sourceFile: test/host-matrix/vibe-driver.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-21T11:32:52.946Z
+    relationships:
+      - type: covered_by
+        target: TEST-host-matrix-event-script
+      - type: implements
+        target: REQ-one-host-event-script-run-against
+  - id: SYM-firm-edit-code-symbol-span
+    title: SymbolSpan
+    sourceFile: packages/cli/src/public/impact/firm-edit-code.ts
+    status: active
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-21T00:06:38.348Z
+    relationships:
+      - type: covered_by
+        target: TEST-firm-edit-value-type-pair
+      - type: implements
+        target: REQ-firm-edit-gate-kb-review-firm
+  - id: SYM-firm-edit-code-paired-symbol
+    title: PairedSymbol
+    sourceFile: packages/cli/src/public/impact/firm-edit-code.ts
+    status: active
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-21T00:06:40.945Z
+    relationships:
+      - type: covered_by
+        target: TEST-firm-edit-value-type-pair
+      - type: implements
+        target: REQ-firm-edit-gate-kb-review-firm
+  - id: SYM-firm-edit-code-symbol-spans
+    title: symbolSpans
+    sourceFile: packages/cli/src/public/impact/firm-edit-code.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-21T00:06:43.257Z
+    relationships:
+      - type: covered_by
+        target: TEST-firm-edit-value-type-pair
+      - type: implements
+        target: REQ-firm-edit-gate-kb-review-firm
+  - id: SYM-prolog-prolog-process-with-exclusive-bootstrap
+    title: PrologProcess.withExclusiveBootstrap
+    status: active
+    sourceFile: packages/cli/src/prolog.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-21T00:12:44.366Z
+    relationships:
+      - type: covered_by
+        target: TEST-engine-concurrent-reads
+      - type: implements
+        target: REQ-engine-read-connection-pool
+  - id: SYM-route-trace-marker-d-marker-files
+    title: MarkerFiles
+    status: active
+    sourceFile: scripts/route-trace-marker.d.mts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-21T08:05:42.167Z
+  - id: SYM-route-trace-marker-d-mark-tests
+    title: markTests
+    status: active
+    sourceFile: scripts/route-trace-marker.d.mts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-21T08:05:46.070Z
   - id: SYM-test-host-launchers-real-workspace
     title: Real-workspace 6-host MCP launcher contract suite
     status: active
@@ -64230,3 +65479,1140 @@ symbols:
         target: TEST-root-suite-batch-diagnostics
       - type: implements
         target: REQ-root-suite-batch-diagnostics
+  - id: SYM-test-kibi-commit-gate-sibling-rules
+    title: Commit gate sibling rules suite
+    status: active
+    sourceFile: packages/cli/tests/consumer/sibling-rules.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T15:02:00.725Z
+    relationships:
+      - type: executable_for
+        target: TEST-kibi-commit-gate-sibling-rules
+  - id: SYM-sibling-rules-create-sibling-rule-diagnostics
+    title: createSiblingRuleDiagnostics
+    sourceFile: packages/cli/src/public/impact/sibling-rules.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T15:35:05.566Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-commit-gate-sibling-rules
+      - type: implements
+        target: REQ-kibi-commit-gate-sibling-rules
+  - id: SYM-sibling-rules-sibling-rules-of
+    title: siblingRulesOf
+    sourceFile: packages/cli/src/public/impact/sibling-rules.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T15:35:28.317Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-commit-gate-sibling-rules
+      - type: implements
+        target: REQ-kibi-commit-gate-sibling-rules
+  - id: SYM-sibling-rules-new-implements-links
+    title: newImplementsLinks
+    sourceFile: packages/cli/src/public/impact/sibling-rules.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T15:35:10.228Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-commit-gate-sibling-rules
+      - type: implements
+        target: REQ-kibi-commit-gate-sibling-rules
+  - id: SYM-sibling-rules-sibling-review-state
+    title: siblingReviewState
+    sourceFile: packages/cli/src/public/impact/sibling-rules.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T15:35:20.578Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-sibling-rule-verdicts
+      - type: implements
+        target: REQ-kibi-sibling-rule-verdicts
+  - id: SYM-sibling-review-plan-sibling-review
+    title: planSiblingReview
+    sourceFile: packages/cli/src/public/operations/sibling-review.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T15:35:00.691Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-sibling-rule-verdicts
+      - type: implements
+        target: REQ-kibi-sibling-rule-verdicts
+  - id: SYM-sibling-rules-range-assert-range-sibling-rules
+    title: assertRangeSiblingRules
+    sourceFile: packages/cli/src/public/impact/sibling-rules-range.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T15:35:14.990Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-commit-gate-sibling-rules
+      - type: implements
+        target: REQ-kibi-commit-gate-sibling-rules
+  - id: SYM-sibling-rules-sibling-reviews-dir
+    title: SIBLING_REVIEWS_DIR
+    status: active
+    sourceFile: packages/cli/src/public/impact/sibling-rules.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T16:25:19.210Z
+  - id: SYM-sibling-rules-sibling-review-version
+    title: SIBLING_REVIEW_VERSION
+    status: active
+    sourceFile: packages/cli/src/public/impact/sibling-rules.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T16:25:23.227Z
+  - id: SYM-sibling-rules-sibling-verdict
+    title: SiblingVerdict
+    status: active
+    sourceFile: packages/cli/src/public/impact/sibling-rules.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T16:25:26.873Z
+  - id: SYM-sibling-rules-sibling-reason-min-words
+    title: SIBLING_REASON_MIN_WORDS
+    status: active
+    sourceFile: packages/cli/src/public/impact/sibling-rules.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T16:25:31.214Z
+  - id: SYM-sibling-rules-sibling-review
+    title: SiblingReview
+    status: active
+    sourceFile: packages/cli/src/public/impact/sibling-rules.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T16:25:39.533Z
+  - id: SYM-sibling-rules-new-symbol-link
+    title: NewSymbolLink
+    status: active
+    sourceFile: packages/cli/src/public/impact/sibling-rules.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T16:25:42.605Z
+  - id: SYM-sibling-rules-sibling-rule
+    title: SiblingRule
+    status: active
+    sourceFile: packages/cli/src/public/impact/sibling-rules.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T16:25:45.946Z
+  - id: SYM-sibling-rules-sibling-index
+    title: siblingIndex
+    status: active
+    sourceFile: packages/cli/src/public/impact/sibling-rules.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T16:27:07.984Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-commit-gate-sibling-rules
+      - type: implements
+        target: REQ-kibi-commit-gate-sibling-rules
+  - id: SYM-impact-sibling-rules-sibling-review-state
+    title: SiblingReviewState
+    status: active
+    sourceFile: packages/cli/src/public/impact/sibling-rules.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T16:25:56.008Z
+  - id: SYM-sibling-rules-sibling-rule-gate-options
+    title: SiblingRuleGateOptions
+    status: active
+    sourceFile: packages/cli/src/public/impact/sibling-rules.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T16:26:02.130Z
+  - id: SYM-firm-edit-review-firm-edit-review-input
+    title: FirmEditReviewInput
+    status: active
+    sourceFile: packages/cli/src/public/operations/firm-edit-review.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T16:26:06.520Z
+  - id: SYM-sibling-review-sibling-entry-verdicts
+    title: SIBLING_ENTRY_VERDICTS
+    status: active
+    sourceFile: packages/cli/src/public/operations/sibling-review.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T16:26:10.310Z
+  - id: SYM-sibling-review-sibling-review-entry
+    title: SiblingReviewEntry
+    status: active
+    sourceFile: packages/cli/src/public/operations/sibling-review.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T16:26:13.663Z
+  - id: SYM-sibling-review-sibling-review-deps
+    title: SiblingReviewDeps
+    status: active
+    sourceFile: packages/cli/src/public/operations/sibling-review.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T16:26:16.911Z
+  - id: SYM-sibling-review-sibling-review-issue
+    title: SIBLING_REVIEW_ISSUE
+    status: active
+    sourceFile: packages/cli/src/public/operations/sibling-review.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T16:26:20.396Z
+  - id: SYM-sibling-review-sibling-placeholders
+    title: SIBLING_PLACEHOLDERS
+    status: active
+    sourceFile: packages/cli/src/public/operations/sibling-review.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T16:26:23.881Z
+  - id: SYM-sibling-review-planned-sibling-review
+    title: PlannedSiblingReview
+    status: active
+    sourceFile: packages/cli/src/public/operations/sibling-review.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T16:26:28.963Z
+  - id: SYM-kb-paths-is-firm-edit-receipt-path
+    title: isFirmEditReceiptPath
+    sourceFile: packages/cli/src/utils/kb-paths.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T16:26:38.106Z
+    relationships:
+      - type: covered_by
+        target: TEST-cli-canonical-init
+      - type: covered_by
+        target: TEST-cli-canonical-runtime
+      - type: covered_by
+        target: TEST-cli-migrate-entity-type-backfill-exhaustive
+      - type: covered_by
+        target: TEST-proof-canonical-kb-lanes
+      - type: implements
+        target: REQ-cli-canonical-kb-lanes
+  - id: SYM-sibling-review-is-sibling-review-entry
+    title: isSiblingReviewEntry
+    sourceFile: packages/cli/src/public/operations/sibling-review.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T16:26:41.993Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-sibling-rule-verdicts
+      - type: implements
+        target: REQ-kibi-sibling-rule-verdicts
+  - id: SYM-sibling-rules-parse-sibling-review
+    title: parseSiblingReview
+    sourceFile: packages/cli/src/public/impact/sibling-rules.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T16:26:45.094Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-sibling-rule-verdicts
+      - type: implements
+        target: REQ-kibi-sibling-rule-verdicts
+  - id: SYM-sibling-rules-range-range-sibling-rule-diagnostics
+    title: rangeSiblingRuleDiagnostics
+    sourceFile: packages/cli/src/public/impact/sibling-rules-range.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T16:26:48.358Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-commit-gate-sibling-rules
+      - type: implements
+        target: REQ-kibi-commit-gate-sibling-rules
+  - id: SYM-sibling-review-read-review-knowledge
+    title: readReviewKnowledge
+    sourceFile: packages/cli/src/public/operations/sibling-review.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T16:26:51.596Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-sibling-rule-verdicts
+      - type: implements
+        target: REQ-kibi-sibling-rule-verdicts
+  - id: SYM-snapshot-knowledge-read-workspace-knowledge
+    title: readWorkspaceKnowledge
+    sourceFile: packages/cli/src/traceability/snapshot-knowledge.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T16:26:54.743Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-commit-gate-sibling-rules
+      - type: implements
+        target: REQ-kibi-commit-gate-sibling-rules
+  - id: SYM-sibling-rules-serialize-sibling-review
+    title: serializeSiblingReview
+    sourceFile: packages/cli/src/public/impact/sibling-rules.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T16:26:58.104Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-sibling-rule-verdicts
+      - type: implements
+        target: REQ-kibi-sibling-rule-verdicts
+  - id: SYM-sibling-rules-sibling-code-hash
+    title: siblingCodeHash
+    sourceFile: packages/cli/src/public/impact/sibling-rules.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T16:27:01.178Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-sibling-rule-verdicts
+      - type: implements
+        target: REQ-kibi-sibling-rule-verdicts
+  - id: SYM-sibling-rules-sibling-code-reader
+    title: siblingCodeReader
+    sourceFile: packages/cli/src/public/impact/sibling-rules.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T16:27:04.400Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-commit-gate-sibling-rules
+      - type: implements
+        target: REQ-kibi-commit-gate-sibling-rules
+  - id: SYM-sibling-rules-sibling-review-path
+    title: siblingReviewPath
+    sourceFile: packages/cli/src/public/impact/sibling-rules.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T16:27:11.689Z
+    relationships:
+      - type: covered_by
+        target: TEST-cli-canonical-init
+      - type: covered_by
+        target: TEST-cli-canonical-runtime
+      - type: covered_by
+        target: TEST-cli-migrate-entity-type-backfill-exhaustive
+      - type: covered_by
+        target: TEST-proof-canonical-kb-lanes
+      - type: implements
+        target: REQ-cli-canonical-kb-lanes
+  - id: SYM-sibling-review-write-sibling-review
+    title: writeSiblingReview
+    sourceFile: packages/cli/src/public/operations/sibling-review.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T16:27:15.113Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-sibling-rule-verdicts
+      - type: implements
+        target: REQ-kibi-sibling-rule-verdicts
+  - id: SYM-sibling-rules-sibling-index-type
+    title: SiblingIndex
+    status: active
+    sourceFile: packages/cli/src/public/impact/sibling-rules.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T16:27:23.041Z
+  - id: SYM-test-kibi-sibling-rule-verdicts
+    title: Sibling rule verdict route suite
+    status: active
+    sourceFile: packages/cli/tests/public/operations/sibling-review.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T16:36:28.422Z
+    relationships:
+      - type: executable_for
+        target: TEST-kibi-sibling-rule-verdicts
+  - id: SYM-sibling-rules-range-list-snapshot-reviews
+    title: listSnapshotReviews
+    sourceFile: packages/cli/src/public/impact/sibling-rules-range.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-19T02:00:48.257Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-commit-gate-sibling-rules
+      - type: implements
+        target: REQ-kibi-sibling-verdicts-from-change-tree
+  - id: SYM-sibling-rules-range-sibling-review-listing
+    title: siblingReviewListing
+    sourceFile: packages/cli/src/public/impact/sibling-rules-range.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-19T03:17:18.680Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-commit-gate-sibling-rules
+      - type: implements
+        target: REQ-kibi-sibling-verdicts-from-change-tree
+  - id: SYM-sibling-rules-range-merge-inherits-knowledge
+    title: mergeInheritsKnowledge
+    status: active
+    sourceFile: packages/cli/src/public/impact/sibling-rules-range.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-19T11:14:10.067Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-commit-gate-sibling-rules
+      - type: implements
+        target: REQ-kibi-sibling-verdicts-from-change-tree
+  - id: SYM-sibling-rules-renamed-files-of
+    title: renamedFilesOf
+    sourceFile: packages/cli/src/public/impact/sibling-rules.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-19T20:03:22.241Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-commit-gate-sibling-rules
+      - type: implements
+        target: REQ-kibi-sibling-rules-rename-pairing
+  - id: SYM-sibling-rules-renamed-symbols
+    title: renamedSymbols
+    sourceFile: packages/cli/src/public/impact/sibling-rules.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-19T20:03:27.423Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-commit-gate-sibling-rules
+      - type: implements
+        target: REQ-kibi-sibling-rules-rename-pairing
+  - id: SYM-sibling-rules-previous-symbol-record
+    title: previousSymbolRecord
+    sourceFile: packages/cli/src/public/impact/sibling-rules.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-19T20:03:32.720Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-commit-gate-sibling-rules
+      - type: implements
+        target: REQ-kibi-sibling-rules-rename-pairing
+  - id: SYM-sibling-rules-renamed-symbol
+    title: RenamedSymbol
+    status: active
+    sourceFile: packages/cli/src/public/impact/sibling-rules.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-19T20:06:44.780Z
+  - id: SYM-sibling-rules-confirmed-renames
+    title: confirmedRenames
+    sourceFile: packages/cli/src/public/impact/sibling-rules.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-19T21:24:33.641Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-commit-gate-sibling-rules
+      - type: implements
+        target: REQ-kibi-sibling-rules-rename-pairing
+  - id: SYM-sibling-review-read-review-renames
+    title: readReviewRenames
+    sourceFile: packages/cli/src/public/operations/sibling-review.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-19T21:24:39.135Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-sibling-rule-verdicts
+      - type: implements
+        target: REQ-kibi-sibling-rules-rename-pairing
+  - id: SYM-validate-validate-rank-properties-result
+    title: validateRankPropertiesResult
+    sourceFile: packages/plugin-sdk/src/validate.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-21T22:14:23.386Z
+    relationships:
+      - type: covered_by
+        target: TEST-property-alignment-capability
+      - type: implements
+        target: REQ-property-alignment-providers-return-only-supplied
+  - id: SYM-builtin-property-alignment-builtin-property-alignment-rank-properties
+    title: BuiltinPropertyAlignment.rankProperties
+    sourceFile: packages/plugin-builtin/src/vocabulary/builtin-property-alignment.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-21T22:14:26.586Z
+    relationships:
+      - type: covered_by
+        target: TEST-property-alignment-capability
+      - type: implements
+        target: REQ-property-alignment-providers-return-only-supplied
+  - id: SYM-compose-property-alignment-compose-property-ranking
+    title: composePropertyRanking
+    sourceFile: packages/cli/src/plugins/compose-property-alignment.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-21T22:14:30.428Z
+    relationships:
+      - type: covered_by
+        target: TEST-property-alignment-capability
+      - type: implements
+        target: REQ-property-alignment-host-allowlist
+  - id: SYM-index-create-local-semantic-plugin
+    title: createLocalSemanticPlugin
+    sourceFile: packages/plugin-local-semantic/src/index.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-21T22:15:39.161Z
+    relationships:
+      - type: covered_by
+        target: TEST-plugin-local-semantic
+      - type: implements
+        target: REQ-optional-getkibi-plugin-local-semantic-plugin
+  - id: SYM-runtime-load-klsm-bundle
+    title: loadKlsmBundle
+    sourceFile: packages/plugin-local-semantic/src/runtime.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-21T22:15:41.656Z
+    relationships:
+      - type: covered_by
+        target: TEST-plugin-local-semantic
+      - type: implements
+        target: REQ-optional-getkibi-plugin-local-semantic-plugin
+  - id: SYM-vocabulary-alignment-infer-property-value-dimension
+    title: inferPropertyValueDimension
+    sourceFile: packages/cli/src/operations/modeling/vocabulary-alignment.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-21T22:26:35.136Z
+    relationships:
+      - type: covered_by
+        target: TEST-property-alignment-capability
+      - type: implements
+        target: REQ-property-alignment-host-allowlist
+  - id: SYM-vocabulary-alignment-vocabulary-alignment-outcome
+    title: VocabularyAlignmentOutcome
+    sourceFile: packages/cli/src/operations/modeling/vocabulary-alignment.ts
+    status: active
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-21T22:26:44.013Z
+    relationships:
+      - type: covered_by
+        target: TEST-property-alignment-capability
+      - type: implements
+        target: REQ-property-alignment-host-allowlist
+  - id: SYM-external-allowlist-allows-external-property-alignment
+    title: allowsExternalPropertyAlignment
+    sourceFile: packages/cli/src/plugins/external-allowlist.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-21T22:26:57.767Z
+    relationships:
+      - type: covered_by
+        target: TEST-property-alignment-capability
+      - type: implements
+        target: REQ-property-alignment-host-allowlist
+  - id: SYM-external-allowlist-external-property-alignment-operations
+    title: EXTERNAL_PROPERTY_ALIGNMENT_OPERATIONS
+    sourceFile: packages/cli/src/plugins/external-allowlist.ts
+    status: active
+    origin:
+      kind: agent
+      recorded_at: 2026-12-21T22:27:01.839Z
+    relationships:
+      - type: covered_by
+        target: TEST-property-alignment-capability
+      - type: implements
+        target: REQ-property-alignment-host-allowlist
+  - id: SYM-registry-create-stub-builtin-plugin
+    title: createStubBuiltinPlugin
+    sourceFile: packages/cli/src/plugins/registry.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-21T22:27:06.194Z
+    relationships:
+      - type: covered_by
+        target: TEST-property-alignment-capability
+      - type: implements
+        target: REQ-property-alignment-protocol-registration
+  - id: SYM-registry-capability-registry-resolve-property-alignment
+    title: CapabilityRegistry.resolvePropertyAlignment
+    sourceFile: packages/cli/src/plugins/registry.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-21T22:27:10.116Z
+    relationships:
+      - type: covered_by
+        target: TEST-property-alignment-capability
+      - type: implements
+        target: REQ-property-alignment-host-allowlist
+  - id: SYM-registry-no-property-alignment
+    title: NO_PROPERTY_ALIGNMENT
+    sourceFile: packages/cli/src/plugins/registry.ts
+    status: active
+    origin:
+      kind: agent
+      recorded_at: 2026-12-21T22:27:13.519Z
+    relationships:
+      - type: covered_by
+        target: TEST-property-alignment-capability
+      - type: implements
+        target: REQ-property-alignment-host-allowlist
+  - id: SYM-builtin-property-alignment-property-dimensions-compatible
+    title: propertyDimensionsCompatible
+    sourceFile: packages/plugin-builtin/src/vocabulary/builtin-property-alignment.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-21T22:27:16.997Z
+    relationships:
+      - type: covered_by
+        target: TEST-property-alignment-capability
+      - type: implements
+        target: REQ-property-alignment-providers-return-only-supplied
+  - id: SYM-builtin-property-alignment-create-builtin-property-alignment
+    title: createBuiltinPropertyAlignment
+    sourceFile: packages/plugin-builtin/src/vocabulary/builtin-property-alignment.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-21T22:27:22.585Z
+    relationships:
+      - type: covered_by
+        target: TEST-property-alignment-capability
+      - type: implements
+        target: REQ-property-alignment-providers-return-only-supplied
+  - id: SYM-builtin-property-alignment-builtin-property-alignment-id
+    title: BuiltinPropertyAlignment.id
+    sourceFile: packages/plugin-builtin/src/vocabulary/builtin-property-alignment.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-21T22:27:26.930Z
+    relationships:
+      - type: covered_by
+        target: TEST-property-alignment-capability
+      - type: implements
+        target: REQ-property-alignment-providers-return-only-supplied
+  - id: SYM-property-alignment-property-candidate
+    title: PropertyCandidate
+    sourceFile: packages/plugin-sdk/src/capabilities/property-alignment.ts
+    status: active
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-21T22:27:31.402Z
+    relationships:
+      - type: covered_by
+        target: TEST-property-alignment-capability
+      - type: implements
+        target: REQ-property-alignment-sdk-contract
+  - id: SYM-property-alignment-property-ranking-clause
+    title: PropertyRankingClause
+    sourceFile: packages/plugin-sdk/src/capabilities/property-alignment.ts
+    status: active
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-21T22:27:35.242Z
+    relationships:
+      - type: covered_by
+        target: TEST-property-alignment-capability
+      - type: implements
+        target: REQ-property-alignment-sdk-contract
+  - id: SYM-property-alignment-rank-properties-input
+    title: RankPropertiesInput
+    sourceFile: packages/plugin-sdk/src/capabilities/property-alignment.ts
+    status: active
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-21T22:27:39.098Z
+    relationships:
+      - type: covered_by
+        target: TEST-property-alignment-capability
+      - type: implements
+        target: REQ-property-alignment-sdk-contract
+  - id: SYM-property-alignment-property-ranking-decision
+    title: PropertyRankingDecision
+    sourceFile: packages/plugin-sdk/src/capabilities/property-alignment.ts
+    status: active
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-21T22:27:42.511Z
+    relationships:
+      - type: covered_by
+        target: TEST-property-alignment-capability
+      - type: implements
+        target: REQ-property-alignment-sdk-contract
+  - id: SYM-property-alignment-rank-properties-result
+    title: RankPropertiesResult
+    sourceFile: packages/plugin-sdk/src/capabilities/property-alignment.ts
+    status: active
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-21T22:27:46.739Z
+    relationships:
+      - type: covered_by
+        target: TEST-property-alignment-capability
+      - type: implements
+        target: REQ-property-alignment-protocol-registration
+  - id: SYM-property-alignment-property-alignment-v1
+    title: PropertyAlignmentV1
+    sourceFile: packages/plugin-sdk/src/capabilities/property-alignment.ts
+    status: active
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-21T22:27:50.556Z
+    relationships:
+      - type: covered_by
+        target: TEST-property-alignment-capability
+      - type: implements
+        target: REQ-property-alignment-sdk-contract
+  - id: SYM-property-alignment-property-value-dimension
+    title: PropertyValueDimension
+    sourceFile: packages/plugin-sdk/src/capabilities/property-alignment.ts
+    status: active
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-21T22:27:56.057Z
+    relationships:
+      - type: covered_by
+        target: TEST-property-alignment-capability
+      - type: implements
+        target: REQ-property-alignment-sdk-contract
+  - id: SYM-property-alignment-new-property-choice
+    title: NEW_PROPERTY_CHOICE
+    sourceFile: packages/plugin-sdk/src/capabilities/property-alignment.ts
+    status: active
+    origin:
+      kind: agent
+      recorded_at: 2026-12-21T22:28:00.360Z
+    relationships:
+      - type: covered_by
+        target: TEST-property-alignment-capability
+      - type: implements
+        target: REQ-property-alignment-sdk-contract
+  - id: SYM-property-alignment-property-value-dimensions
+    title: PROPERTY_VALUE_DIMENSIONS
+    sourceFile: packages/plugin-sdk/src/capabilities/property-alignment.ts
+    status: active
+    origin:
+      kind: agent
+      recorded_at: 2026-12-21T22:28:04.789Z
+    relationships:
+      - type: covered_by
+        target: TEST-property-alignment-capability
+      - type: implements
+        target: REQ-property-alignment-sdk-contract
+  - id: SYM-protocol-kibi-plugin-capabilities
+    title: KibiPluginCapabilities
+    sourceFile: packages/plugin-sdk/src/protocol.ts
+    status: active
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-21T22:28:09.970Z
+    relationships:
+      - type: covered_by
+        target: TEST-property-alignment-capability
+      - type: implements
+        target: REQ-property-alignment-protocol-registration
+  - id: SYM-protocol-capability-id
+    title: CapabilityId
+    sourceFile: packages/plugin-sdk/src/protocol.ts
+    status: active
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-21T22:28:16.596Z
+    relationships:
+      - type: covered_by
+        target: TEST-property-alignment-capability
+      - type: implements
+        target: REQ-property-alignment-protocol-registration
+  - id: SYM-protocol-property-alignment-capability-id
+    title: PROPERTY_ALIGNMENT_CAPABILITY_ID
+    sourceFile: packages/plugin-sdk/src/protocol.ts
+    status: active
+    origin:
+      kind: agent
+      recorded_at: 2026-12-21T22:28:22.348Z
+    relationships:
+      - type: covered_by
+        target: TEST-property-alignment-capability
+      - type: implements
+        target: REQ-property-alignment-protocol-registration
+  - id: SYM-validate-is-capability-id
+    title: isCapabilityId
+    sourceFile: packages/plugin-sdk/src/validate.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-21T22:28:27.001Z
+    relationships:
+      - type: covered_by
+        target: TEST-property-alignment-capability
+      - type: implements
+        target: REQ-property-alignment-protocol-registration
+  - id: SYM-index-kibi-plugin
+    title: kibiPlugin
+    sourceFile: packages/plugin-local-semantic/src/index.ts
+    status: active
+    origin:
+      kind: agent
+      recorded_at: 2026-12-21T22:28:50.703Z
+    relationships:
+      - type: covered_by
+        target: TEST-plugin-local-semantic
+      - type: implements
+        target: REQ-optional-getkibi-plugin-local-semantic-plugin
+  - id: SYM-runtime-verify-bundle-integrity-and-parity
+    title: verifyBundleIntegrityAndParity
+    sourceFile: packages/plugin-local-semantic/src/runtime.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-21T22:29:04.164Z
+    relationships:
+      - type: covered_by
+        target: TEST-plugin-local-semantic
+      - type: implements
+        target: REQ-optional-getkibi-plugin-local-semantic-plugin
+  - id: SYM-runtime-loaded-klsm-engine
+    title: LoadedKlsmEngine
+    sourceFile: packages/plugin-local-semantic/src/runtime.ts
+    status: active
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-21T22:29:17.779Z
+    relationships:
+      - type: covered_by
+        target: TEST-plugin-local-semantic
+      - type: implements
+        target: REQ-optional-getkibi-plugin-local-semantic-plugin
+  - id: SYM-structural-features-extract-quantities
+    title: extractQuantities
+    sourceFile: packages/plugin-local-semantic/src/structural-features.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-21T22:29:21.070Z
+    relationships:
+      - type: covered_by
+        target: TEST-plugin-local-semantic
+      - type: implements
+        target: REQ-local-semantic-feature-extraction
+  - id: SYM-structural-features-detect-operator-direction
+    title: detectOperatorDirection
+    sourceFile: packages/plugin-local-semantic/src/structural-features.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-21T22:29:24.575Z
+    relationships:
+      - type: covered_by
+        target: TEST-plugin-local-semantic
+      - type: implements
+        target: REQ-local-semantic-feature-extraction
+  - id: SYM-structural-features-extract-single-features
+    title: extractSingleFeatures
+    sourceFile: packages/plugin-local-semantic/src/structural-features.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-21T22:29:34.270Z
+    relationships:
+      - type: covered_by
+        target: TEST-plugin-local-semantic
+      - type: implements
+        target: REQ-local-semantic-feature-extraction
+  - id: SYM-structural-features-extract-pair-features
+    title: extractPairFeatures
+    sourceFile: packages/plugin-local-semantic/src/structural-features.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-21T22:29:39.325Z
+    relationships:
+      - type: covered_by
+        target: TEST-plugin-local-semantic
+      - type: implements
+        target: REQ-local-semantic-feature-extraction
+  - id: SYM-structural-features-single-struct-dim
+    title: SINGLE_STRUCT_DIM
+    sourceFile: packages/plugin-local-semantic/src/structural-features.ts
+    status: active
+    origin:
+      kind: agent
+      recorded_at: 2026-12-21T22:29:46.421Z
+    relationships:
+      - type: covered_by
+        target: TEST-plugin-local-semantic
+      - type: implements
+        target: REQ-local-semantic-feature-extraction
+  - id: SYM-structural-features-pair-struct-dim
+    title: PAIR_STRUCT_DIM
+    sourceFile: packages/plugin-local-semantic/src/structural-features.ts
+    status: active
+    origin:
+      kind: agent
+      recorded_at: 2026-12-21T22:29:49.743Z
+    relationships:
+      - type: covered_by
+        target: TEST-plugin-local-semantic
+      - type: implements
+        target: REQ-local-semantic-feature-extraction
+  - id: SYM-tokenizer-word-piece-tokenizer-encode
+    title: WordPieceTokenizer.encode
+    sourceFile: packages/plugin-local-semantic/src/tokenizer.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-21T22:30:03.142Z
+    relationships:
+      - type: covered_by
+        target: TEST-plugin-local-semantic
+      - type: implements
+        target: REQ-local-semantic-feature-extraction
+  - id: SYM-tokenizer-word-piece-tokenizer-unk-id
+    title: WordPieceTokenizer.unkId
+    sourceFile: packages/plugin-local-semantic/src/tokenizer.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-21T22:30:05.424Z
+    relationships:
+      - type: covered_by
+        target: TEST-plugin-local-semantic
+      - type: implements
+        target: REQ-local-semantic-feature-extraction
+  - id: SYM-plugin-builtin-property-alignment-class
+    title: BuiltinPropertyAlignment
+    status: active
+    sourceFile: packages/plugin-builtin/src/vocabulary/builtin-property-alignment.ts
+    symbol_role: structural
+    granularity_reason: module-level-behavior
+    origin:
+      kind: agent
+      recorded_at: 2026-12-21T22:34:39.495Z
+    relationships:
+      - type: covered_by
+        target: TEST-property-alignment-capability
+      - type: implements
+        target: REQ-property-alignment-providers-return-only-supplied
+  - id: SYM-plugin-local-semantic-wordpiece-tokenizer
+    title: WordPieceTokenizer
+    status: active
+    sourceFile: packages/plugin-local-semantic/src/tokenizer.ts
+    symbol_role: structural
+    granularity_reason: module-level-behavior
+    origin:
+      kind: agent
+      recorded_at: 2026-12-21T22:34:45.198Z
+    relationships:
+      - type: covered_by
+        target: TEST-plugin-local-semantic
+      - type: implements
+        target: REQ-optional-getkibi-plugin-local-semantic-plugin
+  - id: SYM-test-property-alignment-capability
+    title: property-alignment-host.test.ts
+    status: active
+    sourceFile: packages/cli/tests/plugins/property-alignment-host.test.ts
+    symbol_role: module
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-21T22:55:58.152Z
+    relationships:
+      - type: executable_for
+        target: TEST-property-alignment-capability
+  - id: SYM-test-plugin-local-semantic
+    title: local-semantic.test.ts
+    status: active
+    sourceFile: packages/plugin-local-semantic/tests/local-semantic.test.ts
+    symbol_role: module
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-21T22:56:08.974Z
+    relationships:
+      - type: executable_for
+        target: TEST-plugin-local-semantic
+  - id: SYM-persistence-fact-string-fields
+    title: FACT_STRING_FIELDS
+    status: active
+    sourceFile: packages/cli/src/commands/sync/persistence.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T18:17:36.896Z
+  - id: SYM-packed-packages-packages-for-pack
+    title: packagesForPack
+    status: active
+    sourceFile: documentation/tests/e2e/packed/packed-packages.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T09:17:46.528Z
+  - id: SYM-helpers-d-tarballs
+    title: Tarballs
+    status: active
+    sourceFile: documentation/tests/e2e/packed/helpers.d.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T09:21:33.911Z
+  - id: SYM-janitor-unowned-source-lock-grace-ms
+    title: UNOWNED_SOURCE_LOCK_GRACE_MS
+    status: active
+    sourceFile: packages/cli/src/prolog/janitor.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T09:01:42.458Z
+  - id: SYM-sibling-rules-range-read-base-knowledge-for-snapshot
+    title: readBaseKnowledgeForSnapshot
+    sourceFile: packages/cli/src/public/impact/sibling-rules-range.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T21:10:14.253Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-commit-gate-sibling-rules
+      - type: implements
+        target: REQ-kibi-sibling-verdicts-from-change-tree
+  - id: SYM-git-change-snapshot-git-change-snapshot
+    title: GitChangeSnapshot
+    status: active
+    sourceFile: packages/cli/src/traceability/git-change-snapshot.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T21:10:18.301Z
+  - id: SYM-git-change-snapshot-merge-resolution-base
+    title: mergeResolutionBase
+    sourceFile: packages/cli/src/traceability/git-change-snapshot.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T21:10:25.763Z
+    relationships:
+      - type: covered_by
+        target: TEST-impact-policy-stage-e-installed-e2e
+      - type: covered_by
+        target: TEST-source-analysis-v2-contract
+      - type: implements
+        target: REQ-kibi-change-snapshots

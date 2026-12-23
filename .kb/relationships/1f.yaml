@@ -496,6 +496,20 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-5e4f9a65f4b7
+  - type: implements
+    from: SYM-staged-code-tree-open
+    to: REQ-kibi-check-domain-staged-read
+    created_at: 2026-12-19T17:00:37.537Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-8eb21f77cdbd
+  - type: covered_by
+    from: SYM-staged-code-tree-open
+    to: TEST-kibi-domain-staged-read
+    created_at: 2026-12-19T17:00:37.566Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-8618565d75b6
   - type: assumes
     from: SCEN-changeset-claim-forms-extracted
     to: FACT-kibi-release-notes-changeset-claim-forms-extracted

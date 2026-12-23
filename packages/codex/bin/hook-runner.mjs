@@ -60,9 +60,9 @@ var require_identity = __commonJS(function(exports) {
 // ../../node_modules/.bun/yaml@2.9.1/node_modules/yaml/dist/visit.js
 var require_visit = __commonJS(function(exports) {
   var identity = require_identity();
-  var BREAK = Symbol("break visit");
-  var SKIP = Symbol("skip children");
-  var REMOVE = Symbol("remove node");
+  var BREAK = /* @__PURE__ */ Symbol("break visit");
+  var SKIP = /* @__PURE__ */ Symbol("skip children");
+  var REMOVE = /* @__PURE__ */ Symbol("remove node");
   function visit(node, visitor) {
     const visitor_ = initVisitor(visitor);
     if (identity.isDocument(node)) {
@@ -731,7 +731,7 @@ var require_createNode = __commonJS(function(exports) {
           ref.node = node;
         return node;
       }
-      tagObj = value instanceof Map ? schema[identity.MAP] : (Symbol.iterator in Object(value)) ? schema[identity.SEQ] : schema[identity.MAP];
+      tagObj = value instanceof Map ? schema[identity.MAP] : Symbol.iterator in Object(value) ? schema[identity.SEQ] : schema[identity.MAP];
     }
     if (onTagObj) {
       onTagObj(tagObj);
@@ -5154,7 +5154,7 @@ var require_cst_scalar = __commonJS(function(exports) {
 
 // ../../node_modules/.bun/yaml@2.9.1/node_modules/yaml/dist/parse/cst-stringify.js
 var require_cst_stringify = __commonJS(function(exports) {
-  var stringify = (cst) => ("type" in cst) ? stringifyToken(cst) : stringifyItem(cst);
+  var stringify = (cst) => "type" in cst ? stringifyToken(cst) : stringifyItem(cst);
   function stringifyToken(token) {
     switch (token.type) {
       case "block-scalar": {
@@ -5212,9 +5212,9 @@ var require_cst_stringify = __commonJS(function(exports) {
 
 // ../../node_modules/.bun/yaml@2.9.1/node_modules/yaml/dist/parse/cst-visit.js
 var require_cst_visit = __commonJS(function(exports) {
-  var BREAK = Symbol("break visit");
-  var SKIP = Symbol("skip children");
-  var REMOVE = Symbol("remove item");
+  var BREAK = /* @__PURE__ */ Symbol("break visit");
+  var SKIP = /* @__PURE__ */ Symbol("skip children");
+  var REMOVE = /* @__PURE__ */ Symbol("remove item");
   function visit(cst, visitor) {
     if ("type" in cst && cst.type === "document")
       cst = { start: cst.start, value: cst.value };
@@ -5278,7 +5278,7 @@ var require_cst = __commonJS(function(exports) {
   var DOCUMENT = "\x02";
   var FLOW_END = "\x18";
   var SCALAR = "\x1F";
-  var isCollection = (token) => !!token && ("items" in token);
+  var isCollection = (token) => !!token && "items" in token;
   var isScalar = (token) => !!token && (token.type === "scalar" || token.type === "single-quoted-scalar" || token.type === "double-quoted-scalar" || token.type === "block-scalar");
   function prettyToken(token) {
     switch (token) {
@@ -6955,9 +6955,10 @@ import path from "node:path";
 var ROUTE_TRACE_ENV = "KIBI_ROUTE_TRACE";
 var CURRENT_TEST_FILE = "current-test";
 function recordRoute(route, name, env = process.env, pid = process.pid) {
-  const directory = env[ROUTE_TRACE_ENV];
-  if (directory === undefined || directory === "")
+  const raw = env[ROUTE_TRACE_ENV];
+  if (raw === undefined || raw.trim() === "")
     return;
+  const directory = path.resolve(raw);
   try {
     let test = "";
     try {
@@ -13368,7 +13369,7 @@ function readPackageVersion(packageJsonPath) {
 // ../agent-core/dist/kb-schema.js
 import fs14 from "node:fs";
 import path18 from "node:path";
-var SUPPORTED_KB_SCHEMA_VERSION = 22;
+var SUPPORTED_KB_SCHEMA_VERSION = 23;
 var SUPPORTED_KB_MANIFEST_VERSION = 1;
 var UPGRADE_ADVICE = "Upgrade Kibi (the @getkibi/cli package and your agent's Kibi plugin) before using it: an older Kibi would misread or drop records it does not know.";
 function newerKbSchemaMessage(schemaVersion, supported = SUPPORTED_KB_SCHEMA_VERSION) {

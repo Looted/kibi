@@ -634,4 +634,28 @@ describe("buildRepairPlan", () => {
     );
     expect(plan([row(1)], { limit: 5 }).planId).not.toBe(first.planId);
   });
+
+  test("plans domain_member_unwitnessed, domain_member_unnamed, and domain_unreadable in domain_witnesses", () => {
+    const result = plan([
+      {
+        id: "REQ-dom",
+        proofGaps: [
+          "domain_member_unwitnessed",
+          "domain_member_unnamed",
+          "domain_unreadable",
+        ],
+        proofStages: {
+          domainCoverage: { missing: ["codex"] },
+        },
+      },
+    ]);
+    expect(result.batches).toHaveLength(1);
+    const batch = result.batches[0];
+    expect(batch?.phase).toBe("domain_witnesses");
+    expect(batch?.repairs.map((r) => [r.gap, r.proofStage, r.evidence])).toEqual([
+      ["domain_member_unnamed", "domain_coverage", { missing: ["codex"] }],
+      ["domain_member_unwitnessed", "domain_coverage", { missing: ["codex"] }],
+      ["domain_unreadable", "domain_coverage", { missing: ["codex"] }],
+    ]);
+  });
 });

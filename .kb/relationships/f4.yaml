@@ -559,3 +559,45 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-118f36f955e3
+  - type: constrains
+    from: REQ-kibi-check-domain-member-coverage
+    to: FACT-SUBJ-kibi-domain-coverage
+    created_at: 2026-12-18T14:52:17.368Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-286b7bfbf55f
+  - type: requires_property
+    from: REQ-kibi-check-domain-member-coverage
+    to: FACT-PROP-kibi-domain-coverage
+    created_at: 2026-12-18T14:52:17.463Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-b31821b342be
+  - type: specified_by
+    from: REQ-kibi-check-domain-member-coverage
+    to: SCEN-kibi-domain-member-coverage
+    created_at: 2026-12-18T14:52:17.551Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-3defaeffcd00
+  - type: specified_by
+    from: REQ-kibi-check-domain-member-coverage
+    to: SCEN-NEG-kibi-domain-member-coverage
+    created_at: 2026-12-18T14:52:17.621Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-b67dc2cb691b
+  - type: implements
+    from: SYM-ci-staged-mutation-job
+    to: REQ-ci-staged-mutation-backstop
+    created_at: 2026-12-20T06:50:36.254Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-63a469d63383
+  - type: covered_by
+    from: SYM-ci-staged-mutation-job
+    to: TEST-ci-staged-mutation-backstop
+    created_at: 2026-12-20T06:50:36.280Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-02a277b3eefe

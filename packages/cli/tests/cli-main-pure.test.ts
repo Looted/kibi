@@ -4,6 +4,7 @@ import os from "node:os";
 import path from "node:path";
 import { Command } from "commander";
 import { markErrorReported } from "../src/cli-command.js";
+import { InputError, OperationError } from "../src/cli-errors.js";
 import { registerFoundationCommands } from "../src/cli-register-foundation.js";
 import { registerJsonOnlyCommands } from "../src/cli-register-json.js";
 import { registerMaintenanceCommands } from "../src/cli-register-maintenance.js";
@@ -52,6 +53,38 @@ describe("exitCodeFromCliFailure", () => {
     expect(exitCodeFromCliFailure(new Error("boom"))).toBe(1);
     expect(exitCodeFromCliFailure("text failure")).toBe(1);
     expect(printed).toStrictEqual([["boom"], ["text failure"]]);
+  });
+
+  test("names the code of a coded failure before its message", () => {
+    const printed: unknown[][] = [];
+    const error = spyOn(console, "error").mockImplementation(
+      (...args: unknown[]) => {
+        printed.push(args);
+      },
+    );
+    restores.push(() => error.mockRestore());
+    const reported = new OperationError("ENGINE_STOP_TIMEOUT", "already shown");
+    markErrorReported(reported);
+    expect(exitCodeFromCliFailure(reported)).toBe(1);
+    expect(
+      exitCodeFromCliFailure(
+        new OperationError("ENGINE_STOP_TIMEOUT", "did not stop"),
+      ),
+    ).toBe(1);
+    expect(
+      exitCodeFromCliFailure(new InputError("VALIDATION_FAILED", "bad field")),
+    ).toBe(1);
+    // An error whose `code` is not a Kibi code keeps its bare message: a
+    // Node stream code or a Commander code is not a failure to branch on.
+    const streamCode = Object.assign(new Error("write EPIPE"), {
+      code: "EPIPE",
+    });
+    expect(exitCodeFromCliFailure(streamCode)).toBe(1);
+    expect(printed).toStrictEqual([
+      ["Error [ENGINE_STOP_TIMEOUT]: did not stop"],
+      ["Error [VALIDATION_FAILED]: bad field"],
+      ["write EPIPE"],
+    ]);
   });
 });
 

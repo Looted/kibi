@@ -43,6 +43,12 @@ export interface GitChangeSnapshot {
    */
   mergeInherited?: readonly string[];
   /**
+   * Staged merge commits only: the real tree OIDs of HEAD and each MERGE_HEAD
+   * parent, so knowledge readers can inspect self-consistent parent trees
+   * instead of the synthetic `mergeResolutionBase` tree.
+   */
+  mergeParentTrees?: readonly string[];
+  /**
    * Staged snapshots only: knowledge files the commit moves into the
    * canonical `.kb/` layout (for example after `kibi migrate`). `baseTree`
    * holds each source's committed content at its target path, so the
@@ -759,11 +765,13 @@ export function mergeResolutionBase(
   baseTree: string,
   headTree: string,
   parents: readonly string[],
-): { baseTree: string; inherited: string[] } | null {
+): { baseTree: string; inherited: string[]; parentTrees: string[] } | null {
   const changed = changedPaths(root, baseTree, headTree);
   const inherited = new Set<string>();
+  const parentTrees: string[] = [];
   for (const parent of parents) {
     const parentTree = treeForCommit(root, parent);
+    parentTrees.push(parentTree);
     const differs = changedPaths(root, parentTree, headTree);
     for (const file of changed) {
       if (!differs.has(file)) inherited.add(file);
@@ -800,6 +808,7 @@ export function mergeResolutionBase(
   return {
     baseTree: writeTreeWithEntries(root, baseTree, entries, "kibi-merge-base-"),
     inherited: paths,
+    parentTrees: [baseTree, ...parentTrees],
   };
 }
 
@@ -1002,7 +1011,12 @@ export function captureStagedSnapshot(
   );
   return {
     ...snapshot,
-    ...(merge ? { mergeInherited: merge.inherited } : {}),
+    ...(merge
+      ? {
+          mergeInherited: merge.inherited,
+          mergeParentTrees: merge.parentTrees,
+        }
+      : {}),
     ...(relocation ? { renameResolved: relocation.renames } : {}),
   };
 }

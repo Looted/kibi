@@ -169,6 +169,7 @@ const BATCHES: readonly Batch[] = [
       "./packages/plugin-treesitter/tests",
       "./packages/plugin-jev/tests",
       "./packages/plugin-search-hints/tests",
+      "./packages/plugin-local-semantic/tests",
       "./packages/plugin-ui/tests",
     ],
   },

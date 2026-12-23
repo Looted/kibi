@@ -1,0 +1,30 @@
+{
+  "plugin": "@getkibi/plugin-local-semantic",
+  "pluginVersion": "0.1.0",
+  "generatedAt": "2026-12-21T22:00:56Z",
+  "model": {
+    "id": "BAAI/bge-large-en-v1.5",
+    "revision": "d4aa6901d3a41ba39fb536a557fa166f842b0e09",
+    "license": "MIT",
+    "source": "https://huggingface.co/BAAI/bge-large-en-v1.5",
+    "teachers": [
+      {
+        "id": "Qwen/Qwen2.5-Coder-7B-Instruct",
+        "license": "Apache-2.0",
+        "source": "https://huggingface.co/Qwen/Qwen2.5-Coder-7B-Instruct"
+      },
+      {
+        "id": "BAAI/bge-large-en-v1.5",
+        "license": "MIT",
+        "source": "https://huggingface.co/BAAI/bge-large-en-v1.5"
+      },
+      {
+        "id": "BAAI/bge-reranker-v2-m3",
+        "license": "Apache-2.0",
+        "source": "https://huggingface.co/BAAI/bge-reranker-v2-m3"
+      }
+    ],
+    "vocabularyOrigin": "minishlab/potion-retrieval-32M (MIT)",
+    "quantization": "KSHM v1 int8 static backbone + KLSM v1/v3 per-channel int8 MLP heads"
+  }
+}

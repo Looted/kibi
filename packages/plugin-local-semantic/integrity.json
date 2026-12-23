@@ -1,0 +1,128 @@
+{
+  "schemaVersion": "kibi.package-integrity.v1",
+  "package": "@getkibi/plugin-local-semantic",
+  "version": "0.1.0",
+  "algorithm": "sha256",
+  "selfHash": {
+    "path": "integrity.json",
+    "excluded": true,
+    "reason": "A manifest cannot contain its own digest; the host approval digest covers this file."
+  },
+  "files": [
+    {
+      "path": "CHANGELOG.md",
+      "bytes": 188,
+      "sha256": "db46b6bdc18121230f09de7c9974d5469108e7482f5fd0fbf2c82fa6b1bcdaee"
+    },
+    {
+      "path": "LICENSE.md",
+      "bytes": 34519,
+      "sha256": "068de0a1cda6e78feb18db2150be2f023dca2b157062257b0fb8de50a359b22c"
+    },
+    {
+      "path": "README.md",
+      "bytes": 1366,
+      "sha256": "c265a6a2da9254af48afdf9d1ff90a51d68910beb63eb3bde5fec1f19fe77ae9"
+    },
+    {
+      "path": "SBOM.spdx.json",
+      "bytes": 997,
+      "sha256": "f1abfd6ef367cc74c013c00c49c7d534cf9de23278f3ff8960f2566f1cdb470c"
+    },
+    {
+      "path": "THIRD_PARTY_NOTICES.md",
+      "bytes": 838,
+      "sha256": "ead071587f27481ce4a08b22bfe0eb836347aa88e38dd5bb6c2111067e645352"
+    },
+    {
+      "path": "assets/backbone.kshm.int8.bin",
+      "bytes": 32554972,
+      "sha256": "d91ea804db3fc09bdd7fb3a5609bb32985bdd3b96f01c6f62c451db8bf87f4d7"
+    },
+    {
+      "path": "assets/heads.klsm.int8.bin",
+      "bytes": 3462624,
+      "sha256": "52a999f00bc299afaec0836742543b2555a93e3bac6294e29686a9fdc85196dd"
+    },
+    {
+      "path": "assets/ontology-schemas.json",
+      "bytes": 92011,
+      "sha256": "863cd4fd2a604e95ba723ed4e4c5a601064977528d7496469f25ee5cb907b5a7"
+    },
+    {
+      "path": "assets/vocab.txt",
+      "bytes": 492156,
+      "sha256": "4b3452e69455f96c6cfc1cdb212d3b7b1a3e9d2505ab6f61a50022f61467a6a3"
+    },
+    {
+      "path": "catalog.json",
+      "bytes": 975,
+      "sha256": "a29074bbbae2f5f2faf1c5daafcf8f602ad1924e3f6f404f4784fb290e12ac90"
+    },
+    {
+      "path": "dist/index.d.ts",
+      "bytes": 562,
+      "sha256": "e0eb31c11eb9ffd743b0645dccf77447be92dbac4bb7b10f0310ca9366f72aea"
+    },
+    {
+      "path": "dist/index.d.ts.map",
+      "bytes": 396,
+      "sha256": "f7e6b9dce521b73b2ba9ef08a61f44e93eb96c3acdf7b9f3fb04a515848a0a93"
+    },
+    {
+      "path": "dist/index.js",
+      "bytes": 3311,
+      "sha256": "e922764df9c9f501253dfa252ebece76c572f9cbc563800b8d40ac1917663f38"
+    },
+    {
+      "path": "dist/runtime.d.ts",
+      "bytes": 2094,
+      "sha256": "fc6a5052c22de2d446bd3a1fa78d4218b727ac905428c62578094001dde0442e"
+    },
+    {
+      "path": "dist/runtime.d.ts.map",
+      "bytes": 1866,
+      "sha256": "f94497ffc7d2293d78a346bbd2e7b660bf6046f84275a3fc8bc5bdc2461070cc"
+    },
+    {
+      "path": "dist/runtime.js",
+      "bytes": 38380,
+      "sha256": "634eef5a51479a8ef0c955e2effe2fa408f1554759b95b7f378ed1cc225879a4"
+    },
+    {
+      "path": "dist/structural-features.d.ts",
+      "bytes": 921,
+      "sha256": "25034a3e3a86bbd3cccea77f3012ef3454e86c54d7f04fcfd514e943bfeff2a7"
+    },
+    {
+      "path": "dist/structural-features.d.ts.map",
+      "bytes": 785,
+      "sha256": "7f8fb51a5f65fc0838e019ea80a73fd6c93a8e589c7c8692977d4571abedcc11"
+    },
+    {
+      "path": "dist/structural-features.js",
+      "bytes": 14782,
+      "sha256": "2a0673d44528004399b34dceb49d6f3b51fe39fc84ad43244377cef800bafeaa"
+    },
+    {
+      "path": "dist/tokenizer.d.ts",
+      "bytes": 544,
+      "sha256": "13efc1e22d4a280fe860600426a9e168f5ea7decc3ef7680af6a3a0a2abd3889"
+    },
+    {
+      "path": "dist/tokenizer.d.ts.map",
+      "bytes": 333,
+      "sha256": "e86e0f5f75092ca878eae709f4266a87a1165543926557942d30f468d653288a"
+    },
+    {
+      "path": "dist/tokenizer.js",
+      "bytes": 4584,
+      "sha256": "30a93bae12675be3c38bcc15c1247e8fb380f69e00695e8679567cf249a852e7"
+    },
+    {
+      "path": "package.json",
+      "bytes": 1416,
+      "sha256": "5e97a829b36a4f6bdb4aaa0e4e2869488ee38b8386e1e0c843efaa20d85e04bc"
+    }
+  ]
+}

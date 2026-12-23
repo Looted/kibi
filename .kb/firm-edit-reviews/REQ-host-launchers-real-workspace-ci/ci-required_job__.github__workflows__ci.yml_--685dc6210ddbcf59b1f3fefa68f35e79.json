@@ -4,11 +4,11 @@
   "sourceFile": ".github/workflows/ci.yml",
   "symbol": "ci-required job (.github/workflows/ci.yml)",
   "verdict": "keeps",
-  "note": "ci-required gains ci-node-runtime-matrix in its needs and still needs ci-typecheck-build, whose step running host-launchers-real-workspace.test.ts is unchanged.",
+  "note": "Sharding ci-subprocess-suites across 2 parallel matrix jobs keeps ci-required and all host launcher contract tests intact.",
   "statementHash": "sha256:7d649f5fa4b50066171f50cf2fa77e6f2071c2207e24bb625dd4bcc49acfd634",
-  "codeHash": "sha256:1f1e2f5aa1827c880d7f1f0164f0d8ea0d1edbc5be8a5aaf55430847fe92dfb5",
+  "codeHash": "sha256:91586e2c822b58097ba0f61960da437f5d9f8990bda94459e6ae991b7b5cf4dc",
   "startLine": 1,
-  "endLine": 1323,
-  "stripFrom": 1323,
-  "recordedAt": "2026-12-22T22:30:08.646Z"
+  "endLine": 1378,
+  "stripFrom": 1378,
+  "recordedAt": "2026-12-22T16:09:56.616Z"
 }

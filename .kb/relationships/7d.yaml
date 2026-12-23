@@ -496,3 +496,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-c4f3478b374c
+  - type: executable_for
+    from: SYM-write-routes-outside-of
+    to: TEST-write-routes-awkward-points
+    created_at: 2026-12-20T01:14:14.984Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-f3f7d89ffcce

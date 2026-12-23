@@ -595,6 +595,20 @@ relationships:
     source: mcp://kibi/upsert
     id: rel-a296fe5218e2
   - type: validates
+    from: TEST-kibi-schema-23-domain-coverage
+    to: SCEN-kibi-schema-23-domain-coverage
+    created_at: 2026-12-18T15:03:50.914Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-df536db55dbf
+  - type: validates
+    from: TEST-kibi-schema-23-domain-coverage
+    to: SCEN-NEG-kibi-schema-23-domain-coverage
+    created_at: 2026-12-18T15:03:51.047Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-a356db294d6b
+  - type: validates
     from: TEST-changeset-claims-ledger
     to: SCEN-changeset-claims-run-linked-tests
     created_at: 2026-12-19T03:11:49.368Z
