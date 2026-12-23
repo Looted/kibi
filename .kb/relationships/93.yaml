@@ -615,3 +615,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-ee1d41886eb8
+  - type: specified_by
+    from: REQ-kibi-adr-evidence-ladder
+    to: SCEN-kibi-adr-evidence-ladder
+    created_at: 2026-12-23T03:56:52.868Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-208a89768a32
+  - type: verified_by
+    from: REQ-kibi-adr-evidence-ladder
+    to: TEST-kibi-adr-evidence-ladder
+    created_at: 2026-12-23T03:57:43.306Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-37eb8e6011be

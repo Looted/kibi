@@ -65427,35 +65427,7 @@ symbols:
     origin:
       kind: agent
       recorded_at: 2026-12-22T09:43:11.833Z
-  - id: SYM-proof-certificates-code-certificate
-    title: CodeCertificate
-    status: active
-    sourceFile: packages/cli/src/public/proof-certificates.ts
-    symbol_role: type-shape
-    origin:
-      kind: agent
-      recorded_at: 2026-12-22T09:43:22.721Z
-  - id: SYM-proof-certificates-architectural-certificate-input
-    title: ArchitecturalCertificateInput
-    status: active
-    sourceFile: packages/cli/src/public/proof-certificates.ts
-    symbol_role: type-shape
-    origin:
-      kind: agent
-      recorded_at: 2026-12-22T09:43:31.802Z
-  - id: SYM-proof-certificates-build-architectural-certificate
-    title: buildArchitecturalCertificate
-    status: active
-    sourceFile: packages/cli/src/public/proof-certificates.ts
-    symbol_role: behavioral
-    origin:
-      kind: agent
-      recorded_at: 2026-12-22T09:43:41.420Z
-    relationships:
-      - type: covered_by
-        target: TEST-kibi-code-proof-kinds
-      - type: implements
-        target: REQ-kibi-code-certificate-settings
+    relationships: []
   - id: SYM-core-adr-proof-module
     title: adr_proof
     status: active
@@ -65466,6 +65438,82 @@ symbols:
       recorded_at: 2026-12-22T09:43:50.845Z
     relationships:
       - type: covered_by
-        target: TEST-kibi-code-proof-kinds
+        target: TEST-kibi-adr-evidence-ladder
       - type: implements
-        target: REQ-kibi-code-certificate-settings
+        target: REQ-kibi-adr-evidence-ladder
+  - id: SYM-e2e-packed-adr-evidence-ladder
+    title: checkAdrEvidenceLadder
+    status: active
+    sourceFile: documentation/tests/e2e/packed/adr-evidence-ladder.test.ts
+    symbol_role: behavioral
+    tags:
+      - e2e
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T03:57:53.353Z
+    relationships:
+      - type: executable_for
+        target: TEST-kibi-adr-evidence-ladder
+  - id: SYM-core-receipt-ladder
+    title: receipt_ladder
+    status: active
+    sourceFile: packages/core/src/requirement_proof.pl
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T03:59:42.742Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-adr-evidence-ladder
+      - type: implements
+        target: REQ-kibi-adr-evidence-ladder
+  - id: SYM-core-claim-owner-current
+    title: claim_owner_current
+    status: active
+    sourceFile: packages/core/src/claim_obligations.pl
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T03:59:51.410Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-adr-evidence-ladder
+      - type: implements
+        target: REQ-kibi-adr-evidence-ladder
+  - id: SYM-rpc-protocol-rpc-adr-proof-status-params
+    title: RpcAdrProofStatusParams
+    status: active
+    sourceFile: packages/cli/src/prolog/rpc-protocol.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T04:01:05.718Z
+  - id: SYM-proof-certificates-code-certificate
+    title: CodeCertificate
+    status: active
+    sourceFile: packages/cli/src/public/proof-certificates.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T04:01:14.264Z
+  - id: SYM-domain-zod-valid-relationship-rules
+    title: VALID_RELATIONSHIP_RULES
+    status: active
+    sourceFile: packages/cli/src/public/schemas/domain-zod.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T04:01:22.736Z
+  - id: SYM-mutation-with-stored-omitted-properties
+    title: withStoredOmittedProperties
+    status: active
+    sourceFile: packages/cli/src/operations/mutation/omitted-properties.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T04:01:31.235Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-adr-evidence-ladder
+      - type: implements
+        target: REQ-kibi-adr-evidence-ladder

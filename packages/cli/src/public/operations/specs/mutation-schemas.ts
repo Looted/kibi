@@ -119,17 +119,17 @@ export const ENTITY_PROPERTIES_SCHEMA = {
     semantic_text: {
       type: "string",
       description:
-        "Requirement-only authored prose used for semantic inventory hashes and UTF-8 spans. Keep text_ref available for independent document or code evidence.",
+        "req/adr only. Authored prose used for semantic inventory hashes and UTF-8 spans. Keep text_ref available for independent document or code evidence.",
       [ADVERTISED_DESCRIPTION]:
-        "Requirement-only authored prose used for semantic inventory hashes and UTF-8 spans.",
+        "req/adr only: prose for inventory hashes and UTF-8 spans.",
     },
     logic_claims: {
       type: "array",
       items: { type: "string" },
       description:
-        "Requirement-only. Derived by Kibi (the claim keys of the prose's assertive claims, which kb_model mode analyze lists): leave it out; a value sent is replaced. Each key must still be grounded by a linked property_value or predicate fact with the same claim_key, or marked in semantic_inventory.",
+        "The claim keys of the prose's assertive claims, which kb_model mode analyze lists. For a req Kibi derives them: leave it out, a value sent is replaced. For an adr, send them. Each key must still be grounded by a linked property_value or predicate fact with the same claim_key, or marked in semantic_inventory.",
       [ADVERTISED_DESCRIPTION]:
-        "Requirement-only. Derived by Kibi from the prose; leave it out.",
+        "For a req Kibi derives it from the prose: leave it out. For an adr, send it.",
     },
     semantic_clauses: {
       type: "array",
@@ -143,12 +143,12 @@ export const ENTITY_PROPERTIES_SCHEMA = {
     semantic_inventory_version: {
       type: "string",
       description:
-        "Requirement-only. Derived by Kibi from the prose (kibi.semantic-inventory.v1): leave it out; a value sent is replaced.",
+        "kibi.semantic-inventory.v1. For a req Kibi derives it: leave it out, a value sent is replaced. For an adr, send it.",
     },
     semantic_source_field: {
       type: "string",
       description:
-        "Requirement-only. Derived by Kibi from the requirement's prose (semantic_text, text_ref or title): leave it out; a value sent is replaced.",
+        "Which prose was analyzed (semantic_text, text_ref or title). For a req Kibi derives it: leave it out, a value sent is replaced. For an adr, send it.",
     },
     approved_by: {
       type: "string",
@@ -190,9 +190,9 @@ export const ENTITY_PROPERTIES_SCHEMA = {
       type: "string",
       enum: [...EVIDENCE_LEVELS],
       description:
-        "Requirement-only. Weakest evidence level it accepts; the evidence-floor rule fails below it. Absent = tested if firm, else unverified.",
+        "req/adr only. Weakest evidence level it accepts; for a requirement the evidence-floor rule fails below it, for an adr nothing checks it. Absent = tested if firm, else unverified.",
       [ADVERTISED_DESCRIPTION]:
-        "Requirement-only: weakest evidence level it accepts. Absent = tested if firm, else unverified.",
+        "req/adr only: weakest evidence level it accepts. Absent = tested if firm, else unverified.",
     },
     rationale: {
       type: "string",
@@ -222,7 +222,7 @@ export const ENTITY_PROPERTIES_SCHEMA = {
     semantic_source_hash: {
       type: "string",
       description:
-        "Requirement-only. Derived by Kibi (SHA-256 of the semantic source text): leave it out; a value sent is replaced.",
+        "SHA-256 of the semantic source text. For a req Kibi derives it: leave it out, a value sent is replaced. For an adr, send it.",
     },
     sourceFile: {
       type: "string",
@@ -545,9 +545,9 @@ export const ENTITY_PROPERTIES_SCHEMA = {
     semantic_inventory: {
       type: "array",
       description:
-        "Requirement proposition ledger returned by kb_model mode analyze (CLI: kibi model); preserve entries while modeling each assertive span. An unmodeled normative, condition, exception or definition entry must carry `subjects`: the defined subject keys it is about.",
+        "Requirement or ADR proposition ledger returned by kb_model mode analyze (CLI: kibi model); preserve entries while modeling each assertive span. An unmodeled normative, condition, exception or definition entry must carry `subjects`: the defined subject keys it is about.",
       [ADVERTISED_DESCRIPTION]:
-        "Requirement proposition ledger from kb_model mode analyze; preserve entries while modeling each span.",
+        "Requirement or ADR proposition ledger from kb_model mode analyze; preserve entries while modeling each span.",
       items: { type: "object" },
     },
     pair_reviews: {

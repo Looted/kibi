@@ -475,3 +475,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-82b2a7c990bd
+  - type: implements
+    from: SYM-core-receipt-ladder
+    to: REQ-kibi-adr-evidence-ladder
+    created_at: 2026-12-23T03:59:44.161Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-01f9fec4d133
+  - type: covered_by
+    from: SYM-core-receipt-ladder
+    to: TEST-kibi-adr-evidence-ladder
+    created_at: 2026-12-23T03:59:44.193Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-b130212cca06

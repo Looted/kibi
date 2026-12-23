@@ -538,3 +538,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-59ff41b6c2b2
+  - type: implements
+    from: SYM-mutation-with-stored-omitted-properties
+    to: REQ-kibi-adr-evidence-ladder
+    created_at: 2026-12-23T04:01:32.732Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-0b51075c438c
+  - type: covered_by
+    from: SYM-mutation-with-stored-omitted-properties
+    to: TEST-kibi-adr-evidence-ladder
+    created_at: 2026-12-23T04:01:32.773Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-db7b23e45ed7

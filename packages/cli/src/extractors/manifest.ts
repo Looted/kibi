@@ -23,6 +23,7 @@ import {
   type EntityOrigin,
   normalizeEntityOrigin,
 } from "../public/entity-origin.js";
+import { VALID_RELATIONSHIP_RULES } from "../public/schemas/domain-zod.js";
 import { DEFAULT_COORDINATES_PATH } from "../utils/manifest-paths.js";
 import {
   normalizeRepoRelativePath,
@@ -112,52 +113,10 @@ const VALID_RELATIONSHIP_TYPES = new Set<RelationshipType>([
  * `valid_relationship/3` in schema/relationships.pl states them (`relates_to`
  * runs between any two and has no row).
  */
-export const VALID_RELATIONSHIP_DIRECTIONS: ReadonlyArray<{
-  type: RelationshipType | "requires_rule";
-  from:
-    | "req"
-    | "scenario"
-    | "test"
-    | "adr"
-    | "flag"
-    | "event"
-    | "symbol"
-    | "fact";
-  to:
-    | "req"
-    | "scenario"
-    | "test"
-    | "adr"
-    | "flag"
-    | "event"
-    | "symbol"
-    | "fact";
-}> = [
-  { type: "depends_on", from: "req", to: "req" },
-  { type: "executable_for", from: "symbol", to: "test" },
-  { type: "specified_by", from: "req", to: "scenario" },
-  { type: "verified_by", from: "req", to: "test" },
-  { type: "verified_by", from: "scenario", to: "test" },
-  { type: "validates", from: "test", to: "req" },
-  { type: "validates", from: "test", to: "scenario" },
-  { type: "implements", from: "symbol", to: "req" },
-  { type: "covered_by", from: "symbol", to: "test" },
-  { type: "constrained_by", from: "symbol", to: "adr" },
-  { type: "constrains", from: "req", to: "fact" },
-  { type: "requires_property", from: "req", to: "fact" },
-  { type: "requires_predicate", from: "req", to: "fact" },
-  { type: "requires_rule", from: "req", to: "fact" },
-  { type: "guards", from: "flag", to: "symbol" },
-  { type: "guards", from: "flag", to: "event" },
-  { type: "guards", from: "flag", to: "req" },
-  { type: "publishes", from: "symbol", to: "event" },
-  { type: "consumes", from: "symbol", to: "event" },
-  { type: "supersedes", from: "adr", to: "adr" },
-  { type: "supersedes", from: "req", to: "req" },
-  { type: "restates", from: "req", to: "req" },
-  { type: "assumes", from: "scenario", to: "fact" },
-  { type: "exempts", from: "req", to: "req" },
-];
+/** The link directions of VALID_RELATIONSHIP_RULES, one object per rule. */
+export const VALID_RELATIONSHIP_DIRECTIONS = VALID_RELATIONSHIP_RULES.filter(
+  ([type]) => type !== "relates_to",
+).map(([type, from, to]) => ({ type, from, to }));
 
 const RELATIONSHIP_TYPE_DISPLAY_LIST = Array.from(VALID_RELATIONSHIP_TYPES)
   .sort()
@@ -217,14 +176,14 @@ function validateRelationshipDirection(
     return;
   }
 
-  const valid = VALID_RELATIONSHIP_DIRECTIONS.some(
-    (rule) =>
-      rule.type === type && rule.from === fromType && rule.to === toType,
+  const rules = VALID_RELATIONSHIP_DIRECTIONS.filter(
+    (rule) => rule.type === type,
+  );
+  const valid = rules.some(
+    (rule) => rule.from === fromType && rule.to === toType,
   );
   if (!valid) {
-    const allowed = VALID_RELATIONSHIP_DIRECTIONS.filter(
-      (rule) => rule.type === type,
-    )
+    const allowed = rules
       .map((rule) => `${rule.from} -> ${rule.to}`)
       .join(", ");
     throw new ManifestError(

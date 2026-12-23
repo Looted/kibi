@@ -566,3 +566,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-028cd3ec923c
+  - type: verified_by
+    from: SCEN-kibi-adr-evidence-ladder
+    to: TEST-kibi-adr-evidence-ladder
+    created_at: 2026-12-23T03:57:39.086Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-88805790d68f

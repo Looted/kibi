@@ -3166,12 +3166,12 @@
                 "type": "string"
               },
               "required_evidence": {
-                "description": "Requirement-only: weakest evidence level it accepts. Absent = tested if firm, else unverified.",
+                "description": "req/adr only: weakest evidence level it accepts. Absent = tested if firm, else unverified.",
                 "enum": ["proved", "tested", "asserted", "unverified"],
                 "type": "string"
               },
               "semantic_text": {
-                "description": "Requirement-only authored prose used for semantic inventory hashes and UTF-8 spans.",
+                "description": "req/adr only: prose for inventory hashes and UTF-8 spans.",
                 "type": "string"
               },
               "sourceFile": {

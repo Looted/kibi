@@ -125,7 +125,12 @@ const RELATIONSHIP_METADATA_FIELDS = [
 
 type RelationshipEndpoint = DomainEntityType | "_";
 
-const VALID_RELATIONSHIP_RULES: ReadonlyArray<
+/**
+ * The endpoint types each relationship accepts; `_` is any entity type. The
+ * Prolog schema is generated from this table and the Markdown and symbol
+ * manifest extractors check link directions against it.
+ */
+export const VALID_RELATIONSHIP_RULES: ReadonlyArray<
   readonly [DomainRelationshipType, RelationshipEndpoint, RelationshipEndpoint]
 > = [
   ["depends_on", "req", "req"],
@@ -206,10 +211,7 @@ interface DomainFieldMeta {
   readonly factField?: boolean;
 }
 
-function field<T extends z.ZodType>(
-  schema: T,
-  meta: DomainFieldMeta,
-): T {
+function field<T extends z.ZodType>(schema: T, meta: DomainFieldMeta): T {
   return schema.meta(meta as unknown as Record<string, unknown>);
 }
 
@@ -790,13 +792,14 @@ function readFieldMeta(schema: z.ZodType): DomainFieldMeta {
  * Exhaustive, schema-derived field metadata table.
  * Single source of truth for Prolog serialization across mutation, sync, and temp-kb.
  */
-export const ENTITY_FIELD_CODEC: Readonly<Record<EntityFieldName, DomainFieldMeta>> =
-  Object.fromEntries(
-    Object.entries(ENTITY_FIELD_SCHEMAS).map(([name, schema]) => [
-      name,
-      readFieldMeta(schema),
-    ]),
-  ) as Readonly<Record<EntityFieldName, DomainFieldMeta>>;
+export const ENTITY_FIELD_CODEC: Readonly<
+  Record<EntityFieldName, DomainFieldMeta>
+> = Object.fromEntries(
+  Object.entries(ENTITY_FIELD_SCHEMAS).map(([name, schema]) => [
+    name,
+    readFieldMeta(schema),
+  ]),
+) as Readonly<Record<EntityFieldName, DomainFieldMeta>>;
 
 const CODEC_GROUP_ORDER: Readonly<Record<FieldCodecKind, number>> = {
   id: 0,
@@ -836,13 +839,10 @@ const FACT_FIELD_ENTRIES: ReadonlyArray<
  * Serializes a single entity property value to a Prolog term using the
  * schema-derived `ENTITY_FIELD_CODEC`.
  */
-export function serializeEntityFieldValue(
-  key: string,
-  value: unknown,
-): string {
-  const meta = (ENTITY_FIELD_CODEC as Record<string, DomainFieldMeta | undefined>)[
-    key
-  ];
+export function serializeEntityFieldValue(key: string, value: unknown): string {
+  const meta = (
+    ENTITY_FIELD_CODEC as Record<string, DomainFieldMeta | undefined>
+  )[key];
   if (meta?.codec === "id" && typeof value === "string") {
     return `'${escapeAtom(value)}'`;
   }
@@ -938,7 +938,9 @@ export function generateEntitiesProlog(): string {
       lines.push(`entity_property(_, ${name}, ${meta.prologType}).`);
     } else {
       for (const entityType of meta.scope) {
-        lines.push(`entity_property(${entityType}, ${name}, ${meta.prologType}).`);
+        lines.push(
+          `entity_property(${entityType}, ${name}, ${meta.prologType}).`,
+        );
       }
     }
   }

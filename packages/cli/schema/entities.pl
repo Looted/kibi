@@ -34,20 +34,30 @@ entity_property(_, sourceFile, workspace_relpath).
 % recorded_at) naming who authored it and on what authority.
 entity_property(_, origin, list_or_json).
 entity_property(req, semantic_text, string).
+entity_property(adr, semantic_text, string).
 entity_property(req, logic_claims, list).
+entity_property(adr, logic_claims, list).
 entity_property(req, semantic_clauses, list).
+entity_property(adr, semantic_clauses, list).
 entity_property(req, semantic_inventory_version, string).
+entity_property(adr, semantic_inventory_version, string).
 entity_property(req, semantic_source_field, string).
+entity_property(adr, semantic_source_field, string).
 entity_property(req, semantic_source_hash, string).
+entity_property(adr, semantic_source_hash, string).
 entity_property(req, semantic_inventory, list_or_json).
+entity_property(adr, semantic_inventory, list_or_json).
 % Verdicts on stored pairs whose unmodeled claims cannot be modeled
 % (related-requirement-unmodeled): with, verdict, separated_by or
 % resolved_by, claims and origin.
 entity_property(req, pair_reviews, list_or_json).
 entity_property(req, proof_exempt, boolean).
+entity_property(adr, proof_exempt, boolean).
 entity_property(req, proof_exempt_reason, string).
+entity_property(adr, proof_exempt_reason, string).
 % Why a retired requirement no longer governs (required with status retired).
 entity_property(req, retired_reason, string).
+entity_property(adr, retired_reason, string).
 % Human approval of an exception requirement (one that `exempts` another).
 % Only an approved exception makes a success scenario feasible.
 entity_property(req, approved_by, string).
@@ -72,6 +82,7 @@ entity_property(adr, firmness, atom).
 % The weakest evidence level a current requirement accepts: proved, tested,
 % asserted or unverified. Absent: tested when firm, otherwise unverified.
 entity_property(req, required_evidence, atom).
+entity_property(adr, required_evidence, atom).
 % Intended outcome of a scenario: success, rejection or error.
 entity_property(scenario, expects, atom).
 
@@ -165,16 +176,26 @@ optional_property(Type, links) :- entity_type(Type).
 optional_property(Type, text_ref) :- entity_type(Type).
 optional_property(Type, origin) :- entity_type(Type).
 optional_property(req, semantic_text).
+optional_property(adr, semantic_text).
 optional_property(req, logic_claims).
+optional_property(adr, logic_claims).
 optional_property(req, semantic_clauses).
+optional_property(adr, semantic_clauses).
 optional_property(req, semantic_inventory_version).
+optional_property(adr, semantic_inventory_version).
 optional_property(req, semantic_source_field).
+optional_property(adr, semantic_source_field).
 optional_property(req, semantic_source_hash).
+optional_property(adr, semantic_source_hash).
 optional_property(req, semantic_inventory).
+optional_property(adr, semantic_inventory).
 optional_property(req, pair_reviews).
 optional_property(req, proof_exempt).
+optional_property(adr, proof_exempt).
 optional_property(req, proof_exempt_reason).
+optional_property(adr, proof_exempt_reason).
 optional_property(req, retired_reason).
+optional_property(adr, retired_reason).
 optional_property(req, failure_side_waiver).
 optional_property(req, failure_side_waiver_approved_by).
 optional_property(req, approved_by).
@@ -185,6 +206,7 @@ optional_property(req, exempts_claims).
 optional_property(req, firmness).
 optional_property(adr, firmness).
 optional_property(req, required_evidence).
+optional_property(adr, required_evidence).
 optional_property(test, verification_scope).
 optional_property(test, verification_perspective).
 optional_property(test, proof_contract).

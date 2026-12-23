@@ -7,7 +7,12 @@
     requirement_proof_context/6,
     requirement_proof/4,
     unapproved_implemented_row/3,
-    test_receipt_evidence/4
+    test_receipt_evidence/4,
+    receipt_ladder/4,
+    required_evidence_level/3,
+    evidence_level_reaches/2,
+    effective_firmness/2,
+    proof_exempt/2
 ]).
 
 % Source contains non-ASCII text; do not depend on the host locale.
@@ -217,6 +222,74 @@ compute_requirement_proof(ReqId, ReqProps, Context, Proof) :-
     ->  Proof = Proof1
     ;   Proof = Proof1.put(claimBindingRejections, BindingRejections)
     ).
+
+%% receipt_ladder(+Id, +Props, +Context, -Ladder)
+% The part of the requirement ladder that reads scenarios, receipts and claim
+% certificates, for a decision record (ADR) that states invariants.  Id is
+% tested when every linked scenario is feasible and covered by fresh passing
+% end-to-end receipts, and proved when it is tested, its claims are declared
+% and grounded, and a derived certificate binding decides every applicable
+% claim.  The levels and their evidence entries are the requirement's own.
+% The stages about the code that implements a requirement (executable and
+% production symbols, coordinates) and the failure-side, case and dimension
+% stages are not asked of a decision record.
+receipt_ladder(Id, Props, Context, Ladder) :-
+    semantic_inventory_stage(Props, SemanticStage, Inventory),
+    logic_grounding_stage(Id, Props, Inventory, Context, LogicStage),
+    scenario_stage(Id, ScenarioStage, ScenarioIds),
+    scenario_test_stage(ScenarioIds, ScenarioTestStage, ScenarioTests),
+    passing_e2e_stage(ScenarioTestStage, Context, PassingE2eStage, PassingTests),
+    (   ScenarioStage.status == passed,
+        ScenarioTestStage.status == passed,
+        PassingE2eStage.status == passed
+    ->  Status = tested
+    ;   Status = unresolved
+    ),
+    claim_evidence(Id, Props, Inventory, Status, ScenarioTestStage, Context,
+                   ClaimEvidence, ProvedTests0, BindingRejections),
+    (   SemanticStage.status == passed, LogicStage.status == passed
+    ->  ProvedTests = ProvedTests0
+    ;   ProvedTests = []
+    ),
+    requirement_evidence(Props, Status, PassingTests, ProvedTests, Level, Evidence),
+    claim_summary(ClaimEvidence, ClaimSummary, UnprovedClaims),
+    certificate_rejections(ScenarioTestStage, Context, Rejections),
+    findall(Gap,
+        (   member(Obligation, PassingE2eStage.scenarioObligations),
+            member(Gap, Obligation.gaps)
+        ),
+        ReceiptGaps),
+    (   ScenarioStage.status == blocked
+    ->  ScenarioGaps = [infeasible_scenario]
+    ;   ScenarioStage.status == missing
+    ->  ScenarioGaps = [missing_scenario]
+    ;   ScenarioGaps = []
+    ),
+    append(ScenarioGaps, ReceiptGaps, Gaps0),
+    sort(Gaps0, Gaps),
+    Ladder = _{
+        evidenceLevel: Level,
+        evidence: Evidence,
+        scenarios: ScenarioIds,
+        tests: ScenarioTests,
+        passingE2eTests: PassingTests,
+        claimEvidence: ClaimEvidence,
+        claimSummary: ClaimSummary,
+        unprovedClaims: UnprovedClaims,
+        certificateRejections: Rejections,
+        claimBindingRejections: BindingRejections,
+        gaps: Gaps
+    }.
+
+%% required_evidence_level(+Props, -Level, -Source)
+required_evidence_level(Props, Level, Source) :-
+    once(required_evidence(Props, Level, Source)).
+
+%% evidence_level_reaches(+Level, +Required)
+evidence_level_reaches(Level, Required) :-
+    evidence_rank(Level, Have),
+    evidence_rank(Required, Need),
+    Have >= Need.
 
 %% source_proof_scope(+ReqId, +Props, +Inventory, +ScenarioTestStage, +Context, +Stages0, -Stages)
 % A requirement that no symbol implements still meets its production-symbol

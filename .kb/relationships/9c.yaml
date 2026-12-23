@@ -395,17 +395,3 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-2f7fdab63be6
-  - type: covered_by
-    from: SYM-proof-certificates-build-architectural-certificate
-    to: TEST-kibi-code-proof-kinds
-    created_at: 2026-12-22T09:43:42.819Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-32056f76ebaa
-  - type: implements
-    from: SYM-proof-certificates-build-architectural-certificate
-    to: REQ-kibi-code-certificate-settings
-    created_at: 2026-12-22T09:54:39.046Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-47258f1fd8f4

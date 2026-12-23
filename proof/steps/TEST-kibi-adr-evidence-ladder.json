@@ -1,0 +1,20 @@
+{
+    "test_id": "TEST-kibi-adr-evidence-ladder",
+    "steps": [
+        [
+            "node",
+            "scripts/run-proof-packed-e2e.mjs",
+            "documentation/tests/e2e/packed/adr-evidence-ladder.test.ts"
+        ],
+        [
+            "swipl",
+            "-q",
+            "-s",
+            "packages/core/tests/adr_proof.plt",
+            "-g",
+            "run_tests",
+            "-t",
+            "halt"
+        ]
+    ]
+}

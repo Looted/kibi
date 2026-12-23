@@ -74,7 +74,7 @@ This section provides guidance on selecting the appropriate entity type for your
 | text_ref     | No       | string         | Pointer to Markdown/doc blob; a value shaped like one file path must name an existing file (`source-path-dangling`) |
 | origin       | No       | object         | Provenance: who authored the entity and on what authority (see [Entity origin](#entity-origin)). Valid on every type; optional on symbols |
 | firmness     | No       | string         | Requirements and ADRs only: `firm`, `default` or `exploratory`; when absent, `default` if an agent wrote the entity and `firm` otherwise (see [Decision firmness](#decision-firmness)) |
-| required_evidence | No  | string         | Requirements only: the weakest evidence level it accepts, `proved`, `tested`, `asserted` or `unverified`; when absent, `tested` for a firm requirement or one a person approved (`origin.approved_by`) that states no `firmness`, and `unverified` (no floor) otherwise. The `evidence-floor` check fails while the requirement's evidence level is lower (see [Evidence floors](./proof-ladder.md#evidence-floors)) |
+| required_evidence | No  | string         | Requirements and ADRs: the weakest evidence level it accepts, `proved`, `tested`, `asserted` or `unverified`; when absent, `tested` for a firm requirement or one a person approved (`origin.approved_by`) that states no `firmness`, and `unverified` (no floor) otherwise. The `evidence-floor` check fails while the requirement's evidence level is lower (see [Evidence floors](./proof-ladder.md#evidence-floors)). No check enforces an ADR's floor (see [Architecture decision records](./proving-requirements.md#architecture-decision-records)) |
 
 ### Entity origin
 
@@ -178,7 +178,7 @@ From KB schema 14, `kibi migrate` lists every `closed` requirement that nothing 
 | severity     | No       | string         | Severity level                                   |
 | links[]      | No       | array[string]  | URLs or entity IDs (for relationships)           |
 | text_ref     | No       | string         | Independent code/doc evidence pointer; a value shaped like one file path must name an existing file (`source-path-dangling`) |
-| proof_exempt | No       | boolean        | Marks a current requirement as intentionally outside E2E-proof scope. Requires `proof_exempt_reason`; coverage reports the requirement `not_applicable` with that reason |
+| proof_exempt | No       | boolean        | Requirements and ADRs: marks a current one as intentionally outside E2E-proof scope. Requires `proof_exempt_reason`; coverage reports the requirement `not_applicable` with that reason |
 | proof_exempt_reason | No | string        | Required when `proof_exempt` is true — the reviewable justification surfaced in coverage rows |
 | retired_reason | No | string        | Required when `status` is `retired`: why the behavior no longer exists, with the date or change that retired it. `kb_upsert` refuses `status: retired` without it, and `kibi check` blocks a hand-edited one under `retired-reason-missing` |
 | approved_by  | No       | string         | Exception requirements only: the human who approved the exception. An exception that `exempts` a requirement makes its specified success scenarios feasible only when `approved_by` is non-empty; without it the advisory `exception-unapproved` check reports the exception |
@@ -186,8 +186,8 @@ From KB schema 14, `kibi migrate` lists every `closed` requirement that nothing 
 | rationale    | No       | string         | Why the requirement exists, in one or two sentences from whoever stated the intent. Explanation only, never part of the checked meaning. The advisory `requirement-rationale-missing` check asks human- and agent-authored requirements for it unless the body has a `## Rationale` or `## Why` section or an ADR is linked. A requirement write that adds a `supersedes` link must carry the reason of each requirement it supersedes in its own (or drop it on the person's words, `dropsReason`), and `kb_search` and `kb_query` show the earlier reasons beside the requirement that replaced them, saying "reason not recorded" for one without |
 | rests_on[]   | No       | array[string]  | What the decision rests on, one entry per assumption in the words of whoever stated it, such as a stopgap ("only one warehouse ships orders for now"). Explanation only, never part of the checked meaning. `kb_search` cards, its answer (`restsOn`) and the hooks' requirement rows show it beside a current requirement. A requirement that `supersedes` others keeps what they rested on, their `rests_on` and the stopgap sentences of their recorded reasons, unless its write sets `rests_on`; a write that sets `rests_on` and leaves one out gets it back in the written list, with a note naming it, unless `origin.ref` quotes the person saying it no longer holds (a sentence with an ending cue such as "no longer" or "deleted" that shares two meaningful terms with the item). The carried or left-out items are also in the write's `nextActions`. A current requirement that supersedes a closed one also shows, in `kb_query`, `kb_search` and the hooks, each item the closed one rested on that its own `rests_on` does not hold. When `rests_on` is empty and the reason has a sentence that reads like a stopgap ("for now", "until", "temporary"), `kb_upsert` warns that it belongs here. KB schema 21 |
 | exempts_claims[] | No   | array[string]  | Exception requirements only: claim keys (`CLAIM-...`) of the exempted requirement's clauses this exception waives. Absent, it waives the whole requirement; present, only constraints grounded by facts carrying a listed `claim_key`. The canonical `exception-claim-keys` check requires every key to be a claim of a requirement it `exempts` |
-| semantic_text | No      | string         | Requirement-only normalized authored prose that anchors semantic byte spans |
-| logic_claims | No       | array[string]  | Requirement-only manifest of stable atomic claim keys |
+| semantic_text | No      | string         | Requirements and ADRs: normalized authored prose that anchors semantic byte spans |
+| logic_claims | No       | array[string]  | Requirements and ADRs: manifest of stable atomic claim keys |
 | semantic_clauses | No | array[string] | Reviewed atomic decomposition override used against the exact semantic source |
 | semantic_inventory_version | No | string | `kibi.semantic-inventory.v1` for source-bound ledgers |
 | semantic_source_field | No | string | `semantic_text`, `text_ref`, or `title`, identifying the field that owns ledger byte spans; new authored requirements prefer `semantic_text` |
@@ -751,17 +751,17 @@ Kibi supports relationship types listed below. Each relationship has metadata:
 | Relationship         | Source Entity         | Target Entity         | Description                                      |
 |---------------------|----------------------|----------------------|--------------------------------------------------|
 | depends_on          | req                  | req                  | Requirement depends on another requirement        |
-| specified_by        | req                  | scenario             | Requirement is specified by a scenario            |
-| verified_by         | req/scenario         | test                 | Requirement or scenario is verified by a test     |
-| validates           | test                 | req/scenario         | Test validates a requirement or scenario          |
+| specified_by        | req/adr              | scenario             | Requirement or ADR is specified by a scenario     |
+| verified_by         | req/adr/scenario     | test                 | Requirement, ADR or scenario is verified by a test |
+| validates           | test                 | req/adr/scenario     | Test validates a requirement, ADR or scenario     |
 | implements          | symbol               | req                  | Symbol owns or implements requirement behavior    |
 | covered_by          | symbol               | test                 | Production symbol has coverage evidence from a test |
 | executable_for      | symbol               | test                 | Symbol is executable test code for a test entity  |
 | constrained_by      | symbol               | adr                  | Symbol constrained by ADR                         |
-| constrains          | req                  | fact                 | Requirement constrains a specific domain fact     |
-| requires_property   | req                  | fact                 | Requirement requires a property fact/value        |
-| requires_predicate  | req                  | fact                 | Requirement requires a ground ontology predicate fact |
-| requires_rule       | req                  | fact                 | Requirement requires a schema-validated kibi.logic.v1 rule fact |
+| constrains          | req/adr              | fact                 | Requirement or ADR constrains a specific domain fact |
+| requires_property   | req/adr              | fact                 | Requirement or ADR requires a property fact/value |
+| requires_predicate  | req/adr              | fact                 | Requirement or ADR requires a ground ontology predicate fact |
+| requires_rule       | req/adr              | fact                 | Requirement or ADR requires a schema-validated kibi.logic.v1 rule fact |
 | guards              | flag                 | symbol/event/req     | Flag guards symbol, event, or requirement         |
 | publishes           | symbol               | event                | Symbol publishes event                            |
 | consumes            | symbol               | event                | Symbol consumes event                             |
@@ -812,7 +812,7 @@ relationship:
   source: https://example.com/fixtures/tests/TEST-auth-login-success
 ```
 
-`verified_by` has one frozen meaning: a requirement or scenario is verified by a test. Direct `req -> test` is fallback only when no scenario exists. Prefer `req -> scenario -> test`.
+`verified_by` has one frozen meaning: a requirement, ADR or scenario is verified by a test. Direct `req -> test` is fallback only when no scenario exists. Prefer `req -> scenario -> test`. An ADR's evidence level reads only the tests of its scenarios.
 
 Facts are not directly verified by tests. Model the behavior through a requirement: link the requirement to strict or observation facts with `constrains`, `requires_property`, or `requires_predicate`, then link the requirement or scenario to the test with `verified_by` / `validates`.
 
