@@ -65658,9 +65658,9 @@ symbols:
       - type: implements
         target: REQ-kibi-test-obligation-coverage
   - id: SYM-e2e-test-kibi-test-obligation-coverage
-    title: test-obligation-coverage.test
+    title: derived-test-obligations.test
     status: active
-    sourceFile: documentation/tests/e2e/packed/test-obligation-coverage.test.ts
+    sourceFile: documentation/tests/e2e/packed/derived-test-obligations.test.ts
     symbol_role: behavioral
     granularity_reason: test-suite
     origin:
