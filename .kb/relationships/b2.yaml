@@ -601,3 +601,24 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-f2b51157b909
+  - type: implements
+    from: SYM-vibe-guard-workspace-relative
+    to: REQ-agent-hooks-ignore-nested-checkout-files
+    created_at: 2026-12-23T16:23:50.203Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-353a95b5dd24
+  - type: covered_by
+    from: SYM-vibe-guard-workspace-relative
+    to: TEST-agent-hooks-nested-checkout
+    created_at: 2026-12-23T16:23:50.251Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-3e82549eb53e
+  - type: covered_by
+    from: SYM-vibe-guard-workspace-relative
+    to: TEST-e2e-agent-hooks-nested-checkout
+    created_at: 2026-12-23T16:24:53.745Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-f68ff58d3d24

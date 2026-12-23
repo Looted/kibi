@@ -15441,7 +15441,11 @@ function resolveWorkspaceRoot(input) {
 }
 function inNestedCheckout(workspaceRoot, base, candidate) {
   const absolute = path24.resolve(base, candidate);
-  return absolute.startsWith(`${path24.resolve(workspaceRoot)}${path24.sep}`) && !isOwnedByWorkspace(workspaceRoot, absolute);
+  const below = [
+    [path24.resolve(workspaceRoot), absolute],
+    [realPathOf(workspaceRoot), realPathOf(absolute)]
+  ].some(([root, file]) => !path24.relative(root, file).startsWith(".."));
+  return below && !isOwnedByWorkspace(workspaceRoot, absolute);
 }
 function trackedPaths(paths, cwd) {
   return paths.filter((candidate) => !inNestedCheckout(cwd, cwd, candidate)).map((candidate) => toRepoRelativePath(candidate, cwd)).filter((candidate) => isMeaningfulTrackedPath2(candidate) || isKbFreshnessRelevantPath(candidate));
