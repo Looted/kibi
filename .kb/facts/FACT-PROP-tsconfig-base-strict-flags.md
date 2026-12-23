@@ -11,9 +11,9 @@ claim_key: CLAIM-2A72D4714CAF02B8
 claim_text: Every repository TypeScript configuration must extend tsconfig.base.json without disabling strict or noImplicitAny checks or using over-broad src/**/*test* excludes, and root tsconfig.json project references must reach every configuration for incremental tsc -b typechecking
 origin:
   kind: agent
-  ref: 'Maintainer approval in /grill-me Answer 10 (2026-12-21): unify strict tsconfig.base.json and tsc -b project references.'
+  ref: 'Maintainer approval (2026-12-21): unify strict tsconfig.base.json and tsc -b project references.'
   approved_by: maintainer
-  recorded_at: '2026-12-21T20:11:36.813Z'
+  recorded_at: '2026-12-23T10:54:29.255Z'
 id: FACT-PROP-tsconfig-base-strict-flags
 type: fact
 ---
