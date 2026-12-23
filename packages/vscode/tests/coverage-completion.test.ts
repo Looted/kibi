@@ -178,13 +178,6 @@ function setupKbRoot(root: string): void {
     path.join(root, ".kb", "manifest.json"),
     JSON.stringify({ paths: { symbols: ".kb/symbols.yaml" } }),
   );
-  fs.mkdirSync(path.join(root, ".kb", "branches", "develop"), {
-    recursive: true,
-  });
-  fs.writeFileSync(
-    path.join(root, ".kb", "branches", "develop", "kb.rdf"),
-    '<?xml version="1.0"?><rdf:RDF></rdf:RDF>',
-  );
   fs.writeFileSync(path.join(root, ".kb", "symbols.yaml"), "symbols: []\n");
 }
 

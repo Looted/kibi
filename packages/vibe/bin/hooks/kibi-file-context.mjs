@@ -28,14 +28,11 @@ import {
 try {
   recordRoute("hook", "vibe:file-context");
   const payload = await readStdinJson();
-  if (payload?.["tool_status"] !== "success") process.exit(0);
+  if (payload?.tool_status !== "success") process.exit(0);
   const workspace = resolveHookWorkspace(payload);
   if (kbRefused(workspace, payload, kbSchemaGate)) process.exit(0);
-  if (isReadTool(payload?.["tool_name"])) {
-    const tool = String(payload?.["tool_name"] ?? "").replace(
-      /^file_system\./,
-      "",
-    );
+  if (isReadTool(payload?.tool_name)) {
+    const tool = String(payload?.tool_name ?? "").replace(/^file_system\./, "");
     const parts = [guardNote(readRowsNote, workspace, payload)];
     if (tool === "bash") {
       parts.push(guardNote(postEditNote, workspace, payload));
@@ -55,18 +52,15 @@ process.exitCode = 0;
  */
 async function editContext(payload, workspace) {
   /** @type {Record<string, any>} */
-  const input = payload?.["tool_input"] ?? {};
+  const input = payload?.tool_input ?? {};
   const file =
-    input["file_path"] ??
-    input["path"] ??
-    input["new_path"] ??
-    input["newFilePath"];
+    input.file_path ?? input.path ?? input.new_path ?? input.newFilePath;
   // After an edit: the firm-requirement notice and the rule-capture
   // template, ahead of the linked entities. The guard reads the edit's own
   // paths, so it runs before (and independently of) the entity lookup.
   const guard = guardNote(postEditNote, workspace, payload);
   // A relative tool path is relative to the folder the tool ran in.
-  const rel = toRepoRelative(file, workspace, payload?.["cwd"]);
+  const rel = toRepoRelative(file, workspace, payload?.cwd);
   /** @type {string[]} */
   let lines = [];
   if (rel) {

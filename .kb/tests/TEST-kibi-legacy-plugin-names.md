@@ -1,6 +1,6 @@
 ---
 title: Unscoped plugin and grammar pack name tests
-status: active
+status: passing
 priority: should
 tags:
   - plugins
@@ -22,17 +22,17 @@ id: TEST-kibi-legacy-plugin-names
 type: test
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-e50c355235968d6fd57417c1
+    receipt_id: PR-092070385113704536200a5d
     test_id: TEST-kibi-legacy-plugin-names
     scope: end_to_end
     outcome: passed
-    code_snapshot: d2c4eb3063636b371d79145a233f95e317de47b3658e17b91faabf16281b7935
-    environment_hash: 114832ed09273138cf1b4fc0e28f03cc356725e7e240bccf0117e45557f6397a
-    started_at: '2026-12-22T03:46:30.242Z'
-    finished_at: '2026-12-22T03:55:49.215Z'
-    artifact_digest: 8a1027be634ba8fff2db0b00260503612bce3f601e0483c9d4db83763920ed58
+    code_snapshot: be208b2c01d29bb593c4d2f43c4c7d4871bfaf219c397b0e29bd1ecca0195699
+    environment_hash: 0cc9b1056827c082ba7fde13e12a6fc34fc4f1aaab90a190610d3107646ae956
+    started_at: '2026-12-23T08:29:17.349Z'
+    finished_at: '2026-12-23T08:29:17.714Z'
+    artifact_digest: c704a5f0207e4214399f1ed8bc9e5a58b355f212fe322716b9e2ea24cc4afbd4
     contract_hash: 2e14951c10ad8db6ea97327255d17dab2dfc98a4c1c56d588e92771aca501734
-    binding_hash: 862452dfe1daf44d7358374c729186fd4e776a1757f08925d6ec651b62742c34
+    binding_hash: 6a408285faa1e8465246057a9f94673091c17e0654cc84160c1aa0a91e480ca3
     fingerprint: a7d42a3a4c4aac137528b9cdd05ccd255492a6d6318fc5b8d2672208b5010320
     fingerprint_components:
       contract: 2e14951c10ad8db6ea97327255d17dab2dfc98a4c1c56d588e92771aca501734

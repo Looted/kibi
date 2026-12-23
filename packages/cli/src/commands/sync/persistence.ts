@@ -23,15 +23,16 @@ import type {
   ExtractionResult,
 } from "../../extractors/markdown.js";
 import type { PrologProcess } from "../../prolog.js";
-import {
-  toPrologAtom,
-  toPrologNumber,
-  toPrologString,
-} from "../../prolog/codec.js";
+import { toPrologAtom, toPrologString } from "../../prolog/codec.js";
 import { loadEntities } from "../../public/operations/discovery-entities.js";
 import { appendOnlyProofReceiptHistoryErrors } from "../../public/proof-receipt.js";
-import { serializeTypedFactFields as serializeTypedFactFieldsFromCodec } from "../../public/schemas/domain-zod.js";
+import { serializeTypedFactFields as serializeTypedFactFieldsFromCodec } from "../../public/schemas/domain-codec.js";
 import { findUntrackedDocumentMatches } from "./untracked-targets.js";
+
+/** A requirement or an ADR: the types with semantic and evidence fields. */
+function statesClaims(entity: { type: string }): boolean {
+  return entity.type === "req" || entity.type === "adr";
+}
 
 function getEntityField(entity: ExtractedEntity, field: string): unknown {
   return (entity as unknown as Record<string, unknown>)[field];
@@ -411,11 +412,7 @@ export async function persistEntities(
 
   for (const { entity, sourceFile } of results) {
     try {
-      if (
-        entity.type === "test" &&
-        (options.loadExistingEntityIds === false ||
-          existingEntityIds.has(entity.id))
-      ) {
+      if (entity.type === "test" && existingEntityIds.has(entity.id)) {
         const existing = await loadEntities(prolog, {
           id: entity.id,
           type: "test",
@@ -459,10 +456,10 @@ export async function persistEntities(
         props.push(`severity=${toPrologAtom(entity.severity)}`);
       if (entity.text_ref)
         props.push(`text_ref=${toPrologString(entity.text_ref)}`);
-      if (entity.type === "req" && entity.semantic_text) {
+      if (statesClaims(entity) && entity.semantic_text) {
         props.push(`semantic_text=${toPrologString(entity.semantic_text)}`);
       }
-      if (entity.type === "req" && entity.logic_claims) {
+      if (statesClaims(entity) && entity.logic_claims) {
         props.push(
           `logic_claims=[${entity.logic_claims.map(toPrologAtom).join(",")}]`,
         );
@@ -472,27 +469,27 @@ export async function persistEntities(
           `rests_on=[${entity.rests_on.map(toPrologString).join(",")}]`,
         );
       }
-      if (entity.type === "req" && entity.semantic_clauses) {
+      if (statesClaims(entity) && entity.semantic_clauses) {
         props.push(
           `semantic_clauses=[${entity.semantic_clauses.map(toPrologString).join(",")}]`,
         );
       }
-      if (entity.type === "req" && entity.semantic_inventory_version) {
+      if (statesClaims(entity) && entity.semantic_inventory_version) {
         props.push(
           `semantic_inventory_version=${toPrologString(entity.semantic_inventory_version)}`,
         );
       }
-      if (entity.type === "req" && entity.semantic_source_field) {
+      if (statesClaims(entity) && entity.semantic_source_field) {
         props.push(
           `semantic_source_field=${toPrologString(entity.semantic_source_field)}`,
         );
       }
-      if (entity.type === "req" && entity.semantic_source_hash) {
+      if (statesClaims(entity) && entity.semantic_source_hash) {
         props.push(
           `semantic_source_hash=${toPrologString(entity.semantic_source_hash)}`,
         );
       }
-      if (entity.type === "req" && entity.semantic_inventory) {
+      if (statesClaims(entity) && entity.semantic_inventory) {
         props.push(
           `semantic_inventory=${toPrologString(JSON.stringify(entity.semantic_inventory))}`,
         );
@@ -502,7 +499,7 @@ export async function persistEntities(
           `pair_reviews=${toPrologString(JSON.stringify(entity.pair_reviews))}`,
         );
       }
-      if (entity.type === "req" && entity.proof_exempt !== undefined) {
+      if (statesClaims(entity) && entity.proof_exempt !== undefined) {
         props.push(`proof_exempt=${entity.proof_exempt}`);
       }
       if (
@@ -511,7 +508,7 @@ export async function persistEntities(
       ) {
         props.push(`firmness=${toPrologAtom(entity.firmness)}`);
       }
-      if (entity.type === "req" && entity.required_evidence !== undefined) {
+      if (statesClaims(entity) && entity.required_evidence !== undefined) {
         props.push(
           `required_evidence=${toPrologAtom(entity.required_evidence)}`,
         );
@@ -519,7 +516,7 @@ export async function persistEntities(
       if (entity.type === "scenario" && entity.expects !== undefined) {
         props.push(`expects=${toPrologAtom(entity.expects)}`);
       }
-      if (entity.type === "req" && entity.proof_exempt_reason !== undefined) {
+      if (statesClaims(entity) && entity.proof_exempt_reason !== undefined) {
         props.push(
           `proof_exempt_reason=${toPrologString(entity.proof_exempt_reason)}`,
         );
@@ -532,7 +529,11 @@ export async function persistEntities(
         "rationale",
         "retired_reason",
       ] as const) {
-        const value = entity.type === "req" ? entity[field] : undefined;
+        const value =
+          entity.type === "req" ||
+          (field === "retired_reason" && entity.type === "adr")
+            ? entity[field]
+            : undefined;
         if (value !== undefined)
           props.push(`${field}=${toPrologString(value)}`);
       }

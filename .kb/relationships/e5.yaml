@@ -594,3 +594,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-b75f5dbb9502
+  - type: implements
+    from: SYM-staged-mutation-parse-args
+    to: REQ-ci-staged-mutation-backstop
+    created_at: 2026-12-20T06:49:51.567Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-11abde531ff9
+  - type: covered_by
+    from: SYM-staged-mutation-parse-args
+    to: TEST-ci-staged-mutation-backstop
+    created_at: 2026-12-20T06:49:51.576Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-29986199999e

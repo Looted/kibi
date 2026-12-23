@@ -95,7 +95,9 @@ const includedPaths = [
     )
   )
     .flat()
-    .map((path) => relative(packageRoot, path).split(sep).join("/")),
+    .map((path) => relative(packageRoot, path).split(sep).join("/"))
+    // Build info is left out of the tarball (package.json#files).
+    .filter((path) => !path.endsWith(".tsbuildinfo")),
 ].sort();
 if (includedPaths.includes("integrity.json")) {
   throw new Error("integrity.json must be excluded from its own hash list");

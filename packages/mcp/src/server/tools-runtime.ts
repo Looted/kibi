@@ -1,4 +1,9 @@
-import { getSpec, nodeFilesystem, nodeGit } from "@getkibi/runtime";
+import {
+  type OperationInputOf,
+  getSpec,
+  nodeFilesystem,
+  nodeGit,
+} from "@getkibi/runtime";
 import type { PrologPort, PrologQueryResult } from "@getkibi/runtime";
 import type { PrologProcess } from "@getkibi/runtime";
 import {
@@ -195,7 +200,10 @@ export const DEFAULT_TOOLS_RUNTIME: ToolsRuntime<DefaultRuntimeProlog> = {
   handleKbGraph,
   handleKbDeriveTestPlan,
   handleSparql: (args, context) =>
-    getSpec("kb_sparql_remote").execute(args as never, context),
+    getSpec("kb_sparql_remote").execute(
+      args as OperationInputOf<"kb_sparql_remote">,
+      context,
+    ),
   handleKbQuery,
   handleKbSearch,
   handleKbStatus,

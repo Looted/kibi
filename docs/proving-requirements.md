@@ -193,12 +193,6 @@ tested. The contract says so with `kind`:
 | `state_machine` | Kibi reads the code's transition table or next-state function and checks the transitions, initial, terminal or reachable states a claim names | proved |
 | `regex` | Kibi decides whether the code's pattern (or string constant) accepts exactly the strings a string fact describes | proved |
 | `source` | Kibi reads a project source itself (a JSON or YAML file, a glob, an OpenAPI document, the references the code makes, a data schema, a route table, a validator) and decides a set, field or middleware claim against it | proved |
-| `dependency_boundary` | Kibi verifies that every observed cross-layer import edge lies within the allowed architectural layer DAG (`violations: []`) | proved |
-| `conformance_matrix` | Kibi verifies that every `(implementation, case)` cell across a multi-host or multi-adapter matrix passed | proved |
-| `metamorphic` | Kibi verifies that a seeded metamorphic relation ran `trials >= 1` with zero counterexamples | proved |
-| `fault_recovery` | Kibi verifies that an injected fault recovered cleanly with the architectural invariant preserved | proved |
-
-Active `firm` `ADR-*` entities participate in the same proof ladder (`adr_proof.pl` / `adr_proof_status` RPC), defaulting `required_evidence` to `tested` unless marked `proof_exempt: true` with an approved `proof_exempt_reason`.
 
 "Proved" here is what the certificate supports; a requirement is proved only
 for the claims a certificate binds to (see "Binding a certificate to claims").
@@ -417,6 +411,17 @@ line; TypeScript tests call `recordCaseWitness` from
 - Receipts with `case_witnesses` need KB schema 22 (`kibi migrate`). A Kibi release
   before schema 22 does not read such a receipt: it asks for an upgrade rather
   than quarantining the test.
+- A test that witnesses every member of a domain the code defines proves a
+  requirement that names those members: a set fact with `domain_source`
+  (and `domain_field` for a list of records) makes `domain-member-uncovered`
+  require a witness whose `subject` and `property` are the fact's and whose
+  `value` is, or lists, each member the code's export holds (outcome other than
+  `error`). A witness on a receipt older than the code waits for the next
+  `kibi prove`. The proof ladder holds the requirement to the same witnesses:
+  while a member the fact names has none, or the code has a member the fact
+  does not name, it reports `domain_member_unwitnessed` or
+  `domain_member_unnamed`, and the requirement is neither `tested` nor
+  `proved`.
 - Name `fact` when a test checks one bound of a range on purpose; without it,
   Kibi judges the value against all of the property's facts together (a value
   that `timeout_ms lte 120000` accepts but `timeout_ms gte 1` refuses is
@@ -1321,6 +1326,111 @@ proved, and its finding lists the claims no certificate derives
 
 A `bun test` proof step that runs a `*.proof.test.*` file is never satisfied by
 reused unit results, because reuse would leave no certificate.
+
+## Architecture decision records
+
+An ADR that states an invariant can be graded from the same records as a
+requirement. It carries the claim fields (`semantic_text`, `logic_claims`,
+`semantic_inventory` and its version, source field and hash),
+`required_evidence`, `proof_exempt` with `proof_exempt_reason`, and the links
+`specified_by`, `verified_by`, `validates` (from a test), `constrains` and
+`requires_property`, `requires_predicate` or `requires_rule`. Kibi does not
+derive an ADR's claim fields: take them from `kibi model` with
+`mode: analyze` and mark each claim you ground as `modeled`.
+
+The engine's `adr_proof_status` method reports each ADR's evidence level. It
+takes `adrId` and the receipt parameters `verificationSnapshot`, `checkedAt`,
+`maxAgeSeconds`, `bindingMode` and `testBindings`; without a snapshot no
+receipt counts.
+
+| Level | What earns it |
+| --- | --- |
+| `proved` | `tested`, the claims are declared and grounded, and a derived, code-scope certificate binding decides every applicable claim |
+| `tested` | every linked scenario is feasible and has fresh, passing end-to-end receipts |
+| `asserted` | a person stands behind the statement |
+| `unverified` | nothing above |
+
+`proofStatus` is `satisfied` when the level reaches the ADR's floor
+(`required_evidence`, else `tested` for a firm ADR, else `unverified`),
+`incomplete` when it does not, `exempt` with `proof_exempt: true` and a
+reason, and `retired` for a superseded or deprecated ADR. Links alone never
+earn `tested` or `proved`. Unlike a requirement, an ADR is not asked for a
+failure-side scenario, enumerated cases or implementing symbols, and
+`kibi check` does not enforce an ADR's floor.
+
+### Proving architectural invariants
+
+Four common invariants need no kind of their own. Each recipe states the
+invariant as one claim, grounds it with a set fact, and names the claim in a
+test's `proves`; a scenario's end-to-end test still has to pass.
+
+**Dependency boundary** (`source`). Kibi reads the imports of a layer itself.
+
+```yaml
+# fact: value_type set, operator subset_of,
+#       value_set ["./ids.mjs", "node:path", "path"]
+proof_contract:
+  kind: source
+  source:
+    reader: references
+    files: domain/**
+    extract: imports
+  proves: [CLAIM-...]
+```
+
+`subset_of` is an allow-list, so any other import fails, a relative path into
+another layer included. With `operator: excludes` only the spellings you list
+are refused. `imports` lists specifiers as written, and a Node built-in under
+both of its spellings (`path` and `node:path`). Write one claim per layer.
+
+**Conformance matrix** (`exhaustive`). Export the cells from the code, and
+ground them with an `eq` set fact:
+
+```js
+export const CELLS = ADAPTERS.flatMap((a) => CASES.map((c) => `${a}:${c}`));
+```
+
+```yaml
+proof_contract:
+  kind: exhaustive
+  domain_source:
+    symbol_id: SYM-CELLS      # linked covered_by this test
+  proves: [CLAIM-...]
+```
+
+Kibi loads `CELLS` itself and rejects a certificate that leaves a cell out.
+The test reports whether each cell passed. The source file of the symbol that
+`required_proofs` names must import the domain export itself, so give each
+exhaustive proof its own file.
+
+**Fault recovery** (`exhaustive`, with a `source` proof). Export the list of
+crash points, and let the test crash at each one and check the invariant. The
+list is the domain, as above. So that it does not fall behind the code, add a
+second claim over the commit module's calls (`operator: subset_of`):
+
+```yaml
+proof_contract:
+  kind: source
+  source:
+    reader: references
+    files: store/commit.mjs
+    extract: calls
+  proves: [CLAIM-...]
+```
+
+A new call that the set does not allow fails the proof, which prompts a look
+at the crash points. An imported function is listed under its own name and its
+module's (`renameSync`, `fs.renameSync`). When the protocol is a transition
+table, `state_machine` can also prove that a recovered state is reachable.
+
+**Metamorphic relation** (`property`, or `exhaustive` over a finite set).
+Random trials are a `property` test and earn `tested`, never `proved`. Over a
+finite set the code exports (every edit kind with every entity type) the
+`exhaustive` recipe proves the relation for exactly those members, and the
+claim should say that it covers that set.
+
+A runnable version of all four is
+`documentation/tests/e2e/packed/adr-evidence-ladder.test.ts`.
 
 ## Integration configuration
 

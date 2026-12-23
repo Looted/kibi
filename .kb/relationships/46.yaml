@@ -748,3 +748,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-ec26f46c1eab
+  - type: implements
+    from: SYM-workspace-optin-is-owned-by-workspace
+    to: REQ-shared-workspace-ownership-check-resolve-symlinks
+    created_at: 2026-12-23T00:20:06.151Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-76809aa6ad77
+  - type: covered_by
+    from: SYM-workspace-optin-is-owned-by-workspace
+    to: TEST-agent-core-hook-engine
+    created_at: 2026-12-23T00:20:06.172Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-d85b2167d038

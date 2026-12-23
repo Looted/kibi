@@ -68,6 +68,7 @@ describe("buildIndex", () => {
       title: "bare",
       sourceFile: undefined,
       sourceLine: undefined,
+      relationships: [],
       links: [],
     });
     expect(byId.get("SYM-web")?.sourceFile).toBeUndefined();
@@ -96,6 +97,7 @@ describe("buildIndex", () => {
       title: "one",
       sourceFile: undefined,
       sourceLine: undefined,
+      relationships: [],
       links: ['"REQ-a', "'REQ-b", 'REQ-c"', "REQ-d'", "REQ-e"],
     });
   });
@@ -142,6 +144,7 @@ describe("buildIndex", () => {
       title: "one",
       sourceFile: path.join(root, "moved", "one.ts"),
       sourceLine: 30,
+      relationships: [],
       links: ["REQ-9", "7"],
     });
     expect(byId.get("SYM-2")).toStrictEqual({
@@ -149,6 +152,7 @@ describe("buildIndex", () => {
       title: "two",
       sourceFile: path.join(root, "src", "two.ts"),
       sourceLine: 4,
+      relationships: [],
       links: ["REQ-2"],
     });
     expect(byId.get("SYM-3")?.sourceFile).toBe(

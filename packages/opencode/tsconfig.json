@@ -4,7 +4,7 @@
     "composite": true,
     "rootDir": "src",
     "outDir": "dist",
-    "tsBuildInfoFile": "../../.cache/tsc/opencode.tsbuildinfo",
+    "tsBuildInfoFile": "dist/tsconfig.tsbuildinfo",
     "noPropertyAccessFromIndexSignature": false,
     "jsx": "preserve",
     "jsxImportSource": "@opentui/solid"

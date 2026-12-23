@@ -23,6 +23,7 @@ import * as branchStore from "../../src/utils/branch-store.js";
 import {
   captureIo,
   createGitWorkspace,
+  createTempDir,
   isolateKibiEnv,
   removeTempDir,
   withCwd,
@@ -53,6 +54,24 @@ function stubSwipl(source: "path" | "bundled" = "bundled") {
 
 beforeEach(() => {
   stubSwipl();
+  const home = createTempDir("kibi-doctor-home-");
+  const saved = {
+    HOME: process.env.HOME,
+    USERPROFILE: process.env.USERPROFILE,
+    XDG_CACHE_HOME: process.env.XDG_CACHE_HOME,
+    CODEX_HOME: process.env.CODEX_HOME,
+  };
+  process.env.HOME = home;
+  process.env.USERPROFILE = home;
+  process.env.XDG_CACHE_HOME = path.join(home, ".cache");
+  process.env.CODEX_HOME = path.join(home, ".codex");
+  restores.push(() => {
+    for (const [key, value] of Object.entries(saved)) {
+      if (value === undefined) Reflect.deleteProperty(process.env, key);
+      else process.env[key] = value;
+    }
+    removeTempDir(home);
+  });
 });
 
 afterEach(() => {

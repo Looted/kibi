@@ -1,0 +1,324 @@
+import { afterEach, describe, expect, mock, test } from "bun:test";
+import * as fs from "node:fs";
+import * as os from "node:os";
+import * as path from "node:path";
+import { load as loadYaml } from "js-yaml";
+import { branchStorePath } from "../../cli/src/utils/branch-store-locator";
+import type { TREE_SITTER_LANGUAGES } from "../../plugin-treesitter/src/catalog";
+import {
+  type DefaultFileSystemWatcher,
+  getVscodeMockModule,
+  resetVscodeMock,
+} from "./shared/vscode-mock";
+
+/** A new mock host, seen by the modules already imported. */
+function freshHost() {
+  resetVscodeMock();
+  mock.module("vscode", () => getVscodeMockModule());
+  return getVscodeMockModule();
+}
+
+freshHost();
+
+const { KibiCodeActionProvider, browseLinkedEntities } = await import(
+  "../src/codeActionProvider"
+);
+const { KibiCodeLensProvider } = await import("../src/codeLensProvider");
+const { RelationshipCache } = await import("../src/relationshipCache");
+const { registerTraceability } = await import("../src/activation/traceability");
+const { registerTreeView } = await import("../src/activation/treeView");
+const { registerMcpServerProvider, resolveKibiMcpServerCommand } = await import(
+  "../src/activation/mcp"
+);
+const { buildIndex, symbolRelationships } = await import("../src/symbolIndex");
+
+const roots: string[] = [];
+
+afterEach(() => {
+  for (const root of roots.splice(0)) {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+function workspace(files: Record<string, string>): string {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "kibi-editor-"));
+  roots.push(root);
+  for (const [relative, content] of Object.entries(files)) {
+    const file = path.join(root, relative);
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.writeFileSync(file, content);
+  }
+  return root;
+}
+
+// The manifest as `kibi upsert` writes it.
+const MANIFEST = `symbols:
+  - id: SYM-alpha
+    title: alpha
+    sourceFile: src/alpha.ts
+    relationships:
+      - type: implements
+        target: REQ-one
+      - type: covered_by
+        target: 'TEST-one'
+    status: active
+    origin:
+      kind: agent
+  - id: SYM-mixed
+    title: mixed
+    sourceFile: src/mixed.ts
+    relationships:
+    - target: REQ-two
+    - type: implements
+    - target: REQ-three
+      type: implements
+    links:
+      - REQ-two
+      - ADR-one
+  - id: SYM-none
+    title: none
+    sourceFile: src/none.ts
+    relationships: []
+`;
+
+function index(root: string) {
+  return buildIndex(path.join(root, ".kb", "symbols.yaml"), root);
+}
+
+describe("manifest relationships", () => {
+  test("typed links are read, then legacy links not already named", () => {
+    const { byId } = index(workspace({ ".kb/symbols.yaml": MANIFEST }));
+    const links = (id: string) => {
+      const symbol = byId.get(id);
+      if (!symbol) throw new Error(`no ${id}`);
+      return symbolRelationships(symbol).map((rel) => [rel.type, rel.to]);
+    };
+    expect(links("SYM-alpha")).toEqual([
+      ["implements", "REQ-one"],
+      ["covered_by", "TEST-one"],
+    ]);
+    expect(links("SYM-mixed")).toEqual([
+      ["relates_to", "REQ-two"],
+      ["implements", "REQ-three"],
+      ["relates_to", "ADR-one"],
+    ]);
+    expect(links("SYM-none")).toEqual([]);
+    expect(symbolRelationships({ id: "SYM-bare", title: "bare" })).toEqual([]);
+  });
+
+  test("every relationship in this repository's manifest is read", () => {
+    const repo = path.resolve(import.meta.dir, "../../..");
+    const manifest = path.join(repo, ".kb", "symbols.yaml");
+    const authored = loadYaml(fs.readFileSync(manifest, "utf8")) as {
+      symbols: Array<{
+        id: string;
+        relationships?: Array<{ type: string; target: string }>;
+      }>;
+    };
+    const { byId } = buildIndex(manifest, repo);
+    const read = authored.symbols.map((s) => byId.get(s.id)?.relationships);
+    expect(read).toEqual(authored.symbols.map((s) => s.relationships ?? []));
+  });
+
+  test("Browse linked entities lists a symbol's related entities", async () => {
+    const root = workspace({ ".kb/symbols.yaml": MANIFEST });
+    const provider = new KibiCodeActionProvider(root);
+    const [action] = provider.provideCodeActions(
+      {
+        uri: { fsPath: path.join(root, "src", "alpha.ts") },
+        getWordRangeAtPosition: () => undefined,
+      } as never,
+      { start: {} } as never,
+    );
+    const [symbolId, relationships] = action?.command?.arguments as [
+      string,
+      Array<{ type: string; from: string; to: string }>,
+    ];
+    const showQuickPick = mock(async (..._args: unknown[]) => undefined);
+    getVscodeMockModule().window.showQuickPick = showQuickPick;
+    await browseLinkedEntities(symbolId, relationships, root, () => undefined);
+    const [items] = showQuickPick.mock.calls[0] as [Array<{ label: string }>];
+    expect(items.map((item) => item.label)).toEqual(["REQ-one", "TEST-one"]);
+  });
+
+  test("the Code Lens counts the linked requirements and tests", async () => {
+    const root = workspace({ ".kb/symbols.yaml": MANIFEST });
+    const cache = new RelationshipCache();
+    const provider = new KibiCodeLensProvider(root, cache);
+    const token = { isCancellationRequested: false } as never;
+    const [lens] =
+      provider.provideCodeLenses(
+        { uri: { fsPath: path.join(root, "src", "alpha.ts") } } as never,
+        token,
+      ) ?? [];
+    if (!lens) throw new Error("no lens");
+    // What the CLI reports adds nothing here.
+    cache.set("codelens:rel:SYM-alpha", { data: [], timestamp: Date.now() });
+    const resolved = await provider.resolveCodeLens(lens, token);
+    expect(resolved?.command?.title).toBe("📋 1 req • ✓ 1 test");
+  });
+});
+
+describe("traceability languages", () => {
+  // VS Code language ids of each language Kibi extracts symbols from.
+  const EDITOR_IDS: Record<keyof typeof TREE_SITTER_LANGUAGES, string[]> = {
+    python: ["python"],
+    go: ["go"],
+    rust: ["rust"],
+    java: ["java"],
+    csharp: ["csharp"],
+    php: ["php"],
+    c: ["c"],
+    cpp: ["cpp"],
+    bash: ["shellscript"],
+    ruby: ["ruby"],
+    terraform: ["terraform"],
+    hcl: ["hcl"],
+    prolog: ["prolog"],
+  };
+
+  test("the providers serve every language Kibi extracts symbols from", () => {
+    const api = freshHost();
+    registerTraceability(
+      { subscriptions: [] } as never,
+      { appendLine: () => {} } as never,
+      workspace({}),
+      { getLocalPathForEntity: () => undefined },
+    );
+    const expected = [
+      "typescript",
+      "typescriptreact",
+      "javascript",
+      "javascriptreact",
+      ...Object.values(EDITOR_IDS).flat(),
+    ].sort();
+    for (const register of [
+      api.languages.registerCodeActionsProvider,
+      api.languages.registerCodeLensProvider,
+      api.languages.registerHoverProvider,
+    ]) {
+      const [selector] = (register as ReturnType<typeof mock>).mock
+        .calls[0] as [Array<{ language: string }>];
+      expect(selector.map((entry) => entry.language).sort()).toEqual(expected);
+    }
+  });
+});
+
+describe("tree view refresh", () => {
+  function register(root: string) {
+    freshHost();
+    const result = registerTreeView(
+      { subscriptions: [] } as never,
+      { appendLine: () => {} } as never,
+      root,
+      { fsPath: root } as never,
+    );
+    const watcher = result.watcher as unknown as DefaultFileSystemWatcher;
+    const { pattern } = watcher.pattern as { pattern: string };
+    return { ...result, watcher, glob: new Bun.Glob(pattern) };
+  }
+
+  test("watches the files the tree reads and the branch head pointer", () => {
+    const root = workspace({});
+    const { glob } = register(root);
+    const head = path.relative(
+      root,
+      path.join(branchStorePath(root, "feature/x"), "CURRENT"),
+    );
+    for (const file of [
+      head,
+      ".kb/symbols.yaml",
+      ".kb/symbol-coordinates.yaml",
+      ".kb/requirements/REQ-1.md",
+      ".kb/scenarios/SCEN-1.md",
+      ".kb/tests/TEST-1.md",
+      ".kb/adr/ADR-1.md",
+      ".kb/flags/FLAG-1.md",
+      ".kb/events/EVT-1.md",
+      ".kb/facts/FACT-1.md",
+    ]) {
+      expect([file, glob.match(file)]).toEqual([file, true]);
+    }
+    expect(glob.match(".kb/manifest.json")).toBe(false);
+  });
+
+  test("an edited requirement document shows after its change event", async () => {
+    const root = workspace({
+      ".kb/requirements/REQ-1.md": "---\ntitle: Before\n---\n",
+    });
+    const { treeDataProvider, watcher } = register(root);
+    await treeDataProvider.getChildren();
+    fs.writeFileSync(
+      path.join(root, ".kb", "requirements", "REQ-1.md"),
+      "---\ntitle: After\n---\n",
+    );
+    watcher.emitChange();
+    await treeDataProvider.getChildren();
+    expect(treeDataProvider.getEntityById("REQ-1")?.title).toBe("After");
+  });
+
+  test("a symbol node expands to its typed links", async () => {
+    const { treeDataProvider } = register(
+      workspace({ ".kb/symbols.yaml": MANIFEST }),
+    );
+    const groups = await treeDataProvider.getChildren();
+    const symbols = groups.find((g) => g.contextValue === "kibi-symbol");
+    expect(symbols?.children?.[0]?.children?.map((c) => c.label)).toEqual([
+      "→ implements: REQ-one",
+      "→ covered by: TEST-one",
+    ]);
+  });
+});
+
+describe("source checkout MCP server", () => {
+  const bin = "packages/mcp/bin/kibi-mcp";
+  // Only files of the workspace exist; nothing is on PATH.
+  const deps = (root: string) => ({
+    existsSync: ((file: string) =>
+      file.startsWith(root) && fs.existsSync(file)) as typeof fs.existsSync,
+    execSync: (() => {
+      throw new Error("not on PATH");
+    }) as never,
+  });
+
+  test("runs only for a workspace with a KB manifest", () => {
+    freshHost();
+    const plain = workspace({ [bin]: "" });
+    expect(resolveKibiMcpServerCommand(plain, deps(plain))).toBeUndefined();
+    const kibi = workspace({ [bin]: "", ".kb/manifest.json": "{}" });
+    expect(resolveKibiMcpServerCommand(kibi, deps(kibi))).toEqual({
+      command: "node",
+      args: [path.join(kibi, bin)],
+    });
+  });
+});
+
+describe("MCP provider registration", () => {
+  test("a host without configuration events still gets the provider", () => {
+    freshHost();
+    getVscodeMockModule().workspace.onDidChangeConfiguration = undefined;
+    const dispose = mock(() => {});
+    const registration = registerMcpServerProvider(
+      { appendLine: () => {} } as never,
+      workspace({}),
+      {
+        vscodeApi: {
+          lm: { registerMcpServerDefinitionProvider: () => ({ dispose }) },
+        },
+      },
+    );
+    registration?.dispose();
+    expect(dispose).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("extension activation", () => {
+  test("a workspace without a KB manifest does not activate on startup", () => {
+    const { activationEvents } = JSON.parse(
+      fs.readFileSync(path.join(import.meta.dir, "..", "package.json"), "utf8"),
+    ) as { activationEvents: string[] };
+    expect(activationEvents).toContain("workspaceContains:.kb/manifest.json");
+    expect(activationEvents).not.toContain("onStartupFinished");
+    expect(activationEvents).not.toContain("*");
+  });
+});

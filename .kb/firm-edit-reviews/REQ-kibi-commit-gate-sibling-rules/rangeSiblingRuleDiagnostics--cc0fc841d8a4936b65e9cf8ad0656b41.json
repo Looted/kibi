@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-commit-gate-sibling-rules",
+  "sourceFile": "packages/cli/src/public/impact/sibling-rules-range.ts",
+  "symbol": "rangeSiblingRuleDiagnostics",
+  "verdict": "keeps",
+  "note": "It passes the range's renamed files so a re-created symbol is paired with its predecessor; new links are still listed and refused until judged.",
+  "statementHash": "sha256:51fb5a8df8280c6423bbf6a1978a2e300ac7913446f50e5198c62226df8f3c0b",
+  "codeHash": "sha256:73c1dd453663d3bc16323249bf4f89dc06eae2997c43ef505d5aef18c6171a4b",
+  "startLine": 34,
+  "endLine": 76,
+  "codeLines": 42,
+  "recordedAt": "2026-12-19T20:01:28.617Z"
+}

@@ -461,6 +461,27 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-f596bacc1c03
+  - type: executable_for
+    from: SYM-test-kibi-domain-member-coverage
+    to: TEST-kibi-domain-member-coverage
+    created_at: 2026-12-18T14:52:59.769Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-8f68f4ed2378
+  - type: implements
+    from: SYM-sibling-rules-serialize-sibling-review
+    to: REQ-kibi-sibling-rule-verdicts
+    created_at: 2026-12-18T16:38:05.057Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-814ae2b9ff26
+  - type: covered_by
+    from: SYM-sibling-rules-serialize-sibling-review
+    to: TEST-kibi-sibling-rule-verdicts
+    created_at: 2026-12-18T16:46:02.398Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-f806b7d52263
   - type: implements
     from: SYM-temp-kb-projected-temp-kb
     to: REQ-staged-gate-project-non-symbol-knowledge
@@ -475,6 +496,13 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-857f47ecd7cd
+  - type: assumes
+    from: SCEN-sibling-verdicts-from-change-tree
+    to: FACT-sibling-verdicts-from-change-tree
+    created_at: 2026-12-19T06:30:21.286Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-838186a7ebed
   - type: implements
     from: SYM-decision-approvals-decision-key-of
     to: REQ-decision-approval-commit-gate

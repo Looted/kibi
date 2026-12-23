@@ -1,6 +1,7 @@
-import { afterEach, describe, expect, test } from "bun:test";
+import { afterEach, describe, expect, spyOn, test } from "bun:test";
+import { spawn } from "node:child_process";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import os, { tmpdir } from "node:os";
 import path from "node:path";
 
 import { checkHostPlugins } from "../../src/commands/doctor.js";
@@ -192,6 +193,139 @@ describe("findHostPluginInstalls", () => {
 
   test("defaults to this machine's home, platform and environment", () => {
     expect(Array.isArray(findHostPluginInstalls(temp()))).toBe(true);
+  });
+
+  test("resolves the default home from env before os.homedir() on POSIX and Windows", () => {
+    const posixHome = temp();
+    const winHome = temp();
+    const fallbackHome = temp();
+    const workspace = temp();
+    plugin(
+      path.join(posixHome, ".config", "opencode"),
+      "@getkibi/opencode",
+      "3.1.0",
+    );
+    plugin(
+      path.join(posixHome, "AppData", "Roaming", "opencode"),
+      "@getkibi/opencode",
+      "3.1.5",
+    );
+    plugin(
+      path.join(winHome, "AppData", "Roaming", "opencode"),
+      "@getkibi/opencode",
+      "3.2.0",
+    );
+    plugin(
+      path.join(fallbackHome, ".config", "opencode"),
+      "@getkibi/opencode",
+      "3.3.0",
+    );
+    plugin(
+      path.join(fallbackHome, "AppData", "Roaming", "opencode"),
+      "@getkibi/opencode",
+      "3.3.5",
+    );
+    const homedirSpy = spyOn(os, "homedir").mockReturnValue(fallbackHome);
+    try {
+      expect(
+        findHostPluginInstalls(workspace, {
+          platform: "linux",
+          env: { HOME: posixHome, USERPROFILE: winHome },
+        }).map((install) => install.version),
+      ).toEqual(["3.1.0"]);
+      expect(
+        findHostPluginInstalls(workspace, {
+          platform: "win32",
+          env: { USERPROFILE: winHome, HOME: posixHome },
+        }).map((install) => install.version),
+      ).toEqual(["3.2.0"]);
+      expect(
+        findHostPluginInstalls(workspace, {
+          platform: "win32",
+          env: { USERPROFILE: "", HOME: posixHome },
+        }).map((install) => install.version),
+      ).toEqual(["3.1.5"]);
+      expect(
+        findHostPluginInstalls(workspace, {
+          platform: "linux",
+          env: { HOME: "" },
+        }).map((install) => install.version),
+      ).toEqual(["3.3.0"]);
+      expect(
+        findHostPluginInstalls(workspace, {
+          platform: "win32",
+          env: { USERPROFILE: "", HOME: "" },
+        }).map((install) => install.version),
+      ).toEqual(["3.3.5"]);
+    } finally {
+      homedirSpy.mockRestore();
+    }
+  });
+
+  test("kibi doctor --format json reads host plugin installs from HOME", async () => {
+    const isolatedHome = temp();
+    const workspace = temp();
+    const cliBin = path.resolve(import.meta.dir, "../../bin/kibi");
+    const runDoctor = async () => {
+      const env: NodeJS.ProcessEnv = {
+        ...process.env,
+        HOME: isolatedHome,
+        XDG_CACHE_HOME: path.join(isolatedHome, ".cache"),
+        CODEX_HOME: path.join(isolatedHome, ".codex"),
+        KIBI_TELEMETRY: "0",
+        GIT_CEILING_DIRECTORIES: path.dirname(workspace),
+      };
+      for (const key of [
+        "KIBI_BRANCH",
+        "KIBI_WORKSPACE",
+        "KIBI_PROJECT_ROOT",
+        "KIBI_ROOT",
+        "KB_PATH",
+      ]) {
+        Reflect.deleteProperty(env, key);
+      }
+      let stdout = "";
+      const child = spawn("node", [cliBin, "doctor", "--format", "json"], {
+        cwd: workspace,
+        env,
+        stdio: ["ignore", "pipe", "pipe"],
+      });
+      child.stdout.on("data", (chunk) => {
+        stdout += String(chunk);
+      });
+      await new Promise<number | null>((resolve) =>
+        child.on("close", (code) => resolve(code)),
+      );
+      const report = JSON.parse(stdout) as {
+        checks: Array<{ name: string; warning?: boolean; message: string }>;
+      };
+      const hostCheck = report.checks.find(
+        (entry) => entry.name === "Host plugins",
+      );
+      expect(hostCheck).toBeDefined();
+      return hostCheck as { name: string; warning?: boolean; message: string };
+    };
+
+    const empty = await runDoctor();
+    expect(empty.message).toStartWith(
+      "No opencode, codex, cursor plugin install found",
+    );
+
+    write(
+      path.join(
+        isolatedHome,
+        ".cursor",
+        "plugins",
+        "local",
+        "kibi-cursor",
+        ".cursor-plugin",
+        "plugin.json",
+      ),
+      JSON.stringify({ name: "kibi-cursor", version: "0.0.1" }),
+    );
+    const skewed = await runDoctor();
+    expect(skewed.warning).toBe(true);
+    expect(skewed.message).toContain("cursor @getkibi/cursor 0.0.1");
   });
 });
 

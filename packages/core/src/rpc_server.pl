@@ -30,7 +30,10 @@
     requirement_test_obligations/3
 ]).
 :- use_module('adr_proof.pl', [
-    adr_proof_status/2
+    adr_proof_status/3
+]).
+:- use_module('requirement_proof.pl', [
+    requirement_proof_context/6
 ]).
 
 %% registered_rpc_method(?Method)
@@ -248,7 +251,18 @@ handle_rpc(derive_obligations, Params, Report) :-
 
 handle_rpc(adr_proof_status, Params, Report) :-
     require_string_param(Params, adrId, AdrId),
-    (   adr_proof_status(AdrId, Report)
+    % The receipt parameters are those of a coverage report; without a
+    % verificationSnapshot no receipt counts.
+    optional_atom_param_or(Params, verificationSnapshot, unknown, Snapshot),
+    optional_atom_param_or(Params, checkedAt, '1970-01-01T00:00:00Z', CheckedAt),
+    optional_int_param(Params, maxAgeSeconds, 604800, MaxAge),
+    optional_atom_param_or(Params, bindingMode, strict_snapshot, BindingMode),
+    (   get_dict(testBindings, Params, TestBindings), is_dict(TestBindings)
+    ->  true
+    ;   TestBindings = _{}
+    ),
+    requirement_proof_context(Snapshot, CheckedAt, MaxAge, BindingMode, TestBindings, Context),
+    (   adr_proof_status(AdrId, Context, Report)
     ->  true
     ;   format(string(Msg), 'ADR entity not found: ~w', [AdrId]),
         throw(error(existence_error(entity, AdrId), context(kibi_rpc_server, Msg)))
@@ -283,6 +297,13 @@ optional_ids_param(Params, Key, Ids) :-
 requested_id(all, _) :- !.
 requested_id(Ids, Id) :-
     member(Id, Ids).
+
+optional_atom_param_or(Params, Key, Default, Value) :-
+    optional_atom_param(Params, Key, Value0),
+    (   memberchk(Value0, [none, ''])
+    ->  Value = Default
+    ;   Value = Value0
+    ).
 
 optional_dimensions_param(Params, Dimensions) :-
     (   get_dict(dimensions, Params, Raw),

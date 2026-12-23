@@ -2162,7 +2162,7 @@ describe("refusals and results of the upsert request", () => {
     const error = await rejection(executeUpsertRequest(input, CONTEXT, deps()));
     expect(error.code).toBe("VALIDATION_FAILED");
     expect(error.message).toBe(
-      "Upsert of REQ-a rejected: relationships[0] {type: implements, target: REQ-a} cannot start from a req: implements runs symbol -> req; relationships[1] {type: validates, target: REQ-b} cannot start from a req: validates runs test -> req/scenario. Send each relationship as {from, to, type}.",
+      "Upsert of REQ-a rejected: relationships[0] {type: implements, target: REQ-a} cannot start from a req: implements runs symbol -> req; relationships[1] {type: validates, target: REQ-b} cannot start from a req: validates runs test -> req/adr/scenario. Send each relationship as {from, to, type}.",
     );
   });
 

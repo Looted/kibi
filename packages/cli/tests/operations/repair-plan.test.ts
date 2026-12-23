@@ -296,4 +296,38 @@ describe("dependency-ordered requirement repair plans", () => {
       ),
     ).toBeUndefined();
   });
+
+  test("a domain_member_unwitnessed repair asks for witnesses and a proof run", () => {
+    const plan = buildRepairPlan(
+      {
+        summary: { proofMissing: 1, proofUnresolved: 0 },
+        rows: [
+          row({
+            proofGaps: ["domain_member_unwitnessed"],
+            proofRepairs: [
+              {
+                gap: "domain_member_unwitnessed",
+                priority: 45,
+                stage: "domain_coverage",
+                action: "Witness each member.",
+              },
+            ],
+            proofStages: {
+              domainCoverage: {
+                status: "missing",
+                unwitnessed: [{ factId: "FACT-A", members: ["sms"] }],
+              },
+            },
+          }),
+        ],
+      },
+      { by: "req", limit: 100, offset: 0 },
+      "a".repeat(64),
+    );
+    const batch = plan?.batches[0];
+    expect(batch?.phase).toBe("domain_witnesses");
+    expect(batch?.writePolicy).toBe("execute_then_append_receipt");
+    expect(batch?.repairs[0]?.proofStage).toBe("domain_coverage");
+    expect(JSON.stringify(batch?.repairs[0]?.evidence)).toContain("sms");
+  });
 });

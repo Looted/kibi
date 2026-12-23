@@ -40,18 +40,31 @@ const domainZodUrl = new URL(
 );
 const loadedDomain = await import(domainZodUrl.href);
 if (
+  typeof loadedDomain.generateDomainTables !== "function" ||
   typeof loadedDomain.generateEntitiesProlog !== "function" ||
   typeof loadedDomain.generateRelationshipsProlog !== "function"
 ) {
-  throw new Error("Domain Zod Prolog generators are missing");
+  throw new Error("Domain Zod generators are missing");
 }
 await syncGeneratedFile(
-  "packages/core/schema/entities.pl",
-  loadedDomain.generateEntitiesProlog(),
-  "Prolog entity schema",
+  "packages/cli/src/public/schemas/domain.generated.ts",
+  loadedDomain.generateDomainTables(),
+  "Domain field and relationship tables",
 );
-await syncGeneratedFile(
-  "packages/core/schema/relationships.pl",
-  loadedDomain.generateRelationshipsProlog(),
-  "Prolog relationship schema",
-);
+// kibi-cli ships its own copy of the core schema files.
+for (const [file, contents, label] of [
+  [
+    "entities.pl",
+    loadedDomain.generateEntitiesProlog(),
+    "Prolog entity schema",
+  ],
+  [
+    "relationships.pl",
+    loadedDomain.generateRelationshipsProlog(),
+    "Prolog relationship schema",
+  ],
+]) {
+  for (const directory of ["packages/core/schema", "packages/cli/schema"]) {
+    await syncGeneratedFile(`${directory}/${file}`, contents, label);
+  }
+}

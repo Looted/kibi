@@ -391,32 +391,27 @@ describe("parseViolationRows", () => {
 });
 
 describe("useCoreModuleGoal", () => {
-  const goalFor = (fileName: string, loaded: string) =>
-    `\\+ \\+ (module_property(kb, file(KibiKbFile)) -> file_directory_name(KibiKbFile, KibiCoreDir), directory_file_path(KibiCoreDir, '${fileName}', KibiCoreModule), use_module(KibiCoreModule) ; use_module('${loaded}'))`;
+  const goalFor = (fileName: string) => `kb:kb_use_core_module('${fileName}')`;
 
-  test("loads the module of the same file name next to the running kb", () => {
+  test("names the file of the module and no path", () => {
     expect(useCoreModuleGoal("/opt/kibi/core/audit.pl")).toBe(
-      goalFor("audit.pl", "/opt/kibi/core/audit.pl"),
+      goalFor("audit.pl"),
     );
   });
 
-  test("takes the leaf of a Windows path and loads it with slashes", () => {
+  test("takes the leaf of a Windows path", () => {
     expect(useCoreModuleGoal("D:\\kibi\\core\\audit.pl")).toBe(
-      goalFor("audit.pl", "D:/kibi/core/audit.pl"),
+      goalFor("audit.pl"),
     );
-    expect(useCoreModuleGoal("D:audit.pl")).toBe(
-      goalFor("D:audit.pl", "D:audit.pl"),
-    );
+    expect(useCoreModuleGoal("D:audit.pl")).toBe(goalFor("D:audit.pl"));
   });
 
   test("uses a path without a directory as its own leaf", () => {
-    expect(useCoreModuleGoal("audit.pl")).toBe(goalFor("audit.pl", "audit.pl"));
+    expect(useCoreModuleGoal("audit.pl")).toBe(goalFor("audit.pl"));
   });
 
-  test("doubles atom quotes in the file name and the loaded path", () => {
-    expect(useCoreModuleGoal("/x/it's.pl")).toBe(
-      goalFor("it''s.pl", "/x/it''s.pl"),
-    );
+  test("doubles atom quotes in the file name", () => {
+    expect(useCoreModuleGoal("/x/it's.pl")).toBe(goalFor("it''s.pl"));
   });
 });
 
@@ -442,34 +437,14 @@ describe("isCoreModuleGoal", () => {
     expect(isCoreModuleGoal("use_module('/opt/kibi/core/audit.pl')")).toBe(
       false,
     );
-    expect(isCoreModuleGoal(goal.replace("\\+ \\+", "\\+"))).toBe(false);
-    expect(isCoreModuleGoal(goal.replace("KibiCoreDir", "OtherDir"))).toBe(
-      false,
-    );
-    expect(isCoreModuleGoal(goal.replace(" ; ", " , "))).toBe(false);
+    expect(isCoreModuleGoal(goal.replace("kb:", ""))).toBe(false);
   });
 
-  test("keeps the atom arguments to quoted text", () => {
-    const goal = useCoreModuleGoal("/opt/kibi/core/audit.pl");
-    // A lone quote cannot sit inside either atom; a doubled one can.
-    expect(
-      isCoreModuleGoal(
-        goal.replace("'audit.pl', KibiCoreModule", "'a'b', KibiCoreModule"),
-      ),
-    ).toBe(false);
-    expect(
-      isCoreModuleGoal(goal.replace("use_module('/opt", "use_module('/o'pt")),
-    ).toBe(false);
-    expect(
-      isCoreModuleGoal(
-        goal.replace("'audit.pl', KibiCoreModule", "'a''b', KibiCoreModule"),
-      ),
-    ).toBe(true);
-    expect(
-      isCoreModuleGoal(
-        goal.replace("'audit.pl', KibiCoreModule", "'', KibiCoreModule"),
-      ),
-    ).toBe(true);
+  test("keeps the argument to one quoted atom", () => {
+    // A lone quote cannot sit inside the atom; a doubled one can.
+    expect(isCoreModuleGoal("kb:kb_use_core_module('a'b')")).toBe(false);
+    expect(isCoreModuleGoal("kb:kb_use_core_module('a''b')")).toBe(true);
+    expect(isCoreModuleGoal("kb:kb_use_core_module('')")).toBe(true);
   });
 });
 
@@ -477,11 +452,18 @@ describe("typed literals and property edge cases", () => {
   test("unwraps a nested typed literal only inside a string datatype", () => {
     const string = "http://www.w3.org/2001/XMLSchema#string";
     const nested = '^^("7", "http://www.w3.org/2001/XMLSchema#integer")';
-    const nestedList = '^^("[a, b]", "http://www.w3.org/2001/XMLSchema#string")';
+    const nestedList =
+      '^^("[a, b]", "http://www.w3.org/2001/XMLSchema#string")';
     expect(typedLiteralFromParts([nested, string], "orig")).toBe(7);
-    expect(typedLiteralFromParts([nestedList, string], "orig", true)).toStrictEqual(["a", "b"]);
-    expect(typedLiteralFromParts([nestedList, string], "orig", false)).toBe("[a, b]");
-    expect(typedLiteralFromParts(['"[a, b]"', string], "orig", false)).toBe("[a, b]");
+    expect(
+      typedLiteralFromParts([nestedList, string], "orig", true),
+    ).toStrictEqual(["a", "b"]);
+    expect(typedLiteralFromParts([nestedList, string], "orig", false)).toBe(
+      "[a, b]",
+    );
+    expect(typedLiteralFromParts(['"[a, b]"', string], "orig", false)).toBe(
+      "[a, b]",
+    );
     expect(
       typedLiteralFromParts([nested, "http://example.org/other"], "orig"),
     ).toBe(nested);
@@ -512,18 +494,43 @@ describe("typed literals and property edge cases", () => {
   });
 
   test("parenthesizes negative numbers and gates bracketed list parsing to list keys", () => {
-    expect([toPrologNumber(-1), toPrologNumber(0), toPrologNumber(7)]).toStrictEqual(["(-1)", "0", "7"]);
-    expect(parsePrologValue('^^("[a, b]", xsd:string)')).toStrictEqual(["a", "b"]);
+    expect([
+      toPrologNumber(-1),
+      toPrologNumber(0),
+      toPrologNumber(7),
+    ]).toStrictEqual(["(-1)", "0", "7"]);
+    expect(parsePrologValue('^^("[a, b]", xsd:string)')).toStrictEqual([
+      "a",
+      "b",
+    ]);
     const listKeys = [
-      "tags", "links", "logic_claims", "semantic_clauses", "rests_on", "exempts_claims",
-      "argument_names", "argument_types", "argument_descriptions", "key_arguments",
-      "aliases", "examples", "predicate_args", "value_set", "part_of", "kind_of", "distinct_from",
+      "tags",
+      "links",
+      "logic_claims",
+      "semantic_clauses",
+      "rests_on",
+      "exempts_claims",
+      "argument_names",
+      "argument_types",
+      "argument_descriptions",
+      "key_arguments",
+      "aliases",
+      "examples",
+      "predicate_args",
+      "value_set",
+      "part_of",
+      "kind_of",
+      "distinct_from",
     ];
     for (const key of listKeys) {
-      expect(parsePropertyList(`[${key}=^^("[a, b]", xsd:string)]`)).toStrictEqual({ [key]: ["a", "b"] });
+      expect(
+        parsePropertyList(`[${key}=^^("[a, b]", xsd:string)]`),
+      ).toStrictEqual({ [key]: ["a", "b"] });
     }
     expect(
-      parsePropertyList('[title=^^("[a, b]", xsd:string), value_string=^^("[]", xsd:string)]'),
+      parsePropertyList(
+        '[title=^^("[a, b]", xsd:string), value_string=^^("[]", xsd:string)]',
+      ),
     ).toStrictEqual({ title: "[a, b]", value_string: "[]" });
   });
 });

@@ -437,10 +437,7 @@ describe("store totals", () => {
 
 describe("entity goals", () => {
   async function goalsFor(...results: ExtractionResult[]): Promise<string[]> {
-    const fake = engine({
-      query: () => ({ success: true, bindings: {} }),
-      batch: () => ({ success: true }),
-    });
+    const fake = engine({ batch: () => ({ success: true }) });
     await persistEntities(fake.prolog, results, new Set(), {
       loadExistingEntityIds: false,
     });
@@ -523,7 +520,7 @@ describe("entity goals", () => {
     ]);
   });
 
-  test("requirement-only fields stay off other types", async () => {
+  test("requirement-only fields stay off other types; ADRs keep claim fields", async () => {
     const reqOnly = {
       semantic_text: "st",
       logic_claims: ["c1"],
@@ -553,7 +550,20 @@ describe("entity goals", () => {
     );
     expect(goals).toEqual([
       'kb_assert_entity(scenario, [id=\'S-1\', title="Title", status=open, created_at="c", updated_at="u", source="docs/REQ-1.md", expects=rejection])',
-      'kb_assert_entity(adr, [id=\'A-1\', title="Title", status=open, created_at="c", updated_at="u", source="docs/REQ-1.md", firmness=firm])',
+      [
+        'kb_assert_entity(adr, [id=\'A-1\', title="Title", status=open, created_at="c", updated_at="u", source="docs/REQ-1.md"',
+        'semantic_text="st"',
+        "logic_claims=[c1]",
+        'semantic_clauses=["one"]',
+        'semantic_inventory_version="kibi.semantic-inventory.v1"',
+        'semantic_source_field="title"',
+        'semantic_source_hash="h"',
+        'semantic_inventory="[{\\"k\\":1}]"',
+        "proof_exempt=true",
+        "firmness=firm",
+        "required_evidence=tested",
+        'proof_exempt_reason="why"])',
+      ].join(", "),
       'kb_assert_entity(scenario, [id=\'S-2\', title="Title", status=open, created_at="c", updated_at="u", source="docs/REQ-1.md"])',
     ]);
   });
@@ -629,6 +639,8 @@ describe("entity goals", () => {
       "dimension_waiver_approved_by",
       "case_waiver",
       "case_waiver_approved_by",
+      "domain_source",
+      "domain_field",
       "predicate_name",
       "predicate_namespace",
       "rule_hash",
@@ -1047,28 +1059,6 @@ describe("proof receipt history", () => {
       [fake.prolog, { id: "T-1", type: "test" }],
     ]);
     expect(check.mock.calls).toEqual([[[{ a: 1 }], receipts]]);
-  });
-
-  test("checks stored receipts on delta sync when loadExistingEntityIds is false", async () => {
-    const { load, check } = spies([{ proof_receipts: [{ prior: 1 }] }]);
-    const fake = engine({
-      batch: () => ({ success: true }),
-    });
-    const receipts = [{ prior: 1 }, { next: 2 }] as never;
-    await persistEntities(
-      fake.prolog,
-      [
-        result({ id: "T-delta", type: "test", proof_receipts: receipts }),
-        result({ id: "REQ-delta", type: "req" }),
-      ],
-      new Set(),
-      { loadExistingEntityIds: false },
-    );
-    expect(fake.queries).toEqual([]);
-    expect(load.mock.calls).toEqual([
-      [fake.prolog, { id: "T-delta", type: "test" }],
-    ]);
-    expect(check.mock.calls).toEqual([[[{ prior: 1 }], receipts]]);
   });
 
   test.each([

@@ -4,11 +4,11 @@
   "sourceFile": "packages/cli/src/engine.ts",
   "symbol": "EngineClient",
   "verdict": "keeps",
-  "note": "The new rpc method sends a versioned engine command through the same request path, so the handshake, package-version rejection and daemon replacement apply to it unchanged.",
+  "note": "The rpc method goes through the ordinary command request path, so the handshake, rejection of other package versions, daemon replacement and doctor report apply to it unchanged.",
   "statementHash": "sha256:c5f74a923d19597827d14c1d6fe6ea3ba0234a31133a81e4b4561fecf4ed488f",
-  "codeHash": "sha256:1eca4e9f5cd8837811e07e9c9a3cfad4486b2d2b4118e42f0d00ed4349ae1952",
-  "startLine": 1213,
-  "endLine": 2213,
-  "codeLines": 934,
-  "recordedAt": "2026-12-23T04:59:01.453Z"
+  "codeHash": "sha256:adf29446412412731e2d213db471163c4eb01862c8f678661b0942a2fb5b6230",
+  "startLine": 1189,
+  "endLine": 2237,
+  "codeLines": 978,
+  "recordedAt": "2026-12-23T14:02:19.437Z"
 }

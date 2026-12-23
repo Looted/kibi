@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-proof-replay-base-verdicts",
+  "sourceFile": "packages/cli/src/operations/proof/replay-base-worktree.ts",
+  "symbol": "linkIgnoredEntries",
+  "verdict": "not_applicable",
+  "note": "This helper only symlinks ignored workspace directories into the replay worktree and does not classify or assign test replay verdicts.",
+  "statementHash": "sha256:0f88c856be259a147a848a5767d2c9b7c151a5a3271b94e10b6c751cd4095708",
+  "codeHash": "sha256:1e61c2b7bddfd15c2b51391ef38ff33507fb727911b373cfdd7cb0c0b4d294f9",
+  "recordedAt": "2026-12-23T00:09:59.407Z"
+}

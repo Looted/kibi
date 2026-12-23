@@ -62,50 +62,9 @@ export type CodeCertificate = Readonly<Record<string, unknown>> &
       | "rule"
       | "state_machine"
       | "regex"
-      | "source"
-      | "dependency_boundary"
-      | "conformance_matrix"
-      | "metamorphic"
-      | "fault_recovery";
+      | "source";
     test_id: string;
   }>;
-
-export type ArchitecturalCertificateInput =
-  | Readonly<{
-      kind: "dependency_boundary";
-      test_id: string;
-      layers: readonly string[];
-      allowed_edges: readonly (readonly [string, string])[];
-      observed_edges: readonly (readonly [string, string])[];
-      violations?: readonly string[];
-    }>
-  | Readonly<{
-      kind: "conformance_matrix";
-      test_id: string;
-      implementations: readonly string[];
-      cases: readonly string[];
-      results: readonly Readonly<{
-        implementation: string;
-        case: string;
-        passed: boolean;
-      }>[];
-    }>
-  | Readonly<{
-      kind: "metamorphic";
-      test_id: string;
-      relation: string;
-      trials: number;
-      seed: number;
-      counterexamples: readonly Readonly<Record<string, unknown>>[];
-    }>
-  | Readonly<{
-      kind: "fault_recovery";
-      test_id: string;
-      fault_kind: string;
-      injected_at: string;
-      recovered: boolean;
-      invariant_preserved: boolean;
-    }>;
 
 function compareCodePoints(left: string, right: string): number {
   const a = Array.from(left, (char) => char.codePointAt(0) ?? 0);
@@ -621,35 +580,4 @@ export function recordCaseWitness(
   );
   appendFileSync(file, `${JSON.stringify(observation)}\n`, "utf8");
   return file;
-}
-
-/**
- * Build a typed architectural proof certificate (`dependency_boundary`,
- * `conformance_matrix`, `metamorphic`, or `fault_recovery`) matching
- * `code_certificates.pl`.
- */
-export function buildArchitecturalCertificate(
-  input: ArchitecturalCertificateInput,
-): CodeCertificate {
-  if (input.kind === "dependency_boundary") {
-    const allowedSet = new Set(input.allowed_edges.map(([a, b]) => `${a}->${b}`));
-    const computedViolations =
-      input.violations ??
-      input.observed_edges
-        .filter(([a, b]) => a !== b && !allowedSet.has(`${a}->${b}`))
-        .map(([a, b]) => `${a}->${b}`);
-    return {
-      version: CODE_CERTIFICATE_VERSION,
-      kind: "dependency_boundary",
-      test_id: input.test_id,
-      layers: [...input.layers],
-      allowed_edges: input.allowed_edges.map(([a, b]) => [a, b]),
-      observed_edges: input.observed_edges.map(([a, b]) => [a, b]),
-      violations: [...computedViolations],
-    };
-  }
-  return {
-    version: CODE_CERTIFICATE_VERSION,
-    ...input,
-  };
 }

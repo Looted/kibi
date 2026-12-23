@@ -573,6 +573,13 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-1f5e69be5e99
+  - type: executable_for
+    from: SYM-test-kibi-sibling-rule-verdicts
+    to: TEST-kibi-sibling-rule-verdicts
+    created_at: 2026-12-18T16:36:29.817Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-bb99bc8ddec6
   - type: implements
     from: SYM-frame-protocol-frame-protocol-error
     to: REQ-prolog-framed-query-protocol
@@ -587,13 +594,6 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-3cd669cc15f6
-  - type: executable_for
-    from: SYM-test-node-runtime-contract-smoke
-    to: TEST-slice3-zero-orphan-and-node-matrix
-    created_at: 2026-12-21T19:02:27.943Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-0ce4aa4c2dc8
   - type: verified_by
     from: SCEN-kibi-test-obligation-one-flip
     to: TEST-kibi-test-obligation-coverage
@@ -601,3 +601,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-77470c3ffb44
+  - type: verified_by
+    from: SCEN-kibi-test-obligation-one-flip
+    to: TEST-e2e-kibi-test-obligation-coverage
+    created_at: 2026-12-23T09:46:12.140Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-5a88a094d150
+  - type: executable_for
+    from: SYM-test-node-runtime-contract-smoke
+    to: TEST-ci-zero-orphan-and-node-matrix
+    created_at: 2026-12-22T20:19:58.907Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-d164ab0b8a93

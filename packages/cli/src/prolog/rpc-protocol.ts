@@ -8,6 +8,8 @@
  * (at your option) any later version.
  */
 
+import type { EvidenceLevel } from "../public/evidence-levels.js";
+
 /**
  * Exhaustive structured error codes returned by the SWI-Prolog JSON-RPC
  * server and transport layer, eliminating English prose regex scraping.
@@ -147,11 +149,23 @@ export type RpcDeriveObligationsResult = Readonly<{
   byDimension: Readonly<Record<ObligationDimension, number>>;
 }>;
 
+/** Receipt parameters of `adr_proof_status`; without a snapshot none counts. */
+export type RpcAdrProofStatusParams = Readonly<{
+  adrId: string;
+  verificationSnapshot?: string;
+  checkedAt?: string;
+  maxAgeSeconds?: number;
+  bindingMode?: "strict_snapshot" | "per_contract";
+  testBindings?: Readonly<Record<string, unknown>>;
+}>;
+
 export type RpcAdrProofStatusResult = Readonly<{
   adrId: string;
   status: string;
   firmness: string;
-  requiredEvidence: string;
+  requiredEvidence: EvidenceLevel;
+  requiredEvidenceSource: "explicit" | "firmness" | "approval";
+  evidenceLevel: EvidenceLevel;
   proofStatus: "satisfied" | "exempt" | "retired" | "incomplete";
   exemptReason: string;
   propertyFactCount: number;
@@ -159,6 +173,14 @@ export type RpcAdrProofStatusResult = Readonly<{
   ruleFactCount: number;
   scenarios: readonly string[];
   tests: readonly string[];
+  directTests: readonly string[];
+  passingE2eTests: readonly string[];
+  evidence: readonly Readonly<Record<string, unknown>>[];
+  claimEvidence: readonly Readonly<Record<string, unknown>>[];
+  claimSummary: Readonly<Record<string, number>>;
+  unprovedClaims: readonly string[];
+  certificateRejections: readonly Readonly<Record<string, unknown>>[];
+  claimBindingRejections: readonly Readonly<Record<string, unknown>>[];
   constrainedSymbols: readonly string[];
   obligations: Readonly<Record<string, unknown>>;
   gaps: readonly string[];
@@ -222,7 +244,7 @@ export interface EngineRpcMethodMap {
     result: RpcDeriveObligationsResult;
   };
   adr_proof_status: {
-    params: Readonly<{ adrId: string }>;
+    params: RpcAdrProofStatusParams;
     result: RpcAdrProofStatusResult;
   };
 }

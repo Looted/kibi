@@ -567,6 +567,18 @@ describe("withUnlistedRoutes", () => {
     expect(withUnlistedRoutes(bare, new Set())).toBe(bare);
   });
 
+  test("does not call getSpec or throw when bootstrap.nextAction is absent", () => {
+    const specSpy = spyOn(runtimeModule, "getSpec");
+    restores.push(() => specSpy.mockRestore());
+    const plain = result({ nextActions: [{ operation: "kb_status" }] });
+    expect(withUnlistedRoutes(plain, new Set(["kb_status"]))).toBe(plain);
+    const unknown = result({
+      nextActions: [{ operation: "not_a_tool" }, { operation: 5 }, null],
+    });
+    expect(withUnlistedRoutes(unknown, new Set(["kb_status"]))).toBe(unknown);
+    expect(specSpy).not.toHaveBeenCalled();
+  });
+
   test("a result whose content is not a list is left alone", () => {
     const odd = {
       content: "done",

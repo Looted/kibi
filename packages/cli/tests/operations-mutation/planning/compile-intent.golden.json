@@ -204,7 +204,7 @@
         }
       }
     ],
-    "goals": ["100dde4f16705133"]
+    "goals": ["be863270afe4a46e"]
   },
   "create a rule with an explicit id, title and documents": {
     "outcome": {
@@ -484,7 +484,7 @@
         }
       }
     ],
-    "goals": ["a8b27c42b6d59630"]
+    "goals": ["8685289de2235ccc"]
   },
   "create a predicate from given clauses": {
     "outcome": {
@@ -665,7 +665,7 @@
         }
       }
     ],
-    "goals": ["aecd3d5fe036390d"]
+    "goals": ["50ed35fda9f940ac"]
   },
   "create an unmodeled requirement": {
     "outcome": {
@@ -793,7 +793,7 @@
         }
       }
     ],
-    "goals": ["0c9ec35a1548c4e6"]
+    "goals": ["bbcbe89538560c03"]
   },
   "create an ambiguous requirement": {
     "outcome": {
@@ -921,7 +921,7 @@
         }
       }
     ],
-    "goals": ["c7f7dc72c4c96b45"]
+    "goals": ["990c215cbc1229eb"]
   },
   "create rationale only": {
     "outcome": {
@@ -1060,7 +1060,7 @@
         }
       }
     ],
-    "goals": ["10072fe3d314a1e6"]
+    "goals": ["49164dc659309e41"]
   },
   "create with a markdown document in the knowledge base": {
     "outcome": {
@@ -1274,7 +1274,7 @@
         }
       }
     ],
-    "goals": ["100dde4f16705133"]
+    "goals": ["be863270afe4a46e"]
   },
   "create with the .kb folder as location": {
     "outcome": {
@@ -1488,7 +1488,7 @@
         }
       }
     ],
-    "goals": ["100dde4f16705133"]
+    "goals": ["be863270afe4a46e"]
   },
   "create with an mdx document": {
     "outcome": {
@@ -1698,7 +1698,7 @@
         }
       }
     ],
-    "goals": ["54a0468b5ea3ef99"]
+    "goals": ["5fc10a17758378a6"]
   },
   "create without a filesystem": {
     "outcome": {
@@ -1892,7 +1892,7 @@
         }
       }
     ],
-    "goals": ["100dde4f16705133"]
+    "goals": ["be863270afe4a46e"]
   },
   "create over an existing id with other content": {
     "outcome": {
@@ -2071,7 +2071,7 @@
         }
       }
     ],
-    "goals": ["45b78aca04910a6e"]
+    "goals": ["8d462517a16c66f2"]
   },
   "create over an existing id with the same semantic text": {
     "outcome": {
@@ -2278,7 +2278,7 @@
         }
       }
     ],
-    "goals": ["db1497ac69856d22"]
+    "goals": ["4263c4382a6238bc"]
   },
   "create over an existing id with the same title": {
     "outcome": {
@@ -2485,7 +2485,7 @@
         }
       }
     ],
-    "goals": ["339c680dc024aaa8"]
+    "goals": ["9ffc8e4ae832b72e"]
   },
   "update a selected top match": {
     "outcome": {
@@ -2718,7 +2718,7 @@
         }
       }
     ],
-    "goals": ["16fd05dfcace5c4d"]
+    "goals": ["638e2052af4feb3d"]
   },
   "update with a low top score": {
     "outcome": {
@@ -2910,7 +2910,7 @@
         }
       }
     ],
-    "goals": ["378005d724fff77a"]
+    "goals": ["869d8ad61ef305b2"]
   },
   "update with a narrow margin": {
     "outcome": {
@@ -3102,7 +3102,7 @@
         }
       }
     ],
-    "goals": ["58971d6af32256c4"]
+    "goals": ["c62e0a34d45b277b"]
   },
   "update with no margin": {
     "outcome": {
@@ -3321,7 +3321,7 @@
         }
       }
     ],
-    "goals": ["9512d2d0f2b528f2"]
+    "goals": ["de65472e0b8f2000"]
   },
   "update with no match": {
     "outcome": {
@@ -3500,7 +3500,7 @@
         }
       }
     ],
-    "goals": ["bb0fdea6dad7e3cb"]
+    "goals": ["08b5eb18c9a2440b"]
   },
   "update an id that is not found": {
     "outcome": {
@@ -3678,7 +3678,7 @@
         }
       }
     ],
-    "goals": ["1aa340ff03d6b9de"]
+    "goals": ["383a00e56448a47d"]
   },
   "update restating a firm requirement": {
     "outcome": {
@@ -3862,7 +3862,7 @@
         }
       }
     ],
-    "goals": ["2819b599353e8f78"]
+    "goals": ["53d415bf223ed7ee"]
   },
   "update restating a requirement that is firm by origin": {
     "outcome": {
@@ -4046,7 +4046,7 @@
         }
       }
     ],
-    "goals": ["9c733cb24f767a6a"]
+    "goals": ["d78c974012b5240d"]
   },
   "update restating a firm requirement from its document": {
     "outcome": {
@@ -4230,7 +4230,7 @@
         }
       }
     ],
-    "goals": ["b9bd06a45cc55acf"]
+    "goals": ["bdf642188e3f6d98"]
   },
   "update keeping the statement of a firm requirement": {
     "outcome": {
@@ -4436,7 +4436,7 @@
         }
       }
     ],
-    "goals": ["39fa2f451da2fa44"]
+    "goals": ["84c9bf2a9c2e08b8"]
   },
   "update restating a default requirement": {
     "outcome": {
@@ -4642,7 +4642,7 @@
         }
       }
     ],
-    "goals": ["753d7d4d3173b6a3"]
+    "goals": ["44b588e62255edbc"]
   },
   "update restating an agent requirement without a firmness": {
     "outcome": {
@@ -4848,7 +4848,7 @@
         }
       }
     ],
-    "goals": ["c3defea8af1329c1"]
+    "goals": ["e9da858aea903538"]
   },
   "update restating a closed firm requirement": {
     "outcome": {
@@ -5054,7 +5054,7 @@
         }
       }
     ],
-    "goals": ["1b88469a3c98453c"]
+    "goals": ["8c55e559da7a2849"]
   },
   "update restating a firm requirement the plan also conflicts with": {
     "outcome": {
@@ -5251,7 +5251,7 @@
         }
       }
     ],
-    "goals": ["2819b599353e8f78"]
+    "goals": ["53d415bf223ed7ee"]
   },
   "update an existing id from its own document": {
     "outcome": {
@@ -5461,7 +5461,7 @@
         }
       }
     ],
-    "goals": ["e36c9cfb64c2a94b"]
+    "goals": ["00dc99969218d209"]
   },
   "update an existing id whose source is not markdown": {
     "outcome": {
@@ -5667,7 +5667,7 @@
         }
       }
     ],
-    "goals": ["1561125623189137"]
+    "goals": ["5c5b1883314d21bb"]
   },
   "update an existing id whose document is missing": {
     "outcome": {
@@ -5873,7 +5873,7 @@
         }
       }
     ],
-    "goals": ["976568922609abd0"]
+    "goals": ["dcc84113c16123c6"]
   },
   "update an existing id without a body": {
     "outcome": {
@@ -6080,7 +6080,7 @@
         }
       }
     ],
-    "goals": ["6a1b0ac9525a5712"]
+    "goals": ["1443c0c2595fcdd6"]
   },
   "drafts with one scenario and tests": {
     "outcome": {
@@ -6361,7 +6361,7 @@
         }
       }
     ],
-    "goals": ["cd5718f7f2d8005f"]
+    "goals": ["66db0a74a928eebc"]
   },
   "drafts with several scenarios": {
     "outcome": {
@@ -6677,7 +6677,7 @@
         }
       }
     ],
-    "goals": ["d875c263606e90ff"]
+    "goals": ["b0e00a73a99c6489"]
   },
   "drafts with tests and no scenario": {
     "outcome": {
@@ -6870,7 +6870,7 @@
         }
       }
     ],
-    "goals": ["ca6aad21b4b913e4"]
+    "goals": ["be052870725ed816"]
   },
   "traceability proposals": {
     "outcome": {
@@ -7220,7 +7220,7 @@
         }
       }
     ],
-    "goals": ["cba68675f99190e9"]
+    "goals": ["53389870633c0874"]
   },
   "create with a blank requirement id": {
     "outcome": {
@@ -7427,7 +7427,7 @@
         }
       }
     ],
-    "goals": ["100dde4f16705133"]
+    "goals": ["be863270afe4a46e"]
   },
   "create over the generated id of other content": {
     "outcome": {
@@ -7606,7 +7606,7 @@
         }
       }
     ],
-    "goals": ["23d6a7f1649a8ff7"]
+    "goals": ["5d395a123b54cd5b"]
   },
   "create with no source locations": {
     "outcome": {
@@ -7814,7 +7814,7 @@
         }
       }
     ],
-    "goals": ["100dde4f16705133"]
+    "goals": ["be863270afe4a46e"]
   },
   "create with a padded markdown location": {
     "outcome": {
@@ -8024,7 +8024,7 @@
         }
       }
     ],
-    "goals": ["46fd8fe80d85dca6"]
+    "goals": ["a8e32466e7803ce3"]
   },
   "create with a location that only contains .md": {
     "outcome": {
@@ -8238,7 +8238,7 @@
         }
       }
     ],
-    "goals": ["100dde4f16705133"]
+    "goals": ["be863270afe4a46e"]
   },
   "create naming an existing document": {
     "outcome": {
@@ -8448,7 +8448,7 @@
         }
       }
     ],
-    "goals": ["b2acf517574bedad"]
+    "goals": ["9b10a4b324ee81e8"]
   },
   "update an existing id whose source is text with front matter": {
     "outcome": {
@@ -8654,7 +8654,7 @@
         }
       }
     ],
-    "goals": ["2f073fe046b22b76"]
+    "goals": ["31b04942cbe1dde8"]
   },
   "merged steps with junk": {
     "outcome": {
@@ -9282,7 +9282,7 @@
         }
       }
     ],
-    "goals": ["6bbb209396fc2507"]
+    "goals": ["06392a256305311d"]
   },
   "propositions without a role": {
     "outcome": {
@@ -9489,7 +9489,7 @@
         }
       }
     ],
-    "goals": ["3eee83e826872995"]
+    "goals": ["85bc916e29325b62"]
   },
   "suggestion kinds over modeled statuses": {
     "outcome": {
@@ -9644,7 +9644,7 @@
         }
       }
     ],
-    "goals": ["15bd9fd13e474df4"]
+    "goals": ["70045634a14b1721"]
   },
   "more than ten proposals": {
     "outcome": {
@@ -10127,7 +10127,7 @@
         }
       }
     ],
-    "goals": ["9e505469038f9c8a"]
+    "goals": ["f2fe7baad12fc00f"]
   },
   "a conflict among mixed witnesses": {
     "outcome": {
@@ -10329,7 +10329,7 @@
         }
       }
     ],
-    "goals": ["100dde4f16705133"]
+    "goals": ["be863270afe4a46e"]
   },
   "host interpretation of one clause": {
     "outcome": {
@@ -10557,7 +10557,7 @@
         }
       }
     ],
-    "goals": ["bc64c37a1836e818"]
+    "goals": ["f2c3bedc214446af"]
   },
   "drafts with untitled and repeated links": {
     "outcome": {
@@ -10814,7 +10814,7 @@
         }
       }
     ],
-    "goals": ["d89c73b3f8359b79"]
+    "goals": ["691cb3d71ca74eee"]
   },
   "a failed what-if query": {
     "outcome": {
@@ -11027,7 +11027,7 @@
         }
       }
     ],
-    "goals": ["100dde4f16705133"]
+    "goals": ["be863270afe4a46e"]
   },
   "an unreadable what-if answer": {
     "outcome": {
@@ -11240,7 +11240,7 @@
         }
       }
     ],
-    "goals": ["100dde4f16705133"]
+    "goals": ["be863270afe4a46e"]
   },
   "a what-if answer that is not a record": {
     "outcome": {
@@ -11453,7 +11453,7 @@
         }
       }
     ],
-    "goals": ["100dde4f16705133"]
+    "goals": ["be863270afe4a46e"]
   },
   "an introduced contradiction": {
     "outcome": {
@@ -11665,7 +11665,7 @@
         }
       }
     ],
-    "goals": ["4e5ee8f0ad183908"]
+    "goals": ["1cd549566ee55cd4"]
   },
   "an infeasible scenario": {
     "outcome": {
@@ -11857,7 +11857,7 @@
         }
       }
     ],
-    "goals": ["100dde4f16705133"]
+    "goals": ["be863270afe4a46e"]
   },
   "an overlap the checker cannot decide": {
     "outcome": {
@@ -12047,7 +12047,7 @@
         }
       }
     ],
-    "goals": ["100dde4f16705133"]
+    "goals": ["be863270afe4a46e"]
   },
   "conflict review of related requirements": {
     "outcome": {
@@ -12450,7 +12450,7 @@
         }
       }
     ],
-    "goals": ["a92675b80d9d6181"]
+    "goals": ["b6041de2a4726d73"]
   },
   "pending reviews beyond the limit": {
     "outcome": {
@@ -12712,7 +12712,7 @@
         }
       }
     ],
-    "goals": ["b66a80bdee4507e9"]
+    "goals": ["43e5c6e8cb8fa3fb"]
   },
   "only modeled related requirements": {
     "outcome": {
@@ -12932,7 +12932,7 @@
         }
       }
     ],
-    "goals": ["cedf74907b4e3110"]
+    "goals": ["cc2b02be0ec8dd2b"]
   },
   "a pending unmodeled related requirement": {
     "outcome": {
@@ -13169,7 +13169,7 @@
         }
       }
     ],
-    "goals": ["cedf74907b4e3110"]
+    "goals": ["cc2b02be0ec8dd2b"]
   },
   "host interpretations": {
     "outcome": {
@@ -13386,7 +13386,7 @@
         }
       }
     ],
-    "goals": ["100dde4f16705133"]
+    "goals": ["be863270afe4a46e"]
   },
   "capability plugins consulted": {
     "outcome": {
@@ -13661,7 +13661,7 @@
         }
       }
     ],
-    "goals": ["100dde4f16705133"]
+    "goals": ["be863270afe4a46e"]
   },
   "only a shadow classification": {
     "outcome": {
@@ -13894,7 +13894,7 @@
         }
       }
     ],
-    "goals": ["100dde4f16705133"]
+    "goals": ["be863270afe4a46e"]
   },
   "only ontology shadow matches": {
     "outcome": {
@@ -14119,7 +14119,7 @@
         }
       }
     ],
-    "goals": ["100dde4f16705133"]
+    "goals": ["be863270afe4a46e"]
   },
   "only stamps": {
     "outcome": {
@@ -14347,7 +14347,7 @@
         }
       }
     ],
-    "goals": ["100dde4f16705133"]
+    "goals": ["be863270afe4a46e"]
   },
   "advisor warnings": {
     "outcome": {
@@ -14552,7 +14552,7 @@
         }
       }
     ],
-    "goals": ["100dde4f16705133"]
+    "goals": ["be863270afe4a46e"]
   },
   "proposition roles without suggestions": {
     "outcome": {
@@ -14795,7 +14795,7 @@
         }
       }
     ],
-    "goals": ["df175beba7176c8f"]
+    "goals": ["aec18df821cc895c"]
   },
   "proposition statuses without suggestions": {
     "outcome": {
@@ -15045,7 +15045,7 @@
         }
       }
     ],
-    "goals": ["b23642b59a9be1f3"]
+    "goals": ["f87221e6eeff6763"]
   },
   "suggestions on rationale": {
     "outcome": {
@@ -15459,7 +15459,7 @@
         }
       }
     ],
-    "goals": ["e747437245b7d801"]
+    "goals": ["4db1ddad74afa709"]
   },
   "a predicate and a rule without relationship plans": {
     "outcome": {
@@ -15773,7 +15773,7 @@
         }
       }
     ],
-    "goals": ["baeaa6ac4773aea7"]
+    "goals": ["9ae971921758c217"]
   },
   "a requirement document outside the workspace": {
     "outcome": {
@@ -15963,7 +15963,7 @@
         }
       }
     ],
-    "goals": ["630edd68e7cc3383"]
+    "goals": ["394c452be331aeb3"]
   },
   "a step failure that is not an error": {
     "outcome": {
@@ -16545,7 +16545,7 @@
         }
       }
     ],
-    "goals": ["100dde4f16705133"]
+    "goals": ["be863270afe4a46e"]
   },
   "an empty intent": {
     "outcome": {
@@ -16736,7 +16736,7 @@
     ],
     "reviewLoads": [],
     "advisorInputs": [],
-    "goals": ["f251f577efcfe28c"]
+    "goals": ["f329756425137478"]
   },
   "a grounding plan without a filesystem": {
     "outcome": {
@@ -16809,7 +16809,7 @@
     "loads": [],
     "reviewLoads": [],
     "advisorInputs": [],
-    "goals": ["f251f577efcfe28c"]
+    "goals": ["f329756425137478"]
   },
   "a grounding plan without proof snapshot": {
     "outcome": {
@@ -16890,7 +16890,7 @@
     ],
     "reviewLoads": [],
     "advisorInputs": [],
-    "goals": ["f251f577efcfe28c"]
+    "goals": ["f329756425137478"]
   },
   "a conflicting grounding plan": {
     "outcome": {
@@ -16975,7 +16975,7 @@
     "loads": [],
     "reviewLoads": [],
     "advisorInputs": [],
-    "goals": ["f251f577efcfe28c"]
+    "goals": ["f329756425137478"]
   },
   "a grounding plan with a step that cannot be applied": {
     "outcome": {
@@ -17243,6 +17243,6 @@
     ],
     "reviewLoads": [],
     "advisorInputs": [],
-    "goals": ["d0d02c22e142efc9"]
+    "goals": ["6ab7c3a7fa6d995b"]
   }
 }

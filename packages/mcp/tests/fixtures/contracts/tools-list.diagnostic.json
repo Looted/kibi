@@ -2606,6 +2606,11 @@
                       "fallbackUsed": {
                         "type": "boolean"
                       },
+                      "property": {
+                        "additionalProperties": {},
+                        "properties": {},
+                        "type": "object"
+                      },
                       "redundancyCandidates": {
                         "items": {
                           "additionalProperties": {},
@@ -3274,12 +3279,12 @@
                 "type": "string"
               },
               "required_evidence": {
-                "description": "Requirement-only: weakest evidence level it accepts. Absent = tested if firm, else unverified.",
+                "description": "req/adr only: weakest evidence level it accepts. Absent = tested if firm, else unverified.",
                 "enum": ["proved", "tested", "asserted", "unverified"],
                 "type": "string"
               },
               "semantic_text": {
-                "description": "Requirement-only authored prose used for semantic inventory hashes and UTF-8 spans.",
+                "description": "req/adr only: prose for inventory hashes and UTF-8 spans.",
                 "type": "string"
               },
               "sourceFile": {
@@ -4947,7 +4952,7 @@
         "readOnlyHint": false,
         "title": "Record a firm-edit review"
       },
-      "description": "Firm-requirement edit verdict. keeps: code after does all it says; changes; contradicted: code before said otherwise, blocks until the person decides; holds: requestQuote: their words, or after a code-history conflict their reply to conflictQuestion (question naming the commit). keeps, contradicted need statementVersion. staged:true: Git index. dryRun:true writes nothing.",
+      "description": "Firm: keeps, changes, contradicted (person decides), holds (requestQuote: their words, or reply to conflictQuestion naming the commit); keeps, contradicted need statementVersion. Sibling: sibling_holds (testId) or sibling_not_applicable (note). staged:true: Git index. dryRun:true: no writes.",
       "inputSchema": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "additionalProperties": false,
@@ -5021,8 +5026,18 @@
                   "minLength": 1,
                   "type": "string"
                 },
+                "testId": {
+                  "type": "string"
+                },
                 "verdict": {
-                  "enum": ["keeps", "changes", "contradicted", "holds"],
+                  "enum": [
+                    "keeps",
+                    "changes",
+                    "contradicted",
+                    "holds",
+                    "sibling_holds",
+                    "sibling_not_applicable"
+                  ],
                   "type": "string"
                 }
               },

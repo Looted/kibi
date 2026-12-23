@@ -8,7 +8,9 @@ tags:
 semantic_text: A test obligation must be reported covered only when a non-draft scenario of its requirement that expects the predicted outcome assumes facts stating that obligation's values.
 origin:
   kind: agent
-  recorded_at: '2026-12-23T02:27:55.786Z'
+  ref: 'Maintainer decision, 2026-12-23, on the listed rule wordings: "Approve all as listed".'
+  approved_by: maintainer
+  recorded_at: '2026-12-23T09:48:29.993Z'
 rationale: A covered count that one scenario can raise for several obligations reports tests that nobody wrote.
 semantic_inventory_version: kibi.semantic-inventory.v1
 semantic_source_field: semantic_text
@@ -27,6 +29,7 @@ logic_claims:
   - CLAIM-7FA312F485276397
 id: REQ-kibi-test-obligation-coverage
 type: req
+approved_by: maintainer
 ---
 A test obligation must be reported covered only when a non-draft scenario of its requirement that expects the predicted outcome assumes facts stating that obligation's values.
 

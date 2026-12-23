@@ -552,20 +552,6 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-1f66046f08d3
-  - type: implements
-    from: SYM-branded-is-workspace-rel-path
-    to: REQ-004
-    created_at: 2026-12-22T03:35:49.114Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-1e1b588d521f
-  - type: covered_by
-    from: SYM-branded-is-workspace-rel-path
-    to: TEST-kibi-entity-relationship-schema-roundtrip
-    created_at: 2026-12-22T03:35:49.155Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-cd421c9dac95
   - type: verified_by
     from: SCEN-kibi-engine-rpc-forwarding
     to: TEST-kibi-engine-rpc-forwarding
@@ -594,3 +580,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-d66ba5371d84
+  - type: implements
+    from: SYM-ci-check-reuse-collect-develop-push-reuse-input
+    to: REQ-develop-push-reuse-passing-pull-request
+    created_at: 2026-12-21T13:42:28.906Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-2184549fdceb
+  - type: covered_by
+    from: SYM-ci-check-reuse-collect-develop-push-reuse-input
+    to: TEST-develop-push-reuse-passing-pull-request
+    created_at: 2026-12-21T13:43:59.699Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-e931e38915be

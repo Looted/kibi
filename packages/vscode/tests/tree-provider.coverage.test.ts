@@ -11,18 +11,7 @@ mock.module("vscode", () => getVscodeMockModule());
 const { KibiTreeDataProvider } = await import("../src/treeProvider.js");
 
 type ProviderInternals = {
-  getCurrentBranch: () => Promise<string>;
-  getKbRdfPath: () => Promise<string | null>;
   loadEntities: () => Promise<void>;
-  parseRdf: (content: string) => Array<{
-    id: string;
-    type: string;
-    title: string;
-    localPath?: string;
-    source?: string;
-    status?: string;
-    tags?: string;
-  }>;
   parseFrontmatter: (content: string) => Record<string, unknown>;
   parseDocumentationEntity: (
     filePath: string,
@@ -98,7 +87,7 @@ afterEach(() => {
 });
 
 describe("treeProvider remaining runtime branches", () => {
-  test("loads RDF on the current branch, merges fallback docs, and builds typed roots", async () => {
+  test("merges documents with manifest symbols and builds typed roots", async () => {
     tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "kibi-tree-cov-"));
     initGitRepo(tmpDir, "feature-tree");
     const sourceFile = path.join(tmpDir, "src", "alpha.ts");
@@ -154,32 +143,6 @@ describe("treeProvider remaining runtime branches", () => {
       path.join(tmpDir, ".kb", "facts", "FACT-DOC.md"),
       "---\nid: FACT-DOC\ntitle: Fact\n---\n",
     );
-    writeFile(
-      path.join(tmpDir, ".kb", "branches", "feature-tree", "kb.rdf"),
-      `
-      <rdf:Description rdf:about="kb:entity/REQ-DOC">
-        <kb:type>req</kb:type>
-        <kb:title></kb:title>
-        <kb:status rdf:resource="http://kibi.dev/kb/status/"/>
-        <kb:tags></kb:tags>
-        <kb:source></kb:source>
-      </rdf:Description>
-      <rdf:Description rdf:about="urn:kibi:entity/SYM-ALPHA">
-        <kb:type>symbol</kb:type>
-        <kb:title>alpha</kb:title>
-        <kb:source>https://example.com/alpha</kb:source>
-      </rdf:Description>
-      <rdf:Description rdf:about="urn:kibi:entity/REQ-URL">
-        <kb:type>req</kb:type>
-        <kb:title>Remote</kb:title>
-        <kb:source>https://example.com/REQ-URL</kb:source>
-      </rdf:Description>
-      <rdf:Description rdf:about="urn:kibi:entity/SKIP">
-        <kb:title>Missing type</kb:title>
-      </rdf:Description>
-      `,
-    );
-
     const provider = new KibiTreeDataProvider(tmpDir);
     const roots = await provider.getChildren();
     expect(roots.some((item) => item.label.startsWith("Requirements"))).toBe(
@@ -193,8 +156,6 @@ describe("treeProvider remaining runtime branches", () => {
     expect(symbolRoot?.children?.[0]?.description).toContain("src/alpha.ts");
 
     const internals = provider as unknown as ProviderInternals;
-    expect(await internals.getCurrentBranch()).toBe("feature-tree");
-    expect(await internals.getKbRdfPath()).toContain("feature-tree");
 
     const emptyParent = await provider.getChildren({
       label: "empty",
@@ -202,9 +163,6 @@ describe("treeProvider remaining runtime branches", () => {
     });
     expect(emptyParent).toEqual([]);
 
-    expect(provider.getEntityById("REQ-URL")?.source).toBe(
-      "https://example.com/REQ-URL",
-    );
     const urlItem = internals.entityToTreeItem(
       {
         id: "REQ-URL",
@@ -232,41 +190,8 @@ describe("treeProvider remaining runtime branches", () => {
     expect(unknownType.iconPath).toBe("circle-outline");
   });
 
-  test("git master keeps its branch name and missing git falls back to main", async () => {
-    tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "kibi-tree-master-"));
-    initGitRepo(tmpDir, "master");
-    writeFile(
-      path.join(tmpDir, ".kb", "branches", "develop", "kb.rdf"),
-      `
-      <rdf:Description rdf:about="kb:entity/REQ-DEV">
-        <kb:type>req</kb:type>
-        <kb:title>Develop</kb:title>
-      </rdf:Description>
-      `,
-    );
-    const provider = new KibiTreeDataProvider(tmpDir);
-    const internals = provider as unknown as ProviderInternals;
-    expect(await internals.getCurrentBranch()).toBe("master");
-    expect(await internals.getKbRdfPath()).toContain(
-      path.join(".kb", "branches", "develop", "kb.rdf"),
-    );
-
-    const orphan = fs.mkdtempSync(path.join(os.tmpdir(), "kibi-tree-nogit-"));
-    try {
-      const noGit = new KibiTreeDataProvider(orphan);
-      const noGitInternals = noGit as unknown as ProviderInternals;
-      expect(await noGitInternals.getCurrentBranch()).toBe("main");
-      expect(await noGitInternals.getKbRdfPath()).toBeNull();
-    } finally {
-      fs.rmSync(orphan, { recursive: true, force: true });
-    }
-  });
-
-  test("RDF read failures, unreadable docs, and frontmatter edge cases stay resilient", async () => {
+  test("unreadable docs and frontmatter edge cases stay resilient", async () => {
     tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "kibi-tree-rdf-fail-"));
-    initGitRepo(tmpDir, "develop");
-    const rdfPath = path.join(tmpDir, ".kb", "branches", "develop", "kb.rdf");
-    fs.mkdirSync(rdfPath, { recursive: true });
     writeFile(
       path.join(tmpDir, ".kb", "requirements", "BAD.md"),
       "---\nid: REQ-BAD\n---\n",
@@ -307,67 +232,6 @@ describe("treeProvider remaining runtime branches", () => {
         "req",
       ),
     ).toBeNull();
-  });
-
-  test("parseRdf resolves symbol sources, windows paths, and missing files", () => {
-    tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "kibi-tree-rdf-"));
-    const existing = path.join(tmpDir, "src", "exists.ts");
-    writeFile(existing, "export const x = 1;\n");
-    const provider = new KibiTreeDataProvider(tmpDir);
-    const internals = provider as unknown as ProviderInternals;
-    internals.symbolIndex = {
-      byId: new Map([
-        [
-          "SYM-OK",
-          { id: "SYM-OK", title: "ok", sourceFile: existing, sourceLine: 2 },
-        ],
-        [
-          "SYM-MISS",
-          {
-            id: "SYM-MISS",
-            title: "miss",
-            sourceFile: path.join(tmpDir, "src", "missing.ts"),
-            sourceLine: 3,
-          },
-        ],
-      ]),
-    };
-
-    const originalExists = fs.existsSync.bind(fs);
-    const existsSpy = spyOn(fs, "existsSync").mockImplementation((filePath) => {
-      const value = String(filePath);
-      if (value.startsWith("C:")) return true;
-      return originalExists(filePath);
-    });
-    try {
-      const entities = internals.parseRdf(`
-        <rdf:Description rdf:about="kb:entity/SYM-OK">
-          <kb:type>symbol</kb:type>
-          <kb:title>ok</kb:title>
-        </rdf:Description>
-        <rdf:Description rdf:about="kb:entity/SYM-MISS">
-          <kb:type>symbol</kb:type>
-          <kb:title>miss</kb:title>
-        </rdf:Description>
-        <rdf:Description rdf:about="kb:entity/REQ-WIN">
-          <kb:type>req</kb:type>
-          <kb:title>Windows</kb:title>
-          <kb:source>C:\\docs\\REQ-WIN.md</kb:source>
-        </rdf:Description>
-        <rdf:Description rdf:about="kb:entity/REQ-ABS-MISS">
-          <kb:type>req</kb:type>
-          <kb:title>Missing abs</kb:title>
-          <kb:source>/definitely/missing/REQ.md</kb:source>
-        </rdf:Description>
-      `);
-      const byId = new Map(entities.map((entity) => [entity.id, entity]));
-      expect(byId.get("SYM-OK")?.localPath).toBe(existing);
-      expect(byId.get("SYM-MISS")?.localPath).toBeUndefined();
-      expect(byId.get("REQ-WIN")?.localPath).toBe("C:\\docs\\REQ-WIN.md");
-      expect(byId.get("REQ-ABS-MISS")?.localPath).toBeUndefined();
-    } finally {
-      existsSpy.mockRestore();
-    }
   });
 
   test("merge helpers, prefixes, fallbacks, and location formatting cover remaining lanes", () => {

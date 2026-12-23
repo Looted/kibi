@@ -120,7 +120,7 @@ test("registerTreeView returns treeDataProvider, treeView, refreshCommand, and w
   expect(result.watcher).toBeDefined();
 });
 
-test("registerTreeView creates file system watcher for .kb/branches/**/kb.rdf", async () => {
+test("registerTreeView creates one file system watcher", async () => {
   await registerFresh();
 
   expect(workspaceApi.createFileSystemWatcher).toHaveBeenCalledTimes(1);

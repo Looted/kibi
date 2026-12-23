@@ -381,3 +381,31 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-aa48b922dc0d
+  - type: validates
+    from: TEST-e2e-capability-method-receiver
+    to: SCEN-capability-method-receiver
+    created_at: 2026-12-22T23:33:35.347Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-3c785de2ec06
+  - type: validates
+    from: TEST-e2e-capability-method-receiver
+    to: REQ-every-capability-method-validated-plugin-run
+    created_at: 2026-12-22T23:33:35.409Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-8bee5cc9d76a
+  - type: covered_by
+    from: SYM-external-allowlist-allows-external-property-alignment
+    to: TEST-property-alignment-capability
+    created_at: 2026-12-21T22:27:00.404Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-f90c3eff50a4
+  - type: implements
+    from: SYM-external-allowlist-allows-external-property-alignment
+    to: REQ-property-alignment-host-allowlist
+    created_at: 2026-12-21T23:09:29.517Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-863306e215fc

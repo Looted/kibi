@@ -1,6 +1,7 @@
 import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
+import { isOwnedByWorkspace } from "./workspace-optin.js";
 
 /**
  * What a Bash call touches in the workspace.
@@ -82,8 +83,9 @@ export function isSearchCommand(command: string): boolean {
 /**
  * Workspace-relative files git reports as modified or new (untracked, not
  * ignored) whose modification time is not older than `sinceMs`, so files left
- * dirty before the command are not attributed to it. Empty outside a git work
- * tree or when git fails.
+ * dirty before the command are not attributed to it, and neither are the files
+ * of a checkout nested in the workspace. Empty outside a git work tree or when
+ * git fails.
  */
 export function filesChangedSince(root: string, sinceMs: number): string[] {
   // ls-files prints paths relative to its cwd, so a workspace below the
@@ -99,8 +101,16 @@ export function filesChangedSince(root: string, sinceMs: number): string[] {
   for (const relative of listed.stdout.split("\0")) {
     if (relative.length === 0) continue;
     try {
-      const { mtimeMs } = fs.statSync(path.join(root, relative));
-      if (mtimeMs >= sinceMs - MTIME_TOLERANCE_MS) changed.add(relative);
+      const absolute = path.join(root, relative);
+      // git lists a nested repository as its directory, and the files of a
+      // nested Kibi workspace one by one: neither is this workspace's file.
+      const stat = fs.statSync(absolute);
+      if (
+        stat.isFile() &&
+        stat.mtimeMs >= sinceMs - MTIME_TOLERANCE_MS &&
+        isOwnedByWorkspace(root, absolute)
+      )
+        changed.add(relative);
     } catch {
       // Deleted, or removed since git looked.
     }
@@ -1213,4 +1223,97 @@ export function kibiInitLevelTarget(command: string): string | undefined {
     return undefined;
   };
   return find(scanned, 0);
+}
+
+/** A `kibi check` a command line runs; no source files means the whole workspace. */
+export type ShellKibiCheck = { sourceFiles: string[] };
+
+/** The `sourceFiles` of the first JSON object in `text`, or none. */
+function jsonSourceFiles(text: string): string[] {
+  try {
+    const { sourceFiles } = JSON.parse(
+      text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1),
+    ) as { sourceFiles?: unknown };
+    return Array.isArray(sourceFiles)
+      ? sourceFiles.filter((file): file is string => typeof file === "string")
+      : [];
+  } catch {
+    // The input is not visible here (a file, a variable, escaped text).
+    return [];
+  }
+}
+
+/** The arguments of a simple command that runs `kibi check`, if it does. */
+function kibiCheckArgs(words: readonly string[]): string[] | undefined {
+  let [program, ...args] = words;
+  // Words that run the project-local CLI (`npx --no-install kibi`).
+  if (["npx", "bunx", "bun", "pnpm", "yarn", "npm"].includes(String(program))) {
+    while (
+      args[0]?.startsWith("-") ||
+      ["run", "exec", "x"].includes(String(args[0]))
+    )
+      args.shift();
+    [program, ...args] = args;
+  }
+  const [subcommand, ...rest] = args;
+  return path.basename(String(program)) === "kibi" && subcommand === "check"
+    ? rest.map(unquote)
+    : undefined;
+}
+
+/**
+ * The `kibi check` runs of a command line, read from its simple commands, so
+ * text that only mentions the command (an `echo`, a heredoc body) is none.
+ * Source files come from `--changed <paths>` or from the JSON a pipe or
+ * heredoc feeds `--input -`.
+ */
+export function shellKibiChecks(command: string): ShellKibiCheck[] {
+  const scanned = command.slice(0, MAX_COMMAND_CHARS);
+  const masked = maskQuoted(scanned);
+  const bodies = heredocBodies(scanned, masked);
+  const checks: ShellKibiCheck[] = [];
+  // rationale: read only after a pipe, which always follows a command.
+  // Stryker disable next-line StringLiteral
+  let previous = "";
+  for (const simple of simpleCommands(scanned, masked)) {
+    // rationale: a body ends where its delimiter line starts, and that line
+    // never runs a check.
+    // Stryker disable next-line EqualityOperator
+    if (bodies.some(([from, to]) => simple.start >= from && simple.start < to))
+      continue;
+    const plain = unbracketed(simple.words);
+    const words = plain.slice(commandStart(plain));
+    const script = shellScript(words);
+    if (script !== undefined) checks.push(...shellKibiChecks(unquote(script)));
+    const args = kibiCheckArgs(words);
+    // These flags make `kibi check` answer without judging the workspace.
+    const inert = ["--help", "-h", "--schema", "--certificates"];
+    if (args && !args.some((arg) => inert.includes(arg))) {
+      const sourceFiles: string[] = [];
+      const changed = args.indexOf("--changed");
+      if (changed !== -1) {
+        for (const arg of args.slice(changed + 1)) {
+          if (arg.startsWith("-") || /[<>]/.test(arg)) break;
+          sourceFiles.push(arg);
+        }
+      }
+      if (args.includes("--input")) {
+        // What feeds stdin: a here-document, else the pipe or a here-string.
+        const body = /(?<!<)<<(?!<)/.test(simple.masked)
+          ? // rationale: a body starts on a later line, never at its command.
+            // Stryker disable next-line EqualityOperator
+            bodies.find(([from]) => from > simple.start)
+          : undefined;
+        const input = body
+          ? scanned.slice(...body)
+          : simple.after === "|"
+            ? previous
+            : simple.text;
+        sourceFiles.push(...jsonSourceFiles(input));
+      }
+      checks.push({ sourceFiles });
+    }
+    previous = simple.text;
+  }
+  return checks;
 }

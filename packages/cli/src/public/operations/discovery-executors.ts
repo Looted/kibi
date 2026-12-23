@@ -38,7 +38,6 @@ import {
   type IntentSearchAnalysis,
   type IntentSearchFacets,
   type IntentSearchMatch,
-  type MarkdownBodyCache,
   type SourceLocation,
   executeIntentSearch,
   questionPaths,
@@ -101,7 +100,6 @@ import {
 } from "../../vcs/advisory.js";
 import { workspaceRelativePath } from "../../workspace-path.js";
 import {
-  loadEntities,
   loadSearchCandidates,
   paginateResults,
   queryEntitiesViaQuery,
@@ -122,11 +120,7 @@ import {
   toPrologAtom,
 } from "./prolog-json.js";
 import { distinctActions } from "./result-envelope.js";
-import type {
-  CapabilityRegistry,
-  OperationContext,
-  PrologPort,
-} from "./runtime-types.js";
+import type { OperationContext, PrologPort } from "./runtime-types.js";
 import {
   type SubjectDomain,
   definitionQuote,
@@ -2152,26 +2146,30 @@ async function executeDecisionSearch(
       };
     }
   }
-  const found = await searchDecisions(context.workspaceRoot, {
-    query: [query, ...facetWords].join(" "),
-    ...(type === "req" || type === "adr" ? { types: [type] } : {}),
-    paths: (sourceLocations ?? []).map((location) =>
-      location.path.replace(/^\.\//, ""),
-    ),
-    limit,
-    offset,
-    ...(ranker ? { meaning: ranker.rank } : {}),
-  });
+  // inspectQueryFreshness sends its Prolog IPC request before its first await,
+  // so starting it first lets the engine daemon run kb_query_freshness_json in
+  // parallel with searchDecisions's synchronous corpus load and index build.
+  const [freshness, found] = await Promise.all([
+    storeNotice === null
+      ? inspectQueryFreshness(context, prolog, {
+          sourceFilterPaths: (sourceLocations ?? []).map((loc) => loc.path),
+        })
+      : Promise.resolve(UNKNOWN_FRESHNESS),
+    searchDecisions(context.workspaceRoot, {
+      query: [query, ...facetWords].join(" "),
+      ...(type === "req" || type === "adr" ? { types: [type] } : {}),
+      paths: (sourceLocations ?? []).map((location) =>
+        location.path.replace(/^\.\//, ""),
+      ),
+      limit,
+      offset,
+      ...(ranker ? { meaning: ranker.rank } : {}),
+    }),
+  ]);
   const hints =
     offset !== 0
       ? undefined
       : (unavailable ?? searchHintsAnalysis(found.meaning, ranker?.report()));
-  const freshness =
-    storeNotice === null
-      ? await inspectQueryFreshness(context, prolog, {
-          sourceFilterPaths: (sourceLocations ?? []).map((loc) => loc.path),
-        })
-      : UNKNOWN_FRESHNESS;
   const stale = freshness.state === "stale" ? freshness : undefined;
   // Cross-check corpus cards and answer seeds against the attached branch store
   // so un-ingested or sync-refused files are never named as Governing, and any
