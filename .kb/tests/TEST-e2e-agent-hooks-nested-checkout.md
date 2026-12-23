@@ -1,6 +1,6 @@
 ---
 title: Every host's shipped hooks leave a nested checkout's files uncounted
-status: pending
+status: passing
 verification_scope: end_to_end
 verification_perspective: internal
 tags:
