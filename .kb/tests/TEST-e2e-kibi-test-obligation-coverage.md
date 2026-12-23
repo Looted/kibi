@@ -1,6 +1,6 @@
 ---
 title: The installed engine reports an obligation covered only by a scenario that states its values
-status: pending
+status: passing
 verification_scope: end_to_end
 verification_perspective: consumer
 text_ref: documentation/tests/e2e/packed/test-obligation-coverage.test.ts
