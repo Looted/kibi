@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// hooks.test.mjs — the shipped hook scripts (bin/hooks/*.mjs, with the built
+// hooks.test.ts — the shipped hook scripts (bin/hooks/*.mjs, with the built
 // bin/hooks/kibi-guard.mjs bundle) run as Vibe runs them: a child process
 // whose cwd is the plugin root, a JSON payload on stdin, the session folder
 // in the payload's `cwd`. The kibi CLI behind them is a stub installed in the

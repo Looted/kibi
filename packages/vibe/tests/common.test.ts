@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// common.test.mjs — unit tests for the hooks' shared plumbing
+// common.test.ts — unit tests for the hooks' shared plumbing
 // (bin/hooks/kibi-common.mjs): path anchoring, stdin/stdout framing and the
 // kibi CLI runner.
 import assert from "node:assert/strict";

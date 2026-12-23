@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// guard.test.mjs — unit tests for the Vibe decision guard (src/guard.ts):
+// guard.test.ts — unit tests for the Vibe decision guard (src/guard.ts):
 // the rule note, the firm-requirement notice after an edit, the rule-capture
 // template and the missing-git-hooks note, over throwaway workspaces.
 import assert from "node:assert/strict";

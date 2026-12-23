@@ -196,9 +196,9 @@ bun run --filter kibi-vibe check:hook-bundle       # CI drift check for the bund
 
 The tests import the built output of `@getkibi/agent-core`, so build it first
 (`bun run build:agent-core`, or `bun run build`) before running
-`node --test packages/vibe/tests/`.
+`node --experimental-strip-types --test packages/vibe/tests/*.test.ts`.
 
 The long-running MCP handshake contract
-(`tests/launcher-contract.test.mjs`) runs as a proof step
+(`tests/launcher-contract.test.ts`) runs as a proof step
 (`proof/steps/TEST-vibe-plugin-contract-v1.json`), not in the 15s unit-test
 batch.

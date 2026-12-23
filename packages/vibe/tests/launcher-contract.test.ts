@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// launcher-contract.test.mjs — executable proof for TEST-vibe-plugin-contract-v1.
+// launcher-contract.test.ts — executable proof for TEST-vibe-plugin-contract-v1.
 //
 // Cases:
 // 1. outside Kibi workspaces the stdio launcher serves a silent zero-tool MCP

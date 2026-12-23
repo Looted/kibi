@@ -14,7 +14,7 @@ const extractor = createTreeSitterReferenceExtractor();
 /**
  * A Go env row about a name another file of the package may declare, or an
  * import the project may provide: the host drops it once it has checked
- * those files (references.test.js covers these rows).
+ * those files (references.test.ts covers these rows).
  */
 const PACKAGE_ROW =
   /^(?:\w+ may be declared in another file of the package|\S+ may be a package of the project): /;

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// runtime.test.mjs — fast unit tests for the launcher runtime planner.
+// runtime.test.ts — fast unit tests for the launcher runtime planner.
 // Pure/injected fakes only: no wsl.exe, no real spawns, no network.
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
