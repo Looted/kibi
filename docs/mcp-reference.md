@@ -1113,9 +1113,13 @@ current `keeps` receipt, and the finding names this tool with the exact input
 to send. Listed in every tool profile. CLI: `kibi review-firm-edit --input -`.
 
 **Parameters:**
-- `reviews`: `[{ requirementId, sourceFile, symbol, verdict, note, requestQuote?, conflictQuestion? }]`.
+- `reviews`: `[{ requirementId, sourceFile, symbol, verdict, note, requestQuote?, conflictQuestion?, testId? }]`.
   `verdict` is `keeps` (the change still does what the rule says) or `changes`
-  (it does not); `note` says why in one line.
+  (it does not); `note` says why in one line. `sibling_holds` (with `testId`,
+  a test the symbol is `covered_by`) and `sibling_not_applicable` (a `note` of
+  at least 6 words) answer the commit gate's `sibling_rule_unreviewed`
+  finding for new code: `requirementId` is a sibling requirement on the same
+  subject, and each verdict is written to `.kb/sibling-reviews/<REQ-id>/`.
 - `dryRun` (optional): validate every entry and write nothing.
 - `staged` (optional): read the code and the requirement from the Git index,
   as the commit gate does.

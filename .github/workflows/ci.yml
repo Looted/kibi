@@ -865,10 +865,15 @@ jobs:
   # Some proof steps run single files from consumer/ and env/; this job runs
   # every file, so a regression in a route no proof names still fails CI.
   ci-subprocess-suites:
+    name: ci-subprocess-suites (${{ matrix.shard }}/2)
     needs: [reuse, swipl-bundle]
     runs-on: ubuntu-latest
     timeout-minutes: 40
     if: ${{ always() && (needs.reuse.result == 'skipped' || needs.reuse.outputs.execute != 'false') && !inputs.skip_tests && needs.swipl-bundle.result == 'success' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -896,9 +901,22 @@ jobs:
       - name: Build all packages
         run: bun run build
 
-      - name: Run the consumer, convergence and env suites
+      - name: Run the consumer, convergence and env suites (shard ${{ matrix.shard }}/2)
         working-directory: packages/cli
-        run: bun test --timeout 120000 tests/consumer tests/convergence tests/env
+        env:
+          SHARD_INDEX: ${{ matrix.shard }}
+          SHARD_TOTAL: '2'
+        run: |
+          mapfile -t ALL_TESTS < <(find tests/consumer tests/convergence tests/env -type f -name '*.test.ts' | LC_ALL=C sort)
+          SHARD_TESTS=()
+          for i in "${!ALL_TESTS[@]}"; do
+            if (( i % SHARD_TOTAL == SHARD_INDEX - 1 )); then
+              SHARD_TESTS+=("./${ALL_TESTS[$i]}")
+            fi
+          done
+          echo "Running ${#SHARD_TESTS[@]} of ${#ALL_TESTS[@]} subprocess test files (shard ${SHARD_INDEX}/${SHARD_TOTAL})"
+          test "${#SHARD_TESTS[@]}" -gt 0
+          bun test --timeout 120000 "${SHARD_TESTS[@]}"
 
   # Runs every test a pending changeset links, alone, with the route trace on
   # (scripts/check-changeset-claims.ts). The linked tests are consumer, parity

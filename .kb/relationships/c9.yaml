@@ -553,6 +553,13 @@ relationships:
     source: mcp://kibi/upsert
     id: rel-ea7bb2c2195c
   - type: covered_by
+    from: SYM-sibling-rules-renamed-files-of
+    to: TEST-kibi-commit-gate-sibling-rules
+    created_at: 2026-12-19T20:03:23.091Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-71c29ba22c6e
+  - type: covered_by
     from: SYM-external-allowlist-external-property-alignment-operations
     to: TEST-property-alignment-capability
     created_at: 2026-12-21T22:27:04.683Z
@@ -566,3 +573,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-086cae39ff66
+  - type: implements
+    from: SYM-sibling-rules-renamed-files-of
+    to: REQ-kibi-sibling-rules-rename-pairing
+    created_at: 2026-12-22T01:26:40.205Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-1c37db0258fb

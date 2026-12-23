@@ -4,11 +4,11 @@
   "sourceFile": "packages/cli/src/commands/migrate.ts",
   "symbol": "migrateCommand",
   "verdict": "keeps",
-  "note": "Records migrate:* telemetry error categories on the four early exitCode 1 paths; the gitignore, index and coordinate behaviour of the schema 13 step is untouched.",
+  "note": "After merging develop (#1159), migrateCommand still derives symbol coordinates locally; this branch adds schema-23 domain coverage migration alongside develop error categories.",
   "statementHash": "sha256:201c86e5ee4e66d300d6ecf7402f47dd6a2cf6eda6a2e9b0c36ce755586f792c",
-  "codeHash": "sha256:092a15b1cc653e8bf26716027387e001257f1c8e1df2b78ecb9073dc51f1f39b",
-  "startLine": 1029,
-  "endLine": 1792,
-  "codeLines": 737,
-  "recordedAt": "2026-12-21T11:38:54.419Z"
+  "codeHash": "sha256:22177f1929cb3698d5939b369ab33d9644af10086eb51fe8a0062194ad3ad7cb",
+  "startLine": 1046,
+  "endLine": 1814,
+  "codeLines": 742,
+  "recordedAt": "2026-12-22T03:54:37.698Z"
 }

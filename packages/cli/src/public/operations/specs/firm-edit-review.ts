@@ -6,7 +6,7 @@ import { reviewInputRecovery } from "../review-input.js";
 import type { OperationSpec } from "../types.js";
 
 export const REVIEW_FIRM_EDIT_DESCRIPTION =
-  "Firm-requirement edit verdict. keeps: code after does all it says; changes; contradicted: code before said otherwise, blocks until the person decides; holds: requestQuote: their words, or after a code-history conflict their reply to conflictQuestion (question naming the commit). keeps, contradicted need statementVersion. staged:true: Git index. dryRun:true writes nothing.";
+  "Firm: keeps, changes, contradicted (person decides), holds (requestQuote: their words, or reply to conflictQuestion naming the commit); keeps, contradicted need statementVersion. Sibling: sibling_holds (testId) or sibling_not_applicable (note). staged:true: Git index. dryRun:true: no writes.";
 
 export const reviewFirmEditSpec = {
   name: "kb_review_firm_edit",
@@ -41,7 +41,16 @@ export const reviewFirmEditSpec = {
               type: "string",
               minLength: 1,
             },
-            verdict: { enum: ["keeps", "changes", "contradicted", "holds"] },
+            verdict: {
+              enum: [
+                "keeps",
+                "changes",
+                "contradicted",
+                "holds",
+                "sibling_holds",
+                "sibling_not_applicable",
+              ],
+            },
             note: {
               type: "string",
               minLength: 1,
@@ -53,6 +62,9 @@ export const reviewFirmEditSpec = {
               type: "string",
             },
             statementVersion: {
+              type: "string",
+            },
+            testId: {
               type: "string",
             },
           },

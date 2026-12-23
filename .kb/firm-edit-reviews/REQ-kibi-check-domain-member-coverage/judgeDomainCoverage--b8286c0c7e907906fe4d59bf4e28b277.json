@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-check-domain-member-coverage",
+  "sourceFile": "packages/cli/src/public/operations/domain-coverage.ts",
+  "symbol": "judgeDomainCoverage",
+  "verdict": "keeps",
+  "note": "A domain no import reaches is now judged when the read itself loaded a staged file; every member is still covered.",
+  "statementHash": "sha256:786677fe2e24438ffd84e2d347d58e99415148635f3b3fa4747238efe032d3cb",
+  "codeHash": "sha256:cb4405b02d973c998fae0be8752f8242ace5cf225ba721981fc521c294d0cc04",
+  "startLine": 381,
+  "endLine": 443,
+  "codeLines": 60,
+  "recordedAt": "2026-12-19T19:32:59.792Z"
+}

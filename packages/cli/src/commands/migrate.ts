@@ -355,6 +355,15 @@ const SCHEMA_MIGRATION_STEPS: readonly SchemaMigrationStep[] = [
     from: 21,
     to: 22,
   },
+  // A set fact can name the code-read domain its members belong to
+  // (domain_source) and the requirement must then cover every member. No
+  // earlier knowledge base carries the field, so nothing is written; the note
+  // says what the rule asks for and that earlier releases ignore the field.
+  {
+    id: "domain-coverage-v23",
+    from: 22,
+    to: 23,
+  },
 ];
 
 /**
@@ -385,6 +394,14 @@ export function assumptionsNote(dryRun: boolean): string {
  */
 export function caseWitnessesNote(dryRun: boolean): string {
   return `${dryRun ? "dry run: " : ""}Schema 22: a proof receipt can record the inputs its test observed (case_witnesses), which kibi proof explain and kibi coverage --cases report. Kibi releases before this schema reject a receipt that carries the field and quarantine its test, so everyone on the project needs this release or later. Nothing is written.`;
+}
+
+/**
+ * What the schema 23 upgrade tells the person: a set fact can name the
+ * domain of a requirement's members. Nothing is written.
+ */
+export function domainCoverageNote(dryRun: boolean): string {
+  return `${dryRun ? "dry run: " : ""}Schema 23: a set fact can name the code-read domain its members belong to (domain_source, optionally domain_field), and the requirement must then cover every member: kb_check reports domain-member-uncovered when the domain gains a member the fact does not name or no passing test records a case witness for. Kibi releases before this schema ignore domain_source and check nothing, so everyone on the project needs this release or later. Nothing is written.`;
 }
 
 function migrationStepsFor(
@@ -1261,9 +1278,12 @@ export async function migrateCommand(
     (step) => step.id === "assumptions-v21",
   );
   const caseWitnessesStep = migrationSteps.some(
-    // rationale: case-witnesses-v22 is the last step, so every non-empty step list holds it and matching any step is the same until a later step exists.
-    // Stryker disable next-line ConditionalExpression
     (step) => step.id === "case-witnesses-v22",
+  );
+  const domainCoverageStep = migrationSteps.some(
+    // rationale: domain-coverage-v23 is the last step, so every non-empty step list holds it and matching any step is the same until a later step exists.
+    // Stryker disable next-line ConditionalExpression
+    (step) => step.id === "domain-coverage-v23",
   );
   const domainSubjectsStep = migrationSteps.some(
     (step) => step.id === "domain-subjects-v16",
@@ -1410,6 +1430,7 @@ export async function migrateCommand(
     if (levelStep) console.log(kibiLevelNote(cwd, true));
     if (assumptionsStep) console.log(assumptionsNote(true));
     if (caseWitnessesStep) console.log(caseWitnessesNote(true));
+    if (domainCoverageStep) console.log(domainCoverageNote(true));
     if (evidenceFloorStep) {
       const floors = planEvidenceFloorPins(cwd, ladderFloors, floorScope);
       if (floors.targets.length > 0)
@@ -1669,6 +1690,7 @@ export async function migrateCommand(
   if (levelStep) console.log(kibiLevelNote(cwd, false));
   if (assumptionsStep) console.log(assumptionsNote(false));
   if (caseWitnessesStep) console.log(caseWitnessesNote(false));
+  if (domainCoverageStep) console.log(domainCoverageNote(false));
   if (evidenceFloorsPinned > 0)
     console.log(
       `Recorded required_evidence: asserted on ${evidenceFloorsPinned} current firm or approved requirement(s) whose evidence is below tested; raise it to tested once the requirement has an end-to-end proof.`,

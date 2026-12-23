@@ -409,3 +409,24 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-bb9fa4c0d562
+  - type: implements
+    from: SYM-git-change-snapshot-merge-resolution-base
+    to: REQ-kibi-change-snapshots
+    created_at: 2026-12-22T21:10:27.119Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-3c400c6d8c27
+  - type: covered_by
+    from: SYM-git-change-snapshot-merge-resolution-base
+    to: TEST-impact-policy-stage-e-installed-e2e
+    created_at: 2026-12-22T21:10:27.140Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-4c18bc4b7694
+  - type: covered_by
+    from: SYM-git-change-snapshot-merge-resolution-base
+    to: TEST-source-analysis-v2-contract
+    created_at: 2026-12-22T21:10:27.151Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-5475a3d1c8c4

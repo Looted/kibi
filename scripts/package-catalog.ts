@@ -104,6 +104,15 @@ export const PACKAGE_CATALOG = [
     optional: false,
     packAll: true,
   },
+  {
+    dir: "plugin-local-semantic",
+    npmName: "@getkibi/plugin-local-semantic",
+    publishable: true,
+    packInCi: true,
+    includedInDefaultInstall: false,
+    optional: true,
+    packAll: true,
+  },
   // Platform packages carry the SWI-Prolog binaries, which are populated from
   // the verified swipl-build pipeline archives at release time
   // (scripts/populate-swipl-platform-packages.mjs) and never committed. They

@@ -545,6 +545,20 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-6b23ea169e3a
+  - type: covered_by
+    from: SYM-sibling-rules-range-sibling-review-listing
+    to: TEST-kibi-commit-gate-sibling-rules
+    created_at: 2026-12-19T03:17:20.183Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-f92d808cf94d
+  - type: implements
+    from: SYM-sibling-rules-range-sibling-review-listing
+    to: REQ-kibi-sibling-verdicts-from-change-tree
+    created_at: 2026-12-19T06:23:00.806Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-05dba206a5f8
   - type: specified_by
     from: REQ-release-dry-run-build-pack-install
     to: SCEN-release-dry-run-build-pack-install
