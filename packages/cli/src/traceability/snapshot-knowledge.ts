@@ -42,7 +42,12 @@ export function readSnapshotKnowledge(
         ? []
         : [{ metadata: entry.slice(0, tab).split(" "), file, kind }];
     });
-  const blobs = readBlobs?.(authored.map(({ metadata }) => metadata[2] ?? ""));
+  // An entry that is not a blob is refused below, by its file name.
+  const blobs = readBlobs?.(
+    authored.flatMap(({ metadata }) =>
+      metadata[1] === "blob" ? [metadata[2] ?? ""] : [],
+    ),
+  );
   const files: KnowledgeFile[] = [];
   for (const { metadata, file, kind } of authored) {
     if (
