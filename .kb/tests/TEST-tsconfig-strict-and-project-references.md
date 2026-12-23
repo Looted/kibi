@@ -5,9 +5,9 @@ verification_scope: end_to_end
 verification_perspective: internal
 origin:
   kind: agent
-  ref: 'Maintainer approval in /grill-me Answer 10 (2026-12-21): unify strict tsconfig.base.json and tsc -b project references.'
+  ref: 'Maintainer approval (2026-12-21): unify strict tsconfig.base.json and tsc -b project references.'
   approved_by: maintainer
-  recorded_at: '2026-12-21T20:11:54.625Z'
+  recorded_at: '2026-12-23T10:54:57.602Z'
 proof_contract:
   version: kibi.proof-contract.v1
   integration: self-proof
