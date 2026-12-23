@@ -650,3 +650,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-dcc0d781178c
+  - type: executable_for
+    from: SYM-unit-test-agent-hooks-nested-checkout
+    to: TEST-agent-hooks-nested-checkout
+    created_at: 2026-12-23T03:11:27.524Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-b0337b09277f

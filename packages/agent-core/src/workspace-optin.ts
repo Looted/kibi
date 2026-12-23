@@ -95,6 +95,29 @@ export function realPathOf(target: string): string {
 }
 
 /**
+ * True when a directory strictly between `filePath` and `root` is a boundary;
+ * `filePath` must lie below `root`. Directories are compared with
+ * `paths.relative`, which ignores case on Windows, so a path on `c:\\` under a
+ * root on `C:\\` stops at that root.
+ */
+export function hasNestedBoundary(
+  root: string,
+  filePath: string,
+  paths: Pick<typeof path, "dirname" | "relative"> = path,
+  isBoundary: (directory: string) => boolean = (directory) =>
+    hasGitBoundary(directory) || hasKibiManifest(directory),
+): boolean {
+  for (
+    let current = paths.dirname(filePath);
+    paths.relative(root, current) !== "";
+    current = paths.dirname(current)
+  ) {
+    if (isBoundary(current)) return true;
+  }
+  return false;
+}
+
+/**
  * `filePath` relative to `workspaceRoot` (forward slashes), or undefined when
  * the workspace does not own it: it lies outside the root, or below a nested
  * `.git` or `.kb/manifest.json` boundary (such as a Git worktree under
@@ -117,13 +140,7 @@ export function ownedRelativePath(
   ) {
     return undefined;
   }
-  for (
-    let current = path.dirname(resolved);
-    current !== root;
-    current = path.dirname(current)
-  ) {
-    if (hasGitBoundary(current) || hasKibiManifest(current)) return undefined;
-  }
+  if (hasNestedBoundary(root, resolved)) return undefined;
   return relative.split(path.sep).join("/");
 }
 

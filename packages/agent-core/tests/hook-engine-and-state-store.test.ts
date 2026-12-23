@@ -12,6 +12,7 @@ import {
 } from "../src/session-state-store.js";
 import {
   isOwnedByWorkspace,
+  hasNestedBoundary,
   ownedRelativePath,
   realPathOf,
 } from "../src/workspace-optin.js";
@@ -100,6 +101,37 @@ describe("workspace ownership", () => {
     expect(ownedRelativePath(root, path.join(link, "src/new/c.ts"))).toBe(
       "src/new/c.ts",
     );
+  });
+});
+
+describe("nested boundaries on Windows", () => {
+  const visited = (root: string, filePath: string, boundary?: string) => {
+    const seen: string[] = [];
+    const found = hasNestedBoundary(
+      root,
+      filePath,
+      path.win32,
+      (directory) => {
+        // A walk that misses the root would never leave the drive.
+        if (seen.length > 5) throw new Error("walked past the root");
+        seen.push(directory);
+        return directory === boundary;
+      },
+    );
+    return { found, seen };
+  };
+
+  test("a win32 drive letter in another case still ends the walk at the root", () => {
+    expect(visited("C:\\proj", "c:\\proj\\src\\a.ts")).toEqual({
+      found: false,
+      seen: ["c:\\proj\\src"],
+    });
+  });
+
+  test("a win32 nested checkout is found under a drive letter in another case", () => {
+    expect(
+      visited("C:\\proj", "c:\\proj\\wt\\src\\a.ts", "c:\\proj\\wt").found,
+    ).toBe(true);
   });
 });
 

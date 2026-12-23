@@ -1,0 +1,33 @@
+---
+title: Agent host hooks ignore files of a checkout nested in the workspace
+status: open
+tags:
+  - hooks
+origin:
+  kind: agent
+  recorded_at: '2026-12-23T03:11:18.928Z'
+rationale: A worktree or sub-repository is another checkout with its own knowledge and commit gate, so notes and reminders of the enclosing workspace would be about the wrong requirements.
+semantic_text: Agent host hooks must not count a file below a nested Git checkout or Kibi workspace as a file of the enclosing workspace.
+semantic_inventory_version: kibi.semantic-inventory.v1
+semantic_source_field: semantic_text
+semantic_source_hash: 18755b54e9b5eb75c7a0ae08338050bf101c138d42cd363de4600f27d97d436e
+semantic_inventory:
+  - claim_key: CLAIM-B59E9334B41F9F90
+    claim_text: Agent host hooks must not count a file below a nested Git checkout or Kibi workspace as a file of the enclosing workspace
+    role: normative
+    status: missing
+    span:
+      start: 0
+      end: 121
+    subjects:
+      - kibi.agent_core.workspace_ownership
+logic_claims:
+  - CLAIM-B59E9334B41F9F90
+id: REQ-agent-hooks-ignore-nested-checkout-files
+type: req
+---
+Agent host hooks must not count a file below a nested Git checkout or Kibi workspace as a file of the enclosing workspace.
+
+## Context
+
+A worktree or sub-repository is another checkout with its own knowledge and commit gate, so notes and reminders of the enclosing workspace would be about the wrong requirements.

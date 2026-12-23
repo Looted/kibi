@@ -38,10 +38,6 @@ import {
   statedReason,
 } from "@getkibi/agent-core/decision-guard";
 import { firmEditReviewed } from "@getkibi/agent-core/firm-edit-review";
-import {
-  type HookDecision,
-  createHookEngine,
-} from "@getkibi/agent-core/hook-engine";
 import { parseHookInput } from "@getkibi/agent-core/hook-input";
 import {
   KB_WRITING_OPERATIONS,
@@ -68,6 +64,7 @@ import {
 import {
   classifyPath,
   extractEditedPaths,
+  toWorkspacePath,
 } from "@getkibi/agent-core/path-policy";
 import { hookReadRows, searchToolRead } from "@getkibi/agent-core/read-context";
 import {
@@ -217,15 +214,15 @@ export function promptNote(
     : rulePromptNote(rule, statedReason(input.prompt, workspaceRoot));
 }
 
-/** Workspace-relative path of `absolute`, or undefined outside it. */
+/**
+ * Workspace-relative path of `absolute`, or undefined when the workspace does
+ * not own it: outside the root, or in a nested checkout.
+ */
 function workspaceRelative(
   workspaceRoot: string,
   absolute: string,
 ): string | undefined {
-  const rel = path.relative(workspaceRoot, absolute);
-  return rel === "" || rel.startsWith("..") || path.isAbsolute(rel)
-    ? undefined
-    : rel.split(path.sep).join("/");
+  return toWorkspacePath(workspaceRoot, absolute)?.relative;
 }
 
 type Fields = Record<string, unknown>;
@@ -462,8 +459,8 @@ export function guardedChangeAfter(
     }
     const cwd = input.cwd ?? workspaceRoot;
     for (const file of commandEditPaths(bashCmd, cwd)) {
-      const rel = path.relative(workspaceRoot, file).replace(/\\/g, "/");
-      if (rel.startsWith("..") || path.isAbsolute(rel)) continue;
+      const rel = workspaceRelative(workspaceRoot, file);
+      if (rel === undefined) continue;
       const change = guardedChangeSince(
         workspaceRoot,
         rel,
@@ -798,64 +795,4 @@ export function readRowsNote(
     stateDir: decision.stateDir,
     sessionKey: input.sessionId ?? "",
   })?.text;
-}
-
-/**
- * Unified `@getkibi/agent-core` HookEngine adapter for Mistral Vibe lifecycle
- * events (`pre_tool`, `post_tool`, `stop`), providing direct-`.kb/` guard,
- * nested-worktree isolation, and Stop unchecked-edit parity with the other
- * CLI-hook hosts.
- */
-export function vibeHookEngineDecision(
-  workspaceRoot: string,
-  event: "pre_tool" | "post_tool" | "stop",
-  payload: unknown,
-  env: NodeJS.ProcessEnv = process.env,
-): HookDecision {
-  const input = parseHookInput(payload);
-  const baseDir =
-    env.KIBI_VIBE_STATE_DIR?.trim() ||
-    env.PLUGIN_DATA?.trim() ||
-    privateFallbackBase();
-  const engine = createHookEngine({
-    cwd: workspaceRoot,
-    sessionId: input.sessionId ?? "default",
-    stateBaseDir: baseDir,
-    env,
-  });
-
-  if (event === "stop") {
-    return engine.onStop();
-  }
-  const toolName = String(input.toolName ?? "").replace(/^file_system\./, "");
-  const fields = asFields(input.toolInput);
-  const filePath =
-    typeof fields.path === "string"
-      ? fields.path
-      : typeof fields.file_path === "string"
-        ? fields.file_path
-        : undefined;
-  const patchText =
-    typeof fields.patch === "string"
-      ? fields.patch
-      : typeof fields.patchText === "string"
-        ? fields.patchText
-        : undefined;
-
-  if (event === "pre_tool") {
-    return engine.onPreToolUse({
-      toolName,
-      ...(filePath !== undefined ? { filePath } : {}),
-      ...(patchText !== undefined ? { patchText } : {}),
-    });
-  }
-  const commandText =
-    typeof fields.command === "string" ? fields.command : undefined;
-  return engine.onPostToolUse({
-    toolName,
-    ...(filePath !== undefined ? { filePath } : {}),
-    ...(patchText !== undefined ? { patchText } : {}),
-    ...(commandText !== undefined ? { commandText } : {}),
-    toolInput: fields,
-  });
 }

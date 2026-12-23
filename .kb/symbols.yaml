@@ -65109,19 +65109,6 @@ symbols:
     origin:
       kind: agent
       recorded_at: 2026-12-22T05:36:57.482Z
-  - id: SYM-guard-vibe-hook-engine-decision
-    title: vibeHookEngineDecision
-    status: active
-    sourceFile: packages/vibe/src/guard.ts
-    symbol_role: behavioral
-    origin:
-      kind: agent
-      recorded_at: 2026-12-22T07:34:37.009Z
-    relationships:
-      - type: covered_by
-        target: TEST-vibe-firm-edit-held-before
-      - type: implements
-        target: REQ-vibe-firm-edit-held-before
   - id: SYM-unit-test-agent-core-hook-engine
     title: hook-engine-and-state-store.test
     status: active
@@ -65459,3 +65446,28 @@ symbols:
         target: TEST-agent-core-hook-engine
       - type: implements
         target: REQ-shared-session-state-store-keep-state
+  - id: SYM-unit-test-agent-hooks-nested-checkout
+    title: nested-checkout-paths.test
+    status: active
+    sourceFile: packages/agent-core/tests/nested-checkout-paths.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T03:11:25.890Z
+    relationships:
+      - type: executable_for
+        target: TEST-agent-hooks-nested-checkout
+  - id: SYM-agent-core-has-nested-boundary
+    title: hasNestedBoundary
+    status: active
+    sourceFile: packages/agent-core/src/workspace-optin.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T03:11:36.653Z
+    relationships:
+      - type: covered_by
+        target: TEST-agent-core-hook-engine
+      - type: implements
+        target: REQ-shared-workspace-ownership-check-resolve-symlinks

@@ -601,3 +601,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-12163f4fe380
+  - type: implements
+    from: SYM-agent-core-has-nested-boundary
+    to: REQ-shared-workspace-ownership-check-resolve-symlinks
+    created_at: 2026-12-23T03:11:38.136Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-f7203c61a957
+  - type: covered_by
+    from: SYM-agent-core-has-nested-boundary
+    to: TEST-agent-core-hook-engine
+    created_at: 2026-12-23T03:11:38.189Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-9722a8ec2ae3

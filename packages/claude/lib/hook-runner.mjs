@@ -10601,25 +10601,35 @@ function resolveKibiWorkspace(startDir, env = process.env) {
   }
   return { root: start, optedIn: false };
 }
+function realPathOf(target) {
+  const resolved = path9.resolve(target);
+  try {
+    return fs7.realpathSync(resolved);
+  } catch {
+    const parent = path9.dirname(resolved);
+    return parent === resolved ? resolved : path9.join(realPathOf(parent), path9.basename(resolved));
+  }
+}
+function hasNestedBoundary(root, filePath, paths = path9, isBoundary = (directory) => hasGitBoundary(directory) || hasKibiManifest(directory)) {
+  for (let current = paths.dirname(filePath);paths.relative(root, current) !== ""; current = paths.dirname(current)) {
+    if (isBoundary(current))
+      return true;
+  }
+  return false;
+}
+function ownedRelativePath(workspaceRoot, filePath, cwd = workspaceRoot) {
+  const root = realPathOf(workspaceRoot);
+  const resolved = realPathOf(path9.resolve(cwd, filePath));
+  const relative = path9.relative(root, resolved);
+  if (relative === "" || relative === ".." || relative.startsWith(`..${path9.sep}`) || path9.isAbsolute(relative)) {
+    return;
+  }
+  if (hasNestedBoundary(root, resolved))
+    return;
+  return relative.split(path9.sep).join("/");
+}
 function isOwnedByWorkspace(workspaceRoot, filePath) {
-  const root = path9.resolve(workspaceRoot);
-  const resolved = path9.isAbsolute(filePath) ? path9.resolve(filePath) : path9.resolve(root, filePath);
-  const rel = path9.relative(root, resolved);
-  if (rel.startsWith("..") || path9.isAbsolute(rel)) {
-    return false;
-  }
-  let current = path9.dirname(resolved);
-  while (current !== undefined && current !== root) {
-    if (hasGitBoundary(current) || hasKibiManifest(current)) {
-      return false;
-    }
-    const parent = nextAncestorDirectory(current);
-    if (parent === undefined) {
-      return false;
-    }
-    current = parent;
-  }
-  return current === root;
+  return ownedRelativePath(workspaceRoot, filePath) !== undefined;
 }
 
 // ../agent-core/dist/path-policy.js
