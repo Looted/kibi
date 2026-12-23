@@ -119,6 +119,7 @@ export function watchSignoff(
   root: string,
   onChange: (latest: SignoffLatest) => void,
   interval = POLL_MS,
+  watchDirectory: typeof watch = watch,
 ): () => void {
   let seen = signoffMtime(root);
   let disposed = false;
@@ -138,7 +139,7 @@ export function watchSignoff(
   const tryArmWatcher = (): boolean => {
     if (disposed || watcher !== null || !existsSync(dir)) return false;
     try {
-      watcher = watch(dir, { persistent: false }, () => {
+      watcher = watchDirectory(dir, { persistent: false }, () => {
         checkForUpdate();
       });
       watcher.on("error", () => {

@@ -1,9 +1,10 @@
-import { afterEach, describe, expect, spyOn, test } from "bun:test";
-import fs, {
+import { afterEach, describe, expect, test } from "bun:test";
+import {
   type FSWatcher,
   mkdirSync,
   mkdtempSync,
   rmSync,
+  watch,
   writeFileSync,
 } from "node:fs";
 import os from "node:os";
@@ -95,19 +96,21 @@ describe("signoff views in the OpenCode TUI", () => {
   test("keeps announcing views after the file watcher fails", async () => {
     const root = workspace();
     mkdirSync(path.join(root, SIGNOFF_DIR), { recursive: true });
-    const realWatch = fs.watch;
     const watchers: FSWatcher[] = [];
-    const spy = spyOn(fs, "watch").mockImplementation(((
-      ...args: Parameters<typeof realWatch>
-    ) => {
-      const watcher = realWatch(...args);
+    const recordingWatch = ((...args: Parameters<typeof watch>) => {
+      const watcher = watch(...args);
       watchers.push(watcher);
       return watcher;
-    }) as typeof realWatch);
+    }) as typeof watch;
     const seen: number[] = [];
     let stop = () => {};
     try {
-      stop = watchSignoff(root, (latest) => seen.push(latest.count), 10);
+      stop = watchSignoff(
+        root,
+        (latest) => seen.push(latest.count),
+        10,
+        recordingWatch,
+      );
       expect(watchers).toHaveLength(1);
       watchers[0]?.emit("error", new Error("watch failed"));
       writeView(root, { kind: "summary", requirements: [{}, {}, {}] }, "");
@@ -116,7 +119,6 @@ describe("signoff views in the OpenCode TUI", () => {
       expect(watchers).toHaveLength(2);
     } finally {
       stop();
-      spy.mockRestore();
     }
   });
 
