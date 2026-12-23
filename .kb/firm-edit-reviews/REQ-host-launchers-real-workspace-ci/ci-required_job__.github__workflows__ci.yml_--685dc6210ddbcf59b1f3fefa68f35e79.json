@@ -4,11 +4,11 @@
   "sourceFile": ".github/workflows/ci.yml",
   "symbol": "ci-required job (.github/workflows/ci.yml)",
   "verdict": "keeps",
-  "note": "Restores the node runtime matrix job to the aggregate's needs; the launcher contract step and its prerequisites are unchanged.",
+  "note": "ci-required still needs every job, including ci-typecheck-build, whose step running host-launchers-real-workspace.test.ts is unchanged.",
   "statementHash": "sha256:7d649f5fa4b50066171f50cf2fa77e6f2071c2207e24bb625dd4bcc49acfd634",
-  "codeHash": "sha256:744ebc868b8da001c0015bb515ce46391caa32ea342db415092b81adc98ba862",
+  "codeHash": "sha256:7216fc9a949ff742d970f0d2989e87d8cf30333e2a9a9040ce9ac7e6db7a1b3a",
   "startLine": 1,
-  "endLine": 1461,
-  "stripFrom": 1461,
-  "recordedAt": "2026-12-23T03:31:06.660Z"
+  "endLine": 1440,
+  "stripFrom": 1440,
+  "recordedAt": "2026-12-23T05:52:48.555Z"
 }

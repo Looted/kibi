@@ -412,6 +412,13 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-00d217958aee
+  - type: assumes
+    from: SCEN-NEG-kibi-schema-23-domain-coverage
+    to: FACT-NEG-kibi-schema-23-domain-coverage
+    created_at: 2026-12-18T15:03:48.782Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-58be44896ef8
   - type: implements
     from: SYM-tarball-entrypoints-run-verify-tarballs-if-main
     to: REQ-release-dry-run-build-pack-install

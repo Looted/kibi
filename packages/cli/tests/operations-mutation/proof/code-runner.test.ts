@@ -88,15 +88,16 @@ function standIn(binDir: string, name: string, body: string): string {
 
 describe("TS_RESOLVE_HOOKS", () => {
   test("retries relative specifiers as TypeScript files", () => {
-    expect(TS_RESOLVE_HOOKS).toContain(
-      'const SUFFIXES = [".ts", ".tsx", ".mts", ".cts", ".js", ".mjs", "/index.ts", "/index.tsx", "/index.js"];',
-    );
-    expect(TS_RESOLVE_HOOKS).toContain(
-      'if ((error?.code !== "ERR_MODULE_NOT_FOUND" && error?.code !== "ERR_UNSUPPORTED_DIR_IMPORT") || !/^\\.\\.?\\//.test(specifier)) throw error;',
-    );
-    expect(TS_RESOLVE_HOOKS).toContain(
-      'const base = specifier.replace(/\\/$/, "").replace(/\\.[cm]?js$/, "");',
-    );
+    for (const line of [
+      'const FILE_SUFFIXES = [".ts", ".tsx", ".mts", ".cts", ".js", ".mjs"];',
+      'const INDEX_SUFFIXES = ["/index.ts", "/index.tsx", "/index.js"];',
+      'if ((error?.code !== "ERR_MODULE_NOT_FOUND" && error?.code !== "ERR_UNSUPPORTED_DIR_IMPORT") || !/^\\.\\.?(\\/|$)/.test(specifier)) throw error;',
+      "const directory = /(\\/|(^|\\/)\\.\\.?)$/.test(specifier);",
+      'const base = directory ? specifier.replace(/\\/+$/, "") : specifier.replace(/\\.[cm]?js$/, "");',
+      "for (const suffix of directory ? INDEX_SUFFIXES : [...FILE_SUFFIXES, ...INDEX_SUFFIXES]) {",
+    ]) {
+      expect(TS_RESOLVE_HOOKS).toContain(line);
+    }
   });
 
   test("resolves directory barrel, trailing-slash, and .js-to-.ts imports in a real Node child process", () => {

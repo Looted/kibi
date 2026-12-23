@@ -4,11 +4,11 @@
   "sourceFile": "packages/vibe/bin/hooks/kibi-file-context.mjs",
   "symbol": "Vibe post_tool file-context hook",
   "verdict": "keeps",
-  "note": "JSDoc parameter/return annotations and bracket index accesses for strict TypeScript checking; runtime behavior is unchanged.",
+  "note": "Property reads go back from bracket to dot notation, which evaluates identically; paths are matched against the same root and errors still exit 0 silently.",
   "statementHash": "sha256:c339c739b735734199e6c6d88e7b8f066986a385ca514e53252568579c38b9ee",
-  "codeHash": "sha256:caea9cca2d187db5b3111d0ac971f406c3781fe3577a25424d0791bb9df8d711",
+  "codeHash": "sha256:95a7e5198577edb5d66e22fd0845090858321bc8e63dea0570cbaf7ea550dfd2",
   "startLine": 1,
-  "endLine": 93,
-  "stripFrom": 93,
-  "recordedAt": "2026-12-21T20:15:48.867Z"
+  "endLine": 87,
+  "stripFrom": 87,
+  "recordedAt": "2026-12-22T20:23:41.265Z"
 }

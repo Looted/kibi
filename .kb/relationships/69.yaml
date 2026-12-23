@@ -575,11 +575,11 @@ relationships:
     id: rel-fe621ddd1a73
   - type: covered_by
     from: SYM-smoke-parse-smoke-args
-    to: TEST-slice3-zero-orphan-and-node-matrix
-    created_at: 2026-12-21T19:03:03.698Z
+    to: TEST-ci-zero-orphan-and-node-matrix
+    created_at: 2026-12-22T20:20:20.300Z
     created_by: kibi/upsert
     source: mcp://kibi/upsert
-    id: rel-3afbe11caee9
+    id: rel-08fd1bd86d47
   - type: covered_by
     from: SYM-tokenizer-word-piece-tokenizer-unk-id
     to: TEST-plugin-local-semantic

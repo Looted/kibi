@@ -286,7 +286,22 @@ describe("@getkibi/plugin-local-semantic", () => {
 
   it("exposes all four capabilities through the default kibiPlugin export and verifies bundle integrity", () => {
     const verified = verifyBundleIntegrityAndParity(packageRoot);
-    expect(verified.filesVerified).toBeGreaterThanOrEqual(20);
+    const manifest = JSON.parse(
+      readFileSync(path.join(packageRoot, "integrity.json"), "utf8"),
+    ) as { files: Array<{ path: string }> };
+    expect(verified.filesVerified).toBe(manifest.files.length);
+    for (const required of [
+      "assets/backbone.kshm.int8.bin",
+      "assets/heads.klsm.int8.bin",
+      "assets/ontology-schemas.json",
+      "assets/vocab.txt",
+      "dist/index.js",
+      "dist/runtime.js",
+      "dist/structural-features.js",
+      "dist/tokenizer.js",
+    ]) {
+      expect(manifest.files.map((file) => file.path)).toContain(required);
+    }
 
     const cls = kibiPlugin.capabilities.semanticClassifier?.classify({
       propositions: [

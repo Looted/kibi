@@ -4,10 +4,10 @@
   "sourceFile": "packages/vibe/bin/kibi-runtime.mjs",
   "symbol": "serveDeferredMcpServer",
   "verdict": "keeps",
-  "note": "JSDoc parameter/return annotations and bracket index accesses for strict TypeScript checking; runtime behavior is unchanged.",
+  "note": "Property reads go back from bracket to dot notation, which evaluates identically; the silent server answers the same requests.",
   "statementHash": "sha256:01862ae15164c38e94e9ae3d66e7c364df9d831c991c1e7683669a3b0bcd2bcf",
-  "codeHash": "sha256:a40223bec779fd4be1a91c21a0b4cba6a97893f979d7529b2e5795b15b6baa42",
+  "codeHash": "sha256:bbf576ff1f890c6a143b5bdf3207b79dd2b89df39a70bfab45e37356940126c4",
   "startLine": 831,
   "endLine": 1197,
-  "recordedAt": "2026-12-21T20:15:48.867Z"
+  "recordedAt": "2026-12-22T20:23:41.265Z"
 }

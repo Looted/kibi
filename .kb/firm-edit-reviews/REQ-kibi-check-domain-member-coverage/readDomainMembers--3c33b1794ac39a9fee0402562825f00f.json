@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-check-domain-member-coverage",
+  "sourceFile": "packages/cli/src/public/operations/domain-coverage.ts",
+  "symbol": "readDomainMembers",
+  "verdict": "keeps",
+  "note": "A read that only succeeds on the whole tree is judged on any staged file outside the knowledge base folder, so a member added through unobserved data is still reported.",
+  "statementHash": "sha256:786677fe2e24438ffd84e2d347d58e99415148635f3b3fa4747238efe032d3cb",
+  "codeHash": "sha256:bc6ebf39ed18b148b783d2732472ae7dd27487c6cc0cc45c81fb50862646e2be",
+  "startLine": 196,
+  "endLine": 275,
+  "codeLines": 75,
+  "recordedAt": "2026-12-19T23:03:39.640Z"
+}

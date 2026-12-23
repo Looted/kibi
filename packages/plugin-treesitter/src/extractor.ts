@@ -329,22 +329,25 @@ export class TreeSitterWorkerPool {
     payload: Readonly<Record<string, unknown>>,
     deadline: number,
   ): Promise<WorkerResult | ReferenceRead> {
-    const pooled = await this.acquire(deadline);
+    let pooled: PooledWorker | "timeout" | undefined;
+    try {
+      pooled = await this.acquire(deadline);
+    } catch (error) {
+      // A refused acquire stays a structured analysis failure for callers.
+      return workerErrorResult((error as Error).message);
+    }
     if (pooled === "timeout") return timeoutResult();
     if (pooled === undefined) {
-      return {
-        ok: false,
-        code: "TREESITTER_WORKER_ERROR",
-        message: "Could not start Tree-sitter worker.",
-      };
+      // Disposal also wakes queued requests without a worker.
+      return workerErrorResult(
+        this.disposed
+          ? DISPOSED_MESSAGE
+          : "Could not start Tree-sitter worker.",
+      );
     }
     if (this.disposed) {
       this.release(pooled, false);
-      return {
-        ok: false,
-        code: "TREESITTER_WORKER_ERROR",
-        message: "Tree-sitter worker pool was disposed.",
-      };
+      return workerErrorResult(DISPOSED_MESSAGE);
     }
     const remaining = deadline - Date.now();
     if (remaining <= 0) {
@@ -357,14 +360,7 @@ export class TreeSitterWorkerPool {
       const id = this.nextId++;
       let settled = false;
       const cancel = (): void =>
-        finish(
-          {
-            ok: false,
-            code: "TREESITTER_WORKER_ERROR",
-            message: "Tree-sitter worker pool was disposed.",
-          },
-          false,
-        );
+        finish(workerErrorResult(DISPOSED_MESSAGE), false);
       const finish = (
         result: WorkerResult | ReferenceRead,
         healthy: boolean,
@@ -416,7 +412,7 @@ export class TreeSitterWorkerPool {
   private async acquire(
     deadline: number,
   ): Promise<PooledWorker | "timeout" | undefined> {
-    if (this.disposed) return undefined;
+    if (this.disposed) throw new Error(DISPOSED_MESSAGE);
     const idle = this.idle.pop();
     if (idle !== undefined) return idle;
     if (this.live < this.size) return this.spawn();
@@ -495,6 +491,12 @@ export class TreeSitterWorkerPool {
     pooled.worker.unref();
     this.idle.push(pooled);
   }
+}
+
+const DISPOSED_MESSAGE = "Tree-sitter worker pool was disposed.";
+
+function workerErrorResult(message: string) {
+  return { ok: false, code: "TREESITTER_WORKER_ERROR", message } as const;
 }
 
 function timeoutResult(): WorkerFailure {

@@ -12,7 +12,13 @@
     },
     "./check-policy.json": "./check-policy.json"
   },
-  "files": ["dist", "check-policy.json", "CHANGELOG.md", "README.md"],
+  "files": [
+    "dist",
+    "check-policy.json",
+    "CHANGELOG.md",
+    "README.md",
+    "!dist/**/*.tsbuildinfo"
+  ],
   "kibi": {
     "checkPolicy": "check-policy.json"
   },

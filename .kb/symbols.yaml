@@ -59616,6 +59616,257 @@ symbols:
         target: TEST-kibi-read-back-typed-string-literal
       - type: implements
         target: REQ-kibi-read-back-typed-string-literal
+  - id: SYM-domain-coverage-judge-domain-coverage
+    symbol_role: behavioral
+    sourceFile: packages/cli/src/public/operations/domain-coverage.ts
+    title: judgeDomainCoverage
+    status: active
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T14:49:32.791Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-domain-member-coverage
+      - type: implements
+        target: REQ-kibi-check-domain-member-coverage
+  - id: SYM-domain-coverage-domain-gaps
+    symbol_role: behavioral
+    sourceFile: packages/cli/src/public/operations/domain-coverage.ts
+    title: domainGaps
+    status: active
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T14:49:34.867Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-domain-member-coverage
+      - type: implements
+        target: REQ-kibi-check-domain-member-coverage
+  - id: SYM-domain-coverage-collect-domain-coverage-violations
+    symbol_role: behavioral
+    sourceFile: packages/cli/src/public/operations/domain-coverage.ts
+    title: collectDomainCoverageViolations
+    status: active
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T14:49:36.403Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-domain-member-coverage
+      - type: implements
+        target: REQ-kibi-check-domain-member-coverage
+  - id: SYM-staged-evidence-floor-collect-staged-domain-coverage-violations
+    symbol_role: behavioral
+    sourceFile: packages/cli/src/traceability/staged-evidence-floor.ts
+    title: collectStagedDomainCoverageViolations
+    status: active
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T14:49:37.930Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-domain-staged-read
+      - type: implements
+        target: REQ-kibi-check-domain-staged-read
+  - id: SYM-test-kibi-domain-member-coverage
+    title: Domain member coverage suite
+    status: active
+    sourceFile: packages/cli/tests/consumer/domain-coverage.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T14:52:57.203Z
+    relationships:
+      - type: executable_for
+        target: TEST-kibi-domain-member-coverage
+  - id: SYM-domain-coverage-read-domain-members
+    title: readDomainMembers
+    status: active
+    sourceFile: packages/cli/src/public/operations/domain-coverage.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T14:53:08.178Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-domain-member-coverage
+      - type: implements
+        target: REQ-kibi-check-domain-member-coverage
+  - id: SYM-domain-coverage-read-domain-coverage-rows
+    title: readDomainCoverageRows
+    status: active
+    sourceFile: packages/cli/src/public/operations/domain-coverage.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T14:53:18.568Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-domain-member-coverage
+      - type: implements
+        target: REQ-kibi-check-domain-member-coverage
+  - id: SYM-domain-coverage-domain-coverage-violations
+    title: domainCoverageViolations
+    status: active
+    sourceFile: packages/cli/src/public/operations/domain-coverage.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T14:53:28.349Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-domain-member-coverage
+      - type: implements
+        target: REQ-kibi-check-domain-member-coverage
+  - id: SYM-staged-evidence-floor-staged-requirement-ids
+    title: stagedRequirementIds
+    status: active
+    sourceFile: packages/cli/src/traceability/staged-evidence-floor.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T14:53:58.265Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-domain-staged-read
+      - type: implements
+        target: REQ-kibi-check-domain-staged-read
+  - id: SYM-migrate-domain-coverage-note
+    title: domainCoverageNote
+    status: active
+    sourceFile: packages/cli/src/commands/migrate.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T14:54:14.622Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-domain-member-coverage
+      - type: covered_by
+        target: TEST-kibi-schema-23-domain-coverage
+      - type: implements
+        target: REQ-kibi-schema-23-domain-coverage
+  - id: SYM-test-kibi-schema-23-domain-coverage
+    title: Schema 23 upgrade note suite
+    status: active
+    sourceFile: packages/cli/tests/utils/schema-version.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T15:04:00.381Z
+    relationships:
+      - type: executable_for
+        target: TEST-kibi-schema-23-domain-coverage
+  - id: SYM-domain-coverage-domain-coverage-schema-version
+    title: DOMAIN_COVERAGE_SCHEMA_VERSION
+    status: active
+    sourceFile: packages/cli/src/public/operations/domain-coverage.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T16:34:16.447Z
+  - id: SYM-domain-coverage-domain-member-uncovered-rule
+    title: DOMAIN_MEMBER_UNCOVERED_RULE
+    status: active
+    sourceFile: packages/cli/src/public/operations/domain-coverage.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T16:34:19.685Z
+  - id: SYM-domain-coverage-domain-read
+    title: DomainRead
+    status: active
+    sourceFile: packages/cli/src/public/operations/domain-coverage.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T16:34:22.430Z
+  - id: SYM-domain-coverage-domain-fact-row
+    title: DomainFactRow
+    status: active
+    sourceFile: packages/cli/src/public/operations/domain-coverage.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T16:34:25.306Z
+  - id: SYM-domain-coverage-domain-requirement-row
+    title: DomainRequirementRow
+    status: active
+    sourceFile: packages/cli/src/public/operations/domain-coverage.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T16:34:28.272Z
+  - id: SYM-domain-coverage-domain-coverage-options
+    title: DomainCoverageOptions
+    status: active
+    sourceFile: packages/cli/src/public/operations/domain-coverage.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T16:34:31.121Z
+  - id: SYM-domain-coverage-domain-readers
+    title: DomainReaders
+    status: active
+    sourceFile: packages/cli/src/public/operations/domain-coverage.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T16:34:34.059Z
+  - id: SYM-entities-fact-fields
+    title: FactFields
+    status: active
+    sourceFile: packages/cli/src/types/entities.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T16:34:36.975Z
+  - id: SYM-e2e-packed-evidence-floor-migration
+    title: checkEvidenceFloorMigration
+    status: active
+    sourceFile: documentation/tests/e2e/packed/evidence-floors.test.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T16:34:40.177Z
+    relationships:
+      - type: executable_for
+        target: TEST-kibi-evidence-floors
+  - id: SYM-domain-coverage-domain-members-binding-key
+    title: DOMAIN_MEMBERS_BINDING_KEY
+    status: active
+    sourceFile: packages/cli/src/public/operations/domain-coverage.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T18:12:03.335Z
+  - id: SYM-domain-coverage-domain-members-binding
+    title: domainMembersBinding
+    status: active
+    sourceFile: packages/cli/src/public/operations/domain-coverage.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T18:12:06.438Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-proof-ladder-domain-members
+      - type: implements
+        target: REQ-kibi-proof-ladder-domain-members
+  - id: SYM-test-kibi-proof-ladder-domain-members
+    title: Domain proof ladder suite
+    status: active
+    sourceFile: packages/cli/tests/consumer/domain-coverage.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T18:17:11.751Z
+    relationships:
+      - type: executable_for
+        target: TEST-kibi-proof-ladder-domain-members
   - id: SYM-firm-edit-code-merge-value-type-pairs
     title: mergeValueTypePairs
     sourceFile: packages/cli/src/public/impact/firm-edit-code.ts
@@ -62923,6 +63174,48 @@ symbols:
     relationships:
       - type: executable_for
         target: TEST-e2e-staged-mutation
+  - id: SYM-replay-base-worktree-link-ignored-entries
+    title: linkIgnoredEntries
+    status: active
+    sourceFile: packages/cli/src/operations/proof/replay-base-worktree.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T23:20:39.977Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-proof-replay-base-report
+      - type: implements
+        target: REQ-kibi-proof-replay-base-report
+  - id: SYM-code-certificates-import-specifier
+    title: IMPORT_SPECIFIER
+    status: active
+    sourceFile: packages/cli/src/operations/proof/code-certificates.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-19T14:11:11.492Z
+  - id: SYM-staged-code-tree-staged-code-tree
+    title: StagedCodeTree
+    status: active
+    sourceFile: packages/cli/src/traceability/staged-code-tree.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-19T14:11:15.991Z
+  - id: SYM-staged-code-tree-open
+    title: openStagedCodeTree
+    status: active
+    sourceFile: packages/cli/src/traceability/staged-code-tree.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-19T14:11:30.575Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-domain-staged-read
+      - type: implements
+        target: REQ-kibi-check-domain-staged-read
   - id: SYM-changeset-claims-generic-error-codes
     title: GENERIC_ERROR_CODES
     status: active
@@ -63292,6 +63585,160 @@ symbols:
     relationships:
       - type: executable_for
         target: TEST-cli-migrate-folds-pending-receipts
+  - id: SYM-test-kibi-domain-staged-read
+    title: Domain staged read suite
+    status: active
+    sourceFile: packages/cli/tests/consumer/domain-coverage.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-19T17:00:17.128Z
+    relationships:
+      - type: executable_for
+        target: TEST-kibi-domain-staged-read
+  - id: SYM-staged-code-resolver-resolve-staged-loads
+    title: resolveStagedLoads
+    status: active
+    sourceFile: packages/cli/src/traceability/staged-code-resolver.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-19T17:00:40.799Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-domain-staged-read
+      - type: implements
+        target: REQ-kibi-check-domain-staged-read
+  - id: SYM-staged-code-resolver-link-target
+    title: linkTarget
+    status: active
+    sourceFile: packages/cli/src/traceability/staged-code-resolver.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-19T17:50:26.399Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-domain-staged-read
+      - type: implements
+        target: REQ-kibi-check-domain-staged-read
+  - id: SYM-staged-code-resolver-tree-entry
+    title: TreeEntry
+    status: active
+    sourceFile: packages/cli/src/traceability/staged-code-resolver.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-19T17:50:29.732Z
+  - id: SYM-staged-code-resolver-tree-index
+    title: TreeIndex
+    status: active
+    sourceFile: packages/cli/src/traceability/staged-code-resolver.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-19T17:50:33.093Z
+  - id: SYM-staged-code-resolver-staged-loads
+    title: StagedLoads
+    status: active
+    sourceFile: packages/cli/src/traceability/staged-code-resolver.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-19T17:50:36.405Z
+  - id: SYM-staged-code-resolver-symlink-mode
+    title: SYMLINK_MODE
+    status: active
+    sourceFile: packages/cli/src/traceability/staged-code-resolver.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-19T17:50:39.867Z
+  - id: SYM-code-trace-read-trace
+    title: readTrace
+    status: active
+    sourceFile: packages/cli/src/operations/proof/code-trace.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-19T19:32:01.242Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-domain-staged-read
+      - type: implements
+        target: REQ-kibi-check-domain-staged-read
+  - id: SYM-code-trace-relative-trace
+    title: relativeTrace
+    status: active
+    sourceFile: packages/cli/src/operations/proof/code-trace.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-19T19:32:04.348Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-domain-staged-read
+      - type: implements
+        target: REQ-kibi-check-domain-staged-read
+  - id: SYM-code-trace-trace-touches
+    title: traceTouches
+    status: active
+    sourceFile: packages/cli/src/operations/proof/code-trace.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-19T19:32:07.125Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-domain-staged-read
+      - type: implements
+        target: REQ-kibi-check-domain-staged-read
+  - id: SYM-code-trace-code-trace
+    title: CodeTrace
+    status: active
+    sourceFile: packages/cli/src/operations/proof/code-trace.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-19T19:32:09.777Z
+  - id: SYM-code-trace-raw-code-trace
+    title: RawCodeTrace
+    status: active
+    sourceFile: packages/cli/src/operations/proof/code-trace.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-19T19:32:12.507Z
+  - id: SYM-code-trace-js-prelude
+    title: JS_TRACE_PRELUDE
+    status: active
+    sourceFile: packages/cli/src/operations/proof/code-trace.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-19T19:32:15.154Z
+  - id: SYM-code-trace-python-prelude
+    title: PYTHON_TRACE_PRELUDE
+    status: active
+    sourceFile: packages/cli/src/operations/proof/code-trace.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-19T19:32:17.861Z
+  - id: SYM-code-certificates-evaluate-domain
+    title: evaluateDomain
+    status: active
+    sourceFile: packages/cli/src/operations/proof/code-certificates.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-19T19:32:57.830Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-multilingual-code-proofs
+      - type: implements
+        target: REQ-kibi-multilingual-code-proofs
   - id: SYM-route-trace-runners-file
     title: RUNNERS_FILE
     status: active
@@ -64874,13 +65321,13 @@ symbols:
     origin:
       kind: agent
       approved_by: maintainer
-      ref: 'Maintainer approval in /grill-me Answer 10 (2026-12-21): Wire all 26 Prolog .plt suites without retries + zero-orphan-test CI check + Node 22/24 & Windows CI matrix legs.'
+      ref: 'Maintainer approval, 2026-12-21: wire all Prolog .plt suites without retries, add a zero-orphan-test CI check, and add Node 22/24 and Windows CI matrix legs.'
       recorded_at: 2026-12-21T19:07:05.204Z
     symbol_role: module
     granularity_reason: test-suite
     relationships:
       - type: executable_for
-        target: TEST-slice3-zero-orphan-and-node-matrix
+        target: TEST-ci-zero-orphan-and-node-matrix
   - id: SYM-test-node-runtime-contract-smoke
     title: node-runtime-contract-smoke helpers
     status: active
@@ -64888,13 +65335,13 @@ symbols:
     origin:
       kind: agent
       approved_by: maintainer
-      ref: 'Maintainer approval in /grill-me Answer 10 (2026-12-21): Wire all 26 Prolog .plt suites without retries + zero-orphan-test CI check + Node 22/24 & Windows CI matrix legs.'
+      ref: 'Maintainer approval, 2026-12-21: wire all Prolog .plt suites without retries, add a zero-orphan-test CI check, and add Node 22/24 and Windows CI matrix legs.'
       recorded_at: 2026-12-21T19:07:07.884Z
     symbol_role: module
     granularity_reason: test-suite
     relationships:
       - type: executable_for
-        target: TEST-slice3-zero-orphan-and-node-matrix
+        target: TEST-ci-zero-orphan-and-node-matrix
   - id: SYM-smoke-assert-pure-node-runtime
     title: assertPureNodeRuntime
     status: active
@@ -64903,11 +65350,11 @@ symbols:
     origin:
       kind: agent
       approved_by: maintainer
-      ref: 'Maintainer approval in /grill-me Answer 10 (2026-12-21): Wire all 26 Prolog .plt suites without retries + zero-orphan-test CI check + Node 22/24 & Windows CI matrix legs.'
+      ref: 'Maintainer approval, 2026-12-21: wire all Prolog .plt suites without retries, add a zero-orphan-test CI check, and add Node 22/24 and Windows CI matrix legs.'
       recorded_at: 2026-12-21T19:02:57.367Z
     relationships:
       - type: covered_by
-        target: TEST-slice3-zero-orphan-and-node-matrix
+        target: TEST-ci-zero-orphan-and-node-matrix
       - type: implements
         target: REQ-ci-zero-orphan-and-node-matrix
   - id: SYM-smoke-parse-smoke-args
@@ -64918,11 +65365,11 @@ symbols:
     origin:
       kind: agent
       approved_by: maintainer
-      ref: 'Maintainer approval in /grill-me Answer 10 (2026-12-21): Wire all 26 Prolog .plt suites without retries + zero-orphan-test CI check + Node 22/24 & Windows CI matrix legs.'
+      ref: 'Maintainer approval, 2026-12-21: wire all Prolog .plt suites without retries, add a zero-orphan-test CI check, and add Node 22/24 and Windows CI matrix legs.'
       recorded_at: 2026-12-21T19:03:02.052Z
     relationships:
       - type: covered_by
-        target: TEST-slice3-zero-orphan-and-node-matrix
+        target: TEST-ci-zero-orphan-and-node-matrix
       - type: implements
         target: REQ-ci-zero-orphan-and-node-matrix
   - id: SYM-smoke-run-node-runtime-contract-smoke
@@ -64933,11 +65380,11 @@ symbols:
     origin:
       kind: agent
       approved_by: maintainer
-      ref: 'Maintainer approval in /grill-me Answer 10 (2026-12-21): Wire all 26 Prolog .plt suites without retries + zero-orphan-test CI check + Node 22/24 & Windows CI matrix legs.'
+      ref: 'Maintainer approval, 2026-12-21: wire all Prolog .plt suites without retries, add a zero-orphan-test CI check, and add Node 22/24 and Windows CI matrix legs.'
       recorded_at: 2026-12-21T19:03:07.464Z
     relationships:
       - type: covered_by
-        target: TEST-slice3-zero-orphan-and-node-matrix
+        target: TEST-ci-zero-orphan-and-node-matrix
       - type: implements
         target: REQ-ci-zero-orphan-and-node-matrix
   - id: SYM-smoke-main
@@ -64948,11 +65395,11 @@ symbols:
     origin:
       kind: agent
       approved_by: maintainer
-      ref: 'Maintainer approval in /grill-me Answer 10 (2026-12-21): Wire all 26 Prolog .plt suites without retries + zero-orphan-test CI check + Node 22/24 & Windows CI matrix legs.'
+      ref: 'Maintainer approval, 2026-12-21: wire all Prolog .plt suites without retries, add a zero-orphan-test CI check, and add Node 22/24 and Windows CI matrix legs.'
       recorded_at: 2026-12-21T19:03:12.172Z
     relationships:
       - type: covered_by
-        target: TEST-slice3-zero-orphan-and-node-matrix
+        target: TEST-ci-zero-orphan-and-node-matrix
       - type: implements
         target: REQ-ci-zero-orphan-and-node-matrix
   - id: SYM-test-root-batches
@@ -64963,11 +65410,11 @@ symbols:
     origin:
       kind: agent
       approved_by: maintainer
-      ref: 'Maintainer approval in /grill-me Answer 10 (2026-12-21): Wire all 26 Prolog .plt suites without retries + zero-orphan-test CI check + Node 22/24 & Windows CI matrix legs.'
+      ref: 'Maintainer approval, 2026-12-21: wire all Prolog .plt suites without retries, add a zero-orphan-test CI check, and add Node 22/24 and Windows CI matrix legs.'
       recorded_at: 2026-12-21T19:05:22.952Z
     relationships:
       - type: covered_by
-        target: TEST-slice3-zero-orphan-and-node-matrix
+        target: TEST-ci-zero-orphan-and-node-matrix
       - type: implements
         target: REQ-ci-zero-orphan-and-node-matrix
   - id: SYM-test-tsconfig-contract
@@ -65051,6 +65498,72 @@ symbols:
         target: TEST-cli-typed-values-read-back
       - type: implements
         target: REQ-kibi-read-back-numeric-entity-property
+  - id: SYM-e2e-node-runtime-contract
+    title: 'E2E: packed runtime under plain Node.js'
+    status: active
+    sourceFile: documentation/tests/e2e/packed/node-runtime-contract.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T20:18:55.873Z
+    relationships:
+      - type: executable_for
+        target: TEST-ci-zero-orphan-and-node-matrix
+  - id: SYM-ci-ownership-collect-test-files
+    title: collectRepositoryTestFiles
+    status: active
+    sourceFile: scripts/ci-test-ownership.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T20:21:02.933Z
+    relationships:
+      - type: covered_by
+        target: TEST-ci-zero-orphan-and-node-matrix
+      - type: implements
+        target: REQ-ci-zero-orphan-and-node-matrix
+  - id: SYM-ci-ownership-collect-owners
+    title: collectAutomaticCiOwnedTests
+    status: active
+    sourceFile: scripts/ci-test-ownership.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T20:21:09.896Z
+    relationships:
+      - type: covered_by
+        target: TEST-ci-zero-orphan-and-node-matrix
+      - type: implements
+        target: REQ-ci-zero-orphan-and-node-matrix
+  - id: SYM-ci-ownership-find-orphans
+    title: findOrphanTests
+    status: active
+    sourceFile: scripts/ci-test-ownership.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T20:21:17.749Z
+    relationships:
+      - type: covered_by
+        target: TEST-ci-zero-orphan-and-node-matrix
+      - type: implements
+        target: REQ-ci-zero-orphan-and-node-matrix
+  - id: SYM-test-root-create-isolate-batches
+    title: createIsolateBatches
+    status: active
+    sourceFile: test/root.test.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T20:21:24.102Z
+    relationships:
+      - type: covered_by
+        target: TEST-e2e-root-batch-diagnostics
+      - type: covered_by
+        target: TEST-root-suite-batch-diagnostics
+      - type: implements
+        target: REQ-root-suite-batch-diagnostics
   - id: SYM-test-kibi-commit-gate-sibling-rules
     title: Commit gate sibling rules suite
     status: active
@@ -66120,6 +66633,127 @@ symbols:
     relationships:
       - type: executable_for
         target: TEST-plugin-local-semantic
+  - id: SYM-benchmarks-chart-benchmarks-chart-svg
+    title: benchmarksChartSvg
+    sourceFile: docs-site/benchmarks-chart.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T09:27:39.925Z
+    relationships:
+      - type: covered_by
+        target: TEST-docs-site-pages
+      - type: implements
+        target: REQ-documentation-landing-page-readme-display-fencebench
+  - id: SYM-benchmarks-chart-benchmarks-share-svg
+    title: benchmarksShareSvg
+    sourceFile: docs-site/benchmarks-chart.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T09:27:42.101Z
+    relationships:
+      - type: covered_by
+        target: TEST-docs-site-pages
+      - type: implements
+        target: REQ-documentation-landing-page-readme-display-fencebench
+  - id: SYM-benchmarks-chart-benchmarks-outcomes-chart-svg
+    title: benchmarksOutcomesChartSvg
+    sourceFile: docs-site/benchmarks-chart.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T09:27:44.064Z
+    relationships:
+      - type: covered_by
+        target: TEST-docs-site-pages
+      - type: implements
+        target: REQ-documentation-landing-page-readme-display-fencebench
+  - id: SYM-benchmarks-chart-benchmarks-outcomes-share-svg
+    title: benchmarksOutcomesShareSvg
+    sourceFile: docs-site/benchmarks-chart.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T09:27:45.923Z
+    relationships:
+      - type: covered_by
+        target: TEST-docs-site-pages
+      - type: implements
+        target: REQ-documentation-landing-page-readme-display-fencebench
+  - id: SYM-benchmarks-chart-benchmarks-svg-path
+    title: BENCHMARKS_SVG_PATH
+    status: active
+    sourceFile: docs-site/benchmarks-chart.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T09:28:46.884Z
+  - id: SYM-benchmarks-chart-benchmarks-png-path
+    title: BENCHMARKS_PNG_PATH
+    status: active
+    sourceFile: docs-site/benchmarks-chart.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T09:28:51.394Z
+  - id: SYM-benchmarks-chart-benchmarks-outcomes-svg-path
+    title: BENCHMARKS_OUTCOMES_SVG_PATH
+    status: active
+    sourceFile: docs-site/benchmarks-chart.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T09:28:55.654Z
+  - id: SYM-benchmarks-chart-benchmarks-outcomes-png-path
+    title: BENCHMARKS_OUTCOMES_PNG_PATH
+    status: active
+    sourceFile: docs-site/benchmarks-chart.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T09:28:59.855Z
+  - id: SYM-benchmarks-chart-benchmarks-share-width
+    title: BENCHMARKS_SHARE_WIDTH
+    status: active
+    sourceFile: docs-site/benchmarks-chart.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T09:29:04.174Z
+  - id: SYM-benchmarks-chart-benchmarks-share-height
+    title: BENCHMARKS_SHARE_HEIGHT
+    status: active
+    sourceFile: docs-site/benchmarks-chart.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T09:29:08.611Z
+  - id: SYM-benchmarks-chart-write-benchmarks-share-svg
+    title: writeBenchmarksShareSvg
+    status: active
+    sourceFile: docs-site/benchmarks-chart.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T10:39:02.658Z
+    relationships:
+      - type: covered_by
+        target: TEST-docs-site-pages
+      - type: implements
+        target: REQ-documentation-landing-page-readme-display-fencebench
+  - id: SYM-persistence-fact-string-fields
+    title: FACT_STRING_FIELDS
+    status: active
+    sourceFile: packages/cli/src/commands/sync/persistence.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T18:17:36.896Z
   - id: SYM-packed-packages-packages-for-pack
     title: packagesForPack
     status: active

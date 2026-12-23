@@ -1,5 +1,5 @@
 {
-  "test_id": "TEST-slice3-zero-orphan-and-node-matrix",
+  "test_id": "TEST-ci-zero-orphan-and-node-matrix",
   "steps": [
     [
       "bun",
@@ -12,6 +12,11 @@
       "./scripts/tests/node-runtime-contract-smoke.test.ts",
       "./scripts/tests/ci-workflow-contract.test.ts",
       "./packages/core/tests/prolog-coverage-runner.test.ts"
+    ],
+    [
+      "node",
+      "scripts/run-proof-packed-e2e.mjs",
+      "documentation/tests/e2e/packed/node-runtime-contract.test.ts"
     ]
   ]
 }

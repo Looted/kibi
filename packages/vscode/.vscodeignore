@@ -3,6 +3,7 @@ src
 tests
 dist/**/*.map
 dist/**/*.d.ts
+dist/**/*.tsbuildinfo
 tsconfig.json
 .git
 .gitignore

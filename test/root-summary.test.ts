@@ -16,9 +16,11 @@ import {
   type SuiteSummary,
   batchConcurrency,
   createCliUnitBatches,
+  createIsolateBatches,
   getBatchFailureMessage,
   isCuratedSuiteEntryPoint,
   isolatedUnitBatchEnv,
+  listCuratedUnitBatches,
   parseSuiteSummaries,
   runBatch,
 } from "./root.test.ts";
@@ -28,6 +30,22 @@ describe("getBatchFailureMessage", () => {
   it("bounds package-process parallelism", () => {
     expect(BATCH_CONCURRENCY).toBe(2);
     expect(BATCH_TIMEOUT_MINUTES).toBe(25);
+  });
+
+  it("runs every coverage isolate in a process of its own", () => {
+    const isolates = createIsolateBatches();
+    expect(isolates.length).toBeGreaterThan(1);
+    for (const batch of isolates) {
+      expect(batch.args.filter((arg) => arg.endsWith(".test.ts"))).toHaveLength(
+        1,
+      );
+    }
+    // No shared batch may name the isolate directory or one of its files.
+    const shared = listCuratedUnitBatches()
+      .filter((batch) => !batch.label.startsWith("isolate "))
+      .flatMap((batch) => batch.args)
+      .filter((arg) => arg.includes("skillopt-eval/coverage-isolates"));
+    expect(shared).toEqual([]);
   });
 
   it("lets KIBI_TEST_CONCURRENCY raise the worker count, ignoring junk", () => {
@@ -442,4 +460,37 @@ describe("parseSuiteSummaries", () => {
     expect(result[0]).toEqual({ pass: 5, fail: 1, files: 1 });
     expect(result[1]).toEqual({ pass: 100, fail: 0, files: 10 });
   });
+});
+
+// executable_for TEST-root-suite-isolate-processes
+describe("coverage isolate processes", () => {
+  it("passes two files that pollute each other when they share a process", async () => {
+    const workspace = mkdtempSync(join(tmpdir(), "kibi-unit-isolates-"));
+    const previousCwd = process.cwd();
+    try {
+      mkdirSync(join(workspace, "isolates"));
+      for (const name of ["a.coverage.test.ts", "b.coverage.test.ts"]) {
+        writeFileSync(
+          join(workspace, "isolates", name),
+          [
+            'import { expect, test } from "bun:test";',
+            'test("owns the process global", () => {',
+            '  expect(Reflect.get(globalThis, "owner")).toBeUndefined();',
+            `  Reflect.set(globalThis, "owner", "${name}");`,
+            "});",
+          ].join("\n"),
+        );
+      }
+      process.chdir(workspace);
+      await expect(
+        runBatch({ label: "shared", args: ["test", "./isolates"] }),
+      ).rejects.toThrow("shared exited with status 1");
+      for (const batch of createIsolateBatches("isolates")) {
+        expect((await runBatch(batch)).fail).toBe(0);
+      }
+    } finally {
+      process.chdir(previousCwd);
+      rmSync(workspace, { recursive: true, force: true });
+    }
+  }, 60000);
 });
