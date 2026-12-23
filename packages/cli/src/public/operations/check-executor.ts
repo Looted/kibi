@@ -12,7 +12,6 @@ import {
   inspectBranchStore,
   uncompiledBranchStoreReason,
 } from "../../utils/branch-store.js";
-import { readKbManifest } from "../../utils/kb-manifest.js";
 /*
  Kibi — repo-local, per-branch, queryable long-term memory for software projects
  Copyright (C) 2026 Piotr Franczyk
