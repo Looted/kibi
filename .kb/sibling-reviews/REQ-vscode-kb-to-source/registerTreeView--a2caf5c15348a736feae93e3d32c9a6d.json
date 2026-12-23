@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-vscode-kb-to-source",
+  "sourceFile": "packages/vscode/src/activation/treeView.ts",
+  "symbol": "registerTreeView",
+  "verdict": "not_applicable",
+  "note": "Only registers the view and its refresh watcher, which covers both symbol files; opening a clicked symbol happens in the tree provider.",
+  "statementHash": "sha256:9a955029bce94ad7b4f62ab31bf0edac802b40da8c06b1fa9f3247f6925b7ad9",
+  "codeHash": "sha256:a3884365eff44b8400986b7c91e0a03f2950b6dbf273ec27c17d42ea1f11af68",
+  "recordedAt": "2026-12-23T17:53:11.545Z"
+}

@@ -45,6 +45,11 @@ describe("@getkibi/opencode agent-core unification", () => {
     expect(
       analyzePath(path.join(worktree, "src", "isolated.ts"), outer).kind,
     ).toBe("unknown");
+    expect(analyzePath("../.kb/requirements/REQ-a.md", outer)).toStrictEqual({
+      kind: "unknown",
+      isUnderKb: false,
+      isKibiDocRelevant: false,
+    });
   });
 
   test("analyzePath keeps production files under src/ directories with test-like names as code", () => {

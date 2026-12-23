@@ -461,6 +461,7 @@ describe("capability plugin host", () => {
       false,
     );
     expect(allowsExternalSemanticClassifier("kb_compile_intent")).toBe(true);
+    expect(allowsExternalSemanticClassifier("kb_plan_bootstrap")).toBe(true);
     expect(allowsExternalSemanticClassifier("kb_check")).toBe(false);
     expect(allowsExternalSemanticClassifier("kb_upsert")).toBe(false);
     expect(allowsExternalSemanticClassifier("kb_validate_upsert")).toBe(false);

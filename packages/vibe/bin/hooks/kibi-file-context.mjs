@@ -5,6 +5,7 @@
 // Kibi entities linked to the edited file, so the model sees which
 // requirement it implements and what must stay true.
 // Payload: { hook_event_name: "post_tool", tool_name, tool_input, tool_status, cwd, ... }
+import { resolve } from "node:path";
 import {
   clip,
   emitAdditionalContext,
@@ -23,6 +24,7 @@ import {
   postEditNote,
   readRowsNote,
   recordRoute,
+  workspaceRelative,
 } from "./kibi-guard.mjs";
 
 try {
@@ -59,8 +61,10 @@ async function editContext(payload, workspace) {
   // template, ahead of the linked entities. The guard reads the edit's own
   // paths, so it runs before (and independently of) the entity lookup.
   const guard = guardNote(postEditNote, workspace, payload);
-  // A relative tool path is relative to the folder the tool ran in.
-  const rel = toRepoRelative(file, workspace, payload?.cwd);
+  // A relative tool path is relative to the folder the tool ran in. A file of
+  // a nested checkout is not this workspace's to look up.
+  const named = toRepoRelative(file, workspace, payload?.cwd);
+  const rel = named && workspaceRelative(workspace, resolve(workspace, named));
   /** @type {string[]} */
   let lines = [];
   if (rel) {

@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-shell-command-changes-file-then-puts",
+  "sourceFile": "packages/agent-core/src/path-policy.ts",
+  "symbol": "classifyPath",
+  "verdict": "not_applicable",
+  "note": "Only names the kind of a path already found; backup and restore commands are not read here.",
+  "statementHash": "sha256:43fad291a04246ef41c2081caaa662d67531105f9ce0dd3030d0097fb17348f9",
+  "codeHash": "sha256:40b3976d9193c1946f2c2f7e15fe46c5d5174dd0bafb69e4b175494090cd24a0",
+  "recordedAt": "2026-12-23T17:49:49.848Z"
+}

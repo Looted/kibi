@@ -444,6 +444,16 @@ describe("entity goals", () => {
     return fake.batches.flat();
   }
 
+  test("only a requirement, or a retired ADR's reason, carries these fields", async () => {
+    const fields = { retired_reason: "gone", rationale: "why" };
+    const [adr] = await goalsFor(result({ type: "adr", ...fields }));
+    expect(adr).toContain('retired_reason="gone"');
+    expect(adr).not.toContain("rationale=");
+    const [scenario] = await goalsFor(result({ type: "scenario", ...fields }));
+    expect(scenario).not.toContain("retired_reason=");
+    expect(scenario).not.toContain("rationale=");
+  });
+
   test("a requirement carries every requirement field", async () => {
     const goals = await goalsFor(
       result(

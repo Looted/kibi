@@ -170,8 +170,6 @@ export function serializeTypedFactFields(
           );
         }
         break;
-      default:
-        break;
     }
   }
   return pairs;

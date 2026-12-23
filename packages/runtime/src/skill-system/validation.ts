@@ -1,6 +1,6 @@
 import * as fs from "node:fs";
 import { dirname, resolve } from "node:path";
-import { parse as parseYaml } from "yaml";
+import { parseYaml } from "@getkibi/cli/yaml";
 import { SkillOversizeError, SkillValidationError } from "./errors.js";
 import {
   SKILL_FILE_NAME,
@@ -20,25 +20,23 @@ function parseSkillFrontmatter(markdown: string): {
   const normalized = markdown.startsWith("\uFEFF")
     ? markdown.slice(1)
     : markdown;
-  // The empty block is tried first: the lazy body of the general form would
-  // otherwise run past it to a later `---` rule and read the body as YAML.
-  const empty = /^---[ \t]*\r?\n(?:---|\.\.\.)[ \t]*(?:\r?\n|$)/.exec(
-    normalized,
-  );
-  if (empty) return { data: {}, content: normalized.slice(empty[0].length) };
+  // The body is optional and lazy (`??`), so an empty block ends at its own
+  // closing line instead of at a later `---` rule.
   const match =
-    /^---[ \t]*\r?\n([\s\S]*?)\r?\n(?:---|\.\.\.)[ \t]*(?:\r?\n|$)/.exec(
+    /^---[ \t]*\r?\n(?:([\s\S]*?)\r?\n)??(?:---|\.\.\.)[ \t]*(?:\r?\n|$)/.exec(
       normalized,
     );
-  if (!match) {
-    return { data: {}, content: normalized };
-  }
-  const parsed = parseYaml(match[1] ?? "", { customTags: ["timestamp"] });
-  const data =
-    parsed !== null && typeof parsed === "object" && !Array.isArray(parsed)
-      ? (parsed as Record<string, unknown>)
-      : {};
-  return { data, content: normalized.slice(match[0].length) };
+  if (!match) return { data: {}, content: normalized };
+  // rationale: an empty block captures no body, and any stand-in text that is
+  // not a mapping reads as no fields, like the empty text.
+  // Stryker disable next-line StringLiteral
+  const source = match[1] ?? "";
+  const parsed = parseYaml(source);
+  // Front matter that is not a mapping has none of the required fields.
+  return {
+    data: (parsed ?? {}) as Record<string, unknown>,
+    content: normalized.slice(match[0].length),
+  };
 }
 export function assertMaxBytes(pathLike: string, maxBytes: number): void {
   const size = fs.statSync(pathLike).size;

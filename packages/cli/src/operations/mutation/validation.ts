@@ -343,6 +343,23 @@ export function validateUpsertInput(
       schemaIssues(errors),
     );
   }
+  // The schema admits an infinity, and an integer too large to be exact; the
+  // store can hold neither. Only value_number may be a huge whole number.
+  for (const [field, value] of Object.entries(entity)) {
+    if (
+      typeof value === "number" &&
+      (!Number.isFinite(value) ||
+        (field !== "value_number" &&
+          Number.isInteger(value) &&
+          !Number.isSafeInteger(value)))
+    ) {
+      throw new KbRejection(
+        "ENTITY_VALIDATION_FAILED",
+        `Entity validation failed: ${field} must be a finite number${field === "value_number" ? "" : " within the safe integer range"}, not ${String(value)}`,
+        [{ rule: "unstorable_number", field }],
+      );
+    }
+  }
   deriveFactClaimKey(entity);
   if (!carried.has("sourceFile")) validateSymbolSourceFile(entity);
   validateProofFilePaths(entity, carried);

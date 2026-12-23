@@ -112,6 +112,23 @@ describe("a retired requirement", () => {
   });
 });
 
+describe("a proof exemption", () => {
+  test.each([
+    ["req", "requirement"],
+    ["adr", "ADR"],
+  ])("without a reason names the %s it is on", (type, noun) => {
+    expect(
+      outcome({
+        type,
+        id: "X-1",
+        properties: { title: "T", status: "open", proof_exempt: true },
+      } as UpsertInput),
+    ).toMatchObject({
+      message: `Entity validation failed: proof_exempt requires a non-empty proof_exempt_reason explaining why the ${noun} is outside E2E-proof scope`,
+    });
+  });
+});
+
 describe("upsert schema helpers", () => {
   test("knows the added and the schema's own properties", () => {
     expect(isUpsertEntityProperty("granularity_reason")).toBe(true);

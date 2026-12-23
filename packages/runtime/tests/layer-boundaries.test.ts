@@ -90,6 +90,75 @@ describe("@getkibi/runtime and @getkibi/mcp package boundary enforcement", () =>
     expect(specifiers(source)).toEqual(["@getkibi/cli/commands/after"]);
   });
 
+  const found = (source: string, from = file) =>
+    findForbiddenLayerImports(from, source, ["bad"]).map(
+      (violation) => violation.specifier,
+    );
+
+  test("reads a slash that follows no value as the start of a regex", () => {
+    // Each regex holds a quote: reading it as division would open a string and
+    // swallow the import after it.
+    for (const before of [
+      "",
+      "x = ",
+      "f(",
+      "return ",
+      "case ",
+      "typeof ",
+      "yield ",
+    ]) {
+      expect(found(`${before}/a"b/; import "bad";`)).toEqual(["bad"]);
+    }
+    expect(found(`x = /[a/"]/g; import "bad";`)).toEqual(["bad"]);
+  });
+
+  test("reads a slash that follows a value as division", () => {
+    // Read as a regex, the first slash would run to the second one and hide
+    // the require between them.
+    for (const value of ["n", "42", '"a"', "(a)", "a[0]", "{}", "<"]) {
+      expect(found(`x = 1; y = ${value} / 2; require("bad"); m / 2`)).toEqual([
+        "bad",
+      ]);
+    }
+  });
+
+  test("reads a regex that follows a division", () => {
+    // Read as a second division, the quote in the regex would open a string.
+    expect(found(`x = n / /"/.source.length; require("bad");`)).toEqual([
+      "bad",
+    ]);
+  });
+
+  test("reads an import whose specifier follows a comment", () => {
+    expect(found('import a from /* a */ "bad";')).toEqual(["bad"]);
+    expect(found('require(// a\n"bad");')).toEqual(["bad"]);
+  });
+
+  test("reads nothing inside regex and template literals as code", () => {
+    expect(found(`x = /a/ + 'require("bad")';`)).toEqual([]);
+    expect(found('x = `\\` require("bad")`;')).toEqual([]);
+    expect(found('x = `\\ require("bad")`;')).toEqual([]);
+    expect(found('x = `\\d require("bad")`;')).toEqual([]);
+  });
+
+  test("takes only a string in an import position as a specifier", () => {
+    expect(found('"use strict";\n')).toEqual([]);
+    expect(found('("bad")')).toEqual([]);
+    expect(found('require + "bad"')).toEqual([]);
+    expect(found('import bad from "./ok";')).toEqual([]);
+    expect(found('import "bad";\n')).toEqual(["bad"]);
+  });
+
+  test("resolves a relative specifier of a file given with backslashes", () => {
+    expect(
+      findForbiddenLayerImports(
+        "packages\\runtime\\src\\module.ts",
+        'import "../../cli/src/commands/a";',
+        FORBIDDEN_RUNTIME_IMPORT_PREFIXES,
+      ),
+    ).toHaveLength(1);
+  });
+
   test("packages/runtime/src never imports CLI command modules", () => {
     const runtimeSrcDir = path.join(REPO_ROOT, "packages/runtime/src");
     const violations = collectTsFiles(runtimeSrcDir).flatMap((file) =>

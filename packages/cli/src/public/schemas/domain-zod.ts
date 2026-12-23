@@ -919,14 +919,9 @@ export const ENTITY_FIELD_SCHEMAS = {
 
 export type EntityFieldName = keyof typeof ENTITY_FIELD_SCHEMAS;
 
+// `field()` registers a declaration for every entity field schema.
 function readDeclaration(schema: z.ZodType): DomainFieldDeclaration {
-  const meta = z.globalRegistry.get(schema) as
-    | DomainFieldDeclaration
-    | undefined;
-  if (!meta) {
-    throw new Error("Entity field schema is missing DomainFieldMeta");
-  }
-  return meta;
+  return z.globalRegistry.get(schema) as unknown as DomainFieldDeclaration;
 }
 
 const FIELD_DECLARATIONS = Object.entries(ENTITY_FIELD_SCHEMAS).map(

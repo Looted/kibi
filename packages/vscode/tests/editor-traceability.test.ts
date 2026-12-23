@@ -106,6 +106,41 @@ describe("manifest relationships", () => {
     expect(symbolRelationships({ id: "SYM-bare", title: "bare" })).toEqual([]);
   });
 
+  test("only type and target of a list item are read, and the keys after it", () => {
+    const { byId } = index(
+      workspace({
+        ".kb/symbols.yaml": `symbols:
+  - id: SYM-keys
+    relationships:
+      - type: implements
+        subtype: narrower
+        retarget: REQ-other
+        target: REQ-one
+      -  target:  REQ-two
+    title: a title long enough to be indented like a key of a list item
+    sourceFile: src/a/rather/long/path/to/keys.ts
+  - id: SYM-map
+    relationships:
+      note: not a list
+      type: implements
+    title: map
+`,
+      }),
+    );
+    expect(byId.get("SYM-keys")?.relationships).toEqual([
+      { type: "implements", target: "REQ-one" },
+      { type: "relates_to", target: "REQ-two" },
+    ]);
+    expect(byId.get("SYM-keys")?.title).toBe(
+      "a title long enough to be indented like a key of a list item",
+    );
+    expect(byId.get("SYM-keys")?.sourceFile).toEndWith(
+      "src/a/rather/long/path/to/keys.ts",
+    );
+    expect(byId.get("SYM-map")?.relationships).toEqual([]);
+    expect(byId.get("SYM-map")?.title).toBe("map");
+  });
+
   test("every relationship in this repository's manifest is read", () => {
     const repo = path.resolve(import.meta.dir, "../../..");
     const manifest = path.join(repo, ".kb", "symbols.yaml");
@@ -285,6 +320,10 @@ describe("source checkout MCP server", () => {
     freshHost();
     const plain = workspace({ [bin]: "" });
     expect(resolveKibiMcpServerCommand(plain, deps(plain))).toBeUndefined();
+    const unmarked = workspace({ [bin]: "", ".kb/config.json": "{}" });
+    expect(
+      resolveKibiMcpServerCommand(unmarked, deps(unmarked)),
+    ).toBeUndefined();
     const kibi = workspace({ [bin]: "", ".kb/manifest.json": "{}" });
     expect(resolveKibiMcpServerCommand(kibi, deps(kibi))).toEqual({
       command: "node",
