@@ -22,7 +22,6 @@
     kb_relationship/3,
     kb_storage_status/1,
     kb_save/0,
-    kb_entities_in_source/2,
     kb_retract_entity/1,
     kb_uri/1
 ]).
@@ -177,7 +176,9 @@ handle_rpc(list_relationships, Params, Result) :-
     (   ToFilter == none -> ToId = _ ; ToId = ToFilter ),
     findall(
         rel(RelType, FromId, ToId),
-        kb_relationship(RelType, FromId, ToId),
+        (   relationship_type(RelType),
+            kb_relationship(RelType, FromId, ToId)
+        ),
         AllRels
     ),
     sort(AllRels, SortedRels),
@@ -213,9 +214,11 @@ handle_rpc(storage_status, _Params, StatusDict) :-
 handle_rpc(save, _Params, _{saved: true}) :-
     kb_save.
 
+% Only the records written in this source: an entity that merely names or
+% implements the file is recorded somewhere else and stays.
 handle_rpc(retract_source, Params, _{retracted: Count, source: SourceAtom}) :-
     require_string_param(Params, source, SourceAtom),
-    kb_entities_in_source(SourceAtom, Ids),
+    findall(Id, entity_recorded_in(SourceAtom, Id), Ids),
     length(Ids, Count),
     forall(member(Id, Ids), kb_retract_entity(Id)).
 
@@ -285,6 +288,11 @@ matches_optional_tag(Expected, Props) :-
     normalize_match_atom(Tag, TagAtom),
     Expected == TagAtom,
     !.
+
+entity_recorded_in(Source, Id) :-
+    kb_entity_summary(Id, _, Props),
+    memberchk(source=Raw, Props),
+    normalize_match_atom(Raw, Source).
 
 normalize_match_atom(Value, Atom) :-
     (   atom(Value)
