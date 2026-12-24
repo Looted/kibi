@@ -30,6 +30,7 @@ logic_claims:
 id: REQ-kibi-test-obligation-coverage
 type: req
 approved_by: maintainer
+required_evidence: tested
 ---
 A test obligation must be reported covered only when a non-draft scenario of its requirement that expects the predicted outcome assumes facts stating that obligation's values.
 

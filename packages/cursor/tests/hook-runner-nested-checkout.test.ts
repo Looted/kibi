@@ -78,6 +78,24 @@ describe("cursor hooks and nested checkouts", () => {
     ).toStrictEqual({});
   });
 
+  test("a relative path is read from the folder the tool runs in", async () => {
+    const { cwd, nested, pluginData } = workspaceWithWorktree();
+    const edit = (folder: string) =>
+      runHook(
+        {
+          hook_event_name: "preToolUse",
+          cwd: folder,
+          workspace_roots: [cwd],
+          conversation_id: "n4",
+          tool_name: "Write",
+          tool_input: { file_path: ".kb/requirements/REQ-a.md" },
+        },
+        { pluginData },
+      );
+    expect(await edit(nested)).toStrictEqual({});
+    expect((await edit(cwd)).agent_message).toContain(".kb");
+  });
+
   test("an edit of the workspace's own source still gets the follow-up", async () => {
     const { cwd, pluginData } = workspaceWithWorktree();
     await runHook(

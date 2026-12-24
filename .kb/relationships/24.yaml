@@ -552,3 +552,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-73ecfeeeb0f1
+  - type: assumes
+    from: SCEN-yaml-rewrite-utc-timestamps
+    to: FACT-kibi-yaml-rewrite-timestamps-without-z
+    created_at: 2026-12-23T22:33:27.131Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-3ba5069c62bf

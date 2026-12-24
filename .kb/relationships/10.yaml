@@ -629,3 +629,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-6f287761d690
+  - type: covered_by
+    from: SYM-agent-core-classifyPath
+    to: TEST-kibi-hook-src-directory-names
+    created_at: 2026-12-23T23:35:39.974Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-a2e857179444

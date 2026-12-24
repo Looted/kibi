@@ -19,6 +19,7 @@
 import { load } from "js-yaml";
 import {
   Document,
+  type Node,
   Scalar,
   type Tags,
   isCollection,
@@ -113,6 +114,24 @@ const QUOTED_FOR_READER = {
   identify: () => false,
   resolve: (text: string) => text,
 };
+
+/**
+ * The node of a value Kibi writes into a document it edits in place, quoted as
+ * `stringifyYaml` quotes it. The writer's own option would requote the
+ * authored text around it too.
+ */
+export function writtenNode(doc: Document, value: unknown): Node {
+  const node = doc.createNode(value, { aliasDuplicateObjects: false });
+  visit(node, {
+    Scalar(_, scalar) {
+      const { value: text } = scalar;
+      if (typeof text === "string" && QUOTED_FOR_READER.test.test(text)) {
+        scalar.type = Scalar.QUOTE_SINGLE;
+      }
+    },
+  });
+  return node;
+}
 
 const TIMESTAMP_TAG = "tag:yaml.org,2002:timestamp";
 

@@ -615,3 +615,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-66f0a8fc822e
+  - type: executable_for
+    from: SYM-test-shared-mcp-launch-plan-end-to-end
+    to: TEST-shared-mcp-launch-plan-end-to-end
+    created_at: 2026-12-23T22:49:57.024Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-6af2eba639cf

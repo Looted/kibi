@@ -37,6 +37,7 @@ pair_reviews:
 approved_by: maintainer
 semantic_clauses:
   - Agent host hooks must not count a file below a nested Git checkout or Kibi workspace as a file of the enclosing workspace.
+required_evidence: tested
 ---
 Agent host hooks must not count a file below a nested Git checkout or Kibi workspace as a file of the enclosing workspace.
 

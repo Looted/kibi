@@ -566,3 +566,24 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-eac0dacd6a42
+  - type: validates
+    from: TEST-shared-hook-engine-advisory-end-to-end
+    to: REQ-shared-hook-engine-answer-every-hook
+    created_at: 2026-12-23T22:48:49.536Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-92b072decd4c
+  - type: validates
+    from: TEST-shared-hook-engine-advisory-end-to-end
+    to: SCEN-shared-hook-engine-advisory
+    created_at: 2026-12-23T22:48:49.653Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-34540770cf39
+  - type: validates
+    from: TEST-shared-hook-engine-advisory-end-to-end
+    to: SCEN-NEG-shared-hook-engine-advisory
+    created_at: 2026-12-23T22:48:49.678Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-6a51d64f6733

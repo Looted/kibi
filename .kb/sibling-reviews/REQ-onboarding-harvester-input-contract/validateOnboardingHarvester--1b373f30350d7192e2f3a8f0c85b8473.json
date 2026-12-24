@@ -4,8 +4,8 @@
   "sourceFile": "packages/plugin-sdk/src/validate-onboarding-harvester.ts",
   "symbol": "validateOnboardingHarvester",
   "verdict": "not_applicable",
-  "note": "validateOnboardingHarvester belongs to REQ-onboarding-harvester-validation-and-builtin (SDK runtime result/provider validation and the BuiltinOnboardingHarvester baseline) and does not implement REQ-onboarding-harvester-input-contract (SDK capability ID, closed enums, and doc/symbol input type definitions), which is owned by a separate layer.",
+  "note": "The function defines no identifier, enum or input shape; it checks the exported capability object and passes each harvest input through unchanged.",
   "statementHash": "sha256:a9fd5ab0bec929c046bebeffd984819d5d57674430c701a037954602a7344a98",
-  "codeHash": "sha256:98140a3fd597336c795c6e3cfea0198905fa305c6c8af3589764f22f9be7f666",
-  "recordedAt": "2026-12-22T23:38:58.970Z"
+  "codeHash": "sha256:c1d2bc781178efb46d925e693cd9963153d593e0e00cbc1d9a3f46ad63923f65",
+  "recordedAt": "2026-12-23T23:18:18.689Z"
 }

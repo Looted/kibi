@@ -16,7 +16,7 @@ semantic_inventory:
   - claim_key: CLAIM-4F42D994CD1A0482
     claim_text: The shared MCP launch plan must run the kibi-mcp bin of the project's own installation with the running Node executable, and must plan nothing in a workspace without .kb/manifest.json
     role: normative
-    status: missing
+    status: modeled
     span:
       start: 0
       end: 183
@@ -27,6 +27,7 @@ logic_claims:
 id: REQ-shared-mcp-launch-plan-run-kibi
 type: req
 approved_by: maintainer
+required_evidence: tested
 ---
 The shared MCP launch plan must run the kibi-mcp bin of the project's own installation with the running Node executable, and must plan nothing in a workspace without .kb/manifest.json.
 

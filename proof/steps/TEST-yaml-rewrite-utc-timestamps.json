@@ -1,0 +1,4 @@
+{
+  "test_id": "TEST-yaml-rewrite-utc-timestamps",
+  "steps": [["bun", "test", "--timeout", "600000", "./packages/cli/tests/consumer/yaml-rewrite.test.ts"]]
+}

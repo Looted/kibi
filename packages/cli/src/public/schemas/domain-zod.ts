@@ -963,9 +963,13 @@ export function deriveRelationshipJsonSchema(): Record<string, unknown> {
 /** A value as the TypeScript literal Biome would format it. */
 function literal(value: unknown, indent: string, used: number): string {
   if (Array.isArray(value)) {
-    const items = value.map((item) => JSON.stringify(item));
+    const items = value.map((item) =>
+      Array.isArray(item)
+        ? literal(item, `${indent}  `, indent.length + 2)
+        : literal(item, indent, 0),
+    );
     const flat = `[${items.join(", ")}]`;
-    if (used + flat.length + 1 <= 80) return flat;
+    if (used + flat.length + 1 <= 80 && !flat.includes("\n")) return flat;
     return `[\n${items.map((item) => `${indent}  ${item},`).join("\n")}\n${indent}]`;
   }
   if (value !== null && typeof value === "object") {
@@ -975,6 +979,13 @@ function literal(value: unknown, indent: string, used: number): string {
       return `${prefix}${literal(item, `${indent}  `, prefix.length)},`;
     });
     return `{\n${lines.join("\n")}\n${indent}}`;
+  }
+  if (
+    typeof value === "string" &&
+    value.includes('"') &&
+    !value.includes("'")
+  ) {
+    return `'${JSON.stringify(value).slice(1, -1).replaceAll('\\"', '"')}'`;
   }
   return JSON.stringify(value);
 }
@@ -989,6 +1000,7 @@ export function generateDomainTables(): string {
     "// GENERATED FROM domain-zod.ts — DO NOT EDIT.",
     "// Run `bun --filter @getkibi/cli run schema:generate` to regenerate.",
     'import type { DomainFieldMeta } from "./domain-codec.js";',
+    'import type { DomainRelationshipType } from "./domain-zod.js";',
     "",
     declare(
       "ENTITY_FIELD_CODEC",
@@ -1000,6 +1012,12 @@ export function generateDomainTables(): string {
       "RELATIONSHIP_JSON_SCHEMA",
       "Readonly<Record<string, unknown>>",
       deriveRelationshipJsonSchema(),
+    ),
+    "",
+    declare(
+      "VALID_RELATIONSHIP_RULES",
+      "ReadonlyArray<\n  readonly [DomainRelationshipType, string, string, (readonly string[])?]\n>",
+      VALID_RELATIONSHIP_RULES,
     ),
     "",
   ].join("\n");
