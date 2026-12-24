@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-vscode-kb-to-source",
+  "sourceFile": "packages/vscode/src/symbolIndex.ts",
+  "symbol": "queryRelationshipsViaCli",
+  "verdict": "not_applicable",
+  "note": "It queries relationships for Code Lens counts; tree navigation to source does not go through it.",
+  "statementHash": "sha256:9a955029bce94ad7b4f62ab31bf0edac802b40da8c06b1fa9f3247f6925b7ad9",
+  "codeHash": "sha256:ab9f51b7b2859cf12c57a73d0621a70d1e3a37feca6eb1922232ec6faea0db16",
+  "recordedAt": "2026-12-24T15:11:19.066Z"
+}

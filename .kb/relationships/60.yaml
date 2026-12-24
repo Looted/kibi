@@ -426,3 +426,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-b5f7cd9afb26
+  - type: assumes
+    from: SCEN-vscode-commands-without-a-shell-reject
+    to: FACT-assume-vscode-command-shell-gets-any-argument
+    created_at: 2026-12-24T14:36:59.340Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-4e1134a9053a

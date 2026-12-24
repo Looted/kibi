@@ -7457,6 +7457,8 @@ symbols:
       - type: covered_by
         target: TEST-vscode-traceability-coverage
       - type: implements
+        target: REQ-vscode-commands-without-a-shell
+      - type: implements
         target: REQ-vscode-traceability
   - id: SYM-rankEntities
     title: rankEntities
@@ -70965,3 +70967,182 @@ symbols:
     origin:
       kind: agent
       recorded_at: 2026-12-24T08:14:45.429Z
+  - id: SYM-kibi-cli-kibi-exec
+    title: KibiExec
+    status: active
+    sourceFile: packages/vscode/src/kibiCli.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-24T14:37:04.944Z
+  - id: SYM-kibi-cli-query-kibi
+    title: queryKibi
+    sourceFile: packages/vscode/src/kibiCli.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-24T14:37:15.940Z
+    relationships:
+      - type: covered_by
+        target: TEST-e2e-vscode-extension-lifecycle
+      - type: implements
+        target: REQ-vscode-commands-without-a-shell
+  - id: SYM-kibi-cli-is-cmd-safe-argument
+    title: isCmdSafeArgument
+    sourceFile: packages/vscode/src/kibiCli.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-24T14:37:17.803Z
+    relationships:
+      - type: covered_by
+        target: TEST-e2e-vscode-extension-lifecycle
+      - type: implements
+        target: REQ-vscode-commands-without-a-shell
+  - id: SYM-kibi-cli-exec-kibi
+    title: execKibi
+    sourceFile: packages/vscode/src/kibiCli.ts
+    status: active
+    origin:
+      kind: agent
+      recorded_at: 2026-12-24T14:37:19.804Z
+    relationships:
+      - type: covered_by
+        target: TEST-e2e-vscode-extension-lifecycle
+      - type: implements
+        target: REQ-vscode-commands-without-a-shell
+  - id: SYM-mcp-find-kibi-mcp-in-path
+    title: findKibiMcpInPath
+    sourceFile: packages/vscode/src/activation/mcp.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-24T14:37:21.896Z
+    relationships:
+      - type: covered_by
+        target: TEST-e2e-vscode-extension-lifecycle
+      - type: implements
+        target: REQ-vscode-commands-without-a-shell
+  - id: SYM-hover-provider-kibi-hover-provider-provide-hover
+    title: KibiHoverProvider.provideHover
+    sourceFile: packages/vscode/src/hoverProvider.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-24T14:37:45.835Z
+    relationships:
+      - type: covered_by
+        target: TEST-e2e-vscode-extension-lifecycle
+      - type: implements
+        target: REQ-vscode-hover-no-command-links-from-kb-text
+  - id: SYM-helpers-build-hover-markdown
+    title: buildHoverMarkdown
+    sourceFile: packages/vscode/src/helpers.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-24T14:37:48.201Z
+    relationships:
+      - type: covered_by
+        target: TEST-e2e-vscode-extension-lifecycle
+      - type: implements
+        target: REQ-vscode-hover-no-command-links-from-kb-text
+  - id: SYM-vscode-hover-provider
+    title: KibiHoverProvider
+    sourceFile: packages/vscode/src/hoverProvider.ts
+    status: active
+    symbol_role: behavioral
+    granularity_reason: extractor-miss
+    origin:
+      kind: agent
+      recorded_at: 2026-12-24T14:37:53.226Z
+    relationships:
+      - type: covered_by
+        target: TEST-e2e-vscode-extension-lifecycle
+      - type: implements
+        target: REQ-vscode-commands-without-a-shell
+  - id: SYM-ci-cancelled-run-conditions
+    title: Job and step conditions (.github/workflows/ci.yml)
+    status: active
+    sourceFile: .github/workflows/ci.yml
+    symbol_role: config
+    granularity_reason: config-artifact
+    tags:
+      - ci
+    origin:
+      kind: agent
+      recorded_at: 2026-12-24T13:48:47.129Z
+    relationships:
+      - type: covered_by
+        target: TEST-ci-required-checks-workflow-contract
+      - type: implements
+        target: REQ-ci-cancelled-run-stops
+  - id: SYM-proof-cancelled-run-conditions
+    title: Job and step conditions (.github/workflows/proof.yml)
+    status: active
+    sourceFile: .github/workflows/proof.yml
+    symbol_role: config
+    granularity_reason: config-artifact
+    tags:
+      - ci
+    origin:
+      kind: agent
+      recorded_at: 2026-12-24T13:48:51.949Z
+    relationships:
+      - type: covered_by
+        target: TEST-ci-required-checks-workflow-contract
+      - type: implements
+        target: REQ-ci-cancelled-run-stops
+  - id: SYM-release-pack-cancelled-run-conditions
+    title: Job and step conditions (.github/workflows/release-pack.yml)
+    status: active
+    sourceFile: .github/workflows/release-pack.yml
+    symbol_role: config
+    granularity_reason: config-artifact
+    tags:
+      - ci
+    origin:
+      kind: agent
+      recorded_at: 2026-12-24T13:48:56.647Z
+    relationships:
+      - type: covered_by
+        target: TEST-ci-required-checks-workflow-contract
+      - type: implements
+        target: REQ-ci-cancelled-run-stops
+  - id: SYM-release-smoke-cancelled-run-conditions
+    title: Job and step conditions (.github/workflows/release-smoke.yml)
+    status: active
+    sourceFile: .github/workflows/release-smoke.yml
+    symbol_role: config
+    granularity_reason: config-artifact
+    tags:
+      - ci
+    origin:
+      kind: agent
+      recorded_at: 2026-12-24T13:49:01.152Z
+    relationships:
+      - type: covered_by
+        target: TEST-ci-required-checks-workflow-contract
+      - type: implements
+        target: REQ-ci-cancelled-run-stops
+  - id: SYM-swipl-build-cancelled-run-conditions
+    title: Job and step conditions (.github/workflows/swipl-build.yml)
+    status: active
+    sourceFile: .github/workflows/swipl-build.yml
+    symbol_role: config
+    granularity_reason: config-artifact
+    tags:
+      - ci
+    origin:
+      kind: agent
+      recorded_at: 2026-12-24T13:49:06.363Z
+    relationships:
+      - type: covered_by
+        target: TEST-ci-required-checks-workflow-contract
+      - type: implements
+        target: REQ-ci-cancelled-run-stops

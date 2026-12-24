@@ -496,3 +496,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-e7f79ee9515b
+  - type: implements
+    from: SYM-ci-cancelled-run-conditions
+    to: REQ-ci-cancelled-run-stops
+    created_at: 2026-12-24T13:48:48.995Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-b22db594db88
+  - type: covered_by
+    from: SYM-ci-cancelled-run-conditions
+    to: TEST-ci-required-checks-workflow-contract
+    created_at: 2026-12-24T13:48:49.016Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-84d6cb00dc83

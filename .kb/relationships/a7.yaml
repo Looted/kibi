@@ -409,3 +409,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-863306e215fc
+  - type: implements
+    from: SYM-vscode-hover-provider
+    to: REQ-vscode-commands-without-a-shell
+    created_at: 2026-12-24T14:37:54.800Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-7059cfce7aa7
+  - type: covered_by
+    from: SYM-vscode-hover-provider
+    to: TEST-e2e-vscode-extension-lifecycle
+    created_at: 2026-12-24T14:37:54.822Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-fd362916d3c5

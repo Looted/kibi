@@ -1,8 +1,11 @@
 name: CI
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  # A newer push supersedes a pull request run, so the stale run stops. Every
+  # other run (develop pushes, manual runs) gets a group of its own commit, so
+  # neither a running nor a pending develop run is cancelled or replaced.
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
@@ -82,7 +85,7 @@ jobs:
 
   ci-typecheck-build:
     needs: [reuse]
-    if: ${{ always() && (needs.reuse.result == 'skipped' || needs.reuse.outputs.execute != 'false') }}
+    if: ${{ !cancelled() && (needs.reuse.result == 'skipped' || needs.reuse.outputs.execute != 'false') }}
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
@@ -187,7 +190,7 @@ jobs:
   # runs it. See .github/workflows/swipl-ci-bundle.yml.
   swipl-bundle:
     needs: [reuse]
-    if: ${{ always() && (needs.reuse.result == 'skipped' || needs.reuse.outputs.execute != 'false') && !inputs.skip_tests }}
+    if: ${{ !cancelled() && (needs.reuse.result == 'skipped' || needs.reuse.outputs.execute != 'false') && !inputs.skip_tests }}
     uses: ./.github/workflows/swipl-ci-bundle.yml
 
   # The unit suite runs as cost-balanced partitions in parallel jobs (see
@@ -201,7 +204,7 @@ jobs:
     needs: [reuse, swipl-bundle]
     runs-on: ubuntu-latest
     timeout-minutes: 40
-    if: ${{ always() && (needs.reuse.result == 'skipped' || needs.reuse.outputs.execute != 'false') && !inputs.skip_tests && needs.swipl-bundle.result == 'success' }}
+    if: ${{ !cancelled() && (needs.reuse.result == 'skipped' || needs.reuse.outputs.execute != 'false') && !inputs.skip_tests && needs.swipl-bundle.result == 'success' }}
     strategy:
       fail-fast: false
       matrix:
@@ -281,7 +284,7 @@ jobs:
     timeout-minutes: 15
     # Runs even when a partition fails so this check reports the failure
     # instead of showing as skipped. A reused train skips it with the partitions.
-    if: ${{ always() && !cancelled() && !inputs.skip_tests && github.actor != 'nektos/act' && (needs.reuse.result == 'skipped' || needs.reuse.outputs.execute != 'false') }}
+    if: ${{ !cancelled() && !inputs.skip_tests && github.actor != 'nektos/act' && (needs.reuse.result == 'skipped' || needs.reuse.outputs.execute != 'false') }}
     steps:
       - name: Require every partition to pass
         if: ${{ needs.ci-unit-coverage.result != 'success' }}
@@ -386,7 +389,7 @@ jobs:
     needs: [reuse]
     runs-on: ubuntu-latest
     timeout-minutes: 25
-    if: ${{ always() && (needs.reuse.result == 'skipped' || needs.reuse.outputs.execute != 'false') && !inputs.skip_tests }}
+    if: ${{ !cancelled() && (needs.reuse.result == 'skipped' || needs.reuse.outputs.execute != 'false') && !inputs.skip_tests }}
     # The one job that keeps testing a system SWI-Prolog: installed by
     # scripts/ci-install-swi-prolog.sh, found on PATH, and selected explicitly
     # with KIBI_SWIPL=system so the bundle can never be used here. Every other
@@ -447,7 +450,7 @@ jobs:
 
   ci-package-contract:
     needs: [reuse]
-    if: ${{ always() && (needs.reuse.result == 'skipped' || needs.reuse.outputs.execute != 'false') }}
+    if: ${{ !cancelled() && (needs.reuse.result == 'skipped' || needs.reuse.outputs.execute != 'false') }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -548,7 +551,7 @@ jobs:
   packed-e2e-cli-regression:
     runs-on: ubuntu-latest
     needs: [reuse, ci-package-contract, prolog-unit-coverage]
-    if: ${{ always() && (needs.reuse.result == 'skipped' || needs.reuse.outputs.execute != 'false') && github.actor != 'nektos/act' && !inputs.skip_tests && needs.ci-package-contract.result == 'success' && needs.prolog-unit-coverage.result == 'success' }}
+    if: ${{ !cancelled() && (needs.reuse.result == 'skipped' || needs.reuse.outputs.execute != 'false') && github.actor != 'nektos/act' && !inputs.skip_tests && needs.ci-package-contract.result == 'success' && needs.prolog-unit-coverage.result == 'success' }}
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -594,7 +597,7 @@ jobs:
   packed-e2e-mcp-regression:
     runs-on: ubuntu-latest
     needs: [reuse, ci-package-contract, prolog-unit-coverage]
-    if: ${{ always() && (needs.reuse.result == 'skipped' || needs.reuse.outputs.execute != 'false') && github.actor != 'nektos/act' && !inputs.skip_tests && needs.ci-package-contract.result == 'success' && needs.prolog-unit-coverage.result == 'success' }}
+    if: ${{ !cancelled() && (needs.reuse.result == 'skipped' || needs.reuse.outputs.execute != 'false') && github.actor != 'nektos/act' && !inputs.skip_tests && needs.ci-package-contract.result == 'success' && needs.prolog-unit-coverage.result == 'success' }}
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -641,7 +644,7 @@ jobs:
   packed-e2e-tarball-verify:
     runs-on: ubuntu-latest
     needs: [reuse, ci-package-contract, prolog-unit-coverage]
-    if: ${{ always() && (needs.reuse.result == 'skipped' || needs.reuse.outputs.execute != 'false') && github.actor != 'nektos/act' && !inputs.skip_tests && needs.ci-package-contract.result == 'success' && needs.prolog-unit-coverage.result == 'success' }}
+    if: ${{ !cancelled() && (needs.reuse.result == 'skipped' || needs.reuse.outputs.execute != 'false') && github.actor != 'nektos/act' && !inputs.skip_tests && needs.ci-package-contract.result == 'success' && needs.prolog-unit-coverage.result == 'success' }}
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -686,7 +689,7 @@ jobs:
   packed-e2e-branch-workflow:
     runs-on: ubuntu-latest
     needs: [reuse, ci-package-contract, prolog-unit-coverage]
-    if: ${{ always() && (needs.reuse.result == 'skipped' || needs.reuse.outputs.execute != 'false') && github.actor != 'nektos/act' && !inputs.skip_tests && needs.ci-package-contract.result == 'success' && needs.prolog-unit-coverage.result == 'success' }}
+    if: ${{ !cancelled() && (needs.reuse.result == 'skipped' || needs.reuse.outputs.execute != 'false') && github.actor != 'nektos/act' && !inputs.skip_tests && needs.ci-package-contract.result == 'success' && needs.prolog-unit-coverage.result == 'success' }}
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -727,7 +730,7 @@ jobs:
   packed-e2e-windows-system-swipl:
     runs-on: windows-2025
     needs: [reuse, ci-package-contract, prolog-unit-coverage]
-    if: ${{ always() && (needs.reuse.result == 'skipped' || needs.reuse.outputs.execute != 'false') && github.actor != 'nektos/act' && !inputs.skip_tests && needs.ci-package-contract.result == 'success' && needs.prolog-unit-coverage.result == 'success' }}
+    if: ${{ !cancelled() && (needs.reuse.result == 'skipped' || needs.reuse.outputs.execute != 'false') && github.actor != 'nektos/act' && !inputs.skip_tests && needs.ci-package-contract.result == 'success' && needs.prolog-unit-coverage.result == 'success' }}
     timeout-minutes: 30
     defaults:
       run:
@@ -764,7 +767,7 @@ jobs:
     name: ci-node-runtime-matrix (${{ matrix.os }}, node ${{ matrix.node }})
     runs-on: ${{ matrix.os }}
     needs: [reuse, ci-package-contract, prolog-unit-coverage]
-    if: ${{ always() && (needs.reuse.result == 'skipped' || needs.reuse.outputs.execute != 'false') && github.actor != 'nektos/act' && !inputs.skip_tests && needs.ci-package-contract.result == 'success' && needs.prolog-unit-coverage.result == 'success' }}
+    if: ${{ !cancelled() && (needs.reuse.result == 'skipped' || needs.reuse.outputs.execute != 'false') && github.actor != 'nektos/act' && !inputs.skip_tests && needs.ci-package-contract.result == 'success' && needs.prolog-unit-coverage.result == 'success' }}
     timeout-minutes: 30
     defaults:
       run:
@@ -814,7 +817,7 @@ jobs:
     needs: [reuse, swipl-bundle]
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    if: ${{ always() && (needs.reuse.result == 'skipped' || needs.reuse.outputs.execute != 'false') && !inputs.skip_tests && needs.swipl-bundle.result == 'success' }}
+    if: ${{ !cancelled() && (needs.reuse.result == 'skipped' || needs.reuse.outputs.execute != 'false') && !inputs.skip_tests && needs.swipl-bundle.result == 'success' }}
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -833,7 +836,7 @@ jobs:
         run: bun run test:coverage:prolog
 
       - name: Upload Prolog coverage artifact
-        if: ${{ always() && github.actor != 'nektos/act' }}
+        if: ${{ !cancelled() && github.actor != 'nektos/act' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: prolog-coverage
@@ -848,7 +851,7 @@ jobs:
     needs: [reuse, swipl-bundle]
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    if: ${{ always() && (needs.reuse.result == 'skipped' || needs.reuse.outputs.execute != 'false') && !inputs.skip_tests && needs.swipl-bundle.result == 'success' }}
+    if: ${{ !cancelled() && (needs.reuse.result == 'skipped' || needs.reuse.outputs.execute != 'false') && !inputs.skip_tests && needs.swipl-bundle.result == 'success' }}
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -912,7 +915,7 @@ jobs:
     needs: [reuse, swipl-bundle]
     runs-on: ubuntu-latest
     timeout-minutes: 40
-    if: ${{ always() && (needs.reuse.result == 'skipped' || needs.reuse.outputs.execute != 'false') && !inputs.skip_tests && needs.swipl-bundle.result == 'success' }}
+    if: ${{ !cancelled() && (needs.reuse.result == 'skipped' || needs.reuse.outputs.execute != 'false') && !inputs.skip_tests && needs.swipl-bundle.result == 'success' }}
     strategy:
       fail-fast: false
       matrix:
@@ -990,7 +993,7 @@ jobs:
     needs: [reuse, swipl-bundle]
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    if: ${{ always() && (needs.reuse.result == 'skipped' || needs.reuse.outputs.execute != 'false') && !inputs.skip_tests && needs.swipl-bundle.result == 'success' }}
+    if: ${{ !cancelled() && (needs.reuse.result == 'skipped' || needs.reuse.outputs.execute != 'false') && !inputs.skip_tests && needs.swipl-bundle.result == 'success' }}
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -1031,7 +1034,7 @@ jobs:
     needs: [reuse, swipl-bundle]
     runs-on: ubuntu-latest
     timeout-minutes: 25
-    if: ${{ always() && (needs.reuse.result == 'skipped' || needs.reuse.outputs.execute != 'false') && !inputs.skip_tests && needs.swipl-bundle.result == 'success' }}
+    if: ${{ !cancelled() && (needs.reuse.result == 'skipped' || needs.reuse.outputs.execute != 'false') && !inputs.skip_tests && needs.swipl-bundle.result == 'success' }}
     env:
       JUDGE_RANGE: ${{ github.event_name == 'pull_request' && github.base_ref == 'develop' && 'true' || 'false' }}
     steps:
@@ -1115,7 +1118,7 @@ jobs:
     needs: [reuse, swipl-bundle]
     runs-on: ubuntu-latest
     timeout-minutes: 80
-    if: ${{ always() && (needs.reuse.result == 'skipped' || needs.reuse.outputs.execute != 'false') && !inputs.skip_tests && needs.swipl-bundle.result == 'success' }}
+    if: ${{ !cancelled() && (needs.reuse.result == 'skipped' || needs.reuse.outputs.execute != 'false') && !inputs.skip_tests && needs.swipl-bundle.result == 'success' }}
     strategy:
       fail-fast: false
       matrix:
@@ -1189,7 +1192,7 @@ jobs:
     needs: [reuse, swipl-bundle]
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    if: ${{ always() && (needs.reuse.result == 'skipped' || needs.reuse.outputs.execute != 'false') && !inputs.skip_tests && needs.swipl-bundle.result == 'success' }}
+    if: ${{ !cancelled() && (needs.reuse.result == 'skipped' || needs.reuse.outputs.execute != 'false') && !inputs.skip_tests && needs.swipl-bundle.result == 'success' }}
     env:
       KIBI_DIFFERENTIAL_CACHE: ${{ github.workspace }}/.kibi-differential-cache
     steps:
@@ -1251,7 +1254,7 @@ jobs:
   ci-install-matrix:
     name: ci-install-matrix (${{ matrix.manager }})
     needs: [reuse, ci-package-contract]
-    if: ${{ always() && (needs.reuse.result == 'skipped' || needs.reuse.outputs.execute != 'false') && github.actor != 'nektos/act' && !inputs.skip_tests && needs.ci-package-contract.result == 'success' }}
+    if: ${{ !cancelled() && (needs.reuse.result == 'skipped' || needs.reuse.outputs.execute != 'false') && github.actor != 'nektos/act' && !inputs.skip_tests && needs.ci-package-contract.result == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
     strategy:
@@ -1327,7 +1330,7 @@ jobs:
   # deprecated, engine) or unlinked bin when the tarballs are installed.
   ci-release-dry-run:
     needs: [reuse, swipl-bundle]
-    if: ${{ always() && (needs.reuse.result == 'skipped' || needs.reuse.outputs.execute != 'false') && github.actor != 'nektos/act' && !inputs.skip_tests && needs.swipl-bundle.result == 'success' }}
+    if: ${{ !cancelled() && (needs.reuse.result == 'skipped' || needs.reuse.outputs.execute != 'false') && github.actor != 'nektos/act' && !inputs.skip_tests && needs.swipl-bundle.result == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
@@ -1384,6 +1387,8 @@ jobs:
   # The one exception is a recorded reuse: the reuse job proved this checkout's
   # git tree is the tree a member pull request already passed, and the other
   # jobs were skipped because of that. A skip for any other reason fails.
+  # always(), unlike every other job: a required check that is skipped counts
+  # as passing, so a cancelled run has to report its failure.
   ci-required:
     name: ci-required
     if: ${{ always() && github.actor != 'nektos/act' }}
