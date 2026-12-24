@@ -390,9 +390,14 @@ function* writtenNames(
       const sub = subIndex >= 0 ? args[subIndex] : undefined;
       const subArgs = subIndex >= 0 ? args.slice(subIndex + 1) : [];
       if (sub === "rm") {
-        yield* operandsSkipping(subArgs, new Set());
-      } else if (only === "removes") {
-      } else if (sub === "restore") {
+        // With --cached the file itself stays as it was.
+        if (!subArgs.includes("--cached"))
+          yield* operandsSkipping(subArgs, new Set());
+        continue;
+      }
+      // No other Git command here removes a file.
+      if (only === "removes") continue;
+      if (sub === "restore") {
         yield* operandsSkipping(subArgs, GIT_RESTORE_VALUE_FLAGS);
       } else if (sub === "checkout") {
         const dashIndex = subArgs.indexOf("--");
