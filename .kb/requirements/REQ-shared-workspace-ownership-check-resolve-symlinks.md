@@ -16,7 +16,7 @@ semantic_inventory:
   - claim_key: CLAIM-10533CD7B347B423
     claim_text: The shared workspace ownership check must resolve symlinks and must not own a file below a nested Git checkout or Kibi workspace
     role: normative
-    status: missing
+    status: modeled
     span:
       start: 0
       end: 128
@@ -27,6 +27,7 @@ logic_claims:
 id: REQ-shared-workspace-ownership-check-resolve-symlinks
 type: req
 approved_by: maintainer
+required_evidence: tested
 ---
 The shared workspace ownership check must resolve symlinks and must not own a file below a nested Git checkout or Kibi workspace.
 

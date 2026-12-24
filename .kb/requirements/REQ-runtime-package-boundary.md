@@ -32,6 +32,7 @@ logic_claims:
 id: REQ-runtime-package-boundary
 type: req
 approved_by: maintainer
+required_evidence: tested
 ---
 Source files of @getkibi/runtime must not import CLI command modules, and @getkibi/mcp must not declare or import @getkibi/cli.
 

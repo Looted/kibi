@@ -78,19 +78,35 @@ export function resolveKibiWorkspace(
   return { root: start, optedIn: false };
 }
 
+/** Most symlinks followed to a path that does not exist, as the kernel does. */
+const MAX_LINK_HOPS = 40;
+
+function linkTargetOf(entry: string): string | undefined {
+  try {
+    return fs.readlinkSync(entry);
+  } catch {
+    return undefined;
+  }
+}
+
 /**
  * `target` with every symlink resolved. A path that does not exist yet keeps
- * its missing tail below the nearest ancestor that does.
+ * its missing tail below the nearest ancestor that does, and a symlink to a
+ * missing file is still followed: a write through it creates that file.
  */
-export function realPathOf(target: string): string {
+export function realPathOf(target: string, hops = 0): string {
   const resolved = path.resolve(target);
   try {
     return fs.realpathSync(resolved);
   } catch {
     const parent = path.dirname(resolved);
-    return parent === resolved
-      ? resolved
-      : path.join(realPathOf(parent), path.basename(resolved));
+    if (parent === resolved) return resolved;
+    const realParent = realPathOf(parent, hops);
+    const entry = path.join(realParent, path.basename(resolved));
+    const link = linkTargetOf(entry);
+    return link === undefined || hops >= MAX_LINK_HOPS
+      ? entry
+      : realPathOf(path.resolve(realParent, link), hops + 1);
   }
 }
 

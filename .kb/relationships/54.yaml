@@ -608,3 +608,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-691467903936
+  - type: covered_by
+    from: SYM-hook-engine-hook-decision
+    to: TEST-shared-hook-engine-advisory-end-to-end
+    created_at: 2026-12-23T22:55:03.982Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-657db0c7b07a

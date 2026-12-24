@@ -7,6 +7,6 @@
       "./packages/agent-core/tests/nested-checkout-paths.test.ts",
       "./packages/cursor/tests/hook-runner-nested-checkout.test.ts"
     ],
-    ["node", "--test", "packages/vibe/tests/guard.test.mjs"]
+    ["node", "--experimental-strip-types", "--test", "packages/vibe/tests/guard.test.ts"]
   ]
 }

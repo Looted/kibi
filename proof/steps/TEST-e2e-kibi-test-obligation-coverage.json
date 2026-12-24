@@ -4,7 +4,7 @@
     [
       "node",
       "scripts/run-proof-packed-e2e.mjs",
-      "documentation/tests/e2e/packed/test-obligation-coverage.test.ts"
+      "documentation/tests/e2e/packed/derived-test-obligations.test.ts"
     ]
   ]
 }
