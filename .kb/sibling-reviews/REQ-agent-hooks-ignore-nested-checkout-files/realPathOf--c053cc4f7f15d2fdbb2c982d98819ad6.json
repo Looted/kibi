@@ -7,6 +7,6 @@
   "testId": "TEST-agent-core-hook-engine",
   "note": "Resolves every symlink before the boundary walk, so a link into a nested checkout is judged at its real location and still refused.",
   "statementHash": "sha256:18755b54e9b5eb75c7a0ae08338050bf101c138d42cd363de4600f27d97d436e",
-  "codeHash": "sha256:3a840a2c9b9c0ff12ddee457bed5ff7ba84cc7119c0c499d33c3fb66e6056705",
-  "recordedAt": "2026-12-23T23:25:27.074Z"
+  "codeHash": "sha256:98355ae3b9e849b9e31d2da83f8c6f97670502ef67609672540e9876f49b68b1",
+  "recordedAt": "2026-12-24T01:33:01.069Z"
 }
