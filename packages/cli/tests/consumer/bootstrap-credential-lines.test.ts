@@ -207,6 +207,48 @@ describe("kibi plan-bootstrap and documentation that holds credentials", () => {
     );
   });
 
+  test("withholds further credential words and pairs after signing in", () => {
+    // Each pair is a line and the text of it that must appear nowhere.
+    const withheld = [
+      ["The lab passkey must be Harbor-Lily-80.", "Harbor-Lily"],
+      ["The wallet seed phrase must be orbit lemon canyon.", "orbit lemon"],
+      ["The LDAP client must use bind pw Nickel-Swan-3.", "Nickel-Swan"],
+      ["The console must be reached as root / calvin.", "calvin"],
+      ["The viewer account must be viewer / Cobalt-Rook-25.", "Cobalt-Rook"],
+      ["The controller default must stay ubnt/ubnt here.", "ubnt"],
+    ] as const;
+    const data = planFor([
+      "# Appliances",
+      "",
+      ...withheld.map(([line]) => line),
+    ]);
+
+    const answer = JSON.stringify(data);
+    for (const [, text] of withheld) expect(answer).not.toContain(text);
+    expect(data.suppressedCandidates).toEqual(
+      withheld.map((_, index) => ({
+        candidateId: "",
+        sourcePath: `docs/operations.md#L${index + 3}`,
+        entityType: "",
+        reason: "credential_like",
+      })),
+    );
+  });
+
+  test("plans rules that write ports, versions, tags and paths", () => {
+    const rules = [
+      "The default ports must be http/8080 and https/8443.",
+      "The default image must be node:20-alpine.",
+      "The admin service must listen on localhost:9090.",
+      "The admin API must be served under /api/v2.",
+    ];
+    const data = planFor(["# Services", "", ...rules]);
+
+    const answer = JSON.stringify(data);
+    for (const rule of rules) expect(answer).toContain(rule.slice(0, -1));
+    expect(data.suppressedCandidates).toEqual([]);
+  });
+
   test("plans rules that name no credential", () => {
     const rules = [
       "Sessions must expire after one hour.",

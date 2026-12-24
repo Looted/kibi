@@ -390,14 +390,11 @@ describe("looksLikeCredentialText and written account pairs", () => {
   it.each([
     "The default admin should be admin:Ferrous-Quill-7.",
     "The default user must be admin with Opal-Fjord-2.",
-    "The administrator is ops / v9.",
-    "For root use ops/a!",
-    "Each user gets ops:`b@`",
+    "The administrator is ops / v9x.",
     "The service account is bot:**x#1**",
     "The service-account is bot:x$",
     "The service_account is bot:x%",
     "The serviceaccount is bot:x^",
-    "The default is ops:x&y",
     "The admin is ops:x+",
     "The admin is ops:x=",
     "The admin is ops:x~",
@@ -479,7 +476,6 @@ describe("credentialTableRows", () => {
 describe("looksLikeCredentialText and spaced account pairs", () => {
   it.each([
     "The default admin should be admin: Ferrous-Quill-7.",
-    "The default: x9",
     "The administrator: x9",
     "For root : x! only",
     "The user / x9",
@@ -552,5 +548,168 @@ describe("credentialTableRows in other languages", () => {
     expect([
       ...credentialTableRows([header, "|---|---|", "| ops | a |"]),
     ]).toStrictEqual([]);
+  });
+});
+
+describe("looksLikeCredentialText: which written pairs count", () => {
+  it.each([
+    // The first half is an account's name.
+    "root: x9",
+    "superuser / x9",
+    "guest/x9",
+    "account:x9",
+    "login x9y:z is not it, but smtp_user / Crane15 is",
+    "billing-admin: x9",
+    "xx_login: x9",
+    // It follows a word for an account.
+    "The superuser must be elastic / Wake62.",
+    "The operator account should be kibana / Gale8.",
+    "The viewer account must be viewer / Rook25.",
+    "Superuser — elastic / Wake62",
+    "Superuser - elastic / Wake62",
+    "Superuser – elastic / Wake62",
+    "Superuser = elastic / Wake62",
+    "Superuser: elastic / Wake62",
+    "Logins as elastic / Wake62",
+    "Credentials are elastic / Wake62",
+    "The login shall be elastic / Wake62.",
+    "The login will be elastic / Wake62.",
+    "The `login` **is** `elastic` / `Wake62`.",
+    "Accounts elastic / Wake62",
+    "ROOT IS elastic / Wake62",
+    // Or follows signing in "as".
+    "Reached as uploader using Finch6.",
+    "It is logged in as uploader with Finch6.",
+    "It logs in as uploader and Finch6.",
+    "Signed in as uploader / Finch6.",
+    "Sign in as uploader / Finch6.",
+    "Engineers ssh as uploader / Finch6.",
+    "Engineers ssh in as uploader / Finch6.",
+    "Engineers sshed-in as uploader / Finch6.",
+    // Letters only, after signing in or on a login line.
+    "The console must be reached as root / calvin.",
+    "Engineers ssh in as admin:toor",
+    "REACHED AS root / calvin",
+    "The default must stay ubnt/ubnt on the bench.",
+    "Credentials: ubnt : UBNT",
+    "The login stays pi/pi.",
+    // Trailing punctuation does not make it a port or a version.
+    "root / Wake62?",
+    "root / Wake62...",
+    "root / Wake62]",
+    "root / Wake62>",
+    "The default must stay admin/admin.",
+    "The default must stay admin/ADMIN.",
+    // Only a whole port, version, measure or tag is not a secret.
+    "root: 123456",
+    "root: x9.1",
+    "root: 2.1x!",
+    "root: 30seconds",
+    "root: 20-Alpine9",
+    "root: 9=x",
+    "root: v2x",
+    "root: 1.2.3+b!",
+  ])("withholds %s", (line) => {
+    expect(looksLikeCredentialText(line)).toBe(true);
+  });
+
+  it.each([
+    // Neither an account's name nor after a word for one.
+    "The default: 100",
+    "(default: 2000ms)",
+    "The default timeout should be 30s/60s for read/write.",
+    "The default ports must be http/8080 and https/8443.",
+    "The user agent must be kibi/2.1.",
+    "The default image must be node:20-alpine.",
+    "The admin service must listen on localhost:9090.",
+    "The user service should call the billing API with retries=3.",
+    "The default compose file must pin postgres:16.2.",
+    "The admin API must be served under /api/v2.",
+    "The service account must have roles/viewer on the project.",
+    "The service must run as user 1000:1000.",
+    // A second half that is not a secret.
+    "root: 80",
+    "root: 65535",
+    "root: v2",
+    "root: 2.1",
+    "root: v1.2.3-rc.1",
+    "root: 1.2+build",
+    "root: 2000ms",
+    "root: 30s",
+    "root: 5m",
+    "root: 2h",
+    "root: 7d",
+    "root: 3x",
+    "root: 99%",
+    "root: 1.5gb",
+    "root: 10MiB",
+    "root: 20-alpine",
+    "root: 3.19-slim.bookworm",
+    "root: retries=3",
+    "root: /srv/app2",
+    "root: src/v2",
+    "root: 80.",
+    "root: 80...",
+    "root: v12",
+    "root: 10.2",
+    "root: 2.10",
+    "root: 1.25gb",
+    "root: retries=30",
+    "The bench stays admin/admin.",
+    "The default must stay admin/toor.",
+    // Letters only, with no sign-in and no matching pair.
+    "root / calvin",
+    "Reached as uploader / calvin.",
+    "Reached as root and calvin.",
+    "Accounts are read/write.",
+    "The default must stay read/write.",
+    "The bench stays ubnt/ubnt.",
+    "The default must stay ab/ab.",
+    "The default must stay ubnt and ubnt.",
+    "Ssh in as root and reboot.",
+  ])("keeps %s", (line) => {
+    expect(looksLikeCredentialText(line)).toBe(false);
+  });
+});
+
+describe("looksLikeCredentialText and further credential words", () => {
+  it.each([
+    "The passkey must be x.",
+    "The pass key must be x.",
+    "The WPA2 PSK must be x.",
+    "The PSKs rotate.",
+    "A pre-shared key.",
+    "A preshared key.",
+    "The wallet seed phrase.",
+    "The recovery_phrase.",
+    "The mnemonic.",
+    "The TOTP backup codes.",
+    "A recovery-code.",
+    "The htpasswd entry.",
+    "The door code must be 7319.",
+    "The gate code.",
+    "The alarm-code.",
+    "The keypad code.",
+    "The safe combination.",
+    "The bind pw is x.",
+    "The bindpw x.",
+    "Leave it at changeme.",
+    "Use pw Swan3 here.",
+    'Use PW "Swan9" here.',
+    "Use pw  'x!' here.",
+    "The hook https://hooks.slack.com/services/T0001/B0002/XyZaBcDeFg.",
+  ])("withholds %s", (line) => {
+    expect(looksLikeCredentialText(line)).toBe(true);
+  });
+
+  it.each([
+    "The app should read the `pw` field from the sealed config.",
+    "Use xpw Swan3 here.",
+    "Use pw here.",
+    "The upsk value.",
+    "The door codes are documented.".replace("door codes", "barcodes"),
+    "The hooks.slack.com/services/short path.",
+  ])("keeps %s", (line) => {
+    expect(looksLikeCredentialText(line)).toBe(false);
   });
 });

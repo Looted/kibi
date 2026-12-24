@@ -6,18 +6,29 @@ export const CREDENTIAL_URL_RE = /:\/\/[^/\s:@]+:(?![.…<${*])[^/\s@]+@/;
 const PUBLISHED_DIGEST_RE = /\bsha(?:1|256|384|512)-[A-Za-z0-9+/]{20,}={0,2}/gi;
 // Issued key formats that are credentials wherever they appear.
 const ISSUED_KEY_RE =
-  /\b(?:(?:sk|pk|rk)_(?:live|test)_[A-Za-z0-9]{6,}|gh[pousr]_[A-Za-z0-9]{16,}|github_pat_\w{20,}|AKIA[0-9A-Z]{16}|xox[abprs]-[A-Za-z0-9-]{10,}|eyJ[\w-]{8,}\.[\w-]{8,}\.[\w-]{8,})/;
+  /\b(?:(?:sk|pk|rk)_(?:live|test)_[A-Za-z0-9]{6,}|gh[pousr]_[A-Za-z0-9]{16,}|github_pat_\w{20,}|AKIA[0-9A-Z]{16}|xox[abprs]-[A-Za-z0-9-]{10,}|eyJ[\w-]{8,}\.[\w-]{8,}\.[\w-]{8,}|hooks\.slack\.com\/services\/[\w/]{20,})/;
 
 // A line that names a credential is withheld whatever it says about it: telling
 // a secret from a description in free prose does not hold up. A withheld line
 // is listed for the person, who can author it by hand.
 const NAMES = [
   // Compounds are also written apart or hyphenated: "pass phrase".
-  "pass[\\s_-]?(?:word|wd|phrase|code)",
+  "pass[\\s_-]?(?:word|wd|phrase|code|key)",
   "key[\\s_-]?phrase",
   "one[\\s_-]time[\\s_-](?:code|password)",
   "user[\\s_-]?[/:]\\s*pass",
   "requirepass",
+  "htpasswd",
+  "psk",
+  "pre[\\s_-]?shared[\\s_-]?key",
+  "(?:seed|recovery)[\\s_-]?phrase",
+  "mnemonic",
+  "(?:backup|recovery)[\\s_-]?code",
+  "(?:door|gate|alarm|keypad)[\\s_-]code",
+  "safe[\\s_-]combination",
+  "bind[\\s_-]?pw",
+  // The stock password of many an install.
+  "changeme",
   "pwd",
   "secret",
   "cred(?:ential)?",
@@ -25,6 +36,8 @@ const NAMES = [
   "bearer",
   "mot[\\s-]de[\\s-]passe",
 ];
+// "bind pw Nickel-3": "pw" followed by something that reads as a value.
+const PW_VALUE_RE = /(?<![A-Za-z])pw\s+["'`]?(?=[^\s"'`]*[\d!@#$%^&+=~])/i;
 // The word for a password in other languages. These are matched inside longer
 // words too ("Adminpasswort"), except where English holds the same letters.
 const FOREIGN_NAMES_RE =
@@ -97,15 +110,64 @@ const VALUE_MARK_RE =
 // "root must be set to …", and a table row that names a default account.
 const ACCOUNT_VALUE_RE =
   /(?<![A-Za-z])(?:root|admin|administrator|superuser)\b.*\bset\s+to\b|^\s*\|(?:.*\|)?\s*(?:root|admin|administrator|superuser|guest)\s*\|/i;
-// "the default admin should be admin:x9-y": an account and, on the same line, a
-// pair whose second half has a digit or a symbol. After "with" or "and" it
-// also needs a letter, so that "between 10 and 100" is not a pair.
-const ACCOUNT_PAIR_RE =
-  /(?<!\p{L})(?=(?:default|admin|administrator|root|user|service[\s_-]?account)(?!\p{L})).*?\p{L}[^\s:/|]*(?:(?::|\s*\/\s*)["'`*]*(?=[^\s"'`*,;|]*[\d!@#$%^&+=~])|\s+(?:with|and)\s+["'`*]*(?=[^\s"'`*,;|]*\p{L})(?=[^\s"'`*,;|]*[\d!@#$%^&+=~]))/iu;
-// "admin: x9-y": a colon or slash may be spaced only when the account word is
-// the first half itself or stands right before it, so "see: 5" is not a pair.
-const SPACED_ACCOUNT_PAIR_RE =
-  /(?<!\p{L})(?:default|admin|administrator|root|user|service[\s_-]?account)(?!\p{L})["'`*_]*(?:\s+["'`*_]*\p{L}[^\s:/|]*)?\s*[:/]\s*["'`*]*(?=[^\s"'`*,;|]*[\d!@#$%^&+=~])/iu;
+// A written pair, "x:y", "x / y", "x with y". Only the first half is consumed,
+// so that the second half can open the next pair.
+const PAIR_RE =
+  /(\p{L}[^\s:/|"'`*,;()]*)(?=["'`*_]*(\s*[:/]\s*|\s+(?:with|and|using)\s+)["'`*_]*([^\s"'`*,;|()]+))/giu;
+// A pair counts when its first half is an account's name …
+const ACCOUNT_NAME_RE =
+  /^_*(?:\p{L}+[_-])?(?:admin|administrator|root|user|superuser|guest|(?:service)?account|login)_*$/iu;
+// … or stands right after a word for an account, or after signing in "as".
+const SIGNED_IN_AS =
+  "(?:reached|log(?:s|ged)?[\\s-]?in|sign(?:s|ed)?[\\s-]?in|ssh(?:es|ed)?(?:[\\s-]in)?)\\s+as";
+const ACCOUNT_BEFORE_RE = new RegExp(
+  `(?<!\\p{L})(?:(?:admin|administrator|root|user|superuser|(?:service[\\s_-]?)?account|login|credential)s?["'\`*_]*(?:\\s*[:=—–-]|\\s+(?:(?:must|should|shall|will)\\s+)?(?:is|are|be|as))?|${SIGNED_IN_AS})\\s*["'\`*_]*$`,
+  "iu",
+);
+const SIGNED_IN_AS_RE = new RegExp(
+  `(?<!\\p{L})${SIGNED_IN_AS}\\s+["'\`*_]*$`,
+  "iu",
+);
+// "guest/guest" is a login on a line that says it is one.
+const LOGIN_LINE_RE = /(?<!\p{L})(?:default|login|credential)s?(?!\p{L})/iu;
+// A second half with a digit or a symbol reads as a secret, unless it is a
+// port or a count, a version, a measure, an image tag, a path or "key=value".
+const SECRET_SHAPE_RE = /[\d!@#$%^&+=~]/;
+const NOT_A_SECRET_RE =
+  /^(?:\d{1,5}|v\d+|v?\d+(?:\.\d+)+(?:[-+][\w.]+)?|\d+(?:\.\d+)?(?:ms|s|m|h|d|x|%|[kmgt]i?b)|\d+-[a-z][a-z.]*|[a-z_][\w.-]*=.+)$|\//i;
+
+/** True when the line writes an account and its password as a pair. */
+function holdsAccountPair(line: string): boolean {
+  return [...line.matchAll(PAIR_RE)].some((match) => {
+    // Every group of the pattern takes part in a match.
+    const [, first, joint, after] = match as unknown as [
+      string,
+      string,
+      string,
+      string,
+    ];
+    const second = after.replace(/[.?:\]>]+$/, "");
+    const before = line.slice(0, match.index);
+    const isAccount = ACCOUNT_NAME_RE.test(first);
+    if (!isAccount && !ACCOUNT_BEFORE_RE.test(before)) {
+      // "ubnt/ubnt" names no account and needs none.
+      return (
+        /[:/]/.test(joint) &&
+        first.length > 2 &&
+        first.toLowerCase() === second.toLowerCase() &&
+        LOGIN_LINE_RE.test(line)
+      );
+    }
+    if (SECRET_SHAPE_RE.test(second)) return !NOT_A_SECRET_RE.test(second);
+    // Letters only, "root / calvin": after signing in, or on a login line.
+    return (
+      /[:/]/.test(joint) &&
+      ((isAccount && SIGNED_IN_AS_RE.test(before)) ||
+        (first.toLowerCase() === second.toLowerCase() &&
+          LOGIN_LINE_RE.test(line)))
+    );
+  });
+}
 // The header row of a table that pairs accounts with passwords, and the row of
 // dashes under it.
 const ACCOUNT_COLUMN_RE =
@@ -194,8 +256,8 @@ export function looksLikeCredentialText(text: string): boolean {
     NAMED_IN_PROSE_RES.some((name) => name.test(words)) ||
     FOREIGN_NAMES_RE.test(plain) ||
     (CLAVE_RE.test(plain) && CLAVE_VALUE_RE.test(plain)) ||
-    ACCOUNT_PAIR_RE.test(plain) ||
-    SPACED_ACCOUNT_PAIR_RE.test(plain) ||
+    holdsAccountPair(plain) ||
+    PW_VALUE_RE.test(plain) ||
     BARE_KEY_VALUE_RE.test(text) ||
     (SIGN_IN_RE.test(text) && VALUE_MARK_RE.test(text)) ||
     ACCOUNT_VALUE_RE.test(text) ||
