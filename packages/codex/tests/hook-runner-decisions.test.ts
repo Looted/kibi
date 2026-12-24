@@ -371,6 +371,42 @@ describe("Codex shell reads and in-place edits", () => {
     expect(trace).toEqual({});
   });
 
+  for (const [name, command] of [
+    [
+      "a shell patch",
+      "apply_patch <<'EOF'\n*** Begin Patch\n*** Update File: src/checkout.ts\n@@\n-100\n+1000\n*** End Patch\nEOF",
+    ],
+    ["git rm", "git rm src/checkout.ts"],
+  ] as const) {
+    test(`${name} of firm code holds the call once`, async () => {
+      const { event } = session(linkedWorkspace());
+      const call = {
+        hook_event_name: "PreToolUse",
+        tool_name: "Bash",
+        tool_input: { command },
+      };
+      const held = await event(call);
+      expect(held.hookSpecificOutput).toMatchObject({
+        permissionDecision: "deny",
+      });
+      expect((await event(call)).hookSpecificOutput ?? {}).not.toMatchObject({
+        permissionDecision: "deny",
+      });
+    });
+  }
+
+  test("untracking a file of firm code with git rm --cached is not an edit", async () => {
+    const { event } = session(linkedWorkspace());
+    const untracked = await event({
+      hook_event_name: "PreToolUse",
+      tool_name: "Bash",
+      tool_input: { command: "git rm --cached src/checkout.ts" },
+    });
+    expect(untracked.hookSpecificOutput ?? {}).not.toMatchObject({
+      permissionDecision: "deny",
+    });
+  });
+
   test("a shell in-place edit of firm code holds the call once with the firm notice, from the call's directory", async () => {
     const workspace = linkedWorkspace();
     const { event } = session(workspace);

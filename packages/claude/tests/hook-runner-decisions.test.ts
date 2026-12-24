@@ -290,6 +290,30 @@ describe("Claude search and shell rows", () => {
     ).toEqual({});
   });
 
+  test("a patch applied through the shell gets the notes of an edit", async () => {
+    const { pre } = session(createKibiWorkspace());
+    expect(
+      textOf(
+        await pre("Bash", {
+          command:
+            "apply_patch <<'EOF'\n*** Begin Patch\n*** Update File: src/checkout.ts\n@@\n-total\n+sum\n*** End Patch\nEOF",
+        }),
+      ),
+    ).toContain("must keep true");
+  });
+
+  test("a shell script that puts its own edit back gets no edit notes", async () => {
+    const { pre } = session(createKibiWorkspace());
+    const edit = "sed -i s/total/sum/ src/checkout.ts";
+    const undone = await pre("Bash", {
+      command: `bash -c '${edit}; git checkout -- src/checkout.ts'`,
+    });
+    expect(textOf(undone) ?? "").not.toContain("must keep true");
+    expect(
+      textOf(await pre("Bash", { command: `bash -c '${edit}'` })),
+    ).toContain("must keep true");
+  });
+
   test("the rows of a file a command edits are not repeated as the rows of a read", async () => {
     const fixture = createKibiWorkspace();
     const { pre } = session(fixture);
