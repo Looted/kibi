@@ -492,7 +492,7 @@ describe("source checkout MCP server", () => {
   const deps = (root: string) => ({
     existsSync: ((file: string) =>
       file.startsWith(root) && fs.existsSync(file)) as typeof fs.existsSync,
-    execSync: (() => {
+    execFileSync: (() => {
       throw new Error("not on PATH");
     }) as never,
   });

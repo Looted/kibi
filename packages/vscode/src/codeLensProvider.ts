@@ -158,7 +158,7 @@ export class KibiCodeLensProvider implements vscode.CodeLensProvider {
     symbolId: string,
     staticLinksFromMetadata: Array<{ type: string; from: string; to: string }>,
   ): Promise<Array<{ type: string; from: string; to: string }>> {
-    const rels = queryRelationshipsViaCli(symbolId, this.workspaceRoot);
+    const rels = await queryRelationshipsViaCli(symbolId, this.workspaceRoot);
 
     return this.mergeStaticLinks(staticLinksFromMetadata, rels);
   }

@@ -114,16 +114,20 @@ function configuration(values: Record<string, unknown>) {
 describe("findKibiMcpInPath", () => {
   test("asks `which` on POSIX and returns the first existing listed path", () => {
     Object.defineProperty(process, "platform", { value: "linux" });
-    const execSync = mock(
+    const execFileSync = mock(
       (..._args: unknown[]) => "\n  /opt/a/kibi-mcp  \r\n/opt/b/kibi-mcp\n",
     );
     const existsSync = mock((p: string) => p === "/opt/a/kibi-mcp");
     expect(
-      findKibiMcpInPath({ execSync: execSync as never, existsSync } as never),
+      findKibiMcpInPath({
+        execFileSync: execFileSync as never,
+        existsSync,
+      } as never),
     ).toBe("/opt/a/kibi-mcp");
-    expect(execSync.mock.calls).toEqual([
+    expect(execFileSync.mock.calls).toEqual([
       [
-        "which kibi-mcp",
+        "which",
+        ["kibi-mcp"],
         { encoding: "utf8", stdio: ["pipe", "pipe", "ignore"] },
       ],
     ]);
@@ -132,19 +136,22 @@ describe("findKibiMcpInPath", () => {
 
   test("asks `where` on Windows", () => {
     Object.defineProperty(process, "platform", { value: "win32" });
-    const execSync = mock((..._args: unknown[]) => "C:\\kibi-mcp.cmd\n");
+    const execFileSync = mock((..._args: unknown[]) => "C:\\kibi-mcp.cmd\n");
     findKibiMcpInPath({
-      execSync: execSync as never,
+      execFileSync: execFileSync as never,
       existsSync: () => true,
     } as never);
-    expect(execSync.mock.calls[0]?.[0]).toBe("where kibi-mcp");
+    expect(execFileSync.mock.calls[0]?.slice(0, 2)).toEqual([
+      "where",
+      ["kibi-mcp"],
+    ]);
   });
 
   test("falls back to the common install locations in order", () => {
     process.env.HOME = "/home/u";
     const checked: string[] = [];
     const deps = {
-      execSync: () => {
+      execFileSync: () => {
         throw new Error("not found");
       },
       existsSync: (p: string) => {
@@ -170,7 +177,7 @@ describe("findKibiMcpInPath", () => {
 
     expect(
       findKibiMcpInPath({
-        execSync: () => "/listed/but/missing\n",
+        execFileSync: () => "/listed/but/missing\n",
         existsSync: (p: string) => p === "/usr/bin/kibi-mcp",
       } as never),
     ).toBe("/usr/bin/kibi-mcp");
@@ -192,7 +199,7 @@ describe("validateMcpServerPath", () => {
   }
 
   const notFound = {
-    execSync: () => {
+    execFileSync: () => {
       throw new Error("not found");
     },
     existsSync: () => false,
@@ -215,7 +222,7 @@ describe("validateMcpServerPath", () => {
       setup(value === undefined ? {} : { "mcp.serverPath": value });
       const output = outputChannel();
       validateMcpServerPath(output as never, "/ws", {
-        execSync: () => "/found/kibi-mcp\n",
+        execFileSync: () => "/found/kibi-mcp\n",
         existsSync: (p: string) => p === "/found/kibi-mcp",
       } as never);
       expect(output.lines).toEqual([

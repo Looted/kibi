@@ -14,8 +14,8 @@ const executeCommand = mock(
   async (_cmd: string, ..._args: unknown[]) => undefined,
 );
 let mockExistsSync: ReturnType<typeof mock<(targetPath: string) => boolean>>;
-let mockExecSync: ReturnType<
-  typeof mock<(command: string, options?: unknown) => string>
+let mockExecFileSync: ReturnType<
+  typeof mock<(file: string, args: string[], options?: unknown) => string>
 >;
 let mockDeps: McpDeps;
 
@@ -100,15 +100,15 @@ beforeEach(() => {
   mockServerPath = "";
   output = { appendLine: mock((_value: string) => {}) };
   mockExistsSync = mock((_targetPath: string) => false);
-  mockExecSync = mock(() => {
+  mockExecFileSync = mock(() => {
     throw new Error("not found");
   });
   mockDeps = {
     existsSync: (...args: unknown[]) => mockExistsSync(...(args as [string])),
-    execSync: ((...args: unknown[]) =>
-      mockExecSync(
-        ...(args as [string, unknown | undefined]),
-      )) as McpDeps["execSync"],
+    execFileSync: ((...args: unknown[]) =>
+      mockExecFileSync(
+        ...(args as [string, string[], unknown | undefined]),
+      )) as McpDeps["execFileSync"],
   };
   workspaceApi.getConfiguration.mockClear();
   workspaceApi.onDidChangeConfiguration.mockClear();
@@ -135,7 +135,7 @@ afterAll(() => {
 });
 
 test("validateMcpServerPath: config path empty, auto-detection finds kibi-mcp in PATH", () => {
-  mockExecSync = mock(() => "/usr/local/bin/kibi-mcp\n");
+  mockExecFileSync = mock(() => "/usr/local/bin/kibi-mcp\n");
   mockExistsSync = mock(
     (targetPath: string) => targetPath === "/usr/local/bin/kibi-mcp",
   );
@@ -148,7 +148,7 @@ test("validateMcpServerPath: config path empty, auto-detection finds kibi-mcp in
 });
 
 test("validateMcpServerPath: config path empty, auto-detection fails, shows warning", () => {
-  mockExecSync = mock(() => {
+  mockExecFileSync = mock(() => {
     throw new Error("not found");
   });
   mockExistsSync = mock(() => false);
@@ -193,7 +193,7 @@ test("validateMcpServerPath: config path set but file missing, shows error", () 
 
 test("validateMcpServerPath: config path whitespace-only triggers auto-detection", () => {
   mockServerPath = "   ";
-  mockExecSync = mock(() => {
+  mockExecFileSync = mock(() => {
     throw new Error("not found");
   });
   mockExistsSync = mock(() => false);
@@ -204,7 +204,7 @@ test("validateMcpServerPath: config path whitespace-only triggers auto-detection
 });
 
 test("findKibiMcpInPath: command found in PATH returns path", () => {
-  mockExecSync = mock(() => "/usr/local/bin/kibi-mcp\n");
+  mockExecFileSync = mock(() => "/usr/local/bin/kibi-mcp\n");
   mockExistsSync = mock(
     (targetPath: string) => targetPath === "/usr/local/bin/kibi-mcp",
   );
@@ -215,7 +215,9 @@ test("findKibiMcpInPath: command found in PATH returns path", () => {
 });
 
 test("findKibiMcpInPath: command returns multiple paths, returns first existing one", () => {
-  mockExecSync = mock(() => "/first/path/kibi-mcp\n/second/path/kibi-mcp\n");
+  mockExecFileSync = mock(
+    () => "/first/path/kibi-mcp\n/second/path/kibi-mcp\n",
+  );
   mockExistsSync = mock(
     (targetPath: string) => targetPath === "/second/path/kibi-mcp",
   );
@@ -226,7 +228,7 @@ test("findKibiMcpInPath: command returns multiple paths, returns first existing 
 });
 
 test("findKibiMcpInPath: command not found in PATH, checks common paths", () => {
-  mockExecSync = mock(() => {
+  mockExecFileSync = mock(() => {
     throw new Error("not found");
   });
   mockExistsSync = mock((targetPath: string) =>
@@ -239,7 +241,7 @@ test("findKibiMcpInPath: command not found in PATH, checks common paths", () => 
 });
 
 test("findKibiMcpInPath: returns undefined when nothing is found", () => {
-  mockExecSync = mock(() => {
+  mockExecFileSync = mock(() => {
     throw new Error("not found");
   });
   mockExistsSync = mock(() => false);
@@ -250,7 +252,7 @@ test("findKibiMcpInPath: returns undefined when nothing is found", () => {
 });
 
 test("findKibiMcpInPath: checks all common installation paths", () => {
-  mockExecSync = mock(() => {
+  mockExecFileSync = mock(() => {
     throw new Error("not found");
   });
 
@@ -267,7 +269,7 @@ test("findKibiMcpInPath: checks all common installation paths", () => {
 });
 
 test("findKibiMcpInPath: returns .bun/bin path when that exists", () => {
-  mockExecSync = mock(() => {
+  mockExecFileSync = mock(() => {
     throw new Error("not found");
   });
   mockExistsSync = mock((targetPath: string) =>
@@ -280,7 +282,7 @@ test("findKibiMcpInPath: returns .bun/bin path when that exists", () => {
 });
 
 test("validateMcpServerPath: Open Settings warning selection executes command", async () => {
-  mockExecSync = mock(() => {
+  mockExecFileSync = mock(() => {
     throw new Error("not found");
   });
   mockExistsSync = mock(() => false);
@@ -333,7 +335,7 @@ test("resolveKibiMcpServerCommand: prefers explicit serverPath, then project-loc
   mockExistsSync = mock(
     (targetPath: string) => targetPath === "/usr/local/bin/kibi-mcp",
   );
-  mockExecSync = mock(() => "/usr/local/bin/kibi-mcp\n");
+  mockExecFileSync = mock(() => "/usr/local/bin/kibi-mcp\n");
   expect(
     resolveKibiMcpServerCommand(ws, { ...mockDeps, platform: "linux" }),
   ).toEqual({

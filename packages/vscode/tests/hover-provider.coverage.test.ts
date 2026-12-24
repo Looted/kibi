@@ -80,8 +80,8 @@ symbols:
       },
     };
     const provider = new KibiHoverProvider(tmpDir, index, cache as never, {
-      execCli: (command: string) => {
-        if (command.includes("--relationships")) {
+      execCli: async (_file: string, args: string[]) => {
+        if (args.includes("--relationships")) {
           return JSON.stringify([
             { type: "implements", from: "SYM-ALPHA", to: "REQ-1" },
           ]);
@@ -130,8 +130,8 @@ symbols:
     });
 
     const provider = new KibiHoverProvider(tmpDir, index, cache as never, {
-      execCli: (command: string) => {
-        if (command.includes("--relationships")) {
+      execCli: async (_file: string, args: string[]) => {
+        if (args.includes("--relationships")) {
           return JSON.stringify([
             { type: "relates_to", from: "SYM-BETA", to: "FACT-1" },
             { type: "implements", from: "SYM-BETA", to: "REQ-2" },
@@ -142,19 +142,19 @@ symbols:
             { type: "implements", from: "SYM-BETA", to: "EVENT-2" },
           ]);
         }
-        if (command.includes("FACT-1") || command.includes("fact")) {
+        if (args.includes("FACT-1") || args.includes("fact")) {
           return JSON.stringify([]);
         }
-        if (command.includes("REQ-2")) {
+        if (args.includes("REQ-2")) {
           return JSON.stringify({});
         }
-        if (command.includes("SCEN-2")) {
+        if (args.includes("SCEN-2")) {
           return JSON.stringify({ title: "Scenario" });
         }
-        if (command.includes("TEST-2")) {
+        if (args.includes("TEST-2")) {
           throw new Error("entity failed");
         }
-        if (command.includes("ADR-2")) {
+        if (args.includes("ADR-2")) {
           return "not-json";
         }
         return JSON.stringify({
@@ -174,7 +174,7 @@ symbols:
     expect(hover).not.toBeNull();
   });
 
-  test("relationship cache.set throw, entity inflight reuse, and symbol without line", async () => {
+  test("relationship cache.set throw, entity cache write failure, and symbol without line", async () => {
     tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "kibi-hover-inflight-"));
     const testFile = path.join(tmpDir, "gamma.ts");
     fs.writeFileSync(testFile, "export function gamma() {}\n");
@@ -205,8 +205,8 @@ symbols:
       index,
       throwingCache as never,
       {
-        execCli: (command: string) => {
-          if (command.includes("--relationships")) {
+        execCli: async (_file: string, args: string[]) => {
+          if (args.includes("--relationships")) {
             return JSON.stringify([
               { type: "implements", from: "SYM-GAMMA", to: "REQ-9" },
             ]);
@@ -225,8 +225,8 @@ symbols:
 
     const cache = createCache();
     const provider = new KibiHoverProvider(tmpDir, index, cache as never, {
-      execCli: (command: string) => {
-        if (command.includes("--relationships")) {
+      execCli: async (_file: string, args: string[]) => {
+        if (args.includes("--relationships")) {
           return JSON.stringify([
             { type: "implements", from: "SYM-GAMMA", to: "REQ-9" },
           ]);
@@ -240,36 +240,8 @@ symbols:
       },
     });
     const internals = provider as unknown as {
-      entityInflight: Map<string, Promise<unknown>>;
       entityDetailsCache: Map<string, { data: unknown; timestamp: number }>;
     };
-    let resolveInflight: (value: {
-      id: string;
-      type: string;
-      title: string;
-      status: string;
-      tags: string[];
-    }) => void = () => {};
-    internals.entityInflight.set(
-      "entity:REQ-9",
-      new Promise((resolve) => {
-        resolveInflight = resolve;
-      }),
-    );
-    const inflightHover = provider.provideHover(
-      { uri: { fsPath: testFile } } as never,
-      { line: 0, character: 0 } as never,
-      { isCancellationRequested: false } as never,
-    );
-    resolveInflight({
-      id: "REQ-9",
-      type: "req",
-      title: "Req",
-      status: "open",
-      tags: ["a"],
-    });
-    expect(await inflightHover).not.toBeNull();
-
     expect(
       await provider.provideHover(
         { uri: { fsPath: testFile } } as never,
@@ -314,8 +286,8 @@ symbols:
       index,
       createCache() as never,
       {
-        execCli: (command: string) => {
-          if (command.includes("--relationships")) {
+        execCli: async (_file: string, args: string[]) => {
+          if (args.includes("--relationships")) {
             return JSON.stringify([
               { type: "implements", from: "SYM-DELTA", to: "REQ-1" },
               { type: "implements", from: "SYM-DELTA", to: "REQ-2" },

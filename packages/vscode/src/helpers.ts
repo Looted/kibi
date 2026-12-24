@@ -141,10 +141,18 @@ export function buildHoverMarkdown(
   }>,
 ): string {
   const lines: string[] = [];
+  // Repository text is shown as written: it cannot form links, images, HTML or
+  // formatting, which in a hover could offer the reader a command to run.
+  const literal = (text: string) =>
+    String(text)
+      .replace(/[\r\n]+/g, " ")
+      .replace(/[\\`*_[\]<>&~|]/g, "\\$&");
 
-  lines.push(`# ${symbolInfo.id}`);
+  lines.push(`# ${literal(symbolInfo.id)}`);
   lines.push("");
-  lines.push(`\`${symbolInfo.file}:${symbolInfo.line}\``);
+  // A code span ends only at a backtick or a blank line.
+  const file = symbolInfo.file.replace(/[`\r\n]/g, "'");
+  lines.push(`\`${file}:${symbolInfo.line}\``);
   lines.push("");
 
   const emojiMap: Record<string, string> = {
@@ -159,9 +167,10 @@ export function buildHoverMarkdown(
 
   for (const entity of entities) {
     const emoji = emojiMap[entity.type] || "📄";
-    const tagsStr = entity.tags.length > 0 ? entity.tags.join(", ") : "none";
+    const tagsStr =
+      entity.tags.length > 0 ? literal(entity.tags.join(", ")) : "none";
     lines.push(
-      `${emoji} **${entity.id}**: ${entity.title} (status: ${entity.status}, tags: ${tagsStr})`,
+      `${emoji} **${literal(entity.id)}**: ${literal(entity.title)} (status: ${literal(entity.status)}, tags: ${tagsStr})`,
     );
   }
 
