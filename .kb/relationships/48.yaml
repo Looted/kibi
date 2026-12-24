@@ -517,3 +517,24 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-10d075c993c4
+  - type: implements
+    from: SYM-bash-command-command-created-paths
+    to: REQ-shared-hook-engine-answer-every-hook
+    created_at: 2026-12-24T00:50:00.382Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-4496699dae40
+  - type: covered_by
+    from: SYM-bash-command-command-created-paths
+    to: TEST-agent-core-hook-engine
+    created_at: 2026-12-24T00:50:00.399Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-cdfd9494d313
+  - type: covered_by
+    from: SYM-bash-command-command-created-paths
+    to: TEST-shared-hook-engine-advisory-end-to-end
+    created_at: 2026-12-24T01:05:06.007Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-42439932afa4
