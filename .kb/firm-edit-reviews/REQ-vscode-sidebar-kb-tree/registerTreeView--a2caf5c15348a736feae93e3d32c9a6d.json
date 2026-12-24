@@ -4,11 +4,11 @@
   "sourceFile": "packages/vscode/src/activation/treeView.ts",
   "symbol": "registerTreeView",
   "verdict": "keeps",
-  "note": "registerTreeView still provides the sidebar TreeView; the change only widens what triggers a refresh to the entity documents the tree reads, the symbol files and each branch store's CURRENT pointer. Grouping and expansion live in KibiTreeDataProvider and are not decided here.",
+  "note": "Registers the grouped tree and refreshes it after each burst of changes to the files it reads; the refresh is delayed 500 ms, never dropped while the extension runs.",
   "statementHash": "sha256:091093e1b53e475f7ad321ea7c511522b4a5c56fc86ac61ca563687efc94d7e1",
-  "codeHash": "sha256:a3884365eff44b8400986b7c91e0a03f2950b6dbf273ec27c17d42ea1f11af68",
-  "startLine": 15,
-  "endLine": 65,
-  "codeLines": 49,
-  "recordedAt": "2026-12-23T02:27:25.562Z"
+  "codeHash": "sha256:4604712364a1564e6eecb201c586f3ec9618f96d2a6f661801ec4146e18e8717",
+  "startLine": 16,
+  "endLine": 69,
+  "codeLines": 52,
+  "recordedAt": "2026-12-24T01:29:26.856Z"
 }

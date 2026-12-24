@@ -1,7 +1,7 @@
 % Multi-dimensional test obligation solver for Kibi requirements.
 %
 % Composes cases.pl (numeric/set boundaries and cardinality), logic_ir.pl
-% (kibi.logic.v1 MC/DC clause-flip and unless-exception witnesses), intervals.pl
+% (kibi.logic.v1 MC/DC witnesses per condition), intervals.pl
 % (exact numeric satisfiability pruning for 2-wise cross-fact interactions),
 % and string and state-order (precedes/transitions) negative classes into
 % deterministic OBL-<12HEX> test obligations.
@@ -23,9 +23,10 @@
     string_and_order_obligations/2
 ]).
 
-:- use_module(library(apply), [include/3, maplist/2, maplist/3]).
+:- use_module(library(apply), [exclude/3, include/3, maplist/2, maplist/3, partition/4]).
 :- use_module(library(crypto), [crypto_data_hash/3]).
-:- use_module(library(lists), [member/2, append/3, nth0/3, reverse/2]).
+:- use_module(library(lists), [member/2, append/2, append/3, list_to_set/2, reverse/2]).
+:- use_module(library(occurs), [sub_term/2]).
 :- use_module('kb.pl', [
     kb_entity/3,
     kb_relationship/3,
@@ -177,7 +178,8 @@ numeric_boundary_obligation(FactId, ScenIds, Obl) :-
     case_dict(Case, CDict),
     case_covering_scenarios(ScenIds, Case, Covering),
     obligation_coverage_state(Covering, Predicted, expressible, Waiver, Coverage),
-    obligation_id(numeric_boundary, ClaimKey, Generator, Constraint, OblId),
+    obligation_id(numeric_boundary, ClaimKey, Generator,
+                  bound(Subject, Property, Constraint), OblId),
     Obl = _{
         obligationId: OblId,
         caseId: CaseId,
@@ -198,23 +200,34 @@ numeric_boundary_obligation(FactId, ScenIds, Obl) :-
 % Dimension 2: LogicIR (kibi.logic.v1) MC/DC & unless-exception obligations
 % ---------------------------------------------------------------------------
 %% mcdc_rule_obligations(+RuleFactId, +ScenIds, -Obligations)
+% Masking MC/DC over the rule's conditions: its body and no unless-clause.  A
+% condition is one atom, or one whole compare, count or temporal expression,
+% wherever and however often it occurs.  Each condition that can change the
+% decision asks for two witnesses, one with it true and one with it false,
+% under values of the others for which the decision changes with it.
 mcdc_rule_obligations(RuleFactId, ScenIds, Obligations) :-
     (   kb_entity(RuleFactId, fact, Props),
         logic_rule_from_props(Props, Rule)
     ->  claim_key_of(RuleFactId, ClaimKey),
         fact_case_waiver(RuleFactId, Waiver),
-        Rule = rule(_Kind, Modality, _Head, Body, Exceptions, _Scope, _From, _To, _Schema, _Vars),
-        modality_predicted(Modality, TriggerOutcome, NonTriggerOutcome),
-        body_mcdc_specs(Body, TriggerOutcome, NonTriggerOutcome, BodySpecs),
-        exception_specs(Exceptions, TriggerOutcome, NonTriggerOutcome, ExcSpecs),
-        append(BodySpecs, ExcSpecs, AllSpecs),
+        Rule = rule(Kind, Modality, Head, Body, Exceptions, _Scope, _From, _To, _Schema, _Vars),
+        modality_predicted(Kind, Modality, Trigger, NonTrigger),
+        expression_formula(Body, BodyFormula),
+        maplist(expression_formula, Exceptions, Unless),
+        maplist(negated, Unless, NoneHolds),
+        canonical(all([BodyFormula|NoneHolds]), Decision),
+        conditions([BodyFormula|Unless], Conditions),
+        unstated_defaults(BodyFormula, Unless, Defaults),
         findall(Obl,
-            (   member(spec(Generator, Desc, Predicted, KeyTerm), AllSpecs),
-                obligation_id(logic_mcdc, ClaimKey, Generator, KeyTerm, OblId),
-                rule_witness(KeyTerm, Body, Exceptions, Witness),
-                witness_scenarios(ScenIds, Predicted, rule_exercised(Witness), Covering),
-                witness_state(rule_expressible(Witness), Expressible),
-                obligation_coverage_state(Covering, Predicted, Expressible, Waiver, Coverage),
+            (   member(Condition, Conditions),
+                condition_witness(Decision, Condition, Sign, Holds, Vector),
+                witness_kind(Body, BodyFormula, Unless, Holds, Vector, Condition-Sign,
+                             Generator, Desc),
+                witness_prediction(Kind, NoneHolds, Vector, Holds, Trigger-NonTrigger, Predicted),
+                obligation_id(logic_mcdc, ClaimKey, Generator,
+                              rule(Modality, Head, Body, Exceptions, Vector), OblId),
+                rule_coverage(ScenIds, Predicted, Waiver, witness(Vector, Defaults),
+                              Covering, Coverage),
                 Obl = _{
                     obligationId: OblId,
                     dimension: logic_mcdc,
@@ -231,171 +244,321 @@ mcdc_rule_obligations(RuleFactId, ScenIds, Obligations) :-
     ;   Obligations = []
     ).
 
-modality_predicted(forbid, rejection, success) :- !.
-modality_predicted(deny, rejection, success) :- !.
-modality_predicted(_, success, rejection).
+% A rule that does not apply says nothing under oblige or assert, so no
+% outcome is predicted.  permit allows only what its condition allows, and a
+% constraint's body is what must hold.
+modality_predicted(_, Modality, rejection, success) :-
+    memberchk(Modality, [forbid, deny]),
+    !.
+modality_predicted(constraint, _, success, rejection) :- !.
+modality_predicted(_, permit, success, rejection) :- !.
+modality_predicted(_, _, success, unspecified).
 
-body_mcdc_specs(none, _, _, []) :- !.
-body_mcdc_specs(all(Items), Trigger, NonTrigger, [AllTrue|Flips]) :- !,
-    length(Items, Count),
-    format(string(AllDesc), 'MC/DC all-true: all ~w conjunction clauses hold', [Count]),
-    AllTrue = spec(mcdc_all_true, AllDesc, Trigger, all_true(Count)),
-    findall(spec(mcdc_clause_flip, FlipDesc, NonTrigger, flip_conjunct(Idx, Label)),
-        (   nth0(Idx, Items, Clause),
-            expr_label(Clause, Label),
-            format(string(FlipDesc), 'MC/DC flip conjunct #~w (~w = false, all other conjuncts = true)', [Idx, Label])
-        ),
-        Flips).
-body_mcdc_specs(any(Items), Trigger, NonTrigger, Specs) :- !,
-    length(Items, Count),
-    findall(spec(mcdc_clause_flip, FlipDesc, Trigger, flip_disjunct(Idx, Label)),
-        (   nth0(Idx, Items, Clause),
-            expr_label(Clause, Label),
-            format(string(FlipDesc), 'MC/DC flip disjunct #~w (~w = true, all other disjuncts = false)', [Idx, Label])
-        ),
-        Flips),
-    format(string(NoneDesc), 'MC/DC all-false: all ~w disjunction clauses fail', [Count]),
-    AllFalse = spec(mcdc_all_false, NoneDesc, NonTrigger, all_false(Count)),
-    append(Flips, [AllFalse], Specs).
-body_mcdc_specs(Expr, Trigger, NonTrigger, [PosSpec, NegSpec]) :-
-    expr_label(Expr, Label),
-    format(string(PosDesc), 'Rule condition holds (~w = true)', [Label]),
-    format(string(NegDesc), 'Rule condition fails (~w = false)', [Label]),
-    PosSpec = spec(mcdc_condition_true, PosDesc, Trigger, cond_true(Label)),
-    NegSpec = spec(mcdc_condition_false, NegDesc, NonTrigger, cond_false(Label)).
+% An excepted case of a constraint is not constrained: it may still be
+% refused for another reason, so a refusal is predicted only for a witness
+% under which no unless-clause can hold.
+witness_prediction(constraint, NoneHolds, Vector, false, _-rejection, unspecified) :-
+    \+ entails(Vector, all(NoneHolds)),
+    !.
+witness_prediction(_, _, _, true, Trigger-_, Trigger).
+witness_prediction(_, _, _, false, _-NonTrigger, NonTrigger).
 
-exception_specs(Exceptions, _Trigger, NonTrigger, Specs) :-
-    findall(spec(unless_exception_override, Desc, NonTrigger, exception_override(Idx, Label)),
-        (   nth0(Idx, Exceptions, Exc),
-            expr_label(Exc, Label),
-            format(string(Desc), 'Exception override #~w: rule body holds and unless-clause (~w) triggers', [Idx, Label])
-        ),
-        Specs).
+% --- A rule condition as a formula ---
+% lit(Sign, Condition), all(Formulas) or any(Formulas); all([]) is true and
+% any([]) is false.
 
-expr_label(atom(Ns, Name, Args, Polarity, _), Label) :- !,
-    length(Args, Arity),
-    (   Polarity == negative -> Prefix = 'not ' ; Prefix = '' ),
-    format(atom(Label), '~w~w:~w/~w', [Prefix, Ns, Name, Arity]).
-expr_label(not(Inner), Label) :- !,
-    expr_label(Inner, InnerLabel),
-    format(atom(Label), 'not(~w)', [InnerLabel]).
-expr_label(compare(Op, _, _), Label) :- !,
-    format(atom(Label), 'compare(~w)', [Op]).
-expr_label(count(Atom, Op, Val), Label) :- !,
-    expr_label(Atom, ALabel),
-    format(atom(Label), 'count(~w ~w ~w)', [ALabel, Op, Val]).
-expr_label(temporal(Rel, _, _), Label) :- !,
-    format(atom(Label), 'temporal(~w)', [Rel]).
-expr_label(all(Items), Label) :- !,
-    length(Items, N),
-    format(atom(Label), 'all(~w)', [N]).
-expr_label(any(Items), Label) :- !,
-    length(Items, N),
-    format(atom(Label), 'any(~w)', [N]).
-expr_label(Other, Label) :-
-    format(atom(Label), '~q', [Other]).
+expression_formula(none, all([])) :- !.
+expression_formula(all(Items), all(Formulas)) :- !,
+    maplist(expression_formula, Items, Formulas).
+expression_formula(any(Items), any(Formulas)) :- !,
+    maplist(expression_formula, Items, Formulas).
+expression_formula(not(Inner), Formula) :- !,
+    expression_formula(Inner, Positive),
+    negated(Positive, Formula).
+expression_formula(atom(Namespace, Name, Args, Polarity, _),
+                   lit(Sign, atom(Namespace, Name, Args))) :- !,
+    polarity_sign(Polarity, Sign).
+expression_formula(Expression, lit(pos, Expression)).
 
-% A witness names the value each body clause must take and the exception (if
-% any) that must hold; no other exception may hold.
-rule_witness(all_true(_), all(Items), Exceptions, witness(Required, Exceptions)) :-
-    findall(Item-true, member(Item, Items), Required).
-rule_witness(flip_conjunct(Index, _), all(Items), Exceptions, witness(Required, Exceptions)) :-
-    flipped(Items, Index, false, true, Required).
-rule_witness(flip_disjunct(Index, _), any(Items), Exceptions, witness(Required, Exceptions)) :-
-    flipped(Items, Index, true, false, Required).
-rule_witness(all_false(_), any(Items), Exceptions, witness(Required, Exceptions)) :-
-    findall(Item-false, member(Item, Items), Required).
-rule_witness(cond_true(_), Body, Exceptions, witness([Body-true], Exceptions)).
-rule_witness(cond_false(_), Body, Exceptions, witness([Body-false], Exceptions)).
-rule_witness(exception_override(Index, _), Body, Exceptions, witness(Required, Others)) :-
-    nth0(Index, Exceptions, Exception, Others),
-    (   Body == none
-    ->  Required = [Exception-true]
-    ;   Required = [Body-true, Exception-true]
+polarity_sign(positive, pos).
+polarity_sign(negative, neg).
+
+opposite(pos, neg).
+opposite(neg, pos).
+
+negated(lit(Sign, Condition), lit(Other, Condition)) :- opposite(Sign, Other).
+negated(all(Formulas), any(Negated)) :- maplist(negated, Formulas, Negated).
+negated(any(Formulas), all(Negated)) :- maplist(negated, Formulas, Negated).
+
+% The distinct conditions of the formulas, in the order they are written.
+conditions(Formulas, Conditions) :-
+    findall(Condition,
+            ( member(Formula, Formulas), formula_literal(Formula, lit(_, Condition)) ),
+            All),
+    list_to_set(All, Conditions).
+
+formula_literal(lit(Sign, Condition), lit(Sign, Condition)).
+formula_literal(all(Formulas), Literal) :-
+    member(Formula, Formulas),
+    formula_literal(Formula, Literal).
+formula_literal(any(Formulas), Literal) :-
+    member(Formula, Formulas),
+    formula_literal(Formula, Literal).
+
+% assigned(+True, +Formula, -Simplified): Formula given that the literals in
+% True hold, in canonical form: nested connectives flattened, items sorted and
+% unrepeated.
+assigned(True, lit(Sign, Condition), Result) :-
+    (   memberchk(lit(Held, Condition), True)
+    ->  (   Held == Sign -> Result = all([]) ; Result = any([]) )
+    ;   Result = lit(Sign, Condition)
+    ).
+assigned(True, all(Formulas), Result) :-
+    maplist(assigned(True), Formulas, Items),
+    joined(all, any([]), Items, Result).
+assigned(True, any(Formulas), Result) :-
+    maplist(assigned(True), Formulas, Items),
+    joined(any, all([]), Items, Result).
+
+canonical(Formula, Canonical) :- assigned([], Formula, Canonical).
+
+joined(Connective, Absorbing, Items, Result) :-
+    (   memberchk(Absorbing, Items)
+    ->  Result = Absorbing
+    ;   maplist(operands(Connective), Items, Nested),
+        append(Nested, Flat),
+        sort(Flat, Sorted),
+        (   Sorted = [Result]
+        ->  true
+        ;   Result =.. [Connective, Sorted]
+        )
     ).
 
-flipped(Items, Index, Flipped, Other, Required) :-
-    findall(Item-Value,
-        (   nth0(Position, Items, Item),
-            (   Position =:= Index -> Value = Flipped ; Value = Other )
-        ),
-        Required).
+operands(all, all(Items), Items) :- !.
+operands(any, any(Items), Items) :- !.
+operands(_, Item, [Item]).
 
-% Predicate facts can state the value of an atom and of not/all/any over
-% atoms.  They state nothing about compare, count or temporal expressions.
-rule_expressible(witness(Required, _)) :-
-    maplist(expressible_value, Required).
+% forced(+Formulas, +True0, -True, -Open): the literals the conjunction of
+% Formulas forces, and what it still leaves open.  Fails when it is false.
+forced(Formulas, True0, True, Open) :-
+    canonical(all(Formulas), Conjunction),
+    assigned(True0, Conjunction, Simplified),
+    Simplified \== any([]),
+    operands(all, Simplified, Conjuncts0),
+    maplist(without_refuted(Conjuncts0), Conjuncts0, Conjuncts),
+    partition(is_literal, Conjuncts, Literals, Rest),
+    (   Literals == [], Conjuncts == Conjuncts0
+    ->  True = True0, Open = Rest
+    ;   \+ contradiction(Literals),
+        append(True0, Literals, True1),
+        forced(Rest, True1, True, Open)
+    ).
 
-expressible_value(Expr-Value) :- expressible(Expr, Value).
+is_literal(lit(_, _)).
 
-expressible(atom(_, _, Args, _, _), _) :-
-    maplist(rule_argument(_), Args, _).
-expressible(not(Inner), Value) :-
-    negated(Value, Negated),
-    expressible(Inner, Negated).
-expressible(all(Items), true) :- !,
-    forall(member(Item, Items), expressible(Item, true)).
-expressible(all(Items), false) :-
-    member(Item, Items),
-    expressible(Item, false).
-expressible(any(Items), true) :-
-    member(Item, Items),
-    expressible(Item, true).
-expressible(any(Items), false) :-
-    forall(member(Item, Items), expressible(Item, false)).
+contradiction(Literals) :-
+    member(lit(pos, Condition), Literals),
+    memberchk(lit(neg, Condition), Literals).
 
-negated(true, false).
-negated(false, true).
+% A disjunct whose negation is another conjunct is false.
+without_refuted(Conjuncts, any(Items), Result) :- !,
+    exclude(refuted(Conjuncts), Items, Kept),
+    joined(any, all([]), Kept, Result).
+without_refuted(_, Formula, Formula).
+
+refuted(Conjuncts, Item) :-
+    negated(Item, Negated),
+    canonical(Negated, Canonical),
+    memberchk(Canonical, Conjuncts).
+
+% Some values of the conditions make every formula true.
+satisfiable(Formulas, True0) :-
+    forced(Formulas, True0, True, Open),
+    (   Open = [First|_]
+    ->  once(formula_literal(First, lit(_, Condition))),
+        member(Sign, [pos, neg]),
+        satisfiable(Open, [lit(Sign, Condition)|True])
+    ;   true
+    ),
+    !.
+
+% The two witnesses that show Condition deciding alone: it is true or false
+% (Sign), the others keep values for which the decision differs between the
+% two, and Holds is the decision.  A condition that no consistent values let
+% decide has none.
+condition_witness(Decision, Condition, Sign, Holds, Vector) :-
+    assigned([lit(pos, Condition)], Decision, WhenTrue),
+    assigned([lit(neg, Condition)], Decision, WhenFalse),
+    once(( member(Rising-Holding-Failing,
+                  [true-WhenTrue-WhenFalse, false-WhenFalse-WhenTrue]),
+           negated(Failing, NotFailing),
+           satisfiable([Holding, NotFailing], [])
+         )),
+    member(Sign, [pos, neg]),
+    (   Sign == pos -> Holds = Rising ; negated_truth(Rising, Holds) ),
+    forced([lit(Sign, Condition), Holding, NotFailing], [], True, Open),
+    append(True, Open, Parts),
+    sort(Parts, Vector).
+
+negated_truth(true, false).
+negated_truth(false, true).
+
+% The witness settles Formula: no values consistent with it make it false.
+entails(Vector, Formula) :-
+    negated(Formula, Negated),
+    \+ satisfiable([Negated|Vector], []).
+
+witness_kind(Body, BodyFormula, Unless, Holds, Vector, Condition-Sign, Generator, Desc) :-
+    (   Sign == pos -> Value = true ; Value = false ),
+    condition_label(Condition, Label),
+    (   Holds == false,
+        member(Exception, Unless),
+        entails(Vector, Exception)
+    ->  Generator = unless_exception_override,
+        override_format(Body, BodyFormula, Vector, Format)
+    ;   Body = all(_), Holds == true, entails(Vector, BodyFormula)
+    ->  Generator = mcdc_all_true,
+        Format = 'MC/DC all-true: every conjunction clause holds (~w = ~w)'
+    ;   Body = any(_), Holds == false,
+        negated(BodyFormula, NoneHolds), entails(Vector, NoneHolds)
+    ->  Generator = mcdc_all_false,
+        Format = 'MC/DC all-false: every disjunction clause fails (~w = ~w)'
+    ;   Body \= all(_), Body \= any(_), Holds == true
+    ->  Generator = mcdc_condition_true,
+        Format = 'Rule condition holds (~w = ~w)'
+    ;   Body \= all(_), Body \= any(_)
+    ->  Generator = mcdc_condition_false,
+        Format = 'Rule condition fails (~w = ~w)'
+    ;   Generator = mcdc_clause_flip,
+        Format = 'MC/DC flip (~w = ~w): the decision turns on this condition'
+    ),
+    format(string(Desc), Format, [Label, Value]).
+
+% A body the exception contradicts (not b unless b) is not said to hold.
+override_format(Body, BodyFormula, Vector, Format) :-
+    (   Body \== none, entails(Vector, BodyFormula)
+    ->  Format = 'Exception override: the rule body holds and an unless-clause (~w = ~w) triggers'
+    ;   Format = 'Exception override: an unless-clause (~w = ~w) triggers'
+    ).
+
+condition_label(atom(Namespace, Name, Args), Label) :- !,
+    length(Args, Arity),
+    format(atom(Label), '~w:~w/~w', [Namespace, Name, Arity]).
+condition_label(compare(Op, _, _), Label) :- !,
+    format(atom(Label), 'compare(~w)', [Op]).
+condition_label(count(atom(Namespace, Name, Args, _, _), Op, Value), Label) :- !,
+    condition_label(atom(Namespace, Name, Args), Atom),
+    format(atom(Label), 'count(~w ~w ~w)', [Atom, Op, Value]).
+condition_label(temporal(Relation, _, _), Label) :-
+    format(atom(Label), 'temporal(~w)', [Relation]).
+
+% An unless-clause condition the body does not mention holds its quiet value
+% unless a scenario states otherwise: a scenario need not deny every
+% exception.
+unstated_defaults(BodyFormula, Unless, Defaults) :-
+    conditions([BodyFormula], InBody),
+    findall(Quiet-Condition,
+            ( member(Formula, Unless),
+              formula_literal(Formula, lit(Sign, Condition)),
+              \+ memberchk(Condition, InBody),
+              opposite(Sign, Quiet) ),
+            Pairs0),
+    sort(Pairs0, Pairs),
+    findall(lit(Quiet, Condition),
+            ( member(Quiet-Condition, Pairs),
+              opposite(Quiet, Loud),
+              \+ memberchk(Loud-Condition, Pairs) ),
+            Defaults).
+
+% A witness that predicate facts cannot state is not searched for.
+rule_coverage(ScenIds, Predicted, Waiver, Witness, Covering, Coverage) :-
+    (   rule_expressible(Witness)
+    ->  Expressible = expressible,
+        witness_scenarios(ScenIds, Predicted, rule_exercised(Witness), Covering)
+    ;   Expressible = inexpressible,
+        Covering = []
+    ),
+    obligation_coverage_state(Covering, Predicted, Expressible, Waiver, Coverage).
+
+% Predicate facts state atoms only, not compare, count or temporal
+% expressions.
+rule_expressible(witness(Vector, Defaults)) :-
+    maplist(expressible(Defaults), Vector).
+
+expressible(Defaults, lit(Sign, Condition)) :-
+    (   memberchk(lit(Sign, Condition), Defaults)
+    ->  true
+    ;   Condition = atom(_, _, Args),
+        maplist(statable_argument, Args)
+    ).
+expressible(Defaults, all(Formulas)) :-
+    maplist(expressible(Defaults), Formulas).
+expressible(Defaults, any(Formulas)) :-
+    once(( member(Formula, Formulas), expressible(Defaults, Formula) )).
+
+statable_argument(Argument) :-
+    once(rule_argument(_, Argument, _)).
 
 % The scenario's predicate facts give the witness its values under one
-% binding of the rule's variables.
-rule_exercised(witness(Required, Forbidden), ScenId) :-
+% binding of the rule's variables.  What binds variables is matched first.
+rule_exercised(witness(Vector, Defaults), ScenId) :-
     findall(holds(Namespace, Name, Args, Polarity),
         (   kb_relationship(assumes, ScenId, FactId),
             kb:predicate_fact(FactId, Namespace, Name, Args, Polarity)
         ),
         Facts),
-    maplist(assumed_clause(Facts, Bindings), Required),
-    \+ ( member(Exception, Forbidden),
-         assumed(Exception, true, Facts, Bindings)
-       ),
+    partition(by_default(Defaults), Vector, Quiet, Stated),
+    append(Stated, Quiet, Ordered),
+    once(maplist(holds_under(Facts, Defaults, _Bindings), Ordered)).
+
+by_default(Defaults, Formula) :- memberchk(Formula, Defaults).
+
+% A formula with no variable left to bind is decided once, so alternatives are
+% not searched again when a later formula fails.
+holds_under(Facts, Defaults, Bindings, Formula) :-
+    (   unbound_variable(Formula, Bindings)
+    ->  satisfied(Formula, Facts, Defaults, Bindings)
+    ;   once(satisfied(Formula, Facts, Defaults, Bindings))
+    ).
+
+unbound_variable(Formula, Bindings) :-
+    sub_term(Term, Formula),
+    compound(Term),
+    Term = var(Name, _),
+    \+ bound(Name, Bindings),
     !.
 
-assumed_clause(Facts, Bindings, Expr-Value) :-
-    assumed(Expr, Value, Facts, Bindings).
+bound(Name, Bindings) :-
+    nonvar(Bindings),
+    Bindings = [Bound-_|Rest],
+    (   Bound == Name -> true ; bound(Name, Rest) ).
+
+satisfied(lit(Sign, Condition), Facts, Defaults, Bindings) :-
+    (   stated(Sign, Condition, Facts, Bindings)
+    ;   memberchk(lit(Sign, Condition), Defaults),
+        opposite(Sign, Other),
+        \+ stated(Other, Condition, Facts, Bindings)
+    ).
+satisfied(all(Formulas), Facts, Defaults, Bindings) :-
+    maplist(holds_under(Facts, Defaults, Bindings), Formulas).
+satisfied(any(Formulas), Facts, Defaults, Bindings) :-
+    member(Formula, Formulas),
+    holds_under(Facts, Defaults, Bindings, Formula).
+
+stated(Sign, atom(Namespace, Name, Args), Facts, Bindings) :-
+    maplist(rule_argument(Bindings), Args, Values),
+    sign_fact(Sign, Polarity),
+    member(holds(Namespace, Name, Values, Polarity), Facts).
+
+sign_fact(pos, assert).
+sign_fact(neg, deny).
 
 % Bindings is an open list of VariableName-Value pairs.
-assumed(atom(Namespace, Name, Args, Polarity, _), Value, Facts, Bindings) :-
-    maplist(rule_argument(Bindings), Args, Values),
-    member(holds(Namespace, Name, Values, Asserted), Facts),
-    literal_value(Polarity, Asserted, Value).
-assumed(not(Inner), Value, Facts, Bindings) :-
-    negated(Value, Negated),
-    assumed(Inner, Negated, Facts, Bindings).
-assumed(all(Items), true, Facts, Bindings) :- !,
-    maplist(assumed_as(true, Facts, Bindings), Items).
-assumed(all(Items), false, Facts, Bindings) :-
-    member(Item, Items),
-    assumed(Item, false, Facts, Bindings).
-assumed(any(Items), true, Facts, Bindings) :-
-    member(Item, Items),
-    assumed(Item, true, Facts, Bindings).
-assumed(any(Items), false, Facts, Bindings) :-
-    maplist(assumed_as(false, Facts, Bindings), Items).
-
-assumed_as(Value, Facts, Bindings, Expr) :-
-    assumed(Expr, Value, Facts, Bindings).
-
 rule_argument(Bindings, var(Name, _), Value) :-
     memberchk(Name-Value, Bindings).
 rule_argument(_, const(Value, _), Value).
 rule_argument(_, number(Number, _), Value) :-
     format(atom(Value), '~w', [Number]).
-
-literal_value(positive, assert, true).
-literal_value(positive, deny, false).
-literal_value(negative, assert, false).
-literal_value(negative, deny, true).
 
 % ---------------------------------------------------------------------------
 % Dimension 3: Feasible 2-wise cross-fact interactions (intervals.pl pruned)
@@ -453,7 +616,8 @@ build_pairwise_obligation(C1, C2, ScenIds, Obl) :-
     format(string(Desc), '2-wise: (~w.~w ~w) AND (~w.~w ~w)',
            [Subj1, Prop1, D1.constraint, Subj2, Prop2, D2.constraint]),
     format(atom(JointKey), '~w+~w', [Key1, Key2]),
-    obligation_id(pairwise, JointKey, pairwise_2wise, pair(Gen1, Con1, Gen2, Con2), OblId),
+    obligation_id(pairwise, JointKey, pairwise_2wise,
+                  pair(Subj1-Prop1, Gen1, Con1, Subj2-Prop2, Gen2, Con2), OblId),
     % A scenario exercises the pair when it lands in both classes and expects
     % the outcome of the combination, not of each class on its own.
     with_prediction(C1, Predicted, Joint1),
@@ -461,7 +625,8 @@ build_pairwise_obligation(C1, C2, ScenIds, Obl) :-
     case_covering_scenarios(ScenIds, Joint1, Cov1),
     case_covering_scenarios(ScenIds, Joint2, Cov2),
     intersection_sorted(Cov1, Cov2, Covering),
-    obligation_coverage_state(Covering, Predicted, expressible, _{}, Coverage),
+    either_waiver(F1, F2, Waiver),
+    obligation_coverage_state(Covering, Predicted, expressible, Waiver, Coverage),
     Obl = _{
         obligationId: OblId,
         dimension: pairwise,
@@ -474,6 +639,14 @@ build_pairwise_obligation(C1, C2, ScenIds, Obl) :-
         scenarios: Covering,
         assumptions: [D1.assumption, D2.assumption]
     }.
+
+% A pair that takes a waived value is waived.
+either_waiver(F1, F2, Waiver) :-
+    fact_case_waiver(F1, First),
+    (   get_dict(approvedBy, First, _)
+    ->  Waiver = First
+    ;   fact_case_waiver(F2, Waiver)
+    ).
 
 with_prediction(
     case(Id, ClaimKey, FactId, Key, Generator, Constraint, _),
@@ -521,7 +694,7 @@ string_and_order_obligations_for_fact(FactId, ScenIds, Obligations) :-
             (   (   string_obligation_spec(Subject, Property, Op, ValueType, Value, Dim, Gen, Desc, Pred, SpecTerm)
                 ;   order_obligation_spec(Subject, Property, Op, ValueType, Value, Dim, Gen, Desc, Pred, SpecTerm)
                 ),
-                obligation_id(Dim, ClaimKey, Gen, SpecTerm, OblId),
+                obligation_id(Dim, ClaimKey, Gen, at(Subject, Property, SpecTerm), OblId),
                 Witness = value(Subject, Property, SpecTerm),
                 witness_scenarios(ScenIds, Pred, value_exercised(Witness), Covering),
                 witness_state(value_expressible(Witness), Expressible),

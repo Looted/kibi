@@ -65,7 +65,7 @@ function initializeWorkspaceFeatures(
   const workspaceFolderUri = getWorkspaceFolderUri(workspaceRoot);
 
   // Keep validateMcpServerPath non-blocking - it logs warnings but doesn't fail activation
-  validateMcpServerPath(output);
+  validateMcpServerPath(output, workspaceRoot);
 
   const mcpProviderRegistration = registerMcpServerProvider(
     output,

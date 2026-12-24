@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-vscode-source-to-kb",
+  "sourceFile": "packages/vscode/src/treeProvider.ts",
+  "symbol": "KibiTreeDataProvider.refresh",
+  "verdict": "not_applicable",
+  "note": "Only reloads the sidebar tree; the editor code actions and Code Lens keep their own indexes.",
+  "statementHash": "sha256:261262c88815a8b8d7061a88c1eb51f3df66295b97253f9fad703d934989d216",
+  "codeHash": "sha256:83e55c8b4a517ede2f03e6c83acf67be3ceed84c768b7fcb835c37fc6a1d05cb",
+  "recordedAt": "2026-12-24T01:29:20.133Z"
+}
