@@ -128,10 +128,9 @@ export function prepareOperationInput(
   const validator = compileInputSchema(schema);
   // The operation's own input is the businessInput; what is validated is the
   // canonical form of it, which the operation derives again when it runs.
-  const normalized = recovery?.normalize?.(businessInput) ?? {
-    input: businessInput,
-    applied: [],
-  };
+  const canonical = (value: Record<string, unknown>) =>
+    recovery?.normalize?.(value) ?? { input: value, applied: [] };
+  const normalized = canonical(businessInput);
   const conflicts = normalized.conflicts ?? [];
   if (!validator(normalized.input) || conflicts.length > 0) {
     // A failed Ajv validation sets `errors`; a passed one leaves them null.
@@ -175,8 +174,7 @@ export function prepareOperationInput(
             // A field given twice is the caller's to settle, and a retry the
             // schema still refuses is not the whole fix.
             retryPartial:
-              conflicts.length > 0 ||
-              !validator(recovery?.normalize?.(retryInput).input ?? retryInput),
+              conflicts.length > 0 || !validator(canonical(retryInput).input),
           }),
     };
   }
