@@ -566,3 +566,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-6917edca89de
+  - type: covered_by
+    from: SYM-cap-plugin-validatekibiplugin-ca84fa32
+    to: TEST-e2e-capability-method-receiver
+    created_at: 2026-12-23T22:44:44.651Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-1c51c47fd3d1

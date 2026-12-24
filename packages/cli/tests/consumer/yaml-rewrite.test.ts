@@ -37,6 +37,12 @@ test("a coordinate refresh writes unquoted timestamps back as UTC with a Z", () 
       "    origin:",
       "      kind: agent",
       "      recorded_at: 2026-10-07T13:40:00+02:00",
+      "  - id: SYM-zoneless",
+      "    title: checkQuota",
+      "    sourceFile: src/quota.ts",
+      "    origin:",
+      "      kind: agent",
+      "      recorded_at: 2026-10-07 09:15:00",
       "",
     ].join("\n"),
   );
@@ -49,6 +55,11 @@ test("a coordinate refresh writes unquoted timestamps back as UTC with a Z", () 
   const manifest = ws.read(".kb/symbols.yaml");
   expect(manifest).toContain("recorded_at: 2026-10-07T13:40:00.000Z\n");
   expect(manifest).toContain("recorded_at: 2026-10-07T11:40:00.000Z\n");
+  expect(manifest).toContain("recorded_at: 2026-10-07T09:15:00.000Z\n");
+  // No timestamp is left without the Z designator.
+  for (const [, written] of manifest.matchAll(/recorded_at: (.*)/g)) {
+    expect(written).toEndWith("Z");
+  }
 });
 
 test("sync refuses a front matter line that lost its key", () => {

@@ -1,6 +1,7 @@
 /*
- * E2E: a project-local plugin that exports its capability as a class instance
- * is loaded from node_modules, validated, and called by the host.
+ * E2E: a project-local plugin is loaded from node_modules, validated, and every
+ * method of every validated capability is called the way a host, or a caller
+ * trying to change its receiver, would call it.
  *
  * REQ-every-capability-method-validated-plugin-run: every capability method of
  * a validated plugin runs with the exported capability object as `this`.
@@ -37,36 +38,77 @@ try {
     join(pluginRoot, "index.js"),
     `class Extractor {
   id = "example.extractor";
-  #extension = ".ts";
-  supports(input) {
-    return input.filePath.endsWith(this.#extension);
+  #self = this;
+  supports() {
+    return this === this.#self;
   }
   analyze() {
-    return { symbols: [], extension: this.#extension };
+    return this === this.#self;
   }
+}
+// Each method answers whether it ran on the very object the plugin exported.
+function capability(id, ...methods) {
+  const exported = { id, model: "example-model" };
+  for (const name of methods) {
+    exported[name] = function () {
+      return this === exported;
+    };
+  }
+  return exported;
 }
 export const kibiPlugin = {
   apiVersion: "kibi.plugin.v1",
   id: "example-class-plugin",
   version: "1.0.0",
   permissions: { network: false, metered: false, secrets: [] },
-  capabilities: { symbolExtractor: new Extractor() },
+  capabilities: {
+    semanticClassifier: capability("example.classifier", "classify"),
+    ontologyPack: capability("example.ontology", "schemas", "match"),
+    symbolExtractor: new Extractor(),
+    symbolExtractorV2: capability("example.extractor-v2", "supports", "analyze"),
+    vocabularyAlignment: capability("example.vocabulary", "rankSubjects", "compareClaims"),
+    propertyAlignment: capability("example.property", "rankProperties"),
+    searchHints: capability("example.hints", "hint"),
+    referenceExtractor: capability("example.references", "supports", "extract"),
+    onboardingHarvester: capability("example.harvester", "harvest"),
+  },
 };
 `,
   );
 
   const { plugin } = await loadPluginPackage(root, "example-class-plugin");
-  const extractor = plugin.capabilities.symbolExtractor;
-  assert.ok(extractor, "the validated plugin keeps its symbol extractor");
-  // Called detached from the plugin's own object, as a host holding the
-  // validated capability calls it.
-  const { supports, analyze } = extractor;
-  assert.equal(supports({ filePath: "a.ts" } as never), true);
-  assert.equal(supports({ filePath: "a.py" } as never), false);
-  assert.deepEqual(await analyze({} as never), {
-    symbols: [],
-    extension: ".ts",
-  });
+  const called: string[] = [];
+  const rebound: string[] = [];
+  for (const [key, validated] of Object.entries(plugin.capabilities)) {
+    for (const [name, member] of Object.entries(validated as object)) {
+      if (typeof member !== "function") continue;
+      called.push(`${key}.${name}`);
+      // Detached from the validated object, then forced onto another receiver.
+      const detached = await member({ filePath: "a.ts" });
+      const forced = await member.call({}, { filePath: "a.ts" });
+      if (detached !== true || forced !== true) rebound.push(`${key}.${name}`);
+    }
+  }
+  assert.deepEqual(
+    called.sort(),
+    [
+      "ontologyPack.match",
+      "ontologyPack.schemas",
+      "onboardingHarvester.harvest",
+      "propertyAlignment.rankProperties",
+      "referenceExtractor.extract",
+      "referenceExtractor.supports",
+      "searchHints.hint",
+      "semanticClassifier.classify",
+      "symbolExtractor.analyze",
+      "symbolExtractor.supports",
+      "symbolExtractorV2.analyze",
+      "symbolExtractorV2.supports",
+      "vocabularyAlignment.compareClaims",
+      "vocabularyAlignment.rankSubjects",
+    ].sort(),
+  );
+  assert.deepEqual(rebound, [], "methods that lost the exported object");
   console.log("capability class instance e2e: ok");
 } finally {
   rmSync(root, { recursive: true, force: true });
