@@ -405,3 +405,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-21e20ad03d34
+  - type: executable_for
+    from: SYM-test-shared-session-state-private-end-to-end
+    to: TEST-shared-session-state-private-end-to-end
+    created_at: 2026-12-23T22:49:09.614Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-e3b0dbb5e65c

@@ -16,7 +16,7 @@ semantic_inventory:
   - claim_key: CLAIM-2E9A6EDF0EDB47E6
     claim_text: The shared session state store must keep its state in a temporary directory of the current user and must refuse a state directory that is a symlink or owned by another user
     role: normative
-    status: missing
+    status: modeled
     span:
       start: 0
       end: 172
@@ -27,6 +27,7 @@ logic_claims:
 id: REQ-shared-session-state-store-keep-state
 type: req
 approved_by: maintainer
+required_evidence: tested
 ---
 The shared session state store must keep its state in a temporary directory of the current user and must refuse a state directory that is a symlink or owned by another user.
 

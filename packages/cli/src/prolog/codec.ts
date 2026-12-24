@@ -72,6 +72,27 @@ export function toPrologNumber(value: number): string {
 }
 
 /**
+ * What a typed property must be that `value` is not, or undefined when the
+ * store can hold it. It holds no infinity or NaN, and no integer too large to
+ * be exact; only `value_number` may be a huge whole number, as a float.
+ */
+export function unstorableNumber(
+  field: string,
+  value: unknown,
+): "a finite number" | "a safe integer" | undefined {
+  if (typeof value !== "number") return undefined;
+  if (!Number.isFinite(value)) return "a finite number";
+  if (
+    field !== "value_number" &&
+    Number.isInteger(value) &&
+    !Number.isSafeInteger(value)
+  ) {
+    return "a safe integer";
+  }
+  return undefined;
+}
+
+/**
  * Escape a string for embedding inside a single-quoted Prolog atom.
  * Alias for escapeAtom for semantic clarity.
  */

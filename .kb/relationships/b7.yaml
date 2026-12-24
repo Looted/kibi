@@ -699,3 +699,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-e378bf80de46
+  - type: assumes
+    from: SCEN-NEG-yaml-rewrite-utc-timestamps
+    to: FACT-NEG-kibi-yaml-rewrite-timestamps-utc-z
+    created_at: 2026-12-23T22:32:37.767Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-dd1bb1213ead

@@ -538,3 +538,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-ef551e79694c
+  - type: covered_by
+    from: SYM-hook-engine-tool-hook-event
+    to: TEST-shared-hook-engine-advisory-end-to-end
+    created_at: 2026-12-23T22:55:14.546Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-6df7c7f1ba5c

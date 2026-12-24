@@ -677,6 +677,38 @@ test(attach_repairs_snapshot_with_duplicate_triples, [setup(cleanup_test_kb), cl
     assertion(Repair.duplicatedTriples =:= Distinct),
     assertion(Repair.loadedTriples =:= 2 * Distinct).
 
+% An engine that has already built rdf_db's duplicate administration repairs
+% the same damage: rdf/3 then answers the freshly loaded copies as well.
+test(attach_repairs_duplicates_after_duplicate_administration,
+     [setup(cleanup_test_kb), cleanup(cleanup_test_kb)]) :-
+    test_kb_dir(Dir),
+    make_journaled_store(Dir),
+    kb_attach(Dir),
+    kb_commit_upsert(req, [
+        id='dup-admin-req',
+        title="Duplicated on disk",
+        status=active,
+        created_at="2026-11-17T00:00:00Z",
+        updated_at="2026-11-17T00:00:00Z",
+        source="test://kb.plt"
+    ], [], true, _),
+    kb_storage_compact,
+    kb:kb_graph(Graph),
+    aggregate_all(count, rdf(_, _, _, Graph), Distinct),
+    kb_detach,
+    store_snapshot_file(Dir, Snapshot),
+    rdf_load_db(Snapshot),
+    rdf_load_db(Snapshot),
+    rdf_save_db(Snapshot, Graph),
+    rdf_unload_graph(Graph),
+    rdf_db:rdf_update_duplicates,
+    kb_attach(Dir),
+    aggregate_all(count, rdf(_, _, _, Graph), Attached),
+    kb_detach,
+    assertion(Attached =:= Distinct),
+    atom_concat(Dir, '/.kibi-store-repair.json', RepairFile),
+    assertion(exists_file(RepairFile)).
+
 % A store that holds every triple once is attached without a repair record.
 test(attach_leaves_clean_snapshot_unrecorded, [setup(cleanup_test_kb), cleanup(cleanup_test_kb)]) :-
     test_kb_dir(Dir),

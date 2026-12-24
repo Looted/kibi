@@ -580,3 +580,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-2c41c7221271
+  - type: assumes
+    from: SCEN-shared-workspace-ownership
+    to: FACT-workspace-ownership-misjudged-files
+    created_at: 2026-12-23T22:50:14.749Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-eef6cd054e34
+  - type: verified_by
+    from: SCEN-shared-workspace-ownership
+    to: TEST-shared-workspace-ownership-end-to-end
+    created_at: 2026-12-23T22:50:22.786Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-dc9896d04072

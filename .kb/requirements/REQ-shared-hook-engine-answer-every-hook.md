@@ -16,7 +16,7 @@ semantic_inventory:
   - claim_key: CLAIM-4A2DC4748BFC21AA
     claim_text: The shared hook engine must answer every hook event with an advisory allow, including a direct edit under .kb/ and a failure of its own session state
     role: normative
-    status: missing
+    status: modeled
     span:
       start: 0
       end: 149
@@ -27,6 +27,7 @@ logic_claims:
 id: REQ-shared-hook-engine-answer-every-hook
 type: req
 approved_by: maintainer
+required_evidence: tested
 ---
 The shared hook engine must answer every hook event with an advisory allow, including a direct edit under .kb/ and a failure of its own session state.
 

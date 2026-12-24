@@ -17731,6 +17731,8 @@ symbols:
       - type: covered_by
         target: TEST-capability-method-receiver
       - type: covered_by
+        target: TEST-e2e-capability-method-receiver
+      - type: covered_by
         target: TEST-e2e-capability-plugins
       - type: implements
         target: REQ-capability-plugin-protocol-v1
@@ -65376,6 +65378,8 @@ symbols:
         target: TEST-capability-method-receiver
       - type: covered_by
         target: TEST-capability-search-hints-v1
+      - type: covered_by
+        target: TEST-e2e-capability-method-receiver
       - type: implements
         target: REQ-every-capability-method-validated-plugin-run
   - id: SYM-core-rpc-server
@@ -65644,6 +65648,10 @@ symbols:
     relationships:
       - type: covered_by
         target: TEST-agent-core-hook-engine
+      - type: covered_by
+        target: TEST-shared-hook-engine-advisory-end-to-end
+      - type: covered_by
+        target: TEST-shared-stop-reminder-end-to-end
       - type: implements
         target: REQ-shared-hook-engine-answer-every-hook
       - type: implements
@@ -65659,6 +65667,8 @@ symbols:
     relationships:
       - type: covered_by
         target: TEST-agent-core-hook-engine
+      - type: covered_by
+        target: TEST-shared-hook-engine-advisory-end-to-end
       - type: implements
         target: REQ-shared-hook-engine-answer-every-hook
   - id: SYM-hook-engine-hook-engine
@@ -65672,6 +65682,8 @@ symbols:
     relationships:
       - type: covered_by
         target: TEST-agent-core-hook-engine
+      - type: covered_by
+        target: TEST-shared-hook-engine-advisory-end-to-end
       - type: implements
         target: REQ-shared-hook-engine-answer-every-hook
   - id: SYM-hook-engine-read-hook-event
@@ -65685,6 +65697,8 @@ symbols:
     relationships:
       - type: covered_by
         target: TEST-agent-core-hook-engine
+      - type: covered_by
+        target: TEST-shared-hook-engine-advisory-end-to-end
       - type: implements
         target: REQ-shared-hook-engine-answer-every-hook
   - id: SYM-hook-engine-tool-hook-event
@@ -65698,6 +65712,8 @@ symbols:
     relationships:
       - type: covered_by
         target: TEST-agent-core-hook-engine
+      - type: covered_by
+        target: TEST-shared-hook-engine-advisory-end-to-end
       - type: implements
         target: REQ-shared-hook-engine-answer-every-hook
   - id: SYM-hook-engine-stop-hook-event
@@ -65711,6 +65727,8 @@ symbols:
     relationships:
       - type: covered_by
         target: TEST-agent-core-hook-engine
+      - type: covered_by
+        target: TEST-shared-stop-reminder-end-to-end
       - type: implements
         target: REQ-stop-shared-hook-engine-remind-agent
   - id: SYM-hook-engine-post-tool-use-hook-event
@@ -65724,6 +65742,8 @@ symbols:
     relationships:
       - type: covered_by
         target: TEST-agent-core-hook-engine
+      - type: covered_by
+        target: TEST-shared-stop-reminder-end-to-end
       - type: implements
         target: REQ-stop-shared-hook-engine-remind-agent
   - id: SYM-bash-command-shell-kibi-checks
@@ -65737,6 +65757,8 @@ symbols:
     relationships:
       - type: covered_by
         target: TEST-agent-core-hook-engine
+      - type: covered_by
+        target: TEST-shared-stop-reminder-end-to-end
       - type: implements
         target: REQ-stop-shared-hook-engine-remind-agent
   - id: SYM-bash-command-shell-kibi-check
@@ -65750,6 +65772,8 @@ symbols:
     relationships:
       - type: covered_by
         target: TEST-agent-core-hook-engine
+      - type: covered_by
+        target: TEST-shared-stop-reminder-end-to-end
       - type: implements
         target: REQ-stop-shared-hook-engine-remind-agent
   - id: SYM-session-state-store-create-session-state-store
@@ -65763,6 +65787,8 @@ symbols:
     relationships:
       - type: covered_by
         target: TEST-agent-core-hook-engine
+      - type: covered_by
+        target: TEST-shared-session-state-private-end-to-end
       - type: implements
         target: REQ-shared-session-state-store-keep-state
   - id: SYM-session-state-store-default-state-base-dir
@@ -65776,6 +65802,8 @@ symbols:
     relationships:
       - type: covered_by
         target: TEST-agent-core-hook-engine
+      - type: covered_by
+        target: TEST-shared-session-state-private-end-to-end
       - type: implements
         target: REQ-shared-session-state-store-keep-state
   - id: SYM-session-state-store-ensure-secure-state-directory
@@ -65789,6 +65817,8 @@ symbols:
     relationships:
       - type: covered_by
         target: TEST-agent-core-hook-engine
+      - type: covered_by
+        target: TEST-shared-session-state-private-end-to-end
       - type: implements
         target: REQ-shared-session-state-store-keep-state
   - id: SYM-session-state-store-session-state-store
@@ -65802,6 +65832,8 @@ symbols:
     relationships:
       - type: covered_by
         target: TEST-agent-core-hook-engine
+      - type: covered_by
+        target: TEST-shared-session-state-private-end-to-end
       - type: implements
         target: REQ-shared-session-state-store-keep-state
   - id: SYM-session-state-store-session-state-snapshot
@@ -65815,6 +65847,8 @@ symbols:
     relationships:
       - type: covered_by
         target: TEST-agent-core-hook-engine
+      - type: covered_by
+        target: TEST-shared-session-state-private-end-to-end
       - type: implements
         target: REQ-shared-session-state-store-keep-state
   - id: SYM-workspace-optin-owned-relative-path
@@ -65828,6 +65862,8 @@ symbols:
     relationships:
       - type: covered_by
         target: TEST-agent-core-hook-engine
+      - type: covered_by
+        target: TEST-shared-workspace-ownership-end-to-end
       - type: implements
         target: REQ-shared-workspace-ownership-check-resolve-symlinks
   - id: SYM-workspace-optin-is-owned-by-workspace
@@ -65841,6 +65877,8 @@ symbols:
     relationships:
       - type: covered_by
         target: TEST-agent-core-hook-engine
+      - type: covered_by
+        target: TEST-shared-workspace-ownership-end-to-end
       - type: implements
         target: REQ-shared-workspace-ownership-check-resolve-symlinks
   - id: SYM-workspace-optin-real-path-of
@@ -65854,6 +65892,8 @@ symbols:
     relationships:
       - type: covered_by
         target: TEST-agent-core-hook-engine
+      - type: covered_by
+        target: TEST-shared-workspace-ownership-end-to-end
       - type: implements
         target: REQ-shared-workspace-ownership-check-resolve-symlinks
   - id: SYM-mcp-launcher-resolve-mcp-launch-plan
@@ -65867,6 +65907,8 @@ symbols:
     relationships:
       - type: covered_by
         target: TEST-agent-core-mcp-launch-plan
+      - type: covered_by
+        target: TEST-shared-mcp-launch-plan-end-to-end
       - type: implements
         target: REQ-shared-mcp-launch-plan-run-kibi
   - id: SYM-mcp-launcher-find-local-kibi-mcp-bin
@@ -65880,6 +65922,8 @@ symbols:
     relationships:
       - type: covered_by
         target: TEST-agent-core-mcp-launch-plan
+      - type: covered_by
+        target: TEST-shared-mcp-launch-plan-end-to-end
       - type: implements
         target: REQ-shared-mcp-launch-plan-run-kibi
   - id: SYM-mcp-launcher-mcp-launch-plan
@@ -65893,6 +65937,8 @@ symbols:
     relationships:
       - type: covered_by
         target: TEST-agent-core-mcp-launch-plan
+      - type: covered_by
+        target: TEST-shared-mcp-launch-plan-end-to-end
       - type: implements
         target: REQ-shared-mcp-launch-plan-run-kibi
   - id: SYM-mcp-launcher-mcp-binary-source
@@ -65906,6 +65952,8 @@ symbols:
     relationships:
       - type: covered_by
         target: TEST-agent-core-mcp-launch-plan
+      - type: covered_by
+        target: TEST-shared-mcp-launch-plan-end-to-end
       - type: implements
         target: REQ-shared-mcp-launch-plan-run-kibi
   - id: SYM-hook-engine-hook-engine-options
@@ -65919,6 +65967,8 @@ symbols:
     relationships:
       - type: covered_by
         target: TEST-agent-core-hook-engine
+      - type: covered_by
+        target: TEST-shared-hook-engine-advisory-end-to-end
       - type: implements
         target: REQ-shared-hook-engine-answer-every-hook
   - id: SYM-session-state-store-max-session-paths
@@ -65931,6 +65981,8 @@ symbols:
     relationships:
       - type: covered_by
         target: TEST-agent-core-hook-engine
+      - type: covered_by
+        target: TEST-shared-session-state-private-end-to-end
       - type: implements
         target: REQ-shared-session-state-store-keep-state
   - id: SYM-session-state-store-session-state-store-options
@@ -65944,6 +65996,8 @@ symbols:
     relationships:
       - type: covered_by
         target: TEST-agent-core-hook-engine
+      - type: covered_by
+        target: TEST-shared-session-state-private-end-to-end
       - type: implements
         target: REQ-shared-session-state-store-keep-state
   - id: SYM-unit-test-agent-hooks-nested-checkout
@@ -69008,3 +69062,100 @@ symbols:
         target: TEST-kibi-schema6-migration-cli
       - type: implements
         target: REQ-kibi-schema6-migration-v2
+  - id: SYM-test-shared-hook-engine-advisory-end-to-end
+    title: hook-engine-advisory.end-to-end.test
+    status: active
+    sourceFile: packages/agent-core/tests/hook-engine-advisory.end-to-end.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T22:48:39.370Z
+    relationships:
+      - type: executable_for
+        target: TEST-shared-hook-engine-advisory-end-to-end
+  - id: SYM-test-shared-session-state-private-end-to-end
+    title: session-state-store.end-to-end.test
+    status: active
+    sourceFile: packages/agent-core/tests/session-state-store.end-to-end.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T22:49:08.002Z
+    relationships:
+      - type: executable_for
+        target: TEST-shared-session-state-private-end-to-end
+  - id: SYM-test-shared-stop-reminder-end-to-end
+    title: stop-reminder.end-to-end.test
+    status: active
+    sourceFile: packages/agent-core/tests/stop-reminder.end-to-end.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T22:49:32.617Z
+    relationships:
+      - type: executable_for
+        target: TEST-shared-stop-reminder-end-to-end
+  - id: SYM-test-shared-mcp-launch-plan-end-to-end
+    title: mcp-launch-plan.end-to-end.test
+    status: active
+    sourceFile: packages/agent-core/tests/mcp-launch-plan.end-to-end.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T22:49:55.338Z
+    relationships:
+      - type: executable_for
+        target: TEST-shared-mcp-launch-plan-end-to-end
+  - id: SYM-test-shared-workspace-ownership-end-to-end
+    title: workspace-ownership.end-to-end.test
+    status: active
+    sourceFile: packages/agent-core/tests/workspace-ownership.end-to-end.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T22:50:19.032Z
+    relationships:
+      - type: executable_for
+        target: TEST-shared-workspace-ownership-end-to-end
+  - id: SYM-test-yaml-rewrite-utc-timestamps
+    title: a coordinate refresh writes unquoted timestamps back as UTC with a Z
+    status: active
+    sourceFile: packages/cli/tests/consumer/yaml-rewrite.test.ts
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T22:27:14.946Z
+    relationships:
+      - type: executable_for
+        target: TEST-yaml-rewrite-utc-timestamps
+  - id: SYM-codec-unstorable-number
+    title: unstorableNumber
+    status: active
+    sourceFile: packages/cli/src/prolog/codec.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T22:48:26.249Z
+    relationships:
+      - type: covered_by
+        target: TEST-cli-typed-values-read-back
+      - type: implements
+        target: REQ-kibi-read-back-numeric-entity-property
+  - id: SYM-yaml-written-node
+    title: writtenNode
+    status: active
+    sourceFile: packages/cli/src/utils/yaml-frontmatter.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T23:29:02.207Z
+    relationships:
+      - type: covered_by
+        target: TEST-cli-canonical-runtime
+      - type: implements
+        target: REQ-kibi-canonical-source-authoring
