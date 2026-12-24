@@ -11,6 +11,7 @@ import {
   isAllowedGranularityReason,
 } from "../../public/symbol-granularity.js";
 import { schemaIssues } from "../../telemetry-details.js";
+import { writeTimestampsInUtc } from "../../utils/entity-timestamps.js";
 import {
   deriveFactClaimKey,
   semanticClaimKey,
@@ -355,6 +356,7 @@ export function validateUpsertInput(
       );
     }
   }
+  writeTimestampsInUtc(entity, carried);
   deriveFactClaimKey(entity);
   if (!carried.has("sourceFile")) validateSymbolSourceFile(entity);
   validateProofFilePaths(entity, carried);

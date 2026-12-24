@@ -615,3 +615,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-7f92434db063
+  - type: implements
+    from: SYM-semantic-holding-adr-status
+    to: REQ-kibi-adr-ledger-boundary
+    created_at: 2026-12-24T02:30:06.228Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-07419c53e766
+  - type: covered_by
+    from: SYM-semantic-holding-adr-status
+    to: TEST-kibi-adr-evidence-ladder
+    created_at: 2026-12-24T02:30:06.253Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-2e86bd720c72

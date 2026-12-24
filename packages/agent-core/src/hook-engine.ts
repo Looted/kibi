@@ -172,13 +172,13 @@ export function createHookEngine(options: HookEngineOptions = {}): HookEngine {
 
   /**
    * Workspace files a call writes, by edit tool or in-place shell command.
-   * Before the call they include files it may create; after it, tracked files
-   * it removed.
+   * `others` adds what a shell command names beyond the files that exist:
+   * before the call those it may create, after it those it removed.
    */
   const writtenPaths = (
     event: ToolHookEvent,
     cwd: string,
-    phase: "before" | "after",
+    others: (command: string) => string[],
   ): string[] => {
     let raw: string[];
     if (EDIT_TOOLS.has(bareToolName(event.toolName).toLowerCase())) {
@@ -194,17 +194,12 @@ export function createHookEngine(options: HookEngineOptions = {}): HookEngine {
       ];
     } else {
       const command = shellCommand(event);
-      // rationale: a placeholder name is neither source nor .kb.
-      // Stryker disable next-line ArrayDeclaration
       raw =
         command === undefined
-          ? []
-          : [
-              ...commandEditPaths(command, cwd),
-              ...(phase === "before"
-                ? commandCreatedPaths(command, cwd)
-                : commandDeletedPaths(command, cwd, workspaceRoot)),
-            ];
+          ? // rationale: a placeholder name is neither source nor .kb.
+            // Stryker disable next-line ArrayDeclaration
+            []
+          : [...commandEditPaths(command, cwd), ...others(command)];
     }
     const owned = raw
       .map((filePath) => relativeTo(cwd, filePath))
@@ -221,6 +216,8 @@ export function createHookEngine(options: HookEngineOptions = {}): HookEngine {
   const acknowledge = (
     files: readonly string[],
     cwd: string,
+    // rationale: a placeholder name is no edited file.
+    // Stryker disable next-line ArrayDeclaration
     editedAfter: readonly string[] = [],
   ): void => {
     const paths =
@@ -283,10 +280,9 @@ export function createHookEngine(options: HookEngineOptions = {}): HookEngine {
     },
     onPreToolUse(event: ToolHookEvent): HookDecision {
       return guarded(() => {
-        const kbPaths = writtenPaths(
-          event,
-          event.cwd ?? sessionCwd,
-          "before",
+        const cwd = event.cwd ?? sessionCwd;
+        const kbPaths = writtenPaths(event, cwd, (command) =>
+          commandCreatedPaths(command, cwd),
         ).filter((relative) => classifyPath(relative) === "kb");
         return kbPaths.length === 0
           ? ALLOW
@@ -308,7 +304,10 @@ export function createHookEngine(options: HookEngineOptions = {}): HookEngine {
           return ALLOW;
         }
         // A failed command may still have written files before it failed.
-        for (const relative of writtenPaths(event, cwd, "after")) {
+        const written = writtenPaths(event, cwd, (command) =>
+          commandDeletedPaths(command, cwd, workspaceRoot),
+        );
+        for (const relative of written) {
           if (classifyPath(relative) === "source") {
             stateStore.recordEdit(relative);
           }

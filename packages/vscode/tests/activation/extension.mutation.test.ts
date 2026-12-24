@@ -43,6 +43,10 @@ function taggedMock(options: {
   withoutMcpApi?: boolean;
   changeListeners?: Array<() => void>;
   warnings?: string[];
+  treeEvents?: {
+    fileChanged?: () => void;
+    refreshes: number;
+  };
 }) {
   const lines: string[] = [];
   const channels: string[] = [];
@@ -57,9 +61,25 @@ function taggedMock(options: {
     window: {
       createOutputChannel: (name: string) => {
         channels.push(name);
-        return { tag: "output", appendLine: (l: string) => lines.push(l) };
+        return {
+          ...tagged("output"),
+          appendLine: (l: string) => lines.push(l),
+        };
       },
-      createTreeView: () => tagged("treeView"),
+      createTreeView: (
+        _id: string,
+        view: {
+          treeDataProvider: {
+            onDidChangeTreeData(listener: () => void): void;
+          };
+        },
+      ) => {
+        const events = options.treeEvents;
+        view.treeDataProvider.onDidChangeTreeData(() => {
+          if (events) events.refreshes++;
+        });
+        return tagged("treeView");
+      },
       showWarningMessage: async (message: string) => {
         options.warnings?.push(message);
         return undefined;
@@ -75,7 +95,12 @@ function taggedMock(options: {
       }),
       createFileSystemWatcher: (pattern: { pattern: string }) => ({
         ...tagged(`watch:${pattern.pattern}`),
-        onDidChange() {},
+        onDidChange(listener: () => void) {
+          // The tree watcher is the one that also sees entity documents.
+          if (options.treeEvents && pattern.pattern.includes("requirements/")) {
+            options.treeEvents.fileChanged = listener;
+          }
+        },
         onDidCreate() {},
         onDidDelete() {},
       }),
@@ -112,11 +137,17 @@ async function freshExtension() {
   );
 }
 
-function tags(
-  subscriptions: Array<{ tag?: string }>,
-): Array<string | undefined> {
-  return subscriptions.map((entry) => entry.tag);
+type Subscription = { tag?: string; dispose(): void };
+
+/** The tag of each registration; an untagged one by its dispose function. */
+function tags(subscriptions: Subscription[]): string[] {
+  return subscriptions.map((entry) => entry.tag ?? entry.dispose.name);
 }
+
+/** Drops the tree's pending refresh: the debounce's `cancel`. */
+const PENDING_REFRESH = "cancel";
+/** The MCP server provider registration is a composite disposable. */
+const MCP_PROVIDER = "dispose";
 
 describe("activate", () => {
   test("a KB written by a newer Kibi gets the upgrade message and no features", async () => {
@@ -128,7 +159,7 @@ describe("activate", () => {
     const warnings: string[] = [];
     const { lines } = taggedMock({ root, warnings });
     const { activate } = await freshExtension();
-    const context = { subscriptions: [] as Array<{ tag?: string }> };
+    const context = { subscriptions: [] as Subscription[] };
     activate(context as never);
 
     const message =
@@ -143,7 +174,7 @@ describe("activate", () => {
     const root = workspaceRoot();
     const { lines, channels } = taggedMock({ root });
     const { activate } = await freshExtension();
-    const context = { subscriptions: [] as Array<{ tag?: string }> };
+    const context = { subscriptions: [] as Subscription[] };
     activate(context as never);
 
     expect(channels).toEqual(["Kibi"]);
@@ -154,6 +185,8 @@ describe("activate", () => {
     expect(lines.at(-1)).toBe("Kibi extension activation complete.");
     expect(tags(context.subscriptions)).toEqual([
       "output",
+      // The tree view subscribes it as it registers, ahead of the rest.
+      PENDING_REFRESH,
       "watch:.kb/{symbols.yaml,symbol-coordinates.yaml}",
       "watch:.kb/{symbols.yaml,symbol-coordinates.yaml}",
       "watch:.kb/branches/*/CURRENT",
@@ -171,18 +204,39 @@ describe("activate", () => {
       "codeActions",
       "codeLens",
       "hover",
-      // The MCP server provider registration is a composite disposable.
-      undefined,
+      MCP_PROVIDER,
     ]);
+  });
+
+  test("disposing the subscriptions drops the tree's pending refresh", async () => {
+    const root = workspaceRoot();
+    const treeEvents: { fileChanged?: () => void; refreshes: number } = {
+      refreshes: 0,
+    };
+    taggedMock({ root, treeEvents });
+    const { activate } = await freshExtension();
+    const context = { subscriptions: [] as Subscription[] };
+    activate(context as never);
+    const pastDebounce = () =>
+      new Promise((resolve) => setTimeout(resolve, 600));
+
+    treeEvents.fileChanged?.();
+    await pastDebounce();
+    expect(treeEvents.refreshes).toBe(1);
+
+    treeEvents.fileChanged?.();
+    for (const subscription of context.subscriptions) subscription.dispose();
+    await pastDebounce();
+    expect(treeEvents.refreshes).toBe(1);
   });
 
   test("a host without the MCP provider API subscribes no registration for it", async () => {
     const root = workspaceRoot();
     taggedMock({ root, withoutMcpApi: true });
     const { activate } = await freshExtension();
-    const context = { subscriptions: [] as Array<{ tag?: string }> };
+    const context = { subscriptions: [] as Subscription[] };
     activate(context as never);
-    expect(context.subscriptions).toHaveLength(18);
+    expect(tags(context.subscriptions)).not.toContain(MCP_PROVIDER);
     expect(tags(context.subscriptions).at(-1)).toBe("hover");
   });
 
@@ -190,26 +244,28 @@ describe("activate", () => {
     const root = workspaceRoot();
     taggedMock({ root, failTraceability: true });
     const { activate } = await freshExtension();
-    const context = { subscriptions: [] as Array<{ tag?: string }> };
+    const context = { subscriptions: [] as Subscription[] };
     activate(context as never);
     expect(tags(context.subscriptions).slice(-3)).toEqual([
       "kibi.focusKnowledgeBase",
       "kibi.browseLinkedEntities",
-      // The MCP server provider registration is a composite disposable.
-      undefined,
+      MCP_PROVIDER,
     ]);
     // No traceability registration, not even an empty one, was subscribed.
     expect(context.subscriptions.every((entry) => entry !== undefined)).toBe(
       true,
     );
-    expect(context.subscriptions).toHaveLength(16);
+    // The subscriptions before the navigation commands are the ones of a full
+    // activation, the tree's pending refresh among them.
+    expect(tags(context.subscriptions)).toContain(PENDING_REFRESH);
+    expect(context.subscriptions).toHaveLength(17);
   });
 
   test("without a workspace it waits for a folder that resolves", async () => {
     const changeListeners: Array<() => void> = [];
     const { lines } = taggedMock({ changeListeners });
     const { activate } = await freshExtension();
-    const context = { subscriptions: [] as Array<{ tag?: string }> };
+    const context = { subscriptions: [] as Subscription[] };
     activate(context as never);
     expect(tags(context.subscriptions)).toEqual(["output", "onFolders"]);
     expect(lines.at(-1)).toBe(

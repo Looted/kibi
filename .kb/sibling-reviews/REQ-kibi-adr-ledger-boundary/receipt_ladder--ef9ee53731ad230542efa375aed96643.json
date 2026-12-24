@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-adr-ledger-boundary",
+  "sourceFile": "packages/core/src/requirement_proof.pl",
+  "symbol": "receipt_ladder",
+  "verdict": "not_applicable",
+  "note": "It grades compiled entities from receipts; ledgers are accepted or refused before compilation.",
+  "statementHash": "sha256:a54d77323456c96068f92ea0ee7ccd0d0daf5d7fc31ad8285938eb4a31ec43b9",
+  "codeHash": "sha256:aba9e565f393a565017da807a8a7e73c226be8dd228710b8ee72cd8345de0825",
+  "recordedAt": "2026-12-24T02:44:17.419Z"
+}

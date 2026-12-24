@@ -5,6 +5,9 @@ import { semanticClaimKey } from "../../../src/operations/semantic-advisor/claus
 import {
   SEMANTIC_INVENTORY_VERSION,
   canonicalize,
+  carriesSemanticLedger,
+  claimEntityNoun,
+  isHoldingAdrStatus,
   isRecord,
   normalizeKey,
   normalizePredicateToken,
@@ -21,8 +24,10 @@ import {
   singularizeToken,
   sourceOf,
   statementOf,
+  statesClaims,
   strictSuggestion,
   stringValue,
+  underInventoryBoundary,
 } from "../../../src/operations/semantic-advisor/shared.js";
 import type { SemanticStrictPropertyClaim } from "../../../src/operations/semantic-advisor/types.js";
 
@@ -518,5 +523,53 @@ describe("predicateSuggestion", () => {
       (suggestion.applyPlan as { properties: Record<string, unknown> }[])[0]
         ?.properties.polarity,
     ).toBe("deny");
+  });
+});
+
+describe("which entities state checked claims", () => {
+  test("requirements and ADRs can carry a ledger, nothing else", () => {
+    expect(statesClaims("req")).toBe(true);
+    expect(statesClaims("adr")).toBe(true);
+    expect(statesClaims("fact")).toBe(false);
+    expect(statesClaims("")).toBe(false);
+    expect(statesClaims(undefined)).toBe(false);
+  });
+
+  test("any one ledger field shows a ledger", () => {
+    expect(carriesSemanticLedger({})).toBe(false);
+    for (const field of [
+      "semantic_inventory_version",
+      "semantic_source_hash",
+      "semantic_inventory",
+    ])
+      expect(carriesSemanticLedger({ [field]: "x" })).toBe(true);
+  });
+
+  test("the boundary covers every requirement and only an ADR with a ledger", () => {
+    const ledger = { semantic_inventory: [] };
+    expect(underInventoryBoundary("req", {})).toBe(true);
+    expect(underInventoryBoundary("adr", ledger)).toBe(true);
+    expect(underInventoryBoundary("adr", {})).toBe(false);
+    expect(underInventoryBoundary("fact", ledger)).toBe(false);
+  });
+
+  test("an ADR holds unless its status is a retired one", () => {
+    for (const status of ["", "proposed", "accepted"])
+      expect(isHoldingAdrStatus(status)).toBe(true);
+    for (const status of [
+      "superseded",
+      "deprecated",
+      "retired",
+      "rejected",
+      "archived",
+      "removed",
+      "deleted",
+    ])
+      expect(isHoldingAdrStatus(status)).toBe(false);
+  });
+
+  test("a refusal names the entity by its own type", () => {
+    expect(claimEntityNoun("adr")).toBe("ADR");
+    expect(claimEntityNoun("req")).toBe("requirement");
   });
 });

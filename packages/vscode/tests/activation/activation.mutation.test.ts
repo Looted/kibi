@@ -198,14 +198,14 @@ describe("validateMcpServerPath", () => {
     existsSync: () => false,
   };
 
-  test("reads kibi.mcp.serverPath and accepts an existing path as written", () => {
+  test("reads kibi.mcp.serverPath and accepts an existing path, trimmed", () => {
     const { config } = setup({ "mcp.serverPath": " /srv/kibi-mcp" });
     const output = outputChannel();
-    const existsSync = mock((p: string) => p === " /srv/kibi-mcp");
-    validateMcpServerPath(output as never, { existsSync } as never);
-    expect(config.sections).toEqual(["kibi"]);
+    const existsSync = mock((p: string) => p === "/srv/kibi-mcp");
+    validateMcpServerPath(output as never, "/ws", { existsSync } as never);
+    expect(config.sections).toEqual(["kibi", "kibi"]);
     expect(output.lines).toEqual([
-      "Kibi MCP server path validated:  /srv/kibi-mcp",
+      "Kibi MCP server path validated: /srv/kibi-mcp",
     ]);
   });
 
@@ -214,15 +214,11 @@ describe("validateMcpServerPath", () => {
     (value) => {
       setup(value === undefined ? {} : { "mcp.serverPath": value });
       const output = outputChannel();
-      validateMcpServerPath(
-        output as never,
-        {
-          execSync: () => "/found/kibi-mcp\n",
-          existsSync: (p: string) => p === "/found/kibi-mcp",
-        } as never,
-      );
+      validateMcpServerPath(output as never, "/ws", {
+        execSync: () => "/found/kibi-mcp\n",
+        existsSync: (p: string) => p === "/found/kibi-mcp",
+      } as never);
       expect(output.lines).toEqual([
-        "Auto-detected kibi-mcp at: /found/kibi-mcp",
         "Kibi MCP server path validated: /found/kibi-mcp",
       ]);
     },
@@ -231,10 +227,10 @@ describe("validateMcpServerPath", () => {
   test("nothing found: warns and offers the settings", async () => {
     const { showWarningMessage, executeCommand } = setup({}, "Open Settings");
     const output = outputChannel();
-    validateMcpServerPath(output as never, notFound as never);
+    validateMcpServerPath(output as never, "/ws", notFound as never);
     await settle();
     const message =
-      "Kibi MCP server path is not configured and kibi-mcp was not found in PATH.";
+      "Kibi MCP server path is not configured and kibi-mcp was not found in the workspace or in PATH.";
     expect(output.lines).toEqual([message]);
     expect(showWarningMessage.mock.calls).toEqual([[message, "Open Settings"]]);
     expect(executeCommand.mock.calls).toEqual([
@@ -244,7 +240,7 @@ describe("validateMcpServerPath", () => {
 
   test("dismissing the warning opens nothing", async () => {
     const { executeCommand } = setup({});
-    validateMcpServerPath(outputChannel() as never, notFound as never);
+    validateMcpServerPath(outputChannel() as never, "/ws", notFound as never);
     await settle();
     expect(executeCommand).not.toHaveBeenCalled();
   });
@@ -255,7 +251,7 @@ describe("validateMcpServerPath", () => {
       "Open Settings",
     );
     const output = outputChannel();
-    validateMcpServerPath(output as never, notFound as never);
+    validateMcpServerPath(output as never, "/ws", notFound as never);
     await settle();
     expect(output.lines).toEqual([
       "Kibi MCP server not found at configured path: /gone",
@@ -273,7 +269,7 @@ describe("validateMcpServerPath", () => {
 
   test("dismissing the error opens nothing", async () => {
     const { executeCommand } = setup({ "mcp.serverPath": "/gone" }, "Later");
-    validateMcpServerPath(outputChannel() as never, notFound as never);
+    validateMcpServerPath(outputChannel() as never, "/ws", notFound as never);
     await settle();
     expect(executeCommand).not.toHaveBeenCalled();
   });

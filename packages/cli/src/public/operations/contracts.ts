@@ -1076,6 +1076,7 @@ export const OPERATION_DATA_SCHEMAS: Readonly<
         obligations: recordArray,
         forbiddenMockSymbols: recordArray,
         upsertSpecs: recordArray,
+        activationSpecs: recordArray,
         skippedObligations: recordArray,
         nextSteps: stringArray,
         template: recordValue,

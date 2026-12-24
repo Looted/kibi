@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-discovery-search",
+  "sourceFile": "packages/cli/src/commands/sync.ts",
+  "symbol": "compilerCacheFilesMatch",
+  "verdict": "not_applicable",
+  "note": "Compares cached source hashes for sync; it offers no search operation and leaves kb_query exact.",
+  "statementHash": "sha256:e1e721fa0db725280a53988c3824251591578b7546fffec1ccc17404ae9bc55a",
+  "codeHash": "sha256:068d552c02ea539ff01f264bed2b3f9e7fa544007c862c27a041944c9624baca",
+  "recordedAt": "2026-12-23T19:47:53.459Z"
+}

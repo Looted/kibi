@@ -85,12 +85,21 @@ export function pendingMissingQuarantine(
   };
 }
 
+/** One source proposition-complete ingestion refused. */
+export type InventoryFailure = Readonly<{
+  id: string;
+  errors: string[];
+  uninventoried: boolean;
+  noun?: "requirement" | "ADR";
+}>;
+
 /** How a requirement whose proposition inventory failed is quarantined. */
 export function inventoryQuarantine(
   source: string,
   errors: readonly string[],
   uninventoried: boolean,
   hash: string,
+  noun: "requirement" | "ADR" = "requirement",
 ): SourceQuarantine {
   return {
     source,
@@ -98,7 +107,7 @@ export function inventoryQuarantine(
     message: `Proposition-complete ingestion failed: ${errors.join("; ")}.`,
     fix: uninventoried
       ? "Run 'kibi migrate': it derives the inventory from the requirement's prose the way kb_upsert does and lists any it cannot derive. Or run kb_model mode analyze (CLI: kibi model) and write the returned inventory with kb_upsert, or retire the requirement through a superseding one. Then run kibi sync."
-      : "Run 'kibi migrate' to re-derive the drifted inventory with the semantic advisor (it lists any that need a manual fix), or run kb_model mode analyze with the requirement's id and complete prose and write the inventory with kb_upsert. Then run kibi sync.",
+      : `Run 'kibi migrate' to re-derive the drifted inventory with the semantic advisor (it lists any that need a manual fix), or run kb_model mode analyze with the ${noun}'s id and complete prose and write the inventory with kb_upsert. Then run kibi sync.`,
     hash,
     blockedRelationships: 0,
   };
@@ -110,16 +119,13 @@ export function inventoryQuarantine(
  * refuses instead of quarantining. Every failing requirement is listed.
  */
 export function inventoryRefusalMessage(
-  failures: ReadonlyMap<
-    string,
-    { id: string; errors: string[]; uninventoried: boolean }
-  >,
+  failures: ReadonlyMap<string, InventoryFailure>,
 ): string {
   const uninventoried = [...failures.values()].filter(
     ({ uninventoried: none }) => none,
   );
   return [
-    `${failures.size} requirement(s) failed proposition-complete ingestion:`,
+    `${failures.size} ${[...failures.values()].some(({ noun }) => noun === "ADR") ? "source(s)" : "requirement(s)"} failed proposition-complete ingestion:`,
     ...[...failures].map(
       ([key, { errors }]) =>
         `  ${key}: proposition-complete ingestion failed: ${errors.join("; ")}.`,

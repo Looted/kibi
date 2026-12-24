@@ -4126,6 +4126,13 @@
               "additionalProperties": true
             }
           },
+          "activationSpecs": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": true
+            }
+          },
           "skippedObligations": {
             "type": "array",
             "items": {

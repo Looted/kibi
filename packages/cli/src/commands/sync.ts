@@ -64,6 +64,11 @@ import {
 } from "../operations/mutation/symbol-compiler-lock.js";
 import { analyzeSemanticAdvisorInput } from "../operations/semantic-advisor/analyze-prose.js";
 import { validateSemanticInventoryBoundary } from "../operations/semantic-advisor/ingestion-boundary.js";
+import {
+  carriesSemanticLedger,
+  claimEntityNoun,
+  underInventoryBoundary,
+} from "../operations/semantic-advisor/shared.js";
 import { sourceAnalyzerInstallProblems } from "../plugins/plugin-install-check.js";
 import { PrologProcess } from "../prolog.js";
 import { escapeAtom } from "../prolog/codec.js";
@@ -135,6 +140,7 @@ import {
   retractRelationships,
 } from "./sync/persistence.js";
 import {
+  type InventoryFailure,
   type SourceQuarantine,
   countBlockedRelationships,
   extractionQuarantine,
@@ -994,19 +1000,39 @@ export async function syncCommand(
       }
     }
 
+    const manifestFileSet = new Set(manifestFiles);
+    const markdownFileSet = new Set(markdownFiles);
+    const fileHashMemo = new Map<string, string>();
+    const manifestCoordHashMemo = new Map<string, string>();
+    const memoizedHashFile = (file: string): string => {
+      const existing = fileHashMemo.get(file);
+      if (existing !== undefined) return existing;
+      const computed = hashFile(workspaceRoot, file);
+      fileHashMemo.set(file, computed);
+      return computed;
+    };
+    const coordinatesPathForManifest = (manifestFile: string): string =>
+      path.join(path.dirname(manifestFile), "symbol-coordinates.yaml");
+    const memoizedSourceHash = (file: string): string => {
+      if (!manifestFileSet.has(file)) {
+        return memoizedHashFile(file);
+      }
+      const existing = manifestCoordHashMemo.get(file);
+      if (existing !== undefined) return existing;
+      const computed = hashManifestWithCoordinates(
+        workspaceRoot,
+        file,
+        coordinatesPathForManifest(file),
+      );
+      manifestCoordHashMemo.set(file, computed);
+      return computed;
+    };
+
     // No-op is a first-class compiler result. Hashing the configured inputs is
     // sufficient when normalized entity/shard inventories are already fresh;
     // avoid rebuilding maps and rediscovering RDF state for the common path.
     // Symbol manifests hash together with their generated coordinate artifact
     // so artifact-only changes never masquerade as no-ops.
-    const fastPathSourceHashOf = (file: string): string =>
-      manifestFiles.includes(file)
-        ? hashManifestWithCoordinates(
-            workspaceRoot,
-            file,
-            path.join(path.dirname(file), "symbol-coordinates.yaml"),
-          )
-        : hashFile(workspaceRoot, file);
     if (
       !validateOnly &&
       !rebuild &&
@@ -1022,7 +1048,7 @@ export async function syncCommand(
         workspaceRoot,
         sourceFiles,
         relationshipShardFiles,
-        fastPathSourceHashOf,
+        memoizedSourceHash,
       )
     ) {
       await checkpointNoopSync(workspaceRoot, currentBranch);
@@ -1058,28 +1084,15 @@ export async function syncCommand(
     // The generated coordinate artifact is a compiler dependency of every
     // symbol manifest: its existence, emptiness, content, and deletion must
     // all change the effective source hash even when authored YAML is stable.
-    const coordinatesPathForManifest = (manifestFile: string): string =>
-      path.join(path.dirname(manifestFile), "symbol-coordinates.yaml");
-    const effectiveSourceHash = (file: string): string =>
-      manifestFiles.includes(file)
-        ? hashManifestWithCoordinates(
-            workspaceRoot,
-            file,
-            coordinatesPathForManifest(file),
-          )
-        : hashFile(workspaceRoot, file);
-
     const hashedSources = sourceFiles.map((file) => ({
       file,
       key: toCacheKey(workspaceRoot, file),
-      hash: effectiveSourceHash(file),
+      hash: memoizedSourceHash(file),
     }));
     const nextManifestBytesHashes: Record<string, string> = {};
     for (const file of manifestFiles) {
-      nextManifestBytesHashes[toCacheKey(workspaceRoot, file)] = hashFile(
-        workspaceRoot,
-        file,
-      );
+      nextManifestBytesHashes[toCacheKey(workspaceRoot, file)] =
+        memoizedHashFile(file);
     }
 
     const nextHashes: Record<string, string> = {};
@@ -1137,7 +1150,7 @@ export async function syncCommand(
       currentRelationshipKeys.add(key);
       let hash: string | undefined;
       try {
-        hash = hashFile(workspaceRoot, shardPath);
+        hash = memoizedHashFile(shardPath);
         nextRelationshipHashes[key] = hash;
       } catch (error) {
         const message = error instanceof Error ? error.message : String(error);
@@ -1181,6 +1194,8 @@ export async function syncCommand(
       addedShardRelationships.length > 0 ||
       removedShardRelationships.length > 0;
 
+    const changedMarkdownFileSet = new Set<string>();
+    const changedManifestFileSet = new Set<string>();
     for (const { file, key, hash } of hashedSources) {
       rememberChangedSourceOrWarn(file, () => {
         const lastSeen = syncCache.seenAt[key];
@@ -1198,10 +1213,12 @@ export async function syncCommand(
 
         if (isChanged) {
           if (expired) forceEntitySourceKeys.add(key);
-          if (markdownFiles.includes(file)) {
+          if (markdownFileSet.has(file)) {
             changedMarkdownFiles.push(file);
+            changedMarkdownFileSet.add(file);
           } else {
             changedManifestFiles.push(file);
+            changedManifestFileSet.add(file);
           }
         }
       });
@@ -1212,12 +1229,15 @@ export async function syncCommand(
     const supportsEntityDelta = compilerCacheHasEntityDelta(syncCache);
     if (!supportsEntityDelta) {
       for (const file of markdownFiles) {
-        if (!changedMarkdownFiles.includes(file))
+        if (!changedMarkdownFileSet.has(file)) {
           changedMarkdownFiles.push(file);
+        }
       }
       for (const file of manifestFiles) {
-        if (!changedManifestFiles.includes(file))
+        if (!changedManifestFileSet.has(file)) {
           changedManifestFiles.push(file);
+          changedManifestFileSet.add(file);
+        }
       }
     }
 
@@ -1227,7 +1247,7 @@ export async function syncCommand(
     for (const file of manifestFiles) {
       if (
         !refreshedManifestKeys.has(toCacheKey(workspaceRoot, file)) ||
-        changedManifestFiles.includes(file)
+        changedManifestFileSet.has(file)
       ) {
         continue;
       }
@@ -1309,12 +1329,9 @@ export async function syncCommand(
       .map(relationshipFromKey);
 
     // Every drifted inventory is reported in one run, not one per sync attempt.
-    const inventoryFailures = new Map<
-      string,
-      { id: string; errors: string[]; uninventoried: boolean }
-    >();
+    const inventoryFailures = new Map<string, InventoryFailure>();
     for (const result of extractedAll) {
-      if (result.entity.type !== "req") continue;
+      if (!underInventoryBoundary(result.entity.type, result.entity)) continue;
       const key = toCacheKey(workspaceRoot, result.entity.source);
       const relationships = semanticBoundaryRelationships(
         result,
@@ -1333,10 +1350,7 @@ export async function syncCommand(
         semantic.receipt,
       );
       const previousSemanticHash = syncCache.semanticHashes[key];
-      const advertisedContract =
-        result.entity.semantic_inventory_version !== undefined ||
-        result.entity.semantic_source_hash !== undefined ||
-        result.entity.semantic_inventory !== undefined;
+      const advertisedContract = carriesSemanticLedger(result.entity);
       const previousFailure =
         syncCache.hashes[key] === undefined
           ? previousExtractionFailures[key]
@@ -1361,6 +1375,7 @@ export async function syncCommand(
           errors: [...boundary.errors],
           // A requirement that advertises no contract states no inventory.
           uninventoried: !advertisedContract,
+          noun: claimEntityNoun(result.entity.type),
         });
         continue;
       }
@@ -1375,6 +1390,7 @@ export async function syncCommand(
           failure.errors,
           failure.uninventoried,
           nextHashes[key] as string,
+          failure.noun,
         ),
       );
     }

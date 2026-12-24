@@ -1,4 +1,6 @@
 import assert from "node:assert";
+import { execFileSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import {
   existsSync,
   mkdirSync,
@@ -679,7 +681,10 @@ type Boundary =
   | "every-scenario"
   | "every-claim"
   | "default-floor"
-  | "kept-fields";
+  | "kept-fields"
+  | "held-ledger"
+  | "kept-links"
+  | "refused-fields";
 
 /** A receipt-producing command and one end-to-end test that it runs. */
 async function provisionRunner(sandbox: TestSandbox): Promise<void> {
@@ -1023,6 +1028,8 @@ async function checkKeptFields(sandbox: TestSandbox): Promise<void> {
       ["constrains", "FACT-adr-kept-subject"],
     ])
       .replace("firmness: firm\n", "firmness: default\n")
+      // No fact grounds the claim here, so the ledger does not call it modeled.
+      .replace("status: modeled", "status: missing")
       .replace(
         "required_evidence: proved\n",
         `required_evidence: proved\nproof_exempt: true\nproof_exempt_reason: ${reason}\n`,
@@ -1049,7 +1056,7 @@ async function checkKeptFields(sandbox: TestSandbox): Promise<void> {
           claim_key: written.claimKey,
           claim_text: written.claimText,
           role: written.role,
-          status: "modeled",
+          status: "missing",
           span: { start: 0, end: written.end },
         },
       ],
@@ -1095,17 +1102,385 @@ async function checkKeptFields(sandbox: TestSandbox): Promise<void> {
   }
 }
 
+/** A failing command and everything it printed. */
+async function refused(sandbox: TestSandbox, args: string[]): Promise<string> {
+  const result = await kibi(sandbox, args, { timeoutMs: 240000 });
+  assert.notStrictEqual(result.exitCode, 0, result.stdout + result.stderr);
+  return result.stdout + result.stderr;
+}
+
+async function output(sandbox: TestSandbox, args: string[]): Promise<string> {
+  const result = await kibi(sandbox, args, { timeoutMs: 240000 });
+  assert.strictEqual(result.exitCode, 0, result.stdout + result.stderr);
+  return result.stdout + result.stderr;
+}
+
+async function upsertRefusal(
+  sandbox: TestSandbox,
+  input: unknown,
+): Promise<string> {
+  const request = join(sandbox.repoDir, ".request.json");
+  writeFileSync(request, JSON.stringify(input));
+  return refused(sandbox, ["upsert", "--input", request]);
+}
+
+/**
+ * An ADR that carries a ledger is held to the requirement's boundary on every
+ * route, so it never reads proved for words nothing proved.
+ */
+async function checkHeldLedger(
+  sandbox: TestSandbox,
+): Promise<Record<string, string>> {
+  await provisionRunner(sandbox);
+  const boundary = CLAIMS[0] as Claim;
+  const added = "The domain layer must never read the clock.";
+  const widened = `${boundary.statement} ${added}`;
+  const analysis = await analyze(sandbox, "ADR-ledger", boundary.statement);
+  write(
+    sandbox,
+    ".kb/facts/FACT-adr-ledger-subject.md",
+    `---\nid: FACT-adr-ledger-subject\ntitle: ledger\ntype: fact\nstatus: active\nfact_kind: subject\nsubject_key: sandbox.${boundary.property}\n---\n\nThe subject.\n`,
+  );
+  const ids = ["ADR-ledger", "ADR-migrated", "ADR-no-ledger"];
+  for (const id of ids) {
+    write(
+      sandbox,
+      `.kb/facts/FACT-${id}.md`,
+      `---\nid: FACT-${id}\ntitle: ${id} set\ntype: fact\nstatus: active\nfact_kind: property_value\nsubject_key: sandbox.${boundary.property}\nproperty_key: ${boundary.property}\nvalue_type: set\noperator: ${boundary.operator}\nvalue_set: ${JSON.stringify(boundary.members)}\nclaim_key: ${analysis.claimKey}\nclaim_text: ${JSON.stringify(analysis.claimText)}\n---\n\nThe members.\n`,
+    );
+    scenarioDocument(sandbox, `SCEN-${id}`, [
+      "TEST-adr-run",
+      "TEST-adr-certificate",
+    ]);
+    const document = adrDocument(id, boundary.statement, analysis, [
+      ["specified_by", `SCEN-${id}`],
+      ["constrains", "FACT-adr-ledger-subject"],
+      ["requires_property", `FACT-${id}`],
+    ]);
+    write(
+      sandbox,
+      `.kb/adr/${id}.md`,
+      // The same decision without its ledger: still valid, never proved.
+      // ADR-ledger is not firm, so an upsert may restate it.
+      id === "ADR-ledger"
+        ? document.replace("firmness: firm\n", "firmness: default\n")
+        : id === "ADR-no-ledger"
+          ? document.replace(
+              /semantic_inventory_version:[\s\S]*?(?=links:)/,
+              "",
+            )
+          : document,
+    );
+  }
+  write(
+    sandbox,
+    ".kb/tests/TEST-adr-certificate.md",
+    testDocument(
+      "TEST-adr-certificate",
+      "unit",
+      `${boundary.contract}  proves:\n    - ${analysis.claimKey}\n`,
+    ),
+  );
+  await ok(sandbox, ["sync"]);
+  await proofSymbol(sandbox, ["TEST-adr-run", "TEST-adr-certificate"]);
+  await ok(sandbox, ["sync", "--refresh-symbol-coordinates"]);
+  await ok(sandbox, ["prove", "--all"]);
+  const proved = await adrStatuses(sandbox, ids, "TEST-adr-run");
+  assert.strictEqual(proved["ADR-ledger"]?.evidenceLevel, "proved");
+  assert.strictEqual(proved["ADR-migrated"]?.evidenceLevel, "proved");
+  assert.strictEqual(proved["ADR-no-ledger"]?.evidenceLevel, "tested");
+
+  // The staged check and sync refuse a statement the ledger does not cover.
+  for (const args of [
+    ["add", "-A"],
+    ["commit", "-qm", "proved decisions"],
+  ])
+    execFileSync("git", args, { cwd: sandbox.repoDir, env: sandbox.env });
+  const file = join(sandbox.repoDir, ".kb/adr/ADR-migrated.md");
+  const original = readFileSync(file, "utf8");
+  write(
+    sandbox,
+    ".kb/adr/ADR-migrated.md",
+    original.replace(
+      `semantic_text: ${JSON.stringify(boundary.statement)}`,
+      `semantic_text: ${JSON.stringify(widened)}`,
+    ),
+  );
+  const staged = await refused(sandbox, ["check", "--staged"]);
+  const synced = await output(sandbox, ["sync"]);
+  assert.match(synced, /with the ADR's id and complete prose/);
+  assert.match(await refused(sandbox, ["check"]), /source-quarantined/);
+
+  // kibi migrate re-derives the ledger: the added claim is unproved.
+  await ok(sandbox, ["migrate", "--yes"]);
+  assert.match(readFileSync(file, "utf8"), /never read the clock\n/);
+  assert.doesNotMatch(
+    await output(sandbox, ["sync"]),
+    /INVENTORY_INGESTION_FAILED/,
+  );
+
+  // A ledger that leaves out one of the statement's claims is refused too.
+  const partial = await upsertRefusal(sandbox, {
+    type: "adr",
+    id: "ADR-omits",
+    properties: {
+      title: widened,
+      status: "accepted",
+      semantic_text: widened,
+      logic_claims: [analysis.claimKey],
+      semantic_inventory_version: "kibi.semantic-inventory.v1",
+      semantic_source_field: "semantic_text",
+      semantic_source_hash: createHash("sha256").update(widened).digest("hex"),
+      semantic_inventory: [
+        {
+          claim_key: analysis.claimKey,
+          claim_text: analysis.claimText,
+          role: analysis.role,
+          status: "missing",
+          span: { start: 0, end: analysis.end },
+        },
+      ],
+    },
+  });
+
+  // An upsert that only restates the decision re-derives the stored ledger.
+  await json(sandbox, ["upsert"], {
+    type: "adr",
+    id: "ADR-ledger",
+    properties: { semantic_text: widened },
+  });
+  const rewritten = readFileSync(
+    join(sandbox.repoDir, ".kb/adr/ADR-ledger.md"),
+    "utf8",
+  );
+  assert.match(
+    rewritten,
+    RegExp(createHash("sha256").update(widened).digest("hex")),
+  );
+  assert.match(rewritten, /never read the clock\n/);
+  // Dropping a grounded claim from the statement cannot be re-derived.
+  const dropped = await upsertRefusal(sandbox, {
+    type: "adr",
+    id: "ADR-ledger",
+    properties: { semantic_text: added },
+  });
+  await ok(sandbox, ["sync", "--refresh-symbol-coordinates"]);
+  await ok(sandbox, ["prove", "--all"]);
+  const after = await adrStatuses(
+    sandbox,
+    ["ADR-ledger", "ADR-migrated"],
+    "TEST-adr-run",
+  );
+  for (const status of Object.values(after)) {
+    assert.strictEqual(status.evidenceLevel, "tested", JSON.stringify(status));
+    assert.strictEqual(status.proofStatus, "incomplete");
+  }
+  return { staged, synced, partial, dropped };
+}
+
+const LINKED_FIELDS = [
+  "semantic_text",
+  "semantic_clauses",
+  "retired_reason",
+] as const;
+
+const DECISION_LINKS = [
+  "requires_predicate FACT-adr-link-predicate",
+  "requires_rule FACT-adr-link-rule",
+  "verified_by TEST-adr-link",
+];
+
+/** Every link and field an ADR states is still there after sync and upsert. */
+async function checkKeptLinks(sandbox: TestSandbox): Promise<void> {
+  const clauses = [
+    "The store is append only",
+    "a rewrite replaces the whole file",
+  ];
+  const statement = `${clauses.join(" and ")}.`;
+  const reason = "The store was removed with the file backend";
+  write(
+    sandbox,
+    ".kb/facts/FACT-adr-link-predicate.md",
+    "---\nid: FACT-adr-link-predicate\ntitle: predicate\ntype: fact\nstatus: active\nfact_kind: predicate\npolarity: assert\ncanonical_key: store_mode(sandbox.store,append_only)\npredicate_name: store_mode\npredicate_args:\n  - sandbox.store\n  - append_only\npredicate_namespace: sandbox\n---\n\nThe predicate.\n",
+  );
+  write(
+    sandbox,
+    ".kb/facts/FACT-adr-link-rule-schema.md",
+    "---\nid: FACT-adr-link-rule-schema\ntitle: kibi.logic.v1 rule schema\ntype: fact\nstatus: active\nfact_kind: rule_schema\nrule_name: kibi.logic.v1\nargument_names:\n  - rule_ir\nargument_types:\n  - logic_ir\n---\n\nThe schema.\n",
+  );
+  write(
+    sandbox,
+    ".kb/facts/FACT-adr-link-rule.md",
+    `---
+id: FACT-adr-link-rule
+title: rule
+type: fact
+status: active
+fact_kind: rule
+rule_ir:
+  version: kibi.logic.v1
+  kind: rule
+  modality: oblige
+  head:
+    kind: atom
+    name: abstain_from_candidates
+    args:
+      - kind: var
+        name: V1
+        type: candidate_set
+  body:
+    kind: atom
+    name: leading_candidates_within_margin
+    args:
+      - kind: var
+        name: V1
+        type: candidate_set
+  variables:
+    - name: V1
+      type: candidate_set
+      quantifier: forall
+rule_hash: 17bcf8f82356dc300ebccdb6e4074901b385fa116cfb5d1d2b906260fbffd7fd
+semantic_key: SEM-17BCF8F82356DC300EBCCDB6
+rule_schema_id: FACT-adr-link-rule-schema
+rule_name: kibi.logic.v1
+canonical_key: SEM-17BCF8F82356DC300EBCCDB6
+---
+
+The rule.
+`,
+  );
+  const front = `type: adr\nstatus: deprecated\nsemantic_text: ${JSON.stringify(statement)}\nsemantic_clauses: ${JSON.stringify(clauses)}\nretired_reason: ${reason}\n`;
+  write(
+    sandbox,
+    ".kb/adr/ADR-link-authored.md",
+    `---\nid: ADR-link-authored\ntitle: authored\n${front}links:\n${DECISION_LINKS.map(
+      (link) => link.split(" "),
+    )
+      .map(([type, target]) => `  - type: ${type}\n    target: ${target}`)
+      .join("\n")}\n---\n\nA decision.\n`,
+  );
+  write(
+    sandbox,
+    ".kb/tests/TEST-adr-link.md",
+    "---\nid: TEST-adr-link\ntitle: link\ntype: test\nstatus: pending\nlinks:\n  - type: validates\n    target: ADR-link-authored\n---\n\nChecks the decision.\n",
+  );
+  await ok(sandbox, ["sync"]);
+  await json(sandbox, ["upsert"], {
+    type: "adr",
+    id: "ADR-link-upserted",
+    properties: {
+      title: "upserted",
+      status: "deprecated",
+      semantic_text: statement,
+      semantic_clauses: clauses,
+      retired_reason: reason,
+    },
+    relationships: DECISION_LINKS.map((link) => link.split(" ")).map(
+      ([type, to]) => ({ type, from: "ADR-link-upserted", to }),
+    ),
+    document: { body: "A decision recorded through upsert." },
+  });
+  await json(sandbox, ["upsert"], {
+    type: "test",
+    id: "TEST-adr-link",
+    properties: { title: "link", status: "pending" },
+    relationships: [
+      { type: "validates", from: "TEST-adr-link", to: "ADR-link-upserted" },
+    ],
+  });
+  const query = async (...args: string[]) => {
+    const result = await kibi(sandbox, ["query", ...args]);
+    assert.strictEqual(result.exitCode, 0, result.stdout + result.stderr);
+    return result.stdout;
+  };
+  const read = async (id: string) => {
+    const entity = await query("adr", "--id", id);
+    const related = await query("--relationships", id);
+    const validated = await query("--relationships", "TEST-adr-link");
+    const [row] = JSON.parse(entity) as Record<string, unknown>[];
+    assert.ok(row, entity);
+    return {
+      fields: Object.fromEntries(LINKED_FIELDS.map((key) => [key, row[key]])),
+      links: (JSON.parse(related) as { type: string; to: string }[])
+        .map((link) => `${link.type} ${link.to}`)
+        .filter((link) => !link.startsWith("validates "))
+        .sort(),
+      validated: (
+        JSON.parse(validated) as { type: string; to: string }[]
+      ).filter((link) => link.type === "validates" && link.to === id).length,
+    };
+  };
+  for (const id of ["ADR-link-authored", "ADR-link-upserted"]) {
+    await ok(sandbox, ["sync"]);
+    const before = await read(id);
+    assert.deepStrictEqual(before.links, DECISION_LINKS, id);
+    assert.strictEqual(before.validated, 1, id);
+    assert.strictEqual(before.fields.retired_reason, reason, id);
+    for (const clause of clauses)
+      assert.match(
+        JSON.stringify(before.fields.semantic_clauses),
+        RegExp(clause),
+      );
+    await json(sandbox, ["upsert"], {
+      type: "adr",
+      id,
+      properties: { title: id, status: "deprecated" },
+    });
+    assert.deepStrictEqual(await read(id), before, `${id} upsert`);
+    await ok(sandbox, ["sync", "--rebuild"]);
+    assert.deepStrictEqual(await read(id), before, `${id} sync`);
+  }
+}
+
+/** Front matter of an ADR that used to be ignored and is refused now. */
+const REFUSED_FIELDS = [
+  ['proof_exempt: "yes"', "Invalid proof_exempt; expected true or false"],
+  [
+    'proof_exempt_reason: ""',
+    "Invalid proof_exempt_reason; expected a non-empty string",
+  ],
+  ['retired_reason: ""', "Invalid retired_reason; expected a non-empty string"],
+  ["semantic_text: 5", "/semantic_text: must be string"],
+  [
+    "semantic_source_field: body",
+    "/semantic_source_field: must be equal to one of the allowed values",
+  ],
+  ["semantic_source_hash: 5", "/semantic_source_hash: must be string"],
+  [
+    "semantic_inventory_version: v0",
+    "/semantic_inventory_version: must be equal to constant",
+  ],
+] as const;
+
+async function checkRefusedFields(
+  sandbox: TestSandbox,
+): Promise<Record<string, string>> {
+  for (const [index, [field]] of REFUSED_FIELDS.entries())
+    write(
+      sandbox,
+      `.kb/adr/ADR-refused-${index}.md`,
+      `---\nid: ADR-refused-${index}\ntitle: refused\ntype: adr\nstatus: accepted\n${field}\n---\n\nA decision.\n`,
+    );
+  const synced = await output(sandbox, ["sync"]);
+  const checked = await refused(sandbox, ["check"]);
+  return { synced, checked };
+}
+
 /** Provisions one boundary of the ladder and checks what the ADRs earn. */
 export async function checkAdrEvidenceBoundary(
   sandbox: TestSandbox,
   boundary: Boundary,
-): Promise<void> {
-  await {
+): Promise<Record<string, string>> {
+  const printed = await {
     "every-scenario": checkEveryScenario,
     "every-claim": checkEveryClaim,
     "default-floor": checkDefaultFloor,
     "kept-fields": checkKeptFields,
+    "held-ledger": checkHeldLedger,
+    "kept-links": checkKeptLinks,
+    "refused-fields": checkRefusedFields,
   }[boundary](sandbox);
+  return printed ?? {};
 }
 
 if (RUN_NODE_TEST_SUITE) {
@@ -1171,17 +1546,75 @@ if (RUN_NODE_TEST_SUITE) {
       ["kept-fields", "sync and upsert keep the fields an ADR is graded from"],
     ] as const) {
       it(title, { timeout: 600000 }, async (testContext) => {
-        if (!checkPrologAvailable()) {
-          testContext.skip("SWI-Prolog is unavailable");
-          return;
-        }
-        const sandbox = createSandbox();
-        sandboxes.push(sandbox);
-        await sandbox.install(tarballs);
-        await sandbox.initGitRepo();
-        await kibi(sandbox, ["init", "--no-hooks"]);
-        await checkAdrEvidenceBoundary(sandbox, boundary);
+        await inNewSandbox(testContext, boundary);
       });
+    }
+
+    // Titled one by one: changeset claims link these tests by their titles.
+    it(
+      "an ADR ledger is held to the requirement boundary",
+      { timeout: 600000 },
+      async (testContext) => {
+        const printed = await inNewSandbox(testContext, "held-ledger");
+        if (!printed) return;
+        assert.match(printed.staged ?? "", /does not match the ADR's prose/);
+        assert.match(
+          printed.synced ?? "",
+          /ADR-migrated\.md \[INVENTORY_INGESTION_FAILED\]\n.*semantic_source_hash must equal/,
+        );
+        assert.match(
+          printed.partial ?? "",
+          /semantic_inventory must contain exactly 2/,
+        );
+        assert.match(
+          printed.dropped ?? "",
+          /modeled semantic_inventory entries \(0\) must equal logical grounding relationships \(1\)/,
+        );
+      },
+    );
+    it(
+      "sync and upsert keep every ADR link and claim field",
+      { timeout: 600000 },
+      async (testContext) => {
+        await inNewSandbox(testContext, "kept-links");
+      },
+    );
+    it(
+      "malformed ADR claim front matter is refused",
+      { timeout: 600000 },
+      async (testContext) => {
+        const printed = await inNewSandbox(testContext, "refused-fields");
+        if (!printed) return;
+        for (const [index, [, message]] of REFUSED_FIELDS.entries()) {
+          const file = `.kb/adr/ADR-refused-${index}.md`;
+          const error = message.startsWith("/")
+            ? `Entity validation failed: ${message}`
+            : message;
+          assert.ok(
+            printed.synced?.includes(
+              `${file} [SOURCE_EXTRACTION_FAILED]\n    ${error}\n    Fix: Fix the front matter of ${file}`,
+            ),
+            printed.synced,
+          );
+        }
+        assert.match(printed.checked ?? "", /source-quarantined/);
+      },
+    );
+
+    async function inNewSandbox(
+      testContext: { skip(message: string): void },
+      boundary: Boundary,
+    ): Promise<Record<string, string> | undefined> {
+      if (!checkPrologAvailable()) {
+        testContext.skip("SWI-Prolog is unavailable");
+        return;
+      }
+      const sandbox = createSandbox();
+      sandboxes.push(sandbox);
+      await sandbox.install(tarballs);
+      await sandbox.initGitRepo();
+      await kibi(sandbox, ["init", "--no-hooks"]);
+      return checkAdrEvidenceBoundary(sandbox, boundary);
     }
   });
 }

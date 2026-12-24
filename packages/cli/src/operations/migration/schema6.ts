@@ -49,6 +49,7 @@ import {
 import { readAllShards } from "../../relationships/shards.js";
 import { KB_PATHS } from "../../utils/kb-paths.js";
 import { consolidatePendingSourceReceipts } from "../mutation/source-authoring.js";
+import { claimEntityNoun } from "../semantic-advisor/shared.js";
 import {
   CLAIM_SUBJECT_ANCHOR_ACTION_PREFIX,
   CLAIM_SUBJECT_ANCHOR_REVIEW_CODE,
@@ -264,7 +265,7 @@ function rederiveAction(
     evidence: {
       reason: plan.derived
         ? "The requirement states no semantic inventory, which kibi sync demands of a requirement the store does not already hold, and the commit gate demands of a requirement HEAD does not contain yet."
-        : "The stored semantic inventory no longer matches the current semantic advisor, so kibi sync rejects this requirement.",
+        : `The stored semantic inventory no longer matches the current semantic advisor, so kibi sync rejects this ${claimEntityNoun(plan.entityType)}.`,
       ingestionErrors: plan.errors,
       summary: plan.summary,
       changes: changed,
@@ -299,7 +300,7 @@ function reviewAction(plan: InventoryRederivation): MigrationAction {
     safety: "review",
     invocation: {
       kind: "review",
-      instruction: `${plan.requirementId} (${plan.path}) ${plan.derived ? "states no semantic inventory and its inventory cannot be derived automatically" : "no longer matches the current semantic advisor and cannot be re-derived automatically"}: ${plan.reasons.join("; ")}. Fix it in ${plan.path} itself: kibi sync rejects this requirement, so store-backed tools (kb_upsert, kb_delete) cannot see it until it compiles. In its front matter, write the re-derived contract from this action's evidence.contract (semantic_inventory, logic_claims, semantic_source_hash and their version fields), then make modeled claims and requires_* links match one to one: re-ground or remove each listed grounding link, and keep a claim modeled only while a grounding fact with the same claim_key remains. Run kibi sync to confirm.${plan.rederivableByDroppingGrounding ? ` Or approve semantic-inventory-rederive-drop-grounding-${plan.requirementId}, which writes that contract and removes exactly the listed orphaned grounding links.` : ""} To see how the advisor reads the prose, run \`kibi model --input -\` with {"mode":"analyze","type":"req","id":"${plan.requirementId}","text":<the requirement's semantic_text, or its statement when it has none>}.`,
+      instruction: `${plan.requirementId} (${plan.path}) ${plan.derived ? "states no semantic inventory and its inventory cannot be derived automatically" : "no longer matches the current semantic advisor and cannot be re-derived automatically"}: ${plan.reasons.join("; ")}. Fix it in ${plan.path} itself: kibi sync rejects this ${claimEntityNoun(plan.entityType)}, so store-backed tools (kb_upsert, kb_delete) cannot see it until it compiles. In its front matter, write the re-derived contract from this action's evidence.contract (semantic_inventory, logic_claims, semantic_source_hash and their version fields), then make modeled claims and requires_* links match one to one: re-ground or remove each listed grounding link, and keep a claim modeled only while a grounding fact with the same claim_key remains. Run kibi sync to confirm.${plan.rederivableByDroppingGrounding ? ` Or approve semantic-inventory-rederive-drop-grounding-${plan.requirementId}, which writes that contract and removes exactly the listed orphaned grounding links.` : ""} To see how the advisor reads the prose, run \`kibi model --input -\` with {"mode":"analyze","type":"${plan.entityType}","id":"${plan.requirementId}","text":<the ${claimEntityNoun(plan.entityType)}'s semantic_text, or its statement when it has none>}.`,
     },
     affectedEntityIds: [plan.requirementId],
     affectedFiles: [plan.path],
@@ -357,7 +358,7 @@ function dropGroundingAction(
     dispositionRequired: true,
     allowedDispositions: ["fixed", "deferred"],
     evidence: {
-      reason: `Re-derive the semantic inventory of ${plan.requirementId} and drop the ${drops.length} grounding link(s) that no longer ground a modeled claim, so kibi sync accepts it. The modeled logic those links carried is removed from the requirement (the facts themselves stay); re-ground the claims later with kibi model if they still matter.`,
+      reason: `Re-derive the semantic inventory of ${plan.requirementId} and drop the ${drops.length} grounding link(s) that no longer ground a modeled claim, so kibi sync accepts it. The modeled logic those links carried is removed from the ${claimEntityNoun(plan.entityType)} (the facts themselves stay); re-ground the claims later with kibi model if they still matter.`,
       approve: `kibi migrate --apply-safe --approved-plan-hash <this plan's planHash>${after === undefined ? "" : ` --approved-action ${after.actionId}`} --approved-action ${id}`,
       ...(after === undefined ? {} : { afterStatus: after.status }),
       droppedGrounding: drops,

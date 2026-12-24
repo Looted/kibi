@@ -6,9 +6,9 @@
   "verdict": "keeps",
   "note": "The rpc case sits in the command dispatch after the package-version check, so clients with other versions are still rejected; handshake and stop are unchanged.",
   "statementHash": "sha256:c5f74a923d19597827d14c1d6fe6ea3ba0234a31133a81e4b4561fecf4ed488f",
-  "codeHash": "sha256:6623b9f627d40302c2d9eaf1e8e0c8a8ed644f5bb56700f92c4fe7ad0f565611",
-  "startLine": 2630,
-  "endLine": 3524,
-  "codeLines": 807,
-  "recordedAt": "2026-12-23T22:34:46.827Z"
+  "codeHash": "sha256:c46eedfe2784c063b66b6745d34952dcb02bf624bcdaa7bb2ed1c070a06b9318",
+  "startLine": 2718,
+  "endLine": 3605,
+  "codeLines": 801,
+  "recordedAt": "2026-12-24T08:57:25.821Z"
 }

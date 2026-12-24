@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-vscode-kb-to-source",
+  "sourceFile": "packages/vscode/src/shared/debounce.ts",
+  "symbol": "debounce",
+  "verdict": "not_applicable",
+  "note": "A generic timer helper that reads no coordinates, opens no file and renders no node.",
+  "statementHash": "sha256:9a955029bce94ad7b4f62ab31bf0edac802b40da8c06b1fa9f3247f6925b7ad9",
+  "codeHash": "sha256:0167c248cfa64b7ef23f7f1715c2cbe5b5f8a62237b42e6ae213a14c818a8b43",
+  "recordedAt": "2026-12-24T01:29:20.133Z"
+}

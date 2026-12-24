@@ -127,9 +127,9 @@ export const ENTITY_PROPERTIES_SCHEMA = {
       type: "array",
       items: { type: "string" },
       description:
-        "The claim keys of the prose's assertive claims, which kb_model mode analyze lists. For a req Kibi derives them: leave it out, a value sent is replaced. For an adr, send them. Each key must still be grounded by a linked property_value or predicate fact with the same claim_key, or marked in semantic_inventory.",
+        "The claim keys of the prose's assertive claims, which kb_model mode analyze lists. Leave it out: Kibi derives them for a req, and for an adr that carries a ledger (stored, or begun by sending semantic_inventory). A value sent is replaced on a req and checked as sent on an adr. Each key must still be grounded by a linked property_value or predicate fact with the same claim_key, or marked in semantic_inventory.",
       [ADVERTISED_DESCRIPTION]:
-        "For a req Kibi derives it from the prose: leave it out. For an adr, send it.",
+        "Kibi derives it from the prose (for an adr, once it has a ledger): leave it out.",
     },
     semantic_clauses: {
       type: "array",
@@ -143,12 +143,12 @@ export const ENTITY_PROPERTIES_SCHEMA = {
     semantic_inventory_version: {
       type: "string",
       description:
-        "kibi.semantic-inventory.v1. For a req Kibi derives it: leave it out, a value sent is replaced. For an adr, send it.",
+        "kibi.semantic-inventory.v1. Leave it out: Kibi derives it for a req, and for an adr that carries a ledger (stored, or begun by sending semantic_inventory). A value sent is replaced on a req and checked as sent on an adr.",
     },
     semantic_source_field: {
       type: "string",
       description:
-        "Which prose was analyzed (semantic_text, text_ref or title). For a req Kibi derives it: leave it out, a value sent is replaced. For an adr, send it.",
+        "Which prose was analyzed (semantic_text, text_ref or title). Leave it out: Kibi derives it for a req, and for an adr that carries a ledger (stored, or begun by sending semantic_inventory). A value sent is replaced on a req and checked as sent on an adr.",
     },
     approved_by: {
       type: "string",
@@ -222,7 +222,7 @@ export const ENTITY_PROPERTIES_SCHEMA = {
     semantic_source_hash: {
       type: "string",
       description:
-        "SHA-256 of the semantic source text. For a req Kibi derives it: leave it out, a value sent is replaced. For an adr, send it.",
+        "SHA-256 of the semantic source text. Leave it out: Kibi derives it for a req, and for an adr that carries a ledger (stored, or begun by sending semantic_inventory). A value sent is replaced on a req and checked as sent on an adr.",
     },
     sourceFile: {
       type: "string",

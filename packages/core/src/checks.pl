@@ -39,6 +39,7 @@
     check_domain_contradictions_and_witnesses/2,
     check_domain_contradiction_witnesses/1,
     what_if_contradiction_witnesses/2,
+    drafted_scenario_verdict/3,
     what_if_contradiction_witnesses_json/2,
     what_if_analysis/2,
     what_if_analysis_json/2,
@@ -67,8 +68,10 @@
 % Source contains non-ASCII text; do not depend on the host locale.
 :- encoding(utf8).
 
+:- use_module(library(assoc), [assoc_to_keys/2, empty_assoc/1, get_assoc/3, ord_list_to_assoc/2, put_assoc/4]).
 :- use_module(library(http/json)).
 :- use_module(library(http/json_convert)).
+:- use_module(library(pairs), [group_pairs_by_key/2]).
 :- use_module('kb.pl').
 :- use_module('intervals.pl', [numeric_constraints_satisfiable/1, numeric_constraints_satisfiable/2]).
 :- use_module('../schema/entities.pl', [entity_type/1, required_property/2]).
@@ -879,44 +882,122 @@ requirement_supersession_edges(Edges) :-
 %% supersession_cycles(+Edges, -Cycles)
 % Every set of requirements that reach each other through supersedes edges
 % (a strongly connected component with a cycle), as sorted member lists.
+% Computed in O((V + E) log V) via Tarjan's strongly connected components.
 supersession_cycles(Edges, Cycles) :-
-    findall(From, member(From-_, Edges), Starts0),
+    sort(Edges, SortedEdges),
+    supersession_adj_assoc(SortedEdges, AdjAssoc),
+    findall(From, member(From-_, SortedEdges), Starts0),
     sort(Starts0, Starts),
-    findall(
-        Component,
-        (   member(Start, Starts),
-            supersession_reachable(Edges, Start, Reach),
-            ord_memberchk(Start, Reach),
-            include(supersession_reaches(Edges, Start), Reach, Component0),
-            sort(Component0, Component)
-        ),
-        Components
-    ),
-    sort(Components, Cycles).
+    empty_assoc(Empty),
+    % mutalog-disable-next-line literal: Tarjan compares discovery indices only relative to each other
+    InitialIdx = 0,
+    tarjan_roots(Starts, AdjAssoc, tarjan(InitialIdx, Empty, Empty, [], Empty, []), tarjan(_, _, _, [], _, RawCycles)),
+    sort(RawCycles, Cycles).
 
-% True when Node reaches Target through supersedes edges.
-supersession_reaches(Edges, Target, Node) :-
-    supersession_reachable(Edges, Node, Reach),
-    ord_memberchk(Target, Reach).
+supersession_adj_assoc(SortedEdges, AdjAssoc) :-
+    group_pairs_by_key(SortedEdges, Grouped),
+    ord_list_to_assoc(Grouped, AdjAssoc).
+
+supersession_adj_lookup(AdjAssoc, Node, Next) :-
+    (   get_assoc(Node, AdjAssoc, Next)
+    ->  true
+    ;   Next = []
+    ).
+
+tarjan_roots([], _, State, State).
+tarjan_roots([Node|Rest], AdjAssoc, State0, State) :-
+    State0 = tarjan(_, IndexAssoc, _, _, _, _),
+    % mutalog-disable-next-line goal_fail: already-visited roots have no unvisited or on-stack reachable vertices; skipping them avoids O(V+E) re-scans
+    (   get_assoc(Node, IndexAssoc, _)
+    ->  State1 = State0
+    ;   tarjan_visit(Node, AdjAssoc, State0, State1)
+    ),
+    tarjan_roots(Rest, AdjAssoc, State1, State).
+
+tarjan_visit(V, AdjAssoc, tarjan(Idx, IndexA0, LowA0, Stack0, OnStackA0, Cycles0), State) :-
+    % mutalog-disable-next-line literal: any positive step preserves Tarjan discovery-order monotonicity
+    Idx1 is Idx + 1,
+    put_assoc(V, IndexA0, Idx, IndexA1),
+    put_assoc(V, LowA0, Idx, LowA1),
+    put_assoc(V, OnStackA0, true, OnStackA1),
+    supersession_adj_lookup(AdjAssoc, V, Neighbors),
+    tarjan_neighbors(Neighbors, V, AdjAssoc, tarjan(Idx1, IndexA1, LowA1, [V|Stack0], OnStackA1, Cycles0), State2),
+    State2 = tarjan(Idx2, IndexA2, LowA2, Stack2, OnStackA2, Cycles2),
+    get_assoc(V, IndexA2, IndexV),
+    get_assoc(V, LowA2, LowV),
+    (   LowV =:= IndexV
+    ->  tarjan_pop_scc(Stack2, V, OnStackA2, Component0, Stack3, OnStackA3),
+        (   tarjan_component_has_cycle(Component0, AdjAssoc)
+        ->  sort(Component0, Component),
+            Cycles3 = [Component|Cycles2]
+        ;   Cycles3 = Cycles2
+        ),
+        State = tarjan(Idx2, IndexA2, LowA2, Stack3, OnStackA3, Cycles3)
+    ;   State = State2
+    ).
+
+tarjan_neighbors([], _, _, State, State).
+tarjan_neighbors([W|Rest], V, AdjAssoc, State0, State) :-
+    State0 = tarjan(_, IndexA0, LowA0, _, OnStackA0, _),
+    (   \+ get_assoc(W, IndexA0, _)
+    ->  tarjan_visit(W, AdjAssoc, State0, State1),
+        State1 = tarjan(Idx1, IndexA1, LowA1, Stack1, OnStackA1, Cycles1),
+        get_assoc(V, LowA1, LowV0),
+        get_assoc(W, LowA1, LowW),
+        LowV1 is min(LowV0, LowW),
+        put_assoc(V, LowA1, LowV1, LowA2),
+        State2 = tarjan(Idx1, IndexA1, LowA2, Stack1, OnStackA1, Cycles1)
+    ;   get_assoc(W, OnStackA0, true)
+    ->  State0 = tarjan(Idx0, _, _, Stack0, _, Cycles0),
+        get_assoc(V, LowA0, LowV0),
+        get_assoc(W, IndexA0, IndexW),
+        LowV1 is min(LowV0, IndexW),
+        put_assoc(V, LowA0, LowV1, LowA1),
+        State2 = tarjan(Idx0, IndexA0, LowA1, Stack0, OnStackA0, Cycles0)
+    ;   State2 = State0
+    ),
+    tarjan_neighbors(Rest, V, AdjAssoc, State2, State).
+
+tarjan_pop_scc([Top|Rest], V, OnStack0, [Top|Members], StackOut, OnStackOut) :-
+    put_assoc(Top, OnStack0, false, OnStack1),
+    (   Top == V
+    ->  Members = [],
+        StackOut = Rest,
+        OnStackOut = OnStack1
+    ;   tarjan_pop_scc(Rest, V, OnStack1, Members, StackOut, OnStackOut)
+    ).
+
+tarjan_component_has_cycle(Component, AdjAssoc) :-
+    (   Component = [_, _|_]
+    ->  true
+    ;   Component = [Single],
+        supersession_adj_lookup(AdjAssoc, Single, SelfNext),
+        ord_memberchk(Single, SelfNext)
+    ).
 
 %% supersession_reachable(+Edges, +Start, -Reach)
 % Ordered set of nodes reachable from Start in one or more steps.
 supersession_reachable(Edges, Start, Reach) :-
-    supersession_successors(Edges, Start, Next),
-    supersession_walk(Edges, Next, [], Reach).
+    sort(Edges, SortedEdges),
+    supersession_adj_assoc(SortedEdges, AdjAssoc),
+    supersession_adj_lookup(AdjAssoc, Start, Initial),
+    empty_assoc(Seen0),
+    supersession_dfs(Initial, AdjAssoc, Seen0, Seen),
+    assoc_to_keys(Seen, Reach).
 
-supersession_walk(_, [], Reach, Reach).
-supersession_walk(Edges, [Node|Queue], Seen, Reach) :-
-    (   ord_memberchk(Node, Seen)
-    ->  supersession_walk(Edges, Queue, Seen, Reach)
-    ;   ord_add_element(Seen, Node, Seen1),
-        supersession_successors(Edges, Node, Next),
-        append(Queue, Next, Queue1),
-        supersession_walk(Edges, Queue1, Seen1, Reach)
+supersession_dfs([], _, Seen, Seen).
+supersession_dfs([Node|Stack], AdjAssoc, Seen0, Seen) :-
+    (   get_assoc(Node, Seen0, true)
+    ->  supersession_dfs(Stack, AdjAssoc, Seen0, Seen)
+    ;   put_assoc(Node, Seen0, true, Seen1),
+        supersession_adj_lookup(AdjAssoc, Node, Next),
+        supersession_push_all(Next, Stack, Stack1),
+        supersession_dfs(Stack1, AdjAssoc, Seen1, Seen)
     ).
 
-supersession_successors(Edges, Node, Next) :-
-    findall(To, member(Node-To, Edges), Next).
+supersession_push_all([], Stack, Stack).
+supersession_push_all([H|T], Stack, [H|Rest]) :-
+    supersession_push_all(T, Stack, Rest).
 
 superseded_open_violation(Edges, Targets, CycleMembers, violation(
     'superseded-requirement-open',
@@ -1546,9 +1627,15 @@ status_ids(Status, Statuses, Ids) :-
 assumption_member(FactId, Member) :-
     property_member(assumption, FactId, FactId, Member).
 
-property_member(Role, Owner, FactId,
-                m(Role, Owner, FactId, Subject-Property, Scope, Type, Unit, Op, Value, Text)) :-
+property_member(Role, Owner, FactId, Member) :-
     once(kb:fact_property_tuple(FactId, Subject, Property, AuthoredOp, ValueType, AuthoredValue, AuthoredUnit, Scope, Polarity)),
+    tuple_member(Role, Owner, FactId,
+                 tuple(Subject, Property, AuthoredOp, ValueType, AuthoredValue, AuthoredUnit, Scope, Polarity),
+                 Member).
+
+tuple_member(Role, Owner, FactId,
+             tuple(Subject, Property, AuthoredOp, ValueType, AuthoredValue, AuthoredUnit, Scope, Polarity),
+             m(Role, Owner, FactId, Subject-Property, Scope, Type, Unit, Op, Value, Text)) :-
     kb:comparison_quantity(ValueType, AuthoredValue, AuthoredUnit, Type, Value, Unit),
     (   polarity_operator(Polarity, AuthoredOp, Op0)
     ->  Op = Op0
@@ -1631,6 +1718,8 @@ live_property_fact(Subject, Property, ReqId, FactId, From, To) :-
     kb:current_req(ReqId),
     kb:effective_req_property_fact(ReqId, Subject, FactId, Property, _, _, _, _, _, _, From, To).
 
+% No exception specifies a scenario that does not exist yet.
+exemption_flag(draft(_), _, _, false) :- !.
 exemption_flag(ScenarioId, ReqId, FactId, Exempt) :-
     (   constraint_exempt(ScenarioId, ReqId, FactId)
     ->  Exempt = true
@@ -1676,6 +1765,10 @@ rule_restriction(constraint, permit, requires).
 rule_restriction(constraint, oblige, requires).
 
 rule_head_performed(_, _, none) :- !.
+% A scenario still to be drafted is specified by the one entity it is for.
+rule_head_performed(draft(EntityId), ReqId, _) :-
+    !,
+    ReqId == EntityId.
 rule_head_performed(ScenarioId, ReqId, _) :-
     kb_relationship(specified_by, ReqId, ScenarioId),
     !.
@@ -2120,6 +2213,106 @@ general_rule_reason(FactId, Core, Reason) :-
     format(atom(Reason),
         'Assumed ~w satisfy every condition of rule ~w (~w), which forbids the scenario''s action',
         [AssumedText, FactId, RuleText]).
+
+%% drafted_scenario_verdict(+EntityId, +Assumptions, -Verdict)
+% What a scenario that EntityId specifies, assuming the property values
+% Assumptions (assumption dicts) and nothing else, may honestly expect of
+% them:
+%   refused           the facts of EntityId on those properties admit no such
+%                     value, so it can only expect rejection
+%   undecided(Reason) no outcome can be stated: the facts contradict each
+%                     other, apply only at times the scenario does not name,
+%                     or another requirement refuses the value
+%   admitted          nothing refuses the value, so it may expect success
+% The values are compared as scenario-feasibility compares them, including
+% the rules of the requirement; sets, which that check leaves undecided, are
+% decided by their members.
+drafted_scenario_verdict(EntityId, Assumptions, Verdict) :-
+    findall(Member, drafted_member(Assumptions, Member), Members),
+    findall(Key, member(m(_, _, _, Key, _, _, _, _, _, _), Members), Keys0),
+    sort(Keys0, Keys),
+    property_constraints(draft(EntityId), Keys, unspecified, Current),
+    findall(rc(Member, Applicability, false),
+        (   member(Subject-Property, Keys),
+            kb_relationship(requires_property, EntityId, FactId),
+            property_member(requirement, EntityId, FactId, Member),
+            member_key(Subject-Property, Member),
+            kb:fact_valid_interval(FactId, From, To),
+            validity_applicability(unspecified, From, To, Applicability)
+        ),
+        Stated),
+    include(constraint_owned_by(EntityId), Current, CurrentOwn),
+    exclude(constraint_owned_by(EntityId), Current, Others),
+    rule_constraints(draft(EntityId), Keys, unspecified, Rules0, GeneralRules0, _),
+    include(constraint_owned_by(EntityId), Rules0, OwnRules),
+    exclude(constraint_owned_by(EntityId), Rules0, OtherRules),
+    include(general_rule_owned_by(EntityId), GeneralRules0, OwnGeneral),
+    append([Stated, CurrentOwn, OwnRules], Own0),
+    sort(Own0, Own),
+    constraint_results(Members, Own, OwnGeneral, OwnResults),
+    (   member(conflicting_requirements(_), OwnResults)
+    ->  Verdict = undecided("the facts on this property contradict each other")
+    ;   refusing_result(Members, Own, OwnResults, _)
+    ->  Verdict = refused
+    ;   member(undetermined_validity(_), OwnResults)
+    ->  Verdict = undecided("a fact that would refuse this value applies only at certain times")
+    ;   append([Own, Others, OtherRules], All),
+        constraint_results(Members, All, GeneralRules0, AllResults),
+        refusing_result(Members, All, AllResults, Owners)
+    ->  atomic_list_concat(Owners, ', ', OwnerText),
+        format(string(Reason), "~w refuses this value", [OwnerText]),
+        Verdict = undecided(Reason)
+    ;   Verdict = admitted
+    ).
+
+drafted_member(Assumptions, Member) :-
+    member(Assumption, Assumptions),
+    get_dict(fact_kind, Assumption, property_value),
+    _{subject_key: Subject, property_key: Property, operator: Op,
+      value_type: ValueType, value: Value} :< Assumption,
+    (   get_dict(unit, Assumption, Unit) -> true ; Unit = '' ),
+    (   get_dict(scope, Assumption, Scope) -> true ; Scope = '' ),
+    tuple_member(assumption, drafted, drafted,
+                 tuple(Subject, Property, Op, ValueType, Value, Unit, Scope, require),
+                 Member).
+
+constraint_owned_by(Owner, rc(Member, _, _)) :- member_owner(Member, Owner).
+general_rule_owned_by(Owner, gr(Owner, _, _, _, _, _, _, _)).
+
+constraint_results(Members, Constraints, GeneralRules, Results) :-
+    findall(Context, scenario_context(Members, Constraints, Context), Contexts),
+    foldl(context_results, Contexts, [], ContextResults),
+    foldl(general_rule_results(Members), GeneralRules, ContextResults, Results).
+
+% The requirements that refuse the assumed values: a blocking witness, or a
+% set constraint the assumed members break.
+refusing_result(_, _, Results, Owners) :-
+    member(witness(infeasibility(Owners, _, _, _)), Results),
+    !.
+refusing_result(Members, Constraints, _, [Owner]) :-
+    member(m(_, _, _, Key, Scope, _, _, includes, Assumed, _), Members),
+    member(rc(m(_, Owner, _, Key, RequiredScope, _, _, Op, Required, _), applies, false), Constraints),
+    kb:scope_intersects(Scope, RequiredScope),
+    set_refused(Op, Required, Assumed),
+    !.
+
+set_refused(excludes, Excluded, Assumed) :-
+    member(Value, Assumed),
+    named_in(Value, Excluded),
+    !.
+set_refused(Op, Allowed, Assumed) :-
+    memberchk(Op, [eq, subset_of]),
+    member(Value, Assumed),
+    \+ named_in(Value, Allowed),
+    !.
+
+% Set members compare by text: a string and an atom that spell it are one.
+named_in(Value, Members) :-
+    is_list(Members),
+    format(string(Text), '~w', [Value]),
+    member(Member, Members),
+    format(string(Text), '~w', [Member]),
+    !.
 
 %% scenario_grounding_facts(+ScenarioId, -FactIds)
 % The facts that ground (requires_rule, requires_predicate, requires_property)

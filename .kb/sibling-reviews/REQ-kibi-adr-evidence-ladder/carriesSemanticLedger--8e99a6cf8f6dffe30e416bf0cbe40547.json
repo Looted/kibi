@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-adr-evidence-ladder",
+  "sourceFile": "packages/cli/src/operations/semantic-advisor/shared.ts",
+  "symbol": "carriesSemanticLedger",
+  "verdict": "not_applicable",
+  "note": "It only tells whether properties state a ledger; it grades no ADR and drops no field.",
+  "statementHash": "sha256:45fbe5383af273d3d4dceaa78f1e3bd6a6ab97316224a204cbe35ff7afe0b81e",
+  "codeHash": "sha256:b2b557ae4d2fe7711db4187e9d5dfb24e3378f4370cd4f336d44fe0f1e737910",
+  "recordedAt": "2026-12-24T02:32:33.207Z"
+}

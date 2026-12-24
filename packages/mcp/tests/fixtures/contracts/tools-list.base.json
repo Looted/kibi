@@ -2531,6 +2531,14 @@
               {
                 "additionalProperties": false,
                 "properties": {
+                  "activationSpecs": {
+                    "items": {
+                      "additionalProperties": {},
+                      "properties": {},
+                      "type": "object"
+                    },
+                    "type": "array"
+                  },
                   "entityId": {
                     "type": "string"
                   },
