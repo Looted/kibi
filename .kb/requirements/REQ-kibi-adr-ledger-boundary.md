@@ -19,9 +19,12 @@ logic_claims:
   - CLAIM-C59538F93478E205
 origin:
   kind: agent
-  recorded_at: '2026-12-24T02:27:52.057Z'
+  ref: 'Maintainer decision, 2026-12-24, on the new rule for ADR ledgers: "Approve the rule".'
+  approved_by: maintainer
+  recorded_at: '2026-12-24T08:50:46.732Z'
 id: REQ-kibi-adr-ledger-boundary
 type: req
+approved_by: maintainer
 ---
 Kibi must refuse an ADR proposition ledger that does not match the statement of that ADR.
 
