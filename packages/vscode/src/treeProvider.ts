@@ -138,6 +138,14 @@ export class KibiTreeDataProvider
     Record<DocumentationEntityType, string>
   > | null = null;
   private loaded = false;
+  /** The load in flight, shared by every caller that waits for it. */
+  private loading: Promise<void> | null = null;
+  /** Counts refreshes, so a load that started before one is discarded. */
+  private generation = 0;
+  private relationshipIndex?: {
+    source: KbRelationship[];
+    byEntity: Map<string, KbRelationship[]>;
+  };
 
   constructor(
     private workspaceRoot: string,
@@ -145,6 +153,8 @@ export class KibiTreeDataProvider
   ) {}
 
   refresh(): void {
+    this.generation += 1;
+    this.loading = null;
     this.loaded = false;
     this.entities = [];
     this.relationships = [];
@@ -193,8 +203,9 @@ export class KibiTreeDataProvider
       return [];
     }
 
-    if (!this.loaded) {
-      await this.loadEntities();
+    // A refresh during a load makes it stale: wait for the newer one.
+    while (!this.loaded) {
+      await this.loadShared();
     }
 
     if (element) {
@@ -204,8 +215,18 @@ export class KibiTreeDataProvider
     return this.getRootItems();
   }
 
+  private loadShared(): Promise<void> {
+    if (!this.loading) {
+      const load: Promise<void> = this.loadEntities().finally(() => {
+        if (this.loading === load) this.loading = null;
+      });
+      this.loading = load;
+    }
+    return this.loading;
+  }
+
   private async loadEntities(): Promise<void> {
-    this.loaded = true;
+    const generation = this.generation;
     const { symbolsPath, coordinatesPath } = resolveSymbolsManifestPaths(
       this.workspaceRoot,
     );
@@ -214,9 +235,11 @@ export class KibiTreeDataProvider
       this.workspaceRoot,
       coordinatesPath,
     );
-    this.symbolIndex = symbolIndex;
 
     const data = await this.loadKbData(symbolIndex);
+    if (generation !== this.generation) return;
+    this.loaded = true;
+    this.symbolIndex = symbolIndex;
     this.entities = data.entities;
     this.relationships = data.relationships;
   }
@@ -507,6 +530,27 @@ export class KibiTreeDataProvider
     return new Map(this.entities.map((e) => [e.id, e]));
   }
 
+  /**
+   * The relationships that start or end at an entity, in load order. One index
+   * is built per loaded relationship list.
+   */
+  private relationshipsOf(entityId: string): readonly KbRelationship[] {
+    if (this.relationshipIndex?.source !== this.relationships) {
+      const byEntity = new Map<string, KbRelationship[]>();
+      const add = (id: string, rel: KbRelationship) => {
+        const list = byEntity.get(id);
+        if (list) list.push(rel);
+        else byEntity.set(id, [rel]);
+      };
+      for (const rel of this.relationships) {
+        add(rel.fromId, rel);
+        if (rel.toId !== rel.fromId) add(rel.toId, rel);
+      }
+      this.relationshipIndex = { source: this.relationships, byEntity };
+    }
+    return this.relationshipIndex.byEntity.get(entityId) ?? [];
+  }
+
   private getRootItems(): KibiTreeItem[] {
     const entityIndex = this.buildEntityIndex();
 
@@ -583,10 +627,8 @@ export class KibiTreeDataProvider
   ): KibiTreeItem[] {
     const children: KibiTreeItem[] = [];
 
-    for (const rel of this.relationships) {
-      const direction =
-        rel.fromId === entityId ? "out" : rel.toId === entityId ? "in" : null;
-      if (!direction) continue;
+    for (const rel of this.relationshipsOf(entityId)) {
+      const direction = rel.fromId === entityId ? "out" : "in";
       const otherId = direction === "out" ? rel.toId : rel.fromId;
 
       const other = entityIndex.get(otherId);

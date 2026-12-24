@@ -3,9 +3,10 @@
   "requirementId": "REQ-vscode-kb-to-source",
   "sourceFile": "packages/vscode/src/activation/treeView.ts",
   "symbol": "registerTreeView",
-  "verdict": "not_applicable",
-  "note": "Only registers the view and its refresh watcher, which covers both symbol files; opening a clicked symbol happens in the tree provider.",
+  "verdict": "holds",
+  "testId": "TEST-e2e-vscode-extension-lifecycle",
+  "note": "Watches symbols.yaml and symbol-coordinates.yaml, so the tree's navigation coordinates are re-read after they change.",
   "statementHash": "sha256:9a955029bce94ad7b4f62ab31bf0edac802b40da8c06b1fa9f3247f6925b7ad9",
-  "codeHash": "sha256:a3884365eff44b8400986b7c91e0a03f2950b6dbf273ec27c17d42ea1f11af68",
-  "recordedAt": "2026-12-23T17:53:11.545Z"
+  "codeHash": "sha256:4604712364a1564e6eecb201c586f3ec9618f96d2a6f661801ec4146e18e8717",
+  "recordedAt": "2026-12-24T01:29:20.133Z"
 }

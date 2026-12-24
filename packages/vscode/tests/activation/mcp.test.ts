@@ -140,10 +140,10 @@ test("validateMcpServerPath: config path empty, auto-detection finds kibi-mcp in
     (targetPath: string) => targetPath === "/usr/local/bin/kibi-mcp",
   );
 
-  validateMcpServerPath(output as never, mockDeps);
+  validateMcpServerPath(output as never, "/workspace", mockDeps);
 
   expect(output.appendLine).toHaveBeenCalledWith(
-    expect.stringContaining("Auto-detected kibi-mcp at"),
+    "Kibi MCP server path validated: /usr/local/bin/kibi-mcp",
   );
 });
 
@@ -153,7 +153,7 @@ test("validateMcpServerPath: config path empty, auto-detection fails, shows warn
   });
   mockExistsSync = mock(() => false);
 
-  validateMcpServerPath(output as never, mockDeps);
+  validateMcpServerPath(output as never, "/workspace", mockDeps);
 
   expect(showWarningMessage).toHaveBeenCalledWith(
     expect.stringContaining("not configured"),
@@ -169,7 +169,7 @@ test("validateMcpServerPath: config path set and file exists, logs success", () 
   mockServerPath = validPath;
   mockExistsSync = mock((targetPath: string) => targetPath === validPath);
 
-  validateMcpServerPath(output as never, mockDeps);
+  validateMcpServerPath(output as never, "/workspace", mockDeps);
 
   expect(output.appendLine).toHaveBeenCalledWith(
     expect.stringContaining("validated"),
@@ -180,7 +180,7 @@ test("validateMcpServerPath: config path set but file missing, shows error", () 
   mockServerPath = "/nonexistent/kibi-mcp";
   mockExistsSync = mock(() => false);
 
-  validateMcpServerPath(output as never, mockDeps);
+  validateMcpServerPath(output as never, "/workspace", mockDeps);
 
   expect(showErrorMessage).toHaveBeenCalledWith(
     expect.stringContaining("not found"),
@@ -198,7 +198,7 @@ test("validateMcpServerPath: config path whitespace-only triggers auto-detection
   });
   mockExistsSync = mock(() => false);
 
-  validateMcpServerPath(output as never, mockDeps);
+  validateMcpServerPath(output as never, "/workspace", mockDeps);
 
   expect(showWarningMessage).toHaveBeenCalled();
 });
@@ -286,7 +286,7 @@ test("validateMcpServerPath: Open Settings warning selection executes command", 
   mockExistsSync = mock(() => false);
   showWarningMessage.mockImplementation(async () => "Open Settings");
 
-  validateMcpServerPath(output as never, mockDeps);
+  validateMcpServerPath(output as never, "/workspace", mockDeps);
 
   await new Promise((resolve) => setTimeout(resolve, 10));
 
@@ -301,7 +301,7 @@ test("validateMcpServerPath: Open Settings error selection executes command", as
   mockExistsSync = mock(() => false);
   showErrorMessage.mockImplementation(async () => "Open Settings");
 
-  validateMcpServerPath(output as never, mockDeps);
+  validateMcpServerPath(output as never, "/workspace", mockDeps);
 
   await new Promise((resolve) => setTimeout(resolve, 10));
 
