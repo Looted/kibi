@@ -321,7 +321,7 @@ that operation's payload plus `mode`. Apply any returned plan with sequential
 | `analyze` | `kb_semantic_advisor` | `semantic-advisor` | Get the clause ledger, grounding, ambiguity, and modeling suggestions for prose. |
 | `requirement` | `kb_model_requirement` | `model-requirement` | Turn one claim (or a typed `logic` object) into a strict write set or rule plan. |
 | `predicates` | `kb_suggest_predicates` | `suggest-predicates` | Rank ontology predicate schemas and get a predicate-fact plan or ontology-gap observation. |
-| `test-plan` | `kb_model_test_plan` | `derive-test-plan` | Plan the tests of a requirement or ADR. |
+| `test-plan` | none | `derive-test-plan` | Plan the tests of a requirement or ADR. |
 
 `text` is required in every mode but `test-plan`, which takes `entityId`. A parameter that only another mode
 accepts is ignored and named in the result's `warnings` (and text content),
