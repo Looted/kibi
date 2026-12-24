@@ -172,6 +172,13 @@ describe("the stop reminder about unchecked edits", () => {
     expect(stop()).toEqual({ action: "allow" });
   });
 
+  test("names tracked files a shell command removed", () => {
+    const { shell, stop } = session();
+    shell("rm src/a.ts");
+    shell("git rm -q src/b.ts");
+    expect(named(stop())).toEqual(["src/a.ts", "src/b.ts"]);
+  });
+
   test("leaves out what a later successful impact check covered", () => {
     const { edit, check, post, stop } = session();
     edit("src/a.ts");

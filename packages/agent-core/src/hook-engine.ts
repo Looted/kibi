@@ -11,6 +11,8 @@
 import fs from "node:fs";
 import path from "node:path";
 import {
+  commandCreatedPaths,
+  commandDeletedPaths,
   commandEditPaths,
   shellKibiChecks,
   shellToolCommand,
@@ -127,7 +129,9 @@ function bareToolName(toolName: string): string {
 function stopReminder(paths: readonly string[]): string {
   const shown = paths.slice(0, MAX_REMINDER_PATHS);
   const more =
-    paths.length > shown.length ? ` +${paths.length - shown.length}` : "";
+    paths.length > shown.length
+      ? ` and ${paths.length - shown.length} more`
+      : "";
   return `Kibi: ${paths.length} source ${paths.length === 1 ? "file" : "files"} changed this session without a Kibi impact check: ${shown.join(", ")}${more}. Run kb_check({changed:true, sourceFiles:${JSON.stringify(shown)}}) before finishing; the commit gate judges the same changes.`;
 }
 
@@ -166,8 +170,16 @@ export function createHookEngine(options: HookEngineOptions = {}): HookEngine {
     event.commandText ??
     shellToolCommand(bareToolName(event.toolName), event.toolInput);
 
-  /** Workspace files a call writes, by edit tool or in-place shell command. */
-  const writtenPaths = (event: ToolHookEvent, cwd: string): string[] => {
+  /**
+   * Workspace files a call writes, by edit tool or in-place shell command.
+   * Before the call they include files it may create; after it, tracked files
+   * it removed.
+   */
+  const writtenPaths = (
+    event: ToolHookEvent,
+    cwd: string,
+    phase: "before" | "after",
+  ): string[] => {
     let raw: string[];
     if (EDIT_TOOLS.has(bareToolName(event.toolName).toLowerCase())) {
       // Codex carries the apply_patch envelope as the call's command.
@@ -184,19 +196,33 @@ export function createHookEngine(options: HookEngineOptions = {}): HookEngine {
       const command = shellCommand(event);
       // rationale: a placeholder name is neither source nor .kb.
       // Stryker disable next-line ArrayDeclaration
-      raw = command === undefined ? [] : commandEditPaths(command, cwd);
+      raw =
+        command === undefined
+          ? []
+          : [
+              ...commandEditPaths(command, cwd),
+              ...(phase === "before"
+                ? commandCreatedPaths(command, cwd)
+                : commandDeletedPaths(command, cwd, workspaceRoot)),
+            ];
     }
-    return raw
+    const owned = raw
       .map((filePath) => relativeTo(cwd, filePath))
       .filter((relative): relative is string => relative !== undefined);
+    return [...new Set(owned)];
   };
 
   /**
    * Record the files an impact check covered; a check that names none covers
    * every pending edit. A relative name is read from the call's cwd when that
-   * file exists, else from the workspace root.
+   * file exists, else from the workspace root. Files edited after the check
+   * stay unchecked.
    */
-  const acknowledge = (files: readonly string[], cwd: string): void => {
+  const acknowledge = (
+    files: readonly string[],
+    cwd: string,
+    editedAfter: readonly string[] = [],
+  ): void => {
     const paths =
       files.length === 0
         ? stateStore.getUncheckedEdits()
@@ -208,7 +234,11 @@ export function createHookEngine(options: HookEngineOptions = {}): HookEngine {
               ),
             )
             .filter((relative): relative is string => relative !== undefined);
-    if (paths.length > 0) stateStore.recordImpactCheck(paths);
+    const later = new Set(
+      editedAfter.map((filePath) => relativeTo(cwd, filePath)),
+    );
+    const covered = paths.filter((relative) => !later.has(relative));
+    if (covered.length > 0) stateStore.recordImpactCheck(covered);
   };
 
   const acknowledgeMcpCall = (event: ToolHookEvent, cwd: string): void => {
@@ -253,9 +283,11 @@ export function createHookEngine(options: HookEngineOptions = {}): HookEngine {
     },
     onPreToolUse(event: ToolHookEvent): HookDecision {
       return guarded(() => {
-        const kbPaths = writtenPaths(event, event.cwd ?? sessionCwd).filter(
-          (relative) => classifyPath(relative) === "kb",
-        );
+        const kbPaths = writtenPaths(
+          event,
+          event.cwd ?? sessionCwd,
+          "before",
+        ).filter((relative) => classifyPath(relative) === "kb");
         return kbPaths.length === 0
           ? ALLOW
           : advise(
@@ -276,15 +308,15 @@ export function createHookEngine(options: HookEngineOptions = {}): HookEngine {
           return ALLOW;
         }
         // A failed command may still have written files before it failed.
-        for (const relative of writtenPaths(event, cwd)) {
+        for (const relative of writtenPaths(event, cwd, "after")) {
           if (classifyPath(relative) === "source") {
             stateStore.recordEdit(relative);
           }
         }
         const command = shellCommand(event);
         if (command !== undefined && !failed) {
-          for (const check of shellKibiChecks(command)) {
-            acknowledge(check.sourceFiles, cwd);
+          for (const check of shellKibiChecks(command, cwd, workspaceRoot)) {
+            acknowledge(check.sourceFiles, cwd, check.editedAfter);
           }
         }
         return ALLOW;
