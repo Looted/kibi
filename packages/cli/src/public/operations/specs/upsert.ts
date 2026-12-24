@@ -21,7 +21,7 @@ export const PLANNED_FACTS_SCHEMA = {
   description:
     "Fact upsert payloads (type, id, properties, optional relationships and document) written before this payload as one batch, typically the applyPlan entries kb_model returned. They are validated in order and staged with the payload, so a requires_predicate or requires_property target that does not exist yet resolves, its claim_key is read from the plan, and one contradiction preview runs against the KB as it would be after the whole batch (result: stagedFacts, whatIf). A conflict the batch would introduce, such as an allow and a deny permission_rule on the same key, is refused as the commit would refuse it. Without dryRun the batch is atomic: every fact and the payload are written together, or a refusal writes nothing (no files, no store change, no pending-source receipt).",
   [ADVERTISED_DESCRIPTION]:
-    "Facts (e.g. from kb_model applyPlan) written first, atomically; dryRun previews.",
+    "Facts (e.g. from kb_model applyPlan) written first, atomically.",
   items: {
     type: "object",
     additionalProperties: false,
@@ -125,7 +125,7 @@ export const upsertSpec = {
   name: "kb_upsert",
   cliName: "upsert",
   description:
-    "Create or update one entity and its relationships. Use it for modeling, updates and every write kb_record does not take (a newly stated rule is one kb_record call). dryRun:true validates without writing. Model prose with kb_model before hand-writing strict property or predicate facts. An update keeps what it leaves out, title and status too: send the changed fields and only the links to add. Kibi derives the semantic inventory fields. Relationship endpoints must already exist. A requirement that contradicts a current one on the same subject is rejected; to replace it, add a `supersedes` link from the new requirement and upsert the old one with status closed. For a requirement send the statement as `document.body` and the reason as `why` (never invent one: write 'Reason not stated'); give other entities a prose body. A requirement write returns its open kb_check steps as nextActions.",
+    "Create or update one entity and its relationships. Use it for every write kb_record does not take (a newly stated rule is one kb_record call). dryRun only validates. Model prose with kb_model before writing property or predicate facts. An update keeps what you omit, title and status too: send changes and new links only. Kibi derives the semantic inventory. Link endpoints must exist. A requirement contradicting a current one on its subject is rejected; to replace it, link the new one with `supersedes` and close the old. Send a requirement's statement as `document.body` and its reason as `why` (never invent one: write 'Reason not stated'); others take a prose body. Requirement writes return open kb_check steps as nextActions.",
   inputRecovery: upsertInputRecovery,
   businessInputSchema: {
     type: "object",

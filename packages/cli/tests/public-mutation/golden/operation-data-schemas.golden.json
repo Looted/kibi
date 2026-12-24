@@ -826,6 +826,12 @@
     "type": "object",
     "additionalProperties": false,
     "properties": {
+      "aliasesApplied": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      },
       "valid": {
         "type": "boolean"
       },
@@ -1004,7 +1010,7 @@
             "items": {
               "type": "string"
             },
-            "description": "Input read in another shape, one line each (a {type, target} relationship read as {from, to, type})."
+            "description": "Input read in another form, one line each."
           },
           "implementedBy": {
             "type": "array",
@@ -1240,6 +1246,12 @@
       "written"
     ],
     "properties": {
+      "aliasesApplied": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      },
       "outcome": {
         "type": "string",
         "enum": [
@@ -1301,6 +1313,12 @@
     "type": "object",
     "additionalProperties": false,
     "properties": {
+      "aliasesApplied": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      },
       "deleted": {
         "type": "integer"
       },
@@ -3639,6 +3657,12 @@
     "type": "object",
     "additionalProperties": false,
     "properties": {
+      "aliasesApplied": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      },
       "dryRun": {
         "type": "boolean"
       },

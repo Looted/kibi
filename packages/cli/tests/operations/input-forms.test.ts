@@ -655,7 +655,7 @@ describe("a planned fact's row the fact cannot start", () => {
   };
   const retried = {
     type: "verified_by",
-    from: "<the source entity id, a req or scenario>",
+    from: "<the source entity id, a req or adr or scenario>",
     to: "TEST-a",
   };
 

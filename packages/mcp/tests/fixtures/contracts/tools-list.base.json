@@ -2747,7 +2747,7 @@
         "readOnlyHint": false,
         "title": "Create or update Kibi entities"
       },
-      "description": "Create or update one entity and its relationships. Use it for modeling, updates and every write kb_record does not take (a newly stated rule is one kb_record call). dryRun:true validates without writing. Model prose with kb_model before hand-writing strict property or predicate facts. An update keeps what it leaves out, title and status too: send the changed fields and only the links to add. Kibi derives the semantic inventory fields. Relationship endpoints must already exist. A requirement that contradicts a current one on the same subject is rejected; to replace it, add a `supersedes` link from the new requirement and upsert the old one with status closed. For a requirement send the statement as `document.body` and the reason as `why` (never invent one: write 'Reason not stated'); give other entities a prose body. A requirement write returns its open kb_check steps as nextActions.",
+      "description": "Create or update one entity and its relationships. Use it for every write kb_record does not take (a newly stated rule is one kb_record call). dryRun only validates. Model prose with kb_model before writing property or predicate facts. An update keeps what you omit, title and status too: send changes and new links only. Kibi derives the semantic inventory. Link endpoints must exist. A requirement contradicting a current one on its subject is rejected; to replace it, link the new one with `supersedes` and close the old. Send a requirement's statement as `document.body` and its reason as `why` (never invent one: write 'Reason not stated'); others take a prose body. Requirement writes return open kb_check steps as nextActions.",
       "inputSchema": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "additionalProperties": {},
@@ -2802,7 +2802,7 @@
             "type": "array"
           },
           "plannedFacts": {
-            "description": "Facts (e.g. from kb_model applyPlan) written first, atomically; dryRun previews.",
+            "description": "Facts (e.g. from kb_model applyPlan) written first, atomically.",
             "items": {
               "additionalProperties": false,
               "properties": {
@@ -7210,7 +7210,7 @@
             "type": "object"
           },
           "plannedFacts": {
-            "description": "Facts (e.g. from kb_model applyPlan) written first, atomically; dryRun previews.",
+            "description": "Facts (e.g. from kb_model applyPlan) written first, atomically.",
             "items": {
               "additionalProperties": false,
               "properties": {

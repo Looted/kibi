@@ -117,7 +117,7 @@
             "type": "object"
           },
           "type": "array",
-          "x-kibi-advertised-description": "Facts (e.g. from kb_model applyPlan) written first, atomically; dryRun previews."
+          "x-kibi-advertised-description": "Facts (e.g. from kb_model applyPlan) written first, atomically."
         },
         "properties": {
           "description": "Entity properties to validate using the same snake_case field names accepted by kb_upsert.",
