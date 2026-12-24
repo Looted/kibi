@@ -8,7 +8,9 @@ tags:
 firmness: default
 origin:
   kind: agent
-  recorded_at: '2026-12-24T14:37:42.190Z'
+  ref: 'Maintainer decision, 2026-12-24, on the VS Code hover rule: "Approve the rule".'
+  approved_by: maintainer
+  recorded_at: '2026-12-24T15:24:42.772Z'
 required_evidence: tested
 semantic_text: The VS Code extension must not let knowledge base text create a command link in a hover.
 rationale: Titles and tags come from repository files, so a trusted hover would run a command the repository author chose.
@@ -29,6 +31,7 @@ logic_claims:
   - CLAIM-8FC3767A388019DA
 id: REQ-vscode-hover-no-command-links-from-kb-text
 type: req
+approved_by: maintainer
 ---
 The VS Code extension must not let knowledge base text create a command link in a hover.
 
