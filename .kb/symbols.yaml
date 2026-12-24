@@ -66041,6 +66041,8 @@ symbols:
         target: TEST-agent-core-hook-engine
       - type: covered_by
         target: TEST-e2e-agent-hooks-nested-checkout
+      - type: covered_by
+        target: TEST-shared-workspace-ownership-end-to-end
       - type: implements
         target: REQ-agent-hooks-ignore-nested-checkout-files
       - type: implements
