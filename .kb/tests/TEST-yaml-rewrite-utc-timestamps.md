@@ -1,5 +1,5 @@
 ---
-title: A coordinate refresh writes timestamps in UTC with a Z, and an upsert leaves the ones it does not change
+title: Kibi writes timestamps in UTC with a Z, and an edit leaves the ones it does not change
 status: passing
 verification_scope: end_to_end
 text_ref: packages/cli/tests/consumer/yaml-rewrite.test.ts
@@ -14,6 +14,8 @@ proof_contract:
   integration: self-proof
   required_proofs:
     - symbol_id: SYM-test-yaml-rewrite-utc-timestamps
+      target: default
+    - symbol_id: SYM-test-yaml-upsert-timestamps
       target: default
   success_policy: all_required_first_attempt
 proof_receipts:
@@ -53,4 +55,4 @@ proof_receipts:
     kind: e2e
     evidence_level: tested
 ---
-Runs kibi sync --refresh-symbol-coordinates on a manifest with unquoted UTC, offset and zoneless timestamps and reads the rewritten file, then edits a fact's title with kibi upsert and reads its timestamps.
+Runs kibi sync --refresh-symbol-coordinates on a manifest with unquoted UTC, offset and zoneless timestamps and reads the rewritten file. Separately, edits a fact's title, a key beside its origin's recorded_at and a symbol's tags with kibi upsert and reads their timestamps, then sends offset and zoneless timestamps for a new fact and symbol and reads the files and the query result.
