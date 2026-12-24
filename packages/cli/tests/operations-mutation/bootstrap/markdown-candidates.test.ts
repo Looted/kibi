@@ -825,6 +825,30 @@ describe("markdownCandidates and credential lines", () => {
   });
 });
 
+describe("markdownCandidates and values written away from the name", () => {
+  test("withholds the line and the heading that carry the value", () => {
+    fakeStrictPlan();
+    const built = markdownCandidates(
+      doc(
+        [
+          "## Admin password",
+          "## Admin notes Bison-Plum-85",
+          "**Password:**",
+          "Walrus-Kiwi-63 must be rotated.",
+          "### Requirements for Hunter-Owl-22",
+        ].join("\n"),
+      ),
+      NONE,
+      0.8,
+    );
+    expect(built.suppressed.map((row) => row.sourcePath)).toStrictEqual(
+      [1, 2, 4, 5].map((line) => `docs/billing.md#L${line}`),
+    );
+    expect(JSON.stringify(built)).not.toContain("Walrus-Kiwi");
+    expect(JSON.stringify(built)).not.toContain("Hunter-Owl");
+  });
+});
+
 describe("markdownCandidates and withheld follow-ups", () => {
   test("names each withheld heading and rule by location, with no text", () => {
     fakeStrictPlan();

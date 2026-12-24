@@ -601,3 +601,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-7c3ea55460d5
+  - type: implements
+    from: SYM-credential-screen-credential-context-lines
+    to: REQ-bootstrap-planning-list-credential-lines-by-location
+    created_at: 2026-12-24T20:56:44.436Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-f0607c607632
+  - type: covered_by
+    from: SYM-credential-screen-credential-context-lines
+    to: TEST-bootstrap-credential-lines
+    created_at: 2026-12-24T20:56:44.467Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-e6b0e9686db3

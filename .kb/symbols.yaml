@@ -70787,3 +70787,16 @@ symbols:
     origin:
       kind: agent
       recorded_at: 2026-12-24T20:26:35.835Z
+  - id: SYM-credential-screen-credential-context-lines
+    title: credentialContextLines
+    sourceFile: packages/cli/src/operations/bootstrap/credential-screen.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-24T20:56:42.828Z
+    relationships:
+      - type: covered_by
+        target: TEST-bootstrap-credential-lines
+      - type: implements
+        target: REQ-bootstrap-planning-list-credential-lines-by-location

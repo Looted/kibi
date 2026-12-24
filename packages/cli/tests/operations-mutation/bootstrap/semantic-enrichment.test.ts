@@ -1209,6 +1209,11 @@ describe("enrichBootstrapWithOfflineSemantics", () => {
               "|---|---|",
               "| ops | amber-lynx is the shared one for the hosts |",
               "",
+              "## Access tokens",
+              "### Zone Bison-Plum-85",
+              "The rota is published every single week.",
+              "The fallback stays Teal-Crane-41 until May.",
+              "",
             ].join("\n"),
             data: {},
           },
@@ -1219,8 +1224,10 @@ describe("enrichBootstrapWithOfflineSemantics", () => {
       "The archive bucket keeps files under ReleaseArchiveStorageFolder forever.",
       "Release builds are published from the master branch nightly.",
       "Admin access is limited to the operations rota each week.",
+      "The rota is published every single week.",
     ]);
-    expect(seenHeadings).toEqual(["Setup", "Setup", undefined]);
+    // A heading that carries a value under a withheld one is not quoted.
+    expect(seenHeadings).toEqual(["Setup", "Setup", undefined, undefined]);
     // Each line kept from the harvester is named by its location only; a rule
     // line is left to the planner, which names it itself.
     expect(res.suppressed.map((row) => row.reason)).toEqual(
@@ -1248,6 +1255,8 @@ describe("enrichBootstrapWithOfflineSemantics", () => {
       "letmein",
       "B9xY7zQ3kLm2Pq8RsT4v",
       "DB_PASS=",
+      "Bison-Plum-85",
+      "Teal-Crane-41",
     ]) {
       expect(plan).not.toContain(secret);
     }

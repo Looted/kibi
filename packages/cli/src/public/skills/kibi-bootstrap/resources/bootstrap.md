@@ -28,7 +28,7 @@ may include earlier committed `data.actionResults`. Re-plan from the current
 state; its terminal journal cannot recover. Review candidate suppressions and
 cited authoring follow-ups, including any `over_limit` entries, before approval.
 
-A documentation line or heading that names a credential or holds a
-recognizable credential value is never copied into the plan. It is named by
-location only (`path#Lline`, reason `credential_like`): read the line in the
-document and record the rule without writing the credential value.
+A documentation line or heading that names a secret or holds a
+recognizable password, token or key value is never copied into the plan. It is
+named by location only (`path#Lline`): read the line in the document and record
+the rule without writing the secret value.

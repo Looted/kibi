@@ -1,6 +1,7 @@
 import { describe, expect, it } from "bun:test";
 
 import {
+  credentialContextLines,
   credentialTableRows,
   looksLikeCredentialText,
 } from "../../../src/operations/bootstrap/credential-screen.js";
@@ -984,4 +985,143 @@ describe("looksLikeCredentialText: resource names and capitals", () => {
       expect(looksLikeCredentialText(line)).toBe(false);
     },
   );
+});
+
+describe("looksLikeCredentialText: URL passwords, PASS names and Wi-Fi keys", () => {
+  it.each([
+    "The cache must use redis://:Marlin-Fox-31@cache:6379",
+    "The cache must use rediss://:Moose-Rice-23@cache.internal:6380/0",
+    "The DB_PASS variable must be Pelican-Jade-47.",
+    "The db_pass setting must be rotated.",
+    "Set MQTT1_PASS before start.",
+    "Set PASS_FILE before start.",
+    "Set PASS_2 before start.",
+    "The pass for the jumpbox must be Osprey-Tan-58.",
+    "Jumpbox pass: Osprey-Tan-58",
+    "Jumpbox pass = **Osprey-Tan-58**",
+    "Jumpbox pass set to `Osprey-Tan-58`",
+    "Jumpbox pass set  to 'Osprey-Tan-58'",
+    "Jumpbox Pass is _Osprey-Tan-58",
+    "The Wi-Fi key must be rotated.",
+    "The WiFi key must be rotated.",
+    "The wi fi key must be rotated.",
+    "The WPA key must be rotated.",
+    "The WPA2 key must be rotated.",
+  ])("withholds %s", (line) => {
+    expect(looksLikeCredentialText(line)).toBe(true);
+  });
+
+  it.each([
+    "All tests must pass.",
+    "All tests must pass on node18.",
+    "The check must pass before the version is bumped.",
+    "The request must pass through oauth2-proxy.",
+    "A pass-through is Osprey-Tan-58.",
+    "A two-pass: Osprey-Tan-58",
+    "The first_passes list must be kept.",
+    "The compass is Osprey-Tan-58.",
+    "The pass_count must grow.",
+    "The XPASS_A marker must stay.",
+    "The db_passed flag must stay.",
+    "The pass is EnableAudit.",
+    "See http://:8080 for the port.",
+  ])("keeps %s", (line) => {
+    expect(looksLikeCredentialText(line)).toBe(false);
+  });
+});
+
+describe("credentialContextLines", () => {
+  const held = (...lines: string[]) => [...credentialContextLines(lines)];
+  const value = "Use Bison-Plum-85 here.";
+
+  it("holds a strong secret under a heading that names a credential", () => {
+    expect(held("## Admin password", value)).toEqual([1]);
+    expect(held("  ## Admin password", "", "Intro.", "", value)).toEqual([4]);
+    expect(held("## Admin password", "### Staging", value)).toEqual([2]);
+    // The line right after a withheld heading is read even when it is one.
+    expect(held("## Admin password", "## Bison-Plum-85")).toEqual([1]);
+    expect(held("## Admin password", "Intro.", "## Bison-Plum-85")).toEqual([]);
+    expect(held("## Admin password", "### Bison-Plum-85")).toEqual([1]);
+    expect(held("## Admin password", "## Other", value)).toEqual([]);
+    expect(held("## Admin password", "# Other", value)).toEqual([]);
+    expect(
+      held("## Admin password", "### API token", "### Other", value),
+    ).toEqual([3]);
+    expect(held("## Admin password", "## API token", value)).toEqual([2]);
+  });
+
+  it.each([
+    "Bison-Plum-85",
+    "(Bison-Plum-85)",
+    "value=Bison-Plum-85",
+    "`Bison-Plum-85`",
+    "'Bison-Plum-85',",
+    '"Bison-Plum-85";',
+    "|Bison-Plum-85|",
+    "**Bison-Plum-85**",
+    "<Bison-Plum-85>",
+    "{Bison-Plum-85}",
+    "[Bison-Plum-85]",
+    "Ｂison-Plum-85",
+  ])("reads %s as a strong secret", (line) => {
+    expect(held("## Admin password", line)).toEqual([1]);
+  });
+
+  it.each([
+    "Sessions must expire after 30 minutes.",
+    "Read docs/setup2 first.",
+    "Set EnableAudit2 first.",
+  ])("keeps %s under such a heading", (line) => {
+    expect(held("## Admin password", line)).toEqual([]);
+  });
+
+  it("holds the line after a label or an unended sentence", () => {
+    expect(held("**Password:**", value)).toEqual([1]);
+    expect(held("**Password:**", "", "  ", value)).toEqual([3]);
+    expect(held("The admin password must be", value)).toEqual([1]);
+    expect(
+      held("The admin password must be", "Walrus-Kiwi-63 and then", value),
+    ).toEqual([1, 2]);
+    expect(
+      held("The password is", "Walrus-Kiwi-63 for the token", value),
+    ).toEqual([1, 2]);
+  });
+
+  it.each([".", "!", "?", "。", ".)", '."', ".**", ".`  ", ".]", ".'", "._"])(
+    "ends a sentence at %s",
+    (end) => {
+      expect(held(`Keep the password safe${end}`, value)).toEqual([]);
+    },
+  );
+
+  it("does not carry over from an ordinary line or a table row", () => {
+    expect(held("The service must be", value)).toEqual([]);
+    expect(held("  | `API_KEY_ENV` | the key |", value)).toEqual([]);
+    expect(held("Stores the password | hashed", value)).toEqual([1]);
+    expect(held("## Authentication", value)).toEqual([]);
+  });
+
+  it("reads no heading or label inside a fenced block", () => {
+    expect(held("```sh", "# password", "```", value)).toEqual([]);
+    expect(held("  ~~~", "**Password:**", "~~~", value)).toEqual([]);
+    expect(held("## Admin password", "```", "# Other", "```", value)).toEqual([
+      4,
+    ]);
+    expect(held("a ``` b password", value)).toEqual([1]);
+  });
+
+  it("reads a heading only where the line starts with one", () => {
+    expect(held("#password notes", "Intro.", value)).toEqual([2]);
+    expect(held("## Admin password.", "Intro.", value)).toEqual([2]);
+    expect(held("See the note #password.", "Intro.", value)).toEqual([]);
+    expect(held("| API key | the key", value)).toEqual([]);
+    expect(held("The v1.2 admin password is", value)).toEqual([1]);
+    expect(held("  ```", "# password", "Intro.", value, "  ```")).toEqual([]);
+  });
+
+  it("keeps the rows of an account table", () => {
+    expect(held("| user | password |", "|---|---|", "| ops | plain |")).toEqual(
+      [2],
+    );
+  });
 });

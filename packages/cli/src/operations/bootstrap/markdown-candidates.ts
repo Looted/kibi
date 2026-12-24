@@ -13,7 +13,7 @@ import {
   withDocumentBody,
 } from "./candidate-helpers.js";
 import {
-  credentialTableRows,
+  credentialContextLines,
   looksLikeCredentialText,
 } from "./credential-screen.js";
 import {
@@ -304,7 +304,7 @@ export function markdownCandidates(
   // Stryker disable next-line StringLiteral
   const content = item.content ?? "";
   const lines = content.split(/\r?\n/);
-  const credentialRows = credentialTableRows(lines);
+  const heldLines = credentialContextLines(lines);
   for (const [index, line] of lines.entries()) {
     if (/^\s*(```|~~~)/.test(line)) {
       fenced = !fenced;
@@ -323,7 +323,7 @@ export function markdownCandidates(
     if (match?.[1]) {
       const text = match[1].trim();
       headingLine = index + 1;
-      if (looksLikeCredentialText(text)) {
+      if (heldLines.has(index) || looksLikeCredentialText(text)) {
         heading = undefined;
         withhold(headingLine);
         continue;
@@ -350,7 +350,7 @@ export function markdownCandidates(
     }
     const statement = normalizeClaimStatement(line);
     if (!statement || !/\b(must|shall|should)\b/i.test(statement)) continue;
-    if (credentialRows.has(index) || looksLikeCredentialText(statement)) {
+    if (heldLines.has(index) || looksLikeCredentialText(statement)) {
       withhold(index + 1);
       continue;
     }

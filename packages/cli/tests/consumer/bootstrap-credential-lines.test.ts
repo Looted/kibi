@@ -346,6 +346,85 @@ describe("kibi plan-bootstrap and documentation that holds credentials", () => {
     expect(writes(data)).toContain("Audit invoices must be retained");
   });
 
+  test("withholds URL passwords, PASS names and Wi-Fi keys", () => {
+    // Each pair is a line and the text of it that must appear nowhere.
+    const withheld = [
+      ["The cache must use redis://:Marlin-Fox-31@cache:6379", "Marlin-Fox"],
+      [
+        "The queue must use rediss://:Moose-Rice-23@cache.internal:6380/0",
+        "Moose-Rice",
+      ],
+      ["The DB_PASS variable must be Pelican-Jade-47.", "Pelican-Jade"],
+      ["The MQTT_PASS must be Mole-Bean-34.", "Mole-Bean"],
+      ["The mailer SMTP_PASS should be Finch-Nut-56.", "Finch-Nut"],
+      ["The pass for the jumpbox must be Osprey-Tan-58.", "Osprey-Tan"],
+      ["The office Wi-Fi key must be Heron-Elm-9.", "Heron-Elm"],
+      ["The WPA2 key must be Plover-Ash-7.", "Plover-Ash"],
+    ] as const;
+    const data = planFor([
+      "# Operations",
+      "",
+      ...withheld.map(([line]) => line),
+      "All tests must pass on node18.",
+    ]);
+
+    const answer = JSON.stringify(data);
+    for (const [, text] of withheld) expect(answer).not.toContain(text);
+    expect(answer).toContain("All tests must pass on node18");
+    expect(data.suppressedCandidates).toEqual(
+      withheld.map((_, index) => ({
+        candidateId: "",
+        sourcePath: `docs/operations.md#L${index + 3}`,
+        entityType: "",
+        reason: "credential_like",
+      })),
+    );
+  });
+
+  test("withholds a value written after or under the line that names it", () => {
+    const data = planFor([
+      "# Operations",
+      "",
+      "## Admin password",
+      "Hunter-Owl-22 must be rotated every 90 days.",
+      "",
+      "## Staging",
+      "The staging admin password must be",
+      "Walrus-Kiwi-63 and it must be rotated quarterly.",
+      "",
+      "**Password:**",
+      "",
+      "Bison-Plum-85 must stay in the vault.",
+      "",
+      "## API tokens",
+      "Tokens must be rotated monthly.",
+      "The fallback must stay Teal-Crane-41 until May.",
+      "",
+      "## Authentication",
+      "Sessions must expire after 30 minutes.",
+    ]);
+
+    const answer = JSON.stringify(data);
+    for (const text of [
+      "Hunter-Owl",
+      "Walrus-Kiwi",
+      "Bison-Plum",
+      "Teal-Crane",
+    ])
+      expect(answer).not.toContain(text);
+    for (const line of [4, 7, 8, 12, 16])
+      expect(data.diagnostics).toContain(
+        `Requirement needs authoring at docs/operations.md#L${line}: withheld (credential_like). Read the line there and record the rule without writing the credential value.`,
+      );
+    expect(
+      (data.suppressedCandidates as Json[]).map((row) => row.sourcePath),
+    ).toEqual(
+      [3, 4, 7, 8, 12, 14, 15, 16].map((line) => `docs/operations.md#L${line}`),
+    );
+    // The rules that hold no value are planned or named for authoring.
+    expect(answer).toContain("Sessions must expire after 30 minutes");
+  });
+
   test("plans rules that name no credential", () => {
     const rules = [
       "Sessions must expire after one hour.",

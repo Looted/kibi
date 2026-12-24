@@ -1,7 +1,7 @@
 // implements REQ-bootstrap-planning-list-credential-lines-by-location
 // The screen that keeps documentation lines holding credentials out of a plan.
 
-export const CREDENTIAL_URL_RE = /:\/\/[^/\s:@]+:(?![.…<${*])[^/\s@]+@/;
+export const CREDENTIAL_URL_RE = /:\/\/[^/\s:@]*:(?![.…<${*])[^/\s@]+@/;
 // A package integrity string is published, not secret.
 const PUBLISHED_DIGEST_RE = /\bsha(?:1|256|384|512)-[A-Za-z0-9+/]{20,}={0,2}/gi;
 // Issued key formats that are credentials wherever they appear.
@@ -80,6 +80,8 @@ const KEY_KINDS = [
   "t?otp",
   "2fa",
   "mfa",
+  "wi[\\s_-]?fi",
+  "wpa[23]?",
 ];
 const NAMED_IN_PROSE_RES = [
   new RegExp(`(?<!\\p{L})(?:${NAMES.join("|")})s?(?!\\p{L})`, "iu"),
@@ -98,6 +100,9 @@ const NAMED_IN_PROSE_RES = [
   /(?<![A-Za-z])(?:PINs?(?![A-Za-z])|Pin (?:code|number))/,
   /\bpin (?:code|number)\b(?=.*\d{3})/i,
   /(?<![A-Za-z])(?:pw\s*(?:[:=]|is\b)|PASS\s*=|pass=)/,
+  // An identifier that holds a password: "DB_PASS", "smtp_pass", "PASS_FILE".
+  /[A-Za-z0-9]_pass(?![a-z])/i,
+  /(?<![A-Za-z])PASS_[A-Z0-9]/,
 ];
 // A bare "key" counts when the line gives it a written value: quoted text, a
 // word with a digit or a symbol, or a long hex run. "cache key" is not bare.
@@ -123,6 +128,10 @@ const OTHER_KEY_RE = new RegExp(
   "i",
 );
 const LOGIN_IS_RE = /(?<![A-Za-z])log[io]n\s+is\s+["'`*]*([^\s"'`*,;|]+)/i;
+// "pass" is mostly the verb of "tests pass", so it counts only where a strong
+// secret is what it is, or is set to.
+const PASS_IS_RE =
+  /(?<![A-Za-z_-])pass(?![a-z_-]).*?(?:[:=]|\b(?:set\s+to|is|be)\b)["'`*_\s]*([^\s"'`*,;|]+)/i;
 // "root must be set to …": withheld when the value is a strong secret.
 const ACCOUNT_SET_TO_RE =
   /(?<![A-Za-z])(?:root|admin|administrator|superuser)\b.*\bset\s+to\s+["'`*]*([^\s"'`*,;|]+)/i;
@@ -364,10 +373,68 @@ export function looksLikeCredentialText(text: string): boolean {
     BARE_KEY_VALUE_RE.test(text) ||
     STOCK_LOGIN_RE.test(plain) ||
     LOGIN_AS_ACCOUNT_RE.test(plain) ||
-    [LOGIN_ASSIGNED_RE, LOGIN_IS_RE, PWD_THEN_RE, OTHER_KEY_RE].some(
-      (pattern) => isStrongSecret(captured(pattern, plain)),
-    ) ||
+    [
+      LOGIN_ASSIGNED_RE,
+      LOGIN_IS_RE,
+      PWD_THEN_RE,
+      PASS_IS_RE,
+      OTHER_KEY_RE,
+    ].some((pattern) => isStrongSecret(captured(pattern, plain))) ||
     isSecretSetTo(captured(ACCOUNT_SET_TO_RE, plain)) ||
     holdsRandomRun(text)
   );
+}
+
+const HEADING_RE = /^\s*(#+)\s*(.+)/;
+const FENCE_RE = /^\s*(```|~~~)/;
+// A sentence's end, with any closing quote, bracket or emphasis after it.
+const SENTENCE_END_RE = /[.!?。]["'`*_)\]]*$/;
+
+/** True when a word of the line is a strong secret. */
+function holdsStrongToken(text: string): boolean {
+  return text
+    .normalize("NFKC")
+    .split(/[\s"'`*,;=|()<>{}[\]]/)
+    .some((word) => isSecretSetTo(trimmed(word)));
+}
+
+/**
+ * The lines, by index, that may hold a credential named elsewhere: rows of an
+ * account and password table, and lines with a strong secret that stand under a
+ * heading that names a credential, or right after a heading, label or unended
+ * sentence that does.
+ */
+export function credentialContextLines(
+  lines: readonly string[],
+): ReadonlySet<number> {
+  const held = new Set(credentialTableRows(lines));
+  // The level of the heading whose section names a credential; infinite when no
+  // such section is open.
+  let section = Number.POSITIVE_INFINITY;
+  let carries = false;
+  let fenced = false;
+  for (const [index, line] of lines.entries()) {
+    if (FENCE_RE.test(line)) {
+      fenced = !fenced;
+      continue;
+    }
+    if (fenced || !line.trim()) continue;
+    const heading = HEADING_RE.exec(line);
+    // Both groups of a heading take part in a match; other lines are no level.
+    const level = heading
+      ? (heading[1] as string).length
+      : Number.POSITIVE_INFINITY;
+    const text = (heading ? (heading[2] as string) : line).trim();
+    if (level <= section) section = Number.POSITIVE_INFINITY;
+    if ((Number.isFinite(section) || carries) && holdsStrongToken(text))
+      held.add(index);
+    // Only a heading, or a label or unended sentence, says something about the
+    // line that follows.
+    // A table row is complete in itself, whatever it ends with.
+    const open =
+      heading !== null || !(text.startsWith("|") || SENTENCE_END_RE.test(text));
+    carries = open && (held.has(index) || looksLikeCredentialText(text));
+    if (carries) section = Math.min(section, level);
+  }
+  return held;
 }

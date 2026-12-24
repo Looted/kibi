@@ -52,7 +52,7 @@ import {
 import type { ExistingRequirement } from "./claim-restatement.js";
 import {
   CREDENTIAL_URL_RE,
-  credentialTableRows,
+  credentialContextLines,
   looksLikeCredentialText,
   shannonEntropy,
 } from "./credential-screen.js";
@@ -282,7 +282,7 @@ function extractHarvestInputs(
       let fenced = false;
       let inKibiManaged = false;
       const lines = content.split(/\r?\n/);
-      const credentialRows = credentialTableRows(lines);
+      const heldLines = credentialContextLines(lines);
       for (const [idx, rawLine] of lines.entries()) {
         if (docSpans.length >= MAX_HARVEST_DOC_SPANS) break;
         if (/^\s*(```|~~~)/.test(rawLine)) {
@@ -301,7 +301,10 @@ function extractHarvestInputs(
         const headingMatch = rawLine.match(/^\s*#+\s*(.+)/);
         if (headingMatch?.[1]) {
           const text = headingMatch[1].trim();
-          heading = looksLikeCredentialText(text) ? undefined : text;
+          heading =
+            heldLines.has(idx) || looksLikeCredentialText(text)
+              ? undefined
+              : text;
           continue;
         }
         const statement = normalizeClaimStatement(rawLine);
@@ -316,7 +319,7 @@ function extractHarvestInputs(
         ) {
           continue;
         }
-        if (credentialRows.has(idx) || looksLikeCredentialText(statement)) {
+        if (heldLines.has(idx) || looksLikeCredentialText(statement)) {
           // The planner lists a withheld rule line itself.
           if (!/\b(must|shall|should)\b/i.test(statement))
             withheld.push(`${relativePath}#L${idx + 1}`);
