@@ -6,6 +6,6 @@
   "verdict": "not_applicable",
   "note": "This code runs CLI queries and does not build or refresh the tree.",
   "statementHash": "sha256:091093e1b53e475f7ad321ea7c511522b4a5c56fc86ac61ca563687efc94d7e1",
-  "codeHash": "sha256:4e422167da4f312db637a52bd082b7c0da418d3fa32d74a449546605c3d78940",
-  "recordedAt": "2026-12-24T13:38:50.774Z"
+  "codeHash": "sha256:e872b7a21be90a15e9deb182b0b7988d4cc78f16294246685d44659c0922b9e9",
+  "recordedAt": "2026-12-24T13:50:37.277Z"
 }

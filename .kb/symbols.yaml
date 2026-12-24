@@ -70539,3 +70539,37 @@ symbols:
         target: TEST-vscode-traceability
       - type: implements
         target: REQ-vscode-traceability
+  - id: SYM-kibi-cli-kibi-exec
+    title: KibiExec
+    status: active
+    sourceFile: packages/vscode/src/kibiCli.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-24T13:50:21.716Z
+  - id: SYM-kibi-cli-is-cmd-safe-argument
+    title: isCmdSafeArgument
+    sourceFile: packages/vscode/src/kibiCli.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-24T13:50:31.425Z
+    relationships:
+      - type: covered_by
+        target: TEST-vscode-cmd-shim-argument-guard
+      - type: implements
+        target: REQ-vscode-commands-without-a-shell
+  - id: SYM-kibi-cli-query-kibi
+    title: queryKibi
+    sourceFile: packages/vscode/src/kibiCli.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-24T13:50:33.817Z
+    relationships:
+      - type: covered_by
+        target: TEST-vscode-cmd-shim-argument-guard
+      - type: implements
+        target: REQ-vscode-commands-without-a-shell

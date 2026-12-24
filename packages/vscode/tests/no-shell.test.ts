@@ -70,9 +70,9 @@ process.stdout.write(JSON.stringify(argv[1] === "--relationships"
       expect(fs.existsSync(marker)).toBe(false);
     });
 
-    test("the relationship and entity queries behind a hover", async () => {
+    const hover = async (workspace: string) => {
       const provider = new KibiHoverProvider(
-        root,
+        workspace,
         {
           byFile: new Map([
             ["/f.ts", [{ id: hostile, title: "f", sourceLine: 1 }]],
@@ -92,13 +92,28 @@ process.stdout.write(JSON.stringify(argv[1] === "--relationships"
         { line: 0, character: 0 } as never,
         { isCancellationRequested: false } as never,
       );
+    };
 
-      // The second relationship end is `REQ-…`, so its details are queried.
-      expect(received()).toEqual([
-        ["query", "--relationships", hostile, "--format", "json"],
-        ["query", "req", "--id", `REQ-${hostile}`, "--format", "json"],
-      ]);
+    // The second relationship end is `REQ-…`, so its details are queried.
+    const hoverQueries = () => [
+      ["query", "--relationships", hostile, "--format", "json"],
+      ["query", "req", "--id", `REQ-${hostile}`, "--format", "json"],
+    ];
+
+    test("the relationship and entity queries behind a hover", async () => {
+      await hover(root);
+
+      expect(received()).toEqual(hoverQueries());
       expect(fs.existsSync(marker)).toBe(false);
+    });
+
+    test("a hover outside a source checkout uses kibi from PATH", async () => {
+      const plain = path.join(root, "plain");
+      fs.mkdirSync(plain);
+
+      await hover(plain);
+
+      expect(received()).toEqual(hoverQueries());
     });
   },
 );

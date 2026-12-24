@@ -6,6 +6,6 @@
   "verdict": "not_applicable",
   "note": "This code runs CLI queries and takes no part in tree navigation to source.",
   "statementHash": "sha256:9a955029bce94ad7b4f62ab31bf0edac802b40da8c06b1fa9f3247f6925b7ad9",
-  "codeHash": "sha256:4e422167da4f312db637a52bd082b7c0da418d3fa32d74a449546605c3d78940",
-  "recordedAt": "2026-12-24T13:38:50.774Z"
+  "codeHash": "sha256:e872b7a21be90a15e9deb182b0b7988d4cc78f16294246685d44659c0922b9e9",
+  "recordedAt": "2026-12-24T13:50:37.277Z"
 }

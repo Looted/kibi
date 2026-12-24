@@ -1,9 +1,9 @@
 ---
-title: The VS Code extension uses no shell to start its commands
+title: The VS Code extension never puts a non-identifier argument through a shell
 status: active
 fact_kind: property_value
 subject_key: vscode.command_execution
-property_key: shell_used
+property_key: shell_receives_non_identifier_argument
 operator: eq
 value_type: bool
 value_bool: false
