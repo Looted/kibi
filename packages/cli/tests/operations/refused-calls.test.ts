@@ -50,6 +50,16 @@ describe("fields Kibi derives, sent back", () => {
     const upsert = normalizeUpsertInput(input);
     expect(upsert.input.relationships).toEqual([ROW]);
     expect(upsert.input.removeRelationships).toEqual([ROW]);
+    // kb_upsert records these three itself, so a row without the id Kibi
+    // returned it with keeps them.
+    const { id: _id, ...stated } = SENT_BACK;
+    const kept = normalizeUpsertInput({
+      ...input,
+      relationships: [{ ...ROW, ...stated }],
+      removeRelationships: [],
+    });
+    expect(kept.input.relationships).toEqual([{ ...ROW, ...stated }]);
+    expect(kept.applied).toEqual([]);
     expect(upsert.applied).toEqual([
       ...IGNORED("relationships[0]"),
       ...IGNORED("removeRelationships[0]"),

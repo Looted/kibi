@@ -376,7 +376,7 @@ function readRelationshipRows(
 ): void {
   const payload = entityAt(reading, at);
   if (payload === undefined) return;
-  leaveOutDerivedRowFields(reading, [...at, key]);
+  leaveOutDerivedRowFields(reading, [...at, key], true);
   const rows = payload[key];
   const entity = entityOf(payload);
   if (entity === undefined || !Array.isArray(rows)) return;

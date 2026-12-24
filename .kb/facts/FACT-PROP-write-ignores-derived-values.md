@@ -13,8 +13,8 @@ origin:
 tags:
   - strict-modeling
   - lane:strict
-claim_key: CLAIM-C0709ED08B812D2B
-claim_text: A write must leave out a relationship row field or symbol coordinate that Kibi derives, and list it in its result, instead of refusing the write
+claim_key: CLAIM-6987FA8BB1EFDB27
+claim_text: A write sent a relationship row with the id Kibi returned it with, or a symbol with its derived coordinates, must leave those derived fields out and list them in its result instead of refusing the write
 text_ref: REQ-write-ignores-derived-values
 id: FACT-PROP-write-ignores-derived-values
 type: fact

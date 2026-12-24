@@ -92,16 +92,23 @@ export function leaveOutDerived(
 
 /**
  * {@link leaveOutDerived} for each row of the list at `at` that names both
- * ends. In a row that does not, `source` may be meant as one of them.
+ * ends. In a row that does not, `source` may be meant as one of them. With
+ * `returnedOnly`, for a write that records a sent `created_at`, `created_by`
+ * or `source`, only a row carrying the `id` Kibi returned it with is read so.
  */
 export function leaveOutDerivedRowFields(
   reading: Reading,
   at: readonly string[],
+  returnedOnly = false,
 ): void {
   const rows = heldAt(reading.input, at);
   if (!Array.isArray(rows)) return;
   for (const [index, row] of rows.entries())
-    if (typeof row?.from === "string" && typeof row.to === "string")
+    if (
+      typeof row?.from === "string" &&
+      typeof row.to === "string" &&
+      !(returnedOnly && row.id === undefined)
+    )
       leaveOutDerived(reading, [...at, String(index)], DERIVED_ROW_FIELDS);
 }
 
