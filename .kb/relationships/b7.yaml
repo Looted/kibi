@@ -657,6 +657,20 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-09d744581304
+  - type: implements
+    from: SYM-prolog-bounded-query-cache-clear
+    to: REQ-prolog-bounded-query-cache
+    created_at: 2026-12-21T18:16:32.793Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-80e1c561ba92
+  - type: covered_by
+    from: SYM-prolog-bounded-query-cache-clear
+    to: TEST-core-cache-framing-and-authored-snapshot
+    created_at: 2026-12-22T21:36:54.202Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-c87435697cc2
   - type: constrains
     from: REQ-ci-zero-orphan-and-node-matrix
     to: FACT-SUBJ-ci-suite-wiring

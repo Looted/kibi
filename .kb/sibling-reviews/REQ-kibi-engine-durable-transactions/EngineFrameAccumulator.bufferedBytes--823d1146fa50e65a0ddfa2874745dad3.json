@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-engine-durable-transactions",
+  "sourceFile": "packages/cli/src/engine.ts",
+  "symbol": "EngineFrameAccumulator.bufferedBytes",
+  "verdict": "not_applicable",
+  "note": "Reassembles socket chunks into engine frames; it attaches no store and commits no RDF transaction.",
+  "statementHash": "sha256:3abf43ef211d26db65f5890f30418e3bc6de674d9fd89f0c902a9d821b4200e1",
+  "codeHash": "sha256:3d22503f5e911a40798ae63ce3cc831878d0e76d27dfafe7488786971f286522",
+  "recordedAt": "2026-12-23T19:47:53.459Z"
+}

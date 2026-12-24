@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-check-collectors-merge-fixed-order",
+  "sourceFile": "packages/cli/src/public/operations/subject-layer.ts",
+  "symbol": "collectSubjectLayerViolations",
+  "verdict": "not_applicable",
+  "note": "Returns one collector's own findings; concurrency and merge order stay in executeCheck.",
+  "statementHash": "sha256:d69244a401c54d0e834cf3e3459ccaffee21d29d61169f4116fc6374a3c1a8bc",
+  "codeHash": "sha256:2e5fbc8e27a04c2870eea7853e9c83460d8e87d6fa5030847457170c72633273",
+  "recordedAt": "2026-12-23T19:47:53.459Z"
+}

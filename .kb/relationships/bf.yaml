@@ -437,6 +437,41 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-903abbfe8f1d
+  - type: constrains
+    from: REQ-search-full-typed-ranking-pool
+    to: FACT-SUBJ-REQ-MCP-SEARCH-DISCOVERY
+    created_at: 2026-12-22T21:30:38.771Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-05c034cd21e3
+  - type: specified_by
+    from: REQ-search-full-typed-ranking-pool
+    to: SCEN-search-full-typed-ranking-pool
+    created_at: 2026-12-22T21:30:38.875Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-decf2e2e3c3e
+  - type: specified_by
+    from: REQ-search-full-typed-ranking-pool
+    to: SCEN-CASE-search-full-typed-ranking-pool-NARROWED
+    created_at: 2026-12-22T21:30:38.891Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-eaf05cd20bf7
+  - type: supersedes
+    from: REQ-search-full-typed-ranking-pool
+    to: REQ-search-markdown-body-token-index
+    created_at: 2026-12-22T21:30:38.921Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-87990c752dab
+  - type: requires_property
+    from: REQ-search-full-typed-ranking-pool
+    to: FACT-search-ranking-pool-left-out-none
+    created_at: 2026-12-22T22:00:59.048Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-15197042989f
   - type: specified_by
     from: REQ-kibi-read-back-numeric-entity-property
     to: SCEN-kibi-numbers-read-back

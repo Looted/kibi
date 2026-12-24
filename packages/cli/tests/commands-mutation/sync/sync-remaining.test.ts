@@ -60,6 +60,17 @@ describe("trackedRelationshipFiles outside Git", () => {
         path.join(dir, "c.yaml"),
       ]);
     }
+    // Enough names that no directory order returns them sorted by chance.
+    const root = workspace();
+    const dir = path.join(root, ".kb", "relationships");
+    mkdirSync(dir, { recursive: true });
+    const many = Array.from({ length: 60 }, (_, i) => `s${i + 10}.yaml`);
+    for (let i = 0; i < many.length; i++) {
+      writeFileSync(path.join(dir, many[(i * 37) % many.length] ?? ""), "x\n");
+    }
+    expect(trackedRelationshipFiles(root, dir)).toEqual(
+      many.map((name) => path.join(dir, name)),
+    );
     const bare = workspace();
     expect(
       trackedRelationshipFiles(bare, path.join(bare, ".kb", "relationships")),

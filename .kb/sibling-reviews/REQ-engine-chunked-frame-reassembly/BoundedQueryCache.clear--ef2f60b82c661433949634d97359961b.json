@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-engine-chunked-frame-reassembly",
+  "sourceFile": "packages/cli/src/prolog/query-cache.ts",
+  "symbol": "BoundedQueryCache.clear",
+  "verdict": "not_applicable",
+  "note": "Bounds an in-memory cache of query answers; it reads no socket frames and resolves no runtime directory.",
+  "statementHash": "sha256:7e4cad1d28818fe5c0a7a4476ad668d45d6a635ec280023250e852b807cd2e28",
+  "codeHash": "sha256:b0c1d3bcb18e62a930002e6ec9d8574b2e975ad23042e8e14ce9ae17d9222e1b",
+  "recordedAt": "2026-12-23T19:47:53.459Z"
+}

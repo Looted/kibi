@@ -451,6 +451,20 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-2cc08bb9b40a
+  - type: covered_by
+    from: SYM-search-ranking-markdown-body-path
+    to: TEST-core-cache-framing-and-authored-snapshot
+    created_at: 2026-12-22T21:37:36.215Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-78a651aa820b
+  - type: implements
+    from: SYM-search-ranking-markdown-body-path
+    to: REQ-search-full-typed-ranking-pool
+    created_at: 2026-12-22T21:37:36.250Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-cae0223154ce
   - type: implements
     from: SYM-index-create-local-semantic-plugin
     to: REQ-optional-getkibi-plugin-local-semantic-plugin

@@ -35,6 +35,7 @@ import {
   ENGINE_PROLOG_EXIT_GRACE_MS,
   ENGINE_PROTOCOL_VERSION,
   EngineClient,
+  EngineFrameAccumulator,
   EngineSession,
   acquireEnginePublicationLease,
   daemonNodePath,
@@ -6905,19 +6906,30 @@ describe("daemon guards", () => {
     ]);
   });
 
-  test("cache a read whose answer is exactly the size limit", async () => {
+  test("cache a read whose goal and answer are together exactly the size limit", async () => {
     const base = JSON.stringify({ success: true, bindings: { X: "" } }).length;
     const big: Answer = {
       success: true,
-      bindings: { X: "a".repeat(8 * 1024 * 1024 - base) },
+      bindings: {
+        X: "a".repeat(8 * 1024 * 1024 - base - "kb_entity(big)".length),
+      },
     };
     const daemon = await startDaemon((goal) =>
-      goal === "kb_entity(big)" ? big : OK,
+      goal === "kb_entity(big)" || goal === "kb_entity(more)" ? big : OK,
     );
     const mark = await settled(daemon);
     await daemon.request({ method: "query", goal: "kb_entity(big)" });
     await daemon.request({ method: "query", goal: "kb_entity(big)" });
     expect(goalsSince(daemon, mark)).toStrictEqual(["kb_entity(big)"]);
+    // One byte more of goal and the same answer is asked for again.
+    const over = "kb_entity(more)";
+    await daemon.request({ method: "query", goal: over });
+    await daemon.request({ method: "query", goal: over });
+    expect(goalsSince(daemon, mark)).toStrictEqual([
+      "kb_entity(big)",
+      over,
+      over,
+    ]);
   });
 
   test("accept an empty page and list every tag", async () => {
@@ -8177,6 +8189,321 @@ describe("daemon drain", () => {
     expect(touches.length).toBeGreaterThan(1);
     for (const record of touches) expect(record.unrefs).toBe(1);
     expect(cleared).toContain(touches.at(-1)?.handle);
+  });
+});
+
+describe("frame accumulator and runtimeDirectory memoization", () => {
+  function encodeFrame(payload: unknown): Buffer {
+    const body = Buffer.from(JSON.stringify(payload), "utf8");
+    const header = Buffer.allocUnsafe(4);
+    header.writeUInt32BE(body.byteLength, 0);
+    return Buffer.concat([header, body]);
+  }
+
+  test("buffers partial frames, joins each frame once, resets state, and enforces the 64 MiB frame cap", () => {
+    const acc = new EngineFrameAccumulator();
+    expect(acc.bufferedBytes).toBe(0);
+    const decoded: unknown[] = [];
+
+    acc.push(Buffer.alloc(0), (v) => decoded.push(v));
+    expect(acc.bufferedBytes).toBe(0);
+    expect(decoded).toStrictEqual([]);
+
+    const f1 = encodeFrame({ id: 1, ok: true });
+    const f2 = encodeFrame({ id: 2, ok: false, error: "bad" });
+    acc.push(Buffer.concat([f1, f2.subarray(0, 5)]), (v) => decoded.push(v));
+    expect(decoded).toStrictEqual([{ id: 1, ok: true }]);
+    expect(acc.bufferedBytes).toBe(5);
+
+    acc.push(f2.subarray(5), (v) => decoded.push(v));
+    expect(acc.bufferedBytes).toBe(0);
+    expect(decoded).toStrictEqual([
+      { id: 1, ok: true },
+      { id: 2, ok: false, error: "bad" },
+    ]);
+
+    // Partial frame cleared by reset() does not poison subsequent frames.
+    acc.push(f1.subarray(0, 3), (v) => decoded.push(v));
+    expect(acc.bufferedBytes).toBe(3);
+    acc.reset();
+    expect(acc.bufferedBytes).toBe(0);
+    acc.push(f1, (v) => decoded.push(v));
+    expect(decoded).toHaveLength(3);
+
+    // Exact 64 MiB header is accepted and buffered; 64 MiB + 1 throws at 4 bytes (not at 3 bytes).
+    const exactMax = Buffer.allocUnsafe(4);
+    exactMax.writeUInt32BE(64 * 1024 * 1024, 0);
+    acc.push(exactMax, (v) => decoded.push(v));
+    expect(acc.bufferedBytes).toBe(4);
+    acc.reset();
+
+    const overMax = Buffer.allocUnsafe(4);
+    overMax.writeUInt32BE(64 * 1024 * 1024 + 1, 0);
+    acc.push(overMax.subarray(0, 3), (v) => decoded.push(v));
+    expect(acc.bufferedBytes).toBe(3);
+    expect(() => acc.push(overMax.subarray(3), (v) => decoded.push(v))).toThrow(
+      "Kibi engine frame exceeds 64 MiB limit",
+    );
+  });
+
+  test("joins a frame's chunks once, however many there are", () => {
+    const acc = new EngineFrameAccumulator();
+    const big = encodeFrame({ id: 7, blob: "x".repeat(64 * 1024) });
+    const tail = encodeFrame({ id: 8 });
+    const bytes = Buffer.concat([big, tail]);
+    const decoded: unknown[] = [];
+    const concat = spyOn(Buffer, "concat");
+    try {
+      for (let at = 0; at < bytes.byteLength; at += 1024) {
+        acc.push(bytes.subarray(at, at + 1024), (v) => decoded.push(v));
+      }
+      expect(concat.mock.calls).toHaveLength(1);
+    } finally {
+      concat.mockRestore();
+    }
+    expect(decoded).toStrictEqual([
+      { id: 7, blob: "x".repeat(64 * 1024) },
+      { id: 8 },
+    ]);
+    expect(acc.bufferedBytes).toBe(0);
+  });
+
+  test("memoizes runtimeDirectory without re-probing and invalidates across every identity or filesystem change", () => {
+    const dirA = tempDir("kibi-memo-a-");
+    const dirB = tempDir("kibi-memo-b-");
+    chmodSync(dirA, 0o700);
+    chmodSync(dirB, 0o700);
+    const open = fs.openSync;
+    let probes = 0;
+    const openSpy = spyOn(fs, "openSync").mockImplementation(((
+      file: string,
+      ...rest: unknown[]
+    ) => {
+      if (String(file).includes(".kibi-write-")) probes += 1;
+      return (open as (...args: unknown[]) => number)(file, ...rest);
+    }) as never);
+    process.env.KIBI_RUNTIME_DIR = dirA;
+    const resolvedA = runtimeDirectory();
+    expect([probes, runtimeDirectory(), probes]).toStrictEqual([
+      1,
+      resolvedA,
+      1,
+    ]);
+    process.env.KIBI_RUNTIME_DIR = dirB;
+    expect(runtimeDirectory()).not.toBe(resolvedA);
+    expect(probes).toBe(2);
+    openSpy.mockRestore();
+
+    const origGeteuid = process.geteuid;
+    const realUid = origGeteuid?.() as number;
+    process.geteuid = () => realUid + 1;
+    try {
+      expect(() => runtimeDirectory()).toThrow(
+        "Unable to create a writable Kibi engine runtime directory",
+      );
+    } finally {
+      process.geteuid = origGeteuid;
+    }
+
+    process.env.KIBI_RUNTIME_DIR = dirA;
+    for (const badMode of [0o750, 0o705]) {
+      expect(runtimeDirectory()).toBe(resolvedA);
+      chmodSync(dirA, badMode);
+      expect(runtimeDirectory()).not.toBe(resolvedA);
+      chmodSync(dirA, 0o700);
+    }
+    expect(runtimeDirectory()).toBe(resolvedA);
+
+    const realLstat = fs.lstatSync;
+    const uidSpy = spyOn(fs, "lstatSync").mockImplementation(((t: string) =>
+      t === resolvedA
+        ? Object.assign(Object.create(realLstat(t)), { uid: realUid + 1 })
+        : realLstat(t)) as never);
+    expect(runtimeDirectory()).not.toBe(resolvedA);
+    uidSpy.mockRestore();
+    expect(runtimeDirectory()).toBe(resolvedA);
+
+    rmSync(dirA, { recursive: true, force: true });
+    writeFileSync(dirA, "not-a-dir");
+    expect(runtimeDirectory()).not.toBe(resolvedA);
+    rmSync(dirA, { force: true });
+    symlinkSync(dirB, dirA);
+    expect(runtimeDirectory()).not.toBe(resolvedA);
+    rmSync(dirA, { force: true });
+    expect([runtimeDirectory(), existsSync(dirA)]).toStrictEqual([
+      resolvedA,
+      true,
+    ]);
+
+    const origPlatform = process.platform;
+    const setPlatform = (value: NodeJS.Platform) =>
+      Object.defineProperty(process, "platform", {
+        value,
+        configurable: true,
+      });
+    const base64 = fs.realpathSync(tempDir());
+    const linuxOnlyFits = path.join(base64, "p".repeat(64 - base64.length - 1));
+    setPlatform("linux");
+    try {
+      process.env.KIBI_RUNTIME_DIR = linuxOnlyFits;
+      expect(runtimeDirectory()).toBe(linuxOnlyFits);
+      setPlatform("darwin");
+      expect(runtimeDirectory()).not.toBe(linuxOnlyFits);
+      setPlatform("win32");
+      const winDir = tempDir("kibi-win-memo-");
+      process.env.KIBI_RUNTIME_DIR = winDir;
+      expect(runtimeDirectory()).toBe(winDir);
+    } finally {
+      setPlatform(origPlatform);
+    }
+  });
+
+  test("notices a configured runtime path that was swapped for a symbolic link", () => {
+    const base = tempDir("kibi-memo-link-");
+    const configured = path.join(base, "rt");
+    const moved = path.join(base, "moved");
+    mkdirSync(configured, { mode: 0o700 });
+    process.env.KIBI_RUNTIME_DIR = configured;
+    const accepted = runtimeDirectory();
+    // The accepted directory is still there, under another name, and the
+    // configured path now only points at it.
+    fs.renameSync(configured, moved);
+    symlinkSync(moved, configured);
+    expect(runtimeDirectory()).not.toBe(accepted);
+    rmSync(configured);
+    mkdirSync(accepted, { mode: 0o700 });
+    expect(runtimeDirectory()).toBe(accepted);
+  });
+
+  test("copies nothing for a frame that arrives whole and waits for the declared length", () => {
+    const acc = new EngineFrameAccumulator();
+    const frame = encodeFrame({ id: 9, blob: "x".repeat(32) });
+    const decoded: unknown[] = [];
+    const concat = spyOn(Buffer, "concat");
+    try {
+      acc.push(frame, (v) => decoded.push(v));
+      expect(concat.mock.calls).toHaveLength(0);
+      // The header alone already says how much to wait for.
+      acc.push(frame.subarray(0, 4), (v) => decoded.push(v));
+      for (let at = 4; at < frame.byteLength; at += 1) {
+        acc.push(frame.subarray(at, at + 1), (v) => decoded.push(v));
+      }
+      expect(concat.mock.calls).toHaveLength(1);
+    } finally {
+      concat.mockRestore();
+    }
+    expect(decoded).toHaveLength(2);
+  });
+
+  test("checks a remembered runtime directory against what the configured path names now", () => {
+    const base = fs.realpathSync(tempDir("kibi-memo-parent-"));
+    for (const side of ["a", "b"]) {
+      mkdirSync(path.join(base, side, "rt"), {
+        recursive: true,
+        mode: 0o700,
+      });
+    }
+    const link = path.join(base, "link");
+    const retarget = (side: string) => {
+      rmSync(link, { force: true });
+      symlinkSync(path.join(base, side), link);
+    };
+    retarget("a");
+    process.env.KIBI_RUNTIME_DIR = path.join(link, "rt");
+    expect(runtimeDirectory()).toBe(path.join(base, "a", "rt"));
+    // Only a parent link moved: the path is still a private directory.
+    retarget("b");
+    expect(runtimeDirectory()).toBe(path.join(base, "b", "rt"));
+    // The remembered directory is gone as well.
+    retarget("a");
+    rmSync(path.join(base, "b"), { recursive: true, force: true });
+    expect(runtimeDirectory()).toBe(path.join(base, "a", "rt"));
+
+    // The same inode number on another device is another directory.
+    const open = fs.openSync;
+    const lstat = fs.lstatSync;
+    let probes = 0;
+    const openSpy = spyOn(fs, "openSync").mockImplementation(((
+      file: string,
+      ...rest: unknown[]
+    ) => {
+      if (String(file).includes(".kibi-write-")) probes += 1;
+      return (open as (...args: unknown[]) => number)(file, ...rest);
+    }) as never);
+    const lstatSpy = spyOn(fs, "lstatSync").mockImplementation(((
+      file: string,
+      ...rest: unknown[]
+    ) => {
+      const found = (lstat as (...args: unknown[]) => fs.Stats)(file, ...rest);
+      return file === process.env.KIBI_RUNTIME_DIR
+        ? Object.assign(Object.create(found), { dev: found.dev + 1 })
+        : found;
+    }) as never);
+    try {
+      runtimeDirectory();
+      expect(probes).toBeGreaterThan(0);
+    } finally {
+      lstatSpy.mockRestore();
+      openSpy.mockRestore();
+    }
+  });
+
+  test("keeps the remembered directory when another configured path is refused", () => {
+    const accepted = fs.realpathSync(tempDir("kibi-memo-kept-"));
+    const refused = tempDir("kibi-memo-refused-");
+    chmodSync(accepted, 0o700);
+    chmodSync(refused, 0o755);
+    process.env.KIBI_RUNTIME_DIR = accepted;
+    expect(runtimeDirectory()).toBe(accepted);
+    process.env.KIBI_RUNTIME_DIR = refused;
+    expect(runtimeDirectory()).not.toBe(refused);
+    const open = fs.openSync;
+    let probes = 0;
+    const openSpy = spyOn(fs, "openSync").mockImplementation(((
+      file: string,
+      ...rest: unknown[]
+    ) => {
+      if (String(file).includes(".kibi-write-")) probes += 1;
+      return (open as (...args: unknown[]) => number)(file, ...rest);
+    }) as never);
+    try {
+      process.env.KIBI_RUNTIME_DIR = accepted;
+      expect(runtimeDirectory()).toBe(accepted);
+      expect(probes).toBe(0);
+    } finally {
+      openSpy.mockRestore();
+    }
+  });
+
+  test("resets client frame accumulator across reconnects and destroys sockets on oversized frames", async () => {
+    const ws = tempDir("kibi-frame-reset-");
+    prepareStore(ws);
+    let queryCalls = 0;
+    const fake = await fakeEngine(ws, (req, sock) => {
+      if (req.method !== "query") return undefined;
+      queryCalls += 1;
+      if (queryCalls === 1) {
+        sock.write(Buffer.from([0, 0, 1]));
+        sock.destroy();
+        return "silent";
+      }
+      if (queryCalls === 2) {
+        return { ok: true, result: { success: true, bindings: { X: "ok" } } };
+      }
+      return "garbage";
+    });
+    cleanups.push(() => fake.close());
+
+    const c = new EngineClient({ workspaceRoot: ws, branch: "main" });
+    cleanups.push(() => c.terminate());
+    await expect(c.query("kb_entity(X)")).rejects.toThrow(
+      "Kibi engine connection closed",
+    );
+    expect(await c.query("kb_entity(X)")).toStrictEqual({
+      success: true,
+      bindings: { X: "ok" },
+    });
+    await expect(c.query("kb_other(Y)")).rejects.toThrow();
   });
 });
 
