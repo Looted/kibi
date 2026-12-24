@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-vscode-sidebar-kb-tree",
+  "sourceFile": "packages/vscode/src/symbolIndex.ts",
+  "symbol": "queryRelationshipsViaCli",
+  "verdict": "not_applicable",
+  "note": "The sidebar tree reads the KB files itself and never calls this CLI relationship query.",
+  "statementHash": "sha256:091093e1b53e475f7ad321ea7c511522b4a5c56fc86ac61ca563687efc94d7e1",
+  "codeHash": "sha256:ab9f51b7b2859cf12c57a73d0621a70d1e3a37feca6eb1922232ec6faea0db16",
+  "recordedAt": "2026-12-24T15:11:19.066Z"
+}
