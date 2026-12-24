@@ -52,6 +52,7 @@ import {
 import type { ExistingRequirement } from "./claim-restatement.js";
 import {
   CREDENTIAL_URL_RE,
+  credentialTableRows,
   looksLikeCredentialText,
   shannonEntropy,
 } from "./credential-screen.js";
@@ -276,7 +277,9 @@ function extractHarvestInputs(
       let heading: string | undefined;
       let fenced = false;
       let inKibiManaged = false;
-      for (const [idx, rawLine] of content.split(/\r?\n/).entries()) {
+      const lines = content.split(/\r?\n/);
+      const credentialRows = credentialTableRows(lines);
+      for (const [idx, rawLine] of lines.entries()) {
         if (docSpans.length >= MAX_HARVEST_DOC_SPANS) break;
         if (/^\s*(```|~~~)/.test(rawLine)) {
           fenced = !fenced;
@@ -306,6 +309,7 @@ function extractHarvestInputs(
           statement.length < 18 ||
           /^[-:| ]+$/.test(statement) ||
           (!isQuestionOrTodo && /\b(must|shall|should)\b/i.test(statement)) ||
+          credentialRows.has(idx) ||
           looksLikeCredentialText(statement)
         ) {
           continue;

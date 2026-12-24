@@ -70753,3 +70753,16 @@ symbols:
         target: TEST-bootstrap-credential-lines
       - type: implements
         target: REQ-bootstrap-planning-keep-documentation-line-writes
+  - id: SYM-bootstrap-credential-table-rows
+    title: credentialTableRows
+    status: active
+    sourceFile: packages/cli/src/operations/bootstrap/credential-screen.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-24T17:05:35.209Z
+    relationships:
+      - type: covered_by
+        target: TEST-bootstrap-credential-lines
+      - type: implements
+        target: REQ-bootstrap-planning-keep-documentation-line-writes

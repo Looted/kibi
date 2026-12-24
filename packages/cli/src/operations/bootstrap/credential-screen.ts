@@ -12,14 +12,26 @@ const ISSUED_KEY_RE =
 // a secret from a description in free prose does not hold up. A withheld line
 // is listed for the person, who can author it by hand.
 const NAMES = [
-  "pass(?:word|wd|phrase|code)",
+  // Compounds are also written apart or hyphenated: "pass phrase".
+  "pass[\\s_-]?(?:word|wd|phrase|code)",
+  "key[\\s_-]?phrase",
+  "one[\\s_-]time[\\s_-](?:code|password)",
+  "user[\\s_-]?[/:]\\s*pass",
   "requirepass",
   "pwd",
   "secret",
-  "credential",
+  "cred(?:ential)?",
   "token",
   "bearer",
+  "mot[\\s-]de[\\s-]passe",
 ];
+// The word for a password in other languages. These are matched inside longer
+// words too ("Adminpasswort"), except where English holds the same letters.
+const FOREIGN_NAMES_RE =
+  /passw(?:o|ö|oe)rt|kennw(?:o|ö|oe)rt|contraseña|wachtwoord|has[łl][oa]|lösenord|adgangskode|salasana|парол|パスワード|密码|密碼|비밀번호|şifre|(?<!\p{L})(?:senha|parola)/iu;
+// Spanish "clave" is any key, so it counts only beside something written.
+const CLAVE_RE = /(?<!\p{L})clave(?!\p{L})/iu;
+const CLAVE_VALUE_RE = /[:=\d"'`]|(?<!\p{L})(?:es|ser)(?!\p{L})/iu;
 // "key" and "seed" are credentials only after one of these: data has keys too.
 const KEY_KINDS = [
   "api",
@@ -59,8 +71,7 @@ const KEY_KINDS = [
   "mfa",
 ];
 const NAMED_IN_PROSE_RES = [
-  new RegExp(`(?<![A-Za-z])(?:${NAMES.join("|")})s?(?![a-z])`, "i"),
-  /(?<![A-Za-z])mot de passe(?![a-z])/i,
+  new RegExp(`(?<!\\p{L})(?:${NAMES.join("|")})s?(?!\\p{L})`, "iu"),
   new RegExp(
     `(?<![A-Za-z])(?:${KEY_KINDS.join("|")})[\\s_-]?(?:key|seed)s?(?![a-z])`,
     "i",
@@ -86,6 +97,41 @@ const VALUE_MARK_RE =
 // "root must be set to …", and a table row that names a default account.
 const ACCOUNT_VALUE_RE =
   /(?<![A-Za-z])(?:root|admin|administrator|superuser)\b.*\bset\s+to\b|^\s*\|(?:.*\|)?\s*(?:root|admin|administrator|superuser|guest)\s*\|/i;
+// "the default admin should be admin:x9-y": an account and, on the same line, a
+// pair whose second half has a digit or a symbol. After "with" or "and" it
+// also needs a letter, so that "between 10 and 100" is not a pair.
+const ACCOUNT_PAIR_RE =
+  /(?<!\p{L})(?=(?:default|admin|administrator|root|user|service[\s_-]?account)(?!\p{L})).*?\p{L}[^\s:/|]*(?:(?::|\s*\/\s*)["'`*]*(?=[^\s"'`*,;|]*[\d!@#$%^&+=~])|\s+(?:with|and)\s+["'`*]*(?=[^\s"'`*,;|]*\p{L})(?=[^\s"'`*,;|]*[\d!@#$%^&+=~]))/iu;
+// The header row of a table that pairs accounts with passwords, and the row of
+// dashes under it.
+const ACCOUNT_COLUMN_RE =
+  /(?<!\p{L})(?:user(?:[\s_-]?name)?|login|account)s?(?!\p{L})/iu;
+const PASSWORD_COLUMN_RE = /(?<!\p{L})(?:pass|pw)(?!\p{L})/iu;
+const DIVIDER_ROW_RE = /^\s*\|?(?:\s*:?-+:?\s*\|)+(?:\s*:?-+:?)?\s*$/;
+
+/**
+ * The lines, by index, that are rows of a table whose header names both an
+ * account and a password: the rows name neither, so each needs its header.
+ */
+export function credentialTableRows(
+  lines: readonly string[],
+): ReadonlySet<number> {
+  const rows = new Set<number>();
+  let inTable = false;
+  for (const [index, line] of lines.entries()) {
+    if (inTable && line.includes("|")) {
+      rows.add(index);
+      continue;
+    }
+    // The first line has none above it, and no divider reads as a header.
+    const header = String(lines[index - 1]);
+    inTable =
+      DIVIDER_ROW_RE.test(line) &&
+      ACCOUNT_COLUMN_RE.test(header) &&
+      (PASSWORD_COLUMN_RE.test(header) || looksLikeCredentialText(header));
+  }
+  return rows;
+}
 
 export function shannonEntropy(value: string): number {
   const counts = new Map<string, number>();
@@ -128,12 +174,17 @@ function holdsRandomRun(text: string): boolean {
  * Such lines never become facts.
  */
 export function looksLikeCredentialText(text: string): boolean {
+  // Composed and full-width spellings read as the plain ones.
+  const plain = text.normalize("NFKC");
   // "apiKey" and "clientSecret" name what "api key" and "client secret" do.
-  const words = text.replace(/([a-z])([A-Z])/g, "$1 $2");
+  const words = plain.replace(/([a-z])([A-Z])/g, "$1 $2");
   return (
     CREDENTIAL_URL_RE.test(text) ||
     ISSUED_KEY_RE.test(text) ||
     NAMED_IN_PROSE_RES.some((name) => name.test(words)) ||
+    FOREIGN_NAMES_RE.test(plain) ||
+    (CLAVE_RE.test(plain) && CLAVE_VALUE_RE.test(plain)) ||
+    ACCOUNT_PAIR_RE.test(plain) ||
     BARE_KEY_VALUE_RE.test(text) ||
     (SIGN_IN_RE.test(text) && VALUE_MARK_RE.test(text)) ||
     ACCOUNT_VALUE_RE.test(text) ||

@@ -12,7 +12,10 @@ import {
   upsert,
   withDocumentBody,
 } from "./candidate-helpers.js";
-import { looksLikeCredentialText } from "./credential-screen.js";
+import {
+  credentialTableRows,
+  looksLikeCredentialText,
+} from "./credential-screen.js";
 import {
   type SubjectKeyRegistry,
   claimFor,
@@ -274,7 +277,9 @@ export function markdownCandidates(
   // reads like a document without content.
   // Stryker disable next-line StringLiteral
   const content = item.content ?? "";
-  for (const [index, line] of content.split(/\r?\n/).entries()) {
+  const lines = content.split(/\r?\n/);
+  const credentialRows = credentialTableRows(lines);
+  for (const [index, line] of lines.entries()) {
     if (/^\s*(```|~~~)/.test(line)) {
       fenced = !fenced;
       continue;
@@ -319,7 +324,7 @@ export function markdownCandidates(
     }
     const statement = normalizeClaimStatement(line);
     if (!statement || !/\b(must|shall|should)\b/i.test(statement)) continue;
-    if (looksLikeCredentialText(statement)) {
+    if (credentialRows.has(index) || looksLikeCredentialText(statement)) {
       withhold(index + 1);
       continue;
     }

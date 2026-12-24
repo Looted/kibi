@@ -136,6 +136,69 @@ describe("kibi plan-bootstrap and documentation that holds credentials", () => {
     expect(data.suppressedCandidates).toHaveLength(headings.length);
   });
 
+  test("withholds issued keys, URL passwords and long random strings", () => {
+    // Built from parts so that no scanner reads this file as holding a key.
+    const issued = `ghp_${"Ab1".repeat(8)}`;
+    const random = ["q7Lm2Xc9", "Vt4Rb8Kp1Zs"].join("");
+    const data = planFor([
+      "# Operations",
+      "",
+      `The deploy job must send ${issued} to the registry.`,
+      "The job must connect to postgres://ci:marmalade@db.internal/app.",
+      `The sync job must present ${random} on each call.`,
+    ]);
+
+    const answer = JSON.stringify(data);
+    for (const secret of [issued, "marmalade", random])
+      expect(answer).not.toContain(secret);
+    expect(data.suppressedCandidates).toEqual(
+      [3, 4, 5].map((line) => ({
+        candidateId: "",
+        sourcePath: `docs/operations.md#L${line}`,
+        entityType: "",
+        reason: "credential_like",
+      })),
+    );
+  });
+
+  test("withholds other spellings, other languages and written pairs", () => {
+    // Each pair is a line and the text of it that must appear nowhere.
+    const withheld = [
+      ["The pass word must be Heather-Gull-6.", "Heather-Gull-6"],
+      ["The pass-phrase must be drifting lantern.", "drifting lantern"],
+      ["The keyphrase must be silver harbor dawn.", "silver harbor"],
+      ["The creds must be ops/Gargoyle-12 for the jumpbox.", "Gargoyle-12"],
+      ["The user/pass for staging must be ops/Quartz-Ivy-21.", "Quartz-Ivy"],
+      ["## Passwort: Tulpe-Nebel-4", "Tulpe-Nebel"],
+      ["## Contraseña del admin: Cardo-Rio-5", "Cardo-Rio"],
+      ["The default admin should be admin:Ferrous-Quill-7.", "Ferrous-Quill"],
+      ["The default user must be admin with Opal-Fjord-2.", "Opal-Fjord"],
+    ] as const;
+    const data = planFor([
+      "# Operations",
+      "",
+      ...withheld.map(([line]) => line),
+      "",
+      "| user | pass | note |",
+      "|---|---|---|",
+      "| ops | Ember-Lynx-3 | must be rotated |",
+    ]);
+
+    const answer = JSON.stringify(data);
+    for (const [, text] of withheld) expect(answer).not.toContain(text);
+    expect(answer).not.toContain("Ember-Lynx-3");
+    expect(data.suppressedCandidates).toEqual(
+      [...withheld.map((_, index) => index + 3), withheld.length + 6].map(
+        (line) => ({
+          candidateId: "",
+          sourcePath: `docs/operations.md#L${line}`,
+          entityType: "",
+          reason: "credential_like",
+        }),
+      ),
+    );
+  });
+
   test("plans rules that name no credential", () => {
     const rules = [
       "Sessions must expire after one hour.",

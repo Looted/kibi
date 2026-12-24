@@ -824,3 +824,31 @@ describe("markdownCandidates and credential lines", () => {
     ]);
   });
 });
+
+describe("markdownCandidates and credential tables", () => {
+  test("withholds the body rows of a table of accounts and passwords", () => {
+    fakeStrictPlan();
+    const built = markdownCandidates(
+      doc(
+        [
+          "## Requirement rules",
+          "| user | pass | note |",
+          "|---|---|---|",
+          "| ops | Ember-Lynx-3 | must be rotated |",
+        ].join("\n"),
+      ),
+      NONE,
+      0.8,
+    );
+
+    expect(built.suppressed).toStrictEqual([
+      {
+        candidateId: "",
+        sourcePath: "docs/billing.md#L4",
+        entityType: "",
+        reason: "credential_like",
+      },
+    ]);
+    expect(JSON.stringify(built)).not.toContain("Ember-Lynx-3");
+  });
+});

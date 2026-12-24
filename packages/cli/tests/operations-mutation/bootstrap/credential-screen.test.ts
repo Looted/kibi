@@ -1,6 +1,9 @@
 import { describe, expect, it } from "bun:test";
 
-import { looksLikeCredentialText } from "../../../src/operations/bootstrap/credential-screen.js";
+import {
+  credentialTableRows,
+  looksLikeCredentialText,
+} from "../../../src/operations/bootstrap/credential-screen.js";
 
 // A line that names a credential is withheld whatever it says about it.
 describe("looksLikeCredentialText", () => {
@@ -309,5 +312,166 @@ describe("looksLikeCredentialText at the edges of each pattern", () => {
     "Pinned as sha512-q7w8e9r0tyuiopasdfghq7w8== in the lock file.",
   ])("keeps a published digest: %s", (line) => {
     expect(looksLikeCredentialText(line)).toBe(false);
+  });
+});
+
+describe("looksLikeCredentialText across spellings and languages", () => {
+  it.each([
+    "The pass word must be x.",
+    "The pass-word must be x.",
+    "The pass_wd must be x.",
+    "The pass phrase must be wandering albatross.",
+    "The pass-phrase must be drifting lantern.",
+    "The passcode must rotate.",
+    "The key phrase must be x.",
+    "The key-phrase must be x.",
+    "The keyphrases must be x.",
+    "The one time code must be x.",
+    "The one-time password must be x.",
+    "The user/pass must be x.",
+    "The user : pass must be x.",
+    "The userpass requirepass must be x.",
+    "The cred must be x.",
+    "Admin creds: x",
+    "The credential must be x.",
+    "Das Passwort muss x sein.",
+    "Das Passwört muss x sein.",
+    "Das Adminpasswoert muss x sein.",
+    "Kennwort: x",
+    "La Contraseña del admin",
+    "La contraseña (decomposed) x".normalize("NFD"),
+    "Het wachtwoord moet x zijn.",
+    "Hasło musi być x.",
+    "haslo: x",
+    "Lösenord: x",
+    "Adgangskode: x",
+    "Salasana: x",
+    "Пароль: x",
+    "パスワード: x",
+    "密码: x",
+    "密碼: x",
+    "비밀번호: x",
+    "Şifre: x",
+    "A senha deve ser x.",
+    "La parola d'ordine: x",
+    "La clave es girasol.",
+    "La clave debe ser girasol.",
+    "Clave: girasol",
+    "Clave del panel = girasol",
+    "La clave del panel 42",
+    'La clave "girasol"',
+    "La clave 'girasol'",
+    "La clave `girasol`",
+    "ｐａｓｓｗｏｒｄ: x",
+  ])("withholds %s", (line) => {
+    expect(looksLikeCredentialText(line)).toBe(true);
+  });
+
+  it.each([
+    "The compass words must be drawn.",
+    "The accredited labs must report.",
+    "The incredible speed must hold.",
+    "The sacred text must render.",
+    "The secretary must sign.",
+    "Unsenha must be parsed.",
+    "The aparola field must be parsed.",
+    "The conclave is 4 days long.",
+    "The claves must keep time: 4.",
+    "La clave del diseño debe quedar clara.",
+    "La clave debe servirse fria.",
+    "La clave del diseño: clara".replace(":", " y"),
+    "The claveX must be 4.",
+  ])("keeps %s", (line) => {
+    expect(looksLikeCredentialText(line)).toBe(false);
+  });
+});
+
+describe("looksLikeCredentialText and written account pairs", () => {
+  it.each([
+    "The default admin should be admin:Ferrous-Quill-7.",
+    "The default user must be admin with Opal-Fjord-2.",
+    "The administrator is ops / v9.",
+    "For root use ops/a!",
+    "Each user gets ops:`b@`",
+    "The service account is bot:**x#1**",
+    "The service-account is bot:x$",
+    "The service_account is bot:x%",
+    "The serviceaccount is bot:x^",
+    "The default is ops:x&y",
+    "The admin is ops:x+",
+    "The admin is ops:x=",
+    "The admin is ops:x~",
+    "The admin is ops and Opal9.",
+    'The admin is ops with "Opal9".',
+    "The admin is ops with  'Opal-'9.".replace("'9", "9'"),
+  ])("withholds %s", (line) => {
+    expect(looksLikeCredentialText(line)).toBe(true);
+  });
+
+  it.each([
+    // No account word, or one only inside a longer word.
+    "The ratio is width:16.",
+    "The superuser-less adminx is ops:x9.",
+    "The username is width:16.",
+    "The xroot is width:16.",
+    // The second half has no digit or symbol.
+    "The admin must pick read:write.",
+    "The user must choose light / dark.",
+    "The user must see the list with filters.",
+    "The user must see name and title.",
+    // After "with" or "and" the second half also needs a letter.
+    "The user must pick between 10 and 100.",
+    "The user must retry with 3 attempts.",
+    // Nothing before the pair to be its first half.
+    "The user waits 5 : 4",
+  ])("keeps %s", (line) => {
+    expect(looksLikeCredentialText(line)).toBe(false);
+  });
+});
+
+describe("credentialTableRows", () => {
+  const rows = (lines: readonly string[]) => [...credentialTableRows(lines)];
+
+  it.each([
+    "| user | pass |",
+    "| Username | PW | must |",
+    "| user name | pass |",
+    "| user-name | pw |",
+    "| Logins | pass |",
+    "| account | Password |",
+    "| accounts | Kennwort |",
+    "| login | credential |",
+  ])("takes every body row under %s", (header) => {
+    expect(
+      rows([header, "|---|---|", "| ops | a |", "| dev | b |", "", "| c |"]),
+    ).toStrictEqual([2, 3]);
+  });
+
+  it.each([
+    "|---|---|",
+    "---|---",
+    "| :--- | ---: |",
+    "  |:-:|:-:|",
+    "|--|--| ",
+    "| --- | ---",
+  ])("reads %j as the divider", (divider) => {
+    expect(rows(["user | pass", divider, "ops | a"])).toStrictEqual([2]);
+  });
+
+  it.each([
+    ["no account column", "| superuser | pass |", "|---|---|"],
+    ["no password column", "| user | passenger |", "|---|---|"],
+    ["a longer account word", "| userx | pass |", "|---|---|"],
+    ["a longer password word", "| user | bypass |", "|---|---|"],
+    ["no divider", "| user | pass |", "| ops | a |"],
+    ["text before the divider", "| user | pass |", "x |---|---|"],
+    ["text after the divider", "| user | pass |", "|---|---| x"],
+    ["a divider without a pipe", "user pass", "---"],
+  ])("takes no row from a table with %s", (_, header, divider) => {
+    expect(rows([header, divider, "| ops | a |"])).toStrictEqual([]);
+  });
+
+  it("takes nothing from a divider on the first line", () => {
+    expect(rows(["|---|---|", "| user | pass |"])).toStrictEqual([]);
   });
 });
