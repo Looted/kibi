@@ -497,13 +497,35 @@ function buildHarvestedDocFactCandidate(
 
 const CREDENTIAL_NAME_RE =
   /(?:KEY|SECRET|TOKEN|PASS|PWD|CREDENTIAL|PRIVATE|AUTH)/i;
-const CREDENTIAL_URL_RE = /:\/\/[^/\s:@]+:[^/\s@]+@/;
+const CREDENTIAL_URL_RE = /:\/\/[^/\s:@]+:(?![.…<${*])[^/\s@]+@/;
 const QUOTED_TOKEN_LITERAL_RE = /["'`]([A-Za-z0-9+/=_-]{16,})["'`]/g;
-const BARE_TOKEN_RE = /[A-Za-z0-9+/=_-]{20,}/g;
+// A password takes whatever is written unless it is a placeholder such as ...
+// or <key>.
 const CREDENTIAL_ASSIGNMENT_RE =
-  /\w*(?:pass(?:word|wd|phrase|code)?|pwd|secret|token|key)\s*(?:is|was|=|:)\s*\S/i;
-const CREDENTIAL_TEXT_WORD_RE =
-  /(?:pass(?:word|wd|phrase|code)|secret|token|api[\s_-]?key|private[\s_-]?key|access[\s_-]?key|credential)/i;
+  /(?:pass(?:word|wd|phrase|code)|pwd|_pass|pass(?==\S))[*_"'`]*\s*(?:is\b|was\b|=|:)[\s*_"'`]*(?![.…<$])[^\s*_"'`]/i;
+// So does a NAME=value written the way code and environment files write it.
+const CREDENTIAL_ENV_RE =
+  /(?:[A-Z_](?:SECRET|TOKEN|KEY)|(?:_|api)(?:secret|token|[Kk]ey))\s*=\s*["']?(?![.…<$"'])\S/;
+// "secret", "token" and "key" are ordinary words in technical prose: a plain
+// value counts only when it is all that follows.
+const CREDENTIAL_LONE_VALUE_RE =
+  /(?:secret|token|api[\s_-]?key)[*_"'`]*\s*(?:is\b|was\b|=|:)[\s*_"'`]*[A-Za-z0-9]{6,}[*_"'`.;!]*\s*$/i;
+// The word written after a credential word, past any "for staging", "is",
+// "=", "must be" or "admin /". It is only looked ahead at, so it can itself be
+// the next credential word, as in "secret key".
+const CREDENTIAL_FOLLOWED_BY_RE =
+  /(?:pass(?:word|wd|phrase|code)?|pwd|secret|token|credential|key)s?(?![A-Za-z_])(?:\s+(?:for|of|on)(?:\s+[\w-]+){1,3}?(?=\s*(?:[:=]|is\b|was\b|are\b|must\b)))?(?:[\s*_"'`(:=,]|\b(?:is|was|are|be|must|shall|should|will|to|of|as|set|currently|now)\b|[\w.@-]+\s+\/\s+)*(?=([^\s*"'`(),]+))/gi;
+// "credentials are admin:hunter2".
+const CREDENTIAL_PAIR_RE =
+  /credentials?[*_"'`]*\s*(?:is\b|are\b|was\b|=|:)[\s*_"'`]*[\w.@-]+[/:][^\s/]*\d/i;
+// "use hunter2pass as the password".
+const CREDENTIAL_PRECEDED_BY_RE =
+  /([^\s*"'`(),]+)["'`*]*\s+(?:as|for)\s+(?:the|a|an|its|their)\s+(?:\w+\s+)?(?:password|passphrase|passcode|secret|token|api[\s_-]?key)\b/gi;
+// A package integrity string is published, not secret.
+const PUBLISHED_DIGEST_RE = /\bsha(?:1|256|384|512)-[A-Za-z0-9+/]{20,}={0,2}/gi;
+// Issued key formats that are credentials wherever they appear.
+const CREDENTIAL_ISSUED_KEY_RE =
+  /\b(?:(?:sk|pk|rk)_(?:live|test)_[A-Za-z0-9]{6,}|gh[pousr]_[A-Za-z0-9]{16,}|github_pat_\w{20,}|AKIA[0-9A-Z]{16}|xox[abprs]-[A-Za-z0-9-]{10,}|eyJ[\w-]{8,}\.[\w-]{8,}\.[\w-]{8,})/;
 // "pw", "PIN", "login" and "auth" are ordinary words in prose, so each counts
 // only when a value follows it the way a credential would be written.
 const CREDENTIAL_PW_RE =
@@ -521,6 +543,10 @@ const CREDENTIAL_AUTH_RE =
 const CREDENTIAL_SHAPE_RES = [
   CREDENTIAL_URL_RE,
   CREDENTIAL_ASSIGNMENT_RE,
+  CREDENTIAL_ENV_RE,
+  CREDENTIAL_LONE_VALUE_RE,
+  CREDENTIAL_ISSUED_KEY_RE,
+  CREDENTIAL_PAIR_RE,
   CREDENTIAL_PW_RE,
   CREDENTIAL_PIN_RE,
   CREDENTIAL_LOGIN_RE,
@@ -541,46 +567,60 @@ function shannonEntropy(value: string): number {
 }
 
 /**
- * True when a word looks like a secret value rather than prose: at least six
- * characters, with a letter and a digit or an inner symbol.
+ * True when a word looks like a secret value: at least six characters, with a
+ * letter and a digit or a password symbol, and not a path, a file name, a
+ * version, a KB id or a lowercase kebab or snake identifier.
  */
-function isValueLikeWord(word: string): boolean {
-  const core = word.replace(/^[("'`[]+|[)"'`\].,;:!?]+$/g, "");
+function isSecretValue(word: string): boolean {
+  const core = word.replace(/^[[<{]+|[\]>}.,;:!?]+$/g, "");
   return (
     core.length >= 6 &&
     /[A-Za-z]/.test(core) &&
-    (/\d/.test(core) || /[^A-Za-z0-9]/.test(core))
+    /[\d!@#$%^&*+=~]/.test(word.replace(/[.,;:]+$/, "")) &&
+    !/[/\\]|@$|^[@.$-]|\.[a-z]{1,5}$|^v\d+(?:\.\d+)+/.test(core) &&
+    !/^[A-Z][A-Z0-9]*(?:-[A-Za-z0-9]+)+$|^[a-z]+(?:[-_.][a-z0-9]+)+$/.test(core)
   );
 }
 
 /**
- * True when a documentation line carries what looks like a credential: a URL
- * with a user:password part, a credential word followed by is, =, or : and a
- * value (whatever the value looks like), a pw, PIN, login or auth written with
- * a value, a credential word (password, passcode, secret, token, key,
- * credential) on a line that also holds a value-like word, or a bare token of
- * 20+ characters that mixes letters and digits with high entropy. Such lines
- * never become facts.
+ * True when a word holds an unbroken run that reads as a key rather than a
+ * name: twenty or more letters and digits that are not a hex digest, or
+ * sixteen or more mixing both cases with digits, with high entropy and digits in
+ * more than one place. Paths,
+ * package names and ids break at their separators.
+ */
+function holdsRandomRun(text: string): boolean {
+  return text
+    .replace(PUBLISHED_DIGEST_RE, " ")
+    .split(/[^A-Za-z0-9]+/)
+    .some(
+      (run) =>
+        // A key scatters its digits; a name such as ExtractorV2Input does not.
+        /\d\D+\d/.test(run) &&
+        /[A-Za-z]/.test(run) &&
+        ((run.length >= 20 && !/^[0-9a-f]+$/i.test(run)) ||
+          (run.length >= 16 && /[a-z]/.test(run) && /[A-Z]/.test(run))) &&
+        shannonEntropy(run) >= 3.5,
+    );
+}
+
+/**
+ * True when a documentation line writes out a credential: a URL with a
+ * user:password part, an issued key, a password or NAME=value assignment, a
+ * pw, PIN, login or auth written with a value, a secret-looking value next to
+ * a credential word, or a long random run. Such lines never become facts.
  */
 export function looksLikeCredentialText(text: string): boolean {
   if (CREDENTIAL_SHAPE_RES.some((shape) => shape.test(text))) return true;
-  if (
-    CREDENTIAL_TEXT_WORD_RE.test(text) &&
-    text.split(/\s+/).some(isValueLikeWord)
-  ) {
-    return true;
-  }
-  for (const match of text.matchAll(BARE_TOKEN_RE)) {
-    const token = match[0];
-    if (
-      /[A-Za-z]/.test(token) &&
-      /\d/.test(token) &&
-      shannonEntropy(token) >= 3.5
-    ) {
-      return true;
+  for (const pattern of [
+    CREDENTIAL_FOLLOWED_BY_RE,
+    CREDENTIAL_PRECEDED_BY_RE,
+  ]) {
+    for (const match of text.matchAll(pattern)) {
+      if (isSecretValue(match[1] as string)) return true;
     }
   }
-  return false;
+  return holdsRandomRun(text);
 }
 
 function looksLikeCredentialSymbol(name: string, signature: string): boolean {

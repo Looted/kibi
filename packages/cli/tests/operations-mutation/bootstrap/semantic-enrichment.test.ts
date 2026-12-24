@@ -26,6 +26,7 @@ import {
 import {
   enrichBootstrapWithOfflineSemantics,
   hasActiveOfflineBootstrapPlugins,
+  looksLikeCredentialText,
 } from "../../../src/operations/bootstrap/semantic-enrichment.js";
 import type {
   BootstrapEvidence,
@@ -1574,5 +1575,62 @@ describe("enrichBootstrapWithOfflineSemantics", () => {
         e.startsWith("possible_restatement:"),
       ),
     ).toBe(false);
+  });
+});
+
+describe("looksLikeCredentialText", () => {
+  it.each([
+    "Use the deploy token ghp_8fK2mQ9xLr4Tz7Vb1Nc6Hd3Ws5Ja0Ye for staging.",
+    "The mirror lives at https://deploy:hunter2pass@mirror.example.com/repo.",
+    "The production database uses the password Winter2024! for the app user.",
+    "The shared staging password is Tr0ub4dor&3, which everyone uses.",
+    "Use Tr0ub4dor&3 as the shared password.",
+    "The test API key sk_test_4eC39Hq works against the sandbox only.",
+    "Builds call example.com/T0AB12CD/B9xY7zQ3kLm2Pq8RsT4v after tagging.",
+    "The staging admin password is letmein.",
+    "We set DB_PASS=Tr0ub4dor on the staging hosts.",
+    "Export PASS=letmein before the run.",
+    "Keep SIGNING_KEY=abcdef out of logs.",
+    "Set api_key=abcdef in the file.",
+    "## Admin password Zx9vQ2wE",
+    "The admin console password must be Zx9vQ2wE77.",
+    "The deploy service shall use the password letmein99 for uploads.",
+    "ADR decision: admin password = Hh7788zzKK",
+    "The password for the admin account is hunter22.",
+    "The admin password for staging: hunter22",
+    "Admin credentials are admin / hunter2 on test.",
+    "Admin credentials are admin:hunter2 on test.",
+    "The secret key hunter22x is shared.",
+    "Log in with pass hunter22 today.",
+    "Set the token to abc123XYZ for tests.",
+    "The API token is abcdefgh.",
+    "The signing secret: correcthorse",
+    "Rotate AKIAIOSFODNN7EXAMPLE before release.",
+    "The webhook uses a1b2c3d4e5f6g7h8i9j0k1l2 as its value.",
+  ])("withholds %s", (line) => {
+    expect(looksLikeCredentialText(line)).toBe(true);
+  });
+
+  it.each([
+    "symbol SYM-login-handler constrained_by adr ADR-session-token-storage",
+    "adr ADR-session-token-storage-v2 supersedes adr ADR-session-token-storage",
+    "# .kb/facts/FACT-LIMIT-3.md",
+    "The packages (`@getkibi/swipl-linux-x64-gnu`, `@getkibi/swipl-darwin-arm64`) must be populated.",
+    "The test file must be a `*.test.*` file, run with `bun test <file> -t <title>`.",
+    "The server MUST support stdio. [discourse](https://swi-prolog.discourse.group/t/scaling/380)",
+    "Session tokens must use SHA-256.",
+    "An extractor key must export `symbolExtractorV2` from legacyInputFromV2Context.",
+    "The tarball token is pinned as sha512-9aB3xY7zQ3kLm2Pq8RsT4vB9xY7zQ3kLm2Pq8RsT4v== and must match.",
+    "The commit 3c46c2c6a1b2c3d4e5f60718293a4b5c6d7e8f90 must stay.",
+    "Each token must follow v2.14.1 of the format in docs/token2.md.",
+    "Credential constants (`*_KEY`, `user:pass@` URLs) must never leak.",
+    "Arc pass: 18/18 versus 17/18 overall.",
+    "Tokens per pass = median output tokens divided by the pass rate.",
+    "printf '%s\\n' 'TYPESAFE_API_KEY=...' >> ~/.config/kibi/env",
+    "export AINODE_API_KEY=<key for the endpoint>",
+    "CI uses `https://x-access-token:…@github.com/owner/repo` as the remote.",
+    "Audit invoices must be retained for 365 days.",
+  ])("keeps %s", (line) => {
+    expect(looksLikeCredentialText(line)).toBe(false);
   });
 });
