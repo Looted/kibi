@@ -1,7 +1,7 @@
+import { readFileSync } from "node:fs";
 import path from "node:path";
 import { isDeepStrictEqual } from "node:util";
 import { collectGranularityCandidates } from "@getkibi/plugin-builtin";
-import matter from "gray-matter";
 import {
   InputError,
   KbRejection,
@@ -42,6 +42,7 @@ import {
   normalizeRepoRelativePath,
   resolveWorkspaceSourceAbsolute,
 } from "../../utils/repo-relative-path.js";
+import { parseFrontmatter } from "../../utils/yaml-frontmatter.js";
 import { noteActions } from "./assumptions.js";
 import {
   type CaptureReads,
@@ -845,7 +846,9 @@ function unwrittenValues(
     const held: Record<string, unknown> =
       sent.length === 0
         ? {}
-        : matter.read(path.resolve(workspaceRoot, document)).data;
+        : parseFrontmatter(
+            readFileSync(path.resolve(workspaceRoot, document), "utf8"),
+          ).data;
     for (const name of sent)
       if (!isDeepStrictEqual(held[name], properties[name]))
         lines.push(`properties.${name} ignored: Kibi derives it`);
