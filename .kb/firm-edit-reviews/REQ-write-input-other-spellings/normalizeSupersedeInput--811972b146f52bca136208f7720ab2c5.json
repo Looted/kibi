@@ -4,10 +4,10 @@
   "sourceFile": "packages/cli/src/operations/supersede/input.ts",
   "symbol": "normalizeSupersedeInput",
   "verdict": "keeps",
-  "note": "saidBy and quote are read into origin.kind and origin.ref as kb_record stores them, listed, refused when they differ, and nothing unsent is filled in.",
+  "note": "rationale, drops_reason, semantic_text, saidBy and quote are read as the canonical fields and listed, giving the canonical plan; no approval is added and differing values are refused.",
   "statementHash": "sha256:13440c47ee63ac0be8d7fd9f1426bb1bf1656f5bc0a2584f260203e0637e9e76",
-  "codeHash": "sha256:58112ebf0557a04ba367b589dfbf07f65cf675371122cba8ceda48361c382d08",
-  "startLine": 20,
+  "codeHash": "sha256:083ec09bb9ab28e9c919dfa508f0c5ed6170a4f96bc63b7b1ff0687eccde6b93",
+  "startLine": 12,
   "endLine": 46,
-  "recordedAt": "2026-12-23T11:43:37.906Z"
+  "recordedAt": "2026-12-24T02:09:43.612Z"
 }

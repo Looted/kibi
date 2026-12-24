@@ -385,6 +385,69 @@ function unusedDropsReason(
     : ["dropsReason ignored: the write drops no earlier reason"];
 }
 
+/** The properties no authored file of an entity type keeps. */
+function unauthoredNames(type: unknown): string[] {
+  // A symbol's manifest entry keeps its links.
+  return type === "symbol"
+    ? ["source", "updated_at"]
+    : ["source", "links", "updated_at"];
+}
+
+/**
+ * One line for each property of an entity payload that its write accepts and
+ * the authored file does not keep. A source naming a file the write wrote is
+ * what the record says anyway.
+ */
+function unauthoredLines(
+  payload: unknown,
+  written: readonly string[],
+  prefix = "",
+): string[] {
+  if (!isRecord(payload) || !isRecord(payload.properties)) return [];
+  const { properties } = payload;
+  return unauthoredNames(payload.type)
+    .filter((name) => {
+      const value = properties[name];
+      return Array.isArray(value)
+        ? value.length > 0
+        : value !== undefined && !written.includes(value as string);
+    })
+    .map(
+      (name) =>
+        `${prefix}properties.${name} ignored: the authored file does not keep it`,
+    );
+}
+
+/**
+ * The lines for the properties sent to an entity write that no authored file
+ * keeps: the entity's own, and a replacement plan's planned facts once it is
+ * applied.
+ */
+function unkeptProperties(
+  sent: object,
+  data: Readonly<Record<string, unknown>>,
+): string[] {
+  const { dryRun, approvedPlanHash, plannedFacts } = sent as {
+    dryRun?: boolean;
+    approvedPlanHash?: unknown;
+    plannedFacts?: unknown;
+  };
+  // A dry run records nothing.
+  if (dryRun === true) return [];
+  const writes = (data?.sourceWrites ?? []) as readonly { path: string }[];
+  const written = writes.map((write) => write.path);
+  const facts = Array.isArray(plannedFacts) ? plannedFacts : [];
+  // kb_supersede writes its planned facts only with the plan's hash.
+  const replaces = (sent as { from?: unknown }).from !== undefined;
+  const planned =
+    replaces && approvedPlanHash === undefined
+      ? []
+      : facts.flatMap((fact, index) =>
+          unauthoredLines(fact, written, `plannedFacts[${index}].`),
+        );
+  return [...unauthoredLines(sent, written), ...planned];
+}
+
 /**
  * `result` listing what was read in another form, in its text too, after any
  * readings it already lists. With the input as `sent`, a value of it that the
@@ -398,7 +461,9 @@ export function withReadings<T>(
   const data = result.structuredContent as Record<string, unknown>;
   const added = [
     ...applied,
-    ...(sent === undefined ? [] : unusedDropsReason(sent, data)),
+    ...(sent === undefined
+      ? []
+      : [...unkeptProperties(sent, data), ...unusedDropsReason(sent, data)]),
   ];
   if (added.length === 0) return result;
   const read = (data.aliasesApplied ?? []) as readonly string[];

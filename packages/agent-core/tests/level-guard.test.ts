@@ -457,6 +457,26 @@ describe("evidenceLoweringOfKbCall", () => {
     }
   });
 
+  test("saidBy is judged as the origin kind kb_upsert reads it as", () => {
+    const approved = workspace({
+      ".kb/requirements/REQ-a.md":
+        "---\nid: REQ-a\ntitle: A\nstatus: open\norigin:\n  kind: agent\n  approved_by: maintainer\n---\nBody.\n",
+    });
+    const said = (saidBy: string) =>
+      evidenceLoweringOfKbCall(approved, "kb_upsert", { id: "REQ-a", saidBy });
+    expect(said("agent")).toMatchObject({ from: "tested", to: "unverified" });
+    // A person's rule that states no firmness stays tested.
+    expect(said("user")).toBeUndefined();
+    // An origin the call sends is the one that is written.
+    expect(
+      evidenceLoweringOfKbCall(approved, "kb_upsert", {
+        id: "REQ-a",
+        saidBy: "agent",
+        origin: { kind: "agent", approved_by: "maintainer" },
+      }),
+    ).toBeUndefined();
+  });
+
   test("an id that is no text names no requirement", () => {
     const dir = workspace({
       ".kb/requirements/5.md":

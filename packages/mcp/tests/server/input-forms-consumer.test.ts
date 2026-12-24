@@ -333,6 +333,20 @@ describe("a planned fact", () => {
       },
       ["plannedFacts[0].document read as plannedFacts[0].document.body"],
     );
+    expect(Object.values(authored(other)).join()).toContain("Seen on Monday.");
+  }, 600_000);
+
+  test("is refused for a document given as null or as a file name", async () => {
+    for (const document of [null, "facts.md"]) {
+      const before = authored(other);
+      await refusedTwice(
+        "kb_upsert",
+        "upsert",
+        { ...requirement, plannedFacts: [{ ...fact, document }] },
+        ["document"],
+      );
+      expect(authored(other)).toEqual(before);
+    }
   }, 600_000);
 });
 
@@ -901,6 +915,157 @@ describe("a value a write records nowhere", () => {
       (review.data as Json).aliasesApplied,
       JSON.stringify(review),
     ).toEqual(["reviews[0].testId ignored: a keeps review does not record it"]);
+  }, 600_000);
+});
+
+describe("a name another write takes", () => {
+  const rule = "Audit entries must be kept for thirty days.";
+
+  test("kb_upsert records saidBy and quote as its origin, and no approval", async () => {
+    const plain = {
+      type: "req",
+      id: "REQ-audit-kept",
+      properties: { title: "Audit entries are kept", status: "open" },
+      document: { body: rule },
+      why: "The auditors asked for a month of history.",
+    };
+    const first = cli(canonical, "upsert", {
+      ...plain,
+      properties: {
+        ...plain.properties,
+        origin: { kind: "human", ref: "keep a month" },
+      },
+    });
+    expect(first.status, JSON.stringify(first)).not.toBe("error");
+    const second = await mcp("kb_upsert", {
+      ...plain,
+      saidBy: "user",
+      quote: "keep a month",
+    });
+    expect(second.failed, second.text).toBe(false);
+    expect((second.envelope.data as Json).aliasesApplied).toEqual([
+      "saidBy read as properties.origin.kind",
+      "quote read as properties.origin.ref",
+    ]);
+    const file = ".kb/requirements/REQ-audit-kept.md";
+    expect(authored(other)[file]).toBe(authored(canonical)[file] as string);
+    expect(authored(other)[file]).toContain("ref: keep a month");
+    expect(authored(other)[file]).not.toContain("approved_by");
+  }, 600_000);
+
+  test("a firm requirement refuses either name of who said it alike", async () => {
+    const change = {
+      type: "req",
+      id: "REQ-audit-kept",
+      properties: { semantic_text: "Audit entries must be kept for one day." },
+    };
+    const replacement = {
+      from: "REQ-audit-kept",
+      to: "REQ-audit-kept-shortly",
+      statement: "Audit entries must be kept for one day.",
+      why: "An agent decided on its own that one day of history would be enough.",
+      firmness: "firm",
+    };
+    const before = authored(canonical);
+    for (const [route, canonicalForm, otherForm] of [
+      [
+        "upsert",
+        {
+          ...change,
+          properties: { ...change.properties, origin: { kind: "agent" } },
+        },
+        { ...change, saidBy: "agent" },
+      ],
+      [
+        "supersede",
+        { ...replacement, origin: { kind: "agent" } },
+        { ...replacement, saidBy: "agent" },
+      ],
+    ] as const) {
+      const first = cli(canonical, route, canonicalForm);
+      const second = cli(canonical, route, otherForm);
+      expect(first.status, JSON.stringify(first)).toBe("error");
+      expect((second.error as Json).message).toBe(
+        (first.error as Json).message,
+      );
+    }
+    expect(authored(canonical)).toEqual(before);
+  }, 600_000);
+
+  test("kb_supersede reads drops_reason, rationale and semantic_text", () => {
+    const why =
+      "The person said the archive moved, so the month of history is not needed.";
+    const base = {
+      from: "REQ-audit-kept",
+      to: "REQ-audit-kept-shortly",
+      origin: { kind: "human", ref: "the archive moved, keep a week" },
+    };
+    const text = "Audit entries must be kept for seven days.";
+    const hashOf = (input: Json) => {
+      const answer = cli(canonical, "supersede", input);
+      expect(answer.status, JSON.stringify(answer)).not.toBe("error");
+      return (answer.data as Json).planHash;
+    };
+    expect(
+      hashOf({
+        ...base,
+        semantic_text: text,
+        rationale: why,
+        drops_reason: "the archive moved",
+      }),
+    ).toBe(
+      hashOf({
+        ...base,
+        statement: text,
+        why,
+        dropsReason: "the archive moved",
+      }),
+    );
+  }, 600_000);
+
+  test("a property the authored file does not keep is listed as ignored", async () => {
+    const answer = await mcp("kb_upsert", {
+      type: "adr",
+      id: "ADR-ticketed",
+      title: "Ticketed",
+      status: "accepted",
+      links: ["https://tickets.example/8"],
+      source: "https://tickets.example/7",
+    });
+    expect(answer.failed, answer.text).toBe(false);
+    for (const name of ["source", "links"])
+      expect((answer.envelope.data as Json).aliasesApplied).toContain(
+        `properties.${name} ignored: the authored file does not keep it`,
+      );
+    expect(JSON.stringify(authored(other))).not.toContain("tickets.example");
+  }, 600_000);
+
+  test("a document string that names a file is refused, not read as text", async () => {
+    for (const document of ["docs/my rules.md", "docs/rules.txt"]) {
+      const before = authored(other);
+      await refusedTwice(
+        "kb_upsert",
+        "upsert",
+        {
+          type: "adr",
+          id: "ADR-named-file",
+          title: "Named file",
+          status: "accepted",
+          document,
+        },
+        ["document must be object"],
+      );
+      expect(authored(other)).toEqual(before);
+    }
+  }, 600_000);
+
+  test("a symbol's why is not sent to a body it does not have", async () => {
+    await refusedTwice(
+      "kb_upsert",
+      "upsert",
+      { type: "symbol", id: "SYM-expire-key", why: "it caps sessions" },
+      ["give it to the requirement the symbol implements"],
+    );
   }, 600_000);
 });
 

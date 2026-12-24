@@ -4,8 +4,8 @@
   "sourceFile": "packages/cli/src/public/operations/review-input.ts",
   "symbol": "normalizeReviewInput",
   "verdict": "not_applicable",
-  "note": "normalizeReviewInput rewrites a flat review and its file spellings before kb_review_firm_edit validates: it changes the input only and puts no data into a result; listed readings are bounded in withReadings",
+  "note": "normalizeReviewInput rewrites a flat review, its file spellings and a test sent for testId before kb_review_firm_edit validates: it changes the input only and puts no data into a result; listed readings are bounded in withReadings",
   "statementHash": "sha256:0ebcde24816cec05f2f100334327186caa84f0bfec1727b5cac8a0c6b332d5f2",
-  "codeHash": "sha256:6218822b6bdd46f5c1b4c6b34b115b53ec67e471246e5270fe223c4be61d1e17",
-  "recordedAt": "2026-12-23T18:04:01.046Z"
+  "codeHash": "sha256:ec6b452aecdea523395c275dd84ed87d3e6eb87c03155989e119f5a001c99a87",
+  "recordedAt": "2026-12-24T01:22:08.484Z"
 }

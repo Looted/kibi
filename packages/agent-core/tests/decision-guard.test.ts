@@ -1648,6 +1648,19 @@ describe("session markers", () => {
     expect(isRequirementUpsert({ statement: "Keys rotate." })).toBe(false);
     expect(isRequirementUpsert({ saidBy: "user" })).toBe(false);
     expect(isRequirementUpsert({ statement: 1, saidBy: "user" })).toBe(false);
+    // semantic_text is kb_record's statement under kb_upsert's name.
+    expect(
+      isRequirementUpsert({ semantic_text: "Keys rotate.", saidBy: "user" }),
+    ).toBe(true);
+    // A from names a replacement, which needs its to and a statement.
+    expect(isRequirementUpsert({ ...recorded, from: "REQ-a" })).toBe(false);
+    expect(
+      isRequirementUpsert({
+        from: "REQ-a",
+        to: "REQ-b",
+        approvedPlanHash: "b".repeat(64),
+      }),
+    ).toBe(false);
   });
 
   test("an applied supersede is a requirement write, a plan or dry run is not", () => {

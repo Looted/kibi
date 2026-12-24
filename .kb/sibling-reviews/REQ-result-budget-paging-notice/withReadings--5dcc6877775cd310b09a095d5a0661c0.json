@@ -4,8 +4,8 @@
   "sourceFile": "packages/cli/src/public/operations/input-forms.ts",
   "symbol": "withReadings",
   "verdict": "not_applicable",
-  "note": "withReadings lists the readings in a successful result, and a sent dropsReason the write made no use of: it cuts no result to the budget, so there is no paging to announce",
+  "note": "withReadings lists the readings in a successful result, with each sent value the write put nowhere: it cuts no result to the budget, so there is no paging to announce",
   "statementHash": "sha256:0cf992a9782cb3761bf799cde74c95d7d94768de099ac3a300986dde2589381c",
-  "codeHash": "sha256:c7dba30f11a922cd055bb94013d524ee9e464c37f1216b2d4c8357e7fdc4ac9a",
-  "recordedAt": "2026-12-23T18:04:01.046Z"
+  "codeHash": "sha256:99189f567d9c96356ef0e0194bba08018c29553d6b19ae937536018f05cb4c07",
+  "recordedAt": "2026-12-24T02:09:27.147Z"
 }

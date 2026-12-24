@@ -204,6 +204,7 @@ const MISPLACED_FIELDS = [
   ["why", "why"],
   ["dropsReason", "dropsReason"],
   ["drops_reason", "dropsReason"],
+  ["rationale", "why"],
 ] as const;
 
 /**
@@ -284,6 +285,11 @@ export function normalizeRecordInput(
   }
   normalizeMisplacedReason(draft);
   normalizeWhy(draft);
+  // The names the other writes give these fields.
+  readForms(draft, ["statement"], [{ path: ["semantic_text"] }]);
+  readForms(draft, ["dropsReason"], [{ path: ["drops_reason"] }]);
+  readForms(draft, ["test"], [{ path: ["testId"] }]);
+  readForms(draft, ["code"], [{ path: ["implementedBy"] }]);
   if ("code" in draft.input) {
     const code = normalizeCode(draft.input.code, draft);
     revise(draft, [], { code });

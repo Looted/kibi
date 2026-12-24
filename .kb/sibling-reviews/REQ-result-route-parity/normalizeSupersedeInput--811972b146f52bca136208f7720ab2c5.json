@@ -5,8 +5,8 @@
   "symbol": "normalizeSupersedeInput",
   "verdict": "holds",
   "testId": "TEST-write-input-other-spellings",
-  "note": "normalizeSupersedeInput rewrites kb_supersede's rests_on, origin, planned facts and keep rows before planning: it works from the call's values alone in code both MCP and the CLI JSON route run, with nothing route specific",
+  "note": "normalizeSupersedeInput reads kb_supersede's fields from the other writes' names before validation: it works from the call's values alone in code both MCP and the CLI JSON route run, with nothing route specific",
   "statementHash": "sha256:f8e66108d0681320d27a3d2cf1a874027035fc439c35f1f375245b7f975be065",
-  "codeHash": "sha256:58112ebf0557a04ba367b589dfbf07f65cf675371122cba8ceda48361c382d08",
-  "recordedAt": "2026-12-23T11:42:57.304Z"
+  "codeHash": "sha256:083ec09bb9ab28e9c919dfa508f0c5ed6170a4f96bc63b7b1ff0687eccde6b93",
+  "recordedAt": "2026-12-24T02:09:27.147Z"
 }

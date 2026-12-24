@@ -216,7 +216,7 @@ describe("kb_supersede in process", () => {
   test("plans one document path in any spelling as one plan, and refuses one outside the workspace", async () => {
     const { cwd, oldId } = await fixture();
     const relative = ".kb/facts/FACT-invite-seen.md";
-    const planFor = (documentPath: string) =>
+    const planFor = (documentPath: string, extra: Json = {}) =>
       operation(
         cwd,
         "kb_supersede",
@@ -244,9 +244,11 @@ describe("kb_supersede in process", () => {
                 title: "Invitations were counted",
                 status: "active",
                 fact_kind: "observation",
+                links: ["https://tickets.example/9"],
               },
             },
           ],
+          ...extra,
         }),
       );
     const plain = await planFor(relative);
@@ -265,6 +267,15 @@ describe("kb_supersede in process", () => {
     const outside = await planFor(path.join(path.dirname(cwd), "FACT.md"));
     expect(outside.status).toBe("error");
     expect(outside.message).toContain("document.path must be");
+    // Applying lists what a planned fact sent and no file keeps.
+    const applied = await planFor(relative, {
+      approvedPlanHash: plain.data.planHash,
+    });
+    expect(applied.status, applied.message).not.toBe("error");
+    expect(applied.data.aliasesApplied).toContain(
+      "plannedFacts[1].properties.links ignored: the authored file does not keep it",
+    );
+    expect(plain.data.aliasesApplied).toBeUndefined();
   }, 120_000);
 
   test("previews as a dry run, and refuses a dry run that names a plan hash", async () => {

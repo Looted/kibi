@@ -419,6 +419,13 @@ const KEYS = [
   "approval_ref",
   "extra",
   "comment",
+  // Not "source": a relationship row's own source is accepted and not
+  // recorded, on the canonical row too.
+  "links",
+  "updated_at",
+  "test",
+  "logic_claims",
+  "semantic_source_hash",
 ] as const;
 
 function randomOf(seed: number): Random {
@@ -578,6 +585,11 @@ function refused(answer: Answer): boolean {
   return answer.status === "error" || answer.data?.valid === false;
 }
 
+const OTHER_NAMES: Readonly<Record<string, string>> = {
+  drops_reason: "dropsReason",
+  test: "testId",
+};
+
 /** The values of the fields an applied line says were ignored. */
 function ignoredBy(sent: Input, applied: readonly string[]): string {
   const fields = applied.flatMap((line) =>
@@ -593,7 +605,8 @@ function ignoredBy(sent: Input, applied: readonly string[]): string {
     containers(sent).flatMap((node) =>
       Object.entries(node)
         .filter(([key]) =>
-          fields.includes(key === "drops_reason" ? "dropsReason" : key),
+          // A field sent under another of its names is ignored as itself.
+          fields.includes(OTHER_NAMES[key] ?? key),
         )
         .map(([, value]) => value),
     ),

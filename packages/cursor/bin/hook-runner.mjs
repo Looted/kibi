@@ -12301,8 +12301,9 @@ function isRequirementUpsert(toolInput) {
     return true;
   }
   const args = record(input?.arguments) ?? record(input?.args) ?? input;
-  const recorded = typeof args?.statement === "string" && args.from === undefined && typeof (args.saidBy ?? record(args.origin)?.kind) === "string";
-  const superseded = typeof args?.from === "string" && typeof args.to === "string" && typeof args.statement === "string" && isAppliedSupersede(args);
+  const statement = args?.statement ?? args?.semantic_text;
+  const recorded = typeof statement === "string" && args?.from === undefined && typeof (args?.saidBy ?? record(args?.origin)?.kind) === "string";
+  const superseded = typeof args?.from === "string" && typeof args.to === "string" && typeof statement === "string" && isAppliedSupersede(args);
   if (!args || args.type !== "req" && !recorded && !superseded)
     return false;
   if (!recorded && !superseded && isSymbolLinkOnlyReqUpsert(args))
@@ -13769,6 +13770,9 @@ function evidenceLoweringOfKbCall(workspaceRoot, operation, toolInput) {
     ...toolInput,
     ...isRecord5(toolInput.properties) ? toolInput.properties : {}
   };
+  const saidBy = properties.saidBy;
+  if (typeof saidBy === "string" && properties.origin === undefined)
+    properties.origin = { kind: saidBy === "agent" ? "agent" : "human" };
   const type = toolInput.type;
   if (type !== undefined && type !== "req")
     return;

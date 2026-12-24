@@ -4,8 +4,8 @@
   "sourceFile": "packages/cli/src/operations/supersede/input.ts",
   "symbol": "normalizeSupersedeInput",
   "verdict": "not_applicable",
-  "note": "normalizeSupersedeInput rewrites kb_supersede's rests_on, origin, planned facts and keep rows before planning: the rule covers list and report reads, and this code only serves write operations and their previews",
+  "note": "normalizeSupersedeInput reads kb_supersede's fields from the other writes' names before validation: the rule covers list and report reads, and this code only serves write operations and their previews",
   "statementHash": "sha256:a55637e8e4e9963adce06216236ccbb663e28fcd1263211e929e574af4a3bc0f",
-  "codeHash": "sha256:58112ebf0557a04ba367b589dfbf07f65cf675371122cba8ceda48361c382d08",
-  "recordedAt": "2026-12-23T11:42:57.304Z"
+  "codeHash": "sha256:083ec09bb9ab28e9c919dfa508f0c5ed6170a4f96bc63b7b1ff0687eccde6b93",
+  "recordedAt": "2026-12-24T02:09:27.147Z"
 }

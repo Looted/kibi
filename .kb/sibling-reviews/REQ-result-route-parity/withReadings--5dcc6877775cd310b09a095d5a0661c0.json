@@ -5,8 +5,8 @@
   "symbol": "withReadings",
   "verdict": "holds",
   "testId": "TEST-write-input-other-spellings",
-  "note": "withReadings lists the readings in a successful result, and a sent dropsReason the write made no use of: the operation calls it for both routes, so MCP and the CLI JSON route carry one list",
+  "note": "withReadings lists the readings in a successful result, with each sent value the write put nowhere: the operation calls it for both routes, so MCP and the CLI JSON route carry one list",
   "statementHash": "sha256:f8e66108d0681320d27a3d2cf1a874027035fc439c35f1f375245b7f975be065",
-  "codeHash": "sha256:c7dba30f11a922cd055bb94013d524ee9e464c37f1216b2d4c8357e7fdc4ac9a",
-  "recordedAt": "2026-12-23T18:04:01.046Z"
+  "codeHash": "sha256:99189f567d9c96356ef0e0194bba08018c29553d6b19ae937536018f05cb4c07",
+  "recordedAt": "2026-12-24T02:09:27.147Z"
 }

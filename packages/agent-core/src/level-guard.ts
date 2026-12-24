@@ -670,11 +670,15 @@ function evidenceLoweringOfKbCall(
   if (operation !== "kb_upsert") return undefined;
   const { id } = toolInput;
   if (typeof id !== "string") return undefined;
-  // kb_upsert reads an entity field sent beside properties into them.
-  const properties = {
+  // kb_upsert reads an entity field sent beside properties into them, and
+  // saidBy as the origin's kind.
+  const properties: Record<string, unknown> = {
     ...toolInput,
     ...(isRecord(toolInput.properties) ? toolInput.properties : {}),
   };
+  const saidBy = properties.saidBy;
+  if (typeof saidBy === "string" && properties.origin === undefined)
+    properties.origin = { kind: saidBy === "agent" ? "agent" : "human" };
   const type = toolInput.type;
   if (type !== undefined && type !== "req") return undefined;
   return loweringFromUpsertFields(targetWorkspace, id, properties);

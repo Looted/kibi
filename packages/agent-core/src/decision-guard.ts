@@ -1279,15 +1279,17 @@ export function isRequirementUpsert(toolInput: unknown): boolean {
     return true;
   }
   const args = record(input?.arguments) ?? record(input?.args) ?? input;
-  // kb_record takes origin.kind for saidBy; a from names a replacement.
+  // kb_record takes origin.kind for saidBy and semantic_text for statement,
+  // and kb_supersede the latter; a from names a replacement.
+  const statement = args?.statement ?? args?.semantic_text;
   const recorded =
-    typeof args?.statement === "string" &&
-    args.from === undefined &&
-    typeof (args.saidBy ?? record(args.origin)?.kind) === "string";
+    typeof statement === "string" &&
+    args?.from === undefined &&
+    typeof (args?.saidBy ?? record(args?.origin)?.kind) === "string";
   const superseded =
     typeof args?.from === "string" &&
     typeof args.to === "string" &&
-    typeof args.statement === "string" &&
+    typeof statement === "string" &&
     isAppliedSupersede(args);
   if (!args || (args.type !== "req" && !recorded && !superseded)) return false;
   if (!recorded && !superseded && isSymbolLinkOnlyReqUpsert(args)) return false;

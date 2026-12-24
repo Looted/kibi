@@ -4,11 +4,11 @@
   "sourceFile": "packages/cli/src/operations/mutation/record-input.ts",
   "symbol": "normalizeRecordInput",
   "verdict": "keeps",
-  "note": "The near-miss readings are unchanged; the one addition reads rests_on as restsOn and lists it, and different lists are refused",
+  "note": "Every stated shape is still read and type, title and tags ignored; more names are read into canonical fields, and the result still shows the canonical input.",
   "statementHash": "sha256:98abf29b5e435b096aa20fd8bf04de5e73429902a02bce13ff78614727604412",
-  "codeHash": "sha256:b378d2aea238b7d76d7c875c28960cb7428788ce7e83e1c713be1e31577f1ab0",
-  "startLine": 261,
-  "endLine": 302,
-  "codeLines": 41,
-  "recordedAt": "2026-12-23T08:06:40.708Z"
+  "codeHash": "sha256:0e7721439fa467bc459182a596bfd06f08b9dd87e742117bf8347d1eac6f2d4c",
+  "startLine": 262,
+  "endLine": 308,
+  "codeLines": 45,
+  "recordedAt": "2026-12-24T01:22:33.806Z"
 }

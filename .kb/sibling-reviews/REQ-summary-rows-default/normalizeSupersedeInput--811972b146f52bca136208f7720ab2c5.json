@@ -4,8 +4,8 @@
   "sourceFile": "packages/cli/src/operations/supersede/input.ts",
   "symbol": "normalizeSupersedeInput",
   "verdict": "not_applicable",
-  "note": "normalizeSupersedeInput rewrites kb_supersede's rests_on, origin, planned facts and keep rows before planning: it is not part of kb_coverage or kb_query and lists no rows",
+  "note": "normalizeSupersedeInput reads kb_supersede's fields from the other writes' names before validation: it is not part of kb_coverage or kb_query and lists no rows",
   "statementHash": "sha256:f281b04afd32085ef8cb99cb2634eafcbb2abf0737dd5242eac02e213d3af43f",
-  "codeHash": "sha256:58112ebf0557a04ba367b589dfbf07f65cf675371122cba8ceda48361c382d08",
-  "recordedAt": "2026-12-23T11:42:57.304Z"
+  "codeHash": "sha256:083ec09bb9ab28e9c919dfa508f0c5ed6170a4f96bc63b7b1ff0687eccde6b93",
+  "recordedAt": "2026-12-24T02:09:27.147Z"
 }

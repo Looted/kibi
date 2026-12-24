@@ -1,4 +1,7 @@
 import { describe, expect, spyOn, test } from "bun:test";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import os from "node:os";
+import path from "node:path";
 import {
   InputError,
   KbRejection,
@@ -2350,5 +2353,111 @@ describe("prose a symbol write puts nowhere", () => {
       { type: "symbol", id: "SYM-x", properties: symbol.properties },
     ] as UpsertInput[])
       expect(await listedFor(input, [])).toBeUndefined();
+  });
+});
+
+describe("values a write puts nowhere", () => {
+  /** The readings of a write of `input` that wrote `paths` under `root`. */
+  async function listedFor(input: unknown, paths: string[], root = ROOT) {
+    const result = await executeUpsertRequest(
+      input as UpsertInput,
+      { ...CONTEXT, workspaceRoot: root },
+      {
+        ...deps(),
+        execute: async () => ({
+          content: [],
+          structuredContent: payload({
+            sourceWrites: paths.map((file) => ({ path: file })) as never,
+          }),
+        }),
+      },
+    );
+    return result.structuredContent?.aliasesApplied;
+  }
+
+  test("a derived property is listed when the file holds another value", async () => {
+    const root = mkdtempSync(path.join(os.tmpdir(), "kibi-unwritten-"));
+    try {
+      writeFileSync(
+        path.join(root, "REQ-x.md"),
+        "---\r\nid: REQ-x\r\nsemantic_source_field: semantic_text\r\n---\r\nText.\r\n",
+      );
+      writeFileSync(path.join(root, "bare.md"), "Text.\n");
+      writeFileSync(path.join(root, "empty.md"), "---\n\n---\nText.\n");
+      const input = (value: string) => ({
+        type: "req",
+        id: "REQ-x",
+        properties: { semantic_source_field: value },
+      });
+      const line = "properties.semantic_source_field ignored: Kibi derives it";
+      expect(await listedFor(input("title"), ["REQ-x.md"], root)).toEqual([
+        line,
+      ]);
+      expect(
+        await listedFor(input("semantic_text"), ["REQ-x.md"], root),
+      ).toBeUndefined();
+      for (const file of ["bare.md", "empty.md"])
+        expect(await listedFor(input("title"), [file], root)).toEqual([line]);
+      writeFileSync(
+        path.join(root, "lf.md"),
+        "---\nsemantic_source_field: semantic_text\n---\nText.\n",
+      );
+      expect(
+        await listedFor(input("semantic_text"), ["lf.md"], root),
+      ).toBeUndefined();
+      // Only a requirement has derived properties, and only a write lists.
+      for (const quiet of [
+        { ...input("title"), type: "fact" },
+        { ...input("title"), dryRun: true },
+        { type: "req", id: "REQ-x" },
+      ])
+        expect(await listedFor(quiet, ["lf.md"], root)).toBeUndefined();
+      // Without a document there is nothing to compare with.
+      expect(await listedFor(input("title"), [], root)).toBeUndefined();
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  test("a why on a symbol is not sent to a body the record does not have", async () => {
+    for (const [type, advice] of [
+      ["symbol", "give it to the requirement the symbol implements"],
+      ["fact", "give a fact its reason in the document body"],
+    ])
+      await expect(
+        listedFor(
+          {
+            type,
+            id: "X-1",
+            properties: { title: "x", sourceFile: "src/keys.ts" },
+            why: "it caps orders",
+          },
+          [],
+        ),
+      ).rejects.toThrow(
+        new RegExp(`why is accepted only on a requirement; .*${advice}`),
+      );
+  });
+
+  test("a planned fact's property no file keeps is listed by its place", async () => {
+    expect(
+      await listedFor(
+        {
+          type: "symbol",
+          id: "SYM-x",
+          properties: { title: "x", sourceFile: "src/keys.ts" },
+          plannedFacts: [
+            {
+              type: "fact",
+              id: "FACT-a",
+              properties: { title: "A", links: ["https://a.example"] },
+            },
+          ],
+        },
+        [".kb/symbols.yaml"],
+      ),
+    ).toEqual([
+      "plannedFacts[0].properties.links ignored: the authored file does not keep it",
+    ]);
   });
 });

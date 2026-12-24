@@ -2114,8 +2114,39 @@ describe("values a write would not record", () => {
     expect(leftOutLine({ document: "Other." }, retry, "")).toContain("Other.");
   });
 
-  test("only a lone file name is left as written", () => {
-    for (const document of ["See docs/a.md", "a.md.bak", "a.mdx is stale"]) {
+  test("a document string that names a file is left as written", () => {
+    for (const document of [
+      "facts.md",
+      "docs/rules.md",
+      "docs/my rules.md",
+      "docs/rules.txt",
+      "rules.markdown",
+      "a.md.bak",
+      "docs/rules",
+      "docs/my very old rules.md",
+      "C:\\My Docs\\rules.md",
+      " notes.TXT ",
+    ]) {
+      const result = reads({ ...req, document });
+      expect(result.input.document).toBe(document);
+      expect(result.applied).toEqual([]);
+    }
+  });
+
+  test("prose that mentions or ends in a file name is the body", () => {
+    for (const document of [
+      "See docs/a.md",
+      "a.mdx is stale",
+      "The limits are listed in rules.md",
+      "Read/write access is described in access.md",
+      "Keep every limit in docs/limits.json",
+      "The limit is 3.",
+      "Version 1.2",
+      "Seen.",
+      "docs/a.md\nsays so",
+      "docs/a.md\nb.md",
+      "rules.md,",
+    ]) {
       const result = reads({ ...req, document });
       expect(result.input.document).toEqual({ body: document });
       expect(result.applied).toEqual(["document read as document.body"]);
@@ -2203,5 +2234,69 @@ describe("values a write would not record", () => {
         container === "properties" ? '"title":"T"' : '"body":"B"',
       );
     }
+  });
+});
+
+describe("the names other writes give a field", () => {
+  const symbol = { type: "symbol", id: "SYM-a" };
+
+  test("a saidBy that names nobody and an empty quote are left as sent", () => {
+    for (const extra of [{ saidBy: "someone" }, { quote: "" }, { quote: 3 }]) {
+      const result = reads({ ...req, ...extra });
+      expect(result.input).toMatchObject(extra);
+      expect(result.applied).toEqual([]);
+    }
+  });
+
+  test("an agent's saidBy is an agent origin, inside properties too", () => {
+    const result = reads({ ...req, properties: { saidBy: "agent" } });
+    expect(result.input.properties).toEqual({ origin: { kind: "agent" } });
+  });
+
+  test("a property no authored file keeps has its own line", () => {
+    const properties = {
+      source: "https://a.example",
+      links: ["https://b.example"],
+      updated_at: "2001-02-03T04:05:06.000Z",
+    };
+    const listed = (sent: object, written: string[] = []) => {
+      const data = { sourceWrites: written.map((path) => ({ path })) };
+      const result = withReadings(
+        { content: [], structuredContent: data },
+        [],
+        sent,
+      );
+      const lines = (result.structuredContent as { aliasesApplied?: string[] })
+        .aliasesApplied;
+      return (lines ?? []).map((line) => line.split(" ")[0]);
+    };
+    expect(listed({ type: "req", properties })).toEqual([
+      "properties.source",
+      "properties.links",
+      "properties.updated_at",
+    ]);
+    expect(listed({ type: "symbol", properties })).toEqual([
+      "properties.source",
+      "properties.updated_at",
+    ]);
+    // The path the write wrote is what the record says anyway.
+    expect(
+      listed({ type: "symbol", properties }, ["https://a.example"]),
+    ).toEqual(["properties.updated_at"]);
+    expect(listed({ type: "req", properties: { links: [] } })).toEqual([]);
+    expect(listed(symbol)).toEqual([]);
+    expect(listed({ type: "req", properties, dryRun: true })).toEqual([]);
+
+    // Planned facts: kb_upsert writes them at once, kb_supersede on apply.
+    const plannedFacts = [
+      "fact",
+      { type: "fact", properties: { links: ["x"] } },
+    ];
+    const planned = ["plannedFacts[1].properties.links"];
+    expect(listed({ type: "req", plannedFacts })).toEqual(planned);
+    expect(listed({ from: "REQ-a", plannedFacts })).toEqual([]);
+    expect(
+      listed({ from: "REQ-a", plannedFacts, approvedPlanHash: "h" }),
+    ).toEqual(planned);
   });
 });

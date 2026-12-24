@@ -1,4 +1,8 @@
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import { isDeepStrictEqual } from "node:util";
 import { collectGranularityCandidates } from "@getkibi/plugin-builtin";
+import { load as loadYaml } from "js-yaml";
 import {
   InputError,
   KbRejection,
@@ -804,20 +808,55 @@ export async function withDryRunRetry(
       };
 }
 
+/** A requirement's properties Kibi derives: a value sent is replaced. */
+const DERIVED_PROPERTIES = [
+  "logic_claims",
+  "semantic_inventory_version",
+  "semantic_source_field",
+  "semantic_source_hash",
+];
+
+/** The front matter of the authored document at `file`, or nothing. */
+function frontMatterOf(file: string): Record<string, unknown> {
+  const block = /^---\r?\n([\s\S]*?)\r?\n---/.exec(readFileSync(file, "utf8"));
+  return (loadYaml(block?.[1] ?? "") ?? {}) as Record<string, unknown>;
+}
+
 /**
- * The line for prose sent with a symbol that the write put nowhere: a symbol is
- * recorded in .kb/symbols.yaml, which holds no document body.
+ * One line for each value of the call that this write alone puts nowhere: prose
+ * sent with a symbol, which .kb/symbols.yaml holds no body for, and a derived
+ * property sent with another value.
  */
-function unwrittenProse(
+function unwrittenValues(
   input: UpsertInput,
   result: OperationResult<UpsertPayload>,
+  workspaceRoot: string,
 ): string[] {
-  if (input.type !== "symbol" || input.dryRun === true) return [];
-  const written = result.structuredContent?.sourceWrites ?? [];
-  return input.document?.body === undefined ||
-    written.some((write) => /\.mdx?$/i.test(write.path))
-    ? []
-    : ["document.body ignored: a symbol record holds no prose"];
+  if (input.dryRun === true) return [];
+  const written = (result.structuredContent?.sourceWrites ?? []).map(
+    (write) => write.path,
+  );
+  const document = written.find((file) => /\.mdx?$/i.test(file));
+  const lines: string[] = [];
+  if (
+    input.type === "symbol" &&
+    input.document?.body !== undefined &&
+    document === undefined
+  )
+    lines.push("document.body ignored: a symbol record holds no prose");
+  if (input.type === "req" && document !== undefined) {
+    const sent = DERIVED_PROPERTIES.filter(
+      (name) => input.properties?.[name] !== undefined,
+    );
+    const held =
+      sent.length === 0
+        ? {}
+        : frontMatterOf(path.resolve(workspaceRoot, document));
+    for (const name of sent)
+      if (!isDeepStrictEqual(held[name], input.properties?.[name]))
+        lines.push(`properties.${name} ignored: Kibi derives it`);
+  }
+  return lines;
 }
 
 /**
@@ -853,7 +892,10 @@ export async function executeUpsertRequest(
   const result = await writeUpsertRequest(input, context, deps);
   return withReadings(
     result,
-    [...normalized.applied, ...unwrittenProse(input, result)],
+    [
+      ...normalized.applied,
+      ...unwrittenValues(input, result, context.workspaceRoot),
+    ],
     input,
   );
 }

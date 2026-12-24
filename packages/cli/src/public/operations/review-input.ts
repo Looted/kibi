@@ -48,9 +48,14 @@ export function normalizeReviewInput(
   readCodeFile(reading, [], "sourceFile");
   // A flat file given under two names that differ, to be placed in its review.
   const flatConflicts = reading.conflicts.length;
+  // kb_record's test is a review's testId.
+  readForms(reading, ["testId"], [{ path: ["test"] }]);
   if (Array.isArray(input.reviews))
-    for (const index of input.reviews.keys())
-      readCodeFile(reading, ["reviews", String(index)], "sourceFile");
+    for (const index of input.reviews.keys()) {
+      const at = ["reviews", String(index)];
+      readCodeFile(reading, at, "sourceFile");
+      readForms(reading, [...at, "testId"], [{ path: [...at, "test"] }]);
+    }
   const flat = REVIEW_FIELDS.filter((field) => Object.hasOwn(input, field));
   const beside = Object.hasOwn(input, "reviews");
   const read = beside

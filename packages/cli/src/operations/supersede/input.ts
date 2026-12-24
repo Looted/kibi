@@ -9,28 +9,28 @@ import type {
 } from "../../public/operations/input-recovery.js";
 import { readPlannedFacts } from "../mutation/upsert-input.js";
 
-/** Who kb_record lets a caller name as saidBy. */
-const SAID_BY = ["user", "maintainer", "agent"];
-
-/** The origin kind kb_record stores for `saidBy`. */
-function kindOf(saidBy: unknown): string {
-  return saidBy === "agent" ? "agent" : "human";
-}
-
 /**
- * restsOn, kb_record's name for it, is kb_supersede's rests_on, and its saidBy
- * and quote are origin.kind and origin.ref, as kb_record stores them;
- * plannedFacts are read as kb_upsert reads them. Nothing about the origin is
- * read from anything the caller did not say.
+ * The other names Kibi's writes give a field of this call: restsOn is
+ * rests_on, rationale is why, drops_reason is dropsReason, semantic_text is
+ * statement, and saidBy and quote are origin.kind and origin.ref, as kb_record
+ * stores them; plannedFacts are read as kb_upsert reads them.
  */
 export function normalizeSupersedeInput(
   raw: Readonly<Record<string, unknown>>,
 ): NormalizedInput {
   const reading = readingOf(raw);
   readForms(reading, ["rests_on"], [{ path: ["restsOn"] }]);
-  const { saidBy, quote } = raw;
-  if (SAID_BY.includes(saidBy as string))
-    readForms(reading, ["origin", "kind"], [{ path: ["saidBy"], as: kindOf }]);
+  readForms(reading, ["why"], [{ path: ["rationale"] }]);
+  readForms(reading, ["dropsReason"], [{ path: ["drops_reason"] }]);
+  readForms(reading, ["statement"], [{ path: ["semantic_text"] }]);
+  // As in kb_record: who said it and their words, and never an approval.
+  const { saidBy, quote } = reading.input;
+  if (["user", "maintainer", "agent"].includes(saidBy as string))
+    readForms(
+      reading,
+      ["origin", "kind"],
+      [{ path: ["saidBy"], as: (by) => (by === "agent" ? "agent" : "human") }],
+    );
   if (typeof quote === "string" && quote !== "")
     readForms(reading, ["origin", "ref"], [{ path: ["quote"] }]);
   readPlannedFacts(reading);

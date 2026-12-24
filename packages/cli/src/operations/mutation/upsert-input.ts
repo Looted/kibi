@@ -135,12 +135,30 @@ function proseOf(value: unknown): unknown {
   return isRecord(value) ? value.body : value;
 }
 
-/** A lone file name, which as a document may mean the file, not its text. */
-const LONE_FILE = /^\S+\.mdx?$/i;
+/** What a file name ends in: a dot and an extension that starts with a letter. */
+const FILE_EXTENSION = /\.[A-Za-z][A-Za-z0-9]{0,9}$/;
+const SEPARATOR = /[/\\]/;
+
+/**
+ * Whether a document string may name a file rather than be its text: one line
+ * that is a single word holding a path separator or ending in a file
+ * extension, or a short path with spaces ("docs/my rules.md"). A sentence that
+ * mentions or ends in a file name is prose.
+ */
+function namesFile(value: string): boolean {
+  const line = value.trim();
+  if (line.includes("\n")) return false;
+  const words = line.split(/\s+/) as [string, ...string[]];
+  return words.length === 1
+    ? SEPARATOR.test(line) || FILE_EXTENSION.test(line)
+    : words.length <= 4 &&
+        SEPARATOR.test(words[0]) &&
+        FILE_EXTENSION.test(line);
+}
 
 /** Whether `value` is a document given as text rather than as an object. */
 function isText(value: unknown): value is string {
-  return typeof value === "string" && !LONE_FILE.test(value.trim());
+  return typeof value === "string" && !namesFile(value);
 }
 
 /** Whether `value` is a document given as properties.document may give it. */
@@ -200,7 +218,43 @@ const TYPE_SPELLINGS: Readonly<
 > = {
   fact: FACT_FIELD_SPELLINGS,
   req: [["statement", "semantic_text"]],
+  // The names a code location's file goes by in the other writes.
+  symbol: [
+    ["file", "sourceFile"],
+    ["path", "sourceFile"],
+  ],
 };
+
+/** Who a write lets a caller name as saidBy, as kb_record does. */
+const SAID_BY = ["user", "maintainer", "agent"];
+
+/** The origin kind kb_record stores for `saidBy`. */
+function kindOf(saidBy: unknown): string {
+  return saidBy === "agent" ? "agent" : "human";
+}
+
+/**
+ * kb_record's saidBy and quote, under `from`, read as origin.kind and
+ * origin.ref of the origin at `origin`. Nothing about the origin is read from
+ * anything the caller did not say, and never an approval.
+ */
+function readStatedBy(
+  reading: Reading,
+  from: readonly (readonly string[])[],
+  origin: readonly string[],
+): void {
+  for (const at of from) {
+    const holder = entityAt(reading, at);
+    if (SAID_BY.includes(holder?.saidBy as string))
+      readForms(
+        reading,
+        [...origin, "kind"],
+        [{ path: [...at, "saidBy"], as: kindOf }],
+      );
+    if (typeof holder?.quote === "string" && holder.quote !== "")
+      readForms(reading, [...origin, "ref"], [{ path: [...at, "quote"] }]);
+  }
+}
 
 /** The other names of an entity field, by the field. */
 function spellingsOf(type: string, field: string): string[] {
@@ -236,6 +290,11 @@ export function readEntityForms(
     ]);
   }
   readPairReviews(reading, at);
+  readStatedBy(
+    reading,
+    [at, [...at, "properties"]],
+    [...at, "properties", "origin"],
+  );
   const properties = entityAt(reading, at)?.properties as Entity | undefined;
   // A document given as its text is that document's body.
   const holder = entityAt(reading, at) as Entity;
@@ -357,6 +416,8 @@ export function normalizeUpsertInput(
   readRelationshipRows(reading, [], "relationships");
   readRelationshipRows(reading, [], "removeRelationships");
   readPlannedFacts(reading);
+  // kb_record's code is this call's implementedBy.
+  readForms(reading, ["implementedBy"], [{ path: ["code"] }]);
   const { implementedBy } = reading.input;
   if (Array.isArray(implementedBy))
     for (const index of implementedBy.keys())
