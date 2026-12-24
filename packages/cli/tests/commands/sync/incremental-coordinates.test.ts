@@ -8,7 +8,7 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import * as path from "node:path";
-import { load as parseYAML } from "js-yaml";
+import { parseYaml as parseYAML } from "../../../src/utils/yaml-frontmatter.js";
 import { refreshManifestCoordinates } from "../../../src/commands/sync/manifest.js";
 import { enrichSymbolCoordinates } from "../../../src/extractors/symbols-coordinator.js";
 

@@ -83,7 +83,8 @@
   "dependencies": {
     "@opencode-ai/plugin": "^1.19.6",
     "@getkibi/agent-core": "^0.18.1",
-    "@getkibi/runtime": "^2.36.0"
+    "@getkibi/runtime": "^2.36.0",
+    "yaml": "^2.9.1"
   },
   "devDependencies": {
     "@opentui/core": "^0.9.9",

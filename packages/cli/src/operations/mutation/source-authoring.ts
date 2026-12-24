@@ -4,7 +4,6 @@ import { randomUUID } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { isDeepStrictEqual } from "node:util";
-import { dump as dumpYaml, load as loadYaml } from "js-yaml";
 import {
   type Node,
   type Range,
@@ -22,12 +21,21 @@ import { requirementSemanticText } from "../../extractors/markdown.js";
 import type { OperationContext } from "../../public/operations/runtime-types.js";
 import { canonicalFilesystemPath } from "../../utils/canonical-path.js";
 import {
+  keptTimestamps,
+  sameAuthoredValue,
+} from "../../utils/entity-timestamps.js";
+import {
   CANONICAL_ENTITY_PATHS,
   isDerivedKbPath,
 } from "../../utils/kb-paths.js";
 import { pendingReceiptBinding } from "../../utils/pending-source-branch.js";
 import { isNotStatedDefinition } from "../../utils/subject-definition.js";
 import { blockifySymbolManifest } from "../../utils/symbol-manifest-layout.js";
+import {
+  stringifyYaml as dumpYaml,
+  parseYaml as loadYaml,
+  writtenNode,
+} from "../../utils/yaml-frontmatter.js";
 import { TYPED_VALUE_FIELDS } from "./omitted-properties.js";
 import type { RelationshipInput, UpsertInput } from "./types.js";
 
@@ -559,15 +567,25 @@ function patchFrontmatter(
     );
     if (
       pair !== undefined &&
-      (isDeepStrictEqual(current[key], value) ||
+      (sameAuthoredValue(current[key], value, key) ||
         isDeepStrictEqual(loaded[key], value))
     ) {
       continue;
     }
     const valueNode = pair?.value;
     const flow = isCollection(valueNode) && valueNode.flow === true;
-    const text = dumpYaml(
-      { [key]: value },
+    // A rewritten mapping keeps the authored text of the timestamps it keeps.
+    const kept = keptTimestamps(valueNode, value, `${key}.`);
+    // The schema nests timestamps one level, so each is a key of `value`.
+    let written = value;
+    for (const [index, { path }] of kept.entries()) {
+      written = {
+        ...(written as Record<string, unknown>),
+        [path[0] as string]: `kibi-authored-timestamp-${index}`,
+      };
+    }
+    let text = dumpYaml(
+      { [key]: written },
       {
         noRefs: true,
         lineWidth: -1,
@@ -575,6 +593,13 @@ function patchFrontmatter(
         ...(flow ? { flowLevel: 1 } : {}),
       },
     ).replace(/\n$/, "");
+    for (const [index, { scalar }] of kept.entries()) {
+      const [start, end] = scalar.range as Range;
+      text = text.replace(
+        `kibi-authored-timestamp-${index}`,
+        raw.slice(start, end),
+      );
+    }
     if (pair === undefined) {
       appended.push(text);
       continue;
@@ -748,7 +773,7 @@ function renderEntityDocument(
     { ...existing.frontmatter, ...updates },
     removals,
   );
-  return `---\n${dumpYaml(frontmatter, { noRefs: true, lineWidth: -1, sortKeys: false })}---${bodySuffix}`;
+  return `---\n${dumpYaml(frontmatter)}---${bodySuffix}`;
 }
 
 /** Generated coordinate fields belong exclusively to `.kb/symbol-coordinates.yaml`. */
@@ -1011,15 +1036,23 @@ function renderSymbolManifest(
   }
   // An undefined field is left out of the YAML.
   next.links = mergeManifestLinks(existingRecords, entity);
+  const row = writtenNode(doc, next);
   if (indices.length > 0) {
+    for (const { path, scalar } of keptTimestamps(
+      items[indices[0] as number],
+      next,
+      "",
+    )) {
+      (row as YAMLMap).setIn(path, scalar);
+    }
     // Patch one canonical row and remove all redundant copies only after
     // compatible authored fields and all links have been merged successfully.
-    doc.setIn(["symbols", indices[0]], next);
+    doc.setIn(["symbols", indices[0]], row);
     for (const duplicateIndex of indices.slice(1).reverse()) {
       items.splice(duplicateIndex, 1);
     }
   } else {
-    doc.addIn(["symbols"], next);
+    doc.addIn(["symbols"], row);
   }
   return doc.toString(AUTHORED_YAML_OPTIONS);
 }

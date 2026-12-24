@@ -89,7 +89,7 @@ describe("polarity value backfill", () => {
   test("refuses frontmatter that does not parse", () => {
     const root = tempWorkspace({ ".kb/facts/bad.md": fact("id: [unclosed\n") });
     expect(() => planPolarityValueBackfill(root)).toThrow(
-      /^Cannot migrate fact \.kb\/facts\/bad\.md: unexpected end of the stream within a flow collection/,
+      /^Cannot migrate fact \.kb\/facts\/bad\.md: .*flow/i,
     );
   });
 

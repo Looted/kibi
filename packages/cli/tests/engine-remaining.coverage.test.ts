@@ -291,8 +291,10 @@ describe("engine remaining: runtime directory and lock recovery", () => {
       close.mockRestore();
       unlink.mockRestore();
     });
-    lease.release();
-    lease.release();
+    expect(() => {
+      lease.release();
+      lease.release();
+    }).not.toThrow();
   });
 
   test("clears stale publication locks and refuses live owners", async () => {

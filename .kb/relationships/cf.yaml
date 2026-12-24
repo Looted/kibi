@@ -440,6 +440,13 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-7eb7c204fb67
+  - type: executable_for
+    from: SYM-e2e-packed-adr-evidence-ladder
+    to: TEST-kibi-adr-evidence-ladder
+    created_at: 2026-12-23T03:57:55.144Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-e8eb698c4df3
   - type: implements
     from: SYM-features-extract-symbol-features
     to: REQ-plugin-onboarding-structural-features

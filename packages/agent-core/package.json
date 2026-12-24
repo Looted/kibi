@@ -141,6 +141,18 @@
     "./retrieval-tokens": {
       "types": "./dist/retrieval-tokens.d.ts",
       "default": "./dist/retrieval-tokens.js"
+    },
+    "./hook-engine": {
+      "types": "./dist/hook-engine.d.ts",
+      "default": "./dist/hook-engine.js"
+    },
+    "./session-state-store": {
+      "types": "./dist/session-state-store.d.ts",
+      "default": "./dist/session-state-store.js"
+    },
+    "./mcp-launcher": {
+      "types": "./dist/mcp-launcher.d.ts",
+      "default": "./dist/mcp-launcher.js"
     }
   },
   "files": ["dist", "CHANGELOG.md", "!dist/**/*.tsbuildinfo"],

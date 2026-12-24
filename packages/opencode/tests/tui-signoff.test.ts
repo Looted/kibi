@@ -1,5 +1,11 @@
-import { afterEach, describe, expect, test } from "bun:test";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { afterEach, describe, expect, spyOn, test } from "bun:test";
+import {
+  mkdirSync,
+  mkdtempSync,
+  rmSync,
+  utimesSync,
+  writeFileSync,
+} from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { SyntaxStyle } from "@opentui/core";
@@ -76,14 +82,94 @@ describe("signoff views in the OpenCode TUI", () => {
     });
   });
 
-  test("calls back when kibi signoff writes a new view", async () => {
+  const summary = (count: number) => ({
+    kind: "summary",
+    requirements: Array.from({ length: count }, () => ({})),
+  });
+
+  async function until(done: () => boolean): Promise<void> {
+    for (let turn = 0; turn < 400 && !done(); turn += 1) await Bun.sleep(5);
+  }
+
+  test("calls back once for each view kibi signoff writes", async () => {
     const root = workspace();
     const seen: number[] = [];
-    const stop = watchSignoff(root, (latest) => seen.push(latest.count), 10);
-    writeView(root, { kind: "summary", requirements: [{}, {}] }, "");
-    await new Promise((resolve) => setTimeout(resolve, 60));
-    stop();
-    expect(seen).toEqual([2]);
+    const stop = watchSignoff(root, (latest) => seen.push(latest.count), 5);
+    try {
+      writeView(root, summary(2), "");
+      await until(() => seen.length > 0);
+      await Bun.sleep(30);
+      expect(seen).toEqual([2]);
+    } finally {
+      stop();
+    }
+  });
+
+  for (const [what, removed] of [
+    ["the signoff directory", SIGNOFF_DIR],
+    ["the whole .kb directory", ".kb"],
+  ] as const) {
+    test(`keeps announcing views after ${what} is removed and recreated`, async () => {
+      const root = workspace();
+      mkdirSync(path.join(root, SIGNOFF_DIR), { recursive: true });
+      const seen: number[] = [];
+      const stop = watchSignoff(root, (latest) => seen.push(latest.count), 5);
+      try {
+        writeView(root, summary(1), "");
+        await until(() => seen.length === 1);
+        rmSync(path.join(root, removed), { recursive: true, force: true });
+        await Bun.sleep(30);
+        writeView(root, summary(2), "");
+        await until(() => seen.length === 2);
+        // Removed and written again between two polls.
+        rmSync(path.join(root, removed), { recursive: true, force: true });
+        writeView(root, summary(3), "");
+        await until(() => seen.length === 3);
+        await Bun.sleep(30);
+        expect(seen).toEqual([1, 2, 3]);
+      } finally {
+        stop();
+      }
+    });
+  }
+
+  test("reads a half-written view again, though its mtime stays the same", async () => {
+    const root = workspace();
+    const file = path.join(root, SIGNOFF_DIR, "latest.json");
+    const written = new Date("2026-01-01T00:00:00Z");
+    mkdirSync(path.dirname(file), { recursive: true });
+    const seen: number[] = [];
+    const stop = watchSignoff(root, (latest) => seen.push(latest.count), 5);
+    try {
+      writeFileSync(file, '{"kind":"summ');
+      utimesSync(file, written, written);
+      await Bun.sleep(30);
+      writeFileSync(file, JSON.stringify(summary(4)));
+      utimesSync(file, written, written);
+      await until(() => seen.length > 0);
+      expect(seen).toEqual([4]);
+    } finally {
+      stop();
+    }
+  });
+
+  test("dispose clears the timer and announces nothing more", async () => {
+    const root = workspace();
+    const started = spyOn(globalThis, "setInterval");
+    const cleared = spyOn(globalThis, "clearInterval");
+    try {
+      const seen: number[] = [];
+      const stop = watchSignoff(root, (latest) => seen.push(latest.count), 5);
+      stop();
+      expect(started).toHaveBeenCalledTimes(1);
+      expect(cleared).toHaveBeenCalledWith(started.mock.results[0]?.value);
+      writeView(root, summary(1), "");
+      await Bun.sleep(30);
+      expect(seen).toEqual([]);
+    } finally {
+      started.mockRestore();
+      cleared.mockRestore();
+    }
   });
 
   test("v2 setup registers both fences and the /kibi-signoff command", async () => {

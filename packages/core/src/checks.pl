@@ -39,6 +39,7 @@
     check_domain_contradictions_and_witnesses/2,
     check_domain_contradiction_witnesses/1,
     what_if_contradiction_witnesses/2,
+    drafted_scenario_verdict/3,
     what_if_contradiction_witnesses_json/2,
     what_if_analysis/2,
     what_if_analysis_json/2,
@@ -1626,9 +1627,15 @@ status_ids(Status, Statuses, Ids) :-
 assumption_member(FactId, Member) :-
     property_member(assumption, FactId, FactId, Member).
 
-property_member(Role, Owner, FactId,
-                m(Role, Owner, FactId, Subject-Property, Scope, Type, Unit, Op, Value, Text)) :-
+property_member(Role, Owner, FactId, Member) :-
     once(kb:fact_property_tuple(FactId, Subject, Property, AuthoredOp, ValueType, AuthoredValue, AuthoredUnit, Scope, Polarity)),
+    tuple_member(Role, Owner, FactId,
+                 tuple(Subject, Property, AuthoredOp, ValueType, AuthoredValue, AuthoredUnit, Scope, Polarity),
+                 Member).
+
+tuple_member(Role, Owner, FactId,
+             tuple(Subject, Property, AuthoredOp, ValueType, AuthoredValue, AuthoredUnit, Scope, Polarity),
+             m(Role, Owner, FactId, Subject-Property, Scope, Type, Unit, Op, Value, Text)) :-
     kb:comparison_quantity(ValueType, AuthoredValue, AuthoredUnit, Type, Value, Unit),
     (   polarity_operator(Polarity, AuthoredOp, Op0)
     ->  Op = Op0
@@ -1711,6 +1718,8 @@ live_property_fact(Subject, Property, ReqId, FactId, From, To) :-
     kb:current_req(ReqId),
     kb:effective_req_property_fact(ReqId, Subject, FactId, Property, _, _, _, _, _, _, From, To).
 
+% No exception specifies a scenario that does not exist yet.
+exemption_flag(draft(_), _, _, false) :- !.
 exemption_flag(ScenarioId, ReqId, FactId, Exempt) :-
     (   constraint_exempt(ScenarioId, ReqId, FactId)
     ->  Exempt = true
@@ -1756,6 +1765,10 @@ rule_restriction(constraint, permit, requires).
 rule_restriction(constraint, oblige, requires).
 
 rule_head_performed(_, _, none) :- !.
+% A scenario still to be drafted is specified by the one entity it is for.
+rule_head_performed(draft(EntityId), ReqId, _) :-
+    !,
+    ReqId == EntityId.
 rule_head_performed(ScenarioId, ReqId, _) :-
     kb_relationship(specified_by, ReqId, ScenarioId),
     !.
@@ -2200,6 +2213,106 @@ general_rule_reason(FactId, Core, Reason) :-
     format(atom(Reason),
         'Assumed ~w satisfy every condition of rule ~w (~w), which forbids the scenario''s action',
         [AssumedText, FactId, RuleText]).
+
+%% drafted_scenario_verdict(+EntityId, +Assumptions, -Verdict)
+% What a scenario that EntityId specifies, assuming the property values
+% Assumptions (assumption dicts) and nothing else, may honestly expect of
+% them:
+%   refused           the facts of EntityId on those properties admit no such
+%                     value, so it can only expect rejection
+%   undecided(Reason) no outcome can be stated: the facts contradict each
+%                     other, apply only at times the scenario does not name,
+%                     or another requirement refuses the value
+%   admitted          nothing refuses the value, so it may expect success
+% The values are compared as scenario-feasibility compares them, including
+% the rules of the requirement; sets, which that check leaves undecided, are
+% decided by their members.
+drafted_scenario_verdict(EntityId, Assumptions, Verdict) :-
+    findall(Member, drafted_member(Assumptions, Member), Members),
+    findall(Key, member(m(_, _, _, Key, _, _, _, _, _, _), Members), Keys0),
+    sort(Keys0, Keys),
+    property_constraints(draft(EntityId), Keys, unspecified, Current),
+    findall(rc(Member, Applicability, false),
+        (   member(Subject-Property, Keys),
+            kb_relationship(requires_property, EntityId, FactId),
+            property_member(requirement, EntityId, FactId, Member),
+            member_key(Subject-Property, Member),
+            kb:fact_valid_interval(FactId, From, To),
+            validity_applicability(unspecified, From, To, Applicability)
+        ),
+        Stated),
+    include(constraint_owned_by(EntityId), Current, CurrentOwn),
+    exclude(constraint_owned_by(EntityId), Current, Others),
+    rule_constraints(draft(EntityId), Keys, unspecified, Rules0, GeneralRules0, _),
+    include(constraint_owned_by(EntityId), Rules0, OwnRules),
+    exclude(constraint_owned_by(EntityId), Rules0, OtherRules),
+    include(general_rule_owned_by(EntityId), GeneralRules0, OwnGeneral),
+    append([Stated, CurrentOwn, OwnRules], Own0),
+    sort(Own0, Own),
+    constraint_results(Members, Own, OwnGeneral, OwnResults),
+    (   member(conflicting_requirements(_), OwnResults)
+    ->  Verdict = undecided("the facts on this property contradict each other")
+    ;   refusing_result(Members, Own, OwnResults, _)
+    ->  Verdict = refused
+    ;   member(undetermined_validity(_), OwnResults)
+    ->  Verdict = undecided("a fact that would refuse this value applies only at certain times")
+    ;   append([Own, Others, OtherRules], All),
+        constraint_results(Members, All, GeneralRules0, AllResults),
+        refusing_result(Members, All, AllResults, Owners)
+    ->  atomic_list_concat(Owners, ', ', OwnerText),
+        format(string(Reason), "~w refuses this value", [OwnerText]),
+        Verdict = undecided(Reason)
+    ;   Verdict = admitted
+    ).
+
+drafted_member(Assumptions, Member) :-
+    member(Assumption, Assumptions),
+    get_dict(fact_kind, Assumption, property_value),
+    _{subject_key: Subject, property_key: Property, operator: Op,
+      value_type: ValueType, value: Value} :< Assumption,
+    (   get_dict(unit, Assumption, Unit) -> true ; Unit = '' ),
+    (   get_dict(scope, Assumption, Scope) -> true ; Scope = '' ),
+    tuple_member(assumption, drafted, drafted,
+                 tuple(Subject, Property, Op, ValueType, Value, Unit, Scope, require),
+                 Member).
+
+constraint_owned_by(Owner, rc(Member, _, _)) :- member_owner(Member, Owner).
+general_rule_owned_by(Owner, gr(Owner, _, _, _, _, _, _, _)).
+
+constraint_results(Members, Constraints, GeneralRules, Results) :-
+    findall(Context, scenario_context(Members, Constraints, Context), Contexts),
+    foldl(context_results, Contexts, [], ContextResults),
+    foldl(general_rule_results(Members), GeneralRules, ContextResults, Results).
+
+% The requirements that refuse the assumed values: a blocking witness, or a
+% set constraint the assumed members break.
+refusing_result(_, _, Results, Owners) :-
+    member(witness(infeasibility(Owners, _, _, _)), Results),
+    !.
+refusing_result(Members, Constraints, _, [Owner]) :-
+    member(m(_, _, _, Key, Scope, _, _, includes, Assumed, _), Members),
+    member(rc(m(_, Owner, _, Key, RequiredScope, _, _, Op, Required, _), applies, false), Constraints),
+    kb:scope_intersects(Scope, RequiredScope),
+    set_refused(Op, Required, Assumed),
+    !.
+
+set_refused(excludes, Excluded, Assumed) :-
+    member(Value, Assumed),
+    named_in(Value, Excluded),
+    !.
+set_refused(Op, Allowed, Assumed) :-
+    memberchk(Op, [eq, subset_of]),
+    member(Value, Assumed),
+    \+ named_in(Value, Allowed),
+    !.
+
+% Set members compare by text: a string and an atom that spell it are one.
+named_in(Value, Members) :-
+    is_list(Members),
+    format(string(Text), '~w', [Value]),
+    member(Member, Members),
+    format(string(Text), '~w', [Member]),
+    !.
 
 %% scenario_grounding_facts(+ScenarioId, -FactIds)
 % The facts that ground (requires_rule, requires_predicate, requires_property)

@@ -145,7 +145,7 @@ function createMockSessionDeps() {
     PrologProcess: function (this: Record<string, unknown>) {
       Object.assign(this, mockPrologProcessInstance);
       return this;
-    } as unknown as typeof import("@getkibi/cli/prolog").PrologProcess,
+    } as unknown as typeof import("@getkibi/runtime").PrologProcess,
     copyCleanSnapshot: mockCopyCleanSnapshot,
     createRequire: mockCreateRequire,
     fs: {
@@ -688,7 +688,7 @@ describe.serial("session module", () => {
           instances.push(instance);
           Object.assign(this, instance);
           return this;
-        } as unknown as typeof import("@getkibi/cli/prolog").PrologProcess,
+        } as unknown as typeof import("@getkibi/runtime").PrologProcess,
       });
 
       const first = await session.ensureProlog();

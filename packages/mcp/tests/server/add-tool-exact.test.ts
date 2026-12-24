@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, mock, test } from "bun:test";
-import type { PrologPort } from "@getkibi/cli/operations/runtime-types";
+import type { PrologPort } from "@getkibi/runtime";
 import type { RuntimeOperationSpec } from "@getkibi/runtime";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 

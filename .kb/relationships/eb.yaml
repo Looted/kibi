@@ -552,6 +552,13 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-9808621735ce
+  - type: executable_for
+    from: SYM-kibi-test-strength-primitives-verifier
+    to: TEST-kibi-test-strength-primitives
+    created_at: 2026-12-23T04:13:31.276Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-9f4a126646cd
   - type: constrains
     from: REQ-plugin-onboarding-tokenizer-preprocessing
     to: FACT-SUBJ-kibi-plugin-onboarding

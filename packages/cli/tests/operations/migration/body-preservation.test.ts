@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import { mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
-import { load as loadYaml } from "js-yaml";
+import { parseYaml as loadYaml } from "../../../src/utils/yaml-frontmatter.js";
 import { migrateCommand } from "../../../src/commands/migrate.js";
 import { legacyRequirementSemanticText } from "../../../src/extractors/markdown.js";
 import { sliceFrontmatter } from "../../../src/operations/migration/kb-sources.js";

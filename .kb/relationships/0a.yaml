@@ -629,3 +629,24 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-1b3e68f6d36c
+  - type: implements
+    from: SYM-bash-command-command-deleted-paths
+    to: REQ-stop-shared-hook-engine-remind-agent
+    created_at: 2026-12-24T00:50:06.817Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-93a64aeadd41
+  - type: covered_by
+    from: SYM-bash-command-command-deleted-paths
+    to: TEST-agent-core-hook-engine
+    created_at: 2026-12-24T00:50:06.845Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-ec5499f21dc9
+  - type: covered_by
+    from: SYM-bash-command-command-deleted-paths
+    to: TEST-shared-stop-reminder-end-to-end
+    created_at: 2026-12-24T01:05:12.552Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-fec0ffd12fb9

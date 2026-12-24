@@ -18,7 +18,12 @@
 import * as path from "node:path";
 import * as vscode from "vscode";
 import { resolveSymbolsManifestPaths } from "./shared/manifestResolver";
-import { type SymbolEntry, type SymbolIndex, buildIndex } from "./symbolIndex";
+import {
+  type SymbolEntry,
+  type SymbolIndex,
+  buildIndex,
+  symbolRelationships,
+} from "./symbolIndex";
 
 // queryRelationshipsViaCli is provided by ./symbolIndex
 
@@ -105,7 +110,12 @@ export class KibiCodeActionProvider implements vscode.CodeActionProvider {
       action.command = {
         command: "kibi.browseLinkedEntities",
         title: "Browse linked entities",
-        arguments: [sym.id, sym.links, sym.sourceFile, sym.sourceLine],
+        arguments: [
+          sym.id,
+          symbolRelationships(sym),
+          sym.sourceFile,
+          sym.sourceLine,
+        ],
       };
       actions.push(action);
     }

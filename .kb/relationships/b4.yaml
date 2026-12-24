@@ -636,6 +636,13 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-ed98142f2e11
+  - type: verified_by
+    from: REQ-yaml-kibi-rewrites-keep-every-timestamp
+    to: TEST-yaml-rewrite-utc-timestamps
+    created_at: 2026-12-22T21:09:57.857Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-4d32c3691351
   - type: executable_for
     from: SYM-cli-logged-git-calls
     to: TEST-source-analysis-v2-contract
@@ -650,3 +657,80 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-768752579e6d
+  - type: constrains
+    from: REQ-yaml-kibi-rewrites-keep-every-timestamp
+    to: FACT-subject-kibi-yaml-rewrite
+    created_at: 2026-12-23T22:28:25.106Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-80f7870b055a
+  - type: specified_by
+    from: REQ-yaml-kibi-rewrites-keep-every-timestamp
+    to: SCEN-yaml-rewrite-utc-timestamps
+    created_at: 2026-12-23T22:28:25.209Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-ad7b0ad592b4
+  - type: specified_by
+    from: REQ-yaml-kibi-rewrites-keep-every-timestamp
+    to: SCEN-NEG-yaml-rewrite-utc-timestamps
+    created_at: 2026-12-23T22:32:41.686Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-37713b613bf9
+  - type: requires_property
+    from: REQ-yaml-kibi-rewrites-keep-every-timestamp
+    to: FACT-kibi-yaml-rewrite-timestamps-without-z
+    created_at: 2026-12-23T22:33:42.190Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-e494c321bc51
+  - type: constrains
+    from: REQ-kibi-adr-ledger-boundary
+    to: FACT-kibi-adr-evidence-subject
+    created_at: 2026-12-24T02:27:53.489Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-a12d2280b210
+  - type: requires_property
+    from: REQ-kibi-adr-ledger-boundary
+    to: FACT-kibi-adr-ledger-matches-statement
+    created_at: 2026-12-24T02:27:53.528Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-ef14728c12f0
+  - type: specified_by
+    from: REQ-kibi-adr-ledger-boundary
+    to: SCEN-kibi-adr-ledger-matches-statement
+    created_at: 2026-12-24T02:27:53.586Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-80c5fdba1068
+  - type: specified_by
+    from: REQ-kibi-adr-ledger-boundary
+    to: SCEN-kibi-adr-ledger-drifted
+    created_at: 2026-12-24T02:27:53.636Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-fb10593aebec
+  - type: verified_by
+    from: REQ-kibi-adr-ledger-boundary
+    to: TEST-kibi-adr-evidence-ladder
+    created_at: 2026-12-24T02:27:53.655Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-bf568eff1d5b
+  - type: requires_property
+    from: REQ-yaml-kibi-rewrites-keep-every-timestamp
+    to: FACT-kibi-yaml-rewrite-untouched-timestamps-changed
+    created_at: 2026-12-24T07:55:11.680Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-c1ca089855dc
+  - type: specified_by
+    from: REQ-yaml-kibi-rewrites-keep-every-timestamp
+    to: SCEN-NEG-yaml-upsert-untouched-timestamps
+    created_at: 2026-12-24T07:57:20.313Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-cde1b029b8e8

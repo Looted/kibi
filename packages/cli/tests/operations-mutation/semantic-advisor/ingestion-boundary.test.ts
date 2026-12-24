@@ -990,3 +990,20 @@ describe("assertLogicalGroundingClaimKeys", () => {
     ]);
   });
 });
+
+describe("when an ADR is checked", () => {
+  const applicable = (properties: Props, type = "adr") =>
+    validateSemanticInventoryBoundary(
+      { type, id: "ADR-a", properties },
+      [],
+      receipt(),
+    ).applicable;
+  const ledger = { status: "accepted", semantic_inventory: [] };
+
+  test("only while it holds and carries a ledger", () => {
+    expect(applicable(ledger)).toBe(true);
+    expect(applicable({ status: "accepted", semantic_text: TEXT })).toBe(false);
+    expect(applicable({ ...ledger, status: "rejected" })).toBe(false);
+    expect(applicable(ledger, "fact")).toBe(false);
+  });
+});

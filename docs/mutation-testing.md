@@ -231,11 +231,11 @@ by every `*.test.ts` under `packages/mcp/tests`. The suite starts real Kibi
 engines, so `.github/workflows/mutation-mcp.yml` installs the pipeline-built
 SWI-Prolog, and one `bun test` run may take up to five minutes (the whole
 suite takes about two and a half). A whole run takes about two and a half
-hours on one runner, so CI splits it into five parallel jobs:
-`MCP_MUTATION_SHARDS` lists four groups of costly modules, and the fifth job
+hours on one runner, so CI splits it into four parallel jobs:
+`MCP_MUTATION_SHARDS` lists three groups of costly modules, and the fourth job
 takes every other file. `MCP_MUTATION_SHARD=<n>` selects a job's files
 locally; without it one run mutates the whole package. A new source file
-lands in the fifth job. Tests that change `process.env` must set
+lands in the fourth job. Tests that change `process.env` must set
 and delete keys in place and restore them (`tests/helpers/process-env.ts`):
 replacing the object detaches `os.tmpdir()` from `TMPDIR` for the rest of the
 run.
@@ -326,7 +326,6 @@ production runtime; the remaining excluded mutants fall into these groups:
 
 | Where | Equivalence argument |
 | --- | --- |
-| `packages/runtime/src/skill-system/validation.ts` | `readFileSync(SKILL.md, "")` yields a Buffer under both runtimes, and gray-matter parses a Buffer identically to a string (verified empirically under Node and Bun) — no test can distinguish. |
 | `packages/runtime/src/skill-operations.ts` | — (killed: an interaction test now pins the `hash.update(body, "utf8")` call via a crypto spy). |
 | `packages/runtime/src/skill-system/validation.ts` | `"utf8"` read encoding is identical to Bun's empty encoding (verified). |
 | `packages/runtime/src/skill-system/loader.ts` | Module-init skills-directory literal (per-test coverage attribution impossible; behavior pinned by the canonical-usage test); `listRoots` directory filter and the empty declared-resources fallback are observationally equivalent. |

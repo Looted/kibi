@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "requirementId": "REQ-prolog-rpc-entity-properties",
+  "sourceFile": "packages/core/src/rpc_server.pl",
+  "symbol": "dispatch_rpc_json",
+  "verdict": "holds",
+  "testId": "TEST-prolog-rpc-entity-shape",
+  "note": "get_entity and list_entities are answered through handle_rpc, which builds every props object with props_to_json_dict, so relationship keys are lists of target ids.",
+  "statementHash": "sha256:547f9e8ee48fec4978da9653bbf8b95caf34b7a68a2e84cf3c8433d493d31356",
+  "codeHash": "sha256:65325a9ab6ee689a55178d5c3e14c143b21ea8dc51a1cb8016eb4db2a276bdd6",
+  "recordedAt": "2026-12-24T09:22:29.038Z"
+}

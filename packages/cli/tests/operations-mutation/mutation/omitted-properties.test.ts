@@ -79,6 +79,24 @@ describe("withStoredOmittedProperties", () => {
     });
   });
 
+  test("inherits an ADR's authored claim ledger, which Kibi does not derive", async () => {
+    const stored = {
+      type: "adr",
+      semantic_text: "Ids must stay unique.",
+      semantic_inventory: ["clause"],
+      logic_claims: ["ids.unique"],
+    };
+    const result = await withStoredOmittedProperties(
+      { type: "adr", id: "ADR-1", properties: {} } as unknown as UpsertInput,
+      lookupOf(stored),
+    );
+    expect(result.properties).toStrictEqual({
+      semantic_text: "Ids must stay unique.",
+      semantic_inventory: ["clause"],
+      logic_claims: ["ids.unique"],
+    });
+  });
+
   test("treats missing input properties as empty", async () => {
     expect(
       await withStoredOmittedProperties(

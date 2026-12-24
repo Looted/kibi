@@ -1,5 +1,6 @@
-import { readFileSync } from "node:fs";
+import { readFileSync, statSync } from "node:fs";
 import * as path from "node:path";
+import { parse as parseYaml } from "yaml";
 import { getKbExistenceTargets, loadKbSyncPaths } from "./file-filter.js";
 
 // ── Shared types ────────────────────────────────────────────────────
@@ -15,109 +16,59 @@ export type SymbolsManifestRow = {
   relationships: Array<{ type: string; target: string }>;
 };
 
-// ── Lightweight YAML parser (symbols.yaml subset) ───────────────────
+// ── YAML parser (symbols.yaml via yaml v2) ──────────────────────────
 //
-// Handles:
-//   symbols:
-//     - id: SYM-xxx
-//       sourceFile: path/to/file
-//       links:
-//         - REQ-xxx
-//       relationships:
-//         - type: implements
-//           target: REQ-xxx
-//
-// And bare array format (no wrapping `symbols:` key):
-//     - id: SYM-xxx
-//       ...
-//
-// Values are trimmed after capture, so the patterns need no `\s*` before
-// them. Comment lines never match a pattern: every one starts with
-// whitespace followed by a key or `-`.
+// Parses both block-style and flow-style `.kb/symbols.yaml` manifests
+// (either `{ symbols: [...] }` or bare array `[...]`) without fragile
+// line-regex scraping.
 
-type ParsedEntry = Omit<SymbolsManifestRow, "sourceFile"> & {
-  sourceFile?: string;
-};
+/** The keys of a YAML value: anything but a mapping has none of the manifest's. */
+function asRecord(value: unknown): Record<string, unknown> {
+  return (value ?? {}) as Record<string, unknown>;
+}
 
 export function parseSymbolsYaml(content: string): SymbolsManifestRow[] {
+  let parsed: unknown;
+  try {
+    // A repeated key (a hand-resolved merge conflict) keeps its last value
+    // instead of discarding the whole manifest.
+    parsed = parseYaml(content, { uniqueKeys: false });
+  } catch {
+    return [];
+  }
+  const rawList = Array.isArray(parsed) ? parsed : asRecord(parsed).symbols;
+  if (!Array.isArray(rawList)) return [];
+
   const entries: SymbolsManifestRow[] = [];
-  let current: ParsedEntry | undefined;
-  let section: "links" | "relationships" | undefined;
-  // The relationship that a following `target:` line completes. It is added
-  // to the entry at once; incomplete ones are dropped when the entry ends.
-  let rel: { type: string; target: string } | undefined;
+  for (const item of rawList) {
+    const rec = asRecord(item);
+    const id = typeof rec.id === "string" ? rec.id.trim() : "";
+    const sourceFile =
+      typeof rec.sourceFile === "string" ? rec.sourceFile.trim() : "";
+    if (!id || !sourceFile) continue;
 
-  function flushEntry() {
-    if (current?.id && current.sourceFile) {
-      entries.push({
-        id: current.id,
-        sourceFile: current.sourceFile,
-        links: current.links,
-        relationships: current.relationships.filter(
-          (r) => r.type !== "" && r.target !== "",
-        ),
-      });
-    }
-  }
+    const links = Array.isArray(rec.links)
+      ? rec.links
+          .filter((entry): entry is string => typeof entry === "string")
+          .map((entry) => entry.trim())
+          .filter((entry) => /^REQ-[A-Za-z0-9_-]+$/.test(entry))
+      : [];
 
-  for (const raw of content.split(/\r?\n/)) {
-    // New entry: "  - id: ..."
-    const entryMatch = raw.match(/^\s+-\s+id:(.+)/);
-    if (entryMatch) {
-      flushEntry();
-      current = {
-        id: (entryMatch[1] as string).trim(),
-        links: [],
-        relationships: [],
-      };
-      section = undefined;
-      continue;
-    }
-
-    if (!current) continue;
-
-    const srcMatch = raw.match(/^\s+sourceFile:(.+)/);
-    if (srcMatch) {
-      current.sourceFile = (srcMatch[1] as string).trim();
-      section = undefined;
-      continue;
-    }
-
-    if (/^\s+links:\s*$/.test(raw)) {
-      section = "links";
-      continue;
-    }
-
-    if (/^\s+relationships:\s*$/.test(raw)) {
-      section = "relationships";
-      rel = undefined;
-      continue;
-    }
-
-    if (section === "links") {
-      // Link item: "      - REQ-xxx"
-      const linkMatch = raw.match(/^\s+-\s+(REQ-[A-Za-z0-9_-]+)\s*$/);
-      if (linkMatch) current.links.push(linkMatch[1] as string);
-      continue;
-    }
-
-    if (section === "relationships") {
-      // Relationship type: "      - type: implements"
-      const relTypeMatch = raw.match(/^\s+-\s+type:(.+)/);
-      if (relTypeMatch) {
-        rel = { type: (relTypeMatch[1] as string).trim(), target: "" };
-        current.relationships.push(rel);
-        continue;
-      }
-      // Relationship target: "        target: REQ-..."
-      const relTargetMatch = raw.match(/^\s+target:(.+)/);
-      if (relTargetMatch && rel) {
-        rel.target = (relTargetMatch[1] as string).trim();
+    const relationships: Array<{ type: string; target: string }> = [];
+    if (Array.isArray(rec.relationships)) {
+      for (const rel of rec.relationships) {
+        const relRec = asRecord(rel);
+        const type = typeof relRec.type === "string" ? relRec.type.trim() : "";
+        const target =
+          typeof relRec.target === "string" ? relRec.target.trim() : "";
+        if (type !== "" && target !== "") {
+          relationships.push({ type, target });
+        }
       }
     }
-  }
 
-  flushEntry();
+    entries.push({ id, sourceFile, links, relationships });
+  }
   return entries;
 }
 
@@ -142,11 +93,27 @@ function resolveDocPathIdentity(
 
 // ── Symbols file resolution ─────────────────────────────────────────
 
+// Parsing a large manifest takes hundreds of milliseconds and every edit asks
+// for it, so the rows are kept until the file's mtime or size changes.
+const manifestCache = new Map<
+  string,
+  { mtimeMs: number; size: number; rows: SymbolsManifestRow[] }
+>();
+
+function loadManifestRows(symbolsPath: string): SymbolsManifestRow[] {
+  const { mtimeMs, size } = statSync(symbolsPath);
+  const cached = manifestCache.get(symbolsPath);
+  if (cached?.mtimeMs === mtimeMs && cached.size === size) return cached.rows;
+  const rows = parseSymbolsYaml(readFileSync(symbolsPath, "utf8"));
+  manifestCache.set(symbolsPath, { mtimeMs, size, rows });
+  return rows;
+}
+
 /** Rows of the symbols manifest for one file. A missing manifest throws,
  *  which the callers treat like a file without links. */
 function readSymbolsRows(worktree: string, relPath: string) {
   const symbolsPath = path.join(worktree, loadKbSyncPaths(worktree).symbols);
-  return parseSymbolsYaml(readFileSync(symbolsPath, "utf8")).filter(
+  return loadManifestRows(symbolsPath).filter(
     (row) => row.sourceFile === relPath,
   );
 }

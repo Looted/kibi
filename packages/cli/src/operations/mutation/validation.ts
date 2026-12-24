@@ -2,6 +2,7 @@ import path from "node:path";
 import type { ErrorObject, ValidateFunction } from "ajv";
 import Ajv from "ajv";
 import { KbRejection } from "../../cli-errors.js";
+import { unstorableNumber } from "../../prolog/codec.js";
 import { proofReceiptHistoryErrors } from "../../public/proof-receipt.js";
 import entitySchema from "../../public/schemas/entity.js";
 import relationshipSchema from "../../public/schemas/relationship.js";
@@ -10,6 +11,7 @@ import {
   isAllowedGranularityReason,
 } from "../../public/symbol-granularity.js";
 import { schemaIssues } from "../../telemetry-details.js";
+import { writeTimestampsInUtc } from "../../utils/entity-timestamps.js";
 import {
   deriveFactClaimKey,
   semanticClaimKey,
@@ -363,6 +365,18 @@ export function validateUpsertInput(
       schemaIssues(errors),
     );
   }
+  // The schema admits numbers the store cannot hold.
+  for (const [field, value] of Object.entries(entity)) {
+    const required = unstorableNumber(field, value);
+    if (required !== undefined) {
+      throw new KbRejection(
+        "ENTITY_VALIDATION_FAILED",
+        `Entity validation failed: ${field} must be ${required}, not ${String(value)}`,
+        [{ rule: "unstorable_number", field }],
+      );
+    }
+  }
+  writeTimestampsInUtc(entity, carried);
   deriveFactClaimKey(entity);
   if (!carried.has("sourceFile")) validateSymbolSourceFile(entity);
   validateProofFilePaths(entity, carried);
@@ -572,7 +586,7 @@ function validateSemanticInventorySubjects(
 }
 
 /**
- * proof_exempt parks a current requirement outside E2E-proof scope. Without a
+ * proof_exempt parks a current requirement or ADR outside E2E-proof scope. Without a
  * reason the requirement would disappear from the proof ladder silently, so
  * the exemption only exists with its justification attached (mirrored in
  * requirement_proof.pl, which ignores an exemption without a reason).
@@ -580,13 +594,13 @@ function validateSemanticInventorySubjects(
 function validateProofExemptionPairing(
   entity: Readonly<Record<string, unknown>>,
 ): void {
-  // The schema admits proof_exempt only on a req, as a boolean.
+  // The schema admits proof_exempt only on a req or adr, as a boolean.
   if (entity.proof_exempt !== true) return;
   const reason = entity.proof_exempt_reason;
   if (typeof reason !== "string" || reason.trim() === "") {
     throw new KbRejection(
       "ENTITY_VALIDATION_FAILED",
-      "Entity validation failed: proof_exempt requires a non-empty proof_exempt_reason explaining why the requirement is outside E2E-proof scope",
+      `Entity validation failed: proof_exempt requires a non-empty proof_exempt_reason explaining why the ${entity.type === "adr" ? "ADR" : "requirement"} is outside E2E-proof scope`,
       [{ rule: "required", field: "proof_exempt_reason" }],
     );
   }

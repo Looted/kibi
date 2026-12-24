@@ -671,3 +671,31 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-5f92f45dd3fe
+  - type: implements
+    from: SYM-catalog-with-contract-defaults
+    to: REQ-kibi-operation-interface-parity
+    created_at: 2026-12-22T23:25:07.211Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-04b426f518a7
+  - type: covered_by
+    from: SYM-catalog-with-contract-defaults
+    to: TEST-kibi-operation-interface-parity
+    created_at: 2026-12-22T23:25:07.270Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-1ac38290ba94
+  - type: verified_by
+    from: SCEN-NEG-shared-workspace-ownership
+    to: TEST-shared-workspace-ownership-end-to-end
+    created_at: 2026-12-23T22:50:24.432Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-c30fba679b75
+  - type: assumes
+    from: SCEN-NEG-shared-workspace-ownership
+    to: FACT-NEG-workspace-ownership-misjudged-files
+    created_at: 2026-12-23T22:59:05.727Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-90e6b1eb5b18

@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "requirementId": "REQ-shared-workspace-ownership-check-resolve-symlinks",
+  "sourceFile": "packages/vibe/bin/hooks/kibi-file-context.mjs",
+  "symbol": "editContext",
+  "verdict": "holds",
+  "testId": "TEST-e2e-agent-hooks-nested-checkout",
+  "note": "It looks a file up only through toRepoRelative, whose shared path check resolves symlinks and refuses files below a nested checkout.",
+  "statementHash": "sha256:7761aee9742ce05a734524496f836f64c3b69d5db883dfb6a9806947aba45f22",
+  "codeHash": "sha256:d5c367647f5bda294b15b921a53dba7454b67906101cf11289ed0abc89102dcd",
+  "recordedAt": "2026-12-23T17:35:22.512Z"
+}

@@ -1,3 +1,5 @@
+% GENERATED FROM packages/cli/src/public/schemas/domain-zod.ts - DO NOT EDIT.
+% Run `bun --filter @getkibi/cli run schema:generate` to regenerate.
 % Module: kibi_relationships
 % Relationship type definitions and valid entity combinations
 :- module(kibi_relationships, [relationship_type/1, valid_relationship/3, relationship_metadata/1]).
@@ -28,9 +30,12 @@ relationship_type(exempts).
 valid_relationship(depends_on, req, req).
 valid_relationship(executable_for, symbol, test).
 valid_relationship(specified_by, req, scenario).
+valid_relationship(specified_by, adr, scenario).
 valid_relationship(verified_by, req, test).
+valid_relationship(verified_by, adr, test).
 valid_relationship(verified_by, scenario, test).
 valid_relationship(validates, test, req).
+valid_relationship(validates, test, adr).
 valid_relationship(validates, test, scenario).
 valid_relationship(implements, symbol, req).
 valid_relationship(covered_by, symbol, test).
@@ -42,9 +47,13 @@ valid_relationship(guards, flag, req).
 valid_relationship(publishes, symbol, event).
 valid_relationship(consumes, symbol, event).
 valid_relationship(constrains, req, fact).
+valid_relationship(constrains, adr, fact).
 valid_relationship(requires_property, req, fact).
+valid_relationship(requires_property, adr, fact).
 valid_relationship(requires_predicate, req, fact).
+valid_relationship(requires_predicate, adr, fact).
 valid_relationship(requires_rule, req, fact).
+valid_relationship(requires_rule, adr, fact).
 
 %% assumes(+ScenarioId, +FactId)
 %% The scenario's outcome depends on the property_value fact holding (for

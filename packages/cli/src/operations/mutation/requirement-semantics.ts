@@ -9,8 +9,11 @@ import {
   validateSemanticInventoryBoundary,
 } from "../semantic-advisor/ingestion-boundary.js";
 import {
+  carriesSemanticLedger,
+  claimEntityNoun,
   isRecord,
   semanticSourceOf,
+  statesClaims,
   stringValue,
 } from "../semantic-advisor/shared.js";
 import {
@@ -46,14 +49,14 @@ function suppliesSemanticContract(
 }
 
 async function storedRequirement(
-  id: string,
+  input: UpsertInput,
   lookup: StoredEntityLookup,
   staged: StagedUpsertState | undefined,
 ): Promise<Readonly<Record<string, unknown>> | undefined> {
   // An earlier step of the same plan that writes this entity is its history.
-  const planned = staged?.entities.get(id);
+  const planned = staged?.entities.get(input.id);
   if (planned !== undefined)
-    return planned.type === "req" ? planned : undefined;
+    return planned.type === input.type ? planned : undefined;
   return (await lookup.entity()) ?? undefined;
 }
 
@@ -77,10 +80,10 @@ export async function withStoredRequirementSemantics(
   staged?: StagedUpsertState,
   lookup: StoredEntityLookup = storedEntityLookup(prolog, input.id, input.type),
 ): Promise<UpsertInput> {
-  if (input.type !== "req") return input;
+  if (!statesClaims(input.type)) return input;
   const properties = input.properties ?? {};
   if (suppliesSemanticContract(properties)) return input;
-  const stored = await storedRequirement(input.id, lookup, staged);
+  const stored = await storedRequirement(input, lookup, staged);
   if (stored === undefined) return input;
   // Title and text_ref are prose only while they are the semantic source.
   // Once the stored ledger reads semantic_text, changing either (renaming the
@@ -123,17 +126,6 @@ const BOUNDARY_FIELDS = [
   ...SEMANTIC_CONTRACT_FIELDS,
 ] as const;
 
-/** Whether a requirement states an inventory contract sync always checks. */
-function advertisesSemanticContract(
-  properties: Readonly<Record<string, unknown>>,
-): boolean {
-  return (
-    properties.semantic_inventory_version !== undefined ||
-    properties.semantic_source_hash !== undefined ||
-    properties.semantic_inventory !== undefined
-  );
-}
-
 function boundaryOf(
   input: UpsertInput,
   properties: Readonly<Record<string, unknown>>,
@@ -172,8 +164,8 @@ export async function assertStoredRequirementBoundary(
   staged?: StagedUpsertState,
   lookup: StoredEntityLookup = storedEntityLookup(prolog, input.id, input.type),
 ): Promise<void> {
-  if (input.type !== "req") return;
-  const stored = await storedRequirement(input.id, lookup, staged);
+  if (!statesClaims(input.type)) return;
+  const stored = await storedRequirement(input, lookup, staged);
   if (stored === undefined) return;
   const before: Record<string, unknown> = {};
   for (const field of BOUNDARY_FIELDS) {
@@ -188,7 +180,7 @@ export async function assertStoredRequirementBoundary(
   if (after.errors.length === 0) return;
   if (lookup.keepsSemanticBaseline !== undefined) {
     if (
-      !advertisesSemanticContract(written) &&
+      !carriesSemanticLedger(written) &&
       lookup.keepsSemanticBaseline(after.sourceHash)
     )
       return;
@@ -198,7 +190,7 @@ export async function assertStoredRequirementBoundary(
   }
   throw new KbRejection(
     "INCOMPLETE_PROPOSITIONS",
-    `Proposition-complete ingestion failed: ${input.id} would be written as a current requirement without a complete proposition inventory (${after.errors.join("; ")}). Leave semantic_inventory_version, semantic_source_field, semantic_source_hash and logic_claims out of this kb_upsert so Kibi derives them from the prose, sending semantic_inventory entries ({claim_key, status, subjects}) only for the claims you classify, or retire the requirement through a superseding one instead.`,
+    `Proposition-complete ingestion failed: ${input.id} would be written as a current ${claimEntityNoun(input.type)} without a complete proposition inventory (${after.errors.join("; ")}). Leave semantic_inventory_version, semantic_source_field, semantic_source_hash and logic_claims out of this kb_upsert so Kibi derives them from the prose, sending semantic_inventory entries ({claim_key, status, subjects}) only for the claims you classify, or retire the ${claimEntityNoun(input.type)} through a superseding one instead.`,
   );
 }
 
@@ -394,7 +386,7 @@ export async function withServerSemanticInventory(
   staged?: StagedUpsertState,
   lookup: StoredEntityLookup = storedEntityLookup(prolog, input.id, input.type),
 ): Promise<{ input: UpsertInput; applied?: readonly ServerInventoryEntry[] }> {
-  if (input.type !== "req") return { input };
+  if (!statesClaims(input.type)) return { input };
   const sentProperties = sent.properties ?? {};
   if (
     CONTRACT_FIELDS.some((field) => sentProperties[field] !== undefined) ||
@@ -410,7 +402,7 @@ export async function withServerSemanticInventory(
   const alone = boundaryOf(input, own, relationships);
   if (!partial && alone.applicable && alone.errors.length === 0)
     return { input };
-  const stored = await storedRequirement(input.id, lookup, staged);
+  const stored = await storedRequirement(input, lookup, staged);
   const recorded: Record<string, unknown> = {};
   for (const field of BOUNDARY_FIELDS) {
     if (stored?.[field] !== undefined) recorded[field] = stored[field];

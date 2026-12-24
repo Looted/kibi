@@ -437,6 +437,13 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-903abbfe8f1d
+  - type: relates_to
+    from: SCEN-capability-method-receiver
+    to: REQ-every-capability-method-validated-plugin-run
+    created_at: 2026-12-22T23:24:54.912Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-1bbe2e562d46
   - type: constrains
     from: REQ-search-full-typed-ranking-pool
     to: FACT-SUBJ-REQ-MCP-SEARCH-DISCOVERY

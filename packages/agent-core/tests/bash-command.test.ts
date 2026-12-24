@@ -5,6 +5,8 @@ import os from "node:os";
 import path from "node:path";
 
 import {
+  commandCreatedPaths,
+  commandDeletedPaths,
   commandEditPaths,
   commandFilePaths,
   commandReadViews,
@@ -319,6 +321,17 @@ describe("files a command changed", () => {
     } finally {
       process.env.PATH = original;
     }
+  });
+
+  test("files of a nested checkout are not the workspace's", () => {
+    const root = workspace([]);
+    git(root, "init", "-q");
+    write(root, "own.ts", "a\n");
+    write(root, "worktree/a.ts", "a\n");
+    git(path.join(root, "worktree"), "init", "-q");
+    write(root, "lib/.kb/manifest.json", "{}\n");
+    write(root, "lib/b.ts", "b\n");
+    expect(filesChangedSince(root, 0)).toStrictEqual(["own.ts"]);
   });
 
   test("nothing outside a git work tree", () => {
@@ -1036,5 +1049,40 @@ describe("shell tool calls", () => {
     expect(commandReadViews("sed -f rules.sed src/a.ts", root)).toStrictEqual([
       { absolute: path.join(root, "src/a.ts"), directory: false },
     ]);
+  });
+});
+
+describe("files a command creates or removes", () => {
+  test("reads only the length of a command it scans", () => {
+    const long = `${" ".repeat(20_000)}echo > x.ts; rm a.ts`;
+    const root = workspace(["a.ts"]);
+    expect(commandCreatedPaths(long, root)).toStrictEqual([]);
+    spawnSync("git", ["init", "--quiet"], { cwd: root });
+    spawnSync("git", ["add", "-A"], { cwd: root });
+    spawnSync(
+      "git",
+      [
+        "-c",
+        "user.name=t",
+        "-c",
+        "user.email=t@e.invalid",
+        "commit",
+        "-qm",
+        "s",
+      ],
+      { cwd: root },
+    );
+    fs.rmSync(path.join(root, "a.ts"));
+    expect(commandDeletedPaths("rm a.ts", root, root)).toStrictEqual([
+      path.join(fs.realpathSync(root), "a.ts"),
+    ]);
+    expect(commandDeletedPaths(long, root, root)).toStrictEqual([]);
+    // A command that names nothing removed nothing.
+    expect(commandDeletedPaths("ls", root, root)).toStrictEqual([]);
+  });
+
+  test("finds no removal where Git cannot run", () => {
+    const gone = path.join(tempDir("kibi-claude-bash-"), "gone");
+    expect(commandDeletedPaths("rm a.ts", gone, gone)).toStrictEqual([]);
   });
 });

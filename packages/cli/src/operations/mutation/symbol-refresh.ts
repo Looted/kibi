@@ -7,7 +7,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import * as path from "node:path";
-import { load as parseYaml } from "js-yaml";
+import { parseYaml as parseYaml } from "../../utils/yaml-frontmatter.js";
 import {
   CoordinateArtifactError,
   type SymbolCoordinateWriteEntry,

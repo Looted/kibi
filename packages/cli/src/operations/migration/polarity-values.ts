@@ -1,6 +1,6 @@
 import path from "node:path";
 import { isDeepStrictEqual } from "node:util";
-import { load as loadYaml } from "js-yaml";
+import { parseYaml as loadYaml } from "../../utils/yaml-frontmatter.js";
 import {
   listLaneMarkdownSources,
   sliceFrontmatter,
@@ -23,7 +23,7 @@ export function planPolarityValueBackfill(
     try {
       data = loadYaml(slice.text) as Record<string, unknown> | null;
     } catch (error) {
-      // js-yaml throws YAMLException, an Error.
+      // The YAML parser throws Error instances.
       throw new Error(
         `Cannot migrate fact ${file.relativePath}: ${(error as Error).message}`,
       );

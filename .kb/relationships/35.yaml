@@ -559,3 +559,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-e794614695ee
+  - type: implements
+    from: SYM-skill-loader-bundled-skills-dir-for
+    to: REQ-reusable-skill-subsystem
+    created_at: 2026-12-22T23:49:08.107Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-8e99a30963fd
+  - type: covered_by
+    from: SYM-skill-loader-bundled-skills-dir-for
+    to: TEST-skill-cli-load-validate
+    created_at: 2026-12-22T23:49:08.169Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-87788c31b61b

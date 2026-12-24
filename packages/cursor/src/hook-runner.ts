@@ -75,7 +75,11 @@ import {
   fileKnowledgeSnippet,
   implementedRequirementIds,
 } from "@getkibi/agent-core/snippets";
-import { resolveKibiWorkspace } from "@getkibi/agent-core/workspace-optin";
+import {
+  isOwnedByWorkspace,
+  realPathOf,
+  resolveKibiWorkspace,
+} from "@getkibi/agent-core/workspace-optin";
 import { preEditGuidance, readGuidance, writeGuidance } from "./guidance.js";
 import { parseHookInput } from "./hook-input.js";
 import {
@@ -398,9 +402,38 @@ function resolveWorkspaceRoot(
   return input.workspaceRoots?.[0] ?? input.cwd ?? process.cwd();
 }
 
-/** The workspace-relative paths among `paths` whose edits are tracked. */
-function trackedPaths(paths: readonly string[], cwd: string): string[] {
+/**
+ * True for a file of a checkout nested in the workspace, such as a Git
+ * worktree under `.worktrees/<branch>/`: this workspace says nothing about it.
+ */
+function inNestedCheckout(
+  workspaceRoot: string,
+  base: string,
+  candidate: string,
+): boolean {
+  const absolute = path.resolve(base, candidate);
+  // Below the root as written, or once symlinks are resolved: the root and the
+  // file may be spelled through different aliases.
+  const below = (
+    [
+      [path.resolve(workspaceRoot), absolute],
+      [realPathOf(workspaceRoot), realPathOf(absolute)],
+    ] as const
+  ).some(([root, file]) => !path.relative(root, file).startsWith(".."));
+  return below && !isOwnedByWorkspace(workspaceRoot, absolute);
+}
+
+/**
+ * The workspace-relative paths among `paths` whose edits are tracked. A nested
+ * checkout is recognised from `base`, the folder the tool ran in.
+ */
+function trackedPaths(
+  paths: readonly string[],
+  cwd: string,
+  base: string,
+): string[] {
   return paths
+    .filter((candidate) => !inNestedCheckout(cwd, base, candidate))
     .map((candidate) => toRepoRelativePath(candidate, cwd))
     .filter(
       (candidate) =>
@@ -411,13 +444,14 @@ function trackedPaths(paths: readonly string[], cwd: string): string[] {
 
 function resolvePrimaryPath(
   input: ReturnType<typeof parseHookInput>,
+  workspaceRoot: string,
 ): string | undefined {
-  if (input.filePath) {
-    return input.filePath;
-  }
-
-  const explicitPaths = extractExplicitPathFields(input.toolInput);
-  return explicitPaths[0];
+  const primary =
+    input.filePath || extractExplicitPathFields(input.toolInput)[0];
+  return primary &&
+    !inNestedCheckout(workspaceRoot, input.cwd ?? workspaceRoot, primary)
+    ? primary
+    : undefined;
 }
 
 export async function runHook(
@@ -505,6 +539,9 @@ export async function runHook(
         const guarded =
           kibiReady && isEditLikeTool(input.toolName)
             ? extractEditedPaths(input.toolInput)
+                .filter(
+                  (target) => !inNestedCheckout(cwd, input.cwd ?? cwd, target),
+                )
                 .map((target) =>
                   guardedChangeOf({
                     workspaceRoot: cwd,
@@ -516,7 +553,9 @@ export async function runHook(
                 .find((change) => change !== undefined)
             : undefined;
         if (guarded) return { agent_message: guardedNotice(guarded, trace) };
-        const explicitPaths = extractExplicitPathFields(input.toolInput);
+        const explicitPaths = extractExplicitPathFields(input.toolInput).filter(
+          (target) => !inNestedCheckout(cwd, input.cwd ?? cwd, target),
+        );
         const hasDirectKbEdit =
           kibiReady &&
           isEditLikeTool(input.toolName) &&
@@ -568,7 +607,7 @@ export async function runHook(
           }
         }
 
-        const primaryPath = resolvePrimaryPath(input);
+        const primaryPath = resolvePrimaryPath(input, cwd);
         if (kibiReady && !isKnownEditableTool(input.toolName)) {
           const { reads, admits } = toolReads(
             input.toolName,
@@ -683,7 +722,7 @@ export async function runHook(
       }
 
       case "beforeReadFile": {
-        const primaryPath = resolvePrimaryPath(input);
+        const primaryPath = resolvePrimaryPath(input, cwd);
         if (!primaryPath || !kibiReady) {
           return { permission: "allow" };
         }
@@ -755,7 +794,7 @@ export async function runHook(
 
         const explicitPaths = extractExplicitPathFields(input.toolInput);
         if (isKnownEditableTool(input.toolName)) {
-          const dirtyPaths = trackedPaths(explicitPaths, cwd);
+          const dirtyPaths = trackedPaths(explicitPaths, cwd, input.cwd ?? cwd);
 
           if (dirtyPaths.length > 0) {
             addDirtyPaths(stateDir, dirtyPaths);
@@ -769,6 +808,7 @@ export async function runHook(
         // no pre-edit hook saw the edit.
         const shellEdits = trackedPaths(
           shellToolEditPaths(input.toolName, input.toolInput, input.cwd ?? cwd),
+          cwd,
           cwd,
         );
         let shellNote: string | undefined;
@@ -800,7 +840,7 @@ export async function runHook(
           return { additional_context: shellNote };
         }
 
-        const primaryPath = resolvePrimaryPath(input);
+        const primaryPath = resolvePrimaryPath(input, cwd);
         if (!primaryPath) {
           return emptyResult();
         }

@@ -465,6 +465,13 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-78a5a9f831f8
+  - type: validates
+    from: TEST-kibi-hook-src-directory-names
+    to: SCEN-kibi-hook-src-directory-names
+    created_at: 2026-12-23T03:32:51.535Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-d035bdd87cc9
   - type: constrains
     from: REQ-check-call-scoped-authored-snapshot
     to: FACT-check-collectors-subject
@@ -507,3 +514,31 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-3dd93519bf8e
+  - type: executable_for
+    from: SYM-test-shared-workspace-ownership-end-to-end
+    to: TEST-shared-workspace-ownership-end-to-end
+    created_at: 2026-12-23T22:50:20.265Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-aecf62354664
+  - type: implements
+    from: SYM-inventory-rederive-apply-inventory-rederivation-dropping-grounding
+    to: REQ-kibi-schema6-migration-v2
+    created_at: 2026-12-24T03:51:00.166Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-44a7c920c120
+  - type: covered_by
+    from: SYM-inventory-rederive-apply-inventory-rederivation-dropping-grounding
+    to: TEST-kibi-schema6-migration
+    created_at: 2026-12-24T03:51:00.198Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-da6afc0f0ed9
+  - type: covered_by
+    from: SYM-inventory-rederive-apply-inventory-rederivation-dropping-grounding
+    to: TEST-kibi-schema6-migration-cli
+    created_at: 2026-12-24T03:51:00.213Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-98072650e45f

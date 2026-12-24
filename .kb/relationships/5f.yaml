@@ -371,6 +371,34 @@ relationships:
     source: mcp://kibi/upsert
     id: rel-7ebe95b91f22
   - type: implements
+    from: SYM-mcp-launcher-mcp-launch-plan
+    to: REQ-shared-mcp-launch-plan-run-kibi
+    created_at: 2026-12-23T00:21:27.721Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-2396ec8b5cea
+  - type: covered_by
+    from: SYM-mcp-launcher-mcp-launch-plan
+    to: TEST-agent-core-mcp-launch-plan
+    created_at: 2026-12-23T00:21:27.736Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-caae50e0667f
+  - type: implements
+    from: SYM-yaml-stringify-yaml
+    to: REQ-yaml-kibi-rewrites-keep-every-timestamp
+    created_at: 2026-12-22T21:10:03.652Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-fa2c414dc206
+  - type: covered_by
+    from: SYM-yaml-stringify-yaml
+    to: TEST-yaml-rewrite-utc-timestamps
+    created_at: 2026-12-22T21:10:03.687Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-9ed36396fde2
+  - type: implements
     from: SYM-builtin-onboarding-harvester-create-builtin-onboarding-harvester
     to: REQ-onboarding-harvester-validation-and-builtin
     created_at: 2026-12-22T11:04:26.701Z
@@ -384,3 +412,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-5a0955e67b45
+  - type: covered_by
+    from: SYM-mcp-launcher-mcp-launch-plan
+    to: TEST-shared-mcp-launch-plan-end-to-end
+    created_at: 2026-12-23T22:56:10.894Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-ba0d0321dc84

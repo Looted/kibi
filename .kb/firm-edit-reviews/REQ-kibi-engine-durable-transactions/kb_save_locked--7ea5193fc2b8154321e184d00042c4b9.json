@@ -4,11 +4,11 @@
   "sourceFile": "packages/core/src/kb.pl",
   "symbol": "kb_save_locked",
   "verdict": "keeps",
-  "note": "The only change to the file is that literal_to_value parses bracketed text into a list for schema list properties alone. The save path writes stored triples and does not decode property values.",
+  "note": "The attach-time repair now finds doubled triples by comparing the graph's own triples instead of an rdf/3 count. The save path is untouched.",
   "statementHash": "sha256:3abf43ef211d26db65f5890f30418e3bc6de674d9fd89f0c902a9d821b4200e1",
-  "codeHash": "sha256:3ad1e83929fa8e43df78ff24c0a1b32bd7d1a010706d5003662159480389700a",
+  "codeHash": "sha256:934e6c4bd62816e11a7feedbd5aabbd8140da18398f4822ed3740c49cc6bd828",
   "startLine": 1,
-  "endLine": 4191,
-  "stripFrom": 4191,
-  "recordedAt": "2026-12-23T19:53:43.379Z"
+  "endLine": 4202,
+  "stripFrom": 4202,
+  "recordedAt": "2026-12-23T23:19:01.551Z"
 }

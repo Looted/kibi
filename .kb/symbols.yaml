@@ -4229,21 +4229,6 @@ symbols:
         target: TEST-mcp-suggest-predicates
       - type: implements
         target: REQ-mcp-suggest-predicates
-  - id: SYM-handleKbSymbolsRefresh
-    title: handleKbSymbolsRefresh
-    status: active
-    sourceFile: packages/mcp/src/tools/symbols.ts
-    granularity_reason: legacy-link
-    symbol_role: behavioral
-    relationships:
-      - type: covered_by
-        target: TEST-005
-      - type: covered_by
-        target: TEST-agent-kibi-interface-selection
-      - type: covered_by
-        target: TEST-kibi-change-to-proof-plan-compiler
-      - type: implements
-        target: REQ-002
   - id: SYM-handleKbUpsert
     title: handleKbUpsert
     status: active
@@ -7052,20 +7037,6 @@ symbols:
         target: TEST-skillopt-external-adoption-verdict
       - type: implements
         target: REQ-skillopt-paid-matrix-infrastructure
-  - id: SYM-parseRdfRelationships
-    title: parseRdfRelationships
-    sourceFile: packages/vscode/src/shared/rdf-parser.ts
-    links:
-      - REQ-vscode-source-to-kb
-    status: active
-    granularity_reason: legacy-link
-    relationships:
-      - type: covered_by
-        target: TEST-e2e-vscode-extension-lifecycle
-      - type: covered_by
-        target: TEST-vscode-traceability
-      - type: implements
-        target: REQ-vscode-source-to-kb
   - id: SYM-parseSkillBundle
     title: parseSkillBundle
     sourceFile: packages/cli/src/public/skill-system/validation.ts
@@ -7560,21 +7531,6 @@ symbols:
         target: TEST-test-journaled-engine-harness
       - type: implements
         target: REQ-opencode-kibi-plugin-v1
-  - id: SYM-refreshCoordinatesForSymbolId
-    title: refreshCoordinatesForSymbolId
-    status: active
-    sourceFile: packages/mcp/src/tools/symbols.ts
-    granularity_reason: legacy-link
-    symbol_role: behavioral
-    relationships:
-      - type: covered_by
-        target: TEST-005
-      - type: covered_by
-        target: TEST-agent-kibi-interface-selection
-      - type: covered_by
-        target: TEST-kibi-change-to-proof-plan-compiler
-      - type: implements
-        target: REQ-002
   - id: SYM-refreshManifestCoordinates
     title: refreshManifestCoordinates
     sourceFile: packages/cli/src/commands/sync/manifest.ts
@@ -7747,21 +7703,6 @@ symbols:
         target: TEST-kibi-fresh-verification-receipts
       - type: covered_by
         target: TEST-kibi-verification-receipts-v2
-  - id: SYM-resolveManifestPath
-    title: resolveManifestPath
-    status: active
-    sourceFile: packages/mcp/src/tools/symbols.ts
-    granularity_reason: legacy-link
-    symbol_role: behavioral
-    relationships:
-      - type: covered_by
-        target: TEST-005
-      - type: covered_by
-        target: TEST-agent-kibi-interface-selection
-      - type: covered_by
-        target: TEST-kibi-change-to-proof-plan-compiler
-      - type: implements
-        target: REQ-002
   - id: SYM-resolveSkillFilePath
     title: resolveSkillFilePath
     sourceFile: packages/cli/src/public/skill-system/paths.ts
@@ -16876,7 +16817,7 @@ symbols:
       - type: executable_for
         target: TEST-zcode-kibi-plugin-v1
   - id: SYM-zcode-case-optional-package-contract
-    title: '''Optional package contract: no install lifecycle or core runtime mutation'''
+    title: "'Optional package contract: no install lifecycle or core runtime mutation'"
     status: active
     sourceFile: packages/zcode/tests/package-contract.test.ts
     symbol_role: behavioral
@@ -17774,9 +17715,15 @@ symbols:
     symbol_role: behavioral
     relationships:
       - type: covered_by
+        target: TEST-capability-method-receiver
+      - type: covered_by
+        target: TEST-e2e-capability-method-receiver
+      - type: covered_by
         target: TEST-e2e-capability-plugins
       - type: implements
         target: REQ-capability-plugin-protocol-v1
+      - type: implements
+        target: REQ-every-capability-method-validated-plugin-run
   - id: SYM-cap-plugin-validateprojectkibiconfig-92b7cbbf
     title: validateProjectKibiConfig
     sourceFile: packages/plugin-sdk/src/validate.ts
@@ -19321,8 +19268,6 @@ symbols:
     relationships:
       - type: covered_by
         target: TEST-agent-core-shared-hook-inputs
-      - type: implements
-        target: REQ-agent-core-shared-hook-inputs
       - type: covered_by
         target: TEST-claude-code-kibi-plugin-v1
       - type: covered_by
@@ -19330,7 +19275,13 @@ symbols:
       - type: covered_by
         target: TEST-cursor-kibi-plugin-v1
       - type: covered_by
+        target: TEST-kibi-hook-src-directory-names
+      - type: covered_by
         target: TEST-zcode-kibi-plugin-v1
+      - type: implements
+        target: REQ-agent-core-shared-hook-inputs
+      - type: implements
+        target: REQ-kibi-hook-treat-code-file-below
   - id: SYM-agent-core-extractKbMcpToolCall
     title: extractKbMcpToolCall
     status: active
@@ -27411,40 +27362,6 @@ symbols:
     origin:
       kind: agent
       recorded_at: 2026-10-19T12:23:47.690Z
-    relationships:
-      - type: covered_by
-        target: TEST-symbol-sourcefile-workspace-confinement
-      - type: implements
-        target: REQ-symbol-sourcefile-workspace-confinement
-  - id: SYM-mcp-resolveWorkspaceSourceAbsolute
-    title: resolveWorkspaceSourceAbsolute
-    status: active
-    tags:
-      - security
-      - symbols
-      - mcp
-    sourceFile: packages/mcp/src/workspace-path.ts
-    symbol_role: behavioral
-    origin:
-      kind: agent
-      recorded_at: 2026-10-19T12:23:50.261Z
-    relationships:
-      - type: covered_by
-        target: TEST-symbol-sourcefile-workspace-confinement
-      - type: implements
-        target: REQ-symbol-sourcefile-workspace-confinement
-  - id: SYM-mcp-normalizeRepoRelativePath
-    title: normalizeRepoRelativePath
-    status: active
-    tags:
-      - security
-      - symbols
-      - mcp
-    sourceFile: packages/mcp/src/workspace-path.ts
-    symbol_role: behavioral
-    origin:
-      kind: agent
-      recorded_at: 2026-10-19T12:28:31.780Z
     relationships:
       - type: covered_by
         target: TEST-symbol-sourcefile-workspace-confinement
@@ -38619,6 +38536,8 @@ symbols:
         target: TEST-014
       - type: executable_for
         target: TEST-cli-doctor-packed-provenance
+      - type: executable_for
+        target: TEST-runtime-package-boundary-packed-mcp
   - id: SYM-e2e-mcp-cli-operation-parity
     title: mcp-cli-operation-parity.test
     status: active
@@ -65069,6 +64988,2029 @@ symbols:
         target: TEST-host-matrix-event-script
       - type: implements
         target: REQ-one-host-event-script-run-against
+  - id: SYM-domain-zod-entity-types
+    title: ENTITY_TYPES
+    sourceFile: packages/cli/src/public/schemas/domain-zod.ts
+    status: active
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T02:19:30.424Z
+  - id: SYM-domain-zod-entity-type
+    title: DomainEntityType
+    sourceFile: packages/cli/src/public/schemas/domain-zod.ts
+    status: active
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T02:19:40.718Z
+  - id: SYM-domain-zod-fact-kind
+    title: DomainFactKind
+    sourceFile: packages/cli/src/public/schemas/domain-zod.ts
+    status: active
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T02:19:52.725Z
+  - id: SYM-domain-zod-operator
+    title: DomainOperator
+    sourceFile: packages/cli/src/public/schemas/domain-zod.ts
+    status: active
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T02:20:02.623Z
+  - id: SYM-domain-zod-value-type
+    title: DomainValueType
+    sourceFile: packages/cli/src/public/schemas/domain-zod.ts
+    status: active
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T02:20:12.137Z
+  - id: SYM-domain-zod-polarity
+    title: DomainPolarity
+    sourceFile: packages/cli/src/public/schemas/domain-zod.ts
+    status: active
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T02:20:23.066Z
+  - id: SYM-domain-zod-verification-scope
+    title: DomainVerificationScope
+    sourceFile: packages/cli/src/public/schemas/domain-zod.ts
+    status: active
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T02:20:33.600Z
+  - id: SYM-domain-zod-verification-perspective
+    title: DomainVerificationPerspective
+    sourceFile: packages/cli/src/public/schemas/domain-zod.ts
+    status: active
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T02:20:45.140Z
+  - id: SYM-domain-zod-relationship-types
+    title: RELATIONSHIP_TYPES
+    sourceFile: packages/cli/src/public/schemas/domain-zod.ts
+    status: active
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T02:20:56.119Z
+  - id: SYM-domain-zod-relationship-type
+    title: DomainRelationshipType
+    sourceFile: packages/cli/src/public/schemas/domain-zod.ts
+    status: active
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T02:21:06.689Z
+  - id: SYM-domain-zod-relationship-zod-schema
+    title: relationshipZodSchema
+    sourceFile: packages/cli/src/public/schemas/domain-zod.ts
+    status: active
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T02:21:16.542Z
+  - id: SYM-domain-zod-entity-field-schemas
+    title: ENTITY_FIELD_SCHEMAS
+    sourceFile: packages/cli/src/public/schemas/domain-zod.ts
+    status: active
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T02:21:27.352Z
+  - id: SYM-domain-zod-entity-field-name
+    title: EntityFieldName
+    sourceFile: packages/cli/src/public/schemas/domain-zod.ts
+    status: active
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T02:21:37.155Z
+  - id: SYM-domain-zod-entity-field-codec
+    title: ENTITY_FIELD_CODEC
+    sourceFile: packages/cli/src/public/schemas/domain.generated.ts
+    status: active
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T02:21:48.420Z
+  - id: SYM-relationship-json-schema
+    title: RelationshipJsonSchema
+    sourceFile: packages/cli/src/public/schemas/relationship.ts
+    status: active
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T02:21:58.232Z
+  - id: SYM-yaml-stringify-options
+    title: StringifyYamlOptions
+    sourceFile: packages/cli/src/utils/yaml-frontmatter.ts
+    status: active
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T02:22:09.718Z
+  - id: SYM-yaml-frontmatter-parse-result
+    title: FrontmatterParseResult
+    sourceFile: packages/cli/src/utils/yaml-frontmatter.ts
+    status: active
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T02:22:19.404Z
+  - id: SYM-domain-zod-serialize-entity-field-value
+    title: serializeEntityFieldValue
+    sourceFile: packages/cli/src/public/schemas/domain-codec.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T02:22:29.129Z
+    relationships:
+      - type: covered_by
+        target: TEST-cli-typed-values-read-back
+      - type: covered_by
+        target: TEST-kibi-entity-relationship-schema-roundtrip
+      - type: implements
+        target: REQ-kibi-read-back-numeric-entity-property
+  - id: SYM-domain-zod-serialize-typed-fact-fields
+    title: serializeTypedFactFields
+    sourceFile: packages/cli/src/public/schemas/domain-codec.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T02:22:40.992Z
+    relationships:
+      - type: covered_by
+        target: TEST-cli-typed-values-read-back
+      - type: covered_by
+        target: TEST-kibi-entity-relationship-schema-roundtrip
+      - type: implements
+        target: REQ-kibi-read-back-numeric-entity-property
+  - id: SYM-domain-zod-generate-entities-prolog
+    title: generateEntitiesProlog
+    sourceFile: packages/cli/src/public/schemas/domain-zod.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T02:22:52.256Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-entity-relationship-schema-roundtrip
+      - type: implements
+        target: REQ-004
+  - id: SYM-domain-zod-generate-relationships-prolog
+    title: generateRelationshipsProlog
+    sourceFile: packages/cli/src/public/schemas/domain-zod.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T02:23:01.674Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-entity-relationship-schema-roundtrip
+      - type: implements
+        target: REQ-005
+  - id: SYM-yaml-parse-yaml
+    title: parseYaml
+    sourceFile: packages/cli/src/utils/yaml-frontmatter.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T02:23:13.111Z
+    relationships:
+      - type: covered_by
+        target: TEST-015
+      - type: implements
+        target: REQ-kibi-symbol-manifest-import
+  - id: SYM-yaml-stringify-yaml
+    title: stringifyYaml
+    sourceFile: packages/cli/src/utils/yaml-frontmatter.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T02:23:23.046Z
+    relationships:
+      - type: covered_by
+        target: TEST-yaml-rewrite-utc-timestamps
+      - type: implements
+        target: REQ-yaml-kibi-rewrites-keep-every-timestamp
+  - id: SYM-yaml-parse-frontmatter
+    title: parseFrontmatter
+    sourceFile: packages/cli/src/utils/yaml-frontmatter.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T02:23:32.628Z
+    relationships:
+      - type: covered_by
+        target: TEST-015
+      - type: implements
+        target: REQ-kibi-markdown-frontmatter-import
+  - id: SYM-yaml-memo-load-yaml-memo
+    title: loadYamlMemo
+    sourceFile: packages/cli/src/utils/yaml-memo.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T02:23:43.967Z
+    relationships:
+      - type: covered_by
+        target: TEST-015
+      - type: implements
+        target: REQ-kibi-symbol-manifest-import
+  - id: SYM-markdown-validate-staged
+    title: validateStagedMarkdown
+    sourceFile: packages/cli/src/traceability/markdown-validate.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T02:23:53.847Z
+    relationships:
+      - type: covered_by
+        target: TEST-015
+      - type: implements
+        target: REQ-kibi-markdown-frontmatter-import
+  - id: SYM-runtime-parse-skill-bundle
+    title: parseSkillBundle
+    sourceFile: packages/runtime/src/skill-system/validation.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T02:24:03.086Z
+    relationships:
+      - type: covered_by
+        target: TEST-mcp-skills-resource-discoverability
+      - type: covered_by
+        target: TEST-skill-cli-load-validate
+      - type: implements
+        target: REQ-reusable-skill-subsystem
+  - id: SYM-runtime-validate-skill-bundle
+    title: validateSkillBundle
+    sourceFile: packages/runtime/src/skill-system/validation.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T02:24:13.053Z
+    relationships:
+      - type: covered_by
+        target: TEST-skill-cli-load-validate
+      - type: implements
+        target: REQ-reusable-skill-subsystem
+  - id: SYM-catalog-operation-catalog-tuple
+    title: OperationCatalogTuple
+    sourceFile: packages/cli/src/public/operations/catalog.ts
+    status: active
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T03:31:03.170Z
+  - id: SYM-catalog-operation-spec-by-name
+    title: OperationSpecByName
+    sourceFile: packages/cli/src/public/operations/catalog.ts
+    status: active
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T03:31:15.372Z
+  - id: SYM-catalog-operation-input-of
+    title: OperationInputOf
+    sourceFile: packages/cli/src/public/operations/catalog.ts
+    status: active
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T03:31:26.844Z
+  - id: SYM-catalog-operation-output-of
+    title: OperationOutputOf
+    sourceFile: packages/cli/src/public/operations/catalog.ts
+    status: active
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T03:31:37.864Z
+  - id: SYM-catalog-operation-registry
+    title: OperationRegistry
+    sourceFile: packages/cli/src/public/operations/catalog.ts
+    status: active
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T03:31:48.614Z
+  - id: SYM-types-any-operation-spec
+    title: AnyOperationSpec
+    sourceFile: packages/cli/src/public/operations/types.ts
+    status: active
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T03:32:00.209Z
+  - id: SYM-types-any-resolved-operation-spec
+    title: AnyResolvedOperationSpec
+    sourceFile: packages/cli/src/public/operations/types.ts
+    status: active
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T03:32:12.885Z
+  - id: SYM-catalog-with-contract-defaults
+    title: withContractDefaults
+    sourceFile: packages/cli/src/public/operations/catalog.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T03:34:38.548Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-operation-interface-parity
+      - type: implements
+        target: REQ-kibi-operation-interface-parity
+  - id: SYM-catalog-require-known-spec
+    title: requireKnownSpec
+    sourceFile: packages/cli/src/public/operations/catalog.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T03:34:49.764Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-operation-interface-parity
+      - type: implements
+        target: REQ-kibi-operation-interface-parity
+  - id: SYM-plugin-sdk-validate-search-hints
+    title: validateSearchHints
+    sourceFile: packages/plugin-sdk/src/validate-search-hints.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T03:36:30.197Z
+    relationships:
+      - type: covered_by
+        target: TEST-capability-method-receiver
+      - type: covered_by
+        target: TEST-capability-search-hints-v1
+      - type: covered_by
+        target: TEST-e2e-capability-method-receiver
+      - type: implements
+        target: REQ-every-capability-method-validated-plugin-run
+  - id: SYM-core-rpc-server
+    title: dispatch_rpc_json
+    status: active
+    sourceFile: packages/core/src/rpc_server.pl
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T22:59:37.981Z
+    relationships:
+      - type: covered_by
+        target: TEST-prolog-rpc-entity-shape
+      - type: covered_by
+        target: TEST-prolog-rpc-transport
+      - type: implements
+        target: REQ-prolog-typed-rpc-allow-list
+  - id: SYM-prolog-process-rpc
+    title: PrologProcess.rpc
+    status: active
+    sourceFile: packages/cli/src/prolog.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T22:59:45.701Z
+    relationships:
+      - type: covered_by
+        target: TEST-prolog-rpc-transport
+      - type: implements
+        target: REQ-prolog-typed-rpc-allow-list
+  - id: SYM-frame-protocol-encode-json-rpc-frame
+    title: encodeJsonRpcFrame
+    status: active
+    sourceFile: packages/cli/src/prolog/frame-protocol.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T22:59:53.248Z
+    relationships:
+      - type: covered_by
+        target: TEST-prolog-rpc-transport
+      - type: implements
+        target: REQ-prolog-typed-rpc-allow-list
+  - id: SYM-frame-protocol-decode-json-rpc-segment
+    title: decodeJsonRpcSegment
+    status: active
+    sourceFile: packages/cli/src/prolog/frame-protocol.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T23:00:01.513Z
+    relationships:
+      - type: covered_by
+        target: TEST-prolog-rpc-transport
+      - type: implements
+        target: REQ-prolog-typed-rpc-allow-list
+  - id: SYM-rpc-protocol-is-kibi-error-code
+    title: isKibiErrorCode
+    status: active
+    sourceFile: packages/cli/src/prolog/rpc-protocol.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T23:00:09.552Z
+    relationships:
+      - type: covered_by
+        target: TEST-prolog-rpc-transport
+      - type: implements
+        target: REQ-prolog-typed-rpc-allow-list
+  - id: SYM-rpc-protocol-is-mutating-rpc-method
+    title: isMutatingRpcMethod
+    status: active
+    sourceFile: packages/cli/src/prolog/rpc-protocol.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T23:00:17.585Z
+    relationships:
+      - type: covered_by
+        target: TEST-prolog-rpc-transport
+      - type: implements
+        target: REQ-prolog-typed-rpc-allow-list
+  - id: SYM-rpc-protocol-kibi-error-code
+    title: KibiErrorCode
+    status: active
+    sourceFile: packages/cli/src/prolog/rpc-protocol.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T04:54:15.195Z
+  - id: SYM-rpc-protocol-kibi-rpc-error
+    title: KibiRpcError
+    status: active
+    sourceFile: packages/cli/src/prolog/rpc-protocol.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T04:54:34.847Z
+  - id: SYM-rpc-protocol-entity-record
+    title: RpcEntityRecord
+    status: active
+    sourceFile: packages/cli/src/prolog/rpc-protocol.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T04:54:45.929Z
+  - id: SYM-rpc-protocol-relationship-record
+    title: RpcRelationshipRecord
+    status: active
+    sourceFile: packages/cli/src/prolog/rpc-protocol.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T04:54:56.027Z
+  - id: SYM-rpc-protocol-list-entities-params
+    title: RpcListEntitiesParams
+    status: active
+    sourceFile: packages/cli/src/prolog/rpc-protocol.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T04:55:22.256Z
+  - id: SYM-rpc-protocol-list-entities-result
+    title: RpcListEntitiesResult
+    status: active
+    sourceFile: packages/cli/src/prolog/rpc-protocol.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T04:55:35.949Z
+  - id: SYM-rpc-protocol-list-relationships-params
+    title: RpcListRelationshipsParams
+    status: active
+    sourceFile: packages/cli/src/prolog/rpc-protocol.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T04:55:47.204Z
+  - id: SYM-rpc-protocol-list-relationships-result
+    title: RpcListRelationshipsResult
+    status: active
+    sourceFile: packages/cli/src/prolog/rpc-protocol.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T04:55:57.123Z
+  - id: SYM-rpc-protocol-method-map
+    title: EngineRpcMethodMap
+    status: active
+    sourceFile: packages/cli/src/prolog/rpc-protocol.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T04:56:06.754Z
+  - id: SYM-rpc-protocol-method
+    title: EngineRpcMethod
+    status: active
+    sourceFile: packages/cli/src/prolog/rpc-protocol.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T04:56:16.067Z
+  - id: SYM-rpc-protocol-params
+    title: EngineRpcParams
+    status: active
+    sourceFile: packages/cli/src/prolog/rpc-protocol.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T04:56:27.607Z
+  - id: SYM-rpc-protocol-result
+    title: EngineRpcResult
+    status: active
+    sourceFile: packages/cli/src/prolog/rpc-protocol.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T04:56:38.066Z
+  - id: SYM-rpc-protocol-response
+    title: EngineRpcResponse
+    status: active
+    sourceFile: packages/cli/src/prolog/rpc-protocol.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T04:56:48.116Z
+  - id: SYM-rpc-protocol-kibi-error-codes
+    title: KIBI_ERROR_CODES
+    status: active
+    sourceFile: packages/cli/src/prolog/rpc-protocol.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T04:57:21.989Z
+  - id: SYM-layers-find-forbidden-layer-imports
+    title: findForbiddenLayerImports
+    status: active
+    sourceFile: packages/runtime/src/layers.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T05:35:52.557Z
+    relationships:
+      - type: covered_by
+        target: TEST-runtime-package-boundary
+      - type: covered_by
+        target: TEST-runtime-package-boundary-packed-mcp
+      - type: implements
+        target: REQ-runtime-package-boundary
+  - id: SYM-layers-forbidden-runtime-import-prefixes
+    title: FORBIDDEN_RUNTIME_IMPORT_PREFIXES
+    status: active
+    sourceFile: packages/runtime/src/layers.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T05:36:27.082Z
+  - id: SYM-layers-forbidden-mcp-dependencies
+    title: FORBIDDEN_MCP_DEPENDENCIES
+    status: active
+    sourceFile: packages/runtime/src/layers.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T05:36:42.569Z
+  - id: SYM-layers-layer-boundary-violation
+    title: LayerBoundaryViolation
+    status: active
+    sourceFile: packages/runtime/src/layers.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T05:36:57.482Z
+  - id: SYM-vscode-register-tree-view
+    title: registerTreeView
+    status: active
+    sourceFile: packages/vscode/src/activation/treeView.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T08:36:10.052Z
+    relationships:
+      - type: covered_by
+        target: TEST-e2e-vscode-extension-lifecycle
+      - type: implements
+        target: REQ-vscode-sidebar-kb-tree
+  - id: SYM-rpc-protocol-obligation-dimension
+    title: ObligationDimension
+    status: active
+    sourceFile: packages/cli/src/prolog/rpc-protocol.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T09:20:33.419Z
+  - id: SYM-rpc-protocol-rpc-test-obligation
+    title: RpcTestObligation
+    status: active
+    sourceFile: packages/cli/src/prolog/rpc-protocol.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T09:20:44.625Z
+  - id: SYM-rpc-protocol-rpc-derive-obligations-params
+    title: RpcDeriveObligationsParams
+    status: active
+    sourceFile: packages/cli/src/prolog/rpc-protocol.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T09:20:53.748Z
+  - id: SYM-rpc-protocol-rpc-derive-obligations-result
+    title: RpcDeriveObligationsResult
+    status: active
+    sourceFile: packages/cli/src/prolog/rpc-protocol.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T09:21:02.887Z
+  - id: SYM-core-test-obligations-module
+    title: test_obligations
+    status: active
+    sourceFile: packages/core/src/test_obligations.pl
+    symbol_role: module
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T09:21:18.004Z
+    relationships:
+      - type: covered_by
+        target: TEST-e2e-kibi-test-obligation-coverage
+      - type: covered_by
+        target: TEST-kibi-test-obligation-coverage
+      - type: implements
+        target: REQ-kibi-test-obligation-coverage
+  - id: SYM-rpc-protocol-rpc-adr-proof-status-result
+    title: RpcAdrProofStatusResult
+    status: active
+    sourceFile: packages/cli/src/prolog/rpc-protocol.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T09:43:11.833Z
+    relationships: []
+  - id: SYM-core-adr-proof-module
+    title: adr_proof
+    status: active
+    sourceFile: packages/core/src/adr_proof.pl
+    symbol_role: module
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T09:43:50.845Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-adr-evidence-ladder
+      - type: implements
+        target: REQ-kibi-adr-evidence-ladder
+  - id: SYM-derive-test-plan-derive-test-plan-command-options
+    title: DeriveTestPlanCommandOptions
+    status: active
+    sourceFile: packages/cli/src/commands/derive-test-plan.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T10:13:56.199Z
+  - id: SYM-derive-test-plan-derive-test-plan-command
+    title: deriveTestPlanCommand
+    status: active
+    sourceFile: packages/cli/src/commands/derive-test-plan.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T10:14:05.713Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-test-plan-derivation
+      - type: implements
+        target: REQ-kibi-test-plan-derivation
+  - id: SYM-derive-test-plan-test-plan-version
+    title: TEST_PLAN_VERSION
+    status: active
+    sourceFile: packages/cli/src/operations/test-plan/derive-test-plan.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T10:14:15.289Z
+  - id: SYM-derive-test-plan-test-plan-language
+    title: TestPlanLanguage
+    status: active
+    sourceFile: packages/cli/src/operations/test-plan/derive-test-plan.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T10:14:24.399Z
+  - id: SYM-derive-test-plan-forbidden-mock-symbol
+    title: ForbiddenMockSymbol
+    status: active
+    sourceFile: packages/cli/src/operations/test-plan/derive-test-plan.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T10:14:35.383Z
+  - id: SYM-derive-test-plan-test-plan-template
+    title: TestPlanTemplate
+    status: active
+    sourceFile: packages/cli/src/operations/test-plan/derive-test-plan.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T10:14:54.650Z
+  - id: SYM-derive-test-plan-test-plan-result
+    title: TestPlanResult
+    status: active
+    sourceFile: packages/cli/src/operations/test-plan/derive-test-plan.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T10:15:06.263Z
+  - id: SYM-derive-test-plan-derive-test-plan-input
+    title: DeriveTestPlanInput
+    status: active
+    sourceFile: packages/cli/src/operations/test-plan/derive-test-plan.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T10:15:15.352Z
+  - id: SYM-derive-test-plan-derive-test-plan
+    title: deriveTestPlan
+    status: active
+    sourceFile: packages/cli/src/operations/test-plan/derive-test-plan.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T10:15:25.038Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-test-plan-derivation
+      - type: implements
+        target: REQ-kibi-test-plan-derivation
+  - id: SYM-kibi-test-strength-primitives-verifier
+    title: Test-strength primitives verifier
+    status: active
+    sourceFile: packages/cli/tests/consumer/test-strength-primitives.test.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T04:13:29.883Z
+    granularity_reason: test-suite
+    relationships:
+      - type: executable_for
+        target: TEST-kibi-test-strength-primitives
+  - id: SYM-test-oracle-strength-analyze-test-oracle-strength
+    title: analyzeTestOracleStrength
+    status: active
+    sourceFile: packages/cli/src/operations/proof/test-oracle-strength.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T04:13:39.023Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-test-strength-primitives
+      - type: implements
+        target: REQ-kibi-test-strength-primitives
+  - id: SYM-trace-coverage-parse-lcov-executed-lines
+    title: parseLcovExecutedLines
+    status: active
+    sourceFile: packages/cli/src/operations/proof/trace-coverage.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T04:13:46.850Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-test-strength-primitives
+      - type: implements
+        target: REQ-kibi-test-strength-primitives
+  - id: SYM-trace-coverage-verify-trace-coverage
+    title: verifyTraceCoverage
+    status: active
+    sourceFile: packages/cli/src/operations/proof/trace-coverage.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T04:13:55.125Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-test-strength-primitives
+      - type: implements
+        target: REQ-kibi-test-strength-primitives
+  - id: SYM-trace-coverage-plan-symbol-span-micro-mutations
+    title: planSymbolSpanMicroMutations
+    status: active
+    sourceFile: packages/cli/src/operations/proof/trace-coverage.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T04:14:05.023Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-test-strength-primitives
+      - type: implements
+        target: REQ-kibi-test-strength-primitives
+  - id: SYM-check-no-new-coverage-tests-is-coverage-only-test
+    symbol_role: behavioral
+    sourceFile: scripts/check-no-new-coverage-tests.ts
+    title: isCoverageOnlyTest
+    status: active
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T03:27:27.584Z
+    relationships:
+      - type: covered_by
+        target: TEST-coverage-only-test-ratchet
+      - type: implements
+        target: REQ-coverage-only-test-ratchet
+  - id: SYM-check-no-new-coverage-tests-find-forbidden-coverage-tests
+    symbol_role: behavioral
+    sourceFile: scripts/check-no-new-coverage-tests.ts
+    title: findForbiddenCoverageTests
+    status: active
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T03:27:36.062Z
+    relationships:
+      - type: covered_by
+        target: TEST-coverage-only-test-ratchet
+      - type: implements
+        target: REQ-coverage-only-test-ratchet
+  - id: SYM-check-no-new-coverage-tests-parse-name-status
+    symbol_role: behavioral
+    sourceFile: scripts/check-no-new-coverage-tests.ts
+    title: parseNameStatus
+    status: active
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T03:27:44.042Z
+    relationships:
+      - type: covered_by
+        target: TEST-coverage-only-test-ratchet
+      - type: implements
+        target: REQ-coverage-only-test-ratchet
+  - id: SYM-check-no-new-coverage-tests-list-added-files
+    symbol_role: behavioral
+    sourceFile: scripts/check-no-new-coverage-tests.ts
+    title: listAddedFiles
+    status: active
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T03:27:50.649Z
+    relationships:
+      - type: covered_by
+        target: TEST-coverage-only-test-ratchet
+      - type: implements
+        target: REQ-coverage-only-test-ratchet
+  - id: SYM-check-no-new-coverage-tests-parse-arguments
+    symbol_role: behavioral
+    sourceFile: scripts/check-no-new-coverage-tests.ts
+    title: parseArguments
+    status: active
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T03:27:58.178Z
+    relationships:
+      - type: covered_by
+        target: TEST-coverage-only-test-ratchet
+      - type: implements
+        target: REQ-coverage-only-test-ratchet
+  - id: SYM-check-no-new-coverage-tests-main
+    symbol_role: behavioral
+    sourceFile: scripts/check-no-new-coverage-tests.ts
+    title: main
+    status: active
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T03:28:06.584Z
+    relationships:
+      - type: covered_by
+        target: TEST-coverage-only-test-ratchet
+      - type: implements
+        target: REQ-coverage-only-test-ratchet
+  - id: SYM-test-coverage-only-test-ratchet
+    title: Coverage-only test ratchet test suite
+    status: active
+    sourceFile: scripts/tests/coverage-test-ratchet.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T03:30:11.530Z
+    relationships:
+      - type: executable_for
+        target: TEST-coverage-only-test-ratchet
+  - id: SYM-typescript-parser-require-type-script
+    title: requireTypeScript
+    status: active
+    sourceFile: packages/cli/src/operations/proof/typescript-parser.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T04:14:14.534Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-test-strength-primitives
+      - type: implements
+        target: REQ-kibi-test-strength-primitives
+  - id: SYM-test-oracle-strength-oracle-finding-kind
+    title: OracleFindingKind
+    status: active
+    sourceFile: packages/cli/src/operations/proof/test-oracle-strength.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T04:14:22.966Z
+  - id: SYM-test-oracle-strength-oracle-strength-finding
+    title: OracleStrengthFinding
+    status: active
+    sourceFile: packages/cli/src/operations/proof/test-oracle-strength.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T04:14:33.501Z
+  - id: SYM-test-oracle-strength-oracle-strength-options
+    title: OracleStrengthOptions
+    status: active
+    sourceFile: packages/cli/src/operations/proof/test-oracle-strength.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T04:14:43.827Z
+  - id: SYM-test-oracle-strength-oracle-strength-report
+    title: OracleStrengthReport
+    status: active
+    sourceFile: packages/cli/src/operations/proof/test-oracle-strength.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T04:14:53.400Z
+  - id: SYM-trace-coverage-symbol-line-span
+    title: SymbolLineSpan
+    status: active
+    sourceFile: packages/cli/src/operations/proof/trace-coverage.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T04:15:05.096Z
+  - id: SYM-trace-coverage-symbol-trace-verification
+    title: SymbolTraceVerification
+    status: active
+    sourceFile: packages/cli/src/operations/proof/trace-coverage.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T04:15:14.152Z
+  - id: SYM-trace-coverage-lcov-file-coverage
+    title: LcovFileCoverage
+    status: active
+    sourceFile: packages/cli/src/operations/proof/trace-coverage.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T04:15:21.728Z
+  - id: SYM-trace-coverage-trace-roots
+    title: TraceRoots
+    status: active
+    sourceFile: packages/cli/src/operations/proof/trace-coverage.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T04:15:28.425Z
+  - id: SYM-trace-coverage-trace-coverage-result
+    title: TraceCoverageResult
+    status: active
+    sourceFile: packages/cli/src/operations/proof/trace-coverage.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T04:15:36.120Z
+  - id: SYM-trace-coverage-micro-mutation-site
+    title: MicroMutationSite
+    status: active
+    sourceFile: packages/cli/src/operations/proof/trace-coverage.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T04:15:43.666Z
+  - id: SYM-source-code-readers-load-type-script
+    title: loadTypeScript
+    status: active
+    sourceFile: packages/cli/src/operations/proof/source-code-readers.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T04:21:19.972Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-source-proof-kinds
+      - type: implements
+        target: REQ-kibi-source-proof-kinds
+  - id: SYM-e2e-packed-adr-evidence-ladder
+    title: checkAdrEvidenceLadder
+    status: active
+    sourceFile: documentation/tests/e2e/packed/adr-evidence-ladder.test.ts
+    symbol_role: behavioral
+    tags:
+      - e2e
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T03:57:53.353Z
+    relationships:
+      - type: executable_for
+        target: TEST-kibi-adr-evidence-ladder
+  - id: SYM-core-receipt-ladder
+    title: receipt_ladder
+    status: active
+    sourceFile: packages/core/src/requirement_proof.pl
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T03:59:42.742Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-adr-evidence-ladder
+      - type: implements
+        target: REQ-kibi-adr-evidence-ladder
+  - id: SYM-core-claim-owner-current
+    title: claim_owner_current
+    status: active
+    sourceFile: packages/core/src/claim_obligations.pl
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T03:59:51.410Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-adr-evidence-ladder
+      - type: implements
+        target: REQ-kibi-adr-evidence-ladder
+  - id: SYM-rpc-protocol-rpc-adr-proof-status-params
+    title: RpcAdrProofStatusParams
+    status: active
+    sourceFile: packages/cli/src/prolog/rpc-protocol.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T04:01:05.718Z
+  - id: SYM-proof-certificates-code-certificate
+    title: CodeCertificate
+    status: active
+    sourceFile: packages/cli/src/public/proof-certificates.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T04:01:14.264Z
+  - id: SYM-domain-zod-valid-relationship-rules
+    title: VALID_RELATIONSHIP_RULES
+    status: active
+    sourceFile: packages/cli/src/public/schemas/domain-zod.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T04:01:22.736Z
+  - id: SYM-mutation-with-stored-omitted-properties
+    title: withStoredOmittedProperties
+    status: active
+    sourceFile: packages/cli/src/operations/mutation/omitted-properties.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T04:01:31.235Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-adr-evidence-ladder
+      - type: covered_by
+        target: TEST-refused-calls
+      - type: implements
+        target: REQ-kibi-adr-evidence-ladder
+      - type: implements
+        target: REQ-upsert-typed-value-replaces
+  - id: SYM-e2e-packed-adr-evidence-boundary
+    title: checkAdrEvidenceBoundary
+    status: active
+    sourceFile: documentation/tests/e2e/packed/adr-evidence-ladder.test.ts
+    symbol_role: behavioral
+    tags:
+      - e2e
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T08:44:33.622Z
+    relationships:
+      - type: executable_for
+        target: TEST-kibi-adr-evidence-ladder
+  - id: SYM-e2e-test-kibi-test-obligation-coverage
+    title: derived-test-obligations.test
+    status: active
+    sourceFile: documentation/tests/e2e/packed/derived-test-obligations.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T09:23:29.838Z
+    relationships:
+      - type: executable_for
+        target: TEST-e2e-kibi-test-obligation-coverage
+  - id: SYM-vscode-symbol-relationships
+    title: symbolRelationships
+    status: active
+    sourceFile: packages/vscode/src/symbolIndex.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T02:24:35.527Z
+    relationships:
+      - type: covered_by
+        target: TEST-e2e-vscode-extension-lifecycle
+      - type: covered_by
+        target: TEST-vscode-traceability
+      - type: implements
+        target: REQ-vscode-source-to-kb
+  - id: SYM-vscode-symbol-entry
+    title: SymbolEntry
+    status: active
+    sourceFile: packages/vscode/src/symbolIndex.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T02:29:20.541Z
+  - id: SYM-vscode-canonical-entity-paths
+    title: CANONICAL_ENTITY_PATHS
+    status: active
+    sourceFile: packages/vscode/src/treeProvider.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T02:29:37.226Z
+  - id: SYM-test-kibi-hook-src-directory-names
+    title: Source directory names hook suite
+    status: active
+    sourceFile: packages/codex/tests/source-directory-names.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T03:33:00.963Z
+    relationships:
+      - type: executable_for
+        target: TEST-kibi-hook-src-directory-names
+  - id: SYM-unit-test-agent-core-hook-engine
+    title: hook-engine-and-state-store.test
+    status: active
+    sourceFile: packages/agent-core/tests/hook-engine-and-state-store.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T00:15:17.018Z
+    relationships:
+      - type: executable_for
+        target: TEST-agent-core-hook-engine
+  - id: SYM-unit-test-agent-core-mcp-launch-plan
+    title: mcp-launch-plan.test
+    status: active
+    sourceFile: packages/agent-core/tests/mcp-launch-plan.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T00:15:27.109Z
+    relationships:
+      - type: executable_for
+        target: TEST-agent-core-mcp-launch-plan
+  - id: SYM-hook-engine-create-hook-engine
+    title: createHookEngine
+    sourceFile: packages/agent-core/src/hook-engine.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T00:15:58.512Z
+    relationships:
+      - type: covered_by
+        target: TEST-agent-core-hook-engine
+      - type: covered_by
+        target: TEST-shared-hook-engine-advisory-end-to-end
+      - type: covered_by
+        target: TEST-shared-stop-reminder-end-to-end
+      - type: implements
+        target: REQ-shared-hook-engine-answer-every-hook
+      - type: implements
+        target: REQ-stop-shared-hook-engine-remind-agent
+  - id: SYM-hook-engine-hook-decision
+    title: HookDecision
+    sourceFile: packages/agent-core/src/hook-engine.ts
+    status: active
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T00:16:04.184Z
+    relationships:
+      - type: covered_by
+        target: TEST-agent-core-hook-engine
+      - type: covered_by
+        target: TEST-shared-hook-engine-advisory-end-to-end
+      - type: implements
+        target: REQ-shared-hook-engine-answer-every-hook
+  - id: SYM-hook-engine-hook-engine
+    title: HookEngine
+    sourceFile: packages/agent-core/src/hook-engine.ts
+    status: active
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T00:16:09.699Z
+    relationships:
+      - type: covered_by
+        target: TEST-agent-core-hook-engine
+      - type: covered_by
+        target: TEST-shared-hook-engine-advisory-end-to-end
+      - type: implements
+        target: REQ-shared-hook-engine-answer-every-hook
+  - id: SYM-hook-engine-read-hook-event
+    title: ReadHookEvent
+    sourceFile: packages/agent-core/src/hook-engine.ts
+    status: active
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T00:16:15.120Z
+    relationships:
+      - type: covered_by
+        target: TEST-agent-core-hook-engine
+      - type: covered_by
+        target: TEST-shared-hook-engine-advisory-end-to-end
+      - type: implements
+        target: REQ-shared-hook-engine-answer-every-hook
+  - id: SYM-hook-engine-tool-hook-event
+    title: ToolHookEvent
+    sourceFile: packages/agent-core/src/hook-engine.ts
+    status: active
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T00:16:20.733Z
+    relationships:
+      - type: covered_by
+        target: TEST-agent-core-hook-engine
+      - type: covered_by
+        target: TEST-shared-hook-engine-advisory-end-to-end
+      - type: implements
+        target: REQ-shared-hook-engine-answer-every-hook
+  - id: SYM-hook-engine-stop-hook-event
+    title: StopHookEvent
+    sourceFile: packages/agent-core/src/hook-engine.ts
+    status: active
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T00:17:28.653Z
+    relationships:
+      - type: covered_by
+        target: TEST-agent-core-hook-engine
+      - type: covered_by
+        target: TEST-shared-stop-reminder-end-to-end
+      - type: implements
+        target: REQ-stop-shared-hook-engine-remind-agent
+  - id: SYM-hook-engine-post-tool-use-hook-event
+    title: PostToolUseHookEvent
+    sourceFile: packages/agent-core/src/hook-engine.ts
+    status: active
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T00:17:34.913Z
+    relationships:
+      - type: covered_by
+        target: TEST-agent-core-hook-engine
+      - type: covered_by
+        target: TEST-shared-stop-reminder-end-to-end
+      - type: implements
+        target: REQ-stop-shared-hook-engine-remind-agent
+  - id: SYM-bash-command-shell-kibi-checks
+    title: shellKibiChecks
+    sourceFile: packages/agent-core/src/bash-command.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T00:17:41.657Z
+    relationships:
+      - type: covered_by
+        target: TEST-agent-core-hook-engine
+      - type: covered_by
+        target: TEST-shared-stop-reminder-end-to-end
+      - type: implements
+        target: REQ-stop-shared-hook-engine-remind-agent
+  - id: SYM-bash-command-shell-kibi-check
+    title: ShellKibiCheck
+    sourceFile: packages/agent-core/src/bash-command.ts
+    status: active
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T00:17:49.039Z
+    relationships:
+      - type: covered_by
+        target: TEST-agent-core-hook-engine
+      - type: covered_by
+        target: TEST-shared-stop-reminder-end-to-end
+      - type: implements
+        target: REQ-stop-shared-hook-engine-remind-agent
+  - id: SYM-session-state-store-create-session-state-store
+    title: createSessionStateStore
+    sourceFile: packages/agent-core/src/session-state-store.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T00:18:42.663Z
+    relationships:
+      - type: covered_by
+        target: TEST-agent-core-hook-engine
+      - type: covered_by
+        target: TEST-shared-session-state-private-end-to-end
+      - type: implements
+        target: REQ-shared-session-state-store-keep-state
+  - id: SYM-session-state-store-default-state-base-dir
+    title: defaultStateBaseDir
+    sourceFile: packages/agent-core/src/session-state-store.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T00:18:49.347Z
+    relationships:
+      - type: covered_by
+        target: TEST-agent-core-hook-engine
+      - type: covered_by
+        target: TEST-shared-session-state-private-end-to-end
+      - type: implements
+        target: REQ-shared-session-state-store-keep-state
+  - id: SYM-session-state-store-ensure-secure-state-directory
+    title: ensureSecureStateDirectory
+    sourceFile: packages/agent-core/src/session-state-store.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T00:18:54.889Z
+    relationships:
+      - type: covered_by
+        target: TEST-agent-core-hook-engine
+      - type: covered_by
+        target: TEST-shared-session-state-private-end-to-end
+      - type: implements
+        target: REQ-shared-session-state-store-keep-state
+  - id: SYM-session-state-store-session-state-store
+    title: SessionStateStore
+    sourceFile: packages/agent-core/src/session-state-store.ts
+    status: active
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T00:19:00.496Z
+    relationships:
+      - type: covered_by
+        target: TEST-agent-core-hook-engine
+      - type: covered_by
+        target: TEST-shared-session-state-private-end-to-end
+      - type: implements
+        target: REQ-shared-session-state-store-keep-state
+  - id: SYM-session-state-store-session-state-snapshot
+    title: SessionStateSnapshot
+    sourceFile: packages/agent-core/src/session-state-store.ts
+    status: active
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T00:19:06.300Z
+    relationships:
+      - type: covered_by
+        target: TEST-agent-core-hook-engine
+      - type: covered_by
+        target: TEST-shared-session-state-private-end-to-end
+      - type: implements
+        target: REQ-shared-session-state-store-keep-state
+  - id: SYM-workspace-optin-owned-relative-path
+    title: ownedRelativePath
+    sourceFile: packages/agent-core/src/workspace-optin.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T00:19:58.642Z
+    relationships:
+      - type: covered_by
+        target: TEST-agent-core-hook-engine
+      - type: covered_by
+        target: TEST-shared-workspace-ownership-end-to-end
+      - type: implements
+        target: REQ-shared-workspace-ownership-check-resolve-symlinks
+  - id: SYM-workspace-optin-is-owned-by-workspace
+    title: isOwnedByWorkspace
+    sourceFile: packages/agent-core/src/workspace-optin.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T00:20:04.786Z
+    relationships:
+      - type: covered_by
+        target: TEST-agent-core-hook-engine
+      - type: covered_by
+        target: TEST-shared-workspace-ownership-end-to-end
+      - type: implements
+        target: REQ-shared-workspace-ownership-check-resolve-symlinks
+  - id: SYM-workspace-optin-real-path-of
+    title: realPathOf
+    sourceFile: packages/agent-core/src/workspace-optin.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T00:20:11.421Z
+    relationships:
+      - type: covered_by
+        target: TEST-agent-core-hook-engine
+      - type: covered_by
+        target: TEST-shared-workspace-ownership-end-to-end
+      - type: implements
+        target: REQ-shared-workspace-ownership-check-resolve-symlinks
+  - id: SYM-mcp-launcher-resolve-mcp-launch-plan
+    title: resolveMcpLaunchPlan
+    sourceFile: packages/agent-core/src/mcp-launcher.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T00:21:12.869Z
+    relationships:
+      - type: covered_by
+        target: TEST-agent-core-mcp-launch-plan
+      - type: covered_by
+        target: TEST-shared-mcp-launch-plan-end-to-end
+      - type: implements
+        target: REQ-shared-mcp-launch-plan-run-kibi
+  - id: SYM-mcp-launcher-find-local-kibi-mcp-bin
+    title: findLocalKibiMcpBin
+    sourceFile: packages/agent-core/src/mcp-launcher.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T00:21:20.340Z
+    relationships:
+      - type: covered_by
+        target: TEST-agent-core-mcp-launch-plan
+      - type: covered_by
+        target: TEST-shared-mcp-launch-plan-end-to-end
+      - type: implements
+        target: REQ-shared-mcp-launch-plan-run-kibi
+  - id: SYM-mcp-launcher-mcp-launch-plan
+    title: McpLaunchPlan
+    sourceFile: packages/agent-core/src/mcp-launcher.ts
+    status: active
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T00:21:26.250Z
+    relationships:
+      - type: covered_by
+        target: TEST-agent-core-mcp-launch-plan
+      - type: covered_by
+        target: TEST-shared-mcp-launch-plan-end-to-end
+      - type: implements
+        target: REQ-shared-mcp-launch-plan-run-kibi
+  - id: SYM-mcp-launcher-mcp-binary-source
+    title: McpBinarySource
+    sourceFile: packages/agent-core/src/mcp-launcher.ts
+    status: active
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T00:21:33.033Z
+    relationships:
+      - type: covered_by
+        target: TEST-agent-core-mcp-launch-plan
+      - type: covered_by
+        target: TEST-shared-mcp-launch-plan-end-to-end
+      - type: implements
+        target: REQ-shared-mcp-launch-plan-run-kibi
+  - id: SYM-hook-engine-hook-engine-options
+    title: HookEngineOptions
+    sourceFile: packages/agent-core/src/hook-engine.ts
+    status: active
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T00:26:13.131Z
+    relationships:
+      - type: covered_by
+        target: TEST-agent-core-hook-engine
+      - type: covered_by
+        target: TEST-shared-hook-engine-advisory-end-to-end
+      - type: implements
+        target: REQ-shared-hook-engine-answer-every-hook
+  - id: SYM-session-state-store-max-session-paths
+    title: MAX_SESSION_PATHS
+    sourceFile: packages/agent-core/src/session-state-store.ts
+    status: active
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T00:30:22.003Z
+    relationships:
+      - type: covered_by
+        target: TEST-agent-core-hook-engine
+      - type: covered_by
+        target: TEST-shared-session-state-private-end-to-end
+      - type: implements
+        target: REQ-shared-session-state-store-keep-state
+  - id: SYM-session-state-store-session-state-store-options
+    title: SessionStateStoreOptions
+    sourceFile: packages/agent-core/src/session-state-store.ts
+    status: active
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T00:30:28.427Z
+    relationships:
+      - type: covered_by
+        target: TEST-agent-core-hook-engine
+      - type: covered_by
+        target: TEST-shared-session-state-private-end-to-end
+      - type: implements
+        target: REQ-shared-session-state-store-keep-state
+  - id: SYM-unit-test-agent-hooks-nested-checkout
+    title: nested-checkout-paths.test
+    status: active
+    sourceFile: packages/agent-core/tests/nested-checkout-paths.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T03:11:25.890Z
+    relationships:
+      - type: executable_for
+        target: TEST-agent-hooks-nested-checkout
+  - id: SYM-agent-core-has-nested-boundary
+    title: hasNestedBoundary
+    status: active
+    sourceFile: packages/agent-core/src/workspace-optin.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T03:11:36.653Z
+    relationships:
+      - type: covered_by
+        target: TEST-agent-core-hook-engine
+      - type: covered_by
+        target: TEST-e2e-agent-hooks-nested-checkout
+      - type: covered_by
+        target: TEST-shared-workspace-ownership-end-to-end
+      - type: implements
+        target: REQ-agent-hooks-ignore-nested-checkout-files
+      - type: implements
+        target: REQ-shared-workspace-ownership-check-resolve-symlinks
+  - id: SYM-e2e-test-agent-hooks-nested-checkout
+    title: hooks-nested-checkout.test
+    status: active
+    sourceFile: documentation/tests/e2e/packed/hooks-nested-checkout.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T08:57:50.719Z
+    relationships:
+      - type: executable_for
+        target: TEST-e2e-agent-hooks-nested-checkout
+  - id: SYM-agent-core-files-changed-since
+    title: filesChangedSince
+    status: active
+    sourceFile: packages/agent-core/src/bash-command.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T08:58:09.476Z
+    relationships:
+      - type: covered_by
+        target: TEST-e2e-agent-hooks-nested-checkout
+      - type: implements
+        target: REQ-agent-hooks-ignore-nested-checkout-files
+  - id: SYM-vibe-file-context-edit-context
+    title: editContext
+    status: active
+    sourceFile: packages/vibe/bin/hooks/kibi-file-context.mjs
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T08:58:22.638Z
+    relationships:
+      - type: covered_by
+        target: TEST-e2e-agent-hooks-nested-checkout
+      - type: implements
+        target: REQ-agent-hooks-ignore-nested-checkout-files
+  - id: SYM-cursor-hook-runner-in-nested-checkout
+    title: inNestedCheckout
+    status: active
+    sourceFile: packages/cursor/src/hook-runner.ts
+    symbol_role: behavioral
+    granularity_reason: extractor-miss
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T08:58:37.239Z
+    relationships:
+      - type: covered_by
+        target: TEST-agent-hooks-nested-checkout
+      - type: covered_by
+        target: TEST-e2e-agent-hooks-nested-checkout
+      - type: implements
+        target: REQ-agent-hooks-ignore-nested-checkout-files
+  - id: SYM-skill-loader-bundled-skills-dir-for
+    title: bundledSkillsDirFor
+    status: active
+    sourceFile: packages/cli/src/public/skill-system/loader.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T23:49:06.165Z
+    relationships:
+      - type: covered_by
+        target: TEST-skill-cli-load-validate
+      - type: implements
+        target: REQ-reusable-skill-subsystem
+  - id: SYM-test-prolog-rpc-transport
+    title: J-frame RPC live suite
+    status: active
+    sourceFile: packages/cli/tests/prolog/rpc-transport.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T22:57:18.900Z
+    relationships:
+      - type: executable_for
+        target: TEST-prolog-rpc-transport
+  - id: SYM-test-prolog-rpc-process
+    title: J-frame RPC process failure suite
+    status: active
+    sourceFile: packages/cli/tests/prolog/rpc-process.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T22:57:27.209Z
+    relationships:
+      - type: executable_for
+        target: TEST-prolog-rpc-transport
+  - id: SYM-test-prolog-rpc-entity-shape
+    title: RPC server suite
+    status: active
+    sourceFile: packages/core/tests/rpc_server.plt
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T22:57:36.692Z
+    relationships:
+      - type: executable_for
+        target: TEST-prolog-rpc-entity-shape
+  - id: SYM-test-core-entity-memo-retention
+    title: Entity memo suite
+    status: active
+    sourceFile: packages/core/tests/entity_memo.plt
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T22:57:46.755Z
+    relationships:
+      - type: executable_for
+        target: TEST-core-entity-memo-retention
+  - id: SYM-test-core-compaction-keeps-audit-events
+    title: Audit retention suite
+    status: active
+    sourceFile: packages/core/tests/audit_retention.plt
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T22:57:58.424Z
+    relationships:
+      - type: executable_for
+        target: TEST-core-compaction-keeps-audit-events
+  - id: SYM-core-rpc-props-to-json-dict
+    title: props_to_json_dict
+    status: active
+    sourceFile: packages/core/src/rpc_server.pl
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T23:00:25.911Z
+    relationships:
+      - type: covered_by
+        target: TEST-prolog-rpc-entity-shape
+      - type: implements
+        target: REQ-prolog-rpc-entity-properties
+  - id: SYM-core-rdf-entity-solutions
+    title: rdf_entity_solutions
+    status: active
+    sourceFile: packages/core/src/kb.pl
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T23:00:34.105Z
+    relationships:
+      - type: covered_by
+        target: TEST-core-entity-memo-retention
+      - type: implements
+        target: REQ-core-entity-memo-retention
+  - id: SYM-derive-test-plan-execute
+    title: executeDeriveTestPlan
+    status: active
+    sourceFile: packages/cli/src/public/operations/specs/test-plan.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T04:43:28.958Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-test-plan-derivation
+      - type: implements
+        target: REQ-kibi-test-plan-derivation
+  - id: SYM-derive-test-plan-route
+    title: testPlanRoute
+    status: active
+    sourceFile: packages/cli/src/public/operations/specs/test-plan.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T04:43:36.469Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-test-plan-derivation
+      - type: implements
+        target: REQ-kibi-test-plan-derivation
+  - id: SYM-derive-test-plan-mcp-tool
+    title: handleKbDeriveTestPlan
+    status: active
+    sourceFile: packages/mcp/src/tools/derive-test-plan.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T04:43:43.932Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-test-plan-derivation
+      - type: implements
+        target: REQ-kibi-test-plan-derivation
+  - id: SYM-derive-test-plan-test-plan-upsert-spec
+    title: TestPlanUpsertSpec
+    status: active
+    sourceFile: packages/cli/src/operations/test-plan/derive-test-plan.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T04:43:51.185Z
+  - id: SYM-derive-test-plan-skipped-obligation
+    title: SkippedObligation
+    status: active
+    sourceFile: packages/cli/src/operations/test-plan/derive-test-plan.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T04:43:58.583Z
+  - id: SYM-derive-test-plan-test-plan-languages
+    title: TEST_PLAN_LANGUAGES
+    status: active
+    sourceFile: packages/cli/src/operations/test-plan/derive-test-plan.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T04:44:05.666Z
+  - id: SYM-derive-test-plan-args
+    title: DeriveTestPlanArgs
+    status: active
+    sourceFile: packages/cli/src/public/operations/specs/test-plan.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T04:44:13.958Z
+  - id: SYM-engine-client-rpc
+    title: EngineClient.rpc
+    status: active
+    sourceFile: packages/cli/src/engine.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T04:44:21.176Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-engine-rpc-forwarding
+      - type: implements
+        target: REQ-kibi-engine-rpc-forwarding
+  - id: SYM-rpc-protocol-forwarded-rpc-methods
+    title: FORWARDED_RPC_METHODS
+    status: active
+    sourceFile: packages/cli/src/prolog/rpc-protocol.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T04:44:28.002Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-engine-rpc-forwarding
+      - type: implements
+        target: REQ-kibi-engine-rpc-forwarding
+  - id: SYM-test-kibi-test-plan-derivation
+    title: Test plan derivation consumer suite
+    status: active
+    sourceFile: packages/cli/tests/consumer/derive-test-plan.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T04:44:34.181Z
+    relationships:
+      - type: executable_for
+        target: TEST-kibi-test-plan-derivation
+  - id: SYM-test-kibi-engine-rpc-forwarding
+    title: engine daemon typed RPC
+    status: active
+    sourceFile: packages/cli/tests/consumer/engine-rpc-forwarding.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T04:44:42.928Z
+    relationships:
+      - type: executable_for
+        target: TEST-kibi-engine-rpc-forwarding
+  - id: SYM-runtime-types-prolog-port
+    title: PrologPort
+    status: active
+    sourceFile: packages/cli/src/public/operations/runtime-types.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T04:48:01.224Z
+  - id: SYM-specs-composite-model-routes
+    title: MODEL_ROUTES
+    status: active
+    sourceFile: packages/cli/src/public/operations/specs/composite.ts
+    symbol_role: config
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T04:48:08.443Z
+  - id: SYM-test-plan-fixtures-obligation
+    title: obligation
+    status: active
+    sourceFile: packages/cli/tests/operations/test-plan-fixtures.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T05:30:33.949Z
+    relationships:
+      - type: executable_for
+        target: TEST-kibi-test-plan-derivation
+  - id: SYM-test-plan-fixtures-report
+    title: report
+    status: active
+    sourceFile: packages/cli/tests/operations/test-plan-fixtures.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T05:30:42.531Z
+    relationships:
+      - type: executable_for
+        target: TEST-kibi-test-plan-derivation
+  - id: SYM-test-plan-fixtures-rule-report
+    title: ruleReport
+    status: active
+    sourceFile: packages/cli/tests/operations/test-plan-fixtures.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T05:30:50.293Z
+    relationships:
+      - type: executable_for
+        target: TEST-kibi-test-plan-derivation
+  - id: SYM-test-plugin-capability-binding
+    title: capability-binding.test.ts suite
+    status: active
+    sourceFile: packages/plugin-sdk/tests/capability-binding.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T23:23:19.832Z
+    relationships:
+      - type: executable_for
+        target: TEST-capability-method-receiver
+  - id: SYM-e2e-capability-class-instance
+    title: capability-class-instance.e2e
+    status: active
+    sourceFile: documentation/tests/e2e/capability-class-instance.e2e.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T23:33:37.355Z
+    relationships:
+      - type: executable_for
+        target: TEST-e2e-capability-method-receiver
+  - id: SYM-domain-codec-prolog-property-type
+    title: PrologPropertyType
+    sourceFile: packages/cli/src/public/schemas/domain-codec.ts
+    symbol_role: type-shape
+    status: active
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T21:12:51.833Z
+  - id: SYM-domain-codec-field-codec-kind
+    title: FieldCodecKind
+    sourceFile: packages/cli/src/public/schemas/domain-codec.ts
+    symbol_role: type-shape
+    status: active
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T21:13:07.958Z
+  - id: SYM-domain-codec-field-meta
+    title: DomainFieldMeta
+    sourceFile: packages/cli/src/public/schemas/domain-codec.ts
+    symbol_role: type-shape
+    status: active
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T21:13:21.789Z
+  - id: SYM-domain-generated-relationship-json-schema
+    title: RELATIONSHIP_JSON_SCHEMA
+    sourceFile: packages/cli/src/public/schemas/domain.generated.ts
+    symbol_role: type-shape
+    status: active
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T21:13:38.118Z
+  - id: SYM-domain-zod-derive-entity-field-codec
+    title: deriveEntityFieldCodec
+    sourceFile: packages/cli/src/public/schemas/domain-zod.ts
+    symbol_role: behavioral
+    status: active
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T21:13:55.326Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-entity-relationship-schema-roundtrip
+      - type: implements
+        target: REQ-004
+  - id: SYM-domain-zod-derive-relationship-json-schema
+    title: deriveRelationshipJsonSchema
+    sourceFile: packages/cli/src/public/schemas/domain-zod.ts
+    symbol_role: behavioral
+    status: active
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T21:14:12.130Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-entity-relationship-schema-roundtrip
+      - type: implements
+        target: REQ-005
+  - id: SYM-domain-zod-generate-domain-tables
+    title: generateDomainTables
+    sourceFile: packages/cli/src/public/schemas/domain-zod.ts
+    symbol_role: behavioral
+    status: active
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T21:14:30.421Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-entity-relationship-schema-roundtrip
+      - type: implements
+        target: REQ-004
   - id: SYM-firm-edit-code-symbol-span
     title: SymbolSpan
     sourceFile: packages/cli/src/public/impact/firm-edit-code.ts
@@ -68040,14 +69982,6 @@ symbols:
         target: TEST-docs-site-pages
       - type: implements
         target: REQ-documentation-landing-page-readme-display-fencebench
-  - id: SYM-persistence-fact-string-fields
-    title: FACT_STRING_FIELDS
-    status: active
-    sourceFile: packages/cli/src/commands/sync/persistence.ts
-    symbol_role: type-shape
-    origin:
-      kind: agent
-      recorded_at: 2026-12-22T18:17:36.896Z
   - id: SYM-packed-packages-packages-for-pack
     title: packagesForPack
     status: active
@@ -68451,6 +70385,37 @@ symbols:
         target: TEST-engine-socket-goal-allow-list
       - type: implements
         target: REQ-engine-client-core-modules-from-engine
+  - id: SYM-test-plan-test-plan-context
+    title: TestPlanContext
+    status: active
+    sourceFile: packages/cli/src/public/operations/specs/test-plan.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T22:10:00.181Z
+  - id: SYM-vibe-guard-workspace-relative
+    title: workspaceRelative
+    status: active
+    sourceFile: packages/vibe/src/guard.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T16:23:47.867Z
+    relationships:
+      - type: covered_by
+        target: TEST-agent-hooks-nested-checkout
+      - type: covered_by
+        target: TEST-e2e-agent-hooks-nested-checkout
+      - type: implements
+        target: REQ-agent-hooks-ignore-nested-checkout-files
+  - id: SYM-stryker-mcp-conf-mcp-mutation-shards
+    title: MCP_MUTATION_SHARDS
+    status: active
+    sourceFile: stryker.mcp.conf.mjs
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T15:53:59.888Z
   - id: SYM-prolog-check-goal
     title: PrologProcess.checkGoal
     status: active
@@ -68591,19 +70556,6 @@ symbols:
         target: TEST-refused-calls
       - type: implements
         target: REQ-upsert-typed-value-replaces
-  - id: SYM-omitted-properties-with-stored-omitted-properties
-    title: withStoredOmittedProperties
-    status: active
-    sourceFile: packages/cli/src/operations/mutation/omitted-properties.ts
-    symbol_role: behavioral
-    origin:
-      kind: agent
-      recorded_at: 2026-12-24T09:11:27.282Z
-    relationships:
-      - type: covered_by
-        target: TEST-refused-calls
-      - type: implements
-        target: REQ-upsert-typed-value-replaces
   - id: SYM-requirement-semantics-with-claim-spans
     title: withClaimSpans
     status: active
@@ -68643,3 +70595,373 @@ symbols:
         target: TEST-refused-calls
       - type: implements
         target: REQ-mcp-refusal-text-carries-retry
+  - id: SYM-origin-backfill-with-backfilled-origin
+    title: withBackfilledOrigin
+    sourceFile: packages/cli/src/operations/migration/origin-backfill.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T20:50:51.871Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-schema6-migration
+      - type: covered_by
+        target: TEST-kibi-schema6-migration-cli
+      - type: implements
+        target: REQ-kibi-schema6-migration-v2
+  - id: SYM-domain-generated-valid-relationship-rules
+    title: VALID_RELATIONSHIP_RULES
+    status: active
+    sourceFile: packages/cli/src/public/schemas/domain.generated.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T23:55:39.617Z
+  - id: SYM-test-shared-hook-engine-advisory-end-to-end
+    title: hook-engine-advisory.end-to-end.test
+    status: active
+    sourceFile: packages/agent-core/tests/hook-engine-advisory.end-to-end.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T22:48:39.370Z
+    relationships:
+      - type: executable_for
+        target: TEST-shared-hook-engine-advisory-end-to-end
+  - id: SYM-test-shared-session-state-private-end-to-end
+    title: session-state-store.end-to-end.test
+    status: active
+    sourceFile: packages/agent-core/tests/session-state-store.end-to-end.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T22:49:08.002Z
+    relationships:
+      - type: executable_for
+        target: TEST-shared-session-state-private-end-to-end
+  - id: SYM-test-shared-stop-reminder-end-to-end
+    title: stop-reminder.end-to-end.test
+    status: active
+    sourceFile: packages/agent-core/tests/stop-reminder.end-to-end.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T22:49:32.617Z
+    relationships:
+      - type: executable_for
+        target: TEST-shared-stop-reminder-end-to-end
+  - id: SYM-test-shared-mcp-launch-plan-end-to-end
+    title: mcp-launch-plan.end-to-end.test
+    status: active
+    sourceFile: packages/agent-core/tests/mcp-launch-plan.end-to-end.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T22:49:55.338Z
+    relationships:
+      - type: executable_for
+        target: TEST-shared-mcp-launch-plan-end-to-end
+  - id: SYM-test-shared-workspace-ownership-end-to-end
+    title: workspace-ownership.end-to-end.test
+    status: active
+    sourceFile: packages/agent-core/tests/workspace-ownership.end-to-end.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T22:50:19.032Z
+    relationships:
+      - type: executable_for
+        target: TEST-shared-workspace-ownership-end-to-end
+  - id: SYM-test-yaml-rewrite-utc-timestamps
+    title: a coordinate refresh writes unquoted timestamps back as UTC with a Z
+    status: active
+    sourceFile: packages/cli/tests/consumer/yaml-rewrite.test.ts
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T22:27:14.946Z
+    relationships:
+      - type: executable_for
+        target: TEST-yaml-rewrite-utc-timestamps
+  - id: SYM-codec-unstorable-number
+    title: unstorableNumber
+    status: active
+    sourceFile: packages/cli/src/prolog/codec.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T22:48:26.249Z
+    relationships:
+      - type: covered_by
+        target: TEST-cli-typed-values-read-back
+      - type: implements
+        target: REQ-kibi-read-back-numeric-entity-property
+  - id: SYM-yaml-written-node
+    title: writtenNode
+    status: active
+    sourceFile: packages/cli/src/utils/yaml-frontmatter.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T23:29:02.207Z
+    relationships:
+      - type: covered_by
+        target: TEST-cli-canonical-runtime
+      - type: implements
+        target: REQ-kibi-canonical-source-authoring
+  - id: SYM-bash-command-command-created-paths
+    title: commandCreatedPaths
+    sourceFile: packages/agent-core/src/bash-command.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-24T00:49:59.448Z
+    relationships:
+      - type: covered_by
+        target: TEST-agent-core-hook-engine
+      - type: covered_by
+        target: TEST-shared-hook-engine-advisory-end-to-end
+      - type: implements
+        target: REQ-shared-hook-engine-answer-every-hook
+  - id: SYM-bash-command-command-deleted-paths
+    title: commandDeletedPaths
+    sourceFile: packages/agent-core/src/bash-command.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-24T00:50:05.673Z
+    relationships:
+      - type: covered_by
+        target: TEST-agent-core-hook-engine
+      - type: covered_by
+        target: TEST-shared-stop-reminder-end-to-end
+      - type: implements
+        target: REQ-stop-shared-hook-engine-remind-agent
+  - id: SYM-semantic-carries-ledger
+    title: carriesSemanticLedger
+    status: active
+    sourceFile: packages/cli/src/operations/semantic-advisor/shared.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-24T02:29:51.441Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-adr-evidence-ladder
+      - type: implements
+        target: REQ-kibi-adr-ledger-boundary
+  - id: SYM-semantic-states-claims
+    title: statesClaims
+    status: active
+    sourceFile: packages/cli/src/operations/semantic-advisor/shared.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-24T02:29:55.768Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-adr-evidence-ladder
+      - type: implements
+        target: REQ-kibi-adr-ledger-boundary
+  - id: SYM-semantic-under-inventory-boundary
+    title: underInventoryBoundary
+    status: active
+    sourceFile: packages/cli/src/operations/semantic-advisor/shared.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-24T02:30:00.536Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-adr-evidence-ladder
+      - type: implements
+        target: REQ-kibi-adr-ledger-boundary
+  - id: SYM-semantic-holding-adr-status
+    title: isHoldingAdrStatus
+    status: active
+    sourceFile: packages/cli/src/operations/semantic-advisor/shared.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-24T02:30:04.973Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-adr-evidence-ladder
+      - type: implements
+        target: REQ-kibi-adr-ledger-boundary
+  - id: SYM-semantic-claim-entity-noun
+    title: claimEntityNoun
+    status: active
+    sourceFile: packages/cli/src/operations/semantic-advisor/shared.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-24T02:30:09.083Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-adr-evidence-ladder
+      - type: implements
+        target: REQ-kibi-adr-ledger-boundary
+  - id: SYM-semantic-validate-inventory-boundary
+    title: validateSemanticInventoryBoundary
+    status: active
+    sourceFile: packages/cli/src/operations/semantic-advisor/ingestion-boundary.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-24T02:30:13.351Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-adr-evidence-ladder
+      - type: covered_by
+        target: TEST-kibi-proposition-complete-ingestion
+      - type: implements
+        target: REQ-kibi-adr-ledger-boundary
+      - type: implements
+        target: REQ-kibi-complete-proposition-ledgers
+  - id: SYM-quarantine-inventory-failure
+    title: InventoryFailure
+    status: active
+    sourceFile: packages/cli/src/commands/sync/quarantine.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-24T02:30:17.412Z
+  - id: SYM-quarantine-inventory-refusal-message
+    title: inventoryRefusalMessage
+    status: active
+    sourceFile: packages/cli/src/commands/sync/quarantine.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-24T02:48:15.036Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-adr-evidence-ladder
+      - type: implements
+        target: REQ-kibi-adr-ledger-boundary
+  - id: SYM-tree-provider-kibi-tree-data-provider-refresh
+    title: KibiTreeDataProvider.refresh
+    sourceFile: packages/vscode/src/treeProvider.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-24T01:28:26.998Z
+    relationships:
+      - type: covered_by
+        target: TEST-e2e-vscode-extension-lifecycle
+      - type: implements
+        target: REQ-vscode-sidebar-kb-tree
+  - id: SYM-debounce-debounce
+    title: debounce
+    sourceFile: packages/vscode/src/shared/debounce.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-24T01:28:29.454Z
+    relationships:
+      - type: covered_by
+        target: TEST-e2e-vscode-extension-lifecycle
+      - type: implements
+        target: REQ-vscode-sidebar-kb-tree
+  - id: SYM-mcp-validate-mcp-server-path
+    symbol_role: behavioral
+    sourceFile: packages/vscode/src/activation/mcp.ts
+    title: validateMcpServerPath
+    status: active
+    origin:
+      kind: agent
+      recorded_at: 2026-12-24T01:31:18.837Z
+    relationships:
+      - type: covered_by
+        target: TEST-e2e-vscode-extension-lifecycle
+      - type: implements
+        target: REQ-vscode-mcp-missing-server-warning
+  - id: SYM-inventory-rederive-inventory-rederivation
+    title: InventoryRederivation
+    status: active
+    sourceFile: packages/cli/src/operations/migration/inventory-rederive.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-24T03:50:49.220Z
+  - id: SYM-inventory-rederive-apply-inventory-rederivation-dropping-grounding
+    title: applyInventoryRederivationDroppingGrounding
+    sourceFile: packages/cli/src/operations/migration/inventory-rederive.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-24T03:50:58.158Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-schema6-migration
+      - type: covered_by
+        target: TEST-kibi-schema6-migration-cli
+      - type: implements
+        target: REQ-kibi-schema6-migration-v2
+  - id: SYM-test-yaml-upsert-timestamps
+    title: an upsert writes sent timestamps in UTC and keeps the ones it does not change
+    status: active
+    sourceFile: packages/cli/tests/consumer/yaml-rewrite.test.ts
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-24T08:12:35.903Z
+    relationships:
+      - type: executable_for
+        target: TEST-yaml-rewrite-utc-timestamps
+  - id: SYM-entity-timestamps-write-timestamps-in-utc
+    title: writeTimestampsInUtc
+    status: active
+    sourceFile: packages/cli/src/utils/entity-timestamps.ts
+    origin:
+      kind: agent
+      recorded_at: 2026-12-24T08:12:40.833Z
+    relationships:
+      - type: covered_by
+        target: TEST-yaml-rewrite-utc-timestamps
+      - type: implements
+        target: REQ-yaml-kibi-rewrites-keep-every-timestamp
+  - id: SYM-entity-timestamps-same-authored-value
+    title: sameAuthoredValue
+    status: active
+    sourceFile: packages/cli/src/utils/entity-timestamps.ts
+    origin:
+      kind: agent
+      recorded_at: 2026-12-24T08:12:45.360Z
+    relationships:
+      - type: covered_by
+        target: TEST-yaml-rewrite-utc-timestamps
+      - type: implements
+        target: REQ-yaml-kibi-rewrites-keep-every-timestamp
+  - id: SYM-entity-timestamps-kept-timestamps
+    title: keptTimestamps
+    status: active
+    sourceFile: packages/cli/src/utils/entity-timestamps.ts
+    origin:
+      kind: agent
+      recorded_at: 2026-12-24T08:12:50.372Z
+    relationships:
+      - type: covered_by
+        target: TEST-yaml-rewrite-utc-timestamps
+      - type: implements
+        target: REQ-yaml-kibi-rewrites-keep-every-timestamp
+  - id: SYM-entity-timestamps-authored-timestamp
+    title: AuthoredTimestamp
+    status: active
+    sourceFile: packages/cli/src/utils/entity-timestamps.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-24T08:14:45.429Z

@@ -1,13 +1,13 @@
 import path from "node:path";
-import { EngineClient } from "@getkibi/cli/engine";
+import { EngineClient } from "@getkibi/runtime";
 import {
   type OperationName,
   executeOperation,
   getSpec,
   nodeFilesystem,
   nodeGit,
-} from "@getkibi/cli/operations";
-import type { PrologProcess } from "@getkibi/cli/prolog";
+} from "@getkibi/runtime";
+import type { PrologProcess } from "@getkibi/runtime";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
@@ -159,6 +159,8 @@ export async function runMcpOperation(
     handleKbDelete: (_prolog, args) => executeNamed("kb_delete", args),
     handleKbFindGaps: (_prolog, args) => executeNamed("kb_find_gaps", args),
     handleKbGraph: (_prolog, args) => executeNamed("kb_graph", args),
+    handleKbDeriveTestPlan: (_prolog, args) =>
+      executeNamed("kb_model", { mode: "test-plan", ...args }),
     handleSparql: (args, context) =>
       getSpec("kb_sparql_remote").execute(args, context),
     handleKbQuery: (_prolog, args) => executeNamed("kb_query", args),

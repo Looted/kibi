@@ -1,7 +1,8 @@
 import { withContractDefaults } from "./public/operations/catalog.js";
 import type {
+  AnyOperationSpec,
+  AnyResolvedOperationSpec,
   OperationName,
-  OperationSpec,
 } from "./public/operations/types.js";
 
 // Load only the implementation selected by the client. Importing the public
@@ -10,8 +11,8 @@ import type {
 // for unrelated commands.
 export async function loadOperationSpec(
   name: OperationName,
-): Promise<OperationSpec> {
-  let spec: OperationSpec;
+): Promise<AnyOperationSpec> {
+  let spec: AnyOperationSpec;
   switch (name) {
     case "kb_skills_list":
       spec = (await import("./public/operations/specs/skills.js"))

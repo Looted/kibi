@@ -1,0 +1,12 @@
+{
+  "test_id": "TEST-kibi-test-plan-derivation",
+  "steps": [
+    [
+      "bun",
+      "test",
+      "--timeout",
+      "300000",
+      "./packages/cli/tests/consumer/derive-test-plan.test.ts"
+    ]
+  ]
+}

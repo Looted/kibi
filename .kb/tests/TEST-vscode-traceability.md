@@ -65,14 +65,15 @@ origin:
   ref: kibi migrate v5->v6
   recorded_at: '2026-10-04T01:17:15.284Z'
 ---
-6 unit tests in `packages/vscode/tests/traceability.test.ts`:
-- `isLocalPath` correctly identifies file paths vs HTTP URLs
-- `resolveLocalPath` resolves `file://` URIs to absolute paths
-- `parseRdfRelationships` extracts relationship triples from RDF/XML blocks
-- Symbol YAML content is valid against the symbols schema
-- `links` field serialisation round-trips correctly
-- Source path resolution handles both absolute and workspace-relative paths
+Unit tests in `packages/vscode/tests/traceability.test.ts` and
+`packages/vscode/tests/editor-traceability.test.ts` check that:
+
+- the typed `relationships` of `.kb/symbols.yaml` reach the Browse linked entities
+  Quick Pick, the Code Lens counts and the tree
+- every relationship in this repository's own manifest is read
+- traceability providers are registered for every language Kibi extracts symbols from
+- source paths resolve from absolute and workspace-relative values
 
 Additional tree view coverage in `packages/vscode/tests/extension.test.ts` verifies
 that symbol nodes in the Kibi sidebar open the real code location from
-`documentation/symbols.yaml` while remaining expandable for linked entities.
+`.kb/symbols.yaml` while remaining expandable for linked entities.

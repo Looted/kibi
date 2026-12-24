@@ -1,6 +1,6 @@
 import { describe, expect, mock, test } from "bun:test";
-import { getSpec } from "@getkibi/cli/operations";
-import type { OperationContext } from "@getkibi/cli/operations/runtime-types";
+import { getSpec } from "@getkibi/runtime";
+import type { OperationContext } from "@getkibi/runtime";
 
 import { handleKbCoverage } from "../../src/tools/coverage.js";
 import { handleKbFindGaps } from "../../src/tools/find-gaps.js";

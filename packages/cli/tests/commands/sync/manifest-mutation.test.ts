@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, spyOn, test } from "bun:test";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import * as path from "node:path";
-import { dump as dumpYAML, load as parseYAML } from "js-yaml";
+import { stringifyYaml as dumpYAML, parseYaml as parseYAML } from "../../../src/utils/yaml-frontmatter.js";
 import { SyncError } from "../../../src/commands/sync/errors.js";
 import {
   COARSE_GRANULARITY_REASONS,

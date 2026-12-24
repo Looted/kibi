@@ -23,7 +23,7 @@ import {
   rankSubjectCandidates,
   vocabularyTokens,
 } from "@getkibi/plugin-builtin";
-import { load as loadYaml } from "js-yaml";
+import { parseYaml as loadYaml } from "../../utils/yaml-frontmatter.js";
 import {
   type AuthoredEntity,
   authoredSupersededIds,

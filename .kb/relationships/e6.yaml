@@ -517,6 +517,13 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-79a07ae1df6c
+  - type: verified_by
+    from: SCEN-kibi-adr-fields-survive-partial-upsert
+    to: TEST-kibi-adr-evidence-ladder
+    created_at: 2026-12-23T08:24:43.183Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-e6091eefec51
   - type: constrains
     from: REQ-capability-plugin-vocabulary-v2
     to: FACT-kibi-capability-plugins-vocabulary-component

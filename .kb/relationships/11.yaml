@@ -545,6 +545,62 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-f8f45e2c6b71
+  - type: verified_by
+    from: SCEN-agent-hooks-nested-checkout-edit-not-counted
+    to: TEST-e2e-agent-hooks-nested-checkout
+    created_at: 2026-12-23T08:57:33.754Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-f18daf8ea9cc
+  - type: assumes
+    from: SCEN-agent-hooks-nested-checkout-edit-not-counted
+    to: FACT-agent-hooks-count-nested-checkout-file
+    created_at: 2026-12-23T09:13:43.993Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-2be9aecf2d0c
+  - type: implements
+    from: SYM-core-rpc-server
+    to: REQ-prolog-typed-rpc-allow-list
+    created_at: 2026-12-22T22:59:39.436Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-b4845a95716a
+  - type: covered_by
+    from: SYM-core-rpc-server
+    to: TEST-prolog-rpc-transport
+    created_at: 2026-12-22T22:59:39.471Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-73b79ff471d8
+  - type: implements
+    from: SYM-rpc-protocol-is-kibi-error-code
+    to: REQ-prolog-typed-rpc-allow-list
+    created_at: 2026-12-22T23:00:10.966Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-72d23893b0c1
+  - type: covered_by
+    from: SYM-rpc-protocol-is-kibi-error-code
+    to: TEST-prolog-rpc-transport
+    created_at: 2026-12-22T23:00:11.017Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-9a42dca34070
+  - type: implements
+    from: SYM-derive-test-plan-derive-test-plan-command
+    to: REQ-kibi-test-plan-derivation
+    created_at: 2026-12-23T04:43:17.022Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-613e116ee22f
+  - type: covered_by
+    from: SYM-derive-test-plan-derive-test-plan-command
+    to: TEST-kibi-test-plan-derivation
+    created_at: 2026-12-23T04:43:17.071Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-cbbd1ca8bbea
   - type: implements
     from: SYM-engine-legacy-windows-sidecar-path
     to: REQ-one-release-engine-client-windows-also
@@ -601,3 +657,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-066aef40223e
+  - type: covered_by
+    from: SYM-core-rpc-server
+    to: TEST-prolog-rpc-entity-shape
+    created_at: 2026-12-23T15:33:24.119Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-ecdb13ca5046

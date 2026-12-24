@@ -153,6 +153,32 @@ export function registerReportingCommands(program: Command): void {
     });
 
   program
+    .command("derive-test-plan <entityId>")
+    .alias("testgen")
+    .description(
+      "Derive a test plan (kibi.test-plan.v1) for a requirement or ADR: its obligations, kb_upsert specs for draft scenarios, the symbols tests must not mock and a failing test template. The JSON and MCP form is kb_model mode test-plan.",
+    )
+    .summary("Derive a test plan for a requirement or ADR.")
+    .option(
+      "--lang <language>",
+      "Template language: typescript|python|rust|prolog",
+      "typescript",
+    )
+    .option("--limit <n>", "Obligations per page, 1-200", "12")
+    .option("--offset <n>", "Obligation offset", "0")
+    .option("--uncovered-only", "Page only the uncovered obligations")
+    .option("--json", "Output kibi.test-plan.v1 as JSON")
+    .option("--kb <name>", KB_OPTION_DESCRIPTION)
+    .action(
+      withExitCode(async (entityId: string, options) => {
+        if (!applyKbOption(options)) return { exitCode: 1 };
+        return (
+          await import("./commands/derive-test-plan.js")
+        ).deriveTestPlanCommand(entityId, options);
+      }),
+    );
+
+  program
     .command("report")
     .description(
       "Generate a self-contained HTML requirement-health report for local viewing or CI publishing",

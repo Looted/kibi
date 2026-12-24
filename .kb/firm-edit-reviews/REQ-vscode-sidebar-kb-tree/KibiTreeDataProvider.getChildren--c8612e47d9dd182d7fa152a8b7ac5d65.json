@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "requirementId": "REQ-vscode-sidebar-kb-tree",
+  "sourceFile": "packages/vscode/src/treeProvider.ts",
+  "symbol": "KibiTreeDataProvider.getChildren",
+  "verdict": "keeps",
+  "note": "Returns the grouped, expandable nodes from one shared load, and waits for a newer load when a refresh made the current one stale.",
+  "statementHash": "sha256:091093e1b53e475f7ad321ea7c511522b4a5c56fc86ac61ca563687efc94d7e1",
+  "codeHash": "sha256:cd3eb239a7878a56e3810b179dff7e2d4f84312a76545c9df263c74fd384b042",
+  "startLine": 200,
+  "endLine": 216,
+  "recordedAt": "2026-12-24T01:29:26.856Z"
+}

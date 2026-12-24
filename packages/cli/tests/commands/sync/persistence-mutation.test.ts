@@ -444,6 +444,16 @@ describe("entity goals", () => {
     return fake.batches.flat();
   }
 
+  test("only a requirement, or a retired ADR's reason, carries these fields", async () => {
+    const fields = { retired_reason: "gone", rationale: "why" };
+    const [adr] = await goalsFor(result({ type: "adr", ...fields }));
+    expect(adr).toContain('retired_reason="gone"');
+    expect(adr).not.toContain("rationale=");
+    const [scenario] = await goalsFor(result({ type: "scenario", ...fields }));
+    expect(scenario).not.toContain("retired_reason=");
+    expect(scenario).not.toContain("rationale=");
+  });
+
   test("a requirement carries every requirement field", async () => {
     const goals = await goalsFor(
       result(
@@ -520,7 +530,7 @@ describe("entity goals", () => {
     ]);
   });
 
-  test("requirement-only fields stay off other types", async () => {
+  test("requirement-only fields stay off other types; ADRs keep claim fields", async () => {
     const reqOnly = {
       semantic_text: "st",
       logic_claims: ["c1"],
@@ -550,7 +560,20 @@ describe("entity goals", () => {
     );
     expect(goals).toEqual([
       'kb_assert_entity(scenario, [id=\'S-1\', title="Title", status=open, created_at="c", updated_at="u", source="docs/REQ-1.md", expects=rejection])',
-      'kb_assert_entity(adr, [id=\'A-1\', title="Title", status=open, created_at="c", updated_at="u", source="docs/REQ-1.md", firmness=firm])',
+      [
+        'kb_assert_entity(adr, [id=\'A-1\', title="Title", status=open, created_at="c", updated_at="u", source="docs/REQ-1.md"',
+        'semantic_text="st"',
+        "logic_claims=[c1]",
+        'semantic_clauses=["one"]',
+        'semantic_inventory_version="kibi.semantic-inventory.v1"',
+        'semantic_source_field="title"',
+        'semantic_source_hash="h"',
+        'semantic_inventory="[{\\"k\\":1}]"',
+        "proof_exempt=true",
+        "firmness=firm",
+        "required_evidence=tested",
+        'proof_exempt_reason="why"])',
+      ].join(", "),
       'kb_assert_entity(scenario, [id=\'S-2\', title="Title", status=open, created_at="c", updated_at="u", source="docs/REQ-1.md"])',
     ]);
   });

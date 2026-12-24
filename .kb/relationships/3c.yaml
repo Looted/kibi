@@ -398,3 +398,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-811bc1ac45fa
+  - type: assumes
+    from: SCEN-NEG-kibi-hook-src-directory-name-rejected
+    to: FACT-NEG-kibi-hook-src-directory-name-taken-as-test
+    created_at: 2026-12-23T23:35:29.781Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-1f40d1a9562f
+  - type: verified_by
+    from: SCEN-NEG-kibi-hook-src-directory-name-rejected
+    to: TEST-kibi-hook-src-directory-names
+    created_at: 2026-12-23T23:35:29.902Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-ca7b9749c5f2

@@ -1,6 +1,6 @@
 // executable_for TEST-KIBI-BOOTSTRAP-PLAN-APPLY
 import { afterEach, describe, expect, test } from "bun:test";
-import { dump as dumpYaml } from "js-yaml";
+import { stringifyYaml as dumpYaml } from "../../src/utils/yaml-frontmatter.js";
 import { bootstrapPlanHash } from "../../src/operations/bootstrap/types.js";
 import type { UpsertInput } from "../../src/operations/mutation/types.js";
 import { validateUpsertInput } from "../../src/operations/mutation/validation.js";

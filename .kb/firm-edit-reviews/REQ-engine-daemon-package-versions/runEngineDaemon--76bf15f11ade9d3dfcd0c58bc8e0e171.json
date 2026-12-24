@@ -4,11 +4,11 @@
   "sourceFile": "packages/cli/src/engine.ts",
   "symbol": "runEngineDaemon",
   "verdict": "keeps",
-  "note": "Only the query result cache and socket chunk reassembly changed; the daemon still reports its package versions and refuses all but handshake and stop from others.",
+  "note": "The rpc case sits in the command dispatch after the package-version check, so clients with other versions are still rejected; handshake and stop are unchanged.",
   "statementHash": "sha256:c5f74a923d19597827d14c1d6fe6ea3ba0234a31133a81e4b4561fecf4ed488f",
-  "codeHash": "sha256:57450e0d56439b3f682639f149bc955ea40ec517ce7fc539299b97c55f5e8aca",
-  "startLine": 2695,
-  "endLine": 3571,
-  "codeLines": 790,
-  "recordedAt": "2026-12-24T00:47:25.451Z"
+  "codeHash": "sha256:c46eedfe2784c063b66b6745d34952dcb02bf624bcdaa7bb2ed1c070a06b9318",
+  "startLine": 2718,
+  "endLine": 3605,
+  "codeLines": 801,
+  "recordedAt": "2026-12-24T08:57:25.821Z"
 }

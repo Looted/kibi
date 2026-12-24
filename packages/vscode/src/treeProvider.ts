@@ -1,4 +1,3 @@
-import { exec } from "node:child_process";
 /*
  Kibi — repo-local, per-branch, queryable long-term memory for software projects
  Copyright (C) 2026 Piotr Franczyk
@@ -18,17 +17,15 @@ import { exec } from "node:child_process";
 */
 import * as fs from "node:fs";
 import * as path from "node:path";
-import { promisify } from "node:util";
 import { load as loadYaml } from "js-yaml";
 import * as vscode from "vscode";
 import { resolveSymbolsManifestPaths } from "./shared/manifestResolver";
 import {
-  type KbRelationship as SharedKbRelationship,
-  parseRdfRelationships as parseRdfRelationshipsFromRdf,
-} from "./shared/rdf-parser";
-import { type SymbolEntry, type SymbolIndex, buildIndex } from "./symbolIndex";
-
-const execAsync = promisify(exec);
+  type SymbolEntry,
+  type SymbolIndex,
+  buildIndex,
+  symbolRelationships,
+} from "./symbolIndex";
 
 export interface KibiTreeItem {
   label: string;
@@ -59,7 +56,11 @@ interface KbEntity {
   sourceLine?: number | undefined;
 }
 
-type KbRelationship = SharedKbRelationship;
+interface KbRelationship {
+  relType: string;
+  fromId: string;
+  toId: string;
+}
 
 type SupportedEntityType =
   | "req"
@@ -79,7 +80,7 @@ interface FrontmatterLinkRecord {
   to?: unknown;
 }
 
-const CANONICAL_ENTITY_PATHS: Record<DocumentationEntityType, string> = {
+export const CANONICAL_ENTITY_PATHS: Record<DocumentationEntityType, string> = {
   req: ".kb/requirements",
   scenario: ".kb/scenarios",
   test: ".kb/tests",
@@ -121,27 +122,6 @@ const REL_LABELS: Record<string, string> = {
   relates_to: "relates to",
 };
 
-/**
- * The local file a `kb:source` names: a `file://` URI, or an absolute POSIX
- * or Windows path that exists. Other sources (http/https URLs, relative
- * text) have none.
- */
-function localSourcePath(src: string): string | undefined {
-  if (src.startsWith("file://")) {
-    try {
-      return new URL(src).pathname;
-    } catch {
-      // A malformed URI names no file.
-    }
-  } else if (
-    (src.startsWith("/") || /^[A-Za-z]:[\\/]/.test(src)) &&
-    fs.existsSync(src)
-  ) {
-    return src;
-  }
-  return undefined;
-}
-
 export class KibiTreeDataProvider
   implements vscode.TreeDataProvider<KibiTreeItem>
 {
@@ -158,6 +138,14 @@ export class KibiTreeDataProvider
     Record<DocumentationEntityType, string>
   > | null = null;
   private loaded = false;
+  /** The load in flight, shared by every caller that waits for it. */
+  private loading: Promise<void> | null = null;
+  /** Counts refreshes, so a load that started before one is discarded. */
+  private generation = 0;
+  private relationshipIndex?: {
+    source: KbRelationship[];
+    byEntity: Map<string, KbRelationship[]>;
+  };
 
   constructor(
     private workspaceRoot: string,
@@ -165,6 +153,10 @@ export class KibiTreeDataProvider
   ) {}
 
   refresh(): void {
+    // rationale: a load only tests the count for inequality with the one it read
+    // Stryker disable next-line AssignmentOperator
+    this.generation += 1;
+    this.loading = null;
     this.loaded = false;
     this.entities = [];
     this.relationships = [];
@@ -213,8 +205,9 @@ export class KibiTreeDataProvider
       return [];
     }
 
-    if (!this.loaded) {
-      await this.loadEntities();
+    // A refresh during a load makes it stale: wait for the newer one.
+    while (!this.loaded) {
+      await this.loadShared();
     }
 
     if (element) {
@@ -224,40 +217,18 @@ export class KibiTreeDataProvider
     return this.getRootItems();
   }
 
-  private async getCurrentBranch(): Promise<string> {
-    try {
-      const { stdout } = await execAsync("git branch --show-current", {
-        cwd: this.workspaceRoot,
-        encoding: "utf8",
-        timeout: 3000,
+  private loadShared(): Promise<void> {
+    if (!this.loading) {
+      const load: Promise<void> = this.loadEntities().finally(() => {
+        if (this.loading === load) this.loading = null;
       });
-      const branch = stdout.trim();
-      if (!branch || branch === "master") return "develop";
-      return branch;
-    } catch {
-      return "develop";
+      this.loading = load;
     }
-  }
-
-  private async getKbRdfPath(): Promise<string | null> {
-    const branch = await this.getCurrentBranch();
-    const candidates = [
-      path.join(this.workspaceRoot, ".kb", "branches", branch, "kb.rdf"),
-      path.join(this.workspaceRoot, ".kb", "branches", "develop", "kb.rdf"),
-    ];
-    for (const p of candidates) {
-      try {
-        await fs.promises.access(p);
-        return p;
-      } catch {
-        // continue
-      }
-    }
-    return null;
+    return this.loading;
   }
 
   private async loadEntities(): Promise<void> {
-    this.loaded = true;
+    const generation = this.generation;
     const { symbolsPath, coordinatesPath } = resolveSymbolsManifestPaths(
       this.workspaceRoot,
     );
@@ -266,102 +237,14 @@ export class KibiTreeDataProvider
       this.workspaceRoot,
       coordinatesPath,
     );
+    // Set before the wait, so navigation resolves symbols during a load.
     this.symbolIndex = symbolIndex;
 
-    const fallbackData = await this.loadFallbackData(symbolIndex);
-    let rdfEntities: KbEntity[] = [];
-    let rdfRelationships: KbRelationship[] = [];
-
-    const rdfPath = await this.getKbRdfPath();
-    try {
-      // Without a kb.rdf the path is null, and reading it rejects as an
-      // unreadable file does.
-      const content = await fs.promises.readFile(rdfPath as string, "utf8");
-      rdfEntities = this.parseRdf(content);
-      rdfRelationships = this.parseRdfRelationships(content);
-    } catch {
-      // silently fail — fallback data still populates the tree
-    }
-
-    this.entities = this.mergeEntities(fallbackData.entities, rdfEntities);
-    this.relationships = this.mergeRelationships(
-      fallbackData.relationships,
-      rdfRelationships,
-    );
-  }
-
-  /**
-   * Parse entities from kb.rdf using regex.
-   * Each entity is an rdf:Description block containing kb:type, kb:title, kb:id etc.
-   * Supports both prefixed (kb:entity/ID) and full URI (urn:kibi:entity/ID) formats.
-   */
-  private parseRdf(content: string): KbEntity[] {
-    const entities: KbEntity[] = [];
-
-    // Match each rdf:Description block - supports both kb:entity/ and full URI
-    const blockRe =
-      /<rdf:Description rdf:about="(?:(?:urn:kibi:)|kb:)entity\/([^"]+)">([\s\S]*?)<\/rdf:Description>/g;
-
-    for (const match of content.matchAll(blockRe)) {
-      // Both groups are mandatory, and the id group is never empty.
-      const [, id, block] = match as unknown as [string, string, string];
-      const type = this.extractText(block, "kb:type");
-      const title = this.extractText(block, "kb:title");
-      const status = this.extractResourceSuffix(block, "kb:status");
-      const tags = this.extractText(block, "kb:tags");
-      const source = this.extractText(block, "kb:source");
-
-      if (type && title) {
-        const symbolEntry =
-          type === "symbol" ? this.symbolIndex?.byId.get(id) : undefined;
-        // Only symbols have a symbol source; documentation paths exist only
-        // for documentation types.
-        const symbolSourcePath =
-          symbolEntry?.sourceFile && fs.existsSync(symbolEntry.sourceFile)
-            ? symbolEntry.sourceFile
-            : undefined;
-        const localPath =
-          symbolSourcePath ??
-          this.getDocumentationPathForEntity(id, type) ??
-          localSourcePath(source);
-        entities.push({
-          id,
-          type,
-          title,
-          status,
-          tags,
-          source,
-          localPath,
-          sourceLine: symbolEntry?.sourceLine,
-        });
-      }
-    }
-
-    return entities;
-  }
-
-  /**
-   * Parse relationships from kb.rdf: the inline property triples inside
-   * entity blocks, such as
-   *   <kb:depends_on rdf:resource="urn:kibi:entity/REQ-002"/>
-   */
-  private parseRdfRelationships(content: string): KbRelationship[] {
-    return parseRdfRelationshipsFromRdf(content);
-  }
-
-  // The capture group always participates in a match.
-  private extractText(block: string, tag: string): string {
-    const re = new RegExp(`<${tag}[^>]*>([\\s\\S]*?)<\\/${tag}>`);
-    const m = block.match(re);
-    return m ? (m[1] as string).trim() : "";
-  }
-
-  private extractResourceSuffix(block: string, tag: string): string {
-    const re = new RegExp(
-      `<${tag}[^>]*rdf:resource="[^"]*\/([^"\/]+)"[^>]*\/?>`,
-    );
-    const m = block.match(re);
-    return m ? (m[1] as string) : "";
+    const data = await this.loadKbData(symbolIndex);
+    if (generation !== this.generation) return;
+    this.loaded = true;
+    this.entities = data.entities;
+    this.relationships = data.relationships;
   }
 
   private resolveConfiguredPath(configuredPath: string): string {
@@ -378,10 +261,7 @@ export class KibiTreeDataProvider
       return this.documentationEntityDirs;
     }
 
-    // No prototype: a type read from kb.rdf such as "constructor" must not
-    // resolve to an inherited member.
-    const dirs: Partial<Record<DocumentationEntityType, string>> =
-      Object.create(null);
+    const dirs: Partial<Record<DocumentationEntityType, string>> = {};
     for (const [type, relativeDir] of Object.entries(CANONICAL_ENTITY_PATHS)) {
       const dir = this.resolveConfiguredPath(relativeDir);
       if (fs.existsSync(dir)) dirs[type as DocumentationEntityType] = dir;
@@ -403,15 +283,12 @@ export class KibiTreeDataProvider
     return undefined;
   }
 
-  private getDocumentationPathForEntity(
-    id: string,
-    type?: string,
-  ): string | undefined {
+  private getDocumentationPathForEntity(id: string): string | undefined {
     // Only documentation types have a directory; symbols and unknown
     // types have none.
     const dir =
       this.getDocumentationEntityDirs()[
-        (type ?? this.inferEntityTypeFromId(id)) as DocumentationEntityType
+        this.inferEntityTypeFromId(id) as DocumentationEntityType
       ];
     if (!dir) {
       return undefined;
@@ -421,26 +298,23 @@ export class KibiTreeDataProvider
     return fs.existsSync(candidate) ? candidate : undefined;
   }
 
-  private async loadFallbackData(symbolIndex: SymbolIndex): Promise<{
+  private async loadKbData(symbolIndex: SymbolIndex): Promise<{
     entities: KbEntity[];
     relationships: KbRelationship[];
   }> {
-    const symbolFallback = this.buildSymbolFallbackData(symbolIndex);
-    const documentationFallback = await this.loadDocumentationFallbackData();
+    const symbols = this.buildSymbolData(symbolIndex);
+    const documents = await this.loadDocumentationData();
 
     return {
-      entities: this.mergeEntities(
-        documentationFallback.entities,
-        symbolFallback.entities,
-      ),
+      entities: this.mergeEntities(documents.entities, symbols.entities),
       relationships: this.mergeRelationships(
-        documentationFallback.relationships,
-        symbolFallback.relationships,
+        documents.relationships,
+        symbols.relationships,
       ),
     };
   }
 
-  private buildSymbolFallbackData(symbolIndex: SymbolIndex): {
+  private buildSymbolData(symbolIndex: SymbolIndex): {
     entities: KbEntity[];
     relationships: KbRelationship[];
   } {
@@ -467,18 +341,17 @@ export class KibiTreeDataProvider
           sourceLine: symbol.sourceLine,
         };
       }),
-      // buildIndex gives every entry a links list.
       relationships: symbols.flatMap((symbol) =>
-        (symbol.links as string[]).map((toId) => ({
-          relType: "relates_to",
-          fromId: symbol.id,
-          toId,
+        symbolRelationships(symbol).map(({ type, from, to }) => ({
+          relType: type,
+          fromId: from,
+          toId: to,
         })),
       ),
     };
   }
 
-  private async loadDocumentationFallbackData(): Promise<{
+  private async loadDocumentationData(): Promise<{
     entities: KbEntity[];
     relationships: KbRelationship[];
   }> {
@@ -660,6 +533,27 @@ export class KibiTreeDataProvider
     return new Map(this.entities.map((e) => [e.id, e]));
   }
 
+  /**
+   * The relationships that start or end at an entity, in load order. One index
+   * is built per loaded relationship list.
+   */
+  private relationshipsOf(entityId: string): readonly KbRelationship[] {
+    if (this.relationshipIndex?.source !== this.relationships) {
+      const byEntity = new Map<string, KbRelationship[]>();
+      const add = (id: string, rel: KbRelationship) => {
+        const list = byEntity.get(id);
+        if (list) list.push(rel);
+        else byEntity.set(id, [rel]);
+      };
+      for (const rel of this.relationships) {
+        add(rel.fromId, rel);
+        if (rel.toId !== rel.fromId) add(rel.toId, rel);
+      }
+      this.relationshipIndex = { source: this.relationships, byEntity };
+    }
+    return this.relationshipIndex.byEntity.get(entityId) ?? [];
+  }
+
   private getRootItems(): KibiTreeItem[] {
     const entityIndex = this.buildEntityIndex();
 
@@ -736,20 +630,17 @@ export class KibiTreeDataProvider
   ): KibiTreeItem[] {
     const children: KibiTreeItem[] = [];
 
-    for (const rel of this.relationships) {
-      const direction =
-        rel.fromId === entityId ? "out" : rel.toId === entityId ? "in" : null;
-      if (!direction) continue;
-      const otherId = direction === "out" ? rel.toId : rel.fromId;
+    for (const rel of this.relationshipsOf(entityId)) {
+      const outgoing = rel.fromId === entityId;
+      const otherId = outgoing ? rel.toId : rel.fromId;
 
       const other = entityIndex.get(otherId);
       const otherLabel = other ? `${otherId}: ${other.title}` : otherId;
       const relLabel = REL_LABELS[rel.relType] ?? rel.relType;
 
-      const label =
-        direction === "out"
-          ? `→ ${relLabel}: ${otherLabel}`
-          : `← ${relLabel}: ${otherLabel}`;
+      const label = outgoing
+        ? `→ ${relLabel}: ${otherLabel}`
+        : `← ${relLabel}: ${otherLabel}`;
 
       children.push({
         label,

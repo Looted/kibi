@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-markdown-frontmatter-import",
+  "sourceFile": "packages/cli/src/utils/yaml-frontmatter.ts",
+  "symbol": "parseFrontmatter",
+  "verdict": "keeps",
+  "note": "The empty front matter block is matched before the general form, so a later rule line in the body stays body text; front matter with fields is parsed as before.",
+  "statementHash": "sha256:e54fb8f9e61b0464f02e9ce91ddde26cc494cdb40a36a6dead20fc89b03f583f",
+  "codeHash": "sha256:77c5d6d9e90aa9132fd5a5916541229dd46420c98f22d2314e7d8ffb76bc5e1b",
+  "startLine": 156,
+  "endLine": 202,
+  "codeLines": 46,
+  "recordedAt": "2026-12-22T22:09:02.137Z"
+}

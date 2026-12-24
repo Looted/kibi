@@ -3,6 +3,7 @@ import type { OperationResult, OperationSpec } from "../types.js";
 import { modelRequirementSpec, suggestPredicatesSpec } from "./modeling.js";
 import { semanticAdvisorSpec } from "./semantic.js";
 import { skillsListSpec, skillsLoadSpec, skillsReadSpec } from "./skills.js";
+import { testPlanRoute } from "./test-plan.js";
 
 /**
  * Composite operations keep the agent-facing tool list short. Each one
@@ -180,6 +181,7 @@ export const MODEL_ROUTES = {
   analyze: semanticAdvisorSpec,
   requirement: modelRequirementSpec,
   predicates: suggestPredicatesSpec,
+  "test-plan": testPlanRoute,
 } as const;
 
 export const skillsSpec = {
@@ -210,20 +212,21 @@ export const modelSpec = {
   name: "kb_model",
   cliName: "model",
   description:
-    "Turn requirement prose into checkable structure without writing the KB. Use it for one requirement's prose; to plan a whole change request use kb_compile_intent. mode:analyze returns the semantic advisor receipt: the clause ledger, what is grounded, what is ambiguous and suggested modeling (pass clauses for compound prose and optional typed kibi.logic.v1 interpretations). mode:requirement converts one claim (subjectKey, propertyKey, operator, value, or typed logic) into a strict-lane write set and applyPlan. mode:predicates ranks ontology predicate schemas and returns an applicable predicate-fact plan only for reviewed bindings, otherwise an ontology-gap observation. With requirementId, mode:predicates also returns a hash-bound plan (fact write plus requires_predicate link) for kb_apply_plan, whose contradictionAnalysis is the what-if over the current KB; other returned plans apply with kb_upsert, and kb_upsert dryRun with plannedFacts previews a requirement before its facts exist.",
+    "Turn one requirement's prose into checkable structure without writing the KB; to plan a whole change request use kb_compile_intent. mode:analyze returns the advisor receipt: the clause ledger, what is grounded or ambiguous, and suggested modeling. mode:requirement converts one claim (key, operator, value, typed logic) into a strict-lane write set and applyPlan. mode:predicates ranks ontology predicate schemas and returns an applicable predicate-fact plan only for reviewed bindings, otherwise an ontology-gap observation. With requirementId it also returns a hash-bound plan (fact write plus requires_predicate link) for kb_apply_plan, whose contradictionAnalysis is the what-if over the current KB. Other plans apply with kb_upsert, whose dryRun with plannedFacts previews a requirement before its facts exist. mode:test-plan plans tests for a req or adr.",
   businessInputSchema: {
     type: "object",
-    required: ["mode", "text"],
+    required: ["mode"],
     properties: {
       mode: {
         type: "string",
-        enum: ["analyze", "requirement", "predicates"],
+        enum: ["analyze", "requirement", "predicates", "test-plan"],
         description:
-          "analyze (advisor receipt), requirement (strict claim write set) or predicates (ontology predicate plan).",
+          "test-plan takes entityId and no text.",
       },
       ...properties(semanticAdvisorSpec),
       ...properties(suggestPredicatesSpec),
       ...properties(modelRequirementSpec),
+      ...properties(testPlanRoute),
     },
   },
   requiresProlog: true,

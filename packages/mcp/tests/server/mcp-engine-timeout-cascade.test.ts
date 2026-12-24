@@ -1,10 +1,7 @@
 import { afterEach, describe, expect, mock, test } from "bun:test";
 import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
-import {
-  branchStorePath,
-  ensureBranchStoreManifest,
-} from "@getkibi/cli/public/branch-resolver";
+import { branchStorePath, ensureBranchStoreManifest } from "@getkibi/runtime";
 import { EngineClient } from "@getkibi/runtime";
 import {
   createTempDir,
@@ -145,6 +142,7 @@ describe("MCP EngineClient timeout cascade regression", () => {
       handleKbDelete: async () => ({}) as never,
       handleKbFindGaps: async () => ({}) as never,
       handleKbGraph: async () => ({}) as never,
+      handleKbDeriveTestPlan: async () => ({}) as never,
       handleSparql: async () => ({}) as never,
       handleKbQuery: async () => ({}) as never,
       handleKbSearch: async () => ({}) as never,

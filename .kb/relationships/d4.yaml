@@ -552,6 +552,34 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-1c9015f34906
+  - type: implements
+    from: SYM-rpc-protocol-is-mutating-rpc-method
+    to: REQ-prolog-typed-rpc-allow-list
+    created_at: 2026-12-22T23:00:19.054Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-1a362fdce5e5
+  - type: covered_by
+    from: SYM-rpc-protocol-is-mutating-rpc-method
+    to: TEST-prolog-rpc-transport
+    created_at: 2026-12-22T23:00:19.091Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-5c359c26a591
+  - type: implements
+    from: SYM-core-rdf-entity-solutions
+    to: REQ-core-entity-memo-retention
+    created_at: 2026-12-22T23:00:35.618Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-a91e623695b6
+  - type: covered_by
+    from: SYM-core-rdf-entity-solutions
+    to: TEST-core-entity-memo-retention
+    created_at: 2026-12-22T23:00:35.653Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-ca6c387f8490
   - type: covered_by
     from: SYM-structural-features-extract-quantities
     to: TEST-plugin-local-semantic
@@ -580,3 +608,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-b78e4047db34
+  - type: implements
+    from: SYM-entity-timestamps-write-timestamps-in-utc
+    to: REQ-yaml-kibi-rewrites-keep-every-timestamp
+    created_at: 2026-12-24T08:12:42.333Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-508444b35b82
+  - type: covered_by
+    from: SYM-entity-timestamps-write-timestamps-in-utc
+    to: TEST-yaml-rewrite-utc-timestamps
+    created_at: 2026-12-24T08:12:42.381Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-903546abba36

@@ -834,6 +834,24 @@ test("postEditNote catches post-tool kibi init --level and kb_delete ids", () =>
     );
     assert.match(levelNote ?? "", /from test to remember/);
 
+    // The same change made by a shell edit, beside a file of another folder.
+    const sedNote = postEditNote(
+      ws.root,
+      {
+        hook_event_name: "post_tool",
+        session_id: "s-sed",
+        cwd: ws.root,
+        tool_name: "bash",
+        tool_input: {
+          command:
+            "sed -i s/test/remember/ /elsewhere/package.json package.json",
+        },
+        tool_status: "success",
+      },
+      ws.env,
+    );
+    assert.match(sedNote ?? "", /from test to remember \(package\.json\)/);
+
     // Simulate kb_delete({ ids: ["REQ-del"] }) having already removed the file
     rmSync(reqPath);
     const delNote = postEditNote(
@@ -981,6 +999,32 @@ test("kbRefused and kbSchemaNotice ask the hook's gate and fail open", async () 
       refused: false,
       notice: undefined,
     });
+  } finally {
+    ws.cleanup();
+  }
+});
+
+test("an edit in a nested checkout is not an edit of this workspace", () => {
+  const ws = workspace();
+  try {
+    const nested = join(ws.root, ".worktrees", "branch-b");
+    mkdirSync(join(nested, "src"), { recursive: true });
+    writeFileSync(join(nested, ".git"), "gitdir: elsewhere\n");
+    writeFileSync(join(nested, "src", "a.ts"), "export const a = 1;\n");
+    promptNote(
+      ws.root,
+      { session_id: "s1", cwd: ws.root, prompt: RULE_PROMPT },
+      ws.env,
+    );
+    // The rule-capture template waits for the first edit this workspace owns.
+    assert.equal(
+      postEditNote(ws.root, edit(ws.root, join(nested, "src", "a.ts")), ws.env),
+      undefined,
+    );
+    assert.match(
+      postEditNote(ws.root, edit(ws.root, "src/other.ts"), ws.env) ?? "",
+      /kb_upsert|kb_record/,
+    );
   } finally {
     ws.cleanup();
   }

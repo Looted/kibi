@@ -16,45 +16,28 @@
  along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-const relationshipSchema = {
-  $id: "relationship.schema.json",
-  title: "Relationship",
-  type: "object",
+import type { DomainRelationshipType } from "./domain-zod.js";
+import { RELATIONSHIP_JSON_SCHEMA } from "./domain.generated.js";
+
+export interface RelationshipJsonSchema {
+  $id: string;
+  title: string;
+  type: "object";
   properties: {
-    type: {
-      type: "string",
-      enum: [
-        "depends_on",
-        "specified_by",
-        "verified_by",
-        "validates",
-        "implements",
-        "covered_by",
-        "executable_for",
-        "constrained_by",
-        "constrains",
-        "requires_property",
-        "requires_predicate",
-        "requires_rule",
-        "guards",
-        "publishes",
-        "consumes",
-        "supersedes",
-        "restates",
-        "assumes",
-        "exempts",
-        "relates_to",
-      ],
-    },
-    from: { type: "string" },
-    to: { type: "string" },
-    created_at: { type: "string" },
-    created_by: { type: "string" },
-    source: { type: "string" },
-    confidence: { type: "number", minimum: 0, maximum: 1 },
-  },
-  required: ["type", "from", "to"],
-  additionalProperties: false,
-};
+    type: { type: "string"; enum: readonly DomainRelationshipType[] };
+    from: { type: "string" };
+    to: { type: "string" };
+    created_at: { type: "string" };
+    created_by: { type: "string" };
+    source: { type: "string" };
+    confidence: { type: "number"; minimum: number; maximum: number };
+  };
+  required: string[];
+  additionalProperties: boolean;
+}
+
+// Derived from `relationshipZodSchema` at build time.
+const relationshipSchema =
+  RELATIONSHIP_JSON_SCHEMA as unknown as RelationshipJsonSchema;
 
 export default relationshipSchema;

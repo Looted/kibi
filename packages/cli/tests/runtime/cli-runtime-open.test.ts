@@ -676,7 +676,7 @@ describe("operations that require Prolog", () => {
       applySpec(),
       { prolog: port },
     );
-    expect(context.prolog).toBeDefined();
+    expect(context.prolog).toMatchObject({ extra: "passthrough" });
   });
 
   test("a legacy attachment warns how to migrate", async () => {

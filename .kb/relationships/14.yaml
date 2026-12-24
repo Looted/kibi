@@ -524,6 +524,34 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-1a881e357151
+  - type: assumes
+    from: SCEN-kibi-test-strength-text-assertion
+    to: FACT-test-strength-forbidden-text-assertion
+    created_at: 2026-12-23T09:31:23.102Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-f8b9f7fae41a
+  - type: verified_by
+    from: SCEN-kibi-test-strength-text-assertion
+    to: TEST-kibi-test-strength-primitives
+    created_at: 2026-12-23T09:31:23.271Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-89db974dd2e1
+  - type: validates
+    from: TEST-runtime-package-boundary-packed-mcp
+    to: SCEN-runtime-package-boundary
+    created_at: 2026-12-23T00:38:47.474Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-0b7d505e635c
+  - type: validates
+    from: TEST-runtime-package-boundary-packed-mcp
+    to: SCEN-runtime-package-boundary-cli-import-reported
+    created_at: 2026-12-23T00:47:48.497Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-0f117ca6bbc9
   - type: implements
     from: SYM-origin-review-rationale-section-reader
     to: REQ-kibi-entity-origin

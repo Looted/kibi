@@ -4,11 +4,11 @@
   "sourceFile": "packages/cli/src/engine.ts",
   "symbol": "EngineClient",
   "verdict": "keeps",
-  "note": "Only the reassembly of socket chunks into frames changed, reset on each attach; the handshake with package versions, daemon replacement and doctor report are unchanged.",
+  "note": "The rpc method goes through the ordinary command request path, so the handshake, rejection of other package versions, daemon replacement and doctor report apply to it unchanged.",
   "statementHash": "sha256:c5f74a923d19597827d14c1d6fe6ea3ba0234a31133a81e4b4561fecf4ed488f",
-  "codeHash": "sha256:5a730b739a1451cbba26348b97feae2633dbf13ccc5fad18702dd15eddaa139c",
-  "startLine": 1272,
-  "endLine": 2298,
-  "codeLines": 956,
-  "recordedAt": "2026-12-23T19:29:23.607Z"
+  "codeHash": "sha256:c276614d34e287799ffb4700cdb35b9a6288b4093d456c86475b5b7573c5e066",
+  "startLine": 1279,
+  "endLine": 2321,
+  "codeLines": 972,
+  "recordedAt": "2026-12-24T08:57:25.821Z"
 }

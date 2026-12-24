@@ -559,3 +559,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-70c2a1f74243
+  - type: assumes
+    from: SCEN-NEG-capability-method-receiver-rebound
+    to: FACT-NEG-capability-method-receiver-rebound
+    created_at: 2026-12-23T22:44:33.802Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-0c37d89f9114
+  - type: verified_by
+    from: SCEN-NEG-capability-method-receiver-rebound
+    to: TEST-e2e-capability-method-receiver
+    created_at: 2026-12-23T22:44:33.956Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-ecc364f6d91e

@@ -1,5 +1,4 @@
 import { afterEach, describe, expect, mock, test } from "bun:test";
-import { execSync } from "node:child_process";
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
@@ -35,7 +34,6 @@ type Item = {
 type Internals = {
   entities: unknown[];
   relationships: unknown[];
-  parseRdf(content: string): unknown[];
 };
 
 const roots: string[] = [];
@@ -62,14 +60,6 @@ function write(root: string, rel: string, content = ""): string {
   fs.mkdirSync(path.dirname(file), { recursive: true });
   fs.writeFileSync(file, content);
   return file;
-}
-
-function rdf(...blocks: string[]): string {
-  return `<rdf:RDF>\n${blocks.join("\n")}\n</rdf:RDF>`;
-}
-
-function description(id: string, body: string): string {
-  return `<rdf:Description rdf:about="kb:entity/${id}">${body}</rdf:Description>`;
 }
 
 function outputChannel() {
@@ -359,234 +349,8 @@ describe("symbols", () => {
   });
 });
 
-describe("kb.rdf entities", () => {
-  test("titles, statuses, tags and sources are read from each block", async () => {
-    const root = tempRoot();
-    const local = write(root, "docs/local.md");
-    write(
-      root,
-      ".kb/branches/develop/kb.rdf",
-      rdf(
-        description(
-          "REQ-1",
-          `<kb:type>req</kb:type><kb:title>  Spaced  </kb:title><kb:status rdf:resource="http://kibi.dev/kb/status/active"/><kb:tags>[t1]</kb:tags><kb:source>file://${local}</kb:source>`,
-        ),
-        description(
-          "REQ-2",
-          `<kb:type>req</kb:type><kb:title>Abs</kb:title><kb:source>${local}</kb:source>`,
-        ),
-        description(
-          "REQ-3",
-          "<kb:type>req</kb:type><kb:title>Web</kb:title><kb:source>https://example.test/x</kb:source>",
-        ),
-        description(
-          "REQ-4",
-          "<kb:type>req</kb:type><kb:title>Missing</kb:title><kb:source>/no/such/file.md</kb:source>",
-        ),
-        description(
-          "REQ-5",
-          "<kb:type>req</kb:type><kb:title>Bad URI</kb:title><kb:source>file://host:99999/x</kb:source>",
-        ),
-        description("REQ-6", "<kb:title>No type</kb:title>"),
-        description("REQ-7", "<kb:type>req</kb:type>"),
-      ),
-    );
-    const reqs = category(await rootItems(root), "Requirements");
-    expect(
-      reqs.children?.map((item) => [item.label, item.localPath, item.tooltip]),
-    ).toEqual([
-      [
-        "REQ-1: Spaced",
-        local,
-        `ID: REQ-1\nSource: file://${local}\nStatus: active\nTags: t1`,
-      ],
-      ["REQ-2: Abs", local, `ID: REQ-2\nSource: ${local}`],
-      [
-        "REQ-3: Web",
-        undefined,
-        "ID: REQ-3\nSource: https://example.test/x\n(Source is a URL — cannot open directly)",
-      ],
-      [
-        "REQ-4: Missing",
-        undefined,
-        "ID: REQ-4\nSource: /no/such/file.md\n(Source is a URL — cannot open directly)",
-      ],
-      [
-        "REQ-5: Bad URI",
-        undefined,
-        "ID: REQ-5\nSource: file://host:99999/x\n(Source is a URL — cannot open directly)",
-      ],
-    ]);
-  });
-
-  test("only drive-letter paths at the start count as Windows paths", async () => {
-    const root = tempRoot();
-    write(root, "xC:/doc.md");
-    write(
-      root,
-      ".kb/branches/develop/kb.rdf",
-      rdf(
-        description(
-          "REQ-1",
-          "<kb:type>req</kb:type><kb:title>W</kb:title><kb:source>xC:/doc.md</kb:source>",
-        ),
-      ),
-    );
-    process.chdir(root);
-    const reqs = category(await rootItems(root), "Requirements");
-    expect(only(reqs).localPath).toBeUndefined();
-  });
-
-  test("symbol blocks use the symbol index; other types do not", async () => {
-    const root = tempRoot();
-    const source = write(root, "src/a.ts");
-    write(
-      root,
-      ".kb/symbols.yaml",
-      "symbols:\n  - id: SYM-1\n    title: s\n    sourceFile: src/a.ts\n    sourceLine: 4\n  - id: REQ-1\n    title: odd\n    sourceFile: src/a.ts\n    sourceLine: 9\n",
-    );
-    write(
-      root,
-      ".kb/branches/develop/kb.rdf",
-      rdf(
-        description("SYM-1", "<kb:type>symbol</kb:type><kb:title>s</kb:title>"),
-        description("REQ-1", "<kb:type>req</kb:type><kb:title>r</kb:title>"),
-      ),
-    );
-    const provider = new KibiTreeDataProvider(root);
-    await provider.getChildren();
-    expect(provider.getEntityById("SYM-1")?.localPath).toBe(source);
-    expect(provider.getEntityById("SYM-1")?.sourceLine).toBe(4);
-    // The symbol index fallback adds REQ-1 as a symbol; the RDF block keeps
-    // its own type and gets no symbol line.
-    expect(provider.getEntityById("REQ-1")).toStrictEqual({
-      id: "REQ-1",
-      type: "req",
-      title: "r",
-      status: "active",
-      tags: "",
-      source: "src/a.ts",
-      localPath: source,
-      sourceLine: 9,
-    });
-  });
-
-  test("RDF values merge over documentation values", async () => {
-    const root = tempRoot();
-    const doc = write(
-      root,
-      ".kb/requirements/REQ-1.md",
-      "---\ntitle: Doc\ntags: [d]\nstatus: draft\n---\n",
-    );
-    write(
-      root,
-      ".kb/branches/develop/kb.rdf",
-      rdf(
-        description("REQ-1", "<kb:type>req</kb:type><kb:title>Rdf</kb:title>"),
-      ),
-    );
-    const provider = new KibiTreeDataProvider(root);
-    await provider.getChildren();
-    expect(provider.getEntityById("REQ-1")).toStrictEqual({
-      id: "REQ-1",
-      type: "req",
-      title: "Rdf",
-      status: "draft",
-      tags: "[d]",
-      source: ".kb/requirements/REQ-1.md",
-      localPath: doc,
-      sourceLine: undefined,
-    });
-    expect((provider as unknown as Internals).relationships).toEqual([]);
-  });
-
-  test("the branch file is used, with develop for master and as fallback", async () => {
-    for (const [branch, file] of [
-      ["feature", "develop"],
-      ["master", "develop"],
-      ["feature", "feature"],
-    ] as const) {
-      const root = tempRoot();
-      execSync(`git init -q -b ${branch}`, { cwd: root });
-      write(
-        root,
-        `.kb/branches/${file}/kb.rdf`,
-        rdf(
-          description(
-            "REQ-1",
-            `<kb:type>req</kb:type><kb:title>${file}</kb:title>`,
-          ),
-        ),
-      );
-      const provider = new KibiTreeDataProvider(root);
-      await provider.getChildren();
-      expect(provider.getEntityById("REQ-1")?.title).toBe(file);
-    }
-  });
-
-  test("statuses come only from kb:status; no source means no source line", async () => {
-    const root = tempRoot();
-    write(
-      root,
-      ".kb/branches/develop/kb.rdf",
-      rdf(
-        description(
-          "REQ-1",
-          '<kb:type>req</kb:type><kb:title>T</kb:title><kb:owner rdf:resource="http://kibi.dev/kb/owner/bob"/>',
-        ),
-      ),
-    );
-    const reqs = category(await rootItems(root), "Requirements");
-    expect(only(reqs).tooltip).toBe("ID: REQ-1");
-  });
-
-  test("a requirement known to the symbol index keeps its document", async () => {
-    const root = tempRoot();
-    write(root, "src/a.ts");
-    const doc = write(
-      root,
-      ".kb/requirements/REQ-1.md",
-      "---\ntitle: D\n---\n",
-    );
-    write(
-      root,
-      ".kb/symbols.yaml",
-      "symbols:\n  - id: REQ-1\n    title: odd\n    sourceFile: src/a.ts\n",
-    );
-    write(
-      root,
-      ".kb/branches/develop/kb.rdf",
-      rdf(description("REQ-1", "<kb:type>req</kb:type><kb:title>r</kb:title>")),
-    );
-    const provider = new KibiTreeDataProvider(root);
-    await provider.getChildren();
-    expect(provider.getEntityById("REQ-1")?.localPath).toBe(doc);
-  });
-
-  test("parsing before any load has no symbol index to consult", () => {
-    const internals = new KibiTreeDataProvider(
-      tempRoot(),
-    ) as unknown as Internals;
-    expect(internals.parseRdf("")).toEqual([]);
-    expect(
-      internals.parseRdf(
-        description("SYM-1", "<kb:type>symbol</kb:type><kb:title>s</kb:title>"),
-      ),
-    ).toEqual([
-      {
-        id: "SYM-1",
-        type: "symbol",
-        title: "s",
-        status: "",
-        tags: "",
-        source: "",
-        localPath: undefined,
-        sourceLine: undefined,
-      },
-    ]);
-  });
-
-  test("without a kb.rdf only the fallback entities load", async () => {
+describe("entity documents", () => {
+  test("frontmatter links become relationships; empty entries are dropped", async () => {
     const root = tempRoot();
     const doc = write(
       root,

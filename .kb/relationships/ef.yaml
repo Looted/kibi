@@ -455,6 +455,20 @@ relationships:
     source: mcp://kibi/upsert
     id: rel-28858c75e49a
   - type: implements
+    from: SYM-source-code-readers-load-type-script
+    to: REQ-kibi-source-proof-kinds
+    created_at: 2026-12-23T04:21:21.114Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-902b9d0b0cda
+  - type: covered_by
+    from: SYM-source-code-readers-load-type-script
+    to: TEST-kibi-source-proof-kinds
+    created_at: 2026-12-23T04:21:21.134Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-954e363f0ab0
+  - type: implements
     from: SYM-firm-edit-code-symbol-span
     to: REQ-firm-edit-gate-kb-review-firm
     created_at: 2026-12-21T00:06:39.984Z

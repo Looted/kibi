@@ -552,3 +552,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-3838c7e3d615
+  - type: implements
+    from: SYM-check-no-new-coverage-tests-parse-name-status
+    to: REQ-coverage-only-test-ratchet
+    created_at: 2026-12-23T03:42:25.997Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-7dad35002ba2
+  - type: covered_by
+    from: SYM-check-no-new-coverage-tests-parse-name-status
+    to: TEST-coverage-only-test-ratchet
+    created_at: 2026-12-23T03:43:55.009Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-546f9760073c

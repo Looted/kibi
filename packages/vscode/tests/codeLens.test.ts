@@ -27,6 +27,7 @@ import * as path from "node:path";
 // dependency so this is safe. Captured here so the synchronous mock factory below
 // can include the real implementation without using an async factory (which races
 // with Bun's synchronous named-export resolution and drops the export).
+import { debounce } from "../src/shared/debounce";
 import { buildIndex } from "../src/symbolIndex";
 import {
   DefaultCodeLens as MockCodeLens,
@@ -902,23 +903,20 @@ describe("KibiCodeLensProvider \u2013 refresh and watchers", () => {
   });
 
   test("debounce helper only invokes the latest call", async () => {
-    const provider = makeProvider(tmpDir);
-    const calls: string[] = [];
-    const withDebounce = provider as unknown as {
-      debounce: (
-        fn: (value: string) => void,
-        delay: number,
-      ) => (value: string) => void;
-    };
-    const debounced = withDebounce.debounce((value: string) => {
-      calls.push(value);
+    let calls = 0;
+    const debounced = debounce(() => {
+      calls++;
     }, 20);
 
-    debounced("first");
-    debounced("second");
+    debounced();
+    debounced();
     await new Promise((resolve) => setTimeout(resolve, 40));
+    expect(calls).toBe(1);
 
-    expect(calls).toEqual(["second"]);
+    debounced();
+    debounced.cancel();
+    await new Promise((resolve) => setTimeout(resolve, 40));
+    expect(calls).toBe(1);
   });
 });
 

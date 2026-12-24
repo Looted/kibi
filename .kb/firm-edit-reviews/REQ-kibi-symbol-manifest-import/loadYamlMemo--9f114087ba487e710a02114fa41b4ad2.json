@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-symbol-manifest-import",
+  "sourceFile": "packages/cli/src/utils/yaml-memo.ts",
+  "symbol": "loadYamlMemo",
+  "verdict": "keeps",
+  "note": "It still parses symbols.yaml with js-yaml through parseYaml and returns the same value to the manifest extractor; the one new refusal is a mapping entry with an empty or null key, which defines no symbol.",
+  "statementHash": "sha256:2108f579a9011d5070089687fcbff213e12e560cfc83493ea9d878f8ef5b46c4",
+  "codeHash": "sha256:c9ef1ce6a8ba8877e16ec4fdb97f96d09175c7601ccfa2fc51ad8df6e09f827f",
+  "startLine": 17,
+  "endLine": 40,
+  "codeLines": 22,
+  "recordedAt": "2026-12-23T17:36:58.814Z"
+}

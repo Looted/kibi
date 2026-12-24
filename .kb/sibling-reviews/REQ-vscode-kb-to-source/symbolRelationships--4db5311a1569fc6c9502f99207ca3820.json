@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "requirementId": "REQ-vscode-kb-to-source",
+  "sourceFile": "packages/vscode/src/symbolIndex.ts",
+  "symbol": "symbolRelationships",
+  "verdict": "holds",
+  "testId": "TEST-vscode-traceability",
+  "note": "Returns every typed and legacy link of a symbol, which is what a symbol node in the tree expands to show.",
+  "statementHash": "sha256:9a955029bce94ad7b4f62ab31bf0edac802b40da8c06b1fa9f3247f6925b7ad9",
+  "codeHash": "sha256:3a9cfd67b18211284cdfc0af17ccad4bc02c8ddbc9923de90fcfd2b16d84b89b",
+  "recordedAt": "2026-12-23T17:53:11.545Z"
+}

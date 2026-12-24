@@ -730,7 +730,7 @@ describe("validateUpsertForCommit", () => {
         "Entity validation failed: firmness: firm needs origin.ref pointing at the human words that state the rule; use firmness: default for a delegated or agent choice",
       ]);
       lastCarried = undefined;
-    entityLoads = 0;
+      entityLoads = 0;
       log = [];
       expect(
         await firmness(
@@ -763,9 +763,23 @@ describe("validateUpsertForCommit", () => {
 
   describe("carried path properties", () => {
     test("carries unchanged stored sourceFile on symbol, rejects changed one from carried, and skips store when no path is sent", async () => {
-      stored = { id: "SYM-a", type: "symbol", title: "A", status: "active", sourceFile: "/legacy/a.ts" };
+      stored = {
+        id: "SYM-a",
+        type: "symbol",
+        title: "A",
+        status: "active",
+        sourceFile: "/legacy/a.ts",
+      };
       await upsertModule.validateUpsertForCommit(
-        payload({ type: "symbol", id: "SYM-a", properties: { title: "A", status: "active", sourceFile: "/legacy/a.ts" } }),
+        payload({
+          type: "symbol",
+          id: "SYM-a",
+          properties: {
+            title: "A",
+            status: "active",
+            sourceFile: "/legacy/a.ts",
+          },
+        }),
         context(),
       );
       expect(lastCarried?.has("sourceFile")).toBe(true);
@@ -774,7 +788,15 @@ describe("validateUpsertForCommit", () => {
 
       entityLoads = 0;
       await upsertModule.validateUpsertForCommit(
-        payload({ type: "symbol", id: "SYM-a", properties: { title: "A", status: "active", sourceFile: "src/new.ts" } }),
+        payload({
+          type: "symbol",
+          id: "SYM-a",
+          properties: {
+            title: "A",
+            status: "active",
+            sourceFile: "src/new.ts",
+          },
+        }),
         context(),
       );
       expect(lastCarried?.has("sourceFile")).toBe(false);
@@ -782,7 +804,11 @@ describe("validateUpsertForCommit", () => {
 
       entityLoads = 0;
       await upsertModule.validateUpsertForCommit(
-        payload({ type: "symbol", id: "SYM-a", properties: { title: "A", status: "active" } }),
+        payload({
+          type: "symbol",
+          id: "SYM-a",
+          properties: { title: "A", status: "active" },
+        }),
         context(),
       );
       expect(entityLoads).toBe(1);
@@ -790,11 +816,28 @@ describe("validateUpsertForCommit", () => {
 
     test("carries unchanged stored proof_contract and proof_bindings on test, and prefers staged entity", async () => {
       const contract = { witness: { path: "/legacy/w.ts" } };
-      const bindings = [{ symbol_id: "SYM-a", target: "default", source_file: "../a.ts" }];
-      stored = { id: "TEST-a", type: "test", title: "T", status: "passing", proof_contract: contract, proof_bindings: bindings };
+      const bindings = [
+        { symbol_id: "SYM-a", target: "default", source_file: "../a.ts" },
+      ];
+      stored = {
+        id: "TEST-a",
+        type: "test",
+        title: "T",
+        status: "passing",
+        proof_contract: contract,
+        proof_bindings: bindings,
+      };
 
       await upsertModule.validateUpsertForCommit(
-        payload({ type: "test", id: "TEST-a", properties: { title: "T", status: "passing", proof_contract: contract } }),
+        payload({
+          type: "test",
+          id: "TEST-a",
+          properties: {
+            title: "T",
+            status: "passing",
+            proof_contract: contract,
+          },
+        }),
         context(),
       );
       expect(lastCarried?.has("proof_contract")).toBe(true);
@@ -802,7 +845,15 @@ describe("validateUpsertForCommit", () => {
 
       entityLoads = 0;
       await upsertModule.validateUpsertForCommit(
-        payload({ type: "test", id: "TEST-a", properties: { title: "T", status: "passing", proof_bindings: bindings } }),
+        payload({
+          type: "test",
+          id: "TEST-a",
+          properties: {
+            title: "T",
+            status: "passing",
+            proof_bindings: bindings,
+          },
+        }),
         context(),
       );
       expect(lastCarried?.has("proof_bindings")).toBe(true);
@@ -810,18 +861,42 @@ describe("validateUpsertForCommit", () => {
 
       entityLoads = 0;
       await upsertModule.validateUpsertForCommit(
-        payload({ type: "test", id: "TEST-a", properties: { title: "T", status: "passing", proof_bindings: [{ symbol_id: "SYM-a", target: "default", source_file: "src/b.ts" }] } }),
+        payload({
+          type: "test",
+          id: "TEST-a",
+          properties: {
+            title: "T",
+            status: "passing",
+            proof_bindings: [
+              {
+                symbol_id: "SYM-a",
+                target: "default",
+                source_file: "src/b.ts",
+              },
+            ],
+          },
+        }),
         context(),
       );
       expect(lastCarried?.has("proof_bindings")).toBe(false);
 
       entityLoads = 0;
       const staged = {
-        entities: new Map([["TEST-a", { id: "TEST-a", proof_contract: contract }]]),
+        entities: new Map([
+          ["TEST-a", { id: "TEST-a", proof_contract: contract }],
+        ]),
         relationships: [],
       };
       await upsertModule.validateUpsertForCommit(
-        payload({ type: "test", id: "TEST-a", properties: { title: "T", status: "passing", proof_contract: contract } }),
+        payload({
+          type: "test",
+          id: "TEST-a",
+          properties: {
+            title: "T",
+            status: "passing",
+            proof_contract: contract,
+          },
+        }),
         context(),
         { staged: staged as never },
       );
@@ -837,7 +912,11 @@ describe("validateUpsertForCommit", () => {
       };
       omittedProps = (input) => ({
         ...input,
-        properties: { title: "A", status: "active", sourceFile: "/legacy/a.ts" },
+        properties: {
+          title: "A",
+          status: "active",
+          sourceFile: "/legacy/a.ts",
+        },
       });
       await upsertModule.validateUpsertForCommit(
         payload({ type: "symbol", id: "SYM-a", properties: undefined }),
@@ -884,6 +963,33 @@ describe("analyzeUpsertSemantics", () => {
         relationships: [],
       } as never),
     ).toStrictEqual({ receipt: null, warnings: [] });
+    expect(analyze.mock.calls).toHaveLength(1);
+  });
+});
+
+describe("analyzeUpsertSemantics for an ADR", () => {
+  const adr = (properties?: Row) =>
+    ({ type: "adr", id: "ADR-a", properties, relationships: [] }) as never;
+
+  test("checks an ADR with a ledger and drops the requirement advice", () => {
+    const analyze = spyOn(
+      analyzeProse,
+      "analyzeSemanticAdvisorInput",
+    ).mockReturnValue({ receipt: { lane: "x" }, warnings: ["prose"] } as never);
+    const inventory = spyOn(
+      boundary,
+      "assertSemanticInventoryBoundary",
+    ).mockImplementation(() => undefined);
+    spies.push(analyze, inventory);
+
+    expect(
+      upsertModule.analyzeUpsertSemantics(adr({ semantic_inventory: [] })),
+    ).toStrictEqual({ receipt: { lane: "x" }, warnings: [] } as never);
+    expect(inventory.mock.calls).toHaveLength(1);
+    for (const properties of [{ semantic_text: "A." }, undefined])
+      expect(
+        upsertModule.analyzeUpsertSemantics(adr(properties)),
+      ).toStrictEqual({ receipt: null, warnings: [] });
     expect(analyze.mock.calls).toHaveLength(1);
   });
 });

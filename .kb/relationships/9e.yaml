@@ -748,6 +748,13 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-8cb88d6a3004
+  - type: executable_for
+    from: SYM-test-prolog-rpc-process
+    to: TEST-prolog-rpc-transport
+    created_at: 2026-12-22T22:57:28.748Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-eb57c14c6e11
   - type: implements
     from: SYM-external-allowlist-external-offline-only-operations
     to: REQ-bootstrap-offline-semantic-enrichment

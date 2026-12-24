@@ -14,7 +14,7 @@
     "type": "req"
   },
   "tool": {
-    "description": "Turn requirement prose into checkable structure without writing the KB. Use it for one requirement's prose; to plan a whole change request use kb_compile_intent. mode:analyze returns the semantic advisor receipt: the clause ledger, what is grounded, what is ambiguous and suggested modeling (pass clauses for compound prose and optional typed kibi.logic.v1 interpretations). mode:requirement converts one claim (subjectKey, propertyKey, operator, value, or typed logic) into a strict-lane write set and applyPlan. mode:predicates ranks ontology predicate schemas and returns an applicable predicate-fact plan only for reviewed bindings, otherwise an ontology-gap observation. With requirementId, mode:predicates also returns a hash-bound plan (fact write plus requires_predicate link) for kb_apply_plan, whose contradictionAnalysis is the what-if over the current KB; other returned plans apply with kb_upsert, and kb_upsert dryRun with plannedFacts previews a requirement before its facts exist.",
+    "description": "Turn one requirement's prose into checkable structure without writing the KB; to plan a whole change request use kb_compile_intent. mode:analyze returns the advisor receipt: the clause ledger, what is grounded or ambiguous, and suggested modeling. mode:requirement converts one claim (key, operator, value, typed logic) into a strict-lane write set and applyPlan. mode:predicates ranks ontology predicate schemas and returns an applicable predicate-fact plan only for reviewed bindings, otherwise an ontology-gap observation. With requirementId it also returns a hash-bound plan (fact write plus requires_predicate link) for kb_apply_plan, whose contradictionAnalysis is the what-if over the current KB. Other plans apply with kb_upsert, whose dryRun with plannedFacts previews a requirement before its facts exist. mode:test-plan plans tests for a req or adr.",
     "inputSchema": {
       "properties": {
         "argumentBindings": {
@@ -46,6 +46,11 @@
           "maximum": 1,
           "minimum": 0,
           "type": "number"
+        },
+        "entityId": {
+          "description": "test-plan: req or adr id.",
+          "minLength": 1,
+          "type": "string"
         },
         "existingLogicClaims": {
           "description": "Existing requirement logic_claims values; the update merges the new claim key into them.",
@@ -93,6 +98,17 @@
           "maxItems": 3,
           "type": "array"
         },
+        "language": {
+          "description": "test-plan: language (default typescript).",
+          "enum": ["typescript", "python", "rust", "prolog"],
+          "type": "string"
+        },
+        "limit": {
+          "description": "test-plan: obligations per page (default 12).",
+          "maximum": 200,
+          "minimum": 1,
+          "type": "integer"
+        },
         "logic": {
           "description": "Optional typed kibi.logic.v1 IR. Kibi validates and canonicalizes it into a rule fact; raw Prolog is rejected.",
           "type": "object"
@@ -112,9 +128,14 @@
           "type": "number"
         },
         "mode": {
-          "description": "analyze (advisor receipt), requirement (strict claim write set) or predicates (ontology predicate plan).",
-          "enum": ["analyze", "requirement", "predicates"],
+          "description": "test-plan takes entityId and no text.",
+          "enum": ["analyze", "requirement", "predicates", "test-plan"],
           "type": "string"
+        },
+        "offset": {
+          "description": "test-plan: obligation offset.",
+          "minimum": 0,
+          "type": "integer"
         },
         "operator": {
           "description": "Optional claim operator, e.g. eq, gt, lt; sets take eq, includes, subset_of or excludes; matches takes a regex.",
@@ -202,6 +223,10 @@
           ],
           "type": "string"
         },
+        "uncoveredOnly": {
+          "description": "test-plan: uncovered only.",
+          "type": "boolean"
+        },
         "value": {
           "anyOf": [
             {
@@ -228,7 +253,7 @@
           "type": "string"
         }
       },
-      "required": ["mode", "text"],
+      "required": ["mode"],
       "type": "object"
     },
     "name": "kb_model"

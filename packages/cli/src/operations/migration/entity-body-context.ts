@@ -17,7 +17,7 @@
 */
 
 import { isDeepStrictEqual } from "node:util";
-import { load as loadYaml } from "js-yaml";
+import { parseYaml as loadYaml } from "../../utils/yaml-frontmatter.js";
 import {
   CONTEXT_MISSING_TAG,
   assessContext,

@@ -132,13 +132,14 @@ export interface OperationSpec<
   readonly resultVersion?: string;
   /** JSON Schema for the machine-readable result data. */
   readonly outputSchema?: Readonly<Record<string, unknown>>;
-  readonly execute: {
-    bivarianceHack(
-      input: I,
-      context: OperationContext,
-    ): Promise<OperationResult<O>>;
-  }["bivarianceHack"];
+  readonly execute: (
+    input: I,
+    context: OperationContext,
+  ) => Promise<OperationResult<O>>;
 }
+
+/** Existential operation spec for heterogeneous catalog lists. */
+export type AnyOperationSpec = OperationSpec<never, unknown>;
 
 /** A catalog spec after its generated machine contract has been attached. */
 export type ResolvedOperationSpec<
@@ -149,3 +150,5 @@ export type ResolvedOperationSpec<
   readonly resultVersion: string;
   readonly outputSchema: Readonly<Record<string, unknown>>;
 };
+
+export type AnyResolvedOperationSpec = ResolvedOperationSpec<never, unknown>;

@@ -1,6 +1,6 @@
 import { existsSync, readFileSync, realpathSync, statSync } from "node:fs";
 import { dirname, resolve } from "node:path";
-import matter from "gray-matter";
+import { parseFrontmatter } from "../../utils/yaml-frontmatter.js";
 import { SkillOversizeError, SkillValidationError } from "./errors.js";
 import {
   SKILL_FILE_NAME,
@@ -19,8 +19,7 @@ export function assertMaxBytes(pathLike: string, maxBytes: number): void {
 export function parseSkillBundle(rootDir: string): SkillBundle {
   const path = resolve(rootDir, SKILL_FILE_NAME);
   assertMaxBytes(path, SKILL_MARKDOWN_MAX_BYTES);
-  // gray-matter decodes a Buffer as UTF-8 itself.
-  const parsed = matter(readFileSync(path));
+  const parsed = parseFrontmatter(readFileSync(path, "utf8"));
   const data = manifestFields(parsed.data);
   const [error] = validateManifestData(data);
   if (error) throw error;
@@ -43,7 +42,7 @@ export function validateSkillBundle(pathLike: string): {
         new SkillValidationError("SKILL.md", `Missing ${SKILL_FILE_NAME}`),
       ],
     };
-  const data = manifestFields(matter(readFileSync(path)).data);
+  const data = manifestFields(parseFrontmatter(readFileSync(path, "utf8")).data);
   errors.push(...validateManifestData(data));
   if (errors.length === 0)
     validateBundleContents(path, coerceManifest(data), errors);

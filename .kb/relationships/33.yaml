@@ -461,6 +461,20 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-722eda28131a
+  - type: implements
+    from: SYM-hook-engine-hook-engine
+    to: REQ-shared-hook-engine-answer-every-hook
+    created_at: 2026-12-23T00:16:10.909Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-77ed50ac887a
+  - type: covered_by
+    from: SYM-hook-engine-hook-engine
+    to: TEST-agent-core-hook-engine
+    created_at: 2026-12-23T00:16:10.931Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-bb2d9dbf5f91
   - type: covered_by
     from: SYM-property-alignment-rank-properties-input
     to: TEST-property-alignment-capability
@@ -475,3 +489,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-8d20610b29a2
+  - type: covered_by
+    from: SYM-hook-engine-hook-engine
+    to: TEST-shared-hook-engine-advisory-end-to-end
+    created_at: 2026-12-23T22:55:07.629Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-35ace108362c

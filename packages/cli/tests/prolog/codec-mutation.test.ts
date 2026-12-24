@@ -17,6 +17,7 @@ import {
   splitTopLevelGeneral,
   toPrologNumber,
   typedLiteralFromParts,
+  unstorableNumber,
   useCoreModuleGoal,
 } from "../../src/prolog/codec.js";
 
@@ -542,5 +543,19 @@ describe("typed literals and property edge cases", () => {
         '[title=^^("[a, b]", xsd:string), value_string=^^("[]", xsd:string)]',
       ),
     ).toStrictEqual({ title: "[a, b]", value_string: "[]" });
+  });
+});
+
+describe("a number the store cannot hold", () => {
+  test.each([
+    ["value_number", Number.NaN, "a finite number"],
+    ["value_int", Number.NEGATIVE_INFINITY, "a finite number"],
+    ["value_int", 2 ** 53, "a safe integer"],
+    ["value_number", 2 ** 53, undefined],
+    ["value_int", 2 ** 53 - 1, undefined],
+    ["value_number", 0.5, undefined],
+    ["value_int", "1e999", undefined],
+  ] as const)("%s %p needs %p", (field, value, required) => {
+    expect(unstorableNumber(field, value)).toBe(required as never);
   });
 });

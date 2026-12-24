@@ -40,15 +40,16 @@ function row(
 }
 
 describe("parseSymbolsYaml", () => {
-  test("trims ids, source files, types and targets; tight and wide spacing", () => {
+  test("trims ids, source files, types and targets in valid YAML", () => {
     expect(
       parseSymbolsYaml(
         [
-          "  -   id:SYM-a  ",
-          "    sourceFile:src/a.ts  ",
+          "symbols:",
+          "  - id: '  SYM-a  '",
+          "    sourceFile: '  src/a.ts  '",
           "    relationships:",
-          "      -   type:implements  ",
-          "        target:REQ-a  ",
+          "      - type: '  implements  '",
+          "        target: '  REQ-a  '",
           "      - type: covered_by",
           "        target: REQ-b",
         ].join("\n"),
@@ -66,7 +67,7 @@ describe("parseSymbolsYaml", () => {
     ]);
   });
 
-  test("reads CRLF manifests", () => {
+  test("reads CRLF manifests and bare top-level arrays", () => {
     expect(
       parseSymbolsYaml(
         [
@@ -89,64 +90,36 @@ describe("parseSymbolsYaml", () => {
         [{ type: "implements", target: "REQ-a" }],
       ),
     ]);
+
+    expect(
+      parseSymbolsYaml(
+        ["- id: SYM-bare", "  sourceFile: src/bare.ts"].join("\n"),
+      ),
+    ).toStrictEqual([row("SYM-bare", "src/bare.ts")]);
   });
 
-  test("keys must start their line after the indentation", () => {
+  test("reads flow-layout YAML entries and inline links/relationships", () => {
     expect(
       parseSymbolsYaml(
         [
-          "  - id: SYM-a",
-          "    sourceFile: src/a.ts",
-          "    note: x - id: SYM-fake",
-          "    note: y sourceFile: src/fake.ts",
-          "    note: z links:",
-          "      - REQ-not-a-link",
-          "    relationships:",
-          "      note: v - type: fake",
-          "        target: REQ-v",
-          "      - type: implements",
-          "        target: REQ-a",
-          "        note: w target: REQ-fake",
+          "symbols:",
+          "  - { id: SYM-a, sourceFile: src/a.ts, links: [REQ-inline], relationships: [{ type: implements, target: REQ-y }] }",
+          "  - id: SYM-b",
+          "    sourceFile: src/b.ts",
           "    links:",
-          "      note: t - REQ-fake",
-          "      - REQ-l",
-          "    note: u relationships:",
-          "      - type: fake",
-          "        target: REQ-u",
+          "      - REQ-b",
+          "    relationships:",
+          "      - type: implements",
+          "        target: REQ-c",
         ].join("\n"),
       ),
     ).toStrictEqual([
       row(
         "SYM-a",
         "src/a.ts",
-        ["REQ-l"],
-        [{ type: "implements", target: "REQ-a" }],
+        ["REQ-inline"],
+        [{ type: "implements", target: "REQ-y" }],
       ),
-    ]);
-  });
-
-  test("section headers allow only trailing whitespace", () => {
-    expect(
-      parseSymbolsYaml(
-        [
-          "  - id: SYM-a",
-          "    sourceFile: src/a.ts",
-          "    links: [REQ-inline]",
-          "      - REQ-x",
-          "    relationships: []",
-          "      - type: implements",
-          "        target: REQ-y",
-          "  - id: SYM-b",
-          "    sourceFile: src/b.ts",
-          "    links:   ",
-          "      - REQ-b",
-          "    relationships:\t",
-          "      - type: implements",
-          "        target: REQ-c",
-        ].join("\n"),
-      ),
-    ).toStrictEqual([
-      row("SYM-a", "src/a.ts"),
       row(
         "SYM-b",
         "src/b.ts",
@@ -156,142 +129,35 @@ describe("parseSymbolsYaml", () => {
     ]);
   });
 
-  test("link items are whole REQ ids, with any spacing", () => {
+  test("link items are filtered to whole REQ ids", () => {
     expect(
       parseSymbolsYaml(
         [
+          "symbols:",
           "  - id: SYM-a",
           "    sourceFile: src/a.ts",
           "    links:",
-          "      -    REQ-wide  ",
+          "      - '  REQ-wide  '",
           "      - REQ-x extra",
           "      - SCEN-x",
-          "      -REQ-tight",
           "      - REQ-ok",
         ].join("\n"),
       ),
     ).toStrictEqual([row("SYM-a", "src/a.ts", ["REQ-wide", "REQ-ok"])]);
   });
 
-  test("link items count only in a links section, relationships only in theirs", () => {
-    expect(
-      parseSymbolsYaml(
-        [
-          "  - id: SYM-a",
-          "    sourceFile: src/a.ts",
-          "      - REQ-before",
-          "      - type: before",
-          "        target: REQ-before",
-          "    relationships:",
-          "      - REQ-in-rels",
-          "      - type: implements",
-          "        target: REQ-a",
-          "    links:",
-          "      - type: in-links",
-          "        target: REQ-in-links",
-          "      - REQ-l",
-        ].join("\n"),
-      ),
-    ).toStrictEqual([
-      row(
-        "SYM-a",
-        "src/a.ts",
-        ["REQ-l"],
-        [{ type: "implements", target: "REQ-a" }],
-      ),
-    ]);
-  });
-
-  test("a sourceFile line ends the current section", () => {
-    expect(
-      parseSymbolsYaml(
-        [
-          "  - id: SYM-a",
-          "    links:",
-          "      - REQ-a",
-          "    sourceFile: src/a.ts",
-          "      - REQ-after",
-          "  - id: SYM-b",
-          "    relationships:",
-          "      - type: implements",
-          "    sourceFile: src/b.ts",
-          "        target: REQ-after",
-          "      - type: covered_by",
-        ].join("\n"),
-      ),
-    ).toStrictEqual([
-      row("SYM-a", "src/a.ts", ["REQ-a"]),
-      row("SYM-b", "src/b.ts"),
-    ]);
-  });
-
-  test("a new entry starts with no section", () => {
-    expect(
-      parseSymbolsYaml(
-        [
-          "  - id: SYM-a",
-          "    sourceFile: src/a.ts",
-          "    links:",
-          "      - REQ-a",
-          "  - id: SYM-b",
-          "    sourceFile: src/b.ts",
-          "      - REQ-b",
-          "  - id: SYM-c",
-          "    sourceFile: src/c.ts",
-          "    relationships:",
-          "      - type: implements",
-          "  - id: SYM-d",
-          "    sourceFile: src/d.ts",
-          "      - type: implements",
-          "        target: REQ-d",
-        ].join("\n"),
-      ),
-    ).toStrictEqual([
-      row("SYM-a", "src/a.ts", ["REQ-a"]),
-      row("SYM-b", "src/b.ts"),
-      row("SYM-c", "src/c.ts"),
-      row("SYM-d", "src/d.ts"),
-    ]);
-  });
-
-  test("a relationships header forgets the unfinished relationship", () => {
-    expect(
-      parseSymbolsYaml(
-        [
-          "  - id: SYM-a",
-          "    sourceFile: src/a.ts",
-          "    relationships:",
-          "      - type: implements",
-          "    links:",
-          "      - REQ-l",
-          "    relationships:",
-          "        target: REQ-orphan",
-          "      - type: covered_by",
-          "        target: REQ-c",
-          "        target: REQ-last",
-        ].join("\n"),
-      ),
-    ).toStrictEqual([
-      row(
-        "SYM-a",
-        "src/a.ts",
-        ["REQ-l"],
-        [{ type: "covered_by", target: "REQ-last" }],
-      ),
-    ]);
-  });
-
   test("relationships need both a type and a target", () => {
     expect(
       parseSymbolsYaml(
         [
+          "symbols:",
           "  - id: SYM-a",
           "    sourceFile: src/a.ts",
           "    relationships:",
-          "      - type:   ",
+          "      - type: ''",
           "        target: REQ-no-type",
           "      - type: no-target",
-          "        target:  ",
+          "        target: ''",
           "      - type: no-target-line",
           "      - type: implements",
           "        target: REQ-a",
@@ -302,25 +168,84 @@ describe("parseSymbolsYaml", () => {
     ]);
   });
 
-  test("entries need a non-blank id and source file", () => {
+  test("values of the wrong shape are left out without losing the rest", () => {
     expect(
       parseSymbolsYaml(
         [
-          "    sourceFile: src/orphan.ts",
-          "  - id:   ",
+          "symbols:",
+          "  -",
+          "  - just text",
+          "  - sourceFile: src/no-id.ts",
+          "  - id: 5",
+          "    sourceFile: src/number-id.ts",
+          "  - id: SYM-number-source",
+          "    sourceFile: 5",
+          "  - id: SYM-a",
+          "    sourceFile: src/a.ts",
+          "    links: [5, REQ-ok, xREQ-prefixed]",
+          "    relationships:",
+          "      -",
+          "      - target: REQ-no-type-key",
+          "      - type: implements",
+          "      - { type: 7, target: REQ-number-type }",
+          "      - { type: implements, target: 7 }",
+          "      - { type: implements, target: REQ-a }",
+        ].join("\n"),
+      ),
+    ).toStrictEqual([
+      row(
+        "SYM-a",
+        "src/a.ts",
+        ["REQ-ok"],
+        [{ type: "implements", target: "REQ-a" }],
+      ),
+    ]);
+    expect(parseSymbolsYaml("symbols: 3")).toStrictEqual([]);
+    expect(parseSymbolsYaml("other: true")).toStrictEqual([]);
+    expect(parseSymbolsYaml("")).toStrictEqual([]);
+  });
+
+  test("entries need a non-blank id and source file, and malformed YAML returns empty", () => {
+    expect(
+      parseSymbolsYaml(
+        [
+          "symbols:",
+          "  - id: ''",
           "    sourceFile: src/blank-id.ts",
           "  - id: SYM-no-source",
           "  - id: SYM-blank-source",
-          "    sourceFile:   ",
+          "    sourceFile: ''",
           "  - id: SYM-ok",
           "    sourceFile: src/ok.ts",
         ].join("\n"),
       ),
     ).toStrictEqual([row("SYM-ok", "src/ok.ts")]);
+    expect(parseSymbolsYaml(":::not valid yaml::: [")).toStrictEqual([]);
   });
 });
 
 describe("getFileLinkedEntityIds", () => {
+  test("the manifest is read again only when its time or size changes", () => {
+    const linked = (req: string) => [
+      "  - id: SYM-a",
+      "    sourceFile: src/a.ts",
+      "    links:",
+      `      - ${req}`,
+    ];
+    const root = workspace(linked("REQ-one"));
+    const manifest = path.join(root, ".kb", "symbols.yaml");
+    const write = (req: string, seconds: number) => {
+      fs.writeFileSync(manifest, linked(req).join("\n"));
+      fs.utimesSync(manifest, seconds, seconds);
+      return getFileLinkedEntityIds(root, "src/a.ts").ids;
+    };
+    expect(write("REQ-one", 1000)).toStrictEqual(["REQ-one"]);
+    // Same time and size: the rows already read are served.
+    expect(write("REQ-two", 1000)).toStrictEqual(["REQ-one"]);
+    expect(write("REQ-two", 2000)).toStrictEqual(["REQ-two"]);
+    expect(write("REQ-three", 2000)).toStrictEqual(["REQ-three"]);
+  });
+
   const lanes = [
     ["requirements", "REQ"],
     ["scenarios", "SCEN"],

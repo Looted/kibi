@@ -106,6 +106,60 @@
     "commands": []
   },
   {
+    "name": "derive-test-plan",
+    "aliases": ["testgen"],
+    "description": "Derive a test plan (kibi.test-plan.v1) for a requirement or ADR: its obligations, kb_upsert specs for draft scenarios, the symbols tests must not mock and a failing test template. The JSON and MCP form is kb_model mode test-plan.",
+    "summary": "Derive a test plan for a requirement or ADR.",
+    "arguments": [
+      {
+        "name": "entityId",
+        "description": "",
+        "required": true,
+        "variadic": false,
+        "default": null
+      }
+    ],
+    "options": [
+      {
+        "flags": "--lang <language>",
+        "description": "Template language: typescript|python|rust|prolog",
+        "default": "typescript",
+        "mandatory": false
+      },
+      {
+        "flags": "--limit <n>",
+        "description": "Obligations per page, 1-200",
+        "default": "12",
+        "mandatory": false
+      },
+      {
+        "flags": "--offset <n>",
+        "description": "Obligation offset",
+        "default": "0",
+        "mandatory": false
+      },
+      {
+        "flags": "--uncovered-only",
+        "description": "Page only the uncovered obligations",
+        "default": null,
+        "mandatory": false
+      },
+      {
+        "flags": "--json",
+        "description": "Output kibi.test-plan.v1 as JSON",
+        "default": null,
+        "mandatory": false
+      },
+      {
+        "flags": "--kb <name>",
+        "description": "Read this KB dependency (a name from .kb/dependencies.json) instead of the project's own KB",
+        "default": null,
+        "mandatory": false
+      }
+    ],
+    "commands": []
+  },
+  {
     "name": "report",
     "aliases": [],
     "description": "Generate a self-contained HTML requirement-health report for local viewing or CI publishing",

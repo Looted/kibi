@@ -357,17 +357,24 @@ describe("links", () => {
     ["depends_on", "req", "req"],
     ["executable_for", "symbol", "test"],
     ["specified_by", "req", "scenario"],
+    ["specified_by", "adr", "scenario"],
     ["verified_by", "req", "test"],
+    ["verified_by", "adr", "test"],
     ["verified_by", "scenario", "test"],
     ["validates", "test", "req"],
+    ["validates", "test", "adr"],
     ["validates", "test", "scenario"],
     ["implements", "symbol", "req"],
     ["covered_by", "symbol", "test"],
     ["constrained_by", "symbol", "adr"],
     ["constrains", "req", "fact"],
+    ["constrains", "adr", "fact"],
     ["requires_property", "req", "fact"],
+    ["requires_property", "adr", "fact"],
     ["requires_predicate", "req", "fact"],
+    ["requires_predicate", "adr", "fact"],
     ["requires_rule", "req", "fact"],
+    ["requires_rule", "adr", "fact"],
     ["guards", "flag", "symbol"],
     ["guards", "flag", "event"],
     ["guards", "flag", "req"],
@@ -705,6 +712,47 @@ describe("requirement-only fields", () => {
     }
   });
 
+  test("names an ADR or a requirement in the exemption reason hint", () => {
+    for (const [file, noun] of [
+      ["/kb/adr/a.md", "ADR"],
+      ["/kb/requirements/r.md", "requirement"],
+    ] as const) {
+      expect(fails("id: R\ntitle: T\nproof_exempt_reason: ''", file).hint).toBe(
+        `proof_exempt requires a non-empty proof_exempt_reason explaining why the ${noun} is outside E2E-proof scope.`,
+      );
+    }
+  });
+
+  test("keeps the semantic inventory records of an ADR", () => {
+    const record =
+      "{ claim_key: CLAIM-0123456789ABCDEF, claim_text: c, role: normative, status: missing, span: { start: 0, end: 1 } }";
+    expect(
+      extract(
+        `id: A\ntitle: T\nsemantic_inventory: [${record}, 5]`,
+        "/kb/adr/a.md",
+      ).entity.semantic_inventory,
+    ).toHaveLength(1);
+  });
+
+  test("refuses a fact number that is not finite", () => {
+    const fact = "/kb/facts/f.md";
+    expect(
+      shape(fails("id: F\ntitle: T\nvalue_number: .nan", fact)),
+    ).toStrictEqual({
+      message: "value_number must be a finite number, not NaN",
+      classification: "Non-finite Number",
+      hint: "Write a finite number for value_number, or remove the field.",
+      filePath: fact,
+    });
+    // Anything else that is no number is left to the schema.
+    expect(
+      fails("id: F\ntitle: T\nvalue_number: text", fact).message,
+    ).toContain("/value_number: must be number");
+    expect(
+      extract("id: F\ntitle: T\nvalue_number: -2.5", fact).entity,
+    ).toMatchObject({ value_number: -2.5 });
+  });
+
   test("keeps the pair reviews that are records", () => {
     expect(
       extract(
@@ -849,7 +897,7 @@ describe("decision fields", () => {
     });
   });
 
-  test("accepts required evidence on requirements only", () => {
+  test("accepts required evidence on requirements and ADRs only", () => {
     expect(
       extract("id: R\ntitle: T\nrequired_evidence: asserted").entity
         .required_evidence,
@@ -864,10 +912,24 @@ describe("decision fields", () => {
       filePath: "/kb/requirements/r.md",
     });
     expect(shape(flagFails("required_evidence: proved"))).toStrictEqual({
-      message: "required_evidence is only allowed on type: req",
+      message: "required_evidence is only allowed on type: req or adr",
       classification: "Invalid Required Evidence",
       hint: EVIDENCE_HINT,
       filePath: FLAG,
+    });
+    expect(
+      extractFromMarkdownString(
+        md(
+          `id: A\ntitle: T\n${STAMPS}required_evidence: proved\nsemantic_text: The store appends only.\nproof_exempt: true\nproof_exempt_reason: context`,
+        ),
+        "/kb/adr/a.md",
+      ).entity,
+    ).toMatchObject({
+      type: "adr",
+      required_evidence: "proved",
+      semantic_text: "The store appends only.",
+      proof_exempt: true,
+      proof_exempt_reason: "context",
     });
   });
 
@@ -1488,6 +1550,33 @@ describe("typed fact number fields", () => {
       filePath: file,
     });
   });
+
+  test.each([
+    ["value_int", "1e21", "1e+21"],
+    ["value_int", "-9007199254740992", "-9007199254740992"],
+  ])("refuses the unsafe integer %s: %s", (field, literal, shown) => {
+    expect(shape(failure(fact(`${field}: ${literal}`), file))).toStrictEqual({
+      message: `${field} must be a safe integer, not ${shown}`,
+      classification: "Unsafe Integer",
+      hint: `Write ${field} between -(2^53-1) and 2^53-1, or remove the field.`,
+      filePath: file,
+    });
+  });
+
+  for (const [field, literal, value] of [
+    ["value_number", "1e21", 1e21],
+    ["value_int", "9007199254740991", 9007199254740991],
+  ] as const) {
+    test(`keeps ${field}: ${literal}`, () => {
+      const result = extractFromMarkdownString(
+        fact(`${field}: ${literal}`),
+        file,
+      );
+      expect((result.entity as unknown as Record<string, unknown>)[field]).toBe(
+        value,
+      );
+    });
+  }
 
   test("leaves a value that is not a number to entity validation", () => {
     expect(shape(failure(fact("value_number: lots"), file))).toMatchObject({

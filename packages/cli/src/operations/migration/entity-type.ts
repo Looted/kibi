@@ -17,7 +17,7 @@
 */
 
 import path from "node:path";
-import { load as loadYaml } from "js-yaml";
+import { parseYaml as loadYaml } from "../../utils/yaml-frontmatter.js";
 import type { EntityLane } from "../../utils/kb-paths.js";
 import {
   listLaneMarkdownSources,

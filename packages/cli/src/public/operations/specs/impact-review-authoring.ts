@@ -1,5 +1,5 @@
 import { executeAuthorImpactReview } from "../impact-review-authoring.js";
-import type { OperationSpec } from "../types.js";
+import type { AnyOperationSpec } from "../types.js";
 
 export const AUTHOR_IMPACT_REVIEW_DESCRIPTION =
   "Write .kibi/impact-review.json for the staged snapshot from your per-file decisions. Kibi captures the evidence itself, keeps an earlier decision only while its file and requirements are unchanged, validates the whole record and writes it atomically. Pass scopeFingerprint from kb_prepare_impact_review. It does not stage the record, decide for you or prove anything; the record schema is the kibi-commit-review skill's impact-review.schema.json resource.";
@@ -97,4 +97,4 @@ export const authorImpactReviewSpec = {
   effects: ["workspace-read", "kb-read", "workspace-write"],
   kbEffect: "writes-kb",
   execute: executeAuthorImpactReview,
-} as const satisfies OperationSpec;
+} as const satisfies AnyOperationSpec;

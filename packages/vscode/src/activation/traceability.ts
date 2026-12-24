@@ -13,10 +13,25 @@ import { RelationshipCache } from "../relationshipCache";
 import { resolveSymbolsManifestPaths } from "../shared/manifestResolver";
 import { type SymbolIndex, buildIndex } from "../symbolIndex";
 
-/** The documents the traceability providers serve. */
+/** The documents the traceability providers serve (all Kibi-supported languages). */
 const SOURCE_SELECTOR = [
   { language: "typescript" },
+  { language: "typescriptreact" },
   { language: "javascript" },
+  { language: "javascriptreact" },
+  { language: "python" },
+  { language: "go" },
+  { language: "rust" },
+  { language: "java" },
+  { language: "csharp" },
+  { language: "php" },
+  { language: "c" },
+  { language: "cpp" },
+  { language: "shellscript" },
+  { language: "ruby" },
+  { language: "hcl" },
+  { language: "terraform" },
+  { language: "prolog" },
 ];
 
 export interface TraceabilityRegistrationResult {

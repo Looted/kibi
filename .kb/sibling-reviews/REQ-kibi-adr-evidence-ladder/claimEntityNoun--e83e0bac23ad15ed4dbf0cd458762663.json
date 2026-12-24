@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-adr-evidence-ladder",
+  "sourceFile": "packages/cli/src/operations/semantic-advisor/shared.ts",
+  "symbol": "claimEntityNoun",
+  "verdict": "not_applicable",
+  "note": "It only picks the word requirement or ADR for a message; nothing is graded or stored.",
+  "statementHash": "sha256:45fbe5383af273d3d4dceaa78f1e3bd6a6ab97316224a204cbe35ff7afe0b81e",
+  "codeHash": "sha256:7c06491d0ec8afaf573692d8704928ab84390456acede5e2881c10c1b00d7f78",
+  "recordedAt": "2026-12-24T02:32:33.207Z"
+}

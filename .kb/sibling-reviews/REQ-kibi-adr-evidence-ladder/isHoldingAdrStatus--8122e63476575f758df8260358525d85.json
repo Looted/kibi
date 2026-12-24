@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-adr-evidence-ladder",
+  "sourceFile": "packages/cli/src/operations/semantic-advisor/shared.ts",
+  "symbol": "isHoldingAdrStatus",
+  "verdict": "not_applicable",
+  "note": "It only says which ADR statuses have their ledger checked; levels and floors come from the engine.",
+  "statementHash": "sha256:45fbe5383af273d3d4dceaa78f1e3bd6a6ab97316224a204cbe35ff7afe0b81e",
+  "codeHash": "sha256:f1722184aceba1ac0c97151122d66c7ffa096756c5a5a458fdd489979030da03",
+  "recordedAt": "2026-12-24T02:32:33.207Z"
+}

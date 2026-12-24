@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-ingestion-inventory-settings",
+  "sourceFile": "packages/cli/src/commands/sync/quarantine.ts",
+  "symbol": "inventoryRefusalMessage",
+  "verdict": "not_applicable",
+  "note": "It only words the refusal of a validate-only sync and sets no version, rule name or cache value.",
+  "statementHash": "sha256:690ffff991cdbf5fda061716dd801de02ad87c17cc46634983915d19c8c08fa8",
+  "codeHash": "sha256:bf16ee78427356ac3d7c88bd65d6d5afcc4543e5e513e784227ce4947b8f5d80",
+  "recordedAt": "2026-12-24T02:32:33.207Z"
+}

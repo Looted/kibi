@@ -1,5 +1,6 @@
 import {
   OPERATION_CATALOG,
+  type OperationInputOf,
   type OperationName,
   getSpec,
   statusSpec,
@@ -27,6 +28,7 @@ import { OPTIONAL_TOOL_NAMES, enabledOptionalTools } from "../tools-config.js";
 import type { CheckArgs } from "../tools/check.js";
 import type { CoverageArgs } from "../tools/coverage.js";
 import type { DeleteArgs } from "../tools/delete.js";
+import type { DeriveTestPlanArgs } from "../tools/derive-test-plan.js";
 import type { FindGapsArgs } from "../tools/find-gaps.js";
 import type { GraphArgs } from "../tools/graph.js";
 import type { ModelRequirementArgs } from "../tools/model-requirement.js";
@@ -292,6 +294,14 @@ export function registerConfiguredTools<TProlog>(
                 withSessionProlog(context),
               ),
           },
+          "test-plan": {
+            ...MODEL_ROUTES["test-plan"],
+            execute: async (input) =>
+              runtime.handleKbDeriveTestPlan(
+                prologFor(context),
+                input as unknown as DeriveTestPlanArgs,
+              ),
+          },
           predicates: {
             ...MODEL_ROUTES.predicates,
             execute: async (input) =>
@@ -319,7 +329,10 @@ export function registerConfiguredTools<TProlog>(
     name: "kb_record",
     // One kb_upsert payload, run through kb_upsert, then kb_check changed.
     execute: async (context, args) =>
-      getSpec("kb_record").execute(args, withSessionProlog(context)),
+      getSpec("kb_record").execute(
+        args as OperationInputOf<"kb_record">,
+        withSessionProlog(context),
+      ),
   });
   register({
     name: "kb_delete",
@@ -358,17 +371,26 @@ export function registerConfiguredTools<TProlog>(
   register({
     name: "kb_review_firm_edit",
     execute: async (context, args) =>
-      getSpec("kb_review_firm_edit").execute(args, context),
+      getSpec("kb_review_firm_edit").execute(
+        args as OperationInputOf<"kb_review_firm_edit">,
+        context,
+      ),
   });
   register({
     name: "kb_prepare_impact_review",
     execute: async (context, args) =>
-      getSpec("kb_prepare_impact_review").execute(args, context),
+      getSpec("kb_prepare_impact_review").execute(
+        args as OperationInputOf<"kb_prepare_impact_review">,
+        context,
+      ),
   });
   register({
     name: "kb_author_impact_review",
     execute: async (context, args) =>
-      getSpec("kb_author_impact_review").execute(args, context),
+      getSpec("kb_author_impact_review").execute(
+        args as OperationInputOf<"kb_author_impact_review">,
+        context,
+      ),
   });
   register({
     name: "kb_plan_bootstrap",
@@ -432,7 +454,10 @@ export function registerConfiguredTools<TProlog>(
   register({
     name: "kb_supersede",
     execute: async (context, args) =>
-      getSpec("kb_supersede").execute(args, context),
+      getSpec("kb_supersede").execute(
+        args as OperationInputOf<"kb_supersede">,
+        context,
+      ),
   });
   register({
     name: "kb_ingest_proof",

@@ -257,6 +257,76 @@ and `kibi proof explain` prints the assumption each uncovered case needs.
 `kb_semantic_advisor` previews the cases of each strict-property suggestion
 in `casesPreview`, so the scenario debt shows before the fact is written.
 
+#### Multi-dimensional test obligations
+
+The `derive_obligations` method of the engine's typed JSON-RPC transport
+(`packages/core/src/test_obligations.pl`) lists a requirement's `OBL-` test
+obligations. [`kibi derive-test-plan`](cli-reference.md#kibi-derive-test-plan-entityid-alias-kibi-testgen),
+and `kb_model` with `mode: "test-plan"`, draft a test plan from them. The method
+changes no proof status.
+
+- `numeric_boundary`: the boundary, cardinality and set cases above.
+- `logic_mcdc`: masking MC/DC over the conditions of a `kibi.logic.v1` rule
+  fact, its body and `unless` clauses together. A condition is one atom, or one
+  whole `compare`, `count` or `temporal` expression, however often it occurs.
+  Each condition that can change the decision gets a witness with it true and
+  one with it false, under values of the others for which the decision changes
+  with it; a condition that no consistent values let decide gets none, and
+  witnesses that need the same values are one obligation. A scenario covers one
+  when its assumed predicate facts state those values under one binding of the
+  rule's variables; it need not deny an `unless` condition the body does not
+  mention. A witness lists the predicate facts found for it, or none. The
+  search for them, and each check of a scenario against a rule, is bounded at
+  500,000 Prolog inferences; past it the obligation lists no facts and carries
+  `searchLimitReached`. `compare`, `count` and `temporal` conditions cannot be
+  stated that way, so obligations that need them are `unspecified`. Each such expression is
+  an independent condition: two comparisons that contradict each other are not
+  detected, so a witness may ask for both.
+  - A rule under `forbid` or `deny` predicts `rejection` where it applies and
+    `success` where it does not. Under `permit` it predicts `success` and
+    `rejection`. Under `oblige` or `assert` a rule predicts `success` where it
+    applies and nothing where it does not (`unspecified`). A constraint's body
+    is what must hold, so it predicts `success` and `rejection`, or the
+    reverse under `forbid` and `deny`. A case an `unless` clause excepts, or
+    could except, is not constrained: its outcome is `unspecified`, or `success` under `forbid` and
+    `deny`.
+- `pairwise`: feasible pairs of boundary cases from two property facts. A pair
+  with a waived fact is waived.
+- `string_regex`: empty, whitespace-only and delimiter values. An `eq` claim
+  refuses them; `neq` and `matches` claims leave them `unspecified`. A scenario
+  covers one by assuming a string value of that class.
+- `state_order`: `precedes` and `transitions` pairs, written `a -> b` or
+  `a → b`. A scenario covers one by assuming exactly that pair (the reversed
+  pair for a negative). A missing predecessor is `unspecified`.
+
+Kibi states no priority between rules, so a rule witness keeps its outcome only
+while no other rule predicts the opposite under the facts it assumes. A rule
+refuses where it predicts `rejection` (a `forbid` or `deny` rule that applies,
+a `permit` rule that does not, a broken constraint), and allows where a
+`permit`, `oblige` or `assert` rule applies; a prohibition that does not apply
+objects to nothing. The rules compared are those of the same head (the same
+predicate, constants that agree, overlapping scope and validity; a rule without
+a head restricts every action): every other rule of the requirement or ADR
+and, for a predicted `success`, the rules of other current requirements that
+read a predicate the facts state. A condition the facts do not state takes its
+quiet value; when the answer hangs on a `compare`, `count` or `temporal`
+condition, a rule that reads an assumed predicate leaves the outcome open. Such
+a witness is `unspecified`, and `unresolved` names the rule. Obligations that
+would assume the same facts and expect opposite outcomes are `unspecified`
+too.
+
+A predicted `success` of a property obligation is checked against every fact
+that speaks of the assumed values, as scenario-feasibility compares them (sets by their members):
+when the requirement's own facts or rules refuse them it is `rejection`, and
+when the facts contradict each other, apply only at certain times, or another
+current requirement refuses the values, it is `unspecified`. The obligation's
+assumed facts carry the unit and scope of the fact they are drawn from.
+
+A scenario also has to be active and expect the predicted outcome. A call
+returns 12 obligations unless `limit` asks for more (at most 200);
+`previewLimitReached` says there are more than `limit`, and `offset` pages
+through them. An unknown `entityId` or dimension is an error.
+
 The stage also reports the claim's mutants in `mutants`, without changing its
 status. A mutant is the claim as a slightly wrong requirement would read it:
 another comparison operator on the same bound, the bound moved down or up by

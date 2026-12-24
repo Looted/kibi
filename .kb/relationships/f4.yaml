@@ -559,6 +559,20 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-118f36f955e3
+  - type: implements
+    from: SYM-check-no-new-coverage-tests-is-coverage-only-test
+    to: REQ-coverage-only-test-ratchet
+    created_at: 2026-12-23T03:42:10.963Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-48438625d089
+  - type: covered_by
+    from: SYM-check-no-new-coverage-tests-is-coverage-only-test
+    to: TEST-coverage-only-test-ratchet
+    created_at: 2026-12-23T03:43:30.789Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-5e740d65d5b5
   - type: assumes
     from: SCEN-CASE-prolog-bounded-query-cache-WIPED-OR-UNBOUNDED
     to: FACT-CASE-prolog-bounded-query-cache-WIPED-OR-UNBOUNDED
@@ -671,3 +685,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-66f0a8fc822e
+  - type: executable_for
+    from: SYM-test-shared-mcp-launch-plan-end-to-end
+    to: TEST-shared-mcp-launch-plan-end-to-end
+    created_at: 2026-12-23T22:49:57.024Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-6af2eba639cf

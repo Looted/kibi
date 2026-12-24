@@ -13,9 +13,9 @@ import {
   writeFileSync,
 } from "node:fs";
 import * as path from "node:path";
-import { load as parseYAML } from "js-yaml";
 import { hashManifestWithCoordinates } from "../commands/sync/cache.js";
 import { KB_PATHS, isSymbolsManifestPath } from "./kb-paths.js";
+import { loadYamlMemo as parseYAML } from "./yaml-memo.js";
 
 /** Stale-reason codes that compare file times only. */
 export const MTIME_SOURCE_REASON_CODES: ReadonlySet<string> = new Set([

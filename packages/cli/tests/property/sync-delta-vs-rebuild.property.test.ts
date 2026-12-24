@@ -2,7 +2,7 @@ import { afterEach, describe, expect, test } from "bun:test";
 import { existsSync, mkdirSync, unlinkSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import * as fc from "fast-check";
-import { dump as dumpYaml } from "js-yaml";
+import { stringifyYaml as dumpYaml } from "../../src/utils/yaml-frontmatter.js";
 
 import { engineStopCommand } from "../../src/commands/engine.js";
 import { initCommand } from "../../src/commands/init.js";
@@ -443,7 +443,27 @@ describe("sync delta vs full rebuild metamorphic equivalence", () => {
           );
         },
       ),
-      { numRuns: 5 },
+      {
+        numRuns: 6,
+        // Random steps rarely delete an authored file that is already in the
+        // store, so one run always does.
+        examples: [
+          [
+            [
+              {
+                kind: "upsert_fact",
+                slot: 1,
+                claimText: "Subject alpha relates to beta.",
+                partOf: [],
+                kindOf: [],
+                distinctFrom: [],
+                aliases: [],
+              },
+              { kind: "delete_fact", slot: 1 },
+            ],
+          ],
+        ],
+      },
     );
   }, 120_000);
 

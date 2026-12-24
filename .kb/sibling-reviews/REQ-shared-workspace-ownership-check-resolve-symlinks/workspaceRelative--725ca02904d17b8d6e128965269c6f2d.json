@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "requirementId": "REQ-shared-workspace-ownership-check-resolve-symlinks",
+  "sourceFile": "packages/vibe/src/guard.ts",
+  "symbol": "workspaceRelative",
+  "verdict": "holds",
+  "testId": "TEST-e2e-agent-hooks-nested-checkout",
+  "note": "It returns a path only from toWorkspacePath, which asks isOwnedByWorkspace and so resolves symlinks and refuses nested checkout files.",
+  "statementHash": "sha256:7761aee9742ce05a734524496f836f64c3b69d5db883dfb6a9806947aba45f22",
+  "codeHash": "sha256:7a4d5f9f7dcb4aab0006a8ba6e2c825638fba682ac347044f5aaa23d5162d43c",
+  "recordedAt": "2026-12-23T17:35:22.512Z"
+}

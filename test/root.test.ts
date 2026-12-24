@@ -318,6 +318,7 @@ const BATCHES: readonly Batch[] = [
       "./packages/vscode/tests/relationshipCache.test.ts",
       "./packages/vscode/tests/symbolIndex.test.ts",
       "./packages/vscode/tests/traceability.test.ts",
+      "./packages/vscode/tests/editor-traceability.test.ts",
       "./packages/vscode/tests/treeProvider.test.ts",
       "./packages/vscode/tests/vscodeMock.test.ts",
       "./packages/vscode/tests/signoff.test.ts",

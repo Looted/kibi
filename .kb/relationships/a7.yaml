@@ -367,6 +367,34 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-8428e5d74001
+  - type: implements
+    from: SYM-frame-protocol-decode-json-rpc-segment
+    to: REQ-prolog-typed-rpc-allow-list
+    created_at: 2026-12-22T23:00:03.160Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-6b57cc20d6ae
+  - type: covered_by
+    from: SYM-frame-protocol-decode-json-rpc-segment
+    to: TEST-prolog-rpc-transport
+    created_at: 2026-12-22T23:00:03.200Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-aa48b922dc0d
+  - type: validates
+    from: TEST-e2e-capability-method-receiver
+    to: SCEN-capability-method-receiver
+    created_at: 2026-12-22T23:33:35.347Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-3c785de2ec06
+  - type: validates
+    from: TEST-e2e-capability-method-receiver
+    to: REQ-every-capability-method-validated-plugin-run
+    created_at: 2026-12-22T23:33:35.409Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-8bee5cc9d76a
   - type: covered_by
     from: SYM-external-allowlist-allows-external-property-alignment
     to: TEST-property-alignment-capability

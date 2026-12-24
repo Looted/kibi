@@ -3,7 +3,8 @@
  */
 import * as vscode from "vscode";
 import { KIBI_REFRESH_TREE_COMMAND, KIBI_VIEW_ID } from "../extensionIds";
-import { KibiTreeDataProvider } from "../treeProvider";
+import { debounce } from "../shared/debounce";
+import { CANONICAL_ENTITY_PATHS, KibiTreeDataProvider } from "../treeProvider";
 
 export interface TreeViewRegistrationResult {
   treeDataProvider: KibiTreeDataProvider;
@@ -36,13 +37,28 @@ export function registerTreeView(
     },
   );
 
-  // Watch .kb/branches/**/kb.rdf for changes and auto-refresh
+  // Refresh on what the tree reads (entity documents and the symbol files),
+  // and on a branch store's head pointer, which moves with each KB write.
+  const watched = [
+    "branches/*/CURRENT",
+    "symbols.yaml",
+    "symbol-coordinates.yaml",
+    ...Object.values(CANONICAL_ENTITY_PATHS).map(
+      (dir) => `${dir.slice(".kb/".length)}/*.md`,
+    ),
+  ];
   const watcher = vscode.workspace.createFileSystemWatcher(
-    new vscode.RelativePattern(workspaceFolderUri, ".kb/branches/**/kb.rdf"),
+    new vscode.RelativePattern(
+      workspaceFolderUri,
+      `.kb/{${watched.join(",")}}`,
+    ),
   );
-  watcher.onDidChange(() => treeDataProvider.refresh());
-  watcher.onDidCreate(() => treeDataProvider.refresh());
-  watcher.onDidDelete(() => treeDataProvider.refresh());
+  // One KB write or checkout touches many files: refresh once per burst.
+  const refresh = debounce(() => treeDataProvider.refresh(), 500);
+  watcher.onDidChange(refresh);
+  watcher.onDidCreate(refresh);
+  watcher.onDidDelete(refresh);
+  context.subscriptions.push({ dispose: refresh.cancel });
 
   return {
     treeDataProvider,

@@ -25,31 +25,14 @@ import {
 import { PROOF_RECEIPT_SCHEMA } from "../proof-receipt.js";
 // Typed fact field enums per proposal
 import { SYMBOL_ROLES, type SymbolRole } from "../symbol-granularity.js";
-
-type FactKind =
-  | "subject"
-  | "property_value"
-  | "observation"
-  | "meta"
-  | "predicate_schema"
-  | "predicate"
-  | "rule_schema"
-  | "rule";
-type Operator =
-  | "eq"
-  | "neq"
-  | "lt"
-  | "lte"
-  | "gt"
-  | "gte"
-  | "matches"
-  | "includes"
-  | "subset_of"
-  | "excludes";
-type ValueType = "string" | "int" | "number" | "bool";
-type Polarity = "require" | "forbid" | "assert" | "deny";
-type VerificationScope = "unit" | "integration" | "end_to_end";
-type VerificationPerspective = "internal" | "consumer";
+import type {
+  DomainFactKind as FactKind,
+  DomainOperator as Operator,
+  DomainPolarity as Polarity,
+  DomainValueType as ValueType,
+  DomainVerificationPerspective as VerificationPerspective,
+  DomainVerificationScope as VerificationScope,
+} from "./domain-zod.js";
 
 const factConditionals = JSON.parse(`[
   {
@@ -380,7 +363,7 @@ const entitySchema: Record<string, unknown> = {
       type: "string",
       enum: [...EVIDENCE_LEVELS],
       description:
-        "Requirement-only. The weakest evidence level this current requirement accepts; the evidence-floor check rule fails while its computed evidence level is lower. proved: a re-checkable certificate covers every case. tested: fresh passing E2E receipts cover every linked scenario. asserted: a person stands behind it. unverified: no floor. When absent, it is tested for a firm requirement and unverified otherwise.",
+        "Requirement and ADR only. The weakest evidence level it accepts. For a current requirement the evidence-floor check rule fails while its computed evidence level is lower; for an ADR no check reads it, and adr_proof_status reports whether the ADR reaches it. proved: a re-checkable certificate covers every case. tested: fresh passing E2E receipts cover every linked scenario. asserted: a person stands behind it. unverified: no floor. When absent, it is tested for a firm requirement and unverified otherwise.",
     },
     expects: {
       type: "string",
@@ -391,20 +374,20 @@ const entitySchema: Record<string, unknown> = {
     proof_exempt: {
       type: "boolean",
       description:
-        "Requirement-only. Marks a current requirement as intentionally outside E2E-proof scope; requires proof_exempt_reason.",
+        "Requirement and ADR only. Marks a current requirement or ADR as intentionally outside E2E-proof scope; requires proof_exempt_reason.",
     },
     proof_exempt_reason: {
       type: "string",
       minLength: 1,
       description:
-        "Requirement-only. Required when proof_exempt is true; surfaces as the applicability reason in coverage rows.",
+        "Requirement and ADR only. Required when proof_exempt is true; surfaces as the applicability reason in coverage rows.",
     },
     retired_reason: {
       type: "string",
       minLength: 1,
       pattern: "\\S",
       description:
-        "Requirement-only. Required when status is retired: why the behavior no longer exists, with the date or change that retired it. A retired requirement no longer governs, and nothing current may be owned only by it.",
+        "Requirement and ADR only. Required when a requirement's status is retired: why the behavior no longer exists, with the date or change that retired it. A retired requirement no longer governs, and nothing current may be owned only by it.",
     },
     approved_by: {
       type: "string",
@@ -458,7 +441,7 @@ const entitySchema: Record<string, unknown> = {
     semantic_text: {
       type: "string",
       description:
-        "Requirement-only authored prose whose exact UTF-8 bytes anchor the semantic inventory without replacing text_ref evidence.",
+        "Requirement and ADR only. Authored prose whose exact UTF-8 bytes anchor the semantic inventory without replacing text_ref evidence.",
     },
     logic_claims: {
       type: "array",
@@ -826,14 +809,6 @@ const entitySchema: Record<string, unknown> = {
     "type",
   ],
   allOf: [
-    {
-      if: {
-        properties: { type: { const: "req" } },
-      },
-      else: {
-        not: { required: ["logic_claims"] },
-      },
-    },
     // Forbid fact-only fields on non-fact entities
     {
       if: {
@@ -923,16 +898,7 @@ const entitySchema: Record<string, unknown> = {
       else: {
         not: {
           anyOf: [
-            { required: ["semantic_inventory"] },
             { required: ["pair_reviews"] },
-            { required: ["semantic_clauses"] },
-            { required: ["semantic_text"] },
-            { required: ["semantic_inventory_version"] },
-            { required: ["semantic_source_field"] },
-            { required: ["semantic_source_hash"] },
-            { required: ["proof_exempt"] },
-            { required: ["proof_exempt_reason"] },
-            { required: ["retired_reason"] },
             { required: ["approved_by"] },
             { required: ["approval_ref"] },
             { required: ["failure_side_waiver"] },
@@ -940,7 +906,6 @@ const entitySchema: Record<string, unknown> = {
             { required: ["rationale"] },
             { required: ["rests_on"] },
             { required: ["exempts_claims"] },
-            { required: ["required_evidence"] },
           ],
         },
       },
@@ -949,7 +914,24 @@ const entitySchema: Record<string, unknown> = {
       if: {
         properties: { type: { enum: ["req", "adr"] } },
       },
-      else: { not: { required: ["firmness"] } },
+      else: {
+        not: {
+          anyOf: [
+            { required: ["firmness"] },
+            { required: ["logic_claims"] },
+            { required: ["semantic_inventory"] },
+            { required: ["semantic_clauses"] },
+            { required: ["semantic_text"] },
+            { required: ["semantic_inventory_version"] },
+            { required: ["semantic_source_field"] },
+            { required: ["semantic_source_hash"] },
+            { required: ["proof_exempt"] },
+            { required: ["proof_exempt_reason"] },
+            { required: ["retired_reason"] },
+            { required: ["required_evidence"] },
+          ],
+        },
+      },
     },
     {
       if: {

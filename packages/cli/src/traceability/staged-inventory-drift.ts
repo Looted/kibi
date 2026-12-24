@@ -24,6 +24,10 @@ import {
 import { analyzeSemanticAdvisorInput } from "../operations/semantic-advisor/analyze-prose.js";
 import { validateSemanticInventoryBoundary } from "../operations/semantic-advisor/ingestion-boundary.js";
 import {
+  carriesSemanticLedger,
+  claimEntityNoun,
+} from "../operations/semantic-advisor/shared.js";
+import {
   isCurrentAuthoredEntity,
   readAuthoredEntity,
 } from "../public/operations/entity-context.js";
@@ -38,14 +42,6 @@ export type StagedInventoryDriftViolation = Readonly<{
   message: string;
   errors: readonly string[];
 }>;
-
-function advertisesContract(entity: ExtractionResult["entity"]): boolean {
-  return (
-    entity.semantic_inventory_version !== undefined ||
-    entity.semantic_source_hash !== undefined ||
-    entity.semantic_inventory !== undefined
-  );
-}
 
 function payloadOf(result: ExtractionResult): Record<string, unknown> {
   return {
@@ -79,7 +75,7 @@ function baseResult(
 }
 
 /**
- * The staged requirements that declare a semantic inventory contract (now
+ * The staged requirements and ADRs that declare a semantic inventory contract (now
  * or in the base tree) whose inventory no longer matches their prose. The
  * next `kibi sync` refuses them under the proposition-complete boundary;
  * the gate applies the same test, so drift is caught at the commit that
@@ -117,8 +113,8 @@ export function stagedInventoryDriftViolations(input: {
     if (boundary.errors.length === 0) continue;
     const base = baseResult(source, input.readBase);
     const contract =
-      advertisesContract(result.entity) ||
-      (base !== null && advertisesContract(base.entity));
+      carriesSemanticLedger(result.entity) ||
+      (base !== null && carriesSemanticLedger(base.entity));
     const judgeUncontracted = input.judgeNewRequirements ?? true;
     const isNew = input.readBase(source) === null && judgeUncontracted;
     const restated =
@@ -132,7 +128,7 @@ export function stagedInventoryDriftViolations(input: {
       source,
       errors: boundary.errors,
       message: contract
-        ? `${result.entity.id} (${source}): the semantic inventory does not match the requirement's prose, so the next kibi sync rejects it: ${boundary.errors.join("; ")}. Run 'kibi migrate' to re-derive it, or kb_model mode analyze with the complete prose and keep its inventory contract.`
+        ? `${result.entity.id} (${source}): the semantic inventory does not match the ${claimEntityNoun(result.entity.type)}'s prose, so the next kibi sync rejects it: ${boundary.errors.join("; ")}. Run 'kibi migrate' to re-derive it, or kb_model mode analyze with the complete prose and keep its inventory contract.`
         : `${result.entity.id} (${source}): ${isNew ? "a new requirement" : "a requirement whose statement changes"} needs a semantic inventory that matches its prose before it is committed, or kibi sync refuses it in every workspace that synced before and has not compiled it yet (a teammate's checkout, a CI store), even where kb_upsert already compiled it into this one: ${boundary.errors.join("; ")}. Run kb_model mode analyze (CLI: kibi model) with its id and complete semantic_text, then write the returned inventory contract into it (kb_upsert with semantic_inventory, semantic_inventory_version, semantic_source_field, semantic_source_hash and logic_claims).`,
     });
   }

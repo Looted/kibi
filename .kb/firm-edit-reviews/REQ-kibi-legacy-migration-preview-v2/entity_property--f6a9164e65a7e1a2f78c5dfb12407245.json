@@ -4,11 +4,11 @@
   "sourceFile": "packages/core/schema/entities.pl",
   "symbol": "entity_property",
   "verdict": "keeps",
-  "note": "Two optional fact properties were declared; the migration preview planner is unaffected.",
-  "statementHash": "sha256:9f7fa8b935289de178016ce86f4ebc73a9aba3d47074979fa2e66da45e7ea9e6",
-  "codeHash": "sha256:ecad960fa6bf9ae37789ee5e3c1c5ee2ee85253be570fbb846a3d8b9a1555083",
+  "note": "semantic_text is declared for req and adr entities and text_ref stays an independent uri property for every type, so requirement prose is persisted in semantic_text beside an unchanged text_ref; ADR claim text may now be stored there too.",
+  "statementHash": "sha256:24fab45f8c632c36734941a7c8116be2fa0d776dbe402a1a406ff864d02dfbb8",
+  "codeHash": "sha256:8e8cd1d1c3f5ae5beb0e9e7f8e73b425c85ae9ce068888d3ea933000c30a3ff2",
   "startLine": 1,
-  "endLine": 197,
-  "stripFrom": 197,
-  "recordedAt": "2026-12-18T16:32:12.673Z"
+  "endLine": 221,
+  "stripFrom": 221,
+  "recordedAt": "2026-12-24T00:05:42.746Z"
 }

@@ -31,6 +31,7 @@ import {
   deriveFactClaimKey,
   semanticClaimKey,
 } from "../operations/semantic-advisor/clauses.js";
+import { unstorableNumber } from "../prolog/codec.js";
 import {
   type EntityOrigin,
   normalizeEntityOrigin,
@@ -46,6 +47,7 @@ import {
   type ProofReceipt,
   proofReceiptHistoryErrors,
 } from "../public/proof-receipt.js";
+import { VALID_RELATIONSHIP_RULES } from "../public/schemas/domain.generated.js";
 import entitySchema from "../schemas/entity.schema.json" with { type: "json" };
 import { loadYamlMemo as yamlLoad } from "../utils/yaml-memo.js";
 
@@ -326,53 +328,6 @@ const VALID_RELATIONSHIP_TYPES = new Set<RelationshipType>([
   "relates_to",
 ]);
 
-const VALID_RELATIONSHIP_DIRECTIONS: ReadonlyArray<{
-  type: RelationshipType;
-  from:
-    | "req"
-    | "scenario"
-    | "test"
-    | "adr"
-    | "flag"
-    | "event"
-    | "symbol"
-    | "fact";
-  to:
-    | "req"
-    | "scenario"
-    | "test"
-    | "adr"
-    | "flag"
-    | "event"
-    | "symbol"
-    | "fact";
-}> = [
-  { type: "depends_on", from: "req", to: "req" },
-  { type: "executable_for", from: "symbol", to: "test" },
-  { type: "specified_by", from: "req", to: "scenario" },
-  { type: "verified_by", from: "req", to: "test" },
-  { type: "verified_by", from: "scenario", to: "test" },
-  { type: "validates", from: "test", to: "req" },
-  { type: "validates", from: "test", to: "scenario" },
-  { type: "implements", from: "symbol", to: "req" },
-  { type: "covered_by", from: "symbol", to: "test" },
-  { type: "constrained_by", from: "symbol", to: "adr" },
-  { type: "constrains", from: "req", to: "fact" },
-  { type: "requires_property", from: "req", to: "fact" },
-  { type: "requires_predicate", from: "req", to: "fact" },
-  { type: "requires_rule", from: "req", to: "fact" },
-  { type: "guards", from: "flag", to: "symbol" },
-  { type: "guards", from: "flag", to: "event" },
-  { type: "guards", from: "flag", to: "req" },
-  { type: "publishes", from: "symbol", to: "event" },
-  { type: "consumes", from: "symbol", to: "event" },
-  { type: "supersedes", from: "adr", to: "adr" },
-  { type: "supersedes", from: "req", to: "req" },
-  { type: "restates", from: "req", to: "req" },
-  { type: "assumes", from: "scenario", to: "fact" },
-  { type: "exempts", from: "req", to: "req" },
-];
-
 const RELATIONSHIP_TYPE_DISPLAY_LIST = Array.from(VALID_RELATIONSHIP_TYPES)
   .sort()
   .join(", ");
@@ -432,16 +387,12 @@ function validateRelationshipDirection(
     return;
   }
 
-  const valid = VALID_RELATIONSHIP_DIRECTIONS.some(
-    (rule) =>
-      rule.type === type && rule.from === fromType && rule.to === toType,
+  const rules = VALID_RELATIONSHIP_RULES.filter(([rule]) => rule === type);
+  const valid = rules.some(
+    ([, from, to]) => from === fromType && to === toType,
   );
   if (!valid) {
-    const allowed = VALID_RELATIONSHIP_DIRECTIONS.filter(
-      (rule) => rule.type === type,
-    )
-      .map((rule) => `${rule.from} -> ${rule.to}`)
-      .join(", ");
+    const allowed = rules.map(([, from, to]) => `${from} -> ${to}`).join(", ");
     throw new FrontmatterError(
       `Invalid relationship direction for \"${type}\": ${fromType} -> ${toType}. Allowed: ${allowed}`,
       filePath,
@@ -747,29 +698,33 @@ function extractFromMarkdownContent(
       }
       entity.origin = normalized.origin;
     }
-    if (type === "req" && data.semantic_text !== undefined) {
+    // An ADR carries the semantic, exemption and evidence fields of a
+    // requirement, so it can be graded from the same records. Its semantic
+    // text is never derived from the body: only a declared one is kept.
+    const statesClaims = type === "req" || type === "adr";
+    if (statesClaims && data.semantic_text !== undefined) {
       entity.semantic_text = data.semantic_text;
     } else if (type === "req") {
       const semanticText = requirementSemanticText(body);
       if (semanticText) entity.semantic_text = semanticText;
     }
-    if (type === "req" && Array.isArray(data.logic_claims)) {
+    if (statesClaims && Array.isArray(data.logic_claims)) {
       entity.logic_claims = data.logic_claims.filter(
         (value): value is string => typeof value === "string",
       );
     }
-    if (type === "req" && Array.isArray(data.semantic_clauses)) {
+    if (statesClaims && Array.isArray(data.semantic_clauses)) {
       entity.semantic_clauses = data.semantic_clauses.filter(
         (value): value is string => typeof value === "string",
       );
     }
-    if (type === "req" && data.semantic_inventory_version !== undefined) {
+    if (statesClaims && data.semantic_inventory_version !== undefined) {
       entity.semantic_inventory_version = data.semantic_inventory_version;
     }
-    if (type === "req" && data.semantic_source_field !== undefined) {
+    if (statesClaims && data.semantic_source_field !== undefined) {
       entity.semantic_source_field = data.semantic_source_field;
     }
-    if (type === "req" && data.semantic_source_hash !== undefined) {
+    if (statesClaims && data.semantic_source_hash !== undefined) {
       entity.semantic_source_hash = data.semantic_source_hash;
     }
     if (type === "scenario" && data.expects !== undefined) {
@@ -789,7 +744,7 @@ function extractFromMarkdownContent(
       }
       entity.expects = data.expects;
     }
-    if (type === "req" && data.proof_exempt !== undefined) {
+    if (statesClaims && data.proof_exempt !== undefined) {
       if (typeof data.proof_exempt !== "boolean") {
         throw new FrontmatterError(
           "Invalid proof_exempt; expected true or false",
@@ -802,7 +757,7 @@ function extractFromMarkdownContent(
       }
       entity.proof_exempt = data.proof_exempt;
     }
-    if (type === "req" && data.proof_exempt_reason !== undefined) {
+    if (statesClaims && data.proof_exempt_reason !== undefined) {
       if (
         typeof data.proof_exempt_reason !== "string" ||
         data.proof_exempt_reason.trim() === ""
@@ -812,7 +767,7 @@ function extractFromMarkdownContent(
           filePath,
           {
             classification: "Invalid Proof Exemption Reason",
-            hint: "proof_exempt requires a non-empty proof_exempt_reason explaining why the requirement is outside E2E-proof scope.",
+            hint: `proof_exempt requires a non-empty proof_exempt_reason explaining why the ${type === "adr" ? "ADR" : "requirement"} is outside E2E-proof scope.`,
           },
         );
       }
@@ -820,7 +775,7 @@ function extractFromMarkdownContent(
     }
     // Why a retired requirement no longer governs; retired-reason-missing
     // reads it.
-    if (type === "req" && data.retired_reason !== undefined) {
+    if (statesClaims && data.retired_reason !== undefined) {
       if (
         typeof data.retired_reason !== "string" ||
         data.retired_reason.trim() === ""
@@ -923,19 +878,20 @@ function extractFromMarkdownContent(
       }
       entity.firmness = data.firmness;
     }
-    // The weakest evidence level the requirement accepts; the evidence-floor
-    // rule reads it, and derives it from firmness when absent.
+    // The weakest evidence level a requirement or ADR accepts; it is derived
+    // from firmness when absent.
     if (data.required_evidence !== undefined) {
+      const carriesFloor = type === "req" || type === "adr";
       if (
-        type !== "req" ||
+        !carriesFloor ||
         !(EVIDENCE_LEVELS as readonly unknown[]).includes(
           data.required_evidence,
         )
       ) {
         throw new FrontmatterError(
-          type === "req"
+          carriesFloor
             ? "Invalid required_evidence; expected one of proved, tested, asserted, unverified"
-            : "required_evidence is only allowed on type: req",
+            : "required_evidence is only allowed on type: req or adr",
           filePath,
           {
             classification: "Invalid Required Evidence",
@@ -993,17 +949,20 @@ function extractFromMarkdownContent(
       // Number fields
       for (const field of FACT_NUMBER_FIELDS) {
         if (data[field] !== undefined) {
-          if (
-            typeof data[field] === "number" &&
-            !Number.isFinite(data[field])
-          ) {
+          const required = unstorableNumber(field, data[field]);
+          if (required !== undefined) {
             throw new FrontmatterError(
-              `${field} must be a finite number, not ${String(data[field])}`,
+              `${field} must be ${required}, not ${String(data[field])}`,
               filePath,
-              {
-                classification: "Non-finite Number",
-                hint: `Write a finite number for ${field}, or remove the field.`,
-              },
+              required === "a finite number"
+                ? {
+                    classification: "Non-finite Number",
+                    hint: `Write a finite number for ${field}, or remove the field.`,
+                  }
+                : {
+                    classification: "Unsafe Integer",
+                    hint: `Write ${field} between -(2^53-1) and 2^53-1, or remove the field.`,
+                  },
             );
           }
           (entity as unknown as Record<string, unknown>)[field] = data[field];
@@ -1167,7 +1126,10 @@ function extractFromMarkdownContent(
       }
     }
 
-    if (type === "req" && Array.isArray(data.semantic_inventory)) {
+    if (
+      (type === "req" || type === "adr") &&
+      Array.isArray(data.semantic_inventory)
+    ) {
       entity.semantic_inventory = data.semantic_inventory.filter(
         (value): value is Record<string, unknown> => isObjectRecord(value),
       );

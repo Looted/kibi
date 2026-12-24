@@ -552,6 +552,34 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-1f66046f08d3
+  - type: verified_by
+    from: SCEN-kibi-engine-rpc-forwarding
+    to: TEST-kibi-engine-rpc-forwarding
+    created_at: 2026-12-23T04:42:28.076Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-a981577c0c96
+  - type: verified_by
+    from: SCEN-NEG-kibi-engine-rpc-forwarding
+    to: TEST-kibi-engine-rpc-forwarding
+    created_at: 2026-12-23T04:42:30.049Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-289683b47957
+  - type: assumes
+    from: SCEN-NEG-kibi-engine-rpc-forwarding
+    to: FACT-NEG-engine-daemon-forwards-write
+    created_at: 2026-12-23T09:00:36.013Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-7c3f511a51c1
+  - type: assumes
+    from: SCEN-kibi-engine-rpc-forwarding
+    to: FACT-engine-daemon-read-only-rpc
+    created_at: 2026-12-23T09:11:46.242Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-d66ba5371d84
   - type: implements
     from: SYM-ci-check-reuse-collect-develop-push-reuse-input
     to: REQ-develop-push-reuse-passing-pull-request

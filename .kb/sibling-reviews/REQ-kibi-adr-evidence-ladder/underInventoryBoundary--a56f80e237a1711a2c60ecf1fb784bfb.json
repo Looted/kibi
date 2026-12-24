@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-adr-evidence-ladder",
+  "sourceFile": "packages/cli/src/operations/semantic-advisor/shared.ts",
+  "symbol": "underInventoryBoundary",
+  "verdict": "holds",
+  "testId": "TEST-kibi-adr-evidence-ladder",
+  "note": "Only an ADR with a ledger is checked; one without stays valid with its fields kept and earns no proved level.",
+  "statementHash": "sha256:45fbe5383af273d3d4dceaa78f1e3bd6a6ab97316224a204cbe35ff7afe0b81e",
+  "codeHash": "sha256:36dd8318b7306fb7a5475ac97daf63c45960a3210868e808f12d364c52c2f0ca",
+  "recordedAt": "2026-12-24T02:32:33.207Z"
+}

@@ -1192,6 +1192,9 @@ export const CLI_MUTATION_MODULES = {
   "packages/cli/src/public/entity-origin.ts": [
     "packages/cli/tests/public-mutation/entity-origin.mutation.test.ts",
   ],
+  "packages/cli/src/utils/entity-timestamps.ts": [
+    "packages/cli/tests/utils/entity-timestamps.test.ts",
+  ],
   "packages/cli/src/public/symbol-granularity.ts": [
     "packages/cli/tests/public-mutation/symbol-granularity.mutation.test.ts",
   ],
@@ -1476,7 +1479,10 @@ export const CLI_MUTATION_MODULES = {
   "packages/cli/src/engine-daemon.ts": [
     "packages/cli/tests/engine-daemon-mutation.test.ts",
   ],
-  "packages/cli/src/prolog.ts": ["packages/cli/tests/prolog-mutation.test.ts"],
+  "packages/cli/src/prolog.ts": [
+    "packages/cli/tests/prolog-mutation.test.ts",
+    "packages/cli/tests/prolog/rpc-process.test.ts",
+  ],
   "packages/cli/src/public/operations/check-executor.ts": [
     "packages/cli/tests/public-mutation/operations/check-executor.mutation.test.ts",
   ],
@@ -1871,6 +1877,7 @@ export const MUTATION_SHARDS = [
     "packages/cli/src/public/impact/diagnostics.ts",
     "packages/cli/src/public/impact/source-changes.ts",
     "packages/cli/src/public/entity-origin.ts",
+    "packages/cli/src/utils/entity-timestamps.ts",
     "packages/cli/src/public/symbol-granularity.ts",
     "packages/cli/src/public/ignore-policy.ts",
     "packages/cli/src/public/operations/catalog.ts",

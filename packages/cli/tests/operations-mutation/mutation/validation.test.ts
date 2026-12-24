@@ -112,6 +112,23 @@ describe("a retired requirement", () => {
   });
 });
 
+describe("a proof exemption", () => {
+  test.each([
+    ["req", "requirement"],
+    ["adr", "ADR"],
+  ])("without a reason names the %s it is on", (type, noun) => {
+    expect(
+      outcome({
+        type,
+        id: "X-1",
+        properties: { title: "T", status: "open", proof_exempt: true },
+      } as UpsertInput),
+    ).toMatchObject({
+      message: `Entity validation failed: proof_exempt requires a non-empty proof_exempt_reason explaining why the ${noun} is outside E2E-proof scope`,
+    });
+  });
+});
+
 describe("upsert schema helpers", () => {
   test("knows the added and the schema's own properties", () => {
     expect(isUpsertEntityProperty("granularity_reason")).toBe(true);
@@ -608,5 +625,82 @@ describe("the files an entity names", () => {
         field: "proof_bindings.source_file",
       },
     ]);
+  });
+});
+
+describe("sent timestamps", () => {
+  const sent = "2026-10-07T13:40:00+02:00";
+  const fact = {
+    type: "fact",
+    id: "FACT-window",
+    properties: {
+      title: "Window",
+      status: "active",
+      fact_kind: "observation",
+      valid_from: sent,
+    },
+  } as unknown as UpsertInput;
+
+  test("are written in UTC unless the store carried them", () => {
+    const from = (carried?: Set<string>) =>
+      (
+        validateUpsertInput(structuredClone(fact), NOW, carried)
+          .entity as Record<string, unknown>
+      ).valid_from;
+    expect(from()).toBe("2026-10-07T11:40:00.000Z");
+    expect(from(new Set(["valid_from"]))).toBe(sent);
+  });
+});
+
+describe("a number the store cannot hold", () => {
+  const fact = (field: string, type: string, value: number) =>
+    ({
+      type: "fact",
+      id: "FACT-n",
+      properties: {
+        title: "n",
+        status: "active",
+        fact_kind: "property_value",
+        subject_key: "a.b",
+        property_key: "c",
+        operator: "eq",
+        value_type: type,
+        [field]: value,
+      },
+    }) as unknown as UpsertInput;
+
+  test.each([
+    ["value_number", "number", Number.NaN, "a finite number"],
+    ["value_number", "number", Number.POSITIVE_INFINITY, "a finite number"],
+    ["value_number", "number", Number.NEGATIVE_INFINITY, "a finite number"],
+    ["value_int", "int", Number.POSITIVE_INFINITY, "a finite number"],
+    ["value_int", "int", 1e21, "a safe integer"],
+    ["value_int", "int", -(2 ** 53), "a safe integer"],
+  ])("%s (%s) %p is refused by field", (field, type, value, required) => {
+    let refusal: unknown;
+    try {
+      validateUpsertInput(fact(field, type, value), NOW);
+    } catch (error) {
+      refusal = error;
+    }
+    expect(refusal).toBeInstanceOf(KbRejection);
+    const rejection = refusal as KbRejection;
+    expect(rejection.code).toBe("ENTITY_VALIDATION_FAILED");
+    expect(rejection.message).toBe(
+      `Entity validation failed: ${field} must be ${required}, not ${value}`,
+    );
+    expect(rejection.issues).toStrictEqual([
+      { rule: "unstorable_number", field },
+    ]);
+  });
+
+  test.each([
+    ["value_number", "number", 1e21],
+    ["value_number", "number", 2.5],
+    ["value_int", "int", 2 ** 53 - 1],
+    ["value_int", "int", -1],
+  ])("%s (%s) %p is accepted", (field, type, value) => {
+    const { entity } = validateUpsertInput(fact(field, type, value), NOW);
+    expect((entity as Record<string, unknown>)[field]).toBe(value);
   });
 });
