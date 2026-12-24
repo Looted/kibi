@@ -787,3 +787,40 @@ describe("requirement statements", () => {
     });
   });
 });
+
+describe("markdownCandidates and credential lines", () => {
+  const withheld = (line: number) => ({
+    candidateId: "",
+    sourcePath: `docs/billing.md#L${line}`,
+    entityType: "",
+    reason: "credential_like",
+  });
+
+  test("withholds headings and statements that write out a credential", () => {
+    fakeStrictPlan();
+    const built = markdownCandidates(
+      doc(
+        [
+          "## Requirement rules",
+          "## Requirement notes: password = Zx9vQ2wE",
+          "The admin password must be letmein99.",
+          "Invoices must be retained for 365 days.",
+        ].join("\n"),
+      ),
+      NONE,
+      0.8,
+    );
+
+    expect(built.suppressed).toStrictEqual([withheld(2), withheld(3)]);
+    const plan = JSON.stringify(built);
+    expect(plan).not.toContain("Zx9vQ2wE");
+    expect(plan).not.toContain("letmein99");
+    expect(built.candidates.map((candidate) => candidate.title)).toStrictEqual([
+      "Invoices must be retained for 365 days.",
+    ]);
+    // The statement no longer sits under any heading.
+    expect(built.candidates[0]?.evidence).toStrictEqual([
+      "normative_statement:docs/billing.md#L4",
+    ]);
+  });
+});

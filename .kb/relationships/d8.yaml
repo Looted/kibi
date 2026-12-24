@@ -790,3 +790,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-fdcdba7004af
+  - type: specified_by
+    from: REQ-bootstrap-planning-offer-getkibi-plugin-local
+    to: SCEN-bootstrap-local-semantic-offer
+    created_at: 2026-12-24T14:13:30.028Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-7ff12d4b97db
+  - type: specified_by
+    from: REQ-bootstrap-planning-offer-getkibi-plugin-local
+    to: SCEN-NEG-bootstrap-local-semantic-offer
+    created_at: 2026-12-24T14:13:30.084Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-406de401f888

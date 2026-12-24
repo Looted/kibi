@@ -18,6 +18,7 @@ import {
   normalizeClaimStatement,
   planSubjectKey,
 } from "./requirement-claims.js";
+import { looksLikeCredentialText } from "./semantic-enrichment.js";
 import type {
   BootstrapEvidence,
   Candidate,
@@ -254,7 +255,17 @@ export function markdownCandidates(
   const candidates: Candidate[] = [];
   const sourceOnlySignals: SourceOnlySignal[] = [];
   const diagnostics: string[] = [];
+  const suppressed: Readonly<Record<string, unknown>>[] = [];
   const relativePath = item.relativePath ?? item.label;
+  // Names the line without repeating it, so it can be read in the document.
+  const withhold = (line: number): void => {
+    suppressed.push({
+      candidateId: "",
+      sourcePath: `${relativePath}#L${line}`,
+      entityType: "",
+      reason: "credential_like",
+    });
+  };
   let heading: string | undefined;
   let headingLine = 0;
   let fenced = false;
@@ -279,8 +290,14 @@ export function markdownCandidates(
     }
     const match = line.match(/^\s*#+\s*(.+)/);
     if (match?.[1]) {
-      heading = match[1].trim();
+      const text = match[1].trim();
       headingLine = index + 1;
+      if (looksLikeCredentialText(text)) {
+        heading = undefined;
+        withhold(headingLine);
+        continue;
+      }
+      heading = text;
       const candidate = genericHeadingCandidate(
         item,
         relativePath,
@@ -302,6 +319,10 @@ export function markdownCandidates(
     }
     const statement = normalizeClaimStatement(line);
     if (!statement || !/\b(must|shall|should)\b/i.test(statement)) continue;
+    if (looksLikeCredentialText(statement)) {
+      withhold(index + 1);
+      continue;
+    }
     try {
       const candidate = requirementCandidate(
         item,
@@ -348,5 +369,5 @@ export function markdownCandidates(
       });
     }
   }
-  return { candidates, sourceOnlySignals, diagnostics, suppressed: [] };
+  return { candidates, sourceOnlySignals, diagnostics, suppressed };
 }

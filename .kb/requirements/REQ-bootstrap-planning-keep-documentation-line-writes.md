@@ -1,31 +1,34 @@
 ---
-title: Bootstrap planning must keep a documentation line that writes a credential out of the facts it plans
+title: Bootstrap planning must never turn a documentation line that writes out a credential into a fact
 status: open
 firmness: default
 origin:
   kind: agent
   recorded_at: '2026-12-24T14:02:35.932Z'
 rationale: A plan is written into the knowledge base, so a secret copied from a document would be stored and shared with the repository.
-semantic_text: Bootstrap planning must keep a documentation line that writes a credential out of the facts it plans.
+semantic_text: Bootstrap planning must never turn a documentation line that writes out a credential into a fact.
 semantic_inventory_version: kibi.semantic-inventory.v1
 semantic_source_field: semantic_text
-semantic_source_hash: 9aa1b2dab30e56d1b3f774c31eac17d056d74634d5339a17c186fa71d403d8fa
+semantic_source_hash: 42303419f1352e11fa322827ccd6299535c30f0ca4d326c3fe1de12715647fa0
 semantic_inventory:
-  - claim_key: CLAIM-1A2EFBB5B00E69E4
-    claim_text: Bootstrap planning must keep a documentation line that writes a credential out of the facts it plans
+  - claim_key: CLAIM-C9423C62E4CE08FC
+    claim_text: Bootstrap planning must never turn a documentation line that writes out a credential into a fact
     role: normative
     status: modeled
     span:
       start: 0
-      end: 100
+      end: 96
     subjects:
       - kibi.bootstrap.offline_enrichment
 logic_claims:
-  - CLAIM-1A2EFBB5B00E69E4
+  - CLAIM-C9423C62E4CE08FC
 id: REQ-bootstrap-planning-keep-documentation-line-writes
 type: req
+required_evidence: tested
+semantic_clauses:
+  - Bootstrap planning must never turn a documentation line that writes out a credential into a fact.
 ---
-Bootstrap planning must keep a documentation line that writes a credential out of the facts it plans.
+Bootstrap planning must never turn a documentation line that writes out a credential into a fact.
 
 ## Context
 

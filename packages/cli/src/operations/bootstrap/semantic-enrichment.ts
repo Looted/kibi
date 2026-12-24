@@ -562,7 +562,7 @@ function isValueLikeWord(word: string): boolean {
  * 20+ characters that mixes letters and digits with high entropy. Such lines
  * never become facts.
  */
-function looksLikeCredentialText(text: string): boolean {
+export function looksLikeCredentialText(text: string): boolean {
   if (CREDENTIAL_SHAPE_RES.some((shape) => shape.test(text))) return true;
   if (
     CREDENTIAL_TEXT_WORD_RE.test(text) &&

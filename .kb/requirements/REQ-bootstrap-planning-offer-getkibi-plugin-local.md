@@ -24,6 +24,7 @@ logic_claims:
   - CLAIM-51751CF7111C543B
 id: REQ-bootstrap-planning-offer-getkibi-plugin-local
 type: req
+required_evidence: tested
 ---
 Bootstrap planning must offer @getkibi/plugin-local-semantic only when the repository holds at least five Markdown documents besides README, changelog, license, contributing, code of conduct and security files.
 

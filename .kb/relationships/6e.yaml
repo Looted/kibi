@@ -496,3 +496,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-a38d00c4e80a
+  - type: implements
+    from: SYM-bootstrap-looks-like-credential-text
+    to: REQ-bootstrap-planning-keep-documentation-line-writes
+    created_at: 2026-12-24T14:13:47.204Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-e4599a7080fe
+  - type: covered_by
+    from: SYM-bootstrap-looks-like-credential-text
+    to: TEST-bootstrap-credential-lines
+    created_at: 2026-12-24T14:13:47.239Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-3a0bd5a0958b

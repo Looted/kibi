@@ -4,10 +4,11 @@
   "sourceFile": "packages/cli/src/operations/bootstrap/markdown-candidates.ts",
   "symbol": "markdownCandidates",
   "verdict": "keeps",
-  "note": "Preserves cited bootstrap candidate extraction while skipping Kibi-managed instruction blocks so bootstrap does not mine generated AGENTS.md text.",
+  "note": "Markdown inference still seeds candidates and hands off the same way; it only withholds credential-like lines, and init, onboarding guidance and skills are unchanged.",
   "statementHash": "sha256:96e59f7f5ac39d4a337217b7ced9b0208901a63d91288e0eabcd3b4b1414d24b",
-  "codeHash": "sha256:ac6e08ea1404f745ff733ccc14d7760a5bc3f0643c965db5f1825124321f2387",
-  "startLine": 248,
-  "endLine": 352,
-  "recordedAt": "2026-11-26T18:45:24.378Z"
+  "codeHash": "sha256:020c17c5746482508fd8d4d7425448024fb79ed941d0ac4c682d697a24bb962d",
+  "startLine": 249,
+  "endLine": 373,
+  "codeLines": 123,
+  "recordedAt": "2026-12-24T14:22:08.516Z"
 }

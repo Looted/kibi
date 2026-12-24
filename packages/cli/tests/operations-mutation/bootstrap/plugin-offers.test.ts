@@ -359,6 +359,10 @@ describe("offline semantic and onboarding plugin offers", () => {
       "CODE_OF_CONDUCT.md",
       "SECURITY.md",
       "docs/SECURITY.de.md",
+      "docs/SECURITY.pt-BR.md",
+      "AGENTS.md",
+      "CLAUDE.md",
+      "packages/api/GEMINI.md",
       ".changeset/blue-cat.md",
       ".github/PULL_REQUEST_TEMPLATE.md",
       ".git/info/notes.md",
@@ -381,6 +385,12 @@ describe("offline semantic and onboarding plugin offers", () => {
     expect(await pluginOffers(context({}), ignored)).toStrictEqual([]);
     const [offer] = await pluginOffers(context({}), [...ignored, ...PROSE]);
     expect(offer?.fileCount).toBe(5);
+    // A name that only starts like a community file is prose.
+    const [lookalike] = await pluginOffers(context({}), [
+      "docs/security.md-handling.md",
+      ...PROSE.slice(0, 4),
+    ]);
+    expect(lookalike?.fileCount).toBe(5);
     // A nested documentation/ directory is not the typed KB.
     const [nested] = await pluginOffers(context({}), [
       "packages/api/documentation/guide.md",

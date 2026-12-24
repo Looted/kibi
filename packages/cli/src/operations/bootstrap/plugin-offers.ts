@@ -43,10 +43,11 @@ const JEV_PLUGIN = "@getkibi/plugin-jev";
 const ONBOARDING_PLUGIN = "@getkibi/plugin-onboarding";
 const REPO_MARKDOWN_SOURCE = /\.md$/i;
 const TYPED_KB_DIR = /^(?:\.kb|documentation)\//i;
-// Markdown nearly every repository carries, and release or host bookkeeping:
+// Markdown nearly every repository carries, agent instruction files (kibi init
+// writes three) and release or host bookkeeping:
 // none of it says what the product must do.
 const BOILERPLATE_MARKDOWN =
-  /(?:^|\/)(?:\.git|\.github|\.changeset)\/|(?:^|\/)(?:(?:README|CHANGELOG|LICEN[CS]E)[^/]*|(?:CONTRIBUTING|CODE_OF_CONDUCT|SECURITY)(?:[._-][a-z]{2}(?:[_-][a-z]{2})?)?)\.md$/i;
+  /(?:^|\/)(?:\.git|\.github|\.changeset)\/|(?:^|\/)(?:(?:README|CHANGELOG|LICEN[CS]E)[^/]*|(?:AGENTS|CLAUDE|GEMINI|CONTRIBUTING|CODE_OF_CONDUCT|SECURITY)(?:[._-][a-z]{2}(?:[_-][a-z]{2})?)?)\.md$/i;
 /** Fewer prose documents than this are too little to enrich. */
 const MIN_PROSE_DOCS = 5;
 const CODE_OR_TEST_SOURCE =
@@ -121,7 +122,8 @@ async function readManifest(context: OperationContext): Promise<unknown> {
  * project activated or declined it. kibi-plugin-search-hints is never offered:
  * it is bundled and active unless the project declines it.
  * kibi-plugin-local-semantic is offered when at least five Markdown documents
- * besides README, changelog, license and community files exist, and
+ * besides README, changelog, license, community and agent instruction files
+ * exist, and
  * kibi-plugin-onboarding when two code or test files exist next to them.
  * kibi-plugin-treesitter is offered for sources in any language it reads until
  * it is listed, and for Go, Java, C#, Rust, PHP, C, Bash and Terraform sources

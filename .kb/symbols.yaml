@@ -24427,6 +24427,8 @@ symbols:
       recorded_at: 2026-10-09T12:14:15.195Z
     relationships:
       - type: covered_by
+        target: TEST-bootstrap-local-semantic-offer
+      - type: covered_by
         target: TEST-bootstrap-ui-plugin-offer
       - type: covered_by
         target: TEST-kibi-plugin-search-hints
@@ -69343,6 +69345,8 @@ symbols:
       recorded_at: 2026-12-22T11:05:29.629Z
     relationships:
       - type: covered_by
+        target: TEST-bootstrap-credential-lines
+      - type: covered_by
         target: TEST-bootstrap-offline-plugins
       - type: implements
         target: REQ-bootstrap-offline-semantic-enrichment
@@ -70499,3 +70503,40 @@ symbols:
     origin:
       kind: agent
       recorded_at: 2026-12-24T08:14:45.429Z
+  - id: SYM-test-bootstrap-credential-lines
+    title: bootstrap-credential-lines.test.ts
+    status: active
+    sourceFile: packages/cli/tests/consumer/bootstrap-credential-lines.test.ts
+    symbol_role: module
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-24T14:13:15.310Z
+    relationships:
+      - type: executable_for
+        target: TEST-bootstrap-credential-lines
+  - id: SYM-test-bootstrap-local-semantic-offer
+    title: bootstrap-local-semantic-offer.test.ts
+    status: active
+    sourceFile: packages/cli/tests/consumer/bootstrap-local-semantic-offer.test.ts
+    symbol_role: module
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-24T14:13:36.192Z
+    relationships:
+      - type: executable_for
+        target: TEST-bootstrap-local-semantic-offer
+  - id: SYM-bootstrap-looks-like-credential-text
+    title: looksLikeCredentialText
+    status: active
+    sourceFile: packages/cli/src/operations/bootstrap/semantic-enrichment.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-24T14:13:45.621Z
+    relationships:
+      - type: covered_by
+        target: TEST-bootstrap-credential-lines
+      - type: implements
+        target: REQ-bootstrap-planning-keep-documentation-line-writes

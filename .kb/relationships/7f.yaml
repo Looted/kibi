@@ -720,3 +720,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-855ccd6641f1
+  - type: assumes
+    from: SCEN-NEG-bootstrap-local-semantic-offer
+    to: FACT-NEG-bootstrap-plugin-offer-local-semantic-four-docs
+    created_at: 2026-12-24T14:13:26.179Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-c268781d5b80
