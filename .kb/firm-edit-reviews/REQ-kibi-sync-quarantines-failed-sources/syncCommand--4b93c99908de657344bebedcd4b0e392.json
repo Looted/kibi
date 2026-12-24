@@ -4,11 +4,11 @@
   "sourceFile": "packages/cli/src/commands/sync.ts",
   "symbol": "syncCommand",
   "verdict": "keeps",
-  "note": "The merge combines an optional log sink with one more quarantine reason (rewritten committed receipts); failed sources are still left out and the others compiled.",
+  "note": "An ADR with a ledger goes through the same boundary loop as a requirement: its failure quarantines that source alone, keeps its last compiled entity and still publishes the others. Computing source hashes once and using sets for membership leaves quarantine unchanged.",
   "statementHash": "sha256:41ec3b5033df82b15aec8a8060076d5cf3b114b5c8f959d6f70af215c10476df",
-  "codeHash": "sha256:9229d74a20ca64586d9e24e5e052651d300aeef1d3ee3c90ceff5a2ef2a31be6",
-  "startLine": 652,
-  "endLine": 1991,
-  "codeLines": 1239,
-  "recordedAt": "2026-12-23T09:20:04.308Z"
+  "codeHash": "sha256:ee9988120319e772c729478a5b17809f1db4a897d6735fd62684d7d46334a277",
+  "startLine": 654,
+  "endLine": 2003,
+  "codeLines": 1249,
+  "recordedAt": "2026-12-24T04:46:32.219Z"
 }

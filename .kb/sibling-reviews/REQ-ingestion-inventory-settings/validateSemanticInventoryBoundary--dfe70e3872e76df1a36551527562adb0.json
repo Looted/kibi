@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "requirementId": "REQ-ingestion-inventory-settings",
+  "sourceFile": "packages/cli/src/operations/semantic-advisor/ingestion-boundary.ts",
+  "symbol": "validateSemanticInventoryBoundary",
+  "verdict": "holds",
+  "testId": "TEST-kibi-adr-evidence-ladder",
+  "note": "ADR ledgers are compared with the same kibi.semantic-inventory.v1 constant; no setting changes.",
+  "statementHash": "sha256:690ffff991cdbf5fda061716dd801de02ad87c17cc46634983915d19c8c08fa8",
+  "codeHash": "sha256:2ed2c260b8b87e3b691ce35f773d57dc48886d6674f80eb4af27117f60e50b44",
+  "recordedAt": "2026-12-24T02:32:33.207Z"
+}

@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-core-snapshot-triples-held-once",
+  "sourceFile": "packages/cli/src/prolog/query-cache.ts",
+  "symbol": "BoundedQueryCache.get",
+  "verdict": "not_applicable",
+  "note": "Bounds an in-memory cache of query answers; it writes no branch store snapshot or journal.",
+  "statementHash": "sha256:d8d86deb97f04f14c2929aecd78fcd5a6bd63bac10fe3900e680f9050dd9bb40",
+  "codeHash": "sha256:30fb1a8c0a8b264c8e853319ddd33da24f6dc9c577119b736c84489321ba7632",
+  "recordedAt": "2026-12-23T19:47:53.459Z"
+}

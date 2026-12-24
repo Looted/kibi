@@ -14,6 +14,64 @@ export type MatchGroups = Readonly<Record<string, string | undefined>>;
 export const SEMANTIC_INVENTORY_VERSION = "kibi.semantic-inventory.v1";
 export type SemanticSourceField = "semantic_text" | "text_ref" | "title";
 
+/**
+ * ADR statuses of a decision that no longer holds; adr_proof.pl reports such
+ * an ADR as retired, so its ledger is history.
+ */
+const RETIRED_ADR_STATUSES = new Set([
+  "superseded",
+  "deprecated",
+  "retired",
+  "rejected",
+  "archived",
+  "removed",
+  "deleted",
+]);
+
+/** The fields that show a document or write states a proposition ledger. */
+type LedgerFields = Readonly<{
+  semantic_inventory_version?: unknown;
+  semantic_source_hash?: unknown;
+  semantic_inventory?: unknown;
+}>;
+
+/** Whether properties state any part of a proposition ledger. */
+export function carriesSemanticLedger(properties: LedgerFields): boolean {
+  return (
+    properties.semantic_inventory_version !== undefined ||
+    properties.semantic_source_hash !== undefined ||
+    properties.semantic_inventory !== undefined
+  );
+}
+
+/** Entity types whose prose can carry a proposition ledger. */
+export function statesClaims(type: unknown): boolean {
+  return type === "req" || type === "adr";
+}
+
+/**
+ * The entities whose ledger ingestion checks: every requirement, and an ADR
+ * that carries one. An ADR without a ledger states no checked claim.
+ */
+export function underInventoryBoundary(
+  type: unknown,
+  properties: LedgerFields,
+): boolean {
+  return (
+    type === "req" || (type === "adr" && carriesSemanticLedger(properties))
+  );
+}
+
+/** Whether an ADR with this status still states a decision that holds. */
+export function isHoldingAdrStatus(status: string): boolean {
+  return !RETIRED_ADR_STATUSES.has(status);
+}
+
+/** What refusals call an entity that states claims. */
+export function claimEntityNoun(type: unknown): "requirement" | "ADR" {
+  return type === "adr" ? "ADR" : "requirement";
+}
+
 export function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }

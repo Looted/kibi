@@ -6,9 +6,9 @@
   "verdict": "keeps",
   "note": "The rpc method goes through the ordinary command request path, so the handshake, rejection of other package versions, daemon replacement and doctor report apply to it unchanged.",
   "statementHash": "sha256:c5f74a923d19597827d14c1d6fe6ea3ba0234a31133a81e4b4561fecf4ed488f",
-  "codeHash": "sha256:8da70f2dc8accc96e75b100d158e5d1f278b873cf1b17077b6509b832162d2d8",
-  "startLine": 1190,
-  "endLine": 2233,
-  "codeLines": 973,
-  "recordedAt": "2026-12-23T22:34:46.827Z"
+  "codeHash": "sha256:c276614d34e287799ffb4700cdb35b9a6288b4093d456c86475b5b7573c5e066",
+  "startLine": 1279,
+  "endLine": 2321,
+  "codeLines": 972,
+  "recordedAt": "2026-12-24T08:57:25.821Z"
 }

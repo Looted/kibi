@@ -7406,10 +7406,9 @@ var CP_MV_VALUE_FLAGS = new Set([
   "--suffix"
 ]);
 var GIT_RESTORE_VALUE_FLAGS = new Set(["-s", "--source"]);
-function* writtenNames(command, only) {
+function* writtenNames(command) {
   const masked = maskQuoted(command);
-  const redirects = only === "removes" ? [] : masked.matchAll(REDIRECT_TARGET);
-  for (const match of redirects) {
+  for (const match of masked.matchAll(REDIRECT_TARGET)) {
     const end = match.index + match[0].length;
     yield unquote(command.slice(end - match[1].length, end));
   }
@@ -7418,15 +7417,11 @@ function* writtenNames(command, only) {
     const commandWords = plain.slice(commandStart(plain));
     const script = shellScript(commandWords);
     if (script !== undefined) {
-      yield* writtenNames(unquote(script), only);
+      yield* writtenNames(unquote(script));
       continue;
     }
     const [name, ...args] = commandWords;
     const program = path3.basename(String(name));
-    if (only === "creates" && program !== "tee")
-      continue;
-    if (only === "removes" && program !== "rm" && program !== "git")
-      continue;
     if (IN_PLACE_EDITORS.has(program) && args.some((arg) => IN_PLACE_FLAG.test(arg)) || program === "tee") {
       yield* args;
     } else if (program === "rm") {
@@ -7494,11 +7489,7 @@ function* writtenNames(command, only) {
       if (sub === "rm") {
         if (!subArgs.includes("--cached"))
           yield* operandsSkipping(subArgs, new Set);
-        continue;
-      }
-      if (only === "removes")
-        continue;
-      if (sub === "restore") {
+      } else if (sub === "restore") {
         yield* operandsSkipping(subArgs, GIT_RESTORE_VALUE_FLAGS);
       } else if (sub === "checkout") {
         const dashIndex = subArgs.indexOf("--");
@@ -7590,7 +7581,7 @@ function writeSteps(command, cwd) {
   return steps;
 }
 function inBody(bodies, at) {
-  return bodies.some(([from, to]) => at >= from && at < to);
+  return bodies.some(([from, to]) => at >= from && at <= to);
 }
 function fedText(command, simple, bodies, previous) {
   const body = /(?<!<)<<(?!<)/.test(simple.masked) ? bodies.find(([from]) => from > simple.start) : undefined;
@@ -7705,9 +7696,10 @@ function revertedPaths(steps, patched) {
         if (!changed.has(file))
           changed.set(file, false);
     }
+    const patchedHere = patched.get(step) ?? [];
     for (const written of [
       ...[...writtenNames(simple.text)].flatMap(resolveAll),
-      ...patched.get(step) ?? []
+      ...patchedHere
     ].filter((file) => !undone.has(file))) {
       backups.delete(written);
       if (!restoredSet.has(written))
@@ -13587,15 +13579,6 @@ function guardedChangeAfter(workspaceRoot, input, targets) {
           to: initTarget
         };
       }
-    }
-    const cwd = input.cwd ?? workspaceRoot;
-    for (const file of commandEditPaths(bashCmd, cwd)) {
-      const rel = workspaceRelative(workspaceRoot, file);
-      if (rel === undefined)
-        continue;
-      const change = guardedChangeSince(workspaceRoot, rel, committedContent(workspaceRoot, rel));
-      if (change !== undefined)
-        return change;
     }
   }
   return;

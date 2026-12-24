@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-vscode-mcp-server-provider",
+  "sourceFile": "packages/vscode/src/activation/mcp.ts",
+  "symbol": "validateMcpServerPath",
+  "verdict": "not_applicable",
+  "note": "Only reports whether a server command resolves; it registers no provider and returns no server definition.",
+  "statementHash": "sha256:70fde015fa3a08cd79dfc131957eb682e9b4681b278c5082014aa88beaca6f62",
+  "codeHash": "sha256:d78fb71ecdb3356b60c1bc965b79c28021aa8182333df0f0988dd25123051ab0",
+  "recordedAt": "2026-12-24T01:37:14.827Z"
+}

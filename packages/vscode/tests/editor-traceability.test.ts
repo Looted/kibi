@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, mock, test } from "bun:test";
+import { afterEach, describe, expect, mock, spyOn, test } from "bun:test";
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
@@ -27,9 +27,11 @@ const { KibiCodeLensProvider } = await import("../src/codeLensProvider");
 const { RelationshipCache } = await import("../src/relationshipCache");
 const { registerTraceability } = await import("../src/activation/traceability");
 const { registerTreeView } = await import("../src/activation/treeView");
-const { registerMcpServerProvider, resolveKibiMcpServerCommand } = await import(
-  "../src/activation/mcp"
-);
+const {
+  registerMcpServerProvider,
+  resolveKibiMcpServerCommand,
+  validateMcpServerPath,
+} = await import("../src/activation/mcp");
 const { buildIndex, symbolRelationships } = await import("../src/symbolIndex");
 
 const roots: string[] = [];
@@ -242,16 +244,194 @@ describe("traceability languages", () => {
 describe("tree view refresh", () => {
   function register(root: string) {
     freshHost();
+    const subscriptions: Array<{ dispose: () => void }> = [];
     const result = registerTreeView(
-      { subscriptions: [] } as never,
+      { subscriptions } as never,
       { appendLine: () => {} } as never,
       root,
       { fsPath: root } as never,
     );
     const watcher = result.watcher as unknown as DefaultFileSystemWatcher;
     const { pattern } = watcher.pattern as { pattern: string };
-    return { ...result, watcher, glob: new Bun.Glob(pattern) };
+    return { ...result, watcher, subscriptions, glob: new Bun.Glob(pattern) };
   }
+
+  const pastDebounce = () => new Promise((resolve) => setTimeout(resolve, 600));
+
+  function countRefreshes(
+    provider: ReturnType<typeof register>["treeDataProvider"],
+  ) {
+    const count = { value: 0 };
+    provider.onDidChangeTreeData(() => {
+      count.value++;
+    });
+    return count;
+  }
+
+  test("a burst of file events refreshes the tree once", async () => {
+    const { treeDataProvider, watcher } = register(workspace({}));
+    const refreshes = countRefreshes(treeDataProvider);
+    for (let i = 0; i < 50; i++) {
+      watcher.emitCreate();
+      watcher.emitChange();
+      watcher.emitDelete();
+    }
+    expect(refreshes.value).toBe(0);
+    await pastDebounce();
+    expect(refreshes.value).toBe(1);
+  });
+
+  test("disposing the extension drops a pending refresh", async () => {
+    const { treeDataProvider, watcher, subscriptions } = register(
+      workspace({}),
+    );
+    const refreshes = countRefreshes(treeDataProvider);
+    watcher.emitChange();
+    for (const subscription of subscriptions) subscription.dispose();
+    await pastDebounce();
+    expect(refreshes.value).toBe(0);
+  });
+
+  const requirementsLabel = async (
+    provider: ReturnType<typeof register>["treeDataProvider"],
+  ) => (await provider.getChildren())[0]?.label;
+
+  test("calls during a load share it and see all of it", async () => {
+    const root = workspace({
+      ".kb/requirements/REQ-1.md": "---\ntitle: One\n---\n",
+    });
+    const { treeDataProvider } = register(root);
+    const readdir = spyOn(fs.promises, "readdir");
+    try {
+      expect(
+        await Promise.all([
+          requirementsLabel(treeDataProvider),
+          requirementsLabel(treeDataProvider),
+        ]),
+      ).toEqual(["Requirements (1)", "Requirements (1)"]);
+      expect(readdir).toHaveBeenCalledTimes(1);
+    } finally {
+      readdir.mockRestore();
+    }
+  });
+
+  test("a refresh during a load shows the newest data", async () => {
+    const root = workspace({
+      ".kb/requirements/REQ-1.md": "---\ntitle: One\n---\n",
+    });
+    const { treeDataProvider } = register(root);
+    // Hold the first load after it has listed the directory.
+    const listed = Promise.withResolvers<void>();
+    const release = Promise.withResolvers<void>();
+    const list = fs.promises.readdir.bind(fs.promises);
+    const readdir = spyOn(fs.promises, "readdir").mockImplementationOnce(
+      (async (...args: Parameters<typeof list>) => {
+        const entries = await list(...args);
+        listed.resolve();
+        await release.promise;
+        return entries;
+      }) as never,
+    );
+    try {
+      const first = requirementsLabel(treeDataProvider);
+      await listed.promise;
+      fs.writeFileSync(
+        path.join(root, ".kb", "requirements", "REQ-2.md"),
+        "---\ntitle: Two\n---\n",
+      );
+      treeDataProvider.refresh();
+      const second = requirementsLabel(treeDataProvider);
+      release.resolve();
+      expect(await Promise.all([first, second])).toEqual([
+        "Requirements (2)",
+        "Requirements (2)",
+      ]);
+    } finally {
+      readdir.mockRestore();
+    }
+  });
+
+  test("a stale load that ends first leaves the newer one shared", async () => {
+    const root = workspace({
+      ".kb/requirements/REQ-1.md": "---\ntitle: One\n---\n",
+    });
+    const { treeDataProvider } = register(root);
+    // Each listing waits until it is released, in the order it was asked.
+    const releases: Array<() => void> = [];
+    const list = fs.promises.readdir.bind(fs.promises);
+    const readdir = spyOn(fs.promises, "readdir").mockImplementation((async (
+      ...args: Parameters<typeof list>
+    ) => {
+      await new Promise<void>((release) => releases.push(release));
+      return list(...args);
+    }) as never);
+    const settle = () => new Promise((resolve) => setTimeout(resolve, 20));
+    try {
+      const first = treeDataProvider.getChildren();
+      treeDataProvider.refresh();
+      const second = treeDataProvider.getChildren();
+      releases[0]?.();
+      await settle();
+      const third = treeDataProvider.getChildren();
+      for (const release of releases) release();
+      await Promise.all([first, second, third]);
+      expect(readdir).toHaveBeenCalledTimes(2);
+    } finally {
+      readdir.mockRestore();
+    }
+  });
+
+  test("one render reads the loaded relationships once, not per entity", async () => {
+    const { treeDataProvider } = register(
+      workspace({ ".kb/symbols.yaml": MANIFEST }),
+    );
+    await treeDataProvider.getChildren();
+    const loaded = treeDataProvider as unknown as { relationships: unknown[] };
+    let reads = 0;
+    loaded.relationships = new Proxy(loaded.relationships, {
+      get(target, key, receiver) {
+        if (key === Symbol.iterator) reads++;
+        return Reflect.get(target, key, receiver);
+      },
+    });
+    await treeDataProvider.getChildren();
+    await treeDataProvider.getChildren();
+    expect(reads).toBe(1);
+  });
+
+  test("a load that failed is tried again", async () => {
+    const root = workspace({
+      ".kb/requirements/REQ-1.md": "---\ntitle: One\n---\n",
+    });
+    const { treeDataProvider } = register(root);
+    const readdir = spyOn(fs.promises, "readdir").mockRejectedValueOnce(
+      new Error("busy"),
+    );
+    try {
+      await expect(treeDataProvider.getChildren()).rejects.toThrow("busy");
+      expect(await requirementsLabel(treeDataProvider)).toBe(
+        "Requirements (1)",
+      );
+    } finally {
+      readdir.mockRestore();
+    }
+  });
+
+  test("an entity lists its links from both ends, in the order recorded", async () => {
+    const root = workspace({
+      ".kb/requirements/REQ-1.md": "---\nlinks:\n  - SCEN-1\n  - REQ-1\n---\n",
+      ".kb/scenarios/SCEN-1.md": "---\nlinks:\n  - REQ-1\n---\n",
+    });
+    const { treeDataProvider } = register(root);
+    const [requirements] = await treeDataProvider.getChildren();
+    expect(
+      requirements?.children?.[0]?.children?.map((child) => child.label),
+    ).toEqual([
+      "→ relates to: SCEN-1: SCEN-1",
+      "→ relates to: REQ-1: REQ-1",
+      "← relates to: SCEN-1: SCEN-1",
+    ]);
+  });
 
   test("watches the files the tree reads and the branch head pointer", () => {
     const root = workspace({});
@@ -288,6 +468,7 @@ describe("tree view refresh", () => {
       "---\ntitle: After\n---\n",
     );
     watcher.emitChange();
+    await pastDebounce();
     await treeDataProvider.getChildren();
     expect(treeDataProvider.getEntityById("REQ-1")?.title).toBe("After");
   });
@@ -314,6 +495,23 @@ describe("source checkout MCP server", () => {
     execSync: (() => {
       throw new Error("not on PATH");
     }) as never,
+  });
+
+  test("path validation finds the server the provider will run", () => {
+    freshHost();
+    const kibi = workspace({ [bin]: "", ".kb/manifest.json": "{}" });
+    const lines: string[] = [];
+    validateMcpServerPath(
+      { appendLine: (line: string) => lines.push(line) } as never,
+      kibi,
+      deps(kibi),
+    );
+    expect(lines).toEqual([
+      `Kibi MCP server path validated: ${path.join(kibi, bin)}`,
+    ]);
+    expect(
+      getVscodeMockModule().window.showWarningMessage,
+    ).not.toHaveBeenCalled();
   });
 
   test("runs only for a workspace with a KB manifest", () => {

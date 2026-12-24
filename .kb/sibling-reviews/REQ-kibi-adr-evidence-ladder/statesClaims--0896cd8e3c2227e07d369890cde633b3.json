@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-adr-evidence-ladder",
+  "sourceFile": "packages/cli/src/operations/semantic-advisor/shared.ts",
+  "symbol": "statesClaims",
+  "verdict": "not_applicable",
+  "note": "It only names the entity types that may carry a ledger; it grades nothing.",
+  "statementHash": "sha256:45fbe5383af273d3d4dceaa78f1e3bd6a6ab97316224a204cbe35ff7afe0b81e",
+  "codeHash": "sha256:1a5e564de5dc3fcf694b1e62aae4aaa0991786b371ca3d98aa29ae937fade030",
+  "recordedAt": "2026-12-24T02:32:33.207Z"
+}

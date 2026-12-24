@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-adr-ledger-boundary",
+  "sourceFile": "packages/cli/src/operations/mutation/omitted-properties.ts",
+  "symbol": "withStoredOmittedProperties",
+  "verdict": "not_applicable",
+  "note": "It only merges stored fields; the ledger boundary then judges the merged write and refuses a stale one.",
+  "statementHash": "sha256:a54d77323456c96068f92ea0ee7ccd0d0daf5d7fc31ad8285938eb4a31ec43b9",
+  "codeHash": "sha256:af478ec0c049aa6b98616d2ce30bffc452e55c6833f5068e781ff2aca6c00b15",
+  "recordedAt": "2026-12-24T02:44:17.419Z"
+}

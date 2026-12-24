@@ -138,6 +138,14 @@ export class KibiTreeDataProvider
     Record<DocumentationEntityType, string>
   > | null = null;
   private loaded = false;
+  /** The load in flight, shared by every caller that waits for it. */
+  private loading: Promise<void> | null = null;
+  /** Counts refreshes, so a load that started before one is discarded. */
+  private generation = 0;
+  private relationshipIndex?: {
+    source: KbRelationship[];
+    byEntity: Map<string, KbRelationship[]>;
+  };
 
   constructor(
     private workspaceRoot: string,
@@ -145,6 +153,10 @@ export class KibiTreeDataProvider
   ) {}
 
   refresh(): void {
+    // rationale: a load only tests the count for inequality with the one it read
+    // Stryker disable next-line AssignmentOperator
+    this.generation += 1;
+    this.loading = null;
     this.loaded = false;
     this.entities = [];
     this.relationships = [];
@@ -193,8 +205,9 @@ export class KibiTreeDataProvider
       return [];
     }
 
-    if (!this.loaded) {
-      await this.loadEntities();
+    // A refresh during a load makes it stale: wait for the newer one.
+    while (!this.loaded) {
+      await this.loadShared();
     }
 
     if (element) {
@@ -204,8 +217,18 @@ export class KibiTreeDataProvider
     return this.getRootItems();
   }
 
+  private loadShared(): Promise<void> {
+    if (!this.loading) {
+      const load: Promise<void> = this.loadEntities().finally(() => {
+        if (this.loading === load) this.loading = null;
+      });
+      this.loading = load;
+    }
+    return this.loading;
+  }
+
   private async loadEntities(): Promise<void> {
-    this.loaded = true;
+    const generation = this.generation;
     const { symbolsPath, coordinatesPath } = resolveSymbolsManifestPaths(
       this.workspaceRoot,
     );
@@ -214,9 +237,12 @@ export class KibiTreeDataProvider
       this.workspaceRoot,
       coordinatesPath,
     );
+    // Set before the wait, so navigation resolves symbols during a load.
     this.symbolIndex = symbolIndex;
 
     const data = await this.loadKbData(symbolIndex);
+    if (generation !== this.generation) return;
+    this.loaded = true;
     this.entities = data.entities;
     this.relationships = data.relationships;
   }
@@ -507,6 +533,27 @@ export class KibiTreeDataProvider
     return new Map(this.entities.map((e) => [e.id, e]));
   }
 
+  /**
+   * The relationships that start or end at an entity, in load order. One index
+   * is built per loaded relationship list.
+   */
+  private relationshipsOf(entityId: string): readonly KbRelationship[] {
+    if (this.relationshipIndex?.source !== this.relationships) {
+      const byEntity = new Map<string, KbRelationship[]>();
+      const add = (id: string, rel: KbRelationship) => {
+        const list = byEntity.get(id);
+        if (list) list.push(rel);
+        else byEntity.set(id, [rel]);
+      };
+      for (const rel of this.relationships) {
+        add(rel.fromId, rel);
+        if (rel.toId !== rel.fromId) add(rel.toId, rel);
+      }
+      this.relationshipIndex = { source: this.relationships, byEntity };
+    }
+    return this.relationshipIndex.byEntity.get(entityId) ?? [];
+  }
+
   private getRootItems(): KibiTreeItem[] {
     const entityIndex = this.buildEntityIndex();
 
@@ -583,20 +630,17 @@ export class KibiTreeDataProvider
   ): KibiTreeItem[] {
     const children: KibiTreeItem[] = [];
 
-    for (const rel of this.relationships) {
-      const direction =
-        rel.fromId === entityId ? "out" : rel.toId === entityId ? "in" : null;
-      if (!direction) continue;
-      const otherId = direction === "out" ? rel.toId : rel.fromId;
+    for (const rel of this.relationshipsOf(entityId)) {
+      const outgoing = rel.fromId === entityId;
+      const otherId = outgoing ? rel.toId : rel.fromId;
 
       const other = entityIndex.get(otherId);
       const otherLabel = other ? `${otherId}: ${other.title}` : otherId;
       const relLabel = REL_LABELS[rel.relType] ?? rel.relType;
 
-      const label =
-        direction === "out"
-          ? `→ ${relLabel}: ${otherLabel}`
-          : `← ${relLabel}: ${otherLabel}`;
+      const label = outgoing
+        ? `→ ${relLabel}: ${otherLabel}`
+        : `← ${relLabel}: ${otherLabel}`;
 
       children.push({
         label,

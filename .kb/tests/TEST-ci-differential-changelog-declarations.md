@@ -17,15 +17,15 @@ id: TEST-ci-differential-changelog-declarations
 type: test
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-06d122c659df3a60991a1164
+    receipt_id: PR-2c822b97cdea8cf7c448291f
     test_id: TEST-ci-differential-changelog-declarations
     scope: end_to_end
     outcome: passed
-    code_snapshot: 79e7fbaad58f2870c2529d2c6b0795f7726a03d6e588ae6f907c40207a540245
-    environment_hash: 706cc4b3a09461713e9b5f9322b745f0ff9efde3e1a78b85f7ca1a67475b6988
-    started_at: '2026-12-19T00:23:23.442Z'
-    finished_at: '2026-12-19T00:23:23.517Z'
-    artifact_digest: cc23ad119ac80ccb0582bce26e39205cb19e0d698bb581bc3ad1794e79454fc6
+    code_snapshot: 64a062107979b17e36965dc907f9940d433b62428f04561a2ea9bbd5fce16089
+    environment_hash: 6cc12bd2fec15dad69d6dc23d8b4b43c178ccac5c1d2205b2f3d064c00c8d760
+    started_at: '2026-12-24T04:45:34.271Z'
+    finished_at: '2026-12-24T05:05:38.551Z'
+    artifact_digest: 6dcae24450e9309c059eab966fba271a767424beae93207a08cd95f623c82cde
     contract_hash: 51438cae760abccf6f08baff57dbc8aecf477157513829ce84fe7c0960bc91ec
     binding_hash: c8fb1b7f824d8b11438cf5d1aeb469ebbe50a3d3a114705e08c47f232aa0f809
     fingerprint: 683f089a4af26f46895c7b3d90e28e90aed1eecefb41b53f2d611d2e8b09fc0e

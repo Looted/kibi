@@ -29,17 +29,17 @@ proof_contract:
     - CLAIM-E17040C703A7CF28
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-71b9a437b51ccdfd2fe86d57
+    receipt_id: PR-562ac24ac506caa8d4df965e
     test_id: TEST-proof-codex-published-parts
     scope: unit
     outcome: passed
-    code_snapshot: 3c6f7a067e2ab0504cd50a436afc932996f0113c1d34c22543841216caf9cbb4
-    environment_hash: 8c28bfe97999f50f6b499d06d26c16ce63bd84a450e406e91985a733468b47c7
-    started_at: '2026-12-23T04:45:40.762Z'
-    finished_at: '2026-12-23T05:00:42.571Z'
-    artifact_digest: 5c21ff4846703d63d2865f3a37c6f5b5466a2cf198c28725dcfb2d6e20cdc427
+    code_snapshot: 64a062107979b17e36965dc907f9940d433b62428f04561a2ea9bbd5fce16089
+    environment_hash: 6cc12bd2fec15dad69d6dc23d8b4b43c178ccac5c1d2205b2f3d064c00c8d760
+    started_at: '2026-12-24T04:45:34.271Z'
+    finished_at: '2026-12-24T05:05:38.551Z'
+    artifact_digest: 6dcae24450e9309c059eab966fba271a767424beae93207a08cd95f623c82cde
     contract_hash: b7b99c073f81fd6369d14a7392f6e480f675b8f3715778603b8be7d46ec51dab
-    binding_hash: 4a5dc2b75070495950cf2c9f10d64d7982512821996073f5e7fb69a1dbe793d0
+    binding_hash: 23809d7103531fb2d537ab023e4219e015dd6e79ce6c2f0053d527f08357088d
     fingerprint: 487d50247390ec4a03357161320d10db8822c7ba58a5b407374986a7915d2667
     fingerprint_components:
       contract: b7b99c073f81fd6369d14a7392f6e480f675b8f3715778603b8be7d46ec51dab
@@ -74,6 +74,7 @@ proof_receipts:
         select: items
       model:
         members:
+          - '!dist/**/*.tsbuildinfo'
           - .codex-plugin
           - .mcp.json
           - CHANGELOG.md
@@ -95,7 +96,8 @@ proof_receipts:
           - CHANGELOG.md
           - LICENSE
           - SECURITY.md
-    certificate_digest: d1115970708ac213e2b0a9f2331af3f18f655fb104e5510e509e909c46be4448
+          - '!dist/**/*.tsbuildinfo'
+    certificate_digest: a012309f994b99138bbb83ce4c901a1af43a2fdb66fa5047a6ebd24609b00bac
     claim_bindings:
       - claim_key: CLAIM-E17040C703A7CF28
         requirement_id: REQ-codex-plugin-package

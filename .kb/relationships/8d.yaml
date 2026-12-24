@@ -903,6 +903,20 @@ relationships:
     source: mcp://kibi/upsert
     id: rel-f51afb676647
   - type: implements
+    from: SYM-prolog-bounded-query-cache-total-bytes
+    to: REQ-prolog-bounded-query-cache
+    created_at: 2026-12-21T18:16:40.652Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-78d9b0eaa164
+  - type: covered_by
+    from: SYM-prolog-bounded-query-cache-total-bytes
+    to: TEST-core-cache-framing-and-authored-snapshot
+    created_at: 2026-12-22T21:37:05.926Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-546cbfc082f2
+  - type: implements
     from: SYM-src-runtime-verify-bundle-integrity-and-parity
     to: REQ-optional-getkibi-plugin-onboarding-plugin
     created_at: 2026-12-22T11:06:14.585Z
@@ -916,3 +930,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-6fe812a56f57
+  - type: implements
+    from: SYM-debounce-debounce
+    to: REQ-vscode-sidebar-kb-tree
+    created_at: 2026-12-24T01:28:30.831Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-7c9f91845c3c
+  - type: covered_by
+    from: SYM-debounce-debounce
+    to: TEST-e2e-vscode-extension-lifecycle
+    created_at: 2026-12-24T01:28:30.851Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-bab807f5c8ba

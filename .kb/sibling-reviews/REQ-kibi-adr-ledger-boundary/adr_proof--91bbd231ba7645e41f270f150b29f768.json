@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-adr-ledger-boundary",
+  "sourceFile": "packages/core/src/adr_proof.pl",
+  "symbol": "adr_proof",
+  "verdict": "not_applicable",
+  "note": "The engine only grades compiled ADRs; a ledger is refused at ingestion before this code reads it.",
+  "statementHash": "sha256:a54d77323456c96068f92ea0ee7ccd0d0daf5d7fc31ad8285938eb4a31ec43b9",
+  "codeHash": "sha256:a2c618541c5834bbd42bb56c0893fedc04b59e19dd0f2d921da95ab4133a93f8",
+  "recordedAt": "2026-12-24T02:44:17.419Z"
+}

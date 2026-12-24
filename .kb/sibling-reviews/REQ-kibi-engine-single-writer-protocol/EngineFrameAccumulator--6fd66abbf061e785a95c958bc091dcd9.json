@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-engine-single-writer-protocol",
+  "sourceFile": "packages/cli/src/engine.ts",
+  "symbol": "EngineFrameAccumulator",
+  "verdict": "holds",
+  "testId": "TEST-core-cache-framing-and-authored-snapshot",
+  "note": "Reads the same length-prefixed engine frames on the daemon and client sides; it starts no process.",
+  "statementHash": "sha256:48d405325ca5f561ae5a94b499059dbf6ec52185b7aac5f46476523a3875aab0",
+  "codeHash": "sha256:fbad41df1b616e1f717c9f76bf8f9aeddc5762f08810be4da31fc238c654282d",
+  "recordedAt": "2026-12-23T19:47:53.459Z"
+}

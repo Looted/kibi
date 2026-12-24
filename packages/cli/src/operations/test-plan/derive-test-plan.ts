@@ -43,6 +43,8 @@ export type TestPlanUpsertSpec = Readonly<{
     from: string;
     to: string;
   }>[];
+  /** The document a new scenario or test is written with. */
+  document?: Readonly<{ body: string }>;
 }>;
 
 export type SkippedObligation = Readonly<{
@@ -80,8 +82,13 @@ export type TestPlanResult = Readonly<{
   }>;
   obligations: readonly RpcTestObligation[];
   forbiddenMockSymbols: readonly ForbiddenMockSymbol[];
-  /** Inputs for `kb_upsert`, to apply in this order. */
+  /** Inputs for `kb_upsert`, to apply in this order: drafts only. */
   upsertSpecs: readonly TestPlanUpsertSpec[];
+  /**
+   * Inputs for `kb_upsert` once the drafted test passes: they make the drafts
+   * active and link the scenarios to the entity.
+   */
+  activationSpecs: readonly TestPlanUpsertSpec[];
   /** Uncovered or unspecified obligations of this page with no drafted spec. */
   skippedObligations: readonly SkippedObligation[];
   nextSteps: readonly string[];
@@ -162,15 +169,47 @@ function factSpec(
   };
 }
 
+/** What a drafted scenario or test was drawn from, as its document body. */
+function scenarioBody(entityId: string, obl: RpcTestObligation): string {
+  return [
+    oneLine(
+      `Drafted by kibi testgen from obligation ${obl.obligationId} of ${entityId}.`,
+    ),
+    "",
+    oneLine(
+      `Dimension ${obl.dimension}, generator ${obl.generator}: ${obl.description}. Expected outcome: ${obl.predicted}.`,
+    ),
+    "",
+    `Source: ${obl.factIds.join(", ")} (claim ${obl.claimKey}).`,
+  ].join("\n");
+}
+
+function testBody(
+  entityId: string,
+  obligations: readonly RpcTestObligation[],
+): string {
+  const sources = [...new Set(obligations.flatMap((obl) => obl.factIds))];
+  return [
+    `Drafted by kibi testgen for the open obligations of ${entityId}.`,
+    "",
+    `Obligations: ${obligations.map((obl) => obl.obligationId).join(", ")}.`,
+    "",
+    `Source: ${sources.sort().join(", ")}.`,
+  ].join("\n");
+}
+
 /**
  * The `kb_upsert` inputs for the page's uncovered obligations: a draft test,
- * the facts each scenario assumes, the draft scenarios, and last the planned
- * entity with its links to them (a link is written with its source). Ids
- * depend on what they hold, so planning again never rewrites an applied
+ * the facts each scenario assumes and the draft scenarios, and, to apply once
+ * the test passes, the same drafts made active and the planned entity with its
+ * links to the scenarios (a link is written with its source). A linked
+ * scenario without a passing test would count against the entity's proof, so
+ * no draft is linked before then. Ids depend on what they hold, so planning again never rewrites an applied
  * record with other content.
  */
 function buildUpsertSpecs(input: DeriveTestPlanInput): {
   upsertSpecs: readonly TestPlanUpsertSpec[];
+  activationSpecs: readonly TestPlanUpsertSpec[];
   skippedObligations: readonly SkippedObligation[];
 } {
   const { entityId, entityType } = input;
@@ -182,12 +221,16 @@ function buildUpsertSpecs(input: DeriveTestPlanInput): {
       skipped.push({
         obligationId: obl.obligationId,
         reason:
-          "no expected outcome, or no fact can state this case; a person decides it",
+          obl.unresolved === undefined
+            ? "no expected outcome, or no fact can state this case; a person decides it"
+            : `no expected outcome can be stated: ${obl.unresolved}; a person decides it`,
       });
     } else if ((obl.assumptions ?? []).length === 0) {
       skipped.push({
         obligationId: obl.obligationId,
-        reason: "no facts can state this case",
+        reason: obl.searchLimitReached
+          ? "no assumptions were found within the search limit; a person states them"
+          : "no facts can state this case",
       });
     } else {
       drafted.push(obl);
@@ -195,7 +238,11 @@ function buildUpsertSpecs(input: DeriveTestPlanInput): {
   }
 
   if (drafted.length === 0)
-    return { upsertSpecs: [], skippedObligations: skipped };
+    return {
+      upsertSpecs: [],
+      activationSpecs: [],
+      skippedObligations: skipped,
+    };
 
   const baseSlug = slugifyId(entityId.replace(/^(REQ|ADR)-/i, ""));
   const testId = `TEST-${baseSlug}-obligations-${shortHash(
@@ -226,22 +273,32 @@ function buildUpsertSpecs(input: DeriveTestPlanInput): {
         })),
         { type: "verified_by", from: scenId, to: testId },
       ],
+      document: { body: scenarioBody(entityId, obl) },
     };
+  });
+  const test: TestPlanUpsertSpec = {
+    type: "test",
+    id: testId,
+    properties: {
+      title: `Derived obligation tests for ${entityId}`,
+      status: "draft",
+    },
+    relationships: [{ type: "validates", from: testId, to: entityId }],
+    document: { body: testBody(entityId, drafted) },
+  };
+  // An update keeps what it leaves out: the body and the links stay.
+  const activated = (spec: TestPlanUpsertSpec): TestPlanUpsertSpec => ({
+    type: spec.type,
+    id: spec.id,
+    properties: { ...spec.properties, status: "active" },
+    relationships: [],
   });
 
   return {
-    upsertSpecs: [
-      {
-        type: "test",
-        id: testId,
-        properties: {
-          title: `Derived obligation tests for ${entityId}`,
-          status: "draft",
-        },
-        relationships: [{ type: "validates", from: testId, to: entityId }],
-      },
-      ...facts.values(),
-      ...scenarios,
+    upsertSpecs: [test, ...facts.values(), ...scenarios],
+    activationSpecs: [
+      activated(test),
+      ...scenarios.map(activated),
       {
         type: entityType,
         id: entityId,
@@ -263,7 +320,9 @@ function buildUpsertSpecs(input: DeriveTestPlanInput): {
 const NEXT_STEPS = [
   "Apply upsertSpecs one by one, in order, with kb_upsert.",
   "Save the template and replace each failing body with a check that runs the real code; do not mock a listed symbol.",
-  "Draft scenarios do not count as coverage: once its test passes, set the scenario and the test to status active.",
+  "An assumed fact states a situation, not a rule: ignore a kb_upsert warning that asks to update a requirement to its value.",
+  "Replace <a value outside the set>, where an assumed fact holds it, with a real value the set does not list.",
+  "Draft scenarios do not count as coverage and are not linked yet: once the drafted test passes, apply activationSpecs, in order, with kb_upsert. A linked scenario counts in the entity's proof, so kibi check can report evidence-floor until its test has a passing receipt.",
 ] as const;
 
 function renderTemplate(

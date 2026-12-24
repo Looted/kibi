@@ -91,11 +91,14 @@ describe("workspace ownership", () => {
     );
     fs.symlinkSync("src/new.ts", path.join(root, "inside.ts"));
     fs.symlinkSync("loop.ts", path.join(root, "loop.ts"));
+    fs.symlinkSync("there.ts", path.join(root, "back.ts"));
+    fs.symlinkSync("back.ts", path.join(root, "there.ts"));
 
     expect(ownedRelativePath(root, "into-nested.ts")).toBeUndefined();
     expect(ownedRelativePath(root, "away.ts")).toBeUndefined();
     expect(ownedRelativePath(root, "inside.ts")).toBe("src/new.ts");
     expect(ownedRelativePath(root, "loop.ts")).toBe("loop.ts");
+    expect(ownedRelativePath(root, "back.ts")).toBe("back.ts");
   });
 
   test("keeps a path whose drive or root does not resolve", () => {
@@ -380,6 +383,45 @@ describe("session state store", () => {
     expect(() => state.recordEdit("src/b.ts")).toThrow(/Timed out/);
     expect(fs.readFileSync(state.lockPath, "utf8")).toBe("theirs");
   }, 10_000);
+
+  test.each([
+    [
+      "another lock of the same age",
+      (lock: string, old: Date) => {
+        fs.writeFileSync(`${lock}.new`, "theirs");
+        fs.utimesSync(`${lock}.new`, old, old);
+        fs.renameSync(`${lock}.new`, lock);
+      },
+    ],
+    [
+      "the same lock refreshed",
+      (lock: string) => {
+        fs.writeFileSync(lock, "theirs");
+      },
+    ],
+  ])(
+    "does not remove %s seen in place of the stale one",
+    (_name, take) => {
+      const { state, old } = staleLock();
+      const lstatSync = fs.lstatSync;
+      let looks = 0;
+      spies.push(
+        spyOn(fs, "lstatSync").mockImplementation(((target: string) => {
+          const stat = lstatSync(target);
+          if (target === state.lockPath) {
+            looks += 1;
+            if (looks === 1) take(target, old);
+            // From the next attempt on its owner keeps it fresh.
+            if (looks === 3) fs.utimesSync(target, new Date(), new Date());
+          }
+          return stat;
+        }) as typeof fs.lstatSync),
+      );
+      expect(() => state.recordEdit("src/b.ts")).toThrow(/Timed out/);
+      expect(fs.readFileSync(state.lockPath, "utf8")).toBe("theirs");
+    },
+    10_000,
+  );
 
   test("leaves a stale lock to whoever claimed it, until the claim is stale", () => {
     const { state, old } = staleLock();
@@ -699,6 +741,84 @@ describe("hook engine", () => {
     expect(engine.stateStore.getUncheckedEdits()).toEqual([]);
   });
 
+  test.each([
+    ["mv src/a.ts src/moved.ts", ["src/a.ts", "src/moved.ts"]],
+    ["bash <<'EOF'\nrm src/a.ts\nEOF", ["src/a.ts"]],
+    ["rm src/a.ts /outside/x.ts", ["src/a.ts"]],
+    ["rm src/a.ts && cp /outside/x .", ["src/a.ts"]],
+    ["git rm -q --cached src/a.ts", []],
+  ])("after really running %s counts the right files", (command, expected) => {
+    const { root, engine } = repository();
+    spawnSync("bash", ["-c", command], { cwd: root });
+    bash(engine, command);
+    expect([...engine.stateStore.getUncheckedEdits()].sort()).toEqual(expected);
+  });
+
+  test.each([
+    "sed -i s/a/b/ src/a.ts && kibi check",
+    "echo c > src/a.ts; kibi check",
+  ])("a check by %s covers the edit made before it", (command) => {
+    const engine = engineFor(workspace());
+    bash(engine, command);
+    expect(engine.stateStore.read().editedFiles).toEqual(["src/a.ts"]);
+    expect(engine.stateStore.getUncheckedEdits()).toEqual([]);
+  });
+
+  test.each([
+    "sudo apply_patch <<'EOF'\n*** Update File: src/a.ts\nEOF",
+    "apply_patch *** Begin Patch\n*** Update File: src/a.ts\n*** End Patch",
+    "echo '*** Begin Patch\n*** Update File: src/a.ts' | apply_patch",
+    "cat > src/b.ts <<'E'\n*** Update File: src/c.ts\nE\napply_patch '*** Begin Patch\n*** Update File: src/a.ts'",
+    "apply_patch <<'EOF'\n*** Update File: src/a.ts\nEOF\ncat <<'E'\n*** Update File: src/c.ts\nE",
+  ])("counts only what the patch in %s names", (command) => {
+    const root = workspace();
+    write(root, "src/c.ts", "c\n");
+    const engine = engineFor(root);
+    bash(engine, command);
+    expect(engine.stateStore.getUncheckedEdits()).toContain("src/a.ts");
+    expect(engine.stateStore.getUncheckedEdits()).not.toContain("src/c.ts");
+  });
+
+  test.each([
+    "cat > /tmp/notes <<'EOF'\n*** Update File: src/a.ts\nEOF",
+    "cat > /tmp/notes <<'EOF'\napply_patch <<P\n*** Update File: src/a.ts\nP\nEOF",
+  ])("counts no patch that %s only writes down", (command) => {
+    const engine = engineFor(workspace());
+    bash(engine, command);
+    expect(engine.stateStore.getUncheckedEdits()).toEqual([]);
+  });
+
+  test("counts a change made before a script that undid only its own", () => {
+    const engine = engineFor(workspace());
+    bash(
+      engine,
+      "echo x >> src/a.ts; bash -c 'cp src/a.ts /tmp/a.orig; echo y >> src/a.ts; cp /tmp/a.orig src/a.ts'",
+    );
+    expect(engine.stateStore.getUncheckedEdits()).toEqual(["src/a.ts"]);
+  });
+
+  test.each([
+    "cp src/a.ts .kb/requirements/NEW.md",
+    "dd if=src/a.ts of=.kb/requirements/NEW.md",
+  ])("warns before %s makes a new .kb file by copy", (command) => {
+    const decision = engineFor(workspace()).onPreToolUse({
+      toolName: "Bash",
+      toolInput: { command },
+    });
+    expect(advisoryOf(decision)).toContain("NEW.md is Kibi-managed");
+  });
+
+  test("does not warn about a .kb write a here-document only mentions", () => {
+    const decision = engineFor(workspace()).onPreToolUse({
+      toolName: "Bash",
+      toolInput: {
+        command:
+          "cat > /tmp/notes <<'EOF'\necho > .kb/requirements/NEW.md\nEOF",
+      },
+    });
+    expect(decision).toEqual({ action: "allow" });
+  });
+
   test("leaves a file removed after the check unchecked", () => {
     const { root, engine } = repository();
     engine.onPostToolUse({ toolName: "Edit", filePath: "src/b.ts" });
@@ -896,10 +1016,24 @@ describe("shellKibiChecks", () => {
       `cat <<A\n{"sourceFiles":["x.ts"]}\nA\nkibi check --input - <<B\n{"sourceFiles":["a.ts"]}\nB`,
       [["a.ts"]],
     ],
+    ["kibi check\n#done", [[]]],
+    ["kibi check !", [[]]],
+    ["kibi check x--rules", [[]]],
+    ["echo '{}' | kibi check --input -", [[]]],
+    [
+      `echo '{"rules":["x"],"sourceFiles":["a.ts"]}' | kibi check --input -`,
+      [["a.ts"]],
+    ],
   ])("reads %s", (command, expected) => {
     expect(shellKibiChecks(command).map((check) => check.sourceFiles)).toEqual(
       expected,
     );
+  });
+
+  test("a check with nothing after it edited nothing", () => {
+    expect(shellKibiChecks("kibi check")).toEqual([
+      { sourceFiles: [], editedAfter: [] },
+    ]);
   });
 
   test.each([

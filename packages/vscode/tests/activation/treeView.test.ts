@@ -136,6 +136,7 @@ test("watcher onDidChange triggers treeDataProvider.refresh", async () => {
 
   capturedWatcher?.emitChange();
 
+  await new Promise((resolve) => setTimeout(resolve, 600));
   expect(refreshEvents).toBe(1);
 });
 
@@ -148,6 +149,7 @@ test("watcher onDidCreate triggers treeDataProvider.refresh", async () => {
 
   capturedWatcher?.emitCreate();
 
+  await new Promise((resolve) => setTimeout(resolve, 600));
   expect(refreshEvents).toBe(1);
 });
 
@@ -160,10 +162,11 @@ test("watcher onDidDelete triggers treeDataProvider.refresh", async () => {
 
   capturedWatcher?.emitDelete();
 
+  await new Promise((resolve) => setTimeout(resolve, 600));
   expect(refreshEvents).toBe(1);
 });
 
-test("multiple watcher events each trigger refresh", async () => {
+test("events of one burst trigger one refresh", async () => {
   const result = await registerFresh();
   let refreshEvents = 0;
   result.treeDataProvider.onDidChangeTreeData(() => {
@@ -173,8 +176,9 @@ test("multiple watcher events each trigger refresh", async () => {
   capturedWatcher?.emitChange();
   capturedWatcher?.emitCreate();
   capturedWatcher?.emitDelete();
+  await new Promise((resolve) => setTimeout(resolve, 600));
 
-  expect(refreshEvents).toBe(3);
+  expect(refreshEvents).toBe(1);
 });
 afterAll(() => {
   mock.restore();

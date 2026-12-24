@@ -8,11 +8,15 @@ import { legacyPropositionRoles } from "./proposition-role.js";
 import {
   type Payload,
   SEMANTIC_INVENTORY_VERSION,
+  claimEntityNoun,
+  isHoldingAdrStatus,
   isRecord,
   propertiesOf,
   semanticSourceHash,
   semanticSourceOf,
+  statesClaims,
   stringValue,
+  underInventoryBoundary,
 } from "./shared.js";
 import type { SemanticAdvisorReceipt, SemanticProposition } from "./types.js";
 
@@ -77,7 +81,7 @@ function exactSpanText(
 }
 
 /**
- * Why Kibi reads the requirement prose from `field`, so a payload that
+ * Why Kibi reads the requirement or ADR prose from `field`, so a payload that
  * declared no (or an unknown) `semantic_source_field` can be fixed in one
  * try: the rule is `semantic_text` when set, else `text_ref`, else `title`,
  * and a declared field among those three is honored as given.
@@ -111,15 +115,19 @@ export function validateSemanticInventoryBoundary(
   const properties = propertiesOf(payload);
   const semanticSource = semanticSourceOf(payload);
   const sourceHash = semanticSourceHash(semanticSource.text);
-  const currentRequirement =
-    stringValue(payload.type) === "req" &&
-    CURRENT_REQUIREMENT_STATUSES.has(stringValue(properties.status));
   const assertive = receipt.propositions.filter(propositionIsAssertive);
+  // A requirement is checked while it is current and states prose. An ADR is
+  // checked while it holds and carries a ledger, whatever that ledger reads:
+  // an emptied or retitled statement must not keep the old claims.
   const applicable =
-    currentRequirement &&
-    semanticSource.text.length > 0 &&
-    (semanticSource.field !== "title" ||
-      assertive.some(({ role }) => role === "normative"));
+    stringValue(payload.type) === "adr"
+      ? underInventoryBoundary(payload.type, properties) &&
+        isHoldingAdrStatus(stringValue(properties.status))
+      : stringValue(payload.type) === "req" &&
+        CURRENT_REQUIREMENT_STATUSES.has(stringValue(properties.status)) &&
+        semanticSource.text.length > 0 &&
+        (semanticSource.field !== "title" ||
+          assertive.some(({ role }) => role === "normative"));
   if (!applicable) return { applicable, errors: [], sourceHash };
 
   const errors: string[] = [];
@@ -130,7 +138,7 @@ export function validateSemanticInventoryBoundary(
   }
   if (properties.semantic_source_field !== semanticSource.field) {
     errors.push(
-      `semantic_source_field must be '${semanticSource.field}' for the current requirement prose (${semanticSourceDerivation(properties, semanticSource.field)})`,
+      `semantic_source_field must be '${semanticSource.field}' for the current ${claimEntityNoun(payload.type)} prose (${semanticSourceDerivation(properties, semanticSource.field)})`,
     );
   }
   if (properties.semantic_source_hash !== sourceHash) {
@@ -316,7 +324,7 @@ export function assertSemanticInventoryBoundary(
 }
 
 function modeledClaimKeysOf(payload: Payload): readonly string[] | null {
-  if (stringValue(payload.type) !== "req") return null;
+  if (!statesClaims(stringValue(payload.type))) return null;
   if (
     propertiesOf(payload).semantic_inventory_version !==
     SEMANTIC_INVENTORY_VERSION
