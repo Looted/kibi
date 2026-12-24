@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "requirementId": "REQ-vscode-source-to-kb",
+  "sourceFile": "packages/vscode/src/symbolIndex.ts",
+  "symbol": "queryRelationshipsViaCli",
+  "verdict": "holds",
+  "testId": "TEST-vscode-traceability",
+  "note": "Same query and candidate order; the Code Lens still merges manifest links, so linked requirements and tests are counted.",
+  "statementHash": "sha256:261262c88815a8b8d7061a88c1eb51f3df66295b97253f9fad703d934989d216",
+  "codeHash": "sha256:4e422167da4f312db637a52bd082b7c0da418d3fa32d74a449546605c3d78940",
+  "recordedAt": "2026-12-24T13:38:50.774Z"
+}

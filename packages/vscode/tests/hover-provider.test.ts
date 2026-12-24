@@ -183,7 +183,7 @@ describe("KibiHoverProvider — real module import", () => {
     const cache = createMockCache();
     const symbolIndex = buildIndex(manifestPath, tmpDir);
 
-    const mockExecCli = mock((_cmd: string) => {
+    const mockExecCli = mock((_file: string, _args: string[]) => {
       return JSON.stringify([
         { type: "implements", from: "SYM-001", to: "REQ-001" },
       ]);
@@ -234,7 +234,7 @@ describe("KibiHoverProvider — real module import", () => {
     const cache = createMockCache();
     const symbolIndex = buildIndex(manifestPath, tmpDir);
 
-    const mockExecCli = mock((_cmd: string) => {
+    const mockExecCli = mock((_file: string, _args: string[]) => {
       return JSON.stringify([]); // No relationships
     });
 
@@ -271,7 +271,7 @@ describe("KibiHoverProvider — real module import", () => {
     const cache = createMockCache();
     const symbolIndex = buildIndex(manifestPath, tmpDir);
 
-    const mockExecCli = mock((_cmd: string) => {
+    const mockExecCli = mock((_file: string, _args: string[]) => {
       throw new Error("CLI failed");
     });
 
@@ -310,9 +310,9 @@ describe("KibiHoverProvider — real module import", () => {
     const symbolIndex = buildIndex(manifestPath, tmpDir);
 
     let callCount = 0;
-    const mockExecCli = mock((cmd: string) => {
+    const mockExecCli = mock((_file: string, args: string[]) => {
       callCount++;
-      if (cmd.includes("--relationships")) {
+      if (args.includes("--relationships")) {
         return JSON.stringify([
           { type: "implements", from: "SYM-001", to: "REQ-001" },
         ]);
@@ -382,9 +382,9 @@ describe("KibiHoverProvider — real module import", () => {
     const symbolIndex = buildIndex(manifestPath, tmpDir);
 
     let cliCallCount = 0;
-    const mockExecCli = mock((cmd: string) => {
+    const mockExecCli = mock((_file: string, args: string[]) => {
       cliCallCount++;
-      if (cmd.includes("--relationships")) {
+      if (args.includes("--relationships")) {
         return JSON.stringify([
           { type: "implements", from: "SYM-001", to: "REQ-001" },
         ]);
@@ -447,8 +447,8 @@ describe("KibiHoverProvider — real module import", () => {
     const cache = createMockCache();
     const symbolIndex = buildIndex(manifestPath, tmpDir);
 
-    const mockExecCli = mock((cmd: string) => {
-      if (cmd.includes("--relationships")) {
+    const mockExecCli = mock((_file: string, args: string[]) => {
+      if (args.includes("--relationships")) {
         return JSON.stringify([
           { type: "implements", from: "SYM-001", to: "REQ-001" },
         ]);
@@ -526,8 +526,8 @@ describe("KibiHoverProvider — real module import", () => {
     const cache = createMockCache();
     const symbolIndex = buildIndex(manifestPath, tmpDir);
 
-    const mockExecCli = mock((cmd: string) => {
-      if (cmd.includes("--relationships")) {
+    const mockExecCli = mock((_file: string, args: string[]) => {
+      if (args.includes("--relationships")) {
         // Return relationship with entity that has no valid prefix
         return JSON.stringify([
           { type: "relates_to", from: "SYM-001", to: "unknown-123" },
@@ -577,8 +577,8 @@ describe("KibiHoverProvider — real module import", () => {
     const cache = createMockCache();
     const symbolIndex = buildIndex(manifestPath, tmpDir);
 
-    const mockExecCli = mock((cmd: string) => {
-      if (cmd.includes("--relationships")) {
+    const mockExecCli = mock((_file: string, args: string[]) => {
+      if (args.includes("--relationships")) {
         return JSON.stringify([
           { type: "implements", from: "SYM-001", to: "REQ-001" },
         ]);
@@ -634,8 +634,8 @@ describe("KibiHoverProvider — real module import", () => {
     const cache = createMockCache();
     const symbolIndex = buildIndex(manifestPath, tmpDir);
 
-    const mockExecCli = mock((cmd: string) => {
-      if (cmd.includes("--relationships")) {
+    const mockExecCli = mock((_file: string, args: string[]) => {
+      if (args.includes("--relationships")) {
         return JSON.stringify([
           { type: "implements", from: "SYM-001", to: "REQ-001" },
         ]);
@@ -669,8 +669,8 @@ describe("KibiHoverProvider — real module import", () => {
       symbolIndex,
       cache as never,
       {
-        execCli: (cmd: string) => {
-          if (cmd.includes("--relationships")) {
+        execCli: (_file: string, args: string[]) => {
+          if (args.includes("--relationships")) {
             return JSON.stringify([
               { type: "implements", from: "SYM-001", to: "REQ-001" },
             ]);
@@ -709,8 +709,8 @@ describe("KibiHoverProvider — real module import", () => {
     const symbolIndex = buildIndex(manifestPath, tmpDir);
 
     let relationshipCalls = 0;
-    const mockExecCli = mock((cmd: string) => {
-      if (cmd.includes("--relationships")) {
+    const mockExecCli = mock((_file: string, args: string[]) => {
+      if (args.includes("--relationships")) {
         relationshipCalls++;
         return JSON.stringify([
           { type: "implements", from: "SYM-001", to: "REQ-001" },
@@ -730,7 +730,8 @@ describe("KibiHoverProvider — real module import", () => {
       symbolIndex,
       cache as never,
       {
-        execCli: ((cmd: string) => mockExecCli(cmd)) as never,
+        execCli: ((file: string, args: string[]) =>
+          mockExecCli(file, args)) as never,
         buildMarkdown: () => "# concurrent",
       },
     );
@@ -772,8 +773,8 @@ test("provideHover uses default buildHoverMarkdown when not injected", async () 
   const cache = createMockCache();
   const symbolIndex = buildIndex(manifestPath, tmpDir);
 
-  const mockExecCli = mock((cmd: string) => {
-    if (cmd.includes("--relationships")) {
+  const mockExecCli = mock((_file: string, args: string[]) => {
+    if (args.includes("--relationships")) {
       return JSON.stringify([
         { type: "implements", from: "SYM-001", to: "REQ-001" },
       ]);

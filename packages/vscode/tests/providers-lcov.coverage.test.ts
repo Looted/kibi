@@ -162,13 +162,13 @@ describe("VS Code provider LCOV imports", () => {
     ).toBeNull();
 
     const provider = new KibiHoverProvider(tmpDir, index, cache as never, {
-      execCli: (command: string) => {
-        if (command.includes("--relationships")) {
+      execCli: (_file: string, args: string[]) => {
+        if (args.includes("--relationships")) {
           return JSON.stringify([
             { type: "implements", from: "SYM-BETA", to: "FACT-X" },
           ]);
         }
-        if (command.includes("FACT-X")) throw new Error("nope");
+        if (args.includes("FACT-X")) throw new Error("nope");
         return JSON.stringify({
           id: "SYM-BETA",
           title: "beta",
@@ -184,8 +184,8 @@ describe("VS Code provider LCOV imports", () => {
     expect(hover).not.toBeNull();
 
     const unknown = new KibiHoverProvider(tmpDir, index, cache as never, {
-      execCli: (command: string) => {
-        if (command.includes("--relationships")) {
+      execCli: (_file: string, args: string[]) => {
+        if (args.includes("--relationships")) {
           return JSON.stringify([
             { type: "relates_to", from: "SYM-BETA", to: "ZZZ-1" },
           ]);
@@ -253,16 +253,16 @@ describe("VS Code provider LCOV imports", () => {
 
 describe("coverage gaps: symbolIndex CLI query and RDF parser", () => {
   test("queryRelationshipsViaCli tries both candidates and parses JSON", () => {
-    const execSpy = spyOn(childProcess, "execSync").mockImplementation(((
-      cmd: string,
+    const execSpy = spyOn(childProcess, "execFileSync").mockImplementation(((
+      file: string,
     ) => {
-      if (String(cmd).startsWith("kibi query")) {
+      if (file === "kibi") {
         throw new Error("kibi missing");
       }
       return JSON.stringify([
         { type: "implements", from: "SYM-1", to: "REQ-1" },
       ]);
-    }) as typeof childProcess.execSync);
+    }) as typeof childProcess.execFileSync);
     const parsed = queryRelationshipsViaCli("SYM-1", os.tmpdir());
     const intercepted = execSpy.mock.calls.length > 0;
     execSpy.mockRestore();
@@ -275,9 +275,11 @@ describe("coverage gaps: symbolIndex CLI query and RDF parser", () => {
   });
 
   test("queryRelationshipsViaCli returns an array when every candidate fails", () => {
-    const execSpy = spyOn(childProcess, "execSync").mockImplementation(() => {
-      throw new Error("unavailable");
-    });
+    const execSpy = spyOn(childProcess, "execFileSync").mockImplementation(
+      () => {
+        throw new Error("unavailable");
+      },
+    );
     const result = queryRelationshipsViaCli(
       "SYM-MISSING",
       path.join(os.tmpdir(), "kibi-missing-cli-workspace"),

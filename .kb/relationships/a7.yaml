@@ -409,3 +409,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-863306e215fc
+  - type: implements
+    from: SYM-vscode-hover-provider
+    to: REQ-vscode-traceability
+    created_at: 2026-12-24T13:38:01.952Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-b788e7c2c50a
+  - type: covered_by
+    from: SYM-vscode-hover-provider
+    to: TEST-vscode-traceability
+    created_at: 2026-12-24T13:38:01.980Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-6b37baf39c3c

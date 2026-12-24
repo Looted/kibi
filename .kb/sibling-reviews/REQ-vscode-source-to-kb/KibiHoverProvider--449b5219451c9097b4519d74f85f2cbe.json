@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "requirementId": "REQ-vscode-source-to-kb",
+  "sourceFile": "packages/vscode/src/hoverProvider.ts",
+  "symbol": "KibiHoverProvider",
+  "verdict": "holds",
+  "testId": "TEST-vscode-traceability",
+  "note": "Same CLI queries with the same arguments; code actions, Quick Pick and Code Lens are unaffected.",
+  "statementHash": "sha256:261262c88815a8b8d7061a88c1eb51f3df66295b97253f9fad703d934989d216",
+  "codeHash": "sha256:a6fbc104269cd8f30e4eef6dd93ae5cd290721dc73e46d5cdd2c240e77c68265",
+  "recordedAt": "2026-12-24T13:38:50.774Z"
+}

@@ -430,3 +430,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-1684282f375b
+  - type: implements
+    from: SYM-hover-provider-kibi-hover-provider-provide-hover
+    to: REQ-vscode-commands-without-a-shell
+    created_at: 2026-12-24T13:36:05.217Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-cdc76ee006e3
+  - type: covered_by
+    from: SYM-hover-provider-kibi-hover-provider-provide-hover
+    to: TEST-vscode-commands-without-a-shell
+    created_at: 2026-12-24T13:36:05.228Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-68e245bbfeb3

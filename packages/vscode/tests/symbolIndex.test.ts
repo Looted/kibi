@@ -15,24 +15,29 @@ import * as path from "node:path";
 // mock.module patches node:child_process in place for every later test file,
 // so keep a copy of the real module to call through to and to put back.
 const realChildProcess = { ...childProcess };
-const realExecSync = realChildProcess.execSync;
+const realExecFileSync = realChildProcess.execFileSync;
 
-type ExecSyncOptions = {
+type ExecOptions = {
   cwd: string;
   encoding: "utf8";
   timeout: number;
   stdio: ["ignore", "pipe", "ignore"];
 };
 
-let execSyncImpl: (cmd: string, options: ExecSyncOptions) => string =
-  realExecSync as unknown as (cmd: string, options: ExecSyncOptions) => string;
+type ExecImpl = (file: string, args: string[], options: ExecOptions) => string;
 
-const execSyncCalls: Array<{ cmd: string; options: ExecSyncOptions }> = [];
+let execImpl = realExecFileSync as unknown as ExecImpl;
+
+const execCalls: Array<{
+  file: string;
+  args: string[];
+  options: ExecOptions;
+}> = [];
 
 mock.module("node:child_process", () => ({
-  execSync: (cmd: string, options: ExecSyncOptions) => {
-    execSyncCalls.push({ cmd, options });
-    return execSyncImpl(cmd, options);
+  execFileSync: (file: string, args: string[], options: ExecOptions) => {
+    execCalls.push({ file, args, options });
+    return execImpl(file, args, options);
   },
 }));
 
@@ -46,20 +51,14 @@ describe("symbolIndex", () => {
 
   beforeEach(() => {
     tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "kibi-symbol-index-"));
-    execSyncCalls.length = 0;
-    execSyncImpl = realExecSync as unknown as (
-      cmd: string,
-      options: ExecSyncOptions,
-    ) => string;
+    execCalls.length = 0;
+    execImpl = realExecFileSync as unknown as ExecImpl;
   });
 
   afterEach(() => {
     fs.rmSync(tmpDir, { recursive: true, force: true });
-    execSyncCalls.length = 0;
-    execSyncImpl = realExecSync as unknown as (
-      cmd: string,
-      options: ExecSyncOptions,
-    ) => string;
+    execCalls.length = 0;
+    execImpl = realExecFileSync as unknown as ExecImpl;
   });
 
   test("buildIndex parses symbols and links from symbols.yaml", () => {
@@ -357,12 +356,13 @@ describe("symbolIndex", () => {
       { type: "verified_by", from: "REQ-001", to: "TEST-001" },
     ];
 
-    execSyncImpl = () => JSON.stringify(relationships);
+    execImpl = () => JSON.stringify(relationships);
 
     expect(queryRelationshipsViaCli("SYM-001", tmpDir)).toEqual(relationships);
-    expect(execSyncCalls).toEqual([
+    expect(execCalls).toEqual([
       {
-        cmd: "kibi query --relationships SYM-001 --format json",
+        file: "kibi",
+        args: ["query", "--relationships", "SYM-001", "--format", "json"],
         options: {
           cwd: tmpDir,
           encoding: "utf8",
@@ -379,30 +379,27 @@ describe("symbolIndex", () => {
     ];
     let callCount = 0;
 
-    execSyncImpl = (cmd) => {
+    execImpl = () => {
       callCount += 1;
-      if (callCount === 1) {
-        expect(cmd).toBe("kibi query --relationships SYM-002 --format json");
-        throw new Error("kibi not found");
-      }
-
-      expect(cmd).toBe(
-        "bun run packages/cli/bin/kibi query --relationships SYM-002 --format json",
-      );
+      if (callCount === 1) throw new Error("kibi not found");
       return JSON.stringify(relationships);
     };
 
     expect(queryRelationshipsViaCli("SYM-002", tmpDir)).toEqual(relationships);
-    expect(execSyncCalls).toHaveLength(2);
+    const query = ["query", "--relationships", "SYM-002", "--format", "json"];
+    expect(execCalls.map(({ file, args }) => [file, args])).toEqual([
+      ["kibi", query],
+      ["bun", ["run", "packages/cli/bin/kibi", ...query]],
+    ]);
   });
 
   test("queryRelationshipsViaCli returns an empty array when all candidates fail", () => {
-    execSyncImpl = () => {
+    execImpl = () => {
       throw new Error("all commands failed");
     };
 
     expect(queryRelationshipsViaCli("SYM-003", tmpDir)).toEqual([]);
-    expect(execSyncCalls).toHaveLength(2);
+    expect(execCalls).toHaveLength(2);
   });
 });
 

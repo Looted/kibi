@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-vscode-sidebar-kb-tree",
+  "sourceFile": "packages/vscode/src/hoverProvider.ts",
+  "symbol": "KibiHoverProvider",
+  "verdict": "not_applicable",
+  "note": "This code runs CLI queries and does not build or refresh the tree.",
+  "statementHash": "sha256:091093e1b53e475f7ad321ea7c511522b4a5c56fc86ac61ca563687efc94d7e1",
+  "codeHash": "sha256:a6fbc104269cd8f30e4eef6dd93ae5cd290721dc73e46d5cdd2c240e77c68265",
+  "recordedAt": "2026-12-24T13:38:50.774Z"
+}

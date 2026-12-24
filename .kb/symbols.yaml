@@ -7453,9 +7453,13 @@ symbols:
       - type: covered_by
         target: TEST-e2e-vscode-extension-lifecycle
       - type: covered_by
+        target: TEST-vscode-commands-without-a-shell
+      - type: covered_by
         target: TEST-vscode-traceability
       - type: covered_by
         target: TEST-vscode-traceability-coverage
+      - type: implements
+        target: REQ-vscode-commands-without-a-shell
       - type: implements
         target: REQ-vscode-traceability
   - id: SYM-rankEntities
@@ -70495,3 +70499,43 @@ symbols:
     origin:
       kind: agent
       recorded_at: 2026-12-24T08:14:45.429Z
+  - id: SYM-hover-provider-kibi-hover-provider-provide-hover
+    title: KibiHoverProvider.provideHover
+    sourceFile: packages/vscode/src/hoverProvider.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-24T13:36:03.947Z
+    relationships:
+      - type: covered_by
+        target: TEST-vscode-commands-without-a-shell
+      - type: implements
+        target: REQ-vscode-commands-without-a-shell
+  - id: SYM-mcp-find-kibi-mcp-in-path
+    title: findKibiMcpInPath
+    sourceFile: packages/vscode/src/activation/mcp.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-24T13:36:06.183Z
+    relationships:
+      - type: covered_by
+        target: TEST-vscode-commands-without-a-shell
+      - type: implements
+        target: REQ-vscode-commands-without-a-shell
+  - id: SYM-vscode-hover-provider
+    title: KibiHoverProvider
+    sourceFile: packages/vscode/src/hoverProvider.ts
+    status: active
+    symbol_role: behavioral
+    granularity_reason: extractor-miss
+    origin:
+      kind: agent
+      recorded_at: 2026-12-24T13:38:00.339Z
+    relationships:
+      - type: covered_by
+        target: TEST-vscode-traceability
+      - type: implements
+        target: REQ-vscode-traceability

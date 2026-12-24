@@ -15,7 +15,10 @@
  You should have received a copy of the GNU Affero General Public License
  along with this program.  If not, see <https://www.gnu.org/licenses/>.
 */
-import { execSync } from "node:child_process";
+import {
+  type ExecFileSyncOptionsWithStringEncoding,
+  execFileSync,
+} from "node:child_process";
 import * as vscode from "vscode";
 import { buildHoverMarkdown } from "./helpers";
 import type { RelationshipCache } from "./relationshipCache";
@@ -36,8 +39,9 @@ interface EntityCacheEntry {
 
 interface HoverProviderDeps {
   execCli(
-    command: string,
-    options?: import("node:child_process").ExecSyncOptionsWithStringEncoding,
+    file: string,
+    args: string[],
+    options?: ExecFileSyncOptionsWithStringEncoding,
   ): string;
   buildMarkdown(
     symbol: { id: string; title: string; file: string; line: number },
@@ -46,8 +50,8 @@ interface HoverProviderDeps {
 }
 
 const defaultDeps: HoverProviderDeps = {
-  // With a string encoding in the options, execSync returns a string.
-  execCli: execSync as HoverProviderDeps["execCli"],
+  // With a string encoding in the options, execFileSync returns a string.
+  execCli: execFileSync as HoverProviderDeps["execCli"],
   buildMarkdown: (sym, ents) => buildHoverMarkdown(sym, ents),
 };
 
@@ -160,7 +164,16 @@ export class KibiHoverProvider implements vscode.HoverProvider {
   ): Promise<Array<{ type: string; from: string; to: string }>> {
     try {
       const output = this.deps.execCli(
-        `bun run packages/cli/bin/kibi query --relationships ${symbolId} --format json`,
+        "bun",
+        [
+          "run",
+          "packages/cli/bin/kibi",
+          "query",
+          "--relationships",
+          symbolId,
+          "--format",
+          "json",
+        ],
         {
           cwd: this.workspaceRoot,
           encoding: "utf8",
@@ -257,7 +270,17 @@ export class KibiHoverProvider implements vscode.HoverProvider {
       if (!entityType) return null;
 
       const output = this.deps.execCli(
-        `bun run packages/cli/bin/kibi query ${entityType} --id ${entityId} --format json`,
+        "bun",
+        [
+          "run",
+          "packages/cli/bin/kibi",
+          "query",
+          entityType,
+          "--id",
+          entityId,
+          "--format",
+          "json",
+        ],
         {
           cwd: this.workspaceRoot,
           encoding: "utf8",

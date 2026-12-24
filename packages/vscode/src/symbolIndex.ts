@@ -15,7 +15,7 @@
  You should have received a copy of the GNU Affero General Public License
  along with this program.  If not, see <https://www.gnu.org/licenses/>.
 */
-import { execSync } from "node:child_process";
+import { execFileSync } from "node:child_process";
 import * as fs from "node:fs";
 import * as path from "node:path";
 import { load as loadYaml } from "js-yaml";
@@ -300,14 +300,16 @@ export function queryRelationshipsViaCli(
   workspaceRoot: string,
 ): Array<{ type: string; from: string; to: string }> {
   // Try candidates in order: system PATH first, then dev source tree fallback
-  const candidates = [
-    `kibi query --relationships ${symbolId} --format json`,
-    `bun run packages/cli/bin/kibi query --relationships ${symbolId} --format json`,
+  // No shell: the id comes from a workspace file and stays one argument.
+  const query = ["query", "--relationships", symbolId, "--format", "json"];
+  const candidates: Array<[file: string, args: string[]]> = [
+    ["kibi", query],
+    ["bun", ["run", "packages/cli/bin/kibi", ...query]],
   ];
 
-  for (const cmd of candidates) {
+  for (const [file, args] of candidates) {
     try {
-      const output = execSync(cmd, {
+      const output = execFileSync(file, args, {
         cwd: workspaceRoot,
         encoding: "utf8",
         timeout: 10000,
