@@ -615,6 +615,83 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-ee1d41886eb8
+  - type: specified_by
+    from: REQ-kibi-adr-evidence-ladder
+    to: SCEN-kibi-adr-evidence-ladder
+    created_at: 2026-12-23T03:56:52.868Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-208a89768a32
+  - type: verified_by
+    from: REQ-kibi-adr-evidence-ladder
+    to: TEST-kibi-adr-evidence-ladder
+    created_at: 2026-12-23T03:57:43.306Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-37eb8e6011be
+  - type: constrains
+    from: REQ-kibi-adr-evidence-ladder
+    to: FACT-kibi-adr-evidence-subject
+    created_at: 2026-12-23T08:24:50.601Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-b419e38a2f77
+  - type: requires_property
+    from: REQ-kibi-adr-evidence-ladder
+    to: FACT-kibi-adr-tested-unreceipted-scenarios
+    created_at: 2026-12-23T08:24:50.644Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-ad062291a673
+  - type: requires_property
+    from: REQ-kibi-adr-evidence-ladder
+    to: FACT-kibi-adr-proved-undecided-claims
+    created_at: 2026-12-23T08:24:50.669Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-7fca225ec657
+  - type: requires_property
+    from: REQ-kibi-adr-evidence-ladder
+    to: FACT-kibi-adr-default-floor
+    created_at: 2026-12-23T08:24:50.698Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-2f19b6952f75
+  - type: requires_property
+    from: REQ-kibi-adr-evidence-ladder
+    to: FACT-kibi-adr-kept-fields
+    created_at: 2026-12-23T08:24:50.725Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-0a9c1697aa7c
+  - type: specified_by
+    from: REQ-kibi-adr-evidence-ladder
+    to: SCEN-kibi-adr-one-unreceipted-scenario
+    created_at: 2026-12-23T08:24:50.760Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-659cc32615bc
+  - type: specified_by
+    from: REQ-kibi-adr-evidence-ladder
+    to: SCEN-kibi-adr-one-undecided-claim
+    created_at: 2026-12-23T08:24:50.786Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-e966effe337b
+  - type: specified_by
+    from: REQ-kibi-adr-evidence-ladder
+    to: SCEN-kibi-adr-default-floor
+    created_at: 2026-12-23T08:24:50.806Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-8eee40dfd79e
+  - type: specified_by
+    from: REQ-kibi-adr-evidence-ladder
+    to: SCEN-kibi-adr-fields-survive-partial-upsert
+    created_at: 2026-12-23T08:24:50.827Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-483ed24615bc
   - type: implements
     from: SYM-hook-engine-stop-hook-event
     to: REQ-stop-shared-hook-engine-remind-agent

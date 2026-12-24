@@ -25,6 +25,15 @@
     kb_retract_entity/1,
     kb_uri/1
 ]).
+:- use_module('test_obligations.pl', [
+    requirement_test_obligations/3
+]).
+:- use_module('adr_proof.pl', [
+    adr_proof_status/3
+]).
+:- use_module('requirement_proof.pl', [
+    requirement_proof_context/6
+]).
 
 %% registered_rpc_method(?Method)
 % Exhaustive allow-list of typed JSON-RPC methods accepted on `J` frames.
@@ -37,6 +46,8 @@ registered_rpc_method(entity_ids).
 registered_rpc_method(storage_status).
 registered_rpc_method(save).
 registered_rpc_method(retract_source).
+registered_rpc_method(derive_obligations).
+registered_rpc_method(adr_proof_status).
 
 %% dispatch_rpc_json(+JsonText, -Status, -ResponseDict)
 % Parse a JSON-RPC request payload (`{"method": "...", "params": {...}}`),
@@ -131,11 +142,13 @@ handle_rpc(list_entities, Params, Result) :-
     optional_int_param(Params, limit, 100, Limit0),
     optional_int_param(Params, offset, 0, Offset0),
     optional_bool_param(Params, includeHeavy, false, IncludeHeavy),
+    optional_ids_param(Params, ids, Ids),
     Limit is max(0, min(Limit0, 1000)),
     Offset is max(0, Offset0),
     findall(
         Id-Type-Props,
-        (   (   IncludeHeavy == true
+        (   requested_id(Ids, Id),
+            (   IncludeHeavy == true
             ->  kb_entity(Id, Type, Props)
             ;   kb_entity_summary(Id, Type, Props)
             ),
@@ -222,6 +235,42 @@ handle_rpc(retract_source, Params, _{retracted: Count, source: SourceAtom}) :-
     length(Ids, Count),
     forall(member(Id, Ids), kb_retract_entity(Id)).
 
+handle_rpc(derive_obligations, Params, Report) :-
+    require_string_param(Params, entityId, EntityId),
+    (   once(kb_entity(EntityId, _, _))
+    ->  true
+    ;   throw(error(existence_error(entity, EntityId), context(kibi_rpc_server, _)))
+    ),
+    optional_int_param(Params, limit, 12, Limit),
+    optional_int_param(Params, offset, 0, Offset),
+    optional_dimensions_param(Params, Dims),
+    optional_bool_param(Params, uncoveredOnly, false, UncoveredOnly),
+    Options0 = _{limit: Limit, offset: Offset, uncoveredOnly: UncoveredOnly},
+    (   Dims \== none
+    ->  put_dict(dimensions, Options0, Dims, Options)
+    ;   Options = Options0
+    ),
+    requirement_test_obligations(EntityId, Options, Report).
+
+handle_rpc(adr_proof_status, Params, Report) :-
+    require_string_param(Params, adrId, AdrId),
+    % The receipt parameters are those of a coverage report; without a
+    % verificationSnapshot no receipt counts.
+    optional_atom_param_or(Params, verificationSnapshot, unknown, Snapshot),
+    optional_atom_param_or(Params, checkedAt, '1970-01-01T00:00:00Z', CheckedAt),
+    optional_int_param(Params, maxAgeSeconds, 604800, MaxAge),
+    optional_atom_param_or(Params, bindingMode, strict_snapshot, BindingMode),
+    (   get_dict(testBindings, Params, TestBindings), is_dict(TestBindings)
+    ->  true
+    ;   TestBindings = _{}
+    ),
+    requirement_proof_context(Snapshot, CheckedAt, MaxAge, BindingMode, TestBindings, Context),
+    (   adr_proof_status(AdrId, Context, Report)
+    ->  true
+    ;   format(string(Msg), 'ADR entity not found: ~w', [AdrId]),
+        throw(error(existence_error(entity, AdrId), context(kibi_rpc_server, Msg)))
+    ).
+
 % --- Parameter helpers ---
 
 require_string_param(Params, Key, AtomValue) :-
@@ -233,6 +282,48 @@ require_string_param(Params, Key, AtomValue) :-
     ;   format(string(Msg), 'Missing or invalid required string parameter: ~w', [Key]),
         throw(error(rpc_invalid_params(Key, Msg), context(kibi_rpc_server, Msg)))
     ).
+
+% The ids of a batch lookup, each once; all when the caller names none.
+optional_ids_param(Params, Key, Ids) :-
+    (   get_dict(Key, Params, Raw),
+        Raw \== null
+    ->  (   is_list(Raw),
+            forall(member(Item, Raw), (atom(Item) ; string(Item)))
+        ->  maplist(atom_string, Atoms, Raw),
+            sort(Atoms, Ids)
+        ;   format(string(Msg), 'Parameter ~w must be a list of strings', [Key]),
+            throw(error(rpc_invalid_params(Key, Msg), context(kibi_rpc_server, Msg)))
+        )
+    ;   Ids = all
+    ).
+
+requested_id(all, _) :- !.
+requested_id(Ids, Id) :-
+    member(Id, Ids).
+
+optional_atom_param_or(Params, Key, Default, Value) :-
+    optional_atom_param(Params, Key, Value0),
+    (   memberchk(Value0, [none, ''])
+    ->  Value = Default
+    ;   Value = Value0
+    ).
+
+optional_dimensions_param(Params, Dimensions) :-
+    (   get_dict(dimensions, Params, Raw),
+        Raw \== null
+    ->  (   is_list(Raw),
+            forall(member(Item, Raw), obligation_dimension_name(Item))
+        ->  Dimensions = Raw
+        ;   Msg = 'Parameter dimensions must be a list of: numeric_boundary, logic_mcdc, pairwise, string_regex, state_order',
+            throw(error(rpc_invalid_params(dimensions, Msg), context(kibi_rpc_server, Msg)))
+        )
+    ;   Dimensions = none
+    ).
+
+obligation_dimension_name(Raw) :-
+    (   string(Raw) ; atom(Raw) ),
+    atom_string(Name, Raw),
+    memberchk(Name, [numeric_boundary, logic_mcdc, pairwise, string_regex, state_order]).
 
 optional_atom_param(Params, Key, Value) :-
     (   get_dict(Key, Params, Raw),

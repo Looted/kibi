@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "requirementId": "REQ-vscode-traceability",
+  "sourceFile": "packages/vscode/src/symbolIndex.ts",
+  "symbol": "symbolRelationships",
+  "verdict": "holds",
+  "testId": "TEST-vscode-traceability",
+  "note": "Gives the links from a code symbol to its knowledge base entities from what the manifest records.",
+  "statementHash": "sha256:3ba7e2e652c8dba837b1bb4a2d52abefb1b46b251d750da884ad933746a3b09d",
+  "codeHash": "sha256:3a9cfd67b18211284cdfc0af17ccad4bc02c8ddbc9923de90fcfd2b16d84b89b",
+  "recordedAt": "2026-12-23T17:53:11.545Z"
+}

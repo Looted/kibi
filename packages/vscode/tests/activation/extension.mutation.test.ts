@@ -3,7 +3,6 @@ import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
 import { formatLensTitle } from "../../src/helpers";
-import { parseRdfRelationships } from "../../src/shared/rdf-parser";
 import {
   type VscodeMockOverrides,
   getVscodeMockModule,
@@ -44,6 +43,10 @@ function taggedMock(options: {
   withoutMcpApi?: boolean;
   changeListeners?: Array<() => void>;
   warnings?: string[];
+  treeEvents?: {
+    fileChanged?: () => void;
+    refreshes: number;
+  };
 }) {
   const lines: string[] = [];
   const channels: string[] = [];
@@ -58,9 +61,25 @@ function taggedMock(options: {
     window: {
       createOutputChannel: (name: string) => {
         channels.push(name);
-        return { tag: "output", appendLine: (l: string) => lines.push(l) };
+        return {
+          ...tagged("output"),
+          appendLine: (l: string) => lines.push(l),
+        };
       },
-      createTreeView: () => tagged("treeView"),
+      createTreeView: (
+        _id: string,
+        view: {
+          treeDataProvider: {
+            onDidChangeTreeData(listener: () => void): void;
+          };
+        },
+      ) => {
+        const events = options.treeEvents;
+        view.treeDataProvider.onDidChangeTreeData(() => {
+          if (events) events.refreshes++;
+        });
+        return tagged("treeView");
+      },
       showWarningMessage: async (message: string) => {
         options.warnings?.push(message);
         return undefined;
@@ -76,7 +95,12 @@ function taggedMock(options: {
       }),
       createFileSystemWatcher: (pattern: { pattern: string }) => ({
         ...tagged(`watch:${pattern.pattern}`),
-        onDidChange() {},
+        onDidChange(listener: () => void) {
+          // The tree watcher is the one that also sees entity documents.
+          if (options.treeEvents && pattern.pattern.includes("requirements/")) {
+            options.treeEvents.fileChanged = listener;
+          }
+        },
         onDidCreate() {},
         onDidDelete() {},
       }),
@@ -113,11 +137,17 @@ async function freshExtension() {
   );
 }
 
-function tags(
-  subscriptions: Array<{ tag?: string }>,
-): Array<string | undefined> {
-  return subscriptions.map((entry) => entry.tag);
+type Subscription = { tag?: string; dispose(): void };
+
+/** The tag of each registration; an untagged one by its dispose function. */
+function tags(subscriptions: Subscription[]): string[] {
+  return subscriptions.map((entry) => entry.tag ?? entry.dispose.name);
 }
+
+/** Drops the tree's pending refresh: the debounce's `cancel`. */
+const PENDING_REFRESH = "cancel";
+/** The MCP server provider registration is a composite disposable. */
+const MCP_PROVIDER = "dispose";
 
 describe("activate", () => {
   test("a KB written by a newer Kibi gets the upgrade message and no features", async () => {
@@ -129,7 +159,7 @@ describe("activate", () => {
     const warnings: string[] = [];
     const { lines } = taggedMock({ root, warnings });
     const { activate } = await freshExtension();
-    const context = { subscriptions: [] as Array<{ tag?: string }> };
+    const context = { subscriptions: [] as Subscription[] };
     activate(context as never);
 
     const message =
@@ -144,7 +174,7 @@ describe("activate", () => {
     const root = workspaceRoot();
     const { lines, channels } = taggedMock({ root });
     const { activate } = await freshExtension();
-    const context = { subscriptions: [] as Array<{ tag?: string }> };
+    const context = { subscriptions: [] as Subscription[] };
     activate(context as never);
 
     expect(channels).toEqual(["Kibi"]);
@@ -155,13 +185,15 @@ describe("activate", () => {
     expect(lines.at(-1)).toBe("Kibi extension activation complete.");
     expect(tags(context.subscriptions)).toEqual([
       "output",
+      // The tree view subscribes it as it registers, ahead of the rest.
+      PENDING_REFRESH,
       "watch:.kb/{symbols.yaml,symbol-coordinates.yaml}",
       "watch:.kb/{symbols.yaml,symbol-coordinates.yaml}",
-      "watch:.kb/branches/**/kb.rdf",
+      "watch:.kb/branches/*/CURRENT",
       "onOpen",
       "kibi.showSignoff",
       "watch:.kb/briefs/signoff/latest.json",
-      "watch:.kb/branches/**/kb.rdf",
+      "watch:.kb/{branches/*/CURRENT,symbols.yaml,symbol-coordinates.yaml,requirements/*.md,scenarios/*.md,tests/*.md,adr/*.md,flags/*.md,events/*.md,facts/*.md}",
       "treeView",
       "kibi.refreshTree",
       "kibi.openEntity",
@@ -172,18 +204,39 @@ describe("activate", () => {
       "codeActions",
       "codeLens",
       "hover",
-      // The MCP server provider registration is a composite disposable.
-      undefined,
+      MCP_PROVIDER,
     ]);
+  });
+
+  test("disposing the subscriptions drops the tree's pending refresh", async () => {
+    const root = workspaceRoot();
+    const treeEvents: { fileChanged?: () => void; refreshes: number } = {
+      refreshes: 0,
+    };
+    taggedMock({ root, treeEvents });
+    const { activate } = await freshExtension();
+    const context = { subscriptions: [] as Subscription[] };
+    activate(context as never);
+    const pastDebounce = () =>
+      new Promise((resolve) => setTimeout(resolve, 600));
+
+    treeEvents.fileChanged?.();
+    await pastDebounce();
+    expect(treeEvents.refreshes).toBe(1);
+
+    treeEvents.fileChanged?.();
+    for (const subscription of context.subscriptions) subscription.dispose();
+    await pastDebounce();
+    expect(treeEvents.refreshes).toBe(1);
   });
 
   test("a host without the MCP provider API subscribes no registration for it", async () => {
     const root = workspaceRoot();
     taggedMock({ root, withoutMcpApi: true });
     const { activate } = await freshExtension();
-    const context = { subscriptions: [] as Array<{ tag?: string }> };
+    const context = { subscriptions: [] as Subscription[] };
     activate(context as never);
-    expect(context.subscriptions).toHaveLength(18);
+    expect(tags(context.subscriptions)).not.toContain(MCP_PROVIDER);
     expect(tags(context.subscriptions).at(-1)).toBe("hover");
   });
 
@@ -191,26 +244,28 @@ describe("activate", () => {
     const root = workspaceRoot();
     taggedMock({ root, failTraceability: true });
     const { activate } = await freshExtension();
-    const context = { subscriptions: [] as Array<{ tag?: string }> };
+    const context = { subscriptions: [] as Subscription[] };
     activate(context as never);
     expect(tags(context.subscriptions).slice(-3)).toEqual([
       "kibi.focusKnowledgeBase",
       "kibi.browseLinkedEntities",
-      // The MCP server provider registration is a composite disposable.
-      undefined,
+      MCP_PROVIDER,
     ]);
     // No traceability registration, not even an empty one, was subscribed.
     expect(context.subscriptions.every((entry) => entry !== undefined)).toBe(
       true,
     );
-    expect(context.subscriptions).toHaveLength(16);
+    // The subscriptions before the navigation commands are the ones of a full
+    // activation, the tree's pending refresh among them.
+    expect(tags(context.subscriptions)).toContain(PENDING_REFRESH);
+    expect(context.subscriptions).toHaveLength(17);
   });
 
   test("without a workspace it waits for a folder that resolves", async () => {
     const changeListeners: Array<() => void> = [];
     const { lines } = taggedMock({ changeListeners });
     const { activate } = await freshExtension();
-    const context = { subscriptions: [] as Array<{ tag?: string }> };
+    const context = { subscriptions: [] as Subscription[] };
     activate(context as never);
     expect(tags(context.subscriptions)).toEqual(["output", "onFolders"]);
     expect(lines.at(-1)).toBe(
@@ -234,24 +289,5 @@ describe("formatLensTitle labels", () => {
   test("the other category and unknown ones get plain labels", () => {
     expect(formatLensTitle({ other: ["X-1"] }, [])).toBe(" 1 other");
     expect(formatLensTitle({ widgets: ["W-1"] }, [])).toBe(" 1 widget");
-  });
-});
-
-describe("parseRdfRelationships", () => {
-  test("reads every predicate of every description block", () => {
-    const rdf = [
-      '<rdf:Description rdf:about="urn:kibi:entity/SYM-1">',
-      '  <kb:implements rdf:resource="http://kibi.dev/kb/entity/REQ-1"/>',
-      '  <kb:implements rdf:resource="kb:entity/REQ-2"/>',
-      "</rdf:Description>",
-      '<rdf:Description rdf:about="kb:entity/TEST-1">',
-      '  <kb:covered_by rdf:resource="kb:entity/REQ-3"/>',
-      "</rdf:Description>",
-    ].join("\n");
-    expect(parseRdfRelationships(rdf)).toEqual([
-      { relType: "implements", fromId: "SYM-1", toId: "REQ-1" },
-      { relType: "implements", fromId: "SYM-1", toId: "REQ-2" },
-      { relType: "covered_by", fromId: "TEST-1", toId: "REQ-3" },
-    ]);
   });
 });

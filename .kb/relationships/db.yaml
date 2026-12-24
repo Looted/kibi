@@ -580,3 +580,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-d0c3fb6fe62e
+  - type: implements
+    from: SYM-engine-client-rpc
+    to: REQ-kibi-engine-rpc-forwarding
+    created_at: 2026-12-23T04:44:22.299Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-0b2f3e3614c0
+  - type: covered_by
+    from: SYM-engine-client-rpc
+    to: TEST-kibi-engine-rpc-forwarding
+    created_at: 2026-12-23T04:44:22.335Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-2a9f66f54a93

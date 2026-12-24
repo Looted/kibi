@@ -496,3 +496,31 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-37009e24025e
+  - type: assumes
+    from: SCEN-NEG-kibi-test-plan-lists-every-symbol
+    to: FACT-NEG-test-plan-symbols-missing
+    created_at: 2026-12-23T23:55:14.819Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-f65f7b8ae253
+  - type: verified_by
+    from: SCEN-NEG-kibi-test-plan-lists-every-symbol
+    to: TEST-kibi-test-plan-derivation
+    created_at: 2026-12-23T23:55:14.856Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-85590eefacec
+  - type: implements
+    from: SYM-semantic-claim-entity-noun
+    to: REQ-kibi-adr-ledger-boundary
+    created_at: 2026-12-24T02:30:10.422Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-4d8c9ec3ed78
+  - type: covered_by
+    from: SYM-semantic-claim-entity-noun
+    to: TEST-kibi-adr-evidence-ladder
+    created_at: 2026-12-24T02:30:10.455Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-b43cca5dc392

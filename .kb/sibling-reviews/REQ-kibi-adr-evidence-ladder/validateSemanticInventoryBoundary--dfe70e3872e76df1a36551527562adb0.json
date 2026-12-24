@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-adr-evidence-ladder",
+  "sourceFile": "packages/cli/src/operations/semantic-advisor/ingestion-boundary.ts",
+  "symbol": "validateSemanticInventoryBoundary",
+  "verdict": "holds",
+  "testId": "TEST-kibi-adr-evidence-ladder",
+  "note": "It refuses an ADR ledger that misses a claim, so proved covers every claim of the statement; a matching ledger is kept.",
+  "statementHash": "sha256:45fbe5383af273d3d4dceaa78f1e3bd6a6ab97316224a204cbe35ff7afe0b81e",
+  "codeHash": "sha256:2ed2c260b8b87e3b691ce35f773d57dc48886d6674f80eb4af27117f60e50b44",
+  "recordedAt": "2026-12-24T02:32:33.207Z"
+}

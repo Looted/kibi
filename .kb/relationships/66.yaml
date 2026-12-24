@@ -342,6 +342,27 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-a1967b95a7ce
+  - type: implements
+    from: SYM-core-test-obligations-module
+    to: REQ-kibi-test-obligation-coverage
+    created_at: 2026-12-23T02:28:54.256Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-6e826db11ef3
+  - type: covered_by
+    from: SYM-core-test-obligations-module
+    to: TEST-kibi-test-obligation-coverage
+    created_at: 2026-12-23T02:28:54.359Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-a899eb649bf0
+  - type: covered_by
+    from: SYM-core-test-obligations-module
+    to: TEST-e2e-kibi-test-obligation-coverage
+    created_at: 2026-12-23T09:23:38.487Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-e76f960498ff
   - type: executable_for
     from: SYM-write-routes-harness-spelling-checks
     to: TEST-write-routes-awkward-points

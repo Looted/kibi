@@ -1059,6 +1059,16 @@ jobs:
         if: ${{ env.JUDGE_RANGE == 'true' }}
         run: bun install --frozen-lockfile
 
+      # The pre-commit hook's check over the pull request's range, for commits
+      # made without the hook. Part of this job so ci-required requires it.
+      - name: Forbid new coverage-only test files
+        if: ${{ env.JUDGE_RANGE == 'true' }}
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          git fetch --no-tags origin "+refs/heads/${BASE_REF}:refs/remotes/origin/${BASE_REF}"
+          bun scripts/check-no-new-coverage-tests.ts --base "origin/${BASE_REF}"
+
       - name: Use the pipeline-built SWI-Prolog
         if: ${{ env.JUDGE_RANGE == 'true' }}
         uses: ./.github/actions/use-bundled-swipl

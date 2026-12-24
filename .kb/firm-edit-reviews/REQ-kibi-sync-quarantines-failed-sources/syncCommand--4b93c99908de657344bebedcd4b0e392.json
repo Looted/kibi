@@ -4,11 +4,11 @@
   "sourceFile": "packages/cli/src/commands/sync.ts",
   "symbol": "syncCommand",
   "verdict": "keeps",
-  "note": "Only source hashes are computed once and membership uses sets; an explicit coordinate refresh skips the no-op path so no hash is reused across it, and quarantine is unchanged.",
+  "note": "An ADR with a ledger goes through the same boundary loop as a requirement: its failure quarantines that source alone, keeps its last compiled entity and still publishes the others. Computing source hashes once and using sets for membership leaves quarantine unchanged.",
   "statementHash": "sha256:41ec3b5033df82b15aec8a8060076d5cf3b114b5c8f959d6f70af215c10476df",
-  "codeHash": "sha256:f670f2c6c3c3c141df0ce717626cd5ffec4bfcc5e68a0be1d5a7558ee162b192",
-  "startLine": 648,
-  "endLine": 2001,
-  "codeLines": 1253,
-  "recordedAt": "2026-12-23T19:29:23.607Z"
+  "codeHash": "sha256:ee9988120319e772c729478a5b17809f1db4a897d6735fd62684d7d46334a277",
+  "startLine": 654,
+  "endLine": 2003,
+  "codeLines": 1249,
+  "recordedAt": "2026-12-24T04:46:32.219Z"
 }

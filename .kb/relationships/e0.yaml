@@ -559,6 +559,27 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-007ebaafeb25
+  - type: specified_by
+    from: REQ-kibi-test-obligation-coverage
+    to: SCEN-kibi-test-obligation-one-flip
+    created_at: 2026-12-23T02:28:27.543Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-cba0d0fc01c4
+  - type: requires_predicate
+    from: REQ-kibi-test-obligation-coverage
+    to: FACT-kibi-test-obligation-stated-values
+    created_at: 2026-12-23T02:35:31.307Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-c70f14cc4787
+  - type: specified_by
+    from: REQ-kibi-test-obligation-coverage
+    to: SCEN-kibi-test-obligation-unstated-values
+    created_at: 2026-12-23T09:24:27.134Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-c3ff1a5417af
   - type: constrains
     from: REQ-kibi-vocabulary-alignment-settings-v2
     to: FACT-kibi-vocabulary-alignment-settings-component

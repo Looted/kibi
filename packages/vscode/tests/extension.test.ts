@@ -3,10 +3,10 @@
  *
  * Exercises the real implementation (not an in-test mock) by:
  *  1. Mocking the `vscode` module (unavailable outside VS Code runtime)
- *  2. Writing a real kb.rdf fixture to a temp directory
+ *  2. Writing entity documents and a symbols manifest to a temp directory
  *  3. Calling the public getChildren() API and asserting correct tree structure
  *
- * This ensures that changes to RDF parsing or root-item grouping are caught.
+ * This ensures that changes to document parsing or root-item grouping are caught.
  */
 
 import { afterAll, afterEach, beforeEach, expect, mock, test } from "bun:test";
@@ -17,48 +17,12 @@ import { getVscodeMockModule, resetVscodeMock } from "./shared/vscode-mock";
 
 mock.module("vscode", () => getVscodeMockModule());
 
-// ---------------------------------------------------------------------------
-// Fixture RDF — two entities: one req, one scenario
-// ---------------------------------------------------------------------------
-const FIXTURE_RDF = `<?xml version="1.0" encoding="UTF-8"?>
-<rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"
-         xmlns:kb="http://kibi.dev/kb/">
-  <rdf:Description rdf:about="urn:kibi:entity/REQ-001">
-    <kb:id>REQ-001</kb:id>
-    <kb:type>req</kb:type>
-    <kb:title>Test Requirement</kb:title>
-    <kb:status rdf:resource="http://kibi.dev/kb/status/open"/>
-    <kb:tags></kb:tags>
-    <kb:source>.kb/requirements/REQ-001.md</kb:source>
-  </rdf:Description>
-  <rdf:Description rdf:about="urn:kibi:entity/SCEN-001">
-    <kb:id>SCEN-001</kb:id>
-    <kb:type>scenario</kb:type>
-    <kb:title>Test Scenario</kb:title>
-    <kb:status rdf:resource="http://kibi.dev/kb/status/draft"/>
-    <kb:tags></kb:tags>
-    <kb:source>.kb/scenarios/SCEN-001.md</kb:source>
-  </rdf:Description>
-  <rdf:Description rdf:about="urn:kibi:entity/SYM-001">
-    <kb:id>SYM-001</kb:id>
-    <kb:type>symbol</kb:type>
-    <kb:title>testSymbol</kb:title>
-    <kb:status rdf:resource="http://kibi.dev/kb/status/active"/>
-    <kb:tags></kb:tags>
-    <kb:source>.kb/symbols.yaml</kb:source>
-    <kb:implements rdf:resource="http://kibi.dev/kb/entity/REQ-001"/>
-  </rdf:Description>
-</rdf:RDF>`;
-
 let tmpDir: string;
 
 beforeEach(() => {
   resetVscodeMock();
   tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "kibi-vscode-test-"));
-  // Create the branch KB directory structure
-  const branchDir = path.join(tmpDir, ".kb", "branches", "develop");
-  fs.mkdirSync(branchDir, { recursive: true });
-  fs.writeFileSync(path.join(branchDir, "kb.rdf"), FIXTURE_RDF);
+  fs.mkdirSync(path.join(tmpDir, ".kb"), { recursive: true });
   fs.writeFileSync(
     path.join(tmpDir, ".kb", "manifest.json"),
     JSON.stringify({ paths: { symbols: ".kb/symbols.yaml" } }, null, 2),
@@ -202,64 +166,6 @@ test("symbol tree items open code and stay expandable for linked entities", asyn
     path.join(tmpDir, "src", "test.ts"),
     3,
   ]);
-});
-
-test("KibiTreeDataProvider still surfaces canonical markdown when kb.rdf is missing", async () => {
-  fs.rmSync(path.join(tmpDir, ".kb", "branches"), {
-    recursive: true,
-    force: true,
-  });
-
-  const { KibiTreeDataProvider } = await import("../src/treeProvider");
-  const provider = new KibiTreeDataProvider(tmpDir);
-  const roots = await provider.getChildren();
-
-  // Fallback still surfaces canonical .kb/ markdown + symbol manifest entities
-  expect(roots).toHaveLength(7);
-  expect(
-    roots.find((root) => root.label.startsWith("Requirements"))?.label,
-  ).toBe("Requirements (1)");
-  expect(roots.find((root) => root.label.startsWith("Scenarios"))?.label).toBe(
-    "Scenarios (1)",
-  );
-  expect(roots.find((root) => root.label.startsWith("Symbols"))?.label).toBe(
-    "Symbols (1)",
-  );
-  expect(roots.find((root) => root.label.startsWith("Tests"))?.label).toBe(
-    "Tests (0)",
-  );
-});
-
-test("KibiTreeDataProvider falls back to documentation entities when kb.rdf is symbol-only", async () => {
-  const symbolOnlyRdf = `<?xml version="1.0" encoding="UTF-8"?>
-<rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"
-         xmlns:kb="http://kibi.dev/kb/">
-  <rdf:Description rdf:about="urn:kibi:entity/SYM-001">
-    <kb:id>SYM-001</kb:id>
-    <kb:type>symbol</kb:type>
-    <kb:title>testSymbol</kb:title>
-    <kb:status rdf:resource="http://kibi.dev/kb/status/active"/>
-    <kb:tags></kb:tags>
-    <kb:source>.kb/symbols.yaml</kb:source>
-  </rdf:Description>
-</rdf:RDF>`;
-
-  fs.writeFileSync(
-    path.join(tmpDir, ".kb", "branches", "develop", "kb.rdf"),
-    symbolOnlyRdf,
-  );
-
-  const { KibiTreeDataProvider } = await import("../src/treeProvider");
-  const provider = new KibiTreeDataProvider(tmpDir);
-  const roots = await provider.getChildren();
-
-  const reqGroup = roots.find((r) => r.label.startsWith("Requirements"));
-  const scenGroup = roots.find((r) => r.label.startsWith("Scenarios"));
-  const symbolGroup = roots.find((r) => r.label.startsWith("Symbols"));
-
-  expect(reqGroup?.label).toBe("Requirements (1)");
-  expect(scenGroup?.label).toBe("Scenarios (1)");
-  expect(symbolGroup?.label).toBe("Symbols (1)");
 });
 
 test("KibiTreeDataProvider.getChildren returns empty array for empty workspaceRoot", async () => {

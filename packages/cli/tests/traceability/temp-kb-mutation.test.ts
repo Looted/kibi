@@ -126,6 +126,18 @@ async function assertionGoal(
 }
 
 describe("entity assertion goals", () => {
+  test("give an ADR its retired reason but no requirement-only field", async () => {
+    const fields = { retired_reason: "gone", rationale: "why" };
+    const adr = await assertionGoal(entity({ type: "adr", ...fields }));
+    expect(adr).toContain('retired_reason="gone"');
+    expect(adr).not.toContain("rationale=");
+    const scenario = await assertionGoal(
+      entity({ type: "scenario", ...fields }),
+    );
+    expect(scenario).not.toContain("retired_reason=");
+    expect(scenario).not.toContain("rationale=");
+  });
+
   test("carry the common fields", async () => {
     expect(await assertionGoal(entity({ type: "adr" }))).toBe(
       `kb_assert_entity_no_audit(adr, [${BASE}])`,
@@ -161,7 +173,7 @@ describe("entity assertion goals", () => {
     ).toBe(`kb_assert_entity_no_audit(adr, [${BASE}])`);
   });
 
-  test("carry requirement fields only for requirements", async () => {
+  test("carry claim fields for requirements and ADRs, the rest for requirements only", async () => {
     const req = {
       semantic_text: "st",
       logic_claims: ["c1", "c2"],
@@ -181,6 +193,9 @@ describe("entity assertion goals", () => {
     } as unknown as Partial<ExtractedEntity>;
     expect(await assertionGoal(entity(req))).toBe(
       `kb_assert_entity_no_audit(req, [${BASE}, semantic_text="st", logic_claims=[c1,c2], rests_on=["REQ-base","a b"], semantic_clauses=["cl","c2"], semantic_inventory_version="kibi.semantic-inventory.v1", semantic_source_field="title", semantic_source_hash="h", semantic_inventory="{\\"a\\":1}", pair_reviews="[{\\"b\\":2}]", approved_by="ab", approval_ref="ar", failure_side_waiver="fw", failure_side_waiver_approved_by="fa", rationale="r", exempts_claims=[e1,e2]])`,
+    );
+    expect(await assertionGoal(entity({ ...req, type: "adr" }))).toBe(
+      `kb_assert_entity_no_audit(adr, [${BASE}, semantic_text="st", logic_claims=[c1,c2], semantic_clauses=["cl","c2"], semantic_inventory_version="kibi.semantic-inventory.v1", semantic_source_field="title", semantic_source_hash="h", semantic_inventory="{\\"a\\":1}"])`,
     );
     expect(
       await assertionGoal(
@@ -222,6 +237,9 @@ describe("entity assertion goals", () => {
         entity({ type: "adr", firmness: "default" } as never),
       ),
     ).toBe(`kb_assert_entity_no_audit(adr, [${BASE}, firmness=default])`);
+    expect(await assertionGoal(entity({ ...floor, type: "adr" }))).toBe(
+      `kb_assert_entity_no_audit(adr, [${BASE}, proof_exempt=true, firmness=firm, required_evidence=asserted, proof_exempt_reason="pr", retired_reason="rr"])`,
+    );
     expect(await assertionGoal(entity({ ...floor, type: "scenario" }))).toBe(
       `kb_assert_entity_no_audit(scenario, [${BASE}])`,
     );

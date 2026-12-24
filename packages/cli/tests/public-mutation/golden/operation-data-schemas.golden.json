@@ -4070,6 +4070,87 @@
         "required": [
           "mode"
         ]
+      },
+      {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "mode",
+          "version",
+          "entityId",
+          "upsertSpecs",
+          "template"
+        ],
+        "properties": {
+          "mode": {
+            "const": "test-plan"
+          },
+          "version": {
+            "type": "string"
+          },
+          "entityId": {
+            "type": "string"
+          },
+          "entityType": {
+            "type": "string"
+          },
+          "language": {
+            "type": "string"
+          },
+          "summary": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "pagination": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "obligations": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": true
+            }
+          },
+          "forbiddenMockSymbols": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": true
+            }
+          },
+          "upsertSpecs": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": true
+            }
+          },
+          "activationSpecs": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": true
+            }
+          },
+          "skippedObligations": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": true
+            }
+          },
+          "nextSteps": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "template": {
+            "type": "object",
+            "additionalProperties": true
+          }
+        }
       }
     ]
   }

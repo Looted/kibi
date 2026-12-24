@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-vscode-source-to-kb",
+  "sourceFile": "packages/vscode/src/activation/treeView.ts",
+  "symbol": "registerTreeView",
+  "verdict": "not_applicable",
+  "note": "Registers only the sidebar tree; code actions, Quick Pick and Code Lens are registered elsewhere.",
+  "statementHash": "sha256:261262c88815a8b8d7061a88c1eb51f3df66295b97253f9fad703d934989d216",
+  "codeHash": "sha256:4604712364a1564e6eecb201c586f3ec9618f96d2a6f661801ec4146e18e8717",
+  "recordedAt": "2026-12-24T01:29:20.133Z"
+}

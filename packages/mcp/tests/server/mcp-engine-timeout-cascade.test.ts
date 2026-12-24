@@ -142,6 +142,7 @@ describe("MCP EngineClient timeout cascade regression", () => {
       handleKbDelete: async () => ({}) as never,
       handleKbFindGaps: async () => ({}) as never,
       handleKbGraph: async () => ({}) as never,
+      handleKbDeriveTestPlan: async () => ({}) as never,
       handleSparql: async () => ({}) as never,
       handleKbQuery: async () => ({}) as never,
       handleKbSearch: async () => ({}) as never,

@@ -461,3 +461,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-fb4df9cfab4c
+  - type: implements
+    from: SYM-rpc-protocol-forwarded-rpc-methods
+    to: REQ-kibi-engine-rpc-forwarding
+    created_at: 2026-12-23T04:44:29.213Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-264320ed1053
+  - type: covered_by
+    from: SYM-rpc-protocol-forwarded-rpc-methods
+    to: TEST-kibi-engine-rpc-forwarding
+    created_at: 2026-12-23T04:44:29.242Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-f106786a4cf2

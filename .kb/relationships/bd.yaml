@@ -412,6 +412,13 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-83cde594c65b
+  - type: executable_for
+    from: SYM-test-coverage-only-test-ratchet
+    to: TEST-coverage-only-test-ratchet
+    created_at: 2026-12-23T03:43:19.192Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-ce9c06ead2f8
   - type: verified_by
     from: REQ-shared-mcp-launch-plan-run-kibi
     to: TEST-agent-core-mcp-launch-plan
@@ -447,3 +454,31 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-111c64524f30
+  - type: implements
+    from: SYM-semantic-validate-inventory-boundary
+    to: REQ-kibi-complete-proposition-ledgers
+    created_at: 2026-12-24T02:30:14.656Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-3e076fff6c95
+  - type: implements
+    from: SYM-semantic-validate-inventory-boundary
+    to: REQ-kibi-adr-ledger-boundary
+    created_at: 2026-12-24T02:30:14.684Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-0776a99ed555
+  - type: covered_by
+    from: SYM-semantic-validate-inventory-boundary
+    to: TEST-kibi-proposition-complete-ingestion
+    created_at: 2026-12-24T02:30:14.705Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-1d0590f289c9
+  - type: covered_by
+    from: SYM-semantic-validate-inventory-boundary
+    to: TEST-kibi-adr-evidence-ladder
+    created_at: 2026-12-24T02:30:14.723Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-f88dd9760469

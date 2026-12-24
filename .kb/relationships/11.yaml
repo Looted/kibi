@@ -588,6 +588,20 @@ relationships:
     source: mcp://kibi/upsert
     id: rel-9a42dca34070
   - type: implements
+    from: SYM-derive-test-plan-derive-test-plan-command
+    to: REQ-kibi-test-plan-derivation
+    created_at: 2026-12-23T04:43:17.022Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-613e116ee22f
+  - type: covered_by
+    from: SYM-derive-test-plan-derive-test-plan-command
+    to: TEST-kibi-test-plan-derivation
+    created_at: 2026-12-23T04:43:17.071Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-cbbd1ca8bbea
+  - type: implements
     from: SYM-engine-legacy-windows-sidecar-path
     to: REQ-one-release-engine-client-windows-also
     created_at: 2026-12-22T21:39:23.036Z

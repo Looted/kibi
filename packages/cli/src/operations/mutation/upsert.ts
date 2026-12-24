@@ -34,6 +34,10 @@ import {
   assertSemanticInventoryBoundary,
 } from "../semantic-advisor/ingestion-boundary.js";
 import {
+  statesClaims,
+  underInventoryBoundary,
+} from "../semantic-advisor/shared.js";
+import {
   type SemanticAdvisorReceipt,
   type SemanticAdvisorReceiptSummary,
   semanticAdvisorReceiptSummary,
@@ -422,15 +426,19 @@ export type UpsertValidationOptions = Readonly<{
   readonly staged?: StagedUpsertState;
 }>;
 
-/** The semantic advisor result an upsert reports; no receipt for a non-requirement. */
+/**
+ * The semantic advisor result an upsert reports; no receipt for an entity
+ * whose ledger ingestion does not check.
+ */
 export type UpsertSemanticAnalysis = Readonly<{
   readonly receipt: SemanticAdvisorReceipt | null;
   readonly warnings: readonly string[];
 }>;
 
 /**
- * The semantic advisor analyses requirement prose: its propositions, claim
- * keys and inventory contract describe a requirement. Any other entity has no
+ * The semantic advisor analyses requirement prose, and the prose of an ADR
+ * that carries a ledger: its propositions, claim keys and inventory contract
+ * describe those. Any other entity has no
  * prose inventory, so analysing its title (the fallback prose) would report
  * claim keys nothing declares, for example a fact whose claim_key derives
  * from claim_text. Its upsert carries no receipt.
@@ -440,14 +448,17 @@ export function analyzeUpsertSemantics(
     readonly relationships: readonly RelationshipInput[];
   },
 ): UpsertSemanticAnalysis {
-  if (payload.type !== "req") return { receipt: null, warnings: [] };
+  if (!underInventoryBoundary(payload.type, payload.properties ?? {}))
+    return { receipt: null, warnings: [] };
   const semantic = analyzeSemanticAdvisorInput({ payload });
   assertSemanticInventoryBoundary(
     payload,
     payload.relationships,
     semantic.receipt,
   );
-  return semantic;
+  // The advisor's warnings guide a requirement towards the logic checks; an
+  // ADR states no requirement to make checkable.
+  return payload.type === "adr" ? { ...semantic, warnings: [] } : semantic;
 }
 
 export type UpsertValidation = Readonly<{
@@ -474,7 +485,7 @@ export type UpsertValidation = Readonly<{
  * decide.
  */
 function sendsPartialInventory(payload: UpsertInput): boolean {
-  if (payload.type !== "req") return false;
+  if (!statesClaims(payload.type)) return false;
   return isPartialSemanticInventory(payload.properties?.semantic_inventory);
 }
 

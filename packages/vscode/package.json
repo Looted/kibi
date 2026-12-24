@@ -19,7 +19,7 @@
     "coding-agent"
   ],
   "activationEvents": [
-    "onStartupFinished",
+    "workspaceContains:.kb/manifest.json",
     "onView:kibi-knowledge-base",
     "onCommand:kibi.focusKnowledgeBase",
     "onCommand:kibi.showSignoff"

@@ -895,6 +895,13 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-a7873a6fcb3c
+  - type: executable_for
+    from: SYM-test-plan-fixtures-obligation
+    to: TEST-kibi-test-plan-derivation
+    created_at: 2026-12-23T05:30:35.648Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-f51afb676647
   - type: implements
     from: SYM-prolog-bounded-query-cache-total-bytes
     to: REQ-prolog-bounded-query-cache
@@ -923,3 +930,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-6fe812a56f57
+  - type: implements
+    from: SYM-debounce-debounce
+    to: REQ-vscode-sidebar-kb-tree
+    created_at: 2026-12-24T01:28:30.831Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-7c9f91845c3c
+  - type: covered_by
+    from: SYM-debounce-debounce
+    to: TEST-e2e-vscode-extension-lifecycle
+    created_at: 2026-12-24T01:28:30.851Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-bab807f5c8ba

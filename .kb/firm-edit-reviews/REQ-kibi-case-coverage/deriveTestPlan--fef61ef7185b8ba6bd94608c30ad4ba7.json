@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-case-coverage",
+  "sourceFile": "packages/cli/src/operations/test-plan/derive-test-plan.ts",
+  "symbol": "deriveTestPlan",
+  "verdict": "keeps",
+  "note": "The function only drafts a test plan from the reported obligations; it decides no tested status, records and counts no waiver, and previews no edge case, so dropping its link leaves the case coverage gate unchanged.",
+  "statementHash": "sha256:1664443e585b621b59cc97b9163ba3a93f7cacb92592aac40824991d8c7e8f8f",
+  "codeHash": "removed",
+  "startLine": 0,
+  "endLine": 0,
+  "recordedAt": "2026-12-23T04:59:01.453Z"
+}

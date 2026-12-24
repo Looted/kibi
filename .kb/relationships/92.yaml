@@ -580,3 +580,38 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-f13a42a5f4b7
+  - type: verified_by
+    from: REQ-vscode-mcp-missing-server-warning
+    to: TEST-e2e-vscode-extension-lifecycle
+    created_at: 2026-12-24T01:32:35.330Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-38f79ca81c8f
+  - type: constrains
+    from: REQ-vscode-mcp-missing-server-warning
+    to: FACT-SUBJ-vscode-mcp-provider
+    created_at: 2026-12-24T01:35:09.751Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-b08c7599f676
+  - type: requires_property
+    from: REQ-vscode-mcp-missing-server-warning
+    to: FACT-vscode-mcp-missing-server-warning
+    created_at: 2026-12-24T01:35:09.806Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-0ca6bd8ced5c
+  - type: specified_by
+    from: REQ-vscode-mcp-missing-server-warning
+    to: SCEN-vscode-mcp-missing-server-warning
+    created_at: 2026-12-24T08:10:05.457Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-5f5e88997df0
+  - type: specified_by
+    from: REQ-vscode-mcp-missing-server-warning
+    to: SCEN-vscode-mcp-missing-server-warning-reject
+    created_at: 2026-12-24T08:10:05.506Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-7e781a8213f8

@@ -66,6 +66,12 @@ import {
 } from "./prolog/codec.js";
 import { BoundedQueryCache } from "./prolog/query-cache.js";
 import {
+  type EngineRpcMethod,
+  type EngineRpcParams,
+  type EngineRpcResponse,
+  FORWARDED_RPC_METHODS,
+} from "./prolog/rpc-protocol.js";
+import {
   decideStoreLockTakeover,
   isProcessAlive,
   noteDeadHolderBeforeAttach,
@@ -328,6 +334,7 @@ const READ_COMMAND_KINDS: ReadonlySet<string> = new Set([
   "check",
   "entities",
   "search",
+  "rpc",
 ]);
 
 /**
@@ -1723,6 +1730,22 @@ export class EngineClient {
     return this.request<T>({ method: "command", command }, signal);
   }
 
+  /**
+   * Run one forwarded read-only JSON-RPC method on the daemon's Prolog. No
+   * goal text crosses the socket; the daemon refuses any other method.
+   */
+  async rpc<M extends EngineRpcMethod>(
+    method: M,
+    params: EngineRpcParams<M>,
+  ): Promise<EngineRpcResponse<M>> {
+    return this.command<EngineRpcResponse<M>>({
+      version: 1,
+      kind: "rpc",
+      method,
+      params,
+    });
+  }
+
   async queryBatch(goals: readonly string[]): Promise<PrologQueryResult> {
     const normalized = goals.map((goal) => goal.trim().replace(/\.+\s*$/, ""));
     return this.query(`rdf_transaction((${normalized.join(", ")}))`);
@@ -3053,6 +3076,17 @@ export async function runEngineDaemon(requestedOptions: {
           throw new Error("engine.command must use version 1");
         }
         switch (command.kind) {
+          case "rpc": {
+            const method = command.method as EngineRpcMethod;
+            if (!FORWARDED_RPC_METHODS.has(method)) {
+              throw new Error(
+                `Kibi engine does not forward the RPC method '${command.method}'; it forwards only read-only methods`,
+              );
+            }
+            return prolog.rpc(method, command.params as never, {
+              readOnly: true,
+            });
+          }
           case "status":
             // Attachment-identity and freshness checks run before client
             // operations start; keep them unbounded while still retrying if a

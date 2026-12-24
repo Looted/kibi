@@ -657,6 +657,20 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-9c0a111168a5
+  - type: assumes
+    from: SCEN-kibi-test-strength-text-mutation
+    to: FACT-test-strength-forbidden-text-mutation
+    created_at: 2026-12-23T09:31:26.064Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-7fd14057793b
+  - type: verified_by
+    from: SCEN-kibi-test-strength-text-mutation
+    to: TEST-kibi-test-strength-primitives
+    created_at: 2026-12-23T09:31:26.270Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-05ec60b7b948
   - type: implements
     from: SYM-cap-plugin-semantic-signal-kinds-eb004334
     to: REQ-capability-plugin-vocabulary-v2

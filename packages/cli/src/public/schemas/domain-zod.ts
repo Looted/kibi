@@ -147,7 +147,12 @@ const RELATIONSHIP_METADATA_FIELDS = [
 
 type RelationshipEndpoint = DomainEntityType | "_";
 
-const VALID_RELATIONSHIP_RULES: ReadonlyArray<
+/**
+ * The endpoint types each relationship accepts; `_` is any entity type. The
+ * Prolog schema is generated from this table and the Markdown and symbol
+ * manifest extractors check link directions against it.
+ */
+export const VALID_RELATIONSHIP_RULES: ReadonlyArray<
   readonly [
     DomainRelationshipType,
     RelationshipEndpoint,
@@ -159,9 +164,12 @@ const VALID_RELATIONSHIP_RULES: ReadonlyArray<
   ["depends_on", "req", "req"],
   ["executable_for", "symbol", "test"],
   ["specified_by", "req", "scenario"],
+  ["specified_by", "adr", "scenario"],
   ["verified_by", "req", "test"],
+  ["verified_by", "adr", "test"],
   ["verified_by", "scenario", "test"],
   ["validates", "test", "req"],
+  ["validates", "test", "adr"],
   ["validates", "test", "scenario"],
   ["implements", "symbol", "req"],
   ["covered_by", "symbol", "test"],
@@ -172,9 +180,13 @@ const VALID_RELATIONSHIP_RULES: ReadonlyArray<
   ["publishes", "symbol", "event"],
   ["consumes", "symbol", "event"],
   ["constrains", "req", "fact"],
+  ["constrains", "adr", "fact"],
   ["requires_property", "req", "fact"],
+  ["requires_property", "adr", "fact"],
   ["requires_predicate", "req", "fact"],
+  ["requires_predicate", "adr", "fact"],
   ["requires_rule", "req", "fact"],
+  ["requires_rule", "adr", "fact"],
   [
     "assumes",
     "scenario",
@@ -362,43 +374,43 @@ export const ENTITY_FIELD_SCHEMAS = {
   semantic_text: field(z.string(), {
     prologType: "string",
     codec: "string",
-    scope: ["req"],
+    scope: ["req", "adr"],
     prologOptional: true,
   }),
   logic_claims: field(stringList(), {
     prologType: "list",
     codec: "string_list",
-    scope: ["req"],
+    scope: ["req", "adr"],
     prologOptional: true,
   }),
   semantic_clauses: field(stringList(), {
     prologType: "list",
     codec: "string_list",
-    scope: ["req"],
+    scope: ["req", "adr"],
     prologOptional: true,
   }),
   semantic_inventory_version: field(z.string(), {
     prologType: "string",
     codec: "string",
-    scope: ["req"],
+    scope: ["req", "adr"],
     prologOptional: true,
   }),
   semantic_source_field: field(z.string(), {
     prologType: "string",
     codec: "string",
-    scope: ["req"],
+    scope: ["req", "adr"],
     prologOptional: true,
   }),
   semantic_source_hash: field(z.string(), {
     prologType: "string",
     codec: "string",
-    scope: ["req"],
+    scope: ["req", "adr"],
     prologOptional: true,
   }),
   semantic_inventory: field(jsonRecord(), {
     prologType: "list_or_json",
     codec: "json",
-    scope: ["req"],
+    scope: ["req", "adr"],
     prologOptional: true,
   }),
   pair_reviews: field(jsonRecord(), {
@@ -415,13 +427,13 @@ export const ENTITY_FIELD_SCHEMAS = {
   proof_exempt: field(z.boolean(), {
     prologType: "boolean",
     codec: "boolean",
-    scope: ["req"],
+    scope: ["req", "adr"],
     prologOptional: true,
   }),
   proof_exempt_reason: field(z.string(), {
     prologType: "string",
     codec: "string",
-    scope: ["req"],
+    scope: ["req", "adr"],
     prologOptional: true,
   }),
   retired_reason: field(z.string(), {
@@ -430,7 +442,7 @@ export const ENTITY_FIELD_SCHEMAS = {
     ],
     prologType: "string",
     codec: "string",
-    scope: ["req"],
+    scope: ["req", "adr"],
     prologOptional: true,
   }),
   approved_by: field(z.string(), {
@@ -512,7 +524,7 @@ export const ENTITY_FIELD_SCHEMAS = {
     ],
     prologType: "atom",
     codec: "atom",
-    scope: ["req"],
+    scope: ["req", "adr"],
     prologOptional: true,
   }),
   expects: field(scenarioExpectsSchema, {
@@ -951,9 +963,13 @@ export function deriveRelationshipJsonSchema(): Record<string, unknown> {
 /** A value as the TypeScript literal Biome would format it. */
 function literal(value: unknown, indent: string, used: number): string {
   if (Array.isArray(value)) {
-    const items = value.map((item) => JSON.stringify(item));
+    const items = value.map((item) =>
+      Array.isArray(item)
+        ? literal(item, `${indent}  `, indent.length + 2)
+        : literal(item, indent, 0),
+    );
     const flat = `[${items.join(", ")}]`;
-    if (used + flat.length + 1 <= 80) return flat;
+    if (used + flat.length + 1 <= 80 && !flat.includes("\n")) return flat;
     return `[\n${items.map((item) => `${indent}  ${item},`).join("\n")}\n${indent}]`;
   }
   if (value !== null && typeof value === "object") {
@@ -963,6 +979,13 @@ function literal(value: unknown, indent: string, used: number): string {
       return `${prefix}${literal(item, `${indent}  `, prefix.length)},`;
     });
     return `{\n${lines.join("\n")}\n${indent}}`;
+  }
+  if (
+    typeof value === "string" &&
+    value.includes('"') &&
+    !value.includes("'")
+  ) {
+    return `'${JSON.stringify(value).slice(1, -1).replaceAll('\\"', '"')}'`;
   }
   return JSON.stringify(value);
 }
@@ -977,6 +1000,7 @@ export function generateDomainTables(): string {
     "// GENERATED FROM domain-zod.ts — DO NOT EDIT.",
     "// Run `bun --filter @getkibi/cli run schema:generate` to regenerate.",
     'import type { DomainFieldMeta } from "./domain-codec.js";',
+    'import type { DomainRelationshipType } from "./domain-zod.js";',
     "",
     declare(
       "ENTITY_FIELD_CODEC",
@@ -988,6 +1012,12 @@ export function generateDomainTables(): string {
       "RELATIONSHIP_JSON_SCHEMA",
       "Readonly<Record<string, unknown>>",
       deriveRelationshipJsonSchema(),
+    ),
+    "",
+    declare(
+      "VALID_RELATIONSHIP_RULES",
+      "ReadonlyArray<\n  readonly [DomainRelationshipType, string, string, (readonly string[])?]\n>",
+      VALID_RELATIONSHIP_RULES,
     ),
     "",
   ].join("\n");

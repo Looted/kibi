@@ -606,6 +606,20 @@ relationships:
     source: mcp://kibi/upsert
     id: rel-f2112565714e
   - type: implements
+    from: SYM-core-adr-proof-module
+    to: REQ-kibi-adr-evidence-ladder
+    created_at: 2026-12-23T03:58:05.291Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-07058634af09
+  - type: covered_by
+    from: SYM-core-adr-proof-module
+    to: TEST-kibi-adr-evidence-ladder
+    created_at: 2026-12-23T03:58:05.361Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-42881b35c1be
+  - type: implements
     from: SYM-runtime-load-klsm-bundle
     to: REQ-optional-getkibi-plugin-local-semantic-plugin
     created_at: 2026-12-21T22:15:43.048Z

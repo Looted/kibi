@@ -8,13 +8,17 @@
  * (init, authored entities, symbols manifest, sync), then activates the bundle
  * through the VS Code API boundary and drives the sidebar tree, symbol
  * navigation from the tree to real file/line coordinates, code lenses over the
- * indexed source, and the context-on-open KB discovery surface.
+ * indexed source (resolved title and linked-entity Quick Pick), a tree refresh
+ * after a file change, and the context-on-open KB discovery surface. It also
+ * checks that activation warns of a missing MCP server only when the
+ * provider's resolver finds none.
  *
  * Run via `bun run documentation/tests/e2e/vscode-extension-lifecycle.e2e.ts`.
  */
 import { spawnSync } from "node:child_process";
 import {
   chmodSync,
+  copyFileSync,
   mkdirSync,
   mkdtempSync,
   readFileSync,
@@ -168,9 +172,11 @@ Fixture test for the extension lifecycle chain.
   - id: SYM-FEATURE-HELLO
     title: featureHello
     sourceFile: src/feature.ts
-    links:
+    relationships:
       - type: implements
         target: REQ-E2E-001
+      - type: covered_by
+        target: TEST-E2E-001
     status: active
 `,
   );
@@ -193,17 +199,21 @@ Fixture test for the extension lifecycle chain.
   );
 
   // ── 3. Drive the built artifact against the real workspace ────────────────
-  const driver = run(BUN, [
-    join(
-      REPO_ROOT,
-      "documentation",
-      "tests",
-      "e2e",
-      "vscode-extension-driver.ts",
-    ),
-    sandbox,
-    distPath,
-  ]);
+  const driver = run(
+    BUN,
+    [
+      join(
+        REPO_ROOT,
+        "documentation",
+        "tests",
+        "e2e",
+        "vscode-extension-driver.ts",
+      ),
+      sandbox,
+      distPath,
+    ],
+    { env: { PATH: `${binDir}:${process.env.PATH ?? ""}` } },
+  );
   const driverOutput = (driver.stdout ?? "").trim().split("\n").pop() ?? "";
   let result: DriverResult | undefined;
   try {
@@ -215,6 +225,55 @@ Fixture test for the extension lifecycle chain.
     driver.status === 0 && result?.ok === true,
     `extension driver failed:\n${driver.stdout ?? ""}\n${driver.stderr ?? ""}`,
   );
+  // ── 4. The missing-server warning agrees with the provider's resolver ──────
+  // kibi.mcp.serverPath is unset in both workspaces.
+  const activationWarnings = (workspace: string): string[] => {
+    const activation = run(BUN, [
+      join(
+        REPO_ROOT,
+        "documentation",
+        "tests",
+        "e2e",
+        "vscode-mcp-warning-driver.ts",
+      ),
+      workspace,
+      distPath,
+    ]);
+    const output = (activation.stdout ?? "").trim().split("\n").pop() ?? "";
+    assert(
+      activation.status === 0 && output.startsWith("["),
+      `activation failed:\n${activation.stdout ?? ""}\n${activation.stderr ?? ""}`,
+    );
+    return (JSON.parse(output) as string[]).filter((message) =>
+      message.includes("MCP server"),
+    );
+  };
+
+  const bare = join(sandbox, "bare");
+  const checkout = join(sandbox, "checkout");
+  for (const workspace of [bare, checkout]) {
+    mkdirSync(join(workspace, ".kb"), { recursive: true });
+    copyFileSync(
+      join(sandbox, ".kb", "manifest.json"),
+      join(workspace, ".kb", "manifest.json"),
+    );
+  }
+  // A source checkout's own MCP server, which node_modules/.bin does not link.
+  const serverBin = join(checkout, "packages", "mcp", "bin");
+  mkdirSync(serverBin, { recursive: true });
+  writeFileSync(join(serverBin, "kibi-mcp"), "");
+
+  const found = activationWarnings(checkout);
+  assert(
+    found.length === 0,
+    `activation must not warn about a server the provider finds, got ${JSON.stringify(found)}`,
+  );
+  const missing = activationWarnings(bare);
+  assert(
+    missing.length === 1 && missing[0]?.includes("was not found"),
+    `activation must warn when the provider finds no server, got ${JSON.stringify(missing)}`,
+  );
+
   console.log(
     `vscode extension e2e: all stages passed (${JSON.stringify(result?.evidence)})`,
   );

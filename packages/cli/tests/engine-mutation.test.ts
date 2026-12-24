@@ -43,6 +43,7 @@ import {
   enginePackageVersions,
   enginePidPath,
   enginePublicationLockPath,
+  engineRequestKind,
   engineSidecarPath,
   engineSocketPath,
   engineStartDiagnostic,
@@ -2560,6 +2561,52 @@ describe("engine commands", () => {
   const command = (fields: Record<string, unknown>) => ({
     method: "command",
     command: { version: 1, ...fields },
+  });
+
+  test("forward a read-only RPC method and refuse any other", async () => {
+    const daemon = await startDaemon();
+    await settled(daemon);
+    const forwarded = spyOn(PrologProcess.prototype, "rpc").mockImplementation(
+      async () => ({ ok: true, result: {} }) as never,
+    );
+    expect(
+      result(
+        await daemon.request(
+          command({ kind: "rpc", method: "get_entity", params: { id: "R" } }),
+        ),
+      ),
+    ).toStrictEqual({ ok: true, result: {} });
+    expect(forwarded.mock.calls).toStrictEqual([
+      ["get_entity", { id: "R" }, { readOnly: true }],
+    ]);
+    expect(
+      err(await daemon.request(command({ kind: "rpc", method: "save" }))),
+    ).toBe(
+      "Kibi engine does not forward the RPC method 'save'; it forwards only read-only methods",
+    );
+    expect(forwarded.mock.calls).toHaveLength(1);
+    expect(engineRequestKind(command({ kind: "rpc" }) as never)).toBe("read");
+  });
+
+  test("a client sends a typed read as an rpc command", async () => {
+    const sent = spyOn(EngineClient.prototype, "command").mockImplementation(
+      async () => ({ ok: true }) as never,
+    );
+    const client = new EngineClient({
+      workspaceRoot: tempDir("kibi-ws-"),
+      branch: "main",
+    });
+    await client.rpc("get_entity", { id: "R" });
+    expect(sent.mock.calls).toStrictEqual([
+      [
+        {
+          version: 1,
+          kind: "rpc",
+          method: "get_entity",
+          params: { id: "R" },
+        },
+      ],
+    ]);
   });
 
   test("require version 1 and a known kind", async () => {

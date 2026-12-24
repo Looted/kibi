@@ -566,7 +566,7 @@ function validateSemanticInventorySubjects(
 }
 
 /**
- * proof_exempt parks a current requirement outside E2E-proof scope. Without a
+ * proof_exempt parks a current requirement or ADR outside E2E-proof scope. Without a
  * reason the requirement would disappear from the proof ladder silently, so
  * the exemption only exists with its justification attached (mirrored in
  * requirement_proof.pl, which ignores an exemption without a reason).
@@ -574,13 +574,13 @@ function validateSemanticInventorySubjects(
 function validateProofExemptionPairing(
   entity: Readonly<Record<string, unknown>>,
 ): void {
-  // The schema admits proof_exempt only on a req, as a boolean.
+  // The schema admits proof_exempt only on a req or adr, as a boolean.
   if (entity.proof_exempt !== true) return;
   const reason = entity.proof_exempt_reason;
   if (typeof reason !== "string" || reason.trim() === "") {
     throw new KbRejection(
       "ENTITY_VALIDATION_FAILED",
-      "Entity validation failed: proof_exempt requires a non-empty proof_exempt_reason explaining why the requirement is outside E2E-proof scope",
+      `Entity validation failed: proof_exempt requires a non-empty proof_exempt_reason explaining why the ${entity.type === "adr" ? "ADR" : "requirement"} is outside E2E-proof scope`,
       [{ rule: "required", field: "proof_exempt_reason" }],
     );
   }

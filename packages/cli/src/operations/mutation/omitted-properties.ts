@@ -38,6 +38,13 @@ const NOT_INHERITED = new Set([
   "proof_receipts",
   "claim_key",
   "text_ref",
+]);
+
+/**
+ * The proposition ledger. Kibi derives a requirement's on every write, so it
+ * is not inherited there; an ADR's is authored, so an update keeps it.
+ */
+const REQUIREMENT_LEDGER = new Set([
   "semantic_text",
   "semantic_clauses",
   "semantic_inventory",
@@ -67,6 +74,7 @@ export async function withStoredOmittedProperties(
   for (const [key, value] of Object.entries(stored)) {
     if (value === undefined || value === null) continue;
     if (NOT_INHERITED.has(key) || !isUpsertEntityProperty(key)) continue;
+    if (input.type !== "adr" && REQUIREMENT_LEDGER.has(key)) continue;
     if (properties[key] !== undefined) continue;
     inherited[key] = value;
   }

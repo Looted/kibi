@@ -521,3 +521,24 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-aecf62354664
+  - type: implements
+    from: SYM-inventory-rederive-apply-inventory-rederivation-dropping-grounding
+    to: REQ-kibi-schema6-migration-v2
+    created_at: 2026-12-24T03:51:00.166Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-44a7c920c120
+  - type: covered_by
+    from: SYM-inventory-rederive-apply-inventory-rederivation-dropping-grounding
+    to: TEST-kibi-schema6-migration
+    created_at: 2026-12-24T03:51:00.198Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-da6afc0f0ed9
+  - type: covered_by
+    from: SYM-inventory-rederive-apply-inventory-rederivation-dropping-grounding
+    to: TEST-kibi-schema6-migration-cli
+    created_at: 2026-12-24T03:51:00.213Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-98072650e45f

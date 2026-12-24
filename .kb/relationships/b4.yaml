@@ -685,6 +685,41 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-e494c321bc51
+  - type: constrains
+    from: REQ-kibi-adr-ledger-boundary
+    to: FACT-kibi-adr-evidence-subject
+    created_at: 2026-12-24T02:27:53.489Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-a12d2280b210
+  - type: requires_property
+    from: REQ-kibi-adr-ledger-boundary
+    to: FACT-kibi-adr-ledger-matches-statement
+    created_at: 2026-12-24T02:27:53.528Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-ef14728c12f0
+  - type: specified_by
+    from: REQ-kibi-adr-ledger-boundary
+    to: SCEN-kibi-adr-ledger-matches-statement
+    created_at: 2026-12-24T02:27:53.586Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-80c5fdba1068
+  - type: specified_by
+    from: REQ-kibi-adr-ledger-boundary
+    to: SCEN-kibi-adr-ledger-drifted
+    created_at: 2026-12-24T02:27:53.636Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-fb10593aebec
+  - type: verified_by
+    from: REQ-kibi-adr-ledger-boundary
+    to: TEST-kibi-adr-evidence-ladder
+    created_at: 2026-12-24T02:27:53.655Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-bf568eff1d5b
   - type: requires_property
     from: REQ-yaml-kibi-rewrites-keep-every-timestamp
     to: FACT-kibi-yaml-rewrite-untouched-timestamps-changed

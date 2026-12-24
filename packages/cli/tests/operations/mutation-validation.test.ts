@@ -139,11 +139,41 @@ describe("retired requirement validation", () => {
   test("rejects retired_reason on a non-requirement", () => {
     expect(() =>
       retired({ retired_reason: "Removed on 2026-10-30." }, "scenario"),
-    ).toThrow(/retired_reason is only valid on req entities/);
+    ).toThrow(/retired_reason is only valid on req and adr entities/);
   });
 
   test("leaves a retired status on another entity type to the schema", () => {
     expect(retired({}, "fact").entity.status).toBe("retired");
+  });
+});
+
+describe("ADR evidence fields", () => {
+  const at = new Date("2026-11-11T00:00:00.000Z");
+  const adr = (extra: Record<string, unknown>) =>
+    validateUpsertInput(
+      {
+        type: "adr",
+        id: "ADR-ONE",
+        properties: { title: "one", status: "accepted", ...extra },
+      },
+      at,
+    );
+
+  test("accepts an evidence floor, firmness and an exemption with a reason", () => {
+    const fields = {
+      firmness: "default",
+      required_evidence: "proved",
+      proof_exempt: true,
+      proof_exempt_reason: "Process rule.",
+      logic_claims: ["CLAIM-0123456789ABCDEF"],
+    };
+    expect(adr(fields).entity).toMatchObject(fields);
+  });
+
+  test("rejects a requirement-only field on an ADR", () => {
+    expect(() => adr({ rationale: "because" })).toThrow(
+      /rationale is only valid on req entities/,
+    );
   });
 });
 

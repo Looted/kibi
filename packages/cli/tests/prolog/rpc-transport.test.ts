@@ -175,5 +175,67 @@ describe("PrologProcess.rpc live SWI-Prolog J-frame transport", () => {
     if (retracted.ok) {
       expect(retracted.result.retracted).toBe(1);
     }
+
+    const obligations = await prolog.rpc("derive_obligations", {
+      entityId: "REQ-rpc-1",
+      limit: 12,
+      offset: 0,
+    });
+    expect(obligations.ok).toBe(true);
+    if (obligations.ok) {
+      expect(obligations.result.entityId).toBe("REQ-rpc-1");
+      expect(obligations.result.limit).toBe(12);
+      expect(obligations.result.totalObligations).toBe(0);
+      expect(obligations.result.previewLimitReached).toBe(false);
+    }
+  });
+
+  test("derive_obligations covers an order obligation only from the pair a scenario assumes", async () => {
+    const kbDir = mkdtempSync(path.join(os.tmpdir(), "kibi-rpc-obligations-"));
+    tempDirs.push(kbDir);
+    writeFileSync(
+      path.join(kbDir, "storage.json"),
+      JSON.stringify({ format: "kibi.rdf-journal.v1" }),
+      "utf8",
+    );
+    const prolog = new PrologProcess({ oneShot: false, readConnections: 2 });
+    processes.push(prolog);
+    await prolog.start();
+    const attach = await prolog.query(`kb_attach('${escapeAtom(kbDir)}')`);
+    expect(attach.success).toBe(true);
+
+    const fact = (id: string, operator: string, members: string) =>
+      `kb_assert_entity(fact, [id='${id}', title="F", status=active, fact_kind=property_value, subject_key="job", property_key="transitions", operator=${operator}, value_type=set, value_set=[${members}], claim_key="${id}", claim_text="t", created_at="2026-12-22T00:00:00Z", updated_at="2026-12-22T00:00:00Z", source="test://${id}"])`;
+    const entity = (type: string, id: string, extra: string) =>
+      `kb_assert_entity(${type}, [id='${id}', title="E", ${extra}, created_at="2026-12-22T00:00:00Z", updated_at="2026-12-22T00:00:00Z", source="test://${id}"])`;
+    const seed = await prolog.queryBatch([
+      entity("req", "REQ-order", "status=open"),
+      fact("FACT-order", "eq", '"open -> in-review"'),
+      fact("FACT-reverse", "includes", '"in-review -> open"'),
+      entity("scenario", "SCEN-reverse", "status=active, expects=rejection"),
+      "kb_assert_relationship(requires_property, 'REQ-order', 'FACT-order', [])",
+      "kb_assert_relationship(specified_by, 'REQ-order', 'SCEN-reverse', [])",
+      "kb_assert_relationship(assumes, 'SCEN-reverse', 'FACT-reverse', [])",
+    ]);
+    expect(seed.success).toBe(true);
+
+    const response = await prolog.rpc("derive_obligations", {
+      entityId: "REQ-order",
+      dimensions: ["state_order"],
+    });
+    expect(response.ok).toBe(true);
+    if (response.ok) {
+      expect(
+        response.result.obligations.map((o) => [o.generator, o.coverage]),
+      ).toEqual([
+        ["state_allowed_transition", "uncovered"],
+        ["state_forbidden_transition", "covered"],
+      ]);
+    }
+
+    const unknown = await prolog.rpc("derive_obligations", {
+      entityId: "REQ-absent",
+    });
+    expect(unknown.ok).toBe(false);
   });
 });
