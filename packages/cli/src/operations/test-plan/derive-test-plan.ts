@@ -228,7 +228,9 @@ function buildUpsertSpecs(input: DeriveTestPlanInput): {
     } else if ((obl.assumptions ?? []).length === 0) {
       skipped.push({
         obligationId: obl.obligationId,
-        reason: "no facts can state this case",
+        reason: obl.searchLimitReached
+          ? "no assumptions were found within the search limit; a person states them"
+          : "no facts can state this case",
       });
     } else {
       drafted.push(obl);
@@ -318,6 +320,7 @@ function buildUpsertSpecs(input: DeriveTestPlanInput): {
 const NEXT_STEPS = [
   "Apply upsertSpecs one by one, in order, with kb_upsert.",
   "Save the template and replace each failing body with a check that runs the real code; do not mock a listed symbol.",
+  "An assumed fact states a situation, not a rule: ignore a kb_upsert warning that asks to update a requirement to its value.",
   "Replace <a value outside the set>, where an assumed fact holds it, with a real value the set does not list.",
   "Draft scenarios do not count as coverage and are not linked yet: once the drafted test passes, apply activationSpecs, in order, with kb_upsert. A linked scenario counts in the entity's proof, so kibi check can report evidence-floor until its test has a passing receipt.",
 ] as const;

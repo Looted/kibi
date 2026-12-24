@@ -1995,9 +1995,11 @@ To use it:
 3. Save `template.content` and replace each failing body with a check that runs the real code.
 4. Once the test passes, apply `activationSpecs`, in order. They set the scenarios and the test to `active` and link the scenarios from the requirement or ADR.
 
+`kb_upsert` can warn, on an assumed property fact, that a requirement should be updated to its value. An assumed fact states a situation, not a rule, so that warning does not apply to it.
+
 Drafts do not count as coverage, and are not linked until step 4: every scenario linked with `specified_by` counts in the entity's proof, a draft included, so a link without a passing receipt can lower its evidence level and make `kibi check` report `evidence-floor`. After step 4, run `kibi prove` for the test.
 
-A scenario is drafted as `success` only when no fact refuses its values. A value that another fact or rule of the same requirement or ADR refuses is drafted as `rejection`. An obligation has no outcome when the facts contradict each other, when a fact that would refuse the value applies only at certain times, or when another current requirement refuses it. Those, and the obligations no fact can state, are listed in `skippedObligations` with the reason, for a person to decide.
+A scenario is drafted as `success` only when no fact refuses its values. A value that another fact or rule of the same requirement or ADR refuses is drafted as `rejection`. An obligation has no outcome when the facts contradict each other, when a fact that would refuse the value applies only at certain times, or when another current requirement refuses it. A rule witness has no outcome when another rule of the same action predicts the opposite under its facts, since Kibi states no priority between rules (see [the proof ladder](proof-ladder.md#multi-dimensional-test-obligations)). Those, the obligations no fact can state, and those whose facts were not found within the search limit, are listed in `skippedObligations` with the reason, for a person to decide.
 
 The JSON form, and the MCP tool, is `kb_model` with `mode: "test-plan"`:
 

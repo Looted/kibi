@@ -101,6 +101,23 @@ describe("deriveTestPlan", () => {
     );
   });
 
+  test("says when the search for assumptions stopped at its bound", () => {
+    const { skippedObligations } = plan({
+      obligationsReport: report([
+        obligation("OBL-000000000006", {
+          assumptions: [],
+          searchLimitReached: true,
+        }),
+      ]),
+    });
+
+    expect(skippedObligations[0]?.reason).toContain("search limit");
+  });
+
+  test("says that an assumed fact asks for no requirement change", () => {
+    expect(plan().nextSteps.join(" ")).toContain("kb_upsert warning");
+  });
+
   test("shares one fact between scenarios that assume the same thing", () => {
     const result = plan({
       obligationsReport: report([

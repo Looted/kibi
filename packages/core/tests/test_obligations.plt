@@ -999,4 +999,245 @@ test(a_rule_of_the_requirement_refuses_values_too, [
     assertion(memberchk("eq 0"-success, Predicted)),
     drafts_are_feasible('REQ-rule').
 
+% --- A rule witness is resolved against the other rules ---
+
+open_rule(Req, Id, Kind, Modality, Body) :-
+    body_json(Body, Json),
+    (   Kind == constraint
+    ->  Head = ''
+    ;   Head = '"head":{"kind":"atom","name":"access","args":[{"kind":"var","name":"U","type":"user"}]},'
+    ),
+    format(string(Ir),
+           '{"version":"kibi.logic.v1","kind":"~w","modality":"~w",~w"body":~w,"exceptions":[],"variables":[{"name":"U","type":"user"}]}',
+           [Kind, Modality, Head, Json]),
+    atom_string(Id, Key),
+    fixture_entity(fact, Id, [fact_kind=rule, rule_name="r", rule_schema_id="S",
+                              rule_hash="h", semantic_key="k", rule_ir=Ir,
+                              claim_key=Key, claim_text="rule"]),
+    fixture_rel(requires_rule, Req, Id).
+
+% The outcome of each witness of Id's obligations, by the facts it states.
+rule_outcomes(Req, Id, Outcomes) :-
+    requirement_test_obligations(Req, _{limit: 200, dimensions: [logic_mcdc]}, Report),
+    findall(Stated-Outcome,
+            ( member(O, Report.obligations), O.factIds == [Id],
+              findall(Name-Polarity,
+                      ( member(A, O.assumptions),
+                        atom_string(Name, A.predicate_name), Polarity = A.polarity ),
+                      Stated0),
+              msort(Stated0, Stated),
+              Outcome = O.predicted ),
+            Outcomes0),
+    msort(Outcomes0, Outcomes).
+
+test(a_rule_of_the_opposite_outcome_leaves_a_witness_open, [
+    setup(fixture_kb_open(Dir)), cleanup(fixture_kb_close(Dir))
+]) :-
+    fixture_entity(req, 'REQ', []),
+    open_rule('REQ', 'R-permit', rule, permit, any([admin, owner])),
+    open_rule('REQ', 'R-forbid', rule, forbid, admin),
+    rule_outcomes('REQ', 'R-permit', Permit),
+    assertion(memberchk([admin-assert, owner-deny]-unspecified, Permit)),
+    assertion(memberchk([admin-deny, owner-assert]-success, Permit)),
+    assertion(memberchk([admin-deny, owner-deny]-rejection, Permit)),
+    rule_outcomes('REQ', 'R-forbid', Forbid),
+    assertion(memberchk([admin-assert]-unspecified, Forbid)),
+    % Nothing permits a user who is not an admin and states no owner.
+    assertion(memberchk([admin-deny]-unspecified, Forbid)),
+    requirement_test_obligations('REQ', _{limit: 200}, Report),
+    once(( member(O, Report.obligations), sub_string(O.get(unresolved, ""), _, _, _, "R-forbid") )).
+
+test(oblige_assert_and_constraint_rules_are_resolved_alike, [
+    forall(member(Kind-Modality, [rule-oblige, rule-assert, constraint-permit])),
+    setup(fixture_kb_open(Dir)), cleanup(fixture_kb_close(Dir))
+]) :-
+    fixture_entity(req, 'REQ', []),
+    open_rule('REQ', 'R-one', Kind, Modality, admin),
+    open_rule('REQ', 'R-forbid', rule, forbid, admin),
+    rule_outcomes('REQ', 'R-one', One),
+    assertion(memberchk([admin-assert]-unspecified, One)),
+    rule_outcomes('REQ', 'R-forbid', Forbid),
+    (   Kind == rule
+    ->  assertion(memberchk([admin-assert]-unspecified, Forbid))
+    ;   % A met constraint allows nothing by itself.
+        assertion(memberchk([admin-assert]-rejection, Forbid))
+    ).
+
+test(another_requirements_rule_leaves_a_predicted_success_open, [
+    setup(fixture_kb_open(Dir)), cleanup(fixture_kb_close(Dir))
+]) :-
+    fixture_entity(req, 'REQ', []),
+    fixture_entity(req, 'REQ-other', []),
+    fixture_entity(req, 'REQ-old', [status=deprecated]),
+    open_rule('REQ', 'R-permit', rule, permit, admin),
+    open_rule('REQ-old', 'R-old', rule, forbid, admin),
+    rule_outcomes('REQ', 'R-permit', Alone),
+    assertion(memberchk([admin-assert]-success, Alone)),
+    open_rule('REQ-other', 'R-other', rule, forbid, admin),
+    open_rule('REQ-other', 'R-apart', rule, forbid, owner),
+    rule_outcomes('REQ', 'R-permit', Both),
+    assertion(memberchk([admin-assert]-unspecified, Both)),
+    assertion(memberchk([admin-deny]-rejection, Both)).
+
+test(a_rule_on_a_condition_the_facts_cannot_state_leaves_success_open, [
+    setup(fixture_kb_open(Dir)), cleanup(fixture_kb_close(Dir))
+]) :-
+    fixture_entity(req, 'REQ', []),
+    open_rule('REQ', 'R-permit', rule, permit, admin),
+    open_rule('REQ', 'R-counted', rule, forbid, all([admin, compare])),
+    rule_outcomes('REQ', 'R-permit', Outcomes),
+    assertion(memberchk([admin-assert]-unspecified, Outcomes)),
+    requirement_test_obligations('REQ', _{limit: 200}, Report),
+    once(( member(O, Report.obligations),
+           sub_string(O.get(unresolved, ""), _, _, _, "cannot state") )).
+
+% No two obligations assume the same facts and expect opposite outcomes.
+test(one_set_of_facts_is_never_drafted_both_ways) :-
+    Facts = [_{fact_kind: predicate, predicate_name: p}],
+    test_obligations:consistent_outcomes(
+        [ _{assumptions: Facts, predicted: success, coverage: uncovered, scenarios: []},
+          _{assumptions: Facts, predicted: rejection, coverage: covered, scenarios: ['S']},
+          _{assumptions: [], predicted: success, coverage: uncovered, scenarios: []}
+        ],
+        [First, Second, Third]),
+    assertion(First.predicted == unspecified),
+    assertion(Second.coverage-Second.scenarios == unspecified-[]),
+    assertion(Third.predicted == success).
+
+% A rule whose head names one user, and a constraint with an exception.
+headed_rule(Req, Id, Modality, Argument, Body) :-
+    body_json(Body, Json),
+    format(string(Ir),
+           '{"version":"kibi.logic.v1","kind":"rule","modality":"~w","head":{"kind":"atom","name":"access","args":[~w]},"body":~w,"exceptions":[],"variables":[{"name":"U","type":"user"}]}',
+           [Modality, Argument, Json]),
+    atom_string(Id, Key),
+    fixture_entity(fact, Id, [fact_kind=rule, rule_name="r", rule_schema_id="S",
+                              rule_hash="h", semantic_key="k", rule_ir=Ir,
+                              claim_key=Key, claim_text="rule"]),
+    fixture_rel(requires_rule, Req, Id).
+
+test(rules_of_another_head_are_left_alone, [
+    setup(fixture_kb_open(Dir)), cleanup(fixture_kb_close(Dir))
+]) :-
+    Root = '{"kind":"const","value":"root","type":"user"}',
+    Guest = '{"kind":"const","value":"guest","type":"user"}',
+    Anyone = '{"kind":"var","name":"U","type":"user"}',
+    fixture_entity(req, 'REQ', []),
+    headed_rule('REQ', 'R-root', permit, Root, admin),
+    headed_rule('REQ', 'R-guest', forbid, Guest, admin),
+    rule_outcomes('REQ', 'R-root', Apart),
+    assertion(memberchk([admin-assert]-success, Apart)),
+    headed_rule('REQ', 'R-anyone', forbid, Anyone, admin),
+    % The forbid rule reads the user it acts on, root here, of whom the facts
+    % say nothing; a user of its own may be root.
+    rule_outcomes('REQ', 'R-root', Met),
+    assertion(memberchk([admin-assert]-success, Met)),
+    rule_outcomes('REQ', 'R-anyone', Anywhere),
+    assertion(memberchk([admin-assert]-unspecified, Anywhere)).
+
+test(an_excepted_constraint_objects_to_nothing, [
+    setup(fixture_kb_open(Dir)), cleanup(fixture_kb_close(Dir))
+]) :-
+    fixture_entity(req, 'REQ', []),
+    open_rule('REQ', 'R-permit', rule, permit, admin),
+    body_json(owner, Body),
+    body_json(admin, Exception),
+    format(string(Ir),
+           '{"version":"kibi.logic.v1","kind":"constraint","modality":"permit","body":~w,"exceptions":[~w],"variables":[{"name":"U","type":"user"}]}',
+           [Body, Exception]),
+    fixture_entity(fact, 'R-owned', [fact_kind=rule, rule_name="r", rule_schema_id="S",
+                                     rule_hash="h", semantic_key="o", rule_ir=Ir,
+                                     claim_key="CLAIM-OWNED", claim_text="rule"]),
+    fixture_rel(requires_rule, 'REQ', 'R-owned'),
+    rule_outcomes('REQ', 'R-permit', Outcomes),
+    assertion(memberchk([admin-assert]-success, Outcomes)).
+
+% A quiet default that names a constant is raised only by that constant.
+test(a_default_on_a_constant_is_raised_by_that_constant_alone) :-
+    Root = const(root, user),
+    Guest = const(guest, user),
+    Vector = [ lit(neg, atom(default, holds, [Root, var('X', user)])),
+               lit(pos, atom(default, seen, [var('X', user)])),
+               any([ lit(pos, atom(default, holds, [Guest, Root])),
+                     lit(pos, atom(default, holds, [Root, Guest])) ]) ],
+    Vector = [Quiet|_],
+    test_obligations:rule_assumptions(witness(Vector, [Quiet]), Facts),
+    findall(Args, ( member(Fact, Facts), Args = Fact.predicate_args ), Stated),
+    assertion(memberchk([guest, root], Stated)).
+
+test(an_obligation_past_the_search_bound_is_marked) :-
+    test_obligations:with_search_limit(limit, _{predicted: success}, Marked),
+    assertion(Marked.searchLimitReached == true).
+
+% --- The search for a witness's facts is bounded ---
+
+pred(Name, Argument, lit(pos, atom(default, Name, [Argument]))).
+
+named(Format, N, Name) :- format(atom(Name), Format, [N]).
+
+% enabled(root), admin(root) or member(X), Raising clauses that offer an
+% admin before something else, and Plain unrelated clauses, unless admin(X).
+wide_witness(Plain, Raising, witness(Vector, [Quiet])) :-
+    Root = const(root, user),
+    X = var('X', user),
+    Quiet = lit(neg, atom(default, admin, [X])),
+    pred(enabled, Root, Enabled),
+    pred(admin, Root, Admin),
+    pred(member, X, Member),
+    findall(any([Left, Right]),
+            ( between(1, Raising, N),
+              named('u~w', N, User), pred(admin, const(User, user), Left),
+              named('spare~w', N, Spare), pred(Spare, Root, Right) ),
+            Shared),
+    findall(any([Left, Right]),
+            ( between(1, Plain, N),
+              named('opt~w', N, Opt), pred(Opt, Root, Left),
+              named('alt~w', N, Alt), pred(Alt, Root, Right) ),
+            Others),
+    append([[Enabled, any([Admin, Member]), Quiet], Shared, Others], Vector).
+
+test(forty_disjunctions_are_searched_quickly,
+     [forall(member(Raising-Plain, [0-40, 40-0, 20-20]))]) :-
+    wide_witness(Plain, Raising, Witness),
+    call_with_time_limit(10,
+                         test_obligations:rule_assumptions(Witness, Facts, Search)),
+    assertion(Search == complete),
+    length(Facts, Count),
+    assertion(Count =:= 2 + Plain + Raising).
+
+% As the report asks it, for every witness of a rule near its size limit.
+test(a_rule_near_its_size_limit_is_answered_quickly, [
+    setup(fixture_kb_open(Dir)), cleanup(fixture_kb_close(Dir))
+]) :-
+    findall(any([A, B]),
+            ( between(1, 26, N), named('opt~w', N, A), named('alt~w', N, B) ),
+            Clauses),
+    body_json(all([any([x, y])|Clauses]), Body),
+    body_json(any([x, z]), Exception),
+    format(string(Exceptions), '[~w]', [Exception]),
+    rule_requirement('REQ', Body, Exceptions),
+    call_with_time_limit(60, mcdc_report(Report)),
+    assertion(Report.totalObligations > 50).
+
+% Nine pigeons, eight holes: no facts exist, and finding that out takes more
+% steps than a search may take.
+test(a_search_past_its_bound_says_so) :-
+    findall(any(Holes),
+            ( between(1, 9, Pigeon),
+              findall(all(Literals),
+                      ( between(1, 8, Hole), pigeon(Pigeon, Hole, Literals) ),
+                      Holes) ),
+            Vector),
+    call_with_time_limit(60,
+                         test_obligations:rule_assumptions(witness(Vector, []), Facts, Search)),
+    assertion(Facts-Search == []-limit).
+
+% The pigeon in the hole: the hole holds it and denies every other one.
+pigeon(Pigeon, Hole, Literals) :-
+    findall(lit(Sign, atom(default, held, [const(Key, t)])),
+            ( between(1, 9, Other),
+              format(atom(Key), '~w-~w', [Other, Hole]),
+              ( Other == Pigeon -> Sign = pos ; Sign = neg ) ),
+            Literals).
+
 :- end_tests(test_obligations).

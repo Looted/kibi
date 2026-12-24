@@ -275,8 +275,11 @@ changes no proof status.
   witnesses that need the same values are one obligation. A scenario covers one
   when its assumed predicate facts state those values under one binding of the
   rule's variables; it need not deny an `unless` condition the body does not
-  mention. `compare`, `count` and `temporal` conditions cannot be stated that
-  way, so obligations that need them are `unspecified`. Each such expression is
+  mention. A witness lists the predicate facts found for it, or none. The
+  search for them, and each check of a scenario against a rule, is bounded at
+  500,000 Prolog inferences; past it the obligation lists no facts and carries
+  `searchLimitReached`. `compare`, `count` and `temporal` conditions cannot be
+  stated that way, so obligations that need them are `unspecified`. Each such expression is
   an independent condition: two comparisons that contradict each other are not
   detected, so a witness may ask for both.
   - A rule under `forbid` or `deny` predicts `rejection` where it applies and
@@ -296,8 +299,24 @@ changes no proof status.
   `a → b`. A scenario covers one by assuming exactly that pair (the reversed
   pair for a negative). A missing predecessor is `unspecified`.
 
-A predicted `success` is checked against every fact that speaks of the
-assumed values, as scenario-feasibility compares them (sets by their members):
+Kibi states no priority between rules, so a rule witness keeps its outcome only
+while no other rule predicts the opposite under the facts it assumes. A rule
+refuses where it predicts `rejection` (a `forbid` or `deny` rule that applies,
+a `permit` rule that does not, a broken constraint), and allows where a
+`permit`, `oblige` or `assert` rule applies; a prohibition that does not apply
+objects to nothing. The rules compared are those of the same head (the same
+predicate, constants that agree, overlapping scope and validity; a rule without
+a head restricts every action): every other rule of the requirement or ADR
+and, for a predicted `success`, the rules of other current requirements that
+read a predicate the facts state. A condition the facts do not state takes its
+quiet value; when the answer hangs on a `compare`, `count` or `temporal`
+condition, a rule that reads an assumed predicate leaves the outcome open. Such
+a witness is `unspecified`, and `unresolved` names the rule. Obligations that
+would assume the same facts and expect opposite outcomes are `unspecified`
+too.
+
+A predicted `success` of a property obligation is checked against every fact
+that speaks of the assumed values, as scenario-feasibility compares them (sets by their members):
 when the requirement's own facts or rules refuse them it is `rejection`, and
 when the facts contradict each other, apply only at certain times, or another
 current requirement refuses the values, it is `unspecified`. The obligation's

@@ -13,6 +13,8 @@
 - The same holds for an ADR that claims a property. <!-- test: packages/cli/tests/consumer/derive-test-plan.test.ts::applies the plan of an ADR that claims a property -->
 - A value that another fact of the requirement or ADR refuses is never drafted as `success`. <!-- test: packages/cli/tests/consumer/derive-test-plan.test.ts::applies the plan of an ADR that claims a property -->
 - An obligation whose value another current requirement refuses is skipped, with the reason. <!-- test: packages/cli/tests/consumer/derive-test-plan.test.ts::drafts no success for a value another fact refuses -->
+- Kibi states no priority between rules: a rule witness whose outcome another rule of the same action contradicts under the assumed facts is `unspecified`, and names that rule.
+- The search for a rule witness's facts is bounded; an obligation past the bound says so and drafts nothing.
 - The templates for TypeScript, Python, Rust and Prolog hold one failing test per open obligation. <!-- test: packages/cli/tests/consumer/derive-test-plan.test.ts::writes a template that fails until implemented -->
 - `--uncovered-only` filters before paging, and the JSON route answers with the same plan as the command. <!-- test: packages/cli/tests/consumer/derive-test-plan.test.ts::pages only uncovered obligations and answers the JSON route alike -->
 - A `--limit` outside 1-200, a negative `--offset`, an entity that is not a requirement or ADR and an unknown id are refused. <!-- test: packages/cli/tests/consumer/derive-test-plan.test.ts::refuses bad paging, other entity types and unknown ids -->
