@@ -239,6 +239,38 @@ describe("validateUpsertForCommit", () => {
     });
   });
 
+  test("derives spans from the planned or stored entity and reports what it filled", async () => {
+    stored = { id: "FACT-a", from: "store" };
+    const read: unknown[] = [];
+    spies.push(
+      spyOn(requirementSemantics, "withClaimSpans").mockImplementation(
+        async (input, entity) => {
+          read.push(await entity());
+          return { input, filled: ["semantic_inventory[0].span"] };
+        },
+      ),
+      spyOn(omitted, "withReplacedValueType").mockImplementation(
+        async (input) => ({ input, filled: ["value_type"] }),
+      ),
+    );
+    const result = await upsertModule.validateUpsertForCommit(
+      payload(),
+      context(),
+    );
+    expect(result.derivedFields).toStrictEqual([
+      { field: "semantic_inventory[0].span", action: "filled" },
+      { field: "value_type", action: "filled" },
+    ]);
+    const planned = { id: "FACT-a", from: "plan" };
+    await upsertModule.validateUpsertForCommit(payload(), context(), {
+      staged: {
+        entities: new Map([["FACT-a", planned]]),
+        relationships: [],
+      },
+    });
+    expect(read).toStrictEqual([stored, planned]);
+  });
+
   test("judges a linked symbol against its stored or staged state", async () => {
     stored = { id: "FACT-a", sourceFile: "src/a.ts" };
     await upsertModule.validateUpsertForCommit(payload(), context());

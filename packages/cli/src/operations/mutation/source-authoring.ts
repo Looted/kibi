@@ -665,9 +665,9 @@ function replacedValueFields(
   entity: Readonly<Record<string, unknown>>,
 ): string[] {
   const fields = Object.keys(TYPED_VALUE_FIELDS);
-  return type === "fact" && fields.some((field) => entity[field] !== undefined)
-    ? fields.filter((field) => entity[field] === undefined)
-    : [];
+  const states =
+    type === "fact" && fields.some((field) => entity[field] !== undefined);
+  return fields.filter((field) => states && entity[field] === undefined);
 }
 
 function renderEntityDocument(

@@ -2092,6 +2092,7 @@ describe("a statement version at another length", () => {
       `${hex}0`,
       `md5:${hex}`,
       `${VERSION} sha256:`,
+      `${hex.slice(0, 8)}sha256:${hex.slice(8)}`,
     ]) {
       expect(
         await refusal(root, [entry({ statementVersion })]),
@@ -2118,6 +2119,23 @@ describe("a reviews retry is never all the caller has to do", () => {
       entry({ note: " " }),
     ])
       expect((await retryOfReviews([review]))?.partial).toBe(true);
+  });
+
+  test("a holds refusal shows the statement on one line", async () => {
+    const root = workspace();
+    write(
+      root,
+      ".kb/requirements/REQ-key-expiry.md",
+      requirement("REQ-key-expiry").replaceAll(
+        STATEMENT,
+        "'API  keys must expire ninety days after they are created.  '",
+      ),
+    );
+    expect(
+      await refusal(root, [
+        entry({ verdict: "holds", requestQuote: "Keep it." }),
+      ]),
+    ).toContain(`]: ${STATEMENT} If nothing contradicts it`);
   });
 
   test("a symbol nothing implements in the file says no review is due", async () => {

@@ -525,7 +525,8 @@ function readWorkspaceText(absolute: string): string | undefined {
  * algorithm prefix, or a prefix of it at least as long as the shown version.
  */
 function namesStatement(given: string | undefined, statement: string): boolean {
-  const hex = given?.toLowerCase().replace(/^sha256:/, "") ?? "";
+  if (given === undefined) return false;
+  const hex = given.toLowerCase().replace(/^sha256:/, "");
   return (
     hex.length >= firmEditStatementVersion(statement).length &&
     firmEditStatementHash(statement).startsWith(`sha256:${hex}`)
