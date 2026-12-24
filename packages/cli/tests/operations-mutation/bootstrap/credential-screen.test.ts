@@ -1424,3 +1424,51 @@ describe("credentialContextLines: the line that answers a password", () => {
     ]);
   });
 });
+
+describe("looksLikeCredentialText: no exception on a line with a value", () => {
+  it.each([
+    "The adminPass must be Hunter-Owl-22.",
+    "The dbPass setting must be Marlin-Fox-31.",
+    "The httpAuth value must be Osprey-Tan-58.",
+    "The basicAuth header must be Walrus-Kiwi-63.",
+    "The proxyAuth must be Hunter-Owl-22.",
+    "The masterPw must be Lynx-Corn-12.",
+    "The masterPW must be Lynx-Corn-12.",
+    "The Algolia search token must be Heron-Lime-74.",
+    "The HF model token must be Bison-Plum-85.",
+    "The cached token must be Yak-Fig-96 for CI.",
+    "The input token must be Hunter-Owl-22.",
+    "The v2 token must be Hunter-Owl-22.",
+    "The App1 token must be set to Hunter-Owl-22.",
+    "The auth flow must use Eel-Oat-118 as the shared value.",
+    "The auth module must use Eel-Oat-118.",
+    "The auth.json must hold Mole-Bean-34.",
+    "Keep Mole-Bean-34 in src/auth/ for now.",
+    "The KeyStore must be opened with Mole-Bean-34.",
+    "The TEST-PIN record holds Mole-Bean-34.",
+    "Search tokens use Mole-Bean-34.",
+    "The httpAuth value must be Welcome123.",
+    "The httpAuth value is Welcome123.",
+    "The httpAuth value set  to `Welcome123`.",
+    "The httpAuth value = **Welcome123**",
+    "The httpAuth value:Welcome123",
+    "The httpAuth value: 'Welcome123'.",
+    "httpAuth is one thing and must be Welcome123.",
+  ])("withholds %s", (line) => {
+    expect(looksLikeCredentialText(line)).toBe(true);
+  });
+
+  it.each([
+    "The auth middleware must run on node22.",
+    "The route must use requireAuth on postgres15.",
+    "The token usage must stay under 4k on gpt4.",
+    "The OAuth handler must use Mole-Bean-34.",
+    "The compass needs Mole-Bean-34.",
+    "The httpAuth value must be configured.",
+    "The httpAuth value must be OAuth2.",
+    "The bypassed gate uses Mole-Bean-34.",
+    "Runs take 34k tokens.",
+  ])("keeps %s", (line) => {
+    expect(looksLikeCredentialText(line)).toBe(false);
+  });
+});

@@ -529,6 +529,41 @@ describe("kibi plan-bootstrap and documentation that holds credentials", () => {
     expect(data.suppressedCandidates).toEqual([]);
   });
 
+  test("makes no exception for a line that holds a value", () => {
+    // Each pair is a line and the text of it that must appear nowhere.
+    const withheld = [
+      ["The adminPass must be Hunter-Owl-22 in staging.", "Hunter-Owl"],
+      ["The dbPass setting must be Marlin-Fox-31.", "Marlin-Fox"],
+      ["The smtpPass value should be Pelican-Jade-47.", "Pelican-Jade"],
+      ["The httpAuth value must be Osprey-Tan-58.", "Osprey-Tan"],
+      ["The basicAuth header must be Walrus-Kiwi-63.", "Walrus-Kiwi"],
+      ["The Algolia search token must be Heron-Lime-74.", "Heron-Lime"],
+      ["The HF model token must be Bison-Plum-85.", "Bison-Plum"],
+      ["The cached token must be Yak-Fig-96 for CI.", "Yak-Fig"],
+      ["The auth module secret must be Gnu-Rye-107.", "Gnu-Rye"],
+      ["The auth flow must use Eel-Oat-118 as the shared value.", "Eel-Oat"],
+      ["The masterPw must be Lynx-Corn-12.", "Lynx-Corn"],
+      ["The jdbcPassword must be Moose-Rice-23.", "Moose-Rice"],
+      ["The auth.json must hold Mole-Bean-34.", "Mole-Bean"],
+      ["The v2 token must be Finch-Nut-56.", "Finch-Nut"],
+      ["The App1 token must be set to Alder-Moth-6.", "Alder-Moth"],
+      ["The proxyAuth must be Ember-Lynx-3.", "Ember-Lynx"],
+      ["The input token must be Cardo-Rio-5.", "Cardo-Rio"],
+    ] as const;
+    const data = planFor(["# Config", "", ...withheld.map(([line]) => line)]);
+
+    const answer = JSON.stringify(data);
+    for (const [, text] of withheld) expect(answer).not.toContain(text);
+    expect(data.suppressedCandidates).toEqual(
+      withheld.map((_, index) => ({
+        candidateId: "",
+        sourcePath: `docs/operations.md#L${index + 3}`,
+        entityType: "",
+        reason: "credential_like",
+      })),
+    );
+  });
+
   test("plans rules that name no credential", () => {
     const rules = [
       "Sessions must expire after one hour.",

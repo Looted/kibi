@@ -35,7 +35,7 @@ const NAMES = [
   "secret",
   "cred(?:ential)?",
   // Not the tokens a model reads or a search index holds.
-  "(?<!(?:output|input|prompt|completion|model|search|cached|reasoning)[\\s_-])(?<!\\d[km]?\\s)token(?!s?[\\s_-](?:usage|index|budget|count))",
+  "(?<!(?:output|input|prompt|completion|model|search|cached|reasoning)[\\s_-])(?<!\\d[km]?\\s(?=tokens))token(?!s?[\\s_-](?:usage|index|budget|count))",
   "bearer",
   "mot[\\s-]de[\\s-]passe",
 ];
@@ -108,6 +108,19 @@ const NAMED_IN_PROSE_RES = [
 // path such as "src/auth/" or the code named "auth middleware".
 const AUTH_RE =
   /(?<![A-Za-z/\\-])(?:auth(?![a-z/\\-]|\.[a-z]|\s+(?:middleware|module|layer|guard|flow)\b)|authorization\s*:)/i;
+// The exceptions above, for the words "key store", "PIN", "auth" and "token",
+// and names that end in "Auth", "Pass" or "Pw". On a line that holds a value,
+// each of them names a credential.
+const NAMES_BESIDE_A_VALUE_RES = [
+  /(?<![A-Za-z])key(?:pair|file|store)s?(?![a-z])/i,
+  /(?<![A-Za-z])PINs?(?![A-Za-z])/,
+  /(?<![A-Za-z-])auth(?![a-z-])/i,
+  /(?<!\p{L})tokens?(?!\p{L})/iu,
+  /[a-z](?:Auth|Pass|Pw|PW)(?![a-z])/,
+];
+// What a line says something is: what follows "=", ":", "is", "be" or "set to".
+const VALUE_GIVEN_RE =
+  /(?:[:=]|\b(?:be|is|set\s+to)\b)\s*["'`*_]*([^\s"'`*,;|]+)/gi;
 // A tag in a list, "- auth".
 const AUTH_TAG_RE = /^\s*(?:-\s+)?auth\s*$/;
 // The camelCase spellings of a credential's name: "apiKey", "clientSecret".
@@ -363,6 +376,19 @@ function isSecretSetTo(value: string): boolean {
 }
 
 /**
+ * True when the line holds a word shaped as a password, or says that something
+ * is a strong value.
+ */
+function holdsValue(line: string): boolean {
+  return (
+    holdsPasswordShaped(line, false) ||
+    [...line.matchAll(VALUE_GIVEN_RE)].some((match) =>
+      isSecretSetTo(trimmed(match[1] as string)),
+    )
+  );
+}
+
+/**
  * True when a documentation heading or line may write out a credential: it
  * names one, signs in with something that reads as a value, or holds an issued
  * key, a URL password, a long random run or a value given to a bare "key".
@@ -377,6 +403,8 @@ export function looksLikeCredentialText(text: string): boolean {
     CREDENTIAL_URL_RE.test(text) ||
     ISSUED_KEY_RE.test(text) ||
     NAMED_IN_PROSE_RES.some((name) => name.test(words)) ||
+    (NAMES_BESIDE_A_VALUE_RES.some((name) => name.test(plain)) &&
+      holdsValue(plain)) ||
     (AUTH_RE.test(words) && !AUTH_TAG_RE.test(words)) ||
     FOREIGN_NAMES_RE.test(plain) ||
     (CLAVE_RE.test(plain) && CLAVE_VALUE_RE.test(plain)) ||
