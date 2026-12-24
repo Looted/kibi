@@ -900,7 +900,7 @@ describe("looksLikeCredentialText: words that have other uses", () => {
     "Users sign in with GitHub/GitLab.",
     "The app redirects to Dashboard/Overview.",
     "Login supports TOTP / WebAuthn.",
-    "root set to 'PaSsword'.",
+    "root set to 'PaSswyrd'.",
     "root: eu-west-1",
     "root: us-gov-east-1",
     "root: backups-2024",
@@ -1092,6 +1092,9 @@ describe("credentialContextLines", () => {
     "ubuntu-22.04",
     "python3.11",
     "802.11ax",
+    "argon2id",
+    "argon2i",
+    "argon2",
     "m5.12xlarge",
     "ab5.large",
     "m55.large",
@@ -1105,7 +1108,9 @@ describe("credentialContextLines", () => {
     "docs/setup2",
     "minutes",
   ])("reads %s as no password", (word) => {
-    expect(held("## Admin password", `Run it on ${word}.`)).toEqual([]);
+    expect(held("## Admin password", "Intro.", `Run it on ${word}.`)).toEqual(
+      [],
+    );
   });
 
   it.each([
@@ -1224,5 +1229,198 @@ describe("credentialContextLines", () => {
     expect(held("| user | password |", "|---|---|", "| ops | plain |")).toEqual(
       [2],
     );
+  });
+});
+
+describe("looksLikeCredentialText: code names, model tokens and paths", () => {
+  it.each([
+    "The apiKey must rotate.",
+    "The stripeApiKey: see the vault.",
+    "The awsAccessKey must rotate.",
+    "The oldPrivateSeed must rotate.",
+    "The auth is basic.",
+    "Use basic auth",
+    "auth: see the vault.",
+    "KEY PAIR is mounted.",
+    "The apiKeys must rotate.",
+    "The accessKey must rotate.",
+    "The secretKey must rotate.",
+    "The clientSecret must rotate.",
+    "The authToken must rotate.",
+    "The accessToken must rotate.",
+    "The dbPassword must rotate.",
+    "The dbPasswd must rotate.",
+    "The dbPwd is set.",
+    "The dbPassphrase must rotate.",
+    "The dbPasscode must rotate.",
+    "The userCredential must rotate.",
+    "The privateSeed must rotate.",
+    "The API token must rotate.",
+    "Send tokens to the vault.",
+    "The npm auth for CI must rotate.",
+    "Set auth to the value.",
+    "Auth: see the vault.",
+    "Authorization: see the vault.",
+    "Keep the key store safe.",
+    "Keep the keystore safe.",
+    "Keep the Keystore safe.",
+    "Keep the key-File safe.",
+    "Keep the Key Pairs safe.",
+    "KEY-STORE is mounted.",
+    "KEYPAIRS are mounted.",
+    "The PIN must be 1234.",
+    "The SIM_PIN must be 1234.",
+  ])("withholds %s", (line) => {
+    expect(looksLikeCredentialText(line)).toBe(true);
+  });
+
+  it.each([
+    "The API must use requireAuth.",
+    "Mock it with skipAuth() in tests.",
+    "The KeyStore.rotate method must exist.",
+    "The APIKeyStoreLike class must exist.",
+    "auth",
+    "- auth",
+    "  -  auth  ",
+    "Files live in src/auth/ today.",
+    "Files live in src\\auth\\login.ts today.",
+    "Read auth/login first.",
+    "Read auth.json first.",
+    "The auth middleware must run.",
+    "The auth  middleware must run.",
+    "The auth module must load.",
+    "The auth layer must load.",
+    "The auth guard must run.",
+    "The auth flow must finish.",
+    "The OAuth flow must finish.",
+    "Count output tokens per run.",
+    "Count input_tokens per run.",
+    "Count prompt-tokens per run.",
+    "Count completion tokens per run.",
+    "Count model tokens per run.",
+    "Scan the search token again.",
+    "Count cached tokens per run.",
+    "Count reasoning tokens per run.",
+    "Track token usage per run.",
+    "Track tokens usage per run.",
+    "The token index must rebuild.",
+    "The token budget must hold.",
+    "The token count must hold.",
+    "Runs take 34k tokens.",
+    "Runs take 5 tokens.",
+    "Runs take 2m tokens.",
+    "The id is TEST-PIN here.",
+    "The run is in /root/kibi-run5 today.",
+    "The page is at /srv/admin/panel-v2x today.",
+  ])("keeps %s", (line) => {
+    expect(looksLikeCredentialText(line)).toBe(false);
+  });
+
+  it("still reads a pair written outside a path", () => {
+    expect(looksLikeCredentialText("Use root/Hunter-22 here.")).toBe(true);
+    expect(looksLikeCredentialText("Use root / Hunter-22 here.")).toBe(true);
+    expect(looksLikeCredentialText("Use /root: Hunter-22 here.")).toBe(true);
+  });
+});
+
+describe("credentialContextLines: the line that answers a password", () => {
+  const held = (...lines: string[]) => [...credentialContextLines(lines)];
+
+  it.each([
+    "Admin password:",
+    "Admin pass word:",
+    "Admin pass-phrase:",
+    "Admin passcode:",
+    "Admin passwd:",
+    "Admin pwd:",
+    "Admin pw =",
+    "Admin pass=",
+    "Set DB_PASS:",
+    "Passwort:",
+    "## Staging password",
+    "The admin password is",
+  ])("reads a versioned word as the password after %s", (label) => {
+    expect(held(label, "Welcome123 must be rotated.")).toEqual([1]);
+    expect(held(label, "", "Summer2024 must be rotated.")).toEqual([2]);
+  });
+
+  it.each([
+    "# API tokens",
+    "The API key is",
+    "Set first_pass_key:",
+    "Set first_pass:",
+  ])("keeps a versioned name after %s", (label) => {
+    expect(held(label, "Run on postgres15 here.")).toEqual([]);
+  });
+
+  it("keeps a versioned name later in the block", () => {
+    expect(
+      held("## Admin password", "Intro.", "Run on postgres15 here."),
+    ).toEqual([]);
+    expect(held("Admin password:", "Intro.", "Run postgres15.")).toEqual([]);
+  });
+
+  it("carries nothing into the first line", () => {
+    expect(held("Use Bison-Plum-85 here.")).toEqual([]);
+    expect(held("## Credentials", "## Bison-Plum-85")).toEqual([1]);
+  });
+
+  it("asks nothing for a password after a heading that names a token", () => {
+    expect(held("## Credentials", "Run postgres15 here.")).toEqual([]);
+    expect(held("# API tokens", "## EU", "Run postgres15 here.")).toEqual([]);
+  });
+
+  it("asks on along an unended line that was held", () => {
+    expect(
+      held("Admin password:", "Walrus-Kiwi-63 and then", "Summer2024 too."),
+    ).toEqual([1, 2]);
+    expect(
+      held("The API key is", "Walrus-Kiwi-63 and then", "Summer2024 too."),
+    ).toEqual([1]);
+  });
+
+  it("hands a heading's name on to its subheadings", () => {
+    const value = "Use Bison-Plum-85 here.";
+    expect(held("## Credentials", "### Staging", value)).toEqual([2]);
+    expect(held("## Credentials", "Intro.", "", "### Staging", value)).toEqual([
+      4,
+    ]);
+    expect(held("## Credentials", "### A", "#### B", value)).toEqual([3]);
+    expect(
+      held("## Credentials", "### A", "Intro.", "### B", "", value),
+    ).toEqual([5]);
+    expect(held("## Credentials", "### A", "Intro.", "", value)).toEqual([]);
+    expect(held("## Credentials", "## Other", value)).toEqual([]);
+    expect(held("## Credentials", "# Other", "## Sub", value)).toEqual([]);
+    expect(held("### Credentials", "## Other", value)).toEqual([]);
+    expect(
+      held("Credentials", "===========", "Intro.", "", "Sub", "---", value),
+    ).toEqual([6]);
+    expect(
+      held("Credentials", "---", "Intro.", "", "Other", "---", value),
+    ).toEqual([]);
+    expect(
+      held("## Credentials", "Intro.", "", "Top", "===", "", value),
+    ).toEqual([]);
+    expect(
+      held("## Credentials", "### API token", "Intro.", "", "## Other", value),
+    ).toEqual([]);
+  });
+
+  it("asks in every subsection of a password heading, and only there", () => {
+    const value = "Summer2024 here.";
+    expect(held("## Staging password", "### EU", value)).toEqual([2]);
+    expect(held("## Staging password", "### API token", value)).toEqual([2]);
+    expect(held("## Credentials", "### Admin password", value)).toEqual([2]);
+    expect(held("## Credentials", "### EU", value)).toEqual([]);
+    expect(
+      held("## Staging password", "## Credentials", "### EU", value),
+    ).toEqual([]);
+    expect(held("## Credentials", "### A password", "### B", value)).toEqual(
+      [],
+    );
+    expect(held("## Credentials", "### A password", "#### B", value)).toEqual([
+      3,
+    ]);
   });
 });

@@ -477,6 +477,58 @@ describe("kibi plan-bootstrap and documentation that holds credentials", () => {
     },
   );
 
+  test("withholds a versioned-looking password right after it is asked for", () => {
+    const data = planFor([
+      "# Ops",
+      "",
+      "Admin password:",
+      "Welcome123 must be rotated monthly.",
+      "",
+      "## Staging password",
+      "",
+      "Summer2024 must be rotated monthly.",
+      "",
+      "The admin password is",
+      "Letmein99 and it must be rotated.",
+      "",
+      "## Credentials",
+      "### Staging",
+      "Marlin-Fox-31 must be used for the staging admin.",
+      "",
+      "# Design tokens",
+      "Builds must target ES2022 for the browser bundle.",
+    ]);
+
+    const answer = JSON.stringify(data);
+    for (const text of ["Welcome123", "Summer2024", "Letmein99", "Marlin-Fox"])
+      expect(answer).not.toContain(text);
+    expect(
+      (data.suppressedCandidates as Json[]).map((row) => row.sourcePath),
+    ).toEqual(
+      [4, 6, 8, 11, 13, 15, 17].map((line) => `docs/operations.md#L${line}`),
+    );
+    expect(answer).toContain("docs/operations.md#L18");
+  });
+
+  test("plans rules that name code, paths and model tokens", () => {
+    const rules = [
+      "The route must use requireAuth before the handler.",
+      "Files under src/auth/ must have an owner.",
+      "The auth middleware must run on every request.",
+      "Runs must report output tokens and token usage.",
+      "The token index must be rebuilt after each write.",
+      "The KeyStore.rotate method must be covered.",
+      "The record TEST-PIN must stay linked.",
+      "The checkout must live in /root/kibi-run5 on runners.",
+    ];
+    const data = planFor(["# Platform", "", ...rules]);
+
+    const answer = JSON.stringify(data);
+    for (const index of rules.keys())
+      expect(answer).toContain(`docs/operations.md#L${index + 3}`);
+    expect(data.suppressedCandidates).toEqual([]);
+  });
+
   test("plans rules that name no credential", () => {
     const rules = [
       "Sessions must expire after one hour.",

@@ -34,7 +34,8 @@ const NAMES = [
   "adminadmin",
   "secret",
   "cred(?:ential)?",
-  "token",
+  // Not the tokens a model reads or a search index holds.
+  "(?<!(?:output|input|prompt|completion|model|search|cached|reasoning)[\\s_-])(?<!\\d[km]?\\s)token(?!s?[\\s_-](?:usage|index|budget|count))",
   "bearer",
   "mot[\\s-]de[\\s-]passe",
 ];
@@ -93,17 +94,26 @@ const NAMED_IN_PROSE_RES = [
   /(?<![A-Za-z])(?:HMAC|Hmac|hmac)[\s_-]?(?:[Kk]ey|KEY|[Ss]eed)s?(?![a-z])/,
   // "pwd" alone is a shell command, so it counts only where it is assigned.
   /(?<![A-Za-z])[Pp](?:wd|WD)["'`*]*\s*(?:[:=]|is\b)/,
-  /(?<![A-Za-z])key(?:[\s-]?pairs?|[\s-]?files?|[\s-]?stores?)(?![a-z])/i,
-  // "_auth=", "auth: …" and "Authorization: …"; not "OAuth" or "authentication".
-  /(?<![A-Za-z-])(?:auth(?![a-z-])|authorization\s*:)/i,
+  // A class such as "KeyStore" is no key store.
+  /(?<![A-Za-z])(?:[Kk]ey(?:[\s-]?(?:pair|file|store)|[\s-](?:Pair|File|Store))|KEY[\s-]?(?:PAIR|FILE|STORE))[sS]?(?![a-z])/,
   // "PIN" in capitals or as a "pin code"; "pin" alone is ordinarily a verb.
-  /(?<![A-Za-z])(?:PINs?(?![A-Za-z])|Pin (?:code|number))/,
+  /(?<![A-Za-z])(?:(?<![A-Z]-)PINs?(?![A-Za-z])|Pin (?:code|number))/,
   /\bpin (?:code|number)\b(?=.*\d{3})/i,
   /(?<![A-Za-z])(?:pw\s*(?:[:=]|is\b)|PASS\s*=|pass=)/,
   // An identifier that ends in "PASS" holds a password: "DB_PASS". In lower
   // case "first_pass" is a stage, so it needs a strong value beside it.
   /[A-Z0-9]_PASS(?![A-Za-z0-9_])/,
 ];
+// "_auth=", "auth: …" and "Authorization: …"; not "OAuth", "authentication", a
+// path such as "src/auth/" or the code named "auth middleware".
+const AUTH_RE =
+  /(?<![A-Za-z/\\-])(?:auth(?![a-z/\\-]|\.[a-z]|\s+(?:middleware|module|layer|guard|flow)\b)|authorization\s*:)/i;
+// A tag in a list, "- auth".
+const AUTH_TAG_RE = /^\s*(?:-\s+)?auth\s*$/;
+// The camelCase spellings of a credential's name: "apiKey", "clientSecret".
+// Other names, such as "requireAuth", are not split.
+const CAMEL_SECRET_RE =
+  /([a-z])(?=(?:Password|Passwd|Pwd|Passphrase|Passcode|Secret|Credential|Token|(?:Api|Access|Private|Deploy|Signing|Encryption|Ssh|Master|Admin|Auth|Client|Session|Root|Webhook|Jwt)(?:Key|Seed)))/g;
 // A bare "key" counts when the line gives it a written value: quoted text, a
 // word with a digit or a symbol, or a long hex run. "cache key" is not bare.
 const BARE_KEY_VALUE_RE =
@@ -238,6 +248,8 @@ function holdsAccountPair(line: string): boolean {
     ];
     const second = trimmed(after);
     const before = line.slice(0, match.index);
+    // "/root/kibi-run" is a path, not a login.
+    if (joint === "/" && before.endsWith("/")) return false;
     const written = /[:/]/.test(joint);
     // An address is a login name too: "a@b.org and Plover-29".
     if (
@@ -360,11 +372,12 @@ export function looksLikeCredentialText(text: string): boolean {
   // Composed and full-width spellings read as the plain ones.
   const plain = text.normalize("NFKC");
   // "apiKey" and "clientSecret" name what "api key" and "client secret" do.
-  const words = plain.replace(/([a-z])([A-Z])/g, "$1 $2");
+  const words = plain.replace(CAMEL_SECRET_RE, "$1 ");
   return (
     CREDENTIAL_URL_RE.test(text) ||
     ISSUED_KEY_RE.test(text) ||
     NAMED_IN_PROSE_RES.some((name) => name.test(words)) ||
+    (AUTH_RE.test(words) && !AUTH_TAG_RE.test(words)) ||
     FOREIGN_NAMES_RE.test(plain) ||
     (CLAVE_RE.test(plain) && CLAVE_VALUE_RE.test(plain)) ||
     holdsAccountPair(plain) ||
@@ -385,7 +398,11 @@ export function looksLikeCredentialText(text: string): boolean {
   );
 }
 
-const HEADING_RE = /^\s*#\s*(.+)/;
+const HEADING_RE = /^\s*(#+)\s*(.+)/;
+// A line that names a password rather than a token or a key: the line it says
+// something about holds the password itself, whatever that looks like.
+const PASSWORD_NAME_RE =
+  /pass[\s_-]?(?:word|wd|phrase|code)|(?<![A-Za-z])(?:pwd|pw|pass)\s*[:=]|_PASS(?![A-Za-z0-9_])/i;
 const FENCE_RE = /^\s*(```|~~~)/;
 // The line under a Setext heading's text.
 const UNDERLINE_RE = /^\s*(?:=+|-+)\s*$/;
@@ -398,12 +415,20 @@ const SENTENCE_END_RE = /[.!?。]["'`*_)\]]*$/;
 // Names that carry a number or a version and are no password: "postgres15",
 // "m5.large", "ubuntu-22.04", "802.11ax".
 const VERSIONED_NAME_RE =
-  /^(?:[a-z]+\d+|(?:[a-z]+\.)?[a-z]+\d+[a-z]*\.\d*[a-z]+|(?:[a-z]+-)+v?\d+(?:\.\d+)+[a-z]*|\d+(?:\.\d+)+[a-z]+)$/i;
+  /^(?:[a-z]+\d+|argon2(?:id|i|d)|(?:[a-z]+\.)?[a-z]+\d+[a-z]*\.\d*[a-z]+|(?:[a-z]+-)+v?\d+(?:\.\d+)+[a-z]*|\d+(?:\.\d+)+[a-z]+)$/i;
 // A standard's number, "SHA-256" or "AES-256-GCM".
 const STANDARD_NAME_RE = /^[A-Z]+(?:-\d+)+(?:-[A-Z]+)?$/;
 
-/** True when a word of the line is shaped as a password. */
-function holdsPasswordShaped(text: string): boolean {
+/** True when the line names a password. */
+function namesPassword(text: string): boolean {
+  return PASSWORD_NAME_RE.test(text) || FOREIGN_NAMES_RE.test(text);
+}
+
+/**
+ * True when a word of the line is shaped as a password. Versioned names are
+ * passed over unless the line before asks for a password.
+ */
+function holdsPasswordShaped(text: string, asked: boolean): boolean {
   return text
     .normalize("NFKC")
     .split(/[\s"'`*,;=|()<>{}[\]]/)
@@ -411,7 +436,7 @@ function holdsPasswordShaped(text: string): boolean {
     .some(
       (word) =>
         isSecretSetTo(word) &&
-        !VERSIONED_NAME_RE.test(word) &&
+        (asked || !VERSIONED_NAME_RE.test(word)) &&
         !STANDARD_NAME_RE.test(word),
     );
 }
@@ -420,17 +445,22 @@ function holdsPasswordShaped(text: string): boolean {
  * The lines, by index, that may hold a credential named elsewhere: rows of an
  * account and password table, and lines with a password-shaped word right after
  * a heading, label or unended sentence that names a credential, or in the first
- * block of text under such a heading.
+ * block of text under such a heading or one of its subheadings.
  */
 export function credentialContextLines(
   lines: readonly string[],
 ): ReadonlySet<number> {
   const held = new Set(credentialTableRows(lines));
-  // Whether the line before says something about the next one.
-  let carries = false;
+  // What the line before says about the next one: nothing, that it may hold a
+  // credential, or that it holds the password.
+  let carry: boolean | "password" = false;
   // The first block under a heading that names a credential: still to come,
   // or being read.
   let block: "none" | "due" | "open" = "none";
+  // The levels of the outermost open headings that name a credential and that
+  // name a password, infinite when none is open.
+  let section = Number.POSITIVE_INFINITY;
+  let passwords = Number.POSITIVE_INFINITY;
   let underline: number | undefined;
   let fenced = false;
   for (const [index, line] of lines.entries()) {
@@ -444,25 +474,42 @@ export function credentialContextLines(
       continue;
     }
     const atx = HEADING_RE.exec(line);
-    const setext =
-      !NOT_SETEXT_RE.test(line) && UNDERLINE_RE.test(String(lines[index + 1]));
+    const next = String(lines[index + 1]);
+    const setext = !NOT_SETEXT_RE.test(line) && UNDERLINE_RE.test(next);
     if (setext) underline = index + 1;
     const heading = atx !== null || setext;
-    // The group of a heading takes part in a match.
-    const text = (atx ? (atx[1] as string) : line).trim();
-    if (
-      (carries || (block !== "none" && !heading)) &&
-      holdsPasswordShaped(text)
-    )
+    // Both groups of a heading take part in a match.
+    const text = (atx ? (atx[2] as string) : line).trim();
+    const inContext = carry !== false || (block !== "none" && !heading);
+    if (inContext && holdsPasswordShaped(text, carry === "password"))
       held.add(index);
     // A comment between a label and its value changes nothing.
     if (COMMENT_RE.test(line)) continue;
     // A table row is complete in itself, whatever it ends with.
     const open =
       heading || !(text.startsWith("|") || SENTENCE_END_RE.test(text));
-    carries = open && (held.has(index) || looksLikeCredentialText(text));
-    if (heading) block = carries ? "due" : "none";
-    else if (block === "due") block = "open";
+    const names = open && (held.has(index) || looksLikeCredentialText(text));
+    if (!heading) {
+      // A line held for its value hands on what was asked of it.
+      const asks: boolean =
+        namesPassword(text) || (held.has(index) && carry === "password");
+      carry = names && (asks ? "password" : true);
+      if (block === "due") block = "open";
+      continue;
+    }
+    // "=" underlines a first-level heading, "-" a second-level one.
+    const level = atx ? (atx[1] as string).length : next.includes("=") ? 1 : 2;
+    if (level <= section) section = Number.POSITIVE_INFINITY;
+    if (level <= passwords) passwords = Number.POSITIVE_INFINITY;
+    // A subheading takes over what its parent says.
+    const carries = names || Number.isFinite(section);
+    const asks = namesPassword(text) || Number.isFinite(passwords);
+    carry = carries && (asks ? "password" : true);
+    block = carries ? "due" : "none";
+    if (names) {
+      section = Math.min(section, level);
+      if (namesPassword(text)) passwords = Math.min(passwords, level);
+    }
   }
   return held;
 }
