@@ -204,4 +204,25 @@ describe("the shared MCP launch plan", () => {
     });
     expect(plan).toBeNull();
   });
+
+  test("stops at the Git root, so an ancestor's installation is not the project's", async () => {
+    const home = sandbox.directory();
+    const script = install(home);
+    const root = path.join(home, "project");
+    write(root, ".kb/manifest.json", "{}\n");
+    // Without Git the workspace root is the boundary.
+    expect((await launch(root)).plan).toBeNull();
+    initRepository(root);
+    expect((await launch(root)).plan).toBeNull();
+    // A linked worktree, whose `.git` is a file, is its own root too.
+    const worktree = path.join(home, "worktree");
+    git(root, "add", "-A");
+    git(root, "commit", "--quiet", "--allow-empty", "-m", "manifest");
+    git(root, "worktree", "add", "--quiet", "--detach", worktree);
+    expect((await launch(worktree)).plan).toBeNull();
+    // A package below its repository root uses the installation hoisted there.
+    write(home, ".git/HEAD");
+    write(home, "app/.kb/manifest.json", "{}\n");
+    expect((await launch(path.join(home, "app"))).plan?.args).toEqual([script]);
+  });
 });

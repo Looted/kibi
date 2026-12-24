@@ -1,10 +1,9 @@
-import { afterEach, describe, expect, test } from "bun:test";
+import { afterEach, describe, expect, spyOn, test } from "bun:test";
 import {
-  type FSWatcher,
   mkdirSync,
   mkdtempSync,
   rmSync,
-  watch,
+  utimesSync,
   writeFileSync,
 } from "node:fs";
 import os from "node:os";
@@ -83,88 +82,93 @@ describe("signoff views in the OpenCode TUI", () => {
     });
   });
 
-  test("polls again after a watcher fails to arm or reports an error", async () => {
-    const root = workspace();
-    writeView(root, { kind: "summary", requirements: [{}] }, "");
-    let attempts = 0;
-    let closed = 0;
-    let fail: (() => void) | undefined;
-    let changed: (() => void) | undefined;
-    const watchDirectory = ((
-      _dir: string,
-      _options: unknown,
-      listener: () => void,
-    ) => {
-      changed = listener;
-      attempts += 1;
-      if (attempts === 1) throw new Error("no watch handles left");
-      return {
-        on: (_event: string, listener: () => void) => {
-          fail = listener;
-        },
-        close: () => {
-          closed += 1;
-        },
-      };
-    }) as unknown as typeof watch;
-    const seen: number[] = [];
-    const stop = watchSignoff(
-      root,
-      (latest) => seen.push(latest.count),
-      5,
-      watchDirectory,
-    );
-    const until = async (done: () => boolean): Promise<void> => {
-      for (let turn = 0; turn < 400 && !done(); turn += 1) await Bun.sleep(5);
-    };
-    await until(() => attempts === 2);
-    // Nothing was written since the watch started, so an event reports nothing.
-    changed?.();
-    fail?.();
-    expect(closed).toBe(1);
-    await until(() => attempts === 3);
-    stop();
-    expect(attempts).toBe(3);
-    expect(closed).toBe(2);
-    expect(seen).toEqual([]);
+  const summary = (count: number) => ({
+    kind: "summary",
+    requirements: Array.from({ length: count }, () => ({})),
   });
 
-  test("calls back when kibi signoff writes a new view", async () => {
-    const root = workspace();
-    const seen: number[] = [];
-    const stop = watchSignoff(root, (latest) => seen.push(latest.count), 10);
-    writeView(root, { kind: "summary", requirements: [{}, {}] }, "");
-    await new Promise((resolve) => setTimeout(resolve, 60));
-    stop();
-    expect(seen).toEqual([2]);
-  });
+  async function until(done: () => boolean): Promise<void> {
+    for (let turn = 0; turn < 400 && !done(); turn += 1) await Bun.sleep(5);
+  }
 
-  test("keeps announcing views after the file watcher fails", async () => {
+  test("calls back once for each view kibi signoff writes", async () => {
     const root = workspace();
-    mkdirSync(path.join(root, SIGNOFF_DIR), { recursive: true });
-    const watchers: FSWatcher[] = [];
-    const recordingWatch = ((...args: Parameters<typeof watch>) => {
-      const watcher = watch(...args);
-      watchers.push(watcher);
-      return watcher;
-    }) as typeof watch;
     const seen: number[] = [];
-    let stop = () => {};
+    const stop = watchSignoff(root, (latest) => seen.push(latest.count), 5);
     try {
-      stop = watchSignoff(
-        root,
-        (latest) => seen.push(latest.count),
-        10,
-        recordingWatch,
-      );
-      expect(watchers).toHaveLength(1);
-      watchers[0]?.emit("error", new Error("watch failed"));
-      writeView(root, { kind: "summary", requirements: [{}, {}, {}] }, "");
-      await new Promise((resolve) => setTimeout(resolve, 80));
-      expect(seen).toEqual([3]);
-      expect(watchers).toHaveLength(2);
+      writeView(root, summary(2), "");
+      await until(() => seen.length > 0);
+      await Bun.sleep(30);
+      expect(seen).toEqual([2]);
     } finally {
       stop();
+    }
+  });
+
+  for (const [what, removed] of [
+    ["the signoff directory", SIGNOFF_DIR],
+    ["the whole .kb directory", ".kb"],
+  ] as const) {
+    test(`keeps announcing views after ${what} is removed and recreated`, async () => {
+      const root = workspace();
+      mkdirSync(path.join(root, SIGNOFF_DIR), { recursive: true });
+      const seen: number[] = [];
+      const stop = watchSignoff(root, (latest) => seen.push(latest.count), 5);
+      try {
+        writeView(root, summary(1), "");
+        await until(() => seen.length === 1);
+        rmSync(path.join(root, removed), { recursive: true, force: true });
+        await Bun.sleep(30);
+        writeView(root, summary(2), "");
+        await until(() => seen.length === 2);
+        // Removed and written again between two polls.
+        rmSync(path.join(root, removed), { recursive: true, force: true });
+        writeView(root, summary(3), "");
+        await until(() => seen.length === 3);
+        await Bun.sleep(30);
+        expect(seen).toEqual([1, 2, 3]);
+      } finally {
+        stop();
+      }
+    });
+  }
+
+  test("reads a half-written view again, though its mtime stays the same", async () => {
+    const root = workspace();
+    const file = path.join(root, SIGNOFF_DIR, "latest.json");
+    const written = new Date("2026-01-01T00:00:00Z");
+    mkdirSync(path.dirname(file), { recursive: true });
+    const seen: number[] = [];
+    const stop = watchSignoff(root, (latest) => seen.push(latest.count), 5);
+    try {
+      writeFileSync(file, '{"kind":"summ');
+      utimesSync(file, written, written);
+      await Bun.sleep(30);
+      writeFileSync(file, JSON.stringify(summary(4)));
+      utimesSync(file, written, written);
+      await until(() => seen.length > 0);
+      expect(seen).toEqual([4]);
+    } finally {
+      stop();
+    }
+  });
+
+  test("dispose clears the timer and announces nothing more", async () => {
+    const root = workspace();
+    const started = spyOn(globalThis, "setInterval");
+    const cleared = spyOn(globalThis, "clearInterval");
+    try {
+      const seen: number[] = [];
+      const stop = watchSignoff(root, (latest) => seen.push(latest.count), 5);
+      stop();
+      expect(started).toHaveBeenCalledTimes(1);
+      expect(cleared).toHaveBeenCalledWith(started.mock.results[0]?.value);
+      writeView(root, summary(1), "");
+      await Bun.sleep(30);
+      expect(seen).toEqual([]);
+    } finally {
+      started.mockRestore();
+      cleared.mockRestore();
     }
   });
 
