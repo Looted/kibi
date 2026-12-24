@@ -70,4 +70,72 @@ describe("kibi plan-bootstrap and documentation that holds credentials", () => {
     expect(writes(data)).toContain("Audit invoices must be retained");
     expect(data.suppressedCandidates).toEqual([]);
   });
+
+  test("withholds a credential written as a requirement", () => {
+    const written = [
+      ["The password must be tiger for the demo.", "tiger"],
+      ['The shared password must be "letmein".', "letmein"],
+      ["The SSH passphrase must be opensesame.", "opensesame"],
+      [
+        "The password for the staging DB must be `blue-elephant-42`.",
+        "blue-elephant-42",
+      ],
+      [
+        "The admin account must use the password correcthorsebattery.",
+        "correcthorsebattery",
+      ],
+      [
+        "The password, which must stay private, is OrangeJuice99.",
+        "OrangeJuice99",
+      ],
+      ["The default credentials should be admin/admin123.", "admin123"],
+      ["Users should log in with admin / hunter2.", "hunter2"],
+      [
+        "The webhook signing secret should be whsec_a8f7c6d5e4b3.",
+        "whsec_a8f7c6d5e4b3",
+      ],
+      ["The PIN must be 4821.", "4821"],
+      ["The API token must be abcdefghij for the sandbox.", "abcdefghij"],
+      [
+        "The service must authenticate with Bearer 9f8e7d6c5b4a3210ffee.",
+        "9f8e7d6c5b4a3210ffee",
+      ],
+      [
+        "The aws secret access key should be wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY.",
+        "wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY",
+      ],
+      ["## Admin login admin pa55word", "pa55word"],
+    ] as const;
+    const data = planFor([
+      "# Operations",
+      "",
+      ...written.map(([line]) => line),
+    ]);
+
+    const answer = JSON.stringify(data);
+    for (const [, secret] of written) expect(answer).not.toContain(secret);
+    expect(
+      (data.suppressedCandidates as Json[]).map((entry) => entry.sourcePath),
+    ).toEqual(written.map((_, index) => `docs/operations.md#L${index + 3}`));
+  });
+
+  test("plans security rules that name an algorithm or an ordinary key", () => {
+    const rules = [
+      "The signing key must be Ed25519.",
+      "The cache key must be sha256 of the URL.",
+      "The token must be base64url encoded.",
+      "The key must be RSA4096 or larger.",
+      "The encryption key must be AES256.",
+      "Session tokens should be argon2id hashed.",
+      "The token must be Base64Url.",
+      "The secret key must be ed25519 keys.",
+      "The partition key must be tenant42.",
+    ];
+    const data = planFor(["# Crypto", "", ...rules]);
+
+    // A rule with no strict reading is named in a diagnostic for authoring.
+    const answer = JSON.stringify(data);
+    for (const rule of rules) expect(answer).toContain(rule.slice(0, -1));
+    expect(data.suppressedCandidates).toEqual([]);
+  });
 });

@@ -1634,3 +1634,81 @@ describe("looksLikeCredentialText", () => {
     expect(looksLikeCredentialText(line)).toBe(false);
   });
 });
+
+describe("looksLikeCredentialText and requirement wording", () => {
+  it.each([
+    "The password must be tiger for the demo.",
+    'The shared password must be "letmein".',
+    "The SSH passphrase must be opensesame.",
+    "The password for the staging DB must be `blue-elephant-42`.",
+    "The admin account must use the password correcthorsebattery.",
+    "The password, which must stay private, is OrangeJuice99.",
+    "The default credentials should be admin/admin123.",
+    "Users should log in with admin / hunter2.",
+    "The webhook signing secret should be whsec_a8f7c6d5e4b3.",
+    "The PIN must be 4821.",
+    "The API token must be abcdefghij for the sandbox.",
+    "The service must authenticate with Bearer 9f8e7d6c5b4a3210ffee.",
+    "The aws secret access key should be wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY.",
+    "## Admin login admin pa55word",
+    "The password must be swordfish.",
+    "The passcode must be swordfish.",
+    "The API key shall be abcdefghijkl for tests.",
+    "The client secret must be set to topsecretvalue.",
+    "Set the root password to hunter2.",
+    "Use letmein as the admin password.",
+    "Use correcthorse as the password.",
+    "The guest login is guest / welcome.",
+    "The password is monkey.",
+    'The secret should be "swordfish".',
+    "Sign in with admin:swordfish1.",
+    "Passphrase must be purple monkey dishwasher.",
+    "Connect with passphrase opensesame.",
+    "Send Authorization: Bearer 9f8e7d6c5b4a3210ffee with each call.",
+    "The PIN shall be set to 4821.",
+    "Mot de passe must be Soleil.",
+    "The password must be 12345678.",
+    "The password must be tiger!",
+  ])("withholds %s", (line) => {
+    expect(looksLikeCredentialText(line)).toBe(true);
+  });
+
+  it.each([
+    "The signing key must be Ed25519.",
+    "The cache key must be sha256 of the URL.",
+    "The token must be base64url encoded.",
+    "The key must be RSA4096 or larger.",
+    "The encryption key must be AES256.",
+    "Session tokens should be argon2id hashed.",
+    "The token must be Base64Url.",
+    "The secret key must be ed25519 keys.",
+    "The partition key must be tenant42.",
+    "The password must be rotated.",
+    "The password must be private.",
+    "The password must be at least 12 characters.",
+    "The password must be hashed.",
+    "The password must be stored in the vault.",
+    "The password should be strong.",
+    "The password must be unique per user.",
+    "Passwords must be case sensitive.",
+    "The password must be 8 to 64 characters long.",
+    "The API key must be rotated every 90 days.",
+    "The API key must be `X-Api-Key` style.",
+    "The secret must be `JWT_SECRET` in the env file.",
+    "The secret must be <your-secret> here.",
+    "The access token must be short-lived.",
+    "The access token must be a JWT.",
+    "The password reset link must be single-use.",
+    "The password policy must use Argon2id.",
+    "Passwords must use bcrypt.",
+    "Users must log in with SSO.",
+    "Users should log in with their email and password.",
+    "Users must sign in with Google / GitHub accounts.",
+    "Requests must use Bearer authentication.",
+    "The password prompt must use stderr.",
+    "The secret must be read from config.yaml.",
+    "Credentials must not be committed.",
+  ])("keeps %s", (line) => {
+    expect(looksLikeCredentialText(line)).toBe(false);
+  });
+});
