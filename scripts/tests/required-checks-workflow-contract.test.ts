@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 
 const ROOT = join(import.meta.dir, "..", "..");
@@ -8,9 +8,19 @@ type Job = {
   name?: string;
   if?: string;
   needs?: string[];
-  steps?: Array<{ name?: string; env?: Record<string, string>; run?: string }>;
+  uses?: string;
+  steps?: Array<{
+    name?: string;
+    if?: string;
+    env?: Record<string, string>;
+    run?: string;
+  }>;
 };
-type Workflow = { jobs: Record<string, Job> };
+type Workflow = {
+  concurrency?: { group?: string; "cancel-in-progress"?: unknown };
+  on?: Record<string, unknown>;
+  jobs: Record<string, Job>;
+};
 
 function workflow(name: string): Workflow {
   return Bun.YAML.parse(
@@ -92,6 +102,198 @@ describe("one required check per workflow", () => {
         { EXECUTE: "true", REUSE_RESULT: "success" },
       ),
     ).toBe(1);
+  });
+});
+
+/** What a part of an `if:` can evaluate to once the run is cancelled. */
+type Outcome = { yes: boolean; no: boolean };
+
+// In a cancelled run always() and cancelled() are true, success() and
+// failure() are false.
+const STATUS: Record<string, boolean> = {
+  always: true,
+  cancelled: true,
+  success: false,
+  failure: false,
+};
+
+const TOKEN = /'(?:[^']|'')*'|&&|\|\||[=!<>]=|[!<>()[\],]|[\w.*-]+/g;
+
+/**
+ * Whether GitHub could still start a job or step with this `if:` after its run
+ * is cancelled. Anything besides the status functions may be true or false.
+ */
+function holdsAfterCancellation(condition: unknown): boolean {
+  const tokens =
+    String(condition)
+      .replaceAll(/\$\{\{|\}\}/g, "")
+      .match(TOKEN) ?? [];
+  let at = 0;
+  let status = false;
+  const eat = (token: string): boolean => {
+    if (tokens[at] !== token) return false;
+    at += 1;
+    return true;
+  };
+  const unknown: Outcome = { yes: true, no: true };
+  const unary = (): Outcome => {
+    if (eat("!")) {
+      const inner = unary();
+      return { yes: inner.no, no: inner.yes };
+    }
+    if (eat("(")) {
+      const inner = or();
+      eat(")");
+      return inner;
+    }
+    const name = (tokens[at++] ?? "").toLowerCase();
+    let value = unknown;
+    if (eat("(")) {
+      while (at < tokens.length && !eat(")")) if (!eat(",")) or();
+      const known = STATUS[name];
+      if (known !== undefined) {
+        status = true;
+        value = { yes: known, no: !known };
+      }
+    }
+    // Index and property access after a name or call: needs['a'].result.
+    for (;;) {
+      if (eat("[")) {
+        or();
+        eat("]");
+      } else if (tokens[at]?.startsWith(".")) at += 1;
+      else break;
+    }
+    return value;
+  };
+  const comparison = (): Outcome => {
+    let value = unary();
+    while (/^([=!<>]=|[<>])$/.test(tokens[at] ?? "")) {
+      at += 1;
+      unary();
+      value = unknown;
+    }
+    return value;
+  };
+  const and = (): Outcome => {
+    let value = comparison();
+    while (eat("&&")) {
+      const next = comparison();
+      value = { yes: value.yes && next.yes, no: value.no || next.no };
+    }
+    return value;
+  };
+  const or = (): Outcome => {
+    let value = and();
+    while (eat("||")) {
+      const next = and();
+      value = { yes: value.yes || next.yes, no: value.no && next.no };
+    }
+    return value;
+  };
+  const result = or();
+  // A condition this reader cannot read to its end is reported, not trusted.
+  if (at < tokens.length) return true;
+  // Without a status function GitHub requires success() as well.
+  return status && result.yes;
+}
+
+/** Jobs whose own or step condition can still hold in a cancelled run. */
+function startsAfterCancellation(
+  file: string,
+  jobs: Record<string, Job>,
+): string[] {
+  return Object.entries(jobs)
+    .filter(([, job]) =>
+      [job.if, ...(job.steps ?? []).map((step) => step.if)].some(
+        holdsAfterCancellation,
+      ),
+    )
+    .map(([id]) => `${file}:${id}`);
+}
+
+describe("a superseded pull request run stops", () => {
+  // GitHub still starts an always() job or step after a run is cancelled, so
+  // the old run keeps its concurrency group and the next one waits for it.
+  test("only the required aggregates run after cancellation in pull request workflows", () => {
+    const files = new Set(
+      readdirSync(join(ROOT, ".github", "workflows")).filter(
+        (file) =>
+          file.endsWith(".yml") &&
+          Object.hasOwn(workflow(file).on ?? {}, "pull_request"),
+      ),
+    );
+    // A Set visits entries added during the loop, so nested calls are covered.
+    for (const file of files)
+      for (const job of Object.values(workflow(file).jobs))
+        if (job.uses?.startsWith("./.github/workflows/"))
+          files.add(job.uses.slice("./.github/workflows/".length));
+    for (const file of ["ci.yml", "proof.yml", "release-pack.yml"])
+      expect(files).toContain(file);
+    expect(files).toContain("release-smoke.yml");
+    expect(files).toContain("swipl-build.yml");
+
+    const found = [...files].flatMap((file) =>
+      startsAfterCancellation(file, workflow(file).jobs),
+    );
+    expect(found.sort()).toEqual([
+      "ci.yml:ci-required",
+      "proof.yml:proof-required",
+    ]);
+  });
+
+  test("a job or step that would start after cancellation is reported", () => {
+    const reported = [
+      "${{ always() && needs.build.result == 'success' }}",
+      "Always()",
+      "always ()",
+      "${{ failure() || cancelled() }}",
+      "CANCELLED ()",
+      "!failure()",
+      "${{ !success() && github.actor != 'nektos/act' }}",
+      "! Failure ()",
+      "!(success() || failure())",
+      "!cancelled() || !failure()",
+      "!failure() && (success() || inputs.force)",
+      "needs['swipl-bundle'].result == 'success' && !failure()",
+      "needs['swipl-bundle'].result == 'success' || always()",
+      "github.event.commits[0].message != 'x' && !success()",
+    ];
+    const stopped = [
+      "${{ !cancelled() }}",
+      "!Cancelled ()",
+      "failure()",
+      "success() && !failure()",
+      "!failure() && !cancelled()",
+      "!success() && !cancelled() && needs.build.result != 'skipped'",
+      "needs.build.result == 'cancelled'",
+      "contains(github.ref, 'always()')",
+      "hashFiles('a.json') != ''",
+      "needs['swipl-bundle'].result == 'success' && !cancelled() && !failure()",
+    ];
+    const jobs = (conditions: string[]): Record<string, Job> =>
+      Object.fromEntries(
+        conditions.flatMap((condition) => [
+          [`job ${condition}`, { if: condition }],
+          [`step ${condition}`, { steps: [{ if: condition }, {}] }],
+        ]),
+      );
+    expect(startsAfterCancellation("new.yml", jobs(reported))).toEqual(
+      Object.keys(jobs(reported)).map((id) => `new.yml:${id}`),
+    );
+    expect(startsAfterCancellation("new.yml", jobs(stopped))).toEqual([]);
+  });
+
+  // GitHub keeps one pending run per concurrency group and a newer one
+  // replaces it, so a develop run shares a group only with its own commit.
+  test("CI cancels only pull request runs and never drops a develop run", () => {
+    const concurrency = workflow("ci.yml").concurrency;
+    expect(concurrency?.["cancel-in-progress"]).toBe(
+      "${{ github.event_name == 'pull_request' }}",
+    );
+    expect(concurrency?.group).toBe(
+      "${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.sha }}",
+    );
   });
 });
 

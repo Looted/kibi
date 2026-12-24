@@ -502,7 +502,7 @@ jobs:
     # Runs after a failed shard too, so the report still shows the KB state.
     # A single-PR train that reused its member's proof attests from the reuse
     # job instead, and skips this one.
-    if: ${{ always() && !cancelled() && needs.reuse.result == 'success' && needs.reuse.outputs.member != 'true' }}
+    if: ${{ !cancelled() && needs.reuse.result == 'success' && needs.reuse.outputs.member != 'true' }}
     runs-on: ubuntu-latest
     env:
       KIBI_PROOF_EXECUTE: ${{ needs.reuse.outputs.execute }}
@@ -784,7 +784,9 @@ jobs:
   # The one CI check a ruleset requires. It needs every other job, runs even
   # when one fails or is skipped, and passes only when all of them succeeded,
   # so renaming or splitting a job never leaves the ruleset requiring a check
-  # that no longer reports.
+  # that no longer reports. always(), unlike every other job: a required check
+  # that is skipped counts as passing, and a failed search gate cancels this
+  # run, so a cancelled run has to report its failure.
   proof-required:
     name: proof-required
     if: ${{ always() && github.actor != 'nektos/act' }}

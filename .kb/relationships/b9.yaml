@@ -419,3 +419,45 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-5becce10a141
+  - type: verified_by
+    from: REQ-ci-cancelled-run-stops
+    to: TEST-ci-required-checks-workflow-contract
+    created_at: 2026-12-24T13:32:10.384Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-5b0d6b098145
+  - type: relates_to
+    from: REQ-ci-cancelled-run-stops
+    to: REQ-ci-required-check-aggregate
+    created_at: 2026-12-24T13:34:47.057Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-fa1d6ac399aa
+  - type: constrains
+    from: REQ-ci-cancelled-run-stops
+    to: FACT-SUBJECT-kibi-ci-cancelled-runs
+    created_at: 2026-12-24T13:48:39.696Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-e4a993a9b576
+  - type: requires_property
+    from: REQ-ci-cancelled-run-stops
+    to: FACT-ci-cancelled-run-stops
+    created_at: 2026-12-24T13:48:39.727Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-89ff2319fcca
+  - type: specified_by
+    from: REQ-ci-cancelled-run-stops
+    to: SCEN-ci-cancelled-run-stops
+    created_at: 2026-12-24T13:48:39.759Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-16240e24fb40
+  - type: specified_by
+    from: REQ-ci-cancelled-run-stops
+    to: SCEN-NEG-ci-cancelled-run-stops-VIOLATED
+    created_at: 2026-12-24T13:48:39.780Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-562172d40cb9
