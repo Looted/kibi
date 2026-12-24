@@ -25,6 +25,7 @@ logic_claims:
   - CLAIM-AF553737C2F20CD4
 id: REQ-mcp-refusal-text-carries-retry
 type: req
+required_evidence: tested
 ---
 A refusal over MCP must state in its text how to send the retry when sending the retry is all the caller has to do.
 

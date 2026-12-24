@@ -25,6 +25,7 @@ logic_claims:
   - CLAIM-BCC3D2695E1FC90F
 id: REQ-upsert-typed-value-replaces
 type: req
+required_evidence: tested
 ---
 A fact update that sends a typed value field must replace the stored typed value of another type.
 

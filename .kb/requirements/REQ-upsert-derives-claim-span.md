@@ -25,6 +25,7 @@ logic_claims:
   - CLAIM-42EFD04339C70069
 id: REQ-upsert-derives-claim-span
 type: req
+required_evidence: tested
 ---
 kb_upsert must derive the span of a semantic_inventory entry that gives no span when the described prose states its claim_text exactly once, and must refuse it otherwise.
 

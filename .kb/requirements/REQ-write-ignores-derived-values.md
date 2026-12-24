@@ -25,6 +25,7 @@ logic_claims:
   - CLAIM-A7DA565467615A68
 id: REQ-write-ignores-derived-values
 type: req
+required_evidence: tested
 ---
 A write sent a relationship row with the id Kibi returned it with must leave the row fields Kibi derives out and list them in its result instead of refusing the write.
 
