@@ -2023,22 +2023,45 @@ describe("a documentation page as code", () => {
     }
   });
 
-  test("a file only named like one is judged by its declarations", async () => {
-    const declarations = async (file: string) => ({
-      file,
-      names: ["only"],
-      resolves: () => true,
-    });
+  test("a file only named like one is not read for a named declaration", async () => {
     for (const file of ["a.md.ts", "src/txt"]) {
-      const { deps: fake, calls } = deps({ declarations });
+      const { deps: fake, calls } = deps();
       await executeRecord(
         { ...INPUT, code: [{ file, symbol: "only" }] },
         CONTEXT,
         fake,
       ).catch(() => undefined);
+      expect(calls.declared).toEqual([]);
       expect(calls.upserts).toHaveLength(1);
     }
-    // A page that does declare something is linked as named.
+    // Nor is one read because another entry of the call names a page.
+    const some = deps({
+      declarations: async (file) => {
+        read.push(file);
+        return { file, names: ["only"], resolves: () => true };
+      },
+    });
+    const read: string[] = [];
+    await executeRecord(
+      {
+        ...INPUT,
+        code: [
+          { file: "src/a.ts", symbol: "only" },
+          { file: "a.md", symbol: "only" },
+        ],
+      },
+      CONTEXT,
+      some.deps,
+    ).catch(() => undefined);
+    expect(read).toEqual(["a.md"]);
+  });
+
+  test("a page that does declare something is linked as named", async () => {
+    const declarations = async (file: string) => ({
+      file,
+      names: ["only"],
+      resolves: () => true,
+    });
     const { deps: fake, calls } = deps({ declarations });
     await executeRecord(
       { ...INPUT, code: [{ file: "a.md", symbol: "only" }] },
