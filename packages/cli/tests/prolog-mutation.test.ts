@@ -2470,7 +2470,11 @@ describe("read pool, bootstrap, framing and stderr tail", () => {
     inner(prolog).cache.set("kb_cached", { success: true, bindings: {} });
     const result = await prolog.withExclusiveBootstrap(async (q) => {
       expect(inner(prolog).cache.size).toBe(0);
-      return q("kb_boot(X)");
+      // A bootstrap goal may write, so it drops what was answered before it.
+      inner(prolog).cache.set("kb_early", { success: true, bindings: {} });
+      const booted = await q("kb_boot(X)");
+      expect(inner(prolog).cache.size).toBe(0);
+      return booted;
     });
     expect(result.bindings).toStrictEqual({ X: "1" });
     expect(inner(prolog).cache.get("kb_boot(X)")).toBeUndefined();
@@ -2603,6 +2607,16 @@ describe("goal checks", () => {
     const single = await started();
     await single.prolog.checkGoal("atom(a)", true);
     expect(single.child.written).toStrictEqual(["C 0 1 7\natom(a)"]);
+  });
+
+  test("keep the answers cached before them", async () => {
+    let count = 0;
+    const { prolog } = await started(() => ({
+      bindings: { N: String(++count) },
+    }));
+    const first = await prolog.query("kb_a(N)");
+    await prolog.checkGoal("atom(b)", true);
+    expect(await prolog.query("kb_a(N)")).toBe(first);
   });
 
   test("leave no cached answer for the goal they checked", async () => {

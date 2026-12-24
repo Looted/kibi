@@ -1804,5 +1804,9 @@ describe("a check's engine port after the connection is lost", () => {
       checkedAt: expect.any(String),
     });
     expect(domainSpy.mock.calls[1]?.[2]).toHaveProperty("snapshotEvidence");
+    // Without a rule that needs the snapshot, the option is left out.
+    harness({ rules: ["domain-coverage"] });
+    await run({ rules: ["domain-coverage"] });
+    expect(domainSpy.mock.calls[2]?.[2]).not.toHaveProperty("snapshotEvidence");
   });
 });
