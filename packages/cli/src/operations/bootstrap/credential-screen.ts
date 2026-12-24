@@ -100,9 +100,9 @@ const NAMED_IN_PROSE_RES = [
   /(?<![A-Za-z])(?:PINs?(?![A-Za-z])|Pin (?:code|number))/,
   /\bpin (?:code|number)\b(?=.*\d{3})/i,
   /(?<![A-Za-z])(?:pw\s*(?:[:=]|is\b)|PASS\s*=|pass=)/,
-  // An identifier that holds a password: "DB_PASS", "smtp_pass", "PASS_FILE".
-  /[A-Za-z0-9]_pass(?![a-z])/i,
-  /(?<![A-Za-z])PASS_[A-Z0-9]/,
+  // An identifier that ends in "PASS" holds a password: "DB_PASS". In lower
+  // case "first_pass" is a stage, so it needs a strong value beside it.
+  /[A-Z0-9]_PASS(?![A-Za-z0-9_])/,
 ];
 // A bare "key" counts when the line gives it a written value: quoted text, a
 // word with a digit or a symbol, or a long hex run. "cache key" is not bare.
@@ -131,7 +131,7 @@ const LOGIN_IS_RE = /(?<![A-Za-z])log[io]n\s+is\s+["'`*]*([^\s"'`*,;|]+)/i;
 // "pass" is mostly the verb of "tests pass", so it counts only where a strong
 // secret is what it is, or is set to.
 const PASS_IS_RE =
-  /(?<![A-Za-z_-])pass(?![a-z_-]).*?(?:[:=]|\b(?:set\s+to|is|be)\b)["'`*_\s]*([^\s"'`*,;|]+)/i;
+  /(?<![A-Za-z-])pass(?![a-z_-]).*?(?:[:=]|\b(?:set\s+to|is|be)\b)["'`*_\s]*([^\s"'`*,;|]+)/i;
 // "root must be set to …": withheld when the value is a strong secret.
 const ACCOUNT_SET_TO_RE =
   /(?<![A-Za-z])(?:root|admin|administrator|superuser)\b.*\bset\s+to\s+["'`*]*([^\s"'`*,;|]+)/i;
@@ -385,56 +385,84 @@ export function looksLikeCredentialText(text: string): boolean {
   );
 }
 
-const HEADING_RE = /^\s*(#+)\s*(.+)/;
+const HEADING_RE = /^\s*#\s*(.+)/;
 const FENCE_RE = /^\s*(```|~~~)/;
+// The line under a Setext heading's text.
+const UNDERLINE_RE = /^\s*(?:=+|-+)\s*$/;
+// A list item, quote, table row or ATX heading is no Setext heading's text.
+const NOT_SETEXT_RE = /^\s*(?:[-*+]\s|[>|#])/;
+// An HTML comment that opens and closes on its line.
+const COMMENT_RE = /^\s*<!--.*-->\s*$/;
 // A sentence's end, with any closing quote, bracket or emphasis after it.
 const SENTENCE_END_RE = /[.!?。]["'`*_)\]]*$/;
+// Names that carry a number or a version and are no password: "postgres15",
+// "m5.large", "ubuntu-22.04", "802.11ax".
+const VERSIONED_NAME_RE =
+  /^(?:[a-z]+\d+|(?:[a-z]+\.)?[a-z]+\d+[a-z]*\.\d*[a-z]+|(?:[a-z]+-)+v?\d+(?:\.\d+)+[a-z]*|\d+(?:\.\d+)+[a-z]+)$/i;
+// A standard's number, "SHA-256" or "AES-256-GCM".
+const STANDARD_NAME_RE = /^[A-Z]+(?:-\d+)+(?:-[A-Z]+)?$/;
 
-/** True when a word of the line is a strong secret. */
-function holdsStrongToken(text: string): boolean {
+/** True when a word of the line is shaped as a password. */
+function holdsPasswordShaped(text: string): boolean {
   return text
     .normalize("NFKC")
     .split(/[\s"'`*,;=|()<>{}[\]]/)
-    .some((word) => isSecretSetTo(trimmed(word)));
+    .map(trimmed)
+    .some(
+      (word) =>
+        isSecretSetTo(word) &&
+        !VERSIONED_NAME_RE.test(word) &&
+        !STANDARD_NAME_RE.test(word),
+    );
 }
 
 /**
  * The lines, by index, that may hold a credential named elsewhere: rows of an
- * account and password table, and lines with a strong secret that stand under a
- * heading that names a credential, or right after a heading, label or unended
- * sentence that does.
+ * account and password table, and lines with a password-shaped word right after
+ * a heading, label or unended sentence that names a credential, or in the first
+ * block of text under such a heading.
  */
 export function credentialContextLines(
   lines: readonly string[],
 ): ReadonlySet<number> {
   const held = new Set(credentialTableRows(lines));
-  // The level of the heading whose section names a credential; infinite when no
-  // such section is open.
-  let section = Number.POSITIVE_INFINITY;
+  // Whether the line before says something about the next one.
   let carries = false;
+  // The first block under a heading that names a credential: still to come,
+  // or being read.
+  let block: "none" | "due" | "open" = "none";
+  let underline: number | undefined;
   let fenced = false;
   for (const [index, line] of lines.entries()) {
     if (FENCE_RE.test(line)) {
       fenced = !fenced;
       continue;
     }
-    if (fenced || !line.trim()) continue;
-    const heading = HEADING_RE.exec(line);
-    // Both groups of a heading take part in a match; other lines are no level.
-    const level = heading
-      ? (heading[1] as string).length
-      : Number.POSITIVE_INFINITY;
-    const text = (heading ? (heading[2] as string) : line).trim();
-    if (level <= section) section = Number.POSITIVE_INFINITY;
-    if ((Number.isFinite(section) || carries) && holdsStrongToken(text))
+    if (fenced || index === underline) continue;
+    if (!line.trim()) {
+      if (block === "open") block = "none";
+      continue;
+    }
+    const atx = HEADING_RE.exec(line);
+    const setext =
+      !NOT_SETEXT_RE.test(line) && UNDERLINE_RE.test(String(lines[index + 1]));
+    if (setext) underline = index + 1;
+    const heading = atx !== null || setext;
+    // The group of a heading takes part in a match.
+    const text = (atx ? (atx[1] as string) : line).trim();
+    if (
+      (carries || (block !== "none" && !heading)) &&
+      holdsPasswordShaped(text)
+    )
       held.add(index);
-    // Only a heading, or a label or unended sentence, says something about the
-    // line that follows.
+    // A comment between a label and its value changes nothing.
+    if (COMMENT_RE.test(line)) continue;
     // A table row is complete in itself, whatever it ends with.
     const open =
-      heading !== null || !(text.startsWith("|") || SENTENCE_END_RE.test(text));
+      heading || !(text.startsWith("|") || SENTENCE_END_RE.test(text));
     carries = open && (held.has(index) || looksLikeCredentialText(text));
-    if (carries) section = Math.min(section, level);
+    if (heading) block = carries ? "due" : "none";
+    else if (block === "due") block = "open";
   }
   return held;
 }

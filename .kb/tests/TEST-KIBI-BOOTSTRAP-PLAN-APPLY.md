@@ -15,15 +15,15 @@ proof_contract:
   success_policy: all_required_first_attempt
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-2a1bee946cfd86f8c8fa8708
+    receipt_id: PR-942a27d21f5871d9ecc9763c
     test_id: TEST-KIBI-BOOTSTRAP-PLAN-APPLY
     scope: end_to_end
     outcome: passed
-    code_snapshot: c286b14931643f7efa88edbbf097eb7ed6ab4478ddd4fb2231c8c7ca0c57c08d
+    code_snapshot: 4ba731f8555811d9c30be187785e81e88ad3716a648f3772db500b4bfe92b23b
     environment_hash: 0cc9b1056827c082ba7fde13e12a6fc34fc4f1aaab90a190610d3107646ae956
-    started_at: '2026-12-24T21:28:44.832Z'
-    finished_at: '2026-12-24T21:31:20.567Z'
-    artifact_digest: c13d7235a45e9be5c3b8cf8625e4cd290ce6151155db739480ddc5bd2173945c
+    started_at: '2026-12-24T21:50:53.283Z'
+    finished_at: '2026-12-24T21:53:37.826Z'
+    artifact_digest: 50299e57d45275ccf6c16255467422fa529307c67d035090a09dd39846e2d4de
     contract_hash: 4aeddfd893b85de667338165458ac8dfc908d633d6a4117ff137a3fd26d0f919
     binding_hash: 5f618f6c5f510d94aed309ed5b4276b9f909e4d22c19dae180932c0828d9d262
     fingerprint: b306bd9de40a1467df2971230e0d6da3dddf85f413772e7f94361ed531556ac1

@@ -425,6 +425,58 @@ describe("kibi plan-bootstrap and documentation that holds credentials", () => {
     expect(answer).toContain("Sessions must expire after 30 minutes");
   });
 
+  test("withholds a value under a Setext heading or past a comment", () => {
+    const data = planFor([
+      "# Ops",
+      "",
+      "Admin password",
+      "==============",
+      "Hunter-Owl-22 must be rotated every 90 days.",
+      "",
+      "Root password",
+      "-------------",
+      "",
+      "Walrus-Kiwi-63 must be rotated weekly.",
+      "",
+      "Admin password:",
+      "<!-- prettier-ignore -->",
+      "Marlin-Fox-31 must be rotated every 90 days.",
+    ]);
+
+    const answer = JSON.stringify(data);
+    for (const text of ["Hunter-Owl", "Walrus-Kiwi", "Marlin-Fox"])
+      expect(answer).not.toContain(text);
+    expect(
+      (data.suppressedCandidates as Json[]).map((row) => row.sourcePath),
+    ).toEqual([5, 10, 14].map((line) => `docs/operations.md#L${line}`));
+  });
+
+  test.each(["Design tokens", "Auth gateway"])(
+    "plans ordinary rules under the heading %s",
+    (heading) => {
+      const rules = [
+        "The service must run on postgres15 in every region.",
+        "Builds must target ES2022 for the browser bundle.",
+        "CI runners must use ubuntu22 images.",
+        "Workers must run on m5.large instances.",
+        "Hashes must be computed with SHA256 everywhere.",
+        "Release notes must be published for v2.3.1.",
+        "The first_pass stage must run before codegen.",
+        "The PASS_THROUGH flag must be documented.",
+      ];
+      const data = planFor([`# ${heading}`, "", ...rules]);
+
+      const answer = JSON.stringify(data);
+      // A rule is planned, or named by its line in a diagnostic for authoring.
+      for (const index of rules.keys())
+        expect(answer).toContain(`docs/operations.md#L${index + 3}`);
+      // The heading itself names a credential and is the one line withheld.
+      expect(
+        (data.suppressedCandidates as Json[]).map((row) => row.sourcePath),
+      ).toEqual(["docs/operations.md#L1"]);
+    },
+  );
+
   test("plans rules that name no credential", () => {
     const rules = [
       "Sessions must expire after one hour.",

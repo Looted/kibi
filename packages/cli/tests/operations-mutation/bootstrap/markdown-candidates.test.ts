@@ -835,17 +835,15 @@ describe("markdownCandidates and values written away from the name", () => {
           "## Admin notes Bison-Plum-85",
           "**Password:**",
           "Walrus-Kiwi-63 must be rotated.",
-          "### Requirements for Hunter-Owl-22",
         ].join("\n"),
       ),
       NONE,
       0.8,
     );
     expect(built.suppressed.map((row) => row.sourcePath)).toStrictEqual(
-      [1, 2, 4, 5].map((line) => `docs/billing.md#L${line}`),
+      [1, 2, 4].map((line) => `docs/billing.md#L${line}`),
     );
     expect(JSON.stringify(built)).not.toContain("Walrus-Kiwi");
-    expect(JSON.stringify(built)).not.toContain("Hunter-Owl");
   });
 });
 

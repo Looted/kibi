@@ -992,10 +992,9 @@ describe("looksLikeCredentialText: URL passwords, PASS names and Wi-Fi keys", ()
     "The cache must use redis://:Marlin-Fox-31@cache:6379",
     "The cache must use rediss://:Moose-Rice-23@cache.internal:6380/0",
     "The DB_PASS variable must be Pelican-Jade-47.",
-    "The db_pass setting must be rotated.",
     "Set MQTT1_PASS before start.",
-    "Set PASS_FILE before start.",
-    "Set PASS_2 before start.",
+    "The db_pass is Osprey-Tan-58",
+    "Set PASS_WORD before start.",
     "The pass for the jumpbox must be Osprey-Tan-58.",
     "Jumpbox pass: Osprey-Tan-58",
     "Jumpbox pass = **Osprey-Tan-58**",
@@ -1018,7 +1017,11 @@ describe("looksLikeCredentialText: URL passwords, PASS names and Wi-Fi keys", ()
     "The request must pass through oauth2-proxy.",
     "A pass-through is Osprey-Tan-58.",
     "A two-pass: Osprey-Tan-58",
-    "The first_passes list must be kept.",
+    "The first_pass stage must run before codegen.",
+    "The PASS_THROUGH flag must be documented.",
+    "Set PASS_FILE before start.",
+    "Set DB_PASS_FILE before start.",
+    "Set DB_PASSED before start.",
     "The compass is Osprey-Tan-58.",
     "The pass_count must grow.",
     "The XPASS_A marker must stay.",
@@ -1034,24 +1037,24 @@ describe("credentialContextLines", () => {
   const held = (...lines: string[]) => [...credentialContextLines(lines)];
   const value = "Use Bison-Plum-85 here.";
 
-  it("holds a strong secret under a heading that names a credential", () => {
+  it("reads the first block under a heading that names a credential", () => {
     expect(held("## Admin password", value)).toEqual([1]);
-    expect(held("  ## Admin password", "", "Intro.", "", value)).toEqual([4]);
-    expect(held("## Admin password", "### Staging", value)).toEqual([2]);
-    // The line right after a withheld heading is read even when it is one.
-    expect(held("## Admin password", "## Bison-Plum-85")).toEqual([1]);
-    expect(held("## Admin password", "Intro.", "## Bison-Plum-85")).toEqual([]);
-    expect(held("## Admin password", "### Bison-Plum-85")).toEqual([1]);
-    expect(held("## Admin password", "## Other", value)).toEqual([]);
-    expect(held("## Admin password", "# Other", value)).toEqual([]);
+    expect(held("  ## Admin password", "", "", "Intro.", value)).toEqual([4]);
+    expect(held("## Admin password", "Intro.", "Intro.", value)).toEqual([3]);
+    expect(held("## Admin password", "Intro.", "", value)).toEqual([]);
+    expect(held("## Admin password", "Intro.", "  ", value)).toEqual([]);
+    expect(held("## Admin password", "Intro.", "## Other", value)).toEqual([]);
+    expect(held("## Admin password", "## Other", "Intro.", value)).toEqual([]);
     expect(
-      held("## Admin password", "### API token", "### Other", value),
-    ).toEqual([3]);
-    expect(held("## Admin password", "## API token", value)).toEqual([2]);
+      held("## Admin password", "Intro.", "## Zone Bison-Plum-85"),
+    ).toEqual([]);
+    expect(held("## Admin password", "## Bison-Plum-85")).toEqual([1]);
+    expect(held("## Authentication", value)).toEqual([]);
   });
 
   it.each([
-    "Bison-Plum-85",
+    "Hunter-Owl-22",
+    "Walrus-Kiwi-63",
     "(Bison-Plum-85)",
     "value=Bison-Plum-85",
     "`Bison-Plum-85`",
@@ -1063,16 +1066,57 @@ describe("credentialContextLines", () => {
     "{Bison-Plum-85}",
     "[Bison-Plum-85]",
     "Ｂison-Plum-85",
-  ])("reads %s as a strong secret", (line) => {
-    expect(held("## Admin password", line)).toEqual([1]);
+    "Tr0ub4dor",
+    "Zx9vQ2wE77",
+    "Eel_Oat_118",
+    "owl-22",
+  ])("reads %s as a password under the heading", (word) => {
+    expect(held("## Admin password", "Intro.", word)).toEqual([2]);
   });
 
   it.each([
-    "Sessions must expire after 30 minutes.",
-    "Read docs/setup2 first.",
-    "Set EnableAudit2 first.",
-  ])("keeps %s under such a heading", (line) => {
-    expect(held("## Admin password", line)).toEqual([]);
+    "postgres15",
+    "ES2022",
+    "ubuntu22",
+    "gray900",
+    "node18",
+    "SHA256",
+    "AES256",
+    "WPA3",
+    "SHA-256",
+    "AES-256-GCM",
+    "m5.large",
+    "db.t3.micro",
+    "c6g.2xlarge",
+    "v2.3.1",
+    "ubuntu-22.04",
+    "python3.11",
+    "802.11ax",
+    "m5.12xlarge",
+    "ab5.large",
+    "m55.large",
+    "apache-tomcat-9.0",
+    "release-v2.3",
+    "ubuntu-22.04lts",
+    "ubuntu-2.3.1",
+    "1.2.3rc",
+    "ISO-8601-1",
+    "EnableAudit2",
+    "docs/setup2",
+    "minutes",
+  ])("reads %s as no password", (word) => {
+    expect(held("## Admin password", `Run it on ${word}.`)).toEqual([]);
+  });
+
+  it.each([
+    "xm5.large-Ab1",
+    "Ab1-m5.large",
+    "Ab1!postgres15",
+    "postgres15!Ab",
+    "Ab1!SHA-256",
+    "SHA-256!Ab1",
+  ])("reads %s, which only holds a name, as a password", (word) => {
+    expect(held("## Admin password", word)).toEqual([1]);
   });
 
   it("holds the line after a label or an unended sentence", () => {
@@ -1087,6 +1131,64 @@ describe("credentialContextLines", () => {
     ).toEqual([1, 2]);
   });
 
+  it.each(["<!-- prettier-ignore -->", "  <!---->  "])(
+    "carries over the comment %s",
+    (comment) => {
+      expect(held("Admin password:", comment, value)).toEqual([2]);
+    },
+  );
+
+  it("holds a comment that carries the value, and reads no other as one", () => {
+    expect(held("Admin password:", "<!-- Bison-Plum-85 -->", value)).toEqual([
+      1, 2,
+    ]);
+    expect(held("Admin password:", "Done. <!-- x -->", value)).toEqual([]);
+    expect(held("Admin password:", "<!-- x --> Done.", value)).toEqual([]);
+  });
+
+  it.each(["==============", "---", "=", "-", "  ---  "])(
+    "reads a text line over %s as a heading",
+    (underline) => {
+      expect(held("Admin password.", underline, "Intro.", value)).toEqual([3]);
+      expect(held("Admin password", underline, "", value)).toEqual([3]);
+      expect(held("Admin password", underline, "Intro.", "", value)).toEqual(
+        [],
+      );
+    },
+  );
+
+  it("ends a block at a Setext heading that names nothing", () => {
+    expect(held("## Admin password", "Other", "---", value)).toEqual([]);
+    expect(
+      held("## Admin password", "Intro.", "Zone Bison-Plum-85", "==="),
+    ).toEqual([]);
+  });
+
+  it.each([
+    "- Admin password.",
+    "* Admin password.",
+    "+ Admin password.",
+    "> Admin password.",
+    "  | Admin password.",
+  ])("takes %s over a rule line for no heading", (line) => {
+    expect(held(line, "---", value)).toEqual([]);
+  });
+
+  it.each(["--- -", "=== x", "x ---", "-=-"])(
+    "takes %s for no underline",
+    (line) => {
+      expect(held("Admin password.", line, value)).toEqual([]);
+    },
+  );
+
+  it("reads a Setext heading whose text holds a mark further on", () => {
+    expect(held("Admin password (C#).", "---", "", value)).toEqual([3]);
+  });
+
+  it("takes a bold label over a rule line for a heading", () => {
+    expect(held("**Admin password.**", "---", value)).toEqual([2]);
+  });
+
   it.each([".", "!", "?", "。", ".)", '."', ".**", ".`  ", ".]", ".'", "._"])(
     "ends a sentence at %s",
     (end) => {
@@ -1098,25 +1200,24 @@ describe("credentialContextLines", () => {
     expect(held("The service must be", value)).toEqual([]);
     expect(held("  | `API_KEY_ENV` | the key |", value)).toEqual([]);
     expect(held("Stores the password | hashed", value)).toEqual([1]);
-    expect(held("## Authentication", value)).toEqual([]);
-  });
-
-  it("reads no heading or label inside a fenced block", () => {
-    expect(held("```sh", "# password", "```", value)).toEqual([]);
-    expect(held("  ~~~", "**Password:**", "~~~", value)).toEqual([]);
-    expect(held("## Admin password", "```", "# Other", "```", value)).toEqual([
-      4,
-    ]);
-    expect(held("a ``` b password", value)).toEqual([1]);
+    expect(held("| API key | the key", value)).toEqual([]);
   });
 
   it("reads a heading only where the line starts with one", () => {
     expect(held("#password notes", "Intro.", value)).toEqual([2]);
     expect(held("## Admin password.", "Intro.", value)).toEqual([2]);
     expect(held("See the note #password.", "Intro.", value)).toEqual([]);
-    expect(held("| API key | the key", value)).toEqual([]);
     expect(held("The v1.2 admin password is", value)).toEqual([1]);
+  });
+
+  it("reads no heading or label inside a fenced block", () => {
+    expect(held("```sh", "# password", "```", value)).toEqual([]);
+    expect(held("  ~~~", "**Password:**", "~~~", value)).toEqual([]);
     expect(held("  ```", "# password", "Intro.", value, "  ```")).toEqual([]);
+    expect(held("## Admin password", "```", "# Other", "```", value)).toEqual([
+      4,
+    ]);
+    expect(held("a ``` b password", value)).toEqual([1]);
   });
 
   it("keeps the rows of an account table", () => {
