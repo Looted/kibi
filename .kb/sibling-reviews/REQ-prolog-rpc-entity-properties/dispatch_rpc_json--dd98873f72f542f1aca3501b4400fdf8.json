@@ -5,8 +5,8 @@
   "symbol": "dispatch_rpc_json",
   "verdict": "holds",
   "testId": "TEST-prolog-rpc-entity-shape",
-  "note": "get_entity and list_entities are answered through handle_rpc, which builds every props object with props_to_json_dict, so relationship keys are lists of target ids.",
+  "note": "Dispatch passes each handler result through unchanged, and get_entity, list_entities and the other entity replies build properties with props_to_json_dict, which lists every relationship target id.",
   "statementHash": "sha256:547f9e8ee48fec4978da9653bbf8b95caf34b7a68a2e84cf3c8433d493d31356",
-  "codeHash": "sha256:9cc354511c214d529d7a75b1bdc7ffcdd6ef0344e2cbb38b07304a906e4122b6",
-  "recordedAt": "2026-12-23T17:38:28.396Z"
+  "codeHash": "sha256:8b98803da7453a6da09185316b675ed6b701f02172ce715c4510c953ea1c1b85",
+  "recordedAt": "2026-12-24T00:05:38.273Z"
 }

@@ -594,3 +594,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-8f3479130030
+  - type: executable_for
+    from: SYM-test-shared-hook-engine-advisory-end-to-end
+    to: TEST-shared-hook-engine-advisory-end-to-end
+    created_at: 2026-12-23T22:48:41.133Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-c27905f74755

@@ -650,3 +650,24 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-410828075c44
+  - type: validates
+    from: TEST-shared-workspace-ownership-end-to-end
+    to: REQ-shared-workspace-ownership-check-resolve-symlinks
+    created_at: 2026-12-23T22:50:26.041Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-ecb12bd946e1
+  - type: validates
+    from: TEST-shared-workspace-ownership-end-to-end
+    to: SCEN-shared-workspace-ownership
+    created_at: 2026-12-23T22:50:26.087Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-cc68d809293b
+  - type: validates
+    from: TEST-shared-workspace-ownership-end-to-end
+    to: SCEN-NEG-shared-workspace-ownership
+    created_at: 2026-12-23T22:50:26.120Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-02a8ce4722f3

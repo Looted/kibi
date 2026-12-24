@@ -1551,6 +1551,33 @@ describe("typed fact number fields", () => {
     });
   });
 
+  test.each([
+    ["value_int", "1e21", "1e+21"],
+    ["value_int", "-9007199254740992", "-9007199254740992"],
+  ])("refuses the unsafe integer %s: %s", (field, literal, shown) => {
+    expect(shape(failure(fact(`${field}: ${literal}`), file))).toStrictEqual({
+      message: `${field} must be a safe integer, not ${shown}`,
+      classification: "Unsafe Integer",
+      hint: `Write ${field} between -(2^53-1) and 2^53-1, or remove the field.`,
+      filePath: file,
+    });
+  });
+
+  for (const [field, literal, value] of [
+    ["value_number", "1e21", 1e21],
+    ["value_int", "9007199254740991", 9007199254740991],
+  ] as const) {
+    test(`keeps ${field}: ${literal}`, () => {
+      const result = extractFromMarkdownString(
+        fact(`${field}: ${literal}`),
+        file,
+      );
+      expect((result.entity as unknown as Record<string, unknown>)[field]).toBe(
+        value,
+      );
+    });
+  }
+
   test("leaves a value that is not a number to entity validation", () => {
     expect(shape(failure(fact("value_number: lots"), file))).toMatchObject({
       message: "Entity validation failed: /value_number: must be number",

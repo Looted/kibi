@@ -4,7 +4,7 @@ status: active
 expects: rejection
 tags:
   - negative-path
-text_ref: documentation/tests/e2e/packed/test-obligation-coverage.test.ts
+text_ref: documentation/tests/e2e/packed/derived-test-obligations.test.ts
 origin:
   kind: agent
   recorded_at: '2026-12-23T09:24:24.299Z'

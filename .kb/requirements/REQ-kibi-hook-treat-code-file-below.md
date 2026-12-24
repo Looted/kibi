@@ -16,7 +16,7 @@ semantic_inventory:
   - claim_key: CLAIM-1EA5157A83F68740
     claim_text: A Kibi hook must treat a code file below a src directory as production source when only a directory name such as specs, test or fixtures suggests test code
     role: normative
-    status: missing
+    status: modeled
     span:
       start: 0
       end: 155
@@ -27,6 +27,7 @@ logic_claims:
 id: REQ-kibi-hook-treat-code-file-below
 type: req
 approved_by: maintainer
+required_evidence: tested
 ---
 A Kibi hook must treat a code file below a src directory as production source when only a directory name such as specs, test or fixtures suggests test code.
 

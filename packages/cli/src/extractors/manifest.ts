@@ -23,7 +23,7 @@ import {
   type EntityOrigin,
   normalizeEntityOrigin,
 } from "../public/entity-origin.js";
-import { VALID_RELATIONSHIP_RULES } from "../public/schemas/domain-zod.js";
+import { VALID_RELATIONSHIP_RULES } from "../public/schemas/domain.generated.js";
 import { DEFAULT_COORDINATES_PATH } from "../utils/manifest-paths.js";
 import {
   normalizeRepoRelativePath,

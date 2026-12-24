@@ -169,7 +169,6 @@ const BUILT_GOAL_SITES: Record<string, number> = {
   "mcp/src/server/tools-runtime.ts adaptProlog": 1,
   "mcp/src/tools/check-prolog.ts runAggregatedChecks": 4,
   "mcp/src/tools/core-module.ts runInteractiveModuleQuery": 2,
-  "mcp/src/tools/derive-test-plan.ts handleKbDeriveTestPlan": 1,
   "mcp/src/tools/discovery-adapter.ts createDiscoveryContext": 1,
   "mcp/src/tools/find-gaps.ts handleKbFindGaps": 1,
   "mcp/src/tools/graph.ts handleKbGraph": 1,

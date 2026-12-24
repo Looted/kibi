@@ -887,7 +887,7 @@ describe("symbol manifests", () => {
         ],
       ),
     ).toBe(
-      "symbols:\n  - id: SYM-1\n    title: x\n    relationships:\n      - type: implements\n        target: REQ-1\n      - type: implements\n        note: n\n        target: REQ-2\n",
+      "symbols:\n  - id: SYM-1\n    title: x\n    relationships:\n      - type: implements\n        target: REQ-1\n      - type: implements\n        note: 'n'\n        target: REQ-2\n",
     );
     expect(manifest(symbol(), undefined)).toBe(
       "symbols:\n  - id: SYM-1\n    title: x\n",
@@ -910,7 +910,7 @@ describe("symbol manifests", () => {
         "symbols:\n  - id: SYM-1\n    kind: f\n  - id: SYM-0\n  - id: SYM-1\n    extra: 1\n  - id: SYM-1\n  - id: SYM-9\n",
       ),
     ).toBe(
-      "symbols:\n  - id: SYM-1\n    kind: f\n    extra: 1\n    title: y\n  - id: SYM-0\n  - id: SYM-9\n",
+      "symbols:\n  - id: SYM-1\n    kind: f\n    extra: 1\n    title: 'y'\n  - id: SYM-0\n  - id: SYM-9\n",
     );
   });
 
@@ -953,7 +953,7 @@ describe("symbol manifests", () => {
         "symbols:\n  - id: SYM-1\n    relationships:\n      - {type: b, target: Y}\n      - {type: a, to: X, note: n}\n      - null\n      - x\n      - x\n      - [1]\n      - [1]\n      - {type: c}\n      - {type: c}\n      - {target: Z}\n  - id: SYM-1\n    relationships:\n      - {type: a, target: X, weight: 2}\n",
       ),
     ).toBe(
-      "symbols:\n  - id: SYM-1\n    title: x\n    relationships:\n      - type: a\n        note: n\n        target: X\n        weight: 2\n      - type: b\n        target: Y\n      - null\n      - x\n      - - 1\n      - type: c\n      - target: Z\n",
+      "symbols:\n  - id: SYM-1\n    title: x\n    relationships:\n      - type: a\n        note: 'n'\n        target: X\n        weight: 2\n      - type: b\n        target: 'Y'\n      - null\n      - x\n      - - 1\n      - type: c\n      - target: Z\n",
     );
     expect(
       manifest(
@@ -965,7 +965,7 @@ describe("symbol manifests", () => {
         ],
       ),
     ).toBe(
-      "symbols:\n  - id: SYM-1\n    title: x\n    relationships:\n      - type: a\n        target: X\n        note: n\n        weight: 1\n      - type: b\n        note: k\n        target: Y\n",
+      "symbols:\n  - id: SYM-1\n    title: x\n    relationships:\n      - type: a\n        target: X\n        note: 'n'\n        weight: 1\n      - type: b\n        note: k\n        target: 'Y'\n",
     );
   });
 

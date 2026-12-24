@@ -601,3 +601,24 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-a4cb51a621a6
+  - type: validates
+    from: TEST-shared-stop-reminder-end-to-end
+    to: REQ-stop-shared-hook-engine-remind-agent
+    created_at: 2026-12-23T22:49:40.235Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-38a939f37297
+  - type: validates
+    from: TEST-shared-stop-reminder-end-to-end
+    to: SCEN-shared-stop-reminder
+    created_at: 2026-12-23T22:49:40.267Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-e3bb71b3137d
+  - type: validates
+    from: TEST-shared-stop-reminder-end-to-end
+    to: SCEN-NEG-shared-stop-reminder
+    created_at: 2026-12-23T22:49:40.294Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-5535aa7d28d8

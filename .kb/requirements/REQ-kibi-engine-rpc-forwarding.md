@@ -25,6 +25,7 @@ origin:
 id: REQ-kibi-engine-rpc-forwarding
 type: req
 approved_by: maintainer
+required_evidence: tested
 ---
 The engine daemon must forward only read-only typed RPC methods to its clients.
 

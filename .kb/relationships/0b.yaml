@@ -629,3 +629,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-db2feb17c420
+  - type: covered_by
+    from: SYM-mcp-launcher-find-local-kibi-mcp-bin
+    to: TEST-shared-mcp-launch-plan-end-to-end
+    created_at: 2026-12-23T22:56:07.115Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-6b9b11923db1

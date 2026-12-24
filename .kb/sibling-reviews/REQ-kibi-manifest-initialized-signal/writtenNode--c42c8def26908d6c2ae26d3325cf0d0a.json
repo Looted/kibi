@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-manifest-initialized-signal",
+  "sourceFile": "packages/cli/src/utils/yaml-frontmatter.ts",
+  "symbol": "writtenNode",
+  "verdict": "not_applicable",
+  "note": "It quotes scalar values and takes no part in deciding whether a workspace is initialized.",
+  "statementHash": "sha256:c763f7f4f36a991b8f41a95d5e76219f3fa543ab01dbe046932222ead591cd64",
+  "codeHash": "sha256:c1956e9162ac2c8069d3564d85f01a9f774a2c7904e927948b4c9ca69c509f2b",
+  "recordedAt": "2026-12-23T23:34:22.340Z"
+}

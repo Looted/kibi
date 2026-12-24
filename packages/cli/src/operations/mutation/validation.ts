@@ -2,6 +2,7 @@ import path from "node:path";
 import type { ErrorObject, ValidateFunction } from "ajv";
 import Ajv from "ajv";
 import { KbRejection } from "../../cli-errors.js";
+import { unstorableNumber } from "../../prolog/codec.js";
 import { proofReceiptHistoryErrors } from "../../public/proof-receipt.js";
 import entitySchema from "../../public/schemas/entity.js";
 import relationshipSchema from "../../public/schemas/relationship.js";
@@ -343,19 +344,13 @@ export function validateUpsertInput(
       schemaIssues(errors),
     );
   }
-  // The schema admits an infinity, and an integer too large to be exact; the
-  // store can hold neither. Only value_number may be a huge whole number.
+  // The schema admits numbers the store cannot hold.
   for (const [field, value] of Object.entries(entity)) {
-    if (
-      typeof value === "number" &&
-      (!Number.isFinite(value) ||
-        (field !== "value_number" &&
-          Number.isInteger(value) &&
-          !Number.isSafeInteger(value)))
-    ) {
+    const required = unstorableNumber(field, value);
+    if (required !== undefined) {
       throw new KbRejection(
         "ENTITY_VALIDATION_FAILED",
-        `Entity validation failed: ${field} must be a finite number${field === "value_number" ? "" : " within the safe integer range"}, not ${String(value)}`,
+        `Entity validation failed: ${field} must be ${required}, not ${String(value)}`,
         [{ rule: "unstorable_number", field }],
       );
     }

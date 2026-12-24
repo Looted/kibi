@@ -832,3 +832,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-61ca83746682
+  - type: assumes
+    from: SCEN-shared-session-state-private
+    to: FACT-session-state-outside-private-directory
+    created_at: 2026-12-23T22:49:02.408Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-fba2c993a3c2
+  - type: verified_by
+    from: SCEN-shared-session-state-private
+    to: TEST-shared-session-state-private-end-to-end
+    created_at: 2026-12-23T22:49:13.485Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-d7c8dc6ff1cd

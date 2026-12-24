@@ -57,6 +57,7 @@ logic_claims:
 id: REQ-kibi-adr-evidence-ladder
 type: req
 approved_by: maintainer
+required_evidence: tested
 ---
 Kibi must grade an ADR as tested only when every scenario that specifies it has fresh passing end-to-end receipts. Kibi must grade an ADR as proved only when it is tested and a derived certificate binding decides every applicable claim. An ADR without required_evidence must default to tested when it is firm and to unverified otherwise. Kibi must keep the claim fields, the exemption fields, required_evidence and the traceability links of an ADR through sync and upsert.
 
