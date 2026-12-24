@@ -35,6 +35,7 @@ import { validateSemanticInventoryBoundary } from "../semantic-advisor/ingestion
 import {
   SEMANTIC_INVENTORY_VERSION,
   carriesSemanticLedger,
+  claimEntityNoun,
   semanticSourceOf,
   underInventoryBoundary,
 } from "../semantic-advisor/shared.js";
@@ -123,6 +124,8 @@ export type InventoryContract = Readonly<{
 
 export type InventoryRederivation = Readonly<{
   requirementId: string;
+  /** The type of that entity: `req`, or `adr` for an ADR with a ledger. */
+  entityType: string;
   path: string;
   /** Ingestion errors the stored inventory produces today. */
   errors: readonly string[];
@@ -398,6 +401,12 @@ function summarize(
   };
 }
 
+/** How an apply refusal names the planned entity: `Requirement X` or `ADR X`. */
+function entityLabel(plan: InventoryRederivation): string {
+  const noun = claimEntityNoun(plan.entityType);
+  return `${noun === "ADR" ? "ADR" : "Requirement"} ${plan.requirementId}`;
+}
+
 function planOne(
   workspaceRoot: string,
   relativePath: string,
@@ -516,6 +525,7 @@ function planOne(
 
   return {
     requirementId: entity.id,
+    entityType: entity.type,
     path: relativePath,
     errors: before.errors,
     derived,
@@ -758,7 +768,7 @@ export function applyInventoryRederivation(
   }
   if (!plan.safe) {
     throw new Error(
-      `Requirement ${requirementId} cannot be re-derived automatically: ${plan.reasons.join("; ")}`,
+      `${entityLabel(plan)} cannot be re-derived automatically: ${plan.reasons.join("; ")}`,
     );
   }
   if (
@@ -766,7 +776,7 @@ export function applyInventoryRederivation(
     plan.contractHash !== expectedContractHash
   ) {
     throw new Error(
-      `Requirement ${requirementId} changed since planning; rerun kibi migrate and approve the new plan.`,
+      `${entityLabel(plan)} changed since planning; rerun kibi migrate and approve the new plan.`,
     );
   }
   const absolute = path.join(workspaceRoot, plan.path);
@@ -775,14 +785,14 @@ export function applyInventoryRederivation(
     content === null ? null : rewriteContract(content, plan.contract);
   if (next === null) {
     throw new Error(
-      `Requirement ${requirementId}: the re-derived inventory could not be written without changing other frontmatter fields.`,
+      `${entityLabel(plan)}: the re-derived inventory could not be written without changing other frontmatter fields.`,
     );
   }
   // The written requirement must now pass ingestion exactly as sync sees it.
   const reread = extractFromMarkdownString(next, absolute);
   if (reread.entity.semantic_source_hash !== plan.contract.semantic_source_hash)
     throw new Error(
-      `Requirement ${requirementId}: re-derived inventory did not read back.`,
+      `${entityLabel(plan)}: re-derived inventory did not read back.`,
     );
   writeFileAtomically(absolute, next);
   return {
@@ -835,7 +845,7 @@ export function applyInventoryRederivationDroppingGrounding(
       : rewriteContract(content, plan.contract, plan.orphanedGrounding);
   if (next === null) {
     throw new Error(
-      `Requirement ${requirementId}: the re-derived inventory and the dropped grounding links could not be written without changing other frontmatter fields.`,
+      `${entityLabel(plan)}: the re-derived inventory and the dropped grounding links could not be written without changing other frontmatter fields.`,
     );
   }
   // Fail closed: the rewritten requirement must pass ingestion as sync sees it.
@@ -855,7 +865,7 @@ export function applyInventoryRederivationDroppingGrounding(
   );
   if (remaining !== null) {
     throw new Error(
-      `Requirement ${requirementId}: the rewrite would still fail ingestion (${remaining.errors.join("; ")}); nothing was written.`,
+      `${entityLabel(plan)}: the rewrite would still fail ingestion (${remaining.errors.join("; ")}); nothing was written.`,
     );
   }
   writeFileAtomically(absolute, next);

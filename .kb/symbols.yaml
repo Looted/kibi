@@ -69557,3 +69557,26 @@ symbols:
         target: TEST-e2e-vscode-extension-lifecycle
       - type: implements
         target: REQ-vscode-mcp-missing-server-warning
+  - id: SYM-inventory-rederive-inventory-rederivation
+    title: InventoryRederivation
+    status: active
+    sourceFile: packages/cli/src/operations/migration/inventory-rederive.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-24T03:50:49.220Z
+  - id: SYM-inventory-rederive-apply-inventory-rederivation-dropping-grounding
+    title: applyInventoryRederivationDroppingGrounding
+    sourceFile: packages/cli/src/operations/migration/inventory-rederive.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-24T03:50:58.158Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-schema6-migration
+      - type: covered_by
+        target: TEST-kibi-schema6-migration-cli
+      - type: implements
+        target: REQ-kibi-schema6-migration-v2

@@ -1136,3 +1136,21 @@ describe("applying a schema 6 action", () => {
     );
   });
 });
+
+describe("an ADR ledger left to a person", () => {
+  test("is named as an ADR and analyzed as one", () => {
+    const result = fragment({
+      ...EMPTY,
+      drift: [{ ...FULL.drift[2], entityType: "adr" }],
+    });
+    const action = result.actions.find(
+      (candidate) => candidate.code === "semantic_inventory_review",
+    );
+    const invocation = action?.invocation as { instruction: string };
+    expect(invocation.instruction).toContain("kibi sync rejects this ADR,");
+    expect(invocation.instruction).toContain('"type":"adr"');
+    expect(invocation.instruction).toContain("<the ADR's semantic_text");
+    expect(invocation.instruction).not.toContain("this requirement");
+    expect(invocation.instruction).not.toContain("the requirement");
+  });
+});

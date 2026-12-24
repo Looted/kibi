@@ -1340,13 +1340,17 @@ reads `proved`. To start a ledger, take it from `kibi model` with
 `mode: analyze` and mark each claim you ground as `modeled`.
 
 An ADR that carries a ledger (`semantic_inventory`, its version or its source
-hash) is held to a requirement's ingestion boundary while it is not superseded
-or deprecated: the source hash and spans match the statement, the ledger has
-one entry per proposition, and each `modeled` entry has one grounding link.
-`kibi upsert`, `kibi sync` and `kibi check --staged` refuse a ledger that no
-longer matches. A `kibi upsert` that changes only the statement re-derives the
-stored ledger (a new claim is `missing` until you ground it), and
-`kibi migrate` re-derives one that drifted in the file.
+hash) is held to a requirement's ingestion boundary unless its status is
+`superseded`, `deprecated`, `retired`, `rejected`, `archived`, `removed` or
+`deleted`; a `supersedes` link alone does not exempt it. The source hash and
+spans match the statement, the ledger has one entry per proposition, and each
+`modeled` entry has one grounding link. `kibi upsert`, `kibi sync` and
+`kibi check --staged` refuse a ledger that no longer matches. A `kibi upsert`
+that changes only the statement re-derives the stored ledger only while every
+grounded claim survives (a new claim is `missing` until you ground it).
+Rewording or removing a grounded claim is refused
+(`modeled semantic_inventory entries (0) must equal logical grounding relationships (1)`):
+use `kibi migrate` or edit the file.
 
 The engine's `adr_proof_status` method reports each ADR's evidence level. It
 takes `adrId` and the receipt parameters `verificationSnapshot`, `checkedAt`,
@@ -1363,7 +1367,8 @@ receipt counts.
 `proofStatus` is `satisfied` when the level reaches the ADR's floor
 (`required_evidence`, else `tested` for a firm ADR, else `unverified`),
 `incomplete` when it does not, `exempt` with `proof_exempt: true` and a
-reason, and `retired` for a superseded or deprecated ADR. Links alone never
+reason, and `retired` for an ADR with one of the retired statuses above or one
+that another decision supersedes. Links alone never
 earn `tested` or `proved`. Unlike a requirement, an ADR is not asked for a
 failure-side scenario, enumerated cases or implementing symbols, and
 `kibi check` does not enforce an ADR's floor.

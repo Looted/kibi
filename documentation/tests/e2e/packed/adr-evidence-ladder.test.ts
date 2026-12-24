@@ -1258,6 +1258,12 @@ async function checkHeldLedger(
     RegExp(createHash("sha256").update(widened).digest("hex")),
   );
   assert.match(rewritten, /never read the clock\n/);
+  // Dropping a grounded claim from the statement cannot be re-derived.
+  const dropped = await upsertRefusal(sandbox, {
+    type: "adr",
+    id: "ADR-ledger",
+    properties: { semantic_text: added },
+  });
   await ok(sandbox, ["sync", "--refresh-symbol-coordinates"]);
   await ok(sandbox, ["prove", "--all"]);
   const after = await adrStatuses(
@@ -1269,7 +1275,7 @@ async function checkHeldLedger(
     assert.strictEqual(status.evidenceLevel, "tested", JSON.stringify(status));
     assert.strictEqual(status.proofStatus, "incomplete");
   }
-  return { staged, synced, partial };
+  return { staged, synced, partial, dropped };
 }
 
 const LINKED_FIELDS = [
@@ -1559,6 +1565,10 @@ if (RUN_NODE_TEST_SUITE) {
         assert.match(
           printed.partial ?? "",
           /semantic_inventory must contain exactly 2/,
+        );
+        assert.match(
+          printed.dropped ?? "",
+          /modeled semantic_inventory entries \(0\) must equal logical grounding relationships \(1\)/,
         );
       },
     );

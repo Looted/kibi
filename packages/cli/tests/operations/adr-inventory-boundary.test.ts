@@ -10,6 +10,7 @@ import {
 import { extractFromMarkdownString } from "../../src/extractors/markdown.js";
 import { planInventoryRederivation } from "../../src/operations/migration/inventory-rederive.js";
 import { inventoryCommitWarnings } from "../../src/operations/mutation/inventory-commit-warning.js";
+import { withServerSemanticInventory } from "../../src/operations/mutation/requirement-semantics.js";
 import { analyzeUpsertSemantics } from "../../src/operations/mutation/upsert.js";
 import { analyzeSemanticAdvisorInput } from "../../src/operations/semantic-advisor/analyze-prose.js";
 import {
@@ -113,6 +114,51 @@ describe("the inventory boundary of an ADR", () => {
     expect(held.warnings).toEqual([]);
   });
 
+  test("an upsert re-derives a restated ledger only while each grounded claim survives", async () => {
+    const base = ledger(STATEMENT);
+    const entries = base.semantic_inventory as Record<string, unknown>[];
+    const stored = {
+      ...current(),
+      ...base,
+      semantic_inventory: entries.map((e) => ({ ...e, status: "modeled" })),
+    };
+    const staged = {
+      entities: new Map([
+        ["FACT-1", { type: "fact", claim_key: entries[0]?.claim_key }],
+      ]),
+    } as never;
+    const links = [{ type: "requires_property", from: "ADR-a", to: "FACT-1" }];
+    const restate = async (statement: string) => {
+      const sent = payloadOf({ semantic_text: statement });
+      const { input } = await withServerSemanticInventory(
+        sent,
+        sent,
+        links,
+        {} as never,
+        staged,
+        { entity: async () => stored } as never,
+      );
+      const written = payloadOf({
+        status: "accepted",
+        ...(input.properties ?? {}),
+      });
+      return validateSemanticInventoryBoundary(
+        written,
+        links,
+        analyzeSemanticAdvisorInput({
+          payload: { ...written, relationships: links },
+        }).receipt,
+      ).errors.join("; ");
+    };
+
+    expect(await restate(WIDENED)).toBe("");
+    expect(
+      await restate("The domain layer may import only the clock module."),
+    ).toContain(
+      "modeled semantic_inventory entries (0) must equal logical grounding relationships (1)",
+    );
+  });
+
   test("the staged check names the drifted ADR", () => {
     const [violation] = stagedInventoryDriftViolations({
       stagedPaths: new Set([FILE]),
@@ -126,6 +172,7 @@ describe("the inventory boundary of an ADR", () => {
     write(document(drifted()));
     const [plan] = planInventoryRederivation(root);
     expect(plan?.requirementId).toBe("ADR-a");
+    expect(plan?.entityType).toBe("adr");
     expect(plan?.safe).toBeTrue();
     expect(inventoryCommitWarnings("adr", root, FILE)).toHaveLength(1);
   });
