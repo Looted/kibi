@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-discovery-search",
+  "sourceFile": "packages/cli/src/intent-search.ts",
+  "symbol": "entityTokens",
+  "verdict": "holds",
+  "testId": "TEST-core-cache-framing-and-authored-snapshot",
+  "note": "Serves free-text ranking inside kb_search and is not used to make kb_query fuzzy.",
+  "statementHash": "sha256:e1e721fa0db725280a53988c3824251591578b7546fffec1ccc17404ae9bc55a",
+  "codeHash": "sha256:54d523474d7b54258ae10aefec17865ae8dd96d04d6f680250299132c3a115be",
+  "recordedAt": "2026-12-23T19:47:53.459Z"
+}

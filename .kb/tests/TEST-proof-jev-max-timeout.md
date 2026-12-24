@@ -26,15 +26,15 @@ id: TEST-proof-jev-max-timeout
 type: test
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-c6bf0388ad13e3badb59f6d3
+    receipt_id: PR-35dc626ce823563b3463f203
     test_id: TEST-proof-jev-max-timeout
     scope: unit
     outcome: passed
-    code_snapshot: 1f85e5b019dc2ec6dae1621b19f9a08595b33a559fe2e1f293dcbe3cd2260f55
-    environment_hash: 706cc4b3a09461713e9b5f9322b745f0ff9efde3e1a78b85f7ca1a67475b6988
-    started_at: '2026-12-18T11:12:36.948Z'
-    finished_at: '2026-12-18T11:12:37.151Z'
-    artifact_digest: 1083c15ba1ace10251aa3f6b0e25dabb86965c638164b4623e6362109af3ee49
+    code_snapshot: 64a062107979b17e36965dc907f9940d433b62428f04561a2ea9bbd5fce16089
+    environment_hash: 6cc12bd2fec15dad69d6dc23d8b4b43c178ccac5c1d2205b2f3d064c00c8d760
+    started_at: '2026-12-24T04:45:34.271Z'
+    finished_at: '2026-12-24T05:05:38.551Z'
+    artifact_digest: 6dcae24450e9309c059eab966fba271a767424beae93207a08cd95f623c82cde
     contract_hash: cb400eef3ea81b71026f1f995b83197267b9f4b65a2b0b019596b79a18621487
     binding_hash: 18f3fd1f08a47bd053e0a7f4b1716f6d5724e39b514e09be670c34969f80fd6a
     fingerprint: e095667f63b709421f33ab62c29eef5b6189ffb92c239e5001c2e8222de77682

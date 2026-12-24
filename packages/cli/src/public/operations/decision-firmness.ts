@@ -39,6 +39,7 @@ import {
 import { readAllShards } from "../../relationships/shards.js";
 import { readKbManifest } from "../../utils/kb-manifest.js";
 import type { Violation } from "../../utils/rule-registry.js";
+import type { AuthoredKbSnapshot } from "./authored-kb-snapshot.js";
 import {
   type AuthoredEntity,
   isCurrentAuthoredEntity,
@@ -112,6 +113,7 @@ export function listDecisionEntities(workspaceRoot: string): AuthoredEntity[] {
 export function authoredSupersedes(
   workspaceRoot: string,
   entities: readonly AuthoredEntity[],
+  snapshot?: AuthoredKbSnapshot,
 ): Map<string, Set<string>> {
   const edges = new Map<string, Set<string>>();
   const known = new Set(entities.map((entity) => entity.id));
@@ -131,13 +133,21 @@ export function authoredSupersedes(
       }
     }
   }
-  try {
-    for (const relationship of readAllShards(path.join(workspaceRoot, ".kb"))) {
+  let shards: readonly ReturnType<typeof readAllShards>[number][] | undefined;
+  if (snapshot) {
+    shards = snapshot.shardRelationships();
+  } else {
+    try {
+      shards = readAllShards(path.join(workspaceRoot, ".kb"));
+    } catch {
+      // An unreadable relationships directory contributes no edges.
+    }
+  }
+  if (shards !== undefined) {
+    for (const relationship of shards) {
       if (relationship.type === "supersedes" && known.has(relationship.from))
         add(relationship.from, relationship.to);
     }
-  } catch {
-    // Malformed shards fail sync with their own diagnostic.
   }
   return edges;
 }
@@ -429,11 +439,16 @@ export function evaluateFirmDecisionEdits(
 export function collectDecisionFirmnessViolations(
   rules: ReadonlySet<string>,
   workspaceRoot: string,
+  snapshot?: AuthoredKbSnapshot,
 ): Violation[] {
   if (!DECISION_FIRMNESS_RULES.some((rule) => rules.has(rule))) return [];
-  const entities = listDecisionEntities(workspaceRoot);
-  const manifest = readKbManifest(workspaceRoot);
-  const edges = authoredSupersedes(workspaceRoot, entities);
+  const entities = snapshot
+    ? snapshot.decisionEntities()
+    : listDecisionEntities(workspaceRoot);
+  const manifest = snapshot
+    ? snapshot.manifest()
+    : readKbManifest(workspaceRoot);
+  const edges = authoredSupersedes(workspaceRoot, entities, snapshot);
   const committed = rules.has(DECISION_FIRM_EDITED_RULE)
     ? committedDecisionChanges(workspaceRoot)
     : undefined;

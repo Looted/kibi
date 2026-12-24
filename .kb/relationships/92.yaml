@@ -601,3 +601,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-0ca6bd8ced5c
+  - type: specified_by
+    from: REQ-vscode-mcp-missing-server-warning
+    to: SCEN-vscode-mcp-missing-server-warning
+    created_at: 2026-12-24T08:10:05.457Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-5f5e88997df0
+  - type: specified_by
+    from: REQ-vscode-mcp-missing-server-warning
+    to: SCEN-vscode-mcp-missing-server-warning-reject
+    created_at: 2026-12-24T08:10:05.506Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-7e781a8213f8

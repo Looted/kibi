@@ -2,7 +2,6 @@ import { afterEach, describe, expect, spyOn, test } from "bun:test";
 import { createHash } from "node:crypto";
 import { readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
-import { stringifyYaml as dump } from "../../../src/utils/yaml-frontmatter.js";
 import * as markdown from "../../../src/extractors/markdown.js";
 import {
   applyInventoryRederivation,
@@ -14,6 +13,7 @@ import * as kbSources from "../../../src/operations/migration/kb-sources.js";
 import * as prose from "../../../src/operations/semantic-advisor/analyze-prose.js";
 import * as boundary from "../../../src/operations/semantic-advisor/ingestion-boundary.js";
 import * as shards from "../../../src/relationships/shards.js";
+import { stringifyYaml as dump } from "../../../src/utils/yaml-frontmatter.js";
 import { removeTempWorkspaces, tempWorkspace } from "../workspace.js";
 
 const spies: { mockRestore: () => void }[] = [];
@@ -1152,6 +1152,28 @@ describe("writing a safe re-derivation", () => {
       path.join(root, REQ),
     );
     expect(read(root)).toBe(reqFile([]));
+  });
+});
+
+describe("an ADR ledger", () => {
+  const ADR = ".kb/adr/ADR-1.md";
+  const file = reqFile([], { type: "adr", status: "accepted" }, "ADR-1");
+
+  test("is found in the ADR lane and refused under its own name", () => {
+    const root = tempWorkspace({ [ADR]: file });
+    noShards();
+    advisor([], (check) =>
+      check.properties.semantic_source_hash === HASH
+        ? fail("one")
+        : fail("stale"),
+    );
+    expect(planInventoryRederivation(root)).toMatchObject([
+      { requirementId: "ADR-1", entityType: "adr", path: ADR },
+    ]);
+    expect(() => applyInventoryRederivation(root, "ADR-1")).toThrow(
+      /^ADR ADR-1 cannot be re-derived automatically: /,
+    );
+    expect(read(root, ADR)).toBe(file);
   });
 });
 

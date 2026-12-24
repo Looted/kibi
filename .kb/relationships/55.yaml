@@ -517,3 +517,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-c3ebea1644d1
+  - type: implements
+    from: SYM-prolog-bounded-query-cache
+    to: REQ-prolog-bounded-query-cache
+    created_at: 2026-12-21T18:16:18.704Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-fa6c9872c8f2
+  - type: covered_by
+    from: SYM-prolog-bounded-query-cache
+    to: TEST-core-cache-framing-and-authored-snapshot
+    created_at: 2026-12-22T21:36:31.947Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-693619edfe0b

@@ -351,6 +351,54 @@ describe("tree view refresh", () => {
     }
   });
 
+  test("a stale load that ends first leaves the newer one shared", async () => {
+    const root = workspace({
+      ".kb/requirements/REQ-1.md": "---\ntitle: One\n---\n",
+    });
+    const { treeDataProvider } = register(root);
+    // Each listing waits until it is released, in the order it was asked.
+    const releases: Array<() => void> = [];
+    const list = fs.promises.readdir.bind(fs.promises);
+    const readdir = spyOn(fs.promises, "readdir").mockImplementation((async (
+      ...args: Parameters<typeof list>
+    ) => {
+      await new Promise<void>((release) => releases.push(release));
+      return list(...args);
+    }) as never);
+    const settle = () => new Promise((resolve) => setTimeout(resolve, 20));
+    try {
+      const first = treeDataProvider.getChildren();
+      treeDataProvider.refresh();
+      const second = treeDataProvider.getChildren();
+      releases[0]?.();
+      await settle();
+      const third = treeDataProvider.getChildren();
+      for (const release of releases) release();
+      await Promise.all([first, second, third]);
+      expect(readdir).toHaveBeenCalledTimes(2);
+    } finally {
+      readdir.mockRestore();
+    }
+  });
+
+  test("one render reads the loaded relationships once, not per entity", async () => {
+    const { treeDataProvider } = register(
+      workspace({ ".kb/symbols.yaml": MANIFEST }),
+    );
+    await treeDataProvider.getChildren();
+    const loaded = treeDataProvider as unknown as { relationships: unknown[] };
+    let reads = 0;
+    loaded.relationships = new Proxy(loaded.relationships, {
+      get(target, key, receiver) {
+        if (key === Symbol.iterator) reads++;
+        return Reflect.get(target, key, receiver);
+      },
+    });
+    await treeDataProvider.getChildren();
+    await treeDataProvider.getChildren();
+    expect(reads).toBe(1);
+  });
+
   test("a load that failed is tried again", async () => {
     const root = workspace({
       ".kb/requirements/REQ-1.md": "---\ntitle: One\n---\n",

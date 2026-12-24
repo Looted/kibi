@@ -29,6 +29,7 @@ const plan = (
   droppable = false,
 ): inventory.InventoryRederivation => ({
   requirementId: id,
+  entityType: "req",
   path: `.kb/requirements/${id}.md`,
   errors: [`${id} drifted`],
   derived: false,

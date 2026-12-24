@@ -7,6 +7,6 @@
   "testId": "TEST-e2e-vscode-extension-lifecycle",
   "note": "Keeps the knowledge base to source code view current with the files it links.",
   "statementHash": "sha256:3ba7e2e652c8dba837b1bb4a2d52abefb1b46b251d750da884ad933746a3b09d",
-  "codeHash": "sha256:83e55c8b4a517ede2f03e6c83acf67be3ceed84c768b7fcb835c37fc6a1d05cb",
-  "recordedAt": "2026-12-24T01:29:20.133Z"
+  "codeHash": "sha256:9d446ec6feed7720454ec212888cba9c592ac04690b51ce9702e6fe6ce1388c6",
+  "recordedAt": "2026-12-24T06:13:21.424Z"
 }

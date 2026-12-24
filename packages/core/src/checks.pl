@@ -68,8 +68,10 @@
 % Source contains non-ASCII text; do not depend on the host locale.
 :- encoding(utf8).
 
+:- use_module(library(assoc), [assoc_to_keys/2, empty_assoc/1, get_assoc/3, ord_list_to_assoc/2, put_assoc/4]).
 :- use_module(library(http/json)).
 :- use_module(library(http/json_convert)).
+:- use_module(library(pairs), [group_pairs_by_key/2]).
 :- use_module('kb.pl').
 :- use_module('intervals.pl', [numeric_constraints_satisfiable/1, numeric_constraints_satisfiable/2]).
 :- use_module('../schema/entities.pl', [entity_type/1, required_property/2]).
@@ -880,44 +882,122 @@ requirement_supersession_edges(Edges) :-
 %% supersession_cycles(+Edges, -Cycles)
 % Every set of requirements that reach each other through supersedes edges
 % (a strongly connected component with a cycle), as sorted member lists.
+% Computed in O((V + E) log V) via Tarjan's strongly connected components.
 supersession_cycles(Edges, Cycles) :-
-    findall(From, member(From-_, Edges), Starts0),
+    sort(Edges, SortedEdges),
+    supersession_adj_assoc(SortedEdges, AdjAssoc),
+    findall(From, member(From-_, SortedEdges), Starts0),
     sort(Starts0, Starts),
-    findall(
-        Component,
-        (   member(Start, Starts),
-            supersession_reachable(Edges, Start, Reach),
-            ord_memberchk(Start, Reach),
-            include(supersession_reaches(Edges, Start), Reach, Component0),
-            sort(Component0, Component)
-        ),
-        Components
-    ),
-    sort(Components, Cycles).
+    empty_assoc(Empty),
+    % mutalog-disable-next-line literal: Tarjan compares discovery indices only relative to each other
+    InitialIdx = 0,
+    tarjan_roots(Starts, AdjAssoc, tarjan(InitialIdx, Empty, Empty, [], Empty, []), tarjan(_, _, _, [], _, RawCycles)),
+    sort(RawCycles, Cycles).
 
-% True when Node reaches Target through supersedes edges.
-supersession_reaches(Edges, Target, Node) :-
-    supersession_reachable(Edges, Node, Reach),
-    ord_memberchk(Target, Reach).
+supersession_adj_assoc(SortedEdges, AdjAssoc) :-
+    group_pairs_by_key(SortedEdges, Grouped),
+    ord_list_to_assoc(Grouped, AdjAssoc).
+
+supersession_adj_lookup(AdjAssoc, Node, Next) :-
+    (   get_assoc(Node, AdjAssoc, Next)
+    ->  true
+    ;   Next = []
+    ).
+
+tarjan_roots([], _, State, State).
+tarjan_roots([Node|Rest], AdjAssoc, State0, State) :-
+    State0 = tarjan(_, IndexAssoc, _, _, _, _),
+    % mutalog-disable-next-line goal_fail: already-visited roots have no unvisited or on-stack reachable vertices; skipping them avoids O(V+E) re-scans
+    (   get_assoc(Node, IndexAssoc, _)
+    ->  State1 = State0
+    ;   tarjan_visit(Node, AdjAssoc, State0, State1)
+    ),
+    tarjan_roots(Rest, AdjAssoc, State1, State).
+
+tarjan_visit(V, AdjAssoc, tarjan(Idx, IndexA0, LowA0, Stack0, OnStackA0, Cycles0), State) :-
+    % mutalog-disable-next-line literal: any positive step preserves Tarjan discovery-order monotonicity
+    Idx1 is Idx + 1,
+    put_assoc(V, IndexA0, Idx, IndexA1),
+    put_assoc(V, LowA0, Idx, LowA1),
+    put_assoc(V, OnStackA0, true, OnStackA1),
+    supersession_adj_lookup(AdjAssoc, V, Neighbors),
+    tarjan_neighbors(Neighbors, V, AdjAssoc, tarjan(Idx1, IndexA1, LowA1, [V|Stack0], OnStackA1, Cycles0), State2),
+    State2 = tarjan(Idx2, IndexA2, LowA2, Stack2, OnStackA2, Cycles2),
+    get_assoc(V, IndexA2, IndexV),
+    get_assoc(V, LowA2, LowV),
+    (   LowV =:= IndexV
+    ->  tarjan_pop_scc(Stack2, V, OnStackA2, Component0, Stack3, OnStackA3),
+        (   tarjan_component_has_cycle(Component0, AdjAssoc)
+        ->  sort(Component0, Component),
+            Cycles3 = [Component|Cycles2]
+        ;   Cycles3 = Cycles2
+        ),
+        State = tarjan(Idx2, IndexA2, LowA2, Stack3, OnStackA3, Cycles3)
+    ;   State = State2
+    ).
+
+tarjan_neighbors([], _, _, State, State).
+tarjan_neighbors([W|Rest], V, AdjAssoc, State0, State) :-
+    State0 = tarjan(_, IndexA0, LowA0, _, OnStackA0, _),
+    (   \+ get_assoc(W, IndexA0, _)
+    ->  tarjan_visit(W, AdjAssoc, State0, State1),
+        State1 = tarjan(Idx1, IndexA1, LowA1, Stack1, OnStackA1, Cycles1),
+        get_assoc(V, LowA1, LowV0),
+        get_assoc(W, LowA1, LowW),
+        LowV1 is min(LowV0, LowW),
+        put_assoc(V, LowA1, LowV1, LowA2),
+        State2 = tarjan(Idx1, IndexA1, LowA2, Stack1, OnStackA1, Cycles1)
+    ;   get_assoc(W, OnStackA0, true)
+    ->  State0 = tarjan(Idx0, _, _, Stack0, _, Cycles0),
+        get_assoc(V, LowA0, LowV0),
+        get_assoc(W, IndexA0, IndexW),
+        LowV1 is min(LowV0, IndexW),
+        put_assoc(V, LowA0, LowV1, LowA1),
+        State2 = tarjan(Idx0, IndexA0, LowA1, Stack0, OnStackA0, Cycles0)
+    ;   State2 = State0
+    ),
+    tarjan_neighbors(Rest, V, AdjAssoc, State2, State).
+
+tarjan_pop_scc([Top|Rest], V, OnStack0, [Top|Members], StackOut, OnStackOut) :-
+    put_assoc(Top, OnStack0, false, OnStack1),
+    (   Top == V
+    ->  Members = [],
+        StackOut = Rest,
+        OnStackOut = OnStack1
+    ;   tarjan_pop_scc(Rest, V, OnStack1, Members, StackOut, OnStackOut)
+    ).
+
+tarjan_component_has_cycle(Component, AdjAssoc) :-
+    (   Component = [_, _|_]
+    ->  true
+    ;   Component = [Single],
+        supersession_adj_lookup(AdjAssoc, Single, SelfNext),
+        ord_memberchk(Single, SelfNext)
+    ).
 
 %% supersession_reachable(+Edges, +Start, -Reach)
 % Ordered set of nodes reachable from Start in one or more steps.
 supersession_reachable(Edges, Start, Reach) :-
-    supersession_successors(Edges, Start, Next),
-    supersession_walk(Edges, Next, [], Reach).
+    sort(Edges, SortedEdges),
+    supersession_adj_assoc(SortedEdges, AdjAssoc),
+    supersession_adj_lookup(AdjAssoc, Start, Initial),
+    empty_assoc(Seen0),
+    supersession_dfs(Initial, AdjAssoc, Seen0, Seen),
+    assoc_to_keys(Seen, Reach).
 
-supersession_walk(_, [], Reach, Reach).
-supersession_walk(Edges, [Node|Queue], Seen, Reach) :-
-    (   ord_memberchk(Node, Seen)
-    ->  supersession_walk(Edges, Queue, Seen, Reach)
-    ;   ord_add_element(Seen, Node, Seen1),
-        supersession_successors(Edges, Node, Next),
-        append(Queue, Next, Queue1),
-        supersession_walk(Edges, Queue1, Seen1, Reach)
+supersession_dfs([], _, Seen, Seen).
+supersession_dfs([Node|Stack], AdjAssoc, Seen0, Seen) :-
+    (   get_assoc(Node, Seen0, true)
+    ->  supersession_dfs(Stack, AdjAssoc, Seen0, Seen)
+    ;   put_assoc(Node, Seen0, true, Seen1),
+        supersession_adj_lookup(AdjAssoc, Node, Next),
+        supersession_push_all(Next, Stack, Stack1),
+        supersession_dfs(Stack1, AdjAssoc, Seen1, Seen)
     ).
 
-supersession_successors(Edges, Node, Next) :-
-    findall(To, member(Node-To, Edges), Next).
+supersession_push_all([], Stack, Stack).
+supersession_push_all([H|T], Stack, [H|Rest]) :-
+    supersession_push_all(T, Stack, Rest).
 
 superseded_open_violation(Edges, Targets, CycleMembers, violation(
     'superseded-requirement-open',

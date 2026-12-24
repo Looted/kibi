@@ -107,7 +107,7 @@ describe("receiptHistoryQuarantine", () => {
       git("add", "-A");
       git("commit", "-q", "-m", "c");
     };
-    git("init", "-q", "-b", "main");
+    git("init", "-q", "-b", "main", "..");
     return { workspace, git, commit };
   }
 
@@ -233,10 +233,13 @@ describe("receiptHistoryQuarantine", () => {
     );
     git("add", "-A");
     git("commit", "-q", "-m", "c");
-    // A person's Git settings do not change what a search is read as.
-    for (const setting of ["grep.lineNumber", "grep.column"])
+    // A person's Git settings do not change what a search is read as: full
+    // names would not be paths of the workspace, a member folder here.
+    for (const setting of ["grep.lineNumber", "grep.column", "grep.fullName"])
       git("config", setting, "true");
     git("config", "color.ui", "always");
+    // Nor do attributes: a binary file's matching lines are still searched.
+    write(".gitattributes", "*.md binary\n");
     const moved = "tests/proofs/renamed.md";
     mkdirSync(path.join(workspace, "tests/proofs"));
     git("mv", source, moved);
@@ -261,6 +264,8 @@ describe("receiptHistoryQuarantine", () => {
       "--no-line-number",
       "--no-column",
       "--color=never",
+      "--no-full-name",
+      "-a",
       "-z",
       "-E",
       "^id:[[:space:]]",
