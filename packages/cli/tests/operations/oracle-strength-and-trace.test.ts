@@ -103,6 +103,33 @@ describe("test-oracle strength: what counts as a test and an assertion", () => {
     ]);
   });
 
+  test("does not count an expect without a matcher as an assertion", () => {
+    expect(
+      kindsByTitle(`
+        test("statement", () => { expect(a); });
+        test("awaited", async () => { (await expect(a)); });
+        test("concise", () => expect(a));
+        test("asymmetric only", () => { log(expect.any(Number)); });
+        test("property matcher", () => { expect(a).to.be.ok; });
+        test("kept", () => { const e = expect(a); e.toBe(1); });
+      `),
+    ).toEqual([
+      "zero_assertions statement",
+      "zero_assertions awaited",
+      "zero_assertions concise",
+      "zero_assertions asymmetric only",
+    ]);
+  });
+
+  test("reads a file's own expect function as a helper", () => {
+    expect(
+      kindsByTitle(`
+        async function expect(command) { assert.ok(run(command)); }
+        test("own helper", async () => { await expect("echo"); });
+      `),
+    ).toEqual([]);
+  });
+
   test("judges each assertion for tautology on its own", () => {
     const report = analyze(`
       test("strong", () => {

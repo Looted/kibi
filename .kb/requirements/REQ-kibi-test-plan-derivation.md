@@ -41,6 +41,7 @@ origin:
 id: REQ-kibi-test-plan-derivation
 type: req
 approved_by: maintainer
+required_evidence: tested
 ---
 A derived test plan must draft writes that kb_upsert accepts unchanged. A derived test template must fail until its tests are implemented. A derived test plan must list every production symbol linked to its requirement or ADR.
 

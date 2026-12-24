@@ -3,7 +3,7 @@ title: The installed engine reports an obligation covered only by a scenario tha
 status: passing
 verification_scope: end_to_end
 verification_perspective: consumer
-text_ref: documentation/tests/e2e/packed/test-obligation-coverage.test.ts
+text_ref: documentation/tests/e2e/packed/derived-test-obligations.test.ts
 proof_contract:
   version: kibi.proof-contract.v1
   integration: self-proof
@@ -18,17 +18,17 @@ id: TEST-e2e-kibi-test-obligation-coverage
 type: test
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-a273f084cb64923c3671b29d
+    receipt_id: PR-d8c814bd891ba5c6f9a17be2
     test_id: TEST-e2e-kibi-test-obligation-coverage
     scope: end_to_end
     outcome: passed
-    code_snapshot: e835af627f6d9492438966a79db6952385370152b022f1579413cf7d44f11bc8
+    code_snapshot: 4f5caab9099f669c54bfc2bd03302376691c7a42740ebc245d5d6ed25c2941cc
     environment_hash: 6cc12bd2fec15dad69d6dc23d8b4b43c178ccac5c1d2205b2f3d064c00c8d760
-    started_at: '2026-12-23T09:54:41.395Z'
-    finished_at: '2026-12-23T09:56:36.687Z'
-    artifact_digest: ec8f0e248386fc5b16038b773fa02d7b7a0b085e207a150d3314efbe2550bac4
+    started_at: '2026-12-23T23:44:09.119Z'
+    finished_at: '2026-12-23T23:45:49.934Z'
+    artifact_digest: ed6317b44a10bdd2f4f370037114c74bd6f1e576c8693b942d9757936503a6c2
     contract_hash: 1c86a225580fbfc2ea9978a015605b02d3e590bfecf402b0e22403f6f5257c4e
-    binding_hash: 032e212d2cd37b38abd98f02c42e11695b99182f8fecb7cbf0409653854601dc
+    binding_hash: e839bebb938c9a21931fc1395b8c660c09f1fd874aba4b32bc3a6d724bb6d917
     fingerprint: da73341afb9b44749726e10e51eb7afc0dda45c4e19aa46ba2870cf6fb49ce10
     fingerprint_components:
       contract: 1c86a225580fbfc2ea9978a015605b02d3e590bfecf402b0e22403f6f5257c4e

@@ -2,7 +2,11 @@ import { describe, expect, test } from "bun:test";
 import { readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
 import { parseDocument } from "yaml";
-import { parseYaml, stringifyYaml } from "../../src/utils/yaml-frontmatter.js";
+import {
+  parseYaml,
+  stringifyYaml,
+  writtenNode,
+} from "../../src/utils/yaml-frontmatter.js";
 
 // Kibi reads with js-yaml and writes and edits with yaml v2, so the two must
 // agree on what a file says.
@@ -107,4 +111,16 @@ describe("YAML reader and writer parity", () => {
       "only: yesterday\nat: a:30\n",
     );
   });
+});
+
+test("a node written into an authored document is quoted as a written file", () => {
+  const doc = parseDocument("kept: on\n");
+  const value = { on: ["12:30", "plain", "on", 1], same: ["on"] };
+  doc.set("new", writtenNode(doc, value));
+  expect(doc.toString()).toBe(
+    "kept: on\nnew:\n  'on':\n    - '12:30'\n    - plain\n    - 'on'\n    - 1\n  same:\n    - 'on'\n",
+  );
+  const shared = ["x"];
+  doc.set("new", writtenNode(doc, { a: shared, b: shared }));
+  expect(doc.toString()).not.toContain("&");
 });

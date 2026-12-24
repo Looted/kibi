@@ -650,3 +650,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-e10936e5e697
+  - type: covered_by
+    from: SYM-bash-command-shell-kibi-check
+    to: TEST-shared-stop-reminder-end-to-end
+    created_at: 2026-12-23T22:55:28.903Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-fc594dbf992a

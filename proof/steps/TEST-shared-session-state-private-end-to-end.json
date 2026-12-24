@@ -1,0 +1,12 @@
+{
+  "test_id": "TEST-shared-session-state-private-end-to-end",
+  "steps": [
+    [
+      "bun",
+      "test",
+      "--timeout",
+      "60000",
+      "./packages/agent-core/tests/session-state-store.end-to-end.test.ts"
+    ]
+  ]
+}

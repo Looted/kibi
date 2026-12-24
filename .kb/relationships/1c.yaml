@@ -412,3 +412,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-2e5dc31c6051
+  - type: executable_for
+    from: SYM-test-yaml-rewrite-utc-timestamps
+    to: TEST-yaml-rewrite-utc-timestamps
+    created_at: 2026-12-23T22:28:19.399Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-2fc0edc2125d

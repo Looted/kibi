@@ -1,6 +1,7 @@
 // GENERATED FROM domain-zod.ts — DO NOT EDIT.
 // Run `bun --filter @getkibi/cli run schema:generate` to regenerate.
 import type { DomainFieldMeta } from "./domain-codec.js";
+import type { DomainRelationshipType } from "./domain-zod.js";
 
 export const ENTITY_FIELD_CODEC: Readonly<Record<string, DomainFieldMeta>> = {
   id: {
@@ -609,3 +610,82 @@ export const RELATIONSHIP_JSON_SCHEMA: Readonly<Record<string, unknown>> = {
   $id: "relationship.schema.json",
   title: "Relationship",
 };
+
+export const VALID_RELATIONSHIP_RULES: ReadonlyArray<
+  readonly [DomainRelationshipType, string, string, (readonly string[])?]
+> = [
+  ["depends_on", "req", "req"],
+  ["executable_for", "symbol", "test"],
+  ["specified_by", "req", "scenario"],
+  ["specified_by", "adr", "scenario"],
+  ["verified_by", "req", "test"],
+  ["verified_by", "adr", "test"],
+  ["verified_by", "scenario", "test"],
+  ["validates", "test", "req"],
+  ["validates", "test", "adr"],
+  ["validates", "test", "scenario"],
+  ["implements", "symbol", "req"],
+  ["covered_by", "symbol", "test"],
+  ["constrained_by", "symbol", "adr"],
+  ["guards", "flag", "symbol", ["% guards can target symbol, event, or req"]],
+  ["guards", "flag", "event"],
+  ["guards", "flag", "req"],
+  ["publishes", "symbol", "event"],
+  ["consumes", "symbol", "event"],
+  ["constrains", "req", "fact"],
+  ["constrains", "adr", "fact"],
+  ["requires_property", "req", "fact"],
+  ["requires_property", "adr", "fact"],
+  ["requires_predicate", "req", "fact"],
+  ["requires_predicate", "adr", "fact"],
+  ["requires_rule", "req", "fact"],
+  ["requires_rule", "adr", "fact"],
+  [
+    "assumes",
+    "scenario",
+    "fact",
+    [
+      "",
+      "%% assumes(+ScenarioId, +FactId)",
+      "%% The scenario's outcome depends on the property_value fact holding (for",
+      '%% example "the order total is 0"). Checked against current requirements by',
+      "%% the scenario-feasibility rule.",
+    ],
+  ],
+  [
+    "exempts",
+    "req",
+    "req",
+    [
+      "",
+      "%% exempts(+ExceptionReqId, +BaseReqId)",
+      "%% An approved exception requirement exempts the scenarios it specifies from",
+      "%% BaseReqId's property constraints. BaseReqId stays current and unchanged.",
+    ],
+  ],
+  [
+    "supersedes",
+    "adr",
+    "adr",
+    [
+      "",
+      "%% supersedes(+NewAdrId, +OldAdrId)",
+      "%% NewAdrId is the decision that replaces OldAdrId.",
+      "%% OldAdrId's status should be archived or deprecated as a consequence.",
+    ],
+  ],
+  ["supersedes", "req", "req"],
+  [
+    "restates",
+    "req",
+    "req",
+    [
+      "",
+      "%% restates(+ReqId, +OtherReqId)",
+      "%% ReqId intentionally restates OtherReqId (for example a product requirement",
+      "%% echoed in a platform requirement). Both stay current; the pair is exempt",
+      "%% from domain-redundancy. Use supersedes when one replaces the other.",
+    ],
+  ],
+  ["relates_to", "_", "_", ["% escape hatch - allow any to any"]],
+];

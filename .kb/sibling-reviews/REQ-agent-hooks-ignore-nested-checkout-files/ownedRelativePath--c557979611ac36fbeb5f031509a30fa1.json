@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "requirementId": "REQ-agent-hooks-ignore-nested-checkout-files",
+  "sourceFile": "packages/agent-core/src/workspace-optin.ts",
+  "symbol": "ownedRelativePath",
+  "verdict": "holds",
+  "testId": "TEST-agent-core-hook-engine",
+  "note": "After resolving symlinks it returns undefined when any directory between the workspace root and the file holds .git or .kb/manifest.json.",
+  "statementHash": "sha256:18755b54e9b5eb75c7a0ae08338050bf101c138d42cd363de4600f27d97d436e",
+  "codeHash": "sha256:23c26cbd4d6ac06f3fad90b68167ad579e580fee040950f2148d7af2e2b02b89",
+  "recordedAt": "2026-12-23T23:25:27.074Z"
+}
