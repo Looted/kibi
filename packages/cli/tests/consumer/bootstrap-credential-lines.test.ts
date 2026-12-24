@@ -173,6 +173,7 @@ describe("kibi plan-bootstrap and documentation that holds credentials", () => {
       ["## Contraseña del admin: Cardo-Rio-5", "Cardo-Rio"],
       ["The default admin should be admin:Ferrous-Quill-7.", "Ferrous-Quill"],
       ["The default user must be admin with Opal-Fjord-2.", "Opal-Fjord"],
+      ["The fallback must be admin: Saffron-Reef-4.", "Saffron-Reef"],
     ] as const;
     const data = planFor([
       "# Operations",
@@ -182,20 +183,27 @@ describe("kibi plan-bootstrap and documentation that holds credentials", () => {
       "| user | pass | note |",
       "|---|---|---|",
       "| ops | Ember-Lynx-3 | must be rotated |",
+      "",
+      "| Benutzer | Passwort | Hinweis |",
+      "|---|---|---|",
+      "| ops | Alder-Moth-6 | must be rotated |",
     ]);
 
     const answer = JSON.stringify(data);
     for (const [, text] of withheld) expect(answer).not.toContain(text);
     expect(answer).not.toContain("Ember-Lynx-3");
+    expect(answer).not.toContain("Alder-Moth-6");
     expect(data.suppressedCandidates).toEqual(
-      [...withheld.map((_, index) => index + 3), withheld.length + 6].map(
-        (line) => ({
-          candidateId: "",
-          sourcePath: `docs/operations.md#L${line}`,
-          entityType: "",
-          reason: "credential_like",
-        }),
-      ),
+      [
+        ...withheld.map((_, index) => index + 3),
+        withheld.length + 6,
+        withheld.length + 10,
+      ].map((line) => ({
+        candidateId: "",
+        sourcePath: `docs/operations.md#L${line}`,
+        entityType: "",
+        reason: "credential_like",
+      })),
     );
   });
 

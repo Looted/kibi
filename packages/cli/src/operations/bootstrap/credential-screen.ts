@@ -102,11 +102,20 @@ const ACCOUNT_VALUE_RE =
 // also needs a letter, so that "between 10 and 100" is not a pair.
 const ACCOUNT_PAIR_RE =
   /(?<!\p{L})(?=(?:default|admin|administrator|root|user|service[\s_-]?account)(?!\p{L})).*?\p{L}[^\s:/|]*(?:(?::|\s*\/\s*)["'`*]*(?=[^\s"'`*,;|]*[\d!@#$%^&+=~])|\s+(?:with|and)\s+["'`*]*(?=[^\s"'`*,;|]*\p{L})(?=[^\s"'`*,;|]*[\d!@#$%^&+=~]))/iu;
+// "admin: x9-y": a colon or slash may be spaced only when the account word is
+// the first half itself or stands right before it, so "see: 5" is not a pair.
+const SPACED_ACCOUNT_PAIR_RE =
+  /(?<!\p{L})(?:default|admin|administrator|root|user|service[\s_-]?account)(?!\p{L})["'`*_]*(?:\s+["'`*_]*\p{L}[^\s:/|]*)?\s*[:/]\s*["'`*]*(?=[^\s"'`*,;|]*[\d!@#$%^&+=~])/iu;
 // The header row of a table that pairs accounts with passwords, and the row of
 // dashes under it.
 const ACCOUNT_COLUMN_RE =
   /(?<!\p{L})(?:user(?:[\s_-]?name)?|login|account)s?(?!\p{L})/iu;
-const PASSWORD_COLUMN_RE = /(?<!\p{L})(?:pass|pw)(?!\p{L})/iu;
+// The same column in other languages, matched by how the word begins; Chinese,
+// Japanese and Korean put no space before it.
+const FOREIGN_ACCOUNT_COLUMN_RE =
+  /(?<!\p{L})(?:benutzer|usu[aá]rio|utilisateur|utent[ei]|gebruiker|użytkowni[kc]|användar|käyttäjä|пользовател|kullanıcı)|ユーザ|用户|用戶|사용자/iu;
+// "clave" alone is no credential in prose, but it is one over a column.
+const PASSWORD_COLUMN_RE = /(?<!\p{L})(?:pass|pw|clave)(?!\p{L})/iu;
 const DIVIDER_ROW_RE = /^\s*\|?(?:\s*:?-+:?\s*\|)+(?:\s*:?-+:?)?\s*$/;
 
 /**
@@ -124,10 +133,11 @@ export function credentialTableRows(
       continue;
     }
     // The first line has none above it, and no divider reads as a header.
-    const header = String(lines[index - 1]);
+    const header = String(lines[index - 1]).normalize("NFKC");
     inTable =
       DIVIDER_ROW_RE.test(line) &&
-      ACCOUNT_COLUMN_RE.test(header) &&
+      (ACCOUNT_COLUMN_RE.test(header) ||
+        FOREIGN_ACCOUNT_COLUMN_RE.test(header)) &&
       (PASSWORD_COLUMN_RE.test(header) || looksLikeCredentialText(header));
   }
   return rows;
@@ -185,6 +195,7 @@ export function looksLikeCredentialText(text: string): boolean {
     FOREIGN_NAMES_RE.test(plain) ||
     (CLAVE_RE.test(plain) && CLAVE_VALUE_RE.test(plain)) ||
     ACCOUNT_PAIR_RE.test(plain) ||
+    SPACED_ACCOUNT_PAIR_RE.test(plain) ||
     BARE_KEY_VALUE_RE.test(text) ||
     (SIGN_IN_RE.test(text) && VALUE_MARK_RE.test(text)) ||
     ACCOUNT_VALUE_RE.test(text) ||

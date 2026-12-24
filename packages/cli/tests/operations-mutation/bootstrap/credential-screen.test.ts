@@ -475,3 +475,82 @@ describe("credentialTableRows", () => {
     expect(rows(["|---|---|", "| user | pass |"])).toStrictEqual([]);
   });
 });
+
+describe("looksLikeCredentialText and spaced account pairs", () => {
+  it.each([
+    "The default admin should be admin: Ferrous-Quill-7.",
+    "The default: x9",
+    "The administrator: x9",
+    "For root : x! only",
+    "The user / x9",
+    "The service account: x@",
+    "The service-account: x#",
+    "The service_account: x$",
+    "The serviceaccount: x%",
+    "**admin**: x^",
+    "`admin`: x&",
+    '"admin": x+',
+    "_admin_: x=",
+    "admin:  **x~**",
+    "For user ops: x9",
+    "For user  `ops`: x9",
+    "For root **ops** : 'x9'",
+  ])("withholds %s", (line) => {
+    expect(looksLikeCredentialText(line)).toBe(true);
+  });
+
+  it.each([
+    "The page must see: 5 items.",
+    "The user must see: 5 items.",
+    "The user must see the list: 5 items.",
+    "The superadminx: 5 items.",
+    "The xadmin: 5 items.",
+    "The admins: 5 items.",
+    "The admin: read only.",
+    "The admin ops 5: none.",
+  ])("keeps %s", (line) => {
+    expect(looksLikeCredentialText(line)).toBe(false);
+  });
+});
+
+describe("credentialTableRows in other languages", () => {
+  it.each([
+    "| Benutzer | Passwort |",
+    "| Benutzername | Kennwort |",
+    "| Usuario | Clave |",
+    "| Usuarios | Contraseña |",
+    "| Usuário | Senha |",
+    "| Utilisateur | Mot de passe |",
+    "| Utente | Parola |",
+    "| Utenti | pass |",
+    "| Gebruiker | Wachtwoord |",
+    "| Użytkownik | Hasło |",
+    "| Użytkownicy | pass |",
+    "| Användare | Lösenord |",
+    "| Käyttäjä | Salasana |",
+    "| Käyttäjä | Salasana |".normalize("NFD"),
+    "| Пользователь | Пароль |",
+    "| ユーザー | パスワード |",
+    "| 管理用ユーザ | pass |",
+    "| 管理员用户 | 密码 |",
+    "| 用戶 | 密碼 |",
+    "| 관리자사용자 | 비밀번호 |",
+    "| Kullanıcı | Şifre |",
+    "| user | clave |",
+  ])("takes the body rows under %s", (header) => {
+    expect([
+      ...credentialTableRows([header, "|---|---|", "| ops | a |"]),
+    ]).toStrictEqual([2]);
+  });
+
+  it.each([
+    "| Mitbenutzer | pass |",
+    "| Benutzer | Rolle |",
+    "| user | claves |",
+    "| user | conclave |",
+  ])("takes no row under %s", (header) => {
+    expect([
+      ...credentialTableRows([header, "|---|---|", "| ops | a |"]),
+    ]).toStrictEqual([]);
+  });
+});
