@@ -87,7 +87,6 @@ describe("kibi plan-bootstrap and documentation that holds credentials", () => {
       ["MySQL root must be set to rootroot.", "rootroot"],
       ["Engineers must log in as root with toor.", "toor"],
       ["Grafana must use admin:admin as its login.", "admin:admin"],
-      ["| Keycloak | admin | must be set to keycloak |", "Keycloak"],
       ["Users should log in with postgres / postgres.", "postgres / postgres"],
       // Harmless, and withheld all the same: a person authors them by hand.
       ["The access key must be read-only for CI jobs.", "read-only for CI"],
@@ -233,6 +232,53 @@ describe("kibi plan-bootstrap and documentation that holds credentials", () => {
         reason: "credential_like",
       })),
     );
+  });
+
+  test("withholds each further name of a credential", () => {
+    // Each pair is a line and the text of it that must appear nowhere.
+    const withheld = [
+      ["The PSK for the office must be Crimson-Elk-27.", "Crimson-Elk"],
+      ["The recovery phrase must be orbit mango velvet.", "orbit mango"],
+      ["The backup codes must include 4821-9930.", "4821-9930"],
+      ["The server room door code must be 4417.", "4417"],
+      ["The NAS htpasswd entry must be Cobalt-Newt-19.", "Cobalt-Newt"],
+      ["The MQTT broker must keep changeme in dev.", "keep changeme"],
+      ["The test tenant cred must be Saffron-Vole-12.", "Saffron-Vole"],
+      ["Пароль администратора must be Sosna-Volk-6.", "Sosna-Volk"],
+    ] as const;
+    const data = planFor([
+      "# Lab appliances",
+      "",
+      ...withheld.map(([line]) => line),
+    ]);
+
+    const answer = JSON.stringify(data);
+    for (const [, text] of withheld) expect(answer).not.toContain(text);
+    expect(data.suppressedCandidates).toEqual(
+      withheld.map((_, index) => ({
+        candidateId: "",
+        sourcePath: `docs/operations.md#L${index + 3}`,
+        entityType: "",
+        reason: "credential_like",
+      })),
+    );
+  });
+
+  test("plans rules that only mention logins, owners and settings", () => {
+    const rules = [
+      "The root logger level must be set to WARN in production.",
+      "The login page must load in under 200ms on a cold cache.",
+      "Users must sign in with SSO via Okta.",
+      "Files under /srv must be owned by root:root by default.",
+      "The admin image must be admin:git-3f2a9c1 after each merge.",
+    ];
+    const data = planFor(["# Services", "", ...rules]);
+
+    const answer = JSON.stringify(data);
+    // A rule is planned, or named by its line in a diagnostic for authoring.
+    for (const index of rules.keys())
+      expect(answer).toContain(`docs/operations.md#L${index + 3}`);
+    expect(data.suppressedCandidates).toEqual([]);
   });
 
   test("plans rules that write ports, versions, tags and paths", () => {

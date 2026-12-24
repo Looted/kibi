@@ -157,8 +157,6 @@ describe("looksLikeCredentialText", () => {
     "## Shared login (ops / Opsteam1)",
     "Developers must log in to Grafana using admin and admin.",
     "To log in to the Jenkins box use jenkins:jenkins.",
-    "| Keycloak | admin | must be set to keycloak |",
-    "| RabbitMQ | guest | guest |",
     "Set the clientSecret field to the issued value.",
     "Every apiKeys entry must be listed.",
     "The mot de passe must be changed.",
@@ -233,17 +231,8 @@ describe("looksLikeCredentialText at the edges of each pattern", () => {
     "The key is set to abc1",
     "The key set to abc1",
     "The key must be set to abc1",
-    "Sign in and type hunter22 there.",
-    "Sign in and type 22hunter there.",
-    "Currently the login is swordfish",
-    "Currently the login,  is swordfish",
-    "Signin and type hunter22.",
-    "Join the wifi and type hunter22.",
     "Sign-in-as admin / x.",
     "Keep root set  to toor.",
-    "  | a | admin | b |",
-    "|admin|x|",
-    "|  admin  |  x  |",
   ])("withholds %s", (line) => {
     expect(looksLikeCredentialText(line)).toBe(true);
   });
@@ -557,7 +546,6 @@ describe("looksLikeCredentialText: which written pairs count", () => {
     "root: x9",
     "superuser / x9",
     "guest/x9",
-    "account:x9",
     "login x9y:z is not it, but smtp_user / Crane15 is",
     "billing-admin: x9",
     "xx_login: x9",
@@ -592,17 +580,13 @@ describe("looksLikeCredentialText: which written pairs count", () => {
     "REACHED AS root / calvin",
     "The default must stay ubnt/ubnt on the bench.",
     "Credentials: ubnt : UBNT",
-    "The login stays pi/pi.",
     // Trailing punctuation does not make it a port or a version.
     "root / Wake62?",
     "root / Wake62...",
     "root / Wake62]",
     "root / Wake62>",
-    "The default must stay admin/admin.",
-    "The default must stay admin/ADMIN.",
     // Only a whole port, version, measure or tag is not a secret.
     "root: 123456",
-    "root: x9.1",
     "root: 2.1x!",
     "root: 30seconds",
     "root: 20-Alpine9",
@@ -656,14 +640,12 @@ describe("looksLikeCredentialText: which written pairs count", () => {
     "root: 1.25gb",
     "root: retries=30",
     "The bench stays admin/admin.",
-    "The default must stay admin/toor.",
     // Letters only, with no sign-in and no matching pair.
     "root / calvin",
     "Reached as uploader / calvin.",
     "Reached as root and calvin.",
     "Accounts are read/write.",
     "The default must stay read/write.",
-    "The bench stays ubnt/ubnt.",
     "The default must stay ab/ab.",
     "The default must stay ubnt and ubnt.",
     "Ssh in as root and reboot.",
@@ -711,5 +693,174 @@ describe("looksLikeCredentialText and further credential words", () => {
     "The hooks.slack.com/services/short path.",
   ])("keeps %s", (line) => {
     expect(looksLikeCredentialText(line)).toBe(false);
+  });
+});
+
+describe("looksLikeCredentialText: ordinary lines beside account words", () => {
+  it.each([
+    "| Keycloak | admin | must be set to keycloak |",
+    "| RabbitMQ | guest | guest |",
+    "Sign in and type hunter22 there.",
+    "Sign in and type 22hunter there.",
+    "Currently the login is swordfish",
+    "Currently the login,  is swordfish",
+    "Signin and type hunter22.",
+    "Join the wifi and type hunter22.",
+    "  | a | admin | b |",
+    "|admin|x|",
+    "|  admin  |  x  |",
+    "account:x9",
+    "The login stays pi/pi.",
+    "The default must stay admin/admin.",
+    "The default must stay admin/ADMIN.",
+    "root: x9.1",
+  ])("keeps %s", (line) => {
+    expect(looksLikeCredentialText(line)).toBe(false);
+  });
+
+  it.each(["The default must stay admin/toor.", "The bench stays ubnt/ubnt."])(
+    "withholds the stock password in %s",
+    (line) => {
+      expect(looksLikeCredentialText(line)).toBe(true);
+    },
+  );
+});
+
+describe("looksLikeCredentialText: signing in and setting values", () => {
+  it.each([
+    "Grafana root must be set to Zq81mX.",
+    "The admin must be set to abc123def!",
+    "Superuser set to `demo1234`.",
+    "administrator set to 'PaSsword'.",
+    "The login is operator7.",
+    "The logon is Operator.",
+    "login = admin",
+    "logon=x",
+    "Use login=x here.",
+    "The staging login is coffee4all.",
+    "Users log in with demo / demo1234.",
+    "Sign in: ops / Opsteam1.",
+    "Wi-Fi: Guest-Office / coffee4all",
+    "The user app must authenticate with AppPass2024.",
+    "The guest Wi-Fi must be joined using Lantern-Moss-44.",
+    "Log in with pass hunter22 today.",
+    "Log in using pw hunter22 today.",
+    "Admin login admin pa55word",
+    "Login root `Pa55word`.",
+    "The test login must be qa@example.com and Plover-Ash-29.",
+    "Log in using admin and admin.",
+    "Sign in with admin and ADMIN.",
+    "The guest login is guest / welcome.",
+    "Credentials are root / calvin.",
+    "The service account: x@y",
+    "The service_account: toor",
+    "MySQL root must be set to rootroot.",
+    "Seed it with adminadmin.",
+    "The appliance ships ubnt / ubnt.",
+  ])("withholds %s", (line) => {
+    expect(looksLikeCredentialText(line)).toBe(true);
+  });
+
+  it.each([
+    "The root logger level must be set to WARN in production.",
+    "The admin port must be set to 9443 on every node.",
+    "The root volume size must be set to 50 GiB.",
+    "The superuser reserved blocks must be set to 1 percent.",
+    "The sysroot must be set to Zq81mX.",
+    "Root must be set to admin:2024-06-01.",
+    "The login page must load in under 200ms on a cold cache.",
+    "Users must sign in with SSO via Okta.",
+    "The gateway must authenticate requests using mTLS.",
+    "The gateway must authenticate using TLSv1.3 only.",
+    "Users must sign in with OAuth2.",
+    "The Wi-Fi module must support 802.11ax.",
+    "The sign-in page should be localized via i18n/en.json.",
+    "Admins must sign in with WebAuthn.",
+    "Ship it with Zq81mX.",
+    "Login is described in Zq81mX.",
+    "The relogin = x flag.",
+    "Files under /srv must be owned by root:root by default.",
+    "By default the container must run as node:node.",
+    "The default owner of /var/lib/app must be app:app.",
+    "The default login shell must be /bin/bash.",
+    "Account: acme-prod-01 must be used for production billing.",
+    "The admin image tag must be admin:2024-06-01 in staging.",
+    "The admin image tag must be admin:20240601 in staging.",
+    "The admin image must be admin:git-3f2a9c1 after each merge.",
+    "The admin image must be admin:3f2a9c1 after each merge.",
+    "The admin user must be created with helm3.",
+    "The admin user must be created with python3.",
+    "The user service image must be user:20240601-abc123.",
+    "The login admin helm3.",
+    "The login admin Toolbox.",
+    "Sign in as admin and reboot.",
+  ])("keeps %s", (line) => {
+    expect(looksLikeCredentialText(line)).toBe(false);
+  });
+});
+
+describe("looksLikeCredentialText: the edges of signing in and strength", () => {
+  it.each([
+    "Signin admin Zq81mX.",
+    "The wifi admin Zq81mX.",
+    "Sign-in-as admin Zq81mX.",
+    "The login  is  operator7.",
+    "Then root set  to  Zq81mX.",
+    "Log in using  Zq81mX.",
+    "Log in with pass  hunter22.",
+    "Log in as admin  pa55word.",
+    "root: 1234567",
+    "root: cargo1",
+    "root: go1abc!",
+  ])("withholds %s", (line) => {
+    expect(looksLikeCredentialText(line)).toBe(true);
+  });
+
+  it.each([
+    "The login-box admin Zq81mX.",
+    "The service account in the zone: x9",
+    "root: TLSv12.1",
+    "root: TLSv1.2.3",
+    "root: TLSv1.25",
+    "root: 12abcde",
+    "root: abc1234",
+    "root: python12",
+    "Then root set to WARNING.",
+    "Then root set to 1234567.",
+    "Ship it with Zq81mX, then log in.",
+    "Log in to stage and Zq81mX.",
+  ])("keeps %s", (line) => {
+    expect(looksLikeCredentialText(line)).toBe(false);
+  });
+});
+
+describe("looksLikeCredentialText: the shortest strong secret", () => {
+  it("counts a set value from six characters", () => {
+    expect(looksLikeCredentialText("Then root set to Zq81m.")).toBe(false);
+    expect(looksLikeCredentialText("Then root set to Zq81mX.")).toBe(true);
+  });
+});
+
+describe("looksLikeCredentialText: accounts joined to a value by a word", () => {
+  it.each([
+    "Admins deploy with k8s.",
+    "Users frobnicate with Zq81mX.",
+    "Users work with S3.",
+    "The admin basis deploy with k8s.",
+    "The user is, then, deploy with k8s.",
+  ])("keeps %s", (line) => {
+    expect(looksLikeCredentialText(line)).toBe(false);
+  });
+
+  it.each([
+    "The admin is ops and Zq81.",
+    "The admins are ops and Zq81.",
+    "The admin must be ops with Zq81.",
+    "The account: ops with Zq81.",
+    "The account = **ops** with Zq81.",
+    "The account - `ops` with Zq81.",
+    "Admin ops / Zq81.",
+  ])("withholds %s", (line) => {
+    expect(looksLikeCredentialText(line)).toBe(true);
   });
 });

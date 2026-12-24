@@ -27,8 +27,11 @@ const NAMES = [
   "(?:door|gate|alarm|keypad)[\\s_-]code",
   "safe[\\s_-]combination",
   "bind[\\s_-]?pw",
-  // The stock password of many an install.
+  // Stock passwords of many an install.
   "changeme",
+  "toor",
+  "rootroot",
+  "adminadmin",
   "pwd",
   "secret",
   "cred(?:ential)?",
@@ -101,22 +104,25 @@ const NAMED_IN_PROSE_RES = [
 // word with a digit or a symbol, or a long hex run. "cache key" is not bare.
 const BARE_KEY_VALUE_RE =
   /(?:^[\s>#|*_`-]*|[.;:,(]\s*|\b(?:the|a|an|this|that|its|our|your|their|each|every)\s+)[*_"'`]*keys?[*_"'`]*\s*(?:(?:for|of)(?:\s+[\w-]+){1,4}?\s*)?(?:=|:|\b(?:(?:(?:is|was|are) )?set to|is|was|are|(?:must|shall|should) (?:be(?: set to)?|equal)))[\s*_]*(?:(?:the|a|an)\s+)?(?:["'`]|[^\s"'`,;]*[\d!@#$%^&*+=~\\|<>{}[\]_/]|[a-f]{16})/i;
-// Signing in, an account or a network is withheld only beside something that
-// reads as a value: a pair, an address, set-apart text or a word with a digit.
+// Signing in or joining a network withholds only a pair written after it whose
+// second half is a strong secret; a credential word is matched by itself.
 const SIGN_IN_RE =
   /(?<![A-Za-z-])(?:log(?:s|ged|ging)?[\s-]?[io]n|sign(?:s|ed|ing)?[\s-]?(?:in|on)|authenticat(?:e|es|ed|ing)|wi-?fi)(?![a-z]|-[a-z]{3})/i;
-const VALUE_MARK_RE =
-  /\/|:[^\s*]|=|["'`@]|\b(?:with|using|as)\b|\b(?=[A-Za-z]*\d)(?=\d*[A-Za-z])[A-Za-z\d]{4,}\b|\blog[io]n\W+(?:is\b|admin\b|root\b)/i;
-// "root must be set to …", and a table row that names a default account.
-const ACCOUNT_VALUE_RE =
-  /(?<![A-Za-z])(?:root|admin|administrator|superuser)\b.*\bset\s+to\b|^\s*\|(?:.*\|)?\s*(?:root|admin|administrator|superuser|guest)\s*\|/i;
+// "login = admin" assigns a login; "login is …" does so with a strong secret.
+const LOGIN_ASSIGNED_RE = /(?<![A-Za-z])log[io]n\s*=\s*[^\s=]/i;
+const LOGIN_IS_RE = /(?<![A-Za-z])log[io]n\s+is\s+["'`*]*([^\s"'`*,;|]+)/i;
+// "root must be set to …": withheld when the value is a strong secret.
+const ACCOUNT_SET_TO_RE =
+  /(?<![A-Za-z])(?:root|admin|administrator|superuser)\b.*\bset\s+to\s+["'`*]*([^\s"'`*,;|]+)/i;
 // A written pair, "x:y", "x / y", "x with y". Only the first half is consumed,
 // so that the second half can open the next pair.
 const PAIR_RE =
   /(\p{L}[^\s:/|"'`*,;()]*)(?=["'`*_]*(\s*[:/]\s*|\s+(?:with|and|using)\s+)["'`*_]*([^\s"'`*,;|()]+))/giu;
 // A pair counts when its first half is an account's name …
 const ACCOUNT_NAME_RE =
-  /^_*(?:\p{L}+[_-])?(?:admin|administrator|root|user|superuser|guest|(?:service)?account|login)_*$/iu;
+  /^_*(?:\p{L}+[_-])?(?:admin|administrator|root|user|superuser|guest|serviceaccount|[\p{L}]+[_-](?:account|login))_*$/iu;
+// "service account" is one name written as two words.
+const SERVICE_ACCOUNT_RE = /service[\s_]account$/i;
 // … or stands right after a word for an account, or after signing in "as".
 const SIGNED_IN_AS =
   "(?:reached|log(?:s|ged)?[\\s-]?in|sign(?:s|ed)?[\\s-]?in|ssh(?:es|ed)?(?:[\\s-]in)?)\\s+as";
@@ -128,15 +134,62 @@ const SIGNED_IN_AS_RE = new RegExp(
   `(?<!\\p{L})${SIGNED_IN_AS}\\s+["'\`*_]*$`,
   "iu",
 );
-// "guest/guest" is a login on a line that says it is one.
-const LOGIN_LINE_RE = /(?<!\p{L})(?:default|login|credential)s?(?!\p{L})/iu;
+// "the admin is …": what ties a name to the word for an account before it.
+const LINK_RE = /(?:[:=—–-]|(?<!\p{L})(?:is|are|be|as))\s*["'`*_]*$/iu;
+// "guest/guest" is a login on a line that says it is one; "app:app" and
+// "root:root" elsewhere name an owner.
+const LOGIN_LINE_RE =
+  /(?<!\p{L})(?:log(?:s|ged)?[\s-]?[io]n|sign(?:s|ed)?[\s-]?(?:in|on)|credential|password)s?(?!\p{L})/iu;
+// The login many a network appliance ships with.
+const STOCK_LOGIN_RE = /(?<!\p{L})ubnt\s*\/\s*ubnt(?!\p{L})/iu;
 // A second half with a digit or a symbol reads as a secret, unless it is a
-// port or a count, a version, a measure, an image tag, a path or "key=value".
+// port or a count, a version, a date, a commit, a measure, an image tag, a
+// path or "key=value".
 const SECRET_SHAPE_RE = /[\d!@#$%^&+=~]/;
 const NOT_A_SECRET_RE =
-  /^(?:\d{1,5}|v\d+|v?\d+(?:\.\d+)+(?:[-+][\w.]+)?|\d+(?:\.\d+)?(?:ms|s|m|h|d|x|%|[kmgt]i?b)|\d+-[a-z][a-z.]*|[a-z_][\w.-]*=.+)$|\//i;
+  /^(?:\d{1,5}|v\d+|v?\d+(?:\.\d+)+(?:[-+][\w.]+)?|\d+(?:\.\d+)?(?:ms|s|m|h|d|x|%|[kmgt]i?b)|\d+-[a-z][a-z.]*|[a-z]+\d+(?:\.\d+)+|\d{4}-?\d\d-?\d\d(?:[-_.t][\w.:+-]*)?|git-[\da-f]{6,40}|(?=\d*[a-f])[\da-f]{7,40}|[a-z][\w.-]*:(?:v?\d[\w.-]*|latest)|[a-z_][\w.-]*=.+)$|\//i;
+// A tool or protocol and its major version, "helm3".
+const TOOL_VERSION_RE =
+  /^(?:helm|python|pip|node|java|jdk|php|ruby|perl|go|vue|gcc|clang|yarn|npm|sha|md|ipv|oauth|http|utf|base|web|es|py)\d{1,2}$/i;
+// Signing in "with" or "using" a value, and "login admin <value>".
+const SIGNED_IN_WITH_RE =
+  /(?:with|using)\s+(?:(?:pass|pw)\s+)?["'`*]*([^\s"'`*,;|]+)/gi;
+const ACCOUNT_THEN_RE =
+  /(?<![A-Za-z])(?:admin|administrator|root|superuser)\s+["'`*]*([^\s"'`*,;|]+)/gi;
 
-/** True when the line writes an account and its password as a pair. */
+/** A secret's second half: more than a digit or a symbol among letters. */
+function isStrongSecret(value: string): boolean {
+  return (
+    value.length >= 6 &&
+    !NOT_A_SECRET_RE.test(value) &&
+    !TOOL_VERSION_RE.test(value) &&
+    ((/\p{Ll}/u.test(value) && /\p{Lu}/u.test(value)) ||
+      (/[a-z]/i.test(value) && /\d/.test(value)))
+  );
+}
+
+/** A value without the sentence's closing punctuation. */
+function trimmed(value: string): string {
+  return value.replace(/[.?:\]>)]+$/, "");
+}
+
+/**
+ * True when signing in is followed by a strong secret that is written after
+ * "with" or "using", or after an account's name.
+ */
+function holdsSignInSecret(line: string): boolean {
+  const signIn = SIGN_IN_RE.exec(line);
+  if (!signIn) return false;
+  const rest = line.slice(signIn.index + signIn[0].length);
+  return [SIGNED_IN_WITH_RE, ACCOUNT_THEN_RE].some((pattern) =>
+    [...rest.matchAll(pattern)].some((match) => {
+      const value = trimmed(match[1] as string);
+      return /\d/.test(value) && isStrongSecret(value);
+    }),
+  );
+}
+
+/** True when the line writes a login as a pair. */
 function holdsAccountPair(line: string): boolean {
   return [...line.matchAll(PAIR_RE)].some((match) => {
     // Every group of the pattern takes part in a match.
@@ -146,25 +199,42 @@ function holdsAccountPair(line: string): boolean {
       string,
       string,
     ];
-    const second = after.replace(/[.?:\]>]+$/, "");
+    const second = trimmed(after);
     const before = line.slice(0, match.index);
-    const isAccount = ACCOUNT_NAME_RE.test(first);
+    const written = /[:/]/.test(joint);
+    // An address is a login name too: "a@b.org and Plover-29".
+    if (
+      (written || first.includes("@")) &&
+      SIGN_IN_RE.test(before) &&
+      isStrongSecret(second)
+    )
+      return true;
+    const isAccount =
+      ACCOUNT_NAME_RE.test(first) ||
+      SERVICE_ACCOUNT_RE.test(line.slice(0, match.index + first.length));
     if (!isAccount && !ACCOUNT_BEFORE_RE.test(before)) {
-      // "ubnt/ubnt" names no account and needs none.
+      // "guest/guest" names no account and needs none on a login line.
       return (
-        /[:/]/.test(joint) &&
+        written &&
         first.length > 2 &&
         first.toLowerCase() === second.toLowerCase() &&
         LOGIN_LINE_RE.test(line)
       );
     }
-    if (SECRET_SHAPE_RE.test(second)) return !NOT_A_SECRET_RE.test(second);
+    // Words join more than logins ("users deploy with k8s"): the first half
+    // must be an account's name or be said to be one.
+    if (!written && !isAccount && !LINK_RE.test(before)) return false;
+    if (SECRET_SHAPE_RE.test(second))
+      return !NOT_A_SECRET_RE.test(second) && !TOOL_VERSION_RE.test(second);
+    const same = first.toLowerCase() === second.toLowerCase();
+    // "using admin and admin".
+    if (same && isAccount && SIGN_IN_RE.test(before)) return true;
     // Letters only, "root / calvin": after signing in, or on a login line.
     return (
-      /[:/]/.test(joint) &&
-      ((isAccount && SIGNED_IN_AS_RE.test(before)) ||
-        (first.toLowerCase() === second.toLowerCase() &&
-          LOGIN_LINE_RE.test(line)))
+      written &&
+      ((isAccount &&
+        (SIGNED_IN_AS_RE.test(before) || LOGIN_LINE_RE.test(before))) ||
+        (same && LOGIN_LINE_RE.test(line)))
     );
   });
 }
@@ -257,10 +327,14 @@ export function looksLikeCredentialText(text: string): boolean {
     FOREIGN_NAMES_RE.test(plain) ||
     (CLAVE_RE.test(plain) && CLAVE_VALUE_RE.test(plain)) ||
     holdsAccountPair(plain) ||
+    holdsSignInSecret(plain) ||
     PW_VALUE_RE.test(plain) ||
     BARE_KEY_VALUE_RE.test(text) ||
-    (SIGN_IN_RE.test(text) && VALUE_MARK_RE.test(text)) ||
-    ACCOUNT_VALUE_RE.test(text) ||
+    STOCK_LOGIN_RE.test(plain) ||
+    LOGIN_ASSIGNED_RE.test(plain) ||
+    [LOGIN_IS_RE, ACCOUNT_SET_TO_RE].some((pattern) =>
+      isStrongSecret(trimmed(pattern.exec(plain)?.[1] ?? "")),
+    ) ||
     holdsRandomRun(text)
   );
 }
