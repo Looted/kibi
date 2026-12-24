@@ -204,4 +204,40 @@ describe("@getkibi/runtime and @getkibi/mcp package boundary enforcement", () =>
     );
     expect(violations).toEqual([]);
   });
+
+  test("packages/mcp/src reaches no CLI file by a relative path", () => {
+    const source = collectTsFiles(path.join(REPO_ROOT, "packages/mcp/src"));
+    expect(
+      source.flatMap((file) =>
+        findForbiddenLayerImports(
+          path.relative(REPO_ROOT, file),
+          readFileSync(file, "utf8"),
+          ["packages/cli"],
+        ),
+      ),
+    ).toEqual([]);
+    expect(
+      findForbiddenLayerImports(
+        "packages/mcp/src/server.ts",
+        'import "../../cli/src/engine.js";',
+        ["packages/cli"],
+      ),
+    ).toHaveLength(1);
+  });
+
+  test("@getkibi/runtime does not install the CLI it bundles", () => {
+    const pkgJson = JSON.parse(
+      readFileSync(
+        path.join(REPO_ROOT, "packages/runtime/package.json"),
+        "utf8",
+      ),
+    ) as Record<string, Record<string, string> | undefined>;
+    for (const field of [
+      "dependencies",
+      "optionalDependencies",
+      "peerDependencies",
+    ]) {
+      expect(Object.keys(pkgJson[field] ?? {})).not.toContain("@getkibi/cli");
+    }
+  });
 });
