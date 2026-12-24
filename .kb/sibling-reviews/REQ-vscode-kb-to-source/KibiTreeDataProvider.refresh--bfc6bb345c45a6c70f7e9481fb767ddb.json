@@ -7,6 +7,6 @@
   "testId": "TEST-e2e-vscode-extension-lifecycle",
   "note": "Clears the cached symbol index so the next load resolves coordinates again from both manifest files.",
   "statementHash": "sha256:9a955029bce94ad7b4f62ab31bf0edac802b40da8c06b1fa9f3247f6925b7ad9",
-  "codeHash": "sha256:83e55c8b4a517ede2f03e6c83acf67be3ceed84c768b7fcb835c37fc6a1d05cb",
-  "recordedAt": "2026-12-24T01:29:20.133Z"
+  "codeHash": "sha256:9d446ec6feed7720454ec212888cba9c592ac04690b51ce9702e6fe6ce1388c6",
+  "recordedAt": "2026-12-24T06:13:21.424Z"
 }

@@ -69920,3 +69920,58 @@ symbols:
         target: TEST-kibi-schema6-migration-cli
       - type: implements
         target: REQ-kibi-schema6-migration-v2
+  - id: SYM-test-yaml-upsert-timestamps
+    title: an upsert writes sent timestamps in UTC and keeps the ones it does not change
+    status: active
+    sourceFile: packages/cli/tests/consumer/yaml-rewrite.test.ts
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-24T08:12:35.903Z
+    relationships:
+      - type: executable_for
+        target: TEST-yaml-rewrite-utc-timestamps
+  - id: SYM-entity-timestamps-write-timestamps-in-utc
+    title: writeTimestampsInUtc
+    status: active
+    sourceFile: packages/cli/src/utils/entity-timestamps.ts
+    origin:
+      kind: agent
+      recorded_at: 2026-12-24T08:12:40.833Z
+    relationships:
+      - type: covered_by
+        target: TEST-yaml-rewrite-utc-timestamps
+      - type: implements
+        target: REQ-yaml-kibi-rewrites-keep-every-timestamp
+  - id: SYM-entity-timestamps-same-authored-value
+    title: sameAuthoredValue
+    status: active
+    sourceFile: packages/cli/src/utils/entity-timestamps.ts
+    origin:
+      kind: agent
+      recorded_at: 2026-12-24T08:12:45.360Z
+    relationships:
+      - type: covered_by
+        target: TEST-yaml-rewrite-utc-timestamps
+      - type: implements
+        target: REQ-yaml-kibi-rewrites-keep-every-timestamp
+  - id: SYM-entity-timestamps-kept-timestamps
+    title: keptTimestamps
+    status: active
+    sourceFile: packages/cli/src/utils/entity-timestamps.ts
+    origin:
+      kind: agent
+      recorded_at: 2026-12-24T08:12:50.372Z
+    relationships:
+      - type: covered_by
+        target: TEST-yaml-rewrite-utc-timestamps
+      - type: implements
+        target: REQ-yaml-kibi-rewrites-keep-every-timestamp
+  - id: SYM-entity-timestamps-authored-timestamp
+    title: AuthoredTimestamp
+    status: active
+    sourceFile: packages/cli/src/utils/entity-timestamps.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-24T08:14:45.429Z

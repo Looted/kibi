@@ -4,7 +4,9 @@ status: open
 firmness: default
 origin:
   kind: agent
-  recorded_at: '2026-12-24T01:32:35.198Z'
+  ref: 'Maintainer decision, 2026-12-24, on the new rule for the VS Code warning: "Approve the rule".'
+  approved_by: maintainer
+  recorded_at: '2026-12-24T08:07:07.136Z'
 semantic_text: When kibi.mcp.serverPath is unset, the VS Code extension must warn at activation that no Kibi MCP server was found only when the resolver its MCP provider uses finds no server command.
 rationale: A warning that contradicts the server the provider then registers sends people to fix a setting that is not broken.
 semantic_inventory_version: kibi.semantic-inventory.v1
@@ -24,6 +26,7 @@ logic_claims:
   - CLAIM-B67914BD3196F802
 id: REQ-vscode-mcp-missing-server-warning
 type: req
+approved_by: maintainer
 ---
 When kibi.mcp.serverPath is unset, the VS Code extension must warn at activation that no Kibi MCP server was found only when the resolver its MCP provider uses finds no server command.
 

@@ -573,3 +573,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-6df7c7f1ba5c
+  - type: validates
+    from: TEST-e2e-vscode-extension-lifecycle
+    to: SCEN-vscode-mcp-missing-server-warning
+    created_at: 2026-12-24T08:10:09.406Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-b70fb1b1e3b0
+  - type: validates
+    from: TEST-e2e-vscode-extension-lifecycle
+    to: SCEN-vscode-mcp-missing-server-warning-reject
+    created_at: 2026-12-24T08:10:09.488Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-0e740cf89a6b

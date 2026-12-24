@@ -608,3 +608,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-b78e4047db34
+  - type: implements
+    from: SYM-entity-timestamps-write-timestamps-in-utc
+    to: REQ-yaml-kibi-rewrites-keep-every-timestamp
+    created_at: 2026-12-24T08:12:42.333Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-508444b35b82
+  - type: covered_by
+    from: SYM-entity-timestamps-write-timestamps-in-utc
+    to: TEST-yaml-rewrite-utc-timestamps
+    created_at: 2026-12-24T08:12:42.381Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-903546abba36
