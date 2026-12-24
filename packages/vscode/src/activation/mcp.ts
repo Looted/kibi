@@ -189,64 +189,56 @@ export function registerMcpServerProvider(
 }
 
 /**
- * Validates the MCP server path configuration.
- * Auto-detects if not configured and shows warnings if not found.
+ * Warns when the configured MCP server path does not exist, or when the
+ * resolver the provider uses finds no server for the workspace.
  */
 export function validateMcpServerPath(
   output: vscode.OutputChannel,
+  workspaceRoot: string,
   deps?: Partial<McpDeps>,
 ): void {
   const d = { ...defaultDeps, ...deps };
-  const config = vscode.workspace.getConfiguration("kibi");
-  let serverPath = config.get<string>("mcp.serverPath");
+  const configured = vscode.workspace
+    .getConfiguration("kibi")
+    .get<string>("mcp.serverPath")
+    ?.trim();
 
-  if (!serverPath?.trim()) {
-    const detectedPath = findKibiMcpInPath(d);
-    if (detectedPath) {
-      output.appendLine(`Auto-detected kibi-mcp at: ${detectedPath}`);
-      serverPath = detectedPath;
-    } else {
-      output.appendLine(
-        "Kibi MCP server path is not configured and kibi-mcp was not found in PATH.",
+  const openSettings = (selection: string | undefined) => {
+    if (selection === "Open Settings") {
+      vscode.commands.executeCommand(
+        "workbench.action.openSettings",
+        "kibi.mcp.serverPath",
       );
-      vscode.window
-        .showWarningMessage(
-          "Kibi MCP server path is not configured and kibi-mcp was not found in PATH.",
-          "Open Settings",
-        )
-        .then((selection) => {
-          if (selection === "Open Settings") {
-            vscode.commands.executeCommand(
-              "workbench.action.openSettings",
-              "kibi.mcp.serverPath",
-            );
-          }
-        });
-      return;
     }
-  }
+  };
 
-  if (!d.existsSync(serverPath)) {
+  if (configured && !d.existsSync(configured)) {
     output.appendLine(
-      `Kibi MCP server not found at configured path: ${serverPath}`,
+      `Kibi MCP server not found at configured path: ${configured}`,
     );
     vscode.window
       .showErrorMessage(
         "Kibi MCP server not found at configured path. Please check your settings.",
         "Open Settings",
       )
-      .then((selection) => {
-        if (selection === "Open Settings") {
-          vscode.commands.executeCommand(
-            "workbench.action.openSettings",
-            "kibi.mcp.serverPath",
-          );
-        }
-      });
+      .then(openSettings);
     return;
   }
 
-  output.appendLine(`Kibi MCP server path validated: ${serverPath}`);
+  const resolved = resolveKibiMcpServerCommand(workspaceRoot, d);
+  if (!resolved) {
+    const message =
+      "Kibi MCP server path is not configured and kibi-mcp was not found in the workspace or in PATH.";
+    output.appendLine(message);
+    vscode.window
+      .showWarningMessage(message, "Open Settings")
+      .then(openSettings);
+    return;
+  }
+
+  output.appendLine(
+    `Kibi MCP server path validated: ${resolved.args[0] ?? resolved.command}`,
+  );
 }
 
 /**

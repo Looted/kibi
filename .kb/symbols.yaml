@@ -66130,6 +66130,8 @@ symbols:
         target: TEST-agent-core-hook-engine
       - type: covered_by
         target: TEST-e2e-agent-hooks-nested-checkout
+      - type: covered_by
+        target: TEST-shared-workspace-ownership-end-to-end
       - type: implements
         target: REQ-agent-hooks-ignore-nested-checkout-files
       - type: implements
@@ -69294,3 +69296,42 @@ symbols:
         target: TEST-shared-stop-reminder-end-to-end
       - type: implements
         target: REQ-stop-shared-hook-engine-remind-agent
+  - id: SYM-tree-provider-kibi-tree-data-provider-refresh
+    title: KibiTreeDataProvider.refresh
+    sourceFile: packages/vscode/src/treeProvider.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-24T01:28:26.998Z
+    relationships:
+      - type: covered_by
+        target: TEST-e2e-vscode-extension-lifecycle
+      - type: implements
+        target: REQ-vscode-sidebar-kb-tree
+  - id: SYM-debounce-debounce
+    title: debounce
+    sourceFile: packages/vscode/src/shared/debounce.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-24T01:28:29.454Z
+    relationships:
+      - type: covered_by
+        target: TEST-e2e-vscode-extension-lifecycle
+      - type: implements
+        target: REQ-vscode-sidebar-kb-tree
+  - id: SYM-mcp-validate-mcp-server-path
+    symbol_role: behavioral
+    sourceFile: packages/vscode/src/activation/mcp.ts
+    title: validateMcpServerPath
+    status: active
+    origin:
+      kind: agent
+      recorded_at: 2026-12-24T01:31:18.837Z
+    relationships:
+      - type: covered_by
+        target: TEST-e2e-vscode-extension-lifecycle
+      - type: implements
+        target: REQ-vscode-mcp-missing-server-warning

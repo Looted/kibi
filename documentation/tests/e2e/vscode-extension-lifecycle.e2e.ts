@@ -8,7 +8,8 @@
  * (init, authored entities, symbols manifest, sync), then activates the bundle
  * through the VS Code API boundary and drives the sidebar tree, symbol
  * navigation from the tree to real file/line coordinates, code lenses over the
- * indexed source, and the context-on-open KB discovery surface.
+ * indexed source (resolved title and linked-entity Quick Pick), a tree refresh
+ * after a file change, and the context-on-open KB discovery surface.
  *
  * Run via `bun run documentation/tests/e2e/vscode-extension-lifecycle.e2e.ts`.
  */
@@ -168,9 +169,11 @@ Fixture test for the extension lifecycle chain.
   - id: SYM-FEATURE-HELLO
     title: featureHello
     sourceFile: src/feature.ts
-    links:
+    relationships:
       - type: implements
         target: REQ-E2E-001
+      - type: covered_by
+        target: TEST-E2E-001
     status: active
 `,
   );
@@ -186,6 +189,11 @@ Fixture test for the extension lifecycle chain.
       `staging ${sourcePath} failed`,
     );
   }
+  // A source checkout's own MCP server, which node_modules/.bin does not link.
+  const serverBin = join(sandbox, "packages", "mcp", "bin");
+  mkdirSync(serverBin, { recursive: true });
+  writeFileSync(join(serverBin, "kibi-mcp"), "");
+
   const sync = kibi(["sync", "--refresh-symbol-coordinates"]);
   assert(
     sync.status === 0,
@@ -193,17 +201,21 @@ Fixture test for the extension lifecycle chain.
   );
 
   // ── 3. Drive the built artifact against the real workspace ────────────────
-  const driver = run(BUN, [
-    join(
-      REPO_ROOT,
-      "documentation",
-      "tests",
-      "e2e",
-      "vscode-extension-driver.ts",
-    ),
-    sandbox,
-    distPath,
-  ]);
+  const driver = run(
+    BUN,
+    [
+      join(
+        REPO_ROOT,
+        "documentation",
+        "tests",
+        "e2e",
+        "vscode-extension-driver.ts",
+      ),
+      sandbox,
+      distPath,
+    ],
+    { env: { PATH: `${binDir}:${process.env.PATH ?? ""}` } },
+  );
   const driverOutput = (driver.stdout ?? "").trim().split("\n").pop() ?? "";
   let result: DriverResult | undefined;
   try {

@@ -20,6 +20,7 @@ import * as path from "node:path";
 import * as vscode from "vscode";
 import { categorizeEntities, formatLensTitle } from "./helpers";
 import type { RelationshipCache } from "./relationshipCache";
+import { debounce } from "./shared/debounce";
 import { resolveSymbolsManifestPaths } from "./shared/manifestResolver";
 import {
   type SymbolEntry,
@@ -188,7 +189,7 @@ export class KibiCodeLensProvider implements vscode.CodeLensProvider {
       ),
     );
 
-    const onManifestChange = this.debounce(() => this.refresh(), 500);
+    const onManifestChange = debounce(() => this.refresh(), 500);
     manifestWatcher.onDidChange(onManifestChange);
     manifestWatcher.onDidCreate(onManifestChange);
     manifestWatcher.onDidDelete(onManifestChange);
@@ -201,7 +202,7 @@ export class KibiCodeLensProvider implements vscode.CodeLensProvider {
       ),
     );
 
-    const onKbChange = this.debounce(() => {
+    const onKbChange = debounce(() => {
       this.clearRelationshipCache();
       this._onDidChangeCodeLenses.fire();
     }, 500);
@@ -211,17 +212,6 @@ export class KibiCodeLensProvider implements vscode.CodeLensProvider {
     kbWatcher.onDidDelete(onKbChange);
 
     context.subscriptions.push(manifestWatcher, kbWatcher);
-  }
-
-  private debounce<T extends (...args: unknown[]) => void>(
-    fn: T,
-    delay: number,
-  ): (...args: Parameters<T>) => void {
-    let timeout: ReturnType<typeof setTimeout> | null = null;
-    return (...args: Parameters<T>) => {
-      if (timeout) clearTimeout(timeout);
-      timeout = setTimeout(() => fn(...args), delay);
-    };
   }
 
   refresh(): void {
