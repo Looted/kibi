@@ -545,3 +545,24 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-952ddcf6810e
+  - type: verified_by
+    from: REQ-bootstrap-planning-keep-documentation-line-writes
+    to: TEST-bootstrap-offline-plugins
+    created_at: 2026-12-24T14:02:36.030Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-86cb996dc042
+  - type: constrains
+    from: REQ-bootstrap-planning-keep-documentation-line-writes
+    to: FACT-SUBJ-kibi-bootstrap-offline-enrichment
+    created_at: 2026-12-24T14:05:15.853Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-e6ab1d1bcc94
+  - type: requires_property
+    from: REQ-bootstrap-planning-keep-documentation-line-writes
+    to: FACT-PROP-bootstrap-credential-lines-excluded
+    created_at: 2026-12-24T14:05:15.888Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-b9d22d3d9fbe

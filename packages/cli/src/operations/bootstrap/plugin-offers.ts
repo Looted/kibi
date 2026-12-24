@@ -41,10 +41,14 @@ const UI_SOURCE = /(?:\.(?:tsx|jsx)|\.component\.ts)$/i;
 const LOCAL_SEMANTIC_PLUGIN = "@getkibi/plugin-local-semantic";
 const JEV_PLUGIN = "@getkibi/plugin-jev";
 const ONBOARDING_PLUGIN = "@getkibi/plugin-onboarding";
-const DEDICATED_DOC_SOURCE =
-  /(?:^|\/)(?:docs?|specs?|specifications?|adrs?|decisions?|architecture|rfcs?)\/|(?:^|\/)(?:ADR|SPEC|RFC)-/i;
 const REPO_MARKDOWN_SOURCE = /\.md$/i;
 const TYPED_KB_DIR = /^(?:\.kb|documentation)\//i;
+// Markdown nearly every repository carries, and release or host bookkeeping:
+// none of it says what the product must do.
+const BOILERPLATE_MARKDOWN =
+  /(?:^|\/)(?:\.git|\.github|\.changeset)\/|(?:^|\/)(?:(?:README|CHANGELOG|LICEN[CS]E)[^/]*|(?:CONTRIBUTING|CODE_OF_CONDUCT|SECURITY)(?:[._-][a-z]{2}(?:[_-][a-z]{2})?)?)\.md$/i;
+/** Fewer prose documents than this are too little to enrich. */
+const MIN_PROSE_DOCS = 5;
 const CODE_OR_TEST_SOURCE =
   /\.(?:ts|tsx|mts|cts|js|jsx|mjs|cjs|py|rb|go|rs|java|kt|swift|php|c|cc|cpp|cs)$/i;
 const NOT_PRODUCTION =
@@ -115,10 +119,13 @@ async function readManifest(context: OperationContext): Promise<unknown> {
  * Optional plugins worth offering for this workspace. kibi-plugin-ui is
  * offered when production React or Angular component files exist, unless the
  * project activated or declined it. kibi-plugin-search-hints is never offered:
- * it is bundled and active unless the project declines it. kibi-plugin-treesitter
- * is offered for sources in any language it reads until it is listed, and
- * for Go, Java, C#, Rust, PHP, C, Bash and Terraform sources until it is active
- * for source proofs.
+ * it is bundled and active unless the project declines it.
+ * kibi-plugin-local-semantic is offered when at least five Markdown documents
+ * besides README, changelog, license and community files exist, and
+ * kibi-plugin-onboarding when two code or test files exist next to them.
+ * kibi-plugin-treesitter is offered for sources in any language it reads until
+ * it is listed, and for Go, Java, C#, Rust, PHP, C, Bash and Terraform sources
+ * until it is active for source proofs.
  */
 export async function pluginOffers(
   context: OperationContext,
@@ -127,16 +134,14 @@ export async function pluginOffers(
   const uiFiles = files.filter(
     (file) => UI_SOURCE.test(file) && !NOT_PRODUCTION.test(file),
   );
-  const repoDocFiles = files.filter(
+  const proseDocFiles = files.filter(
     (file) =>
       REPO_MARKDOWN_SOURCE.test(file) &&
+      !BOILERPLATE_MARKDOWN.test(file) &&
       !TYPED_KB_DIR.test(file) &&
       !IGNORED_ARTIFACT_DIR.test(file),
   );
-  const hasDedicatedDocs = repoDocFiles.some((file) =>
-    DEDICATED_DOC_SOURCE.test(file),
-  );
-  const wantsLocalSemantic = hasDedicatedDocs || repoDocFiles.length >= 2;
+  const wantsLocalSemantic = proseDocFiles.length >= MIN_PROSE_DOCS;
   const codeOrTestFiles = files.filter(
     (file) =>
       CODE_OR_TEST_SOURCE.test(file) && !IGNORED_ARTIFACT_DIR.test(file),
@@ -226,9 +231,9 @@ export async function pluginOffers(
         "kibi.property-alignment.v1": "augment",
         "kibi.ontology-pack.v1": "augment",
       },
-      reason: `${repoDocFiles.length} repository documentation file(s) found for offline semantic classification, vocabulary/property alignment, and 78-schema ontology matching`,
-      fileCount: repoDocFiles.length,
-      evidence: repoDocFiles.slice(0, EVIDENCE_LIMIT),
+      reason: `${proseDocFiles.length} prose documentation file(s) found for offline semantic classification, vocabulary/property alignment, and 78-schema ontology matching`,
+      fileCount: proseDocFiles.length,
+      evidence: proseDocFiles.slice(0, EVIDENCE_LIMIT),
     });
   }
   if (wantsOnboarding && !configured.has(ONBOARDING_PLUGIN)) {
@@ -236,9 +241,9 @@ export async function pluginOffers(
       package: ONBOARDING_PLUGIN,
       capability: "kibi.onboarding-harvester.v1",
       mode: "augment",
-      reason: `${repoDocFiles.length} documentation and ${codeOrTestFiles.length} code/test file(s) found for offline onboarding span harvesting and code/test linking`,
-      fileCount: repoDocFiles.length + codeOrTestFiles.length,
-      evidence: [...repoDocFiles.slice(0, 2), ...codeOrTestFiles.slice(0, 3)],
+      reason: `${proseDocFiles.length} documentation and ${codeOrTestFiles.length} code/test file(s) found for offline onboarding span harvesting and code/test linking`,
+      fileCount: proseDocFiles.length + codeOrTestFiles.length,
+      evidence: [...proseDocFiles.slice(0, 2), ...codeOrTestFiles.slice(0, 3)],
     });
   }
   return offers;

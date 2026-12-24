@@ -24423,13 +24423,15 @@ symbols:
     symbol_role: behavioral
     origin:
       kind: agent
-      ref: 'Maintainer request, 2026-10-09: UI design plugin'
+      ref: "Maintainer request, 2026-10-09: UI design plugin"
       recorded_at: 2026-10-09T12:14:15.195Z
     relationships:
       - type: covered_by
         target: TEST-bootstrap-ui-plugin-offer
       - type: covered_by
         target: TEST-kibi-plugin-search-hints
+      - type: implements
+        target: REQ-bootstrap-planning-offer-getkibi-plugin-local
       - type: implements
         target: REQ-bootstrap-ui-plugin-offer
       - type: implements
@@ -69344,6 +69346,8 @@ symbols:
         target: TEST-bootstrap-offline-plugins
       - type: implements
         target: REQ-bootstrap-offline-semantic-enrichment
+      - type: implements
+        target: REQ-bootstrap-planning-keep-documentation-line-writes
   - id: SYM-index-create-onboarding-plugin
     title: createOnboardingPlugin
     sourceFile: packages/plugin-onboarding/src/index.ts

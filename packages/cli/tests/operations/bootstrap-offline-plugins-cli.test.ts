@@ -85,12 +85,16 @@ describe("kb_plan_bootstrap CLI route with offline semantic & onboarding plugins
           "",
           "## Notes",
           "Currently legacy internal healthhooks bypass signature verification in staging.",
+          "Currently the staging dashboard uses login = webhookadmin",
           "",
           "## Open Questions",
           "TODO: decide whether replay tolerance should be configurable per enterprise tenant?",
           "",
         ].join("\n"),
       );
+      // Local semantics is offered only from five prose documents on.
+      for (const name of ["delivery", "retries", "billing", "operations"])
+        write(`docs/${name}.md`, `# ${name}\n`);
       write(
         "src/webhooks/policy.ts",
         [
@@ -309,6 +313,8 @@ describe("kb_plan_bootstrap CLI route with offline semantic & onboarding plugins
       expect(enrichedJson.status).toBe("success");
       expect(enrichedJson.data.status).toBe("ready");
       expect(fs.existsSync(netMarkerPath)).toBe(false);
+      // A documentation line that writes a credential never reaches the plan.
+      expect(JSON.stringify(enrichedJson)).not.toContain("webhookadmin");
 
       const allCandidateEvidence = enrichedJson.data.candidates.flatMap(
         (c) => c.evidence,

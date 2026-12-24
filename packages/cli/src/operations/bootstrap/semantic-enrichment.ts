@@ -501,9 +501,31 @@ const CREDENTIAL_URL_RE = /:\/\/[^/\s:@]+:[^/\s@]+@/;
 const QUOTED_TOKEN_LITERAL_RE = /["'`]([A-Za-z0-9+/=_-]{16,})["'`]/g;
 const BARE_TOKEN_RE = /[A-Za-z0-9+/=_-]{20,}/g;
 const CREDENTIAL_ASSIGNMENT_RE =
-  /\w*(?:pass(?:word|wd|phrase)?|pwd|secret|token|key)\s*(?:is|was|=|:)\s*\S/i;
+  /\w*(?:pass(?:word|wd|phrase|code)?|pwd|secret|token|key)\s*(?:is|was|=|:)\s*\S/i;
 const CREDENTIAL_TEXT_WORD_RE =
-  /(?:pass(?:word|wd|phrase)|secret|token|api[\s_-]?key|private[\s_-]?key|access[\s_-]?key|credential)/i;
+  /(?:pass(?:word|wd|phrase|code)|secret|token|api[\s_-]?key|private[\s_-]?key|access[\s_-]?key|credential)/i;
+// "pw", "PIN", "login" and "auth" are ordinary words in prose, so each counts
+// only when a value follows it the way a credential would be written.
+const CREDENTIAL_PW_RE =
+  /(?<![A-Za-z])pw[*_"'`]*\s*(?:is\b|was\b|=|:)[\s*_"'`]*\S/i;
+// A PIN is digits: after "is", "=" or ":", or straight after the capitals.
+const CREDENTIAL_PIN_RE =
+  /(?<![A-Za-z])(?:[Pp][Ii][Nn](?:\s+(?:[Cc]ode|[Nn]umber))?[*_"'`]*\s*(?:is\b|was\b|=|:)|PIN)[\s*_"'`]*\d{3,}/;
+// "login = admin", "login: admin / hunter2", "login is admin / hunter2": a
+// single word ending the line, a user / password pair, or a value with a digit.
+const CREDENTIAL_LOGIN_RE =
+  /(?<![A-Za-z])login[*_"'`]*\s*(?:(?:=|:)[\s*_"'`]*[^\s/]+?[*_"'`.;]*\s*(?:$|\/\s*\S)|(?:is\b|was\b|=|:)[\s*_"'`]*(?:[^\s/]+\s*\/\s+\S|\S*\d))/i;
+// "auth = user:secret", "auth: Bearer abc123def", "_auth=<anything>".
+const CREDENTIAL_AUTH_RE =
+  /(?<![A-Za-z])(?:_auth\s*=\s*\S|auth[*_"'`]*\s*(?:is\b|was\b|=|:)[\s*_"'`]*(?:(?:basic|bearer)\s+)?(?:[^\s/:]+:[^\s/]\S*|(?=\S*[A-Za-z])(?=\S*\d)\S{8,}))/i;
+const CREDENTIAL_SHAPE_RES = [
+  CREDENTIAL_URL_RE,
+  CREDENTIAL_ASSIGNMENT_RE,
+  CREDENTIAL_PW_RE,
+  CREDENTIAL_PIN_RE,
+  CREDENTIAL_LOGIN_RE,
+  CREDENTIAL_AUTH_RE,
+];
 const MAX_PARAPHRASE_REQS_PER_CANDIDATE = 16;
 const PARAPHRASE_TOKEN_RE = /[a-z0-9]{3,}/g;
 
@@ -534,14 +556,14 @@ function isValueLikeWord(word: string): boolean {
 /**
  * True when a documentation line carries what looks like a credential: a URL
  * with a user:password part, a credential word followed by is, =, or : and a
- * value (whatever the value looks like), a credential word (password, secret,
- * token, key, credential) on a line that also holds a value-like word, or a bare token of
+ * value (whatever the value looks like), a pw, PIN, login or auth written with
+ * a value, a credential word (password, passcode, secret, token, key,
+ * credential) on a line that also holds a value-like word, or a bare token of
  * 20+ characters that mixes letters and digits with high entropy. Such lines
  * never become facts.
  */
 function looksLikeCredentialText(text: string): boolean {
-  if (CREDENTIAL_URL_RE.test(text)) return true;
-  if (CREDENTIAL_ASSIGNMENT_RE.test(text)) return true;
+  if (CREDENTIAL_SHAPE_RES.some((shape) => shape.test(text))) return true;
   if (
     CREDENTIAL_TEXT_WORD_RE.test(text) &&
     text.split(/\s+/).some(isValueLikeWord)

@@ -500,3 +500,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-ce2c0e494e6e
+  - type: implements
+    from: SYM-bootstrap-plugin-offers-pluginoffers
+    to: REQ-bootstrap-planning-offer-getkibi-plugin-local
+    created_at: 2026-12-24T14:01:41.602Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-223d0a834f23
