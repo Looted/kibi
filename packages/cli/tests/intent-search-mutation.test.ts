@@ -4,6 +4,7 @@ import {
   mkdtempSync,
   readdirSync,
   rmSync,
+  utimesSync,
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
@@ -1839,6 +1840,33 @@ describe("rankIntentEntities: broad rationale ordering", () => {
     expect(raw("D")).toBeLessThan(raw("C"));
     expect(byId.get("S")?.reasons).toContain("demoted: superseded");
     expect(byId.get("D")?.reasons).toContain("demoted: deprecated");
+  });
+
+  test("rereads an edited body whose size and modification time were restored", async () => {
+    const prev = process.env[KIBI_SEARCH_TOKEN_CACHE_ENV];
+    process.env[KIBI_SEARCH_TOKEN_CACHE_ENV] = "1";
+    try {
+      const root = temp();
+      const file = path.join(root, "doc.md");
+      const found = async () =>
+        (
+          await rankIntentEntities(
+            [{ id: "D", title: "Exporter", source: "doc.md" }],
+            { query: "zebra", minScore: 0.1 },
+            root,
+          )
+        ).matches.length;
+      writeFileSync(file, "# D\n\nA zebra here.\n");
+      utimesSync(file, 1_000_000, 1_000_000);
+      expect(await found()).toBe(1);
+      await Bun.sleep(20);
+      writeFileSync(file, "# D\n\nA mango here.\n");
+      utimesSync(file, 1_000_000, 1_000_000);
+      expect(await found()).toBe(0);
+    } finally {
+      if (prev === undefined) delete process.env[KIBI_SEARCH_TOKEN_CACHE_ENV];
+      else process.env[KIBI_SEARCH_TOKEN_CACHE_ENV] = prev;
+    }
   });
 
   test("reuses stat-keyed token cache without reading non-matching bodies and reads matching bodies once on demand", async () => {

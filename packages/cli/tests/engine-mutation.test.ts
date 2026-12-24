@@ -6906,19 +6906,30 @@ describe("daemon guards", () => {
     ]);
   });
 
-  test("cache a read whose answer is exactly the size limit", async () => {
+  test("cache a read whose goal and answer are together exactly the size limit", async () => {
     const base = JSON.stringify({ success: true, bindings: { X: "" } }).length;
     const big: Answer = {
       success: true,
-      bindings: { X: "a".repeat(8 * 1024 * 1024 - base) },
+      bindings: {
+        X: "a".repeat(8 * 1024 * 1024 - base - "kb_entity(big)".length),
+      },
     };
     const daemon = await startDaemon((goal) =>
-      goal === "kb_entity(big)" ? big : OK,
+      goal === "kb_entity(big)" || goal === "kb_entity(more)" ? big : OK,
     );
     const mark = await settled(daemon);
     await daemon.request({ method: "query", goal: "kb_entity(big)" });
     await daemon.request({ method: "query", goal: "kb_entity(big)" });
     expect(goalsSince(daemon, mark)).toStrictEqual(["kb_entity(big)"]);
+    // One byte more of goal and the same answer is asked for again.
+    const over = "kb_entity(more)";
+    await daemon.request({ method: "query", goal: over });
+    await daemon.request({ method: "query", goal: over });
+    expect(goalsSince(daemon, mark)).toStrictEqual([
+      "kb_entity(big)",
+      over,
+      over,
+    ]);
   });
 
   test("accept an empty page and list every tag", async () => {

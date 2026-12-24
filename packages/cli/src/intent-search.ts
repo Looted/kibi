@@ -809,8 +809,10 @@ function entityTokensLazy(
     return entityTokens(entity, null, cache);
   }
   // The stamp stands in for the body, so an unchanged file is not read again.
-  // An edit that keeps size and inode within one mtime tick keeps the old
-  // tokens until the next change; that only affects ranking.
+  // The change time is part of it because a copy or an archive can restore the
+  // modification time of an edited file. An edit that keeps size and inode
+  // within one clock tick keeps the old tokens until the next change; that
+  // only affects ranking.
   // Bodies are read synchronously and one after another: for thousands of
   // small files that is many times faster than batches of asynchronous reads.
   const stat = statSync(resolved, { throwIfNoEntry: false });
@@ -819,7 +821,7 @@ function entityTokensLazy(
   }
   const { key, hash: statHash } = entityTokenCacheIdentity(
     entity,
-    `stat:${stat.mtimeMs}:${stat.size}:${stat.ino}`,
+    `stat:${stat.mtimeMs}:${stat.ctimeMs}:${stat.size}:${stat.ino}`,
   );
   const stored = cache.get(key, statHash);
   if (stored !== undefined) {

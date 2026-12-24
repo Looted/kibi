@@ -148,7 +148,7 @@ export function engineSwiplIdentity(): string {
 }
 
 const ENGINE_QUERY_CACHE_MAX_ENTRIES = 128;
-const ENGINE_QUERY_CACHE_MAX_RESULT_BYTES = 8 * 1024 * 1024;
+const ENGINE_QUERY_CACHE_MAX_ENTRY_BYTES = 8 * 1024 * 1024;
 const ENGINE_FRESHNESS_CACHE_MS = 100;
 const ENGINE_PUBLICATION_LOCK_STALE_MS = 5_000;
 const ENGINE_WORKSPACE_WATCHDOG_MS = 30_000;
@@ -2789,9 +2789,10 @@ export async function runEngineDaemon(requestedOptions: {
   let idleCompactionQueued = false;
   const queryCache = new BoundedQueryCache<PrologQueryResult>({
     maxEntries: ENGINE_QUERY_CACHE_MAX_ENTRIES,
-    maxEntryBytes: ENGINE_QUERY_CACHE_MAX_RESULT_BYTES,
+    maxEntryBytes: ENGINE_QUERY_CACHE_MAX_ENTRY_BYTES,
     maxTotalBytes: 32 * 1024 * 1024,
-    measureBytes: (_key, value) => Buffer.byteLength(JSON.stringify(value)),
+    measureBytes: (goal, value) =>
+      Buffer.byteLength(goal) + Buffer.byteLength(JSON.stringify(value)),
   });
   const runBoundedRead = async (
     goal: string,
