@@ -310,6 +310,11 @@ export type SourceOnlySignal = {
   readonly evidence: readonly string[];
   /** The declared intent claim's statement, when the signal is one. */
   readonly claimStatement?: string;
+  /**
+   * Why the line is named by its location only. Such a follow-up carries no
+   * text of the line: whoever takes it up reads the line in the document.
+   */
+  readonly reason?: "credential_like";
 };
 
 export type BootstrapStructuredContent = Readonly<Record<string, unknown>> & {

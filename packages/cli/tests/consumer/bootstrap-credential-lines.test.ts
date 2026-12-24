@@ -318,6 +318,34 @@ describe("kibi plan-bootstrap and documentation that holds credentials", () => {
     expect(data.suppressedCandidates).toEqual([]);
   });
 
+  test("hands each withheld line to the agent by location, with no text", () => {
+    const data = planFor([
+      "# Operations",
+      "",
+      "## Admin password Zx9vQ2wE",
+      "",
+      "The staging password must be Quill-Mink-44.",
+      "Audit invoices must be retained for 365 days.",
+    ]);
+
+    const answer = JSON.stringify(data);
+    for (const text of ["Zx9vQ2wE", "Quill-Mink-44", "staging password"])
+      expect(answer).not.toContain(text);
+    for (const line of [3, 5])
+      expect(data.diagnostics).toContain(
+        `Requirement needs authoring at docs/operations.md#L${line}: withheld (credential_like). Read the line there and record the rule without writing the credential value.`,
+      );
+    expect(data.tldr).toContain("2 source-only authoring follow-up(s)");
+    expect(data.promptBlock).toContain("docs/operations.md#L3");
+    expect(JSON.stringify(data.recommendedActions)).toContain(
+      "Author REQ entities manually",
+    );
+    // The rows stay listed beside the follow-ups.
+    expect(data.suppressedCandidates).toHaveLength(2);
+    // An ordinary line is planned as before.
+    expect(writes(data)).toContain("Audit invoices must be retained");
+  });
+
   test("plans rules that name no credential", () => {
     const rules = [
       "Sessions must expire after one hour.",

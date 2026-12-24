@@ -56,6 +56,7 @@ import {
   looksLikeCredentialText,
   shannonEntropy,
 } from "./credential-screen.js";
+import { withheldLine } from "./markdown-candidates.js";
 import {
   normalizeClaimStatement,
   shareSubjectFacts,
@@ -250,6 +251,8 @@ interface ExtractedHarvestInputs {
   readonly symbolSourcePaths: ReadonlyMap<string, string>;
   readonly symbolLines: ReadonlyMap<string, number>;
   readonly testBlocks: readonly OnboardingTestBlockInput[];
+  /** Locations of lines kept from the harvester that the planner lists not. */
+  readonly withheld: readonly string[];
 }
 
 function extractHarvestInputs(
@@ -262,6 +265,7 @@ function extractHarvestInputs(
   const symbolSourcePaths = new Map<string, string>();
   const symbolLines = new Map<string, number>();
   const testBlocks: OnboardingTestBlockInput[] = [];
+  const withheld: string[] = [];
 
   for (const item of evidence) {
     const relativePath = item.relativePath ?? item.label;
@@ -308,10 +312,14 @@ function extractHarvestInputs(
           !statement ||
           statement.length < 18 ||
           /^[-:| ]+$/.test(statement) ||
-          (!isQuestionOrTodo && /\b(must|shall|should)\b/i.test(statement)) ||
-          credentialRows.has(idx) ||
-          looksLikeCredentialText(statement)
+          (!isQuestionOrTodo && /\b(must|shall|should)\b/i.test(statement))
         ) {
+          continue;
+        }
+        if (credentialRows.has(idx) || looksLikeCredentialText(statement)) {
+          // The planner lists a withheld rule line itself.
+          if (!/\b(must|shall|should)\b/i.test(statement))
+            withheld.push(`${relativePath}#L${idx + 1}`);
           continue;
         }
         const lineNo = idx + 1;
@@ -450,6 +458,7 @@ function extractHarvestInputs(
     symbolSourcePaths,
     symbolLines,
     testBlocks,
+    withheld,
   };
 }
 
@@ -640,6 +649,8 @@ export async function enrichBootstrapWithOfflineSemantics(
   readonly builtSignals: readonly SourceOnlySignal[];
   readonly claimedSignals: readonly SourceOnlySignal[];
   readonly diagnostics: readonly string[];
+  /** Rows for the lines withheld from the harvester. */
+  readonly suppressed: readonly Readonly<Record<string, unknown>>[];
 }> {
   if (!context.ensurePlugins) {
     return {
@@ -648,6 +659,7 @@ export async function enrichBootstrapWithOfflineSemantics(
       builtSignals: input.builtSignals,
       claimedSignals: input.claimedSignals,
       diagnostics: [],
+      suppressed: [],
     };
   }
 
@@ -673,6 +685,7 @@ export async function enrichBootstrapWithOfflineSemantics(
       builtSignals: input.builtSignals,
       claimedSignals: input.claimedSignals,
       diagnostics: [],
+      suppressed: [],
     };
   }
 
@@ -689,6 +702,7 @@ export async function enrichBootstrapWithOfflineSemantics(
       builtSignals: input.builtSignals,
       claimedSignals: input.claimedSignals,
       diagnostics: [],
+      suppressed: [],
     };
   }
 
@@ -1069,12 +1083,19 @@ export async function enrichBootstrapWithOfflineSemantics(
   // 3. Offline onboarding harvester: non-modal doc spans, code invariants, and symbol/test traceability hints
   const harvestedBuiltCandidates: Candidate[] = [];
   const harvestedBuiltSignals: SourceOnlySignal[] = [];
+  const suppressed: Readonly<Record<string, unknown>>[] = [];
 
   if (hasOnboard && input.evidence && input.evidence.length > 0) {
     const extracted = extractHarvestInputs(
       input.evidence,
       input.includeGenericMarkdown ?? true,
     );
+    for (const location of extracted.withheld) {
+      const followUp = withheldLine(location);
+      harvestedBuiltSignals.push(followUp.signal);
+      diagnostics.push(followUp.diagnostic);
+      suppressed.push(followUp.suppressed);
+    }
     const existingReqIds = new Set(input.existingRequirements.map((r) => r.id));
     const candidateIndexByKey = new Map<string, number>();
     const requirementTargets: OnboardingRequirementTarget[] = [];
@@ -1230,7 +1251,8 @@ export async function enrichBootstrapWithOfflineSemantics(
   if ((hasClass || hasOnto) && allSignals.length > 0) {
     const reqSignalIndices = allSignals
       .map((sig, i) => ({ sig, i }))
-      .filter(({ sig }) => sig.kind === "req");
+      // A location-only follow-up has no text to classify.
+      .filter(({ sig }) => sig.kind === "req" && !sig.reason);
 
     if (hasClass && reqSignalIndices.length > 0) {
       const classified = await composeSemanticClassification(
@@ -1297,5 +1319,6 @@ export async function enrichBootstrapWithOfflineSemantics(
     builtSignals: allSignals.slice(0, builtSigLen),
     claimedSignals: allSignals.slice(builtSigLen),
     diagnostics,
+    suppressed,
   };
 }

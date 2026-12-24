@@ -69351,7 +69351,7 @@ symbols:
       - type: implements
         target: REQ-bootstrap-offline-semantic-enrichment
       - type: implements
-        target: REQ-bootstrap-planning-keep-documentation-line-writes
+        target: REQ-bootstrap-planning-list-credential-lines-by-location
   - id: SYM-index-create-onboarding-plugin
     title: createOnboardingPlugin
     sourceFile: packages/plugin-onboarding/src/index.ts
@@ -70539,7 +70539,7 @@ symbols:
       - type: covered_by
         target: TEST-bootstrap-credential-lines
       - type: implements
-        target: REQ-bootstrap-planning-keep-documentation-line-writes
+        target: REQ-bootstrap-planning-list-credential-lines-by-location
   - id: SYM-bootstrap-plugin-offers-documents-to-enrich
     title: documentsToEnrich
     status: active
@@ -70752,7 +70752,7 @@ symbols:
       - type: covered_by
         target: TEST-bootstrap-credential-lines
       - type: implements
-        target: REQ-bootstrap-planning-keep-documentation-line-writes
+        target: REQ-bootstrap-planning-list-credential-lines-by-location
   - id: SYM-bootstrap-credential-table-rows
     title: credentialTableRows
     status: active
@@ -70765,4 +70765,25 @@ symbols:
       - type: covered_by
         target: TEST-bootstrap-credential-lines
       - type: implements
-        target: REQ-bootstrap-planning-keep-documentation-line-writes
+        target: REQ-bootstrap-planning-list-credential-lines-by-location
+  - id: SYM-bootstrap-markdown-candidates-withheld-line
+    title: withheldLine
+    status: active
+    sourceFile: packages/cli/src/operations/bootstrap/markdown-candidates.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-24T19:54:33.523Z
+    relationships:
+      - type: covered_by
+        target: TEST-bootstrap-credential-lines
+      - type: implements
+        target: REQ-bootstrap-planning-list-credential-lines-by-location
+  - id: SYM-types-source-only-signal
+    title: SourceOnlySignal
+    status: active
+    sourceFile: packages/cli/src/operations/bootstrap/types.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-24T20:26:35.835Z

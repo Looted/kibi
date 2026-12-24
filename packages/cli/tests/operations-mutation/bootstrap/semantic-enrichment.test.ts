@@ -1221,6 +1221,22 @@ describe("enrichBootstrapWithOfflineSemantics", () => {
       "Admin access is limited to the operations rota each week.",
     ]);
     expect(seenHeadings).toEqual(["Setup", "Setup", undefined]);
+    // Each line kept from the harvester is named by its location only; a rule
+    // line is left to the planner, which names it itself.
+    expect(res.suppressed.map((row) => row.reason)).toEqual(
+      res.suppressed.map(() => "credential_like"),
+    );
+    expect(res.builtSignals.map((signal) => signal.sourcePath)).toEqual(
+      res.suppressed.map((row) => String(row.sourcePath)),
+    );
+    expect(res.suppressed.length).toBeGreaterThan(5);
+    expect(res.diagnostics).toEqual(
+      expect.arrayContaining(
+        res.suppressed.map((row) =>
+          expect.stringContaining(`needs authoring at ${row.sourcePath}:`),
+        ),
+      ),
+    );
     const plan = JSON.stringify(res);
     for (const secret of [
       token,

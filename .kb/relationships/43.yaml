@@ -545,13 +545,6 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-952ddcf6810e
-  - type: verified_by
-    from: REQ-bootstrap-planning-keep-documentation-line-writes
-    to: TEST-bootstrap-offline-plugins
-    created_at: 2026-12-24T14:02:36.030Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-86cb996dc042
   - type: constrains
     from: REQ-bootstrap-planning-keep-documentation-line-writes
     to: FACT-SUBJ-kibi-bootstrap-offline-enrichment
@@ -566,17 +559,3 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-b9d22d3d9fbe
-  - type: specified_by
-    from: REQ-bootstrap-planning-keep-documentation-line-writes
-    to: SCEN-bootstrap-credential-lines
-    created_at: 2026-12-24T14:13:07.882Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-eaa87f8d018a
-  - type: specified_by
-    from: REQ-bootstrap-planning-keep-documentation-line-writes
-    to: SCEN-NEG-bootstrap-credential-lines
-    created_at: 2026-12-24T14:13:07.932Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-45794180256b

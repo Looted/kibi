@@ -27,3 +27,8 @@ a corrected plan. `BOOTSTRAP_PLAN_REJECTED` reports a deterministic failure and
 may include earlier committed `data.actionResults`. Re-plan from the current
 state; its terminal journal cannot recover. Review candidate suppressions and
 cited authoring follow-ups, including any `over_limit` entries, before approval.
+
+A documentation line or heading that names a credential or holds a
+recognizable credential value is never copied into the plan. It is named by
+location only (`path#Lline`, reason `credential_like`): read the line in the
+document and record the rule without writing the credential value.

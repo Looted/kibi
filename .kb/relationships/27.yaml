@@ -489,3 +489,52 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-58c47b4bf422
+  - type: supersedes
+    from: REQ-bootstrap-planning-list-credential-lines-by-location
+    to: REQ-bootstrap-planning-keep-documentation-line-writes
+    created_at: 2026-12-24T19:51:38.245Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-e6fede0496e9
+  - type: constrains
+    from: REQ-bootstrap-planning-list-credential-lines-by-location
+    to: FACT-SUBJ-kibi-bootstrap-offline-enrichment
+    created_at: 2026-12-24T19:51:38.282Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-87dfefae768a
+  - type: requires_property
+    from: REQ-bootstrap-planning-list-credential-lines-by-location
+    to: FACT-PROP-bootstrap-credential-lines-not-copied
+    created_at: 2026-12-24T19:51:38.310Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-780b1901fac1
+  - type: requires_property
+    from: REQ-bootstrap-planning-list-credential-lines-by-location
+    to: FACT-PROP-bootstrap-credential-lines-listed-by-location
+    created_at: 2026-12-24T19:51:38.333Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-45c7d681a8a3
+  - type: specified_by
+    from: REQ-bootstrap-planning-list-credential-lines-by-location
+    to: SCEN-bootstrap-credential-lines
+    created_at: 2026-12-24T19:51:38.350Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-b5c23dee8a31
+  - type: specified_by
+    from: REQ-bootstrap-planning-list-credential-lines-by-location
+    to: SCEN-NEG-bootstrap-credential-lines
+    created_at: 2026-12-24T19:51:38.369Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-0d31a38d1c31
+  - type: verified_by
+    from: REQ-bootstrap-planning-list-credential-lines-by-location
+    to: TEST-bootstrap-offline-plugins
+    created_at: 2026-12-24T19:51:38.387Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-4d66f7466311

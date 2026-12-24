@@ -1,6 +1,6 @@
 ---
 title: Bootstrap planning must never turn a documentation line that writes out a credential into a fact
-status: open
+status: closed
 firmness: default
 origin:
   kind: agent

@@ -825,6 +825,40 @@ describe("markdownCandidates and credential lines", () => {
   });
 });
 
+describe("markdownCandidates and withheld follow-ups", () => {
+  test("names each withheld heading and rule by location, with no text", () => {
+    fakeStrictPlan();
+    const built = markdownCandidates(
+      doc(
+        [
+          "## Admin password Zx9vQ2wE",
+          "The admin password must be letmein99.",
+        ].join("\n"),
+      ),
+      NONE,
+      0.8,
+    );
+    const at = (line: number) => `docs/billing.md#L${line}`;
+
+    expect(built.sourceOnlySignals).toStrictEqual(
+      [1, 2].map((line) => ({
+        kind: "req",
+        title: `Author requirement from the withheld line at ${at(line)}`,
+        sourcePath: at(line),
+        confidence: 0.8,
+        evidence: [`withheld_line:${at(line)}`],
+        reason: "credential_like",
+      })),
+    );
+    expect(built.diagnostics).toStrictEqual(
+      [1, 2].map(
+        (line) =>
+          `Requirement needs authoring at ${at(line)}: withheld (credential_like). Read the line there and record the rule without writing the credential value.`,
+      ),
+    );
+  });
+});
+
 describe("markdownCandidates and credential tables", () => {
   test("withholds the body rows of a table of accounts and passwords", () => {
     fakeStrictPlan();

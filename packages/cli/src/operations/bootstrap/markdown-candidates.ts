@@ -249,6 +249,34 @@ function requirementCandidate(
   };
 }
 
+/**
+ * What the plan says about a line it must not copy: a follow-up for the agent,
+ * a diagnostic and a suppression row, each naming the line by location only.
+ */
+export function withheldLine(location: string): {
+  readonly signal: SourceOnlySignal;
+  readonly diagnostic: string;
+  readonly suppressed: Readonly<Record<string, unknown>>;
+} {
+  return {
+    signal: {
+      kind: "req",
+      title: `Author requirement from the withheld line at ${location}`,
+      sourcePath: location,
+      confidence: 0.8,
+      evidence: [`withheld_line:${location}`],
+      reason: "credential_like",
+    },
+    diagnostic: `Requirement needs authoring at ${location}: withheld (credential_like). Read the line there and record the rule without writing the credential value.`,
+    suppressed: {
+      candidateId: "",
+      sourcePath: location,
+      entityType: "",
+      reason: "credential_like",
+    },
+  };
+}
+
 export function markdownCandidates(
   item: BootstrapEvidence,
   existingIds: ReadonlySet<string>,
@@ -262,12 +290,10 @@ export function markdownCandidates(
   const relativePath = item.relativePath ?? item.label;
   // Names the line without repeating it, so it can be read in the document.
   const withhold = (line: number): void => {
-    suppressed.push({
-      candidateId: "",
-      sourcePath: `${relativePath}#L${line}`,
-      entityType: "",
-      reason: "credential_like",
-    });
+    const withheld = withheldLine(`${relativePath}#L${line}`);
+    sourceOnlySignals.push(withheld.signal);
+    diagnostics.push(withheld.diagnostic);
+    suppressed.push(withheld.suppressed);
   };
   let heading: string | undefined;
   let headingLine = 0;

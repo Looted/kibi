@@ -1,4 +1,4 @@
-// implements REQ-bootstrap-planning-keep-documentation-line-writes
+// implements REQ-bootstrap-planning-list-credential-lines-by-location
 // The screen that keeps documentation lines holding credentials out of a plan.
 
 export const CREDENTIAL_URL_RE = /:\/\/[^/\s:@]+:(?![.…<${*])[^/\s@]+@/;
