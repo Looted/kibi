@@ -1,5 +1,5 @@
 ---
-title: A coordinate refresh writes YAML timestamps back in UTC with a Z
+title: A coordinate refresh writes timestamps in UTC with a Z, and an upsert leaves the ones it does not change
 status: passing
 verification_scope: end_to_end
 text_ref: packages/cli/tests/consumer/yaml-rewrite.test.ts
@@ -18,17 +18,17 @@ proof_contract:
   success_policy: all_required_first_attempt
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-b035c23df8ff6e60135f12e2
+    receipt_id: PR-b8e601f71a5606b44b5d96a8
     test_id: TEST-yaml-rewrite-utc-timestamps
     scope: end_to_end
     outcome: passed
-    code_snapshot: 8eb83007a9ead325ca521b6a9a9e859bdbda4acd9076ac7f662739f0389f9dec
+    code_snapshot: 4d7f09301664eeb2d7d265711b5cc6ede332d9dc144bbf11b591e67882ccf920
     environment_hash: 0cc9b1056827c082ba7fde13e12a6fc34fc4f1aaab90a190610d3107646ae956
-    started_at: '2026-12-23T22:50:32.588Z'
-    finished_at: '2026-12-23T22:50:42.657Z'
-    artifact_digest: 1543cb80d470b6bd24fbdfd7f422fba447d4918b026e4c9caa96b5257896055b
+    started_at: '2026-12-24T07:55:36.298Z'
+    finished_at: '2026-12-24T07:55:45.783Z'
+    artifact_digest: 4ce417d64613b16887b75e029b74b0a6d9d996239a5bc08ec1488fa01f05a945
     contract_hash: 58d3516196186acde92aebc725115a8226fb1d0fc886b80fea5e5694f1e3ca18
-    binding_hash: 14824424655858eff09e72dbab833453100752f39f7b470d4c64d9b3df27793e
+    binding_hash: 72629c28fa71769d05f55dee635bc9b34e1c0b0fdf041624aebcedef6fbe4776
     fingerprint: 54aa8515e3fc62d34f062899f28978750e13327b0e0c589a4b190661bf858b4c
     fingerprint_components:
       contract: 58d3516196186acde92aebc725115a8226fb1d0fc886b80fea5e5694f1e3ca18
@@ -53,4 +53,4 @@ proof_receipts:
     kind: e2e
     evidence_level: tested
 ---
-Runs kibi sync --refresh-symbol-coordinates on a manifest with unquoted UTC and offset timestamps and reads the rewritten file.
+Runs kibi sync --refresh-symbol-coordinates on a manifest with unquoted UTC, offset and zoneless timestamps and reads the rewritten file, then edits a fact's title with kibi upsert and reads its timestamps.

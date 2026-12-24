@@ -60,6 +60,40 @@ test("a coordinate refresh writes unquoted timestamps back as UTC with a Z", () 
   for (const [, written] of manifest.matchAll(/recorded_at: (.*)/g)) {
     expect(written).toEndWith("Z");
   }
+
+  // An edit of one entity leaves the timestamps it does not change as written.
+  const authored = [
+    "review_at: 2026-10-07T13:40:00+02:00",
+    "shipped_at: 2026-10-07 09:15:00",
+  ];
+  const note = ".kb/facts/FACT-quota-note.md";
+  ws.write(
+    note,
+    [
+      "---",
+      "id: FACT-quota-note",
+      "title: Quota note",
+      "status: active",
+      "fact_kind: observation",
+      ...authored,
+      "---",
+      "Quotas reset daily.",
+      "",
+    ].join("\n"),
+  );
+  ws.git("add", "-A");
+  expect(ws.kibi(["sync"]).status).toBe(0);
+  const upsert = ws.kibi(["upsert"], {
+    input: {
+      type: "fact",
+      id: "FACT-quota-note",
+      properties: { title: "Daily quota note" },
+    },
+  });
+  expect(upsert.status).toBe(0);
+  const edited = ws.read(note);
+  expect(edited).toContain("title: Daily quota note\n");
+  for (const line of authored) expect(edited).toContain(`${line}\n`);
 });
 
 test("sync refuses a front matter line that lost its key", () => {
