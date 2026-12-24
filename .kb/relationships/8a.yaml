@@ -517,3 +517,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-991ab28aeb22
+  - type: covered_by
+    from: SYM-hook-engine-post-tool-use-hook-event
+    to: TEST-shared-stop-reminder-end-to-end
+    created_at: 2026-12-23T22:55:21.610Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-7c788e072cb0

@@ -713,3 +713,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-8293b694ab6f
+  - type: covered_by
+    from: SYM-plugin-sdk-validate-search-hints
+    to: TEST-e2e-capability-method-receiver
+    created_at: 2026-12-23T22:44:51.036Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-849a33899811

@@ -468,3 +468,24 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-3306e8a953a0
+  - type: covered_by
+    from: SYM-hook-engine-create-hook-engine
+    to: TEST-shared-hook-engine-advisory-end-to-end
+    created_at: 2026-12-23T22:55:00.514Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-cdd17f182544
+  - type: covered_by
+    from: SYM-hook-engine-create-hook-engine
+    to: TEST-shared-stop-reminder-end-to-end
+    created_at: 2026-12-23T22:55:00.541Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-766f17e5ea63
+  - type: covered_by
+    from: SYM-mcp-launcher-mcp-binary-source
+    to: TEST-shared-mcp-launch-plan-end-to-end
+    created_at: 2026-12-23T22:56:14.511Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-569d9af2e192

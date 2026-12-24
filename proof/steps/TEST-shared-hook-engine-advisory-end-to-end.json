@@ -1,0 +1,12 @@
+{
+  "test_id": "TEST-shared-hook-engine-advisory-end-to-end",
+  "steps": [
+    [
+      "bun",
+      "test",
+      "--timeout",
+      "60000",
+      "./packages/agent-core/tests/hook-engine-advisory.end-to-end.test.ts"
+    ]
+  ]
+}

@@ -79,6 +79,24 @@ describe("workspace ownership", () => {
     );
   });
 
+  test("follows a symlink to a file that does not exist yet", () => {
+    const root = workspace();
+    const nested = path.join(root, "nested");
+    write(nested, ".git/HEAD");
+    fs.symlinkSync("nested/new.ts", path.join(root, "into-nested.ts"));
+    fs.symlinkSync(
+      path.join(makeTempDir("kibi-away-"), "new.ts"),
+      path.join(root, "away.ts"),
+    );
+    fs.symlinkSync("src/new.ts", path.join(root, "inside.ts"));
+    fs.symlinkSync("loop.ts", path.join(root, "loop.ts"));
+
+    expect(ownedRelativePath(root, "into-nested.ts")).toBeUndefined();
+    expect(ownedRelativePath(root, "away.ts")).toBeUndefined();
+    expect(ownedRelativePath(root, "inside.ts")).toBe("src/new.ts");
+    expect(ownedRelativePath(root, "loop.ts")).toBe("loop.ts");
+  });
+
   test("keeps a path whose drive or root does not resolve", () => {
     spies.push(
       spyOn(fs, "realpathSync").mockImplementation((() => {
@@ -681,6 +699,8 @@ describe("shellKibiChecks", () => {
     ["bun x kibi check", [[]]],
     ["npm exec -- kibi check", [[]]],
     ["kibi check notes.txt", [[]]],
+    ["kibi check --changed a.ts --rules no-cycles", [["a.ts"]]],
+    [`echo '{"rules":["x"],"changed":true}' | kibi check --input -`, [[]]],
     ["kibi check --json --changed a.ts", [["a.ts"]]],
     [`echo '{"sourceFiles":["a.ts"]}' | kibi check`, [[]]],
     ["kibi check; cat <<EOF\nx\nEOF", [[]]],
@@ -706,6 +726,9 @@ describe("shellKibiChecks", () => {
     "npx --yes",
     `${" ".repeat(20_000)}kibi check`,
     "kibi check --schema",
+    "kibi check --rules no-cycles",
+    "kibi check --rules=no-cycles --json",
+    `echo '{"rules":["no-cycles"]}' | kibi check --input -`,
     "kibi search check",
     "npx other check",
     "",

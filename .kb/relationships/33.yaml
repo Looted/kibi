@@ -489,3 +489,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-8d20610b29a2
+  - type: covered_by
+    from: SYM-hook-engine-hook-engine
+    to: TEST-shared-hook-engine-advisory-end-to-end
+    created_at: 2026-12-23T22:55:07.629Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-35ace108362c

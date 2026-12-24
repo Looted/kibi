@@ -748,3 +748,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-0ac807a7debb
+  - type: verified_by
+    from: SCEN-NEG-shared-hook-engine-advisory
+    to: TEST-shared-hook-engine-advisory-end-to-end
+    created_at: 2026-12-23T22:48:47.166Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-862563c35b0d
+  - type: assumes
+    from: SCEN-NEG-shared-hook-engine-advisory
+    to: FACT-NEG-hook-engine-non-advisory-answers
+    created_at: 2026-12-23T22:58:43.866Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-b0f6d0c65f4c
