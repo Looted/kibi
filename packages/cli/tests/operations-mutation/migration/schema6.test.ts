@@ -866,7 +866,7 @@ describe("applying a schema 6 action", () => {
         { path: "b.md", reason: "odd" },
       ],
     } as never);
-    expect(apply("entity_type_backfill")).rejects.toThrow(
+    await expect(apply("entity_type_backfill")).rejects.toThrow(
       "Could not state the type of a.md (no frontmatter), b.md (odd); add the type line by hand.",
     );
   });
@@ -913,7 +913,7 @@ describe("applying a schema 6 action", () => {
       ["/workspace", "REQ-1", "abc"],
       ["/workspace", "REQ-3", undefined],
     ]);
-    expect(apply("semantic_inventory_rederive")).rejects.toThrow(
+    await expect(apply("semantic_inventory_rederive")).rejects.toThrow(
       "Inventory re-derivation names no requirement.",
     );
   });
@@ -934,7 +934,7 @@ describe("applying a schema 6 action", () => {
       { affectedFiles: ["a.md"], evidence: { suggestedStatus: "open" } },
       { affectedFiles: ["a.md"], evidence: { status: "accepted" } },
     ])
-      expect(apply("req_status_vocabulary_map", extra)).rejects.toThrow(
+      await expect(apply("req_status_vocabulary_map", extra)).rejects.toThrow(
         "Requirement status mapping names no file or target status; set the status by hand.",
       );
     expect(spy).toHaveBeenCalledTimes(1);
@@ -952,7 +952,7 @@ describe("applying a schema 6 action", () => {
         { path: "b.md", reason: "x" },
       ],
     } as never);
-    expect(apply("req_status_delivered_map")).rejects.toThrow(
+    await expect(apply("req_status_delivered_map")).rejects.toThrow(
       "Could not map the status of a.md (odd), b.md (x); set status: closed and add the tag implemented by hand.",
     );
   });
@@ -997,7 +997,7 @@ describe("applying a schema 6 action", () => {
       { evidence: { contractHash: "abc" } },
       { affectedEntityIds: ["REQ-1"], evidence: { contractHash: 1 } },
     ])
-      expect(
+      await expect(
         apply("semantic_inventory_rederive_drop_grounding", extra),
       ).rejects.toThrow(
         "Inventory re-derivation names no requirement or contract hash.",
@@ -1046,7 +1046,7 @@ describe("applying a schema 6 action", () => {
     );
 
     mark.mockReturnValue({ unmarked: ["SYM-1", "SYM-2"] } as never);
-    expect(apply("symbol_legacy_link_mark")).rejects.toThrow(
+    await expect(apply("symbol_legacy_link_mark")).rejects.toThrow(
       "Could not mark SYM-1, SYM-2 as legacy-link in place; add granularity_reason: legacy-link to them by hand.",
     );
   });
@@ -1065,7 +1065,7 @@ describe("applying a schema 6 action", () => {
         { path: "b.md", reason: "x" },
       ],
     } as never);
-    expect(apply("close_superseded_requirements")).rejects.toThrow(
+    await expect(apply("close_superseded_requirements")).rejects.toThrow(
       "Could not close a.md (odd), b.md (x); set status: closed by hand.",
     );
   });
@@ -1117,7 +1117,7 @@ describe("applying a schema 6 action", () => {
         { file: "b.md", reason: "x" },
       ],
     } as never);
-    expect(apply("source_path_rewrite")).rejects.toThrow(
+    await expect(apply("source_path_rewrite")).rejects.toThrow(
       "Could not repair the source of a.md (odd), b.md (x); rerun kibi migrate and approve the new plan.",
     );
   });
@@ -1131,7 +1131,7 @@ describe("applying a schema 6 action", () => {
   });
 
   test("refuses an action it has no executor for", async () => {
-    expect(apply("unknown_code")).rejects.toThrow(
+    await expect(apply("unknown_code")).rejects.toThrow(
       "Migration action 'unknown_code' has no schema 6 executor.",
     );
   });

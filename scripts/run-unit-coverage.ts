@@ -462,6 +462,13 @@ export const COVERAGE_SHARDS: readonly {
     timeoutMs: CLI_ENGINE_SHARD_TIMEOUT_MS,
   },
   {
+    label: "cli.property",
+    costSeconds: 45,
+    paths: ["./packages/cli/tests/property"],
+    timeoutMs: CLI_ENGINE_SHARD_TIMEOUT_MS,
+    isolation: "process-per-file",
+  },
+  {
     label: "cli.query",
     paths: ["./packages/cli/tests/query"],
     timeoutMs: CLI_ENGINE_SHARD_TIMEOUT_MS,

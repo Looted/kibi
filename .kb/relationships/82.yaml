@@ -462,6 +462,20 @@ relationships:
     source: mcp://kibi/upsert
     id: rel-243a7e5bfdc0
   - type: implements
+    from: SYM-core-list-property-key
+    to: REQ-kibi-read-back-text-property-schema
+    created_at: 2026-12-23T01:38:03.172Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-0188de3b2899
+  - type: covered_by
+    from: SYM-core-list-property-key
+    to: TEST-cli-typed-values-read-back
+    created_at: 2026-12-23T01:38:03.243Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-f32e5d942703
+  - type: implements
     from: SYM-cli-recheck-certificates
     to: REQ-kibi-kb-certificates
     created_at: 2026-12-23T07:03:17.692Z

@@ -857,3 +857,24 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-354be21f3e34
+  - type: covered_by
+    from: SYM-codec-to-prolog-number
+    to: TEST-cli-prolog-codec
+    created_at: 2026-12-21T22:44:17.918Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-ec5ce08fcf01
+  - type: implements
+    from: SYM-codec-to-prolog-number
+    to: REQ-kibi-read-back-numeric-entity-property
+    created_at: 2026-12-23T01:32:23.193Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-a1fc80def419
+  - type: covered_by
+    from: SYM-codec-to-prolog-number
+    to: TEST-cli-typed-values-read-back
+    created_at: 2026-12-23T01:38:19.961Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-85faf67b1350

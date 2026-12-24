@@ -69,13 +69,15 @@ describe("buildPropertyList", () => {
       buildPropertyList({
         tags: ["a", "b"],
         n: 1.5,
+        neg: -2,
+        zero: 0,
         yes: true,
         no: false,
         when: new Date(0),
         text: 'say "hi"\n',
       }),
     ).toBe(
-      `[tags=["a","b"], n=1.5, yes=true, no=false, when="${String(new Date(0))}", text="say \\"hi\\"\\n"]`,
+      `[tags=["a","b"], n=1.5, neg=(-2), zero=0, yes=true, no=false, when="${String(new Date(0))}", text="say \\"hi\\"\\n"]`,
     );
   });
 });
@@ -88,10 +90,11 @@ describe("buildRelationshipMetadata", () => {
         from: "A",
         to: "B",
         confidence: 0.5,
+        delta: -1,
         note: 'a "b"',
         flag: true,
       } as never),
-    ).toBe('[confidence=0.5, note="a \\"b\\"", flag="true"]');
+    ).toBe('[confidence=0.5, delta=(-1), note="a \\"b\\"", flag="true"]');
     expect(
       buildRelationshipMetadata({ type: "implements", from: "A", to: "B" }),
     ).toBe("[]");

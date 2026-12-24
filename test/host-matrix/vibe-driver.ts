@@ -1,4 +1,4 @@
-import { spawn } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -13,33 +13,42 @@ const repoRoot = path.resolve(import.meta.dir, "../..");
 const vibeRoot = path.join(repoRoot, "packages/vibe");
 const vibeHooks = path.join(vibeRoot, "bin/hooks");
 
-// Minimal project-local kibi CLI stub so Vibe's hooks can run status/query
-// without spawning SWI-Prolog (same pattern as packages/vibe/tests/hooks.test.ts).
-const FAKE_KIBI = `
-import { readFileSync } from "node:fs";
-const route = process.argv[2];
-let input = {};
-try { input = JSON.parse(readFileSync(0, "utf8") || "{}"); } catch {}
-const data = {
-  query: { entities: [{ id: "REQ-checkout-rounding", type: "req", status: "open", title: "governs " + input.sourceFile }] },
-  search: { results: [] },
-  status: { branch: "main", dirty: false, staleReasonCount: 0 },
-}[route];
-process.stdout.write(JSON.stringify({ data }) + "\\n");
-`;
+const cliPackage = path.join(repoRoot, "packages/cli");
+const cliBin = path.join(cliPackage, "bin/kibi");
 
 function tempDir(prefix: string): string {
   return fs.mkdtempSync(path.join(os.tmpdir(), prefix));
 }
 
-function installFakeCli(root: string): void {
-  const cli = path.join(root, "node_modules", "kibi-cli");
-  fs.mkdirSync(path.join(cli, "bin"), { recursive: true });
-  fs.writeFileSync(
-    path.join(cli, "package.json"),
-    JSON.stringify({ name: "kibi-cli", bin: { kibi: "bin/kibi.mjs" } }),
-  );
-  fs.writeFileSync(path.join(cli, "bin", "kibi.mjs"), FAKE_KIBI);
+function run(command: string, args: string[], cwd: string): void {
+  const result = spawnSync(command, args, { cwd, encoding: "utf8" });
+  if (result.status !== 0) {
+    throw new Error(
+      `${command} ${args.join(" ")} exited ${result.status}: ${result.stderr}`,
+    );
+  }
+}
+
+/**
+ * Give the workspace what Vibe's hooks need to reach Kibi: the built CLI as a
+ * project-local install and, when the workspace adopted Kibi, a Git repository
+ * whose tracked `.kb` sources `kibi sync` has compiled. A KB from a newer
+ * schema is left alone: the hooks refuse it before they call the CLI.
+ */
+function installCli(root: string): void {
+  const scope = path.join(root, "node_modules", "@getkibi");
+  fs.mkdirSync(scope, { recursive: true });
+  fs.symlinkSync(cliPackage, path.join(scope, "cli"), "dir");
+
+  const manifest = path.join(root, ".kb/manifest.json");
+  if (!fs.existsSync(manifest)) return;
+  const { schemaVersion } = JSON.parse(fs.readFileSync(manifest, "utf8"));
+  if (schemaVersion !== undefined) return;
+  // The fixture's `.git` is an empty marker; the CLI needs a repository.
+  fs.rmdirSync(path.join(root, ".git"));
+  run("git", ["init", "-q", "-b", "main"], root);
+  run("git", ["add", ".kb", "src"], root);
+  run("node", [cliBin, "sync"], root);
 }
 
 function runVibeHook(
@@ -90,12 +99,20 @@ function runVibeHook(
 }
 
 /**
- * Vibe through its shipped hook scripts under packages/vibe/bin/hooks/.
+ * Vibe through its shipped hook scripts under packages/vibe/bin/hooks/, which
+ * run the built Kibi CLI against the workspace's own knowledge base.
  * Vibe has no stop hook, so `stop()` returns an empty string.
  */
-export async function openVibeSession(): Promise<HostSession> {
-  const root = createWorkspace();
-  installFakeCli(root);
+export async function openVibeSession(options?: {
+  root?: string;
+}): Promise<
+  HostSession & {
+    /** The post-tool hook after an edit of the firm source file. */
+    editedFirm(): Promise<string>;
+  }
+> {
+  const root = options?.root ?? createWorkspace();
+  installCli(root);
   const stateDir = tempDir("kibi-matrix-vibe-state-");
   const sessionId = `matrix-vibe-${path.basename(root)}`;
   const env: NodeJS.ProcessEnv = {
@@ -167,8 +184,17 @@ export async function openVibeSession(): Promise<HostSession> {
         tool_input: { command },
         tool_status: "success",
       }),
+    editedFirm: () =>
+      send("kibi-file-context.mjs", {
+        hook_event_name: "post_tool",
+        tool_name: "file_system.edit",
+        tool_input: { file_path: FIRM_FILE },
+        tool_status: "success",
+      }),
     stop: async () => "",
     close: () => {
+      // Stops the engine the hooks' CLI calls started; a no-op without one.
+      spawnSync("node", [cliBin, "engine", "stop"], { cwd: root });
       fs.rmSync(stateDir, { recursive: true, force: true });
     },
   };
