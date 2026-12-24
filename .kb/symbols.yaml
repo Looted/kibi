@@ -69510,9 +69510,9 @@ symbols:
     symbol_role: behavioral
     origin:
       kind: agent
-      recorded_at: 2026-12-24T02:30:21.833Z
+      recorded_at: 2026-12-24T02:48:15.036Z
     relationships:
       - type: covered_by
-        target: TEST-kibi-proposition-complete-ingestion
+        target: TEST-kibi-adr-evidence-ladder
       - type: implements
-        target: REQ-kibi-complete-proposition-ledgers
+        target: REQ-kibi-adr-ledger-boundary
