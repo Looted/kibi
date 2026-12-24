@@ -4,7 +4,9 @@ status: open
 firmness: default
 origin:
   kind: agent
-  recorded_at: '2026-12-24T14:02:35.932Z'
+  ref: 'Maintainer decision, 2026-12-24, on the two new bootstrap rules for the onboarding fixes: "Approve both".'
+  approved_by: maintainer
+  recorded_at: '2026-12-24T15:21:51.030Z'
 rationale: A plan is written into the knowledge base, so a secret copied from a document would be stored and shared with the repository.
 semantic_text: Bootstrap planning must never turn a documentation line that writes out a credential into a fact.
 semantic_inventory_version: kibi.semantic-inventory.v1
@@ -27,6 +29,7 @@ type: req
 required_evidence: tested
 semantic_clauses:
   - Bootstrap planning must never turn a documentation line that writes out a credential into a fact.
+approved_by: maintainer
 ---
 Bootstrap planning must never turn a documentation line that writes out a credential into a fact.
 
