@@ -6,9 +6,10 @@ import { mock } from "bun:test";
  * real sandbox workspace whose KB was produced by the real `kibi` CLI. The
  * driver installs the shared vscode API mock at the module boundary, requires
  * the BUILT dist/extension.js bundle (the shipped artifact, not the sources),
- * activates it, and drives the tree, navigation, code lens, and
+ * activates it, and drives the tree, navigation, code lens, tree refresh, and
  * context-on-open surfaces. Assertions print as a JSON result envelope.
  */
+import { readFileSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { join } from "node:path";
 import {
@@ -120,11 +121,60 @@ const infoMessages: string[] = [];
     return undefined;
   }) as never;
 
+const quickPicks: Array<Array<{ label: string; description?: string }>> = [];
+(vscode.window as unknown as Record<string, unknown>).showQuickPick = mock(
+  async (items: Array<{ label: string; description?: string }>) => {
+    quickPicks.push(items);
+    return items.find((item) => item.label === "REQ-E2E-001");
+  },
+) as never;
+const watchers: Array<{
+  pattern: { pattern: string };
+  emitChange: () => void;
+}> = [];
+const createWatcher = (
+  vscode.workspace as unknown as {
+    createFileSystemWatcher: (pattern: unknown) => (typeof watchers)[number];
+  }
+).createFileSystemWatcher;
+(
+  vscode.workspace as unknown as Record<string, unknown>
+).createFileSystemWatcher = mock((pattern: unknown) => {
+  const watcher = createWatcher(pattern);
+  watchers.push(watcher);
+  return watcher;
+}) as never;
+
+const outputLines: string[] = [];
+(vscode.window as unknown as Record<string, unknown>).createOutputChannel =
+  mock(() => ({
+    appendLine: (line: string) => outputLines.push(line),
+    dispose: () => undefined,
+  })) as never;
+const warnings: string[] = [];
+(vscode.window as unknown as Record<string, unknown>).showWarningMessage = mock(
+  async (message: string) => {
+    warnings.push(message);
+    return undefined;
+  },
+) as never;
+
 const extension = require(distPath) as {
   activate: (context: unknown) => void;
 };
 const subscriptions: unknown[] = [];
 extension.activate({ subscriptions });
+
+// ── Activation: the server check agrees with the resolver the provider uses ──
+const serverPath = join(workspaceRoot, "packages", "mcp", "bin", "kibi-mcp");
+expect(
+  outputLines.includes(`Kibi MCP server path validated: ${serverPath}`),
+  `activation must find the workspace's MCP server, got ${JSON.stringify(outputLines.filter((line) => line.includes("MCP")))}`,
+);
+expect(
+  !warnings.some((message) => message.includes("MCP server")),
+  `activation must not warn about a server it found, got ${JSON.stringify(warnings)}`,
+);
 
 type TreeItemLike = {
   label?: string;
@@ -159,6 +209,7 @@ const treeDataProvider = treeViewCalls[0]?.options
     entityId: string,
   ) => { localPath: string; line?: number } | undefined;
   getLocalPathForEntity: (entityId: string) => string | undefined;
+  onDidChangeTreeData: (listener: () => void) => unknown;
 };
 evidence.treeViewId = treeViewCalls[0]?.id;
 
@@ -208,6 +259,16 @@ const symbolNode = symbolNodes.find(
     node.targetId === "SYM-FEATURE-HELLO",
 );
 expect(!!symbolNode, "SYM-FEATURE-HELLO missing from the symbols category");
+const linkedLabels = symbolNode?.children?.map((child) => child.label) ?? [];
+evidence.symbolChildLabels = linkedLabels;
+expect(
+  JSON.stringify(linkedLabels) ===
+    JSON.stringify([
+      "→ implements: REQ-E2E-001: Extension lifecycle fixture requirement",
+      "→ covered by: TEST-E2E-001: Extension lifecycle fixture test",
+    ]),
+  `the symbol node must list its linked entities, got ${JSON.stringify(linkedLabels)}`,
+);
 const symbolTreeItem = symbolNode
   ? treeDataProvider.getTreeItem(symbolNode)
   : undefined;
@@ -278,6 +339,12 @@ const codeLensProvider = codeLensProviders[0]?.provider as unknown as {
     document: { uri: { fsPath: string } },
     token: { isCancellationRequested: boolean },
   ) => Array<{ range: unknown }> | null;
+  resolveCodeLens: (
+    lens: { range: unknown },
+    token: { isCancellationRequested: boolean },
+  ) => Promise<{
+    command?: { command: string; title: string; arguments: unknown[] };
+  } | null>;
 };
 expect(!!codeLensProvider, "a code lens provider must be registered");
 if (codeLensProvider) {
@@ -290,6 +357,43 @@ if (codeLensProvider) {
     (lenses?.length ?? 0) >= 1,
     "the indexed symbol must yield a code lens on its source file",
   );
+  const [lens] = lenses ?? [];
+  const resolved = lens
+    ? await codeLensProvider.resolveCodeLens(lens, {
+        isCancellationRequested: false,
+      })
+    : null;
+  evidence.codeLensTitle = resolved?.command?.title;
+  expect(
+    resolved?.command?.title === "📋 1 req • ✓ 1 test",
+    `the code lens must count the linked entities, got ${resolved?.command?.title}`,
+  );
+
+  const browse = registeredCommands.get(resolved?.command?.command ?? "") as
+    | ((...args: unknown[]) => Promise<void>)
+    | undefined;
+  expect(!!browse, "the code lens command must be registered");
+  const openedBefore = openTextDocumentCalls.length;
+  await browse?.(...(resolved?.command?.arguments ?? []));
+  const items = (quickPicks[0] ?? []).map(
+    (item) => `${item.label} ${item.description}`,
+  );
+  evidence.quickPickItems = items;
+  expect(
+    JSON.stringify(items) ===
+      JSON.stringify([
+        "REQ-E2E-001 REQ-E2E-001.md",
+        "TEST-E2E-001 TEST-E2E-001.md",
+      ]),
+    `the Quick Pick must list the linked entities, got ${JSON.stringify(items)}`,
+  );
+  const picked = openTextDocumentCalls[openedBefore] as
+    | { fsPath: string }
+    | undefined;
+  expect(
+    picked?.fsPath.endsWith("REQ-E2E-001.md"),
+    `the picked entity's file must open, got ${picked?.fsPath}`,
+  );
   const foreignLenses = codeLensProvider.provideCodeLenses(
     { uri: { fsPath: join(workspaceRoot, "src", "unrelated.ts") } },
     { isCancellationRequested: false },
@@ -299,6 +403,43 @@ if (codeLensProvider) {
     "files without indexed symbols must not produce lenses",
   );
 }
+
+// ── Refresh: an edited entity file shows without a manual refresh ──────────
+const treeWatcher = watchers.find((watcher) =>
+  watcher.pattern.pattern.includes("requirements/"),
+);
+expect(!!treeWatcher, "the tree must watch the requirement documents");
+const refreshed = new Promise<boolean>((resolve) => {
+  const timer = setTimeout(() => resolve(false), 5_000);
+  treeDataProvider.onDidChangeTreeData(() => {
+    clearTimeout(timer);
+    resolve(true);
+  });
+});
+const requirementFile = join(
+  workspaceRoot,
+  ".kb",
+  "requirements",
+  "REQ-E2E-001.md",
+);
+writeFileSync(
+  requirementFile,
+  readFileSync(requirementFile, "utf8").replace(
+    "title: Extension lifecycle fixture requirement",
+    "title: Retitled fixture requirement",
+  ),
+);
+treeWatcher?.emitChange();
+expect(await refreshed, "a file change must refresh the tree");
+const refreshedRoot = (await treeDataProvider.getChildren()).find((node) =>
+  node.label?.startsWith("Requirements"),
+);
+const refreshedLabels = refreshedRoot?.children?.map((node) => node.label);
+evidence.refreshedLabels = refreshedLabels;
+expect(
+  refreshedLabels?.includes("REQ-E2E-001: Retitled fixture requirement"),
+  `the refreshed tree must show the new title, got ${JSON.stringify(refreshedLabels)}`,
+);
 
 // ── Source-to-KB: opening a linked file surfaces the KB context ────────────
 const emitOpen = (

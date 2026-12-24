@@ -643,3 +643,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-6a510daa6af2
+  - type: covered_by
+    from: SYM-agent-core-has-nested-boundary
+    to: TEST-shared-workspace-ownership-end-to-end
+    created_at: 2026-12-24T01:40:03.219Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-d527b049fb65

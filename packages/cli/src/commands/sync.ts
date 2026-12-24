@@ -64,6 +64,11 @@ import {
 } from "../operations/mutation/symbol-compiler-lock.js";
 import { analyzeSemanticAdvisorInput } from "../operations/semantic-advisor/analyze-prose.js";
 import { validateSemanticInventoryBoundary } from "../operations/semantic-advisor/ingestion-boundary.js";
+import {
+  carriesSemanticLedger,
+  claimEntityNoun,
+  underInventoryBoundary,
+} from "../operations/semantic-advisor/shared.js";
 import { sourceAnalyzerInstallProblems } from "../plugins/plugin-install-check.js";
 import { PrologProcess } from "../prolog.js";
 import { escapeAtom } from "../prolog/codec.js";
@@ -135,6 +140,7 @@ import {
   retractRelationships,
 } from "./sync/persistence.js";
 import {
+  type InventoryFailure,
   type SourceQuarantine,
   countBlockedRelationships,
   extractionQuarantine,
@@ -1309,12 +1315,9 @@ export async function syncCommand(
       .map(relationshipFromKey);
 
     // Every drifted inventory is reported in one run, not one per sync attempt.
-    const inventoryFailures = new Map<
-      string,
-      { id: string; errors: string[]; uninventoried: boolean }
-    >();
+    const inventoryFailures = new Map<string, InventoryFailure>();
     for (const result of extractedAll) {
-      if (result.entity.type !== "req") continue;
+      if (!underInventoryBoundary(result.entity.type, result.entity)) continue;
       const key = toCacheKey(workspaceRoot, result.entity.source);
       const relationships = semanticBoundaryRelationships(
         result,
@@ -1333,10 +1336,7 @@ export async function syncCommand(
         semantic.receipt,
       );
       const previousSemanticHash = syncCache.semanticHashes[key];
-      const advertisedContract =
-        result.entity.semantic_inventory_version !== undefined ||
-        result.entity.semantic_source_hash !== undefined ||
-        result.entity.semantic_inventory !== undefined;
+      const advertisedContract = carriesSemanticLedger(result.entity);
       const previousFailure =
         syncCache.hashes[key] === undefined
           ? previousExtractionFailures[key]
@@ -1361,6 +1361,7 @@ export async function syncCommand(
           errors: [...boundary.errors],
           // A requirement that advertises no contract states no inventory.
           uninventoried: !advertisedContract,
+          noun: claimEntityNoun(result.entity.type),
         });
         continue;
       }
@@ -1375,6 +1376,7 @@ export async function syncCommand(
           failure.errors,
           failure.uninventoried,
           nextHashes[key] as string,
+          failure.noun,
         ),
       );
     }

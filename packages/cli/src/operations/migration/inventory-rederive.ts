@@ -19,7 +19,6 @@
 import { createHash } from "node:crypto";
 import path from "node:path";
 import { isDeepStrictEqual } from "node:util";
-import { parseYaml as loadYaml } from "../../utils/yaml-frontmatter.js";
 import { type YAMLMap, type YAMLSeq, parseDocument } from "yaml";
 import { commitInventoryDemand } from "../../commands/sync/inventory-demand.js";
 import {
@@ -30,11 +29,14 @@ import {
 } from "../../extractors/markdown.js";
 import { readAllShards } from "../../relationships/shards.js";
 import { KB_PATHS } from "../../utils/kb-paths.js";
+import { parseYaml as loadYaml } from "../../utils/yaml-frontmatter.js";
 import { analyzeSemanticAdvisorInput } from "../semantic-advisor/analyze-prose.js";
 import { validateSemanticInventoryBoundary } from "../semantic-advisor/ingestion-boundary.js";
 import {
   SEMANTIC_INVENTORY_VERSION,
+  carriesSemanticLedger,
   semanticSourceOf,
+  underInventoryBoundary,
 } from "../semantic-advisor/shared.js";
 import type { SemanticProposition } from "../semantic-advisor/types.js";
 import {
@@ -207,14 +209,6 @@ function storedInventory(entity: ExtractedEntity): InventoryEntry[] {
         : {}),
     };
   });
-}
-
-function advertisesContract(entity: ExtractedEntity): boolean {
-  return (
-    entity.semantic_inventory_version !== undefined ||
-    entity.semantic_source_hash !== undefined ||
-    entity.semantic_inventory !== undefined
-  );
 }
 
 /** Lazily resolves grounding fact ids to their claim_key. */
@@ -413,8 +407,8 @@ function planOne(
   facts: FactClaimIndex,
   demand: (relativePath: string, sourceHash: string) => boolean,
 ): InventoryRederivation | null {
-  if (entity.type !== "req") return null;
-  const derived = !advertisesContract(entity);
+  if (!underInventoryBoundary(entity.type, entity)) return null;
+  const derived = !carriesSemanticLedger(entity);
   const relationships = relationshipsFor(entity.id, extracted, shards);
   const payload = {
     type: entity.type,
@@ -595,7 +589,7 @@ export function planInventoryRederivation(
       cachedDemand ??= commitInventoryDemand(workspaceRoot);
       return cachedDemand(relativePath, sourceHash);
     });
-  const files = listLaneMarkdownFiles(workspaceRoot, ["requirements"]);
+  const files = listLaneMarkdownFiles(workspaceRoot, ["requirements", "adr"]);
   // The canonical file stem is the id; fall back to every file otherwise.
   const preferred = files.filter(
     (file) => path.basename(file.relativePath, ".md") === onlyId,

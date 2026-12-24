@@ -587,3 +587,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-ff90ff1070c1
+  - type: implements
+    from: SYM-tree-provider-kibi-tree-data-provider-refresh
+    to: REQ-vscode-sidebar-kb-tree
+    created_at: 2026-12-24T01:28:28.441Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-54cefb13f8ec
+  - type: covered_by
+    from: SYM-tree-provider-kibi-tree-data-provider-refresh
+    to: TEST-e2e-vscode-extension-lifecycle
+    created_at: 2026-12-24T01:28:28.476Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-c591b43ee4a6

@@ -107,6 +107,25 @@ describe("deriveTestPlan", () => {
     ]);
   });
 
+  test("states no outcome for an obligation nothing predicts", () => {
+    const result = plan({
+      obligationsReport: report([
+        obligation("OBL-000000000004", {
+          description: "rule does not apply",
+          coverage: "unspecified",
+          predicted: "unspecified",
+        }),
+      ]),
+    });
+
+    expect(result.upsertSpecs).toEqual([]);
+    expect(result.template.content).toContain(
+      "OBL-000000000004 [numeric_boundary] (unspecified): rule does not apply",
+    );
+    expect(result.template.content).not.toMatch(/\((success|rejection)\)/);
+    expect(result.template.content).toContain("Not implemented");
+  });
+
   test("drafts predicate facts with their canonical key", () => {
     const [, fact] = plan({ obligationsReport: ruleReport() }).upsertSpecs;
 

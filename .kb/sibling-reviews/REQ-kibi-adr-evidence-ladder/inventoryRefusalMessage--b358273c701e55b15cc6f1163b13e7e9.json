@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-adr-evidence-ladder",
+  "sourceFile": "packages/cli/src/commands/sync/quarantine.ts",
+  "symbol": "inventoryRefusalMessage",
+  "verdict": "not_applicable",
+  "note": "It only words the refusal of a validate-only sync; no ADR is graded and no field is dropped.",
+  "statementHash": "sha256:45fbe5383af273d3d4dceaa78f1e3bd6a6ab97316224a204cbe35ff7afe0b81e",
+  "codeHash": "sha256:bf16ee78427356ac3d7c88bd65d6d5afcc4543e5e513e784227ce4947b8f5d80",
+  "recordedAt": "2026-12-24T02:49:02.149Z"
+}

@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-sync-quarantines-failed-sources",
+  "sourceFile": "packages/cli/src/commands/sync/quarantine.ts",
+  "symbol": "inventoryQuarantine",
+  "verdict": "keeps",
+  "note": "Only the fix text names the entity kind, requirement or ADR; the quarantine record and what it leaves out are the same.",
+  "statementHash": "sha256:41ec3b5033df82b15aec8a8060076d5cf3b114b5c8f959d6f70af215c10476df",
+  "codeHash": "sha256:06d4ed436dbfbfea4af78c170d9020a000404f6acdb920bd40984733eaa321c0",
+  "startLine": 96,
+  "endLine": 114,
+  "recordedAt": "2026-12-24T02:30:31.889Z"
+}

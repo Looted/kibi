@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "requirementId": "REQ-vscode-sidebar-kb-tree",
+  "sourceFile": "packages/vscode/src/shared/debounce.ts",
+  "symbol": "debounce",
+  "verdict": "keeps",
+  "note": "Runs the tree refresh once after a burst of file events ends; only disposing the extension cancels a pending run.",
+  "statementHash": "sha256:091093e1b53e475f7ad321ea7c511522b4a5c56fc86ac61ca563687efc94d7e1",
+  "codeHash": "sha256:0167c248cfa64b7ef23f7f1715c2cbe5b5f8a62237b42e6ae213a14c818a8b43",
+  "startLine": 19,
+  "endLine": 36,
+  "recordedAt": "2026-12-24T01:29:26.856Z"
+}

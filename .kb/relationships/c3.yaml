@@ -811,3 +811,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-31e75a525071
+  - type: implements
+    from: SYM-quarantine-inventory-refusal-message
+    to: REQ-kibi-adr-ledger-boundary
+    created_at: 2026-12-24T02:48:16.095Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-2f98ac0f279e
+  - type: covered_by
+    from: SYM-quarantine-inventory-refusal-message
+    to: TEST-kibi-adr-evidence-ladder
+    created_at: 2026-12-24T02:48:16.134Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-d6001e57669f
