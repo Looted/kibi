@@ -636,3 +636,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-45926cae42b6
+  - type: assumes
+    from: SCEN-NEG-mcp-refusal-text-carries-retry
+    to: FACT-NEG-mcp-refusal-text-carries-retry
+    created_at: 2026-12-24T09:24:59.460Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-ac580eba09a7

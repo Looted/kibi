@@ -15,7 +15,7 @@ semantic_inventory:
   - claim_key: CLAIM-BCC3D2695E1FC90F
     claim_text: A fact update that sends a typed value field must replace the stored typed value of another type
     role: normative
-    status: missing
+    status: modeled
     span:
       start: 0
       end: 96

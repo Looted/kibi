@@ -15,7 +15,7 @@ semantic_inventory:
   - claim_key: CLAIM-AF553737C2F20CD4
     claim_text: A refusal over MCP must state in its text how to send the retry when sending the retry is all the caller has to do
     role: normative
-    status: missing
+    status: modeled
     span:
       start: 0
       end: 114

@@ -748,3 +748,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-d8d00a4c774f
+  - type: assumes
+    from: SCEN-mcp-refusal-text-carries-retry
+    to: FACT-PROP-mcp-refusal-text-carries-retry
+    created_at: 2026-12-24T09:24:51.541Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-2d90b9502947

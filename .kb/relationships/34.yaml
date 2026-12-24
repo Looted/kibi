@@ -755,3 +755,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-4100482316ab
+  - type: constrains
+    from: REQ-write-ignores-derived-values
+    to: FACT-SUBJECT-sent-back-values
+    created_at: 2026-12-24T09:24:41.439Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-4f608269b1d5
+  - type: requires_property
+    from: REQ-write-ignores-derived-values
+    to: FACT-PROP-write-ignores-derived-values
+    created_at: 2026-12-24T09:24:41.494Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-348950030e09

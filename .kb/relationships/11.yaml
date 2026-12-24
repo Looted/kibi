@@ -587,3 +587,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-86eca974ad5e
+  - type: constrains
+    from: REQ-mcp-refusal-text-carries-retry
+    to: FACT-SUBJECT-mcp-refusal-text
+    created_at: 2026-12-24T09:25:03.062Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-c7a9d6129637
+  - type: requires_property
+    from: REQ-mcp-refusal-text-carries-retry
+    to: FACT-PROP-mcp-refusal-text-carries-retry
+    created_at: 2026-12-24T09:25:03.095Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-066aef40223e

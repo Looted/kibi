@@ -615,3 +615,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-0af20ed01ed8
+  - type: assumes
+    from: SCEN-write-ignores-derived-values
+    to: FACT-PROP-write-ignores-derived-values
+    created_at: 2026-12-24T09:24:29.095Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-acace16e6c2f

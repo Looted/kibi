@@ -507,3 +507,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-11808d097f07
+  - type: assumes
+    from: SCEN-upsert-derives-claim-span
+    to: FACT-PROP-upsert-derives-claim-span
+    created_at: 2026-12-24T09:23:46.205Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-070ccf21cba3

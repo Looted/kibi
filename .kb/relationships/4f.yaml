@@ -619,3 +619,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-821125976904
+  - type: assumes
+    from: SCEN-upsert-typed-value-replaces
+    to: FACT-PROP-upsert-typed-value-replaces
+    created_at: 2026-12-24T09:24:06.111Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-827cc6375ec0

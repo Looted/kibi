@@ -552,3 +552,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-91c1bd1cf038
+  - type: assumes
+    from: SCEN-NEG-upsert-derives-claim-span
+    to: FACT-NEG-upsert-derives-claim-span
+    created_at: 2026-12-24T09:23:52.627Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-eb3c702b053f

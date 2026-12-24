@@ -468,3 +468,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-4d8a48ecff4f
+  - type: constrains
+    from: REQ-upsert-derives-claim-span
+    to: FACT-SUBJECT-claim-span-derivation
+    created_at: 2026-12-24T09:23:56.933Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-766cc85bf437
+  - type: requires_property
+    from: REQ-upsert-derives-claim-span
+    to: FACT-PROP-upsert-derives-claim-span
+    created_at: 2026-12-24T09:23:56.967Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-f944caf410b7

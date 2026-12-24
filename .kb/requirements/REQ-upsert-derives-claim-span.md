@@ -15,7 +15,7 @@ semantic_inventory:
   - claim_key: CLAIM-42EFD04339C70069
     claim_text: kb_upsert must derive the span of a semantic_inventory entry that gives no span when the described prose states its claim_text exactly once, and must refuse it otherwise
     role: normative
-    status: missing
+    status: modeled
     span:
       start: 0
       end: 169

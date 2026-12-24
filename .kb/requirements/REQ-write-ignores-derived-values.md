@@ -15,7 +15,7 @@ semantic_inventory:
   - claim_key: CLAIM-C0709ED08B812D2B
     claim_text: A write must leave out a relationship row field or symbol coordinate that Kibi derives, and list it in its result, instead of refusing the write
     role: normative
-    status: missing
+    status: modeled
     span:
       start: 0
       end: 144
