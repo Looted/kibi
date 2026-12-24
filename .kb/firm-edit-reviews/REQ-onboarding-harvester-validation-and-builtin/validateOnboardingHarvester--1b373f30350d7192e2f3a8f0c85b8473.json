@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "requirementId": "REQ-onboarding-harvester-validation-and-builtin",
+  "sourceFile": "packages/plugin-sdk/src/validate-onboarding-harvester.ts",
+  "symbol": "validateOnboardingHarvester",
+  "verdict": "keeps",
+  "note": "The validator now calls harvest with the plugin's own object as this. validateHarvestOnboardingResult still refuses span, symbol, test and requirement keys outside the supplied sets, and the builtin offline harvester is unchanged.",
+  "statementHash": "sha256:b77d2700e54e3eea9038ee8b1663314391d27cb6cc5cb3aad9d5ee50b07f4c51",
+  "codeHash": "sha256:c1d2bc781178efb46d925e693cd9963153d593e0e00cbc1d9a3f46ad63923f65",
+  "startLine": 40,
+  "endLine": 65,
+  "recordedAt": "2026-12-23T22:39:21.318Z"
+}

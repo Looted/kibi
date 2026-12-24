@@ -16,7 +16,7 @@ semantic_inventory:
   - claim_key: CLAIM-AE93700E158BD712
     claim_text: Every capability method of a validated plugin must run with the capability object the plugin exported as its `this` value
     role: normative
-    status: missing
+    status: modeled
     span:
       start: 0
       end: 121
@@ -27,6 +27,7 @@ logic_claims:
 id: REQ-every-capability-method-validated-plugin-run
 type: req
 approved_by: maintainer
+required_evidence: tested
 ---
 Every capability method of a validated plugin must run with the capability object the plugin exported as its `this` value.
 
