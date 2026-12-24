@@ -719,8 +719,11 @@ listed_assumptions_cover(Req) :-
 
 % The MC/DC witnesses of the rule fact, as mcdc_rule_obligations builds them.
 rule_witnesses(FactId, Witnesses) :-
+    once(mcdc_witnesses(FactId, Witnesses)).
+
+mcdc_witnesses(FactId, Witnesses) :-
     once(kb:kb_entity(FactId, fact, Props)),
-    logic_ir:logic_rule_from_props(Props, rule(_, _, _, Body, Exceptions, _, _, _, _, _)),
+    once(logic_ir:logic_rule_from_props(Props, rule(_, _, _, Body, Exceptions, _, _, _, _, _))),
     test_obligations:expression_formula(Body, BodyFormula),
     maplist(test_obligations:expression_formula, Exceptions, Unless),
     maplist(test_obligations:negated, Unless, NoneHolds),
@@ -753,6 +756,45 @@ test(a_witness_is_exercised_by_the_assumptions_it_lists, [
                      Ids),
              scenario('REQ', ScenId, success, Ids),
              assertion(test_obligations:rule_exercised(Witness, ScenId)) )).
+
+% permit open(root) when enabled(root) and (admin(root) or member(X))
+% unless admin(X): where enabled(root) is false, stating admin(root) would
+% also raise the exception, so the witness states another disjunct.
+test(a_disjunct_that_raises_the_exception_is_not_chosen, [
+    setup(fixture_kb_open(Dir)), cleanup(fixture_kb_close(Dir))
+]) :-
+    Root = '{"kind":"const","value":"root","type":"user"}',
+    Variable = '{"kind":"var","name":"X","type":"user"}',
+    format(string(Json),
+           '{"version":"kibi.logic.v1","kind":"rule","modality":"permit","head":{"kind":"atom","name":"open","args":[~w]},"body":{"kind":"all","items":[{"kind":"atom","name":"enabled","args":[~w]},{"kind":"any","items":[{"kind":"atom","name":"admin","args":[~w]},{"kind":"atom","name":"member","args":[~w]}]}]},"exceptions":[{"kind":"atom","name":"admin","args":[~w]}],"variables":[{"name":"X","type":"user"}]}',
+           [Root, Root, Root, Variable, Variable]),
+    fixture_entity(req, 'REQ', []),
+    fixture_entity(fact, 'FACT-rule', [fact_kind=rule, rule_name="r", rule_schema_id="S",
+                                       rule_hash="h", semantic_key="k", rule_ir=Json,
+                                       claim_key="CLAIM-RULE", claim_text="rule"]),
+    fixture_rel(requires_rule, 'REQ', 'FACT-rule'),
+    rule_witnesses('FACT-rule', Witnesses),
+    forall(nth0(Index, Witnesses, Witness),
+           ( test_obligations:rule_assumptions(Witness, Assumptions),
+             ( Assumptions == [] -> true
+             ; assumed_exercises('REQ', Index, Assumptions, Witness) ) )),
+    findall(Names,
+            ( member(Witness, Witnesses),
+              test_obligations:rule_assumptions(Witness, Assumptions),
+              findall(Name, ( member(A, Assumptions), Name = A.predicate_name ), Names),
+              memberchk(member, Names) ),
+            Member),
+    assertion(Member \== []).
+
+assumed_exercises(Req, Index, Assumptions, Witness) :-
+    format(atom(ScenId), 'S-~w', [Index]),
+    findall(Id,
+            ( nth0(Position, Assumptions, Assumption),
+              format(atom(Id), 'F-~w-~w', [Index, Position]),
+              assumption_fact(Id, Assumption) ),
+            Ids),
+    scenario(Req, ScenId, success, Ids),
+    assertion(test_obligations:rule_exercised(Witness, ScenId)).
 
 test(a_witness_predicates_cannot_state_assumes_nothing, [
     setup(fixture_kb_open(Dir)), cleanup(fixture_kb_close(Dir))
@@ -794,5 +836,167 @@ test(listed_value_assumptions_cover_string_and_order_obligations, [
     fixture_rel(requires_property, 'REQ', 'F-MODE'),
     fixture_rel(requires_property, 'REQ', 'F-ORDER'),
     listed_assumptions_cover('REQ').
+
+% --- A drafted outcome is what every fact on the property allows ---
+
+count_fact(Req, Id, Operator, Value, Extra) :-
+    atom_string(Id, Key),
+    fixture_entity(fact, Id, [fact_kind=property_value, subject_key="batch", property_key="n",
+                              operator=Operator, value_type=int, value_int=Value,
+                              claim_key=Key, claim_text="t"|Extra]),
+    fixture_rel(requires_property, Req, Id).
+
+constrains_batch(Req) :-
+    atom_concat('FACT-subject-', Req, Id),
+    fixture_entity(fact, Id, [fact_kind=subject, subject_key="batch"]),
+    fixture_rel(constrains, Req, Id).
+
+predicted(Req, Dimension, Predicted) :-
+    requirement_test_obligations(Req, _{limit: 200, dimensions: [Dimension]}, Report),
+    findall(Text-Outcome,
+            ( member(O, Report.obligations), Text = O.description, Outcome = O.predicted ),
+            Predicted).
+
+% Scenarios drafted as the obligations state them: scenario-feasibility
+% refuses none.
+drafts_are_feasible(Req) :-
+    requirement_test_obligations(Req, _{limit: 200}, Report),
+    forall(( member(O, Report.obligations), O.predicted \== unspecified, O.assumptions \== [] ),
+           draft(Req, O)),
+    findall(Scenario-Reason, checks:infeasible_scenario(Scenario, _, _, _, Reason), Refused),
+    assertion(Refused == []).
+
+draft(Req, Obligation) :-
+    Id = Obligation.obligationId,
+    findall(Fact,
+            ( nth1(N, Obligation.assumptions, Assumption),
+              format(atom(Fact), '~w-~w', [Id, N]),
+              assumed_fact(Fact, Assumption)
+            ),
+            Facts),
+    scenario(Req, Id, Obligation.predicted, Facts).
+
+assumed_fact(Id, Assumption) :-
+    _{value_type: Type, value: Value} :< Assumption,
+    dict_pairs(Assumption, _, Pairs0),
+    exclude([Key-_]>>memberchk(Key, [value, value_type]), Pairs0, Pairs),
+    findall(Key=Kept,
+            ( member(Key-Stated, Pairs), stored_as(Key, Stated, Kept) ),
+            Properties),
+    atom_concat(value_, Type, ValueKey),
+    atom_string(Id, Key),
+    append(Properties, [value_type=Type, ValueKey=Value, claim_key=Key, claim_text="t"], All),
+    fixture_entity(fact, Id, All).
+
+stored_as(Key, Value, Value) :-
+    memberchk(Key, [fact_kind, operator]),
+    !.
+stored_as(_, Value, Text) :-
+    format(string(Text), '~w', [Value]).
+
+test(a_value_another_fact_refuses_is_predicted_as_refused, [
+    setup(fixture_kb_open(Dir)), cleanup(fixture_kb_close(Dir))
+]) :-
+    fixture_entity(req, 'REQ-one', []),
+    count_fact('REQ-one', 'FACT-min', gte, 1, []),
+    count_fact('REQ-one', 'FACT-max', lte, 1, []),
+    predicted('REQ-one', numeric_boundary, Predicted),
+    assertion(memberchk("eq 0"-rejection, Predicted)),
+    assertion(memberchk("gte 2"-rejection, Predicted)),
+    assertion(memberchk("eq 1"-success, Predicted)),
+    assertion(\+ memberchk("eq 0"-success, Predicted)),
+    predicted('REQ-one', pairwise, Pairs),
+    assertion(memberchk("2-wise: (batch.n eq 1) AND (batch.n eq 1)"-success, Pairs)),
+    drafts_are_feasible('REQ-one').
+
+test(a_value_another_requirement_refuses_has_no_outcome, [
+    setup(fixture_kb_open(Dir)), cleanup(fixture_kb_close(Dir))
+]) :-
+    fixture_entity(req, 'REQ-here', []),
+    fixture_entity(req, 'REQ-there', []),
+    count_fact('REQ-here', 'FACT-here', lte, 5, []),
+    count_fact('REQ-there', 'FACT-there', gte, 1, []),
+    constrains_batch('REQ-there'),
+    requirement_test_obligations('REQ-here', _{limit: 200, dimensions: [numeric_boundary]}, Report),
+    once(( member(Zero, Report.obligations), Zero.description == "eq 0" )),
+    assertion(Zero.predicted == unspecified),
+    assertion(Zero.coverage == unspecified),
+    assertion(Zero.unresolved == "REQ-there refuses this value"),
+    drafts_are_feasible('REQ-here').
+
+test(contradicting_and_time_bounded_facts_predict_no_success, [
+    setup(fixture_kb_open(Dir)), cleanup(fixture_kb_close(Dir))
+]) :-
+    fixture_entity(req, 'REQ-clash', []),
+    count_fact('REQ-clash', 'FACT-two', eq, 2, []),
+    count_fact('REQ-clash', 'FACT-three', eq, 3, []),
+    predicted('REQ-clash', numeric_boundary, Clashing),
+    assertion(\+ memberchk(_-success, Clashing)),
+    fixture_entity(req, 'REQ-later', []),
+    fixture_entity(fact, 'FACT-now', [fact_kind=property_value, subject_key="job", property_key="m",
+                                      operator=lte, value_type=int, value_int=9,
+                                      claim_key="CLAIM-NOW", claim_text="t"]),
+    fixture_entity(fact, 'FACT-later', [fact_kind=property_value, subject_key="job", property_key="m",
+                                        operator=gte, value_type=int, value_int=1,
+                                        valid_from="2031-01-01T00:00:00Z",
+                                        claim_key="CLAIM-LATER", claim_text="t"]),
+    fixture_rel(requires_property, 'REQ-later', 'FACT-now'),
+    fixture_rel(requires_property, 'REQ-later', 'FACT-later'),
+    requirement_test_obligations('REQ-later', _{limit: 200, dimensions: [numeric_boundary]}, Report),
+    once(( member(Zero, Report.obligations), Zero.factIds == ['FACT-now'], Zero.description == "eq 0" )),
+    assertion(Zero.predicted == unspecified),
+    assertion(sub_string(Zero.unresolved, _, _, _, "certain times")),
+    drafts_are_feasible('REQ-later').
+
+test(scopes_and_units_are_those_of_the_fact, [
+    setup(fixture_kb_open(Dir)), cleanup(fixture_kb_close(Dir))
+]) :-
+    fixture_entity(req, 'REQ-scoped', []),
+    count_fact('REQ-scoped', 'FACT-small', lte, 1, [scope="small", unit="s"]),
+    count_fact('REQ-scoped', 'FACT-large', gte, 5, [scope="large", unit="s"]),
+    requirement_test_obligations('REQ-scoped', _{limit: 200, dimensions: [numeric_boundary]}, Report),
+    forall(member(O, Report.obligations),
+           ( O.assumptions = [A], assertion(A.unit == s), assertion(memberchk(A.scope, [small, large])) )),
+    once(( member(Zero, Report.obligations), Zero.factIds == ['FACT-small'], Zero.description == "eq 0" )),
+    assertion(Zero.predicted == success),
+    drafts_are_feasible('REQ-scoped').
+
+test(a_set_member_another_fact_refuses_is_predicted_as_refused, [
+    setup(fixture_kb_open(Dir)), cleanup(fixture_kb_close(Dir))
+]) :-
+    fixture_entity(req, 'REQ-set', []),
+    set_fact('FACT-allowed', "transitions", eq, ["a -> b"]),
+    set_fact('FACT-barred', "transitions", excludes, ["a -> b"]),
+    set_fact('FACT-some', "tags", includes, ["x", "y"]),
+    set_fact('FACT-within', "tags", subset_of, ["x", "z"]),
+    forall(member(Fact, ['FACT-allowed', 'FACT-barred', 'FACT-some', 'FACT-within']),
+           fixture_rel(requires_property, 'REQ-set', Fact)),
+    requirement_test_obligations('REQ-set', _{limit: 200}, Report),
+    forall(member(O, Report.obligations),
+           ( O.generator == state_allowed_transition -> assertion(O.predicted == rejection) ; true )),
+    findall(Member-Outcome,
+            ( member(O, Report.obligations), O.factIds == ['FACT-some'], O.generator == member,
+              O.assumptions = [A], A.value = [Member], Outcome = O.predicted ),
+            Members0),
+    msort(Members0, Members),
+    assertion(Members == [x-success, y-rejection]).
+
+test(a_rule_of_the_requirement_refuses_values_too, [
+    setup(fixture_kb_open(Dir)), cleanup(fixture_kb_close(Dir))
+]) :-
+    fixture_entity(req, 'REQ-rule', []),
+    count_fact('REQ-rule', 'FACT-most', lte, 20, []),
+    N = '{"kind":"var","name":"N","type":"int"}',
+    format(string(Json),
+           '{"version":"kibi.logic.v1","kind":"rule","modality":"forbid","head":{"kind":"atom","name":"run","args":[]},"body":{"kind":"all","items":[{"kind":"atom","namespace":"batch","name":"n","args":[~w]},{"kind":"compare","operator":"gt","left":~w,"right":{"kind":"number","value":10}}]},"exceptions":[],"variables":[{"name":"N","type":"int"}]}',
+           [N, N]),
+    fixture_entity(fact, 'FACT-cap', [fact_kind=rule, rule_name="cap", rule_schema_id="S",
+                                      rule_hash="h", semantic_key="k", rule_ir=Json,
+                                      claim_key="CLAIM-CAP", claim_text="rule"]),
+    fixture_rel(requires_rule, 'REQ-rule', 'FACT-cap'),
+    predicted('REQ-rule', numeric_boundary, Predicted),
+    assertion(memberchk("eq 20"-rejection, Predicted)),
+    assertion(memberchk("eq 0"-success, Predicted)),
+    drafts_are_feasible('REQ-rule').
 
 :- end_tests(test_obligations).

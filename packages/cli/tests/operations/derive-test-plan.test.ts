@@ -34,9 +34,9 @@ describe("deriveTestPlan", () => {
       "test",
       "fact",
       "scenario",
-      "req",
     ]);
-    const [testSpec, fact, scenario, entity] = result.upsertSpecs;
+    const [testSpec, fact, scenario] = result.upsertSpecs;
+    const entity = result.activationSpecs.at(-1);
     expect(testSpec?.properties.status).toBe("draft");
     expect(fact?.properties.value_int).toBe(6);
     expect(scenario?.properties).toMatchObject({
@@ -58,6 +58,47 @@ describe("deriveTestPlan", () => {
         to: scenario?.id as string,
       },
     ]);
+  });
+
+  test("gives each drafted scenario and test a body naming its source", () => {
+    const [testSpec, fact, scenario] = plan().upsertSpecs;
+
+    for (const spec of [testSpec, scenario]) {
+      expect(spec?.document?.body).toContain("OBL-000000000001");
+      expect(spec?.document?.body).toContain("REQ-upload-batch-limit");
+      expect(spec?.document?.body).toContain("Source: FACT-");
+    }
+    expect(fact?.document).toBeUndefined();
+  });
+
+  test("activates and links the drafts only after their test passes", () => {
+    const { upsertSpecs, activationSpecs, nextSteps } = plan();
+    const [testSpec, , scenario] = upsertSpecs;
+
+    expect(upsertSpecs.some((s) => s.type === "req")).toBe(false);
+    expect(activationSpecs.map((s) => [s.id, s.properties.status])).toEqual([
+      [testSpec?.id as string, "active"],
+      [scenario?.id as string, "active"],
+      ["REQ-upload-batch-limit", "open"],
+    ]);
+    expect(nextSteps.join(" ")).toContain("activationSpecs");
+    expect(nextSteps.join(" ")).toContain("<a value outside the set>");
+  });
+
+  test("says why an obligation has no outcome when other facts decide it", () => {
+    const { skippedObligations } = plan({
+      obligationsReport: report([
+        obligation("OBL-000000000005", {
+          coverage: "unspecified",
+          predicted: "unspecified",
+          unresolved: "REQ-other refuses this value",
+        }),
+      ]),
+    });
+
+    expect(skippedObligations[0]?.reason).toContain(
+      "REQ-other refuses this value",
+    );
   });
 
   test("shares one fact between scenarios that assume the same thing", () => {
@@ -83,6 +124,7 @@ describe("deriveTestPlan", () => {
     });
 
     expect(result.upsertSpecs).toEqual([]);
+    expect(result.activationSpecs).toEqual([]);
     expect(result.skippedObligations).toEqual([]);
     expect(result.template.content).toContain("No open obligations");
   });
@@ -156,7 +198,7 @@ describe("deriveTestPlan", () => {
     expect(result.upsertSpecs[1]?.properties).not.toHaveProperty(
       "predicate_namespace",
     );
-    expect(result.upsertSpecs.at(-1)?.type).toBe("adr");
+    expect(result.activationSpecs.at(-1)?.type).toBe("adr");
   });
 
   test.each([

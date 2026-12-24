@@ -19,7 +19,7 @@
     obligation_coverage_summary/2,
     obligation_id/5,
     mcdc_rule_obligations/3,
-    pairwise_fact_obligations/3,
+    pairwise_fact_obligations/4,
     string_and_order_obligations/2
 ]).
 
@@ -46,6 +46,7 @@
 :- use_module('claim_obligations.pl', [edge_member/2]).
 :- use_module('logic_ir.pl', [logic_rule_from_props/2]).
 :- use_module('intervals.pl', [numeric_constraints_satisfiable/2]).
+:- use_module('checks.pl', [drafted_scenario_verdict/3]).
 
 %% obligation_preview_limit(-Limit)
 % Page size when the caller asks for none.
@@ -102,7 +103,7 @@ requirement_test_obligations(EntityId, Options, Report) :-
     % Dimension 1: Numeric & set boundaries / cardinality (from cases.pl)
     findall(Obl,
         (   member(FactId, PropFacts),
-            numeric_boundary_obligation(FactId, ScenIds, Obl)
+            numeric_boundary_obligation(EntityId, FactId, ScenIds, Obl)
         ),
         DimNumeric),
 
@@ -115,12 +116,12 @@ requirement_test_obligations(EntityId, Options, Report) :-
         DimMcdc),
 
     % Dimension 3: Feasible 2-wise cross-fact interactions
-    pairwise_fact_obligations(PropFacts, ScenIds, DimPairwise),
+    pairwise_fact_obligations(EntityId, PropFacts, ScenIds, DimPairwise),
 
     % Dimension 4: String/regex boundary negatives & state_machine/precedes order negatives
     findall(Obl,
         (   member(FactId, PropFacts),
-            string_and_order_obligations_for_fact(FactId, ScenIds, FactSO),
+            string_and_order_obligations_for_fact(EntityId, FactId, ScenIds, FactSO),
             member(Obl, FactSO)
         ),
         DimStringOrder),
@@ -178,17 +179,20 @@ requirement_test_obligations(EntityId, Options, Report) :-
 % ---------------------------------------------------------------------------
 % Dimension 1: Numeric / set boundaries and cardinality (delegates to cases.pl)
 % ---------------------------------------------------------------------------
-numeric_boundary_obligation(FactId, ScenIds, Obl) :-
+numeric_boundary_obligation(EntityId, FactId, ScenIds, Obl) :-
     fact_cases(FactId, Cases, _),
     fact_case_waiver(FactId, Waiver),
     member(Case, Cases),
-    Case = case(CaseId, ClaimKey, FactId, Subject-Property, Generator, Constraint, Predicted),
+    Case = case(CaseId, ClaimKey, FactId, Subject-Property, Generator, Constraint, Stated),
     case_dict(Case, CDict),
-    case_covering_scenarios(ScenIds, Case, Covering),
+    grounded_assumption(FactId, CDict.assumption, Assumption),
+    resolved_prediction(EntityId, [Assumption], Stated, Predicted, Unresolved),
+    with_prediction(Case, Predicted, Resolved),
+    case_covering_scenarios(ScenIds, Resolved, Covering),
     obligation_coverage_state(Covering, Predicted, expressible, Waiver, Coverage),
     obligation_id(numeric_boundary, ClaimKey, Generator,
                   bound(Subject, Property, Constraint), OblId),
-    Obl = _{
+    Obl0 = _{
         obligationId: OblId,
         caseId: CaseId,
         dimension: numeric_boundary,
@@ -201,9 +205,38 @@ numeric_boundary_obligation(FactId, ScenIds, Obl) :-
         predicted: Predicted,
         coverage: Coverage,
         scenarios: Covering,
-        assumption: CDict.assumption,
-        assumptions: [CDict.assumption]
-    }.
+        assumption: Assumption,
+        assumptions: [Assumption]
+    },
+    with_unresolved(Unresolved, Obl0, Obl).
+
+% The assumption in the unit and scope of the fact it is drawn from, so that
+% it compares with that fact as the fact compares with others.
+grounded_assumption(FactId, Assumption0, Assumption) :-
+    kb:fact_property_tuple(FactId, _, _, _, _, _, Unit, Scope, _),
+    with_stated(unit, Unit, Assumption0, Assumption1),
+    with_stated(scope, Scope, Assumption1, Assumption).
+
+with_stated(_, '', Dict, Dict) :- !.
+with_stated(Key, Value, Dict0, Dict) :-
+    put_dict(Key, Dict0, Value, Dict).
+
+% The outcome an obligation predicts from its own fact, resolved over every
+% fact that speaks of the values it assumes: success stands only when none
+% refuses them.
+resolved_prediction(EntityId, Assumptions, success, Predicted, Unresolved) :-
+    !,
+    drafted_scenario_verdict(EntityId, Assumptions, Verdict),
+    verdict_prediction(Verdict, Predicted, Unresolved).
+resolved_prediction(_, _, Predicted, Predicted, none).
+
+verdict_prediction(admitted, success, none).
+verdict_prediction(refused, rejection, none).
+verdict_prediction(undecided(Reason), unspecified, Reason).
+
+with_unresolved(none, Obligation, Obligation) :- !.
+with_unresolved(Reason, Obligation0, Obligation) :-
+    put_dict(unresolved, Obligation0, Reason, Obligation).
 
 % ---------------------------------------------------------------------------
 % Dimension 2: LogicIR (kibi.logic.v1) MC/DC & unless-exception obligations
@@ -511,19 +544,26 @@ statable_argument(Argument) :-
     once(rule_argument(_, Argument, _)).
 
 % The predicate facts a scenario assumes to exercise a witness, or [] when no
-% facts can state it.  A residual any(...) takes one disjunct that agrees with
-% the rest, a quiet default needs no fact, and a rule variable takes one
-% placeholder constant, so the facts share its binding.
+% facts can state it.  A residual any(...) takes a disjunct with which the
+% facts exercise the witness, a quiet default needs no fact, and a rule
+% variable takes one placeholder constant, so the facts share its binding.
 rule_assumptions(Witness, Assumptions) :-
     Witness = witness(Vector, Defaults),
     (   rule_expressible(Witness),
-        chosen_all(Vector, Defaults, [], Chosen)
-    ->  exclude(by_default(Defaults), Chosen, Stated),
+        chosen_all(Vector, Defaults, [], Chosen),
+        exclude(by_default(Defaults), Chosen, Stated),
         maplist(stated_literal, Stated, Literals0),
         sort(Literals0, Literals),
-        maplist(predicate_assumption, Literals, Assumptions)
+        maplist(stored_fact, Literals, Facts),
+        facts_exercise(Facts, Witness)
+    ->  maplist(predicate_assumption, Literals, Assumptions)
     ;   Assumptions = []
     ).
+
+% A literal as it reads once stored.
+stored_fact(literal(Namespace, Name, Values0, Polarity),
+            holds(Namespace, Name, Values, Polarity)) :-
+    maplist(kb:normalize_term_atom, Values0, Values).
 
 % Literals that make every formula true, no condition taken both ways.
 chosen_all([], _, Chosen, Chosen).
@@ -585,12 +625,15 @@ value_operator(string, eq).
 
 % The scenario's predicate facts give the witness its values under one
 % binding of the rule's variables.  What binds variables is matched first.
-rule_exercised(witness(Vector, Defaults), ScenId) :-
+rule_exercised(Witness, ScenId) :-
     findall(holds(Namespace, Name, Args, Polarity),
         (   kb_relationship(assumes, ScenId, FactId),
             kb:predicate_fact(FactId, Namespace, Name, Args, Polarity)
         ),
         Facts),
+    facts_exercise(Facts, Witness).
+
+facts_exercise(Facts, witness(Vector, Defaults)) :-
     partition(by_default(Defaults), Vector, Quiet, Stated),
     append(Stated, Quiet, Ordered),
     once(maplist(holds_under(Facts, Defaults, _Bindings), Ordered)).
@@ -647,8 +690,8 @@ rule_argument(_, number(Number, _), Value) :-
 % ---------------------------------------------------------------------------
 % Dimension 3: Feasible 2-wise cross-fact interactions (intervals.pl pruned)
 % ---------------------------------------------------------------------------
-%% pairwise_fact_obligations(+PropFacts, +ScenIds, -Obligations)
-pairwise_fact_obligations(PropFacts, ScenIds, Obligations) :-
+%% pairwise_fact_obligations(+EntityId, +PropFacts, +ScenIds, -Obligations)
+pairwise_fact_obligations(EntityId, PropFacts, ScenIds, Obligations) :-
     findall(Obl,
         (   append(_, [F1|Rest], PropFacts),
             member(F2, Rest),
@@ -657,7 +700,7 @@ pairwise_fact_obligations(PropFacts, ScenIds, Obligations) :-
             member(C1, Cases1),
             member(C2, Cases2),
             pair_constraints_feasible(C1, C2),
-            build_pairwise_obligation(C1, C2, ScenIds, Obl)
+            build_pairwise_obligation(EntityId, C1, C2, ScenIds, Obl)
         ),
         Obligations).
 
@@ -691,12 +734,15 @@ pair_constraints_feasible(
     ;   true
     ).
 
-build_pairwise_obligation(C1, C2, ScenIds, Obl) :-
+build_pairwise_obligation(EntityId, C1, C2, ScenIds, Obl) :-
     C1 = case(_, Key1, F1, Subj1-Prop1, Gen1, Con1, Pred1),
     C2 = case(_, Key2, F2, Subj2-Prop2, Gen2, Con2, Pred2),
-    combine_predictions(Pred1, Pred2, Predicted),
+    combine_predictions(Pred1, Pred2, Stated),
     case_dict(C1, D1),
     case_dict(C2, D2),
+    grounded_assumption(F1, D1.assumption, A1),
+    grounded_assumption(F2, D2.assumption, A2),
+    resolved_prediction(EntityId, [A1, A2], Stated, Predicted, Unresolved),
     format(string(Desc), '2-wise: (~w.~w ~w) AND (~w.~w ~w)',
            [Subj1, Prop1, D1.constraint, Subj2, Prop2, D2.constraint]),
     format(atom(JointKey), '~w+~w', [Key1, Key2]),
@@ -711,7 +757,7 @@ build_pairwise_obligation(C1, C2, ScenIds, Obl) :-
     intersection_sorted(Cov1, Cov2, Covering),
     either_waiver(F1, F2, Waiver),
     obligation_coverage_state(Covering, Predicted, expressible, Waiver, Coverage),
-    Obl = _{
+    Obl0 = _{
         obligationId: OblId,
         dimension: pairwise,
         claimKey: JointKey,
@@ -721,8 +767,9 @@ build_pairwise_obligation(C1, C2, ScenIds, Obl) :-
         predicted: Predicted,
         coverage: Coverage,
         scenarios: Covering,
-        assumptions: [D1.assumption, D2.assumption]
-    }.
+        assumptions: [A1, A2]
+    },
+    with_unresolved(Unresolved, Obl0, Obl).
 
 % A pair that takes a waived value is waived.
 either_waiver(F1, F2, Waiver) :-
@@ -764,27 +811,29 @@ string_and_order_obligations(EntityId, Obligations) :-
     sort(PropFacts0, PropFacts),
     findall(Obl,
         (   member(FactId, PropFacts),
-            string_and_order_obligations_for_fact(FactId, ScenIds, FactObls),
+            string_and_order_obligations_for_fact(EntityId, FactId, ScenIds, FactObls),
             member(Obl, FactObls)
         ),
         Obligations).
 
-string_and_order_obligations_for_fact(FactId, ScenIds, Obligations) :-
+string_and_order_obligations_for_fact(EntityId, FactId, ScenIds, Obligations) :-
     (   kb:fact_property_tuple(FactId, Subject, Property, AuthoredOp, ValueType, Value, _Unit, _Scope, Polarity)
     ->  claim_key_of(FactId, ClaimKey),
         effective_operator(Polarity, AuthoredOp, Op),
         fact_case_waiver(FactId, Waiver),
         findall(Obl,
-            (   (   string_obligation_spec(Subject, Property, Op, ValueType, Value, Dim, Gen, Desc, Pred, SpecTerm)
-                ;   order_obligation_spec(Subject, Property, Op, ValueType, Value, Dim, Gen, Desc, Pred, SpecTerm)
+            (   (   string_obligation_spec(Subject, Property, Op, ValueType, Value, Dim, Gen, Desc, Pred0, SpecTerm)
+                ;   order_obligation_spec(Subject, Property, Op, ValueType, Value, Dim, Gen, Desc, Pred0, SpecTerm)
                 ),
                 obligation_id(Dim, ClaimKey, Gen, at(Subject, Property, SpecTerm), OblId),
                 Witness = value(Subject, Property, SpecTerm),
+                value_assumptions(Witness, Assumptions0),
+                maplist(grounded_scope(FactId), Assumptions0, Assumptions),
+                resolved_prediction(EntityId, Assumptions, Pred0, Pred, Unresolved),
                 witness_scenarios(ScenIds, Pred, value_exercised(Witness), Covering),
                 witness_state(value_expressible(Witness), Expressible),
                 obligation_coverage_state(Covering, Pred, Expressible, Waiver, Coverage),
-                value_assumptions(Witness, Assumptions),
-                Obl = _{
+                Obl0 = _{
                     obligationId: OblId,
                     dimension: Dim,
                     claimKey: ClaimKey,
@@ -797,11 +846,16 @@ string_and_order_obligations_for_fact(FactId, ScenIds, Obligations) :-
                     coverage: Coverage,
                     scenarios: Covering,
                     assumptions: Assumptions
-                }
+                },
+                with_unresolved(Unresolved, Obl0, Obl)
             ),
             Obligations)
     ;   Obligations = []
     ).
+
+grounded_scope(FactId, Assumption0, Assumption) :-
+    kb:fact_property_tuple(FactId, _, _, _, _, _, _, Scope, _),
+    with_stated(scope, Scope, Assumption0, Assumption).
 
 % String boundary and delimiter classes
 string_obligation_spec(Subject, Property, Op, string, Value, string_regex, string_empty, Desc, Pred, empty(Subject, Property)) :-

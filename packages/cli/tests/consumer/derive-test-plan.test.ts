@@ -45,14 +45,21 @@ type Plan = {
     total: number;
     hasMore: boolean;
   };
-  obligations: { obligationId: string; coverage: string; dimension: string }[];
+  obligations: {
+    obligationId: string;
+    coverage: string;
+    dimension: string;
+    description: string;
+    predicted: string;
+  }[];
   forbiddenMockSymbols: {
     symbolId: string;
     name: string;
     sourceFile: string;
   }[];
   upsertSpecs: Spec[];
-  skippedObligations: { obligationId: string }[];
+  activationSpecs: Spec[];
+  skippedObligations: { obligationId: string; reason: string }[];
   template: { filename: string; content: string; framework: string };
 };
 
@@ -205,6 +212,61 @@ function testgen(ws: ConsumerWorkspace, ...flags: string[]): Plan {
   return JSON.parse(run.stdout) as Plan;
 }
 
+/** A second requirement: an upload batch holds at least one file. */
+function requireAFile(ws: ConsumerWorkspace): void {
+  const prose = "An upload batch must hold at least 1 file.";
+  const { contract, propositions } = adviseProse(ws, prose);
+  const [claim] = propositions;
+  if (!claim) throw new Error("expected a proposition");
+  ws.write(
+    ".kb/facts/FACT-batch-floor.md",
+    property(
+      "FACT-batch-floor",
+      "files_per_batch",
+      `operator: gte
+value_type: int
+value_int: 1
+claim_key: ${claim.claim_key}
+claim_text: ${claim.claim_text}`,
+    ),
+  );
+  ws.write(
+    ".kb/requirements/REQ-upload-batch-floor.md",
+    doc(
+      `
+id: REQ-upload-batch-floor
+title: An upload batch holds a file
+type: req
+status: open
+priority: must
+${semanticFrontMatter(prose, contract, [{ ...claim, status: "modeled" }])}
+links:
+  - type: constrains
+    target: FACT-upload-batch
+  - type: requires_property
+    target: FACT-batch-floor`,
+      prose,
+    ),
+  );
+  ws.sync();
+}
+
+/** Apply each spec with `kibi upsert`, as the plan's next steps say. */
+function apply(ws: ConsumerWorkspace, specs: readonly Spec[]): void {
+  for (const spec of specs) {
+    const result = ws.json(["upsert"], spec);
+    expect([spec.id, result.status]).toEqual([spec.id, "success"]);
+  }
+}
+
+/** The rule and entity of every violation `kibi check` reports. */
+function findings(ws: ConsumerWorkspace): string[] {
+  const report = ws.json(["check", "--format", "json"]).structuredContent as {
+    violations: { rule: string; entityId: string }[];
+  };
+  return report.violations.map((v) => `${v.rule} ${v.entityId}`).sort();
+}
+
 describe("kibi derive-test-plan", () => {
   test("drafts specs kb_upsert accepts, which cover their obligations once active", () => {
     const ws = author();
@@ -230,24 +292,91 @@ describe("kibi derive-test-plan", () => {
     expect(plan.upsertSpecs[0]?.type).toBe("test");
     expect(plan.upsertSpecs[0]?.properties.status).toBe("draft");
 
-    for (const spec of plan.upsertSpecs) {
-      const result = ws.json(["upsert"], spec);
-      expect([spec.id, result.status]).toEqual([spec.id, "success"]);
-    }
-    // Drafts cover nothing.
+    const before = findings(ws);
+    apply(ws, plan.upsertSpecs);
+    // Drafts cover nothing, and add nothing for `kibi check` to report.
     expect(testgen(ws).summary.coveredCount).toBe(plan.summary.coveredCount);
+    expect(findings(ws)).toEqual(before);
+    ws.git("add", "-A");
+    const staged = ws.kibi(["check", "--staged"]);
+    expect([staged.status, staged.stdout + staged.stderr]).toEqual([
+      0,
+      expect.any(String),
+    ]);
 
-    for (const spec of scenarios) {
-      const result = ws.json(["upsert"], {
-        type: "scenario",
-        id: spec.id,
-        properties: { ...spec.properties, status: "active" },
-      });
-      expect([spec.id, result.status]).toEqual([spec.id, "success"]);
-    }
+    apply(ws, plan.activationSpecs);
     const covered = testgen(ws);
     expect(covered.summary.uncoveredCount).toBe(0);
     expect(covered.upsertSpecs).toEqual([]);
+  }, 300_000);
+
+  test("drafts no success for a value another fact refuses", () => {
+    const ws = author();
+    const empty = () =>
+      testgen(ws).obligations.filter((o) => o.description === "eq 0");
+    expect(empty().map((o) => o.predicted)).toEqual(["success"]);
+
+    // Another current requirement wants at least one file: no outcome.
+    requireAFile(ws);
+    expect(empty().map((o) => o.predicted)).toEqual(["unspecified"]);
+    expect(testgen(ws).skippedObligations.map((s) => s.reason)).toContain(
+      "no expected outcome can be stated: REQ-upload-batch-floor refuses this value; a person decides it",
+    );
+
+    const plan = testgen(ws);
+    apply(ws, plan.upsertSpecs);
+    apply(ws, plan.activationSpecs);
+    expect(
+      findings(ws).filter((f) => f.startsWith("scenario-feasibility")),
+    ).toEqual([]);
+  }, 300_000);
+
+  test("applies the plan of an ADR that claims a property", () => {
+    const ws = author([], ADR);
+    ws.write(
+      `.kb/adr/${ADR}.md`,
+      doc(
+        `
+id: ${ADR}
+title: An upload batch holds at most 5 files
+type: adr
+status: accepted
+firmness: default
+links:
+  - type: requires_property
+    target: FACT-batch-limit
+  - type: requires_property
+    target: FACT-batch-floor`,
+        "Batches are bounded so that one upload cannot exhaust the request memory of the service that receives it.",
+      ),
+    );
+    ws.write(
+      ".kb/facts/FACT-batch-floor.md",
+      property(
+        "FACT-batch-floor",
+        "files_per_batch",
+        `operator: gte
+value_type: int
+value_int: 1`,
+      ),
+    );
+    ws.sync();
+    const plan = testgen(ws, ADR);
+    // Its two facts want 1 to 5 files: none is drafted as allowed.
+    expect(
+      plan.obligations
+        .filter((o) => o.description === "eq 0")
+        .map((o) => o.predicted),
+    ).toEqual(["rejection"]);
+
+    expect(plan.upsertSpecs.some((s) => s.type === "scenario")).toBe(true);
+    const before = findings(ws);
+    apply(ws, plan.upsertSpecs);
+    expect(findings(ws)).toEqual(before);
+    ws.git("add", "-A");
+    expect(ws.kibi(["check", "--staged"]).status).toBe(0);
+    apply(ws, plan.activationSpecs);
+    expect(testgen(ws, ADR).summary.uncoveredCount).toBe(0);
   }, 300_000);
 
   test("drafts predicate facts kb_upsert accepts", () => {

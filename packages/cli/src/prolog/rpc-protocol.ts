@@ -117,6 +117,8 @@ export type RpcTestObligation = Readonly<{
   generator: string;
   description: string;
   predicted: "success" | "rejection" | "unspecified";
+  /** Why no outcome can be predicted, when other facts decide that. */
+  unresolved?: string;
   coverage: "covered" | "uncovered" | "waived" | "unspecified";
   scenarios: readonly string[];
   assumption?: Readonly<Record<string, unknown>>;

@@ -1986,15 +1986,18 @@ kibi testgen REQ-retry-limit --lang typescript --uncovered-only --json
 - `--uncovered-only` — page only the uncovered obligations
 - `--json` — print the whole plan
 
-The plan holds `obligations`, `summary`, `pagination`, `forbiddenMockSymbols` (the symbols linked by `implements`, or `constrained_by` for an ADR, which tests must run rather than mock), `upsertSpecs`, `skippedObligations` and `template`.
+The plan holds `obligations`, `summary`, `pagination`, `forbiddenMockSymbols` (the symbols linked by `implements`, or `constrained_by` for an ADR, which tests must run rather than mock), `upsertSpecs`, `activationSpecs`, `skippedObligations` and `template`.
 
 To use it:
 
-1. Apply `upsertSpecs` one by one, in order, with `kibi upsert` / `kb_upsert`. They create a draft test, the facts each scenario assumes and draft scenarios, and link the scenarios from the requirement or ADR.
-2. Save `template.content` and replace each failing body with a check that runs the real code.
-3. Once the test passes, set the scenarios and the test to `active`. Drafts do not count as coverage.
+1. Apply `upsertSpecs` one by one, in order, with `kibi upsert` / `kb_upsert`. They create a draft test, the facts each scenario assumes and draft scenarios. Each drafted scenario and test has a body naming the requirement, obligation and facts it comes from.
+2. Where an assumed fact holds `<a value outside the set>`, replace it with a real value the set does not list.
+3. Save `template.content` and replace each failing body with a check that runs the real code.
+4. Once the test passes, apply `activationSpecs`, in order. They set the scenarios and the test to `active` and link the scenarios from the requirement or ADR.
 
-Obligations without an expected outcome, or that no fact can state, are listed in `skippedObligations` for a person to decide.
+Drafts do not count as coverage, and are not linked until step 4: every scenario linked with `specified_by` counts in the entity's proof, a draft included, so a link without a passing receipt can lower its evidence level and make `kibi check` report `evidence-floor`. After step 4, run `kibi prove` for the test.
+
+A scenario is drafted as `success` only when no fact refuses its values. A value that another fact or rule of the same requirement or ADR refuses is drafted as `rejection`. An obligation has no outcome when the facts contradict each other, when a fact that would refuse the value applies only at certain times, or when another current requirement refuses it. Those, and the obligations no fact can state, are listed in `skippedObligations` with the reason, for a person to decide.
 
 The JSON form, and the MCP tool, is `kb_model` with `mode: "test-plan"`:
 

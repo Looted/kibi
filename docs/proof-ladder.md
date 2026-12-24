@@ -296,6 +296,13 @@ changes no proof status.
   `a → b`. A scenario covers one by assuming exactly that pair (the reversed
   pair for a negative). A missing predecessor is `unspecified`.
 
+A predicted `success` is checked against every fact that speaks of the
+assumed values, as scenario-feasibility compares them (sets by their members):
+when the requirement's own facts or rules refuse them it is `rejection`, and
+when the facts contradict each other, apply only at certain times, or another
+current requirement refuses the values, it is `unspecified`. The obligation's
+assumed facts carry the unit and scope of the fact they are drawn from.
+
 A scenario also has to be active and expect the predicted outcome. A call
 returns 12 obligations unless `limit` asks for more (at most 200);
 `previewLimitReached` says there are more than `limit`, and `offset` pages
