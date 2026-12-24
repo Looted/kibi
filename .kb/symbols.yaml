@@ -69413,3 +69413,106 @@ symbols:
         target: TEST-shared-stop-reminder-end-to-end
       - type: implements
         target: REQ-stop-shared-hook-engine-remind-agent
+  - id: SYM-semantic-carries-ledger
+    title: carriesSemanticLedger
+    status: active
+    sourceFile: packages/cli/src/operations/semantic-advisor/shared.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-24T02:29:51.441Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-adr-evidence-ladder
+      - type: implements
+        target: REQ-kibi-adr-ledger-boundary
+  - id: SYM-semantic-states-claims
+    title: statesClaims
+    status: active
+    sourceFile: packages/cli/src/operations/semantic-advisor/shared.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-24T02:29:55.768Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-adr-evidence-ladder
+      - type: implements
+        target: REQ-kibi-adr-ledger-boundary
+  - id: SYM-semantic-under-inventory-boundary
+    title: underInventoryBoundary
+    status: active
+    sourceFile: packages/cli/src/operations/semantic-advisor/shared.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-24T02:30:00.536Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-adr-evidence-ladder
+      - type: implements
+        target: REQ-kibi-adr-ledger-boundary
+  - id: SYM-semantic-holding-adr-status
+    title: isHoldingAdrStatus
+    status: active
+    sourceFile: packages/cli/src/operations/semantic-advisor/shared.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-24T02:30:04.973Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-adr-evidence-ladder
+      - type: implements
+        target: REQ-kibi-adr-ledger-boundary
+  - id: SYM-semantic-claim-entity-noun
+    title: claimEntityNoun
+    status: active
+    sourceFile: packages/cli/src/operations/semantic-advisor/shared.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-24T02:30:09.083Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-adr-evidence-ladder
+      - type: implements
+        target: REQ-kibi-adr-ledger-boundary
+  - id: SYM-semantic-validate-inventory-boundary
+    title: validateSemanticInventoryBoundary
+    status: active
+    sourceFile: packages/cli/src/operations/semantic-advisor/ingestion-boundary.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-24T02:30:13.351Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-adr-evidence-ladder
+      - type: covered_by
+        target: TEST-kibi-proposition-complete-ingestion
+      - type: implements
+        target: REQ-kibi-adr-ledger-boundary
+      - type: implements
+        target: REQ-kibi-complete-proposition-ledgers
+  - id: SYM-quarantine-inventory-failure
+    title: InventoryFailure
+    status: active
+    sourceFile: packages/cli/src/commands/sync/quarantine.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-24T02:30:17.412Z
+  - id: SYM-quarantine-inventory-refusal-message
+    title: inventoryRefusalMessage
+    status: active
+    sourceFile: packages/cli/src/commands/sync/quarantine.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-24T02:30:21.833Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-proposition-complete-ingestion
+      - type: implements
+        target: REQ-kibi-complete-proposition-ledgers

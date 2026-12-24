@@ -1334,9 +1334,19 @@ requirement. It carries the claim fields (`semantic_text`, `logic_claims`,
 `semantic_inventory` and its version, source field and hash),
 `required_evidence`, `proof_exempt` with `proof_exempt_reason`, and the links
 `specified_by`, `verified_by`, `validates` (from a test), `constrains` and
-`requires_property`, `requires_predicate` or `requires_rule`. Kibi does not
-derive an ADR's claim fields: take them from `kibi model` with
+`requires_property`, `requires_predicate` or `requires_rule`. An ADR need not
+carry claim fields, and one without a `semantic_inventory` is valid but never
+reads `proved`. To start a ledger, take it from `kibi model` with
 `mode: analyze` and mark each claim you ground as `modeled`.
+
+An ADR that carries a ledger (`semantic_inventory`, its version or its source
+hash) is held to a requirement's ingestion boundary while it is not superseded
+or deprecated: the source hash and spans match the statement, the ledger has
+one entry per proposition, and each `modeled` entry has one grounding link.
+`kibi upsert`, `kibi sync` and `kibi check --staged` refuse a ledger that no
+longer matches. A `kibi upsert` that changes only the statement re-derives the
+stored ledger (a new claim is `missing` until you ground it), and
+`kibi migrate` re-derives one that drifted in the file.
 
 The engine's `adr_proof_status` method reports each ADR's evidence level. It
 takes `adrId` and the receipt parameters `verificationSnapshot`, `checkedAt`,

@@ -24,6 +24,7 @@ import {
   type SemanticRelationship,
   validateSemanticInventoryBoundary,
 } from "../semantic-advisor/ingestion-boundary.js";
+import { statesClaims } from "../semantic-advisor/shared.js";
 
 /**
  * kb_upsert warning for a requirement whose written document lacks the
@@ -41,7 +42,7 @@ export function inventoryCommitWarnings(
   writtenPath: string | undefined,
   written: readonly SemanticRelationship[] = [],
 ): string[] {
-  if (type !== "req" || writtenPath === undefined) return [];
+  if (!statesClaims(type) || writtenPath === undefined) return [];
   let content: string;
   try {
     content = readFileSync(path.resolve(workspaceRoot, writtenPath), "utf8");
