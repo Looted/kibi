@@ -15522,8 +15522,8 @@ function inNestedCheckout(workspaceRoot, base, candidate) {
   ].some(([root, file]) => !path24.relative(root, file).startsWith(".."));
   return below && !isOwnedByWorkspace(workspaceRoot, absolute);
 }
-function trackedPaths(paths, cwd) {
-  return paths.filter((candidate) => !inNestedCheckout(cwd, cwd, candidate)).map((candidate) => toRepoRelativePath(candidate, cwd)).filter((candidate) => isMeaningfulTrackedPath2(candidate) || isKbFreshnessRelevantPath(candidate));
+function trackedPaths(paths, cwd, base) {
+  return paths.filter((candidate) => !inNestedCheckout(cwd, base, candidate)).map((candidate) => toRepoRelativePath(candidate, cwd)).filter((candidate) => isMeaningfulTrackedPath2(candidate) || isKbFreshnessRelevantPath(candidate));
 }
 function resolvePrimaryPath(input, workspaceRoot) {
   const primary = input.filePath || extractExplicitPathFields2(input.toolInput)[0];
@@ -15579,7 +15579,7 @@ async function runHook(rawInput, environment = {}) {
             };
           return stamped === undefined ? emptyResult() : { updated_input: stamped };
         }
-        const guarded = kibiReady && isEditLikeTool(input.toolName) ? extractEditedPaths(input.toolInput).map((target) => guardedChangeOf({
+        const guarded = kibiReady && isEditLikeTool(input.toolName) ? extractEditedPaths(input.toolInput).filter((target) => !inNestedCheckout(cwd, input.cwd ?? cwd, target)).map((target) => guardedChangeOf({
           workspaceRoot: cwd,
           toolName: input.toolName,
           toolInput: input.toolInput,
@@ -15741,7 +15741,7 @@ ${notice}` : notice
         }
         const explicitPaths = extractExplicitPathFields2(input.toolInput);
         if (isKnownEditableTool(input.toolName)) {
-          const dirtyPaths = trackedPaths(explicitPaths, cwd);
+          const dirtyPaths = trackedPaths(explicitPaths, cwd, input.cwd ?? cwd);
           if (dirtyPaths.length > 0) {
             addDirtyPaths(stateDir, dirtyPaths);
           }
@@ -15749,7 +15749,7 @@ ${notice}` : notice
             markDecisionFlag(session, "source-edited");
           }
         }
-        const shellEdits = trackedPaths(shellToolEditPaths(input.toolName, input.toolInput, input.cwd ?? cwd), cwd);
+        const shellEdits = trackedPaths(shellToolEditPaths(input.toolName, input.toolInput, input.cwd ?? cwd), cwd, cwd);
         let shellNote;
         if (shellEdits.length > 0) {
           addDirtyPaths(stateDir, shellEdits);
