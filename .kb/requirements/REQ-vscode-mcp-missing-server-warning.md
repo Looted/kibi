@@ -27,6 +27,7 @@ logic_claims:
 id: REQ-vscode-mcp-missing-server-warning
 type: req
 approved_by: maintainer
+required_evidence: tested
 ---
 When kibi.mcp.serverPath is unset, the VS Code extension must warn at activation that no Kibi MCP server was found only when the resolver its MCP provider uses finds no server command.
 
