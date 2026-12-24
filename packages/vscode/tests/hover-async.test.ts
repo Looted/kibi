@@ -1,4 +1,5 @@
-import { describe, expect, mock, test } from "bun:test";
+import { describe, expect, mock, spyOn, test } from "bun:test";
+import * as childProcess from "node:child_process";
 import * as os from "node:os";
 import type { KibiExec } from "../src/kibiCli";
 import { getVscodeMockModule, resetVscodeMock } from "./shared/vscode-mock";
@@ -22,7 +23,11 @@ const relationships = (ids: string[]) =>
     ids.map((id) => ({ type: "implements", from: "SYM-a", to: id })),
   );
 
-function hoverWith(exec: KibiExec, budgetMs?: number) {
+function hoverWith(
+  exec: KibiExec,
+  budgetMs?: number,
+  onSymbol: (symbol: object) => void = () => {},
+) {
   const cache = new Map<string, unknown>();
   const provider = new KibiHoverProvider(
     "/ws",
@@ -37,8 +42,10 @@ function hoverWith(exec: KibiExec, budgetMs?: number) {
     } as never,
     {
       execCli: exec,
-      buildMarkdown: (_symbol, entities) =>
-        entities.map((entity) => entity.id).join(" "),
+      buildMarkdown: (symbol, entities) => {
+        onSymbol(symbol);
+        return entities.map((entity) => entity.id).join(" ");
+      },
       ...(budgetMs === undefined ? {} : { budgetMs }),
     },
   );
@@ -51,7 +58,12 @@ function hoverWith(exec: KibiExec, budgetMs?: number) {
       { line: 0, character: 0 } as never,
       token as never,
     )) as unknown as { contents: { value: string } } | null;
-  return { hover, cache, entityCache: internals.entityDetailsCache };
+  return {
+    hover,
+    provider,
+    cache,
+    entityCache: internals.entityDetailsCache,
+  };
 }
 
 function cancellable() {
@@ -111,11 +123,89 @@ describe("a hover does not hold the extension host", () => {
       asked.push(id);
       return id === "REQ-1" ? "{}" : hang(options.signal);
     }, 30);
+    const lookups = spyOn(entityCache, "get");
 
     expect((await hover())?.contents.value).toBe("REQ-1");
+    // Not even the cache is read for a batch past the budget.
+    expect(lookups).toHaveBeenCalledTimes(4);
     // SYM-a and three requirements make the first batch; no later one starts.
     expect(asked).toEqual(["SYM-a", "REQ-1", "REQ-2", "REQ-3"]);
     expect([...entityCache.keys()]).toEqual(["entity:REQ-1"]);
+  });
+
+  test("a hover cancelled while links load asks for no details", async () => {
+    const { token, cancel } = cancellable();
+    const { hover, provider } = hoverWith(async () => {
+      cancel();
+      return relationships(["REQ-1"]);
+    });
+    const details = spyOn(
+      provider as unknown as { fetchEntityDetails(): Promise<unknown> },
+      "fetchEntityDetails",
+    );
+
+    expect(await hover(token)).toBeNull();
+    expect(details).not.toHaveBeenCalled();
+  });
+
+  test("a full last batch is not followed by an empty one", async () => {
+    const { provider } = hoverWith(async () => "{}");
+    let checks = 0;
+    const token = {
+      get isCancellationRequested() {
+        checks++;
+        return false;
+      },
+    };
+
+    await (
+      provider as unknown as {
+        fetchEntityDetails(
+          links: object[],
+          token: object,
+          signal: AbortSignal,
+        ): Promise<unknown>;
+      }
+    ).fetchEntityDetails(
+      [
+        { from: "REQ-1", to: "REQ-2" },
+        { from: "REQ-3", to: "REQ-4" },
+      ],
+      token,
+      new AbortController().signal,
+    );
+
+    // Cancellation is checked once before each batch of four.
+    expect(checks).toBe(1);
+  });
+
+  test("an entity the CLI does not know is asked for only once", async () => {
+    let asked = 0;
+    const { hover } = hoverWith(async (_file, args) => {
+      if (args.includes("--relationships")) return relationships(["REQ-1"]);
+      asked++;
+      return "[]";
+    });
+
+    await hover();
+    await hover();
+
+    // SYM-a and REQ-1, each cached as unknown.
+    expect(asked).toBe(2);
+  });
+
+  test("the symbol under the cursor heads the hover", async () => {
+    const headed: object[] = [];
+    const { hover } = hoverWith(
+      async (_file, args) =>
+        args.includes("--relationships") ? relationships(["REQ-1"]) : "{}",
+      undefined,
+      (symbol) => headed.push(symbol),
+    );
+
+    await hover();
+
+    expect(headed).toEqual([{ id: "SYM-a", title: "a", file: "", line: 1 }]);
   });
 
   test("details are queried four at a time and listed in order", async () => {
@@ -248,6 +338,22 @@ describe("execKibi", () => {
     await expect(
       execKibi("kibi-no-such-command", [], options),
     ).rejects.toThrow();
+  });
+
+  test("resolves when the process was given no stdin pipe", async () => {
+    const spawned = spyOn(childProcess, "execFile").mockImplementation(((
+      ...call: unknown[]
+    ) => {
+      const done = call[3] as (error: null, stdout: string) => void;
+      queueMicrotask(() => done(null, "done"));
+      return { stdin: null };
+    }) as never);
+
+    try {
+      expect(await execKibi("kibi", [], options)).toBe("done");
+    } finally {
+      spawned.mockRestore();
+    }
   });
 
   test("an abort ends a running command", async () => {
