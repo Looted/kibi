@@ -93,6 +93,10 @@ const kbEdits = [
     toolName: "Bash",
     toolInput: { command: "sed -i 's/{/[/' .kb/manifest.json" },
   },
+  {
+    toolName: "Bash",
+    toolInput: { command: "echo x > .kb/requirements/NEW.md" },
+  },
 ];
 
 /** Every event a host can send, `.kb/` edits included. */

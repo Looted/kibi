@@ -96,6 +96,52 @@ describe("cursor hooks and nested checkouts", () => {
     expect((await edit(cwd)).agent_message).toContain(".kb");
   });
 
+  test("a relative edit made from a nested checkout gets no stop follow-up", async () => {
+    const { cwd, nested, pluginData } = workspaceWithWorktree();
+    const stopAfterEditFrom = async (folder: string, id: string) => {
+      const base = { cwd: folder, workspace_roots: [cwd], conversation_id: id };
+      await runHook(
+        {
+          ...base,
+          hook_event_name: "postToolUse",
+          tool_name: "Write",
+          tool_input: { file_path: "src/a.ts" },
+        },
+        { pluginData },
+      );
+      return runHook({ ...base, hook_event_name: "stop" }, { pluginData });
+    };
+    expect(await stopAfterEditFrom(nested, "n5")).toStrictEqual({});
+    expect((await stopAfterEditFrom(cwd, "n6")).followup_message).toContain(
+      "src/a.ts",
+    );
+  });
+
+  test("a level change in a nested checkout gets no notice", async () => {
+    const { cwd, nested, pluginData } = workspaceWithWorktree();
+    const manifest = (level: string) =>
+      JSON.stringify({ name: "app", kibi: { level } });
+    for (const folder of [cwd, nested])
+      fs.writeFileSync(path.join(folder, "package.json"), manifest("test"));
+    const lower = (folder: string, id: string) =>
+      runHook(
+        {
+          hook_event_name: "preToolUse",
+          cwd: folder,
+          workspace_roots: [cwd],
+          conversation_id: id,
+          tool_name: "Write",
+          tool_input: {
+            file_path: "package.json",
+            content: manifest("remember"),
+          },
+        },
+        { pluginData },
+      );
+    expect((await lower(cwd, "n7")).agent_message).toContain("Kibi level");
+    expect((await lower(nested, "n8")).agent_message).toBeUndefined();
+  });
+
   test("an edit of the workspace's own source still gets the follow-up", async () => {
     const { cwd, pluginData } = workspaceWithWorktree();
     await runHook(
