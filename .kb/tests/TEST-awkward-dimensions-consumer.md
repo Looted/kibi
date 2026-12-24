@@ -27,7 +27,7 @@ proof_receipts:
     finished_at: '2026-12-24T05:05:38.551Z'
     artifact_digest: 6dcae24450e9309c059eab966fba271a767424beae93207a08cd95f623c82cde
     contract_hash: c1c3b03309313b8ea25fa23130961fe1ccfeedeb1ef9c19789b6663606bbf308
-    binding_hash: 7b1bbe238da28652c2577c95f77cd2bee97c9220a3d490edfbbf657cf78cc9e6
+    binding_hash: f450fa1d648458ceff5b707602fbdb128389f765acdeb123066b9b0f782d1d8d
     fingerprint: 1e43f5f4307569d0f249ecee6975ee40873da975fae4eecd93e38943fb30a333
     fingerprint_components:
       contract: c1c3b03309313b8ea25fa23130961fe1ccfeedeb1ef9c19789b6663606bbf308
