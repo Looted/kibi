@@ -1213,19 +1213,21 @@ describe("interactive queries", () => {
     }));
     const first = await prolog.query("kb_entity(N)");
     expect(await prolog.query("kb_entity(N)")).toBe(first);
+    await prolog.queryRead("(kb_entity(N), true)");
+    expect(await prolog.query("kb_entity(N)")).toBe(first);
     await prolog.query("(kb_entity(N), true)");
     await prolog.query("(kb_entity(N), true)");
     expect(await prolog.query("kb_entity(N)")).toStrictEqual({
       success: true,
-      bindings: { N: "4" },
+      bindings: { N: "5" },
     });
     const cached = await prolog.query("kb_entity(N)");
     await prolog.query("kb_assert_x(a)");
     expect(await prolog.query("kb_entity(N)")).not.toBe(cached);
-    expect(child.written).toHaveLength(6);
+    expect(child.written).toHaveLength(7);
     prolog.invalidateCache();
     await prolog.query("kb_entity(N)");
-    expect(child.written).toHaveLength(7);
+    expect(child.written).toHaveLength(8);
   });
 
   test("keep a failed read out of the cache", async () => {
@@ -1457,6 +1459,8 @@ describe("one-shot queries", () => {
     await prolog.query("kb_entity(x)");
     const first = await prolog.query("kb_entity(x)");
     expect(await prolog.query("kb_entity(x)")).toBe(first);
+    await prolog.queryRead("(kb_entity(x))");
+    expect(await prolog.query("kb_entity(x)")).toBe(first);
     await prolog.query("(kb_entity(x))");
     await prolog.query("(kb_entity(x))");
     expect(await prolog.query("kb_entity(x)")).not.toBe(first);
@@ -1466,7 +1470,7 @@ describe("one-shot queries", () => {
     expect(await prolog.query("kb_entity(x)")).toBe(second);
     await prolog.query("kb_assert_y(b)");
     expect(await prolog.query("kb_entity(x)")).not.toBe(second);
-    expect(spawned).toHaveLength(8);
+    expect(spawned).toHaveLength(9);
   });
 
   test("report every way a one-shot query can fail", async () => {
@@ -2466,10 +2470,14 @@ describe("read pool, bootstrap, framing and stderr tail", () => {
     inner(prolog).cache.set("kb_cached", { success: true, bindings: {} });
     const result = await prolog.withExclusiveBootstrap(async (q) => {
       expect(inner(prolog).cache.size).toBe(0);
-      return q("kb_boot(X)");
+      // A bootstrap goal may write, so it drops what was answered before it.
+      inner(prolog).cache.set("kb_early", { success: true, bindings: {} });
+      const booted = await q("kb_boot(X)");
+      expect(inner(prolog).cache.size).toBe(0);
+      return booted;
     });
     expect(result.bindings).toStrictEqual({ X: "1" });
-    expect(inner(prolog).cache.has("kb_boot(X)")).toBe(false);
+    expect(inner(prolog).cache.get("kb_boot(X)")).toBeUndefined();
     expect(inner(prolog).bootstrapBypass).toBe(false);
 
     await expect(
@@ -2599,6 +2607,16 @@ describe("goal checks", () => {
     const single = await started();
     await single.prolog.checkGoal("atom(a)", true);
     expect(single.child.written).toStrictEqual(["C 0 1 7\natom(a)"]);
+  });
+
+  test("keep the answers cached before them", async () => {
+    let count = 0;
+    const { prolog } = await started(() => ({
+      bindings: { N: String(++count) },
+    }));
+    const first = await prolog.query("kb_a(N)");
+    await prolog.checkGoal("atom(b)", true);
+    expect(await prolog.query("kb_a(N)")).toBe(first);
   });
 
   test("leave no cached answer for the goal they checked", async () => {
