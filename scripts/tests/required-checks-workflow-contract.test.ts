@@ -156,9 +156,13 @@ function holdsAfterCancellation(condition: unknown): boolean {
         value = { yes: known, no: !known };
       }
     }
-    while (eat("[")) {
-      or();
-      eat("]");
+    // Index and property access after a name or call: needs['a'].result.
+    for (;;) {
+      if (eat("[")) {
+        or();
+        eat("]");
+      } else if (tokens[at]?.startsWith(".")) at += 1;
+      else break;
     }
     return value;
   };
@@ -188,6 +192,8 @@ function holdsAfterCancellation(condition: unknown): boolean {
     return value;
   };
   const result = or();
+  // A condition this reader cannot read to its end is reported, not trusted.
+  if (at < tokens.length) return true;
   // Without a status function GitHub requires success() as well.
   return status && result.yes;
 }
@@ -249,6 +255,9 @@ describe("a superseded pull request run stops", () => {
       "!(success() || failure())",
       "!cancelled() || !failure()",
       "!failure() && (success() || inputs.force)",
+      "needs['swipl-bundle'].result == 'success' && !failure()",
+      "needs['swipl-bundle'].result == 'success' || always()",
+      "github.event.commits[0].message != 'x' && !success()",
     ];
     const stopped = [
       "${{ !cancelled() }}",
@@ -260,6 +269,7 @@ describe("a superseded pull request run stops", () => {
       "needs.build.result == 'cancelled'",
       "contains(github.ref, 'always()')",
       "hashFiles('a.json') != ''",
+      "needs['swipl-bundle'].result == 'success' && !cancelled() && !failure()",
     ];
     const jobs = (conditions: string[]): Record<string, Job> =>
       Object.fromEntries(
