@@ -499,175 +499,37 @@ const CREDENTIAL_NAME_RE =
   /(?:KEY|SECRET|TOKEN|PASS|PWD|CREDENTIAL|PRIVATE|AUTH)/i;
 const CREDENTIAL_URL_RE = /:\/\/[^/\s:@]+:(?![.…<${*])[^/\s@]+@/;
 const QUOTED_TOKEN_LITERAL_RE = /["'`]([A-Za-z0-9+/=_-]{16,})["'`]/g;
-// NAME=value written the way code and environment files write it.
-const CREDENTIAL_ENV_RE =
-  /(?:[A-Z_](?:SECRET|TOKEN|KEY|PASS|PASSWORD|PWD)|(?:_|api)(?:secret|token|[Kk]ey))\s*=\s*["']?(?![.…<$"'])\S|(?<![A-Za-z])(?:_auth\s*=\s*\S|(?:PASS|pass|pwd)=(?![.…<$"'])\S)/;
-// The word written after a credential word, past any "for staging", "is",
-// "=", "must be" or "admin /". It is only looked ahead at, so it can itself be
-// the next credential word, as in "secret key".
-const CREDENTIAL_FOLLOWED_BY_RE =
-  /(?:pass(?:word|wd|phrase|code)?|pwd|secret|token|credential|(?<!\b(?:cache|partition|primary|sort|foreign|idempotency|keyboard|composite|unique|map|object|row|routing|shard|lookup|index|shortcut|translation|subject|property|registry|public)[\s_-]?)key)s?(?![A-Za-z_])(?:\s+(?:for|of|on)(?:\s+[\w-]+){1,3}?(?=\s*(?:[:=]|is\b|was\b|are\b|must\b)))?(?:[\s*_"'`(:=,]|\b(?:is|was|are|be|must|shall|should|will|to|of|as|set|currently|now)\b|[\w.@-]+\s+\/\s+)*(?=([^\s*"'`(),]+))/gi;
-// "use hunter2pass as the password".
-const CREDENTIAL_PRECEDED_BY_RE =
-  /([^\s*"'`(),]+)["'`*]*\s+(?:as|for)\s+(?:the|a|an|its|their)\s+(?:\w+\s+)?(?:password|passphrase|passcode|secret|token|api[\s_-]?key)\b/gi;
 // A package integrity string is published, not secret.
 const PUBLISHED_DIGEST_RE = /\bsha(?:1|256|384|512)-[A-Za-z0-9+/]{20,}={0,2}/gi;
 // Issued key formats that are credentials wherever they appear.
 const CREDENTIAL_ISSUED_KEY_RE =
   /\b(?:(?:sk|pk|rk)_(?:live|test)_[A-Za-z0-9]{6,}|gh[pousr]_[A-Za-z0-9]{16,}|github_pat_\w{20,}|AKIA[0-9A-Z]{16}|xox[abprs]-[A-Za-z0-9-]{10,}|eyJ[\w-]{8,}\.[\w-]{8,}\.[\w-]{8,})/;
-// "PIN 4821" needs no link between the capitals and the digits.
-const CREDENTIAL_PIN_RE = /(?<![A-Za-z])PIN[\s*_"'`]*\d{3,}/;
-// "Authorization: Bearer 9f8e7d6c" writes the token out after the scheme.
-const CREDENTIAL_BEARER_RE =
-  /\bbearer\s+(?=[\w.~+/=-]*\d)(?=[\w.~+/=-]*[A-Za-z])[\w.~+/=-]{8,}/i;
-const CREDENTIAL_SHAPE_RES = [
-  CREDENTIAL_URL_RE,
-  CREDENTIAL_ENV_RE,
-  CREDENTIAL_ISSUED_KEY_RE,
-  CREDENTIAL_PIN_RE,
-  CREDENTIAL_BEARER_RE,
+// A line that names a credential is withheld whatever it says about it: telling
+// a secret from a description in free prose does not hold up. A withheld line
+// is listed for the person, who can author it by hand.
+const CREDENTIAL_NAME_IN_PROSE_RES = [
+  /(?<![A-Za-z])(?:pass(?:word|wd|phrase|code)|requirepass|pwd|secret|credential|token|bearer)s?(?![a-z])/i,
+  /(?<![A-Za-z])mot de passe(?![a-z])/i,
+  // A key of any kind, unless it only names an entry in data or on a keyboard.
+  /(?<![A-Za-z])(?<!\b(?:cache|partition|primary|foreign|sort|composite|idempotency|map|dictionary|object|lookup|keyboard|hot|shortcut|unique|row|routing|shard|index|translation|subject|property|registry|public)[\s_-])key(?:s|[\s-]?pairs?)?(?![a-z])/i,
+  // "_auth=", "auth: …" and "Authorization: …"; not "OAuth" or "authentication".
+  /(?<![A-Za-z-])(?:auth(?![a-z-])|authorization\s*:)/i,
+  // "PIN" in capitals or as a "pin code"; "pin" alone is ordinarily a verb.
+  /(?<![A-Za-z])(?:PINs?(?![A-Za-z])|Pin (?:code|number))/,
+  /\bpin (?:code|number)\b(?=.*\d{3})/i,
+  /(?<![A-Za-z])(?:pw\s*(?:[:=]|is\b)|PASS\s*=|pass=)/,
 ];
-
-// The screen leans towards withholding: a line that gives a credential a value
-// is kept only when what it gives reads as a description from the lists below.
-// A withheld line is still listed for the person, who can author it by hand.
-
-// Algorithm, encoding and format names say what a value is, not what it holds.
-const ALGORITHM_NAME_RE =
-  /^(?:(?:hmac-?)?sha-?\d*|hmac|md5|crc32|ed25519|ed448|x25519|x448|secp\d+[rk]1|p-?(?:256|384|521)|(?:rsa|aes|dsa|ecdsa|ecdh)(?:-?\d+)?|gcm|cbc|ctr|oaep|pss|chacha20|poly1305|argon2(?:id|i|d)?\d*|bcrypt(?:2[abxy])?|scrypt|pbkdf2|hkdf|[ehrp]s(?:256|384|512)k?|base(?:16|32|58|62|64|85)(?:url)?|hex(?:adecimal|64|32)?|ascii|unicode|utf-?(?:8|16|32)|nfk?[cd]|uuid(?:v?\d)?|ulid|pem|der|jwts?|jwk|jwe|jws|paseto|oauth2?|oidc|saml2?|sso|mfa|totp|hotp|webauthn|fido2?|m?tls(?:v?1\.\d)?|x\.?509|pkcs\d+|zxcvbn)$/i;
-// Words that say something about a credential without spelling it.
-const DESCRIPTIONS = new Set(
-  (
-    "rotated hashed encrypted salted peppered stored kept held read loaded injected fetched supplied provided issued managed " +
-    "generated created derived changed reset renewed expired validated verified revoked revocable checked entered masked " +
-    "redacted scoped signed sent transmitted passed mounted encoded normalised normalized compliant compatible formatted " +
-    "prefixed suffixed users clients missing included required case mode credential credentials disabled enabled required optional handled protected excluded omitted removed deleted deactivated confirmed limited " +
-    "restricted shared exposed logged committed configured obtained retrieved returned supported allowed rejected " +
-    "compared collected cleared tied bound lived sensitive insensitive " +
-    "retained purged archived invalidated refreshed reviewed audited documented recorded tracked monitored displayed printed " +
-    "shown written persisted cached copied uploaded downloaded regenerated reissued wiped " +
-    "private secret confidential unique random strong long longer short opaque memorable different distinct separate same " +
-    "empty unset blank hidden secure safe valid invalid fresh new configurable available present absent temporary " +
-    "single-use one-time write-only environment variable " +
-    "in from by via through with without per under inside outside on for to of as at between after before when if unless until " +
-    "least most minimum maximum more less fewer exactly up one any each " +
-    "see use used vault manager keychain keyring " +
-    "string number boolean text " +
-    "token tokens key keys authentication authorization scheme header email username user password passwords " +
-    "passkey certificate api server service gateway provider policy rules rotation reset hashing field prompt " +
-    "file store flow grant protection based login auth and or instead"
-  ).split(" "),
-);
-const FILLER_RE =
-  /^(?:(?:a|an|the|its|their|your|our|his|her|not|no|never|always|only|also|then|still|either|both|be|being|securely|randomly|uniquely|regularly|automatically|cryptographically|periodically|explicitly|permanently|currently|now|bearer|basic)\s+)+/i;
-const QUANTITY_RE =
-  /^(?:\d+(?:\.\d+)?|one|two|three|four|five|six|seven|eight|nine|ten|twelve|sixteen)\+?(?:\s*(?:to|or|and|-)\s*(?:\d+|more))*[\s+-]*(?:character|char|digit|byte|bit|word|symbol|letter|day|hour|minute|second|month|year|time|attempt)s?\b/i;
-
-/** A stand-in such as `<key>`, `$TOKEN`, `...`, `JWT_SECRET` or `xxxx`. */
-function isPlaceholder(word: string): boolean {
-  return (
-    /^(?:[.…<$[{%~]|\*|\.{0,2}\/|your[-_])/i.test(word) ||
-    /^(?:x{3,}|[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)+|X(?:-[A-Z][a-z]*)+)$/.test(word) ||
-    /^[\w-]+\.(?:env|json|ya?ml|toml|ini|conf|txt|md|pem|key)$/i.test(word)
-  );
-}
-
-function isAlgorithmName(word: string): boolean {
-  // "AES-256-GCM" is one name; bare digits are a value.
-  return (
-    ALGORITHM_NAME_RE.test(word) ||
-    (/[A-Za-z]/.test(word) &&
-      word
-        .split("-")
-        .every((part) => ALGORITHM_NAME_RE.test(part) || /^\d+$/.test(part)))
-  );
-}
-
-/**
- * True when the text after a link describes the credential: a property, a size,
- * an algorithm or a placeholder. Text set in quotes is a value unless it is a
- * placeholder or an algorithm name.
- */
-function describesCredential(text: string): boolean {
-  const start = text.replace(/^[\s*_:=]+/, "");
-  const quoted = start.match(/^(["'`])([^"'`]+)\1/)?.[2];
-  if (quoted !== undefined) {
-    return isPlaceholder(quoted) || isAlgorithmName(quoted);
-  }
-  const phrase = start.replace(FILLER_RE, "");
-  const word = (phrase.match(/^[^\s,;()|"'`]*/) as RegExpMatchArray)[0].replace(
-    /[*_.:!?\]}]+$/,
-    "",
-  );
-  // Nothing written, or only digits that count something.
-  if (!/[A-Za-z0-9<$.…*[{]/.test(phrase) || QUANTITY_RE.test(phrase)) {
-    return true;
-  }
-  const lower = word.toLowerCase();
-  const parts = lower.split("-");
-  return (
-    isPlaceholder(phrase) ||
-    isAlgorithmName(word) ||
-    // "username/password" names two fields.
-    lower
-      .split("/")
-      .every((part) => DESCRIPTIONS.has(part)) ||
-    (parts.length > 1 &&
-      (parts[0] === "per" || DESCRIPTIONS.has(parts.at(-1) as string))) ||
-    // "OWASP2021 compliant" names a standard.
-    /^\S+\s+(?:compliant|compatible|encoded|formatted)\b/i.test(phrase)
-  );
-}
-
-// Nouns whose value is a credential; "key" and "token" need a kind.
-const NOUN =
-  "(?<![A-Za-z])(?:pass(?:word|wd|phrase|code)|requirepass|pwd|pw|mot de passe|secret(?:[\\s_-]+access)?(?:[\\s_-]+key)?|credential|(?:api|access|private)[\\s_-]?(?:key|token)|login|auth)s?(?![A-Za-z])";
-// "for the staging DB", ", which must stay private,".
-const ASIDE =
-  "(?:\\s+(?:for|of|on)(?:\\s+[\\w-]+){1,4}?|\\s*,\\s*which\\b[^,]*,)?";
-// What makes the words that follow the value of the noun before.
-const LINK =
-  "(?:=|:|(?:(?:is|was|are|been)\\s+)?(?:changed|reset|updated|rotated)\\s+to\\b|(?:is|was|are)(?:\\s+to\\s+(?:be|remain|stay))?\\b|(?:equals?|remains?)\\b|(?:must|shall|should|will)\\s*:|(?:must|shall|should|will)\\s+(?:always\\s+)?(?:(?:be|remain|stay)(?:\\s+(?:set|changed|reset|updated)\\s+to)?|equal|match|use)\\b|(?:be\\s+)?(?:set|changed|reset|updated)\\s+to\\b)";
-// Each match ends where the value, or its description, begins.
-const VALUE_LEADS = [
-  new RegExp(`${NOUN}[*_"'\`\\]]*${ASIDE}\\s*${LINK}`, "gi"),
-  // "PIN is 4821"; "pin" in lower case is ordinarily a verb.
-  new RegExp(
-    `(?<![A-Za-z])(?:PIN|[Pp]in(?=\\s+number)|Pin(?=\\s+code))(?:\\s*[Cc]ode|\\s+[Nn]umber)?(?![A-Za-z])[*_"'\`]*${ASIDE}\\s*${LINK}`,
-    "g",
-  ),
-  // "the pin code is 1234": lower case names a value only before digits.
-  new RegExp(`\\bpin code\\s+${LINK}(?=[\\s*_"'\`]*\\d)`, "g"),
-  // "set the passphrase to open sesame".
-  new RegExp(`\\bset\\s+(?:[\\w-]+\\s+){0,3}?${NOUN}${ASIDE}\\s+to\\b`, "gi"),
-  // "MySQL root must be set to rootroot".
-  /(?<![A-Za-z])(?:root|admin|administrator|superuser|(?:user\s+)?account)\s+(?:(?:must|shall|should|will)\s+(?:be\s+)?)?set\s+to\b/gi,
-  // "use the password x", "with passphrase x".
-  /\b(?:use|uses|using|with|enter|type)\s+(?:(?:the|a|an)\s+)?(?:[\w-]+\s+){0,2}?(?:passphrase|password|passcode)\b/gi,
-  // "log in with x", "sign in to Kibana using x", "authenticate with x".
-  /\b(?:(?:log|sign)(?:s|ed|ging|ing)?[\s-]?(?:in|on)|login|authenticat(?:e|es|ed|ing))\b(?:\s+(?:to|as)\s+(?:the\s+)?[\w.@-]+){0,2}\s+(?:with|using)\b/gi,
-  /\bwith\s+bearer\b/gi,
-];
-// "use x as the password", "admin:admin as its login".
-const USED_AS_RE =
-  /\b(?:use|uses|using|set|enter|type)\s+(?:(?:the|a|an)\s+)?(["'`]?[^\s"'`,]+["'`]?)\s+as\s+(?:the|a|an|its|their)\s+(?:[\w-]+\s+){0,2}?(?:password|passphrase|passcode|secret|credentials?|login|api[\s_-]?(?:key|token))\b/i;
-// "credentials admin/admin123", "Admin login admin pa55word".
-const ACCOUNT_PAIR_RE =
-  /(?:credentials?|\blog[io]n)\b[\s*_"'`]*(?:admin|administrator|root|superuser|operator|guest|demo|test|testuser|user|[\w.-]+@[\w.-]+)(?:\s*[/:]\s*|\s+(?=\S*\d))([^\s"'`,;()]+)/i;
-
-function writesOutAssignedCredential(text: string): boolean {
-  for (const lead of VALUE_LEADS) {
-    for (const match of text.matchAll(lead)) {
-      if (!describesCredential(text.slice(match.index + match[0].length))) {
-        return true;
-      }
-    }
-  }
-  return [USED_AS_RE, ACCOUNT_PAIR_RE].some((pattern) => {
-    const value = pattern.exec(text)?.[1];
-    return value !== undefined && !describesCredential(value);
-  });
-}
+// Signing in, an account or a network is withheld only beside something that
+// reads as a value: a pair, an address, set-apart text or a word with a digit.
+const SIGN_IN_RE =
+  /(?<![A-Za-z-])(?:log(?:s|ged|ging)?[\s-]?[io]n|sign(?:s|ed|ing)?[\s-]?(?:in|on)|authenticat(?:e|es|ed|ing)|wi-?fi)(?![a-z]|-[a-z]{3})/i;
+const VALUE_MARK_RE =
+  /\/|:[^\s*]|=|["'`@]|\b(?:with|using|as)\b|\b(?=[A-Za-z]*\d)(?=\d*[A-Za-z])[A-Za-z\d]{4,}\b|\blog[io]n\W+(?:is\b|admin\b|root\b)/i;
+// "root must be set to …", and a table row that names a default account.
+const ACCOUNT_VALUE_RE =
+  /(?<![A-Za-z])(?:root|admin|administrator|superuser)\b.*\bset\s+to\b|^\s*\|.*\|\s*(?:root|admin|administrator|superuser|guest)\s*\|/i;
+// Issued key formats and URLs with a password are credentials on any line.
+const CREDENTIAL_SHAPE_RES = [CREDENTIAL_URL_RE, CREDENTIAL_ISSUED_KEY_RE];
 
 const MAX_PARAPHRASE_REQS_PER_CANDIDATE = 16;
 const PARAPHRASE_TOKEN_RE = /[a-z0-9]{3,}/g;
@@ -681,22 +543,6 @@ function shannonEntropy(value: string): number {
     entropy -= p * Math.log2(p);
   }
   return entropy;
-}
-
-/**
- * True when a word looks like a secret value: at least six characters, with a
- * letter and a digit or a password symbol, and not a path, a file name, a
- * version, a KB id or a lowercase kebab or snake identifier.
- */
-function isSecretValue(word: string): boolean {
-  const core = word.replace(/^[[<{]+|[\]>}.,;:!?]+$/g, "");
-  return (
-    core.length >= 6 &&
-    /[A-Za-z]/.test(core) &&
-    /[\d!@#$%^&*+=~]/.test(word.replace(/[.,;:]+$/, "")) &&
-    !/[/\\]|@$|^[@.$-]|\.[a-z]{1,5}$|^v\d+(?:\.\d+)+/.test(core) &&
-    !/^[A-Z][A-Z0-9]*(?:-[A-Za-z0-9]+)+$|^[a-z]+(?:[-_.][a-z0-9]+)+$/.test(core)
-  );
 }
 
 /**
@@ -722,27 +568,20 @@ function holdsRandomRun(text: string): boolean {
 }
 
 /**
- * True when a documentation line writes out a credential: a URL with a
- * user:password part, an issued key, a NAME=value assignment, a credential
- * given a value that is not a description, a secret-looking value next to a
- * credential word, or a long random run. Such lines never become facts.
+ * True when a documentation heading or line may write out a credential: it
+ * names one, signs in with something that reads as a value, or holds an issued
+ * key, a URL password or a long random run. Such lines never become facts.
  */
 export function looksLikeCredentialText(text: string): boolean {
-  if (CREDENTIAL_SHAPE_RES.some((shape) => shape.test(text))) return true;
-  for (const pattern of [
-    CREDENTIAL_FOLLOWED_BY_RE,
-    CREDENTIAL_PRECEDED_BY_RE,
-  ]) {
-    for (const match of text.matchAll(pattern)) {
-      const word = match[1] as string;
-      // FOLLOWED_BY only looks ahead at the word, PRECEDED_BY starts on it.
-      const at = text.indexOf(word, match.index);
-      if (isSecretValue(word) && !describesCredential(text.slice(at))) {
-        return true;
-      }
-    }
-  }
-  return writesOutAssignedCredential(text) || holdsRandomRun(text);
+  // "apiKey" and "clientSecret" name what "api key" and "client secret" do.
+  const words = text.replace(/([a-z])([A-Z])/g, "$1 $2");
+  return (
+    CREDENTIAL_SHAPE_RES.some((shape) => shape.test(text)) ||
+    CREDENTIAL_NAME_IN_PROSE_RES.some((name) => name.test(words)) ||
+    (SIGN_IN_RE.test(text) && VALUE_MARK_RE.test(text)) ||
+    ACCOUNT_VALUE_RE.test(text) ||
+    holdsRandomRun(text)
+  );
 }
 
 function looksLikeCredentialSymbol(name: string, signature: string): boolean {

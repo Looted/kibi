@@ -8,4 +8,4 @@ origin:
 id: SCEN-bootstrap-credential-lines
 type: scenario
 ---
-Given a repository document that holds lines writing out no credential and lines writing out a credential, when kibi plan-bootstrap runs, then the lines without a credential are planned and no planned write, signal or diagnostic repeats a credential.
+Given a repository document that holds rules naming no credential and headings and rules naming one, when kibi plan-bootstrap runs, then the rules that name no credential are planned, each must, shall or should line and heading that names a credential is listed as suppressed with its file and line, and no planned write, signal or diagnostic repeats the text of a withheld line.

@@ -1215,10 +1215,9 @@ describe("enrichBootstrapWithOfflineSemantics", () => {
     expect(seenSpans).toEqual([
       "The archive bucket keeps files under ReleaseArchiveStorageFolder forever.",
       "Release builds are published from the master branch nightly.",
-      "Rotate the signing secret whenever a maintainer leaves the team.",
       "Admin access is limited to the operations rota each week.",
     ]);
-    expect(seenHeadings).toEqual(["Setup", "Setup", "Setup", undefined]);
+    expect(seenHeadings).toEqual(["Setup", "Setup", undefined]);
     const plan = JSON.stringify(res);
     for (const secret of [
       token,
@@ -1235,7 +1234,7 @@ describe("enrichBootstrapWithOfflineSemantics", () => {
     }
   });
 
-  it("screens credential words only where a value is written after them", async () => {
+  it("keeps every line that names a credential out of the harvest", async () => {
     const leaks = [
       "Currently the door passcode is 90210 for everyone.",
       "The service passcode was rotated to Zx9vQ2wE last week.",
@@ -1256,13 +1255,11 @@ describe("enrichBootstrapWithOfflineSemantics", () => {
     const prose = [
       "Pin the version in package.json before publishing.",
       "Currently we pin 3 dependencies to exact versions.",
-      "The login page redirects to /auth/callback afterwards.",
-      "Login: the user enters their email address first.",
-      "Currently the login is required on older browsers.",
+      "The login page redirects to a callback afterwards.",
+      "Currently the login page is required on older browsers.",
       "Run pw commands from the Playwright CLI only.",
-      "Auth: OAuth2 with the company identity provider.",
-      "Currently auth is handled by the API gateway service.",
-      "The GPIO pin = 13 drives the status light on boards.",
+      "Currently OAuth2 runs through the company identity provider.",
+      "The GPIO pin 13 drives the status light on boards.",
       "The mapping: 4821 rows are imported every night.",
     ];
     const seen: string[] = [];
@@ -1578,6 +1575,7 @@ describe("enrichBootstrapWithOfflineSemantics", () => {
   });
 });
 
+// A line that names a credential is withheld whatever it says about it.
 describe("looksLikeCredentialText", () => {
   it.each([
     "Use the deploy token ghp_8fK2mQ9xLr4Tz7Vb1Nc6Hd3Ws5Ja0Ye for staging.",
@@ -1607,36 +1605,6 @@ describe("looksLikeCredentialText", () => {
     "The signing secret: correcthorse",
     "Rotate AKIAIOSFODNN7EXAMPLE before release.",
     "The webhook uses a1b2c3d4e5f6g7h8i9j0k1l2 as its value.",
-  ])("withholds %s", (line) => {
-    expect(looksLikeCredentialText(line)).toBe(true);
-  });
-
-  it.each([
-    "symbol SYM-login-handler constrained_by adr ADR-session-token-storage",
-    "adr ADR-session-token-storage-v2 supersedes adr ADR-session-token-storage",
-    "# .kb/facts/FACT-LIMIT-3.md",
-    "The packages (`@getkibi/swipl-linux-x64-gnu`, `@getkibi/swipl-darwin-arm64`) must be populated.",
-    "The test file must be a `*.test.*` file, run with `bun test <file> -t <title>`.",
-    "The server MUST support stdio. [discourse](https://swi-prolog.discourse.group/t/scaling/380)",
-    "Session tokens must use SHA-256.",
-    "An extractor key must export `symbolExtractorV2` from legacyInputFromV2Context.",
-    "The tarball token is pinned as sha512-9aB3xY7zQ3kLm2Pq8RsT4vB9xY7zQ3kLm2Pq8RsT4v== and must match.",
-    "The commit 3c46c2c6a1b2c3d4e5f60718293a4b5c6d7e8f90 must stay.",
-    "Each token must follow v2.14.1 of the format in docs/token2.md.",
-    "Credential constants (`*_KEY`, `user:pass@` URLs) must never leak.",
-    "Arc pass: 18/18 versus 17/18 overall.",
-    "Tokens per pass = median output tokens divided by the pass rate.",
-    "printf '%s\\n' 'TYPESAFE_API_KEY=...' >> ~/.config/kibi/env",
-    "export AINODE_API_KEY=<key for the endpoint>",
-    "CI uses `https://x-access-token:…@github.com/owner/repo` as the remote.",
-    "Audit invoices must be retained for 365 days.",
-  ])("keeps %s", (line) => {
-    expect(looksLikeCredentialText(line)).toBe(false);
-  });
-});
-
-describe("looksLikeCredentialText and requirement wording", () => {
-  it.each([
     "The password must be tiger for the demo.",
     'The shared password must be "letmein".',
     "The SSH passphrase must be opensesame.",
@@ -1669,53 +1637,6 @@ describe("looksLikeCredentialText and requirement wording", () => {
     "Mot de passe must be Soleil.",
     "The password must be 12345678.",
     "The password must be tiger!",
-  ])("withholds %s", (line) => {
-    expect(looksLikeCredentialText(line)).toBe(true);
-  });
-
-  it.each([
-    "The signing key must be Ed25519.",
-    "The cache key must be sha256 of the URL.",
-    "The token must be base64url encoded.",
-    "The key must be RSA4096 or larger.",
-    "The encryption key must be AES256.",
-    "Session tokens should be argon2id hashed.",
-    "The token must be Base64Url.",
-    "The secret key must be ed25519 keys.",
-    "The partition key must be tenant42.",
-    "The password must be rotated.",
-    "The password must be private.",
-    "The password must be at least 12 characters.",
-    "The password must be hashed.",
-    "The password must be stored in the vault.",
-    "The password should be strong.",
-    "The password must be unique per user.",
-    "Passwords must be case sensitive.",
-    "The password must be 8 to 64 characters long.",
-    "The API key must be rotated every 90 days.",
-    "The API key must be `X-Api-Key` style.",
-    "The secret must be `JWT_SECRET` in the env file.",
-    "The secret must be <your-secret> here.",
-    "The access token must be short-lived.",
-    "The access token must be a JWT.",
-    "The password reset link must be single-use.",
-    "The password policy must use Argon2id.",
-    "Passwords must use bcrypt.",
-    "Users must log in with SSO.",
-    "Users should log in with their email and password.",
-    "Requests must use Bearer authentication.",
-    "The password prompt must use stderr.",
-    "The secret must be read from config.yaml.",
-    "Credentials must not be committed.",
-  ])("keeps %s", (line) => {
-    expect(looksLikeCredentialText(line)).toBe(false);
-  });
-});
-
-// The screen leans towards withholding: a credential given a value is kept only
-// when the value reads as a description.
-describe("looksLikeCredentialText and the recall-first policy", () => {
-  it.each([
     "The Postgres superuser password is to remain sunflower.",
     "Operators authenticate to the console with the passcode mango-tango.",
     "RabbitMQ credentials: guest / guest.",
@@ -1762,78 +1683,57 @@ describe("looksLikeCredentialText and the recall-first policy", () => {
     "The pin code is 1234.",
     "The PIN is 2580.",
     "The API key is 1234567890.",
+    "The password must be rotated.",
+    "The access key must be read-only for CI jobs.",
+    "The PIN must be numeric and six digits long.",
+    "The admin password must be set during first boot.",
+    "The signing key must be Ed25519.",
+    "Session tokens must use SHA-256.",
+    "The webhook token must be letmein for local testing.",
+    'The encryption key must be "thisisnotsecure".',
+    "The client secret must be copied as-is: d8f2kq9vz3.",
+    "The SA password must be Your_password123 for SQL Server.",
+    "The vault token should be root in dev mode.",
+    "### Default user `admin`, password `admin`",
+    "## Wi-Fi: Guest-Office / coffee4all",
+    "## Vault dev token: root",
+    "## Shared login (ops / Opsteam1)",
+    "Developers must log in to Grafana using admin and admin.",
+    "To log in to the Jenkins box use jenkins:jenkins.",
+    "| Keycloak | admin | must be set to keycloak |",
+    "| RabbitMQ | guest | guest |",
+    "Set the clientSecret field to the issued value.",
+    "Every apiKeys entry must be listed.",
+    "The mot de passe must be changed.",
+    "The mirror account uses pw: x for uploads.",
+    "Staging terminals accept PIN 4821 for the operator.",
+    "Send the header Authorization: Basic abc to it.",
+    "Connect to postgres://app:s3cr3t@localhost/app for tests.",
   ])("withholds %s", (line) => {
     expect(looksLikeCredentialText(line)).toBe(true);
   });
 
   it.each([
-    "The password must be transmitted only over TLS.",
-    "Secrets must be excluded from container images.",
-    "The API key must be tied to a single project.",
-    "Passwords must be a minimum of 15 characters.",
-    "The client secret is issued by the identity provider.",
-    "The private key must be held in a hardware security module.",
-    "The passphrase must be confirmed before saving.",
-    "Access keys must be deactivated after 90 days of inactivity.",
-    "The credentials must be short-lived and automatically renewed.",
-    "The login must be rate-limited to five attempts per minute.",
-    "The API key must be Base62.",
-    "The credential must be WebAuthn.",
-    "The secret must be 256-bit.",
-    "The API key must be 32-character hex.",
-    "The secret must be K8s-managed.",
-    "The password must be ASCII.",
-    "The password must be Argon2id13.",
-    "The password must be OWASP2021 compliant.",
-    "The password must be hashed with Argon2id before storage.",
-    "The password must be rotated quarterly.",
-    "The password must be case-sensitive.",
-    "Passwords must be at least 14 characters and include a digit.",
-    "The API token must be scoped to read-only.",
-    "The API key must be revocable.",
-    "The client secret must be stored in AWS Secrets Manager.",
-    "The secret must be injected via Kubernetes secrets.",
-    "Credentials must be loaded from HashiCorp Vault.",
-    "The password must be entered twice.",
-    "The passphrase must be memorable.",
-    "The password must be different from the username.",
-    "The refresh token must be rotated on use.",
-    "The webhook secret must be HMAC-SHA256 verified.",
-    "The PIN must be 6 digits.",
-    "The password must use PBKDF2-HMAC-SHA512 with 600000 iterations.",
-    "The session key must be X25519 derived.",
-    "The TLS private key must be PEM encoded.",
-    "The password reset link must expire after 15 minutes.",
-    "The login form must use HTTPS.",
-    "Admins must sign in with WebAuthn.",
-    "The credential must be a FIDO2 passkey.",
-    "The password must not appear in logs.",
-    "The password must be zxcvbn score 3 or higher.",
-    "The secret key must be generated with os.urandom(32).",
-    "The token must be signed with HS512.",
-    "The JWT must use RS256 and a kid header.",
-    "The API key must be sent in the Authorization header.",
-    "Authorization: Bearer tokens must be validated on every request.",
-    "The token must be opaque.",
-    "The password must be Unicode-normalised with NFKC.",
-    "The password must be stored as bcrypt.",
-    "The secret must be rotated by the SecretsRotator2 job.",
-    "The default password must be disabled.",
-    "The API key must be 32 bytes of entropy.",
-    "Passwords should be checked against HaveIBeenPwned.",
-    "The password must be provided by the user.",
-    "The credentials must be managed by Okta.",
-    "Encryption at rest must use AES-256-GCM.",
-    "The PIN must be changed after 90 days.",
-    "Users can log in with username/password.",
+    "The commit 3c46c2c6a1b2c3d4e5f60718293a4b5c6d7e8f90 must stay.",
+    "The packages (`@getkibi/swipl-linux-x64-gnu`, `@getkibi/swipl-darwin-arm64`) must be populated.",
+    "The test file must be a `*.test.*` file, run with `bun test <file> -t <title>`.",
+    "The server MUST support stdio. [discourse](https://swi-prolog.discourse.group/t/scaling/380)",
+    "Arc pass: 18/18 versus 17/18 overall.",
+    "Audit invoices must be retained for 365 days.",
+    "Sessions must expire after one hour.",
+    "The cache key must be sha256 of the URL.",
+    "The partition key must be tenant42.",
+    "The idempotency key must be uuid4 formatted.",
+    "The primaryKey column must never be null.",
+    "Each map key and lookup key must be lowercase.",
+    "Users must enable two-factor authentication before accessing admin pages.",
+    "The login endpoint must lock the account after five failed attempts.",
+    "Login sessions must expire after 30 minutes of inactivity.",
+    "Clients must implement OAuth and the authentication flow.",
+    "Pin the version in package.json before publishing.",
+    "The GPIO pin = 13 drives the status light on boards.",
+    "symbol SYM-login-handler constrained_by adr ADR-auth-login-storage",
   ])("keeps %s", (line) => {
     expect(looksLikeCredentialText(line)).toBe(false);
-  });
-
-  // Not a description from the lists, so it is withheld even if it is harmless.
-  it("withholds a value it cannot tell from a secret", () => {
-    expect(looksLikeCredentialText("The secret must be Kubernetes.")).toBe(
-      true,
-    );
   });
 });

@@ -71,134 +71,79 @@ describe("kibi plan-bootstrap and documentation that holds credentials", () => {
     expect(data.suppressedCandidates).toEqual([]);
   });
 
-  test("withholds a credential written as a requirement", () => {
-    const written = [
-      ["The password must be tiger for the demo.", "tiger"],
-      ['The shared password must be "letmein".', "letmein"],
-      ["The SSH passphrase must be opensesame.", "opensesame"],
-      [
-        "The password for the staging DB must be `blue-elephant-42`.",
-        "blue-elephant-42",
-      ],
-      [
-        "The admin account must use the password correcthorsebattery.",
-        "correcthorsebattery",
-      ],
-      [
-        "The password, which must stay private, is OrangeJuice99.",
-        "OrangeJuice99",
-      ],
-      ["The default credentials should be admin/admin123.", "admin123"],
-      ["Users should log in with admin / hunter2.", "hunter2"],
-      [
-        "The webhook signing secret should be whsec_a8f7c6d5e4b3.",
-        "whsec_a8f7c6d5e4b3",
-      ],
+  test("withholds any rule or heading that names a credential", () => {
+    // Each pair is a line and the text of it that must appear nowhere.
+    const withheld = [
+      ["The webhook token must be letmein for local testing.", "letmein"],
+      ["The session token must be opensesame in the fixtures.", "opensesame"],
+      ['The encryption key must be "thisisnotsecure".', "thisisnotsecure"],
+      ["The client secret must be copied as-is: d8f2kq9vz3.", "d8f2kq9vz3"],
+      ["The SA password must be Your_password123 here.", "Your_password123"],
+      ["The vault token should be root in dev mode.", "root in dev mode"],
       ["The PIN must be 4821.", "4821"],
-      ["The API token must be abcdefghij for the sandbox.", "abcdefghij"],
-      [
-        "The service must authenticate with Bearer 9f8e7d6c5b4a3210ffee.",
-        "9f8e7d6c5b4a3210ffee",
-      ],
-      [
-        "The aws secret access key should be wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY.",
-        "wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY",
-      ],
-      ["## Admin login admin pa55word", "pa55word"],
+      ["The password must be: bluebird", "bluebird"],
+      ["MySQL root must be set to rootroot.", "rootroot"],
+      ["Engineers must log in as root with toor.", "toor"],
+      ["Grafana must use admin:admin as its login.", "admin:admin"],
+      ["| Keycloak | admin | must be set to keycloak |", "Keycloak"],
+      ["Users should log in with postgres / postgres.", "postgres / postgres"],
+      // Harmless, and withheld all the same: a person authors them by hand.
+      ["The access key must be read-only for CI jobs.", "read-only for CI"],
+      ["The PIN must be numeric and six digits long.", "six digits long"],
+      ["The admin password must be set during first boot.", "first boot"],
     ] as const;
     const data = planFor([
       "# Operations",
       "",
-      ...written.map(([line]) => line),
+      ...withheld.map(([line]) => line),
     ]);
 
     const answer = JSON.stringify(data);
-    for (const [, secret] of written) expect(answer).not.toContain(secret);
-    expect(
-      (data.suppressedCandidates as Json[]).map((entry) => entry.sourcePath),
-    ).toEqual(written.map((_, index) => `docs/operations.md#L${index + 3}`));
-  });
-
-  test("plans security rules that name an algorithm or an ordinary key", () => {
-    const rules = [
-      "The signing key must be Ed25519.",
-      "The cache key must be sha256 of the URL.",
-      "The token must be base64url encoded.",
-      "The key must be RSA4096 or larger.",
-      "The encryption key must be AES256.",
-      "Session tokens should be argon2id hashed.",
-      "The token must be Base64Url.",
-      "The secret key must be ed25519 keys.",
-      "The partition key must be tenant42.",
-    ];
-    const data = planFor(["# Crypto", "", ...rules]);
-
-    // A rule with no strict reading is named in a diagnostic for authoring.
-    const answer = JSON.stringify(data);
-    for (const rule of rules) expect(answer).toContain(rule.slice(0, -1));
-    expect(data.suppressedCandidates).toEqual([]);
-  });
-
-  test("withholds a value however the rule words it", () => {
-    const written = [
-      ["The password must be: bluebird", "bluebird"],
-      ["The admin password must be hunter-two.", "hunter-two"],
-      [
-        "The encryption passphrase must be the quick brown fox.",
-        "quick brown fox",
-      ],
-      ["MySQL root must be set to rootroot.", "rootroot"],
-      ["Engineers must log in as root with toor.", "toor"],
-      [
-        "The database user app must authenticate with AppPass2024.",
-        "AppPass2024",
-      ],
-      ["The Grafana admin password must be grafana-admin.", "grafana-admin"],
-      ["The Postgres superuser password is to remain sunflower.", "sunflower"],
-      [
-        "Operators authenticate to the console with the passcode mango-tango.",
-        "mango-tango",
-      ],
-      ["The SFTP password shall match Orchid.", "Orchid"],
-      [
-        "Set the passphrase to correct horse battery staple.",
-        "horse battery staple",
-      ],
-      ["The break-glass account password: `Umbrella`.", "Umbrella"],
-    ] as const;
-    const data = planFor(["# Runbook", "", ...written.map(([line]) => line)]);
-
-    const answer = JSON.stringify(data);
-    for (const [, secret] of written) expect(answer).not.toContain(secret);
-    expect(
-      (data.suppressedCandidates as Json[]).map((entry) => entry.sourcePath),
-    ).toEqual(
-      // Only a must, shall or should line would have become a candidate.
-      written.flatMap(([line], index) =>
-        /\b(must|shall|should)\b/i.test(line)
-          ? [`docs/operations.md#L${index + 3}`]
-          : [],
-      ),
+    for (const [, text] of withheld) expect(answer).not.toContain(text);
+    expect(data.suppressedCandidates).toEqual(
+      withheld.map((_, index) => ({
+        candidateId: "",
+        sourcePath: `docs/operations.md#L${index + 3}`,
+        entityType: "",
+        reason: "credential_like",
+      })),
     );
   });
 
-  test("keeps rules that only describe a credential", () => {
+  test("never carries a withheld heading into the rules under it", () => {
+    const headings = [
+      ["### Default user `admin`, password `admin`", "Default user"],
+      ["## Wi-Fi: Guest-Office / coffee4all", "coffee4all"],
+      ["## Vault dev token: root", "Vault dev"],
+      ["## Shared login (ops / Opsteam1)", "Opsteam1"],
+      ["## Root password: toor", "toor"],
+    ] as const;
+    const data = planFor([
+      "# Operations",
+      "",
+      ...headings.flatMap(([heading], index) => [
+        heading,
+        `Audit log batch ${index} must be retained for 365 days.`,
+      ]),
+    ]);
+
+    const answer = JSON.stringify(data);
+    for (const [, text] of headings) expect(answer).not.toContain(text);
+    expect(answer).not.toContain("under the heading");
+    expect(writes(data)).toContain("Audit log batch 4 must be retained");
+    expect(data.suppressedCandidates).toHaveLength(headings.length);
+  });
+
+  test("plans rules that name no credential", () => {
     const rules = [
-      "The API key must be Base62.",
-      "The credential must be WebAuthn.",
-      "The secret must be 256-bit.",
-      "The API key must be 32-character hex.",
-      "The password must be ASCII.",
-      "The password must be transmitted only over TLS.",
-      "Secrets must be excluded from container images.",
-      "The API key must be tied to a single project.",
-      "Passwords must be a minimum of 15 characters.",
-      "The password must be hashed with Argon2id before storage.",
-      "The client secret must be stored in AWS Secrets Manager.",
-      "The secret must be injected via Kubernetes secrets.",
+      "Sessions must expire after one hour.",
+      "The cache key must be sha256 of the URL.",
+      "The partition key must be tenant42.",
+      "The login endpoint must lock after five failed attempts.",
     ];
     const data = planFor(["# Security", "", ...rules]);
 
+    // A rule with no strict reading is named in a diagnostic for authoring.
     const answer = JSON.stringify(data);
     for (const rule of rules) expect(answer).toContain(rule.slice(0, -1));
     expect(data.suppressedCandidates).toEqual([]);
