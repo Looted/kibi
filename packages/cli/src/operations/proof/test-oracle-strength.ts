@@ -17,7 +17,8 @@ export type OracleFindingKind =
   | "zero_assertions"
   | "tautological_assertion"
   | "unguarded_conditional_assertion"
-  | "forbidden_target_mock";
+  | "forbidden_target_mock"
+  | "no_test_read";
 
 export type OracleStrengthFinding = Readonly<{
   kind: OracleFindingKind;
@@ -47,14 +48,19 @@ export type OracleStrengthReport = Readonly<{
 const TEST_MODIFIERS = new Set([
   "concurrent",
   "each",
+  "effect",
+  "extend",
   "failing",
   "failingIf",
   "fails",
   "fixme",
   "for",
   "if",
+  "live",
   "only",
   "runIf",
+  "scoped",
+  "scopedLive",
   "sequential",
   "serial",
   "skip",
@@ -62,6 +68,25 @@ const TEST_MODIFIERS = new Set([
   "slow",
   "todo",
   "todoIf",
+]);
+// Calls that take a title or a name and a function but declare no test.
+const NOT_TEST_CALLS = new Set([
+  "addEventListener",
+  "afterAll",
+  "afterEach",
+  "beforeAll",
+  "beforeEach",
+  "context",
+  "describe",
+  "doMock",
+  "fdescribe",
+  "mock",
+  "module",
+  "on",
+  "once",
+  "spyOn",
+  "suite",
+  "xdescribe",
 ]);
 const ASSERT_MODULES = new Set([
   "assert",
@@ -100,7 +125,14 @@ const ASSERT_EQUALITIES = new Set([
  * Inspect a TypeScript/JavaScript test file, through its syntax tree, for
  * weak-oracle patterns: tests with no assertion, assertions that cannot fail,
  * tests whose assertions all sit under an `if`, and mocks of forbidden target
- * symbols (`implements` / `constrained_by`).
+ * symbols (`implements` / `constrained_by`). A file with calls that look like
+ * tests, none of which it can read, does not pass.
+ *
+ * Limits: a `throw` is an assertion only in the test's own body (its blocks,
+ * loops and `if`s), not in a helper or in a function nested in that body. A
+ * helper asserts through an assertion call, by name or passed by reference.
+ * Tests are read from `test`, `it`, their imported or assigned aliases and
+ * their known modifiers.
  *
  * `testFile` and each forbidden symbol's `sourceFile` are relative to the same
  * root, so that relative mock specifiers can be resolved.
@@ -124,6 +156,7 @@ export function analyzeTestOracleStrength(
   const functions = new Map<string, TS.FunctionLikeDeclaration>();
   const variables = new Map<string, TS.Expression>();
   const assertImports = new Set<string>();
+  const testImports = new Set<string>();
   const collect = (node: TS.Node): void => {
     if (ts.isFunctionDeclaration(node) && node.name) {
       functions.set(node.name.text, node);
@@ -152,6 +185,12 @@ export function analyzeTestOracleStrength(
         for (const element of named.elements) {
           assertImports.add(element.name.text);
         }
+      }
+    }
+    if (ts.isImportSpecifier(node)) {
+      const imported = (node.propertyName ?? node.name).text;
+      if (imported === "test" || imported === "it") {
+        testImports.add(node.name.text);
       }
     }
     ts.forEachChild(node, collect);
@@ -189,6 +228,7 @@ export function analyzeTestOracleStrength(
     const [root, ...modifiers] = chain(node);
     if (root === undefined) return false;
     if (!modifiers.every((name) => TEST_MODIFIERS.has(name))) return false;
+    if (testImports.has(root)) return true;
     if (root === "test" || root === "it") return !functions.has(root);
     const alias = variables.get(root);
     return (
@@ -202,26 +242,50 @@ export function analyzeTestOracleStrength(
   // body is read, which ends recursion between helpers.
   const helperAsserts = new Map<string, boolean>();
 
-  // `expect(x);` calls no matcher, so it checks nothing. A file's own function
-  // named `expect` is read as the helper it is.
+  // `expect(x);`, `void expect(x)` and `expect(x).toBeTruthy;` call no matcher,
+  // so they check nothing. chai asserts by property, after `.to`. A file's own
+  // function named `expect` is read as the helper it is.
   const isMatcherlessExpect = (call: TS.CallExpression): boolean => {
-    if (!ts.isIdentifier(call.expression)) return false;
-    if (call.expression.text !== "expect" || functions.has("expect")) {
+    const [root, modifier, ...more] = chain(call.expression);
+    if (root !== "expect" || functions.has("expect") || more.length > 0) {
       return false;
     }
-    let node: TS.Node = call;
-    while (
-      ts.isParenthesizedExpression(node.parent) ||
-      ts.isAwaitExpression(node.parent)
-    ) {
-      node = node.parent;
+    if (modifier && modifier !== "soft" && modifier !== "poll") return false;
+    let node: TS.Expression = call;
+    const members: string[] = [];
+    for (;;) {
+      const parent: TS.Node = node.parent;
+      if (ts.isPropertyAccessExpression(parent)) {
+        members.push(parent.name.text);
+      } else if (
+        !ts.isParenthesizedExpression(parent) &&
+        !ts.isAwaitExpression(parent) &&
+        !ts.isVoidExpression(parent) &&
+        !ts.isNonNullExpression(parent)
+      ) {
+        break;
+      }
+      node = parent as TS.Expression;
     }
-    const { parent } = node;
+    if (members.includes("to")) return false;
     // Discarded: a statement, or all a callback such as `() => expect(x)` does.
+    const { parent } = node;
     return (
       ts.isExpressionStatement(parent) ||
       (ts.isArrowFunction(parent) && ts.isCallExpression(parent.parent))
     );
+  };
+
+  // Whether the file's own function of this name asserts.
+  const localAsserts = (name: string): boolean => {
+    const helper = functions.get(name);
+    if (helper === undefined) return false;
+    const known = helperAsserts.get(name);
+    if (known !== undefined) return known;
+    helperAsserts.set(name, false);
+    const asserts = hasAssertion(helper, false);
+    helperAsserts.set(name, asserts);
+    return asserts;
   };
 
   const isAssertionCall = (call: TS.CallExpression): boolean => {
@@ -240,53 +304,56 @@ export function analyzeTestOracleStrength(
     ) {
       return true;
     }
-    const helper = functions.get(root);
-    if (names.length !== 1 || helper === undefined) return false;
-    const known = helperAsserts.get(root);
-    if (known !== undefined) return known;
-    helperAsserts.set(root, false);
-    const asserts = hasAssertion(helper);
-    helperAsserts.set(root, asserts);
-    return asserts;
-  };
-
-  const hasAssertion = (node: TS.Node): boolean => {
-    if (ts.isThrowStatement(node)) return true;
-    if (ts.isCallExpression(node) && isAssertionCall(node)) return true;
-    return (
-      ts.forEachChild(node, (child) => hasAssertion(child) || undefined) ??
-      false
+    if (names.length === 1 && localAsserts(root)) return true;
+    // `items.forEach(check)` runs the helper it names.
+    return call.arguments.some(
+      (argument) => ts.isIdentifier(argument) && localAsserts(argument.text),
     );
   };
 
-  // Whether some assertion runs whatever the `if` conditions turn out to be.
-  const assertsOnEveryPath = (node: TS.Node): boolean => {
-    if (ts.isThrowStatement(node)) return true;
-    if (ts.isCallExpression(node) && isAssertionCall(node)) {
-      return true;
-    }
-    if (ts.isIfStatement(node)) {
-      if (assertsOnEveryPath(node.expression)) return true;
-      // `if (bad) throw ...` and `if (bad) assert.fail()` are the assertion.
-      if (failsOutright(node.thenStatement)) return true;
-      const otherwise = node.elseStatement;
-      if (!otherwise) return false;
-      if (failsOutright(otherwise)) return true;
-      return (
-        assertsOnEveryPath(node.thenStatement) && assertsOnEveryPath(otherwise)
-      );
-    }
+  // The functions that are a test's own body: its callback, or the function a
+  // wrapper such as `withWorkspace(...)` is given. A `throw` elsewhere (a stub,
+  // a callback, a helper's guard) is not the test's check.
+  const testBodies = new Set<TS.Node>();
+  const ownsThrows = (node: TS.Node, outer: boolean): boolean =>
+    outer && (!ts.isFunctionLike(node) || testBodies.has(node));
+
+  const hasAssertion = (node: TS.Node, own: boolean): boolean => {
+    if (own && ts.isThrowStatement(node)) return true;
+    if (ts.isCallExpression(node) && isAssertionCall(node)) return true;
     return (
       ts.forEachChild(
         node,
-        (child) => assertsOnEveryPath(child) || undefined,
+        (child) => hasAssertion(child, ownsThrows(child, own)) || undefined,
       ) ?? false
     );
   };
 
-  const failsOutright = (node: TS.Statement): boolean => {
-    if (ts.isBlock(node)) return node.statements.some(failsOutright);
-    if (ts.isThrowStatement(node)) return true;
+  // Whether some assertion runs whatever the `if` conditions turn out to be.
+  const assertsOnEveryPath = (node: TS.Node, own: boolean): boolean => {
+    const every = (child: TS.Node) =>
+      assertsOnEveryPath(child, ownsThrows(child, own));
+    if (own && ts.isThrowStatement(node)) return true;
+    if (ts.isCallExpression(node) && isAssertionCall(node)) {
+      return true;
+    }
+    if (ts.isIfStatement(node)) {
+      if (every(node.expression)) return true;
+      // `if (bad) throw ...` and `if (bad) assert.fail()` are the assertion.
+      if (failsOutright(node.thenStatement, own)) return true;
+      const otherwise = node.elseStatement;
+      if (!otherwise) return false;
+      if (failsOutright(otherwise, own)) return true;
+      return every(node.thenStatement) && every(otherwise);
+    }
+    return ts.forEachChild(node, (child) => every(child) || undefined) ?? false;
+  };
+
+  const failsOutright = (node: TS.Statement, own: boolean): boolean => {
+    if (ts.isBlock(node)) {
+      return node.statements.some((child) => failsOutright(child, own));
+    }
+    if (ts.isThrowStatement(node)) return own;
     return (
       ts.isExpressionStatement(node) &&
       ts.isCallExpression(node.expression) &&
@@ -361,7 +428,11 @@ export function analyzeTestOracleStrength(
   };
 
   const judge = (title: string, line: number, body: TS.Node): void => {
-    if (!hasAssertion(body)) {
+    testBodies.add(body);
+    if (ts.isCallExpression(body)) {
+      for (const argument of body.arguments) testBodies.add(argument);
+    }
+    if (!hasAssertion(body, true)) {
       findings.push({
         kind: "zero_assertions",
         line,
@@ -401,7 +472,7 @@ export function analyzeTestOracleStrength(
       }
     }
 
-    if (!assertsOnEveryPath(body)) {
+    if (!assertsOnEveryPath(body, true)) {
       findings.push({
         kind: "unguarded_conditional_assertion",
         line,
@@ -437,10 +508,17 @@ export function analyzeTestOracleStrength(
       return;
     }
     if (!MODULE_MOCKS.has(names.join("."))) return;
-    if (!first || !ts.isStringLiteralLike(first)) return;
-    if (!first.text.startsWith(".")) return;
+    // `vi.mock(import("./x"))` mocks the module it imports.
+    const specifier =
+      first &&
+      ts.isCallExpression(first) &&
+      first.expression.kind === ts.SyntaxKind.ImportKeyword
+        ? first.arguments[0]
+        : first;
+    if (!specifier || !ts.isStringLiteralLike(specifier)) return;
+    if (!specifier.text.startsWith(".")) return;
     const mocked = moduleStem(
-      path.posix.join(path.posix.dirname(options.testFile), first.text),
+      path.posix.join(path.posix.dirname(options.testFile), specifier.text),
     );
     const targets = forbidden.filter(
       (sym) => moduleStem(sym.sourceFile) === mocked,
@@ -454,10 +532,30 @@ export function analyzeTestOracleStrength(
     }
   };
 
+  // A call with a title and a function, or one named like a test, that may
+  // declare a test under a name this analyzer does not know.
+  const looksLikeTest = (call: TS.CallExpression): boolean => {
+    const names = chain(call.expression);
+    const [title, ...rest] = call.arguments;
+    if (names.some((name) => NOT_TEST_CALLS.has(name))) return false;
+    if (!title || rest.length === 0) return false;
+    if (!ts.isStringLiteralLike(title) && !ts.isTemplateExpression(title)) {
+      return false;
+    }
+    return (
+      names.some((name) => ["it", "specify", "test"].includes(name)) ||
+      rest.some(
+        (arg) => ts.isArrowFunction(arg) || ts.isFunctionExpression(arg),
+      )
+    );
+  };
+
   let testCount = 0;
+  let candidate: TS.CallExpression | undefined;
   const visit = (node: TS.Node): void => {
     if (ts.isCallExpression(node)) {
       if (forbidden.length > 0) checkMock(node);
+      if (!candidate && looksLikeTest(node)) candidate = node;
       const [titleNode, ...rest] = node.arguments;
       // `test.each(table)` and `test.skipIf(x)` only build the test function;
       // the call that names the test takes the title and the callback.
@@ -481,6 +579,13 @@ export function analyzeTestOracleStrength(
     ts.forEachChild(node, visit);
   };
   visit(file);
+  if (testCount === 0 && candidate) {
+    findings.push({
+      kind: "no_test_read",
+      line: lineOf(candidate),
+      message: `No test was read from this file, although \`${candidate.expression.getText(file)}(...)\` looks like one; declare tests with test, it or an alias of them.`,
+    });
+  }
 
   return {
     testFile: options.testFile,

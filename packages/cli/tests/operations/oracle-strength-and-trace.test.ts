@@ -31,6 +31,27 @@ const kindsByTitle = (source: string, helpers: string[] = []) =>
   analyze(source, helpers).findings.map((f) => `${f.kind} ${f.testTitle}`);
 
 describe("test-oracle strength: what counts as a test and an assertion", () => {
+  test("sees a module mock written with import()", () => {
+    const report = analyzeTestOracleStrength(
+      `test("t", () => { vi.mock(import("../src/limit")); expect(a).toBe(1); });`,
+      {
+        testFile: "tests/a.test.ts",
+        workspaceRoot: repoRoot,
+        forbiddenMockSymbols: [
+          {
+            symbolId: "SYM-limit",
+            name: "limit",
+            sourceFile: "src/limit.ts",
+            relationship: "implements",
+          },
+        ],
+      },
+    );
+    expect(report.findings.map((f) => f.kind)).toEqual([
+      "forbidden_target_mock",
+    ]);
+  });
+
   test("reads each form of test declaration", () => {
     const report = analyze(`
       test.each([1, 2])("each %d", (n) => expect(n).toBe(n + 0));
@@ -66,7 +87,7 @@ describe("test-oracle strength: what counts as a test and an assertion", () => {
       import * as strict from "assert";
       import { ok, strictEqual as same } from "node:assert";
       const expectGolden = () => {};
-      function check(value) { if (value) return; throw new Error("bad"); }
+      function check(value) { if (value) return; expect(value).toBe(true); }
       const twice = (v) => { check(v); ping(v); };
       const ping = (v) => twice(v);
       test("default", () => assert.equal(a, b));
@@ -119,6 +140,101 @@ describe("test-oracle strength: what counts as a test and an assertion", () => {
       "zero_assertions concise",
       "zero_assertions asymmetric only",
     ]);
+  });
+
+  test("counts a throw only where it is the test's own check", () => {
+    expect(
+      kindsByTitle(`
+        const need = (p) => { if (!p) throw new Error("no p"); };
+        test("stub", () => {
+          spy.mockImplementation(() => { throw new Error("boom"); });
+          run();
+        });
+        test("callback", async () => { await load(function () { throw x; }); });
+        test("guard helper", () => { need(a); });
+        test("own guard", () => { if (a !== b) throw new Error("differs"); });
+        test("own loop", () => {
+          for (const x of xs) { if (!x) throw new Error("empty"); }
+        });
+        test("stub beside a conditional check", () => {
+          stub(() => { throw x; });
+          if (a) expect(a).toBe(1);
+        });
+      `),
+    ).toEqual([
+      "zero_assertions stub",
+      "zero_assertions callback",
+      "zero_assertions guard helper",
+      "unguarded_conditional_assertion stub beside a conditional check",
+    ]);
+  });
+
+  test("does not count a matcher that is never called", () => {
+    expect(
+      kindsByTitle(`
+        test("not called", () => { expect(f()).toBeTruthy; });
+        test("negated", () => { expect(f()).not.toBeNull; });
+        test("voided", () => { void expect(f()); });
+        test("resolves", async () => { await expect(f()).resolves; });
+        test("polled", () => { expect.poll(f); });
+        test("chai", () => { expect(f()).not.to.be.null; });
+      `),
+    ).toEqual([
+      "zero_assertions not called",
+      "zero_assertions negated",
+      "zero_assertions voided",
+      "zero_assertions resolves",
+      "zero_assertions polled",
+    ]);
+  });
+
+  test("counts an asserting helper passed by reference", () => {
+    expect(
+      kindsByTitle(`
+        const check = (x) => expect(x).toBe(1);
+        const log = (x) => write(x);
+        test("forEach", () => { [1].forEach(check); });
+        test("map", () => { items.map(check); });
+        test("silent", () => { items.map(log); });
+      `),
+    ).toEqual(["zero_assertions silent"]);
+  });
+
+  test("reads tests declared through an alias or an extension", () => {
+    const report = analyze(`
+      import { test as spec, it as example } from "bun:test";
+      const t2 = test.extend({});
+      t2("extended", () => {});
+      spec("renamed", () => {});
+      example.only("renamed it", () => {});
+      it.effect("effect", () => {});
+    `);
+    expect(report.findings.map((f) => f.testTitle)).toEqual([
+      "extended",
+      "renamed",
+      "renamed it",
+      "effect",
+    ]);
+    expect(report.testCount).toBe(4);
+  });
+
+  test("does not pass a file whose tests it cannot read", () => {
+    for (const source of [
+      'specify("runs", () => { expect(a).toBe(1); });',
+      'describe("g", () => { scenario("runs", async () => {}); });',
+      'Deno.test("runs", runCase);',
+    ]) {
+      const report = analyze(source);
+      expect([report.testCount, report.passed]).toEqual([0, false]);
+      expect(report.findings.map((f) => f.kind)).toEqual(["no_test_read"]);
+    }
+    for (const source of [
+      "export const fixture = 1;",
+      'describe("g", () => { beforeEach(() => {}); });',
+      '/x/.test("not a test");',
+    ]) {
+      expect(analyze(source).passed).toBe(true);
+    }
   });
 
   test("reads a file's own expect function as a helper", () => {
@@ -379,10 +495,56 @@ describe("trace-verified covered_by on Bun's own LCOV", () => {
     expect(result.symbols[1]?.executed).toBe(true);
   });
 
+  test("does not count the closing line of a wrapped function as a run", () => {
+    writeFileSync(
+      path.join(pkg, "src/w.ts"),
+      [
+        "const wrap = <T>(f: T) => f;",
+        "export const never = wrap(async (x: number) => {", // 2
+        "  return x;",
+        "});", // 4
+        "export const called = wrap((x: number) => {", // 5
+        "  return x;",
+        "});",
+      ].join("\n"),
+    );
+    writeFileSync(
+      path.join(pkg, "w.test.ts"),
+      'import { expect, test } from "bun:test";\nimport { called } from "./src/w";\ntest("called", () => expect(called(1)).toBe(1));\n',
+    );
+    const wrapped = spawnSync(
+      process.execPath,
+      ["test", "--coverage", "--coverage-reporter=lcov", "w.test.ts"],
+      { cwd: pkg, encoding: "utf8" },
+    );
+    expect(wrapped.status).toBe(0);
+    const lcov = parseLcovExecutedLines(
+      readFileSync(path.join(pkg, "coverage/lcov.info"), "utf8"),
+    );
+    // The import runs the closing line too.
+    expect(lcov.get("src/w.ts")?.lines.get(4)).toBeGreaterThan(0);
+    const inFile = (id: string, from: number, to: number) => ({
+      ...span(id, from, to),
+      sourceFile: "packages/cli/src/w.ts",
+    });
+    expect(
+      verifyTraceCoverage(
+        [inFile("never", 2, 4), inFile("called", 5, 7)],
+        lcov,
+        roots,
+      ).uncoveredSymbolIds,
+    ).toEqual(["never"]);
+  });
+
   test("reports an uninstrumented run and rejects an empty span list", () => {
     const result = verifyTraceCoverage(spans, null, roots);
     expect(result.coverageTrace).toBe("uninstrumented");
     expect(result.uncoveredSymbolIds).toHaveLength(3);
+    // A source that cannot be read leaves the trace to speak for itself.
+    const gone = { ...span("gone", 1, 3), sourceFile: "no/such.ts" };
+    expect(verifyTraceCoverage([gone], null, roots).uncoveredSymbolIds).toEqual(
+      ["gone"],
+    );
     expect(() => verifyTraceCoverage([], null, roots)).toThrow(
       "at least one symbol span",
     );

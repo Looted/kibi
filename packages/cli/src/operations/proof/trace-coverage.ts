@@ -8,6 +8,7 @@
  * (at your option) any later version.
  */
 
+import { readFileSync } from "node:fs";
 import path from "node:path";
 import type * as TS from "typescript";
 import { requireTypeScript } from "./typescript-parser.js";
@@ -112,6 +113,18 @@ export function parseLcovExecutedLines(
   );
 }
 
+// `});` and the like: a line that only closes brackets runs no body.
+const CLOSING_LINE = /^\s*(?:[)\]}]\s*)+[;,]?\s*$/;
+
+/** The file's lines, or none where it cannot be read. */
+function sourceLines(file: string): readonly string[] {
+  try {
+    return readFileSync(file, "utf8").split(/\r?\n/);
+  } catch {
+    return [];
+  }
+}
+
 /**
  * Verify that a test run executed each `covered_by` production symbol span
  * `[sourceLine, sourceEndLine]`.
@@ -120,7 +133,9 @@ export function parseLcovExecutedLines(
  * must have been called. Otherwise a line other than the span's first
  * instrumented line must have run: a runtime executes a declaration such as
  * `export const f = () => {` when the module is merely imported. A span with no
- * such line is reported `declarationOnly` and not executed.
+ * such line is reported `declarationOnly` and not executed. A line that only
+ * closes brackets does not count either: importing a module runs the `});` of a
+ * wrapped function.
  *
  * When `coverage` is null or undefined (an uninstrumented run), returns
  * `coverageTrace: "uninstrumented"`.
@@ -140,7 +155,9 @@ export function verifyTraceCoverage(
     ]),
   );
   const symbols = spans.map((span): SymbolTraceVerification => {
-    const record = byPath.get(path.resolve(roots.repoRoot, span.sourceFile));
+    const file = path.resolve(roots.repoRoot, span.sourceFile);
+    const record = byPath.get(file);
+    const text = sourceLines(file);
     const inSpan = (line: number) =>
       line >= span.sourceLine && line <= span.sourceEndLine;
     const instrumented = [...(record?.lines ?? [])]
@@ -149,7 +166,9 @@ export function verifyTraceCoverage(
     const functions = (record?.functions ?? []).filter((f) => inSpan(f.line));
     const hitLines = instrumented
       .slice(1)
-      .filter(([, hits]) => hits > 0)
+      .filter(
+        ([line, hits]) => hits > 0 && !CLOSING_LINE.test(text[line - 1] ?? ""),
+      )
       .map(([line]) => line);
     const executed =
       functions.length > 0
