@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-canonical-source-authoring",
+  "sourceFile": "packages/cli/src/utils/yaml-frontmatter.ts",
+  "symbol": "writtenNode",
+  "verdict": "keeps",
+  "note": "writtenNode only chooses the quoting of values that symbol authoring writes into .kb/symbols.yaml; which lane or file is written and which paths are rejected or ignored are unchanged.",
+  "statementHash": "sha256:b756fdaac6397b18ce1050c1c0df82c424aef4546bf0cc395bdf0e91b971a40d",
+  "codeHash": "sha256:c1956e9162ac2c8069d3564d85f01a9f774a2c7904e927948b4c9ca69c509f2b",
+  "startLine": 118,
+  "endLine": 134,
+  "recordedAt": "2026-12-23T23:34:31.148Z"
+}
