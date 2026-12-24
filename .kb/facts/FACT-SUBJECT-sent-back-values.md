@@ -9,4 +9,4 @@ origin:
 id: FACT-SUBJECT-sent-back-values
 type: fact
 ---
-Sent-back values are fields Kibi itself puts on what it returns, the creation time, creator, source and id of a relationship row and the source coordinates of a symbol, that a caller copies into a later write. It does not cover fields a writer decides, nor a relationship row whose source may stand for one of its ends.
+Sent-back values are fields Kibi itself puts on the rows it returns, the creation time, creator, source and id of a relationship row, that a caller copies into a later write. It does not cover fields a writer decides, a relationship row whose source may stand for one of its ends, nor symbol coordinates, which an upsert refuses.

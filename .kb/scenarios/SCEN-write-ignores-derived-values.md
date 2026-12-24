@@ -1,5 +1,5 @@
 ---
-title: A write ignores derived values sent back
+title: A relationship row sent back with its id is written and the derived fields are listed
 status: active
 priority: should
 origin:
@@ -8,4 +8,4 @@ origin:
 id: SCEN-write-ignores-derived-values
 type: scenario
 ---
-A symbol write that sends back its source coordinates and a relationship row with created_at, created_by, source and id is written and lists each as ignored.
+A write that sends back a relationship row with created_at, created_by, source and the id Kibi returned it with is written and lists each as ignored.

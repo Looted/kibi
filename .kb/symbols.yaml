@@ -68617,19 +68617,6 @@ symbols:
         target: TEST-refused-calls
       - type: implements
         target: REQ-upsert-derives-claim-span
-  - id: SYM-input-forms-leave-out-derived
-    title: leaveOutDerived
-    status: active
-    sourceFile: packages/cli/src/public/operations/input-forms.ts
-    symbol_role: behavioral
-    origin:
-      kind: agent
-      recorded_at: 2026-12-24T09:11:36.116Z
-    relationships:
-      - type: covered_by
-        target: TEST-refused-calls
-      - type: implements
-        target: REQ-write-ignores-derived-values
   - id: SYM-input-forms-leave-out-derived-row-fields
     title: leaveOutDerivedRowFields
     status: active

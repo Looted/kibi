@@ -329,7 +329,7 @@ describe("a typed value changed to another type", () => {
 });
 
 describe("Kibi's own output sent back", () => {
-  test("derived row fields and symbol coordinates are left out and listed", async () => {
+  test("derived row fields are left out and listed", async () => {
     const answer = await mcp("kb_upsert", {
       type: "symbol",
       id: "SYM-expire-key",
@@ -337,10 +337,6 @@ describe("Kibi's own output sent back", () => {
         title: "expireKey",
         status: "active",
         sourceFile: "src/keys.ts",
-        sourceLine: 40,
-        sourceColumn: 7,
-        sourceEndLine: 41,
-        sourceEndColumn: 9,
       },
       relationships: [
         {
@@ -356,16 +352,11 @@ describe("Kibi's own output sent back", () => {
     });
     expect(answer.failed, answer.text).toBe(false);
     for (const name of [
-      "properties.sourceLine",
-      "properties.sourceEndColumn",
       "relationships[0].created_at",
       "relationships[0].id",
       "relationships[0].source",
     ])
       expect(answer.text).toContain(`${name} ignored: Kibi derives it`);
-    expect(read(".kb/symbols.yaml")).not.toContain("sourceLine");
-    const coordinates = read(".kb/symbol-coordinates.yaml");
-    expect(coordinates).toContain("sourceLine: 1");
   }, 600_000);
 
   test("a row's source never stands in for its from", async () => {

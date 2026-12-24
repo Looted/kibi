@@ -2,11 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { normalizeDeleteInput } from "../../src/operations/mutation/delete-input.js";
 import { normalizeUpsertInput } from "../../src/operations/mutation/upsert-input.js";
 import { normalizeSupersedeInput } from "../../src/operations/supersede/input.js";
-import {
-  leaveOutDerived,
-  readingOf,
-  retryLine,
-} from "../../src/public/operations/input-forms.js";
+import { retryLine } from "../../src/public/operations/input-forms.js";
 import {
   type RetryAction,
   retryAction,
@@ -28,17 +24,6 @@ const IGNORED = (at: string) =>
   );
 
 describe("fields Kibi derives, sent back", () => {
-  test("only the named fields of the object at the path are left out", () => {
-    const reading = readingOf({ properties: { sourceLine: 3, title: "t" } });
-    leaveOutDerived(reading, ["properties"], ["sourceLine", "sourceColumn"]);
-    expect(reading.input).toEqual({ properties: { title: "t" } });
-    expect(reading.applied).toEqual([
-      "properties.sourceLine ignored: Kibi derives it",
-    ]);
-    leaveOutDerived(reading, ["absent"], ["title"]);
-    expect(reading.applied).toHaveLength(1);
-  });
-
   test("every relationship list leaves them out of rows naming both ends", () => {
     const rows = [{ ...ROW, ...SENT_BACK }];
     const input = {
@@ -93,25 +78,6 @@ describe("fields Kibi derives, sent back", () => {
       expect(result.input.relationships).toEqual([row]);
       expect(result.applied).toEqual([]);
     }
-  });
-
-  test("symbol coordinates are left out of a symbol, and of nothing else", () => {
-    const properties = {
-      title: "a",
-      sourceLine: 1,
-      sourceColumn: 0,
-      sourceEndLine: 2,
-      sourceEndColumn: 1,
-    };
-    const symbol = normalizeUpsertInput({
-      type: "symbol",
-      id: "SYM-a",
-      properties,
-    });
-    expect(symbol.input.properties).toEqual({ title: "a" });
-    expect(symbol.applied).toHaveLength(4);
-    const fact = normalizeUpsertInput({ type: "fact", id: "F-a", properties });
-    expect(fact.input.properties).toEqual(properties);
   });
 });
 

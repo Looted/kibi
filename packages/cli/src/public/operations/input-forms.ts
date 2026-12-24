@@ -71,30 +71,11 @@ export function normalizedOf(reading: Reading): NormalizedInput {
 const DERIVED_ROW_FIELDS = ["created_at", "created_by", "source", "id"];
 
 /**
- * Leave out of the object at `at` each of `fields`: a value Kibi derives
- * itself and returns, sent back. A sent one never replaces the derived one.
- */
-export function leaveOutDerived(
-  reading: Reading,
-  at: readonly string[],
-  fields: readonly string[],
-): void {
-  const holder = heldAt(reading.input, at);
-  if (!isRecord(holder)) return;
-  for (const field of fields) {
-    if (!Object.hasOwn(holder, field)) continue;
-    delete holder[field];
-    reading.applied.push(
-      `${pathName([...at, field])} ignored: Kibi derives it`,
-    );
-  }
-}
-
-/**
- * {@link leaveOutDerived} for each row of the list at `at` that names both
- * ends. In a row that does not, `source` may be meant as one of them. With
- * `returnedOnly`, for a write that records a sent `created_at`, `created_by`
- * or `source`, only a row carrying the `id` Kibi returned it with is read so.
+ * Leave out of each row of the list at `at` that names both ends what Kibi
+ * records itself and returns with the row, sent back. In a row that does not,
+ * `source` may be meant as one of them. With `returnedOnly`, for a write that
+ * records a sent `created_at`, `created_by` or `source`, only a row carrying
+ * the `id` Kibi returned it with is read so.
  */
 export function leaveOutDerivedRowFields(
   reading: Reading,
@@ -103,13 +84,16 @@ export function leaveOutDerivedRowFields(
 ): void {
   const rows = heldAt(reading.input, at);
   if (!Array.isArray(rows)) return;
-  for (const [index, row] of rows.entries())
-    if (
-      typeof row?.from === "string" &&
-      typeof row.to === "string" &&
-      !(returnedOnly && row.id === undefined)
-    )
-      leaveOutDerived(reading, [...at, String(index)], DERIVED_ROW_FIELDS);
+  for (const [index, row] of rows.entries()) {
+    if (typeof row?.from !== "string" || typeof row.to !== "string") continue;
+    if (returnedOnly && row.id === undefined) continue;
+    for (const field of DERIVED_ROW_FIELDS) {
+      if (!Object.hasOwn(row, field)) continue;
+      delete row[field];
+      const name = pathName([...at, String(index), field]);
+      reading.applied.push(`${name} ignored: Kibi derives it`);
+    }
+  }
 }
 
 /** The names a code location's file goes by: kb_record's, kb_upsert's, path. */
