@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, mock, test } from "bun:test";
+import * as childProcess from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -29,7 +30,12 @@ function restoreEnv(): void {
   }
 }
 
+// `mock.module` patches the module for every later test file in the process, and
+// `mock.restore` does not undo it.
+const realChildProcess = { ...childProcess };
+
 afterEach(() => {
+  mock.module("node:child_process", () => realChildProcess);
   mock.restore();
   restoreEnv();
 });

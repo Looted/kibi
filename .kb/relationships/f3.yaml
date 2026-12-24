@@ -368,6 +368,13 @@ relationships:
     source: mcp://kibi/upsert
     id: rel-65735c36ef22
   - type: implements
+    from: SYM-queryRelationshipsViaCli
+    to: REQ-vscode-commands-without-a-shell
+    created_at: 2026-12-24T14:37:15.283Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-1a2e7f46a9d1
+  - type: implements
     from: SYM-release-smoke-cancelled-run-conditions
     to: REQ-ci-cancelled-run-stops
     created_at: 2026-12-24T13:49:03.072Z

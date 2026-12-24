@@ -699,3 +699,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-ebdeb0b78222
+  - type: implements
+    from: SYM-kibi-cli-exec-kibi
+    to: REQ-vscode-commands-without-a-shell
+    created_at: 2026-12-24T14:37:20.973Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-3690ff7f9fcb
+  - type: covered_by
+    from: SYM-kibi-cli-exec-kibi
+    to: TEST-e2e-vscode-extension-lifecycle
+    created_at: 2026-12-24T14:37:20.986Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-d86aa97914d5

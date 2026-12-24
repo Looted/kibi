@@ -15,10 +15,10 @@
  You should have received a copy of the GNU Affero General Public License
  along with this program.  If not, see <https://www.gnu.org/licenses/>.
 */
-import { execSync } from "node:child_process";
 import * as fs from "node:fs";
 import * as path from "node:path";
 import { load as loadYaml } from "js-yaml";
+import { type KibiExec, queryKibi } from "./kibiCli";
 
 export interface SymbolEntry {
   id: string;
@@ -295,35 +295,19 @@ function parseSymbolsManifest(content: string): Array<Record<string, unknown>> {
 }
 
 /** Run `kibi query --relationships <id> --format json` and return the parsed result. */
-export function queryRelationshipsViaCli(
+export async function queryRelationshipsViaCli(
   symbolId: string,
   workspaceRoot: string,
-): Array<{ type: string; from: string; to: string }> {
-  // Try candidates in order: system PATH first, then dev source tree fallback
-  const candidates = [
-    `kibi query --relationships ${symbolId} --format json`,
-    `bun run packages/cli/bin/kibi query --relationships ${symbolId} --format json`,
-  ];
-
-  for (const cmd of candidates) {
-    try {
-      const output = execSync(cmd, {
-        cwd: workspaceRoot,
-        encoding: "utf8",
-        timeout: 10000,
-        stdio: ["ignore", "pipe", "ignore"],
-      });
-      return JSON.parse(output) as Array<{
-        type: string;
-        from: string;
-        to: string;
-      }>;
-    } catch {
-      // ignore, try next candidate
-    }
-  }
-
-  return [];
+  exec?: KibiExec,
+): Promise<Array<{ type: string; from: string; to: string }>> {
+  const output = await queryKibi<
+    Array<{ type: string; from: string; to: string }>
+  >(
+    ["query", "--relationships", symbolId, "--format", "json"],
+    workspaceRoot,
+    exec,
+  );
+  return output ?? [];
 }
 
 // Named exports are already performed inline above. No additional export list needed.

@@ -10,13 +10,13 @@ import { KIBI_MCP_PROVIDER_ID, KIBI_MCP_PROVIDER_LABEL } from "../extensionIds";
 /** Dependency injection for testability — avoids mock.module pollution. */
 export interface McpDeps {
   existsSync: typeof fs.existsSync;
-  execSync: typeof child_process.execSync;
+  execFileSync: typeof child_process.execFileSync;
   platform?: NodeJS.Platform;
   vscodeApi?: McpProviderApi;
 }
 const defaultDeps: McpDeps = {
   existsSync: fs.existsSync,
-  execSync: child_process.execSync,
+  execFileSync: child_process.execFileSync,
 };
 
 export interface ResolvedMcpServerCommand {
@@ -249,9 +249,9 @@ export function findKibiMcpInPath(deps?: Partial<McpDeps>): string | undefined {
   const d = { ...defaultDeps, ...deps };
   try {
     const isWindows = process.platform === "win32";
-    const command = isWindows ? "where kibi-mcp" : "which kibi-mcp";
+    const locator = isWindows ? "where" : "which";
 
-    const result = d.execSync(command, {
+    const result = d.execFileSync(locator, ["kibi-mcp"], {
       encoding: "utf8",
       stdio: ["pipe", "pipe", "ignore"],
     });

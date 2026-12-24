@@ -15,9 +15,9 @@
  You should have received a copy of the GNU Affero General Public License
  along with this program.  If not, see <https://www.gnu.org/licenses/>.
 */
-import { execSync } from "node:child_process";
 import * as vscode from "vscode";
 import { buildHoverMarkdown } from "./helpers";
+import { type KibiExec, execKibi, queryKibi } from "./kibiCli";
 import type { RelationshipCache } from "./relationshipCache";
 import type { SymbolIndex } from "./symbolIndex";
 
@@ -29,31 +29,46 @@ interface EntityDetails {
   tags: string[];
 }
 
+/** An entity as the CLI prints it; every field may be missing. */
+type CliEntity = Partial<Omit<EntityDetails, "type">>;
+
+/** The most one hover spends on CLI queries, all of them together. */
+const HOVER_BUDGET_MS = 10_000;
+const ENTITY_QUERY_BATCH = 4;
+
+/** Entity types by the id prefix that names them. */
+const ENTITY_TYPES = {
+  REQ: "req",
+  SCEN: "scenario",
+  TEST: "test",
+  ADR: "adr",
+  FLAG: "flag",
+  EVENT: "event",
+  SYM: "symbol",
+};
+
 interface EntityCacheEntry {
   data: EntityDetails | null;
   timestamp: number;
 }
 
 interface HoverProviderDeps {
-  execCli(
-    command: string,
-    options?: import("node:child_process").ExecSyncOptionsWithStringEncoding,
-  ): string;
+  execCli: KibiExec;
   buildMarkdown(
     symbol: { id: string; title: string; file: string; line: number },
     entities: EntityDetails[],
   ): string;
+  budgetMs: number;
 }
 
 const defaultDeps: HoverProviderDeps = {
-  // With a string encoding in the options, execSync returns a string.
-  execCli: execSync as HoverProviderDeps["execCli"],
+  execCli: execKibi,
   buildMarkdown: (sym, ents) => buildHoverMarkdown(sym, ents),
+  budgetMs: HOVER_BUDGET_MS,
 };
 
 export class KibiHoverProvider implements vscode.HoverProvider {
   private entityDetailsCache = new Map<string, EntityCacheEntry>();
-  private entityInflight = new Map<string, Promise<EntityDetails | null>>();
   private readonly CACHE_TTL = 30_000; // 30 seconds
   private readonly deps: HoverProviderDeps;
 
@@ -94,37 +109,56 @@ export class KibiHoverProvider implements vscode.HoverProvider {
     // Check cancellation before expensive operations
     if (token.isCancellationRequested) return null;
 
-    // Fetch relationships via CLI (with caching)
-    const relationships = await this.fetchRelationships(symbolAtPosition.id);
-    if (!relationships || relationships.length === 0) {
-      return null;
+    // Cancellation and the time budget both end the running commands.
+    const abort = new AbortController();
+    const stop = () => abort.abort();
+    const timer = setTimeout(stop, this.deps.budgetMs);
+    const cancellation = token.onCancellationRequested?.(stop);
+
+    try {
+      // Fetch relationships via CLI (with caching)
+      const relationships = await this.fetchRelationships(
+        symbolAtPosition.id,
+        abort.signal,
+      );
+      if (!relationships || relationships.length === 0) {
+        return null;
+      }
+      if (token.isCancellationRequested) return null;
+
+      // Fetch entity details for each relationship
+      const entities = await this.fetchEntityDetails(
+        relationships,
+        token,
+        abort.signal,
+      );
+      if (token.isCancellationRequested) return null;
+
+      // Build hover markdown using injected dependency
+      const markdown = this.deps.buildMarkdown(
+        {
+          id: symbolAtPosition.id,
+          title: symbolAtPosition.title,
+          file: symbolAtPosition.sourceFile || "",
+          line: symbolAtPosition.sourceLine || 0,
+        },
+        entities,
+      );
+
+      // Only the hover's own command link may run.
+      const md = new vscode.MarkdownString(markdown);
+      md.isTrusted = { enabledCommands: ["kibi.browseLinkedEntities"] };
+
+      return new vscode.Hover(md);
+    } finally {
+      clearTimeout(timer);
+      cancellation?.dispose();
     }
-    if (token.isCancellationRequested) return null;
-
-    // Fetch entity details for each relationship
-    const entities = await this.fetchEntityDetails(relationships, token);
-    if (token.isCancellationRequested) return null;
-
-    // Build hover markdown using injected dependency
-    const markdown = this.deps.buildMarkdown(
-      {
-        id: symbolAtPosition.id,
-        title: symbolAtPosition.title,
-        file: symbolAtPosition.sourceFile || "",
-        line: symbolAtPosition.sourceLine || 0,
-      },
-      entities,
-    );
-
-    // Create markdown string with isTrusted: true to enable command links
-    const md = new vscode.MarkdownString(markdown);
-    md.isTrusted = true;
-
-    return new vscode.Hover(md);
   }
 
   private async fetchRelationships(
     symbolId: string,
+    signal: AbortSignal,
   ): Promise<Array<{ type: string; from: string; to: string }> | null> {
     const cacheKey = `rel:${symbolId}`;
     const cached = this.sharedCache.get(cacheKey);
@@ -133,54 +167,37 @@ export class KibiHoverProvider implements vscode.HoverProvider {
       return cached.data;
     }
 
-    // Check inflight requests to avoid duplicate calls
-    const existing = this.sharedCache.getInflight(cacheKey);
-    if (existing) {
-      return existing;
-    }
-
-    const promise = this.queryRelationshipsViaCli(symbolId);
-    this.sharedCache.setInflight(cacheKey, promise);
-
     try {
-      const data = await promise;
+      const data = await this.queryRelationshipsViaCli(symbolId, signal);
       if (data) {
         this.sharedCache.set(cacheKey, { data, timestamp: Date.now() });
       }
       return data;
     } catch {
       return null;
-    } finally {
-      this.sharedCache.deleteInflight(cacheKey);
     }
   }
 
   private async queryRelationshipsViaCli(
     symbolId: string,
-  ): Promise<Array<{ type: string; from: string; to: string }>> {
-    try {
-      const output = this.deps.execCli(
-        `bun run packages/cli/bin/kibi query --relationships ${symbolId} --format json`,
-        {
-          cwd: this.workspaceRoot,
-          encoding: "utf8",
-          timeout: 10000,
-          stdio: ["ignore", "pipe", "ignore"],
-        },
-      );
-      return JSON.parse(output) as Array<{
-        type: string;
-        from: string;
-        to: string;
-      }>;
-    } catch {
-      return [];
-    }
+    signal: AbortSignal,
+  ): Promise<Array<{ type: string; from: string; to: string }> | null> {
+    const output = await queryKibi<
+      Array<{ type: string; from: string; to: string }>
+    >(
+      ["query", "--relationships", symbolId, "--format", "json"],
+      this.workspaceRoot,
+      this.deps.execCli,
+      signal,
+    );
+    // An aborted query says nothing about the symbol, so it is not cached.
+    return output ?? (signal.aborted ? null : []);
   }
 
   private async fetchEntityDetails(
     relationships: Array<{ type: string; from: string; to: string }>,
     token: vscode.CancellationToken,
+    signal: AbortSignal,
   ): Promise<EntityDetails[]> {
     // Extract unique entity IDs from relationships
     const entityIds = new Set<string>();
@@ -189,14 +206,20 @@ export class KibiHoverProvider implements vscode.HoverProvider {
       entityIds.add(rel.to);
     }
 
-    // Fetch details for each entity
+    // Fetch details a few at a time; past the budget, show what has arrived.
+    const ids = [...entityIds];
     const entities: EntityDetails[] = [];
-    for (const id of entityIds) {
+    for (let start = 0; start < ids.length; start += ENTITY_QUERY_BATCH) {
       if (token.isCancellationRequested) return [];
+      if (signal.aborted) break;
 
-      const entity = await this.fetchEntityById(id);
-      if (entity) {
-        entities.push(entity);
+      const batch = await Promise.all(
+        ids
+          .slice(start, start + ENTITY_QUERY_BATCH)
+          .map((id) => this.fetchEntityById(id, signal)),
+      );
+      for (const entity of batch) {
+        if (entity) entities.push(entity);
       }
     }
 
@@ -205,6 +228,7 @@ export class KibiHoverProvider implements vscode.HoverProvider {
 
   private async fetchEntityById(
     entityId: string,
+    signal: AbortSignal,
   ): Promise<EntityDetails | null> {
     const cacheKey = `entity:${entityId}`;
     const cached = this.entityDetailsCache.get(cacheKey);
@@ -213,74 +237,43 @@ export class KibiHoverProvider implements vscode.HoverProvider {
       return cached.data;
     }
 
-    // Check inflight requests to avoid duplicate calls
-    const existing = this.entityInflight.get(cacheKey);
-    if (existing) {
-      return existing;
-    }
-
-    const promise = this.queryEntityViaCli(entityId);
-    this.entityInflight.set(cacheKey, promise);
-
     try {
-      const data = await promise;
-      this.entityDetailsCache.set(cacheKey, { data, timestamp: Date.now() });
+      const data = await this.queryEntityViaCli(entityId, signal);
+      if (data || !signal.aborted) {
+        this.entityDetailsCache.set(cacheKey, { data, timestamp: Date.now() });
+      }
       return data;
     } catch {
       return null;
-    } finally {
-      this.entityInflight.delete(cacheKey);
     }
   }
 
   private async queryEntityViaCli(
     entityId: string,
+    signal: AbortSignal,
   ): Promise<EntityDetails | null> {
-    try {
-      // Extract entity type from ID prefix (e.g., REQ-001 -> req)
-      const typeMatch = entityId.match(/^([A-Z]+)-/);
-      if (!typeMatch) return null;
+    const entityType = Object.entries(ENTITY_TYPES).find(([prefix]) =>
+      entityId.startsWith(`${prefix}-`),
+    )?.[1];
+    if (!entityType) return null;
 
-      const typePrefix = typeMatch[1];
-      if (typePrefix === undefined) return null;
-      const typeMap: Record<string, string> = {
-        REQ: "req",
-        SCEN: "scenario",
-        TEST: "test",
-        ADR: "adr",
-        FLAG: "flag",
-        EVENT: "event",
-        SYM: "symbol",
-      };
+    const parsed = await queryKibi<CliEntity | CliEntity[]>(
+      ["query", entityType, "--id", entityId, "--format", "json"],
+      this.workspaceRoot,
+      this.deps.execCli,
+      signal,
+    );
 
-      const entityType = typeMap[typePrefix];
-      if (!entityType) return null;
+    // Handle both single object and array responses
+    const entity = Array.isArray(parsed) ? parsed[0] : parsed;
+    if (!entity) return null;
 
-      const output = this.deps.execCli(
-        `bun run packages/cli/bin/kibi query ${entityType} --id ${entityId} --format json`,
-        {
-          cwd: this.workspaceRoot,
-          encoding: "utf8",
-          timeout: 10000,
-          stdio: ["ignore", "pipe", "ignore"],
-        },
-      );
-
-      const parsed = JSON.parse(output);
-
-      // Handle both single object and array responses
-      const entity = Array.isArray(parsed) ? parsed[0] : parsed;
-      if (!entity) return null;
-
-      return {
-        id: entity.id || entityId,
-        type: entityType,
-        title: entity.title || "",
-        status: entity.status || "unknown",
-        tags: Array.isArray(entity.tags) ? entity.tags : [],
-      };
-    } catch {
-      return null;
-    }
+    return {
+      id: entity.id || entityId,
+      type: entityType,
+      title: entity.title || "",
+      status: entity.status || "unknown",
+      tags: Array.isArray(entity.tags) ? entity.tags : [],
+    };
   }
 }

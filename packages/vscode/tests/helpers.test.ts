@@ -398,8 +398,8 @@ describe("buildHoverMarkdown", () => {
       },
     ];
     const result = buildHoverMarkdown(symbolInfo, entities);
-    expect(result).toContain("Requirement with & special <chars>");
-    expect(result).toContain("tag-with-dash, tag_with_underscore");
+    expect(result).toContain("Requirement with \\& special \\<chars\\>");
+    expect(result).toContain("tag-with-dash, tag\\_with\\_underscore");
   });
 
   test("unknown entity types and empty tags use fallback formatting", () => {

@@ -430,3 +430,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-1684282f375b
+  - type: implements
+    from: SYM-hover-provider-kibi-hover-provider-provide-hover
+    to: REQ-vscode-hover-no-command-links-from-kb-text
+    created_at: 2026-12-24T14:37:47.250Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-926f5f05e03b
+  - type: covered_by
+    from: SYM-hover-provider-kibi-hover-provider-provide-hover
+    to: TEST-e2e-vscode-extension-lifecycle
+    created_at: 2026-12-24T14:37:47.272Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-964b0fbf62d8
