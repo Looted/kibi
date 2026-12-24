@@ -70551,3 +70551,83 @@ symbols:
         target: TEST-bootstrap-local-semantic-offer
       - type: implements
         target: REQ-bootstrap-planning-offer-getkibi-plugin-local
+  - id: SYM-ci-cancelled-run-conditions
+    title: Job and step conditions (.github/workflows/ci.yml)
+    status: active
+    sourceFile: .github/workflows/ci.yml
+    symbol_role: config
+    granularity_reason: config-artifact
+    tags:
+      - ci
+    origin:
+      kind: agent
+      recorded_at: 2026-12-24T13:48:47.129Z
+    relationships:
+      - type: covered_by
+        target: TEST-ci-required-checks-workflow-contract
+      - type: implements
+        target: REQ-ci-cancelled-run-stops
+  - id: SYM-proof-cancelled-run-conditions
+    title: Job and step conditions (.github/workflows/proof.yml)
+    status: active
+    sourceFile: .github/workflows/proof.yml
+    symbol_role: config
+    granularity_reason: config-artifact
+    tags:
+      - ci
+    origin:
+      kind: agent
+      recorded_at: 2026-12-24T13:48:51.949Z
+    relationships:
+      - type: covered_by
+        target: TEST-ci-required-checks-workflow-contract
+      - type: implements
+        target: REQ-ci-cancelled-run-stops
+  - id: SYM-release-pack-cancelled-run-conditions
+    title: Job and step conditions (.github/workflows/release-pack.yml)
+    status: active
+    sourceFile: .github/workflows/release-pack.yml
+    symbol_role: config
+    granularity_reason: config-artifact
+    tags:
+      - ci
+    origin:
+      kind: agent
+      recorded_at: 2026-12-24T13:48:56.647Z
+    relationships:
+      - type: covered_by
+        target: TEST-ci-required-checks-workflow-contract
+      - type: implements
+        target: REQ-ci-cancelled-run-stops
+  - id: SYM-release-smoke-cancelled-run-conditions
+    title: Job and step conditions (.github/workflows/release-smoke.yml)
+    status: active
+    sourceFile: .github/workflows/release-smoke.yml
+    symbol_role: config
+    granularity_reason: config-artifact
+    tags:
+      - ci
+    origin:
+      kind: agent
+      recorded_at: 2026-12-24T13:49:01.152Z
+    relationships:
+      - type: covered_by
+        target: TEST-ci-required-checks-workflow-contract
+      - type: implements
+        target: REQ-ci-cancelled-run-stops
+  - id: SYM-swipl-build-cancelled-run-conditions
+    title: Job and step conditions (.github/workflows/swipl-build.yml)
+    status: active
+    sourceFile: .github/workflows/swipl-build.yml
+    symbol_role: config
+    granularity_reason: config-artifact
+    tags:
+      - ci
+    origin:
+      kind: agent
+      recorded_at: 2026-12-24T13:49:06.363Z
+    relationships:
+      - type: covered_by
+        target: TEST-ci-required-checks-workflow-contract
+      - type: implements
+        target: REQ-ci-cancelled-run-stops

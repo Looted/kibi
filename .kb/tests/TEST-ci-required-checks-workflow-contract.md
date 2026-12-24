@@ -1,5 +1,5 @@
 ---
-title: Kibi's CI workflows report one aggregate check each and run the search gates before proof
+title: Kibi's CI workflows report one aggregate check each, stop when cancelled and run the search gates before proof
 status: passing
 priority: should
 tags:
@@ -21,17 +21,17 @@ id: TEST-ci-required-checks-workflow-contract
 type: test
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-e19e0f26b62dca23705c5da6
+    receipt_id: PR-ca25264e9acc14fbf5f1dede
     test_id: TEST-ci-required-checks-workflow-contract
     scope: end_to_end
     outcome: passed
-    code_snapshot: 64a062107979b17e36965dc907f9940d433b62428f04561a2ea9bbd5fce16089
-    environment_hash: 6cc12bd2fec15dad69d6dc23d8b4b43c178ccac5c1d2205b2f3d064c00c8d760
-    started_at: '2026-12-24T04:45:34.271Z'
-    finished_at: '2026-12-24T05:05:38.551Z'
-    artifact_digest: 6dcae24450e9309c059eab966fba271a767424beae93207a08cd95f623c82cde
+    code_snapshot: c7f9beb1461bf29d1d01b4139157305c6b350ff88cf4a82fbf973a84386d6652
+    environment_hash: 0cc9b1056827c082ba7fde13e12a6fc34fc4f1aaab90a190610d3107646ae956
+    started_at: '2026-12-24T13:59:17.960Z'
+    finished_at: '2026-12-24T13:59:18.116Z'
+    artifact_digest: 43d3879b79fa66c4190ccf33d906eb305e2be96da80f6a49d3ba0a5056889528
     contract_hash: 7d940f37cd71f28694d8d9a000079df025ed4aa1649757437b7bca94743131e1
-    binding_hash: 9f3a53c509875989b7cb7d3a1107c46f92e858524cebb97b4f09eaa1912dda45
+    binding_hash: f2a7c9042e25670a856bffd846b4532ae9277f14107cf99412cae6a044473bc8
     fingerprint: d0c39b8ea8803613910a805775e4169fa416eb1562709dfbdbc738cbb516ec6d
     fingerprint_components:
       contract: 7d940f37cd71f28694d8d9a000079df025ed4aa1649757437b7bca94743131e1

@@ -287,7 +287,7 @@ describe("the bundled-runtime smoke proves the run with no SWI-Prolog", () => {
     expect(before).toBeLessThan(download);
     const last = steps[steps.length - 1];
     expect(last?.run).toContain("command -v swipl");
-    expect(last?.if).toBe("always()");
+    expect(last?.if).toBe("${{ !cancelled() }}");
   });
 
   test("never installs SWI-Prolog by any route", () => {
@@ -346,7 +346,7 @@ describe("the README quick start is followed literally on every launch platform"
     expect(before).toBeLessThan(download);
     const last = steps[steps.length - 1];
     expect(last?.run).toContain("command -v swipl");
-    expect(last?.if).toBe("always()");
+    expect(last?.if).toBe("${{ !cancelled() }}");
     expect(commands(job as never).join("\n")).not.toMatch(
       /\b(brew|apt|apt-get|dnf|yum|pip)\b|ci-install-swi-prolog/,
     );
