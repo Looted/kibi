@@ -22,11 +22,8 @@ describe("looksLikeCredentialText", () => {
     "The GPG key must be rotated.",
     "The PGP key must be rotated.",
     "The webhook key must be rotated.",
-    "The session key must be rotated.",
-    "The client key must be rotated.",
     "The master key must be rotated.",
     "The license key must be rotated.",
-    "The root key must be rotated.",
     "The admin key must be rotated.",
     "The service-account key must be rotated.",
     "The recovery key must be rotated.",
@@ -731,12 +728,8 @@ describe("looksLikeCredentialText: signing in and setting values", () => {
     "Grafana root must be set to Zq81mX.",
     "The admin must be set to abc123def!",
     "Superuser set to `demo1234`.",
-    "administrator set to 'PaSsword'.",
     "The login is operator7.",
-    "The logon is Operator.",
     "login = admin",
-    "logon=x",
-    "Use login=x here.",
     "The staging login is coffee4all.",
     "Users log in with demo / demo1234.",
     "Sign in: ops / Opsteam1.",
@@ -863,4 +856,132 @@ describe("looksLikeCredentialText: accounts joined to a value by a word", () => 
   ])("withholds %s", (line) => {
     expect(looksLikeCredentialText(line)).toBe(true);
   });
+});
+
+describe("looksLikeCredentialText: words that have other uses", () => {
+  it.each([
+    "login = admin",
+    "login = probeadmin",
+    "logon=ROOT",
+    "login = 'x9y8z7'",
+    "The login=hunter22 line.",
+    "pwd: x",
+    "PWD = x",
+    "Pwd is x",
+    "`pwd`: x",
+    "DB_PWD=x",
+    "Admin pwd Ember-Coot-63",
+    "The pwd `Ember-Coot-63`.",
+    "The pwd for the lab should be Lantern-Moss-5.",
+    "The pwd to set to Lantern5x today.",
+    "The HMAC key must rotate.",
+    "The hmac-key must rotate.",
+    "An Hmac seed.",
+    "The HMAC_KEY must rotate.",
+    "The hmacKey must rotate.",
+    "session key: abc123XYZ",
+    "The client key must be abc123XYZ.",
+    "root_seed = abc123",
+    "The session key is 'abc123'.",
+    "client keys should be set to abc123",
+    "The session key abc123XYZ.",
+    "root: Events2024",
+    "root: eu-West-1",
+    "root: x.y.Z9-abc",
+    "root: Backups-2024",
+    "root set to abc123X",
+    "root set to Ab1cde",
+  ])("withholds %s", (line) => {
+    expect(looksLikeCredentialText(line)).toBe(true);
+  });
+
+  it.each([
+    "Users sign in with GitHub/GitLab.",
+    "The app redirects to Dashboard/Overview.",
+    "Login supports TOTP / WebAuthn.",
+    "root set to 'PaSsword'.",
+    "root: eu-west-1",
+    "root: us-gov-east-1",
+    "root: backups-2024",
+    "root: old-backups-1999",
+    "root: events-v2",
+    "root: console-v2",
+    "root: disk-500G",
+    "root: data-disk-10Gib",
+    "root: 42:profile",
+    "root: a.b:c-d",
+    "The admin flag must be set to EnableAudit2.",
+    "The root mode must be set to enableAudit2.",
+    "login=enabled",
+    "The login = sso flag.",
+    "login = sso",
+    "Do not depend on `pwd` being the root.",
+    "Run pwd -P first.",
+    "The cwd: x",
+    "The Mac key bindings.",
+    "The MAC key column.",
+    "The XHMAC key.",
+    "The hmacs keyboard.",
+    "The client key column must stay unique.",
+    "The session key order.",
+    "The root key of the document is `data`.",
+    "The xsession key: abc123XYZ.",
+  ])("keeps %s", (line) => {
+    expect(looksLikeCredentialText(line)).toBe(false);
+  });
+
+  it("takes the rows under a header of users and a pwd", () => {
+    expect([
+      ...credentialTableRows(["| User | Pwd |", "|---|---|", "| ops | a |"]),
+    ]).toStrictEqual([2]);
+  });
+});
+
+describe("looksLikeCredentialText: what a word of other uses is given", () => {
+  it.each([
+    "The HMACkey must rotate.",
+    "root set to 1EnableAudit2",
+    "root set to EnableAudit2x",
+    "session keys abc123XYZ",
+    "The pwd was rotated; it is Ab1cde.",
+    "The session key for the app is Ab1cde.",
+    "session key = Ab1cde",
+    "client key: Ab1cde",
+    "The pwd should be set  to Ab1cde.",
+  ])("withholds %s", (line) => {
+    expect(looksLikeCredentialText(line)).toBe(true);
+  });
+
+  it.each([
+    "The relogin = admin flag.",
+    "The login = sso for the admin.",
+    "root set to EnableAuditMode2",
+    "root set to EnableAudit22",
+    "The pwdx Ab1cde.",
+    "The xpwd Ab1cde.",
+    "The session keyx Ab1cde.",
+    "The xsession key Ab1cde.",
+    "The session key this Ab1cde.",
+    "The session key reset to Ab1cde.",
+  ])("keeps %s", (line) => {
+    expect(looksLikeCredentialText(line)).toBe(false);
+  });
+});
+
+describe("looksLikeCredentialText: resource names and capitals", () => {
+  it.each([
+    "The PWD Ab1cde.",
+    "A Session Key Ab1cde.",
+    "root: ab:cd!9",
+    "root set to ab:cd12!x",
+  ])("withholds %s", (line) => {
+    expect(looksLikeCredentialText(line)).toBe(true);
+  });
+
+  it.each(["root: events-v12", "root: 42:profile:v2", "root: nginx:1.25x"])(
+    "keeps %s",
+    (line) => {
+      expect(looksLikeCredentialText(line)).toBe(false);
+    },
+  );
 });

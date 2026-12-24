@@ -32,7 +32,6 @@ const NAMES = [
   "toor",
   "rootroot",
   "adminadmin",
-  "pwd",
   "secret",
   "cred(?:ential)?",
   "token",
@@ -62,18 +61,14 @@ const KEY_KINDS = [
   "gpg",
   "pgp",
   "webhook",
-  "session",
-  "client",
   "master",
   "licen[cs]e",
-  "root",
   "admin",
   "service[\\s_-]?account",
   "recovery",
   "unseal",
   "auth",
   "authentication",
-  "h?mac",
   "cipher",
   "aes",
   "rsa",
@@ -92,6 +87,10 @@ const NAMED_IN_PROSE_RES = [
     `(?<![A-Za-z])(?:${KEY_KINDS.join("|")})[\\s_-]?(?:key|seed)s?(?![a-z])`,
     "i",
   ),
+  // Only spelled as the algorithm: "Mac key bindings" are keyboard shortcuts.
+  /(?<![A-Za-z])(?:HMAC|Hmac|hmac)[\s_-]?(?:[Kk]ey|KEY|[Ss]eed)s?(?![a-z])/,
+  // "pwd" alone is a shell command, so it counts only where it is assigned.
+  /(?<![A-Za-z])[Pp](?:wd|WD)["'`*]*\s*(?:[:=]|is\b)/,
   /(?<![A-Za-z])key(?:[\s-]?pairs?|[\s-]?files?|[\s-]?stores?)(?![a-z])/i,
   // "_auth=", "auth: …" and "Authorization: …"; not "OAuth" or "authentication".
   /(?<![A-Za-z-])(?:auth(?![a-z-])|authorization\s*:)/i,
@@ -108,8 +107,21 @@ const BARE_KEY_VALUE_RE =
 // second half is a strong secret; a credential word is matched by itself.
 const SIGN_IN_RE =
   /(?<![A-Za-z-])(?:log(?:s|ged|ging)?[\s-]?[io]n|sign(?:s|ed|ing)?[\s-]?(?:in|on)|authenticat(?:e|es|ed|ing)|wi-?fi)(?![a-z]|-[a-z]{3})/i;
-// "login = admin" assigns a login; "login is …" does so with a strong secret.
-const LOGIN_ASSIGNED_RE = /(?<![A-Za-z])log[io]n\s*=\s*[^\s=]/i;
+// "login = …", "login is …", "pwd …" and a client, session or root key give a
+// secret only when what follows is a strong one: these words have other uses.
+const LOGIN_ASSIGNED_RE = /(?<![A-Za-z])log[io]n\s*=\s*["'`*]*([^\s"'`*,;|]+)/i;
+// An account's name assigned as the login is one too, "login = probeadmin".
+const LOGIN_AS_ACCOUNT_RE =
+  /(?<![A-Za-z])log[io]n\s*=\s*["'`*]*[\w.-]*(?:admin|root)/i;
+// What such a word is given: what follows it, or follows a later "=", ":",
+// "is", "be" or "set to".
+const GIVEN =
+  "(?![a-z])(?:.*?(?:[:=]|\\b(?:(?:be\\s+)?set\\s+to|is|be)\\b))?[\"'`*_\\s]*([^\\s\"'`*,;|]+)";
+const PWD_THEN_RE = new RegExp(`(?<![A-Za-z])pwd${GIVEN}`, "i");
+const OTHER_KEY_RE = new RegExp(
+  `(?<![A-Za-z])(?:client|session|root)[\\s_-]?(?:key|seed)s?${GIVEN}`,
+  "i",
+);
 const LOGIN_IS_RE = /(?<![A-Za-z])log[io]n\s+is\s+["'`*]*([^\s"'`*,;|]+)/i;
 // "root must be set to …": withheld when the value is a strong secret.
 const ACCOUNT_SET_TO_RE =
@@ -147,7 +159,13 @@ const STOCK_LOGIN_RE = /(?<!\p{L})ubnt\s*\/\s*ubnt(?!\p{L})/iu;
 // path or "key=value".
 const SECRET_SHAPE_RE = /[\d!@#$%^&+=~]/;
 const NOT_A_SECRET_RE =
-  /^(?:\d{1,5}|v\d+|v?\d+(?:\.\d+)+(?:[-+][\w.]+)?|\d+(?:\.\d+)?(?:ms|s|m|h|d|x|%|[kmgt]i?b)|\d+-[a-z][a-z.]*|[a-z]+\d+(?:\.\d+)+|\d{4}-?\d\d-?\d\d(?:[-_.t][\w.:+-]*)?|git-[\da-f]{6,40}|(?=\d*[a-f])[\da-f]{7,40}|[a-z][\w.-]*:(?:v?\d[\w.-]*|latest)|[a-z_][\w.-]*=.+)$|\//i;
+  /^(?:\d{1,5}|v\d+|v?\d+(?:\.\d+)+(?:[-+][\w.]+)?|\d+(?:\.\d+)?(?:ms|s|m|h|d|x|%|[kmgt]i?b)|\d+-[a-z][a-z.]*|[a-z]+\d+(?:\.\d+)+|\d{4}-?\d\d-?\d\d(?:[-_.t][\w.:+-]*)?|git-[\da-f]{6,40}|(?=\d*[a-f])[\da-f]{7,40}|[a-z_][\w.-]*=.+)$|\//i;
+// Names of resources: a region, or words ending in a year, a version or a size;
+// and a key path, "42:profile".
+const RESOURCE_NAME_RE =
+  /^(?:[a-z]{2}(?:-gov)?-[a-z]+-\d|[a-z]+(?:-[a-z]+)*-(?:(?:19|20)\d\d|v\d+|\d+[KMGTkmgt]i?[Bb]?)|[\w.-]+(?::[\w.-]+)+)$/;
+// A setting's name in CamelCase, "EnableAudit2".
+const SETTING_NAME_RE = /^[A-Z]?[a-z]+(?:[A-Z][a-z]+)+\d*$/;
 // A tool or protocol and its major version, "helm3".
 const TOOL_VERSION_RE =
   /^(?:helm|python|pip|node|java|jdk|php|ruby|perl|go|vue|gcc|clang|yarn|npm|sha|md|ipv|oauth|http|utf|base|web|es|py)\d{1,2}$/i;
@@ -157,15 +175,26 @@ const SIGNED_IN_WITH_RE =
 const ACCOUNT_THEN_RE =
   /(?<![A-Za-z])(?:admin|administrator|root|superuser)\s+["'`*]*([^\s"'`*,;|]+)/gi;
 
-/** A secret's second half: more than a digit or a symbol among letters. */
+/** True when a value reads as something other than a secret. */
+function isPlainValue(value: string): boolean {
+  return [NOT_A_SECRET_RE, RESOURCE_NAME_RE, TOOL_VERSION_RE].some((pattern) =>
+    pattern.test(value),
+  );
+}
+
+/** Letters and digits in six characters or more; capitals alone say nothing. */
 function isStrongSecret(value: string): boolean {
   return (
     value.length >= 6 &&
-    !NOT_A_SECRET_RE.test(value) &&
-    !TOOL_VERSION_RE.test(value) &&
-    ((/\p{Ll}/u.test(value) && /\p{Lu}/u.test(value)) ||
-      (/[a-z]/i.test(value) && /\d/.test(value)))
+    !isPlainValue(value) &&
+    /[a-z]/i.test(value) &&
+    /\d/.test(value)
   );
+}
+
+/** The value a pattern captures on the line; "undefined" is no secret. */
+function captured(pattern: RegExp, line: string): string {
+  return trimmed(String(pattern.exec(line)?.[1]));
 }
 
 /** A value without the sentence's closing punctuation. */
@@ -183,8 +212,7 @@ function holdsSignInSecret(line: string): boolean {
   const rest = line.slice(signIn.index + signIn[0].length);
   return [SIGNED_IN_WITH_RE, ACCOUNT_THEN_RE].some((pattern) =>
     [...rest.matchAll(pattern)].some((match) => {
-      const value = trimmed(match[1] as string);
-      return /\d/.test(value) && isStrongSecret(value);
+      return isStrongSecret(trimmed(match[1] as string));
     }),
   );
 }
@@ -224,8 +252,7 @@ function holdsAccountPair(line: string): boolean {
     // Words join more than logins ("users deploy with k8s"): the first half
     // must be an account's name or be said to be one.
     if (!written && !isAccount && !LINK_RE.test(before)) return false;
-    if (SECRET_SHAPE_RE.test(second))
-      return !NOT_A_SECRET_RE.test(second) && !TOOL_VERSION_RE.test(second);
+    if (SECRET_SHAPE_RE.test(second)) return !isPlainValue(second);
     const same = first.toLowerCase() === second.toLowerCase();
     // "using admin and admin".
     if (same && isAccount && SIGN_IN_RE.test(before)) return true;
@@ -247,7 +274,7 @@ const ACCOUNT_COLUMN_RE =
 const FOREIGN_ACCOUNT_COLUMN_RE =
   /(?<!\p{L})(?:benutzer|usu[aá]rio|utilisateur|utent[ei]|gebruiker|użytkowni[kc]|användar|käyttäjä|пользовател|kullanıcı)|ユーザ|用户|用戶|사용자/iu;
 // "clave" alone is no credential in prose, but it is one over a column.
-const PASSWORD_COLUMN_RE = /(?<!\p{L})(?:pass|pw|clave)(?!\p{L})/iu;
+const PASSWORD_COLUMN_RE = /(?<!\p{L})(?:pass|pw|pwd|clave)(?!\p{L})/iu;
 const DIVIDER_ROW_RE = /^\s*\|?(?:\s*:?-+:?\s*\|)+(?:\s*:?-+:?)?\s*$/;
 
 /**
@@ -309,6 +336,11 @@ function holdsRandomRun(text: string): boolean {
   );
 }
 
+/** A strong secret, and not the name of a setting. */
+function isSecretSetTo(value: string): boolean {
+  return isStrongSecret(value) && !SETTING_NAME_RE.test(value);
+}
+
 /**
  * True when a documentation heading or line may write out a credential: it
  * names one, signs in with something that reads as a value, or holds an issued
@@ -331,10 +363,11 @@ export function looksLikeCredentialText(text: string): boolean {
     PW_VALUE_RE.test(plain) ||
     BARE_KEY_VALUE_RE.test(text) ||
     STOCK_LOGIN_RE.test(plain) ||
-    LOGIN_ASSIGNED_RE.test(plain) ||
-    [LOGIN_IS_RE, ACCOUNT_SET_TO_RE].some((pattern) =>
-      isStrongSecret(trimmed(pattern.exec(plain)?.[1] ?? "")),
+    LOGIN_AS_ACCOUNT_RE.test(plain) ||
+    [LOGIN_ASSIGNED_RE, LOGIN_IS_RE, PWD_THEN_RE, OTHER_KEY_RE].some(
+      (pattern) => isStrongSecret(captured(pattern, plain)),
     ) ||
+    isSecretSetTo(captured(ACCOUNT_SET_TO_RE, plain)) ||
     holdsRandomRun(text)
   );
 }

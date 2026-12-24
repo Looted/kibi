@@ -245,6 +245,8 @@ describe("kibi plan-bootstrap and documentation that holds credentials", () => {
       ["The MQTT broker must keep changeme in dev.", "keep changeme"],
       ["The test tenant cred must be Saffron-Vole-12.", "Saffron-Vole"],
       ["Пароль администратора must be Sosna-Volk-6.", "Sosna-Volk"],
+      ["The clave must be Roble-Nube-9.", "Roble-Nube"],
+      ["The パスワード must be Sakura-Kumo-3.", "Sakura-Kumo"],
     ] as const;
     const data = planFor([
       "# Lab appliances",
@@ -273,6 +275,27 @@ describe("kibi plan-bootstrap and documentation that holds credentials", () => {
       "The admin image must be admin:git-3f2a9c1 after each merge.",
     ];
     const data = planFor(["# Services", "", ...rules]);
+
+    const answer = JSON.stringify(data);
+    // A rule is planned, or named by its line in a diagnostic for authoring.
+    for (const index of rules.keys())
+      expect(answer).toContain(`docs/operations.md#L${index + 3}`);
+    expect(data.suppressedCandidates).toEqual([]);
+  });
+
+  test("plans rules that use a credential's other meanings", () => {
+    const rules = [
+      "Users must sign in with GitHub/GitLab through the broker.",
+      "The Wi-Fi settings page must link to Network/Advanced options.",
+      "The deploy account must be team-ops/eu-west-1 for all stacks.",
+      "The user topic must be user/events-v2 in Kafka.",
+      "The admin flag must be set to EnableAudit2 on every cluster.",
+      "The feature flag login=enabled must be removed after launch.",
+      "The deploy script must not depend on `pwd` being the repo root.",
+      "The Mac key bindings must mirror the Windows ones.",
+      "The session key order must be stable across restarts.",
+    ];
+    const data = planFor(["# Platform", "", ...rules]);
 
     const answer = JSON.stringify(data);
     // A rule is planned, or named by its line in a diagnostic for authoring.
