@@ -138,4 +138,69 @@ describe("kibi plan-bootstrap and documentation that holds credentials", () => {
     for (const rule of rules) expect(answer).toContain(rule.slice(0, -1));
     expect(data.suppressedCandidates).toEqual([]);
   });
+
+  test("withholds a value however the rule words it", () => {
+    const written = [
+      ["The password must be: bluebird", "bluebird"],
+      ["The admin password must be hunter-two.", "hunter-two"],
+      [
+        "The encryption passphrase must be the quick brown fox.",
+        "quick brown fox",
+      ],
+      ["MySQL root must be set to rootroot.", "rootroot"],
+      ["Engineers must log in as root with toor.", "toor"],
+      [
+        "The database user app must authenticate with AppPass2024.",
+        "AppPass2024",
+      ],
+      ["The Grafana admin password must be grafana-admin.", "grafana-admin"],
+      ["The Postgres superuser password is to remain sunflower.", "sunflower"],
+      [
+        "Operators authenticate to the console with the passcode mango-tango.",
+        "mango-tango",
+      ],
+      ["The SFTP password shall match Orchid.", "Orchid"],
+      [
+        "Set the passphrase to correct horse battery staple.",
+        "horse battery staple",
+      ],
+      ["The break-glass account password: `Umbrella`.", "Umbrella"],
+    ] as const;
+    const data = planFor(["# Runbook", "", ...written.map(([line]) => line)]);
+
+    const answer = JSON.stringify(data);
+    for (const [, secret] of written) expect(answer).not.toContain(secret);
+    expect(
+      (data.suppressedCandidates as Json[]).map((entry) => entry.sourcePath),
+    ).toEqual(
+      // Only a must, shall or should line would have become a candidate.
+      written.flatMap(([line], index) =>
+        /\b(must|shall|should)\b/i.test(line)
+          ? [`docs/operations.md#L${index + 3}`]
+          : [],
+      ),
+    );
+  });
+
+  test("keeps rules that only describe a credential", () => {
+    const rules = [
+      "The API key must be Base62.",
+      "The credential must be WebAuthn.",
+      "The secret must be 256-bit.",
+      "The API key must be 32-character hex.",
+      "The password must be ASCII.",
+      "The password must be transmitted only over TLS.",
+      "Secrets must be excluded from container images.",
+      "The API key must be tied to a single project.",
+      "Passwords must be a minimum of 15 characters.",
+      "The password must be hashed with Argon2id before storage.",
+      "The client secret must be stored in AWS Secrets Manager.",
+      "The secret must be injected via Kubernetes secrets.",
+    ];
+    const data = planFor(["# Security", "", ...rules]);
+
+    const answer = JSON.stringify(data);
+    for (const rule of rules) expect(answer).toContain(rule.slice(0, -1));
+    expect(data.suppressedCandidates).toEqual([]);
+  });
 });
