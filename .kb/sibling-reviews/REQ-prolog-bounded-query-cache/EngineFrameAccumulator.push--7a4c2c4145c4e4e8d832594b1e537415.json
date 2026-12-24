@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-prolog-bounded-query-cache",
+  "sourceFile": "packages/cli/src/engine.ts",
+  "symbol": "EngineFrameAccumulator.push",
+  "verdict": "not_applicable",
+  "note": "Reassembles socket chunks into engine frames; it retains no read query answers of its own.",
+  "statementHash": "sha256:04361670f2dc28c6410c0ba70b41bcc3376b2affe788878388c7a3088055d915",
+  "codeHash": "sha256:d70fe3428257bc281f1da2f5dd973ac096b0813356bba17c12dd7eb9c2b4e96f",
+  "recordedAt": "2026-12-23T19:47:53.459Z"
+}

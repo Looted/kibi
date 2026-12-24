@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-sync-delta-compilation",
+  "sourceFile": "packages/cli/src/engine.ts",
+  "symbol": "runtimeDirectory",
+  "verdict": "not_applicable",
+  "note": "Resolves the private directory holding engine sockets; it compiles no source and publishes no store generation.",
+  "statementHash": "sha256:0f580228d2ba334157d1866dc67f3829fcad1b539ace94a9b7d03bcc21f6156c",
+  "codeHash": "sha256:dc198c407bb5188b675f9bcf2c0e5a664b04fac420b50e0a5274c118fbc5b85e",
+  "recordedAt": "2026-12-23T19:47:53.459Z"
+}

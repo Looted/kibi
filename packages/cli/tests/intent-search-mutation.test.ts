@@ -1,5 +1,12 @@
 import { afterAll, beforeAll, describe, expect, spyOn, test } from "bun:test";
-import { mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import {
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  rmSync,
+  utimesSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import {
@@ -19,7 +26,6 @@ import {
   queryGraphEdges,
   questionPaths,
   rankIntentEntities,
-  readBodies,
   relativizeQuestionPaths,
   scoreEntity,
   sourceMatches,
@@ -646,40 +652,6 @@ describe("scoreEntity", () => {
         null,
       ).score,
     ).toBe(1);
-  });
-});
-
-describe("readBodies", () => {
-  test("reads each Markdown source once and skips rows without one", () => {
-    const load = spyOn(ranking, "loadMarkdownBodySync").mockImplementation(
-      (source) => (source === "a.md" ? "body of a" : null),
-    );
-    try {
-      const a = { source: "a.md" };
-      const again = { source: "a.md" };
-      const none = {};
-      const numeric = { source: 5 };
-      const other = { source: "b.md" };
-      const cache = new Map<string, string | null>();
-      const bodies = readBodies([a, again, none, numeric, other], "/ws", cache);
-      expect([...bodies.entries()]).toStrictEqual([
-        [a, "body of a"],
-        [again, "body of a"],
-        [none, null],
-        [numeric, null],
-        [other, null],
-      ]);
-      expect(load.mock.calls).toStrictEqual([
-        ["a.md", "/ws"],
-        ["b.md", "/ws"],
-      ]);
-      expect([...cache.entries()]).toStrictEqual([
-        ["a.md", "body of a"],
-        ["b.md", null],
-      ]);
-    } finally {
-      load.mockRestore();
-    }
   });
 });
 
@@ -1868,5 +1840,165 @@ describe("rankIntentEntities: broad rationale ordering", () => {
     expect(raw("D")).toBeLessThan(raw("C"));
     expect(byId.get("S")?.reasons).toContain("demoted: superseded");
     expect(byId.get("D")?.reasons).toContain("demoted: deprecated");
+  });
+
+  test("rereads an edited body whose size and modification time were restored", async () => {
+    const prev = process.env[KIBI_SEARCH_TOKEN_CACHE_ENV];
+    process.env[KIBI_SEARCH_TOKEN_CACHE_ENV] = "1";
+    try {
+      const root = temp();
+      const file = path.join(root, "doc.md");
+      const found = async () =>
+        (
+          await rankIntentEntities(
+            [{ id: "D", title: "Exporter", source: "doc.md" }],
+            { query: "zebra", minScore: 0.1 },
+            root,
+          )
+        ).matches.length;
+      writeFileSync(file, "# D\n\nA zebra here.\n");
+      utimesSync(file, 1_000_000, 1_000_000);
+      expect(await found()).toBe(1);
+      await Bun.sleep(20);
+      writeFileSync(file, "# D\n\nA mango here.\n");
+      utimesSync(file, 1_000_000, 1_000_000);
+      expect(await found()).toBe(0);
+    } finally {
+      if (prev === undefined) delete process.env[KIBI_SEARCH_TOKEN_CACHE_ENV];
+      else process.env[KIBI_SEARCH_TOKEN_CACHE_ENV] = prev;
+    }
+  });
+
+  test("reuses stat-keyed token cache without reading non-matching bodies and reads matching bodies once on demand", async () => {
+    const prev = process.env[KIBI_SEARCH_TOKEN_CACHE_ENV];
+    process.env[KIBI_SEARCH_TOKEN_CACHE_ENV] = "1";
+    const mkReq = (
+      id: string,
+      title: string,
+      source?: unknown,
+      tags?: string[],
+    ) => ({
+      id,
+      type: "req",
+      title,
+      ...(tags ? { tags } : {}),
+      ...(source !== undefined ? { source } : {}),
+    });
+    try {
+      const ws = temp();
+      mkdirSync(path.join(ws, ".kb", "requirements"), { recursive: true });
+      mkdirSync(path.join(ws, ".kb", "cache"), { recursive: true });
+      const matchRel = ".kb/requirements/REQ-match.md";
+      const missRel = ".kb/requirements/REQ-miss.md";
+      const blankRel = ".kb/requirements/REQ-blank.md";
+      const writeDoc = (rel: string, id: string, title: string, body: string) =>
+        writeFileSync(
+          path.join(ws, rel),
+          `---\nid: ${id}\ntitle: ${title}\n---\n\n${body}\n`,
+        );
+      writeDoc(
+        matchRel,
+        "REQ-match",
+        "Ledger rule",
+        "Amaranthine settlement cutover.",
+      );
+      writeDoc(missRel, "REQ-miss", "Palette rule", "Monochrome contrast.");
+      writeDoc(blankRel, "REQ-blank", "Blank", "Neutral prose.");
+
+      const realLoadBody = ranking.loadMarkdownBodySync;
+      const coldSources: string[] = [];
+      const coldSpy = spyOn(ranking, "loadMarkdownBodySync").mockImplementation(
+        (source: string, rootDir: string) => {
+          coldSources.push(source);
+          return realLoadBody(source, rootDir);
+        },
+      );
+      try {
+        await rankIntentEntities(
+          [
+            mkReq("REQ-match", "Ledger rule", matchRel, ["overnight"]),
+            mkReq("REQ-alias", "Ledger alias", matchRel),
+            { source: blankRel },
+            mkReq("REQ-miss", "Palette rule", missRel),
+            {
+              id: "SYM-nonmd",
+              type: "symbol",
+              title: "Amaranthine sym",
+              source: "src/code.ts",
+            },
+            mkReq(
+              "REQ-gone",
+              "Amaranthine gone",
+              ".kb/requirements/missing.md",
+            ),
+            mkReq("REQ-nosrc", "Amaranthine nosrc", 42),
+          ],
+          { query: "amaranthine", minScore: 0.2 },
+          ws,
+          [],
+        );
+        for (const rel of [matchRel, missRel, blankRel]) {
+          expect(coldSources.filter((p) => p === rel)).toHaveLength(1);
+        }
+      } finally {
+        coldSpy.mockRestore();
+      }
+
+      const readSources: string[] = [];
+      const loadSpy = spyOn(ranking, "loadMarkdownBodySync").mockImplementation(
+        (source: string, rootDir: string) => {
+          readSources.push(source);
+          return realLoadBody(source, rootDir);
+        },
+      );
+      try {
+        const warmEntities = () => [
+          mkReq("REQ-match", "Ledger rule", matchRel, ["overnight"]),
+          mkReq("REQ-match", "Ledger rule", matchRel, ["overnight"]),
+          { source: blankRel },
+          mkReq("REQ-miss", "Palette rule", missRel),
+          mkReq("REQ-nosrc", "Amaranthine nosrc"),
+        ];
+        const runWarm = (query: string, entities = warmEntities()) =>
+          rankIntentEntities(entities, { query, minScore: 0.2 }, ws, []);
+
+        const warm = await runWarm("amaranthine");
+        expect(readSources).toStrictEqual([matchRel]);
+        expect(
+          warm.matches.find((m) => m.entity.id === "REQ-match")?.snippet,
+        ).toBe("Amaranthine settlement cutover.");
+        expect(
+          warm.matches.find((m) => m.entity.id === "REQ-nosrc")?.snippet,
+        ).toBeUndefined();
+        expect(
+          (await runWarm("ledger")).matches.map((m) => m.entity.id),
+        ).toContain("REQ-match");
+        expect(
+          (await runWarm("overnight")).matches.map((m) => m.entity.id),
+        ).toContain("REQ-match");
+
+        writeDoc(
+          matchRel,
+          "REQ-match",
+          "Ledger rule",
+          "Cobalt reconciliation.",
+        );
+        expect(
+          (await runWarm("cobalt")).matches.map((m) => m.entity.id),
+        ).toStrictEqual(["REQ-match", "REQ-match"]);
+        expect(
+          (
+            await runWarm("zephyr", [
+              mkReq("REQ-match", "Zephyr header", matchRel, ["overnight"]),
+            ])
+          ).matches.map((m) => m.entity.id),
+        ).toStrictEqual(["REQ-match"]);
+      } finally {
+        loadSpy.mockRestore();
+      }
+    } finally {
+      if (prev === undefined) delete process.env[KIBI_SEARCH_TOKEN_CACHE_ENV];
+      else process.env[KIBI_SEARCH_TOKEN_CACHE_ENV] = prev;
+    }
   });
 });
