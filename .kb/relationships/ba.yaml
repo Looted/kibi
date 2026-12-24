@@ -426,3 +426,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-d0363f76a3ed
+  - type: implements
+    from: SYM-entity-timestamps-kept-timestamps
+    to: REQ-yaml-kibi-rewrites-keep-every-timestamp
+    created_at: 2026-12-24T08:12:52.866Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-a5a8827cd777
+  - type: covered_by
+    from: SYM-entity-timestamps-kept-timestamps
+    to: TEST-yaml-rewrite-utc-timestamps
+    created_at: 2026-12-24T08:12:52.941Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-ad94673f10fe
