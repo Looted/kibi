@@ -11,6 +11,7 @@ import {
 } from "../src/cli-protocol.js";
 import { EngineQueryLimitError } from "../src/engine-limits.js";
 import {
+  LOSSY_RETRY_REASON,
   RETRY_MAX_CHARS,
   RETRY_REASON,
 } from "../src/public/operations/input-recovery.js";
@@ -149,7 +150,8 @@ describe("executeOperation", () => {
       {
         operation: "kb_status",
         input: { q: "<the query>" },
-        reason: RETRY_REASON,
+        // The unknown x is not carried, so the retry is not ready to send.
+        reason: LOSSY_RETRY_REASON,
         required: true,
       },
     ]);

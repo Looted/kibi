@@ -371,6 +371,7 @@ describe("a refusal of input with a recovery contract", () => {
     const input = { name: "a", rows: [{ label: "one" }] };
     expect(prepareOperationInput(input, formSchema(), recovery)).toStrictEqual({
       retryPartial: true,
+      retryLossy: true,
       valid: false,
       errors: [
         "label is given twice.",

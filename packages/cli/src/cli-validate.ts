@@ -182,10 +182,8 @@ export function prepareOperationInput(
             // A field given twice is the caller's to settle, and a retry the
             // schema still refuses is not the whole fix.
             retryPartial:
-              conflicts.length > 0 ||
-              lossy ||
-              !validator(canonical(retryInput).input),
-            retryLossy: lossy,
+              conflicts.length > 0 || !validator(canonical(retryInput).input),
+            ...(lossy ? { retryLossy: true } : {}),
           }),
     };
   }
