@@ -1,4 +1,4 @@
-import type { ProseCoverageCase } from "@getkibi/cli/operations/semantic-advisor/prose-coverage-evaluator";
+import type { ProseCoverageCase } from "@getkibi/runtime";
 
 export const PROSE_COVERAGE_CORPUS: ProseCoverageCase[] = [
   {

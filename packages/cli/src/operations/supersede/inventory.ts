@@ -26,7 +26,7 @@
 import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import path from "node:path";
-import { load as parseYAML } from "js-yaml";
+import { parseYaml as parseYAML } from "../../utils/yaml-frontmatter.js";
 import { isMap, isSeq, parseDocument } from "yaml";
 import { parseShardText } from "../../relationships/shards.js";
 import { isDerivedKbPath } from "../../utils/kb-paths.js";

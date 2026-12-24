@@ -18,7 +18,10 @@
 
 import path from "node:path";
 import { isDeepStrictEqual } from "node:util";
-import { dump as dumpYaml, load as loadYaml } from "js-yaml";
+import {
+  stringifyYaml as dumpYaml,
+  parseYaml as loadYaml,
+} from "../../utils/yaml-frontmatter.js";
 import {
   type EntityOrigin,
   SCHEMA6_MIGRATION_ORIGIN_REF,
@@ -140,9 +143,7 @@ export function withBackfilledOrigin(
   const slice = sliceFrontmatter(content);
   if (slice === null) return null;
   // An origin holds only strings, so the dump has no shared references.
-  const block = dumpYaml({ origin }, { lineWidth: -1 })
-    .split("\n")
-    .join(slice.eol);
+  const block = dumpYaml({ origin }).split("\n").join(slice.eol);
   const text = `${slice.text}${block}`;
   try {
     const before = loadYaml(slice.text);

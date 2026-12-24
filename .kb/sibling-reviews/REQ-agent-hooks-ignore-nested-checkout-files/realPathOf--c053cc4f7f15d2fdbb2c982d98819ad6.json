@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "requirementId": "REQ-agent-hooks-ignore-nested-checkout-files",
+  "sourceFile": "packages/agent-core/src/workspace-optin.ts",
+  "symbol": "realPathOf",
+  "verdict": "holds",
+  "testId": "TEST-agent-core-hook-engine",
+  "note": "Resolves every symlink before the boundary walk, so a link into a nested checkout is judged at its real location and still refused.",
+  "statementHash": "sha256:18755b54e9b5eb75c7a0ae08338050bf101c138d42cd363de4600f27d97d436e",
+  "codeHash": "sha256:98355ae3b9e849b9e31d2da83f8c6f97670502ef67609672540e9876f49b68b1",
+  "recordedAt": "2026-12-24T01:33:01.069Z"
+}

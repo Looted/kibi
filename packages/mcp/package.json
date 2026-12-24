@@ -4,12 +4,7 @@
   "mcpName": "io.github.Looted/kibi-mcp",
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.2",
-    "ajv": "^8.18.0",
-    "cli-table3": "^0.6.5",
-    "commander": "^11.0.0",
     "fast-glob": "^3.2.12",
-    "gray-matter": "^4.0.3",
-    "js-yaml": "^4.1.0",
     "@getkibi/runtime": "^2.36.0",
     "@getkibi/core": "^0.37.0",
     "zod": "^4.6.7",
@@ -54,9 +49,9 @@
   "devDependencies": {
     "@types/bun": "latest",
     "@types/node": "latest",
+    "ajv": "^8.18.0",
     "semver": "^7.8.6",
-    "typescript": "^5.7.0",
-    "@getkibi/cli": "workspace:*"
+    "typescript": "^5.7.0"
   },
   "license": "AGPL-3.0-or-later",
   "author": "Piotr Franczyk",

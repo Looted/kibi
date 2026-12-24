@@ -56,9 +56,10 @@ export function validateOnboardingHarvester(
     }
     model = value.model.trim();
   }
+  const harvest = value.harvest as OnboardingHarvesterV1["harvest"];
   return {
     id: requireString(value.id, "onboardingHarvester.id", "INVALID_CAPABILITY"),
-    harvest: value.harvest as OnboardingHarvesterV1["harvest"],
+    harvest: (input) => harvest.call(value, input),
     ...(model !== undefined ? { model } : {}),
   };
 }

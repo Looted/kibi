@@ -608,3 +608,24 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-84eacaaf7a92
+  - type: validates
+    from: TEST-shared-session-state-private-end-to-end
+    to: REQ-shared-session-state-store-keep-state
+    created_at: 2026-12-23T22:49:17.754Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-2f0c5b7ade7a
+  - type: validates
+    from: TEST-shared-session-state-private-end-to-end
+    to: SCEN-shared-session-state-private
+    created_at: 2026-12-23T22:49:17.812Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-941c9d0eb00f
+  - type: validates
+    from: TEST-shared-session-state-private-end-to-end
+    to: SCEN-NEG-shared-session-state-private
+    created_at: 2026-12-23T22:49:17.831Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-9d889650d85f

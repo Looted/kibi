@@ -356,3 +356,24 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-9ef180e745d7
+  - type: implements
+    from: SYM-session-state-store-ensure-secure-state-directory
+    to: REQ-shared-session-state-store-keep-state
+    created_at: 2026-12-23T00:18:56.090Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-9bb5881a06e3
+  - type: covered_by
+    from: SYM-session-state-store-ensure-secure-state-directory
+    to: TEST-agent-core-hook-engine
+    created_at: 2026-12-23T00:18:56.103Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-d68a95b2efe1
+  - type: covered_by
+    from: SYM-session-state-store-ensure-secure-state-directory
+    to: TEST-shared-session-state-private-end-to-end
+    created_at: 2026-12-23T22:55:40.806Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-56b2a2976108

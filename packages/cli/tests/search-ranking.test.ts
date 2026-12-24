@@ -21,7 +21,7 @@ import syncFs, { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
-import matter from "gray-matter";
+import { parseFrontmatter as matter } from "../src/utils/yaml-frontmatter.js";
 import {
   compareCodeUnits,
   loadMarkdownBody,

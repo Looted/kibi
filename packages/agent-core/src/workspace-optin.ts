@@ -77,3 +77,96 @@ export function resolveKibiWorkspace(
   // filesystem root means the start directory is not opted in.
   return { root: start, optedIn: false };
 }
+
+/** Most symlinks followed to a path that does not exist, as the kernel does. */
+const MAX_LINK_HOPS = 40;
+
+function linkTargetOf(entry: string): string | undefined {
+  try {
+    return fs.readlinkSync(entry);
+  }
+  // rationale: an empty handler also returns undefined.
+  // Stryker disable next-line BlockStatement
+  catch {
+    return undefined;
+  }
+}
+
+/**
+ * `target` with every symlink resolved. A path that does not exist yet keeps
+ * its missing tail below the nearest ancestor that does, and a symlink to a
+ * missing file is still followed: a write through it creates that file.
+ */
+export function realPathOf(target: string, hops = 0): string {
+  const resolved = path.resolve(target);
+  try {
+    return fs.realpathSync(resolved);
+  } catch {
+    const parent = path.dirname(resolved);
+    if (parent === resolved) return resolved;
+    const realParent = realPathOf(parent, hops);
+    const entry = path.join(realParent, path.basename(resolved));
+    const link = linkTargetOf(entry);
+    return link === undefined || hops >= MAX_LINK_HOPS
+      ? entry
+      : realPathOf(path.resolve(realParent, link), hops + 1);
+  }
+}
+
+/**
+ * True when a directory strictly between `filePath` and `root` is a boundary;
+ * `filePath` must lie below `root`. Directories are compared with
+ * `paths.relative`, which ignores case on Windows, so a path on `c:\\` under a
+ * root on `C:\\` stops at that root.
+ */
+export function hasNestedBoundary(
+  root: string,
+  filePath: string,
+  paths: Pick<typeof path, "dirname" | "relative"> = path,
+  isBoundary: (directory: string) => boolean = (directory) =>
+    hasGitBoundary(directory) || hasKibiManifest(directory),
+): boolean {
+  for (
+    let current = paths.dirname(filePath);
+    paths.relative(root, current) !== "";
+    current = paths.dirname(current)
+  ) {
+    if (isBoundary(current)) return true;
+  }
+  return false;
+}
+
+/**
+ * `filePath` relative to `workspaceRoot` (forward slashes), or undefined when
+ * the workspace does not own it: it lies outside the root, or below a nested
+ * `.git` or `.kb/manifest.json` boundary (such as a Git worktree under
+ * `.worktrees/<branch>/`). A relative `filePath` resolves against `cwd`.
+ * Symlinks are resolved on both sides first.
+ */
+export function ownedRelativePath(
+  workspaceRoot: string,
+  filePath: string,
+  cwd: string = workspaceRoot,
+): string | undefined {
+  const root = realPathOf(workspaceRoot);
+  const resolved = realPathOf(path.resolve(cwd, filePath));
+  const relative = path.relative(root, resolved);
+  if (
+    relative === "" ||
+    relative === ".." ||
+    relative.startsWith(`..${path.sep}`) ||
+    path.isAbsolute(relative)
+  ) {
+    return undefined;
+  }
+  if (hasNestedBoundary(root, resolved)) return undefined;
+  return relative.split(path.sep).join("/");
+}
+
+/** True when the workspace owns `filePath` (see {@link ownedRelativePath}). */
+export function isOwnedByWorkspace(
+  workspaceRoot: string,
+  filePath: string,
+): boolean {
+  return ownedRelativePath(workspaceRoot, filePath) !== undefined;
+}

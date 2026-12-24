@@ -2,6 +2,7 @@ import path from "node:path";
 import type { ErrorObject, ValidateFunction } from "ajv";
 import Ajv from "ajv";
 import { KbRejection } from "../../cli-errors.js";
+import { unstorableNumber } from "../../prolog/codec.js";
 import { proofReceiptHistoryErrors } from "../../public/proof-receipt.js";
 import entitySchema from "../../public/schemas/entity.js";
 import relationshipSchema from "../../public/schemas/relationship.js";
@@ -10,6 +11,7 @@ import {
   isAllowedGranularityReason,
 } from "../../public/symbol-granularity.js";
 import { schemaIssues } from "../../telemetry-details.js";
+import { writeTimestampsInUtc } from "../../utils/entity-timestamps.js";
 import {
   deriveFactClaimKey,
   semanticClaimKey,
@@ -343,6 +345,18 @@ export function validateUpsertInput(
       schemaIssues(errors),
     );
   }
+  // The schema admits numbers the store cannot hold.
+  for (const [field, value] of Object.entries(entity)) {
+    const required = unstorableNumber(field, value);
+    if (required !== undefined) {
+      throw new KbRejection(
+        "ENTITY_VALIDATION_FAILED",
+        `Entity validation failed: ${field} must be ${required}, not ${String(value)}`,
+        [{ rule: "unstorable_number", field }],
+      );
+    }
+  }
+  writeTimestampsInUtc(entity, carried);
   deriveFactClaimKey(entity);
   if (!carried.has("sourceFile")) validateSymbolSourceFile(entity);
   validateProofFilePaths(entity, carried);

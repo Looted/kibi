@@ -31,6 +31,7 @@ import {
   deriveFactClaimKey,
   semanticClaimKey,
 } from "../operations/semantic-advisor/clauses.js";
+import { unstorableNumber } from "../prolog/codec.js";
 import {
   type EntityOrigin,
   normalizeEntityOrigin,
@@ -993,17 +994,20 @@ function extractFromMarkdownContent(
       // Number fields
       for (const field of FACT_NUMBER_FIELDS) {
         if (data[field] !== undefined) {
-          if (
-            typeof data[field] === "number" &&
-            !Number.isFinite(data[field])
-          ) {
+          const required = unstorableNumber(field, data[field]);
+          if (required !== undefined) {
             throw new FrontmatterError(
-              `${field} must be a finite number, not ${String(data[field])}`,
+              `${field} must be ${required}, not ${String(data[field])}`,
               filePath,
-              {
-                classification: "Non-finite Number",
-                hint: `Write a finite number for ${field}, or remove the field.`,
-              },
+              required === "a finite number"
+                ? {
+                    classification: "Non-finite Number",
+                    hint: `Write a finite number for ${field}, or remove the field.`,
+                  }
+                : {
+                    classification: "Unsafe Integer",
+                    hint: `Write ${field} between -(2^53-1) and 2^53-1, or remove the field.`,
+                  },
             );
           }
           (entity as unknown as Record<string, unknown>)[field] = data[field];

@@ -692,3 +692,31 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-5b0a80f1109d
+  - type: covered_by
+    from: SYM-plugin-sdk-validate-search-hints
+    to: TEST-capability-search-hints-v1
+    created_at: 2026-12-22T03:58:08.838Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-9bd32cb4beba
+  - type: implements
+    from: SYM-plugin-sdk-validate-search-hints
+    to: REQ-every-capability-method-validated-plugin-run
+    created_at: 2026-12-22T23:23:49.714Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-53b24e19726b
+  - type: covered_by
+    from: SYM-plugin-sdk-validate-search-hints
+    to: TEST-capability-method-receiver
+    created_at: 2026-12-22T23:23:49.735Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-8293b694ab6f
+  - type: covered_by
+    from: SYM-plugin-sdk-validate-search-hints
+    to: TEST-e2e-capability-method-receiver
+    created_at: 2026-12-23T22:44:51.036Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-849a33899811

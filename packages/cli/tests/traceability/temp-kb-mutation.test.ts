@@ -26,7 +26,6 @@ import {
   projectStagedEntities,
   projectedTempKb,
   resetModuleState,
-  skipNonIntegerFactNumber,
 } from "../../src/traceability/temp-kb.js";
 
 const ENV_KEYS = ["TMPDIR", "KIBI_TRACE", "KIBI_DEBUG"] as const;
@@ -369,12 +368,6 @@ describe("entity assertion goals", () => {
     ).toBe(
       `kb_assert_entity_no_audit(fact, [${BASE}, value_int=(-3), value_number=(-1.5)])`,
     );
-  });
-
-  test("skip a fractional integer value", () => {
-    expect(skipNonIntegerFactNumber("value_int", 1.5)).toBe(true);
-    expect(skipNonIntegerFactNumber("value_int", 2)).toBe(false);
-    expect(skipNonIntegerFactNumber("value_number", 1.5)).toBe(false);
   });
 });
 

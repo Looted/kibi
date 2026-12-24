@@ -4,11 +4,11 @@
   "sourceFile": "packages/core/src/kb.pl",
   "symbol": "kb_migrate_legacy",
   "verdict": "keeps",
-  "note": "The only change to the file is that literal_to_value parses bracketed text into a list for schema list properties alone. Migration copies raw triples and checks counts, audits, schema and relationships before publishing; validation now sees scalar text as text.",
+  "note": "The attach-time repair now finds doubled triples by comparing the graph's own triples instead of an rdf/3 count. Migration into a staging generation and its digest, count, audit, field and relationship checks are untouched.",
   "statementHash": "sha256:ac1fa7af05c52bae4ffbd779f2c38556b2b6e89de0e9d2e0caf52d514feccad7",
-  "codeHash": "sha256:3ad1e83929fa8e43df78ff24c0a1b32bd7d1a010706d5003662159480389700a",
+  "codeHash": "sha256:934e6c4bd62816e11a7feedbd5aabbd8140da18398f4822ed3740c49cc6bd828",
   "startLine": 1,
-  "endLine": 4191,
-  "stripFrom": 4191,
-  "recordedAt": "2026-12-23T19:53:43.379Z"
+  "endLine": 4202,
+  "stripFrom": 4202,
+  "recordedAt": "2026-12-23T23:19:01.551Z"
 }

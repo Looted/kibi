@@ -518,6 +518,48 @@ relationships:
     source: mcp://kibi/upsert
     id: rel-0677b35be2ff
   - type: implements
+    from: SYM-workspace-optin-real-path-of
+    to: REQ-shared-workspace-ownership-check-resolve-symlinks
+    created_at: 2026-12-23T00:20:12.989Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-fc1bdbe66dc1
+  - type: covered_by
+    from: SYM-workspace-optin-real-path-of
+    to: TEST-agent-core-hook-engine
+    created_at: 2026-12-23T00:20:13.027Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-06fec3ff6d7d
+  - type: implements
+    from: SYM-frame-protocol-encode-json-rpc-frame
+    to: REQ-prolog-typed-rpc-allow-list
+    created_at: 2026-12-22T22:59:54.707Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-83b2b6ae1d10
+  - type: covered_by
+    from: SYM-frame-protocol-encode-json-rpc-frame
+    to: TEST-prolog-rpc-transport
+    created_at: 2026-12-22T22:59:54.764Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-18460330a82b
+  - type: implements
+    from: SYM-catalog-require-known-spec
+    to: REQ-kibi-operation-interface-parity
+    created_at: 2026-12-22T23:25:15.662Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-8fe3d195e2e3
+  - type: covered_by
+    from: SYM-catalog-require-known-spec
+    to: TEST-kibi-operation-interface-parity
+    created_at: 2026-12-22T23:25:15.699Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-58ce47877a17
+  - type: implements
     from: SYM-prolog-prolog-process-with-exclusive-bootstrap
     to: REQ-engine-read-connection-pool
     created_at: 2026-12-21T00:12:45.669Z
@@ -545,3 +587,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-4b101d940be6
+  - type: covered_by
+    from: SYM-workspace-optin-real-path-of
+    to: TEST-shared-workspace-ownership-end-to-end
+    created_at: 2026-12-23T22:55:59.787Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-4bec592df3db

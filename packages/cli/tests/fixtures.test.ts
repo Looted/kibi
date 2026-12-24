@@ -1,8 +1,8 @@
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import * as path from "node:path";
-import matter from "gray-matter";
-import { load as parseYAML } from "js-yaml";
+import { parseFrontmatter as matter } from "../src/utils/yaml-frontmatter.js";
+import { parseYaml as parseYAML } from "../src/utils/yaml-frontmatter.js";
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);

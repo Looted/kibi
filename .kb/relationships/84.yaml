@@ -553,6 +553,34 @@ relationships:
     source: mcp://kibi/upsert
     id: rel-197ce9a3243e
   - type: implements
+    from: SYM-yaml-parse-frontmatter
+    to: REQ-kibi-markdown-frontmatter-import
+    created_at: 2026-12-22T02:23:34.075Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-a3e1b48020f4
+  - type: covered_by
+    from: SYM-yaml-parse-frontmatter
+    to: TEST-015
+    created_at: 2026-12-22T02:27:16.205Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-d73640f9d6f0
+  - type: verified_by
+    from: SCEN-agent-hooks-nested-checkout-own-source-counted
+    to: TEST-e2e-agent-hooks-nested-checkout
+    created_at: 2026-12-23T08:57:35.550Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-ed6ddd2be76e
+  - type: assumes
+    from: SCEN-agent-hooks-nested-checkout-own-source-counted
+    to: FACT-PROP-2C5B9EDC475DBF49
+    created_at: 2026-12-23T09:18:20.528Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-861c0d06e4ac
+  - type: implements
     from: SYM-code-trace-trace-touches
     to: REQ-kibi-check-domain-staged-read
     created_at: 2026-12-19T19:32:07.968Z

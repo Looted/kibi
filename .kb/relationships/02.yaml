@@ -524,6 +524,13 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-b7dc86ec0fef
+  - type: executable_for
+    from: SYM-test-core-compaction-keeps-audit-events
+    to: TEST-core-compaction-keeps-audit-events
+    created_at: 2026-12-22T22:57:59.977Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-2e3ee83d44b7
   - type: implements
     from: SYM-origin-review-collect-violations
     to: REQ-kibi-entity-origin

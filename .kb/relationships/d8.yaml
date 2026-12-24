@@ -706,6 +706,27 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-c24b04e0e920
+  - type: verified_by
+    from: REQ-stop-shared-hook-engine-remind-agent
+    to: TEST-agent-core-hook-engine
+    created_at: 2026-12-23T00:17:19.715Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-174c104c12b4
+  - type: implements
+    from: SYM-session-state-store-default-state-base-dir
+    to: REQ-shared-session-state-store-keep-state
+    created_at: 2026-12-23T00:18:50.603Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-d9eec14f017a
+  - type: covered_by
+    from: SYM-session-state-store-default-state-base-dir
+    to: TEST-agent-core-hook-engine
+    created_at: 2026-12-23T00:18:50.632Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-65d20e17e4a2
   - type: validates
     from: TEST-engine-unresponsive-reported
     to: SCEN-engine-stop-bounded
@@ -713,3 +734,38 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-7eae4b25801c
+  - type: constrains
+    from: REQ-stop-shared-hook-engine-remind-agent
+    to: FACT-SUBJECT-agent-core-stop-reminder
+    created_at: 2026-12-23T22:49:42.929Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-1a31fe693769
+  - type: requires_property
+    from: REQ-stop-shared-hook-engine-remind-agent
+    to: FACT-stop-reminder-edits-not-reminded-once
+    created_at: 2026-12-23T22:49:43.010Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-92a8312abc23
+  - type: specified_by
+    from: REQ-stop-shared-hook-engine-remind-agent
+    to: SCEN-shared-stop-reminder
+    created_at: 2026-12-23T22:49:43.029Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-a4aac2d4e7fd
+  - type: specified_by
+    from: REQ-stop-shared-hook-engine-remind-agent
+    to: SCEN-NEG-shared-stop-reminder
+    created_at: 2026-12-23T22:49:43.049Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-6204724268df
+  - type: covered_by
+    from: SYM-session-state-store-default-state-base-dir
+    to: TEST-shared-session-state-private-end-to-end
+    created_at: 2026-12-23T22:55:37.304Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-6bb28ae65b2d

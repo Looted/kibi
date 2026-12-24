@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, mock, test } from "bun:test";
-import type { PrologProcess } from "@getkibi/cli/prolog";
+import type { PrologProcess } from "@getkibi/runtime";
 import {
   VALID_ENTITY_TYPES,
   buildEntityGoal,

@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-markdown-frontmatter-import",
+  "sourceFile": "packages/cli/src/traceability/markdown-validate.ts",
+  "symbol": "validateStagedMarkdown",
+  "verdict": "keeps",
+  "note": "Front matter parsing moved from gray-matter to the shared parseFrontmatter, which reads with js-yaml; YAML front matter and typed/plain link extraction semantics are unchanged.",
+  "statementHash": "sha256:e54fb8f9e61b0464f02e9ce91ddde26cc494cdb40a36a6dead20fc89b03f583f",
+  "codeHash": "sha256:3706443fad58000c41d8b97acf6d4e7011c346aa793655e245feaf1f640c481e",
+  "startLine": 13,
+  "endLine": 53,
+  "codeLines": 38,
+  "recordedAt": "2026-12-23T22:14:00.314Z"
+}

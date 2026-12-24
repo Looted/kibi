@@ -1,9 +1,6 @@
 import { afterEach, beforeEach, describe, expect, mock, test } from "bun:test";
 import process from "node:process";
-import type {
-  OperationContext,
-  PrologPort,
-} from "@getkibi/cli/operations/runtime-types";
+import type { OperationContext, PrologPort } from "@getkibi/runtime";
 import { KbRejection, getSpec } from "@getkibi/runtime";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 

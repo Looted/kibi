@@ -37,9 +37,18 @@ import {
   QUERY_SERVER_GOAL,
   type ResponseFrame,
   bindingsOf,
+  decodeJsonRpcSegment,
+  encodeJsonRpcFrame,
   encodeQueryFrame,
 } from "./prolog/frame-protocol.js";
 import { BoundedQueryCache } from "./prolog/query-cache.js";
+import {
+  type EngineRpcMethod,
+  type EngineRpcParams,
+  type EngineRpcResponse,
+  isKibiErrorCode,
+  isMutatingRpcMethod,
+} from "./prolog/rpc-protocol.js";
 import {
   type ResolvedSwipl,
   resolveSwipl,
@@ -773,6 +782,188 @@ export class PrologProcess {
   /** Execute a group of goals as one transaction and one durable save. */
   async queryBatch(goals: readonly string[]): Promise<QueryResult> {
     return this.query([...goals]);
+  }
+
+  /**
+   * Invoke a registered typed JSON-RPC command over a `J` frame.
+   * Arbitrary Prolog goals are never accepted or evaluated on this path.
+   */
+  async rpc<M extends EngineRpcMethod>(
+    method: M,
+    params: EngineRpcParams<M>,
+    options?: { readonly readOnly?: boolean },
+  ): Promise<EngineRpcResponse<M>> {
+    if (this.useOneShotMode) {
+      return {
+        ok: false,
+        error: {
+          code: "internal_error",
+          message: "Typed JSON-RPC requires an interactive PrologProcess",
+          details: { method },
+        },
+      };
+    }
+    if (this.needsRestart()) {
+      throw this.lostProcessError();
+    }
+    if (!this.isProcessUsable()) {
+      return {
+        ok: false,
+        error: {
+          code: "interrupted",
+          message: "PrologProcess is not running; call start() before rpc()",
+          details: { method },
+        },
+      };
+    }
+
+    const isMutating = isMutatingRpcMethod(method);
+    const readOnly = (options?.readOnly ?? !isMutating) && !isMutating;
+    const kind = readOnly && this.readConnections > 0 ? "read" : "write";
+
+    const runInteractiveRpc = async (
+      connection: number,
+    ): Promise<EngineRpcResponse<M>> => {
+      if (this.pendingQueries.size === 0) this.clearQueryBuffers();
+      const child = this.process as ChildProcess;
+      const frameId = ++this.nextFrameId;
+
+      return new Promise((resolve, reject) => {
+        const settle = (): void => {
+          clearTimeout(timeoutId);
+          this.pendingQueries.delete(frameId);
+        };
+        const timeoutId = setTimeout(() => {
+          settle();
+          this.terminationReason = `rpc timeout: ${method}`;
+          void this.terminate().finally(() => {
+            reject(
+              new Error(
+                `RPC timeout after ${this.timeout / 1000}s (method=${method}, pid=${child.pid ?? 0})`,
+              ),
+            );
+          });
+        }, this.timeout);
+
+        const answer = (frame: ResponseFrame): void => {
+          settle();
+          let decoded: unknown;
+          try {
+            decoded = decodeJsonRpcSegment(frame.segments);
+          } catch (parseErr) {
+            resolve({
+              ok: false,
+              error: {
+                code: "internal_error",
+                message: `Malformed JSON-RPC response for ${method}: ${parseErr instanceof Error ? parseErr.message : String(parseErr)}`,
+                details: { method },
+              },
+            });
+            return;
+          }
+          if (
+            typeof decoded !== "object" ||
+            decoded === null ||
+            !("ok" in decoded)
+          ) {
+            resolve({
+              ok: false,
+              error: {
+                code: "internal_error",
+                message: `Unexpected JSON-RPC envelope for ${method}`,
+                details: { method },
+              },
+            });
+            return;
+          }
+          const envelope = decoded as {
+            ok: unknown;
+            result?: unknown;
+            error?: { code?: unknown; message?: unknown; details?: unknown };
+          };
+          if (envelope.ok === true) {
+            if (isMutating) {
+              this.invalidateCache();
+            }
+            resolve({
+              ok: true,
+              result: envelope.result as EngineRpcResponse<M> extends {
+                ok: true;
+                result: infer R;
+              }
+                ? R
+                : never,
+            });
+            return;
+          }
+          const rawCode = envelope.error?.code;
+          resolve({
+            ok: false,
+            error: {
+              code: isKibiErrorCode(rawCode) ? rawCode : "internal_error",
+              message:
+                typeof envelope.error?.message === "string"
+                  ? envelope.error.message
+                  : `RPC method failed: ${method}`,
+              details:
+                typeof envelope.error?.details === "object" &&
+                envelope.error.details !== null
+                  ? (envelope.error.details as Readonly<
+                      Record<string, unknown>
+                    >)
+                  : {},
+            },
+          });
+        };
+
+        this.pendingQueries.set(frameId, {
+          child,
+          answer,
+          fail: (failKind) => {
+            settle();
+            if (failKind === "overflow") {
+              this.terminationReason = `output overflow (ENOBUFS): rpc:${method}`;
+              void this.terminate().finally(() => {
+                resolve({
+                  ok: false,
+                  error: {
+                    code: "overflow",
+                    message: PROLOG_OUTPUT_OVERFLOW_ERROR,
+                    details: { method },
+                  },
+                });
+              });
+              return;
+            }
+            this.terminationReason ??= `process exited during rpc: ${method}`;
+            resolve({
+              ok: false,
+              error: {
+                code: "interrupted",
+                message: PROLOG_INTERRUPTED_ERROR,
+                details: { method },
+              },
+            });
+          },
+        });
+
+        (child.stdin as NodeJS.WritableStream).write(
+          encodeJsonRpcFrame(
+            connection,
+            frameId,
+            method,
+            params as Readonly<Record<string, unknown>>,
+          ),
+        );
+      });
+    };
+
+    return this.schedule.run(kind, async (slot) => {
+      if (!this.isProcessUsable()) {
+        throw this.lostProcessError();
+      }
+      return runInteractiveRpc(kind === "read" ? slot + 1 : 0);
+    });
   }
 
   invalidateCache(): void {

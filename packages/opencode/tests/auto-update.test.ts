@@ -1,4 +1,6 @@
 import { afterEach, describe, expect, mock, test } from "bun:test";
+import { execFileSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -7,6 +9,7 @@ import {
   createAutoUpdateRunner,
   findKibiOpencodePluginEntry,
   invalidateKibiOpencodePackage,
+  runBunInstallForOpenCodePlugin,
 } from "../src/auto-update.js";
 
 const originalXdgCacheHome = process.env.XDG_CACHE_HOME;
@@ -26,6 +29,58 @@ function makeProjectWithPlugins(plugins: string[]): string {
     JSON.stringify({ plugin: plugins }),
   );
   return tmpDir;
+}
+
+/** A local npm registry holding @getkibi/opencode at the published versions. */
+function fakeRegistry(root: string) {
+  const versions = new Map<string, Buffer>();
+  let latest = "";
+  const server = Bun.serve({
+    hostname: "127.0.0.1",
+    port: 0,
+    fetch(request) {
+      const url = new URL(request.url);
+      const tarball = url.pathname.match(/^\/tarball\/(.+)$/)?.[1];
+      if (tarball) {
+        const bytes = versions.get(tarball);
+        return bytes === undefined
+          ? new Response(null, { status: 404 })
+          : new Response(new Uint8Array(bytes));
+      }
+      return Response.json({
+        name: "@getkibi/opencode",
+        "dist-tags": { latest },
+        versions: Object.fromEntries(
+          [...versions].map(([version, bytes]) => [
+            version,
+            {
+              name: "@getkibi/opencode",
+              version,
+              dist: {
+                tarball: `${url.origin}/tarball/${version}`,
+                integrity: `sha512-${createHash("sha512").update(bytes).digest("base64")}`,
+              },
+            },
+          ]),
+        ),
+      });
+    },
+  });
+  return {
+    url: server.url.href,
+    publish(version: string): void {
+      const dir = path.join(root, `publish-${version}`);
+      fs.mkdirSync(path.join(dir, "package"), { recursive: true });
+      fs.writeFileSync(
+        path.join(dir, "package", "package.json"),
+        JSON.stringify({ name: "@getkibi/opencode", version }),
+      );
+      execFileSync("tar", ["-czf", "package.tgz", "package"], { cwd: dir });
+      versions.set(version, fs.readFileSync(path.join(dir, "package.tgz")));
+      latest = version;
+    },
+    stop: () => server.stop(true),
+  };
 }
 
 describe("kibi-opencode auto updater", () => {
@@ -238,6 +293,53 @@ describe("kibi-opencode auto updater", () => {
       fs.rmSync(cacheHome, { recursive: true, force: true });
     }
   });
+
+  test("a reinstall after invalidation installs the newer published version", async () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), "kibi-reinstall-"));
+    const registry = fakeRegistry(root);
+    const saved = { ...process.env };
+    try {
+      process.env.XDG_CACHE_HOME = path.join(root, "cache");
+      process.env.XDG_CONFIG_HOME = path.join(root, "config");
+      process.env.BUN_CONFIG_REGISTRY = registry.url;
+      process.env.BUN_INSTALL_CACHE_DIR = path.join(root, "bun-cache-1");
+      const workspace = path.join(root, "cache", "opencode", "packages");
+      fs.mkdirSync(workspace, { recursive: true });
+      fs.writeFileSync(
+        path.join(workspace, "package.json"),
+        JSON.stringify({ dependencies: { "@getkibi/opencode": "latest" } }),
+      );
+      const installed = () =>
+        JSON.parse(
+          fs.readFileSync(
+            path.join(workspace, "node_modules/@getkibi/opencode/package.json"),
+            "utf8",
+          ),
+        ).version;
+
+      registry.publish("1.0.0");
+      expect(await runBunInstallForOpenCodePlugin()).toBe(true);
+      expect(installed()).toBe("1.0.0");
+
+      registry.publish("2.0.0");
+      // A later session: Bun's cached registry manifest has expired.
+      process.env.BUN_INSTALL_CACHE_DIR = path.join(root, "bun-cache-2");
+      expect(invalidateKibiOpencodePackage()).toBe(true);
+      expect(await runBunInstallForOpenCodePlugin()).toBe(true);
+      expect(installed()).toBe("2.0.0");
+    } finally {
+      for (const key of [
+        "XDG_CONFIG_HOME",
+        "BUN_CONFIG_REGISTRY",
+        "BUN_INSTALL_CACHE_DIR",
+      ]) {
+        if (saved[key] === undefined) Reflect.deleteProperty(process.env, key);
+        else process.env[key] = saved[key];
+      }
+      registry.stop();
+      fs.rmSync(root, { recursive: true, force: true });
+    }
+  }, 60_000);
 
   test("skips all update work when disabled in kibi config", async () => {
     const projectDir = makeProjectWithPlugins(["kibi-opencode"]);

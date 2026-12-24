@@ -391,6 +391,20 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-a71364cd23f6
+  - type: implements
+    from: SYM-session-state-store-session-state-store
+    to: REQ-shared-session-state-store-keep-state
+    created_at: 2026-12-23T00:19:01.934Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-1af8f353437a
+  - type: covered_by
+    from: SYM-session-state-store-session-state-store
+    to: TEST-agent-core-hook-engine
+    created_at: 2026-12-23T00:19:01.953Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-64b63590fee0
   - type: executable_for
     from: SYM-write-routes-harness-failures
     to: TEST-write-routes-awkward-points
@@ -398,3 +412,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-e738060436dd
+  - type: covered_by
+    from: SYM-session-state-store-session-state-store
+    to: TEST-shared-session-state-private-end-to-end
+    created_at: 2026-12-23T22:55:44.598Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-5becce10a141

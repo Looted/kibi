@@ -62,6 +62,35 @@ export function encodeQueryFrame(
   );
 }
 
+/**
+ * One typed JSON-RPC request frame (`J <connection> <id> <bytes>\n<json>`).
+ * Dispatched strictly against `kibi_rpc_server:registered_rpc_method/1`;
+ * arbitrary Prolog goals are never evaluated on `J` frames.
+ */
+export function encodeJsonRpcFrame(
+  connection: number,
+  id: number,
+  method: string,
+  params: Readonly<Record<string, unknown>>,
+): Buffer {
+  const payload = JSON.stringify({ method, params });
+  return Buffer.from(
+    `J ${connection} ${id} ${Buffer.byteLength(payload, "utf8")}\n${payload}`,
+    "utf8",
+  );
+}
+
+/**
+ * Extract and parse the JSON payload segment from a `J` response frame.
+ * Returns `null` when the frame does not carry a `json` segment pair.
+ */
+export function decodeJsonRpcSegment(segments: readonly string[]): unknown {
+  if (segments.length < 3 || segments[1] !== "json") {
+    return null;
+  }
+  return JSON.parse(segments[2] as string) as unknown;
+}
+
 type ReaderState =
   | { kind: "header" }
   | { kind: "length"; frame: PartialFrame }

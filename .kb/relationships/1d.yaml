@@ -636,6 +636,20 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-689c2ba65c96
+  - type: covered_by
+    from: SYM-yaml-memo-load-yaml-memo
+    to: TEST-015
+    created_at: 2026-12-22T02:27:31.848Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-80e474e22a3b
+  - type: implements
+    from: SYM-yaml-memo-load-yaml-memo
+    to: REQ-kibi-symbol-manifest-import
+    created_at: 2026-12-22T02:32:25.958Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-68614bd11b30
   - type: assumes
     from: SCEN-NEG-kibi-non-finite-number-refused
     to: FACT-NEG-kibi-store-numeric-property-altered

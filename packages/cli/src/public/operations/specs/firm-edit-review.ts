@@ -2,7 +2,7 @@ import {
   REVIEW_PLACEHOLDERS,
   executeReviewFirmEdit,
 } from "../firm-edit-review.js";
-import type { OperationSpec } from "../types.js";
+import type { AnyOperationSpec } from "../types.js";
 
 export const REVIEW_FIRM_EDIT_DESCRIPTION =
   "Firm: keeps, changes, contradicted (person decides), holds (requestQuote: their words, or reply to conflictQuestion naming the commit); keeps, contradicted need statementVersion. Sibling: sibling_holds (testId) or sibling_not_applicable (note). staged:true: Git index. dryRun:true: no writes.";
@@ -81,4 +81,4 @@ export const reviewFirmEditSpec = {
   effects: ["workspace-read", "workspace-write"],
   kbEffect: "writes-kb",
   execute: executeReviewFirmEdit,
-} as const satisfies OperationSpec;
+} as const satisfies AnyOperationSpec;

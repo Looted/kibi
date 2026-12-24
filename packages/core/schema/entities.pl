@@ -1,3 +1,5 @@
+% GENERATED FROM packages/cli/src/public/schemas/domain-zod.ts - DO NOT EDIT.
+% Run `bun --filter @getkibi/cli run schema:generate` to regenerate.
 % Module: kibi_entities
 % Entity type and property definitions for Kibi knowledge base
 :- module(kibi_entities, [entity_type/1, entity_property/3, required_property/2, optional_property/2]).
@@ -66,7 +68,7 @@ entity_property(req, rests_on, list).
 % Claim keys of the exempted requirement an exception waives (all when absent).
 entity_property(req, exempts_claims, list).
 % How firmly a requirement or ADR was decided: firm, default or exploratory.
-% Absent reads as default.
+% Absent reads as default when an agent wrote the entity, otherwise as firm.
 entity_property(req, firmness, atom).
 entity_property(adr, firmness, atom).
 % The weakest evidence level a current requirement accepts: proved, tested,
@@ -179,10 +181,10 @@ optional_property(req, pair_reviews).
 optional_property(req, proof_exempt).
 optional_property(req, proof_exempt_reason).
 optional_property(req, retired_reason).
-optional_property(req, failure_side_waiver).
-optional_property(req, failure_side_waiver_approved_by).
 optional_property(req, approved_by).
 optional_property(req, approval_ref).
+optional_property(req, failure_side_waiver).
+optional_property(req, failure_side_waiver_approved_by).
 optional_property(req, rationale).
 optional_property(req, rests_on).
 optional_property(req, exempts_claims).

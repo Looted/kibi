@@ -104,8 +104,10 @@ function signoffMtime(root: string): number {
 }
 
 /**
- * Call `onChange` whenever `kibi signoff` writes a new view. Polls the file's
- * mtime (the directory may not exist yet, so fs.watch cannot be armed).
+ * Call `onChange` whenever `kibi signoff` writes a new view. Polls the view's
+ * path: a file watcher follows the directory it was armed on, and Linux reports
+ * no error when that directory is removed and recreated. Dispose stops the
+ * timer.
  */
 export function watchSignoff(
   root: string,
@@ -116,9 +118,11 @@ export function watchSignoff(
   const timer = setInterval(() => {
     const mtime = signoffMtime(root);
     if (mtime === 0 || mtime === seen) return;
-    seen = mtime;
     const latest = readLatestSignoff(root);
-    if (latest) onChange(latest);
+    // Half-written: leave it unseen, so the next poll reads it again.
+    if (!latest) return;
+    seen = mtime;
+    onChange(latest);
   }, interval);
   timer.unref?.();
   return () => clearInterval(timer);

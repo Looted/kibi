@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-cli-init-canonical",
+  "sourceFile": "packages/cli/src/utils/yaml-frontmatter.ts",
+  "symbol": "writtenNode",
+  "verdict": "not_applicable",
+  "note": "It builds a YAML node for an upsert and creates no file, lane or manifest at init.",
+  "statementHash": "sha256:8226cb0d3eea007fba322e0a61c569b9b5d77cd0888204eff04a387154ab2ba4",
+  "codeHash": "sha256:c1956e9162ac2c8069d3564d85f01a9f774a2c7904e927948b4c9ca69c509f2b",
+  "recordedAt": "2026-12-23T23:34:22.340Z"
+}

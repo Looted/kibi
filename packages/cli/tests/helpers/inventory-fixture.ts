@@ -1,4 +1,4 @@
-import { dump } from "js-yaml";
+import { stringifyYaml as dump } from "../../src/utils/yaml-frontmatter.js";
 import { extractFromMarkdownString } from "../../src/extractors/markdown.js";
 import { semanticSourceHash } from "../../src/operations/semantic-advisor/shared.js";
 import { currentPropositions } from "./schema6-fixture.js";

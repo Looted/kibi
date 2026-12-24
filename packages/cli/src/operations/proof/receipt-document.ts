@@ -16,7 +16,7 @@
  along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-import { dump as dumpYaml } from "js-yaml";
+import { stringifyYaml as dumpYaml } from "../../utils/yaml-frontmatter.js";
 
 /** Split after each newline, keeping it: joining the parts restores the text. */
 function splitLines(content: string): string[] {

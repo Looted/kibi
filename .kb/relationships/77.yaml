@@ -608,3 +608,24 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-d479679fb52c
+  - type: covered_by
+    from: SYM-domain-zod-serialize-typed-fact-fields
+    to: TEST-kibi-entity-relationship-schema-roundtrip
+    created_at: 2026-12-22T02:26:23.626Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-081020c6ad6b
+  - type: implements
+    from: SYM-domain-zod-serialize-typed-fact-fields
+    to: REQ-kibi-read-back-numeric-entity-property
+    created_at: 2026-12-23T21:42:28.730Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-6c177ad4bc3f
+  - type: covered_by
+    from: SYM-domain-zod-serialize-typed-fact-fields
+    to: TEST-cli-typed-values-read-back
+    created_at: 2026-12-23T21:42:28.741Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-f2ee109894bd

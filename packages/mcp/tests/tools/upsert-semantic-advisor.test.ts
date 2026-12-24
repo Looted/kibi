@@ -9,8 +9,8 @@ import {
 import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
-import { analyzeSemanticAdvisorInput } from "@getkibi/cli/operations/semantic-advisor/analyze-prose";
-import type { PrologProcess } from "@getkibi/cli/prolog";
+import { analyzeSemanticAdvisorInput } from "@getkibi/runtime";
+import type { PrologProcess } from "@getkibi/runtime";
 import { handleKbUpsert } from "../../src/tools/upsert.js";
 import {
   attachTestKb,

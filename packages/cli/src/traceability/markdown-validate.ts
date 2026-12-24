@@ -1,9 +1,9 @@
-import matter from "gray-matter";
 import {
   FrontmatterError,
   detectEmbeddedEntities,
 } from "../extractors/markdown.js";
 import { entityLaneForPath } from "../utils/kb-paths.js";
+import { parseFrontmatter } from "../utils/yaml-frontmatter.js";
 
 export interface MarkdownValidationResult {
   filePath: string;
@@ -17,7 +17,7 @@ export function validateStagedMarkdown(
   const errors: FrontmatterError[] = [];
 
   try {
-    const { data } = matter(content);
+    const { data } = parseFrontmatter(content);
 
     // Only requirements can embed other entities (detectEmbeddedEntities
     // returns nothing for any other type), so the path only has to tell a

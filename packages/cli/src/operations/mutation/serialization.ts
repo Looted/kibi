@@ -1,73 +1,13 @@
-import {
-  escapeAtom,
-  toPrologAtom,
-  toPrologNumber,
-  toPrologString,
-} from "../../prolog/codec.js";
+import { toPrologNumber, toPrologString } from "../../prolog/codec.js";
+import { serializeEntityFieldValue } from "../../public/schemas/domain-codec.js";
 import type { RelationshipInput } from "./types.js";
-
-const ATOM_FIELDS = [
-  "status",
-  "owner",
-  "priority",
-  "severity",
-  "symbol_role",
-  "granularity_reason",
-  "verification_scope",
-  "verification_perspective",
-  "fact_kind",
-  "operator",
-  "value_type",
-  "polarity",
-  "expects",
-  "firmness",
-  "required_evidence",
-] as const;
-
-const STRING_FIELDS = [
-  "id",
-  "title",
-  "created_at",
-  "updated_at",
-  "source",
-  "text_ref",
-  "semantic_text",
-] as const;
-
-function serializeValue(key: string, value: unknown): string {
-  if (key === "id" && typeof value === "string") {
-    return `'${escapeAtom(value)}'`;
-  }
-  if (
-    key === "rule_ir" ||
-    key === "argument_constants" ||
-    key === "argument_aliases" ||
-    key === "semantic_inventory" ||
-    key === "pair_reviews" ||
-    key === "proof_contract" ||
-    key === "proof_bindings" ||
-    key === "proof_receipts" ||
-    key === "origin"
-  ) {
-    return toPrologString(JSON.stringify(value));
-  }
-  if (Array.isArray(value)) return JSON.stringify(value);
-  if (typeof value === "string") {
-    return ATOM_FIELDS.includes(key as (typeof ATOM_FIELDS)[number])
-      ? toPrologAtom(value)
-      : toPrologString(value);
-  }
-  if (typeof value === "number") return toPrologNumber(value);
-  if (typeof value === "boolean") return value ? "true" : "false";
-  return toPrologString(String(value));
-}
 
 export function buildPropertyList(
   entity: Readonly<Record<string, unknown>>,
 ): string {
   const pairs = Object.entries(entity).flatMap(([key, value]) => {
     if (key === "type" || value === undefined || value === null) return [];
-    return [`${key}=${serializeValue(key, value)}`];
+    return [`${key}=${serializeEntityFieldValue(key, value)}`];
   });
   return `[${pairs.join(", ")}]`;
 }

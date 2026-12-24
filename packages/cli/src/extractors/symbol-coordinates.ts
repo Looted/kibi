@@ -1,7 +1,10 @@
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
-import { dump as dumpYAML, load as parseYAML } from "js-yaml";
 import { resolveWorkspaceSourceAbsolute } from "../utils/repo-relative-path.js";
+import {
+  stringifyYaml as dumpYAML,
+  parseYaml as parseYAML,
+} from "../utils/yaml-frontmatter.js";
 import type { ManifestSymbolRecord } from "./manifest.js";
 
 /**

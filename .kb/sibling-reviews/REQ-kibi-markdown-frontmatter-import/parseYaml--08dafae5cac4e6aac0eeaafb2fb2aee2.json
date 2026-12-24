@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-markdown-frontmatter-import",
+  "sourceFile": "packages/cli/src/utils/yaml-frontmatter.ts",
+  "symbol": "parseYaml",
+  "verdict": "holds",
+  "testId": "TEST-015",
+  "note": "Markdown front matter is parsed by parseYaml; it reads YAML mappings and lists, including quoted empty keys, so links and typed relationship objects reach the extractor as written.",
+  "statementHash": "sha256:e54fb8f9e61b0464f02e9ce91ddde26cc494cdb40a36a6dead20fc89b03f583f",
+  "codeHash": "sha256:3e994c75a118a57906740b7184beee1c001af38bf6527eb32b86458670cb08be",
+  "recordedAt": "2026-12-23T22:12:21.000Z"
+}

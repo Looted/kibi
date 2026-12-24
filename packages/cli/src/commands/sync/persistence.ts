@@ -23,141 +23,20 @@ import type {
   ExtractionResult,
 } from "../../extractors/markdown.js";
 import type { PrologProcess } from "../../prolog.js";
-import {
-  toPrologAtom,
-  toPrologNumber,
-  toPrologString,
-} from "../../prolog/codec.js";
+import { toPrologAtom, toPrologString } from "../../prolog/codec.js";
 import { loadEntities } from "../../public/operations/discovery-entities.js";
 import { appendOnlyProofReceiptHistoryErrors } from "../../public/proof-receipt.js";
+import { serializeTypedFactFields as serializeTypedFactFieldsFromCodec } from "../../public/schemas/domain-codec.js";
 import { findUntrackedDocumentMatches } from "./untracked-targets.js";
 
-// Field categorization for typed fact serialization
-// NOTE: base entity fields (status, owner, priority, severity) are NOT listed here —
-// they are emitted in the base props block above. Only fact-specific atom fields go here.
-const ATOM_FIELDS = new Set([
-  "fact_kind",
-  "operator",
-  "value_type",
-  "polarity",
-]);
-// Typed fact fields only (exclude base entity fields like id, title, etc.)
-export const FACT_STRING_FIELDS = new Set([
-  "subject_key",
-  "property_key",
-  "value_string",
-  "unit",
-  "scope",
-  "valid_from",
-  "valid_to",
-  "canonical_key",
-  "claim_key",
-  "claim_text",
-  "dimension_waiver",
-  "dimension_waiver_approved_by",
-  "case_waiver",
-  "case_waiver_approved_by",
-  "domain_source",
-  "domain_field",
-  "predicate_name",
-  "predicate_namespace",
-  "rule_hash",
-  "rule_schema_id",
-  "rule_name",
-  "semantic_key",
-]);
-const STRING_FIELDS = FACT_STRING_FIELDS;
-const NUMBER_FIELDS = new Set([
-  "value_int",
-  "value_number",
-  "predicate_arity",
-  "claim_span_start",
-  "claim_span_end",
-]);
-const BOOLEAN_FIELDS = new Set(["value_bool", "closed_world"]);
-const STRING_ARRAY_FIELDS = new Set([
-  "argument_names",
-  "argument_types",
-  "argument_descriptions",
-  "key_arguments",
-  "aliases",
-  "examples",
-  "predicate_args",
-  "value_set",
-  "part_of",
-  "kind_of",
-  "distinct_from",
-]);
-
 function getEntityField(entity: ExtractedEntity, field: string): unknown {
-  // ExtractedEntity declares all fact fields as optional properties, so indexing
-  // via keyof is safe. The cast is confined to this single helper.
   return (entity as unknown as Record<string, unknown>)[field];
 }
 
-// Serialize typed fact fields from entity
 function serializeTypedFactFields(entity: ExtractedEntity): string[] {
-  const fields: string[] = [];
-
-  // String fields (safely escaped double-quoted Prolog strings)
-  for (const field of STRING_FIELDS) {
-    const value = getEntityField(entity, field);
-    if (value !== undefined && value !== null) {
-      fields.push(`${field}=${toPrologString(String(value))}`);
-    }
-  }
-
-  const ruleIr = getEntityField(entity, "rule_ir");
-  if (ruleIr !== undefined && ruleIr !== null) {
-    fields.push(`rule_ir=${toPrologString(JSON.stringify(ruleIr))}`);
-  }
-
-  // Predicate-schema vocabularies are objects; like rule_ir they travel as
-  // JSON strings and are decoded again at the public boundary.
-  for (const field of ["argument_constants", "argument_aliases"]) {
-    const value = getEntityField(entity, field);
-    if (value !== undefined && value !== null) {
-      fields.push(`${field}=${toPrologString(JSON.stringify(value))}`);
-    }
-  }
-
-  // Atom fields (possibly unquoted if simple)
-  for (const field of ATOM_FIELDS) {
-    const value = getEntityField(entity, field);
-    if (value !== undefined && value !== null) {
-      fields.push(`${field}=${toPrologAtom(String(value))}`);
-    }
-  }
-
-  // Number fields (unquoted); value_int must be a true integer
-  for (const field of NUMBER_FIELDS) {
-    const value = getEntityField(entity, field);
-    if (typeof value === "number") {
-      if (field === "value_int" && !Number.isInteger(value)) {
-        continue; // silently drop non-integer value_int
-      }
-      fields.push(`${field}=${toPrologNumber(value)}`);
-    }
-  }
-
-  // Boolean fields (true/false atoms)
-  for (const field of BOOLEAN_FIELDS) {
-    const value = getEntityField(entity, field);
-    if (typeof value === "boolean") {
-      fields.push(`${field}=${value}`);
-    }
-  }
-
-  for (const field of STRING_ARRAY_FIELDS) {
-    const value = getEntityField(entity, field);
-    if (Array.isArray(value)) {
-      fields.push(
-        `${field}=[${value.map((item) => toPrologString(String(item))).join(",")}]`,
-      );
-    }
-  }
-
-  return fields;
+  return serializeTypedFactFieldsFromCodec(
+    entity as unknown as Readonly<Record<string, unknown>>,
+  );
 }
 
 export interface PersistenceResult {

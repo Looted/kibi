@@ -37,6 +37,7 @@
     kb_entity_ids/1,
     kb_rebuild_indexes/0,
     kb_entity/3,
+    kb_entity_summary/3,
     kb_entities_by_source/2,
     kb_entities_in_source/2,
     kb_assert_relationship/4,
@@ -237,44 +238,37 @@ kb_attach_journaled(Directory) :-
 % A snapshot written while rdf_db still held reindexed triples that its
 % garbage collector had not reclaimed holds each of them twice (see
 % kb_flush_journals/1), so loading it gives rdf/4 two copies of every such
-% triple, while rdf/3 still answers each triple once.  Kibi before this repair
-% wrote such snapshots, so a store on disk can carry them.  The repair keeps
-% one copy of each duplicated triple, writes a clean snapshot, says so on
-% stderr and records it in .kibi-store-repair.json for kb_status and
-% kibi doctor.  A repair that fails leaves the store as it loaded.
+% triple. Kibi before this repair wrote such snapshots, so a store on disk can
+% carry them. The repair keeps one copy of each duplicated triple, writes a
+% clean snapshot, says so on stderr and records it in .kibi-store-repair.json
+% for kb_status and kibi doctor. A repair that fails leaves the store as it
+% loaded.
 kb_repair_duplicate_triples(Directory, GraphURI) :-
     catch(repair_duplicate_triples(Directory, GraphURI), Error,
           print_message(warning, Error)).
 
+% It compares the graph's own triples, which rdf/4 answers copy by copy.
+% rdf/3 cannot tell: once rdf_db has built its duplicate administration,
+% which it does in a long-lived engine, rdf/3 answers the copies of a freshly
+% loaded snapshot too, until the administration catches up.
 repair_duplicate_triples(Directory, GraphURI) :-
-    (   store_has_duplicate_triples
-    ->  findall(S-P-O, rdf(S, P, O, GraphURI), Triples),
-        msort(Triples, Sorted),
-        duplicated_triples(Sorted, Duplicated, 0, Extra),
-        (   Duplicated == []
-        ->  true
-        ;   length(Triples, Loaded),
-            length(Duplicated, Repaired),
-            rdf_transaction(
-                forall(member(S-P-O, Duplicated),
-                       ( rdf_retractall(S, P, O, GraphURI),
-                         rdf_assert(S, P, O, GraphURI) ))),
-            kb_flush_journals([]),
-            format(user_error,
-                   'kibi: repaired branch store ~w: removed ~D duplicate copies of ~D triples (~D loaded)~n',
-                   [Directory, Extra, Repaired, Loaded]),
-            write_store_repair(Directory, Loaded, Repaired, Extra)
-        )
-    ;   true
+    findall(S-P-O, rdf(S, P, O, GraphURI), Triples),
+    msort(Triples, Sorted),
+    duplicated_triples(Sorted, Duplicated, 0, Extra),
+    (   Duplicated == []
+    ->  true
+    ;   length(Triples, Loaded),
+        length(Duplicated, Repaired),
+        rdf_transaction(
+            forall(member(S-P-O, Duplicated),
+                   ( rdf_retractall(S, P, O, GraphURI),
+                     rdf_assert(S, P, O, GraphURI) ))),
+        kb_flush_journals([]),
+        format(user_error,
+               'kibi: repaired branch store ~w: removed ~D duplicate copies of ~D triples (~D loaded)~n',
+               [Directory, Extra, Repaired, Loaded]),
+        write_store_repair(Directory, Loaded, Repaired, Extra)
     ).
-
-% Every graph counts each copy it holds while rdf/3 answers each triple once,
-% so the two differ only when some triple is held twice (or by two graphs,
-% which the repair then finds nothing to change in).
-store_has_duplicate_triples :-
-    rdf_statistics(triples(Held)),
-    aggregate_all(count, rdf(_, _, _), Distinct),
-    Held > Distinct.
 
 % duplicated_triples(+Sorted, -Duplicated, +Extra0, -Extra): the triples that
 % occur more than once in Sorted, each once, and the number of extra copies.
@@ -1819,6 +1813,23 @@ rdf_entity_solutions(Id, Solutions) :-
         )
     ;   Solutions = []
     ).
+
+%% kb_entity_summary(?Id, ?Type, -Props)
+% Projected entity lookup that omits heavy JSON blob properties
+% (`proof_receipts`, `semantic_inventory`) so list/search RPCs stay compact.
+kb_entity_summary(Id, Type, SummaryProps) :-
+    kb_entity(Id, Type, FullProps),
+    exclude_heavy_blob_props(FullProps, SummaryProps).
+
+heavy_blob_property(proof_receipts).
+heavy_blob_property(semantic_inventory).
+
+exclude_heavy_blob_props([], []).
+exclude_heavy_blob_props([Key=_|Rest], Out) :-
+    heavy_blob_property(Key), !,
+    exclude_heavy_blob_props(Rest, Out).
+exclude_heavy_blob_props([Pair|Rest], [Pair|Out]) :-
+    exclude_heavy_blob_props(Rest, Out).
 
 kb_entity_raw_rdf(Id, Type, Props) :-
     kb_graph(Graph),

@@ -28,7 +28,10 @@ export type {
   KibiResultStatus,
   OperationContent,
   OperationEffect,
+  OperationInputOf,
   OperationName,
+  OperationOutputOf,
+  OperationRegistry,
   OperationResult,
   OperationSpec,
 } from "@getkibi/cli/operations";
@@ -364,3 +367,36 @@ export {
  * and no kibi-cli install is needed beside the server.
  */
 export { operationTelemetrySignals } from "@getkibi/cli/telemetry-details";
+export {
+  FORBIDDEN_RUNTIME_IMPORT_PREFIXES,
+  FORBIDDEN_MCP_DEPENDENCIES,
+  findForbiddenLayerImports,
+  type LayerBoundaryViolation,
+} from "./layers.js";
+export {
+  SEMANTIC_ADVISOR_VERSION,
+  analyzeSemanticAdvisorInput,
+  semanticClaimKey,
+} from "@getkibi/cli/operations/semantic-advisor/analyze-prose";
+export {
+  evaluateProseCoverageCorpus,
+  type ProseCoverageCase,
+} from "@getkibi/cli/operations/semantic-advisor/prose-coverage-evaluator";
+export {
+  parseEntityFromBinding,
+  parseEntityFromList,
+  parseListOfLists,
+  parsePrologValue,
+  parsePropertyList,
+} from "@getkibi/cli/prolog/codec";
+export {
+  coordinateIdentityHash,
+  coordinateSourceHash,
+} from "@getkibi/cli/extractors/symbol-coordinates";
+export { refreshSymbolCoordinatesForManifest } from "@getkibi/cli/operations/mutation/symbol-refresh";
+export {
+  type CodeCertificate,
+  arithmeticCertificate,
+  exhaustiveCertificate,
+  writeCodeCertificate,
+} from "@getkibi/cli/proof-certificates";

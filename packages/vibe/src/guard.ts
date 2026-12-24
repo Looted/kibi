@@ -64,6 +64,7 @@ import {
 import {
   classifyPath,
   extractEditedPaths,
+  toWorkspacePath,
 } from "@getkibi/agent-core/path-policy";
 import { hookReadRows, searchToolRead } from "@getkibi/agent-core/read-context";
 import {
@@ -213,15 +214,15 @@ export function promptNote(
     : rulePromptNote(rule, statedReason(input.prompt, workspaceRoot));
 }
 
-/** Workspace-relative path of `absolute`, or undefined outside it. */
-function workspaceRelative(
+/**
+ * Workspace-relative path of `absolute`, or undefined when the workspace does
+ * not own it: outside the root, or in a nested checkout.
+ */
+export function workspaceRelative(
   workspaceRoot: string,
   absolute: string,
 ): string | undefined {
-  const rel = path.relative(workspaceRoot, absolute);
-  return rel === "" || rel.startsWith("..") || path.isAbsolute(rel)
-    ? undefined
-    : rel.split(path.sep).join("/");
+  return toWorkspacePath(workspaceRoot, absolute)?.relative;
 }
 
 type Fields = Record<string, unknown>;
@@ -455,17 +456,6 @@ export function guardedChangeAfter(
           to: initTarget,
         };
       }
-    }
-    const cwd = input.cwd ?? workspaceRoot;
-    for (const file of commandEditPaths(bashCmd, cwd)) {
-      const rel = path.relative(workspaceRoot, file).replace(/\\/g, "/");
-      if (rel.startsWith("..") || path.isAbsolute(rel)) continue;
-      const change = guardedChangeSince(
-        workspaceRoot,
-        rel,
-        committedContent(workspaceRoot, rel),
-      );
-      if (change !== undefined) return change;
     }
   }
   return undefined;

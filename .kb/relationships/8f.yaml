@@ -328,6 +328,13 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-45986ca6add3
+  - type: verified_by
+    from: REQ-shared-hook-engine-answer-every-hook
+    to: TEST-agent-core-hook-engine
+    created_at: 2026-12-23T00:15:56.635Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-6c0808707dd6
   - type: implements
     from: SYM-cap-plugin-external-semantic-classifier-operations-2fb73e29
     to: REQ-capability-plugin-vocabulary-v2
@@ -349,3 +356,31 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-72bf784e866c
+  - type: constrains
+    from: REQ-shared-hook-engine-answer-every-hook
+    to: FACT-SUBJECT-agent-core-hook-engine
+    created_at: 2026-12-23T22:48:53.385Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-0265eed9154c
+  - type: requires_property
+    from: REQ-shared-hook-engine-answer-every-hook
+    to: FACT-hook-engine-non-advisory-answers
+    created_at: 2026-12-23T22:48:53.438Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-cdf1c510781e
+  - type: specified_by
+    from: REQ-shared-hook-engine-answer-every-hook
+    to: SCEN-shared-hook-engine-advisory
+    created_at: 2026-12-23T22:48:53.461Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-a1bf4c168a4c
+  - type: specified_by
+    from: REQ-shared-hook-engine-answer-every-hook
+    to: SCEN-NEG-shared-hook-engine-advisory
+    created_at: 2026-12-23T22:48:53.482Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-58cbc3bab947

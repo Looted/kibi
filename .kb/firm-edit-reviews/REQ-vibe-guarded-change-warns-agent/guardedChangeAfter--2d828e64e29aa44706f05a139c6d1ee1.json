@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "requirementId": "REQ-vibe-guarded-change-warns-agent",
+  "sourceFile": "packages/vibe/src/guard.ts",
+  "symbol": "guardedChangeAfter",
+  "verdict": "keeps",
+  "note": "Removes a second pass over a shell command's files. postEditNote already passes those files as targets, and the first pass compares each with its committed text, so a shell edit of the level or a floor is still reported; a test with sed covers it. It still only warns.",
+  "statementHash": "sha256:fe4334b34ee7eeb039955629ef9312aa1f2350a2bc57826e5bc5a6ee16696340",
+  "codeHash": "sha256:7ec9e895be145ddccc3b15f869081b4382fe1f01ccbf3b3ffed53b4bc3976d3f",
+  "startLine": 404,
+  "endLine": 462,
+  "codeLines": 57,
+  "recordedAt": "2026-12-24T06:10:04.991Z"
+}

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { getSpec } from "@getkibi/cli/operations";
+import { getSpec } from "@getkibi/runtime";
 import {
   handleKbSkillsList,
   handleKbSkillsLoad,

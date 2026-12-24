@@ -32,6 +32,8 @@ import {
 import { sparqlRemoteSpec } from "./specs/sparql.js";
 import { supersedeSpec } from "./specs/supersede.js";
 import type {
+  AnyOperationSpec,
+  AnyResolvedOperationSpec,
   OperationName,
   OperationSpec,
   ResolvedOperationSpec,
@@ -66,10 +68,29 @@ export const OPERATION_CATALOG = [
   compileIntentSpec,
   applyPlanSpec,
   ingestProofSpec,
-] as const satisfies readonly OperationSpec[];
+] as const satisfies readonly AnyOperationSpec[];
+
+export type OperationCatalogTuple = typeof OPERATION_CATALOG;
+
+export type OperationSpecByName = {
+  readonly [S in OperationCatalogTuple[number] as S["name"]]: S;
+};
+
+export type OperationInputOf<K extends OperationName> =
+  OperationSpecByName[K] extends OperationSpec<infer I, unknown> ? I : never;
+
+export type OperationOutputOf<K extends OperationName> =
+  OperationSpecByName[K] extends OperationSpec<never, infer O> ? O : never;
+
+export type OperationRegistry = {
+  readonly [K in OperationName]: ResolvedOperationSpec<
+    OperationInputOf<K>,
+    OperationOutputOf<K>
+  >;
+};
 
 function envelopeSchema(
-  spec: OperationSpec,
+  spec: AnyOperationSpec,
   resultVersion: string,
 ): OperationJsonSchema {
   const data = OPERATION_DATA_SCHEMAS[spec.name];
@@ -155,14 +176,16 @@ function envelopeSchema(
   };
 }
 
-export function withContractDefaults(
-  spec: OperationSpec,
-): ResolvedOperationSpec {
+export function withContractDefaults<S extends AnyOperationSpec>(
+  spec: S,
+): S extends OperationSpec<infer I, infer O>
+  ? ResolvedOperationSpec<I, O>
+  : AnyResolvedOperationSpec {
   const resultVersion = spec.resultVersion ?? `kibi.${spec.name}.v1`;
   // Resolve the generated contract on the canonical spec object itself. The
   // implementation loader and the public catalog must share one identity so
   // adapters cannot accidentally execute an uncontracted compatibility copy.
-  const resolved = spec as ResolvedOperationSpec;
+  const resolved = spec as unknown as AnyResolvedOperationSpec;
   if (resolved.resultVersion === undefined) {
     Object.defineProperty(resolved, "resultVersion", {
       value: resultVersion,
@@ -187,28 +210,57 @@ export function withContractDefaults(
       writable: false,
     });
   }
-  return resolved;
+  return resolved as S extends OperationSpec<infer I, infer O>
+    ? ResolvedOperationSpec<I, O>
+    : AnyResolvedOperationSpec;
 }
 
-const SPECS_BY_NAME: ReadonlyMap<OperationName, ResolvedOperationSpec> =
+const SPECS_BY_NAME: ReadonlyMap<OperationName, AnyResolvedOperationSpec> =
   new Map(
     OPERATION_CATALOG.map((spec) => [spec.name, withContractDefaults(spec)]),
   );
 
 export function requireKnownSpec(
-  spec: ResolvedOperationSpec | undefined,
+  spec: AnyResolvedOperationSpec | undefined,
   name: OperationName,
-): ResolvedOperationSpec {
+): AnyResolvedOperationSpec {
   if (!spec) {
     throw new RangeError(`Unknown Kibi operation: ${name}`);
   }
   return spec;
 }
 
-export function getSpec(name: OperationName): ResolvedOperationSpec {
-  return requireKnownSpec(SPECS_BY_NAME.get(name), name);
+/**
+ * The catalog spec for one operation.
+ *
+ * The type follows the argument. A literal name such as `"kb_status"` gives
+ * that operation's spec with its own input and output types. A name typed as
+ * `OperationName` (or a union of all of them) gives
+ * {@link AnyResolvedOperationSpec}, whose `execute` takes `never`: a caller
+ * that dispatches at run time must validate the input against
+ * `businessInputSchema` and cast it.
+ */
+export function getSpec<K extends OperationName>(
+  name: K,
+): [K] extends [never]
+  ? AnyResolvedOperationSpec
+  : OperationName extends K
+    ? AnyResolvedOperationSpec
+    : OperationRegistry[K] {
+  return requireKnownSpec(SPECS_BY_NAME.get(name), name) as unknown as [
+    K,
+  ] extends [never]
+    ? AnyResolvedOperationSpec
+    : OperationName extends K
+      ? AnyResolvedOperationSpec
+      : OperationRegistry[K];
 }
 
-export function listSpecs(): readonly ResolvedOperationSpec[] {
+/**
+ * Every catalog spec. The elements are {@link AnyResolvedOperationSpec}, so
+ * `execute` takes `never`; use {@link getSpec} with a literal name for a typed
+ * input.
+ */
+export function listSpecs(): readonly AnyResolvedOperationSpec[] {
   return OPERATION_CATALOG.map(withContractDefaults);
 }
