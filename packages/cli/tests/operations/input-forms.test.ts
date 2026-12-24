@@ -2125,6 +2125,14 @@ describe("values a write would not record", () => {
       "docs/rules",
       "docs/my very old rules.md",
       "C:\\My Docs\\rules.md",
+      "my folder/rules.md",
+      "my rules.md",
+      "my Rules.md",
+      "my  old  rules.md",
+      "see rules.md",
+      "see docs/a.md",
+      "See docs/a.md",
+      "v2 release notes.txt",
       " notes.TXT ",
     ]) {
       const result = reads({ ...req, document });
@@ -2135,7 +2143,10 @@ describe("values a write would not record", () => {
 
   test("prose that mentions or ends in a file name is the body", () => {
     for (const document of [
-      "See docs/a.md",
+      "Follow the rules in README.md",
+      "See rules.md",
+      "see the rules in README.md",
+      "See docs/a.md for the limits",
       "a.mdx is stale",
       "The limits are listed in rules.md",
       "Read/write access is described in access.md",
@@ -2237,6 +2248,39 @@ describe("values a write would not record", () => {
   });
 });
 
+describe("one code location sent in both lists", () => {
+  const code = [{ file: "src/a.ts", symbol: "f" }];
+  const implementedBy = [{ sourceFile: "src/a.ts", symbol: "f" }];
+
+  test("is read once by kb_upsert and kb_record, whatever names it uses", () => {
+    const upserted = normalizeUpsertInput({ ...req, code, implementedBy });
+    expect(upserted.conflicts).toBeUndefined();
+    expect(upserted.input.implementedBy).toEqual(implementedBy);
+    const recorded = normalizeRecordInput({ code, implementedBy });
+    expect(recorded.conflicts).toBeUndefined();
+    expect(recorded.input.code).toEqual(code);
+  });
+
+  test("leaves the caller's lists as sent", () => {
+    const given = { code: structuredClone(code), implementedBy };
+    normalizeRecordInput(given);
+    normalizeUpsertInput({ ...req, ...given });
+    expect(given.code).toEqual(code);
+    expect(given.implementedBy).toEqual(implementedBy);
+    normalizeRecordInput({ implementedBy });
+    expect(implementedBy).toEqual([{ sourceFile: "src/a.ts", symbol: "f" }]);
+  });
+
+  test("with another file is still two values", () => {
+    const other = [{ file: "src/b.ts", symbol: "f" }];
+    for (const read of [
+      normalizeUpsertInput({ ...req, code: other, implementedBy }),
+      normalizeRecordInput({ code: other, implementedBy }),
+    ])
+      expect(read.conflicts).toHaveLength(1);
+  });
+});
+
 describe("the names other writes give a field", () => {
   const symbol = { type: "symbol", id: "SYM-a" };
 
@@ -2246,6 +2290,13 @@ describe("the names other writes give a field", () => {
       expect(result.input).toMatchObject(extra);
       expect(result.applied).toEqual([]);
     }
+  });
+
+  test("a user's or a maintainer's saidBy is a person's origin", () => {
+    for (const saidBy of ["user", "maintainer"])
+      expect(reads({ ...req, saidBy }).input.properties).toEqual({
+        origin: { kind: "human" },
+      });
   });
 
   test("an agent's saidBy is an agent origin, inside properties too", () => {

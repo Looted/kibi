@@ -1228,6 +1228,7 @@ const LINK_CALL_FIELDS = [
   "type",
   "id",
   "implementedBy",
+  "code",
   "properties",
   "dryRun",
   "workspaceRoot",
@@ -1235,7 +1236,9 @@ const LINK_CALL_FIELDS = [
 ];
 
 function isSymbolLinkOnlyReqUpsert(args: Record<string, unknown>): boolean {
-  if (!Array.isArray(args.implementedBy) || args.implementedBy.length === 0) {
+  // kb_upsert reads kb_record's `code` as implementedBy.
+  const links = args.implementedBy ?? args.code;
+  if (!Array.isArray(links) || links.length === 0) {
     return false;
   }
   return (
@@ -1279,19 +1282,20 @@ export function isRequirementUpsert(toolInput: unknown): boolean {
     return true;
   }
   const args = record(input?.arguments) ?? record(input?.args) ?? input;
+  if (!args) return false;
   // kb_record takes origin.kind for saidBy and semantic_text for statement,
   // and kb_supersede the latter; a from names a replacement.
-  const statement = args?.statement ?? args?.semantic_text;
+  const statement = args.statement ?? args.semantic_text;
   const recorded =
     typeof statement === "string" &&
-    args?.from === undefined &&
-    typeof (args?.saidBy ?? record(args?.origin)?.kind) === "string";
+    args.from === undefined &&
+    typeof (args.saidBy ?? record(args.origin)?.kind) === "string";
   const superseded =
-    typeof args?.from === "string" &&
+    typeof args.from === "string" &&
     typeof args.to === "string" &&
     typeof statement === "string" &&
     isAppliedSupersede(args);
-  if (!args || (args.type !== "req" && !recorded && !superseded)) return false;
+  if (args.type !== "req" && !recorded && !superseded) return false;
   if (!recorded && !superseded && isSymbolLinkOnlyReqUpsert(args)) return false;
   return args.dryRun !== true;
 }

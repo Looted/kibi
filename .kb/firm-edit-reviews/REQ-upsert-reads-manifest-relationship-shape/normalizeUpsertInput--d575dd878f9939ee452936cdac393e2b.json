@@ -4,11 +4,11 @@
   "sourceFile": "packages/cli/src/operations/mutation/upsert-input.ts",
   "symbol": "normalizeUpsertInput",
   "verdict": "keeps",
-  "note": "The {type, target} rows are read and refused as before; only code is now also read as implementedBy before the rows' handling.",
+  "note": "The {type, target} rows are read and refused as before; only the files of implementedBy and code entries are read before the two lists are compared.",
   "statementHash": "sha256:2fcfa0694915ab24421778d310dfa2e70c2770b9ccde60b933e024f54a7bc683",
-  "codeHash": "sha256:e7521ff0358f74365896b1e7e108bed88212b2ef749512b95c6a36e5ef51e009",
-  "startLine": 431,
-  "endLine": 459,
-  "codeLines": 27,
-  "recordedAt": "2026-12-24T01:22:33.806Z"
+  "codeHash": "sha256:ba5ce24a911d087ce33dd2377754d33935bdbd0f5f4c8856c3ecd008cb927b5f",
+  "startLine": 400,
+  "endLine": 431,
+  "codeLines": 29,
+  "recordedAt": "2026-12-24T05:59:32.150Z"
 }

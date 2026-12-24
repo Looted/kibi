@@ -2,6 +2,7 @@ import { isDeepStrictEqual } from "node:util";
 
 import {
   differingForms,
+  readCodeFile,
   readForms,
 } from "../../public/operations/input-forms.js";
 import type {
@@ -289,6 +290,18 @@ export function normalizeRecordInput(
   readForms(draft, ["statement"], [{ path: ["semantic_text"] }]);
   readForms(draft, ["dropsReason"], [{ path: ["drops_reason"] }]);
   readForms(draft, ["test"], [{ path: ["testId"] }]);
+  // Given both lists, each one's files are read first, on a copy, so one
+  // location compares equal.
+  const { code: listed, implementedBy } = draft.input;
+  if (Array.isArray(listed) && Array.isArray(implementedBy))
+    for (const [key, list] of [
+      ["code", structuredClone(listed)],
+      ["implementedBy", structuredClone(implementedBy)],
+    ] as const) {
+      draft.input[key] = list;
+      for (const index of list.keys())
+        readCodeFile(draft, [key, String(index)], "file");
+    }
   readForms(draft, ["code"], [{ path: ["implementedBy"] }]);
   if ("code" in draft.input) {
     const code = normalizeCode(draft.input.code, draft);

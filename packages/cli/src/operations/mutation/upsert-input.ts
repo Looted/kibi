@@ -138,22 +138,24 @@ function proseOf(value: unknown): unknown {
 /** What a file name ends in: a dot and an extension that starts with a letter. */
 const FILE_EXTENSION = /\.[A-Za-z][A-Za-z0-9]{0,9}$/;
 const SEPARATOR = /[/\\]/;
+const SENTENCE_START = /^\p{Lu}/u;
 
 /**
  * Whether a document string may name a file rather than be its text: one line
  * that is a single word holding a path separator or ending in a file
- * extension, or a short path with spaces ("docs/my rules.md"). A sentence that
- * mentions or ends in a file name is prose.
+ * extension, or up to four words ending in a file extension that hold a
+ * separator or do not start with a capital letter ("my folder/rules.md",
+ * "my rules.md"). "Follow the rules in README.md" is prose.
  */
 function namesFile(value: string): boolean {
   const line = value.trim();
   if (line.includes("\n")) return false;
-  const words = line.split(/\s+/) as [string, ...string[]];
+  const words = line.split(/\s+/);
   return words.length === 1
     ? SEPARATOR.test(line) || FILE_EXTENSION.test(line)
     : words.length <= 4 &&
-        SEPARATOR.test(words[0]) &&
-        FILE_EXTENSION.test(line);
+        FILE_EXTENSION.test(line) &&
+        (SEPARATOR.test(line) || !SENTENCE_START.test(line));
 }
 
 /** Whether `value` is a document given as text rather than as an object. */
@@ -416,12 +418,15 @@ export function normalizeUpsertInput(
   readRelationshipRows(reading, [], "relationships");
   readRelationshipRows(reading, [], "removeRelationships");
   readPlannedFacts(reading);
-  // kb_record's code is this call's implementedBy.
+  // kb_record's code is this call's implementedBy. Each list's files are read
+  // first, so one location given in both compares equal.
+  for (const key of ["implementedBy", "code"]) {
+    const list = reading.input[key];
+    if (!Array.isArray(list)) continue;
+    for (const index of list.keys())
+      readCodeFile(reading, [key, String(index)], "sourceFile");
+  }
   readForms(reading, ["implementedBy"], [{ path: ["code"] }]);
-  const { implementedBy } = reading.input;
-  if (Array.isArray(implementedBy))
-    for (const index of implementedBy.keys())
-      readCodeFile(reading, ["implementedBy", String(index)], "sourceFile");
   return normalizedOf(reading);
 }
 

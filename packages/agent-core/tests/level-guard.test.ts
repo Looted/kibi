@@ -477,6 +477,37 @@ describe("evidenceLoweringOfKbCall", () => {
     ).toBeUndefined();
   });
 
+  test("saidBy and quote fill only what the sent origin lacks", () => {
+    const person = workspace({
+      ".kb/requirements/REQ-a.md":
+        "---\nid: REQ-a\ntitle: A\nstatus: open\norigin:\n  kind: human\n---\nBody.\n",
+    });
+    const lowered = { from: "tested", to: "unverified" };
+    const upsert = (dir: string, fields: Record<string, unknown>) =>
+      evidenceLoweringOfKbCall(dir, "kb_upsert", { id: "REQ-a", ...fields });
+    expect(
+      upsert(person, { saidBy: "agent", origin: { ref: "x" } }),
+    ).toMatchObject(lowered);
+    expect(
+      upsert(person, { saidBy: "agent", properties: { origin: { ref: "x" } } }),
+    ).toMatchObject(lowered);
+    // A kind the origin states is the one written.
+    expect(
+      upsert(person, { saidBy: "agent", origin: { kind: "human" } }),
+    ).toBeUndefined();
+    // An origin that is no object is left as sent.
+    expect(
+      upsert(person, { saidBy: "agent", origin: "human" }),
+    ).toBeUndefined();
+    // A quote alone writes a new origin, which names no agent.
+    const agentFirm = workspace({
+      ".kb/requirements/REQ-a.md":
+        "---\nid: REQ-a\ntitle: A\nstatus: open\nfirmness: firm\norigin:\n  kind: agent\n---\nBody.\n",
+    });
+    expect(upsert(agentFirm, { firmness: "" })).toMatchObject(lowered);
+    expect(upsert(agentFirm, { firmness: "", quote: "q" })).toBeUndefined();
+  });
+
   test("an id that is no text names no requirement", () => {
     const dir = workspace({
       ".kb/requirements/5.md":

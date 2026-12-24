@@ -1,8 +1,7 @@
-import { readFileSync } from "node:fs";
 import path from "node:path";
 import { isDeepStrictEqual } from "node:util";
 import { collectGranularityCandidates } from "@getkibi/plugin-builtin";
-import { load as loadYaml } from "js-yaml";
+import matter from "gray-matter";
 import {
   InputError,
   KbRejection,
@@ -816,12 +815,6 @@ const DERIVED_PROPERTIES = [
   "semantic_source_hash",
 ];
 
-/** The front matter of the authored document at `file`, or nothing. */
-function frontMatterOf(file: string): Record<string, unknown> {
-  const block = /^---\r?\n([\s\S]*?)\r?\n---/.exec(readFileSync(file, "utf8"));
-  return (loadYaml(block?.[1] ?? "") ?? {}) as Record<string, unknown>;
-}
-
 /**
  * One line for each value of the call that this write alone puts nowhere: prose
  * sent with a symbol, which .kb/symbols.yaml holds no body for, and a derived
@@ -833,10 +826,9 @@ function unwrittenValues(
   workspaceRoot: string,
 ): string[] {
   if (input.dryRun === true) return [];
-  const written = (result.structuredContent?.sourceWrites ?? []).map(
-    (write) => write.path,
-  );
-  const document = written.find((file) => /\.mdx?$/i.test(file));
+  const document = result.structuredContent?.sourceWrites?.find((write) =>
+    /\.mdx?$/i.test(write.path),
+  )?.path;
   const lines: string[] = [];
   if (
     input.type === "symbol" &&
@@ -845,15 +837,17 @@ function unwrittenValues(
   )
     lines.push("document.body ignored: a symbol record holds no prose");
   if (input.type === "req" && document !== undefined) {
+    const properties: Record<string, unknown> = input.properties ?? {};
     const sent = DERIVED_PROPERTIES.filter(
-      (name) => input.properties?.[name] !== undefined,
+      (name) => properties[name] !== undefined,
     );
-    const held =
+    // The front matter of the authored document the write left.
+    const held: Record<string, unknown> =
       sent.length === 0
         ? {}
-        : frontMatterOf(path.resolve(workspaceRoot, document));
+        : matter.read(path.resolve(workspaceRoot, document)).data;
     for (const name of sent)
-      if (!isDeepStrictEqual(held[name], input.properties?.[name]))
+      if (!isDeepStrictEqual(held[name], properties[name]))
         lines.push(`properties.${name} ignored: Kibi derives it`);
   }
   return lines;

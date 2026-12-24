@@ -2,7 +2,8 @@
  * Two tables that close two classes of input. Every property an entity write
  * accepts is either kept in the authored file, and survives a sync, or listed
  * as ignored. Every name one Kibi write takes for a field is read by the other
- * writes that have that field, or has a stated reason not to be.
+ * writes that have that field, or has a stated reason not to be, and the agent
+ * guards decide on each name as they do on the canonical call.
  */
 
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
@@ -19,6 +20,8 @@ import os from "node:os";
 import path from "node:path";
 import { load } from "js-yaml";
 
+import { isRequirementUpsert } from "../../../agent-core/src/decision-guard.js";
+import { guardedChangeOf } from "../../../agent-core/src/level-guard.js";
 import { loadOperationSpec } from "../../src/cli-operation-loader.js";
 import { executeOperation } from "../../src/cli-protocol.js";
 import { normalizeDeleteInput } from "../../src/operations/mutation/delete-input.js";
@@ -715,4 +718,185 @@ describe("every property a write accepts", () => {
     }
     expect(problems).toEqual([]);
   }, 900_000);
+});
+
+// ---------------------------------------------------------------------------
+// Guards: the agent hooks read a kb write by hand, so they are held to the
+// writes. For every name the table lists, in every place a call may put it,
+// each guard decides as it does for the canonical call the write reads it as.
+// ---------------------------------------------------------------------------
+
+type Normalize = (input: Json) => NormalizedInput;
+
+const isRecord = (value: unknown): value is Json =>
+  typeof value === "object" && value !== null && !Array.isArray(value);
+
+/** `first` and `second` in one call, or nothing when one field is in both. */
+function joined(first: Json, second: Json): Json | undefined {
+  const both: Json = { ...first };
+  for (const [key, value] of Object.entries(second)) {
+    const held = both[key];
+    if (held === undefined) both[key] = value;
+    else if (isRecord(held) && isRecord(value)) {
+      const inner = joined(held, value);
+      if (inner === undefined) return undefined;
+      both[key] = inner;
+    } else return undefined;
+  }
+  return both;
+}
+
+/** Every call that takes one fragment of each list, on top of `base`. */
+function calls(base: Json, lists: readonly (readonly Json[])[]): Json[] {
+  let made = [base];
+  for (const fragments of lists)
+    made = made.flatMap((call) =>
+      fragments.flatMap((fragment): Json[] => {
+        const both = joined(call, fragment);
+        return both === undefined ? [] : [both];
+      }),
+    );
+  return made;
+}
+
+/** The fragment sending `value` under the dotted `name`. */
+function sent(name: string, value: unknown): Json {
+  return name
+    .split(".")
+    .reduceRight<unknown>((inner, key) => ({ [key]: inner }), value) as Json;
+}
+
+/** Nothing, and each name of a field beside and inside `properties`. */
+function placed(field: string, value?: unknown): Json[] {
+  const names = Object.entries(FIELDS[field]?.names ?? {});
+  return [
+    {},
+    ...names.flatMap(([name, given]) => [
+      sent(name, value ?? given),
+      { properties: sent(name, value ?? given) },
+    ]),
+  ];
+}
+
+/**
+ * The calls whose guard decision differs from the decision for the call the
+ * write reads them as; a call the write refuses as two values is left out.
+ */
+function drifted(
+  normalize: Normalize,
+  made: readonly Json[],
+  decide: (call: Json) => unknown,
+): { call: Json; canonical: unknown; decided: unknown }[] {
+  return made.flatMap((call) => {
+    const read = normalize(call);
+    if (read.conflicts !== undefined) return [];
+    const canonical = decide(read.input as Json);
+    const decided = decide(call);
+    return Bun.deepEquals(canonical, decided)
+      ? []
+      : [{ call, canonical, decided }];
+  });
+}
+
+const guardRoots: string[] = [];
+afterAll(() => {
+  for (const root of guardRoots) rmSync(root, { recursive: true, force: true });
+});
+
+/** A workspace whose REQ-a holds `frontMatter`. */
+function workspaceHolding(frontMatter: string): string {
+  const root = mkdtempSync(path.join(os.tmpdir(), "kibi-guard-names-"));
+  guardRoots.push(root);
+  mkdirSync(path.join(root, ".kb/requirements"), { recursive: true });
+  writeFileSync(
+    path.join(root, ".kb/requirements/REQ-a.md"),
+    `---\nid: REQ-a\ntitle: A\nstatus: open\n${frontMatter}---\nBody.\n`,
+  );
+  return root;
+}
+
+describe("the agent guards read every name the write reads", () => {
+  test("a lowered evidence floor is seen in any spelling", () => {
+    const origins: Json[] = [
+      {},
+      { origin: { ref: "x" } },
+      { origin: { kind: "agent" } },
+      { properties: { origin: { ref: "x" } } },
+      { properties: { origin: { kind: "human" } } },
+      { properties: { origin: { approved_by: "Ann" } } },
+    ];
+    const floors: Json[] = [
+      {},
+      { required_evidence: "asserted" },
+      { properties: { firmness: "default" } },
+      { firmness: "" },
+    ];
+    const made = calls({ type: "req", id: "REQ-a" }, [
+      origins,
+      [...placed("statedByKind", "agent"), ...placed("statedByKind", "user")],
+      placed("words"),
+      floors,
+    ]);
+    expect(made.length).toBeGreaterThan(500);
+    let noticed = 0;
+    for (const frontMatter of [
+      "origin:\n  kind: human\n",
+      "origin:\n  kind: agent\n  approved_by: maintainer\n",
+      "firmness: firm\norigin:\n  kind: agent\n",
+    ]) {
+      const root = workspaceHolding(frontMatter);
+      expect(
+        drifted(normalizeUpsertInput, made, (toolInput) => {
+          const change = guardedChangeOf({
+            workspaceRoot: root,
+            toolName: "kb_upsert",
+            toolInput,
+          });
+          if (change !== undefined) noticed += 1;
+          return change;
+        }),
+      ).toEqual([]);
+    }
+    // The table of calls does reach lowerings.
+    expect(noticed).toBeGreaterThan(100);
+  }, 120_000);
+
+  test("a requirement write is told from a symbol link in any spelling", () => {
+    const made = calls({ type: "req", id: "REQ-a" }, [
+      [
+        {},
+        ...Object.entries(FIELDS.code?.names ?? {}).map(([n, v]) => sent(n, v)),
+      ],
+      [{}, { title: "A" }, { properties: { status: "open" } }],
+      [
+        ...placed("statement"),
+        ...placed("statedByKind"),
+        ...placed("words"),
+        ...placed("reason"),
+        ...placed("droppedReason"),
+        ...placed("assumptions"),
+      ],
+    ]);
+    expect(drifted(normalizeUpsertInput, made, isRequirementUpsert)).toEqual(
+      [],
+    );
+    expect(made.some((call) => !isRequirementUpsert(call))).toBe(true);
+  });
+
+  test("kb_record and kb_supersede writes are seen in any spelling", () => {
+    const words = [...placed("statement"), ...placed("statedByKind")];
+    for (const [normalize, base] of [
+      [normalizeRecordInput, {}],
+      [
+        normalizeSupersedeInput,
+        { from: "REQ-a", to: "REQ-b", approvedPlanHash: "h" },
+      ],
+    ] as const) {
+      const made = calls(base, [words, words]).filter(
+        (call) => call.properties === undefined,
+      );
+      expect(drifted(normalize, made, isRequirementUpsert)).toEqual([]);
+      expect(made.some((call) => isRequirementUpsert(call))).toBe(true);
+    }
+  });
 });

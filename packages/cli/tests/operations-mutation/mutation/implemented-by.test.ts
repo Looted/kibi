@@ -2419,6 +2419,52 @@ describe("values a write puts nowhere", () => {
     }
   });
 
+  test("each derived property is listed under its own name", async () => {
+    const root = mkdtempSync(path.join(os.tmpdir(), "kibi-derived-"));
+    try {
+      writeFileSync(path.join(root, "REQ-x.md"), "---\nid: REQ-x\n---\n");
+      const names = [
+        "logic_claims",
+        "semantic_inventory_version",
+        "semantic_source_field",
+        "semantic_source_hash",
+      ];
+      expect(
+        await listedFor(
+          {
+            type: "req",
+            id: "REQ-x",
+            properties: Object.fromEntries(names.map((name) => [name, "sent"])),
+          },
+          ["REQ-x.md"],
+          root,
+        ),
+      ).toEqual(
+        names.map((name) => `properties.${name} ignored: Kibi derives it`),
+      );
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  test("a result that reports no written files lists nothing", async () => {
+    const input = {
+      type: "fact",
+      id: "FACT-x",
+      properties: { title: "x" },
+    } as unknown as UpsertInput;
+    for (const structuredContent of [undefined, payload()]) {
+      const result = await executeUpsertRequest(input, CONTEXT, {
+        ...deps(),
+        execute: async () =>
+          ({ content: [], structuredContent }) as unknown as Awaited<
+            ReturnType<ImplementedByDeps["execute"]>
+          >,
+      });
+      expect(result.structuredContent?.aliasesApplied).toBeUndefined();
+    }
+  });
+
   test("a why on a symbol is not sent to a body the record does not have", async () => {
     for (const [type, advice] of [
       ["symbol", "give it to the requirement the symbol implements"],

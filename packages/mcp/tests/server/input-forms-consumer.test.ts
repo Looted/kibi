@@ -1059,6 +1059,36 @@ describe("a name another write takes", () => {
     }
   }, 600_000);
 
+  test("one code location in both lists is recorded once", async () => {
+    const link = { symbol: "bothLists" };
+    const file = "src/both.ts";
+    for (const root of [canonical, other])
+      write(root, file, "export function bothLists() {}\n");
+    const call = {
+      type: "req",
+      id: "REQ-both-lists",
+      properties: { title: "Both lists", status: "open" },
+      document: { body: "A key must expire after one day." },
+      why: "Old keys leak.",
+    };
+    const implementedBy = [{ ...link, sourceFile: file }];
+    const first = cli(canonical, "upsert", { ...call, implementedBy });
+    expect(first.status, JSON.stringify(first)).not.toBe("error");
+    const second = await mcp("kb_upsert", {
+      ...call,
+      code: [{ ...link, file }],
+      implementedBy,
+    });
+    expect(second.failed, second.text).toBe(false);
+    expect((second.envelope.data as Json).aliasesApplied).toEqual([
+      "code[0].file read as code[0].sourceFile",
+      "code dropped: implementedBy says it",
+    ]);
+    // Earlier tests leave the two workspaces apart, so only this record.
+    const record = path.join(".kb", "requirements", "REQ-both-lists.md");
+    expect(authored(other)[record]).toBe(authored(canonical)[record]);
+  }, 600_000);
+
   test("a symbol's why is not sent to a body it does not have", async () => {
     await refusedTwice(
       "kb_upsert",

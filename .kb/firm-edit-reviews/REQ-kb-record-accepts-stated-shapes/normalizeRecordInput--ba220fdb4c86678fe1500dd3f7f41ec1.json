@@ -4,11 +4,11 @@
   "sourceFile": "packages/cli/src/operations/mutation/record-input.ts",
   "symbol": "normalizeRecordInput",
   "verdict": "keeps",
-  "note": "Every stated shape is still read and type, title and tags ignored; more names are read into canonical fields, and the result still shows the canonical input.",
+  "note": "Every stated shape is still read and type, title and tags ignored; given code and implementedBy, each entry's file is read first on a copy, and the result still shows the canonical input.",
   "statementHash": "sha256:98abf29b5e435b096aa20fd8bf04de5e73429902a02bce13ff78614727604412",
-  "codeHash": "sha256:0e7721439fa467bc459182a596bfd06f08b9dd87e742117bf8347d1eac6f2d4c",
-  "startLine": 262,
-  "endLine": 308,
-  "codeLines": 45,
-  "recordedAt": "2026-12-24T01:22:33.806Z"
+  "codeHash": "sha256:29a0b26b8717fd884f6a55deccd600d8591b966dedcf45ef5a1248c4ba854381",
+  "startLine": 263,
+  "endLine": 321,
+  "codeLines": 55,
+  "recordedAt": "2026-12-24T05:59:32.150Z"
 }

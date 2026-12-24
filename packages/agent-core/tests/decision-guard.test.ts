@@ -1639,6 +1639,14 @@ describe("session markers", () => {
     ).toBe(true);
     expect(isRequirementUpsert({ type: "req", dryRun: true })).toBe(false);
     expect(isRequirementUpsert({ type: "symbol" })).toBe(false);
+    // kb_record's code is kb_upsert's implementedBy.
+    const link = [{ file: "src/a.ts", symbol: "f" }];
+    expect(isRequirementUpsert({ type: "req", id: "REQ-a", code: link })).toBe(
+      false,
+    );
+    expect(isRequirementUpsert({ type: "req", id: "REQ-a", code: [] })).toBe(
+      true,
+    );
     expect(isRequirementUpsert(undefined)).toBe(false);
     // A kb_record input always writes a requirement, unless a dry run.
     const recorded = { statement: "Keys rotate.", saidBy: "user" };
@@ -1688,6 +1696,11 @@ describe("session markers", () => {
       }),
     ).toBe(false);
     expect(isRequirementUpsert({ from: "REQ-a", approvedPlanHash: hash })).toBe(
+      false,
+    );
+    // Without a from there is no replacement to apply.
+    const { from: _, ...unnamed } = supersede;
+    expect(isRequirementUpsert({ ...unnamed, approvedPlanHash: hash })).toBe(
       false,
     );
     // Through the CLI: a file or piped input counts, inline JSON counts only
