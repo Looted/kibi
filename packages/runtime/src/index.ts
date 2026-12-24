@@ -396,9 +396,6 @@ export {
  * and no kibi-cli install is needed beside the server.
  */
 export { operationTelemetrySignals } from "@getkibi/cli/telemetry-details";
-/** The YAML reader and writer every Kibi file goes through. */
-export { parseYaml, stringifyYaml } from "@getkibi/cli/yaml";
-export type { StringifyYamlOptions } from "@getkibi/cli/yaml";
 export {
   FORBIDDEN_RUNTIME_IMPORT_PREFIXES,
   FORBIDDEN_MCP_DEPENDENCIES,
