@@ -116,17 +116,16 @@ test("a bare date in skill front matter is a date, not text", () => {
   });
 });
 
-test.each([
+for (const [what, line] of [
   ["a line that lost its key", ": stray"],
   ["a null key", "~: stray"],
-])(
-  "skill front matter with %s is refused, as the CLI refuses it",
-  (_n, line) => {
+] as const) {
+  test(`skill front matter with ${what} is refused, as the CLI refuses it`, () => {
     withSkill((write) => {
       const dir = write(`---\n${FIELDS}\n${line}\n---\nBody\n`);
       expect(() => parseSkillBundle(dir)).toThrow(
         "incomplete explicit mapping pair",
       );
     });
-  },
-);
+  });
+}

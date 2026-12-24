@@ -615,3 +615,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-d164ab0b8a93
+  - type: verified_by
+    from: SCEN-NEG-shared-stop-reminder
+    to: TEST-shared-stop-reminder-end-to-end
+    created_at: 2026-12-23T22:49:38.496Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-e43f17736df2
+  - type: assumes
+    from: SCEN-NEG-shared-stop-reminder
+    to: FACT-NEG-stop-reminder-edits-not-reminded-once
+    created_at: 2026-12-23T22:58:54.351Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-8c7786afe007

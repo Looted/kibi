@@ -608,3 +608,24 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-0cedc3443c59
+  - type: constrains
+    from: REQ-kibi-hook-treat-code-file-below
+    to: FACT-SUBJECT-kibi-host-path-class
+    created_at: 2026-12-23T23:35:33.291Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-53873b9177a7
+  - type: requires_property
+    from: REQ-kibi-hook-treat-code-file-below
+    to: FACT-kibi-hook-src-directory-name-is-not-test-evidence
+    created_at: 2026-12-23T23:35:33.388Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-80a302e0bceb
+  - type: specified_by
+    from: REQ-kibi-hook-treat-code-file-below
+    to: SCEN-NEG-kibi-hook-src-directory-name-rejected
+    created_at: 2026-12-23T23:35:33.431Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-e98089b559ad

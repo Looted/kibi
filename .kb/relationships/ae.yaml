@@ -692,3 +692,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-6ed739557a77
+  - type: assumes
+    from: SCEN-shared-hook-engine-advisory
+    to: FACT-hook-engine-non-advisory-answers
+    created_at: 2026-12-23T22:48:33.693Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-5f6f91ad867e
+  - type: verified_by
+    from: SCEN-shared-hook-engine-advisory
+    to: TEST-shared-hook-engine-advisory-end-to-end
+    created_at: 2026-12-23T22:48:44.694Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-86ab34f1d7b6
