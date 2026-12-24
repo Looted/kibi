@@ -292,18 +292,10 @@ const CP_MV_VALUE_FLAGS = new Set([
 ]);
 const GIT_RESTORE_VALUE_FLAGS = new Set(["-s", "--source"]);
 
-/**
- * Names a command line writes: redirection targets, editor/tee, and destructive
- * commands. `creates` keeps only the writes that can make a new file
- * (redirections and tee), `removes` only `rm` and `git rm`.
- */
-function* writtenNames(
-  command: string,
-  only?: "creates" | "removes",
-): Generator<string> {
+/** Names a command line writes: redirection targets, editor/tee, and destructive commands. */
+function* writtenNames(command: string): Generator<string> {
   const masked = maskQuoted(command);
-  const redirects = only === "removes" ? [] : masked.matchAll(REDIRECT_TARGET);
-  for (const match of redirects) {
+  for (const match of masked.matchAll(REDIRECT_TARGET)) {
     const end = match.index + match[0].length;
     // The target group always takes part in a match.
     yield unquote(command.slice(end - (match[1] as string).length, end));
@@ -315,13 +307,11 @@ function* writtenNames(
     const commandWords = plain.slice(commandStart(plain));
     const script = shellScript(commandWords);
     if (script !== undefined) {
-      yield* writtenNames(unquote(script), only);
+      yield* writtenNames(unquote(script));
       continue;
     }
     const [name, ...args] = commandWords;
     const program = path.basename(String(name));
-    if (only === "creates" && program !== "tee") continue;
-    if (only === "removes" && program !== "rm" && program !== "git") continue;
     // Flags are kept: commandFilePaths never reports a `-` word.
     if (
       (IN_PLACE_EDITORS.has(program) &&
@@ -393,11 +383,7 @@ function* writtenNames(
         // With --cached the file itself stays as it was.
         if (!subArgs.includes("--cached"))
           yield* operandsSkipping(subArgs, new Set());
-        continue;
-      }
-      // No other Git command here removes a file.
-      if (only === "removes") continue;
-      if (sub === "restore") {
+      } else if (sub === "restore") {
         yield* operandsSkipping(subArgs, GIT_RESTORE_VALUE_FLAGS);
       } else if (sub === "checkout") {
         const dashIndex = subArgs.indexOf("--");
@@ -531,9 +517,9 @@ function writeSteps(command: string, cwd: string): WriteStep[] {
   return steps;
 }
 
-/** Whether a position of a command line lies in a here-document body. */
+/** Whether a line lies in a here-document body or is its delimiter line. */
 function inBody(bodies: readonly [number, number][], at: number): boolean {
-  return bodies.some(([from, to]) => at >= from && at < to);
+  return bodies.some(([from, to]) => at >= from && at <= to);
 }
 
 /**
@@ -562,6 +548,8 @@ function patchedByStep(
 ): Map<WriteStep, string[]> {
   const bodies = heredocBodies(command, maskQuoted(command));
   const patched = new Map<WriteStep, string[]>();
+  // rationale: read only after a pipe, which always follows a command.
+  // Stryker disable next-line StringLiteral
   let fed = "";
   for (const step of steps) {
     const { simple, resolveAll } = step;
@@ -588,18 +576,11 @@ function patchedPaths(command: string, steps: readonly WriteStep[]): string[] {
   return [...patchedByStep(command, steps).values()].flat();
 }
 
-/** The names these steps create or remove, absolute, here-documents aside. */
-function namesOf(
-  command: string,
-  steps: readonly WriteStep[],
-  only: "creates" | "removes",
-): string[] {
-  const bodies = heredocBodies(command, maskQuoted(command));
-  return steps
-    .filter(({ simple }) => !inBody(bodies, simple.start))
-    .flatMap(({ simple, resolveAll }) =>
-      [...writtenNames(simple.text, only)].flatMap(resolveAll),
-    );
+/** The names these steps write or remove, absolute. */
+function namesOf(steps: readonly WriteStep[]): string[] {
+  return steps.flatMap(({ simple, resolveAll }) =>
+    [...writtenNames(simple.text)].flatMap(resolveAll),
+  );
 }
 
 /** The files Git tracks under these names that are gone, absolute. */
@@ -633,23 +614,20 @@ function deletedTracked(root: string, names: readonly string[]): string[] {
 }
 
 /**
- * Absolute paths a command's redirections, `tee` and `apply_patch` write,
- * whether or not the files exist yet.
+ * Absolute paths a command writes, whether or not the files exist yet. Text in
+ * a here-document body is not a command.
  */
 export function commandCreatedPaths(command: string, cwd: string): string[] {
   const scanned = command.slice(0, MAX_COMMAND_CHARS);
   const steps = writeSteps(scanned, cwd);
-  return [
-    ...new Set([
-      ...namesOf(scanned, steps, "creates"),
-      ...patchedPaths(scanned, steps),
-    ]),
-  ];
+  const bodies = heredocBodies(scanned, maskQuoted(scanned));
+  const commands = steps.filter(({ simple }) => !inBody(bodies, simple.start));
+  return [...new Set([...namesOf(commands), ...patchedPaths(scanned, steps)])];
 }
 
 /**
  * Absolute paths of the files Git tracks below `root` that a command removed
- * with `rm`, `git rm` or `apply_patch`. Read after the command ran.
+ * or moved away. Read after the command ran.
  */
 export function commandDeletedPaths(
   command: string,
@@ -659,7 +637,7 @@ export function commandDeletedPaths(
   const scanned = command.slice(0, MAX_COMMAND_CHARS);
   const steps = writeSteps(scanned, cwd);
   return deletedTracked(root, [
-    ...namesOf(scanned, steps, "removes"),
+    ...namesOf(steps),
     ...patchedPaths(scanned, steps),
   ]);
 }
@@ -782,9 +760,12 @@ function revertedPaths(
       for (const file of undone)
         if (!changed.has(file)) changed.set(file, false);
     }
+    // rationale: a name no restore mentions never reaches the result.
+    // Stryker disable next-line ArrayDeclaration
+    const patchedHere = patched.get(step) ?? [];
     for (const written of [
       ...[...writtenNames(simple.text)].flatMap(resolveAll),
-      ...(patched.get(step) ?? []),
+      ...patchedHere,
     ].filter((file) => !undone.has(file))) {
       backups.delete(written);
       if (!restoredSet.has(written)) changed.set(written, true);
@@ -1404,16 +1385,17 @@ function jsonRequest(text: string): Record<string, unknown> {
 
 /** Whether a JSON request only probes named rules, judging no change. */
 function isRuleProbe(text: string): boolean {
+  let probe = false;
   try {
     const request = jsonRequest(text);
-    return (
+    probe =
       request.rules !== undefined &&
       request.changed !== true &&
-      request.sourceFiles === undefined
-    );
+      request.sourceFiles === undefined;
   } catch {
-    return false;
+    // The input is not visible here, so nothing says it only probes.
   }
+  return probe;
 }
 
 /** The `sourceFiles` of the first JSON object in `text`, or none. */
@@ -1473,8 +1455,7 @@ function statusShown(
   let next = true;
   for (const { simple: later } of steps.slice(index + 1)) {
     // Here-document bodies and their delimiter lines are not commands.
-    if (bodies.some(([from, to]) => later.start >= from && later.start <= to))
-      continue;
+    if (inBody(bodies, later.start)) continue;
     const separator = pending ?? later.after;
     const [first] = unbracketed(later.words);
     if (first === undefined || first.startsWith("#")) {
@@ -1500,6 +1481,8 @@ function statusShown(
  */
 export function shellKibiChecks(
   command: string,
+  // rationale: an empty directory resolves names as "." does.
+  // Stryker disable next-line StringLiteral
   cwd = ".",
   root = cwd,
 ): ShellKibiCheck[] {
@@ -1507,10 +1490,10 @@ export function shellKibiChecks(
   const bodies = heredocBodies(scanned, maskQuoted(scanned));
   const steps = writeSteps(scanned, cwd);
   const checks: ShellKibiCheck[] = [];
+  // rationale: read only after a pipe, which always follows a command.
+  // Stryker disable next-line StringLiteral
   let fed = "";
   for (const [index, { simple, resolveAll }] of steps.entries()) {
-    // rationale: a body ends where its delimiter line starts, and that line
-    // never runs a check.
     if (inBody(bodies, simple.start)) continue;
     fed = fedText(scanned, simple, bodies, fed);
     const plain = unbracketed(simple.words);
@@ -1543,14 +1526,15 @@ export function shellKibiChecks(
       }
       if (!probe) found.push({ sourceFiles, editedAfter: [] });
     }
+    // rationale: without a check the rest only finds paths nobody reads.
+    // Stryker disable next-line ConditionalExpression
     if (found.length === 0 || !statusShown(steps, index, bodies)) continue;
     const later = steps.slice(index + 1);
+    const names = namesOf(later);
     const editedAfter = [
-      ...later.flatMap(({ simple, resolveAll }) =>
-        [...writtenNames(simple.text)].flatMap(resolveAll),
-      ),
+      ...names,
       ...patchedPaths(scanned, later),
-      ...deletedTracked(root, namesOf(scanned, later, "removes")),
+      ...deletedTracked(root, names),
     ];
     for (const check of found)
       checks.push({
