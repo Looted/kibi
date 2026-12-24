@@ -265,12 +265,25 @@ obligations. It is an engine interface only: no `kibi` command or MCP tool
 calls it, and it changes no proof status.
 
 - `numeric_boundary`: the boundary, cardinality and set cases above.
-- `logic_mcdc`: the MC/DC clause flips and `unless` exception overrides of a
-  `kibi.logic.v1` rule fact. A scenario covers one when its assumed predicate
-  facts assert or deny each clause as the obligation needs, with no other
-  exception asserted. `compare`, `count` and `temporal` clauses cannot be
-  stated that way, so obligations that need them are `unspecified`.
-- `pairwise`: feasible pairs of boundary cases from two property facts.
+- `logic_mcdc`: masking MC/DC over the conditions of a `kibi.logic.v1` rule
+  fact, its body and `unless` clauses together. A condition is one atom, or one
+  whole `compare`, `count` or `temporal` expression, however often it occurs.
+  Each condition that can change the decision gets a witness with it true and
+  one with it false, under values of the others for which the decision changes
+  with it; a condition that no consistent values let decide gets none, and
+  witnesses that need the same values are one obligation. A scenario covers one
+  when its assumed predicate facts state those values under one binding of the
+  rule's variables; it need not deny an `unless` condition the body does not
+  mention. `compare`, `count` and `temporal` conditions cannot be stated that
+  way, so obligations that need them are `unspecified`.
+  - A rule under `forbid` or `deny` predicts `rejection` where it applies and
+    `success` where it does not. Under `permit` it predicts `success` and
+    `rejection`. Under `oblige` or `assert` a rule predicts `success` where it
+    applies and nothing where it does not (`unspecified`). A constraint's body
+    is what must hold, so it predicts `success` and `rejection`, or the
+    reverse under `forbid` and `deny`.
+- `pairwise`: feasible pairs of boundary cases from two property facts. A pair
+  with a waived fact is waived.
 - `string_regex`: empty, whitespace-only and delimiter values. An `eq` claim
   refuses them; `neq` and `matches` claims leave them `unspecified`. A scenario
   covers one by assuming a string value of that class.

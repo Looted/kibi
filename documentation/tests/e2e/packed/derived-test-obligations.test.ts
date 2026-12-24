@@ -19,7 +19,9 @@ const RUN_NODE_TEST_SUITE =
  * E2E: the test obligations the installed engine derives from a requirement
  * the installed CLI wrote. A forbidden state transition is covered only by a
  * non-draft scenario of that requirement that expects the rejection and
- * assumes a fact stating the reversed pair.
+ * assumes a fact stating the reversed pair. A numeric boundary, a pair of
+ * boundaries and a string class are covered by the values a scenario assumes
+ * and by no others.
  */
 if (RUN_NODE_TEST_SUITE) {
   describe("E2E: derived test obligations", { timeout: 600000 }, () => {
@@ -102,6 +104,8 @@ if (RUN_NODE_TEST_SUITE) {
     type Obligation = {
       generator: string;
       description: string;
+      predicted: string;
+      propertyKey?: string;
       coverage: string;
       scenarios: string[];
     };
@@ -230,6 +234,159 @@ if (RUN_NODE_TEST_SUITE) {
       });
     });
 
+    const RETRY =
+      "A job must retry at most 3 times. A job retry must take at most 30 seconds. The retry role must be admin.";
+    // The three claims of that text, as the installed advisor keys them.
+    const RETRY_CLAIMS = [
+      {
+        claim_key: "CLAIM-5378AE5149701CE7",
+        claim_text: "A job must retry at most 3 times",
+        span: { start: 0, end: 32 },
+      },
+      {
+        claim_key: "CLAIM-8B7F1782E1E011CF",
+        claim_text: "A job retry must take at most 30 seconds",
+        span: { start: 34, end: 74 },
+      },
+      {
+        claim_key: "CLAIM-730410D1707D6FC6",
+        claim_text: "The retry role must be admin",
+        span: { start: 76, end: 104 },
+      },
+    ];
+
+    const value = (
+      id: string,
+      subject: string,
+      property: string,
+      operator: string,
+      stated: number | string,
+      claim?: { claim_key: string; claim_text: string },
+    ) => ({
+      type: "fact",
+      id,
+      properties: {
+        title: `${subject}.${property} ${operator} ${JSON.stringify(stated)}`,
+        status: "active",
+        fact_kind: "property_value",
+        subject_key: subject,
+        property_key: property,
+        operator,
+        ...(typeof stated === "number"
+          ? { value_type: "int", value_int: stated }
+          : { value_type: "string", value_string: stated }),
+        ...(claim
+          ? { claim_key: claim.claim_key, claim_text: claim.claim_text }
+          : {}),
+      },
+      document: { body: "A value of the retry policy." },
+    });
+
+    /** Each obligation that some scenario covers, and the scenarios. */
+    const covered = (obligations: Obligation[]) =>
+      obligations
+        .filter((o) => o.coverage === "covered")
+        .map((o) => [o.generator, o.predicted, o.propertyKey, o.scenarios]);
+
+    it("counts a boundary, a pair and a string class from the assumed values only", async () => {
+      const subject = "job.retry";
+      const [attempts, seconds, role] = RETRY_CLAIMS;
+      for (const fact of [
+        value("FACT-RETRY-MAX", subject, "attempts", "lte", 3, attempts),
+        value("FACT-RETRY-WAIT", subject, "seconds", "lte", 30, seconds),
+        value("FACT-RETRY-ROLE", subject, "role", "eq", "admin", role),
+        value("FACT-ATTEMPTS-4", subject, "attempts", "eq", 4),
+        value("FACT-SECONDS-31", subject, "seconds", "eq", 31),
+        value("FACT-ROLE-BLANK", subject, "role", "eq", "   "),
+      ]) {
+        await upsert(fact);
+      }
+      await upsert({
+        ...requirement("REQ-RETRY", RETRY),
+        properties: {
+          title: "Job retries are bounded",
+          status: "open",
+          semantic_text: RETRY,
+          semantic_inventory_version: "kibi.semantic-inventory.v1",
+          semantic_source_field: "semantic_text",
+          semantic_source_hash:
+            "bed7c694105bbf8cfdc36b4c6c43ad1deedb7c4794d7d0b6cb20aea291196265",
+          semantic_inventory: RETRY_CLAIMS.map((claim) => ({
+            ...claim,
+            role: "normative",
+            status: "modeled",
+          })),
+          logic_claims: RETRY_CLAIMS.map((claim) => claim.claim_key),
+        },
+        relationships: [
+          "FACT-RETRY-MAX",
+          "FACT-RETRY-WAIT",
+          "FACT-RETRY-ROLE",
+        ].map((to) => ({ type: "requires_property", from: "REQ-RETRY", to })),
+      });
+
+      const before = [
+        ...(await derive("REQ-RETRY", "numeric_boundary")),
+        ...(await derive("REQ-RETRY", "pairwise")),
+        ...(await derive("REQ-RETRY", "string_regex")),
+      ];
+      assert.strictEqual(before.length, 15, JSON.stringify(before));
+      assert.deepStrictEqual(covered(before), []);
+
+      await upsert({
+        type: "scenario",
+        id: "SCEN-RETRY-REFUSED",
+        properties: {
+          title: "A retry past both bounds by a blank role is refused",
+          status: "active",
+          expects: "rejection",
+        },
+        document: { body: "Four attempts, 31 seconds, a blank role." },
+        relationships: [
+          "FACT-ATTEMPTS-4",
+          "FACT-SECONDS-31",
+          "FACT-ROLE-BLANK",
+        ].map((to) => ({ type: "assumes", from: "SCEN-RETRY-REFUSED", to })),
+      });
+      await upsert({
+        type: "req",
+        id: "REQ-RETRY",
+        properties: {},
+        relationships: [
+          {
+            type: "specified_by",
+            from: "REQ-RETRY",
+            to: "SCEN-RETRY-REFUSED",
+          },
+        ],
+      });
+
+      const scenarios = ["SCEN-RETRY-REFUSED"];
+      assert.deepStrictEqual(
+        covered(await derive("REQ-RETRY", "numeric_boundary")).sort(),
+        [
+          ["boundary", "rejection", "attempts", scenarios],
+          ["boundary", "rejection", "seconds", scenarios],
+        ],
+      );
+      // Of the four pairs, the one with both bounds passed.
+      const pairs = await derive("REQ-RETRY", "pairwise");
+      assert.strictEqual(pairs.length, 4, JSON.stringify(pairs));
+      assert.deepStrictEqual(
+        pairs.filter((o) => o.coverage === "covered").length,
+        1,
+        JSON.stringify(pairs),
+      );
+      assert.match(
+        pairs.find((o) => o.coverage === "covered")?.description ?? "",
+        /attempts gt 3\) AND \(job\.retry\.seconds gt 30\)/,
+      );
+      assert.deepStrictEqual(
+        covered(await derive("REQ-RETRY", "string_regex")),
+        [["string_whitespace", "rejection", "role", scenarios]],
+      );
+    });
+
     it("counts a scenario that exercises one MC/DC flip for that flip only", async () => {
       const user = (name: string) => ({
         kind: "atom",
@@ -314,11 +471,11 @@ if (RUN_NODE_TEST_SUITE) {
       });
 
       const obligations = await derive("REQ-ACCESS", "logic_mcdc");
-      const covered = obligations.filter((o) => o.coverage === "covered");
+      const flips = obligations.filter((o) => o.coverage === "covered");
       assert.strictEqual(obligations.length, 4, JSON.stringify(obligations));
-      assert.strictEqual(covered.length, 1, JSON.stringify(obligations));
-      assert.strictEqual(covered[0]?.generator, "mcdc_clause_flip");
-      assert.match(covered[0]?.description ?? "", /authenticated\/1 = /);
+      assert.strictEqual(flips.length, 1, JSON.stringify(obligations));
+      assert.strictEqual(flips[0]?.generator, "mcdc_clause_flip");
+      assert.match(flips[0]?.description ?? "", /authenticated\/1 = false/);
     });
   });
 }

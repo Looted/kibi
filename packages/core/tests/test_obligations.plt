@@ -457,4 +457,164 @@ test(negative_literals_and_constant_arguments_must_match, [
     states('REQ', logic_mcdc, States),
     assertion(States == [mcdc_condition_false-uncovered, mcdc_condition_true-covered]).
 
+% --- Waivers, identity and condition-level MC/DC ---
+
+bound_fact(Req, Id, Subject, Value, Extra) :-
+    atom_string(Id, Key),
+    fixture_entity(fact, Id, [fact_kind=property_value, subject_key=Subject, property_key="n",
+                              operator=lte, value_type=int, value_int=Value,
+                              claim_key=Key, claim_text="t"|Extra]),
+    fixture_rel(requires_property, Req, Id).
+
+test(a_pair_with_a_waived_value_is_waived, [
+    forall(member(SecondWaiver, [[case_waiver="unit suite", case_waiver_approved_by="m"], []])),
+    setup(fixture_kb_open(Dir)), cleanup(fixture_kb_close(Dir))
+]) :-
+    fixture_entity(req, 'REQ', []),
+    bound_fact('REQ', 'F-A', "a.x", 3, [case_waiver="unit suite", case_waiver_approved_by="m"]),
+    bound_fact('REQ', 'F-B', "b.y", 5, SecondWaiver),
+    requirement_test_obligations('REQ', _{dimensions: [pairwise]}, Report),
+    assertion(Report.totalObligations > 0),
+    assertion(Report.waivedCount == Report.totalObligations).
+
+test(one_claim_on_two_subjects_keeps_both_sets_of_obligations, [
+    setup(fixture_kb_open(Dir)), cleanup(fixture_kb_close(Dir))
+]) :-
+    fixture_entity(req, 'REQ', []),
+    forall(member(Id-Subject, ['F-A'-"a.x", 'F-B'-"b.y"]),
+           ( fixture_entity(fact, Id, [fact_kind=property_value, subject_key=Subject,
+                                       property_key="n", operator=lte, value_type=int,
+                                       value_int=3, claim_key="CLAIM-SAME", claim_text="t"]),
+             fixture_rel(requires_property, 'REQ', Id) )),
+    requirement_test_obligations('REQ', _{limit: 200, dimensions: [numeric_boundary]}, Report),
+    findall(S, (member(O, Report.obligations), S = O.subjectKey), Subjects),
+    msort(Subjects, Sorted),
+    assertion(Sorted == ['a.x', 'a.x', 'a.x', 'a.x', 'b.y', 'b.y', 'b.y', 'b.y']).
+
+test(two_rules_of_one_claim_keep_both_sets_of_obligations, [
+    setup(fixture_kb_open(Dir)), cleanup(fixture_kb_close(Dir))
+]) :-
+    fixture_entity(req, 'REQ', []),
+    forall(member(Id-Shape, ['R-A'-all([admin, active]), 'R-B'-all([owner, active])]),
+           ( body_json(Shape, Body),
+             rule_fact(Id, "rule", "permit", Body, "[]"),
+             fixture_rel(requires_rule, 'REQ', Id) )),
+    requirement_test_obligations('REQ', _{}, Report),
+    assertion(Report.totalObligations == 6).
+
+rule_fact(Id, Kind, Modality, Body, Exceptions) :-
+    (   Kind == "constraint"
+    ->  Head = ''
+    ;   Head = '"head":{"kind":"atom","name":"access","args":[{"kind":"var","name":"U","type":"user"}]},'
+    ),
+    format(string(Json),
+           '{"version":"kibi.logic.v1","kind":"~w","modality":"~w",~w"body":~w,"exceptions":~w,"variables":[{"name":"U","type":"user"}]}',
+           [Kind, Modality, Head, Body, Exceptions]),
+    fixture_entity(fact, Id, [fact_kind=rule, rule_name="r", rule_schema_id="S",
+                              rule_hash="h", semantic_key="k", rule_ir=Json,
+                              claim_key="CLAIM-RULE", claim_text="rule"]).
+
+% Body text for all/any over user atoms, e.g. all([any([x, y]), z]).
+body_json(Items, Kind, Json) :-
+    maplist(body_json, Items, Parts),
+    atomic_list_concat(Parts, ',', Joined),
+    format(string(Json), '{"kind":"~w","items":[~w]}', [Kind, Joined]).
+
+body_json(all(Items), Json) :- !, body_json(Items, all, Json).
+body_json(any(Items), Json) :- !, body_json(Items, any, Json).
+body_json(not(Name), Json) :- !,
+    format(string(Json), '{"kind":"atom","name":"~w","polarity":"negative","args":[{"kind":"var","name":"U","type":"user"}]}', [Name]).
+body_json(compare, '{"kind":"compare","operator":"gt","left":{"kind":"var","name":"U","type":"user"},"right":{"kind":"number","value":1}}') :- !.
+body_json(Name, Json) :- user_atom(Name, Json).
+
+condition_requirement(Shape) :-
+    body_json(Shape, Body),
+    rule_requirement('REQ', Body, "[]").
+
+mcdc_report(Report) :-
+    requirement_test_obligations('REQ', _{limit: 200, dimensions: [logic_mcdc]}, Report).
+
+test(mcdc_asks_every_condition_of_a_nested_rule_to_decide_alone, [
+    setup(fixture_kb_open(Dir)), cleanup(fixture_kb_close(Dir))
+]) :-
+    condition_requirement(all([any([x, y]), z])),
+    mcdc_report(Before),
+    % x alone, y alone, neither; z with and without.
+    assertion(Before.totalObligations == 5),
+    forall(member(Name, [x, y, z]),
+           ( atom_concat('yes-', Name, Yes), atom_string(Name, Text), predicate_fact(Yes, Text, ["ann"], assert) )),
+    predicate_fact('no-x', "x", ["ann"], deny),
+    predicate_fact('no-y', "y", ["ann"], deny),
+    scenario('REQ', 'S-X', success, ['yes-x', 'no-y', 'yes-z']),
+    mcdc_report(One),
+    assertion(One.coveredCount == 2),
+    scenario('REQ', 'S-NEITHER', rejection, ['no-x', 'no-y', 'yes-z']),
+    mcdc_report(Two),
+    assertion(Two.coveredCount == 3),
+    assertion(Two.uncoveredCount == 2).
+
+test(a_repeated_atom_is_one_condition, [
+    forall(member(Shape-Total, [any([x, x])-2, all([x, x])-2, any([x, all([x, y])])-2,
+                                any([x, not(x)])-0, all([x, not(x)])-0])),
+    setup(fixture_kb_open(Dir)), cleanup(fixture_kb_close(Dir))
+]) :-
+    condition_requirement(Shape),
+    predicate_fact('yes-x', "x", ["ann"], assert),
+    predicate_fact('no-x', "x", ["ann"], deny),
+    scenario('REQ', 'S-YES', success, ['yes-x']),
+    scenario('REQ', 'S-NO', rejection, ['no-x']),
+    mcdc_report(Report),
+    assertion(Report.totalObligations == Total),
+    assertion(Report.coveredCount == Total).
+
+test(an_exception_is_decided_condition_by_condition, [
+    setup(fixture_kb_open(Dir)), cleanup(fixture_kb_close(Dir))
+]) :-
+    user_atom(a, Body),
+    body_json(any([s, t]), Exception),
+    format(string(Exceptions), '[~w]', [Exception]),
+    rule_requirement('REQ', Body, Exceptions),
+    mcdc_report(Report),
+    findall(G, (member(O, Report.obligations), G = O.generator), Generators0),
+    msort(Generators0, Generators),
+    assertion(Generators == [mcdc_condition_false, mcdc_condition_true,
+                             unless_exception_override, unless_exception_override]).
+
+test(many_disjunctions_before_a_compare_answer_at_once, [
+    setup(fixture_kb_open(Dir)), cleanup(fixture_kb_close(Dir))
+]) :-
+    findall(any([P, Q]),
+            ( between(1, 24, I), atom_concat(p, I, P), atom_concat(q, I, Q) ),
+            Groups),
+    append(Groups, [compare], Items),
+    condition_requirement(all(Items)),
+    forall(between(1, 24, I),
+           forall(member(Letter, [p, q]),
+                  ( atom_concat(Letter, I, Name), atom_concat('F-', Name, Id), atom_string(Name, Text),
+                    predicate_fact(Id, Text, ["ann"], assert) ))),
+    findall(Id, (between(1, 24, I), member(Letter, ['F-p', 'F-q']), atom_concat(Letter, I, Id)), Assumed),
+    scenario('REQ', 'S', success, Assumed),
+    call_with_time_limit(10, mcdc_report(Report)),
+    assertion(Report.unspecifiedCount == Report.totalObligations).
+
+test(a_rule_that_does_not_apply_predicts_what_its_modality_says, [
+    forall(member(Kind-Modality-Trigger-NonTrigger,
+                  ["rule"-"oblige"-success-unspecified,
+                   "rule"-"assert"-success-unspecified,
+                   "rule"-"permit"-success-rejection,
+                   "rule"-"forbid"-rejection-success,
+                   "rule"-"deny"-rejection-success,
+                   "constraint"-"oblige"-success-rejection,
+                   "constraint"-"forbid"-rejection-success])),
+    setup(fixture_kb_open(Dir)), cleanup(fixture_kb_close(Dir))
+]) :-
+    fixture_entity(req, 'REQ', []),
+    user_atom(a, Body),
+    rule_fact('F-R', Kind, Modality, Body, "[]"),
+    fixture_rel(requires_rule, 'REQ', 'F-R'),
+    mcdc_report(Report),
+    findall(G-P, (member(O, Report.obligations), G = O.generator, P = O.predicted), Pairs0),
+    msort(Pairs0, Pairs),
+    assertion(Pairs == [mcdc_condition_false-NonTrigger, mcdc_condition_true-Trigger]).
+
 :- end_tests(test_obligations).
