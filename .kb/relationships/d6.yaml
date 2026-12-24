@@ -759,3 +759,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-8bbf346d6693
+  - type: implements
+    from: SYM-yaml-written-node
+    to: REQ-kibi-canonical-source-authoring
+    created_at: 2026-12-23T23:33:36.906Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-f4dd137a3f21
+  - type: covered_by
+    from: SYM-yaml-written-node
+    to: TEST-cli-canonical-runtime
+    created_at: 2026-12-23T23:33:36.978Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-62a023a150d4

@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-sync-canonical-discovery",
+  "sourceFile": "packages/cli/src/utils/yaml-frontmatter.ts",
+  "symbol": "writtenNode",
+  "verdict": "not_applicable",
+  "note": "It is a writer helper; discovery and extraction by kibi sync do not call it.",
+  "statementHash": "sha256:8c5f0708dc0fd2e1c4a36341b0bf95ef287eaaf11d81f2494c36d98496ecb7bd",
+  "codeHash": "sha256:c1956e9162ac2c8069d3564d85f01a9f774a2c7904e927948b4c9ca69c509f2b",
+  "recordedAt": "2026-12-23T23:34:22.340Z"
+}

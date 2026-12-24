@@ -68245,3 +68245,40 @@ symbols:
         target: TEST-kibi-schema6-migration-cli
       - type: implements
         target: REQ-kibi-schema6-migration-v2
+  - id: SYM-test-yaml-rewrite-utc-timestamps
+    title: a coordinate refresh writes unquoted timestamps back as UTC with a Z
+    status: active
+    sourceFile: packages/cli/tests/consumer/yaml-rewrite.test.ts
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T22:27:14.946Z
+    relationships:
+      - type: executable_for
+        target: TEST-yaml-rewrite-utc-timestamps
+  - id: SYM-codec-unstorable-number
+    title: unstorableNumber
+    status: active
+    sourceFile: packages/cli/src/prolog/codec.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T22:48:26.249Z
+    relationships:
+      - type: covered_by
+        target: TEST-cli-typed-values-read-back
+      - type: implements
+        target: REQ-kibi-read-back-numeric-entity-property
+  - id: SYM-yaml-written-node
+    title: writtenNode
+    status: active
+    sourceFile: packages/cli/src/utils/yaml-frontmatter.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T23:29:02.207Z
+    relationships:
+      - type: covered_by
+        target: TEST-cli-canonical-runtime
+      - type: implements
+        target: REQ-kibi-canonical-source-authoring

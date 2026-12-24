@@ -5,10 +5,6 @@ import fs from "node:fs";
 import path from "node:path";
 import { isDeepStrictEqual } from "node:util";
 import {
-  stringifyYaml as dumpYaml,
-  parseYaml as loadYaml,
-} from "../../utils/yaml-frontmatter.js";
-import {
   type Node,
   type Range,
   type Scalar,
@@ -31,6 +27,11 @@ import {
 import { pendingReceiptBinding } from "../../utils/pending-source-branch.js";
 import { isNotStatedDefinition } from "../../utils/subject-definition.js";
 import { blockifySymbolManifest } from "../../utils/symbol-manifest-layout.js";
+import {
+  stringifyYaml as dumpYaml,
+  parseYaml as loadYaml,
+  writtenNode,
+} from "../../utils/yaml-frontmatter.js";
 import type { RelationshipInput, UpsertInput } from "./types.js";
 
 export type SourceWriteReceipt = Readonly<{
@@ -999,15 +1000,16 @@ function renderSymbolManifest(
   }
   // An undefined field is left out of the YAML.
   next.links = mergeManifestLinks(existingRecords, entity);
+  const row = writtenNode(doc, next);
   if (indices.length > 0) {
     // Patch one canonical row and remove all redundant copies only after
     // compatible authored fields and all links have been merged successfully.
-    doc.setIn(["symbols", indices[0]], next);
+    doc.setIn(["symbols", indices[0]], row);
     for (const duplicateIndex of indices.slice(1).reverse()) {
       items.splice(duplicateIndex, 1);
     }
   } else {
-    doc.addIn(["symbols"], next);
+    doc.addIn(["symbols"], row);
   }
   return doc.toString(AUTHORED_YAML_OPTIONS);
 }

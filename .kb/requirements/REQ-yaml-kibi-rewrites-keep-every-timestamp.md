@@ -16,7 +16,7 @@ semantic_inventory:
   - claim_key: CLAIM-25AA9D9860458669
     claim_text: YAML that Kibi rewrites must keep every timestamp in UTC with a Z designator
     role: normative
-    status: missing
+    status: modeled
     span:
       start: 0
       end: 76
