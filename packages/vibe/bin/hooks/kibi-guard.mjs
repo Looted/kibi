@@ -13580,15 +13580,6 @@ function guardedChangeAfter(workspaceRoot, input, targets) {
         };
       }
     }
-    const cwd = input.cwd ?? workspaceRoot;
-    for (const file of commandEditPaths(bashCmd, cwd)) {
-      const rel = workspaceRelative(workspaceRoot, file);
-      if (rel === undefined)
-        continue;
-      const change = guardedChangeSince(workspaceRoot, rel, committedContent(workspaceRoot, rel));
-      if (change !== undefined)
-        return change;
-    }
   }
   return;
 }
