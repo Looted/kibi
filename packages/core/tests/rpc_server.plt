@@ -130,6 +130,59 @@ test(entity_pagination_summary_and_heavy_projection, [
     assertion(S8 == 'T'),
     assertion(R8.result.found == false).
 
+% Every parameter of list_relationships is optional.
+test(relationships_without_a_type, [
+    setup(setup_temp_kb(Dir)),
+    cleanup(cleanup_temp_kb(Dir))
+]) :-
+    forall(member(Id-Type, ['REQ-links'-req, 'REQ-other'-req,
+                            'SCEN-links'-scenario, 'TEST-links'-test]),
+           seed_linked_entity(Id, Type)),
+    kb_assert_relationship(specified_by, 'REQ-links', 'SCEN-links', []),
+    kb_assert_relationship(verified_by, 'REQ-links', 'TEST-links', []),
+    kb_assert_relationship(verified_by, 'REQ-other', 'TEST-links', []),
+    forall(
+        member(Params-Expected, [
+            '{}'-['REQ-links'-'SCEN-links', 'REQ-links'-'TEST-links',
+                  'REQ-other'-'TEST-links'],
+            '{"from":"REQ-links"}'-['REQ-links'-'SCEN-links',
+                                    'REQ-links'-'TEST-links'],
+            '{"to":"TEST-links"}'-['REQ-links'-'TEST-links',
+                                   'REQ-other'-'TEST-links'],
+            '{"type":"no_such_type"}'-[]
+        ]),
+        (   format(atom(Request),
+                   '{"method":"list_relationships","params":~w}', [Params]),
+            dispatch_rpc_json(Request, Status, Response),
+            assertion(Status == 'T'),
+            findall(F-T, ( member(Rel, Response.result.relationships),
+                           F = Rel.from, T = Rel.to ), Found),
+            assertion(Found == Expected)
+        )
+    ).
+
+% Retracting a source removes the records written there, not the ones that
+% share part of its path or implement it.
+test(retract_source_matches_the_whole_source, [
+    setup(setup_temp_kb(Dir)),
+    cleanup(cleanup_temp_kb(Dir))
+]) :-
+    seed_linked_entity('SYM-links', symbol, "src/links.ts"),
+    seed_linked_entity('SYM-more', symbol, "src/links.ts.snap"),
+    seed_linked_entity('REQ-links', req, ".kb/requirements/REQ-links.md"),
+    kb_assert_relationship(implements, 'SYM-links', 'REQ-links', []),
+    forall(member(Source-Count, [e-0, none-0, 'links.ts'-0,
+                                 'src/links.ts'-1, 'src/links.ts'-0]),
+           (   format(atom(Request),
+                      '{"method":"retract_source","params":{"source":"~w"}}',
+                      [Source]),
+               dispatch_rpc_json(Request, Status, Response),
+               assertion(Status == 'T'),
+               assertion(Response.result.retracted == Count)
+           )),
+    kb_entity_ids(Left),
+    assertion(msort(Left, ['REQ-links', 'SYM-more'])).
+
 % A requirement with several links of one type carries one Key=Value per link.
 test(repeated_properties_become_lists, [
     setup(setup_temp_kb(Dir)),
@@ -168,6 +221,9 @@ test(storage_status_is_reported, [
     assertion(Response.result.mode == "journaled").
 
 seed_linked_entity(Id, Type) :-
+    seed_linked_entity(Id, Type, "test://rpc_server.plt").
+
+seed_linked_entity(Id, Type, Source) :-
     (   Type == req -> State = open, Title = "Linked req" ; State = active, Title = "Linked" ),
     kb_assert_entity(Type, [
         id=Id,
@@ -175,7 +231,7 @@ seed_linked_entity(Id, Type) :-
         status=State,
         created_at="2026-12-22T00:00:00Z",
         updated_at="2026-12-22T00:00:00Z",
-        source="test://rpc_server.plt",
+        source=Source,
         tags=[rpc]
     ]).
 

@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, spyOn, test } from "bun:test";
+import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -350,6 +351,49 @@ describe("session state store", () => {
     expect(() => state.recordEdit("src/c.ts")).toThrow(/Timed out/);
   }, 10_000);
 
+  /** A lock nobody has refreshed for a minute. */
+  function staleLock() {
+    const state = store();
+    state.recordEdit("src/a.ts");
+    fs.writeFileSync(state.lockPath, "");
+    const old = new Date(Date.now() - 60_000);
+    fs.utimesSync(state.lockPath, old, old);
+    return { state, old };
+  }
+
+  test("leaves a lock another process took after it saw the stale one", () => {
+    const { state } = staleLock();
+    const lstatSync = fs.lstatSync;
+    let seen = false;
+    spies.push(
+      spyOn(fs, "lstatSync").mockImplementation(((target: string) => {
+        const stat = lstatSync(target);
+        if (target === state.lockPath && !seen) {
+          seen = true;
+          // The other process breaks the stale lock and takes its own.
+          fs.unlinkSync(target);
+          fs.writeFileSync(target, "theirs");
+        }
+        return stat;
+      }) as typeof fs.lstatSync),
+    );
+    expect(() => state.recordEdit("src/b.ts")).toThrow(/Timed out/);
+    expect(fs.readFileSync(state.lockPath, "utf8")).toBe("theirs");
+  }, 10_000);
+
+  test("leaves a stale lock to whoever claimed it, until the claim is stale", () => {
+    const { state, old } = staleLock();
+    const stat = fs.lstatSync(state.lockPath);
+    const claim = `${state.lockPath}.${stat.ino}-${stat.mtimeMs}.break`;
+    fs.writeFileSync(claim, "");
+    expect(() => state.recordEdit("src/b.ts")).toThrow(/Timed out/);
+    expect(fs.existsSync(state.lockPath)).toBe(true);
+    // Its owner died: the claim ages out and the lock is broken.
+    fs.utimesSync(claim, old, old);
+    expect(state.recordEdit("src/b.ts").editedFiles).toContain("src/b.ts");
+    expect(fs.existsSync(claim)).toBe(false);
+  }, 10_000);
+
   test("retries when the lock vanishes and ignores release failures", () => {
     const state = store();
     state.recordEdit("src/a.ts");
@@ -565,6 +609,142 @@ describe("hook engine", () => {
     expect(engine.stateStore.getUncheckedEdits()).toEqual([]);
   });
 
+  const bash = (
+    engine: ReturnType<typeof engineFor>,
+    command: string,
+    event: { cwd?: string; exitCode?: number } = {},
+  ) =>
+    engine.onPostToolUse({
+      toolName: "Bash",
+      toolInput: { command },
+      ...event,
+    });
+
+  test.each([
+    "kibi check || true",
+    "kibi check | head",
+    "kibi check; true",
+    "kibi check --staged",
+    "kibi check; sed -i s/a/b/ src/a.ts",
+  ])("a check by %s covers nothing", (command) => {
+    const { engine } = edited();
+    bash(engine, command);
+    expect([...engine.stateStore.getUncheckedEdits()].sort()).toEqual([
+      "src/a.ts",
+      "src/b.ts",
+    ]);
+  });
+
+  test.each([
+    "kibi check && sed -i s/a/b/ src/a.ts",
+    "kibi check && echo c > src/a.ts",
+    "bash -c 'kibi check && sed -i s/a/b/ src/a.ts'",
+    "bash -c 'kibi check' && sed -i s/a/b/ src/a.ts",
+    "cd src && kibi check && echo c > a.ts",
+    "kibi check && apply_patch <<'EOF'\n*** Begin Patch\n*** Update File: src/a.ts\n*** End Patch\nEOF",
+  ])("leaves what %s edits after the check unchecked", (command) => {
+    const { engine } = edited();
+    bash(engine, command);
+    expect(engine.stateStore.getUncheckedEdits()).toEqual(["src/a.ts"]);
+  });
+
+  function repository() {
+    const root = workspace();
+    write(root, "src/dir/c.ts", "c\n");
+    for (const args of [
+      ["init", "--quiet"],
+      ["add", "-A"],
+      ["commit", "--quiet", "-m", "start"],
+    ]) {
+      const done = spawnSync(
+        "git",
+        [
+          "-c",
+          "user.name=test",
+          "-c",
+          "user.email=test@example.invalid",
+          "-c",
+          "commit.gpgsign=false",
+          ...args,
+        ],
+        { cwd: root },
+      );
+      expect(done.status).toBe(0);
+    }
+    return { root, engine: engineFor(root) };
+  }
+
+  test.each([
+    ["rm src/a.ts", "rm src/a.ts", ["src/a.ts"]],
+    ["git rm -q src/a.ts", "git rm -q src/a.ts", ["src/a.ts"]],
+    ["rm -r src/dir", "rm -r src/dir", ["src/dir/c.ts"]],
+    ["rm src/*.ts", "rm src/a.ts src/b.ts", ["src/a.ts", "src/b.ts"]],
+    ["bash -c 'rm src/a.ts'", "rm src/a.ts", ["src/a.ts"]],
+    [
+      "apply_patch <<'EOF'\n*** Begin Patch\n*** Delete File: src/a.ts\n*** End Patch\nEOF",
+      "rm src/a.ts",
+      ["src/a.ts"],
+    ],
+  ])("counts the removal by %s", (command, effect, expected) => {
+    const { root, engine } = repository();
+    expect(spawnSync("bash", ["-c", effect], { cwd: root }).status).toBe(0);
+    bash(engine, command);
+    expect([...engine.stateStore.getUncheckedEdits()].sort()).toEqual(expected);
+  });
+
+  test("counts no removal of an untracked, outside or surviving file", () => {
+    const { engine } = repository();
+    bash(engine, "rm src/never.ts /outside.ts");
+    bash(engine, "rm -f /outside.ts");
+    expect(engine.stateStore.getUncheckedEdits()).toEqual([]);
+  });
+
+  test("leaves a file removed after the check unchecked", () => {
+    const { root, engine } = repository();
+    engine.onPostToolUse({ toolName: "Edit", filePath: "src/b.ts" });
+    fs.rmSync(path.join(root, "src/a.ts"));
+    bash(engine, "kibi check && rm src/a.ts");
+    expect(engine.stateStore.getUncheckedEdits()).toEqual(["src/a.ts"]);
+  });
+
+  test.each([
+    "apply_patch <<'EOF'\n*** Begin Patch\n*** Update File: src/a.ts\n*** End Patch\nEOF",
+    "cat <<'EOF' | apply_patch\n*** Begin Patch\n*** Update File: src/a.ts\n*** End Patch\nEOF",
+    "apply_patch '*** Begin Patch\n*** Update File: src/a.ts\n*** End Patch'",
+    'bash -lc "apply_patch <<EOF\n*** Update File: src/a.ts\nEOF"',
+    "cd src && apply_patch <<'EOF'\n*** Update File: a.ts\nEOF",
+  ])("counts the shell patch %s", (command) => {
+    const engine = engineFor(workspace());
+    bash(engine, command);
+    expect(engine.stateStore.getUncheckedEdits()).toEqual(["src/a.ts"]);
+  });
+
+  test.each([
+    "apply_patch <<'EOF'\n*** Update File: src/a.ts\nEOF\ngit checkout -- src/a.ts",
+    "cp src/a.ts /tmp/a.bak; apply_patch <<'EOF'\n*** Update File: src/a.ts\nEOF\nmv /tmp/a.bak src/a.ts",
+    "bash -c 'sed -i s/a/b/ src/a.ts; git checkout -- src/a.ts'",
+    'bash -c "apply_patch <<EOF\n*** Update File: src/a.ts\nEOF\ngit restore src/a.ts"',
+  ])("counts no shell edit put back by %s", (command) => {
+    const engine = engineFor(workspace());
+    bash(engine, command);
+    expect(engine.stateStore.getUncheckedEdits()).toEqual([]);
+  });
+
+  test.each([
+    "echo x > .kb/requirements/NEW.md",
+    "echo x | tee -a .kb/requirements/NEW.md",
+    "mkdir -p .kb/new && cd .kb/new && cat > NEW.md <<'EOF'\nx\nEOF",
+    "bash -c 'echo x > .kb/requirements/NEW.md'",
+    "apply_patch <<'EOF'\n*** Add File: .kb/requirements/NEW.md\nEOF",
+  ])("warns before %s makes a new .kb file", (command) => {
+    const decision = engineFor(workspace()).onPreToolUse({
+      toolName: "Bash",
+      toolInput: { command },
+    });
+    expect(decision.action).toBe("allow");
+    expect(advisoryOf(decision)).toContain("NEW.md is Kibi-managed");
+  });
+
   test("reminds once per edited file, and not while a stop hook continues", () => {
     const { engine } = edited();
     expect(engine.onStop({ stopHookActive: true })).toEqual({
@@ -646,7 +826,9 @@ describe("hook engine", () => {
     for (let index = 0; index < 10; index += 1) {
       engine.onPostToolUse({ toolName: "Write", filePath: `src/f${index}.ts` });
     }
-    expect(advisoryOf(engine.onStop())).toContain("+2");
+    const reminder = advisoryOf(engine.onStop());
+    expect(reminder).toContain("src/f7.ts and 2 more. Run");
+    expect(reminder).not.toContain("src/f8.ts");
   });
 
   test("warns and lets the call go on when its state cannot be stored", () => {
@@ -679,7 +861,7 @@ describe("shellKibiChecks", () => {
   test.each([
     ["kibi check", [[]]],
     ["KIBI_TELEMETRY_INTERNAL=1 bun run --silent kibi check", [[]]],
-    ["./node_modules/.bin/kibi check --staged", [[]]],
+    ["./node_modules/.bin/kibi check", [[]]],
     ["pnpm exec kibi check --changed 'a.ts' b.ts 2>&1", [["a.ts", "b.ts"]]],
     ["kibi check --changed a.ts --format json", [["a.ts"]]],
     ['bash -lc "kibi check --changed a.ts"', [["a.ts"]]],
@@ -703,7 +885,12 @@ describe("shellKibiChecks", () => {
     [`echo '{"rules":["x"],"changed":true}' | kibi check --input -`, [[]]],
     ["kibi check --json --changed a.ts", [["a.ts"]]],
     [`echo '{"sourceFiles":["a.ts"]}' | kibi check`, [[]]],
-    ["kibi check; cat <<EOF\nx\nEOF", [[]]],
+    ["kibi check && cat <<EOF\nx\nEOF", [[]]],
+    ["kibi check\n", [[]]],
+    ["kibi check &&\n echo ok", [[]]],
+    ["kibi check && echo ok | head", [[]]],
+    ["kibi check 2>&1;", [[]]],
+    ["(cd src && kibi check) # done", [[]]],
     ["cat <<EOF\nx\nEOF\nkibi check", [[]]],
     [
       `cat <<A\n{"sourceFiles":["x.ts"]}\nA\nkibi check --input - <<B\n{"sourceFiles":["a.ts"]}\nB`,
@@ -731,6 +918,23 @@ describe("shellKibiChecks", () => {
     `echo '{"rules":["no-cycles"]}' | kibi check --input -`,
     "kibi search check",
     "npx other check",
+    "kibi check --staged",
+    "kibi check || true",
+    "kibi check | head",
+    "kibi check |& head",
+    "kibi check; true",
+    "kibi check\necho done",
+    "kibi check && true || true",
+    "kibi check && echo ok; true",
+    "kibi check & wait",
+    "kibi check && sleep 1 &",
+    "! kibi check",
+    "true || kibi check",
+    "{ kibi check; } || true",
+    "if kibi check; then echo ok; fi",
+    "bash -c 'kibi check || true'",
+    "bash -c 'kibi check' || true",
+    "kibi check --input - <<'EOF'\n{}\nEOF\necho done",
     "",
   ])("reads no check in %s", (command) => {
     expect(shellKibiChecks(command)).toEqual([]);

@@ -6973,6 +6973,9 @@ function recordRoute(route, name, env = process.env, pid = process.pid) {
 
 // ../agent-core/dist/bash-command.js
 import fs2 from "node:fs";
+import path4 from "node:path";
+
+// ../agent-core/dist/path-policy.js
 import path3 from "node:path";
 
 // ../agent-core/dist/workspace-optin.js
@@ -7014,13 +7017,26 @@ function resolveKibiWorkspace(startDir, env = process.env) {
   }
   return { root: start, optedIn: false };
 }
-function realPathOf(target) {
+var MAX_LINK_HOPS = 40;
+function linkTargetOf(entry) {
+  try {
+    return fs.readlinkSync(entry);
+  } catch {
+    return;
+  }
+}
+function realPathOf(target, hops = 0) {
   const resolved = path2.resolve(target);
   try {
     return fs.realpathSync(resolved);
   } catch {
     const parent = path2.dirname(resolved);
-    return parent === resolved ? resolved : path2.join(realPathOf(parent), path2.basename(resolved));
+    if (parent === resolved)
+      return resolved;
+    const realParent = realPathOf(parent, hops);
+    const entry = path2.join(realParent, path2.basename(resolved));
+    const link = linkTargetOf(entry);
+    return link === undefined || hops >= MAX_LINK_HOPS ? entry : realPathOf(path2.resolve(realParent, link), hops + 1);
   }
 }
 function hasNestedBoundary(root, filePath, paths = path2, isBoundary = (directory) => hasGitBoundary(directory) || hasKibiManifest(directory)) {
@@ -7045,6 +7061,260 @@ function isOwnedByWorkspace(workspaceRoot, filePath) {
   return ownedRelativePath(workspaceRoot, filePath) !== undefined;
 }
 
+// ../agent-core/dist/path-policy.js
+var codeExtensions = new Set([
+  ".c",
+  ".cc",
+  ".cjs",
+  ".cpp",
+  ".cs",
+  ".css",
+  ".go",
+  ".h",
+  ".hpp",
+  ".html",
+  ".java",
+  ".js",
+  ".jsx",
+  ".kt",
+  ".lua",
+  ".mjs",
+  ".mts",
+  ".cts",
+  ".php",
+  ".pl",
+  ".py",
+  ".rb",
+  ".rs",
+  ".scala",
+  ".sh",
+  ".swift",
+  ".ts",
+  ".tsx",
+  ".vue",
+  ".svelte"
+]);
+var ignoredSegments = new Set([
+  "node_modules",
+  "dist",
+  "build",
+  "out",
+  "coverage",
+  "vendor",
+  "target",
+  ".git",
+  ".next",
+  ".turbo",
+  ".cache",
+  "__pycache__"
+]);
+var testSegments = new Set([
+  "test",
+  "tests",
+  "__tests__",
+  "spec",
+  "specs",
+  "e2e",
+  "__mocks__",
+  "fixtures"
+]);
+var testBasename = /(\.|_)(test|spec|e2e)\.[^.]+$|^test_[^/]+\.py$/;
+var documentationExtensions = new Set([".md", ".mdx", ".rst", ".txt"]);
+var documentationSegments = new Set(["docs", "documentation"]);
+var canonicalKbKnowledgeLanes = new Set([
+  "requirements",
+  "scenarios",
+  "tests",
+  "facts",
+  "adr",
+  "flags",
+  "events"
+]);
+var canonicalKbKnowledgeFiles = new Set([
+  "symbols.yaml",
+  "symbol-coordinates.yaml"
+]);
+var explicitPathKeys = new Set([
+  "absolute_path",
+  "file",
+  "file_path",
+  "filepath",
+  "new_path",
+  "old_path",
+  "path",
+  "paths",
+  "relative_path",
+  "target_path"
+]);
+function isRecord(value) {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+function normalizeWorkspacePath(candidate) {
+  return candidate.trim().replaceAll("\\", "/");
+}
+function pathSegments(candidate) {
+  return normalizeWorkspacePath(candidate).split("/").filter(Boolean);
+}
+function collectPathValues(value, output) {
+  if (typeof value === "string") {
+    const normalized = normalizeWorkspacePath(value);
+    if (normalized.length > 0)
+      output.push(normalized);
+    return;
+  }
+  if (!Array.isArray(value))
+    return;
+  for (const item of value)
+    collectPathValues(item, output);
+}
+function visitExplicitPathFields(value, output) {
+  if (Array.isArray(value)) {
+    for (const item of value)
+      visitExplicitPathFields(item, output);
+    return;
+  }
+  if (!isRecord(value))
+    return;
+  for (const [key, child] of Object.entries(value)) {
+    if (explicitPathKeys.has(key.toLowerCase()))
+      collectPathValues(child, output);
+    visitExplicitPathFields(child, output);
+  }
+}
+function extractExplicitPathFields(input) {
+  const paths = [];
+  visitExplicitPathFields(input, paths);
+  return [...new Set(paths)];
+}
+var patchFileHeader = /^\*\*\* (?:Update|Add|Delete) File: (.+)/;
+var patchTextKeys = ["command", "patch", "input", "patchText"];
+function extractPatchFilePaths(patch) {
+  const paths = [];
+  for (const line of patch.split(/\r?\n/)) {
+    const match = patchFileHeader.exec(line.trim());
+    const candidate = match?.[1] ? normalizeWorkspacePath(match[1]) : "";
+    if (candidate.length > 0)
+      paths.push(candidate);
+  }
+  return [...new Set(paths)];
+}
+function extractPatchTexts(toolInput) {
+  const fields = isRecord(toolInput) ? toolInput : {};
+  return patchTextKeys.map((key) => fields[key]).filter((value) => typeof value === "string");
+}
+var PATCH_SECTION_HEADER = /^\*\*\* (Update|Add|Delete) File: (.+)$/;
+function parsePatchSections(patch) {
+  const lines = patch.trim().split(/\r?\n/);
+  if (lines[0]?.trim() !== "*** Begin Patch")
+    return;
+  if (lines.at(-1)?.trim() !== "*** End Patch")
+    return;
+  const sections = [];
+  let current;
+  for (const line of lines.slice(1, -1)) {
+    const header = PATCH_SECTION_HEADER.exec(line.trim());
+    if (header?.[1] && header[2]) {
+      current = {
+        kind: header[1],
+        path: normalizeWorkspacePath(header[2]),
+        lines: []
+      };
+      sections.push(current);
+    } else if (current === undefined) {
+      return;
+    } else {
+      current.lines.push(line);
+    }
+  }
+  return sections;
+}
+function extractEditedPaths(toolInput) {
+  const paths = extractExplicitPathFields(toolInput);
+  if (isRecord(toolInput)) {
+    for (const key of patchTextKeys) {
+      const value = toolInput[key];
+      if (typeof value === "string") {
+        paths.push(...extractPatchFilePaths(value));
+      }
+    }
+  }
+  return [...new Set(paths)];
+}
+function canonicalizeWorkspacePath(workspaceRoot, options) {
+  const trimmed = normalizeWorkspacePath(options.rawPath);
+  const base = options.base ?? options.eventCwd ?? workspaceRoot;
+  const absolute = path3.isAbsolute(trimmed) ? path3.resolve(trimmed) : path3.resolve(base, trimmed);
+  const workspaceRelative = path3.relative(workspaceRoot, absolute).replaceAll("\\", "/");
+  if (workspaceRelative.length === 0 || workspaceRelative === ".." || workspaceRelative.startsWith("../") || path3.isAbsolute(workspaceRelative) || !isOwnedByWorkspace(workspaceRoot, absolute)) {
+    return;
+  }
+  return { workspaceRelative, absolute };
+}
+function toWorkspacePath(workspaceRoot, rawPath, eventCwd) {
+  const canonical = canonicalizeWorkspacePath(workspaceRoot, {
+    rawPath,
+    eventCwd
+  });
+  return canonical ? { relative: canonical.workspaceRelative, absolute: canonical.absolute } : undefined;
+}
+function classifyPath(relativePath) {
+  const segments = pathSegments(relativePath);
+  if (segments[0] === ".kb")
+    return "kb";
+  if (segments.some((segment) => ignoredSegments.has(segment)))
+    return "other";
+  if (segments.some((segment) => documentationSegments.has(segment))) {
+    return "other";
+  }
+  const basename = segments.at(-1);
+  if (basename === undefined)
+    return "other";
+  const extension = path3.extname(basename).toLowerCase();
+  if (!codeExtensions.has(extension))
+    return "other";
+  if (testBasename.test(basename) || segments.some((segment) => testSegments.has(segment))) {
+    return "test";
+  }
+  return "source";
+}
+function isKbPath(candidate) {
+  return pathSegments(candidate).includes(".kb");
+}
+function isCanonicalKbKnowledgePath(segments) {
+  const lane = segments[segments.indexOf(".kb") + 1];
+  return canonicalKbKnowledgeFiles.has(lane) || canonicalKbKnowledgeLanes.has(lane);
+}
+function isMeaningfulTrackedPath(candidate) {
+  const segments = pathSegments(candidate);
+  if (segments.some((segment) => ignoredSegments.has(segment)))
+    return false;
+  if (segments.includes(".kb"))
+    return isCanonicalKbKnowledgePath(segments);
+  const basename = segments.at(-1);
+  if (basename === undefined)
+    return false;
+  const extension = path3.extname(basename).toLowerCase();
+  if (basename === "README.md")
+    return true;
+  if (segments.some((segment) => documentationSegments.has(segment))) {
+    return documentationExtensions.has(extension);
+  }
+  if (testBasename.test(basename) || segments.some((segment) => testSegments.has(segment))) {
+    return codeExtensions.has(extension) || documentationExtensions.has(extension);
+  }
+  return codeExtensions.has(extension);
+}
+function isSourceImpactRelevantPath(candidate) {
+  return classifyPath(normalizeWorkspacePath(candidate)) === "source";
+}
+function isDocumentationTrackedPath(candidate) {
+  const segments = pathSegments(candidate);
+  const basename = segments.at(-1);
+  if (basename === undefined)
+    return false;
+  return segments.some((segment) => documentationSegments.has(segment)) || documentationExtensions.has(path3.extname(basename).toLowerCase());
+}
+
 // ../agent-core/dist/bash-command.js
 var MAX_COMMAND_CHARS = 20000;
 var MAX_CANDIDATES = 200;
@@ -7060,7 +7330,7 @@ function* cdTargets(command, cwd) {
     const target = unquote(match[1]);
     if (target === "-")
       continue;
-    base = path3.resolve(base, target);
+    base = path4.resolve(base, target);
     yield base;
   }
 }
@@ -7075,7 +7345,7 @@ function commandFilePaths(command, cwd) {
     if (++candidates > MAX_CANDIDATES)
       break;
     for (const base of bases) {
-      const absolute = path3.resolve(base, token);
+      const absolute = path4.resolve(base, token);
       try {
         if (fs2.statSync(absolute).isFile()) {
           found.add(absolute);
@@ -7110,7 +7380,7 @@ var SHELLS = new Set(["sh", "bash", "zsh", "dash", "ksh"]);
 var SCRIPT_FLAG = /^-[A-Za-z]*c[A-Za-z]*$/;
 function shellScript(words) {
   const [name, ...args] = words;
-  if (!SHELLS.has(path3.basename(String(name))))
+  if (!SHELLS.has(path4.basename(String(name))))
     return;
   const flag = args.findIndex((arg) => SCRIPT_FLAG.test(arg));
   return flag === -1 ? undefined : args[flag + 1];
@@ -7216,9 +7486,10 @@ var CP_MV_VALUE_FLAGS = new Set([
   "--suffix"
 ]);
 var GIT_RESTORE_VALUE_FLAGS = new Set(["-s", "--source"]);
-function* writtenNames(command) {
+function* writtenNames(command, only) {
   const masked = maskQuoted(command);
-  for (const match of masked.matchAll(REDIRECT_TARGET)) {
+  const redirects = only === "removes" ? [] : masked.matchAll(REDIRECT_TARGET);
+  for (const match of redirects) {
     const end = match.index + match[0].length;
     yield unquote(command.slice(end - match[1].length, end));
   }
@@ -7227,11 +7498,15 @@ function* writtenNames(command) {
     const commandWords = plain.slice(commandStart(plain));
     const script = shellScript(commandWords);
     if (script !== undefined) {
-      yield* writtenNames(unquote(script));
+      yield* writtenNames(unquote(script), only);
       continue;
     }
     const [name, ...args] = commandWords;
-    const program = path3.basename(String(name));
+    const program = path4.basename(String(name));
+    if (only === "creates" && program !== "tee")
+      continue;
+    if (only === "removes" && program !== "rm" && program !== "git")
+      continue;
     if (IN_PLACE_EDITORS.has(program) && args.some((arg) => IN_PLACE_FLAG.test(arg)) || program === "tee") {
       yield* args;
     } else if (program === "rm") {
@@ -7279,7 +7554,7 @@ function* writtenNames(command) {
       }
       if (targetDir !== undefined) {
         for (const src of operands) {
-          yield path3.join(targetDir, path3.basename(unquote(src)));
+          yield path4.join(targetDir, path4.basename(unquote(src)));
         }
       } else {
         const destination = operands.at(-1);
@@ -7296,7 +7571,9 @@ function* writtenNames(command) {
       const subIndex = args.findIndex((arg) => !arg.startsWith("-"));
       const sub = subIndex >= 0 ? args[subIndex] : undefined;
       const subArgs = subIndex >= 0 ? args.slice(subIndex + 1) : [];
-      if (sub === "restore") {
+      if (sub === "rm") {
+        yield* operandsSkipping(subArgs, new Set);
+      } else if (only === "removes") {} else if (sub === "restore") {
         yield* operandsSkipping(subArgs, GIT_RESTORE_VALUE_FLAGS);
       } else if (sub === "checkout") {
         const dashIndex = subArgs.indexOf("--");
@@ -7370,14 +7647,14 @@ function writeSteps(command, cwd) {
         const plainName = unquote(written);
         if (!plainName || plainName.startsWith("-"))
           return [];
-        return [...new Set(here.map((dir) => path3.resolve(dir, plainName)))];
+        return [...new Set(here.map((dir) => path4.resolve(dir, plainName)))];
       }
     });
     if (name === "cd" || name === "pushd" || name === "popd") {
       const plainTarget = target === undefined ? "" : unquote(target);
       dirs = name !== "popd" && rest.length === 0 && plainTarget !== "" && !/^[-~]|[$`*?]/.test(plainTarget) ? [
         ...new Set(dirs.flatMap((dir) => {
-          const next = path3.resolve(dir, plainTarget);
+          const next = path4.resolve(dir, plainTarget);
           return isDirectory(next) ? [next] : [dir, next];
         }))
       ] : everywhere;
@@ -7386,6 +7663,41 @@ function writeSteps(command, cwd) {
       dirs = saved.pop() ?? dirs;
   }
   return steps;
+}
+function inBody(bodies, at) {
+  return bodies.some(([from, to]) => at >= from && at < to);
+}
+function fedText(command, simple, bodies, previous) {
+  const body = /(?<!<)<<(?!<)/.test(simple.masked) ? bodies.find(([from]) => from > simple.start) : undefined;
+  if (body)
+    return command.slice(...body);
+  return simple.after === "|" ? previous : simple.text;
+}
+function patchedByStep(command, steps) {
+  const bodies = heredocBodies(command, maskQuoted(command));
+  const patched = new Map;
+  let fed = "";
+  for (const step of steps) {
+    const { simple, resolveAll } = step;
+    if (inBody(bodies, simple.start))
+      continue;
+    fed = fedText(command, simple, bodies, fed);
+    const plain = unbracketed(simple.words);
+    const words = plain.slice(commandStart(plain));
+    const script = shellScript(words);
+    if (script !== undefined) {
+      const inner = unquote(script);
+      const [dir] = resolveAll(".");
+      patched.set(step, patchedPaths(inner, writeSteps(inner, dir)));
+    } else if (path4.basename(String(words[0])) === "apply_patch") {
+      const patch = fed === simple.text ? command.slice(simple.start) : fed;
+      patched.set(step, extractPatchFilePaths(patch).flatMap(resolveAll));
+    }
+  }
+  return patched;
+}
+function patchedPaths(command, steps) {
+  return [...patchedByStep(command, steps).values()].flat();
 }
 var CONDITIONAL_OPENERS = new Set(["then", "else", "elif", "do"]);
 function copyOperands(program, args) {
@@ -7406,25 +7718,26 @@ function turnsOnErrexit(words) {
   if (start === -1)
     return false;
   const [name, ...args] = plain.slice(start).map(unquote);
-  const program = path3.basename(String(name));
+  const program = path4.basename(String(name));
   if (program === "set")
     return args.some((arg) => /^-[a-zA-Z]*e/.test(arg)) || args.some((arg, i) => arg === "-o" && args[i + 1] === "errexit");
   if (["bash", "sh", "zsh", "dash", "ksh"].includes(program))
     return args.some((arg) => /^-[a-zA-Z]*e/.test(arg)) || args.some((arg, i) => arg === "-o" && args[i + 1] === "errexit");
   return false;
 }
-function revertedPaths(steps) {
+function revertedPaths(steps, patched) {
   const backups = new Map;
   const changed = new Map;
   const kept = new Set;
   let ended = false;
   const errexit = steps.some(({ simple }) => turnsOnErrexit(simple.words));
-  for (const { simple, resolveAll } of steps) {
+  for (const step of steps) {
+    const { simple, resolveAll } = step;
     const plain = unbracketed(simple.words);
     const start = commandStart(plain);
     const commandWords = start === -1 ? [] : plain.slice(start);
     const [name, ...args] = commandWords;
-    const program = path3.basename(String(name));
+    const program = path4.basename(String(name));
     const unconditional = (simple.after === "" || simple.after === ";" || simple.after === `
 `) && !plain.slice(0, Math.max(start, 0)).some((word) => CONDITIONAL_OPENERS.has(word));
     let restored = [];
@@ -7456,7 +7769,21 @@ function revertedPaths(steps) {
           kept.add(file);
     }
     const restoredSet = new Set(restored);
-    for (const written of [...writtenNames(simple.text)].flatMap(resolveAll)) {
+    let undone = new Set;
+    const script = shellScript(commandWords);
+    if (script !== undefined && !errexit) {
+      const inner = unquote(script);
+      const [dir] = resolveAll(".");
+      const innerSteps = writeSteps(inner, dir);
+      undone = revertedPaths(innerSteps, patchedByStep(inner, innerSteps));
+      for (const file of undone)
+        if (!changed.has(file))
+          changed.set(file, false);
+    }
+    for (const written of [
+      ...[...writtenNames(simple.text)].flatMap(resolveAll),
+      ...patched.get(step) ?? []
+    ].filter((file) => !undone.has(file))) {
       backups.delete(written);
       if (!restoredSet.has(written))
         changed.set(written, true);
@@ -7486,7 +7813,10 @@ function commandEditPaths(command, cwd) {
     for (const target of writtenNames(simple.text))
       for (const absolute of resolveAll(target))
         wanted.add(absolute);
-  for (const absolute of revertedPaths(steps))
+  const patched = patchedByStep(scanned, steps);
+  for (const absolute of [...patched.values()].flat())
+    wanted.add(absolute);
+  for (const absolute of revertedPaths(steps, patched))
     wanted.delete(absolute);
   const seen = new Set(commandFilePaths(scanned, cwd).filter((absolute) => wanted.has(absolute)));
   for (const absolute of wanted) {
@@ -7576,7 +7906,7 @@ function fileLineCount(absolute) {
 }
 function readStage(words) {
   const [name, ...args] = words;
-  const program = path3.basename(String(name));
+  const program = path4.basename(String(name));
   if (program === "sed") {
     if (args.some((arg) => IN_PLACE_FLAG.test(arg)))
       return;
@@ -7821,7 +8151,7 @@ function commandReadViews(command, cwd) {
   const resolve = (word) => {
     const name = unquote(word);
     for (const base of bases) {
-      const absolute = path3.resolve(base, name);
+      const absolute = path4.resolve(base, name);
       try {
         const stat = fs2.statSync(absolute);
         if (stat.isFile() || stat.isDirectory())
@@ -7853,7 +8183,7 @@ function commandReadViews(command, cwd) {
         if (stage.grep) {
           const targets = operands.length === 0 && stage.recursive ? [
             {
-              absolute: path3.resolve(bases.at(-1)),
+              absolute: path4.resolve(bases.at(-1)),
               directory: true
             }
           ] : operands;
@@ -7920,19 +8250,19 @@ function kibiInitLevelTarget(command) {
 // ../agent-core/dist/checkout-hooks.js
 import { spawnSync } from "node:child_process";
 import * as fs3 from "node:fs";
-import * as path5 from "node:path";
+import * as path6 from "node:path";
 
 // ../agent-core/dist/version-control.js
 import { lstatSync } from "node:fs";
-import * as path4 from "node:path";
+import * as path5 from "node:path";
 function ceilingDirectories(env) {
-  return new Set((env.GIT_CEILING_DIRECTORIES ?? "").split(path4.delimiter).filter((entry) => entry.length > 0).map((entry) => path4.resolve(entry)));
+  return new Set((env.GIT_CEILING_DIRECTORIES ?? "").split(path5.delimiter).filter((entry) => entry.length > 0).map((entry) => path5.resolve(entry)));
 }
 function findRepositoryMarker(start, env = process.env) {
   const ceilings = ceilingDirectories(env);
-  let current = path4.resolve(start);
+  let current = path5.resolve(start);
   for (;; ) {
-    const entry = path4.join(current, ".git");
+    const entry = path5.join(current, ".git");
     try {
       lstatSync(entry);
       return entry;
@@ -7941,7 +8271,7 @@ function findRepositoryMarker(start, env = process.env) {
       if (code !== "ENOENT" && code !== "ENOTDIR")
         return entry;
     }
-    const parent = path4.dirname(current);
+    const parent = path5.dirname(current);
     if (parent === current || ceilings.has(parent))
       return null;
     current = parent;
@@ -7986,20 +8316,20 @@ function hasKibiPreCommitGate(workspaceRoot) {
     "--git-path",
     "hooks/pre-commit"
   ]);
-  const hookPath = resolved !== null ? path5.resolve(workspaceRoot, resolved) : path5.join(workspaceRoot, ".git", "hooks", "pre-commit");
+  const hookPath = resolved !== null ? path6.resolve(workspaceRoot, resolved) : path6.join(workspaceRoot, ".git", "hooks", "pre-commit");
   try {
     return /kibi[^\n]*\bcheck\b/i.test(String(fs3.readFileSync(hookPath)));
   } catch {}
   return false;
 }
 function kibiHooksMissing(workspaceRoot) {
-  if (!fs3.existsSync(path5.join(workspaceRoot, ".kb", "manifest.json")))
+  if (!fs3.existsSync(path6.join(workspaceRoot, ".kb", "manifest.json")))
     return false;
   if (git(workspaceRoot, ["rev-parse", "--is-inside-work-tree"]) !== "true")
     return false;
   if (git(workspaceRoot, ["config", "--get", "core.hooksPath"]) !== null)
     return false;
-  if (HOOK_MANAGER_FILES.some((file) => fs3.existsSync(path5.join(workspaceRoot, file))))
+  if (HOOK_MANAGER_FILES.some((file) => fs3.existsSync(path6.join(workspaceRoot, file))))
     return false;
   return !hasKibiPreCommitGate(workspaceRoot);
 }
@@ -8020,7 +8350,7 @@ function workspaceWithoutGit(workspaceRoot) {
   return probe.error === undefined ? "not_a_repository" : "git_unavailable";
 }
 function checkoutSessionNote(workspaceRoot) {
-  if (!fs3.existsSync(path5.join(workspaceRoot, ".kb", "manifest.json")))
+  if (!fs3.existsSync(path6.join(workspaceRoot, ".kb", "manifest.json")))
     return null;
   const noGit = workspaceWithoutGit(workspaceRoot);
   if (noGit !== null) {
@@ -8037,12 +8367,12 @@ import path14 from "node:path";
 
 // ../agent-core/dist/code-contradictions.js
 import fs5 from "node:fs";
-import path7 from "node:path";
+import path8 from "node:path";
 
 // ../agent-core/dist/firm-edit-review.js
 import { createHash } from "node:crypto";
 import fs4 from "node:fs";
-import path6 from "node:path";
+import path7 from "node:path";
 
 // ../agent-core/dist/declaration-text.js
 var C_STYLE_LANGUAGES = new Set([
@@ -8141,7 +8471,7 @@ function requirementStatementFromDocument(text) {
 function readRequirementStatement(workspaceRoot, requirementId) {
   if (!REQUIREMENT_ID.test(requirementId))
     return;
-  const text = readText2(path6.join(workspaceRoot, ".kb", "requirements", `${requirementId}.md`));
+  const text = readText2(path7.join(workspaceRoot, ".kb", "requirements", `${requirementId}.md`));
   return requirementStatementFromDocument(text);
 }
 function readText2(file) {
@@ -8183,7 +8513,7 @@ function openCodeContradictions(records, requirementId, statement) {
 function readCodeContradictions(workspaceRoot, requirementId) {
   if (!REQUIREMENT_ID2.test(requirementId))
     return [];
-  const dir = path7.join(workspaceRoot, CODE_CONTRADICTIONS_DIR, requirementId);
+  const dir = path8.join(workspaceRoot, CODE_CONTRADICTIONS_DIR, requirementId);
   let names;
   try {
     names = fs5.readdirSync(dir);
@@ -8191,7 +8521,7 @@ function readCodeContradictions(workspaceRoot, requirementId) {
     return [];
   }
   return names.filter((name) => name.endsWith(".json")).sort().flatMap((name) => {
-    const record = parseCodeContradiction(readText3(path7.join(dir, name)));
+    const record = parseCodeContradiction(readText3(path8.join(dir, name)));
     return record?.requirementId === requirementId ? [record] : [];
   });
 }
@@ -8206,7 +8536,7 @@ function openWorkspaceContradictions(workspaceRoot, requirementId) {
 // ../agent-core/dist/code-drift.js
 import { spawnSync as spawnSync2 } from "node:child_process";
 import fs6 from "node:fs";
-import path8 from "node:path";
+import path9 from "node:path";
 
 // ../agent-core/dist/declaration-names.js
 var NAME = "[A-Za-z_$][\\w$]*";
@@ -8504,7 +8834,7 @@ function blobTexts(workspaceRoot, specs) {
 }
 var MAX_BLOB = 4 * 1024 * 1024;
 function commitRenames(workspaceRoot, commit) {
-  const key = `${path8.resolve(workspaceRoot)}\x00${commit}`;
+  const key = `${path9.resolve(workspaceRoot)}\x00${commit}`;
   if (renamesMemo.has(key))
     return renamesMemo.get(key) ?? undefined;
   const renames = readCommitRenames(workspaceRoot, commit);
@@ -8587,7 +8917,7 @@ function recordAnchor(workspaceRoot, requirementId, documentText) {
   ])?.trim();
   if (!head)
     return;
-  const key = `${path8.resolve(workspaceRoot)}\x00${head}\x00${requirementId}\x00${firmEditStatementHash(documentText)}`;
+  const key = `${path9.resolve(workspaceRoot)}\x00${head}\x00${requirementId}\x00${firmEditStatementHash(documentText)}`;
   const cached = anchorMemo.get(key);
   if (cached !== undefined)
     return cached ?? undefined;
@@ -8723,7 +9053,7 @@ function codeChangedAfterRecord(workspaceRoot, requirementId, documentText, link
   ])?.trim();
   if (!head)
     return;
-  const key = `${path8.resolve(workspaceRoot)}\x00${head}\x00${requirementId}\x00${firmEditStatementHash(documentText)}`;
+  const key = `${path9.resolve(workspaceRoot)}\x00${head}\x00${requirementId}\x00${firmEditStatementHash(documentText)}`;
   const cached = memo2.get(key);
   if (cached !== undefined)
     return cached ?? undefined;
@@ -8803,7 +9133,7 @@ function readRequirementDocument(workspaceRoot, requirementId) {
   if (!REQUIREMENT_ID3.test(requirementId))
     return;
   try {
-    return fs6.readFileSync(path8.join(workspaceRoot, ".kb", "requirements", `${requirementId}.md`), "utf8");
+    return fs6.readFileSync(path9.join(workspaceRoot, ".kb", "requirements", `${requirementId}.md`), "utf8");
   } catch {
     return;
   }
@@ -8920,7 +9250,7 @@ var OPERATION_REGISTRY = [
 ];
 
 // ../agent-core/dist/kb-mcp-tools.js
-function isRecord(value) {
+function isRecord2(value) {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 function readString(record, keys) {
@@ -8954,7 +9284,7 @@ function readStringArray(record, keys) {
 function readRecord(record, keys) {
   for (const key of keys) {
     const value = record[key];
-    if (isRecord(value)) {
+    if (isRecord2(value)) {
       return value;
     }
   }
@@ -8999,7 +9329,7 @@ function isKibiMcpToolName(toolName) {
 function stampKibiWorkspace(toolName, toolInput, workspaceRoot) {
   if (!workspaceRoot || !isKibiMcpToolName(toolName))
     return;
-  const base = isRecord(toolInput) ? toolInput : {};
+  const base = isRecord2(toolInput) ? toolInput : {};
   const named = base[KIBI_WORKSPACE_ARGUMENT];
   if (typeof named === "string" && named.trim().length > 0)
     return;
@@ -9016,7 +9346,7 @@ function reviewedSourceFiles(operation, payload) {
     return [];
   const reviews = Array.isArray(payload.reviews) ? payload.reviews : [];
   return [
-    ...new Set(reviews.flatMap((review) => isRecord(review) && typeof review.sourceFile === "string" && review.sourceFile.length > 0 ? [review.sourceFile] : []))
+    ...new Set(reviews.flatMap((review) => isRecord2(review) && typeof review.sourceFile === "string" && review.sourceFile.length > 0 ? [review.sourceFile] : []))
   ];
 }
 function ranCommitGate(toolName, impactCheckRun) {
@@ -9030,11 +9360,11 @@ function resolveKibiInterface(mcpState, workspaceTrusted) {
 }
 var TOOL_NAME_KEYS = ["toolName", "tool_name", "name"];
 function extractKbMcpToolCall(toolName, toolInput) {
-  const input = isRecord(toolInput) ? toolInput : {};
+  const input = isRecord2(toolInput) ? toolInput : {};
   let name = canonicalKbToolName(toolName) ?? readString(input, TOOL_NAME_KEYS);
   if (!name?.startsWith("kb_")) {
     const nested = input.arguments ?? input.args;
-    const nestedTool = isRecord(nested) ? readString(nested, TOOL_NAME_KEYS) : undefined;
+    const nestedTool = isRecord2(nested) ? readString(nested, TOOL_NAME_KEYS) : undefined;
     return nestedTool?.startsWith("kb_") ? {
       toolName: effectiveKbOperation(nestedTool, nested),
       effect: kbCallEffect(nestedTool, nested),
@@ -9110,7 +9440,7 @@ function hostKbEffect(toolName, toolInput) {
 // ../agent-core/dist/knowledge-index.js
 import { createHash as createHash2, randomUUID } from "node:crypto";
 import fs7 from "node:fs";
-import path9 from "node:path";
+import path10 from "node:path";
 
 // ../agent-core/dist/assumption-text.js
 var STRONG_STOPGAP_CUE = /\b(for now|for the time being|temporar(?:y|ily)|stopgap|since (?:no ?one|nobody)|nobody|no one|at the moment|simplest thing)\b/i;
@@ -9717,7 +10047,7 @@ function readText4(filePath) {
 }
 function writeCacheAtomically(cachePath, payload) {
   try {
-    fs7.mkdirSync(path9.dirname(cachePath), { recursive: true });
+    fs7.mkdirSync(path10.dirname(cachePath), { recursive: true });
     const temporary = `${cachePath}.${process.pid}.${randomUUID()}.tmp`;
     fs7.writeFileSync(temporary, payload);
     fs7.renameSync(temporary, cachePath);
@@ -9738,13 +10068,13 @@ function scanKnowledgeIndex(symbolsPath, coordinatesPath, options) {
   return buildKnowledgeIndex(records, coordinatesText === undefined ? {} : scanSymbolCoordinates(coordinatesText), options, manifestStateOf(symbolsText, records.length));
 }
 function loadKnowledgeIndex(workspaceRoot, cacheDir, options = {}) {
-  const symbolsPath = path9.join(workspaceRoot, SYMBOLS_MANIFEST);
-  const coordinatesPath = path9.join(workspaceRoot, SYMBOL_COORDINATES);
+  const symbolsPath = path10.join(workspaceRoot, SYMBOLS_MANIFEST);
+  const coordinatesPath = path10.join(workspaceRoot, SYMBOL_COORDINATES);
   if (!cacheDir)
     return scanKnowledgeIndex(symbolsPath, coordinatesPath, options);
   const legacyMode = options.legacyLinksAsImplements === false ? "typed" : "legacy";
   const signature = `${INDEX_FORMAT}|${legacyMode}|${fileSignature(symbolsPath)}|${fileSignature(coordinatesPath)}`;
-  const cachePath = path9.join(cacheDir, options.cacheFileName ?? CACHE_FILE);
+  const cachePath = path10.join(cacheDir, options.cacheFileName ?? CACHE_FILE);
   const cached = readCachedIndex(cachePath, signature);
   if (cached !== undefined)
     return cached;
@@ -9764,8 +10094,8 @@ var ENTITY_LANES = [
 var SAFE_ENTITY_ID = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;
 var linkedIndexMemo = new Map;
 function workspaceKnowledgeIndex(workspaceRoot) {
-  const manifestPath = path9.join(workspaceRoot, SYMBOLS_MANIFEST);
-  const coordinatesPath = path9.join(workspaceRoot, SYMBOL_COORDINATES);
+  const manifestPath = path10.join(workspaceRoot, SYMBOLS_MANIFEST);
+  const coordinatesPath = path10.join(workspaceRoot, SYMBOL_COORDINATES);
   const stamp = (file) => {
     try {
       const stat = fs7.statSync(file);
@@ -9952,7 +10282,7 @@ var RELATIONSHIPS_DIR = ".kb/relationships";
 var shardCache = new Map;
 function shardPathFor(workspaceRoot, entityId) {
   const shard = createHash2("sha256").update(entityId).digest("hex");
-  return path9.join(workspaceRoot, RELATIONSHIPS_DIR, `${shard.slice(0, 2)}.yaml`);
+  return path10.join(workspaceRoot, RELATIONSHIPS_DIR, `${shard.slice(0, 2)}.yaml`);
 }
 function shardLinksFrom(workspaceRoot, entityId) {
   const shardPath = shardPathFor(workspaceRoot, entityId);
@@ -10000,13 +10330,13 @@ function currentSuccessors(workspaceRoot) {
   const edges = [];
   const list = (dir, suffix) => {
     try {
-      return fs7.readdirSync(path9.join(workspaceRoot, dir)).filter((name) => name.endsWith(suffix)).sort();
+      return fs7.readdirSync(path10.join(workspaceRoot, dir)).filter((name) => name.endsWith(suffix)).sort();
     } catch {}
     return [];
   };
   for (const name of list(".kb/requirements", ".md")) {
     const id = name.slice(0, -3);
-    const text = readText4(path9.join(workspaceRoot, ".kb/requirements", name));
+    const text = readText4(path10.join(workspaceRoot, ".kb/requirements", name));
     if (text === undefined || !text.includes("supersedes"))
       continue;
     for (const link of readSummaryHead(workspaceRoot, id, false).links ?? [])
@@ -10014,7 +10344,7 @@ function currentSuccessors(workspaceRoot) {
         edges.push({ from: id, to: link.target });
   }
   for (const name of list(RELATIONSHIPS_DIR, ".yaml")) {
-    const text = readText4(path9.join(workspaceRoot, RELATIONSHIPS_DIR, name));
+    const text = readText4(path10.join(workspaceRoot, RELATIONSHIPS_DIR, name));
     if (text === undefined || !text.includes("supersedes"))
       continue;
     for (const { from, to } of shardSupersedes(text))
@@ -10132,7 +10462,7 @@ function readSummaryHead(workspaceRoot, entityId, withShardLinks = true) {
   let head;
   let whole;
   try {
-    const descriptor = fs7.openSync(path9.join(workspaceRoot, ".kb", lane[1], `${entityId}.md`), "r");
+    const descriptor = fs7.openSync(path10.join(workspaceRoot, ".kb", lane[1], `${entityId}.md`), "r");
     try {
       const buffer = Buffer.alloc(requirement ? REQUIREMENT_READ_BYTES : ENTITY_READ_BYTES);
       const bytes = fs7.readSync(descriptor, buffer, 0, buffer.length, 0);
@@ -10313,261 +10643,6 @@ function summaryOfHead(workspaceRoot, entityId, head, whole, lane, withShardLink
     }
   }
   return summary;
-}
-
-// ../agent-core/dist/path-policy.js
-import path10 from "node:path";
-var codeExtensions = new Set([
-  ".c",
-  ".cc",
-  ".cjs",
-  ".cpp",
-  ".cs",
-  ".css",
-  ".go",
-  ".h",
-  ".hpp",
-  ".html",
-  ".java",
-  ".js",
-  ".jsx",
-  ".kt",
-  ".lua",
-  ".mjs",
-  ".mts",
-  ".cts",
-  ".php",
-  ".pl",
-  ".py",
-  ".rb",
-  ".rs",
-  ".scala",
-  ".sh",
-  ".swift",
-  ".ts",
-  ".tsx",
-  ".vue",
-  ".svelte"
-]);
-var ignoredSegments = new Set([
-  "node_modules",
-  "dist",
-  "build",
-  "out",
-  "coverage",
-  "vendor",
-  "target",
-  ".git",
-  ".next",
-  ".turbo",
-  ".cache",
-  "__pycache__"
-]);
-var testSegments = new Set([
-  "test",
-  "tests",
-  "__tests__",
-  "spec",
-  "specs",
-  "e2e",
-  "__mocks__",
-  "fixtures"
-]);
-var testBasename = /(\.|_)(test|spec|e2e)\.[^.]+$|^test_[^/]+\.py$/;
-var documentationExtensions = new Set([".md", ".mdx", ".rst", ".txt"]);
-var documentationSegments = new Set(["docs", "documentation"]);
-var canonicalKbKnowledgeLanes = new Set([
-  "requirements",
-  "scenarios",
-  "tests",
-  "facts",
-  "adr",
-  "flags",
-  "events"
-]);
-var canonicalKbKnowledgeFiles = new Set([
-  "symbols.yaml",
-  "symbol-coordinates.yaml"
-]);
-var explicitPathKeys = new Set([
-  "absolute_path",
-  "file",
-  "file_path",
-  "filepath",
-  "new_path",
-  "old_path",
-  "path",
-  "paths",
-  "relative_path",
-  "target_path"
-]);
-function isRecord2(value) {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-function normalizeWorkspacePath(candidate) {
-  return candidate.trim().replaceAll("\\", "/");
-}
-function pathSegments(candidate) {
-  return normalizeWorkspacePath(candidate).split("/").filter(Boolean);
-}
-function collectPathValues(value, output) {
-  if (typeof value === "string") {
-    const normalized = normalizeWorkspacePath(value);
-    if (normalized.length > 0)
-      output.push(normalized);
-    return;
-  }
-  if (!Array.isArray(value))
-    return;
-  for (const item of value)
-    collectPathValues(item, output);
-}
-function visitExplicitPathFields(value, output) {
-  if (Array.isArray(value)) {
-    for (const item of value)
-      visitExplicitPathFields(item, output);
-    return;
-  }
-  if (!isRecord2(value))
-    return;
-  for (const [key, child] of Object.entries(value)) {
-    if (explicitPathKeys.has(key.toLowerCase()))
-      collectPathValues(child, output);
-    visitExplicitPathFields(child, output);
-  }
-}
-function extractExplicitPathFields(input) {
-  const paths = [];
-  visitExplicitPathFields(input, paths);
-  return [...new Set(paths)];
-}
-var patchFileHeader = /^\*\*\* (?:Update|Add|Delete) File: (.+)/;
-var patchTextKeys = ["command", "patch", "input", "patchText"];
-function extractPatchFilePaths(patch) {
-  const paths = [];
-  for (const line of patch.split(/\r?\n/)) {
-    const match = patchFileHeader.exec(line.trim());
-    const candidate = match?.[1] ? normalizeWorkspacePath(match[1]) : "";
-    if (candidate.length > 0)
-      paths.push(candidate);
-  }
-  return [...new Set(paths)];
-}
-function extractPatchTexts(toolInput) {
-  const fields = isRecord2(toolInput) ? toolInput : {};
-  return patchTextKeys.map((key) => fields[key]).filter((value) => typeof value === "string");
-}
-var PATCH_SECTION_HEADER = /^\*\*\* (Update|Add|Delete) File: (.+)$/;
-function parsePatchSections(patch) {
-  const lines = patch.trim().split(/\r?\n/);
-  if (lines[0]?.trim() !== "*** Begin Patch")
-    return;
-  if (lines.at(-1)?.trim() !== "*** End Patch")
-    return;
-  const sections = [];
-  let current;
-  for (const line of lines.slice(1, -1)) {
-    const header = PATCH_SECTION_HEADER.exec(line.trim());
-    if (header?.[1] && header[2]) {
-      current = {
-        kind: header[1],
-        path: normalizeWorkspacePath(header[2]),
-        lines: []
-      };
-      sections.push(current);
-    } else if (current === undefined) {
-      return;
-    } else {
-      current.lines.push(line);
-    }
-  }
-  return sections;
-}
-function extractEditedPaths(toolInput) {
-  const paths = extractExplicitPathFields(toolInput);
-  if (isRecord2(toolInput)) {
-    for (const key of patchTextKeys) {
-      const value = toolInput[key];
-      if (typeof value === "string") {
-        paths.push(...extractPatchFilePaths(value));
-      }
-    }
-  }
-  return [...new Set(paths)];
-}
-function canonicalizeWorkspacePath(workspaceRoot, options) {
-  const trimmed = normalizeWorkspacePath(options.rawPath);
-  const base = options.base ?? options.eventCwd ?? workspaceRoot;
-  const absolute = path10.isAbsolute(trimmed) ? path10.resolve(trimmed) : path10.resolve(base, trimmed);
-  const workspaceRelative = path10.relative(workspaceRoot, absolute).replaceAll("\\", "/");
-  if (workspaceRelative.length === 0 || workspaceRelative === ".." || workspaceRelative.startsWith("../") || path10.isAbsolute(workspaceRelative) || !isOwnedByWorkspace(workspaceRoot, absolute)) {
-    return;
-  }
-  return { workspaceRelative, absolute };
-}
-function toWorkspacePath(workspaceRoot, rawPath, eventCwd) {
-  const canonical = canonicalizeWorkspacePath(workspaceRoot, {
-    rawPath,
-    eventCwd
-  });
-  return canonical ? { relative: canonical.workspaceRelative, absolute: canonical.absolute } : undefined;
-}
-function classifyPath(relativePath) {
-  const segments = pathSegments(relativePath);
-  if (segments[0] === ".kb")
-    return "kb";
-  if (segments.some((segment) => ignoredSegments.has(segment)))
-    return "other";
-  if (segments.some((segment) => documentationSegments.has(segment))) {
-    return "other";
-  }
-  const basename = segments.at(-1);
-  if (basename === undefined)
-    return "other";
-  const extension = path10.extname(basename).toLowerCase();
-  if (!codeExtensions.has(extension))
-    return "other";
-  if (testBasename.test(basename) || segments.some((segment) => testSegments.has(segment))) {
-    return "test";
-  }
-  return "source";
-}
-function isKbPath(candidate) {
-  return pathSegments(candidate).includes(".kb");
-}
-function isCanonicalKbKnowledgePath(segments) {
-  const lane = segments[segments.indexOf(".kb") + 1];
-  return canonicalKbKnowledgeFiles.has(lane) || canonicalKbKnowledgeLanes.has(lane);
-}
-function isMeaningfulTrackedPath(candidate) {
-  const segments = pathSegments(candidate);
-  if (segments.some((segment) => ignoredSegments.has(segment)))
-    return false;
-  if (segments.includes(".kb"))
-    return isCanonicalKbKnowledgePath(segments);
-  const basename = segments.at(-1);
-  if (basename === undefined)
-    return false;
-  const extension = path10.extname(basename).toLowerCase();
-  if (basename === "README.md")
-    return true;
-  if (segments.some((segment) => documentationSegments.has(segment))) {
-    return documentationExtensions.has(extension);
-  }
-  if (testBasename.test(basename) || segments.some((segment) => testSegments.has(segment))) {
-    return codeExtensions.has(extension) || documentationExtensions.has(extension);
-  }
-  return codeExtensions.has(extension);
-}
-function isSourceImpactRelevantPath(candidate) {
-  return classifyPath(normalizeWorkspacePath(candidate)) === "source";
-}
-function isDocumentationTrackedPath(candidate) {
-  const segments = pathSegments(candidate);
-  const basename = segments.at(-1);
-  if (basename === undefined)
-    return false;
-  return segments.some((segment) => documentationSegments.has(segment)) || documentationExtensions.has(path10.extname(basename).toLowerCase());
 }
 
 // ../agent-core/dist/requirement-candidates.js
