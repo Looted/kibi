@@ -17,6 +17,7 @@ type Job = {
   }>;
 };
 type Workflow = {
+  concurrency?: { group?: string; "cancel-in-progress"?: unknown };
   on?: Record<string, unknown>;
   jobs: Record<string, Job>;
 };
@@ -139,6 +140,18 @@ describe("a superseded pull request run stops", () => {
       "ci.yml:ci-required",
       "proof.yml:proof-required",
     ]);
+  });
+
+  // GitHub keeps one pending run per concurrency group and a newer one
+  // replaces it, so a develop run shares a group only with its own commit.
+  test("CI cancels only pull request runs and never drops a develop run", () => {
+    const concurrency = workflow("ci.yml").concurrency;
+    expect(concurrency?.["cancel-in-progress"]).toBe(
+      "${{ github.event_name == 'pull_request' }}",
+    );
+    expect(concurrency?.group).toBe(
+      "${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.sha }}",
+    );
   });
 });
 

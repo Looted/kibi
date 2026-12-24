@@ -1,9 +1,10 @@
 name: CI
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
   # A newer push supersedes a pull request run, so the stale run stops. Every
-  # develop commit keeps its own result, so develop runs are never cancelled.
+  # other run (develop pushes, manual runs) gets a group of its own commit, so
+  # neither a running nor a pending develop run is cancelled or replaced.
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
