@@ -28,6 +28,7 @@ import { singularizeToken } from "../../operations/semantic-advisor/shared.js";
 import { readAllShards } from "../../relationships/shards.js";
 import { readKbManifest } from "../../utils/kb-manifest.js";
 import type { Violation } from "../../utils/rule-registry.js";
+import type { AuthoredKbSnapshot } from "./authored-kb-snapshot.js";
 import {
   type AuthoredEntity,
   authoredSupersededIds,
@@ -458,15 +459,26 @@ const QUANTITY_LANES = ["facts", "requirements", "tests"] as const;
  * authored KB (front matter links, relationship shards and symbols.yaml), so
  * the check, the write and the migration agree before a sync.
  */
-export function readQuantityInputs(workspaceRoot: string): QuantityInputs {
-  const entities: AuthoredEntity[] = [];
-  for (const file of listLaneMarkdownFiles(workspaceRoot, QUANTITY_LANES)) {
-    const content = readText(file.absolutePath);
-    if (content === null) continue;
-    const entity = readAuthoredEntity(content, file.relativePath);
-    if (entity !== null) entities.push(entity);
+export function readQuantityInputs(
+  workspaceRoot: string,
+  snapshot?: AuthoredKbSnapshot,
+): QuantityInputs {
+  let entities: readonly AuthoredEntity[];
+  if (snapshot) {
+    entities = snapshot.quantityLaneEntities();
+  } else {
+    const loaded: AuthoredEntity[] = [];
+    for (const file of listLaneMarkdownFiles(workspaceRoot, QUANTITY_LANES)) {
+      const content = readText(file.absolutePath);
+      if (content === null) continue;
+      const entity = readAuthoredEntity(content, file.relativePath);
+      if (entity !== null) loaded.push(entity);
+    }
+    entities = loaded;
   }
-  const superseded = authoredSupersededIds(workspaceRoot, entities);
+  const superseded = snapshot
+    ? snapshot.supersededIdsFor(entities)
+    : authoredSupersededIds(workspaceRoot, entities);
   const edges: Array<{ type: string; from: string; to: string }> = [];
   for (const entity of entities) {
     const links = entity.data.links;
@@ -478,23 +490,36 @@ export function readQuantityInputs(workspaceRoot: string): QuantityInputs {
       }
     }
   }
-  try {
-    edges.push(...readAllShards(path.join(workspaceRoot, ".kb")));
-  } catch {
-    // Malformed shards fail sync with their own diagnostic.
+  if (snapshot) {
+    edges.push(...snapshot.shardRelationships());
+  } else {
+    try {
+      edges.push(...readAllShards(path.join(workspaceRoot, ".kb")));
+    } catch {
+      // Malformed shards fail sync with their own diagnostic.
+    }
   }
   const fileBySymbol = new Map<string, string>();
-  const manifest = path.join(workspaceRoot, ".kb", "symbols.yaml");
-  if (existsSync(manifest)) {
-    try {
-      for (const result of extractFromManifest(manifest)) {
-        const id = text(result.entity.id);
-        const file = text(result.sourceFile);
-        if (id && file) fileBySymbol.set(id, file);
-        edges.push(...result.relationships);
+  if (snapshot) {
+    for (const result of snapshot.manifestSymbolExtractions()) {
+      const id = text(result.entity.id);
+      const file = text(result.sourceFile);
+      if (id && file) fileBySymbol.set(id, file);
+      edges.push(...result.relationships);
+    }
+  } else {
+    const manifest = path.join(workspaceRoot, ".kb", "symbols.yaml");
+    if (existsSync(manifest)) {
+      try {
+        for (const result of extractFromManifest(manifest)) {
+          const id = text(result.entity.id);
+          const file = text(result.sourceFile);
+          if (id && file) fileBySymbol.set(id, file);
+          edges.push(...result.relationships);
+        }
+      } catch {
+        // A malformed manifest fails sync with its own diagnostic.
       }
-    } catch {
-      // A malformed manifest fails sync with its own diagnostic.
     }
   }
   return buildQuantityInputs(entities, edges, fileBySymbol, superseded);
@@ -681,8 +706,13 @@ export function stagedQuantityViolations(
 }
 
 /** Whether a KB's manifest is on the schema quantity-duplicate applies to. */
-export function quantityLayerApplies(workspaceRoot: string): boolean {
-  const manifest = readKbManifest(workspaceRoot);
+export function quantityLayerApplies(
+  workspaceRoot: string,
+  snapshot?: AuthoredKbSnapshot,
+): boolean {
+  const manifest = snapshot
+    ? snapshot.manifest()
+    : readKbManifest(workspaceRoot);
   return (
     manifest !== null && manifest.schemaVersion >= QUANTITY_LAYER_SCHEMA_VERSION
   );
@@ -696,10 +726,11 @@ export function quantityLayerApplies(workspaceRoot: string): boolean {
 export function collectQuantityDuplicateViolations(
   rules: ReadonlySet<string>,
   workspaceRoot: string,
+  snapshot?: AuthoredKbSnapshot,
 ): Violation[] {
   if (!rules.has(QUANTITY_DUPLICATE_RULE)) return [];
-  if (!quantityLayerApplies(workspaceRoot)) return [];
-  const inputs = readQuantityInputs(workspaceRoot);
+  if (!quantityLayerApplies(workspaceRoot, snapshot)) return [];
+  const inputs = readQuantityInputs(workspaceRoot, snapshot);
   return quantityDuplicateViolations(
     inputs.facts,
     inputs.code,
