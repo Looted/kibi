@@ -494,6 +494,30 @@ describe("the files an entity names", () => {
   });
 });
 
+describe("sent timestamps", () => {
+  const sent = "2026-10-07T13:40:00+02:00";
+  const fact = {
+    type: "fact",
+    id: "FACT-window",
+    properties: {
+      title: "Window",
+      status: "active",
+      fact_kind: "observation",
+      valid_from: sent,
+    },
+  } as unknown as UpsertInput;
+
+  test("are written in UTC unless the store carried them", () => {
+    const from = (carried?: Set<string>) =>
+      (
+        validateUpsertInput(structuredClone(fact), NOW, carried)
+          .entity as Record<string, unknown>
+      ).valid_from;
+    expect(from()).toBe("2026-10-07T11:40:00.000Z");
+    expect(from(new Set(["valid_from"]))).toBe(sent);
+  });
+});
+
 describe("a number the store cannot hold", () => {
   const fact = (field: string, type: string, value: number) =>
     ({
