@@ -29,17 +29,17 @@ proof_contract:
     - CLAIM-E598B71811986145
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-04fd2f837af7191a7b590862
+    receipt_id: PR-7b0e0249f2f0d737194a73da
     test_id: TEST-proof-cursor-agent-plugin-published
     scope: unit
     outcome: passed
-    code_snapshot: 3c6f7a067e2ab0504cd50a436afc932996f0113c1d34c22543841216caf9cbb4
-    environment_hash: 8c28bfe97999f50f6b499d06d26c16ce63bd84a450e406e91985a733468b47c7
-    started_at: '2026-12-23T04:45:40.762Z'
-    finished_at: '2026-12-23T05:00:42.571Z'
-    artifact_digest: 5c21ff4846703d63d2865f3a37c6f5b5466a2cf198c28725dcfb2d6e20cdc427
+    code_snapshot: 64a062107979b17e36965dc907f9940d433b62428f04561a2ea9bbd5fce16089
+    environment_hash: 6cc12bd2fec15dad69d6dc23d8b4b43c178ccac5c1d2205b2f3d064c00c8d760
+    started_at: '2026-12-24T04:45:34.271Z'
+    finished_at: '2026-12-24T05:05:38.551Z'
+    artifact_digest: 6dcae24450e9309c059eab966fba271a767424beae93207a08cd95f623c82cde
     contract_hash: 2ebb4160c0d882beef962ea8657282d898936f2be0e65c483d05fedf60838e3b
-    binding_hash: 14a920806cb1df9d01885f9ba8108e716f43c868b2eb8f024fa238ab5b55dc95
+    binding_hash: 96cf60a7112935658134ca94648a85a17cffc41983ec4f39d902bd8942177ebb
     fingerprint: b058fbdc092aeb52683bac781954be5166e7e3803e1d5a9bd8ae6b3c750bc8a9
     fingerprint_components:
       contract: 2ebb4160c0d882beef962ea8657282d898936f2be0e65c483d05fedf60838e3b
@@ -74,6 +74,7 @@ proof_receipts:
         select: items
       model:
         members:
+          - '!dist/**/*.tsbuildinfo'
           - .cursor-plugin
           - CHANGELOG.md
           - LICENSE
@@ -99,7 +100,8 @@ proof_receipts:
           - dist
           - CHANGELOG.md
           - LICENSE
-    certificate_digest: fe2153758875c73b1d29b9c9ca1d8003b580bb7852d68f40b920c578bf56ccda
+          - '!dist/**/*.tsbuildinfo'
+    certificate_digest: d9674df403936b955f7d208354741c0c7a20b98fa4654a20ac02377c2aead967
     claim_bindings:
       - claim_key: CLAIM-E598B71811986145
         requirement_id: REQ-cursor-agent-plugin-package
