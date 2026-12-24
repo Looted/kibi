@@ -6,6 +6,6 @@
   "verdict": "not_applicable",
   "note": "It only shapes stored entity properties into a JSON object and never reads a frame, picks a method or runs a goal.",
   "statementHash": "sha256:3bd99b44d69a4f38ae183a0fd9011665b80937b58eaddc9d695ff939d09772d5",
-  "codeHash": "sha256:47d01a40e26923961712fef446baf5f5b5dcc5c00145fa17b02e57033d62d259",
-  "recordedAt": "2026-12-24T00:38:47.710Z"
+  "codeHash": "sha256:af3d7e64ac178a4421d4ecf4e5eebfce94f76cdeb51966823a9665114b389b9e",
+  "recordedAt": "2026-12-24T02:05:01.196Z"
 }
