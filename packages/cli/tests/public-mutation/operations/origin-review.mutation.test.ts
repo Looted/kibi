@@ -2,6 +2,7 @@ import { afterEach, describe, expect, spyOn, test } from "bun:test";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
+import type { AuthoredKbSnapshot } from "../../../src/public/operations/authored-kb-snapshot.js";
 import * as entities from "../../../src/public/operations/discovery-entities.js";
 import {
   AGENT_REQUIREMENT_UNAPPROVED_RULE,
@@ -77,6 +78,26 @@ describe("rationaleSectionReader", () => {
     expect(read({})).toBe(false);
     rmSync(join(root, "docs/a.md"));
     expect(read({ source: "docs/a.md" })).toBe(true);
+
+    const snapshotReads: string[] = [];
+    const snapshot = {
+      readMarkdownText: (rel: string) => {
+        snapshotReads.push(rel);
+        if (rel === "docs/with-why.md") return "# Why\n\nReason.\n";
+        if (rel === "docs/no-why.md") return "Plain body.\n";
+        return null;
+      },
+    } as unknown as AuthoredKbSnapshot;
+    const snapRead = rationaleSectionReader(root, snapshot);
+    expect(snapRead({ source: "docs/with-why.md" })).toBe(true);
+    expect(snapRead({ source: "docs/with-why.md" })).toBe(true);
+    expect(snapRead({ source: "docs/no-why.md" })).toBe(false);
+    expect(snapRead({ source: "docs/missing.md" })).toBe(false);
+    expect(snapshotReads).toStrictEqual([
+      "docs/with-why.md",
+      "docs/no-why.md",
+      "docs/missing.md",
+    ]);
   });
 });
 

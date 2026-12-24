@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-engine-durable-transactions",
+  "sourceFile": "packages/cli/src/prolog/query-cache.ts",
+  "symbol": "BoundedQueryCache.set",
+  "verdict": "not_applicable",
+  "note": "Bounds an in-memory cache of query answers; it attaches no store and commits no RDF transaction.",
+  "statementHash": "sha256:3abf43ef211d26db65f5890f30418e3bc6de674d9fd89f0c902a9d821b4200e1",
+  "codeHash": "sha256:ea61788494cec3249eb9aee3d0f139731b3be29494d2bb1be3250b30b000c0af",
+  "recordedAt": "2026-12-23T19:47:53.459Z"
+}
