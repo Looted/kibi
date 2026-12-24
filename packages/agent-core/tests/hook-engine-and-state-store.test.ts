@@ -91,11 +91,14 @@ describe("workspace ownership", () => {
     );
     fs.symlinkSync("src/new.ts", path.join(root, "inside.ts"));
     fs.symlinkSync("loop.ts", path.join(root, "loop.ts"));
+    fs.symlinkSync("there.ts", path.join(root, "back.ts"));
+    fs.symlinkSync("back.ts", path.join(root, "there.ts"));
 
     expect(ownedRelativePath(root, "into-nested.ts")).toBeUndefined();
     expect(ownedRelativePath(root, "away.ts")).toBeUndefined();
     expect(ownedRelativePath(root, "inside.ts")).toBe("src/new.ts");
     expect(ownedRelativePath(root, "loop.ts")).toBe("loop.ts");
+    expect(ownedRelativePath(root, "back.ts")).toBe("back.ts");
   });
 
   test("keeps a path whose drive or root does not resolve", () => {
