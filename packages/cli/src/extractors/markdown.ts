@@ -993,6 +993,19 @@ function extractFromMarkdownContent(
       // Number fields
       for (const field of FACT_NUMBER_FIELDS) {
         if (data[field] !== undefined) {
+          if (
+            typeof data[field] === "number" &&
+            !Number.isFinite(data[field])
+          ) {
+            throw new FrontmatterError(
+              `${field} must be a finite number, not ${String(data[field])}`,
+              filePath,
+              {
+                classification: "Non-finite Number",
+                hint: `Write a finite number for ${field}, or remove the field.`,
+              },
+            );
+          }
           (entity as unknown as Record<string, unknown>)[field] = data[field];
         }
       }

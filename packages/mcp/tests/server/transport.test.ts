@@ -471,7 +471,7 @@ describe("connectTransport", () => {
     const server = { connect: connectMock } as unknown as McpServer;
     const transport = {} as StdioServerTransport;
 
-    expect(connectTransport(server, transport)).rejects.toThrow(
+    await expect(connectTransport(server, transport)).rejects.toThrow(
       "connection refused",
     );
   });

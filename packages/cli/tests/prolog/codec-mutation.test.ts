@@ -15,6 +15,7 @@ import {
   parseViolationRows,
   splitTopLevel,
   splitTopLevelGeneral,
+  toPrologNumber,
   typedLiteralFromParts,
   useCoreModuleGoal,
 } from "../../src/prolog/codec.js";
@@ -451,7 +452,18 @@ describe("typed literals and property edge cases", () => {
   test("unwraps a nested typed literal only inside a string datatype", () => {
     const string = "http://www.w3.org/2001/XMLSchema#string";
     const nested = '^^("7", "http://www.w3.org/2001/XMLSchema#integer")';
+    const nestedList =
+      '^^("[a, b]", "http://www.w3.org/2001/XMLSchema#string")';
     expect(typedLiteralFromParts([nested, string], "orig")).toBe(7);
+    expect(
+      typedLiteralFromParts([nestedList, string], "orig", true),
+    ).toStrictEqual(["a", "b"]);
+    expect(typedLiteralFromParts([nestedList, string], "orig", false)).toBe(
+      "[a, b]",
+    );
+    expect(typedLiteralFromParts(['"[a, b]"', string], "orig", false)).toBe(
+      "[a, b]",
+    );
     expect(
       typedLiteralFromParts([nested, "http://example.org/other"], "orig"),
     ).toBe(nested);
@@ -479,5 +491,56 @@ describe("typed literals and property edge cases", () => {
       parsePropertyList("[proof_exempt=maybe, closed_world=3]"),
     ).toStrictEqual({ proof_exempt: "maybe", closed_world: "3" });
     expect(parsePropertyList("[title=true]")).toStrictEqual({ title: "true" });
+  });
+
+  test.each([Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY])(
+    "refuses to write the non-finite number %p",
+    (value) => {
+      expect(() => toPrologNumber(value)).toThrow(RangeError);
+      expect(() => toPrologNumber(value)).toThrow(
+        `Cannot store the non-finite number ${String(value)}; use a finite number`,
+      );
+    },
+  );
+
+  test("parenthesizes negative numbers and gates bracketed list parsing to list keys", () => {
+    expect([
+      toPrologNumber(-1),
+      toPrologNumber(0),
+      toPrologNumber(7),
+    ]).toStrictEqual(["(-1)", "0", "7"]);
+    expect(parsePrologValue('^^("[a, b]", xsd:string)')).toStrictEqual([
+      "a",
+      "b",
+    ]);
+    const listKeys = [
+      "tags",
+      "links",
+      "logic_claims",
+      "semantic_clauses",
+      "rests_on",
+      "exempts_claims",
+      "argument_names",
+      "argument_types",
+      "argument_descriptions",
+      "key_arguments",
+      "aliases",
+      "examples",
+      "predicate_args",
+      "value_set",
+      "part_of",
+      "kind_of",
+      "distinct_from",
+    ];
+    for (const key of listKeys) {
+      expect(
+        parsePropertyList(`[${key}=^^("[a, b]", xsd:string)]`),
+      ).toStrictEqual({ [key]: ["a", "b"] });
+    }
+    expect(
+      parsePropertyList(
+        '[title=^^("[a, b]", xsd:string), value_string=^^("[]", xsd:string)]',
+      ),
+    ).toStrictEqual({ title: "[a, b]", value_string: "[]" });
   });
 });

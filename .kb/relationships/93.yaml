@@ -608,6 +608,13 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-e5c5438ad366
+  - type: assumes
+    from: SCEN-NEG-kibi-bracketed-text-not-split
+    to: FACT-NEG-kibi-store-scalar-text-property-split
+    created_at: 2026-12-23T04:03:01.174Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-a084271899b8
   - type: implements
     from: SYM-const-builtin-claim-similarity-threshold
     to: REQ-kibi-vocabulary-alignment-settings-v2

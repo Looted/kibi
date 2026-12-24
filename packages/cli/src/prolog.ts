@@ -39,6 +39,7 @@ import {
   bindingsOf,
   encodeQueryFrame,
 } from "./prolog/frame-protocol.js";
+import { BoundedQueryCache } from "./prolog/query-cache.js";
 import {
   type ResolvedSwipl,
   resolveSwipl,
@@ -231,7 +232,7 @@ export class PrologProcess {
   private nextFrameId = 0;
   /** True once the server sent its ready frame. */
   private serverReady = false;
-  private cache: Map<string, QueryResult> = new Map();
+  private cache = new BoundedQueryCache<QueryResult>();
   private readonly schedule: ReadWriteQueue;
   private readonly readConnections: number;
   private bootstrapBypass = false;
@@ -474,6 +475,7 @@ export class PrologProcess {
           goal,
           kind === "read" ? slot + 1 : 0,
           false,
+          true,
           "C",
         );
       } finally {
@@ -552,7 +554,7 @@ export class PrologProcess {
       const isBatchGoal =
         isSingleGoal && /^\s*\(/.test(this.normalizeGoal(goal));
       const shouldCache = cacheable && !isBatchGoal;
-      if (!shouldCache && oneShotResult.success) {
+      if (!shouldCache && !readOnly && oneShotResult.success) {
         this.invalidateCache();
       }
       if (shouldCache && oneShotResult.success) {
@@ -589,7 +591,7 @@ export class PrologProcess {
     const shouldCache = cacheable && !isBatchGoal;
 
     if (bypassSchedule) {
-      return this.runInteractiveQuery(goal, 0, false);
+      return this.runInteractiveQuery(goal, 0, false, false);
     }
 
     // A read runs on one of the read connections beside other reads; every
@@ -608,7 +610,8 @@ export class PrologProcess {
         if (cachedResult) {
           return cachedResult;
         }
-        if (!shouldCache) {
+        // A read changes nothing, so what is cached still holds.
+        if (!shouldCache && !readOnly) {
           this.invalidateCache();
         }
         if (tracingEnabled) roundTripStartedAt = performance.now();
@@ -616,6 +619,7 @@ export class PrologProcess {
           goal,
           kind === "read" ? slot + 1 : 0,
           shouldCache,
+          readOnly,
         );
       } finally {
         if (roundTripStartedAt !== null) {
@@ -632,6 +636,7 @@ export class PrologProcess {
     goal: string,
     connection: number,
     shouldCache: boolean,
+    readOnly: boolean,
     frameKind: "Q" | "C" = "Q",
   ): Promise<QueryResult> {
     if (this.pendingQueries.size === 0) this.clearQueryBuffers();
@@ -720,8 +725,8 @@ export class PrologProcess {
           success: true,
           bindings: bindingsOf(frame.segments),
         };
-        // A check changes nothing, so what is cached still holds.
-        if (!shouldCache && !checking) {
+        // A check or a read changes nothing, so what is cached still holds.
+        if (!shouldCache && !readOnly) {
           this.invalidateCache();
         }
         if (shouldCache) {
