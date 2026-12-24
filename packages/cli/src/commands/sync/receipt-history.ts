@@ -79,10 +79,14 @@ function filesById(
 ): ReadonlyMap<string, readonly string[]> {
   const found = git(workspaceRoot, [
     "grep",
-    // A person's Git configuration may add columns or colour to a match.
+    // A person's Git configuration may add columns or colour to a match, or
+    // name files from the repository's root instead of the workspace.
     "--no-line-number",
     "--no-column",
     "--color=never",
+    "--no-full-name",
+    // A document an attribute calls binary would show no matching line.
+    "-a",
     "-z",
     "-E",
     "^id:[[:space:]]",

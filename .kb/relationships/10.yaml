@@ -594,6 +594,20 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-c47fb6d09e46
+  - type: covered_by
+    from: SYM-sync-compiler-cache-files-match
+    to: TEST-core-cache-framing-and-authored-snapshot
+    created_at: 2026-12-22T21:35:58.974Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-cc3a549c88f1
+  - type: implements
+    from: SYM-sync-compiler-cache-files-match
+    to: REQ-search-full-typed-ranking-pool
+    created_at: 2026-12-22T21:35:59.021Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-b9d73346cf68
   - type: implements
     from: SYM-error-report-kibi-print-error
     to: REQ-engine-daemon-refuse-goal-sent-query

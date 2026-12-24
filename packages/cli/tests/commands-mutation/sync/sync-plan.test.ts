@@ -122,6 +122,49 @@ describe("explicit coordinate refresh", () => {
     ]);
   });
 
+  test("refreshed manifests on a v1 cache are extracted once and hashes are memoized", async () => {
+    const M2 = "z-other/symbols.yaml";
+    sources([A], [M, M2]);
+    const now = recent();
+    h.world.cache = emptyCache({
+      hashes: { [A]: `hash-${A}`, [M]: `m:hash-${M}`, [M2]: `m:hash-${M2}` },
+      seenAt: { [A]: now, [M]: now, [M2]: now },
+    });
+    await h.run({ refreshSymbolCoordinates: true });
+    expect(changedFiles()).toEqual({
+      markdown: [A],
+      manifests: [M, M2],
+      validateOnly: false,
+    });
+
+    // Now exercise a v2 cache where A and M match during compilerCacheFilesMatch
+    // and M2 differs, proving A and M are hashed only once across both passes.
+    h.calls.hashFile = [];
+    h.calls.hashManifestWithCoordinates = [];
+    h.calls.processExtractions = [];
+    h.world.cache = emptyCache({
+      version: SYNC_CACHE_VERSION,
+      compilerFingerprint: SYNC_COMPILER_FINGERPRINT,
+      hashes: { [A]: `hash-${A}`, [M]: `m:hash-${M}`, [M2]: "m:stale" },
+      seenAt: { [A]: now, [M]: now, [M2]: now },
+      entityHashes: {},
+      sourceEntityIds: {},
+      shardRelationships: {},
+    });
+    await h.run();
+    expect(
+      (h.calls.hashFile ?? []).filter(([, file]) => file === h.path(A)),
+    ).toHaveLength(1);
+    expect(
+      (h.calls.hashFile ?? []).filter(([, file]) => file === h.path(M)),
+    ).toHaveLength(1);
+    expect(
+      (h.calls.hashManifestWithCoordinates ?? []).filter(
+        ([, file]) => file === h.path(M),
+      ),
+    ).toHaveLength(1);
+  });
+
   test("a validation refreshes nothing", async () => {
     sources([], [M]);
     await h.run(

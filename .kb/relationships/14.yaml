@@ -538,3 +538,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-0f117ca6bbc9
+  - type: implements
+    from: SYM-origin-review-rationale-section-reader
+    to: REQ-kibi-entity-origin
+    created_at: 2026-12-21T18:00:55.880Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-c5da57b3d138
+  - type: covered_by
+    from: SYM-origin-review-rationale-section-reader
+    to: TEST-kibi-entity-origin-cli
+    created_at: 2026-12-21T18:18:16.753Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-fde1414d8878

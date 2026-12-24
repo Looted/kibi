@@ -489,3 +489,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-1e1ef98ed18e
+  - type: assumes
+    from: SCEN-CASE-engine-chunked-frame-reassembly-OVERSIZED-FRAME
+    to: FACT-CASE-engine-chunked-frame-reassembly-OVERSIZED-FRAME
+    created_at: 2026-12-21T18:16:54.762Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-5c3ae0e56df8
+  - type: verified_by
+    from: SCEN-CASE-engine-chunked-frame-reassembly-OVERSIZED-FRAME
+    to: TEST-core-cache-framing-and-authored-snapshot
+    created_at: 2026-12-22T21:32:41.371Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-e329509997b5

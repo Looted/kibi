@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-check-collectors-merge-fixed-order",
+  "sourceFile": "packages/cli/src/public/operations/authored-kb-snapshot.ts",
+  "symbol": "createAuthoredKbSnapshot",
+  "verdict": "not_applicable",
+  "note": "Reads authored files once for collectors to share; it starts no collector and orders no finding.",
+  "statementHash": "sha256:d69244a401c54d0e834cf3e3459ccaffee21d29d61169f4116fc6374a3c1a8bc",
+  "codeHash": "sha256:c1f1df2a20adb4e9d5384d7e2ba44160cece15f5c8b8bd6de83fd849ae52d20a",
+  "recordedAt": "2026-12-23T19:47:53.459Z"
+}

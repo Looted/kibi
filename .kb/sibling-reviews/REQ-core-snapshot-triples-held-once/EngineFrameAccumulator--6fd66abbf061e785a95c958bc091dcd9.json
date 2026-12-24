@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-core-snapshot-triples-held-once",
+  "sourceFile": "packages/cli/src/engine.ts",
+  "symbol": "EngineFrameAccumulator",
+  "verdict": "not_applicable",
+  "note": "Reassembles socket chunks into engine frames; it writes no branch store snapshot or journal.",
+  "statementHash": "sha256:d8d86deb97f04f14c2929aecd78fcd5a6bd63bac10fe3900e680f9050dd9bb40",
+  "codeHash": "sha256:fbad41df1b616e1f717c9f76bf8f9aeddc5762f08810be4da31fc238c654282d",
+  "recordedAt": "2026-12-23T19:47:53.459Z"
+}

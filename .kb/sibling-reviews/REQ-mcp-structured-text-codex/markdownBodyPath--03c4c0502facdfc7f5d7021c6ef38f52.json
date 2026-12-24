@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-mcp-structured-text-codex",
+  "sourceFile": "packages/cli/src/search-ranking.ts",
+  "symbol": "markdownBodyPath",
+  "verdict": "not_applicable",
+  "note": "Resolves the path of a Markdown body; it renders no tool result for any host.",
+  "statementHash": "sha256:3dad36f0c43612d40eb2efb14b911d3c6ad7c2de93ea5bd2c4f13c3a8df23c16",
+  "codeHash": "sha256:382245766bafa9f321a7944ebdf754fa9b4d09d4d4c760c88585ea78c5942f6b",
+  "recordedAt": "2026-12-23T19:47:53.459Z"
+}
