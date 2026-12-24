@@ -422,8 +422,12 @@ describe("a refused call's retry over MCP", () => {
   test("is put in the text when resending it is all it takes", async () => {
     const input = {
       type: "fact",
-      id: "FACT-key-rotation",
-      properties: {},
+      id: "FACT-resent-note",
+      properties: {
+        title: "A note sent again",
+        status: "active",
+        fact_kind: "observation",
+      },
       reason_code: "x",
     };
     const answer = await mcp("kb_upsert", input);
