@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-discovery-inspection",
+  "sourceFile": "packages/cli/src/search-ranking.ts",
+  "symbol": "markdownBodyPath",
+  "verdict": "not_applicable",
+  "note": "Resolves the path of a Markdown body; it adds, removes and changes no inspection operation.",
+  "statementHash": "sha256:92eb1cd783058ba22cf13b545b16b35727984fe5e4addfee6d827bad946259d9",
+  "codeHash": "sha256:382245766bafa9f321a7944ebdf754fa9b4d09d4d4c760c88585ea78c5942f6b",
+  "recordedAt": "2026-12-23T19:47:53.459Z"
+}

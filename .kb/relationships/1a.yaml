@@ -482,6 +482,34 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-d083d1d107cf
+  - type: constrains
+    from: REQ-engine-chunked-frame-reassembly
+    to: FACT-kibi-engine-journal-component
+    created_at: 2026-12-21T18:16:57.272Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-c8a4aa89bef9
+  - type: requires_property
+    from: REQ-engine-chunked-frame-reassembly
+    to: FACT-engine-chunked-frame-reassembly-linear
+    created_at: 2026-12-21T18:16:57.291Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-9b5b393fcbdd
+  - type: specified_by
+    from: REQ-engine-chunked-frame-reassembly
+    to: SCEN-engine-chunked-frame-reassembly
+    created_at: 2026-12-21T18:16:57.302Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-5ce220b64b04
+  - type: specified_by
+    from: REQ-engine-chunked-frame-reassembly
+    to: SCEN-CASE-engine-chunked-frame-reassembly-OVERSIZED-FRAME
+    created_at: 2026-12-21T18:16:57.311Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-94f7df921fb1
   - type: implements
     from: SYM-receipt-history-receipt-history-quarantine
     to: REQ-sync-quarantine-test-source-whose-proof

@@ -4,8 +4,8 @@
   "sourceFile": "packages/cli/src/prolog.ts",
   "symbol": "PrologProcess.checkGoal",
   "verdict": "not_applicable",
-  "note": "Sends a check frame to the Prolog child, not an engine request; sets no version or idle timeout.",
+  "note": "Sends a check frame to the Prolog child, not an engine request; sets no protocol version or idle timeout.",
   "statementHash": "sha256:2ba50fcbaf593deb79a296223eafe8aef0dad6087c85de52cdf84e5b7e7c524e",
-  "codeHash": "sha256:d28fed548a0ee6d833e0eaffeaa714143f969cbf6187f9f390bb9259aee9ede0",
-  "recordedAt": "2026-12-23T11:01:26.250Z"
+  "codeHash": "sha256:e7196fffee20bddd312b78ef437f851ffac879c54d73cf14cf1f19c367988411",
+  "recordedAt": "2026-12-23T19:29:16.914Z"
 }

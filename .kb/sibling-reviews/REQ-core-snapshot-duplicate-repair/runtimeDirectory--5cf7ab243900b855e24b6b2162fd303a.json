@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-core-snapshot-duplicate-repair",
+  "sourceFile": "packages/cli/src/engine.ts",
+  "symbol": "runtimeDirectory",
+  "verdict": "not_applicable",
+  "note": "Resolves the private directory holding engine sockets; it attaches no branch store and rewrites no snapshot.",
+  "statementHash": "sha256:6b5da5b652239d2e7a24c0fe858e566b71b4e3d366fe761601c627372823d624",
+  "codeHash": "sha256:dc198c407bb5188b675f9bcf2c0e5a664b04fac420b50e0a5274c118fbc5b85e",
+  "recordedAt": "2026-12-23T19:47:53.459Z"
+}

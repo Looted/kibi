@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-sync-delta-compilation",
+  "sourceFile": "packages/cli/src/engine.ts",
+  "symbol": "EngineFrameAccumulator.reset",
+  "verdict": "not_applicable",
+  "note": "Reassembles socket chunks into engine frames; it compiles no source and publishes no store generation.",
+  "statementHash": "sha256:0f580228d2ba334157d1866dc67f3829fcad1b539ace94a9b7d03bcc21f6156c",
+  "codeHash": "sha256:c562c5dea00b2aac80d0d3dcc38db6277c8430912b7e43c5f2a947dee4ef06b6",
+  "recordedAt": "2026-12-23T19:47:53.459Z"
+}

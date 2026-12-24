@@ -11,10 +11,10 @@ import {
   withMergeBlocks,
   withSymbolDebtSummary,
 } from "../../../src/public/operations/check-executor.js";
-import { failAfterConnectionLoss } from "../../../src/public/operations/concurrent-collectors.js";
 import * as format from "../../../src/public/operations/check-format-shared.js";
 import * as helpers from "../../../src/public/operations/check-helpers.js";
 import * as policy from "../../../src/public/operations/check-policy-rules.js";
+import { failAfterConnectionLoss } from "../../../src/public/operations/concurrent-collectors.js";
 import * as firmness from "../../../src/public/operations/decision-firmness.js";
 import * as discovery from "../../../src/public/operations/discovery-executors.js";
 import * as domainCoverage from "../../../src/public/operations/domain-coverage.js";
@@ -530,6 +530,39 @@ describe("executeCheck", () => {
     expect(reads).toBe(1);
   });
 
+  test("skips workspace snapshot when explicit rules exclude evidence-floor", async () => {
+    const skippedExplicit = harness({ rules: ["query-plan-safety"] });
+    await run({ rules: ["query-plan-safety"] }, context());
+    expect(skippedExplicit.snapshot).not.toHaveBeenCalled();
+    expect(skippedExplicit.floor.mock.calls[0][2]).toStrictEqual({
+      freshEvidence: false,
+      checkedAt: "2026-01-02T00:00:00.000Z",
+    });
+    expect(skippedExplicit.origin.mock.calls[0][3]).toBeDefined();
+    expect(skippedExplicit.entityContext.mock.calls[0][2]).toBeDefined();
+    expect(skippedExplicit.firmness.mock.calls[0][2]).toBeDefined();
+  });
+
+  test("skips workspace snapshot on impact-scoped check without evidence-floor", async () => {
+    const skippedWithImpact = harness({
+      rules: ["query-plan-safety"],
+      impact: { impactDiagnostics: [] },
+    });
+    await run({}, context());
+    expect(skippedWithImpact.snapshot).not.toHaveBeenCalled();
+  });
+
+  test("reads workspace snapshot and forwards snapshotEvidence when evidence-floor is active", async () => {
+    const withEvidenceFloor = harness({ rules: ["evidence-floor"] });
+    await run({ rules: ["evidence-floor"] }, context());
+    expect(withEvidenceFloor.snapshot).toHaveBeenCalledTimes(1);
+    expect(withEvidenceFloor.floor.mock.calls[0][2]).toStrictEqual({
+      freshEvidence: false,
+      checkedAt: "2026-01-02T00:00:00.000Z",
+      snapshotEvidence: { available: true, snapshot: { hash: "snap-hash" } },
+    });
+  });
+
   test("runs no rule for an empty rule set", async () => {
     const calls = harness({ snapshot: false });
     const ctx = context();
@@ -714,9 +747,25 @@ describe("executeCheck", () => {
       null,
     );
     expectCalledWith(calls.coordinates, samePort(prolog), "/ws/args", rules);
-    expectCalledWith(calls.origin, samePort(prolog), rules, "/ws/args");
-    expect(calls.entityContext).toHaveBeenCalledWith(rules, "/ws/args");
-    expect(calls.firmness).toHaveBeenCalledWith(rules, "/ws/args");
+    const sharedSnapshot = (calls.origin.mock.calls[0] as unknown[])?.[3];
+    expect(sharedSnapshot).toBeDefined();
+    expectCalledWith(
+      calls.origin,
+      samePort(prolog),
+      rules,
+      "/ws/args",
+      sharedSnapshot,
+    );
+    expect(calls.entityContext).toHaveBeenCalledWith(
+      rules,
+      "/ws/args",
+      sharedSnapshot,
+    );
+    expect(calls.firmness).toHaveBeenCalledWith(
+      rules,
+      "/ws/args",
+      sharedSnapshot,
+    );
     expectCalledWith(calls.policy, samePort(prolog), rules, "/ws/args");
     expectCalledWith(calls.floor, sameContext(ctx), rules, {
       freshEvidence: true,
@@ -1755,5 +1804,9 @@ describe("a check's engine port after the connection is lost", () => {
       checkedAt: expect.any(String),
     });
     expect(domainSpy.mock.calls[1]?.[2]).toHaveProperty("snapshotEvidence");
+    // Without a rule that needs the snapshot, the option is left out.
+    harness({ rules: ["domain-coverage"] });
+    await run({ rules: ["domain-coverage"] });
+    expect(domainSpy.mock.calls[2]?.[2]).not.toHaveProperty("snapshotEvidence");
   });
 });

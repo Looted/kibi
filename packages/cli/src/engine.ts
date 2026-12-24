@@ -64,6 +64,7 @@ import {
   parseEntityFromList,
   parseListOfLists,
 } from "./prolog/codec.js";
+import { BoundedQueryCache } from "./prolog/query-cache.js";
 import {
   decideStoreLockTakeover,
   isProcessAlive,
@@ -147,7 +148,7 @@ export function engineSwiplIdentity(): string {
 }
 
 const ENGINE_QUERY_CACHE_MAX_ENTRIES = 128;
-const ENGINE_QUERY_CACHE_MAX_RESULT_BYTES = 8 * 1024 * 1024;
+const ENGINE_QUERY_CACHE_MAX_ENTRY_BYTES = 8 * 1024 * 1024;
 const ENGINE_FRESHNESS_CACHE_MS = 100;
 const ENGINE_PUBLICATION_LOCK_STALE_MS = 5_000;
 const ENGINE_WORKSPACE_WATCHDOG_MS = 30_000;
@@ -295,7 +296,7 @@ function cacheableEngineGoal(goal: string): boolean {
 }
 
 function mutatingEngineGoal(goal: string): boolean {
-  return /(?:kb_(?:assert|retract|commit|save|delete)|rdf_transaction|rdf_assert|rdf_retract)/.test(
+  return /(?:kb_(?:assert|retract|commit|save|delete|log_)|rdf_transaction|rdf_assert|rdf_retract)/.test(
     goal,
   );
 }
@@ -388,6 +389,43 @@ function writeSocketFrame(socket: net.Socket, value: unknown): void {
   }
 }
 
+/**
+ * Reassembles length-prefixed frames from socket chunks. Chunks are kept as
+ * they arrive and joined once, when the bytes the next frame needs are all
+ * there, so a large frame is not copied again for every chunk. The
+ * accumulator keeps the chunks it is given; a caller must not reuse them.
+ */
+export class EngineFrameAccumulator {
+  private chunks: Buffer[] = [];
+  private buffered = 0;
+  /** Bytes the next frame needs: its header, then header plus payload. */
+  private needed = 4;
+
+  get bufferedBytes(): number {
+    return this.buffered;
+  }
+
+  reset(): void {
+    this.chunks = [];
+    this.buffered = 0;
+    this.needed = 4;
+  }
+
+  push(chunk: Buffer, onFrame: (value: unknown) => void): void {
+    this.chunks.push(chunk);
+    this.buffered += chunk.byteLength;
+    if (this.buffered < this.needed) return;
+    const rest = parseFrames(
+      this.chunks.length === 1 ? chunk : Buffer.concat(this.chunks),
+      onFrame,
+    );
+    // An empty rest would still hold the joined frame in memory.
+    this.chunks = rest.byteLength === 0 ? [] : [rest];
+    this.buffered = rest.byteLength;
+    this.needed = rest.byteLength < 4 ? 4 : 4 + rest.readUInt32BE(0);
+  }
+}
+
 function parseFrames(
   buffer: Buffer<ArrayBufferLike>,
   onFrame: (value: unknown) => void,
@@ -422,6 +460,34 @@ function defaultRuntimeDirectory(): string {
   );
 }
 
+let cachedRuntimeDirectory: Readonly<{
+  readonly platform: NodeJS.Platform;
+  readonly configured: string;
+  readonly directory: string;
+  readonly euid: number;
+}> | null = null;
+
+/**
+ * The configured path must still be, itself and not through a link, the
+ * private directory that was accepted: one that was deleted, replaced,
+ * opened up or swapped for a symbolic link is checked again in full.
+ */
+function isCachedRuntimeDirectoryValid(
+  configured: string,
+  directory: string,
+  euid: number,
+): boolean {
+  const named = lstatSync(configured, { throwIfNoEntry: false });
+  const accepted = lstatSync(directory, { throwIfNoEntry: false });
+  return (
+    named?.isDirectory() === true &&
+    named.uid === euid &&
+    (named.mode & 0o077) === 0 &&
+    named.dev === accepted?.dev &&
+    named.ino === accepted.ino
+  );
+}
+
 export function runtimeDirectory(): string {
   const configured =
     process.env.KIBI_RUNTIME_DIR ??
@@ -451,6 +517,19 @@ export function runtimeDirectory(): string {
   const euid = process.geteuid?.();
   if (euid === undefined)
     throw new Error("Kibi engine runtime euid unavailable");
+  if (
+    cachedRuntimeDirectory !== null &&
+    cachedRuntimeDirectory.platform === process.platform &&
+    cachedRuntimeDirectory.configured === configured &&
+    cachedRuntimeDirectory.euid === euid &&
+    isCachedRuntimeDirectoryValid(
+      configured,
+      cachedRuntimeDirectory.directory,
+      cachedRuntimeDirectory.euid,
+    )
+  ) {
+    return cachedRuntimeDirectory.directory;
+  }
   let configuredIdentity: string;
   try {
     configuredIdentity = canonicalFilesystemPath(configured);
@@ -476,7 +555,17 @@ export function runtimeDirectory(): string {
       socketName,
       maximumBytes,
     );
-    if (typeof rejection === "object") return rejection.directory;
+    if (typeof rejection === "object") {
+      if (candidate === configured) {
+        cachedRuntimeDirectory = {
+          platform: process.platform,
+          configured,
+          directory: rejection.directory,
+          euid,
+        };
+      }
+      return rejection.directory;
+    }
     if (candidate === process.env.KIBI_RUNTIME_DIR)
       warnRuntimeDirectoryIgnored(candidate, rejection);
   }
@@ -1189,7 +1278,7 @@ export class EngineClient {
   private readonly readLimits: EngineQueryLimits | undefined;
   private socket: net.Socket | null = null;
   private daemon: ChildProcess | null = null;
-  private inputBuffer: Buffer<ArrayBufferLike> = Buffer.alloc(0);
+  private readonly frameAccumulator = new EngineFrameAccumulator();
   private requestId = 0;
   private pending = new Map<number, PendingRequest>();
   /**
@@ -1447,7 +1536,7 @@ export class EngineClient {
   }
 
   private attachSocket(socket: net.Socket): void {
-    this.inputBuffer = Buffer.alloc(0);
+    this.frameAccumulator.reset();
     // An idle connection must not keep its client alive: a host that is done
     // with an MCP server or CLI command lets it exit while the shared daemon
     // keeps serving. request() holds the socket while a reply is pending.
@@ -1455,9 +1544,8 @@ export class EngineClient {
     socket.on("data", (chunk: Buffer) => {
       if (this.socket !== socket) return;
       try {
-        this.inputBuffer = parseFrames(
-          Buffer.concat([this.inputBuffer, chunk]) as Buffer<ArrayBufferLike>,
-          (value) => this.handleResponse(value),
+        this.frameAccumulator.push(chunk, (value) =>
+          this.handleResponse(value),
         );
       } catch (error) {
         socket.destroy(
@@ -2699,7 +2787,13 @@ export async function runEngineDaemon(requestedOptions: {
   // waits for them and runs alone.
   const schedule = new ReadWriteQueue(Math.max(1, readConnections));
   let idleCompactionQueued = false;
-  const queryCache = new Map<string, PrologQueryResult>();
+  const queryCache = new BoundedQueryCache<PrologQueryResult>({
+    maxEntries: ENGINE_QUERY_CACHE_MAX_ENTRIES,
+    maxEntryBytes: ENGINE_QUERY_CACHE_MAX_ENTRY_BYTES,
+    maxTotalBytes: 32 * 1024 * 1024,
+    measureBytes: (goal, value) =>
+      Buffer.byteLength(goal) + Buffer.byteLength(JSON.stringify(value)),
+  });
   const runBoundedRead = async (
     goal: string,
     limits: EngineQueryLimits,
@@ -3204,16 +3298,7 @@ export async function runEngineDaemon(requestedOptions: {
         if (result.success && mutatingEngineGoal(request.goal)) {
           fsyncJournaledBranchStore(branchPath);
         }
-        if (
-          result.success &&
-          cacheableEngineGoal(request.goal) &&
-          Buffer.byteLength(JSON.stringify(result)) <=
-            ENGINE_QUERY_CACHE_MAX_RESULT_BYTES
-        ) {
-          if (queryCache.size >= ENGINE_QUERY_CACHE_MAX_ENTRIES) {
-            // A full cache always has an oldest entry.
-            queryCache.delete(queryCache.keys().next().value as string);
-          }
+        if (result.success && cacheableEngineGoal(request.goal)) {
           queryCache.set(request.goal, result);
         }
         return result;
@@ -3378,76 +3463,72 @@ export async function runEngineDaemon(requestedOptions: {
     // Request ids are per-connection. Cancel marks must not be daemon-global
     // or Client B's id=1 is poisoned by Client A's cancelOf=1.
     const cancelledRequests = new Set<number>();
-    let buffer: Buffer<ArrayBufferLike> = Buffer.alloc(0);
+    const frameAccumulator = new EngineFrameAccumulator();
     socket.on("data", (chunk: Buffer) => {
       try {
-        buffer = parseFrames(
-          Buffer.concat([buffer, chunk]) as Buffer<ArrayBufferLike>,
-          (value) => {
-            const request = value as EngineRequest;
-            lastActivityAt = Date.now();
-            if (shuttingDown) {
-              writeSocketFrame(socket, {
-                id: request.id,
-                ok: false,
-                error: ENGINE_SHUTTING_DOWN_ERROR,
-                serverPackageVersions,
-              } satisfies EngineResponse);
-              return;
+        frameAccumulator.push(chunk, (value) => {
+          const request = value as EngineRequest;
+          lastActivityAt = Date.now();
+          if (shuttingDown) {
+            writeSocketFrame(socket, {
+              id: request.id,
+              ok: false,
+              error: ENGINE_SHUTTING_DOWN_ERROR,
+              serverPackageVersions,
+            } satisfies EngineResponse);
+            return;
+          }
+          // A mark that is not a number never matches a request id.
+          if (request.method === "cancel") {
+            cancelledRequests.add(request.cancelOf as number);
+            // A request that already runs cannot be skipped: stop it.
+            const target = runningOf(socket, request.cancelOf);
+            if (target !== undefined) {
+              running.delete(target);
+              interruptRunning("was cancelled");
             }
-            // A mark that is not a number never matches a request id.
-            if (request.method === "cancel") {
-              cancelledRequests.add(request.cancelOf as number);
-              // A request that already runs cannot be skipped: stop it.
-              const target = runningOf(socket, request.cancelOf);
-              if (target !== undefined) {
-                running.delete(target);
-                interruptRunning("was cancelled");
+          }
+          schedule
+            .run(engineRequestKind(request), async () => {
+              if (cancelledRequests.delete(request.id)) {
+                writeSocketFrame(socket, {
+                  id: request.id,
+                  ok: false,
+                  error: "Kibi engine request cancelled",
+                  serverPackageVersions,
+                } satisfies EngineResponse);
+                return;
               }
-            }
-            schedule
-              .run(engineRequestKind(request), async () => {
-                if (cancelledRequests.delete(request.id)) {
-                  writeSocketFrame(socket, {
-                    id: request.id,
-                    ok: false,
-                    error: "Kibi engine request cancelled",
-                    serverPackageVersions,
-                  } satisfies EngineResponse);
-                  return;
-                }
-                const entry = { socket, id: request.id };
-                running.add(entry);
-                try {
-                  const result = await handle(
-                    request,
-                    cancelledRequests,
-                    () => socket.destroyed || cancelledRequests.has(request.id),
-                  );
-                  writeSocketFrame(socket, {
-                    id: request.id,
-                    ok: true,
-                    result,
-                    serverPackageVersions,
-                  } satisfies EngineResponse);
-                } catch (error) {
-                  writeSocketFrame(socket, {
-                    id: request.id,
-                    ok: false,
-                    error:
-                      error instanceof Error ? error.message : String(error),
-                    serverPackageVersions,
-                  } satisfies EngineResponse);
-                } finally {
-                  running.delete(entry);
-                  // Drop the cancel mark of a request that ran before its
-                  // cancel arrived.
-                  cancelledRequests.delete(request.id);
-                }
-              })
-              .catch(() => undefined);
-          },
-        );
+              const entry = { socket, id: request.id };
+              running.add(entry);
+              try {
+                const result = await handle(
+                  request,
+                  cancelledRequests,
+                  () => socket.destroyed || cancelledRequests.has(request.id),
+                );
+                writeSocketFrame(socket, {
+                  id: request.id,
+                  ok: true,
+                  result,
+                  serverPackageVersions,
+                } satisfies EngineResponse);
+              } catch (error) {
+                writeSocketFrame(socket, {
+                  id: request.id,
+                  ok: false,
+                  error: error instanceof Error ? error.message : String(error),
+                  serverPackageVersions,
+                } satisfies EngineResponse);
+              } finally {
+                running.delete(entry);
+                // Drop the cancel mark of a request that ran before its
+                // cancel arrived.
+                cancelledRequests.delete(request.id);
+              }
+            })
+            .catch(() => undefined);
+        });
       } catch (error) {
         socket.destroy(
           error instanceof Error ? error : new Error(String(error)),
