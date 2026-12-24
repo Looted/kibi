@@ -647,4 +647,28 @@ test(an_override_of_a_body_the_exception_refutes_claims_no_holding_body, [
             Descriptions),
     assertion(Descriptions == ["Exception override: an unless-clause (default:b/1 = true) triggers"]).
 
+% The witnesses fix legacy, not which of the two unless-clauses applies.
+test(a_constraint_case_that_may_be_excepted_is_not_predicted_to_be_refused, [
+    forall(member(Body0-Clauses-Expected,
+                  [valid-[all([legacy, imported]), all([legacy, archived])]
+                       -["legacy"-unspecified],
+                   x-[all([not(x), y])]-["x"-unspecified]])),
+    setup(fixture_kb_open(Dir)), cleanup(fixture_kb_close(Dir))
+]) :-
+    fixture_entity(req, 'REQ', []),
+    body_json(Body0, Body),
+    maplist(body_json, Clauses, ClauseJson),
+    atomic_list_concat(ClauseJson, ',', Joined),
+    format(string(Exceptions), '[~w]', [Joined]),
+    rule_fact('F-R', "constraint", "oblige", Body, Exceptions),
+    fixture_rel(requires_rule, 'REQ', 'F-R'),
+    mcdc_report(Report),
+    forall(member(Name-Predicted, Expected),
+           ( findall(P, (member(O, Report.obligations), P = O.predicted, P \== success,
+                         format(string(Label), "default:~w/1 =", [Name]),
+                         sub_string(O.description, _, _, _, Label)),
+                     Ps),
+             assertion(Ps \== []),
+             assertion(forall(member(P, Ps), P == Predicted)) )).
+
 :- end_tests(test_obligations).

@@ -223,7 +223,7 @@ mcdc_rule_obligations(RuleFactId, ScenIds, Obligations) :-
                 condition_witness(Decision, Condition, Sign, Holds, Vector),
                 witness_kind(Body, BodyFormula, Unless, Holds, Vector, Condition-Sign,
                              Generator, Desc),
-                witness_prediction(Kind, Generator, Holds, Trigger-NonTrigger, Predicted),
+                witness_prediction(Kind, NoneHolds, Vector, Holds, Trigger-NonTrigger, Predicted),
                 obligation_id(logic_mcdc, ClaimKey, Generator,
                               rule(Modality, Head, Body, Exceptions, Vector), OblId),
                 rule_coverage(ScenIds, Predicted, Waiver, witness(Vector, Defaults),
@@ -255,10 +255,13 @@ modality_predicted(_, permit, success, rejection) :- !.
 modality_predicted(_, _, success, unspecified).
 
 % An excepted case of a constraint is not constrained: it may still be
-% refused for another reason, so no refusal is predicted for it.
-witness_prediction(constraint, unless_exception_override, _, _-rejection, unspecified) :- !.
-witness_prediction(_, _, true, Trigger-_, Trigger).
-witness_prediction(_, _, false, _-NonTrigger, NonTrigger).
+% refused for another reason, so a refusal is predicted only for a witness
+% under which no unless-clause can hold.
+witness_prediction(constraint, NoneHolds, Vector, false, _-rejection, unspecified) :-
+    \+ entails(Vector, all(NoneHolds)),
+    !.
+witness_prediction(_, _, _, true, Trigger-_, Trigger).
+witness_prediction(_, _, _, false, _-NonTrigger, NonTrigger).
 
 % --- A rule condition as a formula ---
 % lit(Sign, Condition), all(Formulas) or any(Formulas); all([]) is true and

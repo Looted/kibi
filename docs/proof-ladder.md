@@ -283,8 +283,8 @@ calls it, and it changes no proof status.
     `rejection`. Under `oblige` or `assert` a rule predicts `success` where it
     applies and nothing where it does not (`unspecified`). A constraint's body
     is what must hold, so it predicts `success` and `rejection`, or the
-    reverse under `forbid` and `deny`. A case an `unless` clause excepts is not
-    constrained: its outcome is `unspecified`, or `success` under `forbid` and
+    reverse under `forbid` and `deny`. A case an `unless` clause excepts, or
+    could except, is not constrained: its outcome is `unspecified`, or `success` under `forbid` and
     `deny`.
 - `pairwise`: feasible pairs of boundary cases from two property facts. A pair
   with a waived fact is waived.
