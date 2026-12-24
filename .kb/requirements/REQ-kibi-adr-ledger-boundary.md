@@ -25,6 +25,7 @@ origin:
 id: REQ-kibi-adr-ledger-boundary
 type: req
 approved_by: maintainer
+required_evidence: tested
 ---
 Kibi must refuse an ADR proposition ledger that does not match the statement of that ADR.
 
