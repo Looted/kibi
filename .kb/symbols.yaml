@@ -66032,6 +66032,346 @@ symbols:
         target: TEST-core-journaled-engine-lifecycle
       - type: implements
         target: REQ-engine-client-reclaim-dead-unix-socket
+  - id: SYM-sync-compiler-cache-files-match
+    title: compilerCacheFilesMatch
+    status: active
+    sourceFile: packages/cli/src/commands/sync.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-21T17:59:58.098Z
+    relationships:
+      - type: covered_by
+        target: TEST-core-cache-framing-and-authored-snapshot
+      - type: implements
+        target: REQ-search-full-typed-ranking-pool
+  - id: SYM-engine-runtime-directory
+    title: runtimeDirectory
+    status: active
+    sourceFile: packages/cli/src/engine.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-21T18:00:01.313Z
+    relationships:
+      - type: covered_by
+        target: TEST-core-cache-framing-and-authored-snapshot
+      - type: implements
+        target: REQ-engine-chunked-frame-reassembly
+  - id: SYM-engine-frame-accumulator
+    title: EngineFrameAccumulator
+    status: active
+    sourceFile: packages/cli/src/engine.ts
+    symbol_role: behavioral
+    granularity_reason: module-level-behavior
+    origin:
+      kind: agent
+      recorded_at: 2026-12-21T18:00:04.163Z
+    relationships:
+      - type: covered_by
+        target: TEST-core-cache-framing-and-authored-snapshot
+      - type: implements
+        target: REQ-engine-chunked-frame-reassembly
+  - id: SYM-engine-frame-accumulator-reset
+    title: EngineFrameAccumulator.reset
+    status: active
+    sourceFile: packages/cli/src/engine.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-21T18:00:08.872Z
+    relationships:
+      - type: covered_by
+        target: TEST-core-cache-framing-and-authored-snapshot
+      - type: implements
+        target: REQ-engine-chunked-frame-reassembly
+  - id: SYM-engine-frame-accumulator-push
+    title: EngineFrameAccumulator.push
+    status: active
+    sourceFile: packages/cli/src/engine.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-21T18:00:12.033Z
+    relationships:
+      - type: covered_by
+        target: TEST-core-cache-framing-and-authored-snapshot
+      - type: implements
+        target: REQ-engine-chunked-frame-reassembly
+  - id: SYM-prolog-estimate-query-entry-bytes
+    title: estimateQueryEntryBytes
+    status: active
+    sourceFile: packages/cli/src/prolog/query-cache.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-21T18:00:18.439Z
+    relationships:
+      - type: covered_by
+        target: TEST-core-cache-framing-and-authored-snapshot
+      - type: implements
+        target: REQ-prolog-bounded-query-cache
+  - id: SYM-prolog-bounded-query-cache
+    title: BoundedQueryCache
+    status: active
+    sourceFile: packages/cli/src/prolog/query-cache.ts
+    symbol_role: behavioral
+    granularity_reason: module-level-behavior
+    origin:
+      kind: agent
+      recorded_at: 2026-12-21T18:00:21.547Z
+    relationships:
+      - type: covered_by
+        target: TEST-core-cache-framing-and-authored-snapshot
+      - type: implements
+        target: REQ-prolog-bounded-query-cache
+  - id: SYM-prolog-bounded-query-cache-get
+    title: BoundedQueryCache.get
+    status: active
+    sourceFile: packages/cli/src/prolog/query-cache.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-21T18:00:24.863Z
+    relationships:
+      - type: covered_by
+        target: TEST-core-cache-framing-and-authored-snapshot
+      - type: implements
+        target: REQ-prolog-bounded-query-cache
+  - id: SYM-prolog-bounded-query-cache-set
+    title: BoundedQueryCache.set
+    status: active
+    sourceFile: packages/cli/src/prolog/query-cache.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-21T18:00:28.079Z
+    relationships:
+      - type: covered_by
+        target: TEST-core-cache-framing-and-authored-snapshot
+      - type: implements
+        target: REQ-prolog-bounded-query-cache
+  - id: SYM-prolog-bounded-query-cache-delete
+    title: BoundedQueryCache.delete
+    status: active
+    sourceFile: packages/cli/src/prolog/query-cache.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-21T18:00:31.193Z
+    relationships:
+      - type: covered_by
+        target: TEST-core-cache-framing-and-authored-snapshot
+      - type: implements
+        target: REQ-prolog-bounded-query-cache
+  - id: SYM-prolog-bounded-query-cache-clear
+    title: BoundedQueryCache.clear
+    status: active
+    sourceFile: packages/cli/src/prolog/query-cache.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-21T18:00:34.332Z
+    relationships:
+      - type: covered_by
+        target: TEST-core-cache-framing-and-authored-snapshot
+      - type: implements
+        target: REQ-prolog-bounded-query-cache
+  - id: SYM-prolog-bounded-query-cache-size
+    title: BoundedQueryCache.size
+    status: active
+    sourceFile: packages/cli/src/prolog/query-cache.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-21T18:00:37.500Z
+    relationships:
+      - type: covered_by
+        target: TEST-core-cache-framing-and-authored-snapshot
+      - type: implements
+        target: REQ-prolog-bounded-query-cache
+  - id: SYM-prolog-bounded-query-cache-total-bytes
+    title: BoundedQueryCache.totalBytes
+    status: active
+    sourceFile: packages/cli/src/prolog/query-cache.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-21T18:00:42.017Z
+    relationships:
+      - type: covered_by
+        target: TEST-core-cache-framing-and-authored-snapshot
+      - type: implements
+        target: REQ-prolog-bounded-query-cache
+  - id: SYM-check-create-authored-kb-snapshot
+    title: createAuthoredKbSnapshot
+    status: active
+    sourceFile: packages/cli/src/public/operations/authored-kb-snapshot.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-21T18:00:45.514Z
+    relationships:
+      - type: covered_by
+        target: TEST-core-cache-framing-and-authored-snapshot
+      - type: implements
+        target: REQ-check-call-scoped-authored-snapshot
+  - id: SYM-decision-firmness-authored-supersedes
+    title: authoredSupersedes
+    status: active
+    sourceFile: packages/cli/src/public/operations/decision-firmness.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-21T18:00:48.709Z
+    relationships:
+      - type: covered_by
+        target: TEST-core-cache-framing-and-authored-snapshot
+      - type: implements
+        target: REQ-check-call-scoped-authored-snapshot
+  - id: SYM-entity-context-collect-violations
+    title: collectEntityContextViolations
+    status: active
+    sourceFile: packages/cli/src/public/operations/entity-context.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-21T18:00:51.816Z
+    relationships:
+      - type: covered_by
+        target: TEST-core-cache-framing-and-authored-snapshot
+      - type: implements
+        target: REQ-check-call-scoped-authored-snapshot
+  - id: SYM-origin-review-rationale-section-reader
+    title: rationaleSectionReader
+    status: active
+    sourceFile: packages/cli/src/public/operations/origin-review.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-21T18:00:54.998Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-entity-origin-cli
+      - type: implements
+        target: REQ-kibi-entity-origin
+  - id: SYM-origin-review-collect-violations
+    title: collectOriginReviewViolations
+    status: active
+    sourceFile: packages/cli/src/public/operations/origin-review.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-21T18:00:58.124Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-entity-origin-cli
+      - type: implements
+        target: REQ-kibi-entity-origin
+  - id: SYM-subject-layer-collect-violations
+    title: collectSubjectLayerViolations
+    status: active
+    sourceFile: packages/cli/src/public/operations/subject-layer.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-21T18:01:01.511Z
+    relationships:
+      - type: covered_by
+        target: TEST-core-cache-framing-and-authored-snapshot
+      - type: implements
+        target: REQ-check-call-scoped-authored-snapshot
+  - id: SYM-search-ranking-markdown-body-path
+    title: markdownBodyPath
+    status: active
+    sourceFile: packages/cli/src/search-ranking.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-21T18:01:04.761Z
+    relationships:
+      - type: covered_by
+        target: TEST-core-cache-framing-and-authored-snapshot
+      - type: implements
+        target: REQ-search-full-typed-ranking-pool
+  - id: SYM-prolog-bounded-query-cache-options-type
+    title: BoundedQueryCacheOptions
+    status: active
+    sourceFile: packages/cli/src/prolog/query-cache.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-21T18:01:15.656Z
+  - id: SYM-check-authored-kb-snapshot-type
+    title: AuthoredKbSnapshot
+    status: active
+    sourceFile: packages/cli/src/public/operations/authored-kb-snapshot.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-21T18:01:18.756Z
+  - id: SYM-check-shard-relationship-entry-type
+    title: ShardRelationshipEntry
+    status: active
+    sourceFile: packages/cli/src/public/operations/authored-kb-snapshot.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-21T18:01:21.890Z
+  - id: SYM-check-authored-kb-lane-type
+    title: AuthoredKbLane
+    status: active
+    sourceFile: packages/cli/src/public/operations/authored-kb-snapshot.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-21T18:01:24.994Z
+  - id: SYM-engine-engine-frame-accumulator-buffered-bytes
+    title: EngineFrameAccumulator.bufferedBytes
+    sourceFile: packages/cli/src/engine.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-21T21:56:37.146Z
+    relationships:
+      - type: covered_by
+        target: TEST-core-cache-framing-and-authored-snapshot
+      - type: implements
+        target: REQ-engine-chunked-frame-reassembly
+  - id: SYM-intent-search-entity-tokens
+    title: entityTokens
+    sourceFile: packages/cli/src/intent-search.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-21T21:56:50.374Z
+    relationships:
+      - type: covered_by
+        target: TEST-core-cache-framing-and-authored-snapshot
+      - type: implements
+        target: REQ-search-full-typed-ranking-pool
+  - id: SYM-test-cache-framing-and-snapshot
+    title: Cache, framing, snapshot and ranking pool suite
+    status: active
+    sourceFile: packages/cli/tests/prolog/cache-framing-and-snapshot.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-22T21:31:09.494Z
+    relationships:
+      - type: executable_for
+        target: TEST-core-cache-framing-and-authored-snapshot
+  - id: SYM-markdown-extraction-result-type
+    title: ExtractionResult
+    status: active
+    sourceFile: packages/cli/src/extractors/markdown.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-21T18:01:07.955Z
   - id: SYM-codec-to-prolog-number
     title: toPrologNumber
     sourceFile: packages/cli/src/prolog/codec.ts

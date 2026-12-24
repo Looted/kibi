@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "requirementId": "REQ-search-decisions-are-the-unit",
+  "sourceFile": "packages/cli/src/intent-search.ts",
+  "symbol": "rankIntentEntities",
+  "verdict": "keeps",
+  "note": "Requirements and ADRs remain the decision units of kb_search with deterministic scores, linked fact/symbol credit, and indexed markdown body token matching.",
+  "statementHash": "sha256:ef5557fb1b5c83be62f315b4548b0a3689dd80c2e5507c167ac5fb128cef3457",
+  "codeHash": "sha256:951ebcaac7f225fb50e0bf761a930f9a033e1352bdc211619ca25c0de90a288e",
+  "startLine": 892,
+  "endLine": 1077,
+  "codeLines": 176,
+  "recordedAt": "2026-12-21T21:56:56.322Z"
+}

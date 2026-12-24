@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-core-snapshot-duplicate-repair",
+  "sourceFile": "packages/cli/src/engine.ts",
+  "symbol": "EngineFrameAccumulator.reset",
+  "verdict": "not_applicable",
+  "note": "Reassembles socket chunks into engine frames; it attaches no branch store and rewrites no snapshot.",
+  "statementHash": "sha256:6b5da5b652239d2e7a24c0fe858e566b71b4e3d366fe761601c627372823d624",
+  "codeHash": "sha256:c562c5dea00b2aac80d0d3dcc38db6277c8430912b7e43c5f2a947dee4ef06b6",
+  "recordedAt": "2026-12-23T19:47:53.459Z"
+}

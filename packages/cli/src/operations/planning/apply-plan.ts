@@ -19,6 +19,7 @@ import {
   PROOF_INTEGRATION_CONFIGURE,
   applyProofIntegrationAction,
 } from "../../proof/integration-plan.js";
+import { withCallScopedSnapshot } from "../../public/operations/call-scoped-snapshot.js";
 import { loadEntities } from "../../public/operations/discovery-entities.js";
 import { executeStatus } from "../../public/operations/discovery-executors.js";
 import {
@@ -1138,11 +1139,12 @@ async function assertBootstrapPlanCurrent(
 ): Promise<
   NonNullable<Awaited<ReturnType<typeof executeStatus>>["structuredContent"]>
 > {
-  const statusResult = await executeStatus({}, operationContext);
+  const scopedContext = withCallScopedSnapshot(operationContext);
+  const statusResult = await executeStatus({}, scopedContext);
   const status = statusResult.structuredContent;
   if (!status)
     throw new Error("Bootstrap apply failed: status returned no payload");
-  const workspace = await readWorkspaceSnapshot(operationContext);
+  const workspace = await readWorkspaceSnapshot(scopedContext);
   const boundLiveKbSnapshot =
     status.snapshotId === "missing" &&
     workspace.available &&
@@ -1271,9 +1273,9 @@ async function executeBootstrapPlan(
     workspaceSnapshot: string;
   };
   const checkpoint = async (): Promise<BootstrapCheckpoint> => {
-    const current = (await executeStatus({}, operationContext))
-      .structuredContent;
-    const currentWorkspace = await readWorkspaceSnapshot(operationContext);
+    const scopedContext = withCallScopedSnapshot(operationContext);
+    const current = (await executeStatus({}, scopedContext)).structuredContent;
+    const currentWorkspace = await readWorkspaceSnapshot(scopedContext);
     return {
       branch: current?.branch ?? "unavailable",
       kbSnapshotId:

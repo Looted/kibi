@@ -1,3 +1,4 @@
+import { statSync } from "node:fs";
 import path from "node:path";
 
 import { bodySnippetLine } from "./entity-body-context.js";
@@ -17,7 +18,11 @@ import {
 } from "./public/operations/discovery-entities.js";
 import type { PrologPort } from "./public/operations/runtime-types.js";
 import type { SearchMatch } from "./search-ranking.js";
-import { compareCodeUnits, loadMarkdownBodySync } from "./search-ranking.js";
+import {
+  compareCodeUnits,
+  loadMarkdownBodySync,
+  markdownBodyPath,
+} from "./search-ranking.js";
 import {
   type SearchTokenCache,
   openSearchTokenCache,
@@ -637,6 +642,21 @@ function computeEntityTokens(
   };
 }
 
+function entityTokenCacheIdentity(
+  entity: Record<string, unknown>,
+  bodyOrStamp: string,
+): { readonly key: string; readonly hash: string } {
+  return {
+    key: `${String(entity.type ?? "")}::${String(entity.id ?? "")}`,
+    hash: tokenSourceHash([
+      String(entity.title ?? ""),
+      metadataText(entity),
+      entityText(entity),
+      bodyOrStamp,
+    ]),
+  };
+}
+
 export function entityTokens(
   entity: Record<string, unknown>,
   body: string | null,
@@ -648,13 +668,7 @@ export function entityTokens(
   if (cache === undefined) {
     computed = { body, ...computeEntityTokens(entity, body) };
   } else {
-    const key = `${String(entity.type ?? "")}::${String(entity.id ?? "")}`;
-    const hash = tokenSourceHash([
-      String(entity.title ?? ""),
-      metadataText(entity),
-      entityText(entity),
-      body ?? "",
-    ]);
+    const { key, hash } = entityTokenCacheIdentity(entity, body ?? "");
     const stored = cache.get(key, hash);
     if (stored !== undefined) {
       computed = {
@@ -780,16 +794,78 @@ export function scoreEntity(
   return { score, reasons, matchedFacets };
 }
 
-function buildDocumentFrequency(
+function entityTokensLazy(
+  entity: Record<string, unknown>,
+  workspaceRoot: string,
+  bodyCache: MarkdownBodyCache,
+  cache: SearchTokenCache,
+): EntityTokens {
+  const source = entity.source;
+  if (typeof source !== "string") {
+    return entityTokens(entity, null, cache);
+  }
+  const resolved = markdownBodyPath(source, workspaceRoot);
+  if (resolved === null) {
+    return entityTokens(entity, null, cache);
+  }
+  // The stamp stands in for the body, so an unchanged file is not read again.
+  // The change time is part of it because a copy or an archive can restore the
+  // modification time of an edited file. An edit that keeps size and inode
+  // within one clock tick keeps the old tokens until the next change; that
+  // only affects ranking.
+  // Bodies are read synchronously and one after another: for thousands of
+  // small files that is many times faster than batches of asynchronous reads.
+  const stat = statSync(resolved, { throwIfNoEntry: false });
+  if (stat === undefined) {
+    return entityTokens(entity, null, cache);
+  }
+  const { key, hash: statHash } = entityTokenCacheIdentity(
+    entity,
+    `stat:${stat.mtimeMs}:${stat.ctimeMs}:${stat.size}:${stat.ino}`,
+  );
+  const stored = cache.get(key, statHash);
+  if (stored !== undefined) {
+    const computed: EntityTokens = {
+      body: null,
+      title: new Set(stored.title),
+      metadata: new Set(stored.metadata),
+      bodyTokens: new Set(stored.bodyTokens),
+      document: stored.document,
+    };
+    ENTITY_TOKENS.set(entity, computed);
+    return computed;
+  }
+  let loadedBody = bodyCache.get(source);
+  if (loadedBody === undefined) {
+    loadedBody = loadMarkdownBodySync(source, workspaceRoot);
+    bodyCache.set(source, loadedBody);
+  }
+  const computed: EntityTokens = {
+    body: loadedBody,
+    ...computeEntityTokens(entity, loadedBody),
+  };
+  cache.set(key, statHash, {
+    title: [...computed.title],
+    metadata: [...computed.metadata],
+    bodyTokens: [...computed.bodyTokens],
+    document: computed.document,
+  });
+  ENTITY_TOKENS.set(entity, computed);
+  return computed;
+}
+
+function buildDocumentFrequencyLazy(
   entities: readonly Record<string, unknown>[],
-  bodies: ReadonlyMap<Record<string, unknown>, string | null>,
+  workspaceRoot: string,
+  bodyCache: MarkdownBodyCache,
   cache: SearchTokenCache,
 ): Map<string, number> {
   const frequency = new Map<string, number>();
   for (const entity of entities) {
-    const seen = entityTokens(
+    const seen = entityTokensLazy(
       entity,
-      bodies.get(entity) ?? null,
+      workspaceRoot,
+      bodyCache,
       cache,
     ).document;
     for (const token of seen)
@@ -800,25 +876,6 @@ function buildDocumentFrequency(
 
 /** Markdown bodies already read in this search, keyed by entity source. */
 export type MarkdownBodyCache = Map<string, string | null>;
-
-// Bodies are read one after another: a search reads thousands of small
-// files, and synchronous reads of those finish many times sooner than
-// batches of asynchronous ones.
-export function readBodies(
-  entities: readonly Record<string, unknown>[],
-  workspaceRoot: string,
-  cache: MarkdownBodyCache,
-): Map<Record<string, unknown>, string | null> {
-  return new Map(
-    entities.map((entity) => {
-      const source = entity.source;
-      if (typeof source !== "string") return [entity, null];
-      if (!cache.has(source))
-        cache.set(source, loadMarkdownBodySync(source, workspaceRoot));
-      return [entity, cache.get(source) ?? null];
-    }),
-  );
-}
 
 export async function rankIntentEntities(
   entities: readonly Record<string, unknown>[],
@@ -839,10 +896,22 @@ export async function rankIntentEntities(
     Array.from(new Set([...clause, ...facetTokens])),
   );
   const emphasis = codeSpanTokens(query);
-  const bodies = readBodies(entities, workspaceRoot, bodyCache);
   const cache = tokenCache(workspaceRoot);
-  const documentFrequency = buildDocumentFrequency(entities, bodies, cache);
+  const documentFrequency = buildDocumentFrequencyLazy(
+    entities,
+    workspaceRoot,
+    bodyCache,
+    cache,
+  );
   cache.save();
+  const readBodyOnDemand = (entity: Record<string, unknown>): string | null => {
+    const source = entity.source;
+    if (typeof source !== "string") return null;
+    if (!bodyCache.has(source)) {
+      bodyCache.set(source, loadMarkdownBodySync(source, workspaceRoot));
+    }
+    return bodyCache.get(source) ?? null;
+  };
   const supersededIds = new Set(
     graphEdges
       .filter((edge) => edge.relationship === "supersedes")
@@ -881,7 +950,7 @@ export async function rankIntentEntities(
     // Keep evidence useful for agents and bounded for transport. The score is
     // already capped; unbounded parallel paths only add noise to receipts.
     const graphEvidence = (graphByEntity.get(entityId) ?? []).slice(0, 8);
-    const body = bodies.get(entity) ?? null;
+    const preloadedBody = (ENTITY_TOKENS.get(entity) as EntityTokens).body;
     const score = (signalTokens: readonly string[]) =>
       scoreEntity(
         entity,
@@ -891,7 +960,7 @@ export async function rankIntentEntities(
         graphEvidence,
         documentFrequency,
         entities.length,
-        body,
+        preloadedBody,
         supersededIds.has(entityId),
         isProvenanceStub(entity),
         emphasis,
@@ -902,6 +971,7 @@ export async function rankIntentEntities(
       if (candidate.score > scored.score) scored = candidate;
     }
     if (scored.score < minScore) continue;
+    const body = preloadedBody ?? readBodyOnDemand(entity);
     const snippet =
       body === null
         ? undefined
