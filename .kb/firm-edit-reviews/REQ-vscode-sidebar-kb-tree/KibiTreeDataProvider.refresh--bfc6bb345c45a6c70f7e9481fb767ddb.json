@@ -6,8 +6,8 @@
   "verdict": "keeps",
   "note": "Drops the loaded data and any load in flight, then fires the change event so the tree reads the new snapshot.",
   "statementHash": "sha256:091093e1b53e475f7ad321ea7c511522b4a5c56fc86ac61ca563687efc94d7e1",
-  "codeHash": "sha256:83e55c8b4a517ede2f03e6c83acf67be3ceed84c768b7fcb835c37fc6a1d05cb",
+  "codeHash": "sha256:9d446ec6feed7720454ec212888cba9c592ac04690b51ce9702e6fe6ce1388c6",
   "startLine": 155,
-  "endLine": 164,
-  "recordedAt": "2026-12-24T01:29:26.856Z"
+  "endLine": 166,
+  "recordedAt": "2026-12-24T06:13:27.727Z"
 }

@@ -153,6 +153,8 @@ export class KibiTreeDataProvider
   ) {}
 
   refresh(): void {
+    // rationale: a load only tests the count for inequality with the one it read
+    // Stryker disable next-line AssignmentOperator
     this.generation += 1;
     this.loading = null;
     this.loaded = false;
@@ -629,17 +631,16 @@ export class KibiTreeDataProvider
     const children: KibiTreeItem[] = [];
 
     for (const rel of this.relationshipsOf(entityId)) {
-      const direction = rel.fromId === entityId ? "out" : "in";
-      const otherId = direction === "out" ? rel.toId : rel.fromId;
+      const outgoing = rel.fromId === entityId;
+      const otherId = outgoing ? rel.toId : rel.fromId;
 
       const other = entityIndex.get(otherId);
       const otherLabel = other ? `${otherId}: ${other.title}` : otherId;
       const relLabel = REL_LABELS[rel.relType] ?? rel.relType;
 
-      const label =
-        direction === "out"
-          ? `→ ${relLabel}: ${otherLabel}`
-          : `← ${relLabel}: ${otherLabel}`;
+      const label = outgoing
+        ? `→ ${relLabel}: ${otherLabel}`
+        : `← ${relLabel}: ${otherLabel}`;
 
       children.push({
         label,
