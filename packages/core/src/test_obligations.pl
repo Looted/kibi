@@ -223,7 +223,7 @@ mcdc_rule_obligations(RuleFactId, ScenIds, Obligations) :-
                 condition_witness(Decision, Condition, Sign, Holds, Vector),
                 witness_kind(Body, BodyFormula, Unless, Holds, Vector, Condition-Sign,
                              Generator, Desc),
-                (   Holds == true -> Predicted = Trigger ; Predicted = NonTrigger ),
+                witness_prediction(Kind, Generator, Holds, Trigger-NonTrigger, Predicted),
                 obligation_id(logic_mcdc, ClaimKey, Generator,
                               rule(Modality, Head, Body, Exceptions, Vector), OblId),
                 rule_coverage(ScenIds, Predicted, Waiver, witness(Vector, Defaults),
@@ -253,6 +253,12 @@ modality_predicted(_, Modality, rejection, success) :-
 modality_predicted(constraint, _, success, rejection) :- !.
 modality_predicted(_, permit, success, rejection) :- !.
 modality_predicted(_, _, success, unspecified).
+
+% An excepted case of a constraint is not constrained: it may still be
+% refused for another reason, so no refusal is predicted for it.
+witness_prediction(constraint, unless_exception_override, _, _-rejection, unspecified) :- !.
+witness_prediction(_, _, true, Trigger-_, Trigger).
+witness_prediction(_, _, false, _-NonTrigger, NonTrigger).
 
 % --- A rule condition as a formula ---
 % lit(Sign, Condition), all(Formulas) or any(Formulas); all([]) is true and
@@ -406,7 +412,7 @@ witness_kind(Body, BodyFormula, Unless, Holds, Vector, Condition-Sign, Generator
         member(Exception, Unless),
         entails(Vector, Exception)
     ->  Generator = unless_exception_override,
-        Format = 'Exception override: the rule body holds and an unless-clause (~w = ~w) triggers'
+        override_format(Body, BodyFormula, Vector, Format)
     ;   Body = all(_), Holds == true, entails(Vector, BodyFormula)
     ->  Generator = mcdc_all_true,
         Format = 'MC/DC all-true: every conjunction clause holds (~w = ~w)'
@@ -424,6 +430,13 @@ witness_kind(Body, BodyFormula, Unless, Holds, Vector, Condition-Sign, Generator
         Format = 'MC/DC flip (~w = ~w): the decision turns on this condition'
     ),
     format(string(Desc), Format, [Label, Value]).
+
+% A body the exception contradicts (not b unless b) is not said to hold.
+override_format(Body, BodyFormula, Vector, Format) :-
+    (   Body \== none, entails(Vector, BodyFormula)
+    ->  Format = 'Exception override: the rule body holds and an unless-clause (~w = ~w) triggers'
+    ;   Format = 'Exception override: an unless-clause (~w = ~w) triggers'
+    ).
 
 condition_label(atom(Namespace, Name, Args), Label) :- !,
     length(Args, Arity),

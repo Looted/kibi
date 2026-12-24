@@ -617,4 +617,34 @@ test(a_rule_that_does_not_apply_predicts_what_its_modality_says, [
     msort(Pairs0, Pairs),
     assertion(Pairs == [mcdc_condition_false-NonTrigger, mcdc_condition_true-Trigger]).
 
+test(an_excepted_case_of_a_constraint_is_not_predicted_to_be_refused, [
+    forall(member(Modality-Predicted, ["oblige"-unspecified, "assert"-unspecified,
+                                       "permit"-unspecified, "forbid"-success, "deny"-success])),
+    setup(fixture_kb_open(Dir)), cleanup(fixture_kb_close(Dir))
+]) :-
+    fixture_entity(req, 'REQ', []),
+    user_atom(valid, Body),
+    user_atom(legacy, Exception),
+    format(string(Exceptions), '[~w]', [Exception]),
+    rule_fact('F-R', "constraint", Modality, Body, Exceptions),
+    fixture_rel(requires_rule, 'REQ', 'F-R'),
+    mcdc_report(Report),
+    findall(P-D, (member(O, Report.obligations), O.generator == unless_exception_override,
+                  P = O.predicted, D = O.description),
+            Overrides),
+    assertion(Overrides == [Predicted-"Exception override: the rule body holds and an unless-clause (default:legacy/1 = true) triggers"]).
+
+test(an_override_of_a_body_the_exception_refutes_claims_no_holding_body, [
+    setup(fixture_kb_open(Dir)), cleanup(fixture_kb_close(Dir))
+]) :-
+    body_json(not(b), Body),
+    user_atom(b, Exception),
+    format(string(Exceptions), '[~w]', [Exception]),
+    rule_requirement('REQ', Body, Exceptions),
+    mcdc_report(Report),
+    findall(D, (member(O, Report.obligations), O.generator == unless_exception_override,
+                D = O.description),
+            Descriptions),
+    assertion(Descriptions == ["Exception override: an unless-clause (default:b/1 = true) triggers"]).
+
 :- end_tests(test_obligations).

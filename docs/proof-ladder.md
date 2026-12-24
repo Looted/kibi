@@ -275,13 +275,17 @@ calls it, and it changes no proof status.
   when its assumed predicate facts state those values under one binding of the
   rule's variables; it need not deny an `unless` condition the body does not
   mention. `compare`, `count` and `temporal` conditions cannot be stated that
-  way, so obligations that need them are `unspecified`.
+  way, so obligations that need them are `unspecified`. Each such expression is
+  an independent condition: two comparisons that contradict each other are not
+  detected, so a witness may ask for both.
   - A rule under `forbid` or `deny` predicts `rejection` where it applies and
     `success` where it does not. Under `permit` it predicts `success` and
     `rejection`. Under `oblige` or `assert` a rule predicts `success` where it
     applies and nothing where it does not (`unspecified`). A constraint's body
     is what must hold, so it predicts `success` and `rejection`, or the
-    reverse under `forbid` and `deny`.
+    reverse under `forbid` and `deny`. A case an `unless` clause excepts is not
+    constrained: its outcome is `unspecified`, or `success` under `forbid` and
+    `deny`.
 - `pairwise`: feasible pairs of boundary cases from two property facts. A pair
   with a waived fact is waived.
 - `string_regex`: empty, whitespace-only and delimiter values. An `eq` claim
