@@ -128,29 +128,42 @@ describe("the retry line of a refusal", () => {
   const line = (sent: Json, input: Json) =>
     retryLine("kb_x", sent, retry(input));
 
-  test("says what to set and what to leave out", () => {
-    expect(
-      line(
-        { a: 1, extra: true, rows: [{ b: "x", c: 2 }] },
-        { a: 2, rows: [{ b: "x" }] },
-      ),
-    ).toBe(
-      "Retry: send the same input with a = 2 and without extra, rows[0].c.",
-    );
+  test("says what to set, and what to leave out once it is kept elsewhere", () => {
     expect(line({ a: 1 }, { a: 1, b: "y" })).toBe(
       'Retry: send the same input with b = "y".',
     );
-    expect(line({ a: 1, b: 2 }, { a: 1 })).toBe(
-      "Retry: send the same input without b.",
+    expect(line({ dry_run: true }, { dryRun: true })).toBe(
+      "Retry: send the same input with dryRun = true and without dry_run.",
+    );
+    expect(
+      line({ rows: [{ source_file: "a" }] }, { rows: [{ sourceFile: "a" }] }),
+    ).toBe(
+      'Retry: send the same input with rows[0].sourceFile = "a" and without rows[0].source_file.',
     );
   });
 
+  test("is not said for a retry that loses a value, at any depth", () => {
+    for (const [sent, input] of [
+      [{ a: 1, b: 2 }, { a: 1 }],
+      [{ a: 1 }, { a: 2 }],
+      [{ dry_run: true }, {}],
+      [{ dry_run: true }, { dryRun: false }],
+      [{ rows: [{ b: "x", c: 2 }] }, { rows: [{ b: "x" }] }],
+      [{ rows: [1, 2] }, { rows: [1] }],
+      [{ rows: { a: 1 } }, { rows: [1] }],
+    ] as const)
+      expect(line(sent, input), JSON.stringify(sent)).toBeUndefined();
+  });
+
   test("a list of another length is said whole", () => {
-    expect(line({ rows: [1, 2] }, { rows: [1] })).toBe(
-      "Retry: send the same input with rows = [1].",
+    expect(line({ rows: [1] }, { rows: [1, 2] })).toBe(
+      "Retry: send the same input with rows = [1,2].",
     );
-    expect(line({ rows: { a: 1 } }, { rows: [1] })).toBe(
-      "Retry: send the same input with rows = [1].",
+  });
+
+  test("a field that addresses the server is not a value of the call", () => {
+    expect(line({ _requestId: "r" }, { a: 1 })).toBe(
+      "Retry: send the same input with a = 1 and without _requestId.",
     );
   });
 

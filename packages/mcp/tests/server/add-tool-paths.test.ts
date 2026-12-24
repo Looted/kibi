@@ -554,12 +554,22 @@ describe("the retry line of a refusal", () => {
     expect(
       await textOf({
         operation: "kb_upsert",
-        input: { type: "fact" },
+        input: { type: "fact", extra: 1, why: "w" },
         reason: "r",
       }),
     ).toBe(
-      "Tool kb_upsert failed: [OPERATION_FAILED] refused\nRetry: send the same input without extra.",
+      'Tool kb_upsert failed: [OPERATION_FAILED] refused\nRetry: send the same input with why = "w".',
     );
+  });
+
+  test("adds nothing for a retry that leaves a sent value out", async () => {
+    expect(
+      await textOf({
+        operation: "kb_upsert",
+        input: { type: "fact" },
+        reason: "r",
+      }),
+    ).toBe("Tool kb_upsert failed: [OPERATION_FAILED] refused");
   });
 
   test("adds nothing to a refusal without a retry", async () => {

@@ -236,6 +236,42 @@ describe("a semantic_inventory entry without a span", () => {
       expect(errorOf(answer)).toContain("semantic_inventory[0]");
       expect(errorOf(answer)).toContain(said);
     }
+    const twice = "The limit must be 3. The limit must be 30.";
+    expect(
+      errorOf(cli("upsert", tokens("REQ-limit", twice, "The limit must be 3"))),
+    ).toContain('({"start":0,"end":19} or {"start":21,"end":40})');
+  }, 600_000);
+
+  test("gets it on an ADR ledger too", async () => {
+    const text = "Boxes must close.";
+    const analyzed = await mcp("kb_model", { mode: "analyze", text });
+    const [claim] = (
+      JSON.stringify(analyzed.data).match(/CLAIM-[0-9A-F]{16}/g) ?? []
+    ).slice(0, 1);
+    const answer = await mcp("kb_upsert", {
+      type: "adr",
+      id: "ADR-boxes",
+      dryRun: true,
+      properties: {
+        title: "Boxes",
+        status: "accepted",
+        semantic_text: text,
+        semantic_inventory: [
+          {
+            claim_key: claim,
+            claim_text: "Boxes must close",
+            role: "normative",
+            status: "missing",
+          },
+        ],
+      },
+      document: { body: "Why boxes close." },
+    });
+    expect(answer.text).not.toContain("required property 'span'");
+    expect(answer.data.derivedFields).toContainEqual({
+      field: "semantic_inventory[0].span",
+      action: "filled",
+    });
   }, 600_000);
 });
 
@@ -328,6 +364,61 @@ describe("a typed value changed to another type", () => {
   }, 600_000);
 });
 
+describe("a value_type that does not fit the typed value sent", () => {
+  const values: Record<string, unknown> = {
+    string: "x",
+    int: 3,
+    number: 1.5,
+    bool: true,
+    set: ["a"],
+  };
+  const fact = (id: string, properties: Json) => ({
+    type: "fact",
+    id,
+    properties: {
+      title: id,
+      status: "active",
+      fact_kind: "property_value",
+      subject_key: "api.keys",
+      property_key: id.toLowerCase(),
+      operator: "eq",
+      ...properties,
+    },
+  });
+  const CLEAR = "requires exactly one typed value field";
+
+  test("is refused saying so, on a new, a stored and a planned fact", async () => {
+    const stored = fact("FACT-typed", { value_type: "int", value_int: 3 });
+    expect((await mcp("kb_upsert", stored)).failed).toBe(false);
+    for (const type of Object.keys(values))
+      for (const [field, value] of Object.entries(values)) {
+        const sent = { value_type: type, [`value_${field}`]: value };
+        const writes = {
+          new: { ...fact("FACT-fresh", sent), dryRun: true },
+          stored: { ...fact("FACT-typed", sent), dryRun: true },
+          planned: {
+            type: "fact",
+            id: "FACT-carrier",
+            dryRun: true,
+            properties: {
+              title: "Carrier",
+              status: "active",
+              fact_kind: "observation",
+            },
+            plannedFacts: [fact("FACT-planned", sent)],
+          },
+        };
+        for (const [where, input] of Object.entries(writes)) {
+          const answer = await mcp("kb_upsert", input);
+          const what = `${where} ${type}/${field}: ${answer.text}`;
+          expect(answer.text, what).not.toContain("Query failed");
+          if (type === field) expect(answer.failed, what).toBe(false);
+          else expect(answer.text, what).toContain(CLEAR);
+        }
+      }
+  }, 600_000);
+});
+
 describe("Kibi's own output sent back", () => {
   test("derived row fields are left out and listed", async () => {
     const answer = await mcp("kb_upsert", {
@@ -410,7 +501,7 @@ describe("staged inside each review", () => {
 });
 
 describe("a refused call's retry over MCP", () => {
-  test("is put in the text when resending it is all it takes", async () => {
+  test("is not put in the text when it would leave a value out", async () => {
     const input = {
       type: "fact",
       id: "FACT-resent-note",
@@ -423,11 +514,10 @@ describe("a refused call's retry over MCP", () => {
     };
     const answer = await mcp("kb_upsert", input);
     expect(answer.failed).toBe(true);
-    expect(answer.text).toContain(
-      "Retry: send the same input without reason_code.",
-    );
-    const { reason_code: _removed, ...retry } = input;
-    expect((await mcp("kb_upsert", retry)).failed).toBe(false);
+    // Leaving a value out is never all there is to do.
+    expect(answer.text).not.toContain("Retry: send");
+    const [next] = answer.envelope.nextActions as Json[];
+    expect(next?.reason).toStartWith("Not ready to send");
   }, 600_000);
 
   test("is not put there while a value is still the caller's to give", async () => {
@@ -468,6 +558,43 @@ describe("messages of a refusal", () => {
       ],
     });
     expect(confirmed.failed, confirmed.text).toBe(false);
+  }, 600_000);
+
+  test("the call a holds refusal suggests stays a preview of the same tree", async () => {
+    const answer = await mcp("kb_review_firm_edit", {
+      dryRun: true,
+      staged: true,
+      reviews: [
+        {
+          requirementId: "REQ-key-expiry",
+          sourceFile: "src/keys.ts",
+          symbol: "expireKey",
+          verdict: "holds",
+          note: "they say it holds",
+        },
+      ],
+    });
+    const call = /kb_review_firm_edit (\{.*?\}\]\})/.exec(answer.text);
+    expect(JSON.parse(call?.[1] ?? "{}")).toMatchObject({
+      dryRun: true,
+      staged: true,
+    });
+  }, 600_000);
+
+  test("a build list is not taken for a documentation page", async () => {
+    write("CMakeLists.txt", "add_executable(app main.c)\n");
+    write("requirements.txt", "requests==2.0\n");
+    for (const file of ["CMakeLists.txt", "requirements.txt"]) {
+      const answer = await mcp("kb_record", {
+        statement: "The build must produce one program.",
+        why: "Release scripts expect it.",
+        saidBy: "agent",
+        dryRun: true,
+        code: [{ file, symbol: "add_executable" }],
+      });
+      expect(answer.text).not.toContain("is a documentation page");
+      expect(answer.text).toContain("plugin");
+    }
   }, 600_000);
 
   test("a firm rule changed in place asks for new words, not the recorded ones", () => {

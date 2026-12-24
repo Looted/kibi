@@ -608,3 +608,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-fc9b882517f8
+  - type: implements
+    from: SYM-input-recovery-snake-name
+    to: REQ-mcp-refusal-text-carries-retry
+    created_at: 2026-12-24T22:11:19.679Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-c1d224b433b7
+  - type: covered_by
+    from: SYM-input-recovery-snake-name
+    to: TEST-refused-calls
+    created_at: 2026-12-24T22:11:19.725Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-78280532a211

@@ -545,9 +545,13 @@ function nothingToConfirm(
   }>,
   statement: string,
   version: string,
+  call: Readonly<{ dryRun: boolean; staged: boolean }>,
 ): string {
   const { requirementId, sourceFile, symbol } = review;
+  // The suggested call keeps a preview a preview and reads the same tree.
   const first = {
+    ...(call.dryRun ? { dryRun: true } : {}),
+    ...(call.staged ? { staged: true } : {}),
     reviews: [
       {
         ...review,
@@ -566,6 +570,7 @@ async function planReceipt(
   deps: ReviewFirmEditDeps,
   recordedAt: string,
   staged: boolean,
+  dryRun: boolean,
 ): Promise<Planned> {
   const requirementId = entry.requirementId.trim();
   const requirement = readWorkspaceRequirement(workspaceRoot, requirementId);
@@ -716,6 +721,7 @@ async function planReceipt(
           { requirementId, sourceFile, symbol: name },
           statement,
           version,
+          { dryRun, staged },
         ),
       );
     if (histories.length > 0)
@@ -1215,6 +1221,7 @@ async function executeFirmEditReviews(
         deps,
         recordedAt,
         input.staged === true,
+        input.dryRun === true,
       ).catch((error: unknown) => {
         if (error instanceof KbRejection) return error;
         throw error;

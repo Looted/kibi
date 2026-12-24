@@ -605,3 +605,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-ed8b6fb5b862
+  - type: implements
+    from: SYM-input-recovery-misspelled-fields
+    to: REQ-mcp-refusal-text-carries-retry
+    created_at: 2026-12-24T22:11:24.547Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-75462cd621c8
+  - type: covered_by
+    from: SYM-input-recovery-misspelled-fields
+    to: TEST-refused-calls
+    created_at: 2026-12-24T22:11:24.591Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-a3a80c1d8aae

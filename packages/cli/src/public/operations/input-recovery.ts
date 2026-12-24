@@ -121,8 +121,79 @@ function containerOf(
   return isRecord(node) ? node : undefined;
 }
 
+/** `name` in snake_case, so both cases of one field read alike. */
+export function snakeName(name: string): string {
+  return name.replace(/([a-z0-9])([A-Z])/g, "$1_$2").toLowerCase();
+}
+
+/** How many single-letter edits turn `from` into `to`. */
+function editDistance(from: string, to: string): number {
+  let row = Array.from({ length: to.length + 1 }, (_, index) => index);
+  for (const [i, letter] of [...from].entries()) {
+    const next = [i + 1];
+    for (const [j, other] of [...to].entries())
+      next.push(
+        Math.min(
+          (next[j] as number) + 1,
+          (row[j + 1] as number) + 1,
+          (row[j] as number) + (letter === other ? 0 : 1),
+        ),
+      );
+    row = next;
+  }
+  return row[to.length] as number;
+}
+
+/** An unknown field of the input, and the declared field it was meant as. */
+export type Misspelling = Readonly<{
+  path: readonly string[];
+  name: string;
+  declared: string;
+  /** Only the case differs (snake_case or camelCase), so the value moves. */
+  sameField: boolean;
+}>;
+
+/** The fields the schema declares where `error` refused an unknown one. */
+function declaredAt(schema: unknown, error: ErrorObject): string[] {
+  let node: unknown = schema;
+  for (const segment of segmentsOf(error.schemaPath).slice(0, -1))
+    node = (node as Record<string, unknown> | undefined)?.[segment];
+  const properties = (node as { properties?: unknown } | undefined)?.properties;
+  return isRecord(properties) ? Object.keys(properties) : [];
+}
+
+/** The unknown fields among `errors` that are a declared field misspelled. */
+export function misspelledFields(
+  schema: unknown,
+  errors: readonly ErrorObject[],
+): Misspelling[] {
+  const bare = (name: string) => name.replace(/[_-]/g, "").toLowerCase();
+  return errors.flatMap((error): Misspelling[] => {
+    if (error.keyword !== "additionalProperties") return [];
+    const name = (error.params as { additionalProperty: string })
+      .additionalProperty;
+    const path = segmentsOf(error.instancePath);
+    const declared = declaredAt(schema, error);
+    const same = declared.find((field) => snakeName(field) === snakeName(name));
+    if (same !== undefined)
+      return [{ path, name, declared: same, sameField: true }];
+    // A short name is one edit from too many others to say which was meant.
+    const near = declared.filter(
+      (field) =>
+        bare(name).length > 3 &&
+        editDistance(bare(name), bare(field)) <=
+          (bare(name).length > 7 ? 2 : 1),
+    );
+    const [only, other] = near;
+    return only === undefined || other !== undefined
+      ? []
+      : [{ path, name, declared: only, sameField: false }];
+  });
+}
+
 /**
- * The retry input for input the schema refused: unknown fields removed,
+ * The retry input for input the schema refused: unknown fields removed (one
+ * that is a declared field in the other case is carried under that name),
  * each missing required field present as a placeholder, and a value outside
  * an allowed list replaced by a placeholder naming the allowed values, and a
  * string that is empty or of the wrong form replaced by a placeholder. A
@@ -133,9 +204,19 @@ export function retryFromSchemaErrors(
   input: Readonly<Record<string, unknown>>,
   errors: readonly ErrorObject[],
   placeholders: Readonly<Record<string, string>> = {},
+  schema?: unknown,
 ): Record<string, unknown> | undefined {
   const retry = clone(input);
   let changed = false;
+  // First, so a field carried under its declared name is not then missing.
+  for (const moved of misspelledFields(schema, errors)) {
+    const node = containerOf(retry, moved.path);
+    if (!moved.sameField || node === undefined || moved.declared in node)
+      continue;
+    node[moved.declared] = node[moved.name];
+    delete node[moved.name];
+    changed = true;
+  }
   for (const error of errors) {
     const params = error.params as Record<string, unknown>;
     const where = segmentsOf(error.instancePath);
@@ -173,6 +254,10 @@ export function retryFromSchemaErrors(
   }
   return changed ? retry : undefined;
 }
+
+/** The reason of a retry that does not carry every value the caller sent. */
+export const LOSSY_RETRY_REASON =
+  "Not ready to send: this input leaves out or replaces values you sent. Put each where it belongs and replace each <placeholder> first.";
 
 /** What the reason of a retry says about its placeholders. */
 export const RETRY_REASON =

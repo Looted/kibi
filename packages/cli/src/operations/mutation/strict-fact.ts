@@ -46,9 +46,20 @@ export function factKindShapeHints(
     if (missing.length > 0) {
       hints.push(`fact_kind 'property_value' requires ${missing.join(", ")}.`);
     }
-    if (present.length !== 1) {
+    const only = present.length === 1 ? present[0] : undefined;
+    const goesWith = only?.slice("value_".length);
+    const mismatched =
+      goesWith !== undefined &&
+      entity.value_type !== undefined &&
+      entity.value_type !== goesWith;
+    if (present.length !== 1 || mismatched) {
       hints.push(
         "fact_kind 'property_value' requires exactly one typed value field: value_string, value_int, value_number, value_bool, or value_set.",
+      );
+    }
+    if (mismatched) {
+      hints.push(
+        `value_type '${String(entity.value_type)}' goes with value_${String(entity.value_type)}, and ${only} goes with value_type '${goesWith}'.`,
       );
     }
     if (hints.length > 0) {

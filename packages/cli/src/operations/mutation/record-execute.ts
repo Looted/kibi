@@ -623,7 +623,7 @@ async function testProblem(
 }
 
 /** A documentation page, by its file name. */
-const DOCUMENTATION_PAGE = /\.(?:md|mdx|markdown|rst|adoc|txt)$/i;
+const DOCUMENTATION_PAGE = /\.(?:md|mdx|markdown|rst|adoc)$/i;
 
 /** Whether an entry names no declaration, or a file that may hold none. */
 function needsDeclarationCheck(entry: {

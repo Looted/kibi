@@ -1994,14 +1994,7 @@ describe("a documentation page as code", () => {
   };
 
   test("is refused with the call that records the rule without code", async () => {
-    for (const file of [
-      "a.md",
-      "a.MDX",
-      "a.markdown",
-      "a.rst",
-      "a.adoc",
-      "a.txt",
-    ]) {
+    for (const file of ["a.md", "a.MDX", "a.markdown", "a.rst", "a.adoc"]) {
       for (const code of [{ file }, { file, symbol: "Heading" }]) {
         const error = await refusalOf(code);
         expect(error.issues).toEqual([

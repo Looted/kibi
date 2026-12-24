@@ -71146,3 +71146,70 @@ symbols:
         target: TEST-ci-required-checks-workflow-contract
       - type: implements
         target: REQ-ci-cancelled-run-stops
+  - id: SYM-input-forms-loses-values
+    title: losesValues
+    status: active
+    sourceFile: packages/cli/src/public/operations/input-forms.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-24T22:11:13.430Z
+    relationships:
+      - type: covered_by
+        target: TEST-refused-calls
+      - type: implements
+        target: REQ-mcp-refusal-text-carries-retry
+  - id: SYM-input-recovery-snake-name
+    title: snakeName
+    status: active
+    sourceFile: packages/cli/src/public/operations/input-recovery.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-24T22:11:18.138Z
+    relationships:
+      - type: covered_by
+        target: TEST-refused-calls
+      - type: implements
+        target: REQ-mcp-refusal-text-carries-retry
+  - id: SYM-input-recovery-misspelled-fields
+    title: misspelledFields
+    status: active
+    sourceFile: packages/cli/src/public/operations/input-recovery.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-24T22:11:22.869Z
+    relationships:
+      - type: covered_by
+        target: TEST-refused-calls
+      - type: implements
+        target: REQ-mcp-refusal-text-carries-retry
+  - id: SYM-input-recovery-misspelling
+    title: Misspelling
+    status: active
+    sourceFile: packages/cli/src/public/operations/input-recovery.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-24T22:11:27.465Z
+  - id: SYM-input-recovery-lossy-retry-reason
+    title: LOSSY_RETRY_REASON
+    status: active
+    sourceFile: packages/cli/src/public/operations/input-recovery.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-24T22:11:32.622Z
+  - id: SYM-test-misspelled-fields
+    title: A misspelled root field of any tool suite
+    status: active
+    sourceFile: packages/mcp/tests/server/misspelled-fields-consumer.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-24T22:11:37.093Z
+    relationships:
+      - type: executable_for
+        target: TEST-refused-calls

@@ -32,7 +32,7 @@ import type {
   NormalizedInput,
   RetryAction,
 } from "./input-recovery.js";
-import { RETRY_MAX_CHARS, placeholder } from "./input-recovery.js";
+import { RETRY_MAX_CHARS, placeholder, snakeName } from "./input-recovery.js";
 import { RESULT_BUDGET_CHARS } from "./result-budget.js";
 import type { OperationResult } from "./types.js";
 
@@ -564,6 +564,43 @@ function keptInPlace(retry: unknown, { path, value }: Leaf): boolean {
   return JSON.stringify(held) === value;
 }
 
+/** Whether `retry` holds `value` at `path` with a field in the other case. */
+function heldInOtherCase(
+  retry: unknown,
+  path: readonly string[],
+  value: string,
+): boolean {
+  let node = retry;
+  for (const segment of path) {
+    if (!isRecord(node) && !Array.isArray(node)) return false;
+    const held = node as Record<string, unknown>;
+    const key = Object.hasOwn(held, segment)
+      ? segment
+      : Object.keys(held).find(
+          (name) => snakeName(name) === snakeName(segment),
+        );
+    node = key === undefined ? undefined : held[key];
+  }
+  return JSON.stringify(node) === value;
+}
+
+/**
+ * Whether `retry` leaves out or replaces a value of `sent`: one it holds
+ * neither where it was sent nor where Kibi is known to put it. Fields whose
+ * name starts with `_` address the server, not the operation.
+ */
+export function losesValues(
+  sent: Readonly<Record<string, unknown>>,
+  retry: Readonly<Record<string, unknown>>,
+): boolean {
+  return leavesOf(sent, [], []).some(
+    (leaf) =>
+      !leaf.path[0]?.startsWith("_") &&
+      !keptInPlace(retry, leaf) &&
+      !carried(retry, leaf),
+  );
+}
+
 /**
  * Whether `retry` holds `leaf` in one of the two other places a retry is
  * known to put a value: a reason at its own path, followed by the earlier
@@ -572,6 +609,7 @@ function keptInPlace(retry: unknown, { path, value }: Leaf): boolean {
  */
 function carried(retry: unknown, { path, value }: Leaf): boolean {
   const field = path.at(-1) as string;
+  if (heldInOtherCase(retry, path, value)) return true;
   // why and dropsReason sent inside properties are moved to the call.
   const moved = MOVED_TO_CALL[field];
   if (
@@ -652,8 +690,9 @@ function changesOf(
  * The line that says what to change in the input `sent` to `operation` to
  * send its retry, for a reader who sees only the refusal's text. Undefined
  * unless that is all there is to do: no retry, one for another operation or
- * that leaves something to fix or judge, a placeholder to fill, or a change
- * too long to say without repeating the caller's prose.
+ * that leaves something to fix or judge, one that leaves out or replaces a
+ * value the caller sent, a placeholder to fill, or a change too long to say
+ * without repeating the caller's prose.
  */
 export function retryLine(
   operation: string,
@@ -661,6 +700,7 @@ export function retryLine(
   retry: RetryAction | undefined,
 ): string | undefined {
   if (retry?.operation !== operation || retry.partial === true) return;
+  if (losesValues(sent, retry.input)) return;
   const set: string[] = [];
   const removed: string[] = [];
   for (const { path, value } of changesOf(sent, retry.input, [])) {

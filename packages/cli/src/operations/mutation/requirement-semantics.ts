@@ -230,11 +230,17 @@ const GROUNDING_RELATIONSHIPS = new Set([
 ]);
 
 /** How often `claim` occurs in `prose`, overlaps counted, and the first place. */
-function occurrences(prose: string, claim: string): [number, number] {
-  const first = prose.indexOf(claim);
-  let count = 0;
-  for (let at = first; at !== -1; at = prose.indexOf(claim, at + 1)) count += 1;
-  return [count, first];
+/** Spans a refusal names rather than leaving the writer to count them. */
+const MAX_NAMED_SPANS = 4;
+
+function occurrences(prose: string, claim: string): number[] {
+  const places: number[] = [];
+  let at = prose.indexOf(claim);
+  while (at !== -1) {
+    places.push(at);
+    at = prose.indexOf(claim, at + 1);
+  }
+  return places;
 }
 
 /**
@@ -254,7 +260,8 @@ export async function withClaimSpans(
     entry.span === undefined &&
     stringValue(entry.claim_text) !== "";
   if (
-    input.type !== "req" ||
+    // The two types whose schema takes an inventory.
+    (input.type !== "req" && input.type !== "adr") ||
     !Array.isArray(entries) ||
     !entries.some(unplaced)
   )
@@ -266,24 +273,30 @@ export async function withClaimSpans(
   const problems: string[] = [];
   const placed = entries.map((entry, index) => {
     if (!unplaced(entry)) return entry;
-    const [count, at] = occurrences(source.text, entry.claim_text);
-    if (count !== 1) {
+    const places = occurrences(source.text, entry.claim_text);
+    const spans = places.map((at) => {
+      const start = Buffer.byteLength(source.text.slice(0, at));
+      return { start, end: start + Buffer.byteLength(entry.claim_text) };
+    });
+    const [span, second] = spans;
+    if (span === undefined || second !== undefined) {
+      // A few places can be named; more are the writer's to count.
+      const named =
+        spans.length > 1 && spans.length <= MAX_NAMED_SPANS
+          ? ` (${spans.map((one) => JSON.stringify(one)).join(" or ")})`
+          : "";
       problems.push(
-        `semantic_inventory[${index}] has no span, and its claim_text occurs ${count} times in ${source.field}`,
+        `semantic_inventory[${index}] has no span, and its claim_text occurs ${spans.length} times in ${source.field}${named}`,
       );
       return entry;
     }
-    const start = Buffer.byteLength(source.text.slice(0, at));
     filled.push(`semantic_inventory[${index}].span`);
-    return {
-      ...entry,
-      span: { start, end: start + Buffer.byteLength(entry.claim_text) },
-    };
+    return { ...entry, span };
   });
   if (problems.length > 0)
     throw new KbRejection(
       "VALIDATION_FAILED",
-      `${problems.join("; ")}: Kibi derives a span only from text the prose states once. Quote a claim_text that occurs once, or send its span {start, end} in UTF-8 bytes.`,
+      `${problems.join("; ")}: Kibi derives a span only from text the prose states once. Send the span {start, end} in UTF-8 bytes of the place the claim means; where you choose the claim_text yourself, quoting text the prose states once also works.`,
       [{ rule: "required", field: "semantic_inventory.*.span" }],
     );
   return {

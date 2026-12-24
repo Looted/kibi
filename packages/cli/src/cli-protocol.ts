@@ -17,6 +17,7 @@ import {
   queryLimitExceededOf,
 } from "./engine-limits.js";
 import {
+  LOSSY_RETRY_REASON,
   RETRY_REASON,
   type RetryAction,
   retryAction,
@@ -217,7 +218,11 @@ export async function executeOperation(
         `${prepared.errors.join("; ")}. Run 'kibi ${spec.cliName.replaceAll(" ", "-")} --schema' to print the input fields and allowed values.`,
         prepared.retryInput === undefined
           ? undefined
-          : retryAction(spec.name, prepared.retryInput, RETRY_REASON),
+          : retryAction(
+              spec.name,
+              prepared.retryInput,
+              prepared.retryLossy ? LOSSY_RETRY_REASON : RETRY_REASON,
+            ),
       ),
       spec,
       false,

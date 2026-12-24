@@ -255,6 +255,7 @@ export {
   normalizeResultPayload,
   operationData,
   prepareOperationInput,
+  LOSSY_RETRY_REASON,
   RETRY_REASON,
   resultVersion,
   retryAction,

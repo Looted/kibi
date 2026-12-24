@@ -24,6 +24,7 @@ import { recordRoute } from "@getkibi/agent-core/route-trace";
 import {
   type DetachedReadOnlyDiagnostic,
   type InputRecovery,
+  LOSSY_RETRY_REASON,
   type NoGitRepositoryDiagnostic,
   type NoGitStoreAdoptedDiagnostic,
   type OperationRuntime,
@@ -1036,7 +1037,7 @@ export function canonicalInputError(
           retry: retryAction(
             operation,
             prepared.retryInput,
-            RETRY_REASON,
+            prepared.retryLossy ? LOSSY_RETRY_REASON : RETRY_REASON,
             prepared.retryPartial,
           ),
         }),

@@ -107,8 +107,25 @@ describe("factKindShapeHints", () => {
       "value_bool",
       "value_set",
     ]) {
-      expect(factKindShapeHints({ ...complete, [field]: 1 })).toStrictEqual([]);
+      const value_type = field.slice("value_".length);
+      expect(
+        factKindShapeHints({ ...complete, value_type, [field]: 1 }),
+      ).toStrictEqual([]);
     }
+    expect(
+      factKindShapeHints({ ...complete, value_string: "x" }),
+    ).toStrictEqual([
+      PV_ONE,
+      "value_type 'int' goes with value_int, and value_string goes with value_type 'string'.",
+      PV_NEXT,
+    ]);
+    // Without a value_type only the missing field is reported.
+    expect(
+      factKindShapeHints({ ...complete, value_type: undefined, value_int: 1 }),
+    ).toStrictEqual([
+      "fact_kind 'property_value' requires value_type.",
+      PV_NEXT,
+    ]);
     expect(
       factKindShapeHints({ ...complete, value_int: 1, value_set: ["a"] }),
     ).toStrictEqual([PV_ONE, PV_NEXT]);

@@ -6,6 +6,7 @@ import { advertisedFieldSchemaHints } from "./public/operations/advertised-schem
 import { withInputAliases } from "./public/operations/input-aliases.js";
 import {
   leftOutOfRetry,
+  losesValues,
   pathName,
   setConflictPlaceholders,
 } from "./public/operations/input-forms.js";
@@ -13,6 +14,7 @@ import {
   INPUT_GIVEN_TWICE,
   type InputRecovery,
   type NormalizedInput,
+  misspelledFields,
   retryFromSchemaErrors,
 } from "./public/operations/input-recovery.js";
 import { schemaIssues } from "./telemetry-details.js";
@@ -41,6 +43,8 @@ export type PreparedInputResult =
       readonly retryInput?: Readonly<Record<string, unknown>>;
       /** `retryInput` still leaves something for the caller to fix. */
       readonly retryPartial?: boolean;
+      /** `retryInput` does not carry every value the caller sent. */
+      readonly retryLossy?: boolean;
     };
 
 function isObject(value: unknown): value is Record<string, unknown> {
@@ -86,6 +90,7 @@ function retryFor(
   normalized: NormalizedInput,
   failures: readonly ErrorObject[],
   recovery: InputRecovery | undefined,
+  schema: object,
 ): Record<string, unknown> | undefined {
   if (recovery === undefined || recovery.noRetry === true) return undefined;
   const conflicts = normalized.conflicts ?? [];
@@ -93,6 +98,7 @@ function retryFor(
     normalized.input,
     failures,
     recovery.placeholders,
+    schema,
   );
   if (schemaRetry === undefined && conflicts.length === 0) return undefined;
   const retry = structuredClone(schemaRetry ?? normalized.input);
@@ -135,7 +141,7 @@ export function prepareOperationInput(
   if (!validator(normalized.input) || conflicts.length > 0) {
     // A failed Ajv validation sets `errors`; a passed one leaves them null.
     const failures = (validator.errors ?? []) as ErrorObject[];
-    const retryInput = retryFor(normalized, failures, recovery);
+    const retryInput = retryFor(normalized, failures, recovery, schema);
     const explained = recovery?.explain?.(normalized.input, failures);
     const hidden = new Set(explained?.hidden);
     const shown = failures.filter((error) => !hidden.has(error));
@@ -143,6 +149,10 @@ export function prepareOperationInput(
       ...conflicts.map((conflict) => conflict.message),
       ...(explained?.lines ?? []),
       ...formatValidationErrors(shown),
+      ...misspelledFields(schema, shown).map(
+        ({ path, name, declared }) =>
+          `${pathName([...path, name])} is not a field; the declared field is ${declared}`,
+      ),
       ...advertisedFieldSchemaHints(
         schema,
         shown.map((error) => error.instancePath),
@@ -152,11 +162,9 @@ export function prepareOperationInput(
         ? []
         : [`Read as the canonical input: ${normalized.applied.join("; ")}.`]),
     ];
-    const leftOut = leftOutOfRetry(
-      { ...normalized.input, ...normalized.discarded },
-      retryInput,
-      said.join("\n"),
-    );
+    const held = { ...normalized.input, ...normalized.discarded };
+    const lossy = retryInput !== undefined && losesValues(held, retryInput);
+    const leftOut = leftOutOfRetry(held, retryInput, said.join("\n"));
     return {
       valid: false,
       errors: leftOut === undefined ? said : [...said, leftOut],
@@ -174,7 +182,10 @@ export function prepareOperationInput(
             // A field given twice is the caller's to settle, and a retry the
             // schema still refuses is not the whole fix.
             retryPartial:
-              conflicts.length > 0 || !validator(canonical(retryInput).input),
+              conflicts.length > 0 ||
+              lossy ||
+              !validator(canonical(retryInput).input),
+            retryLossy: lossy,
           }),
     };
   }

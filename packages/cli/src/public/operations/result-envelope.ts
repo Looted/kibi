@@ -17,7 +17,11 @@ export {
 export { prepareOperationInput } from "../../cli-validate.js";
 export { withInputAliases } from "./input-aliases.js";
 export { retryLine } from "./input-forms.js";
-export { RETRY_REASON, retryAction } from "./input-recovery.js";
+export {
+  LOSSY_RETRY_REASON,
+  RETRY_REASON,
+  retryAction,
+} from "./input-recovery.js";
 export type { InputRecovery, RetryAction } from "./input-recovery.js";
 export type { CodedErrorFields } from "../../cli-errors.js";
 

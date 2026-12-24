@@ -1001,7 +1001,7 @@ describe("withClaimSpans", () => {
       { rule: "required", field: "semantic_inventory.*.span" },
     ]);
     expect(error.message).toBe(
-      "semantic_inventory[0] has no span, and its claim_text occurs 2 times in semantic_text; semantic_inventory[1] has no span, and its claim_text occurs 0 times in semantic_text: Kibi derives a span only from text the prose states once. Quote a claim_text that occurs once, or send its span {start, end} in UTF-8 bytes.",
+      'semantic_inventory[0] has no span, and its claim_text occurs 2 times in semantic_text ({"start":0,"end":2} or {"start":1,"end":3}); semantic_inventory[1] has no span, and its claim_text occurs 0 times in semantic_text: Kibi derives a span only from text the prose states once. Send the span {start, end} in UTF-8 bytes of the place the claim means; where you choose the claim_text yourself, quoting text the prose states once also works.',
     );
   });
 
