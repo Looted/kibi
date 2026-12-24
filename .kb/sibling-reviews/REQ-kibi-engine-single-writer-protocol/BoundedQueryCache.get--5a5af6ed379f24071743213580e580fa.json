@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-engine-single-writer-protocol",
+  "sourceFile": "packages/cli/src/prolog/query-cache.ts",
+  "symbol": "BoundedQueryCache.get",
+  "verdict": "not_applicable",
+  "note": "Bounds an in-memory cache of query answers; it starts no engine or Prolog process and changes no protocol.",
+  "statementHash": "sha256:48d405325ca5f561ae5a94b499059dbf6ec52185b7aac5f46476523a3875aab0",
+  "codeHash": "sha256:30fb1a8c0a8b264c8e853319ddd33da24f6dc9c577119b736c84489321ba7632",
+  "recordedAt": "2026-12-23T19:47:53.459Z"
+}

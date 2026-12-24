@@ -609,6 +609,20 @@ relationships:
     source: mcp://kibi/upsert
     id: rel-e045bd134e48
   - type: implements
+    from: SYM-engine-frame-accumulator
+    to: REQ-engine-chunked-frame-reassembly
+    created_at: 2026-12-21T18:17:01.067Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-5027c3084320
+  - type: covered_by
+    from: SYM-engine-frame-accumulator
+    to: TEST-core-cache-framing-and-authored-snapshot
+    created_at: 2026-12-22T21:36:09.579Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-c29d0890e756
+  - type: implements
     from: SYM-builtin-onboarding-harvester-builtin-onboarding-harvester-harvest
     to: REQ-onboarding-harvester-validation-and-builtin
     created_at: 2026-12-22T11:04:25.825Z
