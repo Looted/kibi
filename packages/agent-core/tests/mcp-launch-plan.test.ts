@@ -68,6 +68,14 @@ describe("resolveMcpLaunchPlan", () => {
     ]);
   });
 
+  test("looks no higher than a workspace without Git", () => {
+    const outer = workspace(false);
+    fs.rmSync(path.join(outer, ".git"), { recursive: true });
+    install(outer, "node_modules/@getkibi/mcp", { bin: "bin/kibi-mcp" });
+    write(outer, "app/.kb/manifest.json", {});
+    expect(resolveMcpLaunchPlan(path.join(outer, "app"), {})).toBeNull();
+  });
+
   test("plans nothing for a workspace that has not adopted Kibi", () => {
     const root = workspace(false);
     install(root, "node_modules/@getkibi/mcp", { bin: "bin/kibi-mcp" });
