@@ -11,6 +11,6 @@
 
 Text that a YAML 1.1 reader takes for a boolean or a base-60 number, such as `on`, `no` or `12:30`, is written quoted. <!-- test: packages/cli/tests/utils/yaml-reader-parity.test.ts::the writer quotes text a YAML 1.1 reader would not take as text --> A symbol upsert quotes it in `symbols.yaml` too, and leaves the other entries as authored. <!-- test: packages/cli/tests/consumer/yaml-quoted-words.test.ts::a symbol upsert quotes the words it writes and leaves other entries alone -->
 
-Timestamps that Kibi rewrites are written in UTC with a `Z`. <!-- test: packages/cli/tests/consumer/yaml-rewrite.test.ts::a coordinate refresh writes unquoted timestamps back as UTC with a Z -->
+Timestamps that Kibi writes are in UTC with a `Z`, and an edit leaves the timestamps it does not change as written. <!-- test: packages/cli/tests/consumer/yaml-rewrite.test.ts::a coordinate refresh writes unquoted timestamps back as UTC with a Z --> A timestamp sent to `kibi upsert` with an offset or with no zone, read as UTC, is stored and written that way too, and a date without a time stays a date. <!-- test: packages/cli/tests/consumer/yaml-rewrite.test.ts::an upsert writes sent timestamps in UTC and keeps the ones it does not change -->
 
 Entity fields and relationship types are now declared once, as Zod schemas, from which `entities.pl`, `relationships.pl` and the table that serializes entities are generated at build time.

@@ -759,6 +759,19 @@ describe("front matter patches", () => {
     );
   });
 
+  test("leave the text of timestamps that name the same instant", () => {
+    const raw =
+      "id: S-1\ntype: scenario\ntitle: T\nvalid_from: 2026-10-07T13:40:00+02:00\norigin:\n  kind: agent\n  recorded_at: 2026-10-07 09:15:00 # c";
+    const same = {
+      valid_from: "2026-10-07T11:40:00.000Z",
+      origin: { kind: "agent", recorded_at: "2026-10-07T09:15:00.000Z" },
+    };
+    expect(patch(same, raw)).toBe(`---\n${raw}\n---\n`);
+    expect(patch({ ...same, origin: { ...same.origin, ref: "r" } }, raw)).toBe(
+      "---\nid: S-1\ntype: scenario\ntitle: T\nvalid_from: 2026-10-07T13:40:00+02:00\norigin:\n  kind: agent\n  recorded_at: 2026-10-07 09:15:00\n  ref: r\n---\n",
+    );
+  });
+
   test("fill empty values and keep their comments", () => {
     expect(
       patch({ title: "New" }, "title: # note\nid: S-1\ntype: scenario"),
@@ -900,6 +913,20 @@ describe("symbol manifests", () => {
     );
     expect(manifest(symbol(), "symbols:\n  - plain\n  - id: SYM-0\n")).toBe(
       "symbols:\n  - plain\n  - id: SYM-0\n  - id: SYM-1\n    title: x\n",
+    );
+  });
+
+  test("leave the text of an entry's timestamps that do not change", () => {
+    expect(
+      manifest(
+        symbol({
+          tags: ["a"],
+          origin: { kind: "agent", recorded_at: "2026-10-07T09:15:00.000Z" },
+        }),
+        "symbols:\n  - id: SYM-1\n    title: x\n    origin:\n      kind: agent\n      recorded_at: 2026-10-07 09:15:00\n",
+      ),
+    ).toBe(
+      "symbols:\n  - id: SYM-1\n    title: x\n    origin:\n      kind: agent\n      recorded_at: 2026-10-07 09:15:00\n    tags:\n      - a\n",
     );
   });
 
