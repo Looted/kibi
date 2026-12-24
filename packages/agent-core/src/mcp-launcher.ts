@@ -10,6 +10,7 @@
 
 import fs from "node:fs";
 import path from "node:path";
+import { findRepositoryMarker } from "./version-control.js";
 import { resolveKibiWorkspace } from "./workspace-optin.js";
 
 export type McpBinarySource = "project_package" | "monorepo_package";
@@ -55,13 +56,17 @@ function declaredBin(packageDir: string, manifest: Manifest): string | null {
 
 /**
  * The `kibi-mcp` script of the project's own installation: the nearest
- * `node_modules` package at or above the workspace, else Kibi's own
- * `packages/mcp` in a checkout of Kibi. Global installations are never used.
+ * `node_modules` package from the workspace up to its Git root (only the
+ * workspace's where there is no Git), else Kibi's own `packages/mcp` in a
+ * checkout of Kibi. Global and enclosing installations are never used.
  */
 export function findLocalKibiMcpBin(
   workspaceRoot: string,
+  env: NodeJS.ProcessEnv = process.env,
 ): { readonly binPath: string; readonly source: McpBinarySource } | null {
   const root = path.resolve(workspaceRoot);
+  const marker = findRepositoryMarker(root, env);
+  const top = marker === null ? root : path.dirname(marker);
   for (let current = root; ; current = path.dirname(current)) {
     for (const name of MCP_PACKAGES) {
       const packageDir = path.join(current, "node_modules", name);
@@ -71,7 +76,7 @@ export function findLocalKibiMcpBin(
         return binPath ? { binPath, source: "project_package" } : null;
       }
     }
-    if (current === path.dirname(current)) break;
+    if (current === top) break;
   }
   const packageDir = path.join(root, "packages", "mcp");
   const manifest = readManifest(packageDir);
@@ -89,7 +94,7 @@ export function resolveMcpLaunchPlan(
   env: NodeJS.ProcessEnv = process.env,
 ): McpLaunchPlan | null {
   const { root, optedIn } = resolveKibiWorkspace(startDir, env);
-  const local = optedIn ? findLocalKibiMcpBin(root) : null;
+  const local = optedIn ? findLocalKibiMcpBin(root, env) : null;
   if (local === null) return null;
   return {
     workspaceRoot: root,

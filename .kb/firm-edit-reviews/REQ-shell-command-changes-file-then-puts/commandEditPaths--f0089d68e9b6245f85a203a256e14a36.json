@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "requirementId": "REQ-shell-command-changes-file-then-puts",
+  "sourceFile": "packages/agent-core/src/bash-command.ts",
+  "symbol": "commandEditPaths",
+  "verdict": "keeps",
+  "note": "apply_patch writes and -c script edits now go through the same restore check: a file put back from a backup or by git checkout -- / git restore in an unconditional step is left out.",
+  "statementHash": "sha256:43fad291a04246ef41c2081caaa662d67531105f9ce0dd3030d0097fb17348f9",
+  "codeHash": "sha256:a2dcd66a1a980c865cabeac4a9711ce765b0252670d34d44bba3dcce2d4fac16",
+  "startLine": 805,
+  "endLine": 837,
+  "codeLines": 31,
+  "recordedAt": "2026-12-24T01:03:39.611Z"
+}

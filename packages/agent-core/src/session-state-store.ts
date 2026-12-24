@@ -150,14 +150,34 @@ export function createSessionStateStore(
     ensureSecureStateDirectory(sessionsDir);
   };
 
+  const isStale = (stat: fs.Stats): boolean =>
+    Date.now() - stat.mtimeMs > LOCK_STALE_MS;
+
+  // Whoever saw a stale lock first claims that very lock by creating a file
+  // named after it, then looks again: a lock taken since has another identity
+  // and is left alone.
   const tryBreakStaleLock = (): void => {
     try {
-      const stat = fs.lstatSync(lockPath);
-      if (Date.now() - stat.mtimeMs > LOCK_STALE_MS) {
-        fs.unlinkSync(lockPath);
+      const stale = fs.lstatSync(lockPath);
+      if (!isStale(stale)) return;
+      const claim = `${lockPath}.${stale.ino}-${stale.mtimeMs}.break`;
+      try {
+        fs.closeSync(fs.openSync(claim, "wx", 0o600));
+      } catch {
+        // Another process is breaking it, or died doing so.
+        if (isStale(fs.lstatSync(claim))) fs.unlinkSync(claim);
+        return;
+      }
+      try {
+        const current = fs.lstatSync(lockPath);
+        if (current.ino === stale.ino && current.mtimeMs === stale.mtimeMs) {
+          fs.unlinkSync(lockPath);
+        }
+      } finally {
+        fs.unlinkSync(claim);
       }
     } catch {
-      // Lock disappeared concurrently.
+      // Lock or claim disappeared concurrently.
     }
   };
 
