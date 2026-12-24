@@ -7,6 +7,6 @@
   "testId": "TEST-write-input-other-spellings",
   "note": "normalizeDeleteInput rewrites kb_delete's ids and relationship rows before the delete runs: it works from the call's values alone in code both MCP and the CLI JSON route run, with nothing route specific",
   "statementHash": "sha256:f8e66108d0681320d27a3d2cf1a874027035fc439c35f1f375245b7f975be065",
-  "codeHash": "sha256:796614056b16c7e5b6609e80b048f15fccd8b0d5b5988fed9ce3d1e22d78447f",
-  "recordedAt": "2026-12-23T08:04:47.856Z"
+  "codeHash": "sha256:e8568d3af5a987d718ab309d7f1c15b24aa4c4ee8e851f5ef938ec53da9896f4",
+  "recordedAt": "2026-12-24T09:15:29.741Z"
 }

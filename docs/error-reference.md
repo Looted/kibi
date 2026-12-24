@@ -60,7 +60,7 @@ If `kb_coverage.repairPlan.status` is `partial`, do not execute it as a complete
 
 ## Firm decision edited in place
 
-`kb_upsert` fails with `Entity validation failed: <ID> is a firm decision, so kb_upsert does not change its title, statement, body or firmness in place` when a write changes the claim of a current requirement or ADR whose firmness is `firm` (explicit, or read from a non-agent origin) without citing new human words. `kb_check` reports the same edit made directly on disk as `decision-firm-edited` (compared with `HEAD`). Ask the person who stated the rule. If they agree, either repeat the write with `origin.ref` (or `approval_ref` on a requirement) pointing at their words, or supersede the decision with a new `firmness: firm` one that cites them; otherwise leave it and propose the change. To undo a direct edit, restore the file from `HEAD`. Context sections, tags, status and relationships can be changed without a reference.
+`kb_upsert` fails with `Entity validation failed: <ID> is a firm decision, so kb_upsert does not change its title, statement, body or firmness in place` when a write changes the claim of a current requirement or ADR whose firmness is `firm` (explicit, or read from a non-agent origin) without citing new human words. `kb_check` reports the same edit made directly on disk as `decision-firm-edited` (compared with `HEAD`). Ask the person who stated the rule. If they agree, either repeat the write with `origin.ref` (or `approval_ref` on a requirement) quoting their new words that agree to this change (words already recorded do not), or supersede the decision with a new `firmness: firm` one that cites them; otherwise leave it and propose the change. To undo a direct edit, restore the file from `HEAD`. Context sections, tags, status and relationships can be changed without a reference.
 
 ## Supersede without a reason
 
@@ -97,6 +97,10 @@ The same check applies when the store does not hold the requirement but its file
 ## Semantic advisor clauses must be verbatim fragments of the requirement prose
 
 `kb_compile_intent` and `kb_model` (`mode: "analyze"`) refuse a `clauses` entry that does not occur in the intent or `text`, naming each such clause. Clauses split the prose; they do not restate it. Copy each clause from the prose unchanged (whitespace layout, a leading list marker and closing punctuation may differ), or omit `clauses` to let Kibi split the prose. To change what the requirement says, change the intent itself.
+
+## `semantic_inventory[i] has no span, and its claim_text occurs N times in <field>`
+
+Kibi derives a missing `span` only when the prose states the entry's `claim_text` exactly once. Quote a `claim_text` that occurs once, or send `span: {start, end}` as UTF-8 byte offsets.
 
 ## `semantic_source_field must be '<field>' for the current requirement prose`
 
@@ -209,7 +213,7 @@ Timeout diagnostics include `stage=<name>` and the child PID. The stage is one o
 
 ## Coded tool errors on MCP (`VALIDATION_FAILED` and others)
 
-A tool that rejects its input with a Kibi error code, such as `kb_compile_intent` or `kb_model` mode `analyze` with a `clauses` entry that is not a verbatim fragment of the prose (`VALIDATION_FAILED`), returns `isError: true` with an error envelope in `structuredContent`: `status: "error"` and `error.code`, `error.message`, `error.retryable`. The CLI JSON route prints the same `error` for the same input (exit code 2 for input errors, 1 for operation errors). A plain CLI command that fails with a Kibi error code writes one line to stderr, `Error [<CODE>]: <message>`, and exits 1. Branch on `error.code`, fix the input the message names, and call again; `retryable: false` means the same input fails again. The text content repeats the code: `Tool <name> failed: [<code>] <message>`.
+A tool that rejects its input with a Kibi error code, such as `kb_compile_intent` or `kb_model` mode `analyze` with a `clauses` entry that is not a verbatim fragment of the prose (`VALIDATION_FAILED`), returns `isError: true` with an error envelope in `structuredContent`: `status: "error"` and `error.code`, `error.message`, `error.retryable`. The CLI JSON route prints the same `error` for the same input (exit code 2 for input errors, 1 for operation errors). A plain CLI command that fails with a Kibi error code writes one line to stderr, `Error [<CODE>]: <message>`, and exits 1. Branch on `error.code`, fix the input the message names, and call again; `retryable: false` means the same input fails again. The text content repeats the code: `Tool <name> failed: [<code>] <message>`. When the refusal has a retry that only has to be sent, a second line says what to change: `Retry: send the same input with <field> = <value> and without <field>.` There is no such line when the retry holds a placeholder or a choice still open, is for another operation, or could only be given by repeating long text.
 
 ## Retrying a failed CLI JSON call (`retryable`)
 

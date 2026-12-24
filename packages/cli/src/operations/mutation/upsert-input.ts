@@ -2,6 +2,8 @@ import { VALID_RELATIONSHIP_DIRECTIONS } from "../../extractors/manifest.js";
 import {
   type Reading,
   differingForms,
+  leaveOutDerived,
+  leaveOutDerivedRowFields,
   normalizedOf,
   pathName,
   readCodeFile,
@@ -18,6 +20,7 @@ import {
   ENTITY_TYPES,
 } from "../../public/operations/specs/mutation-schemas.js";
 import entitySchema from "../../public/schemas/entity.js";
+import { GENERATED_SYMBOL_FIELDS } from "./source-authoring.js";
 
 /**
  * The shapes kb_upsert reads as the canonical input it advertises. The `.kb`
@@ -373,6 +376,7 @@ function readRelationshipRows(
 ): void {
   const payload = entityAt(reading, at);
   if (payload === undefined) return;
+  leaveOutDerivedRowFields(reading, [...at, key]);
   const rows = payload[key];
   const entity = entityOf(payload);
   if (entity === undefined || !Array.isArray(rows)) return;
@@ -415,6 +419,8 @@ export function normalizeUpsertInput(
     reading.input.properties = {};
   // kb_record reads this spelling of the call's dropsReason too.
   readForms(reading, ["dropsReason"], [{ path: ["drops_reason"] }]);
+  if (reading.input.type === "symbol")
+    leaveOutDerived(reading, ["properties"], GENERATED_SYMBOL_FIELDS);
   readRelationshipRows(reading, [], "relationships");
   readRelationshipRows(reading, [], "removeRelationships");
   readPlannedFacts(reading);

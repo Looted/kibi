@@ -1,4 +1,5 @@
 import {
+  leaveOutDerivedRowFields,
   normalizedOf,
   readForms,
   readingOf,
@@ -34,6 +35,7 @@ export function normalizeSupersedeInput(
   if (typeof quote === "string" && quote !== "")
     readForms(reading, ["origin", "ref"], [{ path: ["quote"] }]);
   readPlannedFacts(reading);
+  leaveOutDerivedRowFields(reading, ["keep"]);
   const rows = reading.input.keep;
   if (Array.isArray(rows))
     // A row that names its source: target is the manifests' name for to.

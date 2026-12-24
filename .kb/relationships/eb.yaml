@@ -594,3 +594,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-18a58777717d
+  - type: implements
+    from: SYM-input-forms-retry-line
+    to: REQ-mcp-refusal-text-carries-retry
+    created_at: 2026-12-24T09:11:46.189Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-3b5f6f7675dd
+  - type: covered_by
+    from: SYM-input-forms-retry-line
+    to: TEST-refused-calls
+    created_at: 2026-12-24T09:11:46.236Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-a26b804e6b36

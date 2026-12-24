@@ -43,6 +43,7 @@ import {
   publicRejectionCode,
   queryLimitExceededOf,
   retryAction,
+  retryLine,
   retryOf,
 } from "@getkibi/runtime";
 import {
@@ -632,6 +633,12 @@ export function addTool<TProlog>(
       // withToolTimeout installs touch before the operation can report.
       const activity = {} as ToolTimeoutActivity;
       const onProgress = progressReporter(extra, activity);
+      // What the caller sent, for the retry line of a refusal.
+      const sentArgs = Object.fromEntries(
+        Object.entries(businessArgs).filter(
+          ([key]) => !MCP_ONLY_ARGUMENTS.has(key),
+        ),
+      );
       // A field given under another name its contract declares runs under
       // its own name, as on the CLI JSON route.
       if (businessInputSchema !== undefined) {
@@ -918,7 +925,12 @@ export function addTool<TProlog>(
             content: [
               {
                 type: "text",
-                text: `Tool ${name} failed: [${coded.code}] ${coded.message}`,
+                text: [
+                  `Tool ${name} failed: [${coded.code}] ${coded.message}`,
+                  retryLine(name, sentArgs, retryOf(error)),
+                ]
+                  .filter(Boolean)
+                  .join("\n"),
               },
             ],
             structuredContent: envelope,
@@ -1020,7 +1032,14 @@ export function canonicalInputError(
     retryable: false,
     ...(prepared.retryInput === undefined
       ? {}
-      : { retry: retryAction(operation, prepared.retryInput, RETRY_REASON) }),
+      : {
+          retry: retryAction(
+            operation,
+            prepared.retryInput,
+            RETRY_REASON,
+            prepared.retryPartial,
+          ),
+        }),
   });
 }
 

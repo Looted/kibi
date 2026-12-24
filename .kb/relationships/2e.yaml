@@ -433,3 +433,59 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-d503c028aa77
+  - type: validates
+    from: TEST-refused-calls
+    to: SCEN-upsert-derives-claim-span
+    created_at: 2026-12-24T08:53:44.838Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-835e0d04d216
+  - type: validates
+    from: TEST-refused-calls
+    to: SCEN-NEG-upsert-derives-claim-span
+    created_at: 2026-12-24T08:53:44.885Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-d1eaebed6875
+  - type: validates
+    from: TEST-refused-calls
+    to: SCEN-upsert-typed-value-replaces
+    created_at: 2026-12-24T08:53:44.925Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-55640d4a9a37
+  - type: validates
+    from: TEST-refused-calls
+    to: SCEN-NEG-upsert-typed-value-replaces
+    created_at: 2026-12-24T08:53:44.959Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-3fab9047a972
+  - type: validates
+    from: TEST-refused-calls
+    to: SCEN-write-ignores-derived-values
+    created_at: 2026-12-24T08:53:44.981Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-24525db9111d
+  - type: validates
+    from: TEST-refused-calls
+    to: SCEN-NEG-write-ignores-derived-values
+    created_at: 2026-12-24T08:53:45.001Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-581b6d995a8e
+  - type: validates
+    from: TEST-refused-calls
+    to: SCEN-mcp-refusal-text-carries-retry
+    created_at: 2026-12-24T08:53:45.020Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-135505ea4a49
+  - type: validates
+    from: TEST-refused-calls
+    to: SCEN-NEG-mcp-refusal-text-carries-retry
+    created_at: 2026-12-24T08:53:45.038Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-963ac9e5dc17

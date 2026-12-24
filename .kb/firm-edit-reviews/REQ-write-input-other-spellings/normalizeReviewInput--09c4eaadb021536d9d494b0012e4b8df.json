@@ -4,11 +4,11 @@
   "sourceFile": "packages/cli/src/public/operations/review-input.ts",
   "symbol": "normalizeReviewInput",
   "verdict": "keeps",
-  "note": "A test sent for testId is read into the review and listed, flat fields still read into one review, and differing values are refused.",
+  "note": "staged inside every review is read as the call's staged and listed; reviews or a call that differ are refused, naming both.",
   "statementHash": "sha256:13440c47ee63ac0be8d7fd9f1426bb1bf1656f5bc0a2584f260203e0637e9e76",
-  "codeHash": "sha256:ec6b452aecdea523395c275dd84ed87d3e6eb87c03155989e119f5a001c99a87",
-  "startLine": 35,
-  "endLine": 94,
-  "codeLines": 55,
-  "recordedAt": "2026-12-24T01:22:33.806Z"
+  "codeHash": "sha256:d9ab06989beb36a9db7a1b4f1c9328c7a54e43f2157b21609f0bf2e6fa9f3521",
+  "startLine": 60,
+  "endLine": 120,
+  "codeLines": 56,
+  "recordedAt": "2026-12-24T09:15:58.835Z"
 }

@@ -1,0 +1,15 @@
+{
+  "test_id": "TEST-refused-calls",
+  "steps": [
+    [
+      "bun",
+      "test",
+      "--timeout",
+      "300000",
+      "--isolate",
+      "--max-concurrency=1",
+      "./packages/mcp/tests/server/refused-calls-consumer.test.ts",
+      "./packages/cli/tests/operations/refused-calls.test.ts"
+    ]
+  ]
+}

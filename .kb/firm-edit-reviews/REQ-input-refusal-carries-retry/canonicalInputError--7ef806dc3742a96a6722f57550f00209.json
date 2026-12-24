@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "requirementId": "REQ-input-refusal-carries-retry",
+  "sourceFile": "packages/mcp/src/server/tools.ts",
+  "symbol": "canonicalInputError",
+  "verdict": "keeps",
+  "note": "The rejection lists the same errors and carries the same retry input, now with that mark passed along.",
+  "statementHash": "sha256:fcb4e7e59e607a64640bed260d2f105074d1c19a0c24bdee8b26429ebbc62cb2",
+  "codeHash": "sha256:5cf543c58f025591135ec14df5b1f6fca7d7f41e5c40828f00866d472a3590c3",
+  "startLine": 1012,
+  "endLine": 1044,
+  "recordedAt": "2026-12-24T09:15:58.835Z"
+}

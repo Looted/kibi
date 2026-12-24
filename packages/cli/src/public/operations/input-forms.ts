@@ -67,6 +67,44 @@ export function normalizedOf(reading: Reading): NormalizedInput {
   };
 }
 
+/** What Kibi records on a relationship row and returns with it. */
+const DERIVED_ROW_FIELDS = ["created_at", "created_by", "source", "id"];
+
+/**
+ * Leave out of the object at `at` each of `fields`: a value Kibi derives
+ * itself and returns, sent back. A sent one never replaces the derived one.
+ */
+export function leaveOutDerived(
+  reading: Reading,
+  at: readonly string[],
+  fields: readonly string[],
+): void {
+  const holder = heldAt(reading.input, at);
+  if (!isRecord(holder)) return;
+  for (const field of fields) {
+    if (!Object.hasOwn(holder, field)) continue;
+    delete holder[field];
+    reading.applied.push(
+      `${pathName([...at, field])} ignored: Kibi derives it`,
+    );
+  }
+}
+
+/**
+ * {@link leaveOutDerived} for each row of the list at `at` that names both
+ * ends. In a row that does not, `source` may be meant as one of them.
+ */
+export function leaveOutDerivedRowFields(
+  reading: Reading,
+  at: readonly string[],
+): void {
+  const rows = heldAt(reading.input, at);
+  if (!Array.isArray(rows)) return;
+  for (const [index, row] of rows.entries())
+    if (typeof row?.from === "string" && typeof row.to === "string")
+      leaveOutDerived(reading, [...at, String(index)], DERIVED_ROW_FIELDS);
+}
+
 /** The names a code location's file goes by: kb_record's, kb_upsert's, path. */
 const CODE_FILE_NAMES = ["file", "sourceFile", "path"] as const;
 
@@ -400,7 +438,7 @@ function unauthoredNames(type: unknown): string[] {
  */
 function unauthoredLines(
   payload: unknown,
-  written: readonly string[],
+  written: readonly string[] | undefined,
   prefix = "",
 ): string[] {
   if (!isRecord(payload) || !isRecord(payload.properties)) return [];
@@ -410,7 +448,7 @@ function unauthoredLines(
       const value = properties[name];
       return Array.isArray(value)
         ? value.length > 0
-        : value !== undefined && !written.includes(value as string);
+        : value !== undefined && !written?.includes(value as string);
     })
     .map(
       (name) =>
@@ -434,8 +472,8 @@ function unkeptProperties(
   };
   // A dry run records nothing.
   if (dryRun === true) return [];
-  const writes = (data?.sourceWrites ?? []) as readonly { path: string }[];
-  const written = writes.map((write) => write.path);
+  const writes = data?.sourceWrites as readonly { path: string }[] | undefined;
+  const written = writes?.map((write) => write.path);
   const facts = Array.isArray(plannedFacts) ? plannedFacts : [];
   // kb_supersede writes its planned facts only with the plan's hash.
   const replaces = (sent as { from?: unknown }).from !== undefined;
@@ -592,6 +630,65 @@ function shows(message: string, { path, value }: Leaf): boolean {
       return true;
   }
   return false;
+}
+
+/** A retry line names no value longer than this, and is no longer than three. */
+const RETRY_VALUE_CHARS = 200;
+
+type Change = Readonly<{ path: readonly string[]; value?: unknown }>;
+
+/** Where `retry` differs from `sent`; a change with no value removes. */
+function changesOf(
+  sent: unknown,
+  retry: unknown,
+  path: readonly string[],
+): Change[] {
+  if (isDeepStrictEqual(sent, retry)) return [];
+  const nested =
+    (isRecord(sent) && isRecord(retry)) ||
+    (Array.isArray(sent) &&
+      Array.isArray(retry) &&
+      sent.length === retry.length);
+  if (!nested) return [{ path, value: retry }];
+  const before = sent as Record<string, unknown>;
+  const after = retry as Record<string, unknown>;
+  return Object.keys({ ...before, ...after }).flatMap((key) =>
+    changesOf(before[key], after[key], [...path, key]),
+  );
+}
+
+/**
+ * The line that says what to change in the input `sent` to `operation` to
+ * send its retry, for a reader who sees only the refusal's text. Undefined
+ * unless that is all there is to do: no retry, one for another operation or
+ * that leaves something to fix or judge, a placeholder to fill, or a change
+ * too long to say without repeating the caller's prose.
+ */
+export function retryLine(
+  operation: string,
+  sent: Readonly<Record<string, unknown>>,
+  retry: RetryAction | undefined,
+): string | undefined {
+  if (retry?.operation !== operation || retry.partial === true) return;
+  const set: string[] = [];
+  const removed: string[] = [];
+  for (const { path, value } of changesOf(sent, retry.input, [])) {
+    if (value === undefined) {
+      removed.push(pathName(path));
+      continue;
+    }
+    const json = JSON.stringify(value);
+    if (json.length > RETRY_VALUE_CHARS || /"<[^"]*>"/.test(json)) return;
+    set.push(`${pathName(path)} = ${json}`);
+  }
+  const changes = [
+    ...(set.length > 0 ? [`with ${set.join(", ")}`] : []),
+    ...(removed.length > 0 ? [`without ${removed.join(", ")}`] : []),
+  ].join(" and ");
+  const line = `Retry: send the same input ${changes}.`;
+  return changes === "" || line.length > 3 * RETRY_VALUE_CHARS
+    ? undefined
+    : line;
 }
 
 /** Every text `value` holds, one to a line, as {@link leftOutLine} reads it. */

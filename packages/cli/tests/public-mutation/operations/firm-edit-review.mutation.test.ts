@@ -1652,7 +1652,7 @@ describe("executeReviewFirmEdit", () => {
     );
     write(root, ".kb/requirements/REQ-free.md", requirement("REQ-free"));
     expect(await refusal(root, [entry({ requirementId: "REQ-free" })])).toBe(
-      'expireKey in src/keys.ts does not implement REQ-free. No symbol in src/keys.ts implements REQ-free.\nThe retry does not keep every value you sent. Left out or replaced: reviews[0].symbol = "expireKey".',
+      'expireKey in src/keys.ts does not implement REQ-free. No symbol in src/keys.ts implements REQ-free. The commit gate asks for a firm-edit review only where a symbol links to it, so send no firm-edit review for this file; if code here does implement it, first add its implements link with kb_upsert (type symbol), then review.\nThe retry does not keep every value you sent. Left out or replaced: reviews[0].symbol = "expireKey".',
     );
   });
 
@@ -1937,7 +1937,7 @@ describe("executeReviewFirmEdit: contradicted and holds", () => {
         ...extra,
       });
     expect(await refusal(root, [holds({ requestQuote: "Keep it." })])).toBe(
-      "No open contradiction of REQ-key-expiry is recorded for expireKey in src/keys.ts; holds confirms one that is.",
+      `No open contradiction of REQ-key-expiry is recorded for expireKey in src/keys.ts; holds confirms one that is. If the code contradicts REQ-key-expiry, record that first and then send holds with the person's words: kb_review_firm_edit {"reviews":[{"requirementId":"REQ-key-expiry","sourceFile":"src/keys.ts","symbol":"expireKey","verdict":"contradicted","note":"<what in the code contradicts it>","statementVersion":"${firmEditStatementVersion(STATEMENT)}"}]}. REQ-key-expiry [statement version ${firmEditStatementVersion(STATEMENT)}]: ${STATEMENT} If nothing contradicts it, no holds is due: record keeps or changes.`,
     );
     await executeReviewFirmEdit(
       { reviews: [contradicted()] },
@@ -2059,5 +2059,77 @@ describe("what a review's verdict does not record", () => {
       line("statementVersion", "holds"),
       line("testId", "holds"),
     ]);
+  });
+});
+
+describe("a statement version at another length", () => {
+  const hash = firmEditStatementHash(STATEMENT);
+  const hex = hash.slice("sha256:".length);
+
+  test("any prefix of the current hash at least as long as the version attests", async () => {
+    for (const statementVersion of [
+      hex.slice(0, VERSION.length + 1),
+      hex,
+      hex.toUpperCase(),
+      hash,
+      `sha256:${VERSION}`,
+    ]) {
+      const root = workspace();
+      await executeReviewFirmEdit(
+        { reviews: [entry({ statementVersion })] },
+        context(root),
+        deps,
+      );
+      expect(existsSync(path.join(root, receiptFile("expireKey")))).toBe(true);
+    }
+  });
+
+  test("a shorter prefix, another hash or other text does not", async () => {
+    const root = workspace();
+    for (const statementVersion of [
+      hex.slice(0, VERSION.length - 1),
+      `${hex.slice(0, -1)}${hex.endsWith("0") ? "1" : "0"}`,
+      `${hex}0`,
+      `md5:${hex}`,
+      `${VERSION} sha256:`,
+    ]) {
+      expect(
+        await refusal(root, [entry({ statementVersion })]),
+        statementVersion,
+      ).toContain("which is not the current statement's");
+    }
+    expect(existsSync(path.join(root, receiptFile("expireKey")))).toBe(false);
+  });
+});
+
+describe("a reviews retry is never all the caller has to do", () => {
+  const retryOfReviews = async (reviews: FirmEditReviewEntry[]) =>
+    (
+      (await executeReviewFirmEdit(
+        { reviews },
+        context(workspace()),
+        deps,
+      ).catch((failure: unknown) => failure)) as KbRejection
+    ).retry;
+
+  test("a filled-in statement version or placeholder is still the caller's", async () => {
+    for (const review of [
+      entry({ statementVersion: undefined }),
+      entry({ note: " " }),
+    ])
+      expect((await retryOfReviews([review]))?.partial).toBe(true);
+  });
+
+  test("a symbol nothing implements in the file says no review is due", async () => {
+    const root = workspace();
+    write(root, "src/plain.ts", "export function plain() {}\n");
+    expect(
+      await refusal(root, [entry({ sourceFile: "src/plain.ts" })], {
+        ...deps,
+        symbolsOf: async () => [],
+      }),
+    ).toContain(
+      "No symbol in src/plain.ts implements REQ-key-expiry. The commit gate asks for a firm-edit review only where a symbol links to it, so send no firm-edit review for this file; if code here does implement it, first add its implements link with kb_upsert (type symbol), then review.",
+    );
   });
 });

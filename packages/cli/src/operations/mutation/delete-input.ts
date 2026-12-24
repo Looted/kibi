@@ -1,6 +1,7 @@
 import type { ErrorObject } from "ajv";
 
 import {
+  leaveOutDerivedRowFields,
   normalizedOf,
   readForms,
   readingOf,
@@ -37,6 +38,7 @@ export function normalizeDeleteInput(
       reading.applied.push(`empty ${empty} read as absent`);
     }
   }
+  leaveOutDerivedRowFields(reading, ["relationships"]);
   const rows = reading.input.relationships;
   if (Array.isArray(rows))
     // A row that names its source: target is the manifests' name for to.

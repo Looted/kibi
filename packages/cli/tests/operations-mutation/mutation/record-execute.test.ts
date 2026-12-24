@@ -1980,3 +1980,71 @@ describe("kb_record with a dropsReason", () => {
     expect(JSON.stringify(result.content)).not.toContain("Read as");
   });
 });
+
+describe("a documentation page as code", () => {
+  const refusalOf = async (code: { file: string; symbol?: string }) => {
+    const { deps: fake, calls } = deps();
+    const error = (await executeRecord(
+      { ...INPUT, code: [code] },
+      CONTEXT,
+      fake,
+    ).catch((failure: unknown) => failure)) as KbRejection;
+    expect(calls.upserts).toEqual([]);
+    return error;
+  };
+
+  test("is refused with the call that records the rule without code", async () => {
+    for (const file of [
+      "a.md",
+      "a.MDX",
+      "a.markdown",
+      "a.rst",
+      "a.adoc",
+      "a.txt",
+    ]) {
+      for (const code of [{ file }, { file, symbol: "Heading" }]) {
+        const error = await refusalOf(code);
+        expect(error.issues).toEqual([
+          { rule: "record_code_symbol_required", field: "code" },
+        ]);
+        expect(error.message).toStartWith(
+          `kb_record code[0]: ${file} is a documentation page, which has no declaration to link. Record a rule that governs a page without code, naming the page in the statement: kb_upsert {"type":"req","id":"REQ-keys-rotate-yearly`,
+        );
+        expect(error.message).toContain(
+          `","properties":{"title":"<title>","status":"open","semantic_text":"<the rule>"},"why":"<why>"}; a person's rule also takes properties.origin {"kind":"human","ref":"<their words>"}. Use kb_record when code implements the rule.`,
+        );
+        expect(error.retry?.input.code).toEqual([
+          {
+            file: "<a file with code that implements it>",
+            symbol: "<the declaration that implements it>",
+          },
+        ]);
+      }
+    }
+  });
+
+  test("a file only named like one is judged by its declarations", async () => {
+    const declarations = async (file: string) => ({
+      file,
+      names: ["only"],
+      resolves: () => true,
+    });
+    for (const file of ["a.md.ts", "src/txt"]) {
+      const { deps: fake, calls } = deps({ declarations });
+      await executeRecord(
+        { ...INPUT, code: [{ file, symbol: "only" }] },
+        CONTEXT,
+        fake,
+      ).catch(() => undefined);
+      expect(calls.upserts).toHaveLength(1);
+    }
+    // A page that does declare something is linked as named.
+    const { deps: fake, calls } = deps({ declarations });
+    await executeRecord(
+      { ...INPUT, code: [{ file: "a.md", symbol: "only" }] },
+      CONTEXT,
+      fake,
+    ).catch(() => undefined);
+    expect(calls.upserts).toHaveLength(1);
+  });
+});

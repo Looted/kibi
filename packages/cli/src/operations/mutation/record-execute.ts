@@ -622,6 +622,17 @@ async function testProblem(
   };
 }
 
+/** A documentation page, by its file name. */
+const DOCUMENTATION_PAGE = /\.(?:md|mdx|markdown|rst|adoc|txt)$/i;
+
+/** Whether an entry names no declaration, or a file that may hold none. */
+function needsDeclarationCheck(entry: {
+  file: string;
+  symbol?: string | undefined;
+}): boolean {
+  return entry.symbol === undefined || DOCUMENTATION_PAGE.test(entry.file);
+}
+
 /**
  * Every code entry names a declaration. One that names only a file is
  * refused, never linked to a declaration Kibi picked: the retry carries a
@@ -635,7 +646,8 @@ export async function codeProblems(
 ): Promise<Problem[]> {
   const problems: Problem[] = [];
   for (const [index, entry] of input.code.entries()) {
-    if (entry.symbol !== undefined) continue;
+    if (!needsDeclarationCheck(entry)) continue;
+    const page = DOCUMENTATION_PAGE.test(entry.file);
     let declared: FileDeclarations;
     try {
       declared = await deps.declarations(entry.file, id, context);
@@ -656,6 +668,19 @@ export async function codeProblems(
       });
       continue;
     }
+    if (page && declared.names.length === 0) {
+      problems.push({
+        message: `kb_record code[${index}]: ${declared.file} is a documentation page, which has no declaration to link. Record a rule that governs a page without code, naming the page in the statement: kb_upsert {"type":"req","id":"${id}","properties":{"title":"<title>","status":"open","semantic_text":"<the rule>"},"why":"<why>"}; a person's rule also takes properties.origin {"kind":"human","ref":"<their words>"}. Use kb_record when code implements the rule.`,
+        issue: { rule: "record_code_symbol_required", field: "code" },
+        fix: (canonical) =>
+          codeWith(canonical, index, {
+            file: placeholder("a file with code that implements it"),
+            symbol: placeholder("the declaration that implements it"),
+          }),
+      });
+      continue;
+    }
+    if (entry.symbol !== undefined) continue;
     problems.push({
       message: `kb_record code[${index}] names ${declared.file} without a symbol, and kb_record never picks the declaration for you. ${
         declared.names.length === 0
@@ -888,7 +913,7 @@ async function recordNormalized(
     [
       ...(quote === undefined ? [] : [quote]),
       ...(test === undefined ? [] : [test]),
-      ...(input.code.some((entry) => entry.symbol === undefined)
+      ...(input.code.some(needsDeclarationCheck)
         ? await codeProblems(input, await ensureId(), context, deps)
         : []),
     ],

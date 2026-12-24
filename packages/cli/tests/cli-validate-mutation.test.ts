@@ -370,6 +370,7 @@ describe("a refusal of input with a recovery contract", () => {
     };
     const input = { name: "a", rows: [{ label: "one" }] };
     expect(prepareOperationInput(input, formSchema(), recovery)).toStrictEqual({
+      retryPartial: true,
       valid: false,
       errors: [
         "label is given twice.",
@@ -420,5 +421,45 @@ describe("the parts of a refusal", () => {
     expect(result).toMatchObject({
       issues: [{ rule: "input_given_twice", field: "rows.a1.2b" }],
     });
+  });
+});
+
+describe("whether a retry is all the caller has to do", () => {
+  const partialOf = (input: unknown, recovery: object) => {
+    const result = prepareOperationInput(input, formSchema(), recovery);
+    return result.valid ? undefined : result.retryPartial;
+  };
+
+  test("a retry the schema takes is whole", () => {
+    expect(partialOf({ name: "a", extra: "x" }, {})).toBe(false);
+  });
+
+  test("a retry the schema still refuses is partial", () => {
+    expect(partialOf({ name: "a", extra: "x", size: "big" }, {})).toBe(true);
+  });
+
+  test("a retry is judged as the next call would read it", () => {
+    const normalize = (input: Record<string, unknown>) => {
+      const { alias, ...rest } = input;
+      return {
+        input: alias === undefined ? input : { ...rest, name: alias },
+        applied: [],
+      };
+    };
+    expect(
+      partialOf(
+        { extra: "x" },
+        { normalize, refineRetry: () => ({ alias: "a" }) },
+      ),
+    ).toBe(false);
+  });
+
+  test("a field given twice leaves the choice to the caller", () => {
+    const normalize = (input: Record<string, unknown>) => ({
+      input,
+      applied: [],
+      conflicts: [{ path: ["name"], message: "name is given twice" }],
+    });
+    expect(partialOf({ name: "a" }, { normalize })).toBe(true);
   });
 });

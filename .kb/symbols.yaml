@@ -68542,3 +68542,117 @@ symbols:
         target: TEST-kibi-pending-receipt-committed-elsewhere
       - type: implements
         target: REQ-kibi-pending-receipt-committed-elsewhere
+  - id: SYM-test-refused-calls
+    title: Refused calls agents send are accepted or explained suite
+    status: active
+    sourceFile: packages/mcp/tests/server/refused-calls-consumer.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-24T08:54:06.802Z
+    relationships:
+      - type: executable_for
+        target: TEST-refused-calls
+  - id: SYM-cli-validate-prepared-input-result
+    title: PreparedInputResult
+    status: active
+    sourceFile: packages/cli/src/cli-validate.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-24T09:11:08.556Z
+  - id: SYM-omitted-properties-typed-value-fields
+    title: TYPED_VALUE_FIELDS
+    status: active
+    sourceFile: packages/cli/src/operations/mutation/omitted-properties.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-24T09:11:13.273Z
+  - id: SYM-operations-input-recovery-retry-action
+    title: RetryAction
+    status: active
+    sourceFile: packages/cli/src/public/operations/input-recovery.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-24T09:11:17.723Z
+  - id: SYM-omitted-properties-with-replaced-value-type
+    title: withReplacedValueType
+    status: active
+    sourceFile: packages/cli/src/operations/mutation/omitted-properties.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-24T09:11:22.235Z
+    relationships:
+      - type: covered_by
+        target: TEST-refused-calls
+      - type: implements
+        target: REQ-upsert-typed-value-replaces
+  - id: SYM-omitted-properties-with-stored-omitted-properties
+    title: withStoredOmittedProperties
+    status: active
+    sourceFile: packages/cli/src/operations/mutation/omitted-properties.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-24T09:11:27.282Z
+    relationships:
+      - type: covered_by
+        target: TEST-refused-calls
+      - type: implements
+        target: REQ-upsert-typed-value-replaces
+  - id: SYM-requirement-semantics-with-claim-spans
+    title: withClaimSpans
+    status: active
+    sourceFile: packages/cli/src/operations/mutation/requirement-semantics.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-24T09:11:31.577Z
+    relationships:
+      - type: covered_by
+        target: TEST-refused-calls
+      - type: implements
+        target: REQ-upsert-derives-claim-span
+  - id: SYM-input-forms-leave-out-derived
+    title: leaveOutDerived
+    status: active
+    sourceFile: packages/cli/src/public/operations/input-forms.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-24T09:11:36.116Z
+    relationships:
+      - type: covered_by
+        target: TEST-refused-calls
+      - type: implements
+        target: REQ-write-ignores-derived-values
+  - id: SYM-input-forms-leave-out-derived-row-fields
+    title: leaveOutDerivedRowFields
+    status: active
+    sourceFile: packages/cli/src/public/operations/input-forms.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-24T09:11:40.384Z
+    relationships:
+      - type: covered_by
+        target: TEST-refused-calls
+      - type: implements
+        target: REQ-write-ignores-derived-values
+  - id: SYM-input-forms-retry-line
+    title: retryLine
+    status: active
+    sourceFile: packages/cli/src/public/operations/input-forms.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-24T09:11:44.683Z
+    relationships:
+      - type: covered_by
+        target: TEST-refused-calls
+      - type: implements
+        target: REQ-mcp-refusal-text-carries-retry

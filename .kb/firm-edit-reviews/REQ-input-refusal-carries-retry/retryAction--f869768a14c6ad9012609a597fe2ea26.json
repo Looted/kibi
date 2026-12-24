@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "requirementId": "REQ-input-refusal-carries-retry",
+  "sourceFile": "packages/cli/src/public/operations/input-recovery.ts",
+  "symbol": "retryAction",
+  "verdict": "keeps",
+  "note": "The retry input is built and size-bounded as before; a mark saying it needs more work is added beside it.",
+  "statementHash": "sha256:fcb4e7e59e607a64640bed260d2f105074d1c19a0c24bdee8b26429ebbc62cb2",
+  "codeHash": "sha256:dd862a6f99b22f8f189f1485b751206fedef0918a9effceaf72a93c03dfb943f",
+  "startLine": 86,
+  "endLine": 95,
+  "recordedAt": "2026-12-24T09:15:58.835Z"
+}

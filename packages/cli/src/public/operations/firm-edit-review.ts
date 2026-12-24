@@ -501,7 +501,7 @@ async function reviewedCode(input: {
   return refuse(
     `${name} in ${sourceFile} does not implement ${requirementId}. ${
       names.length === 0
-        ? `No symbol in ${sourceFile} implements ${requirementId}.`
+        ? `No symbol in ${sourceFile} implements ${requirementId}. The commit gate asks for a firm-edit review only where a symbol links to it, so send no firm-edit review for this file; if code here does implement it, first add its implements link with kb_upsert (type symbol), then review.`
         : `Symbols there that implement it: ${names.join(", ")}.`
     }`,
     "symbol",
@@ -518,6 +518,45 @@ function readWorkspaceText(absolute: string): string | undefined {
     // A missing or unreadable file has no text.
   }
   return undefined;
+}
+
+/**
+ * Whether `given` names the current statement: its hash, with or without the
+ * algorithm prefix, or a prefix of it at least as long as the shown version.
+ */
+function namesStatement(given: string | undefined, statement: string): boolean {
+  const hex = given?.toLowerCase().replace(/^sha256:/, "") ?? "";
+  return (
+    hex.length >= firmEditStatementVersion(statement).length &&
+    firmEditStatementHash(statement).startsWith(`sha256:${hex}`)
+  );
+}
+
+/**
+ * The refusal of a holds review with no contradiction to confirm: the call
+ * that records one first, and the statement it has to judge.
+ */
+function nothingToConfirm(
+  review: Readonly<{
+    requirementId: string;
+    sourceFile: string;
+    symbol: string;
+  }>,
+  statement: string,
+  version: string,
+): string {
+  const { requirementId, sourceFile, symbol } = review;
+  const first = {
+    reviews: [
+      {
+        ...review,
+        verdict: "contradicted",
+        note: "<what in the code contradicts it>",
+        statementVersion: version,
+      },
+    ],
+  };
+  return `No open contradiction of ${requirementId} is recorded for ${symbol} in ${sourceFile}; holds confirms one that is. If the code contradicts ${requirementId}, record that first and then send holds with the person's words: kb_review_firm_edit ${JSON.stringify(first)}. ${requirementId} [statement version ${version}]: ${statement.replace(/\s+/g, " ").trim()} If nothing contradicts it, no holds is due: record keeps or changes.`;
 }
 
 async function planReceipt(
@@ -598,7 +637,7 @@ async function planReceipt(
   const verdict = entry.verdict;
   const unattested =
     (verdict === "keeps" || verdict === "contradicted") &&
-    given?.toLowerCase() !== version
+    !namesStatement(given, statement)
       ? { statement, version, ...(given ? { given } : {}) }
       : undefined;
   if (verdict === "keeps") {
@@ -670,6 +709,14 @@ async function planReceipt(
             }),
           )
         : [];
+    if (verdict === "holds" && open === undefined)
+      refuse(
+        nothingToConfirm(
+          { requirementId, sourceFile, symbol: name },
+          statement,
+          version,
+        ),
+      );
     if (histories.length > 0)
       refuseUnansweredConflict(
         histories,
@@ -682,10 +729,6 @@ async function planReceipt(
       refuse(
         `A holds review of ${name} for ${requirementId} needs requestQuote: the person's own words that ${requirementId} holds as stated.`,
         "requestQuote",
-      );
-    if (verdict === "holds" && open === undefined)
-      refuse(
-        `No open contradiction of ${requirementId} is recorded for ${name} in ${sourceFile}; holds confirms one that is.`,
       );
     return {
       path: contradictionPath,
@@ -1070,6 +1113,8 @@ export function reviewsRetry(
         "kb_review_firm_edit",
         { ...whole, reviews: all },
         REVIEWS_RETRY_REASON,
+        // Every change leaves something to fill in or to judge first.
+        true,
       )
     : undefined;
 }

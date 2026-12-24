@@ -4,10 +4,10 @@
   "sourceFile": "packages/cli/src/operations/supersede/input.ts",
   "symbol": "normalizeSupersedeInput",
   "verdict": "keeps",
-  "note": "rationale, drops_reason, semantic_text, saidBy and quote are read as the canonical fields and listed, giving the canonical plan; no approval is added and differing values are refused.",
+  "note": "Other spellings are read and listed as before; derived row fields are left out and listed, and differing forms stay refused.",
   "statementHash": "sha256:13440c47ee63ac0be8d7fd9f1426bb1bf1656f5bc0a2584f260203e0637e9e76",
-  "codeHash": "sha256:083ec09bb9ab28e9c919dfa508f0c5ed6170a4f96bc63b7b1ff0687eccde6b93",
-  "startLine": 12,
-  "endLine": 46,
-  "recordedAt": "2026-12-24T02:09:43.612Z"
+  "codeHash": "sha256:a2c81a2f9e64b70fc9a97e1ad15e10f688cfa125e52f76bd7cb7fec0ad54dc4c",
+  "startLine": 13,
+  "endLine": 48,
+  "recordedAt": "2026-12-24T09:15:58.835Z"
 }

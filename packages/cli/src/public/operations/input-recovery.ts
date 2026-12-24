@@ -18,6 +18,11 @@ export type RetryAction = Readonly<{
   operation: string;
   input: Readonly<Record<string, unknown>>;
   reason: string;
+  /**
+   * Sending it unchanged is not all the caller has to do: it leaves something
+   * to fix or to judge first.
+   */
+  partial?: boolean;
 }>;
 
 /** Canonical input, and what was rewritten to get there. */
@@ -83,10 +88,10 @@ export function retryAction(
   operation: string,
   input: Readonly<Record<string, unknown>>,
   reason: string,
+  partial = false,
 ): RetryAction | undefined {
-  return JSON.stringify(input).length > RETRY_MAX_CHARS
-    ? undefined
-    : { operation, input, reason };
+  if (JSON.stringify(input).length > RETRY_MAX_CHARS) return undefined;
+  return { operation, input, reason, ...(partial ? { partial } : {}) };
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {

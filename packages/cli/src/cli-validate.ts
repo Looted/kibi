@@ -39,6 +39,8 @@ export type PreparedInputResult =
        * missing value; absent when nothing could be fixed.
        */
       readonly retryInput?: Readonly<Record<string, unknown>>;
+      /** `retryInput` still leaves something for the caller to fix. */
+      readonly retryPartial?: boolean;
     };
 
 function isObject(value: unknown): value is Record<string, unknown> {
@@ -166,7 +168,16 @@ export function prepareOperationInput(
         })),
         ...schemaIssues(validator.errors),
       ],
-      ...(retryInput !== undefined ? { retryInput } : {}),
+      ...(retryInput === undefined
+        ? {}
+        : {
+            retryInput,
+            // A field given twice is the caller's to settle, and a retry the
+            // schema still refuses is not the whole fix.
+            retryPartial:
+              conflicts.length > 0 ||
+              !validator(recovery?.normalize?.(retryInput).input ?? retryInput),
+          }),
     };
   }
 

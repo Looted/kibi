@@ -1,5 +1,8 @@
 import { describe, expect, test } from "bun:test";
-import { withStoredOmittedProperties } from "../../../src/operations/mutation/omitted-properties.js";
+import {
+  withReplacedValueType,
+  withStoredOmittedProperties,
+} from "../../../src/operations/mutation/omitted-properties.js";
 import type {
   StoredEntity,
   StoredEntityLookup,
@@ -128,5 +131,80 @@ describe("withStoredOmittedProperties", () => {
         await withStoredOmittedProperties(original, lookupOf(stored)),
       ).toBe(original);
     }
+  });
+});
+
+describe("a typed value of another type", () => {
+  const fact = (properties?: Record<string, unknown>, type = "fact") =>
+    ({ type, id: "F-1", properties }) as UpsertInput;
+  const stored = { type: "fact", value_type: "bool", value_bool: false };
+  const fields = {
+    value_string: ["string", "a"],
+    value_int: ["int", 0],
+    value_number: ["number", 1.5],
+    value_bool: ["bool", true],
+    value_set: ["set", ["a"]],
+  } as const;
+
+  test("brings the value_type of the value sent", async () => {
+    for (const [field, [type, value]] of Object.entries(fields)) {
+      const sent = fact({ [field]: value });
+      const other =
+        field === "value_int" ? { value_bool: false } : { value_int: 1 };
+      expect(await withReplacedValueType(sent, lookupOf(other))).toStrictEqual({
+        input: fact({ [field]: value, value_type: type }),
+        filled: ["value_type"],
+      });
+    }
+  });
+
+  test("is read from the plan before the store", async () => {
+    const lookup = lookupOf({ value_int: 1 });
+    const result = await withReplacedValueType(fact({ value_int: 2 }), lookup, {
+      entities: new Map([["F-1", stored]]),
+      relationships: [],
+    });
+    expect(result.filled).toEqual(["value_type"]);
+    expect(lookup.calls).toBe(0);
+  });
+
+  test("changes nothing else", async () => {
+    for (const [input, held] of [
+      [fact({ value_int: 0 }, "req"), stored],
+      [fact({ title: "t" }), stored],
+      [fact(), stored],
+      [fact({ value_int: 0, value_set: ["a"] }), stored],
+      [fact({ value_int: 0, value_type: "bool" }), stored],
+      [fact({ value_int: 0 }), { value_int: 1, value_bool: null }],
+      [fact({ value_int: 0 }), undefined],
+    ] as const) {
+      const result = await withReplacedValueType(
+        input,
+        lookupOf(held as never),
+      );
+      expect(result.input).toBe(input);
+      expect(result.filled).toEqual([]);
+    }
+  });
+
+  test("the stored value is not inherited beside the one sent", async () => {
+    const held = { ...stored, unit: "days" };
+    expect(
+      (
+        await withStoredOmittedProperties(
+          fact({ value_int: 0 }),
+          lookupOf(held),
+        )
+      ).properties,
+    ).toEqual({ value_type: "bool", unit: "days", value_int: 0 });
+    expect(
+      (await withStoredOmittedProperties(fact({ title: "t" }), lookupOf(held)))
+        .properties,
+    ).toEqual({
+      ...stored,
+      type: undefined,
+      unit: "days",
+      title: "t",
+    } as never);
   });
 });

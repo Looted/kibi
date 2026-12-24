@@ -685,3 +685,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-ec1c891e83fe
+  - type: executable_for
+    from: SYM-test-refused-calls
+    to: TEST-refused-calls
+    created_at: 2026-12-24T08:54:08.633Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-47476f24194b

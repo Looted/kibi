@@ -6,6 +6,6 @@
   "verdict": "not_applicable",
   "note": "normalizeSupersedeInput reads kb_supersede's fields from the other writes' names before validation: it writes no kb_search row and adds no next action, so nothing it produces can be listed twice",
   "statementHash": "sha256:70a91fc58aa794130bc173de5054af72d679560989168ed6200a16d06a3e2b9e",
-  "codeHash": "sha256:083ec09bb9ab28e9c919dfa508f0c5ed6170a4f96bc63b7b1ff0687eccde6b93",
-  "recordedAt": "2026-12-24T02:09:27.147Z"
+  "codeHash": "sha256:a2c81a2f9e64b70fc9a97e1ad15e10f688cfa125e52f76bd7cb7fec0ad54dc4c",
+  "recordedAt": "2026-12-24T09:15:29.741Z"
 }

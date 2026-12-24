@@ -6,6 +6,6 @@
   "verdict": "not_applicable",
   "note": "normalizeSupersedeInput reads kb_supersede's fields from the other writes' names before validation: it is a helper inside operations that already declare their budget, and it adds no operation to the catalog",
   "statementHash": "sha256:d8d7ae1636def8d5954d2f3fc262868512675cb90c4d43166516068913497ea9",
-  "codeHash": "sha256:083ec09bb9ab28e9c919dfa508f0c5ed6170a4f96bc63b7b1ff0687eccde6b93",
-  "recordedAt": "2026-12-24T02:09:27.147Z"
+  "codeHash": "sha256:a2c81a2f9e64b70fc9a97e1ad15e10f688cfa125e52f76bd7cb7fec0ad54dc4c",
+  "recordedAt": "2026-12-24T09:15:29.741Z"
 }

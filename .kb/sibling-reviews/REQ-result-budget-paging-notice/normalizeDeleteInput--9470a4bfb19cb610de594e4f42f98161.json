@@ -6,6 +6,6 @@
   "verdict": "not_applicable",
   "note": "normalizeDeleteInput rewrites kb_delete's ids and relationship rows before the delete runs: it serves write inputs and write results, which are never paged or cut to rows",
   "statementHash": "sha256:0cf992a9782cb3761bf799cde74c95d7d94768de099ac3a300986dde2589381c",
-  "codeHash": "sha256:796614056b16c7e5b6609e80b048f15fccd8b0d5b5988fed9ce3d1e22d78447f",
-  "recordedAt": "2026-12-23T08:04:47.856Z"
+  "codeHash": "sha256:e8568d3af5a987d718ab309d7f1c15b24aa4c4ee8e851f5ef938ec53da9896f4",
+  "recordedAt": "2026-12-24T09:15:29.741Z"
 }

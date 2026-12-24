@@ -4,11 +4,11 @@
   "sourceFile": "packages/cli/src/public/operations/firm-edit-review.ts",
   "symbol": "reviewsRetry",
   "verdict": "keeps",
-  "note": "The retry still applies each fix Kibi can make and a placeholder for each value only the caller can supply. It now also returns the sibling-rule verdicts sent in the same call, in their places, so the retry stays the input the caller sent.",
+  "note": "Every failing review is still listed and the retry input is unchanged; it is only marked as leaving a value to fill or judge.",
   "statementHash": "sha256:fcb4e7e59e607a64640bed260d2f105074d1c19a0c24bdee8b26429ebbc62cb2",
-  "codeHash": "sha256:0c6acc8260ede851a59124e6808129568eb5f98baaf4447b27929c37b8d9e105",
-  "startLine": 1026,
-  "endLine": 1072,
-  "codeLines": 46,
-  "recordedAt": "2026-12-23T00:43:53.972Z"
+  "codeHash": "sha256:4dd2a260ab77efe7807d6be45d6d17c3b5667a5ee56a3524f98b611504d27edd",
+  "startLine": 1072,
+  "endLine": 1120,
+  "codeLines": 47,
+  "recordedAt": "2026-12-24T09:15:58.835Z"
 }

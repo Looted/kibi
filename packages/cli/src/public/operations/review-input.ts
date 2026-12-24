@@ -1,6 +1,7 @@
 import type { ErrorObject } from "ajv";
 
 import {
+  type Reading,
   normalizedOf,
   readCodeFile,
   readForms,
@@ -33,6 +34,30 @@ function isOneReview(reviews: unknown): boolean {
 }
 
 /**
+ * `staged` is the call's: written inside every review it is read as the
+ * call's own. Reviews that disagree, or a call that says otherwise, are
+ * refused. One that only some reviews carry says nothing about the others.
+ */
+function readReviewStaged(reading: Reading): void {
+  const { reviews } = reading.input;
+  if (
+    !Array.isArray(reviews) ||
+    !reviews.every(
+      (review: unknown) =>
+        typeof (review as { staged?: unknown } | null)?.staged === "boolean",
+    )
+  )
+    return;
+  readForms(
+    reading,
+    ["staged"],
+    reviews.map((_review, index) => ({
+      path: ["reviews", String(index), "staged"],
+    })),
+  );
+}
+
+/**
  * One review written flat, its fields beside `dryRun` and `staged`, read as
  * `reviews: [that]`. The entry is validated as any other. Beside a `reviews`
  * of one review, each flat field is that review's field: a value the review
@@ -44,6 +69,7 @@ export function normalizeReviewInput(
 ): NormalizedInput {
   const reading = readingOf(raw);
   const { input } = reading;
+  readReviewStaged(reading);
   // A code location's file goes by the same names here as in the writes.
   readCodeFile(reading, [], "sourceFile");
   // A flat file given under two names that differ, to be placed in its review.
@@ -87,7 +113,7 @@ export function normalizeReviewInput(
     reading.conflicts.push({
       path: ["reviews"],
       ...(kept ? { keep: true } : { shape: [review] }),
-      message: `reviews and a flat review (${flat.join(", ")}) do not say the same: send reviews once. Given: reviews = ${shownValue(JSON.stringify(input.reviews))}; ${flat.map((field) => `${field} = ${shownValue(JSON.stringify(review[field]))}`).join("; ")}.${kept ? ` The retry keeps reviews and leaves out the flat ${flat.join(", ")}.` : ""}`,
+      message: `reviews and a flat review (${flat.join(", ")}) do not say the same: send reviews once. Given: reviews = ${shownValue(JSON.stringify(input.reviews))}; ${flat.map((field) => `${field} = ${shownValue(JSON.stringify(review[field]))}`).join("; ")}.${kept ? ` Move into reviews what you meant: sending reviews alone leaves out the flat ${flat.join(", ")}.` : ""}`,
     });
   }
   return normalizedOf(reading);

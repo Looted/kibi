@@ -8,7 +8,11 @@ import {
   storedClaimKey,
   validateSemanticInventoryBoundary,
 } from "../semantic-advisor/ingestion-boundary.js";
-import { isRecord, stringValue } from "../semantic-advisor/shared.js";
+import {
+  isRecord,
+  semanticSourceOf,
+  stringValue,
+} from "../semantic-advisor/shared.js";
 import {
   type StoredEntityLookup,
   storedEntityLookup,
@@ -232,6 +236,72 @@ const GROUNDING_RELATIONSHIPS = new Set([
   "requires_predicate",
   "requires_rule",
 ]);
+
+/** How often `claim` occurs in `prose`, overlaps counted, and the first place. */
+function occurrences(prose: string, claim: string): [number, number] {
+  const first = prose.indexOf(claim);
+  let count = 0;
+  for (let at = first; at !== -1; at = prose.indexOf(claim, at + 1)) count += 1;
+  return [count, first];
+}
+
+/**
+ * An inventory entry that quotes its claim_text and gives no span gets the
+ * UTF-8 span of that text in the prose the inventory describes, the write's
+ * over the stored one. Text the prose states another number of times than
+ * once names no one span, so the write is refused. The span is then judged
+ * like a sent one.
+ */
+export async function withClaimSpans(
+  input: UpsertInput,
+  stored: () => Promise<Readonly<Record<string, unknown>> | null | undefined>,
+): Promise<Readonly<{ input: UpsertInput; filled: readonly string[] }>> {
+  const entries: unknown = input.properties?.semantic_inventory;
+  const unplaced = (entry: unknown): entry is { claim_text: string } =>
+    isRecord(entry) &&
+    entry.span === undefined &&
+    stringValue(entry.claim_text) !== "";
+  if (
+    input.type !== "req" ||
+    !Array.isArray(entries) ||
+    !entries.some(unplaced)
+  )
+    return { input, filled: [] };
+  const source = semanticSourceOf({
+    properties: { ...(await stored()), ...input.properties },
+  });
+  const filled: string[] = [];
+  const problems: string[] = [];
+  const placed = entries.map((entry, index) => {
+    if (!unplaced(entry)) return entry;
+    const [count, at] = occurrences(source.text, entry.claim_text);
+    if (count !== 1) {
+      problems.push(
+        `semantic_inventory[${index}] has no span, and its claim_text occurs ${count} times in ${source.field}`,
+      );
+      return entry;
+    }
+    const start = Buffer.byteLength(source.text.slice(0, at));
+    filled.push(`semantic_inventory[${index}].span`);
+    return {
+      ...entry,
+      span: { start, end: start + Buffer.byteLength(entry.claim_text) },
+    };
+  });
+  if (problems.length > 0)
+    throw new KbRejection(
+      "VALIDATION_FAILED",
+      `${problems.join("; ")}: Kibi derives a span only from text the prose states once. Quote a claim_text that occurs once, or send its span {start, end} in UTF-8 bytes.`,
+      [{ rule: "required", field: "semantic_inventory.*.span" }],
+    );
+  return {
+    input: {
+      ...input,
+      properties: { ...input.properties, semantic_inventory: placed },
+    } as UpsertInput,
+    filled,
+  };
+}
 
 /** The record entries of an inventory, by claim key. */
 function entriesByClaimKey(
