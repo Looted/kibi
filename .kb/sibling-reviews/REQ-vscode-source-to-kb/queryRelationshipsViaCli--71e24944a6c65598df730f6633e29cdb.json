@@ -4,9 +4,9 @@
   "sourceFile": "packages/vscode/src/symbolIndex.ts",
   "symbol": "queryRelationshipsViaCli",
   "verdict": "holds",
-  "testId": "TEST-vscode-traceability",
-  "note": "It returns the symbol's relationships the Code Lens counts, now through an argument list, with the recorded links as fallback.",
+  "testId": "TEST-e2e-vscode-extension-lifecycle",
+  "note": "It returns the relationships the Code Lens counts, now through an argument list with the recorded links as fallback; the extension lifecycle e2e shows the Code Lens count.",
   "statementHash": "sha256:261262c88815a8b8d7061a88c1eb51f3df66295b97253f9fad703d934989d216",
   "codeHash": "sha256:ab9f51b7b2859cf12c57a73d0621a70d1e3a37feca6eb1922232ec6faea0db16",
-  "recordedAt": "2026-12-24T15:11:19.066Z"
+  "recordedAt": "2026-12-24T15:24:13.890Z"
 }
