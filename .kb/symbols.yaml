@@ -69205,3 +69205,33 @@ symbols:
         target: TEST-cli-canonical-runtime
       - type: implements
         target: REQ-kibi-canonical-source-authoring
+  - id: SYM-bash-command-command-created-paths
+    title: commandCreatedPaths
+    sourceFile: packages/agent-core/src/bash-command.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-24T00:49:59.448Z
+    relationships:
+      - type: covered_by
+        target: TEST-agent-core-hook-engine
+      - type: covered_by
+        target: TEST-shared-hook-engine-advisory-end-to-end
+      - type: implements
+        target: REQ-shared-hook-engine-answer-every-hook
+  - id: SYM-bash-command-command-deleted-paths
+    title: commandDeletedPaths
+    sourceFile: packages/agent-core/src/bash-command.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-24T00:50:05.673Z
+    relationships:
+      - type: covered_by
+        target: TEST-agent-core-hook-engine
+      - type: covered_by
+        target: TEST-shared-stop-reminder-end-to-end
+      - type: implements
+        target: REQ-stop-shared-hook-engine-remind-agent

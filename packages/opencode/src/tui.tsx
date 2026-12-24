@@ -1,10 +1,4 @@
-import {
-  type FSWatcher,
-  existsSync,
-  readFileSync,
-  statSync,
-  watch,
-} from "node:fs";
+import { existsSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 import type { TuiPlugin } from "@opencode-ai/plugin/tui";
 import {
@@ -110,75 +104,28 @@ function signoffMtime(root: string): number {
 }
 
 /**
- * Call `onChange` whenever `kibi signoff` writes a new view. Uses `fs.watch`
- * once the signoff directory exists. A timer polls until the directory
- * appears, and again after a watcher error until a new watcher is armed.
- * Dispose stops both.
+ * Call `onChange` whenever `kibi signoff` writes a new view. Polls the view's
+ * path: a file watcher follows the directory it was armed on, and Linux reports
+ * no error when that directory is removed and recreated. Dispose stops the
+ * timer.
  */
 export function watchSignoff(
   root: string,
   onChange: (latest: SignoffLatest) => void,
   interval = POLL_MS,
-  watchDirectory: typeof watch = watch,
 ): () => void {
   let seen = signoffMtime(root);
-  let disposed = false;
-  let watcher: FSWatcher | null = null;
-  let timer: ReturnType<typeof setInterval> | null = null;
-  const dir = path.join(root, SIGNOFF_DIR);
-
-  const checkForUpdate = (): void => {
-    if (disposed) return;
+  const timer = setInterval(() => {
     const mtime = signoffMtime(root);
     if (mtime === 0 || mtime === seen) return;
-    seen = mtime;
     const latest = readLatestSignoff(root);
-    if (latest) onChange(latest);
-  };
-
-  const tryArmWatcher = (): boolean => {
-    if (disposed || watcher !== null || !existsSync(dir)) return false;
-    try {
-      watcher = watchDirectory(dir, { persistent: false }, () => {
-        checkForUpdate();
-      });
-      watcher.on("error", () => {
-        watcher?.close();
-        watcher = null;
-        poll();
-      });
-      return true;
-    } catch {
-      return false;
-    }
-  };
-
-  const poll = (): void => {
-    if (disposed || timer !== null) return;
-    timer = setInterval(() => {
-      // Arm first, so a view written in between is seen by one of the two.
-      if (tryArmWatcher() && timer !== null) {
-        clearInterval(timer);
-        timer = null;
-      }
-      checkForUpdate();
-    }, interval);
-    timer.unref?.();
-  };
-
-  if (!tryArmWatcher()) poll();
-
-  return () => {
-    disposed = true;
-    if (watcher !== null) {
-      watcher.close();
-      watcher = null;
-    }
-    if (timer !== null) {
-      clearInterval(timer);
-      timer = null;
-    }
-  };
+    // Half-written: leave it unseen, so the next poll reads it again.
+    if (!latest) return;
+    seen = mtime;
+    onChange(latest);
+  }, interval);
+  timer.unref?.();
+  return () => clearInterval(timer);
 }
 
 type CodeToken = Readonly<{ text: string; lang?: string }>;

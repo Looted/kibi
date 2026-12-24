@@ -1,7 +1,8 @@
 import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
-import { isOwnedByWorkspace } from "./workspace-optin.js";
+import { extractPatchFilePaths } from "./path-policy.js";
+import { isOwnedByWorkspace, realPathOf } from "./workspace-optin.js";
 
 /**
  * What a Bash call touches in the workspace.
@@ -300,10 +301,18 @@ const CP_MV_VALUE_FLAGS = new Set([
 ]);
 const GIT_RESTORE_VALUE_FLAGS = new Set(["-s", "--source"]);
 
-/** Names a command line writes: redirection targets, editor/tee, and destructive commands. */
-function* writtenNames(command: string): Generator<string> {
+/**
+ * Names a command line writes: redirection targets, editor/tee, and destructive
+ * commands. `creates` keeps only the writes that can make a new file
+ * (redirections and tee), `removes` only `rm` and `git rm`.
+ */
+function* writtenNames(
+  command: string,
+  only?: "creates" | "removes",
+): Generator<string> {
   const masked = maskQuoted(command);
-  for (const match of masked.matchAll(REDIRECT_TARGET)) {
+  const redirects = only === "removes" ? [] : masked.matchAll(REDIRECT_TARGET);
+  for (const match of redirects) {
     const end = match.index + match[0].length;
     // The target group always takes part in a match.
     yield unquote(command.slice(end - (match[1] as string).length, end));
@@ -315,11 +324,13 @@ function* writtenNames(command: string): Generator<string> {
     const commandWords = plain.slice(commandStart(plain));
     const script = shellScript(commandWords);
     if (script !== undefined) {
-      yield* writtenNames(unquote(script));
+      yield* writtenNames(unquote(script), only);
       continue;
     }
     const [name, ...args] = commandWords;
     const program = path.basename(String(name));
+    if (only === "creates" && program !== "tee") continue;
+    if (only === "removes" && program !== "rm" && program !== "git") continue;
     // Flags are kept: commandFilePaths never reports a `-` word.
     if (
       (IN_PLACE_EDITORS.has(program) &&
@@ -387,6 +398,14 @@ function* writtenNames(command: string): Generator<string> {
       const subIndex = args.findIndex((arg) => !arg.startsWith("-"));
       const sub = subIndex >= 0 ? args[subIndex] : undefined;
       const subArgs = subIndex >= 0 ? args.slice(subIndex + 1) : [];
+      if (sub === "rm") {
+        // With --cached the file itself stays as it was.
+        if (!subArgs.includes("--cached"))
+          yield* operandsSkipping(subArgs, new Set());
+        continue;
+      }
+      // No other Git command here removes a file.
+      if (only === "removes") continue;
       if (sub === "restore") {
         yield* operandsSkipping(subArgs, GIT_RESTORE_VALUE_FLAGS);
       } else if (sub === "checkout") {
@@ -521,6 +540,139 @@ function writeSteps(command: string, cwd: string): WriteStep[] {
   return steps;
 }
 
+/** Whether a position of a command line lies in a here-document body. */
+function inBody(bodies: readonly [number, number][], at: number): boolean {
+  return bodies.some(([from, to]) => at >= from && at < to);
+}
+
+/**
+ * What feeds a simple command's stdin: its here-document, else what the pipe
+ * before it was fed, else its own text (arguments and here-strings).
+ */
+function fedText(
+  command: string,
+  simple: SimpleCommand,
+  bodies: readonly [number, number][],
+  previous: string,
+): string {
+  const body = /(?<!<)<<(?!<)/.test(simple.masked)
+    ? // rationale: a body starts on a later line, never at its command.
+      // Stryker disable next-line EqualityOperator
+      bodies.find(([from]) => from > simple.start)
+    : undefined;
+  if (body) return command.slice(...body);
+  return simple.after === "|" ? previous : simple.text;
+}
+
+/** The files each `apply_patch` call among these steps names, absolute. */
+function patchedByStep(
+  command: string,
+  steps: readonly WriteStep[],
+): Map<WriteStep, string[]> {
+  const bodies = heredocBodies(command, maskQuoted(command));
+  const patched = new Map<WriteStep, string[]>();
+  let fed = "";
+  for (const step of steps) {
+    const { simple, resolveAll } = step;
+    if (inBody(bodies, simple.start)) continue;
+    fed = fedText(command, simple, bodies, fed);
+    const plain = unbracketed(simple.words);
+    const words = plain.slice(commandStart(plain));
+    const script = shellScript(words);
+    if (script !== undefined) {
+      const inner = unquote(script);
+      const [dir] = resolveAll(".") as [string];
+      patched.set(step, patchedPaths(inner, writeSteps(inner, dir)));
+    } else if (path.basename(String(words[0])) === "apply_patch") {
+      // A patch given as an argument spans lines: read on from the call.
+      const patch = fed === simple.text ? command.slice(simple.start) : fed;
+      patched.set(step, extractPatchFilePaths(patch).flatMap(resolveAll));
+    }
+  }
+  return patched;
+}
+
+/** The files the `apply_patch` calls among these steps name, absolute. */
+function patchedPaths(command: string, steps: readonly WriteStep[]): string[] {
+  return [...patchedByStep(command, steps).values()].flat();
+}
+
+/** The names these steps create or remove, absolute, here-documents aside. */
+function namesOf(
+  command: string,
+  steps: readonly WriteStep[],
+  only: "creates" | "removes",
+): string[] {
+  const bodies = heredocBodies(command, maskQuoted(command));
+  return steps
+    .filter(({ simple }) => !inBody(bodies, simple.start))
+    .flatMap(({ simple, resolveAll }) =>
+      [...writtenNames(simple.text, only)].flatMap(resolveAll),
+    );
+}
+
+/** The files Git tracks under these names that are gone, absolute. */
+function deletedTracked(root: string, names: readonly string[]): string[] {
+  const top = realPathOf(root);
+  // Git refuses the whole call for a path outside the repository.
+  const inside = names
+    .map((name) => path.relative(top, realPathOf(name)))
+    .filter((name) => name !== "" && name.split(path.sep)[0] !== "..");
+  if (inside.length === 0) return [];
+  const listed = spawnSync(
+    "git",
+    [
+      "diff",
+      "--name-only",
+      "--diff-filter=D",
+      "--no-renames",
+      "--relative",
+      "-z",
+      "HEAD",
+      "--",
+      ...inside,
+    ],
+    { cwd: top, encoding: "utf8", timeout: 3_000 },
+  );
+  if (listed.status !== 0) return [];
+  return listed.stdout
+    .split("\0")
+    .filter((name) => name !== "")
+    .map((name) => path.join(top, name));
+}
+
+/**
+ * Absolute paths a command's redirections, `tee` and `apply_patch` write,
+ * whether or not the files exist yet.
+ */
+export function commandCreatedPaths(command: string, cwd: string): string[] {
+  const scanned = command.slice(0, MAX_COMMAND_CHARS);
+  const steps = writeSteps(scanned, cwd);
+  return [
+    ...new Set([
+      ...namesOf(scanned, steps, "creates"),
+      ...patchedPaths(scanned, steps),
+    ]),
+  ];
+}
+
+/**
+ * Absolute paths of the files Git tracks below `root` that a command removed
+ * with `rm`, `git rm` or `apply_patch`. Read after the command ran.
+ */
+export function commandDeletedPaths(
+  command: string,
+  cwd: string,
+  root: string,
+): string[] {
+  const scanned = command.slice(0, MAX_COMMAND_CHARS);
+  const steps = writeSteps(scanned, cwd);
+  return deletedTracked(root, [
+    ...namesOf(scanned, steps, "removes"),
+    ...patchedPaths(scanned, steps),
+  ]);
+}
+
 // Words that open a branch or loop body: a command after them may not run.
 const CONDITIONAL_OPENERS = new Set(["then", "else", "elif", "do"]);
 
@@ -568,7 +720,10 @@ function turnsOnErrexit(words: readonly string[]): boolean {
  * restore must start a new list (after `;` or a newline, outside a branch or
  * loop body), so it runs whether the steps between them succeed or not.
  */
-function revertedPaths(steps: readonly WriteStep[]): Set<string> {
+function revertedPaths(
+  steps: readonly WriteStep[],
+  patched: ReadonlyMap<WriteStep, string[]>,
+): Set<string> {
   // Backup file -> the files it holds a copy of.
   const backups = new Map<string, Set<string>>();
   // File -> whether it is left changed so far.
@@ -579,7 +734,8 @@ function revertedPaths(steps: readonly WriteStep[]): Set<string> {
   let ended = false;
   // With errexit on, a failing command anywhere stops the rest.
   const errexit = steps.some(({ simple }) => turnsOnErrexit(simple.words));
-  for (const { simple, resolveAll } of steps) {
+  for (const step of steps) {
+    const { simple, resolveAll } = step;
     const plain = unbracketed(simple.words);
     const start = commandStart(plain);
     const commandWords = start === -1 ? [] : plain.slice(start);
@@ -624,7 +780,21 @@ function revertedPaths(steps: readonly WriteStep[]): Set<string> {
     )
       for (const [file, isChanged] of changed) if (isChanged) kept.add(file);
     const restoredSet = new Set(restored);
-    for (const written of [...writtenNames(simple.text)].flatMap(resolveAll)) {
+    // What a `-c` script both changes and puts back is left as it was.
+    let undone = new Set<string>();
+    const script = shellScript(commandWords);
+    if (script !== undefined && !errexit) {
+      const inner = unquote(script);
+      const [dir] = resolveAll(".") as [string];
+      const innerSteps = writeSteps(inner, dir);
+      undone = revertedPaths(innerSteps, patchedByStep(inner, innerSteps));
+      for (const file of undone)
+        if (!changed.has(file)) changed.set(file, false);
+    }
+    for (const written of [
+      ...[...writtenNames(simple.text)].flatMap(resolveAll),
+      ...(patched.get(step) ?? []),
+    ].filter((file) => !undone.has(file))) {
       backups.delete(written);
       if (!restoredSet.has(written)) changed.set(written, true);
     }
@@ -662,8 +832,10 @@ export function commandEditPaths(command: string, cwd: string): string[] {
   for (const { simple, resolveAll } of steps)
     for (const target of writtenNames(simple.text))
       for (const absolute of resolveAll(target)) wanted.add(absolute);
+  const patched = patchedByStep(scanned, steps);
+  for (const absolute of [...patched.values()].flat()) wanted.add(absolute);
   // A file the command puts back as it was is not an edit.
-  for (const absolute of revertedPaths(steps)) wanted.delete(absolute);
+  for (const absolute of revertedPaths(steps, patched)) wanted.delete(absolute);
   const seen = new Set(
     commandFilePaths(scanned, cwd).filter((absolute) => wanted.has(absolute)),
   );
@@ -1226,7 +1398,11 @@ export function kibiInitLevelTarget(command: string): string | undefined {
 }
 
 /** A `kibi check` a command line runs; no source files means the whole workspace. */
-export type ShellKibiCheck = { sourceFiles: string[] };
+export type ShellKibiCheck = {
+  sourceFiles: string[];
+  /** Absolute paths the line edits after the check, which it did not judge. */
+  editedAfter: string[];
+};
 
 /** The first JSON object in `text`; throws when there is none. */
 function jsonRequest(text: string): Record<string, unknown> {
@@ -1280,33 +1456,84 @@ function kibiCheckArgs(words: readonly string[]): string[] | undefined {
     : undefined;
 }
 
+// A lone `&`, not part of `&&`, `2>&1` or `&>`, on the masked copy.
+const BACKGROUND = /(?<![<>&])&(?![>&])/;
+
 /**
- * The `kibi check` runs of a command line, read from its simple commands, so
- * text that only mentions the command (an `echo`, a heredoc body) is none.
- * Source files come from `--changed <paths>` or from the JSON a pipe or
- * heredoc feeds `--input -`.
+ * Whether the command line can only exit successfully when the simple command
+ * at `index` did: nothing negates, backgrounds or pipes it away, it does not
+ * run only after a failure, and only `&&` chains follow it.
  */
-export function shellKibiChecks(command: string): ShellKibiCheck[] {
+function statusShown(
+  steps: readonly WriteStep[],
+  index: number,
+  bodies: readonly [number, number][],
+): boolean {
+  const { simple } = steps[index] as WriteStep;
+  const plain = unbracketed(simple.words);
+  if (
+    simple.after === "||" ||
+    plain.slice(0, commandStart(plain)).includes("!") ||
+    BACKGROUND.test(simple.masked)
+  )
+    return false;
+  // The separator before a run of empty segments (`;` then `}`).
+  let pending: string | undefined;
+  let next = true;
+  for (const { simple: later } of steps.slice(index + 1)) {
+    // Here-document bodies and their delimiter lines are not commands.
+    if (bodies.some(([from, to]) => later.start >= from && later.start <= to))
+      continue;
+    const separator = pending ?? later.after;
+    const [first] = unbracketed(later.words);
+    if (first === undefined || first.startsWith("#")) {
+      pending = separator;
+      continue;
+    }
+    if (BACKGROUND.test(later.masked)) return false;
+    // A pipe right after the check reports the pipeline's last status.
+    if (separator === "|" ? next : separator !== "&&") return false;
+    pending = undefined;
+    next = false;
+  }
+  return true;
+}
+
+/**
+ * The `kibi check` runs of a command line whose success its exit status shows,
+ * read from its simple commands, so text that only mentions the command (an
+ * `echo`, a heredoc body) is none. Source files come from `--changed <paths>`
+ * or from the JSON a pipe or heredoc feeds `--input -`. A `--staged` check is
+ * none: what was staged is not known here. Files removed later in the line are
+ * looked up below `root`.
+ */
+export function shellKibiChecks(
+  command: string,
+  cwd = ".",
+  root = cwd,
+): ShellKibiCheck[] {
   const scanned = command.slice(0, MAX_COMMAND_CHARS);
-  const masked = maskQuoted(scanned);
-  const bodies = heredocBodies(scanned, masked);
+  const bodies = heredocBodies(scanned, maskQuoted(scanned));
+  const steps = writeSteps(scanned, cwd);
   const checks: ShellKibiCheck[] = [];
-  // rationale: read only after a pipe, which always follows a command.
-  // Stryker disable next-line StringLiteral
-  let previous = "";
-  for (const simple of simpleCommands(scanned, masked)) {
+  let fed = "";
+  for (const [index, { simple, resolveAll }] of steps.entries()) {
     // rationale: a body ends where its delimiter line starts, and that line
     // never runs a check.
-    // Stryker disable next-line EqualityOperator
-    if (bodies.some(([from, to]) => simple.start >= from && simple.start < to))
-      continue;
+    if (inBody(bodies, simple.start)) continue;
+    fed = fedText(scanned, simple, bodies, fed);
     const plain = unbracketed(simple.words);
     const words = plain.slice(commandStart(plain));
+    const found: ShellKibiCheck[] = [];
     const script = shellScript(words);
-    if (script !== undefined) checks.push(...shellKibiChecks(unquote(script)));
+    if (script !== undefined) {
+      const [dir] = resolveAll(".") as [string];
+      found.push(...shellKibiChecks(unquote(script), dir, root));
+    }
     const args = kibiCheckArgs(words);
-    // These flags make `kibi check` answer without judging the workspace.
-    const inert = ["--help", "-h", "--schema", "--certificates"];
+    // With these flags `kibi check` answers without judging the files edited
+    // here.
+    const inert = ["--help", "-h", "--schema", "--certificates", "--staged"];
     if (args && !args.some((arg) => inert.includes(arg))) {
       const sourceFiles: string[] = [];
       const changed = args.indexOf("--changed");
@@ -1320,23 +1547,25 @@ export function shellKibiChecks(command: string): ShellKibiCheck[] {
         }
       }
       if (args.includes("--input")) {
-        // What feeds stdin: a here-document, else the pipe or a here-string.
-        const body = /(?<!<)<<(?!<)/.test(simple.masked)
-          ? // rationale: a body starts on a later line, never at its command.
-            // Stryker disable next-line EqualityOperator
-            bodies.find(([from]) => from > simple.start)
-          : undefined;
-        const input = body
-          ? scanned.slice(...body)
-          : simple.after === "|"
-            ? previous
-            : simple.text;
-        sourceFiles.push(...jsonSourceFiles(input));
-        probe ||= isRuleProbe(input);
+        sourceFiles.push(...jsonSourceFiles(fed));
+        probe ||= isRuleProbe(fed);
       }
-      if (!probe) checks.push({ sourceFiles });
+      if (!probe) found.push({ sourceFiles, editedAfter: [] });
     }
-    previous = simple.text;
+    if (found.length === 0 || !statusShown(steps, index, bodies)) continue;
+    const later = steps.slice(index + 1);
+    const editedAfter = [
+      ...later.flatMap(({ simple, resolveAll }) =>
+        [...writtenNames(simple.text)].flatMap(resolveAll),
+      ),
+      ...patchedPaths(scanned, later),
+      ...deletedTracked(root, namesOf(scanned, later, "removes")),
+    ];
+    for (const check of found)
+      checks.push({
+        sourceFiles: check.sourceFiles,
+        editedAfter: [...check.editedAfter, ...editedAfter],
+      });
   }
   return checks;
 }
