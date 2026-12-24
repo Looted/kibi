@@ -721,7 +721,7 @@ describe("sibling-rule verdicts", () => {
         },
       ],
     });
-    expect(error.message).not.toContain("Left out or replaced");
+    expect(error.message).not.toContain("Kibi does not take these as sent");
     expect(existsSync(path.join(root, reviewPath()))).toBe(false);
 
     const failing = (await executeReviewFirmEdit(

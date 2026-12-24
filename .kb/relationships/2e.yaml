@@ -475,17 +475,3 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-581b6d995a8e
-  - type: validates
-    from: TEST-refused-calls
-    to: SCEN-mcp-refusal-text-carries-retry
-    created_at: 2026-12-24T08:53:45.020Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-135505ea4a49
-  - type: validates
-    from: TEST-refused-calls
-    to: SCEN-NEG-mcp-refusal-text-carries-retry
-    created_at: 2026-12-24T08:53:45.038Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-963ac9e5dc17

@@ -725,7 +725,7 @@ describe("a coarse record", () => {
         deps([indexed({ implements: ["REQ-other"] })]),
       ),
     ).toBe(
-      'keys module in src/keys.ts does not implement REQ-key-expiry. Symbols there that implement it: expireKey.\nThe retry does not keep every value you sent. Left out or replaced: reviews[0].symbol = "keys module".',
+      'keys module in src/keys.ts does not implement REQ-key-expiry. Symbols there that implement it: expireKey.\nKibi does not take these as sent (give each a field and value the call takes, or leave it out): reviews[0].symbol = "keys module".',
     );
     const [receipt] = await receipts(
       root,

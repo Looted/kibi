@@ -1120,8 +1120,6 @@ export function reviewsRetry(
         "kb_review_firm_edit",
         { ...whole, reviews: all },
         REVIEWS_RETRY_REASON,
-        // Every change leaves something to fill in or to judge first.
-        true,
       )
     : undefined;
 }

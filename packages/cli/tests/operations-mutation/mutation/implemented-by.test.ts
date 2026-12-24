@@ -1131,14 +1131,14 @@ describe("code links in languages the built-in extractor does not read", () => {
       }),
     );
     expect(refused.message).toBe(
-      'Upsert of REQ-key-expiry rejected: implementedBy symbol Add resolves to no declaration in src/a.go. Candidates: none. No active symbol-extractor plugin reads this language. The retry does not keep every value you sent. Left out or replaced: implementedBy[0].symbol = "Add".',
+      'Upsert of REQ-key-expiry rejected: implementedBy symbol Add resolves to no declaration in src/a.go. Candidates: none. No active symbol-extractor plugin reads this language. Kibi does not take these as sent (give each a field and value the call takes, or leave it out): implementedBy[0].symbol = "Add".',
     );
     const plain = await refusal(
       req([{ sourceFile: "src/a.go", symbol: "Nope" }]),
       deps({ plugin: goPlugin }),
     );
     expect(plain.message).toEndWith(
-      'Candidates: Add, Server.Run. The retry does not keep every value you sent. Left out or replaced: implementedBy[0].symbol = "Nope".',
+      'Candidates: Add, Server.Run. Kibi does not take these as sent (give each a field and value the call takes, or leave it out): implementedBy[0].symbol = "Nope".',
     );
   });
 
@@ -2261,7 +2261,7 @@ describe("a retry that replaces a value the caller sent", () => {
     },
   });
   const LINE =
-    'The retry does not keep every value you sent. Left out or replaced: properties.origin.ref = "older-words"';
+    'Kibi does not take these as sent (give each a field and value the call takes, or leave it out): properties.origin.ref = "older-words"';
 
   test("names it after the refusal, unless the refusal already shows it", async () => {
     const lost = await rejection(
@@ -2305,7 +2305,7 @@ describe("a retry that replaces a value the caller sent", () => {
     const quiet = await dry([
       'Refused: properties.origin.ref = "older-words".',
     ]);
-    expect(quiet).not.toContain("Left out or replaced");
+    expect(quiet).not.toContain("Kibi does not take these as sent");
     expect(quiet).not.toEndWith("undefined");
   });
 });

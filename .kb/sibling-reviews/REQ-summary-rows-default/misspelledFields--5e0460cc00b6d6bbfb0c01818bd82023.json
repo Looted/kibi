@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-summary-rows-default",
+  "sourceFile": "packages/cli/src/public/operations/input-recovery.ts",
+  "symbol": "misspelledFields",
+  "verdict": "not_applicable",
+  "note": "misspelledFields only finds which refused field names resemble declared ones: it reads no value, records nothing and shapes no result size",
+  "statementHash": "sha256:f281b04afd32085ef8cb99cb2634eafcbb2abf0737dd5242eac02e213d3af43f",
+  "codeHash": "sha256:f9fed1e9334ba35ad0d527c3315123ce44cfe4bdb00b549ac43ea373a4ea0c1b",
+  "recordedAt": "2026-12-24T23:40:13.560Z"
+}

@@ -784,7 +784,7 @@ describe("kb_record runs its one payload through kb_upsert, then kb_check change
       fake,
     ).catch((failure: unknown) => failure)) as KbRejection;
     expect(error.message).toBe(
-      'cannot be read\nThe retry does not keep every value you sent. Left out or replaced: code[0].file = "src/missing.ts".',
+      'cannot be read\nKibi does not take these as sent (give each a field and value the call takes, or leave it out): code[0].file = "src/missing.ts".',
     );
     expect(error.issues).toEqual([
       { rule: "implemented_by_unresolved", field: "implementedBy" },
@@ -852,7 +852,7 @@ describe("kb_record runs its one payload through kb_upsert, then kb_check change
       fake,
     ).catch((failure: unknown) => failure)) as KbRejection;
     expect(error.message).toBe(
-      'no such symbol\nThe retry does not keep every value you sent. Left out or replaced: code[0].symbol = "wrong"; code[2].symbol = "gamma".',
+      'no such symbol\nKibi does not take these as sent (give each a field and value the call takes, or leave it out): code[0].symbol = "wrong"; code[2].symbol = "gamma".',
     );
     expect(error.retry?.input.code).toEqual([
       { file: "src/one.ts", symbol: "<one of only>" },

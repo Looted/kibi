@@ -7,6 +7,6 @@
   "testId": "TEST-retry-keeps-or-names-values",
   "note": "leftOutLine writes the refusal sentence naming values the retry does not carry: it works from the call's values alone in code both MCP and the CLI JSON route run, with nothing route specific",
   "statementHash": "sha256:f8e66108d0681320d27a3d2cf1a874027035fc439c35f1f375245b7f975be065",
-  "codeHash": "sha256:009485601d1871b1bfaba7a4bada5878dfdd17df461446ad012d5b11bd38133c",
-  "recordedAt": "2026-12-23T11:42:57.304Z"
+  "codeHash": "sha256:e0b208ccce69eebcf9aee2a35ffabcd39898401a952590b8a42884e5f79a3bc2",
+  "recordedAt": "2026-12-24T23:36:28.388Z"
 }

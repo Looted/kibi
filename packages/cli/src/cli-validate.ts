@@ -5,8 +5,8 @@ import Ajv from "ajv";
 import { advertisedFieldSchemaHints } from "./public/operations/advertised-schema.js";
 import { withInputAliases } from "./public/operations/input-aliases.js";
 import {
+  leftOutLine,
   leftOutOfRetry,
-  losesValues,
   pathName,
   setConflictPlaceholders,
 } from "./public/operations/input-forms.js";
@@ -41,8 +41,6 @@ export type PreparedInputResult =
        * missing value; absent when nothing could be fixed.
        */
       readonly retryInput?: Readonly<Record<string, unknown>>;
-      /** `retryInput` still leaves something for the caller to fix. */
-      readonly retryPartial?: boolean;
       /** `retryInput` does not carry every value the caller sent. */
       readonly retryLossy?: boolean;
     };
@@ -163,7 +161,10 @@ export function prepareOperationInput(
         : [`Read as the canonical input: ${normalized.applied.join("; ")}.`]),
     ];
     const held = { ...normalized.input, ...normalized.discarded };
-    const lossy = retryInput !== undefined && losesValues(held, retryInput);
+    // A value the message already names is still one the retry does not send.
+    const lossy =
+      retryInput !== undefined &&
+      leftOutLine(held, retryInput, "") !== undefined;
     const leftOut = leftOutOfRetry(held, retryInput, said.join("\n"));
     return {
       valid: false,
@@ -179,10 +180,6 @@ export function prepareOperationInput(
         ? {}
         : {
             retryInput,
-            // A field given twice is the caller's to settle, and a retry the
-            // schema still refuses is not the whole fix.
-            retryPartial:
-              conflicts.length > 0 || !validator(canonical(retryInput).input),
             ...(lossy ? { retryLossy: true } : {}),
           }),
     };

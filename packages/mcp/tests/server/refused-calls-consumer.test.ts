@@ -316,10 +316,9 @@ describe("a statement version at another length", () => {
     }
   }, 600_000);
 
-  test("its refusal offers no ready retry that would attest for the caller", async () => {
+  test("its refusal offers one retry", async () => {
     const answer = await mcp("kb_review_firm_edit", review("00000000"));
     expect(answer.envelope.nextActions).toHaveLength(1);
-    expect(answer.text).not.toContain("Retry: send");
   }, 600_000);
 });
 
@@ -361,6 +360,98 @@ describe("a typed value changed to another type", () => {
     const answer = await change({ value_int: 1, value_bool: false });
     expect(answer.failed).toBe(true);
     expect(answer.text).toContain("exactly one typed value field");
+  }, 600_000);
+});
+
+describe("a new type of value on a fact a firm requirement rests on", () => {
+  const ROTATE = "API sessions must expire ninety days after they are created.";
+  const value = {
+    type: "fact",
+    id: "FACT-session-lifetime",
+    properties: {
+      title: "Session lifetime",
+      status: "active",
+      fact_kind: "property_value",
+      subject_key: "api.sessions",
+      property_key: "lifetime",
+      operator: "eq",
+      value_type: "int",
+      value_int: 90,
+    } as Json,
+  };
+
+  beforeAll(async () => {
+    const analyzed = JSON.stringify(
+      (await mcp("kb_model", { mode: "analyze", text: ROTATE })).data,
+    );
+    value.properties.claim_key = analyzed.match(/CLAIM-[0-9A-F]{16}/)?.[0];
+    value.properties.claim_text = ROTATE.slice(0, -1);
+    for (const input of [
+      {
+        type: "fact",
+        id: "FACT-sessions",
+        properties: {
+          title: "Sessions",
+          status: "active",
+          fact_kind: "subject",
+          subject_key: "api.sessions",
+        },
+        document: { body: "The sessions of the API; not browser cookies." },
+      },
+      value,
+      {
+        type: "req",
+        id: "REQ-session-expiry",
+        properties: {
+          title: "Sessions expire",
+          status: "open",
+          firmness: "firm",
+          origin: { kind: "human", ref: "sessions expire after ninety days" },
+          semantic_text: ROTATE,
+        },
+        why: "security",
+        relationships: ["constrains", "requires_property"].map((type) => ({
+          type,
+          from: "REQ-session-expiry",
+          to: type === "constrains" ? "FACT-sessions" : "FACT-session-lifetime",
+        })),
+      },
+    ]) {
+      const answer = await mcp("kb_upsert", input);
+      expect(answer.failed, answer.text).toBe(false);
+    }
+  }, 600_000);
+
+  /** What the answer asks to be done, with the new value written `<new>`. */
+  async function asked(properties: Json, dryRun: boolean, shown: string) {
+    const answer = await mcp("kb_upsert", {
+      type: "fact",
+      id: value.id,
+      properties,
+      dryRun,
+    });
+    expect(answer.failed, answer.text).toBe(false);
+    if (!dryRun)
+      await mcp("kb_upsert", {
+        type: "fact",
+        id: value.id,
+        properties: { value_type: "int", value_int: 90 },
+      });
+    return JSON.stringify(answer.data.nextActions).replaceAll(
+      `to ${shown}.`,
+      "to <new>.",
+    );
+  }
+
+  test("asks the person, as a new value of the same type does", async () => {
+    for (const dryRun of [true, false]) {
+      const same = await asked({ value_int: 91 }, dryRun, "91");
+      expect(same).toContain("ask the person whether this change covers it");
+      expect(same).toContain("REQ-session-expiry");
+      expect(await asked({ value_string: "ninety" }, dryRun, "ninety")).toBe(
+        same,
+      );
+    }
   }, 600_000);
 });
 
@@ -495,13 +586,12 @@ describe("staged inside each review", () => {
       expect(answer.text).toContain(
         "name the same field with different values",
       );
-      expect(answer.text).not.toContain("Retry: send");
     }
   }, 600_000);
 });
 
 describe("a refused call's retry over MCP", () => {
-  test("is not put in the text when it would leave a value out", async () => {
+  test("is not ready to send when it leaves a value out, and the text says which", async () => {
     const input = {
       type: "fact",
       id: "FACT-resent-note",
@@ -514,17 +604,10 @@ describe("a refused call's retry over MCP", () => {
     };
     const answer = await mcp("kb_upsert", input);
     expect(answer.failed).toBe(true);
-    // Leaving a value out is never all there is to do.
-    expect(answer.text).not.toContain("Retry: send");
+    expect(answer.text).toContain('reason_code = "x"');
+    expect(answer.text).not.toContain("retry");
     const [next] = answer.envelope.nextActions as Json[];
     expect(next?.reason).toStartWith("Not ready to send");
-  }, 600_000);
-
-  test("is not put there while a value is still the caller's to give", async () => {
-    const answer = await mcp("kb_upsert", { type: "fact", extra: 1 });
-    expect(answer.failed).toBe(true);
-    expect(answer.envelope.nextActions).toHaveLength(1);
-    expect(answer.text).not.toContain("Retry: send");
   }, 600_000);
 });
 

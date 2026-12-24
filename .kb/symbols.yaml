@@ -70584,19 +70584,6 @@ symbols:
         target: TEST-refused-calls
       - type: implements
         target: REQ-write-ignores-derived-values
-  - id: SYM-input-forms-retry-line
-    title: retryLine
-    status: active
-    sourceFile: packages/cli/src/public/operations/input-forms.ts
-    symbol_role: behavioral
-    origin:
-      kind: agent
-      recorded_at: 2026-12-24T09:11:44.683Z
-    relationships:
-      - type: covered_by
-        target: TEST-refused-calls
-      - type: implements
-        target: REQ-mcp-refusal-text-carries-retry
   - id: SYM-origin-backfill-with-backfilled-origin
     title: withBackfilledOrigin
     sourceFile: packages/cli/src/operations/migration/origin-backfill.ts
@@ -71146,32 +71133,6 @@ symbols:
         target: TEST-ci-required-checks-workflow-contract
       - type: implements
         target: REQ-ci-cancelled-run-stops
-  - id: SYM-input-forms-loses-values
-    title: losesValues
-    status: active
-    sourceFile: packages/cli/src/public/operations/input-forms.ts
-    symbol_role: behavioral
-    origin:
-      kind: agent
-      recorded_at: 2026-12-24T22:11:13.430Z
-    relationships:
-      - type: covered_by
-        target: TEST-refused-calls
-      - type: implements
-        target: REQ-mcp-refusal-text-carries-retry
-  - id: SYM-input-recovery-snake-name
-    title: snakeName
-    status: active
-    sourceFile: packages/cli/src/public/operations/input-recovery.ts
-    symbol_role: behavioral
-    origin:
-      kind: agent
-      recorded_at: 2026-12-24T22:11:18.138Z
-    relationships:
-      - type: covered_by
-        target: TEST-refused-calls
-      - type: implements
-        target: REQ-mcp-refusal-text-carries-retry
   - id: SYM-input-recovery-misspelled-fields
     title: misspelledFields
     status: active
@@ -71184,7 +71145,7 @@ symbols:
       - type: covered_by
         target: TEST-refused-calls
       - type: implements
-        target: REQ-mcp-refusal-text-carries-retry
+        target: REQ-retry-keeps-or-names-values
   - id: SYM-input-recovery-misspelling
     title: Misspelling
     status: active

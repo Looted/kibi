@@ -4,11 +4,11 @@
   "sourceFile": "packages/cli/src/public/operations/input-forms.ts",
   "symbol": "leftOutLine",
   "verdict": "keeps",
-  "note": "Still lists every sent value the retry lacks unless the message names it; only hints about where a value belongs were removed and inherited names no longer match a hint.",
+  "note": "The line still names every value the retry does not keep; only its wording changed, to read without the retry.",
   "statementHash": "sha256:ed0ccb107810320ce0129b7ae70c73873cab918c86e1d35cdb986cfee207655a",
-  "codeHash": "sha256:009485601d1871b1bfaba7a4bada5878dfdd17df461446ad012d5b11bd38133c",
-  "startLine": 499,
-  "endLine": 538,
+  "codeHash": "sha256:e0b208ccce69eebcf9aee2a35ffabcd39898401a952590b8a42884e5f79a3bc2",
+  "startLine": 658,
+  "endLine": 697,
   "codeLines": 39,
-  "recordedAt": "2026-12-23T11:43:37.906Z"
+  "recordedAt": "2026-12-24T23:32:57.356Z"
 }

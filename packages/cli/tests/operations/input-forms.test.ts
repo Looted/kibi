@@ -996,7 +996,7 @@ describe("a very large input", () => {
     };
     const line = leftOutLine(sent, {}, "") as string;
     expect(line).toBe(
-      "The retry does not keep every value you sent. Left out or replaced: rows[*].extra (2000 values, at 0-1999).",
+      "Kibi does not take these as sent (give each a field and value the call takes, or leave it out): rows[*].extra (2000 values, at 0-1999).",
     );
   });
 
@@ -1283,7 +1283,7 @@ describe("more of Kibi's names for a value", () => {
     });
     if (result.valid) throw new Error("accepted");
     expect(result.errors.join(" ")).toContain(
-      'Left out or replaced: originRef = "they said so"',
+      'or leave it out): originRef = "they said so"',
     );
   });
 
@@ -1313,7 +1313,7 @@ describe("the line for what a retry leaves out", () => {
         "nothing",
       ),
     ).toBe(
-      'The retry does not keep every value you sent. Left out or replaced: approval_ref = "words" (not read there: it is for the person\'s own words approving that change); n = 1; pad = " "; a[0].b = "x y z w".',
+      'Kibi does not take these as sent (give each a field and value the call takes, or leave it out): approval_ref = "words" (not read there: it is for the person\'s own words approving that change); n = 1; pad = " "; a[0].b = "x y z w".',
     );
   });
 
@@ -2066,7 +2066,7 @@ describe("what the second review of the change found", () => {
       "",
     );
     expect(line).toBe(
-      'The retry does not keep every value you sent. Left out or replaced: constructor = "a"; toString = "b"; hasOwnProperty = "c"; restsOn[0] = "d"; origin.kind = "e".',
+      'Kibi does not take these as sent (give each a field and value the call takes, or leave it out): constructor = "a"; toString = "b"; hasOwnProperty = "c"; restsOn[0] = "d"; origin.kind = "e".',
     );
   });
 });

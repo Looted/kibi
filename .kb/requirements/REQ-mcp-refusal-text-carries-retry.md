@@ -1,6 +1,6 @@
 ---
 title: An MCP refusal says how to resend
-status: open
+status: retired
 priority: should
 origin:
   kind: agent
@@ -26,6 +26,7 @@ logic_claims:
 id: REQ-mcp-refusal-text-carries-retry
 type: req
 required_evidence: tested
+retired_reason: 'The resend line it required was removed before release: it appeared on very few refusals, following it did not succeed, and it could turn a preview into a write.'
 ---
 A refusal over MCP must state in its text how to send the retry when sending the retry is all the caller has to do.
 

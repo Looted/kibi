@@ -16,7 +16,6 @@ export {
 } from "../../cli-errors.js";
 export { prepareOperationInput } from "../../cli-validate.js";
 export { withInputAliases } from "./input-aliases.js";
-export { retryLine } from "./input-forms.js";
 export {
   LOSSY_RETRY_REASON,
   RETRY_REASON,

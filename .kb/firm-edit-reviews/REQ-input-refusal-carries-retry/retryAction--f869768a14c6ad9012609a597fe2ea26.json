@@ -4,10 +4,10 @@
   "sourceFile": "packages/cli/src/public/operations/input-recovery.ts",
   "symbol": "retryAction",
   "verdict": "keeps",
-  "note": "The retry input is built and size-bounded as before; a mark saying it needs more work is added beside it.",
+  "note": "The retry action still holds operation, input and reason; only an unused completeness flag is gone.",
   "statementHash": "sha256:fcb4e7e59e607a64640bed260d2f105074d1c19a0c24bdee8b26429ebbc62cb2",
-  "codeHash": "sha256:dd862a6f99b22f8f189f1485b751206fedef0918a9effceaf72a93c03dfb943f",
-  "startLine": 86,
-  "endLine": 95,
-  "recordedAt": "2026-12-24T09:15:58.835Z"
+  "codeHash": "sha256:a4b29d730280d9cefefa1884e0afa97c4c1c3f53fc51bf0934cb4766b40e0d6b",
+  "startLine": 81,
+  "endLine": 89,
+  "recordedAt": "2026-12-24T23:32:57.356Z"
 }

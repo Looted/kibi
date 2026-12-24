@@ -32,7 +32,7 @@ import type {
   NormalizedInput,
   RetryAction,
 } from "./input-recovery.js";
-import { RETRY_MAX_CHARS, placeholder, snakeName } from "./input-recovery.js";
+import { RETRY_MAX_CHARS, placeholder } from "./input-recovery.js";
 import { RESULT_BUDGET_CHARS } from "./result-budget.js";
 import type { OperationResult } from "./types.js";
 
@@ -577,28 +577,13 @@ function heldInOtherCase(
     const key = Object.hasOwn(held, segment)
       ? segment
       : Object.keys(held).find(
-          (name) => snakeName(name) === snakeName(segment),
+          (name) =>
+            name.replaceAll("_", "").toLowerCase() ===
+            segment.replaceAll("_", "").toLowerCase(),
         );
     node = key === undefined ? undefined : held[key];
   }
   return JSON.stringify(node) === value;
-}
-
-/**
- * Whether `retry` leaves out or replaces a value of `sent`: one it holds
- * neither where it was sent nor where Kibi is known to put it. Fields whose
- * name starts with `_` address the server, not the operation.
- */
-export function losesValues(
-  sent: Readonly<Record<string, unknown>>,
-  retry: Readonly<Record<string, unknown>>,
-): boolean {
-  return leavesOf(sent, [], []).some(
-    (leaf) =>
-      !leaf.path[0]?.startsWith("_") &&
-      !keptInPlace(retry, leaf) &&
-      !carried(retry, leaf),
-  );
 }
 
 /**
@@ -661,67 +646,6 @@ function shows(message: string, { path, value }: Leaf): boolean {
   return false;
 }
 
-/** A retry line names no value longer than this, and is no longer than three. */
-const RETRY_VALUE_CHARS = 200;
-
-type Change = Readonly<{ path: readonly string[]; value?: unknown }>;
-
-/** Where `retry` differs from `sent`; a change with no value removes. */
-function changesOf(
-  sent: unknown,
-  retry: unknown,
-  path: readonly string[],
-): Change[] {
-  if (isDeepStrictEqual(sent, retry)) return [];
-  const nested =
-    (isRecord(sent) && isRecord(retry)) ||
-    (Array.isArray(sent) &&
-      Array.isArray(retry) &&
-      sent.length === retry.length);
-  if (!nested) return [{ path, value: retry }];
-  const before = sent as Record<string, unknown>;
-  const after = retry as Record<string, unknown>;
-  return Object.keys({ ...before, ...after }).flatMap((key) =>
-    changesOf(before[key], after[key], [...path, key]),
-  );
-}
-
-/**
- * The line that says what to change in the input `sent` to `operation` to
- * send its retry, for a reader who sees only the refusal's text. Undefined
- * unless that is all there is to do: no retry, one for another operation or
- * that leaves something to fix or judge, one that leaves out or replaces a
- * value the caller sent, a placeholder to fill, or a change too long to say
- * without repeating the caller's prose.
- */
-export function retryLine(
-  operation: string,
-  sent: Readonly<Record<string, unknown>>,
-  retry: RetryAction | undefined,
-): string | undefined {
-  if (retry?.operation !== operation || retry.partial === true) return;
-  if (losesValues(sent, retry.input)) return;
-  const set: string[] = [];
-  const removed: string[] = [];
-  for (const { path, value } of changesOf(sent, retry.input, [])) {
-    if (value === undefined) {
-      removed.push(pathName(path));
-      continue;
-    }
-    const json = JSON.stringify(value);
-    if (json.length > RETRY_VALUE_CHARS || /"<[^"]*>"/.test(json)) return;
-    set.push(`${pathName(path)} = ${json}`);
-  }
-  const changes = [
-    ...(set.length > 0 ? [`with ${set.join(", ")}`] : []),
-    ...(removed.length > 0 ? [`without ${removed.join(", ")}`] : []),
-  ].join(" and ");
-  const line = `Retry: send the same input ${changes}.`;
-  return changes === "" || line.length > 3 * RETRY_VALUE_CHARS
-    ? undefined
-    : line;
-}
-
 /** Every text `value` holds, one to a line, as {@link leftOutLine} reads it. */
 export function textsOf(value: unknown): string {
   if (typeof value === "string") return value;
@@ -769,7 +693,7 @@ export function leftOutLine(
       (kind, count, rows) =>
         `${kind} (${count} ${count === 1 ? "value" : "values"}, at ${rows})`,
     ).join("; ");
-  return `The retry does not keep every value you sent. Left out or replaced: ${listed}.`;
+  return `Kibi does not take these as sent (give each a field and value the call takes, or leave it out): ${listed}.`;
 }
 
 /**

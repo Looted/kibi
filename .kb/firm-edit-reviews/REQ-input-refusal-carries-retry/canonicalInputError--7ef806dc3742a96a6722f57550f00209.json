@@ -4,10 +4,10 @@
   "sourceFile": "packages/mcp/src/server/tools.ts",
   "symbol": "canonicalInputError",
   "verdict": "keeps",
-  "note": "The refusal still carries the retry with fixes applied and placeholders; only its reason says when values are left out.",
+  "note": "The refusal still lists every failing field and carries the retry; only a repeated text line is gone.",
   "statementHash": "sha256:fcb4e7e59e607a64640bed260d2f105074d1c19a0c24bdee8b26429ebbc62cb2",
-  "codeHash": "sha256:7f1e145c4a40507aeff4d16d4b721df42b7c4a530389ef4952f84dc9f8db19d8",
-  "startLine": 1013,
-  "endLine": 1045,
-  "recordedAt": "2026-12-24T22:08:02.239Z"
+  "codeHash": "sha256:fcb450daa533a5a6e03bc83e592af56cfd84a128a795db97a7e7ff584045b9aa",
+  "startLine": 1001,
+  "endLine": 1032,
+  "recordedAt": "2026-12-24T23:32:57.356Z"
 }

@@ -2,11 +2,6 @@ import { describe, expect, test } from "bun:test";
 import { normalizeDeleteInput } from "../../src/operations/mutation/delete-input.js";
 import { normalizeUpsertInput } from "../../src/operations/mutation/upsert-input.js";
 import { normalizeSupersedeInput } from "../../src/operations/supersede/input.js";
-import { retryLine } from "../../src/public/operations/input-forms.js";
-import {
-  type RetryAction,
-  retryAction,
-} from "../../src/public/operations/input-recovery.js";
 import { normalizeReviewInput } from "../../src/public/operations/review-input.js";
 
 type Json = Record<string, unknown>;
@@ -119,76 +114,5 @@ describe("staged inside each review", () => {
       expect(result.input.staged).toBeUndefined();
       expect(result.input.reviews).toEqual(reviews);
     }
-  });
-});
-
-describe("the retry line of a refusal", () => {
-  const retry = (input: Json, partial = false) =>
-    retryAction("kb_x", input, "why", partial) as RetryAction;
-  const line = (sent: Json, input: Json) =>
-    retryLine("kb_x", sent, retry(input));
-
-  test("says what to set, and what to leave out once it is kept elsewhere", () => {
-    expect(line({ a: 1 }, { a: 1, b: "y" })).toBe(
-      'Retry: send the same input with b = "y".',
-    );
-    expect(line({ dry_run: true }, { dryRun: true })).toBe(
-      "Retry: send the same input with dryRun = true and without dry_run.",
-    );
-    expect(
-      line({ rows: [{ source_file: "a" }] }, { rows: [{ sourceFile: "a" }] }),
-    ).toBe(
-      'Retry: send the same input with rows[0].sourceFile = "a" and without rows[0].source_file.',
-    );
-  });
-
-  test("is not said for a retry that loses a value, at any depth", () => {
-    for (const [sent, input] of [
-      [{ a: 1, b: 2 }, { a: 1 }],
-      [{ a: 1 }, { a: 2 }],
-      [{ dry_run: true }, {}],
-      [{ dry_run: true }, { dryRun: false }],
-      [{ rows: [{ b: "x", c: 2 }] }, { rows: [{ b: "x" }] }],
-      [{ rows: [1, 2] }, { rows: [1] }],
-      [{ rows: { a: 1 } }, { rows: [1] }],
-    ] as const)
-      expect(line(sent, input), JSON.stringify(sent)).toBeUndefined();
-  });
-
-  test("a list of another length is said whole", () => {
-    expect(line({ rows: [1] }, { rows: [1, 2] })).toBe(
-      "Retry: send the same input with rows = [1,2].",
-    );
-  });
-
-  test("a field that addresses the server is not a value of the call", () => {
-    expect(line({ _requestId: "r" }, { a: 1 })).toBe(
-      "Retry: send the same input with a = 1 and without _requestId.",
-    );
-  });
-
-  test("says nothing unless sending it is all there is to do", () => {
-    expect(retryLine("kb_x", {}, undefined)).toBeUndefined();
-    expect(retryLine("kb_y", {}, retry({ a: 1 }))).toBeUndefined();
-    expect(retryLine("kb_x", {}, retry({ a: 1 }, true))).toBeUndefined();
-    expect(line({ a: 1 }, { a: 1 })).toBeUndefined();
-    expect(line({}, { why: "<why>" })).toBeUndefined();
-    expect(line({}, { rows: [{ why: "<why>" }] })).toBeUndefined();
-  });
-
-  test("never repeats long text", () => {
-    const value = "v".repeat(198);
-    expect(line({}, { a: value })).toBe(
-      `Retry: send the same input with a = "${value}".`,
-    );
-    expect(line({}, { a: `${value}v` })).toBeUndefined();
-    const most = "v".repeat(180);
-    expect(line({}, { a: most, b: most, c: most })).toBeDefined();
-    expect(line({}, { a: most, b: most, c: most, d: most })).toBeUndefined();
-  });
-
-  test("a retry carries partial only when it is", () => {
-    expect(retry({})).toEqual({ operation: "kb_x", input: {}, reason: "why" });
-    expect(retry({}, true).partial).toBe(true);
   });
 });

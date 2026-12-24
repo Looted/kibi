@@ -101,7 +101,7 @@ describe("MCP canonical input validation", () => {
         "/ must have required property 'why': why; / must have required property 'saidBy': saidBy; /code/0 must NOT have additional properties: line",
       );
       expect(result.structuredContent?.error?.message).toContain(
-        "Left out or replaced: code[0].line",
+        "or leave it out): code[0].line",
       );
       expect(result.structuredContent?.nextActions).toEqual([
         {

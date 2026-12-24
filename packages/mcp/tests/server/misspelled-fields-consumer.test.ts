@@ -9,8 +9,8 @@ import { loadOperationSpec } from "../../../cli/src/cli-operation-loader.js";
 import { isolatedMcpSandboxEnv } from "../helpers/isolated-env.js";
 
 /**
- * A misspelled root field of every tool, sent through kibi-mcp: no refusal
- * may tell the caller to send a call that has lost the value.
+ * A misspelled root field of every tool, sent through kibi-mcp: the refusal
+ * names it, and no structured retry loses its value without saying so.
  */
 
 const REPO_ROOT = path.resolve(import.meta.dir, "../../../..");
@@ -125,9 +125,10 @@ const otherCase = (name: string) =>
     : name.replace(/_(\w)/g, (_all, letter: string) => letter.toUpperCase());
 
 describe("a misspelled root field of any tool", () => {
-  test("never gets a Retry line that loses its value", async () => {
+  test("is named, and the structured retry keeps its value or names it", async () => {
+    let refusals = 0;
     let renamed = 0;
-    let lines = 0;
+    let leftOut = 0;
     for (const tool of await toolNames()) {
       const spec = await loadOperationSpec(tool as never);
       const schema = spec.businessInputSchema as unknown as Json;
@@ -144,31 +145,40 @@ describe("a misspelled root field of any tool", () => {
         ])) {
           if (name in properties) continue;
           const answer = await call(tool, { ...rest, [name]: value });
-          const what = `${tool} ${name}: ${answer.text.slice(0, 600)}`;
-          if (!answer.failed) continue;
-          const kept = JSON.stringify(value);
+          const what = `${tool} ${name}: ${answer.text.slice(0, 900)}`;
+          // A spelling Kibi reads gets past the input check, to fail, if at
+          // all, on the rest of the sample.
+          if (!answer.failed || !answer.text.includes("[VALIDATION_FAILED]"))
+            continue;
+          refusals += 1;
+          expect(answer.text, what).toContain(name);
           const [next] = (answer.envelope.nextActions ?? []) as Json[];
           const retried = next?.input as Json | undefined;
-          if (name === otherCase(field) && retried !== undefined) {
+          if (retried === undefined || next?.operation !== tool) continue;
+          const kept = JSON.stringify(value);
+          if (name === otherCase(field)) {
             expect(JSON.stringify(retried[field]), what).toBe(kept);
             renamed += 1;
           } else if (
-            retried !== undefined &&
-            next?.operation === tool &&
-            JSON.stringify(retried[field]) !== kept
-          )
+            JSON.stringify(retried[field]) !== kept &&
+            JSON.stringify(retried[name]) !== kept
+          ) {
             expect(next.reason, what).toStartWith("Not ready to send");
-          if (!answer.text.includes("Retry: send")) continue;
-          lines += 1;
-          expect(answer.text, what).toContain(`${field} = ${kept}`);
+            // A list or object is named leaf by leaf.
+            expect(answer.text, what).toMatch(
+              new RegExp(`leave it out\\): (.*; )?${name}( =|\\[|\\.)`),
+            );
+            leftOut += 1;
+          }
         }
       }
     }
+    expect(refusals).toBeGreaterThan(20);
     expect(renamed).toBeGreaterThan(5);
-    expect(lines).toBeGreaterThan(2);
+    expect(leftOut).toBeGreaterThan(2);
   }, 600_000);
 
-  test("a preview stays a preview when the retry line is followed", async () => {
+  test("a preview stays a preview when the structured retry is sent", async () => {
     const input = {
       type: "req",
       id: "REQ-preview",
@@ -177,17 +187,16 @@ describe("a misspelled root field of any tool", () => {
       document: { body: "Preview holds." },
     };
     const refused = await call("kb_upsert", { ...input, dry_run: true });
-    expect(refused.text).toContain(
-      "Retry: send the same input with dryRun = true and without dry_run.",
-    );
-    const followed = await call("kb_upsert", { ...input, dryRun: true });
+    const [next] = refused.envelope.nextActions as Json[];
+    expect((next?.input as Json).dryRun, refused.text).toBe(true);
+    const followed = await call("kb_upsert", next?.input as Json);
     expect(followed.failed, followed.text).toBe(false);
     expect(existsSync(path.join(root, ".kb/requirements/REQ-preview.md"))).toBe(
       false,
     );
   }, 600_000);
 
-  test("a near miss names the declared field and offers no line", async () => {
+  test("a near miss names the declared field", async () => {
     const refused = await call("kb_upsert", {
       type: "fact",
       id: "FACT-near",
@@ -197,7 +206,6 @@ describe("a misspelled root field of any tool", () => {
     expect(refused.text).toContain(
       "relationship is not a field; the declared field is relationships",
     );
-    expect(refused.text).not.toContain("Retry: send");
     const [next] = refused.envelope.nextActions as Json[];
     expect(next?.reason).toStartWith("Not ready to send");
   }, 600_000);

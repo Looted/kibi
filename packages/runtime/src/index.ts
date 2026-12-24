@@ -259,7 +259,6 @@ export {
   RETRY_REASON,
   resultVersion,
   retryAction,
-  retryLine,
   retryOf,
   toKibiResult,
   withInputAliases,

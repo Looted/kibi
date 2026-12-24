@@ -287,7 +287,7 @@ describe("a refusal of input with a recovery contract", () => {
       retryInput: { name: "a" },
       errors: [
         EXTRA_ERROR,
-        'The retry does not keep every value you sent. Left out or replaced: extra = "x".',
+        'Kibi does not take these as sent (give each a field and value the call takes, or leave it out): extra = "x".',
       ],
     });
   });
@@ -348,7 +348,7 @@ describe("a refusal of input with a recovery contract", () => {
       errors: [
         EXTRA_ERROR,
         "Read as the canonical input: a read as b; c read as d.",
-        'The retry does not keep every value you sent. Left out or replaced: extra = "x"; gone = "dropped-value".',
+        'Kibi does not take these as sent (give each a field and value the call takes, or leave it out): extra = "x"; gone = "dropped-value".',
       ],
     });
     expect(
@@ -370,12 +370,11 @@ describe("a refusal of input with a recovery contract", () => {
     };
     const input = { name: "a", rows: [{ label: "one" }] };
     expect(prepareOperationInput(input, formSchema(), recovery)).toStrictEqual({
-      retryPartial: true,
       retryLossy: true,
       valid: false,
       errors: [
         "label is given twice.",
-        'The retry does not keep every value you sent. Left out or replaced: rows[0].label = "one".',
+        'Kibi does not take these as sent (give each a field and value the call takes, or leave it out): rows[0].label = "one".',
       ],
       issues: [{ rule: "input_given_twice", field: "rows.label" }],
       retryInput: {
@@ -422,45 +421,5 @@ describe("the parts of a refusal", () => {
     expect(result).toMatchObject({
       issues: [{ rule: "input_given_twice", field: "rows.a1.2b" }],
     });
-  });
-});
-
-describe("whether a retry is all the caller has to do", () => {
-  const partialOf = (input: unknown, recovery: object) => {
-    const result = prepareOperationInput(input, formSchema(), recovery);
-    return result.valid ? undefined : result.retryPartial;
-  };
-
-  test("a retry the schema takes is whole", () => {
-    expect(partialOf({ name: "a", extra: "x" }, {})).toBe(false);
-  });
-
-  test("a retry the schema still refuses is partial", () => {
-    expect(partialOf({ name: "a", extra: "x", size: "big" }, {})).toBe(true);
-  });
-
-  test("a retry is judged as the next call would read it", () => {
-    const normalize = (input: Record<string, unknown>) => {
-      const { alias, ...rest } = input;
-      return {
-        input: alias === undefined ? input : { ...rest, name: alias },
-        applied: [],
-      };
-    };
-    expect(
-      partialOf(
-        { extra: "x" },
-        { normalize, refineRetry: () => ({ alias: "a" }) },
-      ),
-    ).toBe(false);
-  });
-
-  test("a field given twice leaves the choice to the caller", () => {
-    const normalize = (input: Record<string, unknown>) => ({
-      input,
-      applied: [],
-      conflicts: [{ path: ["name"], message: "name is given twice" }],
-    });
-    expect(partialOf({ name: "a" }, { normalize })).toBe(true);
   });
 });

@@ -532,53 +532,6 @@ describe("tool results", () => {
   });
 });
 
-describe("the retry line of a refusal", () => {
-  const textOf = async (retry?: object) => {
-    const { tools } = runtime();
-    const result = await register(
-      "kb_upsert",
-      async () => {
-        throw new KbRejection(
-          "VALIDATION_FAILED",
-          "refused",
-          [],
-          retry as never,
-        );
-      },
-      tools,
-    ).call({ _requestId: "r1", type: "fact", extra: 1 });
-    return result.content[0]?.text;
-  };
-
-  test("says on a second line what to change in what the caller sent", async () => {
-    expect(
-      await textOf({
-        operation: "kb_upsert",
-        input: { type: "fact", extra: 1, why: "w" },
-        reason: "r",
-      }),
-    ).toBe(
-      'Tool kb_upsert failed: [OPERATION_FAILED] refused\nRetry: send the same input with why = "w".',
-    );
-  });
-
-  test("adds nothing for a retry that leaves a sent value out", async () => {
-    expect(
-      await textOf({
-        operation: "kb_upsert",
-        input: { type: "fact" },
-        reason: "r",
-      }),
-    ).toBe("Tool kb_upsert failed: [OPERATION_FAILED] refused");
-  });
-
-  test("adds nothing to a refusal without a retry", async () => {
-    expect(await textOf()).toBe(
-      "Tool kb_upsert failed: [OPERATION_FAILED] refused",
-    );
-  });
-});
-
 describe("KB dependency scope", () => {
   const withKb = { type: "object", properties: { kb: { type: "string" } } };
 

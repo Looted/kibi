@@ -6,6 +6,6 @@
   "verdict": "not_applicable",
   "note": "leftOutLine writes the refusal sentence naming values the retry does not carry: it serves write inputs and write results, which are never paged or cut to rows",
   "statementHash": "sha256:ea05a4519a5dcf1aeaeafd0b4ce005b2fa0bdb85580c9833d22e29b9f199357d",
-  "codeHash": "sha256:009485601d1871b1bfaba7a4bada5878dfdd17df461446ad012d5b11bd38133c",
-  "recordedAt": "2026-12-23T11:42:57.304Z"
+  "codeHash": "sha256:e0b208ccce69eebcf9aee2a35ffabcd39898401a952590b8a42884e5f79a3bc2",
+  "recordedAt": "2026-12-24T23:36:28.388Z"
 }
