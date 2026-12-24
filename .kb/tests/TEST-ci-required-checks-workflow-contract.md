@@ -1,5 +1,5 @@
 ---
-title: Kibi's CI workflows report one aggregate check each and run the search gates before proof
+title: Kibi's CI workflows report one aggregate check each, stop when cancelled and run the search gates before proof
 status: passing
 priority: should
 tags:

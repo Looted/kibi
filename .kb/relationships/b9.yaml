@@ -433,3 +433,31 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-fa1d6ac399aa
+  - type: constrains
+    from: REQ-ci-cancelled-run-stops
+    to: FACT-SUBJECT-kibi-ci-cancelled-runs
+    created_at: 2026-12-24T13:48:39.696Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-e4a993a9b576
+  - type: requires_property
+    from: REQ-ci-cancelled-run-stops
+    to: FACT-ci-cancelled-run-stops
+    created_at: 2026-12-24T13:48:39.727Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-89ff2319fcca
+  - type: specified_by
+    from: REQ-ci-cancelled-run-stops
+    to: SCEN-ci-cancelled-run-stops
+    created_at: 2026-12-24T13:48:39.759Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-16240e24fb40
+  - type: specified_by
+    from: REQ-ci-cancelled-run-stops
+    to: SCEN-NEG-ci-cancelled-run-stops-VIOLATED
+    created_at: 2026-12-24T13:48:39.780Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-562172d40cb9

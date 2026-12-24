@@ -13,28 +13,24 @@ semantic_inventory:
   - claim_key: CLAIM-B592DD29AFC3FB13
     claim_text: A cancelled pull request run of the Kibi CI workflows must start no further job or step except the required aggregate check
     role: exception
-    status: missing
+    status: modeled
     span:
       start: 0
       end: 123
     subjects:
-      - kibi.ci.required_checks
+      - kibi.ci.cancelled_runs
 logic_claims:
   - CLAIM-B592DD29AFC3FB13
 origin:
   kind: agent
-  recorded_at: '2026-12-24T13:32:10.255Z'
+  ref: 'Maintainer decision, 2026-12-24, on the new CI rule for cancelled pull request runs: "Approve the rule".'
+  approved_by: maintainer
+  recorded_at: '2026-12-24T13:48:38.128Z'
 id: REQ-ci-cancelled-run-stops
 type: req
-pair_reviews:
-  - with: REQ-ci-required-check-aggregate
-    verdict: interacts
-    resolved_by:
-      - CLAIM-B592DD29AFC3FB13
-    claims:
-      - CLAIM-B592DD29AFC3FB13
-    origin:
-      kind: agent
+pair_reviews: []
+required_evidence: tested
+approved_by: maintainer
 ---
 A cancelled pull request run of the Kibi CI workflows must start no further job or step except the required aggregate check.
 

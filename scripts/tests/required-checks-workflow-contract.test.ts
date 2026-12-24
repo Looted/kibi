@@ -105,6 +105,20 @@ describe("one required check per workflow", () => {
   });
 });
 
+/** Jobs whose own or step condition can still hold in a cancelled run. */
+function startsAfterCancellation(
+  file: string,
+  jobs: Record<string, Job>,
+): string[] {
+  return Object.entries(jobs)
+    .filter(([, job]) =>
+      [job.if, ...(job.steps ?? []).map((step) => step.if)].some((value) =>
+        /always\(\)|(?<!!)cancelled\(\)/.test(String(value)),
+      ),
+    )
+    .map(([id]) => `${file}:${id}`);
+}
+
 describe("a superseded pull request run stops", () => {
   // GitHub still starts an always() job or step after a run is cancelled, so
   // the old run keeps its concurrency group and the next one waits for it.
@@ -126,19 +140,29 @@ describe("a superseded pull request run stops", () => {
     expect(files).toContain("release-smoke.yml");
     expect(files).toContain("swipl-build.yml");
 
-    const survivors: string[] = [];
-    for (const file of files)
-      for (const [id, job] of Object.entries(workflow(file).jobs)) {
-        const conditions = [
-          job.if,
-          ...(job.steps ?? []).map((step) => step.if),
-        ];
-        if (conditions.some((value) => /always\(\)/.test(String(value))))
-          survivors.push(`${file}:${id}`);
-      }
-    expect(survivors.sort()).toEqual([
+    const found = [...files].flatMap((file) =>
+      startsAfterCancellation(file, workflow(file).jobs),
+    );
+    expect(found.sort()).toEqual([
       "ci.yml:ci-required",
       "proof.yml:proof-required",
+    ]);
+  });
+
+  test("a job or step that would start after cancellation is reported", () => {
+    const jobs: Record<string, Job> = {
+      job: { if: "${{ always() && needs.build.result == 'success' }}" },
+      step: { steps: [{ if: "always()" }] },
+      cancel: { if: "${{ failure() || cancelled() }}" },
+      stops: {
+        if: "${{ !cancelled() }}",
+        steps: [{ if: "failure()" }, { run: "true" }],
+      },
+    };
+    expect(startsAfterCancellation("new.yml", jobs)).toEqual([
+      "new.yml:job",
+      "new.yml:step",
+      "new.yml:cancel",
     ]);
   });
 
