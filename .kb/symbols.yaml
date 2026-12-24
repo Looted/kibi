@@ -24423,7 +24423,7 @@ symbols:
     symbol_role: behavioral
     origin:
       kind: agent
-      ref: "Maintainer request, 2026-10-09: UI design plugin"
+      ref: 'Maintainer request, 2026-10-09: UI design plugin'
       recorded_at: 2026-10-09T12:14:15.195Z
     relationships:
       - type: covered_by
