@@ -18,7 +18,7 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
 import { load as loadYaml } from "js-yaml";
-import { queryKibi } from "./kibiCli";
+import { type KibiExec, queryKibi } from "./kibiCli";
 
 export interface SymbolEntry {
   id: string;
@@ -295,14 +295,17 @@ function parseSymbolsManifest(content: string): Array<Record<string, unknown>> {
 }
 
 /** Run `kibi query --relationships <id> --format json` and return the parsed result. */
-export function queryRelationshipsViaCli(
+export async function queryRelationshipsViaCli(
   symbolId: string,
   workspaceRoot: string,
-): Array<{ type: string; from: string; to: string }> {
-  // Try candidates in order: system PATH first, then dev source tree fallback
-  const output = queryKibi<Array<{ type: string; from: string; to: string }>>(
+  exec?: KibiExec,
+): Promise<Array<{ type: string; from: string; to: string }>> {
+  const output = await queryKibi<
+    Array<{ type: string; from: string; to: string }>
+  >(
     ["query", "--relationships", symbolId, "--format", "json"],
     workspaceRoot,
+    exec,
   );
   return output ?? [];
 }

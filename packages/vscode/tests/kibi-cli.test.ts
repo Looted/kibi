@@ -8,9 +8,9 @@ const setPlatform = (value: NodeJS.Platform) =>
 afterEach(() => setPlatform(originalPlatform));
 
 /** Every candidate fails, so all of them are tried and recorded. */
-function attempts(args: string[]) {
+async function attempts(args: string[]) {
   const calls: Array<Parameters<KibiExec>> = [];
-  const result = queryKibi(args, "/ws", (...call) => {
+  const result = await queryKibi(args, "/ws", async (...call) => {
     calls.push(call);
     throw new Error("unavailable");
   });
@@ -23,7 +23,6 @@ const options = {
   cwd: "/ws",
   encoding: "utf8" as const,
   timeout: 10000,
-  stdio: ["ignore", "pipe", "ignore"] as const,
 };
 
 describe("isCmdSafeArgument", () => {
@@ -49,11 +48,11 @@ describe("isCmdSafeArgument", () => {
 });
 
 describe("queryKibi candidates", () => {
-  test("on Windows a plain id also tries the kibi.cmd shim through a shell", () => {
+  test("on Windows a plain id also tries the kibi.cmd shim through a shell", async () => {
     setPlatform("win32");
     const args = query("SYM-a");
 
-    expect(attempts(args)).toEqual([
+    expect(await attempts(args)).toEqual([
       ["kibi", args, options],
       [
         "kibi.cmd",
@@ -70,31 +69,38 @@ describe("queryKibi candidates", () => {
 
   test.each(["a&calc", 'a"b', "a b", "%PATH%"])(
     "on Windows the id %p never reaches a shell",
-    (id) => {
+    async (id) => {
       setPlatform("win32");
 
-      const calls = attempts(query(id));
+      const calls = await attempts(query(id));
 
       expect(calls.map(([file]) => file)).toEqual(["kibi", "bun"]);
       expect(calls.some(([, , used]) => "shell" in used)).toBe(false);
     },
   );
 
-  test.each(["linux", "darwin"] as const)("never uses a shell on %s", (os) => {
-    setPlatform(os);
+  test.each(["linux", "darwin"] as const)(
+    "never uses a shell on %s",
+    async (os) => {
+      setPlatform(os);
 
-    const calls = attempts(query("SYM-a"));
+      const calls = await attempts(query("SYM-a"));
 
-    expect(calls.map(([file]) => file)).toEqual(["kibi", "bun"]);
-    expect(calls.some(([, , used]) => "shell" in used)).toBe(false);
-  });
+      expect(calls.map(([file]) => file)).toEqual(["kibi", "bun"]);
+      expect(calls.some(([, , used]) => "shell" in used)).toBe(false);
+    },
+  );
 
-  test("returns the shim's answer when kibi.exe is missing", () => {
+  test("returns the shim's answer when kibi.exe is missing", async () => {
     setPlatform("win32");
-    const answer = queryKibi<number[]>(query("SYM-a"), "/ws", (file) => {
-      if (file !== "kibi.cmd") throw new Error("unavailable");
-      return "[1]";
-    });
+    const answer = await queryKibi<number[]>(
+      query("SYM-a"),
+      "/ws",
+      async (file) => {
+        if (file !== "kibi.cmd") throw new Error("unavailable");
+        return "[1]";
+      },
+    );
 
     expect(answer).toEqual([1]);
   });

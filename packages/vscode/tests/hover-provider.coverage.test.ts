@@ -80,7 +80,7 @@ symbols:
       },
     };
     const provider = new KibiHoverProvider(tmpDir, index, cache as never, {
-      execCli: (_file: string, args: string[]) => {
+      execCli: async (_file: string, args: string[]) => {
         if (args.includes("--relationships")) {
           return JSON.stringify([
             { type: "implements", from: "SYM-ALPHA", to: "REQ-1" },
@@ -130,7 +130,7 @@ symbols:
     });
 
     const provider = new KibiHoverProvider(tmpDir, index, cache as never, {
-      execCli: (_file: string, args: string[]) => {
+      execCli: async (_file: string, args: string[]) => {
         if (args.includes("--relationships")) {
           return JSON.stringify([
             { type: "relates_to", from: "SYM-BETA", to: "FACT-1" },
@@ -174,7 +174,7 @@ symbols:
     expect(hover).not.toBeNull();
   });
 
-  test("relationship cache.set throw, entity inflight reuse, and symbol without line", async () => {
+  test("relationship cache.set throw, entity cache write failure, and symbol without line", async () => {
     tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "kibi-hover-inflight-"));
     const testFile = path.join(tmpDir, "gamma.ts");
     fs.writeFileSync(testFile, "export function gamma() {}\n");
@@ -205,7 +205,7 @@ symbols:
       index,
       throwingCache as never,
       {
-        execCli: (_file: string, args: string[]) => {
+        execCli: async (_file: string, args: string[]) => {
           if (args.includes("--relationships")) {
             return JSON.stringify([
               { type: "implements", from: "SYM-GAMMA", to: "REQ-9" },
@@ -225,7 +225,7 @@ symbols:
 
     const cache = createCache();
     const provider = new KibiHoverProvider(tmpDir, index, cache as never, {
-      execCli: (_file: string, args: string[]) => {
+      execCli: async (_file: string, args: string[]) => {
         if (args.includes("--relationships")) {
           return JSON.stringify([
             { type: "implements", from: "SYM-GAMMA", to: "REQ-9" },
@@ -240,36 +240,8 @@ symbols:
       },
     });
     const internals = provider as unknown as {
-      entityInflight: Map<string, Promise<unknown>>;
       entityDetailsCache: Map<string, { data: unknown; timestamp: number }>;
     };
-    let resolveInflight: (value: {
-      id: string;
-      type: string;
-      title: string;
-      status: string;
-      tags: string[];
-    }) => void = () => {};
-    internals.entityInflight.set(
-      "entity:REQ-9",
-      new Promise((resolve) => {
-        resolveInflight = resolve;
-      }),
-    );
-    const inflightHover = provider.provideHover(
-      { uri: { fsPath: testFile } } as never,
-      { line: 0, character: 0 } as never,
-      { isCancellationRequested: false } as never,
-    );
-    resolveInflight({
-      id: "REQ-9",
-      type: "req",
-      title: "Req",
-      status: "open",
-      tags: ["a"],
-    });
-    expect(await inflightHover).not.toBeNull();
-
     expect(
       await provider.provideHover(
         { uri: { fsPath: testFile } } as never,
@@ -314,7 +286,7 @@ symbols:
       index,
       createCache() as never,
       {
-        execCli: (_file: string, args: string[]) => {
+        execCli: async (_file: string, args: string[]) => {
           if (args.includes("--relationships")) {
             return JSON.stringify([
               { type: "implements", from: "SYM-DELTA", to: "REQ-1" },

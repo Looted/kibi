@@ -370,14 +370,7 @@ relationships:
   - type: implements
     from: SYM-queryRelationshipsViaCli
     to: REQ-vscode-commands-without-a-shell
-    created_at: 2026-12-24T13:36:02.908Z
+    created_at: 2026-12-24T14:37:15.283Z
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-1a2e7f46a9d1
-  - type: covered_by
-    from: SYM-queryRelationshipsViaCli
-    to: TEST-vscode-commands-without-a-shell
-    created_at: 2026-12-24T13:36:02.922Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-afc6622ab864

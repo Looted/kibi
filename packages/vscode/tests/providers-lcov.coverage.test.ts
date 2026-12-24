@@ -2,20 +2,11 @@
  * Regular (non-query-string) imports for VS Code providers so Bun LCOV records
  * hits that query-string test modules miss.
  */
-import {
-  afterAll,
-  afterEach,
-  describe,
-  expect,
-  mock,
-  spyOn,
-  test,
-} from "bun:test";
-import * as childProcess from "node:child_process";
+import { afterAll, afterEach, describe, expect, mock, test } from "bun:test";
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
-import { buildIndex, queryRelationshipsViaCli } from "../src/symbolIndex";
+import { buildIndex } from "../src/symbolIndex";
 import { getVscodeMockModule, resetVscodeMock } from "./shared/vscode-mock";
 
 resetVscodeMock();
@@ -151,7 +142,7 @@ describe("VS Code provider LCOV imports", () => {
       deleteInflight: () => undefined,
     };
     const emptyRels = new KibiHoverProvider(tmpDir, index, cache as never, {
-      execCli: () => "[]",
+      execCli: async () => "[]",
     });
     expect(
       await emptyRels.provideHover(
@@ -162,7 +153,7 @@ describe("VS Code provider LCOV imports", () => {
     ).toBeNull();
 
     const provider = new KibiHoverProvider(tmpDir, index, cache as never, {
-      execCli: (_file: string, args: string[]) => {
+      execCli: async (_file: string, args: string[]) => {
         if (args.includes("--relationships")) {
           return JSON.stringify([
             { type: "implements", from: "SYM-BETA", to: "FACT-X" },
@@ -184,7 +175,7 @@ describe("VS Code provider LCOV imports", () => {
     expect(hover).not.toBeNull();
 
     const unknown = new KibiHoverProvider(tmpDir, index, cache as never, {
-      execCli: (_file: string, args: string[]) => {
+      execCli: async (_file: string, args: string[]) => {
         if (args.includes("--relationships")) {
           return JSON.stringify([
             { type: "relates_to", from: "SYM-BETA", to: "ZZZ-1" },
@@ -248,43 +239,5 @@ describe("VS Code provider LCOV imports", () => {
       () => undefined,
     );
     await openFileAtLine(sourceFile);
-  });
-});
-
-describe("coverage gaps: symbolIndex CLI query and RDF parser", () => {
-  test("queryRelationshipsViaCli tries both candidates and parses JSON", () => {
-    const execSpy = spyOn(childProcess, "execFileSync").mockImplementation(((
-      file: string,
-    ) => {
-      if (file === "kibi") {
-        throw new Error("kibi missing");
-      }
-      return JSON.stringify([
-        { type: "implements", from: "SYM-1", to: "REQ-1" },
-      ]);
-    }) as typeof childProcess.execFileSync);
-    const parsed = queryRelationshipsViaCli("SYM-1", os.tmpdir());
-    const intercepted = execSpy.mock.calls.length > 0;
-    execSpy.mockRestore();
-    expect(Array.isArray(parsed)).toBe(true);
-    if (intercepted) {
-      expect(parsed).toEqual([
-        { type: "implements", from: "SYM-1", to: "REQ-1" },
-      ]);
-    }
-  });
-
-  test("queryRelationshipsViaCli returns an array when every candidate fails", () => {
-    const execSpy = spyOn(childProcess, "execFileSync").mockImplementation(
-      () => {
-        throw new Error("unavailable");
-      },
-    );
-    const result = queryRelationshipsViaCli(
-      "SYM-MISSING",
-      path.join(os.tmpdir(), "kibi-missing-cli-workspace"),
-    );
-    execSpy.mockRestore();
-    expect(Array.isArray(result)).toBe(true);
   });
 });

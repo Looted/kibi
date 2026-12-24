@@ -5,7 +5,7 @@ fact_kind: subject
 subject_key: vscode.command_execution
 origin:
   kind: agent
-  recorded_at: '2026-12-24T13:37:11.124Z'
+  recorded_at: '2026-12-24T14:36:46.271Z'
 id: FACT-SUBJ-vscode-command-execution
 type: fact
 ---

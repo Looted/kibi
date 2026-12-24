@@ -7453,8 +7453,6 @@ symbols:
       - type: covered_by
         target: TEST-e2e-vscode-extension-lifecycle
       - type: covered_by
-        target: TEST-vscode-commands-without-a-shell
-      - type: covered_by
         target: TEST-vscode-traceability
       - type: covered_by
         target: TEST-vscode-traceability-coverage
@@ -70499,17 +70497,50 @@ symbols:
     origin:
       kind: agent
       recorded_at: 2026-12-24T08:14:45.429Z
-  - id: SYM-hover-provider-kibi-hover-provider-provide-hover
-    title: KibiHoverProvider.provideHover
-    sourceFile: packages/vscode/src/hoverProvider.ts
+  - id: SYM-kibi-cli-kibi-exec
+    title: KibiExec
+    status: active
+    sourceFile: packages/vscode/src/kibiCli.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-24T14:37:04.944Z
+  - id: SYM-kibi-cli-query-kibi
+    title: queryKibi
+    sourceFile: packages/vscode/src/kibiCli.ts
     status: active
     symbol_role: behavioral
     origin:
       kind: agent
-      recorded_at: 2026-12-24T13:36:03.947Z
+      recorded_at: 2026-12-24T14:37:15.940Z
     relationships:
       - type: covered_by
-        target: TEST-vscode-commands-without-a-shell
+        target: TEST-e2e-vscode-extension-lifecycle
+      - type: implements
+        target: REQ-vscode-commands-without-a-shell
+  - id: SYM-kibi-cli-is-cmd-safe-argument
+    title: isCmdSafeArgument
+    sourceFile: packages/vscode/src/kibiCli.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-24T14:37:17.803Z
+    relationships:
+      - type: covered_by
+        target: TEST-e2e-vscode-extension-lifecycle
+      - type: implements
+        target: REQ-vscode-commands-without-a-shell
+  - id: SYM-kibi-cli-exec-kibi
+    title: execKibi
+    sourceFile: packages/vscode/src/kibiCli.ts
+    status: active
+    origin:
+      kind: agent
+      recorded_at: 2026-12-24T14:37:19.804Z
+    relationships:
+      - type: covered_by
+        target: TEST-e2e-vscode-extension-lifecycle
       - type: implements
         target: REQ-vscode-commands-without-a-shell
   - id: SYM-mcp-find-kibi-mcp-in-path
@@ -70519,12 +70550,38 @@ symbols:
     symbol_role: behavioral
     origin:
       kind: agent
-      recorded_at: 2026-12-24T13:36:06.183Z
+      recorded_at: 2026-12-24T14:37:21.896Z
     relationships:
       - type: covered_by
-        target: TEST-vscode-commands-without-a-shell
+        target: TEST-e2e-vscode-extension-lifecycle
       - type: implements
         target: REQ-vscode-commands-without-a-shell
+  - id: SYM-hover-provider-kibi-hover-provider-provide-hover
+    title: KibiHoverProvider.provideHover
+    sourceFile: packages/vscode/src/hoverProvider.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-24T14:37:45.835Z
+    relationships:
+      - type: covered_by
+        target: TEST-e2e-vscode-extension-lifecycle
+      - type: implements
+        target: REQ-vscode-hover-no-command-links-from-kb-text
+  - id: SYM-helpers-build-hover-markdown
+    title: buildHoverMarkdown
+    sourceFile: packages/vscode/src/helpers.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-24T14:37:48.201Z
+    relationships:
+      - type: covered_by
+        target: TEST-e2e-vscode-extension-lifecycle
+      - type: implements
+        target: REQ-vscode-hover-no-command-links-from-kb-text
   - id: SYM-vscode-hover-provider
     title: KibiHoverProvider
     sourceFile: packages/vscode/src/hoverProvider.ts
@@ -70533,43 +70590,9 @@ symbols:
     granularity_reason: extractor-miss
     origin:
       kind: agent
-      recorded_at: 2026-12-24T13:38:00.339Z
+      recorded_at: 2026-12-24T14:37:53.226Z
     relationships:
       - type: covered_by
-        target: TEST-vscode-traceability
-      - type: implements
-        target: REQ-vscode-traceability
-  - id: SYM-kibi-cli-kibi-exec
-    title: KibiExec
-    status: active
-    sourceFile: packages/vscode/src/kibiCli.ts
-    symbol_role: type-shape
-    origin:
-      kind: agent
-      recorded_at: 2026-12-24T13:50:21.716Z
-  - id: SYM-kibi-cli-is-cmd-safe-argument
-    title: isCmdSafeArgument
-    sourceFile: packages/vscode/src/kibiCli.ts
-    status: active
-    symbol_role: behavioral
-    origin:
-      kind: agent
-      recorded_at: 2026-12-24T13:50:31.425Z
-    relationships:
-      - type: covered_by
-        target: TEST-vscode-cmd-shim-argument-guard
-      - type: implements
-        target: REQ-vscode-commands-without-a-shell
-  - id: SYM-kibi-cli-query-kibi
-    title: queryKibi
-    sourceFile: packages/vscode/src/kibiCli.ts
-    status: active
-    symbol_role: behavioral
-    origin:
-      kind: agent
-      recorded_at: 2026-12-24T13:50:33.817Z
-    relationships:
-      - type: covered_by
-        target: TEST-vscode-cmd-shim-argument-guard
+        target: TEST-e2e-vscode-extension-lifecycle
       - type: implements
         target: REQ-vscode-commands-without-a-shell

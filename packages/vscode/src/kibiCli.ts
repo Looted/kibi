@@ -16,15 +16,26 @@
  along with this program.  If not, see <https://www.gnu.org/licenses/>.
 */
 import {
-  type ExecFileSyncOptionsWithStringEncoding,
-  execFileSync,
+  type ExecFileOptionsWithStringEncoding,
+  execFile,
 } from "node:child_process";
 
 export type KibiExec = (
   file: string,
   args: string[],
-  options: ExecFileSyncOptionsWithStringEncoding,
-) => string;
+  options: ExecFileOptionsWithStringEncoding,
+) => Promise<string>;
+
+/** Run a command without blocking the extension host; resolves to stdout. */
+export const execKibi: KibiExec = (file, args, options) =>
+  new Promise((resolve, reject) => {
+    const child = execFile(file, args, options, (error, stdout) => {
+      if (error) reject(error);
+      else resolve(stdout);
+    });
+    // The CLI reads no input, so no candidate may sit waiting for some.
+    child.stdin?.end();
+  });
 
 // Nothing cmd.exe expands, splits on or treats as an operator.
 const CMD_SAFE = /^[A-Za-z0-9._:#/-]+$/;
@@ -36,18 +47,20 @@ export function isCmdSafeArgument(arg: string): boolean {
 
 /**
  * Run `kibi <args>` and parse its JSON output, trying `kibi` on PATH and then
- * the source checkout's CLI. Returns undefined when every candidate fails.
+ * the source checkout's CLI. Returns undefined when every candidate fails or
+ * the signal aborts, which also ends the running command.
  */
-export function queryKibi<T>(
+export async function queryKibi<T>(
   args: string[],
   workspaceRoot: string,
-  exec: KibiExec = execFileSync as KibiExec,
-): T | undefined {
-  const options: ExecFileSyncOptionsWithStringEncoding = {
+  exec: KibiExec = execKibi,
+  signal?: AbortSignal,
+): Promise<T | undefined> {
+  const options: ExecFileOptionsWithStringEncoding = {
     cwd: workspaceRoot,
     encoding: "utf8",
     timeout: 10000,
-    stdio: ["ignore", "pipe", "ignore"],
+    signal,
   };
   const candidates: Array<Parameters<KibiExec>> = [["kibi", args, options]];
   // An npm global install on Windows provides only `kibi.cmd`, which needs a
@@ -67,8 +80,9 @@ export function queryKibi<T>(
   candidates.push(["bun", ["run", "packages/cli/bin/kibi", ...args], options]);
 
   for (const candidate of candidates) {
+    if (signal?.aborted) break;
     try {
-      return JSON.parse(exec(...candidate)) as T;
+      return JSON.parse(await exec(...candidate)) as T;
     } catch {
       // ignore, try next candidate
     }

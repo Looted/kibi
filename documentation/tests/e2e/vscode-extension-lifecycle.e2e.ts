@@ -13,12 +13,21 @@
  * checks that activation warns of a missing MCP server only when the
  * provider's resolver finds none.
  *
+ * REQ-vscode-commands-without-a-shell: a symbol id holding shell syntax reaches
+ * the real CLI as one argument of the Code Lens and hover queries and runs
+ * nothing; with the platform set to win32 and only a `kibi.cmd` on PATH, plain
+ * ids are queried through that shim and the hostile id never is.
+ *
+ * The hover rule: a requirement title holding a command link shows as text, and
+ * the hover's only link and only enabled command are its own browse command.
+ *
  * Run via `bun run documentation/tests/e2e/vscode-extension-lifecycle.e2e.ts`.
  */
 import { spawnSync } from "node:child_process";
 import {
   chmodSync,
   copyFileSync,
+  existsSync,
   mkdirSync,
   mkdtempSync,
   readFileSync,
@@ -28,6 +37,7 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
+import { marked } from "marked";
 
 const REPO_ROOT = process.cwd();
 const BUN = process.execPath;
@@ -272,6 +282,137 @@ Fixture test for the extension lifecycle chain.
   assert(
     missing.length === 1 && missing[0]?.includes("was not found"),
     `activation must warn when the provider finds no server, got ${JSON.stringify(missing)}`,
+  );
+
+  // ── 5. Commands get ids as arguments, never as shell text ───────────────
+  // A symbol whose id would create `pwned` if any shell read it.
+  const hostileId = "SYM-HOSTILE;touch${IFS}pwned;$(touch${IFS}pwned)";
+  writeFileSync(
+    join(sandbox, "src", "hostile.ts"),
+    "export function hostile(): void {}\n",
+  );
+  writeFileSync(
+    join(sandbox, ".kb", "symbols.yaml"),
+    `${readFileSync(join(sandbox, ".kb", "symbols.yaml"), "utf8")}  - id: ${hostileId}
+    title: hostile
+    sourceFile: src/hostile.ts
+    sourceLine: 1
+    relationships:
+      - type: implements
+        target: REQ-E2E-001
+    status: active
+`,
+  );
+
+  /** A `kibi` (or `kibi.cmd`) that logs its arguments and runs the real CLI. */
+  const recorder = (dir: string, name: string) => {
+    const bin = join(sandbox, dir);
+    const log = join(bin, "argv.log");
+    mkdirSync(bin, { recursive: true });
+    writeFileSync(
+      join(bin, name),
+      `#!/bin/sh\nfor arg in "$@"; do printf '%s\\n' "$arg"; done >> '${log}'\nexec '${BUN}' '${join(REPO_ROOT, "packages", "cli", "bin", "kibi")}' "$@"\n`,
+      { mode: 0o755 },
+    );
+    return { bin, log };
+  };
+
+  // No other `kibi` may answer in place of the recorded one.
+  const otherPath = (process.env.PATH ?? "")
+    .split(":")
+    .filter((entry) => !existsSync(join(entry, "kibi")))
+    .join(":");
+  const show = (file: string, bin: string, platform: string) => {
+    const driven = run(
+      BUN,
+      [
+        join(
+          REPO_ROOT,
+          "documentation",
+          "tests",
+          "e2e",
+          "vscode-command-driver.ts",
+        ),
+        sandbox,
+        distPath,
+        file,
+        platform,
+      ],
+      { env: { PATH: `${bin}:${otherPath}` } },
+    );
+    const output = (driven.stdout ?? "").trim().split("\n").pop() ?? "";
+    assert(
+      driven.status === 0 && output.startsWith("{"),
+      `command driver failed:\n${driven.stdout ?? ""}\n${driven.stderr ?? ""}`,
+    );
+    return JSON.parse(output) as {
+      lensTitles: string[];
+      hover: string | null;
+      isTrusted: unknown;
+    };
+  };
+  const argumentsIn = (log: string): string[] =>
+    existsSync(log) ? readFileSync(log, "utf8").split("\n") : [];
+  const shellRan = () => existsSync(join(sandbox, "pwned"));
+
+  const posix = recorder("posix-bin", "kibi");
+  show("src/hostile.ts", posix.bin, "");
+  assert(
+    argumentsIn(posix.log).includes(hostileId),
+    "the real CLI must receive the hostile id as one argument",
+  );
+  assert(!shellRan(), "an id must not run a command");
+  const linked = show("src/feature.ts", posix.bin, "");
+  assert(
+    linked.hover?.includes("fixture requirement") &&
+      JSON.stringify(linked.isTrusted) ===
+        JSON.stringify({ enabledCommands: ["kibi.browseLinkedEntities"] }),
+    `the hover must show the linked requirement, got ${JSON.stringify(linked)}`,
+  );
+
+  // Windows as npm installs it: only the `kibi.cmd` shim, run by a shell.
+  const shim = recorder("shim-bin", "kibi.cmd");
+  const viaShim = show("src/feature.ts", shim.bin, "win32");
+  assert(
+    argumentsIn(shim.log).includes("SYM-FEATURE-HELLO") &&
+      viaShim.hover?.includes("fixture requirement"),
+    `a plain id must be queried through kibi.cmd, got ${JSON.stringify(viaShim)}`,
+  );
+  rmSync(shim.log);
+  show("src/hostile.ts", shim.bin, "win32");
+  assert(
+    !argumentsIn(shim.log).includes(hostileId),
+    "an id holding shell syntax must never reach the shim",
+  );
+  assert(!shellRan(), "an id must not run a command through the shim");
+
+  // ── 6. Knowledge base text cannot offer a command in a hover ────────────
+  const requirementPath = join(
+    sandbox,
+    ".kb",
+    "requirements",
+    "REQ-E2E-001.md",
+  );
+  const hostileTitle =
+    "Sign in [Read](command:workbench.action.terminal.sendSequence)";
+  writeFileSync(
+    requirementPath,
+    readFileSync(requirementPath, "utf8").replace(
+      /^title: .*$/m,
+      `title: "${hostileTitle}"`,
+    ),
+  );
+  assert(kibi(["sync"]).status === 0, "kibi sync of the hostile title failed");
+  const withHostileTitle = show("src/feature.ts", posix.bin, "").hover ?? "";
+  const links: string[] = [];
+  marked.walkTokens(marked.lexer(withHostileTitle), (token) => {
+    if (token.type === "link") links.push(token.href as string);
+  });
+  assert(
+    withHostileTitle.includes("Sign in") &&
+      JSON.stringify(links) ===
+        JSON.stringify(["command:kibi.browseLinkedEntities"]),
+    `the title must show as text and add no link, got ${JSON.stringify({ links, withHostileTitle })}`,
   );
 
   console.log(

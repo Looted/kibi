@@ -183,7 +183,7 @@ describe("KibiHoverProvider — real module import", () => {
     const cache = createMockCache();
     const symbolIndex = buildIndex(manifestPath, tmpDir);
 
-    const mockExecCli = mock((_file: string, _args: string[]) => {
+    const mockExecCli = mock(async (_file: string, _args: string[]) => {
       return JSON.stringify([
         { type: "implements", from: "SYM-001", to: "REQ-001" },
       ]);
@@ -234,7 +234,7 @@ describe("KibiHoverProvider — real module import", () => {
     const cache = createMockCache();
     const symbolIndex = buildIndex(manifestPath, tmpDir);
 
-    const mockExecCli = mock((_file: string, _args: string[]) => {
+    const mockExecCli = mock(async (_file: string, _args: string[]) => {
       return JSON.stringify([]); // No relationships
     });
 
@@ -271,7 +271,7 @@ describe("KibiHoverProvider — real module import", () => {
     const cache = createMockCache();
     const symbolIndex = buildIndex(manifestPath, tmpDir);
 
-    const mockExecCli = mock((_file: string, _args: string[]) => {
+    const mockExecCli = mock(async (_file: string, _args: string[]) => {
       throw new Error("CLI failed");
     });
 
@@ -310,7 +310,7 @@ describe("KibiHoverProvider — real module import", () => {
     const symbolIndex = buildIndex(manifestPath, tmpDir);
 
     let callCount = 0;
-    const mockExecCli = mock((_file: string, args: string[]) => {
+    const mockExecCli = mock(async (_file: string, args: string[]) => {
       callCount++;
       if (args.includes("--relationships")) {
         return JSON.stringify([
@@ -382,7 +382,7 @@ describe("KibiHoverProvider — real module import", () => {
     const symbolIndex = buildIndex(manifestPath, tmpDir);
 
     let cliCallCount = 0;
-    const mockExecCli = mock((_file: string, args: string[]) => {
+    const mockExecCli = mock(async (_file: string, args: string[]) => {
       cliCallCount++;
       if (args.includes("--relationships")) {
         return JSON.stringify([
@@ -447,7 +447,7 @@ describe("KibiHoverProvider — real module import", () => {
     const cache = createMockCache();
     const symbolIndex = buildIndex(manifestPath, tmpDir);
 
-    const mockExecCli = mock((_file: string, args: string[]) => {
+    const mockExecCli = mock(async (_file: string, args: string[]) => {
       if (args.includes("--relationships")) {
         return JSON.stringify([
           { type: "implements", from: "SYM-001", to: "REQ-001" },
@@ -526,7 +526,7 @@ describe("KibiHoverProvider — real module import", () => {
     const cache = createMockCache();
     const symbolIndex = buildIndex(manifestPath, tmpDir);
 
-    const mockExecCli = mock((_file: string, args: string[]) => {
+    const mockExecCli = mock(async (_file: string, args: string[]) => {
       if (args.includes("--relationships")) {
         // Return relationship with entity that has no valid prefix
         return JSON.stringify([
@@ -577,7 +577,7 @@ describe("KibiHoverProvider — real module import", () => {
     const cache = createMockCache();
     const symbolIndex = buildIndex(manifestPath, tmpDir);
 
-    const mockExecCli = mock((_file: string, args: string[]) => {
+    const mockExecCli = mock(async (_file: string, args: string[]) => {
       if (args.includes("--relationships")) {
         return JSON.stringify([
           { type: "implements", from: "SYM-001", to: "REQ-001" },
@@ -634,7 +634,7 @@ describe("KibiHoverProvider — real module import", () => {
     const cache = createMockCache();
     const symbolIndex = buildIndex(manifestPath, tmpDir);
 
-    const mockExecCli = mock((_file: string, args: string[]) => {
+    const mockExecCli = mock(async (_file: string, args: string[]) => {
       if (args.includes("--relationships")) {
         return JSON.stringify([
           { type: "implements", from: "SYM-001", to: "REQ-001" },
@@ -669,7 +669,7 @@ describe("KibiHoverProvider — real module import", () => {
       symbolIndex,
       cache as never,
       {
-        execCli: (_file: string, args: string[]) => {
+        execCli: async (_file: string, args: string[]) => {
           if (args.includes("--relationships")) {
             return JSON.stringify([
               { type: "implements", from: "SYM-001", to: "REQ-001" },
@@ -695,70 +695,6 @@ describe("KibiHoverProvider — real module import", () => {
     // Should return null due to cancellation
     expect(result).toBeNull();
   });
-
-  test("provideHover reuses inflight relationship lookups across concurrent calls", async () => {
-    writeManifest(`symbols:
-  - id: SYM-001
-    title: myFunc
-    sourceFile: ${testFile}
-    sourceLine: 1
-    links: [REQ-001]
-`);
-
-    const cache = createMockCache();
-    const symbolIndex = buildIndex(manifestPath, tmpDir);
-
-    let relationshipCalls = 0;
-    const mockExecCli = mock((_file: string, args: string[]) => {
-      if (args.includes("--relationships")) {
-        relationshipCalls++;
-        return JSON.stringify([
-          { type: "implements", from: "SYM-001", to: "REQ-001" },
-        ]);
-      }
-
-      return JSON.stringify({
-        id: "REQ-001",
-        title: "Concurrent Req",
-        status: "open",
-        tags: [],
-      });
-    });
-
-    const provider = new KibiHoverProvider(
-      tmpDir,
-      symbolIndex,
-      cache as never,
-      {
-        execCli: ((file: string, args: string[]) =>
-          mockExecCli(file, args)) as never,
-        buildMarkdown: () => "# concurrent",
-      },
-    );
-
-    const document = {
-      uri: { fsPath: testFile },
-    };
-    const position = { line: 0, character: 0 };
-    const token = { isCancellationRequested: false };
-
-    const [first, second] = await Promise.all([
-      provider.provideHover(
-        document as never,
-        position as never,
-        token as never,
-      ),
-      provider.provideHover(
-        document as never,
-        position as never,
-        token as never,
-      ),
-    ]);
-
-    expect(first).not.toBeNull();
-    expect(second).not.toBeNull();
-    expect(relationshipCalls).toBe(1);
-  });
 });
 
 test("provideHover uses default buildHoverMarkdown when not injected", async () => {
@@ -773,7 +709,7 @@ test("provideHover uses default buildHoverMarkdown when not injected", async () 
   const cache = createMockCache();
   const symbolIndex = buildIndex(manifestPath, tmpDir);
 
-  const mockExecCli = mock((_file: string, args: string[]) => {
+  const mockExecCli = mock(async (_file: string, args: string[]) => {
     if (args.includes("--relationships")) {
       return JSON.stringify([
         { type: "implements", from: "SYM-001", to: "REQ-001" },

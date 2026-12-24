@@ -944,3 +944,31 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-bab807f5c8ba
+  - type: constrains
+    from: REQ-vscode-hover-no-command-links-from-kb-text
+    to: FACT-SUBJ-vscode-hover
+    created_at: 2026-12-24T14:37:43.469Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-5572e1b6ae5d
+  - type: requires_property
+    from: REQ-vscode-hover-no-command-links-from-kb-text
+    to: FACT-vscode-hover-no-kb-text-command-links
+    created_at: 2026-12-24T14:37:43.534Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-9ca3d887a3fc
+  - type: specified_by
+    from: REQ-vscode-hover-no-command-links-from-kb-text
+    to: SCEN-vscode-hover-kb-text-shown-plain
+    created_at: 2026-12-24T14:37:43.595Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-292c5c3d85af
+  - type: specified_by
+    from: REQ-vscode-hover-no-command-links-from-kb-text
+    to: SCEN-vscode-hover-kb-text-command-link-reject
+    created_at: 2026-12-24T14:37:43.628Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-2f8de6e2c2cd

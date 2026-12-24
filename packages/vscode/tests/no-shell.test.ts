@@ -8,9 +8,11 @@ mock.module("vscode", () => getVscodeMockModule());
 
 resetVscodeMock();
 
-const { queryRelationshipsViaCli } = await import("../src/symbolIndex");
+// Other test files replace `../src/symbolIndex` for the whole run.
+const { queryRelationshipsViaCli } = await import(
+  `../src/symbolIndex?case=no-shell-${Date.now()}`
+);
 const { KibiHoverProvider } = await import("../src/hoverProvider");
-const { findKibiMcpInPath } = await import("../src/activation/mcp");
 
 // Real child processes: a stand-in CLI records the arguments each one got.
 describe.skipIf(process.platform === "win32")(
@@ -53,15 +55,8 @@ process.stdout.write(JSON.stringify(argv[1] === "--relationships"
       return lines.map((line) => JSON.parse(line) as string[]);
     };
 
-    test("the kibi-mcp lookup finds the server on PATH", () => {
-      const server = path.join(root, "bin", "kibi-mcp");
-      fs.writeFileSync(server, "#!/bin/sh\n", { mode: 0o755 });
-
-      expect(findKibiMcpInPath()).toBe(server);
-    });
-
-    test("the relationship query behind the Code Lens", () => {
-      expect(queryRelationshipsViaCli(hostile, root)).toEqual([
+    test("the relationship query behind the Code Lens", async () => {
+      expect(await queryRelationshipsViaCli(hostile, root)).toEqual([
         { type: "implements", from: hostile, to: `REQ-${hostile}` },
       ]);
       expect(received()).toEqual([

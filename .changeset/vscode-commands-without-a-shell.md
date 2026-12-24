@@ -4,6 +4,6 @@
 
 <!-- release: fix -->
 
-**The VS Code extension no longer lets an id run shell commands.** A symbol or entity id containing shell characters is passed to the CLI as one argument instead of being executed. <!-- test: packages/vscode/tests/no-shell.test.ts::the relationship and entity queries behind a hover --> Hovers now also use `kibi` from `PATH`, so their details no longer need a Kibi source checkout. <!-- test: packages/vscode/tests/no-shell.test.ts::a hover outside a source checkout uses kibi from PATH -->
+**The VS Code extension no longer lets repository text run commands.** A symbol or entity id containing shell characters reaches the CLI as one argument, and hovers show titles and tags as plain text, with only their own browse command enabled.
 
-Commands run through `execFileSync` with an argument array. On Windows the npm `kibi.cmd` shim needs a shell, so it is used only when every argument is a plain identifier. <!-- test: packages/vscode/tests/kibi-cli.test.ts::on Windows the id %p never reaches a shell -->
+Hovers also use `kibi` from `PATH`. CLI queries run asynchronously with an argument array; a hover stops them when it is cancelled and spends at most about ten seconds on them. On Windows the npm `kibi.cmd` shim needs a shell, so it is used only when every argument is a plain identifier.

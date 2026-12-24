@@ -1,49 +1,13 @@
-import {
-  afterAll,
-  afterEach,
-  beforeEach,
-  describe,
-  expect,
-  mock,
-  test,
-} from "bun:test";
-import * as childProcess from "node:child_process";
+import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
+import type { KibiExec } from "../src/kibiCli";
 
-// mock.module patches node:child_process in place for every later test file,
-// so keep a copy of the real module to call through to and to put back.
-const realChildProcess = { ...childProcess };
-const realExecFileSync = realChildProcess.execFileSync;
-
-type ExecOptions = {
-  cwd: string;
-  encoding: "utf8";
-  timeout: number;
-  stdio: ["ignore", "pipe", "ignore"];
-};
-
-type ExecImpl = (file: string, args: string[], options: ExecOptions) => string;
-
-let execImpl = realExecFileSync as unknown as ExecImpl;
-
-const execCalls: Array<{
-  file: string;
-  args: string[];
-  options: ExecOptions;
-}> = [];
-
-mock.module("node:child_process", () => ({
-  execFileSync: (file: string, args: string[], options: ExecOptions) => {
-    execCalls.push({ file, args, options });
-    return execImpl(file, args, options);
-  },
-}));
-
-const symbolIndexModuleNonce = `${Date.now()}-${Math.random().toString(16).slice(2)}`;
+// Other test files replace `../src/symbolIndex` for the whole run; the query
+// string loads the real module again.
 const { buildIndex, queryRelationshipsViaCli } = await import(
-  `../src/symbolIndex?case=${symbolIndexModuleNonce}`
+  `../src/symbolIndex?case=symbol-index-${Date.now()}`
 );
 
 describe("symbolIndex", () => {
@@ -51,14 +15,10 @@ describe("symbolIndex", () => {
 
   beforeEach(() => {
     tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "kibi-symbol-index-"));
-    execCalls.length = 0;
-    execImpl = realExecFileSync as unknown as ExecImpl;
   });
 
   afterEach(() => {
     fs.rmSync(tmpDir, { recursive: true, force: true });
-    execCalls.length = 0;
-    execImpl = realExecFileSync as unknown as ExecImpl;
   });
 
   test("buildIndex parses symbols and links from symbols.yaml", () => {
@@ -350,60 +310,60 @@ describe("symbolIndex", () => {
     expect(symbol?.sourceLine).toBe(27);
   });
 
-  test("queryRelationshipsViaCli parses JSON from the first successful candidate", () => {
+  /** Records each command and answers it with `answer`. */
+  const recording = (answer: (file: string) => string) => {
+    const calls: Array<Parameters<KibiExec>> = [];
+    const exec: KibiExec = async (...call) => {
+      calls.push(call);
+      return answer(call[0]);
+    };
+    return { calls, exec };
+  };
+
+  test("queryRelationshipsViaCli parses JSON from the first successful candidate", async () => {
     const relationships = [
       { type: "implements", from: "SYM-001", to: "REQ-001" },
       { type: "verified_by", from: "REQ-001", to: "TEST-001" },
     ];
+    const { calls, exec } = recording(() => JSON.stringify(relationships));
 
-    execImpl = () => JSON.stringify(relationships);
-
-    expect(queryRelationshipsViaCli("SYM-001", tmpDir)).toEqual(relationships);
-    expect(execCalls).toEqual([
-      {
-        file: "kibi",
-        args: ["query", "--relationships", "SYM-001", "--format", "json"],
-        options: {
-          cwd: tmpDir,
-          encoding: "utf8",
-          timeout: 10000,
-          stdio: ["ignore", "pipe", "ignore"],
-        },
-      },
+    expect(await queryRelationshipsViaCli("SYM-001", tmpDir, exec)).toEqual(
+      relationships,
+    );
+    expect(calls).toEqual([
+      [
+        "kibi",
+        ["query", "--relationships", "SYM-001", "--format", "json"],
+        { cwd: tmpDir, encoding: "utf8", timeout: 10000 },
+      ],
     ]);
   });
 
-  test("queryRelationshipsViaCli falls back to the bun command after a failure", () => {
+  test("queryRelationshipsViaCli falls back to the bun command after a failure", async () => {
     const relationships = [
       { type: "implements", from: "SYM-002", to: "REQ-002" },
     ];
-    let callCount = 0;
-
-    execImpl = () => {
-      callCount += 1;
-      if (callCount === 1) throw new Error("kibi not found");
+    const { calls, exec } = recording((file) => {
+      if (file === "kibi") throw new Error("kibi not found");
       return JSON.stringify(relationships);
-    };
+    });
 
-    expect(queryRelationshipsViaCli("SYM-002", tmpDir)).toEqual(relationships);
+    expect(await queryRelationshipsViaCli("SYM-002", tmpDir, exec)).toEqual(
+      relationships,
+    );
     const query = ["query", "--relationships", "SYM-002", "--format", "json"];
-    expect(execCalls.map(({ file, args }) => [file, args])).toEqual([
+    expect(calls.map(([file, args]) => [file, args])).toEqual([
       ["kibi", query],
       ["bun", ["run", "packages/cli/bin/kibi", ...query]],
     ]);
   });
 
-  test("queryRelationshipsViaCli returns an empty array when all candidates fail", () => {
-    execImpl = () => {
+  test("queryRelationshipsViaCli returns an empty array when all candidates fail", async () => {
+    const { calls, exec } = recording(() => {
       throw new Error("all commands failed");
-    };
+    });
 
-    expect(queryRelationshipsViaCli("SYM-003", tmpDir)).toEqual([]);
-    expect(execCalls).toHaveLength(2);
+    expect(await queryRelationshipsViaCli("SYM-003", tmpDir, exec)).toEqual([]);
+    expect(calls).toHaveLength(2);
   });
-});
-
-afterAll(() => {
-  mock.restore();
-  mock.module("node:child_process", () => realChildProcess);
 });
