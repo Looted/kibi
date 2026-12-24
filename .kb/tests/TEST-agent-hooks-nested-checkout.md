@@ -20,17 +20,17 @@ id: TEST-agent-hooks-nested-checkout
 type: test
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-59545e1609049a450ab31283
+    receipt_id: PR-f51d6d9dcc098c1df5a72d30
     test_id: TEST-agent-hooks-nested-checkout
     scope: integration
     outcome: passed
-    code_snapshot: 25612743c389e7b8a621ee93ec95eedc421936c30f2a915f5bff98abe0e47d33
-    environment_hash: 6cc12bd2fec15dad69d6dc23d8b4b43c178ccac5c1d2205b2f3d064c00c8d760
-    started_at: '2026-12-23T23:05:19.059Z'
-    finished_at: '2026-12-23T23:06:42.702Z'
-    artifact_digest: a1d5dea2f847bcc3623f6f935f15c8822250168083055b2e14a92da50ee52aac
+    code_snapshot: 3b0bf816fcc0b6f93d2966bbe13d278f67947fb995dfe03e2a730649d4860958
+    environment_hash: 706cc4b3a09461713e9b5f9322b745f0ff9efde3e1a78b85f7ca1a67475b6988
+    started_at: '2026-12-24T19:27:29.679Z'
+    finished_at: '2026-12-24T20:21:55.620Z'
+    artifact_digest: 919c6d2c23cd39051bc05c68c6b88d68a820eaa5a04a94bc64291e1e5b4b2ecf
     contract_hash: fb9279ba33eb161af1faf5ed50ea00f980a59a5a19863c12a3ef241dd45b00fc
-    binding_hash: 7faeba78a540bb33a717b69d93edffef2c68fb063f85c0b8cdf4c7b2de491497
+    binding_hash: 5afbf2b48be46acfcdacd906315eb292be2e15e34832f70bbbf7ad99e3a7e1b9
     fingerprint: 033cf35e902f0465eed26533ba08c111977de180b5c9bdc556bd419c9b45ba8d
     fingerprint_components:
       contract: fb9279ba33eb161af1faf5ed50ea00f980a59a5a19863c12a3ef241dd45b00fc
