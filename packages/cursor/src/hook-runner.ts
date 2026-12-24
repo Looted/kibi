@@ -423,10 +423,17 @@ function inNestedCheckout(
   return below && !isOwnedByWorkspace(workspaceRoot, absolute);
 }
 
-/** The workspace-relative paths among `paths` whose edits are tracked. */
-function trackedPaths(paths: readonly string[], cwd: string): string[] {
+/**
+ * The workspace-relative paths among `paths` whose edits are tracked. A nested
+ * checkout is recognised from `base`, the folder the tool ran in.
+ */
+function trackedPaths(
+  paths: readonly string[],
+  cwd: string,
+  base: string,
+): string[] {
   return paths
-    .filter((candidate) => !inNestedCheckout(cwd, cwd, candidate))
+    .filter((candidate) => !inNestedCheckout(cwd, base, candidate))
     .map((candidate) => toRepoRelativePath(candidate, cwd))
     .filter(
       (candidate) =>
@@ -532,6 +539,9 @@ export async function runHook(
         const guarded =
           kibiReady && isEditLikeTool(input.toolName)
             ? extractEditedPaths(input.toolInput)
+                .filter(
+                  (target) => !inNestedCheckout(cwd, input.cwd ?? cwd, target),
+                )
                 .map((target) =>
                   guardedChangeOf({
                     workspaceRoot: cwd,
@@ -784,7 +794,7 @@ export async function runHook(
 
         const explicitPaths = extractExplicitPathFields(input.toolInput);
         if (isKnownEditableTool(input.toolName)) {
-          const dirtyPaths = trackedPaths(explicitPaths, cwd);
+          const dirtyPaths = trackedPaths(explicitPaths, cwd, input.cwd ?? cwd);
 
           if (dirtyPaths.length > 0) {
             addDirtyPaths(stateDir, dirtyPaths);
@@ -798,6 +808,7 @@ export async function runHook(
         // no pre-edit hook saw the edit.
         const shellEdits = trackedPaths(
           shellToolEditPaths(input.toolName, input.toolInput, input.cwd ?? cwd),
+          cwd,
           cwd,
         );
         let shellNote: string | undefined;
