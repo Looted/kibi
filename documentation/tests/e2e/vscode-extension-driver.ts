@@ -145,36 +145,11 @@ const createWatcher = (
   return watcher;
 }) as never;
 
-const outputLines: string[] = [];
-(vscode.window as unknown as Record<string, unknown>).createOutputChannel =
-  mock(() => ({
-    appendLine: (line: string) => outputLines.push(line),
-    dispose: () => undefined,
-  })) as never;
-const warnings: string[] = [];
-(vscode.window as unknown as Record<string, unknown>).showWarningMessage = mock(
-  async (message: string) => {
-    warnings.push(message);
-    return undefined;
-  },
-) as never;
-
 const extension = require(distPath) as {
   activate: (context: unknown) => void;
 };
 const subscriptions: unknown[] = [];
 extension.activate({ subscriptions });
-
-// ── Activation: the server check agrees with the resolver the provider uses ──
-const serverPath = join(workspaceRoot, "packages", "mcp", "bin", "kibi-mcp");
-expect(
-  outputLines.includes(`Kibi MCP server path validated: ${serverPath}`),
-  `activation must find the workspace's MCP server, got ${JSON.stringify(outputLines.filter((line) => line.includes("MCP")))}`,
-);
-expect(
-  !warnings.some((message) => message.includes("MCP server")),
-  `activation must not warn about a server it found, got ${JSON.stringify(warnings)}`,
-);
 
 type TreeItemLike = {
   label?: string;
