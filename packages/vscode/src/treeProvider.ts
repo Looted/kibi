@@ -235,11 +235,12 @@ export class KibiTreeDataProvider
       this.workspaceRoot,
       coordinatesPath,
     );
+    // Set before the wait, so navigation resolves symbols during a load.
+    this.symbolIndex = symbolIndex;
 
     const data = await this.loadKbData(symbolIndex);
     if (generation !== this.generation) return;
     this.loaded = true;
-    this.symbolIndex = symbolIndex;
     this.entities = data.entities;
     this.relationships = data.relationships;
   }
