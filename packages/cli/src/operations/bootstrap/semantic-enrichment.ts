@@ -51,6 +51,11 @@ import {
 } from "./candidate-helpers.js";
 import type { ExistingRequirement } from "./claim-restatement.js";
 import {
+  CREDENTIAL_URL_RE,
+  looksLikeCredentialText,
+  shannonEntropy,
+} from "./credential-screen.js";
+import {
   normalizeClaimStatement,
   shareSubjectFacts,
 } from "./requirement-claims.js";
@@ -497,93 +502,9 @@ function buildHarvestedDocFactCandidate(
 
 const CREDENTIAL_NAME_RE =
   /(?:KEY|SECRET|TOKEN|PASS|PWD|CREDENTIAL|PRIVATE|AUTH)/i;
-const CREDENTIAL_URL_RE = /:\/\/[^/\s:@]+:(?![.…<${*])[^/\s@]+@/;
 const QUOTED_TOKEN_LITERAL_RE = /["'`]([A-Za-z0-9+/=_-]{16,})["'`]/g;
-// A package integrity string is published, not secret.
-const PUBLISHED_DIGEST_RE = /\bsha(?:1|256|384|512)-[A-Za-z0-9+/]{20,}={0,2}/gi;
-// Issued key formats that are credentials wherever they appear.
-const CREDENTIAL_ISSUED_KEY_RE =
-  /\b(?:(?:sk|pk|rk)_(?:live|test)_[A-Za-z0-9]{6,}|gh[pousr]_[A-Za-z0-9]{16,}|github_pat_\w{20,}|AKIA[0-9A-Z]{16}|xox[abprs]-[A-Za-z0-9-]{10,}|eyJ[\w-]{8,}\.[\w-]{8,}\.[\w-]{8,})/;
-// A line that names a credential is withheld whatever it says about it: telling
-// a secret from a description in free prose does not hold up. A withheld line
-// is listed for the person, who can author it by hand.
-const CREDENTIAL_NAME_IN_PROSE_RES = [
-  /(?<![A-Za-z])(?:pass(?:word|wd|phrase|code)|requirepass|pwd|secret|credential|token|bearer)s?(?![a-z])/i,
-  /(?<![A-Za-z])mot de passe(?![a-z])/i,
-  // "key" is a credential only after one of these words: data has keys too.
-  /(?<![A-Za-z])(?:api|access|secret|private|deploy|signing|encryption|decryption|ssh|gpg|pgp|webhook|session|client|master|licen[cs]e|root|admin|service[\s_-]?account|recovery|unseal|auth|authentication)[\s_-]?keys?(?![a-z])/i,
-  /(?<![A-Za-z])key(?:[\s-]?pairs?|[\s-]?files?|[\s-]?stores?)(?![a-z])/i,
-  // "_auth=", "auth: …" and "Authorization: …"; not "OAuth" or "authentication".
-  /(?<![A-Za-z-])(?:auth(?![a-z-])|authorization\s*:)/i,
-  // "PIN" in capitals or as a "pin code"; "pin" alone is ordinarily a verb.
-  /(?<![A-Za-z])(?:PINs?(?![A-Za-z])|Pin (?:code|number))/,
-  /\bpin (?:code|number)\b(?=.*\d{3})/i,
-  /(?<![A-Za-z])(?:pw\s*(?:[:=]|is\b)|PASS\s*=|pass=)/,
-];
-// Signing in, an account or a network is withheld only beside something that
-// reads as a value: a pair, an address, set-apart text or a word with a digit.
-const SIGN_IN_RE =
-  /(?<![A-Za-z-])(?:log(?:s|ged|ging)?[\s-]?[io]n|sign(?:s|ed|ing)?[\s-]?(?:in|on)|authenticat(?:e|es|ed|ing)|wi-?fi)(?![a-z]|-[a-z]{3})/i;
-const VALUE_MARK_RE =
-  /\/|:[^\s*]|=|["'`@]|\b(?:with|using|as)\b|\b(?=[A-Za-z]*\d)(?=\d*[A-Za-z])[A-Za-z\d]{4,}\b|\blog[io]n\W+(?:is\b|admin\b|root\b)/i;
-// "root must be set to …", and a table row that names a default account.
-const ACCOUNT_VALUE_RE =
-  /(?<![A-Za-z])(?:root|admin|administrator|superuser)\b.*\bset\s+to\b|^\s*\|.*\|\s*(?:root|admin|administrator|superuser|guest)\s*\|/i;
-// Issued key formats and URLs with a password are credentials on any line.
-const CREDENTIAL_SHAPE_RES = [CREDENTIAL_URL_RE, CREDENTIAL_ISSUED_KEY_RE];
-
 const MAX_PARAPHRASE_REQS_PER_CANDIDATE = 16;
 const PARAPHRASE_TOKEN_RE = /[a-z0-9]{3,}/g;
-
-function shannonEntropy(value: string): number {
-  const counts = new Map<string, number>();
-  for (const ch of value) counts.set(ch, (counts.get(ch) ?? 0) + 1);
-  let entropy = 0;
-  for (const count of counts.values()) {
-    const p = count / value.length;
-    entropy -= p * Math.log2(p);
-  }
-  return entropy;
-}
-
-/**
- * True when a word holds an unbroken run that reads as a key rather than a
- * name: twenty or more letters and digits that are not a hex digest, or
- * sixteen or more mixing both cases with digits, with high entropy and digits in
- * more than one place. Paths,
- * package names and ids break at their separators.
- */
-function holdsRandomRun(text: string): boolean {
-  return text
-    .replace(PUBLISHED_DIGEST_RE, " ")
-    .split(/[^A-Za-z0-9]+/)
-    .some(
-      (run) =>
-        // A key scatters its digits; a name such as ExtractorV2Input does not.
-        /\d\D+\d/.test(run) &&
-        /[A-Za-z]/.test(run) &&
-        ((run.length >= 20 && !/^[0-9a-f]+$/i.test(run)) ||
-          (run.length >= 16 && /[a-z]/.test(run) && /[A-Z]/.test(run))) &&
-        shannonEntropy(run) >= 3.5,
-    );
-}
-
-/**
- * True when a documentation heading or line may write out a credential: it
- * names one, signs in with something that reads as a value, or holds an issued
- * key, a URL password or a long random run. Such lines never become facts.
- */
-export function looksLikeCredentialText(text: string): boolean {
-  // "apiKey" and "clientSecret" name what "api key" and "client secret" do.
-  const words = text.replace(/([a-z])([A-Z])/g, "$1 $2");
-  return (
-    CREDENTIAL_SHAPE_RES.some((shape) => shape.test(text)) ||
-    CREDENTIAL_NAME_IN_PROSE_RES.some((name) => name.test(words)) ||
-    (SIGN_IN_RE.test(text) && VALUE_MARK_RE.test(text)) ||
-    ACCOUNT_VALUE_RE.test(text) ||
-    holdsRandomRun(text)
-  );
-}
 
 function looksLikeCredentialSymbol(name: string, signature: string): boolean {
   if (CREDENTIAL_NAME_RE.test(name)) return true;

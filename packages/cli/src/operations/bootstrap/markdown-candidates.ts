@@ -12,13 +12,13 @@ import {
   upsert,
   withDocumentBody,
 } from "./candidate-helpers.js";
+import { looksLikeCredentialText } from "./credential-screen.js";
 import {
   type SubjectKeyRegistry,
   claimFor,
   normalizeClaimStatement,
   planSubjectKey,
 } from "./requirement-claims.js";
-import { looksLikeCredentialText } from "./semantic-enrichment.js";
 import type {
   BootstrapEvidence,
   Candidate,

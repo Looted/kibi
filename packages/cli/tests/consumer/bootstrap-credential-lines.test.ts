@@ -81,6 +81,8 @@ describe("kibi plan-bootstrap and documentation that holds credentials", () => {
       ["The SA password must be Your_password123 here.", "Your_password123"],
       ["The vault token should be root in dev mode.", "root in dev mode"],
       ["The PIN must be 4821.", "4821"],
+      ["The HMAC key must be k3yk3yk3y.", "k3yk3yk3y"],
+      ["The key must be 0123456789abcdef0123456789abcdef.", "0123456789abcdef"],
       ["The password must be: bluebird", "bluebird"],
       ["MySQL root must be set to rootroot.", "rootroot"],
       ["Engineers must log in as root with toor.", "toor"],

@@ -1,0 +1,142 @@
+// implements REQ-bootstrap-planning-keep-documentation-line-writes
+// The screen that keeps documentation lines holding credentials out of a plan.
+
+export const CREDENTIAL_URL_RE = /:\/\/[^/\s:@]+:(?![.…<${*])[^/\s@]+@/;
+// A package integrity string is published, not secret.
+const PUBLISHED_DIGEST_RE = /\bsha(?:1|256|384|512)-[A-Za-z0-9+/]{20,}={0,2}/gi;
+// Issued key formats that are credentials wherever they appear.
+const ISSUED_KEY_RE =
+  /\b(?:(?:sk|pk|rk)_(?:live|test)_[A-Za-z0-9]{6,}|gh[pousr]_[A-Za-z0-9]{16,}|github_pat_\w{20,}|AKIA[0-9A-Z]{16}|xox[abprs]-[A-Za-z0-9-]{10,}|eyJ[\w-]{8,}\.[\w-]{8,}\.[\w-]{8,})/;
+
+// A line that names a credential is withheld whatever it says about it: telling
+// a secret from a description in free prose does not hold up. A withheld line
+// is listed for the person, who can author it by hand.
+const NAMES = [
+  "pass(?:word|wd|phrase|code)",
+  "requirepass",
+  "pwd",
+  "secret",
+  "credential",
+  "token",
+  "bearer",
+];
+// "key" and "seed" are credentials only after one of these: data has keys too.
+const KEY_KINDS = [
+  "api",
+  "access",
+  "secret",
+  "private",
+  "deploy",
+  "signing",
+  "encryption",
+  "decryption",
+  "ssh",
+  "gpg",
+  "pgp",
+  "webhook",
+  "session",
+  "client",
+  "master",
+  "licen[cs]e",
+  "root",
+  "admin",
+  "service[\\s_-]?account",
+  "recovery",
+  "unseal",
+  "auth",
+  "authentication",
+  "h?mac",
+  "cipher",
+  "aes",
+  "rsa",
+  "ec",
+  "ecdsa",
+  "ed25519",
+  "jwt",
+  "oauth",
+  "t?otp",
+  "2fa",
+  "mfa",
+];
+const NAMED_IN_PROSE_RES = [
+  new RegExp(`(?<![A-Za-z])(?:${NAMES.join("|")})s?(?![a-z])`, "i"),
+  /(?<![A-Za-z])mot de passe(?![a-z])/i,
+  new RegExp(
+    `(?<![A-Za-z])(?:${KEY_KINDS.join("|")})[\\s_-]?(?:key|seed)s?(?![a-z])`,
+    "i",
+  ),
+  /(?<![A-Za-z])key(?:[\s-]?pairs?|[\s-]?files?|[\s-]?stores?)(?![a-z])/i,
+  // "_auth=", "auth: …" and "Authorization: …"; not "OAuth" or "authentication".
+  /(?<![A-Za-z-])(?:auth(?![a-z-])|authorization\s*:)/i,
+  // "PIN" in capitals or as a "pin code"; "pin" alone is ordinarily a verb.
+  /(?<![A-Za-z])(?:PINs?(?![A-Za-z])|Pin (?:code|number))/,
+  /\bpin (?:code|number)\b(?=.*\d{3})/i,
+  /(?<![A-Za-z])(?:pw\s*(?:[:=]|is\b)|PASS\s*=|pass=)/,
+];
+// A bare "key" counts when the line gives it a written value: quoted text, a
+// word with a digit or a symbol, or a long hex run. "cache key" is not bare.
+const BARE_KEY_VALUE_RE =
+  /(?:^[\s>#|*_`-]*|[.;:,(]\s*|\b(?:the|a|an|this|that|its|our|your|their|each|every)\s+)[*_"'`]*keys?[*_"'`]*\s*(?:(?:for|of)(?:\s+[\w-]+){1,4}?\s*)?(?:=|:|\b(?:(?:(?:is|was|are) )?set to|is|was|are|(?:must|shall|should) (?:be(?: set to)?|equal)))[\s*_]*(?:(?:the|a|an)\s+)?(?:["'`]|[^\s"'`,;]*[\d!@#$%^&*+=~\\|<>{}[\]_/]|[a-f]{16})/i;
+// Signing in, an account or a network is withheld only beside something that
+// reads as a value: a pair, an address, set-apart text or a word with a digit.
+const SIGN_IN_RE =
+  /(?<![A-Za-z-])(?:log(?:s|ged|ging)?[\s-]?[io]n|sign(?:s|ed|ing)?[\s-]?(?:in|on)|authenticat(?:e|es|ed|ing)|wi-?fi)(?![a-z]|-[a-z]{3})/i;
+const VALUE_MARK_RE =
+  /\/|:[^\s*]|=|["'`@]|\b(?:with|using|as)\b|\b(?=[A-Za-z]*\d)(?=\d*[A-Za-z])[A-Za-z\d]{4,}\b|\blog[io]n\W+(?:is\b|admin\b|root\b)/i;
+// "root must be set to …", and a table row that names a default account.
+const ACCOUNT_VALUE_RE =
+  /(?<![A-Za-z])(?:root|admin|administrator|superuser)\b.*\bset\s+to\b|^\s*\|(?:.*\|)?\s*(?:root|admin|administrator|superuser|guest)\s*\|/i;
+
+export function shannonEntropy(value: string): number {
+  const counts = new Map<string, number>();
+  for (const ch of value) counts.set(ch, (counts.get(ch) ?? 0) + 1);
+  let entropy = 0;
+  for (const count of counts.values()) {
+    const p = count / value.length;
+    entropy -= p * Math.log2(p);
+  }
+  return entropy;
+}
+
+/**
+ * True when a word holds an unbroken run that reads as a key rather than a
+ * name: twenty or more letters and digits that are not a hex digest, or
+ * sixteen or more mixing both cases with digits, with high entropy and digits in
+ * more than one place. Paths,
+ * package names and ids break at their separators.
+ */
+function holdsRandomRun(text: string): boolean {
+  // rationale: a digest starts and ends at a separator, so dropping it without
+  // the space splits the same runs.
+  // Stryker disable next-line StringLiteral
+  const written = text.replace(PUBLISHED_DIGEST_RE, " ");
+  return written.split(/[^A-Za-z0-9]/).some(
+    (run) =>
+      // A key scatters its digits; a name such as ExtractorV2Input does not.
+      // Digits alone never reach the entropy asked for below.
+      /\d\D+\d/.test(run) &&
+      ((run.length >= 20 && !/^[0-9a-f]+$/i.test(run)) ||
+        (run.length >= 16 && /[a-z]/.test(run) && /[A-Z]/.test(run))) &&
+      shannonEntropy(run) >= 3.5,
+  );
+}
+
+/**
+ * True when a documentation heading or line may write out a credential: it
+ * names one, signs in with something that reads as a value, or holds an issued
+ * key, a URL password, a long random run or a value given to a bare "key".
+ * Such lines never become facts.
+ */
+export function looksLikeCredentialText(text: string): boolean {
+  // "apiKey" and "clientSecret" name what "api key" and "client secret" do.
+  const words = text.replace(/([a-z])([A-Z])/g, "$1 $2");
+  return (
+    CREDENTIAL_URL_RE.test(text) ||
+    ISSUED_KEY_RE.test(text) ||
+    NAMED_IN_PROSE_RES.some((name) => name.test(words)) ||
+    BARE_KEY_VALUE_RE.test(text) ||
+    (SIGN_IN_RE.test(text) && VALUE_MARK_RE.test(text)) ||
+    ACCOUNT_VALUE_RE.test(text) ||
+    holdsRandomRun(text)
+  );
+}

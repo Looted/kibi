@@ -440,3 +440,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-fe29be3f69c9
+  - type: implements
+    from: SYM-bootstrap-credential-screen-shannon-entropy
+    to: REQ-bootstrap-planning-keep-documentation-line-writes
+    created_at: 2026-12-24T16:40:55.253Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-584a58f3471b
+  - type: covered_by
+    from: SYM-bootstrap-credential-screen-shannon-entropy
+    to: TEST-bootstrap-credential-lines
+    created_at: 2026-12-24T16:40:55.281Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-055dbf28d69c

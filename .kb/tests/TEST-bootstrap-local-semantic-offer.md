@@ -17,15 +17,15 @@ id: TEST-bootstrap-local-semantic-offer
 type: test
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-d2fe27ad9353779ac4deec76
+    receipt_id: PR-616ade98098f19b76f3efda4
     test_id: TEST-bootstrap-local-semantic-offer
     scope: end_to_end
     outcome: passed
-    code_snapshot: 62344f3db9b5c016cfdf2afed7caed2def516b88e49237e14e5809812433905d
+    code_snapshot: ea2ec241f2228b27d18bb5af574ee45ec84d1bf61a3239f53c860a7d3af27341
     environment_hash: 0cc9b1056827c082ba7fde13e12a6fc34fc4f1aaab90a190610d3107646ae956
-    started_at: '2026-12-24T16:32:49.526Z'
-    finished_at: '2026-12-24T16:32:56.110Z'
-    artifact_digest: fc5ee9df91ef0a422741cabc583027a732a452fcbc4c598e1a41acdc83953bb2
+    started_at: '2026-12-24T16:42:25.332Z'
+    finished_at: '2026-12-24T16:42:31.380Z'
+    artifact_digest: 919088a693d4994523b9d84938f17637f458d983cf3cc19a6766e54952d1eb4f
     contract_hash: 3e964e9ee2b9ed08f8dd7aebf633afe715070122f4d9d2052767b3aae13196ff
     binding_hash: f9e71180fd0aa2d2aefe5783339812e9ef5c50a12e9f535f139017a890172a1f
     fingerprint: e8b5efee83902bb1a76f616dc812aeb7a25f48d5d0e2983b10ae141ec0915274

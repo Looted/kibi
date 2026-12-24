@@ -70530,7 +70530,7 @@ symbols:
   - id: SYM-bootstrap-looks-like-credential-text
     title: looksLikeCredentialText
     status: active
-    sourceFile: packages/cli/src/operations/bootstrap/semantic-enrichment.ts
+    sourceFile: packages/cli/src/operations/bootstrap/credential-screen.ts
     symbol_role: behavioral
     origin:
       kind: agent
@@ -70732,3 +70732,24 @@ symbols:
         target: TEST-ci-required-checks-workflow-contract
       - type: implements
         target: REQ-ci-cancelled-run-stops
+  - id: SYM-credential-screen-credential-url-re
+    title: CREDENTIAL_URL_RE
+    status: active
+    sourceFile: packages/cli/src/operations/bootstrap/credential-screen.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-24T16:40:49.823Z
+  - id: SYM-bootstrap-credential-screen-shannon-entropy
+    title: shannonEntropy
+    status: active
+    sourceFile: packages/cli/src/operations/bootstrap/credential-screen.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-24T16:40:54.051Z
+    relationships:
+      - type: covered_by
+        target: TEST-bootstrap-credential-lines
+      - type: implements
+        target: REQ-bootstrap-planning-keep-documentation-line-writes
