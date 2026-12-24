@@ -358,6 +358,17 @@ describe("entity assertion goals", () => {
     expect(await assertionGoal(entity({ type: "fact" }))).toBe(
       `kb_assert_entity_no_audit(fact, [${BASE}])`,
     );
+    expect(
+      await assertionGoal(
+        entity({
+          type: "fact",
+          value_int: -3,
+          value_number: -1.5,
+        } as unknown as Partial<ExtractedEntity>),
+      ),
+    ).toBe(
+      `kb_assert_entity_no_audit(fact, [${BASE}, value_int=(-3), value_number=(-1.5)])`,
+    );
   });
 
   test("skip a fractional integer value", () => {

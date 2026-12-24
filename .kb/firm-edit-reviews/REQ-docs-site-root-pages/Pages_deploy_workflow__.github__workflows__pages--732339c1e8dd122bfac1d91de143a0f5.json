@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "requirementId": "REQ-docs-site-root-pages",
+  "sourceFile": ".github/workflows/pages.yml",
+  "symbol": "Pages deploy workflow (.github/workflows/pages.yml)",
+  "verdict": "keeps",
+  "note": "Only bumps setup-bun from 1.4.4 to 1.5.0; Pages deploy triggers, /kibi-report/, docs/ build, and broken-link checks are unchanged.",
+  "statementHash": "sha256:bbb72da0341ce2d0d55f3550a2328be8eb13b67264e7eb399fd382270840d469",
+  "codeHash": "sha256:62f623b2f7ac2b91924dfbb315c77f578c337581f7ffd4f156bb985a7c5d7294",
+  "startLine": 1,
+  "endLine": 130,
+  "stripFrom": 130,
+  "recordedAt": "2026-12-22T01:14:38.591Z"
+}
