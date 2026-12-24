@@ -11663,20 +11663,31 @@ test(structured_fields_decode_once) :-
     forall(member(Key, [semantic_inventory, pair_reviews, proof_receipts, proof_contract, proof_bindings, rule_ir, argument_constants, argument_aliases, origin]),
            ( deterministic(kb:literal_to_value(Key, "[1]"^^String, Value)),
              assertion(Value == "[1]") )),
-    deterministic(kb:literal_to_value(title, "[1]"^^String, Parsed)),
+    % Schema list properties parse bracketed text into Prolog lists.
+    deterministic(kb:list_property_key(tags)),
+    \+ kb:list_property_key(title),
+    deterministic(kb:literal_to_value(tags, "[1]"^^String, Parsed)),
     assertion(Parsed == [1]),
-    kb:literal_to_value(title, '[2]'^^String, FromAtom),
+    kb:literal_to_value(tags, '[2]'^^String, FromAtom),
     assertion(FromAtom == [2]),
+    kb:literal_to_value(tags, literal(type(String, "[1]")), ParsedLegacy),
+    assertion(ParsedLegacy == [1]),
+    % Scalar string properties never parse bracketed text into Prolog lists.
+    forall(member(ScalarKey, [title, value_string]),
+           ( deterministic(kb:literal_to_value(ScalarKey, "[1, 2]"^^String, ScalarTyped)),
+             assertion(ScalarTyped == "[1, 2]"^^String),
+             kb:literal_to_value(ScalarKey, literal(type(String, "[1, 2]")), ScalarPlain),
+             assertion(ScalarPlain == "[1, 2]") )),
     % Only text that starts with the bracket is read as a list.
     forall(member(Spaced, [' [3]', " [3]"]),
-           ( kb:literal_to_value(title, Spaced^^String, Kept),
+           ( kb:literal_to_value(tags, Spaced^^String, Kept),
              assertion(Kept == Spaced^^String),
-             kb:literal_to_value(title, literal(type(String, Spaced)), KeptText),
+             kb:literal_to_value(tags, literal(type(String, Spaced)), KeptText),
              assertion(KeptText == Spaced) )),
     % Neither is a term that is not text.
-    kb:literal_to_value(title, f([1])^^String, Typed),
+    kb:literal_to_value(tags, f([1])^^String, Typed),
     assertion(Typed == f([1])^^String),
-    kb:literal_to_value(title, literal(type(String, f([1]))), Plain),
+    kb:literal_to_value(tags, literal(type(String, f([1]))), Plain),
     assertion(Plain == f([1])).
 
 test(structured_literal_values_unwrap_once) :-

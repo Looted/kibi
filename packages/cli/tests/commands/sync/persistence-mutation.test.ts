@@ -715,6 +715,10 @@ describe("entity goals", () => {
     expect(goal).toBe(
       'kb_assert_entity(fact, [id=\'F-2\', title="Title", status=open, created_at="c", updated_at="u", source="docs/REQ-1.md", valid_from="0"])',
     );
+    const [negGoal] = await goalsFor(
+      result({ id: "F-3", type: "fact", value_int: -4, value_number: -1.5 }),
+    );
+    expect(negGoal).toContain("value_int=(-4), value_number=(-1.5)");
   });
 
   test("typed fact fields stay off other types", async () => {

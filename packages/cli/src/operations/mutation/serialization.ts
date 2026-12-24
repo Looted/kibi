@@ -1,6 +1,7 @@
 import {
   escapeAtom,
   toPrologAtom,
+  toPrologNumber,
   toPrologString,
 } from "../../prolog/codec.js";
 import type { RelationshipInput } from "./types.js";
@@ -56,7 +57,7 @@ function serializeValue(key: string, value: unknown): string {
       ? toPrologAtom(value)
       : toPrologString(value);
   }
-  if (typeof value === "number") return String(value);
+  if (typeof value === "number") return toPrologNumber(value);
   if (typeof value === "boolean") return value ? "true" : "false";
   return toPrologString(String(value));
 }
@@ -74,7 +75,7 @@ export function buildPropertyList(
 export function buildRelationshipMetadata(rel: RelationshipInput): string {
   const pairs = Object.entries(rel).flatMap(([key, value]) => {
     if (key === "type" || key === "from" || key === "to") return [];
-    if (typeof value === "number") return [`${key}=${String(value)}`];
+    if (typeof value === "number") return [`${key}=${toPrologNumber(value)}`];
     return [`${key}=${toPrologString(String(value))}`];
   });
   return `[${pairs.join(", ")}]`;

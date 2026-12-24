@@ -4937,19 +4937,23 @@ symbols:
     granularity_reason: legacy-link
     relationships:
       - type: covered_by
-        target: TEST-015
-      - type: implements
-        target: REQ-kibi-markdown-frontmatter-import
-      - type: covered_by
         target: TEST-007
       - type: covered_by
+        target: TEST-015
+      - type: covered_by
         target: TEST-cli-sync-discovery-readme-ignore
+      - type: covered_by
+        target: TEST-cli-typed-values-read-back
       - type: covered_by
         target: TEST-kibi-change-to-proof-plan-compiler
       - type: covered_by
         target: TEST-kibi-logical-requirement-coverage
       - type: covered_by
         target: TEST-kibi-proposition-complete-ingestion
+      - type: implements
+        target: REQ-kibi-markdown-frontmatter-import
+      - type: implements
+        target: REQ-kibi-read-back-numeric-entity-property
   - id: SYM-markdown-inferTypeFromPath
     title: inferTypeFromPath
     sourceFile: packages/cli/src/extractors/markdown.ts
@@ -65290,6 +65294,21 @@ symbols:
         target: TEST-core-journaled-engine-lifecycle
       - type: implements
         target: REQ-engine-client-reclaim-dead-unix-socket
+  - id: SYM-codec-to-prolog-number
+    title: toPrologNumber
+    sourceFile: packages/cli/src/prolog/codec.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-21T22:44:16.020Z
+    relationships:
+      - type: covered_by
+        target: TEST-cli-prolog-codec
+      - type: covered_by
+        target: TEST-cli-typed-values-read-back
+      - type: implements
+        target: REQ-kibi-read-back-numeric-entity-property
   - id: SYM-code-runner-ts-resolve-hooks
     title: TS_RESOLVE_HOOKS
     status: active
@@ -67585,6 +67604,43 @@ symbols:
         target: TEST-source-analysis-v2-contract
       - type: implements
         target: REQ-kibi-change-snapshots
+  - id: SYM-core-list-property-key
+    title: list_property_key
+    status: active
+    sourceFile: packages/core/src/kb.pl
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T01:37:55.952Z
+    relationships:
+      - type: covered_by
+        target: TEST-cli-typed-values-read-back
+      - type: implements
+        target: REQ-kibi-read-back-text-property-schema
+  - id: SYM-test-cli-typed-values-read-back
+    title: typed values written through the CLI
+    status: active
+    sourceFile: packages/cli/tests/commands/typed-values-read-back.test.ts
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T01:39:04.699Z
+    relationships:
+      - type: executable_for
+        target: TEST-cli-typed-values-read-back
+  - id: SYM-codec-list-property-keys
+    title: LIST_PROPERTY_KEYS
+    status: active
+    sourceFile: packages/cli/src/prolog/codec.ts
+    symbol_role: config
+    origin:
+      kind: agent
+      recorded_at: 2026-12-23T01:45:16.137Z
+    relationships:
+      - type: covered_by
+        target: TEST-cli-typed-values-read-back
+      - type: implements
+        target: REQ-kibi-read-back-text-property-schema
   - id: SYM-receipt-history-admit-extracted-sources
     title: admitExtractedSources
     status: active

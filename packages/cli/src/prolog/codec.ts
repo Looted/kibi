@@ -56,6 +56,22 @@ export function toPrologString(value: string): string {
 }
 
 /**
+ * Format a numeric value for `key=<num>` Prolog property terms.
+ * Negative numbers must be parenthesized (`key=(-1)`) because ISO Prolog lexes
+ * adjacent `=-` as a single graphic operator token rather than `=` + `-1`.
+ * NaN and the infinities are refused: SWI-Prolog reads `NaN` and `Infinity` as
+ * variables, so they cannot be stored as numbers.
+ */
+export function toPrologNumber(value: number): string {
+  if (!Number.isFinite(value)) {
+    throw new RangeError(
+      `Cannot store the non-finite number ${String(value)}; use a finite number`,
+    );
+  }
+  return value < 0 ? `(${String(value)})` : String(value);
+}
+
+/**
  * Escape a string for embedding inside a single-quoted Prolog atom.
  * Alias for escapeAtom for semantic clarity.
  */
@@ -124,6 +140,7 @@ export function fallbackWhenPairMissing<T>(
 export function typedLiteralFromParts(
   parts: readonly (string | undefined)[],
   original: string,
+  allowBracketList = true,
 ): unknown {
   const pair = firstTwoDefinedParts(parts);
   if (!pair) {
@@ -147,7 +164,11 @@ export function typedLiteralFromParts(
     return literalValue === "true";
   }
 
-  if (literalValue.startsWith("[") && literalValue.endsWith("]")) {
+  if (
+    allowBracketList &&
+    literalValue.startsWith("[") &&
+    literalValue.endsWith("]")
+  ) {
     const listContent = literalValue.substring(1, literalValue.length - 1);
     return splitTopLevelGeneral(listContent, ",").map((item) => item.trim());
   }
@@ -155,7 +176,7 @@ export function typedLiteralFromParts(
   // A string that is itself a serialized typed literal was wrapped by an
   // earlier write; unwrap it so it is never written as a literal in a literal.
   if (datatype.includes("#string") && literalValue.startsWith("^^(")) {
-    return parsePrologValue(literalValue);
+    return parsePrologValueInternal(literalValue, allowBracketList);
   }
 
   return literalValue;
@@ -219,6 +240,31 @@ const BOOLEAN_PROPERTY_KEYS = new Set([
   "closed_world",
 ]);
 
+/**
+ * Entity properties stored as serialized bracketed lists (`^^("[a,b]", xsd:string)`).
+ * Scalar string properties such as `title`, `value_string`, and `semantic_text`
+ * must never be split into arrays when their text starts with `[` and ends with `]`.
+ */
+export const LIST_PROPERTY_KEYS: ReadonlySet<string> = new Set([
+  "tags",
+  "links",
+  "logic_claims",
+  "semantic_clauses",
+  "rests_on",
+  "exempts_claims",
+  "argument_names",
+  "argument_types",
+  "argument_descriptions",
+  "key_arguments",
+  "aliases",
+  "examples",
+  "predicate_args",
+  "value_set",
+  "part_of",
+  "kind_of",
+  "distinct_from",
+]);
+
 export function parsePropertyList(propsStr: string): Record<string, unknown> {
   const props: Record<string, unknown> = {};
 
@@ -243,7 +289,7 @@ export function parsePropertyList(propsStr: string): Record<string, unknown> {
       continue;
     }
 
-    let parsed = parsePrologValue(value);
+    let parsed = parsePrologValueInternal(value, LIST_PROPERTY_KEYS.has(key));
     if (
       BOOLEAN_PROPERTY_KEYS.has(key) &&
       (parsed === "true" || parsed === "false")
@@ -306,6 +352,13 @@ function typedLiteralEnd(value: string, innerStart: number): number {
 }
 
 export function parsePrologValue(valueInput: string): unknown {
+  return parsePrologValueInternal(valueInput, true);
+}
+
+function parsePrologValueInternal(
+  valueInput: string,
+  allowBracketList: boolean,
+): unknown {
   const value = valueInput.trim();
 
   // Handle typed literal: ^^("value", type)
@@ -317,6 +370,7 @@ export function parsePrologValue(valueInput: string): unknown {
     return typedLiteralFromParts(
       splitTopLevelGeneral(innerContent, ","),
       value,
+      allowBracketList,
     );
   }
 

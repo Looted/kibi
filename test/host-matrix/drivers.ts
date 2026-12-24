@@ -33,6 +33,8 @@ export interface HostSession {
   /** A shell command, after it ran. */
   shell(command: string): Promise<string>;
   stop(): Promise<string>;
+  /** System-prompt transform for in-process plugins (OpenCode) when present. */
+  systemTransform?(): Promise<string>;
   close(): void;
 }
 
@@ -284,9 +286,12 @@ function agentText(stdout: string): string {
   return found.join("\n");
 }
 
-export function openBundleSession(host: keyof typeof BUNDLES): HostSession {
+export function openBundleSession(
+  host: keyof typeof BUNDLES,
+  options?: { root?: string },
+): HostSession {
   const spec = BUNDLES[host] as BundleSpec;
-  const root = createWorkspace();
+  const root = options?.root ?? createWorkspace();
   const data = temp("kibi-matrix-data-");
   const bundle = path.join(
     repoRoot,

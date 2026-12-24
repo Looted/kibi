@@ -23,7 +23,11 @@ import type {
   ExtractionResult,
 } from "../../extractors/markdown.js";
 import type { PrologProcess } from "../../prolog.js";
-import { toPrologAtom, toPrologString } from "../../prolog/codec.js";
+import {
+  toPrologAtom,
+  toPrologNumber,
+  toPrologString,
+} from "../../prolog/codec.js";
 import { loadEntities } from "../../public/operations/discovery-entities.js";
 import { appendOnlyProofReceiptHistoryErrors } from "../../public/proof-receipt.js";
 import { findUntrackedDocumentMatches } from "./untracked-targets.js";
@@ -132,7 +136,7 @@ function serializeTypedFactFields(entity: ExtractedEntity): string[] {
       if (field === "value_int" && !Number.isInteger(value)) {
         continue; // silently drop non-integer value_int
       }
-      fields.push(`${field}=${value}`);
+      fields.push(`${field}=${toPrologNumber(value)}`);
     }
   }
 

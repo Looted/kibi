@@ -2765,16 +2765,20 @@ integer_property_key(Key) :-
 % Extract a property value from an RDF literal. JSON-backed fields must remain
 % intact: JSON arrays are also valid Prolog list syntax, but parsing them as
 % Prolog terms corrupts their object entries before the JSON decoder sees them.
+list_property_key(Key) :-
+    once(kibi_entities:entity_property(_, Key, list)).
+
 literal_to_value(Key, Literal, Value) :-
     memberchk(Key, [semantic_inventory, pair_reviews, proof_receipts, proof_contract, proof_bindings, rule_ir, argument_constants, argument_aliases, origin]),
     !,
     structured_literal_value(Literal, Value).
-literal_to_value(_Key, Literal, Value) :-
+literal_to_value(Key, Literal, Value) :-
     (   % Handle ^^/2 functor (RDF typed literal shorthand)
         Literal = ^^(StrVal, 'http://www.w3.org/2001/XMLSchema#string')
-    ->  (   % Preserve RDF typed literal functor for string values so callers
-            % can inspect datatype if needed; but also attempt to parse lists
-            % encoded as string into Prolog lists when appropriate.
+    ->  (   % Only schema-declared list properties decode bracketed strings into
+            % Prolog lists; scalar string properties (title, value_string, etc.)
+            % keep their exact string literal even when bracketed.
+            list_property_key(Key),
             (atom(StrVal) ; string(StrVal)),
             (atom_concat('[', _, StrVal) ; string_concat("[", _, StrVal)),
             catch(atom_to_term(StrVal, ParsedValue, []), _, fail),
@@ -2785,7 +2789,8 @@ literal_to_value(_Key, Literal, Value) :-
     ;   Literal = ^^(Val, Type)
     ->  Value = ^^(Val, Type)  % Preserve other typed literals as their functor
     ;   Literal = literal(type('http://www.w3.org/2001/XMLSchema#string', StrVal))
-    ->  (   % Try to parse as Prolog list term (handles both atoms and strings)
+    ->  (   % Try to parse as Prolog list term only for schema list properties
+            list_property_key(Key),
             (atom(StrVal) ; string(StrVal)),
             (atom_concat('[', _, StrVal) ; string_concat("[", _, StrVal)),
             catch(atom_to_term(StrVal, ParsedValue, []), _, fail),
