@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-sync-delta-compilation",
+  "sourceFile": "packages/cli/src/prolog/query-cache.ts",
+  "symbol": "BoundedQueryCache",
+  "verdict": "not_applicable",
+  "note": "Bounds an in-memory cache of query answers; it compiles no source and publishes no store generation.",
+  "statementHash": "sha256:0f580228d2ba334157d1866dc67f3829fcad1b539ace94a9b7d03bcc21f6156c",
+  "codeHash": "sha256:fe38ba0e83618a8934936af23f6e9ed77c9796fd309c9f402de364be958e0ed9",
+  "recordedAt": "2026-12-23T19:47:53.459Z"
+}

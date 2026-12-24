@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-discovery-inspection",
+  "sourceFile": "packages/cli/src/commands/sync.ts",
+  "symbol": "compilerCacheFilesMatch",
+  "verdict": "not_applicable",
+  "note": "Compares cached source hashes for sync; it adds, removes and changes no inspection operation.",
+  "statementHash": "sha256:92eb1cd783058ba22cf13b545b16b35727984fe5e4addfee6d827bad946259d9",
+  "codeHash": "sha256:068d552c02ea539ff01f264bed2b3f9e7fa544007c862c27a041944c9624baca",
+  "recordedAt": "2026-12-23T19:47:53.459Z"
+}
