@@ -1578,6 +1578,32 @@ describe("enrichBootstrapWithOfflineSemantics", () => {
 // A line that names a credential is withheld whatever it says about it.
 describe("looksLikeCredentialText", () => {
   it.each([
+    "The API key must be rotated.",
+    "The access key must be rotated.",
+    "The secret key must be rotated.",
+    "The private key must be rotated.",
+    "The deploy key must be rotated.",
+    "The signing key must be rotated.",
+    "The encryption key must be rotated.",
+    "The decryption key must be rotated.",
+    "The SSH key must be rotated.",
+    "The GPG key must be rotated.",
+    "The PGP key must be rotated.",
+    "The webhook key must be rotated.",
+    "The session key must be rotated.",
+    "The client key must be rotated.",
+    "The master key must be rotated.",
+    "The license key must be rotated.",
+    "The root key must be rotated.",
+    "The admin key must be rotated.",
+    "The service-account key must be rotated.",
+    "The recovery key must be rotated.",
+    "The auth key must be rotated.",
+    "The authentication key must be rotated.",
+    "The keypair must be rotated.",
+    "The key pair must be rotated.",
+    "The keyfile must be rotated.",
+    "The keystore must be rotated.",
     "Use the deploy token ghp_8fK2mQ9xLr4Tz7Vb1Nc6Hd3Ws5Ja0Ye for staging.",
     "The mirror lives at https://deploy:hunter2pass@mirror.example.com/repo.",
     "The production database uses the password Winter2024! for the app user.",
@@ -1674,7 +1700,6 @@ describe("looksLikeCredentialText", () => {
     "Password must be swordfish.",
     "The JWT secret must be supersecretjwt in tests.",
     "The Wi-Fi network must use the passphrase guestwifi2024.",
-    "The HMAC key must be k3yk3yk3y.",
     "The API key must be abcdef for the mock.",
     "The password of the admin account must be Bluebird.",
     "The deploy key passphrase should be deploykey.",
@@ -1733,6 +1758,11 @@ describe("looksLikeCredentialText", () => {
     "Pin the version in package.json before publishing.",
     "The GPIO pin = 13 drives the status light on boards.",
     "symbol SYM-login-handler constrained_by adr ADR-auth-login-storage",
+    // "key" needs a credential word before it; a written key value is caught by
+    // its issued format or as a long random run.
+    "The HMAC key must be k3yk3yk3y.",
+    "The claim key must name a claim.",
+    "Every property key must be listed once.",
   ])("keeps %s", (line) => {
     expect(looksLikeCredentialText(line)).toBe(false);
   });

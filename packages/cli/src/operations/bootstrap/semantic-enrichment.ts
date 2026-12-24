@@ -510,8 +510,9 @@ const CREDENTIAL_ISSUED_KEY_RE =
 const CREDENTIAL_NAME_IN_PROSE_RES = [
   /(?<![A-Za-z])(?:pass(?:word|wd|phrase|code)|requirepass|pwd|secret|credential|token|bearer)s?(?![a-z])/i,
   /(?<![A-Za-z])mot de passe(?![a-z])/i,
-  // A key of any kind, unless it only names an entry in data or on a keyboard.
-  /(?<![A-Za-z])(?<!\b(?:cache|partition|primary|foreign|sort|composite|idempotency|map|dictionary|object|lookup|keyboard|hot|shortcut|unique|row|routing|shard|index|translation|subject|property|registry|public)[\s_-])key(?:s|[\s-]?pairs?)?(?![a-z])/i,
+  // "key" is a credential only after one of these words: data has keys too.
+  /(?<![A-Za-z])(?:api|access|secret|private|deploy|signing|encryption|decryption|ssh|gpg|pgp|webhook|session|client|master|licen[cs]e|root|admin|service[\s_-]?account|recovery|unseal|auth|authentication)[\s_-]?keys?(?![a-z])/i,
+  /(?<![A-Za-z])key(?:[\s-]?pairs?|[\s-]?files?|[\s-]?stores?)(?![a-z])/i,
   // "_auth=", "auth: …" and "Authorization: …"; not "OAuth" or "authentication".
   /(?<![A-Za-z-])(?:auth(?![a-z-])|authorization\s*:)/i,
   // "PIN" in capitals or as a "pin code"; "pin" alone is ordinarily a verb.
