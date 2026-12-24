@@ -4,11 +4,11 @@
   "sourceFile": "packages/cli/src/operations/bootstrap/plugin-offers.ts",
   "symbol": "pluginOffers",
   "verdict": "keeps",
-  "note": "Only the documents counted for the local-semantic and onboarding offers changed; the UI offer on production component files, the skip of activated or declined plugins and config validation are unchanged.",
+  "note": "The document filter moved into documentsToEnrich; the UI offer on production component files, the skip of activated or declined plugins and config validation are unchanged.",
   "statementHash": "sha256:470dbad486451ed412cb66dfba89f0109b1650810edcd823a9fda8cb965848f1",
-  "codeHash": "sha256:7a103a1282d4080763ba75c16d49e5c90a9ba98b36b91a4b9e72165fd3ffcf23",
-  "startLine": 119,
-  "endLine": 252,
-  "codeLines": 129,
-  "recordedAt": "2026-12-24T14:21:34.477Z"
+  "codeHash": "sha256:3387261b92f68d57e404c9a61ec0f464208e38b664ef8dc5c2b7d32dc4e6bfb2",
+  "startLine": 135,
+  "endLine": 262,
+  "codeLines": 123,
+  "recordedAt": "2026-12-24T14:26:06.651Z"
 }

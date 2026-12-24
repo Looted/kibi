@@ -24433,8 +24433,6 @@ symbols:
       - type: covered_by
         target: TEST-kibi-plugin-search-hints
       - type: implements
-        target: REQ-bootstrap-planning-offer-getkibi-plugin-local
-      - type: implements
         target: REQ-bootstrap-ui-plugin-offer
       - type: implements
         target: REQ-kibi-plugin-search-hints
@@ -70540,3 +70538,16 @@ symbols:
         target: TEST-bootstrap-credential-lines
       - type: implements
         target: REQ-bootstrap-planning-keep-documentation-line-writes
+  - id: SYM-bootstrap-plugin-offers-documents-to-enrich
+    title: documentsToEnrich
+    status: active
+    sourceFile: packages/cli/src/operations/bootstrap/plugin-offers.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-24T14:25:33.571Z
+    relationships:
+      - type: covered_by
+        target: TEST-bootstrap-local-semantic-offer
+      - type: implements
+        target: REQ-bootstrap-planning-offer-getkibi-plugin-local

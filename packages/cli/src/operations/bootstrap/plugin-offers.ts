@@ -117,6 +117,22 @@ async function readManifest(context: OperationContext): Promise<unknown> {
 }
 
 /**
+ * The Markdown documents offline semantics would have something to read in:
+ * those that are not boilerplate, typed knowledge or vendored output. Empty
+ * when there are fewer than five.
+ */
+export function documentsToEnrich(files: readonly string[]): readonly string[] {
+  const documents = files.filter(
+    (file) =>
+      REPO_MARKDOWN_SOURCE.test(file) &&
+      !BOILERPLATE_MARKDOWN.test(file) &&
+      !TYPED_KB_DIR.test(file) &&
+      !IGNORED_ARTIFACT_DIR.test(file),
+  );
+  return documents.length >= MIN_PROSE_DOCS ? documents : [];
+}
+
+/**
  * Optional plugins worth offering for this workspace. kibi-plugin-ui is
  * offered when production React or Angular component files exist, unless the
  * project activated or declined it. kibi-plugin-search-hints is never offered:
@@ -136,14 +152,8 @@ export async function pluginOffers(
   const uiFiles = files.filter(
     (file) => UI_SOURCE.test(file) && !NOT_PRODUCTION.test(file),
   );
-  const proseDocFiles = files.filter(
-    (file) =>
-      REPO_MARKDOWN_SOURCE.test(file) &&
-      !BOILERPLATE_MARKDOWN.test(file) &&
-      !TYPED_KB_DIR.test(file) &&
-      !IGNORED_ARTIFACT_DIR.test(file),
-  );
-  const wantsLocalSemantic = proseDocFiles.length >= MIN_PROSE_DOCS;
+  const proseDocFiles = documentsToEnrich(files);
+  const wantsLocalSemantic = proseDocFiles.length > 0;
   const codeOrTestFiles = files.filter(
     (file) =>
       CODE_OR_TEST_SOURCE.test(file) && !IGNORED_ARTIFACT_DIR.test(file),
