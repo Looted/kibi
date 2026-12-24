@@ -106,6 +106,9 @@ test("a consumer gets no credit for an assertion or an operator that is only tex
     '  const text = "expect(notes(2)).toHaveLength(3)";',
     "  notes(text.length);",
     "});",
+    'test("forgot the matcher", () => {',
+    "  expect(notes(2));",
+    "});",
   ]);
   write("notes-consumer.mjs", [
     'import { readFileSync } from "node:fs";',
@@ -137,13 +140,17 @@ test("a consumer gets no credit for an assertion or an operator that is only tex
   expect(run.stderr).toBe("");
   const { oracle, trace, mutations } = JSON.parse(run.stdout);
 
-  // An assertion written in a comment or a string asserts nothing.
+  // An assertion written in a comment or a string, or an expect with no
+  // matcher, asserts nothing.
   expect(
     oracle.findings.map((f: { kind: string; testTitle: string }) => [
       f.kind,
       f.testTitle,
     ]),
-  ).toEqual([["zero_assertions", "only mentions expect"]]);
+  ).toEqual([
+    ["zero_assertions", "only mentions expect"],
+    ["zero_assertions", "forgot the matcher"],
+  ]);
   // An arrow function whose body never ran is not counted.
   expect(trace.uncoveredSymbolIds).toEqual(["one"]);
   // Only the comparison a template literal interpolates is code.

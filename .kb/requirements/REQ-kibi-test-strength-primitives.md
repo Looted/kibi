@@ -47,6 +47,7 @@ logic_claims:
 id: REQ-kibi-test-strength-primitives
 type: req
 approved_by: maintainer
+required_evidence: tested
 ---
 Kibi's test oracle analyzer must report a test that has no assertion. Kibi trace verification must not count a symbol as executed when only its declaration line ran. Kibi micro-mutation planning must not plan a mutation inside a string or a comment.
 

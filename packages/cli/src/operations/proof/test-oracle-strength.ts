@@ -78,6 +78,16 @@ const MODULE_MOCKS = new Set([
   "jest.mock",
   "jest.doMock",
 ]);
+// `expect.any(x)` and its like build an expected value; they check nothing.
+const ASYMMETRIC_MATCHERS = new Set([
+  "any",
+  "anything",
+  "arrayContaining",
+  "closeTo",
+  "objectContaining",
+  "stringContaining",
+  "stringMatching",
+]);
 const EQUALITY_MATCHERS = new Set(["toBe", "toEqual", "toStrictEqual"]);
 const ASSERT_EQUALITIES = new Set([
   "equal",
@@ -192,11 +202,35 @@ export function analyzeTestOracleStrength(
   // body is read, which ends recursion between helpers.
   const helperAsserts = new Map<string, boolean>();
 
+  // `expect(x);` calls no matcher, so it checks nothing. A file's own function
+  // named `expect` is read as the helper it is.
+  const isMatcherlessExpect = (call: TS.CallExpression): boolean => {
+    if (!ts.isIdentifier(call.expression)) return false;
+    if (call.expression.text !== "expect" || functions.has("expect")) {
+      return false;
+    }
+    let node: TS.Node = call;
+    while (
+      ts.isParenthesizedExpression(node.parent) ||
+      ts.isAwaitExpression(node.parent)
+    ) {
+      node = node.parent;
+    }
+    const { parent } = node;
+    // Discarded: a statement, or all a callback such as `() => expect(x)` does.
+    return (
+      ts.isExpressionStatement(parent) ||
+      (ts.isArrowFunction(parent) && ts.isCallExpression(parent.parent))
+    );
+  };
+
   const isAssertionCall = (call: TS.CallExpression): boolean => {
+    if (isMatcherlessExpect(call)) return false;
     const names = chain(call.expression);
     const root = names[0];
     const last = names.at(-1);
     if (root === undefined || last === undefined) return false;
+    if (root === "expect" && ASYMMETRIC_MATCHERS.has(last)) return false;
     if (
       assertImports.has(root) ||
       names.includes("assert") ||
