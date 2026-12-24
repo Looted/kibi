@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 
 const ROOT = join(import.meta.dir, "..", "..");
@@ -8,9 +8,18 @@ type Job = {
   name?: string;
   if?: string;
   needs?: string[];
-  steps?: Array<{ name?: string; env?: Record<string, string>; run?: string }>;
+  uses?: string;
+  steps?: Array<{
+    name?: string;
+    if?: string;
+    env?: Record<string, string>;
+    run?: string;
+  }>;
 };
-type Workflow = { jobs: Record<string, Job> };
+type Workflow = {
+  on?: Record<string, unknown>;
+  jobs: Record<string, Job>;
+};
 
 function workflow(name: string): Workflow {
   return Bun.YAML.parse(
@@ -92,6 +101,44 @@ describe("one required check per workflow", () => {
         { EXECUTE: "true", REUSE_RESULT: "success" },
       ),
     ).toBe(1);
+  });
+});
+
+describe("a superseded pull request run stops", () => {
+  // GitHub still starts an always() job or step after a run is cancelled, so
+  // the old run keeps its concurrency group and the next one waits for it.
+  test("only the required aggregates run after cancellation in pull request workflows", () => {
+    const files = new Set(
+      readdirSync(join(ROOT, ".github", "workflows")).filter(
+        (file) =>
+          file.endsWith(".yml") &&
+          Object.hasOwn(workflow(file).on ?? {}, "pull_request"),
+      ),
+    );
+    // A Set visits entries added during the loop, so nested calls are covered.
+    for (const file of files)
+      for (const job of Object.values(workflow(file).jobs))
+        if (job.uses?.startsWith("./.github/workflows/"))
+          files.add(job.uses.slice("./.github/workflows/".length));
+    for (const file of ["ci.yml", "proof.yml", "release-pack.yml"])
+      expect(files).toContain(file);
+    expect(files).toContain("release-smoke.yml");
+    expect(files).toContain("swipl-build.yml");
+
+    const survivors: string[] = [];
+    for (const file of files)
+      for (const [id, job] of Object.entries(workflow(file).jobs)) {
+        const conditions = [
+          job.if,
+          ...(job.steps ?? []).map((step) => step.if),
+        ];
+        if (conditions.some((value) => /always\(\)/.test(String(value))))
+          survivors.push(`${file}:${id}`);
+      }
+    expect(survivors.sort()).toEqual([
+      "ci.yml:ci-required",
+      "proof.yml:proof-required",
+    ]);
   });
 });
 
