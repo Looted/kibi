@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-mcp-structured-text-codex",
+  "sourceFile": "packages/cli/src/commands/sync.ts",
+  "symbol": "compilerCacheFilesMatch",
+  "verdict": "not_applicable",
+  "note": "Compares cached source hashes for sync; it renders no tool result for any host.",
+  "statementHash": "sha256:3dad36f0c43612d40eb2efb14b911d3c6ad7c2de93ea5bd2c4f13c3a8df23c16",
+  "codeHash": "sha256:068d552c02ea539ff01f264bed2b3f9e7fa544007c862c27a041944c9624baca",
+  "recordedAt": "2026-12-23T19:47:53.459Z"
+}

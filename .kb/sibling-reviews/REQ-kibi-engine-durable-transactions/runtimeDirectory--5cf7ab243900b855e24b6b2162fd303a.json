@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-engine-durable-transactions",
+  "sourceFile": "packages/cli/src/engine.ts",
+  "symbol": "runtimeDirectory",
+  "verdict": "not_applicable",
+  "note": "Resolves the private directory holding engine sockets; it attaches no store and commits no RDF transaction.",
+  "statementHash": "sha256:3abf43ef211d26db65f5890f30418e3bc6de674d9fd89f0c902a9d821b4200e1",
+  "codeHash": "sha256:dc198c407bb5188b675f9bcf2c0e5a664b04fac420b50e0a5274c118fbc5b85e",
+  "recordedAt": "2026-12-23T19:47:53.459Z"
+}

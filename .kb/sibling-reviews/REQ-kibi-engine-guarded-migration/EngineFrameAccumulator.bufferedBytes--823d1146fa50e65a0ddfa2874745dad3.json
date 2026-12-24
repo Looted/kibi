@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-engine-guarded-migration",
+  "sourceFile": "packages/cli/src/engine.ts",
+  "symbol": "EngineFrameAccumulator.bufferedBytes",
+  "verdict": "not_applicable",
+  "note": "Reassembles socket chunks into engine frames; it neither opens nor migrates a legacy branch.",
+  "statementHash": "sha256:ac1fa7af05c52bae4ffbd779f2c38556b2b6e89de0e9d2e0caf52d514feccad7",
+  "codeHash": "sha256:3d22503f5e911a40798ae63ce3cc831878d0e76d27dfafe7488786971f286522",
+  "recordedAt": "2026-12-23T19:47:53.459Z"
+}
