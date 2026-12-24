@@ -109,7 +109,7 @@ jobs:
 
   swipl-build:
     needs: [reuse]
-    if: ${{ always() && (needs.reuse.result == 'skipped' || needs.reuse.outputs.execute != 'false') }}
+    if: ${{ !cancelled() && (needs.reuse.result == 'skipped' || needs.reuse.outputs.execute != 'false') }}
     uses: ./.github/workflows/swipl-build.yml
     with:
       # pull_request restores; a develop push rebuilds and primes the cache;
@@ -118,7 +118,7 @@ jobs:
 
   pack:
     needs: [reuse, swipl-build]
-    if: ${{ always() && (needs.reuse.result == 'skipped' || needs.reuse.outputs.execute != 'false') && needs.swipl-build.result == 'success' }}
+    if: ${{ !cancelled() && (needs.reuse.result == 'skipped' || needs.reuse.outputs.execute != 'false') && needs.swipl-build.result == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -195,7 +195,7 @@ jobs:
 
   smoke:
     needs: [reuse, pack]
-    if: ${{ always() && (needs.reuse.result == 'skipped' || needs.reuse.outputs.execute != 'false') && needs.pack.result == 'success' }}
+    if: ${{ !cancelled() && (needs.reuse.result == 'skipped' || needs.reuse.outputs.execute != 'false') && needs.pack.result == 'success' }}
     uses: ./.github/workflows/release-smoke.yml
     with:
       tarballs-artifact: release-pack-tarballs

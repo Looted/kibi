@@ -4,11 +4,11 @@
   "sourceFile": ".github/workflows/ci.yml",
   "symbol": "ci-required job (.github/workflows/ci.yml)",
   "verdict": "keeps",
-  "note": "ci-required still needs ci-typecheck-build, which builds and then runs host-launchers-real-workspace.test.ts; the only new step is the coverage-only test name check in ci-change-gate.",
+  "note": "Only the workflow concurrency changed: pull request runs cancel, other runs group by commit; ci-required still needs ci-typecheck-build, which runs the real-workspace launcher contract test without skipping.",
   "statementHash": "sha256:7d649f5fa4b50066171f50cf2fa77e6f2071c2207e24bb625dd4bcc49acfd634",
-  "codeHash": "sha256:589e330b590d4709ae5b89785db3edd72bbea740f32561937cf5a61fbf4b9e24",
+  "codeHash": "sha256:c52197d6b251c34e836fd6f3845ad2789ad7ea85e133f6e8a40fcd7d3d83570b",
   "startLine": 1,
-  "endLine": 1454,
-  "stripFrom": 1454,
-  "recordedAt": "2026-12-24T02:15:04.463Z"
+  "endLine": 1459,
+  "stripFrom": 1459,
+  "recordedAt": "2026-12-24T13:40:19.788Z"
 }

@@ -367,3 +367,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-65735c36ef22
+  - type: implements
+    from: SYM-release-smoke-cancelled-run-conditions
+    to: REQ-ci-cancelled-run-stops
+    created_at: 2026-12-24T13:49:03.072Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-eb0bc8d87b4b
+  - type: covered_by
+    from: SYM-release-smoke-cancelled-run-conditions
+    to: TEST-ci-required-checks-workflow-contract
+    created_at: 2026-12-24T13:49:03.122Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-b100e878bffd

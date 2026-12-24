@@ -117,7 +117,7 @@ jobs:
           KIBI_TELEMETRY: "0"
         timeout-minutes: 20
       - name: Require no SWI-Prolog after the run
-        if: always()
+        if: ${{ !cancelled() }}
         shell: bash
         run: |
           if command -v swipl swipl.exe; then
@@ -197,7 +197,7 @@ jobs:
           KIBI_TELEMETRY: "0"
         timeout-minutes: 20
       - name: Require no SWI-Prolog after the run
-        if: always()
+        if: ${{ !cancelled() }}
         shell: bash
         run: |
           if command -v swipl swipl.exe; then
