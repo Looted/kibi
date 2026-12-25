@@ -5,6 +5,7 @@ firmness: default
 origin:
   kind: agent
   recorded_at: '2026-12-25T09:22:50.736Z'
+  approved_by: Piotr Franczyk
 rationale: An activated provider that is silently skipped looks the same as one that answered nothing, so users and agents cannot tell a missing key from a confident built-in answer.
 semantic_text: When an activated external capability provider is not consulted or fails during kb_model_requirement, kb_semantic_advisor or kb_compile_intent, the result must name the provider and the reason in structured output and in the text summary. The note about a provider that was not consulted must never show secret values.
 semantic_inventory_version: kibi.semantic-inventory.v1
@@ -30,7 +31,7 @@ logic_claims:
   - CLAIM-C371BAB25D316431
 id: REQ-when-activated-external-capability-provider-not
 type: req
-approval_ref: Keep it, but not firm
+approval_ref: Approve the wording
 required_evidence: tested
 ---
 When an activated external capability provider is not consulted or fails during kb_model_requirement, kb_semantic_advisor or kb_compile_intent, the result must name the provider and the reason in structured output and in the text summary. The note about a provider that was not consulted must never show secret values.
