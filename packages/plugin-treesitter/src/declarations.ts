@@ -326,7 +326,11 @@ function scalaContainerName(node: Node): string | undefined {
     : undefined;
 }
 
-/** The type an `extension` adds to: its one parameter list without `using`. */
+/**
+ * The type an `extension` adds to: its one parameter list without `using`.
+ * Type parameters with bounds come with it, as they may be all that sets two
+ * extensions apart.
+ */
 function extensionReceiver(extension: Node): string | undefined {
   const receiver = childrenOfType(extension, "parameters").find(
     (list) => !hasToken(list, "using"),
@@ -334,7 +338,18 @@ function extensionReceiver(extension: Node): string | undefined {
   const type =
     receiver &&
     childrenOfType(receiver, "parameter")[0]?.childForFieldName("type");
-  return type ? normalizeTypeText(type.text) : undefined;
+  if (!type) return undefined;
+  const parameters = childrenOfType(extension, "type_parameters")[0];
+  const bounded =
+    parameters !== undefined &&
+    parameters.descendantsOfType([
+      "upper_bound",
+      "lower_bound",
+      "context_bound",
+      "view_bound",
+    ]).length > 0;
+  const bounds = bounded ? normalizeTypeText(parameters.text) : "";
+  return `${bounds}${normalizeTypeText(type.text)}`;
 }
 
 /** The `val` or `var` whose pattern binds `name`, as `h` in `val h :: t = l`. */

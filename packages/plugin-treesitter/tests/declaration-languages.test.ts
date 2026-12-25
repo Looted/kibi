@@ -253,6 +253,17 @@ describe("Scala declarations in unusual places", () => {
     ]);
   });
 
+  it("keeps extensions that differ only in type-parameter bounds apart", async () => {
+    await declares(
+      "extension [A <: Int](x: List[A])\n  def f = 1\nextension [A <: String](x: List[A])\n  def f = 2\nextension [B](x: Set[B])\n  def g = 3\n",
+      [
+        "method [A<:Int]List[A].f",
+        "method [A<:String]List[A].f",
+        "method Set[B].g",
+      ],
+    );
+  });
+
   it("declares nothing in an extension without a receiver, and keeps the rest", async () => {
     const result = await analyze(
       "a.scala",
