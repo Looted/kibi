@@ -748,3 +748,52 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-f2c3aedc6029
+  - type: specified_by
+    from: REQ-opencode-kilo-plugin-entry
+    to: SCEN-opencode-kilo-plugin-entry
+    created_at: 2026-12-25T01:42:25.799Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-63669fc04301
+  - type: verified_by
+    from: REQ-opencode-kilo-plugin-entry
+    to: TEST-opencode-kilo-code
+    created_at: 2026-12-25T01:42:25.873Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-5cf87bba3863
+  - type: constrains
+    from: REQ-opencode-kilo-plugin-entry
+    to: FACT-SUBJECT-kibi-opencode-kilo-host
+    created_at: 2026-12-25T01:45:29.694Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-09646fee6fa5
+  - type: requires_property
+    from: REQ-opencode-kilo-plugin-entry
+    to: FACT-kilo-entry-found
+    created_at: 2026-12-25T01:50:37.097Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-16fc6706f6d1
+  - type: requires_property
+    from: REQ-opencode-kilo-plugin-entry
+    to: FACT-kilo-entry-notice-only
+    created_at: 2026-12-25T01:50:37.156Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-c1b2005b220d
+  - type: specified_by
+    from: REQ-opencode-kilo-plugin-entry
+    to: SCEN-rejects-kilo-entry-not-found
+    created_at: 2026-12-25T02:16:00.366Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-b1aba74d4482
+  - type: specified_by
+    from: REQ-opencode-kilo-plugin-entry
+    to: SCEN-rejects-kilo-entry-changes-cache
+    created_at: 2026-12-25T02:16:19.471Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-7f6fbb0b9839

@@ -70894,3 +70894,134 @@ symbols:
     origin:
       kind: agent
       recorded_at: 2026-12-25T02:24:36.857Z
+  - id: SYM-test-claude-compatible-host-hooks
+    title: Factory Droid and other compatible-host hook suite
+    status: active
+    sourceFile: packages/claude/tests/compatible-host.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T01:40:33.578Z
+    relationships:
+      - type: executable_for
+        target: TEST-claude-compatible-host-hooks
+  - id: SYM-test-opencode-kilo-code
+    title: Kilo Code plugin suite
+    status: active
+    sourceFile: packages/opencode/tests/load-state.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T01:40:41.355Z
+    relationships:
+      - type: executable_for
+        target: TEST-opencode-kilo-code
+  - id: SYM-hook-runner-relay-pre-tool-context
+    title: relayPreToolContext
+    sourceFile: packages/claude/src/hook-runner.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T01:41:41.749Z
+    relationships:
+      - type: covered_by
+        target: TEST-claude-compatible-host-hooks
+      - type: implements
+        target: REQ-claude-unnamed-tool-call-context
+  - id: SYM-src-hook-input-parse-hook-input
+    title: parseHookInput
+    sourceFile: packages/claude/src/hook-input.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T01:41:54.892Z
+    relationships:
+      - type: covered_by
+        target: TEST-claude-compatible-host-hooks
+      - type: implements
+        target: REQ-claude-compatible-host-tool-names
+  - id: SYM-hook-runner-edit-paths
+    title: editPaths
+    sourceFile: packages/claude/src/hook-runner.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T01:41:58.026Z
+    relationships:
+      - type: covered_by
+        target: TEST-claude-compatible-host-hooks
+      - type: implements
+        target: REQ-claude-compatible-host-tool-names
+  - id: SYM-load-state-mark-v1-loaded
+    title: markV1Loaded
+    sourceFile: packages/opencode/src/load-state.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T01:42:11.432Z
+    relationships:
+      - type: covered_by
+        target: TEST-opencode-kilo-code
+      - type: implements
+        target: REQ-opencode-v1-load-across-copies
+  - id: SYM-load-state-is-v1-loaded
+    title: isV1Loaded
+    sourceFile: packages/opencode/src/load-state.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T01:42:15.096Z
+    relationships:
+      - type: covered_by
+        target: TEST-opencode-kilo-code
+      - type: implements
+        target: REQ-opencode-v1-load-across-copies
+  - id: SYM-auto-update-config-paths
+    title: configPaths
+    sourceFile: packages/opencode/src/auto-update.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T01:42:28.141Z
+    relationships:
+      - type: covered_by
+        target: TEST-opencode-kilo-code
+      - type: implements
+        target: REQ-opencode-kilo-plugin-entry
+  - id: SYM-hook-input-hook-input
+    title: HookInput
+    status: active
+    sourceFile: packages/claude/src/hook-input.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T01:54:55.440Z
+  - id: SYM-auto-update-auto-update-status
+    title: AutoUpdateStatus
+    status: active
+    sourceFile: packages/opencode/src/auto-update.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T01:55:04.075Z
+  - id: SYM-load-state-reset-v1-loaded
+    title: resetV1Loaded
+    sourceFile: packages/opencode/src/load-state.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T01:55:15.655Z
+    relationships:
+      - type: covered_by
+        target: TEST-opencode-kilo-code
+      - type: implements
+        target: REQ-opencode-v1-load-across-copies

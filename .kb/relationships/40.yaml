@@ -416,3 +416,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-e7279dcbda32
+  - type: executable_for
+    from: SYM-test-claude-compatible-host-hooks
+    to: TEST-claude-compatible-host-hooks
+    created_at: 2026-12-25T01:40:35.518Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-f43d86c80db0

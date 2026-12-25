@@ -1,6 +1,9 @@
 /**
- * Claude Code hook input (JSON on stdin). Only the fields the runner uses are
- * parsed; everything else is ignored so newer hosts stay compatible.
+ * Hook input in Claude Code's format (JSON on stdin), as Claude Code and
+ * hosts that install Claude Code plugins send it. Only the fields the runner
+ * uses are parsed; everything else is ignored so newer hosts stay compatible.
+ * Tool names and fields a compatible host spells differently are rewritten to
+ * Claude Code's, so the rest of the runner knows one spelling.
  */
 export type HookInput = {
   event: string;
@@ -8,6 +11,12 @@ export type HookInput = {
   cwd?: string;
   toolName?: string;
   toolInput?: unknown;
+  /**
+   * The host's id of the tool call. Claude Code names every call; a host that
+   * sends none is not relied on to show the context a PreToolUse or Stop hook
+   * returns.
+   */
+  callId?: string;
   /** Stop: true when the conversation already continued because of a Stop hook. */
   stopHookActive?: boolean;
   /** SessionStart: startup | resume | clear | compact. */
@@ -24,6 +33,42 @@ function readString(
   return typeof value === "string" ? value : undefined;
 }
 
+/**
+ * Tool names of compatible hosts that stand for a Claude Code tool (Factory
+ * Droid: `Execute` runs a shell command, `Create` writes a new file).
+ */
+const TOOL_ALIASES: Readonly<Record<string, string>> = {
+  Execute: "Bash",
+  Create: "Write",
+};
+
+/** Input fields a compatible host spells differently, by Claude Code name. */
+const FIELD_ALIASES: Readonly<
+  Record<string, Readonly<Record<string, string>>>
+> = {
+  Edit: {
+    old_str: "old_string",
+    new_str: "new_string",
+    change_all: "replace_all",
+  },
+  Grep: { glob_pattern: "glob", case_insensitive: "-i" },
+};
+
+function withClaudeFields(
+  toolName: string | undefined,
+  toolInput: unknown,
+): unknown {
+  const aliases = FIELD_ALIASES[toolName ?? ""];
+  if (!aliases || typeof toolInput !== "object" || toolInput === null)
+    return toolInput;
+  return Object.fromEntries(
+    Object.entries(toolInput).map(([key, value]) => [
+      aliases[key] ?? key,
+      value,
+    ]),
+  );
+}
+
 export function parseHookInput(raw: unknown): HookInput {
   // Only null and undefined cannot be indexed; any other value that is not a
   // record (a string, a number, an array) has none of these fields.
@@ -33,7 +78,9 @@ export function parseHookInput(raw: unknown): HookInput {
   };
   const sessionId = readString(input, "session_id");
   const cwd = readString(input, "cwd");
-  const toolName = readString(input, "tool_name");
+  const hostTool = readString(input, "tool_name");
+  const toolName = TOOL_ALIASES[hostTool ?? ""] ?? hostTool;
+  const callId = readString(input, "tool_use_id");
   const source = readString(input, "source");
   if (sessionId !== undefined) parsed.sessionId = sessionId;
   if (cwd !== undefined) parsed.cwd = cwd;
@@ -41,7 +88,9 @@ export function parseHookInput(raw: unknown): HookInput {
   const prompt = readString(input, "prompt");
   if (source !== undefined) parsed.source = source;
   if (prompt !== undefined) parsed.prompt = prompt;
-  if (input.tool_input !== undefined) parsed.toolInput = input.tool_input;
+  if (callId !== undefined) parsed.callId = callId;
+  if (input.tool_input !== undefined)
+    parsed.toolInput = withClaudeFields(toolName, input.tool_input);
   if (input.stop_hook_active === true) parsed.stopHookActive = true;
   return parsed;
 }

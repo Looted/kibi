@@ -713,3 +713,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-d86aa97914d5
+  - type: assumes
+    from: SCEN-rejects-unnamed-stop-not-blocking
+    to: FACT-unnamed-stop-not-blocking
+    created_at: 2026-12-25T02:14:57.310Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-972d73ae10dc
+  - type: verified_by
+    from: SCEN-rejects-unnamed-stop-not-blocking
+    to: TEST-claude-compatible-host-hooks
+    created_at: 2026-12-25T02:14:57.390Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-ca8a77156818

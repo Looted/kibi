@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "requirementId": "REQ-claude-unnamed-tool-call-context",
+  "sourceFile": "packages/claude/src/hook-input.ts",
+  "symbol": "parseHookInput",
+  "verdict": "holds",
+  "testId": "TEST-claude-compatible-host-hooks",
+  "note": "Parsing keeps tool_use_id as callId and leaves it undefined when the payload has none.",
+  "statementHash": "sha256:c38e989e5140cfefe793830cbaff40e7abca8c1a1e2d0fd12f3cef87dcc0db46",
+  "codeHash": "sha256:d398c7d00a419a85a45e07a3ccc8a1c359f9f0ed27264c7b8e00895ec0db2774",
+  "recordedAt": "2026-12-25T02:19:25.451Z"
+}

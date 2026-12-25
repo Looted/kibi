@@ -391,3 +391,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-47d224ff20e0
+  - type: implements
+    from: SYM-load-state-is-v1-loaded
+    to: REQ-opencode-v1-load-across-copies
+    created_at: 2026-12-25T01:42:16.837Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-969e771e39b5
+  - type: covered_by
+    from: SYM-load-state-is-v1-loaded
+    to: TEST-opencode-kilo-code
+    created_at: 2026-12-25T01:42:16.849Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-7fe61a60eb0b
