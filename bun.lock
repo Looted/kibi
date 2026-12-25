@@ -219,6 +219,17 @@
         "typescript": "^5.7.0",
       },
     },
+    "packages/openclaw": {
+      "name": "@getkibi/openclaw",
+      "version": "0.1.0",
+      "dependencies": {
+        "@getkibi/agent-core": "^0.18.1",
+      },
+      "devDependencies": {
+        "@types/node": "^25.9.8",
+        "typescript": "^5.7.0",
+      },
+    },
     "packages/opencode": {
       "name": "@getkibi/opencode",
       "version": "3.7.1",
@@ -718,6 +729,8 @@
     "@getkibi/lang-rust": ["@getkibi/lang-rust@workspace:packages/lang-rust"],
 
     "@getkibi/mcp": ["@getkibi/mcp@workspace:packages/mcp"],
+
+    "@getkibi/openclaw": ["@getkibi/openclaw@workspace:packages/openclaw"],
 
     "@getkibi/opencode": ["@getkibi/opencode@workspace:packages/opencode"],
 

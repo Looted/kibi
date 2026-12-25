@@ -1,0 +1,10 @@
+{
+  "test_id": "TEST-openclaw-plugin-warnings-and-reminders",
+  "steps": [
+    [
+      "bun",
+      "test",
+      "./packages/openclaw/tests/warnings.test.ts"
+    ]
+  ]
+}

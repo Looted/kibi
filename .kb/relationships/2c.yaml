@@ -475,3 +475,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-f106786a4cf2
+  - type: verified_by
+    from: SCEN-openclaw-adds-brief-and-requirements
+    to: TEST-openclaw-plugin-warnings-and-reminders
+    created_at: 2026-12-25T01:56:12.628Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-228d6b9ec10f
+  - type: assumes
+    from: SCEN-openclaw-adds-brief-and-requirements
+    to: FACT-openclaw-adds-brief-and-requirements
+    created_at: 2026-12-25T01:57:48.338Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-f5c95c7aac90

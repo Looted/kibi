@@ -1,0 +1,21 @@
+{
+  "extends": "../../../tsconfig.base.json",
+  "compilerOptions": {
+    "composite": false,
+    "tsBuildInfoFile": "../../../.cache/tsc/openclaw-tests.tsbuildinfo",
+    "noPropertyAccessFromIndexSignature": false,
+    "types": ["bun-types", "node", "kibi-env"],
+    "declaration": false,
+    "noEmit": true,
+    "incremental": true
+  },
+  "references": [
+    {
+      "path": ".."
+    },
+    {
+      "path": "../../agent-core"
+    }
+  ],
+  "include": ["./**/*.ts", "../src/**/*.ts"]
+}
