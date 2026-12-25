@@ -6,7 +6,7 @@ tags:
   - negative-path
 origin:
   kind: agent
-  recorded_at: '2026-12-25T13:28:13.041Z'
+  recorded_at: '2026-12-25T13:31:40.822Z'
 id: SCEN-NEG-declaration-symbol-names-WHOLE
 type: scenario
 ---
