@@ -486,7 +486,7 @@ Cursor plugin directory (`~/.cursor/plugins`). It warns ("Host plugins") when a
 plugin's version differs from the one the installed Kibi release lists for
 `@getkibi/opencode`, `@getkibi/codex` or `@getkibi/cursor`, with the entry to
 change or the step to run. The release lists no version for the Claude Code,
-ZCode, Antigravity and Vibe plugins, so the check names them as not
+ZCode, Antigravity, Vibe and OpenClaw plugins, so the check names them as not
 version-checked rather than reporting them as matching.
 
 On OpenCode 1.x a `plugin` array entry always installs from npm into OpenCode's
@@ -876,6 +876,27 @@ Manual MCP fallback (no plugin install required):
 
 See `packages/zcode/README.md` for the ZCode declaration contract the plugin
 targets (hook events, output schema, skill frontmatter rules).
+
+### Optional: OpenClaw plugin
+
+`@getkibi/openclaw` is a native [OpenClaw](https://docs.openclaw.ai) plugin,
+verified with OpenClaw 2026.12.20. One Gateway serves an agent that works across
+many repositories, so the plugin finds the Kibi project of each tool call. It
+fills `workspaceRoot` on `kibi__kb_*` calls, adds the session brief, edit
+requirement context and warnings to tool results, and reminds once about edits no
+impact check covered. It warns and does not block; the commit gate blocks.
+
+```bash
+npm install -g @getkibi/cli @getkibi/mcp
+openclaw plugins install npm:@getkibi/openclaw
+```
+
+Register one `kibi` MCP server with `KIBI_MCP_NO_WORKSPACE=1` and
+`KIBI_MCP_ROUTABLE_ROOTS` set to the folder that holds your projects, and set
+`plugins.entries.kibi-openclaw.hooks.allowConversationAccess` for the
+reminders. The
+[package README](https://github.com/Looted/kibi/blob/master/packages/openclaw/README.md)
+has the configuration and the plugin's limits.
 
 ### Optional: Vibe plugin
 

@@ -650,3 +650,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-fec0ffd12fb9
+  - type: executable_for
+    from: SYM-openclaw-fixture-tempdir
+    to: TEST-openclaw-plugin-project-routing
+    created_at: 2026-12-25T02:15:09.922Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-3c7b7d8a9705
+  - type: executable_for
+    from: SYM-openclaw-fixture-tempdir
+    to: TEST-openclaw-plugin-warnings-and-reminders
+    created_at: 2026-12-25T02:15:09.955Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-87a6792ff531
