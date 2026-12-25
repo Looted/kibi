@@ -608,3 +608,59 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-fc9b882517f8
+  - type: validates
+    from: TEST-openclaw-plugin-warnings-and-reminders
+    to: SCEN-openclaw-warns-without-blocking
+    created_at: 2026-12-25T01:57:36.427Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-a70e9f39a0c4
+  - type: validates
+    from: TEST-openclaw-plugin-warnings-and-reminders
+    to: SCEN-NEG-openclaw-warns-without-blocking
+    created_at: 2026-12-25T01:57:39.282Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-ff5a14f83bad
+  - type: validates
+    from: TEST-openclaw-plugin-warnings-and-reminders
+    to: SCEN-openclaw-adds-brief-and-requirements
+    created_at: 2026-12-25T01:57:55.132Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-cc822958e1ba
+  - type: validates
+    from: TEST-openclaw-plugin-warnings-and-reminders
+    to: SCEN-NEG-openclaw-adds-brief-and-requirements
+    created_at: 2026-12-25T01:57:58.424Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-dbab8b5351f0
+  - type: validates
+    from: TEST-openclaw-plugin-warnings-and-reminders
+    to: SCEN-openclaw-one-reminder-for-all-projects
+    created_at: 2026-12-25T01:58:16.477Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-2d57828502dc
+  - type: validates
+    from: TEST-openclaw-plugin-warnings-and-reminders
+    to: SCEN-NEG-openclaw-one-reminder-for-all-projects
+    created_at: 2026-12-25T01:58:19.800Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-4c4d57813b27
+  - type: validates
+    from: TEST-openclaw-plugin-warnings-and-reminders
+    to: SCEN-openclaw-reminder-reaches-next-prompt
+    created_at: 2026-12-25T01:58:35.683Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-2806e49efe41
+  - type: validates
+    from: TEST-openclaw-plugin-warnings-and-reminders
+    to: SCEN-NEG-openclaw-reminder-reaches-next-prompt
+    created_at: 2026-12-25T01:58:39.200Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-fa21e0a30d6a

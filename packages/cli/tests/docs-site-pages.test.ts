@@ -386,6 +386,24 @@ describe("documentation site pages", () => {
     }
   });
 
+  test("the README shows the FenceBench outcomes chart and the DolphinBench chart, not the scatter chart", async () => {
+    const { BENCHMARKS_OUTCOMES_PNG_PATH, BENCHMARKS_PNG_PATH } = (await import(
+      path.join(repoRoot, "docs-site/benchmarks-chart.ts")
+    )) as { BENCHMARKS_OUTCOMES_PNG_PATH: string; BENCHMARKS_PNG_PATH: string };
+    const readme = readFileSync(path.join(repoRoot, "README.md"), "utf8");
+    expect(readme).toContain(`<img src="${BENCHMARKS_OUTCOMES_PNG_PATH}"`);
+    expect(readme).not.toContain(`<img src="${BENCHMARKS_PNG_PATH}"`);
+    expect(readme).toContain('<img src="assets/benchmarks-dolphinbench.png"');
+    expect(readme).toContain("https://getkibi.dev/guide/benchmarks.html");
+    // Kibi's DolphinBench run used a different model, harness and judge than
+    // the leaderboard runs it is plotted against; the README must say so.
+    expect(readme).toContain("Not a like-for-like comparison.");
+    const png = readFileSync(
+      path.join(repoRoot, "assets/benchmarks-dolphinbench.png"),
+    );
+    expect(png.subarray(1, 4).toString("latin1")).toBe("PNG");
+  });
+
   test("publishes the benchmarks page and landing chart with matching standalone assets", async () => {
     // Loaded at runtime: docs-site/ sits outside this package's tsconfig rootDir.
     const {

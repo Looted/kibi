@@ -384,3 +384,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-813ccc4263ec
+  - type: implements
+    from: SYM-plugin-edit-snippets
+    to: REQ-openclaw-plugin-add-session-brief-once
+    created_at: 2026-12-25T01:44:46.784Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-278f94b8af0d
+  - type: covered_by
+    from: SYM-plugin-edit-snippets
+    to: TEST-openclaw-plugin-warnings-and-reminders
+    created_at: 2026-12-25T01:44:46.793Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-4ffd413bbf30

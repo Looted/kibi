@@ -846,3 +846,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-3b008adea0bc
+  - type: assumes
+    from: SCEN-NEG-search-meaning-list-floor-BELOW
+    to: FACT-NEG-search-meaning-list-floor-BELOW
+    created_at: 2026-12-25T10:08:21.844Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-bf312b797f24
