@@ -2151,6 +2151,12 @@ describe("the edges of a message's words", () => {
     );
   });
 
+  test("a long run after an issued key is found where it stands", () => {
+    expect(printed(`sent ${KEY} and then ${RANDOM}!tail end`)).toBe(
+      "sent <redacted> and then <redacted> end",
+    );
+  });
+
   test("only a quote that opens an argument is read as one", () => {
     expect(printed(`see f("a",x'${RANDOM}') end`)).toBe("see <redacted> end");
   });

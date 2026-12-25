@@ -553,8 +553,8 @@ function textSpans(text: string): Span[] {
       const word = wordSpan(text, span);
       if (word !== undefined) return word;
       // Where a value ends cannot be told: the rest of its line goes.
-      const line = text.indexOf("\n", end);
-      return [start, line < 0 ? text.length : line];
+      const [line] = text.slice(end).split("\n", 1);
+      return [start, end + (line as string).length];
     },
   );
   return [...secretSpans(text), ...widened];
