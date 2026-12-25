@@ -104,6 +104,16 @@ describe("a host that names no tool calls", () => {
       parseHookInput({ tool_name: "Edit", tool_input: "raw" }).toolInput,
     ).toBe("raw");
     expect(parseHookInput({ tool_use_id: "toolu_2" }).callId).toBe("toolu_2");
+    expect(
+      parseHookInput({
+        tool_name: "constructor",
+        tool_input: { constructor: "x" },
+      }),
+    ).toMatchObject({ toolName: "constructor", toolInput: { constructor: "x" } });
+    expect(
+      parseHookInput({ tool_name: "Edit", tool_input: { toString: "x" } })
+        .toolInput,
+    ).toStrictEqual({ toString: "x" });
   });
 
   test("warns about a firm requirement for an old_str edit", async () => {

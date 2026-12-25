@@ -37,33 +37,47 @@ function readString(
  * Tool names of compatible hosts that stand for a Claude Code tool (Factory
  * Droid: `Execute` runs a shell command, `Create` writes a new file).
  */
-const TOOL_ALIASES: Readonly<Record<string, string>> = {
-  Execute: "Bash",
-  Create: "Write",
-};
+const TOOL_ALIASES: ReadonlyMap<string | undefined, string> = new Map([
+  ["Execute", "Bash"],
+  ["Create", "Write"],
+]);
 
-/** Input fields a compatible host spells differently, by Claude Code name. */
-const FIELD_ALIASES: Readonly<
-  Record<string, Readonly<Record<string, string>>>
-> = {
-  Edit: {
-    old_str: "old_string",
-    new_str: "new_string",
-    change_all: "replace_all",
-  },
-  Grep: { glob_pattern: "glob", case_insensitive: "-i" },
-};
+/**
+ * Input fields a compatible host spells differently, by Claude Code name.
+ * Maps, not object literals, so a tool or field named like an Object
+ * prototype member (`constructor`) is never read as an alias.
+ */
+const FIELD_ALIASES: ReadonlyMap<
+  string | undefined,
+  ReadonlyMap<string, string>
+> = new Map([
+  [
+    "Edit",
+    new Map([
+      ["old_str", "old_string"],
+      ["new_str", "new_string"],
+      ["change_all", "replace_all"],
+    ]),
+  ],
+  [
+    "Grep",
+    new Map([
+      ["glob_pattern", "glob"],
+      ["case_insensitive", "-i"],
+    ]),
+  ],
+]);
 
 function withClaudeFields(
   toolName: string | undefined,
   toolInput: unknown,
 ): unknown {
-  const aliases = FIELD_ALIASES[toolName ?? ""];
+  const aliases = FIELD_ALIASES.get(toolName);
   if (!aliases || typeof toolInput !== "object" || toolInput === null)
     return toolInput;
   return Object.fromEntries(
     Object.entries(toolInput).map(([key, value]) => [
-      aliases[key] ?? key,
+      aliases.get(key) ?? key,
       value,
     ]),
   );
@@ -79,7 +93,7 @@ export function parseHookInput(raw: unknown): HookInput {
   const sessionId = readString(input, "session_id");
   const cwd = readString(input, "cwd");
   const hostTool = readString(input, "tool_name");
-  const toolName = TOOL_ALIASES[hostTool ?? ""] ?? hostTool;
+  const toolName = TOOL_ALIASES.get(hostTool) ?? hostTool;
   const callId = readString(input, "tool_use_id");
   const source = readString(input, "source");
   if (sessionId !== undefined) parsed.sessionId = sessionId;

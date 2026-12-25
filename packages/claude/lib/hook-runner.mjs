@@ -8239,24 +8239,33 @@ function readString(record, key) {
   const value = record[key];
   return typeof value === "string" ? value : undefined;
 }
-var TOOL_ALIASES = {
-  Execute: "Bash",
-  Create: "Write"
-};
-var FIELD_ALIASES = {
-  Edit: {
-    old_str: "old_string",
-    new_str: "new_string",
-    change_all: "replace_all"
-  },
-  Grep: { glob_pattern: "glob", case_insensitive: "-i" }
-};
+var TOOL_ALIASES = new Map([
+  ["Execute", "Bash"],
+  ["Create", "Write"]
+]);
+var FIELD_ALIASES = new Map([
+  [
+    "Edit",
+    new Map([
+      ["old_str", "old_string"],
+      ["new_str", "new_string"],
+      ["change_all", "replace_all"]
+    ])
+  ],
+  [
+    "Grep",
+    new Map([
+      ["glob_pattern", "glob"],
+      ["case_insensitive", "-i"]
+    ])
+  ]
+]);
 function withClaudeFields(toolName, toolInput) {
-  const aliases = FIELD_ALIASES[toolName ?? ""];
+  const aliases = FIELD_ALIASES.get(toolName);
   if (!aliases || typeof toolInput !== "object" || toolInput === null)
     return toolInput;
   return Object.fromEntries(Object.entries(toolInput).map(([key, value]) => [
-    aliases[key] ?? key,
+    aliases.get(key) ?? key,
     value
   ]));
 }
@@ -8268,7 +8277,7 @@ function parseHookInput(raw) {
   const sessionId = readString(input, "session_id");
   const cwd = readString(input, "cwd");
   const hostTool = readString(input, "tool_name");
-  const toolName = TOOL_ALIASES[hostTool ?? ""] ?? hostTool;
+  const toolName = TOOL_ALIASES.get(hostTool) ?? hostTool;
   const callId = readString(input, "tool_use_id");
   const source = readString(input, "source");
   if (sessionId !== undefined)

@@ -4,11 +4,11 @@
   "sourceFile": ".github/workflows/ci.yml",
   "symbol": "ci-required job (.github/workflows/ci.yml)",
   "verdict": "keeps",
-  "note": "Only adds a skill mirror drift step for the dsh package; the real-workspace launcher test still runs, and the dsh plugin ships no launcher script of its own.",
+  "note": "Adds skill mirror drift steps for the Pi and DeepSeek Harness packages; the real-workspace launcher test still runs, and neither package ships a launcher script of its own.",
   "statementHash": "sha256:7d649f5fa4b50066171f50cf2fa77e6f2071c2207e24bb625dd4bcc49acfd634",
-  "codeHash": "sha256:c72d8128d60c7bc030cfd42c88beac6226aabe29e23074f0e9f1ba03500ad1a8",
+  "codeHash": "sha256:53f761eb0fd1ed64d18114867847f94eaebeed885d61ada6c2d53d933b0b789a",
   "startLine": 1,
-  "endLine": 1462,
-  "stripFrom": 1462,
-  "recordedAt": "2026-12-25T02:08:03.007Z"
+  "endLine": 1465,
+  "stripFrom": 1465,
+  "recordedAt": "2026-12-25T04:57:18.308Z"
 }
