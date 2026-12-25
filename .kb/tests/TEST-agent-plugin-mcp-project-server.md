@@ -18,15 +18,15 @@ id: TEST-agent-plugin-mcp-project-server
 type: test
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-cbe133382f2b2f70177be121
+    receipt_id: PR-149758adf62ae911a496c665
     test_id: TEST-agent-plugin-mcp-project-server
     scope: end_to_end
     outcome: passed
-    code_snapshot: 532380bbf403b42e7b34c702d6587c16cc4ed2b3d04366c0f2df393682b98f77
+    code_snapshot: 436e967be47fd211ad2a3a78a9b825472ec043f966acc6983c79c03703b3634e
     environment_hash: 0cc9b1056827c082ba7fde13e12a6fc34fc4f1aaab90a190610d3107646ae956
-    started_at: '2026-12-25T10:39:14.389Z'
-    finished_at: '2026-12-25T10:39:14.610Z'
-    artifact_digest: c3b525c432d3e8dc718216dd591ab709315af5dee64283697a1051d7d77e564e
+    started_at: '2026-12-25T11:19:16.336Z'
+    finished_at: '2026-12-25T11:19:16.564Z'
+    artifact_digest: 999d3ec240048cd306b1f09daabf6a407c293d7f3ab4049078ad9432bb761c72
     contract_hash: 89ad4ed06ed58a8b58908c931e18393c25e73aa3b37543dc07393ddb97bc7411
     binding_hash: 47a791c7dc97c78404a848fd1035436ce06c6a3970d04a9e970303a5f314351a
     fingerprint: a732c59bba8a69a9fdce3640869dc188cb794a57ebf791df85c6b550714e9bb3
