@@ -482,3 +482,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-6d392ace3044
+  - type: validates
+    from: TEST-bootstrap-credential-lines
+    to: SCEN-bootstrap-credential-lines
+    created_at: 2026-12-24T14:13:13.363Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-1d4962fa8dad
+  - type: validates
+    from: TEST-bootstrap-credential-lines
+    to: SCEN-NEG-bootstrap-credential-lines
+    created_at: 2026-12-24T14:13:13.415Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-5ec87cada5e4

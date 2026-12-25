@@ -706,3 +706,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-43edca8f7ec8
+  - type: covered_by
+    from: SYM-bootstrap-credential-table-rows
+    to: TEST-bootstrap-credential-lines
+    created_at: 2026-12-24T17:05:36.599Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-306f8694ef2d
+  - type: implements
+    from: SYM-bootstrap-credential-table-rows
+    to: REQ-bootstrap-planning-list-credential-lines-by-location
+    created_at: 2026-12-24T19:52:29.281Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-d5b6ac909b41

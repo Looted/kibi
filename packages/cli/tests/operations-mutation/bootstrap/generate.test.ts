@@ -1195,6 +1195,7 @@ describe("executePlanBootstrap", () => {
         builtSignals: [enrichedBuiltSig],
         claimedSignals: [enrichedClaimSig],
         diagnostics: ["enrich-diag"],
+        suppressed: [{ reason: "credential_like", sourcePath: "docs/a.md#L1" }],
       })),
     );
     const reviewSpy = track(
@@ -1227,6 +1228,10 @@ describe("executePlanBootstrap", () => {
       "c-enriched",
       "b-enriched",
     ]);
+    expect(presented.suppressedCandidates).toContainEqual({
+      reason: "credential_like",
+      sourcePath: "docs/a.md#L1",
+    });
     expect(presented.sourceOnlySignals).toStrictEqual([
       enrichedBuiltSig,
       enrichedClaimSig,

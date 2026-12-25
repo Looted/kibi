@@ -51,6 +51,13 @@ import {
 } from "./candidate-helpers.js";
 import type { ExistingRequirement } from "./claim-restatement.js";
 import {
+  CREDENTIAL_URL_RE,
+  credentialContextLines,
+  looksLikeCredentialText,
+  shannonEntropy,
+} from "./credential-screen.js";
+import { withheldLine } from "./markdown-candidates.js";
+import {
   normalizeClaimStatement,
   shareSubjectFacts,
 } from "./requirement-claims.js";
@@ -244,6 +251,8 @@ interface ExtractedHarvestInputs {
   readonly symbolSourcePaths: ReadonlyMap<string, string>;
   readonly symbolLines: ReadonlyMap<string, number>;
   readonly testBlocks: readonly OnboardingTestBlockInput[];
+  /** Locations of lines kept from the harvester that the planner lists not. */
+  readonly withheld: readonly string[];
 }
 
 function extractHarvestInputs(
@@ -256,6 +265,7 @@ function extractHarvestInputs(
   const symbolSourcePaths = new Map<string, string>();
   const symbolLines = new Map<string, number>();
   const testBlocks: OnboardingTestBlockInput[] = [];
+  const withheld: string[] = [];
 
   for (const item of evidence) {
     const relativePath = item.relativePath ?? item.label;
@@ -271,7 +281,9 @@ function extractHarvestInputs(
       let heading: string | undefined;
       let fenced = false;
       let inKibiManaged = false;
-      for (const [idx, rawLine] of content.split(/\r?\n/).entries()) {
+      const lines = content.split(/\r?\n/);
+      const heldLines = credentialContextLines(lines);
+      for (const [idx, rawLine] of lines.entries()) {
         if (docSpans.length >= MAX_HARVEST_DOC_SPANS) break;
         if (/^\s*(```|~~~)/.test(rawLine)) {
           fenced = !fenced;
@@ -289,7 +301,10 @@ function extractHarvestInputs(
         const headingMatch = rawLine.match(/^\s*#+\s*(.+)/);
         if (headingMatch?.[1]) {
           const text = headingMatch[1].trim();
-          heading = looksLikeCredentialText(text) ? undefined : text;
+          heading =
+            heldLines.has(idx) || looksLikeCredentialText(text)
+              ? undefined
+              : text;
           continue;
         }
         const statement = normalizeClaimStatement(rawLine);
@@ -300,9 +315,14 @@ function extractHarvestInputs(
           !statement ||
           statement.length < 18 ||
           /^[-:| ]+$/.test(statement) ||
-          (!isQuestionOrTodo && /\b(must|shall|should)\b/i.test(statement)) ||
-          looksLikeCredentialText(statement)
+          (!isQuestionOrTodo && /\b(must|shall|should)\b/i.test(statement))
         ) {
+          continue;
+        }
+        if (heldLines.has(idx) || looksLikeCredentialText(statement)) {
+          // The planner lists a withheld rule line itself.
+          if (!/\b(must|shall|should)\b/i.test(statement))
+            withheld.push(`${relativePath}#L${idx + 1}`);
           continue;
         }
         const lineNo = idx + 1;
@@ -441,6 +461,7 @@ function extractHarvestInputs(
     symbolSourcePaths,
     symbolLines,
     testBlocks,
+    withheld,
   };
 }
 
@@ -497,69 +518,9 @@ function buildHarvestedDocFactCandidate(
 
 const CREDENTIAL_NAME_RE =
   /(?:KEY|SECRET|TOKEN|PASS|PWD|CREDENTIAL|PRIVATE|AUTH)/i;
-const CREDENTIAL_URL_RE = /:\/\/[^/\s:@]+:[^/\s@]+@/;
 const QUOTED_TOKEN_LITERAL_RE = /["'`]([A-Za-z0-9+/=_-]{16,})["'`]/g;
-const BARE_TOKEN_RE = /[A-Za-z0-9+/=_-]{20,}/g;
-const CREDENTIAL_ASSIGNMENT_RE =
-  /\w*(?:pass(?:word|wd|phrase)?|pwd|secret|token|key)\s*(?:is|was|=|:)\s*\S/i;
-const CREDENTIAL_TEXT_WORD_RE =
-  /(?:pass(?:word|wd|phrase)|secret|token|api[\s_-]?key|private[\s_-]?key|access[\s_-]?key|credential)/i;
 const MAX_PARAPHRASE_REQS_PER_CANDIDATE = 16;
 const PARAPHRASE_TOKEN_RE = /[a-z0-9]{3,}/g;
-
-function shannonEntropy(value: string): number {
-  const counts = new Map<string, number>();
-  for (const ch of value) counts.set(ch, (counts.get(ch) ?? 0) + 1);
-  let entropy = 0;
-  for (const count of counts.values()) {
-    const p = count / value.length;
-    entropy -= p * Math.log2(p);
-  }
-  return entropy;
-}
-
-/**
- * True when a word looks like a secret value rather than prose: at least six
- * characters, with a letter and a digit or an inner symbol.
- */
-function isValueLikeWord(word: string): boolean {
-  const core = word.replace(/^[("'`[]+|[)"'`\].,;:!?]+$/g, "");
-  return (
-    core.length >= 6 &&
-    /[A-Za-z]/.test(core) &&
-    (/\d/.test(core) || /[^A-Za-z0-9]/.test(core))
-  );
-}
-
-/**
- * True when a documentation line carries what looks like a credential: a URL
- * with a user:password part, a credential word followed by is, =, or : and a
- * value (whatever the value looks like), a credential word (password, secret,
- * token, key, credential) on a line that also holds a value-like word, or a bare token of
- * 20+ characters that mixes letters and digits with high entropy. Such lines
- * never become facts.
- */
-function looksLikeCredentialText(text: string): boolean {
-  if (CREDENTIAL_URL_RE.test(text)) return true;
-  if (CREDENTIAL_ASSIGNMENT_RE.test(text)) return true;
-  if (
-    CREDENTIAL_TEXT_WORD_RE.test(text) &&
-    text.split(/\s+/).some(isValueLikeWord)
-  ) {
-    return true;
-  }
-  for (const match of text.matchAll(BARE_TOKEN_RE)) {
-    const token = match[0];
-    if (
-      /[A-Za-z]/.test(token) &&
-      /\d/.test(token) &&
-      shannonEntropy(token) >= 3.5
-    ) {
-      return true;
-    }
-  }
-  return false;
-}
 
 function looksLikeCredentialSymbol(name: string, signature: string): boolean {
   if (CREDENTIAL_NAME_RE.test(name)) return true;
@@ -691,6 +652,8 @@ export async function enrichBootstrapWithOfflineSemantics(
   readonly builtSignals: readonly SourceOnlySignal[];
   readonly claimedSignals: readonly SourceOnlySignal[];
   readonly diagnostics: readonly string[];
+  /** Rows for the lines withheld from the harvester. */
+  readonly suppressed: readonly Readonly<Record<string, unknown>>[];
 }> {
   if (!context.ensurePlugins) {
     return {
@@ -699,6 +662,7 @@ export async function enrichBootstrapWithOfflineSemantics(
       builtSignals: input.builtSignals,
       claimedSignals: input.claimedSignals,
       diagnostics: [],
+      suppressed: [],
     };
   }
 
@@ -724,6 +688,7 @@ export async function enrichBootstrapWithOfflineSemantics(
       builtSignals: input.builtSignals,
       claimedSignals: input.claimedSignals,
       diagnostics: [],
+      suppressed: [],
     };
   }
 
@@ -740,6 +705,7 @@ export async function enrichBootstrapWithOfflineSemantics(
       builtSignals: input.builtSignals,
       claimedSignals: input.claimedSignals,
       diagnostics: [],
+      suppressed: [],
     };
   }
 
@@ -1120,12 +1086,19 @@ export async function enrichBootstrapWithOfflineSemantics(
   // 3. Offline onboarding harvester: non-modal doc spans, code invariants, and symbol/test traceability hints
   const harvestedBuiltCandidates: Candidate[] = [];
   const harvestedBuiltSignals: SourceOnlySignal[] = [];
+  const suppressed: Readonly<Record<string, unknown>>[] = [];
 
   if (hasOnboard && input.evidence && input.evidence.length > 0) {
     const extracted = extractHarvestInputs(
       input.evidence,
       input.includeGenericMarkdown ?? true,
     );
+    for (const location of extracted.withheld) {
+      const followUp = withheldLine(location);
+      harvestedBuiltSignals.push(followUp.signal);
+      diagnostics.push(followUp.diagnostic);
+      suppressed.push(followUp.suppressed);
+    }
     const existingReqIds = new Set(input.existingRequirements.map((r) => r.id));
     const candidateIndexByKey = new Map<string, number>();
     const requirementTargets: OnboardingRequirementTarget[] = [];
@@ -1281,7 +1254,8 @@ export async function enrichBootstrapWithOfflineSemantics(
   if ((hasClass || hasOnto) && allSignals.length > 0) {
     const reqSignalIndices = allSignals
       .map((sig, i) => ({ sig, i }))
-      .filter(({ sig }) => sig.kind === "req");
+      // A location-only follow-up has no text to classify.
+      .filter(({ sig }) => sig.kind === "req" && !sig.reason);
 
     if (hasClass && reqSignalIndices.length > 0) {
       const classified = await composeSemanticClassification(
@@ -1348,5 +1322,6 @@ export async function enrichBootstrapWithOfflineSemantics(
     builtSignals: allSignals.slice(0, builtSigLen),
     claimedSignals: allSignals.slice(builtSigLen),
     diagnostics,
+    suppressed,
   };
 }

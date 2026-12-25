@@ -24429,6 +24429,8 @@ symbols:
       recorded_at: 2026-10-09T12:14:15.195Z
     relationships:
       - type: covered_by
+        target: TEST-bootstrap-local-semantic-offer
+      - type: covered_by
         target: TEST-bootstrap-ui-plugin-offer
       - type: covered_by
         target: TEST-kibi-plugin-search-hints
@@ -69343,9 +69345,13 @@ symbols:
       recorded_at: 2026-12-22T11:05:29.629Z
     relationships:
       - type: covered_by
+        target: TEST-bootstrap-credential-lines
+      - type: covered_by
         target: TEST-bootstrap-offline-plugins
       - type: implements
         target: REQ-bootstrap-offline-semantic-enrichment
+      - type: implements
+        target: REQ-bootstrap-planning-list-credential-lines-by-location
   - id: SYM-index-create-onboarding-plugin
     title: createOnboardingPlugin
     sourceFile: packages/plugin-onboarding/src/index.ts
@@ -70497,6 +70503,56 @@ symbols:
     origin:
       kind: agent
       recorded_at: 2026-12-24T08:14:45.429Z
+  - id: SYM-test-bootstrap-credential-lines
+    title: bootstrap-credential-lines.test.ts
+    status: active
+    sourceFile: packages/cli/tests/consumer/bootstrap-credential-lines.test.ts
+    symbol_role: module
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-24T14:13:15.310Z
+    relationships:
+      - type: executable_for
+        target: TEST-bootstrap-credential-lines
+  - id: SYM-test-bootstrap-local-semantic-offer
+    title: bootstrap-local-semantic-offer.test.ts
+    status: active
+    sourceFile: packages/cli/tests/consumer/bootstrap-local-semantic-offer.test.ts
+    symbol_role: module
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-24T14:13:36.192Z
+    relationships:
+      - type: executable_for
+        target: TEST-bootstrap-local-semantic-offer
+  - id: SYM-bootstrap-looks-like-credential-text
+    title: looksLikeCredentialText
+    status: active
+    sourceFile: packages/cli/src/operations/bootstrap/credential-screen.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-24T14:13:45.621Z
+    relationships:
+      - type: covered_by
+        target: TEST-bootstrap-credential-lines
+      - type: implements
+        target: REQ-bootstrap-planning-list-credential-lines-by-location
+  - id: SYM-bootstrap-plugin-offers-documents-to-enrich
+    title: documentsToEnrich
+    status: active
+    sourceFile: packages/cli/src/operations/bootstrap/plugin-offers.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-24T14:25:33.571Z
+    relationships:
+      - type: covered_by
+        target: TEST-bootstrap-local-semantic-offer
+      - type: implements
+        target: REQ-bootstrap-planning-offer-getkibi-plugin-local
   - id: SYM-kibi-cli-kibi-exec
     title: KibiExec
     status: active
@@ -70676,3 +70732,71 @@ symbols:
         target: TEST-ci-required-checks-workflow-contract
       - type: implements
         target: REQ-ci-cancelled-run-stops
+  - id: SYM-credential-screen-credential-url-re
+    title: CREDENTIAL_URL_RE
+    status: active
+    sourceFile: packages/cli/src/operations/bootstrap/credential-screen.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-24T16:40:49.823Z
+  - id: SYM-bootstrap-credential-screen-shannon-entropy
+    title: shannonEntropy
+    status: active
+    sourceFile: packages/cli/src/operations/bootstrap/credential-screen.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-24T16:40:54.051Z
+    relationships:
+      - type: covered_by
+        target: TEST-bootstrap-credential-lines
+      - type: implements
+        target: REQ-bootstrap-planning-list-credential-lines-by-location
+  - id: SYM-bootstrap-credential-table-rows
+    title: credentialTableRows
+    status: active
+    sourceFile: packages/cli/src/operations/bootstrap/credential-screen.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-24T17:05:35.209Z
+    relationships:
+      - type: covered_by
+        target: TEST-bootstrap-credential-lines
+      - type: implements
+        target: REQ-bootstrap-planning-list-credential-lines-by-location
+  - id: SYM-bootstrap-markdown-candidates-withheld-line
+    title: withheldLine
+    status: active
+    sourceFile: packages/cli/src/operations/bootstrap/markdown-candidates.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-24T19:54:33.523Z
+    relationships:
+      - type: covered_by
+        target: TEST-bootstrap-credential-lines
+      - type: implements
+        target: REQ-bootstrap-planning-list-credential-lines-by-location
+  - id: SYM-types-source-only-signal
+    title: SourceOnlySignal
+    status: active
+    sourceFile: packages/cli/src/operations/bootstrap/types.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-24T20:26:35.835Z
+  - id: SYM-credential-screen-credential-context-lines
+    title: credentialContextLines
+    sourceFile: packages/cli/src/operations/bootstrap/credential-screen.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-24T20:56:42.828Z
+    relationships:
+      - type: covered_by
+        target: TEST-bootstrap-credential-lines
+      - type: implements
+        target: REQ-bootstrap-planning-list-credential-lines-by-location

@@ -4,11 +4,11 @@
   "sourceFile": "packages/cli/src/operations/bootstrap/generate.ts",
   "symbol": "executePlanBootstrap",
   "verdict": "keeps",
-  "note": "Loading existing requirement texts lazily via hasActiveOfflineBootstrapPlugins preserves canonical plan-bootstrap/kb_plan_bootstrap names, deterministic read-only hash-bound plans, exact bindings, and activation state classification.",
+  "note": "The plan only gains suppressed rows derived deterministically from the same evidence; names, read-only behaviour, hash binding and status classification are unchanged.",
   "statementHash": "sha256:337cec64cd999b17341039c8f0ccc05d6ce1d5b7025eecfd8a34e5fe220d7f62",
-  "codeHash": "sha256:9f2b3e969738f65cf8c542c0b254d068d5ee37d592a53dd4b654b8fc18952aaa",
+  "codeHash": "sha256:4d0d7b901d8859b356194a7a31d949c75b40ac6d027197cb9f72fa9ccdf92530",
   "startLine": 450,
-  "endLine": 617,
-  "codeLines": 153,
-  "recordedAt": "2026-12-22T21:01:44.050Z"
+  "endLine": 618,
+  "codeLines": 154,
+  "recordedAt": "2026-12-24T19:55:50.704Z"
 }
