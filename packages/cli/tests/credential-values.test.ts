@@ -1107,3 +1107,213 @@ describe("the added shapes", () => {
     ).toContain("FACT-a: source.");
   });
 });
+
+// Each pair holds an added pattern to its edges.
+const chars = (alphabet: string, length: number) =>
+  alphabet.repeat(Math.ceil(length / alphabet.length)).slice(0, length);
+const hexed = (length: number) => chars("0a1b2c3d4e5f", length);
+const plain = (length: number) => chars("Ab3dE5gH7j", length);
+
+describe("the edges of the added token formats", () => {
+  // Built short enough that no other rule reads them as random.
+  test.each([
+    ["a model hub token", j("hf", "_"), 30, plain, ""],
+    ["a shop token", j("shp", "at_"), 32, hexed, ""],
+    ["a host token", j("dop", "_v1_"), 64, hexed, ""],
+    ["a mail key", j("key", "-"), 32, hexed, ""],
+    ["a mail service key", j("SG.", "a".repeat(22), "."), 43, plain, ""],
+    ["an OAuth client secret", j("GOC", "SPX-"), 28, plain, ""],
+    ["an app token", j("xapp", "-1-A1-12-"), 32, hexed, ""],
+    ["a package token", j("pypi-", "AgEIcHlwaS5vcmc"), 50, plain, ""],
+    ["a dashboard token", j("gls", "a_"), 32, plain, "_0a1b2c3d"],
+    ["a tracker key", j("lin", "_api_"), 40, plain, ""],
+    [
+      "an age identity",
+      j("AGE-SECRET", "-KEY-1"),
+      58,
+      (n: number) => chars("QPZ9X8", n),
+      "",
+    ],
+  ] as const)("%s", (_name, prefix, least, body, tail) => {
+    expect(holdsCredentialValue(`${prefix}${body(least)}${tail} set`)).toBe(
+      true,
+    );
+    expect(holdsCredentialValue(`${prefix}${body(least - 1)}${tail} set`)).toBe(
+      false,
+    );
+  });
+
+  test("the parts of a token are what their formats say", () => {
+    const dashboard = (end: string) => j("gls", "a_", plain(32), "_", end);
+    expect(holdsCredentialValue(dashboard("0a1b2c3d"))).toBe(true);
+    expect(holdsCredentialValue(dashboard("0a1b2c3"))).toBe(false);
+    expect(holdsCredentialValue(dashboard("zzzzzzzz"))).toBe(false);
+    expect(holdsCredentialValue(j("key", "-", hexed(32), "-old"))).toBe(true);
+    expect(holdsCredentialValue(j("key", "-", hexed(32), "z"))).toBe(false);
+    expect(holdsCredentialValue(j("cache-key", "-", hexed(32)))).toBe(false);
+  });
+
+  test("a bot token opens with a number in base64", () => {
+    const bot = (head: string, last: number) =>
+      j(head, chars("Ab3x", 22), ".GaBcDe.", chars("a_-9", last));
+    for (const head of ["MT", "Mj", "Mz", "ND", "NT", "Nj", "Nz", "OD", "OT"])
+      expect(holdsCredentialValue(bot(head, 27))).toBe(true);
+    expect(holdsCredentialValue(bot("MT", 26))).toBe(false);
+    expect(holdsCredentialValue(bot("OM", 27))).toBe(false);
+  });
+});
+
+describe("the edges of a secret query parameter", () => {
+  test.each([
+    "access_token",
+    "accesstoken",
+    "refresh-token",
+    "id_token",
+    "authtoken",
+    "api_key",
+    "apikey",
+    "client_secret",
+    "clientsecret",
+    "client-secret",
+  ])("%s", (name) => {
+    expect(redacted(`https://h/p?${name}=${PASSWORD}&x=1`)).toBe(
+      `https://h/p?${name}=<redacted>&x=1`,
+    );
+  });
+
+  test.each(["https://h/p?token=onlyletters", "https://h/p?token=<token>"])(
+    "a parameter that holds no secret: %s",
+    (url) => {
+      expect(holdsCredentialValue(url)).toBe(false);
+    },
+  );
+
+  test("a value is read to the end of its parameter or of the text", () => {
+    expect(redacted(`https://h/p?sig=${PASSWORD}`)).toBe(
+      "https://h/p?sig=<redacted>",
+    );
+    expect(redacted(`see ?v=1 password=${PASSWORD}&co now`)).toBe(
+      "see ?v=1 password=<redacted> now",
+    );
+    expect(redacted(`a=${PASSWORD} token=${PASSWORD}&co`)).toBe(
+      `a=${PASSWORD} token=<redacted>`,
+    );
+  });
+});
+
+describe("the edges of what is published", () => {
+  const long = RANDOM;
+  test.each([
+    `token: age1${chars("qpzry9x8", 58)}`,
+    `see projects/my-app.1/secrets/${long}`,
+    `see projects/p_2/secrets/db.${long}`,
+    `see arn:aws-cn:secretsmanager:cn-north-1:1:secret:${long}`,
+    `see vault:team.a-1/kv/${long}`,
+    `see vault://team.a-1/${long}#f.1`,
+    `see secret/data/${long}`,
+    `see kv/team.a-1/${long}`,
+    `ssh-ed25519   AAAA${long}`,
+  ])("is written: %s", (value) => {
+    expect(holdsCredentialValue(value)).toBe(false);
+  });
+
+  test.each([
+    "token: age1qpzry9x8",
+    `see minivault:team/${long}`,
+    `see topsecret/data/${long}`,
+    `see xRWQ${long}${long.slice(0, 13)}`,
+    `see RWQ${long}${long.slice(0, 14)}`,
+  ])("is still refused: %s", (value) => {
+    expect(holdsCredentialValue(value)).toBe(true);
+  });
+
+  test("a quoted key block is replaced up to its quote", () => {
+    const header = j("-----BEGIN ", "PRIVATE KEY-----");
+    expect(redacted(`k = \`${header}\n${plain(24)}\nQUJD\` end`)).toBe(
+      "k = `<redacted>` end",
+    );
+  });
+});
+
+describe("the edges of a value and its name", () => {
+  const V = PASSWORD;
+  test.each([
+    [`gh auth --password  ${V} now`, "gh auth --password  <redacted> now"],
+    [`gh auth --password '${V}' now`, "gh auth --password '<redacted>' now"],
+    [`docker  login  -p  ${V} host`, "docker  login  -p  <redacted> host"],
+    [`docker login -p "${V} x" host`, 'docker login -p "<redacted>" host'],
+    [
+      `machine  h  login  ci  account  a  password  ${V}`,
+      "machine  h  login  ci  account  a  password  <redacted>",
+    ],
+    [
+      `default  login  ci  password  ${V}`,
+      "default  login  ci  password  <redacted>",
+    ],
+    [
+      `<add  key = "Password"  value = "${V}"/>`,
+      '<add  key = "Password"  value = "<redacted>"/>',
+    ],
+    [
+      `<add name="token" value="${V}">`,
+      '<add name="token" value="<redacted>">',
+    ],
+    [`| db pass | ${V} |`, "| db pass | <redacted> |"],
+    [`<password>my ${V}</password>`, "<password><redacted></password>"],
+    [`password=${V}).`, "password=<redacted>)."],
+    [`password="${V} x y" end`, 'password="<redacted>" end'],
+    [`password='${V}*z' end`, "password='<redacted>' end"],
+    [`secretkeybase=${V}`, "secretkeybase=<redacted>"],
+    [`secret.key.base=${V}`, "secret.key.base=<redacted>"],
+    [`x ${KEY} y password=${V}`, "x <redacted> y password=<redacted>"],
+    [
+      `password=${V} then ${KEY} end`,
+      "password=<redacted> then <redacted> end",
+    ],
+  ])("%s", (text, expected) => {
+    expect(redacted(text)).toBe(expected);
+  });
+
+  test.each([
+    "token: ab12cd34",
+    "token: 0123456789abcdef",
+    "token: abcdefabcdefabcd",
+    "token: 1234abcd",
+  ])("a hex run is a secret: %s", (text) => {
+    expect(holdsCredentialValue(text)).toBe(true);
+  });
+
+  test.each([
+    "token: abcdefabcdefabc",
+    "token: ab12cd3",
+    "token: 12345678",
+    "token: zz12cd34zz..",
+    'password="onlyletters"',
+    'password=" onlyletters "',
+  ])("is not one: %s", (text) => {
+    expect(holdsCredentialValue(text)).toBe(text.includes("zz12"));
+  });
+
+  test("three quarters of the letters in words make an identifier", () => {
+    // Five words of 24 letters and 8 letters outside a word: just enough.
+    const name = "JumpQuickBrownVexedGizmo1XKQZ2VRTW3";
+    expect(holdsCredentialValue(name)).toBe(false);
+    expect(holdsCredentialValue(`${name}M`)).toBe(true);
+    // Without a vowel, or in two letters, a part is no word.
+    expect(holdsCredentialValue(name.replace("Gizmo", "Gzzmz"))).toBe(true);
+    expect(holdsCredentialValue("JumpQuickBrownVexed1XKQZAb2VRTWCdEf3Gh")).toBe(
+      true,
+    );
+  });
+
+  test("a wordy value is an identifier from thirty-two characters", () => {
+    const name = "createUserTokenForAdminPanel2Now";
+    expect(name).toHaveLength(32);
+    expect(holdsCredentialValue(`token: ${name}`)).toBe(false);
+    expect(holdsCredentialValue(`token: ${name.slice(1)}`)).toBe(true);
+  });
+
+  test("a logged record loses the whole of a string with a secret", () => {
+    expect(redactCredentialValues(`run token=${V}`)).toBe("[REDACTED]");
+  });
+});

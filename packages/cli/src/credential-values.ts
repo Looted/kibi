@@ -68,7 +68,7 @@ const QUERY_SECRET_RE =
   /[?&#](?:(?:access|refresh|id|auth)[_-]?token|token|api[_-]?key|client[_-]?secret|secret|password|passwd|sig|signature|x-amz-signature)=([^&#\s"'`<>]{8,})/dgi;
 // The encoded lines under an armor header, also escaped or quoted, up to the
 // closing line when there is one.
-const ARMOR_BODY = String.raw`(?:\s|>|\\[rn]|[A-Za-z-]+:[^\n]*\n)*[A-Za-z0-9+/]{24,}={0,2}(?:(?:[A-Za-z0-9+/=\s>]|\\[rn])*?-----END [A-Z ]+-----|(?:(?:\r?\n|\\[rn])+[ \t>]*[A-Za-z0-9+/=]+(?![^\r\n\\"'${"`"}]))*)`;
+const ARMOR_BODY = String.raw`(?:\s|>|\\[rn]|[A-Za-z-]+:[^\n]*\n)*[A-Za-z0-9+/]{24,}={0,2}(?:(?:[A-Za-z0-9+/=\s>]|\\[rn])*?-----END [A-Z ]+-----|(?:(?:\r?\n|\\[rn])+[ \t>]*[A-Za-z0-9+/=]+(?![^\r\n\\"'\x60]))*)`;
 // The header of a private key with the encoded key under it. The header alone
 // is prose.
 const PRIVATE_KEY_RE = new RegExp(
@@ -89,7 +89,7 @@ const PUBLISHED_RES = [
   /(?<![A-Za-z0-9+/])RW[Q-T][A-Za-z0-9+/]{53}(?![A-Za-z0-9+/=])/g,
   /age1[0-9a-z]{58}/g,
   /SHA256:[A-Za-z0-9+/]{43}=?/g,
-  /projects\/[\w.-]+\/secrets\/[\w.-]+(?:\/versions\/\w+)?/g,
+  /projects\/[\w.-]+\/secrets\/[\w.-]+/g,
   /arn:aws[\w-]*:(?:secretsmanager|ssm):[\w.:/+=@!-]+/g,
   /(?<![\w/])(?:vault:(?:\/\/)?[\w.-]+\/[\w./#-]+|(?:secret|kv)\/(?:data|[\w.-]+)\/[\w./#-]+)/g,
 ];
@@ -118,7 +118,7 @@ const PAIR_RES = [
 ];
 // A quoted value given to a name: it may hold spaces.
 const QUOTED_RE =
-  /(?:(?<![\w.-])|(?<=(?<![\w.-])--?))([A-Za-z_][\w.-]*)["'`]?[ \t]*(:=|=>|[:=])[ \t]*(["'])((?:(?!\3)[^\n])+)\3/dg;
+  /\b([A-Za-z_][\w.-]*)["'`]?[ \t]*(:=|=>|[:=])[ \t]*(["'])((?:(?!\3)[^\n])+)\3/dg;
 // What a quoted phrase holds when it only stands for a value.
 const PLACEHOLDER_PHRASE_RE = /[<{$%[…]|\.\.\.|redacted|x{4,}/i;
 // What follows a value that its writer marks as an example.
@@ -190,8 +190,9 @@ export function shannonEntropy(value: string): number {
  * quarters of its letters or more stand in words that hold a vowel.
  */
 function readsAsWords(run: string): boolean {
-  const inWords = (run.match(/[A-Z]?[a-z]{2,}/g) ?? [])
-    .filter((word) => word.length > 2 && /[aeiou]/i.test(word))
+  const inWords = [...run.matchAll(/[A-Z][a-z]{2,}|[a-z]{3,}/g)]
+    .map(([word]) => word)
+    .filter((word) => /[aeiou]/i.test(word))
     .join("").length;
   return inWords >= run.replace(/[^A-Za-z]/g, "").length * 0.75;
 }
@@ -212,7 +213,7 @@ function isSecretValue(given: string): boolean {
 
 /** True when any word of a phrase is a strong value. */
 function holdsStrongWord(phrase: string): boolean {
-  return phrase.split(/\s+/).some(isSecretValue);
+  return phrase.split(/\s/).some(isSecretValue);
 }
 
 /** True when a name, as written in a cell or a tag, is a secret's. */
@@ -237,17 +238,19 @@ function groupSpan(match: RegExpMatchArray, group: number): Span {
  * or markup marks that follow it. A value in a query ends at its parameter.
  */
 function wholeValue(text: string, start: number, end: number): Span {
-  const quote = text[start - 1];
-  if (quote === '"' || quote === "'" || quote === "`") {
-    const close = text.indexOf(quote, end);
-    const newline = text.indexOf("\n", end);
-    if (close >= 0 && (newline < 0 || close < newline)) return [start, close];
-  }
-  const query = /[?&#][\w.-]*=$/.test(text.slice(0, start));
-  const run = (query ? /^[^\s&#"'`<]*/ : /^(?:(?!<\/)[^\s"'`])*/).exec(
-    text.slice(query ? start : end),
-  ) as RegExpExecArray;
-  const whole = query ? run[0] : text.slice(start, end) + run[0];
+  const before = text.slice(0, start);
+  const query = /[?&#][\w.-]*=$/.test(before);
+  // A query's value is read again, to its "&".
+  const read = query ? start : end;
+  const rest = /["'`]$/.test(before)
+    ? new RegExp(`[^${before.at(-1)}\n]*`, "y")
+    : query
+      ? /[^\s&#"'`<]*/y
+      : /(?:(?!<\/)[^\s"'`])*/y;
+  rest.lastIndex = read;
+  // Every pattern here takes the empty run, so it always matches.
+  const run = rest.exec(text) as RegExpExecArray;
+  const whole = text.slice(start, read) + run[0];
   return [start, start + whole.replace(/[*.,;:)\]}>|\\]+$/, "").length];
 }
 
