@@ -14,4 +14,4 @@
 
 **Dart and Scala files in agent hooks and VS Code.** The agent hooks treat `.dart`, `.scala` and `.sc` files as source code, and the VS Code extension offers its CodeLens, hovers and code actions on them.
 
-Technical summary: the missing extensions join the source extensions of `@getkibi/agent-core` and the four language ids join the extension's; the hook bundles are rebuilt.
+Technical summary: the missing extensions join the source extensions of `@getkibi/agent-core` and the two language ids join the extension's; the hook bundles are rebuilt.
