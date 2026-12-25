@@ -18,17 +18,17 @@ id: TEST-pi-extension-hooks
 type: test
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-1579f556e01f7fa840854936
+    receipt_id: PR-5bf83e6aa6db277311566548
     test_id: TEST-pi-extension-hooks
     scope: end_to_end
     outcome: passed
-    code_snapshot: cc2d608c4c929544caef01896474a55f3f252f67e9b7af84f1878549c81b081a
+    code_snapshot: 6a00fa053824dbb72299eb18c4c6cc91c56bb33d018a8392b797f24ca86d16c2
     environment_hash: 0cc9b1056827c082ba7fde13e12a6fc34fc4f1aaab90a190610d3107646ae956
-    started_at: '2026-12-25T03:53:46.113Z'
-    finished_at: '2026-12-25T03:53:46.487Z'
-    artifact_digest: 731c20c39a3d04d5262b6f7264e52366f1163bb7e0a0107b321817cc7e113a23
+    started_at: '2026-12-25T05:30:56.332Z'
+    finished_at: '2026-12-25T05:30:56.941Z'
+    artifact_digest: df89a10c759e3982207efeb0ef9218640841b7b3d8823941bad76f5873d52e8b
     contract_hash: f947111d54e6c70bceb8e9c6953fc75e6c0683a076cb6873930c15674013309d
-    binding_hash: 8f2bf270ebcfc1c844415b2e2197a3047a86f1abf10d8fb9898b6fca225a11d8
+    binding_hash: c02db2dd8dc144269ebf9cef5813fdd6190cc40373df1f5da2f3d2a0ee19edad
     fingerprint: d6b68373107323956b6e7b87796242c7f4b3147bed2418a2f4ca2fda7b59ee10
     fingerprint_components:
       contract: f947111d54e6c70bceb8e9c6953fc75e6c0683a076cb6873930c15674013309d
