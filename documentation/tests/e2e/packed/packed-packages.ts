@@ -9,6 +9,7 @@ export const languagePackDirs = [
   "lang-cpp",
   "lang-bash",
   "lang-ruby",
+  "lang-gdscript",
   "lang-hcl",
   "lang-python",
   "lang-prolog",

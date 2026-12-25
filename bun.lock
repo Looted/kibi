@@ -165,6 +165,10 @@
       "name": "@getkibi/lang-csharp",
       "version": "1.1.0",
     },
+    "packages/lang-gdscript": {
+      "name": "@getkibi/lang-gdscript",
+      "version": "1.0.0",
+    },
     "packages/lang-go": {
       "name": "@getkibi/lang-go",
       "version": "1.1.0",
@@ -338,6 +342,7 @@
         "@getkibi/lang-c": "1.1.0",
         "@getkibi/lang-cpp": "1.1.0",
         "@getkibi/lang-csharp": "1.1.0",
+        "@getkibi/lang-gdscript": "1.0.0",
         "@getkibi/lang-go": "1.1.0",
         "@getkibi/lang-hcl": "1.1.0",
         "@getkibi/lang-java": "1.1.0",
@@ -355,6 +360,7 @@
         "@getkibi/lang-c": "^1.0.0",
         "@getkibi/lang-cpp": "^1.0.0",
         "@getkibi/lang-csharp": "^1.0.0",
+        "@getkibi/lang-gdscript": "^1.0.0",
         "@getkibi/lang-go": "^1.0.0",
         "@getkibi/lang-hcl": "^1.0.0",
         "@getkibi/lang-java": "^1.0.0",
@@ -370,6 +376,7 @@
         "@getkibi/lang-c",
         "@getkibi/lang-cpp",
         "@getkibi/lang-csharp",
+        "@getkibi/lang-gdscript",
         "@getkibi/lang-go",
         "@getkibi/lang-hcl",
         "@getkibi/lang-java",
@@ -711,6 +718,8 @@
     "@getkibi/lang-cpp": ["@getkibi/lang-cpp@workspace:packages/lang-cpp"],
 
     "@getkibi/lang-csharp": ["@getkibi/lang-csharp@workspace:packages/lang-csharp"],
+
+    "@getkibi/lang-gdscript": ["@getkibi/lang-gdscript@workspace:packages/lang-gdscript"],
 
     "@getkibi/lang-go": ["@getkibi/lang-go@workspace:packages/lang-go"],
 

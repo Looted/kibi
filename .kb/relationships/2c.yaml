@@ -489,3 +489,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-f5c95c7aac90
+  - type: implements
+    from: SYM-mcp-diagnostics-classify-diagnostic-error
+    to: REQ-knowledge-write-refuses-credential-values
+    created_at: 2026-12-25T01:05:45.113Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-0009a14bf4ca
+  - type: covered_by
+    from: SYM-mcp-diagnostics-classify-diagnostic-error
+    to: TEST-knowledge-write-credential-values
+    created_at: 2026-12-25T01:05:45.173Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-0db2206dafbd

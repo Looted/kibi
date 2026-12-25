@@ -1,11 +1,11 @@
 {
   "version": 1,
   "requirementId": "REQ-bootstrap-offline-semantic-enrichment",
-  "sourceFile": "packages/cli/src/operations/bootstrap/credential-screen.ts",
+  "sourceFile": "packages/cli/src/credential-values.ts",
   "symbol": "shannonEntropy",
   "verdict": "not_applicable",
-  "note": "This function only computes the entropy of a string; it does not select, run or strip capability providers, which the enrichment rule is about.",
+  "note": "It computes the entropy of one string and selects or runs no capability provider.",
   "statementHash": "sha256:b32175b52cbe2d984634a7a590d47efaf5bc15d4af6204d5107e058e33f7f2df",
   "codeHash": "sha256:66edf83266b3ea6919495f4b82e39892295db089624c4b9724a21c06e7a9fe39",
-  "recordedAt": "2026-12-24T16:41:17.265Z"
+  "recordedAt": "2026-12-25T01:14:54.944Z"
 }

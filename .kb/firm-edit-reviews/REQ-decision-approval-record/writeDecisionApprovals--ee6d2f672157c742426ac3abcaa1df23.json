@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "requirementId": "REQ-decision-approval-record",
+  "sourceFile": "packages/cli/src/signoff/decision-approvals.ts",
+  "symbol": "writeDecisionApprovals",
+  "verdict": "keeps",
+  "note": "Approvals are still written under .kb/decision-approvals/ and still refused without a name or words; a call whose words hold a secret value is refused before anything is written.",
+  "statementHash": "sha256:5411933477b35ea1df29a8c5faacd37932d727ffd530d6967f7735fa05d1304b",
+  "codeHash": "sha256:1b983d15242cedb3a17660bddfb842744b70c7b82ad4fbc753c6e5687d8838fd",
+  "startLine": 296,
+  "endLine": 311,
+  "recordedAt": "2026-12-25T01:14:58.133Z"
+}

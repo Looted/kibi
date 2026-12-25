@@ -57,6 +57,7 @@
     "@getkibi/lang-c": "1.1.0",
     "@getkibi/lang-cpp": "1.1.0",
     "@getkibi/lang-csharp": "1.1.0",
+    "@getkibi/lang-gdscript": "1.0.0",
     "@getkibi/lang-go": "1.1.0",
     "@getkibi/lang-hcl": "1.1.0",
     "@getkibi/lang-java": "1.1.0",
@@ -73,6 +74,7 @@
     "@getkibi/lang-c": "^1.0.0",
     "@getkibi/lang-cpp": "^1.0.0",
     "@getkibi/lang-csharp": "^1.0.0",
+    "@getkibi/lang-gdscript": "^1.0.0",
     "@getkibi/lang-go": "^1.0.0",
     "@getkibi/lang-hcl": "^1.0.0",
     "@getkibi/lang-java": "^1.0.0",
@@ -94,6 +96,9 @@
       "optional": true
     },
     "@getkibi/lang-csharp": {
+      "optional": true
+    },
+    "@getkibi/lang-gdscript": {
       "optional": true
     },
     "@getkibi/lang-go": {

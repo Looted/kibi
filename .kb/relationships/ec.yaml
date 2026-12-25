@@ -349,3 +349,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-c30d6022b808
+  - type: implements
+    from: SYM-input-recovery-assert-call-holds-no-secret
+    to: REQ-knowledge-write-refuses-credential-values
+    created_at: 2026-12-25T01:12:46.737Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-eb3a48804aad
+  - type: covered_by
+    from: SYM-input-recovery-assert-call-holds-no-secret
+    to: TEST-knowledge-write-credential-values
+    created_at: 2026-12-25T01:12:46.756Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-de0adc44739f
