@@ -4,7 +4,7 @@
 "kibi-vibe": patch
 ---
 
-<!-- release: added, highlight -->
+<!-- release: new, highlight -->
 
 **The portable Agent Plugin now carries hooks, so GitHub Copilot, Kiro and other Agent Plugins clients get requirement context.** The build at `agent-plugin/` moves to Agent Plugins 1.1.0 and adds `hooks.json` with a self-contained handler. <!-- test: packages/cursor/tests/agent-plugin.test.ts::hooks.json conforms to the Agent Plugins 1.1.0 hooks schema -->
 
