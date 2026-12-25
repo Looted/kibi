@@ -71144,6 +71144,8 @@ symbols:
     relationships:
       - type: covered_by
         target: TEST-refused-calls
+      - type: covered_by
+        target: TEST-retry-keeps-or-names-values
       - type: implements
         target: REQ-retry-keeps-or-names-values
   - id: SYM-input-recovery-misspelling

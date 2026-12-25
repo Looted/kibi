@@ -619,3 +619,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-606ecfd88396
+  - type: covered_by
+    from: SYM-input-recovery-misspelled-fields
+    to: TEST-retry-keeps-or-names-values
+    created_at: 2026-12-25T05:53:40.141Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-f34e9e45733e
