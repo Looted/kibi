@@ -496,3 +496,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-35ace108362c
+  - type: executable_for
+    from: SYM-openclaw-fixture-gateway
+    to: TEST-openclaw-plugin-project-routing
+    created_at: 2026-12-25T02:15:23.008Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-bc85f899a19d
+  - type: executable_for
+    from: SYM-openclaw-fixture-gateway
+    to: TEST-openclaw-plugin-warnings-and-reminders
+    created_at: 2026-12-25T02:15:23.029Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-b7665399305e

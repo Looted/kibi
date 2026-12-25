@@ -299,7 +299,9 @@ it elsewhere:
 Where a Kibi plugin's session-start hook carries the offer, the plugin starts
 the MCP server with `KIBI_OFFER_IN_SESSION_START=1`, and that server leaves the
 offer to the hook: a client may cut long server instructions, and a server that
-started first would otherwise use the offer up. A server configured directly
+started first would otherwise use the offer up. The OpenClaw plugin adds it to
+the session brief of each project; the Gateway's Kibi server runs unattached and
+carries none. A server configured directly
 (`.mcp.json` or any other client) has no such variable and carries the offer in
 its instructions, right after the session brief.
 

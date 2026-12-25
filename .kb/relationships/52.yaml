@@ -818,3 +818,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-8fba3c7535ff
+  - type: verified_by
+    from: SCEN-openclaw-one-reminder-for-all-projects
+    to: TEST-openclaw-plugin-warnings-and-reminders
+    created_at: 2026-12-25T01:56:24.532Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-8143e8a6fc33
+  - type: assumes
+    from: SCEN-openclaw-one-reminder-for-all-projects
+    to: FACT-openclaw-one-reminder-for-all-projects
+    created_at: 2026-12-25T01:58:09.162Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-8947afed34a7

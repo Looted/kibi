@@ -13,6 +13,10 @@ const CLAUDE_HOOK = path.join(
   REPOSITORY,
   "packages/claude/lib/hook-runner.mjs",
 );
+const OPENCLAW_PLUGIN = path.join(
+  REPOSITORY,
+  "packages/openclaw/dist/plugin.js",
+);
 const CLI = path.join(REPOSITORY, "packages/cli/bin/kibi");
 const MCP_SERVER = path.join(REPOSITORY, "packages/mcp/bin/kibi-mcp");
 const UI = "@getkibi/plugin-ui";
@@ -57,6 +61,28 @@ function sessionStart(root = ws.root): string {
     hookSpecificOutput: { additionalContext: string };
   };
   return output.hookSpecificOutput.additionalContext;
+}
+
+/** What the OpenClaw plugin adds to a new session's first tool result. */
+function openClawBrief(root = ws.root): string {
+  const script = `
+    import { createKibiOpenClaw } from ${JSON.stringify(OPENCLAW_PLUGIN)};
+    let middleware;
+    createKibiOpenClaw({ env: {} }).register({
+      on() {},
+      registerAgentToolResultMiddleware(fn) { middleware = fn; },
+    });
+    const post = middleware(
+      { toolCallId: "1", toolName: "read", args: { path: "package.json" }, cwd: process.cwd(), result: { content: [] } },
+      { sessionKey: "agent:main:offer" },
+    );
+    process.stdout.write(post.result.content[0].text);
+  `;
+  const run = spawnSync("node", ["--input-type=module", "-e", script], {
+    cwd: root,
+    encoding: "utf8",
+  });
+  return run.stdout;
 }
 
 /**
@@ -124,6 +150,15 @@ describe("a project that never plans a bootstrap again", () => {
     expect(initializeInstructions()).toContain(`- ${UI} (`);
     expect(initializeInstructions()).not.toContain(UI);
     expect(sessionStart()).not.toContain(UI);
+  });
+
+  test("an OpenClaw Gateway's first brief carries it, once", () => {
+    ws.write(
+      "node_modules/@getkibi/core/release.json",
+      '{"release":"2099.1.5"}',
+    );
+    expect(openClawBrief()).toContain(`- ${UI} (`);
+    expect(openClawBrief()).not.toContain(UI);
   });
 
   test("an answered offer is not shown again", () => {
