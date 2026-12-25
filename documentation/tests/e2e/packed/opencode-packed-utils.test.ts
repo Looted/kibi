@@ -89,6 +89,7 @@ describe("opencode packed utility helpers", () => {
       opencode: "/tmp/kibi/opencode.tgz",
       codex: "/tmp/kibi/codex.tgz",
       cursor: "C:\\kibi\\cursor.tgz",
+      dsh: "/tmp/kibi/dsh.tgz",
       "plugin-sdk": "/tmp/kibi/plugin-sdk.tgz",
       "plugin-builtin": "/tmp/kibi/plugin-builtin.tgz",
       "plugin-jev": "/tmp/kibi/plugin-jev.tgz",
