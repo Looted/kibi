@@ -285,6 +285,38 @@ export function openAssumptions(workspaceRoot: string): Assumption[] {
     }));
 }
 
+/**
+ * A `reviewed` callback for a host that holds an edit of firm code until it is
+ * reviewed: true when an open assumption for the requirement and symbol was
+ * recorded at or after `askedAt(requirementId)`, the time this session asked
+ * about an edit of that requirement's code. The agent cannot record `keeps`
+ * where the person has to decide, so its assumption answers the question the
+ * hold put.
+ */
+export function firmEditAssumed(
+  workspaceRoot: string,
+  sourceFile: string,
+  askedAt: (requirementId: string) => number | undefined,
+): (requirementId: string, symbol: { title: string }) => boolean {
+  return (requirementId, symbol) => {
+    const asked = askedAt(requirementId);
+    return (
+      // rationale: comparing with undefined is false, so without this guard
+      // only the records are read for nothing.
+      // Stryker disable next-line ConditionalExpression
+      asked !== undefined &&
+      openAssumptions(workspaceRoot).some(
+        (record) =>
+          record.requirementId === requirementId &&
+          record.sourceFile === sourceFile &&
+          record.symbol === symbol.title &&
+          // An unparsable time is NaN, which is never at or after the ask.
+          Date.parse(record.recordedAt) >= asked,
+      )
+    );
+  };
+}
+
 /** How to undo the work of an assumption. */
 export function assumptionRollbackText(record: Assumption): string {
   return record.rollback.length === 0

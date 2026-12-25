@@ -85,6 +85,25 @@ afterAll(() => workspace?.cleanup());
 
 const prCommand = { command: "gh pr create --fill" };
 
+/** The assumption the flow records; a test run alone records it first. */
+function assume(): Json | undefined {
+  if (openAssumptions(workspace.root).length > 0) return undefined;
+  return review({
+    verdict: "assumption",
+    side: "keep_code",
+    conflictQuestion: QUESTION,
+    note: RECOMMENDATION,
+  });
+}
+
+/** The assumption, with the branch's work committed. */
+function assumeAndCommit(): void {
+  assume();
+  if (workspace.git("status", "--porcelain").trim() === "") return;
+  commitAll("fix(files): name downloads");
+  workspace.sync();
+}
+
 describe("an assumption on a contested firm requirement", () => {
   test("nothing is refused while there is none", () => {
     expect(openAssumptions(workspace.root)).toEqual([]);
@@ -105,12 +124,7 @@ describe("an assumption on a contested firm requirement", () => {
   }, 300_000);
 
   test("it is recorded with its question and recommendation", () => {
-    const result = review({
-      verdict: "assumption",
-      side: "keep_code",
-      conflictQuestion: QUESTION,
-      note: RECOMMENDATION,
-    });
+    const result = assume() as Json;
     expect(result.status, JSON.stringify(result)).toBe("success");
     const [open] = openAssumptions(workspace.root);
     expect(open).toMatchObject({
@@ -125,6 +139,7 @@ describe("an assumption on a contested firm requirement", () => {
   }, 300_000);
 
   test("the commit gate warns and lets the change commit", () => {
+    assume();
     workspace.git("add", "-A");
     const gate = workspace.kibi(["check", "--staged"]);
     expect(gate.stdout + gate.stderr).toContain(QUESTION);
@@ -136,6 +151,7 @@ describe("an assumption on a contested firm requirement", () => {
   }, 300_000);
 
   test("the whole-KB check blocks and lists the question", () => {
+    assumeAndCommit();
     const checked = workspace.kibi(["check", "--rules", "open-assumption"]);
     expect(checked.status).toBe(1);
     expect(checked.stdout).toContain(QUESTION);
@@ -157,6 +173,7 @@ describe("an assumption on a contested firm requirement", () => {
   });
 
   test("no pull request is opened or marked ready", () => {
+    assumeAndCommit();
     for (const [tool, input] of [
       ["Bash", prCommand],
       ["Bash", { command: "gh pr ready 4" }],
@@ -169,9 +186,10 @@ describe("an assumption on a contested firm requirement", () => {
     expect(
       pullRequestRefusal(workspace.root, "Bash", { command: "gh pr view 4" }),
     ).toBeUndefined();
-  });
+  }, 300_000);
 
   test("each host's own hook refuses the pull request", () => {
+    assumeAndCommit();
     const root = workspace.root;
     const command = prCommand.command;
     const call = { tool_name: "Bash", tool_input: { command }, cwd: root };
@@ -240,15 +258,17 @@ describe("an assumption on a contested firm requirement", () => {
   }, 300_000);
 
   test("the stop asks for no signoff and says to end with the question", () => {
+    assumeAndCommit();
     const session = {
       stateDir: path.join(workspace.root, ".kb/recovery/state"),
       sessionId: "s",
     };
     expect(claimStopDecisionNote(session, workspace.root)).toContain(QUESTION);
     expect(claimStopDecisionNote(session, workspace.root)).toBeUndefined();
-  });
+  }, 300_000);
 
   test("signoff lists it first, with a way to answer", () => {
+    assumeAndCommit();
     const view = workspace.kibi(["signoff"]);
     expect(view.status, view.stderr).toBe(0);
     expect(view.stdout).toContain("Assumptions waiting for you (1)");
@@ -257,6 +277,7 @@ describe("an assumption on a contested firm requirement", () => {
   }, 300_000);
 
   test("only the default branch refuses a merge commit or a push", () => {
+    assumeAndCommit();
     expect(
       assumptionGuardRefusal(workspace.root, "pre-merge-commit"),
     ).toBeUndefined();
@@ -288,6 +309,7 @@ describe("an assumption on a contested firm requirement", () => {
   }, 300_000);
 
   test("the person's words close it", () => {
+    assumeAndCommit();
     const answered = review({
       verdict: "holds",
       conflictQuestion: QUESTION,

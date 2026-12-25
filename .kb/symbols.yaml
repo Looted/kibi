@@ -72630,3 +72630,16 @@ symbols:
         target: TEST-bootstrap-local-semantic-offer
       - type: implements
         target: REQ-bootstrap-planning-offer-getkibi-plugin-local-2
+  - id: SYM-assumption-firm-edit-assumed
+    title: firmEditAssumed
+    status: active
+    sourceFile: packages/agent-core/src/assumptions.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T21:44:38.217Z
+    relationships:
+      - type: covered_by
+        target: TEST-vibe-firm-edit-held-before
+      - type: implements
+        target: REQ-vibe-firm-edit-held-before

@@ -10747,6 +10747,12 @@ function openAssumptions(workspaceRoot) {
     rollback: carryingCommits(workspaceRoot, record)
   }));
 }
+function firmEditAssumed(workspaceRoot, sourceFile, askedAt) {
+  return (requirementId, symbol) => {
+    const asked = askedAt(requirementId);
+    return asked !== undefined && openAssumptions(workspaceRoot).some((record) => record.requirementId === requirementId && record.sourceFile === sourceFile && record.symbol === symbol.title && Date.parse(record.recordedAt) >= asked);
+  };
+}
 function assumptionRollbackText(record) {
   return record.rollback.length === 0 ? "undo the uncommitted edit" : `git revert ${record.rollback.join(" ")}`;
 }
@@ -13938,9 +13944,12 @@ function firmEditBeforeReason(workspaceRoot, payload, env = process.env) {
       confirmed: settledFirmRequirements(decision)
     };
     const all = firmRequirementsTouched(touched).ids;
+    const askedAt = (id) => asked[id]?.edit === edit ? asked[id]?.at : undefined;
+    const kept = firmEditReviewed(workspaceRoot, relative, askedAt);
+    const assumed = firmEditAssumed(workspaceRoot, relative, askedAt);
     const { ids, symbol, targets } = firmRequirementsTouched({
       ...touched,
-      reviewed: firmEditReviewed(workspaceRoot, relative, (id) => asked[id]?.edit === edit ? asked[id]?.at : undefined)
+      reviewed: (id, symbol) => kept(id, symbol) || assumed(id, symbol)
     });
     if (ids.length === 0)
       continue;
@@ -13966,7 +13975,7 @@ function firmEditBeforeReason(workspaceRoot, payload, env = process.env) {
     if (doubted.length > 0) {
       const reasons = doubted.map((summary) => summary.contradicted !== undefined ? `${summary.id} is in doubt: the code was recorded as contradicting it${summary.contradicted.madeBy ?? ""}` : `${summary.id} is in doubt: ${describeCodeChange(summary.codeChanged)}`).join("; ");
       return [
-        `Kibi held this edit of ${where}: it implements firm ${one ? "requirement" : "requirements"} ${named}${more}, and ${reasons}. Before deciding, read the code as it is now and that change. If the code before this edit already says otherwise, record verdict "contradicted" (not "keeps", even when this edit agrees with the record). ${ASSUME_AND_CARRY_ON} Only if the record still holds and the edit keeps every part of it, record "keeps" with kb_review_firm_edit (CLI: kibi review-firm-edit) and retry the same edit.`,
+        `Kibi held this edit of ${where}: it implements firm ${one ? "requirement" : "requirements"} ${named}${more}, and ${reasons}. Before deciding, read the code as it is now and that change. If the code before this edit already says otherwise, record verdict "contradicted" (not "keeps", even when this edit agrees with the record). ${ASSUME_AND_CARRY_ON} Only if the record still holds and the edit keeps every part of it, record "keeps" with kb_review_firm_edit (CLI: kibi review-firm-edit) and retry the same edit. An assumption recorded after this also lets that retry through.`,
         ...[
           firmReviewInput(relative, targets, workspaceRoot),
           downstream
@@ -13976,7 +13985,7 @@ function firmEditBeforeReason(workspaceRoot, payload, env = process.env) {
 `);
     }
     return [
-      `Kibi held this edit of ${where}: it implements firm ${one ? "requirement" : "requirements"} ${named}${more}. Decide before writing it, from the statement below and the code as it is now. If the edit keeps every part of it, record verdict "keeps" for each symbol with kb_review_firm_edit (CLI: kibi review-firm-edit) and retry the same edit: a keeps receipt recorded after this lets that retry through in this session. If the code before this edit already contradicts it, record "contradicted". ${ASSUME_AND_CARRY_ON} If the edit makes part of it false, tell the person and propose superseding it. Do not reach the same change another way. A receipt is your own judgment: record it without asking the person to approve it.`,
+      `Kibi held this edit of ${where}: it implements firm ${one ? "requirement" : "requirements"} ${named}${more}. Decide before writing it, from the statement below and the code as it is now. If the edit keeps every part of it, record verdict "keeps" for each symbol with kb_review_firm_edit (CLI: kibi review-firm-edit) and retry the same edit: a keeps receipt or an assumption recorded after this lets that retry through in this session. If the code before this edit already contradicts it, record "contradicted". ${ASSUME_AND_CARRY_ON} If the edit makes part of it false, tell the person and propose superseding it. Do not reach the same change another way. A receipt is your own judgment: record it without asking the person to approve it.`,
       ...[firmReviewInput(relative, targets, workspaceRoot), downstream].filter((part) => part !== undefined)
     ].join(`
 

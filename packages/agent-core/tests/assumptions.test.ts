@@ -16,6 +16,7 @@ import {
   assumptionReversed,
   assumptionRollbackText,
   describeAssumption,
+  firmEditAssumed,
   openAssumptions,
   parseAssumption,
   pullRequestRefusal,
@@ -216,5 +217,61 @@ describe("the pull request gate", () => {
       "has not answered 2 assumptions",
     );
     expect(pullRequestRefusal(root, "Bash", { command: "ls" })).toBeUndefined();
+  });
+});
+
+describe("firmEditAssumed", () => {
+  const at = Date.parse("2026-01-01T00:00:00.000Z");
+  const reviewed = (asked: number | undefined, title = "serve") =>
+    firmEditAssumed(root, "src/serve.ts", () => asked)(ID, { title });
+
+  beforeEach(() => {
+    save(
+      assumption({
+        kind: "rule_change",
+        sourceFile: "src/serve.ts",
+        symbol: "serve",
+      }),
+    );
+  });
+
+  test("an assumption recorded at or after the ask covers the symbol", () => {
+    expect(reviewed(at)).toBe(true);
+    expect(reviewed(at - 1)).toBe(true);
+  });
+
+  test("one about another file or requirement does not cover it", () => {
+    const covers = firmEditAssumed(root, "src/other.ts", () => at);
+    expect(covers(ID, { title: "serve" })).toBe(false);
+    expect(
+      firmEditAssumed(
+        root,
+        "src/serve.ts",
+        () => at,
+      )("REQ-other", {
+        title: "serve",
+      }),
+    ).toBe(false);
+  });
+
+  test("an earlier one, another symbol, or no ask does not", () => {
+    expect(reviewed(at + 1)).toBe(false);
+    expect(reviewed(at, "other")).toBe(false);
+    expect(reviewed(undefined)).toBe(false);
+  });
+
+  test("an answered assumption no longer covers it", () => {
+    save(
+      assumption({
+        kind: "rule_change",
+        sourceFile: "src/serve.ts",
+        symbol: "serve",
+        confirmed: {
+          quote: "Keep it.",
+          recordedAt: "2026-01-02T00:00:00.000Z",
+        },
+      }),
+    );
+    expect(reviewed(at)).toBe(false);
   });
 });
