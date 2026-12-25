@@ -199,6 +199,7 @@ jobs:
             packages/lang-cpp/*.tgz
             packages/lang-bash/*.tgz
             packages/lang-ruby/*.tgz
+            packages/lang-gdscript/*.tgz
             packages/lang-hcl/*.tgz
             packages/lang-python/*.tgz
             packages/lang-prolog/*.tgz

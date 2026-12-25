@@ -59,6 +59,7 @@ const LANGUAGE_EXTENSIONS: Readonly<Record<string, string>> = {
   ".cs": "csharp",
   ".cts": "typescript",
   ".cxx": "cpp",
+  ".gd": "gdscript",
   ".go": "go",
   ".hcl": "hcl",
   ".hh": "cpp",

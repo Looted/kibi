@@ -121,6 +121,7 @@ const CONTAINER_NODE_TYPES: Readonly<
     "enum_specifier",
   ]),
   ruby: new Set(["module", "class"]),
+  gdscript: new Set(["class_definition"]),
   c: new Set(),
   bash: new Set(),
   terraform: new Set(),
@@ -456,7 +457,8 @@ function signatureFor(
       continue;
     }
     const typeNode = parameter.childForFieldName("type");
-    if (typeNode !== null) {
+    // GDScript's `a := 1` puts the `:=` token itself in the type field.
+    if (typeNode !== null && typeNode.type !== "inferred_type") {
       const declarator = parameter.childForFieldName("declarator");
       const suffix =
         declarator === null ? "" : typeDeclaratorSuffix(declarator);
@@ -520,7 +522,14 @@ function classifyDefinition(
   if (captureName === "definition.constant") return "variable";
   if (captureName === "definition.interface") return "interface";
   if (captureName === "definition.type") {
-    if (["enum_declaration", "enum_specifier", "enum_item"].includes(node.type))
+    if (
+      [
+        "enum_declaration",
+        "enum_specifier",
+        "enum_item",
+        "enum_definition",
+      ].includes(node.type)
+    )
       return "enum";
     if (language === "go" && node.type === "type_spec") {
       const declaredType = node.childForFieldName("type")?.type;
@@ -544,7 +553,8 @@ function classifyDefinition(
   ) {
     if (language === "php" && node.type === "method_declaration")
       return "method";
-    if (language === "ruby") return scopes.length > 0 ? "method" : "function";
+    if (language === "ruby" || language === "gdscript")
+      return scopes.length > 0 ? "method" : "function";
     if (language === "cpp") {
       const inClass = ancestorsOf(node).some((ancestor) =>
         ["class_specifier", "struct_specifier", "union_specifier"].includes(
@@ -1427,6 +1437,30 @@ function errorRanges(root: Node): Node[] {
   return result;
 }
 
+/**
+ * Whether a GDScript declaration's name, or that of a class around it, is only
+ * a piece of what the source spells. Where the parser stops inside a word it
+ * cannot read, the rest of the word touches the name.
+ */
+function gdscriptNameCutShort(content: string, definitionNode: Node): boolean {
+  return [definitionNode, ...ancestorsOf(definitionNode)].some((node) => {
+    const name = node.childForFieldName("name");
+    if (name === null) return false;
+    return !(
+      /^[\s\u2060\u200B]?$/.test(content.charAt(name.startIndex - 1)) &&
+      /^[\s\u2060\u200B(:={,;#\\]?$/.test(content.charAt(name.endIndex))
+    );
+  });
+}
+
+/** `add_user_signal(...)` or `self.add_user_signal(...)`; another object's signals are not this file's. */
+function addsUserSignalToSelf(node: Node): boolean {
+  if (namedChildren(node)[0]?.text !== "add_user_signal") return false;
+  if (node.type === "call") return true;
+  const receiver = node.previousNamedSibling;
+  return receiver?.text === "self" && receiver.previousNamedSibling === null;
+}
+
 function dynamicOmissions(
   language: TreeSitterLanguage,
   root: Node,
@@ -1567,6 +1601,18 @@ function dynamicOmissions(
           `ruby-dynamic-${method.text}`,
         );
       }
+    }
+  } else if (language === "gdscript") {
+    for (const node of nodes.filter((item) =>
+      ["call", "attribute_call"].includes(item.type),
+    )) {
+      if (!addsUserSignalToSelf(node)) continue;
+      add(
+        node,
+        "TREESITTER_GDSCRIPT_DYNAMIC_SIGNALS_UNAVAILABLE",
+        "GDScript add_user_signal() can declare a signal at run time that no signal statement names.",
+        "gdscript-add-user-signal-may-declare-signals",
+      );
     }
   } else if (language === "bash") {
     for (const node of nodes.filter((item) => item.type === "command")) {
@@ -1777,7 +1823,9 @@ function analyzeInput(
   for (const candidate of candidates) {
     if (
       candidate.definitionNode.hasError ||
-      candidate.definitionNode.isMissing
+      candidate.definitionNode.isMissing ||
+      (language === "gdscript" &&
+        gdscriptNameCutShort(content, candidate.definitionNode))
     ) {
       omissions.push({
         node: candidate.definitionNode,

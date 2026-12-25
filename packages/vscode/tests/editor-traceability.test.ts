@@ -209,6 +209,7 @@ describe("traceability languages", () => {
     cpp: ["cpp"],
     bash: ["shellscript"],
     ruby: ["ruby"],
+    gdscript: ["gdscript"],
     terraform: ["terraform"],
     hcl: ["hcl"],
     prolog: ["prolog"],

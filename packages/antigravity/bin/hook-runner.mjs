@@ -7072,6 +7072,7 @@ var codeExtensions = new Set([
   ".cpp",
   ".cs",
   ".css",
+  ".gd",
   ".go",
   ".h",
   ".hpp",

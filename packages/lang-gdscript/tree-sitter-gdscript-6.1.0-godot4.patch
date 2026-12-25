@@ -1,0 +1,87 @@
+--- a/grammar.js
++++ b/grammar.js
+@@ -75,7 +75,8 @@
+     // -                                     Atoms                                 -
+     // -----------------------------------------------------------------------------
+ 
+-    _identifier: ($) => /[a-zA-Z_][a-zA-Z_0-9]*/,
++    // Godot 4 identifiers: `_` or XID_Start, then XID_Continue.
++    _identifier: ($) => /[_\p{XID_Start}][\p{XID_Continue}]*/,
+     // any "symbol"
+     identifier: ($) => $._identifier,
+     // named symbol of a statement
+@@ -212,8 +213,12 @@
+ 
+     _simple_statements: ($) =>
+       seq(
+-        trailSep1($._simple_statement, repeat1(";")),
+-        choice($._newline, $._body_end),
++        sep1($._simple_statement, repeat1(";")),
++        choice(
++          seq(repeat(";"), choice($._newline, $._body_end)),
++          // A `;` ends a statement, so any statement may follow it.
++          seq(repeat1(";"), $._compound_statement),
++        ),
+       ),
+ 
+     _simple_statement: ($) =>
+@@ -392,14 +397,18 @@
+         $.match_statement,
+       ),
+ 
++    // Right associative: in `if a: x; if b: y`, a following `elif` or `else`
++    // belongs to the inner `if`, as in Godot.
+     if_statement: ($) =>
+-      seq(
+-        "if",
+-        field("condition", $._expression),
+-        ":",
+-        field("body", $.body),
+-        repeat(field("alternative", $.elif_clause)),
+-        optional(field("alternative", $.else_clause)),
++      prec.right(
++        seq(
++          "if",
++          field("condition", $._expression),
++          ":",
++          field("body", $.body),
++          repeat(field("alternative", $.elif_clause)),
++          optional(field("alternative", $.else_clause)),
++        ),
+       ),
+ 
+     elif_clause: ($) =>
+@@ -457,8 +466,11 @@
+ 
+     _simple_class_members: ($) =>
+       seq(
+-        trailSep1($._simple_class_member, repeat1(";")),
+-        choice($._newline, $._body_end),
++        sep1($._simple_class_member, repeat1(";")),
++        choice(
++          seq(repeat(";"), choice($._newline, $._body_end)),
++          seq(repeat1(";"), $._compound_class_member),
++        ),
+       ),
+ 
+     _simple_class_member: ($) =>
+@@ -475,10 +487,15 @@
+ 
+     // -- Enum
+     enum_definition: ($) =>
+-      seq(
+-        "enum",
+-        optional(field("name", $.name)),
+-        field("body", $.enumerator_list),
++      // The one compound statement that ends on its own line, so a `;` may
++      // close it.
++      prec.right(
++        seq(
++          "enum",
++          optional(field("name", $.name)),
++          field("body", $.enumerator_list),
++          repeat(";"),
++        ),
+       ),
+ 
+     enumerator_list: ($) => seq("{", trailCommaSep1($.enumerator), "}"),
