@@ -43,6 +43,7 @@ describe("approved source analyzers", () => {
       "assets/queries/cpp.scm",
       "assets/queries/csharp-extra.scm",
       "assets/queries/csharp.scm",
+      "assets/queries/gdscript.scm",
       "assets/queries/go.scm",
       "assets/queries/hcl.scm",
       "assets/queries/java-extra.scm",

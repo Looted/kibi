@@ -323,6 +323,34 @@
       "packVersion": "1.1.0"
     },
     {
+      "id": "gdscript",
+      "extensions": [".gd"],
+      "aliases": ["gdscript", "gd"],
+      "package": "tree-sitter-gdscript",
+      "version": "6.1.0",
+      "gitCommit": "d2a0ee914d297b873a40dd4596bd1f7157ebc52b",
+      "sourceUrl": "https://github.com/PrestonKnopp/tree-sitter-gdscript/tree/d2a0ee914d297b873a40dd4596bd1f7157ebc52b",
+      "npmTarball": "https://registry.npmjs.org/tree-sitter-gdscript/-/tree-sitter-gdscript-6.1.0.tgz",
+      "npmIntegrity": "sha512-Uy5+GWLkec2JaS1mamiJYsC9j/JoW2FxFq4bnji95gyTtMTsqO6+RSVIaBTU/vRGSNEi3PVDZzyV0j3B4RdntA==",
+      "license": "MIT",
+      "scanner": {
+        "present": true,
+        "path": "src/scanner.c",
+        "license": "MIT"
+      },
+      "parserAbi": 14,
+      "asset": "tree-sitter-gdscript.wasm",
+      "assetBytes": 292506,
+      "assetSha256": "a488c2cd22243aee8108bea33bed646cf871a045b156f1f1cb0138c542131fbc",
+      "query": "assets/queries/gdscript.scm",
+      "querySource": "Kibi-authored declaration query; upstream package ships no tags.scm",
+      "queryBytes": 827,
+      "querySha256": "0b16e51b11bd0da7fc6e7a60a5ead432ffdd71e1feccc67dc76622b659f22c15",
+      "assetSource": "built with tree-sitter-cli 0.26.7 (`tree-sitter build --wasm`) from the pinned npm tarball",
+      "pack": "@getkibi/lang-gdscript",
+      "packVersion": "1.0.0"
+    },
+    {
       "id": "terraform",
       "extensions": [".tf"],
       "aliases": ["terraform", "tf"],

@@ -80,6 +80,7 @@ describe("discoverBootstrap", () => {
       "src/h.cjs": "",
       "src/i.py": "",
       "src/j.rb": "",
+      "src/n.gd": "",
       "src/k.rs": "",
       "src/l.pl": ":- module(l, []).\n",
       "src/m.go": "",
@@ -138,6 +139,7 @@ describe("discoverBootstrap", () => {
       "source_symbols:src/k.rs",
       "source_symbols:src/l.pl",
       "source_symbols:src/m.go",
+      "source_symbols:src/n.gd",
     ]);
     expect(result.summary).toStrictEqual({
       activationState: "root_uninitialized",
@@ -159,9 +161,10 @@ describe("discoverBootstrap", () => {
         repo_metadata: 2,
         repo_layout: 3,
         test_topology: 2,
-        source_symbols: 13,
+        source_symbols: 14,
       },
       detectedLanguages: [
+        "gdscript",
         "go",
         "javascript",
         "prolog",

@@ -729,6 +729,91 @@ describe("qualified offline Tree-sitter catalog", () => {
     );
   });
 
+  it("reads GDScript classes, functions, signals, enums and constants", async () => {
+    const input = {
+      path: "player.gd",
+      content: await fixture("gdscript/Player.gd"),
+    };
+    assert.equal(extractor.supports({ path: input.path }), true);
+    const result = await extractor.analyze(input);
+    assert.equal(result.status, "ok", JSON.stringify(result.diagnostics));
+    assertValid(result, input);
+    assertUniqueLocators(result);
+    // Variables, lambdas and the constant inside take_damage() are not listed.
+    assert.deepEqual(
+      result.symbols.map((item) =>
+        [item.kind, item.qualifiedName, item.signature]
+          .filter((part) => part !== undefined)
+          .join(" "),
+      ),
+      [
+        "class Player",
+        "property died",
+        "property health_changed",
+        "enum State",
+        "variable MAX_HEALTH",
+        "variable Bullet",
+        "function _init ()",
+        // `limit: int = MAX_HEALTH` is typed, so the overload text is exact.
+        "function clamp_health (int,int)",
+        "function take_damage (int)",
+        "class Inventory",
+        "variable Inventory.SIZE",
+        "property Inventory.changed",
+        "enum Inventory.Slot",
+        "method Inventory._init (int)",
+        "method Inventory.empty ()",
+        "class Inventory.Item",
+        "method Inventory.Item.use ()",
+        "function sync_state ()",
+        "function abstract_thing ()",
+      ],
+    );
+    assert.equal(symbol(result, "Inventory.Item.use")?.containerName, "Item");
+  });
+
+  it("leaves an inferred GDScript parameter type out of the signature", async () => {
+    const result = await extractor.analyze({
+      path: "typed.gd",
+      content: "func f(a := 1):\n\tpass\n",
+    });
+    assert.equal(result.status, "ok");
+    assert.equal(result.symbols[0]?.signature, undefined);
+  });
+
+  it("reports GDScript signals added at run time to the script itself", async () => {
+    for (const call of [
+      'add_user_signal("hit")',
+      'self.add_user_signal("hit")',
+    ]) {
+      const input = {
+        path: "dynamic.gd",
+        content: `func _ready():\n\t${call}\n`,
+      };
+      const result = await extractor.analyze(input);
+      assert.equal(result.status, "partial", call);
+      assertValid(result, input);
+      assert.deepEqual(
+        result.diagnostics.map((item) => item.code),
+        ["TREESITTER_GDSCRIPT_DYNAMIC_SIGNALS_UNAVAILABLE"],
+        call,
+      );
+    }
+    // Another object's signal is no declaration of this script.
+    for (const call of [
+      'other.add_user_signal("hit")',
+      'self.child.add_user_signal("hit")',
+      'emit_signal("add_user_signal")',
+      'self.emit_signal("hit")',
+    ]) {
+      const result = await extractor.analyze({
+        path: "static.gd",
+        content: `func _ready():\n\t${call}\n`,
+      });
+      assert.equal(result.status, "ok", call);
+    }
+  });
+
   it("marks malformed fixtures partial and omits damaged declarations", async () => {
     const cases: ReadonlyArray<readonly [string, string]> = [
       ["java", "java/Incomplete.java"],
@@ -737,6 +822,7 @@ describe("qualified offline Tree-sitter catalog", () => {
       ["c", "c/Incomplete.c"],
       ["cpp", "cpp/Incomplete.cpp"],
       ["ruby", "ruby/Incomplete.rb"],
+      ["gdscript", "gdscript/Incomplete.gd"],
       ["bash", "bash-incomplete.sh"],
       ["terraform", "terraform-incomplete.tf"],
       ["hcl", "hcl/incomplete.hcl"],
