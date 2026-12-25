@@ -22,7 +22,7 @@ the analyzed program, a compiler, or Terraform.
 | Ruby | Modules, classes and explicit methods | Dynamic method APIs and redefinitions remain partial |
 | GDScript | `class_name`, inner classes, functions and methods, signals, named enums, and constants of the script and its classes | A signal added by `add_user_signal()` on the script itself remains partial; variables, lambdas and function-local constants are not symbols |
 | Dart | Classes, mixins, enums, extensions, extension types, functions, methods, getters, setters, constructors, top-level variables, typedefs | Fields and local functions are not symbols |
-| Scala | Classes, objects, traits, enums, givens with a name, defs, vals and vars, types, extension methods | Declarations inside definitions are not symbols |
+| Scala | Classes, objects, traits, enums, enum cases with parameters, givens with a name, defs, vals and vars, types, extension methods | Declarations inside expressions and `def`, `val` or `var` bodies are not symbols; plain enum cases are not symbols |
 | SWI-Prolog | One symbol per predicate (`name/arity`, `name//arity` for DCG rules) spanning its PlDoc block through its last clause; plunit units and tests in `.plt` files and `begin_tests`/`end_tests` blocks | Module qualification follows the file's `:- module` directive; directives, `term_expansion` output and clauses built at run time are not symbols |
 | Terraform, HCL | Static labeled root blocks; Terraform local attributes | Structural records do not imply executable functions; unsupported or dynamic labels and nested blocks remain uncovered |
 | SQL, HTML, CSS, JSON, YAML | File-level documents | No symbol extraction or executable-proof substitution |
