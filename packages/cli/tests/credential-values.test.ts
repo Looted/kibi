@@ -1527,3 +1527,89 @@ describe("the edges of the exemptions", () => {
     expect(holdsCredentialValue(text)).toBe(false);
   });
 });
+
+describe("the edges of a reference and an inline file", () => {
+  const value = j("Zx9v", "Q2wE");
+  const tail = `${RANDOM}${RANDOM.slice(0, 4)}`;
+  const inline = (type: string, text: string) =>
+    `data:${type};base64,${Buffer.from(text).toString("base64")}`;
+
+  test.each([
+    `token: secret/data/${value}`,
+    `token: kv/app/${value}`,
+    `token: vault:team/${value}`,
+    `token: projects/x/secrets/${value}`,
+    `token: arn:aws:ssm:${value}`,
+    `token: ${inline("application/x", `\u0000\u0001%PDF ${PASSWORD}`)}`,
+  ])("a short value is refused: %s", (text) => {
+    expect(holdsCredentialValue(text)).toBe(true);
+  });
+
+  test.each([
+    `data:image/png;charset=utf-8;x-a=b.c-d;base64,iVBORw0KGgo${tail}`,
+    `data:font/woff;base64,d09GRgAB${tail}`,
+    `data:font/woff2;base64,d09GMgAB${tail}`,
+    `token: ${inline("text/plain", "hello world 123, hello")}`,
+  ])("an inline file is written: %s", (text) => {
+    expect(holdsCredentialValue(text)).toBe(false);
+  });
+
+  test("a secret an inline text spells is replaced there alone", () => {
+    const uri = inline("text/plain", `password=${PASSWORD}`);
+
+    expect(redacted(`see ${uri} now`)).toBe(
+      "see data:text/plain;base64,<redacted> now",
+    );
+  });
+
+  test("a value a name quotes is gone from every field", () => {
+    expect(
+      redacted({ [`password=${PASSWORD}`]: 1, note: `was ${PASSWORD}` }),
+    ).toEqual({ "password=<redacted>": 1, note: "was <redacted>" });
+  });
+});
+
+describe("the edges of a quoted phrase", () => {
+  test.each([
+    'SECRET="correct horse redacted"',
+    'SECRET="redacted correct horse"',
+    'password="correct horsethe"',
+    'password="Tea-at noon"',
+    'password="x x x"',
+  ])("is refused: %s", (text) => {
+    expect(holdsCredentialValue(text)).toBe(true);
+  });
+
+  test.each([
+    'password = " redacted redacted"',
+    'password="horse not"',
+    'password="such a horse"',
+  ])("is written: %s", (text) => {
+    expect(holdsCredentialValue(text)).toBe(false);
+  });
+});
+
+describe("the edges of the words an identifier marks", () => {
+  // Each is longer than thirty-two characters and given to a secret's name.
+  test.each([
+    // Exactly three words, one of them a common one, and a few letters over.
+    "getSubscriptionNotificationIdV20024",
+    // An acronym is parted from the word behind it.
+    "getXMLSubscriptionNotificationId2",
+    // A number of several digits ends its word.
+    "getSha256Sha256Sha256Sha256Sha256Sha256",
+  ])("an identifier: %s", (name) => {
+    expect(holdsCredentialValue(`token: ${name}`)).toBe(false);
+  });
+
+  test.each([
+    // A digit inside one part.
+    "createUser2tokenForTheAdminPanelNow",
+    // No common word, though parts hold one at an end or inside.
+    "Jump1QuickTheoryResetBrownGizmosComfort2",
+    // Words too long to be one.
+    "get1ElectroencephalographInternationalisation2",
+  ])("no identifier: %s", (name) => {
+    expect(holdsCredentialValue(`token: ${name}`)).toBe(true);
+  });
+});

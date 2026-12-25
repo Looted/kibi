@@ -151,7 +151,6 @@ const NOT_A_VALUE_RES = [
   /^(?:REQ|SCEN|TEST|ADR|FACT|SYM|CLAIM|FLAG|EVT|EVENT)-/,
   /^(?:(?:hmac|rsa|ecdsa)-)?(?:argon2(?:id|i|d)?|bcrypt\d*|scrypt\d*|pbkdf2|sha-?\d+|aes-?\d+(?:-\w+)?|rsa-?\d+|ed25519)$/i,
   /^sha\d+[:-]/i,
-  /^(?:redacted|x{4,}(?:[-_]x+)*)$/i,
   /EXAMPLE(?:KEY)?$/,
 ];
 // Not secrets: a port or a count, a version, a date, a commit, a measure, an
@@ -206,7 +205,7 @@ function markedWords(text: string): number {
   const parts = text.split(WORD_BOUNDARY_RE);
   if (!parts.every((part) => /^[A-Za-z]*\d*$/.test(part))) return 0;
   const words = parts
-    .map((part) => part.replace(/\d+$/, ""))
+    .map((part) => part.replace(/\d+/, ""))
     .filter((word) => /^(?=.*[aeiou])[a-z]{3,12}$/i.test(word));
   const letters = text.replace(/[^A-Za-z]/g, "").length;
   return words.join("").length >= letters * 0.75 ? words.length : 0;
@@ -589,9 +588,8 @@ function collectSecrets(
   if (typeof value === "string") {
     for (const [start, end] of spans(value))
       secrets.add(value.slice(start, end));
-  } else if (Array.isArray(value)) {
-    for (const item of value) collectSecrets(item, spans, secrets);
-  } else if (value !== null && typeof value === "object") {
+  } else if (value instanceof Object) {
+    // An array's indexes read as names, which hold nothing.
     // The input of a call is JSON: it holds no loop.
     for (const [key, item] of Object.entries(value)) {
       collectSecrets(key, secretSpans, secrets);
@@ -626,11 +624,7 @@ function replaceEverywhere(
     return value.map((item) => replaceEverywhere(item, mark, secrets));
   return renamedEntries(
     value,
-    // A name that is a value goes whole; one that quotes a value loses it.
-    (key) =>
-      shown(key) === key
-        ? replaceSpans(key, occurrences(key, secrets), mark)
-        : mark,
+    (key) => replaceSpans(key, occurrences(key, secrets), mark),
     (item) => replaceEverywhere(item, mark, secrets),
   );
 }
