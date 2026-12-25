@@ -70808,3 +70808,15 @@ symbols:
     origin:
       kind: agent
       recorded_at: 2026-12-25T01:12:56.440Z
+  - id: SYM-decision-search-meaning-list-min-score
+    sourceFile: packages/cli/src/decision-search.ts
+    title: MEANING_LIST_MIN_SCORE
+    status: active
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T09:33:10.144Z
+    relationships:
+      - type: covered_by
+        target: TEST-search-decision-answers
+      - type: implements
+        target: REQ-search-meaning-list-floor

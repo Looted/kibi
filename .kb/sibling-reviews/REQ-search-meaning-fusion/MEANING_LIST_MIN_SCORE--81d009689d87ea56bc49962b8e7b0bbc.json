@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-search-meaning-fusion",
+  "sourceFile": "packages/cli/src/decision-search.ts",
+  "symbol": "MEANING_LIST_MIN_SCORE",
+  "verdict": "not_applicable",
+  "note": "The constant only filters the listed items; fusion, its floor and provider handling never read it.",
+  "statementHash": "sha256:d0801a734cf9daa497a88fc9aab89f4987e2be927a5f2e56df6e473c42d5ceed",
+  "codeHash": "sha256:d862ffe94ad36010fdb28e215e1eb07e8caf3409b0b0c42cf0a6593f68722447",
+  "recordedAt": "2026-12-25T09:37:05.525Z"
+}

@@ -50,11 +50,18 @@ export const DECISION_CARD_LIMIT = 5;
 /** Decisions shown as related by meaning beside the cards, at most. */
 export const MEANING_LIST_LIMIT = 7;
 /**
- * Minimum similarity a meaning hit needs to appear in the related-by-meaning
- * list or produce meaning-only cards. Keeps stop-word and punctuation queries
- * from filling the list with unrelated decisions.
+ * Minimum similarity a meaning hit needs to enter the fused ranking, and so to
+ * produce meaning-only cards. Keeps stop-word and punctuation queries from
+ * filling the cards with unrelated decisions.
  */
 export const MIN_MEANING_SCORE = 0.22;
+/**
+ * A decision needs at least this credited meaning score to be listed as
+ * related by meaning. On the Papra user-language questions, the Papra agent
+ * searches and Kibi's own hints and repo gold sets, no list item below it was
+ * ever the governing decision, and it drops 4 to 21% of list items.
+ */
+export const MEANING_LIST_MIN_SCORE = 0.27;
 /**
  * Minimum coverage gap between the top two governing requirements for the
  * top one to be named without treating the list as close candidates.
@@ -309,7 +316,7 @@ export async function searchDecisions(
         .map((card, at) => ({ card, score: meaningScores[at] ?? 0 }))
         .filter(
           ({ card, score }) =>
-            score >= MIN_MEANING_SCORE &&
+            score >= MEANING_LIST_MIN_SCORE &&
             types.has(card.type) &&
             card.scope !== "other" &&
             card.supersededBy === undefined &&
