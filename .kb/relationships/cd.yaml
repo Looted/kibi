@@ -643,13 +643,6 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-a74a86da50e1
-  - type: implements
-    from: SYM-drivers-temp
-    to: REQ-one-host-event-script-run-against
-    created_at: 2026-12-25T02:39:28.947Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-886272d5bb5f
   - type: covered_by
     from: SYM-drivers-temp
     to: TEST-host-matrix-event-script

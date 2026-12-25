@@ -71403,8 +71403,6 @@ symbols:
     relationships:
       - type: covered_by
         target: TEST-host-matrix-event-script
-      - type: implements
-        target: REQ-one-host-event-script-run-against
   - id: SYM-dsh-plugin-name
     title: name
     status: active
