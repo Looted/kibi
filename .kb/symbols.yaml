@@ -71055,7 +71055,7 @@ symbols:
   - id: SYM-dsh-type-contentblock
     title: DshContentBlock
     status: active
-    sourceFile: packages/dsh/src/dsh-types.ts
+    sourceFile: packages/dsh/src/dsh-types.d.ts
     symbol_role: type-shape
     origin:
       kind: agent
@@ -71064,7 +71064,7 @@ symbols:
   - id: SYM-dsh-type-usermessage
     title: DshUserMessage
     status: active
-    sourceFile: packages/dsh/src/dsh-types.ts
+    sourceFile: packages/dsh/src/dsh-types.d.ts
     symbol_role: type-shape
     origin:
       kind: agent
@@ -71073,7 +71073,7 @@ symbols:
   - id: SYM-dsh-type-session
     title: DshSession
     status: active
-    sourceFile: packages/dsh/src/dsh-types.ts
+    sourceFile: packages/dsh/src/dsh-types.d.ts
     symbol_role: type-shape
     origin:
       kind: agent
@@ -71082,7 +71082,7 @@ symbols:
   - id: SYM-dsh-type-agent
     title: DshAgent
     status: active
-    sourceFile: packages/dsh/src/dsh-types.ts
+    sourceFile: packages/dsh/src/dsh-types.d.ts
     symbol_role: type-shape
     origin:
       kind: agent
@@ -71091,7 +71091,7 @@ symbols:
   - id: SYM-dsh-type-toolexecution
     title: DshToolExecution
     status: active
-    sourceFile: packages/dsh/src/dsh-types.ts
+    sourceFile: packages/dsh/src/dsh-types.d.ts
     symbol_role: type-shape
     origin:
       kind: agent
@@ -71100,7 +71100,7 @@ symbols:
   - id: SYM-dsh-type-toolresult
     title: DshToolResult
     status: active
-    sourceFile: packages/dsh/src/dsh-types.ts
+    sourceFile: packages/dsh/src/dsh-types.d.ts
     symbol_role: type-shape
     origin:
       kind: agent
@@ -71109,7 +71109,7 @@ symbols:
   - id: SYM-dsh-type-prestepdecision
     title: DshPreStepDecision
     status: active
-    sourceFile: packages/dsh/src/dsh-types.ts
+    sourceFile: packages/dsh/src/dsh-types.d.ts
     symbol_role: type-shape
     origin:
       kind: agent
@@ -71118,7 +71118,7 @@ symbols:
   - id: SYM-dsh-type-posttooldecision
     title: DshPostToolDecision
     status: active
-    sourceFile: packages/dsh/src/dsh-types.ts
+    sourceFile: packages/dsh/src/dsh-types.d.ts
     symbol_role: type-shape
     origin:
       kind: agent
@@ -71127,7 +71127,7 @@ symbols:
   - id: SYM-dsh-type-events
     title: DshEvents
     status: active
-    sourceFile: packages/dsh/src/dsh-types.ts
+    sourceFile: packages/dsh/src/dsh-types.d.ts
     symbol_role: type-shape
     origin:
       kind: agent
@@ -71252,3 +71252,11 @@ symbols:
         target: TEST-host-matrix-event-script
       - type: implements
         target: REQ-one-host-event-script-run-against
+  - id: SYM-dsh-type-listeners
+    title: Listeners
+    status: active
+    sourceFile: packages/dsh/src/dsh-types.d.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T03:03:59.831Z
