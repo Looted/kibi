@@ -73143,7 +73143,7 @@ symbols:
       - type: covered_by
         target: TEST-source-analysis-v2-contract
       - type: implements
-        target: REQ-declaration-symbols
+        target: REQ-declaration-symbol-names
   - id: SYM-firm-edit-code-paired-lines
     title: pairedLines
     sourceFile: packages/cli/src/public/impact/firm-edit-code.ts

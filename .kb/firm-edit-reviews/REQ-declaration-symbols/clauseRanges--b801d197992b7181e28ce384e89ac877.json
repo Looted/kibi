@@ -4,10 +4,10 @@
   "sourceFile": "packages/plugin-treesitter/src/syntax.ts",
   "symbol": "clauseRanges",
   "verdict": "keeps",
-  "note": "It only adds line ranges to declarations already reported; which declarations are reported, and that locals are left out, is unchanged.",
+  "note": "Only its ownership record moved to the clause-counting rule; the declarations reported and the locals left out are the same.",
   "statementHash": "sha256:1bd1fe15e94e37c8b047a75f13d9cf2f8314ebe6d312326df5c8c5507b582c62",
-  "codeHash": "sha256:b79bbbf32aa3a670f720162764c052b403e9ad7cafc83a9acbb03acbcbab2250",
-  "startLine": 37,
-  "endLine": 55,
-  "recordedAt": "2026-12-25T22:41:07.578Z"
+  "codeHash": "removed",
+  "startLine": 0,
+  "endLine": 0,
+  "recordedAt": "2026-12-25T23:55:09.972Z"
 }
