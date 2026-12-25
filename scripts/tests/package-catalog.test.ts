@@ -58,6 +58,7 @@ describe("canonical package catalog", () => {
       "opencode",
       "codex",
       "cursor",
+      "openclaw",
     ]);
     expect(PUBLISHABLE_DIRS).not.toContain("zcode");
     expect(PACK_ALL_DIRS).toContain("zcode");

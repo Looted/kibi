@@ -41,6 +41,7 @@ export const packagesForPack = [
   "opencode",
   "codex",
   "cursor",
+  "openclaw",
 ] as const;
 
 export type PackedPackageName = (typeof packagesForPack)[number];

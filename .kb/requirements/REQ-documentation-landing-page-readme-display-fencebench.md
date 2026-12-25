@@ -1,6 +1,6 @@
 ---
 title: The documentation landing page and README must display the FenceBench pass-rate versus…
-status: open
+status: closed
 firmness: firm
 origin:
   kind: human
