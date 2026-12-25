@@ -13,6 +13,10 @@ import {
   withDocumentBody,
 } from "./candidate-helpers.js";
 import {
+  credentialContextLines,
+  looksLikeCredentialText,
+} from "./credential-screen.js";
+import {
   type SubjectKeyRegistry,
   claimFor,
   normalizeClaimStatement,
@@ -245,6 +249,34 @@ function requirementCandidate(
   };
 }
 
+/**
+ * What the plan says about a line it must not copy: a follow-up for the agent,
+ * a diagnostic and a suppression row, each naming the line by location only.
+ */
+export function withheldLine(location: string): {
+  readonly signal: SourceOnlySignal;
+  readonly diagnostic: string;
+  readonly suppressed: Readonly<Record<string, unknown>>;
+} {
+  return {
+    signal: {
+      kind: "req",
+      title: `Author requirement from the withheld line at ${location}`,
+      sourcePath: location,
+      confidence: 0.8,
+      evidence: [`withheld_line:${location}`],
+      reason: "credential_like",
+    },
+    diagnostic: `Requirement needs authoring at ${location}: withheld (credential_like). Read the line there and record the rule without writing the credential value.`,
+    suppressed: {
+      candidateId: "",
+      sourcePath: location,
+      entityType: "",
+      reason: "credential_like",
+    },
+  };
+}
+
 export function markdownCandidates(
   item: BootstrapEvidence,
   existingIds: ReadonlySet<string>,
@@ -254,7 +286,15 @@ export function markdownCandidates(
   const candidates: Candidate[] = [];
   const sourceOnlySignals: SourceOnlySignal[] = [];
   const diagnostics: string[] = [];
+  const suppressed: Readonly<Record<string, unknown>>[] = [];
   const relativePath = item.relativePath ?? item.label;
+  // Names the line without repeating it, so it can be read in the document.
+  const withhold = (line: number): void => {
+    const withheld = withheldLine(`${relativePath}#L${line}`);
+    sourceOnlySignals.push(withheld.signal);
+    diagnostics.push(withheld.diagnostic);
+    suppressed.push(withheld.suppressed);
+  };
   let heading: string | undefined;
   let headingLine = 0;
   let fenced = false;
@@ -263,7 +303,9 @@ export function markdownCandidates(
   // reads like a document without content.
   // Stryker disable next-line StringLiteral
   const content = item.content ?? "";
-  for (const [index, line] of content.split(/\r?\n/).entries()) {
+  const lines = content.split(/\r?\n/);
+  const heldLines = credentialContextLines(lines);
+  for (const [index, line] of lines.entries()) {
     if (/^\s*(```|~~~)/.test(line)) {
       fenced = !fenced;
       continue;
@@ -279,8 +321,14 @@ export function markdownCandidates(
     }
     const match = line.match(/^\s*#+\s*(.+)/);
     if (match?.[1]) {
-      heading = match[1].trim();
+      const text = match[1].trim();
       headingLine = index + 1;
+      if (heldLines.has(index) || looksLikeCredentialText(text)) {
+        heading = undefined;
+        withhold(headingLine);
+        continue;
+      }
+      heading = text;
       const candidate = genericHeadingCandidate(
         item,
         relativePath,
@@ -302,6 +350,10 @@ export function markdownCandidates(
     }
     const statement = normalizeClaimStatement(line);
     if (!statement || !/\b(must|shall|should)\b/i.test(statement)) continue;
+    if (heldLines.has(index) || looksLikeCredentialText(statement)) {
+      withhold(index + 1);
+      continue;
+    }
     try {
       const candidate = requirementCandidate(
         item,
@@ -348,5 +400,5 @@ export function markdownCandidates(
       });
     }
   }
-  return { candidates, sourceOnlySignals, diagnostics, suppressed: [] };
+  return { candidates, sourceOnlySignals, diagnostics, suppressed };
 }

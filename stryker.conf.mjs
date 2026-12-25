@@ -989,6 +989,9 @@ export const CLI_MUTATION_MODULES = {
   "packages/cli/src/operations/bootstrap/markdown-candidates.ts": [
     "packages/cli/tests/operations-mutation/bootstrap/markdown-candidates.test.ts",
   ],
+  "packages/cli/src/operations/bootstrap/credential-screen.ts": [
+    "packages/cli/tests/operations-mutation/bootstrap/credential-screen.test.ts",
+  ],
   "packages/cli/src/operations/migration/entity-body-context.ts": [
     "packages/cli/tests/operations-mutation/migration/entity-body-context.test.ts",
   ],
@@ -2008,6 +2011,7 @@ export const MUTATION_SHARDS = [
     "packages/cli/src/operations/bootstrap/guidance.ts",
     "packages/cli/src/operations/bootstrap/activation.ts",
     "packages/cli/src/operations/bootstrap/markdown-candidates.ts",
+    "packages/cli/src/operations/bootstrap/credential-screen.ts",
     "packages/cli/src/operations/migration/entity-body-context.ts",
     "packages/cli/src/operations/migration/kb-sources.ts",
     "packages/cli/src/operations/migration/proof-contract-claims.ts",

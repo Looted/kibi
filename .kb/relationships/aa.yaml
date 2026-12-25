@@ -538,3 +538,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-e3bb2e2caa0b
+  - type: executable_for
+    from: SYM-test-bootstrap-local-semantic-offer
+    to: TEST-bootstrap-local-semantic-offer
+    created_at: 2026-12-24T14:13:37.700Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-9948110b4f9f

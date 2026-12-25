@@ -787,3 +787,124 @@ describe("requirement statements", () => {
     });
   });
 });
+
+describe("markdownCandidates and credential lines", () => {
+  const withheld = (line: number) => ({
+    candidateId: "",
+    sourcePath: `docs/billing.md#L${line}`,
+    entityType: "",
+    reason: "credential_like",
+  });
+
+  test("withholds headings and statements that write out a credential", () => {
+    fakeStrictPlan();
+    const built = markdownCandidates(
+      doc(
+        [
+          "## Requirement rules",
+          "## Requirement notes: password = Zx9vQ2wE",
+          "The admin password must be letmein99.",
+          "Invoices must be retained for 365 days.",
+        ].join("\n"),
+      ),
+      NONE,
+      0.8,
+    );
+
+    expect(built.suppressed).toStrictEqual([withheld(2), withheld(3)]);
+    const plan = JSON.stringify(built);
+    expect(plan).not.toContain("Zx9vQ2wE");
+    expect(plan).not.toContain("letmein99");
+    expect(built.candidates.map((candidate) => candidate.title)).toStrictEqual([
+      "Invoices must be retained for 365 days.",
+    ]);
+    // The statement no longer sits under any heading.
+    expect(built.candidates[0]?.evidence).toStrictEqual([
+      "normative_statement:docs/billing.md#L4",
+    ]);
+  });
+});
+
+describe("markdownCandidates and values written away from the name", () => {
+  test("withholds the line and the heading that carry the value", () => {
+    fakeStrictPlan();
+    const built = markdownCandidates(
+      doc(
+        [
+          "## Admin password",
+          "## Admin notes Bison-Plum-85",
+          "**Password:**",
+          "Walrus-Kiwi-63 must be rotated.",
+        ].join("\n"),
+      ),
+      NONE,
+      0.8,
+    );
+    expect(built.suppressed.map((row) => row.sourcePath)).toStrictEqual(
+      [1, 2, 4].map((line) => `docs/billing.md#L${line}`),
+    );
+    expect(JSON.stringify(built)).not.toContain("Walrus-Kiwi");
+  });
+});
+
+describe("markdownCandidates and withheld follow-ups", () => {
+  test("names each withheld heading and rule by location, with no text", () => {
+    fakeStrictPlan();
+    const built = markdownCandidates(
+      doc(
+        [
+          "## Admin password Zx9vQ2wE",
+          "The admin password must be letmein99.",
+        ].join("\n"),
+      ),
+      NONE,
+      0.8,
+    );
+    const at = (line: number) => `docs/billing.md#L${line}`;
+
+    expect(built.sourceOnlySignals).toStrictEqual(
+      [1, 2].map((line) => ({
+        kind: "req",
+        title: `Author requirement from the withheld line at ${at(line)}`,
+        sourcePath: at(line),
+        confidence: 0.8,
+        evidence: [`withheld_line:${at(line)}`],
+        reason: "credential_like",
+      })),
+    );
+    expect(built.diagnostics).toStrictEqual(
+      [1, 2].map(
+        (line) =>
+          `Requirement needs authoring at ${at(line)}: withheld (credential_like). Read the line there and record the rule without writing the credential value.`,
+      ),
+    );
+  });
+});
+
+describe("markdownCandidates and credential tables", () => {
+  test("withholds the body rows of a table of accounts and passwords", () => {
+    fakeStrictPlan();
+    const built = markdownCandidates(
+      doc(
+        [
+          "## Requirement rules",
+          "| user | pass | note |",
+          "|---|---|---|",
+          "| ops | Ember-Lynx-3 | must be rotated |",
+        ].join("\n"),
+      ),
+      NONE,
+      0.8,
+    );
+
+    expect(built.suppressed).toStrictEqual([
+      {
+        candidateId: "",
+        sourcePath: "docs/billing.md#L4",
+        entityType: "",
+        reason: "credential_like",
+      },
+    ]);
+    expect(JSON.stringify(built)).not.toContain("Ember-Lynx-3");
+  });
+});

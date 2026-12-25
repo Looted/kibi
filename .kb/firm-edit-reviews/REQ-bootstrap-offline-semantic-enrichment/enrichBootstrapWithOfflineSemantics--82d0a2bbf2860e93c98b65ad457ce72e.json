@@ -4,11 +4,11 @@
   "sourceFile": "packages/cli/src/operations/bootstrap/semantic-enrichment.ts",
   "symbol": "enrichBootstrapWithOfflineSemantics",
   "verdict": "keeps",
-  "note": "Enrichment still runs only for active offline replace or augment providers and still strips networked providers; shadow-only bindings no longer turn it on, since shadow results never change canonical output.",
+  "note": "Candidates and signals with text are still enriched by the active offline providers and networked providers are still stripped; withheld lines and their textless follow-ups are not handed to providers.",
   "statementHash": "sha256:b32175b52cbe2d984634a7a590d47efaf5bc15d4af6204d5107e058e33f7f2df",
-  "codeHash": "sha256:29113e0d5a035e75ce577a52a8cfcbb8a200f2342565229068ff2e502bea81e8",
-  "startLine": 617,
-  "endLine": 1302,
-  "codeLines": 683,
-  "recordedAt": "2026-12-23T09:32:09.679Z"
+  "codeHash": "sha256:8f1df5966f487b45353160dc95cce0e57e0bc81021423c13aad9761c6e4e586c",
+  "startLine": 625,
+  "endLine": 1324,
+  "codeLines": 696,
+  "recordedAt": "2026-12-24T19:55:50.704Z"
 }

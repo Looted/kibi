@@ -316,51 +316,59 @@ describe("reference plugin offer", () => {
 });
 
 describe("offline semantic and onboarding plugin offers", () => {
-  test("offers @getkibi/plugin-local-semantic for dedicated doc directories or >=2 repo Markdown docs, ignoring .kb, documentation, and build/vendor dirs", async () => {
-    // Dedicated doc paths (single doc is enough)
-    for (const dedicated of [
-      "docs/guide.md",
-      "doc/overview.MD",
-      "specs/api.md",
-      "spec/v1.md",
-      "specifications/auth.md",
-      "specification/auth.md",
-      "adr/001.md",
-      "adrs/001.md",
-      "decisions/001.md",
-      "decision/001.md",
-      "architecture/system.md",
-      "rfcs/001.md",
-      "rfc/001.md",
-      "ADR-001.md",
-      "sub/SPEC-auth.md",
-      "sub/RFC-rate.md",
-    ]) {
-      const offers = await pluginOffers(context({}), [dedicated, "src/a.ts"]);
-      expect(offers).toStrictEqual([
-        {
-          package: "@getkibi/plugin-local-semantic",
-          capability: "kibi.semantic-classifier.v1",
-          mode: "replace",
-          alsoActivate: {
-            "kibi.vocabulary-alignment.v1": "augment",
-            "kibi.property-alignment.v1": "augment",
-            "kibi.ontology-pack.v1": "augment",
-          },
-          reason:
-            "1 repository documentation file(s) found for offline semantic classification, vocabulary/property alignment, and 78-schema ontology matching",
-          fileCount: 1,
-          evidence: [dedicated],
-        },
-      ]);
-    }
+  const PROSE = [
+    "docs/a.md",
+    "docs/b.MD",
+    "specs/c.md",
+    "adr/001.md",
+    "NOTES.md",
+  ];
 
-    // Typed KB and ignored artifact dirs never count as repo docs or code
-    const ignoredOnly = [
+  test("offers @getkibi/plugin-local-semantic from five prose Markdown documents on", async () => {
+    expect(await pluginOffers(context({}), PROSE.slice(0, 4))).toStrictEqual(
+      [],
+    );
+    const six = [...PROSE, "docs/security-model.md"];
+    expect(await pluginOffers(context({}), six)).toStrictEqual([
+      {
+        package: "@getkibi/plugin-local-semantic",
+        capability: "kibi.semantic-classifier.v1",
+        mode: "replace",
+        alsoActivate: {
+          "kibi.vocabulary-alignment.v1": "augment",
+          "kibi.property-alignment.v1": "augment",
+          "kibi.ontology-pack.v1": "augment",
+        },
+        reason:
+          "6 prose documentation file(s) found for offline semantic classification, vocabulary/property alignment, and 78-schema ontology matching",
+        fileCount: 6,
+        evidence: PROSE,
+      },
+    ]);
+  });
+
+  test("does not count boilerplate, the typed KB, or vendored and build Markdown", async () => {
+    const ignored = [
       "README.md",
+      "packages/api/README.zh-CN.md",
+      "CHANGELOG.md",
+      "packages/api/changelog.md",
+      "LICENSE.md",
+      "LICENCE-MIT.md",
+      "CONTRIBUTING.md",
+      "CODE_OF_CONDUCT.md",
+      "SECURITY.md",
+      "docs/SECURITY.de.md",
+      "docs/SECURITY.pt-BR.md",
+      "AGENTS.md",
+      "CLAUDE.md",
+      "packages/api/GEMINI.md",
+      ".changeset/blue-cat.md",
+      ".github/PULL_REQUEST_TEMPLATE.md",
+      ".git/info/notes.md",
       ".kb/requirements/REQ-a.md",
       "documentation/requirements/REQ-b.md",
-      "node_modules/pkg/README.md",
+      "node_modules/pkg/guide.md",
       "dist/docs/a.md",
       "build/docs/a.md",
       "coverage/docs/a.md",
@@ -372,60 +380,27 @@ describe("offline semantic and onboarding plugin offers", () => {
       "venv/docs/a.md",
       "target/docs/a.md",
       "docs/not-markdown.txt",
+      "docs/a.md.bak",
     ];
-    expect(await pluginOffers(context({}), ignoredOnly)).toStrictEqual([]);
-    expect(
-      await pluginOffers(context({}), [
-        "ADR.md",
-        "docs/a.md.bak",
-        "ADR-001.txt",
-      ]),
-    ).toStrictEqual([]);
-
-    // Exact boundary: 2 non-dedicated repo Markdown files trigger local-semantic; nested documentation/ outside root is kept
-    expect(
-      (await pluginOffers(context({}), ["README.md", "CONTRIBUTING.md"])).map(
-        (o) => o.package,
-      ),
-    ).toStrictEqual(["@getkibi/plugin-local-semantic"]);
-    expect(
-      (
-        await pluginOffers(context({}), [
-          "packages/api/documentation/guide.md",
-          "README.md",
-        ])
-      )[0]?.fileCount,
-    ).toBe(2);
-
-    // >= 2 non-dedicated repo Markdown files trigger local-semantic; >5 caps evidence at 5
-    const sixDocs = [
-      "README.md",
-      "CONTRIBUTING.md",
-      "SECURITY.md",
-      "DESIGN.md",
-      "NOTES.md",
-      "FAQ.md",
-    ];
-    expect(await pluginOffers(context({}), sixDocs)).toStrictEqual([
-      {
-        package: "@getkibi/plugin-local-semantic",
-        capability: "kibi.semantic-classifier.v1",
-        mode: "replace",
-        alsoActivate: {
-          "kibi.vocabulary-alignment.v1": "augment",
-          "kibi.property-alignment.v1": "augment",
-          "kibi.ontology-pack.v1": "augment",
-        },
-        reason:
-          "6 repository documentation file(s) found for offline semantic classification, vocabulary/property alignment, and 78-schema ontology matching",
-        fileCount: 6,
-        evidence: sixDocs.slice(0, 5),
-      },
+    expect(await pluginOffers(context({}), ignored)).toStrictEqual([]);
+    const [offer] = await pluginOffers(context({}), [...ignored, ...PROSE]);
+    expect(offer?.fileCount).toBe(5);
+    // A name that only starts like a community file is prose.
+    const [lookalike] = await pluginOffers(context({}), [
+      "docs/security.md-handling.md",
+      ...PROSE.slice(0, 4),
     ]);
+    expect(lookalike?.fileCount).toBe(5);
+    // A nested documentation/ directory is not the typed KB.
+    const [nested] = await pluginOffers(context({}), [
+      "packages/api/documentation/guide.md",
+      ...PROSE.slice(0, 4),
+    ]);
+    expect(nested?.fileCount).toBe(5);
   });
 
   test("suppresses @getkibi/plugin-local-semantic when configured, declined, or when @getkibi/plugin-jev is configured or declined", async () => {
-    const files = ["docs/spec.md"];
+    const files = PROSE;
     for (const kibi of [
       { plugins: [{ package: "@getkibi/plugin-local-semantic" }] },
       { declinedPlugins: ["@getkibi/plugin-local-semantic"] },
@@ -442,6 +417,8 @@ describe("offline semantic and onboarding plugin offers", () => {
       "docs/spec.md",
       "docs/arch.md",
       "docs/extra.md",
+      "docs/api.md",
+      "docs/ops.md",
       "src/a.ts",
       "src/b.py",
       "src/c.rs",
@@ -459,8 +436,8 @@ describe("offline semantic and onboarding plugin offers", () => {
       capability: "kibi.onboarding-harvester.v1",
       mode: "augment",
       reason:
-        "3 documentation and 4 code/test file(s) found for offline onboarding span harvesting and code/test linking",
-      fileCount: 7,
+        "5 documentation and 4 code/test file(s) found for offline onboarding span harvesting and code/test linking",
+      fileCount: 9,
       evidence: [
         "docs/spec.md",
         "docs/arch.md",
@@ -474,7 +451,7 @@ describe("offline semantic and onboarding plugin offers", () => {
     expect(
       (
         await pluginOffers(context({}), [
-          "docs/spec.md",
+          ...PROSE,
           "src/only-one.ts",
           "src/backup.ts.bak",
           "vendor/two.ts",
@@ -490,7 +467,7 @@ describe("offline semantic and onboarding plugin offers", () => {
       context({
         kibi: { plugins: [{ package: "@getkibi/plugin-local-semantic" }] },
       }),
-      ["docs/spec.md", "src/a.ts", "tests/a.test.ts"],
+      [...PROSE, "src/a.ts", "tests/a.test.ts"],
     );
     expect(withLocalSemantic.map((o) => o.package)).toStrictEqual([
       "@getkibi/plugin-onboarding",
@@ -503,7 +480,7 @@ describe("offline semantic and onboarding plugin offers", () => {
       expect(
         (
           await pluginOffers(context({ kibi }), [
-            "docs/spec.md",
+            ...PROSE,
             "src/a.ts",
             "tests/a.test.ts",
           ])
@@ -535,7 +512,7 @@ describe("offline semantic and onboarding plugin offers", () => {
       "cs",
     ]) {
       const res = await pluginOffers(context({}), [
-        "docs/spec.md",
+        ...PROSE,
         `a.${ext}`,
         `b.${ext.toUpperCase()}`,
       ]);

@@ -75,22 +75,26 @@ describe("kb_plan_bootstrap CLI route with offline semantic & onboarding plugins
           "Permanent session cookies must be retained for 30 days.",
           "Temporary session cookies must be enabled.",
           "Permanent session cookies must be disabled.",
-          "Admin API tokens must be retained for 1 days.",
-          "Readonly API tokens must be disabled.",
-          "Authentication tokens must be enabled.",
-          "Auth tokens must be retained for 2 days.",
+          "Admin API quotas must be retained for 1 days.",
+          "Readonly API quotas must be disabled.",
+          "Configuration snapshots must be enabled.",
+          "Config snapshots must be retained for 2 days.",
           "Financial tax invoices must be retained for 365 days.",
           "Guest users must not export billing customer data.",
           "Outbound webhook signatures expire after 300 seconds and return HTTP 401.",
           "",
           "## Notes",
           "Currently legacy internal healthhooks bypass signature verification in staging.",
+          "Currently the staging dashboard uses login = webhookadmin",
           "",
           "## Open Questions",
           "TODO: decide whether replay tolerance should be configurable per enterprise tenant?",
           "",
         ].join("\n"),
       );
+      // Local semantics is offered only from five prose documents on.
+      for (const name of ["delivery", "retries", "billing", "operations"])
+        write(`docs/${name}.md`, `# ${name}\n`);
       write(
         "src/webhooks/policy.ts",
         [
@@ -309,6 +313,8 @@ describe("kb_plan_bootstrap CLI route with offline semantic & onboarding plugins
       expect(enrichedJson.status).toBe("success");
       expect(enrichedJson.data.status).toBe("ready");
       expect(fs.existsSync(netMarkerPath)).toBe(false);
+      // A documentation line that writes a credential never reaches the plan.
+      expect(JSON.stringify(enrichedJson)).not.toContain("webhookadmin");
 
       const allCandidateEvidence = enrichedJson.data.candidates.flatMap(
         (c) => c.evidence,
@@ -319,13 +325,13 @@ describe("kb_plan_bootstrap CLI route with offline semantic & onboarding plugins
         "possible_restatement:REQ-webhook-replay-window",
       );
 
-      // Intra-batch subject convergence (webhooks.auth_tokens -> webhooks.authentication_tokens)
+      // Intra-batch subject convergence (webhooks.config_snapshots -> webhooks.configuration_snapshots)
       // while never cross-swapping exact matches (Temporary vs Permanent session cookies)
-      // or collapsing sibling qualifiers (Admin vs Readonly API tokens)!
+      // or collapsing sibling qualifiers (Admin vs Readonly API quotas)!
       expect(
         enrichedJson.data.diagnostics.some((d) =>
           d.includes(
-            "converged subject webhooks.auth_tokens -> webhooks.authentication_tokens",
+            "converged subject webhooks.config_snapshots -> webhooks.configuration_snapshots",
           ),
         ),
       ).toBe(true);
@@ -341,18 +347,18 @@ describe("kb_plan_bootstrap CLI route with offline semantic & onboarding plugins
       const subjectKeysInPlan = new Set(
         propFactsInPlan.map((p) => p.subject_key as string),
       );
-      expect(subjectKeysInPlan.has("webhooks.authentication_tokens")).toBe(
+      expect(subjectKeysInPlan.has("webhooks.configuration_snapshots")).toBe(
         true,
       );
-      expect(subjectKeysInPlan.has("webhooks.auth_tokens")).toBe(false);
+      expect(subjectKeysInPlan.has("webhooks.config_snapshots")).toBe(false);
       expect(subjectKeysInPlan.has("webhooks.temporary_session_cookies")).toBe(
         true,
       );
       expect(subjectKeysInPlan.has("webhooks.permanent_session_cookies")).toBe(
         true,
       );
-      expect(subjectKeysInPlan.has("webhooks.admin_api_tokens")).toBe(true);
-      expect(subjectKeysInPlan.has("webhooks.readonly_api_tokens")).toBe(true);
+      expect(subjectKeysInPlan.has("webhooks.admin_api_quotas")).toBe(true);
+      expect(subjectKeysInPlan.has("webhooks.readonly_api_quotas")).toBe(true);
       expect(subjectKeysInPlan.has("webhooks.financial_tax_invoices")).toBe(
         true,
       );

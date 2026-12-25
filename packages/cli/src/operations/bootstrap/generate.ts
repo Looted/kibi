@@ -596,6 +596,7 @@ export async function executePlanBootstrap(
       ...selected.suppressed,
       ...claimed.suppressed,
       ...built.suppressed,
+      ...enriched.suppressed,
       ...ignored,
     ],
     expected,

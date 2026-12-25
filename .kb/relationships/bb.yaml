@@ -734,3 +734,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-36461d9d236d
+  - type: implements
+    from: SYM-bootstrap-markdown-candidates-withheld-line
+    to: REQ-bootstrap-planning-list-credential-lines-by-location
+    created_at: 2026-12-24T19:54:34.895Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-9e5f8b151cb5
+  - type: covered_by
+    from: SYM-bootstrap-markdown-candidates-withheld-line
+    to: TEST-bootstrap-credential-lines
+    created_at: 2026-12-24T19:54:34.930Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-f2c3aedc6029

@@ -804,3 +804,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-ed177936e287
+  - type: assumes
+    from: SCEN-bootstrap-credential-lines
+    to: FACT-PROP-bootstrap-credential-lines-not-copied
+    created_at: 2026-12-24T19:53:49.971Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-8b2ba571efe7

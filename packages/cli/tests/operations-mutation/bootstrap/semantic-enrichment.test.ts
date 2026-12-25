@@ -1205,6 +1205,15 @@ describe("enrichBootstrapWithOfflineSemantics", () => {
               "",
               "Admin access is limited to the operations rota each week.",
               "",
+              "| user | pass |",
+              "|---|---|",
+              "| ops | amber-lynx is the shared one for the hosts |",
+              "",
+              "## Access tokens",
+              "### Zone Bison-Plum-85",
+              "The rota is published every single week.",
+              "The fallback stays Teal-Crane-41 until May.",
+              "",
             ].join("\n"),
             data: {},
           },
@@ -1214,10 +1223,27 @@ describe("enrichBootstrapWithOfflineSemantics", () => {
     expect(seenSpans).toEqual([
       "The archive bucket keeps files under ReleaseArchiveStorageFolder forever.",
       "Release builds are published from the master branch nightly.",
-      "Rotate the signing secret whenever a maintainer leaves the team.",
       "Admin access is limited to the operations rota each week.",
+      "The rota is published every single week.",
     ]);
-    expect(seenHeadings).toEqual(["Setup", "Setup", "Setup", undefined]);
+    // A heading that carries a value under a withheld one is not quoted.
+    expect(seenHeadings).toEqual(["Setup", "Setup", undefined, undefined]);
+    // Each line kept from the harvester is named by its location only; a rule
+    // line is left to the planner, which names it itself.
+    expect(res.suppressed.map((row) => row.reason)).toEqual(
+      res.suppressed.map(() => "credential_like"),
+    );
+    expect(res.builtSignals.map((signal) => signal.sourcePath)).toEqual(
+      res.suppressed.map((row) => String(row.sourcePath)),
+    );
+    expect(res.suppressed.length).toBeGreaterThan(5);
+    expect(res.diagnostics).toEqual(
+      expect.arrayContaining(
+        res.suppressed.map((row) =>
+          expect.stringContaining(`needs authoring at ${row.sourcePath}:`),
+        ),
+      ),
+    );
     const plan = JSON.stringify(res);
     for (const secret of [
       token,
@@ -1229,9 +1255,108 @@ describe("enrichBootstrapWithOfflineSemantics", () => {
       "letmein",
       "B9xY7zQ3kLm2Pq8RsT4v",
       "DB_PASS=",
+      "Bison-Plum-85",
+      "Teal-Crane-41",
     ]) {
       expect(plan).not.toContain(secret);
     }
+  });
+
+  it("keeps every line that names a credential out of the harvest", async () => {
+    const leaks = [
+      "Currently the door passcode is 90210 for everyone.",
+      "The service passcode was rotated to Zx9vQ2wE last week.",
+      "Currently the voicemail PIN: 4821 is shared by the team.",
+      "The alarm pin code is 773311 on every floor.",
+      "Staging terminals accept PIN 4821 for the operator.",
+      "Currently the staging box uses login = admin",
+      "The router login is admin / hunter2 for now.",
+      "The **login:** `admin/letmein` works on staging.",
+      "Currently the kiosk login is operator7 everywhere.",
+      "The mirror account uses pw: x for uploads.",
+      "Currently the database_pw=swordfish on test hosts.",
+      "Currently the old server pwd is swordfish there.",
+      "The registry file holds _auth=dXNlcjpsZXRtZWlu",
+      "Currently the proxy auth = deploy:letmein on staging.",
+      "Send the header auth: Bearer abc123def456 to it.",
+    ];
+    const prose = [
+      "Pin the version in package.json before publishing.",
+      "Currently we pin 3 dependencies to exact versions.",
+      "The login page redirects to a callback afterwards.",
+      "Currently the login page is required on older browsers.",
+      "Run pw commands from the Playwright CLI only.",
+      "Currently OAuth2 runs through the company identity provider.",
+      "The GPIO pin 13 drives the status light on boards.",
+      "The mapping: 4821 rows are imported every night.",
+    ];
+    const seen: string[] = [];
+    const stubPlugin = validateKibiPlugin({
+      apiVersion: "kibi.plugin.v1",
+      id: "stub-onboarding-screen",
+      version: "0.1.0",
+      permissions: { network: false, metered: false, secrets: [] },
+      capabilities: {
+        onboardingHarvester: {
+          id: "stub-onboarding-screen.harvester",
+          model: "klom-v1-int8",
+          harvest(input: HarvestOnboardingInput) {
+            for (const span of input.docSpans ?? []) seen.push(span.text);
+            return {
+              docDecisions: [],
+              symbolDecisions: [],
+              testDecisions: [],
+            };
+          },
+        },
+      },
+    });
+    const registry = createCapabilityRegistry({
+      workspaceRoot: "/ws",
+      projectConfig: {
+        plugins: [
+          {
+            package: "@getkibi/plugin-onboarding",
+            capabilities: {
+              [ONBOARDING_HARVESTER_CAPABILITY_ID]: { mode: "replace" },
+            },
+          },
+        ],
+      },
+      loadPlugin: async () =>
+        ({
+          packageName: "@getkibi/plugin-onboarding",
+          plugin: stubPlugin,
+        }) as unknown as LoadedPlugin,
+    });
+    await enrichBootstrapWithOfflineSemantics(
+      {
+        workspaceRoot: "/ws",
+        ensurePlugins: async () => registry,
+      } as unknown as OperationContext,
+      {
+        builtCandidates: [],
+        claimedCandidates: [],
+        builtSignals: [],
+        claimedSignals: [],
+        existingRequirements: [],
+        includeGenericMarkdown: true,
+        evidence: [
+          {
+            provider: "generic_repo_docs",
+            kind: "generic_markdown",
+            label: "docs/access.md",
+            relativePath: "docs/access.md",
+            content: [...leaks, ...prose].join("\n"),
+            data: {},
+          },
+        ],
+      },
+    );
+    const normalized = (line: string) =>
+      seen.some((text) => line.includes(text.replace(/[.]$/, "")));
+    expect(leaks.filter(normalized)).toEqual([]);
+    expect(seen).toHaveLength(prose.length);
   });
 
   it("redacts source literals from code-invariant facts and skips credential-like constants", async () => {

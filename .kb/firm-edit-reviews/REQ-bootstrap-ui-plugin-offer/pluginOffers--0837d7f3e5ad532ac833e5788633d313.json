@@ -4,11 +4,11 @@
   "sourceFile": "packages/cli/src/operations/bootstrap/plugin-offers.ts",
   "symbol": "pluginOffers",
   "verdict": "keeps",
-  "note": "pluginOffers keeps @getkibi/plugin-ui component detection, suppresses activated or declined plugins across all offers including @getkibi/plugin-local-semantic and @getkibi/plugin-onboarding, and leaves bare-package declinedPlugins validation intact.",
+  "note": "Only the documents counted for the local-semantic and onboarding offers changed; the UI offer on production component files, the skip of activated or declined plugins and config validation are unchanged.",
   "statementHash": "sha256:470dbad486451ed412cb66dfba89f0109b1650810edcd823a9fda8cb965848f1",
-  "codeHash": "sha256:51868c55d7e58ff324ed080ef4c0188c4847b35fcc666103988a1eedc34b39a2",
-  "startLine": 114,
-  "endLine": 245,
-  "codeLines": 127,
-  "recordedAt": "2026-12-22T11:29:32.677Z"
+  "codeHash": "sha256:3387261b92f68d57e404c9a61ec0f464208e38b664ef8dc5c2b7d32dc4e6bfb2",
+  "startLine": 135,
+  "endLine": 262,
+  "codeLines": 123,
+  "recordedAt": "2026-12-24T14:52:12.431Z"
 }

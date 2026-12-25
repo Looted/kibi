@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-bootstrap-offline-semantic-enrichment",
+  "sourceFile": "packages/cli/src/operations/bootstrap/markdown-candidates.ts",
+  "symbol": "withheldLine",
+  "verdict": "not_applicable",
+  "note": "This function only builds the location-only follow-up records for a withheld line; it does not select, run or strip capability providers.",
+  "statementHash": "sha256:b32175b52cbe2d984634a7a590d47efaf5bc15d4af6204d5107e058e33f7f2df",
+  "codeHash": "sha256:f4c842b20517c9e33d5a1c9e724767bb35f266d6aabd0dc9be5350cc94fde36f",
+  "recordedAt": "2026-12-24T19:55:47.251Z"
+}
