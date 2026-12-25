@@ -65,7 +65,7 @@ On the 600 tasks of [DolphinBench](https://dolphinbench.ai), which scores memory
 
 <img src="assets/benchmarks-dolphinbench.png" width="820" alt="Scatter plot of DolphinBench action accuracy versus total run cost (log scale): Kibi 91.8% (551/600) at an estimated $22; official leaderboard runs: Mem0 70.7% ($96), Hindsight 69.5% ($85), Honcho 68.5% ($143), built-in memory 65.7% ($61), Supermemory 59.2% ($346).">
 
-<sub>Not a like-for-like comparison. Kibi's run is ours, not a leaderboard submission: OpenCode with a local Qwen model, 577 fact-bearing sessions ingested, graded by a local Qwen judge, with cost estimated at $0.06/$0.36 per million input/output tokens. The other systems are the official leaderboard's best runs, on GPT-5.6 Luna with the Hermes harness and the official grading.</sub>
+<sub>Not a like-for-like comparison. Kibi's run is ours, not a leaderboard submission: OpenCode with a local Qwen model and our own harness, 577 fact-bearing sessions ingested, one attempt per task. Its judge was the same local model as the agent, while the leaderboard rows use the official GPT-5.6 Sol judge; checks that never reached the judge were scored as fails. The harness instructions were tuned on earlier spikes that used some of these tests, and a few example search phrases in them also appear in 8 task prompts (no answers). Kibi's cost is an estimate for a local model at an assumed $0.06/$0.36 per million input/output tokens; the other costs are the leaderboard's API bills for its best runs on GPT-5.6 Luna with the Hermes harness.</sub>
 
 ## Quick start
 

@@ -69611,6 +69611,8 @@ symbols:
       - type: covered_by
         target: TEST-docs-site-pages
       - type: implements
+        target: REQ-documentation-landing-page-display-fencebench-pass
+      - type: implements
         target: REQ-documentation-landing-page-readme-display-fencebench
   - id: SYM-benchmarks-chart-benchmarks-outcomes-chart-svg
     title: benchmarksOutcomesChartSvg
