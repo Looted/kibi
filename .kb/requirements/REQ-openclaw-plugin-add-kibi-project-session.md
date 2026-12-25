@@ -4,6 +4,8 @@ status: open
 firmness: default
 origin:
   kind: agent
+  ref: 'Maintainer approved the statement as worded on 2026-12-25: "Approved"'
+  approved_by: maintainer
   recorded_at: '2026-12-25T01:43:10.312Z'
 rationale: One OpenClaw Gateway serves an agent that works across many repositories and one Kibi MCP server, so a call has to say which project it is about.
 semantic_text: The OpenClaw plugin must add the Kibi project of the session's last tool call that named one as workspaceRoot to a Kibi MCP call that carries none.

@@ -4,6 +4,8 @@ status: open
 firmness: default
 origin:
   kind: agent
+  ref: 'Maintainer approved the statement as worded on 2026-12-25: "Approved"'
+  approved_by: maintainer
   recorded_at: '2026-12-25T01:44:38.527Z'
 rationale: The agent meets the rules of a project only when the plugin puts them beside the calls that touch it.
 semantic_text: The OpenClaw plugin must add the session brief once per Kibi project per session and the requirements linked to an edited file to the tool result.

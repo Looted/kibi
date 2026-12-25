@@ -4,6 +4,8 @@ status: open
 firmness: default
 origin:
   kind: agent
+  ref: 'Maintainer approved the statement as worded on 2026-12-25: "Approved"'
+  approved_by: maintainer
   recorded_at: '2026-12-25T01:45:17.518Z'
 rationale: A session can change several repositories, and a separate revision for each would loop the agent.
 semantic_text: At the end of a turn the OpenClaw plugin must give one reminder that covers every Kibi project of the session with source edits no impact check covered.
