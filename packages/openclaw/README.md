@@ -22,7 +22,8 @@ project are left alone.
   that had side effects, so the reminder is also added to the session's next
   prompt while the files stay unchecked. A `kibi check` that `exec` leaves
   running counts once it exits with 0, read from the `process` result or from
-  the turn OpenClaw starts when the command ends.
+  the turn OpenClaw starts when the command ends (the first command that turn
+  reports).
 
 It only warns. It never blocks a call or asks for approval; the commit gate
 (`kibi check --staged`) is what blocks.

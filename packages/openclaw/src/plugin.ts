@@ -564,16 +564,21 @@ export function trackYielded(
   }
 }
 
-/** The header OpenClaw gives each command in an exec completion turn. */
+/**
+ * The first header of an exec completion turn, in every form OpenClaw 2026.12.20
+ * writes one: bare, `:`, `with no output.`, and the two for a shortened output.
+ */
 const EXEC_COMPLETION =
-  /^Exec (completed|failed) \(([^\s(),]{1,8}), (code \d+|signal \S+|unknown exit code), [^()\n]*\)(?::| with no output\.)?$/gm;
+  /^\[OpenClaw exec completion\]\nExec (completed|failed) \(([^\s(),]{1,8}), (code \d+|signal \S+|unknown exit code), [^()\n]*\)(?::|, last \d+ of \d+ output chars(?: \(process log has the rest\))?:| with no output\.)?(?=\n|$)/;
 
 /**
- * Settles the yielded commands a completion turn reports. OpenClaw wakes the
- * session with text only, naming a command by the first 8 characters of its
- * process id, so the text is read only when the host marks the turn as coming
- * from `exec`, a name must match one command of the launching run, and any
- * line reporting it as not passed wins (command output is part of the text).
+ * Settles the yielded command a completion turn reports first. OpenClaw wakes
+ * the session with text only: one entry per finished command, a header and then
+ * its raw output, joined by newlines. Output can hold a line that reads like a
+ * header, so only the header that opens the turn is known to be OpenClaw's; a
+ * command batched behind another stays owed. The text is read only when the
+ * host marks the turn as coming from `exec`, and the header's 8 characters of
+ * the process id must match one command of the launching run.
  */
 export function settleCompletions(
   state: PluginState,
@@ -584,21 +589,15 @@ export function settleCompletions(
   const source = context?.inputProvenance;
   if (!session || source?.kind !== "internal_system") return;
   if (source.sourceTool !== "exec") return;
-  const passed = new Map<string, boolean>();
-  for (const [, verb, name, exit] of (event.prompt ?? "").matchAll(
-    EXEC_COMPLETION,
-  )) {
-    const ok = verb === "completed" && exit === "code 0";
-    passed.set(name as string, ok && passed.get(name as string) !== false);
-  }
-  for (const [name, ok] of passed) {
-    const named = [...session.yielded].filter(
-      ([id, { runId }]) => id.slice(0, 8) === name && runId === source.runId,
-    );
-    if (named.length === 1) {
-      settleYielded(state, session, named[0]?.[0] as string, ok);
-    }
-  }
+  const header = EXEC_COMPLETION.exec(event.prompt ?? "");
+  if (!header) return;
+  const [, verb, name, exit] = header;
+  const named = [...session.yielded].filter(
+    ([id, { runId }]) => id.slice(0, 8) === name && runId === source.runId,
+  );
+  if (named.length !== 1) return;
+  const passed = verb === "completed" && exit === "code 0";
+  settleYielded(state, session, named[0]?.[0] as string, passed);
 }
 
 /** The requirements linked to each file an edit changed. */
