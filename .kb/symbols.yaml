@@ -71523,6 +71523,48 @@ symbols:
     origin:
       kind: agent
       recorded_at: 2026-12-25T01:12:56.440Z
+  - id: SYM-host-api-prompt-build-event
+    title: PromptBuildEvent
+    status: active
+    sourceFile: packages/openclaw/src/plugin.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T12:58:55.518Z
+  - id: SYM-plugin-yielded-exec
+    title: YieldedExec
+    status: active
+    sourceFile: packages/openclaw/src/plugin.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T12:59:02.787Z
+  - id: SYM-plugin-track-yielded
+    title: trackYielded
+    status: active
+    sourceFile: packages/openclaw/src/plugin.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T13:00:41.061Z
+    relationships:
+      - type: covered_by
+        target: TEST-openclaw-plugin-warnings-and-reminders
+      - type: implements
+        target: REQ-when-files-stop-reminder-still-unchecked
+  - id: SYM-plugin-settle-completions
+    title: settleCompletions
+    status: active
+    sourceFile: packages/openclaw/src/plugin.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T13:00:46.815Z
+    relationships:
+      - type: covered_by
+        target: TEST-openclaw-plugin-warnings-and-reminders
+      - type: implements
+        target: REQ-when-files-stop-reminder-still-unchecked
   - id: SYM-declarations-is-declaration-language
     title: isDeclarationLanguage
     status: active
