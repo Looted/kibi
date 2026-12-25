@@ -26,8 +26,8 @@
     },
     {
       "path": "SBOM.spdx.json",
-      "bytes": 18607,
-      "sha256": "e0c4fbdb21849b33b9ef0222d44f45784ab27daed96972bb28581fb9ffabc308"
+      "bytes": 16927,
+      "sha256": "8e48c0f8b5058d669646319cb253176b6587b0a9694c6a2f56ef02e7bad24b17"
     },
     {
       "path": "THIRD_PARTY_NOTICES.md",

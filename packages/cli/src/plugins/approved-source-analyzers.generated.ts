@@ -6,7 +6,7 @@ export const qualifiedSourceAnalyzers = [
     version: "6.0.1",
     files: {
       "SBOM.spdx.json":
-        "e0c4fbdb21849b33b9ef0222d44f45784ab27daed96972bb28581fb9ffabc308",
+        "8e48c0f8b5058d669646319cb253176b6587b0a9694c6a2f56ef02e7bad24b17",
       "THIRD_PARTY_NOTICES.md":
         "881dba5faf3e158e91532d4a315b23b87fc31d96545ef13cee9e37ea79c7b239",
       "assets/queries/bash.scm":
@@ -92,7 +92,7 @@ export const qualifiedSourceAnalyzers = [
       "dist/syntax.js":
         "19b3cf95b41545dfd170453b4a3c0d53c021df4884342b07a15353120df7ad17",
       "integrity.json":
-        "3b7386aa43630bef1532fa1320f1474a25ccdc9423065c5809d9f9d29b58f3d4",
+        "c863c46da69ab4611cffff2b28327099130c8859b9a301f7b57d3facccc30eef",
       "licenses/web-tree-sitter-MIT.txt":
         "c5cfb43042b6b72045f4ba997834d0a7786d2793d91680868b5815b39f14fc78",
       "package.json":
