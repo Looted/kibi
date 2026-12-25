@@ -650,3 +650,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-a2e857179444
+  - type: implements
+    from: SYM-credential-values-is-strong-secret
+    to: REQ-bootstrap-planning-list-credential-lines-by-location
+    created_at: 2026-12-25T04:46:40.684Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-6086eee23de2
+  - type: covered_by
+    from: SYM-credential-values-is-strong-secret
+    to: TEST-bootstrap-credential-lines
+    created_at: 2026-12-25T04:46:40.715Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-a7edcb20d24e
