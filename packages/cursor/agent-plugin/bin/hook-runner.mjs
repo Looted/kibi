@@ -13794,7 +13794,7 @@ function proposedContent(absolutePath, toolInput) {
   return text;
 }
 var PATCH_SECTION_HEADER = /^\*\*\* (Update|Add|Delete) File: (.+)$/;
-function patchLinesFor(toolInput, relativePath) {
+function patchLinesFor(workspaceRoot, toolInput, relativePath) {
   const target = normalizeWorkspacePath(relativePath);
   const found = { added: [], removed: [], sections: [] };
   let matched = false;
@@ -13804,7 +13804,7 @@ function patchLinesFor(toolInput, relativePath) {
     for (const line of patch.split(/\r?\n/)) {
       const header = PATCH_SECTION_HEADER.exec(line.trim());
       if (header?.[1] && header[2]) {
-        current = normalizeWorkspacePath(header[2]);
+        current = toWorkspacePath(workspaceRoot, header[2])?.relative;
         if (current === target) {
           matched = true;
           currentSection = {
@@ -13907,7 +13907,7 @@ function levelChangeOfEdit(workspaceRoot, relativePath, toolInput) {
   if (after !== undefined) {
     to = levelInJson(after, settings);
   } else {
-    const lines = patchLinesFor(toolInput, normalized);
+    const lines = patchLinesFor(workspaceRoot, toolInput, normalized);
     if (lines === undefined)
       return;
     const patched = applyPatchToText(readText6(absolutePath), lines);
@@ -14051,7 +14051,7 @@ function evidenceLoweringOfEdit(workspaceRoot, relativePath, toolInput) {
     const to = proposed === undefined ? "unverified" : floorOfDocument(proposed);
     return lowering(requirementId, from, to);
   }
-  const lines = patchLinesFor(toolInput, normalized);
+  const lines = patchLinesFor(workspaceRoot, toolInput, normalized);
   if (lines === undefined)
     return;
   const patched = applyPatchToText(currentText, lines);

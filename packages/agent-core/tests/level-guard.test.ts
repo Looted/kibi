@@ -211,6 +211,33 @@ describe("levelChangeOfEdit", () => {
     ).toBeUndefined();
   });
 
+  test("a patch header may name its file absolutely or relative to the root", () => {
+    const root = workspace({ "package.json": pkg("remember") });
+    const outside = workspace({ "package.json": pkg("remember") });
+    const hunk = ['-    "level": "remember"', '+    "level": "test"'];
+    for (const header of [
+      path.join(root, "package.json"),
+      `${root}/./package.json`,
+      "package.json",
+    ]) {
+      expect(
+        levelChangeOfEdit(root, "package.json", {
+          patch: patch(header, ...hunk),
+        }),
+      ).toMatchObject({ from: "remember", to: "test" });
+    }
+    for (const header of [
+      path.join(outside, "package.json"),
+      "../package.json",
+    ]) {
+      expect(
+        levelChangeOfEdit(root, "package.json", {
+          patch: patch(header, ...hunk),
+        }),
+      ).toBeUndefined();
+    }
+  });
+
   test('a patch of another "level" key in package.json is no change', () => {
     const root = workspace({ "package.json": pkg("remember") });
     expect(
@@ -349,6 +376,18 @@ describe("evidenceLoweringOfEdit", () => {
     expect(evidenceLoweringOfEdit(root, file, { command: "true" })).toBe(
       undefined,
     );
+  });
+
+  test("a patch that names the requirement by an absolute path lowers it", () => {
+    const root = workspace({
+      [file]: requirement({ required_evidence: "tested" }),
+    });
+    const edit = {
+      patch: patch(path.join(root, file), "-required_evidence: tested"),
+    };
+    expect(evidenceLoweringOfEdit(root, file, edit)).toMatchObject({
+      to: "unverified",
+    });
   });
 
   test("other files and unknown requirements are not judged", () => {
