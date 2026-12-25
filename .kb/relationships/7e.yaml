@@ -503,3 +503,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-a17a2809714e
+  - type: verified_by
+    from: SCEN-NEG-pi-package-contract
+    to: TEST-pi-package-contract
+    created_at: 2026-12-25T02:33:52.970Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-4eff01f6f727
+  - type: assumes
+    from: SCEN-NEG-pi-package-contract
+    to: FACT-NEG-PI-PACKAGE-CONTRACT
+    created_at: 2026-12-25T02:47:19.586Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-aa0a04d13d02

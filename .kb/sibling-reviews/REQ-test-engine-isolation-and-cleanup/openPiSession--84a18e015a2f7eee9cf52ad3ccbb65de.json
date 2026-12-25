@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-test-engine-isolation-and-cleanup",
+  "sourceFile": "test/host-matrix/pi-driver.ts",
+  "symbol": "openPiSession",
+  "verdict": "not_applicable",
+  "note": "It drives Pi's extension in process inside a temporary workspace; it spawns no engine and runs no test batch or packed worker.",
+  "statementHash": "sha256:97057c25660232dbad77e595113cf650f4d5b98aaa284945c2180fcca6dd4d77",
+  "codeHash": "sha256:ca122336d753080ec751f00ad8a96256381d9ac7a095916b7e81589576f2aba8",
+  "recordedAt": "2026-12-25T02:39:31.845Z"
+}

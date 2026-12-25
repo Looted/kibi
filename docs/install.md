@@ -104,7 +104,7 @@ You should see output like `SWI-Prolog version 10.x.x`.
 
 ### Recommended: Agent-led setup
 
-Kibi is operated by your coding agent, so the recommended install is a prompt. Paste this into Claude Code, Cursor, Codex, OpenCode, or any coding agent that can run commands in your repository:
+Kibi is operated by your coding agent, so the recommended install is a prompt. Paste this into Claude Code, Cursor, Codex, OpenCode, Pi, or any coding agent that can run commands in your repository:
 
 ```prompt
 Set up Kibi (https://github.com/Looted/kibi) in this repository, then bootstrap its knowledge base.
@@ -481,10 +481,11 @@ Set `autoUpdate: false` in `.opencode/kibi.json` or
 
 A pinned or stale plugin can drift from the CLI beside it, so `kibi doctor` reads
 the plugin array of the OpenCode config files and OpenCode's plugin cache, the
-Codex plugin directory (`~/.codex/plugins`, or `$CODEX_HOME/plugins`) and the
-Cursor plugin directory (`~/.cursor/plugins`). It warns ("Host plugins") when a
+Codex plugin directory (`~/.codex/plugins`, or `$CODEX_HOME/plugins`), the
+Cursor plugin directory (`~/.cursor/plugins`) and Pi's package directories
+(`~/.pi/agent/npm`, or `$PI_CODING_AGENT_DIR/npm`, and the project's `.pi/npm`). It warns ("Host plugins") when a
 plugin's version differs from the one the installed Kibi release lists for
-`@getkibi/opencode`, `@getkibi/codex` or `@getkibi/cursor`, with the entry to
+`@getkibi/opencode`, `@getkibi/codex`, `@getkibi/cursor` or `@getkibi/pi`, with the entry to
 change or the step to run. The release lists no version for the Claude Code,
 ZCode, Antigravity and Vibe plugins, so the check names them as not
 version-checked rather than reporting them as matching.
@@ -1115,6 +1116,33 @@ Remove-Item -Recurse -Force $tmp
 To update, reinstall: the Antigravity CLI has no update command for a plugin installed from GitHub. Check the installed version with `agy plugin list`, then run `agy plugin uninstall kibi` and the `agy plugin install` command above, and restart Antigravity sessions.
 
 To share the plugin across a repository via VCS, register it in `.agents/plugins.json`. See `packages/antigravity/README.md` for details.
+
+### Optional: Pi plugin
+
+`@getkibi/pi` is an optional package for the [Pi coding agent](https://github.com/earendil-works/pi). It builds on `@getkibi/core`, `@getkibi/cli`, and `@getkibi/mcp` installed in the project and does not replace them.
+
+```bash
+pi install npm:@getkibi/pi
+```
+
+Add `-l` to declare it in the project's `.pi/settings.json` instead of your personal settings; Pi loads project packages once the project is trusted. It contributes:
+
+- the project-local `kibi-mcp` server, registered with Pi's MCP client in a trusted project, with its tools named `mcp__kibi__kb_*` (without it, the agent is told to use the CLI);
+- the bundled Kibi skills;
+- advisory hooks that add the session brief, note a stated rule, show the linked requirements with each read, search, edit or shell command, warn about edits of firm code, level or evidence changes and direct `.kb/` writes, and remind once before the run ends.
+
+No tool call is blocked or held: Pi delivers each note with the call's result, so the agent reads it after the call has run. The package stays silent in directories without `.kb/`. To connect Pi without it, add the server to `.pi/mcp.json`:
+
+```json
+{
+  "mcpServers": {
+    "kibi": {
+      "command": "npx",
+      "args": ["--no-install", "kibi-mcp"]
+    }
+  }
+}
+```
 
 ### Optional: languages beyond TypeScript and JavaScript
 

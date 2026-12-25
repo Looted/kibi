@@ -4,11 +4,11 @@
   "sourceFile": ".github/workflows/ci.yml",
   "symbol": "ci-required job (.github/workflows/ci.yml)",
   "verdict": "keeps",
-  "note": "Only the workflow concurrency changed: pull request runs cancel, other runs group by commit; ci-required still needs ci-typecheck-build, which runs the real-workspace launcher contract test without skipping.",
+  "note": "CI gained a Pi skill drift step only; the real-workspace contract test still runs and now also covers the launch plan Pi registers.",
   "statementHash": "sha256:7d649f5fa4b50066171f50cf2fa77e6f2071c2207e24bb625dd4bcc49acfd634",
-  "codeHash": "sha256:c52197d6b251c34e836fd6f3845ad2789ad7ea85e133f6e8a40fcd7d3d83570b",
+  "codeHash": "sha256:7b5872b967c5b02a238a77071069e4a94abe0f05b571160ef059ec8b1f2ebb8e",
   "startLine": 1,
-  "endLine": 1459,
-  "stripFrom": 1459,
-  "recordedAt": "2026-12-24T13:40:19.788Z"
+  "endLine": 1462,
+  "stripFrom": 1462,
+  "recordedAt": "2026-12-25T02:39:41.186Z"
 }

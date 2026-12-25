@@ -9324,7 +9324,7 @@ function kbCallEffect(operation, payload) {
 function canonicalKbToolName(toolName) {
   const trimmed = String(toolName).trim();
   const vibeDot = /^mcp_[^.]+\.(.+)$/i.exec(trimmed)?.[1];
-  const lastSegment = trimmed.includes("__") ? trimmed.split("__").at(-1) : vibeDot !== undefined ? vibeDot : trimmed.replace(/^MCP:/i, "");
+  const lastSegment = trimmed.includes("__") ? trimmed.split(/_{2,}/).at(-1) : vibeDot !== undefined ? vibeDot : trimmed.replace(/^MCP:/i, "");
   const operation = lastSegment.replace(/^kibi_/, "");
   return operation.startsWith("kb_") ? operation : undefined;
 }
@@ -9333,6 +9333,8 @@ function isKibiMcpToolName(toolName) {
   if (/^MCP:kb_[a-z_]+$/i.test(name))
     return true;
   if (/^mcp_[^.]*kibi[^.]*\.(?:kibi_)?kb_[a-z_]+$/i.test(name))
+    return true;
+  if (/^(?!mcp_)(?:[a-z0-9-]|_(?!_))*kibi(?:[a-z0-9-]|_(?!_))*_{2,3}kb_[a-z_]+$/i.test(name))
     return true;
   const segments = name.split("__");
   if (segments[0] !== "mcp")

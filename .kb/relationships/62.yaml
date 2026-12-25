@@ -811,3 +811,24 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-e82d3d9dc5ee
+  - type: implements
+    from: SYM-extension-create-kibi-extension
+    to: REQ-pi-advisory-only
+    created_at: 2026-12-25T02:36:40.441Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-4d986cbbf26c
+  - type: covered_by
+    from: SYM-extension-create-kibi-extension
+    to: TEST-pi-extension-hooks
+    created_at: 2026-12-25T02:36:40.501Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-ebdc4bfec2d5
+  - type: implements
+    from: SYM-extension-create-kibi-extension
+    to: REQ-pi-mcp-server
+    created_at: 2026-12-25T02:37:37.309Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-12c4ab3aa15c

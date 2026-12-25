@@ -559,3 +559,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-87788c31b61b
+  - type: implements
+    from: SYM-vibe-transformVibeSkillFrontmatter
+    to: REQ-pi-package-contract
+    created_at: 2026-12-25T02:48:44.521Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-27f1744c1669
+  - type: covered_by
+    from: SYM-vibe-transformVibeSkillFrontmatter
+    to: TEST-pi-package-contract
+    created_at: 2026-12-25T02:48:44.551Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-b760a25563dd

@@ -489,3 +489,31 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-569d9af2e192
+  - type: constrains
+    from: REQ-pi-decision-reminders
+    to: FACT-SUBJ-PI-REMINDERS
+    created_at: 2026-12-25T02:35:34.790Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-b2d20a855c2f
+  - type: requires_property
+    from: REQ-pi-decision-reminders
+    to: FACT-PROP-PI-DECISION-REMINDERS-N01
+    created_at: 2026-12-25T02:35:34.834Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-957f63aec11b
+  - type: specified_by
+    from: REQ-pi-decision-reminders
+    to: SCEN-pi-decision-reminders
+    created_at: 2026-12-25T02:35:59.504Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-a059c0df3100
+  - type: specified_by
+    from: REQ-pi-decision-reminders
+    to: SCEN-NEG-pi-decision-reminders
+    created_at: 2026-12-25T02:36:09.363Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-f18febdf2db4

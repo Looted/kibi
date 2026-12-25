@@ -490,6 +490,7 @@ export const COVERAGE_SHARDS: readonly {
   { label: "opencode", costSeconds: 12, paths: ["./packages/opencode"] },
   { label: "codex", paths: ["./packages/codex"] },
   { label: "cursor", paths: ["./packages/cursor"] },
+  { label: "pi", paths: ["./packages/pi"] },
   { label: "runtime", paths: ["./packages/runtime"] },
   { label: "swipl", paths: ["./packages/swipl"] },
   {

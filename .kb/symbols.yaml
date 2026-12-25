@@ -46915,7 +46915,11 @@ symbols:
       recorded_at: 2026-11-19T20:10:33.649Z
     relationships:
       - type: covered_by
+        target: TEST-pi-package-contract
+      - type: covered_by
         target: TEST-vibe-plugin-contract-v1
+      - type: implements
+        target: REQ-pi-package-contract
       - type: implements
         target: REQ-vibe-skills-mirror
   - id: SYM-vibe-kibi-runtime
@@ -71025,3 +71029,379 @@ symbols:
         target: TEST-opencode-kilo-code
       - type: implements
         target: REQ-opencode-v1-load-across-copies
+  - id: SYM-pi-hooks-test-suite
+    title: Pi extension hook test suite
+    status: active
+    sourceFile: packages/pi/tests/hooks.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T02:32:46.961Z
+    relationships:
+      - type: executable_for
+        target: TEST-pi-extension-hooks
+  - id: SYM-pi-package-contract-test-suite
+    title: Pi package contract test suite
+    status: active
+    sourceFile: packages/pi/tests/package-contract.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T02:32:59.527Z
+    relationships:
+      - type: executable_for
+        target: TEST-pi-package-contract
+  - id: SYM-session-kibi-session-run-context
+    title: KibiSession.runContext
+    sourceFile: packages/pi/src/session.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T02:34:27.819Z
+    relationships:
+      - type: covered_by
+        target: TEST-pi-extension-hooks
+      - type: implements
+        target: REQ-pi-requirement-context
+  - id: SYM-session-kibi-session-after-tool
+    title: KibiSession.afterTool
+    sourceFile: packages/pi/src/session.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T02:34:32.143Z
+    relationships:
+      - type: covered_by
+        target: TEST-pi-extension-hooks
+      - type: implements
+        target: REQ-pi-requirement-context
+  - id: SYM-tool-input-tool-reads
+    title: toolReads
+    sourceFile: packages/pi/src/tool-input.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T02:34:35.687Z
+    relationships:
+      - type: covered_by
+        target: TEST-pi-extension-hooks
+      - type: implements
+        target: REQ-pi-requirement-context
+  - id: SYM-tool-input-shared-input
+    title: sharedInput
+    sourceFile: packages/pi/src/tool-input.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T02:34:38.813Z
+    relationships:
+      - type: covered_by
+        target: TEST-pi-extension-hooks
+      - type: implements
+        target: REQ-pi-requirement-context
+  - id: SYM-tool-input-pi-path
+    title: piPath
+    sourceFile: packages/pi/src/tool-input.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T02:34:42.302Z
+    relationships:
+      - type: covered_by
+        target: TEST-pi-extension-hooks
+      - type: implements
+        target: REQ-pi-requirement-context
+  - id: SYM-tool-input-shell-name
+    title: shellName
+    sourceFile: packages/pi/src/tool-input.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T02:34:45.736Z
+    relationships:
+      - type: covered_by
+        target: TEST-pi-extension-hooks
+      - type: implements
+        target: REQ-pi-requirement-context
+  - id: SYM-tool-input-fields-of
+    title: fieldsOf
+    sourceFile: packages/pi/src/tool-input.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T02:34:49.036Z
+    relationships:
+      - type: covered_by
+        target: TEST-pi-extension-hooks
+      - type: implements
+        target: REQ-pi-requirement-context
+  - id: SYM-session-kibi-session-prompt
+    title: KibiSession.prompt
+    sourceFile: packages/pi/src/session.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T02:35:37.906Z
+    relationships:
+      - type: covered_by
+        target: TEST-pi-extension-hooks
+      - type: implements
+        target: REQ-pi-decision-reminders
+  - id: SYM-session-kibi-session-before-tool
+    title: KibiSession.beforeTool
+    sourceFile: packages/pi/src/session.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T02:35:41.852Z
+    relationships:
+      - type: covered_by
+        target: TEST-pi-extension-hooks
+      - type: implements
+        target: REQ-pi-decision-reminders
+  - id: SYM-session-kibi-session-before-settle
+    title: KibiSession.beforeSettle
+    sourceFile: packages/pi/src/session.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T02:35:45.733Z
+    relationships:
+      - type: covered_by
+        target: TEST-pi-extension-hooks
+      - type: implements
+        target: REQ-pi-decision-reminders
+  - id: SYM-session-kibi-session-start
+    title: KibiSession.start
+    sourceFile: packages/pi/src/session.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T02:35:48.901Z
+    relationships:
+      - type: covered_by
+        target: TEST-pi-extension-hooks
+      - type: implements
+        target: REQ-pi-decision-reminders
+  - id: SYM-extension-create-kibi-extension
+    title: createKibiExtension
+    sourceFile: packages/pi/src/extension.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T02:36:38.186Z
+    relationships:
+      - type: covered_by
+        target: TEST-pi-extension-hooks
+      - type: implements
+        target: REQ-pi-advisory-only
+      - type: implements
+        target: REQ-pi-mcp-server
+  - id: SYM-session-kibi-session-open
+    title: KibiSession.open
+    sourceFile: packages/pi/src/session.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T02:36:41.857Z
+    relationships:
+      - type: covered_by
+        target: TEST-pi-extension-hooks
+      - type: implements
+        target: REQ-pi-advisory-only
+  - id: SYM-session-kibi-session-workspace-root
+    title: KibiSession.workspaceRoot
+    sourceFile: packages/pi/src/session.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T02:36:46.478Z
+    relationships:
+      - type: covered_by
+        target: TEST-pi-extension-hooks
+      - type: implements
+        target: REQ-pi-advisory-only
+  - id: SYM-session-default-state-root
+    title: defaultStateRoot
+    sourceFile: packages/pi/src/session.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T02:36:50.176Z
+    relationships:
+      - type: covered_by
+        target: TEST-pi-extension-hooks
+      - type: implements
+        target: REQ-pi-advisory-only
+  - id: SYM-pi-session-kibi-session
+    title: KibiSession
+    status: active
+    sourceFile: packages/pi/src/session.ts
+    symbol_role: behavioral
+    granularity_reason: module-level-behavior
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T02:37:56.214Z
+    relationships:
+      - type: covered_by
+        target: TEST-pi-extension-hooks
+      - type: implements
+        target: REQ-pi-advisory-only
+  - id: SYM-pi-extension-brief-type
+    title: BRIEF_TYPE
+    status: active
+    sourceFile: packages/pi/src/extension.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T02:38:00.529Z
+  - id: SYM-pi-extension-note-type
+    title: NOTE_TYPE
+    status: active
+    sourceFile: packages/pi/src/extension.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T02:38:05.059Z
+  - id: SYM-pi-extension-reminder-type
+    title: REMINDER_TYPE
+    status: active
+    sourceFile: packages/pi/src/extension.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T02:38:09.394Z
+  - id: SYM-pi-extension-kibi-extension-options
+    title: KibiExtensionOptions
+    status: active
+    sourceFile: packages/pi/src/extension.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T02:38:13.637Z
+  - id: SYM-pi-session-kibi-access
+    title: KibiAccess
+    status: active
+    sourceFile: packages/pi/src/session.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T02:38:17.681Z
+  - id: SYM-pi-session-tool-call
+    title: ToolCall
+    status: active
+    sourceFile: packages/pi/src/session.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T02:38:22.388Z
+  - id: SYM-pi-session-tool-outcome
+    title: ToolOutcome
+    status: active
+    sourceFile: packages/pi/src/session.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T02:38:26.979Z
+  - id: SYM-pi-session-kibi-session-options
+    title: KibiSessionOptions
+    status: active
+    sourceFile: packages/pi/src/session.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T02:38:31.567Z
+  - id: SYM-pi-tool-input-file-tools
+    title: FILE_TOOLS
+    status: active
+    sourceFile: packages/pi/src/tool-input.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T02:38:36.216Z
+  - id: SYM-pi-tool-input-tool-fields
+    title: ToolFields
+    status: active
+    sourceFile: packages/pi/src/tool-input.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T02:38:40.696Z
+  - id: SYM-pi-harness-custom-message
+    title: CustomMessage
+    status: active
+    sourceFile: packages/pi/tests/harness.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T02:38:45.576Z
+  - id: SYM-pi-harness-pi-harness-options
+    title: PiHarnessOptions
+    status: active
+    sourceFile: packages/pi/tests/harness.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T02:38:49.949Z
+  - id: SYM-pi-harness-tool-run
+    title: ToolRun
+    status: active
+    sourceFile: packages/pi/tests/harness.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T02:38:57.636Z
+  - id: SYM-pi-harness-create-pi-harness
+    title: createPiHarness
+    status: active
+    sourceFile: packages/pi/tests/harness.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T02:39:07.537Z
+    relationships:
+      - type: executable_for
+        target: TEST-pi-extension-hooks
+  - id: SYM-pi-driver-open-pi-session
+    title: openPiSession
+    status: active
+    sourceFile: test/host-matrix/pi-driver.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T02:39:16.176Z
+    relationships:
+      - type: covered_by
+        target: TEST-host-matrix-event-script
+      - type: implements
+        target: REQ-one-host-event-script-run-against
+  - id: SYM-drivers-temp
+    title: temp
+    status: active
+    sourceFile: test/host-matrix/drivers.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T02:39:26.066Z
+    relationships:
+      - type: covered_by
+        target: TEST-host-matrix-event-script
+      - type: implements
+        target: REQ-one-host-event-script-run-against

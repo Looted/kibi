@@ -308,7 +308,7 @@ describe("findHostPluginInstalls", () => {
 
     const empty = await runDoctor();
     expect(empty.message).toStartWith(
-      "No opencode, codex, cursor plugin install found",
+      "No opencode, codex, cursor, pi plugin install found",
     );
 
     write(
@@ -568,6 +568,36 @@ describe("marketplace plugins of Codex and Cursor", () => {
     ]);
   });
 
+  test("finds the Pi package in the agent directory and the project", () => {
+    const home = temp();
+    const workspace = temp();
+    plugin(path.join(home, ".pi", "agent", "npm"), "@getkibi/pi", "0.1.0");
+    plugin(path.join(workspace, ".pi", "npm"), "@getkibi/pi", "0.2.0");
+    const installs = findHostPluginInstalls(workspace, { home, ...linux });
+    expect(installs.map(({ host, version }) => [host, version])).toEqual([
+      ["pi", "0.1.0"],
+      ["pi", "0.2.0"],
+    ]);
+    const [older] = hostPluginSkew(
+      manifest({ "@getkibi/pi": "0.2.0" }),
+      installs,
+    );
+    expect(older?.direction).toBe("older");
+    expect(hostPluginUpgrade(older as never)).toContain(
+      "pi install npm:@getkibi/pi@0.2.0",
+    );
+    // PI_CODING_AGENT_DIR moves the agent directory.
+    const moved = temp();
+    plugin(path.join(moved, "npm"), "@getkibi/pi", "0.3.0");
+    expect(
+      findHostPluginInstalls(temp(), {
+        home,
+        platform: "linux",
+        env: { PI_CODING_AGENT_DIR: moved },
+      }).map(({ version }) => version),
+    ).toEqual(["0.3.0"]);
+  });
+
   test("compares each host's plugin with the version the release lists for it", () => {
     const home = temp();
     codexPlugin(home, "2.15.0");
@@ -594,7 +624,7 @@ describe("marketplace plugins of Codex and Cursor", () => {
       "not version-checked: claude, zcode, antigravity, vibe",
     );
     expect(result.details).toMatchObject({
-      checkedHosts: ["opencode", "codex", "cursor"],
+      checkedHosts: ["opencode", "codex", "cursor", "pi"],
       uncheckedHosts: ["claude", "zcode", "antigravity", "vibe"],
     });
   });
@@ -635,7 +665,7 @@ describe("checkHostPlugins", () => {
     expect(checkHostPlugins(listed, [])).toMatchObject({
       passed: true,
       message:
-        "No opencode, codex, cursor plugin install found (not version-checked: claude, zcode, antigravity, vibe)",
+        "No opencode, codex, cursor, pi plugin install found (not version-checked: claude, zcode, antigravity, vibe)",
     });
     expect(checkHostPlugins(null, [found("3.4.0")])).toMatchObject({
       passed: true,

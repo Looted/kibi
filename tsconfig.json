@@ -63,6 +63,9 @@
       "path": "./packages/antigravity"
     },
     {
+      "path": "./packages/pi"
+    },
+    {
       "path": "./packages/vscode"
     },
     {
@@ -91,6 +94,9 @@
     },
     {
       "path": "./packages/opencode/tests"
+    },
+    {
+      "path": "./packages/pi/tests"
     },
     {
       "path": "./packages/vscode/tests"

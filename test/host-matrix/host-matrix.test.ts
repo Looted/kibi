@@ -25,10 +25,11 @@ import {
   openBundleSession,
 } from "./drivers";
 import { openOpenCodeSession } from "./opencode-driver";
+import { openPiSession } from "./pi-driver";
 import { openVibeSession } from "./vibe-driver";
 
 /**
- * One event script, run against every host's built hook runner (and both
+ * One event script, run against every host's built hook runner (and Pi's extension, and both
  * OpenCode entries), asserting the same outcomes: what the agent is told
  * after a rule prompt, a read, an edit of firm code, each way of writing a
  * requirement, and at the end of the turn. A host that lacks an event says so
@@ -127,6 +128,7 @@ const OPENERS: Readonly<Record<HostName, Opener | undefined>> = {
   "opencode-v1": async () => openOpenCodeSession("v1"),
   "opencode-v2": async () => openOpenCodeSession("v2"),
   vibe: async () => openVibeSession(),
+  pi: async () => openPiSession(),
 };
 
 const HOSTS = Object.keys(HOST_CAPABILITIES) as HostName[];
@@ -165,7 +167,7 @@ afterAll(cleanupAll);
 describe("the capability table", () => {
   test("names every host bundle and OpenCode entry, with every event", () => {
     expect(new Set(HOSTS)).toEqual(
-      new Set([...BUNDLE_HOSTS, "opencode-v1", "opencode-v2", "vibe"]),
+      new Set([...BUNDLE_HOSTS, "opencode-v1", "opencode-v2", "vibe", "pi"]),
     );
     for (const host of HOSTS) {
       expect(Object.keys(HOST_CAPABILITIES[host]).sort()).toEqual(
@@ -312,7 +314,7 @@ describe("a change of the Kibi level", () => {
       session.close();
     }
     expect(driven.sort()).toEqual(
-      [...BUNDLE_HOSTS, "opencode-v1", "opencode-v2", "vibe"].sort(),
+      [...BUNDLE_HOSTS, "opencode-v1", "opencode-v2", "vibe", "pi"].sort(),
     );
   }, 300000);
 });
@@ -418,9 +420,9 @@ describe("the same events give the same outcomes on every host", () => {
     });
   }
 
-  test("the six bundled hosts and both OpenCode entries show every outcome", () => {
+  test("the six bundled hosts, Pi and both OpenCode entries show every outcome", () => {
     expect(STOP_HOSTS.sort()).toEqual(
-      [...BUNDLE_HOSTS, "opencode-v1", "opencode-v2"].sort(),
+      [...BUNDLE_HOSTS, "opencode-v1", "opencode-v2", "pi"].sort(),
     );
   });
 });

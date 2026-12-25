@@ -382,6 +382,15 @@ export const PACKAGE_CATALOG = [
     packAll: true,
   },
   {
+    dir: "pi",
+    npmName: "@getkibi/pi",
+    publishable: true,
+    packInCi: true,
+    includedInDefaultInstall: true,
+    optional: false,
+    packAll: true,
+  },
+  {
     dir: "zcode",
     npmName: "kibi-zcode",
     publishable: false,

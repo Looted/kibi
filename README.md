@@ -63,7 +63,7 @@ Across 446 valid [FenceBench](https://github.com/Looted/FenceBench/blob/main/res
 
 Kibi is meant to be set up and driven by your coding agent, so the recommended install is a prompt rather than a list of commands. Kibi requires **Node.js 22+**. SWI-Prolog is bundled: on Linux (x64 or arm64, glibc 2.28+), macOS (Apple silicon or Intel) and native Windows (x64) there is nothing else to install. On other platforms, such as Alpine/musl or Windows arm64 (use WSL), install SWI-Prolog 9.0+ and put `swipl` on your `PATH` ([details](https://getkibi.dev/guide/install.html)).
 
-**Recommended: let your agent set it up.** Paste this into Antigravity, Claude Code, Cursor, Codex, OpenCode, Mistral Vibe, ZCode, or any coding agent that can run commands in your repository:
+**Recommended: let your agent set it up.** Paste this into Antigravity, Claude Code, Cursor, Codex, OpenCode, Mistral Vibe, Pi, ZCode, or any coding agent that can run commands in your repository:
 
 ```prompt
 Set up Kibi (https://github.com/Looted/kibi) in this repository, then bootstrap its knowledge base.
@@ -199,6 +199,19 @@ Add Kibi to `opencode.json`. The optional `@getkibi/opencode` plugin adds prompt
   "plugin": ["@getkibi/opencode"]
 }
 ```
+
+</details>
+
+<details>
+<summary>Pi</summary>
+
+Install the optional `@getkibi/pi` package. It registers the project-local `kibi-mcp` server with Pi's MCP client, brings the bundled skills, and adds advisory hooks: a session brief, the rule note for a prompt that states a rule, the linked requirements with each read, search, edit or shell command, warnings for edits of firm code and level or evidence changes, and one reminder before the run ends. It never blocks a tool call:
+
+```bash
+pi install npm:@getkibi/pi
+```
+
+Without the package, add `npx --no-install kibi-mcp` to `.pi/mcp.json`. See the [Pi plugin guide](https://getkibi.dev/guide/install.html#optional-pi-plugin).
 
 </details>
 
@@ -488,6 +501,7 @@ Install `@getkibi/core`, `@getkibi/cli`, and `@getkibi/mcp` in the project. Ever
 | `@getkibi/cursor` | Cursor rules, skills, MCP, read/search/edit requirement context, level/floor guards, and advisory hooks |
 | `@getkibi/codex` | Codex skills, MCP, read/search/edit requirement context, level/floor guards, and lifecycle hooks |
 | `@getkibi/opencode` | OpenCode skills, guidance (read/search/edit requirement context, decision and level/floor hooks) and background maintenance |
+| `@getkibi/pi` | Pi skills, MCP, read/search/edit requirement context, firm-edit and level/floor warnings, and stop reminders |
 | `kibi-zcode` | ZCode skills, command, MCP, read/search/edit requirement context, level/floor guards, and advisory hooks (marketplace or local checkout) |
 | `kibi-vibe` | Mistral Vibe skills, MCP with automatic native/WSL runtime detection, read/search/edit requirement context, and decision/level-guard hooks (local checkout) |
 | `kibi-vscode` | VS Code knowledge explorer and traceability view |

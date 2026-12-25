@@ -727,3 +727,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-ca8a77156818
+  - type: executable_for
+    from: SYM-pi-hooks-test-suite
+    to: TEST-pi-extension-hooks
+    created_at: 2026-12-25T02:32:55.341Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-f15a3cc1753a

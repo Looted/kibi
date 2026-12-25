@@ -538,3 +538,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-22dde426b4ec
+  - type: implements
+    from: SYM-pi-session-kibi-session
+    to: REQ-pi-advisory-only
+    created_at: 2026-12-25T02:37:57.671Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-7a53d2cf751a
+  - type: covered_by
+    from: SYM-pi-session-kibi-session
+    to: TEST-pi-extension-hooks
+    created_at: 2026-12-25T02:37:57.701Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-265e000d422b

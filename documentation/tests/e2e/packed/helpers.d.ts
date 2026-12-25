@@ -7,6 +7,7 @@ export interface Tarballs {
   opencode: string;
   codex: string;
   cursor: string;
+  pi: string;
   "plugin-sdk": string;
   "plugin-builtin": string;
   "plugin-jev": string;
