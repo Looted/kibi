@@ -172,7 +172,7 @@ describe("plugin fit rules", () => {
       JEV,
     ]);
     expect(offered(["a.ts", "b.ts"])).toEqual([]);
-    for (const extension of ["gd", "dart", "scala", "sc"]) {
+    for (const extension of ["gd", "kt", "kts", "swift", "dart", "scala", "sc"]) {
       const sources = [`a.${extension}`, `b.${extension}`];
       expect(offered([...DOCS, ...sources])).toContain(ONBOARDING);
     }

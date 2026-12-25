@@ -46,12 +46,42 @@ describe("where each grammar's source comes from", () => {
     const crates = catalog.languages.filter((entry) => entry.crateUrl);
     assert.deepEqual(
       crates.map((entry) => entry.id),
-      ["dart", "scala"],
+      ["swift", "dart", "scala"],
     );
     for (const entry of crates)
       assert.ok(
         purls.includes(`pkg:cargo/${entry.package}@${entry.version}`),
         entry.id,
       );
+  });
+
+  it("ships and names the patch the Swift parser is built with", () => {
+    const patch = "tree-sitter-swift-0.7.4-wasm-scanner.patch";
+    const swift = catalog.languages.find((entry) => entry.id === "swift");
+    assert.ok(swift?.assetSource?.includes(patch));
+    assert.ok(read("THIRD_PARTY_NOTICES.md").includes(patch));
+    assert.ok(read("../lang-swift/README.md").includes(patch));
+    assert.match(read(`../lang-swift/${patch}`), /\+ {8}__builtin_trap\(\);/);
+    const manifest = JSON.parse(read("../lang-swift/package.json")) as {
+      readonly files: readonly string[];
+    };
+    assert.ok(manifest.files.includes(patch));
+  });
+
+  it("ships and names the patch that lets Kotlin and Swift read valid code", () => {
+    for (const [id, patch] of [
+      ["kotlin", "tree-sitter-kotlin-1.1.0-valid-code.patch"],
+      ["swift", "tree-sitter-swift-0.7.4-valid-code.patch"],
+    ] as const) {
+      const entry = catalog.languages.find((item) => item.id === id);
+      assert.ok(entry?.assetSource?.includes(patch), id);
+      assert.ok(read("THIRD_PARTY_NOTICES.md").includes(patch), id);
+      assert.ok(read(`../lang-${id}/README.md`).includes(patch), id);
+      assert.match(read(`../lang-${id}/${patch}`), /^\+\+\+ b\//m);
+      const manifest = JSON.parse(read(`../lang-${id}/package.json`)) as {
+        readonly files: readonly string[];
+      };
+      assert.ok(manifest.files.includes(patch), id);
+    }
   });
 });

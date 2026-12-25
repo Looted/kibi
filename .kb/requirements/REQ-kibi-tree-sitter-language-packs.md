@@ -7,9 +7,9 @@ tags:
   - plugin
   - multilingual
   - source-analysis
-semantic_text: "kibi-plugin-treesitter must load a Python, Go, Rust, Java, C#, PHP, C, C++, Bash, Ruby, GDScript, Dart, Scala, Terraform, HCL or SWI-Prolog grammar from its @getkibi/lang pack only when the installed pack version and the grammar file SHA-256 match the release catalog, or from a kibi-lang pack published before the move to the @getkibi scope when its grammar file SHA-256 matches. The kibi-plugin-treesitter plugin must refuse a source file whose language pack is missing, another version or modified, and name the pack to install. Kibi doctor must name the language packs that tracked sources need and that are not installed at the version the installed plugin pins or whose grammar file differs from the pinned SHA-256. Kibi must block a staged change to a source file whose language pack is missing or another version instead of accepting a whole-file review, unless the project declined that pack or the file is generated. Kibi coordinate refresh must keep the coordinates of a symbol declared outside the local uncovered ranges of a partially analyzed file and warn once for that file. Kibi coordinate refresh must refresh the other files when one file cannot be analyzed as a whole and name that file. Kibi must not analyze its own knowledge-base files as project source or suggest a grammar pack for them. The kibi-plugin-treesitter plugin must read a C or C++ header include guard, a C++ linkage guard, an #if 0 block and the nested blocks of a Terraform resource without reporting them as analysis gaps. Kibi doctor must fail when a plugin that package.json declares is not installed or is not the release-qualified build. Kibi coordinate refresh must keep the stored coordinates while such a plugin is missing or unqualified. Kibi check must report a symbol that has no source coordinates. Kibi doctor, kibi init and kb_plan_bootstrap must not count a generated file toward a language pack unless the KB references that file. Kibi must not suggest a language pack that package.json kibi.declinedLanguagePacks lists. Kibi check --staged must not require a requirement link for a symbol of a file that the commit's base marks generated, unless .kb/symbols.yaml names that file. Kibi must treat a path that a package.json kibi.generatedPaths pattern matches as generated and a path that a negated pattern matches as hand-written."
+semantic_text: "kibi-plugin-treesitter must load a Python, Go, Rust, Java, C#, PHP, C, C++, Bash, Ruby, GDScript, Kotlin, Swift, Dart, Scala, Terraform, HCL or SWI-Prolog grammar from its @getkibi/lang pack only when the installed pack version and the grammar file SHA-256 match the release catalog, or from a kibi-lang pack published before the move to the @getkibi scope when its grammar file SHA-256 matches. The kibi-plugin-treesitter plugin must refuse a source file whose language pack is missing, another version or modified, and name the pack to install. Kibi doctor must name the language packs that tracked sources need and that are not installed at the version the installed plugin pins or whose grammar file differs from the pinned SHA-256. Kibi must block a staged change to a source file whose language pack is missing or another version instead of accepting a whole-file review, unless the project declined that pack or the file is generated. Kibi coordinate refresh must keep the coordinates of a symbol declared outside the local uncovered ranges of a partially analyzed file and warn once for that file. Kibi coordinate refresh must refresh the other files when one file cannot be analyzed as a whole and name that file. Kibi must not analyze its own knowledge-base files as project source or suggest a grammar pack for them. The kibi-plugin-treesitter plugin must read a C or C++ header include guard, a C++ linkage guard, an #if 0 block and the nested blocks of a Terraform resource without reporting them as analysis gaps. Kibi doctor must fail when a plugin that package.json declares is not installed or is not the release-qualified build. Kibi coordinate refresh must keep the stored coordinates while such a plugin is missing or unqualified. Kibi check must report a symbol that has no source coordinates. Kibi doctor, kibi init and kb_plan_bootstrap must not count a generated file toward a language pack unless the KB references that file. Kibi must not suggest a language pack that package.json kibi.declinedLanguagePacks lists. Kibi check --staged must not require a requirement link for a symbol of a file that the commit's base marks generated, unless .kb/symbols.yaml names that file. Kibi must treat a path that a package.json kibi.generatedPaths pattern matches as generated and a path that a negated pattern matches as hand-written."
 semantic_clauses:
-  - kibi-plugin-treesitter must load a Python, Go, Rust, Java, C#, PHP, C, C++, Bash, Ruby, GDScript, Dart, Scala, Terraform, HCL or SWI-Prolog grammar from its @getkibi/lang pack only when the installed pack version and the grammar file SHA-256 match the release catalog, or from a kibi-lang pack published before the move to the @getkibi scope when its grammar file SHA-256 matches.
+  - kibi-plugin-treesitter must load a Python, Go, Rust, Java, C#, PHP, C, C++, Bash, Ruby, GDScript, Kotlin, Swift, Dart, Scala, Terraform, HCL or SWI-Prolog grammar from its @getkibi/lang pack only when the installed pack version and the grammar file SHA-256 match the release catalog, or from a kibi-lang pack published before the move to the @getkibi scope when its grammar file SHA-256 matches.
   - The kibi-plugin-treesitter plugin must refuse a source file whose language pack is missing, another version or modified, and name the pack to install.
   - Kibi doctor must name the language packs that tracked sources need and that are not installed at the version the installed plugin pins or whose grammar file differs from the pinned SHA-256.
   - Kibi must block a staged change to a source file whose language pack is missing or another version instead of accepting a whole-file review, unless the project declined that pack or the file is generated.
@@ -28,118 +28,118 @@ origin:
   kind: agent
   ref: 'Maintainer question, 2026-10-31, on the tree-sitter plugin shipping every grammar: "Will everyone have to load support for all languages?", then the decision to split the grammars into per-language packs in the same change. Languages added 2026-12-25: "Can we add gdscript support to kibi? Also any popular languages we don''t support yet?", then, asked about the missing ones, "Yes, all we can support confidently."'
   approved_by: maintainer
-  recorded_at: '2026-12-25T09:14:42.251Z'
+  recorded_at: '2026-12-25T10:20:38.184Z'
 semantic_inventory_version: kibi.semantic-inventory.v1
 semantic_source_field: semantic_text
-semantic_source_hash: 97091aa9194ade2940d8f3f36859a16394c2b9b8ebe87763a65c640c51e43b81
+semantic_source_hash: cd820a7ca711fbdf7b05815af1b516d575aef784f6d559d3bb27eb3d6ddb5a45
 semantic_inventory:
-  - claim_key: CLAIM-AC3109C16FC535C2
-    claim_text: kibi-plugin-treesitter must load a Python, Go, Rust, Java, C#, PHP, C, C++, Bash, Ruby, GDScript, Dart, Scala, Terraform, HCL or SWI-Prolog grammar from its @getkibi/lang pack only when the installed pack version and the grammar file SHA-256 match the release catalog, or from a kibi-lang pack published before the move to the @getkibi scope when its grammar file SHA-256 matches
+  - claim_key: CLAIM-11B212CC0D05E548
+    claim_text: kibi-plugin-treesitter must load a Python, Go, Rust, Java, C#, PHP, C, C++, Bash, Ruby, GDScript, Kotlin, Swift, Dart, Scala, Terraform, HCL or SWI-Prolog grammar from its @getkibi/lang pack only when the installed pack version and the grammar file SHA-256 match the release catalog, or from a kibi-lang pack published before the move to the @getkibi scope when its grammar file SHA-256 matches
     role: normative
     status: modeled
     span:
       start: 0
-      end: 379
+      end: 394
   - claim_key: CLAIM-BF3DCE8682A318CD
     claim_text: The kibi-plugin-treesitter plugin must refuse a source file whose language pack is missing, another version or modified, and name the pack to install
     role: normative
     status: modeled
     span:
-      start: 381
-      end: 530
+      start: 396
+      end: 545
   - claim_key: CLAIM-7ADD143A3562DB5F
     claim_text: Kibi doctor must name the language packs that tracked sources need and that are not installed at the version the installed plugin pins or whose grammar file differs from the pinned SHA-256
     role: normative
     status: modeled
     span:
-      start: 532
-      end: 720
+      start: 547
+      end: 735
   - claim_key: CLAIM-F90BF17FAEBA8C15
     claim_text: Kibi must block a staged change to a source file whose language pack is missing or another version instead of accepting a whole-file review, unless the project declined that pack or the file is generated
     role: exception
     status: modeled
     span:
-      start: 722
-      end: 925
+      start: 737
+      end: 940
   - claim_key: CLAIM-DAF206C33AE40835
     claim_text: Kibi coordinate refresh must keep the coordinates of a symbol declared outside the local uncovered ranges of a partially analyzed file and warn once for that file
     role: normative
     status: modeled
     span:
-      start: 927
-      end: 1089
+      start: 942
+      end: 1104
   - claim_key: CLAIM-1DDE26428802FFE1
     claim_text: Kibi coordinate refresh must refresh the other files when one file cannot be analyzed as a whole and name that file
     role: normative
     status: modeled
     span:
-      start: 1091
-      end: 1206
+      start: 1106
+      end: 1221
   - claim_key: CLAIM-A40ADAF1E50ACB44
     claim_text: Kibi must not analyze its own knowledge-base files as project source or suggest a grammar pack for them
     role: normative
     status: modeled
     span:
-      start: 1208
-      end: 1311
+      start: 1223
+      end: 1326
   - claim_key: CLAIM-46F6BC65ACB8AA0F
     claim_text: 'The kibi-plugin-treesitter plugin must read a C or C++ header include guard, a C++ linkage guard, an #if 0 block and the nested blocks of a Terraform resource without reporting them as analysis gaps'
     role: normative
     status: modeled
     span:
-      start: 1313
-      end: 1511
+      start: 1328
+      end: 1526
   - claim_key: CLAIM-CC3F0410A6FD8F49
     claim_text: Kibi doctor must fail when a plugin that package.json declares is not installed or is not the release-qualified build
     role: normative
     status: modeled
     span:
-      start: 1513
-      end: 1630
+      start: 1528
+      end: 1645
   - claim_key: CLAIM-6C5496B05A6AAF7F
     claim_text: Kibi coordinate refresh must keep the stored coordinates while such a plugin is missing or unqualified
     role: normative
     status: modeled
     span:
-      start: 1632
-      end: 1734
+      start: 1647
+      end: 1749
   - claim_key: CLAIM-CD77D169C7164E30
     claim_text: Kibi check must report a symbol that has no source coordinates
     role: normative
     status: modeled
     span:
-      start: 1736
-      end: 1798
+      start: 1751
+      end: 1813
   - claim_key: CLAIM-DA96821031222FE3
     claim_text: Kibi doctor, kibi init and kb_plan_bootstrap must not count a generated file toward a language pack unless the KB references that file
     role: exception
     status: modeled
     span:
-      start: 1800
-      end: 1934
+      start: 1815
+      end: 1949
   - claim_key: CLAIM-D290CB0CD79CB50A
     claim_text: Kibi must not suggest a language pack that package.json kibi.declinedLanguagePacks lists
     role: normative
     status: modeled
     span:
-      start: 1936
-      end: 2024
+      start: 1951
+      end: 2039
   - claim_key: CLAIM-AABBD50236D0B831
     claim_text: Kibi check --staged must not require a requirement link for a symbol of a file that the commit's base marks generated, unless .kb/symbols.yaml names that file
     role: exception
     status: modeled
     span:
-      start: 2026
-      end: 2184
+      start: 2041
+      end: 2199
   - claim_key: CLAIM-7F4F0004D2AE59DA
     claim_text: Kibi must treat a path that a package.json kibi.generatedPaths pattern matches as generated and a path that a negated pattern matches as hand-written
     role: normative
     status: modeled
     span:
-      start: 2186
-      end: 2335
+      start: 2201
+      end: 2350
 logic_claims:
-  - CLAIM-AC3109C16FC535C2
+  - CLAIM-11B212CC0D05E548
   - CLAIM-BF3DCE8682A318CD
   - CLAIM-7ADD143A3562DB5F
   - CLAIM-F90BF17FAEBA8C15
@@ -157,7 +157,7 @@ logic_claims:
 id: REQ-kibi-tree-sitter-language-packs
 type: req
 ---
-kibi-plugin-treesitter must load a Python, Go, Rust, Java, C#, PHP, C, C++, Bash, Ruby, GDScript, Dart, Scala, Terraform, HCL or SWI-Prolog grammar from its @getkibi/lang pack only when the installed pack version and the grammar file SHA-256 match the release catalog, or from a kibi-lang pack published before the move to the @getkibi scope when its grammar file SHA-256 matches. The kibi-plugin-treesitter plugin must refuse a source file whose language pack is missing, another version or modified, and name the pack to install. Kibi doctor must name the language packs that tracked sources need and that are not installed at the version the installed plugin pins or whose grammar file differs from the pinned SHA-256. Kibi must block a staged change to a source file whose language pack is missing or another version instead of accepting a whole-file review, unless the project declined that pack or the file is generated. Kibi coordinate refresh must keep the coordinates of a symbol declared outside the local uncovered ranges of a partially analyzed file and warn once for that file. Kibi coordinate refresh must refresh the other files when one file cannot be analyzed as a whole and name that file. Kibi must not analyze its own knowledge-base files as project source or suggest a grammar pack for them. The kibi-plugin-treesitter plugin must read a C or C++ header include guard, a C++ linkage guard, an #if 0 block and the nested blocks of a Terraform resource without reporting them as analysis gaps. Kibi doctor must fail when a plugin that package.json declares is not installed or is not the release-qualified build. Kibi coordinate refresh must keep the stored coordinates while such a plugin is missing or unqualified. Kibi check must report a symbol that has no source coordinates. Kibi doctor, kibi init and kb_plan_bootstrap must not count a generated file toward a language pack unless the KB references that file. Kibi must not suggest a language pack that package.json kibi.declinedLanguagePacks lists. Kibi check --staged must not require a requirement link for a symbol of a file that the commit's base marks generated, unless .kb/symbols.yaml names that file. Kibi must treat a path that a package.json kibi.generatedPaths pattern matches as generated and a path that a negated pattern matches as hand-written.
+kibi-plugin-treesitter must load a Python, Go, Rust, Java, C#, PHP, C, C++, Bash, Ruby, GDScript, Kotlin, Swift, Dart, Scala, Terraform, HCL or SWI-Prolog grammar from its @getkibi/lang pack only when the installed pack version and the grammar file SHA-256 match the release catalog, or from a kibi-lang pack published before the move to the @getkibi scope when its grammar file SHA-256 matches. The kibi-plugin-treesitter plugin must refuse a source file whose language pack is missing, another version or modified, and name the pack to install. Kibi doctor must name the language packs that tracked sources need and that are not installed at the version the installed plugin pins or whose grammar file differs from the pinned SHA-256. Kibi must block a staged change to a source file whose language pack is missing or another version instead of accepting a whole-file review, unless the project declined that pack or the file is generated. Kibi coordinate refresh must keep the coordinates of a symbol declared outside the local uncovered ranges of a partially analyzed file and warn once for that file. Kibi coordinate refresh must refresh the other files when one file cannot be analyzed as a whole and name that file. Kibi must not analyze its own knowledge-base files as project source or suggest a grammar pack for them. The kibi-plugin-treesitter plugin must read a C or C++ header include guard, a C++ linkage guard, an #if 0 block and the nested blocks of a Terraform resource without reporting them as analysis gaps. Kibi doctor must fail when a plugin that package.json declares is not installed or is not the release-qualified build. Kibi coordinate refresh must keep the stored coordinates while such a plugin is missing or unqualified. Kibi check must report a symbol that has no source coordinates. Kibi doctor, kibi init and kb_plan_bootstrap must not count a generated file toward a language pack unless the KB references that file. Kibi must not suggest a language pack that package.json kibi.declinedLanguagePacks lists. Kibi check --staged must not require a requirement link for a symbol of a file that the commit's base marks generated, unless .kb/symbols.yaml names that file. Kibi must treat a path that a package.json kibi.generatedPaths pattern matches as generated and a path that a negated pattern matches as hand-written.
 
 ## Context
 

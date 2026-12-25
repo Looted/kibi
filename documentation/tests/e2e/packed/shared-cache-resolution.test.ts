@@ -158,6 +158,8 @@ if (fixtureChild) {
       "lang-bash": archive("lang-bash"),
       "lang-ruby": archive("lang-ruby"),
       "lang-gdscript": archive("lang-gdscript"),
+      "lang-kotlin": archive("lang-kotlin"),
+      "lang-swift": archive("lang-swift"),
       "lang-dart": archive("lang-dart"),
       "lang-scala": archive("lang-scala"),
       "lang-hcl": archive("lang-hcl"),

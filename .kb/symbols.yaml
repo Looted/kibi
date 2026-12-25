@@ -71924,6 +71924,19 @@ symbols:
         target: TEST-kibi-tree-sitter-language-packs
       - type: implements
         target: REQ-kibi-tree-sitter-language-packs
+  - id: SYM-extractor-tree-sitter-worker-pool-analyze
+    title: TreeSitterWorkerPool.analyze
+    sourceFile: packages/plugin-treesitter/src/extractor.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T11:39:45.349Z
+    relationships:
+      - type: covered_by
+        target: TEST-source-analysis-v2-contract
+      - type: implements
+        target: REQ-declaration-symbols
   - id: SYM-decision-search-meaning-list-min-score
     sourceFile: packages/cli/src/decision-search.ts
     title: MEANING_LIST_MIN_SCORE
@@ -71978,7 +71991,5 @@ symbols:
     relationships:
       - type: covered_by
         target: TEST-kibi-tree-sitter-language-packs
-      - type: covered_by
-        target: TEST-kibi-tree-sitter-references
       - type: implements
-        target: REQ-kibi-tree-sitter-references
+        target: REQ-kibi-tree-sitter-language-packs

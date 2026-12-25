@@ -210,6 +210,8 @@ describe("traceability languages", () => {
     bash: ["shellscript"],
     ruby: ["ruby"],
     gdscript: ["gdscript"],
+    kotlin: ["kotlin"],
+    swift: ["swift"],
     dart: ["dart"],
     scala: ["scala"],
     terraform: ["terraform"],
