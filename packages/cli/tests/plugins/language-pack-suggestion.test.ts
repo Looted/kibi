@@ -82,6 +82,8 @@ describe("language pack suggestions", () => {
         "player/player.gd",
         "scripts/init.lua",
         "lib/app.ex",
+        "tools/build.ps1",
+        "src/main.zig",
       ],
       {},
     );
@@ -92,6 +94,8 @@ describe("language pack suggestions", () => {
       "@getkibi/lang-gdscript",
       "@getkibi/lang-lua",
       "@getkibi/lang-elixir",
+      "@getkibi/lang-powershell",
+      "@getkibi/lang-zig",
     ]);
     expect(
       describeReferenceLanguageSuggestion(

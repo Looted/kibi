@@ -216,6 +216,8 @@ describe("traceability languages", () => {
     lua: ["lua"],
     scala: ["scala"],
     elixir: ["elixir"],
+    powershell: ["powershell"],
+    zig: ["zig"],
     terraform: ["terraform"],
     hcl: ["hcl"],
     prolog: ["prolog"],

@@ -59,7 +59,7 @@ describe("where each grammar's source comes from", () => {
       );
   });
 
-  it("lists the grammars of the added languages in the SBOM and says it contains them", () => {
+  it("lists every grammar of the catalog in the SBOM and says it is contained", () => {
     const { packages, relationships } = sbom;
     const contained = relationships
       .filter((entry) => entry.relationshipType === "CONTAINS")
@@ -67,12 +67,11 @@ describe("where each grammar's source comes from", () => {
     const described = packages
       .filter((entry) => contained.includes(entry.SPDXID))
       .map((entry) => `${entry.name}@${entry.versionInfo}`);
-    const added = ["kotlin", "swift", "dart", "lua", "scala", "elixir"];
-    const missing = catalog.languages
-      .filter((entry) => added.includes(entry.id))
-      .map((entry) => `${entry.package}@${entry.version}`)
-      .filter((entry) => !described.includes(entry));
-    assert.deepEqual(missing, []);
+    const listed = catalog.languages.map(
+      (entry) => `${entry.package}@${entry.version}`,
+    );
+    assert.deepEqual(new Set(described), new Set(listed));
+    assert.equal(described.length, contained.length);
   });
 
   it("ships and names the patch the Swift parser is built with", () => {
@@ -88,10 +87,12 @@ describe("where each grammar's source comes from", () => {
     assert.ok(manifest.files.includes(patch));
   });
 
-  it("ships and names the patch that lets Kotlin and Swift read valid code", () => {
+  it("ships and names the patch that lets a grammar read more valid code", () => {
     for (const [id, patch] of [
       ["kotlin", "tree-sitter-kotlin-1.1.0-valid-code.patch"],
       ["swift", "tree-sitter-swift-0.7.4-valid-code.patch"],
+      ["zig", "tree-sitter-zig-1.1.2-valid-code.patch"],
+      ["powershell", "tree-sitter-powershell-0.26.6-valid-code.patch"],
     ] as const) {
       const entry = catalog.languages.find((item) => item.id === id);
       assert.ok(entry?.assetSource?.includes(patch), id);

@@ -73029,6 +73029,18 @@ symbols:
     origin:
       kind: agent
       recorded_at: 2026-12-25T13:16:54.910Z
+  - id: SYM-declarations-powershell-omission
+    title: powershellOmission
+    status: active
+    sourceFile: packages/plugin-treesitter/src/declarations.ts
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T14:27:39.100Z
+    relationships:
+      - type: covered_by
+        target: TEST-source-analysis-v2-contract
+      - type: implements
+        target: REQ-declaration-symbol-names
   - id: SYM-decision-search-meaning-list-min-score
     sourceFile: packages/cli/src/decision-search.ts
     title: MEANING_LIST_MIN_SCORE

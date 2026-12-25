@@ -7039,6 +7039,8 @@ var codeExtensions = new Set([
   ".cts",
   ".php",
   ".pl",
+  ".ps1",
+  ".psm1",
   ".py",
   ".rb",
   ".rs",
@@ -7049,7 +7051,8 @@ var codeExtensions = new Set([
   ".ts",
   ".tsx",
   ".vue",
-  ".svelte"
+  ".svelte",
+  ".zig"
 ]);
 var ignoredSegments = new Set([
   "node_modules",

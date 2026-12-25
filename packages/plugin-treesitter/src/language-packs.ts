@@ -56,6 +56,8 @@ const LABELS: Readonly<Record<TreeSitterLanguage, string>> = {
   lua: "Lua",
   scala: "Scala",
   elixir: "Elixir",
+  powershell: "PowerShell",
+  zig: "Zig",
   terraform: "Terraform",
   hcl: "HCL",
   prolog: "SWI-Prolog",

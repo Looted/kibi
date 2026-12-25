@@ -40,6 +40,8 @@ const codeExtensions = new Set([
   ".cts",
   ".php",
   ".pl",
+  ".ps1",
+  ".psm1",
   ".py",
   ".rb",
   ".rs",
@@ -51,6 +53,7 @@ const codeExtensions = new Set([
   ".tsx",
   ".vue",
   ".svelte",
+  ".zig",
 ]);
 
 /** Directories whose contents are generated, vendored, or tool state. */
