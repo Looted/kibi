@@ -2021,6 +2021,7 @@ describe("a message loses the whole word that holds a value", () => {
   });
 
   test("an issued key in a path keeps the rest of the name", () => {
+    // A long key is also a random run, whose word goes as any other does.
     expect(printed(`.kb/facts/FACT-${KEY}.md`)).toBe(
       ".kb/facts/FACT-<redacted>.md",
     );
@@ -2107,7 +2108,7 @@ describe("the edges of where a value and its copy end", () => {
 
   // Where the quote's end cannot be told, the whole of what it opened is
   // still what a copy is looked for by.
-  test.each([`${V} tail`, "Zx9v.Q2;wE77 tail"])(
+  test.each([`${V} tail`, "Zx9v.Q2;wE77 tail", `${V}*tail`])(
     "a quoted value is copied as written: %s",
     (value) => {
       expect(copyOf(`password="${value}"x`, `use ${value} here`)).toBe(
@@ -2137,4 +2138,24 @@ describe("the edges of where a value and its copy end", () => {
       );
     },
   );
+});
+
+describe("the edges of a message's words", () => {
+  const V = PASSWORD;
+  const printed = (text: string) =>
+    redactCredentialValues(text, "<redacted>", "text");
+
+  test("a value whose end cannot be told goes to the end of a last line", () => {
+    expect(printed(`a password="${V}"tail and more`)).toBe(
+      'a password="<redacted>',
+    );
+  });
+
+  test("only a quote that opens an argument is read as one", () => {
+    expect(printed(`see f("a",x'${RANDOM}') end`)).toBe("see <redacted> end");
+  });
+
+  test('a ")" is judged also where a mark follows it', () => {
+    expect(printed(`password=${V}); end`)).toBe("password=<redacted> end");
+  });
 });

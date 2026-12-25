@@ -528,38 +528,35 @@ function replaceSpans(
   return result + text.slice(done);
 }
 
-/** True when two spans share a character. */
-function overlaps([start, end]: Span, [from, to]: Span): boolean {
-  return start < to && from < end;
-}
-
 /**
  * Where a message holds a secret value, each span widened to the whole of its
  * word so that no part of a value is printed. An issued shape tells its own
- * ends, so a path that names one keeps the rest of its name.
+ * ends, so it is replaced as it is.
  */
 function textSpans(text: string): Span[] {
   const rest = withoutPublished(text);
-  const issued = issuedSpans(text);
-  const widened = [
-    ...assignedSpans(rest),
-    ...randomSpans(rest).filter(
-      (span) => !issued.some((shape) => overlaps(span, shape)),
-    ),
-  ].map(([start, end]): Span => {
-    if (QUERY_BEFORE_RE.test(text.slice(0, start))) {
-      QUERY_REST_RE.lastIndex = end;
-      // The pattern takes the empty run, so it always matches.
-      const run = QUERY_REST_RE.exec(text) as RegExpExecArray;
-      return [start, end + run[0].length];
-    }
-    const span: Span = [start, end];
-    const word = wordSpan(text, span);
-    if (word !== undefined) return word;
-    // Where a value ends cannot be told: the rest of its line goes.
-    const line = text.indexOf("\n", end);
-    return [start, line < 0 ? text.length : line];
-  });
+  // A long random run is looked for where no issued shape stands.
+  const unissued = issuedSpans(text).reduce(
+    (kept, [start, end]) =>
+      kept.slice(0, start) + blank(kept.slice(start, end)) + kept.slice(end),
+    rest,
+  );
+  const widened = [...assignedSpans(rest), ...randomSpans(unissued)].map(
+    ([start, end]): Span => {
+      if (QUERY_BEFORE_RE.test(text.slice(0, start))) {
+        QUERY_REST_RE.lastIndex = end;
+        // The pattern takes the empty run, so it always matches.
+        const run = QUERY_REST_RE.exec(text) as RegExpExecArray;
+        return [start, end + run[0].length];
+      }
+      const span: Span = [start, end];
+      const word = wordSpan(text, span);
+      if (word !== undefined) return word;
+      // Where a value ends cannot be told: the rest of its line goes.
+      const line = text.indexOf("\n", end);
+      return [start, line < 0 ? text.length : line];
+    },
+  );
   return [...secretSpans(text), ...widened];
 }
 
