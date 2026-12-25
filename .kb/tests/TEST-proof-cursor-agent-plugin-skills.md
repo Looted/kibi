@@ -28,15 +28,15 @@ proof_contract:
     - CLAIM-8AE72DEF7EF73CAE
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-897073728d12b419026d9e80
+    receipt_id: PR-ffca7cdc48b962f090396a82
     test_id: TEST-proof-cursor-agent-plugin-skills
     scope: unit
     outcome: passed
-    code_snapshot: 07a169a292bfeb62d10822de07e303110bbd62810d2ee870fe772a9c32683ae3
+    code_snapshot: 14b87555e785948b3ab2de50a39a5b2bc6111159bc1dbdfc1d6eb59da940a824
     environment_hash: 0cc9b1056827c082ba7fde13e12a6fc34fc4f1aaab90a190610d3107646ae956
-    started_at: '2026-12-25T08:21:56.582Z'
-    finished_at: '2026-12-25T08:21:56.749Z'
-    artifact_digest: e392d707bc2714ef705eb42ab42d5213f7548adcceebc6459e494b86d832f176
+    started_at: '2026-12-25T10:30:02.237Z'
+    finished_at: '2026-12-25T10:30:02.406Z'
+    artifact_digest: 61ba5aa362aab408d8d73921f980a8a1c0f1a80c981974293e78f7f078f83add
     contract_hash: 8950e3bda8c3c1d133d700112ac874f1cef145fdb478aebb4067aefe90712f14
     binding_hash: 23b20fba57871aaac6c97425d60e531aefd5a4561807567b6b2e2b6e668bbc16
     fingerprint: e0cfcddd9e2c4a19be6e6283e54897287355abf9528769e5e3322e4b4e9177d6
