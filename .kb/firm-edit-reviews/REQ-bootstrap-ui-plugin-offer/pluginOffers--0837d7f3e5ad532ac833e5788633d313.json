@@ -4,11 +4,11 @@
   "sourceFile": "packages/cli/src/operations/bootstrap/plugin-offers.ts",
   "symbol": "pluginOffers",
   "verdict": "keeps",
-  "note": "The edit only changes the activation modes and reason text of the local semantics offer. The UI offer for component files, the skip of activated or declined plugins, and package name validation are untouched and still hold.",
+  "note": "Only the local semantics offer reads its modes from a named constant and words its reason differently. The UI offer for component files, the skip of activated or declined plugins, and package name validation still hold.",
   "statementHash": "sha256:470dbad486451ed412cb66dfba89f0109b1650810edcd823a9fda8cb965848f1",
-  "codeHash": "sha256:1252bfeaeaf065ca92d2aa683bb68c26b5ea61c3a0d41ad9625edd2afccb0b6e",
-  "startLine": 136,
-  "endLine": 264,
-  "codeLines": 123,
-  "recordedAt": "2026-12-25T17:21:50.296Z"
+  "codeHash": "sha256:b10c688bf89ef0f884ffd819c465b73bd7e4a4847d85878e61515de82db70075",
+  "startLine": 146,
+  "endLine": 271,
+  "codeLines": 121,
+  "recordedAt": "2026-12-25T17:45:54.786Z"
 }

@@ -69,6 +69,19 @@ describe("kibi plan-bootstrap and the local semantics offer", () => {
     });
   });
 
+  test("never offers a local semantics capability in an applying mode", () => {
+    const offer = offersFor([...PROSE, "docs/webhooks.md"]).find(
+      (entry) => entry.package === "@getkibi/plugin-local-semantic",
+    );
+    const modes = [
+      offer?.mode,
+      ...Object.values((offer?.alsoActivate ?? {}) as Json),
+    ];
+    expect(modes).toHaveLength(4);
+    expect(modes).not.toContain("replace");
+    expect(modes).not.toContain("augment");
+  });
+
   test("offers no local semantics for four documents besides the boilerplate", () => {
     expect(offeredFor([...BOILERPLATE, ...PROSE])).not.toContain(
       "@getkibi/plugin-local-semantic",

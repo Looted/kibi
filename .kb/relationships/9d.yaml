@@ -507,10 +507,3 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-e7b06fd9351d
-  - type: implements
-    from: SYM-bootstrap-plugin-offers-pluginoffers
-    to: REQ-bootstrap-planning-offer-getkibi-plugin-local-2
-    created_at: 2026-12-25T17:20:13.659Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-828a55447fdc

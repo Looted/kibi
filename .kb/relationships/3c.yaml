@@ -433,3 +433,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-3b0e2ff95476
+  - type: specified_by
+    from: REQ-bootstrap-planning-offer-getkibi-plugin-local-2
+    to: SCEN-bootstrap-local-semantic-offer-shadow-mode
+    created_at: 2026-12-25T17:39:36.847Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-4b09f45c3e74
+  - type: specified_by
+    from: REQ-bootstrap-planning-offer-getkibi-plugin-local-2
+    to: SCEN-NEG-bootstrap-local-semantic-offer-applying-mode
+    created_at: 2026-12-25T17:43:19.863Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-c788f61722d4

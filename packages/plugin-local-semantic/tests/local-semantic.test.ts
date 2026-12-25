@@ -284,6 +284,21 @@ describe("@getkibi/plugin-local-semantic", () => {
     expect(validated.decisions[1]?.choice).toBe(NEW_PROPERTY_CHOICE);
   });
 
+  it("activates every capability in shadow mode in the README example", () => {
+    const readme = readFileSync(
+      new URL("../README.md", import.meta.url),
+      "utf8",
+    );
+    const [, block] = /```json\n([\s\S]*?)```/.exec(readme) ?? [];
+    const [activation] = JSON.parse(block ?? "{}").kibi.plugins;
+    expect(activation.capabilities).toEqual({
+      "kibi.semantic-classifier.v1": { mode: "shadow" },
+      "kibi.vocabulary-alignment.v1": { mode: "shadow" },
+      "kibi.property-alignment.v1": { mode: "shadow" },
+      "kibi.ontology-pack.v1": { mode: "shadow" },
+    });
+  });
+
   it("exposes all four capabilities through the default kibiPlugin export and verifies bundle integrity", () => {
     const verified = verifyBundleIntegrityAndParity(packageRoot);
     const manifest = JSON.parse(

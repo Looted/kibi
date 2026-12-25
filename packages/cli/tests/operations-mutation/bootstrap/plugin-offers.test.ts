@@ -340,7 +340,7 @@ describe("offline semantic and onboarding plugin offers", () => {
           "kibi.ontology-pack.v1": "shadow",
         },
         reason:
-          "6 prose documentation file(s) found for offline semantic classification, vocabulary/property alignment, and 78-schema ontology matching; until it is retrained the model runs in shadow mode, so Kibi keeps the built-in results and does not apply the model's answers",
+          "6 prose documentation file(s) found for offline semantic classification, vocabulary/property alignment, and 78-schema ontology matching; until it is retrained the model runs in shadow mode and its answers are not applied",
         fileCount: 6,
         evidence: PROSE,
       },

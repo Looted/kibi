@@ -31,4 +31,4 @@ Install the package in your project and declare the capabilities in `package.jso
 }
 ```
 
-The bundled weights score below the built-in providers on real knowledge bases. In `shadow` mode Kibi keeps the built-in result; `kb_semantic_advisor` and `kb_compile_intent` report the classifier's and ontology pack's answers beside it, and `kb_plan_bootstrap` does not use the model. Switch to `augment` or `replace` only after a retrained bundle passes the gates in [docs/ml-model-iteration.md](https://github.com/Looted/kibi/blob/develop/docs/ml-model-iteration.md).
+The bundled weights score below the built-in providers on real knowledge bases. In `shadow` mode the model's answers are not applied: `kb_semantic_advisor` and `kb_compile_intent` only report the classifier's and ontology pack's answers beside the built-in ones, and `kb_plan_bootstrap` does not use the model. Switch to `augment` or `replace` only after a retrained bundle passes the gates in [docs/ml-model-iteration.md](https://github.com/Looted/kibi/blob/develop/docs/ml-model-iteration.md).
