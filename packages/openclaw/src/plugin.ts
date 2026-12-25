@@ -248,12 +248,23 @@ function engineEvent(
   };
 }
 
-function failed(event: ToolResultEvent): boolean {
+function exitCodeOf(event: ToolResultEvent): number | undefined {
   const details = event.result.details as { exitCode?: unknown } | undefined;
   const exitCode = details?.exitCode;
-  return (
-    event.isError === true || (typeof exitCode === "number" && exitCode !== 0)
-  );
+  return typeof exitCode === "number" ? exitCode : undefined;
+}
+
+function failed(event: ToolResultEvent): boolean {
+  return event.isError === true || (exitCodeOf(event) ?? 0) !== 0;
+}
+
+/**
+ * Whether the call is known to have succeeded. An `exec` still running when
+ * it yields reports no exit code, so it has not passed anything yet.
+ */
+function succeeded(event: ToolResultEvent): boolean {
+  if (failed(event)) return false;
+  return event.toolName !== "exec" || exitCodeOf(event) !== undefined;
 }
 
 function sessionFor(state: PluginState, key: string): Session {
@@ -486,7 +497,8 @@ export function afterToolCall(
   state.pending.delete(`${key}\n${event.toolCallId}`);
   const params = call?.params ?? event.args;
   if (event.cwd) session.cwd = event.cwd;
-  const exitCode = failed(event) ? 1 : 0;
+  // The engine clears owed edits only for a call that exited with 0.
+  const exitCode = succeeded(event) ? 0 : 1;
   const kibiTool = kibiToolName(event.toolName);
   const notes: string[] = [];
   let roots: string[];
@@ -516,7 +528,7 @@ export function afterToolCall(
       exitCode,
     }).advisory;
     if (advisory) notes.push(advisory);
-    if (exitCode === 0 && kibiTool === undefined) {
+    if (!failed(event) && kibiTool === undefined) {
       notes.push(...editSnippets(root, event.toolName, params, base));
     }
   }

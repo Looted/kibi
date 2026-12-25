@@ -337,11 +337,43 @@ describe("the stop reminder", () => {
     expect(host.finalize()?.reason).toContain("src/other.ts");
 
     host.call("write", { path: `${shop}/src/new.ts` });
-    host.call("exec", {
-      command: "npx --no-install kibi check --changed src/new.ts",
-      workdir: shop,
-    });
+    host.call(
+      "exec",
+      {
+        command: "npx --no-install kibi check --changed src/new.ts",
+        workdir: shop,
+      },
+      { details: { status: "completed", exitCode: 0 } },
+    );
     expect(host.finalize()).toBeUndefined();
+  });
+
+  test("a check still running when exec yields settles nothing", () => {
+    const shop = project();
+    const host = gateway();
+    host.call("edit", { path: `${shop}/src/other.ts` });
+    host.call(
+      "exec",
+      {
+        command: "sleep 12 && kibi check --changed src/other.ts",
+        workdir: shop,
+      },
+      { details: { status: "running", sessionId: "x" } },
+    );
+    expect(host.finalize()?.reason).toContain("src/other.ts");
+    expect(host.prompt()?.appendContext).toContain("src/other.ts");
+  });
+
+  test("a still-running shell edit is owed and shows its requirement", () => {
+    const shop = project();
+    const host = gateway({ KIBI_CONFIRM_FIRM_EDITS: "0" });
+    const outcome = host.call(
+      "exec",
+      { command: "sed -i s/1/2/ src/checkout.ts && sleep 12", workdir: shop },
+      { details: { status: "running", sessionId: "x" } },
+    );
+    expect(outcome.notes).toContain("Kibi knowledge for src/checkout.ts");
+    expect(host.finalize()?.reason).toContain("src/checkout.ts");
   });
 
   test("a reminder the agent did not answer is added to its next prompt, once", () => {
