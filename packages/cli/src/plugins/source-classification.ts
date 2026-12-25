@@ -78,6 +78,8 @@ const LANGUAGE_EXTENSIONS: Readonly<Record<string, string>> = {
   ".mts": "typescript",
   ".php": "php",
   ".plt": "prolog",
+  ".ps1": "powershell",
+  ".psm1": "powershell",
   ".py": "python",
   ".pyi": "python",
   ".rb": "ruby",
@@ -88,6 +90,7 @@ const LANGUAGE_EXTENSIONS: Readonly<Record<string, string>> = {
   ".ts": "typescript",
   ".tsx": "typescript",
   ".tf": "terraform",
+  ".zig": "zig",
 };
 
 const EXTENSIONS: Readonly<Record<string, ExtensionSignal>> = {

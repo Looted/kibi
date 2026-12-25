@@ -47,6 +47,9 @@ const LANGUAGE_NAMES: Readonly<Record<string, string>> = {
   sc: "scala",
   ex: "elixir",
   exs: "elixir",
+  ps1: "powershell",
+  psm1: "powershell",
+  zig: "zig",
   rs: "rust",
   pl: "prolog",
 };

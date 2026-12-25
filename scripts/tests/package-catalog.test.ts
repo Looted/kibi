@@ -50,6 +50,8 @@ describe("canonical package catalog", () => {
       "lang-lua",
       "lang-scala",
       "lang-elixir",
+      "lang-powershell",
+      "lang-zig",
       "lang-hcl",
       "lang-python",
       "lang-prolog",
