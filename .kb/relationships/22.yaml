@@ -923,3 +923,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-b17b6ef9d15c
+  - type: specified_by
+    from: REQ-opencode-v1-load-across-copies
+    to: SCEN-rejects-v1-load-missing-hooks-notice
+    created_at: 2026-12-25T02:15:40.149Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-bf3f2355f041

@@ -531,3 +531,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-8609b6e9d4c8
+  - type: assumes
+    from: SCEN-rejects-kilo-entry-not-found
+    to: FACT-kilo-entry-not-found
+    created_at: 2026-12-25T02:15:56.490Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-f3f1a727781d
+  - type: verified_by
+    from: SCEN-rejects-kilo-entry-not-found
+    to: TEST-opencode-kilo-code
+    created_at: 2026-12-25T02:15:56.578Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-c6d7452c51bb

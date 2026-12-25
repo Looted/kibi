@@ -7,8 +7,8 @@ property_key: named_call_block_or_repeat
 operator: eq
 value_type: bool
 value_bool: false
-claim_key: CLAIM-6AB98FC908B1B293
-claim_text: When every tool call carries a tool_use_id, the kibi-claude hooks must not give a block decision at stop and must not repeat PreToolUse context
+claim_key: CLAIM-3A5EC783101D51AC
+claim_text: When the tool calls of a session carry a tool_use_id, the kibi-claude hooks must not give a block decision at stop and must not repeat PreToolUse context
 canonical_key: kibi.claude_compatible_host.named_call_block_or_repeat.eq.false
 tags:
   - lane:strict

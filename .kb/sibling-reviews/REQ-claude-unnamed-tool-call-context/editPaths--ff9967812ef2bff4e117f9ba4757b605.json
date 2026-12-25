@@ -5,7 +5,7 @@
   "symbol": "editPaths",
   "verdict": "not_applicable",
   "note": "It only lists the files an edit call names and emits no context.",
-  "statementHash": "sha256:d2cfa3fceadbf04bee662c6f276c706b5b92399fa27ca06379557dfd5bd36819",
+  "statementHash": "sha256:c38e989e5140cfefe793830cbaff40e7abca8c1a1e2d0fd12f3cef87dcc0db46",
   "codeHash": "sha256:6b2fc4c84b3dd72a40250386ec3f76fd2d20bd829cda72717a02989b4808620b",
-  "recordedAt": "2026-12-25T02:08:46.830Z"
+  "recordedAt": "2026-12-25T02:19:25.451Z"
 }
