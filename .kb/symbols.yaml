@@ -70801,7 +70801,7 @@ symbols:
       - type: implements
         target: REQ-bootstrap-planning-list-credential-lines-by-location
   - id: SYM-test-openclaw-routing
-    title: "@getkibi/openclaw routing suite"
+    title: '@getkibi/openclaw routing suite'
     status: active
     sourceFile: packages/openclaw/tests/routing.test.ts
     symbol_role: behavioral
@@ -70813,7 +70813,7 @@ symbols:
       - type: executable_for
         target: TEST-openclaw-plugin-project-routing
   - id: SYM-test-openclaw-warnings
-    title: "@getkibi/openclaw warnings suite"
+    title: '@getkibi/openclaw warnings suite'
     status: active
     sourceFile: packages/openclaw/tests/warnings.test.ts
     symbol_role: behavioral
