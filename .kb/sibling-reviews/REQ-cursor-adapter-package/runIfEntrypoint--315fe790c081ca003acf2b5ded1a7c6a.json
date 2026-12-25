@@ -7,5 +7,5 @@
   "note": "This rule names the Cursor plugin's own launcher and its manual-config docs; the portable plugin's launcher is separate and touches neither.",
   "statementHash": "sha256:4cd3ee5bc0147eb0cf9b4dfc1824ac925f289702c74866f34aad4c96695e35f8",
   "codeHash": "sha256:ff108e7e87ca9b40a7ac91c115f1975f9caacee9b6a98b86d1726810e13e1fc7",
-  "recordedAt": "2026-12-25T07:23:29.739Z"
+  "recordedAt": "2026-12-25T08:01:25.641Z"
 }

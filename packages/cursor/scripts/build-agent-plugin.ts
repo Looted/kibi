@@ -282,7 +282,7 @@ export function buildAgentPluginHookBundle(targetRoot: string): void {
 }
 
 /** The MCP launcher bundle and the launcher it loads, copied as written. */
-export function buildAgentPluginMcpLauncher(
+function buildAgentPluginMcpLauncher(
   repoRoot: string,
   targetRoot: string,
 ): void {

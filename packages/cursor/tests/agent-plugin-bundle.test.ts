@@ -1,12 +1,12 @@
 import { expect, test } from "bun:test";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 import {
   buildAgentPluginHookBundle,
-  buildAgentPluginMcpLauncher,
+  buildAgentPluginUnlocked,
 } from "../scripts/build-agent-plugin";
 
 const packageRoot = path.resolve(
@@ -31,8 +31,7 @@ test("the committed hook bundle matches the source (no drift)", () => {
 test("the committed MCP launcher matches its sources (no drift)", () => {
   const target = mkdtempSync(path.join(tmpdir(), "kibi-agent-bundle-"));
   try {
-    mkdirSync(path.join(target, "bin"));
-    buildAgentPluginMcpLauncher(path.resolve(packageRoot, "../.."), target);
+    buildAgentPluginUnlocked(path.resolve(packageRoot, "../.."), target);
     for (const name of ["mcp-launcher.mjs", "kibi-mcp-launcher.cjs"]) {
       const built = readFileSync(path.join(target, "bin", name));
       const committed = readFileSync(

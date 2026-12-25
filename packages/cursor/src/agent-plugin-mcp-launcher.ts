@@ -61,7 +61,7 @@ function namedDirectories(value: string | undefined): string[] {
  * the client was started rather than the project it opened. Without a Kibi
  * workspace among them it is the working directory.
  */
-export function sessionDirectory(
+function sessionDirectory(
   env: NodeJS.ProcessEnv,
   cwd: string,
   pluginRoot: string,

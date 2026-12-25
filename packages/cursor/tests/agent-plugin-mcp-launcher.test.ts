@@ -13,10 +13,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
-import {
-  runIfEntrypoint,
-  sessionDirectory,
-} from "../src/agent-plugin-mcp-launcher";
+import { runIfEntrypoint } from "../src/agent-plugin-mcp-launcher";
 
 const packageRoot = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
@@ -68,12 +65,42 @@ afterEach(() => {
     rmSync(root, { recursive: true, force: true });
 });
 
-describe("sessionDirectory", () => {
-  test("the working directory wins when the client started in the project", () => {
+/** The directory a launch hands to the launcher, run as the plugin's script. */
+async function sessionDirectory(
+  env: NodeJS.ProcessEnv,
+  cwd: string,
+  pluginRoot: string,
+): Promise<string> {
+  const file = path.join(pluginRoot, "bin", "mcp-launcher.mjs");
+  mkdirSync(path.dirname(file), { recursive: true });
+  writeFileSync(file, "");
+  let taken = "";
+  const processCwd = process.cwd;
+  const processEnv = process.env;
+  const exitCode = process.exitCode;
+  process.cwd = () => cwd;
+  process.env = env;
+  try {
+    await runIfEntrypoint(file, pathToFileURL(file).href, () => ({
+      runLauncher: async (options: { cwd: string }) => {
+        taken = options.cwd;
+        return 0;
+      },
+    }));
+  } finally {
+    process.cwd = processCwd;
+    process.env = processEnv;
+    process.exitCode = exitCode ?? 0;
+  }
+  return taken;
+}
+
+describe("the session directory", () => {
+  test("the working directory wins when the client started in the project", async () => {
     const project = kibiProject();
-    expect(sessionDirectory({ PWD: kibiProject() }, project, directory())).toBe(
-      project,
-    );
+    expect(
+      await sessionDirectory({ PWD: kibiProject() }, project, directory()),
+    ).toBe(project);
   });
 
   test.each([
@@ -82,30 +109,38 @@ describe("sessionDirectory", () => {
     "ANTIGRAVITY_WORKSPACE",
     "PLUGIN_WORKSPACE",
     "WORKSPACE_FOLDER_PATHS",
-  ])("from the plugin folder, the project %s names is taken", (key) => {
+  ])("from the plugin folder, the project %s names is taken", async (key) => {
     const plugin = directory();
     const project = kibiProject();
-    expect(sessionDirectory({ [key]: project }, plugin, plugin)).toBe(project);
+    expect(await sessionDirectory({ [key]: project }, plugin, plugin)).toBe(
+      project,
+    );
   });
 
-  test("the first Kibi workspace of a list of folders is taken", () => {
+  test("the first Kibi workspace of a list of folders is taken", async () => {
     const plugin = directory();
     const project = kibiProject();
     const folders = ["relative", directory(), ` ${project} `].join(
       path.delimiter,
     );
     expect(
-      sessionDirectory({ WORKSPACE_FOLDER_PATHS: folders }, plugin, plugin),
+      await sessionDirectory(
+        { WORKSPACE_FOLDER_PATHS: folders },
+        plugin,
+        plugin,
+      ),
     ).toBe(project);
   });
 
-  test("PWD is used only when no host names a directory", () => {
+  test("PWD is used only when no host names a directory", async () => {
     const plugin = directory();
     const project = kibiProject();
-    expect(sessionDirectory({ PWD: project }, plugin, plugin)).toBe(project);
+    expect(await sessionDirectory({ PWD: project }, plugin, plugin)).toBe(
+      project,
+    );
     // The host opened a project that does not use Kibi: not the shell's.
     expect(
-      sessionDirectory(
+      await sessionDirectory(
         { PWD: project, COPILOT_SESSION_CWD: directory() },
         plugin,
         plugin,
@@ -113,26 +148,32 @@ describe("sessionDirectory", () => {
     ).toBe(plugin);
   });
 
-  test("nothing is taken from inside the plugin or without a Kibi manifest", () => {
+  test("nothing is taken from inside the plugin or without a Kibi manifest", async () => {
     const plugin = directory({ "sub/.kb/manifest.json": "{}" });
     expect(
-      sessionDirectory({ PWD: path.join(plugin, "sub") }, plugin, plugin),
+      await sessionDirectory({ PWD: path.join(plugin, "sub") }, plugin, plugin),
     ).toBe(plugin);
-    expect(sessionDirectory({ PWD: directory() }, plugin, plugin)).toBe(plugin);
+    expect(await sessionDirectory({ PWD: directory() }, plugin, plugin)).toBe(
+      plugin,
+    );
   });
 
-  test("a blank Kibi workspace variable names none", () => {
+  test("a blank Kibi workspace variable names none", async () => {
     const plugin = directory();
     const project = kibiProject();
     expect(
-      sessionDirectory({ KIBI_WORKSPACE: "  ", PWD: project }, plugin, plugin),
+      await sessionDirectory(
+        { KIBI_WORKSPACE: "  ", PWD: project },
+        plugin,
+        plugin,
+      ),
     ).toBe(project);
   });
 
-  test("an explicit Kibi workspace is left to the launcher", () => {
+  test("an explicit Kibi workspace is left to the launcher", async () => {
     const plugin = directory();
     expect(
-      sessionDirectory(
+      await sessionDirectory(
         { KIBI_WORKSPACE: kibiProject(), PWD: kibiProject() },
         plugin,
         plugin,

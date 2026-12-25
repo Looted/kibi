@@ -352,14 +352,14 @@ relationships:
   - type: implements
     from: SYM-agent-plugin-mcp-launcher-run-if-entrypoint
     to: REQ-cursor-agent-plugin-standard-v1
-    created_at: 2026-12-25T06:51:04.531Z
+    created_at: 2026-12-25T08:01:21.276Z
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-56b7898fefcc
   - type: covered_by
     from: SYM-agent-plugin-mcp-launcher-run-if-entrypoint
-    to: TEST-host-launchers-real-workspace
-    created_at: 2026-12-25T06:51:04.544Z
+    to: TEST-cursor-agent-plugin-v1
+    created_at: 2026-12-25T08:01:21.296Z
     created_by: kibi/upsert
     source: mcp://kibi/upsert
-    id: rel-a06d8680ec9a
+    id: rel-baf6710bbb13

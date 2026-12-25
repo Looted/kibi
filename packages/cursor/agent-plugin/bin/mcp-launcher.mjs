@@ -86,6 +86,5 @@ async function runIfEntrypoint(entry, scriptUrl, load = () => createRequire(scri
 }
 await runIfEntrypoint(process.argv[1], import.meta.url);
 export {
-  runIfEntrypoint,
-  sessionDirectory
+  runIfEntrypoint
 };

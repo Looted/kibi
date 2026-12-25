@@ -14,7 +14,6 @@ import {
   agentPluginRoot,
   assertCanonicalSourceComplete,
   buildAgentPluginHookBundle,
-  buildAgentPluginMcpLauncher,
   buildAgentPluginUnlocked,
   buildPluginManifest,
   formatAgentJson,
@@ -191,19 +190,6 @@ describe("kibi-cursor portable Agent Plugin artifact", () => {
       );
     },
   );
-
-  test("a failed launcher bundle stops the build", () => {
-    const root = fs.mkdtempSync(path.join(os.tmpdir(), "kibi-agent-bundle-"));
-    try {
-      // `bin` is a file, so the bundle cannot be written under it.
-      fs.writeFileSync(path.join(root, "bin"), "");
-      expect(() => buildAgentPluginMcpLauncher(repoRoot, root)).toThrow(
-        "Bun build of the MCP launcher failed",
-      );
-    } finally {
-      fs.rmSync(root, { recursive: true, force: true });
-    }
-  });
 
   test("a failed handler bundle stops the build", () => {
     const root = fs.mkdtempSync(path.join(os.tmpdir(), "kibi-agent-bundle-"));

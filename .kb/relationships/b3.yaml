@@ -734,17 +734,3 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-4825986dd77d
-  - type: implements
-    from: SYM-build-agent-plugin-build-agent-plugin-mcp-launcher
-    to: REQ-cursor-agent-plugin-standard-v1
-    created_at: 2026-12-25T06:51:07.223Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-732b62cfd4ac
-  - type: covered_by
-    from: SYM-build-agent-plugin-build-agent-plugin-mcp-launcher
-    to: TEST-cursor-agent-plugin-v1
-    created_at: 2026-12-25T06:51:07.247Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-81f752e232f4

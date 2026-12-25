@@ -7,5 +7,5 @@
   "note": "This rule limits hooks; this code starts the MCP server and is no hook, writing nothing under .kb.",
   "statementHash": "sha256:f6012ce373b690aace0e881238806553fab40a752dae12a4b5fa7346496f45b8",
   "codeHash": "sha256:aa6f12d7ed20e4bdbd24a75add6c95f960d9576a8d61a2c7730efaf379514f98",
-  "recordedAt": "2026-12-25T07:23:29.739Z"
+  "recordedAt": "2026-12-25T08:01:25.641Z"
 }
