@@ -71392,17 +71392,6 @@ symbols:
         target: TEST-host-matrix-event-script
       - type: implements
         target: REQ-one-host-event-script-run-against
-  - id: SYM-drivers-temp
-    title: temp
-    status: active
-    sourceFile: test/host-matrix/drivers.ts
-    symbol_role: behavioral
-    origin:
-      kind: agent
-      recorded_at: 2026-12-25T02:39:26.066Z
-    relationships:
-      - type: covered_by
-        target: TEST-host-matrix-event-script
   - id: SYM-dsh-plugin-name
     title: name
     status: active

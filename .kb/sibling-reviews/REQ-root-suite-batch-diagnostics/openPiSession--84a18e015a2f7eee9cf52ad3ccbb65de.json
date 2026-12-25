@@ -4,8 +4,8 @@
   "sourceFile": "test/host-matrix/pi-driver.ts",
   "symbol": "openPiSession",
   "verdict": "not_applicable",
-  "note": "It drives Pi's extension in process inside a temporary workspace; it spawns no engine and runs no test batch or packed worker.",
+  "note": "It is a host matrix driver and spawns or reports no test batch.",
   "statementHash": "sha256:26cb063b590e35b2c2922f58807b7ee236215108b5fbac1989026dcaff60db08",
-  "codeHash": "sha256:ca122336d753080ec751f00ad8a96256381d9ac7a095916b7e81589576f2aba8",
-  "recordedAt": "2026-12-25T02:39:31.845Z"
+  "codeHash": "sha256:883fcd2ec2c4ec6d7aa245ad54b83cb6a05d3630918f62d0b32433aef5d05226",
+  "recordedAt": "2026-12-25T04:07:51.550Z"
 }

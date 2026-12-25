@@ -1,3 +1,5 @@
+import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { createPiHarness } from "../../packages/pi/tests/harness";
 import {
@@ -5,7 +7,6 @@ import {
   type HostSession,
   SOURCE_FILE,
   createWorkspace,
-  temp,
 } from "./drivers";
 
 /**
@@ -23,10 +24,11 @@ export async function openPiSession(options?: {
   for (const key of ["KIBI_DIAGNOSTIC_MODE", "KIBI_CLI_DIAGNOSTIC_MODE"]) {
     Reflect.deleteProperty(env, key);
   }
+  const stateRoot = fs.mkdtempSync(path.join(os.tmpdir(), "kibi-matrix-pi-"));
   const pi = createPiHarness({
     cwd: root,
     env,
-    stateRoot: temp("kibi-matrix-pi-"),
+    stateRoot,
     sessionId: `matrix-pi-${path.basename(root)}`,
   });
   const beforeRun = async (): Promise<string> =>
@@ -57,6 +59,6 @@ export async function openPiSession(options?: {
         .map((entry: { content: string }) => entry.content)
         .join("\n");
     },
-    close: () => {},
+    close: () => fs.rmSync(stateRoot, { recursive: true, force: true }),
   };
 }

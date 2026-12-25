@@ -169,7 +169,14 @@ afterAll(cleanupAll);
 describe("the capability table", () => {
   test("names every host bundle and OpenCode entry, with every event", () => {
     expect(new Set(HOSTS)).toEqual(
-      new Set([...BUNDLE_HOSTS, "opencode-v1", "opencode-v2", "vibe", "pi", "dsh"]),
+      new Set([
+        ...BUNDLE_HOSTS,
+        "opencode-v1",
+        "opencode-v2",
+        "vibe",
+        "pi",
+        "dsh",
+      ]),
     );
     for (const host of HOSTS) {
       expect(Object.keys(HOST_CAPABILITIES[host]).sort()).toEqual(
@@ -316,7 +323,14 @@ describe("a change of the Kibi level", () => {
       session.close();
     }
     expect(driven.sort()).toEqual(
-      [...BUNDLE_HOSTS, "opencode-v1", "opencode-v2", "vibe", "pi", "dsh"].sort(),
+      [
+        ...BUNDLE_HOSTS,
+        "opencode-v1",
+        "opencode-v2",
+        "vibe",
+        "pi",
+        "dsh",
+      ].sort(),
     );
   }, 300000);
 });

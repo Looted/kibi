@@ -49,8 +49,7 @@ export function cleanupAll(): void {
   }
 }
 
-/** A temporary directory `cleanupAll` removes. */
-export function temp(prefix: string): string {
+function temp(prefix: string): string {
   const directory = fs.mkdtempSync(path.join(os.tmpdir(), prefix));
   temporary.push(directory);
   return directory;
