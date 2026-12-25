@@ -27,15 +27,15 @@ id: TEST-proof-tree-sitter-python-extensions
 type: test
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-c430e4592fdf6019c2af7166
+    receipt_id: PR-9308452eca9ccc95aade9deb
     test_id: TEST-proof-tree-sitter-python-extensions
     scope: unit
     outcome: passed
-    code_snapshot: e2c55a87e232ba262b1a07a9193048b6bdc7076e4c6d7c2fafa3b89e5fbc8a74
+    code_snapshot: d27b2e544e00d6caa9df20253940cfa770fb64ed779da0f8f003dca72ca0615c
     environment_hash: 6cc12bd2fec15dad69d6dc23d8b4b43c178ccac5c1d2205b2f3d064c00c8d760
-    started_at: '2026-12-25T09:22:38.886Z'
-    finished_at: '2026-12-25T09:22:39.002Z'
-    artifact_digest: 9f3700df1206270c681cb68e536dd2a31d20ebd71364c96fa95bf161a8a2ba4e
+    started_at: '2026-12-25T09:54:33.966Z'
+    finished_at: '2026-12-25T09:54:34.070Z'
+    artifact_digest: 49e7a74cbeb9482c789805f497ae14c1f8da7f8b25348ebc5f01cc4d9ecf4f0f
     contract_hash: 13f780720627028ad3a3f6659629a855f4e2726cb56f4e4f4fb85fdef8e7a05a
     binding_hash: d56263c3bf0cf555437e41dc10a692a35f8ce5afe50997c73e0f865fb7114e70
     fingerprint: 3317bcdd0e598a1522dd2a7490aaa4a4231246c7b65d4d0f5275e29ba2859238
