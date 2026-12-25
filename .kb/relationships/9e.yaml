@@ -748,3 +748,66 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-8c753768275c
+  - type: constrains
+    from: REQ-declaration-symbols
+    to: FACT-declaration-symbols
+    created_at: 2026-12-25T04:54:38.887Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-a65aa040439c
+  - type: requires_property
+    from: REQ-declaration-symbols
+    to: FACT-declaration-symbols-reported
+    created_at: 2026-12-25T04:54:38.931Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-e53b0ecb0e64
+  - type: requires_property
+    from: REQ-declaration-symbols
+    to: FACT-declaration-symbols-no-locals
+    created_at: 2026-12-25T04:54:38.956Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-b48549ce8b81
+  - type: specified_by
+    from: REQ-declaration-symbols
+    to: SCEN-declaration-symbols
+    created_at: 2026-12-25T04:54:47.582Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-0191765edd72
+  - type: specified_by
+    from: REQ-declaration-symbols
+    to: SCEN-NEG-declaration-symbols-LOCAL
+    created_at: 2026-12-25T04:54:47.637Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-b33f88eb791b
+  - type: requires_property
+    from: REQ-declaration-symbols
+    to: FACT-declaration-symbols-elixir-clauses
+    created_at: 2026-12-25T05:28:31.214Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-0fd4b339beb8
+  - type: requires_property
+    from: REQ-declaration-symbols
+    to: FACT-declaration-symbols-runtime-names
+    created_at: 2026-12-25T05:28:31.241Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-3ec02861b47e
+  - type: specified_by
+    from: REQ-declaration-symbols
+    to: SCEN-declaration-symbols-ELIXIR-clauses
+    created_at: 2026-12-25T05:28:42.917Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-9113d31610ac
+  - type: specified_by
+    from: REQ-declaration-symbols
+    to: SCEN-declaration-symbols-RUNTIME-names
+    created_at: 2026-12-25T05:28:42.982Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-3c5b05b5954e

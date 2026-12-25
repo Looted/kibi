@@ -44,6 +44,8 @@ describe("canonical package catalog", () => {
       "lang-bash",
       "lang-ruby",
       "lang-gdscript",
+      "lang-dart",
+      "lang-scala",
       "lang-hcl",
       "lang-python",
       "lang-prolog",

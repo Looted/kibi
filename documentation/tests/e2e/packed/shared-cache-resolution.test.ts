@@ -157,6 +157,8 @@ if (fixtureChild) {
       "lang-bash": archive("lang-bash"),
       "lang-ruby": archive("lang-ruby"),
       "lang-gdscript": archive("lang-gdscript"),
+      "lang-dart": archive("lang-dart"),
+      "lang-scala": archive("lang-scala"),
       "lang-hcl": archive("lang-hcl"),
       "lang-python": archive("lang-python"),
       "lang-prolog": archive("lang-prolog"),

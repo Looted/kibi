@@ -521,3 +521,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-289ce715c95f
+  - type: implements
+    from: SYM-syntax-named-children
+    to: REQ-declaration-symbols
+    created_at: 2026-12-25T04:55:04.659Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-42f5a3bace9c
+  - type: covered_by
+    from: SYM-syntax-named-children
+    to: TEST-source-analysis-v2-contract
+    created_at: 2026-12-25T04:55:04.678Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-ad4c12d4d54a

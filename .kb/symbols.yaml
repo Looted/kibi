@@ -70808,3 +70808,97 @@ symbols:
     origin:
       kind: agent
       recorded_at: 2026-12-25T01:12:56.440Z
+  - id: SYM-declarations-is-declaration-language
+    title: isDeclarationLanguage
+    status: active
+    sourceFile: packages/plugin-treesitter/src/declarations.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T04:54:54.486Z
+    relationships:
+      - type: covered_by
+        target: TEST-source-analysis-v2-contract
+      - type: implements
+        target: REQ-declaration-symbols
+  - id: SYM-declarations-read-declaration
+    title: readDeclaration
+    status: active
+    sourceFile: packages/plugin-treesitter/src/declarations.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T04:54:58.639Z
+    relationships:
+      - type: covered_by
+        target: TEST-source-analysis-v2-contract
+      - type: implements
+        target: REQ-declaration-symbols
+  - id: SYM-syntax-named-children
+    title: namedChildren
+    status: active
+    sourceFile: packages/plugin-treesitter/src/syntax.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T04:55:03.411Z
+    relationships:
+      - type: covered_by
+        target: TEST-source-analysis-v2-contract
+      - type: implements
+        target: REQ-declaration-symbols
+  - id: SYM-syntax-ancestors-of
+    title: ancestorsOf
+    status: active
+    sourceFile: packages/plugin-treesitter/src/syntax.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T04:55:07.356Z
+    relationships:
+      - type: covered_by
+        target: TEST-source-analysis-v2-contract
+      - type: implements
+        target: REQ-declaration-symbols
+  - id: SYM-syntax-split-qualified
+    title: splitQualified
+    status: active
+    sourceFile: packages/plugin-treesitter/src/syntax.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T04:55:10.911Z
+    relationships:
+      - type: covered_by
+        target: TEST-source-analysis-v2-contract
+      - type: implements
+        target: REQ-declaration-symbols
+  - id: SYM-syntax-normalize-type-text
+    title: normalizeTypeText
+    status: active
+    sourceFile: packages/plugin-treesitter/src/syntax.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T04:55:14.475Z
+    relationships:
+      - type: covered_by
+        target: TEST-source-analysis-v2-contract
+      - type: implements
+        target: REQ-declaration-symbols
+  - id: SYM-declarations-declaration
+    title: Declaration
+    status: active
+    sourceFile: packages/plugin-treesitter/src/declarations.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T04:55:17.738Z
+  - id: SYM-declarations-declaration-language
+    title: DeclarationLanguage
+    status: active
+    sourceFile: packages/plugin-treesitter/src/declarations.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T04:55:21.119Z

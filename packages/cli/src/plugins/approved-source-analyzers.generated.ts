@@ -6,9 +6,9 @@ export const qualifiedSourceAnalyzers = [
     version: "6.0.1",
     files: {
       "SBOM.spdx.json":
-        "61870efb1409a579c3079c1f442347dd9b54072b0dbac8a4e457017967cb99fc",
+        "cc2e75ea3c91c7058d12c5ab788e604dfe5749de3a7d5d0004d2702ad7a4dfb6",
       "THIRD_PARTY_NOTICES.md":
-        "e82f602bfe2a901b5f42ddb6c2fb84f79e0eb92356879113965cdf33e4e62e3e",
+        "2fef0b771c6cd40fcc8f795f937304dfa195c57ed653eef871a2ad09d83b833e",
       "assets/queries/bash.scm":
         "6ca535e8fe652b51203ac272831881dab001f7ac508e50551bc2cdc4a15d7b6c",
       "assets/queries/c.scm":
@@ -21,6 +21,8 @@ export const qualifiedSourceAnalyzers = [
         "d3a55c3c67cb236921da5785d08d146ba53f70d9e2af83a365f59954f8878a57",
       "assets/queries/csharp.scm":
         "4ed08da0162ecd48206ac34bebe7ea9757a8c7b617f6ad8f70c168d685d514fe",
+      "assets/queries/dart.scm":
+        "0461d266ebc3d166928ea1c30d8eb0eb638ba8dd7b756f4dc6c9e874509facb7",
       "assets/queries/gdscript.scm":
         "0b16e51b11bd0da7fc6e7a60a5ead432ffdd71e1feccc67dc76622b659f22c15",
       "assets/queries/go.scm":
@@ -43,20 +45,24 @@ export const qualifiedSourceAnalyzers = [
         "511a492200e813f15b7ebec324eae69a245986a9d6813ddabe776075fd65976c",
       "assets/queries/rust.scm":
         "f22867fdebde5cb091861c08d34690dc2540f4318068bf81be9f6b0d348ab8c1",
+      "assets/queries/scala.scm":
+        "bdcd3db02c0412c37ff86038dd45d282c9e6fc7418788a50d8f0d99e55ac47f8",
       "assets/queries/terraform.scm":
         "8a6974a8eb48e13b5b8cd64e7c81262a825b4251df01ab383aee5cdda8151e7e",
       "catalog.json":
-        "726857714daaaba17076ccce3e4e8150a81b747597df00a65d5e3806e37617c5",
+        "2313709ffc0a597a1b63cab46e1fb9f090a56bd46f4a8af51aa8740c96d247dc",
       "dist/analysis-worker.js":
-        "20fbad6c07d971b65112a085a697aa34ba7613b9580049c41b35c5e62b9b8faa",
+        "f01a1d54f8003762048d60879540770831fb91f5b5c221d5d2744daf1a8222d0",
       "dist/catalog.js":
-        "ab9ca4f2582907455361f0620a686b9cff408fcb23e080b0101e52f08226778d",
+        "49d59a59497371173797f53617d84072e71acfddafd9495c100086b130c099c9",
+      "dist/declarations.js":
+        "41803e8c586cc2c9df29854cde329719c4c3fbdf010fa15ee202faf4260187d7",
       "dist/extractor.js":
         "3976c49d6dce332efa0c9dd0d0260c1234397fe5b76fa9bb3f91be48b47f275d",
       "dist/index.js":
         "9dafd4a775602550be5022edbad10451a23ceb209568891f52bec9c9d9a5855e",
       "dist/language-packs.js":
-        "2aeb539cf6513701b9eeb1daa3fbd7716c13af683e772bc86f791a426f3ac0b2",
+        "0c96520ed6b7afedb17cdba35073201a4c9ca2731b94fc6e36f96e094a30d5c2",
       "dist/performance-timing.js":
         "28f589c29e8759b566ee3fb741a91e30347efe1dfbad0f5b1c5b7d4f785369ff",
       "dist/preprocessor-idioms.js":
@@ -73,12 +79,14 @@ export const qualifiedSourceAnalyzers = [
         "751f40a62309042acf5e7f98db6a11e10098c819713b05e9fa99a98d6609b630",
       "dist/references.js":
         "5e892bde4b5adc08eaabae58b56059a9b3e8340a459408fceb7c39558d8ba05f",
+      "dist/syntax.js":
+        "040a4689530a063212f211ad0c0d3695ef9ed785d6cf4e66b78a8588d3f547b0",
       "integrity.json":
-        "3b7bd092530f7016b6118368d1a33f3e0d01f2a59c46526baaadaffe43b1c548",
+        "de7e1fe027f00d21fb060f154e1ee176ba39055ac32ecafde1d2990adf14ae68",
       "licenses/web-tree-sitter-MIT.txt":
         "c5cfb43042b6b72045f4ba997834d0a7786d2793d91680868b5815b39f14fc78",
       "package.json":
-        "d150e055f20517049211695f045447b825c50b440ae77490fb9324c215afcdfa",
+        "20588d86270cdc663f8edf8491c9129fcb50ef2b5ffbd4e09a6823e9b6078935",
     },
     dependencies: [
       {

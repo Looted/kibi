@@ -189,7 +189,7 @@ export const PACKAGE_CATALOG = [
     optional: false,
     packAll: true,
   },
-  // Data-only grammar packs kibi-plugin-treesitter reads Go, Rust, Java, C#, PHP, C, C++, Bash, Ruby, GDScript and Terraform/HCL with;
+  // Data-only grammar packs kibi-plugin-treesitter reads Go, Rust, Java, C#, PHP, C, C++, Bash, Ruby, GDScript, Dart, Scala and Terraform/HCL with;
   // published before it, since it pins them as optional peers.
   {
     dir: "lang-go",
@@ -284,6 +284,24 @@ export const PACKAGE_CATALOG = [
   {
     dir: "lang-gdscript",
     npmName: "@getkibi/lang-gdscript",
+    publishable: true,
+    packInCi: true,
+    includedInDefaultInstall: false,
+    optional: true,
+    packAll: true,
+  },
+  {
+    dir: "lang-dart",
+    npmName: "@getkibi/lang-dart",
+    publishable: true,
+    packInCi: true,
+    includedInDefaultInstall: false,
+    optional: true,
+    packAll: true,
+  },
+  {
+    dir: "lang-scala",
+    npmName: "@getkibi/lang-scala",
     publishable: true,
     packInCi: true,
     includedInDefaultInstall: false,

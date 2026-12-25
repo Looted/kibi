@@ -85,6 +85,18 @@ describe("generator headers", () => {
     );
     expect(hasGeneratedHeader("# this file has been generated\n")).toBe(true);
     expect(hasGeneratedHeader("// @generated\n")).toBe(true);
+    // build_runner, freezed and protoc output for Dart.
+    expect(
+      hasGeneratedHeader("// GENERATED CODE - DO NOT MODIFY BY HAND\n"),
+    ).toBe(true);
+    expect(
+      hasGeneratedHeader(
+        "// coverage:ignore-file\n// GENERATED CODE - DO NOT MODIFY BY HAND\n",
+      ),
+    ).toBe(true);
+    expect(hasGeneratedHeader("//\n//  Generated code. Do not modify.\n")).toBe(
+      true,
+    );
     // Past the first kilobyte, even on the first line, a marker is prose.
     expect(hasGeneratedHeader(`${"x".repeat(1100)} DO NOT EDIT\n`)).toBe(false);
     // Lines are not glued together into a marker.

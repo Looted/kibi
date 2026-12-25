@@ -1,6 +1,6 @@
 # Kibi Tree-sitter plugin
 
-This package provides the `kibi.symbol-extractor.v2` capability for Python, Go, Rust, Java, C#, PHP, C, C++, Bash, Ruby, GDScript, SWI-Prolog, Terraform, and generic HCL source files. It returns syntax-derived declarations with explicit `ok`, `partial`, `unsupported`, or `failed` status for the exact source text it receives.
+This package provides the `kibi.symbol-extractor.v2` capability for Python, Go, Rust, Java, C#, PHP, C, C++, Bash, Ruby, GDScript, Dart, Scala, SWI-Prolog, Terraform, and generic HCL source files. It returns syntax-derived declarations with explicit `ok`, `partial`, `unsupported`, or `failed` status for the exact source text it receives.
 
 ## Language packs
 
@@ -19,6 +19,8 @@ Every grammar ships in its own data-only package, so a project installs only the
 | `@getkibi/lang-bash` | Bash | `.bash`, `.sh` |
 | `@getkibi/lang-ruby` | Ruby | `.rb` |
 | `@getkibi/lang-gdscript` | GDScript | `.gd` |
+| `@getkibi/lang-dart` | Dart | `.dart` |
+| `@getkibi/lang-scala` | Scala | `.scala`, `.sc` |
 | `@getkibi/lang-hcl` | Terraform, HCL | `.tf`, `.hcl` |
 | `@getkibi/lang-prolog` | SWI-Prolog | `.plt` (`.pl` when Prolog is selected) |
 
@@ -37,6 +39,8 @@ At analysis time the plugin reads only its installed files, the installed langua
 `ok` means the selected syntax queries returned supported declaration forms without detected parse or coverage gaps; it is not proof of the complete runtime symbol set. Java, C#, and C++ overload locators preserve source-level parameter spelling; C++ method signatures also include `const`, `volatile`, and ref qualifiers. The analyzer does not resolve aliases, generic substitutions, or language-specific type equivalence. C/C++ includes, conditional compilation, and invoked declaration macros return `partial`; exact prototypes and definitions collapse within one file only when their supported signatures match, while unresolved collisions remain distinct with source-local locators and `partial` status. Python decorators, metaclasses, and `exec()`, Rust macro invocations, duplicate PHP declarations, dynamic Ruby method APIs/redefinitions, GDScript `add_user_signal()` calls on the script itself, and Bash `eval`, sourced files, conditional declarations, and duplicate names also remain explicit partial-analysis cases.
 
 GDScript analysis returns a `class` symbol for `class_name` and for each inner `class`, a `function` for a function of the script and a `method` for one inside an inner class (`Class.method`), a `property` for each `signal`, an `enum` for each named `enum`, and a `variable` for each `const` of the script or of a class. The script's `class_name` does not qualify the names of its members. Variables, lambdas and constants local to a function are not symbols.
+
+Dart and Scala analysis reports declarations only, and nothing local to a function body. Locators join the enclosing names with dots. Scala prefixes the package; an extension method is located under its receiver type. Scala functions carry their parameter types in the locator, so overloads stay distinct. A member of an unnamed Scala `given` is located under `given Type`, and a member of an unnamed Dart extension under the type it extends, type arguments included. A Dart setter is located as `name=`, apart from its getter. A Scala object that shares its class's name is located as `Name$`. None of these languages is read by source proofs.
 
 SWI-Prolog analysis returns one `function` symbol per predicate, named by the predicate and located by `Name/Arity` (DCG rules count their two extra arguments). Its span covers the PlDoc block (`%!` lines or a `/** */` comment) directly above the first clause and runs to the last clause, so clauses spread over a file share one span from the first to the last. A `Module:Head` clause for another module is located as `Module:Name/Arity`. Inside a plunit `begin_tests(Unit)` ... `end_tests(Unit)` block, the unit is a `class` symbol, each `test(Name)` or `test(Name, Options)` is a `method` symbol located as `Unit:Name`, and helper predicates are located as `Unit:Name/Arity`. `.plt` files are Prolog; `.pl` is analyzed only when the host selects Prolog, because the extension is shared with Perl. Operators declared with `op/3`, `term_expansion/2` and `goal_expansion/2` are not evaluated; the grammar reads an unknown infix operator at priority 700 and reports other unknown operators as syntax errors.
 
