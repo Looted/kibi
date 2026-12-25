@@ -4,10 +4,10 @@
   "sourceFile": "docs-site/theme.ts",
   "symbol": "landingContent",
   "verdict": "keeps",
-  "note": "Only landing page sentences change, merging the language list with develop; publishing, rendering and link checks are unchanged.",
+  "note": "Only one FAQ paragraph changed. The Pages workflow still deploys from master alone with the report under /kibi-report/, and the site still renders from docs/ and fails on broken links.",
   "statementHash": "sha256:bbb72da0341ce2d0d55f3550a2328be8eb13b67264e7eb399fd382270840d469",
-  "codeHash": "sha256:21164f9708034981a92097de0a3842c766e3ff9924df9e54e202c1a4c54e82f3",
-  "startLine": 1487,
-  "endLine": 1918,
-  "recordedAt": "2026-12-25T11:41:53.291Z"
+  "codeHash": "sha256:29e62ef26bf3e7c749f651e8a0b99e664379bb5f1133ab3b67ea36f9f7e7586e",
+  "startLine": 1488,
+  "endLine": 1919,
+  "recordedAt": "2026-12-25T18:24:10.890Z"
 }
