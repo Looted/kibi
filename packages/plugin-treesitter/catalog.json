@@ -400,8 +400,8 @@
       "assetSha256": "76bb6f36f0a8c11ab8bb2e27774d4819b68c71187b25b40113de7e7e87822b74",
       "query": "assets/queries/scala.scm",
       "querySource": "Definitions of the crate's queries/tags.scm except packages and plain enum cases, extended by Kibi; no references",
-      "queryBytes": 1904,
-      "querySha256": "4e4b3d400de52371ba6f4a5b6b8aab7c689f48b783e6f7daa6688b134e11decf",
+      "queryBytes": 2306,
+      "querySha256": "d15f9fea82af2e9df4ef9f9dcb971025e924f2c004cd6a518acbbbf9be8a98fb",
       "assetSource": "built with tree-sitter-cli 0.26.7 (`tree-sitter build --wasm`) from the pinned crate",
       "pack": "@getkibi/lang-scala",
       "packVersion": "1.0.0"
