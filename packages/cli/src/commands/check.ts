@@ -23,6 +23,7 @@ import {
   readKibiLevel,
 } from "@getkibi/agent-core/kibi-level";
 import type { SourceAnalysisResult } from "@getkibi/plugin-sdk";
+import { stagedCredentialViolations } from "../credential-values.js";
 import { EngineClient } from "../engine.js";
 import { extractFromManifestString } from "../extractors/manifest.js";
 import {
@@ -1162,6 +1163,18 @@ export async function checkCommand(
           };
           record.providerId =
             analysis.after?.providerId ?? analysis.before?.providerId ?? null;
+        }
+        // A secret value in staged knowledge blocks before anything else is
+        // judged, so no later finding quotes the text that holds it.
+        const secrets = stagedCredentialViolations(stagedInventory);
+        if (secrets.length > 0) {
+          printSnapshotResult({
+            format: options.format,
+            coverage: stagedCoverage,
+            violations: secrets,
+            messages: secrets.map((violation) => violation.message),
+          });
+          return { exitCode: options.dryRun ? 0 : 1 };
         }
         // One rule decides which analysis gaps block (see analysis-gate): the
         // committed side never blocks, and an after-side local gap blocks only

@@ -223,6 +223,10 @@ A tool that rejects its input with a Kibi error code, such as `kb_compile_intent
 
 A rejection of `kb_record`, `kb_upsert` or `kb_review_firm_edit` input lists every failing field at once and carries a retry in `nextActions`: one entry with `operation`, `input`, `reason` and `required: true`, where `input` is the caller's input with every fix Kibi can make itself already applied (the `statementVersion` for `kb_review_firm_edit`, the dropped fields) and a placeholder such as `"<the person's words>"` for each value only the caller can supply, a `symbol` among them (the placeholder lists the file's declarations; Kibi never picks one). Replace the placeholders and send it again. A retry over 2000 characters is left out.
 
+## Secret value in a write (`CREDENTIAL_VALUE_IN_KNOWLEDGE`)
+
+A knowledge write (`kb_upsert`, `kb_record`, `kb_supersede`, `kb_apply_plan`, review and approval records) or a file staged under `.kb/` holds a recognizable secret value: an issued key or token format, a password in a URL, a private key block, a strong value given to a name such as `password`, `token`, `api_key` or `DB_PASS`, or a long random token. The message names the record and the field, never the value. Nothing was written, and the same call fails again (not retryable): write `<redacted>` in place of the value, keep the value outside the knowledge base, and send the write or stage the file again. If the value was ever committed, rotate it. Words about secrets, digests, ids and placeholders are accepted. A secret written in ordinary words, or with a shape Kibi does not know, is not detected.
+
 ## Read stopped at its engine limit (`QUERY_LIMIT_EXCEEDED`)
 
 The read ran under `KIBI_ENGINE_READ_TIME_LIMIT_MS` or `KIBI_ENGINE_READ_INFERENCE_LIMIT` and was stopped before it computed an answer; `error.details.limitExceeded` names the `kind` (`time` or `inferences`) and the `limit`. Nothing was read partially and nothing was written. Narrow the request (a type, id, tag, or smaller page), or raise or unset the limit in the CLI or MCP server environment, then retry.

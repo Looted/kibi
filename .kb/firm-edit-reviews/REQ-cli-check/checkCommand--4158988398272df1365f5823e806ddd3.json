@@ -4,11 +4,11 @@
   "sourceFile": "packages/cli/src/commands/check.ts",
   "symbol": "checkCommand",
   "verdict": "keeps",
-  "note": "Merging develop brings in sibling-rule checks and merge-parent base knowledge reading alongside domain-member-uncovered without altering kibi check rule filtering, staged mode, or non-zero exit behavior.",
+  "note": "The staged run adds one more violation source that reports a descriptive line and exits non-zero; rule selection and the other checks are unchanged.",
   "statementHash": "sha256:06953d78300eac2bed021a23f2a7178c7973af4ce47e6afdbe500f844e8b114a",
-  "codeHash": "sha256:f7a2cb1afc695c5197737aec1055fe296ff6abcbd85f055843feb0d2e76e4ce2",
+  "codeHash": "sha256:3906cde25d1f046c77916f6c487b268148e515f9ef4739c4c07a8fbb253ba5ba",
   "startLine": 995,
-  "endLine": 2296,
-  "codeLines": 1217,
-  "recordedAt": "2026-12-22T23:27:39.552Z"
+  "endLine": 2308,
+  "codeLines": 1227,
+  "recordedAt": "2026-12-25T01:14:58.133Z"
 }

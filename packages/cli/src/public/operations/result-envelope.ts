@@ -14,6 +14,7 @@ export {
   publicRejectionCode,
   retryOf,
 } from "../../cli-errors.js";
+export { redactCredentialValues } from "../../credential-values.js";
 export { prepareOperationInput } from "../../cli-validate.js";
 export { withInputAliases } from "./input-aliases.js";
 export { RETRY_REASON, retryAction } from "./input-recovery.js";

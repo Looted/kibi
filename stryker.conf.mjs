@@ -861,12 +861,14 @@ export const CLI_MUTATION_MODULES = {
   ],
   "packages/cli/src/operations/mutation/record-execute.ts": [
     "packages/cli/tests/operations-mutation/mutation/record-execute.test.ts",
+    "packages/cli/tests/credential-value-routes.test.ts",
   ],
   "packages/cli/src/operations/mutation/origin.ts": [
     "packages/cli/tests/operations-mutation/mutation/origin.test.ts",
   ],
   "packages/cli/src/operations/mutation/implemented-by.ts": [
     "packages/cli/tests/operations-mutation/mutation/implemented-by.test.ts",
+    "packages/cli/tests/credential-value-routes.test.ts",
   ],
   "packages/cli/src/operations/mutation/predicate-vocabulary-guard.ts": [
     "packages/cli/tests/operations-mutation/mutation/predicate-vocabulary-guard.test.ts",
@@ -991,6 +993,9 @@ export const CLI_MUTATION_MODULES = {
   ],
   "packages/cli/src/operations/bootstrap/credential-screen.ts": [
     "packages/cli/tests/operations-mutation/bootstrap/credential-screen.test.ts",
+  ],
+  "packages/cli/src/credential-values.ts": [
+    "packages/cli/tests/credential-values.test.ts",
   ],
   "packages/cli/src/operations/migration/entity-body-context.ts": [
     "packages/cli/tests/operations-mutation/migration/entity-body-context.test.ts",
@@ -1291,6 +1296,7 @@ export const CLI_MUTATION_MODULES = {
     "packages/cli/tests/operations-mutation/planning/apply-plan/compile.test.ts",
     "packages/cli/tests/operations-mutation/planning/apply-plan/recovery.test.ts",
     "packages/cli/tests/operations-mutation/planning/apply-plan/migration.test.ts",
+    "packages/cli/tests/credential-value-routes.test.ts",
   ],
   "packages/cli/src/operations/proof/explain.ts": [
     "packages/cli/tests/operations-mutation/proof/explain.test.ts",
@@ -1323,6 +1329,7 @@ export const CLI_MUTATION_MODULES = {
     "packages/cli/tests/operations-mutation/mutation/validate-upsert.test.ts",
     "packages/cli/tests/operations-coverage/mutation/validate-upsert.test.ts",
     "packages/cli/tests/operations/mutation.test.ts",
+    "packages/cli/tests/credential-value-routes.test.ts",
   ],
   "packages/cli/src/operations/mutation/plan-apply-journal.ts": [
     "packages/cli/tests/operations-mutation/mutation/plan-apply-journal.test.ts",
@@ -1350,6 +1357,7 @@ export const CLI_MUTATION_MODULES = {
     "packages/cli/tests/operations/dry-run-commit-parity.test.ts",
     "packages/cli/tests/operations/validate-upsert-contradiction-preview.test.ts",
     "packages/cli/tests/operations/workspace-path-alias.test.ts",
+    "packages/cli/tests/credential-value-routes.test.ts",
   ],
   "packages/cli/src/operations/mutation/source-authoring.ts": [
     "packages/cli/tests/operations-mutation/mutation/source-authoring.test.ts",
@@ -1426,6 +1434,7 @@ export const CLI_MUTATION_MODULES = {
     "packages/cli/tests/public-mutation/operations/firm-edit-review-history.test.ts",
     "packages/cli/tests/public-mutation/operations/firm-edit-review-spans.test.ts",
     "packages/cli/tests/public/operations/sibling-review.test.ts",
+    "packages/cli/tests/credential-value-routes.test.ts",
   ],
   "packages/cli/src/public/operations/advertised-schema.ts": [
     "packages/cli/tests/operations/advertised-schema.test.ts",
@@ -1536,6 +1545,7 @@ export const CLI_MUTATION_MODULES = {
     "packages/cli/tests/commands-mutation/check/staged-weakening-warning.test.ts",
     "packages/cli/tests/commands-mutation/check/staged-gate-edges.test.ts",
     "packages/cli/tests/commands/check-projection-cache-directory.test.ts",
+    "packages/cli/tests/commands-mutation/check/staged-secrets.test.ts",
   ],
   "packages/cli/src/commands/sync.ts": [
     "packages/cli/tests/commands-coverage/pending-receipt-branch.test.ts",
@@ -2012,6 +2022,7 @@ export const MUTATION_SHARDS = [
     "packages/cli/src/operations/bootstrap/activation.ts",
     "packages/cli/src/operations/bootstrap/markdown-candidates.ts",
     "packages/cli/src/operations/bootstrap/credential-screen.ts",
+    "packages/cli/src/credential-values.ts",
     "packages/cli/src/operations/migration/entity-body-context.ts",
     "packages/cli/src/operations/migration/kb-sources.ts",
     "packages/cli/src/operations/migration/proof-contract-claims.ts",
