@@ -6,7 +6,13 @@
  */
 import { afterAll, beforeAll, describe, expect, spyOn, test } from "bun:test";
 import { execFileSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import {
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { firmStatementLines } from "@getkibi/agent-core/decision-guard";
@@ -215,6 +221,15 @@ describe("code older than its rule, in process", () => {
     expect(
       conflictRef(root, { ...extracted, id: "REQ-unlinked" }).codeOrigin,
     ).toBeUndefined();
+    // Code with no stored span and no history of its own has no commit to name.
+    const symbols = readFileSync(path.join(root, ".kb/symbols.yaml"), "utf8");
+    write(
+      ".kb/symbols.yaml",
+      `${symbols}  - id: SYM-loose\n    title: loose\n    sourceFile: src/untracked.ts\n    relationships:\n      - type: implements\n        target: REQ-loose\n`,
+    );
+    const loose = conflictRef(root, { ...extracted, id: "REQ-loose" });
+    write(".kb/symbols.yaml", symbols);
+    expect(loose.codeOrigin).toBeUndefined();
     const text = renderQuestionsMarkdownBody({
       kind: "questions",
       level: "test",
