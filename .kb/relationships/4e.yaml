@@ -426,17 +426,3 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-fc5cd9100435
-  - type: implements
-    from: SYM-provider-consultation-provider-not-consulted
-    to: REQ-when-activated-external-capability-provider-not
-    created_at: 2026-12-25T09:24:20.717Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-6d9bb7efb435
-  - type: covered_by
-    from: SYM-provider-consultation-provider-not-consulted
-    to: TEST-capability-provider-not-consulted
-    created_at: 2026-12-25T09:24:55.321Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-7fe6e7329de9

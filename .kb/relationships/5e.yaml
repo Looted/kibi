@@ -524,20 +524,6 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-3c978923f20b
-  - type: implements
-    from: SYM-plugin-orchestration-result
-    to: REQ-when-activated-external-capability-provider-not
-    created_at: 2026-12-25T09:24:35.997Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-28f3eadaf439
-  - type: covered_by
-    from: SYM-plugin-orchestration-result
-    to: TEST-capability-provider-not-consulted
-    created_at: 2026-12-25T09:25:09.512Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-8a6fb462ddae
   - type: executable_for
     from: SYM-openclaw-fixture-write
     to: TEST-openclaw-plugin-project-routing
