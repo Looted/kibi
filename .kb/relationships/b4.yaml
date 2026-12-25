@@ -734,3 +734,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-cde1b029b8e8
+  - type: assumes
+    from: SCEN-NEG-bootstrap-local-semantic-offer-applying-mode
+    to: FACT-NEG-bootstrap-plugin-offer-local-semantic-applying-mode
+    created_at: 2026-12-25T17:43:18.099Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-3044f1343d1d
+  - type: verified_by
+    from: SCEN-NEG-bootstrap-local-semantic-offer-applying-mode
+    to: TEST-bootstrap-local-semantic-offer
+    created_at: 2026-12-25T17:43:18.154Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-18ca7867e28e

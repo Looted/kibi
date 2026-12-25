@@ -11,7 +11,7 @@ Provides four capabilities backed by a quantized `int8` static WordPiece backbon
 
 ## Activation
 
-Install the package in your project and declare the capabilities you want in `package.json`:
+Install the package in your project and declare the capabilities in `package.json`, all in `shadow` mode:
 
 ```json
 {
@@ -20,13 +20,15 @@ Install the package in your project and declare the capabilities you want in `pa
       {
         "package": "@getkibi/plugin-local-semantic",
         "capabilities": {
-          "kibi.semantic-classifier.v1": { "mode": "replace" },
-          "kibi.vocabulary-alignment.v1": { "mode": "augment" },
-          "kibi.property-alignment.v1": { "mode": "augment" },
-          "kibi.ontology-pack.v1": { "mode": "augment" }
+          "kibi.semantic-classifier.v1": { "mode": "shadow" },
+          "kibi.vocabulary-alignment.v1": { "mode": "shadow" },
+          "kibi.property-alignment.v1": { "mode": "shadow" },
+          "kibi.ontology-pack.v1": { "mode": "shadow" }
         }
       }
     ]
   }
 }
 ```
+
+The bundled weights score below the built-in providers on real knowledge bases. In `shadow` mode the model's answers are not applied: `kb_semantic_advisor` and `kb_compile_intent` only report the classifier's and ontology pack's answers beside the built-in ones, and `kb_plan_bootstrap` does not use the model. Switch to `augment` or `replace` only after a retrained bundle passes the gates in [docs/ml-model-iteration.md](https://github.com/Looted/kibi/blob/develop/docs/ml-model-iteration.md).
