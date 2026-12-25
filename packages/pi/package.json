@@ -1,6 +1,6 @@
 {
   "name": "@getkibi/pi",
-  "version": "0.1.0",
+  "version": "0.0.0",
   "description": "Kibi package for the Pi coding agent: shows the requirements behind the code in Pi sessions, registers the Kibi MCP server and ships the Kibi skills. Part of Kibi, the requirements framework for AI coding agents.",
   "keywords": [
     "pi-package",

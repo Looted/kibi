@@ -274,7 +274,7 @@
     },
     "packages/pi": {
       "name": "@getkibi/pi",
-      "version": "0.1.0",
+      "version": "0.0.0",
       "dependencies": {
         "@getkibi/agent-core": "^0.18.1",
       },
