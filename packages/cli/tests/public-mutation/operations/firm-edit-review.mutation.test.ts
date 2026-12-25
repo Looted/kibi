@@ -2104,6 +2104,25 @@ describe("a statement version at another length", () => {
 });
 
 describe("a refused reviews call", () => {
+  test("suggests a call that is a preview, and staged, only when this one was", async () => {
+    const root = workspace();
+    const suggested = async (call: object) => {
+      const failure = (await executeReviewFirmEdit(
+        {
+          reviews: [entry({ verdict: "holds", requestQuote: "Yes." })],
+          ...call,
+        },
+        context(root),
+        { ...deps, readStaged: () => SOURCE },
+      ).catch((error: unknown) => error)) as KbRejection;
+      return /kb_review_firm_edit (\{.*\}\]\})/.exec(failure.message)?.[1];
+    };
+    expect(await suggested({ dryRun: true, staged: true })).toStartWith(
+      '{"dryRun":true,"staged":true,"reviews":[',
+    );
+    expect(await suggested({})).toStartWith('{"reviews":[');
+  });
+
   test("a holds refusal shows the statement on one line", async () => {
     const root = workspace();
     write(

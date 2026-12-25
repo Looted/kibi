@@ -164,6 +164,8 @@ export function prepareOperationInput(
     // A value the message already names is still one the retry does not send.
     const lossy =
       retryInput !== undefined &&
+      // rationale: no message names a value as this line would.
+      // Stryker disable next-line StringLiteral
       leftOutLine(held, retryInput, "") !== undefined;
     const leftOut = leftOutOfRetry(held, retryInput, said.join("\n"));
     return {

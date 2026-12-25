@@ -119,6 +119,10 @@ describe("factKindShapeHints", () => {
       "value_type 'int' goes with value_int, and value_string goes with value_type 'string'.",
       PV_NEXT,
     ]);
+    // Of two typed values none is the one value_type should match.
+    expect(
+      factKindShapeHints({ ...complete, value_int: 1, value_string: "x" }),
+    ).toStrictEqual([PV_ONE, PV_NEXT]);
     // Without a value_type only the missing field is reported.
     expect(
       factKindShapeHints({ ...complete, value_type: undefined, value_int: 1 }),

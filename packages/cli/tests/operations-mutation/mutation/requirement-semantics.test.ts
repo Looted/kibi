@@ -1005,6 +1005,34 @@ describe("withClaimSpans", () => {
     );
   });
 
+  test("derives the span in an ADR's inventory too", async () => {
+    const result = await withClaimSpans(
+      req(
+        {
+          semantic_text: "Logs stay.",
+          semantic_inventory: [entry("Logs stay.")],
+        },
+        "adr",
+      ),
+      none,
+    );
+    expect(result.filled).toEqual(["semantic_inventory[0].span"]);
+  });
+
+  test("names up to four places, and leaves more for the writer to count", async () => {
+    const places = async (text: string) =>
+      (
+        await refused({
+          semantic_text: text,
+          semantic_inventory: [entry("a")],
+        })
+      ).message;
+    expect(await places("aaaa")).toContain(
+      'occurs 4 times in semantic_text ({"start":0,"end":1} or {"start":1,"end":2} or {"start":2,"end":3} or {"start":3,"end":4}):',
+    );
+    expect(await places("aaaaa")).toContain("occurs 5 times in semantic_text:");
+  });
+
   test("leaves every other write as sent", async () => {
     const reads: number[] = [];
     const stored = async () => {

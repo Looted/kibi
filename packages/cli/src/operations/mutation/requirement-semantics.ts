@@ -282,6 +282,8 @@ export async function withClaimSpans(
     if (span === undefined || second !== undefined) {
       // A few places can be named; more are the writer's to count.
       const named =
+        // rationale: one place is a span, so here the count is never 1.
+        // Stryker disable next-line EqualityOperator
         spans.length > 1 && spans.length <= MAX_NAMED_SPANS
           ? ` (${spans.map((one) => JSON.stringify(one)).join(" or ")})`
           : "";

@@ -394,6 +394,41 @@ describe("a refusal of input with a recovery contract", () => {
   });
 });
 
+describe("a refused field that resembles a declared one", () => {
+  test("is named beside the declared field", () => {
+    const result = prepareOperationInput(
+      { name: "a", sizes: 1 },
+      formSchema(),
+      {},
+    );
+    expect(result).toMatchObject({
+      errors: expect.arrayContaining([
+        "sizes is not a field; the declared field is size",
+      ]),
+    });
+  });
+
+  test("leaves a retry that keeps every value ready to send", () => {
+    const schema = {
+      type: "object",
+      additionalProperties: false,
+      properties: { dryRun: { type: "boolean" } },
+    };
+    const result = prepareOperationInput({ dry_run: true }, schema, {});
+    expect(result).toMatchObject({ retryInput: { dryRun: true } });
+    expect(result).not.toHaveProperty("retryLossy");
+  });
+
+  test("marks a retry that loses a value", () => {
+    const result = prepareOperationInput(
+      { name: "a", extra: "x" },
+      formSchema(),
+      {},
+    );
+    expect(result).toMatchObject({ retryLossy: true });
+  });
+});
+
 describe("the parts of a refusal", () => {
   test("are read one by one when looking for a value already shown", () => {
     const result = prepareOperationInput(
