@@ -720,3 +720,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-849a33899811
+  - type: implements
+    from: SYM-credential-values-holds-credential-value
+    to: REQ-knowledge-write-refuses-credential-values
+    created_at: 2026-12-25T01:05:10.263Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-7f22b65b7dcd
+  - type: covered_by
+    from: SYM-credential-values-holds-credential-value
+    to: TEST-knowledge-write-credential-values
+    created_at: 2026-12-25T01:05:10.349Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-d03542a2560c

@@ -9,6 +9,7 @@ import {
   OperationError,
   prefixedFailure,
 } from "../../cli-errors.js";
+import { assertNoCredentialValue } from "../../credential-values.js";
 import {
   DEFAULT_FIRMNESS,
   carriesFirmness,
@@ -18,6 +19,7 @@ import {
 import { readManifestWithCoordinateOverlay } from "../../extractors/manifest.js";
 import { extractManifestSymbolRecords } from "../../extractors/manifest.js";
 import { loadEntities } from "../../public/operations/discovery-entities.js";
+import { assertCallHoldsNoSecret } from "../../public/operations/input-recovery.js";
 import type { OperationContext } from "../../public/operations/runtime-types.js";
 import type { OperationResult } from "../../public/operations/types.js";
 import { appendOnlyProofReceiptHistoryErrors } from "../../public/proof-receipt.js";
@@ -557,6 +559,8 @@ export async function validateUpsertForCommit(
   context: OperationContext,
   options: UpsertValidationOptions = {},
 ): Promise<UpsertValidation> {
+  // A plan's steps reach the store only through here.
+  assertNoCredentialValue(sentPayload);
   const prolog = requireProlog(context);
   const staged = options.staged;
   // Values Kibi computes from the entity are never judged as sent: the
@@ -989,6 +993,11 @@ export async function executeUpsert(
   // it, so the write is completed before it is validated or previewed.
   let carried: Awaited<ReturnType<typeof carrySupersededAssumptions>>;
   try {
+    // Before anything reads the payload, so no later answer repeats a secret.
+    assertCallHoldsNoSecret(
+      "kb_upsert",
+      requested as unknown as Record<string, unknown>,
+    );
     // A reason sent inside properties is a placement error, not a missing one.
     assertReasonFieldsPlaced(requested as unknown as Record<string, unknown>);
     // The reason of what it replaces is carried or dropped first: the

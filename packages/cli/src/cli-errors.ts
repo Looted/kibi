@@ -89,10 +89,12 @@ export function isKbRejection(error: unknown): boolean {
  * Rejections that keep their own code on the public routes (the CLI JSON
  * route and MCP) instead of the generic OPERATION_FAILED, because the caller
  * has to tell them apart: an impact review without a committed base policy
- * needs that file committed, not a different input.
+ * needs that file committed, not a different input, and a write that holds a
+ * secret value needs the value taken out.
  */
 export const PUBLIC_REJECTION_CODES: readonly KbRejectionCode[] = [
   "IMPACT_POLICY_MISSING",
+  "CREDENTIAL_VALUE_IN_KNOWLEDGE",
 ];
 
 /**
@@ -131,6 +133,7 @@ export type KbRejectionCode =
   | "BRANCH_MIGRATION_UNSUPPORTED"
   | "BRANCH_STORE_EXISTS"
   | "BRANCH_STORE_NOT_FOUND"
+  | "CREDENTIAL_VALUE_IN_KNOWLEDGE"
   | "ENTITY_NOT_FOUND"
   | "ENTITY_VALIDATION_FAILED"
   | "FIRM_DECISION_LOCKED"
