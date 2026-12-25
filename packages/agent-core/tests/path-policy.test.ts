@@ -23,6 +23,7 @@ const CODE_EXTENSIONS = [
   ".cpp",
   ".cs",
   ".css",
+  ".gd",
   ".go",
   ".h",
   ".hpp",

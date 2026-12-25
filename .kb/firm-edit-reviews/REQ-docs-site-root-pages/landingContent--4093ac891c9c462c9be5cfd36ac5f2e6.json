@@ -4,10 +4,10 @@
   "sourceFile": "docs-site/theme.ts",
   "symbol": "landingContent",
   "verdict": "keeps",
-  "note": "Only one sentence of landing text is added; publication, paths, rendering and the link check are unchanged.",
+  "note": "Two sentences of landing text change: the language list gains GDScript and the requirements step says secret values are refused; publication, paths, rendering and the link check are unchanged.",
   "statementHash": "sha256:bbb72da0341ce2d0d55f3550a2328be8eb13b67264e7eb399fd382270840d469",
-  "codeHash": "sha256:e7da2d7aa1837a286b039c6422585add2c448fc6183124864357442b60785549",
+  "codeHash": "sha256:4d1f2d4c99d04bc25f483ee7146357b7498d08e0c853bad643c3eeb21030f1e3",
   "startLine": 1487,
   "endLine": 1918,
-  "recordedAt": "2026-12-25T01:14:58.133Z"
+  "recordedAt": "2026-12-25T10:23:24.006Z"
 }

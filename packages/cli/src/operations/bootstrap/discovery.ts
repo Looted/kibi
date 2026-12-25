@@ -37,6 +37,7 @@ const LANGUAGE_NAMES: Readonly<Record<string, string>> = {
   cjs: "javascript",
   py: "python",
   rb: "ruby",
+  gd: "gdscript",
   rs: "rust",
   pl: "prolog",
 };
