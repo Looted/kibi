@@ -71149,4 +71149,4 @@ symbols:
       - type: covered_by
         target: TEST-source-analysis-v2-contract
       - type: implements
-        target: REQ-source-analysis-v2
+        target: REQ-declaration-symbols
