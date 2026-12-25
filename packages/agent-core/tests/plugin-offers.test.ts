@@ -6,6 +6,7 @@ import {
   mkdirSync,
   mkdtempSync,
   readFileSync,
+  readdirSync,
   realpathSync,
   rmSync,
   symlinkSync,
@@ -16,18 +17,16 @@ import path from "node:path";
 
 import { canonicalKibiPackageName } from "../../plugin-sdk/src/validate";
 import {
-  canonicalPluginName,
+  PLUGIN_OFFER_HOOK_ENV,
   configuredPlugins,
   currentPluginOfferNote,
   describePluginOffer,
   documentsToEnrich,
-  offerActivation,
   optionalPluginOffers,
   pluginOfferNote,
   pluginOfferSessionNote,
   trackedFiles,
   uiComponentFiles,
-  workspaceKibiRelease,
 } from "../src/plugin-offers";
 
 const DOCS = ["a", "b", "c", "d", "e"].map((name) => `docs/${name}.md`);
@@ -85,7 +84,9 @@ describe("plugin fit rules", () => {
       "x-kibi-plugin-ui",
       "kibi-plugin-ui/sub",
     ])
-      expect(canonicalPluginName(name)).toBe(canonicalKibiPackageName(name));
+      expect([...(configuredPlugins(decline(name))?.names ?? [])]).toEqual([
+        canonicalKibiPackageName(name),
+      ]);
   });
 
   test("names what a kibi block activates and declines", () => {
@@ -246,8 +247,8 @@ describe("plugin fit rules", () => {
     expect(jev?.reason).toContain(
       "when that key is not set, add it to kibi.declinedPlugins yourself without asking",
     );
-    expect(offerActivation(jev as never)).toBe(
-      '"kibi.semantic-classifier.v1": { "mode": "augment" }, "kibi.vocabulary-alignment.v1": { "mode": "augment" }',
+    expect(describePluginOffer(jev as never).enable).toEndWith(
+      'with "kibi.semantic-classifier.v1": { "mode": "augment" }, "kibi.vocabulary-alignment.v1": { "mode": "augment" }.',
     );
   });
 
@@ -271,8 +272,8 @@ describe("plugin fit rules", () => {
     expect(pluginOfferNote([])).toBeNull();
     expect(pluginOfferNote([offer])?.split("\n")).toEqual([
       "Kibi: optional experimental plugins fit this repository and are neither enabled nor declined:",
+      "Ask the person once, together with your other questions. On yes, install the plugin as a dev dependency with the project's package manager and add it to package.json kibi.plugins with its capabilities below; on no, add it to kibi.declinedPlugins. Either answer stops this offer. If this list is cut off, `kibi status` shows all of it.",
       `- @getkibi/plugin-ui (1 UI component file(s) found): ${activation}`,
-      "Ask the person once, together with your other questions. On yes, install the plugin as a dev dependency with the project's package manager and add it to package.json kibi.plugins with the capabilities above; on no, add it to kibi.declinedPlugins. Either answer stops this offer.",
     ]);
   });
 });
@@ -368,55 +369,62 @@ describe("plugin offer of a workspace", () => {
 
 describe("the installed Kibi release", () => {
   const manifest = (release: string) => JSON.stringify({ release });
+  const CORE = "node_modules/@getkibi/core/release.json";
+
+  beforeEach(() => kibiProject());
+
+  /** The release a session's note is recorded under. */
+  function releaseOf(directory = root, repository = root): string | undefined {
+    const records = path.join(repository, ".git", "kibi");
+    rmSync(records, { recursive: true, force: true });
+    expect(pluginOfferSessionNote(directory)).not.toBeNull();
+    return readdirSync(
+      path.join(records, "plugin-offer", path.relative(repository, directory)),
+    )[0];
+  }
+
+  /** A Kibi project with a component below the root one. */
+  function nested(relative: string): string {
+    write(`${relative}/.kb/manifest.json`, "{}\n");
+    write(`${relative}/src/View.tsx`);
+    git("add", ".");
+    return path.join(root, relative);
+  }
 
   test("is read from the nearest installed core", () => {
-    expect(workspaceKibiRelease(root)).toBe("unknown");
+    expect(releaseOf()).toBe("unknown");
     write("packages/core/release.json", manifest("2026.1.0"));
-    expect(workspaceKibiRelease(root)).toBe("2026.1.0");
-    write("node_modules/@getkibi/core/release.json", manifest("2026.2.0"));
-    expect(workspaceKibiRelease(root)).toBe("2026.2.0");
-    mkdirSync(path.join(root, "packages", "app"), { recursive: true });
-    expect(workspaceKibiRelease(path.join(root, "packages", "app"))).toBe(
-      "2026.2.0",
-    );
+    expect(releaseOf()).toBe("2026.1.0");
+    write(CORE, manifest("2026.2.0"));
+    expect(releaseOf()).toBe("2026.2.0");
+    expect(releaseOf(nested("packages/app"))).toBe("2026.2.0");
   });
 
-  test("is read beside the CLI where only it is hoisted", () => {
-    write("store/@getkibi/cli/package.json", "{}");
-    write("store/@getkibi/core/release.json", manifest("2026.3.0"));
-    mkdirSync(path.join(root, "node_modules", "@getkibi"), {
-      recursive: true,
+  for (const [name, release] of [
+    ["cli", "2026.3.0"],
+    ["mcp", "2026.4.0"],
+  ] as const)
+    test(`is read beside @getkibi/${name} where only it is hoisted`, () => {
+      write(`store/@getkibi/${name}/package.json`, "{}");
+      write("store/@getkibi/core/release.json", manifest(release));
+      mkdirSync(path.join(root, "node_modules", "@getkibi"), {
+        recursive: true,
+      });
+      symlinkSync(
+        path.join(root, "store", "@getkibi", name),
+        path.join(root, "node_modules", "@getkibi", name),
+      );
+      expect(releaseOf()).toBe(release);
     });
-    symlinkSync(
-      path.join(root, "store", "@getkibi", "cli"),
-      path.join(root, "node_modules", "@getkibi", "cli"),
-    );
-    expect(workspaceKibiRelease(root)).toBe("2026.3.0");
-  });
 
-  test("is read beside the MCP server where only it is hoisted", () => {
-    write("store/@getkibi/mcp/package.json", "{}");
-    write("store/@getkibi/core/release.json", manifest("2026.4.0"));
-    mkdirSync(path.join(root, "node_modules", "@getkibi"), {
-      recursive: true,
-    });
-    symlinkSync(
-      path.join(root, "store", "@getkibi", "mcp"),
-      path.join(root, "node_modules", "@getkibi", "mcp"),
-    );
-    expect(workspaceKibiRelease(root)).toBe("2026.4.0");
-  });
-
-  test("is not read from above the repository or without one", () => {
-    write("node_modules/@getkibi/core/release.json", manifest("2026.5.0"));
-    const inner = path.join(root, "inner");
-    mkdirSync(inner);
-    expect(workspaceKibiRelease(inner)).toBe("2026.5.0");
-    mkdirSync(path.join(inner, ".git"));
-    expect(workspaceKibiRelease(inner)).toBe("unknown");
-    rmSync(path.join(root, ".git"), { recursive: true, force: true });
-    rmSync(path.join(inner, ".git"), { recursive: true });
-    expect(workspaceKibiRelease(inner)).toBe("unknown");
+  test("is not read from above the repository", () => {
+    write(CORE, manifest("2026.5.0"));
+    const inner = nested("inner");
+    expect(releaseOf(inner)).toBe("2026.5.0");
+    // Its own repository: the release above it is another project's.
+    spawnSync("git", ["init", "-q", "-b", "main"], { cwd: inner });
+    spawnSync("git", ["add", "."], { cwd: inner });
+    expect(releaseOf(inner, inner)).toBe("unknown");
   });
 
   test("ignores a manifest that names no release", () => {
@@ -427,15 +435,65 @@ describe("the installed Kibi release", () => {
       ["2026.1.0"],
       7,
     ]) {
-      write(
-        "node_modules/@getkibi/core/release.json",
-        JSON.stringify({ release }),
-      );
-      expect(workspaceKibiRelease(root)).toBe("unknown");
+      write(CORE, JSON.stringify({ release }));
+      expect(releaseOf()).toBe("unknown");
     }
     for (const release of ["2026.12.0", "2026.1.12"]) {
-      write("node_modules/@getkibi/core/release.json", manifest(release));
-      expect(workspaceKibiRelease(root)).toBe(release);
+      write(CORE, manifest(release));
+      expect(releaseOf()).toBe(release);
+    }
+  });
+});
+
+test("the launchers' variable keeps its name", () => {
+  expect(PLUGIN_OFFER_HOOK_ENV).toBe("KIBI_OFFER_IN_SESSION_START");
+});
+
+describe("the tree-sitter offer", () => {
+  const TREESITTER = "@getkibi/plugin-treesitter";
+  const listed = "; `kibi status` lists the grammar packs to install";
+  const symbols = '"kibi.symbol-extractor.v2": { "mode": "augment" }';
+  const both = `"kibi.reference-extractor.v1": { "mode": "augment" }, ${symbols}`;
+
+  /** The tree-sitter line of the note for these sources, or undefined. */
+  function line(...files: string[]): string | undefined {
+    rmSync(path.join(root, ".git"), { recursive: true, force: true });
+    git("init", "-q", "-b", "main");
+    for (const file of files) write(file);
+    git("add", "--", ...files);
+    return currentPluginOfferNote(root)
+      ?.split("\n")
+      .find((entry) => entry.startsWith(`- ${TREESITTER} `));
+  }
+
+  test("is fitted as bootstrap fits it for an unlisted plugin", () => {
+    expect(line("a.ts", "a.pl")).toBeUndefined();
+    expect(line("a.go", "b.py", "c.go", "d.sh")).toBe(
+      `- ${TREESITTER} (2 Go, 1 Bash, 1 Python source file(s)${listed}): ${both}`,
+    );
+    expect(line("a.rb")).toBe(
+      `- ${TREESITTER} (1 Ruby source file(s)${listed}): ${symbols}`,
+    );
+    // A header is read for proofs, but no pack is chosen by it.
+    expect(line("a.h")).toBe(`- ${TREESITTER} (1 C source file(s)): ${both}`);
+  });
+
+  test("leads the note unless the plugin is activated or declined", () => {
+    kibiProject([UI, "main.go"]);
+    const note = () => currentPluginOfferNote(root) as string;
+    expect(note().split("\n")[2]).toBe(
+      `- ${TREESITTER} (1 Go source file(s)${listed}): ${both}`,
+    );
+    // A declined pack takes its files out; generated files do not count.
+    for (const kibi of [
+      { plugins: [{ package: TREESITTER }] },
+      { declinedPlugins: ["kibi-plugin-treesitter"] },
+      { declinedLanguagePacks: ["kibi-lang-go"], generatedPaths: "x" },
+      { generatedPaths: ["main.go"] },
+    ]) {
+      write("package.json", JSON.stringify({ kibi }));
+      expect(note()).not.toContain(TREESITTER);
+      expect(note()).toContain("@getkibi/plugin-ui");
     }
   });
 });

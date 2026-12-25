@@ -22,6 +22,7 @@ import {
   isEditTool,
   isReadTool,
   kbSchemaGate,
+  pluginOfferSessionNote,
   postEditNote,
   promptNote,
   readRowsNote,
@@ -1030,21 +1031,17 @@ test("an edit in a nested checkout is not an edit of this workspace", () => {
   }
 });
 
-test("sessionStartNote offers a plugin that fits, once per release", () => {
+test("the session offer names a plugin that fits, once per release", () => {
   const ws = workspace();
   try {
     execFileSync("git", ["init", "-q"], { cwd: ws.root });
     writeFileSync(join(ws.root, "src", "Button.tsx"), "");
     execFileSync("git", ["add", "."], { cwd: ws.root });
-    const payload = { session_id: "offer", cwd: ws.root };
     assert.match(
-      String(sessionStartNote(ws.root, payload, ws.env)),
+      String(pluginOfferSessionNote(ws.root)),
       /\n- @getkibi\/plugin-ui \(/,
     );
-    assert.doesNotMatch(
-      String(sessionStartNote(ws.root, payload, ws.env)),
-      /plugin-ui/,
-    );
+    assert.equal(pluginOfferSessionNote(ws.root), null);
   } finally {
     ws.cleanup();
   }

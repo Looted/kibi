@@ -4,11 +4,10 @@
   "sourceFile": "packages/agent-core/src/plugin-offers.ts",
   "symbol": "optionalPluginOffers",
   "verdict": "keeps",
-  "note": "UI is offered for production component files and skipped when activated or declined.",
+  "note": "Code is unchanged here: the UI plugin is offered for production component files and never when activated or declined.",
   "statementHash": "sha256:470dbad486451ed412cb66dfba89f0109b1650810edcd823a9fda8cb965848f1",
-  "codeHash": "sha256:beeebcfcc0124f927f1a92fe2d19ab3d6e8e8a2ad5b07c8032f0d54254ad9bda",
-  "startLine": 142,
-  "endLine": 220,
-  "codeLines": 76,
-  "recordedAt": "2026-12-25T01:22:55.823Z"
+  "codeHash": "removed",
+  "startLine": 0,
+  "endLine": 0,
+  "recordedAt": "2026-12-25T05:06:27.194Z"
 }

@@ -1,5 +1,37 @@
 #!/usr/bin/env node
 import { createRequire } from "node:module";
+var __create = Object.create;
+var __getProtoOf = Object.getPrototypeOf;
+var __defProp = Object.defineProperty;
+var __getOwnPropNames = Object.getOwnPropertyNames;
+var __hasOwnProp = Object.prototype.hasOwnProperty;
+function __accessProp(key) {
+  return this[key];
+}
+var __toESMCache_node;
+var __toESMCache_esm;
+var __toESM = (mod, isNodeMode, target) => {
+  var canCache = mod != null && typeof mod === "object";
+  if (canCache) {
+    var cache = isNodeMode ? __toESMCache_node ??= new WeakMap : __toESMCache_esm ??= new WeakMap;
+    var cached = cache.get(mod);
+    if (cached)
+      return cached;
+  }
+  target = mod != null ? __create(__getProtoOf(mod)) : {};
+  const to = isNodeMode || !mod || !mod.__esModule || !__hasOwnProp.call(mod, "default") ? __defProp(target, "default", { value: mod, enumerable: true }) : target;
+  if (mod && typeof mod === "object" || typeof mod === "function") {
+    for (let key of __getOwnPropNames(mod))
+      if (!__hasOwnProp.call(to, key))
+        __defProp(to, key, {
+          get: __accessProp.bind(mod, key),
+          enumerable: true
+        });
+  }
+  if (canCache)
+    cache.set(mod, to);
+  return to;
+};
 var __commonJS = (cb, mod) => () => (mod || cb((mod = { exports: {} }).exports, mod), mod.exports);
 var __require = /* @__PURE__ */ createRequire(import.meta.url);
 
@@ -6945,6 +6977,266 @@ var require_public_api = __commonJS(function(exports) {
   exports.stringify = stringify;
 });
 
+// ../../node_modules/.bun/ignore@5.3.2/node_modules/ignore/index.js
+var require_ignore = __commonJS(function(exports, module) {
+  function makeArray(subject) {
+    return Array.isArray(subject) ? subject : [subject];
+  }
+  var EMPTY = "";
+  var SPACE = " ";
+  var ESCAPE = "\\";
+  var REGEX_TEST_BLANK_LINE = /^\s+$/;
+  var REGEX_INVALID_TRAILING_BACKSLASH = /(?:[^\\]|^)\\$/;
+  var REGEX_REPLACE_LEADING_EXCAPED_EXCLAMATION = /^\\!/;
+  var REGEX_REPLACE_LEADING_EXCAPED_HASH = /^\\#/;
+  var REGEX_SPLITALL_CRLF = /\r?\n/g;
+  var REGEX_TEST_INVALID_PATH = /^\.*\/|^\.+$/;
+  var SLASH = "/";
+  var TMP_KEY_IGNORE = "node-ignore";
+  if (typeof Symbol !== "undefined") {
+    TMP_KEY_IGNORE = Symbol.for("node-ignore");
+  }
+  var KEY_IGNORE = TMP_KEY_IGNORE;
+  var define = (object, key, value) => Object.defineProperty(object, key, { value });
+  var REGEX_REGEXP_RANGE = /([0-z])-([0-z])/g;
+  var RETURN_FALSE = () => false;
+  var sanitizeRange = (range) => range.replace(REGEX_REGEXP_RANGE, (match, from, to) => from.charCodeAt(0) <= to.charCodeAt(0) ? match : EMPTY);
+  var cleanRangeBackSlash = (slashes) => {
+    const { length } = slashes;
+    return slashes.slice(0, length - length % 2);
+  };
+  var REPLACERS = [
+    [
+      /^\uFEFF/,
+      () => EMPTY
+    ],
+    [
+      /((?:\\\\)*?)(\\?\s+)$/,
+      (_, m1, m2) => m1 + (m2.indexOf("\\") === 0 ? SPACE : EMPTY)
+    ],
+    [
+      /(\\+?)\s/g,
+      (_, m1) => {
+        const { length } = m1;
+        return m1.slice(0, length - length % 2) + SPACE;
+      }
+    ],
+    [
+      /[\\$.|*+(){^]/g,
+      (match) => `\\${match}`
+    ],
+    [
+      /(?!\\)\?/g,
+      () => "[^/]"
+    ],
+    [
+      /^\//,
+      () => "^"
+    ],
+    [
+      /\//g,
+      () => "\\/"
+    ],
+    [
+      /^\^*\\\*\\\*\\\//,
+      () => "^(?:.*\\/)?"
+    ],
+    [
+      /^(?=[^^])/,
+      function startingReplacer() {
+        return !/\/(?!$)/.test(this) ? "(?:^|\\/)" : "^";
+      }
+    ],
+    [
+      /\\\/\\\*\\\*(?=\\\/|$)/g,
+      (_, index, str) => index + 6 < str.length ? "(?:\\/[^\\/]+)*" : "\\/.+"
+    ],
+    [
+      /(^|[^\\]+)(\\\*)+(?=.+)/g,
+      (_, p1, p2) => {
+        const unescaped = p2.replace(/\\\*/g, "[^\\/]*");
+        return p1 + unescaped;
+      }
+    ],
+    [
+      /\\\\\\(?=[$.|*+(){^])/g,
+      () => ESCAPE
+    ],
+    [
+      /\\\\/g,
+      () => ESCAPE
+    ],
+    [
+      /(\\)?\[([^\]/]*?)(\\*)($|\])/g,
+      (match, leadEscape, range, endEscape, close) => leadEscape === ESCAPE ? `\\[${range}${cleanRangeBackSlash(endEscape)}${close}` : close === "]" ? endEscape.length % 2 === 0 ? `[${sanitizeRange(range)}${endEscape}]` : "[]" : "[]"
+    ],
+    [
+      /(?:[^*])$/,
+      (match) => /\/$/.test(match) ? `${match}$` : `${match}(?=$|\\/$)`
+    ],
+    [
+      /(\^|\\\/)?\\\*$/,
+      (_, p1) => {
+        const prefix = p1 ? `${p1}[^/]+` : "[^/]*";
+        return `${prefix}(?=$|\\/$)`;
+      }
+    ]
+  ];
+  var regexCache = /* @__PURE__ */ Object.create(null);
+  var makeRegex = (pattern, ignoreCase) => {
+    let source = regexCache[pattern];
+    if (!source) {
+      source = REPLACERS.reduce((prev, [matcher, replacer]) => prev.replace(matcher, replacer.bind(pattern)), pattern);
+      regexCache[pattern] = source;
+    }
+    return ignoreCase ? new RegExp(source, "i") : new RegExp(source);
+  };
+  var isString = (subject) => typeof subject === "string";
+  var checkPattern = (pattern) => pattern && isString(pattern) && !REGEX_TEST_BLANK_LINE.test(pattern) && !REGEX_INVALID_TRAILING_BACKSLASH.test(pattern) && pattern.indexOf("#") !== 0;
+  var splitPattern = (pattern) => pattern.split(REGEX_SPLITALL_CRLF);
+
+  class IgnoreRule {
+    constructor(origin, pattern, negative, regex) {
+      this.origin = origin;
+      this.pattern = pattern;
+      this.negative = negative;
+      this.regex = regex;
+    }
+  }
+  var createRule = (pattern, ignoreCase) => {
+    const origin = pattern;
+    let negative = false;
+    if (pattern.indexOf("!") === 0) {
+      negative = true;
+      pattern = pattern.substr(1);
+    }
+    pattern = pattern.replace(REGEX_REPLACE_LEADING_EXCAPED_EXCLAMATION, "!").replace(REGEX_REPLACE_LEADING_EXCAPED_HASH, "#");
+    const regex = makeRegex(pattern, ignoreCase);
+    return new IgnoreRule(origin, pattern, negative, regex);
+  };
+  var throwError = (message, Ctor) => {
+    throw new Ctor(message);
+  };
+  var checkPath = (path, originalPath, doThrow) => {
+    if (!isString(path)) {
+      return doThrow(`path must be a string, but got \`${originalPath}\``, TypeError);
+    }
+    if (!path) {
+      return doThrow(`path must not be empty`, TypeError);
+    }
+    if (checkPath.isNotRelative(path)) {
+      const r = "`path.relative()`d";
+      return doThrow(`path should be a ${r} string, but got "${originalPath}"`, RangeError);
+    }
+    return true;
+  };
+  var isNotRelative = (path) => REGEX_TEST_INVALID_PATH.test(path);
+  checkPath.isNotRelative = isNotRelative;
+  checkPath.convert = (p) => p;
+
+  class Ignore {
+    constructor({
+      ignorecase = true,
+      ignoreCase = ignorecase,
+      allowRelativePaths = false
+    } = {}) {
+      define(this, KEY_IGNORE, true);
+      this._rules = [];
+      this._ignoreCase = ignoreCase;
+      this._allowRelativePaths = allowRelativePaths;
+      this._initCache();
+    }
+    _initCache() {
+      this._ignoreCache = Object.create(null);
+      this._testCache = Object.create(null);
+    }
+    _addPattern(pattern) {
+      if (pattern && pattern[KEY_IGNORE]) {
+        this._rules = this._rules.concat(pattern._rules);
+        this._added = true;
+        return;
+      }
+      if (checkPattern(pattern)) {
+        const rule = createRule(pattern, this._ignoreCase);
+        this._added = true;
+        this._rules.push(rule);
+      }
+    }
+    add(pattern) {
+      this._added = false;
+      makeArray(isString(pattern) ? splitPattern(pattern) : pattern).forEach(this._addPattern, this);
+      if (this._added) {
+        this._initCache();
+      }
+      return this;
+    }
+    addPattern(pattern) {
+      return this.add(pattern);
+    }
+    _testOne(path, checkUnignored) {
+      let ignored = false;
+      let unignored = false;
+      this._rules.forEach((rule) => {
+        const { negative } = rule;
+        if (unignored === negative && ignored !== unignored || negative && !ignored && !unignored && !checkUnignored) {
+          return;
+        }
+        const matched = rule.regex.test(path);
+        if (matched) {
+          ignored = !negative;
+          unignored = negative;
+        }
+      });
+      return {
+        ignored,
+        unignored
+      };
+    }
+    _test(originalPath, cache, checkUnignored, slices) {
+      const path = originalPath && checkPath.convert(originalPath);
+      checkPath(path, originalPath, this._allowRelativePaths ? RETURN_FALSE : throwError);
+      return this._t(path, cache, checkUnignored, slices);
+    }
+    _t(path, cache, checkUnignored, slices) {
+      if (path in cache) {
+        return cache[path];
+      }
+      if (!slices) {
+        slices = path.split(SLASH);
+      }
+      slices.pop();
+      if (!slices.length) {
+        return cache[path] = this._testOne(path, checkUnignored);
+      }
+      const parent = this._t(slices.join(SLASH) + SLASH, cache, checkUnignored, slices);
+      return cache[path] = parent.ignored ? parent : this._testOne(path, checkUnignored);
+    }
+    ignores(path) {
+      return this._test(path, this._ignoreCache, false).ignored;
+    }
+    createFilter() {
+      return (path) => !this.ignores(path);
+    }
+    filter(paths) {
+      return makeArray(paths).filter(this.createFilter());
+    }
+    test(path) {
+      return this._test(path, this._testCache, true);
+    }
+  }
+  var factory = (options) => new Ignore(options);
+  var isPathValid = (path) => checkPath(path && checkPath.convert(path), path, RETURN_FALSE);
+  factory.isPathValid = isPathValid;
+  factory.default = factory;
+  module.exports = factory;
+  if (typeof process !== "undefined" && (process.env && process.env.IGNORE_TEST_WIN32 || process.platform === "win32")) {
+    const makePosix = (str) => /^\\\\\?\\/.test(str) || /["<>|\u0000-\u001F]+/u.test(str) ? str : str.replace(/\\/g, "/");
+    checkPath.convert = makePosix;
+    const REGIX_IS_WINDOWS_PATH_ABSOLUTE = /^[a-z]:\//i;
+    checkPath.isNotRelative = (path) => REGIX_IS_WINDOWS_PATH_ABSOLUTE.test(path) || isNotRelative(path);
+  }
+});
+
 // src/hook-runner.ts
 import { createHash as createHash9 } from "node:crypto";
 import os2 from "node:os";
@@ -13436,6 +13728,193 @@ function guardedChangeNotice(change) {
 import { spawnSync as spawnSync4 } from "node:child_process";
 import * as fs13 from "node:fs";
 import * as path17 from "node:path";
+
+// ../agent-core/dist/generated-sources.js
+var import_ignore = __toESM(require_ignore(), 1);
+import { execFileSync } from "node:child_process";
+import { closeSync, openSync, readFileSync as readFileSync4, readSync } from "node:fs";
+import { join as join4 } from "node:path";
+var GENERATED_HEADER = /@generated\b|\bDO NOT EDIT\b|\bauto-?generated\b|\bautomatically generated\b|\bcode generated by\b|\bthis file (?:is|was|has been) generated\b/i;
+var HEADER_LINES = 5;
+var HEADER_BYTES = 1024;
+function hasGeneratedHeader(content) {
+  return content !== undefined && GENERATED_HEADER.test(content.slice(0, HEADER_BYTES).split(`
+`).slice(0, HEADER_LINES).join(`
+`));
+}
+function gitAttributeVerdicts(workspaceRoot, files, attributeSource) {
+  const verdicts = new Map;
+  if (files.length === 0)
+    return verdicts;
+  let output;
+  try {
+    output = execFileSync("git", [
+      "check-attr",
+      "-z",
+      "--stdin",
+      ...attributeSource === undefined ? [] : [`--source=${attributeSource}`],
+      "linguist-generated",
+      "linguist-vendored"
+    ], {
+      cwd: workspaceRoot,
+      encoding: "utf8",
+      input: `${files.join("\x00")}\x00`,
+      stdio: ["pipe", "pipe", "ignore"],
+      maxBuffer: 64 * 1024 * 1024
+    });
+  } catch {
+    return verdicts;
+  }
+  for (const match of output.matchAll(/([^\0]*)\0[^\0]*\0([^\0]*)\0/g)) {
+    const file = match[1];
+    const value = match[2];
+    if (value === "set" || value === "true")
+      verdicts.set(file, true);
+    else if ((value === "unset" || value === "false") && verdicts.get(file) !== true)
+      verdicts.set(file, false);
+  }
+  return verdicts;
+}
+function readHead2(path) {
+  const buffer = Buffer.alloc(HEADER_BYTES);
+  let read = 0;
+  let descriptor;
+  try {
+    descriptor = openSync(path, "r");
+    read = readSync(descriptor, buffer, 0, HEADER_BYTES, 0);
+  } catch {} finally {
+    if (descriptor !== undefined)
+      closeSync(descriptor);
+  }
+  return buffer.subarray(0, read).toString();
+}
+function generatedClassifier(workspaceRoot, files, options = {}) {
+  const matcher = import_ignore.default();
+  if (options.patterns)
+    matcher.add([...options.patterns]);
+  const attributes = new Map(gitAttributeVerdicts(workspaceRoot, files, options.attributeSource));
+  const asked = new Set(files);
+  return (file, text) => {
+    const pattern = matcher.test(file);
+    if (pattern.unignored)
+      return false;
+    if (pattern.ignored)
+      return true;
+    if (!asked.has(file)) {
+      asked.add(file);
+      attributes.set(file, gitAttributeVerdicts(workspaceRoot, [file], options.attributeSource).get(file));
+    }
+    const attribute = attributes.get(file);
+    if (attribute !== undefined)
+      return attribute;
+    return hasGeneratedHeader(text());
+  };
+}
+function generatedSourceFiles(workspaceRoot, files, options = {}) {
+  const generated = generatedClassifier(workspaceRoot, files, options);
+  return new Set(files.filter((file) => generated(file, () => readHead2(join4(workspaceRoot, file)))));
+}
+function kbReferencedFiles(workspaceRoot, kbFiles, candidates) {
+  const referenced = new Set;
+  for (const kbFile of kbFiles) {
+    if (referenced.size === candidates.length)
+      break;
+    let text;
+    try {
+      text = readFileSync4(join4(workspaceRoot, kbFile), "utf8");
+    } catch {
+      continue;
+    }
+    for (const candidate of candidates)
+      if (mentions(text, candidate))
+        referenced.add(candidate);
+  }
+  return referenced;
+}
+var CONTINUES_PATH = /[\w/-]|\.\w/y;
+function mentions(text, path) {
+  let from = text.indexOf(path);
+  while (from !== -1) {
+    CONTINUES_PATH.lastIndex = from + path.length;
+    if (!/[\w./-]/.test(text.charAt(from - 1)) && !CONTINUES_PATH.test(text))
+      return true;
+    from = text.indexOf(path, from + 1);
+  }
+  return false;
+}
+
+// ../agent-core/dist/source-languages.js
+var PLUGIN_REFERENCE_LANGUAGES = [
+  { name: "Go", pattern: /\.go$/i },
+  { name: "Java", pattern: /\.java$/i },
+  { name: "C#", pattern: /\.cs$/i },
+  { name: "Rust", pattern: /\.rs$/i },
+  { name: "PHP", pattern: /\.php$/i },
+  { name: "C", pattern: /\.[ch]$/i },
+  { name: "Bash", pattern: /\.(?:bash|sh)$/i },
+  { name: "Terraform/HCL", pattern: /\.(?:tf|hcl)$/i }
+];
+var PLUGIN_LANGUAGE_PACKS = [
+  { pack: "@getkibi/lang-go", name: "Go", pattern: /\.go$/i },
+  { pack: "@getkibi/lang-rust", name: "Rust", pattern: /\.rs$/i },
+  { pack: "@getkibi/lang-java", name: "Java", pattern: /\.java$/i },
+  { pack: "@getkibi/lang-csharp", name: "C#", pattern: /\.cs$/i },
+  { pack: "@getkibi/lang-php", name: "PHP", pattern: /\.php$/i },
+  { pack: "@getkibi/lang-c", name: "C", pattern: /\.c$/i },
+  {
+    pack: "@getkibi/lang-cpp",
+    name: "C++",
+    pattern: /\.(?:cc|cpp|cxx|hh|hpp|hxx)$/i
+  },
+  { pack: "@getkibi/lang-bash", name: "Bash", pattern: /\.(?:bash|sh)$/i },
+  { pack: "@getkibi/lang-ruby", name: "Ruby", pattern: /\.rb$/i },
+  {
+    pack: "@getkibi/lang-hcl",
+    name: "Terraform/HCL",
+    pattern: /\.(?:tf|hcl)$/i
+  },
+  { pack: "@getkibi/lang-python", name: "Python", pattern: /\.pyi?$/i },
+  {
+    pack: "@getkibi/lang-prolog",
+    name: "SWI-Prolog",
+    pattern: /\.(?:pl|plt)$/i
+  }
+];
+var NOT_PRODUCTION = /(?:^|\/)(?:node_modules|dist|build|target|bin|obj|vendor|coverage|tests?|__tests__|e2e|fixtures?)\/|^\.kb\/|(?:_test\.go|Tests?\.(?:java|cs)|\.(?:test|spec)\.[^/]+)$/i;
+function languagePackFor(file) {
+  return PLUGIN_LANGUAGE_PACKS.find((language) => language.pattern.test(file))?.pack ?? null;
+}
+function workspacePackRelevance(workspaceRoot, files, config = {}) {
+  const candidates = files.filter((file) => !NOT_PRODUCTION.test(file) && languagePackFor(file) !== null);
+  const generated = generatedSourceFiles(workspaceRoot, candidates, {
+    ...config.generatedPaths ? { patterns: config.generatedPaths } : {}
+  });
+  return {
+    generated,
+    referenced: kbReferencedFiles(workspaceRoot, files.filter((file) => file.startsWith(".kb/")), [...generated])
+  };
+}
+function sourceFit(files, declinedPacks = new Set, relevance = {}) {
+  const generated = relevance.generated ?? new Set;
+  const referenced = relevance.referenced ?? new Set;
+  const production = files.filter((file) => {
+    if (NOT_PRODUCTION.test(file))
+      return false;
+    if (declinedPacks.has(languagePackFor(file)))
+      return false;
+    return !generated.has(file) || referenced.has(file);
+  });
+  const read = (languages) => languages.map((language) => ({
+    ...language,
+    found: production.filter((file) => language.pattern.test(file))
+  })).filter((language) => language.found.length > 0);
+  return {
+    references: read(PLUGIN_REFERENCE_LANGUAGES),
+    packs: read(PLUGIN_LANGUAGE_PACKS).filter((language) => language.pack !== "@getkibi/lang-prolog" || language.found.some((file) => /(?:\.plt|(?:^|\/)pack\.pl)$/i.test(file)))
+  };
+}
+
+// ../agent-core/dist/plugin-offers.js
 var UI_PLUGIN = "@getkibi/plugin-ui";
 var UI_SOURCE = /(?:\.(?:tsx|jsx)|\.component\.ts)$/i;
 var LOCAL_SEMANTIC_PLUGIN = "@getkibi/plugin-local-semantic";
@@ -13446,9 +13925,11 @@ var TYPED_KB_DIR = /^(?:\.kb|documentation)\//i;
 var BOILERPLATE_MARKDOWN = /(?:^|\/)(?:\.git|\.github|\.changeset)\/|(?:^|\/)(?:(?:README|CHANGELOG|LICEN[CS]E)[^/]*|(?:AGENTS|CLAUDE|GEMINI|CONTRIBUTING|CODE_OF_CONDUCT|SECURITY)(?:[._-][a-z]{2}(?:[_-][a-z]{2})?)?)\.md$/i;
 var MIN_PROSE_DOCS = 5;
 var CODE_OR_TEST_SOURCE = /\.(?:ts|tsx|mts|cts|js|jsx|mjs|cjs|py|rb|go|rs|java|kt|swift|php|c|cc|cpp|cs)$/i;
-var NOT_PRODUCTION = /(?:^|\/)(?:node_modules|dist|build|coverage|tests?|__tests__|e2e)\/|\.(?:test|spec|stories)\.[^/]+$/i;
+var NOT_PRODUCTION2 = /(?:^|\/)(?:node_modules|dist|build|coverage|tests?|__tests__|e2e)\/|\.(?:test|spec|stories)\.[^/]+$/i;
 var IGNORED_ARTIFACT_DIR = /(?:^|\/)(?:node_modules|dist|build|coverage|vendor|vendors|third[_-]party|\.venv|venv|target)\//i;
 var EVIDENCE_LIMIT = 5;
+var TREESITTER_PLUGIN = "@getkibi/plugin-treesitter";
+var PLUGIN_OFFER_HEADER = "Kibi: optional experimental plugins fit this repository and are neither enabled nor declined:";
 function canonicalPluginName(name) {
   const legacy = /^kibi-((?:plugin|lang)-[a-z0-9][a-z0-9-]*)$/.exec(name);
   return legacy ? `@getkibi/${legacy[1]}` : name;
@@ -13471,7 +13952,7 @@ function documentsToEnrich(files) {
   return documents.length >= MIN_PROSE_DOCS ? documents : [];
 }
 function uiComponentFiles(files) {
-  return files.filter((file) => UI_SOURCE.test(file) && !NOT_PRODUCTION.test(file));
+  return files.filter((file) => UI_SOURCE.test(file) && !NOT_PRODUCTION2.test(file));
 }
 function optionalPluginOffers(files, { names: configured, activated }) {
   const uiFiles = uiComponentFiles(files);
@@ -13528,13 +14009,31 @@ function offerActivation(offer) {
     ...Object.entries(offer.alsoActivate ?? {})
   ].map(([capability, mode]) => `"${capability}": { "mode": "${mode}" }`).join(", ");
 }
+function treesitterOffer(fit) {
+  const { references, packs } = fit;
+  const languages = [
+    ...references,
+    ...packs.filter((pack) => !references.some((language) => language.name === pack.name))
+  ];
+  if (languages.length === 0)
+    return null;
+  return {
+    package: TREESITTER_PLUGIN,
+    ...references.length > 0 ? {
+      capability: "kibi.reference-extractor.v1",
+      alsoActivate: { "kibi.symbol-extractor.v2": "augment" }
+    } : { capability: "kibi.symbol-extractor.v2" },
+    mode: "augment",
+    reason: `${languages.map((language) => `${language.found.length} ${language.name}`).join(", ")} source file(s)${packs.length > 0 ? "; `kibi status` lists the grammar packs to install" : ""}`
+  };
+}
 function pluginOfferNote(offers) {
   if (offers.length === 0)
     return null;
   return [
-    "Kibi: optional experimental plugins fit this repository and are neither enabled nor declined:",
-    ...offers.map((offer) => `- ${offer.package} (${offer.reason}): ${offerActivation(offer)}`),
-    "Ask the person once, together with your other questions. On yes, install the plugin as a dev dependency with the project's package manager and add it to package.json kibi.plugins with the capabilities above; on no, add it to kibi.declinedPlugins. Either answer stops this offer."
+    PLUGIN_OFFER_HEADER,
+    "Ask the person once, together with your other questions. On yes, install the plugin as a dev dependency with the project's package manager and add it to package.json kibi.plugins with its capabilities below; on no, add it to kibi.declinedPlugins. Either answer stops this offer. If this list is cut off, `kibi status` shows all of it.",
+    ...offers.map((offer) => `- ${offer.package} (${offer.reason}): ${offerActivation(offer)}`)
   ].join(`
 `);
 }
@@ -13589,15 +14088,28 @@ function shownDirectory(workspaceRoot) {
 `);
   return path17.resolve(workspaceRoot, records, prefix);
 }
+function list(block, field) {
+  const value = block?.[field];
+  return Array.isArray(value) ? value : [];
+}
 function currentPluginOfferNote(workspaceRoot) {
   const files = trackedFiles(workspaceRoot);
   if (files === null)
     return null;
   const manifest = readJson(path17.join(workspaceRoot, "package.json"));
-  const configured = configuredPlugins(manifest?.kibi);
+  const kibi = manifest?.kibi;
+  const configured = configuredPlugins(kibi);
   if (configured === null)
     return null;
-  return pluginOfferNote(optionalPluginOffers(files, configured));
+  const offers = [...optionalPluginOffers(files, configured)];
+  if (!configured.names.has(TREESITTER_PLUGIN)) {
+    const treesitter = treesitterOffer(sourceFit(files, new Set(list(kibi, "declinedLanguagePacks").map(canonicalPluginName)), workspacePackRelevance(workspaceRoot, files, {
+      generatedPaths: list(kibi, "generatedPaths")
+    })));
+    if (treesitter !== null)
+      offers.unshift(treesitter);
+  }
+  return pluginOfferNote(offers);
 }
 function pluginOfferSessionNote(workspaceRoot, release) {
   try {

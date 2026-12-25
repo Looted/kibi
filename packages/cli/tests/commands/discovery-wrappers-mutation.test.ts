@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, spyOn, test } from "bun:test";
 import { stripVTControlCharacters } from "node:util";
+import { PLUGIN_OFFER_HEADER } from "@getkibi/agent-core/plugin-offers";
 import { describeOtherRules } from "@getkibi/agent-core/read-context";
 import { coverageCommand } from "../../src/commands/coverage.js";
 import * as discovery from "../../src/commands/discovery-shared.js";
@@ -8,7 +9,6 @@ import { graphCommand } from "../../src/commands/graph.js";
 import { queryCommand } from "../../src/commands/query.js";
 import { searchCommand } from "../../src/commands/search.js";
 import { statusCommand } from "../../src/commands/status.js";
-import * as workspaceOffers from "../../src/operations/workspace-plugin-offers.js";
 import type { PrologProcess } from "../../src/prolog.js";
 import { VALID_ENTITY_TYPES } from "../../src/public/operations/discovery-entities.js";
 import * as runtimeTypes from "../../src/public/operations/runtime-types.js";
@@ -785,11 +785,15 @@ describe("queryCommand", () => {
 });
 
 describe("statusCommand plugin offer", () => {
-  test("prints the note under the table only, and nothing without one", async () => {
+  test("prints the computed note under the table only, and nothing without one", async () => {
+    const note = `${PLUGIN_OFFER_HEADER}\n- the offer`;
+    const offered = result(`branch: main\n${note}`, { pluginOffers: [] });
     stubOperation(
-      result("status", {}),
-      result("status", {}),
-      result("status", {}),
+      offered,
+      offered,
+      offered,
+      result("Kibi status", {}),
+      result(undefined, undefined),
     );
     const hint = spyOn(
       migrateHint,
@@ -798,25 +802,22 @@ describe("statusCommand plugin offer", () => {
     const printed = spyOn(discovery, "printDiscoveryResult").mockImplementation(
       () => {},
     );
-    const report = spyOn(workspaceOffers, "workspacePluginOfferReport")
-      .mockResolvedValueOnce({ notices: [], note: "the offer" })
-      .mockResolvedValueOnce({ notices: [], note: null });
     restores.push(
       () => hint.mockRestore(),
       () => printed.mockRestore(),
-      () => report.mockRestore(),
     );
 
     await statusCommand({});
-    expect(logs).toEqual(["the offer"]);
-    expect(report.mock.calls).toEqual([[process.cwd()]]);
+    expect(logs).toEqual([note]);
 
     logs = [];
     await statusCommand({ format: "table" });
-    expect(logs).toEqual([]);
+    expect(logs).toEqual([note]);
 
+    logs = [];
     await statusCommand({ format: "json" });
+    await statusCommand({});
+    await statusCommand({});
     expect(logs).toEqual([]);
-    expect(report).toHaveBeenCalledTimes(2);
   });
 });

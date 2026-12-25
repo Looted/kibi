@@ -292,9 +292,16 @@ it elsewhere:
 - `kibi doctor` warns under "Plugin offers", without failing;
 - every host's session start and the server's `initialize` instructions carry
   the offer once per workspace for each Kibi release, recorded in Git's own
-  directory (`.git/kibi/plugin-offer/`), never in `.kb/`. These two cover every plugin above
-  except `@getkibi/plugin-treesitter`, which `kibi init` and `kibi doctor`
-  name.
+  directory (`.git/kibi/plugin-offer/`), never in `.kb/`. They name the
+  languages the tree-sitter plugin would read; `kibi status` also lists the
+  grammar packs to install.
+
+Where a Kibi plugin's session-start hook carries the offer, the plugin starts
+the MCP server with `KIBI_OFFER_IN_SESSION_START=1`, and that server leaves the
+offer to the hook: a client may cut long server instructions, and a server that
+started first would otherwise use the offer up. A server configured directly
+(`.mcp.json` or any other client) has no such variable and carries the offer in
+its instructions, right after the session brief.
 
 ## Repository Ignore Policy
 

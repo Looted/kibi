@@ -382,6 +382,8 @@ export function launchKibiMcp(
         // KIBI_DIAGNOSTIC_MODE stays the operator's explicit opt-in and is
         // passed through untouched.
         KIBI_MCP_HOST: "cursor",
+        // This plugin's session-start hook shows the plugin offer.
+        KIBI_OFFER_IN_SESSION_START: "1",
       },
       stdio: ["inherit", "inherit", "inherit"],
     },

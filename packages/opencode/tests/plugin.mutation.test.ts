@@ -327,6 +327,52 @@ describe("plugin hook registration", () => {
       );
   });
 
+  test("tells the Kibi MCP server it starts to leave the plugin offer to it", async () => {
+    const server = (command: unknown) => ({
+      type: "local",
+      command,
+      environment: { KEPT: "1" },
+    });
+    const mcp = () => ({
+      mcp: {
+        kibi: server(["sh", "-c", "exec bun run packages/mcp/bin/kibi-mcp"]),
+        scoped: server(["npx", "@getkibi/mcp"]),
+        other: server(["npx", "other-server"]),
+        remote: { type: "remote", url: "https://example.test" },
+        off: null,
+      },
+    });
+    const offered = { KEPT: "1", KIBI_OFFER_IN_SESSION_START: "1" };
+
+    const run = await start(workspace());
+    const config = mcp();
+    await run.hooks.config?.(config);
+    expect(config.mcp.kibi.environment).toEqual(offered);
+    expect(config.mcp.scoped.environment).toEqual(offered);
+    expect(config.mcp.other.environment).toEqual({ KEPT: "1" });
+    expect(config.mcp.remote).toEqual(mcp().mcp.remote);
+
+    // "system-transform" shows it in the system prompt, as the default does.
+    const transform = await start(
+      workspace({ prompt: { hookMode: "system-transform" } }),
+    );
+    const transformed = mcp();
+    await transform.hooks.config?.(transformed);
+    expect(transformed.mcp.kibi.environment).toEqual(offered);
+
+    // Without the system prompt transform the server carries the offer.
+    const silent = await start(
+      workspace({ prompt: { hookMode: "chat-params" } }),
+    );
+    const untouched = mcp();
+    await silent.hooks.config?.(untouched);
+    expect(untouched.mcp).toEqual(mcp().mcp);
+    const off = await start(workspace({ prompt: { enabled: false } }));
+    const disabled = mcp();
+    await off.hooks.config?.(disabled);
+    expect(disabled.mcp).toEqual(mcp().mcp);
+  });
+
   test("registers the skills but no command when the host lacks the command", async () => {
     const host = tempDir("kibi-plugin-host-");
     for (const name of ["plugin", "sdk"]) {

@@ -11,7 +11,12 @@ import {
   resolveHookWorkspace,
   runKibi,
 } from "./kibi-common.mjs";
-import { kbSchemaGate, recordRoute, sessionStartNote } from "./kibi-guard.mjs";
+import {
+  kbSchemaGate,
+  pluginOfferSessionNote,
+  recordRoute,
+  sessionStartNote,
+} from "./kibi-guard.mjs";
 
 try {
   recordRoute("hook", "vibe:session-context");
@@ -50,5 +55,12 @@ async function summarize(workspace, payload) {
     "Discovery: kb_search (plain question) first, then kb_query for exact id/type/sourceFile lookups; " +
       "load the bundled skill with kb_skills {action:'load', id:'kibi-usage'} before Kibi mutations.",
   ];
-  emitAdditionalContext(joinParts([lines.join("\n"), guard]));
+  // Asked for only once the hook has something to say: a failed run stays
+  // silent, and the offer is not used up unseen.
+  const offer = guardNote(
+    (root) => pluginOfferSessionNote(root),
+    workspace,
+    payload,
+  );
+  emitAdditionalContext(joinParts([lines.join("\n"), guard, offer]));
 }

@@ -53258,7 +53258,7 @@ symbols:
   - id: SYM-code-languages-plugin-language-packs
     title: PLUGIN_LANGUAGE_PACKS
     status: active
-    sourceFile: packages/cli/src/operations/proof/code-languages.ts
+    sourceFile: packages/agent-core/src/source-languages.ts
     symbol_role: type-shape
     origin:
       kind: agent
@@ -70811,104 +70811,6 @@ symbols:
     relationships:
       - type: executable_for
         target: TEST-kibi-plugin-offer-jev
-  - id: SYM-plugin-offers-optional-plugin-offers
-    title: optionalPluginOffers
-    sourceFile: packages/agent-core/src/plugin-offers.ts
-    status: active
-    symbol_role: behavioral
-    origin:
-      kind: agent
-      recorded_at: 2026-12-25T01:12:41.160Z
-    relationships:
-      - type: covered_by
-        target: TEST-bootstrap-local-semantic-offer
-      - type: covered_by
-        target: TEST-bootstrap-ui-plugin-offer
-      - type: covered_by
-        target: TEST-kibi-plugin-offer-jev
-      - type: covered_by
-        target: TEST-kibi-plugin-offer-upgraded-project
-      - type: implements
-        target: REQ-bootstrap-planning-offer-getkibi-plugin-local
-      - type: implements
-        target: REQ-bootstrap-ui-plugin-offer
-      - type: implements
-        target: REQ-kibi-plugin-offer-jev
-      - type: implements
-        target: REQ-kibi-plugin-offer-upgraded-project
-  - id: SYM-plugin-offers-canonical-plugin-name
-    title: canonicalPluginName
-    sourceFile: packages/agent-core/src/plugin-offers.ts
-    status: active
-    symbol_role: behavioral
-    origin:
-      kind: agent
-      recorded_at: 2026-12-25T01:14:45.956Z
-    relationships:
-      - type: covered_by
-        target: TEST-kibi-plugin-offer-upgraded-project
-      - type: implements
-        target: REQ-kibi-plugin-offer-upgraded-project
-  - id: SYM-plugin-offers-configured-plugins
-    title: configuredPlugins
-    sourceFile: packages/agent-core/src/plugin-offers.ts
-    status: active
-    symbol_role: behavioral
-    origin:
-      kind: agent
-      recorded_at: 2026-12-25T01:14:48.221Z
-    relationships:
-      - type: covered_by
-        target: TEST-bootstrap-ui-plugin-offer
-      - type: covered_by
-        target: TEST-kibi-plugin-offer-upgraded-project
-      - type: implements
-        target: REQ-bootstrap-ui-plugin-offer
-      - type: implements
-        target: REQ-kibi-plugin-offer-upgraded-project
-  - id: SYM-plugin-offers-documents-to-enrich
-    title: documentsToEnrich
-    sourceFile: packages/agent-core/src/plugin-offers.ts
-    status: active
-    symbol_role: behavioral
-    origin:
-      kind: agent
-      recorded_at: 2026-12-25T01:14:50.350Z
-    relationships:
-      - type: covered_by
-        target: TEST-bootstrap-local-semantic-offer
-      - type: covered_by
-        target: TEST-kibi-plugin-offer-upgraded-project
-      - type: implements
-        target: REQ-bootstrap-planning-offer-getkibi-plugin-local
-      - type: implements
-        target: REQ-kibi-plugin-offer-upgraded-project
-  - id: SYM-plugin-offers-ui-component-files
-    title: uiComponentFiles
-    sourceFile: packages/agent-core/src/plugin-offers.ts
-    status: active
-    symbol_role: behavioral
-    origin:
-      kind: agent
-      recorded_at: 2026-12-25T01:14:52.173Z
-    relationships:
-      - type: covered_by
-        target: TEST-kibi-plugin-offer-upgraded-project
-      - type: implements
-        target: REQ-kibi-plugin-offer-upgraded-project
-  - id: SYM-plugin-offers-offer-activation
-    title: offerActivation
-    sourceFile: packages/agent-core/src/plugin-offers.ts
-    status: active
-    symbol_role: behavioral
-    origin:
-      kind: agent
-      recorded_at: 2026-12-25T01:14:55.728Z
-    relationships:
-      - type: covered_by
-        target: TEST-kibi-plugin-offer-upgraded-project
-      - type: implements
-        target: REQ-kibi-plugin-offer-upgraded-project
   - id: SYM-plugin-offers-describe-plugin-offer
     title: describePluginOffer
     sourceFile: packages/agent-core/src/plugin-offers.ts
@@ -70948,19 +70850,6 @@ symbols:
         target: TEST-kibi-plugin-offer-upgraded-project
       - type: implements
         target: REQ-kibi-plugin-offer-upgraded-project
-  - id: SYM-plugin-offers-workspace-kibi-release
-    title: workspaceKibiRelease
-    sourceFile: packages/agent-core/src/plugin-offers.ts
-    status: active
-    symbol_role: behavioral
-    origin:
-      kind: agent
-      recorded_at: 2026-12-25T01:15:03.338Z
-    relationships:
-      - type: covered_by
-        target: TEST-kibi-plugin-offer-upgraded-project
-      - type: implements
-        target: REQ-kibi-plugin-offer-upgraded-project
   - id: SYM-plugin-offers-current-plugin-offer-note
     title: currentPluginOfferNote
     sourceFile: packages/agent-core/src/plugin-offers.ts
@@ -70982,19 +70871,6 @@ symbols:
     origin:
       kind: agent
       recorded_at: 2026-12-25T01:15:07.036Z
-    relationships:
-      - type: covered_by
-        target: TEST-kibi-plugin-offer-upgraded-project
-      - type: implements
-        target: REQ-kibi-plugin-offer-upgraded-project
-  - id: SYM-workspace-plugin-offers-workspace-plugin-offers
-    title: workspacePluginOffers
-    sourceFile: packages/cli/src/operations/workspace-plugin-offers.ts
-    status: active
-    symbol_role: behavioral
-    origin:
-      kind: agent
-      recorded_at: 2026-12-25T01:15:08.852Z
     relationships:
       - type: covered_by
         target: TEST-kibi-plugin-offer-upgraded-project
@@ -71066,3 +70942,153 @@ symbols:
     origin:
       kind: agent
       recorded_at: 2026-12-25T01:16:59.012Z
+  - id: SYM-plugin-offers-plugin-offer-header
+    title: PLUGIN_OFFER_HEADER
+    status: active
+    sourceFile: packages/agent-core/src/plugin-offers.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T05:00:57.581Z
+  - id: SYM-plugin-offers-plugin-offer-hook-env
+    title: PLUGIN_OFFER_HOOK_ENV
+    status: active
+    sourceFile: packages/agent-core/src/plugin-offers.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T05:01:01.713Z
+  - id: SYM-source-languages-plugin-reference-languages
+    title: PLUGIN_REFERENCE_LANGUAGES
+    status: active
+    sourceFile: packages/agent-core/src/source-languages.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T05:01:05.735Z
+  - id: SYM-source-languages-pack-relevance
+    title: PackRelevance
+    status: active
+    sourceFile: packages/agent-core/src/source-languages.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T05:01:13.896Z
+  - id: SYM-source-languages-language-pack-for
+    title: languagePackFor
+    status: active
+    sourceFile: packages/agent-core/src/source-languages.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T05:01:18.505Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-tree-sitter-language-packs
+      - type: implements
+        target: REQ-kibi-tree-sitter-language-packs
+  - id: SYM-source-languages-workspace-pack-relevance
+    title: workspacePackRelevance
+    status: active
+    sourceFile: packages/agent-core/src/source-languages.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T05:01:22.992Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-tree-sitter-language-packs
+      - type: implements
+        target: REQ-kibi-tree-sitter-language-packs
+  - id: SYM-code-languages-plugin-reference-language
+    title: pluginReferenceLanguage
+    status: active
+    sourceFile: packages/cli/src/operations/proof/code-languages.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T05:01:31.403Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-tree-sitter-references
+      - type: implements
+        target: REQ-kibi-tree-sitter-references
+  - id: SYM-plugin-offers-optional-plugin-offers
+    title: optionalPluginOffers
+    status: active
+    sourceFile: packages/agent-core/src/plugin-offers.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T05:02:18.718Z
+    relationships:
+      - type: covered_by
+        target: TEST-bootstrap-local-semantic-offer
+      - type: covered_by
+        target: TEST-bootstrap-ui-plugin-offer
+      - type: covered_by
+        target: TEST-kibi-plugin-offer-jev
+      - type: covered_by
+        target: TEST-kibi-plugin-offer-upgraded-project
+      - type: implements
+        target: REQ-kibi-plugin-offer-jev
+      - type: implements
+        target: REQ-kibi-plugin-offer-upgraded-project
+  - id: SYM-plugin-offers-configured-plugins
+    title: configuredPlugins
+    status: active
+    sourceFile: packages/agent-core/src/plugin-offers.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T05:02:22.583Z
+    relationships:
+      - type: covered_by
+        target: TEST-bootstrap-ui-plugin-offer
+      - type: covered_by
+        target: TEST-kibi-plugin-offer-upgraded-project
+      - type: implements
+        target: REQ-bootstrap-ui-plugin-offer
+  - id: SYM-plugin-offers-documents-to-enrich
+    title: documentsToEnrich
+    status: active
+    sourceFile: packages/agent-core/src/plugin-offers.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T05:02:26.334Z
+    relationships:
+      - type: covered_by
+        target: TEST-bootstrap-local-semantic-offer
+      - type: covered_by
+        target: TEST-kibi-plugin-offer-upgraded-project
+      - type: implements
+        target: REQ-bootstrap-planning-offer-getkibi-plugin-local
+  - id: SYM-plugin-offers-ui-component-files
+    title: uiComponentFiles
+    status: active
+    sourceFile: packages/agent-core/src/plugin-offers.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T05:02:30.225Z
+    relationships:
+      - type: covered_by
+        target: TEST-bootstrap-ui-plugin-offer
+      - type: covered_by
+        target: TEST-kibi-plugin-offer-upgraded-project
+      - type: implements
+        target: REQ-bootstrap-ui-plugin-offer
+  - id: SYM-source-languages-source-fit
+    title: sourceFit
+    status: active
+    sourceFile: packages/agent-core/src/source-languages.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T05:09:59.301Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-tree-sitter-references
+      - type: implements
+        target: REQ-kibi-tree-sitter-references

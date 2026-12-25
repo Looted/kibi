@@ -16,7 +16,7 @@ import { type PluginOffer, pluginOffers } from "./bootstrap/plugin-offers.js";
  * the surfaces that plan no bootstrap. Empty outside a Kibi project, without
  * Git, or when the workspace cannot be read: the offer is advice only.
  */
-export async function workspacePluginOffers(
+async function workspacePluginOffers(
   workspaceRoot: string,
 ): Promise<readonly PluginOffer[]> {
   if (!existsSync(path.join(workspaceRoot, ".kb", "manifest.json"))) return [];

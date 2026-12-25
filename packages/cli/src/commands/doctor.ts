@@ -26,7 +26,6 @@ import {
   kibiLevelSettingName,
   readKibiLevel,
 } from "@getkibi/agent-core/kibi-level";
-import { describePluginOffer } from "@getkibi/agent-core/plugin-offers";
 import { noGitAdvisory } from "@getkibi/agent-core/version-control";
 import {
   type BootstrapKibiEnvironmentResult,
@@ -40,7 +39,7 @@ import {
   readKibiRelease,
   releaseMismatches,
 } from "../kibi-release.js";
-import { workspacePluginOffers } from "../operations/workspace-plugin-offers.js";
+import { workspacePluginOfferReport } from "../operations/workspace-plugin-offers.js";
 import { cliVersion, kibiPackageVersions } from "../package-versions.js";
 import {
   CHECKED_PLUGIN_HOSTS,
@@ -783,20 +782,21 @@ function checkCapabilityPlugins(): {
  * adds how to decline it.
  */
 async function checkPluginOffers(): Promise<DoctorCheckResult> {
-  let offers: Awaited<ReturnType<typeof workspacePluginOffers>>;
+  let notices: Awaited<
+    ReturnType<typeof workspacePluginOfferReport>
+  >["notices"];
   try {
-    offers = await workspacePluginOffers(
+    ({ notices } = await workspacePluginOfferReport(
       bootstrapKibiEnvironment().workspaceRoot,
-    );
+    ));
   } catch {
     // The Capability plugins row reports the broken configuration.
-    offers = [];
+    notices = [];
   }
-  if (offers.length === 0)
+  if (notices.length === 0)
     return { passed: true, message: "No optional plugin to offer" };
-  const lines = offers.map((offer) => {
-    const notice = describePluginOffer(offer);
-    return offer.package === REFERENCE_PLUGIN_PACKAGE
+  const lines = notices.map((notice) => {
+    return notice.package === REFERENCE_PLUGIN_PACKAGE
       ? {
           message: `${notice.package} fits (see Capability plugins)`,
           remediation: `To decline ${notice.package}: ${notice.decline}`,

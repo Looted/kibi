@@ -4,10 +4,10 @@
   "sourceFile": "packages/vibe/src/guard.ts",
   "symbol": "sessionStartNote",
   "verdict": "keeps",
-  "note": "The missing-hooks note is still returned at session start, joined with the plugin offer.",
+  "note": "sessionStartNote again only starts the session and names missing Git hooks, as before this change set.",
   "statementHash": "sha256:2eadf81ab1530efe37105d238aee0eaf701c1629cb63101cfaa9eb7fffaf7c37",
-  "codeHash": "sha256:f9dab8432f102800e2d5a123dd8f3c3571a0431b4dc47845524df6596fc5beab",
-  "startLine": 191,
-  "endLine": 207,
-  "recordedAt": "2026-12-25T01:22:55.823Z"
+  "codeHash": "sha256:71e495e8401c03f9ea2508cf80153847ebe06b98cb8a44cf54c425dba912ddd6",
+  "startLine": 193,
+  "endLine": 202,
+  "recordedAt": "2026-12-25T05:06:27.194Z"
 }

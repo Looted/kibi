@@ -13,6 +13,7 @@ const CLAUDE_HOOK = path.join(
   REPOSITORY,
   "packages/claude/lib/hook-runner.mjs",
 );
+const CLI = path.join(REPOSITORY, "packages/cli/bin/kibi");
 const MCP_SERVER = path.join(REPOSITORY, "packages/mcp/bin/kibi-mcp");
 const UI = "@getkibi/plugin-ui";
 
@@ -41,15 +42,15 @@ function doctorRow(): Json {
 }
 
 /** The context Claude Code's session-start hook adds. */
-function sessionStart(): string {
+function sessionStart(root = ws.root): string {
   const run = spawnSync("node", [CLAUDE_HOOK], {
-    cwd: ws.root,
+    cwd: root,
     encoding: "utf8",
     input: JSON.stringify({
       hook_event_name: "SessionStart",
       source: "startup",
       session_id: "offer",
-      cwd: ws.root,
+      cwd: root,
     }),
   });
   const output = JSON.parse(run.stdout) as {
@@ -58,10 +59,17 @@ function sessionStart(): string {
   return output.hookSpecificOutput.additionalContext;
 }
 
-/** The instructions the MCP server answers `initialize` with. */
-function initializeInstructions(): string {
+/**
+ * The instructions the MCP server answers `initialize` with, started directly
+ * or, with `fromPlugin`, by a Kibi plugin's launcher.
+ */
+function initializeInstructions(root = ws.root, fromPlugin = false): string {
   const run = spawnSync("node", [MCP_SERVER], {
-    cwd: ws.root,
+    cwd: root,
+    env: {
+      ...process.env,
+      KIBI_OFFER_IN_SESSION_START: fromPlugin ? "1" : "",
+    },
     encoding: "utf8",
     input: `${JSON.stringify({
       jsonrpc: "2.0",
@@ -128,5 +136,67 @@ describe("a project that never plans a bootstrap again", () => {
     expect(doctorRow().warning).toBeUndefined();
     expect(sessionStart()).not.toContain(UI);
     expect(initializeInstructions()).not.toContain(UI);
+  });
+});
+
+// Go sources nothing reads yet: the tree-sitter plugin fits.
+describe("a project the tree-sitter plugin fits", () => {
+  const TREESITTER = "@getkibi/plugin-treesitter";
+  const offered = `- ${TREESITTER} (1 Go source file(s); \`kibi status\` lists the grammar packs to install)`;
+  let go: ConsumerWorkspace;
+  const release = (value: string) =>
+    go.write(
+      "node_modules/@getkibi/core/release.json",
+      `{"release":"${value}"}`,
+    );
+
+  beforeAll(() => {
+    go = createConsumerWorkspace("kibi-plugin-offer-go-");
+    go.write("main.go", "package main\n");
+    go.git("add", ".");
+    go.git("commit", "-m", "Add a Go source");
+    go.sync();
+  });
+
+  afterAll(() => go.cleanup());
+
+  test("hears it at session start, after a plugin's server started first", () => {
+    release("2099.1.0");
+    expect(initializeInstructions(go.root, true)).not.toContain(TREESITTER);
+    expect(sessionStart(go.root)).toContain(offered);
+    expect(sessionStart(go.root)).not.toContain(TREESITTER);
+  });
+
+  test("hears it from a directly configured server's instructions", () => {
+    release("2099.2.0");
+    const instructions = initializeInstructions(go.root);
+    expect(instructions).toContain(offered);
+    // Kept within what clients that cut long instructions still show.
+    expect(
+      instructions.indexOf("Either answer stops this offer."),
+    ).toBeLessThan(2000);
+    expect(sessionStart(go.root)).not.toContain(TREESITTER);
+  });
+
+  test("status lists the grammar pack to install", () => {
+    const status = go.json(["status"], {}).data as Json;
+    expect((status.pluginOffers as Json[])[0]).toMatchObject({
+      package: TREESITTER,
+      reason: "1 Go source file(s)",
+    });
+    expect((status.pluginOffers as Json[])[0]?.enable).toContain(
+      "@getkibi/lang-go",
+    );
+  });
+
+  test("kibi status in a subdirectory prints the same offer", () => {
+    go.write("docs/a.md", "# a\n");
+    const run = spawnSync("node", [CLI, "status"], {
+      cwd: path.join(go.root, "docs"),
+      encoding: "utf8",
+      timeout: 60_000,
+    });
+    expect(run.stdout).toContain(`- ${TREESITTER} (1 Go source file(s))`);
+    expect(run.stdout).toContain("Ask the person once");
   });
 });

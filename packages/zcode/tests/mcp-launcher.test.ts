@@ -542,6 +542,10 @@ describe("zcode MCP launcher workspace gate", () => {
     expect(
       (spawnCalls[1]?.opts.env as NodeJS.ProcessEnv).KIBI_MCP_ATTACH_ROOT,
     ).toBe(fixture.workspaceRoot);
+    // The plugin's session-start hook shows the plugin offer, not this server.
+    expect(spawnCalls[1]?.opts.env).toMatchObject({
+      KIBI_OFFER_IN_SESSION_START: "1",
+    });
     expect(run.stdout).toContain('"kibi-mcp"');
     expect(run.stdout).not.toContain('"kibi-zcode-launcher"');
     expect(children[1]?.stdin.writable).toBe(true);

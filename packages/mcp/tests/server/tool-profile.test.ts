@@ -405,21 +405,22 @@ describe("MCP tool profile", () => {
   });
 });
 
-test("the initialize instructions end with the plugin offer when there is one", () => {
+test("the initialize instructions carry the plugin offer right after the brief", () => {
   const offer = "Kibi: optional experimental plugins fit this repository";
   const plain = serverInstructions();
-
-  expect(
-    serverInstructions(undefined, undefined, new Set(), undefined, false, null),
-  ).toBe(plain);
-  expect(
+  const withOffer = (pluginOffer: string | null) =>
     serverInstructions(
       undefined,
       undefined,
       new Set(),
       undefined,
       false,
-      offer,
-    ),
-  ).toContain(offer);
+      pluginOffer,
+    );
+
+  expect(withOffer(null)).toBe(plain);
+  // Before the MCP specifics, where a client that cuts long instructions keeps it.
+  expect(withOffer(offer)).toBe(
+    plain.replace(SESSION_BRIEF, `${SESSION_BRIEF}\n${offer}`),
+  );
 });

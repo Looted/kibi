@@ -18,7 +18,10 @@
 
 import { readFileSync } from "node:fs";
 import { readKibiLevel } from "@getkibi/agent-core/kibi-level";
-import { pluginOfferSessionNote } from "@getkibi/agent-core/plugin-offers";
+import {
+  PLUGIN_OFFER_HOOK_ENV,
+  pluginOfferSessionNote,
+} from "@getkibi/agent-core/plugin-offers";
 import { sessionBriefWith } from "@getkibi/agent-core/session-brief";
 import { operationInputShapeLines } from "@getkibi/runtime";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
@@ -77,6 +80,9 @@ export function serverInstructions(
 ): string {
   return sessionBriefWith(
     [
+      // First after the brief: some clients cut server instructions at about
+      // 2 KB, and an offer counts as shown once it is here.
+      ...(pluginOffer === null ? [] : [pluginOffer]),
       ...(unattached
         ? [
             "This server is not attached to a project: pass workspaceRoot (the absolute path of the Kibi project) on every call; a call without it is refused.",
@@ -103,7 +109,6 @@ export function serverInstructions(
                 ", ",
               )}) run through the project CLI with the same input: npx --no-install kibi <command> (kibi --help lists them; JSON routes read --input -).`,
           ]),
-      ...(pluginOffer === null ? [] : [pluginOffer]),
     ],
     level,
   );
@@ -149,7 +154,10 @@ export async function startServer(): Promise<void> {
         level === "remember" ? REMEMBER_UNLISTED_TOOLS : new Set(),
         level,
         unattached,
-        unattached ? null : pluginOfferSessionNote(workspaceRoot),
+        // A Kibi plugin's launcher says its session-start hook carries the offer.
+        unattached || process.env[PLUGIN_OFFER_HOOK_ENV] === "1"
+          ? null
+          : pluginOfferSessionNote(workspaceRoot),
       ),
     },
   );

@@ -66,7 +66,6 @@ import {
   extractEditedPaths,
   toWorkspacePath,
 } from "@getkibi/agent-core/path-policy";
-import { pluginOfferSessionNote } from "@getkibi/agent-core/plugin-offers";
 import { hookReadRows, searchToolRead } from "@getkibi/agent-core/read-context";
 import {
   createEntitySummarizer,
@@ -188,10 +187,10 @@ export function kbSchemaGate(
   );
 }
 
-/**
- * session_start: start the session's markers; name missing git hooks and, once
- * per Kibi release, the optional plugins that fit.
- */
+/** The optional plugins that fit, once per Kibi release, for session_start. */
+export { pluginOfferSessionNote } from "@getkibi/agent-core/plugin-offers";
+
+/** session_start: start the session's markers; name missing git hooks. */
 export function sessionStartNote(
   workspaceRoot: string,
   payload: unknown,
@@ -199,11 +198,7 @@ export function sessionStartNote(
 ): string | undefined {
   const input = parseHookInput(payload);
   startDecisionSession(session(workspaceRoot, input, env), "startup");
-  const notes = [
-    checkoutSessionNote(workspaceRoot),
-    pluginOfferSessionNote(workspaceRoot),
-  ].filter((note): note is string => note !== null);
-  return notes.length === 0 ? undefined : notes.join("\n");
+  return checkoutSessionNote(workspaceRoot) ?? undefined;
 }
 
 /** pre_agent: the rule note (with its Why line) for a rule-like prompt. */

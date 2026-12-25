@@ -19,6 +19,7 @@ import {
 import * as nodeModule from "node:module";
 import os from "node:os";
 import path from "node:path";
+import { describePluginOffer } from "@getkibi/agent-core/plugin-offers";
 import { noGitAdvisory } from "@getkibi/agent-core/version-control";
 import * as agentInstructions from "../src/commands/agent-instructions.js";
 import {
@@ -3036,20 +3037,25 @@ describe("AGENTS.md mention detection", () => {
 });
 
 describe("plugin offers check", () => {
-  const offer = (name: string) => ({
-    package: name,
-    capability: "kibi.check-policy.v1",
-    mode: "augment" as const,
-    reason: "2 UI component file(s) found",
-    fileCount: 2,
-    evidence: ["a.tsx"],
+  const offer = (name: string) =>
+    describePluginOffer({
+      package: name,
+      capability: "kibi.check-policy.v1",
+      mode: "augment",
+      reason: "2 UI component file(s) found",
+      fileCount: 2,
+      evidence: ["a.tsx"],
+    });
+  const report = (...names: string[]) => ({
+    notices: names.map(offer),
+    note: null,
   });
 
   test("pass when nothing is offered, for the bootstrapped workspace", async () => {
     const offers = spyOn(
       workspaceOffers,
-      "workspacePluginOffers",
-    ).mockResolvedValue([]);
+      "workspacePluginOfferReport",
+    ).mockResolvedValue(report());
     expect(await check("Plugin offers")).toStrictEqual({
       name: "Plugin offers",
       passed: true,
@@ -3059,10 +3065,9 @@ describe("plugin offers check", () => {
   });
 
   test("warn with the reason and both answers for each offer", async () => {
-    spyOn(workspaceOffers, "workspacePluginOffers").mockResolvedValue([
-      offer("@getkibi/plugin-treesitter"),
-      offer("@getkibi/plugin-ui"),
-    ]);
+    spyOn(workspaceOffers, "workspacePluginOfferReport").mockResolvedValue(
+      report("@getkibi/plugin-treesitter", "@getkibi/plugin-ui"),
+    );
     const activation = '"kibi.check-policy.v1": { "mode": "augment" }';
     expect(await check("Plugin offers")).toStrictEqual({
       name: "Plugin offers",
@@ -3075,7 +3080,7 @@ describe("plugin offers check", () => {
   });
 
   test("pass when the offers cannot be read", async () => {
-    spyOn(workspaceOffers, "workspacePluginOffers").mockRejectedValue(
+    spyOn(workspaceOffers, "workspacePluginOfferReport").mockRejectedValue(
       new Error("broken"),
     );
     expect(await check("Plugin offers")).toStrictEqual({

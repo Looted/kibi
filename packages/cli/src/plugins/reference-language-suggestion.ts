@@ -22,25 +22,19 @@ import { existsSync, readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
 import {
+  type PackRelevance,
+  sourceFit,
+  workspacePackRelevance,
+} from "@getkibi/agent-core/source-languages";
+import {
   type ProjectKibiConfig,
   REFERENCE_EXTRACTOR_CAPABILITY_ID,
   SYMBOL_EXTRACTOR_V2_CAPABILITY_ID,
   canonicalKibiPackageName,
 } from "@getkibi/plugin-sdk";
-import {
-  PLUGIN_LANGUAGE_PACKS,
-  PLUGIN_REFERENCE_LANGUAGES,
-} from "../operations/proof/code-languages.js";
 import { devInstallCommand } from "../utils/package-manager.js";
-import {
-  generatedSourceFiles,
-  kbReferencedFiles,
-} from "./generated-sources.js";
 import { readProjectKibiConfig } from "./project-config.js";
 import { REFERENCE_PLUGIN_PACKAGE } from "./proof-reference-extractors.js";
-
-const NOT_PRODUCTION =
-  /(?:^|\/)(?:node_modules|dist|build|target|bin|obj|vendor|coverage|tests?|__tests__|e2e|fixtures?)\/|^\.kb\/|(?:_test\.go|Tests?\.(?:java|cs)|\.(?:test|spec)\.[^/]+)$/i;
 
 export type ReferenceLanguageSuggestion = Readonly<{
   package: string;
@@ -64,6 +58,12 @@ export type ReferenceLanguageSuggestion = Readonly<{
   /** Installed packs whose grammar bytes differ from the pinned SHA-256. */
   modified: readonly string[];
 }>;
+
+export {
+  type PackRelevance,
+  languagePackFor,
+  workspacePackRelevance,
+} from "@getkibi/agent-core/source-languages";
 
 /** Whether a package.json lists a package in any dependency field. */
 export function manifestDeclares(
@@ -211,25 +211,6 @@ export function modifiedPacks(
 }
 
 /**
- * Which tracked files a tool generated and which of those the KB uses. A
- * generated file counts toward a pack only when the KB references it.
- */
-export type PackRelevance = Readonly<{
-  /** Files marked generated or vendored, or opening with a generator marker. */
-  generated?: ReadonlySet<string>;
-  /** Generated files a tracked KB file names (a symbol, a proof contract). */
-  referenced?: ReadonlySet<string>;
-}>;
-
-/** The pack that reads `file`, if any. */
-export function languagePackFor(file: string): string | null {
-  return (
-    PLUGIN_LANGUAGE_PACKS.find((language) => language.pattern.test(file))
-      ?.pack ?? null
-  );
-}
-
-/**
  * Whether the project has sources kibi-plugin-treesitter must read for it:
  * Go, Java, C# or Rust files whose references source proofs read only
  * through the plugin while it is not activated for that, or files of a
@@ -249,22 +230,13 @@ export function referenceLanguageSuggestion(
   relevance: PackRelevance = {},
 ): ReferenceLanguageSuggestion | null {
   const generated = relevance.generated ?? new Set<string>();
-  const referenced = relevance.referenced ?? new Set<string>();
-  const declined = new Set<string | null>(
-    config.declinedLanguagePacks?.map(canonicalKibiPackageName),
+  const { references, packs: confirmed } = sourceFit(
+    files,
+    new Set(config.declinedLanguagePacks?.map(canonicalKibiPackageName)),
+    relevance,
   );
-  const production = files.filter((file) => {
-    if (NOT_PRODUCTION.test(file)) return false;
-    // A file no pack reads (null) is never declined.
-    if (declined.has(languagePackFor(file))) return false;
-    return !generated.has(file) || referenced.has(file);
-  });
   const usedByKb = (found: readonly string[]): boolean =>
     found.every((file) => generated.has(file));
-  const references = PLUGIN_REFERENCE_LANGUAGES.map((language) => ({
-    name: language.name,
-    found: production.filter((file) => language.pattern.test(file)),
-  })).filter((language) => language.found.length > 0);
   const entry = config.plugins?.find(
     (plugin) =>
       canonicalKibiPackageName(plugin.package) === REFERENCE_PLUGIN_PACKAGE,
@@ -278,18 +250,8 @@ export function referenceLanguageSuggestion(
   const activate =
     references.length > 0 &&
     entry?.capabilities[REFERENCE_EXTRACTOR_CAPABILITY_ID] === undefined;
-  const packLanguages = PLUGIN_LANGUAGE_PACKS.map((language) => ({
-    ...language,
-    found: production.filter((file) => language.pattern.test(file)),
-  })).filter((language) => language.found.length > 0);
   // Without the plugin, any language it reads is a reason to suggest it for
-  // symbols. `.pl` alone is shared with Perl, so Prolog counts only with a
-  // `.plt` file or a `pack.pl`.
-  const confirmed = packLanguages.filter(
-    (language) =>
-      language.pack !== "@getkibi/lang-prolog" ||
-      language.found.some((file) => /(?:\.plt|(?:^|\/)pack\.pl)$/i.test(file)),
-  );
+  // symbols.
   const suggestSymbols = entry === undefined && confirmed.length > 0;
   const missing = confirmed.filter((language) => {
     const installed = installedVersion(language.pack);
@@ -404,32 +366,6 @@ export function describeReferenceLanguageSuggestion(
   return toInstall.length === 0
     ? `${found}; ${what} need ${needs}: ${activate}`
     : `${found}; ${what} need ${needs}: ${install(toInstall)}, then ${activate}`;
-}
-
-/**
- * The generated files among the tracked sources a pack would read, and the
- * ones the tracked KB names. Reads `.gitattributes` through git, the first
- * lines of those sources and the tracked `.kb/` text.
- */
-export function workspacePackRelevance(
-  workspaceRoot: string,
-  files: readonly string[],
-  config: ProjectKibiConfig = {},
-): Required<PackRelevance> {
-  const candidates = files.filter(
-    (file) => !NOT_PRODUCTION.test(file) && languagePackFor(file) !== null,
-  );
-  const generated = generatedSourceFiles(workspaceRoot, candidates, {
-    ...(config.generatedPaths ? { patterns: config.generatedPaths } : {}),
-  });
-  return {
-    generated,
-    referenced: kbReferencedFiles(
-      workspaceRoot,
-      files.filter((file) => file.startsWith(".kb/")),
-      [...generated],
-    ),
-  };
 }
 
 /** Whether the workspace package.json lists the plugin; false without one. */

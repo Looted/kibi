@@ -12,7 +12,7 @@ import {
   isGeneratedSource,
   kbReferencedFiles,
   stagedGeneratedPaths,
-} from "../../src/plugins/generated-sources.js";
+} from "../src/generated-sources";
 
 const roots: string[] = [];
 const savedPath = process.env.PATH;
@@ -85,12 +85,23 @@ describe("generator headers", () => {
     );
     expect(hasGeneratedHeader("# this file has been generated\n")).toBe(true);
     expect(hasGeneratedHeader("// @generated\n")).toBe(true);
+    const fourLines = "a\nb\nc\nd\n";
+    expect(hasGeneratedHeader(`${fourLines}// @generated\n`)).toBe(true);
+    expect(hasGeneratedHeader(`${fourLines}e\n// @generated\n`)).toBe(false);
     // Past the first kilobyte, even on the first line, a marker is prose.
     expect(hasGeneratedHeader(`${"x".repeat(1100)} DO NOT EDIT\n`)).toBe(false);
     // Lines are not glued together into a marker.
     expect(hasGeneratedHeader("// auto-\ngenerated later\n")).toBe(false);
     expect(hasGeneratedHeader("int main(void) { return 0; }\n")).toBe(false);
     expect(hasGeneratedHeader(undefined)).toBe(false);
+  });
+});
+
+describe("one file", () => {
+  it("is generated when its own text carries a marker", () => {
+    const root = workspace({});
+    expect(isGeneratedSource(root, "a.go", "// @generated\n")).toBe(true);
+    expect(isGeneratedSource(root, "a.go", "package a\n")).toBe(false);
   });
 });
 

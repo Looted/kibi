@@ -1,4 +1,5 @@
-import { workspacePluginOfferReport } from "../operations/workspace-plugin-offers.js";
+import { PLUGIN_OFFER_HEADER } from "@getkibi/agent-core/plugin-offers";
+import type { StatusPayload } from "../public/operations/discovery-executors.js";
 import { executeOperation } from "../public/operations/runtime-types.js";
 import { statusSpec } from "../public/operations/specs/discovery.js";
 import { createCliRuntime } from "../runtime/cli-runtime.js";
@@ -23,10 +24,13 @@ export async function statusCommand(options: StatusOptions): Promise<void> {
     result.structuredContent,
     result.content[0]?.text ?? "Status unavailable",
   );
-  // The table shows fields, not the text: print the plugin offer under it.
-  // (JSON carries pluginOffers.)
-  if (options.format !== "json") {
-    const { note } = await workspacePluginOfferReport(process.cwd());
-    if (note !== null) console.log(note);
+  // The table shows fields, not the text: print the plugin offer under it,
+  // as the operation computed it for its workspace. (JSON carries
+  // pluginOffers.)
+  const offered = (result.structuredContent as StatusPayload | undefined)
+    ?.pluginOffers;
+  if (options.format !== "json" && offered !== undefined) {
+    const text = result.content[0]?.text as string;
+    console.log(text.slice(text.indexOf(PLUGIN_OFFER_HEADER)));
   }
 }

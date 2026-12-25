@@ -525,6 +525,8 @@ function proxyKibiMcp(options = {}) {
     ...env,
     KIBI_MCP_ATTACH_ROOT: workspaceRoot,
     KIBI_MCP_HOST: "antigravity",
+    // This plugin's session-start hook shows the plugin offer.
+    KIBI_OFFER_IN_SESSION_START: "1",
   };
   return new Promise((resolveExit) => {
     let child;
@@ -746,6 +748,8 @@ function serveDeferred(options = {}) {
               ? { [NO_WORKSPACE_ENV]: "1" }
               : { KIBI_MCP_ATTACH_ROOT: workspaceRoot }),
             KIBI_MCP_HOST: "antigravity",
+            // This plugin's session-start hook shows the plugin offer.
+            KIBI_OFFER_IN_SESSION_START: "1",
           },
           stdio: ["pipe", "pipe", "pipe"],
         });

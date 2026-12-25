@@ -14,10 +14,7 @@ import path from "node:path";
 import { doctorCommand } from "../../src/commands/doctor.js";
 import { statusCommand } from "../../src/commands/status.js";
 import * as bootstrapOffers from "../../src/operations/bootstrap/plugin-offers.js";
-import {
-  workspacePluginOfferReport,
-  workspacePluginOffers,
-} from "../../src/operations/workspace-plugin-offers.js";
+import { workspacePluginOfferReport } from "../../src/operations/workspace-plugin-offers.js";
 
 const roots: string[] = [];
 const initialCwd = process.cwd();
@@ -81,21 +78,24 @@ describe("plugin offers of a workspace", () => {
   });
 
   test("are empty outside Kibi, without Git and when a read fails", async () => {
+    const nothing = { notices: [], note: null };
     expect(
-      await workspacePluginOffers(project({ "src/Button.tsx": "" })),
-    ).toEqual([]);
+      await workspacePluginOfferReport(project({ "src/Button.tsx": "" })),
+    ).toEqual(nothing);
     expect(
-      await workspacePluginOffers(
+      await workspacePluginOfferReport(
         project({ ...KIBI, "src/Button.tsx": "" }, false),
       ),
-    ).toEqual([]);
+    ).toEqual(nothing);
     const failing = spyOn(bootstrapOffers, "pluginOffers").mockRejectedValue(
       new Error("unreadable"),
     );
     try {
       expect(
-        await workspacePluginOffers(project({ ...KIBI, "src/Button.tsx": "" })),
-      ).toEqual([]);
+        await workspacePluginOfferReport(
+          project({ ...KIBI, "src/Button.tsx": "" }),
+        ),
+      ).toEqual(nothing);
     } finally {
       failing.mockRestore();
     }

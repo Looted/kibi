@@ -25,6 +25,7 @@
 import { spawnSync } from "node:child_process";
 import * as fs from "node:fs";
 import * as path from "node:path";
+import { sourceFit, workspacePackRelevance } from "./source-languages.js";
 import { findRepositoryMarker } from "./version-control.js";
 
 export type PluginMode = "augment" | "replace";
@@ -65,6 +66,18 @@ const NOT_PRODUCTION =
 const IGNORED_ARTIFACT_DIR =
   /(?:^|\/)(?:node_modules|dist|build|coverage|vendor|vendors|third[_-]party|\.venv|venv|target)\//i;
 const EVIDENCE_LIMIT = 5;
+const TREESITTER_PLUGIN = "@getkibi/plugin-treesitter";
+
+/** How the offer an agent reads begins. */
+export const PLUGIN_OFFER_HEADER =
+  "Kibi: optional experimental plugins fit this repository and are neither enabled nor declined:";
+
+/**
+ * Set to "1" by every Kibi plugin's MCP launcher: the host shows the offer
+ * itself at session start, so that server neither carries it nor records it
+ * as shown.
+ */
+export const PLUGIN_OFFER_HOOK_ENV = "KIBI_OFFER_IN_SESSION_START";
 
 /**
  * The @getkibi name of a plugin a project config may still list under its
@@ -72,7 +85,7 @@ const EVIDENCE_LIMIT = 5;
  * canonicalKibiPackageName of @getkibi/plugin-sdk, which this package does not
  * depend on; a test keeps them equal.
  */
-export function canonicalPluginName(name: string): string {
+function canonicalPluginName(name: string): string {
   const legacy = /^kibi-((?:plugin|lang)-[a-z0-9][a-z0-9-]*)$/.exec(name);
   return legacy ? `@getkibi/${legacy[1]}` : name;
 }
@@ -219,14 +232,52 @@ export function optionalPluginOffers(
   return offers;
 }
 
+/** What the note an agent reads says about an offer. */
+type NotedOffer = Pick<
+  OptionalPluginOffer,
+  "package" | "capability" | "mode" | "alsoActivate" | "reason"
+>;
+
 /** The package.json `kibi.plugins` capabilities that activate an offer. */
-export function offerActivation(offer: OptionalPluginOffer): string {
+function offerActivation(offer: NotedOffer): string {
   return [
     [offer.capability, offer.mode] as const,
     ...Object.entries(offer.alsoActivate ?? {}),
   ]
     .map(([capability, mode]) => `"${capability}": { "mode": "${mode}" }`)
     .join(", ");
+}
+
+/**
+ * The tree-sitter offer from the sources it would read, as bootstrap planning
+ * fits it for a project that neither activates nor declines the plugin, or
+ * null. Which grammar packs are installed is not looked up here: `kibi status`
+ * lists the ones to install.
+ */
+function treesitterOffer(fit: ReturnType<typeof sourceFit>): NotedOffer | null {
+  const { references, packs } = fit;
+  const languages = [
+    ...references,
+    ...packs.filter(
+      (pack) => !references.some((language) => language.name === pack.name),
+    ),
+  ];
+  if (languages.length === 0) return null;
+  return {
+    package: TREESITTER_PLUGIN,
+    ...(references.length > 0
+      ? {
+          capability: "kibi.reference-extractor.v1",
+          alsoActivate: { "kibi.symbol-extractor.v2": "augment" as const },
+        }
+      : { capability: "kibi.symbol-extractor.v2" }),
+    mode: "augment",
+    reason: `${languages.map((language) => `${language.found.length} ${language.name}`).join(", ")} source file(s)${
+      packs.length > 0
+        ? "; `kibi status` lists the grammar packs to install"
+        : ""
+    }`,
+  };
 }
 
 /** An offer as `kb_status` and `kibi doctor` report it. */
@@ -250,17 +301,17 @@ export function describePluginOffer(
 }
 
 /** The offer as an agent reads it, or null when nothing is offered. */
-export function pluginOfferNote(
-  offers: readonly OptionalPluginOffer[],
-): string | null {
+export function pluginOfferNote(offers: readonly NotedOffer[]): string | null {
   if (offers.length === 0) return null;
+  // What to do comes before the list: a client may cut long MCP server
+  // instructions, and what it cuts `kibi status` still shows.
   return [
-    "Kibi: optional experimental plugins fit this repository and are neither enabled nor declined:",
+    PLUGIN_OFFER_HEADER,
+    "Ask the person once, together with your other questions. On yes, install the plugin as a dev dependency with the project's package manager and add it to package.json kibi.plugins with its capabilities below; on no, add it to kibi.declinedPlugins. Either answer stops this offer. If this list is cut off, `kibi status` shows all of it.",
     ...offers.map(
       (offer) =>
         `- ${offer.package} (${offer.reason}): ${offerActivation(offer)}`,
     ),
-    "Ask the person once, together with your other questions. On yes, install the plugin as a dev dependency with the project's package manager and add it to package.json kibi.plugins with the capabilities above; on no, add it to kibi.declinedPlugins. Either answer stops this offer.",
   ].join("\n");
 }
 
@@ -293,7 +344,7 @@ const RELEASE = /^\d{4}\.\d{1,2}\.\d+$/;
  * where only @getkibi/cli or @getkibi/mcp is hoisted (pnpm), or that of a
  * checkout of Kibi itself. "unknown" when none is found.
  */
-export function workspaceKibiRelease(workspaceRoot: string): string {
+function workspaceKibiRelease(workspaceRoot: string): string {
   const root = path.resolve(workspaceRoot);
   const marker = findRepositoryMarker(root);
   const top = marker === null ? root : path.dirname(marker);
@@ -343,17 +394,41 @@ function shownDirectory(workspaceRoot: string): string {
   return path.resolve(workspaceRoot, records, prefix);
 }
 
+/** The list in a `kibi` block field, or none when it is not a list. */
+function list(block: unknown, field: string): readonly string[] {
+  // Scalar blocks have no fields, so only undefined needs care.
+  const value = (block as Record<string, unknown> | undefined)?.[field];
+  // rationale: a placeholder entry names no language pack and no generated
+  // path, so it reads as the empty list does.
+  // Stryker disable next-line ArrayDeclaration
+  return Array.isArray(value) ? value : [];
+}
+
 /** The offers that fit the workspace now, as one note, or null. */
 export function currentPluginOfferNote(workspaceRoot: string): string | null {
   const files = trackedFiles(workspaceRoot);
   if (files === null) return null;
   const manifest = readJson(path.join(workspaceRoot, "package.json"));
   // Scalar manifests have no fields, so only null needs care.
-  const configured = configuredPlugins(
-    (manifest as { kibi?: unknown } | null | undefined)?.kibi,
-  );
+  const kibi = (manifest as { kibi?: unknown } | null | undefined)?.kibi;
+  const configured = configuredPlugins(kibi);
   if (configured === null) return null;
-  return pluginOfferNote(optionalPluginOffers(files, configured));
+  const offers: NotedOffer[] = [...optionalPluginOffers(files, configured)];
+  // Reading which sources are generated costs git and file reads: only for a
+  // plugin that can still be offered.
+  if (!configured.names.has(TREESITTER_PLUGIN)) {
+    const treesitter = treesitterOffer(
+      sourceFit(
+        files,
+        new Set(list(kibi, "declinedLanguagePacks").map(canonicalPluginName)),
+        workspacePackRelevance(workspaceRoot, files, {
+          generatedPaths: list(kibi, "generatedPaths"),
+        }),
+      ),
+    );
+    if (treesitter !== null) offers.unshift(treesitter);
+  }
+  return pluginOfferNote(offers);
 }
 
 /**
