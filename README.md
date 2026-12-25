@@ -51,13 +51,21 @@ The [comparison page](https://getkibi.dev/guide/compare.html) has the details an
 
 ## Benchmarks
 
-Across 446 valid [FenceBench](https://github.com/Looted/FenceBench/blob/main/results/papra-opencode-coder-full-page-2026-12.md) runs on Papra (`qwen4-35b-a3b` via OpenCode 2.4.4, Kibi `2026.12.3`), Kibi passed **80% (35/44)** at 108.5k median output tokens, while the other nine setups passed 2–24% at 17k–34k tokens.
+### FenceBench
 
-<img src="assets/benchmarks-fencebench.png" width="820" alt="Scatter plot of FenceBench pass rate versus median agent output tokens across ten setups: Kibi 80% (35/44) at 108.5k tokens; Hindsight 24%, Code Comments 23%, Docs 16%, Tortoise 13%, AGENTS.md 11%, Beads 11%, Basic Memory 11%, Mem0 11%, and None 2% at 17k–34k tokens.">
+Across 446 valid [FenceBench](https://github.com/Looted/FenceBench/blob/main/results/papra-opencode-coder-full-page-2026-12.md) runs on Papra (`qwen4-35b-a3b` via OpenCode 2.4.4, Kibi `2026.12.3`), Kibi passed **80% (35/44)** at 108.5k median output tokens, while the other nine setups passed 2–24% at 17k–34k tokens.
 
 <img src="assets/benchmarks-fencebench-outcomes.png" width="820" alt="Stacked bar chart of passed versus failed FenceBench runs and estimated output tokens per passing run: Kibi 35/9 (~136k tok/pass) versus 1–11 passed and 34–43 failed for the other nine setups (~82k–749k tok/pass).">
 
 <sub>These nine arcs were in-sample for Kibi; the other setups ran as shipped. Estimated tokens per pass = median output tokens ÷ pass rate. Full per-arc tables, methodology, and limits are on the [benchmarks page](https://getkibi.dev/guide/benchmarks.html).</sub>
+
+### DolphinBench
+
+On the 600 tasks of [DolphinBench](https://dolphinbench.ai), which scores memory by whether an agent takes the right action, Kibi `2026.12.3` reached **91.8% action accuracy (551/600)** at an estimated $22 total run cost (ingestion plus 600 tasks). The best official leaderboard run of each memory system shown scored 59.2–70.7% at $61–$346.
+
+<img src="assets/benchmarks-dolphinbench.png" width="820" alt="Scatter plot of DolphinBench action accuracy versus total run cost (log scale): Kibi 91.8% (551/600) at an estimated $22; official leaderboard runs: Mem0 70.7% ($96), Hindsight 69.5% ($85), Honcho 68.5% ($143), built-in memory 65.7% ($61), Supermemory 59.2% ($346).">
+
+<sub>Not a like-for-like comparison. Kibi's run is ours, not a leaderboard submission: OpenCode with a local Qwen model, 577 fact-bearing sessions ingested, graded by a local Qwen judge, with cost estimated at $0.06/$0.36 per million input/output tokens. The other systems are the official leaderboard's best runs, on GPT-5.6 Luna with the Hermes harness and the official grading.</sub>
 
 ## Quick start
 

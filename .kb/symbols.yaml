@@ -69596,6 +69596,8 @@ symbols:
       - type: covered_by
         target: TEST-docs-site-pages
       - type: implements
+        target: REQ-documentation-landing-page-display-fencebench-pass
+      - type: implements
         target: REQ-documentation-landing-page-readme-display-fencebench
   - id: SYM-benchmarks-chart-benchmarks-share-svg
     title: benchmarksShareSvg
@@ -69622,6 +69624,8 @@ symbols:
       - type: covered_by
         target: TEST-docs-site-pages
       - type: implements
+        target: REQ-documentation-landing-page-display-fencebench-pass
+      - type: implements
         target: REQ-documentation-landing-page-readme-display-fencebench
   - id: SYM-benchmarks-chart-benchmarks-outcomes-share-svg
     title: benchmarksOutcomesShareSvg
@@ -69634,6 +69638,8 @@ symbols:
     relationships:
       - type: covered_by
         target: TEST-docs-site-pages
+      - type: implements
+        target: REQ-documentation-landing-page-display-fencebench-pass
       - type: implements
         target: REQ-documentation-landing-page-readme-display-fencebench
   - id: SYM-benchmarks-chart-benchmarks-svg-path
@@ -69695,6 +69701,8 @@ symbols:
     relationships:
       - type: covered_by
         target: TEST-docs-site-pages
+      - type: implements
+        target: REQ-documentation-landing-page-display-fencebench-pass
       - type: implements
         target: REQ-documentation-landing-page-readme-display-fencebench
   - id: SYM-packed-packages-packages-for-pack
