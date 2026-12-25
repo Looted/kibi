@@ -914,7 +914,7 @@ jobs:
   # Some proof steps run single files from consumer/ and env/; this job runs
   # every file, so a regression in a route no proof names still fails CI.
   ci-subprocess-suites:
-    name: ci-subprocess-suites (${{ matrix.shard }}/2)
+    name: ci-subprocess-suites (${{ matrix.shard }}/3)
     needs: [reuse, swipl-bundle]
     runs-on: ubuntu-latest
     timeout-minutes: 40
@@ -922,7 +922,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2]
+        shard: [1, 2, 3]
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -950,11 +950,11 @@ jobs:
       - name: Build all packages
         run: bun run build
 
-      - name: Run the consumer, convergence and env suites (shard ${{ matrix.shard }}/2)
+      - name: Run the consumer, convergence and env suites (shard ${{ matrix.shard }}/3)
         working-directory: packages/cli
         env:
           SHARD_INDEX: ${{ matrix.shard }}
-          SHARD_TOTAL: '2'
+          SHARD_TOTAL: '3'
         run: |
           bun test --timeout 120000 --shard="${SHARD_INDEX}/${SHARD_TOTAL}" ./tests/consumer ./tests/convergence ./tests/env
 
