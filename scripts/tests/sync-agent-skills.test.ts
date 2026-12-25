@@ -80,6 +80,7 @@ describe("sync-agent-skills argument parsing", () => {
         "vibe",
         "antigravity",
         "opencode",
+        "openclaw",
       ],
     });
     expect(parseArgs(["--write"])).toEqual({
@@ -93,6 +94,7 @@ describe("sync-agent-skills argument parsing", () => {
         "vibe",
         "antigravity",
         "opencode",
+        "openclaw",
       ],
     });
     expect(parseArgs(["--check", "--target", "cursor"])).toEqual({

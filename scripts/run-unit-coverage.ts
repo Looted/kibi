@@ -488,6 +488,7 @@ export const COVERAGE_SHARDS: readonly {
     timeoutMs: CLI_ENGINE_SHARD_TIMEOUT_MS,
   },
   { label: "opencode", costSeconds: 12, paths: ["./packages/opencode"] },
+  { label: "openclaw", paths: ["./packages/openclaw"] },
   { label: "codex", paths: ["./packages/codex"] },
   { label: "cursor", paths: ["./packages/cursor"] },
   { label: "runtime", paths: ["./packages/runtime"] },

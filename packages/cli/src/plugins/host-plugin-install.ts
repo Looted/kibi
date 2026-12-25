@@ -29,6 +29,7 @@ export const UNCHECKED_PLUGIN_HOSTS = [
   "zcode",
   "antigravity",
   "vibe",
+  "openclaw",
 ] as const;
 
 /** The release-manifest packages of each checked host's plugin, first listed wins. */
