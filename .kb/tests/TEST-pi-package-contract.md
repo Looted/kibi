@@ -18,15 +18,15 @@ id: TEST-pi-package-contract
 type: test
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-18339cef318148d37e6caea7
+    receipt_id: PR-740d71157d28a95f745cc7ce
     test_id: TEST-pi-package-contract
     scope: end_to_end
     outcome: passed
-    code_snapshot: 14b87555e785948b3ab2de50a39a5b2bc6111159bc1dbdfc1d6eb59da940a824
+    code_snapshot: 8300796d1bfde73e57e011f2d8d3039fb96fd3ae3593f4c98009a73244564737
     environment_hash: 0cc9b1056827c082ba7fde13e12a6fc34fc4f1aaab90a190610d3107646ae956
-    started_at: '2026-12-25T10:28:53.006Z'
-    finished_at: '2026-12-25T10:28:53.083Z'
-    artifact_digest: 8d4fd3a5031e067b88b7794ace5ed710cd3268b97759e3d29ecb7f340d65d77e
+    started_at: '2026-12-25T11:39:13.032Z'
+    finished_at: '2026-12-25T11:39:13.103Z'
+    artifact_digest: 981c713239c1c1b2915c30002790c2eb280b7c2873f4a7a52aa0cae46ed1fbe8
     contract_hash: d102fe6c2142efee3ab7a9de70da71be9c3867a1d29a0cad71aa08c4d842d68b
     binding_hash: 8eca9768dbe0f91067ac81a8e5b868b779c7d3cba5f56041bdaeb4cb7d4b333d
     fingerprint: 54233220c89bff168da7ac42681968da7111adb4badf356be0c07e680e786adb
