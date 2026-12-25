@@ -255,17 +255,24 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-8281feccb854
-  - type: implements
-    from: SYM-source-languages-language-pack-for
-    to: REQ-kibi-tree-sitter-language-packs
-    created_at: 2026-12-25T05:01:19.939Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-0417cf757111
   - type: covered_by
     from: SYM-source-languages-language-pack-for
     to: TEST-kibi-tree-sitter-language-packs
-    created_at: 2026-12-25T05:01:19.964Z
+    created_at: 2026-12-25T15:53:12.275Z
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-5713798ea1ee
+  - type: implements
+    from: SYM-source-languages-language-pack-for
+    to: REQ-kibi-tree-sitter-references
+    created_at: 2026-12-25T15:58:49.011Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-e8b845c85315
+  - type: covered_by
+    from: SYM-source-languages-language-pack-for
+    to: TEST-kibi-tree-sitter-references
+    created_at: 2026-12-25T15:58:49.027Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-a6d322d22678

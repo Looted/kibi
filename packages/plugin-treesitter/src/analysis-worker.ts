@@ -11,6 +11,11 @@ import type {
 import { Language, Parser, Query } from "web-tree-sitter";
 import type { Node } from "web-tree-sitter";
 import type { TreeSitterLanguage } from "./catalog.js";
+import {
+  type DeclarationLanguage,
+  isDeclarationLanguage,
+  readDeclaration,
+} from "./declarations.js";
 import { LanguagePackError, grammarSource } from "./language-packs.js";
 import { blankHeaderIdioms } from "./preprocessor-idioms.js";
 import {
@@ -19,6 +24,12 @@ import {
   extractReferences,
   isReferenceLanguage,
 } from "./references.js";
+import {
+  ancestorsOf,
+  namedChildren,
+  normalizeTypeText,
+  splitQualified,
+} from "./syntax.js";
 
 const MAX_SYMBOLS = 10_000;
 const QUERY_MATCH_LIMIT = 16_384;
@@ -122,6 +133,9 @@ const CONTAINER_NODE_TYPES: Readonly<
   ]),
   ruby: new Set(["module", "class"]),
   gdscript: new Set(["class_definition"]),
+  // Scoped by declarations.ts.
+  dart: new Set(),
+  scala: new Set(),
   c: new Set(),
   bash: new Set(),
   terraform: new Set(),
@@ -133,16 +147,8 @@ const SIGNATURE_IDENTITY_LANGUAGES: ReadonlySet<TreeSitterLanguage> = new Set([
   "java",
   "csharp",
   "cpp",
+  "scala",
 ]);
-
-function namedChildren(node: Node): Node[] {
-  const children: Node[] = [];
-  for (let index = 0; index < node.namedChildCount; index += 1) {
-    const child = node.namedChild(index);
-    if (child !== null) children.push(child);
-  }
-  return children;
-}
 
 function directChildOfType(node: Node, type: string): Node | undefined {
   for (let index = 0; index < node.childCount; index += 1) {
@@ -192,24 +198,6 @@ function fullSourceRange(content: string): SourceAnalysisRangeV2 {
 
 function rangeKey(range: SourceAnalysisRangeV2): string {
   return `${range.startLine}:${range.startColumn}-${range.endLine}:${range.endColumn}`;
-}
-
-function ancestorsOf(node: Node): Node[] {
-  const ancestors: Node[] = [];
-  let current = node.parent;
-  while (current !== null) {
-    ancestors.unshift(current);
-    current = current.parent;
-  }
-  return ancestors;
-}
-
-function splitQualified(value: string): string[] {
-  return value
-    .replace(/^global::/, "")
-    .split(/\.|\\|::/)
-    .map((part) => part.trim())
-    .filter(Boolean);
 }
 
 function nodeName(node: Node): string | undefined {
@@ -379,13 +367,6 @@ function scopeSegments(
     }
   }
   return scopes;
-}
-
-function normalizeTypeText(value: string): string {
-  return value
-    .trim()
-    .replace(/\s+/g, " ")
-    .replace(/\s*([*&:,<>\[\]])\s*/g, "$1");
 }
 
 function typeDeclaratorSuffix(node: Node): string | undefined {
@@ -614,8 +595,10 @@ function candidateFromMatch(
     )
   )
     return undefined;
-  const definitionNode = sourceDefinitionNode(language, queryNode);
   const nameNode = nameCapture.node;
+  if (isDeclarationLanguage(language))
+    return declaredCandidate(language, queryNode, nameNode);
+  const definitionNode = sourceDefinitionNode(language, queryNode);
   const scopes = scopeSegments(language, root, queryNode, context);
   const kind = classifyDefinition(
     language,
@@ -680,6 +663,36 @@ function candidateFromMatch(
       ancestorsOf(queryNode).some(
         (ancestor) => ancestor.type === "function_definition",
       ),
+  };
+}
+
+function declaredCandidate(
+  language: DeclarationLanguage,
+  queryNode: Node,
+  capturedName: Node,
+): DefinitionCandidate | undefined {
+  const declaration = readDeclaration(language, queryNode, capturedName);
+  if (declaration === undefined || declaration.name.length === 0)
+    return undefined;
+  const definitionNode = declaration.node ?? queryNode;
+  const baseQualifiedName = [
+    ...declaration.scopes,
+    declaration.locatorName ?? declaration.name,
+  ].join(".");
+  const containerName = declaration.scopes.at(-1);
+  return {
+    name: declaration.name,
+    kind: declaration.kind,
+    nativeKind: declaration.nativeKind ?? queryNode.type,
+    definitionNode,
+    nameNode: declaration.nameNode ?? capturedName,
+    baseQualifiedName,
+    qualifiedName: baseQualifiedName,
+    ...(declaration.signature === undefined
+      ? {}
+      : { signature: declaration.signature }),
+    ...(containerName === undefined ? {} : { containerName }),
+    isDefinition: true,
   };
 }
 

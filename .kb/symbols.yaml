@@ -69596,6 +69596,8 @@ symbols:
       - type: covered_by
         target: TEST-docs-site-pages
       - type: implements
+        target: REQ-documentation-landing-page-display-fencebench-pass
+      - type: implements
         target: REQ-documentation-landing-page-readme-display-fencebench
   - id: SYM-benchmarks-chart-benchmarks-share-svg
     title: benchmarksShareSvg
@@ -69608,6 +69610,8 @@ symbols:
     relationships:
       - type: covered_by
         target: TEST-docs-site-pages
+      - type: implements
+        target: REQ-documentation-landing-page-display-fencebench-pass
       - type: implements
         target: REQ-documentation-landing-page-readme-display-fencebench
   - id: SYM-benchmarks-chart-benchmarks-outcomes-chart-svg
@@ -69622,6 +69626,8 @@ symbols:
       - type: covered_by
         target: TEST-docs-site-pages
       - type: implements
+        target: REQ-documentation-landing-page-display-fencebench-pass
+      - type: implements
         target: REQ-documentation-landing-page-readme-display-fencebench
   - id: SYM-benchmarks-chart-benchmarks-outcomes-share-svg
     title: benchmarksOutcomesShareSvg
@@ -69634,6 +69640,8 @@ symbols:
     relationships:
       - type: covered_by
         target: TEST-docs-site-pages
+      - type: implements
+        target: REQ-documentation-landing-page-display-fencebench-pass
       - type: implements
         target: REQ-documentation-landing-page-readme-display-fencebench
   - id: SYM-benchmarks-chart-benchmarks-svg-path
@@ -69695,6 +69703,8 @@ symbols:
     relationships:
       - type: covered_by
         target: TEST-docs-site-pages
+      - type: implements
+        target: REQ-documentation-landing-page-display-fencebench-pass
       - type: implements
         target: REQ-documentation-landing-page-readme-display-fencebench
   - id: SYM-packed-packages-packages-for-pack
@@ -70974,19 +70984,6 @@ symbols:
     origin:
       kind: agent
       recorded_at: 2026-12-25T05:01:13.896Z
-  - id: SYM-source-languages-language-pack-for
-    title: languagePackFor
-    status: active
-    sourceFile: packages/agent-core/src/source-languages.ts
-    symbol_role: behavioral
-    origin:
-      kind: agent
-      recorded_at: 2026-12-25T05:01:18.505Z
-    relationships:
-      - type: covered_by
-        target: TEST-kibi-tree-sitter-language-packs
-      - type: implements
-        target: REQ-kibi-tree-sitter-language-packs
   - id: SYM-source-languages-workspace-pack-relevance
     title: workspacePackRelevance
     status: active
@@ -71181,6 +71178,34 @@ symbols:
         target: TEST-openclaw-plugin-warnings-and-reminders
       - type: implements
         target: REQ-openclaw-plugin-add-session-brief-once
+  - id: SYM-plugin-session-brief
+    title: sessionBrief
+    status: active
+    sourceFile: packages/openclaw/src/plugin.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T01:44:43.344Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-plugin-offer-upgraded-project
+      - type: covered_by
+        target: TEST-openclaw-plugin-warnings-and-reminders
+      - type: implements
+        target: REQ-openclaw-plugin-add-session-brief-once
+  - id: SYM-kibi-runtime-wsl-env
+    title: wslEnv
+    sourceFile: packages/vibe/bin/kibi-runtime.mjs
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T15:24:00.481Z
+    relationships:
+      - type: covered_by
+        target: TEST-vibe-plugin-contract-v1
+      - type: implements
+        target: REQ-vibe-launcher-win32-workspace-routing
   - id: SYM-plugin-edit-snippets
     title: editSnippets
     sourceFile: packages/openclaw/src/plugin.ts
@@ -71792,31 +71817,168 @@ symbols:
     origin:
       kind: agent
       recorded_at: 2026-12-25T01:12:56.440Z
-  - id: SYM-plugin-session-brief
-    title: sessionBrief
+  - id: SYM-declarations-is-declaration-language
+    title: isDeclarationLanguage
     status: active
-    sourceFile: packages/openclaw/src/plugin.ts
+    sourceFile: packages/plugin-treesitter/src/declarations.ts
     symbol_role: behavioral
     origin:
       kind: agent
-      recorded_at: 2026-12-25T01:44:43.344Z
+      recorded_at: 2026-12-25T04:54:54.486Z
     relationships:
       - type: covered_by
-        target: TEST-kibi-plugin-offer-upgraded-project
-      - type: covered_by
-        target: TEST-openclaw-plugin-warnings-and-reminders
+        target: TEST-source-analysis-v2-contract
       - type: implements
-        target: REQ-openclaw-plugin-add-session-brief-once
-  - id: SYM-kibi-runtime-wsl-env
-    title: wslEnv
-    sourceFile: packages/vibe/bin/kibi-runtime.mjs
+        target: REQ-declaration-symbols
+  - id: SYM-declarations-read-declaration
+    title: readDeclaration
     status: active
+    sourceFile: packages/plugin-treesitter/src/declarations.ts
     symbol_role: behavioral
     origin:
       kind: agent
-      recorded_at: 2026-12-25T15:24:00.481Z
+      recorded_at: 2026-12-25T04:54:58.639Z
     relationships:
       - type: covered_by
-        target: TEST-vibe-plugin-contract-v1
+        target: TEST-source-analysis-v2-contract
       - type: implements
-        target: REQ-vibe-launcher-win32-workspace-routing
+        target: REQ-declaration-symbols
+  - id: SYM-syntax-named-children
+    title: namedChildren
+    status: active
+    sourceFile: packages/plugin-treesitter/src/syntax.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T04:55:03.411Z
+    relationships:
+      - type: covered_by
+        target: TEST-source-analysis-v2-contract
+      - type: implements
+        target: REQ-declaration-symbols
+  - id: SYM-syntax-ancestors-of
+    title: ancestorsOf
+    status: active
+    sourceFile: packages/plugin-treesitter/src/syntax.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T04:55:07.356Z
+    relationships:
+      - type: covered_by
+        target: TEST-source-analysis-v2-contract
+      - type: implements
+        target: REQ-declaration-symbols
+  - id: SYM-syntax-split-qualified
+    title: splitQualified
+    status: active
+    sourceFile: packages/plugin-treesitter/src/syntax.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T04:55:10.911Z
+    relationships:
+      - type: covered_by
+        target: TEST-source-analysis-v2-contract
+      - type: implements
+        target: REQ-declaration-symbols
+  - id: SYM-syntax-normalize-type-text
+    title: normalizeTypeText
+    status: active
+    sourceFile: packages/plugin-treesitter/src/syntax.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T04:55:14.475Z
+    relationships:
+      - type: covered_by
+        target: TEST-source-analysis-v2-contract
+      - type: implements
+        target: REQ-declaration-symbols
+  - id: SYM-declarations-declaration
+    title: Declaration
+    status: active
+    sourceFile: packages/plugin-treesitter/src/declarations.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T04:55:17.738Z
+  - id: SYM-declarations-declaration-language
+    title: DeclarationLanguage
+    status: active
+    sourceFile: packages/plugin-treesitter/src/declarations.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T04:55:21.119Z
+  - id: SYM-generated-sources-has-generated-header
+    title: hasGeneratedHeader
+    status: active
+    sourceFile: packages/agent-core/src/generated-sources.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T09:50:23.435Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-tree-sitter-language-packs
+      - type: implements
+        target: REQ-kibi-tree-sitter-language-packs
+  - id: SYM-decision-search-meaning-list-min-score
+    sourceFile: packages/cli/src/decision-search.ts
+    title: MEANING_LIST_MIN_SCORE
+    status: active
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T09:33:10.144Z
+    symbol_role: config
+    relationships:
+      - type: covered_by
+        target: TEST-proof-search-meaning-list-floor
+      - type: covered_by
+        target: TEST-search-decision-answers
+      - type: covered_by
+        target: TEST-search-meaning-list-floor
+      - type: implements
+        target: REQ-search-meaning-list-floor
+  - id: SYM-test-search-meaning-list-floor
+    title: search-meaning-list-floor.test.ts
+    status: active
+    sourceFile: packages/cli/tests/consumer/search-meaning-list-floor.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T10:08:27.067Z
+    relationships:
+      - type: executable_for
+        target: TEST-search-meaning-list-floor
+  - id: SYM-proof-search-meaning-list-floor
+    title: meaningListFloorCertificate
+    status: active
+    sourceFile: packages/cli/tests/proofs/claims/search-meaning-limits.proof.test.ts
+    symbol_role: behavioral
+    tags:
+      - proof
+      - arithmetic
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T10:08:31.795Z
+    relationships:
+      - type: executable_for
+        target: TEST-proof-search-meaning-list-floor
+  - id: SYM-source-languages-language-pack-for
+    title: languagePackFor
+    status: active
+    sourceFile: packages/agent-core/src/source-languages.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T05:01:18.505Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-tree-sitter-language-packs
+      - type: covered_by
+        target: TEST-kibi-tree-sitter-references
+      - type: implements
+        target: REQ-kibi-tree-sitter-references

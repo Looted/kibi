@@ -172,7 +172,10 @@ describe("plugin fit rules", () => {
       JEV,
     ]);
     expect(offered(["a.ts", "b.ts"])).toEqual([]);
-    expect(offered([...DOCS, "a.gd", "b.gd"])).toContain(ONBOARDING);
+    for (const extension of ["gd", "dart", "scala", "sc"]) {
+      const sources = [`a.${extension}`, `b.${extension}`];
+      expect(offered([...DOCS, ...sources])).toContain(ONBOARDING);
+    }
   });
 
   test("describes each offer with its capabilities and evidence", () => {

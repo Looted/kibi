@@ -622,3 +622,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-eb53fdb665bf
+  - type: implements
+    from: SYM-generated-sources-has-generated-header
+    to: REQ-kibi-tree-sitter-language-packs
+    created_at: 2026-12-25T09:50:24.462Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-49a1ea702904
+  - type: covered_by
+    from: SYM-generated-sources-has-generated-header
+    to: TEST-kibi-tree-sitter-language-packs
+    created_at: 2026-12-25T09:50:56.971Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-70a0229a944f
