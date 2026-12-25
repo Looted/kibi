@@ -2,19 +2,19 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
-import type {
-  BeforeToolCallEvent,
-  BeforeToolCallResult,
-  FinalizeEvent,
-  FinalizeResult,
-  HookContext,
-  PluginApi,
-  PromptResult,
-  SessionEndEvent,
-  ToolResult,
-  ToolResultEvent,
-} from "../src/host-api.js";
-import { createKibiOpenClaw } from "../src/plugin.js";
+import {
+  type BeforeToolCallEvent,
+  type BeforeToolCallResult,
+  type FinalizeEvent,
+  type FinalizeResult,
+  type HookContext,
+  type PluginApi,
+  type PromptResult,
+  type SessionEndEvent,
+  type ToolResult,
+  type ToolResultEvent,
+  createKibiOpenClaw,
+} from "../src/plugin.js";
 
 const roots: string[] = [];
 

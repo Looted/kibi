@@ -70944,7 +70944,7 @@ symbols:
   - id: SYM-host-api-hook-context
     title: HookContext
     status: active
-    sourceFile: packages/openclaw/src/host-api.ts
+    sourceFile: packages/openclaw/src/plugin.ts
     symbol_role: type-shape
     origin:
       kind: agent
@@ -70952,7 +70952,7 @@ symbols:
   - id: SYM-host-api-before-tool-call-event
     title: BeforeToolCallEvent
     status: active
-    sourceFile: packages/openclaw/src/host-api.ts
+    sourceFile: packages/openclaw/src/plugin.ts
     symbol_role: type-shape
     origin:
       kind: agent
@@ -70960,7 +70960,7 @@ symbols:
   - id: SYM-host-api-before-tool-call-result
     title: BeforeToolCallResult
     status: active
-    sourceFile: packages/openclaw/src/host-api.ts
+    sourceFile: packages/openclaw/src/plugin.ts
     symbol_role: type-shape
     origin:
       kind: agent
@@ -70968,7 +70968,7 @@ symbols:
   - id: SYM-host-api-tool-result
     title: ToolResult
     status: active
-    sourceFile: packages/openclaw/src/host-api.ts
+    sourceFile: packages/openclaw/src/plugin.ts
     symbol_role: type-shape
     origin:
       kind: agent
@@ -70976,7 +70976,7 @@ symbols:
   - id: SYM-host-api-tool-result-event
     title: ToolResultEvent
     status: active
-    sourceFile: packages/openclaw/src/host-api.ts
+    sourceFile: packages/openclaw/src/plugin.ts
     symbol_role: type-shape
     origin:
       kind: agent
@@ -70984,7 +70984,7 @@ symbols:
   - id: SYM-host-api-finalize-event
     title: FinalizeEvent
     status: active
-    sourceFile: packages/openclaw/src/host-api.ts
+    sourceFile: packages/openclaw/src/plugin.ts
     symbol_role: type-shape
     origin:
       kind: agent
@@ -70992,7 +70992,7 @@ symbols:
   - id: SYM-host-api-prompt-result
     title: PromptResult
     status: active
-    sourceFile: packages/openclaw/src/host-api.ts
+    sourceFile: packages/openclaw/src/plugin.ts
     symbol_role: type-shape
     origin:
       kind: agent
@@ -71000,7 +71000,7 @@ symbols:
   - id: SYM-host-api-session-end-event
     title: SessionEndEvent
     status: active
-    sourceFile: packages/openclaw/src/host-api.ts
+    sourceFile: packages/openclaw/src/plugin.ts
     symbol_role: type-shape
     origin:
       kind: agent
@@ -71008,7 +71008,7 @@ symbols:
   - id: SYM-host-api-finalize-result
     title: FinalizeResult
     status: active
-    sourceFile: packages/openclaw/src/host-api.ts
+    sourceFile: packages/openclaw/src/plugin.ts
     symbol_role: type-shape
     origin:
       kind: agent
@@ -71016,7 +71016,7 @@ symbols:
   - id: SYM-host-api-plugin-api
     title: PluginApi
     status: active
-    sourceFile: packages/openclaw/src/host-api.ts
+    sourceFile: packages/openclaw/src/plugin.ts
     symbol_role: type-shape
     origin:
       kind: agent

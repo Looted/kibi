@@ -3,8 +3,7 @@
  * The id is `kibi-openclaw` because OpenClaw already uses `kibi` for the Kibi
  * agent-plugin bundle.
  */
-import type { PluginApi } from "./host-api.js";
-import { createKibiOpenClaw } from "./plugin.js";
+import { type PluginApi, createKibiOpenClaw } from "./plugin.js";
 
 export default {
   id: "kibi-openclaw",
