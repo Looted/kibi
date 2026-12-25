@@ -652,15 +652,15 @@ relationships:
     id: rel-a2e857179444
   - type: implements
     from: SYM-credential-values-is-strong-secret
-    to: REQ-knowledge-write-refuses-credential-values
-    created_at: 2026-12-25T01:05:05.139Z
+    to: REQ-bootstrap-planning-list-credential-lines-by-location
+    created_at: 2026-12-25T04:46:40.684Z
     created_by: kibi/upsert
     source: mcp://kibi/upsert
-    id: rel-6bb9146f8121
+    id: rel-6086eee23de2
   - type: covered_by
     from: SYM-credential-values-is-strong-secret
-    to: TEST-knowledge-write-credential-values
-    created_at: 2026-12-25T01:05:05.195Z
+    to: TEST-bootstrap-credential-lines
+    created_at: 2026-12-25T04:46:40.715Z
     created_by: kibi/upsert
     source: mcp://kibi/upsert
-    id: rel-d83cb2902b1f
+    id: rel-a7edcb20d24e

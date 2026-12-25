@@ -214,7 +214,7 @@ export function credentialValueFields(value: unknown): CredentialValueField[] {
 }
 
 /** "REQ-a: properties.title, document.body; FACT-b: properties.title". */
-export function describeCredentialFields(
+function describeCredentialFields(
   fields: readonly CredentialValueField[],
 ): string {
   const byEntity = new Map<string, string[]>();

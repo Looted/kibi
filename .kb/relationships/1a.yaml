@@ -617,15 +617,15 @@ relationships:
     id: rel-e6b0e9686db3
   - type: implements
     from: SYM-credential-values-is-plain-value
-    to: REQ-knowledge-write-refuses-credential-values
-    created_at: 2026-12-25T01:05:00.466Z
+    to: REQ-bootstrap-planning-list-credential-lines-by-location
+    created_at: 2026-12-25T04:46:47.764Z
     created_by: kibi/upsert
     source: mcp://kibi/upsert
-    id: rel-225ed800c0d1
+    id: rel-74de087fea6c
   - type: covered_by
     from: SYM-credential-values-is-plain-value
-    to: TEST-knowledge-write-credential-values
-    created_at: 2026-12-25T01:05:00.504Z
+    to: TEST-bootstrap-credential-lines
+    created_at: 2026-12-25T04:46:47.791Z
     created_by: kibi/upsert
     source: mcp://kibi/upsert
-    id: rel-8f6af0829bd5
+    id: rel-3460802a184f

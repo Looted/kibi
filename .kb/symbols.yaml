@@ -70842,9 +70842,9 @@ symbols:
       recorded_at: 2026-12-25T01:04:58.955Z
     relationships:
       - type: covered_by
-        target: TEST-knowledge-write-credential-values
+        target: TEST-bootstrap-credential-lines
       - type: implements
-        target: REQ-knowledge-write-refuses-credential-values
+        target: REQ-bootstrap-planning-list-credential-lines-by-location
   - id: SYM-credential-values-is-strong-secret
     title: isStrongSecret
     status: active
@@ -70855,9 +70855,9 @@ symbols:
       recorded_at: 2026-12-25T01:05:03.573Z
     relationships:
       - type: covered_by
-        target: TEST-knowledge-write-credential-values
+        target: TEST-bootstrap-credential-lines
       - type: implements
-        target: REQ-knowledge-write-refuses-credential-values
+        target: REQ-bootstrap-planning-list-credential-lines-by-location
   - id: SYM-credential-values-holds-credential-value
     title: holdsCredentialValue
     status: active
@@ -70892,19 +70892,6 @@ symbols:
     origin:
       kind: agent
       recorded_at: 2026-12-25T01:05:19.303Z
-    relationships:
-      - type: covered_by
-        target: TEST-knowledge-write-credential-values
-      - type: implements
-        target: REQ-knowledge-write-refuses-credential-values
-  - id: SYM-credential-values-describe-credential-fields
-    title: describeCredentialFields
-    status: active
-    sourceFile: packages/cli/src/credential-values.ts
-    symbol_role: behavioral
-    origin:
-      kind: agent
-      recorded_at: 2026-12-25T01:05:24.095Z
     relationships:
       - type: covered_by
         target: TEST-knowledge-write-credential-values

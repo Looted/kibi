@@ -6,7 +6,6 @@ import {
   assertNoCredentialValue,
   credentialValueFields,
   credentialValueRefusal,
-  describeCredentialFields,
   holdsCredentialValue,
   isPlainValue,
   isStrongSecret,
@@ -230,8 +229,8 @@ describe("credentialValueFields", () => {
       { entityId: "REQ-a", field: "document.body" },
       { entityId: "FACT-b", field: "plannedFacts[0].properties.title" },
     ]);
-    expect(describeCredentialFields(fields)).toBe(
-      "REQ-a: properties.title, properties.semantic_inventory[1].claim_text, document.body; FACT-b: plannedFacts[0].properties.title",
+    expect(credentialValueRefusal(fields).message).toContain(
+      "written in REQ-a: properties.title, properties.semantic_inventory[1].claim_text, document.body; FACT-b: plannedFacts[0].properties.title.",
     );
   });
 
@@ -272,9 +271,9 @@ describe("credentialValueFields", () => {
     expect(credentialValueFields(KEY)).toEqual([
       { entityId: undefined, field: "" },
     ]);
-    expect(describeCredentialFields([{ entityId: undefined, field: "" }])).toBe(
-      "the call: text",
-    );
+    expect(
+      credentialValueRefusal([{ entityId: undefined, field: "" }]).message,
+    ).toContain("written in the call: text.");
     const loop: Record<string, unknown> = { count: 2, gone: null };
     loop.self = loop;
     expect(credentialValueFields(loop)).toEqual([]);
