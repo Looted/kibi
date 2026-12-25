@@ -6,8 +6,8 @@
   "verdict": "keeps",
   "note": "Regenerated digests only: the analyzer still runs only when its installed files match the approval, with the same deadlines.",
   "statementHash": "sha256:0e292e9e37e185c701bafe608c6aacea467e0f894951a88b429bd879e18b2c33",
-  "codeHash": "sha256:353ea672cdf49bc6deaa5e237dddf97364e6174c2f640e3f9db12384b67087cb",
+  "codeHash": "sha256:d8a8aca98754714fae0f01e9c484664758f27e76a50c8a333ad38a7d630bf2a2",
   "startLine": 3,
   "endLine": 130,
-  "recordedAt": "2026-12-25T16:49:03.694Z"
+  "recordedAt": "2026-12-25T16:52:32.647Z"
 }
