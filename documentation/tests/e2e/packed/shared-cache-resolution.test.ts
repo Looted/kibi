@@ -139,6 +139,7 @@ if (fixtureChild) {
       opencode: archive("opencode"),
       codex: archive("codex"),
       cursor: archive("cursor"),
+      openclaw: archive("openclaw"),
       pi: archive("pi"),
       dsh: archive("dsh"),
       "plugin-sdk": archive("plugin-sdk"),

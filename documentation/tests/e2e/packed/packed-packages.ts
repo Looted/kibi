@@ -37,6 +37,7 @@ export const packagesForPack = [
   "opencode",
   "codex",
   "cursor",
+  "openclaw",
   "pi",
   "dsh",
 ] as const;

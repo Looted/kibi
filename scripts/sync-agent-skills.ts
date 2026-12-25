@@ -19,7 +19,7 @@
  * `tags`, `resources`) are preserved verbatim, nested under `metadata:`.
  * The claude mirror uses the same layout but sets `name` to the skill id,
  * because Claude Code turns a plugin skill's `name` into its slash command.
- * The vibe, opencode, pi, codex and dsh mirrors likewise set `name` to the skill id, because Vibe requires
+ * The vibe, opencode, openclaw, pi, codex and dsh mirrors likewise set `name` to the skill id, because Vibe requires
  * the frontmatter `name` to match the skill directory name. Skill bodies and
  * resource files stay byte-identical.
  *
@@ -28,7 +28,7 @@
  *   --check            Non-mutating: exit 0 if mirrors match canonical
  *                      source; exit 1 with a diff summary on drift.
  *   --target <name>    Limit to a single mirror ("cli", "cursor", "codex",
- *                      "zcode", "claude", "vibe", "antigravity", "opencode", "pi" or "dsh"). When omitted, all mirrors are
+ *                      "zcode", "claude", "vibe", "antigravity", "opencode", "openclaw", "pi" or "dsh"). When omitted, all mirrors are
  *                      processed.
  *
  * The generator must fail loudly when any expected canonical skill ID is
@@ -72,6 +72,7 @@ type Target =
   | "vibe"
   | "antigravity"
   | "opencode"
+  | "openclaw"
   | "pi"
   | "dsh";
 
@@ -84,6 +85,7 @@ const ALL_TARGETS: readonly Target[] = [
   "vibe",
   "antigravity",
   "opencode",
+  "openclaw",
   "pi",
   "dsh",
 ];
@@ -263,6 +265,7 @@ function transformMirrorFile(
   if (
     target === "vibe" ||
     target === "opencode" ||
+    target === "openclaw" ||
     target === "pi" ||
     target === "codex" ||
     target === "dsh"
@@ -308,11 +311,12 @@ function parseArgs(argv: string[]): ParsedArgs {
         next !== "vibe" &&
         next !== "antigravity" &&
         next !== "opencode" &&
+        next !== "openclaw" &&
         next !== "pi" &&
         next !== "dsh"
       ) {
         throw new UsageError(
-          `--target requires one of: cli, cursor, codex, zcode, claude, vibe, antigravity, opencode, pi, dsh (got: ${String(next)})`,
+          `--target requires one of: cli, cursor, codex, zcode, claude, vibe, antigravity, opencode, openclaw, pi, dsh (got: ${String(next)})`,
         );
       }
       limitTargets ??= [];
@@ -652,7 +656,7 @@ export async function main(argv: string[]): Promise<void> {
     const message = error instanceof Error ? error.message : String(error);
     process.stderr.write(`sync-agent-skills: ${message}\n`);
     process.stderr.write(
-      "Usage: sync-agent-skills.ts [--write|--check] [--target cli|cursor|codex|zcode|claude|vibe|antigravity|opencode|pi|dsh]\n",
+      "Usage: sync-agent-skills.ts [--write|--check] [--target cli|cursor|codex|zcode|claude|vibe|antigravity|opencode|openclaw|pi|dsh]\n",
     );
     process.exit(2);
   }

@@ -86,6 +86,7 @@ graph TD
 
 ### Other host adapters
 - `packages/antigravity/` (Antigravity), `packages/claude/` (Claude Code), `packages/vibe/` (Mistral Vibe), and `packages/zcode/` (ZCode) follow the Codex pattern: bundled skills, local `@getkibi/mcp` wiring, and advisory hooks that stay silent in workspaces whose project root has no `.kb/manifest.json`
+- `packages/openclaw/` (OpenClaw) is a native Gateway plugin that finds the Kibi project of each tool call and only warns
 - `packages/pi/` (Pi) is one in-process extension on the same shared hook code; it registers the local `@getkibi/mcp` with Pi's MCP client and ships the skills
 - `packages/opencode/` (OpenCode) adds prompt guidance and background sync alongside the configured `@getkibi/mcp` server
 - `packages/dsh/` (DeepSeek Harness) is an in-process dsh plugin: per agent it mounts the session brief, the project-local MCP server and the bundled skills, and adds requirement context from dsh's tool and turn events

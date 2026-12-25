@@ -89,6 +89,7 @@ Plugin pages in the installation guide:
 - [DeepSeek Harness plugin](install.md#optional-deepseek-harness-plugin)
 - [ZCode plugin](install.md#optional-zcode-plugin)
 - [Mistral Vibe plugin](install.md#optional-vibe-plugin)
+- [OpenClaw plugin](install.md#optional-openclaw-plugin)
 - [Pi plugin](install.md#optional-pi-plugin)
 
 ## Pi
@@ -160,6 +161,10 @@ OpenCode takes the command as a list of tokens, in `opencode.json`:
 ```
 
 The optional `@getkibi/opencode` plugin adds prompt guidance, the bundled Kibi skills as native OpenCode skills (it adds its `skills` folder to your `skills` setting, so `kibi-usage` shows in OpenCode's skill list), background maintenance and, on OpenCode v1 and 2.x, the decision hooks the other plugins run: a message that states a rule gets a `kb_record` capture template, an edit of code that implements a firm requirement is stopped once so the agent asks the person first, and a session that changed source and recorded nothing is asked once to record the decision. Shell in-place edits count as source edits. It does not replace the server above. See [OpenCode MCP](install.md#opencode-mcp).
+
+## OpenClaw
+
+One OpenClaw agent works across many repositories. Install the `@getkibi/openclaw` plugin and register one Kibi MCP server for the whole Gateway; the plugin finds the project of each tool call. It warns during work and does not block. See [OpenClaw plugin](install.md#optional-openclaw-plugin).
 
 ## VS Code
 

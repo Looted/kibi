@@ -621,11 +621,11 @@ describe("marketplace plugins of Codex and Cursor", () => {
       "codex @getkibi/codex 2.15.0 (installed; release lists 2.16.2)",
     );
     expect(result.message).toContain(
-      "not version-checked: claude, zcode, antigravity, vibe",
+      "not version-checked: claude, zcode, antigravity, vibe, openclaw",
     );
     expect(result.details).toMatchObject({
       checkedHosts: ["opencode", "codex", "cursor", "pi", "dsh"],
-      uncheckedHosts: ["claude", "zcode", "antigravity", "vibe"],
+      uncheckedHosts: ["claude", "zcode", "antigravity", "vibe", "openclaw"],
     });
   });
 
@@ -702,18 +702,18 @@ describe("checkHostPlugins", () => {
     expect(checkHostPlugins(listed, [])).toMatchObject({
       passed: true,
       message:
-        "No opencode, codex, cursor, pi, dsh plugin install found (not version-checked: claude, zcode, antigravity, vibe)",
+        "No opencode, codex, cursor, pi, dsh plugin install found (not version-checked: claude, zcode, antigravity, vibe, openclaw)",
     });
     expect(checkHostPlugins(null, [found("3.4.0")])).toMatchObject({
       passed: true,
       message:
-        "opencode 3.4.0 (no release manifest to compare with; not version-checked: claude, zcode, antigravity, vibe)",
+        "opencode 3.4.0 (no release manifest to compare with; not version-checked: claude, zcode, antigravity, vibe, openclaw)",
     });
     const same = checkHostPlugins(listed, [found("3.6.1")]);
     expect(same).toMatchObject({
       passed: true,
       message:
-        "opencode 3.6.1 match Kibi 2026.12.1 (not version-checked: claude, zcode, antigravity, vibe)",
+        "opencode 3.6.1 match Kibi 2026.12.1 (not version-checked: claude, zcode, antigravity, vibe, openclaw)",
     });
     expect(same.warning).toBeUndefined();
   });
@@ -726,7 +726,7 @@ describe("checkHostPlugins", () => {
     expect(result.passed).toBe(true);
     expect(result.warning).toBe(true);
     expect(result.message).toBe(
-      "Version skew for Kibi 2026.12.1: opencode @getkibi/opencode 3.4.0 (pinned; release lists 3.6.1), opencode @getkibi/opencode 3.5.0 (installed; release lists 3.6.1) (not version-checked: claude, zcode, antigravity, vibe)",
+      "Version skew for Kibi 2026.12.1: opencode @getkibi/opencode 3.4.0 (pinned; release lists 3.6.1), opencode @getkibi/opencode 3.5.0 (installed; release lists 3.6.1) (not version-checked: claude, zcode, antigravity, vibe, openclaw)",
     );
     expect(result.remediation).toContain(
       'to "@getkibi/opencode@3.6.1", then restart OpenCode.',

@@ -146,6 +146,9 @@ jobs:
       - name: Check OpenCode skill mirror drift
         run: bun run --filter @getkibi/opencode check:skills
 
+      - name: Check OpenClaw skill mirror drift
+        run: bun run --filter @getkibi/openclaw check:skills
+
       - name: Check Pi skill mirror drift
         run: bun run --filter @getkibi/pi check:skills
 

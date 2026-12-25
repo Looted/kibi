@@ -185,7 +185,7 @@ describe("repository tsconfig strictness and project-references contract", () =>
     const pkgConfigs = allConfigs.filter((rel) =>
       /^packages\/[^/]+\/tsconfig(\.[^/]+)?\.json$/.test(rel),
     );
-    expect(pkgConfigs.length).toBe(23);
+    expect(pkgConfigs.length).toBe(24);
     for (const rel of pkgConfigs) {
       const cfg = readJson<TsConfigJson>(path.join(ROOT, rel));
       expect(cfg.compilerOptions?.composite, `${rel}#composite`).toBe(true);

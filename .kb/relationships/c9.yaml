@@ -685,3 +685,38 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-b1210b4515ee
+  - type: verified_by
+    from: REQ-openclaw-plugin-add-session-brief-once
+    to: TEST-openclaw-plugin-warnings-and-reminders
+    created_at: 2026-12-25T01:44:38.616Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-33167f2be46c
+  - type: constrains
+    from: REQ-openclaw-plugin-add-session-brief-once
+    to: FACT-SUBJECT-openclaw-tool-result-context
+    created_at: 2026-12-25T01:56:15.205Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-31cb3df33a00
+  - type: requires_property
+    from: REQ-openclaw-plugin-add-session-brief-once
+    to: FACT-openclaw-adds-brief-and-requirements
+    created_at: 2026-12-25T01:56:15.232Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-373e26adc5ab
+  - type: specified_by
+    from: REQ-openclaw-plugin-add-session-brief-once
+    to: SCEN-openclaw-adds-brief-and-requirements
+    created_at: 2026-12-25T01:56:15.254Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-16b3993fd8d2
+  - type: specified_by
+    from: REQ-openclaw-plugin-add-session-brief-once
+    to: SCEN-NEG-openclaw-adds-brief-and-requirements
+    created_at: 2026-12-25T01:57:49.984Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-2523372b6fcf

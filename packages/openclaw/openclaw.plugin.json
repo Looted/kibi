@@ -1,0 +1,14 @@
+{
+  "id": "kibi-openclaw",
+  "name": "Kibi",
+  "description": "Warns the agent about the Kibi requirements behind the code it changes, in whichever project each tool call touches",
+  "categories": ["developer-tools"],
+  "activation": { "onStartup": true },
+  "contracts": { "agentToolResultMiddleware": ["openclaw"] },
+  "skills": ["./skills"],
+  "configSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {}
+  }
+}

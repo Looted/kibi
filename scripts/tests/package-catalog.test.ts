@@ -54,6 +54,7 @@ describe("canonical package catalog", () => {
       "opencode",
       "codex",
       "cursor",
+      "openclaw",
       "pi",
       "dsh",
     ]);

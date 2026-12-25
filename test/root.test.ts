@@ -240,6 +240,10 @@ const BATCHES: readonly Batch[] = [
     args: ["test", "--timeout", "15000", "./packages/codex"],
   },
   {
+    label: "openclaw",
+    args: ["test", "--timeout", "15000", "./packages/openclaw"],
+  },
+  {
     label: "cursor",
     args: ["test", "--timeout", "15000", "./packages/cursor"],
   },

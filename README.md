@@ -214,6 +214,18 @@ Add Kibi to `opencode.json`. The optional `@getkibi/opencode` plugin adds prompt
 </details>
 
 <details>
+<summary>OpenClaw</summary>
+
+Install the `@getkibi/openclaw` plugin and register one Kibi MCP server for the Gateway. One OpenClaw agent works across many repositories, so the plugin finds the Kibi project of each tool call, sends `kibi__kb_*` calls to it, and warns about edits without blocking them. The [package README](packages/openclaw/README.md) has the exact configuration.
+
+```bash
+npm install -g @getkibi/cli @getkibi/mcp
+openclaw plugins install npm:@getkibi/openclaw
+```
+
+</details>
+
+<details>
 <summary>Pi</summary>
 
 Install the optional `@getkibi/pi` package. It registers the project-local `kibi-mcp` server with Pi's MCP client, brings the bundled skills, and adds advisory hooks: a session brief, the rule note for a prompt that states a rule, the linked requirements with each read, search, edit or shell command, warnings for edits of firm code and level or evidence changes, and one reminder before the run ends. It never blocks a tool call:
@@ -514,6 +526,7 @@ Install `@getkibi/core`, `@getkibi/cli`, and `@getkibi/mcp` in the project. Ever
 | `@getkibi/codex` | Codex skills, MCP, read/search/edit requirement context, level/floor guards, and lifecycle hooks |
 | `@getkibi/dsh` | DeepSeek Harness skills, MCP, session brief, read/search/edit requirement context, decision and level/floor notes, and one reminder |
 | `@getkibi/opencode` | OpenCode skills, guidance (read/search/edit requirement context, decision and level/floor hooks) and background maintenance |
+| `@getkibi/openclaw` | OpenClaw native plugin: skills, per-project Kibi MCP routing, edit requirement context, firm-edit and level/floor warnings, and one stop reminder across projects |
 | `@getkibi/pi` | Pi skills, MCP, read/search/edit requirement context, firm-edit and level/floor warnings, and stop reminders |
 | `kibi-zcode` | ZCode skills, command, MCP, read/search/edit requirement context, level/floor guards, and advisory hooks (marketplace or local checkout) |
 | `kibi-vibe` | Mistral Vibe skills, MCP with automatic native/WSL runtime detection, read/search/edit requirement context, and decision/level-guard hooks (local checkout) |

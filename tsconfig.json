@@ -45,6 +45,9 @@
       "path": "./packages/opencode/tsconfig.tui-types.json"
     },
     {
+      "path": "./packages/openclaw"
+    },
+    {
       "path": "./packages/codex"
     },
     {
@@ -97,6 +100,9 @@
     },
     {
       "path": "./packages/mcp/tests"
+    },
+    {
+      "path": "./packages/openclaw/tests"
     },
     {
       "path": "./packages/opencode/tests"

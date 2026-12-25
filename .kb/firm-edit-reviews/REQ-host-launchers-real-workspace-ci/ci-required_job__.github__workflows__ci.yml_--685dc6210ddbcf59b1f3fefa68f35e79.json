@@ -4,11 +4,11 @@
   "sourceFile": ".github/workflows/ci.yml",
   "symbol": "ci-required job (.github/workflows/ci.yml)",
   "verdict": "keeps",
-  "note": "Adds skill mirror drift steps for the Pi and DeepSeek Harness packages; the real-workspace launcher test still runs, and neither package ships a launcher script of its own.",
+  "note": "Only adds an OpenClaw skill mirror drift step; the real-workspace launcher test step is unchanged and OpenClaw ships no MCP launcher of its own.",
   "statementHash": "sha256:7d649f5fa4b50066171f50cf2fa77e6f2071c2207e24bb625dd4bcc49acfd634",
-  "codeHash": "sha256:53f761eb0fd1ed64d18114867847f94eaebeed885d61ada6c2d53d933b0b789a",
+  "codeHash": "sha256:fb7388b3a4023fd6dfd6421f55fcc849f189263f38b26e15f6e90e5d9d90acd4",
   "startLine": 1,
-  "endLine": 1465,
-  "stripFrom": 1465,
-  "recordedAt": "2026-12-25T04:57:18.308Z"
+  "endLine": 1462,
+  "stripFrom": 1462,
+  "recordedAt": "2026-12-25T02:16:30.330Z"
 }
