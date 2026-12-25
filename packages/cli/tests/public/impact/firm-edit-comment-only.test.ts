@@ -1144,3 +1144,64 @@ describe("a value and a type of one name are one symbol", () => {
     ]);
   });
 });
+
+describe("lines removed from a declaration made of several clauses", () => {
+  // p/1 has a clause on each side of q/1; the last one is removed.
+  const before = "p(a).\nq(a).\np(b).\n";
+  const after = "p(a).\nq(a).\n";
+  const predicate = (name: string, lines: number[]): ExtractedSymbol =>
+    symbol(name, lines[0] as number, lines.at(-1) as number, {
+      hunkRanges: [],
+      ...(lines.length > 1
+        ? { clauses: lines.map((line) => ({ startLine: line, endLine: line })) }
+        : {}),
+    });
+
+  test("are judged by the lines its clauses held before the change", async () => {
+    const gate = await stagedFirmEditGateOptions({
+      sourceFiles: [
+        {
+          path: "src/p.pl",
+          status: "M",
+          hunkRanges: [],
+          content: after,
+          diffText: "@@ -3 +2,0 @@",
+        },
+      ] as StagedFile[],
+      extractAll: async () => [predicate("p/1", [1]), predicate("q/1", [2])],
+      extractBase: async () => [
+        predicate("p/1", [1, 3]),
+        predicate("q/1", [2]),
+      ],
+      changedPaths: new Set(["src/p.pl"]),
+      knowledge: [],
+      readBaseKnowledge: () => [],
+      readChanged: () => after,
+      readBase: () => before,
+      readContent: () => after,
+      readReceipt: () => undefined,
+      hasUnstagedChanges: () => false,
+    });
+    const symbols = gate.symbolsByFile.get("src/p.pl") ?? [];
+    expect(
+      symbols.map((item) => [
+        item.name,
+        firmSymbolEdited(
+          item,
+          symbols,
+          gate.deletedAfterByFile?.get("src/p.pl"),
+        ),
+      ]),
+    ).toEqual([
+      ["p/1", true],
+      ["q/1", false],
+    ]);
+  });
+
+  test("a symbol asked about apart from its file is judged among it", () => {
+    const outer = symbol("outer", 1, 5, { hunkRanges: [] });
+    const apart = symbol("inner", 2, 4, { hunkRanges: [] });
+    expect(firmSymbolEdited(apart, [outer], [3])).toBe(true);
+    expect(firmSymbolEdited(apart, [outer], [5])).toBe(false);
+  });
+});
