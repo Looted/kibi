@@ -517,3 +517,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-9f224332f85f
+  - type: implements
+    from: SYM-tool-input-pi-path
+    to: REQ-pi-requirement-context
+    created_at: 2026-12-25T02:34:44.270Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-43dee1b22dd9
+  - type: covered_by
+    from: SYM-tool-input-pi-path
+    to: TEST-pi-extension-hooks
+    created_at: 2026-12-25T02:34:44.282Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-aa9b68613393

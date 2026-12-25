@@ -20,7 +20,12 @@ import {
  */
 
 /** The host plugins the release manifest lists a version for. */
-export const CHECKED_PLUGIN_HOSTS = ["opencode", "codex", "cursor"] as const;
+export const CHECKED_PLUGIN_HOSTS = [
+  "opencode",
+  "codex",
+  "cursor",
+  "pi",
+] as const;
 export type CheckedPluginHost = (typeof CHECKED_PLUGIN_HOSTS)[number];
 
 /** The agent hosts whose plugin the release manifest lists no version of. */
@@ -36,6 +41,7 @@ const HOST_PACKAGES: Readonly<Record<CheckedPluginHost, readonly string[]>> = {
   opencode: ["@getkibi/opencode", "kibi-opencode"],
   codex: ["@getkibi/codex"],
   cursor: ["@getkibi/cursor"],
+  pi: ["@getkibi/pi"],
 };
 
 /** The plugin id each marketplace host installs the package under. */
@@ -271,6 +277,39 @@ function marketplaceInstalls(
   return found;
 }
 
+/**
+ * The package `pi install npm:@getkibi/pi` installed: under Pi's agent
+ * directory, or under the project's `.pi` for a `-l` install.
+ */
+function piInstalls(
+  workspaceRoot: string,
+  environment: Required<HostPluginEnvironment>,
+): HostPluginInstall[] {
+  const packageName = HOST_PACKAGES.pi[0] as string;
+  const agentDir =
+    environment.env.PI_CODING_AGENT_DIR ??
+    path.join(environment.home, ".pi", "agent");
+  const found: HostPluginInstall[] = [];
+  for (const directory of new Set([
+    path.join(agentDir, "npm"),
+    path.join(workspaceRoot, ".pi", "npm"),
+  ])) {
+    const version = versionOf(
+      path.join(directory, "node_modules", packageName, "package.json"),
+      packageName,
+    );
+    if (version !== undefined)
+      found.push({
+        host: "pi",
+        packageName,
+        version,
+        source: "installed_package",
+        location: directory,
+      });
+  }
+  return found;
+}
+
 /** The plugin versions of every checked host this machine and workspace would load. */
 
 export function findHostPluginInstalls(
@@ -293,6 +332,7 @@ export function findHostPluginInstalls(
       "cursor",
       path.join(resolved.home, ".cursor", "plugins"),
     ),
+    ...piInstalls(workspaceRoot, resolved),
   ];
 }
 
@@ -361,6 +401,8 @@ export function hostPluginUpgrade(skew: HostPluginSkew): string {
     return `Update the kibi-codex plugin in ${install.location} from Codex's /plugins (or run: codex plugin marketplace add Looted/kibi), then restart Codex (Kibi lists ${name} ${listed}).`;
   if (install.host === "cursor")
     return `Update the kibi-cursor plugin in ${install.location} (reinstall it from the Kibi marketplace, or copy the installed ${name} ${listed} over it), then reload Cursor.`;
+  if (install.host === "pi")
+    return `Update the Pi package in ${install.location}: run pi install npm:${name}@${listed} (with -l for a project install), then restart Pi.`;
   if (install.source === "pinned_entry")
     return `Change "${name}@${install.version}" in ${install.location} to "@getkibi/opencode" (it then updates itself) or to "@getkibi/opencode@${listed}", then restart OpenCode.`;
   return `Restart OpenCode so its updater refreshes the plugin, or run: cd ${install.location} && bun add @getkibi/opencode@${listed}`;

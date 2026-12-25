@@ -24,18 +24,8 @@ import {
   openBundleSession,
 } from "./drivers";
 import { openOpenCodeSession } from "./opencode-driver";
+import { openPiSession } from "./pi-driver";
 import { openVibeSession } from "./vibe-driver";
-
-const ALL_HOSTS: readonly HostName[] = [
-  "claude",
-  "codex",
-  "cursor",
-  "zcode",
-  "antigravity",
-  "opencode-v1",
-  "opencode-v2",
-  "vibe",
-];
 
 const CAPTURE_HEADER = captureReminder(undefined).split("\n")[0] ?? "";
 const SIGNOFF_FRAGMENT = "run `kibi signoff`";
@@ -85,6 +75,7 @@ async function openHostSession(
   if (host === "opencode-v1") return openOpenCodeSession("v1", { root });
   if (host === "opencode-v2") return openOpenCodeSession("v2", { root });
   if (host === "vibe") return openVibeSession({ root });
+  if (host === "pi") return openPiSession({ root });
   return openBundleSession(host, { root });
 }
 
@@ -126,8 +117,8 @@ afterAll(() => {
   }
 });
 
-describe("7-host randomized hook conformance and boundary invariants", () => {
-  test("non-Kibi workspaces stay completely silent and create zero .kb artifacts across randomized event traces on all 7 host packages", async () => {
+describe("every-host randomized hook conformance and boundary invariants", () => {
+  test("non-Kibi workspaces stay completely silent and create zero .kb artifacts across randomized event traces on all host packages", async () => {
     const nonKibiStepArb = fc.constantFrom(
       "sessionStart",
       "promptRule",
@@ -141,7 +132,7 @@ describe("7-host randomized hook conformance and boundary invariants", () => {
       fc.asyncProperty(
         fc.array(nonKibiStepArb, { minLength: 3, maxLength: 6 }),
         async (steps) => {
-          for (const host of ALL_HOSTS) {
+          for (const host of Object.keys(HOST_CAPABILITIES) as HostName[]) {
             const root = createNonKibiWorkspace();
             const session = await openHostSession(host, root);
             try {
@@ -184,7 +175,7 @@ describe("7-host randomized hook conformance and boundary invariants", () => {
     );
   }, 180_000);
 
-  test("newer-schema workspaces refuse KB context extraction and emit the upgrade notice across all 7 host packages", async () => {
+  test("newer-schema workspaces refuse KB context extraction and emit the upgrade notice across all host packages", async () => {
     await fc.assert(
       fc.asyncProperty(
         fc.integer({
@@ -192,7 +183,7 @@ describe("7-host randomized hook conformance and boundary invariants", () => {
           max: SUPPORTED_KB_SCHEMA_VERSION + 500,
         }),
         async (futureSchema) => {
-          for (const host of ALL_HOSTS) {
+          for (const host of Object.keys(HOST_CAPABILITIES) as HostName[]) {
             const root = createNewerSchemaWorkspace(futureSchema);
             const session = await openHostSession(host, root);
             try {
@@ -233,12 +224,12 @@ describe("7-host randomized hook conformance and boundary invariants", () => {
     );
   }, 120_000);
 
-  test("randomized fast-check lifecycle event sequences satisfy read, firm-edit, rule-note, capture, and signoff invariants across all 7 host packages", async () => {
+  test("randomized fast-check lifecycle event sequences satisfy read, firm-edit, rule-note, capture, and signoff invariants across all host packages", async () => {
     await fc.assert(
       fc.asyncProperty(
         fc.array(traceActionArb, { minLength: 3, maxLength: 6 }),
         async (actions) => {
-          for (const host of ALL_HOSTS) {
+          for (const host of Object.keys(HOST_CAPABILITIES) as HostName[]) {
             const root = createWorkspace();
             const session = await openHostSession(host, root);
             try {

@@ -14,7 +14,7 @@ graph TD
     CLI -->|Framed local RPC| ENG
     RT -->|Framed local RPC| ENG[Node kibi-engine\n(single writer per workspace/branch)]
     ENG -->|One interactive process| KB[SWI-Prolog KB (per branch)]
-    AD[Optional host plugins:\nkibi-antigravity, kibi-claude, @getkibi/cursor,\n@getkibi/codex, @getkibi/opencode, kibi-vibe, kibi-zcode] -->|calls| MCP
+    AD[Optional host plugins:\nkibi-antigravity, kibi-claude, @getkibi/cursor,\n@getkibi/codex, @getkibi/opencode, @getkibi/pi, kibi-vibe, kibi-zcode] -->|calls| MCP
     MCP -->|Tooling| VSCode[VS Code Extension]
     CLI -->|Git Hooks| GH[Git Hooks]
     GH -->|post-checkout/post-merge| KB
@@ -86,6 +86,7 @@ graph TD
 
 ### Other host adapters
 - `packages/antigravity/` (Antigravity), `packages/claude/` (Claude Code), `packages/vibe/` (Mistral Vibe), and `packages/zcode/` (ZCode) follow the Codex pattern: bundled skills, local `@getkibi/mcp` wiring, and advisory hooks that stay silent in workspaces whose project root has no `.kb/manifest.json`
+- `packages/pi/` (Pi) is one in-process extension on the same shared hook code; it registers the local `@getkibi/mcp` with Pi's MCP client and ships the skills
 - `packages/opencode/` (OpenCode) adds prompt guidance and background sync alongside the configured `@getkibi/mcp` server
 - Each package README lists exactly what its hooks emit
 

@@ -244,6 +244,10 @@ const BATCHES: readonly Batch[] = [
     args: ["test", "--timeout", "15000", "./packages/cursor"],
   },
   {
+    label: "pi",
+    args: ["test", "--timeout", "15000", "./packages/pi"],
+  },
+  {
     label: "zcode",
     args: ["test", "--timeout", "15000", "./packages/zcode"],
   },

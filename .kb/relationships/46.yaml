@@ -769,3 +769,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-e0c9ba30660e
+  - type: verified_by
+    from: SCEN-NEG-pi-advisory-only
+    to: TEST-pi-extension-hooks
+    created_at: 2026-12-25T02:37:07.586Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-a16a25af6cc5
+  - type: assumes
+    from: SCEN-NEG-pi-advisory-only
+    to: FACT-NEG-PI-ADVISORY-ONLY
+    created_at: 2026-12-25T02:47:38.725Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-940548c1f215

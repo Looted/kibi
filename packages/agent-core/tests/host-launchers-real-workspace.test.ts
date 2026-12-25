@@ -3,6 +3,7 @@ import { spawn } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { resolveMcpLaunchPlan } from "../src/mcp-launcher";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(HERE, "..", "..", "..");
@@ -76,6 +77,12 @@ const HOST_LAUNCHERS: ReadonlyArray<{
       "launch-kibi-mcp.mjs",
     ),
     args: [REPO_ROOT],
+  },
+  {
+    // Pi has no launcher script: its extension registers this launch plan.
+    host: "pi",
+    launcher:
+      resolveMcpLaunchPlan(REPO_ROOT)?.args[0] ?? "pi: no Kibi MCP launch plan",
   },
   {
     host: "vibe",

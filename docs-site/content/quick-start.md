@@ -3,7 +3,7 @@ title: Quick start
 description: Paste one prompt into your coding agent to install Kibi, initialize it, and bootstrap the project model behind a plan you approve.
 ---
 
-This page takes you from an empty repository to a bootstrapped, validated project model. It assumes you have a coding agent you can prompt (Antigravity, Claude Code, Cursor, Codex, OpenCode, Mistral Vibe, ZCode, VS Code, and other MCP clients all work). Git is recommended for branch isolation and the commit gate, though Kibi also works in a directory outside Git ([working without Git](../reference/errors.md#working-without-git-no_git_repository-git_required)).
+This page takes you from an empty repository to a bootstrapped, validated project model. It assumes you have a coding agent you can prompt (Antigravity, Claude Code, Cursor, Codex, OpenCode, Mistral Vibe, Pi, ZCode, VS Code, and other MCP clients all work). Git is recommended for branch isolation and the commit gate, though Kibi also works in a directory outside Git ([working without Git](../reference/errors.md#working-without-git-no_git_repository-git_required)).
 
 Kibi is meant to be run by your agent, not by hand, so the recommended setup is one prompt. The manual commands are still there if you want them.
 

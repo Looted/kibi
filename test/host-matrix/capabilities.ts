@@ -28,7 +28,8 @@ export type HostName =
   | "antigravity"
   | "opencode-v1"
   | "opencode-v2"
-  | "vibe";
+  | "vibe"
+  | "pi";
 
 export type EventSupport =
   | { readonly supported: true }
@@ -110,6 +111,14 @@ export const HOST_CAPABILITIES: Readonly<
       "Vibe has no stop hook; the matcher that selects its post-tool guard is asserted against the catalog in this test file",
     ),
     stop: no("Vibe has no stop hook"),
+  },
+  pi: {
+    sessionStart: yes,
+    prompt: yes,
+    read: yes,
+    firmEdit: yes,
+    kbWrite: yes,
+    stop: yes,
   },
 };
 

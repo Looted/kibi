@@ -13,7 +13,7 @@ Once Kibi is installed in the repository, your agent needs a way to call it. Two
 Use whichever surface your client can see. You do not configure both unless you want to.
 
 > [!TIP]
-> Antigravity, Claude Code, Cursor, Codex, OpenCode, Mistral Vibe, and ZCode also have optional plugins that wire this up for you. Each plugin shows the agent linked requirements when reading, searching, or editing code, and guards firm requirements, the project's Kibi level, and requirement evidence floors. The JSON below is the manual fallback when you are not using a plugin. Details and plugin install steps are in the [installation guide](install.md). With or without a plugin, the server's instructions and the Kibi section `kibi init` writes into `AGENTS.md` give the input of `kb_record` and of a new requirement's `kb_upsert` in one line each.
+> Antigravity, Claude Code, Cursor, Codex, OpenCode, Mistral Vibe, Pi, and ZCode also have optional plugins that wire this up for you. Each plugin shows the agent linked requirements when reading, searching, or editing code, and guards firm requirements, the project's Kibi level, and requirement evidence floors. The JSON below is the manual fallback when you are not using a plugin. Details and plugin install steps are in the [installation guide](install.md). With or without a plugin, the server's instructions and the Kibi section `kibi init` writes into `AGENTS.md` give the input of `kb_record` and of a new requirement's `kb_upsert` in one line each.
 
 ## Antigravity
 
@@ -66,6 +66,17 @@ Plugin pages in the installation guide:
 - [Codex plugin](install.md#optional-codex-plugin)
 - [ZCode plugin](install.md#optional-zcode-plugin)
 - [Mistral Vibe plugin](install.md#optional-vibe-plugin)
+- [Pi plugin](install.md#optional-pi-plugin)
+
+## Pi
+
+Install the optional `@getkibi/pi` package. It registers the project-local `kibi-mcp` server with Pi's MCP client and adds the bundled skills and advisory hooks:
+
+```bash
+pi install npm:@getkibi/pi
+```
+
+Without the package, add `npx --no-install kibi-mcp` to `.pi/mcp.json`. See [Pi plugin](install.md#optional-pi-plugin).
 
 ## Mistral Vibe
 

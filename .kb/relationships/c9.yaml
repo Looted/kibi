@@ -594,3 +594,31 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-31651d5bada0
+  - type: constrains
+    from: REQ-pi-mcp-server
+    to: FACT-SUBJ-PI-MCP
+    created_at: 2026-12-25T02:37:32.566Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-2ff178645a59
+  - type: requires_property
+    from: REQ-pi-mcp-server
+    to: FACT-PROP-PI-MCP-SERVER-N01
+    created_at: 2026-12-25T02:37:32.632Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-36a44a83e2d9
+  - type: specified_by
+    from: REQ-pi-mcp-server
+    to: SCEN-pi-mcp-server
+    created_at: 2026-12-25T02:37:44.524Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-4aaa1463df9d
+  - type: specified_by
+    from: REQ-pi-mcp-server
+    to: SCEN-NEG-pi-mcp-server
+    created_at: 2026-12-25T02:37:51.667Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-b1210b4515ee
