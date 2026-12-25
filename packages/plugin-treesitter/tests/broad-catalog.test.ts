@@ -682,7 +682,7 @@ describe("qualified offline Tree-sitter catalog", () => {
     );
     // A clause with a body whose head is a `<=>` term is no rule.
     assert.deepEqual(
-      await declared(":- use_module(library(chr)).\n(A <=> B) :- eq(A, B).\n"),
+      await declared(":- use_module(library(chr)).\nA <=> B :- eq(A, B).\n"),
       ["<=>/2 2-2"],
     );
     const source = await extractor.analyze({
@@ -695,6 +695,51 @@ describe("qualified offline Tree-sitter catalog", () => {
         ["a/0", "chr_constraint"],
         ["helper/0", "predicate"],
       ],
+    );
+  });
+
+  it("gives a predicate or constraint of several clauses the lines of each", async () => {
+    const clauses = async (content: string) => {
+      const source = await extractor.analyze({
+        path: "rules.pl",
+        content,
+        language: "swipl",
+      });
+      assertValid(source, {
+        path: "rules.pl",
+        content,
+        language: "swipl",
+      });
+      return Object.fromEntries(
+        source.symbols.map((item) => [
+          item.qualifiedName,
+          (
+            item as { clauses?: { startLine: number; endLine: number }[] }
+          ).clauses
+            ?.map((range) => `${range.startLine}-${range.endLine}`)
+            .join(" "),
+        ]),
+      );
+    };
+    assert.deepEqual(
+      await clauses(
+        "%! a is det.\na :-\n    true.\nb.\na.\nc. c.\nd. e.\nd.\n",
+      ),
+      {
+        "a/0": "1-3 5-5",
+        "b/0": undefined,
+        "c/0": undefined,
+        "d/0": "7-7 8-8",
+        "e/0": undefined,
+      },
+    );
+    // A rule under a PlDoc block is documented for both of its constraints,
+    // whether it is the first rule of each or not.
+    assert.deepEqual(
+      await clauses(
+        ":- use_module(library(chr)).\n:- chr_constraint a/0, b/0.\na <=> fail.\n%! the shared rule\na, b <=> true.\nb <=> true.\n",
+      ),
+      { "a/0": "3-3 4-5", "b/0": "4-5 6-6" },
     );
   });
 

@@ -16,6 +16,11 @@ import {
 } from "../public/symbol-granularity.js";
 import { afterAnalysisObligation } from "./analysis-gate.js";
 import type { HunkRange, StagedFile } from "./git-staged.js";
+import {
+  type LineHolder,
+  type LineRange,
+  lineOwnership,
+} from "./line-ownership.js";
 
 type SourceAnalysisResult = SdkSourceAnalysisResult & {
   providerId?: string | null;
@@ -47,8 +52,8 @@ export interface ExtractedSymbol {
   relationships?: TraceabilityRelationship[];
   /** A variable whose value is a function: it needs a link like one. */
   callable?: true;
-  /** A Prolog predicate or CHR constraint: see `isClauseGroup`. */
-  clauses?: true;
+  /** The lines of each clause, when the declaration is made of several. */
+  clauses?: readonly LineRange[];
 }
 
 export interface ManifestLookupEntry {
@@ -183,9 +188,9 @@ function buildSymbolResult(
   kind: ExtractedSymbol["kind"],
   span: { startLine: number; endLine: number },
   manifestLookup: ManifestLookup | undefined,
-  nestedSpans: readonly HunkLineRange[],
+  owns: (from: number, to: number) => boolean,
   callable: boolean,
-  clauses: boolean,
+  clauses: readonly LineRange[] | undefined,
 ): ExtractedSymbol {
   const { id, relationships } = resolveSymbolTraceability(
     stagedFile.path,
@@ -206,11 +211,13 @@ function buildSymbolResult(
       startLine: span.startLine,
       endLine: span.endLine,
     },
-    hunkRanges: ownedHunks(span, nestedSpans, stagedFile.hunkRanges),
+    hunkRanges: stagedFile.hunkRanges.filter((hunk) =>
+      owns(hunk.start, hunk.end),
+    ),
     reqLinks,
     ...(relationships !== undefined ? { relationships } : {}),
     ...(callable ? { callable: true as const } : {}),
-    ...(clauses ? { clauses: true as const } : {}),
+    ...(clauses === undefined ? {} : { clauses }),
   };
 }
 
@@ -333,7 +340,7 @@ export async function extractSymbolsFromStagedFileAsync(
   return symbolsFromAnalysis(stagedFile, analysis, manifestLookup);
 }
 
-type HunkLineRange = { startLine: number; endLine: number };
+type HunkLineRange = LineRange;
 
 /**
  * Whether a partial result still places its declarations: every gap is local
@@ -401,7 +408,8 @@ function symbolsFromAnalysis(
 
   const results: ExtractedSymbol[] = [];
 
-  for (const symbol of analysis.symbols) {
+  const ownership = lineOwnership(analysis.symbols.map(declarationLines));
+  for (const [index, symbol] of analysis.symbols.entries()) {
     results.push(
       buildSymbolResult(
         stagedFile,
@@ -414,9 +422,9 @@ function symbolsFromAnalysis(
         symbol.kind as ExtractedSymbol["kind"],
         { startLine: symbol.startLine, endLine: symbol.endLine },
         manifestLookup,
-        nestedSpans(symbol, analysis.symbols),
+        (from, to) => ownership.owns(index, from, to),
         (symbol as { callable?: boolean }).callable === true,
-        isClauseGroup(symbol),
+        declarationLines(symbol).clauses,
       ),
     );
   }
@@ -435,63 +443,14 @@ function symbolsFromAnalysis(
 
 export { isPrivateClassMember };
 
-const CLAUSE_GROUPS: ReadonlySet<string> = new Set([
-  "predicate",
-  "dcg_rule",
-  "chr_constraint",
-]);
-
-/**
- * A Prolog predicate or CHR constraint gathers clauses from anywhere in its
- * file, and one CHR rule belongs to every constraint in its head. So the span
- * of one covering the span of another does not nest it: lines in both are
- * judged for both, rather than taken from either.
- */
-function isClauseGroup(symbol: object): boolean {
-  return CLAUSE_GROUPS.has(
-    (symbol as { nativeKind?: string }).nativeKind ?? "",
-  );
-}
-
-/** Spans of the other declarations strictly inside a declaration's span. */
-function nestedSpans(
-  symbol: HunkLineRange,
-  symbols: readonly HunkLineRange[],
-): HunkLineRange[] {
-  return symbols
-    .filter(
-      (other) =>
-        !(isClauseGroup(symbol) && isClauseGroup(other)) &&
-        symbol.startLine <= other.startLine &&
-        other.endLine <= symbol.endLine &&
-        (other.startLine !== symbol.startLine ||
-          other.endLine !== symbol.endLine),
-    )
-    .sort((left, right) => left.startLine - right.startLine);
-}
-
-/**
- * Hunks with a changed line inside the span that no nested declaration
- * contains: a line inside a member changes the member, not its class.
- */
-function ownedHunks(
-  span: HunkLineRange,
-  nested: readonly HunkLineRange[],
-  hunks: readonly HunkRange[],
-): HunkRange[] {
-  return hunks.filter((hunk) => {
-    const end = Math.min(span.endLine, hunk.end);
-    let line = Math.max(span.startLine, hunk.start);
-    // No changed line inside the span.
-    if (line > end) return false;
-    for (const child of nested) {
-      if (child.endLine < line) continue;
-      if (child.startLine > line) return true;
-      line = child.endLine + 1;
-      if (line > end) return false;
-    }
-    return true;
-  });
+/** The lines an analyzed declaration covers, for `lineOwnership`. */
+export function declarationLines(symbol: LineRange): LineHolder {
+  const { startLine, endLine } = symbol;
+  const { clauses } = symbol as { clauses?: readonly LineRange[] };
+  return {
+    spans: [{ startLine, endLine }],
+    ...(clauses === undefined ? {} : { clauses }),
+  };
 }
 
 function sourceSymbolLocator(

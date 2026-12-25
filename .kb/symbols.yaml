@@ -73105,3 +73105,95 @@ symbols:
         target: TEST-bootstrap-local-semantic-offer
       - type: implements
         target: REQ-bootstrap-planning-offer-getkibi-plugin-local-2
+  - id: SYM-line-ownership-line-ownership
+    title: lineOwnership
+    sourceFile: packages/cli/src/traceability/line-ownership.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T22:36:57.316Z
+    relationships:
+      - type: covered_by
+        target: TEST-staged-gate-inherited-symbol-gaps
+      - type: implements
+        target: REQ-staged-gate-changed-declaration-definition
+  - id: SYM-symbol-extract-declaration-lines
+    title: declarationLines
+    sourceFile: packages/cli/src/traceability/symbol-extract.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T22:36:59.872Z
+    relationships:
+      - type: covered_by
+        target: TEST-staged-gate-inherited-symbol-gaps
+      - type: implements
+        target: REQ-staged-gate-changed-declaration-definition
+  - id: SYM-syntax-clause-ranges
+    title: clauseRanges
+    sourceFile: packages/plugin-treesitter/src/syntax.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T22:37:08.043Z
+    relationships:
+      - type: covered_by
+        target: TEST-source-analysis-v2-contract
+      - type: implements
+        target: REQ-declaration-symbols
+  - id: SYM-firm-edit-code-paired-lines
+    title: pairedLines
+    sourceFile: packages/cli/src/public/impact/firm-edit-code.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T22:37:16.795Z
+    relationships:
+      - type: covered_by
+        target: TEST-firm-edit-value-type-pair
+      - type: implements
+        target: REQ-firm-edit-gate-kb-review-firm
+  - id: SYM-line-ownership-line-range
+    title: LineRange
+    status: active
+    sourceFile: packages/cli/src/traceability/line-ownership.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T22:37:20.685Z
+  - id: SYM-line-ownership-line-holder
+    title: LineHolder
+    status: active
+    sourceFile: packages/cli/src/traceability/line-ownership.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T22:37:24.580Z
+  - id: SYM-line-ownership-line-ownership-type
+    title: LineOwnership
+    status: active
+    sourceFile: packages/cli/src/traceability/line-ownership.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T22:37:28.344Z
+  - id: SYM-symbol-extractor-source-analysis-clause-range-v2
+    title: SourceAnalysisClauseRangeV2
+    status: active
+    sourceFile: packages/plugin-sdk/src/capabilities/symbol-extractor.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T22:37:32.097Z
+  - id: SYM-symbol-extractor-source-analysis-v2-max-clause-ranges
+    title: SOURCE_ANALYSIS_V2_MAX_CLAUSE_RANGES
+    status: active
+    sourceFile: packages/plugin-sdk/src/capabilities/symbol-extractor.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T22:37:35.986Z

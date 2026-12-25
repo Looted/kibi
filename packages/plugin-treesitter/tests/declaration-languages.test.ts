@@ -425,6 +425,47 @@ describe("what the declaration languages leave out", () => {
     ]);
   });
 
+  it("gives an Elixir function of several clauses the lines of each", async () => {
+    const result = await analyze(
+      "a.ex",
+      [
+        "defmodule M do",
+        '  @doc "a"',
+        "  def a(0), do: 0",
+        "  def b(0), do: 0",
+        "  def a(n) do",
+        "    n",
+        "  end",
+        "  def b(n), do: n",
+        "end",
+        "",
+      ].join("\n"),
+    );
+    assert.deepEqual(
+      result.symbols.map((item) => [
+        item.qualifiedName,
+        (item as { clauses?: object }).clauses,
+      ]),
+      [
+        ["M", undefined],
+        [
+          "M.a/1",
+          [
+            { startLine: 2, endLine: 3 },
+            { startLine: 5, endLine: 7 },
+          ],
+        ],
+        [
+          "M.b/1",
+          [
+            { startLine: 4, endLine: 4 },
+            { startLine: 8, endLine: 8 },
+          ],
+        ],
+      ],
+    );
+  });
+
   it("reads Elixir types and callbacks by name and arity", async () => {
     const result = await analyze(
       "a.ex",

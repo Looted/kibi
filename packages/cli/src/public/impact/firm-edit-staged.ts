@@ -6,11 +6,13 @@ import {
   type StagedFile,
   parseDeletions,
 } from "../../traceability/git-staged.js";
+import { lineOwnership } from "../../traceability/line-ownership.js";
 import type { ExtractedSymbol } from "../../traceability/symbol-extract.js";
 import {
   type PairedSymbol,
   fileCode,
   mergeValueTypePairs,
+  pairedLines,
   plainCommentOnlyChange,
   plainCommentOnlyFileChange,
   symbolSpans,
@@ -311,43 +313,6 @@ function parseOldFileHunks(diffText: string): OldFileHunk[] {
 }
 
 /**
- * Whether an old-file hunk touches at least one line of `baseSpan` that does
- * not belong to a symbol nested inside `baseSpan`.
- */
-function oldHunkTouchesOwnLines(
-  hunk: Pick<OldFileHunk, "oldStart" | "oldCount">,
-  baseSpan: Pick<ExtractedSymbol["location"], "startLine" | "endLine">,
-  base: PairedSymbol,
-  baseSymbols: readonly PairedSymbol[],
-): boolean {
-  const overlapStart = Math.max(hunk.oldStart, baseSpan.startLine);
-  const overlapEnd = Math.min(
-    hunk.oldStart + hunk.oldCount - 1,
-    baseSpan.endLine,
-  );
-  if (overlapStart > overlapEnd) return false;
-  const nested = baseSymbols
-    .filter((other) => other !== base && !(base.clauses && other.clauses))
-    .flatMap((other) => symbolSpans(other))
-    .filter(
-      (otherSpan) =>
-        baseSpan.startLine <= otherSpan.startLine &&
-        otherSpan.endLine <= baseSpan.endLine &&
-        (otherSpan.startLine !== baseSpan.startLine ||
-          otherSpan.endLine !== baseSpan.endLine) &&
-        otherSpan.startLine <= overlapEnd &&
-        otherSpan.endLine >= overlapStart,
-    )
-    .sort((left, right) => left.startLine - right.startLine);
-  let coveredThrough = overlapStart - 1;
-  for (const span of nested) {
-    if (span.startLine > coveredThrough + 1) return true;
-    coveredThrough = Math.max(coveredThrough, span.endLine);
-  }
-  return coveredThrough < overlapEnd;
-}
-
-/**
  * The names of declarations whose base span(s) own lines touched by a diff
  * hunk that no surviving new-file hunk or interior deletion point already
  * attributes to the declaration: this covers removing a leading JSDoc or
@@ -360,8 +325,9 @@ async function boundaryDeletedNames(
   input: StagedFirmEditInput,
   file: StagedFile,
   symbols: readonly PairedSymbol[],
-): Promise<Set<string>> {
+): Promise<{ names: Set<string>; grouped: Set<string> }> {
   const names = new Set<string>();
+  const grouped = new Set<string>();
   const hunks = parseOldFileHunks(file.diffText ?? "");
   // Only unedited code that implements a requirement can need a synthetic
   // hunk; the base is not read for any other file.
@@ -370,12 +336,19 @@ async function boundaryDeletedNames(
       symbol.hunkRanges.length === 0 &&
       implementedRequirementIds(symbol).length > 0,
   );
-  if (hunks.length === 0 || implementing.length === 0) return names;
+  if (hunks.length === 0 || implementing.length === 0)
+    return { names, grouped };
   const baseSymbols: readonly PairedSymbol[] = await input.extractBase(file);
+  for (const symbol of [...symbols, ...baseSymbols])
+    if (symbol.clauses !== undefined) grouped.add(symbol.name);
+  // Which declarations owned a removed line before the change.
+  const ownership = lineOwnership(baseSymbols.map(pairedLines));
   for (const hunk of hunks) {
+    const last = hunk.oldStart + hunk.oldCount - 1;
     for (const symbol of implementing) {
       if (
         hunk.newCount === 0 &&
+        !grouped.has(symbol.name) &&
         symbolSpans(symbol).some(
           (span) =>
             span.startLine <= hunk.newStart && hunk.newStart < span.endLine,
@@ -384,17 +357,15 @@ async function boundaryDeletedNames(
         continue;
       if (
         baseSymbols.some(
-          (base) =>
+          (base, index) =>
             base.name === symbol.name &&
-            symbolSpans(base).some((baseSpan) =>
-              oldHunkTouchesOwnLines(hunk, baseSpan, base, baseSymbols),
-            ),
+            ownership.owns(index, hunk.oldStart, last),
         )
       )
         names.add(symbol.name);
     }
   }
-  return names;
+  return { names, grouped };
 }
 
 export async function stagedFirmEditGateOptions(
@@ -413,14 +384,21 @@ export async function stagedFirmEditGateOptions(
   for (const file of input.sourceFiles) {
     if (file.content === undefined) continue;
     const declared: readonly PairedSymbol[] = await input.extractAll(file);
-    const cutOff = await boundaryDeletedNames(input, file, declared);
+    const { names: cutOff, grouped } = await boundaryDeletedNames(
+      input,
+      file,
+      declared,
+    );
     const points = await deletionPointsInDeclarations(input, file, declared);
     symbolsByFile.set(
       file.path,
-      declared.map((symbol) =>
-        cutOff.has(symbol.name) && symbol.hunkRanges.length === 0
+      declared.map((symbol) => ({
+        ...symbol,
+        ...(grouped.has(symbol.name)
+          ? { deletionsFromBase: true as const }
+          : {}),
+        ...(cutOff.has(symbol.name) && symbol.hunkRanges.length === 0
           ? {
-              ...symbol,
               hunkRanges: [
                 {
                   start: symbol.location.endLine,
@@ -428,8 +406,8 @@ export async function stagedFirmEditGateOptions(
                 },
               ],
             }
-          : symbol,
-      ),
+          : {}),
+      })),
     );
     deletedAfterByFile.set(file.path, points);
   }

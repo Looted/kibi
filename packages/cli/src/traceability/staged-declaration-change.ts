@@ -1,6 +1,10 @@
 import { normalizeDeclarationText } from "@getkibi/agent-core/declaration-text";
 import type { SourceAnalysisResult } from "@getkibi/plugin-sdk";
-import { partialAnalysisSymbolsUsable } from "./symbol-extract.js";
+import { type LineOwnership, lineOwnership } from "./line-ownership.js";
+import {
+  declarationLines,
+  partialAnalysisSymbolsUsable,
+} from "./symbol-extract.js";
 
 /**
  * Which declarations of a staged source file the commit adds or changes,
@@ -49,39 +53,37 @@ export function baseAnalysisUsable(analysis: SourceAnalysisResult): boolean {
 
 export { normalizeDeclarationText };
 
-/**
- * A Prolog predicate or CHR constraint, whose span can cover another's lines
- * without containing it: `ownedHunks` in symbol-extract.ts reads them alike.
- */
-const isClauses = (symbol: AnalyzedSymbol): boolean =>
-  /^(predicate|dcg_rule|chr_constraint)$/.test(
-    (symbol as { nativeKind?: string }).nativeKind ?? "",
-  );
+// The ownership of one analysis's lines, worked out once for its symbols.
+const ownerships = new WeakMap<
+  readonly AnalyzedSymbol[],
+  { ownership: LineOwnership; indexes: Map<AnalyzedSymbol, number> }
+>();
 
-/** A declaration's own text, normalized, without nested declarations. */
+/**
+ * A declaration's own text, normalized: the lines it owns, so neither those of
+ * declarations nested in it nor of clauses that stand between its own.
+ */
 export function declarationOwnText(
   content: string,
   symbol: AnalyzedSymbol,
   symbols: readonly AnalyzedSymbol[],
   language?: string,
 ): string {
+  let known = ownerships.get(symbols);
+  if (known === undefined || !known.indexes.has(symbol)) {
+    const among = symbols.includes(symbol) ? symbols : [...symbols, symbol];
+    known = {
+      ownership: lineOwnership(among.map(declarationLines)),
+      indexes: new Map(among.map((item, index) => [item, index])),
+    };
+    ownerships.set(symbols, known);
+  }
+  const index = known.indexes.get(symbol) as number;
   const lines = content.split(/\r?\n/);
-  // The declaration itself, like any twin with its span, is not nested.
-  const nested = symbols.filter(
-    (other) =>
-      !(isClauses(symbol) && isClauses(other)) &&
-      symbol.startLine <= other.startLine &&
-      other.endLine <= symbol.endLine &&
-      (other.startLine !== symbol.startLine ||
-        other.endLine !== symbol.endLine),
-  );
   const own: string[] = [];
   for (let line = symbol.startLine; line <= symbol.endLine; line++) {
-    if (
-      nested.some((other) => other.startLine <= line && line <= other.endLine)
-    )
-      continue;
-    own.push(lines[line - 1] ?? "");
+    if (known.ownership.owns(index, line, line))
+      own.push(lines[line - 1] ?? "");
   }
   return normalizeDeclarationText(own.join("\n"), language);
 }

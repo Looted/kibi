@@ -846,3 +846,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-2e9eac031cc6
+  - type: implements
+    from: SYM-syntax-clause-ranges
+    to: REQ-declaration-symbols
+    created_at: 2026-12-25T22:37:09.378Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-a7d154d1f23e
+  - type: covered_by
+    from: SYM-syntax-clause-ranges
+    to: TEST-source-analysis-v2-contract
+    created_at: 2026-12-25T22:37:09.411Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-9b539844f331

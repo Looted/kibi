@@ -56,7 +56,7 @@ ${tail}`;
 const requirement = (id: string, statement: string) =>
   `---\nid: ${id}\ntitle: ${id}\nstatus: open\nsemantic_text: ${statement}\n---\n\n${statement}\n`;
 
-describe("kibi check --staged on a CHR rule with two constraints in its head", () => {
+describe("kibi check --staged on declarations made of several clauses", () => {
   let root: string;
   const git = (command: string) =>
     execSync(`git ${command}`, { cwd: root, stdio: "pipe" });
@@ -64,8 +64,8 @@ describe("kibi check --staged on a CHR rule with two constraints in its head", (
     fs.mkdirSync(path.dirname(path.join(root, file)), { recursive: true });
     fs.writeFileSync(path.join(root, file), content);
   };
-  const review = (): string[] => {
-    git(`add ${FILE}`);
+  const review = (file: string = FILE): string[] => {
+    git(`add ${file}`);
     const run = spawnSync(
       "bun",
       [kibiBin, "check", "--staged", "--format", "json"],
@@ -78,7 +78,10 @@ describe("kibi check --staged on a CHR rule with two constraints in its head", (
     };
     return (result.structuredContent.qualityDiagnostics ?? [])
       .filter((entry) => entry.id === "firm_edit_unreviewed")
-      .flatMap((entry) => entry.message.match(/(token\/0|count\/1) in/g) ?? [])
+      .flatMap(
+        (entry) =>
+          entry.message.match(/(token\/0|count\/1|M\.a\/1|M\.b\/1) in/g) ?? [],
+      )
       .sort();
   };
 
@@ -89,11 +92,12 @@ describe("kibi check --staged on a CHR rule with two constraints in its head", (
     git('config user.name "Test User"');
     pluginProject(root);
     fs.mkdirSync(path.join(root, "node_modules/@getkibi"), { recursive: true });
-    fs.symlinkSync(
-      path.join(packages, "lang-prolog"),
-      path.join(root, "node_modules/@getkibi/lang-prolog"),
-      "dir",
-    );
+    for (const pack of ["lang-prolog", "lang-elixir"])
+      fs.symlinkSync(
+        path.join(packages, pack),
+        path.join(root, "node_modules/@getkibi", pack),
+        "dir",
+      );
     execSync(`KB_PATH=.kb/branches/main bun ${kibiBin} init`, {
       cwd: root,
       stdio: "pipe",
@@ -147,15 +151,74 @@ describe("kibi check --staged on a CHR rule with two constraints in its head", (
     expect(review()).toEqual(["token/0 in"]);
   }, 90000);
 
-  test("asks for review of an interleaved predicate whose own clause changes", () => {
-    const clauses = (middle: string) =>
-      `:- discontiguous token/0, count/1.\ntoken.\ncount(1).\ntoken :- ${middle}.\ncount(2).\ntoken.\n`;
-    write(FILE, clauses("true"));
+  const interleaved = (...clauses: string[]) =>
+    `:- discontiguous token/0, count/1.\n${clauses.join("\n")}\n`;
+  const commitInterleaved = (content: string) => {
+    write(FILE, content);
     git("add -A");
     git('commit -m "interleaved"');
-    // Line 4 is token/0's, inside the span of count/1: both are asked.
-    write(FILE, clauses("fail"));
-    expect(review()).toEqual(["count/1 in", "token/0 in"]);
+  };
+
+  test("asks only for the predicate whose interleaved clause changes", () => {
+    const clauses = (between: string, own: string) =>
+      interleaved(
+        "token.",
+        `count(1) :- ${between}.`,
+        `token :- ${own}.`,
+        "count(2).",
+        "token.",
+      );
+    commitInterleaved(clauses("true", "true"));
+    // Line 4 is token/0's, inside the lines count/1 is spread over.
+    write(FILE, clauses("true", "fail"));
+    expect(review()).toEqual(["token/0 in"]);
+    write(FILE, clauses("fail", "true"));
+    expect(review()).toEqual(["count/1 in"]);
+  }, 90000);
+
+  test("asks only for the predicate that gains or loses an interleaved clause", () => {
+    const base = ["token.", "count(1).", "token.", "count(2)."];
+    commitInterleaved(interleaved(...base));
+    write(
+      FILE,
+      interleaved("token.", "count(1).", "count(3).", "token.", "count(2)."),
+    );
+    expect(review()).toEqual(["count/1 in"]);
+    // Without count(1) the clauses of token/0 stand together.
+    write(FILE, interleaved("token.", "token.", "count(2)."));
+    expect(review()).toEqual(["count/1 in"]);
+  }, 90000);
+
+  test("asks only for the Elixir function whose interleaved clause changes", () => {
+    const source = (a: string, b: string) =>
+      `defmodule M do\n  def a(0), do: 0\n  def b(0), do: ${b}\n  def a(1), do: ${a}\n  def b(1), do: 1\n  def a(2), do: 2\nend\n`;
+    write("lib.ex", source("1", "0"));
+    for (const name of ["a", "b"])
+      write(
+        `.kb/requirements/REQ-${name}.md`,
+        requirement(`REQ-${name}`, `The ${name} answer must be a number.`),
+      );
+    write(
+      ".kb/symbols.yaml",
+      [
+        "symbols:",
+        ...["a", "b"].flatMap((name) => [
+          `  - id: SYM-elixir-${name}`,
+          `    title: M.${name}/1`,
+          "    sourceFile: lib.ex",
+          "    relationships:",
+          "      - type: implements",
+          `        target: REQ-${name}`,
+        ]),
+        "",
+      ].join("\n"),
+    );
+    git("add -A");
+    git('commit -m "elixir"');
+    write("lib.ex", source("11", "0"));
+    expect(review("lib.ex")).toEqual(["M.a/1 in"]);
+    write("lib.ex", source("1", "10"));
+    expect(review("lib.ex")).toEqual(["M.b/1 in"]);
   }, 90000);
 
   test("asks for review of both when an edit beside their shared rule removes its documentation", () => {

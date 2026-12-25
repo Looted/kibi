@@ -7,6 +7,7 @@ import {
   firmEditOwnCode,
   plainCommentOnlyEdit,
 } from "@getkibi/agent-core/firm-edit-review";
+import type { LineHolder } from "../../traceability/line-ownership.js";
 import {
   type ExtractedSymbol,
   isValueAndTypePair,
@@ -21,6 +22,11 @@ export type SymbolSpan = ExtractedSymbol["location"];
  */
 export type PairedSymbol = ExtractedSymbol & {
   readonly spans?: readonly SymbolSpan[];
+  /**
+   * Made of several clauses before or after the change: what it lost is read
+   * from the lines its clauses held before.
+   */
+  readonly deletionsFromBase?: true;
 };
 
 /** The declaration spans a symbol owns (its single location, or each half of a non-adjacent pair). */
@@ -28,6 +34,14 @@ export function symbolSpans(
   symbol: Pick<PairedSymbol, "location" | "spans">,
 ): readonly SymbolSpan[] {
   return symbol.spans ?? [symbol.location];
+}
+
+/** The lines a symbol covers, for `lineOwnership`. */
+export function pairedLines(symbol: PairedSymbol): LineHolder {
+  return {
+    spans: symbolSpans(symbol),
+    ...(symbol.clauses === undefined ? {} : { clauses: symbol.clauses }),
+  };
 }
 
 /**

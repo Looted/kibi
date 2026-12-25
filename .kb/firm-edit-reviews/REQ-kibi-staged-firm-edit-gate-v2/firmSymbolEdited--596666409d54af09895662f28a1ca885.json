@@ -4,10 +4,10 @@
   "sourceFile": "packages/cli/src/public/impact/firm-edit-gate.ts",
   "symbol": "firmSymbolEdited",
   "verdict": "keeps",
-  "note": "A removed line inside a predicate or constraint now counts even where another one's span lies around it, so the gate blocks more edits of firm code, never fewer.",
+  "note": "A change to a symbol's own lines, clause lines included, is still an edit of it; a line in another declaration's clause that only stands between its clauses is not inside it, as a nested declaration's line never was.",
   "statementHash": "sha256:2b24cdd35cd04e52f910d4bd4a3b42954c60033862cb29a25dfa331f919ce3a5",
-  "codeHash": "sha256:661dafb8fe6b270617887b38e26302071663129c93101056d4a728c378c4c707",
-  "startLine": 162,
-  "endLine": 200,
-  "recordedAt": "2026-12-25T17:57:07.150Z"
+  "codeHash": "sha256:98d988593885fded7e2889bd805bdbb6daca5c0690f86baac3f17a3d64773418",
+  "startLine": 164,
+  "endLine": 184,
+  "recordedAt": "2026-12-25T22:41:07.578Z"
 }

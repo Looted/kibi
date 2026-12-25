@@ -54,20 +54,26 @@ describe("declarationLocator and declarationSpanKey", () => {
   });
 });
 
-describe("declarationOwnText of Prolog clause groups", () => {
-  test("keeps the lines a predicate or constraint shares with another", () => {
-    const content = "a.\nb.\na.";
-    for (const nativeKind of ["predicate", "dcg_rule", "chr_constraint"]) {
-      const around = sym("a", 1, 3, { nativeKind });
-      const within = sym("b", 2, 2, { nativeKind });
-      expect(declarationOwnText(content, around, [around, within])).toContain(
-        "b",
-      );
-    }
-    // A test stays nested in its unit.
-    const unit = sym("u", 1, 3, { nativeKind: "plunit_unit" });
-    const inner = sym("b", 2, 2, { nativeKind: "plunit_test" });
-    expect(declarationOwnText(content, unit, [unit, inner])).not.toContain("b");
+describe("declarationOwnText of declarations made of clauses", () => {
+  const lines = (...at: number[]) =>
+    at.map((line) => ({ startLine: line, endLine: line }));
+  const own = (content: string, symbol: Sym, symbols: Sym[]) =>
+    declarationOwnText(content, symbol, symbols, "prolog").split(/\s+/);
+
+  test("leaves out clauses that stand between its own", () => {
+    const content = "a1.\nb1.\na2.\nb2.";
+    const a = sym("a", 1, 3, { clauses: lines(1, 3) });
+    const b = sym("b", 2, 4, { clauses: lines(2, 4) });
+    expect(own(content, a, [a, b])).toStrictEqual(["a1.", "a2."]);
+    expect(own(content, b, [a, b])).toStrictEqual(["b1.", "b2."]);
+  });
+
+  test("keeps a line between clauses with whoever's span holds it", () => {
+    const content = "a1.\n% note\na2.";
+    const a = sym("a", 1, 3, { clauses: lines(1, 3) });
+    const unit = sym("u", 1, 3);
+    expect(own(content, a, [a, unit])).toContain("note");
+    expect(own(content, unit, [a, unit])).toContain("note");
   });
 });
 

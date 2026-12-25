@@ -31,6 +31,7 @@ import {
   type DefinitionCandidate,
   type Omission,
   ancestorsOf,
+  clauseRanges,
   namedChildren,
   normalizeTypeText,
   splitQualified,
@@ -1333,8 +1334,8 @@ interface PrologGroup {
   readonly kind: SourceSymbolKind;
   readonly nativeKind: string;
   readonly nameNode: Node;
-  readonly first: Node;
-  last: Node;
+  /** Its clauses in file order: never empty. */
+  readonly clauses: [Node, ...Node[]];
   readonly containerName?: string;
 }
 
@@ -1400,7 +1401,7 @@ function collectPrologCandidates(
     const qualifiedName = `${prefix}${testName === undefined ? indicator : name}`;
     const existing = groups.get(qualifiedName);
     if (existing !== undefined) {
-      existing.last = node;
+      existing.clauses.push(node);
       return;
     }
     groups.set(qualifiedName, {
@@ -1416,8 +1417,7 @@ function collectPrologCandidates(
               ? "dcg_rule"
               : "predicate",
       nameNode: testName ?? head.nameNode,
-      first: node,
-      last: node,
+      clauses: [node],
       ...(unit === undefined ? {} : { containerName: unit.name }),
     });
   };
@@ -1481,14 +1481,23 @@ function collectPrologCandidates(
       reason: "prolog-test-unit-unclosed",
     });
   }
+  // A clause that is the first of any predicate starts at its PlDoc block,
+  // for every predicate it belongs to: a CHR rule with two heads has two.
+  const documented = new Map(
+    [...groups.values()].map(({ clauses: [first] }) => [
+      first.id,
+      rangeForNode(prologDocumentationStart(first)).startLine,
+    ]),
+  );
   const predicates = [...groups.values()].map((group): DefinitionCandidate => {
-    const start = rangeForNode(prologDocumentationStart(group.first));
-    const end = rangeForNode(group.last);
+    const first = group.clauses[0];
+    const start = rangeForNode(prologDocumentationStart(first));
+    const end = rangeForNode(group.clauses.at(-1) as Node);
     return {
       name: group.name,
       kind: group.kind,
       nativeKind: group.nativeKind,
-      definitionNode: group.first,
+      definitionNode: first,
       nameNode: group.nameNode,
       range: {
         startLine: start.startLine,
@@ -1498,6 +1507,13 @@ function collectPrologCandidates(
       },
       baseQualifiedName: group.qualifiedName,
       qualifiedName: group.qualifiedName,
+      ...clauseRanges(
+        group.clauses.map((clause) => ({
+          startLine:
+            documented.get(clause.id) ?? rangeForNode(clause).startLine,
+          endLine: rangeForNode(clause).endLine,
+        })),
+      ),
       ...(group.containerName === undefined
         ? {}
         : { containerName: group.containerName }),
@@ -2028,6 +2044,7 @@ function buildSymbol(candidate: DefinitionCandidate): SourceSymbolAnalysisV2 {
     qualifiedName: candidate.qualifiedName,
     nativeKind: candidate.nativeKind,
     nameRange: candidate.nameRange ?? rangeForNode(candidate.nameNode),
+    ...(candidate.clauses === undefined ? {} : { clauses: candidate.clauses }),
     ...(candidate.signature === undefined
       ? {}
       : { signature: candidate.signature }),
