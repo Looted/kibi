@@ -608,3 +608,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-fc9b882517f8
+  - type: assumes
+    from: SCEN-agent-plugin-portable-hooks-no-decision
+    to: FACT-agent-plugin-portable-hooks-would-decide
+    created_at: 2026-12-25T02:44:38.289Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-2b4c8616a4a1
+  - type: verified_by
+    from: SCEN-agent-plugin-portable-hooks-no-decision
+    to: TEST-agent-plugin-portable-hooks
+    created_at: 2026-12-25T02:44:38.361Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-da060e43e534

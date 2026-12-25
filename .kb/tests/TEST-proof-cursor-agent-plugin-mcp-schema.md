@@ -28,20 +28,20 @@ proof_contract:
     - CLAIM-C11A3CC44BD76748
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-fec207659fbef05abf3c4c4b
+    receipt_id: PR-7e61694618cdd921f3f89d9c
     test_id: TEST-proof-cursor-agent-plugin-mcp-schema
     scope: unit
     outcome: passed
-    code_snapshot: 0f118eb22ae607d264534c30fa29c7c1ee01c0cb95dd6f16c01f9dfd67f81f21
-    environment_hash: 8c28bfe97999f50f6b499d06d26c16ce63bd84a450e406e91985a733468b47c7
-    started_at: '2026-12-22T04:46:10.664Z'
-    finished_at: '2026-12-22T05:01:19.636Z'
-    artifact_digest: bac2d98bdfad91cc8297780e809697d4812632ec1ab4d987d5cd7062e5139058
-    contract_hash: 9cfc4894121d0389225793f869431340594bf110057a99129e35791c44cf6c36
-    binding_hash: b2094c5364611f38b952d7e783d7a3950b4eb95590a9cfd75630af055f219cf5
-    fingerprint: e23d636bab9539973b7126a8ff07fabd99659f05b27367181c0633e05c331c69
+    code_snapshot: 5e94f849ecec88379bf7db227c812f9bcdbb1df1938150da08071a26d0935fd6
+    environment_hash: 0cc9b1056827c082ba7fde13e12a6fc34fc4f1aaab90a190610d3107646ae956
+    started_at: '2026-12-25T02:43:35.887Z'
+    finished_at: '2026-12-25T02:43:37.141Z'
+    artifact_digest: ce30704905214d7fc692986bc1ab67f20e70dc7f1dccbc647ae53c7bec789483
+    contract_hash: 2a0888f0dd2e8ad84f4e96f4a45b0bd18e5975c37db6995ef99b76fd2a11e658
+    binding_hash: b96e98dba97e03bb29e0496f451efec4ec7f0aa82ef353b6ad267abbf0c5206f
+    fingerprint: 6f97ff2a3805c31c865cb47f9bbb3c82b01ae5b466ff59eac3d40d524b8447ab
     fingerprint_components:
-      contract: 9cfc4894121d0389225793f869431340594bf110057a99129e35791c44cf6c36
+      contract: 2a0888f0dd2e8ad84f4e96f4a45b0bd18e5975c37db6995ef99b76fd2a11e658
       integration: 41d3ed0ab7afab1838edccfd3c24450bd77214cd1a41cdc82378e69a99b2e84f
       command: 7c365191a875641a88c83d96feedbb95a8c54007a2602b1eaa2e7742d2ae0e24
       bindings: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
@@ -72,18 +72,18 @@ proof_receipts:
         path: /$schema
       model:
         members:
-          - https://agent-plugins.org/schemas/1.0.0/mcp.schema.json
-    certificate_digest: f1a12b27ef860369839df9ec22ba2ff54f933882b796245a77946b0139f41f4d
+          - https://agent-plugins.org/schemas/1.1.0/mcp.schema.json
+    certificate_digest: 668e3faf9202cf2617c13fa7e4707be382a22b5ec8f949c5ecf648e14cd09410
     claim_bindings:
-      - claim_key: CLAIM-3CFB86CAE4410F0A
-        requirement_id: REQ-cursor-agent-plugin-package
-        fact_id: FACT-agent-plugin-mcp-schema
+      - claim_key: CLAIM-C11A3CC44BD76748
+        requirement_id: REQ-cursor-agent-plugin-package-v2
+        fact_id: FACT-agent-plugin-mcp-schema-v2
         binding: derived
         scope: source
         obligation:
           kind: set_relation
           members:
-            - https://agent-plugins.org/schemas/1.0.0/mcp.schema.json
+            - https://agent-plugins.org/schemas/1.1.0/mcp.schema.json
           operator: eq
 ---
 Reads /$schema from packages/cursor/agent-plugin/mcp.json. Kibi re-reads the same file when it ingests the certificate, so the claim stays proved only while the file still matches.
