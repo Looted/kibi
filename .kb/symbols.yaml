@@ -70996,7 +70996,7 @@ symbols:
       - type: covered_by
         target: TEST-kibi-tree-sitter-language-packs
       - type: implements
-        target: REQ-kibi-tree-sitter-language-packs
+        target: REQ-kibi-generated-source-files
   - id: SYM-code-languages-plugin-reference-language
     title: pluginReferenceLanguage
     status: active
@@ -72161,7 +72161,7 @@ symbols:
       - type: covered_by
         target: TEST-kibi-tree-sitter-language-packs
       - type: implements
-        target: REQ-kibi-tree-sitter-language-packs
+        target: REQ-kibi-generated-source-files
   - id: SYM-extractor-tree-sitter-worker-pool-analyze
     title: TreeSitterWorkerPool.analyze
     sourceFile: packages/plugin-treesitter/src/extractor.ts
@@ -72272,4 +72272,4 @@ symbols:
       - type: covered_by
         target: TEST-kibi-tree-sitter-language-packs
       - type: implements
-        target: REQ-kibi-tree-sitter-language-packs
+        target: REQ-kibi-generated-source-files

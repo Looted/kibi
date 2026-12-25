@@ -734,3 +734,45 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-cde1b029b8e8
+  - type: constrains
+    from: REQ-kibi-generated-source-files
+    to: FACT-SUBJECT-KIBI-TREE-SITTER-LANGUAGE-PACKS
+    created_at: 2026-12-25T21:22:55.764Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-2273b6457631
+  - type: requires_property
+    from: REQ-kibi-generated-source-files
+    to: FACT-kibi-tree-sitter-language-packs-generated-not-counted
+    created_at: 2026-12-25T21:22:55.798Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-cbcd861203a9
+  - type: requires_property
+    from: REQ-kibi-generated-source-files
+    to: FACT-kibi-tree-sitter-language-packs-generated-gate-exempt
+    created_at: 2026-12-25T21:22:55.827Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-e8bdb5aeea5d
+  - type: requires_property
+    from: REQ-kibi-generated-source-files
+    to: FACT-kibi-tree-sitter-language-packs-generated-paths-config
+    created_at: 2026-12-25T21:22:55.848Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-30eb200c734a
+  - type: specified_by
+    from: REQ-kibi-generated-source-files
+    to: SCEN-kibi-tree-sitter-language-packs
+    created_at: 2026-12-25T21:22:55.871Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-c249e6af8b65
+  - type: specified_by
+    from: REQ-kibi-generated-source-files
+    to: SCEN-NEG-kibi-generated-source-files-NEGATED
+    created_at: 2026-12-25T21:34:50.900Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-ffb97247ae52

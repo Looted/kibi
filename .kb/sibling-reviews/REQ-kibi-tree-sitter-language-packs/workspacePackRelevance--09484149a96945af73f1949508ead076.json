@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-tree-sitter-language-packs",
+  "sourceFile": "packages/agent-core/src/source-languages.ts",
+  "symbol": "workspacePackRelevance",
+  "verdict": "holds",
+  "testId": "TEST-kibi-tree-sitter-language-packs",
+  "note": "Marks only generated files and the referenced ones, so every hand-written source still counts toward the pack doctor names.",
+  "statementHash": "sha256:42318ef1ad12f4765bd75477472e99b650d0377050fbb011441c49000a8bb142",
+  "codeHash": "sha256:dccb3c498a47c0d9be0f9b17b327f065a5c795d897d32fa45d5980fb8a29bd5a",
+  "recordedAt": "2026-12-25T21:35:07.069Z"
+}
