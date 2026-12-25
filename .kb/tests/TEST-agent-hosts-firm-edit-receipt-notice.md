@@ -24,15 +24,15 @@ proof_contract:
   success_policy: all_required_first_attempt
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-92dfde6faa44cd84033c9f23
+    receipt_id: PR-88b829b3c5170fabae0e5e71
     test_id: TEST-agent-hosts-firm-edit-receipt-notice
     scope: end_to_end
     outcome: passed
-    code_snapshot: 83c2aec47ca624c56bf3b7e22ff16b8d3f514f893ad8b80690cfc1eb23eca587
+    code_snapshot: 07a169a292bfeb62d10822de07e303110bbd62810d2ee870fe772a9c32683ae3
     environment_hash: 0cc9b1056827c082ba7fde13e12a6fc34fc4f1aaab90a190610d3107646ae956
-    started_at: '2026-12-25T07:30:31.863Z'
-    finished_at: '2026-12-25T07:30:40.613Z'
-    artifact_digest: 3659901622d9bb5ffa917e45f2e6364fcd2f52e2c581f4d2679cf6128321aff2
+    started_at: '2026-12-25T08:09:56.853Z'
+    finished_at: '2026-12-25T08:10:05.435Z'
+    artifact_digest: 429e0451914bcd1686b72ec65d8ce8884e12849d1cec58151f6997bc337b3487
     contract_hash: 2f115ac7b5e77bc1b5569d42c92b4ee607aca6025ae0f3178139e06077da85b5
     binding_hash: dcecdd65ad65fc81aaa75c055c4a2d40fdacdb3d28b59dc329602214dccfa406
     fingerprint: 95869d0a2e0f6ae4b35a44ec9b9a2035a10e61a2b9b58cb40917b89117bc9185

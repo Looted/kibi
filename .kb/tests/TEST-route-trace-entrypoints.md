@@ -22,15 +22,15 @@ id: TEST-route-trace-entrypoints
 type: test
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-24ee1187256295f9ad2fd534
+    receipt_id: PR-ef2ee0400a32d0829d71f148
     test_id: TEST-route-trace-entrypoints
     scope: end_to_end
     outcome: passed
-    code_snapshot: 83c2aec47ca624c56bf3b7e22ff16b8d3f514f893ad8b80690cfc1eb23eca587
+    code_snapshot: 07a169a292bfeb62d10822de07e303110bbd62810d2ee870fe772a9c32683ae3
     environment_hash: 0cc9b1056827c082ba7fde13e12a6fc34fc4f1aaab90a190610d3107646ae956
-    started_at: '2026-12-25T07:43:27.294Z'
-    finished_at: '2026-12-25T07:43:27.967Z'
-    artifact_digest: 2adfa2766469f781b125b3f8578ddc2455237fea162024d60da6f8016b7df151
+    started_at: '2026-12-25T08:22:40.039Z'
+    finished_at: '2026-12-25T08:22:40.485Z'
+    artifact_digest: 83e7eb0a8f3dc999979ec374703b1ccdc56da11a2d2837c74ee59e2e8112b084
     contract_hash: 54ee9931e39fe618ef3d9e7d515b6bb9be2040f96b737acdc0292b97a8910c80
     binding_hash: ebe01204c9c16ad807bfb457a3a96d9d0470a5d8fa6fd4cef14e64c61c6ef49f
     fingerprint: 69e23ea91e17eeaded0eb60998d711ea312d689562b1894de3d71b5c92f6f65a

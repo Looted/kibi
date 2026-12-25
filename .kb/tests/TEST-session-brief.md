@@ -20,15 +20,15 @@ id: TEST-session-brief
 type: test
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-47a032fc8ec41d1740e3bc47
+    receipt_id: PR-dcbb7501ef5798c8ae6ac8c8
     test_id: TEST-session-brief
     scope: end_to_end
     outcome: passed
-    code_snapshot: 83c2aec47ca624c56bf3b7e22ff16b8d3f514f893ad8b80690cfc1eb23eca587
+    code_snapshot: 07a169a292bfeb62d10822de07e303110bbd62810d2ee870fe772a9c32683ae3
     environment_hash: 0cc9b1056827c082ba7fde13e12a6fc34fc4f1aaab90a190610d3107646ae956
-    started_at: '2026-12-25T07:43:43.685Z'
-    finished_at: '2026-12-25T07:43:52.296Z'
-    artifact_digest: b8e7718df2e52e1c9c987ee46af553f5812471ec897dc16218cc34d9e49b55ca
+    started_at: '2026-12-25T08:22:55.193Z'
+    finished_at: '2026-12-25T08:23:03.396Z'
+    artifact_digest: 15b75dc0558125437b2a644a0e188bc2f9c136dfd4a4efb1d68b7d7c4e8d1ddf
     contract_hash: 0985abde36a4ebb411e5c2cee7e525163ab7063bc98cf3aea9d2cb34dde4b6ff
     binding_hash: 1841877e6132f1fa0b6ddf0fc3f1c1f13ddb68f28a4ff453a982cf3b4f30202c
     fingerprint: 5bf07a0398005f5a2222dad5847319d4d40c14f32fb87ad67a2392b2d4d36e69
