@@ -21,6 +21,9 @@ async function workspacePluginOffers(
 ): Promise<readonly PluginOffer[]> {
   if (!existsSync(path.join(workspaceRoot, ".kb", "manifest.json"))) return [];
   const files = trackedFiles(workspaceRoot);
+  // rationale: without the listing the fit rules below throw and are caught,
+  // so this only says so sooner.
+  // Stryker disable next-line ConditionalExpression
   if (files === null) return [];
   try {
     return await pluginOffers(

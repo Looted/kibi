@@ -8,6 +8,7 @@ import {
   readFileSync,
   readdirSync,
   realpathSync,
+  renameSync,
   rmSync,
   symlinkSync,
   writeFileSync,
@@ -425,6 +426,24 @@ describe("the installed Kibi release", () => {
     spawnSync("git", ["init", "-q", "-b", "main"], { cwd: inner });
     spawnSync("git", ["add", "."], { cwd: inner });
     expect(releaseOf(inner, inner)).toBe("unknown");
+  });
+
+  test("is read where the Git directory is kept elsewhere", () => {
+    const elsewhere = `${root}.git`;
+    renameSync(path.join(root, ".git"), elsewhere);
+    write(CORE, manifest("2026.6.0"));
+    process.env.GIT_DIR = elsewhere;
+    process.env.GIT_WORK_TREE = root;
+    try {
+      expect(pluginOfferSessionNote(root)).not.toBeNull();
+      expect(readdirSync(path.join(elsewhere, "kibi/plugin-offer"))).toEqual([
+        "2026.6.0",
+      ]);
+    } finally {
+      Reflect.deleteProperty(process.env, "GIT_DIR");
+      Reflect.deleteProperty(process.env, "GIT_WORK_TREE");
+      rmSync(elsewhere, { recursive: true, force: true });
+    }
   });
 
   test("ignores a manifest that names no release", () => {

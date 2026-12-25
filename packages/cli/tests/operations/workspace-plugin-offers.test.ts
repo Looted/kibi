@@ -77,6 +77,27 @@ describe("plugin offers of a workspace", () => {
     );
   });
 
+  test("keep the whole reason of every other plugin", async () => {
+    const docs = Object.fromEntries(
+      ["a", "b", "c", "d", "e"].map((name) => [`docs/${name}.md`, "# x\n"]),
+    );
+    const { notices } = await workspacePluginOfferReport(
+      project({ ...KIBI, ...docs }),
+    );
+    expect(
+      notices.find((notice) => notice.package === "@getkibi/plugin-jev")
+        ?.reason,
+    ).toContain("when that key is not set");
+  });
+
+  test("are empty without a manifest in the knowledge base folder", async () => {
+    const root = project({ ".kb/config.json": "{}\n", "src/Button.tsx": "" });
+    expect(await workspacePluginOfferReport(root)).toEqual({
+      notices: [],
+      note: null,
+    });
+  });
+
   test("are empty outside Kibi, without Git and when a read fails", async () => {
     const nothing = { notices: [], note: null };
     expect(
