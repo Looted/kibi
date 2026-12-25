@@ -91,7 +91,7 @@ describe("language tables", () => {
       "Python",
       "SWI-Prolog",
     ]);
-    const packsReading = (file: string) =>
+    const packsReading = (file: string): string[] =>
       PLUGIN_LANGUAGE_PACKS.filter((language) =>
         language.pattern.test(file),
       ).map((language) => language.pack);
