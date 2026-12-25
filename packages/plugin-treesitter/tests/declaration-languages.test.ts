@@ -174,6 +174,35 @@ describe("declarations of the languages read by name and position", () => {
     assert.deepEqual(findings(result), []);
   });
 
+  it("reads Lua functions by the table they are stored in and reports computed keys", async () => {
+    const result = await read("lua/sample.lua");
+    assert.deepEqual(declared(result), [
+      "function globalFn",
+      "function localFn",
+      "function nested",
+      "function M.f",
+      "method M.g",
+      "function M.sub.h",
+      "function M.assigned",
+      "function M.sub.assigned2",
+      "function M.static",
+      "function assignedGlobal",
+      "function assignedLocal",
+      "function T.inline",
+      "function T.nested.deep",
+      "function T.keyed",
+      "function M.opts.on_attach",
+      "function M.other",
+      "function cond",
+      "function exported",
+    ]);
+    assert.deepEqual(findings(result), [
+      "LUA_COMPUTED_FUNCTION_UNAVAILABLE@8",
+      "LUA_COMPUTED_FUNCTION_UNAVAILABLE@19",
+      "LUA_COMPUTED_FUNCTION_UNAVAILABLE@24",
+    ]);
+  });
+
   it("reads Scala definitions, companions, givens and extension methods", async () => {
     const result = await read("scala/Sample.scala");
     assert.deepEqual(declared(result), [
@@ -223,6 +252,51 @@ describe("declarations of the languages read by name and position", () => {
     ]);
     assert.deepEqual(findings(result), []);
   });
+
+  it("reads Elixir modules and functions by name and arity and reports unquoted definitions", async () => {
+    const result = await read("elixir/sample.ex");
+    assert.deepEqual(declared(result), [
+      "class Acme.Accounts",
+      "type Acme.Accounts.__struct__",
+      "function Acme.Accounts.is_positive/1",
+      "function Acme.Accounts.get/1",
+      "function Acme.Accounts.list/0",
+      "function Acme.Accounts.list/1",
+      "function Acme.Accounts.lookup/1",
+      "function Acme.Accounts.+/2",
+      "function Acme.Accounts.-/1",
+      "function Acme.Accounts.helper/0",
+      "function Acme.Accounts.size/1",
+      "function Acme.Accounts.__using__/1",
+      "class Acme.Accounts.Inner",
+      "function Acme.Accounts.Inner.x/0",
+      "function Acme.Accounts.test_only/0",
+      "class String.Chars.Acme.Accounts",
+      "function String.Chars.Acme.Accounts.to_string/1",
+      "class Jason.Encoder.Acme.Accounts",
+      "function Jason.Encoder.Acme.Accounts.encode/2",
+      "class Acme.Error",
+      "type Acme.Error.__struct__",
+      "function Acme.Error.__using__/1",
+      "class :legacy",
+      "interface Size",
+      "function Size.size/1",
+      "class Size.Map",
+      "function Size.Map.size/1",
+      "class Size.List",
+      "class Size.Tuple",
+      "function Size.List.size/1",
+      "function Size.Tuple.size/1",
+    ]);
+    assert.deepEqual(findings(result), [
+      "ELIXIR_INJECTED_DEFINITIONS_UNAVAILABLE@27",
+      "ELIXIR_DYNAMIC_DEFINITION_UNAVAILABLE@33",
+      "ELIXIR_DYNAMIC_DEFINITION_UNAVAILABLE@34",
+      "ELIXIR_DYNAMIC_DEFINITION_UNAVAILABLE@35",
+      "ELIXIR_DYNAMIC_DEFINITION_UNAVAILABLE@36",
+      "ELIXIR_DYNAMIC_DEFINITION_UNAVAILABLE@40",
+    ]);
+  });
 });
 
 describe("what the declaration languages leave out", () => {
@@ -230,6 +304,8 @@ describe("what the declaration languages leave out", () => {
     const sources = {
       "a.dart": "void outer() { void inner() {} var v = 1; }\n",
       "a.scala": "def outer() = { class Local; def inner = 1; val v = 1 }\n",
+      "a.lua":
+        "function outer(p)\n  local t, u = {}\n  local x = function() end\n  t.a = function() end\n  u.b = function() end\n  p.c = function() end\n  self.d = function() end\n  function t.e() end\n  for k, v in pairs(p) do v.f = function() end; k[x] = function() end end\n  for i = 1, 2 do i.g = function() end end\n  local r = { h = function() end, [p] = function() end }\n  rawset(t, p, function() end)\n  return { z = function() end }\nend\n",
     };
     for (const [path, content] of Object.entries(sources)) {
       const result = await analyze(path, content);
@@ -239,6 +315,92 @@ describe("what the declaration languages leave out", () => {
         path,
       );
     }
+  });
+
+  it("reports no declaration local to an Elixir function body", async () => {
+    const result = await analyze(
+      "a.ex",
+      "defmodule M do\n  def outer(x) do\n    inner = fn y -> y end\n    inner.(x)\n  end\nend\n",
+    );
+    assert.deepEqual(declared(result), ["class M", "function M.outer/1"]);
+  });
+
+  it("reports what a Lua function declares for the whole file", async () => {
+    const lua = await analyze(
+      "a.lua",
+      "function setup()\n  function M.f() end\n  M.g = function() end\n  G = function() end\n  local x = function() hidden = {} end\n  function hidden.h() end\n  rawset(M, name, function() end)\nend\n",
+    );
+    assert.deepEqual(declared(lua), [
+      "function setup",
+      "function M.f",
+      "function M.g",
+      "function G",
+      "function hidden.h",
+    ]);
+    assert.deepEqual(findings(lua), ["LUA_COMPUTED_FUNCTION_UNAVAILABLE@7"]);
+  });
+
+  it("reads Elixir types and callbacks by name and arity", async () => {
+    const result = await analyze(
+      "a.ex",
+      [
+        "defmodule M do",
+        '  @typedoc "t"',
+        "  @type t :: any",
+        "  @type t(a) :: [a]",
+        "  @typep p :: t",
+        "  @opaque o :: t",
+        "  @callback run(t) :: :ok when t: term",
+        "  @callback run(t, t) :: :ok",
+        "  @macrocallback m(t) :: Macro.t()",
+        "  @optional_callbacks run: 1",
+        "  @type",
+        "end",
+        "",
+      ].join("\n"),
+    );
+    assert.deepEqual(declared(result), [
+      "class M",
+      "type M.type:t/0",
+      "type M.type:t/1",
+      "type M.type:p/0",
+      "type M.type:o/0",
+      "function M.callback:run/1",
+      "function M.callback:run/2",
+      "function M.callback:m/1",
+    ]);
+    assert.equal(result.symbols[1]?.startLine, 2);
+    assert.deepEqual(findings(result), []);
+  });
+
+  it("names the place of every Elixir name that is only known at run time", async () => {
+    const result = await analyze(
+      "a.ex",
+      [
+        "defmodule M do",
+        "  @type unquote(n)() :: any",
+        "  @callback unquote(n)(x) :: any",
+        "  defimpl unquote(p), for: Map do",
+        "  end",
+        "  defimpl P, for: unquote(t) do",
+        "  end",
+        "  defimpl P, for: [Map, @types] do",
+        "  end",
+        "  Module.create(name, quoted, env)",
+        "end",
+        "",
+      ].join("\n"),
+    );
+    assert.equal(result.status, "partial");
+    assert.deepEqual(declared(result), ["class M"]);
+    assert.deepEqual(findings(result), [
+      "ELIXIR_DYNAMIC_DEFINITION_UNAVAILABLE@2",
+      "ELIXIR_DYNAMIC_DEFINITION_UNAVAILABLE@3",
+      "ELIXIR_DYNAMIC_DEFINITION_UNAVAILABLE@4",
+      "ELIXIR_DYNAMIC_DEFINITION_UNAVAILABLE@6",
+      "ELIXIR_DYNAMIC_DEFINITION_UNAVAILABLE@8",
+      "ELIXIR_DYNAMIC_DEFINITION_UNAVAILABLE@10",
+    ]);
   });
 
   it("names nothing whose container error recovery lost", async () => {
@@ -270,12 +432,136 @@ describe("what the declaration languages leave out", () => {
     assert.deepEqual(declared(result), ["function kept"]);
   });
 
+  it("spans every clause of an Elixir function from its documentation", async () => {
+    const result = await analyze(
+      "m.ex",
+      'defmodule M do\n  @doc "d"\n  # note\n  @spec f(any) :: any\n  def f(1), do: 1\n\n  def f(x), do: x\nend\n',
+    );
+    const f = result.symbols.find((item) => item.qualifiedName === "M.f/1");
+    assert.deepEqual([f?.startLine, f?.endLine], [2, 7]);
+  });
+
   it("spans a Dart function's body, not only its signature", async () => {
     const result = await analyze("a.dart", "int f() {\n  return 1;\n}\n");
     assert.deepEqual(
       result.symbols.map((item) => [item.startLine, item.endLine]),
       [[1, 3]],
     );
+  });
+
+  it("names no Lua table field whose table has no name of its own", async () => {
+    const result = await analyze(
+      "m.lua",
+      [
+        "list = { { positional = function() end } }",
+        "setup({ nested = { callback = function() end } })",
+        "M[key] = { computed = function() end }",
+        "local x = y or { fallback = function() end }",
+        "for i = 1, 2 do local t = { [i] = function() end } end",
+        "factory().made = function() end",
+        "for _ in next, { looped = function() end } do end",
+        "",
+      ].join("\n"),
+    );
+    assert.deepEqual(declared(result), []);
+  });
+
+  it("reads Elixir module names and operator heads as written", async () => {
+    const result = await analyze(
+      "m.ex",
+      [
+        'defmodule :"Elixir.Quoted" do',
+        "  def (a ++ b), do: a",
+        "  defmodule __MODULE__.Inner do",
+        "  end",
+        "end",
+        'defmodule :"built#{1}" do',
+        "end",
+        "defmodule __MODULE__.Nowhere do",
+        "end",
+        "",
+      ].join("\n"),
+    );
+    assert.deepEqual(declared(result), [
+      'class :"Elixir.Quoted"',
+      'function :"Elixir.Quoted".++/2',
+      'class :"Elixir.Quoted".Inner',
+    ]);
+    assert.deepEqual(findings(result), [
+      "ELIXIR_DYNAMIC_DEFINITION_UNAVAILABLE@6",
+      "ELIXIR_DYNAMIC_DEFINITION_UNAVAILABLE@8",
+    ]);
+  });
+
+  it("asks what each Lua function binds itself, not the functions in it", async () => {
+    const result = await analyze(
+      "m.lua",
+      [
+        "function outer()",
+        "  local function inner() local Shared = {} end",
+        "  Shared.kept = function() end",
+        "  do local blocked = {} end",
+        "  blocked.dropped = function() end",
+        "  inner.dropped = function() end",
+        "  for index in pairs(t) do index.dropped = function() end end",
+        "end",
+        "",
+      ].join("\n"),
+    );
+    assert.deepEqual(declared(result), [
+      "function outer",
+      "function Shared.kept",
+    ]);
+  });
+
+  it("reads a long Lua function of many declarations in time", async () => {
+    const body = Array.from(
+      { length: 2000 },
+      (_, i) => `local v${i} = 1\nM.f${i} = function() end\n`,
+    ).join("");
+    const result = await analyze("m.lua", `function setup()\n${body}end\n`);
+    assert.equal(result.status, "ok");
+    assert.equal(result.symbols.length, 2001);
+  });
+
+  it("keeps whole Lua and Elixir names after a byte-order mark and CRLF", async () => {
+    for (const [path, content, expected] of [
+      [
+        "m.lua",
+        "\uFEFFfunction M.ünï:método()\r\nend\r\n",
+        ["method M.ünï.método"],
+      ],
+      [
+        "m.ex",
+        '\uFEFFdefmodule M do\r\n  @doc "é"\r\n  def naïve?(x), do: x\r\nend\r\n',
+        ["class M", "function M.naïve?/1"],
+      ],
+    ] as const) {
+      const result = await analyze(path, content);
+      assert.deepEqual(declared(result), expected, path);
+      assert.deepEqual(findings(result), [], path);
+    }
+  });
+
+  it("passes over Elixir definition macros that name nothing readable", async () => {
+    const result = await analyze(
+      "m.ex",
+      [
+        "defmodule M do",
+        "  defmodule do",
+        "  end",
+        "  def()",
+        '  def "quoted", do: 1',
+        "  quote do",
+        "    def injected, do: 1",
+        "  end",
+        "  defimpl unquote(protocol), for: Map do",
+        "  end",
+        "end",
+        "",
+      ].join("\n"),
+    );
+    assert.deepEqual(declared(result), ["class M"]);
   });
 });
 

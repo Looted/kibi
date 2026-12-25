@@ -435,6 +435,34 @@
       "packVersion": "1.0.0"
     },
     {
+      "id": "lua",
+      "extensions": [".lua"],
+      "aliases": ["lua"],
+      "package": "@tree-sitter-grammars/tree-sitter-lua",
+      "version": "0.4.1",
+      "gitCommit": "816840c592ab973500ae9750763c707b447e7fef",
+      "sourceUrl": "https://github.com/tree-sitter-grammars/tree-sitter-lua/tree/816840c592ab973500ae9750763c707b447e7fef",
+      "npmTarball": "https://registry.npmjs.org/@tree-sitter-grammars/tree-sitter-lua/-/tree-sitter-lua-0.4.1.tgz",
+      "npmIntegrity": "sha512-EwagFaU6ZveVk18/Y8qUhZkkiBKnQ7dSCHbm//TUroLVKy3i1rOYGy/cNHtSkAb1eDvS1HhCLybH2S541Cya/g==",
+      "license": "MIT",
+      "scanner": {
+        "present": true,
+        "path": "src/scanner.c",
+        "license": "MIT"
+      },
+      "parserAbi": 15,
+      "asset": "tree-sitter-lua.wasm",
+      "assetBytes": 49488,
+      "assetSha256": "6d95607fc7d78964cfdf065ccb1ba76be5ed217c5ec0d0a3cace13c59fa1ae43",
+      "query": "assets/queries/lua.scm",
+      "querySource": "Definitions of the package's queries/tags.scm, extended by Kibi; no references",
+      "queryBytes": 425,
+      "querySha256": "3521e6238e0ec1406c9078af8c991673de86b7f84fef5c3450d0f4392f3356d1",
+      "assetSource": "tree-sitter-lua.wasm inside the pinned npm tarball",
+      "pack": "@getkibi/lang-lua",
+      "packVersion": "1.0.0"
+    },
+    {
       "id": "scala",
       "extensions": [".scala", ".sc"],
       "aliases": ["scala"],
@@ -460,6 +488,34 @@
       "querySha256": "d15f9fea82af2e9df4ef9f9dcb971025e924f2c004cd6a518acbbbf9be8a98fb",
       "assetSource": "built with tree-sitter-cli 0.26.7 (`tree-sitter build --wasm`) from the pinned crate",
       "pack": "@getkibi/lang-scala",
+      "packVersion": "1.0.0"
+    },
+    {
+      "id": "elixir",
+      "extensions": [".ex", ".exs"],
+      "aliases": ["elixir"],
+      "package": "tree-sitter-elixir",
+      "version": "0.3.5",
+      "gitCommit": "e2d9e6e0e76b0c436fa48a0b8c32a031d0cbdf49",
+      "sourceUrl": "https://github.com/elixir-lang/tree-sitter-elixir/tree/e2d9e6e0e76b0c436fa48a0b8c32a031d0cbdf49",
+      "npmTarball": "https://registry.npmjs.org/tree-sitter-elixir/-/tree-sitter-elixir-0.3.5.tgz",
+      "npmIntegrity": "sha512-xozQMvYK0aSolcQZAx2d84Xe/YMWFuRPYFlLVxO01bM2GITh5jyiIp0TqPCQa8754UzRAI7A83hZmfiYub5TZQ==",
+      "license": "Apache-2.0",
+      "scanner": {
+        "present": true,
+        "path": "src/scanner.c",
+        "license": "Apache-2.0"
+      },
+      "parserAbi": 14,
+      "asset": "tree-sitter-elixir.wasm",
+      "assetBytes": 1412267,
+      "assetSha256": "ed99093c548c12d43f7e337fd3440e9e2daa2ec671a5e29aadb6c6dcb2232a62",
+      "query": "assets/queries/elixir.scm",
+      "querySource": "Kibi-authored module query; the analyzer reads definitions from the whole tree",
+      "queryBytes": 282,
+      "querySha256": "b6fd9a95cd364dc0210f17f6ad8ed5b4bb7e4e321d57c51b77288b7b6edb6a20",
+      "assetSource": "tree-sitter-elixir.wasm inside the pinned npm tarball",
+      "pack": "@getkibi/lang-elixir",
       "packVersion": "1.0.0"
     },
     {

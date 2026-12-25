@@ -201,7 +201,17 @@
     {
       "spdxElementId": "SPDXRef-KibiPluginTreeSitter",
       "relationshipType": "CONTAINS",
+      "relatedSpdxElement": "SPDXRef-treesitterlua-041"
+    },
+    {
+      "spdxElementId": "SPDXRef-KibiPluginTreeSitter",
+      "relationshipType": "CONTAINS",
       "relatedSpdxElement": "SPDXRef-treesitterscala-02615"
+    },
+    {
+      "spdxElementId": "SPDXRef-KibiPluginTreeSitter",
+      "relationshipType": "CONTAINS",
+      "relatedSpdxElement": "SPDXRef-treesitterelixir-035"
     },
     {
       "spdxElementId": "SPDXRef-KibiPluginTreeSitter",

@@ -71150,3 +71150,45 @@ symbols:
         target: TEST-source-analysis-v2-contract
       - type: implements
         target: REQ-declaration-symbols
+  - id: SYM-declarations-elixir-collect-elixir-candidates
+    title: collectElixirCandidates
+    status: active
+    sourceFile: packages/plugin-treesitter/src/declarations-elixir.ts
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T13:16:44.609Z
+    relationships:
+      - type: covered_by
+        target: TEST-source-analysis-v2-contract
+      - type: implements
+        target: REQ-declaration-symbol-names
+      - type: implements
+        target: REQ-declaration-symbols
+  - id: SYM-declarations-lua-omission
+    title: luaOmission
+    status: active
+    sourceFile: packages/plugin-treesitter/src/declarations.ts
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T13:16:48.271Z
+    relationships:
+      - type: covered_by
+        target: TEST-source-analysis-v2-contract
+      - type: implements
+        target: REQ-declaration-symbol-names
+  - id: SYM-syntax-definition-candidate
+    title: DefinitionCandidate
+    status: active
+    sourceFile: packages/plugin-treesitter/src/syntax.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T13:16:51.502Z
+  - id: SYM-syntax-omission
+    title: Omission
+    status: active
+    sourceFile: packages/plugin-treesitter/src/syntax.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T13:16:54.910Z

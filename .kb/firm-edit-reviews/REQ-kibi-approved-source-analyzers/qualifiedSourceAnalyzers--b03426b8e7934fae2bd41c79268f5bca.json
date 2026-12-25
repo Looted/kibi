@@ -4,10 +4,10 @@
   "sourceFile": "packages/cli/src/plugins/approved-source-analyzers.generated.ts",
   "symbol": "qualifiedSourceAnalyzers",
   "verdict": "keeps",
-  "note": "Regenerated hashes for the rebuilt Kotlin grammar catalog entry; only release-qualified installed files still match the approval.",
+  "note": "Regenerated hashes for the plugin with the Lua and Elixir readers; only release-qualified installed files match the approval, and the deadline handling is unchanged.",
   "statementHash": "sha256:0e292e9e37e185c701bafe608c6aacea467e0f894951a88b429bd879e18b2c33",
-  "codeHash": "sha256:5af3507075a54623381e94fde11af764af9ba2a6738cd9a693fc48bcf5356cb4",
+  "codeHash": "sha256:95ca71b2ec8e5931e97802ba0bcf03f9f634294a633203a348273babeb181028",
   "startLine": 3,
-  "endLine": 120,
-  "recordedAt": "2026-12-25T12:36:39.556Z"
+  "endLine": 126,
+  "recordedAt": "2026-12-25T13:17:01.677Z"
 }

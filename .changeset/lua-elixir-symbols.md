@@ -1,0 +1,10 @@
+---
+"@getkibi/plugin-treesitter": minor
+"@getkibi/cli": minor
+---
+
+<!-- release: new -->
+
+**Symbols for Lua and Elixir.** `@getkibi/plugin-treesitter` now reads symbols in `.lua`, `.ex` and `.exs` files. Install the language's new `@getkibi/lang-*` grammar pack next to the plugin; `kibi doctor` and `kibi init` name it for a project that tracks such files. <!-- test: packages/cli/tests/plugins/language-pack-suggestion.test.ts::suggests the plugin for symbols alone in a language it cannot prove --> <!-- test: packages/plugin-treesitter/tests/declaration-languages.test.ts::reads Lua functions by the table they are stored in and reports computed keys --> <!-- test: packages/plugin-treesitter/tests/declaration-languages.test.ts::reads Elixir modules and functions by name and arity and reports unquoted definitions -->
+
+Technical summary: each new pack is data only and the plugin holds the queries. Nothing local to a function body is a symbol. <!-- test: packages/plugin-treesitter/tests/declaration-languages.test.ts::reports no declaration local to a function body --> A global or module function that a Lua function defines is not local to it and is reported. <!-- test: packages/plugin-treesitter/tests/declaration-languages.test.ts::reports what a Lua function declares for the whole file --> Elixir clauses with one module, name and arity are one symbol. <!-- test: packages/plugin-treesitter/tests/declaration-languages.test.ts::spans every clause of an Elixir function from its documentation --> Elixir types and callbacks are symbols. <!-- test: packages/plugin-treesitter/tests/declaration-languages.test.ts::reads Elixir types and callbacks by name and arity --> Where Lua or Elixir code declares a name that is only known at run time, the file is reported as partly analyzed with the place. <!-- test: packages/plugin-treesitter/tests/declaration-languages.test.ts::names the place of every Elixir name that is only known at run time --> Source proofs do not read any of these languages.

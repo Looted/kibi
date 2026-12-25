@@ -1,5 +1,32 @@
 // Syntax-tree helpers shared by the analysis worker and the declaration readers.
+import type {
+  SourceAnalysisRangeV2,
+  SourceSymbolKind,
+} from "@getkibi/plugin-sdk";
 import type { Node } from "web-tree-sitter";
+
+export interface DefinitionCandidate {
+  readonly name: string;
+  readonly kind: SourceSymbolKind;
+  readonly nativeKind: string;
+  readonly definitionNode: Node;
+  readonly nameNode: Node;
+  readonly nameRange?: SourceAnalysisRangeV2;
+  /** Span when it differs from definitionNode, e.g. all clauses of a Prolog predicate. */
+  readonly range?: SourceAnalysisRangeV2;
+  readonly baseQualifiedName: string;
+  readonly qualifiedName: string;
+  readonly signature?: string;
+  readonly containerName?: string;
+  readonly isDefinition: boolean;
+}
+
+export interface Omission {
+  readonly node: Node;
+  readonly code: string;
+  readonly message: string;
+  readonly reason: string;
+}
 
 export function namedChildren(node: Node): Node[] {
   const children: Node[] = [];

@@ -67,4 +67,4 @@ origin:
 ## Context
 This test spans the SDK, the builtin adapter, the Tree-sitter plugin and a packed end-to-end run. The contract is shared by all of them, and the installed ownership workflow (reject an unowned declaration, accept the same bytes once ownership is fixed) only shows up in a real install. Source: PR 282.
 
-packages/plugin-treesitter/tests/declaration-languages.test.ts checks the declarations read from Kotlin, Swift, Dart and Scala files, and that none local to a function body is reported.
+packages/plugin-treesitter/tests/declaration-languages.test.ts checks the declarations read from Kotlin, Swift, Dart, Lua, Scala and Elixir files, and that none local to a function body is reported.
