@@ -19,7 +19,10 @@ import {
   describeCodeOrigin,
   editTouchesStatement,
 } from "../src/code-drift.js";
-import { claimStopDecisionNote } from "../src/decision-guard.js";
+import {
+  claimStopDecisionNote,
+  markDecisionFlag,
+} from "../src/decision-guard.js";
 import { firmEditStatementHash } from "../src/firm-edit-review.js";
 import {
   codePredatingRecord,
@@ -176,6 +179,21 @@ describe("the stop while a choice is open", () => {
     expect(
       parseAssumption(JSON.stringify({ ...record, side: "other" })),
     ).toBeUndefined();
+  });
+});
+
+describe("the stop with nothing open", () => {
+  test("asks for the signoff view once after a requirement is written", () => {
+    const bare = mkdtempSync(path.join(tmpdir(), "kibi-stop-signoff-"));
+    const session = { stateDir: path.join(bare, "state"), sessionId: "w" };
+    try {
+      expect(claimStopDecisionNote(session, bare)).toBeUndefined();
+      markDecisionFlag(session, "requirement-recorded");
+      expect(claimStopDecisionNote(session, bare)).toContain("kibi signoff");
+      expect(claimStopDecisionNote(session, bare)).toBeUndefined();
+    } finally {
+      rmSync(bare, { recursive: true, force: true });
+    }
   });
 });
 

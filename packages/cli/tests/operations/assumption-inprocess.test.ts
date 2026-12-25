@@ -4,20 +4,46 @@
  * consumer suite assumption-flow.test.ts drives the same flow through the
  * installed commands.
  */
-import { afterAll, beforeAll, describe, expect, spyOn, test } from "bun:test";
+import {
+  afterAll,
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  spyOn,
+  test,
+} from "bun:test";
 import { execFileSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import {
+  mkdirSync,
+  mkdtempSync,
+  rmSync,
+  unlinkSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { openAssumptions } from "@getkibi/agent-core/assumptions";
+import { Readable } from "node:stream";
+import {
+  assumptionPath,
+  openAssumptions,
+  serializeAssumption,
+} from "@getkibi/agent-core/assumptions";
 import {
   codeOriginOf,
   contradictedCodeNote,
   describeCodeOrigin,
   editTouchesStatement,
 } from "@getkibi/agent-core/code-drift";
-import { claimStopDecisionNote } from "@getkibi/agent-core/decision-guard";
-import { firmEditStatementVersion } from "@getkibi/agent-core/firm-edit-review";
+import {
+  claimStopDecisionNote,
+  markDecisionFlag,
+} from "@getkibi/agent-core/decision-guard";
+import {
+  firmEditStatementHash,
+  firmEditStatementVersion,
+} from "@getkibi/agent-core/firm-edit-review";
 import {
   codePredatingRecord,
   readEntitySummary,
@@ -29,6 +55,8 @@ import { runHook as cursorHook } from "../../../cursor/src/hook-runner.js";
 import { pullRequestBeforeReason } from "../../../vibe/src/guard.js";
 import { runHook as zcodeHook } from "../../../zcode/src/hook-runner.js";
 import { registerFoundationCommands } from "../../src/cli-register-foundation.js";
+import { assumptionGuardCommand } from "../../src/commands/assumption-guard.js";
+import { reportOpenAssumptionsToCi } from "../../src/public/operations/code-contradictions.js";
 import {
   type FirmEditReviewEntry,
   REVIEW_FIRM_EDIT_DEPS,
@@ -100,7 +128,7 @@ async function review(
   }
 }
 
-beforeAll(() => {
+function olderThanItsRule(): void {
   root = mkdtempSync(path.join(tmpdir(), "kibi-assumption-inprocess-"));
   git("init", "-q", "-b", "main");
   git("config", "user.email", "t@example.com");
@@ -119,7 +147,9 @@ beforeAll(() => {
     `symbols:\n  - id: SYM-serve-document\n    title: serveDocument\n    sourceFile: src/serve.ts\n    relationships:\n      - type: implements\n        target: ${ID}\n`,
   );
   commit("docs: record the inline rule");
-});
+}
+
+beforeAll(olderThanItsRule);
 
 afterAll(() => rmSync(root, { recursive: true, force: true }));
 
@@ -310,5 +340,224 @@ describe("an assumption, start to finish", () => {
     expect(claimStopDecisionNote(session, root)).toContain(
       "recorded as contradicting",
     );
+  }, 120_000);
+});
+
+/** Several reviews in one call, as `review` sends one. */
+async function reviewAll(
+  ...reviews: Array<Partial<FirmEditReviewEntry>>
+): Promise<string> {
+  const result = await executeReviewFirmEdit(
+    {
+      reviews: reviews.map(
+        (extra) =>
+          ({
+            requirementId: ID,
+            sourceFile: "src/serve.ts",
+            symbol: "serveDocument",
+            note: "Keep attachments.",
+            statementVersion: firmEditStatementVersion(STATEMENT),
+            ...extra,
+          }) as FirmEditReviewEntry,
+      ),
+    },
+    { workspaceRoot: root } as OperationContext,
+    {
+      ...REVIEW_FIRM_EDIT_DEPS,
+      changedGate: async () => ({
+        exitCode: 0,
+        stdout: JSON.stringify({ structuredContent: { messages: [] } }),
+      }),
+    },
+  );
+  return JSON.stringify(result);
+}
+
+const assumed = {
+  verdict: "assumption",
+  side: "keep_code",
+  conflictQuestion: QUESTION,
+} as const;
+
+describe("what an assumption is recorded against", () => {
+  let first: string;
+  beforeAll(() => {
+    first = root;
+  });
+  beforeEach(() => olderThanItsRule());
+  afterEach(() => {
+    rmSync(root, { recursive: true, force: true });
+    root = first;
+  });
+
+  /** A commit after the record, so the code no longer predates it. */
+  const changeAfterRecord = () => {
+    write("src/serve.ts", SERVE("attachment; document"));
+    commit("fix: say the attachment is a document");
+  };
+
+  test("an assumption already made keeps its commit and first file", async () => {
+    await review(assumed);
+    const [before] = openAssumptions(root);
+    changeAfterRecord();
+    expect(await review(assumed)).toContain("assumptions");
+    const [after] = openAssumptions(root);
+    expect(after?.behaviourCommit).toBe(before?.behaviourCommit);
+    expect(after?.baseFileHash).toBe(before?.baseFileHash);
+    expect(after?.workFileHash).not.toBe(before?.workFileHash);
+  }, 120_000);
+
+  test("a recorded contradiction is reason enough on its own", async () => {
+    changeAfterRecord();
+    expect(await review(assumed)).toContain("Nothing sets");
+    await review({ verdict: "contradicted", note: "Sends an attachment." });
+    expect(await review(assumed)).toContain("assumptions");
+    expect(openAssumptions(root)[0]?.behaviourCommit).toBeDefined();
+  }, 120_000);
+
+  test("removed code is judged as HEAD had it", async () => {
+    unlinkSync(path.join(root, "src/serve.ts"));
+    expect(await review({ verdict: "keeps", note: "Gone." })).toContain(
+      'verdict "assumption"',
+    );
+    expect(await review({ ...assumed, side: "make_change" })).toContain(
+      "assumptions",
+    );
+    const [open] = openAssumptions(root);
+    expect(open?.side).toBe("make_change");
+    expect(open?.workFileHash).toBeUndefined();
+  }, 120_000);
+
+  test("once the person answered the question, keeps is accepted", async () => {
+    await review(assumed);
+    write("src/serve.ts", SERVE("attachment; document"));
+    expect(await review({ verdict: "keeps", note: "Header." })).toContain(
+      'verdict "assumption"',
+    );
+    await review({
+      verdict: "holds",
+      conflictQuestion: `${attachmentCommit} made them attachments; keep that?`,
+      requestQuote: "Yes, keep attachments; the rule still holds.",
+    });
+    expect(await review({ verdict: "keeps", note: "Header." })).not.toContain(
+      "refused",
+    );
+  }, 120_000);
+
+  test("one call answers with its receipts and its assumptions", async () => {
+    write("src/serve.ts", `${SERVE("attachment")}export const other = 1;\n`);
+    write(
+      ".kb/symbols.yaml",
+      `symbols:\n  - id: SYM-serve-document\n    title: serveDocument\n    sourceFile: src/serve.ts\n    relationships:\n      - type: implements\n        target: ${ID}\n  - id: SYM-other\n    title: other\n    sourceFile: src/serve.ts\n    relationships:\n      - type: implements\n        target: ${ID}\n`,
+    );
+    const answer = await reviewAll(
+      { symbol: "other", verdict: "changes" },
+      assumed,
+    );
+    expect(answer).toContain("receipts");
+    expect(answer).toContain("assumptions");
+  }, 120_000);
+
+  test("signoff lists an assumption about no code", async () => {
+    write(
+      assumptionPath(ID, "rule_change") as string,
+      serializeAssumption({
+        version: 1,
+        kind: "rule_change",
+        requirementId: ID,
+        statementHash: firmEditStatementHash(STATEMENT),
+        question: QUESTION,
+        recommendation: "Keep it.",
+        rollback: [],
+        recordedAt: "2026-01-01",
+      }),
+    );
+    const summary = await collectSignoffSummary(root, "working");
+    expect(summary.assumptions?.[0]).not.toHaveProperty("code");
+    expect(summary.assumptions?.[0]).not.toHaveProperty("took");
+    const text = renderSignoffMarkdown(summary);
+    expect(text).toContain("  - Recommendation: Keep it.\n  - Confirm: ");
+  }, 120_000);
+
+  test("an assumption with no commit subject names the commit alone", async () => {
+    write(
+      assumptionPath(ID, "rule_change", "src/serve.ts", "serve") as string,
+      serializeAssumption({
+        version: 1,
+        kind: "rule_change",
+        requirementId: ID,
+        statementHash: firmEditStatementHash(STATEMENT),
+        question: QUESTION,
+        recommendation: "Keep it.",
+        rollback: [],
+        recordedAt: "2026-01-01",
+        sourceFile: "src/serve.ts",
+        symbol: "serve",
+        behaviourCommit: "abc1234",
+      }),
+    );
+    const summary = await collectSignoffSummary(root, "working");
+    expect(summary.assumptions?.[0]?.behaviourCommit).toBe("abc1234");
+  }, 120_000);
+
+  test("a signoff reminder waits only while nothing is open", () => {
+    const session = {
+      stateDir: path.join(root, ".kb/recovery/state"),
+      sessionId: "w",
+    };
+    expect(claimStopDecisionNote(session, root)).toBeUndefined();
+    markDecisionFlag(session, "requirement-recorded");
+    expect(claimStopDecisionNote(session, root)).toContain("kibi signoff");
+  });
+
+  test("CI annotations go to stderr", () => {
+    const stderr = spyOn(process.stderr, "write").mockImplementation(
+      () => true,
+    );
+    try {
+      reportOpenAssumptionsToCi(
+        [{ rule: "open-assumption", description: "Which?" }],
+        { GITHUB_ACTIONS: "true" },
+      );
+      expect(stderr.mock.calls.map(String).join("")).toContain(
+        "::error title=Open assumption::Which?\n",
+      );
+    } finally {
+      stderr.mockRestore();
+    }
+  });
+
+  test("the guard command reads the refs Git pipes to pre-push", async () => {
+    await review(assumed);
+    const head = commit("chore: record the assumption");
+    const errors = spyOn(console, "error").mockImplementation(() => {});
+    const stdin = Object.getOwnPropertyDescriptor(process, "stdin");
+    const cwd = process.cwd();
+    process.chdir(root);
+    const run = async (input: Readable & { isTTY?: boolean }) => {
+      Object.defineProperty(process, "stdin", {
+        configurable: true,
+        value: input,
+      });
+      return assumptionGuardCommand("pre-push", ["origin"]);
+    };
+    try {
+      expect(
+        await run(
+          Readable.from([
+            `refs/heads/x ${git("rev-parse", head)} refs/heads/main ${"0".repeat(40)}\n`,
+          ]),
+        ),
+      ).toEqual({ exitCode: 1 });
+      expect(errors.mock.calls.join("\n")).toContain(QUESTION);
+      // Run by hand, nothing is piped in and nothing is waited for.
+      expect(
+        await run(Object.assign(Readable.from([]), { isTTY: true })),
+      ).toEqual({ exitCode: 0 });
+    } finally {
+      process.chdir(cwd);
+      if (stdin) Object.defineProperty(process, "stdin", stdin);
+      errors.mockRestore();
+    }
   }, 120_000);
 });
