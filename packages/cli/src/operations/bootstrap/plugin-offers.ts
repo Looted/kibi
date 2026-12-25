@@ -62,7 +62,7 @@ const BOILERPLATE_MARKDOWN =
 /** Fewer prose documents than this are too little to enrich. */
 const MIN_PROSE_DOCS = 5;
 const CODE_OR_TEST_SOURCE =
-  /\.(?:ts|tsx|mts|cts|js|jsx|mjs|cjs|py|rb|go|rs|java|kt|swift|php|c|cc|cpp|cs|gd|kts|dart|scala|sc)$/i;
+  /\.(?:ts|tsx|mts|cts|js|jsx|mjs|cjs|py|rb|go|rs|java|kt|swift|php|c|cc|cpp|cs|gd|kts|dart|lua|scala|sc|ex|exs)$/i;
 const NOT_PRODUCTION =
   /(?:^|\/)(?:node_modules|dist|build|coverage|tests?|__tests__|e2e)\/|\.(?:test|spec|stories)\.[^/]+$/i;
 const IGNORED_ARTIFACT_DIR =

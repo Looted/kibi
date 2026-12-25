@@ -18,6 +18,7 @@
 
 import {
   NEW_PROPERTY_CHOICE,
+  PROPERTY_ALIGNMENT_CAPABILITY_ID,
   type PluginProviderStamp,
   type PropertyAlignmentV1,
   type PropertyRankingDecision,
@@ -34,6 +35,11 @@ import {
   allowsExternalPropertyAlignment,
   filterResolutionForOperation,
 } from "./external-allowlist.js";
+import {
+  type ProviderCalls,
+  type ProviderNotConsulted,
+  notConsultedProviders,
+} from "./provider-consultation.js";
 import type {
   CapabilityModeResolution,
   CapabilityProviderBinding,
@@ -50,6 +56,7 @@ type ComposedPropertyAlignmentResult = Readonly<{
   }[];
   fallbackUsed: boolean;
   diagnostics: readonly PropertyAlignmentDiagnostic[];
+  notConsulted: readonly ProviderNotConsulted[];
 }>;
 
 type Attempt =
@@ -59,13 +66,17 @@ type Attempt =
 async function attemptRankProperties(
   binding: CapabilityProviderBinding<PropertyAlignmentV1>,
   input: RankPropertiesInput,
+  calls: ProviderCalls,
 ): Promise<Attempt> {
   try {
     const raw = await binding.capability.rankProperties(input);
     const validated = validateRankPropertiesResult(raw, input.clauses);
+    calls.set(binding, null);
     return { ok: true, results: validated.decisions };
   } catch (error) {
-    return { ok: false, diagnostic: diagnosticFromError(binding, error) };
+    const diagnostic = diagnosticFromError(binding, error);
+    calls.set(binding, diagnostic);
+    return { ok: false, diagnostic };
   }
 }
 
@@ -106,10 +117,16 @@ export async function composePropertyRanking(
   let fallbackUsed = false;
   let results: PropertyRankingDecision[] = [];
 
-  const builtin = await attemptRankProperties(resolution.builtin, input);
+  const calls: ProviderCalls = new Map();
+
+  const builtin = await attemptRankProperties(resolution.builtin, input, calls);
 
   if (allowExternal && resolution.replace) {
-    const replaced = await attemptRankProperties(resolution.replace, input);
+    const replaced = await attemptRankProperties(
+      resolution.replace,
+      input,
+      calls,
+    );
     if (replaced.ok) {
       results = mergePropertyDecisions(
         input,
@@ -147,7 +164,11 @@ export async function composePropertyRanking(
             unresolved.has(clause.claimKey),
           ),
         };
-        const augmented = await attemptRankProperties(augment, subsetInput);
+        const augmented = await attemptRankProperties(
+          augment,
+          subsetInput,
+          calls,
+        );
         if (!augmented.ok) {
           diagnostics.push(augmented.diagnostic);
           continue;
@@ -163,7 +184,7 @@ export async function composePropertyRanking(
 
   if (allowExternal) {
     for (const shadow of resolution.shadow) {
-      const shadowed = await attemptRankProperties(shadow, input);
+      const shadowed = await attemptRankProperties(shadow, input, calls);
       if (!shadowed.ok) {
         diagnostics.push(shadowed.diagnostic);
         continue;
@@ -176,5 +197,17 @@ export async function composePropertyRanking(
     }
   }
 
-  return { results, stamps, shadowComparisons, fallbackUsed, diagnostics };
+  return {
+    results,
+    stamps,
+    shadowComparisons,
+    fallbackUsed,
+    diagnostics,
+    notConsulted: notConsultedProviders(rawResolution, {
+      calls,
+      capability: PROPERTY_ALIGNMENT_CAPABILITY_ID,
+      operationName: options.operationName,
+      allowed: allowExternal,
+    }),
+  };
 }

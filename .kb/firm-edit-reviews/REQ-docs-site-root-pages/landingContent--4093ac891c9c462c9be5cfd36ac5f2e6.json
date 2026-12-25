@@ -4,10 +4,10 @@
   "sourceFile": "docs-site/theme.ts",
   "symbol": "landingContent",
   "verdict": "keeps",
-  "note": "Only one FAQ paragraph changed. The Pages workflow still deploys from master alone with the report under /kibi-report/, and the site still renders from docs/ and fails on broken links.",
+  "note": "Both sides changed only FAQ paragraphs. The Pages workflow still deploys from master alone with the report under /kibi-report/, and the site still renders from docs/ and fails on broken links.",
   "statementHash": "sha256:bbb72da0341ce2d0d55f3550a2328be8eb13b67264e7eb399fd382270840d469",
-  "codeHash": "sha256:29e62ef26bf3e7c749f651e8a0b99e664379bb5f1133ab3b67ea36f9f7e7586e",
+  "codeHash": "sha256:a61628b29304b0534301ca9e1fdcd6a9afee6858645920a08db026b24fc87e94",
   "startLine": 1488,
   "endLine": 1919,
-  "recordedAt": "2026-12-25T18:24:10.890Z"
+  "recordedAt": "2026-12-25T18:31:04.493Z"
 }

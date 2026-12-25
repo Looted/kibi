@@ -482,6 +482,48 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-4cba44f43d0d
+  - type: requires_property
+    from: REQ-declaration-symbol-names
+    to: FACT-declaration-symbols-elixir-clauses
+    created_at: 2026-12-25T13:16:35.571Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-1b51a54d2632
+  - type: requires_property
+    from: REQ-declaration-symbol-names
+    to: FACT-declaration-symbols-runtime-names
+    created_at: 2026-12-25T13:16:35.605Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-0b2220a583a1
+  - type: specified_by
+    from: REQ-declaration-symbol-names
+    to: SCEN-declaration-symbols-ELIXIR-clauses
+    created_at: 2026-12-25T13:16:35.617Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-43fba6ef8d45
+  - type: specified_by
+    from: REQ-declaration-symbol-names
+    to: SCEN-declaration-symbols-RUNTIME-names
+    created_at: 2026-12-25T13:16:35.628Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-d54fc475a0a7
+  - type: constrains
+    from: REQ-declaration-symbol-names
+    to: FACT-declaration-symbols
+    created_at: 2026-12-25T13:28:17.828Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-c7101ffd4770
+  - type: specified_by
+    from: REQ-declaration-symbol-names
+    to: SCEN-NEG-declaration-symbol-names-WHOLE
+    created_at: 2026-12-25T13:28:17.871Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-0a241ceff5af
   - type: implements
     from: SYM-tool-call-replacement-input
     to: REQ-openclaw-plugin-not-block-tool-call

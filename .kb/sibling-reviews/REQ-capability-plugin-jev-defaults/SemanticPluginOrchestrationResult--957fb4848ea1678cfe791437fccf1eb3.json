@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-capability-plugin-jev-defaults",
+  "sourceFile": "packages/cli/src/operations/semantic-advisor/plugin-orchestration.ts",
+  "symbol": "SemanticPluginOrchestrationResult",
+  "verdict": "not_applicable",
+  "note": "This result type only carries stamps, matches and unconsulted providers; it sets no Jev model default or timeout bound.",
+  "statementHash": "sha256:2d38320d3e6971b3fbef4c7cfa767367f369e6a2d349a1623a38e2369a8cc766",
+  "codeHash": "sha256:62617a863e976fd53711f1a0675ae6631acf6109aaae825f75bbc6c831cbbc28",
+  "recordedAt": "2026-12-25T13:27:32.707Z"
+}
