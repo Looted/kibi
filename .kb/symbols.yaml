@@ -71150,3 +71150,19 @@ symbols:
         target: TEST-conflict-texts-name-behaviour-commit
       - type: implements
         target: REQ-conflict-texts-name-behaviour-commit
+  - id: SYM-test-code-predates-record
+    title: Code predates record consumer suite
+    status: active
+    sourceFile: packages/cli/tests/consumer/code-predates-record.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T18:58:43.468Z
+    relationships:
+      - type: executable_for
+        target: TEST-conflict-texts-name-behaviour-commit
+      - type: executable_for
+        target: TEST-record-warns-code-predating-record
+      - type: executable_for
+        target: TEST-search-notes-code-predating-record

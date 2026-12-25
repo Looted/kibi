@@ -3,12 +3,12 @@
 "@getkibi/cli": patch
 "@getkibi/mcp": patch
 "kibi-claude": patch
-"kibi-codex": patch
-"kibi-cursor": patch
+"@getkibi/codex": patch
+"@getkibi/cursor": patch
 "kibi-zcode": patch
 "kibi-antigravity": patch
 "kibi-vibe": patch
-"kibi-opencode": patch
+"@getkibi/opencode": patch
 ---
 <!-- release: fix -->
 **Kibi names the commit behind code that disagrees with a rule.** A firm requirement recorded after its code now says so in `kb_search` and `kb_query`, a related write warns about it, and conflict reports name the commit and its subject.

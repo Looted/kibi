@@ -1,0 +1,12 @@
+{
+  "test_id": "TEST-conflict-texts-name-behaviour-commit",
+  "steps": [
+    [
+      "bun",
+      "test",
+      "--timeout",
+      "300000",
+      "./packages/cli/tests/consumer/code-predates-record.test.ts"
+    ]
+  ]
+}
