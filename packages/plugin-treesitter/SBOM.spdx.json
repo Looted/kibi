@@ -43,6 +43,54 @@
           "referenceLocator": "pkg:npm/web-tree-sitter@0.27.0"
         }
       ]
+    },
+    {
+      "name": "tree-sitter-dart",
+      "SPDXID": "SPDXRef-treesitterdart-030",
+      "versionInfo": "0.3.0",
+      "downloadLocation": "https://static.crates.io/crates/tree-sitter-dart/tree-sitter-dart-0.3.0.crate",
+      "filesAnalyzed": false,
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "NOASSERTION",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "973ff905142c61200ef0bf5e226f03a5f20a9a7d3a0ae2c4c86cdb42f98b63eb"
+        }
+      ],
+      "comment": "Source of the grammar in @getkibi/lang-dart, taken from crates.io rather than npm.",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:cargo/tree-sitter-dart@0.3.0"
+        }
+      ]
+    },
+    {
+      "name": "tree-sitter-scala",
+      "SPDXID": "SPDXRef-treesitterscala-02615",
+      "versionInfo": "0.26.15",
+      "downloadLocation": "https://static.crates.io/crates/tree-sitter-scala/tree-sitter-scala-0.26.15.crate",
+      "filesAnalyzed": false,
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "NOASSERTION",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "c5b7977ba9e6f0747363d02815f94b85156fce0ac60a9a66fc84b27d97e0122f"
+        }
+      ],
+      "comment": "Source of the grammar in @getkibi/lang-scala, taken from crates.io rather than npm.",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:cargo/tree-sitter-scala@0.26.15"
+        }
+      ]
     }
   ],
   "relationships": [
@@ -110,6 +158,16 @@
       "spdxElementId": "SPDXRef-KibiPluginTreeSitter",
       "relationshipType": "CONTAINS",
       "relatedSpdxElement": "SPDXRef-treesittergdscript-610"
+    },
+    {
+      "spdxElementId": "SPDXRef-KibiPluginTreeSitter",
+      "relationshipType": "CONTAINS",
+      "relatedSpdxElement": "SPDXRef-treesitterdart-030"
+    },
+    {
+      "spdxElementId": "SPDXRef-KibiPluginTreeSitter",
+      "relationshipType": "CONTAINS",
+      "relatedSpdxElement": "SPDXRef-treesitterscala-02615"
     },
     {
       "spdxElementId": "SPDXRef-KibiPluginTreeSitter",
