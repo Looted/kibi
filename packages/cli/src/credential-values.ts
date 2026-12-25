@@ -434,19 +434,25 @@ export type CredentialValueField = Readonly<{
  * A copy of a logged record with every string that holds a secret value
  * replaced, so a refused write does not leave its value in a log. A message to
  * be read, `within` "text", keeps its words: only the issued values in it are
- * replaced.
+ * replaced. The input of a retry, `within` "values", loses each secret value
+ * that {@link credentialValueFields} finds in it and keeps the rest.
  */
 export function redactCredentialValues(
   value: string,
   mark: string,
   within: "text",
 ): string;
-export function redactCredentialValues(value: unknown, mark?: string): unknown;
+export function redactCredentialValues(
+  value: unknown,
+  mark?: string,
+  within?: "values",
+): unknown;
 export function redactCredentialValues(
   value: unknown,
   mark = "[REDACTED]",
-  within?: "text",
+  within?: "text" | "values",
 ): unknown {
+  if (within === "values") return replaceFieldValues(value, mark, secretSpans);
   if (typeof value === "string") {
     if (within === "text") return replaceSpans(value, issuedSpans(value), mark);
     return holdsCredentialValue(value) ? mark : value;
@@ -477,23 +483,20 @@ function spansUnder(key: string, inherited: Spans): Spans {
   return NOT_PROSE_KEY_RE.test(key) ? issuedSpans : inherited;
 }
 
-/**
- * The input of a retry: each secret value that {@link credentialValueFields}
- * finds in it replaced by `mark`, and the rest of its field kept.
- */
-export function withoutCredentialValues(
+/** `value` with each secret value found in it replaced, field by field. */
+function replaceFieldValues(
   value: unknown,
   mark: string,
-  spans: Spans = secretSpans,
+  spans: Spans,
 ): unknown {
   if (typeof value === "string") return replaceSpans(value, spans(value), mark);
   if (value === null || typeof value !== "object") return value;
   if (Array.isArray(value))
-    return value.map((item) => withoutCredentialValues(item, mark, spans));
+    return value.map((item) => replaceFieldValues(item, mark, spans));
   return Object.fromEntries(
     Object.entries(value).map(([key, item]) => [
       shown(key),
-      withoutCredentialValues(item, mark, spansUnder(key, spans)),
+      replaceFieldValues(item, mark, spansUnder(key, spans)),
     ]),
   );
 }

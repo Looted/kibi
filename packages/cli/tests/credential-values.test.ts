@@ -12,7 +12,6 @@ import {
   redactCredentialValues,
   shannonEntropy,
   stagedCredentialViolations,
-  withoutCredentialValues,
 } from "../src/credential-values.js";
 import { looksLikeCredentialText } from "../src/operations/bootstrap/credential-screen.js";
 import {
@@ -843,7 +842,7 @@ describe("how a staged knowledge file is read", () => {
 const HEX32 = "0123456789abcdef".repeat(2);
 const B64 = "Ab3dE5gH7jK9mN1pQ3rS5tU7vW9xY1zA".repeat(3);
 const redacted = (value: unknown) =>
-  withoutCredentialValues(value, "<redacted>");
+  redactCredentialValues(value, "<redacted>", "values");
 
 describe("a retry keeps everything but the secret value", () => {
   test.each([

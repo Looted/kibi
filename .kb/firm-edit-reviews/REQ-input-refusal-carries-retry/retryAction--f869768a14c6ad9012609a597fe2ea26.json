@@ -6,9 +6,9 @@
   "verdict": "keeps",
   "note": "The retry is still the caller input with Kibi fixes applied and named placeholders; a secret value alone is now the <redacted> placeholder and the rest of each field is kept.",
   "statementHash": "sha256:fcb4e7e59e607a64640bed260d2f105074d1c19a0c24bdee8b26429ebbc62cb2",
-  "codeHash": "sha256:31fe09ce5154ef3ec74dce210728c7ea15de62f84b1a734cd4117f0e1d35f949",
+  "codeHash": "sha256:b0c9137865a3ab67173c8959d5016888c21330d872396027b47ddf87a91b0363",
   "startLine": 54,
-  "endLine": 68,
-  "codeLines": 14,
-  "recordedAt": "2026-12-25T11:55:24.520Z"
+  "endLine": 69,
+  "codeLines": 15,
+  "recordedAt": "2026-12-25T12:47:56.348Z"
 }

@@ -2,7 +2,7 @@ import type { ErrorObject } from "ajv";
 import {
   credentialValueFields,
   credentialValueRefusal,
-  withoutCredentialValues,
+  redactCredentialValues,
 } from "../../credential-values.js";
 
 /**
@@ -58,9 +58,10 @@ export function retryAction(
   reason: string,
 ): RetryAction | undefined {
   // A retry repeats its input, so a secret value in it becomes a placeholder.
-  const sent = withoutCredentialValues(
+  const sent = redactCredentialValues(
     input,
     placeholder("redacted"),
+    "values",
   ) as Record<string, unknown>;
   return JSON.stringify(sent).length > RETRY_MAX_CHARS
     ? undefined

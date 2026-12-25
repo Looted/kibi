@@ -71038,16 +71038,3 @@ symbols:
     origin:
       kind: agent
       recorded_at: 2026-12-25T11:55:08.533Z
-  - id: SYM-credential-values-without-credential-values
-    title: withoutCredentialValues
-    sourceFile: packages/cli/src/credential-values.ts
-    status: active
-    symbol_role: behavioral
-    origin:
-      kind: agent
-      recorded_at: 2026-12-25T11:55:15.752Z
-    relationships:
-      - type: covered_by
-        target: TEST-knowledge-write-credential-values
-      - type: implements
-        target: REQ-knowledge-write-refuses-credential-values
