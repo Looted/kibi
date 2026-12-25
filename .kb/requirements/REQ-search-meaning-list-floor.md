@@ -24,6 +24,8 @@ origin:
   recorded_at: '2026-12-25T09:35:06.190Z'
 id: REQ-search-meaning-list-floor
 type: req
+required_evidence: tested
+priority: should
 ---
 A decision must have a credited meaning score of at least 0.27 to appear in the kb_search meaning list.
 

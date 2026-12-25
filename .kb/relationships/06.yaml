@@ -318,3 +318,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-2e98f3ff8142
+  - type: executable_for
+    from: SYM-proof-search-meaning-list-floor
+    to: TEST-proof-search-meaning-list-floor
+    created_at: 2026-12-25T10:08:33.093Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-cfa5e9555907
