@@ -456,8 +456,8 @@
       "assetSha256": "6d95607fc7d78964cfdf065ccb1ba76be5ed217c5ec0d0a3cace13c59fa1ae43",
       "query": "assets/queries/lua.scm",
       "querySource": "Definitions of the package's queries/tags.scm, extended by Kibi; no references",
-      "queryBytes": 425,
-      "querySha256": "3521e6238e0ec1406c9078af8c991673de86b7f84fef5c3450d0f4392f3356d1",
+      "queryBytes": 603,
+      "querySha256": "46c04694f4b477f7639f4497668f3269138c9a97c8713ba4b41f54b28f346d6c",
       "assetSource": "tree-sitter-lua.wasm inside the pinned npm tarball",
       "pack": "@getkibi/lang-lua",
       "packVersion": "1.0.0"

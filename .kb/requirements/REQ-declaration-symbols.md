@@ -8,9 +8,9 @@ semantic_clauses:
   - In Kotlin, Swift, Dart, Lua, Scala and Elixir files, Kibi must not report declarations local to a function body
 origin:
   kind: agent
-  ref: 'Maintainer approval, 2026-12-25: "Approve the rule". The approved rule names eight languages; this records the part that is implemented. Recorded now for Kotlin, Swift, Dart and Scala. Lua and Elixir added to the record; the approved clauses on Elixir clauses and run-time names are recorded in REQ-declaration-symbol-names.'
+  ref: 'Maintainer approval, 2026-12-25: "Approve the rule"; the approved rule names eight languages, and this records it for Kotlin, Swift, Dart, Lua, Scala and Elixir, the ones implemented.'
   approved_by: maintainer
-  recorded_at: '2026-12-25T13:16:28.768Z'
+  recorded_at: '2026-12-25T13:48:29.275Z'
 rationale: A requirement can only be linked to a declaration Kibi can name, and a local declaration or a guessed name would make a link point at nothing stable.
 semantic_inventory_version: kibi.semantic-inventory.v1
 semantic_source_field: semantic_text
@@ -48,4 +48,4 @@ A requirement can only be linked to a declaration Kibi can name, and a local dec
 
 ## Source
 
-> Maintainer approval, 2026-12-25: "Approve the rule". The approved rule names eight languages; this records the part that is implemented. Recorded now for Kotlin, Swift, Dart and Scala. Lua and Elixir added to the record; the approved clauses on Elixir clauses and run-time names are recorded in REQ-declaration-symbol-names.
+> Maintainer approval, 2026-12-25: "Approve the rule"; the approved rule names eight languages, and this records it for Kotlin, Swift, Dart, Lua, Scala and Elixir, the ones implemented.

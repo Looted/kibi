@@ -41,6 +41,11 @@ interface Clauses {
   last: Node;
 }
 
+/** The named children that are code: a reader picks some of them by place. */
+function codeChildren(node: Node): Node[] {
+  return namedChildren(node, "code");
+}
+
 /** The name of a call to a local macro or function, such as `defmodule`. */
 function calledName(node: Node): string | undefined {
   if (node.type !== "call") return undefined;
@@ -51,8 +56,7 @@ function calledName(node: Node): string | undefined {
 function argumentsOf(call: Node): Node[] {
   return namedChildren(call)
     .filter((child) => child.type === "arguments")
-    .flatMap(namedChildren)
-    .filter((child) => child.type !== "comment");
+    .flatMap(codeChildren);
 }
 
 function descendsInto(node: Node, matches: (node: Node) => boolean): boolean {
@@ -95,8 +99,8 @@ function functionHead(argument: Node): Head | undefined {
   )
     head = head.childForFieldName("left") as Node;
   // `def (a ++ b)` defines the operator between the parentheses.
-  if (head.type === "block" && head.namedChildCount === 1)
-    head = head.namedChild(0) as Node;
+  if (head.type === "block" && codeChildren(head).length === 1)
+    head = codeChildren(head)[0] as Node;
   if (head.type === "identifier")
     return { name: head.text, arity: 0, nameNode: head };
   if (head.type === "binary_operator" || head.type === "unary_operator") {
@@ -145,13 +149,50 @@ function isWrittenModule(node: Node): boolean {
   );
 }
 
+/** `Elixir.Top` is `Top`: the prefix only says the name is written whole. */
+function unprefixed(node: Node): string {
+  return node.text.replace(/^(:"?)?Elixir\./, "$1").replace(/^:"(.*)"$/, "$1");
+}
+
+/** An atom or `Elixir.` name is whole; any other is nested in its module. */
+function isAbsolute(node: Node): boolean {
+  return /^(:|Elixir\.)/.test(node.text);
+}
+
+/** Whether `name` in `call` puts code of the run time into the module. */
+function evaluatesIntoModule(call: Node): boolean {
+  const target = call.childForFieldName("target")?.text;
+  if (target === "Module.eval_quoted") return true;
+  return (
+    (target === "Code.eval_quoted" || target === "Code.eval_string") &&
+    argumentsOf(call).some((item) =>
+      ["__ENV__", "__MODULE__"].includes(item.text),
+    )
+  );
+}
+
+/** The macros a module runs before it compiles, when it names its own. */
+function beforeCompileMacros(root: Node): Set<string> {
+  const names = new Set(["__before_compile__"]);
+  for (const node of root.descendantsOfType("unary_operator")) {
+    const call = codeChildren(node as Node)[0];
+    if (!call || calledName(call) !== "before_compile") continue;
+    const hook = argumentsOf(call)[0];
+    if (hook?.type !== "tuple") continue;
+    const [module, name] = codeChildren(hook);
+    if (module?.text === "__MODULE__" && name)
+      names.add(name.text.replace(/^:/, ""));
+  }
+  return names;
+}
+
 /** Where a function's span starts: the `@doc`, `@spec` or `@impl` above it. */
 function documentationStart(clause: Node): Node {
   let start = clause;
   let previous = clause.previousNamedSibling;
   while (previous !== null) {
     const attribute =
-      previous.type === "unary_operator" ? namedChildren(previous)[0] : null;
+      previous.type === "unary_operator" ? codeChildren(previous)[0] : null;
     if (
       previous.type !== "comment" &&
       !(attribute && FUNCTION_ATTRIBUTES.has(String(calledName(attribute))))
@@ -172,14 +213,14 @@ function implementationNames(
   if (protocol === undefined || !isWrittenModule(protocol)) return undefined;
   const target = rest
     .filter((item) => item.type === "keywords")
-    .flatMap(namedChildren)
+    .flatMap(codeChildren)
     .find((pair) => pair.childForFieldName("key")?.text.trim() === "for:")
     ?.childForFieldName("value");
   const written =
     target === null || target === undefined
       ? []
       : target.type === "list"
-        ? namedChildren(target)
+        ? codeChildren(target)
         : [target];
   if (!written.every(isWrittenModule)) return undefined;
   const targets =
@@ -188,10 +229,10 @@ function implementationNames(
         ? []
         : [module]
       : written.map((item) =>
-          item.text.replace(/^__MODULE__/, module ?? "__MODULE__"),
+          unprefixed(item).replace(/^__MODULE__/, module ?? "__MODULE__"),
         );
   return {
-    names: targets.map((item) => `${protocol.text}.${item}`),
+    names: targets.map((item) => `${unprefixed(protocol)}.${item}`),
     nameNode: protocol,
   };
 }
@@ -220,6 +261,7 @@ export function collectElixirCandidates(
   omissions: Omission[],
 ): DefinitionCandidate[] {
   const modules: DefinitionCandidate[] = [];
+  const hooks = beforeCompileMacros(root);
   const functions = new Map<string, Clauses>();
 
   const body = (call: Node, module: string): void => {
@@ -241,7 +283,7 @@ export function collectElixirCandidates(
 
   /** `@type`, `@opaque` and `@callback` in a module. */
   const attribute = (node: Node, module: string): void => {
-    const call = namedChildren(node)[0];
+    const call = codeChildren(node)[0];
     if (call === undefined) return;
     const definer = String(calledName(call));
     const declares = DECLARING_ATTRIBUTES[definer];
@@ -276,6 +318,20 @@ export function collectElixirCandidates(
       }
     }
     if (
+      module !== undefined &&
+      node.type === "call" &&
+      evaluatesIntoModule(node)
+    ) {
+      omissions.push({
+        node,
+        code: "TREESITTER_ELIXIR_DYNAMIC_DEFINITION_UNAVAILABLE",
+        message:
+          "Code evaluated into this module may define what only the run time knows.",
+        reason: "elixir-evaluated-into-module",
+      });
+      return;
+    }
+    if (
       node.type === "call" &&
       node.childForFieldName("target")?.text === "Module.create"
     ) {
@@ -300,12 +356,13 @@ export function collectElixirCandidates(
         return;
       }
       // A module written inside another one is nested in its namespace.
+      const own = unprefixed(alias);
       const name =
-        module === undefined
-          ? alias.text
-          : alias.text.startsWith("__MODULE__")
-            ? alias.text.replace("__MODULE__", module)
-            : `${module}.${alias.text}`;
+        module === undefined || isAbsolute(alias)
+          ? own
+          : own.startsWith("__MODULE__")
+            ? own.replace("__MODULE__", module)
+            : `${module}.${own}`;
       modules.push(
         moduleCandidate(
           node,
@@ -367,9 +424,9 @@ export function collectElixirCandidates(
         omissions.push(dynamic(node));
         return;
       }
-      // `use`ing this module defines whatever `__using__` quotes.
+      // `use`ing this module, or compiling it, defines what the macro quotes.
       if (
-        head.name === "__using__" &&
+        (head.name === "__using__" || hooks.has(head.name)) &&
         descendsInto(node, (item) => calledName(item) === "quote") &&
         namedChildren(node).some((child) =>
           descendsInto(child, (item) =>
@@ -383,7 +440,7 @@ export function collectElixirCandidates(
           node,
           code: "TREESITTER_ELIXIR_INJECTED_DEFINITIONS_UNAVAILABLE",
           message:
-            "`__using__` defines functions in every module that uses this one; they are not read there.",
+            "`__using__` and `@before_compile` macros define functions when a module compiles; they are not read.",
           reason: "elixir-using-macro-injects-definitions",
         });
       const qualifiedName = `${module}.${head.name}/${head.arity}`;

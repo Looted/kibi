@@ -28,11 +28,23 @@ export interface Omission {
   readonly reason: string;
 }
 
-export function namedChildren(node: Node): Node[] {
+/** Every grammar's comment nodes. */
+const COMMENTS = [
+  "comment",
+  "line_comment",
+  "block_comment",
+  "multiline_comment",
+  "documentation_comment",
+];
+
+/** Comments may stand between any two children, so a reader that takes a child
+ *  by its place asks for the `code` ones. */
+export function namedChildren(node: Node, only?: "code"): Node[] {
   const children: Node[] = [];
   for (let index = 0; index < node.namedChildCount; index += 1) {
     const child = node.namedChild(index);
-    if (child !== null) children.push(child);
+    if (child !== null && !(only && COMMENTS.includes(child.type)))
+      children.push(child);
   }
   return children;
 }
@@ -55,7 +67,24 @@ export function splitQualified(value: string): string[] {
     .filter(Boolean);
 }
 
-export function normalizeTypeText(value: string): string {
+/** The source of a node without the comments written among its words. */
+function uncommented(node: Node): string {
+  let text = node.text;
+  // Last first, so the places before each cut stay where they were. A grammar
+  // may nest one comment node in another, which is cut once, with the outer.
+  const comments = node.descendantsOfType(COMMENTS) as Node[];
+  const outer = comments.filter(
+    (comment) => !COMMENTS.includes(comment.parent?.type ?? ""),
+  );
+  for (const cut of outer.reverse()) {
+    text = `${text.slice(0, cut.startIndex - node.startIndex)} ${text.slice(cut.endIndex - node.startIndex)}`;
+  }
+  return text;
+}
+
+/** A type on one line; give the node so that its comments are left out. */
+export function normalizeTypeText(source: Node | string): string {
+  const value = typeof source === "string" ? source : uncommented(source);
   return value
     .trim()
     .replace(/\s+/g, " ")

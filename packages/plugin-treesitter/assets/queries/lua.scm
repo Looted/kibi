@@ -11,3 +11,9 @@
 (field
   name: (_) @name
   value: (function_definition)) @definition.function
+
+; `rawset(M, "name", function ... end)`; the reader takes the name from the
+; arguments.
+(function_call
+  name: (identifier) @name
+  (#eq? @name "rawset")) @definition.function

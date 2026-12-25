@@ -55,6 +55,20 @@ describe("where each grammar's source comes from", () => {
       );
   });
 
+  it("describes every package the SBOM says the plugin contains", () => {
+    const { packages, relationships } = JSON.parse(read("SBOM.spdx.json")) as {
+      packages: { SPDXID: string }[];
+      relationships: { relatedSpdxElement: string }[];
+    };
+    const described = new Set(packages.map((entry) => entry.SPDXID));
+    assert.deepEqual(
+      relationships
+        .map((entry) => entry.relatedSpdxElement)
+        .filter((id) => !described.has(id)),
+      [],
+    );
+  });
+
   it("ships and names the patch the Swift parser is built with", () => {
     const patch = "tree-sitter-swift-0.7.4-wasm-scanner.patch";
     const swift = catalog.languages.find((entry) => entry.id === "swift");

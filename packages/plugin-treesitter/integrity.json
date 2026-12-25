@@ -21,13 +21,13 @@
     },
     {
       "path": "README.md",
-      "bytes": 32341,
-      "sha256": "7a5c20ffbf6b3591fed57bd108388a472a862204c580fbbeb5ff1ec2df25a7c9"
+      "bytes": 33283,
+      "sha256": "5ce99d011286b5b7d2233000384edfb387db7c66513bebce3eca0f1187cadf38"
     },
     {
       "path": "SBOM.spdx.json",
-      "bytes": 7700,
-      "sha256": "3601a49d49d37ba40a150108a98ea6ff052af139afdced926464e206d9836392"
+      "bytes": 18607,
+      "sha256": "e0c4fbdb21849b33b9ef0222d44f45784ab27daed96972bb28581fb9ffabc308"
     },
     {
       "path": "THIRD_PARTY_NOTICES.md",
@@ -106,8 +106,8 @@
     },
     {
       "path": "assets/queries/lua.scm",
-      "bytes": 425,
-      "sha256": "3521e6238e0ec1406c9078af8c991673de86b7f84fef5c3450d0f4392f3356d1"
+      "bytes": 603,
+      "sha256": "46c04694f4b477f7639f4497668f3269138c9a97c8713ba4b41f54b28f346d6c"
     },
     {
       "path": "assets/queries/php.scm",
@@ -157,7 +157,7 @@
     {
       "path": "catalog.json",
       "bytes": 28747,
-      "sha256": "54c0d847e71f67bc2d5db91ad9b5d26e9798947bc4fedb508370e7390c8bfb91"
+      "sha256": "ffd894b8479c300d574430aca768c07d70e1dab3b48a59aaa2e6f48fd4f14e4c"
     },
     {
       "path": "dist/analysis-worker.d.ts",
@@ -186,8 +186,8 @@
     },
     {
       "path": "dist/declarations-elixir.js",
-      "bytes": 12680,
-      "sha256": "9364851d3d1b43e0ad1a6171a8f77698a8a6b394666e2e9f299afe6edead1146"
+      "bytes": 14749,
+      "sha256": "5f84188049e89191e45fd31956a3ce90359cd1e0caa5e89a576c09be19e2599d"
     },
     {
       "path": "dist/declarations.d.ts",
@@ -196,8 +196,8 @@
     },
     {
       "path": "dist/declarations.js",
-      "bytes": 40270,
-      "sha256": "93cdaf568558494ce4e2e4866038af32cb15952b41aa863c4f5c772622248db6"
+      "bytes": 43432,
+      "sha256": "6266d25778aa371b284582e32781de920f10d7420d2950dc65d3a051d3bfd989"
     },
     {
       "path": "dist/extractor.d.ts",
@@ -311,13 +311,13 @@
     },
     {
       "path": "dist/syntax.d.ts",
-      "bytes": 1086,
-      "sha256": "a5f5ec73918df11260920be8801f9ea605e958dc21ab7d459c99aff755f0d09e"
+      "bytes": 1311,
+      "sha256": "ddb0d7a4590168b65de3ac717a19cc1e7395ea308c5b4a157c9db60d769771ea"
     },
     {
       "path": "dist/syntax.js",
-      "bytes": 831,
-      "sha256": "040a4689530a063212f211ad0c0d3695ef9ed785d6cf4e66b78a8588d3f547b0"
+      "bytes": 1953,
+      "sha256": "19b3cf95b41545dfd170453b4a3c0d53c021df4884342b07a15353120df7ad17"
     },
     {
       "path": "licenses/web-tree-sitter-MIT.txt",

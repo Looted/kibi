@@ -199,6 +199,7 @@ describe("declarations of the languages read by name and position", () => {
     assert.deepEqual(findings(result), [
       "LUA_COMPUTED_FUNCTION_UNAVAILABLE@8",
       "LUA_COMPUTED_FUNCTION_UNAVAILABLE@19",
+      "LUA_COMPUTED_FUNCTION_UNAVAILABLE@21",
       "LUA_COMPUTED_FUNCTION_UNAVAILABLE@24",
     ]);
   });
@@ -456,7 +457,6 @@ describe("what the declaration languages leave out", () => {
         "list = { { positional = function() end } }",
         "setup({ nested = { callback = function() end } })",
         "M[key] = { computed = function() end }",
-        "local x = y or { fallback = function() end }",
         "for i = 1, 2 do local t = { [i] = function() end } end",
         "factory().made = function() end",
         "for _ in next, { looped = function() end } do end",
@@ -483,9 +483,9 @@ describe("what the declaration languages leave out", () => {
       ].join("\n"),
     );
     assert.deepEqual(declared(result), [
-      'class :"Elixir.Quoted"',
-      'function :"Elixir.Quoted".++/2',
-      'class :"Elixir.Quoted".Inner',
+      "class Quoted",
+      "function Quoted.++/2",
+      "class Quoted.Inner",
     ]);
     assert.deepEqual(findings(result), [
       "ELIXIR_DYNAMIC_DEFINITION_UNAVAILABLE@6",
@@ -927,6 +927,159 @@ describe("valid code the upstream grammars refuse", () => {
       assert.deepEqual(findings(cut), ["DECLARATION_PARSE_ERROR@1"], content);
     }
     await declares("c.kt", "fun gr\u00F8nn() {}\n", ["function gr\u00F8nn()"]);
+  });
+});
+
+describe("comments between the parts of a declaration", () => {
+  async function declares(path: string, content: string, expected: string[]) {
+    const result = await analyze(path, content);
+    assert.deepEqual(declared(result), expected, content);
+    assert.deepEqual(findings(result), [], content);
+  }
+
+  it("keeps Kotlin and Swift names and signatures free of comments", async () => {
+    await declares(
+      "a.kt",
+      "package /* c */ a.b\nfun f(x: Int /* c */, y: /* d */ String // e\n) {}\n",
+      ["function a.b.f(Int,String)"],
+    );
+    await declares(
+      "a.swift",
+      "func f(a /* c */ : /* d */ Int) -> /* e */ String {}\nextension Array where /* f */ Element == /* g */ Int {}\n",
+      [
+        "function f(a:Int)->String",
+        "class extension Array where Element == Int",
+      ],
+    );
+  });
+
+  it("keeps Dart and Scala locators free of comments", async () => {
+    await declares(
+      "a.dart",
+      "class V { V operator -(/* none */) => this; V operator -(V o) => o; }\nextension on List< /* a */ int> { void sum() {} }\n",
+      [
+        "class V",
+        "method V.unary-",
+        "method V.operator-",
+        "method List<int>.sum",
+      ],
+    );
+    await declares(
+      "a.scala",
+      "given Ordering[ /* d */ Int] with\n  def compare(a: Int, b: Int) = 0\nextension (x: List[ /* e */ Int]) def twice = 1\n",
+      ["method given Ordering[Int].compare(Int,Int)", "method List[Int].twice"],
+    );
+  });
+
+  it("pairs Lua names with values past comments and attributes", async () => {
+    await declares(
+      "a.lua",
+      "local a <const>, b <const> = function() end, function() end\nlocal g <close>, h <const> = 1, function() end\ne, f = 1, --[[z]] function() end\nlocal c, --[[x]] d = 1, function() end\nM --[[m]] . --[[n]] z = function() end\nrawset( --[[1]] M, --[[2]] 'y', --[[3]] function() end)\n",
+      [
+        "function a",
+        "function b",
+        "function h",
+        "function f",
+        "function d",
+        "function M.z",
+        "function M.y",
+      ],
+    );
+  });
+
+  it("reads Elixir targets and heads past comments", async () => {
+    await declares(
+      "a.ex",
+      'defmodule M do\n  def (\n    # c\n    a ++ b\n  ), do: 1\n  defimpl P, for: [A, # c\n    B] do\n  end\n  # above the documentation\n  @doc "d"\n  def g(x), do: x\nend\n',
+      [
+        "class M",
+        "function M.++/2",
+        "class P.A",
+        "class P.B",
+        "function M.g/1",
+      ],
+    );
+    const result = await analyze(
+      "a.ex",
+      'defmodule M do\n  # above\n  @doc "d"\n  def g(x), do: x\nend\n',
+    );
+    assert.equal(result.symbols.at(-1)?.startLine, 3);
+  });
+});
+
+describe("Lua table paths and Elixir generated code", () => {
+  async function reads(
+    path: string,
+    content: string,
+    expected: string[],
+    gaps: string[] = [],
+  ) {
+    const result = await analyze(path, content);
+    assert.deepEqual(declared(result), expected, content);
+    assert.deepEqual(findings(result), gaps, content);
+  }
+  const computed = (line: number) =>
+    `LUA_COMPUTED_FUNCTION_UNAVAILABLE@${line}`;
+
+  it("invents no Lua name for a key only known at run time", async () => {
+    await reads(
+      "a.lua",
+      "local M = {\n  [k] = { run = function() end },\n  [events.A] = { on = function() end },\n  ['x y'] = { f = function() end },\n  ['z'] = { g = function() end },\n  [1] = { h = function() end },\n}\n",
+      ["function M.x y.f", "function M.z.g"],
+      [computed(2), computed(3)],
+    );
+    await reads(
+      "a.lua",
+      "M[name].f = function() end\nreg[kind].handler = function() end\nM[name] = { run = function() end }\nrawset(M[name], 'x', function() end)\n",
+      [],
+      [computed(1), computed(2), computed(3), computed(4)],
+    );
+  });
+
+  it("reads Lua tables that reach their name through or and calls", async () => {
+    await reads(
+      "a.lua",
+      "local M = M or { a = function() end }\nN = N or { b = function() end }\nlocal P = setmetatable({ c = function() end }, mt)\nlocal C = class({ d = function(self) end })\nK = Class { e = function() end }\nrawset(M, 'x', function() end)\nsetup({ nested = { callback = function() end } })\nlocal q = two({ f = function() end }, 1)\nreturn setmetatable({ g = function() end }, mt)\n",
+      [
+        "function M.a",
+        "function N.b",
+        "function P.c",
+        "function C.d",
+        "function K.e",
+        "function M.x",
+        "function g",
+      ],
+    );
+  });
+
+  it("reports Elixir definitions that run-time code adds to a module", async () => {
+    for (const body of [
+      "Module.eval_quoted(__MODULE__, quoted)",
+      "Code.eval_quoted(quoted, [], __ENV__)",
+      'Code.eval_string("def a, do: 1", [], __ENV__)',
+      "defmacro __before_compile__(_) do\n    quote do\n      def x, do: 1\n    end\n  end",
+      "@before_compile {__MODULE__, :gen}\n  defmacro gen(_) do\n    quote do\n      def x, do: 1\n    end\n  end",
+    ]) {
+      const result = await analyze("a.ex", `defmodule M do\n  ${body}\nend\n`);
+      assert.equal(result.status, "partial", body);
+    }
+    await reads("a.ex", 'defmodule M do\n  Code.eval_string("1")\nend\n', [
+      "class M",
+    ]);
+  });
+
+  it("names Elixir modules written absolutely outside their parent", async () => {
+    await reads(
+      "a.ex",
+      "defmodule A do\n  defmodule Elixir.Top do\n  end\n  defmodule :atom_mod do\n  end\n  defguardp is_x(x) when x > 0\n  defimpl P, for: Elixir.Map do\n  end\nend\n",
+      [
+        "class A",
+        "class Top",
+        "class :atom_mod",
+        "function A.is_x/1",
+        "class P.Map",
+      ],
+    );
   });
 });
 

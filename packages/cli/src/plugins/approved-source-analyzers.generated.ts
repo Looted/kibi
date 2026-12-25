@@ -6,7 +6,7 @@ export const qualifiedSourceAnalyzers = [
     version: "6.0.1",
     files: {
       "SBOM.spdx.json":
-        "3601a49d49d37ba40a150108a98ea6ff052af139afdced926464e206d9836392",
+        "e0c4fbdb21849b33b9ef0222d44f45784ab27daed96972bb28581fb9ffabc308",
       "THIRD_PARTY_NOTICES.md":
         "881dba5faf3e158e91532d4a315b23b87fc31d96545ef13cee9e37ea79c7b239",
       "assets/queries/bash.scm":
@@ -38,7 +38,7 @@ export const qualifiedSourceAnalyzers = [
       "assets/queries/kotlin.scm":
         "15f854e900d58e2206ce055d39f12d6e5b848ac45529aef86c0e37224602dc66",
       "assets/queries/lua.scm":
-        "3521e6238e0ec1406c9078af8c991673de86b7f84fef5c3450d0f4392f3356d1",
+        "46c04694f4b477f7639f4497668f3269138c9a97c8713ba4b41f54b28f346d6c",
       "assets/queries/php.scm":
         "4ac5e30f99f3abe5417dcb42219e0790c66f9b4bb3be071bc60160dd012f3cd8",
       "assets/queries/prolog.scm":
@@ -58,15 +58,15 @@ export const qualifiedSourceAnalyzers = [
       "assets/queries/terraform.scm":
         "8a6974a8eb48e13b5b8cd64e7c81262a825b4251df01ab383aee5cdda8151e7e",
       "catalog.json":
-        "54c0d847e71f67bc2d5db91ad9b5d26e9798947bc4fedb508370e7390c8bfb91",
+        "ffd894b8479c300d574430aca768c07d70e1dab3b48a59aaa2e6f48fd4f14e4c",
       "dist/analysis-worker.js":
         "71bf86f62f757983dd3f060a31305a11ea54723acad0c48e06fa39b9cee78d2d",
       "dist/catalog.js":
         "18ecf38173ae333b62ef3e5e5de98b76f7a7c14a103aa14ee1e64fc5de0b0ee6",
       "dist/declarations-elixir.js":
-        "9364851d3d1b43e0ad1a6171a8f77698a8a6b394666e2e9f299afe6edead1146",
+        "5f84188049e89191e45fd31956a3ce90359cd1e0caa5e89a576c09be19e2599d",
       "dist/declarations.js":
-        "93cdaf568558494ce4e2e4866038af32cb15952b41aa863c4f5c772622248db6",
+        "6266d25778aa371b284582e32781de920f10d7420d2950dc65d3a051d3bfd989",
       "dist/extractor.js":
         "c1cdc3e09707dd10b3dfb9362a2eb907eedb3e3215a7a997f63ecfe1eb212d64",
       "dist/index.js":
@@ -90,9 +90,9 @@ export const qualifiedSourceAnalyzers = [
       "dist/references.js":
         "5e892bde4b5adc08eaabae58b56059a9b3e8340a459408fceb7c39558d8ba05f",
       "dist/syntax.js":
-        "040a4689530a063212f211ad0c0d3695ef9ed785d6cf4e66b78a8588d3f547b0",
+        "19b3cf95b41545dfd170453b4a3c0d53c021df4884342b07a15353120df7ad17",
       "integrity.json":
-        "2daf45ef6aa8c562e8a10ef7034829a1249fa45c0eb286169105415ce313a22b",
+        "3b7386aa43630bef1532fa1320f1474a25ccdc9423065c5809d9f9d29b58f3d4",
       "licenses/web-tree-sitter-MIT.txt":
         "c5cfb43042b6b72045f4ba997834d0a7786d2793d91680868b5815b39f14fc78",
       "package.json":
