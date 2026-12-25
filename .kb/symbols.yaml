@@ -73064,3 +73064,24 @@ symbols:
     relationships:
       - type: executable_for
         target: TEST-proof-search-meaning-list-floor
+  - id: SYM-bootstrap-plugin-offers-pluginoffer
+    title: PluginOffer
+    status: active
+    sourceFile: packages/cli/src/operations/bootstrap/plugin-offers.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T17:23:15.990Z
+  - id: SYM-bootstrap-plugin-offers-local-semantic-offer-modes
+    title: LOCAL_SEMANTIC_OFFER_MODES
+    status: active
+    sourceFile: packages/cli/src/operations/bootstrap/plugin-offers.ts
+    symbol_role: config
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T17:39:30.787Z
+    relationships:
+      - type: covered_by
+        target: TEST-bootstrap-local-semantic-offer
+      - type: implements
+        target: REQ-bootstrap-planning-offer-getkibi-plugin-local-2

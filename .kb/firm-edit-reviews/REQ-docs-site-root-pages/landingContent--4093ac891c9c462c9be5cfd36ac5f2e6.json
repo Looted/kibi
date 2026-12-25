@@ -4,10 +4,10 @@
   "sourceFile": "docs-site/theme.ts",
   "symbol": "landingContent",
   "verdict": "keeps",
-  "note": "The merge combines the new host names with the longer language list in landing text only; publication, paths, rendering and the link check are unchanged.",
+  "note": "The merge combines the new host names with the shadow-mode wording in landing text only; publication, paths, rendering and the link check are unchanged.",
   "statementHash": "sha256:bbb72da0341ce2d0d55f3550a2328be8eb13b67264e7eb399fd382270840d469",
-  "codeHash": "sha256:e5e9d8b2dbcdf101ccf55470a8bccb11bb0bf2425818fc9d2cab6bb13c268b94",
+  "codeHash": "sha256:75d45c1f141485e089fd5d32cd060f063163b2291383583daa89690d347ebadc",
   "startLine": 1492,
   "endLine": 1923,
-  "recordedAt": "2026-12-25T18:38:02.104Z"
+  "recordedAt": "2026-12-25T19:25:20.983Z"
 }
