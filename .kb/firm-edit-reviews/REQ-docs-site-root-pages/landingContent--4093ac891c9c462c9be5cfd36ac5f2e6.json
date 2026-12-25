@@ -4,10 +4,10 @@
   "sourceFile": "docs-site/theme.ts",
   "symbol": "landingContent",
   "verdict": "keeps",
-  "note": "Adds one sentence of landing text with no link or publishing change.",
+  "note": "Only landing page text changes (language list, secret refusal and plugin offer sentences); publication, rendering from docs/, paths and the link check are unchanged.",
   "statementHash": "sha256:bbb72da0341ce2d0d55f3550a2328be8eb13b67264e7eb399fd382270840d469",
-  "codeHash": "sha256:ae387024c30692c83f7e117a541379dc5d29b8f391ce64e33eb2756d9ee97cce",
+  "codeHash": "sha256:d1f3b2b6079c6bbaa4d23c5e012e7eeefe922a067268b262b282c459d561d9a0",
   "startLine": 1487,
   "endLine": 1918,
-  "recordedAt": "2026-12-25T01:22:55.823Z"
+  "recordedAt": "2026-12-25T11:45:41.485Z"
 }

@@ -60,6 +60,7 @@ export const PLUGIN_LANGUAGE_PACKS = [
   },
   { pack: "@getkibi/lang-bash", name: "Bash", pattern: /\.(?:bash|sh)$/i },
   { pack: "@getkibi/lang-ruby", name: "Ruby", pattern: /\.rb$/i },
+  { pack: "@getkibi/lang-gdscript", name: "GDScript", pattern: /\.gd$/i },
   {
     pack: "@getkibi/lang-hcl",
     name: "Terraform/HCL",

@@ -29,6 +29,7 @@ const SOURCE_SELECTOR = [
   { language: "cpp" },
   { language: "shellscript" },
   { language: "ruby" },
+  { language: "gdscript" },
   { language: "hcl" },
   { language: "terraform" },
   { language: "prolog" },

@@ -60,7 +60,7 @@ const BOILERPLATE_MARKDOWN =
 /** Fewer prose documents than this are too little to enrich. */
 const MIN_PROSE_DOCS = 5;
 const CODE_OR_TEST_SOURCE =
-  /\.(?:ts|tsx|mts|cts|js|jsx|mjs|cjs|py|rb|go|rs|java|kt|swift|php|c|cc|cpp|cs)$/i;
+  /\.(?:ts|tsx|mts|cts|js|jsx|mjs|cjs|py|rb|go|rs|java|kt|swift|php|c|cc|cpp|cs|gd)$/i;
 const NOT_PRODUCTION =
   /(?:^|\/)(?:node_modules|dist|build|coverage|tests?|__tests__|e2e)\/|\.(?:test|spec|stories)\.[^/]+$/i;
 const IGNORED_ARTIFACT_DIR =
@@ -159,7 +159,9 @@ export function uiComponentFiles(files: readonly string[]): readonly string[] {
  * @getkibi/plugin-jev when at least five prose documents exist, and
  * @getkibi/plugin-onboarding when two code or test files exist next to them.
  * A plugin in `configured.names` is not offered. The tree-sitter plugin depends
- * on installed grammar packs, so @getkibi/cli offers it.
+ * on installed grammar packs, so it is not in this list: `treesitterOffer`
+ * below offers it for session notes, and @getkibi/cli offers it after
+ * resolving the packs.
  */
 export function optionalPluginOffers(
   files: readonly string[],

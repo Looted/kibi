@@ -24,6 +24,10 @@ import {
   readKibiLevel,
 } from "@getkibi/agent-core/kibi-level";
 import type { SourceAnalysisResult } from "@getkibi/plugin-sdk";
+import {
+  redactCredentialValues,
+  stagedCredentialViolations,
+} from "../credential-values.js";
 import { EngineClient } from "../engine.js";
 import { extractFromManifestString } from "../extractors/manifest.js";
 import {
@@ -588,6 +592,11 @@ export function tagStagedFindings(
   };
 }
 
+/** Text to print, with any issued key it quotes replaced. */
+function withoutKeys(text: string): string {
+  return redactCredentialValues(text, "<redacted>", "text");
+}
+
 export function printStagedResult(input: {
   format: "text" | "json" | undefined;
   coverage: StagedFileCoverageResult | null;
@@ -604,42 +613,47 @@ export function printStagedResult(input: {
   const qualityDiagnostics = input.qualityDiagnostics ?? [];
   if (input.format === "json") {
     const coverageDiagnostics = input.coverage?.diagnostics ?? [];
+    // A staged file's path can hold an issued key; no line of this repeats it.
     console.log(
-      JSON.stringify({
-        structuredContent: {
-          ...tagStagedFindings(
-            violations,
-            coverageDiagnostics,
-            qualityDiagnostics,
-          ),
-          staged: input.coverage,
-          // JSON leaves the key out when no firm edit is unreviewed.
-          firmEditReviewPlan: firmEditReviewPlan([
-            ...coverageDiagnostics,
-            ...qualityDiagnostics,
-          ] as readonly object[]),
-          messages: input.messages ?? [],
-          ...(input.ownerFindings !== undefined &&
-          input.ownerFindings.length > 0
-            ? { ownerFindings: input.ownerFindings }
-            : {}),
-          ...(input.inheritedSymbolGaps
-            ? { inheritedSymbolGaps: input.inheritedSymbolGaps }
-            : {}),
-          ...(input.advisories !== undefined && input.advisories.length > 0
-            ? { advisories: tagBlocks(input.advisories, "commit") }
-            : {}),
-          ...(input.operationalError
-            ? { operationalError: input.operationalError }
-            : {}),
-        },
-      }),
+      withoutKeys(
+        JSON.stringify({
+          structuredContent: {
+            ...tagStagedFindings(
+              violations,
+              coverageDiagnostics,
+              qualityDiagnostics,
+            ),
+            staged: input.coverage,
+            // JSON leaves the key out when no firm edit is unreviewed.
+            firmEditReviewPlan: firmEditReviewPlan([
+              ...coverageDiagnostics,
+              ...qualityDiagnostics,
+            ] as readonly object[]),
+            messages: input.messages ?? [],
+            ...(input.ownerFindings !== undefined &&
+            input.ownerFindings.length > 0
+              ? { ownerFindings: input.ownerFindings }
+              : {}),
+            ...(input.inheritedSymbolGaps
+              ? { inheritedSymbolGaps: input.inheritedSymbolGaps }
+              : {}),
+            ...(input.advisories !== undefined && input.advisories.length > 0
+              ? { advisories: tagBlocks(input.advisories, "commit") }
+              : {}),
+            ...(input.operationalError
+              ? { operationalError: input.operationalError }
+              : {}),
+          },
+        }),
+      ),
     );
     return;
   }
-  if (input.coverage) console.log(formatStagedCoverage(input.coverage));
-  for (const message of input.messages ?? []) console.log(message);
-  if (input.operationalError) console.error(input.operationalError);
+  if (input.coverage)
+    console.log(withoutKeys(formatStagedCoverage(input.coverage)));
+  for (const message of input.messages ?? []) console.log(withoutKeys(message));
+  if (input.operationalError)
+    console.error(withoutKeys(input.operationalError));
 }
 
 export function clearResolvedImpactReviewAdvisories(
@@ -1162,6 +1176,18 @@ export async function checkCommand(
           };
           record.providerId =
             analysis.after?.providerId ?? analysis.before?.providerId ?? null;
+        }
+        // A secret value in staged knowledge blocks before anything else is
+        // judged, so no later finding quotes the text that holds it.
+        const secrets = stagedCredentialViolations(stagedInventory);
+        if (secrets.length > 0) {
+          printSnapshotResult({
+            format: options.format,
+            coverage: stagedCoverage,
+            violations: secrets,
+            messages: secrets.map((violation) => violation.message),
+          });
+          return { exitCode: options.dryRun ? 0 : 1 };
         }
         // One rule decides which analysis gaps block (see analysis-gate): the
         // committed side never blocks, and an after-side local gap blocks only
@@ -2286,7 +2312,7 @@ export async function checkCommand(
     return { exitCode: 1 };
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
-    console.error(`Error: ${message}`);
+    console.error(withoutKeys(`Error: ${message}`));
     return { exitCode: 1 };
   } finally {
     await engine?.terminate();

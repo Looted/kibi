@@ -17,15 +17,15 @@ id: TEST-ci-differential-job-fail-pull-request
 type: test
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-8da02abfd5b716124714d11c
+    receipt_id: PR-7091f7f6bb2bf4d14f5c1ba0
     test_id: TEST-ci-differential-job-fail-pull-request
     scope: end_to_end
     outcome: passed
-    code_snapshot: 3fa48840279577ebbcf72189715f8843cc14ae8f107d2bece164d9f112f385f5
-    environment_hash: 706cc4b3a09461713e9b5f9322b745f0ff9efde3e1a78b85f7ca1a67475b6988
-    started_at: '2026-12-19T16:43:35.902Z'
-    finished_at: '2026-12-19T16:43:36.584Z'
-    artifact_digest: 889453c2113cfd9e2abadfc9a33ab84b9c5644a2c40f93184f124f2131bdf1e0
+    code_snapshot: e73062dfb2ef9aec096c213440636ab1e1a68a76c623a8c3d2c20b0b11de5ad6
+    environment_hash: 6cc12bd2fec15dad69d6dc23d8b4b43c178ccac5c1d2205b2f3d064c00c8d760
+    started_at: '2026-12-25T04:46:19.693Z'
+    finished_at: '2026-12-25T05:08:04.930Z'
+    artifact_digest: 8a67ca748043080bb394bb45e5c50507b64798f75e91cc5eadb3a8c43a09b4b3
     contract_hash: 0409fb2783d301a68a526d027d73001f35266f044e18ec2418e13446378dd713
     binding_hash: 27b2cba9f1c77b0d7f7f6519baf0f0df678d60ed4a5e3251524d5e813186a4fd
     fingerprint: e872dd5903436edeec38d4241e9aa4197eb96091c172d572f04dbaee6633335e

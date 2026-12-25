@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-bootstrap-offline-semantic-enrichment",
+  "sourceFile": "packages/cli/src/credential-values.ts",
+  "symbol": "isPlainValue",
+  "verdict": "not_applicable",
+  "note": "It judges the shape of one string and selects or runs no capability provider.",
+  "statementHash": "sha256:b32175b52cbe2d984634a7a590d47efaf5bc15d4af6204d5107e058e33f7f2df",
+  "codeHash": "sha256:7abc11c6e9282a6575530b3cdaf77641ccd5f45f38f5fd8dbca3763f22acda73",
+  "recordedAt": "2026-12-25T04:48:13.559Z"
+}

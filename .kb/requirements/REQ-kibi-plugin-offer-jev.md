@@ -5,8 +5,9 @@ priority: should
 firmness: default
 origin:
   kind: agent
-  ref: Offer @getkibi/plugin-jev as an alternative to the local semantics plugin, declined where no TypeSafe key is set (2026-12-25).
-  recorded_at: '2026-12-25T01:27:12.307Z'
+  ref: 'Maintainer decision, 2026-12-25, on the card "Approve this rule for when Kibi offers the Jev plugin?": "Approve the rule".'
+  approved_by: maintainer
+  recorded_at: '2026-12-25T11:42:33Z'
 semantic_text: Kibi must offer @getkibi/plugin-jev as an alternative to @getkibi/plugin-local-semantic when the repository holds the documents the local semantics offer needs and neither plugin is activated or declined. The Jev offer must say that the plugin calls the TypeSafe service and needs TYPESAFE_API_KEY, and that the agent declines it without asking when that key is not set. A declined @getkibi/plugin-jev must not withdraw the @getkibi/plugin-local-semantic offer.
 required_evidence: tested
 rationale: Projects that already hold a TypeSafe key can use the hosted classifier instead of the large local model. Without a key the hosted one cannot run, so the agent declines it rather than asking, and that decline is no statement about the offline plugin.
@@ -50,4 +51,4 @@ Jev covers the same semantic classification and vocabulary alignment capabilitie
 
 ## Source
 
-packages/plugin-jev declares kibi.semantic-classifier.v1 and kibi.vocabulary-alignment.v1 and reads TYPESAFE_API_KEY.
+> Maintainer decision, 2026-12-25, on the card "Approve this rule for when Kibi offers the Jev plugin?": "Approve the rule".

@@ -109,6 +109,11 @@
     {
       "spdxElementId": "SPDXRef-KibiPluginTreeSitter",
       "relationshipType": "CONTAINS",
+      "relatedSpdxElement": "SPDXRef-treesittergdscript-610"
+    },
+    {
+      "spdxElementId": "SPDXRef-KibiPluginTreeSitter",
+      "relationshipType": "CONTAINS",
       "relatedSpdxElement": "SPDXRef-treesitterhcl-120"
     },
     {

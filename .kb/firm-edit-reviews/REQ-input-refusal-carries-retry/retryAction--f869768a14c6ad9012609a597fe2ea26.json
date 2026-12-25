@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "requirementId": "REQ-input-refusal-carries-retry",
+  "sourceFile": "packages/cli/src/public/operations/input-recovery.ts",
+  "symbol": "retryAction",
+  "verdict": "keeps",
+  "note": "The retry is still the caller input with fixes applied; a string holding a secret value becomes the named placeholder <redacted>, a value only the caller can supply.",
+  "statementHash": "sha256:fcb4e7e59e607a64640bed260d2f105074d1c19a0c24bdee8b26429ebbc62cb2",
+  "codeHash": "sha256:b9efcd355dcc2fad3d8bd1b86a2e5d673ea93bbb8472e2a7bbe095fa64f1070a",
+  "startLine": 54,
+  "endLine": 68,
+  "codeLines": 14,
+  "recordedAt": "2026-12-25T01:14:58.133Z"
+}

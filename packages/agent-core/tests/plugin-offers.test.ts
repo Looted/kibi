@@ -172,6 +172,7 @@ describe("plugin fit rules", () => {
       JEV,
     ]);
     expect(offered(["a.ts", "b.ts"])).toEqual([]);
+    expect(offered([...DOCS, "a.gd", "b.gd"])).toContain(ONBOARDING);
   });
 
   test("describes each offer with its capabilities and evidence", () => {

@@ -70730,7 +70730,7 @@ symbols:
   - id: SYM-bootstrap-credential-screen-shannon-entropy
     title: shannonEntropy
     status: active
-    sourceFile: packages/cli/src/operations/bootstrap/credential-screen.ts
+    sourceFile: packages/cli/src/credential-values.ts
     symbol_role: behavioral
     origin:
       kind: agent
@@ -71092,3 +71092,233 @@ symbols:
         target: TEST-kibi-tree-sitter-references
       - type: implements
         target: REQ-kibi-tree-sitter-references
+  - id: SYM-credential-values-credential-value-code
+    title: CREDENTIAL_VALUE_CODE
+    status: active
+    sourceFile: packages/cli/src/credential-values.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T01:04:38.438Z
+  - id: SYM-credential-values-published-digest-re
+    title: PUBLISHED_DIGEST_RE
+    status: active
+    sourceFile: packages/cli/src/credential-values.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T01:04:43.844Z
+  - id: SYM-credential-values-setting-name-re
+    title: SETTING_NAME_RE
+    status: active
+    sourceFile: packages/cli/src/credential-values.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T01:04:48.855Z
+  - id: SYM-credential-values-credential-value-field
+    title: CredentialValueField
+    status: active
+    sourceFile: packages/cli/src/credential-values.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T01:04:53.930Z
+  - id: SYM-credential-values-is-plain-value
+    title: isPlainValue
+    status: active
+    sourceFile: packages/cli/src/credential-values.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T01:04:58.955Z
+    relationships:
+      - type: covered_by
+        target: TEST-bootstrap-credential-lines
+      - type: implements
+        target: REQ-bootstrap-planning-list-credential-lines-by-location
+  - id: SYM-credential-values-is-strong-secret
+    title: isStrongSecret
+    status: active
+    sourceFile: packages/cli/src/credential-values.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T01:05:03.573Z
+    relationships:
+      - type: covered_by
+        target: TEST-bootstrap-credential-lines
+      - type: implements
+        target: REQ-bootstrap-planning-list-credential-lines-by-location
+  - id: SYM-credential-values-holds-credential-value
+    title: holdsCredentialValue
+    status: active
+    sourceFile: packages/cli/src/credential-values.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T01:05:08.697Z
+    relationships:
+      - type: covered_by
+        target: TEST-knowledge-write-credential-values
+      - type: implements
+        target: REQ-knowledge-write-refuses-credential-values
+  - id: SYM-credential-values-redact-credential-values
+    title: redactCredentialValues
+    status: active
+    sourceFile: packages/cli/src/credential-values.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T01:05:13.853Z
+    relationships:
+      - type: covered_by
+        target: TEST-knowledge-write-credential-values
+      - type: implements
+        target: REQ-knowledge-write-refuses-credential-values
+  - id: SYM-credential-values-credential-value-fields
+    title: credentialValueFields
+    status: active
+    sourceFile: packages/cli/src/credential-values.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T01:05:19.303Z
+    relationships:
+      - type: covered_by
+        target: TEST-knowledge-write-credential-values
+      - type: implements
+        target: REQ-knowledge-write-refuses-credential-values
+  - id: SYM-credential-values-credential-value-refusal
+    title: credentialValueRefusal
+    status: active
+    sourceFile: packages/cli/src/credential-values.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T01:05:28.771Z
+    relationships:
+      - type: covered_by
+        target: TEST-knowledge-write-credential-values
+      - type: implements
+        target: REQ-knowledge-write-refuses-credential-values
+  - id: SYM-credential-values-assert-no-credential-value
+    title: assertNoCredentialValue
+    status: active
+    sourceFile: packages/cli/src/credential-values.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T01:05:33.673Z
+    relationships:
+      - type: covered_by
+        target: TEST-knowledge-write-credential-values
+      - type: implements
+        target: REQ-knowledge-write-refuses-credential-values
+  - id: SYM-credential-values-staged-credential-violations
+    title: stagedCredentialViolations
+    status: active
+    sourceFile: packages/cli/src/credential-values.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T01:05:38.510Z
+    relationships:
+      - type: covered_by
+        target: TEST-knowledge-write-credential-values
+      - type: implements
+        target: REQ-knowledge-write-refuses-credential-values
+  - id: SYM-mcp-diagnostics-classify-diagnostic-error
+    title: classifyDiagnosticError
+    status: active
+    sourceFile: packages/mcp/src/diagnostics-helpers.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T01:05:43.499Z
+    relationships:
+      - type: covered_by
+        target: TEST-knowledge-write-credential-values
+      - type: implements
+        target: REQ-knowledge-write-refuses-credential-values
+  - id: SYM-test-knowledge-write-credential-values
+    title: knowledge-write-credential-values.test.ts
+    status: active
+    sourceFile: packages/cli/tests/consumer/knowledge-write-credential-values.test.ts
+    symbol_role: module
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T01:05:53.511Z
+    relationships:
+      - type: executable_for
+        target: TEST-knowledge-write-credential-values
+  - id: SYM-test-credential-values-unit
+    title: credential-values.test.ts
+    status: active
+    sourceFile: packages/cli/tests/credential-values.test.ts
+    symbol_role: module
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T01:05:59.341Z
+    relationships:
+      - type: executable_for
+        target: TEST-knowledge-write-credential-values
+  - id: SYM-test-mcp-credential-value-refusal
+    title: credential-value-refusal.test.ts
+    status: active
+    sourceFile: packages/mcp/tests/server/credential-value-refusal.test.ts
+    symbol_role: module
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T01:06:04.580Z
+    relationships:
+      - type: executable_for
+        target: TEST-knowledge-write-credential-values
+  - id: SYM-input-recovery-assert-call-holds-no-secret
+    title: assertCallHoldsNoSecret
+    status: active
+    sourceFile: packages/cli/src/public/operations/input-recovery.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T01:12:45.610Z
+    relationships:
+      - type: covered_by
+        target: TEST-knowledge-write-credential-values
+      - type: implements
+        target: REQ-knowledge-write-refuses-credential-values
+  - id: SYM-test-credential-value-routes
+    title: credential-value-routes.test.ts
+    status: active
+    sourceFile: packages/cli/tests/credential-value-routes.test.ts
+    symbol_role: module
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T04:37:37.368Z
+    relationships:
+      - type: executable_for
+        target: TEST-knowledge-write-credential-values
+  - id: SYM-test-check-staged-secrets
+    title: staged-secrets.test.ts
+    status: active
+    sourceFile: packages/cli/tests/commands-mutation/check/staged-secrets.test.ts
+    symbol_role: module
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T04:37:41.076Z
+    relationships:
+      - type: executable_for
+        target: TEST-knowledge-write-credential-values
+  - id: SYM-packed-packages-language-pack-dirs
+    title: languagePackDirs
+    status: active
+    sourceFile: documentation/tests/e2e/packed/packed-packages.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T01:12:56.440Z

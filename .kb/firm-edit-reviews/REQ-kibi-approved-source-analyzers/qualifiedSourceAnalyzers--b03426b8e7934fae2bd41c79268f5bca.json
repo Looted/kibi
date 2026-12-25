@@ -4,10 +4,10 @@
   "sourceFile": "packages/cli/src/plugins/approved-source-analyzers.generated.ts",
   "symbol": "qualifiedSourceAnalyzers",
   "verdict": "keeps",
-  "note": "Only the approved digests of package.json and integrity.json change, following the new test script; installed files are still checked against the approval.",
+  "note": "Only the file digests of the Tree-sitter analyzer approval were regenerated from the built release; verification of installed files against the approval and the host deadline are unchanged.",
   "statementHash": "sha256:0e292e9e37e185c701bafe608c6aacea467e0f894951a88b429bd879e18b2c33",
-  "codeHash": "sha256:d01461af305ba7fb60cb3131f20ae14018a9d9dd4dd472a408cf47b23f8fe2bc",
+  "codeHash": "sha256:bc83d05a491ee11dbf2332c9c728f9b2aa6801049f6b27514ae18bf3b2a5f912",
   "startLine": 3,
-  "endLine": 106,
-  "recordedAt": "2026-12-23T07:41:54.868Z"
+  "endLine": 108,
+  "recordedAt": "2026-12-25T05:17:47.459Z"
 }

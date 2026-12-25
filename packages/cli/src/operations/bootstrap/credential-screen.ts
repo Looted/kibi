@@ -1,9 +1,16 @@
 // implements REQ-bootstrap-planning-list-credential-lines-by-location
 // The screen that keeps documentation lines holding credentials out of a plan.
 
+import {
+  PUBLISHED_DIGEST_RE,
+  SETTING_NAME_RE,
+  holdsCredentialValue,
+  isPlainValue,
+  isStrongSecret,
+  shannonEntropy,
+} from "../../credential-values.js";
+
 export const CREDENTIAL_URL_RE = /:\/\/[^/\s:@]*:(?![.…<${*])[^/\s@]+@/;
-// A package integrity string is published, not secret.
-const PUBLISHED_DIGEST_RE = /\bsha(?:1|256|384|512)-[A-Za-z0-9+/]{20,}={0,2}/gi;
 // Issued key formats that are credentials wherever they appear.
 const ISSUED_KEY_RE =
   /\b(?:(?:sk|pk|rk)_(?:live|test)_[A-Za-z0-9]{6,}|gh[pousr]_[A-Za-z0-9]{16,}|github_pat_\w{20,}|AKIA[0-9A-Z]{16}|xox[abprs]-[A-Za-z0-9-]{10,}|eyJ[\w-]{8,}\.[\w-]{8,}\.[\w-]{8,}|hooks\.slack\.com\/services\/[\w/]{20,})/;
@@ -187,42 +194,13 @@ const LOGIN_LINE_RE =
 // The login many a network appliance ships with.
 const STOCK_LOGIN_RE = /(?<!\p{L})ubnt\s*\/\s*ubnt(?!\p{L})/iu;
 // A second half with a digit or a symbol reads as a secret, unless it is a
-// port or a count, a version, a date, a commit, a measure, an image tag, a
-// path or "key=value".
+// plain value.
 const SECRET_SHAPE_RE = /[\d!@#$%^&+=~]/;
-const NOT_A_SECRET_RE =
-  /^(?:\d{1,5}|v\d+|v?\d+(?:\.\d+)+(?:[-+][\w.]+)?|\d+(?:\.\d+)?(?:ms|s|m|h|d|x|%|[kmgt]i?b)|\d+-[a-z][a-z.]*|[a-z]+\d+(?:\.\d+)+|\d{4}-?\d\d-?\d\d(?:[-_.t][\w.:+-]*)?|git-[\da-f]{6,40}|(?=\d*[a-f])[\da-f]{7,40}|[a-z_][\w.-]*=.+)$|\//i;
-// Names of resources: a region, or words ending in a year, a version or a size;
-// and a key path, "42:profile".
-const RESOURCE_NAME_RE =
-  /^(?:[a-z]{2}(?:-gov)?-[a-z]+-\d|[a-z]+(?:-[a-z]+)*-(?:(?:19|20)\d\d|v\d+|\d+[KMGTkmgt]i?[Bb]?)|[\w.-]+(?::[\w.-]+)+)$/;
-// A setting's name in CamelCase, "EnableAudit2".
-const SETTING_NAME_RE = /^[A-Z]?[a-z]+(?:[A-Z][a-z]+)+\d*$/;
-// A tool or protocol and its major version, "helm3".
-const TOOL_VERSION_RE =
-  /^(?:helm|python|pip|node|java|jdk|php|ruby|perl|go|vue|gcc|clang|yarn|npm|sha|md|ipv|oauth|http|utf|base|web|es|py)\d{1,2}$/i;
 // Signing in "with" or "using" a value, and "login admin <value>".
 const SIGNED_IN_WITH_RE =
   /(?:with|using)\s+(?:(?:pass|pw)\s+)?["'`*]*([^\s"'`*,;|]+)/gi;
 const ACCOUNT_THEN_RE =
   /(?<![A-Za-z])(?:admin|administrator|root|superuser)\s+["'`*]*([^\s"'`*,;|]+)/gi;
-
-/** True when a value reads as something other than a secret. */
-function isPlainValue(value: string): boolean {
-  return [NOT_A_SECRET_RE, RESOURCE_NAME_RE, TOOL_VERSION_RE].some((pattern) =>
-    pattern.test(value),
-  );
-}
-
-/** Letters and digits in six characters or more; capitals alone say nothing. */
-function isStrongSecret(value: string): boolean {
-  return (
-    value.length >= 6 &&
-    !isPlainValue(value) &&
-    /[a-z]/i.test(value) &&
-    /\d/.test(value)
-  );
-}
 
 /** The value a pattern captures on the line; "undefined" is no secret. */
 function captured(pattern: RegExp, line: string): string {
@@ -336,17 +314,6 @@ export function credentialTableRows(
   return rows;
 }
 
-export function shannonEntropy(value: string): number {
-  const counts = new Map<string, number>();
-  for (const ch of value) counts.set(ch, (counts.get(ch) ?? 0) + 1);
-  let entropy = 0;
-  for (const count of counts.values()) {
-    const p = count / value.length;
-    entropy -= p * Math.log2(p);
-  }
-  return entropy;
-}
-
 /**
  * True when a word holds an unbroken run that reads as a key rather than a
  * name: twenty or more letters and digits that are not a hex digest, or
@@ -400,6 +367,8 @@ export function looksLikeCredentialText(text: string): boolean {
   // "apiKey" and "clientSecret" name what "api key" and "client secret" do.
   const words = plain.replace(CAMEL_SECRET_RE, "$1 ");
   return (
+    // A plan never carries what writing it would refuse.
+    holdsCredentialValue(text) ||
     CREDENTIAL_URL_RE.test(text) ||
     ISSUED_KEY_RE.test(text) ||
     NAMED_IN_PROSE_RES.some((name) => name.test(words)) ||
