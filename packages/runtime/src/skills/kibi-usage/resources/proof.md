@@ -281,7 +281,8 @@ left:
   read is never silently partial. SQL migrations skip no statement by
   default: one that is neither applied nor known to leave tables, columns,
   nullability and foreign keys alone fails the read, and temporary tables
-  are left out. Model the claim as a set fact: `eq`
+  are left out, and only the Up part of a goose, dbmate or sql-migrate file
+  is read. Model the claim as a set fact: `eq`
   (exactly), `includes` (at least), `subset_of` ("must be one of"),
   `excludes` ("must never use"); `property_key: required_fields` or
   `nullable_fields` (only `eq`/`includes`) with bare members `name` for

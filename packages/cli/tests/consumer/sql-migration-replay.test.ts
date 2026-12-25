@@ -180,4 +180,18 @@ describe("source proofs over SQL migrations", () => {
     );
     expect(receipt).not.toContain("evidence_level: proved");
   }, 240_000);
+
+  test("replay only the up part of a migration that holds its down part", () => {
+    const ws = createConsumerWorkspace("kibi-sql-down-");
+    workspace = ws;
+    seed(
+      ws,
+      `-- +goose Up\n${MIGRATION}-- +goose Down\nALTER TABLE flags DROP COLUMN key;\nDROP TABLE settings;\n`,
+    );
+    const { receipt, output } = prove(ws);
+    expect({ receipt, output }).toMatchObject({
+      receipt: expect.stringContaining("evidence_level: proved"),
+    });
+    expect(receipt.match(/- name: key\n/g)).toHaveLength(2);
+  }, 240_000);
 });

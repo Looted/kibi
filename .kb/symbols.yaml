@@ -70800,3 +70800,26 @@ symbols:
         target: TEST-bootstrap-credential-lines
       - type: implements
         target: REQ-bootstrap-planning-list-credential-lines-by-location
+  - id: SYM-sql-schema-replay-migrations
+    title: replayMigrations
+    status: active
+    sourceFile: packages/cli/src/public/sql-schema.ts
+    symbol_role: behavioral
+    tags:
+      - proof
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T02:44:05.512Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-source-proof-kinds
+      - type: implements
+        target: REQ-kibi-source-proof-kinds
+  - id: SYM-sql-schema-schema-table
+    title: SchemaTable
+    status: active
+    sourceFile: packages/cli/src/public/sql-schema.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T02:44:57.449Z

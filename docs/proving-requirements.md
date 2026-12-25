@@ -699,14 +699,22 @@ Details that decide what a reader sees:
   table, column, nullability or foreign key are passed over (indexes, policies,
   triggers, types, views, functions, comments, grants, `SET`, transactions, data
   statements); temporary tables are never part of the schema. Unquoted names
-  match regardless of case and are reported as `CREATE TABLE` spells them.
+  match regardless of case and are reported as `CREATE TABLE` spells them. A
+  goose, dbmate or sql-migrate file holds both directions; only its Up part is
+  read: from a `-- +goose Down`, `-- migrate:down` or `-- +migrate Down`
+  comment at the start of a line to the next Up marker or the end of the file
+  is left out.
   The read refuses, among other things: `CREATE TABLE ... AS`, `LIKE`,
   `INHERITS`, `PARTITION OF` and `OF type` for a table that is kept; two tables
   of one name in different schemas, or two names that differ only in case;
   `DROP SCHEMA` that may hold a replayed table; a `NOT NULL` domain; `DROP ...
   CASCADE` that may drop a replayed column; a `DO` block with other control
   flow around table DDL, or with `EXECUTE` or `PERFORM`; a call that may run a
-  function holding table DDL; and any statement it does not know. Dropping a
+  function holding table DDL, or one whose `EXECUTE` runs anything but one
+  whole string literal (a trigger may still use such a function); a `ROLLBACK`
+  or `ABORT` that undoes table statements; a temporary and a permanent table of
+  one name, unless the temporary one was dropped first; and any statement it
+  does not know. Dropping a
   foreign key by a name the replay never saw fails the read, unless the
   statement says `IF EXISTS`. A set of files with no `CREATE TABLE` fails the
   read, as does a glob that matches no file, so a mistyped pattern never proves

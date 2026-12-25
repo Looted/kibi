@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-env-reader-presence-tests",
+  "sourceFile": "packages/cli/src/public/sql-schema.ts",
+  "symbol": "replayMigrations",
+  "verdict": "not_applicable",
+  "note": "replayMigrations reads SQL migration text only; it reads no JavaScript and no environment references.",
+  "statementHash": "sha256:3a5c6973d2d41e432ff53b5fd639e8c108058a213d012608dedc5d2d0411a86e",
+  "codeHash": "sha256:42ec3b8eee15b56ccb74cb1635bd8db71cf744b112a201833feb0f83f7cca76c",
+  "recordedAt": "2026-12-25T02:45:00.697Z"
+}

@@ -1412,6 +1412,11 @@ export const CLI_MUTATION_MODULES = {
     "packages/cli/tests/public-mutation/proof-sources.mutation.test.ts",
     "packages/cli/tests/public-mutation/proof-sources-edges.mutation.test.ts",
   ],
+  "packages/cli/src/public/sql-schema.ts": [
+    "packages/cli/tests/public-mutation/sql-schema.mutation.test.ts",
+    "packages/cli/tests/public-mutation/proof-sources.mutation.test.ts",
+    "packages/cli/tests/public-mutation/proof-sources-edges.mutation.test.ts",
+  ],
   "packages/cli/src/public/impact/analyzer.ts": [
     "packages/cli/tests/public-mutation/impact/analyzer.mutation.test.ts",
     "packages/cli/tests/public/impact/analyzer-sibling-rules.test.ts",
@@ -1931,6 +1936,7 @@ export const MUTATION_SHARDS = [
     "packages/cli/src/operations/migration/supersedes-reason.ts",
     "packages/cli/src/operations/proof/regular-language.ts",
     "packages/cli/src/public/proof-sources.ts",
+    "packages/cli/src/public/sql-schema.ts",
   ],
   [
     "packages/cli/src/search-ranking.ts",

@@ -423,3 +423,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-fd362916d3c5
+  - type: implements
+    from: SYM-sql-schema-replay-migrations
+    to: REQ-kibi-source-proof-kinds
+    created_at: 2026-12-25T02:44:06.829Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-026fdfa2a473
+  - type: covered_by
+    from: SYM-sql-schema-replay-migrations
+    to: TEST-kibi-source-proof-kinds
+    created_at: 2026-12-25T02:44:06.857Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-ac62135657e7
