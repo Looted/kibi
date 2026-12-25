@@ -71630,3 +71630,46 @@ symbols:
         target: TEST-kibi-tree-sitter-language-packs
       - type: implements
         target: REQ-kibi-tree-sitter-language-packs
+  - id: SYM-decision-search-meaning-list-min-score
+    sourceFile: packages/cli/src/decision-search.ts
+    title: MEANING_LIST_MIN_SCORE
+    status: active
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T09:33:10.144Z
+    symbol_role: config
+    relationships:
+      - type: covered_by
+        target: TEST-proof-search-meaning-list-floor
+      - type: covered_by
+        target: TEST-search-decision-answers
+      - type: covered_by
+        target: TEST-search-meaning-list-floor
+      - type: implements
+        target: REQ-search-meaning-list-floor
+  - id: SYM-test-search-meaning-list-floor
+    title: search-meaning-list-floor.test.ts
+    status: active
+    sourceFile: packages/cli/tests/consumer/search-meaning-list-floor.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T10:08:27.067Z
+    relationships:
+      - type: executable_for
+        target: TEST-search-meaning-list-floor
+  - id: SYM-proof-search-meaning-list-floor
+    title: meaningListFloorCertificate
+    status: active
+    sourceFile: packages/cli/tests/proofs/claims/search-meaning-limits.proof.test.ts
+    symbol_role: behavioral
+    tags:
+      - proof
+      - arithmetic
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T10:08:31.795Z
+    relationships:
+      - type: executable_for
+        target: TEST-proof-search-meaning-list-floor
