@@ -1414,6 +1414,7 @@ export const CLI_MUTATION_MODULES = {
   ],
   "packages/cli/src/public/sql-schema.ts": [
     "packages/cli/tests/public-mutation/sql-schema.mutation.test.ts",
+    "packages/cli/tests/public-mutation/sql-schema-grammar.mutation.test.ts",
     "packages/cli/tests/public-mutation/proof-sources.mutation.test.ts",
     "packages/cli/tests/public-mutation/proof-sources-edges.mutation.test.ts",
   ],

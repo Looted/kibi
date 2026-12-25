@@ -686,35 +686,56 @@ Details that decide what a reader sees:
   `new Function`, `vm`) fail the read.
 - **Symbolic links.** A link to a file that `files` matches is read as that
   file, as git and compilers read it. Links to folders are not walked.
-- **SQL migrations.** The migrations are replayed in file order, and the result
-  is the schema the database would end with, or a refusal that names the file
-  and the start of the statement. No statement is skipped by default. The replay
-  applies `CREATE TABLE`, `DROP TABLE`, `ALTER TABLE` actions on columns,
-  nullability and foreign keys, MySQL's `RENAME TABLE`, and a `DO` block that
-  holds one plain table statement (with or without `EXCEPTION WHEN
-  duplicate_object | duplicate_table | duplicate_column THEN null`). `PRIMARY
-  KEY`, `serial` and identity columns are `NOT NULL`, a foreign key without a
-  column list points at the referenced primary key, and `CREATE TABLE IF NOT
-  EXISTS` on an existing table changes nothing. Statements that cannot change a
-  table, column, nullability or foreign key are passed over (indexes, policies,
-  triggers, types, views, functions, comments, grants, `SET`, transactions, data
-  statements); temporary tables are never part of the schema. Unquoted names
-  match regardless of case and are reported as `CREATE TABLE` spells them. A
-  goose, dbmate or sql-migrate file holds both directions; only its Up part is
-  read: from a `-- +goose Down`, `-- migrate:down` or `-- +migrate Down`
-  comment at the start of a line to the next Up marker or the end of the file
-  is left out.
-  The read refuses, among other things: `CREATE TABLE ... AS`, `LIKE`,
-  `INHERITS`, `PARTITION OF` and `OF type` for a table that is kept; two tables
-  of one name in different schemas, or two names that differ only in case;
-  `DROP SCHEMA` that may hold a replayed table; a `NOT NULL` domain; `DROP ...
-  CASCADE` that may drop a replayed column; a `DO` block with other control
-  flow around table DDL, or with `EXECUTE` or `PERFORM`; a call that may run a
+- **SQL migrations.** The migrations are replayed in the order of their paths
+  compared as strings, and the result is the schema the database would end
+  with, or a refusal. Names whose version numbers give another order (Flyway's
+  `V2__a.sql` and `V10__b.sql`, or `9_a.sql` and `10_b.sql`) are refused,
+  naming both files; pad the numbers. No statement and no word of an applied
+  statement is skipped by default: in a column definition, a table
+  constraint, the options after `CREATE TABLE (...)` and an `ALTER TABLE`
+  action, each word must be part of the grammar or on a list of options that
+  change nothing read, so a missing semicolon or an unknown option fails the
+  read. The replay applies `CREATE TABLE`, `DROP TABLE`, `ALTER TABLE`
+  actions on columns, nullability and foreign keys (MySQL's `MODIFY` and
+  `CHANGE` too), MySQL's `RENAME TABLE`, and a `DO` block that holds plain
+  table statements (one, when it ends in `EXCEPTION WHEN duplicate_object |
+  duplicate_table | duplicate_column THEN null`). `PRIMARY KEY`, `serial`, identity and `AUTO_INCREMENT`
+  columns are `NOT NULL`, a foreign key without a column list points at the
+  referenced primary key, and `CREATE TABLE IF NOT EXISTS` on an existing
+  table changes nothing. SQLite lets a `PRIMARY KEY` that is not `INTEGER`
+  hold NULL; the syntax does not say which database runs a file, so Kibi reads
+  every primary key as `NOT NULL`. Statements that cannot change a table,
+  column, nullability or foreign key are passed over (indexes, policies,
+  triggers, views, comments, grants, `SET`, transactions, data statements);
+  temporary tables are never part of the schema. A line that holds only `GO`
+  separates statements. Unquoted names match regardless of case and are
+  reported as `CREATE TABLE` spells them; where only the case of two names
+  differs and one of them is double-quoted, the read fails.
+- **SQL dialects.** MySQL reads `\'` as a quote, `#` as a comment and runs
+  `/*! ... */`; other databases do not. A file is clearly MySQL's when, outside
+  strings and comments, it holds a backtick-quoted name or `ENGINE =`, and its
+  `#` and `/*!` are then read as MySQL reads them. Otherwise, and for every
+  backslash, the files are read both ways, and the read fails unless both give
+  the same schema. So a MySQL dump whose data holds `\'` is refused.
+- **SQL down sections.** A goose, dbmate or sql-migrate file holds both
+  directions; only its Up part is read. The markers are matched as each tool
+  matches them: `-- +goose Down` (in any case and spacing), `-- migrate:down`
+  and `-- +migrate Down`, at the start of a line. An indented goose marker
+  fails the read.
+- **SQL refusals.** The read refuses, among other things: `CREATE TABLE ...
+  AS`, `LIKE`, `INHERITS`, `PARTITION OF` and `OF type` for a table that is
+  kept; `ALTER TABLE ... INHERIT`; `CREATE VIRTUAL TABLE`; two tables that may
+  be of one name in different schemas; `DROP SCHEMA` that may hold a replayed
+  table; a `NOT NULL` domain; `DROP ... CASCADE` that may drop a replayed
+  column, and `DROP INDEX ... CASCADE`; a foreign key on a table whose
+  `ENGINE` is not InnoDB, which ignores it; a `DO` block with control flow
+  around table DDL, or with `EXECUTE` or `PERFORM`; a call that may run a
   function holding table DDL, or one whose `EXECUTE` runs anything but one
-  whole string literal (a trigger may still use such a function); a `ROLLBACK`
-  or `ABORT` that undoes table statements; a temporary and a permanent table of
-  one name, unless the temporary one was dropped first; and any statement it
-  does not know. Dropping a
+  whole string literal (a trigger may still use such a function), and
+  PostGIS's `AddGeometryColumn` and `DropGeometryColumn`; a `ROLLBACK` or
+  `ABORT` that undoes table statements; a temporary and a permanent table of
+  one name, unless the temporary one was dropped first; psql commands other than
+  the ones that only set or print, such as `\i`, `\ir` and `\gexec`; and any statement it does not know. Dropping a
   foreign key by a name the replay never saw fails the read, unless the
   statement says `IF EXISTS`. A set of files with no `CREATE TABLE` fails the
   read, as does a glob that matches no file, so a mistyped pattern never proves

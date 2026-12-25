@@ -60,12 +60,12 @@ const REPLAYS: [name: string, sql: string, read: string][] = [
   [
     "bad constraint",
     "create table t(a int, constraint foo not null a)",
-    "Kibi cannot read this statement (constraint foo not null a)",
+    'Kibi cannot read "not" in "constraint foo not null a" of create table t(a int, constraint foo not null a)',
   ],
   [
     "period for",
     "create table t(a int, period for p (a))",
-    "Kibi cannot read this statement (period for p (a))",
+    'Kibi cannot read "period" in "period for p (a)" of create table t(a int, period for p (a))',
   ],
   [
     "mysql constraint without name",
@@ -126,22 +126,22 @@ const REPLAYS: [name: string, sql: string, read: string][] = [
   [
     "fk no target",
     "create table c(a int references )",
-    "Kibi cannot read this statement (a int references)",
+    'Kibi cannot read the end in "a int references" of create table c(a int references )',
   ],
   [
     "fk bad list",
     "create table c(a int, foreign key (a+1) references c)",
-    "Kibi cannot read this statement (foreign key (a+1) references c)",
+    'Kibi cannot read "+" in "a+1" of create table c(a int, foreign key (a+1) references c)',
   ],
   [
     "fk no list",
     "create table c(a int, foreign key a)",
-    "Kibi cannot read this statement (foreign key a)",
+    'Kibi cannot read the end in "foreign key a" of create table c(a int, foreign key a)',
   ],
   [
     "fk no references",
     "create table c(a int, foreign key (a) refs c(a))",
-    "Kibi cannot read this statement (foreign key (a) refs c(a))",
+    'Kibi cannot read "refs" in "foreign key (a) refs c(a)" of create table c(a int, foreign key (a) refs c(a))',
   ],
   [
     "fk spelling",
@@ -175,7 +175,7 @@ const REPLAYS: [name: string, sql: string, read: string][] = [
   ],
   [
     "long names",
-    "create table tttttttttttttttttttttttttttttttttttttttttttttttttt(cccccccccccccccccccccccccccccc int references p(id)); alter table tttttttttttttttttttttttttttttttttttttttttttttttttt drop constraint tttttttttttttttttttttttttttttttttttttttttttttttttt_cccccccccccc",
+    "create table tttttttttttttttttttttttttttttttttttttttttttttttttt(cccccccccccccccccccccccccccccc int references p(id)); alter table tttttttttttttttttttttttttttttttttttttttttttttttttt drop constraint ttttttttttttttttttttttttttttt_cccccccccccccccccccccccccccc_fkey",
     "tttttttttttttttttttttttttttttttttttttttttttttttttt(cccccccccccccccccccccccccccccc)",
   ],
   [
@@ -196,12 +196,12 @@ const REPLAYS: [name: string, sql: string, read: string][] = [
   [
     "two schemas",
     "create table a(id int); create table s1.a(id int)",
-    "two schemas hold a table named a, which Kibi cannot keep apart",
+    "two schemas may hold a table named a, which Kibi cannot keep apart",
   ],
   [
     "two schemas reverse",
     "create table s1.a(id int); create table if not exists a(id int)",
-    "two schemas hold a table named a, which Kibi cannot keep apart",
+    "two schemas may hold a table named a, which Kibi cannot keep apart",
   ],
   [
     "default schemas are one",
@@ -226,22 +226,22 @@ const REPLAYS: [name: string, sql: string, read: string][] = [
   [
     "search path ambiguous",
     "set search_path = s1; create table a(id int); alter table s1.a add x int",
-    "cannot tell whether s1.a is the table a, which was created under a changed search_path",
+    "a(id x)",
   ],
   [
     "search path default ref",
     "set search_path to s1; create table a(id int); alter table public.a add x int",
-    "a(id x)",
+    "ALTER TABLE a before Kibi read its CREATE TABLE",
   ],
   [
     "search path set_config",
     "select pg_catalog.set_config('search_path', '', false); create table a(id int); alter table q.a add x int",
-    "cannot tell whether q.a is the table a, which was created under a changed search_path",
+    "ALTER TABLE a before Kibi read its CREATE TABLE",
   ],
   [
     "search path role",
     "alter role x set search_path = s; create table a(id int); alter table q.a add x int",
-    "cannot tell whether q.a is the table a, which was created under a changed search_path",
+    "ALTER TABLE a before Kibi read its CREATE TABLE",
   ],
   [
     "search path insert",
@@ -251,7 +251,7 @@ const REPLAYS: [name: string, sql: string, read: string][] = [
   [
     "case clash tables",
     'create table users(id int); create table if not exists "Users"(id int)',
-    "users and Users differ only in case, so Kibi cannot tell them apart",
+    "users and Users differ only in case, so Kibi cannot tell whether they are one name",
   ],
   [
     "case same table",
@@ -261,7 +261,7 @@ const REPLAYS: [name: string, sql: string, read: string][] = [
   [
     "case clash columns",
     'create table t(id int, "Id" int)',
-    "id and Id differ only in case, so Kibi cannot tell them apart",
+    "id and Id differ only in case, so Kibi cannot tell whether they are one name",
   ],
   ["dup column", "create table t(id int, ID int)", "t already has a column ID"],
   [
@@ -277,39 +277,39 @@ const REPLAYS: [name: string, sql: string, read: string][] = [
   [
     "add column clash case",
     'create table t(id int); alter table t add column if not exists "Id" int',
-    "id and Id differ only in case, so Kibi cannot tell them apart",
+    "id and Id differ only in case, so Kibi cannot tell whether they are one name",
   ],
   [
     "column qualified",
     "create table t(a.b int)",
-    "Kibi cannot read this statement (a.b int)",
+    'Kibi cannot read "int" in "a.b int" of create table t(a.b int)',
   ],
   [
     "column not a name",
     "create table t(1x int)",
-    "Kibi cannot read this statement (1x int)",
+    'Kibi cannot read "1x" in "1x int" of create table t(1x int)',
   ],
   [
     "column dollar",
     "create table t($1 int)",
-    "Kibi cannot read this statement ($1 int)",
+    'Kibi cannot read "$1" in "$1 int" of create table t($1 int)',
   ],
   [
     "column string",
     "create table t('a' int)",
-    "Kibi cannot read this statement ('a' int)",
+    "Kibi cannot read \"'a'\" in \"'a' int\" of create table t('a' int)",
   ],
   [
     "empty part",
     "create table t(a int,, b int)",
-    "Kibi cannot read this statement ()",
+    'Kibi cannot read the end in "" of create table t(a int,, b int)',
   ],
   ["trailing comma", "create table t(a int, b int,)", "t(a b)"],
   ["empty table", "create table t()", "t()"],
   [
     "like",
     "create table a(x int); create table b(like a including all)",
-    "Kibi cannot read this statement (like a including all)",
+    'Kibi cannot read "like" in "like a including all" of create table b(like a including all)',
   ],
   [
     "like stmt",
@@ -319,7 +319,7 @@ const REPLAYS: [name: string, sql: string, read: string][] = [
   [
     "inherits",
     "create table c(z int) inherits (p)",
-    "Kibi cannot read this CREATE TABLE form (create table c(z int) inherits (p))",
+    'Kibi cannot read "inherits" in "create table c(z int) inherits (p)" of create table c(z int) inherits (p)',
   ],
   [
     "partition of",
@@ -334,12 +334,12 @@ const REPLAYS: [name: string, sql: string, read: string][] = [
   [
     "as select",
     "create table c(a int) as select 1",
-    "Kibi cannot read this CREATE TABLE form (create table c(a int) as select 1)",
+    'Kibi cannot read "as" in "create table c(a int) as select 1" of create table c(a int) as select 1',
   ],
   [
     "mysql select",
     "create table c(a int) select 1",
-    "Kibi cannot read this CREATE TABLE form (create table c(a int) select 1)",
+    'Kibi cannot read "select" in "create table c(a int) select 1" of create table c(a int) select 1',
   ],
   ["partition by", "create table c(a int) partition by range (a)", "c(a)"],
   [
@@ -616,12 +616,12 @@ const REPLAYS: [name: string, sql: string, read: string][] = [
   [
     "modify refused",
     "create table a(x int); alter table a modify x int not null",
-    "ALTER TABLE a cannot read this ALTER TABLE form (alter table a modify x int not null), so the schema after it is unknown",
+    "a(x!)",
   ],
   [
     "nullability junk",
     "create table a(x int); alter table a alter x set not null foo",
-    "ALTER TABLE a cannot read this ALTER TABLE form (alter table a alter x set not null foo), so the schema after it is unknown",
+    'Kibi cannot read "foo" in "alter x set not null foo" of alter table a alter x set not null foo',
   ],
   [
     "neutral actions",
@@ -631,7 +631,7 @@ const REPLAYS: [name: string, sql: string, read: string][] = [
   [
     "add using index",
     "create table a(x int); alter table a add constraint k primary key using index i",
-    "Kibi cannot read this statement (add constraint k primary key using index i)",
+    'Kibi cannot read "using" in "add constraint k primary key using index i" of alter table a add constraint k primary key using index i',
   ],
   [
     "add unique check",
@@ -646,7 +646,7 @@ const REPLAYS: [name: string, sql: string, read: string][] = [
   [
     "add paren",
     "create table a(x int); alter table a add (y int)",
-    "Kibi cannot read this statement ((y int))",
+    'Kibi cannot read "(" in "add (y int)" of alter table a add (y int)',
   ],
   [
     "add column constraint word",
@@ -666,7 +666,7 @@ const REPLAYS: [name: string, sql: string, read: string][] = [
   [
     "alter unknown if exists",
     "alter table if exists ghost rename to x",
-    "ALTER TABLE ghost before Kibi read its CREATE TABLE",
+    "m.sql holds no CREATE TABLE statement Kibi can read (1 file)",
   ],
   [
     "alter noname",
@@ -973,7 +973,7 @@ const REPLAYS: [name: string, sql: string, read: string][] = [
   [
     "drop schema path",
     "set search_path = s; create table a(x int); drop schema other",
-    "Kibi cannot read this statement (drop schema other)",
+    "a(x)",
   ],
   [
     "drop schema junk",
@@ -1052,13 +1052,13 @@ const REPLAYS: [name: string, sql: string, read: string][] = [
   ],
   [
     "comments",
-    "create table a(x int /* drop /* nested ; */ table a; */, y int -- , z int\n); /*! 40101 SET x=1 */;",
+    "create table a(x int /* drop /* nested ; */ table a; */, y int -- , z int\n); /*!40101 SET x=1 */;",
     "a(x y)",
   ],
   [
     "mysql conditional ddl",
     "create table a(x int); /*!50100 ALTER TABLE a DROP x */;",
-    "Kibi cannot read this statement (/*!50100 ALTER TABLE a DROP x */)",
+    "Kibi cannot tell what a backslash in a string, a # or a /*! comment means here, and the readings give different schemas",
   ],
   [
     "comment open",
@@ -1078,12 +1078,12 @@ const REPLAYS: [name: string, sql: string, read: string][] = [
   [
     "string backslash",
     "insert into x values ('it\\'s')",
-    "cannot tell where a string ends ('it\\'s'))",
+    "Kibi cannot tell what a backslash in a string, a # or a /*! comment means here, and the readings give different schemas (m.sql: a ' quote is never closed)",
   ],
   [
     "string backslash ok",
     "create table a(x text default 'c:\\' , y text default '\\\\', z text default '\\'); create table b(x text default E'\\\\')",
-    "a(x y z) b(x)",
+    "Kibi cannot tell what a backslash in a string, a # or a /*! comment means here, and the readings give different schemas (m.sql: Kibi cannot read the client command \\\\', z text default '\\'); create table b)",
   ],
   [
     "quoted escapes",
@@ -1164,12 +1164,12 @@ const REPLAYS: [name: string, sql: string, read: string][] = [
   [
     "psql include",
     "\\i other.sql\ncreate table a(x int)",
-    "Kibi cannot read this statement (\\i other.sql create table a(x int))",
+    "Kibi cannot read the client command \\i other.sql",
   ],
   [
     "psql midstatement",
     "create table a \\echo\n(x int)",
-    "Kibi cannot read this CREATE TABLE form (create table a \\echo (x int))",
+    "Kibi cannot read the client command \\echo",
   ],
   ["empty statements", ";;create table a(x int);;", "a(x)"],
   [
@@ -1180,12 +1180,12 @@ const REPLAYS: [name: string, sql: string, read: string][] = [
   [
     "conditional ddl spaced",
     "create table a(x int); /*!50100 CREATE  OR  REPLACE\n\nTABLE b */",
-    "Kibi cannot read this statement (/*!50100 CREATE  OR  REPLACE\n\nTABLE b */)",
+    "Kibi cannot tell what a backslash in a string, a # or a /*! comment means here, and the readings give different schemas (m.sql: Kibi cannot read this CREATE TABLE form (CREATE OR REPLACE TABLE b))",
   ],
   [
     "conditional ddl long",
     "create table a(x int); /*!50100 alter\n table a drop column x, drop column a_very_long_column_name_here_to_cut, drop column z */",
-    "Kibi cannot read this statement (/*!50100 alter\n table a drop column x, drop column a_very_long_column_name_here_)",
+    "Kibi cannot tell what a backslash in a string, a # or a /*! comment means here, and the readings give different schemas",
   ],
   ["comment with ddl", "create table a(x int); /* DROP TABLE a */", "a(x)"],
   [
@@ -1196,7 +1196,7 @@ const REPLAYS: [name: string, sql: string, read: string][] = [
   [
     "string after e word",
     "create table a(x int); select e 'c:\\'; select 1",
-    "a(x)",
+    "Kibi cannot tell what a backslash in a string, a # or a /*! comment means here, and the readings give different schemas (m.sql: a ' quote is never closed)",
   ],
   [
     "function string quotes",
@@ -1208,8 +1208,8 @@ const REPLAYS: [name: string, sql: string, read: string][] = [
     "create table a(x int); create function f() language sql as 'drop table a'; select f()",
     "a routine that changes tables may run here (select f())",
   ],
-  ["backslash before end", "create table a(x int default 'a'x)", "a(x)"],
-  ["backslash pairs", "create table a(x text default 'a\\\\'b)", "a(x)"],
+  ["backslash before end", "create table a(x int default 'a')", "a(x)"],
+  ["backslash pairs", "create table a(x text default 'a\\\\')", "a(x)"],
   [
     "breakpoint in comment",
     "create table a(x int -- see --> statement-breakpoint\n)",
@@ -1220,7 +1220,11 @@ const REPLAYS: [name: string, sql: string, read: string][] = [
     "create table a(x int); create trigger t after insert on a begin\n--> statement-breakpoint\ndrop table a;\nend; alter table a add y int",
     "a(x y)",
   ],
-  ["quoted backslash", 'create table t("a\\" int, [b\\] int)', "t(a\\ b\\)"],
+  [
+    "quoted backslash",
+    'create table t("a\\" int, [b\\] int)',
+    'Kibi cannot tell what a backslash in a string, a # or a /*! comment means here, and the readings give different schemas (m.sql: a " quote is never closed)',
+  ],
   [
     "bracket after array",
     "create table a(x text[] default array [lower(']')])",
@@ -1279,12 +1283,12 @@ const REPLAYS: [name: string, sql: string, read: string][] = [
   [
     "key list number",
     "create table a(x int, primary key (1))",
-    "Kibi cannot read this statement (primary key (1))",
+    'Kibi cannot read "1" in "1" of create table a(x int, primary key (1))',
   ],
   [
     "key list expression",
     "create table a(x int, primary key ((x)))",
-    "Kibi cannot read this statement (primary key ((x)))",
+    'Kibi cannot read the end in "(x)" of create table a(x int, primary key ((x)))',
   ],
   [
     "key list mysql",
@@ -1294,12 +1298,12 @@ const REPLAYS: [name: string, sql: string, read: string][] = [
   [
     "key list bad tail",
     "create table a(x int, primary key (x y))",
-    "Kibi cannot read this statement (primary key (x y))",
+    'Kibi cannot read "y" in "x y" of create table a(x int, primary key (x y))',
   ],
   [
     "key list missing",
     "create table a(x int, primary key x)",
-    "Kibi cannot read this statement (primary key x)",
+    'Kibi cannot read the end in "primary key x" of create table a(x int, primary key x)',
   ],
   [
     "domain not null after parens",
@@ -1335,11 +1339,15 @@ const REPLAYS: [name: string, sql: string, read: string][] = [
     "create table t(a int, fulltext keys (a), fulltext xkey (a))",
     "t(a)",
   ],
-  ["paren second token", "create table t(x (int), y int)", "t(x y)"],
+  [
+    "paren second token",
+    "create table t(x (int), y int)",
+    'Kibi cannot read "(" in "x (int)" of create table t(x (int), y int)',
+  ],
   [
     "constraint no name",
     "create table t(x int, constraint (x))",
-    "Kibi cannot read this statement (constraint (x))",
+    'Kibi cannot read "(" in "constraint (x)" of create table t(x int, constraint (x))',
   ],
   [
     "constraint word prefix",
@@ -1360,7 +1368,7 @@ const REPLAYS: [name: string, sql: string, read: string][] = [
   [
     "constraint without name inline",
     "create table t(a int constraint)",
-    "t(a)",
+    'Kibi cannot read the end in "a int constraint" of create table t(a int constraint)',
   ],
   [
     "generated not null inside",
@@ -1426,7 +1434,7 @@ const REPLAYS: [name: string, sql: string, read: string][] = [
   [
     "nullability no name",
     "create table a(x int); alter table a alter column 1 set not null",
-    "ALTER TABLE a cannot read this ALTER TABLE form (alter table a alter column 1 set not null), so the schema after it is unknown",
+    'Kibi cannot read "1" in "alter column 1 set not null" of alter table a alter column 1 set not null',
   ],
   [
     "unknown neutral lookalike",
@@ -2003,7 +2011,7 @@ const REPLAYS: [name: string, sql: string, read: string][] = [
   ],
   [
     "down marker wide spaces",
-    "create table a(x int);\n--  +goose  Down\ndrop table a\n--  +migrate  Up\nalter table a add y int",
+    "create table a(x int);\n--  +goose  Down\ndrop table a\n--  +goose  Up\nalter table a add y int",
     "a(x y)",
   ],
   [
@@ -2055,6 +2063,438 @@ const REPLAYS: [name: string, sql: string, read: string][] = [
     "mysql procedure literal execute",
     "create table a(x int); create procedure p() begin execute 'select 1'; end; call p()",
     "a(x)",
+  ],
+  [
+    "go separator",
+    "CREATE TABLE flags (id int NOT NULL, key int NOT NULL)\nGO\nCREATE TABLE audit (note text)\n go \nalter table audit add x int\nGO",
+    "audit(note x) flags(id! key!)",
+  ],
+  [
+    "go not alone",
+    "create table a(x int) GO create table b(y int)",
+    'Kibi cannot read "GO" in "create table a(x int) GO create table b(y int)" of create table a(x int) GO create table b(y int)',
+  ],
+  ["go column", "create table a(\n go\n int)", "a(go)"],
+  [
+    "missing semicolon",
+    "create table a(x int) create table b(y int)",
+    'Kibi cannot read "create" in "create table a(x int) create table b(y int)" of create table a(x int) create table b(y int)',
+  ],
+  [
+    "missing semicolon alter",
+    "create table a(x int); alter table a add y int alter table a add z int",
+    'Kibi cannot read "alter" in "add y int alter table a add z int" of alter table a add y int alter table a add z int',
+  ],
+  [
+    "unknown column option",
+    "create table a(x int frobnicate)",
+    'Kibi cannot read "frobnicate" in "x int frobnicate" of create table a(x int frobnicate)',
+  ],
+  [
+    "unknown table option",
+    "create table a(x int) frobnicate",
+    'Kibi cannot read "frobnicate" in "create table a(x int) frobnicate" of create table a(x int) frobnicate',
+  ],
+  [
+    "unknown constraint tail",
+    "create table a(x int, primary key (x) frobnicate)",
+    'Kibi cannot read "frobnicate" in "primary key (x) frobnicate" of create table a(x int, primary key (x) frobnicate)',
+  ],
+  [
+    "mysql key and autoincrement",
+    "create table a(id int key, n int auto_increment unique, KEY (n))",
+    "a(id! n!)",
+  ],
+  ["sqlite text primary key", "create table a(id text primary key)", "a(id!)"],
+  [
+    "bs same both ways",
+    "create table a(x int default 'a\\\\', y int)",
+    "a(x y)",
+  ],
+  [
+    "bs differs",
+    "CREATE TABLE a (\n x int COMMENT 'the users\\' id',\n email int NOT NULL COMMENT 'the owners\\' mail',\n z int COMMENT 'the admins\\' x',\n w int COMMENT 'the staffs\\' y')",
+    "Kibi cannot tell what a backslash in a string, a # or a /*! comment means here, and the readings give different schemas (m.sql: Kibi cannot read the client command \\' mail',)",
+  ],
+  [
+    "bs windows path",
+    "create table a(x text default 'c:\\', y int)",
+    "Kibi cannot tell what a backslash in a string, a # or a /*! comment means here, and the readings give different schemas (m.sql: a ' quote is never closed)",
+  ],
+  [
+    "case drop column if exists",
+    'create table users(id int, email text); alter table users drop column if exists "Email"',
+    "email and Email differ only in case, so Kibi cannot tell whether they are one name",
+  ],
+  [
+    "case drop column same",
+    'create table users(id int, email text); alter table users drop column if exists "email", drop column if exists ID',
+    "users()",
+  ],
+  [
+    "case drop table if exists",
+    'create table users(id int); drop table if exists "Users"',
+    "users and Users differ only in case, so Kibi cannot tell whether they are one name",
+  ],
+  [
+    "case drop constraint",
+    'create table p(id int primary key); create table c(p int, constraint "FK_c_p" foreign key (p) references p(id)); alter table c drop constraint if exists FK_c_p',
+    "FK_c_p and fk_c_p differ only in case, so Kibi cannot tell whether they are one name",
+  ],
+  [
+    "case drop constraint same",
+    'create table p(id int primary key); create table c(p int, constraint "FK_c_p" foreign key (p) references p(id)); alter table c drop constraint if exists "FK_c_p"',
+    "c(p) p(id!)",
+  ],
+  [
+    "hash mysql",
+    "create table `a` (email varchar(100) # primary key candidate\n,name text)",
+    "a(email name)",
+  ],
+  [
+    "hash mysql reference",
+    "create table `p`(id int primary key); create table a (user_id int # references p (id)\n,b int)",
+    "a(b user_id) p(id!)",
+  ],
+  [
+    "hash unclear same",
+    "create table a(x int); # note",
+    "Kibi cannot tell what a backslash in a string, a # or a /*! comment means here, and the readings give different schemas (m.sql: Kibi cannot read this statement (# note))",
+  ],
+  [
+    "hash unclear differs",
+    "create table a (email varchar(100) # primary key\n,name text)",
+    'Kibi cannot tell what a backslash in a string, a # or a /*! comment means here, and the readings give different schemas (m.sql: Kibi cannot read "#" in "email varchar(100) # primary key" of create table a (email varchar(100) # primary key ,name text))',
+  ],
+  [
+    "hash operator",
+    "create table a(x int default (5 # 3), y int)",
+    "Kibi cannot tell what a backslash in a string, a # or a /*! comment means here, and the readings give different schemas (m.sql: a ( or a BEGIN is never closed)",
+  ],
+  [
+    "hash jsonb path",
+    "create table `a`(j json, x text default (j #>> '{a}'), y int)",
+    "a(j x y)",
+  ],
+  [
+    "search_path merge",
+    "create schema app; set search_path = app; create table users(id int); set search_path = public; create table if not exists users(id int, email text not null)",
+    "two schemas may hold a table named users, which Kibi cannot keep apart",
+  ],
+  [
+    "set schema merge",
+    "create schema app; set schema 'app'; create table users(id int); set search_path = public; create table public.users(id int, email text not null)",
+    "two schemas may hold a table named users, which Kibi cannot keep apart",
+  ],
+  [
+    "search_path alter",
+    "create table users(id int); set search_path = app; alter table users add x int",
+    "users(id x)",
+  ],
+  [
+    "if not exists other schema",
+    "create table s1.users(id int); create table if not exists s2.users(x int)",
+    "two schemas may hold a table named users, which Kibi cannot keep apart",
+  ],
+  [
+    "goose lowercase",
+    "-- +goose up\ncreate table flags(id int, key int);\n-- +goose down\nalter table flags drop column key;\n",
+    "flags(id key)",
+  ],
+  [
+    "goose spaced",
+    "--   +goose   Up\ncreate table flags(id int);\n-- -- +goose Down\ndrop table flags;\n",
+    "flags(id)",
+  ],
+  [
+    "goose indented",
+    "create table flags(id int);\n  -- +goose Down\ndrop table flags;\n",
+    "-- +goose Down is indented",
+  ],
+  [
+    "dbmate spaced",
+    "--migrate:up\ncreate table flags(id int);\n--    migrate:down transaction:false\ndrop table flags;\n",
+    "flags(id)",
+  ],
+  [
+    "dbmate other word",
+    "create table flags(id int);\n-- migrate:downgrade\nalter table flags add x int;\n",
+    "flags(id x)",
+  ],
+  [
+    "sql-migrate",
+    "-- +migrate Up\ncreate table flags(id int);\n-- +migrate Down notransaction\ndrop table flags;\n",
+    "flags(id)",
+  ],
+  [
+    "sql-migrate lowercase",
+    "create table flags(id int);\n-- +migrate down\nalter table flags add x int;\n",
+    "flags(id x)",
+  ],
+  [
+    "type change then drop type",
+    "create type s_old as enum('a'); create table t(id int, c text); alter table t alter column c type s_old using c::s_old; drop type s_old cascade",
+    "DROP TYPE ... CASCADE may drop columns Kibi read (drop type s_old cascade)",
+  ],
+  [
+    "type change away then drop type",
+    "create type s_old as enum('a'); create table t(id int, c s_old); alter table t alter column c type text; drop type s_old cascade",
+    "t(c id)",
+  ],
+  [
+    "long default name",
+    "create table organisation_membership_invitations_archive(id int primary key); create table organisation_membership_invitations(originating_membership_invitation_archive_id int references organisation_membership_invitations_archive(id)); alter table organisation_membership_invitations drop constraint if exists organisation_membership_invit_originating_membership_invit_fkey",
+    "organisation_membership_invitations(originating_membership_invitation_archive_id) organisation_membership_invitations_archive(id!)",
+  ],
+  [
+    "add geometry",
+    "create table roads(id int); select AddGeometryColumn('public','roads','geom',4326,'LINESTRING',2)",
+    "a routine that changes tables may run here (select AddGeometryColumn('public','roads','geom',4326,'LINESTRING',2))",
+  ],
+  [
+    "drop geometry",
+    "create table roads(id int, geom int); select public.DropGeometryColumn('roads','geom')",
+    "a routine that changes tables may run here (select public.DropGeometryColumn('roads','geom'))",
+  ],
+  [
+    "rename function",
+    "create table t(a int); create function f() returns void language plpgsql as $$ begin alter table t add b int; end $$; alter function f() rename to g; select g()",
+    "a routine that changes tables may run here (select g())",
+  ],
+  [
+    "call before definition",
+    "create table t(a int); create function o() returns void language plpgsql as $$ begin perform i(); end $$; create function i() returns void language plpgsql as $$ begin alter table t add b int; end $$; select o()",
+    "a routine that changes tables may run here (select o())",
+  ],
+  [
+    "psql gexec",
+    "create table t(a int);\nselect 'x' \\gexec\nalter table t add x int",
+    "Kibi cannot read the client command \\gexec",
+  ],
+  [
+    "psql include",
+    "create table t(a int);\n\\ir other.sql\n",
+    "Kibi cannot read the client command \\ir other.sql",
+  ],
+  [
+    "psql neutral",
+    "\\set ON_ERROR_STOP on\ncreate table t(a int);\n\\echo done\n",
+    "t(a)",
+  ],
+  [
+    "inherit",
+    "create table p(a int); create table c(a int); alter table c inherit p",
+    "ALTER TABLE c cannot read this ALTER TABLE form (alter table c inherit p), so the schema after it is unknown",
+  ],
+  [
+    "no inherit",
+    "create table c(a int); alter table c no inherit p",
+    "ALTER TABLE c cannot read this ALTER TABLE form (alter table c no inherit p), so the schema after it is unknown",
+  ],
+  [
+    "drop index cascade",
+    "create table p(id int not null); create unique index pk_i on p(id); create table c(p int references p(id)); drop index pk_i cascade",
+    "Kibi cannot read this statement (drop index pk_i cascade)",
+  ],
+  [
+    "drop index plain",
+    "create table p(id int not null); create unique index pk_i on p(id); drop index concurrently if exists pk_i restrict; drop index `i` on p",
+    "p(id!)",
+  ],
+  [
+    "myisam fk",
+    "create table p(id int primary key); create table d(pid int, foreign key(pid) references p(id)) engine=MyISAM",
+    "d uses a storage engine that ignores foreign keys, so Kibi cannot tell whether its foreign keys exist",
+  ],
+  [
+    "myisam inline fk",
+    "create table p(id int primary key); create table d(pid int references p(id)) comment='x' engine MyISAM",
+    "d uses a storage engine that ignores foreign keys, so Kibi cannot tell whether its foreign keys exist",
+  ],
+  [
+    "myisam add fk",
+    "create table p(id int primary key); create table d(pid int) engine=aria; alter table d add foreign key(pid) references p(id)",
+    "d uses a storage engine that ignores foreign keys, so Kibi cannot tell whether its foreign keys exist",
+  ],
+  [
+    "alter to myisam",
+    "create table p(id int primary key); create table d(pid int references p); alter table d engine=memory",
+    "d uses a storage engine that ignores foreign keys, so Kibi cannot tell whether its foreign keys exist",
+  ],
+  [
+    "myisam without fk",
+    "create table d(x int) engine=MyISAM; alter table d engine=myisam",
+    "d(x)",
+  ],
+  [
+    "myisam to innodb",
+    "create table p(id int primary key); create table d(pid int) engine=myisam; alter table d engine = InnoDB; alter table d add foreign key(pid) references p(id)",
+    "d(pid) p(id!) | d.pid->p.id",
+  ],
+  [
+    "innodb quoted",
+    "create table p(id int primary key); create table d(pid int, foreign key(pid) references p(id)) engine `InnoDB`",
+    "d(pid) p(id!) | d.pid->p.id",
+  ],
+  [
+    "mariadb dump keys",
+    "/*!40101 SET NAMES utf8mb4 */;\ncreate table `t`(a int) ENGINE=InnoDB;\n/*!40000 ALTER TABLE `t` DISABLE KEYS */;\n/*!40000 ALTER TABLE `t` ENABLE KEYS */;",
+    "t(a)",
+  ],
+  [
+    "fulltext spatial index",
+    "create table t(a text, g geometry not null); create fulltext index f on t(a); create spatial index s on t(g)",
+    "t(a g!)",
+  ],
+  [
+    "virtual table",
+    "create virtual table f using fts5(a, b)",
+    "Kibi cannot read this statement (create virtual table f using fts5(a, b))",
+  ],
+  [
+    "unreserved names",
+    "create table t(trigger int, begin int not null, data int, name int, type int, key int, day int); alter table t drop trigger, alter begin drop not null, rename data to view",
+    "t(begin day key name type view)",
+  ],
+  [
+    "alter if exists missing",
+    "alter table if exists ghost add column a int; create table t(a int)",
+    "t(a)",
+  ],
+  [
+    "modify keeps key",
+    "create table t(id int primary key, a int not null, b int); alter table t modify id int, modify column a bigint first, change b c int not null after id",
+    "t(a c! id!)",
+  ],
+  [
+    "modify unknown",
+    "create table t(a int); alter table t modify z int",
+    "t has no column z that Kibi read (modify z int)",
+  ],
+  [
+    "modify inline references",
+    "create table p(id int primary key); create table t(a int); alter table t modify a int references p",
+    'Kibi cannot read the end in "modify a int references p" of alter table t modify a int references p',
+  ],
+  [
+    "long multibyte name",
+    "create table p(id int primary key); create table éééééééééééééééééééééééééééééé(cccccccccccccccccccc int references p); alter table éééééééééééééééééééééééééééééé drop constraint éééééééééééééééééé_cccccccccccccccccccc_fkey",
+    "p(id!) éééééééééééééééééééééééééééééé(cccccccccccccccccccc)",
+  ],
+  [
+    "default case nested",
+    "create table a(x int default case when 1 = 1 then case when true then 2 end else 3 end not null, y int)",
+    "a(x! y)",
+  ],
+  [
+    "default case open",
+    "create table a(x int default case when 1 = 1 then 2)",
+    'Kibi cannot read the end in "x int default case when 1 = 1 then 2" of create table a(x int default case when 1 = 1 then 2)',
+  ],
+  [
+    "default interval",
+    "create table a(x interval default interval '1' day, y timestamp default now() + interval '1' hour to minute not null, z date default date '2020-01-01', w numeric default 1.5e3)",
+    "a(w x y! z)",
+  ],
+  [
+    "default is tests",
+    "create table a(x bool default 1 is not null, y bool default true is false, z bool default 1 is distinct from 2 not null, w text default now() at time zone 'utc', v bool default 'a' like 'b', u int default 7 div 2 mod 3)",
+    "a(u v w x y z!)",
+  ],
+  [
+    "default operators",
+    "create table a(x int default - 1 + 2 * 3 / 4 % 5 ^ 6 | 7 & 8 not null, y text default 'a'::varchar(3)[] , z int default 1::int)",
+    "a(x! y z)",
+  ],
+  [
+    "reference bad action",
+    "create table p(id int primary key); create table c(a int references p on delete explode)",
+    'Kibi cannot read "explode" in "a int references p on delete explode" of create table c(a int references p on delete explode)',
+  ],
+  [
+    "do with drop in swallow",
+    "create table a(x int) do $$ begin end $$",
+    'Kibi cannot read "do" in "create table a(x int) do $$ begin end $$" of create table a(x int) do $$ begin end $$',
+  ],
+  [
+    "swallowed drop",
+    "create table a(x int); create index i on a(x) drop table a",
+    "Kibi cannot read this statement (create index i on a(x) drop table a)",
+  ],
+  [
+    "search_path unknown then qualified",
+    "set search_path = a, b; create table t(x int); alter table a.t add y int",
+    "cannot tell whether a.t is the table t, which was created under a changed search_path",
+  ],
+  [
+    "search_path reset",
+    "set search_path = a; reset search_path; create table t(x int); alter table public.t add y int",
+    "t(x y)",
+  ],
+  [
+    "search_path default",
+    "set search_path = a; set search_path = default; create table t(x int); alter table public.t add y int",
+    "t(x y)",
+  ],
+  [
+    "search_path user",
+    'set local search_path to "$user", public; create table t(x int); alter table public.t add y int',
+    "t(x y)",
+  ],
+  [
+    "set_config empty",
+    "select set_config('search_path', '', false); create table t(x int); alter table public.t add y int",
+    "t(x y)",
+  ],
+  [
+    "set_config public",
+    "select pg_catalog.set_config('search_path', 'public', false); create table t(x int); alter table public.t add y int",
+    "t(x y)",
+  ],
+  [
+    "set_config other",
+    "select set_config('search_path', 'app', false); create table t(x int); alter table app.t add y int",
+    "cannot tell whether app.t is the table t, which was created under a changed search_path",
+  ],
+  [
+    "identity actions",
+    "create table a(x int not null, y int not null); alter table a alter x add generated always as identity (start with 2), alter x set generated by default, alter x restart with 5, alter x restart, alter y add generated by default as identity, alter y drop identity if exists",
+    "a(x! y!)",
+  ],
+  [
+    "unknown alter column neutral",
+    "create table a(x int); alter table ghost alter column y set default 1; alter table ghost alter y set statistics 10",
+    "a(x)",
+  ],
+  [
+    "unknown alter column null",
+    "create table a(x int); alter table ghost alter column y set not null",
+    "ALTER TABLE ghost before Kibi read its CREATE TABLE",
+  ],
+  [
+    "two schemas case",
+    'create table a(x int); alter table "A" add y int',
+    "a and A differ only in case, so Kibi cannot tell whether they are one name",
+  ],
+  [
+    "identity action junk",
+    "create table a(x int not null); alter table a alter x restart sometimes now",
+    'Kibi cannot read "now" in "alter x restart sometimes now" of alter table a alter x restart sometimes now',
+  ],
+  [
+    "alter column junk",
+    "create table a(x int); alter table a alter x frobnicate",
+    'Kibi cannot read "frobnicate" in "alter x frobnicate" of alter table a alter x frobnicate',
+  ],
+  [
+    "publication add table",
+    "create table a(x int); alter publication p add table a; alter extension e drop table a",
+    "a(x)",
+  ],
+  [
+    "swallowed modified create",
+    "create table a(x int); create index i on a(x) create or replace temp table b(y int)",
+    "Kibi cannot read this statement (create index i on a(x) create or replace temp table b(y int))",
   ],
 ];
 
@@ -2119,5 +2559,100 @@ describe("migrations replayed across files", () => {
 
   test("answers null when no table was created", () => {
     expect(replayMigrations([["1.sql", "select 1"]])).toBeNull();
+  });
+});
+
+describe("the order files are replayed in", () => {
+  const read = (files: string[]) =>
+    replayMigrations(
+      files.map((file, at) => [file, `create table t${at}(x int)`] as const),
+    );
+
+  test.each([
+    ["V10__b.sql", "V2__a.sql"],
+    ["10_b.sql", "9_a.sql"],
+    ["V1_10__b.sql", "V1_2__a.sql"],
+    ["v10/a.sql", "v9/a.sql"],
+  ])("refuses %s before %s, naming both", (first, second) => {
+    expect(read([first, second])).toBe(
+      `${first} and ${second}: Kibi replays files in path order, which runs ${first} first, but their version numbers put ${second} first`,
+    );
+  });
+
+  test.each([
+    ["V02__a.sql", "V10__b.sql"],
+    ["0009_a.sql", "0010_b.sql"],
+    ["V1__a.sql", "V1_1__b.sql"],
+    ["20240101_a.sql", "20240102_a.sql"],
+    ["a.sql", "b.sql"],
+    ["1_a.sql", "seed.sql"],
+    ["1_b.sql", "1_c.sql"],
+  ])("replays %s before %s", (first, second) => {
+    expect(read([first, second])).toHaveLength(2);
+  });
+
+  test("the reader sorts files by path and checks their versions", async () => {
+    const root = mkdtempSync(join(tmpdir(), "kibi-sql-order-"));
+    roots.push(root);
+    writeFileSync(join(root, "V2__a.sql"), "create table a(x int)");
+    writeFileSync(join(root, "V10__b.sql"), "alter table a add y int");
+    const result = await readSource(root, {
+      reader: "schema",
+      format: "sql",
+      files: "*.sql",
+    });
+    expect(result.ok ? "" : result.reason).toStartWith(
+      "V10__b.sql and V2__a.sql: Kibi replays files in path order",
+    );
+  });
+});
+
+describe("the two readings of a backslash and a #", () => {
+  const tables = (files: [string, string][]) => {
+    const read = replayMigrations(files);
+    return Array.isArray(read)
+      ? read.map((table) => `${table.name}(${[...table.columns.keys()]})`)
+      : read;
+  };
+
+  test("a file that is clearly MySQL's reads # as a comment", () => {
+    expect(
+      tables([
+        ["1.sql", "create table `a`(x int)"],
+        ["2.sql", "create table b(y int) engine=InnoDB # , z int\n"],
+      ]),
+    ).toEqual(["a(x)", "b(y)"]);
+  });
+
+  test("a clearly MySQL file does not settle another file's #", () => {
+    expect(
+      tables([
+        ["1.sql", "create table `a`(x int)"],
+        ["2.sql", "create table b(y int) # , z int\n"],
+      ]),
+    ).toContain("Kibi cannot tell what a backslash");
+  });
+
+  test("ENGINE= in a string or a comment does not make a file MySQL's", () => {
+    expect(
+      tables([
+        [
+          "1.sql",
+          "-- engine = `x`\ncreate table b(y int default 'engine=') # \n",
+        ],
+      ]),
+    ).toContain("Kibi cannot tell what a backslash");
+  });
+
+  test("a /*! comment both readings agree on is no refusal", () => {
+    expect(
+      tables([["1.sql", "/*!40101 SET NAMES utf8 */; create table a(x int)"]]),
+    ).toEqual(["a(x)"]);
+  });
+
+  test("a /*! comment that changes a table only for MySQL is refused", () => {
+    expect(
+      tables([["1.sql", "create table a(x int /*! , y int */)"]]),
+    ).toContain("Kibi cannot tell what a backslash");
   });
 });
