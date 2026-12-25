@@ -54,15 +54,15 @@ export const qualifiedSourceAnalyzers = [
       "assets/queries/terraform.scm":
         "8a6974a8eb48e13b5b8cd64e7c81262a825b4251df01ab383aee5cdda8151e7e",
       "catalog.json":
-        "4064d39204f8eedaaa3fa08f7db01f8db315e4d336fccef6d698046ebbab0e67",
+        "3180f086eab5ceb173fd27fc43f58f2cb17accfbebb0e0a85bff94967ef114cd",
       "dist/analysis-worker.js":
-        "171dd37ddedff74d859eee5240ae9d0f45d4c8604effc76c6b34317fdf172102",
+        "c13fb1e5dfccbec35de831bbc0d724e3f5e12fba23f921e0c1b078bd86dcd77e",
       "dist/catalog.js":
         "7162e4f84e01c1e877e39d7976dc491991d063a78fd32abd08ec8f2dad8d8206",
       "dist/declarations.js":
-        "73e414a98bb1da24f1ce385354d9126f4e104f9c05958d6d0cab3cd307107de8",
+        "8d4df8b07a5275ee7347df3b64befe892b5805797548b81db5c3709c240e5631",
       "dist/extractor.js":
-        "3976c49d6dce332efa0c9dd0d0260c1234397fe5b76fa9bb3f91be48b47f275d",
+        "c1cdc3e09707dd10b3dfb9362a2eb907eedb3e3215a7a997f63ecfe1eb212d64",
       "dist/index.js":
         "9dafd4a775602550be5022edbad10451a23ceb209568891f52bec9c9d9a5855e",
       "dist/language-packs.js":
@@ -86,7 +86,7 @@ export const qualifiedSourceAnalyzers = [
       "dist/syntax.js":
         "040a4689530a063212f211ad0c0d3695ef9ed785d6cf4e66b78a8588d3f547b0",
       "integrity.json":
-        "8750ae227208bd26a3d64d362185cd9073e8948315406381c6cadf96df3a0322",
+        "e6b80ad37ddfad290e7adb02f6905035b9202d07f5f3dafa4bd9735e909ddba0",
       "licenses/web-tree-sitter-MIT.txt":
         "c5cfb43042b6b72045f4ba997834d0a7786d2793d91680868b5815b39f14fc78",
       "package.json":

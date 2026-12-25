@@ -517,3 +517,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-e36d8f2d65ff
+  - type: implements
+    from: SYM-extractor-tree-sitter-worker-pool-analyze
+    to: REQ-source-analysis-v2
+    created_at: 2026-12-25T11:39:46.400Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-983fcaaaa1c3
+  - type: covered_by
+    from: SYM-extractor-tree-sitter-worker-pool-analyze
+    to: TEST-source-analysis-v2-contract
+    created_at: 2026-12-25T11:39:46.416Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-aebec3bea69b

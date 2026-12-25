@@ -21,8 +21,8 @@
     },
     {
       "path": "README.md",
-      "bytes": 30996,
-      "sha256": "34c8fe59fd11837fce2ba481b01c16660980454f3fe3cd368ccf95b86549fee7"
+      "bytes": 31436,
+      "sha256": "bc29b7a569f51c19feb60a67e10d0885deee6f48f626dd751d4553029e0c789b"
     },
     {
       "path": "SBOM.spdx.json",
@@ -147,7 +147,7 @@
     {
       "path": "catalog.json",
       "bytes": 26135,
-      "sha256": "4064d39204f8eedaaa3fa08f7db01f8db315e4d336fccef6d698046ebbab0e67"
+      "sha256": "3180f086eab5ceb173fd27fc43f58f2cb17accfbebb0e0a85bff94967ef114cd"
     },
     {
       "path": "dist/analysis-worker.d.ts",
@@ -156,8 +156,8 @@
     },
     {
       "path": "dist/analysis-worker.js",
-      "bytes": 77844,
-      "sha256": "171dd37ddedff74d859eee5240ae9d0f45d4c8604effc76c6b34317fdf172102"
+      "bytes": 79300,
+      "sha256": "c13fb1e5dfccbec35de831bbc0d724e3f5e12fba23f921e0c1b078bd86dcd77e"
     },
     {
       "path": "dist/catalog.d.ts",
@@ -176,18 +176,18 @@
     },
     {
       "path": "dist/declarations.js",
-      "bytes": 27089,
-      "sha256": "73e414a98bb1da24f1ce385354d9126f4e104f9c05958d6d0cab3cd307107de8"
+      "bytes": 31160,
+      "sha256": "8d4df8b07a5275ee7347df3b64befe892b5805797548b81db5c3709c240e5631"
     },
     {
       "path": "dist/extractor.d.ts",
-      "bytes": 2860,
-      "sha256": "45a337f49a621839f04f87ce4de50761a8c112e543205b2a9092067702368158"
+      "bytes": 2875,
+      "sha256": "90682a08f421e2764d01bf9aed393903e2f80b874ca270c3ee56dbd5427a05dc"
     },
     {
       "path": "dist/extractor.js",
-      "bytes": 21880,
-      "sha256": "3976c49d6dce332efa0c9dd0d0260c1234397fe5b76fa9bb3f91be48b47f275d"
+      "bytes": 21921,
+      "sha256": "c1cdc3e09707dd10b3dfb9362a2eb907eedb3e3215a7a997f63ecfe1eb212d64"
     },
     {
       "path": "dist/index.d.ts",

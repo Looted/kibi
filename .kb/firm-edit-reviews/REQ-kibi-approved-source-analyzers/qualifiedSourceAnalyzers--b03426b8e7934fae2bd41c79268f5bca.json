@@ -4,10 +4,10 @@
   "sourceFile": "packages/cli/src/plugins/approved-source-analyzers.generated.ts",
   "symbol": "qualifiedSourceAnalyzers",
   "verdict": "keeps",
-  "note": "Only the file hashes of the tree-sitter analyzer changed when the Scala query fix was merged; matching approval, the host deadline and the shorter provider budget are unchanged.",
+  "note": "Only the file hashes of the rebuilt tree-sitter analyzer changed; matching approval, the host deadline and the shorter provider budget are unchanged.",
   "statementHash": "sha256:0e292e9e37e185c701bafe608c6aacea467e0f894951a88b429bd879e18b2c33",
-  "codeHash": "sha256:1723059078540b9ad3abde5e8f45ed7130f7cc6c639e1b066d3a561089a3d77d",
+  "codeHash": "sha256:cdb236db37a04898170ae8c0a4fce3feb95c438a96fe88051cfdd93f7591c430",
   "startLine": 3,
   "endLine": 120,
-  "recordedAt": "2026-12-25T11:17:10.282Z"
+  "recordedAt": "2026-12-25T11:38:34.157Z"
 }

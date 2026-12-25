@@ -41,6 +41,8 @@ interface AnalysisWorkerInput {
   readonly id: number;
   readonly language: TreeSitterLanguage;
   readonly content: string;
+  /** The analyzed file, where its name changes what the syntax means. */
+  readonly path?: string;
   readonly performanceTimingEnabled?: boolean;
   /** Present for a reference read instead of a symbol analysis. */
   readonly references?: ReferenceRequest;
@@ -1498,10 +1500,7 @@ function nameCutShort(
     ),
   ];
   return names.some(
-    (name) =>
-      name !== null &&
-      (splitsWord(content, name.startIndex) ||
-        splitsWord(content, name.endIndex)),
+    (name) => name !== null && splitsWord(content, name.endIndex),
   );
 }
 
@@ -1516,6 +1515,7 @@ function addsUserSignalToSelf(node: Node): boolean {
 function dynamicOmissions(
   language: TreeSitterLanguage,
   root: Node,
+  path: string,
 ): Omission[] {
   const nodes = allDescendants(root);
   const omissions: Omission[] = [];
@@ -1718,6 +1718,14 @@ function dynamicOmissions(
         );
       }
     }
+    for (const node of unreadKotlinDeclarations(root, nodes, path)) {
+      add(
+        node,
+        "TREESITTER_KOTLIN_STATEMENT_UNREAD",
+        "A declaration may have been read as an expression here, so it may be missing.",
+        "expression-where-declaration-expected",
+      );
+    }
   } else if (language === "swift") {
     for (const node of nodes) {
       // `#if`, `#elseif` and `#else` open a branch; `#endif` closes them.
@@ -1762,6 +1770,58 @@ function dynamicOmissions(
   return omissions;
 }
 
+const KOTLIN_TOP_LEVEL = new Set([
+  "ERROR",
+  "block_comment",
+  "class_declaration",
+  "file_annotation",
+  "function_declaration",
+  "import",
+  "line_comment",
+  "object_declaration",
+  "package_header",
+  "property_declaration",
+  "shebang",
+  "type_alias",
+]);
+
+/** The words that only ever open a declaration. */
+const KOTLIN_DECLARATION_WORDS = new Set([
+  "class",
+  "fun",
+  "interface",
+  "object",
+  "typealias",
+  "val",
+  "var",
+]);
+
+/**
+ * The places where a declaration was read as something else. A `.kt` file
+ * holds only declarations at top level. A script holds statements too, but a
+ * declaration word read as a name gives it away anywhere.
+ */
+function unreadKotlinDeclarations(
+  root: Node,
+  nodes: readonly Node[],
+  path: string,
+): Node[] {
+  const statements = path.endsWith(".kts")
+    ? []
+    : root.namedChildren.filter(
+        (node): node is Node =>
+          node !== null && !KOTLIN_TOP_LEVEL.has(node.type),
+      );
+  const names = nodes.filter(
+    (node) =>
+      node.type === "identifier" &&
+      KOTLIN_DECLARATION_WORDS.has(node.text) &&
+      // `String::class` names the class of a type.
+      node.parent?.type !== "navigation_expression",
+  );
+  return [...statements, ...names];
+}
+
 /** The expression a node is part of, as far out as expressions go. */
 function outermostExpression(node: Node): Node {
   let outer = node;
@@ -1777,9 +1837,8 @@ function outermostExpression(node: Node): Node {
 
 /** Whether a Kotlin expression stands where a declaration would. */
 function isAmongDeclarations(node: Node): boolean {
-  return ["source_file", "class_body", "enum_class_body"].includes(
-    outermostExpression(node).parent?.type ?? "",
-  );
+  // A class body holds no expressions: a call there is a syntax error.
+  return outermostExpression(node).parent?.type === "source_file";
 }
 
 function collapseExactCDeclarations(
@@ -1896,6 +1955,7 @@ function analyzeInput(
   content: string,
   root: Node,
   query: Query,
+  path: string,
 ): AnalysisWorkerSuccess {
   const matches = query.matches(root, { matchLimit: QUERY_MATCH_LIMIT });
   const exceededQueryLimit = query.didExceedMatchLimit();
@@ -1965,7 +2025,7 @@ function analyzeInput(
       }
     }
   }
-  omissions.push(...dynamicOmissions(language, root));
+  omissions.push(...dynamicOmissions(language, root, path));
 
   const uniqueCandidates = appendPartialCollisionLocators(
     language,
@@ -2292,6 +2352,7 @@ async function run(input: AnalysisWorkerInput): Promise<AnalysisWorkerResult> {
         input.content,
         tree.rootNode,
         query,
+        input.path ?? "",
       );
       if (!timingEnabled) return result;
       return {

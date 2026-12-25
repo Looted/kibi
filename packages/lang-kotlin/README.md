@@ -10,12 +10,14 @@ npm install --save-dev @getkibi/plugin-treesitter @getkibi/lang-kotlin
 
 | File | Extensions | Bytes | SHA-256 |
 | --- | --- | --- | --- |
-| `tree-sitter-kotlin.wasm` | `.kt`, `.kts` | 3574127 | `0a491a356579fc8bf564e8ba1d95a487eb70c1a3d5478ee9ecdbda53d6da332d` |
+| `tree-sitter-kotlin.wasm` | `.kt`, `.kts` | 3576591 | `e0f835f71663393c387e7292441e417fc2867315cced41662d6cfe6121ef8ade` |
 
 The grammar is [`@tree-sitter-grammars/tree-sitter-kotlin`](https://registry.npmjs.org/@tree-sitter-grammars/tree-sitter-kotlin/-/tree-sitter-kotlin-1.1.0.tgz) 1.1.0, under the MIT license in `LICENSE`, with one patch. It was published from [77dd60ea0a90](https://github.com/tree-sitter-grammars/tree-sitter-kotlin/commit/77dd60ea0a9003ce062c9728a513ffe1aaff8c82). Release 1.1.0 refuses some valid Kotlin, so `tree-sitter-kotlin-1.1.0-valid-code.patch` (in this package) changes `grammar.js` and the external scanner:
 
 - the last member of a class body needs no line break or `;` before `}`;
 - `open` may be the name of a variable;
+- a declaration with modifiers wins over an annotated expression, so `@Ann open class A`, `@Ann annotation class B` or `@Ann const val c` declare what they say, and a modifier may stand on a line of its own;
+- a `{` after a `by` delegate opens the class body, as the Kotlin compiler reads it, and is not a lambda passed to the delegate;
 - `context(logger: Logger)` before a declaration is read as context parameters; the older `context(Logger)` form cannot be told from a call and stays unread;
 - `set = x` or `get = x` on its own line assigns a variable and is not an accessor of the property above it.
 

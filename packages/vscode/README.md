@@ -175,7 +175,7 @@ bun run --cwd packages/vscode build
 
 ### CodeLens Scope
 
-- CodeLens, hovers and code actions are registered for TypeScript, JavaScript (with TSX and JSX), Python, Go, Rust, Java, C#, PHP, C, C++, shell scripts, Ruby, GDScript, Kotlin, Swift, Dart, Lua, Scala, Elixir, PowerShell, Zig, Terraform, HCL and Prolog.
+- CodeLens, hovers and code actions are registered for TypeScript, JavaScript (with TSX and JSX), Python, Go, Rust, Java, C#, PHP, C, C++, shell scripts, Ruby, GDScript, Kotlin, Swift, Dart, Scala, Terraform, HCL and Prolog.
 - CodeLens appears only for symbols whose `sourceFile` in `symbols.yaml` resolves to the currently opened file path.
 
 ## Contributing

@@ -80,7 +80,7 @@ describe("declarations of the languages read by name and position", () => {
 
   it("qualifies a Kotlin extension by its receiver", async () => {
     const result = await read("kotlin/Extensions.kt");
-    assert.deepEqual(declared(result), ["function T.describe()"]);
+    assert.deepEqual(declared(result), ["function T.describe<T:Any>()"]);
     assert.deepEqual(findings(result), []);
   });
 
@@ -93,39 +93,39 @@ describe("declarations of the languages read by name and position", () => {
       "variable a",
       "variable b",
       "interface Greeter",
-      "type Greeter.Item",
-      "property Greeter.greeting",
-      "method Greeter.greet(_:String)",
-      "method Greeter.init(name:String)",
-      "method Greeter.subscript(index:Int)",
+      "type Greeter.requirement Item",
+      "property Greeter.requirement greeting",
+      "method Greeter.requirement greet(_:String)->String",
+      "method Greeter.requirement init(name:String)",
+      "method Greeter.requirement subscript(index:Int)->String",
       "class User",
       "property User.id",
       "property User.name",
       "property User.age",
       "property User.full",
-      "property User.shared",
+      "property User.static shared",
       "method User.init(id:Int,name:String,age:Int)",
       "method User.init(raw:String)",
-      "method User.subscript(i:Int)",
-      "method User.subscript(s:String)",
-      "method User.greet(_:String)",
+      "method User.subscript(i:Int)->Int",
+      "method User.subscript(s:String)->Int",
+      "method User.greet(_:String)->String",
       "method User.rename(to:String)",
-      "method User.==(lhs:User,rhs:User)",
+      "method User.static ==(lhs:User,rhs:User)->Bool",
       "class User.Nested",
       "method User.Nested.go()",
       "class Box",
       "property Box.value",
       "enum Color",
-      "method Color.hex()",
+      "method Color.hex()->Int",
       "class Counter",
       "method Counter.inc()",
       "class extension User:Greeter",
       "property User.short",
       "class extension Array where Element == Int",
-      "method Array.total() where Element == Int",
+      "method Array.total()->Int where Element == Int",
       "class extension Foo.Bar",
       "method Foo.Bar.baz()",
-      "function topLevel(a:Int,b:String,rest:Int ...)",
+      "function topLevel(a:Int,b:String,rest:Int ...) async",
       "function debugOnly()",
     ]);
     assert.deepEqual(findings(result), [
@@ -383,6 +383,13 @@ describe("Scala declarations in unusual places", () => {
         "property O.C.^",
       ],
     );
+  });
+
+  it("reports the names a named tuple pattern binds", async () => {
+    await declares("val (a = x, b = (c = y, d = _)) = t\n", [
+      "variable x",
+      "variable y",
+    ]);
   });
 
   it("keeps a backquoted name with a dot or a dollar in one piece", async () => {
@@ -717,6 +724,133 @@ describe("Kotlin declarations in unusual places", () => {
     }
   });
 
+  it("reads a modifier after an annotation as a modifier", async () => {
+    for (const annotation of ["@A ", "@A\n", '@A("x")\n', "@A\n@B\n"]) {
+      await declares(
+        `${annotation}open class C\n${annotation}annotation class D\n${annotation}const val e = 1\n${annotation}actual class F actual constructor()\n${annotation}expect fun g()\n${annotation}inner class H\n${annotation}enum class I { J }\n${annotation}open fun k() {}\n`,
+        [
+          "class C",
+          "class D",
+          "variable e",
+          "class F",
+          "function g()",
+          "class H",
+          "enum I",
+          "function k()",
+        ],
+      );
+    }
+  });
+
+  it("reads a modifier that stands on a line of its own", async () => {
+    await declares(
+      "open\nclass A\nopen\nfun f() {}\ndata\nclass B(val x: Int)\nclass C {\n  open\n  val y = 1\n}\n",
+      [
+        "class A",
+        "function f()",
+        "class B",
+        "property B.x",
+        "class C",
+        "property C.y",
+      ],
+    );
+  });
+
+  it("reads the body of a class that delegates as its body", async () => {
+    await declares(
+      "class A(m: M) : R by m {\n  val e = 1\n  fun k() {}\n}\nobject O : R by make(1) { fun f() {} }\n",
+      ["class A", "property A.e", "method A.k()", "class O", "method O.f()"],
+    );
+  });
+
+  it("never calls a .kt file whole that holds a statement at top level", async () => {
+    const content = "fun a() {}\nrun { }\nfun b() {}\n";
+    const source = await analyze("a.kt", content);
+    assert.equal(source.status, "partial");
+    assert.deepEqual(findings(source), ["KOTLIN_STATEMENT_UNREAD@2"]);
+    const script = await analyze("a.kts", content);
+    assert.equal(script.status, "ok");
+  });
+
+  it("reports a declaration word read as a name", async () => {
+    for (const path of ["a.kt", "a.kts"]) {
+      const result = await analyze(path, "if (x) open class C\n");
+      assert.equal(result.status, "partial", path);
+      assert.ok(
+        findings(result).some((item) =>
+          item.startsWith("KOTLIN_STATEMENT_UNREAD"),
+        ),
+        path,
+      );
+    }
+    const script = await analyze("a.kts", "val t = listOf(String::class)\n");
+    assert.equal(script.status, "ok");
+  });
+
+  it("reports context receivers only where a declaration would stand", async () => {
+    for (const content of [
+      "context(Logger) x = 1\n",
+      "context(Logger) fun log() {}\n",
+    ]) {
+      const result = await analyze("a.kts", content);
+      assert.ok(
+        findings(result).includes("CONTEXT_RECEIVERS_UNREAD@1"),
+        content,
+      );
+    }
+    await declares("fun f() {\n  context(x) { }\n}\n", ["function f()"]);
+  });
+
+  it("tells a vararg parameter from a plain one", async () => {
+    await declares(
+      "fun f(a: String) {}\nfun f(vararg a: String) {}\nclass C {\n  constructor(vararg s: /* c */ String)\n}\n",
+      [
+        "function f(String)",
+        "function f(vararg String)",
+        "class C",
+        "method C.constructor(vararg String)",
+      ],
+    );
+  });
+
+  it("tells overloads apart by type parameters and their bounds", async () => {
+    await declares(
+      "fun f(x: Int) {}\nfun <T> f(x: Int) {}\nfun <T : Number> f(x: Int) {}\nfun <T> f(x: Int) where T : CharSequence {}\nval <T : Number> List<T>.s get() = 1\nval <T : CharSequence> List<T>.s get() = 1\nval <T> List<T>.head get() = 1\n",
+      [
+        "function f(Int)",
+        "function f<T>(Int)",
+        "function f<T:Number>(Int)",
+        "function f<T>(Int) where T:CharSequence",
+        "property <T:Number>List<T>.s",
+        "property <T:CharSequence>List<T>.s",
+        "property List<T>.head",
+      ],
+    );
+  });
+
+  it("locates an extension under its receiver as a type alone", async () => {
+    await declares(
+      "val (() -> Unit).done get() = 1\nfun (() -> Unit).twice() {}\nfun @receiver:Ann String.g() {}\nval @receiver:Ann String.p get() = 1\nfun String./*c*/j() {}\nfun String? /*c*/ . k() {}\nfun List</* x */ @B Int>.m() {}\nval String?.n get() = 1\n",
+      [
+        "property (() ->Unit).done",
+        "function (() ->Unit).twice()",
+        "function String.g()",
+        "property String.p",
+        "function String.j()",
+        "function String?.k()",
+        "function List<Int>.m()",
+        "property String?.n",
+      ],
+    );
+  });
+
+  it("marks no extension property that shares the name of a type", async () => {
+    await declares("class size\nval String.size get() = 1\n", [
+      "class size",
+      "property String.size",
+    ]);
+  });
+
   it("reads a file of many Kotlin declarations in time", async () => {
     const content = `package p\n${Array.from({ length: 8000 }, (_, i) => `fun f${i}() = 1\n`).join("")}`;
     const result = await analyze("a.kt", content);
@@ -737,16 +871,68 @@ describe("Swift declarations in unusual places", () => {
       "extension Array where Element == Int {\n  func sum() -> Int { 0 }\n  var total: Int { 0 }\n  struct N { func n() {} }\n}\nextension Array where Element == String {\n  func sum() -> Int { 0 }\n  var total: Int { 0 }\n}\nextension Array {\n  func plain() {}\n}\n",
       [
         "class extension Array where Element == Int",
-        "method Array.sum() where Element == Int",
+        "method Array.sum()->Int where Element == Int",
         "property Array.total where Element == Int",
         "class Array.N where Element == Int",
         "method Array.N.n() where Element == Int",
         "class extension Array where Element == String",
-        "method Array.sum() where Element == String",
+        "method Array.sum()->Int where Element == String",
         "property Array.total where Element == String",
         "class extension Array",
         "method Array.plain()",
       ],
+    );
+  });
+
+  it("marks a protocol requirement and a member of the type itself", async () => {
+    await declares(
+      "protocol P {\n  static var v: Int { get }\n  func f()\n  init()\n  associatedtype E\n}\nextension P {\n  static var v: Int { 0 }\n  func f() {}\n  typealias E = Int\n}\nstruct S {\n  static func g() {}\n  func g() {}\n  class var c: Int { 0 }\n  var c: Int { 0 }\n  static let (a, b) = (1, 2)\n  static prefix func ++ (x: S) {}\n  static postfix func ++ (x: S) {}\n}\n",
+      [
+        "interface P",
+        "property P.requirement static v",
+        "method P.requirement f()",
+        "method P.requirement init()",
+        "type P.requirement E",
+        "class extension P",
+        "property P.static v",
+        "method P.f()",
+        "type P.E",
+        "class S",
+        "method S.static g()",
+        "method S.g()",
+        "property S.static c",
+        "property S.c",
+        "property S.static a",
+        "property S.static b",
+        "method S.static prefix ++(x:S)",
+        "method S.static postfix ++(x:S)",
+      ],
+    );
+  });
+
+  it("tells overloads apart by return type, bounds and async", async () => {
+    await declares(
+      "func f() -> A? {}\nfunc f() -> B? {}\nfunc f() async -> A? {}\nfunc g() -> Void {}\nfunc h() -> () {}\nfunc e<T>(_ x: T) {}\nfunc e<T: A>(_ x: T) {}\nfunc e<T>(_ x: T) where T: B {}\nstruct S {\n  subscript(i: Int) -> A { a }\n  subscript(i: Int) -> B { b }\n}\n",
+      [
+        "function f()->A?",
+        "function f()->B?",
+        "function f() async->A?",
+        "function g()",
+        "function h()",
+        "function e(_:T)",
+        "function e<T:A>(_:T)",
+        "function e<T>(_:T) where T:B",
+        "class S",
+        "method S.subscript(i:Int)->A",
+        "method S.subscript(i:Int)->B",
+      ],
+    );
+  });
+
+  it("leaves the where clause of a generic type out of its members", async () => {
+    await declares(
+      "struct S<T> where T: P {\n  var v: Int\n  func f() {}\n}\n",
+      ["class S", "property S.v", "method S.f()"],
     );
   });
 
@@ -793,7 +979,7 @@ describe("Swift declarations in unusual places", () => {
   it("reports a macro as a function and no deinitializer", async () => {
     await declares(
       'public macro stringify<T>(_ value: T) -> (T, String) = #externalMacro(module: "A", type: "B")\nactor A { deinit {} }\n',
-      ["function stringify(_:T)", "class A"],
+      ["function stringify(_:T)->(T,String)", "class A"],
     );
   });
 
@@ -831,12 +1017,12 @@ describe("Swift declarations in unusual places", () => {
       "protocol P { var a: Int { get }\n func b() }\nenum E { case x\n func c() {} }\nfinal class C { static let d = 1\n init() {} }\n",
       [
         "interface P",
-        "property P.a",
-        "method P.b()",
+        "property P.requirement a",
+        "method P.requirement b()",
         "enum E",
         "method E.c()",
         "class C",
-        "property C.d",
+        "property C.static d",
         "method C.init()",
       ],
     );

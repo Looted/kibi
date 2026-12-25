@@ -82,6 +82,22 @@ function memberKind(inType: boolean): SourceSymbolKind {
   return inType ? "property" : "variable";
 }
 
+const UNNAMING = ["annotation", "attribute", "line_comment", "block_comment"];
+
+/** A type as written, without the annotations and comments among its words. */
+function plainType(node: Node): string {
+  let text = node.text;
+  let from = node.endIndex;
+  // Last first, so the places before each cut stay where they were.
+  for (const item of node.descendantsOfType(UNNAMING).reverse()) {
+    const cut = item as Node;
+    if (cut.endIndex > from) continue;
+    from = cut.startIndex;
+    text = `${text.slice(0, from - node.startIndex)} ${text.slice(cut.endIndex - node.startIndex)}`;
+  }
+  return normalizeTypeText(text);
+}
+
 // Kotlin
 
 const KOTLIN_TYPES = ["class_declaration", "type_alias"];
@@ -134,14 +150,59 @@ function kotlinPackage(node: Node): readonly string[] {
   return segments;
 }
 
-/** `(Type,...)`; every parameter ends with its type. */
+/** The type parameters, and the `where` clause that bounds them. */
+function kotlinGenerics(node: Node): [string, string] {
+  const [parameters] = childrenOfType(node, "type_parameters");
+  const [constraints] = childrenOfType(node, "type_constraints");
+  return [
+    parameters ? plainType(parameters) : "",
+    constraints ? ` ${plainType(constraints)}` : "",
+  ];
+}
+
+/** The generics of a property, which may be all that sets two apart. */
+function boundedKotlinGenerics(node: Node): string {
+  const [parameters, constraints] = kotlinGenerics(node);
+  return constraints !== "" || parameters.includes(":")
+    ? `${parameters}${constraints}`
+    : "";
+}
+
+/** `vararg` makes a parameter another type than the one written. */
+function isVararg(parameter: Node): boolean {
+  let before = parameter.previousNamedSibling;
+  while (before?.type.endsWith("comment")) before = before.previousNamedSibling;
+  return (
+    before?.type === "parameter_modifiers" &&
+    childrenOfType(before, "parameter_modifier").some(
+      (modifier) => modifier.text === "vararg",
+    )
+  );
+}
+
+/** `<T:Bound>(Type,vararg Type) where ...`; a parameter ends with its type. */
 function kotlinSignature(node: Node): string {
   const types = childrenOfType(node, "function_value_parameters")
     .flatMap((list) => childrenOfType(list, "parameter"))
-    .map((parameter) =>
-      normalizeTypeText(namedChildren(parameter).at(-1)?.text ?? ""),
-    );
-  return `(${types.join(",")})`;
+    .map((parameter) => {
+      const written = namedChildren(parameter).at(-1);
+      const type = written ? plainType(written) : "";
+      return isVararg(parameter) ? `vararg ${type}` : type;
+    });
+  const [parameters, constraints] = kotlinGenerics(node);
+  return `${parameters}(${types.join(",")})${constraints}`;
+}
+
+/** The receiver of `fun Receiver.name()`: what stands before the dot. */
+function kotlinReceiver(name: Node): Node | undefined {
+  const before = (node: Node): Node | null => {
+    let previous = node.previousSibling;
+    while (previous?.type.endsWith("comment"))
+      previous = previous.previousSibling;
+    return previous;
+  };
+  const dot = before(name);
+  return dot?.type === "." ? (before(dot) ?? undefined) : undefined;
 }
 
 const readKotlin: Reader = (node, nameNode) => {
@@ -181,7 +242,12 @@ const readKotlin: Reader = (node, nameNode) => {
     return { name, kind: "method", scopes, signature: kotlinSignature(node) };
   if (node.type === "property_declaration") {
     // `val String.shout`: the receiver type is a child of the property itself.
-    const receiver = childrenOfType(node, "user_type", "nullable_type")[0];
+    const receiver = childrenOfType(
+      node,
+      "user_type",
+      "nullable_type",
+      "parenthesized_type",
+    )[0];
     // `val Name` beside `class Name`; `$` is the JVM's own marker for a term.
     const shared =
       receiver === undefined &&
@@ -194,18 +260,14 @@ const readKotlin: Reader = (node, nameNode) => {
       scopes:
         receiver === undefined
           ? scopes
-          : [...scopes, normalizeTypeText(receiver.text)],
+          : [...scopes, `${boundedKotlinGenerics(node)}${plainType(receiver)}`],
     };
   }
-  // `fun Receiver.name()`: the receiver is the type before the dot.
-  const dot = nameNode.previousSibling;
+  const receiver = kotlinReceiver(nameNode);
   return {
     name,
     kind: callableKind(inType),
-    scopes:
-      dot?.type === "."
-        ? [...scopes, normalizeTypeText(dot.previousSibling?.text ?? "")]
-        : scopes,
+    scopes: receiver ? [...scopes, plainType(receiver)] : scopes,
     signature: kotlinSignature(node),
   };
 };
@@ -243,7 +305,10 @@ function swiftConstraint(node: Node): string {
   return constraints ? ` ${normalizeTypeText(constraints.text)}` : "";
 }
 
-/** `(label:Type,...)`: Swift overloads differ by argument labels as well. */
+/**
+ * `<T:Bound>(label:Type,...) async->Type where ...`: Swift overloads differ by
+ * argument labels, bounds, `async` and the return type as well.
+ */
 function swiftSignature(node: Node): string {
   const parameters = childrenOfType(node, "parameter").map((parameter) => {
     // Without an argument label the parameter's name is the label.
@@ -258,7 +323,36 @@ function swiftSignature(node: Node): string {
       .join(" ");
     return `${label}:${normalizeTypeText(type)}`;
   });
-  return `(${parameters.join(",")})`;
+  const [generics] = childrenOfType(node, "type_parameters");
+  const [constraints] = childrenOfType(node, "type_constraints");
+  const bounds = constraints ? ` ${plainType(constraints)}` : "";
+  const list = generics ? plainType(generics) : "";
+  const bounded = bounds !== "" || list.includes(":");
+  const effect = hasToken(node, "async") ? " async" : "";
+  const arrow = node.children.findIndex((child) => child?.type === "->");
+  const after = node.children[arrow + 1];
+  const result = arrow < 0 || !after ? "" : plainType(after);
+  // A function that returns nothing may say so or not.
+  const returns = ["", "Void", "()"].includes(result) ? "" : `->${result}`;
+  return `${bounded ? list : ""}(${parameters.join(",")})${effect}${returns}${bounds}`;
+}
+
+/**
+ * What a member's own header says beyond its name: a protocol requirement may
+ * stand beside its default, and a `static` member beside an instance one.
+ */
+function swiftMarkers(node: Node): string {
+  const words = childrenOfType(node, "modifiers").flatMap((modifiers) =>
+    namedChildren(modifiers).map((modifier) => modifier.text),
+  );
+  const requirement = node.parent?.type === "protocol_body";
+  const shared = words.includes("static") || words.includes("class");
+  const fix = words.find((word) => word === "prefix" || word === "postfix");
+  return [
+    requirement ? "requirement " : "",
+    shared ? "static " : "",
+    fix ? `${fix} ` : "",
+  ].join("");
 }
 
 /** `extension Type`, with its conformances and `where` clause. */
@@ -308,6 +402,19 @@ function swiftPatternOwner(name: Node): Node | undefined {
   return parent?.type === "property_declaration" ? parent : undefined;
 }
 
+function withSwiftMarkers<T extends { name: string; locatorName?: string }>(
+  node: Node,
+  member: T,
+): T {
+  const markers = swiftMarkers(node);
+  return markers === ""
+    ? member
+    : {
+        ...member,
+        locatorName: `${markers}${member.locatorName ?? member.name}`,
+      };
+}
+
 /**
  * Members of a constrained extension keep the type's scope, and carry its
  * `where` clause: two such extensions may each declare a member of one name.
@@ -321,8 +428,9 @@ const readSwift: Reader = (captured, nameNode) => {
   if (node === undefined || isLocal(node, SWIFT_DECLARING)) return undefined;
   const member = readSwiftMember(node, nameNode);
   if (member === undefined) return undefined;
+  const marked = withSwiftMarkers(node, member);
   const declaration =
-    node === captured ? member : { ...member, node, nativeKind: node.type };
+    node === captured ? marked : { ...marked, node, nativeKind: node.type };
   const constraint = ancestorsOf(node).map(swiftConstraint).join("");
   if (constraint === "") return declaration;
   return declaration.signature === undefined
@@ -589,6 +697,7 @@ const SCALA_PATTERNS = new Set([
   "capture_pattern",
   "typed_pattern",
   "named_pattern",
+  "named_tuple_pattern",
   "repeat_pattern",
 ]);
 

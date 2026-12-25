@@ -9,7 +9,31 @@
  
      [$.binary_expression, $.call_expression],
      [$.binary_expression, $.in_expression, $.call_expression],
-@@ -393,6 +395,7 @@
+@@ -56,7 +58,6 @@
+     [$.platform_modifier, $._reserved_identifier],
+     [$.property_modifier, $._reserved_identifier],
+ 
+-    [$.explicit_delegation, $.expression],
+     [$.qualified_identifier],
+     [$.constructor_invocation, $._unescaped_annotation],
+     [$.nullable_type],
+@@ -316,11 +317,13 @@
+       $.expression,
+     ),
+ 
+-    explicit_delegation: $ => seq(
++    // As the Kotlin compiler does, a `{` after the delegate opens the class
++    // body: it is not a trailing lambda of the delegate.
++    explicit_delegation: $ => prec(PREC.CALL, seq(
+       $.type,
+       'by',
+       $.primary_expression,
+-    ),
++    )),
+ 
+     getter: $ => prec.right(seq(
+       optional($.modifiers),
+@@ -393,6 +396,7 @@
      class_body: $ => seq(
        '{',
        repeat(seq($.class_member_declaration, $._class_member_semi)),
@@ -17,7 +41,7 @@
        '}',
      ),
  
-@@ -409,6 +412,7 @@
+@@ -409,6 +413,7 @@
        optional(seq(
          ';',
          repeat(seq($.class_member_declaration, $._class_member_semi)),
@@ -25,10 +49,11 @@
        )),
        '}',
      ),
-@@ -447,7 +451,18 @@
+@@ -447,17 +452,32 @@
        $.expression,
      ),
  
+-    modifiers: $ => prec.right(repeat1(choice(
 +    // `context(logger: Logger)` before a declaration. The names set it apart
 +    // from a call of a function named `context`.
 +    context_parameters: $ => seq(
@@ -39,12 +64,32 @@
 +      ')',
 +    ),
 +
-     modifiers: $ => prec.right(repeat1(choice(
++    // A declaration with modifiers wins over an annotated expression that
++    // reads them as names: `@Ann open class A` declares a class.
++    modifiers: $ => prec.dynamic(10, prec.right(repeat1(choice(
 +      $.context_parameters,
        $.annotation,
-       $.class_modifier,
+-      $.class_modifier,
++      // These words can also be names, so a line break after one must not end
++      // the statement when a declaration follows.
++      seq($.class_modifier, optional($._semi)),
        $.member_modifier,
-@@ -1051,11 +1066,13 @@
+-      $.function_modifier,
+-      $.property_modifier,
++      seq($.function_modifier, optional($._semi)),
++      seq($.property_modifier, optional($._semi)),
+       $.visibility_modifier,
+-      $.inheritance_modifier,
++      seq($.inheritance_modifier, optional($._semi)),
+       $.parameter_modifier,
+-      $.platform_modifier,
+-    ))),
++      seq($.platform_modifier, optional($._semi)),
++    )))),
+ 
+     class_modifier: _ => choice(
+       'enum',
+@@ -1051,11 +1071,13 @@
          'annotation',
          'constructor',
          'const',
