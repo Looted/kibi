@@ -146,8 +146,15 @@ const BUNDLES: Readonly<Record<string, BundleSpec>> = {
       ),
     shell: (command) =>
       portable("shell", { command }, { output: "", exit_code: 0 }),
-    mcp: (operation, payload) =>
-      portable("mcp", { name: operation, arguments: payload }, { content: [] }),
+    // The profile names no server: the client-native tool name does.
+    mcp: (operation, payload) => ({
+      ...portable(
+        "mcp",
+        { name: operation, arguments: payload },
+        { content: [] },
+      ),
+      name: `kibi-${operation}`,
+    }),
   },
   claude: {
     directory: "claude",

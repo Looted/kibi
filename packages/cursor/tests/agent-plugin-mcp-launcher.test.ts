@@ -103,9 +103,8 @@ describe("the session directory", () => {
     ).toBe(project);
   });
 
-  test.each(["CLAUDE_PROJECT_DIR", "PWD"])(
-    "a working directory without Kibi is kept over %s",
-    async (key) => {
+  test("a working directory without Kibi is kept over an inherited variable", async () => {
+    for (const key of ["CLAUDE_PROJECT_DIR", "PWD"]) {
       const elsewhere = directory();
       expect(
         await sessionDirectory(
@@ -114,8 +113,8 @@ describe("the session directory", () => {
           directory(),
         ),
       ).toBe(elsewhere);
-    },
-  );
+    }
+  });
 
   test("hosts naming different Kibi workspaces leave the choice to MCP roots", async () => {
     const plugin = directory();
