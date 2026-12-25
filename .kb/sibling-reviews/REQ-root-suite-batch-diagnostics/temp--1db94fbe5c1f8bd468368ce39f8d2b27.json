@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-root-suite-batch-diagnostics",
+  "sourceFile": "test/host-matrix/drivers.ts",
+  "symbol": "temp",
+  "verdict": "not_applicable",
+  "note": "It only creates a temporary directory that cleanupAll removes; it spawns no engine and runs no test batch or packed worker.",
+  "statementHash": "sha256:26cb063b590e35b2c2922f58807b7ee236215108b5fbac1989026dcaff60db08",
+  "codeHash": "sha256:92fc7858c3320ededfeb029633ee9b524cc1cd42601fb7fdd2871bdabf4d14c3",
+  "recordedAt": "2026-12-25T02:39:31.845Z"
+}

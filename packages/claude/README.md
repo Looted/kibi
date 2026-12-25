@@ -94,6 +94,16 @@ usage is recognized under any MCP host prefix (for example
 `mcp__plugin_kibi-claude_kibi__kb_check`) and through the CLI (`npx
 --no-install kibi search --input -`).
 
+## Hosts that install Claude Code plugins
+
+Factory Droid runs these hooks too. It names its tools differently (`Execute`,
+`Create`, `ApplyPatch`, `kibi__kb_*`) and sends `old_str`/`new_str` for an
+edit; the hooks read both spellings. A host whose tool calls carry no
+`tool_use_id` (Droid's do not) is not relied on to show what a hook says before
+a tool call or at stop: the hooks say the pre-tool context again after the call,
+and give the stop reminder as a `block` decision, once. Claude Code names every
+call, so it gets exactly what is described above.
+
 ## Performance
 
 Hooks never call the Kibi CLI or engine. A KB round trip costs seconds, which

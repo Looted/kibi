@@ -608,6 +608,20 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-c33a6d86c255
+  - type: assumes
+    from: SCEN-rejects-named-calls-block-or-repeat
+    to: FACT-named-calls-block-or-repeat
+    created_at: 2026-12-25T02:15:09.759Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-ba65df54da03
+  - type: verified_by
+    from: SCEN-rejects-named-calls-block-or-repeat
+    to: TEST-claude-compatible-host-hooks
+    created_at: 2026-12-25T02:15:09.833Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-e66713307f8f
   - type: implements
     from: SYM-credential-values-assert-no-credential-value
     to: REQ-knowledge-write-refuses-credential-values

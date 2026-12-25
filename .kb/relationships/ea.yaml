@@ -769,6 +769,41 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-852c01b9ec28
+  - type: specified_by
+    from: REQ-dsh-agent-wiring
+    to: SCEN-dsh-agent-wiring
+    created_at: 2026-12-25T01:38:48.428Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-3214fd117086
+  - type: verified_by
+    from: REQ-dsh-agent-wiring
+    to: TEST-dsh-plugin
+    created_at: 2026-12-25T01:38:48.487Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-77bdaa632be8
+  - type: constrains
+    from: REQ-dsh-agent-wiring
+    to: FACT-SUBJECT-dsh-plugin
+    created_at: 2026-12-25T01:42:35.434Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-6bf29027bdf7
+  - type: requires_property
+    from: REQ-dsh-agent-wiring
+    to: FACT-dsh-agent-wired
+    created_at: 2026-12-25T01:42:35.487Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-a7a7d48d8758
+  - type: specified_by
+    from: REQ-dsh-agent-wiring
+    to: SCEN-NEG-dsh-bare-agent
+    created_at: 2026-12-25T02:44:41.778Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-f049870d3dd8
   - type: implements
     from: SYM-benchmarks-chart-benchmarks-outcomes-chart-svg
     to: REQ-documentation-landing-page-display-fencebench-pass

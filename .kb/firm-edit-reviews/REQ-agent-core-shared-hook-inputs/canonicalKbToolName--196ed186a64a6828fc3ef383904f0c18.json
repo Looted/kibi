@@ -4,10 +4,11 @@
   "sourceFile": "packages/agent-core/src/kb-mcp-tools.ts",
   "symbol": "canonicalKbToolName",
   "verdict": "keeps",
-  "note": "Preserves shared hook input tool-name normalization across hosts while extending support to mcp_<server>.<tool> prefixes.",
-  "statementHash": "sha256:d5ceb4a4ff3c0df848a33ffba649c15eb1f41f2addad2b90871850daa12d414c",
-  "codeHash": "sha256:90b4bb40b09ea814b79333f01ef6703ee22934d4476260aada0424b883b71ca1",
-  "startLine": 71,
-  "endLine": 84,
-  "recordedAt": "2026-11-26T18:45:24.378Z"
+  "note": "The shared functions still decide Kibi MCP recognition for every host; they only accept Factory Droid's names as well.",
+  "statementHash": "sha256:b6d4d773e69fafba601c4fefa1564e60e3986bf74252353ece45f5ef20d8545e",
+  "codeHash": "sha256:742eac274528d4698f22d85b9a1458fc27d1434f99d1aefe17a9a57dfe38108e",
+  "startLine": 142,
+  "endLine": 162,
+  "codeLines": 19,
+  "recordedAt": "2026-12-25T02:19:34.880Z"
 }

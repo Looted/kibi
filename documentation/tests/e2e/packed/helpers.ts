@@ -653,6 +653,7 @@ async function bootstrapSharedInstallInTurn(
     tarballs.opencode,
     tarballs.codex,
     tarballs.cursor,
+    tarballs.pi,
     tarballs["plugin-sdk"],
     tarballs["agent-core"],
     tarballs["plugin-builtin"],
@@ -775,6 +776,8 @@ export interface Tarballs extends Record<LanguagePackDir, string> {
   openclaw: string;
   codex: string;
   cursor: string;
+  pi: string;
+  dsh: string;
   "plugin-sdk": string;
   "plugin-builtin": string;
   "plugin-jev": string;
@@ -1136,6 +1139,8 @@ export function createSandbox(options: SandboxOptions = {}): TestSandbox {
         tarballs.openclaw,
         tarballs.codex,
         tarballs.cursor,
+        tarballs.pi,
+        tarballs.dsh,
         tarballs["plugin-sdk"],
         tarballs["agent-core"],
         tarballs["plugin-builtin"],

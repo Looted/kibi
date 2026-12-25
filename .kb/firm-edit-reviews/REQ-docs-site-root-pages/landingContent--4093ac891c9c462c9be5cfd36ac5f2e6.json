@@ -4,10 +4,10 @@
   "sourceFile": "docs-site/theme.ts",
   "symbol": "landingContent",
   "verdict": "keeps",
-  "note": "The two sides changed only the list of supported languages and a FAQ paragraph on the landing page; where the site is published, what it renders from and its broken-link check are untouched.",
+  "note": "The two sides changed only the lists of supported languages and agents and FAQ paragraphs on the landing page; where the site is published, what it renders from and its broken-link check are untouched.",
   "statementHash": "sha256:bbb72da0341ce2d0d55f3550a2328be8eb13b67264e7eb399fd382270840d469",
-  "codeHash": "sha256:8cc0b421350fdbf4ff92f080127d6a1b628c0139fe7cdb34641001b720fc4044",
-  "startLine": 1488,
-  "endLine": 1919,
-  "recordedAt": "2026-12-25T21:01:29.007Z"
+  "codeHash": "sha256:3efeb542956ad482f6c8e2a261ff9dfdeefc129f11d4555ea97349aa0a181e1f",
+  "startLine": 1492,
+  "endLine": 1923,
+  "recordedAt": "2026-12-25T21:44:47.936Z"
 }

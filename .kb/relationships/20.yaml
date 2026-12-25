@@ -769,3 +769,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-f05eb75d0f16
+  - type: implements
+    from: SYM-tool-input-shell-name
+    to: REQ-pi-requirement-context
+    created_at: 2026-12-25T02:34:47.761Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-fd0e9cd59cf2
+  - type: covered_by
+    from: SYM-tool-input-shell-name
+    to: TEST-pi-extension-hooks
+    created_at: 2026-12-25T02:34:47.786Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-15d85eb37920

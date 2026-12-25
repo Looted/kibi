@@ -10,6 +10,8 @@
       "packages/cli/src/schemas/entity.schema.json",
       "packages/codex/bin/hook-runner.mjs",
       "packages/cursor/bin/hook-runner.mjs",
+      "packages/cursor/agent-plugin/bin/hook-runner.mjs",
+      "packages/cursor/agent-plugin/bin/mcp-launcher.mjs",
       "packages/claude/lib/hook-runner.mjs",
       "packages/claude/lib/signoff-display.mjs",
       "packages/vibe/bin/hooks/kibi-guard.mjs",

@@ -37,7 +37,7 @@ describe("Claude Code messages", () => {
     expect(sessionStartContext(2)).toBe(
       [
         SESSION_BRIEF,
-        "Kibi hooks show requirement snippets before reads and edits of the 2 linked source files. MCP tools: mcp__plugin_kibi-claude_kibi__kb_*; CLI peer: `npx --no-install kibi <route> --input -`. Guidance: the kibi-claude:kibi-usage skill.",
+        "Kibi hooks show requirement snippets with reads and edits of the 2 linked source files. MCP tools: the kibi server's kb_* tools; CLI peer: `npx --no-install kibi <route> --input -`. Guidance: the kibi-usage skill.",
       ].join("\n"),
     );
   });
