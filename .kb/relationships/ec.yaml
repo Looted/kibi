@@ -363,3 +363,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-baf6710bbb13
+  - type: implements
+    from: SYM-agent-plugin-mcp-launcher-run-if-entrypoint
+    to: REQ-agent-plugin-mcp-project-server
+    created_at: 2026-12-25T09:33:49.634Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-28438683ef7e

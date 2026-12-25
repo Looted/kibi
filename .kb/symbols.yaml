@@ -71864,6 +71864,8 @@ symbols:
       - type: covered_by
         target: TEST-cursor-agent-plugin-v1
       - type: implements
+        target: REQ-agent-plugin-mcp-project-server
+      - type: implements
         target: REQ-cursor-agent-plugin-standard-v1
   - id: SYM-build-agent-plugin-build-agent-plugin-mcp-json
     title: buildAgentPluginMcpJson
@@ -71877,6 +71879,8 @@ symbols:
       - type: covered_by
         target: TEST-cursor-agent-plugin-v1
       - type: implements
+        target: REQ-agent-plugin-mcp-project-server
+      - type: implements
         target: REQ-cursor-agent-plugin-standard-v1
   - id: SYM-packed-packages-language-pack-dirs
     title: languagePackDirs
@@ -71886,3 +71890,15 @@ symbols:
     origin:
       kind: agent
       recorded_at: 2026-12-25T01:12:56.440Z
+  - id: SYM-test-agent-plugin-mcp-project-server
+    title: Portable launcher suite
+    status: active
+    sourceFile: packages/cursor/tests/agent-plugin-mcp-launcher.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T09:33:35.871Z
+    relationships:
+      - type: executable_for
+        target: TEST-agent-plugin-mcp-project-server

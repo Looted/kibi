@@ -650,3 +650,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-216f0bf58de3
+  - type: assumes
+    from: SCEN-agent-plugin-mcp-project-server
+    to: FACT-PROP-AGENT-PLUGIN-MCP-PROJECT-SERVER
+    created_at: 2026-12-25T09:33:28.942Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-b25a73d6c73f
+  - type: verified_by
+    from: SCEN-agent-plugin-mcp-project-server
+    to: TEST-agent-plugin-mcp-project-server
+    created_at: 2026-12-25T09:33:57.552Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-3ccc7d941d47
