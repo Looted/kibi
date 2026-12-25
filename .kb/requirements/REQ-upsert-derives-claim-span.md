@@ -5,6 +5,8 @@ priority: should
 origin:
   kind: agent
   recorded_at: '2026-12-24T08:53:15.648Z'
+  ref: 'Approved as written on 2026-12-25: "kb_upsert must derive the span of a semantic_inventory entry that gives no span when the described prose states its claim_text exactly once, and must refuse it otherwise."'
+  approved_by: maintainer
 firmness: default
 rationale: Writers quote a claim and seldom count its bytes, so a missing span cost another call although the prose names one place.
 semantic_text: kb_upsert must derive the span of a semantic_inventory entry that gives no span when the described prose states its claim_text exactly once, and must refuse it otherwise.

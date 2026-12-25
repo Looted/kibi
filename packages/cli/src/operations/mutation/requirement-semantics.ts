@@ -229,10 +229,10 @@ const GROUNDING_RELATIONSHIPS = new Set([
   "requires_rule",
 ]);
 
-/** How often `claim` occurs in `prose`, overlaps counted, and the first place. */
 /** Spans a refusal names rather than leaving the writer to count them. */
 const MAX_NAMED_SPANS = 4;
 
+/** Where `claim` starts in `prose`, overlaps counted. */
 function occurrences(prose: string, claim: string): number[] {
   const places: number[] = [];
   let at = prose.indexOf(claim);

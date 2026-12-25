@@ -5,6 +5,8 @@ priority: should
 origin:
   kind: agent
   recorded_at: '2026-12-24T08:53:32.122Z'
+  ref: 'Approved as written on 2026-12-25: "A write sent a relationship row with the id Kibi returned it with must leave the row fields Kibi derives out and list them in its result instead of refusing the write."'
+  approved_by: maintainer
 firmness: default
 rationale: Writers copy rows out of Kibi's own answers, and refusing what Kibi derives cost another call for nothing the writer had to decide.
 semantic_text: A write sent a relationship row with the id Kibi returned it with must leave the row fields Kibi derives out and list them in its result instead of refusing the write.

@@ -5,6 +5,8 @@ priority: should
 origin:
   kind: agent
   recorded_at: '2026-12-24T08:53:24.304Z'
+  ref: 'Approved as written on 2026-12-25: "A fact update that sends a typed value field must replace the stored typed value of another type."'
+  approved_by: maintainer
 firmness: default
 rationale: A fact stored with one value type could not be changed to another, because the stored value was kept beside the sent one and the write was refused.
 semantic_text: A fact update that sends a typed value field must replace the stored typed value of another type.
