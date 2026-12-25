@@ -2,12 +2,8 @@ import { expect } from "bun:test";
 import path from "node:path";
 import { createV2Setup } from "../../packages/opencode/src/opencode-v2";
 import kibiOpencodePlugin from "../../packages/opencode/src/plugin";
-import {
-  FIRM_FILE,
-  type HostSession,
-  SOURCE_FILE,
-  createWorkspace,
-} from "./drivers";
+import type { HostSession } from "./drivers";
+import { FIRM_FILE, SOURCE_FILE, createWorkspace } from "./workspace";
 
 type Hooks = Awaited<ReturnType<typeof kibiOpencodePlugin>>;
 

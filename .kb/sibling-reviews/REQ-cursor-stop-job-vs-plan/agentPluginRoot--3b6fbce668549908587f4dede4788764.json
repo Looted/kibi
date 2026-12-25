@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-cursor-stop-job-vs-plan",
+  "sourceFile": "packages/cursor/scripts/build-agent-plugin.ts",
+  "symbol": "agentPluginRoot",
+  "verdict": "not_applicable",
+  "note": "agentPluginRoot only returns the artifact directory path and takes no part in any stop hook.",
+  "statementHash": "sha256:e14e56ff232535eea91e58ff18aa7a140839a51dfbb700d395e853b17f17a4bc",
+  "codeHash": "sha256:bc53d8dbcf93b199d178489cd4e5fa478ac2545cfc278ba040cef924abd8db3c",
+  "recordedAt": "2026-12-25T02:19:01.733Z"
+}

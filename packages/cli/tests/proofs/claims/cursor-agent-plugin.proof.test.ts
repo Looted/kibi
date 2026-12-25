@@ -9,7 +9,7 @@ import type { SourceSpec } from "../../../src/public/proof-sources.js";
 
 /**
  * The layout and fields of the kibi-cursor portable Agent Plugin artifact.
- * Each certificate reads an artifact file and proves one claim of REQ-cursor-agent-plugin-package.
+ * Each certificate reads an artifact file and proves one claim of REQ-cursor-agent-plugin-package-v2.
  */
 const WORKSPACE = `${import.meta.dir}/../../../../..`;
 
@@ -20,7 +20,7 @@ export function agentPluginPublishedCertificate(): CodeCertificate {
   });
 }
 
-/** The root plugin.json of the kibi-cursor portable Agent Plugin artifact must declare the Agent Plugins 1.0.0 plugin schema. */
+/** The root plugin.json of the kibi-cursor portable Agent Plugin artifact must declare the Agent Plugins 1.1.0 plugin schema. */
 export function agentPluginManifestSchemaCertificate(): CodeCertificate {
   return sourceCertificate({
     testId: "TEST-proof-cursor-agent-plugin-plugin-schema",
@@ -39,7 +39,7 @@ export function agentPluginSkillsCertificate(): CodeCertificate {
   return sourceCertificate({ testId: "TEST-proof-cursor-agent-plugin-skills" });
 }
 
-/** The mcp.json of the kibi-cursor portable Agent Plugin artifact must declare the Agent Plugins 1.0.0 MCP schema. */
+/** The mcp.json of the kibi-cursor portable Agent Plugin artifact must declare the Agent Plugins 1.1.0 MCP schema. */
 export function agentPluginMcpSchemaCertificate(): CodeCertificate {
   return sourceCertificate({
     testId: "TEST-proof-cursor-agent-plugin-mcp-schema",
@@ -50,6 +50,20 @@ export function agentPluginMcpSchemaCertificate(): CodeCertificate {
 export function agentPluginMcpFieldsCertificate(): CodeCertificate {
   return sourceCertificate({
     testId: "TEST-proof-cursor-agent-plugin-mcp-fields",
+  });
+}
+
+/** The hooks.json of the kibi-cursor portable Agent Plugin artifact must declare the Agent Plugins 1.1.0 hooks schema. */
+export function agentPluginHooksSchemaCertificate(): CodeCertificate {
+  return sourceCertificate({
+    testId: "TEST-proof-cursor-agent-plugin-hooks-schema",
+  });
+}
+
+/** The hooks.json of the kibi-cursor portable Agent Plugin artifact must register exactly the SessionStart, UserPromptSubmit, PreToolUse, PostToolUse and Stop events. */
+export function agentPluginHookEventsCertificate(): CodeCertificate {
+  return sourceCertificate({
+    testId: "TEST-proof-cursor-agent-plugin-hook-events",
   });
 }
 
@@ -83,7 +97,7 @@ describe("The layout and fields of the kibi-cursor portable Agent Plugin artifac
       [".cursor-plugin", "agent-plugin"],
     );
   });
-  test("The root plugin.json of the kibi-cursor portable Agent Plugin artifact must declare the Agent Plugins 1.0.0 plugin schema", async () => {
+  test("The root plugin.json of the kibi-cursor portable Agent Plugin artifact must declare the Agent Plugins 1.1.0 plugin schema", async () => {
     writeCodeCertificate(agentPluginManifestSchemaCertificate());
     await expectSource(
       {
@@ -92,7 +106,7 @@ describe("The layout and fields of the kibi-cursor portable Agent Plugin artifac
         path: "/$schema",
       },
       "eq",
-      ["https://agent-plugins.org/schemas/1.0.0/plugin.schema.json"],
+      ["https://agent-plugins.org/schemas/1.1.0/plugin.schema.json"],
     );
   });
   test("The root plugin.json of the kibi-cursor portable Agent Plugin artifact must use only the $schema, name, version, description, author, homepage, repository, license, keywords and extensions fields", async () => {
@@ -139,7 +153,7 @@ describe("The layout and fields of the kibi-cursor portable Agent Plugin artifac
       ],
     );
   });
-  test("The mcp.json of the kibi-cursor portable Agent Plugin artifact must declare the Agent Plugins 1.0.0 MCP schema", async () => {
+  test("The mcp.json of the kibi-cursor portable Agent Plugin artifact must declare the Agent Plugins 1.1.0 MCP schema", async () => {
     writeCodeCertificate(agentPluginMcpSchemaCertificate());
     await expectSource(
       {
@@ -148,7 +162,7 @@ describe("The layout and fields of the kibi-cursor portable Agent Plugin artifac
         path: "/$schema",
       },
       "eq",
-      ["https://agent-plugins.org/schemas/1.0.0/mcp.schema.json"],
+      ["https://agent-plugins.org/schemas/1.1.0/mcp.schema.json"],
     );
   });
   test("The mcp.json of the kibi-cursor portable Agent Plugin artifact must use only the $schema and mcpServers fields", async () => {
@@ -162,6 +176,31 @@ describe("The layout and fields of the kibi-cursor portable Agent Plugin artifac
       },
       "subset_of",
       ["$schema", "mcpServers"],
+    );
+  });
+  test("The hooks.json of the kibi-cursor portable Agent Plugin artifact must declare the Agent Plugins 1.1.0 hooks schema", async () => {
+    writeCodeCertificate(agentPluginHooksSchemaCertificate());
+    await expectSource(
+      {
+        reader: "json",
+        file: "packages/cursor/agent-plugin/hooks.json",
+        path: "/$schema",
+      },
+      "eq",
+      ["https://agent-plugins.org/schemas/1.1.0/hooks.schema.json"],
+    );
+  });
+  test("The hooks.json of the kibi-cursor portable Agent Plugin artifact must register exactly the SessionStart, UserPromptSubmit, PreToolUse, PostToolUse and Stop events", async () => {
+    writeCodeCertificate(agentPluginHookEventsCertificate());
+    await expectSource(
+      {
+        reader: "json",
+        file: "packages/cursor/agent-plugin/hooks.json",
+        path: "/hooks",
+        select: "keys",
+      },
+      "eq",
+      ["PostToolUse", "PreToolUse", "SessionStart", "Stop", "UserPromptSubmit"],
     );
   });
 });

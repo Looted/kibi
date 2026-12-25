@@ -419,3 +419,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-ba0d0321dc84
+  - type: verified_by
+    from: SCEN-pi-advisory-only
+    to: TEST-pi-extension-hooks
+    created_at: 2026-12-25T02:36:58.227Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-b396008413dd
+  - type: assumes
+    from: SCEN-pi-advisory-only
+    to: FACT-PROP-PI-ADVISORY-ONLY-N01
+    created_at: 2026-12-25T02:36:58.282Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-ffab227ab3d5

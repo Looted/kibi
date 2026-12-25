@@ -4,10 +4,10 @@
   "sourceFile": "docs-site/theme.ts",
   "symbol": "landingContent",
   "verdict": "keeps",
-  "note": "Both sides changed only FAQ paragraphs. The Pages workflow still deploys from master alone with the report under /kibi-report/, and the site still renders from docs/ and fails on broken links.",
+  "note": "The merge combines the new host names with the shadow-mode wording in landing text only; publication, paths, rendering and the link check are unchanged.",
   "statementHash": "sha256:bbb72da0341ce2d0d55f3550a2328be8eb13b67264e7eb399fd382270840d469",
-  "codeHash": "sha256:a61628b29304b0534301ca9e1fdcd6a9afee6858645920a08db026b24fc87e94",
-  "startLine": 1488,
-  "endLine": 1919,
-  "recordedAt": "2026-12-25T18:31:04.493Z"
+  "codeHash": "sha256:75d45c1f141485e089fd5d32cd060f063163b2291383583daa89690d347ebadc",
+  "startLine": 1492,
+  "endLine": 1923,
+  "recordedAt": "2026-12-25T19:25:20.983Z"
 }

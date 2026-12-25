@@ -496,3 +496,31 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-899752172184
+  - type: verified_by
+    from: SCEN-claude-unnamed-tool-call-context
+    to: TEST-claude-compatible-host-hooks
+    created_at: 2026-12-25T01:41:34.141Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-00be8f8e3e7e
+  - type: assumes
+    from: SCEN-claude-unnamed-tool-call-context
+    to: FACT-unnamed-context-repeated
+    created_at: 2026-12-25T01:51:07.296Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-15690cc98088
+  - type: assumes
+    from: SCEN-claude-unnamed-tool-call-context
+    to: FACT-unnamed-stop-blocks
+    created_at: 2026-12-25T01:51:10.476Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-a1ff4da4bce0
+  - type: assumes
+    from: SCEN-claude-unnamed-tool-call-context
+    to: FACT-named-calls-no-block-or-repeat
+    created_at: 2026-12-25T01:51:13.308Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-566393ade3bf

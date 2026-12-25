@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "requirementId": "REQ-dsh-session-upkeep",
+  "sourceFile": "packages/dsh/src/index.ts",
+  "symbol": "apply",
+  "verdict": "holds",
+  "testId": "TEST-dsh-plugin",
+  "note": "apply still marks rows due again after compaction and mounts only the upgrade notice for a newer knowledge base; the change only drops notes of calls that never finished.",
+  "statementHash": "sha256:b0f928ede9bd60fd1580c74ab43baaa4ed2f47f138383b26178149bb11ec9d02",
+  "codeHash": "sha256:4318e417a2bafa990a475d6e1c41b3181b063e0b3e6cb33fd9be47f94733847e",
+  "recordedAt": "2026-12-25T09:47:08.482Z"
+}

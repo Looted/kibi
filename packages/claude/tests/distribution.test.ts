@@ -87,6 +87,7 @@ describe("kibi-claude distribution artifacts", () => {
         runBundle(
           {
             hook_event_name: "PostToolUse",
+            tool_use_id: "toolu_parallel",
             session_id: "parallel",
             cwd: fixture.root,
             tool_name: "Write",
