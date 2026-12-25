@@ -1940,10 +1940,9 @@ describe("the last edges of a value's word", () => {
   });
 
   test("a copy of a value's whole word is replaced without its end", () => {
-    expect(redacted([`see a.b-${KEY};; now`, `and a.b-${KEY} too`])).toEqual([
-      "see <redacted> now",
-      "and <redacted> too",
-    ]);
+    expect(
+      redacted([`password=${V}'ta.il;; now`, `and ${V}'ta.il too`]),
+    ).toEqual(["password=<redacted> now", "and <redacted> too"]);
   });
 
   test.each([
