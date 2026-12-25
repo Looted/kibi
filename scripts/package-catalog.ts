@@ -391,6 +391,15 @@ export const PACKAGE_CATALOG = [
     packAll: true,
   },
   {
+    dir: "openclaw",
+    npmName: "@getkibi/openclaw",
+    publishable: true,
+    packInCi: true,
+    includedInDefaultInstall: false,
+    optional: true,
+    packAll: true,
+  },
+  {
     dir: "zcode",
     npmName: "kibi-zcode",
     publishable: false,
