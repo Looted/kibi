@@ -509,6 +509,9 @@
           "null"
         ]
       },
+      "notConsulted": {
+        "type": "array"
+      },
       "logic": {
         "type": "object",
         "additionalProperties": true
@@ -3880,6 +3883,9 @@
               "string",
               "null"
             ]
+          },
+          "notConsulted": {
+            "type": "array"
           },
           "logic": {
             "type": "object",

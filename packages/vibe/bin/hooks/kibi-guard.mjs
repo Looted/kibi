@@ -7021,6 +7021,8 @@ var codeExtensions = new Set([
   ".cs",
   ".css",
   ".dart",
+  ".ex",
+  ".exs",
   ".gd",
   ".go",
   ".h",

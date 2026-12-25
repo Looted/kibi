@@ -699,3 +699,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-9d3f7c2cc56d
+  - type: assumes
+    from: SCEN-NEG-capability-provider-not-consulted-echoed-secret
+    to: FACT-NEG-capability-provider-note-shows-secret
+    created_at: 2026-12-25T12:39:49.787Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-b52018432108
+  - type: verified_by
+    from: SCEN-NEG-capability-provider-not-consulted-echoed-secret
+    to: TEST-capability-provider-not-consulted-refused
+    created_at: 2026-12-25T12:39:54.945Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-e9ed6f12700c

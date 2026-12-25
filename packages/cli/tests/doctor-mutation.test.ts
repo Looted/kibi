@@ -2578,6 +2578,27 @@ describe("capability plugins check", () => {
     });
   });
 
+  test("name every augmenting package a missing secret keeps from being consulted", async () => {
+    jev("augment");
+    s.config.mockReturnValue({
+      plugins: [
+        { package: "kibi-plugin-jev" },
+        { package: "@getkibi/plugin-jev" },
+      ],
+    } as never);
+    s.plugins.mockReturnValue([
+      row({ package: "kibi-plugin-jev", mode: "augment" }),
+      row({ package: "@getkibi/plugin-jev", mode: "augment" }),
+    ] as never);
+    s.secret.mockReturnValue("missing" as never);
+    const result = (await check("Capability plugins")) as {
+      remediation: string;
+    };
+    expect(result.remediation).toStartWith(
+      "kibi-plugin-jev will not be consulted: TYPESAFE_API_KEY is not set, so built-in providers answer alone. @getkibi/plugin-jev will not be consulted: TYPESAFE_API_KEY is not set, so built-in providers answer alone. Set it in ",
+    );
+  });
+
   test("warn about a missing secret for an augmenting plugin", async () => {
     jev("augment");
     s.plugins.mockReturnValue([
@@ -2592,7 +2613,7 @@ describe("capability plugins check", () => {
       message:
         "kibi-plugin-jev semantic augment declared=yes; kibi-plugin-other semantic replace declared=yes; TYPESAFE_API_KEY=missing; jev.model=jev-latest; jev.timeoutMs=default",
       remediation:
-        "TYPESAFE_API_KEY is not set, so the augment-mode plugin is skipped and builtin providers answer alone. Set it in ~/.config/kibi/env or <workspace>/.env.kibi to enable the plugin, then restart long-running Kibi MCP/host processes.",
+        "kibi-plugin-jev will not be consulted: TYPESAFE_API_KEY is not set, so built-in providers answer alone. Set it in ~/.config/kibi/env or <workspace>/.env.kibi to enable the plugin, then restart long-running Kibi MCP/host processes.",
     });
     s.plugins.mockReturnValue([
       row({ package: "kibi-plugin-jev", mode: "augment" }),

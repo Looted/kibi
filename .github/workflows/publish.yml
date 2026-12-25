@@ -203,7 +203,9 @@ jobs:
             packages/lang-kotlin/*.tgz
             packages/lang-swift/*.tgz
             packages/lang-dart/*.tgz
+            packages/lang-lua/*.tgz
             packages/lang-scala/*.tgz
+            packages/lang-elixir/*.tgz
             packages/lang-hcl/*.tgz
             packages/lang-python/*.tgz
             packages/lang-prolog/*.tgz

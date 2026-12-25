@@ -76,7 +76,13 @@ describe("language pack suggestions", () => {
 
   it("suggests the plugin for symbols alone in a language it cannot prove", () => {
     const suggestion = referenceLanguageSuggestion(
-      ["app/models/user.rb", "src/engine.cpp", "player/player.gd"],
+      [
+        "app/models/user.rb",
+        "src/engine.cpp",
+        "player/player.gd",
+        "scripts/init.lua",
+        "lib/app.ex",
+      ],
       {},
     );
     expect(suggestion?.capabilities).toEqual(["kibi.symbol-extractor.v2"]);
@@ -84,6 +90,8 @@ describe("language pack suggestions", () => {
       "@getkibi/lang-cpp",
       "@getkibi/lang-ruby",
       "@getkibi/lang-gdscript",
+      "@getkibi/lang-lua",
+      "@getkibi/lang-elixir",
     ]);
     expect(
       describeReferenceLanguageSuggestion(

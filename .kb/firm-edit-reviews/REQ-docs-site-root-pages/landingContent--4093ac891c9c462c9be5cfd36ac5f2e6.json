@@ -6,8 +6,8 @@
   "verdict": "keeps",
   "note": "The merge combines the new host names with the longer language list in landing text only; publication, paths, rendering and the link check are unchanged.",
   "statementHash": "sha256:bbb72da0341ce2d0d55f3550a2328be8eb13b67264e7eb399fd382270840d469",
-  "codeHash": "sha256:20841a80aee12eb042b4fa07dfa011b8ffafe66edb2c72d6523fd6f6ef27f0af",
+  "codeHash": "sha256:e5e9d8b2dbcdf101ccf55470a8bccb11bb0bf2425818fc9d2cab6bb13c268b94",
   "startLine": 1492,
   "endLine": 1923,
-  "recordedAt": "2026-12-25T16:47:01.336Z"
+  "recordedAt": "2026-12-25T18:38:02.104Z"
 }
