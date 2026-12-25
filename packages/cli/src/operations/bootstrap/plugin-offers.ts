@@ -1,6 +1,7 @@
 import path from "node:path";
 
 import {
+  type PluginMode,
   type ProjectKibiConfig,
   type ProjectPluginEntry,
   canonicalKibiPackageName,
@@ -25,12 +26,12 @@ export type PluginOffer = {
   readonly package: string;
   readonly capability: string;
   /** The mode to activate the capability in. */
-  readonly mode: "augment" | "replace";
+  readonly mode: PluginMode;
   readonly reason: string;
   readonly fileCount: number;
   readonly evidence: readonly string[];
   /** Further capabilities of the same package to activate, with their modes. */
-  readonly alsoActivate?: Readonly<Record<string, "augment" | "replace">>;
+  readonly alsoActivate?: Readonly<Record<string, PluginMode>>;
   /** Data packages to install next to it, such as kibi-lang-* grammar packs. */
   readonly alsoInstall?: readonly string[];
 };
@@ -41,6 +42,16 @@ const UI_SOURCE = /(?:\.(?:tsx|jsx)|\.component\.ts)$/i;
 const LOCAL_SEMANTIC_PLUGIN = "@getkibi/plugin-local-semantic";
 const JEV_PLUGIN = "@getkibi/plugin-jev";
 const ONBOARDING_PLUGIN = "@getkibi/plugin-onboarding";
+/**
+ * The mode the local semantics offer activates each capability in: shadow
+ * until retrained weights pass docs/ml-model-iteration.md.
+ */
+export const LOCAL_SEMANTIC_OFFER_MODES = {
+  "kibi.semantic-classifier.v1": "shadow",
+  "kibi.vocabulary-alignment.v1": "shadow",
+  "kibi.property-alignment.v1": "shadow",
+  "kibi.ontology-pack.v1": "shadow",
+} as const satisfies Readonly<Record<string, PluginMode>>;
 const REPO_MARKDOWN_SOURCE = /\.md$/i;
 const TYPED_KB_DIR = /^(?:\.kb|documentation)\//i;
 // Markdown nearly every repository carries, agent instruction files (kibi init
@@ -234,16 +245,14 @@ export async function pluginOffers(
     !configured.has(LOCAL_SEMANTIC_PLUGIN) &&
     !configured.has(JEV_PLUGIN)
   ) {
+    const { "kibi.semantic-classifier.v1": mode, ...alsoActivate } =
+      LOCAL_SEMANTIC_OFFER_MODES;
     offers.push({
       package: LOCAL_SEMANTIC_PLUGIN,
       capability: "kibi.semantic-classifier.v1",
-      mode: "replace",
-      alsoActivate: {
-        "kibi.vocabulary-alignment.v1": "augment",
-        "kibi.property-alignment.v1": "augment",
-        "kibi.ontology-pack.v1": "augment",
-      },
-      reason: `${proseDocFiles.length} prose documentation file(s) found for offline semantic classification, vocabulary/property alignment, and 78-schema ontology matching`,
+      mode,
+      alsoActivate,
+      reason: `${proseDocFiles.length} prose documentation file(s) found for offline semantic classification, vocabulary/property alignment, and 78-schema ontology matching; until it is retrained the model runs in shadow mode and its answers are not applied`,
       fileCount: proseDocFiles.length,
       evidence: proseDocFiles.slice(0, EVIDENCE_LIMIT),
     });

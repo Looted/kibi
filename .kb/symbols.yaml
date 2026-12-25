@@ -71523,6 +71523,252 @@ symbols:
     origin:
       kind: agent
       recorded_at: 2026-12-25T01:12:56.440Z
+  - id: SYM-input-recovery-retry-reason
+    title: RETRY_REASON
+    status: active
+    sourceFile: packages/cli/src/public/operations/input-recovery.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T11:55:08.533Z
+  - id: SYM-host-api-prompt-build-event
+    title: PromptBuildEvent
+    status: active
+    sourceFile: packages/openclaw/src/plugin.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T12:58:55.518Z
+  - id: SYM-plugin-yielded-exec
+    title: YieldedExec
+    status: active
+    sourceFile: packages/openclaw/src/plugin.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T12:59:02.787Z
+  - id: SYM-plugin-track-yielded
+    title: trackYielded
+    status: active
+    sourceFile: packages/openclaw/src/plugin.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T13:00:41.061Z
+    relationships:
+      - type: covered_by
+        target: TEST-openclaw-plugin-warnings-and-reminders
+      - type: implements
+        target: REQ-when-files-stop-reminder-still-unchecked
+  - id: SYM-plugin-settle-completions
+    title: settleCompletions
+    status: active
+    sourceFile: packages/openclaw/src/plugin.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T13:00:46.815Z
+    relationships:
+      - type: covered_by
+        target: TEST-openclaw-plugin-warnings-and-reminders
+      - type: implements
+        target: REQ-when-files-stop-reminder-still-unchecked
+  - id: SYM-provider-consultation-not-consulted-providers
+    title: notConsultedProviders
+    sourceFile: packages/cli/src/plugins/provider-consultation.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T09:22:52.560Z
+    relationships:
+      - type: covered_by
+        target: TEST-capability-provider-not-consulted
+      - type: implements
+        target: REQ-when-activated-external-capability-provider-not
+  - id: SYM-provider-consultation-providers-not-run
+    title: providersNotRun
+    sourceFile: packages/cli/src/plugins/provider-consultation.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T09:22:54.637Z
+    relationships:
+      - type: covered_by
+        target: TEST-capability-provider-not-consulted
+      - type: implements
+        target: REQ-when-activated-external-capability-provider-not
+  - id: SYM-provider-consultation-merge-not-consulted
+    title: mergeNotConsulted
+    sourceFile: packages/cli/src/plugins/provider-consultation.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T09:22:56.492Z
+    relationships:
+      - type: covered_by
+        target: TEST-capability-provider-not-consulted
+      - type: implements
+        target: REQ-when-activated-external-capability-provider-not
+  - id: SYM-test-provider-not-consulted-cli
+    title: provider-not-consulted-cli.test.ts
+    status: active
+    sourceFile: packages/cli/tests/operations/provider-not-consulted-cli.test.ts
+    symbol_role: module
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T09:23:27.611Z
+    relationships:
+      - type: executable_for
+        target: TEST-capability-provider-not-consulted
+  - id: SYM-test-provider-consultation
+    title: provider-consultation.test.ts
+    status: active
+    sourceFile: packages/cli/tests/plugins/provider-consultation.test.ts
+    symbol_role: module
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T09:23:31.392Z
+    relationships:
+      - type: executable_for
+        target: TEST-capability-provider-not-consulted
+  - id: SYM-test-provider-not-consulted-refused
+    title: provider-not-consulted-refused.test.ts
+    status: active
+    sourceFile: packages/cli/tests/operations/provider-not-consulted-refused.test.ts
+    symbol_role: module
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T12:39:56.486Z
+    relationships:
+      - type: executable_for
+        target: TEST-capability-provider-not-consulted-refused
+  - id: SYM-compose-semantic-classifier-diagnostic-from-error
+    title: diagnosticFromError
+    sourceFile: packages/cli/src/plugins/compose-semantic-classifier.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T12:51:47.505Z
+    relationships:
+      - type: covered_by
+        target: TEST-capability-provider-not-consulted
+      - type: covered_by
+        target: TEST-capability-provider-not-consulted-refused
+      - type: implements
+        target: REQ-when-activated-external-capability-provider-not
+  - id: SYM-provider-consultation-not-consulted-reason
+    title: NotConsultedReason
+    status: active
+    sourceFile: packages/cli/src/plugins/provider-consultation.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T13:24:43.358Z
+    relationships:
+      - type: covered_by
+        target: TEST-capability-provider-not-consulted
+      - type: implements
+        target: REQ-when-activated-external-capability-provider-not
+  - id: SYM-provider-consultation-provider-not-consulted
+    title: ProviderNotConsulted
+    status: active
+    sourceFile: packages/cli/src/plugins/provider-consultation.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T13:24:47.641Z
+    relationships:
+      - type: covered_by
+        target: TEST-capability-provider-not-consulted
+      - type: implements
+        target: REQ-when-activated-external-capability-provider-not
+  - id: SYM-provider-consultation-provider-calls
+    title: ProviderCalls
+    status: active
+    sourceFile: packages/cli/src/plugins/provider-consultation.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T13:24:51.308Z
+    relationships:
+      - type: covered_by
+        target: TEST-capability-provider-not-consulted
+      - type: implements
+        target: REQ-when-activated-external-capability-provider-not
+  - id: SYM-requirement-types-model-requirement-result
+    title: ModelRequirementResult
+    status: active
+    sourceFile: packages/cli/src/operations/modeling/requirement-types.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T13:24:54.901Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-vocabulary-convergence-e2e
+      - type: implements
+        target: REQ-kibi-subject-vocabulary
+  - id: SYM-compile-intent-compile-plan-v1
+    title: CompilePlanV1
+    status: active
+    sourceFile: packages/cli/src/operations/planning/compile-intent.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T13:24:58.462Z
+    relationships:
+      - type: covered_by
+        target: TEST-e2e-plan-compiler-hash
+      - type: covered_by
+        target: TEST-kibi-change-to-proof-plan-compiler
+      - type: implements
+        target: REQ-kibi-plan-document-versions
+  - id: SYM-plugin-orchestration-result
+    title: SemanticPluginOrchestrationResult
+    status: active
+    sourceFile: packages/cli/src/operations/semantic-advisor/plugin-orchestration.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T13:25:02.092Z
+    relationships:
+      - type: covered_by
+        target: TEST-e2e-capability-plugins
+      - type: implements
+        target: REQ-capability-plugin-configuration-v1
+  - id: SYM-compose-semantic-classifier-result
+    title: ComposedSemanticClassifierResult
+    status: active
+    sourceFile: packages/cli/src/plugins/compose-semantic-classifier.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T13:25:05.742Z
+    relationships:
+      - type: covered_by
+        target: TEST-e2e-capability-plugins
+      - type: implements
+        target: REQ-capability-plugin-jev-fallback-v1
+  - id: SYM-compose-vocabulary-alignment-result
+    title: ComposedVocabularyResult
+    status: active
+    sourceFile: packages/cli/src/plugins/compose-vocabulary-alignment.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T13:25:09.307Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-vocabulary-convergence-e2e
+      - type: implements
+        target: REQ-kibi-vocabulary-alignment-capability
   - id: SYM-declarations-is-declaration-language
     title: isDeclarationLanguage
     status: active
@@ -71740,3 +71986,24 @@ symbols:
     relationships:
       - type: executable_for
         target: TEST-proof-search-meaning-list-floor
+  - id: SYM-bootstrap-plugin-offers-pluginoffer
+    title: PluginOffer
+    status: active
+    sourceFile: packages/cli/src/operations/bootstrap/plugin-offers.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T17:23:15.990Z
+  - id: SYM-bootstrap-plugin-offers-local-semantic-offer-modes
+    title: LOCAL_SEMANTIC_OFFER_MODES
+    status: active
+    sourceFile: packages/cli/src/operations/bootstrap/plugin-offers.ts
+    symbol_role: config
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T17:39:30.787Z
+    relationships:
+      - type: covered_by
+        target: TEST-bootstrap-local-semantic-offer
+      - type: implements
+        target: REQ-bootstrap-planning-offer-getkibi-plugin-local-2

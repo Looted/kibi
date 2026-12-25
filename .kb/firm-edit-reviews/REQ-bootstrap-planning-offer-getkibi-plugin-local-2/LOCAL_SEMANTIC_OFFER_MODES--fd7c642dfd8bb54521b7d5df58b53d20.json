@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "requirementId": "REQ-bootstrap-planning-offer-getkibi-plugin-local-2",
+  "sourceFile": "packages/cli/src/operations/bootstrap/plugin-offers.ts",
+  "symbol": "LOCAL_SEMANTIC_OFFER_MODES",
+  "verdict": "keeps",
+  "note": "The constant maps all four capabilities to shadow and is what the offer is built from.",
+  "statementHash": "sha256:5a422561c2f38c68a7b8a3213857cb0d5414cdc2627b15d9cfe954c18c2f11e1",
+  "codeHash": "sha256:86a43110151c28397dec492d0922ea92cfc4f4f234d470d1b941ad5d9c43ddb6",
+  "startLine": 45,
+  "endLine": 54,
+  "recordedAt": "2026-12-25T17:40:39.039Z"
+}

@@ -53,6 +53,7 @@ type Content = Row & {
   claimKey: string;
   logicClaims: string[];
   writeSet: Row;
+  notConsulted: Row[];
 };
 
 /** Every model call reads the manifest; this one is current unless a test says otherwise. */
@@ -1047,5 +1048,161 @@ describe("the operation", () => {
     );
     expect(calls.mock.calls[0]?.[0]).toBe(context);
     expect(status.mock.calls).toEqual([["/ws"]]);
+  });
+});
+
+describe("providers that were not consulted", () => {
+  const VOCABULARY = "kibi.vocabulary-alignment.v1";
+  const PROPERTY = "kibi.property-alignment.v1";
+  const configured = {
+    ensurePlugins: async () => ({
+      getProjectConfig: async () => ({
+        plugins: [
+          {
+            package: "pkg",
+            capabilities: {
+              [VOCABULARY]: { mode: "augment" },
+              [PROPERTY]: { mode: "shadow" },
+            },
+          },
+        ],
+      }),
+    }),
+  };
+  const skipped = (cause: string) => [
+    {
+      packageName: "pkg",
+      capability: VOCABULARY,
+      mode: "augment",
+      reason: "not_run",
+      message: `pkg (vocabulary alignment) not consulted: ${cause}, so alignment did not run.`,
+    },
+    {
+      packageName: "pkg",
+      capability: PROPERTY,
+      mode: "shadow",
+      reason: "not_run",
+      message: `pkg (property alignment) not consulted: ${cause}, so alignment did not run.`,
+    },
+  ];
+  const withPrologAndPlugins = {
+    prolog: {},
+    ...configured,
+  } as unknown as OperationContext;
+
+  test("every path that skips alignment names its cause, one line each", async () => {
+    manifestState();
+    for (const [args, context, cause] of [
+      [
+        {},
+        configured as unknown as OperationContext,
+        "no Prolog engine was available",
+      ],
+      [
+        { confidence: 0.2 },
+        withPrologAndPlugins,
+        "the claim stayed below the strict threshold",
+      ],
+      [
+        {
+          text: "Checkout must not happen unless the cart total is positive.",
+        },
+        withPrologAndPlugins,
+        "the clause was modeled as a typed rule",
+      ],
+      [
+        {
+          text: "Checkout may happen only when the cart total is positive and the user is verified.",
+        },
+        withPrologAndPlugins,
+        "the conditional clause stayed unresolved",
+      ],
+    ] as const) {
+      const { result, content } = await model(args, context);
+      const entries = skipped(cause);
+      expect(content.notConsulted).toStrictEqual(entries);
+      expect(
+        (result.content[0]?.text as string).split("\n").slice(1),
+      ).toStrictEqual(entries.map((entry) => entry.message));
+      expect(
+        content.warnings.filter(
+          (warning) => warning.kind === "provider_not_consulted",
+        ),
+      ).toEqual([]);
+    }
+  });
+
+  test("without a context or a plugin runtime there is nobody to name", async () => {
+    manifestState();
+    for (const context of [null, {} as OperationContext]) {
+      const { result, content } = await model({}, context);
+      expect(content.notConsulted).toStrictEqual([]);
+      expect(result.content[0]?.text).not.toContain("\n");
+    }
+  });
+
+  test("only a missing secret and a failed call become warnings", async () => {
+    manifestState();
+    const entry = (reason: string, secrets?: string[]) => ({
+      packageName: "pkg",
+      capability: VOCABULARY,
+      mode: "augment",
+      reason,
+      message: `message of ${reason}`,
+      ...(secrets ? { secrets } : {}),
+    });
+    const notConsulted = [
+      entry("missing_secret", ["ONE", "TWO"]),
+      entry("provider_error"),
+      entry("builtin_resolved"),
+    ];
+    alignment({
+      ...aligned({
+        decision: "declare_new",
+        subjectKey: "order.retention",
+      }),
+      notConsulted,
+    });
+    const { content } = await model(PROVIDED);
+    alignment({
+      ...aligned({
+        decision: "declare_new",
+        subjectKey: "order.retention",
+      }),
+    });
+    const { content: without } = await model(PROVIDED);
+    expect(content.notConsulted).toStrictEqual(notConsulted);
+    expect(content.warnings).toStrictEqual([
+      ...without.warnings,
+      {
+        kind: "provider_not_consulted",
+        message: "message of missing_secret",
+        nextAction:
+          "Set ONE, TWO in ~/.config/kibi/env or <workspace>/.env.kibi, then restart Kibi.",
+      },
+      {
+        kind: "provider_not_consulted",
+        message: "message of provider_error",
+        nextAction:
+          "Check the provider's key, quota and network (kibi doctor shows its setup), then call again.",
+      },
+    ]);
+    expect(content.vocabularyAlignment).not.toHaveProperty("notConsulted");
+  });
+
+  test("an alignment that names nobody reports an empty list", async () => {
+    manifestState();
+    alignment(
+      aligned({ decision: "declare_new", subjectKey: "order.retention" }),
+    );
+    const { content } = await model(PROVIDED);
+    expect(content.notConsulted).toStrictEqual([]);
+  });
+
+  test("an alignment that did not happen names nobody", async () => {
+    manifestState();
+    alignment(null);
+    const { content } = await model(PROVIDED);
+    expect(content.notConsulted).toStrictEqual([]);
   });
 });

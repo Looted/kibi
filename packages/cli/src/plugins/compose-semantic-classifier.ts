@@ -19,6 +19,7 @@
 import {
   type PluginMode,
   type PluginProviderStamp,
+  SEMANTIC_CLASSIFIER_CAPABILITY_ID,
   type SemanticClassificationDecision,
   type SemanticClassifierInput,
   type SemanticClassifierResult,
@@ -30,6 +31,11 @@ import {
   allowsExternalSemanticClassifier,
   filterResolutionForOperation,
 } from "./external-allowlist.js";
+import {
+  type ProviderCalls,
+  type ProviderNotConsulted,
+  notConsultedProviders,
+} from "./provider-consultation.js";
 import type {
   CapabilityModeResolution,
   CapabilityProviderBinding,
@@ -53,6 +59,7 @@ export type ComposedSemanticClassifierResult = Readonly<{
   }[];
   fallbackUsed: boolean;
   diagnostics: readonly SemanticClassifierDiagnostic[];
+  notConsulted: readonly ProviderNotConsulted[];
 }>;
 
 type ClassifierAttempt =
@@ -109,13 +116,26 @@ export function redactClassifierMessage(message: string): string {
     .slice(0, 300);
 }
 
+/** Removes the values of the provider's declared secrets from its own text. */
+function withoutSecretValues(text: string, secrets: readonly string[]): string {
+  return secrets.reduce((current, name) => {
+    const value = process.env[name]?.trim();
+    return value ? current.replaceAll(value, "[redacted]") : current;
+  }, text);
+}
+
 /** Typed, redacted diagnostic for a failed provider call of any capability. */
 export function diagnosticFromError(
   binding: CapabilityProviderBinding<unknown>,
   error: unknown,
 ): SemanticClassifierDiagnostic {
+  const { secrets } = binding.permissions;
+  // Declared values go first: cutting the text could leave part of one behind.
   const message = redactClassifierMessage(
-    error instanceof Error ? error.message : String(error),
+    withoutSecretValues(
+      error instanceof Error ? error.message : String(error),
+      secrets,
+    ),
   );
   // A PluginValidationError carries its code as a string field too, so one
   // field read covers it; primitives simply have no such fields.
@@ -123,8 +143,14 @@ export function diagnosticFromError(
     | { code?: unknown; model?: unknown }
     | null
     | undefined;
-  const code = typeof fields?.code === "string" ? fields.code : "unknown";
-  const model = typeof fields?.model === "string" ? fields.model : undefined;
+  const code =
+    typeof fields?.code === "string"
+      ? withoutSecretValues(fields.code, secrets)
+      : "unknown";
+  const model =
+    typeof fields?.model === "string"
+      ? withoutSecretValues(fields.model, secrets)
+      : undefined;
   return {
     pluginId: binding.pluginId,
     packageName: binding.packageName,
@@ -138,19 +164,21 @@ export function diagnosticFromError(
 async function runClassifier(
   binding: CapabilityProviderBinding<SemanticClassifierV1>,
   input: SemanticClassifierInput,
+  calls: ProviderCalls,
 ): Promise<ClassifierAttempt> {
   try {
     const raw = await binding.capability.classify(input);
-    return {
-      ok: true,
-      result: validateSemanticClassifierResult(raw, {
-        expectedClaimKeys: input.propositions.map(
-          (proposition) => proposition.claimKey,
-        ),
-      }),
-    };
+    const result = validateSemanticClassifierResult(raw, {
+      expectedClaimKeys: input.propositions.map(
+        (proposition) => proposition.claimKey,
+      ),
+    });
+    calls.set(binding, null);
+    return { ok: true, result };
   } catch (error) {
-    return { ok: false, diagnostic: diagnosticFromError(binding, error) };
+    const diagnostic = diagnosticFromError(binding, error);
+    calls.set(binding, diagnostic);
+    return { ok: false, diagnostic };
   }
 }
 
@@ -195,6 +223,7 @@ export async function composeSemanticClassification(
     readonly decisions: readonly SemanticClassificationDecision[];
   }> = [];
   let fallbackUsed = false;
+  const calls: ProviderCalls = new Map();
   // Canonical decision per claim key; validated results never hold a foreign
   // or duplicate key, so adopting a result is a plain per-key overwrite.
   const chosen = new Map<string, SemanticClassificationDecision>();
@@ -203,7 +232,7 @@ export async function composeSemanticClassification(
   };
 
   if (allowExternal && resolution.replace) {
-    const replaced = await runClassifier(resolution.replace, input);
+    const replaced = await runClassifier(resolution.replace, input, calls);
     if (replaced.ok) {
       // Replace success: missing decisions get conservative `none`, not builtin
       // fill. Valid empty decisions[] is abstention (same as ontology replace).
@@ -211,7 +240,11 @@ export async function composeSemanticClassification(
       stamps.push(resolution.replace.stamp);
     } else {
       diagnostics.push(replaced.diagnostic);
-      const builtinResult = await runClassifier(resolution.builtin, input);
+      const builtinResult = await runClassifier(
+        resolution.builtin,
+        input,
+        calls,
+      );
       if (builtinResult.ok) {
         adopt(builtinResult.result.decisions);
         stamps.push(withFallback(resolution.builtin.stamp, true));
@@ -221,7 +254,7 @@ export async function composeSemanticClassification(
       fallbackUsed = true;
     }
   } else {
-    const builtinResult = await runClassifier(resolution.builtin, input);
+    const builtinResult = await runClassifier(resolution.builtin, input, calls);
     if (builtinResult.ok) {
       adopt(builtinResult.result.decisions);
       stamps.push(resolution.builtin.stamp);
@@ -236,7 +269,11 @@ export async function composeSemanticClassification(
         );
         if (propositions.length === 0) break;
 
-        const augmentResult = await runClassifier(augment, { propositions });
+        const augmentResult = await runClassifier(
+          augment,
+          { propositions },
+          calls,
+        );
         if (!augmentResult.ok) {
           diagnostics.push(augmentResult.diagnostic);
           continue;
@@ -257,7 +294,7 @@ export async function composeSemanticClassification(
 
   if (allowExternal) {
     for (const shadow of resolution.shadow) {
-      const shadowResult = await runClassifier(shadow, input);
+      const shadowResult = await runClassifier(shadow, input, calls);
       if (!shadowResult.ok) {
         diagnostics.push(shadowResult.diagnostic);
         continue;
@@ -276,5 +313,11 @@ export async function composeSemanticClassification(
     shadowComparisons,
     fallbackUsed,
     diagnostics,
+    notConsulted: notConsultedProviders(rawResolution, {
+      calls,
+      capability: SEMANTIC_CLASSIFIER_CAPABILITY_ID,
+      operationName: options.operationName,
+      allowed: allowExternal,
+    }),
   };
 }

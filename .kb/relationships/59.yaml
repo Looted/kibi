@@ -650,3 +650,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-2d6c48202bb7
+  - type: verified_by
+    from: SCEN-capability-provider-not-consulted
+    to: TEST-capability-provider-not-consulted
+    created_at: 2026-12-25T09:23:35.440Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-570e29c8d648

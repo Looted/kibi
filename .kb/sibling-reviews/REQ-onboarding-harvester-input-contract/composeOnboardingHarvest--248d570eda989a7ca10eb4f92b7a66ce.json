@@ -4,8 +4,8 @@
   "sourceFile": "packages/cli/src/plugins/compose-onboarding-harvester.ts",
   "symbol": "composeOnboardingHarvest",
   "verdict": "not_applicable",
-  "note": "composeOnboardingHarvest belongs to REQ-onboarding-harvester-host-composition (CLI host registry resolution, allowlist gating, and augment/replace composition fallback) and does not implement REQ-onboarding-harvester-input-contract (SDK capability ID, closed enums, and doc/symbol input type definitions), which is owned by a separate layer.",
+  "note": "The rule defines the plugin SDK input shapes; this host change only adds a report of unanswered providers and touches no SDK type.",
   "statementHash": "sha256:a9fd5ab0bec929c046bebeffd984819d5d57674430c701a037954602a7344a98",
-  "codeHash": "sha256:22c989cf6d90ef9aabc9061fe30c568c5dcf9499db0b9fe66d6e6c63b36b3662",
-  "recordedAt": "2026-12-22T23:38:58.970Z"
+  "codeHash": "sha256:5b0bfe58fae6720ee52d475caafc199cedb8d779f6c944a9736e53f9c3ee90e5",
+  "recordedAt": "2026-12-25T10:04:49.341Z"
 }
