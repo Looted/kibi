@@ -18,6 +18,7 @@
 
 import { readFileSync } from "node:fs";
 import { readKibiLevel } from "@getkibi/agent-core/kibi-level";
+import { pluginOfferSessionNote } from "@getkibi/agent-core/plugin-offers";
 import { sessionBriefWith } from "@getkibi/agent-core/session-brief";
 import { operationInputShapeLines } from "@getkibi/runtime";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
@@ -71,6 +72,8 @@ export function serverInstructions(
   level?: "test" | "remember",
   // The server has no workspace of its own: every call names one.
   unattached = false,
+  // The plugin offer for this workspace, when it has not been shown yet.
+  pluginOffer: string | null = null,
 ): string {
   return sessionBriefWith(
     [
@@ -100,6 +103,7 @@ export function serverInstructions(
                 ", ",
               )}) run through the project CLI with the same input: npx --no-install kibi <command> (kibi --help lists them; JSON routes read --input -).`,
           ]),
+      ...(pluginOffer === null ? [] : [pluginOffer]),
     ],
     level,
   );
@@ -145,6 +149,7 @@ export async function startServer(): Promise<void> {
         level === "remember" ? REMEMBER_UNLISTED_TOOLS : new Set(),
         level,
         unattached,
+        unattached ? null : pluginOfferSessionNote(workspaceRoot),
       ),
     },
   );

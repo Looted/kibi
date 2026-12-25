@@ -643,3 +643,59 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-4562a434d177
+  - type: constrains
+    from: REQ-kibi-plugin-offer-upgraded-project
+    to: FACT-kibi-plugin-offer-subject
+    created_at: 2026-12-25T01:11:06.121Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-4a823e9f260f
+  - type: requires_property
+    from: REQ-kibi-plugin-offer-upgraded-project
+    to: FACT-kibi-plugin-offer-named-with-answers
+    created_at: 2026-12-25T01:11:06.167Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-55ef95db961f
+  - type: requires_property
+    from: REQ-kibi-plugin-offer-upgraded-project
+    to: FACT-kibi-plugin-offer-asks-once
+    created_at: 2026-12-25T01:11:06.220Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-cf116606191a
+  - type: specified_by
+    from: REQ-kibi-plugin-offer-upgraded-project
+    to: SCEN-kibi-plugin-offer-upgraded-project
+    created_at: 2026-12-25T01:11:52.862Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-88b6a010e1a9
+  - type: specified_by
+    from: REQ-kibi-plugin-offer-upgraded-project
+    to: SCEN-NEG-kibi-plugin-offer-upgraded-project
+    created_at: 2026-12-25T01:12:03.889Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-0900a8e373f3
+  - type: requires_property
+    from: REQ-kibi-plugin-offer-upgraded-project
+    to: FACT-kibi-plugin-offer-status-names
+    created_at: 2026-12-25T01:30:14.444Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-b2ead35bc7a7
+  - type: requires_property
+    from: REQ-kibi-plugin-offer-upgraded-project
+    to: FACT-kibi-plugin-offer-per-release-count
+    created_at: 2026-12-25T01:31:04.202Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-8ff89a2678c9
+  - type: specified_by
+    from: REQ-kibi-plugin-offer-upgraded-project
+    to: SCEN-NEG-kibi-plugin-offer-repeated
+    created_at: 2026-12-25T01:31:29.506Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-8fad081e276a

@@ -26,6 +26,7 @@ import {
   kibiLevelSettingName,
   readKibiLevel,
 } from "@getkibi/agent-core/kibi-level";
+import { describePluginOffer } from "@getkibi/agent-core/plugin-offers";
 import { noGitAdvisory } from "@getkibi/agent-core/version-control";
 import {
   type BootstrapKibiEnvironmentResult,
@@ -39,6 +40,7 @@ import {
   readKibiRelease,
   releaseMismatches,
 } from "../kibi-release.js";
+import { workspacePluginOffers } from "../operations/workspace-plugin-offers.js";
 import { cliVersion, kibiPackageVersions } from "../package-versions.js";
 import {
   CHECKED_PLUGIN_HOSTS,
@@ -53,6 +55,7 @@ import {
   describeConfiguredCapabilityPlugins,
   readProjectKibiConfig,
 } from "../plugins/project-config.js";
+import { REFERENCE_PLUGIN_PACKAGE } from "../plugins/proof-reference-extractors.js";
 import { workspaceReferenceLanguageNote } from "../plugins/reference-language-suggestion.js";
 import {
   type ResolvedSwipl,
@@ -254,6 +257,10 @@ export async function doctorCommand(
     {
       name: "Capability plugins",
       check: checkCapabilityPlugins,
+    },
+    {
+      name: "Plugin offers",
+      check: checkPluginOffers,
     },
     {
       name: "Engine daemon",
@@ -767,6 +774,44 @@ function checkCapabilityPlugins(): {
         "Fix package.json kibi.plugins, then restart long-running Kibi MCP or client processes.",
     };
   }
+}
+
+/**
+ * The optional plugins that fit the project and are neither activated nor
+ * declined. Advice only, never a failure. Why the tree-sitter plugin fits and
+ * how to enable it is said by the Capability plugins row, so this row only
+ * adds how to decline it.
+ */
+async function checkPluginOffers(): Promise<DoctorCheckResult> {
+  let offers: Awaited<ReturnType<typeof workspacePluginOffers>>;
+  try {
+    offers = await workspacePluginOffers(
+      bootstrapKibiEnvironment().workspaceRoot,
+    );
+  } catch {
+    // The Capability plugins row reports the broken configuration.
+    offers = [];
+  }
+  if (offers.length === 0)
+    return { passed: true, message: "No optional plugin to offer" };
+  const lines = offers.map((offer) => {
+    const notice = describePluginOffer(offer);
+    return offer.package === REFERENCE_PLUGIN_PACKAGE
+      ? {
+          message: `${notice.package} fits (see Capability plugins)`,
+          remediation: `To decline ${notice.package}: ${notice.decline}`,
+        }
+      : {
+          message: `${notice.package} fits (${notice.reason})`,
+          remediation: `To enable ${notice.package}: ${notice.enable} To decline: ${notice.decline}`,
+        };
+  });
+  return {
+    passed: true,
+    warning: true,
+    message: lines.map((line) => line.message).join("; "),
+    remediation: `Ask the person once, then record the answer. ${lines.map((line) => line.remediation).join(" ")}`,
+  };
 }
 
 function formatSecretSourcePart(

@@ -124,14 +124,14 @@ export function buildActions(
       ...(offer.alsoInstall === undefined
         ? {}
         : { alsoInstall: offer.alsoInstall }),
-      description: `${offer.reason} (${summary(offer.evidence)}). Ask the operator whether to enable the experimental ${offer.package}; on yes, install ${offer.alsoInstall === undefined ? "it as a dev dependency" : `it and ${offer.alsoInstall.join(", ")} as dev dependencies`} and add it to package.json kibi.plugins with ${[
+      description: `${offer.reason} (${summary(offer.evidence)}). Ask the person once, together with your other questions, whether to enable the experimental ${offer.package}; on yes, install ${offer.alsoInstall === undefined ? "it as a dev dependency" : `it and ${offer.alsoInstall.join(", ")} as dev dependencies`} and add it to package.json kibi.plugins with ${[
         [offer.capability, offer.mode] as const,
         ...Object.entries(offer.alsoActivate ?? {}),
       ]
         .map(([capability, mode]) => `"${capability}": { "mode": "${mode}" }`)
         .join(
           ", ",
-        )}; on no, add "${offer.package}" to kibi.declinedPlugins so bootstrap stops offering it.${offer.alsoInstall === undefined ? "" : " The operator may also decline single grammar packs: list each unwanted @getkibi/lang-* pack in package.json kibi.declinedLanguagePacks instead of installing it."}`,
+        )}; on no, add "${offer.package}" to kibi.declinedPlugins so it is not offered again.${offer.alsoInstall === undefined ? "" : " The person may also decline single grammar packs: list each unwanted @getkibi/lang-* pack in package.json kibi.declinedLanguagePacks instead of installing it."}`,
     });
   result.push({
     order,

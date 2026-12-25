@@ -1,3 +1,4 @@
+import { workspacePluginOfferReport } from "../operations/workspace-plugin-offers.js";
 import { executeOperation } from "../public/operations/runtime-types.js";
 import { statusSpec } from "../public/operations/specs/discovery.js";
 import { createCliRuntime } from "../runtime/cli-runtime.js";
@@ -22,4 +23,10 @@ export async function statusCommand(options: StatusOptions): Promise<void> {
     result.structuredContent,
     result.content[0]?.text ?? "Status unavailable",
   );
+  // The table shows fields, not the text: print the plugin offer under it.
+  // (JSON carries pluginOffers.)
+  if (options.format !== "json") {
+    const { note } = await workspacePluginOfferReport(process.cwd());
+    if (note !== null) console.log(note);
+  }
 }

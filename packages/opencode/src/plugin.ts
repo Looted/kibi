@@ -1,5 +1,9 @@
 import * as path from "node:path";
 import { checkoutSessionNote } from "@getkibi/agent-core/checkout-hooks";
+import {
+  currentPluginOfferNote,
+  pluginOfferSessionNote,
+} from "@getkibi/agent-core/plugin-offers";
 import { recordRoute } from "@getkibi/agent-core/route-trace";
 import { SESSION_BRIEF } from "@getkibi/agent-core/session-brief";
 import {
@@ -140,6 +144,33 @@ function checkoutHooksNote(worktreeRoot: string): string | null {
   if (cached && now - cached.at < CHECKOUT_HOOKS_TTL_MS) return cached.note;
   const note = checkoutSessionNote(worktreeRoot);
   checkoutHooksCache.set(worktreeRoot, { note, at: now });
+  return note;
+}
+
+/**
+ * The system prompt is rebuilt for every request, so the offer this process
+ * showed stays in it, read again only when package.json changes: an answer
+ * recorded there removes it.
+ */
+const pluginOfferCache = new Map<
+  string,
+  { note: string | null; manifest: number }
+>();
+
+function sessionPluginOfferNote(worktreeRoot: string): string | null {
+  const manifest =
+    fs.statSync(path.join(worktreeRoot, "package.json"), {
+      throwIfNoEntry: false,
+    })?.mtimeMs ?? 0;
+  const cached = pluginOfferCache.get(worktreeRoot);
+  if (cached && cached.manifest === manifest) return cached.note;
+  const note =
+    cached === undefined
+      ? pluginOfferSessionNote(worktreeRoot)
+      : cached.note === null
+        ? null
+        : currentPluginOfferNote(worktreeRoot);
+  pluginOfferCache.set(worktreeRoot, { note, manifest });
   return note;
 }
 
@@ -1058,6 +1089,10 @@ const kibiOpencodePlugin: Plugin = async (
         }
         const hooksNote = checkoutHooksNote(promptWorkContext.worktreeRoot);
         if (hooksNote !== null) output.system.push(hooksNote);
+        const offerNote = sessionPluginOfferNote(
+          promptWorkContext.worktreeRoot,
+        );
+        if (offerNote !== null) output.system.push(offerNote);
       };
     }
 

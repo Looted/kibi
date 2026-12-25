@@ -636,3 +636,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-e98089b559ad
+  - type: implements
+    from: SYM-discovery-executors-execute-status-with-plugin-offers
+    to: REQ-kibi-plugin-offer-upgraded-project
+    created_at: 2026-12-25T01:15:13.472Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-5455a00c20eb
+  - type: covered_by
+    from: SYM-discovery-executors-execute-status-with-plugin-offers
+    to: TEST-kibi-plugin-offer-upgraded-project
+    created_at: 2026-12-25T01:15:13.484Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-dd4a50cfb57a

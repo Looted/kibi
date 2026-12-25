@@ -769,3 +769,31 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-852c01b9ec28
+  - type: implements
+    from: SYM-plugin-offers-configured-plugins
+    to: REQ-kibi-plugin-offer-upgraded-project
+    created_at: 2026-12-25T01:14:49.414Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-e4fa5793eb55
+  - type: covered_by
+    from: SYM-plugin-offers-configured-plugins
+    to: TEST-kibi-plugin-offer-upgraded-project
+    created_at: 2026-12-25T01:14:49.429Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-a0dea8119a82
+  - type: implements
+    from: SYM-plugin-offers-configured-plugins
+    to: REQ-bootstrap-ui-plugin-offer
+    created_at: 2026-12-25T01:16:38.475Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-3e2af79f492b
+  - type: covered_by
+    from: SYM-plugin-offers-configured-plugins
+    to: TEST-bootstrap-ui-plugin-offer
+    created_at: 2026-12-25T01:16:38.524Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-0e795e651cf5

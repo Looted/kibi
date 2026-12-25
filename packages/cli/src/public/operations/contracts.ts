@@ -497,6 +497,7 @@ const BASE_DATA_SCHEMAS: Readonly<
     bootstrap: recordValue,
     sessionBrief: stringValue,
     versionControl: recordValue,
+    pluginOffers: recordArray,
   }),
   kb_find_gaps: objectData({
     rows: recordArray,
@@ -654,7 +655,7 @@ const BASE_DATA_SCHEMAS: Readonly<
       pluginOffers: {
         ...recordArray,
         description:
-          "Optional plugins that fit this workspace and that the project has neither activated nor declined. Ask the operator; on yes install and activate the package, on no add it to package.json kibi.declinedPlugins.",
+          "Fitting plugins not yet activated or declined. Ask the person once, with your other questions.",
       },
       declaredContext: recordValue,
       discoverySummary: recordValue,

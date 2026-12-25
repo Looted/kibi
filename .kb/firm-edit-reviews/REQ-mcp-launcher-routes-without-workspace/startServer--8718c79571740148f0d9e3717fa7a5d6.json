@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "requirementId": "REQ-mcp-launcher-routes-without-workspace",
+  "sourceFile": "packages/mcp/src/server.ts",
+  "symbol": "startServer",
+  "verdict": "keeps",
+  "note": "An unattached launcher computes no plugin offer and keeps listing tools and routing calls as before.",
+  "statementHash": "sha256:55d2dbc063b06df095c6ed9b8048edcd8758c86826025bbd111f6aee4298fdc9",
+  "codeHash": "sha256:9ade38b3c09b6dcce85ef731d3de4f2842b816ac6a3462a647b285fbe89d562f",
+  "startLine": 112,
+  "endLine": 172,
+  "codeLines": 52,
+  "recordedAt": "2026-12-25T01:22:55.823Z"
+}

@@ -972,3 +972,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-2f8de6e2c2cd
+  - type: implements
+    from: SYM-workspace-plugin-offers-workspace-plugin-offers
+    to: REQ-kibi-plugin-offer-upgraded-project
+    created_at: 2026-12-25T01:15:09.866Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-8683a61c45f4
+  - type: covered_by
+    from: SYM-workspace-plugin-offers-workspace-plugin-offers
+    to: TEST-kibi-plugin-offer-upgraded-project
+    created_at: 2026-12-25T01:15:09.883Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-ec7860d0abbc

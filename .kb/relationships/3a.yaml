@@ -601,3 +601,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-c27905f74755
+  - type: verified_by
+    from: SCEN-NEG-kibi-plugin-offer-repeated
+    to: TEST-kibi-plugin-offer-upgraded-project
+    created_at: 2026-12-25T01:31:27.765Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-b6fd97a94916
+  - type: assumes
+    from: SCEN-NEG-kibi-plugin-offer-repeated
+    to: FACT-kibi-plugin-offer-repeated
+    created_at: 2026-12-25T01:31:27.805Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-04012c69c189

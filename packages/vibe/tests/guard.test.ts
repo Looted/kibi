@@ -1029,3 +1029,23 @@ test("an edit in a nested checkout is not an edit of this workspace", () => {
     ws.cleanup();
   }
 });
+
+test("sessionStartNote offers a plugin that fits, once per release", () => {
+  const ws = workspace();
+  try {
+    execFileSync("git", ["init", "-q"], { cwd: ws.root });
+    writeFileSync(join(ws.root, "src", "Button.tsx"), "");
+    execFileSync("git", ["add", "."], { cwd: ws.root });
+    const payload = { session_id: "offer", cwd: ws.root };
+    assert.match(
+      String(sessionStartNote(ws.root, payload, ws.env)),
+      /\n- @getkibi\/plugin-ui \(/,
+    );
+    assert.doesNotMatch(
+      String(sessionStartNote(ws.root, payload, ws.env)),
+      /plugin-ui/,
+    );
+  } finally {
+    ws.cleanup();
+  }
+});

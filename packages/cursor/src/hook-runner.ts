@@ -61,6 +61,7 @@ import {
   classifyPath,
   extractEditedPaths,
 } from "@getkibi/agent-core/path-policy";
+import { pluginOfferSessionNote } from "@getkibi/agent-core/plugin-offers";
 import {
   globFilter,
   hookReadRows,
@@ -502,6 +503,7 @@ export async function runHook(
             additional_context: sessionBriefWith([
               advisory ?? "",
               checkoutSessionNote(cwd) ?? "",
+              pluginOfferSessionNote(cwd) ?? "",
             ]),
           };
         }

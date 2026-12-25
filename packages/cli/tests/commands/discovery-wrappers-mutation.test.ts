@@ -8,6 +8,7 @@ import { graphCommand } from "../../src/commands/graph.js";
 import { queryCommand } from "../../src/commands/query.js";
 import { searchCommand } from "../../src/commands/search.js";
 import { statusCommand } from "../../src/commands/status.js";
+import * as workspaceOffers from "../../src/operations/workspace-plugin-offers.js";
 import type { PrologProcess } from "../../src/prolog.js";
 import { VALID_ENTITY_TYPES } from "../../src/public/operations/discovery-entities.js";
 import * as runtimeTypes from "../../src/public/operations/runtime-types.js";
@@ -780,5 +781,42 @@ describe("queryCommand", () => {
         "└────────────────────┴──────────────────┴──────────────────┘",
       ].join("\n"),
     );
+  });
+});
+
+describe("statusCommand plugin offer", () => {
+  test("prints the note under the table only, and nothing without one", async () => {
+    stubOperation(
+      result("status", {}),
+      result("status", {}),
+      result("status", {}),
+    );
+    const hint = spyOn(
+      migrateHint,
+      "printSchemaMigrationHint",
+    ).mockImplementation(() => {});
+    const printed = spyOn(discovery, "printDiscoveryResult").mockImplementation(
+      () => {},
+    );
+    const report = spyOn(workspaceOffers, "workspacePluginOfferReport")
+      .mockResolvedValueOnce({ notices: [], note: "the offer" })
+      .mockResolvedValueOnce({ notices: [], note: null });
+    restores.push(
+      () => hint.mockRestore(),
+      () => printed.mockRestore(),
+      () => report.mockRestore(),
+    );
+
+    await statusCommand({});
+    expect(logs).toEqual(["the offer"]);
+    expect(report.mock.calls).toEqual([[process.cwd()]]);
+
+    logs = [];
+    await statusCommand({ format: "table" });
+    expect(logs).toEqual([]);
+
+    await statusCommand({ format: "json" });
+    expect(logs).toEqual([]);
+    expect(report).toHaveBeenCalledTimes(2);
   });
 });

@@ -580,3 +580,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-b6c68f743c26
+  - type: verified_by
+    from: SCEN-kibi-plugin-offer-upgraded-project
+    to: TEST-kibi-plugin-offer-upgraded-project
+    created_at: 2026-12-25T01:11:50.927Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-1286fb0b8b73
+  - type: assumes
+    from: SCEN-kibi-plugin-offer-upgraded-project
+    to: FACT-kibi-plugin-offer-named-with-answers
+    created_at: 2026-12-25T01:14:38.165Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-0844a4d45a56

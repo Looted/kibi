@@ -552,3 +552,31 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-55233829dc81
+  - type: implements
+    from: SYM-plugin-offers-documents-to-enrich
+    to: REQ-kibi-plugin-offer-upgraded-project
+    created_at: 2026-12-25T01:14:51.409Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-99b2bffd8abd
+  - type: covered_by
+    from: SYM-plugin-offers-documents-to-enrich
+    to: TEST-kibi-plugin-offer-upgraded-project
+    created_at: 2026-12-25T01:14:51.420Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-563dc996e06d
+  - type: implements
+    from: SYM-plugin-offers-documents-to-enrich
+    to: REQ-bootstrap-planning-offer-getkibi-plugin-local
+    created_at: 2026-12-25T01:16:30.698Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-8fdbe5b4bc76
+  - type: covered_by
+    from: SYM-plugin-offers-documents-to-enrich
+    to: TEST-bootstrap-local-semantic-offer
+    created_at: 2026-12-25T01:16:30.729Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-6de5f71d43aa

@@ -33,10 +33,11 @@ import {
 } from "@getkibi/agent-core/kb-mcp-tools";
 import {
   type GuardedChange,
-  guardedChangeOf,
   guardedChangeNotice,
+  guardedChangeOf,
   guardedChangeOfShellCommand,
 } from "@getkibi/agent-core/level-guard";
+import { pluginOfferSessionNote } from "@getkibi/agent-core/plugin-offers";
 import {
   globFilter,
   hookReadRows,
@@ -1286,6 +1287,7 @@ function dispatchHook(
         [
           sessionStartContext(linkedFileCount(workspace.index())),
           checkoutSessionNote(workspace.root),
+          pluginOfferSessionNote(workspace.root),
         ]
           .filter((line): line is string => line !== null)
           .join("\n"),

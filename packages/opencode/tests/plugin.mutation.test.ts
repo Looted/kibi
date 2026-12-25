@@ -1704,3 +1704,59 @@ describe("plugin reminders folded into source links", () => {
     expect(run.of("smart-enforcement.file-operation-reminder")).toHaveLength(0);
   });
 });
+
+describe("plugin offer in the system prompt", () => {
+  const offered = (system: readonly string[]) =>
+    system.some((line) => line.includes("- @getkibi/plugin-ui ("));
+
+  test("stays for the process that showed it until it is answered", async () => {
+    const dir = workspace();
+    write(dir, "src/Button.tsx", "");
+    execSync("git add src", { cwd: dir });
+    const run = await start(dir);
+
+    expect(offered(await run.transform(null, ["host"]))).toBe(true);
+    expect(offered(await run.transform(null, ["host"]))).toBe(true);
+    write(
+      dir,
+      "package.json",
+      '{"kibi":{"declinedPlugins":["@getkibi/plugin-ui"]}}',
+    );
+    expect(offered(await run.transform(null, ["host"]))).toBe(false);
+    expect(offered(await run.transform(null, ["host"]))).toBe(false);
+  });
+
+  test("stays through unrelated changes until the answer is recorded", async () => {
+    const dir = workspace();
+    write(dir, "src/Button.tsx", "");
+    execSync("git add src", { cwd: dir });
+    const manifest = path.join(dir, "package.json");
+    const record = (content: string, seconds: number) => {
+      write(dir, "package.json", content);
+      fs.utimesSync(manifest, seconds, seconds);
+    };
+    record("{}", 1000);
+    const run = await start(dir);
+    expect(offered(await run.transform(null, ["host"]))).toBe(true);
+    // package.json is unchanged, so the workspace is not listed again.
+    execSync("git rm -q --cached src/Button.tsx", { cwd: dir });
+    expect(offered(await run.transform(null, ["host"]))).toBe(true);
+    execSync("git add src", { cwd: dir });
+    record('{"name":"x"}', 2000);
+    expect(offered(await run.transform(null, ["host"]))).toBe(true);
+    record('{"kibi":{"declinedPlugins":["@getkibi/plugin-ui"]}}', 3000);
+    expect(offered(await run.transform(null, ["host"]))).toBe(false);
+  });
+
+  test("stays absent where the release already showed it", async () => {
+    const dir = workspace();
+    write(dir, "src/Button.tsx", "");
+    execSync("git add src", { cwd: dir });
+    write(dir, ".git/kibi/plugin-offer/unknown", "");
+    const run = await start(dir);
+
+    expect(offered(await run.transform(null, ["host"]))).toBe(false);
+    write(dir, "package.json", "{}");
+    expect(offered(await run.transform(null, ["host"]))).toBe(false);
+  });
+});

@@ -344,6 +344,16 @@ describe("offline semantic and onboarding plugin offers", () => {
         fileCount: 6,
         evidence: PROSE,
       },
+      {
+        package: "@getkibi/plugin-jev",
+        capability: "kibi.semantic-classifier.v1",
+        mode: "augment",
+        alsoActivate: { "kibi.vocabulary-alignment.v1": "augment" },
+        reason:
+          "6 prose documentation file(s) found for semantic classification and vocabulary alignment; an alternative to @getkibi/plugin-local-semantic for those capabilities, so enable at most one. It calls the TypeSafe service and needs TYPESAFE_API_KEY (environment, ~/.config/kibi/env or .env.kibi): when that key is not set, add it to kibi.declinedPlugins yourself without asking",
+        fileCount: 6,
+        evidence: PROSE,
+      },
     ]);
   });
 
@@ -399,17 +409,25 @@ describe("offline semantic and onboarding plugin offers", () => {
     expect(nested?.fileCount).toBe(5);
   });
 
-  test("suppresses @getkibi/plugin-local-semantic when configured, declined, or when @getkibi/plugin-jev is configured or declined", async () => {
+  test("offers neither semantic plugin once local semantics is configured or declined, or Jev is activated", async () => {
     const files = PROSE;
     for (const kibi of [
       { plugins: [{ package: "@getkibi/plugin-local-semantic" }] },
       { declinedPlugins: ["@getkibi/plugin-local-semantic"] },
       { plugins: [{ package: "@getkibi/plugin-jev" }] },
       { plugins: [{ package: "kibi-plugin-jev" }] },
-      { declinedPlugins: ["@getkibi/plugin-jev"] },
     ]) {
       expect(await pluginOffers(context({ kibi }), files)).toStrictEqual([]);
     }
+    // A declined Jev leaves the offline alternative on offer.
+    expect(
+      (
+        await pluginOffers(
+          context({ kibi: { declinedPlugins: ["@getkibi/plugin-jev"] } }),
+          files,
+        )
+      ).map((offer) => offer.package),
+    ).toEqual(["@getkibi/plugin-local-semantic"]);
   });
 
   test("offers @getkibi/plugin-onboarding when docs and >=2 non-ignored code/test files exist, and respects configuration/decline", async () => {

@@ -419,3 +419,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-2fc0edc2125d
+  - type: implements
+    from: SYM-plugin-offers-current-plugin-offer-note
+    to: REQ-kibi-plugin-offer-upgraded-project
+    created_at: 2026-12-25T01:15:06.277Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-ab3dfbcf9a2e
+  - type: covered_by
+    from: SYM-plugin-offers-current-plugin-offer-note
+    to: TEST-kibi-plugin-offer-upgraded-project
+    created_at: 2026-12-25T01:15:06.287Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-5a7bb3d82b03

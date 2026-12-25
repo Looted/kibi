@@ -1,6 +1,13 @@
 import path from "node:path";
 
 import {
+  type OptionalPluginOffer,
+  configuredPlugins,
+  documentsToEnrich,
+  optionalPluginOffers,
+  uiComponentFiles,
+} from "@getkibi/agent-core/plugin-offers";
+import {
   type ProjectKibiConfig,
   type ProjectPluginEntry,
   canonicalKibiPackageName,
@@ -21,42 +28,7 @@ import {
 } from "../proof/code-languages.js";
 
 /** An optional plugin bootstrap offers because the workspace looks like it fits. */
-export type PluginOffer = {
-  readonly package: string;
-  readonly capability: string;
-  /** The mode to activate the capability in. */
-  readonly mode: "augment" | "replace";
-  readonly reason: string;
-  readonly fileCount: number;
-  readonly evidence: readonly string[];
-  /** Further capabilities of the same package to activate, with their modes. */
-  readonly alsoActivate?: Readonly<Record<string, "augment" | "replace">>;
-  /** Data packages to install next to it, such as kibi-lang-* grammar packs. */
-  readonly alsoInstall?: readonly string[];
-};
-
-const UI_PLUGIN = "@getkibi/plugin-ui";
-const UI_CAPABILITY = "kibi.check-policy.v1";
-const UI_SOURCE = /(?:\.(?:tsx|jsx)|\.component\.ts)$/i;
-const LOCAL_SEMANTIC_PLUGIN = "@getkibi/plugin-local-semantic";
-const JEV_PLUGIN = "@getkibi/plugin-jev";
-const ONBOARDING_PLUGIN = "@getkibi/plugin-onboarding";
-const REPO_MARKDOWN_SOURCE = /\.md$/i;
-const TYPED_KB_DIR = /^(?:\.kb|documentation)\//i;
-// Markdown nearly every repository carries, agent instruction files (kibi init
-// writes three) and release or host bookkeeping:
-// none of it says what the product must do.
-const BOILERPLATE_MARKDOWN =
-  /(?:^|\/)(?:\.git|\.github|\.changeset)\/|(?:^|\/)(?:(?:README|CHANGELOG|LICEN[CS]E)[^/]*|(?:AGENTS|CLAUDE|GEMINI|CONTRIBUTING|CODE_OF_CONDUCT|SECURITY)(?:[._-][a-z]{2}(?:[_-][a-z]{2})?)?)\.md$/i;
-/** Fewer prose documents than this are too little to enrich. */
-const MIN_PROSE_DOCS = 5;
-const CODE_OR_TEST_SOURCE =
-  /\.(?:ts|tsx|mts|cts|js|jsx|mjs|cjs|py|rb|go|rs|java|kt|swift|php|c|cc|cpp|cs)$/i;
-const NOT_PRODUCTION =
-  /(?:^|\/)(?:node_modules|dist|build|coverage|tests?|__tests__|e2e)\/|\.(?:test|spec|stories)\.[^/]+$/i;
-const IGNORED_ARTIFACT_DIR =
-  /(?:^|\/)(?:node_modules|dist|build|coverage|vendor|vendors|third[_-]party|\.venv|venv|target)\//i;
-const EVIDENCE_LIMIT = 5;
+export type PluginOffer = OptionalPluginOffer;
 
 /**
  * The project's kibi block as written, for offers that look at capabilities.
@@ -117,22 +89,6 @@ async function readManifest(context: OperationContext): Promise<unknown> {
 }
 
 /**
- * The Markdown documents offline semantics would have something to read in:
- * those that are not boilerplate, typed knowledge or vendored output. Empty
- * when there are fewer than five.
- */
-export function documentsToEnrich(files: readonly string[]): readonly string[] {
-  const documents = files.filter(
-    (file) =>
-      REPO_MARKDOWN_SOURCE.test(file) &&
-      !BOILERPLATE_MARKDOWN.test(file) &&
-      !TYPED_KB_DIR.test(file) &&
-      !IGNORED_ARTIFACT_DIR.test(file),
-  );
-  return documents.length >= MIN_PROSE_DOCS ? documents : [];
-}
-
-/**
  * Optional plugins worth offering for this workspace. kibi-plugin-ui is
  * offered when production React or Angular component files exist, unless the
  * project activated or declined it. kibi-plugin-search-hints is never offered:
@@ -149,40 +105,25 @@ export async function pluginOffers(
   context: OperationContext,
   files: readonly string[],
 ): Promise<readonly PluginOffer[]> {
-  const uiFiles = files.filter(
-    (file) => UI_SOURCE.test(file) && !NOT_PRODUCTION.test(file),
-  );
-  const proseDocFiles = documentsToEnrich(files);
-  const wantsLocalSemantic = proseDocFiles.length > 0;
-  const codeOrTestFiles = files.filter(
-    (file) =>
-      CODE_OR_TEST_SOURCE.test(file) && !IGNORED_ARTIFACT_DIR.test(file),
-  );
-  const wantsOnboarding = wantsLocalSemantic && codeOrTestFiles.length >= 2;
   // Any language the plugin reads (for symbols, or for proofs too).
   const wantsReferences = files.some(
     (file) =>
       pluginReferenceLanguage(file) !== null ||
       PLUGIN_LANGUAGE_PACKS.some((language) => language.pattern.test(file)),
   );
-  if (uiFiles.length === 0 && !wantsReferences && !wantsLocalSemantic)
+  if (
+    !wantsReferences &&
+    uiComponentFiles(files).length === 0 &&
+    documentsToEnrich(files).length === 0
+  )
     return [];
   const manifest = await readManifest(context);
   // Scalar manifests have no fields, so only null needs care.
   const kibi = (manifest as { kibi?: unknown } | null | undefined)?.kibi;
-  // A malformed kibi block is reported by every other operation; offering a
-  // plugin into it would only add noise.
-  if (
-    kibi !== undefined &&
-    (typeof kibi !== "object" || kibi === null || Array.isArray(kibi))
-  )
-    return [];
-  const config = kibiConfigOf((kibi ?? {}) as Record<string, unknown>);
   // Plugins the project activated or declined.
-  const configured = new Set([
-    ...config.plugins.map((entry) => entry.package),
-    ...config.declinedPlugins,
-  ]);
+  const configured = configuredPlugins(kibi);
+  if (configured === null) return [];
+  const config = kibiConfigOf((kibi ?? {}) as Record<string, unknown>);
   const offers: PluginOffer[] = [];
   const references = wantsReferences
     ? referenceLanguageSuggestion(
@@ -220,43 +161,6 @@ export async function pluginOffers(
         : {}),
     });
   }
-  if (uiFiles.length > 0 && !configured.has(UI_PLUGIN))
-    offers.push({
-      package: UI_PLUGIN,
-      capability: UI_CAPABILITY,
-      mode: "augment",
-      reason: `${uiFiles.length} UI component file(s) found`,
-      fileCount: uiFiles.length,
-      evidence: uiFiles.slice(0, EVIDENCE_LIMIT),
-    });
-  if (
-    wantsLocalSemantic &&
-    !configured.has(LOCAL_SEMANTIC_PLUGIN) &&
-    !configured.has(JEV_PLUGIN)
-  ) {
-    offers.push({
-      package: LOCAL_SEMANTIC_PLUGIN,
-      capability: "kibi.semantic-classifier.v1",
-      mode: "replace",
-      alsoActivate: {
-        "kibi.vocabulary-alignment.v1": "augment",
-        "kibi.property-alignment.v1": "augment",
-        "kibi.ontology-pack.v1": "augment",
-      },
-      reason: `${proseDocFiles.length} prose documentation file(s) found for offline semantic classification, vocabulary/property alignment, and 78-schema ontology matching`,
-      fileCount: proseDocFiles.length,
-      evidence: proseDocFiles.slice(0, EVIDENCE_LIMIT),
-    });
-  }
-  if (wantsOnboarding && !configured.has(ONBOARDING_PLUGIN)) {
-    offers.push({
-      package: ONBOARDING_PLUGIN,
-      capability: "kibi.onboarding-harvester.v1",
-      mode: "augment",
-      reason: `${proseDocFiles.length} documentation and ${codeOrTestFiles.length} code/test file(s) found for offline onboarding span harvesting and code/test linking`,
-      fileCount: proseDocFiles.length + codeOrTestFiles.length,
-      evidence: [...proseDocFiles.slice(0, 2), ...codeOrTestFiles.slice(0, 3)],
-    });
-  }
+  offers.push(...optionalPluginOffers(files, configured));
   return offers;
 }

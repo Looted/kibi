@@ -404,3 +404,22 @@ describe("MCP tool profile", () => {
     expect(withSparql).not.toContain("kb_sparql_remote");
   });
 });
+
+test("the initialize instructions end with the plugin offer when there is one", () => {
+  const offer = "Kibi: optional experimental plugins fit this repository";
+  const plain = serverInstructions();
+
+  expect(
+    serverInstructions(undefined, undefined, new Set(), undefined, false, null),
+  ).toBe(plain);
+  expect(
+    serverInstructions(
+      undefined,
+      undefined,
+      new Set(),
+      undefined,
+      false,
+      offer,
+    ),
+  ).toContain(offer);
+});
