@@ -17,15 +17,15 @@ id: TEST-kibi-plugin-offer-jev
 type: test
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-1fea7797f4cc9b0d3859b680
+    receipt_id: PR-78736dc150cc98643c09fe80
     test_id: TEST-kibi-plugin-offer-jev
     scope: end_to_end
     outcome: passed
-    code_snapshot: a0a033866d236f4ad1f91fd5771b27687c56feba350956ab07b7cfabfee01f0e
+    code_snapshot: 8c2c893429d09143ffd6390c7e0b731475ec7a8bda0e6294926b48ee507f3f78
     environment_hash: 0cc9b1056827c082ba7fde13e12a6fc34fc4f1aaab90a190610d3107646ae956
-    started_at: '2026-12-25T08:38:08.443Z'
-    finished_at: '2026-12-25T08:38:15.682Z'
-    artifact_digest: b20fa631e659e8c13acfdf154eb465000d6662aef25c963facb258d468dcfad1
+    started_at: '2026-12-25T11:37:09.990Z'
+    finished_at: '2026-12-25T11:37:16.371Z'
+    artifact_digest: 6a69715025ae9e4df40f00e22c74ec0904edc869b701a4588fddc775f1450feb
     contract_hash: f2e7afb8ea928f89dd53365348d131188eed22ab2cf616c4cae736bc52bd538c
     binding_hash: cdeb16e537db6e5a512319a76a3e324655b2013cd1c9e02fa07dfcfa62285a9c
     fingerprint: 30a09416ba1737ad656938027e7bc385ced899f4cde68f1b7a2e0d918f25b826
