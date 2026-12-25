@@ -47,6 +47,21 @@ describe("CI apt/SWI bootstrap", () => {
     }
   });
 
+  test("the SWI-Prolog installer retries its downloads", () => {
+    const downloads = readFileSync(
+      join(ROOT, "scripts/ci-install-swi-prolog.sh"),
+      "utf8",
+    )
+      .replace(/\\\n\s*/g, " ")
+      .split("\n")
+      .filter((line) => /\bcurl\s+-/.test(line));
+    expect(downloads).toHaveLength(2);
+    for (const line of downloads) {
+      expect(line).toContain("--retry 5 --retry-all-errors --retry-delay 3");
+      expect(line).toContain(" -o ");
+    }
+  });
+
   test("bootstrap refreshes Ubuntu indexes before installing extras", () => {
     const root = mkdtempSync(join(tmpdir(), "kibi-apt-boot-"));
     try {

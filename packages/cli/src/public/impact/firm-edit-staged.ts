@@ -327,7 +327,7 @@ function oldHunkTouchesOwnLines(
   );
   if (overlapStart > overlapEnd) return false;
   const nested = baseSymbols
-    .filter((other) => other !== base)
+    .filter((other) => other !== base && !(base.clauses && other.clauses))
     .flatMap((other) => symbolSpans(other))
     .filter(
       (otherSpan) =>

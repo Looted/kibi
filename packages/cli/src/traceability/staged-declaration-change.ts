@@ -49,6 +49,15 @@ export function baseAnalysisUsable(analysis: SourceAnalysisResult): boolean {
 
 export { normalizeDeclarationText };
 
+/**
+ * A Prolog predicate or CHR constraint, whose span can cover another's lines
+ * without containing it: `ownedHunks` in symbol-extract.ts reads them alike.
+ */
+const isClauses = (symbol: AnalyzedSymbol): boolean =>
+  /^(predicate|dcg_rule|chr_constraint)$/.test(
+    (symbol as { nativeKind?: string }).nativeKind ?? "",
+  );
+
 /** A declaration's own text, normalized, without nested declarations. */
 export function declarationOwnText(
   content: string,
@@ -60,6 +69,7 @@ export function declarationOwnText(
   // The declaration itself, like any twin with its span, is not nested.
   const nested = symbols.filter(
     (other) =>
+      !(isClauses(symbol) && isClauses(other)) &&
       symbol.startLine <= other.startLine &&
       other.endLine <= symbol.endLine &&
       (other.startLine !== symbol.startLine ||

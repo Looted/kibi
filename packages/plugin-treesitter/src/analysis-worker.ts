@@ -1231,24 +1231,38 @@ function chrRuleHeads(clause: Node): (PrologHead | undefined)[] | undefined {
     !["<=>", "==>"].includes(prologOperator(rule) ?? "")
   )
     return undefined;
-  const heads = (term: Node): (PrologHead | undefined)[] => {
+  // One list is filled as the head is walked: spreading a list per `,` would
+  // copy a wide head over and over.
+  const found: (PrologHead | undefined)[] = [];
+  const walk = (term: Node, module: string | undefined): void => {
     if (term.type === "parenthesized_term") {
       const inner = namedChildren(term).find(
         (child) => child.type !== "comment",
       ) as Node;
-      return heads(inner);
+      walk(inner, module);
+      return;
     }
     const operator =
       term.type === "binary_operation" ? prologOperator(term) : undefined;
     const left = term.childForFieldName("left") as Node;
     const right = term.childForFieldName("right") as Node;
-    if (operator === "," || operator === "\\")
-      return [...heads(left), ...heads(right)];
-    if (operator === "@") return heads(right);
-    if (operator === "#") return heads(left);
-    return [prologQualifiedHead(term)];
+    if (operator === "," || operator === "\\") {
+      walk(left, module);
+      walk(right, module);
+    } else if (operator === "@") walk(right, module);
+    else if (operator === "#") walk(left, module);
+    // `m:(a, b)` qualifies each of the constraints.
+    else if (operator === ":" && left.type === "atom")
+      walk(right, prologAtomText(left));
+    else {
+      const head = prologQualifiedHead(term);
+      found.push(
+        head && module !== undefined ? { ...head, qualifier: module } : head,
+      );
+    }
   };
-  return heads(rule.childForFieldName("left") as Node);
+  walk(rule.childForFieldName("left") as Node, undefined);
+  return found;
 }
 
 /** Whether a directive loads CHR or declares constraints. */
@@ -1259,9 +1273,11 @@ function prologUsesChr(directive: Node): boolean {
     return prologOperator(body) === "chr_constraint";
   if (body.type !== "compound_term") return false;
   const functor = body.childForFieldName("functor")?.text;
+  // `:- chr_constraint(a/1).` declares as the prefix operator does.
+  if (functor === "chr_constraint") return true;
   return (
     (functor === "use_module" || functor === "ensure_loaded") &&
-    /\blibrary\(\s*chr\s*\)/.test(prologArguments(body)[0]?.text ?? "")
+    /\blibrary\(\s*'?chr'?\s*\)/.test(prologArguments(body)[0]?.text ?? "")
   );
 }
 

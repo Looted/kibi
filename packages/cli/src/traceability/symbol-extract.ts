@@ -47,6 +47,8 @@ export interface ExtractedSymbol {
   relationships?: TraceabilityRelationship[];
   /** A variable whose value is a function: it needs a link like one. */
   callable?: true;
+  /** A Prolog predicate or CHR constraint: see `isClauseGroup`. */
+  clauses?: true;
 }
 
 export interface ManifestLookupEntry {
@@ -183,6 +185,7 @@ function buildSymbolResult(
   manifestLookup: ManifestLookup | undefined,
   nestedSpans: readonly HunkLineRange[],
   callable: boolean,
+  clauses: boolean,
 ): ExtractedSymbol {
   const { id, relationships } = resolveSymbolTraceability(
     stagedFile.path,
@@ -207,6 +210,7 @@ function buildSymbolResult(
     reqLinks,
     ...(relationships !== undefined ? { relationships } : {}),
     ...(callable ? { callable: true as const } : {}),
+    ...(clauses ? { clauses: true as const } : {}),
   };
 }
 
@@ -412,6 +416,7 @@ function symbolsFromAnalysis(
         manifestLookup,
         nestedSpans(symbol, analysis.symbols),
         (symbol as { callable?: boolean }).callable === true,
+        isClauseGroup(symbol),
       ),
     );
   }
@@ -430,6 +435,24 @@ function symbolsFromAnalysis(
 
 export { isPrivateClassMember };
 
+const CLAUSE_GROUPS: ReadonlySet<string> = new Set([
+  "predicate",
+  "dcg_rule",
+  "chr_constraint",
+]);
+
+/**
+ * A Prolog predicate or CHR constraint gathers clauses from anywhere in its
+ * file, and one CHR rule belongs to every constraint in its head. So the span
+ * of one covering the span of another does not nest it: lines in both are
+ * judged for both, rather than taken from either.
+ */
+function isClauseGroup(symbol: object): boolean {
+  return CLAUSE_GROUPS.has(
+    (symbol as { nativeKind?: string }).nativeKind ?? "",
+  );
+}
+
 /** Spans of the other declarations strictly inside a declaration's span. */
 function nestedSpans(
   symbol: HunkLineRange,
@@ -438,6 +461,7 @@ function nestedSpans(
   return symbols
     .filter(
       (other) =>
+        !(isClauseGroup(symbol) && isClauseGroup(other)) &&
         symbol.startLine <= other.startLine &&
         other.endLine <= symbol.endLine &&
         (other.startLine !== symbol.startLine ||

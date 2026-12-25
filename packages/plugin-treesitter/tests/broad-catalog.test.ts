@@ -667,6 +667,35 @@ describe("qualified offline Tree-sitter catalog", () => {
       ":- ensure_loaded(library(chr)).",
     ])
       assert.deepEqual(await declared(`${marker}\na <=> true.\n`), ["a/0 2-2"]);
+    for (const marker of [
+      ":- chr_constraint(a/0).",
+      ":- chr_constraint((a/0, b/0)).",
+      ":- use_module(library('chr')).",
+    ])
+      assert.deepEqual(await declared(`${marker}\na <=> true.\n`), ["a/0 2-2"]);
+    // A module written before the whole head qualifies each constraint.
+    assert.deepEqual(
+      await declared(
+        ":- use_module(library(chr)).\nm:(a(X), b(X)) <=> true.\n",
+      ),
+      ["m:a/1 2-2", "m:b/1 2-2"],
+    );
+    // A clause with a body whose head is a `<=>` term is no rule.
+    assert.deepEqual(
+      await declared(":- use_module(library(chr)).\n(A <=> B) :- eq(A, B).\n"),
+      ["<=>/2 2-2"],
+    );
+    const source = await extractor.analyze({
+      path: "kinds.plt",
+      content: ":- chr_constraint a/0.\na ==> helper.\nhelper.\n",
+    });
+    assert.deepEqual(
+      source.symbols.map((item) => [item.qualifiedName, item.nativeKind]),
+      [
+        ["a/0", "chr_constraint"],
+        ["helper/0", "predicate"],
+      ],
+    );
   });
 
   it("keeps a program's own <=> and ==> operators outside CHR", async () => {

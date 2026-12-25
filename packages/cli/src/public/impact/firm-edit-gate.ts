@@ -188,6 +188,7 @@ export function firmSymbolEdited(
           !fileSymbols.some(
             (other) =>
               other !== symbol &&
+              !(symbol.clauses && other.clauses) &&
               symbolSpans(other).some(
                 (otherSpan) =>
                   nestedIn(span, otherSpan) && inside(otherSpan, line),

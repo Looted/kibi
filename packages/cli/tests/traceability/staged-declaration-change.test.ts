@@ -54,6 +54,23 @@ describe("declarationLocator and declarationSpanKey", () => {
   });
 });
 
+describe("declarationOwnText of Prolog clause groups", () => {
+  test("keeps the lines a predicate or constraint shares with another", () => {
+    const content = "a.\nb.\na.";
+    for (const nativeKind of ["predicate", "dcg_rule", "chr_constraint"]) {
+      const around = sym("a", 1, 3, { nativeKind });
+      const within = sym("b", 2, 2, { nativeKind });
+      expect(declarationOwnText(content, around, [around, within])).toContain(
+        "b",
+      );
+    }
+    // A test stays nested in its unit.
+    const unit = sym("u", 1, 3, { nativeKind: "plunit_unit" });
+    const inner = sym("b", 2, 2, { nativeKind: "plunit_test" });
+    expect(declarationOwnText(content, unit, [unit, inner])).not.toContain("b");
+  });
+});
+
 describe("baseAnalysisUsable", () => {
   test("accepts ok and legacy results and rejects failed or unusable partial ones", () => {
     expect(baseAnalysisUsable(source("", []).analysis)).toBe(true);
