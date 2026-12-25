@@ -56,11 +56,11 @@ export const qualifiedSourceAnalyzers = [
       "catalog.json":
         "3180f086eab5ceb173fd27fc43f58f2cb17accfbebb0e0a85bff94967ef114cd",
       "dist/analysis-worker.js":
-        "c13fb1e5dfccbec35de831bbc0d724e3f5e12fba23f921e0c1b078bd86dcd77e",
+        "3701ee76a25b9e6f383f8e89c1861a339d3af7438d7d40625b10fc55764c5586",
       "dist/catalog.js":
         "7162e4f84e01c1e877e39d7976dc491991d063a78fd32abd08ec8f2dad8d8206",
       "dist/declarations.js":
-        "8d4df8b07a5275ee7347df3b64befe892b5805797548b81db5c3709c240e5631",
+        "dcba0bfeb4c130c3b5476f33ceabb041ada5e7510923c060650295df81850a9b",
       "dist/extractor.js":
         "c1cdc3e09707dd10b3dfb9362a2eb907eedb3e3215a7a997f63ecfe1eb212d64",
       "dist/index.js":
@@ -86,7 +86,7 @@ export const qualifiedSourceAnalyzers = [
       "dist/syntax.js":
         "040a4689530a063212f211ad0c0d3695ef9ed785d6cf4e66b78a8588d3f547b0",
       "integrity.json":
-        "e6b80ad37ddfad290e7adb02f6905035b9202d07f5f3dafa4bd9735e909ddba0",
+        "ef3ea76f86f93540547275a7b5b38b806b464be6fd3610c0ea90506ded56f95c",
       "licenses/web-tree-sitter-MIT.txt":
         "c5cfb43042b6b72045f4ba997834d0a7786d2793d91680868b5815b39f14fc78",
       "package.json":

@@ -1485,10 +1485,8 @@ function splitsWord(content: string, index: number): boolean {
   return WORD_CHARACTER.test(left) && WORD_CHARACTER.test(right);
 }
 
-/**
- * A grammar that knows fewer letters than a source file holds ends a name in the
- * middle of a word and reports no error, so the name is checked against the text.
- */
+/** A grammar that knows fewer letters than a source file holds ends a name in the
+ *  middle of a word and reports no error, so the name is checked against the text. */
 function nameCutShort(
   content: string,
   candidate: DefinitionCandidate,
@@ -1796,11 +1794,9 @@ const KOTLIN_DECLARATION_WORDS = new Set([
   "var",
 ]);
 
-/**
- * The places where a declaration was read as something else. A `.kt` file
- * holds only declarations at top level. A script holds statements too, but a
- * declaration word read as a name gives it away anywhere.
- */
+/** The places where a declaration was read as something else. A `.kt` file
+ *  holds only declarations at top level. A script holds statements too, but a
+ *  declaration word read as a name gives it away anywhere. */
 function unreadKotlinDeclarations(
   root: Node,
   nodes: readonly Node[],

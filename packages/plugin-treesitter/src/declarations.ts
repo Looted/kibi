@@ -26,10 +26,8 @@ export interface Declaration {
 
 type Reader = (node: Node, nameNode: Node) => Declaration | undefined;
 
-/**
- * Whether a node sits in anything but the node types that declare members, as
- * any expression, block or function body does.
- */
+/** Whether a node sits in anything but the node types that declare members, as
+ *  any expression, block or function body does. */
 function isLocal(node: Node, declaring: ReadonlySet<string>): boolean {
   return ancestorsOf(node).some((ancestor) => !declaring.has(ancestor.type));
 }
@@ -305,10 +303,8 @@ function swiftConstraint(node: Node): string {
   return constraints ? ` ${normalizeTypeText(constraints.text)}` : "";
 }
 
-/**
- * `<T:Bound>(label:Type,...) async->Type where ...`: Swift overloads differ by
- * argument labels, bounds, `async` and the return type as well.
- */
+/** `<T:Bound>(label:Type,...) async->Type where ...`: Swift overloads differ by
+ *  argument labels, bounds, `async` and the return type as well. */
 function swiftSignature(node: Node): string {
   const parameters = childrenOfType(node, "parameter").map((parameter) => {
     // Without an argument label the parameter's name is the label.
@@ -337,10 +333,8 @@ function swiftSignature(node: Node): string {
   return `${bounded ? list : ""}(${parameters.join(",")})${effect}${returns}${bounds}`;
 }
 
-/**
- * What a member's own header says beyond its name: a protocol requirement may
- * stand beside its default, and a `static` member beside an instance one.
- */
+/** What a member's own header says beyond its name: a protocol requirement may
+ *  stand beside its default, and a `static` member beside an instance one. */
 function swiftMarkers(node: Node): string {
   const words = childrenOfType(node, "modifiers").flatMap((modifiers) =>
     namedChildren(modifiers).map((modifier) => modifier.text),
@@ -367,10 +361,8 @@ function swiftExtensionHeader(node: Node): string {
 
 const swiftOrdinals = new WeakMap<object, ReadonlyMap<number, number>>();
 
-/**
- * Where an extension stands among those of the file with the same header: a
- * file may well hold several `extension Array` blocks.
- */
+/** Where an extension stands among those of the file with the same header: a
+ *  file may well hold several `extension Array` blocks. */
 function swiftExtensionOrdinal(node: Node): number {
   let ordinals = swiftOrdinals.get(node.tree);
   if (ordinals === undefined) {
@@ -415,10 +407,8 @@ function withSwiftMarkers<T extends { name: string; locatorName?: string }>(
       };
 }
 
-/**
- * Members of a constrained extension keep the type's scope, and carry its
- * `where` clause: two such extensions may each declare a member of one name.
- */
+/** Members of a constrained extension keep the type's scope, and carry its
+ *  `where` clause: two such extensions may each declare a member of one name. */
 const readSwift: Reader = (captured, nameNode) => {
   // A name nested in a tuple pattern is captured by itself.
   const node =

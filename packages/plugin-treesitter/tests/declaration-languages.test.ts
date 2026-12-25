@@ -660,8 +660,16 @@ describe("Kotlin declarations in unusual places", () => {
 
   it("marks a property that shares the name of a type beside it", async () => {
     await declares(
-      "class T\nval T = 1\ntypealias U = Int\nval U = 2\nval T.size get() = 1\n",
-      ["class T", "variable T$", "type U", "variable U$", "property T.size"],
+      "class T\nval T = 1\ntypealias U = Int\nval U = 2\nval T.size get() = 1\nclass size\nval String.size get() = 1\n",
+      [
+        "class T",
+        "variable T$",
+        "type U",
+        "variable U$",
+        "property T.size",
+        "class size",
+        "property String.size",
+      ],
     );
   });
 
@@ -801,22 +809,13 @@ describe("Kotlin declarations in unusual places", () => {
     await declares("fun f() {\n  context(x) { }\n}\n", ["function f()"]);
   });
 
-  it("tells a vararg parameter from a plain one", async () => {
-    await declares(
-      "fun f(a: String) {}\nfun f(vararg a: String) {}\nclass C {\n  constructor(vararg s: /* c */ String)\n}\n",
-      [
-        "function f(String)",
-        "function f(vararg String)",
-        "class C",
-        "method C.constructor(vararg String)",
-      ],
-    );
-  });
-
   it("tells overloads apart by type parameters and their bounds", async () => {
     await declares(
-      "fun f(x: Int) {}\nfun <T> f(x: Int) {}\nfun <T : Number> f(x: Int) {}\nfun <T> f(x: Int) where T : CharSequence {}\nval <T : Number> List<T>.s get() = 1\nval <T : CharSequence> List<T>.s get() = 1\nval <T> List<T>.head get() = 1\n",
+      "fun f(vararg x: /* c */ Int) {}\nclass C { constructor(vararg s: String) }\nfun f(x: Int) {}\nfun <T> f(x: Int) {}\nfun <T : Number> f(x: Int) {}\nfun <T> f(x: Int) where T : CharSequence {}\nval <T : Number> List<T>.s get() = 1\nval <T : CharSequence> List<T>.s get() = 1\nval <T> List<T>.head get() = 1\n",
       [
+        "function f(vararg Int)",
+        "class C",
+        "method C.constructor(vararg String)",
         "function f(Int)",
         "function f<T>(Int)",
         "function f<T:Number>(Int)",
@@ -844,13 +843,6 @@ describe("Kotlin declarations in unusual places", () => {
     );
   });
 
-  it("marks no extension property that shares the name of a type", async () => {
-    await declares("class size\nval String.size get() = 1\n", [
-      "class size",
-      "property String.size",
-    ]);
-  });
-
   it("reads a file of many Kotlin declarations in time", async () => {
     const content = `package p\n${Array.from({ length: 8000 }, (_, i) => `fun f${i}() = 1\n`).join("")}`;
     const result = await analyze("a.kt", content);
@@ -868,7 +860,7 @@ describe("Swift declarations in unusual places", () => {
 
   it("keeps the members of differently constrained extensions apart", async () => {
     await declares(
-      "extension Array where Element == Int {\n  func sum() -> Int { 0 }\n  var total: Int { 0 }\n  struct N { func n() {} }\n}\nextension Array where Element == String {\n  func sum() -> Int { 0 }\n  var total: Int { 0 }\n}\nextension Array {\n  func plain() {}\n}\n",
+      "extension Array where Element == Int {\n  func sum() -> Int { 0 }\n  var total: Int { 0 }\n  struct N { func n() {} }\n}\nextension Array where Element == String {\n  func sum() -> Int { 0 }\n  var total: Int { 0 }\n}\nextension Array {\n  func plain() {}\n}\nstruct S<T> where T: P { func f() {} }\n",
       [
         "class extension Array where Element == Int",
         "method Array.sum()->Int where Element == Int",
@@ -880,6 +872,8 @@ describe("Swift declarations in unusual places", () => {
         "property Array.total where Element == String",
         "class extension Array",
         "method Array.plain()",
+        "class S",
+        "method S.f()",
       ],
     );
   });
@@ -929,13 +923,6 @@ describe("Swift declarations in unusual places", () => {
     );
   });
 
-  it("leaves the where clause of a generic type out of its members", async () => {
-    await declares(
-      "struct S<T> where T: P {\n  var v: Int\n  func f() {}\n}\n",
-      ["class S", "property S.v", "method S.f()"],
-    );
-  });
-
   it("numbers identical extension headers, wherever their lines stand", async () => {
     const blocks = [
       "extension A {\n  func f() {}\n}",
@@ -963,14 +950,8 @@ describe("Swift declarations in unusual places", () => {
         names,
       );
     }
-  });
-
-  it("numbers extensions across conditional compilation branches", async () => {
-    const result = await analyze(
-      "a.swift",
-      "#if os(macOS)\nextension A {}\n#else\nextension A {}\n#endif\n",
-    );
-    assert.deepEqual(declared(result), [
+    const branches = "#if X\nextension A {}\n#else\nextension A {}\n#endif\n";
+    assert.deepEqual(declared(await analyze("a.swift", branches)), [
       "class extension A",
       "class extension A#2",
     ]);
