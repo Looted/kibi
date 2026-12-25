@@ -67,24 +67,44 @@ export function splitQualified(value: string): string[] {
     .filter(Boolean);
 }
 
-/** The source of a node without the comments written among its words. */
-function uncommented(node: Node): string {
+const WORD = /[\p{L}\p{N}_$]/u;
+
+/**
+ * The source of a node without the parts of these types, spaced as it would be
+ * had they never been written among its words.
+ */
+export function textWithout(node: Node, types: readonly string[]): string {
   let text = node.text;
-  // Last first, so the places before each cut stay where they were. A grammar
-  // may nest one comment node in another, which is cut once, with the outer.
-  const comments = node.descendantsOfType(COMMENTS) as Node[];
-  const outer = comments.filter(
-    (comment) => !COMMENTS.includes(comment.parent?.type ?? ""),
+  let from = node.startIndex;
+  // Only the outermost of nested parts is cut: a grammar may wrap a comment.
+  const parts = (node.descendantsOfType([...types]) as Node[]).filter(
+    (part) => {
+      if (part.startIndex < from) return false;
+      from = part.endIndex;
+      return true;
+    },
   );
-  for (const cut of outer.reverse()) {
-    text = `${text.slice(0, cut.startIndex - node.startIndex)} ${text.slice(cut.endIndex - node.startIndex)}`;
+  // Last first, so the places before each cut stay where they were.
+  for (const part of parts.reverse()) {
+    const start = part.startIndex - node.startIndex;
+    const end = part.endIndex - node.startIndex;
+    const before = text.slice(0, start).trimEnd();
+    const after = text.slice(end).trimStart();
+    const left = before.slice(-1);
+    const right = after.slice(0, 1);
+    const spaced = before.length < start || after.length < text.length - end;
+    const space =
+      (WORD.test(left) && WORD.test(right)) ||
+      (spaced && !/^$|[([<.]/.test(left) && !/^$|[)\]>.,:]/.test(right));
+    text = `${before}${space ? " " : ""}${after}`;
   }
   return text;
 }
 
 /** A type on one line; give the node so that its comments are left out. */
 export function normalizeTypeText(source: Node | string): string {
-  const value = typeof source === "string" ? source : uncommented(source);
+  const value =
+    typeof source === "string" ? source : textWithout(source, COMMENTS);
   return value
     .trim()
     .replace(/\s+/g, " ")

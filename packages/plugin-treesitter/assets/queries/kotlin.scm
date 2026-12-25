@@ -27,7 +27,7 @@
     (variable_declaration
       . (identifier) @name))) @definition.property
 
+; A comment may stand before the name; a default value can be an identifier too.
 (class_parameter
   ["val" "var"]
-  .
   (identifier) @name) @definition.property

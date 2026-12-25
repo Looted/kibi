@@ -9,6 +9,7 @@ import {
   namedChildren,
   normalizeTypeText,
   splitQualified,
+  textWithout,
 } from "./syntax.js";
 
 export interface Declaration {
@@ -81,7 +82,10 @@ function memberKind(inType: boolean): SourceSymbolKind {
   return inType ? "property" : "variable";
 }
 
-const UNNAMING = ["annotation", "attribute", "line_comment", "block_comment"];
+const UNNAMING = [
+  ...["annotation", "attribute"],
+  ...["comment", "multiline_comment", "line_comment", "block_comment"],
+];
 
 /** The named children that are code: a reader picks some of them by place. */
 function codeChildren(node: Node): Node[] {
@@ -95,16 +99,7 @@ function pathText(node: Node): string {
 
 /** A type as written, without the annotations and comments among its words. */
 function plainType(node: Node): string {
-  let text = node.text;
-  let from = node.endIndex;
-  // Last first, so the places before each cut stay where they were.
-  for (const item of node.descendantsOfType(UNNAMING).reverse()) {
-    const cut = item as Node;
-    if (cut.endIndex > from) continue;
-    from = cut.startIndex;
-    text = `${text.slice(0, from - node.startIndex)} ${text.slice(cut.endIndex - node.startIndex)}`;
-  }
-  return normalizeTypeText(text);
+  return normalizeTypeText(textWithout(node, UNNAMING));
 }
 
 // Kotlin
@@ -245,8 +240,11 @@ const readKotlin: Reader = (node, nameNode) => {
   if (node.type === "object_declaration")
     return { name, kind: "class", scopes };
   if (node.type === "type_alias") return { name, kind: "type", scopes };
+  // The first identifier of a parameter is its name.
   if (node.type === "class_parameter")
-    return { name, kind: "property", scopes };
+    return childrenOfType(node, "identifier")[0]?.id === nameNode.id
+      ? { name, kind: "property", scopes }
+      : undefined;
   if (node.type === "secondary_constructor")
     return { name, kind: "method", scopes, signature: kotlinSignature(node) };
   if (node.type === "property_declaration") {
@@ -701,6 +699,9 @@ function luaTargetPath(target: Node): (LuaPath & { name: Node }) | undefined {
 }
 
 /** The name a call is made by, when it is a plain one. */
+/** `Class`, `class`, `defineclass`, `Base:extend` and their like. */
+const LUA_CLASS_MAKER = /^\p{Lu}|[Cc][Ll][Aa][Ss][Ss]|^(extends?|derive)$/u;
+
 function luaCalledName(call: Node): string | undefined {
   return call.childForFieldName("name")?.text;
 }
@@ -759,7 +760,10 @@ function luaTablePath(table: Node): LuaPath | undefined {
     const assigned =
       call.parent?.type === "expression_list" &&
       call.parent.parent?.type === "assignment_statement";
-    return values.length === 1 && assigned ? luaTablePath(call) : undefined;
+    const maker = LUA_CLASS_MAKER.test(called?.split(/[.:]/).at(-1) ?? "");
+    return values.length === 1 && assigned && maker
+      ? luaTablePath(call)
+      : undefined;
   }
   if (holder.type !== "expression_list") return undefined;
   const statement = holder.parent as Node;

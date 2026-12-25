@@ -372,8 +372,8 @@
       "assetSha256": "c4ab91068e9c61ef13beb9dd5cb0c0598e7bee3a43cac86c5f473cbb5aadd328",
       "query": "assets/queries/kotlin.scm",
       "querySource": "Kibi-authored declaration query; upstream package ships no tags.scm",
-      "queryBytes": 841,
-      "querySha256": "15f854e900d58e2206ce055d39f12d6e5b848ac45529aef86c0e37224602dc66",
+      "queryBytes": 918,
+      "querySha256": "e57cebd00b65c843a134cab4fcde6ff67a8180b1e039aadf6d8ab29ebe4b23e2",
       "assetSource": "built from the pinned npm tarball with tree-sitter-cli 0.26.7: apply tree-sitter-kotlin-1.1.0-valid-code.patch from @getkibi/lang-kotlin with `patch -p1`, then `tree-sitter generate --abi 14` and `tree-sitter build --wasm -o tree-sitter-kotlin.wasm` (the output file name is embedded in the file)",
       "pack": "@getkibi/lang-kotlin",
       "packVersion": "1.0.0"

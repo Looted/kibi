@@ -971,6 +971,29 @@ describe("comments between the parts of a declaration", () => {
     );
   });
 
+  it("leaves no trace of a comment in a locator", async () => {
+    for (const [path, code] of [
+      [
+        "a.kt",
+        "class A(val ¤x: Int = y) { fun f(a: (¤Int, String¤) -> Unit, b: a¤.b.C) {} }\nfun (¤suspend () -> Unit).g() {}\n",
+      ],
+      ["a.swift", "func f<T¤: P>(a: (¤Int, T¤)) -> Set<¤T¤> where¤ T¤: Q {}\n"],
+      [
+        "a.scala",
+        "object O { def f(b: (¤Int, String¤) => Unit)(c: a¤.B) = 1 }\n",
+      ],
+      ["a.dart", "extension on Map<¤String, int¤> { void f() {} }\n"],
+    ] as const) {
+      const plain = declared(await analyze(path, code.replaceAll("¤", "")));
+      for (const comment of ["/* c */", " /* c */ "])
+        assert.deepEqual(
+          declared(await analyze(path, code.replaceAll("¤", comment))),
+          plain,
+          `${comment} ${code}`,
+        );
+    }
+  });
+
   it("pairs Lua names with values past comments and attributes", async () => {
     await declares(
       "a.lua",
@@ -1030,7 +1053,7 @@ describe("Lua table paths and Elixir generated code", () => {
     );
     await reads(
       "a.lua",
-      "M[name].f = function() end\nreg[kind].handler = function() end\nM[name] = { run = function() end }\nrawset(M[name], 'x', function() end)\n",
+      "M[name].a.b = function() end\nreg[kind].handler = function() end\nM[name] = { run = function() end }\nrawset(M[name], 'x', function() end)\n",
       [],
       [computed(1), computed(2), computed(3), computed(4)],
     );
@@ -1039,7 +1062,7 @@ describe("Lua table paths and Elixir generated code", () => {
   it("reads Lua tables that reach their name through or and calls", async () => {
     await reads(
       "a.lua",
-      "local M = M or { a = function() end }\nN = N or { b = function() end }\nlocal P = setmetatable({ c = function() end }, mt)\nlocal C = class({ d = function(self) end })\nK = Class { e = function() end }\nrawset(M, 'x', function() end)\nsetup({ nested = { callback = function() end } })\nlocal q = two({ f = function() end }, 1)\nreturn setmetatable({ g = function() end }, mt)\n",
+      "local M = M or { a = function() end }\nN = N or { b = function() end }\nlocal P = setmetatable({ c = function() end }, mt)\nlocal C = class({ d = function(self) end })\nK = Class { e = function() end }\nrawset(M, 'x', function() end)\nrawset(M, 'y', { h = function() end })\nlocal T = ({ i = function() end })\nsetup({ nested = { callback = function() end } })\nlocal q = two({ f = function() end }, 1)\nreturn setmetatable({ g = function() end }, mt)\n",
       [
         "function M.a",
         "function N.b",
@@ -1047,8 +1070,32 @@ describe("Lua table paths and Elixir generated code", () => {
         "function C.d",
         "function K.e",
         "function M.x",
+        "function M.y.h",
+        "function T.i",
         "function g",
       ],
+    );
+  });
+
+  it("reads an only-argument table only for a call that makes a class", async () => {
+    for (const call of [
+      "class",
+      "pl.class",
+      "MyClass",
+      "oo.defineclass",
+      "Base:extend",
+      "Base.extends",
+      "Base:subclass",
+      "oo.derive",
+    ])
+      await reads("a.lua", `local C = ${call}({ f = function() end })\n`, [
+        "function C.f",
+      ]);
+    const request = "r = http.request{ sink = function() end }\n";
+    await reads(
+      "a.lua",
+      `local q = t:select{ where = function() end }\nlocal ${request}${request}classify.run{ f = function() end }\n`,
+      [],
     );
   });
 
@@ -1071,7 +1118,7 @@ describe("Lua table paths and Elixir generated code", () => {
   it("names Elixir modules written absolutely outside their parent", async () => {
     await reads(
       "a.ex",
-      "defmodule A do\n  defmodule Elixir.Top do\n  end\n  defmodule :atom_mod do\n  end\n  defguardp is_x(x) when x > 0\n  defimpl P, for: Elixir.Map do\n  end\nend\n",
+      "defmodule A do\n  defmodule Elixir.Top do\n  end\n  defmodule :atom_mod do\n  end\n  defguardp is_x(x) when x > 0\n  defimpl Elixir.P, for: Elixir.Map do\n  end\nend\n",
       [
         "class A",
         "class Top",

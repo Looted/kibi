@@ -4,10 +4,10 @@
   "sourceFile": "packages/plugin-treesitter/src/syntax.ts",
   "symbol": "normalizeTypeText",
   "verdict": "keeps",
-  "note": "Review fixes on this unmerged branch: its previous commit missed some of these cases, which now have failing-first tests. Comments are cut once from a type's text, so names are reported without them.",
+  "note": "Second review fixes on this unmerged branch: a cut comment left a space in some names. The text is now spaced as if the comment were never written; declarations are reported and no local one is added.",
   "statementHash": "sha256:e19f7ec6d8d6d0524614bf89a2ca24f29d3ca53b8c5b21b4eb79892b5878ece6",
-  "codeHash": "sha256:11b1efcd45371355ea918fb82a0b87e43979e2387d5d6abe1b4bc7faa8a06387",
-  "startLine": 85,
-  "endLine": 92,
-  "recordedAt": "2026-12-25T13:55:23.417Z"
+  "codeHash": "sha256:24c1785eaeed9ce4758b121974433251b154ef781df10a8d55c241b6849f6e38",
+  "startLine": 104,
+  "endLine": 112,
+  "recordedAt": "2026-12-25T14:37:54.500Z"
 }

@@ -6,7 +6,7 @@ export const qualifiedSourceAnalyzers = [
     version: "6.0.1",
     files: {
       "SBOM.spdx.json":
-        "8e48c0f8b5058d669646319cb253176b6587b0a9694c6a2f56ef02e7bad24b17",
+        "e632852e6b42f5e6bd6012e827a0e14809c15b1f2c34a49dedf41558b17c4d25",
       "THIRD_PARTY_NOTICES.md":
         "881dba5faf3e158e91532d4a315b23b87fc31d96545ef13cee9e37ea79c7b239",
       "assets/queries/bash.scm":
@@ -36,7 +36,7 @@ export const qualifiedSourceAnalyzers = [
       "assets/queries/java.scm":
         "bcb22147b8582d92743fc973864cefb894a4c12b3957f16f3d472b2ec7cd4c49",
       "assets/queries/kotlin.scm":
-        "15f854e900d58e2206ce055d39f12d6e5b848ac45529aef86c0e37224602dc66",
+        "e57cebd00b65c843a134cab4fcde6ff67a8180b1e039aadf6d8ab29ebe4b23e2",
       "assets/queries/lua.scm":
         "46c04694f4b477f7639f4497668f3269138c9a97c8713ba4b41f54b28f346d6c",
       "assets/queries/php.scm":
@@ -58,7 +58,7 @@ export const qualifiedSourceAnalyzers = [
       "assets/queries/terraform.scm":
         "8a6974a8eb48e13b5b8cd64e7c81262a825b4251df01ab383aee5cdda8151e7e",
       "catalog.json":
-        "ffd894b8479c300d574430aca768c07d70e1dab3b48a59aaa2e6f48fd4f14e4c",
+        "62b9dd90548f67c42fb2808e9e2c51f35cf08df724f4e7223a4e97d92750d0a1",
       "dist/analysis-worker.js":
         "71bf86f62f757983dd3f060a31305a11ea54723acad0c48e06fa39b9cee78d2d",
       "dist/catalog.js":
@@ -66,7 +66,7 @@ export const qualifiedSourceAnalyzers = [
       "dist/declarations-elixir.js":
         "5f84188049e89191e45fd31956a3ce90359cd1e0caa5e89a576c09be19e2599d",
       "dist/declarations.js":
-        "6266d25778aa371b284582e32781de920f10d7420d2950dc65d3a051d3bfd989",
+        "6d3b507903a6fb1c65db87aed91c0abb4b2acb7ea1201faddae3062ff15b059c",
       "dist/extractor.js":
         "c1cdc3e09707dd10b3dfb9362a2eb907eedb3e3215a7a997f63ecfe1eb212d64",
       "dist/index.js":
@@ -90,9 +90,9 @@ export const qualifiedSourceAnalyzers = [
       "dist/references.js":
         "5e892bde4b5adc08eaabae58b56059a9b3e8340a459408fceb7c39558d8ba05f",
       "dist/syntax.js":
-        "19b3cf95b41545dfd170453b4a3c0d53c021df4884342b07a15353120df7ad17",
+        "c115acd5aeb985d8aa68108d89c7584f5d2d635a4f0fd58fa847dad8f45524e2",
       "integrity.json":
-        "c863c46da69ab4611cffff2b28327099130c8859b9a301f7b57d3facccc30eef",
+        "515f1627cbb7b0cdb61f88163492ace73168aead998132da393891841b7240d3",
       "licenses/web-tree-sitter-MIT.txt":
         "c5cfb43042b6b72045f4ba997834d0a7786d2793d91680868b5815b39f14fc78",
       "package.json":

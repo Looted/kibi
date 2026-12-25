@@ -21,13 +21,13 @@
     },
     {
       "path": "README.md",
-      "bytes": 33283,
-      "sha256": "5ce99d011286b5b7d2233000384edfb387db7c66513bebce3eca0f1187cadf38"
+      "bytes": 33481,
+      "sha256": "0a3c6983369eb7c68443d3aec01272e94eadc463f81c1506b7467550dd41ca3c"
     },
     {
       "path": "SBOM.spdx.json",
-      "bytes": 16927,
-      "sha256": "8e48c0f8b5058d669646319cb253176b6587b0a9694c6a2f56ef02e7bad24b17"
+      "bytes": 9535,
+      "sha256": "e632852e6b42f5e6bd6012e827a0e14809c15b1f2c34a49dedf41558b17c4d25"
     },
     {
       "path": "THIRD_PARTY_NOTICES.md",
@@ -101,8 +101,8 @@
     },
     {
       "path": "assets/queries/kotlin.scm",
-      "bytes": 841,
-      "sha256": "15f854e900d58e2206ce055d39f12d6e5b848ac45529aef86c0e37224602dc66"
+      "bytes": 918,
+      "sha256": "e57cebd00b65c843a134cab4fcde6ff67a8180b1e039aadf6d8ab29ebe4b23e2"
     },
     {
       "path": "assets/queries/lua.scm",
@@ -157,7 +157,7 @@
     {
       "path": "catalog.json",
       "bytes": 28747,
-      "sha256": "ffd894b8479c300d574430aca768c07d70e1dab3b48a59aaa2e6f48fd4f14e4c"
+      "sha256": "62b9dd90548f67c42fb2808e9e2c51f35cf08df724f4e7223a4e97d92750d0a1"
     },
     {
       "path": "dist/analysis-worker.d.ts",
@@ -196,8 +196,8 @@
     },
     {
       "path": "dist/declarations.js",
-      "bytes": 43432,
-      "sha256": "6266d25778aa371b284582e32781de920f10d7420d2950dc65d3a051d3bfd989"
+      "bytes": 43514,
+      "sha256": "6d3b507903a6fb1c65db87aed91c0abb4b2acb7ea1201faddae3062ff15b059c"
     },
     {
       "path": "dist/extractor.d.ts",
@@ -311,13 +311,13 @@
     },
     {
       "path": "dist/syntax.d.ts",
-      "bytes": 1311,
-      "sha256": "ddb0d7a4590168b65de3ac717a19cc1e7395ea308c5b4a157c9db60d769771ea"
+      "bytes": 1530,
+      "sha256": "cda53148a7a6d6a4b66e0823c4c706b8d90cd80df7b4985d10d2fd183312cd00"
     },
     {
       "path": "dist/syntax.js",
-      "bytes": 1953,
-      "sha256": "19b3cf95b41545dfd170453b4a3c0d53c021df4884342b07a15353120df7ad17"
+      "bytes": 2597,
+      "sha256": "c115acd5aeb985d8aa68108d89c7584f5d2d635a4f0fd58fa847dad8f45524e2"
     },
     {
       "path": "licenses/web-tree-sitter-MIT.txt",
