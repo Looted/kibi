@@ -21,6 +21,8 @@ logic_claims:
   - CLAIM-6604E797019DDC4A
 origin:
   kind: agent
+  ref: 'Maintainer decision, 2026-12-25, on the request to approve "A decision must have a credited meaning score of at least 0.27 to appear in the kb_search meaning list.": "Approved."'
+  approved_by: maintainer
   recorded_at: '2026-12-25T09:35:06.190Z'
 id: REQ-search-meaning-list-floor
 type: req
