@@ -166,4 +166,4 @@ export function retryFromSchemaErrors(
 
 /** What the reason of a retry says about its placeholders. */
 export const RETRY_REASON =
-  "The same input with Kibi's fixes applied. <redacted> stands in place of a secret value alone, so leave it there; replace every other <placeholder> with the real value (never invent one only the person can give) and send it again.";
+  "The same input with Kibi's fixes applied; replace each <placeholder> with the real value (never invent one only the person can give) and send it again. <redacted> is not one: it stands where a secret value was, so leave it there.";

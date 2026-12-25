@@ -210,6 +210,7 @@ describe("a knowledge write that holds a secret value", () => {
         statement: `The job must call db_password=${PASSWORD} once a day.`,
         why: "Reason not stated",
         saidBy: "agent",
+        code: [{ file: "src/admin.ts", symbol: "changePassword" }],
       },
     });
 
