@@ -1,9 +1,17 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import {
+  PROPERTY_ALIGNMENT_CAPABILITY_ID,
+  VOCABULARY_ALIGNMENT_CAPABILITY_ID,
+} from "@getkibi/plugin-sdk";
+import {
   type ExtractedEntity,
   extractFromMarkdownString,
 } from "../../extractors/markdown.js";
+import {
+  type ProviderNotConsulted,
+  providersNotRun,
+} from "../../plugins/provider-consultation.js";
 import {
   type StrictWriteSet,
   buildStrictWriteSet,
@@ -56,7 +64,7 @@ type ExtractedClaim = ReturnType<typeof extractRequirementClaim>;
 
 type AlignedWriteSet = Readonly<{
   writeSet: StrictWriteSet;
-  outcome: VocabularyAlignmentOutcome | null;
+  outcome: Omit<VocabularyAlignmentOutcome, "notConsulted"> | null;
   warnings: ReadonlyArray<{
     kind: string;
     message: string;
@@ -66,6 +74,7 @@ type AlignedWriteSet = Readonly<{
   adjustPlan: (
     plan: Array<Record<string, unknown>>,
   ) => Array<Record<string, unknown>>;
+  notConsulted: readonly ProviderNotConsulted[];
 }>;
 
 const NEW_SUBJECT_REVIEW_SCORE = 0.3;
@@ -133,6 +142,73 @@ function possibleDuplicateObservation(
   };
 }
 
+/** Configured alignment providers of an operation path that skips alignment. */
+async function alignmentNotRun(
+  context: OperationContext | undefined,
+  cause: string,
+): Promise<ProviderNotConsulted[]> {
+  const detail = `${cause}, so alignment did not run.`;
+  return [
+    ...(await providersNotRun(
+      context?.ensurePlugins,
+      VOCABULARY_ALIGNMENT_CAPABILITY_ID,
+      detail,
+    )),
+    ...(await providersNotRun(
+      context?.ensurePlugins,
+      PROPERTY_ALIGNMENT_CAPABILITY_ID,
+      detail,
+    )),
+  ];
+}
+
+/**
+ * Add the providers that gave no answer to a modeling result: always as
+ * structured entries and one text line each, and as warnings when a provider
+ * the user can repair failed.
+ */
+function withNotConsulted(
+  result: ModelRequirementResult,
+  notConsulted: readonly ProviderNotConsulted[],
+): ModelRequirementResult {
+  const warnings = notConsulted.flatMap((item) => {
+    if (item.reason === "missing_secret") {
+      // A missing_secret entry always lists its secrets.
+      const names = (item.secrets as readonly string[]).join(", ");
+      return [
+        {
+          kind: "provider_not_consulted",
+          message: item.message,
+          nextAction: `Set ${names} in ~/.config/kibi/env or <workspace>/.env.kibi, then restart Kibi.`,
+        },
+      ];
+    }
+    if (item.reason === "provider_error") {
+      return [
+        {
+          kind: "provider_not_consulted",
+          message: item.message,
+          nextAction:
+            "Check the provider's key, quota and network (kibi doctor shows its setup), then call again.",
+        },
+      ];
+    }
+    return [];
+  });
+  return {
+    ...result,
+    content: result.content.map((part) => ({
+      ...part,
+      text: [part.text, ...notConsulted.map((item) => item.message)].join("\n"),
+    })),
+    structuredContent: {
+      ...result.structuredContent,
+      warnings: [...result.structuredContent.warnings, ...warnings],
+      notConsulted,
+    },
+  };
+}
+
 /**
  * Resolve the clause subject against the existing KB vocabulary. A heuristic
  * subject converges onto the chosen existing subject; an explicitly provided
@@ -161,12 +237,23 @@ async function applyVocabularyAlignment(
     // Stryker disable next-line ArrayDeclaration
     reviewPlan: [],
     adjustPlan: (plan) => plan,
+    notConsulted: [],
   };
-  if (!context?.prolog || !initial.isStrict) return unchanged;
+  if (!context?.prolog || !initial.isStrict) {
+    return {
+      ...unchanged,
+      notConsulted: await alignmentNotRun(
+        context,
+        initial.isStrict
+          ? "no Prolog engine was available"
+          : "the claim stayed below the strict threshold",
+      ),
+    };
+  }
 
   const proposedSubjectKey = normalizeSubjectKey(extracted.claim.subjectKey);
   const initialPropProps = initial.propertyFact.properties;
-  const outcome = await alignRequirementVocabulary(context, {
+  const alignment = await alignRequirementVocabulary(context, {
     claimKey,
     statement: extracted.statement,
     proposedSubjectKey,
@@ -176,7 +263,8 @@ async function applyVocabularyAlignment(
       initialPropProps.value_type as string | undefined,
     ),
   });
-  if (outcome === null) return unchanged;
+  if (alignment === null) return unchanged;
+  const { notConsulted = [], ...outcome } = alignment;
 
   const warnings: Array<{ kind: string; message: string; nextAction: string }> =
     [];
@@ -258,6 +346,7 @@ async function applyVocabularyAlignment(
     writeSet,
     outcome,
     warnings,
+    notConsulted,
     reviewPlan,
     adjustPlan: (plan) =>
       plan
@@ -651,13 +740,20 @@ export async function handleKbModelRequirement(
       normalizeSourceFiles(args.sourceFiles)[0] ??
       "mcp://kibi/model-requirement",
   });
+  const typedRule = async (result: Promise<ModelRequirementResult>) =>
+    withNotConsulted(
+      await result,
+      await alignmentNotRun(context, "the clause was modeled as a typed rule"),
+    );
   if (args.logic !== undefined)
-    return logicModelResult(
-      args,
-      extracted,
-      args.logic,
-      workspaceRoot,
-      args.confidence ?? 1,
+    return typedRule(
+      logicModelResult(
+        args,
+        extracted,
+        args.logic,
+        workspaceRoot,
+        args.confidence ?? 1,
+      ),
     );
   // A conditional requirement ("X may happen only when C", "X must not happen
   // unless C") restricts an action. It goes to the rule lane and never falls
@@ -668,19 +764,27 @@ export async function handleKbModelRequirement(
       ? null
       : detectConditionalRule(extracted.statement);
   if (conditional?.kind === "rule")
-    return logicModelResult(
-      args,
-      extracted,
-      conditional.ir,
-      workspaceRoot,
-      args.confidence ?? 0.8,
+    return typedRule(
+      logicModelResult(
+        args,
+        extracted,
+        conditional.ir,
+        workspaceRoot,
+        args.confidence ?? 0.8,
+      ),
     );
   if (conditional?.kind === "unparsed")
-    return unresolvedConditionalResult(
-      args,
-      extracted,
-      conditional.reason,
-      workspaceRoot,
+    return withNotConsulted(
+      await unresolvedConditionalResult(
+        args,
+        extracted,
+        conditional.reason,
+        workspaceRoot,
+      ),
+      await alignmentNotRun(
+        context,
+        "the conditional clause stayed unresolved",
+      ),
     );
   const claimKey = semanticClaimKey(extracted.statement);
   // A caller-named requirement keeps its id: the strict write set updates it
@@ -753,20 +857,23 @@ export async function handleKbModelRequirement(
         }
       : {}),
   };
-  return {
-    content: [
-      {
-        type: "text",
-        text: migrationWarning
-          ? `${strictSummary} Migration warning included.`
-          : strictSummary,
-      },
-    ],
-    structuredContent,
-    applyPlan,
-    writeSet,
-    migrationWarning,
-  };
+  return withNotConsulted(
+    {
+      content: [
+        {
+          type: "text",
+          text: migrationWarning
+            ? `${strictSummary} Migration warning included.`
+            : strictSummary,
+        },
+      ],
+      structuredContent,
+      applyPlan,
+      writeSet,
+      migrationWarning,
+    },
+    aligned.notConsulted,
+  );
 }
 
 export async function executeModelRequirement(

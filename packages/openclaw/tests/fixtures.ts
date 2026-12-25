@@ -9,6 +9,7 @@ import {
   type FinalizeResult,
   type HookContext,
   type PluginApi,
+  type PromptBuildEvent,
   type PromptResult,
   type SessionEndEvent,
   type ToolResult,
@@ -88,7 +89,7 @@ type Finalize = (
 ) => FinalizeResult | undefined;
 
 type Prompt = (
-  event: unknown,
+  event: PromptBuildEvent,
   context?: HookContext,
 ) => PromptResult | undefined;
 type End = (event: SessionEndEvent, context?: HookContext) => undefined;
@@ -170,8 +171,10 @@ export function gateway(env: NodeJS.ProcessEnv = {}) {
     event: FinalizeEvent = { sessionKey: "agent:main:one" },
     context?: HookContext,
   ) => (hooks.get("before_agent_finalize") as Finalize)(event, context);
-  const prompt = (context: HookContext | undefined = session) =>
-    (hooks.get("before_prompt_build") as Prompt)({}, context);
+  const prompt = (
+    context: HookContext | undefined = session,
+    event: PromptBuildEvent = {},
+  ) => (hooks.get("before_prompt_build") as Prompt)(event, context);
   const endSession = (event: SessionEndEvent, context?: HookContext) =>
     (hooks.get("session_end") as End)(event, context);
 

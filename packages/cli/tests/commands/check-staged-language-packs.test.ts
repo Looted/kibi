@@ -12,8 +12,12 @@ const packages = path.resolve(__dirname, "../../..");
 const PLUGIN = "@getkibi/plugin-treesitter";
 // File, pack language, a first declaration and one added after it.
 const SOURCES = [
+  ["Game.kt", "kotlin", "fun hop() {}", "fun addedKotlin() {}"],
+  ["Game.swift", "swift", "func hop() {}", "func addedSwift() {}"],
   ["game.dart", "dart", "void hop() {}", "void addedDart() {}"],
   ["Game.scala", "scala", "object Game", "object AddedScala"],
+  ["game.lua", "lua", "function hop() end", "function addedLua() end"],
+  ["game.ex", "elixir", "defmodule Hop do end", "defmodule AddedElixir do end"],
 ] as const;
 const FILES = SOURCES.map(([file]) => file).join(" ");
 const pack = (language: string) => `@getkibi/lang-${language}`;
@@ -53,7 +57,7 @@ function pluginProject(root: string): void {
   fs.writeFileSync(path.join(root, ".gitignore"), "node_modules/\n");
 }
 
-describe("kibi check --staged on Dart and Scala files", () => {
+describe("kibi check --staged on Kotlin, Swift, Dart, Scala, Lua and Elixir files", () => {
   let root: string;
   const git = (command: string) =>
     execSync(`git ${command}`, { cwd: root, stdio: "pipe" });
@@ -61,7 +65,7 @@ describe("kibi check --staged on Dart and Scala files", () => {
     for (const [file, , first, added] of SOURCES)
       fs.writeFileSync(
         path.join(root, file),
-        `// ${note}\n${first}\n${withAdded ? `${added}\n` : ""}`,
+        `${/\.lua$/.test(file) ? "--" : /\.ex$/.test(file) ? "#" : "//"} ${note}\n${first}\n${withAdded ? `${added}\n` : ""}`,
       );
     git(`add ${FILES}`);
   };
@@ -144,5 +148,27 @@ describe("kibi check --staged on Dart and Scala files", () => {
       expect(result.output).toContain(
         `[BLOCKS COMMIT] ${added.split(" ")[1]?.replace("()", "")}`,
       );
+  }, 90000);
+
+  test("asks for review of Kotlin context receivers only where they are changed", () => {
+    installPacks();
+    const file = path.join(root, "Receivers.kt");
+    const source = (receiver: string, note: string) =>
+      `context(${receiver})\nfun log() {}\n\n// ${note}\nfun hop() {}\n`;
+    fs.writeFileSync(file, source("Logger", "first"));
+    git("add -A");
+    git('commit -m "receivers"');
+    fs.writeFileSync(file, source("Logger", "second"));
+    git("add Receivers.kt");
+    const away = stagedCheck();
+    expect(away.status).toBe(0);
+    expect(away.output).not.toContain("fall outside every declaration");
+    fs.writeFileSync(file, source("Tracer", "first"));
+    git("add Receivers.kt");
+    const touched = stagedCheck();
+    expect(touched.status).toBe(0);
+    expect(touched.output).toContain(
+      "staged line(s) 1 of Receivers.kt fall outside every declaration",
+    );
   }, 90000);
 });

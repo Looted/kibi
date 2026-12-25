@@ -21,8 +21,12 @@ export const TREE_SITTER_LANGUAGES = {
   bash: { extensions: [".bash", ".sh"], aliases: ["bash"] },
   ruby: { extensions: [".rb"], aliases: ["ruby", "rb"] },
   gdscript: { extensions: [".gd"], aliases: ["gdscript", "gd"] },
+  kotlin: { extensions: [".kt", ".kts"], aliases: ["kotlin", "kt"] },
+  swift: { extensions: [".swift"], aliases: ["swift"] },
   dart: { extensions: [".dart"], aliases: ["dart"] },
+  lua: { extensions: [".lua"], aliases: ["lua"] },
   scala: { extensions: [".scala", ".sc"], aliases: ["scala"] },
+  elixir: { extensions: [".ex", ".exs"], aliases: ["elixir"] },
   terraform: { extensions: [".tf"], aliases: ["terraform", "tf"] },
   hcl: { extensions: [".hcl"], aliases: ["hcl"] },
   prolog: {

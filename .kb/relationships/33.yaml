@@ -510,3 +510,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-b7665399305e
+  - type: implements
+    from: SYM-requirement-types-model-requirement-result
+    to: REQ-kibi-subject-vocabulary
+    created_at: 2026-12-25T13:24:56.089Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-d9e0ac18f37f
+  - type: covered_by
+    from: SYM-requirement-types-model-requirement-result
+    to: TEST-kibi-vocabulary-convergence-e2e
+    created_at: 2026-12-25T13:24:56.115Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-120c9cb651d6

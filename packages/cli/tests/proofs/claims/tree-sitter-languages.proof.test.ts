@@ -10,7 +10,7 @@ import {
  * The languages the tree-sitter plugin extracts symbols from and the file extensions it claims for some of them. Kibi reads every value itself at ingest, so the certificate is checked against the code.
  */
 
-/** A tree-sitter plugin language shall be python, go, rust, java, csharp, php, c, cpp, bash, ruby, gdscript, dart, scala, prolog, terraform or hcl. */
+/** A tree-sitter plugin language shall be python, go, rust, java, csharp, php, c, cpp, bash, ruby, gdscript, kotlin, swift, dart, lua, scala, elixir, prolog, terraform or hcl. */
 export async function treeSitterLanguageIdsCertificate(): Promise<CodeCertificate> {
   return exhaustiveCertificate({
     testId: "TEST-proof-tree-sitter-language-ids",
@@ -67,7 +67,7 @@ export async function treeSitterRustExtensionsCertificate(): Promise<CodeCertifi
 }
 
 describe("Tree-sitter plugin languages and extensions", () => {
-  test("A tree-sitter plugin language shall be python, go, rust, java, csharp, php, c, cpp, bash, ruby, gdscript, dart, scala, prolog, terraform or hcl", async () => {
+  test("A tree-sitter plugin language shall be python, go, rust, java, csharp, php, c, cpp, bash, ruby, gdscript, kotlin, swift, dart, lua, scala, elixir, prolog, terraform or hcl", async () => {
     writeCodeCertificate(await treeSitterLanguageIdsCertificate());
     expect([...Object.keys(TREE_SITTER_LANGUAGES)].sort()).toEqual([
       "bash",
@@ -75,16 +75,20 @@ describe("Tree-sitter plugin languages and extensions", () => {
       "cpp",
       "csharp",
       "dart",
+      "elixir",
       "gdscript",
       "go",
       "hcl",
       "java",
+      "kotlin",
+      "lua",
       "php",
       "prolog",
       "python",
       "ruby",
       "rust",
       "scala",
+      "swift",
       "terraform",
     ]);
   });

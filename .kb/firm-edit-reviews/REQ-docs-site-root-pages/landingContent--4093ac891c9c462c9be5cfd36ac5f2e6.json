@@ -4,10 +4,10 @@
   "sourceFile": "docs-site/theme.ts",
   "symbol": "landingContent",
   "verdict": "keeps",
-  "note": "Landing text only: the language list also names Dart and Scala; publication, paths, rendering and the link check are unchanged.",
+  "note": "Only the listed language names changed; publishing at the Pages root is untouched.",
   "statementHash": "sha256:bbb72da0341ce2d0d55f3550a2328be8eb13b67264e7eb399fd382270840d469",
-  "codeHash": "sha256:629ed874e0cf5cb73d3f25f920d79f0f995d0a470148a946d37365273c0f805b",
+  "codeHash": "sha256:8848ed4145faca8311d838538c8e452f9a132b7970d09ef3b414afbef88f88ec",
   "startLine": 1487,
   "endLine": 1918,
-  "recordedAt": "2026-12-25T11:22:55.523Z"
+  "recordedAt": "2026-12-25T13:17:01.677Z"
 }

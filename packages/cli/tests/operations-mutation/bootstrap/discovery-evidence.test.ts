@@ -88,7 +88,7 @@ describe("scanEvidence ports", () => {
           "**/Cargo.toml",
           "**/go.mod",
           "**/opencode.json",
-          "**/*.{ts,tsx,mts,cts,js,jsx,mjs,cjs,py,pyi,rb,go,rs,java,kt,swift,php,c,cc,cpp,cxx,h,hh,hpp,hxx,cs,sh,bash,tf,hcl,pl,plt,gd,dart,scala,sc}",
+          "**/*.{ts,tsx,mts,cts,js,jsx,mjs,cjs,py,pyi,rb,go,rs,java,kt,swift,php,c,cc,cpp,cxx,h,hh,hpp,hxx,cs,sh,bash,tf,hcl,pl,plt,gd,kts,dart,lua,scala,sc,ex,exs}",
         ],
         { cwd: ROOT, includeIgnored: true },
       ],

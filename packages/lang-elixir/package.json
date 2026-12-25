@@ -1,0 +1,21 @@
+{
+  "name": "@getkibi/lang-elixir",
+  "version": "1.0.0",
+  "description": "Elixir grammar for @getkibi/plugin-treesitter (tree-sitter-elixir 0.3.5)",
+  "license": "Apache-2.0",
+  "author": "Piotr Franczyk",
+  "homepage": "https://getkibi.dev/",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Looted/kibi.git",
+    "directory": "packages/lang-elixir"
+  },
+  "bugs": {
+    "url": "https://github.com/Looted/kibi/issues"
+  },
+  "keywords": ["kibi", "tree-sitter", "elixir"],
+  "files": ["tree-sitter-elixir.wasm", "README.md", "CHANGELOG.md", "LICENSE"],
+  "publishConfig": {
+    "access": "public"
+  }
+}
