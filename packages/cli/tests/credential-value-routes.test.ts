@@ -57,7 +57,7 @@ describe("the write routes", () => {
       executeRecord({ statement: `Uses ${KEY}` } as never, none),
     );
     expect(error.retry).toEqual(redacted("kb_record"));
-    expect(error.retry?.input).toEqual({ statement: "<redacted>" });
+    expect(error.retry?.input).toEqual({ statement: "Uses <redacted>" });
   });
 
   test.each([
@@ -113,7 +113,7 @@ describe("the write routes", () => {
       executeSupersede({ reason: `Uses ${KEY}` } as never, none),
     );
     expect(error.retry).toEqual(redacted("kb_supersede"));
-    expect(error.retry?.input).toEqual({ reason: "<redacted>" });
+    expect(error.retry?.input).toEqual({ reason: "Uses <redacted>" });
   });
 
   test.each([
@@ -167,7 +167,7 @@ describe("the write routes", () => {
     expect(error.retry).toEqual(redacted("kb_review_firm_edit"));
     expect(error.retry?.input).toEqual({
       dryRun: true,
-      reviews: [{ note: "<redacted>" }],
+      reviews: [{ note: "Uses <redacted>" }],
     });
     expect(error.message).toContain("reviews[0].note");
   });
