@@ -102,6 +102,7 @@ describe("generator headers", () => {
       "// Wraps the generated code; do not modify the public names.\n",
       "# Helpers for generated code. Do not modify generated files; edit these instead.\n",
       'export const MSG = "GENERATED CODE - DO NOT MODIFY";\n',
+      "const url = base; // generated code, do not modify\n",
     ]) {
       expect(hasGeneratedHeader(header)).toBe(false);
     }
@@ -109,6 +110,9 @@ describe("generator headers", () => {
       "\uFEFF// GENERATED CODE - DO NOT MODIFY BY HAND\r\n",
       "/*\n * Generated code. Do not modify.\n */\n",
       "-- generated code, do not modify\n",
+      "## Generated code. Do not modify.\n",
+      "/** Generated code. Do not modify. */\n",
+      ";; Generated code. Do not modify.\n",
     ]) {
       expect(hasGeneratedHeader(header)).toBe(true);
     }
