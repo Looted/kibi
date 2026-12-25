@@ -1,0 +1,91 @@
+--- a/grammar.js
++++ b/grammar.js
+@@ -23,6 +23,8 @@
+ 
+   conflicts: $ => [
+     [$.class_body, $.enum_class_body],
++    [$.inheritance_modifier, $._reserved_identifier],
++    [$.context_parameters, $._reserved_identifier],
+ 
+     [$.binary_expression, $.call_expression],
+     [$.binary_expression, $.in_expression, $.call_expression],
+@@ -393,6 +395,7 @@
+     class_body: $ => seq(
+       '{',
+       repeat(seq($.class_member_declaration, $._class_member_semi)),
++      optional($.class_member_declaration),
+       '}',
+     ),
+ 
+@@ -409,6 +412,7 @@
+       optional(seq(
+         ';',
+         repeat(seq($.class_member_declaration, $._class_member_semi)),
++        optional($.class_member_declaration),
+       )),
+       '}',
+     ),
+@@ -447,7 +451,18 @@
+       $.expression,
+     ),
+ 
++    // `context(logger: Logger)` before a declaration. The names set it apart
++    // from a call of a function named `context`.
++    context_parameters: $ => seq(
++      'context',
++      '(',
++      sep1($.parameter, ','),
++      optional(','),
++      ')',
++    ),
++
+     modifiers: $ => prec.right(repeat1(choice(
++      $.context_parameters,
+       $.annotation,
+       $.class_modifier,
+       $.member_modifier,
+@@ -1051,11 +1066,13 @@
+         'annotation',
+         'constructor',
+         'const',
++        'context',
+         'data',
+         'enum',
+         'expect',
+         'inner',
+         'get',
++        'open',
+         'set',
+         'operator',
+         'value',
+--- a/src/scanner.c
++++ b/src/scanner.c
+@@ -34,6 +34,17 @@
+     return true;
+ }
+ 
++static bool next_is_assignment(TSLexer *lexer) {
++    while (lexer->lookahead == ' ' || lexer->lookahead == '\t') {
++        skip(lexer);
++    }
++    if (lexer->lookahead != '=') {
++        return false;
++    }
++    skip(lexer);
++    return lexer->lookahead != '=';
++}
++
+ static bool scan_words(TSLexer *lexer, const char words[MAX_WORDS][MAX_WORD_SIZE], char scanned_word[16],
+                        uint8_t *index) {
+     if (!scanned_word[0]) {
+@@ -302,6 +313,10 @@
+                     }
+                     return true;
+                 }
++                // `get = x` or `set = x` on its own line assigns to a variable of that name
++                else if ((index == 3 || index == 4) && next_is_assignment(lexer)) {
++                    return true;
++                }
+                 // If `in` was found and this specific external keyword is valid,
+                 // return a semi since it's being used in a range test
+                 else if (index == 1 && valid_symbols[IN]) {

@@ -84,6 +84,7 @@ describe("extension catalog", () => {
     ],
     [".gd", lang("gdscript", "extension")],
     [".dart", lang("dart", "extension")],
+    [".kts", lang("kotlin", "extension")],
     [".sc", lang("scala", "extension")],
     [".scala", lang("scala", "extension")],
     [".kt", lang("kotlin", "extension")],

@@ -200,6 +200,8 @@ jobs:
             packages/lang-bash/*.tgz
             packages/lang-ruby/*.tgz
             packages/lang-gdscript/*.tgz
+            packages/lang-kotlin/*.tgz
+            packages/lang-swift/*.tgz
             packages/lang-dart/*.tgz
             packages/lang-scala/*.tgz
             packages/lang-hcl/*.tgz

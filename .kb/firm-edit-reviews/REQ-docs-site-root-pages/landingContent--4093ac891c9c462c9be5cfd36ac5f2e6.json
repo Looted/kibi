@@ -4,10 +4,10 @@
   "sourceFile": "docs-site/theme.ts",
   "symbol": "landingContent",
   "verdict": "keeps",
-  "note": "One sentence of the landing page now lists two more languages; where and how the site is published and built is unchanged.",
+  "note": "Only the landing page sentence that lists the languages gains Kotlin and Swift; publishing, rendering and link checks are unchanged.",
   "statementHash": "sha256:bbb72da0341ce2d0d55f3550a2328be8eb13b67264e7eb399fd382270840d469",
-  "codeHash": "sha256:a025b7b0f8aa5961f26538e8ba42f0a9aa1852b803f0c205d6ae88ac1b923084",
+  "codeHash": "sha256:34bd3feb7ca3ea87191a9ac25a2b43f15cc8b672d943144f48aa23088945365b",
   "startLine": 1487,
   "endLine": 1918,
-  "recordedAt": "2026-12-25T09:17:09.852Z"
+  "recordedAt": "2026-12-25T10:29:24.418Z"
 }

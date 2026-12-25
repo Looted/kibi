@@ -134,6 +134,8 @@ const CONTAINER_NODE_TYPES: Readonly<
   ruby: new Set(["module", "class"]),
   gdscript: new Set(["class_definition"]),
   // Scoped by declarations.ts.
+  kotlin: new Set(),
+  swift: new Set(),
   dart: new Set(),
   scala: new Set(),
   c: new Set(),
@@ -147,6 +149,8 @@ const SIGNATURE_IDENTITY_LANGUAGES: ReadonlySet<TreeSitterLanguage> = new Set([
   "java",
   "csharp",
   "cpp",
+  "kotlin",
+  "swift",
   "scala",
 ]);
 
@@ -1466,6 +1470,41 @@ function gdscriptNameCutShort(content: string, definitionNode: Node): boolean {
   });
 }
 
+const WORD_CHARACTER = /[\p{L}\p{M}\p{N}\p{Pc}\u00B7\u200C\u200D]/u;
+const WHOLE_NAME_LANGUAGES: ReadonlySet<TreeSitterLanguage> = new Set([
+  "kotlin",
+  "swift",
+]);
+
+/** True where `left` and `right` are two halves of one word. */
+function splitsWord(content: string, index: number): boolean {
+  const left = [...content.slice(Math.max(0, index - 2), index)].at(-1) ?? "";
+  const right = String.fromCodePoint(content.codePointAt(index) ?? 0);
+  return WORD_CHARACTER.test(left) && WORD_CHARACTER.test(right);
+}
+
+/**
+ * A grammar that knows fewer letters than a source file holds ends a name in the
+ * middle of a word and reports no error, so the name is checked against the text.
+ */
+function nameCutShort(
+  content: string,
+  candidate: DefinitionCandidate,
+): boolean {
+  const names = [
+    candidate.nameNode,
+    ...[candidate.definitionNode, ...ancestorsOf(candidate.definitionNode)].map(
+      (node) => node.childForFieldName("name"),
+    ),
+  ];
+  return names.some(
+    (name) =>
+      name !== null &&
+      (splitsWord(content, name.startIndex) ||
+        splitsWord(content, name.endIndex)),
+  );
+}
+
 /** `add_user_signal(...)` or `self.add_user_signal(...)`; another object's signals are not this file's. */
 function addsUserSignalToSelf(node: Node): boolean {
   if (namedChildren(node)[0]?.text !== "add_user_signal") return false;
@@ -1662,6 +1701,33 @@ function dynamicOmissions(
         );
       }
     }
+  } else if (language === "kotlin") {
+    for (const node of nodes) {
+      if (
+        node.type === "call_expression" &&
+        node.namedChild(0)?.text === "context" &&
+        isAmongDeclarations(node)
+      ) {
+        add(
+          node,
+          "TREESITTER_DECLARATION_PARSE_ERROR",
+          "A context receiver list is read as a call, so the declaration it precedes may be missing.",
+          "context-receivers-unread",
+        );
+      }
+    }
+  } else if (language === "swift") {
+    for (const node of nodes) {
+      // `#if`, `#elseif` and `#else` open a branch; `#endif` closes them.
+      if (node.type === "directive" && /^#(?:if|else)/.test(node.text)) {
+        add(
+          node,
+          "TREESITTER_PREPROCESSOR_CONDITION_UNRESOLVED",
+          "Conditional compilation is not evaluated; branch declarations may be mutually exclusive.",
+          "conditional-compilation-unresolved",
+        );
+      }
+    }
   } else if (language === "php") {
     for (const node of nodes) {
       if (
@@ -1692,6 +1758,19 @@ function dynamicOmissions(
     }
   }
   return omissions;
+}
+
+/** Whether a Kotlin expression stands where a declaration would. */
+function isAmongDeclarations(node: Node): boolean {
+  let parent = node.parent;
+  while (
+    parent !== null &&
+    ["assignment", "call_expression", "infix_expression"].includes(parent.type)
+  )
+    parent = parent.parent;
+  return ["source_file", "class_body", "enum_class_body"].includes(
+    parent?.type ?? "",
+  );
 }
 
 function collapseExactCDeclarations(
@@ -1838,7 +1917,8 @@ function analyzeInput(
       candidate.definitionNode.hasError ||
       candidate.definitionNode.isMissing ||
       (language === "gdscript" &&
-        gdscriptNameCutShort(content, candidate.definitionNode))
+        gdscriptNameCutShort(content, candidate.definitionNode)) ||
+      (WHOLE_NAME_LANGUAGES.has(language) && nameCutShort(content, candidate))
     ) {
       omissions.push({
         node: candidate.definitionNode,

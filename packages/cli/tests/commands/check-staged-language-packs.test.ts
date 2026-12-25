@@ -12,6 +12,8 @@ const packages = path.resolve(__dirname, "../../..");
 const PLUGIN = "@getkibi/plugin-treesitter";
 // File, pack language, a first declaration and one added after it.
 const SOURCES = [
+  ["Game.kt", "kotlin", "fun hop() {}", "fun addedKotlin() {}"],
+  ["Game.swift", "swift", "func hop() {}", "func addedSwift() {}"],
   ["game.dart", "dart", "void hop() {}", "void addedDart() {}"],
   ["Game.scala", "scala", "object Game", "object AddedScala"],
 ] as const;
@@ -53,7 +55,7 @@ function pluginProject(root: string): void {
   fs.writeFileSync(path.join(root, ".gitignore"), "node_modules/\n");
 }
 
-describe("kibi check --staged on Dart and Scala files", () => {
+describe("kibi check --staged on Kotlin, Swift, Dart and Scala files", () => {
   let root: string;
   const git = (command: string) =>
     execSync(`git ${command}`, { cwd: root, stdio: "pipe" });

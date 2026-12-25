@@ -45,6 +45,30 @@
       ]
     },
     {
+      "name": "tree-sitter-swift",
+      "SPDXID": "SPDXRef-treesitterswift-074",
+      "versionInfo": "0.7.4",
+      "downloadLocation": "https://static.crates.io/crates/tree-sitter-swift/tree-sitter-swift-0.7.4.crate",
+      "filesAnalyzed": false,
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "NOASSERTION",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "2688c06564afa397313e0db17d140a73e2c6a47f3884794614246167c9dd5dfd"
+        }
+      ],
+      "comment": "Source of the grammar in @getkibi/lang-swift, taken from crates.io rather than npm.",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:cargo/tree-sitter-swift@0.7.4"
+        }
+      ]
+    },
+    {
       "name": "tree-sitter-dart",
       "SPDXID": "SPDXRef-treesitterdart-030",
       "versionInfo": "0.3.0",
@@ -158,6 +182,16 @@
       "spdxElementId": "SPDXRef-KibiPluginTreeSitter",
       "relationshipType": "CONTAINS",
       "relatedSpdxElement": "SPDXRef-treesittergdscript-610"
+    },
+    {
+      "spdxElementId": "SPDXRef-KibiPluginTreeSitter",
+      "relationshipType": "CONTAINS",
+      "relatedSpdxElement": "SPDXRef-treesitterkotlin-110"
+    },
+    {
+      "spdxElementId": "SPDXRef-KibiPluginTreeSitter",
+      "relationshipType": "CONTAINS",
+      "relatedSpdxElement": "SPDXRef-treesitterswift-074"
     },
     {
       "spdxElementId": "SPDXRef-KibiPluginTreeSitter",

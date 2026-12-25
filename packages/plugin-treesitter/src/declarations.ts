@@ -26,12 +26,45 @@ export interface Declaration {
 
 type Reader = (node: Node, nameNode: Node) => Declaration | undefined;
 
-function isLocal(node: Node, localTypes: ReadonlySet<string>): boolean {
-  return ancestorsOf(node).some((ancestor) => localTypes.has(ancestor.type));
+/**
+ * Whether a node sits in anything but the node types that declare members, as
+ * any expression, block or function body does.
+ */
+function isLocal(node: Node, declaring: ReadonlySet<string>): boolean {
+  return ancestorsOf(node).some((ancestor) => !declaring.has(ancestor.type));
 }
 
 function childrenOfType(node: Node, ...types: string[]): Node[] {
   return namedChildren(node).filter((child) => types.includes(child.type));
+}
+
+// Read once per parse: a file may hold thousands of declarations side by side,
+// and each one asks about its siblings.
+const siblingTypes = new WeakMap<object, Map<number, ReadonlySet<string>>>();
+
+/** The names of the types declared in `parent`, which a term may share. */
+function typeNamesIn(
+  parent: Node,
+  types: readonly string[],
+): ReadonlySet<string> {
+  let byParent = siblingTypes.get(parent.tree);
+  if (byParent === undefined) {
+    byParent = new Map();
+    siblingTypes.set(parent.tree, byParent);
+  }
+  let names = byParent.get(parent.id);
+  if (names === undefined) {
+    names = new Set(
+      childrenOfType(parent, ...types).map(
+        // A Kotlin `typealias` names itself in the `type` field.
+        (type) =>
+          (type.childForFieldName("name") ?? type.childForFieldName("type"))
+            ?.text ?? "",
+      ),
+    );
+    byParent.set(parent.id, names);
+  }
+  return names;
 }
 
 function hasToken(node: Node, token: string): boolean {
@@ -49,12 +82,288 @@ function memberKind(inType: boolean): SourceSymbolKind {
   return inType ? "property" : "variable";
 }
 
+// Kotlin
+
+const KOTLIN_TYPES = ["class_declaration", "type_alias"];
+
+// What surrounds a Kotlin member. `ERROR` is judged by `readDeclaration`.
+const KOTLIN_DECLARING = new Set([
+  "source_file",
+  "class_declaration",
+  "class_body",
+  "enum_class_body",
+  "enum_entry",
+  "object_declaration",
+  "companion_object",
+  "primary_constructor",
+  "class_parameters",
+  "ERROR",
+]);
+
+const KOTLIN_CONTAINERS = new Set([
+  "class_declaration",
+  "object_declaration",
+  "companion_object",
+  // `A { fun f() }` in an enum: each entry has members of its own.
+  "enum_entry",
+]);
+
+function kotlinContainerName(node: Node): string {
+  if (node.type === "enum_entry")
+    return childrenOfType(node, "identifier")[0]?.text ?? "";
+  return node.childForFieldName("name")?.text ?? "Companion";
+}
+
+function kotlinTypeScopes(node: Node): string[] {
+  return ancestorsOf(node)
+    .filter((ancestor) => KOTLIN_CONTAINERS.has(ancestor.type))
+    .map(kotlinContainerName);
+}
+
+const kotlinPackages = new WeakMap<object, readonly string[]>();
+
+function kotlinPackage(node: Node): readonly string[] {
+  let segments = kotlinPackages.get(node.tree);
+  if (segments === undefined) {
+    const root = ancestorsOf(node)[0] as Node;
+    segments = childrenOfType(root, "package_header").flatMap((header) =>
+      splitQualified(namedChildren(header)[0]?.text ?? ""),
+    );
+    kotlinPackages.set(node.tree, segments);
+  }
+  return segments;
+}
+
+/** `(Type,...)`; every parameter ends with its type. */
+function kotlinSignature(node: Node): string {
+  const types = childrenOfType(node, "function_value_parameters")
+    .flatMap((list) => childrenOfType(list, "parameter"))
+    .map((parameter) =>
+      normalizeTypeText(namedChildren(parameter).at(-1)?.text ?? ""),
+    );
+  return `(${types.join(",")})`;
+}
+
+const readKotlin: Reader = (node, nameNode) => {
+  if (isLocal(node, KOTLIN_DECLARING)) return undefined;
+  const types = kotlinTypeScopes(node);
+  const scopes = [...kotlinPackage(node), ...types];
+  const inType = types.length > 0;
+  if (node.type === "companion_object") {
+    const named = node.childForFieldName("name");
+    return {
+      name: kotlinContainerName(node),
+      kind: "class",
+      scopes,
+      ...(named === null ? {} : { nameNode: named }),
+    };
+  }
+  const name = nameNode.text;
+  if (node.type === "class_declaration") {
+    const isEnum = childrenOfType(node, "modifiers").some((modifiers) =>
+      childrenOfType(modifiers, "class_modifier").some(
+        (modifier) => modifier.text === "enum",
+      ),
+    );
+    const kind = hasToken(node, "interface")
+      ? "interface"
+      : isEnum
+        ? "enum"
+        : "class";
+    return { name, kind, scopes };
+  }
+  if (node.type === "object_declaration")
+    return { name, kind: "class", scopes };
+  if (node.type === "type_alias") return { name, kind: "type", scopes };
+  if (node.type === "class_parameter")
+    return { name, kind: "property", scopes };
+  if (node.type === "secondary_constructor")
+    return { name, kind: "method", scopes, signature: kotlinSignature(node) };
+  if (node.type === "property_declaration") {
+    // `val String.shout`: the receiver type is a child of the property itself.
+    const receiver = childrenOfType(node, "user_type", "nullable_type")[0];
+    // `val Name` beside `class Name`; `$` is the JVM's own marker for a term.
+    const shared =
+      receiver === undefined &&
+      node.parent !== null &&
+      typeNamesIn(node.parent, KOTLIN_TYPES).has(name);
+    return {
+      name,
+      kind: memberKind(inType || receiver !== undefined),
+      ...(shared ? { locatorName: `${name}$` } : {}),
+      scopes:
+        receiver === undefined
+          ? scopes
+          : [...scopes, normalizeTypeText(receiver.text)],
+    };
+  }
+  // `fun Receiver.name()`: the receiver is the type before the dot.
+  const dot = nameNode.previousSibling;
+  return {
+    name,
+    kind: callableKind(inType),
+    scopes:
+      dot?.type === "."
+        ? [...scopes, normalizeTypeText(dot.previousSibling?.text ?? "")]
+        : scopes,
+    signature: kotlinSignature(node),
+  };
+};
+
+// Swift
+
+// What surrounds a Swift member. `ERROR` is judged by `readDeclaration`.
+const SWIFT_DECLARING = new Set([
+  "source_file",
+  "class_declaration",
+  "class_body",
+  "enum_class_body",
+  "protocol_declaration",
+  "protocol_body",
+  "ERROR",
+]);
+
+const SWIFT_CONTAINERS = new Set(["class_declaration", "protocol_declaration"]);
+
+function swiftTypeScopes(node: Node): string[] {
+  return ancestorsOf(node)
+    .filter((ancestor) => SWIFT_CONTAINERS.has(ancestor.type))
+    .flatMap((ancestor) =>
+      splitQualified(ancestor.childForFieldName("name")?.text ?? ""),
+    );
+}
+
+/** The `where` clause of an extension, or "" without one. */
+function swiftConstraint(node: Node): string {
+  const extension =
+    node.childForFieldName("declaration_kind")?.type === "extension";
+  const constraints = extension
+    ? childrenOfType(node, "type_constraints")[0]
+    : undefined;
+  return constraints ? ` ${normalizeTypeText(constraints.text)}` : "";
+}
+
+/** `(label:Type,...)`: Swift overloads differ by argument labels as well. */
+function swiftSignature(node: Node): string {
+  const parameters = childrenOfType(node, "parameter").map((parameter) => {
+    // Without an argument label the parameter's name is the label.
+    const label = (
+      parameter.childForFieldName("external_name") ??
+      childrenOfType(parameter, "simple_identifier")[0]
+    )?.text;
+    const colon = parameter.children.findIndex((child) => child?.type === ":");
+    const type = parameter.children
+      .slice(colon + 1)
+      .map((child) => (child as Node).text)
+      .join(" ");
+    return `${label}:${normalizeTypeText(type)}`;
+  });
+  return `(${parameters.join(",")})`;
+}
+
+/** The `let` or `var` whose pattern binds `name`, as `c` in `let (a, (b, c))`. */
+function swiftPatternOwner(name: Node): Node | undefined {
+  let parent = name.parent;
+  while (parent?.type === "pattern") parent = parent.parent;
+  return parent?.type === "property_declaration" ? parent : undefined;
+}
+
+/**
+ * Members of a constrained extension keep the type's scope, and carry its
+ * `where` clause: two such extensions may each declare a member of one name.
+ */
+const readSwift: Reader = (captured, nameNode) => {
+  // A name nested in a tuple pattern is captured by itself.
+  const node =
+    captured.type === "simple_identifier"
+      ? swiftPatternOwner(captured)
+      : captured;
+  if (node === undefined || isLocal(node, SWIFT_DECLARING)) return undefined;
+  const member = readSwiftMember(node, nameNode);
+  if (member === undefined) return undefined;
+  const declaration =
+    node === captured ? member : { ...member, node, nativeKind: node.type };
+  const constraint = ancestorsOf(node).map(swiftConstraint).join("");
+  if (constraint === "") return declaration;
+  return declaration.signature === undefined
+    ? {
+        ...declaration,
+        locatorName: `${declaration.locatorName ?? declaration.name}${constraint}`,
+      }
+    : { ...declaration, signature: `${declaration.signature}${constraint}` };
+};
+
+const readSwiftMember: Reader = (node, nameNode) => {
+  const scopes = swiftTypeScopes(node);
+  const inType = scopes.length > 0;
+  switch (node.type) {
+    case "class_declaration": {
+      const declarationKind = node.childForFieldName("declaration_kind")?.type;
+      const segments = splitQualified(nameNode.text);
+      const name = segments.at(-1) ?? "";
+      if (declarationKind === "extension") {
+        // An extension declares no new type: its locator must not collide with
+        // the type it extends, and its conformances tell extensions apart.
+        const conformances = childrenOfType(node, "inheritance_specifier").map(
+          (item) => normalizeTypeText(item.text),
+        );
+        const suffix = `${
+          conformances.length === 0 ? "" : `:${conformances.join(",")}`
+        }${swiftConstraint(node)}`;
+        return {
+          name,
+          kind: "class",
+          scopes,
+          locatorName: `extension ${normalizeTypeText(nameNode.text)}${suffix}`,
+        };
+      }
+      return {
+        name,
+        kind: declarationKind === "enum" ? "enum" : "class",
+        scopes: [...scopes, ...segments.slice(0, -1)],
+      };
+    }
+    case "protocol_declaration":
+      return { name: nameNode.text, kind: "interface", scopes };
+    case "typealias_declaration":
+    case "associatedtype_declaration":
+      return { name: nameNode.text, kind: "type", scopes };
+    case "property_declaration":
+    case "protocol_property_declaration":
+      return { name: nameNode.text, kind: memberKind(inType), scopes };
+    case "macro_declaration":
+      return {
+        name: nameNode.text,
+        kind: "function",
+        scopes,
+        signature: swiftSignature(node),
+      };
+    case "init_declaration":
+    case "subscript_declaration":
+      return {
+        name: nameNode.text,
+        kind: "method",
+        scopes,
+        signature: swiftSignature(node),
+      };
+    default: {
+      // `func` is the capture; the name, or operator token, is a field.
+      const name = node.childForFieldName("name");
+      if (name === null) return undefined;
+      return {
+        name: name.text,
+        kind: callableKind(inType),
+        scopes,
+        nameNode: name,
+        signature: swiftSignature(node),
+      };
+    }
+  }
+};
+
 // Dart
 
 // Dart states a local declaration only inside a block.
-const DART_LOCAL = new Set(["block"]);
-
-/** Wrappers that carry a signature's body, annotations and modifiers. */
 const DART_WRAPPERS = new Set([
   "method_signature",
   "method_declaration",
@@ -107,7 +416,8 @@ function dartTypeName(node: Node): string | undefined {
 }
 
 const readDart: Reader = (node, nameNode) => {
-  if (isLocal(node, DART_LOCAL)) return undefined;
+  if (ancestorsOf(node).some((ancestor) => ancestor.type === "block"))
+    return undefined;
   const scopes = ancestorsOf(node).flatMap((ancestor) => {
     const name = dartTypeName(ancestor);
     return name === undefined ? [] : [name];
@@ -228,6 +538,14 @@ const SCALA_CONTAINERS = new Set([
   "full_enum_case",
 ]);
 
+const SCALA_TYPES = [
+  "class_definition",
+  "trait_definition",
+  "enum_definition",
+  // `opaque type Id` is usually paired with `object Id`.
+  "type_definition",
+];
+
 const SCALA_PATTERNS = new Set([
   "tuple_pattern",
   "case_class_pattern",
@@ -246,7 +564,6 @@ interface PackageClause {
 // Read once per parse: a file may hold thousands of declarations side by side,
 // and each one asks about its siblings.
 const fileClauses = new WeakMap<object, readonly PackageClause[]>();
-const siblingTypes = new WeakMap<object, Map<number, ReadonlySet<string>>>();
 
 function clauseSegments(clause: Node): string[] {
   return splitQualified(clause.childForFieldName("name")?.text ?? "");
@@ -279,36 +596,12 @@ function scalaPackage(node: Node): string[] {
   ];
 }
 
-/** The names of the types declared in `parent`, which an object may accompany. */
-function typeNamesIn(parent: Node): ReadonlySet<string> {
-  let byParent = siblingTypes.get(parent.tree);
-  if (byParent === undefined) {
-    byParent = new Map();
-    siblingTypes.set(parent.tree, byParent);
-  }
-  let names = byParent.get(parent.id);
-  if (names === undefined) {
-    names = new Set(
-      childrenOfType(
-        parent,
-        "class_definition",
-        "trait_definition",
-        "enum_definition",
-        // `opaque type Id` is usually paired with `object Id`.
-        "type_definition",
-      ).map((type) => type.childForFieldName("name")?.text as string),
-    );
-    byParent.set(parent.id, names);
-  }
-  return names;
-}
-
 /**
  * A term may share the name of a type beside it, as a companion object does;
  * `$` is the JVM's own marker for it.
  */
 function termLocator(node: Node, name: string): string | undefined {
-  return node.parent !== null && typeNamesIn(node.parent).has(name)
+  return node.parent !== null && typeNamesIn(node.parent, SCALA_TYPES).has(name)
     ? `${name}$`
     : undefined;
 }
@@ -407,9 +700,8 @@ const readScala: Reader = (captured, nameNode) => {
   const node =
     captured.type === "identifier" ? patternOwner(captured) : captured;
   if (node === undefined) return undefined;
+  if (isLocal(node, SCALA_DECLARING)) return undefined;
   const ancestors = ancestorsOf(node);
-  if (ancestors.some((ancestor) => !SCALA_DECLARING.has(ancestor.type)))
-    return undefined;
   const types: string[] = [];
   let extension = false;
   for (const ancestor of ancestors) {
@@ -470,6 +762,8 @@ const readScala: Reader = (captured, nameNode) => {
 };
 
 const READERS = {
+  kotlin: readKotlin,
+  swift: readSwift,
   dart: readDart,
   scala: readScala,
 } satisfies Record<string, Reader>;
