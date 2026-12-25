@@ -1267,7 +1267,8 @@ describe("a refused kb_upsert carries the call to send again", () => {
     const error = await rejection(executeUpsertRequest(input, context, deps()));
     expect(error.retry).toEqual({
       operation: "kb_upsert",
-      reason: RETRY_REASON,
+      reason:
+        "Not ready to send: this input leaves out or replaces values you sent. Put each where it belongs and replace each <placeholder> first.",
       input: {
         ...input,
         implementedBy: [

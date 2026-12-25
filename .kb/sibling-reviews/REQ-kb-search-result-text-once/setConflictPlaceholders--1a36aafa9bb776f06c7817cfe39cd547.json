@@ -6,6 +6,6 @@
   "verdict": "not_applicable",
   "note": "setConflictPlaceholders puts typed placeholders into a refused write's retry: it writes no kb_search row and adds no next action, so nothing it produces can be listed twice",
   "statementHash": "sha256:70a91fc58aa794130bc173de5054af72d679560989168ed6200a16d06a3e2b9e",
-  "codeHash": "sha256:4cd27bc41a163626f0de3fda6b4607f4c7b06096d50b4671421a24d851075658",
-  "recordedAt": "2026-12-23T08:04:47.856Z"
+  "codeHash": "sha256:51fc1f9f5d7a82442f00fad6929dbc0cff16728a204ef626412ffc87e0f82ead",
+  "recordedAt": "2026-12-25T12:15:06.259Z"
 }

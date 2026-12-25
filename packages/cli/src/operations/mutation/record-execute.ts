@@ -860,17 +860,17 @@ export async function executeRecord(
       // A retry that does not carry all that was sent names what it leaves.
       // Only a KbRejection carries a retry, so only one is ever rewritten.
       const refused = error as KbRejection;
-      const leftOut = leftOutOfRetry(
-        { ...normalizedRaw.input, ...normalizedRaw.discarded },
-        refused.retry,
-        refused.message,
-      );
-      if (leftOut === undefined) throw error;
+      const sent = { ...normalizedRaw.input, ...normalizedRaw.discarded };
+      const judged = leftOutOfRetry(sent, refused.retry, refused.message);
+      if (judged.line === undefined && judged.retry === refused.retry)
+        throw error;
       throw new KbRejection(
         refused.code,
-        `${refused.message}\n${leftOut}`,
+        judged.line === undefined
+          ? refused.message
+          : `${refused.message}\n${judged.line}`,
         refused.issues,
-        refused.retry,
+        judged.retry,
       );
     },
   );

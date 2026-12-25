@@ -5,7 +5,6 @@ import Ajv from "ajv";
 import { advertisedFieldSchemaHints } from "./public/operations/advertised-schema.js";
 import { withInputAliases } from "./public/operations/input-aliases.js";
 import {
-  leftOutLine,
   leftOutOfRetry,
   pathName,
   setConflictPlaceholders,
@@ -161,10 +160,10 @@ export function prepareOperationInput(
         : [`Read as the canonical input: ${normalized.applied.join("; ")}.`]),
     ];
     const held = { ...normalized.input, ...normalized.discarded };
-    const leftOut = leftOutOfRetry(held, retryInput, said.join("\n"));
+    const judged = leftOutOfRetry(held, retryInput, said.join("\n"));
     return {
       valid: false,
-      errors: leftOut === undefined ? said : [...said, leftOut],
+      errors: judged.line === undefined ? said : [...said, judged.line],
       issues: [
         ...conflicts.map((conflict) => ({
           rule: INPUT_GIVEN_TWICE,
@@ -176,11 +175,9 @@ export function prepareOperationInput(
         ? {}
         : {
             retryInput,
-            // A value the message already names is still one the retry does
-            // not send.
-            // rationale: no message names a value as this line would.
-            // Stryker disable next-line StringLiteral
-            ...(leftOutLine(held, retryInput, "") === undefined
+            // A field given twice is the caller's to settle, and a value the
+            // message already names is still one the retry does not send.
+            ...(conflicts.length === 0 && !judged.lossy
               ? {}
               : { retryLossy: true }),
           }),

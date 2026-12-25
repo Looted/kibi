@@ -29,7 +29,9 @@ import {
   withReadings,
 } from "../../src/public/operations/input-forms.js";
 import {
+  LOSSY_RETRY_REASON,
   RETRY_MAX_CHARS,
+  RETRY_REASON,
   retryAction,
 } from "../../src/public/operations/input-recovery.js";
 import { normalizeReviewInput } from "../../src/public/operations/review-input.js";
@@ -1417,17 +1419,41 @@ describe("the line for what a retry leaves out", () => {
       expect(result.errors.join(" ")).toContain('surplus = "must"');
   });
 
-  test("nothing is said without a retry that can be offered", () => {
-    expect(leftOutOfRetry({ a: "v" }, undefined, "")).toBeUndefined();
+  test("a retry is judged against all that was sent", () => {
+    const sent = { a: "v" };
+    expect(leftOutOfRetry(sent, undefined, "")).toEqual({
+      retry: undefined,
+      line: undefined,
+      lossy: false,
+    });
+    // Too large to be offered: no line, and still not all that was sent.
     const large = { b: "x".repeat(RETRY_MAX_CHARS) };
-    expect(leftOutOfRetry({ a: "v" }, large, "")).toBeUndefined();
-    expect(
-      leftOutOfRetry(
-        { a: "v" },
-        { operation: "o", input: {}, reason: "r" },
-        "",
-      ),
-    ).toContain('a = "v"');
+    expect(leftOutOfRetry(sent, large, "")).toEqual({
+      retry: large,
+      line: undefined,
+      lossy: true,
+    });
+    const action = (reason: string, input: object = {}) => ({
+      operation: "kb_upsert" as const,
+      input: input as Record<string, unknown>,
+      reason,
+      required: true as const,
+    });
+    const judged = leftOutOfRetry(sent, action(RETRY_REASON), 'a = "v"');
+    expect(judged.line).toBeUndefined();
+    expect(judged.retry.reason).toBe(LOSSY_RETRY_REASON);
+    expect(leftOutOfRetry(sent, action("Why."), "").retry.reason).toBe(
+      `${LOSSY_RETRY_REASON} Why.`,
+    );
+    // Said once, and not at all for a retry that carries everything.
+    for (const retry of [
+      action(`${LOSSY_RETRY_REASON} Why.`),
+      action(RETRY_REASON, { a: "v" }),
+    ])
+      expect(leftOutOfRetry(sent, retry, "").retry).toBe(retry);
+    expect(leftOutOfRetry(sent, action(RETRY_REASON), "").line).toContain(
+      'a = "v"',
+    );
     expect(pathName(["a", "0", "b"])).toBe("a[0].b");
   });
 });

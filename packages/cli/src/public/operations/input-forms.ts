@@ -32,7 +32,12 @@ import type {
   NormalizedInput,
   RetryAction,
 } from "./input-recovery.js";
-import { RETRY_MAX_CHARS, placeholder } from "./input-recovery.js";
+import {
+  LOSSY_RETRY_REASON,
+  RETRY_MAX_CHARS,
+  RETRY_REASON,
+  placeholder,
+} from "./input-recovery.js";
 import { RESULT_BUDGET_CHARS } from "./result-budget.js";
 import type { OperationResult } from "./types.js";
 
@@ -133,13 +138,20 @@ function placeholderLike(value: unknown, name: string): unknown {
   return placeholder(`the one ${name} you mean`);
 }
 
-/** Leave each field given twice for the caller to settle, in `retry`. */
+/**
+ * Leave each field given twice for the caller to settle, in `retry`. Inner
+ * fields first, so a placeholder for a whole list or object covers them. A
+ * placeholder is only put where the retry still holds the field: one the
+ * schema does not take stays out.
+ */
 export function setConflictPlaceholders(
   retry: Record<string, unknown>,
   conflicts: readonly FormConflict[],
 ): void {
-  for (const { path, keep, shape } of conflicts)
-    if (keep !== true)
+  for (const { path, keep, shape } of [...conflicts].sort(
+    (one, other) => other.path.length - one.path.length,
+  ))
+    if (keep !== true && has(retry, path))
       setAt(
         retry,
         path,
@@ -289,8 +301,37 @@ export function differingForms(
 ): FormConflict {
   return {
     path: canonical,
+    given: forms,
     message: `${forms.map(([path]) => pathName(path)).join(" and ")} name the same field with different values: send ${pathName(canonical)} once. Given: ${forms.map(([path, value]) => `${pathName(path)} = ${shownValue(JSON.stringify(value))}`).join("; ")}.`,
   };
+}
+
+/**
+ * The conflicts found under `roots` before their values were read into
+ * `canonical`: each moves there with its value, or, where the forms differ
+ * there too, is covered by that conflict's placeholder.
+ */
+function follow(
+  conflicts: FormConflict[],
+  roots: readonly (readonly string[])[],
+  canonical: readonly string[],
+  differs: boolean,
+): void {
+  for (const [index, conflict] of conflicts.entries()) {
+    const root = roots.find((path) =>
+      path.every((segment, at) => conflict.path[at] === segment),
+    );
+    if (root === undefined) continue;
+    const path = [...canonical, ...conflict.path.slice(root.length)];
+    conflicts[index] = {
+      ...conflict,
+      ...(conflict.given === undefined
+        ? {}
+        : differingForms(path, conflict.given)),
+      path,
+      ...(differs ? { keep: true } : {}),
+    };
+  }
 }
 
 /**
@@ -326,9 +367,11 @@ export function readForms(
   others: readonly Form[],
 ): void {
   const { input } = reading;
-  const given = others.filter((form) => has(input, form.path));
+  // A key holding undefined is not sent.
+  const sent = (path: readonly string[]) => valueAt(input, path) !== undefined;
+  const given = others.filter((form) => sent(form.path));
   if (given.length === 0 || !writable(input, canonical)) return;
-  const held = has(input, canonical);
+  const held = sent(canonical);
   const forms: Form[] = [...(held ? [{ path: canonical }] : []), ...given];
   const values = forms.map((form) => {
     const raw = valueAt(input, form.path);
@@ -336,7 +379,14 @@ export function readForms(
   });
   const [value] = values;
   const names = forms.map((form) => pathName(form.path));
-  if (values.some((other) => !isDeepStrictEqual(other, value))) {
+  const differs = values.some((other) => !isDeepStrictEqual(other, value));
+  follow(
+    reading.conflicts,
+    forms.map((form) => form.path),
+    canonical,
+    differs,
+  );
+  if (differs) {
     reading.conflicts.push({
       ...differingForms(
         canonical,
@@ -697,20 +747,43 @@ export function leftOutLine(
 }
 
 /**
- * The line for a refusal that carries `retry`, or undefined when it carries
- * none or one too large to be offered.
+ * A refusal's retry judged against all that was sent, however it was built.
+ * `line` is what the refusal adds: each value the retry does not carry and
+ * `message` does not name, unless there is no retry or one too large to be
+ * offered. `lossy` says the retry does not carry every value sent; an action
+ * that is lossy says so in its reason.
  */
-export function leftOutOfRetry(
+export function leftOutOfRetry<
+  Retry extends RetryAction | Readonly<Record<string, unknown>> | undefined,
+>(
   sent: Readonly<Record<string, unknown>>,
-  retry: RetryAction | Readonly<Record<string, unknown>> | undefined,
+  retry: Retry,
   message: string,
-): string | undefined {
-  if (retry === undefined) return undefined;
-  const input =
+): { retry: Retry; line: string | undefined; lossy: boolean } {
+  if (retry === undefined) return { retry, line: undefined, lossy: false };
+  const action =
     "operation" in retry && "input" in retry
-      ? (retry.input as Readonly<Record<string, unknown>>)
-      : (retry as Readonly<Record<string, unknown>>);
-  return JSON.stringify(input).length > RETRY_MAX_CHARS
-    ? undefined
-    : leftOutLine(sent, input, message);
+      ? (retry as unknown as RetryAction)
+      : undefined;
+  const input = (action?.input ?? retry) as Readonly<Record<string, unknown>>;
+  const lossy = leftOutLine(sent, input, "") !== undefined;
+  return {
+    retry:
+      lossy &&
+      action !== undefined &&
+      !action.reason.startsWith(LOSSY_RETRY_REASON)
+        ? ({
+            ...action,
+            reason:
+              action.reason === RETRY_REASON
+                ? LOSSY_RETRY_REASON
+                : `${LOSSY_RETRY_REASON} ${action.reason}`,
+          } as Retry)
+        : retry,
+    line:
+      JSON.stringify(input).length > RETRY_MAX_CHARS
+        ? undefined
+        : leftOutLine(sent, input, message),
+    lossy,
+  };
 }

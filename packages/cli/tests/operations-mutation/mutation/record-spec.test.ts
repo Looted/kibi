@@ -43,9 +43,6 @@ describe("kb_record's input contract", () => {
 
   test("an alias that disagrees with the canonical field is refused as before", () => {
     for (const [extra, field] of [
-      [{ rationale: "Other." }, "rationale"],
-      [{ origin: { ref: "other words" } }, "origin"],
-      [{ origin: { kind: "agent" } }, "origin"],
       [{ firmness: "default" }, "firmness"],
       [{ type: "fact" }, "type"],
     ] as const) {
@@ -55,6 +52,22 @@ describe("kb_record's input contract", () => {
       expect(result.errors.join(" ")).toContain(
         `additional properties: ${field}`,
       );
+    }
+  });
+
+  test("another name with a different value is refused, naming both", () => {
+    for (const [extra, names] of [
+      [{ rationale: "Other." }, "why and rationale"],
+      [{ origin: { ref: "other words" } }, "quote and origin.ref"],
+      [{ origin: { kind: "agent" } }, "saidBy and origin.kind"],
+    ] as const) {
+      const result = prepare({ ...CANONICAL, quote: "words", ...extra });
+      expect(result.valid).toBe(false);
+      if (result.valid) throw new Error("expected a refusal");
+      expect(result.errors.join(" ")).toContain(
+        `${names} name the same field with different values`,
+      );
+      expect(result.retryLossy).toBe(true);
     }
   });
 

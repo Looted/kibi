@@ -4,10 +4,10 @@
   "sourceFile": "packages/cli/src/operations/mutation/implemented-by.ts",
   "symbol": "withDryRunRetry",
   "verdict": "keeps",
-  "note": "A dry run of an invalid input still lists the same corrected call, with fixes applied and placeholders, as its next action; only the text searched for values already named changed, from the serialized result to its strings, so no failing field or retry value is affected.",
+  "note": "A dry run of an invalid input still lists the corrected call with fixes and placeholders as its next action; its reason also says not ready when a sent value is replaced.",
   "statementHash": "sha256:fcb4e7e59e607a64640bed260d2f105074d1c19a0c24bdee8b26429ebbc62cb2",
-  "codeHash": "sha256:6f0e66cc6237e2a689fd179616a7c11bec02afd0e5247c1bbc22d4f112d6c4c0",
-  "startLine": 757,
-  "endLine": 805,
-  "recordedAt": "2026-12-22T19:40:09.329Z"
+  "codeHash": "sha256:a8c9166dd2072d7b37ff180b8bfd8d7f76c4f673eb18bed0b78f6bcba26de489",
+  "startLine": 760,
+  "endLine": 800,
+  "recordedAt": "2026-12-25T12:15:36.751Z"
 }

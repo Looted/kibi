@@ -26,6 +26,7 @@ import path from "node:path";
 
 import { loadOperationSpec } from "../../src/cli-operation-loader.js";
 import { executeOperation } from "../../src/cli-protocol.js";
+import { prepareOperationInput } from "../../src/cli-validate.js";
 import type { OperationName } from "../../src/public/operations/types.js";
 import { createCliRuntime } from "../../src/runtime/cli-runtime.js";
 
@@ -673,4 +674,577 @@ describe("no sent value disappears", () => {
     },
     CASES * 5_000,
   );
+});
+
+/**
+ * One field sent under two spellings with two values: every pair of places a
+ * field can be written, for every operation that reads more than one.
+ */
+
+/** One way to write a field: the path, and how it writes each of the values. */
+type Spelling = readonly [string, (readonly [unknown, unknown])?];
+
+type Group = Readonly<{
+  operation: OperationName;
+  what: string;
+  base: Input;
+  values: readonly [unknown, unknown];
+  spellings: readonly Spelling[];
+}>;
+
+const spelled = (paths: string) =>
+  paths.split(" ").map((path): Spelling => [path]);
+
+function groupsOf(
+  operation: OperationName,
+  base: Input,
+  rows: ReadonlyArray<
+    readonly [string, readonly [unknown, unknown], (readonly Spelling[])?]
+  >,
+): Group[] {
+  return rows.map(([what, values, spellings]) => ({
+    operation,
+    what,
+    base,
+    values,
+    spellings: spellings ?? spelled(what),
+  }));
+}
+
+const words = (name: string): [string, string] => [`${name} a`, `${name} b`];
+const LOCATION = { symbol: "expireKey" };
+const lists = (key: "file" | "sourceFile") => [
+  [{ [key]: "src/a.ts", symbol: "expireKey" }],
+  [{ [key]: "src/b.ts", symbol: "expireKey" }],
+];
+const FILES: [string, string] = ["src/a.ts", "src/b.ts"];
+const fileNames = (list: string) =>
+  spelled(`${list}.0.file ${list}.0.sourceFile ${list}.0.path`);
+
+/** kb_record's saidBy and quote beside the origin that stores them. */
+const statedBy = (beside: readonly string[]): Spelling[] => [
+  ...beside.map((path): Spelling => [path]),
+  [
+    beside[0]?.startsWith("properties")
+      ? "properties.origin.kind"
+      : "origin.kind",
+    ["human", "agent"],
+  ],
+];
+
+function upsertGroups(operation: OperationName): Group[] {
+  const req = {
+    type: "req",
+    id: "REQ-s",
+    properties: { title: "Title", status: "open" },
+    why: "Asked for.",
+  };
+  const fact = {
+    type: "fact",
+    id: "FACT-s",
+    properties: {
+      title: "Title",
+      status: "active",
+      fact_kind: "property_value",
+      subject_key: "api.keys",
+      property_key: "lifetime",
+      operator: "eq",
+      value_type: "string",
+      value_string: "x",
+    },
+  };
+  const symbol = {
+    type: "symbol",
+    id: "SYM-s",
+    properties: { title: "helper", status: "active" },
+  };
+  const planned = {
+    type: "fact",
+    id: "FACT-sp",
+    properties: {
+      title: "Planned",
+      status: "active",
+      fact_kind: "observation",
+    },
+  };
+  const beside = (name: string) => spelled(`${name} properties.${name}`);
+  const review = { with: "REQ-key-expiry", separated_by: ["a"] };
+  return [
+    ...groupsOf(operation, req, [
+      ["title", words("title"), beside("title")],
+      ["status", ["open", "deprecated"], beside("status")],
+      [
+        "statement",
+        words("statement"),
+        spelled(
+          "statement semantic_text properties.statement properties.semantic_text",
+        ),
+      ],
+      [
+        "restsOn",
+        [["one a"], ["one b"]],
+        spelled("restsOn rests_on properties.restsOn properties.rests_on"),
+      ],
+      ["body", words("body"), spelled("document.body body properties.body")],
+      ["document", words("prose"), spelled("document properties.document")],
+      [
+        "saidBy",
+        ["user", "agent"],
+        statedBy(["saidBy"]).map(
+          ([path, values]): Spelling => [
+            path === "origin.kind" ? "properties.origin.kind" : path,
+            values,
+          ],
+        ),
+      ],
+      ["dropsReason", words("drops"), spelled("dropsReason drops_reason")],
+      [
+        "implementedBy",
+        lists("sourceFile") as [unknown, unknown],
+        spelled("implementedBy code"),
+      ],
+    ]),
+    ...groupsOf(
+      operation,
+      { ...req, properties: { ...req.properties, saidBy: "user" } },
+      [
+        [
+          "quote",
+          words("quote"),
+          spelled("quote properties.quote properties.origin.ref"),
+        ],
+      ],
+    ),
+    ...groupsOf(operation, { ...req, implementedBy: [LOCATION] }, [
+      ["implementedBy files", FILES, fileNames("implementedBy")],
+    ]),
+    ...groupsOf(operation, { ...req, code: [LOCATION] }, [
+      ["code files", FILES, fileNames("code")],
+    ]),
+    ...groupsOf(
+      operation,
+      {
+        ...req,
+        code: [{ ...LOCATION, sourceFile: "src/c.ts" }],
+        implementedBy: [LOCATION],
+      },
+      [["files beside code", FILES, fileNames("implementedBy")]],
+    ),
+    ...groupsOf(
+      operation,
+      {
+        ...req,
+        implementedBy: [{ ...LOCATION, sourceFile: "src/c.ts" }],
+        code: [LOCATION],
+      },
+      [["files beside implementedBy", FILES, fileNames("code")]],
+    ),
+    ...groupsOf(
+      operation,
+      {
+        ...req,
+        relationships: [{ type: "relates_to", from: "REQ-s" }],
+      },
+      [
+        [
+          "relationship end",
+          ["REQ-a", "REQ-b"],
+          spelled("relationships.0.to relationships.0.target"),
+        ],
+      ],
+    ),
+    ...groupsOf(operation, fact, [
+      [
+        "subject_key",
+        ["api.a", "api.b"],
+        spelled(
+          "subject_key subjectKey properties.subject_key properties.subjectKey",
+        ),
+      ],
+      [
+        "value_string",
+        words("value"),
+        spelled(
+          "value_string valueString properties.value_string properties.valueString",
+        ),
+      ],
+    ]),
+    ...groupsOf(operation, symbol, [
+      [
+        "sourceFile",
+        FILES,
+        spelled(
+          "sourceFile file path properties.sourceFile properties.file properties.path",
+        ),
+      ],
+    ]),
+    ...groupsOf(
+      operation,
+      { ...req, properties: { ...req.properties, pair_reviews: [review] } },
+      [
+        [
+          "pair review partner",
+          ["REQ-a", "REQ-b"],
+          spelled(
+            ["with", "partner", "requirementId", "requirement"]
+              .map((name) => `properties.pair_reviews.0.${name}`)
+              .join(" "),
+          ),
+        ],
+        [
+          "pair review separation",
+          [["a"], ["b"]],
+          spelled(
+            "properties.pair_reviews.0.separated_by properties.pair_reviews.0.separatedBy",
+          ),
+        ],
+      ],
+    ),
+    ...groupsOf(operation, { ...req, plannedFacts: [planned] }, [
+      [
+        "planned title",
+        words("planned"),
+        spelled("plannedFacts.0.title plannedFacts.0.properties.title"),
+      ],
+    ]),
+  ];
+}
+
+function recordGroups(): Group[] {
+  const record = {
+    statement: "Sessions must expire after one hour.",
+    why: "Asked for by the owner of the sessions.",
+    saidBy: "user",
+    quote: "sessions expire after an hour",
+    code: [{ file: "src/keys.ts", symbol: "expireKey" }],
+  };
+  return [
+    ...groupsOf("kb_record", record, [
+      ["statement", words("statement"), spelled("statement semantic_text")],
+      ["why", words("why"), spelled("why rationale properties.why")],
+      [
+        "dropsReason",
+        words("drops"),
+        spelled(
+          "dropsReason drops_reason properties.dropsReason properties.drops_reason",
+        ),
+      ],
+      ["test", ["TEST-a", "TEST-b"], spelled("test testId")],
+      ["restsOn", [["one a"], ["one b"]], spelled("restsOn rests_on")],
+      [
+        "code",
+        lists("file") as [unknown, unknown],
+        spelled("code implementedBy"),
+      ],
+      ["code files", FILES, fileNames("code")],
+      ["quote", words("quote"), spelled("quote origin.ref")],
+      ["saidBy", ["user", "agent"], statedBy(["saidBy"])],
+    ]),
+    ...groupsOf(
+      "kb_record",
+      {
+        ...record,
+        implementedBy: [{ ...LOCATION, file: "src/c.ts" }],
+        code: [LOCATION],
+      },
+      [["files beside implementedBy", FILES, fileNames("code")]],
+    ),
+    ...groupsOf(
+      "kb_record",
+      {
+        ...record,
+        code: [{ ...LOCATION, file: "src/c.ts" }],
+        implementedBy: [LOCATION],
+      },
+      [["files beside code", FILES, fileNames("implementedBy")]],
+    ),
+  ];
+}
+
+function supersedeGroups(): Group[] {
+  const supersede = {
+    from: "REQ-key-expiry",
+    to: "REQ-key-expiry-s",
+    statement: "API keys must expire thirty days after they are created.",
+    why: "The security review of this month asked for a shorter lifetime.",
+    origin: { kind: "human", ref: "keys live thirty days" },
+    keep: [{ type: "relates_to", from: "REQ-key-expiry-s" }],
+    plannedFacts: [
+      {
+        type: "fact",
+        id: "FACT-sp",
+        properties: { status: "active", fact_kind: "observation" },
+      },
+    ],
+  };
+  return groupsOf("kb_supersede", supersede, [
+    ["rests_on", [["one a"], ["one b"]], spelled("rests_on restsOn")],
+    ["why", words("why"), spelled("why rationale")],
+    ["dropsReason", words("drops"), spelled("dropsReason drops_reason")],
+    ["statement", words("statement"), spelled("statement semantic_text")],
+    ["saidBy", ["user", "agent"], statedBy(["saidBy"])],
+    ["quote", words("quote"), spelled("quote origin.ref")],
+    ["kept row", ["REQ-a", "REQ-b"], spelled("keep.0.to keep.0.target")],
+    [
+      "planned title",
+      words("planned"),
+      spelled("plannedFacts.0.title plannedFacts.0.properties.title"),
+    ],
+  ]);
+}
+
+function reviewGroups(): Group[] {
+  const entry = { ...keeps, verdict: "changes" };
+  const other = { ...entry, symbol: "other" };
+  const one = { reviews: [entry] };
+  const two = { reviews: [entry, other] };
+  const stagedTwo = {
+    reviews: [
+      { ...entry, staged: true },
+      { ...other, staged: true },
+    ],
+  };
+  const FIELDS: ReadonlyArray<readonly [string, [unknown, unknown]]> = [
+    ["requirementId", ["REQ-a", "REQ-b"]],
+    ["symbol", ["first", "second"]],
+    ["verdict", ["changes", "keeps"]],
+    ["note", words("note")],
+    ["requestQuote", words("quote")],
+    ["conflictQuestion", words("question")],
+    ["statementVersion", ["aaaaaaaa", "bbbbbbbb"]],
+  ];
+  const fileSpellings = (...at: string[]) =>
+    at.flatMap((prefix) =>
+      spelled(`${prefix}sourceFile ${prefix}file ${prefix}path`),
+    );
+  const testSpellings = (...at: string[]) =>
+    at.flatMap((prefix) => spelled(`${prefix}testId ${prefix}test`));
+  const review = (
+    base: Input,
+    what: string,
+    values: [unknown, unknown],
+    spellings: readonly Spelling[],
+  ) => groupsOf("kb_review_firm_edit", base, [[what, values, spellings]]);
+  return [
+    ...FIELDS.flatMap(([field, values]) =>
+      review(one, `one review ${field}`, values, [
+        [field],
+        [`reviews.0.${field}`],
+      ]),
+    ),
+    ...review(one, "one review file", FILES, fileSpellings("", "reviews.0.")),
+    ...review(
+      one,
+      "one review test",
+      ["TEST-a", "TEST-b"],
+      testSpellings("", "reviews.0."),
+    ),
+    ...review(
+      one,
+      "one review staged",
+      [true, false],
+      spelled("staged reviews.0.staged"),
+    ),
+    ...review(entry, "flat file", FILES, fileSpellings("")),
+    ...review(entry, "flat test", ["TEST-a", "TEST-b"], testSpellings("")),
+    ...review(
+      two,
+      "several reviews staged",
+      [true, false],
+      spelled("reviews.0.staged reviews.1.staged"),
+    ),
+    ...review(
+      stagedTwo,
+      "call and review staged",
+      [true, false],
+      spelled("staged reviews.0.staged"),
+    ),
+    ...review(two, "a later review file", FILES, fileSpellings("reviews.1.")),
+    ...review(
+      two,
+      "a later review test",
+      ["TEST-a", "TEST-b"],
+      testSpellings("reviews.1."),
+    ),
+    ...review(two, "flat note beside reviews", words("note"), [
+      ["note"],
+      ["reviews.0.note"],
+    ]),
+    ...review(
+      two,
+      "flat file beside reviews",
+      FILES,
+      fileSpellings("", "reviews.1."),
+    ),
+    ...review(
+      two,
+      "flat test beside reviews",
+      ["TEST-a", "TEST-b"],
+      testSpellings("", "reviews.1."),
+    ),
+    ...review(
+      { reviews: [] },
+      "flat file beside no review",
+      FILES,
+      fileSpellings(""),
+    ),
+  ];
+}
+
+const GROUPS: readonly Group[] = [
+  ...upsertGroups("kb_upsert"),
+  ...upsertGroups("kb_validate_upsert"),
+  ...recordGroups(),
+  ...supersedeGroups(),
+  ...groupsOf(
+    "kb_delete",
+    { relationships: [{ type: "relates_to", from: "REQ-none" }] },
+    [
+      [
+        "relationship end",
+        ["REQ-a", "REQ-b"],
+        spelled("relationships.0.to relationships.0.target"),
+      ],
+    ],
+  ),
+];
+
+function put(input: Input, path: string, value: unknown): void {
+  const segments = path.split(".");
+  let node = input as Record<string, unknown>;
+  for (const [index, segment] of segments.slice(0, -1).entries()) {
+    node[segment] ??= /^\d+$/.test(segments[index + 1] as string) ? [] : {};
+    node = node[segment] as Record<string, unknown>;
+  }
+  node[segments.at(-1) as string] = value;
+}
+
+function drop(input: Input, path: string): void {
+  const segments = path.split(".");
+  let node: unknown = input;
+  for (const segment of segments.slice(0, -1))
+    node = (node as Input | undefined)?.[segment];
+  if (node !== undefined) delete (node as Input)[segments.at(-1) as string];
+}
+
+/** `retry` with each placeholder for a field given twice filled from `from`. */
+function filled(retry: unknown, from: unknown): unknown {
+  if (typeof retry === "string" && retry.startsWith("<the one "))
+    return structuredClone(from);
+  if (Array.isArray(retry))
+    return retry.map((entry, at) =>
+      filled(entry, (from as unknown[] | undefined)?.[at]),
+    );
+  if (retry === null || typeof retry !== "object") return retry;
+  return Object.fromEntries(
+    Object.entries(retry).map(([key, entry]) => [
+      key,
+      filled(entry, (from as Input | undefined)?.[key]),
+    ]),
+  );
+}
+
+/** Retries filled and checked. */
+let accepted = 0;
+
+/** What is wrong with the refusal of `group` written as `first` and `second`. */
+async function problemsOf(
+  group: Group,
+  first: Spelling,
+  second: Spelling,
+): Promise<string[]> {
+  const spec = await loadOperationSpec(group.operation);
+  const sent = structuredClone(group.base) as Input;
+  for (const [path] of group.spellings) drop(sent, path);
+  const written = (spelling: Spelling, which: 0 | 1) =>
+    (spelling[1] ?? group.values)[which];
+  const alone = [
+    [first, 0],
+    [second, 1],
+  ].map(([spelling, which]) => {
+    const input = structuredClone(sent);
+    put(
+      input,
+      (spelling as Spelling)[0],
+      written(spelling as Spelling, which as 0 | 1),
+    );
+    return input;
+  });
+  put(sent, first[0], written(first, 0));
+  put(sent, second[0], written(second, 1));
+  const label = `${group.operation} ${group.what}: ${first[0]} + ${second[0]}`;
+  const before = recorded();
+  const { answer } = await call(group.operation, sent);
+  const problems: string[] = [];
+  const say = (problem: string) =>
+    problems.push(
+      `${label}: ${problem}\n  sent ${JSON.stringify(sent)}\n  ${answer.error?.message}`,
+    );
+  if (recorded() !== before) say("wrote");
+  const prepared = prepareOperationInput(
+    sent,
+    spec.businessInputSchema,
+    spec.inputRecovery,
+  );
+  if (prepared.valid || answer.status === "success") {
+    say("accepted");
+    return problems;
+  }
+  const message = answer.error?.message ?? "";
+  for (const value of [written(first, 0), written(second, 1)]) {
+    const json = JSON.stringify(value);
+    if (
+      typeof value === "boolean"
+        ? !message.includes(`= ${json}`) && !message.includes(`:${json}`)
+        : !message.includes(typeof value === "string" ? value : json) &&
+          !message.includes(JSON.stringify(value).slice(1, -1))
+    )
+      say(`does not name ${json}`);
+  }
+  const { retryInput, retryLossy } = prepared;
+  if (retryInput === undefined) return problems;
+  if (retryLossy !== true) say("is marked ready");
+  for (const input of alone) {
+    // A spelling Kibi refuses by itself cannot fill a retry either.
+    if (
+      !prepareOperationInput(
+        input,
+        spec.businessInputSchema,
+        spec.inputRecovery,
+      ).valid
+    )
+      continue;
+    const marked = JSON.stringify(retryInput).includes("<the one ");
+    if (marked) accepted += 1;
+    const read = spec.inputRecovery?.normalize?.(input).input ?? input;
+    const retried = prepareOperationInput(
+      filled(retryInput, read) as Input,
+      spec.businessInputSchema,
+      spec.inputRecovery,
+    );
+    if (!retried.valid)
+      say(
+        `filled from ${JSON.stringify(input)} is refused: ${retried.errors.join("; ")}\n  retry ${JSON.stringify(retryInput)}`,
+      );
+  }
+  return problems;
+}
+
+describe("one field written twice with two values", () => {
+  test("is refused, never ready, both values named, either one accepted", async () => {
+    const problems: string[] = [];
+    let cases = 0;
+    for (const group of [...GROUPS, ...reviewGroups()])
+      for (const first of group.spellings)
+        for (const second of group.spellings) {
+          if (first === second) continue;
+          cases += 1;
+          problems.push(...(await problemsOf(group, first, second)));
+        }
+    expect(problems.slice(0, 20).join("\n\n")).toBe("");
+    expect(problems).toEqual([]);
+    // Guards against a group list or a filled retry going quietly empty.
+    expect(cases).toBeGreaterThan(400);
+    expect(accepted).toBeGreaterThan(200);
+  }, 1_800_000);
 });

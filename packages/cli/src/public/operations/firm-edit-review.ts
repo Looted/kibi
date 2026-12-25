@@ -1148,16 +1148,15 @@ function reviewsRefusal(
     ),
     ...(unattested.length > 0 ? [unattestedKeepsMessage(unattested)] : []),
   ];
-  const retry = reviewsRetry(input, results, whole);
   const said = parts.join("\n");
-  const leftOut = leftOutOfRetry(
+  const { retry, line } = leftOutOfRetry(
     whole as unknown as Record<string, unknown>,
-    retry,
+    reviewsRetry(input, results, whole),
     said,
   );
   return new KbRejection(
     "VALIDATION_FAILED",
-    leftOut === undefined ? said : `${said}\n${leftOut}`,
+    line === undefined ? said : `${said}\n${line}`,
     [REVIEW_ISSUE],
     retry,
   );

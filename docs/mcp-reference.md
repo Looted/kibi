@@ -1089,9 +1089,11 @@ requirement is the one the canonical input would store.
 - a code entry's `sourceFile` or `path` for `file`. Given beside `file`, or
   beside each other, with one value they are read once and the copies listed;
   different values are refused, naming each.
-- `origin.ref` for `quote` and `rationale` for `why`, when the canonical field
-  is absent. `origin.kind: "human"` without `saidBy` reads as `saidBy: "user"`
-  and `agent` as `agent`; a `firmness` that agrees with `saidBy` is dropped.
+- `origin.ref` for `quote`, and `rationale` or `properties.why` for `why`.
+  `origin.kind: "human"` reads as `saidBy: "user"` and `agent` as `agent`; a
+  `firmness` that agrees with `saidBy` is dropped. Given beside the canonical
+  field with one value they are read once; a different value, or a kind that
+  disagrees with `saidBy`, is refused, naming each.
 - `type: "requirement"`, `title` and `tags` are ignored; Kibi derives them.
 
 An alias that disagrees with the canonical field it maps to is refused as

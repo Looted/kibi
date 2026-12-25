@@ -743,16 +743,15 @@ async function withUpsertRetry(
 ): Promise<unknown> {
   if (!(error instanceof KbRejection) || error.retry !== undefined)
     return error;
-  const action = await upsertRetry(error, input, context, deps);
-  if (action === undefined) return error;
-  const leftOut = leftOutOfRetry(
+  const { retry: action, line } = leftOutOfRetry(
     input as unknown as Record<string, unknown>,
-    action,
+    await upsertRetry(error, input, context, deps),
     error.message,
   );
+  if (action === undefined) return error;
   return new KbRejection(
     error.code,
-    leftOut === undefined ? error.message : `${error.message} ${leftOut}`,
+    line === undefined ? error.message : `${error.message} ${line}`,
     error.issues,
     action,
   );
@@ -776,15 +775,9 @@ export async function withDryRunRetry(
     | undefined;
   if (payload?.valid !== false || payload.rejection === undefined)
     return result;
-  const action = await retryForIssues(
-    payload.rejection.issues,
-    input,
-    context,
-    deps,
-  );
-  const leftOut = leftOutOfRetry(
+  const { retry: action, line } = leftOutOfRetry(
     input as unknown as Record<string, unknown>,
-    action,
+    await retryForIssues(payload.rejection.issues, input, context, deps),
     textsOf([result.content, result.structuredContent]),
   );
   return action === undefined
@@ -798,9 +791,7 @@ export async function withDryRunRetry(
               operation: action.operation,
               input: action.input,
               reason:
-                leftOut === undefined
-                  ? action.reason
-                  : `${action.reason} ${leftOut}`,
+                line === undefined ? action.reason : `${action.reason} ${line}`,
               required: true,
             },
           ],

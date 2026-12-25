@@ -439,8 +439,8 @@ describe("one value given in two forms", () => {
       ],
     };
     await same("kb_record", "record", call, copied, [
-      "properties.why dropped: why says it",
       "rationale dropped: why says it",
+      "properties.why dropped: why says it",
       "code[0].sourceFile dropped: code[0].file says it",
       "code[0].path dropped: code[0].file says it",
       "origin.kind dropped: saidBy says it",

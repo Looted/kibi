@@ -6,6 +6,6 @@
   "verdict": "not_applicable",
   "note": "setConflictPlaceholders puts typed placeholders into a refused write's retry: it serves write inputs and write results, which are never paged or cut to rows",
   "statementHash": "sha256:90030182847392bae6aae4fd1fd77aae332dff54b08154281053f0e49879e4e4",
-  "codeHash": "sha256:4cd27bc41a163626f0de3fda6b4607f4c7b06096d50b4671421a24d851075658",
-  "recordedAt": "2026-12-23T08:04:47.856Z"
+  "codeHash": "sha256:51fc1f9f5d7a82442f00fad6929dbc0cff16728a204ef626412ffc87e0f82ead",
+  "recordedAt": "2026-12-25T12:15:06.259Z"
 }

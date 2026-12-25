@@ -4,10 +4,10 @@
   "sourceFile": "packages/cli/src/public/operations/input-forms.ts",
   "symbol": "setConflictPlaceholders",
   "verdict": "keeps",
-  "note": "Puts a placeholder of the field's type only where the message names both values, and keeps the list a flat review conflicts with",
+  "note": "Puts a placeholder of the field's type where the message names both values and the retry still holds the field, inner fields first.",
   "statementHash": "sha256:ed0ccb107810320ce0129b7ae70c73873cab918c86e1d35cdb986cfee207655a",
-  "codeHash": "sha256:4cd27bc41a163626f0de3fda6b4607f4c7b06096d50b4671421a24d851075658",
-  "startLine": 107,
-  "endLine": 119,
-  "recordedAt": "2026-12-23T08:06:40.708Z"
+  "codeHash": "sha256:51fc1f9f5d7a82442f00fad6929dbc0cff16728a204ef626412ffc87e0f82ead",
+  "startLine": 141,
+  "endLine": 160,
+  "recordedAt": "2026-12-25T12:15:36.751Z"
 }

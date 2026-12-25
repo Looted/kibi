@@ -40,7 +40,9 @@ export type FormConflict = Readonly<{
   path: readonly string[];
   /** Names every form given, with its value. */
   message: string;
-  /** The retry keeps the canonical value as it is. */
+  /** Every form given, with its value: what `message` names. */
+  given?: readonly (readonly [readonly string[], unknown])[];
+  /** The retry gets no placeholder here: it keeps what stands at `path`. */
   keep?: boolean;
   /** The value whose shape the retry's placeholder takes, when not the held one. */
   shape?: unknown;

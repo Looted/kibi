@@ -4,10 +4,11 @@
   "sourceFile": "packages/cli/src/public/operations/input-forms.ts",
   "symbol": "readForms",
   "verdict": "keeps",
-  "note": "Equal forms are read once and listed, differing forms are refused naming each; the conflict now also carries every part any form gave for the retry.",
+  "note": "Equal forms are read once and listed, differing forms are refused naming each; a key holding undefined is not sent.",
   "statementHash": "sha256:13440c47ee63ac0be8d7fd9f1426bb1bf1656f5bc0a2584f260203e0637e9e76",
-  "codeHash": "sha256:c6e5c4090056ac6aa707b94ecdf45e0fd852a77083e7e4b807549511c333e78a",
-  "startLine": 280,
-  "endLine": 321,
-  "recordedAt": "2026-12-23T11:43:37.906Z"
+  "codeHash": "sha256:ac77717fb2c2f1d2d1b7363ee2e06b64a1b1ad139c502ccf9021f48866812fb7",
+  "startLine": 355,
+  "endLine": 405,
+  "codeLines": 50,
+  "recordedAt": "2026-12-25T12:15:36.751Z"
 }

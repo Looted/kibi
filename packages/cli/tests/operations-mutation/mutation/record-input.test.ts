@@ -109,18 +109,24 @@ describe("normalizeRecordInput", () => {
     expect(result.applied).toEqual(["rationale read as why"]);
   });
 
-  test("rationale beside the same why is dropped, beside another why it is left to be refused", () => {
+  test("rationale beside the same why is dropped, beside another why both are named", () => {
     const same = normalize({ rationale: "Audit." });
     expect(same.input).toEqual(BASE);
     expect(same.applied).toEqual(["rationale dropped: why says it"]);
     const conflict = normalize({ rationale: "Other." });
-    expect(conflict.input).toEqual({ ...BASE, rationale: "Other." });
+    expect(conflict.conflicts?.[0]?.message).toBe(
+      'why and rationale name the same field with different values: send why once. Given: why = "Audit."; rationale = "Other.".',
+    );
     expect(conflict.applied).toEqual([]);
-    // An empty rationale is no reason.
+    // A key holding undefined is not sent.
     expect(
-      normalizeRecordInput({ statement: "S.", rationale: " ", saidBy: "agent" })
-        .input,
-    ).toEqual({ statement: "S.", rationale: " ", saidBy: "agent" });
+      normalizeRecordInput({
+        statement: "S.",
+        why: undefined,
+        rationale: "Because.",
+        saidBy: "agent",
+      }).input,
+    ).toEqual({ statement: "S.", why: "Because.", saidBy: "agent" });
   });
 
   test("a reason sent inside properties is read from the top level", () => {
@@ -155,11 +161,11 @@ describe("normalizeRecordInput", () => {
     });
     expect(mixed.applied).toEqual([
       "properties.dropsReason read as dropsReason",
-      "properties.drops_reason dropped: dropsReason says it",
+      "properties.drops_reason dropped: properties.dropsReason says it",
     ]);
   });
 
-  test("a reason in properties beside another at the top level is left to be refused", () => {
+  test("a reason in properties beside another at the top level is named with it", () => {
     const raw = {
       statement: "S.",
       properties: { why: "Other." },
@@ -167,12 +173,19 @@ describe("normalizeRecordInput", () => {
       saidBy: "agent",
     };
     const result = normalizeRecordInput(raw);
-    expect(result.input).toEqual(raw);
-    expect(result.applied).toEqual([]);
+    expect(result.conflicts?.[0]?.message).toBe(
+      'why and properties.why name the same field with different values: send why once. Given: why = "Audit."; properties.why = "Other.".',
+    );
+    // The caller's own object is not changed.
+    expect(raw.properties).toEqual({ why: "Other." });
     // The same reason in both places is said once.
     expect(
       normalizeRecordInput({ ...raw, properties: { why: "Audit." } }).input,
     ).toEqual({ statement: "S.", why: "Audit.", saidBy: "agent" });
+    // An empty properties object is left for the schema.
+    expect(
+      normalizeRecordInput({ ...raw, properties: {} }).input,
+    ).toHaveProperty("properties");
     // properties that is no object is the schema's to refuse.
     expect(normalizeRecordInput({ ...raw, properties: "why" }).input).toEqual({
       ...raw,
@@ -273,7 +286,7 @@ describe("normalizeRecordInput", () => {
     ] as const) {
       const result = normalize({ code: [entry] });
       expect(result.conflicts).toEqual([
-        { path: ["code", "0", "file"], message },
+        { path: ["code", "0", "file"], message, given: expect.any(Array) },
       ]);
       expect(result.applied).toEqual([]);
     }
@@ -340,11 +353,23 @@ describe("normalizeRecordInput", () => {
     ]);
   });
 
-  test("an origin that disagrees with the canonical fields is left for the schema", () => {
+  test("an origin that disagrees with the canonical fields is named with them", () => {
+    for (const [extra, names] of [
+      [{ origin: { kind: "human" } }, "saidBy and origin.kind"],
+      [{ saidBy: "user", origin: { kind: "agent" } }, "saidBy and origin.kind"],
+      [
+        { saidBy: "user", quote: "a", origin: { ref: "b" } },
+        "quote and origin.ref",
+      ],
+    ] as const) {
+      expect(normalize(extra).conflicts?.[0]?.message).toStartWith(
+        `${names} name the same field with different values`,
+      );
+    }
+  });
+
+  test("an origin Kibi cannot read is left for the schema", () => {
     for (const extra of [
-      { origin: { kind: "human" } },
-      { saidBy: "user", origin: { kind: "agent" } },
-      { saidBy: "user", quote: "a", origin: { ref: "b" } },
       { saidBy: "user", origin: { kind: "human", approved_by: "x" } },
       { saidBy: "user", origin: { ref: " " } },
       { saidBy: "user", origin: { kind: "robot" } },
@@ -354,6 +379,7 @@ describe("normalizeRecordInput", () => {
       const result = normalize(extra);
       expect(result.input.origin).toEqual(extra.origin);
       expect(result.applied).toEqual([]);
+      expect(result.conflicts).toBeUndefined();
     }
   });
 

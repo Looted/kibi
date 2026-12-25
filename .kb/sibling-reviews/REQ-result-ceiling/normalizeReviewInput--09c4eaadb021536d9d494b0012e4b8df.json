@@ -6,6 +6,6 @@
   "verdict": "not_applicable",
   "note": "normalizeReviewInput rewrites a flat review, its file spellings and a test sent for testId before kb_review_firm_edit validates: the rule covers list and report reads, and this code only serves write operations and their previews",
   "statementHash": "sha256:a55637e8e4e9963adce06216236ccbb663e28fcd1263211e929e574af4a3bc0f",
-  "codeHash": "sha256:d9ab06989beb36a9db7a1b4f1c9328c7a54e43f2157b21609f0bf2e6fa9f3521",
-  "recordedAt": "2026-12-24T09:15:29.741Z"
+  "codeHash": "sha256:e0a66859cc6315db3f0f23df5e42f1719e53c670859de73977c29b2a7f31afe4",
+  "recordedAt": "2026-12-25T12:15:06.259Z"
 }

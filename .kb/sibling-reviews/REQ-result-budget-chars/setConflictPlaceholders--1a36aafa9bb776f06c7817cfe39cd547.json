@@ -6,6 +6,6 @@
   "verdict": "not_applicable",
   "note": "setConflictPlaceholders puts typed placeholders into a refused write's retry: it shapes a refusal's message or retry, which are not the result's data",
   "statementHash": "sha256:0ebcde24816cec05f2f100334327186caa84f0bfec1727b5cac8a0c6b332d5f2",
-  "codeHash": "sha256:4cd27bc41a163626f0de3fda6b4607f4c7b06096d50b4671421a24d851075658",
-  "recordedAt": "2026-12-23T08:04:47.856Z"
+  "codeHash": "sha256:51fc1f9f5d7a82442f00fad6929dbc0cff16728a204ef626412ffc87e0f82ead",
+  "recordedAt": "2026-12-25T12:15:06.259Z"
 }
