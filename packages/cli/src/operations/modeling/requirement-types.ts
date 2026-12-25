@@ -1,4 +1,5 @@
 import type { LogicRuleIR } from "../../logic/ir.js";
+import type { ProviderNotConsulted } from "../../plugins/provider-consultation.js";
 import type {
   SemanticClaim,
   StrictWriteSet,
@@ -45,6 +46,8 @@ export interface ModelRequirementResult {
     confidence: number;
     extractionMode: "provided" | "heuristic" | "fallback";
     extractionWarnings: string[];
+    /** Activated external providers that gave no answer, and why. */
+    notConsulted?: readonly ProviderNotConsulted[];
     warnings: Array<{
       kind: string;
       message: string;
@@ -52,7 +55,7 @@ export interface ModelRequirementResult {
     }>;
     migrationWarning: string | null;
     /** Subject reuse decision and possible-duplicate review candidates. */
-    vocabularyAlignment?: VocabularyAlignmentOutcome & {
+    vocabularyAlignment?: Omit<VocabularyAlignmentOutcome, "notConsulted"> & {
       readonly reviewPlan: Array<Record<string, unknown>>;
     };
     logic?: {

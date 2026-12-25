@@ -1144,7 +1144,7 @@ describe("doctorCommand capability plugins", () => {
     const check = namedCheck(payload, "Capability plugins");
     expect(check).toMatchObject({ passed: true, warning: true });
     expect(String(check.remediation)).toContain(
-      "builtin providers answer alone",
+      "built-in providers answer alone",
     );
     expect(check.message).toContain("TYPESAFE_API_KEY=missing");
   });

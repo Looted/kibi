@@ -469,3 +469,52 @@ describe("firm requirement guard", () => {
       expect((await statusOf(name)).status).toBe("ready");
   });
 });
+
+describe("providers that were not consulted", () => {
+  const entries = [{ message: "first skipped" }, { message: "second one" }];
+  const compiled = async (notConsulted?: readonly unknown[]) => {
+    const { outcome } = (await compileScenario({
+      ...SCENARIOS["create a strict property"],
+      advisor: (result: Record<string, unknown>) => ({
+        ...result,
+        stamps: [
+          {
+            pluginId: "p",
+            pluginVersion: "1",
+            capability: "c",
+            mode: "augment",
+            external: true,
+            network: false,
+            metered: false,
+          },
+        ],
+        ...(notConsulted ? { notConsulted } : {}),
+      }),
+    } as never)) as {
+      outcome: {
+        content: { text: string }[];
+        structuredContent: {
+          capabilityPlugins: { notConsulted?: unknown };
+          planHash: string;
+        };
+      };
+    };
+    return {
+      lines: (outcome.content[0]?.text as string).split("\n"),
+      plan: outcome.structuredContent,
+    };
+  };
+
+  test("are listed beside the plan and said, without changing its hash", async () => {
+    const skipped = await compiled(entries);
+    const none = await compiled();
+    expect(skipped.lines.slice(1)).toStrictEqual([
+      "first skipped",
+      "second one",
+    ]);
+    expect(skipped.plan.capabilityPlugins.notConsulted).toStrictEqual(entries);
+    expect(none.lines).toHaveLength(1);
+    expect("notConsulted" in none.plan.capabilityPlugins).toBe(false);
+    expect(skipped.plan.planHash).toBe(none.plan.planHash);
+  });
+});

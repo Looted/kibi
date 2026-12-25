@@ -405,4 +405,37 @@ describe("capability plugins", () => {
       ),
     });
   });
+
+  test("lists and says every provider that was not consulted", async () => {
+    const entries = [{ message: "first skipped" }, { message: "second one" }];
+    const real = orchestration.analyzeSemanticAdvisorInputWithPlugins;
+    const outcome = async (notConsulted?: readonly unknown[]) => {
+      const spy = spyOn(
+        orchestration,
+        "analyzeSemanticAdvisorInputWithPlugins",
+      ).mockImplementation(async (...args: Parameters<typeof real>) => {
+        const result = await real(...args);
+        return {
+          ...result,
+          ...(notConsulted ? { notConsulted } : {}),
+        } as unknown as Awaited<ReturnType<typeof real>>;
+      });
+      spies.push(spy);
+      const result = await withPlugins({});
+      spy.mockRestore();
+      return {
+        lines: (result.content[0]?.text as string).split("\n"),
+        plugins: plugins(result) as { notConsulted?: unknown },
+      };
+    };
+    const skipped = await outcome(entries);
+    expect(skipped.lines.slice(1)).toStrictEqual([
+      "first skipped",
+      "second one",
+    ]);
+    expect(skipped.plugins.notConsulted).toStrictEqual(entries);
+    const none = await outcome();
+    expect(none.lines).toHaveLength(1);
+    expect("notConsulted" in none.plugins).toBe(false);
+  });
 });

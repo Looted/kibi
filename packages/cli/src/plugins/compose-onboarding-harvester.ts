@@ -1,6 +1,7 @@
 import {
   type HarvestOnboardingInput,
   type HarvestOnboardingResult,
+  ONBOARDING_HARVESTER_CAPABILITY_ID,
   ONBOARDING_NO_MATCH_CHOICE,
   type OnboardingHarvesterV1,
   type PluginProviderStamp,
@@ -16,6 +17,11 @@ import {
   allowsExternalOnboardingHarvester,
   filterResolutionForOperation,
 } from "./external-allowlist.js";
+import {
+  type ProviderCalls,
+  type ProviderNotConsulted,
+  notConsultedProviders,
+} from "./provider-consultation.js";
 import type {
   CapabilityModeResolution,
   CapabilityProviderBinding,
@@ -32,6 +38,7 @@ export type ComposedOnboardingHarvestResult = Readonly<{
   }[];
   fallbackUsed: boolean;
   diagnostics: readonly OnboardingHarvesterDiagnostic[];
+  notConsulted: readonly ProviderNotConsulted[];
 }>;
 
 type Attempt =
@@ -47,13 +54,17 @@ const EMPTY_RESULT: HarvestOnboardingResult = {
 async function attemptHarvest(
   binding: CapabilityProviderBinding<OnboardingHarvesterV1>,
   input: HarvestOnboardingInput,
+  calls: ProviderCalls,
 ): Promise<Attempt> {
   try {
     const raw = await binding.capability.harvest(input);
     const validated = validateHarvestOnboardingResult(raw, input);
+    calls.set(binding, null);
     return { ok: true, result: validated };
   } catch (error) {
-    return { ok: false, diagnostic: diagnosticFromError(binding, error) };
+    const diagnostic = diagnosticFromError(binding, error);
+    calls.set(binding, diagnostic);
+    return { ok: false, diagnostic };
   }
 }
 
@@ -117,10 +128,12 @@ export async function composeOnboardingHarvest(
   let fallbackUsed = false;
   let current: HarvestOnboardingResult = EMPTY_RESULT;
 
-  const builtin = await attemptHarvest(resolution.builtin, input);
+  const calls: ProviderCalls = new Map();
+
+  const builtin = await attemptHarvest(resolution.builtin, input, calls);
 
   if (allowExternal && resolution.replace) {
-    const replaced = await attemptHarvest(resolution.replace, input);
+    const replaced = await attemptHarvest(resolution.replace, input, calls);
     if (replaced.ok) {
       current = mergeHarvestResults(
         input,
@@ -189,7 +202,7 @@ export async function composeOnboardingHarvest(
             ? { requirementTargets: input.requirementTargets }
             : {}),
         };
-        const augmented = await attemptHarvest(augment, subsetInput);
+        const augmented = await attemptHarvest(augment, subsetInput, calls);
         if (!augmented.ok) {
           diagnostics.push(augmented.diagnostic);
           continue;
@@ -222,7 +235,7 @@ export async function composeOnboardingHarvest(
 
   if (allowExternal) {
     for (const shadow of resolution.shadow) {
-      const shadowed = await attemptHarvest(shadow, input);
+      const shadowed = await attemptHarvest(shadow, input, calls);
       if (!shadowed.ok) {
         diagnostics.push(shadowed.diagnostic);
         continue;
@@ -241,5 +254,11 @@ export async function composeOnboardingHarvest(
     shadowComparisons,
     fallbackUsed,
     diagnostics,
+    notConsulted: notConsultedProviders(rawResolution, {
+      calls,
+      capability: ONBOARDING_HARVESTER_CAPABILITY_ID,
+      operationName: options.operationName,
+      allowed: allowExternal,
+    }),
   };
 }
