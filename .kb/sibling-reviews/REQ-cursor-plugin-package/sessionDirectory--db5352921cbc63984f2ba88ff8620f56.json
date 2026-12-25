@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-cursor-plugin-package",
+  "sourceFile": "packages/cursor/src/agent-plugin-mcp-launcher.ts",
+  "symbol": "sessionDirectory",
+  "verdict": "not_applicable",
+  "note": "This rule describes the .cursor-plugin build and its launcher; this code only affects the portable agent-plugin artifact.",
+  "statementHash": "sha256:763cb63d1518a49fe3c72a4fbd0f68e7e49a56fe49996637a0fddbb02689f7d2",
+  "codeHash": "sha256:9b129d5eec29c924145624f6ff94a98c3d11567a8a093f91baf6844d39523d0e",
+  "recordedAt": "2026-12-25T07:23:29.739Z"
+}

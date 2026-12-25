@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-cursor-worktree-kibi-continuity",
+  "sourceFile": "packages/cursor/scripts/build-agent-plugin.ts",
+  "symbol": "buildAgentPluginMcpJson",
+  "verdict": "not_applicable",
+  "note": "This rule concerns Cursor worktree switches under the Cursor plugin; the portable MCP start changes no surface there.",
+  "statementHash": "sha256:0cb292f7300cdc5d8f32cdcd5d0783f93b25af14a0df5817ef94fe9ba2ab9f3a",
+  "codeHash": "sha256:aa6f12d7ed20e4bdbd24a75add6c95f960d9576a8d61a2c7730efaf379514f98",
+  "recordedAt": "2026-12-25T07:23:29.739Z"
+}

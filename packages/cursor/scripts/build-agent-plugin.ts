@@ -10,14 +10,18 @@
  *   │                          the Cursor and Codex mirrors)
  *   ├── mcp.json             — Agent Plugins stdio MCP server config
  *   ├── hooks.json           — Agent Plugins portable hooks
- *   └── bin/hook-runner.mjs  — the handler, bundled from
- *                              src/agent-plugin-hook-runner.ts
+ *   └── bin/
+ *       ├── hook-runner.mjs        — the handler, bundled from
+ *       │                            src/agent-plugin-hook-runner.ts
+ *       ├── mcp-launcher.mjs       — starts the MCP server, bundled from
+ *       │                            src/agent-plugin-mcp-launcher.ts
+ *       └── kibi-mcp-launcher.cjs  — a copy of kibi-antigravity's launcher
  *
  * The Agent Plugins open standard packages portable Agent Skills, MCP servers
  * and hooks. Cursor-only components (rules, commands, Cursor hooks) stay in
  * the `.cursor-plugin` Cursor Plugin format. The artifact is committed,
- * handler bundle included, so a fresh marketplace clone runs it without a
- * build step.
+ * bundles included, so a fresh marketplace clone runs it without a build
+ * step.
  */
 /**
  * Keep the portable artifact's MCP contract independent from Cursor's host config.
@@ -65,6 +69,8 @@ const AGENT_HOOK_EVENTS = [
 ] as const;
 
 const HOOK_BUNDLE = "bin/hook-runner.mjs";
+const MCP_LAUNCHER_BUNDLE = "bin/mcp-launcher.mjs";
+const MCP_LAUNCHER_CORE = "bin/kibi-mcp-launcher.cjs";
 
 interface PackageJson {
   name?: string;
@@ -211,18 +217,18 @@ function writeSkillsMirror(repoRoot: string, targetRoot: string): void {
   }
 }
 
-function buildAgentPluginMcpJson(): object {
+export function buildAgentPluginMcpJson(): object {
   // The portable Agent Plugin has different host semantics from Cursor's
-  // published plugin. Keep its existing project-level npx contract separate
-  // from the Cursor plugin-installation launcher; changing packages/cursor/
-  // mcp.json must never rewrite this artifact.
+  // published plugin: changing packages/cursor/mcp.json must never rewrite
+  // this artifact. A client starts the server in the plugin's folder, where
+  // `npx` finds no project package, so the bundled launcher finds the project.
   return {
     $schema: AGENT_MCP_SCHEMA,
     mcpServers: {
       kibi: {
         type: "stdio",
-        command: "npx",
-        args: ["--no-install", "kibi-mcp"],
+        command: "node",
+        args: [`\${PLUGIN_ROOT}/${MCP_LAUNCHER_BUNDLE}`],
       },
     },
   };
@@ -244,18 +250,18 @@ function buildAgentPluginHooksJson(): object {
 }
 
 /**
- * Bundle the hook handler with @getkibi/agent-core inlined, so the committed
+ * Bundle one entrypoint with @getkibi/agent-core inlined, so the committed
  * artifact runs with no node_modules. Bun runs from the package directory, so
  * the paths in the bundle's comments do not depend on where the build started.
  */
-export function buildAgentPluginHookBundle(targetRoot: string): void {
+function bundleEntry(source: string, outfile: string, what: string): void {
   const packageRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
   const result = spawnSync(
     process.execPath,
     [
       "build",
-      "src/agent-plugin-hook-runner.ts",
-      `--outfile=${join(resolve(targetRoot), HOOK_BUNDLE)}`,
+      source,
+      `--outfile=${outfile}`,
       "--target=node",
       "--format=esm",
       "--packages=bundle",
@@ -263,8 +269,34 @@ export function buildAgentPluginHookBundle(targetRoot: string): void {
     { cwd: packageRoot, encoding: "utf8" },
   );
   if (result.status !== 0) {
-    throw new Error(`Bun build of the hook handler failed: ${result.stderr}`);
+    throw new Error(`Bun build of ${what} failed: ${result.stderr}`);
   }
+}
+
+export function buildAgentPluginHookBundle(targetRoot: string): void {
+  bundleEntry(
+    "src/agent-plugin-hook-runner.ts",
+    join(resolve(targetRoot), HOOK_BUNDLE),
+    "the hook handler",
+  );
+}
+
+/** The MCP launcher bundle and the launcher it loads, copied as written. */
+export function buildAgentPluginMcpLauncher(
+  repoRoot: string,
+  targetRoot: string,
+): void {
+  bundleEntry(
+    "src/agent-plugin-mcp-launcher.ts",
+    join(resolve(targetRoot), MCP_LAUNCHER_BUNDLE),
+    "the MCP launcher",
+  );
+  writeFileSync(
+    join(targetRoot, MCP_LAUNCHER_CORE),
+    readFileSync(
+      resolve(repoRoot, "packages/antigravity/bin/mcp-launcher.cjs"),
+    ),
+  );
 }
 
 export function repositoryUrl(packageJson: PackageJson): string {
@@ -319,6 +351,7 @@ export function buildAgentPluginUnlocked(
     formatAgentJsonDocument(buildAgentPluginHooksJson()),
   );
   buildAgentPluginHookBundle(resolvedTarget);
+  buildAgentPluginMcpLauncher(repoRoot, resolvedTarget);
 
   return resolvedTarget;
 }
@@ -367,6 +400,5 @@ export {
   AGENT_PLUGIN_SCHEMA,
   EXPECTED_SKILL_IDS,
   agentPluginRoot,
-  buildAgentPluginMcpJson,
   canonicalSkillsDir,
 };

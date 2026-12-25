@@ -121,7 +121,7 @@ Manual MCP fallback (no plugin install required):
 agent-plugin/
 ├── plugin.json   # agent-plugins.org/schemas/1.1.0/plugin.schema.json
 ├── skills/       # canonical Kibi Agent Skills (kibi-usage, kibi-bootstrap, ...)
-├── mcp.json      # agent-plugins.org/schemas/1.1.0/mcp.schema.json (stdio kibi-mcp)
+├── mcp.json      # agent-plugins.org/schemas/1.1.0/mcp.schema.json (stdio, bin/mcp-launcher.mjs)
 ├── hooks.json    # agent-plugins.org/schemas/1.1.0/hooks.schema.json
 └── bin/          # hook-runner.mjs, the self-contained hook handler
 ```

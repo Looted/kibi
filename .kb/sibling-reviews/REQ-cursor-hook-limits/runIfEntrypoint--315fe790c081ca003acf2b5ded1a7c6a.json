@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-cursor-hook-limits",
+  "sourceFile": "packages/cursor/src/agent-plugin-mcp-launcher.ts",
+  "symbol": "runIfEntrypoint",
+  "verdict": "not_applicable",
+  "note": "This rule limits hooks; this code starts the MCP server and is no hook, writing nothing under .kb.",
+  "statementHash": "sha256:f6012ce373b690aace0e881238806553fab40a752dae12a4b5fa7346496f45b8",
+  "codeHash": "sha256:ff108e7e87ca9b40a7ac91c115f1975f9caacee9b6a98b86d1726810e13e1fc7",
+  "recordedAt": "2026-12-25T07:23:29.739Z"
+}

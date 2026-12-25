@@ -14,6 +14,7 @@ import {
   agentPluginRoot,
   assertCanonicalSourceComplete,
   buildAgentPluginHookBundle,
+  buildAgentPluginMcpLauncher,
   buildAgentPluginUnlocked,
   buildPluginManifest,
   formatAgentJson,
@@ -73,8 +74,10 @@ describe("kibi-cursor portable Agent Plugin artifact", () => {
     expect(existsSync(path.join(artifactRoot, "plugin.json"))).toBe(true);
     expect(existsSync(path.join(artifactRoot, "mcp.json"))).toBe(true);
     expect(existsSync(path.join(artifactRoot, "hooks.json"))).toBe(true);
-    expect(readdirSync(path.join(artifactRoot, "bin"))).toEqual([
+    expect(readdirSync(path.join(artifactRoot, "bin")).sort()).toEqual([
       "hook-runner.mjs",
+      "kibi-mcp-launcher.cjs",
+      "mcp-launcher.mjs",
     ]);
     expect(statSync(path.join(artifactRoot, "skills")).isDirectory()).toBe(
       true,
@@ -144,8 +147,10 @@ describe("kibi-cursor portable Agent Plugin artifact", () => {
     const server = mcp.mcpServers?.kibi;
     expect(server).toBeTruthy();
     expect(server?.type).toBe("stdio");
-    expect(server?.command).toBe("npx");
-    expect(server?.args).toEqual(["--no-install", "kibi-mcp"]);
+    // The bundled launcher, never `npx`: the client starts it in the plugin's
+    // own folder, where npx finds no project package and asks the registry.
+    expect(server?.command).toBe("node");
+    expect(server?.args).toEqual(["${PLUGIN_ROOT}/bin/mcp-launcher.mjs"]);
   });
 
   test("hooks.json conforms to the Agent Plugins 1.1.0 hooks schema", () => {
@@ -171,18 +176,33 @@ describe("kibi-cursor portable Agent Plugin artifact", () => {
     }
   });
 
-  test("the hook bundle imports nothing but Node built-ins", () => {
-    const bundle = readFileSync(
-      path.join(artifactRoot, "bin/hook-runner.mjs"),
-      "utf8",
-    );
-    const specifiers = [
-      ...bundle.matchAll(/^\s*import\s[^;]*?from\s+"([^"]+)"/gm),
-      ...bundle.matchAll(/\bimport\(\s*"([^"]+)"\s*\)/g),
-      ...bundle.matchAll(/\brequire\(\s*"([^"]+)"\s*\)/g),
-    ].map((match) => match[1] ?? "");
-    expect(specifiers.length).toBeGreaterThan(0);
-    expect(specifiers.filter((name) => !name.startsWith("node:"))).toEqual([]);
+  test.each(["hook-runner.mjs", "mcp-launcher.mjs"])(
+    "the %s bundle imports nothing but Node built-ins",
+    (name) => {
+      const bundle = readFileSync(path.join(artifactRoot, "bin", name), "utf8");
+      const specifiers = [
+        ...bundle.matchAll(/^\s*import\s[^;]*?from\s+"([^"]+)"/gm),
+        ...bundle.matchAll(/\bimport\(\s*"([^"]+)"\s*\)/g),
+        ...bundle.matchAll(/\brequire\(\s*"([^"]+)"\s*\)/g),
+      ].map((match) => match[1] ?? "");
+      expect(specifiers.length).toBeGreaterThan(0);
+      expect(specifiers.filter((name) => !name.startsWith("node:"))).toEqual(
+        [],
+      );
+    },
+  );
+
+  test("a failed launcher bundle stops the build", () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), "kibi-agent-bundle-"));
+    try {
+      // `bin` is a file, so the bundle cannot be written under it.
+      fs.writeFileSync(path.join(root, "bin"), "");
+      expect(() => buildAgentPluginMcpLauncher(repoRoot, root)).toThrow(
+        "Bun build of the MCP launcher failed",
+      );
+    } finally {
+      fs.rmSync(root, { recursive: true, force: true });
+    }
   });
 
   test("a failed handler bundle stops the build", () => {
@@ -206,9 +226,12 @@ describe("kibi-cursor portable Agent Plugin artifact", () => {
       const generated = buildAgentPluginUnlocked(repoRoot, tempRoot);
       expect(relativeTree(generated)).toEqual(relativeTree(artifactRoot));
 
-      // The handler bundle has its own drift test, agent-plugin-bundle.test.ts.
+      // The bundles have their own drift tests, agent-plugin-bundle.test.ts.
+      const bundles = ["hook-runner.mjs", "mcp-launcher.mjs"].map((name) =>
+        path.join("bin", name),
+      );
       for (const rel of relativeTree(generated).filter(
-        (file) => file !== path.join("bin", "hook-runner.mjs"),
+        (file) => !bundles.includes(file),
       )) {
         const a = readFileSync(path.join(generated, rel));
         const b = readFileSync(path.join(artifactRoot, rel));
@@ -321,6 +344,13 @@ describe("kibi-cursor portable Agent Plugin artifact", () => {
         fs.mkdirSync(path.join(fakeRoot, "packages/cursor"), {
           recursive: true,
         });
+        fs.mkdirSync(path.join(fakeRoot, "packages/antigravity/bin"), {
+          recursive: true,
+        });
+        fs.writeFileSync(
+          path.join(fakeRoot, "packages/antigravity/bin/mcp-launcher.cjs"),
+          "",
+        );
         fs.writeFileSync(
           path.join(fakeRoot, "packages/cursor", "package.json"),
           JSON.stringify({

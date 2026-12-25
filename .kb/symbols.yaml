@@ -71852,3 +71852,55 @@ symbols:
     origin:
       kind: agent
       recorded_at: 2026-12-25T03:03:59.831Z
+  - id: SYM-agent-plugin-mcp-launcher-session-directory
+    title: sessionDirectory
+    sourceFile: packages/cursor/src/agent-plugin-mcp-launcher.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T06:51:00.315Z
+    relationships:
+      - type: covered_by
+        target: TEST-host-launchers-real-workspace
+      - type: implements
+        target: REQ-cursor-agent-plugin-standard-v1
+  - id: SYM-agent-plugin-mcp-launcher-run-if-entrypoint
+    title: runIfEntrypoint
+    sourceFile: packages/cursor/src/agent-plugin-mcp-launcher.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T06:51:03.112Z
+    relationships:
+      - type: covered_by
+        target: TEST-host-launchers-real-workspace
+      - type: implements
+        target: REQ-cursor-agent-plugin-standard-v1
+  - id: SYM-build-agent-plugin-build-agent-plugin-mcp-launcher
+    title: buildAgentPluginMcpLauncher
+    sourceFile: packages/cursor/scripts/build-agent-plugin.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T06:51:05.641Z
+    relationships:
+      - type: covered_by
+        target: TEST-cursor-agent-plugin-v1
+      - type: implements
+        target: REQ-cursor-agent-plugin-standard-v1
+  - id: SYM-build-agent-plugin-build-agent-plugin-mcp-json
+    title: buildAgentPluginMcpJson
+    sourceFile: packages/cursor/scripts/build-agent-plugin.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T06:55:05.876Z
+    relationships:
+      - type: covered_by
+        target: TEST-cursor-agent-plugin-v1
+      - type: implements
+        target: REQ-cursor-agent-plugin-standard-v1

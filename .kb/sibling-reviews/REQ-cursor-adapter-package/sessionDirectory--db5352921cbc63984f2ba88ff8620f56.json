@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-cursor-adapter-package",
+  "sourceFile": "packages/cursor/src/agent-plugin-mcp-launcher.ts",
+  "symbol": "sessionDirectory",
+  "verdict": "not_applicable",
+  "note": "This rule names the Cursor plugin's own launcher and its manual-config docs; the portable plugin's launcher is separate and touches neither.",
+  "statementHash": "sha256:4cd3ee5bc0147eb0cf9b4dfc1824ac925f289702c74866f34aad4c96695e35f8",
+  "codeHash": "sha256:9b129d5eec29c924145624f6ff94a98c3d11567a8a093f91baf6844d39523d0e",
+  "recordedAt": "2026-12-25T07:23:29.739Z"
+}

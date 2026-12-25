@@ -968,7 +968,9 @@ git clone https://github.com/Looted/kibi
 kiro-cli powers install ./kibi/packages/cursor/agent-plugin
 ```
 
-The standard starts a plugin's MCP server in the plugin's own folder. If the `kb_*` tools are missing or answer for the wrong project, add the `kibi` server to the project's own MCP configuration (`command: npx`, `args: --no-install kibi-mcp`), or use the CLI's JSON routes.
+The standard starts a plugin's MCP server in the plugin's own folder, so `mcp.json` runs a bundled launcher (`node ${PLUGIN_ROOT}/bin/mcp-launcher.mjs`) that finds the project and starts its installed `@getkibi/mcp`; it never downloads a package. It looks for the project in this order: `KIBI_WORKSPACE` (or `KIBI_PROJECT_ROOT`, `KIBI_ROOT`); its own working directory, for a client that starts it in the project; the project folder the client names in its environment (GitHub Copilot CLI does); the shell's `PWD`; and the client's MCP roots. When none of these names a project, a globally installed `kibi-mcp` serves the tools and each call names its `workspaceRoot`; without one there are no `kb_*` tools.
+
+If the `kb_*` tools are missing or answer for the wrong project, set `KIBI_WORKSPACE` to the project's folder before starting the client. Adding another `kibi` server to the project's MCP configuration does not help in GitHub Copilot CLI: the plugin's `kibi` server takes precedence over a project or user server of the same name. The CLI's JSON routes work in every client.
 
 ### Optional: Claude Code plugin
 

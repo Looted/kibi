@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-cursor-stop-job-vs-plan",
+  "sourceFile": "packages/cursor/src/agent-plugin-mcp-launcher.ts",
+  "symbol": "runIfEntrypoint",
+  "verdict": "not_applicable",
+  "note": "This rule concerns the Cursor stop hook after plan delivery; MCP server start is unrelated to it.",
+  "statementHash": "sha256:e14e56ff232535eea91e58ff18aa7a140839a51dfbb700d395e853b17f17a4bc",
+  "codeHash": "sha256:ff108e7e87ca9b40a7ac91c115f1975f9caacee9b6a98b86d1726810e13e1fc7",
+  "recordedAt": "2026-12-25T07:23:29.739Z"
+}
