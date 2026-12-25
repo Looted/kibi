@@ -148,6 +148,18 @@ describe("the session directory", () => {
     }
   });
 
+  test("a variable naming only the plugin's own folder has no say", async () => {
+    const plugin = directory();
+    const project = kibiProject();
+    expect(
+      await sessionDirectory(
+        { CLAUDE_PROJECT_DIR: plugin, COPILOT_SESSION_CWD: project },
+        plugin,
+        plugin,
+      ),
+    ).toBe(project);
+  });
+
   test("a folder inside a project counts as that project", async () => {
     const plugin = directory();
     const project = directory({
