@@ -14,7 +14,13 @@
     "url": "https://github.com/Looted/kibi/issues"
   },
   "keywords": ["kibi", "tree-sitter", "zig"],
-  "files": ["tree-sitter-zig.wasm", "tree-sitter-zig-1.1.2-valid-code.patch", "README.md", "CHANGELOG.md", "LICENSE"],
+  "files": [
+    "tree-sitter-zig.wasm",
+    "tree-sitter-zig-1.1.2-valid-code.patch",
+    "README.md",
+    "CHANGELOG.md",
+    "LICENSE"
+  ],
   "publishConfig": {
     "access": "public"
   }
