@@ -27,6 +27,7 @@ import { openOpenCodeSession } from "./opencode-driver";
 import { openVibeSession } from "./vibe-driver";
 
 const ALL_HOSTS: readonly HostName[] = [
+  "agent-plugin",
   "claude",
   "codex",
   "cursor",

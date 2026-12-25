@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-cursor-plugin-package",
+  "sourceFile": "packages/cursor/scripts/build-agent-plugin.ts",
+  "symbol": "formatAgentJson",
+  "verdict": "not_applicable",
+  "note": "formatAgentJson only formats the artifact JSON text, not the Cursor Plugin manifest or its directories.",
+  "statementHash": "sha256:763cb63d1518a49fe3c72a4fbd0f68e7e49a56fe49996637a0fddbb02689f7d2",
+  "codeHash": "sha256:b87ff64b5176fd5112961aca4a7e9865276109947edde4c7e5f79c05a81c86fc",
+  "recordedAt": "2026-12-25T02:25:53.898Z"
+}

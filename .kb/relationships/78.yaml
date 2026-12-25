@@ -496,3 +496,31 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-62ee2f718ea0
+  - type: specified_by
+    from: REQ-agent-plugin-portable-hooks
+    to: SCEN-agent-plugin-portable-hooks
+    created_at: 2026-12-25T01:31:02.453Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-c78a3e53a5c6
+  - type: verified_by
+    from: REQ-agent-plugin-portable-hooks
+    to: TEST-agent-plugin-portable-hooks
+    created_at: 2026-12-25T01:31:13.831Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-83505fe7abcf
+  - type: constrains
+    from: REQ-agent-plugin-portable-hooks
+    to: FACT-SUBJ-AGENT-PLUGIN-PORTABLE-HOOKS
+    created_at: 2026-12-25T01:34:44.385Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-9da677cc6b54
+  - type: requires_property
+    from: REQ-agent-plugin-portable-hooks
+    to: FACT-agent-plugin-portable-hooks-never-decide
+    created_at: 2026-12-25T01:34:44.429Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-8021251d07f5

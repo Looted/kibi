@@ -42,15 +42,18 @@ export const MUTATION_SPLIT_PACKAGES = ["packages/agent-core"];
 
 /**
  * Test files of a whole package in scope that cannot run in the Stryker
- * sandbox. rationale: both read source text that the sandbox instruments, so
+ * sandbox. rationale: all read source text that the sandbox instruments, so
  * they always fail the initial run there. The claude distribution test
  * compares the committed hook bundle with the source; the agent-core
  * shared-hook-inputs test parses the host sources for local function bodies,
- * and Stryker's mutant switches make every such body look hand-written.
+ * and Stryker's mutant switches make every such body look hand-written. The
+ * cursor agent-plugin-bundle test compares the committed portable hook bundle
+ * with the source.
  */
 export const MUTATION_TEST_EXCLUDES = [
   "packages/agent-core/tests/shared-hook-inputs.test.ts",
   "packages/claude/tests/distribution.test.ts",
+  "packages/cursor/tests/agent-plugin-bundle.test.ts",
 ];
 
 // kibi-cli is too large and engine-heavy to mutate whole. Each module joins

@@ -1,0 +1,37 @@
+---
+title: Portable Agent Plugin hooks give requirement context and never decide a tool call
+status: open
+priority: must
+firmness: default
+required_evidence: tested
+origin:
+  kind: agent
+  ref: Behaviour picked for the portable plugin move approved by the maintainer on 2026-12-25 ("Yes, please do." to moving the portable plugin to Agent Plugins 1.1 with hooks).
+  recorded_at: '2026-12-25T01:30:51.819Z'
+rationale: Clients that load only the portable plugin had skills and MCP but no requirement context. Hooks warn and do not block, so that a session without a person keeps running and the commit gate stays the one gate.
+semantic_text: In a Kibi workspace, the portable Agent Plugin hooks must give the agent the session brief, the rule note, the requirements behind the code a tool call read or changed, and one reminder before it stops, without approving or denying a tool call.
+semantic_inventory_version: kibi.semantic-inventory.v1
+semantic_source_field: semantic_text
+semantic_source_hash: 2d261678eb88826ee50a5026a367510abd25d6a508fc8d18d7a1f34062252429
+semantic_inventory:
+  - claim_key: CLAIM-967B693331E1AF7C
+    claim_text: In a Kibi workspace, the portable Agent Plugin hooks must give the agent the session brief, the rule note, the requirements behind the code a tool call read or changed, and one reminder before it stops, without approving or denying a tool call
+    role: normative
+    status: modeled
+    span:
+      start: 0
+      end: 243
+logic_claims:
+  - CLAIM-967B693331E1AF7C
+id: REQ-agent-plugin-portable-hooks
+type: req
+---
+In a Kibi workspace, the portable Agent Plugin hooks must give the agent the session brief, the rule note, the requirements behind the code a tool call read or changed, and one reminder before it stops, without approving or denying a tool call.
+
+## Context
+
+Clients that load only the portable plugin had skills and MCP but no requirement context. Hooks warn and do not block, so that a session without a person keeps running and the commit gate stays the one gate.
+
+## Source
+
+> Behaviour picked for the portable plugin move approved by the maintainer on 2026-12-25 ("Yes, please do." to moving the portable plugin to Agent Plugins 1.1 with hooks).

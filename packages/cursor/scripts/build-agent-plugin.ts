@@ -5,20 +5,25 @@
  * under `packages/cursor/agent-plugin/`:
  *
  *   agent-plugin/
- *   ├── plugin.json   — Agent Plugins 1.0.0 manifest
- *   ├── skills/       — canonical Agent Skills mirror (same source as the
- *   │                   Cursor and Codex mirrors)
- *   └── mcp.json      — Agent Plugins-compliant stdio MCP server config
+ *   ├── plugin.json          — Agent Plugins 1.1.0 manifest
+ *   ├── skills/              — canonical Agent Skills mirror (same source as
+ *   │                          the Cursor and Codex mirrors)
+ *   ├── mcp.json             — Agent Plugins stdio MCP server config
+ *   ├── hooks.json           — Agent Plugins portable hooks
+ *   └── bin/hook-runner.mjs  — the handler, bundled from
+ *                              src/agent-plugin-hook-runner.ts
  *
- * The Agent Plugins open standard packages portable Agent Skills and MCP
- * servers. Cursor-only components (rules, commands, hooks) stay in the
- * `.cursor-plugin` Cursor Plugin format. The artifact is committed so a fresh
- * marketplace clone resolves it without a build step.
+ * The Agent Plugins open standard packages portable Agent Skills, MCP servers
+ * and hooks. Cursor-only components (rules, commands, Cursor hooks) stay in
+ * the `.cursor-plugin` Cursor Plugin format. The artifact is committed,
+ * handler bundle included, so a fresh marketplace clone runs it without a
+ * build step.
  */
 /**
  * Keep the portable artifact's MCP contract independent from Cursor's host config.
  */
 // allow: SIZE_OK — the artifact is small and regenerated atomically.
+import { spawnSync } from "node:child_process";
 import {
   existsSync,
   mkdirSync,
@@ -41,9 +46,25 @@ const EXPECTED_SKILL_IDS = [
 ] as const;
 
 const AGENT_PLUGIN_SCHEMA =
-  "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json";
+  "https://agent-plugins.org/schemas/1.1.0/plugin.schema.json";
 const AGENT_MCP_SCHEMA =
-  "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json";
+  "https://agent-plugins.org/schemas/1.1.0/mcp.schema.json";
+const AGENT_HOOKS_SCHEMA =
+  "https://agent-plugins.org/schemas/1.1.0/hooks.schema.json";
+
+/**
+ * The events the handler answers. PreToolUse is registered only to see a Kibi
+ * call before it runs: the handler never returns a decision.
+ */
+const AGENT_HOOK_EVENTS = [
+  "SessionStart",
+  "UserPromptSubmit",
+  "PreToolUse",
+  "PostToolUse",
+  "Stop",
+] as const;
+
+const HOOK_BUNDLE = "bin/hook-runner.mjs";
 
 interface PackageJson {
   name?: string;
@@ -114,14 +135,14 @@ export function formatAgentJson(
   const itemPad = " ".repeat((depth + 1) * 2);
   if (Array.isArray(value)) {
     const items = value.map((item) =>
-      formatAgentJson(item, column + 2, depth + 1),
+      formatAgentJson(item, itemPad.length, depth + 1),
     );
     return `[\n${items.map((item) => `${itemPad}${item}`).join(",\n")}\n${pad}]`;
   }
   const entries = Object.entries(value as Record<string, unknown>);
   const parts = entries.map(([key, item]) => {
     const prefix = `${JSON.stringify(key)}: `;
-    return `${itemPad}${prefix}${formatAgentJson(item, column + 2 + prefix.length, depth + 1)}`;
+    return `${itemPad}${prefix}${formatAgentJson(item, itemPad.length + prefix.length, depth + 1)}`;
   });
   return `{\n${parts.join(",\n")}\n${pad}}`;
 }
@@ -207,6 +228,45 @@ function buildAgentPluginMcpJson(): object {
   };
 }
 
+function buildAgentPluginHooksJson(): object {
+  // `node` is a bare executable name, so Windows resolves node.exe; the
+  // bundled script is an argument, where the client expands ${PLUGIN_ROOT}.
+  const handler = {
+    command: "node",
+    args: [`\${PLUGIN_ROOT}/${HOOK_BUNDLE}`],
+  };
+  return {
+    $schema: AGENT_HOOKS_SCHEMA,
+    hooks: Object.fromEntries(
+      AGENT_HOOK_EVENTS.map((event) => [event, [handler]]),
+    ),
+  };
+}
+
+/**
+ * Bundle the hook handler with @getkibi/agent-core inlined, so the committed
+ * artifact runs with no node_modules. Bun runs from the package directory, so
+ * the paths in the bundle's comments do not depend on where the build started.
+ */
+export function buildAgentPluginHookBundle(targetRoot: string): void {
+  const packageRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+  const result = spawnSync(
+    process.execPath,
+    [
+      "build",
+      "src/agent-plugin-hook-runner.ts",
+      `--outfile=${join(resolve(targetRoot), HOOK_BUNDLE)}`,
+      "--target=node",
+      "--format=esm",
+      "--packages=bundle",
+    ],
+    { cwd: packageRoot, encoding: "utf8" },
+  );
+  if (result.status !== 0) {
+    throw new Error(`Bun build of the hook handler failed: ${result.stderr}`);
+  }
+}
+
 export function repositoryUrl(packageJson: PackageJson): string {
   const repo = packageJson.repository;
   if (typeof repo === "string") return repo;
@@ -216,13 +276,13 @@ export function repositoryUrl(packageJson: PackageJson): string {
   return "https://github.com/Looted/kibi";
 }
 
-function buildPluginManifest(packageJson: PackageJson): object {
+export function buildPluginManifest(packageJson: PackageJson): object {
   return {
     $schema: AGENT_PLUGIN_SCHEMA,
     name: "kibi",
     version: packageJson.version ?? "0.0.0",
     description:
-      "Requirements framework for AI coding agents. Portable Agent Plugin packaging Kibi's Agent Skills and MCP server.",
+      "Requirements framework for AI coding agents. Portable Agent Plugin packaging Kibi's Agent Skills, MCP server and hooks.",
     author: { name: "Kibi" },
     homepage:
       packageJson.homepage ??
@@ -254,6 +314,11 @@ export function buildAgentPluginUnlocked(
     join(resolvedTarget, "plugin.json"),
     formatAgentJsonDocument(buildPluginManifest(packageJson)),
   );
+  writeFileSync(
+    join(resolvedTarget, "hooks.json"),
+    formatAgentJsonDocument(buildAgentPluginHooksJson()),
+  );
+  buildAgentPluginHookBundle(resolvedTarget);
 
   return resolvedTarget;
 }
@@ -296,11 +361,12 @@ export async function runBuildAgentPluginIfMain(
 await runBuildAgentPluginIfMain();
 
 export {
+  AGENT_HOOK_EVENTS,
+  AGENT_HOOKS_SCHEMA,
   AGENT_MCP_SCHEMA,
   AGENT_PLUGIN_SCHEMA,
   EXPECTED_SKILL_IDS,
   agentPluginRoot,
   buildAgentPluginMcpJson,
-  buildPluginManifest,
   canonicalSkillsDir,
 };

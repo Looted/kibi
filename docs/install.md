@@ -937,6 +937,38 @@ child processes print to stderr, which they otherwise keep silent.
 See `packages/vibe/README.md` for the full contract and the executable tests
 (`packages/vibe/tests/`).
 
+### Optional: portable Agent Plugin
+
+For clients that implement the [Agent Plugins](https://agent-plugins.org) standard and have no Kibi plugin of their own, such as GitHub Copilot and Kiro. The build at `packages/cursor/agent-plugin/` (also shipped in `@getkibi/cursor` as `agent-plugin/`) targets Agent Plugins 1.1.0 and holds `plugin.json`, the Kibi skills, `mcp.json` and `hooks.json` with its bundled handler. The handler is self-contained and runs with `node`, so `node` must be on the client's `PATH`. The project still needs `@getkibi/cli`, `@getkibi/mcp` and `@getkibi/core` installed, and `kibi init` run.
+
+A client that runs the standard's hooks gets:
+
+| Hook event | What Kibi adds |
+| --- | --- |
+| `SessionStart` | The session brief. |
+| `UserPromptSubmit` | The rule note, for a prompt that states a rule or decision. |
+| `PostToolUse` | The requirements behind the lines read or the file edited, the notice about an edit of firm code, and warnings about `.kb` edits and a changed Kibi level. |
+| `Stop` | One continuation when a stated decision was not recorded or edited source files were not checked. |
+
+The hooks act only in a workspace with a `.kb/` folder and never block or approve a tool call; `kibi check --staged` at commit stays the gate. Agent Plugins gives a hook no way to add context before a tool runs without also approving the call, so notes about an edit arrive after it. Reads, edits and shell commands are recognised from the tool profile the client sends; a client that sends none for a call gets no context for it, and searches have no profile.
+
+Install from the real directory, `packages/cursor/agent-plugin`. The repository's `plugins/kibi-agent-plugin` is a symlink to it for the marketplace, and some clients refuse to copy a symlinked folder.
+
+**GitHub Copilot CLI** installs from a repository subdirectory:
+
+```bash
+copilot plugin install Looted/kibi:packages/cursor/agent-plugin
+```
+
+**Kiro IDE**: open the Powers panel, choose **Add Custom Power**, then **Import power from a repository URL**, and enter `https://github.com/Looted/kibi/tree/develop/packages/cursor/agent-plugin`. **Kiro CLI** installs from a local directory and runs plugin hooks from version 3.9.0:
+
+```bash
+git clone https://github.com/Looted/kibi
+kiro-cli powers install ./kibi/packages/cursor/agent-plugin
+```
+
+The standard starts a plugin's MCP server in the plugin's own folder. If the `kb_*` tools are missing or answer for the wrong project, add the `kibi` server to the project's own MCP configuration (`command: npx`, `args: --no-install kibi-mcp`), or use the CLI's JSON routes.
+
 ### Optional: Claude Code plugin
 
 `kibi-claude` is an optional Claude Code adapter. It builds on `@getkibi/core`,

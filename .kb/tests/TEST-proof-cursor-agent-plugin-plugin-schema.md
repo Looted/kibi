@@ -25,7 +25,7 @@ proof_contract:
     file: packages/cursor/agent-plugin/plugin.json
     path: /$schema
   proves:
-    - CLAIM-E646BF9B4FA68963
+    - CLAIM-0079FE9D7A962483
 proof_receipts:
   - version: kibi.proof-receipt.v2
     receipt_id: PR-fc41e97a2851fcad8c6d6cc8

@@ -1,4 +1,4 @@
-import { spawn } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -91,7 +91,14 @@ export function createWorkspace(): string {
   return root;
 }
 
-type ToolCall = { name: string; input: Record<string, unknown> };
+type ToolCall = {
+  name: string;
+  input: Record<string, unknown>;
+  /** The portable view a host adds to the call (Agent Plugins). */
+  profile?: { name: string; input: Record<string, unknown> };
+  /** The portable result a completed call of that profile carries. */
+  result?: Record<string, unknown>;
+};
 
 /** How one bundled hook runner is spoken to. */
 type BundleSpec = {
@@ -115,6 +122,11 @@ type BundleSpec = {
    */
   readonly readEvent?: string;
   readonly queuesContext?: boolean;
+  /**
+   * The host's hooks say nothing before a tool call: reads and edits are sent
+   * as completed calls, and a level change is made before the hook sees it.
+   */
+  readonly speaksAfter?: boolean;
   readonly read: (absolute: string, relative: string) => ToolCall;
   readonly edit: (absolute: string, relative: string) => ToolCall;
   readonly shell: (command: string) => ToolCall;
@@ -161,7 +173,39 @@ const claudeLike = {
   }),
 };
 
+/** A call with the portable profile an Agent Plugins client adds. */
+const portable = (
+  name: string,
+  input: Record<string, unknown>,
+  result: Record<string, unknown>,
+): ToolCall => ({
+  name: "client-native",
+  input: {},
+  profile: { name, input },
+  result,
+});
+
 const BUNDLES: Readonly<Record<string, BundleSpec>> = {
+  "agent-plugin": {
+    directory: "cursor",
+    bundle: "agent-plugin/bin/hook-runner.mjs",
+    events: claudeEvents,
+    dataEnv: "PLUGIN_DATA",
+    stopPayload: { continuation_active: false },
+    speaksAfter: true,
+    read: (absolute) =>
+      portable("file.read", { path: absolute }, { content: [] }),
+    edit: (absolute) =>
+      portable(
+        "file.modify",
+        { operations: [{ kind: "edit", path: absolute }] },
+        {},
+      ),
+    shell: (command) =>
+      portable("shell", { command }, { output: "", exit_code: 0 }),
+    mcp: (operation, payload) =>
+      portable("mcp", { name: operation, arguments: payload }, { content: [] }),
+  },
   claude: {
     directory: "claude",
     bundle: "lib/hook-runner.mjs",
@@ -237,8 +281,28 @@ const BUNDLES: Readonly<Record<string, BundleSpec>> = {
 
 /** The hosts whose hook runner is a built bundle run as a process. */
 export const BUNDLE_HOSTS = Object.keys(BUNDLES) as Array<
-  "claude" | "zcode" | "codex" | "cursor" | "antigravity"
+  "agent-plugin" | "claude" | "zcode" | "codex" | "cursor" | "antigravity"
 >;
+
+/** What `kibi init --level remember` leaves behind, after a commit. */
+function changeKibiLevel(root: string): void {
+  const git = (...args: string[]): void => {
+    const run = spawnSync("git", args, { cwd: root, encoding: "utf8" });
+    if (run.status !== 0) throw new Error(run.stderr);
+  };
+  git("init", "-q");
+  git("add", "-A");
+  git(
+    "-c",
+    "user.name=matrix",
+    "-c",
+    "user.email=matrix@example.com",
+    "commit",
+    "-qm",
+    "base",
+  );
+  write(root, ".kb/setup.json", '{"level":"remember"}\n');
+}
 
 function runBundle(
   bundle: string,
@@ -324,7 +388,20 @@ export function openBundleSession(
       }),
     );
   const tool = (event: string, call: ToolCall): Promise<string> =>
-    send(event, { tool_name: call.name, tool_input: call.input });
+    send(event, {
+      tool_name: call.name,
+      tool_input: call.input,
+      ...(call.profile === undefined
+        ? {}
+        : {
+            tool_use_id: "matrix-call",
+            tool_profile:
+              event === spec.events.postTool
+                ? { ...call.profile, result: call.result }
+                : call.profile,
+          }),
+    });
+  const before = spec.speaksAfter ? spec.events.postTool : spec.events.preTool;
   const abs = (relative: string): string => path.join(root, relative);
   return {
     root,
@@ -334,7 +411,7 @@ export function openBundleSession(
       const call = spec.read(abs(FIRM_FILE), FIRM_FILE);
       if (spec.readEvent !== undefined)
         return send(spec.readEvent, { file_path: abs(FIRM_FILE) });
-      const text = await tool(spec.events.preTool, call);
+      const text = await tool(before, call);
       // The rows wait for the agent's next turn.
       if (!spec.queuesContext) return text;
       return [
@@ -343,10 +420,7 @@ export function openBundleSession(
       ].join("\n");
     },
     editFirm: async () => {
-      const text = await tool(
-        spec.events.preTool,
-        spec.edit(abs(FIRM_FILE), FIRM_FILE),
-      );
+      const text = await tool(before, spec.edit(abs(FIRM_FILE), FIRM_FILE));
       // The notice waits for the agent's next turn.
       if (!spec.queuesContext) return text;
       return [
@@ -355,10 +429,9 @@ export function openBundleSession(
       ].join("\n");
     },
     changeLevel: async () => {
-      const text = await tool(
-        spec.events.preTool,
-        spec.shell("npx kibi init --level remember"),
-      );
+      const call = spec.shell("npx kibi init --level remember");
+      if (spec.speaksAfter) changeKibiLevel(root);
+      const text = await tool(before, call);
       // The notice waits for the agent's next turn.
       if (!spec.queuesContext) return text;
       return [

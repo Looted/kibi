@@ -118,6 +118,7 @@ const NON_WRITES: ReadonlyArray<{
 type Opener = () => Promise<HostSession>;
 
 const OPENERS: Readonly<Record<HostName, Opener | undefined>> = {
+  "agent-plugin": async () => openBundleSession("agent-plugin"),
   claude: async () => openBundleSession("claude"),
   codex: async () => openBundleSession("codex"),
   cursor: async () => openBundleSession("cursor"),
@@ -354,7 +355,7 @@ describe("the same events give the same outcomes on every host", () => {
       );
 
       test.if(supports(host, "firmEdit"))(
-        "an edit of firm code names the requirement before it runs",
+        "an edit of firm code names the requirement",
         async () => {
           const session = await (OPENERS[host] as Opener)();
           await session.sessionStart();
@@ -417,7 +418,7 @@ describe("the same events give the same outcomes on every host", () => {
     });
   }
 
-  test("the five bundled hosts and both OpenCode entries show every outcome", () => {
+  test("the six bundled hosts and both OpenCode entries show every outcome", () => {
     expect(STOP_HOSTS.sort()).toEqual(
       [...BUNDLE_HOSTS, "opencode-v1", "opencode-v2"].sort(),
     );

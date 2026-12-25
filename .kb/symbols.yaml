@@ -3030,7 +3030,7 @@ symbols:
       - type: covered_by
         target: TEST-cursor-agent-plugin-v1
       - type: implements
-        target: REQ-cursor-agent-plugin-package
+        target: REQ-cursor-agent-plugin-package-v2
   - id: SYM-cursor-buildAgentPluginUnlocked
     title: buildAgentPluginUnlocked
     status: active
@@ -48490,7 +48490,7 @@ symbols:
         target: REQ-vibe-hooks-firm-edit-notice
   - id: SYM-guard-firm-edit-after-notice
     title: firmEditAfterNotice
-    sourceFile: packages/vibe/src/guard.ts
+    sourceFile: packages/agent-core/src/decision-guard.ts
     status: active
     symbol_role: behavioral
     origin:
@@ -70800,3 +70800,97 @@ symbols:
         target: TEST-bootstrap-credential-lines
       - type: implements
         target: REQ-bootstrap-planning-list-credential-lines-by-location
+  - id: SYM-proof-cursor-agent-plugin-hooks-schema
+    title: agentPluginHooksSchemaCertificate
+    status: active
+    sourceFile: packages/cli/tests/proofs/claims/cursor-agent-plugin.proof.test.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T01:29:59.209Z
+    relationships:
+      - type: executable_for
+        target: TEST-proof-cursor-agent-plugin-hooks-schema
+  - id: SYM-proof-cursor-agent-plugin-hook-events
+    title: agentPluginHookEventsCertificate
+    status: active
+    sourceFile: packages/cli/tests/proofs/claims/cursor-agent-plugin.proof.test.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T01:30:09.901Z
+    relationships:
+      - type: executable_for
+        target: TEST-proof-cursor-agent-plugin-hook-events
+  - id: SYM-e2e-agent-plugin-hooks
+    title: 'E2E: portable Agent Plugin hooks'
+    status: active
+    sourceFile: documentation/tests/e2e/packed/agent-plugin-hooks.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T01:31:19.583Z
+    relationships:
+      - type: executable_for
+        target: TEST-agent-plugin-portable-hooks
+  - id: SYM-agent-plugin-hook-runHook
+    title: runHook
+    status: active
+    sourceFile: packages/cursor/src/agent-plugin-hook-runner.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T01:31:25.870Z
+    relationships:
+      - type: covered_by
+        target: TEST-agent-plugin-portable-hooks
+      - type: implements
+        target: REQ-agent-plugin-portable-hooks
+  - id: SYM-cursor-buildAgentPluginHookBundle
+    title: buildAgentPluginHookBundle
+    status: active
+    sourceFile: packages/cursor/scripts/build-agent-plugin.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T01:31:55.779Z
+    relationships:
+      - type: covered_by
+        target: TEST-agent-plugin-portable-hooks
+      - type: implements
+        target: REQ-agent-plugin-portable-hooks
+  - id: SYM-build-agent-plugin-build-plugin-manifest
+    title: buildPluginManifest
+    sourceFile: packages/cursor/scripts/build-agent-plugin.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T02:24:19.961Z
+    relationships:
+      - type: covered_by
+        target: TEST-cursor-agent-plugin-v1
+      - type: implements
+        target: REQ-cursor-agent-plugin-package-v2
+  - id: SYM-build-agent-plugin-format-agent-json
+    title: formatAgentJson
+    sourceFile: packages/cursor/scripts/build-agent-plugin.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T02:24:30.783Z
+    relationships:
+      - type: covered_by
+        target: TEST-cursor-agent-plugin-v1
+      - type: implements
+        target: REQ-cursor-agent-plugin-standard-v1
+  - id: SYM-stryker-conf-mutation-test-excludes
+    title: MUTATION_TEST_EXCLUDES
+    status: active
+    sourceFile: stryker.conf.mjs
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T02:24:36.857Z

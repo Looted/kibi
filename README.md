@@ -249,6 +249,23 @@ tool_timeout_sec = 300
 </details>
 
 <details>
+<summary>GitHub Copilot, Kiro and other Agent Plugins clients</summary>
+
+`packages/cursor/agent-plugin/` is a portable [Agent Plugins 1.1.0](https://agent-plugins.org) build: the Kibi skills, the MCP server entry and hooks. In a client that runs the standard's hooks, the agent gets the session brief, the rule note for a prompt that states a rule, the requirements behind the code it reads or edits, and one reminder before the turn ends. The hooks only add context: they never block or approve a tool call. Context arrives after a tool call, so the note about an edit of firm code follows the edit.
+
+GitHub Copilot CLI:
+
+```bash
+copilot plugin install Looted/kibi:packages/cursor/agent-plugin
+```
+
+Kiro: in the Powers panel choose **Add Custom Power**, then **Import power from a repository URL**, with `https://github.com/Looted/kibi/tree/develop/packages/cursor/agent-plugin`. Kiro CLI runs plugin hooks from 3.9.0.
+
+The project still needs `@getkibi/cli`, `@getkibi/mcp` and `@getkibi/core`. See the [portable plugin guide](https://getkibi.dev/guide/install.html#optional-portable-agent-plugin).
+
+</details>
+
+<details>
 <summary>ZCode and other MCP clients</summary>
 
 Any stdio MCP client works with `command: npx`, `args: --no-install kibi-mcp`. ZCode also has an optional plugin, installed from the Kibi marketplace or a local checkout, whose edit hook shows the same requirement context as the Claude Code plugin; see the [ZCode plugin guide](https://getkibi.dev/guide/install.html#optional-zcode-plugin). Agents without MCP can use the same operations through the CLI's JSON routes.

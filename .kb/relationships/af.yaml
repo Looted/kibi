@@ -517,3 +517,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-9f224332f85f
+  - type: implements
+    from: SYM-cursor-buildAgentPluginHookBundle
+    to: REQ-agent-plugin-portable-hooks
+    created_at: 2026-12-25T01:31:57.805Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-a3ae1dc4d2fe
+  - type: covered_by
+    from: SYM-cursor-buildAgentPluginHookBundle
+    to: TEST-agent-plugin-portable-hooks
+    created_at: 2026-12-25T01:31:57.853Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-a3f459f9fcdf

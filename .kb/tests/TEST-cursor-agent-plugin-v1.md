@@ -69,8 +69,9 @@ origin:
 ---
 Verification for the portable Agent Plugin artifact (`packages/cursor/tests/agent-plugin.test.ts`) includes:
 
-- Ensure `agent-plugin/plugin.json` declares the Agent Plugins 1.0.0 `$schema`, a schema-valid `name`, and only manifest-allowed top-level keys.
+- Ensure `agent-plugin/plugin.json` declares the Agent Plugins 1.1.0 `$schema`, a schema-valid `name`, and only manifest-allowed top-level keys.
 - Ensure `agent-plugin/mcp.json` declares the Agent Plugins MCP `$schema`, a `kibi` server with `type: "stdio"`, and a string `command`.
+- Ensure `agent-plugin/hooks.json` declares the 1.1.0 hooks schema and its handler is a bundle that imports only Node built-ins.
 - Ensure `agent-plugin/skills/` contains every canonical skill ID with its `SKILL.md`.
 - Ensure regenerating the artifact via `buildAgentPluginUnlocked` produces a tree identical to the committed artifact (no drift).
 - Ensure the artifact `version` tracks the `kibi-cursor` package.json version.

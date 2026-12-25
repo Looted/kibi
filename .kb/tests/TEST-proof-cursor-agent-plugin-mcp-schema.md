@@ -25,7 +25,7 @@ proof_contract:
     file: packages/cursor/agent-plugin/mcp.json
     path: /$schema
   proves:
-    - CLAIM-3CFB86CAE4410F0A
+    - CLAIM-C11A3CC44BD76748
 proof_receipts:
   - version: kibi.proof-receipt.v2
     receipt_id: PR-fec207659fbef05abf3c4c4b

@@ -21,6 +21,7 @@ export const HOST_EVENTS = [
 export type HostEvent = (typeof HOST_EVENTS)[number];
 
 export type HostName =
+  | "agent-plugin"
   | "claude"
   | "codex"
   | "cursor"
@@ -43,6 +44,17 @@ const no = (reason: string): EventSupport => ({ supported: false, reason });
 export const HOST_CAPABILITIES: Readonly<
   Record<HostName, Readonly<Record<HostEvent, EventSupport>>>
 > = {
+  // The portable Agent Plugin: its hooks add context only at session start,
+  // on a prompt and after a tool call, so what another host says before an
+  // edit, it says once the edit ran.
+  "agent-plugin": {
+    sessionStart: yes,
+    prompt: yes,
+    read: yes,
+    firmEdit: yes,
+    kbWrite: yes,
+    stop: yes,
+  },
   claude: {
     sessionStart: yes,
     prompt: yes,

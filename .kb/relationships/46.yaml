@@ -769,3 +769,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-e0c9ba30660e
+  - type: implements
+    from: SYM-agent-plugin-hook-runHook
+    to: REQ-agent-plugin-portable-hooks
+    created_at: 2026-12-25T01:31:28.574Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-1b7a706b7b3c
+  - type: covered_by
+    from: SYM-agent-plugin-hook-runHook
+    to: TEST-agent-plugin-portable-hooks
+    created_at: 2026-12-25T01:31:28.698Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-70e68586f1e4
