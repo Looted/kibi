@@ -531,3 +531,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-8609b6e9d4c8
+  - type: verified_by
+    from: SCEN-openclaw-reminder-reaches-next-prompt
+    to: TEST-openclaw-plugin-warnings-and-reminders
+    created_at: 2026-12-25T01:56:36.424Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-8dc0d1ec8a73
+  - type: assumes
+    from: SCEN-openclaw-reminder-reaches-next-prompt
+    to: FACT-openclaw-reminder-reaches-next-prompt
+    created_at: 2026-12-25T01:58:29.602Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-9f5d957842fe

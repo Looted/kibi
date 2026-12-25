@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { InputError } from "../cli-errors.js";
+import { assertNoCredentialValue } from "../credential-values.js";
 import { KB_PATHS } from "../utils/kb-paths.js";
 import type { SignoffDecision } from "./model.js";
 
@@ -297,6 +298,7 @@ export function writeDecisionApprovals(
   workspaceRoot: string,
   approvals: readonly DecisionApproval[],
 ): string[] {
+  assertNoCredentialValue({ approvals });
   const written: string[] = [];
   for (const approval of approvals) {
     const relative = decisionApprovalPath(approval);

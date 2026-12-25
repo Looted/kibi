@@ -203,6 +203,18 @@ Add Kibi to `opencode.json`. The optional `@getkibi/opencode` plugin adds prompt
 </details>
 
 <details>
+<summary>OpenClaw</summary>
+
+Install the `@getkibi/openclaw` plugin and register one Kibi MCP server for the Gateway. One OpenClaw agent works across many repositories, so the plugin finds the Kibi project of each tool call, sends `kibi__kb_*` calls to it, and warns about edits without blocking them. The [package README](packages/openclaw/README.md) has the exact configuration.
+
+```bash
+npm install -g @getkibi/cli @getkibi/mcp
+openclaw plugins install npm:@getkibi/openclaw
+```
+
+</details>
+
+<details>
 <summary>VS Code</summary>
 
 Add Kibi to `.vscode/mcp.json`:
@@ -361,6 +373,7 @@ flowchart LR
 
 For a requirement to be tested end to end rather than merely documented:
 
+- A secret value is never written into the knowledge base: a write, an approved plan or a staged `.kb/` file that holds a recognizable password, token or key is refused, naming the field and not the value. A secret written in ordinary words is not detected.
 - Every behavioral production symbol must trace to the requirement it implements. A schema constant or type can be recorded with a non-behavioral `symbol_role` and no link. When the pre-commit hook refuses a new declaration that nothing owns, it prints one block for it: the requirements the rest of its file implements, each with a paste-ready `kb_upsert` input (`implementedBy` with `coveredBy`), and Kibi never picks one.
 - Every normative requirement clause must be modeled as typed facts or stay explicitly unresolved.
 - Requirements must be specified by scenarios, and tests must verify those scenarios. A success scenario that assumes something a current requirement forbids blocks proof.
@@ -416,6 +429,7 @@ Install `@getkibi/core`, `@getkibi/cli`, and `@getkibi/mcp` in the project. Ever
 | `@getkibi/cursor` | Cursor rules, skills, MCP, read/search/edit requirement context, level/floor guards, and advisory hooks |
 | `@getkibi/codex` | Codex skills, MCP, read/search/edit requirement context, level/floor guards, and lifecycle hooks |
 | `@getkibi/opencode` | OpenCode skills, guidance (read/search/edit requirement context, decision and level/floor hooks) and background maintenance |
+| `@getkibi/openclaw` | OpenClaw native plugin: skills, per-project Kibi MCP routing, edit requirement context, firm-edit and level/floor warnings, and one stop reminder across projects |
 | `kibi-zcode` | ZCode skills, command, MCP, read/search/edit requirement context, level/floor guards, and advisory hooks (marketplace or local checkout) |
 | `kibi-vibe` | Mistral Vibe skills, MCP with automatic native/WSL runtime detection, read/search/edit requirement context, and decision/level-guard hooks (local checkout) |
 | `kibi-vscode` | VS Code knowledge explorer and traceability view |

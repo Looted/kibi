@@ -1,3 +1,4 @@
+import { assertNoCredentialValue } from "../../credential-values.js";
 import { escapeAtom } from "../../prolog/codec.js";
 import { loadEntities } from "../../public/operations/discovery-entities.js";
 import type {
@@ -1105,5 +1106,7 @@ export async function executeSuggestPredicates(
   args: SuggestPredicatesArgs,
   context: OperationContext,
 ): Promise<SuggestPredicatesResult> {
+  // The plan this can store under .kb/recovery repeats the text.
+  assertNoCredentialValue(args);
   return handleKbSuggestPredicates(context.prolog ?? null, args, context);
 }

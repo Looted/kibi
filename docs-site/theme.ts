@@ -105,6 +105,7 @@ const HARNESSES: ReadonlyArray<{ id: string; name: string }> = [
   { id: "claude-code", name: "Claude Code" },
   { id: "codex", name: "Codex" },
   { id: "cursor", name: "Cursor" },
+  { id: "openclaw", name: "OpenClaw" },
   { id: "opencode", name: "OpenCode" },
   { id: "vibe", name: "Mistral Vibe" },
   { id: "zcode", name: "ZCode" },
@@ -1715,7 +1716,7 @@ export function landingContent(args: {
   <p class="lede reveal">Kibi keeps intent attached to the work at every stage, and it is conservative about the last one.</p>
   <ol class="flow reveal">
     <li><span class="fnode"></span><span class="fstage">Intent</span><h3>You say it once</h3><p>Prompt the behavior in plain words, the way you already do. That sentence stays the source.</p></li>
-    <li><span class="fnode"></span><span class="fstage">Requirements</span><h3>The agent writes it down</h3><p>Requirements, scenarios and typed facts land in <code>.kb/</code> beside the code, citing the ticket or page they came from.</p></li>
+    <li><span class="fnode"></span><span class="fstage">Requirements</span><h3>The agent writes it down</h3><p>Requirements, scenarios and typed facts land in <code>.kb/</code> beside the code, citing the ticket or page they came from. A write that holds a recognizable password, token or key is refused.</p></li>
     <li><span class="fnode"></span><span class="fstage">Enforcement</span><h3>Every edit hears it</h3><p>Hooks name the requirement before an agent edits the code that implements it. Checks flag contradictions and untraced code.</p></li>
     <li><span class="fnode"></span><span class="fstage">Evidence</span><h3>Tests leave receipts</h3><p>A test that claims a requirement records evidence tied to the exact code snapshot it ran on.</p></li>
     <li><span class="fgate" aria-hidden="true"></span><span class="fnode"></span><span class="fstage">Proof</span><h3>Only fresh evidence passes</h3><p>Stale receipts and passing unit tests do not clear the gate. Proved is reserved for claims a checker established for every case.</p></li>

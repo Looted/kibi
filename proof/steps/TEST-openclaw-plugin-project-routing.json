@@ -1,0 +1,10 @@
+{
+  "test_id": "TEST-openclaw-plugin-project-routing",
+  "steps": [
+    [
+      "bun",
+      "test",
+      "./packages/openclaw/tests/routing.test.ts"
+    ]
+  ]
+}

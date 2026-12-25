@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import path from "node:path";
+import { assertCallHoldsNoSecret } from "../../public/operations/input-recovery.js";
 
 import {
   loadCurrentRequirementTexts,
@@ -451,6 +452,12 @@ export async function executePlanBootstrap(
   args: PlanBootstrapArgs,
   context: OperationContext,
 ): Promise<PlanBootstrapResult> {
+  // A declared claim that quotes a secret is refused here: its plan could
+  // never be applied, and would repeat the value.
+  assertCallHoldsNoSecret(
+    "kb_plan_bootstrap",
+    args as unknown as Record<string, unknown>,
+  );
   const declared = normalizeBootstrapContext(args.bootstrapContext);
   // Normalized context lists intent claims only when there are some.
   const hasClaims = declared.intentClaims !== undefined;

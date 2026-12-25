@@ -87,6 +87,7 @@ import {
 } from "./changed-check.js";
 import {
   type RetryAction,
+  assertCallHoldsNoSecret,
   placeholder,
   retryAction,
 } from "./input-recovery.js";
@@ -1366,6 +1367,11 @@ export async function executeReviewFirmEdit(
   provided: ReviewFirmEditDeps = REVIEW_FIRM_EDIT_DEPS,
 ): Promise<OperationResult<Record<string, unknown>>> {
   const deps = callDeps(provided);
+  assertCallHoldsNoSecret(
+    "kb_review_firm_edit",
+    input as unknown as Record<string, unknown>,
+    { reviews: input.reviews },
+  );
   const siblingEntries = input.reviews.filter(isSiblingReviewEntry);
   const firmEntries = input.reviews.filter(
     (entry): entry is FirmEditReviewEntry => !isSiblingReviewEntry(entry),

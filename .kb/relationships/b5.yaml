@@ -643,3 +643,38 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-4562a434d177
+  - type: verified_by
+    from: REQ-when-files-stop-reminder-still-unchecked
+    to: TEST-openclaw-plugin-warnings-and-reminders
+    created_at: 2026-12-25T01:45:50.739Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-3d9b940a3ee1
+  - type: constrains
+    from: REQ-when-files-stop-reminder-still-unchecked
+    to: FACT-SUBJECT-openclaw-next-prompt-reminder
+    created_at: 2026-12-25T01:56:39.417Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-fe72c12211dc
+  - type: requires_property
+    from: REQ-when-files-stop-reminder-still-unchecked
+    to: FACT-openclaw-reminder-reaches-next-prompt
+    created_at: 2026-12-25T01:56:39.442Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-853400d77a8d
+  - type: specified_by
+    from: REQ-when-files-stop-reminder-still-unchecked
+    to: SCEN-openclaw-reminder-reaches-next-prompt
+    created_at: 2026-12-25T01:56:39.466Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-098836d64bb5
+  - type: specified_by
+    from: REQ-when-files-stop-reminder-still-unchecked
+    to: SCEN-NEG-openclaw-reminder-reaches-next-prompt
+    created_at: 2026-12-25T01:58:31.143Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-9890908d49f5
