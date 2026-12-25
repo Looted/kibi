@@ -503,3 +503,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-0dc29477293b
+  - type: specified_by
+    from: REQ-when-activated-external-capability-provider-not
+    to: SCEN-NEG-capability-provider-not-consulted-dropped
+    created_at: 2026-12-25T12:40:00.719Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-531ff977004c
+  - type: specified_by
+    from: REQ-when-activated-external-capability-provider-not
+    to: SCEN-NEG-capability-provider-not-consulted-echoed-secret
+    created_at: 2026-12-25T12:40:00.752Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-f1e257b3de4a

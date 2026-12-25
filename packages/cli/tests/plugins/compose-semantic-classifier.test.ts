@@ -243,6 +243,42 @@ describe("diagnosticFromError", () => {
     });
   });
 
+  test("removes the values of the binding's declared secrets before the cut", () => {
+    const names = [
+      "KIBI_TEST_DIAG_SECRET_SET",
+      "KIBI_TEST_DIAG_SECRET_UNSET",
+      "KIBI_TEST_DIAG_SECRET_BLANK",
+    ];
+    const saved = names.map((name) => process.env[name]);
+    process.env.KIBI_TEST_DIAG_SECRET_SET = "  hunter2-value  ";
+    Reflect.deleteProperty(process.env, "KIBI_TEST_DIAG_SECRET_UNSET");
+    process.env.KIBI_TEST_DIAG_SECRET_BLANK = "   ";
+    try {
+      const withSecrets = {
+        ...replace,
+        permissions: { network: true, metered: true, secrets: names },
+      };
+      const error = Object.assign(
+        new Error(`${"x".repeat(295)} hunter2-value`),
+        { code: "E_hunter2-value", model: "m-hunter2-value" },
+      );
+      expect(diagnosticFromError(withSecrets, error)).toStrictEqual({
+        pluginId: "rep",
+        packageName: "pkg-rep",
+        mode: "replace",
+        code: "E_[redacted]",
+        message: `${"x".repeat(295)} [redacted]`.slice(0, 300),
+        model: "m-[redacted]",
+      });
+    } finally {
+      names.forEach((name, index) => {
+        const value = saved[index];
+        if (value === undefined) Reflect.deleteProperty(process.env, name);
+        else process.env[name] = value;
+      });
+    }
+  });
+
   test("ignores non-string codes and models, and stringifies non-errors", () => {
     expect(
       diagnosticFromError(replace, { code: 7, model: 1, message: "m" }),

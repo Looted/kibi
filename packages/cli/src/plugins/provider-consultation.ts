@@ -89,20 +89,12 @@ function entry(
   };
 }
 
-/** Removes the values of the provider's declared secrets from its own text. */
-function withoutSecretValues(text: string, secrets: readonly string[]): string {
-  return secrets.reduce((current, name) => {
-    const value = process.env[name]?.trim();
-    return value ? current.replaceAll(value, "[redacted]") : current;
-  }, text);
-}
-
 function failureEntry(
   provider: Parameters<typeof entry>[0],
   declaredSecrets: readonly string[],
   diagnostic: SemanticClassifierDiagnostic,
 ): ProviderNotConsulted {
-  const code = withoutSecretValues(diagnostic.code, declaredSecrets);
+  const { code } = diagnostic;
   const unset = declaredSecrets.filter((name) => !process.env[name]?.trim());
   const saysMissing =
     MISSING_SECRET_CODE.test(diagnostic.code) ||
@@ -120,7 +112,7 @@ function failureEntry(
   return entry(
     provider,
     "provider_error",
-    `the call to it failed (${code}): ${withoutSecretValues(diagnostic.message, declaredSecrets)}`,
+    `the call to it failed (${code}): ${diagnostic.message}`,
     { code },
   );
 }

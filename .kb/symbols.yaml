@@ -71197,3 +71197,30 @@ symbols:
         target: TEST-capability-provider-not-consulted
       - type: implements
         target: REQ-when-activated-external-capability-provider-not
+  - id: SYM-test-provider-not-consulted-refused
+    title: provider-not-consulted-refused.test.ts
+    status: active
+    sourceFile: packages/cli/tests/operations/provider-not-consulted-refused.test.ts
+    symbol_role: module
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T12:39:56.486Z
+    relationships:
+      - type: executable_for
+        target: TEST-capability-provider-not-consulted-refused
+  - id: SYM-compose-semantic-classifier-diagnostic-from-error
+    title: diagnosticFromError
+    sourceFile: packages/cli/src/plugins/compose-semantic-classifier.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T12:51:47.505Z
+    relationships:
+      - type: covered_by
+        target: TEST-capability-provider-not-consulted
+      - type: covered_by
+        target: TEST-capability-provider-not-consulted-refused
+      - type: implements
+        target: REQ-when-activated-external-capability-provider-not

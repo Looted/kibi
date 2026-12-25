@@ -116,13 +116,26 @@ export function redactClassifierMessage(message: string): string {
     .slice(0, 300);
 }
 
+/** Removes the values of the provider's declared secrets from its own text. */
+function withoutSecretValues(text: string, secrets: readonly string[]): string {
+  return secrets.reduce((current, name) => {
+    const value = process.env[name]?.trim();
+    return value ? current.replaceAll(value, "[redacted]") : current;
+  }, text);
+}
+
 /** Typed, redacted diagnostic for a failed provider call of any capability. */
 export function diagnosticFromError(
   binding: CapabilityProviderBinding<unknown>,
   error: unknown,
 ): SemanticClassifierDiagnostic {
+  const { secrets } = binding.permissions;
+  // Declared values go first: cutting the text could leave part of one behind.
   const message = redactClassifierMessage(
-    error instanceof Error ? error.message : String(error),
+    withoutSecretValues(
+      error instanceof Error ? error.message : String(error),
+      secrets,
+    ),
   );
   // A PluginValidationError carries its code as a string field too, so one
   // field read covers it; primitives simply have no such fields.
@@ -130,8 +143,14 @@ export function diagnosticFromError(
     | { code?: unknown; model?: unknown }
     | null
     | undefined;
-  const code = typeof fields?.code === "string" ? fields.code : "unknown";
-  const model = typeof fields?.model === "string" ? fields.model : undefined;
+  const code =
+    typeof fields?.code === "string"
+      ? withoutSecretValues(fields.code, secrets)
+      : "unknown";
+  const model =
+    typeof fields?.model === "string"
+      ? withoutSecretValues(fields.model, secrets)
+      : undefined;
   return {
     pluginId: binding.pluginId,
     packageName: binding.packageName,
