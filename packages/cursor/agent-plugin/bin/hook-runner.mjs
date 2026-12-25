@@ -15189,7 +15189,7 @@ function hashed(value) {
   return createHash9("sha256").update(value).digest("hex").slice(0, 32);
 }
 function heldNoticeDir(stateDir, sessionId) {
-  return path24.join(stateDir, "held-notices", hashed(sessionId ?? ""));
+  return path24.join(stateDir, "held-notices", hashed(String(sessionId)));
 }
 function heldNoticePath(stateDir, sessionId, toolUseId) {
   return path24.join(heldNoticeDir(stateDir, sessionId), hashed(toolUseId));

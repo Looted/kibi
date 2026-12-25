@@ -823,6 +823,7 @@ describe("portable events", () => {
     "mcp__kibi__kb_upsert",
     "mcp__plugin_kibi-claude_kibi__kb_upsert",
     "kibi_kb_upsert",
+    "kibiproj-kb_upsert",
   ])("takes %s for a Kibi call", (toolName) => {
     expect(mcpEvent(toolName)?.profile?.name).toBe("mcp");
   });
@@ -832,6 +833,7 @@ describe("portable events", () => {
     "mcp__other__kb_upsert",
     "kb_upsert",
     "kibi-kb_query",
+    "kibi-kb_upsert.other-kb_upsert",
     undefined,
   ])("does not take %s for a Kibi kb_upsert", (toolName) => {
     expect(mcpEvent(toolName)?.profile).toBeUndefined();

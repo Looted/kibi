@@ -282,7 +282,7 @@ function heldNoticeDir(
   stateDir: string,
   sessionId: string | undefined,
 ): string {
-  return path.join(stateDir, "held-notices", hashed(sessionId ?? ""));
+  return path.join(stateDir, "held-notices", hashed(String(sessionId)));
 }
 
 /** The marker of a notice a PreToolUse held for its call's PostToolUse. */
