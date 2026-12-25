@@ -206,6 +206,8 @@ jobs:
             packages/lang-lua/*.tgz
             packages/lang-scala/*.tgz
             packages/lang-elixir/*.tgz
+            packages/lang-powershell/*.tgz
+            packages/lang-zig/*.tgz
             packages/lang-hcl/*.tgz
             packages/lang-python/*.tgz
             packages/lang-prolog/*.tgz

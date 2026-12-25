@@ -2,45 +2,45 @@
 title: What Kibi reads as declarations in the languages added after GDScript
 status: open
 firmness: firm
-semantic_text: In Kotlin, Swift, Dart, Lua, Scala and Elixir files, Kibi must report the types, functions and methods that the file declares. In Kotlin, Swift, Dart, Lua, Scala and Elixir files, Kibi must not report declarations local to a function body.
+semantic_text: In Kotlin, Swift, Dart, Lua, Scala, Elixir, PowerShell and Zig files, Kibi must report the types, functions and methods that the file declares. In Kotlin, Swift, Dart, Lua, Scala, Elixir, PowerShell and Zig files, Kibi must not report declarations local to a function body.
 semantic_clauses:
-  - In Kotlin, Swift, Dart, Lua, Scala and Elixir files, Kibi must report the types, functions and methods that the file declares
-  - In Kotlin, Swift, Dart, Lua, Scala and Elixir files, Kibi must not report declarations local to a function body
+  - In Kotlin, Swift, Dart, Lua, Scala, Elixir, PowerShell and Zig files, Kibi must report the types, functions and methods that the file declares
+  - In Kotlin, Swift, Dart, Lua, Scala, Elixir, PowerShell and Zig files, Kibi must not report declarations local to a function body
 origin:
   kind: agent
-  ref: 'Maintainer approval, 2026-12-25: "Approve the rule"; the approved rule names eight languages, and this records it for Kotlin, Swift, Dart, Lua, Scala and Elixir, the ones implemented.'
+  ref: 'Maintainer approval, 2026-12-25: "Approve the rule"; the approved rule names eight languages, and this records it for all eight: Kotlin, Swift, Dart, Lua, Scala, Elixir, PowerShell and Zig.'
   approved_by: maintainer
-  recorded_at: '2026-12-25T13:48:29.275Z'
+  recorded_at: '2026-12-25T14:27:14.002Z'
 rationale: A requirement can only be linked to a declaration Kibi can name, and a local declaration or a guessed name would make a link point at nothing stable.
 semantic_inventory_version: kibi.semantic-inventory.v1
 semantic_source_field: semantic_text
-semantic_source_hash: e19f7ec6d8d6d0524614bf89a2ca24f29d3ca53b8c5b21b4eb79892b5878ece6
+semantic_source_hash: 1bd1fe15e94e37c8b047a75f13d9cf2f8314ebe6d312326df5c8c5507b582c62
 semantic_inventory:
-  - claim_key: CLAIM-3BD3057FA24ED8CF
-    claim_text: In Kotlin, Swift, Dart, Lua, Scala and Elixir files, Kibi must report the types, functions and methods that the file declares
+  - claim_key: CLAIM-AD5B9D21DA77C555
+    claim_text: In Kotlin, Swift, Dart, Lua, Scala, Elixir, PowerShell and Zig files, Kibi must report the types, functions and methods that the file declares
     role: normative
     status: modeled
     span:
       start: 0
-      end: 125
+      end: 142
     subjects:
       - kibi.plugin.declaration_symbols
-  - claim_key: CLAIM-A1DBC0A48E2C644F
-    claim_text: In Kotlin, Swift, Dart, Lua, Scala and Elixir files, Kibi must not report declarations local to a function body
+  - claim_key: CLAIM-EC607F2B89F6E7CF
+    claim_text: In Kotlin, Swift, Dart, Lua, Scala, Elixir, PowerShell and Zig files, Kibi must not report declarations local to a function body
     role: normative
     status: modeled
     span:
-      start: 127
-      end: 238
+      start: 144
+      end: 272
     subjects:
       - kibi.plugin.declaration_symbols
 logic_claims:
-  - CLAIM-3BD3057FA24ED8CF
-  - CLAIM-A1DBC0A48E2C644F
+  - CLAIM-AD5B9D21DA77C555
+  - CLAIM-EC607F2B89F6E7CF
 id: REQ-declaration-symbols
 type: req
 ---
-In Kotlin, Swift, Dart, Lua, Scala and Elixir files, Kibi must report the types, functions and methods that the file declares. In Kotlin, Swift, Dart, Lua, Scala and Elixir files, Kibi must not report declarations local to a function body.
+In Kotlin, Swift, Dart, Lua, Scala, Elixir, PowerShell and Zig files, Kibi must report the types, functions and methods that the file declares. In Kotlin, Swift, Dart, Lua, Scala, Elixir, PowerShell and Zig files, Kibi must not report declarations local to a function body.
 
 ## Why
 
@@ -48,4 +48,4 @@ A requirement can only be linked to a declaration Kibi can name, and a local dec
 
 ## Source
 
-> Maintainer approval, 2026-12-25: "Approve the rule"; the approved rule names eight languages, and this records it for Kotlin, Swift, Dart, Lua, Scala and Elixir, the ones implemented.
+> Maintainer approval, 2026-12-25: "Approve the rule"; the approved rule names eight languages, and this records it for all eight: Kotlin, Swift, Dart, Lua, Scala, Elixir, PowerShell and Zig.

@@ -4,10 +4,10 @@
   "sourceFile": "docs-site/theme.ts",
   "symbol": "landingContent",
   "verdict": "keeps",
-  "note": "The merge combines the new host names with the shadow-mode wording in landing text only; publication, paths, rendering and the link check are unchanged.",
+  "note": "The two sides changed only the lists of supported languages and agents and FAQ paragraphs on the landing page; where the site is published, what it renders from and its broken-link check are untouched.",
   "statementHash": "sha256:bbb72da0341ce2d0d55f3550a2328be8eb13b67264e7eb399fd382270840d469",
-  "codeHash": "sha256:75d45c1f141485e089fd5d32cd060f063163b2291383583daa89690d347ebadc",
+  "codeHash": "sha256:3efeb542956ad482f6c8e2a261ff9dfdeefc129f11d4555ea97349aa0a181e1f",
   "startLine": 1492,
   "endLine": 1923,
-  "recordedAt": "2026-12-25T19:25:20.983Z"
+  "recordedAt": "2026-12-25T21:44:47.936Z"
 }

@@ -16,6 +16,7 @@ import {
   type DeclarationLanguage,
   isDeclarationLanguage,
   luaOmission,
+  powershellOmission,
   readDeclaration,
 } from "./declarations.js";
 import { LanguagePackError, grammarSource } from "./language-packs.js";
@@ -123,6 +124,8 @@ const CONTAINER_NODE_TYPES: Readonly<
   lua: new Set(),
   scala: new Set(),
   elixir: new Set(),
+  powershell: new Set(),
+  zig: new Set(),
   c: new Set(),
   bash: new Set(),
   terraform: new Set(),
@@ -137,6 +140,7 @@ const SIGNATURE_IDENTITY_LANGUAGES: ReadonlySet<TreeSitterLanguage> = new Set([
   "kotlin",
   "swift",
   "scala",
+  "powershell",
 ]);
 
 function directChildOfType(node: Node, type: string): Node | undefined {
@@ -1725,6 +1729,11 @@ function dynamicOmissions(
       const found = luaOmission(node);
       if (found !== undefined) omissions.push(found);
     }
+  } else if (language === "powershell") {
+    for (const node of nodes) {
+      const found = powershellOmission(node);
+      if (found !== undefined) omissions.push(found);
+    }
   } else if (language === "gdscript") {
     for (const node of nodes.filter((item) =>
       ["call", "attribute_call"].includes(item.type),
@@ -1970,22 +1979,31 @@ function appendPartialCollisionLocators(
     qualifiedName:
       overloadLocators.get(candidate) ?? candidate.baseQualifiedName,
   }));
+  // PowerShell names ignore case, so `Get-A` and `GET-A` are one name.
   const byLocator = new Map<string, DefinitionCandidate[]>();
   for (const candidate of result) {
-    const values = byLocator.get(candidate.qualifiedName) ?? [];
+    const key =
+      language === "powershell"
+        ? candidate.qualifiedName.toLowerCase()
+        : candidate.qualifiedName;
+    const values = byLocator.get(key) ?? [];
     values.push(candidate);
-    byLocator.set(candidate.qualifiedName, values);
+    byLocator.set(key, values);
   }
   const collisions = [...byLocator.entries()].filter(
     ([, values]) => values.length > 1,
   );
-  for (const [locator, group] of collisions) {
+  for (const [, group] of collisions) {
+    const locator = (group[0] as DefinitionCandidate).qualifiedName;
     for (const candidate of group) {
       const range = rangeForNode(candidate.nameNode);
       const sourceLocalIdentity = `@${range.startLine}:${range.startColumn}`;
       result = result.map((item) =>
         item === candidate
-          ? { ...item, qualifiedName: `${locator}${sourceLocalIdentity}` }
+          ? {
+              ...item,
+              qualifiedName: `${item.qualifiedName}${sourceLocalIdentity}`,
+            }
           : item,
       );
     }

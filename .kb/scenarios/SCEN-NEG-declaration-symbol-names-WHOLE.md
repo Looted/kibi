@@ -10,6 +10,6 @@ origin:
 id: SCEN-NEG-declaration-symbol-names-WHOLE
 type: scenario
 ---
-Given Lua or Elixir code that declares something under a name computed at run time, when the file is analyzed, then the result is not reported as whole.
+Given Lua, Elixir or PowerShell code that declares something under a name computed at run time, when the file is analyzed, then the result is not reported as whole.
 
 packages/plugin-treesitter/tests/declaration-languages.test.ts exercises it.

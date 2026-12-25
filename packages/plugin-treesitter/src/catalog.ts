@@ -27,6 +27,11 @@ export const TREE_SITTER_LANGUAGES = {
   lua: { extensions: [".lua"], aliases: ["lua"] },
   scala: { extensions: [".scala", ".sc"], aliases: ["scala"] },
   elixir: { extensions: [".ex", ".exs"], aliases: ["elixir"] },
+  powershell: {
+    extensions: [".ps1", ".psm1"],
+    aliases: ["powershell", "pwsh", "ps1"],
+  },
+  zig: { extensions: [".zig"], aliases: ["zig"] },
   terraform: { extensions: [".tf"], aliases: ["terraform", "tf"] },
   hcl: { extensions: [".hcl"], aliases: ["hcl"] },
   prolog: {

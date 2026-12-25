@@ -166,6 +166,8 @@ if (fixtureChild) {
       "lang-lua": archive("lang-lua"),
       "lang-scala": archive("lang-scala"),
       "lang-elixir": archive("lang-elixir"),
+      "lang-powershell": archive("lang-powershell"),
+      "lang-zig": archive("lang-zig"),
       "lang-hcl": archive("lang-hcl"),
       "lang-python": archive("lang-python"),
       "lang-prolog": archive("lang-prolog"),
