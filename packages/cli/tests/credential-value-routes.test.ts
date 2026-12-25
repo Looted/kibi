@@ -119,7 +119,7 @@ describe("the write routes", () => {
   test.each([
     [
       "kb_compile_intent",
-      () => executeCompileIntent({ intent: `Uses ${KEY}` }, none),
+      () => executeCompileIntent({ intent: `Uses ${KEY}` } as never, none),
     ],
     [
       "kb_plan_bootstrap",
