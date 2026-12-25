@@ -312,6 +312,17 @@ describe("explicit store", () => {
     expect(await checkCommand({ kbPath: "/kb" })).toEqual({ exitCode: 1 });
     expect(errors).toEqual(["Error: plain failure"]);
   });
+
+  test("a reported failure does not repeat an issued key", async () => {
+    const key = ["sk_", "live_", "4eC39HqLyjWZ"].join("");
+    spies.push(
+      spyOn(executor, "executeCheck").mockImplementation(async () => {
+        throw new Error(`No entity ${key}.`);
+      }),
+    );
+    expect(await checkCommand({ kbPath: "/kb" })).toEqual({ exitCode: 1 });
+    expect(errors).toEqual(["Error: No entity <redacted>."]);
+  });
 });
 
 describe("result rendering", () => {

@@ -18,6 +18,7 @@
 
 import { InputError } from "../../cli-errors.js";
 import { syncCommand } from "../../commands/sync.js";
+import { assertCallHoldsNoSecret } from "../../public/operations/input-recovery.js";
 import type { OperationContext } from "../../public/operations/runtime-types.js";
 import type { OperationResult } from "../../public/operations/types.js";
 import { executeApplyPlan } from "../planning/apply-plan.js";
@@ -78,6 +79,7 @@ export async function executeSupersede(
   input: SupersedeInput,
   context: OperationContext,
 ): Promise<OperationResult<SupersedePayload>> {
+  assertCallHoldsNoSecret("kb_supersede", input);
   if (input.approvedPlanHash !== undefined && input.dryRun === true)
     throw new InputError(
       "SUPERSEDE_DRY_RUN_WITH_HASH",

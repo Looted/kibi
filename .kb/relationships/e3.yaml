@@ -713,3 +713,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-6902c4d99dbf
+  - type: executable_for
+    from: SYM-test-credential-value-routes
+    to: TEST-knowledge-write-credential-values
+    created_at: 2026-12-25T04:37:38.401Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-8a58431ad9f7
