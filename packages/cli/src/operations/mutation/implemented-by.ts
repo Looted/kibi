@@ -5,6 +5,10 @@ import {
   OperationError,
   codedErrorOf,
 } from "../../cli-errors.js";
+import {
+  credentialValueFields,
+  credentialValueRefusal,
+} from "../../credential-values.js";
 import { createMaintenanceSourceAnalysisService } from "../../plugins/maintenance-source-analysis.js";
 import type { SourceAnalysisService } from "../../plugins/source-analysis-service.js";
 import { loadEntitiesPaged } from "../../public/operations/discovery-entities.js";
@@ -792,6 +796,20 @@ export async function executeUpsertRequest(
   context: OperationContext,
   deps: ImplementedByDeps = IMPLEMENTED_BY_DEPS,
 ): Promise<OperationResult<UpsertPayload>> {
+  // Refused first, so no later answer repeats the value.
+  const secrets = credentialValueFields(given);
+  if (secrets.length > 0) {
+    const secretRefusal = credentialValueRefusal(
+      secrets,
+      retryAction(
+        "kb_upsert",
+        given as unknown as Record<string, unknown>,
+        RETRY_REASON,
+      ),
+    );
+    if (given.dryRun === true) return refusedDryRun(secretRefusal);
+    throw secretRefusal;
+  }
   const normalized = normalizeUpsertInput(
     given as unknown as Record<string, unknown>,
   );

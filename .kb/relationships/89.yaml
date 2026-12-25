@@ -643,3 +643,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-f1e03915e8c2
+  - type: verified_by
+    from: SCEN-knowledge-write-credential-value-refused
+    to: TEST-knowledge-write-credential-values
+    created_at: 2026-12-25T00:50:51.941Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-9ca75977e11d
+  - type: assumes
+    from: SCEN-knowledge-write-credential-value-refused
+    to: FACT-NEG-knowledge-write-credential-value-written
+    created_at: 2026-12-25T04:47:19.878Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-f9a544f20067
