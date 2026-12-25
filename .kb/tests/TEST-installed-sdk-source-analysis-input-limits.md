@@ -24,15 +24,15 @@ proof_bindings:
     native_id: documentation/tests/e2e/packed/installed-sdk-source-analysis-input-limits.test.ts::enforces the installed SDK UTF-16 input limit using its public export and validator
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-ab48fb711eed7a2d71712d5f
+    receipt_id: PR-a6ceca28668bbdd487399225
     test_id: TEST-installed-sdk-source-analysis-input-limits
     scope: end_to_end
     outcome: passed
-    code_snapshot: d27b2e544e00d6caa9df20253940cfa770fb64ed779da0f8f003dca72ca0615c
+    code_snapshot: f78f90fd5c2ddefe2c9cefdbe0df9e6a970c8d86bdd4e3ed64a9df6c454fc75a
     environment_hash: 6cc12bd2fec15dad69d6dc23d8b4b43c178ccac5c1d2205b2f3d064c00c8d760
-    started_at: '2026-12-25T09:52:00.306Z'
-    finished_at: '2026-12-25T09:52:59.751Z'
-    artifact_digest: 63d9b601b0fab0db71aee54ce2e4f7875810b350c48b84a7082c26377923d12b
+    started_at: '2026-12-25T10:05:20.758Z'
+    finished_at: '2026-12-25T10:06:21.992Z'
+    artifact_digest: eddb47c8bacca5d7e01ced649f7bb6684571668bacd99da4309a39835f530fea
     contract_hash: d08a6fea5d3239bcec4d9396720e54e7a31966e6cbfb6cd9b5dd4939cbb06ccd
     binding_hash: 77328f69bf013fda5f7cf75c59fcfbfe8d2aa65a4ef01122cca78d74bcf154f3
     fingerprint: 3136e1ecbe6666728b8d6958d7f53eeabca41a0bdb7035f8515eb5399789a8fd
