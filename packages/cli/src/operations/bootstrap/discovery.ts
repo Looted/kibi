@@ -38,6 +38,9 @@ const LANGUAGE_NAMES: Readonly<Record<string, string>> = {
   py: "python",
   rb: "ruby",
   gd: "gdscript",
+  dart: "dart",
+  scala: "scala",
+  sc: "scala",
   rs: "rust",
   pl: "prolog",
 };

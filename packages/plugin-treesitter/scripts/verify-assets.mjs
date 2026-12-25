@@ -200,6 +200,37 @@ for (const language of catalog.languages) {
   }
 }
 
+// A grammar's source is pinned either as an npm tarball or, when npm has no
+// usable copy, as a crates.io crate, which the SBOM then lists by cargo purl.
+for (const language of catalog.languages) {
+  const npm = [language.npmTarball, language.npmIntegrity];
+  const crate = [language.crateUrl, language.crateSha256];
+  const fromNpm =
+    typeof npm[0] === "string" &&
+    npm[0].startsWith("https://registry.npmjs.org/") &&
+    /^sha512-[A-Za-z0-9+/]+={0,2}$/.test(npm[1] ?? "") &&
+    crate.every((value) => value === undefined);
+  const fromCrate =
+    crate[0] ===
+      `https://static.crates.io/crates/${language.package}/${language.package}-${language.version}.crate` &&
+    /^[a-f0-9]{64}$/.test(crate[1] ?? "") &&
+    npm.every((value) => value === undefined);
+  if (!fromNpm && !fromCrate)
+    throw new Error(
+      `${language.id} must pin either an npm tarball or a crates.io crate`,
+    );
+  if (
+    fromCrate &&
+    !sbom.packages.some(
+      (entry) =>
+        entry.checksums?.[0]?.checksumValue === language.crateSha256 &&
+        entry.externalRefs?.[0]?.referenceLocator ===
+          `pkg:cargo/${language.package}@${language.version}`,
+    )
+  )
+    throw new Error(`SBOM must list the crate of ${language.id}`);
+}
+
 const files = await Promise.all(
   includedPaths.map((path) => sha256(join(packageRoot, path))),
 );
