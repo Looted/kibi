@@ -651,6 +651,20 @@ relationships:
     source: mcp://kibi/upsert
     id: rel-a2e857179444
   - type: implements
+    from: SYM-tool-call-exec-command
+    to: REQ-openclaw-plugin-add-kibi-project-session
+    created_at: 2026-12-25T02:13:04.525Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-06f2f55456c7
+  - type: covered_by
+    from: SYM-tool-call-exec-command
+    to: TEST-openclaw-plugin-project-routing
+    created_at: 2026-12-25T02:13:04.539Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-f83b0e213880
+  - type: implements
     from: SYM-credential-values-is-strong-secret
     to: REQ-bootstrap-planning-list-credential-lines-by-location
     created_at: 2026-12-25T04:46:40.684Z

@@ -657,3 +657,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-fc594dbf992a
+  - type: implements
+    from: SYM-plugin-remind-before-finalize
+    to: REQ-end-turn-openclaw-plugin-give-one
+    created_at: 2026-12-25T01:45:20.493Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-5a1ca355a7b6
+  - type: covered_by
+    from: SYM-plugin-remind-before-finalize
+    to: TEST-openclaw-plugin-warnings-and-reminders
+    created_at: 2026-12-25T01:45:20.523Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-ef234c24c944

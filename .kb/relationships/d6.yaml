@@ -787,3 +787,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-62a023a150d4
+  - type: verified_by
+    from: SCEN-openclaw-warns-without-blocking
+    to: TEST-openclaw-plugin-warnings-and-reminders
+    created_at: 2026-12-25T01:56:00.655Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-02187f1a3720
+  - type: assumes
+    from: SCEN-openclaw-warns-without-blocking
+    to: FACT-openclaw-warns-without-blocking
+    created_at: 2026-12-25T01:57:29.156Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-10239fde944e
