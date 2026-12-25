@@ -772,6 +772,7 @@ export interface Tarballs extends Record<LanguagePackDir, string> {
   runtime: string;
   mcp: string;
   opencode: string;
+  openclaw: string;
   codex: string;
   cursor: string;
   "plugin-sdk": string;
@@ -1132,6 +1133,7 @@ export function createSandbox(options: SandboxOptions = {}): TestSandbox {
         tarballs.runtime,
         tarballs.mcp,
         tarballs.opencode,
+        tarballs.openclaw,
         tarballs.codex,
         tarballs.cursor,
         tarballs["plugin-sdk"],
