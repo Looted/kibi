@@ -353,6 +353,20 @@ describe("plugin offer of a workspace", () => {
     expect(existsSync(path.join(root, ".git", "kibi"))).toBe(false);
   });
 
+  test("lists a repository whose file list is over a megabyte", () => {
+    const names = Array.from(
+      { length: 20_000 },
+      (_, index) => `src/${"directory".repeat(8)}/file-${index}.ts`,
+    );
+    const blob = "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391";
+    const added = spawnSync("git", ["update-index", "--index-info"], {
+      cwd: root,
+      input: names.map((name) => `100644 ${blob}\t${name}\n`).join(""),
+    });
+    expect(added.status).toBe(0);
+    expect(trackedFiles(root)).toEqual([...names].sort());
+  });
+
   test("is silent outside Kibi, without Git and where it cannot record", () => {
     write(UI);
     git("add", ".");
