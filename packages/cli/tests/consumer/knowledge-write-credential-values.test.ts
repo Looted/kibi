@@ -224,6 +224,34 @@ describe("a knowledge write that holds a secret value", () => {
     );
   });
 
+  test("the retry replaces every copy of the value", () => {
+    const value = ["Xy7kQ2", "mWp9Lz"].join("");
+    const run = ws.kibi(["record"], {
+      input: {
+        statement: `The job must set PGPASSWORD=${value}; the staging password ${value} rotates monthly.`,
+        why: `The password ${value} is shared`,
+        saidBy: "agent",
+        code: [{ file: "src/admin.ts", symbol: "changePassword" }],
+      },
+    });
+
+    expect(run.status).not.toBe(0);
+    expect(run.stdout).not.toContain(value);
+    expect(run.stderr).not.toContain(value);
+    const output = JSON.parse(run.stdout) as Json;
+    expect((output.error as Json).code).toBe("CREDENTIAL_VALUE_IN_KNOWLEDGE");
+    const [retry] = output.nextActions as Json[];
+    expect((retry?.input as Json).statement).toBe(
+      "The job must set PGPASSWORD=<redacted>; the staging password <redacted> rotates monthly.",
+    );
+
+    const again = ws.kibi(["record"], { input: retry?.input as Json });
+
+    expect(again.stdout + again.stderr).not.toContain(
+      "CREDENTIAL_VALUE_IN_KNOWLEDGE",
+    );
+  });
+
   test("approvals and firm-edit reviews refuse it", () => {
     ws.write(
       "approval.json",

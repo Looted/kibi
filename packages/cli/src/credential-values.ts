@@ -76,8 +76,7 @@ const PRIVATE_KEY_RE = new RegExp(
   "g",
 );
 // What is published and not secret, although it looks like one: a package
-// integrity string, a public key or certificate, a key's fingerprint and the
-// name a secret manager gives a secret.
+// integrity string, a public key or certificate and a key's fingerprint.
 const PUBLISHED_RES = [
   PUBLISHED_DIGEST_RE,
   new RegExp(
@@ -89,13 +88,19 @@ const PUBLISHED_RES = [
   /(?<![A-Za-z0-9+/])RW[Q-T][A-Za-z0-9+/]{53}(?![A-Za-z0-9+/=])/g,
   /age1[0-9a-z]{58}/g,
   /SHA256:[A-Za-z0-9+/]{43}=?/g,
-  /projects\/[\w.-]+\/secrets\/[\w.-]+/g,
-  /arn:aws[\w-]*:(?:secretsmanager|ssm):[\w.:/+=@!-]+/g,
-  /(?<![\w/])(?:vault:(?:\/\/)?[\w.-]+\/[\w./#-]+|(?:secret|kv)\/(?:data|[\w.-]+)\/[\w./#-]+)/g,
 ];
-// An inline file, "data:image/png;base64,…".
+// The name a secret manager gives a secret. It is one only while none of its
+// segments is itself a secret value.
+const REFERENCE_RES = [
+  /projects\/[\w.-]+\/secrets\/[\w./+=-]+/g,
+  /arn:aws[\w-]*:(?:secretsmanager|ssm):[\w.:/+=@!-]+/g,
+  /(?<![\w/])(?:vault:(?:\/\/)?[\w.-]+\/[\w./+=#-]+|(?:secret|kv)\/(?:data|[\w.-]+)\/[\w./+=#-]+)/g,
+];
+// An inline file, "data:image/png;base64,…", and how the bytes of an image, a
+// font or a PDF start.
 const DATA_URI_RE =
   /data:[\w.+-]+\/[\w.+-]+(?:;[\w-]+=[\w.-]+)*;base64,([A-Za-z0-9+/]+={0,2})/g;
+const FILE_START_RE = /^(?:\x89PNG|\xff\xd8\xff|GIF8|RIFF|wOF[F2]|%PDF)/;
 // "NAME=value", "name: value" or "--name=value"; the value is looked at, not
 // consumed, so that it can open the next pair.
 const ASSIGNMENT_RE =
@@ -120,7 +125,11 @@ const PAIR_RES = [
 const QUOTED_RE =
   /\b([A-Za-z_][\w.-]*)["'`]?[ \t]*(:=|=>|[:=])[ \t]*(["'])((?:(?!\3)[^\n])+)\3/dg;
 // What a quoted phrase holds when it only stands for a value.
-const PLACEHOLDER_PHRASE_RE = /[<{$%[…]|\.\.\.|redacted|x{4,}/i;
+const PLACEHOLDER_PHRASE_RE =
+  /[<{$%[…]|\.\.\.|^\s*(?:(?:redacted|x{4,})\s*)+$/i;
+// A word that a sentence holds and a passphrase seldom does: "to be provided".
+const PROSE_WORD_RE =
+  /(?<![\w-])(?:an?|and|are|at|be|by|for|from|here|in|is|it|later|me|no|not|of|on|or|see|set|the|this|to|when|will|with|you|your)(?![\w-])/i;
 // What follows a value that its writer marks as an example.
 const MARKED_EXAMPLE_RE =
   /^["'`*]*[ \t]*\((?:an? )?(?:example|sample|dummy)(?: (?:value|key|only))?\)/i;
@@ -140,9 +149,9 @@ const NOT_A_VALUE_RES = [
   /^[a-z]+(?:[-_](?:[a-z]+|v?\d{1,3}))+$/,
   /^[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)+$/,
   /^(?:REQ|SCEN|TEST|ADR|FACT|SYM|CLAIM|FLAG|EVT|EVENT)-/,
-  /^(?:argon2(?:id|i|d)?|bcrypt\d*|scrypt\d*|pbkdf2|sha-?\d+|aes-?\d+(?:-\w+)?|rsa-?\d+|ed25519)$/i,
+  /^(?:(?:hmac|rsa|ecdsa)-)?(?:argon2(?:id|i|d)?|bcrypt\d*|scrypt\d*|pbkdf2|sha-?\d+|aes-?\d+(?:-\w+)?|rsa-?\d+|ed25519)$/i,
   /^sha\d+[:-]/i,
-  /redacted|x{4,}/i,
+  /^(?:redacted|x{4,}(?:[-_]x+)*)$/i,
   /EXAMPLE(?:KEY)?$/,
 ];
 // Not secrets: a port or a count, a version, a date, a commit, a measure, an
@@ -184,16 +193,51 @@ export function shannonEntropy(value: string): number {
   return entropy;
 }
 
+// Where an identifier itself marks a new word: a separator or a change of case.
+const WORD_BOUNDARY_RE = /[_.-]|(?<=[a-z\d])(?=[A-Z])|(?<=[A-Z])(?=[A-Z][a-z])/;
+
 /**
- * True when a long run is made of words, as a CamelCase identifier is: three
- * quarters of its letters or more stand in words that hold a vowel.
+ * How many words an identifier marks, when three quarters of its letters or
+ * more stand in them: parts of three to twelve letters with a vowel. An
+ * identifier writes a number at the end of a part, so a text with a digit
+ * inside one marks none.
+ */
+function markedWords(text: string): number {
+  const parts = text.split(WORD_BOUNDARY_RE);
+  if (!parts.every((part) => /^[A-Za-z]*\d*$/.test(part))) return 0;
+  const words = parts
+    .map((part) => part.replace(/\d+$/, ""))
+    .filter((word) => /^(?=.*[aeiou])[a-z]{3,12}$/i.test(word));
+  const letters = text.replace(/[^A-Za-z]/g, "").length;
+  return words.join("").length >= letters * 0.75 ? words.length : 0;
+}
+
+// Words an identifier is put together with. Made-up pronounceable values split
+// into word-like parts too, and hold none of these.
+const IDENTIFIER_WORD_RE =
+  /^(?:add|and|build|check|create|delete|extract|find|for|from|get|handle|list|load|make|parse|read|resolve|set|the|update|with|write)$/i;
+
+/**
+ * True when a long run is made of words, as a CamelCase identifier is: three or
+ * more marked words, one of them a word identifiers are put together with.
  */
 function readsAsWords(run: string): boolean {
-  const inWords = [...run.matchAll(/[A-Z][a-z]{2,}|[a-z]{3,}/g)]
-    .map(([word]) => word)
-    .filter((word) => /[aeiou]/i.test(word))
-    .join("").length;
-  return inWords >= run.replace(/[^A-Za-z]/g, "").length * 0.75;
+  return (
+    markedWords(run) >= 3 &&
+    run.split(WORD_BOUNDARY_RE).some((part) => IDENTIFIER_WORD_RE.test(part))
+  );
+}
+
+/** True when a segment of a reference is a secret value and no name. */
+function isOpaqueSegment(segment: string): boolean {
+  return (
+    segment.length >= 8 && isSecretValue(segment) && markedWords(segment) === 0
+  );
+}
+
+/** True when a reference names a secret and holds none. */
+function namesOnly(reference: string): boolean {
+  return !reference.split(/[/:#._-]/).some(isOpaqueSegment);
 }
 
 /** True when what a secret's name is given is a strong value. */
@@ -201,6 +245,12 @@ function isSecretValue(given: string): boolean {
   const value = given.replace(/[.,;:!?)\]}>_=]+$/, "");
   if (NOT_A_VALUE_RES.some((pattern) => pattern.test(value))) return false;
   if (HEX_SECRET_RE.test(value)) return true;
+  // A reference that carries a value is one, although it reads as a path.
+  if (
+    REFERENCE_RES.some((pattern) => value.search(pattern) === 0) &&
+    !namesOnly(value)
+  )
+    return true;
   // A base64 secret holds "/", which would read as a path.
   const joined = value.replaceAll("/", "");
   return (
@@ -287,12 +337,14 @@ function assignedSpans(text: string): Span[] {
   }
   for (const match of text.matchAll(QUOTED_RE)) {
     const phrase = match[4] as string;
-    // A phrase set with "=" is a value; after ":" it may be a label.
+    // A phrase with a strong word is a value, and so is one set with "=" that
+    // reads as no sentence; after ":" a phrase may be a label.
     if (
       isSecretName(match[1] as string) &&
       phrase.trim().includes(" ") &&
       !PLACEHOLDER_PHRASE_RE.test(phrase) &&
-      (match[2] === "=" || holdsStrongWord(phrase))
+      (holdsStrongWord(phrase) ||
+        (match[2] === "=" && !PROSE_WORD_RE.test(phrase)))
     )
       spans.push(...valueSpans(match, 4));
   }
@@ -347,18 +399,35 @@ function encodesPlainText(blob: string): boolean {
   return text !== undefined && !holdsCredentialValue(text);
 }
 
+/** Where an inline file spells a text that holds a secret value. */
+function inlineSecretSpans(text: string): Span[] {
+  return [...text.matchAll(DATA_URI_RE)].flatMap((match): Span[] => {
+    const blob = match[1] as string;
+    const spelled = decodedText(blob);
+    const end = (match.index as number) + match[0].length;
+    return spelled !== undefined && holdsCredentialValue(spelled)
+      ? [[end - blob.length, end]]
+      : [];
+  });
+}
+
 /** The text with what is published blanked, so that no value is read in it. */
 function withoutPublished(text: string): string {
-  return PUBLISHED_RES.reduce(
-    (rest, pattern) => rest.replace(pattern, blank),
+  const unpublished = PUBLISHED_RES.reduce(
+    (kept, pattern) => kept.replace(pattern, blank),
     text,
-  ).replace(DATA_URI_RE, (uri, blob: string) => {
-    // An inline file is published, unless it spells a text with a secret.
-    const spelled = decodedText(blob);
-    return spelled !== undefined && holdsCredentialValue(spelled)
-      ? uri
-      : blank(uri);
-  });
+  );
+  return REFERENCE_RES.reduce(
+    (kept, pattern) =>
+      kept.replace(pattern, (name) => (namesOnly(name) ? blank(name) : name)),
+    unpublished,
+  ).replace(DATA_URI_RE, (uri, blob: string) =>
+    // Another inline file is read as any other text is.
+    decodedText(blob) !== undefined ||
+    FILE_START_RE.test(Buffer.from(blob, "base64").toString("latin1"))
+      ? blank(uri)
+      : uri,
+  );
 }
 
 /** True when a run of letters and digits is a long random token. */
@@ -400,7 +469,12 @@ function randomSpans(text: string): Span[] {
 /** Where the text holds a secret value, by every shape Kibi knows. */
 function secretSpans(text: string): Span[] {
   const rest = withoutPublished(text);
-  return [...issuedSpans(text), ...assignedSpans(rest), ...randomSpans(rest)];
+  return [
+    ...issuedSpans(text),
+    ...inlineSecretSpans(text),
+    ...assignedSpans(rest),
+    ...randomSpans(rest),
+  ];
 }
 
 /** The text with each span, and each run of overlapping ones, replaced. */
@@ -435,7 +509,8 @@ export type CredentialValueField = Readonly<{
  * replaced, so a refused write does not leave its value in a log. A message to
  * be read, `within` "text", keeps its words: only the issued values in it are
  * replaced. The input of a retry, `within` "values", loses each secret value
- * that {@link credentialValueFields} finds in it and keeps the rest.
+ * that {@link credentialValueFields} finds in it, wherever else it is written
+ * too, and keeps the rest.
  */
 export function redactCredentialValues(
   value: string,
@@ -452,7 +527,11 @@ export function redactCredentialValues(
   mark = "[REDACTED]",
   within?: "text" | "values",
 ): unknown {
-  if (within === "values") return replaceFieldValues(value, mark, secretSpans);
+  if (within === "values") {
+    const secrets = new Set<string>();
+    collectSecrets(value, secretSpans, secrets);
+    return replaceEverywhere(value, mark, secrets);
+  }
   if (typeof value === "string") {
     if (within === "text") return replaceSpans(value, issuedSpans(value), mark);
     return holdsCredentialValue(value) ? mark : value;
@@ -460,11 +539,8 @@ export function redactCredentialValues(
   if (value === null || typeof value !== "object") return value;
   if (Array.isArray(value))
     return value.map((item) => redactCredentialValues(item, mark));
-  return Object.fromEntries(
-    Object.entries(value).map(([key, item]) => [
-      shown(key),
-      redactCredentialValues(item, mark),
-    ]),
+  return renamedEntries(value, shown, (item) =>
+    redactCredentialValues(item, mark),
   );
 }
 
@@ -483,21 +559,79 @@ function spansUnder(key: string, inherited: Spans): Spans {
   return NOT_PROSE_KEY_RE.test(key) ? issuedSpans : inherited;
 }
 
-/** `value` with each secret value found in it replaced, field by field. */
-function replaceFieldValues(
+/**
+ * The entries of an object under their new names. A name that holds a value is
+ * not repeated, and two such names stay two.
+ */
+function renamedEntries(
+  value: object,
+  rename: (key: string) => string,
+  map: (item: unknown) => unknown,
+): Record<string, unknown> {
+  const taken = new Set<string>();
+  return Object.fromEntries(
+    Object.entries(value).map(([key, item]) => {
+      const base = rename(key);
+      let name = base;
+      for (let n = 2; taken.has(name); n += 1) name = `${base} ${n}`;
+      taken.add(name);
+      return [name, map(item)];
+    }),
+  );
+}
+
+/** Add to `secrets` each value found under `value`, field by field. */
+function collectSecrets(
+  value: unknown,
+  spans: Spans,
+  secrets: Set<string>,
+): void {
+  if (typeof value === "string") {
+    for (const [start, end] of spans(value))
+      secrets.add(value.slice(start, end));
+  } else if (Array.isArray(value)) {
+    for (const item of value) collectSecrets(item, spans, secrets);
+  } else if (value !== null && typeof value === "object") {
+    // The input of a call is JSON: it holds no loop.
+    for (const [key, item] of Object.entries(value)) {
+      collectSecrets(key, secretSpans, secrets);
+      collectSecrets(item, spansUnder(key, spans), secrets);
+    }
+  }
+}
+
+/** Where any of the values stands in a text. */
+function occurrences(text: string, secrets: ReadonlySet<string>): Span[] {
+  return [...secrets].flatMap((secret) => {
+    const found: Span[] = [];
+    let at = text.indexOf(secret);
+    while (at >= 0) {
+      found.push([at, at + secret.length]);
+      at = text.indexOf(secret, at + 1);
+    }
+    return found;
+  });
+}
+
+/** `value` with every occurrence of every one of the values replaced. */
+function replaceEverywhere(
   value: unknown,
   mark: string,
-  spans: Spans,
+  secrets: ReadonlySet<string>,
 ): unknown {
-  if (typeof value === "string") return replaceSpans(value, spans(value), mark);
+  if (typeof value === "string")
+    return replaceSpans(value, occurrences(value, secrets), mark);
   if (value === null || typeof value !== "object") return value;
   if (Array.isArray(value))
-    return value.map((item) => replaceFieldValues(item, mark, spans));
-  return Object.fromEntries(
-    Object.entries(value).map(([key, item]) => [
-      shown(key),
-      replaceFieldValues(item, mark, spansUnder(key, spans)),
-    ]),
+    return value.map((item) => replaceEverywhere(item, mark, secrets));
+  return renamedEntries(
+    value,
+    // A name that is a value goes whole; one that quotes a value loses it.
+    (key) =>
+      shown(key) === key
+        ? replaceSpans(key, occurrences(key, secrets), mark)
+        : mark,
+    (item) => replaceEverywhere(item, mark, secrets),
   );
 }
 

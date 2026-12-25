@@ -189,8 +189,8 @@ describe("text that holds no secret value", () => {
     "token: SESSION_TOKEN_V2",
     "token: REQ-auth-token-v2",
     "token: CLAIM-AA7BD2F2F6FB3116",
-    "secret: redacted123",
-    "token: xxxx1234",
+    "secret: redacted",
+    "token: xxxx-xxxx",
     "api_key: sha256:9f86d081884c7d65",
     "password: abc12",
     "password: 12345678",
@@ -881,7 +881,7 @@ describe("a retry keeps everything but the secret value", () => {
     [`<password>${PASSWORD}</password>`, "<password><redacted></password>"],
     [`| password | ${PASSWORD} |`, "| password | <redacted> |"],
     [
-      'DB_PASSWORD="open the pod bay" # local',
+      'DB_PASSWORD="correct horse battery staple" # local',
       'DB_PASSWORD="<redacted>" # local',
     ],
     [
@@ -899,7 +899,7 @@ describe("a retry keeps everything but the secret value", () => {
       sourceFile: `gen/${RANDOM}.ts`,
       symbol: RANDOM,
       contentHash: RANDOM,
-      links: [`token=${PASSWORD}`],
+      links: [`token=${RANDOM.slice(0, 8)}`],
       relationships: [{ to: RANDOM, from: "a", type: "implements" }],
       note: `token=${PASSWORD}`,
       count: 2,
@@ -964,7 +964,10 @@ describe("published and placeholder shapes are written", () => {
       "an inline image",
       `![logo](data:image/png;base64,iVBORw0KGgo${RANDOM}${RANDOM}==)`,
     ],
-    ["a typed data address", `data:text/css;charset=utf-8;base64,${RANDOM}`],
+    [
+      "a typed data address",
+      `data:text/css;charset=utf-8;base64,${Buffer.from("body { color: red; margin: 0 auto; }").toString("base64")}`,
+    ],
     ["a placeholder access key", j("AKIA", "XXXXXXXXXXXXXXXX")],
     ["a placeholder temporary key", j("ASIA", "0000000000000000")],
     ["a placeholder live key", j("sk_", "live_", "xxxxxxxxxxxxxxxx")],
@@ -1030,7 +1033,7 @@ describe("the added shapes", () => {
     "SECRET=ab12cd34ef",
     "api_token: 9f86d081",
     "SECRET_KEY_BASE=ab12cd34ef56ab12",
-    'password = "open the pod bay"',
+    'password = "correct horse battery staple"',
     "password: 'my s3cretly phrase'",
     `"token": "Bearer of ${PASSWORD}"`,
     j("hf_", BODY),
@@ -1077,8 +1080,8 @@ describe("the added shapes", () => {
     'password: "must be set at first boot"',
     'password = "<your password here>"',
     'password = "${DB_PASSWORD_1} value"',
-    'title = "open the pod bay"',
-    'password = "open the pod bay" (example)',
+    'title = "correct horse battery staple"',
+    'password = "correct horse battery staple" (example)',
     "https://host/a?page=2&sort=abc123def",
     "https://host/a?token=<token>",
     "https://host/a?token=abc",
@@ -1202,15 +1205,17 @@ describe("the edges of a secret query parameter", () => {
 
 describe("the edges of what is published", () => {
   const long = RANDOM;
+  // A long name a secret manager gives, which alone would read as random.
+  const named = j("Prod9App-", "Log7Cache-", "Ci4Deploy-", "Web2Hook");
   test.each([
     `token: age1${chars("qpzry9x8", 58)}`,
-    `see projects/my-app.1/secrets/${long}`,
-    `see projects/p_2/secrets/db.${long}`,
-    `see arn:aws-cn:secretsmanager:cn-north-1:1:secret:${long}`,
-    `see vault:team.a-1/kv/${long}`,
-    `see vault://team.a-1/${long}#f.1`,
-    `see secret/data/${long}`,
-    `see kv/team.a-1/${long}`,
+    `see projects/my-app.1/secrets/${named}`,
+    `see projects/p_2/secrets/db.${named}`,
+    `see arn:aws-cn:secretsmanager:cn-north-1:1:secret:${named}`,
+    `see vault:team.a-1/kv/${named}`,
+    `see vault://team.a-1/${named}#f.1`,
+    `see secret/data/${named}`,
+    `see kv/team.a-1/${named}`,
     `ssh-ed25519   AAAA${long}`,
   ])("is written: %s", (value) => {
     expect(holdsCredentialValue(value)).toBe(false);
@@ -1295,11 +1300,11 @@ describe("the edges of a value and its name", () => {
 
   test("three quarters of the letters in words make an identifier", () => {
     // Five words of 24 letters and 8 letters outside a word: just enough.
-    const name = "JumpQuickBrownVexedGizmo1XKQZ2VRTW3";
+    const name = "JumpQuickBrownWithGizmos1XKQZ2VRTW3";
     expect(holdsCredentialValue(name)).toBe(false);
     expect(holdsCredentialValue(`${name}M`)).toBe(true);
     // Without a vowel, or in two letters, a part is no word.
-    expect(holdsCredentialValue(name.replace("Gizmo", "Gzzmz"))).toBe(true);
+    expect(holdsCredentialValue(name.replace("Gizmos", "Gzzmzs"))).toBe(true);
     expect(holdsCredentialValue("JumpQuickBrownVexed1XKQZAb2VRTWCdEf3Gh")).toBe(
       true,
     );
@@ -1366,5 +1371,159 @@ describe("where each rule alone reads a value", () => {
     expect(holdsCredentialValue("ae1io2Bua3ei4Cou5ae6Dio7ua8Fei9ou0GH")).toBe(
       true,
     );
+  });
+});
+
+// A seeded generator, so that the same values are read on every run.
+function seeded(seed: number): (alphabet: string) => string {
+  let state = seed;
+  return (alphabet) => {
+    state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
+    return alphabet[Math.floor((state / 2 ** 32) * alphabet.length)] as string;
+  };
+}
+const LOWER = "abcdefghijklmnopqrstuvwxyz";
+const DIGITS = "0123456789";
+
+describe("random values are refused however they are spelled", () => {
+  const pick = seeded(20261225);
+  const of = (alphabet: string, length: number) => () =>
+    Array.from({ length }, () => pick(alphabet)).join("");
+  // As pwgen writes them: vowels and consonants in turn, a capital now and
+  // then, digits between syllables, at least one of each.
+  const vowels = "a e i o u ae ah ai ee ei ie oh oo".split(" ");
+  const consonants =
+    "b c d f g h j k l m n p r s t v w x y z ch ph qu sh th".split(" ");
+  const one = (list: readonly string[]) =>
+    list[Number(of(DIGITS, 6)()) % list.length] as string;
+  const chance = (tenths: number) => Number(pick(DIGITS)) < tenths;
+  const pronounceable = (length: number) => () => {
+    let value = "";
+    let vowel = chance(5);
+    while (value.length < length) {
+      const syllable = one(vowel ? vowels : consonants);
+      value +=
+        !vowel && chance(2)
+          ? `${syllable.slice(0, 1).toUpperCase()}${syllable.slice(1)}`
+          : syllable;
+      vowel = !vowel;
+      if (chance(3)) value += pick(DIGITS);
+    }
+    value = value.slice(0, length);
+    return /\d/.test(value) && /[A-Z]/.test(value)
+      ? value
+      : `${value.slice(0, length - 2)}K7`;
+  };
+  const secure = (length: number) => () =>
+    `${of(LOWER + LOWER.toUpperCase() + DIGITS, length - 1)()}${pick(DIGITS)}`;
+
+  test.each([
+    ["32 lower-case letters and digits", of(LOWER + DIGITS, 32)],
+    ["40 lower-case letters and digits", of(LOWER + DIGITS, 40)],
+    ["64 lower-case letters and digits", of(LOWER + DIGITS, 64)],
+    ["a 52-character base32 token", of(`${LOWER}234567`, 52)],
+    ["pwgen-style values of 32", pronounceable(32)],
+    ["pwgen-style values of 48", pronounceable(48)],
+    ["pwgen secure values", secure(32)],
+  ])("%s", (_name, make) => {
+    const accepted = Array.from({ length: 500 }, make).filter(
+      (value) => !holdsCredentialValue(`SECRET_KEY=${value}`),
+    );
+    expect(accepted).toEqual([]);
+  });
+
+  test.each([
+    "createOAuth2TokenForUser3WithSha256DigestAndBase64Encoding",
+    "extractSymbolsFromTreeSitterProviderForEveryLanguageV2",
+    "InternalServerErrorResponseBodyParser2ForVersion10",
+    "get_the_Current_User_Session_Token_From_Cache2",
+  ])("an identifier that marks its words is written: %s", (name) => {
+    expect(holdsCredentialValue(`token: ${name}`)).toBe(false);
+  });
+});
+
+describe("a retry drops every copy of a value", () => {
+  const V = PASSWORD;
+  test.each([
+    `PGPASSWORD=${V}; the staging password ${V} rotates`,
+    `password: ${V} and again ${V}${V}`,
+    `https://ci:${V}@host/x, later ${V}`,
+    `machine h login ci password ${V} (${V})`,
+    `| password | ${V} | was ${V} |`,
+  ])("%s", (text) => {
+    const out = redacted(text) as string;
+    expect(out).not.toContain(V);
+    expect(holdsCredentialValue(out)).toBe(false);
+  });
+
+  test("in every field, also a path and a list", () => {
+    expect(
+      redacted({
+        note: `password=${V}`,
+        sourceFile: `gen/${V}.ts`,
+        list: [`also ${V}`, 1, null],
+        [`copy ${V}`]: "x",
+      }),
+    ).toEqual({
+      note: "password=<redacted>",
+      sourceFile: "gen/<redacted>.ts",
+      list: ["also <redacted>", 1, null],
+      "copy <redacted>": "x",
+    });
+  });
+
+  test("overlapping copies of two values are replaced once", () => {
+    expect(redacted([`token=${V}`, `token=x1${V}`, `x1${V}`])).toEqual([
+      "token=<redacted>",
+      "token=<redacted>",
+      "<redacted>",
+    ]);
+  });
+
+  test("two names that are values stay two", () => {
+    const input = { [KEY]: 1, [`${KEY}x`]: 2, [j("gh", "p_", BODY)]: 3 };
+
+    expect(redacted(input)).toEqual({
+      "<redacted>": 1,
+      "<redacted> 2": 2,
+      "<redacted> 3": 3,
+    });
+    expect(Object.values(redactCredentialValues(input) as object)).toEqual([
+      1, 2, 3,
+    ]);
+  });
+});
+
+describe("the edges of the exemptions", () => {
+  const strong = j("Hunter2FIXf8N8", "aM");
+  test.each([
+    `password=kv/${strong}/x`,
+    `ADMIN_TOKEN=projects/x/secrets/${strong}`,
+    `ADMIN_TOKEN=projects/x/secrets/a/${strong}`,
+    `see arn:aws:ssm:${RANDOM}`,
+    `secret: vault:team/${strong}`,
+    `token=data:application/octet-stream;base64,${RANDOM}`,
+    `see data:text/plain;base64,${Buffer.from(`pass=${PASSWORD}`).toString("base64")}`,
+    "password=Hk9xxxxQz81mP",
+    "password=Hk9redactedQz81mP",
+    'password="Zx9vQ2 to be kept"',
+    'SECRET="correct horse battery staple"',
+  ])("is refused: %s", (text) => {
+    expect(holdsCredentialValue(text)).toBe(true);
+  });
+
+  test.each([
+    'TOKEN = "to be provided"',
+    'password = "not set"',
+    'password = "xxxx xxxx"',
+    'password = "redacted"',
+    "use ?signature=hmac-sha256 here",
+    "?signature=rsa-sha512",
+    "secret: projects/my-app/secrets/stripeWebhookSecretV2",
+    "password: arn:aws:secretsmanager:eu-west-1:1:secret:prod/db-a1B2c3",
+    "![x](data:image/jpeg;base64,/9j/4AAQSkZJRgABAQEASABIAAD)",
+    "font: url(data:font/woff2;base64,d09GMgABAAAAAAaBcDeF1234567890abcdef)",
+  ])("is written: %s", (text) => {
+    expect(holdsCredentialValue(text)).toBe(false);
   });
 });
