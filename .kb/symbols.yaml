@@ -70800,3 +70800,11 @@ symbols:
         target: TEST-bootstrap-credential-lines
       - type: implements
         target: REQ-bootstrap-planning-list-credential-lines-by-location
+  - id: SYM-packed-packages-language-pack-dirs
+    title: languagePackDirs
+    status: active
+    sourceFile: documentation/tests/e2e/packed/packed-packages.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T01:12:56.440Z

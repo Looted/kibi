@@ -729,6 +729,172 @@ describe("qualified offline Tree-sitter catalog", () => {
     );
   });
 
+  it("reads GDScript classes, functions, signals, enums and constants", async () => {
+    const input = {
+      path: "player.gd",
+      content: await fixture("gdscript/Player.gd"),
+    };
+    assert.equal(extractor.supports({ path: input.path }), true);
+    const result = await extractor.analyze(input);
+    assert.equal(result.status, "ok", JSON.stringify(result.diagnostics));
+    assertValid(result, input);
+    assertUniqueLocators(result);
+    // Variables, lambdas and the constant inside take_damage() are not listed.
+    assert.deepEqual(
+      result.symbols.map((item) =>
+        [item.kind, item.qualifiedName, item.signature]
+          .filter((part) => part !== undefined)
+          .join(" "),
+      ),
+      [
+        "class Player",
+        "property died",
+        "property health_changed",
+        "enum State",
+        "variable MAX_HEALTH",
+        "variable Bullet",
+        "function _init ()",
+        // `limit: int = MAX_HEALTH` is typed, so the overload text is exact.
+        "function clamp_health (int,int)",
+        "function take_damage (int)",
+        "class Inventory",
+        "variable Inventory.SIZE",
+        "property Inventory.changed",
+        "enum Inventory.Slot",
+        "method Inventory._init (int)",
+        "method Inventory.empty ()",
+        "class Inventory.Item",
+        "method Inventory.Item.use ()",
+        "function sync_state ()",
+        "function abstract_thing ()",
+      ],
+    );
+    assert.equal(symbol(result, "Inventory.Item.use")?.containerName, "Item");
+  });
+
+  it("reads GDScript names written with any Unicode letters, and statements after `;`", async () => {
+    const source = await fixture("gdscript/Unicode.gd");
+    // LF and CRLF files give the same locators.
+    for (const content of [source, source.replaceAll("\n", "\r\n")]) {
+      const input = { path: "orken.gd", content };
+      const result = await extractor.analyze(input);
+      assert.equal(result.status, "ok", JSON.stringify(result.diagnostics));
+      assertValid(result, input);
+      assertUniqueLocators(result);
+      assert.deepEqual(
+        result.symbols.map((item) =>
+          [item.kind, item.qualifiedName, item.signature]
+            .filter((part) => part !== undefined)
+            .join(" "),
+        ),
+        [
+          "class Ørken",
+          "property éclair",
+          "variable Écran",
+          "enum Étape",
+          "function ødelegg (int)",
+          "function hopp_høyt ()",
+          "function 移动 ()",
+          "class Énemy",
+          "method Énemy.hit ()",
+          "class Ωmega",
+          "variable Ωmega.PÅ",
+          "property Ωmega.død",
+          "class Ωmega.Item",
+          "enum Ωmega.Slot",
+        ],
+      );
+    }
+  });
+
+  it("reads a GDScript declaration that follows `;` on the same line", async () => {
+    for (const [content, names] of [
+      ["var a = 1; func f():\n\tpass\n", ["f"]],
+      ["extends Node;class_name Zed; enum Q {A};\n", ["Zed", "Q"]],
+      ["var a;; class K:\n\tvar b;; func g(): pass\n", ["K", "K.g"]],
+      [
+        "func f():\n\tvar p; if p: p; if p: pass\n\telse: pass\n\tp; match p:\n\t\t1: pass\n",
+        ["f"],
+      ],
+    ] as const) {
+      const input = { path: "semi.gd", content };
+      const result = await extractor.analyze(input);
+      assert.equal(result.status, "ok", content);
+      assertValid(result, input);
+      assert.deepEqual(
+        result.symbols.map((item) => item.qualifiedName),
+        names,
+        content,
+      );
+    }
+  });
+
+  it("never lists part of a GDScript name it cannot read whole", async () => {
+    // Godot refuses each of these names too.
+    for (const [content, names] of [
+      ["func a😀b():\n\tpass\n", []],
+      ["func 2abc():\n\tpass\n", []],
+      ["class_name Foo😀\n", []],
+      ["class_name 😀Foo\n", []],
+      ["const X½ = 1\n", []],
+      ["enum E😀 {A}\n", []],
+      ["class A😀:\n\tfunc f():\n\t\tpass\n", []],
+      ["signal ab😀cd\nfunc ok():\n\tpass\n", ["ok"]],
+    ] as const) {
+      const input = { path: "cut.gd", content };
+      const result = await extractor.analyze(input);
+      assert.equal(result.status, "partial", content);
+      assertValid(result, input);
+      assert.deepEqual(
+        result.symbols.map((item) => item.qualifiedName),
+        names,
+        content,
+      );
+    }
+  });
+
+  it("leaves an inferred GDScript parameter type out of the signature", async () => {
+    const result = await extractor.analyze({
+      path: "typed.gd",
+      content: "func f(a := 1):\n\tpass\n",
+    });
+    assert.equal(result.status, "ok");
+    assert.equal(result.symbols[0]?.signature, undefined);
+  });
+
+  it("reports GDScript signals added at run time to the script itself", async () => {
+    for (const call of [
+      'add_user_signal("hit")',
+      'self.add_user_signal("hit")',
+    ]) {
+      const input = {
+        path: "dynamic.gd",
+        content: `func _ready():\n\t${call}\n`,
+      };
+      const result = await extractor.analyze(input);
+      assert.equal(result.status, "partial", call);
+      assertValid(result, input);
+      assert.deepEqual(
+        result.diagnostics.map((item) => item.code),
+        ["TREESITTER_GDSCRIPT_DYNAMIC_SIGNALS_UNAVAILABLE"],
+        call,
+      );
+    }
+    // Another object's signal is no declaration of this script.
+    for (const call of [
+      'other.add_user_signal("hit")',
+      'self.child.add_user_signal("hit")',
+      'emit_signal("add_user_signal")',
+      'self.emit_signal("hit")',
+    ]) {
+      const result = await extractor.analyze({
+        path: "static.gd",
+        content: `func _ready():\n\t${call}\n`,
+      });
+      assert.equal(result.status, "ok", call);
+    }
+  });
+
   it("marks malformed fixtures partial and omits damaged declarations", async () => {
     const cases: ReadonlyArray<readonly [string, string]> = [
       ["java", "java/Incomplete.java"],
@@ -737,6 +903,7 @@ describe("qualified offline Tree-sitter catalog", () => {
       ["c", "c/Incomplete.c"],
       ["cpp", "cpp/Incomplete.cpp"],
       ["ruby", "ruby/Incomplete.rb"],
+      ["gdscript", "gdscript/Incomplete.gd"],
       ["bash", "bash-incomplete.sh"],
       ["terraform", "terraform-incomplete.tf"],
       ["hcl", "hcl/incomplete.hcl"],

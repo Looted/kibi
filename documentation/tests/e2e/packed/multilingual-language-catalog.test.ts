@@ -151,6 +151,22 @@ const languageFixtures: readonly LanguageFixture[] = [
     expectedAddedLocator: "Demo.Engine.added_unowned",
   },
   {
+    language: "gdscript",
+    sourcePath: "src/engine.gd",
+    baseline: "class Engine:\n\tfunc baseline():\n\t\treturn 1\n",
+    withUnowned:
+      "class Engine:\n\tfunc baseline():\n\t\treturn 1\n\tfunc added_unowned():\n\t\treturn 2\n",
+    baselineOwners: [
+      { title: "Engine.baseline" },
+      {
+        title: "Engine",
+        granularityReason: "module-level-behavior",
+      },
+    ],
+    addedName: "added_unowned",
+    expectedAddedLocator: "Engine.added_unowned",
+  },
+  {
     language: "terraform",
     sourcePath: "infra/main.tf",
     baseline: 'resource "aws_instance" "baseline" { ami = "ami-baseline" }\n',
@@ -611,7 +627,7 @@ for (const [key, input] of Object.entries(inputs)) {
     results[key] = hostResult;
     continue;
   }
-  if (input.path.endsWith(".tf") || input.path.endsWith(".hcl") || input.path.endsWith(".java") || input.path.endsWith(".cs") || input.path.endsWith(".php") || input.path.endsWith(".c") || input.path.endsWith(".cpp") || input.path.endsWith(".h") || input.path.endsWith(".sh") || input.path.endsWith(".rb") || input.path.endsWith(".bash")) {
+  if (input.path.endsWith(".tf") || input.path.endsWith(".hcl") || input.path.endsWith(".java") || input.path.endsWith(".cs") || input.path.endsWith(".php") || input.path.endsWith(".c") || input.path.endsWith(".cpp") || input.path.endsWith(".h") || input.path.endsWith(".sh") || input.path.endsWith(".rb") || input.path.endsWith(".gd") || input.path.endsWith(".bash")) {
     if (extractor.supports({ path: input.path, ...(input.language ? { language: input.language } : {}) })) {
       const parserResult = await extractor.analyze(input);
       sdk.validateSourceAnalysisResultV2(parserResult, input);
@@ -939,7 +955,7 @@ async function runCatalogWorkflow(tarballs: Tarballs): Promise<void> {
         updated_at: "2026-09-26T00:00:00Z",
         source: ".kb/requirements/REQ-multilingual-language-catalog.md",
       },
-      "The approved offline source catalog records qualified declarations for Java, C#, PHP, C, C++, Bash, Ruby, Terraform, and HCL. Ambiguity, unsupported file-level documents, parser damage, and structural HCL remain explicit; no source program is executed.\n\n## Context\n\nFixture requirement that owns the staged source declarations this workflow commits through the real hook.",
+      "The approved offline source catalog records qualified declarations for Java, C#, PHP, C, C++, Bash, Ruby, GDScript, Terraform, and HCL. Ambiguity, unsupported file-level documents, parser damage, and structural HCL remain explicit; no source program is executed.\n\n## Context\n\nFixture requirement that owns the staged source declarations this workflow commits through the real hook.",
     );
     // Owned symbols also need production coverage: `kibi check --staged`
     // runs the same symbol-coverage rule as the full check.

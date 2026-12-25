@@ -82,6 +82,7 @@ describe("extension catalog", () => {
         "JSON is classified as a file-level document.",
       ),
     ],
+    [".gd", lang("gdscript", "extension")],
     [".kt", lang("kotlin", "extension")],
     [".mjs", lang("javascript", "extension")],
     [".mts", lang("typescript", "extension")],
