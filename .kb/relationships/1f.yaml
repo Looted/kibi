@@ -559,3 +559,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-19c28981020f
+  - type: assumes
+    from: SCEN-rejects-kilo-entry-changes-cache
+    to: FACT-kilo-entry-changes-cache
+    created_at: 2026-12-25T02:16:15.968Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-a2b94c8ed44b
+  - type: verified_by
+    from: SCEN-rejects-kilo-entry-changes-cache
+    to: TEST-opencode-kilo-code
+    created_at: 2026-12-25T02:16:16.069Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-688fbba64330

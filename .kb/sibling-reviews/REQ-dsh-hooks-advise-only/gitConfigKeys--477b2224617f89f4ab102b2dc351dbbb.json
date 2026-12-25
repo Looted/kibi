@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-dsh-hooks-advise-only",
+  "sourceFile": "packages/dsh/src/index.ts",
+  "symbol": "gitConfigKeys",
+  "verdict": "not_applicable",
+  "note": "This declaration takes part in no hook and decides no tool call, step or reminder.",
+  "statementHash": "sha256:aa09896407810d9b1dd0a274883c14fe7523ee2f5f8fcb5038a2dab372bd9eee",
+  "codeHash": "sha256:e0498bbff4a48ea59f9f36a83653f1e0667c4a51831ad5b72683e66b23bc054b",
+  "recordedAt": "2026-12-25T02:27:14.755Z"
+}

@@ -651,6 +651,20 @@ relationships:
     source: mcp://kibi/upsert
     id: rel-7d729e61aae0
   - type: implements
+    from: SYM-pi-driver-open-pi-session
+    to: REQ-one-host-event-script-run-against
+    created_at: 2026-12-25T02:39:19.300Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-a6e4fe2c8ff5
+  - type: covered_by
+    from: SYM-pi-driver-open-pi-session
+    to: TEST-host-matrix-event-script
+    created_at: 2026-12-25T02:39:19.390Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-68e72de6ac4f
+  - type: implements
     from: SYM-credential-values-redact-credential-values
     to: REQ-knowledge-write-refuses-credential-values
     created_at: 2026-12-25T01:05:15.636Z

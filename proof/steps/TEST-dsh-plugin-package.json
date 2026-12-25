@@ -1,0 +1,4 @@
+{
+  "test_id": "TEST-dsh-plugin-package",
+  "steps": [["bun", "test", "./packages/dsh/tests/package-contract.test.ts"]]
+}

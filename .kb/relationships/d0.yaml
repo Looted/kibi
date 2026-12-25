@@ -665,6 +665,20 @@ relationships:
     source: mcp://kibi/upsert
     id: rel-66e254675412
   - type: implements
+    from: SYM-session-kibi-session-start
+    to: REQ-pi-decision-reminders
+    created_at: 2026-12-25T02:35:51.086Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-42ab2e082c9b
+  - type: covered_by
+    from: SYM-session-kibi-session-start
+    to: TEST-pi-extension-hooks
+    created_at: 2026-12-25T02:35:51.100Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-bf9fa9ede634
+  - type: implements
     from: SYM-tool-call-kibi-tool-name
     to: REQ-openclaw-plugin-add-kibi-project-session
     created_at: 2026-12-25T02:13:02.433Z

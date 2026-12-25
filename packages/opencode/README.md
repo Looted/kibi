@@ -85,6 +85,20 @@ The plugin may run internal maintenance commands such as `kibi sync` and
 `kibi check`, so the project-local `kibi` CLI should resolve from the OpenCode
 process environment.
 
+## Kilo Code
+
+Kilo Code CLI loads this plugin too. Install it in the project and re-export it
+from `.kilo/plugin/kibi.js` (Kilo does not read `.opencode/plugins/`):
+
+```js
+export { default } from "../../node_modules/@getkibi/opencode/dist/index.js";
+```
+
+Register the MCP server under `mcp` in `kilo.json`, in the same shape as above.
+A `"plugin": ["@getkibi/opencode"]` entry loads the hooks as well, but Kilo
+refuses the skill files it installs outside the project; `kb_skills` still loads
+them. For such an entry the updater only says that a newer version exists.
+
 ## Features
 
 ### Smart Enforcement

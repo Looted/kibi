@@ -95,6 +95,7 @@ describe("kibi-opencode auto updater", () => {
         isPinned: true,
         requestedVersion: "0.15.0",
         configPath: path.join(projectDir, "opencode.json"),
+        host: "opencode",
       });
     } finally {
       fs.rmSync(projectDir, { recursive: true, force: true });

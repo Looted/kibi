@@ -1,0 +1,11 @@
+{
+  "test_id": "TEST-dsh-plugin",
+  "steps": [
+    [
+      "bun",
+      "test",
+      "./packages/dsh/tests/plugin.test.ts",
+      "./packages/dsh/tests/session.test.ts"
+    ]
+  ]
+}

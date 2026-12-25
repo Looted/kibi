@@ -538,3 +538,31 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-80c6e1ac0017
+  - type: constrains
+    from: REQ-pi-advisory-only
+    to: FACT-SUBJ-PI-ADVISORY
+    created_at: 2026-12-25T02:36:35.102Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-a8ce1da16162
+  - type: requires_property
+    from: REQ-pi-advisory-only
+    to: FACT-PROP-PI-ADVISORY-ONLY-N01
+    created_at: 2026-12-25T02:36:35.152Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-299310d76434
+  - type: specified_by
+    from: REQ-pi-advisory-only
+    to: SCEN-pi-advisory-only
+    created_at: 2026-12-25T02:37:01.885Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-77da0a8b918e
+  - type: specified_by
+    from: REQ-pi-advisory-only
+    to: SCEN-NEG-pi-advisory-only
+    created_at: 2026-12-25T02:37:10.710Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-37c4fe1e21fd

@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-cursor-worktree-kibi-continuity",
+  "sourceFile": "packages/cursor/scripts/build-agent-plugin.ts",
+  "symbol": "formatAgentJson",
+  "verdict": "not_applicable",
+  "note": "formatAgentJson only formats the artifact JSON text with no worktree or history behaviour.",
+  "statementHash": "sha256:0cb292f7300cdc5d8f32cdcd5d0783f93b25af14a0df5817ef94fe9ba2ab9f3a",
+  "codeHash": "sha256:b87ff64b5176fd5112961aca4a7e9865276109947edde4c7e5f79c05a81c86fc",
+  "recordedAt": "2026-12-25T02:25:53.898Z"
+}
