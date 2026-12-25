@@ -522,6 +522,20 @@ relationships:
     source: mcp://kibi/upsert
     id: rel-289ce715c95f
   - type: implements
+    from: SYM-dsh-driver-open-dsh-session
+    to: REQ-one-host-event-script-run-against
+    created_at: 2026-12-25T02:16:26.686Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-9e697ca5e423
+  - type: covered_by
+    from: SYM-dsh-driver-open-dsh-session
+    to: TEST-host-matrix-event-script
+    created_at: 2026-12-25T02:16:26.774Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-662a04d03c18
+  - type: implements
     from: SYM-syntax-named-children
     to: REQ-declaration-symbols
     created_at: 2026-12-25T04:55:04.659Z

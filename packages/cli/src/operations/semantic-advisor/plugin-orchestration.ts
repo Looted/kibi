@@ -35,6 +35,7 @@ import {
   composeSemanticClassification,
 } from "../../plugins/compose-semantic-classifier.js";
 import { allowsExternalSemanticClassifier } from "../../plugins/external-allowlist.js";
+import type { ProviderNotConsulted } from "../../plugins/provider-consultation.js";
 import type { CapabilityRegistry } from "../../plugins/registry.js";
 import type { OperationContext } from "../../public/operations/runtime-types.js";
 import { analyzeSemanticAdvisorInput } from "./analyze-prose.js";
@@ -53,6 +54,8 @@ export type SemanticPluginOrchestrationResult = Readonly<{
   ontologyMatches: readonly StampedOntologyCandidate[];
   ontologyShadowMatches: readonly StampedOntologyCandidate[];
   stamps: readonly PluginProviderStamp[];
+  /** Activated external classifiers that gave no answer. */
+  notConsulted?: readonly ProviderNotConsulted[];
 }>;
 
 function hasConfiguredPlugins(registry: CapabilityRegistry): Promise<boolean> {
@@ -521,6 +524,9 @@ export async function analyzeSemanticAdvisorInputWithPlugins(
     ontologyMatches,
     ontologyShadowMatches,
     stamps,
+    ...(classification?.notConsulted?.length
+      ? { notConsulted: classification.notConsulted }
+      : {}),
   };
 }
 

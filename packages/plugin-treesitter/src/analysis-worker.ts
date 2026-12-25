@@ -11,9 +11,11 @@ import type {
 import { Language, Parser, Query } from "web-tree-sitter";
 import type { Node } from "web-tree-sitter";
 import type { TreeSitterLanguage } from "./catalog.js";
+import { collectElixirCandidates } from "./declarations-elixir.js";
 import {
   type DeclarationLanguage,
   isDeclarationLanguage,
+  luaOmission,
   readDeclaration,
 } from "./declarations.js";
 import { LanguagePackError, grammarSource } from "./language-packs.js";
@@ -25,6 +27,8 @@ import {
   isReferenceLanguage,
 } from "./references.js";
 import {
+  type DefinitionCandidate,
+  type Omission,
   ancestorsOf,
   namedChildren,
   normalizeTypeText,
@@ -41,6 +45,8 @@ interface AnalysisWorkerInput {
   readonly id: number;
   readonly language: TreeSitterLanguage;
   readonly content: string;
+  /** The analyzed file, where its name changes what the syntax means. */
+  readonly path?: string;
   readonly performanceTimingEnabled?: boolean;
   /** Present for a reference read instead of a symbol analysis. */
   readonly references?: ReferenceRequest;
@@ -69,29 +75,6 @@ interface AnalysisWorkerFailure {
 }
 
 type AnalysisWorkerResult = AnalysisWorkerSuccess | AnalysisWorkerFailure;
-
-interface DefinitionCandidate {
-  readonly name: string;
-  readonly kind: SourceSymbolKind;
-  readonly nativeKind: string;
-  readonly definitionNode: Node;
-  readonly nameNode: Node;
-  readonly nameRange?: SourceAnalysisRangeV2;
-  /** Span when it differs from definitionNode, e.g. all clauses of a Prolog predicate. */
-  readonly range?: SourceAnalysisRangeV2;
-  readonly baseQualifiedName: string;
-  readonly qualifiedName: string;
-  readonly signature?: string;
-  readonly containerName?: string;
-  readonly isDefinition: boolean;
-}
-
-interface Omission {
-  readonly node: Node;
-  readonly code: string;
-  readonly message: string;
-  readonly reason: string;
-}
 
 interface CandidateContext {
   readonly javaPackageSegments: readonly string[];
@@ -133,9 +116,13 @@ const CONTAINER_NODE_TYPES: Readonly<
   ]),
   ruby: new Set(["module", "class"]),
   gdscript: new Set(["class_definition"]),
-  // Scoped by declarations.ts.
+  // Scoped by declarations.ts and declarations-elixir.ts.
+  kotlin: new Set(),
+  swift: new Set(),
   dart: new Set(),
+  lua: new Set(),
   scala: new Set(),
+  elixir: new Set(),
   c: new Set(),
   bash: new Set(),
   terraform: new Set(),
@@ -147,6 +134,8 @@ const SIGNATURE_IDENTITY_LANGUAGES: ReadonlySet<TreeSitterLanguage> = new Set([
   "java",
   "csharp",
   "cpp",
+  "kotlin",
+  "swift",
   "scala",
 ]);
 
@@ -1551,6 +1540,36 @@ function gdscriptNameCutShort(content: string, definitionNode: Node): boolean {
   });
 }
 
+const WORD_CHARACTER = /[\p{L}\p{M}\p{N}\p{Pc}\u00B7\u200C\u200D]/u;
+const WHOLE_NAME_LANGUAGES: ReadonlySet<TreeSitterLanguage> = new Set([
+  "kotlin",
+  "swift",
+]);
+
+/** True where `left` and `right` are two halves of one word. */
+function splitsWord(content: string, index: number): boolean {
+  const left = [...content.slice(Math.max(0, index - 2), index)].at(-1) ?? "";
+  const right = String.fromCodePoint(content.codePointAt(index) ?? 0);
+  return WORD_CHARACTER.test(left) && WORD_CHARACTER.test(right);
+}
+
+/** A grammar that knows fewer letters than a source file holds ends a name in the
+ *  middle of a word and reports no error, so the name is checked against the text. */
+function nameCutShort(
+  content: string,
+  candidate: DefinitionCandidate,
+): boolean {
+  const names = [
+    candidate.nameNode,
+    ...[candidate.definitionNode, ...ancestorsOf(candidate.definitionNode)].map(
+      (node) => node.childForFieldName("name"),
+    ),
+  ];
+  return names.some(
+    (name) => name !== null && splitsWord(content, name.endIndex),
+  );
+}
+
 /** `add_user_signal(...)` or `self.add_user_signal(...)`; another object's signals are not this file's. */
 function addsUserSignalToSelf(node: Node): boolean {
   if (namedChildren(node)[0]?.text !== "add_user_signal") return false;
@@ -1562,6 +1581,7 @@ function addsUserSignalToSelf(node: Node): boolean {
 function dynamicOmissions(
   language: TreeSitterLanguage,
   root: Node,
+  path: string,
 ): Omission[] {
   const nodes = allDescendants(root);
   const omissions: Omission[] = [];
@@ -1700,6 +1720,11 @@ function dynamicOmissions(
         );
       }
     }
+  } else if (language === "lua") {
+    for (const node of nodes) {
+      const found = luaOmission(node);
+      if (found !== undefined) omissions.push(found);
+    }
   } else if (language === "gdscript") {
     for (const node of nodes.filter((item) =>
       ["call", "attribute_call"].includes(item.type),
@@ -1747,6 +1772,43 @@ function dynamicOmissions(
         );
       }
     }
+  } else if (language === "kotlin") {
+    for (const node of nodes) {
+      if (
+        node.type === "call_expression" &&
+        node.namedChild(0)?.text === "context" &&
+        isAmongDeclarations(node)
+      ) {
+        // The range takes in whatever the call was read together with. The
+        // code says nothing of a parse failure: the gap stays where it is.
+        add(
+          outermostExpression(node),
+          "TREESITTER_CONTEXT_RECEIVERS_UNREAD",
+          "A context receiver list is read as a call, so the declaration it precedes may be missing.",
+          "context-receivers-unread",
+        );
+      }
+    }
+    for (const node of unreadKotlinDeclarations(root, nodes, path)) {
+      add(
+        node,
+        "TREESITTER_KOTLIN_STATEMENT_UNREAD",
+        "A declaration may have been read as an expression here, so it may be missing.",
+        "expression-where-declaration-expected",
+      );
+    }
+  } else if (language === "swift") {
+    for (const node of nodes) {
+      // `#if`, `#elseif` and `#else` open a branch; `#endif` closes them.
+      if (node.type === "directive" && /^#(?:if|else)/.test(node.text)) {
+        add(
+          node,
+          "TREESITTER_PREPROCESSOR_CONDITION_UNRESOLVED",
+          "Conditional compilation is not evaluated; branch declarations may be mutually exclusive.",
+          "conditional-compilation-unresolved",
+        );
+      }
+    }
   } else if (language === "php") {
     for (const node of nodes) {
       if (
@@ -1777,6 +1839,75 @@ function dynamicOmissions(
     }
   }
   return omissions;
+}
+
+const KOTLIN_TOP_LEVEL = new Set([
+  "ERROR",
+  "block_comment",
+  "class_declaration",
+  "file_annotation",
+  "function_declaration",
+  "import",
+  "line_comment",
+  "object_declaration",
+  "package_header",
+  "property_declaration",
+  "shebang",
+  "type_alias",
+]);
+
+/** The words that only ever open a declaration. */
+const KOTLIN_DECLARATION_WORDS = new Set([
+  "class",
+  "fun",
+  "interface",
+  "object",
+  "typealias",
+  "val",
+  "var",
+]);
+
+/** The places where a declaration was read as something else. A `.kt` file
+ *  holds only declarations at top level. A script holds statements too, but a
+ *  declaration word read as a name gives it away anywhere. */
+function unreadKotlinDeclarations(
+  root: Node,
+  nodes: readonly Node[],
+  path: string,
+): Node[] {
+  const statements = path.endsWith(".kts")
+    ? []
+    : root.namedChildren.filter(
+        (node): node is Node =>
+          node !== null && !KOTLIN_TOP_LEVEL.has(node.type),
+      );
+  const names = nodes.filter(
+    (node) =>
+      node.type === "identifier" &&
+      KOTLIN_DECLARATION_WORDS.has(node.text) &&
+      // `String::class` names the class of a type.
+      node.parent?.type !== "navigation_expression",
+  );
+  return [...statements, ...names];
+}
+
+/** The expression a node is part of, as far out as expressions go. */
+function outermostExpression(node: Node): Node {
+  let outer = node;
+  while (
+    outer.parent !== null &&
+    ["assignment", "call_expression", "infix_expression"].includes(
+      outer.parent.type,
+    )
+  )
+    outer = outer.parent;
+  return outer;
+}
+
+/** Whether a Kotlin expression stands where a declaration would. */
+function isAmongDeclarations(node: Node): boolean {
+  // A class body holds no expressions: a call there is a syntax error.
+  return outermostExpression(node).parent?.type === "source_file";
 }
 
 function collapseExactCDeclarations(
@@ -1893,6 +2024,7 @@ function analyzeInput(
   content: string,
   root: Node,
   query: Query,
+  path: string,
 ): AnalysisWorkerSuccess {
   const matches = query.matches(root, { matchLimit: QUERY_MATCH_LIMIT });
   const exceededQueryLimit = query.didExceedMatchLimit();
@@ -1903,6 +2035,8 @@ function analyzeInput(
     candidates = collectHclCandidates(root, language, matches, omissions);
   } else if (language === "prolog") {
     candidates = collectPrologCandidates(content, root, omissions);
+  } else if (language === "elixir") {
+    candidates = collectElixirCandidates(root, omissions);
   } else {
     candidates = [];
     for (const match of matches) {
@@ -1916,14 +2050,16 @@ function analyzeInput(
       if (candidate !== undefined) candidates.push(candidate);
     }
   }
-  candidates = uniqueByNameRange(candidates);
+  // One `defimpl ... for: [A, B]` defines each function once per target.
+  if (language !== "elixir") candidates = uniqueByNameRange(candidates);
   const cleanCandidates: DefinitionCandidate[] = [];
   for (const candidate of candidates) {
     if (
       candidate.definitionNode.hasError ||
       candidate.definitionNode.isMissing ||
       (language === "gdscript" &&
-        gdscriptNameCutShort(content, candidate.definitionNode))
+        gdscriptNameCutShort(content, candidate.definitionNode)) ||
+      (WHOLE_NAME_LANGUAGES.has(language) && nameCutShort(content, candidate))
     ) {
       omissions.push({
         node: candidate.definitionNode,
@@ -1961,7 +2097,7 @@ function analyzeInput(
       }
     }
   }
-  omissions.push(...dynamicOmissions(language, root));
+  omissions.push(...dynamicOmissions(language, root, path));
 
   const uniqueCandidates = appendPartialCollisionLocators(
     language,
@@ -2288,6 +2424,7 @@ async function run(input: AnalysisWorkerInput): Promise<AnalysisWorkerResult> {
         input.content,
         tree.rootNode,
         query,
+        input.path ?? "",
       );
       if (!timingEnabled) return result;
       return {

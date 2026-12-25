@@ -4,11 +4,11 @@
   "sourceFile": ".github/workflows/ci.yml",
   "symbol": "ci-required job (.github/workflows/ci.yml)",
   "verdict": "keeps",
-  "note": "Only downloads gained a bounded retry and land in a file before running; the launcher contract test and its prerequisites are unchanged.",
+  "note": "The merge only keeps download retry flags beside the merged branch's jobs; the real-workspace launcher test still runs and is still required.",
   "statementHash": "sha256:7d649f5fa4b50066171f50cf2fa77e6f2071c2207e24bb625dd4bcc49acfd634",
-  "codeHash": "sha256:9dd2ed24dd0e8328930ee53994958a8b778252154bbf46a6e2fa2dcf3c3f573b",
+  "codeHash": "sha256:4ea27bd3cf72424c6a58fab28d4879df1ae58c02fc1e9c00c6751a4d731f367d",
   "startLine": 1,
-  "endLine": 1466,
-  "stripFrom": 1466,
-  "recordedAt": "2026-12-25T15:49:23.434Z"
+  "endLine": 1472,
+  "stripFrom": 1472,
+  "recordedAt": "2026-12-25T22:22:25.638Z"
 }

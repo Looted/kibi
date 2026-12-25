@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-dsh-agent-wiring",
+  "sourceFile": "packages/dsh/src/session.ts",
+  "symbol": "KibiSession.contextCompacted",
+  "verdict": "not_applicable",
+  "note": "The wiring rule is about what the plugin mounts for an agent; this declaration mounts nothing.",
+  "statementHash": "sha256:ce53e28d84f5321b06a995a644ac7765ed71cdac98f066153a79045ebf33e85a",
+  "codeHash": "sha256:a1b88f122d1f660e208786a927a873a9bb7465155fbac60f655c43a7bad4bec9",
+  "recordedAt": "2026-12-25T02:50:07.929Z"
+}

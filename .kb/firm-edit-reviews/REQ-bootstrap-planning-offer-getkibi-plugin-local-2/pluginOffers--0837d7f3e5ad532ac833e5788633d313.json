@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "requirementId": "REQ-bootstrap-planning-offer-getkibi-plugin-local-2",
+  "sourceFile": "packages/cli/src/operations/bootstrap/plugin-offers.ts",
+  "symbol": "pluginOffers",
+  "verdict": "keeps",
+  "note": "The offer is built from LOCAL_SEMANTIC_OFFER_MODES, so all four capabilities are still offered in shadow mode.",
+  "statementHash": "sha256:5a422561c2f38c68a7b8a3213857cb0d5414cdc2627b15d9cfe954c18c2f11e1",
+  "codeHash": "removed",
+  "startLine": 0,
+  "endLine": 0,
+  "recordedAt": "2026-12-25T17:48:57.037Z"
+}

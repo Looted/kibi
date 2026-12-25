@@ -200,8 +200,12 @@ jobs:
             packages/lang-bash/*.tgz
             packages/lang-ruby/*.tgz
             packages/lang-gdscript/*.tgz
+            packages/lang-kotlin/*.tgz
+            packages/lang-swift/*.tgz
             packages/lang-dart/*.tgz
+            packages/lang-lua/*.tgz
             packages/lang-scala/*.tgz
+            packages/lang-elixir/*.tgz
             packages/lang-hcl/*.tgz
             packages/lang-python/*.tgz
             packages/lang-prolog/*.tgz
@@ -213,6 +217,8 @@ jobs:
             packages/codex/*.tgz
             packages/cursor/*.tgz
             packages/openclaw/*.tgz
+            packages/pi/*.tgz
+            packages/dsh/*.tgz
           retention-days: 1
       - name: Upload VS Code extension VSIX
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

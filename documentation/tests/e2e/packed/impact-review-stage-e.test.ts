@@ -532,6 +532,7 @@ function assertInstalledTarballProvenance(
     "@getkibi/opencode": tarballs.opencode,
     "@getkibi/codex": tarballs.codex,
     "@getkibi/cursor": tarballs.cursor,
+    "@getkibi/pi": tarballs.pi,
     "@getkibi/plugin-sdk": tarballs["plugin-sdk"],
     "@getkibi/plugin-builtin": tarballs["plugin-builtin"],
   };

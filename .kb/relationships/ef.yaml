@@ -482,3 +482,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-0be886e55d08
+  - type: implements
+    from: SYM-dsh-session-brief
+    to: REQ-dsh-agent-wiring
+    created_at: 2026-12-25T01:39:40.734Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-dbc0816ddeb9
+  - type: covered_by
+    from: SYM-dsh-session-brief
+    to: TEST-dsh-plugin
+    created_at: 2026-12-25T01:39:40.795Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-2e01b4294a9d

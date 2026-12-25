@@ -622,3 +622,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-30375dd6b7a6
+  - type: implements
+    from: SYM-dsh-default-state-dir
+    to: REQ-dsh-hooks-advise-only
+    created_at: 2026-12-25T01:38:10.470Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-8a9afe6ca566
+  - type: covered_by
+    from: SYM-dsh-default-state-dir
+    to: TEST-dsh-plugin
+    created_at: 2026-12-25T01:40:07.068Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-3d9eadbf0828

@@ -475,3 +475,45 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-84d6cb00dc83
+  - type: requires_predicate
+    from: REQ-when-activated-external-capability-provider-not
+    to: FACT-PRED-PROVIDER-NOT-CONSULTED-NAMED
+    created_at: 2026-12-25T09:23:42.465Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-43f9511b931a
+  - type: requires_predicate
+    from: REQ-when-activated-external-capability-provider-not
+    to: FACT-PRED-PROVIDER-NOT-CONSULTED-NO-SECRETS
+    created_at: 2026-12-25T09:23:42.492Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-01d2456a7eb5
+  - type: specified_by
+    from: REQ-when-activated-external-capability-provider-not
+    to: SCEN-capability-provider-not-consulted
+    created_at: 2026-12-25T09:23:42.514Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-e5b9b276fcb7
+  - type: specified_by
+    from: REQ-when-activated-external-capability-provider-not
+    to: SCEN-NEG-capability-provider-not-consulted-missing-key
+    created_at: 2026-12-25T09:23:42.534Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-0dc29477293b
+  - type: specified_by
+    from: REQ-when-activated-external-capability-provider-not
+    to: SCEN-NEG-capability-provider-not-consulted-dropped
+    created_at: 2026-12-25T12:40:00.719Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-531ff977004c
+  - type: specified_by
+    from: REQ-when-activated-external-capability-provider-not
+    to: SCEN-NEG-capability-provider-not-consulted-echoed-secret
+    created_at: 2026-12-25T12:40:00.752Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-f1e257b3de4a

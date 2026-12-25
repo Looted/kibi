@@ -1,0 +1,323 @@
+--- a/src/grammar.json
++++ b/src/grammar.json
+@@ -1599,6 +1599,18 @@
+           "name": "_arrow_operator"
+         },
+         {
++          "type": "CHOICE",
++          "members": [
++            {
++              "type": "SYMBOL",
++              "name": "parameter_modifiers"
++            },
++            {
++              "type": "BLANK"
++            }
++          ]
++        },
++        {
+           "type": "FIELD",
+           "name": "return_type",
+           "content": {
+@@ -1956,7 +1968,7 @@
+     },
+     "suppressed_constraint": {
+       "type": "PREC_RIGHT",
+-      "value": 0,
++      "value": -1,
+       "content": {
+         "type": "SEQ",
+         "members": [
+@@ -3902,126 +3914,152 @@
+       ]
+     },
+     "tuple_expression": {
+-      "type": "PREC_RIGHT",
+-      "value": -1,
+-      "content": {
+-        "type": "SEQ",
+-        "members": [
+-          {
+-            "type": "STRING",
+-            "value": "("
+-          },
+-          {
++      "type": "CHOICE",
++      "members": [
++        {
++          "type": "PREC_RIGHT",
++          "value": -1,
++          "content": {
+             "type": "SEQ",
+             "members": [
+               {
++                "type": "STRING",
++                "value": "("
++              },
++              {
+                 "type": "SEQ",
+                 "members": [
+                   {
+-                    "type": "CHOICE",
++                    "type": "SEQ",
+                     "members": [
+                       {
+-                        "type": "SEQ",
++                        "type": "CHOICE",
+                         "members": [
+                           {
+-                            "type": "FIELD",
+-                            "name": "name",
+-                            "content": {
+-                              "type": "SYMBOL",
+-                              "name": "simple_identifier"
+-                            }
++                            "type": "SEQ",
++                            "members": [
++                              {
++                                "type": "FIELD",
++                                "name": "name",
++                                "content": {
++                                  "type": "SYMBOL",
++                                  "name": "simple_identifier"
++                                }
++                              },
++                              {
++                                "type": "STRING",
++                                "value": ":"
++                              }
++                            ]
+                           },
+                           {
+-                            "type": "STRING",
+-                            "value": ":"
++                            "type": "BLANK"
+                           }
+                         ]
+                       },
+                       {
+-                        "type": "BLANK"
++                        "type": "FIELD",
++                        "name": "value",
++                        "content": {
++                          "type": "SYMBOL",
++                          "name": "_expression"
++                        }
+                       }
+                     ]
+                   },
+                   {
+-                    "type": "FIELD",
+-                    "name": "value",
++                    "type": "REPEAT",
+                     "content": {
+-                      "type": "SYMBOL",
+-                      "name": "_expression"
+-                    }
+-                  }
+-                ]
+-              },
+-              {
+-                "type": "REPEAT",
+-                "content": {
+-                  "type": "SEQ",
+-                  "members": [
+-                    {
+-                      "type": "STRING",
+-                      "value": ","
+-                    },
+-                    {
+                       "type": "SEQ",
+                       "members": [
+                         {
+-                          "type": "CHOICE",
++                          "type": "STRING",
++                          "value": ","
++                        },
++                        {
++                          "type": "SEQ",
+                           "members": [
+                             {
+-                              "type": "SEQ",
++                              "type": "CHOICE",
+                               "members": [
+                                 {
+-                                  "type": "FIELD",
+-                                  "name": "name",
+-                                  "content": {
+-                                    "type": "SYMBOL",
+-                                    "name": "simple_identifier"
+-                                  }
++                                  "type": "SEQ",
++                                  "members": [
++                                    {
++                                      "type": "FIELD",
++                                      "name": "name",
++                                      "content": {
++                                        "type": "SYMBOL",
++                                        "name": "simple_identifier"
++                                      }
++                                    },
++                                    {
++                                      "type": "STRING",
++                                      "value": ":"
++                                    }
++                                  ]
+                                 },
+                                 {
+-                                  "type": "STRING",
+-                                  "value": ":"
++                                  "type": "BLANK"
+                                 }
+                               ]
+                             },
+                             {
+-                              "type": "BLANK"
++                              "type": "FIELD",
++                              "name": "value",
++                              "content": {
++                                "type": "SYMBOL",
++                                "name": "_expression"
++                              }
+                             }
+                           ]
+-                        },
+-                        {
+-                          "type": "FIELD",
+-                          "name": "value",
+-                          "content": {
+-                            "type": "SYMBOL",
+-                            "name": "_expression"
+-                          }
+                         }
+                       ]
+                     }
+-                  ]
+-                }
+-              },
+-              {
+-                "type": "CHOICE",
+-                "members": [
+-                  {
+-                    "type": "STRING",
+-                    "value": ","
+                   },
+                   {
+-                    "type": "BLANK"
++                    "type": "CHOICE",
++                    "members": [
++                      {
++                        "type": "STRING",
++                        "value": ","
++                      },
++                      {
++                        "type": "BLANK"
++                      }
++                    ]
+                   }
+                 ]
++              },
++              {
++                "type": "STRING",
++                "value": ")"
+               }
+             ]
+-          },
+-          {
+-            "type": "STRING",
+-            "value": ")"
+           }
+-        ]
+-      }
++        },
++        {
++          "type": "PREC_DYNAMIC",
++          "value": -1,
++          "content": {
++            "type": "PREC_RIGHT",
++            "value": -1,
++            "content": {
++              "type": "SEQ",
++              "members": [
++                {
++                  "type": "STRING",
++                  "value": "("
++                },
++                {
++                  "type": "STRING",
++                  "value": ")"
++                }
++              ]
++            }
++          }
++        }
++      ]
+     },
+     "array_literal": {
+       "type": "SEQ",
+@@ -6667,6 +6705,15 @@
+               "name": "_locally_permitted_modifiers"
+             },
+             {
++              "type": "ALIAS",
++              "content": {
++                "type": "SYMBOL",
++                "name": "_local_isolation_modifier"
++              },
++              "named": true,
++              "value": "property_behavior_modifier"
++            },
++            {
+               "type": "BLANK"
+             }
+           ]
+@@ -8515,16 +8562,11 @@
+       "type": "SEQ",
+       "members": [
+         {
+-          "type": "CHOICE",
+-          "members": [
+-            {
+-              "type": "SYMBOL",
+-              "name": "attribute"
+-            },
+-            {
+-              "type": "BLANK"
+-            }
+-          ]
++          "type": "REPEAT",
++          "content": {
++            "type": "SYMBOL",
++            "name": "attribute"
++          }
+         },
+         {
+           "type": "SYMBOL",
+@@ -11734,6 +11776,27 @@
+           "value": "try!"
+         }
+       ]
++    },
++    "_local_isolation_modifier": {
++      "type": "SEQ",
++      "members": [
++        {
++          "type": "STRING",
++          "value": "nonisolated"
++        },
++        {
++          "type": "STRING",
++          "value": "("
++        },
++        {
++          "type": "STRING",
++          "value": "unsafe"
++        },
++        {
++          "type": "STRING",
++          "value": ")"
++        }
++      ]
+     }
+   },
+   "extras": [

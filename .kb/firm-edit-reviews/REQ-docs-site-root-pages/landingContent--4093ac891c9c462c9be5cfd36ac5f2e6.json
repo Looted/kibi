@@ -4,10 +4,10 @@
   "sourceFile": "docs-site/theme.ts",
   "symbol": "landingContent",
   "verdict": "keeps",
-  "note": "Landing text only: the language list also names Dart and Scala; publication, paths, rendering and the link check are unchanged.",
+  "note": "The merge combines the new host names with the shadow-mode wording in landing text only; publication, paths, rendering and the link check are unchanged.",
   "statementHash": "sha256:bbb72da0341ce2d0d55f3550a2328be8eb13b67264e7eb399fd382270840d469",
-  "codeHash": "sha256:629ed874e0cf5cb73d3f25f920d79f0f995d0a470148a946d37365273c0f805b",
-  "startLine": 1487,
-  "endLine": 1918,
-  "recordedAt": "2026-12-25T11:22:55.523Z"
+  "codeHash": "sha256:75d45c1f141485e089fd5d32cd060f063163b2291383583daa89690d347ebadc",
+  "startLine": 1492,
+  "endLine": 1923,
+  "recordedAt": "2026-12-25T19:25:20.983Z"
 }

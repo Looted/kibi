@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-opencode-kilo-plugin-entry",
+  "sourceFile": "packages/opencode/src/load-state.ts",
+  "symbol": "markV1Loaded",
+  "verdict": "not_applicable",
+  "note": "It only writes the load mark and no plugin configuration.",
+  "statementHash": "sha256:b7a4efb85561d0112b833af4ded612ba3ada8f5b5e4a6b95a1b3d5489a12f2b4",
+  "codeHash": "sha256:3a85a42bf18dd568923d883818de7510f005a2a42522184c45897cf3fe09b4d1",
+  "recordedAt": "2026-12-25T02:19:25.451Z"
+}

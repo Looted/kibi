@@ -189,7 +189,7 @@ export const PACKAGE_CATALOG = [
     optional: false,
     packAll: true,
   },
-  // Data-only grammar packs kibi-plugin-treesitter reads Go, Rust, Java, C#, PHP, C, C++, Bash, Ruby, GDScript, Dart, Scala and Terraform/HCL with;
+  // Data-only grammar packs kibi-plugin-treesitter reads Go, Rust, Java, C#, PHP, C, C++, Bash, Ruby, GDScript, Kotlin, Swift, Dart, Scala and Terraform/HCL with;
   // published before it, since it pins them as optional peers.
   {
     dir: "lang-go",
@@ -291,6 +291,24 @@ export const PACKAGE_CATALOG = [
     packAll: true,
   },
   {
+    dir: "lang-kotlin",
+    npmName: "@getkibi/lang-kotlin",
+    publishable: true,
+    packInCi: true,
+    includedInDefaultInstall: false,
+    optional: true,
+    packAll: true,
+  },
+  {
+    dir: "lang-swift",
+    npmName: "@getkibi/lang-swift",
+    publishable: true,
+    packInCi: true,
+    includedInDefaultInstall: false,
+    optional: true,
+    packAll: true,
+  },
+  {
     dir: "lang-dart",
     npmName: "@getkibi/lang-dart",
     publishable: true,
@@ -300,8 +318,26 @@ export const PACKAGE_CATALOG = [
     packAll: true,
   },
   {
+    dir: "lang-lua",
+    npmName: "@getkibi/lang-lua",
+    publishable: true,
+    packInCi: true,
+    includedInDefaultInstall: false,
+    optional: true,
+    packAll: true,
+  },
+  {
     dir: "lang-scala",
     npmName: "@getkibi/lang-scala",
+    publishable: true,
+    packInCi: true,
+    includedInDefaultInstall: false,
+    optional: true,
+    packAll: true,
+  },
+  {
+    dir: "lang-elixir",
+    npmName: "@getkibi/lang-elixir",
     publishable: true,
     packInCi: true,
     includedInDefaultInstall: false,
@@ -415,6 +451,24 @@ export const PACKAGE_CATALOG = [
     packInCi: true,
     includedInDefaultInstall: false,
     optional: true,
+    packAll: true,
+  },
+  {
+    dir: "pi",
+    npmName: "@getkibi/pi",
+    publishable: true,
+    packInCi: true,
+    includedInDefaultInstall: true,
+    optional: false,
+    packAll: true,
+  },
+  {
+    dir: "dsh",
+    npmName: "@getkibi/dsh",
+    publishable: true,
+    packInCi: true,
+    includedInDefaultInstall: false,
+    optional: false,
     packAll: true,
   },
   {

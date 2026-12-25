@@ -21,6 +21,7 @@ export const HOST_EVENTS = [
 export type HostEvent = (typeof HOST_EVENTS)[number];
 
 export type HostName =
+  | "agent-plugin"
   | "claude"
   | "codex"
   | "cursor"
@@ -28,7 +29,9 @@ export type HostName =
   | "antigravity"
   | "opencode-v1"
   | "opencode-v2"
-  | "vibe";
+  | "vibe"
+  | "pi"
+  | "dsh";
 
 export type EventSupport =
   | { readonly supported: true }
@@ -43,6 +46,17 @@ const no = (reason: string): EventSupport => ({ supported: false, reason });
 export const HOST_CAPABILITIES: Readonly<
   Record<HostName, Readonly<Record<HostEvent, EventSupport>>>
 > = {
+  // The portable Agent Plugin: its hooks add context only at session start,
+  // on a prompt and after a tool call, so what another host says before an
+  // edit, it says once the edit ran.
+  "agent-plugin": {
+    sessionStart: yes,
+    prompt: yes,
+    read: yes,
+    firmEdit: yes,
+    kbWrite: yes,
+    stop: yes,
+  },
   claude: {
     sessionStart: yes,
     prompt: yes,
@@ -110,6 +124,22 @@ export const HOST_CAPABILITIES: Readonly<
       "Vibe has no stop hook; the matcher that selects its post-tool guard is asserted against the catalog in this test file",
     ),
     stop: no("Vibe has no stop hook"),
+  },
+  pi: {
+    sessionStart: yes,
+    prompt: yes,
+    read: yes,
+    firmEdit: yes,
+    kbWrite: yes,
+    stop: yes,
+  },
+  dsh: {
+    sessionStart: yes,
+    prompt: yes,
+    read: yes,
+    firmEdit: yes,
+    kbWrite: yes,
+    stop: yes,
   },
 };
 

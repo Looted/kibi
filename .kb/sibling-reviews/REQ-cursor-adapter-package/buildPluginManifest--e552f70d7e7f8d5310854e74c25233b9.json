@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "requirementId": "REQ-cursor-adapter-package",
+  "sourceFile": "packages/cursor/scripts/build-agent-plugin.ts",
+  "symbol": "buildPluginManifest",
+  "verdict": "not_applicable",
+  "note": "buildPluginManifest only writes the portable plugin.json fields; it adds no runtime, launcher or documentation behaviour.",
+  "statementHash": "sha256:4cd3ee5bc0147eb0cf9b4dfc1824ac925f289702c74866f34aad4c96695e35f8",
+  "codeHash": "sha256:c8841a574822eac8025b20397a2611dde3cb6be634b826e88816c6f0c2294ac4",
+  "recordedAt": "2026-12-25T02:25:53.898Z"
+}

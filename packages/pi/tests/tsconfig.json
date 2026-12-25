@@ -1,0 +1,17 @@
+{
+  "extends": "../tsconfig.json",
+  "compilerOptions": {
+    "composite": false,
+    "tsBuildInfoFile": "../../../.cache/tsc/pi-tests.tsbuildinfo",
+    "noPropertyAccessFromIndexSignature": false,
+    "types": ["bun-types", "node", "kibi-env"],
+    "exactOptionalPropertyTypes": false,
+    "noUncheckedIndexedAccess": false,
+    "declaration": false,
+    "noEmit": true,
+    "incremental": true,
+    "rootDir": "../../.."
+  },
+  "references": [{ "path": ".." }, { "path": "../../agent-core" }],
+  "include": ["**/*.ts"]
+}

@@ -700,6 +700,20 @@ relationships:
     source: mcp://kibi/upsert
     id: rel-cae93e3ce752
   - type: implements
+    from: SYM-src-hook-input-parse-hook-input
+    to: REQ-claude-compatible-host-tool-names
+    created_at: 2026-12-25T01:41:56.741Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-6affa891a127
+  - type: covered_by
+    from: SYM-src-hook-input-parse-hook-input
+    to: TEST-claude-compatible-host-hooks
+    created_at: 2026-12-25T01:41:56.773Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-65f9f89239b0
+  - type: implements
     from: SYM-tool-call-edited-names
     to: REQ-openclaw-plugin-add-session-brief-once
     created_at: 2026-12-25T02:13:19.802Z

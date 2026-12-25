@@ -13,7 +13,7 @@ Once Kibi is installed in the repository, your agent needs a way to call it. Two
 Use whichever surface your client can see. You do not configure both unless you want to.
 
 > [!TIP]
-> Antigravity, Claude Code, Cursor, Codex, OpenCode, Mistral Vibe, and ZCode also have optional plugins that wire this up for you. Each plugin shows the agent linked requirements when reading, searching, or editing code, and guards firm requirements, the project's Kibi level, and requirement evidence floors. The JSON below is the manual fallback when you are not using a plugin. Details and plugin install steps are in the [installation guide](install.md). With or without a plugin, the server's instructions and the Kibi section `kibi init` writes into `AGENTS.md` give the input of `kb_record` and of a new requirement's `kb_upsert` in one line each.
+> Antigravity, Claude Code, Cursor, Codex, DeepSeek Harness, OpenCode, Mistral Vibe, Pi, and ZCode also have optional plugins that wire this up for you. Each plugin shows the agent linked requirements when reading, searching, or editing code, and guards firm requirements, the project's Kibi level, and requirement evidence floors. The JSON below is the manual fallback when you are not using a plugin. Details and plugin install steps are in the [installation guide](install.md). With or without a plugin, the server's instructions and the Kibi section `kibi init` writes into `AGENTS.md` give the input of `kb_record` and of a new requirement's `kb_upsert` in one line each.
 
 ## Antigravity
 
@@ -42,6 +42,28 @@ claude mcp add --scope project kibi -- npx --no-install kibi-mcp
 
 See [Claude Code plugin](install.md#optional-claude-code-plugin).
 
+## Factory Droid
+
+Droid installs Claude Code plugins, so `kibi-claude` brings the server, the skills and the hooks there. Droid shows no hook output before a tool call, so requirement snippets arrive right after the read, search or edit:
+
+```bash
+droid plugin marketplace add https://github.com/Looted/kibi
+droid plugin install kibi-claude@kibi
+```
+
+See [Factory Droid](install.md#optional-factory-droid-plugin).
+
+## Kilo Code
+
+Kilo Code CLI loads the OpenCode plugin. Run `npm install --save-dev @getkibi/opencode`, add the file below, and add the MCP server to `kilo.json` in the shape shown under OpenCode:
+
+```js
+// .kilo/plugin/kibi.js
+export { default } from "../../node_modules/@getkibi/opencode/dist/index.js";
+```
+
+See [Kilo Code](install.md#optional-kilo-code-plugin).
+
 ## Cursor, Codex, and most other clients
 
 Add this server to the client's MCP config. The working directory must be the repository where you ran `kibi init`, so the server attaches to that project's `.kb/`.
@@ -64,9 +86,21 @@ Plugin pages in the installation guide:
 - [Antigravity plugin](install.md#optional-antigravity-plugin)
 - [Cursor plugin](install.md#optional-cursor-plugin)
 - [Codex plugin](install.md#optional-codex-plugin)
+- [DeepSeek Harness plugin](install.md#optional-deepseek-harness-plugin)
 - [ZCode plugin](install.md#optional-zcode-plugin)
 - [Mistral Vibe plugin](install.md#optional-vibe-plugin)
 - [OpenClaw plugin](install.md#optional-openclaw-plugin)
+- [Pi plugin](install.md#optional-pi-plugin)
+
+## Pi
+
+Install the optional `@getkibi/pi` package. It registers the project-local `kibi-mcp` server with Pi's MCP client and adds the bundled skills and advisory hooks:
+
+```bash
+pi install npm:@getkibi/pi
+```
+
+Without the package, add `npx --no-install kibi-mcp` to `.pi/mcp.json`. See [Pi plugin](install.md#optional-pi-plugin).
 
 ## Mistral Vibe
 
@@ -98,6 +132,16 @@ args = ["<path-to-checkout>/packages/vibe/bin/launch-kibi-mcp.mjs"]
 startup_timeout_sec = 120
 tool_timeout_sec = 300
 ```
+
+## DeepSeek Harness
+
+Add the optional `@getkibi/dsh` plugin to each dsh profile you use:
+
+```bash
+dsh plugin --profile headless add @getkibi/dsh
+```
+
+It connects the project-local MCP server itself. See [DeepSeek Harness plugin](install.md#optional-deepseek-harness-plugin).
 
 ## OpenCode
 

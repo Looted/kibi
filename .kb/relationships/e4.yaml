@@ -594,3 +594,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-496f04b68d29
+  - type: executable_for
+    from: SYM-pi-harness-create-pi-harness
+    to: TEST-pi-extension-hooks
+    created_at: 2026-12-25T02:39:10.603Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-e0eb858e4552

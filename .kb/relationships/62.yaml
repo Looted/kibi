@@ -762,6 +762,76 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-8cd3c1f919b2
+  - type: specified_by
+    from: REQ-claude-compatible-host-tool-names
+    to: SCEN-claude-compatible-host-tool-names
+    created_at: 2026-12-25T01:41:52.231Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-9c145e5fd914
+  - type: verified_by
+    from: REQ-claude-compatible-host-tool-names
+    to: TEST-claude-compatible-host-hooks
+    created_at: 2026-12-25T01:41:52.325Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-47be9974b7b3
+  - type: implements
+    from: SYM-auto-update-config-paths
+    to: REQ-opencode-kilo-plugin-entry
+    created_at: 2026-12-25T01:42:30.027Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-65cd6de6ed7f
+  - type: covered_by
+    from: SYM-auto-update-config-paths
+    to: TEST-opencode-kilo-code
+    created_at: 2026-12-25T01:42:30.099Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-1311d2bae209
+  - type: constrains
+    from: REQ-claude-compatible-host-tool-names
+    to: FACT-SUBJECT-kibi-claude-compatible-host
+    created_at: 2026-12-25T01:45:18.947Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-3c5504db80ff
+  - type: requires_property
+    from: REQ-claude-compatible-host-tool-names
+    to: FACT-tool-names-mapped
+    created_at: 2026-12-25T01:50:45.487Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-9ea2b4d5eab5
+  - type: specified_by
+    from: REQ-claude-compatible-host-tool-names
+    to: SCEN-rejects-tool-names-not-mapped
+    created_at: 2026-12-25T02:15:24.828Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-e82d3d9dc5ee
+  - type: implements
+    from: SYM-extension-create-kibi-extension
+    to: REQ-pi-advisory-only
+    created_at: 2026-12-25T02:36:40.441Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-4d986cbbf26c
+  - type: covered_by
+    from: SYM-extension-create-kibi-extension
+    to: TEST-pi-extension-hooks
+    created_at: 2026-12-25T02:36:40.501Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-ebdc4bfec2d5
+  - type: implements
+    from: SYM-extension-create-kibi-extension
+    to: REQ-pi-mcp-server
+    created_at: 2026-12-25T02:37:37.309Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-12c4ab3aa15c
   - type: implements
     from: SYM-plugin-after-tool-call
     to: REQ-openclaw-plugin-add-session-brief-once

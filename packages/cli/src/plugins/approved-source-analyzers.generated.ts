@@ -6,9 +6,9 @@ export const qualifiedSourceAnalyzers = [
     version: "6.0.1",
     files: {
       "SBOM.spdx.json":
-        "cc2e75ea3c91c7058d12c5ab788e604dfe5749de3a7d5d0004d2702ad7a4dfb6",
+        "e632852e6b42f5e6bd6012e827a0e14809c15b1f2c34a49dedf41558b17c4d25",
       "THIRD_PARTY_NOTICES.md":
-        "2fef0b771c6cd40fcc8f795f937304dfa195c57ed653eef871a2ad09d83b833e",
+        "881dba5faf3e158e91532d4a315b23b87fc31d96545ef13cee9e37ea79c7b239",
       "assets/queries/bash.scm":
         "6ca535e8fe652b51203ac272831881dab001f7ac508e50551bc2cdc4a15d7b6c",
       "assets/queries/c.scm":
@@ -23,6 +23,8 @@ export const qualifiedSourceAnalyzers = [
         "4ed08da0162ecd48206ac34bebe7ea9757a8c7b617f6ad8f70c168d685d514fe",
       "assets/queries/dart.scm":
         "0f533590bed07f65c858e6acf4f0c3897005bd22150b06f2c6be49e049eddf9c",
+      "assets/queries/elixir.scm":
+        "b6fd9a95cd364dc0210f17f6ad8ed5b4bb7e4e321d57c51b77288b7b6edb6a20",
       "assets/queries/gdscript.scm":
         "0b16e51b11bd0da7fc6e7a60a5ead432ffdd71e1feccc67dc76622b659f22c15",
       "assets/queries/go.scm":
@@ -33,6 +35,10 @@ export const qualifiedSourceAnalyzers = [
         "5ce7857f2b52c10b3672bc09f39f287cff2eaa7caa0b75dafccbaa5fec58431d",
       "assets/queries/java.scm":
         "bcb22147b8582d92743fc973864cefb894a4c12b3957f16f3d472b2ec7cd4c49",
+      "assets/queries/kotlin.scm":
+        "e57cebd00b65c843a134cab4fcde6ff67a8180b1e039aadf6d8ab29ebe4b23e2",
+      "assets/queries/lua.scm":
+        "46c04694f4b477f7639f4497668f3269138c9a97c8713ba4b41f54b28f346d6c",
       "assets/queries/php.scm":
         "4ac5e30f99f3abe5417dcb42219e0790c66f9b4bb3be071bc60160dd012f3cd8",
       "assets/queries/prolog.scm":
@@ -47,22 +53,26 @@ export const qualifiedSourceAnalyzers = [
         "f22867fdebde5cb091861c08d34690dc2540f4318068bf81be9f6b0d348ab8c1",
       "assets/queries/scala.scm":
         "d15f9fea82af2e9df4ef9f9dcb971025e924f2c004cd6a518acbbbf9be8a98fb",
+      "assets/queries/swift.scm":
+        "14b54f26588114ca2a664ceb7f4173b8ce1f72e5ed57fa62890cada132d995cc",
       "assets/queries/terraform.scm":
         "8a6974a8eb48e13b5b8cd64e7c81262a825b4251df01ab383aee5cdda8151e7e",
       "catalog.json":
-        "1adf9495d81adff2d74a5be5ca5c416d2d5785ef20003170ba8bce7c45cac1fd",
+        "62b9dd90548f67c42fb2808e9e2c51f35cf08df724f4e7223a4e97d92750d0a1",
       "dist/analysis-worker.js":
-        "98c21bc9baa748b16a69ce1483fc1e6c576cd542a7995ffed60ae3f742766917",
+        "7ef87af63414c150e8237839e3185a9e2ffa23e704dfd133594c5bde6d95cdf4",
       "dist/catalog.js":
-        "49d59a59497371173797f53617d84072e71acfddafd9495c100086b130c099c9",
+        "18ecf38173ae333b62ef3e5e5de98b76f7a7c14a103aa14ee1e64fc5de0b0ee6",
+      "dist/declarations-elixir.js":
+        "5f84188049e89191e45fd31956a3ce90359cd1e0caa5e89a576c09be19e2599d",
       "dist/declarations.js":
-        "55b015f334b601a725ce059b956eb3c8e140862b3e4b3bc93b3f114b720f4863",
+        "eb3a5c3dd7a16c6a6749a9010d0545ff19d0eb083d837ac706ea2a71ad48e789",
       "dist/extractor.js":
-        "3976c49d6dce332efa0c9dd0d0260c1234397fe5b76fa9bb3f91be48b47f275d",
+        "c1cdc3e09707dd10b3dfb9362a2eb907eedb3e3215a7a997f63ecfe1eb212d64",
       "dist/index.js":
         "9dafd4a775602550be5022edbad10451a23ceb209568891f52bec9c9d9a5855e",
       "dist/language-packs.js":
-        "0c96520ed6b7afedb17cdba35073201a4c9ca2731b94fc6e36f96e094a30d5c2",
+        "9398605880a48f7719b1888e3967d30be22918c35811a78ba440b79295b179e6",
       "dist/performance-timing.js":
         "28f589c29e8759b566ee3fb741a91e30347efe1dfbad0f5b1c5b7d4f785369ff",
       "dist/preprocessor-idioms.js":
@@ -80,13 +90,13 @@ export const qualifiedSourceAnalyzers = [
       "dist/references.js":
         "5e892bde4b5adc08eaabae58b56059a9b3e8340a459408fceb7c39558d8ba05f",
       "dist/syntax.js":
-        "040a4689530a063212f211ad0c0d3695ef9ed785d6cf4e66b78a8588d3f547b0",
+        "ce1bc711906d563abfeb46ce6c2bd5c723baad32796b7aa06abbf066a69c62bb",
       "integrity.json":
-        "2dd1a401323766711527e75e12e6b9140c3ac17111b5fd05629ecb076263fd70",
+        "2486d406ca1d716b2fbd0b6b558fb60323e564fbb76a02d99410cb44f9035a09",
       "licenses/web-tree-sitter-MIT.txt":
         "c5cfb43042b6b72045f4ba997834d0a7786d2793d91680868b5815b39f14fc78",
       "package.json":
-        "20588d86270cdc663f8edf8491c9129fcb50ef2b5ffbd4e09a6823e9b6078935",
+        "897b341a83b5af4ac3e4dedae915b63472cc03656907c22b87d06ae3c7446939",
     },
     dependencies: [
       {

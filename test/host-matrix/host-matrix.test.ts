@@ -18,17 +18,15 @@ import {
   type HostName,
   SHARED_WITH_ENTRY,
 } from "./capabilities";
-import {
-  BUNDLE_HOSTS,
-  type HostSession,
-  cleanupAll,
-  openBundleSession,
-} from "./drivers";
+import { BUNDLE_HOSTS, type HostSession, openBundleSession } from "./drivers";
+import { openDshSession } from "./dsh-driver";
 import { openOpenCodeSession } from "./opencode-driver";
+import { openPiSession } from "./pi-driver";
 import { openVibeSession } from "./vibe-driver";
+import { cleanupAll } from "./workspace";
 
 /**
- * One event script, run against every host's built hook runner (and both
+ * One event script, run against every host's built hook runner (and Pi's extension, and both
  * OpenCode entries), asserting the same outcomes: what the agent is told
  * after a rule prompt, a read, an edit of firm code, each way of writing a
  * requirement, and at the end of the turn. A host that lacks an event says so
@@ -118,6 +116,7 @@ const NON_WRITES: ReadonlyArray<{
 type Opener = () => Promise<HostSession>;
 
 const OPENERS: Readonly<Record<HostName, Opener | undefined>> = {
+  "agent-plugin": async () => openBundleSession("agent-plugin"),
   claude: async () => openBundleSession("claude"),
   codex: async () => openBundleSession("codex"),
   cursor: async () => openBundleSession("cursor"),
@@ -126,6 +125,8 @@ const OPENERS: Readonly<Record<HostName, Opener | undefined>> = {
   "opencode-v1": async () => openOpenCodeSession("v1"),
   "opencode-v2": async () => openOpenCodeSession("v2"),
   vibe: async () => openVibeSession(),
+  pi: async () => openPiSession(),
+  dsh: async () => openDshSession(),
 };
 
 const HOSTS = Object.keys(HOST_CAPABILITIES) as HostName[];
@@ -164,7 +165,14 @@ afterAll(cleanupAll);
 describe("the capability table", () => {
   test("names every host bundle and OpenCode entry, with every event", () => {
     expect(new Set(HOSTS)).toEqual(
-      new Set([...BUNDLE_HOSTS, "opencode-v1", "opencode-v2", "vibe"]),
+      new Set([
+        ...BUNDLE_HOSTS,
+        "opencode-v1",
+        "opencode-v2",
+        "vibe",
+        "pi",
+        "dsh",
+      ]),
     );
     for (const host of HOSTS) {
       expect(Object.keys(HOST_CAPABILITIES[host]).sort()).toEqual(
@@ -311,7 +319,14 @@ describe("a change of the Kibi level", () => {
       session.close();
     }
     expect(driven.sort()).toEqual(
-      [...BUNDLE_HOSTS, "opencode-v1", "opencode-v2", "vibe"].sort(),
+      [
+        ...BUNDLE_HOSTS,
+        "opencode-v1",
+        "opencode-v2",
+        "vibe",
+        "pi",
+        "dsh",
+      ].sort(),
     );
   }, 300000);
 });
@@ -354,7 +369,7 @@ describe("the same events give the same outcomes on every host", () => {
       );
 
       test.if(supports(host, "firmEdit"))(
-        "an edit of firm code names the requirement before it runs",
+        "an edit of firm code names the requirement",
         async () => {
           const session = await (OPENERS[host] as Opener)();
           await session.sessionStart();
@@ -417,9 +432,9 @@ describe("the same events give the same outcomes on every host", () => {
     });
   }
 
-  test("the five bundled hosts and both OpenCode entries show every outcome", () => {
+  test("the six bundled hosts, Pi, DeepSeek Harness and both OpenCode entries show every outcome", () => {
     expect(STOP_HOSTS.sort()).toEqual(
-      [...BUNDLE_HOSTS, "opencode-v1", "opencode-v2"].sort(),
+      [...BUNDLE_HOSTS, "opencode-v1", "opencode-v2", "pi", "dsh"].sort(),
     );
   });
 });
