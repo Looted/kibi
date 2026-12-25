@@ -4,10 +4,11 @@
   "sourceFile": "packages/cli/src/public/operations/input-recovery.ts",
   "symbol": "retryAction",
   "verdict": "keeps",
-  "note": "The retry action still holds operation, input and reason; only an unused completeness flag is gone.",
+  "note": "The retry is still the input with fixes applied; a secret value in it becomes the redacted placeholder the refusal asks for.",
   "statementHash": "sha256:fcb4e7e59e607a64640bed260d2f105074d1c19a0c24bdee8b26429ebbc62cb2",
-  "codeHash": "sha256:a4b29d730280d9cefefa1884e0afa97c4c1c3f53fc51bf0934cb4766b40e0d6b",
-  "startLine": 81,
-  "endLine": 89,
-  "recordedAt": "2026-12-24T23:32:57.356Z"
+  "codeHash": "sha256:b9efcd355dcc2fad3d8bd1b86a2e5d673ea93bbb8472e2a7bbe095fa64f1070a",
+  "startLine": 88,
+  "endLine": 102,
+  "codeLines": 14,
+  "recordedAt": "2026-12-25T16:20:51.063Z"
 }

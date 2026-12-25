@@ -1,6 +1,7 @@
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { KbRejection } from "../../cli-errors.js";
+import { assertNoCredentialValue } from "../../credential-values.js";
 import {
   type PreparedImpactReview,
   createImpactReviewRecord,
@@ -240,6 +241,7 @@ export async function executeAuthorImpactReview(
   input: AuthorImpactReviewInput,
   context: OperationContext,
 ): Promise<OperationResult<Record<string, unknown>>> {
+  assertNoCredentialValue(input);
   const workspaceRoot = context.workspaceRoot;
   assertGitWorkspace(workspaceRoot, "impact_review", "kb_author_impact_review");
   const { snapshot, prepared, assertUnchanged } = await captureImpactReview(

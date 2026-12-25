@@ -88,6 +88,7 @@ import {
 import { leftOutOfRetry, settledInput, withReadings } from "./input-forms.js";
 import {
   type RetryAction,
+  assertCallHoldsNoSecret,
   placeholder,
   retryAction,
 } from "./input-recovery.js";
@@ -1473,6 +1474,11 @@ export async function executeReviewFirmEdit(
   context: OperationContext,
   provided: ReviewFirmEditDeps = REVIEW_FIRM_EDIT_DEPS,
 ): Promise<OperationResult<Record<string, unknown>>> {
+  // Judged as sent and first, so no later answer repeats a secret value.
+  assertCallHoldsNoSecret(
+    "kb_review_firm_edit",
+    given as unknown as Record<string, unknown>,
+  );
   const normalized = normalizeReviewInput(
     given as unknown as Record<string, unknown>,
   );

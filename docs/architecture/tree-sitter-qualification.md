@@ -45,3 +45,18 @@ The installed Bun dependency closure was checked in both implementation worktree
 ## Language packs (@getkibi/plugin-treesitter 3.0)
 
 From 3.0 the plugin ships no grammar WASM files. Every grammar moved unchanged, byte for byte, into a data-only `@getkibi/lang-*` package (named `kibi-lang-*` before the move to the `@getkibi` scope) (`python`, `go`, `rust`, `java`, `csharp`, `php`, `c`, `cpp`, `bash`, `ruby`, `hcl`, `prolog`), so a project downloads only the languages it uses and every language is handled the same way; C# alone is 5.35 MB. A pack carries the WASM file, its upstream license and a README, with no code, dependencies or scripts. The plugin's `catalog.json` keeps every language's provenance and pins each pack (`pack`, `packVersion`) and each grammar file (`assetBytes`, `assetSha256`); the queries stay in the plugin and in its approved closure. The plugin lists the packs as optional peer dependencies in their major (`^1.0.0`), so the package manager never forces a plugin major for a pack release; the exact pin lives in the catalog. The packs are not in the approved closure themselves: before a worker loads a pack grammar it checks the installed pack's name and version and the file's SHA-256 against the catalog, so the release-qualification digest of the plugin, which covers the catalog, still determines every grammar byte that can run, wherever the pack is installed. A missing pack returns `unsupported` with `TREESITTER_LANGUAGE_PACK_MISSING`, another version `unsupported` with `TREESITTER_LANGUAGE_PACK_VERSION`, and a modified file `failed` with `TREESITTER_LANGUAGE_PACK_MISMATCH`, each with its install line. `scripts/verify-assets.mjs` checks the pins against the workspace packs before packing.
+
+## Dart and Scala
+
+| Pack | Grammar | Source of the WebAssembly | ABI | Query |
+| --- | --- | --- | --- | --- |
+| `@getkibi/lang-dart` | `tree-sitter-dart` 0.3.0 (MIT) | built from the crates.io crate | 15 | upstream definitions, extended |
+| `@getkibi/lang-scala` | `tree-sitter-scala` 0.26.15 (MIT) | built from the crates.io crate | 15 | upstream definitions, extended |
+
+Builds use `tree-sitter-cli` 0.26.7 (`tree-sitter build --wasm`) and give the same bytes when repeated. npm copies of the Dart and Scala grammars are older or broken, so `catalog.json` pins their crates by URL and checksum (`crateUrl`, `crateSha256`) instead of an npm tarball, `SBOM.spdx.json` lists them as `pkg:cargo` packages, and `scripts/verify-assets.mjs` refuses an entry that pins neither or both. None of these languages is read by source proofs.
+
+Parse gaps that come from the grammars stay visible as partial analysis. A declaration containing a syntax error is omitted, and so is an indented declaration under an error node, because recovery may have lost its container.
+
+## GDScript
+
+`@getkibi/lang-gdscript` carries `tree-sitter-gdscript` 6.1.0 (MIT), with an external scanner and parser ABI 14. The npm tarball ships no WebAssembly and no tags query. The grammar file is built from the pinned tarball with `tree-sitter-cli` 0.26.7 after applying `tree-sitter-gdscript-6.1.0-godot4.patch` from the pack (Godot 4 Unicode identifiers, and any statement after `;`): `patch -p1`, `tree-sitter generate --abi 14`, `tree-sitter build --wasm -o tree-sitter-gdscript.wasm`. Two builds from a clean unpack give the same bytes, and the plugin's query is Kibi-authored. `catalog.json` records the tarball integrity, the upstream commit and the file's size and SHA-256. GDScript is read for symbols only; no source-proof reader reads it.

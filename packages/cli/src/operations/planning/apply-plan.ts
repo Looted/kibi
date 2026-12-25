@@ -1,5 +1,6 @@
 import { createHash, randomUUID } from "node:crypto";
 import path from "node:path";
+import { assertNoCredentialValue } from "../../credential-values.js";
 
 import { OperationError } from "../../cli-errors.js";
 import {
@@ -1173,6 +1174,18 @@ async function assertBootstrapPlanCurrent(
 }
 
 /**
+ * Refuse a plan that would write a secret value, before its first write: a
+ * bootstrap plan's actions and the claims it declares (its journal keeps
+ * them), a compile plan's steps and source writes.
+ */
+function assertPlanHoldsNoSecret(args: ApplyPlanArgs): void {
+  if (!("plan" in args) || isMigrationApplyArgs(args)) return;
+  const { actions, declaredContext, steps, sourceWrites } =
+    args.plan as unknown as Record<string, unknown>;
+  assertNoCredentialValue({ declaredContext, actions, steps, sourceWrites });
+}
+
+/**
  * Checks a plan-bearing kb_apply_plan call can start: the approved hash, the
  * plan shape and canonical hash, and for a bootstrap plan its live snapshots.
  * Writes nothing. An MCP async apply runs it before returning the job
@@ -1191,6 +1204,7 @@ export async function preflightApplyPlan(
     throw new Error(
       "Apply plan failed: approvedPlanHash must be the SHA-256 planHash returned with the plan",
     );
+  assertPlanHoldsNoSecret(args);
   if (isBootstrapApplyArgs(args)) {
     preflightBootstrapActions(validateBootstrapPlanShape(args), context);
     const prolog = context.prolog ?? (await context.ensureProlog?.());
@@ -2937,6 +2951,7 @@ export async function executeApplyPlan(
   structuredContent: ApplyPlanResult;
 }> {
   const args = withStoredPlan(rawArgs, context);
+  assertPlanHoldsNoSecret(args);
   if (isBootstrapApplyArgs(args))
     preflightBootstrapActions(validateBootstrapPlanShape(args), context);
   if (!context.fs || context.sourceMutationLockHeld === true)

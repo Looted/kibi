@@ -27,6 +27,7 @@
 import { isDeepStrictEqual } from "node:util";
 
 import { InputError } from "../../cli-errors.js";
+import { holdsCredentialValue } from "../../credential-values.js";
 import type {
   FormConflict,
   NormalizedInput,
@@ -242,8 +243,12 @@ function writable(
 const SHOWN_CHARS = 300;
 const SHOWN_START = 200;
 
-/** A value's JSON as a message names it, however long it is. */
+/**
+ * A value's JSON as a message names it, however long it is. A secret value is
+ * never repeated: the field's name says which one is meant.
+ */
 export function shownValue(json: string): string {
+  if (holdsCredentialValue(json)) return "<redacted>";
   return json.length <= SHOWN_CHARS
     ? json
     : `${json.slice(0, SHOWN_START)}... (${json.length} characters of JSON)`;

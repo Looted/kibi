@@ -323,6 +323,90 @@
       "packVersion": "1.1.0"
     },
     {
+      "id": "gdscript",
+      "extensions": [".gd"],
+      "aliases": ["gdscript", "gd"],
+      "package": "tree-sitter-gdscript",
+      "version": "6.1.0",
+      "gitCommit": "d2a0ee914d297b873a40dd4596bd1f7157ebc52b",
+      "sourceUrl": "https://github.com/PrestonKnopp/tree-sitter-gdscript/tree/d2a0ee914d297b873a40dd4596bd1f7157ebc52b",
+      "npmTarball": "https://registry.npmjs.org/tree-sitter-gdscript/-/tree-sitter-gdscript-6.1.0.tgz",
+      "npmIntegrity": "sha512-Uy5+GWLkec2JaS1mamiJYsC9j/JoW2FxFq4bnji95gyTtMTsqO6+RSVIaBTU/vRGSNEi3PVDZzyV0j3B4RdntA==",
+      "license": "MIT",
+      "scanner": {
+        "present": true,
+        "path": "src/scanner.c",
+        "license": "MIT"
+      },
+      "parserAbi": 14,
+      "asset": "tree-sitter-gdscript.wasm",
+      "assetBytes": 471391,
+      "assetSha256": "390d21feb3d6ed7eb98aa4bc25ddad4d3e2c2655ad891cdff6a63b121ae64c64",
+      "query": "assets/queries/gdscript.scm",
+      "querySource": "Kibi-authored declaration query; upstream package ships no tags.scm",
+      "queryBytes": 827,
+      "querySha256": "0b16e51b11bd0da7fc6e7a60a5ead432ffdd71e1feccc67dc76622b659f22c15",
+      "assetSource": "built from the pinned npm tarball with tree-sitter-cli 0.26.7: apply tree-sitter-gdscript-6.1.0-godot4.patch from @getkibi/lang-gdscript with `patch -p1` (Godot 4 Unicode identifiers and any statement after `;`), then `tree-sitter generate --abi 14` and `tree-sitter build --wasm -o tree-sitter-gdscript.wasm` (the output file name is embedded in the file)",
+      "pack": "@getkibi/lang-gdscript",
+      "packVersion": "1.0.0"
+    },
+    {
+      "id": "dart",
+      "extensions": [".dart"],
+      "aliases": ["dart"],
+      "package": "tree-sitter-dart",
+      "version": "0.3.0",
+      "gitCommit": "4928e18ce0c6a11ebd2bfb9db3766c70b17ad4dc",
+      "sourceUrl": "https://github.com/nielsenko/tree-sitter-dart/tree/4928e18ce0c6a11ebd2bfb9db3766c70b17ad4dc",
+      "crateUrl": "https://static.crates.io/crates/tree-sitter-dart/tree-sitter-dart-0.3.0.crate",
+      "crateSha256": "973ff905142c61200ef0bf5e226f03a5f20a9a7d3a0ae2c4c86cdb42f98b63eb",
+      "license": "MIT",
+      "scanner": {
+        "present": true,
+        "path": "src/scanner.c",
+        "license": "MIT"
+      },
+      "parserAbi": 15,
+      "asset": "tree-sitter-dart.wasm",
+      "assetBytes": 1462219,
+      "assetSha256": "03baede3d316d4d42f2f6ebff3cbdf512278f5a6ce715e174ac06dbfe43e3f7e",
+      "query": "assets/queries/dart.scm",
+      "querySource": "Definitions of the crate's queries/tags.scm except enum values, extended by Kibi; no references",
+      "queryBytes": 1702,
+      "querySha256": "0f533590bed07f65c858e6acf4f0c3897005bd22150b06f2c6be49e049eddf9c",
+      "assetSource": "built with tree-sitter-cli 0.26.7 (`tree-sitter build --wasm`) from the pinned crate",
+      "pack": "@getkibi/lang-dart",
+      "packVersion": "1.0.0"
+    },
+    {
+      "id": "scala",
+      "extensions": [".scala", ".sc"],
+      "aliases": ["scala"],
+      "package": "tree-sitter-scala",
+      "version": "0.26.15",
+      "gitCommit": "2fa089df25c34d701f8cf1a3182c1cb6e5db72b3",
+      "sourceUrl": "https://github.com/tree-sitter/tree-sitter-scala/tree/2fa089df25c34d701f8cf1a3182c1cb6e5db72b3",
+      "crateUrl": "https://static.crates.io/crates/tree-sitter-scala/tree-sitter-scala-0.26.15.crate",
+      "crateSha256": "c5b7977ba9e6f0747363d02815f94b85156fce0ac60a9a66fc84b27d97e0122f",
+      "license": "MIT",
+      "scanner": {
+        "present": true,
+        "path": "src/scanner.c",
+        "license": "MIT"
+      },
+      "parserAbi": 15,
+      "asset": "tree-sitter-scala.wasm",
+      "assetBytes": 4750501,
+      "assetSha256": "76bb6f36f0a8c11ab8bb2e27774d4819b68c71187b25b40113de7e7e87822b74",
+      "query": "assets/queries/scala.scm",
+      "querySource": "Definitions of the crate's queries/tags.scm except packages and plain enum cases, extended by Kibi; no references",
+      "queryBytes": 2306,
+      "querySha256": "d15f9fea82af2e9df4ef9f9dcb971025e924f2c004cd6a518acbbbf9be8a98fb",
+      "assetSource": "built with tree-sitter-cli 0.26.7 (`tree-sitter build --wasm`) from the pinned crate",
+      "pack": "@getkibi/lang-scala",
+      "packVersion": "1.0.0"
+    },
+    {
       "id": "terraform",
       "extensions": [".tf"],
       "aliases": ["terraform", "tf"],
@@ -409,5 +493,5 @@
     }
   ],
   "runtimeNetworkRequired": false,
-  "qualificationDate": "2026-09-26"
+  "qualificationDate": "2026-12-25"
 }

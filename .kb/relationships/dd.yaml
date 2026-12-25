@@ -734,3 +734,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-395da090b144
+  - type: implements
+    from: SYM-plugin-remind-at-next-prompt
+    to: REQ-when-files-stop-reminder-still-unchecked
+    created_at: 2026-12-25T01:45:54.322Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-dc275b6dee53
+  - type: covered_by
+    from: SYM-plugin-remind-at-next-prompt
+    to: TEST-openclaw-plugin-warnings-and-reminders
+    created_at: 2026-12-25T01:45:54.347Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-9a6709d4bc63

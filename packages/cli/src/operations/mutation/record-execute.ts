@@ -27,6 +27,7 @@ import type { NormalizedInput } from "../../public/operations/input-recovery.js"
 import {
   RETRY_REASON,
   type RetryAction,
+  assertCallHoldsNoSecret,
   placeholder,
   retryAction,
 } from "../../public/operations/input-recovery.js";
@@ -851,6 +852,10 @@ export async function executeRecord(
   context: OperationContext,
   deps: RecordDeps = RECORD_DEPS,
 ): Promise<OperationResult<RecordPayload>> {
+  assertCallHoldsNoSecret(
+    "kb_record",
+    raw as unknown as Record<string, unknown>,
+  );
   const normalizedRaw = normalizeRecordInput(
     raw as unknown as Record<string, unknown>,
   );

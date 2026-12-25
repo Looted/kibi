@@ -388,3 +388,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-b100e878bffd
+  - type: implements
+    from: SYM-tool-call-string-field
+    to: REQ-openclaw-plugin-add-kibi-project-session
+    created_at: 2026-12-25T02:12:59.933Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-25bb55188d70
+  - type: covered_by
+    from: SYM-tool-call-string-field
+    to: TEST-openclaw-plugin-project-routing
+    created_at: 2026-12-25T02:12:59.950Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-977e449a3646

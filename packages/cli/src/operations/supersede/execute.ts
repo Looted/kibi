@@ -22,6 +22,7 @@ import {
   settledInput,
   withReadings,
 } from "../../public/operations/input-forms.js";
+import { assertCallHoldsNoSecret } from "../../public/operations/input-recovery.js";
 import type { OperationContext } from "../../public/operations/runtime-types.js";
 import type { OperationResult } from "../../public/operations/types.js";
 import { executeApplyPlan } from "../planning/apply-plan.js";
@@ -83,6 +84,8 @@ export async function executeSupersede(
   given: SupersedeInput,
   context: OperationContext,
 ): Promise<OperationResult<SupersedePayload>> {
+  // Judged as sent and first, so no later answer repeats a secret value.
+  assertCallHoldsNoSecret("kb_supersede", given);
   const normalized = normalizeSupersedeInput(
     given as unknown as Record<string, unknown>,
   );

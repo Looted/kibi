@@ -1,4 +1,11 @@
-import { afterEach, describe, expect, test } from "bun:test";
+import {
+  afterAll,
+  afterEach,
+  beforeAll,
+  describe,
+  expect,
+  test,
+} from "bun:test";
 import { execFileSync } from "node:child_process";
 import {
   chmodSync,
@@ -30,6 +37,7 @@ import {
   readQuantityInputs,
 } from "../../src/public/operations/quantity-layer.js";
 import { collectSubjectLayerViolations } from "../../src/public/operations/subject-layer.js";
+import { isolatedCliSandboxEnv } from "../helpers/isolated-env.js";
 
 const tempDirs: string[] = [];
 
@@ -59,15 +67,27 @@ function runCliJson(
       cwd: workspaceRoot,
       input: `${JSON.stringify(input)}\n`,
       encoding: "utf8",
-      env: {
-        ...process.env,
+      env: isolatedCliSandboxEnv({
         KIBI_TELEMETRY: "0",
         KIBI_TELEMETRY_INTERNAL: "1",
-      },
+      }),
     },
   );
   return JSON.parse(stdout) as Record<string, unknown>;
 }
+
+// The sandboxes below are Git repositories on `main`, and their engine clients
+// name that branch. A host KIBI_BRANCH (the proof workflow sets one) would send
+// the in-process sync to another branch store than the one the client attaches.
+const hostKibiBranch = process.env.KIBI_BRANCH;
+
+beforeAll(() => {
+  Reflect.deleteProperty(process.env, "KIBI_BRANCH");
+});
+
+afterAll(() => {
+  if (hostKibiBranch !== undefined) process.env.KIBI_BRANCH = hostKibiBranch;
+});
 
 afterEach(() => {
   for (const dir of tempDirs.splice(0, tempDirs.length)) {
@@ -440,11 +460,15 @@ describe("CLI JSON routes and shared authored snapshot", () => {
       const cachedRead = await client.query(
         "kb_entity('REQ-ledger-body-token-target', Type, _)",
       );
-      expect(cachedRead.success).toBe(true);
+      // The whole result, so a failure shows the engine's error.
+      expect(cachedRead).toMatchObject({
+        success: true,
+        bindings: { Type: "req" },
+      });
       const logWrite = await client.query(
         "kb_log_entity_upsert(updated, req, [id='REQ-ledger-body-token-target'])",
       );
-      expect(logWrite.success).toBe(true);
+      expect(logWrite).toMatchObject({ success: true });
       await client.stop(false);
     } finally {
       await client.terminate();

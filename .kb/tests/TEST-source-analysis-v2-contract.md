@@ -25,17 +25,17 @@ proof_bindings:
     native_id: documentation/tests/e2e/packed/multilingual-source-analysis.test.ts::passes a baseline, rejects an unowned declaration, and accepts its authored owner in Python, Go, and Rust
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-48ce0e0083699dcb14acc92e
+    receipt_id: PR-6ed6bde411b47d52aa737707
     test_id: TEST-source-analysis-v2-contract
     scope: end_to_end
     outcome: passed
-    code_snapshot: e73062dfb2ef9aec096c213440636ab1e1a68a76c623a8c3d2c20b0b11de5ad6
+    code_snapshot: e4a649b9228f4486c7ed7a4de355b036f54a97dc3367eadfe6553f5f3f8f3f25
     environment_hash: 6cc12bd2fec15dad69d6dc23d8b4b43c178ccac5c1d2205b2f3d064c00c8d760
-    started_at: '2026-12-25T04:46:19.693Z'
-    finished_at: '2026-12-25T05:08:04.930Z'
-    artifact_digest: 8a67ca748043080bb394bb45e5c50507b64798f75e91cc5eadb3a8c43a09b4b3
+    started_at: '2026-12-25T11:13:01.526Z'
+    finished_at: '2026-12-25T11:14:14.100Z'
+    artifact_digest: 728db05bfdfd7def06f00e1048b133ab7586c0e505dfef0fef668fb4eefc128a
     contract_hash: 7cca64eeeb76cb3a50bccbcc856100da4dc5e1f3ed13f169ab3347a0784f6f35
-    binding_hash: ceeb52c6785fa7342dfcf082284f931e6840d2e246554631b1b1ec3f67a41b37
+    binding_hash: 9dccdabde76229d35b37232afcd99eb4c2f98a7bdd0c1cd0ba58104ad12360d1
     fingerprint: 1f87cbd90cbf32481869095020e3132c8714995feac55cc2e2221a13c2ed64ae
     fingerprint_components:
       contract: 7cca64eeeb76cb3a50bccbcc856100da4dc5e1f3ed13f169ab3347a0784f6f35
@@ -65,6 +65,7 @@ origin:
   recorded_at: '2026-10-04T01:17:15.284Z'
 ---
 
-
 ## Context
 This test spans the SDK, the builtin adapter, the Tree-sitter plugin and a packed end-to-end run. The contract is shared by all of them, and the installed ownership workflow (reject an unowned declaration, accept the same bytes once ownership is fixed) only shows up in a real install. Source: PR 282.
+
+packages/plugin-treesitter/tests/declaration-languages.test.ts checks the declarations read from Dart and Scala files, and that none local to a function body is reported.

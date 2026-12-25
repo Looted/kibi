@@ -43,6 +43,9 @@ describe("canonical package catalog", () => {
       "lang-cpp",
       "lang-bash",
       "lang-ruby",
+      "lang-gdscript",
+      "lang-dart",
+      "lang-scala",
       "lang-hcl",
       "lang-python",
       "lang-prolog",
@@ -53,6 +56,7 @@ describe("canonical package catalog", () => {
       "opencode",
       "codex",
       "cursor",
+      "openclaw",
     ]);
     expect(PUBLISHABLE_DIRS).not.toContain("zcode");
     expect(PACK_ALL_DIRS).toContain("zcode");

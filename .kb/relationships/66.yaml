@@ -377,3 +377,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-03b3a8a8038d
+  - type: validates
+    from: TEST-proof-search-meaning-list-floor
+    to: SCEN-search-meaning-list-floor
+    created_at: 2026-12-25T10:08:25.502Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-11bd65ce28a5

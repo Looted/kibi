@@ -1,4 +1,9 @@
 import type { ErrorObject } from "ajv";
+import {
+  credentialValueFields,
+  credentialValueRefusal,
+  redactCredentialValues,
+} from "../../credential-values.js";
 
 /**
  * What an operation does to input its schema would refuse, so a refused call
@@ -86,8 +91,31 @@ export function retryAction(
   input: Readonly<Record<string, unknown>>,
   reason: string,
 ): RetryAction | undefined {
-  if (JSON.stringify(input).length > RETRY_MAX_CHARS) return undefined;
-  return { operation, input, reason };
+  // A retry repeats its input, so a secret value in it becomes a placeholder.
+  const sent = redactCredentialValues(input, placeholder("redacted")) as Record<
+    string,
+    unknown
+  >;
+  return JSON.stringify(sent).length > RETRY_MAX_CHARS
+    ? undefined
+    : { operation, input: sent, reason };
+}
+
+/**
+ * Refuse a call whose prose holds a secret value, with the same call to send
+ * again once the value is out of it. `scanned` narrows what is judged.
+ */
+export function assertCallHoldsNoSecret(
+  operation: string,
+  input: Readonly<Record<string, unknown>>,
+  scanned: unknown = input,
+): void {
+  const fields = credentialValueFields(scanned);
+  if (fields.length > 0)
+    throw credentialValueRefusal(
+      fields,
+      retryAction(operation, input, RETRY_REASON),
+    );
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {

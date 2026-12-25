@@ -4,10 +4,10 @@
   "sourceFile": "docs-site/theme.ts",
   "symbol": "landingContent",
   "verdict": "keeps",
-  "note": "Merged landingContent combines the FAQ note on the optional offline plugins and the Benchmarks section; both only change landing copy and links, so Pages still deploys from master with /kibi-report/, renders docs/ at build time and fails on broken links.",
+  "note": "Landing text only: the language list also names Dart and Scala; publication, paths, rendering and the link check are unchanged.",
   "statementHash": "sha256:bbb72da0341ce2d0d55f3550a2328be8eb13b67264e7eb399fd382270840d469",
-  "codeHash": "sha256:20b9f2f262b58dc4d792a5229b4340b50bfcca699bfac0ea315dec4ba86368e9",
+  "codeHash": "sha256:629ed874e0cf5cb73d3f25f920d79f0f995d0a470148a946d37365273c0f805b",
   "startLine": 1487,
   "endLine": 1918,
-  "recordedAt": "2026-12-23T07:51:13.351Z"
+  "recordedAt": "2026-12-25T11:22:55.523Z"
 }

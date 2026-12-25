@@ -2377,3 +2377,42 @@ describe("the names other writes give a field", () => {
     ).toEqual(planned);
   });
 });
+
+describe("a flat review field beside several reviews", () => {
+  // The retry keeps the reviews as sent, so it carries all that is left of the
+  // input once the flat field is out of it: the conflict alone says it is not
+  // ready.
+  test("gives a retry that is not ready to send", async () => {
+    const review = {
+      requirementId: "REQ-key-expiry",
+      sourceFile: "src/keys.ts",
+      symbol: "expireKey",
+      verdict: "changes",
+      note: "the change keeps it",
+    };
+    const { result } = await prepare("kb_review_firm_edit", {
+      reviews: [review, { ...review, symbol: "other" }],
+      path: "src/a.ts",
+    });
+    expect(result.valid).toBe(false);
+    if (!result.valid) expect(result.retryLossy).toBe(true);
+  });
+});
+
+describe("a refusal never repeats a secret value", () => {
+  // Made here, so the file itself holds no key.
+  const secret = `ghp_${"a1B2c3D4".repeat(4)}`;
+
+  test("a value left out or given twice is named by its field alone", async () => {
+    for (const input of [
+      { statement: "Keys rotate.", surplus: secret },
+      { statement: "Keys rotate.", why: "Audit.", rationale: secret },
+    ]) {
+      const { result } = await prepare("kb_record", input);
+      expect(result.valid).toBe(false);
+      if (result.valid) continue;
+      expect(result.errors.join(" ")).not.toContain(secret);
+      expect(result.errors.join(" ")).toContain("<redacted>");
+    }
+  });
+});

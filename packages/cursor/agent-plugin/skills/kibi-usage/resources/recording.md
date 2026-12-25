@@ -33,6 +33,10 @@ exempt. `kb_upsert` returns the same finding as a warning, including on dryRun.
   this") misleads every later reader: re-point it to the current requirement,
   and keep the old id only in a "Split from" or "Superseded" sentence. Do not
   paste one context paragraph into sibling requirements it does not fit.
+- Never quote a secret value in a statement, reason, excerpt or record: write
+  `<redacted>` and keep the value outside the knowledge base. Kibi refuses a
+  write or a staged `.kb/` file that holds a recognizable password, token or
+  key value; words about secrets are fine.
 - State the requirement with `must` or `shall`, and start each claim with its
   subject, not a pronoun: hooks print claims alone ("It: must be ..." tells
   the reader nothing).

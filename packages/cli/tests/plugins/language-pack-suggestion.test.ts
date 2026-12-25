@@ -76,13 +76,14 @@ describe("language pack suggestions", () => {
 
   it("suggests the plugin for symbols alone in a language it cannot prove", () => {
     const suggestion = referenceLanguageSuggestion(
-      ["app/models/user.rb", "src/engine.cpp"],
+      ["app/models/user.rb", "src/engine.cpp", "player/player.gd"],
       {},
     );
     expect(suggestion?.capabilities).toEqual(["kibi.symbol-extractor.v2"]);
     expect(suggestion?.packs).toEqual([
       "@getkibi/lang-cpp",
       "@getkibi/lang-ruby",
+      "@getkibi/lang-gdscript",
     ]);
     expect(
       describeReferenceLanguageSuggestion(
@@ -99,6 +100,15 @@ describe("language pack suggestions", () => {
         declinedPlugins: ["@getkibi/plugin-treesitter"],
       }),
     ).toBeNull();
+  });
+
+  it("names the Dart and Scala packs for a project that tracks such files", () => {
+    expect(
+      referenceLanguageSuggestion(
+        ["lib/main.dart", "src/Main.scala", "build.sc"],
+        {},
+      )?.packs,
+    ).toEqual(["@getkibi/lang-dart", "@getkibi/lang-scala"]);
   });
 
   it("maps every pack-hosted catalog extension to its pack", () => {

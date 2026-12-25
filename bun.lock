@@ -165,6 +165,14 @@
       "name": "@getkibi/lang-csharp",
       "version": "1.1.0",
     },
+    "packages/lang-dart": {
+      "name": "@getkibi/lang-dart",
+      "version": "1.0.0",
+    },
+    "packages/lang-gdscript": {
+      "name": "@getkibi/lang-gdscript",
+      "version": "1.0.0",
+    },
     "packages/lang-go": {
       "name": "@getkibi/lang-go",
       "version": "1.1.0",
@@ -197,6 +205,10 @@
       "name": "@getkibi/lang-rust",
       "version": "1.1.0",
     },
+    "packages/lang-scala": {
+      "name": "@getkibi/lang-scala",
+      "version": "1.0.0",
+    },
     "packages/mcp": {
       "name": "@getkibi/mcp",
       "version": "3.32.0",
@@ -216,6 +228,17 @@
         "@types/node": "latest",
         "ajv": "^8.18.0",
         "semver": "^7.8.6",
+        "typescript": "^5.7.0",
+      },
+    },
+    "packages/openclaw": {
+      "name": "@getkibi/openclaw",
+      "version": "0.1.0",
+      "dependencies": {
+        "@getkibi/agent-core": "^0.18.1",
+      },
+      "devDependencies": {
+        "@types/node": "^25.9.8",
         "typescript": "^5.7.0",
       },
     },
@@ -327,6 +350,8 @@
         "@getkibi/lang-c": "1.1.0",
         "@getkibi/lang-cpp": "1.1.0",
         "@getkibi/lang-csharp": "1.1.0",
+        "@getkibi/lang-dart": "1.0.0",
+        "@getkibi/lang-gdscript": "1.0.0",
         "@getkibi/lang-go": "1.1.0",
         "@getkibi/lang-hcl": "1.1.0",
         "@getkibi/lang-java": "1.1.0",
@@ -335,6 +360,7 @@
         "@getkibi/lang-python": "1.1.0",
         "@getkibi/lang-ruby": "1.1.0",
         "@getkibi/lang-rust": "1.1.0",
+        "@getkibi/lang-scala": "1.0.0",
         "@getkibi/plugin-sdk": "^0.10.1",
         "@types/node": "25.9.8",
         "typescript": "^5.7.0",
@@ -344,6 +370,8 @@
         "@getkibi/lang-c": "^1.0.0",
         "@getkibi/lang-cpp": "^1.0.0",
         "@getkibi/lang-csharp": "^1.0.0",
+        "@getkibi/lang-dart": "^1.0.0",
+        "@getkibi/lang-gdscript": "^1.0.0",
         "@getkibi/lang-go": "^1.0.0",
         "@getkibi/lang-hcl": "^1.0.0",
         "@getkibi/lang-java": "^1.0.0",
@@ -352,6 +380,7 @@
         "@getkibi/lang-python": "^1.0.0",
         "@getkibi/lang-ruby": "^1.0.0",
         "@getkibi/lang-rust": "^1.0.0",
+        "@getkibi/lang-scala": "^1.0.0",
         "@getkibi/plugin-sdk": "^0.10.0",
       },
       "optionalPeers": [
@@ -359,6 +388,8 @@
         "@getkibi/lang-c",
         "@getkibi/lang-cpp",
         "@getkibi/lang-csharp",
+        "@getkibi/lang-dart",
+        "@getkibi/lang-gdscript",
         "@getkibi/lang-go",
         "@getkibi/lang-hcl",
         "@getkibi/lang-java",
@@ -367,6 +398,7 @@
         "@getkibi/lang-python",
         "@getkibi/lang-ruby",
         "@getkibi/lang-rust",
+        "@getkibi/lang-scala",
       ],
     },
     "packages/plugin-ui": {
@@ -701,6 +733,10 @@
 
     "@getkibi/lang-csharp": ["@getkibi/lang-csharp@workspace:packages/lang-csharp"],
 
+    "@getkibi/lang-dart": ["@getkibi/lang-dart@workspace:packages/lang-dart"],
+
+    "@getkibi/lang-gdscript": ["@getkibi/lang-gdscript@workspace:packages/lang-gdscript"],
+
     "@getkibi/lang-go": ["@getkibi/lang-go@workspace:packages/lang-go"],
 
     "@getkibi/lang-hcl": ["@getkibi/lang-hcl@workspace:packages/lang-hcl"],
@@ -717,7 +753,11 @@
 
     "@getkibi/lang-rust": ["@getkibi/lang-rust@workspace:packages/lang-rust"],
 
+    "@getkibi/lang-scala": ["@getkibi/lang-scala@workspace:packages/lang-scala"],
+
     "@getkibi/mcp": ["@getkibi/mcp@workspace:packages/mcp"],
+
+    "@getkibi/openclaw": ["@getkibi/openclaw@workspace:packages/openclaw"],
 
     "@getkibi/opencode": ["@getkibi/opencode@workspace:packages/opencode"],
 

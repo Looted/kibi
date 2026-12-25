@@ -1,3 +1,4 @@
+import { redactCredentialValues } from "../../credential-values.js";
 import { MIGRATION_PLAN_REFUSED } from "../../operations/planning/migration-refusal.js";
 import {
   BRANCH_STORE_STALE,
@@ -14,6 +15,7 @@ export {
   publicRejectionCode,
   retryOf,
 } from "../../cli-errors.js";
+export { redactCredentialValues } from "../../credential-values.js";
 export { prepareOperationInput } from "../../cli-validate.js";
 export { withInputAliases } from "./input-aliases.js";
 export {
@@ -310,6 +312,17 @@ function appended<T>(list: readonly T[], more: readonly T[] | undefined) {
   return more === undefined || more.length === 0 ? list : [...list, ...more];
 }
 
+/**
+ * The error as given, unless its message quotes an issued key from what was
+ * sent, an id or a missing endpoint: that is replaced.
+ */
+function withoutIssuedValues<E extends { readonly message: string }>(
+  error: E,
+): E {
+  const message = redactCredentialValues(error.message, "<redacted>", "text");
+  return message === error.message ? error : { ...error, message };
+}
+
 export function toKibiResult<T>(
   spec: {
     readonly name: OperationName | string;
@@ -371,7 +384,8 @@ export function toKibiResult<T>(
             retryable: false,
           }
         : undefined;
-  const resultError = options.error ?? terminalError;
+  const failure = options.error ?? terminalError;
+  const resultError = failure && withoutIssuedValues(failure);
   const outcome = effectOutcome(
     status,
     (migrationRefused || dryRunInvalid) && options.attempted === undefined

@@ -3,6 +3,7 @@ import { appendFileSync, existsSync, mkdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { detectTelemetryHost } from "@getkibi/agent-core/usage-telemetry";
+import { redactCredentialValues } from "../credential-values.js";
 
 import {
   appendPayloadCountField,
@@ -330,28 +331,31 @@ export function appendCliDiagnosticUsage(input: DiagnosticUsageInput): void {
   mkdirSync(path.dirname(logPath), { recursive: true });
   appendFileSync(
     logPath,
-    `${JSON.stringify({
-      timestamp: finishedAt.toISOString(),
-      request_id: requestId,
-      tool: input.tool,
-      interface: "cli_json",
-      host: diagnosticCliHost(),
-      package_version: cliPackageVersion(),
-      workspace_root: input.workspaceRoot,
-      telemetry: input.telemetry,
-      business_args: input.businessArgs,
-      status: input.status,
-      started_at: input.startedAt.toISOString(),
-      finished_at: finishedAt.toISOString(),
-      duration_ms: finishedAt.getTime() - input.startedAt.getTime(),
-      active_branch: process.env.KIBI_BRANCH ?? null,
-      ...(input.error ? { error_message: input.error } : {}),
-      ...deriveDiagnosticUsageFields(
-        input.tool,
-        input.businessArgs,
-        input.telemetry,
-        input.result,
-      ),
-    })}\n`,
+    // A refused write is logged with its arguments; no secret value is kept.
+    `${JSON.stringify(
+      redactCredentialValues({
+        timestamp: finishedAt.toISOString(),
+        request_id: requestId,
+        tool: input.tool,
+        interface: "cli_json",
+        host: diagnosticCliHost(),
+        package_version: cliPackageVersion(),
+        workspace_root: input.workspaceRoot,
+        telemetry: input.telemetry,
+        business_args: input.businessArgs,
+        status: input.status,
+        started_at: input.startedAt.toISOString(),
+        finished_at: finishedAt.toISOString(),
+        duration_ms: finishedAt.getTime() - input.startedAt.getTime(),
+        active_branch: process.env.KIBI_BRANCH ?? null,
+        ...(input.error ? { error_message: input.error } : {}),
+        ...deriveDiagnosticUsageFields(
+          input.tool,
+          input.businessArgs,
+          input.telemetry,
+          input.result,
+        ),
+      }),
+    )}\n`,
   );
 }

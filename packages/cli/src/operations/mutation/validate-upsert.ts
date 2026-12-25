@@ -1,4 +1,5 @@
 import { KbRejection, codedErrorOf } from "../../cli-errors.js";
+import { assertNoCredentialValue } from "../../credential-values.js";
 import { escapeAtom } from "../../prolog/codec.js";
 import {
   settledInput,
@@ -303,6 +304,7 @@ async function previewUpsert(
   context: OperationContext,
 ): Promise<OperationResult<ValidateUpsertPayload>> {
   try {
+    assertNoCredentialValue(input);
     const {
       entity,
       semantic,

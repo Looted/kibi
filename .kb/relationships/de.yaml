@@ -626,3 +626,59 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-f34e9e45733e
+  - type: constrains
+    from: REQ-search-meaning-list-floor
+    to: FACT-search-meaning-subject
+    created_at: 2026-12-25T09:35:07.478Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-98ce59b15412
+  - type: requires_property
+    from: REQ-search-meaning-list-floor
+    to: FACT-search-meaning-list-floor-min-score
+    created_at: 2026-12-25T09:35:07.504Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-8f7263bd74db
+  - type: verified_by
+    from: REQ-search-meaning-list-floor
+    to: TEST-search-decision-answers
+    created_at: 2026-12-25T09:35:07.529Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-34d83498e856
+  - type: specified_by
+    from: REQ-search-meaning-list-floor
+    to: SCEN-search-meaning-list-floor
+    created_at: 2026-12-25T10:08:39.597Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-11da85543add
+  - type: specified_by
+    from: REQ-search-meaning-list-floor
+    to: SCEN-NEG-search-meaning-list-floor-BELOW
+    created_at: 2026-12-25T10:08:39.637Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-13472d37f381
+  - type: verified_by
+    from: REQ-search-meaning-list-floor
+    to: TEST-search-meaning-list-floor
+    created_at: 2026-12-25T10:08:39.669Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-46d2f9b13cfd
+  - type: verified_by
+    from: REQ-search-meaning-list-floor
+    to: TEST-proof-search-meaning-list-floor
+    created_at: 2026-12-25T10:08:39.697Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-2c5fe48d4113
+  - type: relates_to
+    from: REQ-search-meaning-list-floor
+    to: REQ-search-meaning-list
+    created_at: 2026-12-25T11:38:19.609Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-06e6c58e1048

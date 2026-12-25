@@ -713,3 +713,73 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-6902c4d99dbf
+  - type: supersedes
+    from: REQ-documentation-landing-page-display-fencebench-pass
+    to: REQ-documentation-landing-page-readme-display-fencebench
+    created_at: 2026-12-25T09:17:50.622Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-15b9ad3c9685
+  - type: verified_by
+    from: REQ-documentation-landing-page-display-fencebench-pass
+    to: TEST-docs-site-pages
+    created_at: 2026-12-25T09:19:53.793Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-28184e55f537
+  - type: constrains
+    from: REQ-documentation-landing-page-display-fencebench-pass
+    to: FACT-docs-site-subject
+    created_at: 2026-12-25T09:19:53.843Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-75f63b7e70e4
+  - type: relates_to
+    from: REQ-documentation-landing-page-display-fencebench-pass
+    to: REQ-docs-site-root-pages
+    created_at: 2026-12-25T09:19:53.882Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-b81602c92680
+  - type: requires_property
+    from: REQ-documentation-landing-page-display-fencebench-pass
+    to: FACT-docs-site-landing-benchmarks-charts
+    created_at: 2026-12-25T09:21:08.688Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-49cd45502cf5
+  - type: requires_property
+    from: REQ-documentation-landing-page-display-fencebench-pass
+    to: FACT-docs-site-readme-benchmarks-charts
+    created_at: 2026-12-25T09:21:08.732Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-b44e7fcbcc67
+  - type: requires_property
+    from: REQ-documentation-landing-page-display-fencebench-pass
+    to: FACT-docs-site-benchmarks-shared-assets
+    created_at: 2026-12-25T09:21:08.761Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-7b874c0da7a5
+  - type: specified_by
+    from: REQ-documentation-landing-page-display-fencebench-pass
+    to: SCEN-docs-site-benchmarks-chart
+    created_at: 2026-12-25T09:22:28.985Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-ac1ffa56426d
+  - type: specified_by
+    from: REQ-documentation-landing-page-display-fencebench-pass
+    to: SCEN-NEG-docs-site-benchmarks-chart-DRIFT
+    created_at: 2026-12-25T09:22:29.039Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-d2bd98d5e668
+  - type: executable_for
+    from: SYM-test-credential-value-routes
+    to: TEST-knowledge-write-credential-values
+    created_at: 2026-12-25T04:37:38.401Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-8a58431ad9f7

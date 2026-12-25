@@ -406,6 +406,28 @@ describe("staged coverage rendering", () => {
     expect(io.errors()).toEqual(["boom"]);
   });
 
+  test("no line repeats an issued key", () => {
+    const io = captureConsole();
+    const key = ["sk_", "live_", "4eC39HqLyjWZ"].join("");
+    const staged = coverage([{ path: "a.ts" }], [{ id: key }]);
+    printStagedResult({
+      format: "text",
+      coverage: staged,
+      messages: [`m ${key}`],
+      operationalError: `boom ${key}`,
+    });
+    printStagedResult({
+      format: "json",
+      coverage: null,
+      messages: [`m ${key}`],
+    });
+    const printed = [...io.logs(), ...io.errors()].join("\n");
+    expect(printed).not.toContain(key);
+    expect(io.errors()).toEqual(["boom <redacted>"]);
+    expect(io.logs()).toContain("m <redacted>");
+    expect(printed).toContain('"m <redacted>"');
+  });
+
   test("text output without parts prints nothing", () => {
     const io = captureConsole();
     printStagedResult({ format: undefined, coverage: null });

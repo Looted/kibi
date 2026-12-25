@@ -615,3 +615,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-a7c7725d405f
+  - type: implements
+    from: SYM-tool-call-named-paths
+    to: REQ-openclaw-plugin-add-kibi-project-session
+    created_at: 2026-12-25T02:13:08.592Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-1d976205d058
+  - type: covered_by
+    from: SYM-tool-call-named-paths
+    to: TEST-openclaw-plugin-project-routing
+    created_at: 2026-12-25T02:13:08.607Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-e4fe35487ecf

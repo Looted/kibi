@@ -312,6 +312,22 @@ describe("GitRequired", () => {
 });
 
 describe("publicRejectionCode", () => {
+  test("looks through four wrappers and no further", () => {
+    const wrapped = (layers: number): Error =>
+      layers === 0
+        ? new KbRejection("CREDENTIAL_VALUE_IN_KNOWLEDGE", "no")
+        : new Error("wrapped", { cause: wrapped(layers - 1) });
+    expect(publicRejectionCode(wrapped(4))).toBe(
+      "CREDENTIAL_VALUE_IN_KNOWLEDGE",
+    );
+    expect(publicRejectionCode(wrapped(5))).toBeUndefined();
+  });
+
+  test("keeps the code of a refused secret value", () => {
+    const refusal = new KbRejection("CREDENTIAL_VALUE_IN_KNOWLEDGE", "no");
+    expect(publicRejectionCode(refusal)).toBe("CREDENTIAL_VALUE_IN_KNOWLEDGE");
+  });
+
   test("keeps the code of a listed rejection, itself or as a cause", () => {
     const missing = new KbRejection("IMPACT_POLICY_MISSING", "no policy");
     expect(publicRejectionCode(missing)).toBe("IMPACT_POLICY_MISSING");

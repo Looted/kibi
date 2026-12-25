@@ -177,10 +177,6 @@ export function prepareOperationInput(
             retryInput,
             // A field given twice is the caller's to settle, and a value the
             // message already names is still one the retry does not send.
-            // rationale: a conflict's retry also loses one of its values, so
-            // `lossy` already says so; the first test keeps that from hanging
-            // on how a retry was built.
-            // Stryker disable next-line ConditionalExpression
             ...(conflicts.length === 0 && !judged.lossy
               ? {}
               : { retryLossy: true }),

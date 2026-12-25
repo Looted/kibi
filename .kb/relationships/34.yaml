@@ -769,3 +769,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-348950030e09
+  - type: assumes
+    from: SCEN-search-meaning-list-floor
+    to: FACT-search-meaning-list-floor-min-score
+    created_at: 2026-12-25T10:08:20.025Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-70a83f962476
