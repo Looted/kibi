@@ -524,3 +524,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-37c848a5fb01
+  - type: implements
+    from: SYM-code-drift-contradicted-code-note
+    to: REQ-conflict-texts-name-behaviour-commit
+    created_at: 2026-12-25T12:42:58.577Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-9e39abf466c2
+  - type: covered_by
+    from: SYM-code-drift-contradicted-code-note
+    to: TEST-conflict-texts-name-behaviour-commit
+    created_at: 2026-12-25T12:43:37.173Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-8b18b6fb9f24

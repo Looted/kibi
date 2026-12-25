@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "requirementId": "REQ-firm-requirement-contradicted",
+  "sourceFile": "packages/cli/src/public/impact/firm-edit-gate.ts",
+  "symbol": "createCodeContradictionDiagnostics",
+  "verdict": "keeps",
+  "note": "Same blocking findings; the listed symbol also names the commit.",
+  "statementHash": "sha256:21d555dc65d6e62228d9027003a7ce7b4685d6a360413eeefc6d2cdedf4907d6",
+  "codeHash": "sha256:0ca0baf50b19f8a3449905288512248a5ae287b7353d400fc9d15d153b36b545",
+  "startLine": 367,
+  "endLine": 435,
+  "recordedAt": "2026-12-25T12:47:24.601Z"
+}

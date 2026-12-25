@@ -1,0 +1,11 @@
+---
+title: 'Consumer test: Conflict texts name the commit behind the code'
+status: active
+verification_scope: end_to_end
+origin:
+  kind: agent
+  recorded_at: '2026-12-25T12:43:25.916Z'
+id: TEST-conflict-texts-name-behaviour-commit
+type: test
+---
+Runs packages/cli/tests/consumer/code-predates-record.test.ts, which builds a repository where the code was committed before the requirement was recorded and drives the CLI JSON routes. It would pass falsely if the record were committed with the code.

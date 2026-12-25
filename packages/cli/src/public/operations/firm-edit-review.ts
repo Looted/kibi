@@ -20,6 +20,7 @@ import {
   type CodeHistory,
   codeChangedAfterRecord,
   codeHistoryBeforeRecord,
+  contradictedCodeNote,
   describeLastTouch,
   readRequirementDocument,
 } from "@getkibi/agent-core/code-drift";
@@ -606,7 +607,8 @@ async function planReceipt(
       requirementId,
       statement,
     );
-    if (open.length > 0) refuse(inDoubtMessage(requirementId, open));
+    if (open.length > 0)
+      refuse(inDoubtMessage(workspaceRoot, requirementId, open));
   }
   // A requirement id always yields a receipt path.
   const receiptPath = firmEditReceiptPath(
@@ -926,13 +928,14 @@ export function refuseUnansweredConflict(
  * holds, so making the code answer to it is their decision.
  */
 export function inDoubtMessage(
+  workspaceRoot: string,
   requirementId: string,
   open: readonly CodeContradiction[],
 ): string {
   const recorded = open
     .map(
       (record) =>
-        `${record.symbol} in ${record.sourceFile} (${record.recordedAt.slice(0, 10)}): ${record.note.replace(/\s+/g, " ").trim()}`,
+        `${record.symbol} in ${record.sourceFile} (${record.recordedAt.slice(0, 10)})${contradictedCodeNote(workspaceRoot, record)}: ${record.note.replace(/\s+/g, " ").trim()}`,
     )
     .join("; ");
   return `${requirementId} is in doubt: the code was recorded as contradicting it (${recorded}). A keeps receipt would make the code answer to a record the person has not confirmed, and the record may be the stale side. Ask the person which holds, naming the part and what in the code says otherwise. If the requirement holds, record verdict "holds" with their words in requestQuote, then keeps; if the code holds, supersede ${requirementId} with kb_upsert citing their words. Nothing was recorded.`;
@@ -1186,6 +1189,16 @@ async function executeFirmEditReviews(
     (entry) => entry.receipt.verdict === "changes",
   );
   const inDoubt = [...contradicted];
+  const contradictedCode = planned.flatMap((entry) => {
+    if (entry.receipt.verdict !== "contradicted") return [];
+    const note = contradictedCodeNote(
+      workspaceRoot,
+      entry.contradiction as CodeContradiction,
+    );
+    return note === ""
+      ? []
+      : [`${entry.receipt.symbol} in ${entry.receipt.sourceFile}${note}`];
+  });
   const confirmed = [
     ...new Set(
       planned
@@ -1224,6 +1237,9 @@ async function executeFirmEditReviews(
           ...(inDoubt.length > 0
             ? [
                 `${inDoubt.join(", ")} ${inDoubt.length === 1 ? "is" : "are"} now in doubt: kb_search and the hooks say the code contradicts ${inDoubt.length === 1 ? "it" : "them"}, and kb_check blocks the commit (firm-requirement-contradicted) until the person decides. Do not change the code to match the record or cite it as support meanwhile; no pair review settles it. Tell the person which part the code contradicts and what says otherwise (a changeset, changelog entry, test or commit), and ask which holds. If the requirement holds, record verdict "holds" with their words in requestQuote; if the code holds, supersede the requirement with kb_upsert citing their words.`,
+                ...(contradictedCode.length > 0
+                  ? [`The contradicted code: ${contradictedCode.join("; ")}.`]
+                  : []),
               ]
             : []),
           ...(confirmed.length > 0
@@ -1254,7 +1270,17 @@ async function executeFirmEditReviews(
             contradictions: planned.flatMap((entry) =>
               entry.contradiction === undefined
                 ? []
-                : [{ path: entry.path, ...entry.contradiction }],
+                : [
+                    {
+                      path: entry.path,
+                      ...entry.contradiction,
+                      // The same words the text gives, for hosts that read only this.
+                      codeNote: contradictedCodeNote(
+                        workspaceRoot,
+                        entry.contradiction,
+                      ).trim(),
+                    },
+                  ],
             ),
           }
         : {}),

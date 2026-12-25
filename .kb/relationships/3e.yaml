@@ -482,3 +482,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-4cba44f43d0d
+  - type: implements
+    from: SYM-knowledge-index-code-predating-record
+    to: REQ-search-notes-code-predating-record
+    created_at: 2026-12-25T12:43:08.131Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-237a58301784
+  - type: covered_by
+    from: SYM-knowledge-index-code-predating-record
+    to: TEST-search-notes-code-predating-record
+    created_at: 2026-12-25T12:43:51.245Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-412e4e0b9e15

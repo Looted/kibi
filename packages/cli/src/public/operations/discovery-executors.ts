@@ -1,9 +1,13 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { stillRestedOnTexts } from "@getkibi/agent-core/assumption-text";
-import { describeCodeChange } from "@getkibi/agent-core/code-drift";
+import {
+  describeCodeChange,
+  describeCodeOrigin,
+} from "@getkibi/agent-core/code-drift";
 import {
   type EntitySummary,
+  codePredatingRecord,
   isRetiredStatus,
   readEntitySummary,
 } from "@getkibi/agent-core/knowledge-index";
@@ -1455,14 +1459,17 @@ export async function executeQuery(
     // A firm requirement looked up by id says when it is in doubt, as search
     // and the hooks do. A list page skips it: each check reads Git history.
     const only = paginated.length === 1 ? paginated[0] : undefined;
-    const doubt =
+    const looked =
       id !== undefined &&
       id !== "" &&
       only?.type === "req" &&
       only.firmness === "firm"
-        ? doubtOf(readEntitySummary(context.workspaceRoot, id))
+        ? readEntitySummary(context.workspaceRoot, id)
         : undefined;
+    const doubt = looked && doubtOf(looked);
+    const codeNote = looked && predatingNote(context.workspaceRoot, looked);
     if (doubt !== undefined) paginated[0] = { ...only, doubt: doubt.reason };
+    if (codeNote !== undefined) paginated[0] = { ...only, codeNote };
     // A current requirement that supersedes others also shows what a closed
     // one rested on that it does not hold, and the reason each of them
     // recorded ("reason not recorded" for one without). Rows that carry no
@@ -1984,6 +1991,38 @@ function contradictedCards(
   return doubts;
 }
 
+/**
+ * The note on a current firm requirement whose implementing code got its
+ * current behaviour before the requirement was recorded. It puts nothing in
+ * doubt: it says the record was not checked against that code.
+ */
+export function predatingNote(
+  workspaceRoot: string,
+  summary: EntitySummary,
+): string | undefined {
+  const history = codePredatingRecord(workspaceRoot, summary);
+  return history === undefined
+    ? undefined
+    : `not checked against code: ${history.file} got its current behaviour in ${describeCodeOrigin(history)} (${history.date}), before ${summary.id} was recorded (${history.recordedDate}); not doubt`;
+}
+
+/** `predatingNote` of each firm requirement card, by id. */
+function predatingCards(
+  workspaceRoot: string,
+  cards: readonly DecisionCard[],
+): Map<string, string> {
+  const notes = new Map<string, string>();
+  for (const card of cards) {
+    if (card.type !== "req" || !card.firm) continue;
+    const note = predatingNote(
+      workspaceRoot,
+      readEntitySummary(workspaceRoot, card.id),
+    );
+    if (note !== undefined) notes.set(card.id, note);
+  }
+  return notes;
+}
+
 /** Why a card is in doubt: the reason its row leads with, and the short form the search text names. */
 type Doubt = { reason: string; brief: string };
 
@@ -1991,7 +2030,7 @@ function doubtOf(summary: EntitySummary): Doubt | undefined {
   const record = summary.contradicted;
   if (record !== undefined)
     return {
-      reason: `in doubt: the code was recorded as contradicting it (${record.symbol} in ${record.sourceFile}: ${record.note.replace(/\s+/g, " ").trim()}); not support for a change: ask the person which holds`,
+      reason: `in doubt: the code was recorded as contradicting it (${record.symbol} in ${record.sourceFile}${record.madeBy ?? ""}: ${record.note.replace(/\s+/g, " ").trim()}); not support for a change: ask the person which holds`,
       brief: "the code was recorded as contradicting it",
     };
   if (summary.codeChanged !== undefined) {
@@ -2283,6 +2322,7 @@ async function executeDecisionSearch(
           questionByInput: true,
         })
       : undefined;
+  const predating = predatingCards(context.workspaceRoot, found.cards);
   // A governing requirement in doubt says so in the answer too, not only in
   // its card's reasons.
   const answerWithDoubts =
@@ -2292,17 +2332,23 @@ async function executeDecisionSearch(
           ...answerLayer,
           governing: answerLayer.governing.map((requirement) => {
             const doubt = doubts.get(requirement.id);
-            return doubt === undefined
-              ? requirement
-              : { ...requirement, doubt: doubt.reason };
+            const codeNote = predating.get(requirement.id);
+            return {
+              ...requirement,
+              ...(doubt === undefined ? {} : { doubt: doubt.reason }),
+              ...(codeNote === undefined ? {} : { codeNote }),
+            };
           }),
         };
   const rows = found.cards.map((card) => {
     const row = decisionCardRow(card);
     const doubt = doubts.get(card.id);
-    return doubt === undefined
+    const codeNote = predating.get(card.id);
+    if (doubt !== undefined)
+      return { ...row, reasons: [doubt.reason, ...row.reasons] };
+    return codeNote === undefined
       ? row
-      : { ...row, reasons: [doubt.reason, ...row.reasons] };
+      : { ...row, reasons: [...row.reasons, codeNote] };
   });
   const doubtNote =
     doubts.size === 0
@@ -2342,7 +2388,7 @@ async function executeDecisionSearch(
     hints: compactHints,
     offset,
     ambiguous,
-  })}${inferredAnchorHint(shared.anchors)}${questionPathHint(unlocatedPaths)}${CONTRADICTION_QUESTION.test(query) ? CONTRADICTION_HINT : ""}${doubtNote}${others ? `\n${others.text}` : ""}${staleOrStoreNote}`;
+  })}${inferredAnchorHint(shared.anchors)}${questionPathHint(unlocatedPaths)}${CONTRADICTION_QUESTION.test(query) ? CONTRADICTION_HINT : ""}${doubtNote}${predating.size === 0 ? "" : ` ${[...predating].map(([id, note]) => `${id} is ${note}.`).join(" ")}`}${others ? `\n${others.text}` : ""}${staleOrStoreNote}`;
   const analysis: DecisionSearchAnalysis = summaryMode
     ? {
         rankingMode: "intent-v1",

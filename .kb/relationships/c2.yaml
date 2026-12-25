@@ -556,3 +556,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-11808d097f07
+  - type: implements
+    from: SYM-implemented-by-predating-code-warnings
+    to: REQ-record-warns-code-predating-record
+    created_at: 2026-12-25T12:43:17.539Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-df7ead92d216
+  - type: covered_by
+    from: SYM-implemented-by-predating-code-warnings
+    to: TEST-record-warns-code-predating-record
+    created_at: 2026-12-25T12:47:22.856Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-42b7308048cb

@@ -4,11 +4,11 @@
   "sourceFile": "packages/cli/src/public/impact/firm-edit-staged.ts",
   "symbol": "stagedFirmEditGateOptions",
   "verdict": "keeps",
-  "note": "Generalizing boundary deletion matching to any base span overlap catches deleting the first half of a non-adjacent value+type pair while preserving the plain-comment exception and verdict gating.",
+  "note": "Only forwards the note function; which changes are blocked is unchanged.",
   "statementHash": "sha256:2b24cdd35cd04e52f910d4bd4a3b42954c60033862cb29a25dfa331f919ce3a5",
-  "codeHash": "sha256:3eff8a1217aa26ff52b425cffd8404661225f92a8c83758fc23218eb594e473b",
-  "startLine": 328,
-  "endLine": 430,
-  "codeLines": 99,
-  "recordedAt": "2026-12-21T16:04:20.641Z"
+  "codeHash": "sha256:d96ccdf8336b37a8f44ac91951ff7d63268da51e50e6581bfd05abce019b001d",
+  "startLine": 401,
+  "endLine": 506,
+  "codeLines": 102,
+  "recordedAt": "2026-12-25T12:47:24.601Z"
 }

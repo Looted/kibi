@@ -322,6 +322,8 @@ export type FirmEditGateOptions = {
    * whatever code it edits: an open one blocks the commit.
    */
   readonly readContradictions?: () => readonly CodeContradiction[];
+  /** The commit behind a contradicted record's code, as words to add after naming it. */
+  readonly contradictedCodeNote?: (record: CodeContradiction) => string;
 };
 
 /**
@@ -373,6 +375,7 @@ export function createCodeContradictionDiagnostics(
   options: Pick<
     FirmEditGateOptions,
     | "readContradictions"
+    | "contradictedCodeNote"
     | "readRequirement"
     | "readRequirementText"
     | "supersededBy"
@@ -398,7 +401,7 @@ export function createCodeContradictionDiagnostics(
     const listed = open
       .map(
         (record) =>
-          `${record.symbol} in ${record.sourceFile} (${record.recordedAt.slice(0, 10)}): ${record.note
+          `${record.symbol} in ${record.sourceFile} (${record.recordedAt.slice(0, 10)})${options.contradictedCodeNote?.(record) ?? ""}: ${record.note
             .replace(/\s+/g, " ")
             .trim()
             .replace(/[.!?]+$/, "")}`,

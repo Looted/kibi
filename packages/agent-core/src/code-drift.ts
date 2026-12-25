@@ -575,15 +575,34 @@ function lastTouching(
   return last ? { cited: last, last, span: false } : undefined;
 }
 
+/** True when `commit` is an ancestor of `anchor` and not the same commit. */
+function strictlyBefore(
+  workspaceRoot: string,
+  commit: string,
+  anchor: string,
+): boolean {
+  const older = git(workspaceRoot, [
+    "rev-list",
+    "--count",
+    `${commit}..${anchor}`,
+  ])?.trim();
+  const newer = git(workspaceRoot, [
+    "rev-list",
+    "--count",
+    `${anchor}..${commit}`,
+  ])?.trim();
+  return older !== undefined && older !== "0" && newer === "0";
+}
+
 /**
  * The commit that introduced the current behaviour of `spans` (the edited
  * code's lines in `sourceFile`; the whole file when none are given or they
- * cannot be followed; see `lastTouching`), when the file has not changed since
- * the change the requirement records: the code cannot have drifted from the
- * requirement, because the requirement was written after the code last
- * changed. The last commit that touched them is carried too when it differs.
+ * cannot be followed; see `lastTouching`), when that commit is strictly older
+ * than the change the requirement records and the file has not changed since
+ * that change: the code cannot have drifted from the requirement, because the
+ * requirement was written after the code last changed. The last commit that touched them is carried too when it differs.
  * Undefined when the file has no history, the anchor is unknown, any commit
- * changed the file after the anchor, or Git is unavailable. At most five `git`
+ * changed the file after the anchor, or Git is unavailable. At most seven `git`
  * calls beyond the shared anchor lookup; never throws.
  */
 export function codeHistoryBeforeRecord(
@@ -625,6 +644,9 @@ export function codeHistoryBeforeRecord(
     anchor.commit,
   ])?.trim();
   if (!commit || !date || !recorded) return undefined;
+  // Code committed together with the record (or with the restated statement)
+  // was not made before it, so only a strictly older commit is history.
+  if (!strictlyBefore(workspaceRoot, commit, anchor.commit)) return undefined;
   return {
     file: sourceFile,
     span: found.span,
@@ -636,6 +658,80 @@ export function codeHistoryBeforeRecord(
       : {}),
     recordedDate: recorded,
   };
+}
+
+/** The commit that introduced the current behaviour of some code. */
+export type CodeOrigin = { commit: string; subject: string; date: string };
+
+/** How a conflict text names the commit behind the code: `abc1234 "subject"`. */
+export function describeCodeOrigin(origin: CodeOrigin): string {
+  return `${origin.commit} "${origin.subject}"`;
+}
+
+/**
+ * The commit that introduced the current behaviour of `spans` in `sourceFile`
+ * (the file when none are given), preferring one whose changed lines share a
+ * term with `statement`, whenever it was made; undefined when the file has no
+ * history or Git is unavailable.
+ */
+export function codeOriginOf(
+  workspaceRoot: string,
+  sourceFile: string,
+  spans: readonly LineSpan[],
+  statement: string,
+): CodeOrigin | undefined {
+  if (sourceFile.trim() === "") return undefined;
+  const found = lastTouching(
+    workspaceRoot,
+    sourceFile,
+    spans,
+    new Set(termsOf(statement)),
+  );
+  const [commit, date, ...subject] = found?.cited.split("\x1f") ?? [];
+  return commit && date
+    ? { commit, date, subject: subject.join("\x1f").trim() }
+    : undefined;
+}
+
+/**
+ * The words a conflict text adds after naming contradicted code: the commit
+ * that introduced its current behaviour and that commit's subject; empty when
+ * Git cannot say.
+ */
+export function contradictedCodeNote(
+  workspaceRoot: string,
+  record: {
+    requirementId: string;
+    sourceFile: string;
+    startLine: number;
+    endLine: number;
+  },
+): string {
+  const origin = codeOriginOf(
+    workspaceRoot,
+    record.sourceFile,
+    [{ line: record.startLine, endLine: record.endLine }],
+    readRequirementStatement(workspaceRoot, record.requirementId) ?? "",
+  );
+  return origin === undefined
+    ? ""
+    : ` (current behaviour from ${describeCodeOrigin(origin)})`;
+}
+
+/**
+ * True when no commit holds the requirement's record yet (it was written in
+ * this work tree and not committed), so every commit of its code is older
+ * than it.
+ */
+export function isUncommittedRecord(
+  workspaceRoot: string,
+  requirementId: string,
+  documentText: string,
+): boolean {
+  return (
+    REQUIREMENT_ID.test(requirementId) &&
+    recordAnchor(workspaceRoot, requirementId, documentText) === undefined
+  );
 }
 
 /**

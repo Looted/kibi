@@ -60,9 +60,9 @@ var require_identity = __commonJS(function(exports) {
 // ../../node_modules/.bun/yaml@2.9.1/node_modules/yaml/dist/visit.js
 var require_visit = __commonJS(function(exports) {
   var identity = require_identity();
-  var BREAK = /* @__PURE__ */ Symbol("break visit");
-  var SKIP = /* @__PURE__ */ Symbol("skip children");
-  var REMOVE = /* @__PURE__ */ Symbol("remove node");
+  var BREAK = Symbol("break visit");
+  var SKIP = Symbol("skip children");
+  var REMOVE = Symbol("remove node");
   function visit(node, visitor) {
     const visitor_ = initVisitor(visitor);
     if (identity.isDocument(node)) {
@@ -731,7 +731,7 @@ var require_createNode = __commonJS(function(exports) {
           ref.node = node;
         return node;
       }
-      tagObj = value instanceof Map ? schema[identity.MAP] : Symbol.iterator in Object(value) ? schema[identity.SEQ] : schema[identity.MAP];
+      tagObj = value instanceof Map ? schema[identity.MAP] : (Symbol.iterator in Object(value)) ? schema[identity.SEQ] : schema[identity.MAP];
     }
     if (onTagObj) {
       onTagObj(tagObj);
@@ -5154,7 +5154,7 @@ var require_cst_scalar = __commonJS(function(exports) {
 
 // ../../node_modules/.bun/yaml@2.9.1/node_modules/yaml/dist/parse/cst-stringify.js
 var require_cst_stringify = __commonJS(function(exports) {
-  var stringify = (cst) => "type" in cst ? stringifyToken(cst) : stringifyItem(cst);
+  var stringify = (cst) => ("type" in cst) ? stringifyToken(cst) : stringifyItem(cst);
   function stringifyToken(token) {
     switch (token.type) {
       case "block-scalar": {
@@ -5212,9 +5212,9 @@ var require_cst_stringify = __commonJS(function(exports) {
 
 // ../../node_modules/.bun/yaml@2.9.1/node_modules/yaml/dist/parse/cst-visit.js
 var require_cst_visit = __commonJS(function(exports) {
-  var BREAK = /* @__PURE__ */ Symbol("break visit");
-  var SKIP = /* @__PURE__ */ Symbol("skip children");
-  var REMOVE = /* @__PURE__ */ Symbol("remove item");
+  var BREAK = Symbol("break visit");
+  var SKIP = Symbol("skip children");
+  var REMOVE = Symbol("remove item");
   function visit(cst, visitor) {
     if ("type" in cst && cst.type === "document")
       cst = { start: cst.start, value: cst.value };
@@ -5278,7 +5278,7 @@ var require_cst = __commonJS(function(exports) {
   var DOCUMENT = "\x02";
   var FLOW_END = "\x18";
   var SCALAR = "\x1F";
-  var isCollection = (token) => !!token && "items" in token;
+  var isCollection = (token) => !!token && ("items" in token);
   var isScalar = (token) => !!token && (token.type === "scalar" || token.type === "single-quoted-scalar" || token.type === "double-quoted-scalar" || token.type === "block-scalar");
   function prettyToken(token) {
     switch (token) {
@@ -9343,6 +9343,19 @@ function lastTouching(workspaceRoot, sourceFile, spans, statementTerms) {
   ])?.trim();
   return last ? { cited: last, last, span: false } : undefined;
 }
+function strictlyBefore(workspaceRoot, commit, anchor) {
+  const older = git2(workspaceRoot, [
+    "rev-list",
+    "--count",
+    `${commit}..${anchor}`
+  ])?.trim();
+  const newer = git2(workspaceRoot, [
+    "rev-list",
+    "--count",
+    `${anchor}..${commit}`
+  ])?.trim();
+  return older !== undefined && older !== "0" && newer === "0";
+}
 function codeHistoryBeforeRecord(workspaceRoot, requirementId, documentText, sourceFile, spans = []) {
   if (!REQUIREMENT_ID3.test(requirementId) || sourceFile.trim() === "")
     return;
@@ -9371,6 +9384,8 @@ function codeHistoryBeforeRecord(workspaceRoot, requirementId, documentText, sou
   ])?.trim();
   if (!commit || !date || !recorded)
     return;
+  if (!strictlyBefore(workspaceRoot, commit, anchor.commit))
+    return;
   return {
     file: sourceFile,
     span: found.span,
@@ -9380,6 +9395,23 @@ function codeHistoryBeforeRecord(workspaceRoot, requirementId, documentText, sou
     ...lastCommit && lastCommit !== commit ? { lastCommit, lastSubject: lastSubject.join("\x1F").trim() } : {},
     recordedDate: recorded
   };
+}
+function describeCodeOrigin(origin) {
+  return `${origin.commit} "${origin.subject}"`;
+}
+function codeOriginOf(workspaceRoot, sourceFile, spans, statement) {
+  if (sourceFile.trim() === "")
+    return;
+  const found = lastTouching(workspaceRoot, sourceFile, spans, new Set(termsOf(statement)));
+  const [commit, date, ...subject] = found?.cited.split("\x1F") ?? [];
+  return commit && date ? { commit, date, subject: subject.join("\x1F").trim() } : undefined;
+}
+function contradictedCodeNote(workspaceRoot, record) {
+  const origin = codeOriginOf(workspaceRoot, record.sourceFile, [{ line: record.startLine, endLine: record.endLine }], readRequirementStatement(workspaceRoot, record.requirementId) ?? "");
+  return origin === undefined ? "" : ` (current behaviour from ${describeCodeOrigin(origin)})`;
+}
+function isUncommittedRecord(workspaceRoot, requirementId, documentText) {
+  return REQUIREMENT_ID3.test(requirementId) && recordAnchor(workspaceRoot, requirementId, documentText) === undefined;
 }
 function codeChangedAfterRecord(workspaceRoot, requirementId, documentText, linkedCode) {
   if (!REQUIREMENT_ID3.test(requirementId) || linkedCode.length === 0)
@@ -10638,14 +10670,17 @@ function readEntitySummary(workspaceRoot, entityId, options = {}) {
 }
 function readDoubt(workspaceRoot, entityId) {
   const open = openWorkspaceContradictions(workspaceRoot, entityId)[0];
-  if (open !== undefined)
+  if (open !== undefined) {
+    const madeBy = contradictedCodeNote(workspaceRoot, open);
     return {
       contradicted: {
         symbol: open.symbol,
         sourceFile: open.sourceFile,
-        note: open.note
+        note: open.note,
+        ...madeBy === "" ? {} : { madeBy }
       }
     };
+  }
   const document = readRequirementDocument(workspaceRoot, entityId);
   const changed = document === undefined ? undefined : codeChangedAfterRecord(workspaceRoot, entityId, document, linkedCodeOf(workspaceRoot, entityId));
   return changed === undefined ? {} : { codeChanged: changed };
@@ -11750,7 +11785,7 @@ function formatList(items, limit) {
 function describeEntity(summary, supersededBy, maxTitle = MAX_TITLE, shortDoubt = false) {
   const successor = supersededBy ?? summary.supersededBy;
   const retired = successor ? ` (${summary.status ?? "closed"}, superseded by ${successor})` : isRetiredStatus(summary.status) ? ` (${summary.status})` : "";
-  const firmness = !retired && (summary.firmness === "firm" || summary.firmness === "exploratory") ? summary.firmness === "firm" ? summary.contradicted ? shortDoubt ? " [firm, contradicted]" : " [firm, but the code contradicts it: ask the person which holds]" : summary.codeChanged && shortDoubt ? ` [firm, in doubt: ${describeCodeChangeShort(summary.codeChanged)}]` : summary.codeChanged ? ` [firm, but in doubt: ${describeCodeChange(summary.codeChanged)}. Check the code and that change before relying on it, and do not cite it as support for a change: ask the person which holds]` : " [firm: ask before changing]" : " [exploratory]" : "";
+  const firmness = !retired && (summary.firmness === "firm" || summary.firmness === "exploratory") ? summary.firmness === "firm" ? summary.contradicted ? shortDoubt ? " [firm, contradicted]" : ` [firm, but the code contradicts it${summary.contradicted.madeBy ?? ""}: ask the person which holds]` : summary.codeChanged && shortDoubt ? ` [firm, in doubt: ${describeCodeChangeShort(summary.codeChanged)}]` : summary.codeChanged ? ` [firm, but in doubt: ${describeCodeChange(summary.codeChanged)}. Check the code and that change before relying on it, and do not cite it as support for a change: ask the person which holds]` : " [firm: ask before changing]" : " [exploratory]" : "";
   const notable = `${retired}${firmness}`;
   const title = displayTitle(summary);
   const restsOn = retired ? "" : `${describeAssumptions(summary.restsOn, whyOption(summary))}${describeStillRestedOn(summary.stillRestedOn)}`;
@@ -12309,14 +12344,18 @@ function firmStatementLines(workspaceRoot, requirementIds, sourceFile, targets =
     let doubt = "";
     let history = "";
     if (open !== undefined)
-      doubt = ` (in doubt: recorded as contradicted by ${open.symbol} in ${open.sourceFile}: ${open.note.replace(/\s+/g, " ").trim()})`;
+      doubt = ` (in doubt: recorded as contradicted by ${open.symbol} in ${open.sourceFile}${contradictedCodeNote(workspaceRoot, open)}: ${open.note.replace(/\s+/g, " ").trim()})`;
     else {
       const document = readRequirementDocument(workspaceRoot, id);
       const changed = document === undefined ? undefined : codeChangedAfterRecord(workspaceRoot, id, document, linkedCodeOf(workspaceRoot, id));
       if (changed !== undefined)
         doubt = ` (in doubt: ${describeCodeChange(changed)})`;
       else if (document !== undefined && sourceFile !== undefined) {
-        const past = codeHistoryBeforeRecord(workspaceRoot, id, document, sourceFile, targets.flatMap((target) => target.requirementId === id && target.line !== undefined && target.endLine !== undefined ? [{ line: target.line, endLine: target.endLine }] : []));
+        const spans = targets.flatMap((target) => target.requirementId === id && target.line !== undefined && target.endLine !== undefined ? [{ line: target.line, endLine: target.endLine }] : []);
+        const past = codeHistoryBeforeRecord(workspaceRoot, id, document, sourceFile, spans);
+        const origin = past === undefined && isUncommittedRecord(workspaceRoot, id, document) ? codeOriginOf(workspaceRoot, sourceFile, spans, statement) : undefined;
+        if (origin !== undefined)
+          history = `  Code history: ${id} is not committed yet, and the current behaviour of ${sourceFile} is from ${describeCodeOrigin(origin)} (${origin.date}). If ${id} changes what that commit did, name ${origin.commit} when you tell the person about it.`;
         if (past !== undefined)
           history = `  Code history: ${past.file}${past.span ? " (the edited lines)" : ""} last changed in ${past.commit} "${past.subject}" (${past.date})${describeLastTouch(past)}, before ${id} was recorded (${past.recordedDate}); no commit has changed the file since. So the code has not drifted from ${id}: its current behaviour predates the record and was made by ${past.commit}. Before any edit that changes that behaviour, ask the person first, naming ${past.commit} and what it does. The request that prompted this edit does not settle it: it was made without knowing about this conflict. A holds verdict here needs conflictQuestion (your question, naming ${past.commit}) and requestQuote (their reply to it).`;
       }

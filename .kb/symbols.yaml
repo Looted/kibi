@@ -71030,3 +71030,123 @@ symbols:
     origin:
       kind: agent
       recorded_at: 2026-12-25T01:12:56.440Z
+  - id: SYM-code-drift-code-origin-of
+    title: codeOriginOf
+    sourceFile: packages/agent-core/src/code-drift.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T12:42:55.272Z
+    relationships:
+      - type: covered_by
+        target: TEST-conflict-texts-name-behaviour-commit
+      - type: implements
+        target: REQ-conflict-texts-name-behaviour-commit
+  - id: SYM-code-drift-contradicted-code-note
+    title: contradictedCodeNote
+    sourceFile: packages/agent-core/src/code-drift.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T12:42:57.450Z
+    relationships:
+      - type: covered_by
+        target: TEST-conflict-texts-name-behaviour-commit
+      - type: implements
+        target: REQ-conflict-texts-name-behaviour-commit
+  - id: SYM-collect-conflict-ref
+    title: conflictRef
+    sourceFile: packages/cli/src/signoff/collect.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T12:42:59.404Z
+    relationships:
+      - type: covered_by
+        target: TEST-conflict-texts-name-behaviour-commit
+      - type: implements
+        target: REQ-conflict-texts-name-behaviour-commit
+  - id: SYM-knowledge-index-code-predating-record
+    title: codePredatingRecord
+    sourceFile: packages/agent-core/src/knowledge-index.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T12:43:06.804Z
+    relationships:
+      - type: covered_by
+        target: TEST-search-notes-code-predating-record
+      - type: implements
+        target: REQ-search-notes-code-predating-record
+  - id: SYM-discovery-executors-predating-note
+    title: predatingNote
+    sourceFile: packages/cli/src/public/operations/discovery-executors.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T12:43:09.059Z
+    relationships:
+      - type: covered_by
+        target: TEST-search-notes-code-predating-record
+      - type: implements
+        target: REQ-search-notes-code-predating-record
+  - id: SYM-implemented-by-predating-code-warnings
+    title: predatingCodeWarnings
+    sourceFile: packages/cli/src/operations/mutation/implemented-by.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T12:43:16.334Z
+    relationships:
+      - type: covered_by
+        target: TEST-record-warns-code-predating-record
+      - type: implements
+        target: REQ-record-warns-code-predating-record
+  - id: SYM-code-drift-code-origin
+    title: CodeOrigin
+    status: active
+    sourceFile: packages/agent-core/src/code-drift.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T12:46:56.002Z
+  - id: SYM-model-signoff-statement-ref
+    title: SignoffStatementRef
+    status: active
+    sourceFile: packages/cli/src/signoff/model.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T12:46:59.957Z
+  - id: SYM-code-drift-describe-code-origin
+    title: describeCodeOrigin
+    sourceFile: packages/agent-core/src/code-drift.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T12:47:06.902Z
+    relationships:
+      - type: covered_by
+        target: TEST-conflict-texts-name-behaviour-commit
+      - type: implements
+        target: REQ-conflict-texts-name-behaviour-commit
+  - id: SYM-code-drift-is-uncommitted-record
+    title: isUncommittedRecord
+    sourceFile: packages/agent-core/src/code-drift.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-25T12:47:09.284Z
+    relationships:
+      - type: covered_by
+        target: TEST-conflict-texts-name-behaviour-commit
+      - type: implements
+        target: REQ-conflict-texts-name-behaviour-commit

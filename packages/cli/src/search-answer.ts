@@ -220,6 +220,12 @@ export type SearchAnswerRequirement = SearchAnswerEntity &
      * contradicting it, or changed after it was recorded); absent otherwise.
      */
     doubt?: string;
+    /**
+     * Set when the code implementing a firm requirement got its current
+     * behaviour before the requirement was recorded: the record was not
+     * checked against it. A note, not doubt; absent otherwise.
+     */
+    codeNote?: string;
   }>;
 
 export type CompactSearchAnswerRequirement = Omit<SearchAnswerEntity, "title"> &
@@ -247,6 +253,7 @@ export type CompactSearchAnswerRequirement = Omit<SearchAnswerEntity, "title"> &
     exceptions?: readonly SearchAnswerException[];
     unknowns?: readonly SearchAnswerUnknown[];
     doubt?: string;
+    codeNote?: string;
   }>;
 
 /** The KB the answer was computed from. */

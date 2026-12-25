@@ -680,7 +680,7 @@ export function firmEditBeforeReason(
       const reasons = doubted
         .map((summary) =>
           summary.contradicted !== undefined
-            ? `${summary.id} is in doubt: the code was recorded as contradicting it`
+            ? `${summary.id} is in doubt: the code was recorded as contradicting it${summary.contradicted.madeBy ?? ""}`
             : `${summary.id} is in doubt: ${describeCodeChange(summary.codeChanged as CodeChangedAfter)}`,
         )
         .join("; ");

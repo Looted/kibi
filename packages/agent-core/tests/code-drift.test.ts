@@ -966,6 +966,22 @@ describe("the commit cited for the code's current behaviour", () => {
     expect(history(root)?.commit).toBe(shas[21] as string);
   });
 
+  test("code committed together with the record does not predate it", () => {
+    clearCodeChangeMemo();
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), "kibi-history-"));
+    dirs.push(root);
+    git(root, "init", "-q", "-b", "main");
+    write(root, "src/serve.ts", INLINE);
+    write(root, ".kb/requirements/REQ-a.md", doc);
+    commit(root, "feat: serve inline", "2026-01-01T00:00:00Z");
+    expect(history(root)).toBeUndefined();
+    // A later commit that only reformats leaves the behaviour with the record's own commit.
+    write(root, "src/serve.ts", INLINE.replace("name };", "name  };"));
+    commit(root, "style: space", "2026-01-02T00:00:00Z");
+    clearCodeChangeMemo();
+    expect(history(root)).toBeUndefined();
+  });
+
   test("a file with no history has none", () => {
     const { root } = served([{ message: "feat: serve", text: INLINE }]);
     expect(history(root, [], "src/missing.ts")).toBeUndefined();

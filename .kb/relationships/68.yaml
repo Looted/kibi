@@ -587,3 +587,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-bd798f4fa654
+  - type: validates
+    from: TEST-record-warns-code-predating-record
+    to: SCEN-record-warns-code-predating-record
+    created_at: 2026-12-25T12:43:58.765Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-87cdaee8e177

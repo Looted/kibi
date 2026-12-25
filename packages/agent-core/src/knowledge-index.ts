@@ -5,8 +5,11 @@ import { type StillRestedOn, stillRestedOn } from "./assumption-text.js";
 import { openWorkspaceContradictions } from "./code-contradictions.js";
 import {
   type CodeChangedAfter,
+  type CodeHistory,
   type LinkedCode,
   codeChangedAfterRecord,
+  codeHistoryBeforeRecord,
+  contradictedCodeNote,
   readRequirementDocument,
 } from "./code-drift.js";
 import {
@@ -785,7 +788,13 @@ export type EntitySummary = {
    * symbol, file and note. The requirement is in doubt until the person
    * says which holds.
    */
-  contradicted?: { symbol: string; sourceFile: string; note: string };
+  contradicted?: {
+    symbol: string;
+    sourceFile: string;
+    note: string;
+    /** ` (current behaviour from <commit> "<subject>")`, when Git can say. */
+    madeBy?: string;
+  };
   /**
    * A current firm requirement whose implementing code has a behaviour
    * change in Git after the change it records (see `code-drift`): it may be
@@ -1382,14 +1391,17 @@ function readDoubt(
   entityId: string,
 ): Pick<EntitySummary, "contradicted" | "codeChanged"> {
   const open = openWorkspaceContradictions(workspaceRoot, entityId)[0];
-  if (open !== undefined)
+  if (open !== undefined) {
+    const madeBy = contradictedCodeNote(workspaceRoot, open);
     return {
       contradicted: {
         symbol: open.symbol,
         sourceFile: open.sourceFile,
         note: open.note,
+        ...(madeBy === "" ? {} : { madeBy }),
       },
     };
+  }
   const document = readRequirementDocument(workspaceRoot, entityId);
   const changed =
     document === undefined
@@ -1401,6 +1413,47 @@ function readDoubt(
           linkedCodeOf(workspaceRoot, entityId),
         );
   return changed === undefined ? {} : { codeChanged: changed };
+}
+
+/** The most linked symbols read to find code that predates a record. */
+const PREDATING_SYMBOLS = 4;
+
+/**
+ * The history of a current firm requirement's implementing code when it got
+ * its current behaviour in a commit strictly older than the requirement's
+ * record (see `codeHistoryBeforeRecord`): the record was never checked against
+ * that code. Undefined for any other requirement, and for one already in
+ * doubt, whose doubt names its own commits.
+ */
+export function codePredatingRecord(
+  workspaceRoot: string,
+  summary: EntitySummary,
+): CodeHistory | undefined {
+  if (
+    !summary.id.startsWith("REQ-") ||
+    !isCurrentFirmSummary(summary) ||
+    summary.contradicted !== undefined ||
+    summary.codeChanged !== undefined
+  )
+    return undefined;
+  const document = readRequirementDocument(workspaceRoot, summary.id);
+  if (document === undefined) return undefined;
+  for (const code of linkedCodeOf(workspaceRoot, summary.id).slice(
+    0,
+    PREDATING_SYMBOLS,
+  )) {
+    const history = codeHistoryBeforeRecord(
+      workspaceRoot,
+      summary.id,
+      document,
+      code.sourceFile,
+      code.line === undefined || code.endLine === undefined
+        ? []
+        : [{ line: code.line, endLine: code.endLine }],
+    );
+    if (history !== undefined) return history;
+  }
+  return undefined;
 }
 
 /**

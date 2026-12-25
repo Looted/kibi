@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "requirementId": "REQ-firm-edit-doubt-leads",
+  "sourceFile": "packages/vibe/src/guard.ts",
+  "symbol": "firmEditBeforeReason",
+  "verdict": "keeps",
+  "note": "Hold text keeps the doubt and contradicted instruction first; only the commit is appended.",
+  "statementHash": "sha256:2d2bce44ef44a6724e0076546cbb6abce9401ef65e5d62afc096c55bcab02e03",
+  "codeHash": "sha256:208c0032b1c159de2ebc44af277d44d2895b31487035b71009abd51d10c25c22",
+  "startLine": 605,
+  "endLine": 703,
+  "codeLines": 98,
+  "recordedAt": "2026-12-25T12:47:24.601Z"
+}
