@@ -42,6 +42,7 @@ import {
   noGitStoreAdoptedDiagnostic,
   publicRejectionCode,
   queryLimitExceededOf,
+  redactCredentialValues,
   retryAction,
   retryOf,
 } from "@getkibi/runtime";
@@ -918,7 +919,7 @@ export function addTool<TProlog>(
             content: [
               {
                 type: "text",
-                text: `Tool ${name} failed: [${coded.code}] ${coded.message}`,
+                text: `Tool ${name} failed: [${coded.code}] ${withoutKeys(coded.message)}`,
               },
             ],
             structuredContent: envelope,
@@ -932,9 +933,11 @@ export function addTool<TProlog>(
       }
     } catch (error) {
       const err = error instanceof Error ? error : new Error(String(error));
+      // The SDK answers with this message, which may quote what was sent.
+      err.message = withoutKeys(err.message);
       console.error(`[KIBI-MCP] Error in tool ${name}:`, err.message);
       if (err.stack) {
-        debugLog(`[KIBI-MCP] Tool ${name} stack:`, err.stack);
+        debugLog(`[KIBI-MCP] Tool ${name} stack:`, withoutKeys(err.stack));
       }
       throw new Error(
         `Tool ${name} failed: ${err.message}${staleInstallHint(err)}`,
@@ -969,6 +972,11 @@ export function addTool<TProlog>(
     },
     wrappedHandler,
   );
+}
+
+/** Text to print, with any issued key it quotes replaced. */
+function withoutKeys(text: string): string {
+  return redactCredentialValues(text, "<redacted>", "text");
 }
 
 /** The corrected call a refusal carries, as the envelope's next action. */

@@ -685,3 +685,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-74030255bc4d
+  - type: implements
+    from: SYM-credential-values-staged-credential-violations
+    to: REQ-knowledge-write-refuses-credential-values
+    created_at: 2026-12-25T01:05:40.147Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-e365ab4d5129
+  - type: covered_by
+    from: SYM-credential-values-staged-credential-violations
+    to: TEST-knowledge-write-credential-values
+    created_at: 2026-12-25T01:05:40.232Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-b475de6d39fe

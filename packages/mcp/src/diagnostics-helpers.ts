@@ -166,6 +166,13 @@ export function classifyDiagnosticError(error: unknown): DiagnosticErrorFields {
       "validation",
       "Relationship source did not match the entity being upserted.",
     );
+  if (lower.includes("credential_value_in_knowledge"))
+    return buildErrorFields(
+      err,
+      "credential_value_refused",
+      "validation",
+      "The write holds a secret value; write <redacted> in its place.",
+    );
   if (lower.includes("contradiction detected for requirement")) {
     const fields = buildErrorFields(
       err,

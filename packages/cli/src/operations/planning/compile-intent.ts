@@ -23,6 +23,7 @@ import {
   type AuthoredEntity,
   readAuthoredEntity,
 } from "../../public/operations/entity-context.js";
+import { assertCallHoldsNoSecret } from "../../public/operations/input-recovery.js";
 import type { OperationContext } from "../../public/operations/runtime-types.js";
 import { firstSentence } from "../../utils/first-sentence.js";
 import { buildWhatIfAnalysisGoal } from "../mutation/contradictions.js";
@@ -1207,6 +1208,11 @@ export async function executeCompileIntent(
   content: Array<{ type: "text"; text: string }>;
   structuredContent: CompilePlanV1;
 }> {
+  // Before the plan is built, so it never stores or repeats a secret value.
+  assertCallHoldsNoSecret(
+    "kb_compile_intent",
+    args as unknown as Record<string, unknown>,
+  );
   const intent = requiredIntent(args);
   const prolog = context.prolog;
   if (!prolog) throw new Error("Compile intent requires a Prolog runtime");
