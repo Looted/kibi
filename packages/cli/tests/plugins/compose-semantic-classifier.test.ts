@@ -295,6 +295,13 @@ describe("composeSemanticClassification", () => {
       shadowComparisons: [],
       fallbackUsed: false,
       diagnostics: [],
+      notConsulted: ["rep", "aug", "sha"].map(
+        (id) =>
+          expect.objectContaining({
+            packageName: `pkg-${id}`,
+            reason: "operation_not_allowed",
+          }) as never,
+      ),
     });
     expect([replace.calls, augment.calls, shadow.calls]).toStrictEqual([
       [],
@@ -555,6 +562,29 @@ describe("composeSemanticClassification", () => {
       "A=rule@0.9",
       "B=strict_property@0.5",
       "C=predicate@0.8~true",
+    ]);
+  });
+});
+
+describe("providers the classification did not consult", () => {
+  const compose = async (
+    builtin: Parameters<typeof provider>[1],
+    augment: Parameters<typeof provider>[1],
+  ) =>
+    (
+      await composeSemanticClassification(
+        resolution(provider("builtin", builtin).capability, {
+          augment: [provider("aug", augment).capability],
+        }),
+        INPUT,
+        ADVISOR,
+      )
+    ).notConsulted;
+
+  test("an augment provider that answered is not listed, a failed one is", async () => {
+    expect(await compose({}, { A: { lane: "rule" } })).toStrictEqual([]);
+    expect(await compose({}, new Error("boom"))).toMatchObject([
+      { packageName: "pkg-aug", reason: "provider_error" },
     ]);
   });
 });

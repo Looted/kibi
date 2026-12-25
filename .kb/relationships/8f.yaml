@@ -384,3 +384,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-58cbc3bab947
+  - type: implements
+    from: SYM-compose-vocabulary-alignment-result
+    to: REQ-when-activated-external-capability-provider-not
+    created_at: 2026-12-25T09:24:43.929Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-b28b8927f9f2
+  - type: covered_by
+    from: SYM-compose-vocabulary-alignment-result
+    to: TEST-capability-provider-not-consulted
+    created_at: 2026-12-25T09:25:17.263Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-d003737e3936

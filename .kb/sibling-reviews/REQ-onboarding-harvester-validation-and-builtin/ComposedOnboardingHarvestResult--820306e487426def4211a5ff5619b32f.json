@@ -3,9 +3,10 @@
   "requirementId": "REQ-onboarding-harvester-validation-and-builtin",
   "sourceFile": "packages/cli/src/plugins/compose-onboarding-harvester.ts",
   "symbol": "ComposedOnboardingHarvestResult",
-  "verdict": "not_applicable",
-  "note": "ComposedOnboardingHarvestResult belongs to REQ-onboarding-harvester-host-composition (CLI host registry resolution, allowlist gating, and augment/replace composition fallback) and does not implement REQ-onboarding-harvester-validation-and-builtin (SDK runtime result/provider validation and the BuiltinOnboardingHarvester baseline), which is owned by a separate layer.",
+  "verdict": "holds",
+  "testId": "TEST-bootstrap-offline-plugins",
+  "note": "Every provider result still passes validateHarvestOnboardingResult and the builtin baseline still runs first; only a report of unanswered providers is added.",
   "statementHash": "sha256:b77d2700e54e3eea9038ee8b1663314391d27cb6cc5cb3aad9d5ee50b07f4c51",
-  "codeHash": "sha256:03c31bb0c179fbf09069e2fbf34a422a53ac99b3dec9febb53f1cce6cd87a400",
-  "recordedAt": "2026-12-22T23:38:58.970Z"
+  "codeHash": "sha256:0fcd4e03d3efe17b2adcb9d5696083ffb5d2a97e8674c1ecb41827ef7a694790",
+  "recordedAt": "2026-12-25T10:04:49.341Z"
 }
