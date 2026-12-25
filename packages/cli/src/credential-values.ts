@@ -221,16 +221,16 @@ export function redactCredentialValues(
   mark = "[REDACTED]",
   within?: "text",
 ): unknown {
-  if (typeof value === "string" && within === "text")
-    return redactIssued(value, mark);
-  return redactUnder(value, [], mark);
+  // The overloads allow "text" with a string only.
+  if (within === "text") return redactIssued(value as string, mark);
+  return redactUnder(value, mark);
 }
 
 /** `value` without the secrets it holds as the field reached through `names`. */
 function redactUnder(
   value: unknown,
-  names: readonly string[],
   mark: string,
+  ...names: readonly string[]
 ): unknown {
   if (typeof value === "string")
     return holdsCredentialValue(value) ||
@@ -241,11 +241,11 @@ function redactUnder(
       : value;
   if (value === null || typeof value !== "object") return value;
   if (Array.isArray(value))
-    return value.map((item) => redactUnder(item, names, mark));
+    return value.map((item) => redactUnder(item, mark, ...names));
   return Object.fromEntries(
     Object.entries(value).map(([key, item]) => [
       shown(key),
-      redactUnder(item, [...names, key], mark),
+      redactUnder(item, mark, ...names, key),
     ]),
   );
 }

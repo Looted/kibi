@@ -125,7 +125,7 @@ export const upsertSpec = {
   name: "kb_upsert",
   cliName: "upsert",
   description:
-    "Create or update one entity and its relationships. Use it for every write kb_record does not take (a newly stated rule is one kb_record call). dryRun only validates. Model prose with kb_model before writing property or predicate facts. An update keeps what you omit, title and status too: send changes and new links only. Kibi derives the semantic inventory. Link endpoints must exist. A requirement contradicting a current one on its subject is rejected; to replace it, link the new one with `supersedes` and close the old. Send a requirement's statement as `document.body` and its reason as `why` (never invent one: write 'Reason not stated'); others take a prose body. Requirement writes return open kb_check steps as nextActions.",
+    "Create or update one entity and its relationships. Use it for every write kb_record does not take (a newly stated rule is one kb_record call). dryRun only validates. Use kb_model before writing property or predicate facts. An update keeps what you omit, title and status too: send changes and new links only. Kibi derives the semantic inventory. Link endpoints must exist. A requirement contradicting a current one on its subject is rejected; to replace it, link the new one with `supersedes` and close the old. Send a requirement's statement as `document.body` and its reason as `why` (never invent one: write 'Reason not stated'); others take a prose body. Requirement writes return open kb_check steps.",
   inputRecovery: upsertInputRecovery,
   businessInputSchema: {
     type: "object",

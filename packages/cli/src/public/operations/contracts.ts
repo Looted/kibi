@@ -727,7 +727,7 @@ const BASE_DATA_SCHEMAS: Readonly<
         },
         aliasesApplied: {
           ...stringArray,
-          description: "Input read in another form, one line each.",
+          description: "Input read in another form.",
         },
         implementedBy: {
           ...recordArray,

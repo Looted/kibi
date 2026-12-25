@@ -859,3 +859,7 @@ describe("how a staged knowledge file is read", () => {
     expect(credentialValueFields({ a: null, b: 1, c: true })).toEqual([]);
   });
 });
+
+test("replaces a string that holds a value whole, unless it is read as text", () => {
+  expect(redactCredentialValues(`see ${KEY} here`, "gone")).toBe("gone");
+});

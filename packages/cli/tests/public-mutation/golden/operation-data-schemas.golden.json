@@ -1013,7 +1013,7 @@
             "items": {
               "type": "string"
             },
-            "description": "Input read in another form, one line each."
+            "description": "Input read in another form."
           },
           "implementedBy": {
             "type": "array",

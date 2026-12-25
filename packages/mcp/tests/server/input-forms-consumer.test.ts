@@ -1122,10 +1122,18 @@ describe("a value that is secret because of its field's name", () => {
     code: [{ file: "src/keys.ts", symbol: "expireKey" }],
   };
 
-  test("is repeated by no refusal or retry, on either route", async () => {
-    const calls: [string, string, Json][] = [];
-    for (const name of ["password", "token", "api_key", "DB_PASS"]) {
+  // One test for each name and tool: every call spawns the CLI once.
+  const cases = ["password", "token", "api_key", "DB_PASS"].flatMap((name) =>
+    ["kb_upsert", "kb_record", "kb_review_firm_edit"].map(
+      (tool) => [name, tool] as const,
+    ),
+  );
+
+  test.each(cases)(
+    "under %s is repeated by no refusal or retry of %s, on either route",
+    async (name, only) => {
       const held = { [name]: VALUE };
+      const calls: [string, string, Json][] = [];
       calls.push(
         ["kb_upsert", "upsert", { ...upsert, ...held }],
         [
@@ -1175,22 +1183,22 @@ describe("a value that is secret because of its field's name", () => {
           { reviews: [review, { ...review, symbol: "other" }], ...held },
         ],
       );
-    }
-    const before = authored(canonical);
-    const repeated: string[] = [];
-    for (const [tool, route, input] of calls) {
-      const first = cli(canonical, route, input);
-      expect(first.status).toBe("error");
-      const second = await mcp(tool, input);
-      expect(second.failed).toBe(true);
-      if (JSON.stringify(first).includes(VALUE))
-        repeated.push(`cli ${JSON.stringify(input)}`);
-      if (JSON.stringify(second).includes(VALUE))
-        repeated.push(`mcp ${JSON.stringify(input)}`);
-    }
-    expect(repeated).toEqual([]);
-    expect(authored(canonical)).toEqual(before);
-  });
+      const before = authored(canonical);
+      const repeated: string[] = [];
+      for (const [tool, route, input] of calls.filter(([t]) => t === only)) {
+        const first = cli(canonical, route, input);
+        expect(first.status).toBe("error");
+        const second = await mcp(tool, input);
+        expect(second.failed).toBe(true);
+        if (JSON.stringify(first).includes(VALUE))
+          repeated.push(`cli ${JSON.stringify(input)}`);
+        if (JSON.stringify(second).includes(VALUE))
+          repeated.push(`mcp ${JSON.stringify(input)}`);
+      }
+      expect(repeated).toEqual([]);
+      expect(authored(canonical)).toEqual(before);
+    },
+  );
 });
 
 describe("a refused write's retry", () => {
