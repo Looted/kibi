@@ -105,6 +105,7 @@ const HARNESSES: ReadonlyArray<{ id: string; name: string }> = [
   { id: "claude-code", name: "Claude Code" },
   { id: "codex", name: "Codex" },
   { id: "cursor", name: "Cursor" },
+  { id: "openclaw", name: "OpenClaw" },
   { id: "opencode", name: "OpenCode" },
   { id: "vibe", name: "Mistral Vibe" },
   { id: "zcode", name: "ZCode" },
@@ -1857,11 +1858,11 @@ export function landingContent(args: {
     </details>
     <details>
       <summary>Does this replace my issue tracker?</summary>
-      <p>No. Keep the tracker you have. During bootstrap the agent asks which trackers, wikis, and specs hold your product intent, reads them through its own connectors, and cites the ticket or page behind each requirement. Kibi then connects that decision to the code that implements it, and to evidence that the code still does it. For repositories with existing Markdown docs and code, <code>kb_plan_bootstrap</code> also offers the optional offline <code>@getkibi/plugin-local-semantic</code> and <code>@getkibi/plugin-onboarding</code> models to align subjects and properties, surface undocumented code invariants for confirmation, and suggest symbol and test links without network calls (<a href="${root}reference/plugins.html">plugin reference</a>).</p>
+      <p>No. Keep the tracker you have. During bootstrap the agent asks which trackers, wikis, and specs hold your product intent, reads them through its own connectors, and cites the ticket or page behind each requirement. Kibi then connects that decision to the code that implements it, and to evidence that the code still does it. For repositories with existing Markdown docs and code, <code>kb_plan_bootstrap</code> also offers the optional offline <code>@getkibi/plugin-local-semantic</code> and <code>@getkibi/plugin-onboarding</code> models, which make no network calls. The onboarding model surfaces undocumented code invariants for confirmation and suggests symbol and test links. The local semantic model is offered in shadow mode until it is retrained, so its answers are not applied (<a href="${root}reference/plugins.html">plugin reference</a>).</p>
     </details>
     <details>
       <summary>Which languages does Kibi understand?</summary>
-      <p>TypeScript and JavaScript work out of the box. Add the optional <code>@getkibi/plugin-treesitter</code> package for Python, Go, Rust, Java, C#, PHP, C, C++, Bash, Ruby, GDScript, SWI-Prolog, and Terraform/HCL. It runs offline with pinned grammars, and each language is a small <code>kibi-lang-*</code> pack you install only if you use it. Generated files don't count toward a pack or need requirement links unless the KB uses them, and you can decline any pack. Code and source proofs read TypeScript, JavaScript, Python and SWI-Prolog directly, and through the plugin, source proofs read the imports, calls and environment reads of Go, Java, C#, Rust, PHP, C and Bash files, and the property values of PHP, C and Terraform/HCL files, without compiling them. Setup is in the <a href="${root}reference/plugins.html">plugin reference</a>.</p>
+      <p>TypeScript and JavaScript work out of the box. Add the optional <code>@getkibi/plugin-treesitter</code> package for Python, Go, Rust, Java, C#, PHP, C, C++, Bash, Ruby, GDScript, Kotlin, Swift, Dart, Lua, Scala, Elixir, SWI-Prolog, and Terraform/HCL. It runs offline with pinned grammars, and each language is a small <code>kibi-lang-*</code> pack you install only if you use it. Generated files don't count toward a pack or need requirement links unless the KB uses them, and you can decline any pack. Code and source proofs read TypeScript, JavaScript, Python and SWI-Prolog directly, and through the plugin, source proofs read the imports, calls and environment reads of Go, Java, C#, Rust, PHP, C and Bash files, and the property values of PHP, C and Terraform/HCL files, without compiling them. Setup is in the <a href="${root}reference/plugins.html">plugin reference</a>.</p>
     </details>
     <details>
       <summary>Can Kibi stop agents drifting from our UI design?</summary>

@@ -1062,3 +1062,38 @@ describe("composition for an operation", () => {
     expect(allowed.mock.calls).toStrictEqual([["kb_semantic_advisor"]]);
   });
 });
+
+describe("providers the classification did not consult", () => {
+  test("are carried on the result only when there are some", async () => {
+    track(
+      spyOn(prose, "analyzeSemanticAdvisorInput").mockImplementation(() =>
+        analysis(),
+      ),
+    );
+    track(
+      spyOn(ontologyPacks, "composeOntologyCatalog").mockImplementation(
+        () => catalog(false) as never,
+      ),
+    );
+    track(
+      spyOn(ontologyPacks, "composeOntologyMatches").mockImplementation(
+        () => ({ canonical: [], shadow: [] }) as never,
+      ),
+    );
+    const run = async (notConsulted: readonly unknown[]) => {
+      track(
+        spyOn(classifier, "composeSemanticClassification").mockImplementation(
+          async () => classification([], { notConsulted }),
+        ),
+      );
+      const { value } = registry();
+      return analyzeSemanticAdvisorInputWithPlugins(INPUT, {
+        ensurePlugins: async () => value,
+        operationName: "kb_semantic_advisor",
+      });
+    };
+    const entries = [{ message: "skipped" }];
+    expect((await run(entries)).notConsulted as unknown).toStrictEqual(entries);
+    expect("notConsulted" in (await run([]))).toBe(false);
+  });
+});

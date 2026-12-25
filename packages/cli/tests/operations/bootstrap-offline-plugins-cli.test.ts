@@ -166,8 +166,8 @@ describe("kb_plan_bootstrap CLI route with offline semantic & onboarding plugins
         },
       });
 
-      // 2. Link local-semantic, onboarding, and a fake networked provider into node_modules
-      // using the EXACT modes recommended by pluginOffers (augment).
+      // 2. Link local-semantic, onboarding, and a fake networked provider into node_modules,
+      // first with the EXACT modes recommended by pluginOffers.
       const scopeDir = path.join(tmpRoot, "node_modules", "@getkibi");
       fs.mkdirSync(scopeDir, { recursive: true });
       fs.symlinkSync(
@@ -226,17 +226,17 @@ describe("kb_plan_bootstrap CLI route with offline semantic & onboarding plugins
       const onboardingOffer = offerJson.data.pluginOffers.find(
         (o) => o.package === "@getkibi/plugin-onboarding",
       );
-      expect(localSemanticOffer?.mode).toBe("replace");
+      expect(localSemanticOffer?.mode).toBe("shadow");
       expect(localSemanticOffer?.alsoActivate).toEqual({
-        "kibi.vocabulary-alignment.v1": "augment",
-        "kibi.property-alignment.v1": "augment",
-        "kibi.ontology-pack.v1": "augment",
+        "kibi.vocabulary-alignment.v1": "shadow",
+        "kibi.property-alignment.v1": "shadow",
+        "kibi.ontology-pack.v1": "shadow",
       });
       expect(onboardingOffer?.mode).toBe("augment");
 
       const localSemanticCaps: Record<string, { mode: string }> = {
         [localSemanticOffer?.capability ?? "kibi.semantic-classifier.v1"]: {
-          mode: localSemanticOffer?.mode ?? "replace",
+          mode: localSemanticOffer?.mode ?? "shadow",
         },
         ...Object.fromEntries(
           Object.entries(localSemanticOffer?.alsoActivate ?? {}).map(
@@ -250,41 +250,79 @@ describe("kb_plan_bootstrap CLI route with offline semantic & onboarding plugins
         },
       };
 
-      write(
-        "package.json",
-        JSON.stringify(
-          {
-            name: "sample-webhook-service",
-            version: "1.0.0",
-            type: "module",
-            devDependencies: {
-              "@getkibi/plugin-local-semantic": "0.1.0",
-              "@getkibi/plugin-onboarding": "0.1.0",
-              "@getkibi/plugin-jev": "1.0.0",
-            },
-            kibi: {
-              plugins: [
-                {
-                  package: "@getkibi/plugin-local-semantic",
-                  capabilities: localSemanticCaps,
-                },
-                {
-                  package: "@getkibi/plugin-onboarding",
-                  capabilities: onboardingCaps,
-                },
-                {
-                  package: "@getkibi/plugin-jev",
-                  capabilities: {
-                    "kibi.semantic-classifier.v1": { mode: "shadow" },
+      const activate = (semanticCaps: Record<string, { mode: string }>) =>
+        write(
+          "package.json",
+          JSON.stringify(
+            {
+              name: "sample-webhook-service",
+              version: "1.0.0",
+              type: "module",
+              devDependencies: {
+                "@getkibi/plugin-local-semantic": "0.1.0",
+                "@getkibi/plugin-onboarding": "0.1.0",
+                "@getkibi/plugin-jev": "1.0.0",
+              },
+              kibi: {
+                plugins: [
+                  {
+                    package: "@getkibi/plugin-local-semantic",
+                    capabilities: semanticCaps,
                   },
-                },
-              ],
+                  {
+                    package: "@getkibi/plugin-onboarding",
+                    capabilities: onboardingCaps,
+                  },
+                  {
+                    package: "@getkibi/plugin-jev",
+                    capabilities: {
+                      "kibi.semantic-classifier.v1": { mode: "shadow" },
+                    },
+                  },
+                ],
+              },
             },
-          },
-          null,
-          2,
+            null,
+            2,
+          ),
+        );
+      activate(localSemanticCaps);
+      runGit(tmpRoot, ["add", "."]);
+      runGit(tmpRoot, ["commit", "-m", "configure the offered modes"]);
+
+      // As offered, the model changes nothing in the plan.
+      const shadowJson = runKibiJson<{
+        status: string;
+        data: {
+          candidates: Array<{ evidence: string[] }>;
+          diagnostics: string[];
+        };
+      }>(tmpRoot, "plan-bootstrap", { minConfidence: 0.7 });
+      expect(shadowJson.status).toBe("success");
+      expect(
+        shadowJson.data.candidates
+          .flatMap((c) => c.evidence)
+          .filter((e) =>
+            /^(possible_restatement|offline_subject_aligned|offline_property_aligned):/.test(
+              e,
+            ),
+          ),
+      ).toEqual([]);
+      expect(
+        shadowJson.data.diagnostics.filter((d) =>
+          /^(Offline semantic lane|Offline predicate schema hint|offline-)/.test(
+            d,
+          ),
         ),
-      );
+      ).toEqual([]);
+
+      // A project that opts into applying the model gets its enrichment.
+      activate({
+        "kibi.semantic-classifier.v1": { mode: "replace" },
+        "kibi.vocabulary-alignment.v1": { mode: "augment" },
+        "kibi.property-alignment.v1": { mode: "augment" },
+        "kibi.ontology-pack.v1": { mode: "augment" },
+      });
       runGit(tmpRoot, ["add", "."]);
       runGit(tmpRoot, [
         "commit",

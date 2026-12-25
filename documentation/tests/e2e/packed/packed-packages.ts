@@ -10,6 +10,12 @@ export const languagePackDirs = [
   "lang-bash",
   "lang-ruby",
   "lang-gdscript",
+  "lang-kotlin",
+  "lang-swift",
+  "lang-dart",
+  "lang-lua",
+  "lang-scala",
+  "lang-elixir",
   "lang-hcl",
   "lang-python",
   "lang-prolog",
@@ -37,6 +43,7 @@ export const packagesForPack = [
   "opencode",
   "codex",
   "cursor",
+  "openclaw",
 ] as const;
 
 export type PackedPackageName = (typeof packagesForPack)[number];

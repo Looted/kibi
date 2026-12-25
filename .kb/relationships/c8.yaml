@@ -580,3 +580,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-2730d91ae1e1
+  - type: verified_by
+    from: SCEN-NEG-openclaw-warns-without-blocking
+    to: TEST-openclaw-plugin-warnings-and-reminders
+    created_at: 2026-12-25T01:57:25.455Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-e8d907896135
+  - type: assumes
+    from: SCEN-NEG-openclaw-warns-without-blocking
+    to: FACT-NEG-openclaw-warns-without-blocking
+    created_at: 2026-12-25T01:57:25.501Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-e15799e9dbf7

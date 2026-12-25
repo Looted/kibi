@@ -1,5 +1,5 @@
 ---
-title: Landing page and README show the FenceBench scatter and outcomes charts backed by matching 1200x630 standalone assets
+title: Landing page shows the FenceBench scatter and outcomes charts, README the outcomes and DolphinBench charts, backed by matching 1200x630 standalone assets
 status: active
 expects: success
 tags:
@@ -12,4 +12,4 @@ origin:
 id: SCEN-docs-site-benchmarks-chart
 type: scenario
 ---
-Given the documentation site sources and committed assets, when the site builds, the landing page #benchmarks section renders the FenceBench scatter and outcomes charts linking to guide/benchmarks.html, README.md embeds both charts and links the published benchmarks page, both committed standalone SVGs match the generated output with no CSS var() references, and both PNGs are 1200x630.
+Given the documentation site sources and committed assets, when the site builds, the landing page #benchmarks section renders the FenceBench scatter and outcomes charts linking to guide/benchmarks.html, README.md embeds the outcomes chart and the DolphinBench chart (not the scatter chart) with its not-like-for-like note and links the published benchmarks page, both committed standalone SVGs match the generated output with no CSS var() references, and both PNGs are 1200x630.

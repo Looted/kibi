@@ -25,6 +25,7 @@ import {
   type ClaimComparisonPair,
   NEW_PROPERTY_CHOICE,
   NEW_SUBJECT_CHOICE,
+  PROPERTY_ALIGNMENT_CAPABILITY_ID,
   type PropertyCandidate,
   type PropertyValueDimension,
   type SubjectCandidate,
@@ -36,6 +37,11 @@ import {
   composeClaimComparison,
   composeSubjectRanking,
 } from "../../plugins/compose-vocabulary-alignment.js";
+import {
+  type ProviderNotConsulted,
+  mergeNotConsulted,
+  providersNotRun,
+} from "../../plugins/provider-consultation.js";
 import {
   type CapabilityRegistry,
   createCapabilityRegistry,
@@ -84,6 +90,8 @@ export type VocabularyAlignmentOutcome = Readonly<{
   stamps: readonly ReturnType<typeof publicCapabilityStamp>[];
   fallbackUsed: boolean;
   diagnostics: readonly VocabularyAlignmentDiagnostic[];
+  /** Reported beside the outcome, not inside vocabularyAlignment. */
+  notConsulted?: readonly ProviderNotConsulted[];
 }>;
 
 type SubjectClaim = Readonly<{
@@ -455,15 +463,29 @@ export async function alignRequirementVocabulary(
     });
   }
 
+  const propertyNotRun =
+    propertyRanking === null
+      ? await providersNotRun(
+          context.ensurePlugins,
+          PROPERTY_ALIGNMENT_CAPABILITY_ID,
+          subject.decision === "declare_new"
+            ? "this clause declares a new subject, so there are no property keys to align with."
+            : clause.proposedPropertyKey
+              ? "the existing subject has no property keys to align with."
+              : "this claim proposes no property key, so there was none to align.",
+        )
+      : [];
+  const stamps = [
+    ...ranking.stamps,
+    ...(propertyRanking?.stamps ?? []),
+    ...(comparison?.stamps ?? []),
+  ].map(publicCapabilityStamp);
+
   return {
     subject,
     ...(property !== undefined ? { property } : {}),
     redundancyCandidates,
-    stamps: [
-      ...ranking.stamps,
-      ...(propertyRanking?.stamps ?? []),
-      ...(comparison?.stamps ?? []),
-    ].map(publicCapabilityStamp),
+    stamps,
     fallbackUsed:
       ranking.fallbackUsed ||
       propertyRanking?.fallbackUsed === true ||
@@ -473,5 +495,14 @@ export async function alignRequirementVocabulary(
       ...(propertyRanking?.diagnostics ?? []),
       ...(comparison?.diagnostics ?? []),
     ],
+    notConsulted: mergeNotConsulted(
+      [
+        ...ranking.notConsulted,
+        ...propertyNotRun,
+        ...(propertyRanking?.notConsulted ?? []),
+        ...(comparison?.notConsulted ?? []),
+      ],
+      stamps,
+    ),
   };
 }

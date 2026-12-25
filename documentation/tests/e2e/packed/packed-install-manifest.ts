@@ -67,6 +67,7 @@ export function writePackedInstallManifest(
           "@getkibi/plugin-local-semantic": `file:${tarballs["plugin-local-semantic"]}`,
           "@getkibi/plugin-onboarding": `file:${tarballs["plugin-onboarding"]}`,
           "@getkibi/plugin-treesitter": `file:${tarballs["plugin-treesitter"]}`,
+          "@getkibi/openclaw": `file:${tarballs.openclaw}`,
           ...Object.fromEntries(
             languagePackDirs.map((pack) => [
               `@getkibi/${pack}`,
