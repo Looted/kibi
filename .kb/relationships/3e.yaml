@@ -510,3 +510,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-d54fc475a0a7
+  - type: constrains
+    from: REQ-declaration-symbol-names
+    to: FACT-declaration-symbols
+    created_at: 2026-12-25T13:28:17.828Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-c7101ffd4770
+  - type: specified_by
+    from: REQ-declaration-symbol-names
+    to: SCEN-NEG-declaration-symbol-names-WHOLE
+    created_at: 2026-12-25T13:28:17.871Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-0a241ceff5af
